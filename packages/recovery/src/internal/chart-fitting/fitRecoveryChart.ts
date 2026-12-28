@@ -1,8 +1,10 @@
 import type {
-  IAutoMovieRecoveryChartFit,
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryChartFit,
+  IAutoMovieRecoveryError,
+} from "../contracts";
 
 import { settleRecoveryInput } from "../operation-settings/settleRecoveryInput";
 import { completeRecoveryChartFit } from "./completeRecoveryChartFit";

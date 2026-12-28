@@ -3,6 +3,9 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -16,6 +19,7 @@ import { PACKING_TOOL_DRESS } from "../../../internal/packing-tools/PACKING_TOOL
 import { TAPE_DISPENSER_BUILD } from "../../../internal/packing-tools/TAPE_DISPENSER_BUILD";
 import { createPackingToolsArchetype } from "../../../internal/packing-tools/createPackingToolsArchetype";
 import { detailPackingTool } from "../../../internal/packing-tools/detailPackingTool";
+import { declarePackingToolPart } from "../../../internal/tool-parts/declarePackingToolPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
@@ -342,4 +346,86 @@ export namespace AutoMovieArchetypePackingTools {
       packingTapeDispenser: true,
     }),
   } as const;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Sizes and mass of a box cutter. Absent sizes are those of {@link REFERENCE} or estimated shares. */
+  export interface IBoxCutterPartParams
+    extends Readonly<
+      Partial<
+        Record<
+          Exclude<BoxCutterDimension, "mass"> | Exclude<BoxCutterOpenDimension, "cornerCut">,
+          PartMeasure
+        >
+      >
+    > {
+    /** Selects the box cutter, as an absent kind does. */
+    readonly kind?: "boxCutter";
+
+    /**
+     * Mass of the whole cutter, kilograms. When absent, the reference one has the mass of
+     * {@link REFERENCE} and any other one weighs by its matter.
+     */
+    readonly kg?: number;
+  }
+
+  /** Sizes, handle and mass of a tape dispenser. Absent sizes are those of {@link REFERENCE} or estimated shares. */
+  export interface ITapeDispenserPartParams
+    extends Readonly<
+      Partial<
+        Record<
+          | Exclude<
+              PackingTapeDispenserDimension,
+              "mass" | "rollDiameter" | "coreDiameter" | "rollerDiameter"
+            >
+          | PackingTapeDispenserOpenDimension,
+          PartMeasure
+        >
+      >
+    > {
+    /** Selects the tape dispenser. */
+    readonly kind: "packingTapeDispenser";
+
+    /** Diameter of the full roll, metres. With the two below it gives how the roll turns. */
+    readonly rollDiameter?: number;
+
+    /** Diameter of the core that the tape is wound on, metres. */
+    readonly coreDiameter?: number;
+
+    /** Diameter of the roller, metres. */
+    readonly rollerDiameter?: number;
+
+    /**
+     * A handle in place of its own. Its port `base` meets the frame with `+Y` down from it,
+     * and it has the site `grip`.
+     */
+    readonly handle?: IAutoMoviePart | IAutoMoviePartUse;
+
+    /**
+     * Mass of the whole dispenser with its tape, kilograms. When absent, the reference one has
+     * the mass of {@link REFERENCE} and any other one weighs by its matter.
+     */
+    readonly kg?: number;
+  }
+
+  /** Kind, sizes and mass of a packing tool. */
+  export type IPartParams = IBoxCutterPartParams | ITapeDispenserPartParams;
+
+  /**
+   * Declare a packing tool of a kind, laid out as {@link create} lays it out.
+   *
+   * Its port `base` is at the origin. A box cutter has the sites `grip`, `bladeSliderPush`
+   * and `tip` and the control `bladeSlider`. A dispenser has the sites `grip`, `cutterEdge`
+   * and `tapeLead`, the control `roller`, which `tapeRoll` follows, and the control `unwound`,
+   * the share of its tape that has been drawn off. {@link Affordance} describes them.
+   *
+   * @param params What differs from the reference tool of its kind.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declarePackingToolPart(params, REFERENCE, {
+      cutter: CUTTER_BUILD,
+      dispenser: DISPENSER_BUILD,
+    });
+  }
 }

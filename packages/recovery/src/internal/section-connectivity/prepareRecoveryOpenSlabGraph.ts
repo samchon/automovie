@@ -3,11 +3,13 @@ import {
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryOpenArcIncidence,
   IAutoMovieRecoveryOpenSlabGraph,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { classifyRecoveryVertexLink } from "../mesh-topology/classifyRecoveryVertexLink";
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";

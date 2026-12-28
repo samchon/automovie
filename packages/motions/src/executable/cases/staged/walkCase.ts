@@ -3,6 +3,7 @@ import type { AutoMovieBodySide, IAutoMovieStagingStatement, IAutoMovieVector3 }
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
+import type { walkSteps } from "../../../internal/test/walkSteps";
 import { AutoMovieMotionWalk } from "../../../templates/locomotion/walking/AutoMovieMotionWalk";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { outOf } from "../../../internal/whole-body/outOf";
@@ -20,7 +21,7 @@ import { playRows } from "./playRows";
  * Every number of a style is chosen by its author.
  */
 export function walkCase(name: string, style: walkCase.IStyle): IStagedCase {
-  const { step, steps = 5, first = "left", way = "ahead", wide = 0, balls = false, strays = [], wears = {}, hands, meets, also = [], shared = 0.22, trunk = null, ...walk } = style;
+  const { step, steps = 5, first = "left", way = "ahead", wide = 0, balls = false, strays = [], wears = {}, hands, meets, also = [], shared = 0.22, bobs = 0.02, trunk = null, ...walk } = style;
   const { seconds } = walk;
   const along: IAutoMovieVector3 = AXES[way];
   const last: number = walkCase.landsAt(style, steps) + SETTLE;
@@ -40,7 +41,7 @@ export function walkCase(name: string, style: walkCase.IStyle): IStagedCase {
     back: null,
     // Both feet bear before the first step for as long as before each other one.
     stands: () => [AutoMovieMotionWalk.walk({
-      ...walk, id: "walk", location: here(), from: STAGE_START, body: "a", by: "scene", steps: footfalls, shared,
+      ...walk, id: "walk", location: here(), from: STAGE_START, body: "a", by: "scene", steps: footfalls, shared, bobs,
       lifts: walk.lifts ?? 0.055, still: walkCase.BEGIN, loads: LOAD + shared * seconds, settles: SETTLE, arms: null, trunk,
       on: balls ? BALLS : AutoMovieMotionWalk.ROLLS,
     })],
@@ -54,7 +55,7 @@ export function walkCase(name: string, style: walkCase.IStyle): IStagedCase {
 }
 export namespace walkCase {
   /** How somebody walks, beside what a walk of itself says. */
-  export interface IStyle extends Pick<AutoMovieMotionWalk.IWalk, "seconds" | "toes" | "passes" | "lowers" | "bobs" | "trunk">, Partial<Pick<AutoMovieMotionWalk.IWalk, "shared" | "lifts">> {
+  export interface IStyle extends Pick<AutoMovieMotionWalk.IWalk, "toes" | "passes" | "lowers" | "bobs" | "trunk">, Partial<Pick<AutoMovieMotionWalk.IWalk, "lifts">>, Pick<walkSteps.ITimes, "seconds" | "shared"> {
     /** Metres of one step. */
     readonly step: number;
 

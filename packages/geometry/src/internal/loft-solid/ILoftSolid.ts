@@ -31,4 +31,9 @@ export interface ILoftSolid {
    * node: `[ux, uy, uz, lo, hi]`), matching `prepareLoftNodeSlabs`.
    */
   readonly nodeSlabs?: Float64Array;
+  /**
+   * Optional ordered indices of vertices referenced by no triangle in `triangles`.
+   * Precomputed once during grid construction so neighbor queries skip full corner scans.
+   */
+  readonly loose?: Int32Array;
 }

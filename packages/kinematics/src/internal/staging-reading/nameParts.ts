@@ -53,9 +53,9 @@ export function nameParts(
   const moments: number[] = [];
   const coordinates: IAutoMovieResolvedCoordinateUse[] = [];
   let whole: boolean = true;
-  mapStatement(statement, entry.segments, (
+  mapStatement.walk(statement, entry.segments, (
     { field, value, segments, owners },
-  ): unknown => {
+  ): void => {
     const holder = owners[owners.length - 1]!;
     switch (field.type) {
       case "frame":
@@ -96,7 +96,6 @@ export function nameParts(
       case "record": case "rotation": case "scalar": case "transform": case "union": case "until": case "value": case "vector":
         break;
     }
-    return value;
   });
   return whole
     ? {
@@ -150,14 +149,22 @@ export function nameParts(
     id: string,
     reader: unknown,
   ): void {
-    const found: readonly number[] = findStatements(
+    const all: readonly number[] = findStatements(
       reading,
       entry,
       segments,
       id,
     );
+    if (statement.type === "manner") {
+      for (const number of all) statements.push(number);
+      return;
+    }
+    // A question names a relation once, by its first part, however many its exclusions leave.
+    const found: readonly number[] = all.filter((number): boolean => {
+      const { part } = reading.numbered[number]!;
+      return part === undefined || part.whole.entries[0]!.number === number;
+    });
     for (const number of found) statements.push(number);
-    if (statement.type === "manner") return;
     const node: IReadingEntry["node"] | undefined = reading.numbered[found[0] ??
       -1]?.node;
     const fits: boolean = found.length === 1 &&

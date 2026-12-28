@@ -43,11 +43,11 @@ export function cutWay(
         return [
           Math.max(
             fast,
-            Math.sqrt(state[10] ** 2 + state[11] ** 2 + state[12] ** 2),
+            Math.sqrt(state[10] * state[10] + state[11] * state[11] + state[12] * state[12]),
           ),
           Math.max(
             far,
-            Math.sqrt(shape[0] ** 2 + shape[1] ** 2 + shape[2] ** 2),
+            Math.sqrt(shape[0] * shape[0] + shape[1] * shape[1] + shape[2] * shape[2]),
           ),
         ];
       },

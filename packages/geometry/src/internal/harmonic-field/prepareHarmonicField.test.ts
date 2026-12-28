@@ -1,15 +1,20 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
+import { watchMath } from "../test/watchMath";
 import type { IHarmonicField } from "./IHarmonicField";
 import { prepareHarmonicField } from "./prepareHarmonicField";
 
-const PREPARED = vi.hoisted(() => vi.fn());
-vi.mock(import("../sparse-linear-algebra/prepareSparseLdl"), async (load) => {
-  PREPARED.mockImplementation((await load()).prepareSparseLdl);
-  return { prepareSparseLdl: PREPARED };
-});
+/**
+ * Pivots that an act factors.
+ *
+ * A factorization holds each pivot against four roundings of its diagonal, `max(pivot, floor)`.
+ * No other greatest value on the way is taken of two lengths so far apart.
+ */
+function pivots(act: () => void): number {
+  return watchMath("max", act).filter(([pivot, floor]) => floor! > 0 && floor! < 1e-12 * pivot!).length;
+}
 
 /** A grid of `across` by `along` squares, each cut into two triangles. Places that meet are one vertex. */
 interface IGrid {
@@ -97,13 +102,14 @@ function extend(
 
 describe("prepareHarmonicField", (): void => {
   test("one factor serves every load, and each answer stands for itself", (): void => {
-    PREPARED.mockClear();
-    const field: IHarmonicField = between(MESHES.sheet!);
-    assert.equal(PREPARED.mock.calls.length, 0);
-    const zeros = new Float64Array(field.vertices.length);
-    assert.deepEqual(field.solve(zeros, 1), zeros);
-    assert.equal(PREPARED.mock.calls.length, 0);
-    const answers: Float64Array[] = [1, 3, 4, 7].map((channels: number): Float64Array => {
+    let field!: IHarmonicField;
+    assert.equal(pivots(() => {
+      field = between(MESHES.sheet!);
+      const zeros = new Float64Array(field.vertices.length);
+      assert.deepEqual(field.solve(zeros, 1), zeros);
+    }), 0);
+    const answers: Float64Array[] = [];
+    const answer = (channels: number): void => {
       const load: Float64Array = new Float64Array(field.vertices.length * channels);
       field.boundary.row.forEach((row: number, e: number): void => {
         load[channels * row + channels - 1]! += field.boundary.weight[e]!;
@@ -114,11 +120,12 @@ describe("prepareHarmonicField", (): void => {
       const kept: Float64Array = first.slice();
       first.fill(-2);
       assert.deepEqual(field.solve(load, channels), kept);
-      return kept.filter((_: number, k: number): boolean => k % channels === channels - 1);
-    });
+      answers.push(kept.filter((_: number, k: number): boolean => k % channels === channels - 1));
+    };
+    // The first load factors one pivot for each row, and no later one factors any.
+    assert.deepEqual([1, 3, 4, 7].map((channels) => pivots(() => answer(channels))), [field.vertices.length, 0, 0, 0]);
     // The last channel holds the same field in each batch, whatever stands beside it.
-    for (const answer of answers) assert.deepEqual(answer, answers[0]);
-    assert.equal(PREPARED.mock.calls.length, 1);
+    for (const one of answers) assert.deepEqual(one, answers[0]);
   });
 
   describe.each(Object.entries(MESHES))("%s", (_: string, mesh: IGrid): void => {
@@ -177,7 +184,6 @@ describe("prepareHarmonicField", (): void => {
   });
 
   test("tells a part without a fixed vertex and gives it zero", (): void => {
-    PREPARED.mockClear();
     // Two apart triangles: the first has one fixed corner, the second none.
     const field: IHarmonicField = prepareHarmonicField({
       positions: [0, 0, 0, 1, 0, 0, 0, 1, 0, 5, 0, 0, 6, 0, 0, 5, 1, 0],
@@ -188,19 +194,24 @@ describe("prepareHarmonicField", (): void => {
       field.unanchored.map((row: number): boolean => field.vertices[row]! >= 3),
       [true],
     );
-    extend(field, (): number => 4).forEach((value: number, row: number): void => {
+    let extended!: Float64Array;
+    // The two free corners of the first triangle, and none of the part that stands free.
+    assert.equal(pivots(() => {
+      extended = extend(field, (): number => 4);
+    }), 2);
+    extended.forEach((value: number, row: number): void => {
       const expected: number = field.vertices[row]! < 3 ? 4 : 0;
       assert.ok(Math.abs(value - expected) < 1e-9);
     });
-    assert.equal(PREPARED.mock.calls.length, 1);
-    assert.equal(PREPARED.mock.calls[0]![0].length, 2);
     const load = new Float64Array(5 * 3);
     load[3 * field.row[1]! + 2] = 1;
-    const solution = field.solve(load, 3);
+    let solution!: Float64Array;
+    assert.equal(pivots(() => {
+      solution = field.solve(load, 3);
+    }), 0);
     assert.ok(Math.abs(solution[3 * field.row[1]! + 2]! - 2) < ERROR);
     for (let i = 3; i <= 5; ++i)
       assert.deepEqual([...solution.slice(3 * field.row[i]!, 3 * field.row[i]! + 3)], [0, 0, 0]);
-    assert.equal(PREPARED.mock.calls.length, 1);
   });
 
   test("leaves out a triangle without area and a vertex without an edge", (): void => {
@@ -216,5 +227,31 @@ describe("prepareHarmonicField", (): void => {
     });
     assert.deepEqual(field.vertices, [0]);
     assert.deepEqual([...field.row], [0, -1, -1, -1, -1, -1]);
+  });
+
+  test("computes triangle 2*area once per triangle instead of three times", (): void => {
+    const mesh: IGrid = MESHES.sheet!;
+    const triCount: number = mesh.indices.length / 3;
+    const free: Uint8Array = Uint8Array.from(
+      mesh.at,
+      ([, v]: [number, number]): number => (v > 0.01 && v < 0.99 ? 1 : 0),
+    );
+    const origSqrt: (x: number) => number = Math.sqrt;
+    let sqrtCalls: number = 0;
+    Math.sqrt = (x: number): number => {
+      ++sqrtCalls;
+      return origSqrt(x);
+    };
+    try {
+      const field = prepareHarmonicField({ ...mesh, free });
+      assert.ok(field.vertices.length > 0);
+    } finally {
+      Math.sqrt = origSqrt;
+    }
+    // At most 1 sqrt per triangle (old code computed hypotBinary64 up to 3x per triangle -> ~196 calls on 70 tris).
+    assert.ok(
+      sqrtCalls <= triCount,
+      `expected <= ${triCount} sqrt calls (1 per triangle), got ${sqrtCalls}`,
+    );
   });
 });

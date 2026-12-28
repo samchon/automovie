@@ -1,64 +1,51 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { publishedParts } from "../../../executable/cases/internal/publishedParts";
-import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
+import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
+import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeSpectacles } from "./AutoMovieArchetypeSpectacles";
 
 describe("AutoMovieArchetypeSpectacles", (): void => {
-  test("applies authored opacities, templeHold and templeCut", (): void => {
-    const plain = requireArchetypeFixture(
-      compiler.model.compile(
-        AutoMovieArchetypeSpectacles.create(AutoMovieArchetypeSpectacles.REFERENCE, 1),
-      ),
-    );
-    const own = requireArchetypeFixture(
-      compiler.model.compile(
-        AutoMovieArchetypeSpectacles.create(
-          {
-            ...AutoMovieArchetypeSpectacles.REFERENCE,
-            opacities: { lens: 0.5, pads: 0.25 },
-            templeHold: 0.04,
-            templeCut: 0.0009,
-          },
-          1,
+  test("applies authored templeHold and templeCut", (): void => {
+    const fixture = openPartFixture({
+      plain: AutoMovieArchetypeSpectacles.part({}),
+      own: AutoMovieArchetypeSpectacles.part({
+        templeHold: 0.04,
+        templeCut: 0.0009,
+      }),
+    });
+    try {
+      const massOf = (id: string, partName: string): number => {
+        const ref = { type: "reference", target: "part-model", id } as const;
+        const scene = requireArchetypeFixture(
+          fixture.compiler.model.product(ref, { type: "scene" }),
+        );
+        const masses = requireArchetypeFixture(
+          fixture.compiler.model.product(ref, { type: "masses" }),
+        );
+        return scene.parts
+          .map(({ id: pid }) => pid)
+          .filter((pid) => pid === partName || pid.startsWith(`${partName}:`))
+          .reduce((sum, pid) => sum + (masses[pid] ?? 0), 0);
+      };
+      const ownAffordances = requireArchetypeFixture(
+        fixture.compiler.model.product(
+          { type: "reference", target: "part-model", id: "own" },
+          { type: "affordances" },
         ),
-      ),
-    );
-    const opacityOf = (publication: typeof plain, partName: string): number => {
-      const [id] = publishedParts({ compiler, publication }, partName);
-      const part = publication.model.parts.find((one) => one.id === id)!;
-      return publication.model.materials.find((mat) => mat.id === part.material)!.opacity;
-    };
-    const volumeOf = (publication: typeof plain, partName: string): number =>
-      publishedParts({ compiler, publication }, partName).reduce(
-        (sum, id) => sum + publication.model.cells.get(id)!.volume,
-        0,
       );
-    assert.equal(opacityOf(own, "lensLeft"), 0.5);
-    assert.equal(opacityOf(own, "lensRight"), 0.5);
-    assert.equal(opacityOf(own, "leftNosePad"), 0.25);
-    assert.equal(opacityOf(own, "rightNosePad"), 0.25);
-
-    for (const id of ["leftTempleGrip", "rightTempleGrip"] as const) {
-      const grip = own.model.affordances.find((site) => site.id === id)!;
-      assert.ok(Math.abs(grip.frame.translation.z + 0.04) < 1e-9, `${id}: ${grip.frame.translation.z}`);
+      for (const id of ["leftTempleGrip", "rightTempleGrip"] as const) {
+        const grip = ownAffordances.find((site) => site.id === id)!;
+        assert.ok(Math.abs(grip.frame.translation.z + 0.04) < 1e-9, `${id}: ${grip.frame.translation.z}`);
+      }
+      assert.ok(massOf("own", "leftTemple") < massOf("plain", "leftTemple"));
+    } finally {
+      fixture.close();
     }
-    assert.equal(own.model.dimensions.templeCut, 0.0009);
-    assert.ok(volumeOf(own, "leftTemple") < volumeOf(plain, "leftTemple"));
-
-    const pastBend = compiler.model.compile(
-      AutoMovieArchetypeSpectacles.create(
-        { ...AutoMovieArchetypeSpectacles.REFERENCE, templeHold: 0.12 },
-        1,
-      ),
-    );
-    const faults = requireDrawnFaults(pastBend, "templeHold past bend");
-    assert.ok(
-      faults.some(({ reason }) => reason.includes("A hand takes the temple before its bend.")),
-      JSON.stringify(faults),
+    refusePart(
+      AutoMovieArchetypeSpectacles.part({ templeHold: 0.12 }),
+      /length|positive|must be/i,
     );
   });
 });

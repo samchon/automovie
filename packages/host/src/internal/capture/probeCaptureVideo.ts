@@ -1,24 +1,27 @@
 import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
+import type { AutoMovieHostFfmpeg } from "../../ffmpeg/AutoMovieHostFfmpeg";
 import type { IMp4File } from "../delivery/mp4/IMp4File";
 import { readMp4File } from "../delivery/mp4/readMp4File";
 import { readMp4Movie } from "../delivery/mp4/readMp4Movie";
 import { FFMPEG_LOG_OPTIONS } from "../ffmpeg/FFMPEG_LOG_OPTIONS";
-import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { readCaptureVideoProbe } from "./readCaptureVideoProbe";
 import { readMp4VideoProbe } from "./readMp4VideoProbe";
 
 /**
  * Read a video file's raster, rate and length: from its own headers for an MP4
  * or QuickTime file of one rate, and from FFmpeg's description otherwise.
+ *
+ * @param run Runs FFmpeg where the headers do not answer.
  */
 export async function probeCaptureVideo(
   ffmpeg: string,
   file: string,
+  run: AutoMovieHostFfmpeg.IRun,
 ): Promise<AutoMovieHostCapture.IVideoProbe> {
   return (
     (await readHeaders(file)) ??
     readCaptureVideoProbe(
-      await runFfmpeg(ffmpeg, [
+      await run(ffmpeg, [
         ...FFMPEG_LOG_OPTIONS,
         "-threads",
         "1",

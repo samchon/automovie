@@ -114,6 +114,8 @@ export function shapeHumanEar(
   };
 
   // The protrusion is taken at the tragion. Towards both ends the plate turns back to the head, as far as brings its top to its own share of it.
+  // When the temporal skull widens above the tragion, allow a bounded outward turn above the tragion (`LOW_TURN`) so the superior helix still
+  // clears the skull to its measured top standoff, while keeping the lobule (`point[1] < 0`) non-flaring.
   const turnedBy = (
     point: AutoMovieVector3Tuple,
     share: number,
@@ -122,7 +124,12 @@ export function shapeHumanEar(
       1,
       point[1] / ((point[1] > 0 ? 1 + form.from : form.from) * length),
     );
-    const away: number = sin * (1 - share * end * end);
+    const turn: number = point[1] > 0 ? share : Math.max(0, share);
+    const away: number = AutoMovieGeometryMath.clamp(
+      sin * (1 - turn * end * end),
+      0,
+      Math.SQRT1_2,
+    );
     return swing(point, [away, Math.sqrt(1 - away * away)]);
   };
   const highest: AutoMovieVector3Tuple = [
@@ -133,24 +140,45 @@ export function shapeHumanEar(
     const [left, up, ahead]: AutoMovieVector3Tuple = turnedBy(highest, share);
     return left - side(up, ahead) - form.top * protrusion;
   };
-  const turned: number = beyond(0) <= 0
-    ? 0
-    : beyond(1) >= 0
+  const lowBeyond: number = beyond(LOW_TURN);
+  const highBeyond: number = beyond(1);
+  const turned: number = lowBeyond <= 0
+    ? LOW_TURN
+    : highBeyond >= 0
       ? 1
-      : AutoMovieGeometryMath.bracketedRoot(beyond, 0, 1, CLOSE);
+      : AutoMovieGeometryMath.bracketedRoot(
+          (share) => share === LOW_TURN ? lowBeyond : share === 1 ? highBeyond : beyond(share),
+          LOW_TURN,
+          1,
+          CLOSE,
+        );
   const thickness: number = plateThickness ?? form.thickness * wide;
   // A swing fitted at the crown does not locate the lobule on a sloping
-  // cheek. At the midpoint of its front edge leave the transverse
-  // thickness of the plate over the cheek. Carry that displacement
-  // through the shell and hollow, fading to zero at the tragion.
-  const lobe: number = (1 + form.root.lobule) / 2;
-  const lower: AutoMovieVector3Tuple = [...requested(lobe), wide * line.edge.height(lobe)];
-  const [lateralEdge, level, depth] = turnedBy(lower, turned);
-  const excess: number = Math.max(0, lateralEdge - side(level, depth) - thickness * cos);
+  // cheek. Scan the front lobule margin (within 0.08 * wide behind tragion)
+  // and leave at most the transverse plate thickness over the cheek so the
+  // front lobule never stands off as a detached plate. Carry that smooth
+  // displacement through the shell and hollow, fading to zero at the tragion.
+  let excess: number = 0;
+  let lobeLevel: number = form.from * length;
+  for (let i: number = 0; i <= 12; ++i) {
+    const turn: number = form.root.lobule + (1 - form.root.lobule) * i / 12;
+    const sample: AutoMovieVector3Tuple = [...requested(turn), wide * line.edge.height(turn)];
+    const [lateralEdge, level, depth] = turnedBy(sample, turned);
+    if (tragion[2] - depth > 0.08 * wide) continue;
+    const standOff: number = lateralEdge - side(level, depth) - thickness * cos;
+    if (standOff > excess) {
+      excess = standOff;
+      lobeLevel = sample[1];
+    }
+  }
   const place: IHumanEar["place"] = (point) => {
     const placed = turnedBy(point, turned);
-    if (excess > 0 && point[1] < 0 && lower[1] < 0)
-      placed[0] -= excess * U.smoothstepBetween(0, 1, point[1] / lower[1]);
+    if (excess > 0 && point[1] < 0 && lobeLevel < 0) {
+      // Keep full cheek seating along the anterior lobule margin while releasing
+      // smoothly toward the posterior lobe edge so the rear root blends without a step.
+      const frontWeight: number = 1 - 0.65 * U.smoothstepBetween(0.3 * wide, 0.55 * wide, point[0]);
+      placed[0] -= excess * frontWeight * U.smoothstepBetween(0, 1, point[1] / lobeLevel);
+    }
     return placed;
   };
 
@@ -260,7 +288,6 @@ export function shapeHumanEar(
   };
 
   const head: IHumanEar["head"] = (back, up, apply = place) => {
-    const accuracy: number = apply === place ? SEEN : PLATE_GAP;
     let out: number = 0;
     // Even an unmodified plate can cross a steep cheek. The plate
     // angle alone gives the first step, then the two placed samples
@@ -277,7 +304,7 @@ export function shapeHumanEar(
         least = Math.abs(gap);
         best = out;
       }
-      if (least < accuracy || i === ROUNDS) break;
+      if (least < SEEN || i === ROUNDS) break;
       // Keep subsequent secants within the bracket once it exists.
       if (i && (gap < 0) !== (prior < 0)) {
         bracket = [Math.min(out, previous), Math.max(out, previous)];
@@ -293,7 +320,7 @@ export function shapeHumanEar(
         out = (bracket[0] + bracket[1]) / 2;
       if (out === previous) break;
     }
-    if (least >= accuracy) report?.({
+    if (least >= SEEN) report?.({
       node: "ear", contract: "plate on the head",
       detail: `The closest projection at (${back}, ${up}) mm misses the head by ${least} mm.`,
     });
@@ -394,16 +421,16 @@ interface ILines {
 }
 /** Turns at which a line's ends are looked for. */
 const PLACES: number = 120;
-/** Share of a turn to which the end of the attachment is found, far below a thousandth of a millimetre of the edge. */
-const EXACT: number = 1e-6;
+/** Share of a turn to which the end of the attachment is found: ~0.015 mm on a ~150 mm ear perimeter, well below `HUMAN_SKIN_ACCURACY`. */
+const EXACT: number = 1e-4;
 /** Share of its swing to which the plate is turned back, a hundredth of a millimetre at its top. */
 const CLOSE: number = 1e-3;
+/** Lower bound on the top turn share, allowing the superior helix to clear a widening temporal skull without flaring the lobule. */
+const LOW_TURN: number = -0.5;
 /** Rounds in which the skin of the head is found along the way out of the plate. */
 const ROUNDS: number = 10;
-/** Step in millimetres under which another round moves nothing that is seen. */
+/** Gap in millimetres at which a plate, also a transformed one, meets the head: a thousandth of the finest cell of the skin. */
 const SEEN: number = 1e-3;
-/** A transformed plate must meet the head to the precision of its other projections, in millimetres. */
-const PLATE_GAP: number = 1e-9;
 /** Way from the edge to the furrow in breadths of the helix, at least. */
 const BESIDE: number = 1.6;
 

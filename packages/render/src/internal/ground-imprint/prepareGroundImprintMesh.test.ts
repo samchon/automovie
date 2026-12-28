@@ -257,3 +257,48 @@ test("separate prints skip the ground between them on both seeks", () => {
     }
   }
 });
+
+test("queues partial GPU update ranges for dirty ground imprint cells instead of full-grid uploads", () => {
+  const material = new THREE.MeshBasicMaterial();
+  const bounds = { minX: 0, maxX: 16, minZ: 0, maxZ: 16 };
+  const imprint: AutoMovieGeometryGroundImprint.IPrepared = {
+    prints: [{ contact: 0, time: 1, depth: 0.25 }],
+    affected: { spacing: 1, bounds: [{ minX: 8, maxX: 8, minZ: 8, maxZ: 8 }] },
+    sunk: () => () => 0,
+    at: (time) => ({
+      height: (x, z) => (time >= 1 && x === 8 && z === 8 ? -0.25 : 0),
+    }),
+  };
+  const mesh = AutoMovieRenderGroundImprint.prepare({ imprint, material, spacing: 1, bounds });
+  try {
+    mesh.apply(0);
+    const position = mesh.mesh.geometry.getAttribute("position") as THREE.BufferAttribute;
+    const normal = mesh.mesh.geometry.getAttribute("normal") as THREE.BufferAttribute;
+    // Simulate initial GPU upload completing.
+    position.onUploadCallback();
+    normal.onUploadCallback();
+    const beforePos: Float32Array = Float32Array.from(position.array);
+    const beforeNorm: Float32Array = Float32Array.from(normal.array);
+
+    mesh.apply(1);
+    assert.ok(position.updateRanges.length > 0);
+    assert.ok(normal.updateRanges.length > 0);
+    const posFloats: number = position.updateRanges.reduce((sum, r) => sum + r.count, 0);
+    const normFloats: number = normal.updateRanges.reduce((sum, r) => sum + r.count, 0);
+    assert.ok(posFloats < position.array.length / 4, `position floats ${posFloats} of ${position.array.length}`);
+    assert.ok(normFloats < normal.array.length / 2, `normal floats ${normFloats} of ${normal.array.length}`);
+    for (let i: number = 0; i < position.array.length; ++i) {
+      if (position.array[i] !== beforePos[i])
+        assert.ok(position.updateRanges.some((r) => i >= r.start && i < r.start + r.count));
+      if (normal.array[i] !== beforeNorm[i])
+        assert.ok(normal.updateRanges.some((r) => i >= r.start && i < r.start + r.count));
+    }
+    position.onUploadCallback();
+    normal.onUploadCallback();
+    assert.deepEqual(position.updateRanges, []);
+    assert.deepEqual(normal.updateRanges, []);
+  } finally {
+    mesh.dispose();
+    material.dispose();
+  }
+});

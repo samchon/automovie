@@ -4,12 +4,17 @@ import type { IKept } from "./IKept";
 import type { IStore } from "./IStore";
 import { LONG_LIST } from "./LONG_LIST";
 import { SMALL_PART } from "./SMALL_PART";
+import { freezePlain } from "./freezePlain";
+import { inheritsSlots } from "./inheritsSlots";
+import { isMutable } from "./isMutable";
 import { ownBinary } from "./ownBinary";
 
 interface IMeasured {
   readonly value: unknown;
   readonly bytes: number;
-  readonly owners: ReadonlyMap<object, number>;
+
+  /** Made for this walk alone, so the caller may go on with it. */
+  readonly owners: Map<object, number>;
 }
 
 /**
@@ -33,14 +38,24 @@ export function measureValue(
     readonly detach?: boolean;
     /** Keep own enumerable fields and indexed slots, with accessors evaluated once. */
     readonly snapshot?: boolean;
+    /**
+     * Whoever built the value promises that nobody writes into it and that each of its fields gives the
+     * same value at every read. A snapshot then keeps it as it was built, with the fields it computes.
+     */
+    readonly settled?: boolean;
     /** Visit after the value with the same object identities and a separate charge. */
     readonly findings?: object;
     /** Exact, unambiguous matches of lists, buffers and whole views in the last value of this unit. */
     readonly lists?: ReadonlyMap<object, object> | undefined;
+    /**
+     * Freeze every list and record on the way, and collect here those that lead to a buffer or a
+     * map. Everything else can be lent as it is, since nothing in it can change. Takes a snapshot.
+     */
+    readonly spine?: Set<object> | undefined;
   },
 ): IMeasured & { readonly findings?: IMeasured } {
   const detach: boolean = options?.detach === true;
-  const snapshot = detach || options?.snapshot === true;
+  const snapshot = detach || options?.snapshot === true || options?.spine !== undefined;
   let owners: Map<object, number> = new Map();
   const active: Set<object> = new Set();
   /** What was walked, as the session keeps it. */
@@ -49,6 +64,23 @@ export function measureValue(
   /** How many parts were met whose bytes do not count for the part that names them. */
   let elsewhere: number = 0;
   let depth: number = 0;
+  const settled: boolean = options?.settled === true;
+  /** Whether the walk is inside a part that is kept as it stands, all the way down. */
+  let verified: boolean = settled;
+  /** Whether an empty slot of an ordinary list could read something. Asked once, at the first list. */
+  let inherits: boolean | undefined;
+  const spine: Set<object> | undefined = options?.spine;
+  /** How many parts were walked that are not small. */
+  let large: number = 0;
+  /** How many parts were met that can still change, such as a buffer. */
+  let mutable: number = 0;
+
+  /** Take a part whose content was walked before. A kept answer can come from a query that froze nothing. */
+  function settle(item: object): void {
+    if (!spine || store.immutable.has(item)) return;
+    if (!freezePlain(item, { spine })) ++mutable;
+    else store.immutable.add(item);
+  }
 
   function visit(item: unknown): unknown {
     bytes += 8;
@@ -66,11 +98,13 @@ export function measureValue(
     if (kept) {
       ++elsewhere;
       for (const [owner, size] of kept.owners) owners.set(owner, size);
+      settle(item);
       return item;
     }
     const known: unknown = walked.get(item);
     if (known !== undefined) {
       ++elsewhere;
+      if (spine && (spine.has(known as object) || isMutable(known as object))) ++mutable;
       return known;
     }
     const previous: object | undefined = options?.lists?.get(item);
@@ -83,6 +117,8 @@ export function measureValue(
         owners.set(owner, held.bytes);
         // A view that was a whole answer has a charge of its own beside its buffer.
         for (const [other, size] of store.kept.get(previous)?.owners ?? []) owners.set(other, size);
+        // A matched list holds numbers alone and is frozen.
+        if (isMutable(previous)) ++mutable;
         return previous;
       }
     }
@@ -93,13 +129,26 @@ export function measureValue(
     if (charged) {
       ++elsewhere;
       owners.set(item, charged.bytes);
+      settle(item);
       return item;
     }
     if (ArrayBuffer.isView(item) || item instanceof ArrayBuffer) {
       ++elsewhere;
+      ++mutable;
       const whole: unknown = visitBinary(item);
       if (whole !== item) walked.set(item, whole);
       return whole;
+    }
+    const measured: number | undefined = snapshot ? store.verifiedPlain.get(item) : undefined;
+    // Its bytes are the same wherever it stands. A copy or the first freezing still has to go through it.
+    if (measured && !detach && !spine) {
+      ++large;
+      if (measured > LONG_LIST && Array.isArray(item)) {
+        ++elsewhere;
+        owners.set(item, measured);
+      } else bytes += measured;
+      walked.set(item, item);
+      return item;
     }
     // Data that holds itself goes down without an end, so only what lies this deep is noted on the way.
     const deep: boolean = ++depth > 32;
@@ -109,20 +158,42 @@ export function measureValue(
     }
     const before: number = bytes;
     const outside: number = elsewhere;
+    const changing: number = mutable;
+    const inner: number = large;
+    const within: boolean = verified;
+    verified ||= measured !== undefined;
     const own: unknown = Array.isArray(item)
       ? visitList(item)
       : item instanceof Map
         ? visitMap(item)
         : visitRecord(item);
+    if (own instanceof Map) ++mutable;
+    else if (spine) {
+      // A snapshot copies what is not frozen, unless the store verified it before.
+      if (own !== item || (verified && !Object.isFrozen(own))) Object.freeze(own);
+      if (mutable !== changing) spine.add(own as object);
+    }
+    verified = within;
     if (deep) active.delete(item);
     --depth;
     const size: number = bytes - before;
+    // A small part that another answer takes over costs less to copy again than to remember.
+    const flat: boolean = large === inner && elsewhere === outside;
+    if (snapshot && (size > SMALL_PART || elsewhere !== outside)) {
+      // What lies in a part that the store verified was noted with it. A promise was not noted yet.
+      const noted: number = flat ? size : 0;
+      if ((flat || !verified || settled) && measured !== noted)
+        store.verifiedPlain.set(own as object, noted);
+      ++large;
+    }
     // A corner that two faces hold stays one in a copy, however small it is.
     if (size > SMALL_PART || own !== item) walked.set(item, own);
     if (size > LONG_LIST && Array.isArray(own) && elsewhere === outside) {
       ++elsewhere;
       owners.set(own, size);
       bytes = before;
+      // Whoever takes this list over does not walk it.
+      if (spine && mutable === changing) store.immutable.add(own);
     }
     return own;
   }
@@ -147,23 +218,43 @@ export function measureValue(
   }
 
   function visitList(item: readonly unknown[]): readonly unknown[] {
-    const ordinary = Object.getPrototypeOf(item) === Array.prototype;
-    let own: unknown[] | undefined = (detach && !Object.isFrozen(item)) || (snapshot && !ordinary)
+    const ordinary: boolean = verified || Object.getPrototypeOf(item) === Array.prototype;
+    let own: unknown[] | undefined = copies(item) || (snapshot && !ordinary)
       ? new Array(item.length)
       : undefined;
-    let present = 0;
+    const checkDescriptors: boolean = snapshot && own === undefined && !verified;
+    // A number in a slot is then one of the list itself, and needs no more than its place.
+    const direct: boolean = ordinary && !checkDescriptors && !(inherits ??= inheritsSlots());
+    let present: number = 0;
+    let numbers: number = 0;
     for (let i: number = 0; i < item.length; ++i) {
+      if (direct) {
+        const part: unknown = item[i];
+        if (typeof part === "number") {
+          ++numbers;
+          if (own !== undefined) own[i] = part;
+          continue;
+        }
+        if (part === undefined && !Object.hasOwn(item, i)) continue;
+        const next: unknown = visit(part);
+        if (own === undefined && Object.is(next, part)) continue;
+        (own ??= copyPrefix(item, i))[i] = next;
+        continue;
+      }
       // Freezing a getter does not freeze its result. Take that slot
       // once and keep no reference to the caller's accessor.
-      if (snapshot && own === undefined) {
+      if (checkDescriptors && own === undefined) {
         const slot = Object.getOwnPropertyDescriptor(item, i);
         if (!slot) continue;
         ++present;
         if (!slot.enumerable || !("value" in slot)) own = copyPrefix(item, i);
-      } else if (snapshot && (!ordinary || i in Array.prototype) && !Object.hasOwn(item, i)) continue;
+      } else if (snapshot && (!ordinary || i in Array.prototype) && !Object.hasOwn(item, i)) {
+        continue;
+      }
       const part: unknown = item[i];
       if (part === undefined && !Object.hasOwn(item, i)) continue;
-      const next: unknown = visit(part);
+      const next: unknown =
+        typeof part === "number" ? count(part) : visit(part);
       if (own !== undefined) {
         own[i] = next;
         continue;
@@ -172,10 +263,20 @@ export function measureValue(
       own = copyPrefix(item, i);
       own[i] = next;
     }
+    bytes += 8 * numbers;
     // Only the length and the slots we measured can travel with the list.
-    if (snapshot && own === undefined && Reflect.ownKeys(item).length !== present + 1)
-      return copyPrefix(item, item.length);
+    if (checkDescriptors && own === undefined && Reflect.ownKeys(item).length !== present + 1)
+      own = copyPrefix(item, item.length);
     return own ?? item;
+  }
+
+  /**
+   * Whether a list or record is copied before its parts are read. One read of each part tells
+   * no accessor from data, so a snapshot copies what somebody could still have made one in.
+   * What the store made or verified keeps its identity, and answers that share it stay one.
+   */
+  function copies(item: object): boolean {
+    return (detach || (snapshot && !verified)) && !Object.isFrozen(item);
   }
 
   // The prefix has only data slots. Neither an inherited slot nor a caller's
@@ -190,10 +291,15 @@ export function measureValue(
   function visitMap(
     item: ReadonlyMap<unknown, unknown>,
   ): ReadonlyMap<unknown, unknown> {
+    if (item.size === 0) return detach ? new Map() : item;
     const keys: unknown[] = [...item.keys()];
+    const sorted: unknown[] = detach
+      ? keys.sort(Plain.comparePlainKeys)
+      : keys.slice().sort(Plain.comparePlainKeys);
     const own: Map<unknown, unknown> = new Map();
     let same: boolean = !detach;
-    for (const [i, key] of keys.slice().sort(Plain.comparePlainKeys).entries()) {
+    for (let i: number = 0; i < sorted.length; ++i) {
+      const key: unknown = sorted[i];
       const part: unknown = item.get(key);
       const next: unknown = visit(part);
       const nextKey: unknown = visit(key);
@@ -210,16 +316,20 @@ export function measureValue(
     const prototype: unknown = Object.getPrototypeOf(item);
     if (prototype !== null && prototype !== Object.prototype)
       throw new TypeError("Expected plain compiler data");
-    let own: Record<string, unknown> | undefined = detach && !Object.isFrozen(item)
+    let own: Record<string, unknown> | undefined = copies(item)
       ? prototype === null ? Object.create(null) : {}
       : undefined;
+    const checkDescriptors: boolean = snapshot && own === undefined && !verified;
     // Names alone, because a pair for each field of each corner of a mesh costs more than its visit.
     const names = Object.keys(item);
-    if (snapshot && own === undefined && Reflect.ownKeys(item).length !== names.length)
+    if (checkDescriptors && Reflect.ownKeys(item).length !== names.length)
       own = prototype === null ? Object.create(null) : {};
     for (let index: number = 0; index < names.length; ++index) {
       const name = names[index]!;
-      const descriptor = snapshot && own === undefined ? Object.getOwnPropertyDescriptor(item, name) : undefined;
+      const descriptor =
+        checkDescriptors && own === undefined
+          ? Object.getOwnPropertyDescriptor(item, name)
+          : undefined;
       const part: unknown = (item as Readonly<Record<string, unknown>>)[name];
       const next: unknown = typeof part === "number"
         ? count(part)
@@ -228,10 +338,21 @@ export function measureValue(
         if (Object.is(next, part) && (!descriptor || "value" in descriptor)) continue;
         // Only earlier data fields are safe to read again. Spreading
         // the input here would invoke the remaining getters twice.
-        own = Object.fromEntries(names.slice(0, index).map((key): [string, unknown] => [
-          key, (item as Readonly<Record<string, unknown>>)[key],
-        ]));
-        if (prototype === null) Object.setPrototypeOf(own, null);
+        const copy: Record<string, unknown> =
+          prototype === null ? (Object.create(null) as Record<string, unknown>) : {};
+        for (let j: number = 0; j < index; ++j) {
+          const prior: string = names[j]!;
+          const priorValue: unknown = (item as Readonly<Record<string, unknown>>)[prior];
+          if (prior === "__proto__")
+            Object.defineProperty(copy, prior, {
+              value: priorValue,
+              enumerable: true,
+              writable: true,
+              configurable: true,
+            });
+          else copy[prior] = priorValue;
+        }
+        own = copy;
       }
       if (name === "__proto__")
         Object.defineProperty(own, name, {

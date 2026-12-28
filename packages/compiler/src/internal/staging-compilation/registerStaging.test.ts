@@ -8,6 +8,7 @@ import {
   AutoMovieKinematicsFindingPlacing,
   type AutoMovieKinematicsMotionDemand,
   AutoMovieKinematicsMotionPlaying,
+  AutoMovieKinematicsStagingPlaying,
 } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -19,7 +20,6 @@ import { createBarrierStaging } from "../test/createBarrierStaging";
 import { createRidingBarrier } from "../test/createRidingBarrier";
 import { read } from "../test/read";
 import { atMoment } from "../test/trial/atMoment";
-import { compileStagingMotion } from "./compileStagingMotion";
 import { registerPasses } from "./registerPasses";
 
 /** All that can be asked of a staging, in a session of its own that counts the parts it runs. */
@@ -175,7 +175,7 @@ describe("What is asked of a staging", (): void => {
     const demands: (AutoMovieKinematicsMotionDemand.IDemand | null)[] = [];
     const compile = (fails: boolean) => read(db, (context) => {
       const passes = register(context);
-      return compileStagingMotion({
+      return AutoMovieKinematicsStagingPlaying.play({
         passes: {
           ...passes,
           foldMotion: (props) => {

@@ -25,6 +25,7 @@ import { sweepFrames } from "../tree-sweep/sweepFrames";
 import { writeDerivative } from "../tree-sweep/writeDerivative";
 import type { IDeparting } from "./IDeparting";
 import type { IWayPose } from "./IWayPose";
+import { findPermittedShare } from "./findPermittedShare";
 
 const { inverse, prepareCompose, prepareDirection } = AutoMovieGeometryRigidTransform;
 
@@ -214,21 +215,55 @@ export function prepareDeparture(
     // An unopened follower cannot be clamped independently. Reduce the
     // departure itself, with all its couplings evaluated at each candidate.
     if (dependent.size === 0) return;
-    const fits = (share: number): boolean => {
+    const { roomOf, swingOf } = AutoMovieGeometryRigRoomOperations;
+    let maxRatio: number = 0;
+    for (let at: number = 0; at < coordinates.length; ++at) {
+      const coordinate: number = coordinates[at]!;
+      const tol: number = rig.coordinates[coordinate]!.unit === "deg" ? angle : distance;
+      const ratio: number = Math.abs(departures[at]! * scales[coordinate]!) / tol;
+      if (ratio > maxRatio) maxRatio = ratio;
+    }
+    const shareTolerance: number = maxRatio > 0 ? Math.min(1, REST / maxRatio) : 1;
+    const beforeRanges = Array.from(dependent, (coordinate) => ({
+      coordinate,
+      own: way[coordinate]!,
+      before: roomOf(rig, coordinate, way),
+      tol: rig.coordinates[coordinate]!.unit === "deg" ? angle : distance,
+    }));
+    const beforeSwings = Array.from(coupledSwings, (first) => {
+      const ball = ballOfSwing(rig, first);
+      const beforeX = roomOf(rig, first, way);
+      const beforeY = roomOf(rig, first + 1, way);
+      const most: number = Math.max(
+        1,
+        swingOf(ball, { x: beforeX, y: beforeY }, way[first]!, way[first + 1]!).share,
+      );
+      return { first, ball, most };
+    });
+    const marginOf = (share: number): number => {
       add(share);
-      return permitted(values, way);
+      let least: number = Infinity;
+      for (const { coordinate, own, before, tol } of beforeRanges) {
+        const value: number = values[coordinate]!;
+        const { least: low, most: high } = roomOf(rig, coordinate, values);
+        const upper: number = own <= before.most ? high : Math.min(own, high + (own - before.most));
+        const lower: number = own >= before.least ? low : Math.max(own, low - (before.least - own));
+        const margin: number = Math.min(upper - value, value - lower) / tol;
+        if (margin < least) least = margin;
+      }
+      for (const { first, ball, most } of beforeSwings) {
+        const nowX = roomOf(rig, first, values);
+        const nowY = roomOf(rig, first + 1, values);
+        const now: number = swingOf(ball, { x: nowX, y: nowY }, values[first]!, values[first + 1]!).share;
+        const span: number = Math.max(nowX.most - nowX.least, nowY.most - nowY.least, angle);
+        const margin: number = ((most - now) * span) / (2 * angle);
+        if (margin < least) least = margin;
+      }
+      return least;
     };
-    if (fits(1)) return;
-    const share = fits(0)
-      ? AutoMovieGeometryMath.bracketedBisection(
-          fits,
-          0,
-          1,
-          Number.EPSILON,
-          "lower",
-        )
-      : 0;
-    for (let at = 0; at < coordinates.length; ++at) departures[at]! *= share;
+    const share: number = findPermittedShare(marginOf, shareTolerance);
+    if (share === 1) return;
+    for (let at: number = 0; at < coordinates.length; ++at) departures[at]! *= share;
   }
 
   /** Keep at most the original excess on its original side. A legal
@@ -446,13 +481,31 @@ export function prepareDeparture(
       { length: 6 * tied.length },
       (_, row) => row,
     );
-    const solve = AutoMovieGeometryDenseLinearAlgebraOperations.prepareDenseCholesky(
-      rows.map((row) =>
-        rows.map((other) =>
-          shifts.reduce((sum, one) => sum + one[row]! * one[other]!, 0),
-        ),
+    const gram: readonly (readonly number[])[] = rows.map((row) =>
+      rows.map((other) =>
+        shifts.reduce((sum, one) => sum + one[row]! * one[other]!, 0),
       ),
-      DAMPING,
+    );
+    let posDiag: number = 0;
+    let angDiag: number = 0;
+    for (const row of rows) {
+      const diag: number = gram[row]![row]!;
+      if (row % 6 < 3) {
+        if (diag > posDiag) posDiag = diag;
+      } else if (diag > angDiag) {
+        angDiag = diag;
+      }
+    }
+    const angleRad: number = angle / DEGREES;
+    const damping: readonly number[] = rows.map((row) => {
+      const isLinear: boolean = row % 6 < 3;
+      const tol: number = REST * (isLinear ? distance : angleRad);
+      const scale: number = isLinear ? posDiag : angDiag;
+      return Math.max(tol * tol, scale * DAMPING_SHARE);
+    });
+    const solve = AutoMovieGeometryDenseLinearAlgebraOperations.prepareDenseCholesky(
+      gram,
+      damping,
     );
     return {
       rates,
@@ -532,8 +585,13 @@ const STEPS: number = 12;
 /** Share of the tolerance of the staging to which a held link counts as back and a swing ends at its border. */
 const REST: number = 0.01;
 
-/** Damping of these steps, squared metres, so that a limb that is stretched out takes a finite one. */
-const DAMPING: number = 1e-8;
+/**
+ * Dimensionless relative Tikhonov ridge share applied to the translational (m²) and angular
+ * (rad²) Gram diagonals of damped least squares (Buss 2004, Ch. 6; sqrt = 1e-4 condition-number
+ * cap), paired with `(REST * tolerance)²` so singular stretched-out limbs take finite steps at
+ * every rig length scale.
+ */
+const DAMPING_SHARE: number = 1e-8;
 
 /** The body beside its way. */
 interface IStand {

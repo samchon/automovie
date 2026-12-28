@@ -26,7 +26,7 @@ export function boundBoxWidth(
 ): number {
   const { hypot } = AutoMovieGeometryMath;
   const length: number = hypot(normal[0]!, normal[1]!, normal[2]!);
-  if (!(length > 0)) return -Infinity;
+  if (length === 0) return -Infinity;
   const x: number = normal[0]! /
     length, y: number = normal[1]! /
     length, z: number = normal[2]! /

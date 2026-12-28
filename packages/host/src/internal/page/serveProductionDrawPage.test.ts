@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
-import * as fs from "node:fs";
+import nodeFs, * as fs from "node:fs";
 import * as http from "node:http";
+import { syncBuiltinESMExports } from "node:module";
 import * as net from "node:net";
 import * as os from "node:os";
 import * as path from "node:path";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { AutoMovieHostPage } from "../../page/AutoMovieHostPage";
 import { readProductionSdkIdentity } from "../production/imports/readProductionSdkIdentity";
+import { readProductionLayout } from "../production/layout/readProductionLayout";
 import { resolvePageArchive } from "./resolvePageArchive";
 import { serveProductionDrawPage } from "./serveProductionDrawPage";
 
@@ -16,6 +18,7 @@ describe("serveProductionDrawPage", () => {
     root: string;
     cacheDir: string;
     optimizeDeps: { entries: string[] };
+    resolve: { dedupe: string[] };
     plugins: {
       name: string;
       configureServer?: (server: IMiddlewareHost) => void;
@@ -34,8 +37,12 @@ describe("serveProductionDrawPage", () => {
     middlewares: { use: (route: string, handler: unknown) => void };
   }
 
-  /** A recording Vite whose server starts unless told to fail. */
-  function recording(failure: Error | null = null, clientEnvironment = true) {
+  /** A recording Vite whose server starts unless told to fail, and which transforms at once unless told how. */
+  function recording(
+    failure: Error | null = null,
+    clientEnvironment = true,
+    transform?: () => Promise<void>,
+  ) {
     const calls: string[] = [];
     const configs: IServerConfig[] = [];
     const routes: string[] = [];
@@ -62,6 +69,7 @@ describe("serveProductionDrawPage", () => {
                   client: {
                     warmupRequest: async (url: string): Promise<void> => {
                       calls.push(`warm ${url}`);
+                      await transform?.();
                     },
                     moduleGraph: {
                       getModuleByUrl: async (url: string) => ({
@@ -165,6 +173,35 @@ describe("serveProductionDrawPage", () => {
     });
   });
 
+  test("reads what the production has installed once for all parts of the server", async () => {
+    await withRoot(async (root: string): Promise<void> => {
+      const folder: string = path.join(root, "node_modules", "dragon-body");
+      fs.mkdirSync(folder);
+      fs.writeFileSync(path.join(root, "package.json"), '{"dependencies":{"dragon-body":"1"}}');
+      fs.writeFileSync(
+        path.join(folder, "package.json"),
+        '{"name":"dragon-body","version":"1.0.0","peerDependencies":{"dragon-body":"1","absent":"1"}}',
+      );
+      const { vite, configs } = recording();
+      const read = vi.spyOn(nodeFs, "readFileSync");
+      syncBuiltinESMExports();
+      try {
+        const page: AutoMovieHostPage.IServeDrawPageHandle =
+          await serveProductionDrawPage({ root, module: path.join("src", "index.ts"), vite });
+        await page.close();
+        const manifests: number = read.mock.calls.filter(
+          ([file]): boolean => path.basename(path.dirname(String(file))) === "dragon-body",
+        ).length;
+        assert.equal(manifests, 1);
+      } finally {
+        read.mockRestore();
+        syncBuiltinESMExports();
+      }
+      // The list still names what a package shares with its host, where it is installed.
+      assert.deepEqual(configs[0]!.resolve, { dedupe: ["dragon-body"] });
+    });
+  });
+
   test("gives concurrent runs their own entries in one shared root", async () => {
     await withRoot(async (root: string): Promise<void> => {
       const { vite, configs } = recording();
@@ -224,6 +261,29 @@ describe("serveProductionDrawPage", () => {
     });
   });
 
+  test("an interruption while the page graph is transformed closes the server and removes the entry", async (): Promise<void> => {
+    await withRoot(async (root: string): Promise<void> => {
+      const controller: AbortController = new AbortController();
+      const reason: Error = new Error("Interrupted by SIGTERM.");
+      const { vite, calls, configs } = recording(null, true, async () => {
+        controller.abort(reason);
+        await new Promise((resolve) => setImmediate(resolve));
+      });
+      await assert.rejects(
+        serveProductionDrawPage({
+          root, module: path.join("src", "index.ts"), vite, signal: controller.signal,
+        }),
+        (error: unknown): boolean => error === reason,
+      );
+      assert.equal(calls.at(-1), "close");
+      const [config] = configs;
+      assert.equal(
+        fs.existsSync(path.join(config!.root, config!.optimizeDeps.entries[0]!)),
+        false,
+      );
+    });
+  });
+
   test("a failed serving acknowledgement closes the listening server", async (): Promise<void> => {
     await withRoot(async (root: string): Promise<void> => {
       const { vite, calls } = recording();
@@ -264,7 +324,7 @@ describe("serveProductionDrawPage", () => {
       const hash: string = "c".repeat(64);
       const archive: Buffer = Buffer.alloc(64, 17);
       const storedPath: string = resolvePageArchive(
-        root, "skin", hash, await readProductionSdkIdentity(root, "process"),
+        readProductionLayout(root).cache("archive"), "skin", hash, await readProductionSdkIdentity(root, "process"),
       ).file;
       const mountSkinGet = async (
         reuseArchives: boolean | undefined,

@@ -49,4 +49,9 @@ export function runHumanFold(
 export namespace runHumanFold {
   /** Shares of the way from the bone to the hindmost skin over which the front and the sides pass into the back. */
   export const BACK: readonly [number, number] = [0.2, 0.7];
+  /**
+   * Shares of half the hip breadth over which the back goes in less and less, up to the end of the fold. ESTIMATE for adults and minors of
+   * both sexes: it begins just inside the sitting bone (`LOWEST = 0.45`), where the fold is deepest, and fades out to the outer thigh.
+   */
+  export const RUN: readonly [number, number] = [0.38, 0.8];
 }

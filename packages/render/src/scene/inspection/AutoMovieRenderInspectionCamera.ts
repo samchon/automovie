@@ -26,6 +26,7 @@ import { frameInspectionCamera } from "../../internal/camera-inspection/frameIns
 import { holdInspectionCamera } from "../../internal/camera-inspection/holdInspectionCamera";
 import { measureInspectionFrameEdgeSurface } from "../../internal/camera-inspection/measureInspectionFrameEdgeSurface";
 import { measureInspectionNearSurface } from "../../internal/camera-inspection/measureInspectionNearSurface";
+import { measureInspectionPixel } from "../../internal/camera-inspection/measureInspectionPixel";
 import { measurePlacedInspectionPixels } from "../../internal/camera-inspection/measurePlacedInspectionPixels";
 import { observeInspectionCamera } from "../../internal/camera-inspection/observeInspectionCamera";
 import { observePlacedInspectionCamera } from "../../internal/camera-inspection/observePlacedInspectionCamera";
@@ -35,8 +36,10 @@ import { precheckFilmCamera } from "../../internal/camera-inspection/precheckFil
 import { prepareCameraCopy } from "../../internal/camera-inspection/prepareCameraCopy";
 import { prepareInspectionCameraViewResolver } from "../../internal/camera-inspection/prepareInspectionCameraViewResolver";
 import { readCameraLens } from "../../internal/camera-inspection/readCameraLens";
+import { readInspectionFallbackBounds } from "../../internal/camera-inspection/readInspectionFallbackBounds";
 import { resolveInspectionCameraView } from "../../internal/camera-inspection/resolveInspectionCameraView";
 import { updateWorldPlacement } from "../../internal/scene-assembly/updateWorldPlacement";
+import type { IAutoMovieRenderInspectionHandle } from "./IAutoMovieRenderInspectionHandle";
 import type { IAutoMovieRenderViewerSubjectBounds } from "../viewer/IAutoMovieRenderViewerSubjectBounds";
 
 /** Public operations for Auto Movie Render Inspection Camera. */
@@ -829,5 +832,28 @@ export namespace AutoMovieRenderInspectionCamera {
    */
   export function recordedProjectionKey(camera: string | null): string | null {
     return createRecordedInspectionProjectionKey(camera);
+  }
+
+  /**
+   * Measure how many world metres one vertical pixel spans at `point` through
+   * `camera` for a picture of `height` pixels.
+   */
+  export function measurePixel(
+    camera: Camera,
+    point: IAutoMovieVector3,
+    height: number,
+  ): number {
+    return measureInspectionPixel(camera, point, height);
+  }
+
+  /**
+   * Compute fallback owner-ancestor and whole-scene world bounds for framing a
+   * single-point selection.
+   */
+  export function fallbackBounds(
+    inspection: Pick<IAutoMovieRenderInspectionHandle, "selected" | "bounds">,
+    scene: Object3D,
+  ): IAutoMovieRenderViewerSubjectBounds[] {
+    return readInspectionFallbackBounds(inspection, scene);
   }
 }

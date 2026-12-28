@@ -21,6 +21,7 @@ import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { handShown } from "./handShown";
 import { inHand } from "./inHand";
+import { partModel } from "./partModel";
 import { propAct } from "./propAct";
 import { seated } from "./seated";
 import { voiceOf } from "./voiceOf";
@@ -55,7 +56,7 @@ function fingers(side: AutoMovieBodySide, notes: INotes, hold?: voiceOf.IHow["ho
 }
 
 function guitar(handed: AutoMovieBodySide = "right"): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeGuitar.create({ location: here(), id: "guitar", handed, bodyLength: 0.508, bodyWidth: 0.397, bodyDepth: 0.124, mass: 1.93, neckThickness: 0.022, head: 0.19, headWidthRatio: 1.6 }, 1));
+  return inHand.loose(partModel("guitar", AutoMovieArchetypeGuitar.part({ handed, bodyLength: 0.508, bodyWidth: 0.397, bodyDepth: 0.124, kg: 1.93, neckThickness: 0.022, head: 0.19, headWidthRatio: 1.6 })));
 }
 
 /** Two stopped strings that one stroke sounds, and the thigh or the strap that bears the guitar. */
@@ -67,7 +68,7 @@ function chord(on: "lap" | "strap"): IStagedCase {
     seconds: 1.8 + 0.4,
     things: () => [
       guitar(),
-      ...(on === "lap" ? [] : [inHand.loose(AutoMovieArchetypeInstrumentAccessory.create({ location: here(), id: "strap", kind: "guitarStrap", ...AutoMovieArchetypeInstrumentAccessory.REFERENCE.guitarStrap }))]),
+      ...(on === "lap" ? [] : [inHand.loose(partModel("strap", AutoMovieArchetypeInstrumentAccessory.part({ kind: "guitarStrap" })))]),
     ],
     does: () => [
       ...(on === "lap"

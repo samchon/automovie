@@ -12,6 +12,7 @@ import { correctSpans } from "../span-correcting/correctSpans";
 import { cutSpans } from "../span-correcting/cutSpans";
 import { easeInteriorNear } from "../span-correcting/easeInteriorNear";
 import { halveSpan } from "../span-correcting/halveSpan";
+import { leastApart } from "../span-correcting/leastApart";
 import { planSpans } from "../span-correcting/planSpans";
 import { solveSpan } from "../span-correcting/solveSpan";
 import type { IReplay } from "../span-recalling/IReplay";
@@ -101,7 +102,7 @@ function fullAxis(timed: ITimed, whole: IMovement) {
     const spans = cutSpans(timed, 0, look.checked);
     const plan = planSpans(
       works, spans, look.checked, false, ["rail"], [], [], timed.staging.staging.tolerance,
-      undefined, look.timing.splits,
+      undefined, look.timing.splits, ({ unknowns }) => leastApart(timed.staging, unknowns),
     );
     if (plan.works === null) {
       for (const work of works)
@@ -252,8 +253,12 @@ for (const [direction, acceleration] of [[1, 2], [-1, 2], [1, 4]] as const)
       const restored = correctAxis(timed, whole, false, fresh.history);
       assert.deepEqual(restored.result, full.result);
       assert.deepEqual(restored.calls, []);
-      assert.deepEqual(reduced.result.violations.map(({ remains }) => remains),
-        next.checked.violations.map(({ remains }) => remains));
+      assert.equal(reduced.result.violations.length, next.checked.violations.length);
+      for (const [index, violation] of reduced.result.violations.entries()) {
+        const expected = next.checked.violations[index]!.remains;
+        assert.equal(violation.remains.unit, expected.unit);
+        near(violation.remains.value, expected.value, 1e-12, "residual after refinement");
+      }
       // Every cubic of the final correction is fixed by the four
       // endpoint readings. Check both sides at every extra solve too.
       const endpoints = reduced.result.pieces[0]!.coordinates[0]!.times;
@@ -266,8 +271,8 @@ for (const [direction, acceleration] of [[1, 2], [-1, 2], [1, 4]] as const)
           })).bodies[0]!;
           const elapsed = Math.min(second, 1 - second);
           const way = 2 * elapsed * elapsed;
-          near(played.values[0]!, direction * (second < 0.5 ? way : 1 - way), 0, "final position");
-          near(played.rates![0]!, direction * 4 * elapsed, 0, "final velocity");
+          near(played.values[0]!, direction * (second < 0.5 ? way : 1 - way), 1e-14, "final position");
+          near(played.rates![0]!, direction * 4 * elapsed, 1e-14, "final velocity");
         }
       const edited = acceptStaged(checkMovement(timed, split, null, first));
       assert.deepEqual(edited.pieces, next.pieces);

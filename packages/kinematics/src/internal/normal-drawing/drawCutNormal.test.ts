@@ -1,7 +1,8 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
+import { readWords } from "../test/readWords";
 import { drawCutNormal } from "./drawCutNormal";
 import { prepareCutNormal } from "./prepareCutNormal";
 
@@ -65,24 +66,26 @@ describe("Cut normal draw", (): void => {
       for (const u of [0, 0.1, 0.5, 0.9, 1 - Number.EPSILON / 2])
         assert.ok(Object.is(prepared(u), drawCutNormal(u, least, most)));
     }
-    const expSpy = vi.spyOn(AutoMovieGeometryMath, "exp");
-    try {
-      expSpy.mockClear();
-      const drawTwo = prepareCutNormal(-2, 2);
-      // Symmetric bounds [-2, 2] evaluate upperTail(2) once at setup.
-      assert.equal(expSpy.mock.calls.length, 1);
-      expSpy.mockClear();
-      const draws: readonly number[] = Array.from({ length: 20 }, (_, i) =>
-        AutoMovieGeometryMath.seededValue(41, i),
-      );
-      for (const u of draws) drawTwo(u);
-      const preparedCalls: number = expSpy.mock.calls.length;
-      expSpy.mockClear();
-      for (const u of draws) drawCutNormal(u, -2, 2);
-      const uncachedCalls: number = expSpy.mock.calls.length;
-      assert.equal(uncachedCalls - preparedCalls, draws.length);
-    } finally {
-      expSpy.mockRestore();
-    }
+    // Each exponential reads the words of its argument once, so the words count the exponentials.
+    const { value: drawTwo, words: setup } = readWords(() => prepareCutNormal(-2, 2));
+    // Symmetric bounds [-2, 2] evaluate upperTail(2) once at setup.
+    assert.deepEqual(setup, [-2]);
+    const draws: readonly number[] = Array.from({ length: 20 }, (_, i) =>
+      AutoMovieGeometryMath.seededValue(41, i),
+    );
+    const prepared = readWords(() => draws.map((u) => drawTwo(u)));
+    const uncached = readWords(() => draws.map((u) => drawCutNormal(u, -2, 2)));
+    assert.deepEqual(prepared.value, uncached.value);
+    assert.ok(prepared.words.length >= draws.length);
+    assert.equal(uncached.words.length - prepared.words.length, draws.length);
+    // Acklam rational approximation + 1 Halley step uses ~1 exp per central draw (old place=0 Newton used ~90+ words).
+    assert.ok(
+      prepared.words.length <= draws.length + 4,
+      `expected <= ${draws.length + 4} word reads for 20 draws, got ${prepared.words.length}`,
+    );
+    // Deep-tail positive control: draw = 0 (x ≈ -8.22) uses <= 3 word reads (1 log + 1 exp) instead of ~16 Newton exp calls.
+    const deep = readWords(() => drawCutNormal(0));
+    assert.ok(deep.value > -9 && deep.value < -8);
+    assert.ok(deep.words.length <= 3, `expected <= 3 word reads for deep tail, got ${deep.words.length}`);
   });
 });

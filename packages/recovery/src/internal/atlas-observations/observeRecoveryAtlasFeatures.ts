@@ -1,5 +1,7 @@
 import type {
   AutoMovieVector3Tuple,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryAtlasObservationFeatures,
   IAutoMovieRecoveryAtlasObservationInput,
   IAutoMovieRecoveryChartInventory,
@@ -7,7 +9,7 @@ import type {
   IAutoMovieRecoveryPendingChartObservation,
   IAutoMovieRecoverySourceComponent,
   IAutoMovieRecoverySourceCrease,
-} from "@automovie/interface";
+} from "../contracts";
 
 import {
   prepareRecoveryFeatureChart,

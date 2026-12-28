@@ -16,6 +16,8 @@ export function prepareLightNumbers(
 ): (property: IAutoMovieModelOutputLight["property"]) => IDrivenNumber | null {
   let emission: number = 1;
   let range: number = "range" in stated ? stated.range : 0;
+  let lastEmission: number = Number.NaN;
+  let lastRange: number = Number.NaN;
   function draw(): void {
     if (!("range" in stated)) {
       applySceneLightState(light, {
@@ -36,7 +38,10 @@ export function prepareLightNumbers(
       return {
         rest: 1,
         write: (value): void => {
-          emission = Math.max(0, value);
+          const next: number = Math.max(0, value);
+          if (Object.is(next, lastEmission)) return;
+          lastEmission = next;
+          emission = next;
           draw();
         },
       };
@@ -44,6 +49,8 @@ export function prepareLightNumbers(
       ? {
           rest: stated.range,
           write: (value): void => {
+            if (Object.is(value, lastRange)) return;
+            lastRange = value;
             range = value;
             draw();
           },

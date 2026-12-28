@@ -10,7 +10,6 @@ import type { IPageArchivePreparationProps } from "./IPageArchivePreparationProp
 import { PAGE_ARCHIVE_REPORT } from "./PAGE_ARCHIVE_REPORT";
 import { abortedPageArchivePreparation } from "./abortedPageArchivePreparation";
 import { bundlePageArchivePreparation } from "./bundlePageArchivePreparation";
-import { trimCacheFolder } from "./trimCacheFolder";
 
 /**
  * Prepare one archive in a child process, outside the CLI host.
@@ -29,11 +28,12 @@ export async function runPageArchivePreparation(
 ): Promise<IPageArchiveOutcome> {
   if (props.signal?.aborted) return abortedPageArchivePreparation();
   await mkdir(path.dirname(props.output), { recursive: true });
+  if (props.signal?.aborted) return abortedPageArchivePreparation();
+  if (props.scriptFile !== undefined) return await run(props, props.scriptFile);
   const bundle: string = path.join(
     path.dirname(props.output),
     `prepare-${process.pid}-${randomUUID()}.cjs`,
   );
-  if (props.signal?.aborted) return abortedPageArchivePreparation();
   let text: string;
   const resolvedRoot: string = path.resolve(props.root);
   const entryFile: string = path.resolve(resolvedRoot, props.entry);
@@ -47,10 +47,7 @@ export async function runPageArchivePreparation(
   try {
     await writeFile(bundle, text);
     if (props.signal?.aborted) return abortedPageArchivePreparation();
-    const outcome: IPageArchiveOutcome = await run(props, bundle);
-    if (props.stages !== undefined)
-      await trimCacheFolder(props.stages, STAGE_BYTES);
-    return outcome;
+    return await run(props, bundle);
   } finally {
     await rm(bundle, { force: true });
   }
@@ -71,7 +68,7 @@ async function run(
   const input: string = JSON.stringify({
     spec: props.spec,
     output: props.output,
-    stages: props.stages,
+    stages: props.stages?.folder,
   });
   if (props.signal?.aborted) return abortedPageArchivePreparation();
   const child: ChildProcess = spawn(process.execPath, childArgs, {
@@ -148,18 +145,25 @@ async function run(
         (code: number | null, signal: NodeJS.Signals | null): void => {
           clearTimeout(timer);
           listener?.[Symbol.dispose]();
+          const told: IReport | string = readReport(stdout.join(""));
+          if (props.stages !== undefined) {
+            // A child that ended without a report may have kept any number.
+            const kept: unknown = typeof told === "string" ? Infinity : told.kept;
+            if (typeof kept === "number" && kept > 0) props.stages.wrote(kept);
+          }
           if (failure !== undefined) resolve(failure);
-          else if (code !== 0) {
-            const reason: string | null = readFailure(stdout.join(""));
+          else if (code !== 0)
             resolve({
               success: false,
               type: "run",
               stage: "exit",
               message:
                 `preparation exited with ${signal ?? code}` +
-                (reason === null ? "" : `: ${reason}`),
+                (typeof told !== "string" && typeof told.failure === "string"
+                  ? `: ${told.failure}`
+                  : ""),
             });
-          } else resolve(report(stdout.join("")));
+          else resolve(judgeReport(told));
         },
       );
       // A crashing child closes stdin. Its close event owns settlement.
@@ -169,58 +173,30 @@ async function run(
   );
 }
 
-/** The child's last report, the text of its terminal state. */
-function readReport(stdout: string): string | undefined {
-  return stdout
+/** Decode the child's last report, the text of its terminal state, or say why there is none. */
+function readReport(stdout: string): IReport | string {
+  const text: string | undefined = stdout
     .split("\n")
     .filter((line: string): boolean => line.startsWith(`${PAGE_ARCHIVE_REPORT} `))
     .at(-1)
     ?.slice(PAGE_ARCHIVE_REPORT.length + 1);
-}
-
-/** The error the child reported before it exited; null when it died without one. */
-function readFailure(stdout: string): string | null {
-  try {
-    const { failure }: { failure?: unknown } = JSON.parse(
-      readReport(stdout) ?? "{}",
-    );
-    return typeof failure === "string" ? failure : null;
-  } catch {
-    return null;
-  }
-}
-
-/** Decode the child's report of a finished archive. */
-function report(stdout: string): IPageArchiveOutcome {
-  const text: string | undefined = readReport(stdout);
-  if (text === undefined)
-    return {
-      success: false,
-      type: "run",
-      stage: "report",
-      message: "preparation reported no result",
-    };
+  if (text === undefined) return "preparation reported no result";
   let decoded: unknown;
   try {
     decoded = JSON.parse(text);
   } catch {
-    return {
-      success: false,
-      type: "run",
-      stage: "report",
-      message: "preparation report was not JSON",
-    };
+    return "preparation report was not JSON";
   }
-  if (typeof decoded !== "object" || decoded === null || Array.isArray(decoded))
-    return {
-      success: false,
-      type: "run",
-      stage: "report",
-      message: "preparation report was not an object",
-    };
-  const record: Record<string, unknown> = decoded as Record<string, unknown>;
-  const identity: unknown = record.identity;
-  const bytes: unknown = record.bytes;
+  return typeof decoded !== "object" || decoded === null || Array.isArray(decoded)
+    ? "preparation report was not an object"
+    : decoded;
+}
+
+/** Judge the report of a child that ended well. */
+function judgeReport(told: IReport | string): IPageArchiveOutcome {
+  if (typeof told === "string")
+    return { success: false, type: "run", stage: "report", message: told };
+  const { identity, bytes }: IReport = told;
   if (
     typeof identity !== "string" ||
     !AutoMovieGeometrySha256DigestPattern.test(identity)
@@ -241,8 +217,18 @@ function report(stdout: string): IPageArchiveOutcome {
   return { success: true, identity, bytes };
 }
 
-/** Bytes of kept stage results. */
-const STAGE_BYTES: number = 1024 * 1024 * 1024;
+/** What the child says of itself, not yet checked. */
+interface IReport {
+  /** The archive's identity and size, of a child that ended well. */
+  readonly identity?: unknown;
+  readonly bytes?: unknown;
+
+  /** The error of one that did not. */
+  readonly failure?: unknown;
+
+  /** The bytes of the stage results that it kept, when there are any. */
+  readonly kept?: unknown;
+}
 
 /** The display text of any thrown value. */
 function messageOf(error: unknown): string {

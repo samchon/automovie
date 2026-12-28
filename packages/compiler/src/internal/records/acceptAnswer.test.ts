@@ -874,7 +874,6 @@ test("partial immutable answer reads an accessor before the edited field exactly
 test("partial immutable answer rolls back a failed replacement of an evicted child", () => {
   const db = createDatabase();
   const { store } = db;
-  let candidate: object | undefined;
   let calls = 0;
   let displays = 0;
   const child = db.register<string, { readonly points: readonly number[] }, never>({
@@ -883,9 +882,7 @@ test("partial immutable answer rolls back a failed replacement of an evicted chi
       ++calls;
       const size = Number(context.member("sequence", "size")!.field("name")!.value);
       const points = new Array<number>(size).fill(8);
-      const value = { points };
-      candidate = value;
-      return { success: true, value };
+      return { success: true, value: { points } };
     },
   });
   const length = query(db, "length", (context) => {
@@ -907,9 +904,10 @@ test("partial immutable answer rolls back a failed replacement of an evicted chi
   assert.ok(db.submit("", [sequence("size", "01024")]).success);
   const prior = { bytes: store.bytes, kept: store.kept.size, owners: store.charges.size };
   // The encoder looks up the new root only after it has been kept.
+  const roots = new Set(store.kept.keys());
   const get = store.kept.get;
   store.kept.get = function (item) {
-    if (item === candidate && this.has(item)) throw new Error("interrupted encoding");
+    if (!roots.has(item) && this.has(item)) throw new Error("interrupted encoding");
     return get.call(this, item);
   };
   try {
@@ -1262,6 +1260,49 @@ test("partial answer that is a view keeps its charge and its content key when on
   }
 });
 
+test("partial answer looks for its earlier lists around a kept answer, and never inside it", () => {
+  for (const count of [8, 16]) {
+    type Child = { readonly rows: readonly object[]; readonly points: readonly number[] };
+    type Parent = { readonly id: number; readonly own: readonly number[]; readonly child: Child; readonly again: readonly number[] };
+    const db = createDatabase();
+    let listed = 0;
+    const rows: readonly object[] = Array.from({ length: count }, (_, at) =>
+      new Proxy(Object.freeze({ at }), {
+        ownKeys(target) {
+          ++listed;
+          return Reflect.ownKeys(target);
+        },
+      }));
+    const list = (): number[] => Array.from({ length: 1024 }, (_, i) => i);
+    const child = db.register<number, Child, never>({
+      name: "child", frozen: true, execute: () => ({ success: true, value: { rows, points: list() } }),
+    });
+    const parent = db.register<number, Parent, never>({
+      name: "parent", frozen: true, identity: () => "unit",
+      execute: (context, { input: id }) => {
+        const made = child(context, { input: 0 });
+        assert.ok(made.success);
+        // The list of the child stands beside it once more, so it may not stand for the fresh one.
+        return { success: true, value: { id, own: list(), child: made.value, again: made.value.points } };
+      },
+    });
+    const at = (input: number): Parent => {
+      const answer = read(db, (context) => parent(context, { input }));
+      assert.ok(answer.success);
+      return answer.value;
+    };
+    const first = at(1);
+    listed = 0;
+    const next = at(2);
+    assert.equal(listed, 0);
+    assert.equal(next.own, first.own);
+    assert.equal(next.child, first.child);
+    assert.equal(next.again, next.child.points);
+    assert.notEqual(next.own, next.again);
+    db.close();
+  }
+});
+
 test("partial immutable answer describes no slot of the list that the store froze", () => {
   for (const size of [1024, 2048]) {
     type Value = { readonly edit: number; readonly points: readonly number[] };
@@ -1292,4 +1333,221 @@ test("partial immutable answer describes no slot of the list that the store froz
     assert.ok(described <= size + 2, `${described} descriptors of ${size} slots`);
     db.close();
   }
+});
+
+test("an answer is frozen in the walk that measures it, and what a child froze is not walked again", () => {
+  type Leaf = { readonly at: number; readonly data?: Uint8Array };
+  type Child = { readonly rows: readonly Leaf[] };
+  type Parent = { readonly id: number; readonly child: Child; readonly lists: ReadonlyMap<string, readonly Leaf[]> };
+  const work = (count: number, data: boolean): readonly number[] => {
+    const db = createDatabase();
+    let listed = 0;
+    // A frozen record keeps its identity in the store, so each look at its fields can be counted.
+    const rows: readonly Leaf[] = Array.from({ length: count }, (_, at) =>
+      new Proxy(Object.freeze({ at, ...(data && { data: new Uint8Array([at]) }) }), {
+        ownKeys(target) {
+          ++listed;
+          return Reflect.ownKeys(target);
+        },
+      }));
+    const child = db.register<number, Child, never>({
+      name: "child", frozen: true,
+      execute: () => ({ success: true, value: { rows } }),
+    });
+    const parent = db.register<number, Parent, never>({
+      name: "parent", frozen: true,
+      execute: (context, { input: id }) => {
+        const made = child(context, { input: 0 });
+        assert.ok(made.success);
+        return { success: true, value: { id, child: made.value, lists: new Map([["own", [{ at: id }]]]) } };
+      },
+    });
+    read(db, (context) => child(context, { input: 0 }));
+    const first: number = listed;
+    listed = 0;
+    const answers = [1, 2, 3].map((input) => read(db, (context) => parent(context, { input })));
+    const later: number = listed;
+    for (const [i, answer] of answers.entries()) {
+      assert.ok(answer.success);
+      const { child: held, lists } = answer.value;
+      assert.deepEqual(held.rows.map(({ at }) => at), Array.from({ length: count }, (_, at) => at));
+      assert.ok(Object.isFrozen(lists.get("own")![0]));
+      // What can change is lent as a copy each time, and the rest as it is kept.
+      assert.equal(held === (answers[0] as typeof answer).value.child, !data || i === 0);
+      if (data) held.rows[1]!.data![0] = 99;
+    }
+    const again = read(db, (context) => parent(context, { input: 1 }));
+    assert.ok(again.success);
+    assert.equal(again.value.child.rows[1]!.data?.[0], data ? 1 : undefined);
+    db.close();
+    return [first, later];
+  };
+  for (const count of [8, 16]) {
+    // One look each: whether the row is frozen, its names, and whether anything hides beside them.
+    assert.deepEqual(work(count, false), [3 * count, 0]);
+    // The rows that hold a buffer are looked through for each answer that has to lend copies of them.
+    assert.ok(work(count, true)[1]! > 0);
+  }
+});
+
+test("an answer that is promised to be settled is kept as it was built, and one without a promise is copied", () => {
+  for (const frozen of [false, true]) {
+    const charged: number[] = [];
+    for (const settled of [false, true]) {
+      type Made = {
+        readonly points: readonly number[];
+        readonly faces: readonly (readonly { readonly x: number; readonly y: number }[])[];
+        readonly label: string;
+      };
+      const db = createDatabase();
+      const corner = { x: 1, y: 2 };
+      const made: Made = {
+        points: Array.from({ length: 40 }, (_, i) => i),
+        faces: [[corner], [corner], [corner]],
+        label: "a",
+      };
+      const child = db.register<string, Made, never>({
+        name: "made", frozen, settled, execute: () => ({ success: true, value: made }),
+      });
+      const kept = (context: Parameters<typeof child>[0]): Made => {
+        const answer = child(context, { input: "" });
+        assert.ok(answer.success);
+        return answer.value;
+      };
+      // A query that promises nothing takes over what the first one kept, without a further copy.
+      const taker = query(db, "taker", (context): Pick<Made, "faces"> => ({ faces: kept(context).faces }));
+      const same = query(db, "same", (context): readonly boolean[] => {
+        const { points, faces } = kept(context);
+        return [
+          kept(context) === made, points === made.points, faces === made.faces,
+          faces.every(([one]) => one === faces[0]![0]), taker(context, "").faces === faces, Object.isFrozen(faces[0]![0]),
+        ];
+      });
+      assert.deepEqual(read(db, (context) => same(context, "")), [settled, settled, settled, true, true, frozen]);
+      charged.push(db.store.bytes);
+      // Whoever reads from outside still gets what the session does not depend on.
+      const lent = read(db, kept);
+      assert.deepEqual(lent, made);
+      if (!frozen) {
+        (lent.points as number[])[0] = 9;
+        assert.equal(read(db, kept).points[0], 0);
+      }
+      db.close();
+    }
+    // A small part that several places name counts at each of them, and once where a copy had to be remembered.
+    assert.equal(charged[1]! - charged[0]!, 2 * 16);
+  }
+});
+
+test("a settled answer that equals the one before is read by the comparison alone", () => {
+  for (const settled of [false, true]) {
+    const db = createDatabase();
+    const reads: number[] = [];
+    let kept = 0;
+    const letters = db.register<string, { readonly count: number }, never>({
+      name: "letters", settled,
+      execute: (context) => {
+        const name: string = context.member("sequence", "a")!.field("name")!.value!;
+        const run: number = reads.push(0) - 1;
+        return { success: true, value: { get count(): number { ++reads[run]!; return name.length; } } };
+      },
+    });
+    const taken = query(db, "taken", (context) => {
+      ++kept;
+      return letters(context, { input: "" }).value!.count;
+    });
+    for (const [name, count] of [["red", 3], ["tan", 3], ["blue", 4]] as const) {
+      assert.ok(db.submit("", [sequence("a", name)]).success);
+      assert.equal(read(db, (context) => taken(context, "")), count);
+    }
+    assert.equal(reads[1], 1);
+    // The equal answer left the object and the number of the one before, and the other one did not.
+    assert.equal(kept, 2);
+    db.close();
+  }
+});
+
+test("an answer behind a projected key is copied unless it is promised to be settled", () => {
+  for (const settled of [false, true]) {
+    const db = createDatabase();
+    const made = { points: [1, 2, 3], box: { width: 1 } };
+    const call = db.register<number, typeof made, never>({
+      name: "keyed", settled, key: () => 0, execute: () => ({ success: true, value: made }),
+    });
+    const same = query(db, "same", (context): readonly boolean[] => {
+      const { value } = call(context, { input: 5 });
+      return [value === made, value!.points === made.points, value!.box === made.box];
+    });
+    assert.deepEqual(read(db, (context) => same(context, "")), [settled, settled, settled]);
+    const lent = read(db, (context) => call(context, { input: 5 }).value!);
+    assert.notEqual(lent.points, made.points);
+    assert.deepEqual(lent, made);
+    db.close();
+  }
+});
+
+test("a broken promise is no refusal, since the accessor stays one in the kept answer", () => {
+  const db = createDatabase();
+  let reads = 0;
+  const call = db.register<string, { readonly count: number }, never>({
+    name: "broken", settled: true,
+    execute: () => ({ success: true, value: { get count(): number { return ++reads; } } }),
+  });
+  const twice = query(db, "twice", (context): readonly number[] => {
+    const answer = call(context, { input: "" });
+    assert.ok(answer.success);
+    return [answer.value.count, answer.value.count];
+  });
+  const [first, second] = read(db, (context) => twice(context, ""));
+  assert.equal(second, first! + 1);
+  db.close();
+});
+
+test("partial answer copies a mutable part once and describes a frozen part once, whoever takes it over", () => {
+  for (const size of [64, 128])
+    for (const frozen of [false, true]) {
+      type Part = { readonly points: readonly number[]; readonly label: string };
+      const db = createDatabase();
+      const seen = { described: 0, listed: 0, read: 0, labels: 0 };
+      const watch = <ItemT extends object>(item: ItemT): ItemT => new Proxy(item, {
+        get(target, name, receiver) {
+          if (typeof name === "string" && /^\d+$/u.test(name)) ++seen.read;
+          return Reflect.get(target, name, receiver);
+        },
+        getOwnPropertyDescriptor(target, name) {
+          ++seen.described;
+          return Reflect.getOwnPropertyDescriptor(target, name);
+        },
+        ownKeys(target) {
+          ++seen.listed;
+          return Reflect.ownKeys(target);
+        },
+      });
+      const source: number[] = Array.from({ length: size }, (_, i) => i);
+      if (frozen) Object.freeze(source);
+      const points: readonly number[] = watch(source);
+      const part = {
+        points, get label(): string { return `${++seen.labels}`; },
+      };
+      const child = query(db, "part", (): Part => part);
+      const parent = query(db, "whole", (context, id): { readonly id: string; readonly points: readonly number[] } =>
+        ({ id, points: child(context, "").points }));
+      // Whoever reads from outside gets a copy of what is not frozen, so only a query sees the kept object.
+      const shared = query(db, "shared", (context): boolean =>
+        ["a", "b"].every((id) => parent(context, id).points === child(context, "").points));
+      const held: Part = read(db, (context) => child(context, ""));
+      assert.deepEqual(held.points, Array.from({ length: size }, (_, i) => i));
+      assert.deepEqual([held.label, held.label, seen.labels], ["1", "1", 1]);
+      // Only a frozen list is worth a look at every slot, because it then needs no copy.
+      if (frozen) assert.ok(seen.described >= size && seen.listed > 0);
+      else {
+        assert.deepEqual([seen.described, seen.listed, seen.read], [0, 0, size]);
+        source[0] = 100;
+        assert.equal(read(db, (context) => child(context, "")).points[0], 0);
+      }
+      seen.described = seen.listed = 0;
+      assert.ok(read(db, (context) => shared(context, "")));
+      assert.deepEqual([seen.described, seen.listed], [0, 0]);
+      db.close();
+    }
 });

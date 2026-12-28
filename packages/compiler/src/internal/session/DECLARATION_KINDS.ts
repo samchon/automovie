@@ -18,6 +18,7 @@ const PRESENCE: IRowChoice = {
 
 const KINDS: { readonly [Type in IAutoMovieDeclaration["type"]]: IStatedKind<Type> } = {
   model: {
+    durability: 2,
     rows: {
       parts: { type: "part", choice: OPTION },
       materials: null,
@@ -35,12 +36,14 @@ const KINDS: { readonly [Type in IAutoMovieDeclaration["type"]]: IStatedKind<Typ
   },
   "supplied-model": {
     space: "model",
+    durability: 2,
     rows: { source: { rows: { model: { rows: { parts: { type: "part" } } } } } },
   },
-  "part-model": { rows: {} },
-  human: { rows: { branches: null } },
-  skin: { rows: {} },
+  "part-model": { durability: 2, rows: {} },
+  human: { durability: 2, rows: { branches: null } },
+  skin: { durability: 2, rows: {} },
   garment: {
+    durability: 2,
     rows: {
       figures: { type: "figure" },
       unknowns: { type: "unknown" },
@@ -65,14 +68,16 @@ const KINDS: { readonly [Type in IAutoMovieDeclaration["type"]]: IStatedKind<Typ
       solids: { type: "solid", choice: PRESENCE },
     },
   },
-  dressing: { rows: { layers: { type: "layer" } } },
+  dressing: { durability: 2, rows: { layers: { type: "layer" } } },
   environment: {
+    durability: 1,
     rows: {
       entries: { type: ["place", "connect"], choice: OPTION },
       lightSets: { type: "light-set" },
     },
   },
   rig: {
+    durability: 2,
     rows: {
       links: null,
       joints: null,
@@ -91,9 +96,10 @@ const KINDS: { readonly [Type in IAutoMovieDeclaration["type"]]: IStatedKind<Typ
       habits: null,
     },
   },
-  staging: { rows: { bodies: null, statements: null } },
-  scene: { rows: {} },
+  staging: { durability: 0, rows: { bodies: null, statements: null } },
+  scene: { durability: 0, rows: {} },
   shot: {
+    durability: 0,
     rows: {
       subjects: { type: "region" },
       events: { type: "event" },
@@ -103,6 +109,7 @@ const KINDS: { readonly [Type in IAutoMovieDeclaration["type"]]: IStatedKind<Typ
     },
   },
   sequence: {
+    durability: 0,
     rows: {
       entries: { type: ["play", "gap"] },
       layers: { type: "layer", rows: { clips: { type: "clip" } } },

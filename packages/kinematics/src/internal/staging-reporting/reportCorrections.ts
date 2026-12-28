@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedReads,
   IAutoMovieStagedMotion,
+  IAutoMovieStagingHeld,
   IAutoMovieStagingOpponent,
   IAutoMovieStagingReportCorrection,
 } from "@automovie/interface";
@@ -34,6 +35,21 @@ export function reportCorrections(
   const { laid, motion, staging } = context;
   if (laid === null) return [];
   const { tolerance } = staging.staging;
+  const heldByBody: Map<number, IAutoMovieStagingHeld[]> | null = !only && held.length > 0
+    ? new Map()
+    : null;
+  if (heldByBody !== null) {
+    for (const one of held) {
+      const seen: Set<number> = new Set();
+      for (const { body } of reads.statements[one.statement]!.unknowns) {
+        if (seen.has(body)) continue;
+        seen.add(body);
+        const list = heldByBody.get(body);
+        if (list) list.push(one);
+        else heldByBody.set(body, [one]);
+      }
+    }
+  }
   return motion.bodies.flatMap((body, number) => {
     if (only && !only.has(number)) return [];
     const { rig } = body;
@@ -69,13 +85,18 @@ export function reportCorrections(
     number: number,
     { start, end }: IAutoMovieMotionInterval,
   ): readonly IAutoMovieStagingOpponent[] {
-    if (only) return [];
-    return held
-      .filter(({ second, statement }) => second >= start && second <= end && reads.statements[statement]!.unknowns.some((
-        { body },
-      ) => body === number))
-      .reduce<readonly IAutoMovieStagingOpponent[]>(
-        (found, { against, statement }) => addOpponents(found, [{ type: "statement", statement: staging.statements[statement]!.address }, ...against]), []);
+    if (heldByBody === null) return [];
+    const own: readonly IAutoMovieStagingHeld[] | undefined = heldByBody.get(number);
+    if (own === undefined) return [];
+    let found: readonly IAutoMovieStagingOpponent[] = [];
+    for (const { second, against, statement } of own) {
+      if (second < start || second > end) continue;
+      found = addOpponents(found, [
+        { type: "statement", statement: staging.statements[statement]!.address },
+        ...against,
+      ]);
+    }
+    return found;
   }
 }
 

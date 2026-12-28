@@ -1,4 +1,9 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+} from "@automovie/interface";
+
+import { declareCartPart } from "../../../internal/part-templates/land/declareCartPart";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { CART_MODELS } from "../../../internal/wheeled-carriages/CART_MODELS";
@@ -102,4 +107,17 @@ export namespace AutoMovieArchetypeRickshaw {
       powerhouse245268: { wheelDiameter: 1.08 },
     },
   } as const;
+
+  /** Parameters of a rickshaw's part: its read rickshaw, hood, fittings and stated sizes. */
+  export interface IPartParams
+    extends Pick<AutoMovieArchetypeCart.PartSizes, Dimension>,
+      AutoMovieArchetypeCart.IPartFittings {
+    readonly model?: Model | "specimen";
+    readonly hood?: AutoMovieArchetypeCart.IHood;
+  }
+
+  /** Declare a pedestrian-drawn rickshaw as a part with spoked wheels, shafts and optional folding hood. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareCartPart({ ...params, kind: "rickshaw" });
+  }
 }

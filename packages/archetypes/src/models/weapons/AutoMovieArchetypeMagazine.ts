@@ -4,10 +4,12 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareMagazinePart } from "../../internal/magazine-parts/declareMagazinePart";
 import { MAGAZINE_BANDS } from "../../internal/stage-prop-geometry/MAGAZINE_BANDS";
 import { MAGAZINE_BUILD } from "../../internal/stage-prop-geometry/MAGAZINE_BUILD";
 import { MAGAZINE_COLORS } from "../../internal/stage-prop-geometry/MAGAZINE_COLORS";
@@ -221,4 +223,41 @@ export namespace AutoMovieArchetypeMagazine {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** The kind and what differs from its published magazine and from {@link REFERENCE}. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass" | "rounds">, PartMeasure>>> {
+    /** Which magazine; a pistol's when absent. */
+    readonly kind?: Kind;
+
+    /** Whether it is full, which shows its topmost round and adds the rounds' mass. */
+    readonly loaded?: boolean;
+
+    /**
+     * The empty magazine's mass, kilograms. Absent, the published one has its own mass and any
+     * other one weighs by its matter.
+     */
+    readonly kg?: number;
+
+    /** The mass of all the rounds of a full one, kilograms; that of {@link ROUNDS} when absent. */
+    readonly rounds?: number;
+
+    /** What differs from {@link BUILD}. */
+    readonly build?: Readonly<Partial<IBuild>>;
+  }
+
+  /**
+   * Declare a box magazine on its base plate at the origin, its front toward `+Z`.
+   *
+   * It carries every place of {@link Affordance}. The move `follower` goes down under the rounds
+   * that are pressed in, with the topmost round of a full magazine.
+   *
+   * @param params What differs from the published magazine.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareMagazinePart(params);
+  }
 }

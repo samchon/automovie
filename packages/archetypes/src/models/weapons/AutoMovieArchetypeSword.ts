@@ -3,10 +3,14 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { SWORD_BANDS } from "../../internal/blade-geometry/SWORD_BANDS";
 import { SWORD_MODELS } from "../../internal/blade-geometry/SWORD_MODELS";
+import { declareSwordPart } from "../../internal/blade-parts/declareSwordPart";
 import { CREATE_SWORD_SHAPES_KINDS } from "../../internal/stage-prop-geometry/CREATE_SWORD_SHAPES_KINDS";
 import { CREATE_SWORD_SHAPES_NAMES } from "../../internal/stage-prop-geometry/CREATE_SWORD_SHAPES_NAMES";
 import { CREATE_SWORD_SHAPES_SHAPES } from "../../internal/stage-prop-geometry/CREATE_SWORD_SHAPES_SHAPES";
@@ -266,4 +270,61 @@ export namespace AutoMovieArchetypeSword {
       mass: 0.32,
     },
   } as const;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** One kind's sword as a part, with only the models that this kind reads. */
+  export interface IKindPartParams<K extends Kind>
+    extends Readonly<
+      Partial<Record<"bladeLength" | "bladeWidth" | "hiltLength", PartMeasure>>
+    > {
+    /**
+     * The read sword that gives the sizes its author leaves out: the first of its kind in
+     * {@link MODELS} when absent. A kind without read models has those of {@link REFERENCE}.
+     */
+    readonly model?: IKindModels[K];
+
+    /**
+     * Its whole mass, kilograms. Absent, an unchanged model has its own mass and any other
+     * sword weighs by its matter.
+     */
+    readonly kg?: number;
+
+    /** The blade's own mass, kilograms, which leaves the rest of `kg` to the hilt. */
+    readonly bladeKg?: PartMeasure;
+
+    /** What this sword is made to, over its kind's row of {@link SHAPES}. */
+    readonly build?: Readonly<Partial<IShape>>;
+
+    /**
+     * Another blade. Its port `base` comes to the shoulder, `+Y` toward the point and `+Z` to
+     * the true edge, and it has the sites of the blade that it replaces.
+     */
+    readonly blade?: IAutoMoviePart | IAutoMoviePartUse;
+
+    /**
+     * Another hilt, guard and pommel with it. Its port `base` comes to the shoulder, `+Y`
+     * toward the pommel, and it has the grips of the hilt that it replaces.
+     */
+    readonly hilt?: IAutoMoviePart | IAutoMoviePartUse;
+  }
+
+  /** The kind of blade, its read sword and what differs from it; an arming sword when absent. */
+  export type IPartParams =
+    | ({ readonly kind?: "armingSword" } & IKindPartParams<"armingSword">)
+    | { [K in Kind]: { readonly kind: K } & IKindPartParams<K> }[Kind];
+
+  /**
+   * Declare a sword, a dagger or a knife up `+Y`, the blade's shoulder at the origin and the
+   * hilt below it, with every place of {@link Affordance} that its kind has.
+   *
+   * Its centre of mass follows from its matter and masses, and `bladeKg` moves it along the
+   * blade.
+   *
+   * @param params What differs from the read sword.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareSwordPart(params, REFERENCE);
+  }
 }

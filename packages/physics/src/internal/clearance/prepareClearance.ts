@@ -55,15 +55,15 @@ export function prepareClearance(
         cores[link]!.push(previous.core);
         continue;
       }
-      const solidFault: string | null = nonFiniteSolidFault(solid);
-      if (solidFault !== null) {
+      const size: number = leastSize(solid);
+      if (size < 0) {
         tell(link, {
           kind: "range",
           segments: ["links", link, "solids", number],
           value: solid.id,
-          expected: "A solid with finite placement and dimensions",
-          reason: `Solid ${solid.id} ${solidFault}`,
-          fix: "Give finite coordinates, rotations and nonnegative sizes for every solid.",
+          expected: "A solid whose sizes are 0 or more",
+          reason: `Solid ${solid.id} states a size of ${size} m, which is below 0.`,
+          fix: "Give every size of the solid as 0 or more.",
         });
         continue;
       }
@@ -166,88 +166,21 @@ interface IShape {
   readonly core: Separation.ISeparationCore | null;
 }
 
-function isFiniteTransform(
-  transform: {
-    readonly position: { readonly x: number; readonly y: number; readonly z: number };
-    readonly rotation: {
-      readonly x: number;
-      readonly y: number;
-      readonly z: number;
-      readonly w: number;
-    };
-  },
-): boolean {
-  const { position, rotation } = transform;
-  return (
-    Number.isFinite(position.x) &&
-    Number.isFinite(position.y) &&
-    Number.isFinite(position.z) &&
-    Number.isFinite(rotation.x) &&
-    Number.isFinite(rotation.y) &&
-    Number.isFinite(rotation.z) &&
-    Number.isFinite(rotation.w)
-  );
-}
-
-function nonFiniteSolidFault(solid: IAutoMovieRigSolid): string | null {
-  if (solid.kind === "terrain") {
-    const { ground } = solid;
-    if (ground.depth !== undefined && !Number.isFinite(ground.depth))
-      return "has a non-finite ground depth.";
-    for (const point of ground.boundary)
-      if (!Number.isFinite(point.x) || !Number.isFinite(point.z))
-        return "has a non-finite boundary coordinate.";
-    for (const hole of ground.holes)
-      for (const point of hole)
-        if (!Number.isFinite(point.x) || !Number.isFinite(point.z))
-          return "has a non-finite hole coordinate.";
-    if (ground.rule.kind === "constant" && !Number.isFinite(ground.rule.value))
-      return "has a non-finite ground height.";
-    if (
-      ground.rule.kind === "plane" &&
-      (!Number.isFinite(ground.rule.originHeight) ||
-        !Number.isFinite(ground.rule.slopeX) ||
-        !Number.isFinite(ground.rule.slopeZ))
-    )
-      return "has a non-finite ground plane.";
-    return null;
+/** The least size that a solid states, metres. One that states corners or a ground has none, which reads 0. */
+function leastSize(solid: IAutoMovieRigSolid): number {
+  switch (solid.kind) {
+    case "box": {
+      const { x, y, z } = solid.halfExtents;
+      return Math.min(x, y, z);
+    }
+    case "sphere":
+      return solid.radius;
+    case "capsule":
+    case "cylinder":
+      return Math.min(solid.radius, solid.halfLength);
+    case "hull":
+    case "mesh":
+    case "terrain":
+      return 0;
   }
-  if (!isFiniteTransform(solid.transform)) return "has a non-finite placement.";
-  if (solid.kind === "mesh") return null;
-  if (solid.kind === "box") {
-    const { x, y, z } = solid.halfExtents;
-    if (
-      !Number.isFinite(x) ||
-      !Number.isFinite(y) ||
-      !Number.isFinite(z) ||
-      x < 0 ||
-      y < 0 ||
-      z < 0
-    )
-      return "has non-finite or negative box half-extents.";
-    return null;
-  }
-  if (solid.kind === "sphere") {
-    if (!Number.isFinite(solid.radius) || solid.radius < 0)
-      return "has a non-finite or negative radius.";
-    return null;
-  }
-  if (solid.kind === "capsule" || solid.kind === "cylinder") {
-    if (
-      !Number.isFinite(solid.radius) ||
-      solid.radius < 0 ||
-      !Number.isFinite(solid.halfLength) ||
-      solid.halfLength < 0
-    )
-      return `has a non-finite or negative ${solid.kind} dimension.`;
-    return null;
-  }
-  for (const point of solid.points)
-    if (
-      !Number.isFinite(point.x) ||
-      !Number.isFinite(point.y) ||
-      !Number.isFinite(point.z)
-    )
-      return "has a non-finite hull vertex.";
-  return null;
 }

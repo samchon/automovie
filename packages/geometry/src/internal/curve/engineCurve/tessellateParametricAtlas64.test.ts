@@ -415,4 +415,52 @@ describe("tessellateParametricAtlas64", () => {
     "finite zero-area work retains telemetry",
   );
   });
+
+  test("avoids redundant tangent component scans and scales cleanly on fine grids (NM4)", (): void => {
+    let duReads: number = 0;
+    const steps: number = 12;
+    const patch: Atlas.IPatch = {
+      id: "fine",
+      stepsU: steps,
+      stepsV: steps,
+      evaluate: (u, v) => {
+        const duRaw: [number, number, number] = [1000, 0, 200 * (1 - 2 * u)];
+        const du = new Proxy(duRaw, {
+          get(target, prop, receiver) {
+            if (prop === "0" || prop === "1" || prop === "2") duReads += 1;
+            return Reflect.get(target, prop, receiver);
+          },
+        });
+        return {
+          point: [u * 1000, v * 1000, 100 * u * (1 - u)],
+          du,
+          dv: [0, 1000, 0],
+        };
+      },
+      edges: [0, 1, 2, 3].map((side) => ({
+        authority: `edge-${side}`,
+        start: 0,
+        end: 1,
+        sample: (phase) => {
+          const t: number = phase.value;
+          const u: number = side === 1 ? 1 : side === 3 ? 0 : t;
+          const v: number = side === 0 ? 0 : side === 2 ? 1 : t;
+          const pt: [number, number, number] = [u * 1000, v * 1000, 100 * u * (1 - u)];
+          return { key: `${u}:${v}`, point: pt };
+        },
+      })),
+    };
+    const res = tessellateParametricAtlas64({
+      domain: "fine-domain",
+      maxVertices: 1024,
+      patches: [patch],
+    });
+    assert.equal(res.counts.vertices, (steps + 1) * (steps + 1));
+    assert.equal(res.counts.triangles, 2 * steps * steps);
+    // Single pass reads du[0..2] once per vertex (3 * V) instead of twice via .map(Math.abs) + .map(/scale) (6 * V).
+    assert.ok(
+      duReads <= 3 * res.counts.vertices,
+      `expected <= ${3 * res.counts.vertices} du reads, got ${duReads}`,
+    );
+  });
 });

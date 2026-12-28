@@ -95,28 +95,61 @@ function weighBorder(
     ...upper,
     ...[...lower].reverse(),
   ];
+  const segCount: number = loop.length;
+  const pyArr: Float64Array = new Float64Array(segCount);
+  const pzArr: Float64Array = new Float64Array(segCount);
+  const dyArr: Float64Array = new Float64Array(segCount);
+  const dzArr: Float64Array = new Float64Array(segCount);
+  const invSpanArr: Float64Array = new Float64Array(segCount);
+  let [minY, maxY, minZ, maxZ]: [number, number, number, number] = [Infinity, -Infinity, Infinity, -Infinity];
+  let prev: AutoMovieVector3Tuple = loop[segCount - 1]!;
+  for (let i: number = 0; i < segCount; ++i) {
+    const curr: AutoMovieVector3Tuple = loop[i]!;
+    const py: number = prev[1];
+    const pz: number = prev[2];
+    const qy: number = curr[1];
+    const qz: number = curr[2];
+    if (qy < minY) minY = qy;
+    if (qy > maxY) maxY = qy;
+    if (qz < minZ) minZ = qz;
+    if (qz > maxZ) maxZ = qz;
+    const dy: number = qy - py;
+    const dz: number = qz - pz;
+    const span: number = dy * dy + dz * dz;
+    pyArr[i] = py;
+    pzArr[i] = pz;
+    dyArr[i] = dy;
+    dzArr[i] = dz;
+    invSpanArr[i] = span === 0 ? 0 : 1 / span;
+    prev = curr;
+  }
+  const edgeMm: number = 1000 * EDGE;
+  const lowY: number = minY - edgeMm;
+  const highY: number = maxY + edgeMm;
+  const lowZ: number = minZ - edgeMm;
+  const highZ: number = maxZ + edgeMm;
   return (_x: number, y: number, z: number): number => {
-    const [up, right]: [number, number] = [1000 * y, 1000 * z];
+    const up: number = 1000 * y;
+    const right: number = 1000 * z;
+    if (up < lowY || up > highY || right < lowZ || right > highZ) return 0;
     let square: number = Infinity;
     let inside: boolean = false;
-    let [, py, pz]: AutoMovieVector3Tuple = loop.at(-1)!;
-    for (const [, qy, qz] of loop) {
-      const [dy, dz]: [number, number] = [qy - py, qz - pz];
-      const span: number = dy * dy + dz * dz;
-      const t: number = span === 0
+    for (let i: number = 0; i < segCount; ++i) {
+      const py: number = pyArr[i]!;
+      const pz: number = pzArr[i]!;
+      const dy: number = dyArr[i]!;
+      const dz: number = dzArr[i]!;
+      const invSpan: number = invSpanArr[i]!;
+      const t: number = invSpan === 0
         ? 0
-        : Math.max(0, Math.min(1, ((up - py) * dy + (right - pz) * dz) / span));
-      const [ey, ez]: [number, number] = [
-        up - py - t * dy,
-        right - pz - t * dz,
-      ];
-      square = Math.min(square, ey * ey + ez * ez);
-      if (pz > right !== qz > right && up < py + ((right -
-        pz) /
-        dz) * dy)
+        : Math.max(0, Math.min(1, ((up - py) * dy + (right - pz) * dz) * invSpan));
+      const ey: number = up - py - t * dy;
+      const ez: number = right - pz - t * dz;
+      const dSq: number = ey * ey + ez * ez;
+      if (dSq < square) square = dSq;
+      const qz: number = pz + dz;
+      if (pz > right !== qz > right && up < py + ((right - pz) / dz) * dy)
         inside = !inside;
-      py = qy;
-      pz = qz;
     }
     const distance: number = Math.sqrt(square) / 1000;
     return AutoMovieGeometryUnitStepOperations.smoothstepBetween(

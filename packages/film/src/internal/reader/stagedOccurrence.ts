@@ -13,6 +13,10 @@ import type {
   IAutoMovieStagedSampleBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import {
+  AutoMovieKinematicsMotionPlaying,
+  AutoMovieKinematicsStagedSampling,
+} from "@automovie/kinematics";
 
 import type { IBinding } from "../binding/IBinding";
 import type { IFilmResult } from "../binding/IFilmResult";
@@ -29,7 +33,6 @@ import { productionSoundFinding } from "../sound-rendering/productionSoundFindin
 import { addressText } from "../staged/addressText";
 import { contactPlace } from "../staged/contactPlace";
 import { matterAt } from "../staged/matterAt";
-import { nearestSolid } from "../staged/nearestSolid";
 import { stagedBody } from "../staged/stagedBody";
 import type { IShotReader } from "./IShotReader";
 import { claimedTouch } from "./claimedTouch";
@@ -60,7 +63,9 @@ import { stagedFacts } from "./stagedFacts";
 export function stagedOccurrence(
   { binding, stage, staged, contacts, camera }: IShotReader,
   event: IAutoMovieCompilerFilm.IEvent, path: string,
-  search: typeof nearestSolid = nearestSolid,
+  search: AutoMovieKinematicsStagedSampling.SolidSearch =
+    AutoMovieKinematicsStagedSampling.prepareNearestSolid,
+  edgeCache?: Map<IAutoMovieRigSolid, ContactEdges | null>,
 ): IAutoMovieResult<(ISoundOccurrenceSample & Pick<IAutoMovieShotEventContract, "kind"> & { readonly filmSecond: number }) | null,
   IAutoMovieConstraintError, null> {
   function fail(
@@ -107,12 +112,43 @@ export function stagedOccurrence(
       claimedTouch({ binding, staged }, event, declaration);
     if (typeof touch === "string") return fail(touch);
     filmSecond = touch.second;
-    // The speed before the touch is asked, so the bodies are read from the left.
-    const sample: IAutoMovieStagedSample = staged.read(
-      filmSecond,
-      "left",
-      true,
+    const sides: readonly IAutoMovieResolvedFrame[] = touch.relation === -1
+      ? []
+      : [
+          motion.relations[touch.relation]!.a,
+          motion.relations[touch.relation]!.b,
+        ];
+    // Read only the touching bodies when no relation side is derived, avoiding
+    // full-stage body evaluation for every contact occurrence.
+    const hasDerivedSide: boolean = sides.some(
+      (side): boolean => side.type === "derived",
     );
+    let sample: IAutoMovieStagedSample;
+    if (!hasDerivedSide && motion.bodies.length > 0) {
+      const needed: Set<number> = new Set();
+      for (const b of touch.bodies) if (b >= 0) needed.add(b);
+      for (const side of sides)
+        if (side.type !== "derived" && side.body >= 0) needed.add(side.body);
+      for (const id of subjects) {
+        const b: number | null = stagedBody(staged, id);
+        if (b !== null && b >= 0) needed.add(b);
+      }
+      if (needed.size > 0 && needed.size < motion.bodies.length) {
+        const prepared = AutoMovieKinematicsMotionPlaying.prepare({
+          motion,
+          bodies: Int32Array.from(needed),
+        });
+        sample = prepared.value.read({
+          second: filmSecond,
+          side: "left",
+          rates: true,
+        });
+      } else {
+        sample = staged.read(filmSecond, "left", true);
+      }
+    } else {
+      sample = staged.read(filmSecond, "left", true);
+    }
     const place: ReturnType<typeof contactPlace> = contactPlace(
       motion,
       sample,
@@ -128,12 +164,6 @@ export function stagedOccurrence(
         "Relate a site of each body if they touch."), severity: "warning" }],
     }) };
     if (own && place.speed === 0) return { success: true, value: null };
-    const sides: readonly IAutoMovieResolvedFrame[] = touch.relation === -1
-      ? []
-      : [
-          motion.relations[touch.relation]!.a,
-          motion.relations[touch.relation]!.b,
-        ];
     for (const id of subjects) {
       const body: number = stagedBody(staged, id)!;
       const state: IAutoMovieStagedSampleBody = sample.bodies[body]!;
@@ -144,9 +174,18 @@ export function stagedOccurrence(
       const solid: IAutoMovieRigSolid | undefined = contacts.get(id)?.edges
         ? undefined
         : search(rig)(state, place.point)?.solid;
+      let edges: ContactEdges | null | undefined;
+      if (solid !== undefined) {
+        if (edgeCache !== undefined && edgeCache.has(solid)) {
+          edges = edgeCache.get(solid);
+        } else {
+          edges = solidEdges(solid);
+          edgeCache?.set(solid, edges);
+        }
+      }
       touched.set(id, {
         material: matterAt(rig, state, site, place.point, search)?.acoustic,
-        edges: solid && solidEdges(solid),
+        edges,
       });
     }
     sources.push({ centroid: place.point, count: 1, variance: 0 });

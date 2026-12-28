@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -14,6 +15,7 @@ import type { SmokingPropDrawDimension } from "../../../internal/handheld-access
 import type { SmokingPropDrawFigures } from "../../../internal/handheld-accessories/SmokingPropDrawFigures";
 import type { SmokingPropDrawModel } from "../../../internal/handheld-accessories/SmokingPropDrawModel";
 import { createLighterArchetype } from "../../../internal/handheld-accessories/createLighterArchetype";
+import { declareLighterPart } from "../../../internal/household-parts/declareLighterPart";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
@@ -150,4 +152,36 @@ export namespace AutoMovieArchetypeLighter {
       J25: true,
     }),
   } as const;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Model, build, sizes and mass of a lighter. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** Which of {@link MODELS} it is; `J26` when absent. */
+    readonly model?: keyof typeof MODELS;
+
+    /** What differs from {@link BUILD}. */
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Mass, kilograms. Absent, one of {@link MODELS} has its own and any other one weighs by its materials. */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare a pocket lighter upright on the origin, its thickness along `Z`.
+   *
+   * `wheel` turns through one strike of the thumb over the top toward `+Z`, and `valve`
+   * presses the button behind it down with its `valvePad`. The `grip` is the body, and
+   * `flame` the place of the flame above the lighter.
+   *
+   * @param params The model and what differs from its sizes and build.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareLighterPart(params, MODELS, BUILD);
+  }
 }

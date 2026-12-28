@@ -1,8 +1,10 @@
 import type {
-  IAutoMovieRecoveryCameraMapBudget,
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryCameraMapBudget,
+  IAutoMovieRecoveryError,
+} from "../contracts";
 
 import type { IRecoveryMapSize } from "./IRecoveryMapSize";
 import type { IRecoveryMapStorage } from "./IRecoveryMapStorage";

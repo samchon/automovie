@@ -55,4 +55,16 @@ describe("hashRasterImage", (): void => {
   test("refuses pixels that do not match the size", (): void => {
     assert.throws(() => hashRasterImage(raster(2, 1, [1, 2, 3, 4])), /^Error: Raster pixels do not match its size$/);
   });
+
+  test("delegates hashing to an injected host digest when supplied", (): void => {
+    let seen: Uint8Array | undefined;
+    const digest: string = hashRasterImage(raster(2, 1, [1, 2, 3, 4, 5, 6, 7, 8]), {
+      digestSha256: (bytes: Uint8Array): string => {
+        seen = bytes.slice();
+        return "0".repeat(64);
+      },
+    });
+    assert.equal(digest, `sha256:${"0".repeat(64)}`);
+    assert.deepEqual([...(seen ?? [])], [0, 0, 0, 2, 0, 0, 0, 1, 1, 2, 3, 5, 6, 7]);
+  });
 });

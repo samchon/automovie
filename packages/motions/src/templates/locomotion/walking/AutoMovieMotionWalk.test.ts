@@ -3,6 +3,7 @@ import { beforeAll, describe, test } from "vitest";
 
 import { walkHelpers } from "../../../internal/locomotion/walkHelpers";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
+import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
 import { onPart } from "../../../internal/statement/onPart";
 import { GROUND } from "../../../internal/test/staging/GROUND";
@@ -22,7 +23,7 @@ import { worldAt } from "../../../internal/test/staging/worldAt";
 import { walkSteps } from "../../../internal/test/walkSteps";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
-import { AutoMovieMotionLegs } from "./AutoMovieMotionLegs";
+import { AutoMovieMotionVariation } from "../../../primitives/variation/AutoMovieMotionVariation";
 import { AutoMovieMotionWalk } from "./AutoMovieMotionWalk";
 
 useStageCompiler();
@@ -30,7 +31,8 @@ useStageCompiler();
 /** Declared numbers are the same but for the last digits of their sum. */
 const near = (value: unknown, expected: number): void => assert.ok(Math.abs(numberOf(value) - expected) <= 1e-9, `${JSON.stringify(value)} is not ${expected}`);
 
-const DEFAULTS = { loads: 0.35, shared: 0.22, lifts: 0.055, on: AutoMovieMotionWalk.ROLLS, arms: { swings: 0.28, out: 0.41 } } as const;
+const DEFAULTS = { still: 0.3, loads: 0.35, shared: 0.22, lifts: 0.055, on: AutoMovieMotionWalk.ROLLS, arms: { swings: 0.28, out: 0.41, ahead: 0.07, back: 0.8 } } as const;
+const EVEN = { first: "right", loads: 0.35, lowers: -0.035, on: AutoMovieMotionWalk.ROLLS } as const;
 const walk = { by: "leg", seconds: 0.6, ...DEFAULTS, steps: walkSteps.along({ legs: [{ z: 2, steps: 3 }] }) } as const;
 
 /** The seconds of the moments of a walk, counted from its begin. */
@@ -96,6 +98,20 @@ test("a stated hold is that of every part", (): void => {
   for (const contact of contactsOf({ steps: walk.steps, hold })) assert.deepEqual(contact.hold, hold);
 });
 
+test("a sole that bears as a whole lies flat on a walk, in even steps and on marks, and a foot tips only over an edge", (): void => {
+  const place = worldAt({ x: 0, y: 0, z: 0.4 });
+  const marks = AutoMovieMotionWalk.onMarks({ id: "marks", from: STAGE_START, body: "a", seconds: 0.6, shared: 0.25, loads: 0.3, marks: [{ side: "left", to: place, lift: 0.06 }] });
+  const { ends } = walkHelpers.cycle({ ...EVEN, on: "Sole", body: "a", stood: STAGE_START, begins: "walks/begin", stops: "walks/end", by: "scene", step: 0.5, passes: 2, seconds: 0.5, shared: 0.2, lifts: 0.05 });
+  const landed = findStatement(marks, "way/touch2", "relation");
+  assert.deepEqual(landed.a, place);
+  for (const hold of [contactsOf({ steps: walk.steps, on: "Sole" }).at(-1)!.hold, ends[0].contacts[0].hold, landed.hold])
+    for (const turn of ["turnX", "turnZ"] as const) assert.deepEqual(hold?.[turn], { type: "held", value: 0 }, turn);
+  const [heel, pads] = ["leftHeel", "leftToePads"].map((part) =>
+    contactsOf({ steps: walk.steps }).find(({ b }) => JSON.stringify(b) === JSON.stringify(onPart("a", part))) ?? assert.fail(part));
+  assert.equal(heel!.hold?.turnX?.type, "open");
+  assert.equal(pads!.hold?.turnX?.type, "bounded");
+});
+
 /** The turn to the left that the beats state for a frame, by the name of the beat. */
 const facings = (way: Partial<AutoMovieMotionWalk.IWalk>, frame?: "chest"): Readonly<Record<string, unknown>> =>
   Object.fromEntries(
@@ -127,7 +143,7 @@ test("the trunk is not turned where nothing is stated, and turns when TRUNK is p
 });
 
 test("even steps roll within a pass, emit authored periodic knee bases when supplied, scale the spread of the hips by leg length, and end where both feet last landed", (): void => {
-  const gait = { body: "a", stood: STAGE_START, begins: "walks/begin", stops: "walks/end", by: "scene", step: 0.5, passes: 2, seconds: 0.5, shared: 0.2, lifts: 0.05 } as const;
+  const gait = { ...EVEN, body: "a", stood: STAGE_START, begins: "walks/begin", stops: "walks/end", by: "scene", step: 0.5, passes: 2, seconds: 0.5, shared: 0.2, lifts: 0.05, lowers: -0.05 } as const;
   const { ends, count, beside, period, carrier, rests, arrives } = walkHelpers.cycle(gait);
   assert.equal(count, 2);
   near(period.least, 1); near(period.most, 1);
@@ -140,6 +156,7 @@ test("even steps roll within a pass, emit authored periodic knee bases when supp
     assert.deepEqual(placed?.spread.distance, { type: "length", from: onPart("a"), to: onPart("a", "leftSole"), share: 0.032 });
     // The weight goes from foot to foot, so nothing says where the hips are to the side.
     assert.equal(placed?.place?.x, undefined);
+    assert.equal(shareOf(placed?.place?.y), -0.05, "the hips are as low as stated");
   }
   assert.deepEqual(ends.map(({ id, phase }) => [id, phase]), [["right", 0], ["left", 0.5]]);
   // Without an authored `limb`, no hard-coded knee angles are invented in motions.
@@ -157,9 +174,10 @@ test("even steps roll within a pass, emit authored periodic knee bases when supp
   });
   assert.deepEqual(stays.map(([part]) => part), ["rightHeel", "leftHeel", "rightToePads", "leftToePads"]);
   for (const [index, second] of [-0.6, -0.1, -0.5, 0].entries()) near(stays[index]![1], second);
-  const withLimb = walkHelpers.cycle({ ...gait, limb: { stance: 5, swing: 30 } });
+  const withLimb = walkHelpers.cycle({ ...gait, limb: { stance: 5, swing: 30, ramp: 0.15 } });
   for (const { id, limb } of withLimb.ends) {
     assert.notEqual(limb, null);
+    assert.equal(limb?.ramp, 0.15);
     assert.equal(limb?.body, "a");
     assert.deepEqual(limb?.keys[0]?.values, limb?.keys.at(-1)?.values);
     assert.equal(limb?.keys[1]?.values[0]?.of, `${id}LowerLeg`);
@@ -169,20 +187,20 @@ test("even steps roll within a pass, emit authored periodic knee bases when supp
   // At the begin and at the end each foot has its heel and its toes.
   assert.equal(beside.length, 8);
   assert.equal(beside.filter(({ to }) => to === null).length, 4);
-  // Without `on`, cycle rolls heel-to-toes regardless of step sign; backward roll is explicit.
-  const backDefault = walkHelpers.cycle({ ...gait, step: -0.5 });
-  assert.deepEqual(backDefault.ends[0].contacts.map(({ b }) => b), [onPart("a", "rightHeel"), onPart("a", "rightToePads")]);
+  // The feet roll as `on` states, whatever the sign of the step.
+  const backRolls = walkHelpers.cycle({ ...gait, step: -0.5 });
+  assert.deepEqual(backRolls.ends[0].contacts.map(({ b }) => b), [onPart("a", "rightHeel"), onPart("a", "rightToePads")]);
   const backExplicit = walkHelpers.cycle({ ...gait, step: -0.5, on: AutoMovieMotionWalk.BACK });
   assert.deepEqual(backExplicit.ends[0].contacts.map(({ b }) => b), [onPart("a", "rightToePads"), onPart("a", "rightHeel")]);
 });
 
 test("even steps and what goes along with them end later by a slower step, and each load comes between both feet", (): void => {
-  const gait = { body: "a", stood: STAGE_START, begins: "walks/begin", stops: "walks/end", by: "scene", step: 0.5, passes: 2, shared: 0.2, lifts: 0.05 } as const;
+  const gait = { ...EVEN, body: "a", stood: STAGE_START, begins: "walks/begin", stops: "walks/end", by: "scene", step: 0.5, passes: 2, shared: 0.2, lifts: 0.05 } as const;
   const points = (seconds: number) => {
     const walks = AutoMovieMotionPassage.steps({ ...walkHelpers.cycle({ ...gait, seconds }), id: "walks", from: STAGE_START });
     const second = secondsOf(walks);
-    // Beside the act its moments are named without it.
-    return walkHelpers.goes({ ...gait, begins: "begin", stops: "end" }).map(({ at, shift }) => [second(at ?? assert.fail("no moment")), numberOf(shift?.z ?? 0)] as const);
+    // Within the act its moments have the label of its builder.
+    return walkHelpers.goes({ ...gait, begins: "@Passage/begin", stops: "@Passage/end" }).map(({ at, shift }) => [second(at ?? assert.fail("no moment")), numberOf(shift?.z ?? 0)] as const);
   };
   // Behind the 0.35 s of the load a foot lands each half second, 0.05 s before the middle of the time in which both bear.
   const [quick, slow] = [points(0.5), points(0.7)];
@@ -191,7 +209,7 @@ test("even steps and what goes along with them end later by a slower step, and e
 });
 
 test("a long even walk states no more than a short one, and ends one step after its last foot has left", (): void => {
-  const walks = (passes: number) => AutoMovieMotionWalk.evenly({ id: "walks", from: STAGE_START, body: "a", by: "scene", step: 0.6, passes, seconds: 0.5, lifts: 0.05 });
+  const walks = (passes: number) => AutoMovieMotionWalk.evenly({ ...EVEN, shared: 0.22, id: "walks", from: STAGE_START, body: "a", by: "scene", step: 0.6, passes, seconds: 0.5, lifts: 0.05 });
   const [short, long] = [walks(1), walks(10)];
   assert.deepEqual([short, long].map((act) => JSON.stringify(act).match(/"id":/g)!.length), Array(2).fill(JSON.stringify(short).match(/"id":/g)!.length));
   // The weight goes over the foot that stays for 0.35 s, and the last of twenty feet lands 21 steps later.
@@ -225,8 +243,8 @@ const stepsEvenly = (count: number): Parameters<typeof playActs>[0] => ({
   bodies: [GROUND, placeWalker({ id: "walker", legs: 2, height: 0.52, speed: 0, sole: { x: 0.03, z: 0.06 } })],
   statements: [AutoMovieMotionPassage.steps({
     ...walkHelpers.cycle({
-      body: { id: "walker", names: { leftSole: "foot0", rightSole: "foot1" } }, stood: STAGE_START, begins: "walks/begin", stops: "walks/end",
-      by: "scene", step: 0.16, passes: count / 2, seconds: 0.5, on: "Sole", hold: AutoMovieMotionLegs.STANDS, lifts: 0.02,
+      ...EVEN, shared: 0.22, body: { id: "walker", names: { leftSole: "foot0", rightSole: "foot1" } }, stood: STAGE_START, begins: "walks/begin", stops: "walks/end",
+      by: "scene", step: 0.16, passes: count / 2, seconds: 0.5, on: "Sole", lifts: 0.02,
     }),
     id: "walks", from: STAGE_START,
   })],
@@ -276,7 +294,7 @@ describe("six even steps", () => {
     const { frame } = six;
     // Foot number n swings from n - 1 steps after the begin on, for 0.8 steps, and foot number n - 1 bears.
     for (const step of [2, 3, 4, 5, 6]) {
-      const [stands, second] = [step % 2 === 0 ? "foot1" : "foot0", walkHelpers.LOAD + 0.5 * (step - 0.61)];
+      const [stands, second] = [step % 2 === 0 ? "foot1" : "foot0", EVEN.loads + 0.5 * (step - 0.61)];
       const [hips, foot] = [frame("walker", null, second).position, frame("walker", stands, second).position];
       assertNear(hips.z, foot.z, `the hips along the way in step ${step}`, 0.02);
       assert.ok(hips.x * foot.x > 0, `the hips lean to the side of ${stands} in step ${step}: ${hips.x} beside ${foot.x}`);
@@ -316,6 +334,22 @@ const shareOf = (length: unknown): unknown => {
   assert.ok(typeof length === "object" && length !== null && "share" in length);
   return length.share;
 };
+
+test("the hands swing about the stated middle, as far back as ahead and with no stand, bob or offset where none is stated", (): void => {
+  const handsOf = (arms: AutoMovieMotionWalk.ISwing): Readonly<Record<string, number>> => {
+    const { beats } = walkHelpers.parts({ ...DEFAULTS, steps: [{ side: "left", z: 0.5 }, { side: "right", z: 0.5 }], by: "leg", seconds: 0.6, body: "a", stood: STAGE_START, arms });
+    const { named } = beats.find(({ name }) => name === "land1") ?? assert.fail("land1");
+    return Object.fromEntries(named.flatMap(({ frame, place }) => frame.type === "body" && frame.frame?.endsWith("Palm") ? [[frame.frame, numberOf(shareOf(place?.z))]] : []));
+  };
+  const plain = handsOf({ swings: 0.25, out: 0.4 });
+  near(plain.leftPalm, -0.25); near(plain.rightPalm, 0.25);
+  const stated = handsOf({ swings: 0.25, out: 0.4, ahead: 0.1, back: 0.6 });
+  near(stated.leftPalm, -0.05); near(stated.rightPalm, 0.35);
+  const { still: _still, ...unstood } = DEFAULTS;
+  const { beats } = walkHelpers.parts({ ...unstood, steps: walk.steps, by: "leg", seconds: 0.6, body: "a", stood: STAGE_START, lowers: -0.03 });
+  assert.equal(beats[0]!.name, "off1");
+  near(shareOf(beats.find(({ name }) => name === "mid2")?.root?.place?.y), -0.03);
+});
 
 test("a walk goes by its stated waits, beside the leg that stands, highest over it, with what it carries over the feet", (): void => {
   const { beats, contacts, balanced } = walkHelpers.parts({
@@ -373,7 +407,7 @@ describe("walking from a stated pose", () => {
             { side: "left", z: 1.0 },
           ],
           toes: 8, passes: 0.04, lowers: -0.02, bobs: 0.03, sinks: 0.02, leans: 0.05,
-          arms: { swings: 0.22, out: 0.41 }, carries: ["bag"],
+          arms: { swings: 0.22, out: 0.41, ahead: 0.07, back: 0.8 }, carries: ["bag"],
         }),
       ],
     });
@@ -387,6 +421,24 @@ describe("walking from a stated pose", () => {
     assert.ok(played.frame("bag", "middle", land3).position.z > 0.5, "carried bag travels with walker");
     const join: number = played.second("walks/land1");
     assertNear(distanceOf(played.frame("a", null, join, "left").position, played.frame("a", null, join).position), 0, "walk join continuity", 0.005);
+  });
+
+  test("the pace of a walk comes from the manner of whoever walks", (): void => {
+    const seconds = { type: "table", by: "haste", rows: [{ at: 0, value: 0.8 }, { at: 1, value: 0.6 }] } as const;
+    const landings = [0, 1].map((haste) => {
+      const { played } = drawActs({
+        bodies: [GROUND, body],
+        statements: [
+          AutoMovieMotionWalk.walk({ id: "walks", from: STAGE_START, body: "a", by: "leg", seconds, ...DEFAULTS, steps: [{ side: "left", z: 0.4 }, { side: "right", z: 0.4 }] }),
+          AutoMovieMotionVariation.manner({ id: "haste", body: "a", during: during(STAGE_START, null), of: ["walks"], values: [{ name: "haste", value: haste }] }),
+        ],
+      });
+      return ["off1", "land1", "off2", "land2"].map((name) => played.second(`walks/${name}`));
+    });
+    // Both stand for 0.3 s and load for 0.35 s. A foot then swings for 0.78 of a step, and both bear for 0.22 of it.
+    for (const [index, step] of [0.8, 0.6].entries())
+      for (const [at, second] of [0.65, 0.65 + 0.78 * step, 0.65 + step, 0.65 + 1.78 * step].entries())
+        assertNear(landings[index]![at]!, second, `moment ${at} of a step of ${step} s`);
   });
 
   test("a walk from its stated rests reaches the marks and keeps both feet on them", (): void => {
@@ -484,8 +536,8 @@ test("on marks a foot swings from where it stands over to its mark and stays the
   };
   const [left, right] = [facing(onPart("a", "leftSole")), facing(onPart("a", "rightSole"))];
   assert.deepEqual([0, 1, 2, 3, 4].map(touch), [
-    [left, onPart("ground", "top"), "../begin", "../off1"], [right, onPart("ground", "top"), "../begin", "../off2"],
-    [left, first, "../land1", "../off3"], [right, second, "../land2", null], [left, third, "../land3", null],
+    [left, onPart("ground", "top"), "@Passage/begin", "@Passage/off1"], [right, onPart("ground", "top"), "@Passage/begin", "@Passage/off2"],
+    [left, first, "@Passage/land1", "@Passage/off3"], [right, second, "@Passage/land2", null], [left, third, "@Passage/land3", null],
   ]);
   const swings = (index: number) => {
     const { aim } = findStatement(group, `way/named0At${3 * index + 1}`, "goal");

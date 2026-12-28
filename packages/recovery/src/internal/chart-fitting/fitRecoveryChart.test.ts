@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieRecoveryChartFit } from "@automovie/interface";
+import type { IAutoMovieRecoveryChartFit } from "../contracts";
 import { fitRecoveryChart } from "./fitRecoveryChart";
 
 type Fit = IAutoMovieRecoveryChartFit.IInput;

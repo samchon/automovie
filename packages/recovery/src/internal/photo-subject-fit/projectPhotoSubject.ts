@@ -19,7 +19,9 @@ export function projectPhotoSubject(
     return [camera.scale * u + camera.offset[0], camera.scale * v + camera.offset[1]];
   const { intrinsic: k, pose: { translation: t } } = camera;
   const depth: number = r[6]! * x + r[7]! * y + r[8]! * z + t[2];
-  if (!(depth > 0)) return null;
+  // A trial camera whose depth overflowed fails the acceptance.
+  const ahead: boolean = depth > 0;
+  if (!ahead) return null;
   const a: number = (u + t[0]) / depth;
   const b: number = (v + t[1]) / depth;
   return [k[0]! * a + k[1]! * b + k[2]!, k[4]! * b + k[5]!];

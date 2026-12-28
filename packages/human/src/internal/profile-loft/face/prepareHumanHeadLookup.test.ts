@@ -1,9 +1,40 @@
 import assert from "node:assert/strict";
 
+import { AutoMovieGeometryMath as M } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { test } from "vitest";
 
 import { prepareHumanHeadLookup } from "./prepareHumanHeadLookup";
+
+test("a look at a round skin stops where its miss is no longer read", () => {
+  let reads = 0;
+  // A ball of 85 mm, as round as a head, with its place up the side and its direction round the axis.
+  const { at: lookup, slope } = prepareHumanHeadLookup((place, turn): AutoMovieVector3Tuple => {
+    ++reads;
+    const [up, round] = [(place - 1.9) * 1.1, M.radians(turn)];
+    return [85 * M.cos(up) * M.cos(round), 85 * M.sin(up), 85 * M.cos(up) * M.sin(round)];
+  }, "front");
+  lookup(20, 10);
+  const spent: number[] = [];
+  const slopeSpent: number[] = [];
+  for (const left of [8, 21, 34, 47]) for (const up of [-31, -12, 9, 27]) {
+    const before = reads;
+    const ahead = lookup(left, up);
+    spent.push(reads - before);
+    // A hundredth of what is seen of the skin.
+    const exact = Math.sqrt(85 * 85 - left * left - up * up);
+    assert.ok(Math.abs(ahead - exact) < 1e-3, `${left} ${up}: ${ahead}`);
+    const beforeSlope = reads;
+    const [dzdx, dzdy] = slope(left, up);
+    slopeSpent.push(reads - beforeSlope);
+    // A single lookup plus local tangent reads the Jacobian directly instead of four separate lookups.
+    assert.ok(Math.abs(dzdx - (-left / exact)) < 0.005, `${left} ${up}: dzdx=${dzdx}`);
+    assert.ok(Math.abs(dzdy - (-up / exact)) < 0.005, `${left} ${up}: dzdy=${dzdy}`);
+  }
+  // Two differences at a new node, and two or three steps.
+  assert.ok(spent.every((count) => count <= 5), spent.join(" "));
+  assert.ok(slopeSpent.every((count) => count <= 7), slopeSpent.join(" "));
+});
 
 test.each(["front", "side"] as const)("the %s lookup shares only the initial tangent at each occupied node", (view) => {
   let reads = 0;
@@ -12,7 +43,7 @@ test.each(["front", "side"] as const)("the %s lookup shares only the initial tan
     const up = 100 * p;
     const depth = offset + up + 2 * turn;
     return view === "front" ? [up, turn, depth] : [depth, up, turn];
-  }, view);
+  }, view).at;
   const lookup = prepare(0);
   const shifted = prepare(10);
   assert.equal(reads, 0);

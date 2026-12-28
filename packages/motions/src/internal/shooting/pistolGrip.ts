@@ -3,9 +3,10 @@ import type { AutoMovieBodySide } from "@automovie/interface";
 import type { IAutoMovieMotionJoin } from "../../primitives/act/IAutoMovieMotionJoin";
 import type { IAutoMovieMotionBody } from "../../templates/IAutoMovieMotionBody";
 import { grip } from "../handling/grip";
-import { leaning } from "../statement/leaning";
+import { LEVEL } from "../statement/LEVEL";
 import { onPart } from "../statement/onPart";
 import { shifted } from "../statement/shifted";
+import { sum } from "../statement/sum";
 
 /** The hand that shoots round the grip from behind and its own side, and the other one over its fingers. `a` belongs to the pistol. */
 export function pistolGrip(
@@ -17,7 +18,7 @@ export function pistolGrip(
     on: shifted(
       onPart(gun, "grip"),
       undefined,
-      leaning({ pitch: hand === "right" ? -round : round }),
+      { ...LEVEL, turns: [{ axis: "x", degrees: sum({ value: round, factor: hand === "right" ? 1 : -1 }) }] },
     ),
     turn: hand === "left" ? 180 : 0,
     radius,

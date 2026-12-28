@@ -37,10 +37,21 @@ export function fitPair(
   const line: IAutoMovieVector3 = v.subtract(second, first);
   const length: number = v.length(line);
   if (length === 0) return null;
-  const along: IAutoMovieVector3 = v.normalize(line);
+  const along: IAutoMovieVector3 =
+    length < Infinity
+      ? { x: line.x / length, y: line.y / length, z: line.z / length }
+      : v.normalize(line);
   const beside: IAutoMovieVector3 = v.cross(along, up);
-  if (v.length(beside) === 0) return null;
-  const besideUnit: IAutoMovieVector3 = v.normalize(beside);
+  const besideLength: number = v.length(beside);
+  if (besideLength === 0) return null;
+  const besideUnit: IAutoMovieVector3 =
+    besideLength < Infinity
+      ? {
+          x: beside.x / besideLength,
+          y: beside.y / besideLength,
+          z: beside.z / besideLength,
+        }
+      : v.normalize(beside);
   const sideSign: 1 | -1 =
     input.gate.sideSign ?? (v.cross(rays[0], rays[1]).y > 0 ? -1 : 1);
   const side: IAutoMovieVector3 = v.scale(besideUnit, sideSign);
@@ -84,8 +95,24 @@ export function fitPair(
   }
   const toFirst: IAutoMovieVector3 = v.subtract(first, position);
   const toSecond: IAutoMovieVector3 = v.subtract(second, position);
-  const dirFirst: IAutoMovieVector3 = v.normalize(toFirst);
-  const dirSecond: IAutoMovieVector3 = v.normalize(toSecond);
+  const firstLength: number = v.length(toFirst);
+  const secondLength: number = v.length(toSecond);
+  const dirFirst: IAutoMovieVector3 =
+    firstLength > 0 && firstLength < Infinity
+      ? {
+          x: toFirst.x / firstLength,
+          y: toFirst.y / firstLength,
+          z: toFirst.z / firstLength,
+        }
+      : v.normalize(toFirst);
+  const dirSecond: IAutoMovieVector3 =
+    secondLength > 0 && secondLength < Infinity
+      ? {
+          x: toSecond.x / secondLength,
+          y: toSecond.y / secondLength,
+          z: toSecond.z / secondLength,
+        }
+      : v.normalize(toSecond);
   const inverseRayFrame: IAutoMovieQuaternion =
     input.gate.inverseRayFrame ??
     AutoMovieGeometryQuaternion.inverse(frame(rays[0], rays[1]));
@@ -96,8 +123,8 @@ export function fitPair(
     ),
   );
   const { near, far } = input.projection;
-  const depthFirst: number = -rays[0].z * v.length(toFirst);
-  const depthSecond: number = -rays[1].z * v.length(toSecond);
+  const depthFirst: number = -rays[0].z * firstLength;
+  const depthSecond: number = -rays[1].z * secondLength;
   return depthFirst >= near && depthFirst <= far &&
     depthSecond >= near && depthSecond <= far
     ? { position, rotation }

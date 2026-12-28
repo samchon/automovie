@@ -140,4 +140,66 @@ describe("buildInstancedEffect", (): void => {
     assert.ok(object.boundingSphere!.containsPoint(tip));
     dispose();
   });
+
+  test("uploads only the live particle range after initial upload and skips upload when empty", (): void => {
+    let liveCount: number = 1;
+    const read: IAutoMovieCompilerMotionPhysics.IEffectReader["read"] = ({ time }) => ({
+      success: true,
+      value: {
+        time,
+        active: liveCount > 0,
+        intensity: liveCount > 0 ? 1 : 0,
+        omitted: 0,
+        particles: Array.from({ length: liveCount }, (_, index) => ({
+          index,
+          ageRatio: 0.25,
+          position: { x: index, y: 0, z: 0 },
+          velocity: { x: 0, y: 1, z: 0 },
+          size: 1,
+          opacity: 0.5,
+        })),
+      },
+    });
+    const physics: IPhysics = {
+      effect: () => ({
+        success: true,
+        value: { maxParticles: 10, capacity: 10, read, batch: (requests) => requests.map(read) },
+      }),
+    };
+    const { object, update, dispose } = buildInstancedEffect(physics, mist());
+    const opacity = object.geometry.getAttribute("automovieOpacity") as THREE.InstancedBufferAttribute;
+    try {
+      // Simulate first upload consuming the full capacity buffer.
+      update(CAMERA, 0);
+      object.instanceMatrix.onUploadCallback();
+      opacity.onUploadCallback();
+      assert.deepEqual(object.instanceMatrix.updateRanges, []);
+      assert.deepEqual(opacity.updateRanges, []);
+
+      // Update with 2 active particles on a capacity-10 buffer queues only 2 slots.
+      liveCount = 2;
+      update(CAMERA, 0.1);
+      assert.deepEqual(object.instanceMatrix.updateRanges, [{ start: 0, count: 32 }]);
+      assert.deepEqual(opacity.updateRanges, [{ start: 0, count: 2 }]);
+      object.instanceMatrix.onUploadCallback();
+      opacity.onUploadCallback();
+
+      // Empty update uploads nothing.
+      const matVer: number = object.instanceMatrix.version;
+      const opVer: number = opacity.version;
+      liveCount = 0;
+      update(CAMERA, 0.2);
+      assert.equal(object.instanceMatrix.version, matVer);
+      assert.equal(opacity.version, opVer);
+      assert.deepEqual(object.instanceMatrix.updateRanges, []);
+
+      // Positive control: full capacity queues all 10 slots.
+      liveCount = 10;
+      update(CAMERA, 0.3);
+      assert.deepEqual(object.instanceMatrix.updateRanges, [{ start: 0, count: 160 }]);
+      assert.deepEqual(opacity.updateRanges, [{ start: 0, count: 10 }]);
+    } finally {
+      dispose();
+    }
+  });
 });

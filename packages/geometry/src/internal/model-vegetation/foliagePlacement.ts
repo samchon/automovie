@@ -6,10 +6,9 @@ import type {
 
 import type { IModelPlacement } from "../model-runtime/IModelPlacement";
 import { identity, of } from "../rigid-transforms/transform";
-import { prepareSlerp } from "../rotation/quaternion/prepareSlerp";
-import { add, scale, subtract } from "../vectors/vector3";
 import type { IGrowthTwigs } from "./IGrowthTwigs";
 import { foliageCover } from "./foliageCover";
+import { slerpQuaternion } from "./slerpQuaternion";
 
 /** Measure placement once. Each copy then needs only its ordinal and its own random coordinates. */
 export function foliagePlacement(
@@ -102,8 +101,12 @@ export function foliagePlacement(
         ...common,
         turn: 360 * (j + v) / count,
         frame: of(
-          add(a.translation, scale(subtract(b.translation, a.translation), t)),
-          prepareSlerp(a.rotation, b.rotation)(t),
+          {
+            x: a.translation.x + (b.translation.x - a.translation.x) * t,
+            y: a.translation.y + (b.translation.y - a.translation.y) * t,
+            z: a.translation.z + (b.translation.z - a.translation.z) * t,
+          },
+          slerpQuaternion(a.rotation, b.rotation, t),
         ),
       };
     },

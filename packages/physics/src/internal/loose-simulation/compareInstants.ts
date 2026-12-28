@@ -16,8 +16,7 @@ export function compareInstants(
     ): AutoMoviePhysicsLooseSimulation.IDifference => ({
       name, order, before: old[order] ?? null, after: now[order] ?? null,
     })).filter(({ before: one, after: other }): boolean =>
-      // Written so that a second that is no number is a difference too.
-      one === null || other === null || !(Math.abs(other - one) <= SAME));
+      one === null || other === null || Math.abs(other - one) > SAME);
   });
 }
 

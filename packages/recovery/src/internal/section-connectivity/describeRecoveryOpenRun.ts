@@ -1,8 +1,10 @@
 import type {
   IAutoMoviePolylineFit,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryMeshSections,
   IAutoMovieRecoveryOpenRunDescription,
-} from "@automovie/interface";
+} from "../contracts";
 
 /** Reports the saved curve names and fitting quality for an addressed run. */
 export function describeRecoveryOpenRun(

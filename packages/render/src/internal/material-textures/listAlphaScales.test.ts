@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { ICoverageMipmap } from "./ICoverageMipmap";
+import { chooseAlphaCoverageScale } from "./chooseAlphaCoverageScale";
 import { listAlphaScales } from "./listAlphaScales";
 import { measureAlphaCoverage } from "./measureAlphaCoverage";
 
@@ -25,4 +26,36 @@ test("each sample passes the cutoff from its own scale on", (): void => {
   const scales: Float64Array = listAlphaScales(mixed, 0.4);
   for (let i: number = 1; i <= 40; ++i)
     assert.equal(scales.filter((one) => one < i / 10).length / scales.length, measureAlphaCoverage(mixed, 0.4, i / 10), `${i / 10}`);
+});
+
+test("chooses the exact ten-bisection alpha coverage scale in a single pass over samples", (): void => {
+  const mixed: ICoverageMipmap = image(16, Array.from({ length: 256 }, (_, i) => (i * i * 37) % 256));
+  const raw: Float64Array = listAlphaScales(mixed, 0.4);
+  function reference(passes: Float64Array, target: number): number {
+    let least: number = 0;
+    let most: number = 4;
+    let scale: number = 1;
+    for (let step: number = 0; step < 10; ++step) {
+      let count: number = 0;
+      for (let at: number = 0; at < passes.length; ++at)
+        if (passes[at]! < scale) ++count;
+      const coverage: number = passes.length ? count / passes.length : 0;
+      if (coverage < target) least = scale;
+      else if (coverage > target) most = scale;
+      else break;
+      scale = (least + most) / 2;
+    }
+    return scale;
+  }
+  for (const target of [0, 0.1, 0.25, 0.5, 0.75, 0.9, 1]) {
+    let reads: number = 0;
+    const tracked: ArrayLike<number> = new Proxy(raw, {
+      get(array, prop): unknown {
+        if (typeof prop === "string" && /^\d+$/u.test(prop)) ++reads;
+        return Reflect.get(array, prop, array);
+      },
+    });
+    assert.equal(chooseAlphaCoverageScale(tracked, target), reference(raw, target));
+    assert.equal(reads, raw.length);
+  }
 });

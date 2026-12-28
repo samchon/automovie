@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { isWithinTolerance } from "./isWithinTolerance";
-import { spacingOf } from "./spacingOf";
+import { isWithinTolerance } from "./isWithinTolerance.ts";
+import { spacingOf } from "./spacingOf.ts";
 
 for (const value of [0, 1e-12, 1, 16_000, -3])
   test(`gives the distance from ${value} to its neighbour`, (): void => {

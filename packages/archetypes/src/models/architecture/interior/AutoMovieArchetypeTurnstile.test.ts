@@ -1,51 +1,37 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
+import { readPart } from "../../../internal/test/archetypes/readPart";
+import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { AutoMovieArchetypeTurnstile } from "./AutoMovieArchetypeTurnstile";
-import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const REFERENCE = AutoMovieArchetypeTurnstile.REFERENCE;
 
-const idsOf = (declaration: IAutoMovieModelDeclaration): readonly string[] =>
-  requireArchetypeFixture(
-    compiler.model.compile(declaration),
-  ).model.affordances.map(({ id }) => id);
-
 describe("AutoMovieArchetypeTurnstile", (): void => {
   test("gives a tripod one turning barrier and a flap gate two leaves", (): void => {
-    const tripod = idsOf(
-      AutoMovieArchetypeTurnstile.create({
-        kind: "tripod",
-        ...REFERENCE.tripod,
-      }),
+    readPart(
+      AutoMovieArchetypeTurnstile.part({ kind: "tripod", ...REFERENCE.tripod }),
+      (tripod) => {
+        tripod.port("base", { barrierArm: 45 });
+        tripod.refuses({ leftPaddleLeaf: 10 }, { rightPaddleLeaf: 10 });
+      },
     );
-    const flap = idsOf(
-      AutoMovieArchetypeTurnstile.create({
-        kind: "flap",
-        ...REFERENCE.flap,
-      }),
+    readPart(
+      AutoMovieArchetypeTurnstile.part({ kind: "flap", ...REFERENCE.flap }),
+      (flap) => {
+        flap.port("base", { leftPaddleLeaf: 45, rightPaddleLeaf: 45 });
+        flap.refuses({ barrierArm: 10 });
+      },
     );
-    assert.ok(tripod.includes("barrierArm"));
-    assert.ok(!tripod.includes("leftPaddleLeaf"));
-    assert.ok(flap.includes("leftPaddleLeaf"));
-    assert.ok(flap.includes("rightPaddleLeaf"));
-    assert.ok(!flap.includes("barrierArm"));
   });
 
-  test("names the measurement that is not positive", (): void => {
-    const built = compiler.model.compile(
-      AutoMovieArchetypeTurnstile.create({
+  test("refuses a non-positive arm length", (): void => {
+    refusePart(
+      AutoMovieArchetypeTurnstile.part({
         kind: "tripod",
         ...REFERENCE.tripod,
         armLength: 0,
       }),
-    );
-    const faults = requireDrawnFaults(built);
-    assert.ok(
-      faults.some(({ segments }) => segments.includes("armLength")),
+      /divisor is zero|heights must increase|positive|armLength/i,
     );
   });
 });

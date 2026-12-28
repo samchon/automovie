@@ -3,14 +3,18 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import{ RELAY_BATON_COLOR } from "../../../internal/sport-implements/RELAY_BATON_COLOR";
 import { RELAY_BATON_REFERENCE } from "../../../internal/sport-implements/RELAY_BATON_REFERENCE";
 import { RELAY_BATON_UNITS } from "../../../internal/sport-implements/RELAY_BATON_UNITS";
 import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
 import { createRelayBatonArchetype } from "../../../internal/sport-implements/createRelayBatonArchetype";
+import { declareRelayBatonPart } from "../../../internal/sport-parts/declareRelayBatonPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** The baton that runners of a relay race hand on. */
@@ -93,4 +97,30 @@ export namespace AutoMovieArchetypeRelayBaton {
     ...RELAY_BATON_REFERENCE,
     mass: 0.05,
   };
+
+  /** A baton that is one part, metres and kilograms. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<"length" | "diameter" | "wall" | "massKg", PartMeasure>>
+    > {
+    readonly material?: string;
+
+    /** `#rrggbb`; {@link COLOR} when absent. */
+    readonly color?: string;
+
+    /** Surface of the tube in high detail. */
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /**
+   * Declare a relay baton as one part that stands with its back end on `base`.
+   *
+   * `grip` is the tube along its whole length, taken from `-Z`. `front` and `back` are its
+   * two ends, each `+Y` out of the tube, and `frontTip` and `backTip` the same two.
+   *
+   * @param params The sizes; those of {@link REFERENCE} when absent.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareRelayBatonPart(params);
+  }
 }

@@ -7,35 +7,32 @@ import type { ISurfaceGapBody } from "./ISurfaceGapBody";
  * The walls of the ground stand straight, so they cover nothing seen from above and are left out.
  */
 export function belowTriangles(
-  { nodes, corners }: ISurfaceGapBody,
+  { nodes, skips, corners }: ISurfaceGapBody,
   x: number,
   y: number,
   z: number,
 ): boolean {
-  return descend(0);
-
-  function descend(node: number): boolean {
+  // The rounding of the whole ground, which no box below it exceeds.
+  const rimX: number = rimAlong(0), rimZ: number = rimAlong(2);
+  for (let node: number = 0; node < nodes.length / 8;) {
     const from: number = 8 * node;
-    if (nodes[from +
-      4]! <= y || misses(from, 0, x) || misses(from, 2, z))
-      return false;
-    const count: number = nodes[from + 7]!;
-    if (count === 0) return descend(node + 1) || descend(nodes[from + 6]!);
-    const first: number = 9 * nodes[from + 6]!;
-    for (let at: number = first; at < first + 9 * count; at += 9)
-      if (
-      covers(at)
-    )
-      return true;
-    return false;
+    if (
+      nodes[from + 4]! <= y ||
+      x < nodes[from]! - rimX || x > nodes[from + 3]! + rimX ||
+      z < nodes[from + 2]! - rimZ || z > nodes[from + 5]! + rimZ
+    ) {
+      node = skips[node]!;
+      continue;
+    }
+    const first: number = 9 * nodes[from + 6]!, end: number = first + 9 * nodes[from + 7]!;
+    for (let at: number = first; at < end; at += 9)
+      if (covers(at)) return true;
+    ++node;
   }
-  function misses(from: number, axis: number, value: number): boolean {
-    const low: number = nodes[from +
-      axis]!, high: number = nodes[from +
-      3 +
-      axis]!;
-    const rim: number = weldDistance(Math.abs(low) + Math.abs(high));
-    return value < low - rim || value > high + rim;
+  return false;
+
+  function rimAlong(axis: number): number {
+    return weldDistance(2 * Math.max(Math.abs(nodes[axis]!), Math.abs(nodes[3 + axis]!)));
   }
   /** Whether a triangle stands above the point. */
   function covers(at: number): boolean {

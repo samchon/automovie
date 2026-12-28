@@ -1,9 +1,11 @@
 import type {
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryImageFeaturesExtraction,
   IAutoMovieRecoveryImageFeaturesMatching,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import {
   countRecoveryImageDescriptorComparisons,
@@ -135,17 +137,20 @@ export function matchRecoveryImageFeatures(
   if (opposite && first.length >= 2) {
     for (let j: number = 0; j < second.length; ++j) {
       const i: number = reverseIndex[j]!;
-      if (i < 0 || forwardIndex[i] !== j || !(forward[i]! <
-        forwardSecond[i]!) ||
-        !(reverse[j]! < ratio * ratio * reverseSecond[j]!)) continue;
-      opposite.push({
-        firstIndex: j,
-        secondIndex: i,
-        first: [second[j]!.point[0], second[j]!.point[1]],
-        second: [first[i]!.point[0], first[i]!.point[1]],
-        squaredDescriptorDistance: reverse[j]!,
-        descriptorDistanceRatio: Math.sqrt(reverse[j]! / reverseSecond[j]!),
-      });
+      if (
+        i >= 0 &&
+        forwardIndex[i] === j &&
+        forward[i]! < forwardSecond[i]! &&
+        reverse[j]! < ratio * ratio * reverseSecond[j]!
+      )
+        opposite.push({
+          firstIndex: j,
+          secondIndex: i,
+          first: [second[j]!.point[0], second[j]!.point[1]],
+          second: [first[i]!.point[0], first[i]!.point[1]],
+          squaredDescriptorDistance: reverse[j]!,
+          descriptorDistanceRatio: Math.sqrt(reverse[j]! / reverseSecond[j]!),
+        });
     }
   }
   return { success: true, value: matches };

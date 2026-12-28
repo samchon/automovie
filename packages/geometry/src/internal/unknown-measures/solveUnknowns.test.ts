@@ -93,3 +93,32 @@ test("leastRows stops early once all residuals fall within the requested toleran
   assert.ok(Math.abs(at[0]! * at[0]! - 0.25) <= 1e-4);
   assert.ok(evals < 25, `expected early exit, got ${evals} evaluations`);
 });
+
+test("groups many independent unknowns in linear time without quadratic scanning", (): void => {
+  const count: number = 32;
+  let idReads: number = 0;
+  const unknowns = Array.from({ length: count }, (_, i) => {
+    const name: string = `u_${i}`;
+    return {
+      get id(): string {
+        ++idReads;
+        return name;
+      },
+      min: 0,
+      max: 4,
+      start: 1,
+    };
+  });
+  const result = solveUnknowns(unknowns, count, (i, vals) => {
+    const name: string = `u_${i}`;
+    return {
+      reads: new Set([name]),
+      rows: [vals.get(name)! - 2],
+    };
+  });
+  assert.equal(result.open.length, 0);
+  assert.ok(nclose(result.values.get("u_0")!, 2, 1e-12));
+  // Old groups() scanned [...left] for every equation of every member (> 500 id reads);
+  // inverted adjacency reads unknown.id linearly (<= 160 reads).
+  assert.ok(idReads <= 5 * count, `expected <= ${5 * count} unknown.id reads, got ${idReads}`);
+});

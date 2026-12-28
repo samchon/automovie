@@ -16,6 +16,8 @@ export interface IArchetypeCatalogFinding {
    * - `unclaimed-destination`, `unclaimed-variant`, `unclaimed-use`: something a
    *   destination offers that no entry sends to it.
    * - `duplicate-destination`: a destination that is listed twice.
+   * - `lost-affordance`, `lost-variant`: a contact, control or choice of a removed
+   *   call that no published call of its destination offers.
    */
   readonly kind:
     | "omitted-export"
@@ -31,11 +33,13 @@ export interface IArchetypeCatalogFinding {
     | "unclaimed-destination"
     | "unclaimed-variant"
     | "unclaimed-use"
-    | "duplicate-destination";
+    | "duplicate-destination"
+    | "lost-affordance"
+    | "lost-variant";
 
   /** The public call as `<module>#<export>.<method>`, or the destination's key. */
   readonly subject: string;
 
-  /** The variant, use or builder at fault, or `null` for the whole subject. */
+  /** The variant, name, use or builder at fault, or `null` for the whole subject. */
   readonly detail: string | null;
 }

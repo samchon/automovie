@@ -184,7 +184,9 @@ function solveChart(
     [multiplyPowers(p![2]!, minorPowers(q![0]!, r![1]!, q![1]!, r![0]!)), 1],
   ]);
   const largest: number = Math.max(...determinant.map(Math.abs));
-  if (!(largest > 0 && largest < Infinity)) return false;
+  // An overflowed determinant fails the acceptance.
+  const solvable: boolean = largest > 0 && largest < Infinity;
+  if (!solvable) return false;
   let clean: boolean =
     reduced.conditioned &&
     Math.abs(determinant[determinant.length - 1]!) > 1e-6 * largest;
@@ -415,7 +417,9 @@ function polish(
   let py: number = start[1];
   let pz: number = start[2];
   let size: number = evaluateInto(px, py, pz, left);
-  if (!(size < Infinity)) return null;
+  // A start whose cubes overflow fails the acceptance.
+  const measured: boolean = size < Infinity;
+  if (!measured) return null;
 
   for (let iter: number = 0; iter < MAX_POLISH_ITERATIONS; iter++) {
     const x2: number = px * px;
@@ -540,14 +544,15 @@ function polish(
     const ny: number = py - (c01 * r0 + c11 * r1 + c12 * r2) / determinant;
     const nz: number = pz - (c02 * r0 + c12 * r1 + c22 * r2) / determinant;
     const length: number = evaluateInto(nx, ny, nz, after);
-    if (!(length < size)) break;
-    px = nx;
-    py = ny;
-    pz = nz;
-    const tmp: Float64Array = left;
-    left = after;
-    after = tmp;
-    size = length;
+    if (length < size) {
+      px = nx;
+      py = ny;
+      pz = nz;
+      const tmp: Float64Array = left;
+      left = after;
+      after = tmp;
+      size = length;
+    } else break;
   }
   // The entries of the matrix have the size of the point, and the equations are
   // cubic in them. A double root keeps the square root of the rounding.
@@ -614,16 +619,19 @@ function reduceRows(
         rows[iOff + j] = rows[iOff + j]! - factor * rows[kOff + j]!;
     }
   }
-  for (let i: number = 0; i < 200; i++)
-    if (!(Math.abs(rows[i]!) < Infinity)) return null;
-  return { rows, conditioned };
+  // A row that overflowed during the elimination fails the acceptance.
+  return rows.every((value: number): boolean => Math.abs(value) < Infinity)
+    ? { rows, conditioned }
+    : null;
 }
 
-/** Real roots of a polynomial with coefficients in increasing power. */
+/**
+ * Real roots of a polynomial with finite coefficients in increasing power, not
+ * all of them zero.
+ */
 function findRealRoots(powers: readonly number[]): number[] {
   const { rootsViewPolynomial } = AutoMovieGeometryExactPolynomialsOperations;
   const largest: number = Math.max(...powers.map(Math.abs));
-  if (!(largest > 0 && largest < Infinity)) return [];
   const scaled: number[] = powers.map(
     (value: number): number => value / largest,
   );

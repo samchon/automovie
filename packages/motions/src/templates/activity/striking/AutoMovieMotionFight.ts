@@ -18,12 +18,12 @@ import { OPEN_TURNS } from "../../../internal/statement/OPEN_TURNS";
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { ZERO } from "../../../internal/statement/ZERO";
-import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
-import { at } from "../../../internal/statement/at";
 import { bodyOf } from "../../../internal/statement/bodyOf";
+import { comes } from "../../../internal/statement/comes";
 import { comesLast } from "../../../internal/statement/comesLast";
 import { held } from "../../../internal/statement/held";
+import { labelled } from "../../../internal/statement/labelled";
 import { leaning } from "../../../internal/statement/leaning";
 import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
@@ -43,6 +43,8 @@ import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotion
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 import { AutoMovieMotionStriking } from "./AutoMovieMotionStriking";
+
+const { act, at } = labelled("Fight");
 
 /**
  * Blows by authored data, from a person who stands: punches, elbows, a headbutt, knees and kicks.
@@ -66,11 +68,11 @@ export namespace AutoMovieMotionFight {
   /** Authored stance timings, offsets, and fist placement. */
   export interface IStance extends fightCourse.IStance {
     /** Seconds in which each hand closes into its shape. */
-    readonly handArrives: number;
+    readonly handArrives: AutoMovieMotionWhen;
 
     /** Authored fist raise duration and arm-share offsets from the jaw. */
     readonly fist: {
-      readonly arrives: number;
+      readonly arrives: AutoMovieMotionWhen;
       readonly out: number;
       readonly ahead: number;
     };
@@ -123,16 +125,16 @@ export namespace AutoMovieMotionFight {
 
   /** Authored strike timing and spread parameters. */
   export interface ITiming {
-    readonly winds: number;
-    readonly finish: number;
-    readonly settles: number;
+    readonly winds: AutoMovieMotionWhen;
+    readonly finish: AutoMovieMotionWhen;
+    readonly settles: AutoMovieMotionWhen;
     readonly elbowSpread: number;
     readonly push: number;
 
     /** Legs by which the hips are down in a blow, unless the blow says how far they sink before it. */
     readonly sinks: number;
-    readonly hopTimes: { readonly hops: number; readonly swapped: number };
-    readonly kickTimes: { readonly bears: number; readonly draws: number; readonly lands: number; readonly stands: number; readonly drawLift: number };
+    readonly hopTimes: { readonly hops: AutoMovieMotionWhen; readonly swapped: AutoMovieMotionWhen };
+    readonly kickTimes: { readonly bears: AutoMovieMotionWhen; readonly draws: AutoMovieMotionWhen; readonly lands: AutoMovieMotionWhen; readonly stands: AutoMovieMotionWhen; readonly drawLift: number };
   }
 
   /** A blow. */
@@ -191,8 +193,11 @@ export namespace AutoMovieMotionFight {
       // A head, a knee and a foot leave both fists where they are.
       const fists = chest === undefined ? [] : [fistRaised(body, side, stance.fist)];
       const [turn, contact] = against === null ? ["blow/arrival0", "blow/arrival1"] : ["blow/turn", "blow/contact"];
+      const shadowReturn: readonly StatementDraft[] = against === null && fists.length > 0
+        ? [comes("cleared", at("goes/drives"), timing.finish), comes("fistBack", at("cleared"), stance.fist.arrives)]
+        : [];
       return {
-        moments: [after("guard", at("goes/guard"), 0), after("turn", at(turn!), 0), after("contact", at(contact!), 0), comesLast("end", [at("goes/end"), at("blow/end")])],
+        moments: [after("guard", at("goes/guard"), 0), after("turn", at(turn!), 0), after("contact", at(contact!), 0), ...shadowReturn, comesLast("end", [at("goes/end"), at("blow/end")])],
         lasting: [
           AutoMovieMotionPassage.course({
             ...fightCourse({
@@ -209,7 +214,7 @@ export namespace AutoMovieMotionFight {
             ? AutoMovieMotionReach.through({
               id: "blow", location, from, targets: [
                 { end, target: shifted(target, legs(mirrored(back))), arrives: at("goes/winds"), stance: UNSTATED }, { end, target, arrives: at("goes/drives"), stance: UNSTATED },
-                ...fists.map((place) => ({ ...place, arrives: sum(timing.finish, stance.fist.arrives) })),
+                ...fists.map((place) => ({ ...place, arrives: at("fistBack") })),
               ],
             })
             : AutoMovieMotionStriking.blow({

@@ -1,11 +1,14 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import type { IMatchlockSizes } from "../../internal/firearm-geometry/IMatchlockSizes";
 import { MATCHLOCK_SIZES } from "../../internal/firearm-geometry/MATCHLOCK_SIZES";
+import { declareMatchlockPart } from "../../internal/firearm-parts/declareMatchlockPart";
 import type { IStagePeriodGunBuild } from "../../internal/stage-prop-geometry/IStagePeriodGunBuild";
+import type { IStagePeriodGunPartParams } from "../../internal/stage-prop-geometry/IStagePeriodGunPartParams";
 import type { IStagePeriodGunSizes } from "../../internal/stage-prop-geometry/IStagePeriodGunSizes";
 import { STAGE_MATCHLOCK_COLORS } from "../../internal/stage-prop-geometry/STAGE_MATCHLOCK_COLORS";
 import { STAGE_MATCHLOCK_PROFILE } from "../../internal/stage-prop-geometry/STAGE_MATCHLOCK_PROFILE";
@@ -127,5 +130,21 @@ export namespace AutoMovieArchetypeStageMatchlock {
 
     /** Sizes of the lock that differ from `LOCK`. */
     lock?: Readonly<Partial<ILock>>;
+  }
+
+  /** What differs from the recorded gun and from {@link BUILD} and {@link LOCK}. */
+  export type IPartParams = IStagePeriodGunPartParams<ILock>;
+
+  /**
+   * Declare an inert matchlock along `+Z` from its butt plate, its barrel's line through the
+   * origin.
+   *
+   * It carries every place of {@link Affordance}. The move `cock` draws the serpentine back from
+   * the pan with the match and its cord, and it waits there until `trigger` lets it go.
+   *
+   * @param params What differs from the recorded gun.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareMatchlockPart(params);
   }
 }

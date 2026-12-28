@@ -4,10 +4,15 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareMakeupBrushPart } from "../../../internal/household-parts/declareMakeupBrushPart";
+import { declareMakeupCompactPart } from "../../../internal/household-parts/declareMakeupCompactPart";
+import { declareMascaraTubePart } from "../../../internal/household-parts/declareMascaraTubePart";
+import { declareMascaraWandPart } from "../../../internal/household-parts/declareMascaraWandPart";
 import { MAKEUP_ITEM_BUILDS } from "../../../internal/makeup-item/MAKEUP_ITEM_BUILDS";
 import { MAKEUP_ITEM_COLORS } from "../../../internal/makeup-item/MAKEUP_ITEM_COLORS";
 import { MAKEUP_ITEM_DRESSES } from "../../../internal/makeup-item/MAKEUP_ITEM_DRESSES";
@@ -427,4 +432,123 @@ export namespace AutoMovieArchetypeMakeupItem {
       mascaraWand: true,
     }),
   } as const;
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What any kind states beside its sizes. */
+  export interface ISharedPartParams {
+    /** Mass, kilograms. Absent, the item of {@link REFERENCE} has its own and any other one weighs by its materials. */
+    readonly kg?: number;
+  }
+
+  /** What differs from the powder compact of {@link REFERENCE}. */
+  export interface ICompactPartParams
+    extends
+      ISharedPartParams,
+      Readonly<Partial<Record<Exclude<CompactDimension, "mass">, PartMeasure>>> {
+    /** Selects the compact, also when absent. */
+    readonly kind?: "compactMirror";
+
+    /** What the case is made to, over the clamshell of {@link AutoMovieArchetypeCompactMirror.BUILDS}. */
+    readonly build?: Readonly<Partial<AutoMovieArchetypeCompactMirror.IClamshellBuild>>;
+
+    /** What differs from the clamshell of {@link AutoMovieArchetypeCompactMirror.COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<
+      Partial<Record<AutoMovieArchetypeCompactMirror.ClamshellColored, string>>
+    >;
+  }
+
+  /** What differs from the makeup brush of {@link REFERENCE}. */
+  export interface IBrushPartParams
+    extends
+      ISharedPartParams,
+      Readonly<
+        Partial<Record<Exclude<BrushDimension, "mass"> | BrushOpenDimension, PartMeasure>>
+      > {
+    /** Selects the brush. */
+    readonly kind: "makeupBrush";
+
+    /** What the brush is made to, over {@link BUILDS}. */
+    readonly build?: Readonly<Partial<IBrushBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /** What differs from the mascara tube of {@link REFERENCE}. */
+  export interface IMascaraTubePartParams
+    extends
+      ISharedPartParams,
+      Readonly<
+        Partial<
+          Record<Exclude<MascaraTubeDimension, "mass"> | MascaraTubeOpenDimension, PartMeasure>
+        >
+      > {
+    /** Selects the mascara tube. */
+    readonly kind: "mascaraTube";
+
+    /** The mascara in it, with the control `filling`. The tube is empty when absent. */
+    readonly mascara?: Readonly<IMascara>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /** What differs from the mascara wand of {@link REFERENCE}. */
+  export interface IMascaraWandPartParams
+    extends
+      ISharedPartParams,
+      Readonly<
+        Partial<
+          Record<
+            Exclude<MascaraWandDimension, "mass" | "tubeLength"> | MascaraWandOpenDimension,
+            PartMeasure
+          >
+        >
+      > {
+    /** Selects the mascara wand. */
+    readonly kind: "mascaraWand";
+
+    /** What the wand is made to, over {@link BUILDS}. */
+    readonly build?: Readonly<Partial<IWandBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /** What any kind is made of as a part. */
+  export type IPartParams =
+    | ICompactPartParams
+    | IBrushPartParams
+    | IMascaraTubePartParams
+    | IMascaraWandPartParams;
+
+  /**
+   * Declare a grooming item that rests on the origin. Its hairs are stiff and clean.
+   *
+   * - `compactMirror`: shut on its base, with `lid` behind its `-Z` edge, `grip` under the
+   *   base, `lidTab` in front, `mirrorFace` inside the lid and `pan` on the powder's pan.
+   * - `makeupBrush`: along `+Z` on its butt and its widest bristles, with `grip` round the
+   *   handle and `tip` at the end of the bristles.
+   * - `mascaraTube`: open on its foot, with `tubeBody` round it and `wandSeat` on the shoulder
+   *   round its neck. `filling` changes the mascara where it is stated.
+   * - `mascaraWand`: along `+Z` on the rim of its cap and its widest hairs, with `capGrip`,
+   *   `wandTip` and `seat`, the rim. The tube is shut where `seat` meets `wandSeat`.
+   *
+   * @param params The kind and what differs from {@link REFERENCE} and {@link BUILDS}.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    switch (params.kind) {
+      case undefined:
+      case "compactMirror":
+        return declareMakeupCompactPart(params, REFERENCE.compactMirror);
+      case "makeupBrush":
+        return declareMakeupBrushPart(params, REFERENCE.makeupBrush, BUILDS.makeupBrush);
+      case "mascaraTube":
+        return declareMascaraTubePart(params, REFERENCE.mascaraTube);
+      case "mascaraWand":
+        return declareMascaraWandPart(params, REFERENCE.mascaraWand, BUILDS.mascaraWand);
+    }
+  }
 }

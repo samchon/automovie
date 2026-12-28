@@ -72,9 +72,8 @@ export function measureHumanLimb(
         const layer = abdomen ? body.abdominalSubcutaneousFatThickness ?? estimated : estimated;
         if (abdomen && tissue === "muscle") {
           // ESTIMATE: absent a local reading, retain the form's share of
-          // the lean radius. The stated muscle thickness and its cover
-          // are independent. One reading describes both sides and all
-          // bellies (measurement sites: https://pmc.ncbi.nlm.nih.gov/articles/PMC3474411/).
+          // the lean radius. A supplied `rectusAbdominisThickness` is that of every belly
+          // (measurement sites: https://pmc.ncbi.nlm.nih.gov/articles/PMC3474411/).
           const thickness = body.rectusAbdominisThickness ?? height * Math.max(0, radius - estimated);
           // The narrower feature is the seam between the muscles. Its
           // half width ends at the inner inflection of a Gaussian belly.

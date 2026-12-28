@@ -19,6 +19,7 @@ import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
+import { turnBy } from "../test/trial/turnBy";
 import { findOpenRoots } from "./findOpenRoots";
 
 const LOOSE: IAutoMovieDirections = {
@@ -134,6 +135,89 @@ test("a root pin to a free body does not count as known just because a holder ca
   );
 });
 
+test("a support that stands pins a root whose only free turn is about the line of its weight", (): void => {
+  const open = (hold: IAutoMovieDirections, rotation = TRIAL_ORIGIN.rotation, down = "y", swapped: boolean = false) => {
+    const post = createBlockRig({
+      id: "post", half: { x: 0.1, y: 0.5, z: 0.1 }, mass: null, sites: [{ id: "top", frame: { ...TRIAL_ORIGIN, rotation } }],
+    });
+    const [a, b] = swapped
+      ? [onBody("slider", "grip"), onBody("post", "top")]
+      : [onBody("post", "top"), onBody("slider", "grip")];
+    return findOpenRoots(timeStaging({
+      ...TRIAL_SETTING, id: "pivot", end: atMoment("end"),
+      gravity: { x: 0, y: 0, z: 0, [down]: -9.80665 },
+      bodies: [placeBody("post", post, {}, true), placeBody("slider", createSlider(1))],
+      statements: [momentAt("begin", 0), momentAt("end", 1), {
+        type: "relation", id: "pivot", meet: "frames", during: spanOf(atMoment("begin")), a, b, hold,
+      }],
+    })).filter(({ body }) => body === 1).map(({ interval }) => interval);
+  };
+  const free = [{ start: 0, end: 1 }];
+  const level = TRIAL_ORIGIN.rotation;
+  const turnY: IAutoMovieDirections = { turnY: { type: "open" } };
+  for (const swapped of [false, true]) {
+    assert.deepEqual(open(turnY, level, "y", swapped), [], "an upright pivot");
+    assert.deepEqual(open({ turnZ: { type: "open" } }, turnBy("x", 90), "y", swapped), [], "a frame that lies, and its axis stands");
+    assert.deepEqual(open({ turnZ: { type: "open" } }, level, "z", swapped), [], "another way down");
+    assert.deepEqual(open(turnY, level, "z", swapped), free, "a level pivot under another weight");
+    assert.deepEqual(open(turnY, turnBy("x", 1), "y", swapped), free, "a pivot that leans");
+    assert.deepEqual(open({ turnX: { type: "open" } }, level, "y", swapped), free, "a hinge under the weight");
+    assert.deepEqual(open({ ...turnY, turnX: { type: "open" } }, level, "y", swapped), free, "a second free turn");
+    assert.deepEqual(open({ ...turnY, x: { type: "open" } }, level, "y", swapped), free, "a side that stays open");
+  }
+  assert.deepEqual(open({ turnY: { type: "bounded", least: -15, most: 15 } }), [], "a range about the weight");
+  assert.deepEqual(open({ ...turnY, turnX: { type: "held", value: 20 } }), free, "a turn that is held aslant");
+});
+
+test("a stationary open-turn support contact or an unstated touch with a standing body keeps the root mass-led", (): void => {
+  const openTurns: IAutoMovieDirections = {
+    turnX: { type: "open" },
+    turnY: { type: "open" },
+    turnZ: { type: "open" },
+  };
+  const railStaging: IAutoMovieStaging = {
+    ...TRIAL_SETTING, id: "stationaryRail", end: atMoment("end"),
+    bodies: [
+      placeBody("post", createBlockRig({ id: "post", half: { x: 0.1, y: 0.5, z: 0.1 }, mass: null, sites: [] }), {}, true),
+      placeBody("slider", createSlider(1)),
+    ],
+    statements: [
+      momentAt("begin", 0), momentAt("end", 1),
+      {
+        type: "relation", id: "rail", meet: "frames", during: spanOf(atMoment("begin")),
+        a: onBody("post"), b: onBody("slider", "grip"), hold: openTurns,
+      },
+    ],
+  };
+  assert.deepEqual(
+    findOpenRoots(timeStaging(railStaging)).filter(({ body }) => body === 1).map(({ interval }) => interval),
+    [{ start: 0, end: 1 }],
+  );
+  const touchStaging: IAutoMovieStaging = {
+    ...TRIAL_SETTING, id: "standingTouch", end: atMoment("end"),
+    bodies: [
+      placeBody("floor", createBlockRig({ id: "floor", half: { x: 1, y: 0.1, z: 1 }, mass: null, sites: [] }), {}, true),
+      placeBody("other", createSlider(1)),
+      placeBody("mover", createSlider(1)),
+    ],
+    statements: [
+      momentAt("begin", 0), momentAt("end", 1),
+      {
+        type: "relation", id: "stands", meet: "frames", during: spanOf(atMoment("begin")),
+        a: onBody("floor"), b: onBody("other", "partBody"), hold: openTurns,
+      },
+      {
+        type: "relation", id: "touches", meet: "frames", during: spanOf(atMoment("begin")),
+        a: onBody("other"), b: onBody("mover", "grip"), hold: openTurns,
+      },
+    ],
+  };
+  assert.deepEqual(
+    findOpenRoots(timeStaging(touchStaging)).filter(({ body }) => body === 2).map(({ interval }) => interval),
+    [{ start: 0, end: 1 }],
+  );
+});
+
 test.each([0.5, 3])("a jointed body stays at the link that holds it while this one moves, size %d", (size): void => {
   const input = timeStaging(carry(size, true, {}));
   const played = playSteps(input, { durations: [], limits: new Map(), wanted: [], counts: new Map() }, null);
@@ -148,4 +232,27 @@ test.each([0.5, 3])("a jointed body stays at the link that holds it while this o
     for (const axis of ["x", "y", "z"] as const)
       near(b![axis], a![axis], 1e-6 * size, `${axis} at ${index / 20} s`);
   }
+});
+
+test("indexes holders once across many sections instead of rescanning per section", (): void => {
+  const input = timeStaging(carry(1, true, { lead: 1, during: spanOf(atMoment("begin"), atMoment("middle")) }));
+  const sectionCount: number = 40;
+  const sections = Array.from({ length: sectionCount }, (_, i) => ({
+    body: 1,
+    by: "rest" as const,
+    holder: -1,
+    depth: 0,
+    interval: { start: i / sectionCount, end: (i + 1) / sectionCount },
+  }));
+  let holderReads: number = 0;
+  const countedHolders = new Proxy(input.holders, {
+    get(target, prop, receiver) {
+      if (typeof prop === "string" && /^\d+$/.test(prop)) ++holderReads;
+      return Reflect.get(target, prop, receiver);
+    },
+  });
+  const open = findOpenRoots({ ...input, holders: countedHolders }, sections);
+  assert.deepEqual(open, [{ body: 1, interval: { start: 0.5, end: 1 } }]);
+  // Indexed once in O(|holders|); rescanning holders per section reads O(sections * |holders|).
+  assert.equal(holderReads, input.holders.length);
 });

@@ -3,8 +3,11 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { DISCUS_BANDS } from "../../../internal/sport-implements/DISCUS_BANDS";
@@ -13,6 +16,7 @@ import { DISCUS_UNITS } from "../../../internal/sport-implements/DISCUS_UNITS";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 import { SPORT_DRAWINGS } from "../../../internal/sport-implements/SPORT_DRAWINGS";
 import { createDiscusArchetype } from "../../../internal/sport-implements/createDiscusArchetype";
+import { declareDiscusPart } from "../../../internal/sport-parts/declareDiscusPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a discus for competition. */
@@ -126,6 +130,42 @@ export namespace AutoMovieArchetypeDiscus {
       [],
       () => SPORT_DRAWINGS.discus,
     );
+  }
+
+  /** A discus that is one part, its sizes in metres. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<
+        Record<"diameter" | "thickness" | "flat" | "rim" | "hook", PartMeasure>
+      >
+    > {
+    /** Whose rules it keeps; `men` when absent. */
+    readonly kind?: Kind;
+
+    /** The whole discus, kilograms, of which the steel rim takes its own weight. */
+    readonly massKg?: PartMeasure;
+
+    /** What the body is made of. */
+    readonly material?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Surface of the body in high detail. */
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /**
+   * Declare a discus as one part that lies flat on its `base`.
+   *
+   * `grip` is the disc held flat from above and `edge` the top of the rim toward `+Z`, where
+   * the fingertips hook.
+   *
+   * @param params The category and the sizes; each is the middle of its rule when absent, and
+   *   the mass the least that the rule admits.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareDiscusPart(params);
   }
 
   /** The names a caller may choose from, by the parameter that takes them. */

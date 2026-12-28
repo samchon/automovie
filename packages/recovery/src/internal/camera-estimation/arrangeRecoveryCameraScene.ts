@@ -3,7 +3,7 @@ import type {
   IAutoMovieRecoveryCameraSceneInput,
   IAutoMovieRecoveryImageFeaturesExtraction,
   IAutoMovieRecoveryTrackPair,
-} from "@automovie/interface";
+} from "../contracts";
 
 /**
  * Put the views of a scene and everything indexed by them into another order.

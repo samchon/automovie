@@ -2,9 +2,11 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareCasingPart } from "../../internal/projectile-parts/declareCasingPart";
 import { STAGE_CASING_COLORS } from "../../internal/stage-prop-geometry/STAGE_CASING_COLORS";
 import { STAGE_CASING_DRESS } from "../../internal/stage-prop-geometry/STAGE_CASING_DRESS";
 import { STAGE_CASING_REFERENCE } from "../../internal/stage-prop-geometry/STAGE_CASING_REFERENCE";
@@ -116,4 +118,28 @@ export namespace AutoMovieArchetypeStageCasing {
 
   /** The authored colours of a spent casing whose author states none. */
   export const COLORS: Readonly<Record<Colored, string>> = STAGE_CASING_COLORS;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from the catalogued .30-06 case and from {@link REFERENCE}, metres. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /**
+     * Its mass, kilograms. Absent, the catalogued case has its own mass and any other one weighs
+     * as brass.
+     */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare an empty casing upright on its rim at the origin, its mouth open on top.
+   *
+   * It carries every place of {@link Affordance}.
+   *
+   * @param params What differs from the catalogued case.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareCasingPart(params);
+  }
 }

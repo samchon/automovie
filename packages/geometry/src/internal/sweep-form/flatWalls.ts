@@ -15,30 +15,60 @@ export function flatWalls(
 ): IAutoMovieMesh & IAutoMovieMeshTarget {
   const target: IAutoMovieMeshTarget =
     emptyMeshTarget();
-  for (const span of rings[0]!.plan.rings)
+  for (const span of rings[0]!.plan.rings) {
+    let nearArounds: Float64Array = new Float64Array(span.count + 1);
+    let farArounds: Float64Array = new Float64Array(span.count + 1);
+    fillArounds(rings[0]!, span.start, span.count, nearArounds);
     for (let leg: number = 0; leg + 1 < rings.length; ++leg) {
       const near: ISweepMeshRing = rings[leg]!;
       const far: ISweepMeshRing = rings[leg + 1]!;
-      let nearAround: number = 0;
-      let farAround: number = 0;
+      fillArounds(far, span.start, span.count, farArounds);
       for (let step: number = 0; step < span.count; ++step) {
         const head: number = span.start + step;
         const tail: number = span.start + ((step + 1) % span.count);
-        const nearLength: number = ringGap(near, head, tail);
-        const farLength: number = ringGap(far, head, tail);
-        const corners: ReadonlyArray<
-          readonly [IAutoMovieVector3, number, number]
-        > = [
-          [far.points[head]!, farAround, far.along],
-          [near.points[head]!, nearAround, near.along],
-          [near.points[tail]!, nearAround + nearLength, near.along],
-          [far.points[tail]!, farAround + farLength, far.along],
+        const c0: readonly [IAutoMovieVector3, number, number] = [
+          far.points[head]!,
+          farArounds[step]!,
+          far.along,
         ];
-        pushFlatTriangle(target, [corners[0]!, corners[1]!, corners[2]!]);
-        pushFlatTriangle(target, [corners[0]!, corners[2]!, corners[3]!]);
-        nearAround += nearLength;
-        farAround += farLength;
+        const c1: readonly [IAutoMovieVector3, number, number] = [
+          near.points[head]!,
+          nearArounds[step]!,
+          near.along,
+        ];
+        const c2: readonly [IAutoMovieVector3, number, number] = [
+          near.points[tail]!,
+          nearArounds[step + 1]!,
+          near.along,
+        ];
+        const c3: readonly [IAutoMovieVector3, number, number] = [
+          far.points[tail]!,
+          farArounds[step + 1]!,
+          far.along,
+        ];
+        pushFlatTriangle(target, [c0, c1, c2]);
+        pushFlatTriangle(target, [c0, c2, c3]);
       }
+      const swapped: Float64Array = nearArounds;
+      nearArounds = farArounds;
+      farArounds = swapped;
     }
+  }
   return { ...target, skin: null };
+}
+
+function fillArounds(
+  ring: ISweepMeshRing,
+  start: number,
+  count: number,
+  out: Float64Array,
+): void {
+  let around: number = 0;
+  out[0] = 0;
+  for (let step: number = 0; step < count; ++step) {
+    const head: number = start + step;
+    const tail: number = start + ((step + 1) % count);
+    around += ringGap(ring, head, tail);
+    out[step + 1] = around;
+  }
 }

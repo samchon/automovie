@@ -1,14 +1,23 @@
-import type { IAutoMovieModelPart, IAutoMovieModelProducts } from "@automovie/interface";
+import type {
+  IAutoMovieModelPart,
+  IAutoMovieModelProducts,
+  IAutoMoviePartSpace,
+  IAutoMoviePhysicalShape,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
 import { pathNode } from "../path-tree/pathNode";
+import { measurePlanarArea } from "../planar-area/measurePlanarArea";
 import { digestTestContent } from "../test/model/digestTestContent";
+import { saloonSpace } from "../test/part-model/saloonSpace";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import { environmentLayout } from "./environmentLayout";
 import { openingFill } from "./openingFill";
 import { placedModelPath } from "./placedModelPath";
+import { prepareModelBoxes } from "./prepareModelBoxes";
 
 const DOOR = { type: "reference", target: "model", id: "door" } as const;
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
@@ -39,10 +48,12 @@ function door(clear: { width: number; at: number }, kind: "hinge" | "slider" = "
     scene: { id: "door", name: null, parts, materials: [], affordances }, fixed: [], joints: [joint], laws: [], solids: {} } as unknown as IEnvironmentInput.IModel;
 }
 
+/** A layout that places one model and may tell nothing. */
+const placing = (model: IEnvironmentInput.IModel): IEnvironmentBuilder =>
+  ({ ...prepareModelBoxes(), lookup: () => model, report: (fault: Error) => assert.fail(fault) }) as unknown as IEnvironmentBuilder;
+
 function fill(model: IEnvironmentInput.IModel, leaf: number): ReturnType<typeof openingFill> {
-  const report = (fault: Error): void => assert.fail(fault);
-  const builder = { lookup: () => model, report } as unknown as IEnvironmentBuilder;
-  return openingFill(builder, "house", { type: "model", model: DOOR, aperture: "way", joints: ["leaf"], values: { leaf } }, []);
+  return openingFill(placing(model),"house", { type: "model", model: DOOR, aperture: "way", joints: ["leaf"], values: { leaf } }, []);
 }
 
 function near(actual: number, expected: number): void {
@@ -79,7 +90,7 @@ describe("openingFill", () => {
     const model = { ...plain, scene: { ...plain.scene, parts: [...plain.scene.parts.filter(({ id }) => id !== "panel" && id !== "bar"),
       box("near", [0.45, 2, 0.04], [0.225, 1, 0]), box("far", [0.45, 2, 0.04], [-0.225, 1, 0]), box("lever", [0.1, 0.02, 0.02], [0.1, 1, 0.05])] },
     joints: [turn("a", null, 0.45, 0.02, ["near"]), turn("b", "a", -0.45, 0, ["far"]), turn("grip", "a", -0.35, 0.01, ["lever"])] };
-    const builder = { lookup: () => model, report: (fault: Error) => assert.fail(fault) } as unknown as IEnvironmentBuilder;
+    const builder = placing(model);
     const filled = openingFill(builder, "house", { type: "model", model: DOOR, aperture: "way", joints: ["a", "b"], values: { a: 90, b: -180 } }, []);
     assert.deepEqual(filled.leaves.map(({ id, carrier }) => [id, carrier]), [["a", null], ["b", "a"]]);
     // The near leaf reaches with its lever from 0.02 m behind its middle to 0.06 m before it.
@@ -88,6 +99,49 @@ describe("openingFill", () => {
     near(filled.passage!.x, 0.86);
     const shut = openingFill(builder, "house", { type: "model", model: DOOR, aperture: "way", joints: ["a", "b"], values: { a: 0, b: 0 } }, []);
     assert.equal(shut.passage, null);
+  });
+
+  it("reads each joint of a folding screen once, however many leaves hang from each other", () => {
+    const screen = (count: number) => {
+      let rests: number = 0;
+      const plain = door(whole);
+      const width: number = 0.9 / count;
+      const leaves = Array.from({ length: count }, (_, i) => "leaf" + i);
+      const joints = leaves.map((id, i) => ({ id, parent: i ? leaves[i - 1]! : null, kind: "hinge", parts: [id],
+        get rest() { ++rests; return { translation: { x: i ? -width : 0.45, y: i ? 0 : 1, z: 0 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } }; },
+        axes: [{ channel: "travel", range: [-180, 180], unit: "deg", direction: { x: 0, y: 1, z: 0 } }] }) as IAutoMovieModelProducts.IJoint);
+      const parts = leaves.map((id, i) => box(id, [width, 2, 0.02], [0.45 - (i + 0.5) * width, 1, 0]));
+      const model = { ...plain, scene: { ...plain.scene, parts }, joints };
+      // The first leaf turns by a quarter and each next one back on it.
+      const values = Object.fromEntries(leaves.map((id, i) => [id, i ? 180 : 90]));
+      const filled = openingFill(placing(model), "house", { type: "model", model: DOOR, aperture: "way", joints: leaves, values }, []);
+      assert.deepEqual(filled.leaves.map(({ carrier }) => carrier), [null, ...leaves.slice(0, -1)]);
+      for (const [i, { origin, pivot }] of filled.leaves.entries()) {
+        near(origin.x, 0.45 - (i + 1) * width);
+        near(pivot!.x, width);
+      }
+      // Folded together, the screen is as thick as one leaf in the way.
+      near(filled.passage!.x, 0.9 - 0.01);
+      return rests;
+    };
+    assert.deepEqual([4, 8, 16].map(screen), [4, 8, 16]);
+  });
+
+  it("measures a leaf without a part of its own by those of the leaves that hang from it", () => {
+    const plain = door(whole);
+    const [leaf] = plain.joints;
+    const joints = [{ ...leaf!, id: "carrier", parts: [] }, { ...leaf!, parent: "carrier",
+      rest: { ...leaf!.rest, translation: { x: 0, y: 0, z: 0 } } }] as unknown as IEnvironmentInput.IModel["joints"];
+    const told: string[] = [];
+    const swing = (names: readonly string[], model: IEnvironmentInput.IModel) => openingFill(
+      { ...placing(model), report: (fault: Error) => { told.push(fault.message); } } as unknown as IEnvironmentBuilder,
+      "house", { type: "model", model: DOOR, aperture: "way", joints: [...names], values: {} }, []).leaves;
+    const [carrier, carried] = swing(["carrier", "leaf"], { ...plain, joints });
+    assert.deepEqual([carrier!.width, carrier!.origin], [carried!.width, carried!.origin]);
+    assert.deepEqual(told, []);
+    // One that carries nothing at all moves no part.
+    assert.equal(swing(["carrier"], { ...plain, joints: [joints[0]!] }).length, 0);
+    assert.deepEqual(told, ["Panel carrier moves no part"]);
   });
 
   it("leaves beside a leaf half open what its corners do not reach", () => {
@@ -133,65 +187,94 @@ describe("openingFill", () => {
     assert.equal(build(0).layers[0]!.connectors.length, 0);
   });
 
-  it("measures a frameless door (such as saloon doors with no stationary frame parts) from its leaves", () => {
-    const parts: IAutoMovieModelPart[] = [
-      box("leftLeaf", [0.45, 1.2, 0.04], [-0.225, 1.0, 0]),
-      box("rightLeaf", [0.45, 1.2, 0.04], [0.225, 1.0, 0]),
-    ];
-    const leftJoint: IAutoMovieModelProducts.IJoint = {
-      id: "left",
-      parent: null,
-      kind: "hinge",
-      parts: ["leftLeaf"],
-      rest: { translation: { x: -0.45, y: 1.0, z: 0 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } },
-      axes: [{ channel: "travel", range: [-90, 90], unit: "deg", direction: { x: 0, y: 1, z: 0 } }],
-    };
-    const rightJoint: IAutoMovieModelProducts.IJoint = {
-      id: "right",
-      parent: null,
-      kind: "hinge",
-      parts: ["rightLeaf"],
-      rest: { translation: { x: 0.45, y: 1.0, z: 0 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } },
-      axes: [{ channel: "travel", range: [-90, 90], unit: "deg", direction: { x: 0, y: 1, z: 0 } }],
-    };
-    const affordances = [
-      {
-        id: "way",
-        extent: null,
-        width: 0.9,
-        height: 1.2,
-        frame: { translation: { x: 0, y: 0.4, z: 0 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } },
-      },
-    ];
-    const saloon = {
-      publication: { key: "saloon", model: { id: "saloon", surfaces: {}, material: "wood" } },
-      scene: { id: "saloon", name: null, parts, materials: [], affordances },
-      fixed: [],
-      joints: [leftJoint, rightJoint],
-      laws: [],
-      solids: {},
-    } as unknown as IEnvironmentInput.IModel;
-    const report = (fault: Error): void => assert.fail(fault);
-    const builder = { lookup: () => saloon, report } as unknown as IEnvironmentBuilder;
-    const closed = openingFill(
-      builder,
-      "house",
-      { type: "model", model: DOOR, aperture: "way", joints: ["left", "right"], values: { left: 0, right: 0 } },
-      [],
-    );
-    near(closed.width, 0.9);
-    near(closed.height, 1.2);
-    assert.equal(closed.leaves.length, 2);
-    assert.equal(closed.passage, null);
+  it("measures a door without a frame from its leaves, and one that draws nothing from its aperture", () => {
+    const way = { width: 0.9, at: 0 };
+    const plain = door(way);
+    const hinge = (id: string, x: number): IAutoMovieModelProducts.IJoint => ({ id, parent: null, kind: "hinge", parts: [id + "Leaf"],
+      rest: { translation: { x, y: 1, z: 0 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } },
+      axes: [{ channel: "travel", range: [-90, 90], unit: "deg", direction: { x: 0, y: 1, z: 0 } }] });
+    const parts = [box("leftLeaf", [0.45, 1.2, 0.04], [-0.225, 1, 0]), box("rightLeaf", [0.45, 1.2, 0.04], [0.225, 1, 0])];
+    const saloon = { ...plain, scene: { ...plain.scene, parts }, joints: [hinge("left", -0.45), hinge("right", 0.45)] };
+    const swing = (left: number, right: number) =>
+      openingFill(placing(saloon), "house", { type: "model", model: DOOR, aperture: "way", joints: ["left", "right"], values: { left, right } }, []);
+    const shut = swing(0, 0);
+    near(shut.width, 0.9);
+    near(shut.height, 1.2);
+    assert.equal(shut.passage, null);
+    // Each leaf turns about its middle plane, so half of its 40 mm stands in the way.
+    near(swing(90, -90).passage!.x, 0.86);
 
-    const open = openingFill(
-      builder,
-      "house",
-      { type: "model", model: DOOR, aperture: "way", joints: ["left", "right"], values: { left: 90, right: -90 } },
-      [],
-    );
-    near(open.width, 0.9);
-    near(open.height, 1.2);
-    assert.ok(open.passage !== null && open.passage.x > 0.8);
+    const empty = { ...plain, scene: { ...plain.scene, parts: [] }, joints: [] };
+    const hole = openingFill(placing(empty),"house", { type: "model", model: DOOR, aperture: "way" }, []);
+    near(hole.width, 0.9);
+    near(hole.height, 2);
+    assert.equal(hole.passage, hole.clear);
+  });
+
+  it("resolves an opening without a fixed visible frame", () => {
+    const plan = saloonSpace("plan");
+    const complex: IAutoMoviePartSpace = {
+      type: "space",
+      id: "complex",
+      places: [],
+      children: [
+        { name: "west", frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, space: plan },
+        { name: "east", frame: { xyz: [12, 0, 0], xyzw: [0, 0, 0, 1] }, space: plan },
+      ],
+    };
+    const resolved = AutoMovieGeometryModel.resolvePartSpace({ space: complex });
+    assert.ok(resolved.success);
+    const at = (name: string) => [name, "wing", "ground", "saloon"];
+    const west = resolved.value.openingsByPath[JSON.stringify(at("west"))]!;
+    const east = resolved.value.openingsByPath[JSON.stringify(at("east"))]!;
+    for (const [name, { endpoints }] of [["west", west], ["east", east]] as const)
+      assert.deepEqual(endpoints, [[name, "wing", "ground", "hall"], [name, "wing", "ground", "bar"]]);
+
+    const areas = (...input: Parameters<typeof AutoMovieGeometryModel.evaluatePartOpeningPassage>): readonly number[] => {
+      const free = AutoMovieGeometryModel.evaluatePartOpeningPassage(...input);
+      assert.ok(free.success);
+      return free.value.map((ring) => measurePlanarArea(ring.map(([x, y]) => ({ x, y }))));
+    };
+    const total = (rows: readonly number[]): number => rows.reduce((sum, area) => sum + area, 0);
+
+    // About +Y a positive turn takes the left leaf's tip to -Z, into the hall, and a negative one to +Z.
+    const reader = AutoMovieGeometryModel.preparePart(west.compiled, { ports: ["leftTip"], controls: ["left"] });
+    assert.ok(reader.success);
+    for (const [left, z] of [[90, -0.45], [-90, 0.45]] as const) {
+      const pose = reader.value.pose({ left });
+      assert.ok(pose.success);
+      near(pose.value.ports.leftTip!.xyz[2], z);
+    }
+
+    // The left leaf of one opening swings. What it leaves is as wide as its shadow is short.
+    const turn: number = Math.PI / 4;
+    near(total(areas(west, { left: 45 })), (0.45 - 0.45 * Math.cos(turn) - 0.02 * Math.sin(turn)) * 1.2);
+    near(total(areas(west, { left: 90 })), 0.43 * 1.2);
+    // The other copy stands still, and a spring that returns each leaf to its home shuts the first.
+    assert.deepEqual(areas(east, {}), []);
+    const home = Object.fromEntries(west.controls.map((control) => [control.name, control.home]));
+    assert.deepEqual(home, { left: 0, right: 0 });
+    assert.deepEqual(areas(west, home), []);
+
+    // A box carried through the open way leaves a ring about it, and a crate as large as the way none.
+    const carried = (x: number, y: number): IAutoMoviePhysicalShape => ({ id: "carried", kind: "box", material: "wood", halfExtents: { x, y, z: 0.15 },
+      transform: { position: { ...west.worldFrame.translation, y: 1 }, rotation: west.worldFrame.rotation } });
+    const open = { left: 90, right: -90 };
+    const around = areas(west, open, [carried(0.15, 0.3)]);
+    assert.deepEqual(around.map(Math.sign).sort(), [-1, 1]);
+    near(total(around), 0.86 * 1.2 - 0.3 * 0.6);
+    assert.deepEqual(areas(west, open, [carried(0.6, 1)]), []);
+
+    // A staged body stands for the crate and the leaves of one copy, which keep their paths.
+    const paths = [["west", "crate"], at("west")];
+    const staged = AutoMovieGeometryModel.resolvePartSpace({ space: complex, replacedPaths: paths });
+    assert.ok(staged.success);
+    assert.deepEqual(staged.value.replacedPaths, paths);
+    assert.deepEqual(staged.value.occurrences.map(({ path, activeStatic }) => [path, activeStatic]),
+      [[["west", "crate"], false], [["east", "crate"], true]]);
+    assert.deepEqual(staged.value.openings.map(({ path, replaced }) => [path, replaced]), [[at("west"), true], [at("east"), false]]);
+    // One crate and two leaves of each copy, and then of one.
+    assert.equal(resolved.value.staticParts.length, 6);
+    assert.equal(staged.value.staticParts.length, 3);
   });
 });

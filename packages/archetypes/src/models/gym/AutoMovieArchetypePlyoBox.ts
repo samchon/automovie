@@ -2,9 +2,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declarePlyoBoxPart } from "../../internal/gym-parts/declarePlyoBoxPart";
 import { PLYO_BOX_UNITS } from "../../internal/training-apparatus/PLYO_BOX_UNITS";
 import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
 import { TRAINING_DRESSES } from "../../internal/training-apparatus/TRAINING_DRESSES";
@@ -96,4 +99,28 @@ export namespace AutoMovieArchetypePlyoBox {
     depth: 0.55,
     mass: 19,
   } as const;
+
+  /** A box that is one part, each size as {@link Dimension} describes it. */
+  export interface IPartParams
+    extends
+      Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** The whole box, kilograms. */
+    readonly massKg?: PartMeasure;
+
+    /** Matter of the boards; `wood` when absent. */
+    readonly material?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a plyo box as one part that stands on the floor at `base`, its upper face at the
+   * site `top`.
+   *
+   * @param params The sizes and the weight; those of {@link REFERENCE} when absent.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declarePlyoBoxPart(params);
+  }
 }

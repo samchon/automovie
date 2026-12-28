@@ -8,15 +8,15 @@ States the striking frame, the target, the attitude, the speed, the windup, the 
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The turning place is declared as a shift of the target held at the contact moment (`AutoMovieMotionStrike.ts:386`) and the speed as a measured rate (`AutoMovieMotionStrike.ts:392-396`). Nothing is solved or retimed.
+The turning place is declared as a shift of the target held at the contact moment (`AutoMovieMotionStrike.ts:386`) and the speed as a measured rate (`AutoMovieMotionStrike.ts:392-396`). `wound` declares the start offset as a `sum` node (`src/internal/statement/wound.ts:36`), and `act` puts the moments and statements into one labelled group without rewriting names (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). Nothing is solved, negated or retimed.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionStrike.test.ts` and `AutoMovieMotionStrike.bodies.test.ts` cover both windups, the speed and its finding, the law, cancellation, `hold`, `approach`, and several bodies.
+`AutoMovieMotionStrike.test.ts` and `AutoMovieMotionStrike.bodies.test.ts` cover both windups, the speed and its finding, the law, cancellation, `hold`, `approach`, and several bodies, and `AutoMovieMotionStrike.manner.test.ts` passes `strike` under a manner (`9dffc642a8a`). Three cases in `AutoMovieMotionStrike.bodies.test.ts` still fail on HEAD (post-impact `arm`/`pad` distance miss ~9 mm) and await kinematics repair + CI.
 
-- satisfied: true
+- satisfied: false
 
 # src/primitives/target/AutoMovieMotionStrike.ts#AutoMovieMotionStrike.swing
 
@@ -28,13 +28,13 @@ Adds the grips and the moment until which the thing is held to the same declarat
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Each grip becomes one declared join during the authored window (`AutoMovieMotionStrike.ts:123-126`); nothing is computed.
+Each grip becomes one declared join during the authored window (`AutoMovieMotionStrike.ts:123-126`), `wound` declares its offset as a `sum` node (`src/internal/statement/wound.ts:36`), and `act` puts the moments and statements into one labelled group without rewriting names (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). Nothing is computed.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionStrike.test.ts` observes `holds: null` and finite `holds`, `hold`, `approach`, `speed: null` and a stated `speed`, a second body/thing (excavator swinging a held mass), and the finding for a grip that cannot be kept.
+`AutoMovieMotionStrike.test.ts` observes `holds: null` and finite `holds`, `hold`, `approach`, `speed: null` and a stated `speed`, a second body/thing (excavator swinging a held mass), and the finding for a grip that cannot be kept. `AutoMovieMotionStrike.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
 
 - satisfied: true
 
@@ -48,13 +48,13 @@ States the thrown frame, its grips until the release, the windup, the release an
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-A speed leaving is a goal on the velocity and a place leaving a goal at the arrival (`AutoMovieMotionStrike.ts:219`); the builder computes no flight or speed.
+A speed leaving is a goal on the velocity and a place leaving a goal at the arrival (`AutoMovieMotionStrike.ts:219`); `wound` declares its offset as a `sum` node (`src/internal/statement/wound.ts:36`), and `act` puts the moments and statements into one labelled group without rewriting names (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The builder computes no flight or speed.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionStrike.test.ts` observes throwing to a place with `hold`, `leaves` with a speed and its tolerances, a `windup` of place, `release`, empty `grips`, and the finding for a throw that cannot be made.
+`AutoMovieMotionStrike.test.ts` observes throwing to a place with `hold`, `leaves` with a speed and its tolerances, a `windup` of place, `release`, empty `grips`, and the finding for a throw that cannot be made. `AutoMovieMotionStrike.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
 
 - satisfied: true
 
@@ -68,13 +68,13 @@ States the thing and how it leaves what has met it, and leaves the needed speed 
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-One goal on the velocity or on the place; nothing is computed.
+One goal on the velocity or on the place; nothing is computed. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionStrike.test.ts` observes `leaves` of speed (including `turnTolerance`), `leaves` of place with `hold` and `arrives`, and the finding for a speed that cannot be given.
+`AutoMovieMotionStrike.test.ts` observes `leaves` of speed (including `turnTolerance`), `leaves` of place with `hold` and `arrives`, and the finding for a speed that cannot be given. `AutoMovieMotionStrike.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
 
 - satisfied: true
 
@@ -88,12 +88,12 @@ Declares the cases, the deadline `latest` via the general `{ type: "after", mome
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Declares an event (`any` over touching predicates and `{ type: "after", moment: outward(latest) }`), a choice, and outward renaming of names (`AutoMovieMotionStrike.ts:314-350`). Computes nothing from a body or a way.
+Declares an event (`any` over touching predicates and `{ type: "after", moment: latest }`), a choice, and labelled group scope (`AutoMovieMotionStrike.ts:314-350`). Computes nothing from a body or a way and rewrites no caller names.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionStrike.test.ts` covers one touched case, one missed case, several cases, tie-breaking order when cases touch at once, `after` later than start, and verifies that the report contains only the promised `begin`, `met`, `end` moments outside the taken branch with zero unasked conditions or unmet answers (verified locally with Vitest).
+`AutoMovieMotionStrike.test.ts` covers one touched case, one missed case, several cases, tie-breaking order when cases touch at once, `after` later than start, and verifies that the report contains only the promised `begin`, `met`, `end` moments outside the taken branch with zero unasked conditions or unmet answers. `AutoMovieMotionStrike.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
 
 - satisfied: true

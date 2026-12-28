@@ -8,6 +8,7 @@ import type {
 
 import type { AutoMovieArchetypeWindow } from "../../models/architecture/building/AutoMovieArchetypeWindow";
 import { difference } from "../authored-measures/difference";
+import { larger } from "../authored-measures/larger";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -194,7 +195,7 @@ export function declareWindow(
     fits: [
       {
         parts: ["handle", ...mounts.map((mount) => mount.id)],
-        depth: Math.max(handle.radius, handle.mount),
+        depth: larger(handle.radius, handle.mount),
       },
     ],
     // A sash that slides stays between the sill, the head and the jambs.

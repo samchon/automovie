@@ -26,12 +26,78 @@ export function nearestSurfacePoint(
   deeperThan: number = -Infinity,
 ): number {
   const corners: number = SURFACE_TREE_HEADER + 8 * tree[0]!;
+  const deeperThanSq: number = deeperThan >= 0 ? deeperThan * deeperThan : -1;
   let least: number = within * within;
   let nearest: number = -1;
   let a: number = 0;
   let b: number = 0;
   let c: number = 0;
-  descend(0);
+  const nodeStack: number[] = [0];
+  const distStack: number[] = [0];
+  while (nodeStack.length > 0) {
+    const node: number = nodeStack.pop()!;
+    const dist: number = distStack.pop()!;
+    if (dist > least) continue;
+    const from: number = SURFACE_TREE_HEADER + 8 * node;
+    const count: number = tree[from + 7]!;
+    if (count > 0) {
+      const first: number = corners + 9 * tree[from + 6]!;
+      for (
+        let triangle: number = first;
+        triangle < first + 9 * count;
+        triangle += 9
+      ) {
+        const square: number = AutoMovieGeometryTriangleGeometryOperations.closestPointOnTriangle(
+          x,
+          y,
+          z,
+          tree[triangle]!,
+          tree[triangle + 1]!,
+          tree[triangle + 2]!,
+          tree[triangle + 3]!,
+          tree[triangle + 4]!,
+          tree[triangle + 5]!,
+          tree[triangle + 6]!,
+          tree[triangle + 7]!,
+          tree[triangle + 8]!,
+          weights,
+        );
+        if (square < least || (square === least && triangle < nearest)) {
+          if (deeperThanSq >= 0 && square <= deeperThanSq) {
+            return Infinity;
+          }
+          least = square;
+          nearest = triangle;
+          a = weights[0]!;
+          b = weights[1]!;
+          c = weights[2]!;
+        }
+      }
+      continue;
+    }
+    const second: number = tree[from + 6]!;
+    const one: number = outside(node + 1);
+    const other: number = outside(second);
+    if (one <= other) {
+      if (other <= least) {
+        nodeStack.push(second);
+        distStack.push(other);
+      }
+      if (one <= least) {
+        nodeStack.push(node + 1);
+        distStack.push(one);
+      }
+    } else {
+      if (one <= least) {
+        nodeStack.push(node + 1);
+        distStack.push(one);
+      }
+      if (other <= least) {
+        nodeStack.push(second);
+        distStack.push(other);
+      }
+    }
+  }
   if (nearest < 0) return Infinity;
   const at: number = nearest;
   for (let axis: number = 0; axis < 3; ++axis)
@@ -70,58 +136,6 @@ export function nearestSurfacePoint(
   out[4] = ny / length;
   out[5] = nz / length;
   return Math.sqrt(least);
-
-  function descend(node: number): void {
-    const from: number = SURFACE_TREE_HEADER + 8 * node;
-    const count: number = tree[from + 7]!;
-    if (count > 0) {
-      const first: number = corners + 9 * tree[from + 6]!;
-      for (
-        let triangle: number = first;
-        triangle < first + 9 * count;
-        triangle += 9
-      ) {
-        const square: number = AutoMovieGeometryTriangleGeometryOperations.closestPointOnTriangle(
-          x,
-          y,
-          z,
-          tree[triangle]!,
-          tree[triangle + 1]!,
-          tree[triangle + 2]!,
-          tree[triangle + 3]!,
-          tree[triangle + 4]!,
-          tree[triangle + 5]!,
-          tree[triangle + 6]!,
-          tree[triangle + 7]!,
-          tree[triangle + 8]!,
-          weights,
-        );
-        if (square < least || (square === least && triangle < nearest)) {
-          if (deeperThan >= 0 && Math.sqrt(square) <= deeperThan) {
-            // A negative squared limit also excludes every remaining branch.
-            least = -1;
-            nearest = -1;
-            return;
-          }
-          least = square;
-          nearest = triangle;
-          a = weights[0]!;
-          b = weights[1]!;
-          c = weights[2]!;
-        }
-      }
-      return;
-    }
-    const second: number = tree[from + 6]!;
-    const one: number = outside(node + 1), other: number = outside(second);
-    if (one <= other) {
-      if (one <= least) descend(node + 1);
-      if (other <= least) descend(second);
-    } else {
-      if (other <= least) descend(second);
-      if (one <= least) descend(node + 1);
-    }
-  }
 
   /** Squared distance of the point from the box of a node. */
   function outside(node: number): number {

@@ -42,7 +42,9 @@ export function boundAxisGap(
     const before = sign * (first[i]! - first[j]!);
     const after = sign * (last[i]! - last[j]!);
     const extra = Math.min(before, after) - reach - gap;
-    if (!(extra >= 0) || extra + gap === Infinity) continue;
+    // Places far apart can overflow the difference, and then nothing is proven along this axis.
+    const free: boolean = extra >= 0 && extra + gap < Infinity;
+    if (!free) continue;
     const terms = [...left, ...right].map((value) => [-value]);
     const proves = (places: Float64Array): boolean => {
       const distance = [[sign * places[i]!], [-sign * places[j]!], ...terms];

@@ -93,12 +93,13 @@ export function modelSweep(
       carriers.set(id, single ? id : null);
       if (single) driven.push(joint);
     } else if (carrier !== undefined) carriers.set(id, carrier);
-    fixed[id] = changed ? row.map(() => 0) : row;
+    const home: readonly number[] = joint.axes.map((axis) => axis.home ?? 0);
+    fixed[id] = changed ? home : row;
     if (
       (parent !== null &&
       held.has(parent)) ||
       (!changed &&
-      row.some(Boolean))
+      row.some((value, i) => value !== home[i]))
     )
       held.add(id);
     frames.set(id, parent === null ? rest : compose(frames.get(parent)!, rest));
@@ -108,16 +109,14 @@ export function modelSweep(
   // its ancestor rigidly and a stationary support has no carrier at all.
   const base: ReturnType<typeof pose> = pose(fixed);
   const sweeps: Map<string, Sweep> = new Map();
-  for (const { id, parent, axes } of driven) {
-    if (held.has(id)) {
-      const site = base.affordances.find((a) => a.id === id);
-      if (!site || !site.rides || site.rides !== parent) continue;
-      frames.set(id, site.frame);
-    }
+  for (const { id, axes } of driven) {
+    if (held.has(id)) frames.set(id, base.joint(id));
     const frame: IAutoMovieTransform = frames.get(id)!;
     const axis: IAutoMovieModelProducts.IAxis = axes[0]!;
-    const a: number = start[id]![0]!;
-    const b: number = end[id]![0]!;
+    // The frame stands at rest, so the travel counts from there.
+    const home: number = axis.home ?? 0;
+    const a: number = start[id]![0]! - home;
+    const b: number = end[id]![0]! - home;
     const travel: number = Math.max(Math.abs(a), Math.abs(b));
     let exact: Sweep | undefined;
     sweeps.set(id, (moving, obstacle): ISweepRoot | null => {

@@ -22,7 +22,7 @@ const pistol = (id: string): IPlacedModel => placeModel({
 
 /** Where the draw of a weapon's trigger brings the finger, and a point one metre out of it toward the finger. */
 function meetsAt({ body, declaration }: IPlacedModel): { readonly place: IAutoMovieVector3; readonly toward: IAutoMovieVector3 } {
-  const { a } = triggerDrawn({ thing: body.id, travel: TRAVEL, body: "a", side: "right" }).by;
+  const { a } = triggerDrawn({ thing: body.id, travel: TRAVEL, body: "a", side: "right", meets: 0.1, releases: 0.15 }).by;
   assert.ok(a.type === "body" && a.frame !== undefined);
   const frame = playActs({ seconds: 0.1, gravity: 0, bodies: [body], declarations: [declaration], statements: [] }).frame(a.body, a.frame, 0);
   const out = AutoMovieGeometryRigidTransform.prepareCompose(frame)({ position: { x: 0, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } });

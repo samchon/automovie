@@ -22,19 +22,31 @@ export function findManners(
   if (entry.node.type === "manner") return gives(entry.node) ? [entry] : [];
   let bodies: ReadonlySet<string> | undefined;
   let silent: IReading | undefined;
-  return reading.manners.filter((manner: IReadingEntry): boolean => {
+  let forceContext: ReturnType<typeof isInForce.prepare> | undefined;
+  const matched: IReadingEntry[] = [];
+  for (let i: number = 0; i < reading.manners.length; ++i) {
+    const manner: IReadingEntry = reading.manners[i]!;
     if (manner.node.type !== "manner" || gives(manner.node) === false)
-      return false;
+      continue;
     const { of, body }: IAutoMovieStagingManner = manner.node;
     if (of === undefined) bodies ??= statementBodyIds(entry);
     // An unknown name is reported where the manner itself is read.
-    const bears: boolean = of === undefined ? bodies!.has(body) : of.some((
-      id: string,
-    ): boolean => {
-      silent ??= { ...reading, report: Reading.openReport() };
-      const found = findEntry(silent, [], manner.scope, id);
-      return found !== null && isWithin(entry, found.entry);
-    });
-    return bears && isInForce(reading, manner, entry) !== false;
-  });
+    let bears: boolean;
+    if (of === undefined) bears = bodies!.has(body);
+    else {
+      bears = false;
+      for (let j: number = 0; j < of.length; ++j) {
+        silent ??= { ...reading, report: Reading.openReport() };
+        const found = findEntry(silent, [], manner.scope, of[j]!);
+        if (found !== null && isWithin(entry, found.entry)) {
+          bears = true;
+          break;
+        }
+      }
+    }
+    if (!bears) continue;
+    forceContext ??= isInForce.prepare(reading, entry);
+    if (forceContext(manner) !== false) matched.push(manner);
+  }
+  return matched;
 }

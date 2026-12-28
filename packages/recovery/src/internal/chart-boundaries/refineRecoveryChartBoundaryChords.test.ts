@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieRecoveryChartBoundaryChordsRefinement } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryChartBoundaryChordsRefinement,
+} from "../contracts";
 
 import { requireRecoveryValue } from "../test/requireRecoveryValue";
 import { refineRecoveryChartBoundaryChords } from "./refineRecoveryChartBoundaryChords";

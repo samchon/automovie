@@ -20,7 +20,7 @@ import { readCaptureHostOptions } from "./readCaptureHostOptions";
 export async function runCaptureCommand(
   props: Pick<
     AutoMovieHostCapture.IInput,
-    "root" | "env" | "expectedRecord" | "recorded"
+    "root" | "env" | "expectedRecord" | "recorded" | "signal"
   > & { args: readonly string[]; write?: (text: string) => void },
 ): Promise<number> {
   const { root } = props;
@@ -100,6 +100,7 @@ export async function runCaptureCommand(
     observe,
     expectedRecord: props.expectedRecord,
     recorded: props.recorded,
+    signal: props.signal,
     request: render.AutoMovieRenderCapture.parsePlanRequest(options.request),
   });
   for (const warning of result.warnings ?? [])

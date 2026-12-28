@@ -99,6 +99,20 @@ export function placeBetween(
   );
   const size: number =
     sum[0]! * inverse[0]! + sum[1]! * inverse[3]! + sum[2]! * inverse[6]!;
+  const invSize: number = 1 / size;
+  // Precompute the single 3x3 map (1 / size) * inverse * changes[member] once per member.
+  const combined: readonly Float64Array[] = changes.map((c: Float64Array) => {
+    const out: Float64Array = new Float64Array(9);
+    for (let row: number = 0; row < 3; ++row) {
+      const i0: number = inverse[3 * row]!;
+      const i1: number = inverse[3 * row + 1]!;
+      const i2: number = inverse[3 * row + 2]!;
+      for (let col: number = 0; col < 3; ++col)
+        out[3 * row + col] =
+          (i0 * c[col]! + i1 * c[3 + col]! + i2 * c[6 + col]!) * invSize;
+    }
+    return out;
+  });
   const apply = (
     matrix: Float64Array,
     { x: a, y: b, z: c }: IAutoMovieVector3,
@@ -114,10 +128,7 @@ export function placeBetween(
         of,
         rule: ({ linear, angular }: IFramePlace.ITwist) => ({
           linear: scale(linear, shares[member]!),
-          angular: scale(
-            apply(inverse, apply(changes[member]!, angular)),
-            1 / size,
-          ),
+          angular: apply(combined[member]!, angular),
         }),
       })),
     ),

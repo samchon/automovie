@@ -19,11 +19,15 @@ export function create(
 ): IAutoMovieResult<IAutoMovieViewHermite.ICurve, IAutoMovieGeometryError, null> {
   const { xs, ys, curvatures }: IAutoMovieNaturalCubicSpline = spline;
   const n: number = xs.length;
-  const span: number = xs[n - 1]! - xs[0]!;
-  const first: number[] = [];
-  const second: number[] = [];
+  if (n < 2)
+    return refuseGeometry("surface", "normalized source jets need a positive whole parameter span");
+  // Read xs into a local typed array so neighbor widths are hoisted once and
+  // never re-read across the 64-step inward range-clamping loops.
+  const localXs: Float64Array = new Float64Array(n);
+  for (let i: number = 0; i < n; ++i) localXs[i] = xs[i]!;
+  const span: number = localXs[n - 1]! - localXs[0]!;
   // Own subtraction can overflow binary64 on wide representable spans.
-  if (n < 2 || span <= 0 || span === Infinity)
+  if (span <= 0 || span === Infinity)
     return refuseGeometry("surface", "normalized source jets need a positive whole parameter span");
   if (
     range !== undefined &&
@@ -34,113 +38,123 @@ export function create(
     return refuseGeometry("surface", "source range needs ordered bounds or null unbounded sides");
   const minimum: number = range?.minimum ?? -Infinity;
   const maximum: number = range?.maximum ?? Infinity;
+  let maxAbs: number = 0;
+  for (let i: number = 0; i < n; ++i) {
+    const a: number = Math.abs(ys[i]!);
+    if (a > maxAbs) maxAbs = a;
+  }
+  if (Math.abs(minimum) !== Infinity && Math.abs(minimum) > maxAbs)
+    maxAbs = Math.abs(minimum);
+  if (Math.abs(maximum) !== Infinity && Math.abs(maximum) > maxAbs)
+    maxAbs = Math.abs(maximum);
   const allowance: number =
-    AutoMovieGeometryConstructionRelativeTolerance *
-    Math.max(
-      ...ys.map(Math.abs),
-      ...[minimum, maximum]
-        .filter((bound: number): boolean => Math.abs(bound) !== Infinity)
-        .map(Math.abs),
-    );
+    AutoMovieGeometryConstructionRelativeTolerance * maxAbs;
+
+  const first: number[] = new Array<number>(n);
+  const second: number[] = new Array<number>(n);
   for (let i: number = 0; i < n; i++) {
-    if (ys[i]! < minimum - allowance || ys[i]! > maximum + allowance)
-      return refuseGeometry("surface", `source knot ${knots[i]!.site}=${ys[i]} is outside its declared range [${minimum}, ${maximum}]`);
+    const yi: number = ys[i]!;
+    if (yi < minimum - allowance || yi > maximum + allowance)
+      return refuseGeometry("surface", `source knot ${knots[i]!.site}=${yi} is outside its declared range [${minimum}, ${maximum}]`);
     const k: number = i + 1 < n ? i : i - 1;
-    const h: number = xs[k + 1]! - xs[k]!;
+    const h: number = localXs[k + 1]! - localXs[k]!;
     const natural: number =
       (ys[k + 1]! - ys[k]!) / h -
       (h * (2 * curvatures[k]! + curvatures[k + 1]!)) / 6 +
       (i + 1 < n ? 0 : (h * (curvatures[k]! + curvatures[k + 1]!)) / 2);
     const jet: IAutoMovieViewPart.IKnot["jet"] = knots[i]!.jet;
-    first.push(
+    first[i] =
       jet?.first === null || jet?.first === undefined
         ? natural
-        : jet.first / span,
-    );
-    second.push(
+        : jet.first / span;
+    second[i] =
       jet?.second === null || jet?.second === undefined
         ? curvatures[i]!
-        : jet.second / span / span,
-    );
+        : jet.second / span / span;
   }
-  for (let i: number = 0; range !== undefined && i < n; i++) {
-    // The parameter jets are multiplied before the control arithmetic;
-    // recheck that actual arithmetic rather than assuming associativity.
-    const inside = (m: number, a: number): boolean => {
-      for (const sign of [-1, 1]) {
-        const neighbour: number = i + sign;
-        if (neighbour < 0 || neighbour >= n) continue;
-        const h: number = Math.abs(xs[neighbour]! - xs[i]!);
-        const controls: number[] = [
-          ys[i]! + (sign * h * m) / 5,
-          ys[i]! + (sign * 2 * h * m) / 5 + (h * (h * a)) / 20,
-        ];
-        if (
-          !controls.every(
-            (v: number): boolean => v >= minimum && v <= maximum,
-          )
-        )
-          return false;
+  if (range !== undefined) {
+    for (let i: number = 0; i < n; i++) {
+      const yi: number = ys[i]!;
+      const hasLeft: boolean = i > 0;
+      const hasRight: boolean = i + 1 < n;
+      const hLeft: number = hasLeft ? localXs[i]! - localXs[i - 1]! : 0;
+      const hRight: number = hasRight ? localXs[i + 1]! - localXs[i]! : 0;
+      // The parameter jets are multiplied before the control arithmetic;
+      // recheck that actual arithmetic rather than assuming associativity.
+      const inside = (m: number, a: number): boolean => {
+        if (hasLeft) {
+          const c1: number = yi + (-hLeft * m) / 5;
+          if (c1 < minimum || c1 > maximum) return false;
+          const c2: number = yi + (-2 * hLeft * m) / 5 + (hLeft * (hLeft * a)) / 20;
+          if (c2 < minimum || c2 > maximum) return false;
+        }
+        if (hasRight) {
+          const c1: number = yi + (hRight * m) / 5;
+          if (c1 < minimum || c1 > maximum) return false;
+          const c2: number = yi + (2 * hRight * m) / 5 + (hRight * (hRight * a)) / 20;
+          if (c2 < minimum || c2 > maximum) return false;
+        }
+        return true;
+      };
+      const jet = knots[i]!.jet;
+      const authored: boolean =
+        jet !== undefined && (jet.first !== null || jet.second !== null);
+      const f0: number = first[i]!;
+      const s0: number = second[i]!;
+      // An authored jet is never scaled, so its actual controls alone decide;
+      // the quotient bound below can round under one while they lie in range.
+      if (authored) {
+        if (!inside(f0, s0))
+          return refuseGeometry("surface", `source knot ${knots[i]!.site}: authored jet has no admitted range control hull; this sufficient hull refusal does not prove an actual curve violation`);
+        continue;
       }
-      return true;
-    };
-    const authored: boolean =
-      knots[i]!.jet !== undefined &&
-      (knots[i]!.jet!.first !== null || knots[i]!.jet!.second !== null);
-    // An authored jet is never scaled, so its actual controls alone decide;
-    // the quotient bound below can round under one while they lie in range.
-    if (authored) {
-      if (!inside(first[i]!, second[i]!))
-        return refuseGeometry("surface", `source knot ${knots[i]!.site}: authored jet has no admitted range control hull; this sufficient hull refusal does not prove an actual curve violation`);
-      continue;
+      let factor: number = 1;
+      const tighten = (d: number): void => {
+        const limit: number =
+          d > 0 ? (maximum - yi) / d : d < 0 ? (minimum - yi) / d : 1;
+        if (limit < factor) factor = limit;
+      };
+      if (hasLeft) {
+        tighten((-hLeft * f0) / 5);
+        tighten((-2 * hLeft * f0) / 5 + (hLeft * (hLeft * s0)) / 20);
+      }
+      if (hasRight) {
+        tighten((hRight * f0) / 5);
+        tighten((2 * hRight * f0) / 5 + (hRight * (hRight * s0)) / 20);
+      }
+      // A downstream connection can retain this knot as a normalized jet.
+      // Check that round trip too, before the jet becomes immutable.
+      const transferable = (f: number): boolean => {
+        const m: number = f0 * f;
+        const a: number = s0 * f;
+        return (
+          inside(m, a) &&
+          inside((m * span) / span, (a * span * span) / span / span)
+        );
+      };
+      for (let step: number = 0; !transferable(factor) && step < 64; step++)
+        factor = lowerFactor(factor);
+      if (!transferable(factor))
+        return refuseGeometry("surface", `source knot ${knots[i]!.site}: parameter jets have no representable in-range control hull within 64 inward binary64 steps`);
+      first[i] = f0 * factor;
+      second[i] = s0 * factor;
     }
-    const displacement: number[] = [];
-    for (const sign of [-1, 1]) {
-      const neighbour: number = i + sign;
-      if (neighbour < 0 || neighbour >= n) continue;
-      const h: number = Math.abs(xs[neighbour]! - xs[i]!);
-      displacement.push(
-        (sign * h * first[i]!) / 5,
-        (sign * 2 * h * first[i]!) / 5 + (h * (h * second[i]!)) / 20,
-      );
-    }
-    let factor: number = 1;
-    for (const d of displacement)
-      factor = Math.min(
-        factor,
-        d > 0 ? (maximum - ys[i]!) / d : d < 0 ? (minimum - ys[i]!) / d : 1,
-      );
-    // A downstream connection can retain this knot as a normalized jet.
-    // Check that round trip too, before the jet becomes immutable.
-    const transferable = (f: number): boolean => {
-      const m: number = first[i]! * f;
-      const a: number = second[i]! * f;
-      return inside(m, a) &&
-        inside((m * span) / span, (a * span * span) / span / span);
-    };
-    for (let step: number = 0; !transferable(factor) && step < 64; step++)
-      factor = lowerFactor(factor);
-    if (!transferable(factor))
-      return refuseGeometry("surface", `source knot ${knots[i]!.site}: parameter jets have no representable in-range control hull within 64 inward binary64 steps`);
-    first[i] = first[i]! * factor;
-    second[i] = second[i]! * factor;
   }
-  const coefficients: number[][] = [];
+  const coefficients: number[][] = new Array(n - 1);
   for (let i: number = 0; i + 1 < n; i++) {
-    const h: number = xs[i + 1]! - xs[i]!;
+    const h: number = localXs[i + 1]! - localXs[i]!;
     const c1: number = h * first[i]!;
     const c2: number = (h * (h * second[i]!)) / 2;
     const a: number = ys[i + 1]! - ys[i]! - c1 - c2;
     const b: number = h * first[i + 1]! - c1 - 2 * c2;
     const c: number = h * (h * second[i + 1]!) - 2 * c2;
-    const polynomial: number[] = [
+    coefficients[i] = [
       c1,
       c2,
       10 * a - 4 * b + c / 2,
       -15 * a + 7 * b - c,
       6 * a - 3 * b + c / 2,
     ];
-    coefficients.push(polynomial);
   }
   return {
     success: true,

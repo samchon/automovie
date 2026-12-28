@@ -214,6 +214,7 @@ export const STATEMENT_FIELDS: Readonly<Record<string, StatementFields>> = {
     closes: number(least0),
     cord: record({ at: scalar(least0) }),
     tolerance,
+    except: list(record({ from: moment, to: moment, end: edge, begin: edge })),
   },
   coupling: {
     ...node,

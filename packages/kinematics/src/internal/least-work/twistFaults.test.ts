@@ -44,3 +44,29 @@ test("both twist limits read the report's diagonal and share one set of swing bo
     }
   }
 });
+
+test("hull bounds skip distant twist borders without root isolation", () => {
+  const grid = [-60, -40, -20, 0, 20, 40, 60];
+  const samples = grid.flatMap((y) => grid.map((x) => ({
+    x, y, range: { least: -60, most: 40 + 0.1 * x },
+  })));
+  const compare = twistFaults(samples);
+  let curveReads = 0;
+  const watch = (raw: Float64Array) => new Proxy(raw, {
+    get(target, key) {
+      if (typeof key === "string" && /^[0-9]+$/.test(key)) ++curveReads;
+      return Reflect.get(target, key, target);
+    },
+  });
+  const stretch = {
+    start: 0, seconds: 1,
+    curves: [watch(Float64Array.of(5, 1, 0, 0)), watch(Float64Array.of(10, 0.5, 0, 0)), Float64Array.of(20, 0, 0, 0)],
+  };
+  const faults = compare(stretch, "most", {
+    least: -Infinity, most: 0, tolerance: 0.1, scale: 0.1, unit: "deg",
+  });
+  assert.deepEqual(faults, []);
+  // With 7x7 grid (>1000 pairwise borders) and swing staying in [5, 6]x[10, 10.5], hull pruning skips distant borders
+  // (<= 200 swing reads vs > 9000 without hull pruning).
+  assert.ok(curveReads <= 200, `expected <= 200 swing coefficient reads with hull pruning, got ${curveReads}`);
+});

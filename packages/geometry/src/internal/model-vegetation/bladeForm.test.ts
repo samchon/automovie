@@ -30,3 +30,38 @@ test("crossed blades retain off-grid corners, share each on-grid row once and co
   assert.equal(geometry.mesh.indices!.length, 2 * 4 * 3);
   assert.ok(Math.abs(oneSided! - (0.0125 + 0.0375 + 0.05)) < 1e-15);
 });
+
+test("hoists blade twist and emits crossed copy from copy 0 without recomputing rows", (): void => {
+  let twistReads: number = 0;
+  const shape: IAutoMovieModelShapeBlade = {
+    type: "blade",
+    length: 1.2,
+    rows: 8,
+    bend: 60,
+    cup: 1.5,
+    crossed: true,
+    get twist(): number {
+      ++twistReads;
+      return 45;
+    },
+    widths: [{ at: 0, width: 0.05 }, { at: 0.5, width: 0.2 }, { at: 1, width: 0 }],
+  };
+  const { geometry } = bladeForm(shape);
+  assert.ok(geometry.type === "mesh");
+  const { positions, uvs, indices } = geometry.mesh;
+  const halfVerts: number = positions.length / 6;
+  // Copy 1 is copy 0 rotated 90 degrees around Y: (z, y, -x), with identical UVs and shifted indices.
+  for (let v: number = 0; v < halfVerts; ++v) {
+    const a: number = 3 * v;
+    const b: number = 3 * (halfVerts + v);
+    assert.ok(Math.abs(positions[b]! - positions[a + 2]!) < 1e-14);
+    assert.ok(Math.abs(positions[b + 1]! - positions[a + 1]!) < 1e-14);
+    assert.ok(Math.abs(positions[b + 2]! + positions[a]!) < 1e-14);
+    assert.equal(uvs![2 * (halfVerts + v)], uvs![2 * v]);
+    assert.equal(uvs![2 * (halfVerts + v) + 1], uvs![2 * v + 1]);
+  }
+  const halfIndices: number = indices!.length / 2;
+  for (let i: number = 0; i < halfIndices; ++i)
+    assert.equal(indices![halfIndices + i], indices![i]! + halfVerts);
+  assert.ok(twistReads <= 1, `expected twist read once, got ${twistReads}`);
+});

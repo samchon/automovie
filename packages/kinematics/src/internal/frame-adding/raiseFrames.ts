@@ -12,6 +12,7 @@ import { tellAt } from "../finding-placing/tellAt";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { playMovement } from "../leg-solving/playMovement";
+import { bodiesRead } from "../frame-owners/bodiesRead";
 import { basesAt } from "../root-carrying/basesAt";
 import { secondsWithin } from "../schedule-setting/secondsWithin";
 import { weighUnknowns } from "../target-solving/weighUnknowns";
@@ -54,7 +55,7 @@ export function raiseFrames(
 
   // What an earlier step has raised is no part of the place from which an addition counts.
   const below: IAutoMovieStagingResult<IMovement> =
-    movement.raised.length === 0
+    movement.raised.length === 0 || isDisjointFromRaised(timed, movement, raises)
       ? { success: true, value: movement }
       : playMovement(timed, { ...movement, raised: [] });
   if (!below.success) {
@@ -226,4 +227,76 @@ function sharesTarget(a: IMovedFrame, b: IMovedFrame): boolean {
       (other) => other.statement === one.statement && other.target === one.target,
     ),
   );
+}
+
+/**
+ * Whether earlier raised layers live in a disconnected body component from the bodies
+ * touched by the current step's raises, so stripping `movement.raised` cannot change
+ * any piece that `wantedFrames` or `openForRaise` will read.
+ */
+function isDisjointFromRaised(
+  timed: ITimed,
+  movement: IMovement,
+  raises: ReturnType<typeof stepsToRaise>,
+): boolean {
+  if (timed.rolling.layers.length > 0) return false;
+  const bodyCount: number = timed.staging.bodies.length;
+  const raised: Uint8Array = new Uint8Array(bodyCount);
+  const queue: number[] = [];
+  for (const { body } of movement.raised) {
+    if (body >= 0 && body < bodyCount && raised[body] === 0) {
+      raised[body] = 1;
+      queue.push(body);
+    }
+  }
+  if (queue.length === 0) return true;
+  const needed: Uint8Array = new Uint8Array(bodyCount);
+  for (const { frame: { addition }, steps } of raises) {
+    for (const s of steps)
+      for (const { body } of timed.steps[s]!.stretches)
+        if (body >= 0 && body < bodyCount) needed[body] = 1;
+    const stmt = timed.staging.statements[addition]!;
+    for (const frame of stmt.frames)
+      for (const body of bodiesRead(timed.staging, frame))
+        if (body >= 0 && body < bodyCount) needed[body] = 1;
+    for (const body of stmt.bodies)
+      if (body >= 0 && body < bodyCount) needed[body] = 1;
+  }
+  for (const body of queue) if (needed[body] === 1) return false;
+
+  const adj: number[][] = Array.from({ length: bodyCount }, (): number[] => []);
+  const connect = (a: number, b: number): void => {
+    if (a < 0 || b < 0 || a >= bodyCount || b >= bodyCount || a === b) return;
+    adj[a]!.push(b);
+    adj[b]!.push(a);
+  };
+  const group: number[] = [];
+  for (let s: number = 0; s < timed.staging.statements.length; ++s) {
+    const resolved = timed.staging.statements[s]!;
+    if (resolved.statement.type === "addition") continue;
+    group.length = 0;
+    const read = timed.reads.statements[s]!;
+    for (const { body } of read.may) group.push(body);
+    for (const body of read.reads) group.push(body);
+    for (const body of read.changes) group.push(body);
+    for (const body of resolved.bodies) group.push(body);
+    for (const frame of resolved.frames)
+      for (const body of bodiesRead(timed.staging, frame)) group.push(body);
+    if (group.length > 1) {
+      const first: number = group[0]!;
+      for (let i: number = 1; i < group.length; ++i) connect(first, group[i]!);
+    }
+  }
+  for (const { body, holder } of movement.pieces)
+    if (holder >= 0) connect(body, holder);
+
+  for (let head: number = 0; head < queue.length; ++head) {
+    for (const next of adj[queue[head]!]!) {
+      if (raised[next] === 1) continue;
+      if (needed[next] === 1) return false;
+      raised[next] = 1;
+      queue.push(next);
+    }
+  }
+  return true;
 }

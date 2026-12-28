@@ -55,7 +55,11 @@ export function departureOf(
   const { passes, staging, reads, schedule: { seconds } } = timed;
   const { gravity, tolerance } = staging.staging;
   const sections: readonly IRootSection[] = rootSections(timed, true);
-  const whole: IFlightAsked | undefined = flightsOf(timed, sections).find(
+  const whole: IFlightAsked | undefined = flightsOf(
+    timed,
+    sections,
+    new Set([body]),
+  ).find(
     (one) => one.body === body && one.interval.start <= second && second < one.interval.end,
   );
   if (whole === undefined) return { success: true, value: null };
@@ -304,10 +308,8 @@ export function departureOf(
   /** The goals on the way of the body, one for each second and the strongest one of these. */
   function goalsBehind(): readonly number[] {
     const own: Map<number, number> = new Map();
-    for (
-      const [number, { statement: goal, from: moment, rank }] of
-      staging.statements.entries()
-    ) {
+    for (const number of reads.bodies[body]!.root) {
+      const { statement: goal, from: moment, rank } = staging.statements[number]!;
       const at: number = seconds[moment]!;
       if (
         goal.type !== "goal" ||

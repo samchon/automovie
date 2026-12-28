@@ -71,7 +71,7 @@ function taps(side: AutoMovieBodySide): IStagedCase {
     playRows.once("wears", 0.3, FACES.impatient, [loads, count * cycle, 0.5]),
     ...["up0", `up${count - 1}`].map((up) => promised(`the toes are up at ${up}`, here(), at(`taps/${up}`), lifts, { least: limbs.metre(0.02) })),
     promised("the toes are down between", here(), at("taps/tap0"), lifts, { most: 0.01 }),
-  ], () => [AutoMovieMotionStance.tap({ id: "taps", location: here(), from: STAGE_START, body: "a", side, with: "toes", count, cycle, loads })]);
+  ], () => [AutoMovieMotionStance.tap({ id: "taps", location: here(), from: STAGE_START, body: "a", side, with: "toes", count, cycle, still: 0.3, loads, settles: 0.5, lifts: 0.038 })]);
 }
 
 /** Laced hands go from before the body over the head, palms up. The back arches and the trunk sways to either side. */

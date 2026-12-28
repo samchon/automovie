@@ -14,6 +14,7 @@ import { withTimed } from "../test/trial/withTimed";
 import type { IReplay } from "./IReplay";
 import { firstChangedWish } from "./firstChangedWish";
 import { repeatSolve } from "./repeatSolve";
+import { sameInput } from "./sameInput";
 import { samePrefix } from "./samePrefix";
 
 const empty = (): IReplay.IHistory => ({ targets: [], spans: [], folds: [] });
@@ -113,4 +114,25 @@ test("a clean solve restores once, a changed question, refusal or finding execut
       assert.equal(solves, count + 2);
     }
   });
+});
+
+test("sameInput compares nested structures iteratively without recursing, preserving order and signed zero", () => {
+  assert.equal(sameInput(0, -0), false);
+  assert.equal(sameInput(NaN, NaN), true);
+  assert.equal(sameInput(Float64Array.of(0, 1), Float64Array.of(-0, 1)), false);
+  assert.equal(sameInput(Float64Array.of(1, 2), Float64Array.of(1, 2)), true);
+  assert.equal(sameInput(new DataView(new ArrayBuffer(4)), new DataView(new ArrayBuffer(4))), false);
+  assert.equal(sameInput(new Map([["a", 1], ["b", 2]]), new Map([["a", 1], ["b", 2]])), true);
+  assert.equal(sameInput(new Map([["a", 1], ["b", 2]]), new Map([["b", 2], ["a", 1]])), false);
+  assert.equal(sameInput(new Set([1, 2]), new Set([2, 1])), false);
+  assert.equal(sameInput(new Set([1, 2]), new Set([1, 2])), true);
+  // Positive control: a chain of 20,000 nested objects exceeds V8's recursive call stack
+  // under recursive sameInput, but succeeds iteratively.
+  const chain = (depth: number, leaf: number): Record<string, unknown> => {
+    let node: Record<string, unknown> = { leaf };
+    for (let i = 0; i < depth; ++i) node = { next: node };
+    return node;
+  };
+  assert.equal(sameInput(chain(20000, 1), chain(20000, 1)), true);
+  assert.equal(sameInput(chain(20000, 1), chain(20000, -1)), false);
 });

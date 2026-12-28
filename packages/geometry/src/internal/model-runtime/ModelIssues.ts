@@ -34,6 +34,17 @@ export class ModelIssues {
     });
   }
 
+  /** Tell what is left out of a value that is right without it. */
+  public warn(
+    producer: string, kind: IAutoMovieModelReader.Finding, segments: Path,
+    reason: string, value: string | number | null, fix: string,
+  ): void {
+    this.warnings.push({
+      ...familyFinding(producer, kind, segments, value, reason, fix),
+      severity: "warning",
+    });
+  }
+
   public fail(
     producer: string, kind: IAutoMovieModelReader.Finding, segments: Path,
     reason: string, value: string | number | null = null,

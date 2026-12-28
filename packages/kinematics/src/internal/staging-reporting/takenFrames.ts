@@ -62,13 +62,14 @@ export function takenFrames(
       if (place) goals.add(place);
       if (attitude) goals.add(attitude);
     }
+  const { time } = context.staging.staging.tolerance;
   const knots = new Set<number>([
     interval.start, interval.end,
     ...trackKnots(context.tracks, asked),
     ...asked.flatMap((one) => cutFrames(context.motion, WORLD, one, interval)),
-    ...[...goals].flatMap((one) => shiftSeconds(one, interval)),
+    ...[...goals].flatMap((one) => shiftSeconds(one, interval, time)),
     ...parts.flatMap(({ move, turn, interval: own }) => [
-      own.start, own.end, ...shiftSeconds(move, own), ...shiftSeconds(turn, own),
+      own.start, own.end, ...shiftSeconds(move, own, time), ...shiftSeconds(turn, own, time),
     ]),
   ]);
   const cuts = [...knots].filter((at) => interval.start <= at && at <= interval.end)

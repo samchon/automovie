@@ -11,7 +11,6 @@ import type {
   IAutoMovieTolerance,
 } from "@automovie/interface";
 
-import { addLaws } from "../internal/motion-addition/addLaws";
 import { raiseFrames } from "../internal/motion-addition/raiseFrames";
 import { tolerateFactors } from "../internal/motion-addition/tolerateFactors";
 import type { AutoMovieKinematicsStatementMeasuring } from "./AutoMovieKinematicsStatementMeasuring";
@@ -135,41 +134,12 @@ export namespace AutoMovieKinematicsMotionAddition {
   }
 
   /**
-   * Add every law to the coordinates and frames that it names.
-   *
-   * Additions sum up, so their order does not matter and none switches another
-   * one off. Each grows and fades over its ramp with a continuous rate. A law is
-   * a function of time alone: noise at a second is the same whatever else is
-   * read, and a wave whose period changes keeps its phase. A coordinate that
-   * trails another one reads that one's sum at the earlier second.
-   *
-   * The spread of a manner is drawn here too, one number for each coordinate at each
-   * wish and a smooth way between them. It lies in the movement to which a solve stays
-   * near, so the solve takes out what would move a contact or a wish and keeps the rest.
-   *
-   * Nothing is brought back into a range or onto a contact here. What an addition
-   * breaks is found by the check that follows and corrected as anything else is,
-   * and the report compares both to tell how much of it was taken away.
-   *
-   * What cannot be laid costs itself alone. A target without a movement below is left
-   * out of its addition, an addition whose law says nothing is left out of the sum, and
-   * where coordinates in the end trail themselves the last addition of the ring gives way.
-   * Each is told, and everything else lies as it would without it. The cost grows with the
-   * periods that lie in the interval.
-   */
-  export function add(props: IProps): IAutoMovieStagingResult<IAdded, IAdded> {
-    const added = addLaws(props);
-    const { pieces, frames, parts } = added.value;
-    return { ...added, value: { pieces, frames, parts } };
-  }
-
-  /**
    * Give, for each addition that follows a measure, how far the factor may be wrong.
    *
    * It is the tolerance of what the addition moves, divided by the greatest movement that it
    * makes at a factor of 1. Whoever measures divides it by the steepest part of the table to
    * know how exactly to measure. The least of all its targets counts. The error of the written
-   * curves, which {@link add} keeps within the tolerance, comes on top.
+   * curves, which adding the laws keeps within the tolerance, comes on top.
    */
   export function tolerate(
     props: Omit<IProps, "follows">,

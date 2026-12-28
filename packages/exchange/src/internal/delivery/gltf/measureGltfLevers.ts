@@ -1,5 +1,6 @@
 import type { IAutoMovieNodeChannel } from "@automovie/interface";
 
+import { farthestPoint } from "../reduction/farthestPoint";
 import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfDrawn } from "./IGltfDrawn";
 import type { IGltfGeometry } from "./IGltfGeometry";
@@ -53,14 +54,22 @@ export function measureGltfLevers(
       stack.push([child, frame]);
   }
 
+  // The copies of a surface share its streams, and those of one skin its binds.
+  const reaches: Map<IGltfGeometry, number> = new Map();
+  const swings: Map<IGltfGeometry, number> = new Map();
+  const palettes: Map<IGltfGeometry, Map<Float32Array, Float64Array>> = new Map();
   for (const { node, geometry, skin } of drawn) {
     let scale: number = frames[node]!.scale;
-    if (skin === undefined) carry(frames[node]!, farthest(geometry.positions));
+    if (skin === undefined)
+      carry(
+        frames[node]!,
+        once(reaches, geometry, (): number => farthestPoint(geometry.positions)),
+      );
     else {
-      const radii: Float64Array = palette(
-        geometry,
+      const radii: Float64Array = once(
+        once(palettes, geometry, (): Map<Float32Array, Float64Array> => new Map()),
         skin.inverse,
-        skin.joints.length,
+        (): Float64Array => palette(geometry, skin.inverse, skin.joints.length),
       );
       for (const [slot, joint] of skin.joints.entries()) {
         if (radii[slot]! < 0) continue;
@@ -69,7 +78,10 @@ export function measureGltfLevers(
       }
     }
     if (moved.get(node)?.has("weights"))
-      levers.weights = Math.max(levers.weights, scale * morphed(geometry));
+      levers.weights = Math.max(
+        levers.weights,
+        scale * once(swings, geometry, (): number => morphed(geometry)),
+      );
   }
   return levers;
 
@@ -81,6 +93,19 @@ export function measureGltfLevers(
       Math.max(levers.rotation, frame.turns * end - frame.turned);
     levers.scale = Math.max(levers.scale, frame.sizes * end - frame.sized);
   }
+}
+
+/** The value of a key, calculated at its first use. */
+function once<Key, Value>(
+  known: Map<Key, Value>,
+  key: Key,
+  calculate: () => Value,
+): Value {
+  const found: Value | undefined = known.get(key);
+  if (found !== undefined) return found;
+  const value: Value = calculate();
+  known.set(key, value);
+  return value;
 }
 
 /** One frame of a chain with the sums that a point beyond it needs. */
@@ -143,15 +168,6 @@ function place(
     sizes: parent.sizes + size,
     sized: parent.sized + size * depth,
   };
-}
-
-/** Distance from the origin of a mesh to its farthest vertex. */
-function farthest(positions: Float32Array): number {
-  let radius: number = 0;
-  for (let i: number = 0; i < positions.length; i += 3)
-    radius =
-      Math.max(radius, measureLength3(positions[i]!, positions[i + 1]!, positions[i + 2]!));
-  return radius;
 }
 
 /** Distance from each joint to the farthest vertex it moves, or -1 where it moves none. */

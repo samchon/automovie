@@ -13,8 +13,8 @@ import { nameHumanRightParts } from "../nameHumanRightParts";
 import { reflectHumanJoints } from "../reflectHumanJoints";
 import type { IHumanTrunk } from "./IHumanTrunk";
 import { drawHumanArms } from "./drawHumanArms";
+import { joinHumanShoulders } from "./joinHumanShoulders";
 import { prepareHumanBodyDrawing } from "./prepareHumanBodyDrawing";
-import { seatHumanShoulder } from "./seatHumanShoulder";
 import { selectHumanLimbs } from "./selectHumanLimbs";
 
 /**
@@ -78,15 +78,12 @@ export function sketchHumanBody(
   const legs = lower.map(({ own, drawing }, side) =>
     draw.leg(trunk, own, legNotes[side]!, drawing),
   );
-  const { hands, shoulders, armNotes } = readArms(
+  const { hands, armNotes } = readArms(
     drawHumanArms.input(body, sides, separate, fingers, trunk.form.shoulder),
   );
-  // The cached arm stays independent of the torso drawing. Intersect
-  // both its tape and its skin with this person's actual shoulder.
-  const seat = (rows: ISketch["rows"], side: number): ISketch["rows"] =>
-    seatHumanShoulder(rows, trunk.tube, sides[side]!.own, body, hands[side]!.arm.half);
-  draw.shoulders(trunk, shoulders.map(seat), notes);
-  const seated = hands.map(({ arm }, side) => ({ ...arm, rows: seat(arm.rows, side) }));
+  // The cached arm stays independent of the torso drawing.
+  const joined = joinHumanShoulders(trunk, hands.map(({ arm: { rows, half } }, side) => ({ rows, half, joints: sides[side]!.own })), body);
+  const seated = hands.map(({ arm }, side) => ({ ...arm, rows: joined.arms[side]! }));
   // A single drawing serves both sides, even when the part it carries has two.
   const onSide = <T>(parts: readonly T[], side: number): T => parts[parts.length === 1
     ? 0
@@ -94,7 +91,8 @@ export function sketchHumanBody(
   const feet = (separate.foot ? sides : first).map(({ own, drawing }, side) =>
     draw.foot(onSide(legs, side), own, drawing),
   );
-  const torso: IHumanSkinSketch = draw.torso(trunk, legs[0], legs[1]);
+  const torso: IHumanSkinSketch = draw.torso(joined.trunk, legs[0], legs[1]);
+  draw.shoulders(trunk, torso.rows, separate.arm ? joined.arms : joined.arms.slice(0, 1), notes);
   const limbs = sides.map((_, side) => {
     const hand = onSide(hands, side);
     const foot = onSide(feet, side);

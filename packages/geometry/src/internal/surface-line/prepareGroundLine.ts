@@ -12,9 +12,8 @@ import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
 import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurfaceContainsPoint";
 import type { ISurfaceCrossing } from "./ISurfaceCrossing";
 import type { ISurfaceLineBody } from "./ISurfaceLineBody";
-import { crossLatticeGround } from "./crossLatticeGround";
 import { prepareGroundBend } from "./prepareGroundBend";
-import { prepareGroundSheet } from "./prepareGroundSheet";
+import { prepareLatticeCrossing } from "./prepareLatticeCrossing";
 import { prepareTriangleLine } from "./prepareTriangleLine";
 
 /**
@@ -41,11 +40,18 @@ export function prepareGroundLine(
     0,
   );
   let drawn: { readonly line: ISurfaceLineBody; readonly spread: number } | null | undefined;
+  const crossSlanted: (
+    from: IAutoMovieVector3,
+    along: IAutoMovieVector3,
+    start: number,
+  ) => readonly number[] = rule.kind === "graded"
+    ? (from, along, start) => crossRelief(rule, from, along, start)
+    : prepareLatticeCrossing(rule, boundary, height);
   return {
     crossings: (from, along, start) => {
       const distances: readonly number[] = along.x === 0 && along.z === 0
         ? [(height(from.x, from.z) - from.y) / along.y]
-        : rule.kind === "graded" ? crossRelief(rule, from, along, start) : crossLatticeGround(rule, boundary, height, from, along);
+        : crossSlanted(from, along, start);
       return distances.flatMap((distance): readonly ISurfaceCrossing[] => {
         const [x, z]: readonly [number, number] = [from.x + distance * along.x, from.z + distance * along.z];
         if (!(distance >= start) || !covers(x, z)) return [];
@@ -54,7 +60,6 @@ export function prepareGroundLine(
       }).sort((a, b) => a.distance - b.distance);
     },
     bend: prepareGroundBend(rule, sample),
-    sheet: prepareGroundSheet(ground),
   };
 
   function covers(x: number, z: number): boolean {

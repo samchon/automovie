@@ -12,6 +12,7 @@ import type { AddCollisionPart } from "./AddCollisionPart";
 import type { ICollectCollisionPartsBudget } from "./ICollectCollisionPartsBudget";
 import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
 import type { IPosedCollisionPart } from "./IPosedCollisionPart";
+import { UNBOUNDED_COLLISION_BUDGET } from "./UNBOUNDED_COLLISION_BUDGET";
 import { isPosedMesh } from "./isPosedMesh";
 import { prepareRigidCollisionSurface } from "./prepareRigidCollisionSurface";
 import { readCollisionWorldBox } from "./readCollisionWorldBox";
@@ -21,7 +22,8 @@ import { readRigidGeometry } from "./readRigidGeometry";
 /**
  * Read one ordinary drawn mesh: an exact box, a static surface or a posed one.
  *
- * A box is an exact displayed solid. A static mesh, open or closed, and a skin are
+ * A box is an exact displayed solid, whose twelve triangles cost no posed
+ * vertex. A static mesh, open or closed, and a skin are
  * conservative world envelopes whose drawn surface is posed only when a
  * candidate pair needs it. A rigid mesh's surface is posed from its world
  * matrix copied at collection (a snapshot); a skin's from the live pose. A
@@ -77,7 +79,7 @@ export function readCollisionMesh(
       },
       topology === null
         ? undefined
-        : prepareRigidCollisionSurface(budget, topology, world),
+        : prepareRigidCollisionSurface(UNBOUNDED_COLLISION_BUDGET, topology, world),
     );
   if (topology === null) return withoutGeometry("no-displayed-geometry");
   const bounds: IAutoMovieSubjectBox | null = readCollisionWorldBox(

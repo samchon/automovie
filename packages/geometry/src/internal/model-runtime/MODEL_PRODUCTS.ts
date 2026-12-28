@@ -2,13 +2,11 @@ import type {
   AutoMovieModelMaterial,
   IAutoMovieCompilerModel,
   IAutoMovieModelProducts,
-  IAutoMovieModelSubstance,
 } from "@automovie/interface";
 
 import { familyFinding } from "../family/familyFinding";
-import { COMMON_MATERIALS } from "../physical-material/COMMON_MATERIALS";
 import { materialId } from "../physical-material/materialId";
-import { physicalMaterial } from "../physical-material/physicalMaterial";
+import { namedSubstances } from "../physical-material/namedSubstances";
 import type { IModelRecord } from "./IModelRecord";
 import type { ModelIssues } from "./ModelIssues";
 import { assumedFriction } from "./assumedFriction";
@@ -65,18 +63,17 @@ export const MODEL_PRODUCTS: {
       return surfaceOf(model, resolved);
     throw new RangeError(`No measured surface for ${part}`);
   },
-  substances: ({ model, solids }) => {
-    // A supplied model names materials on its solids alone, and only a common name has a record.
-    const solid: readonly string[] = Object.values(solids)
-      .flatMap((shapes) => shapes.map(({ material }) => material))
-      .filter((id) => Object.hasOwn(COMMON_MATERIALS, id));
-    return Object.fromEntries(
-      [...new Set([...Object.values(model.surfaces), ...solid])].map((id) => [
-        id,
-        substanceOf(model, id),
-      ]),
-    );
-  },
+  // A supplied model names materials on its solids alone.
+  substances: ({ model, solids }) =>
+    namedSubstances(
+      [
+        ...Object.values(model.surfaces),
+        ...Object.values(solids).flatMap((shapes) =>
+          shapes.map(({ material }) => material),
+        ),
+      ],
+      model.substances,
+    ),
   frictions: ({ model }) => model.frictions,
   yields: ({ model }) => model.yields,
   dimensions: ({ model }) => model.dimensions,
@@ -152,13 +149,4 @@ function surfaceOf(
 ): AutoMovieModelMaterial {
   const id: string = surfaces[part]!;
   return substances && Object.hasOwn(substances, id) ? substances[id]! : id;
-}
-
-function substanceOf(
-  { substances }: IModelRecord["model"],
-  id: string,
-): IAutoMovieModelSubstance {
-  return substances && Object.hasOwn(substances, id)
-    ? substances[id]!
-    : physicalMaterial(id);
 }

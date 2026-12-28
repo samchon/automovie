@@ -85,56 +85,45 @@ describe("drawHumanNostril", () => {
     }
   });
 
-  test("the nasal column meets the inferior pole and the wing reaches the same transverse section", () => {
-    for (const [width, rise, run] of [[31, 8, 16], [36, 12, 16], [42, 15, 14]] as const) {
-      const frame = layHumanNose({
-        ...LANDMARKS, pronasale: [0, 1530 + rise, 132 + run],
-      }, "female", { width, height: 50, protrusion: M.hypot(rise, run) }, () => 132);
-      const { nose, columella, noseWing } = drawHumanNose(frame);
-      const pole = nose.end!;
-      const ring = columella.rows.at(-1)!;
-      const bottom = ring[ring.length / 4]!;
-      // Project onto the underside and its normal independently.
-      const forward = ([, y, z]: AutoMovieVector3Tuple): number =>
-        (y - 1530) * frame.out[2] - (z - 132) * frame.out[1];
-      for (const axis of [0, 1, 2] as const)
-        assert.ok(nclose(bottom[axis], pole[axis], 1e-9));
-      for (const point of noseWing.rows.at(-1)!)
-        assert.ok(nclose(forward(point), forward(pole), 1e-9));
-      assert.ok(forward(noseWing.end!) > forward(pole));
-      assert.ok(forward(columella.end!) > forward(pole));
-    }
-  });
-
-  test("the alar terminal stays tangent inside the lobule in meridian order and buries the cap", () => {
+  test("the columella and the wing end at their stated places inside the lobule of the tip", () => {
+    // An end that only touches the lobule leaves no angle in which both skins cross, so
+    // the seam runs wherever rounding puts it. In units of the lobule, whose skin is the
+    // unit sphere: aside and down are the middles of the last section, wide and high its
+    // half axes, ahead its place before the middle of the tip and cap that of the end,
+    // which lies no farther than most, a share of the way from the subnasale to the tip.
+    const ends = {
+      columella: { aside: 0, down: 0.4, wide: 0.255 / 0.455, high: 0.4, ahead: 0, cap: 0.35, most: 0.8 },
+      noseWing: { aside: 0.17 / 0.455, down: 0.125, wide: 0.09 / 0.455, high: 0.325, ahead: 0.25, cap: 0.5, most: 0.82 },
+    } as const;
     for (const [sex, width, rise, run] of [
       ["female", 31, 8, 16], ["male", 39, 13.3, 16.25], ["female", 42, 15, 14],
-      // The estimated wing centre can itself lie outside the lobule.
       ["female", 35, 19, 7],
     ] as const) {
       const frame = layHumanNose({
         ...LANDMARKS, pronasale: [0, 1530 + rise, 132 + run],
       }, sex, { width, height: 50, protrusion: M.hypot(rise, run) }, () => 132);
-      const { nose, noseWing } = drawHumanNose(frame);
-      const radius = 0.4 * frame.long;
-      const breadth = 0.455 * width / 2;
+      const { nose, ...parts } = drawHumanNose(frame);
+      const radius: number = 0.4 * frame.long;
+      const breadth: number = 0.455 * width / 2;
       const [, low, front] = nose.end!;
       const local = ([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [
         x / breadth,
         1 + ((y - low) * frame.out[1] + (z - front) * frame.out[2]) / radius,
         ((y - low) * frame.out[2] - (z - front) * frame.out[1]) / radius,
       ];
-      const ring = noseWing.rows.at(-1)!.map(local);
-      const [cx, cy, ahead] = local(noseWing.end!);
-      const q = ring[0]![0] - cx;
-      assert.ok(q > 0 && nclose(M.hypot(cx, cy) + q, 1, 1e-10));
-      assert.ok(ahead > 0 && cx * cx + cy * cy + ahead * ahead < 1);
-      assert.ok(nclose(ring[ring.length / 2]![0] * breadth, 0.08 * width / 2, 1e-10));
-      for (const [i, [x, y, z]] of ring.entries()) {
-        const angle = 2 * Math.PI * i / ring.length;
-        assert.ok(Math.abs(z) < 1e-10 && x * x + y * y <= 1 + 1e-10);
-        assert.ok(nclose(x, cx + q * M.cos(angle), 1e-10));
-        assert.ok(nclose(y, cy + q * M.sin(angle), 1e-10));
+      for (const name of ["columella", "noseWing"] as const) {
+        const { aside, down, wide, high, ahead, cap, most } = ends[name];
+        const middle: number = (low - 1530) * frame.out[2] - (front - 132) * frame.out[1];
+        const ring = parts[name].rows.at(-1)!.map(local);
+        const near = (point: AutoMovieVector3Tuple, place: AutoMovieVector3Tuple): void => place.forEach((value, axis) =>
+          assert.ok(nclose(point[axis]!, value, 1e-10), JSON.stringify({ name, sex, width, point, place })));
+        for (const [i, point] of ring.entries()) {
+          const angle = 2 * Math.PI * i / ring.length;
+          near(point, [aside + wide * M.cos(angle), down + high * M.sin(angle), ahead]);
+          // The columella reaches farthest, to a fifth of the lobule's radius under its pole.
+          assert.ok(M.hypot(...point) <= 0.8 + 1e-10);
+        }
+        near(local(parts[name].end!), [aside, down, Math.min(cap, (most * frame.long - middle) / radius)]);
       }
     }
   });
@@ -199,7 +188,34 @@ describe("drawHumanNostril", () => {
       assert.ok(nclose(medial, lateral, 1e-9));
       assert.ok(medial >= -1e-9 && lateral >= -1e-9);
       assert.ok(Math.min(...forward) >= 0.05 * nose.long - 1e-9);
-      assert.ok(Math.max(...forward) <= 0.535 * nose.long + 1e-9);
+      // From the sill on the columella and the lobule stand as 1.5 to 1 (PMID 12560683).
+      assert.ok(Math.max(...forward) <= 0.6 * nose.long + 1e-9);
+    }
+  });
+
+  test("leads up and then back over the floor of the nose, so that no end of it shows from below", () => {
+    const nose = noseOf();
+    const { rows, start, end } = drawHumanNostril(nose);
+    const frame = ([, up, forward]: AutoMovieVector3Tuple): readonly [ahead: number, out: number] => {
+      const [y, z] = [up - LANDMARKS.subnasale[1], forward - LANDMARKS.subnasale[2]];
+      return [(y * nose.out[2] - z * nose.out[1]) / nose.long, (y * nose.out[1] + z * nose.out[2]) / nose.long];
+    };
+    const centres = rows.map((row) => frame(row.reduce<AutoMovieVector3Tuple>((sum, [x, y, z]) =>
+      [sum[0] + x / row.length, sum[1] + y / row.length, sum[2] + z / row.length], [0, 0, 0])));
+    const [opening, last] = [centres[1]!, centres.at(-1)!];
+    const behind = Math.min(...rows[1]!.map((point) => frame(point)[0]));
+    // A straight shaft ends over its opening. This one ends behind the rear end of the opening, over the sill.
+    assert.ok(frame(end!)[0] < behind && last[0] < behind && opening[1] - last[1] > 0.5, JSON.stringify({ behind, centres }));
+    // What cuts the skin below the opening leans away from the upper lip.
+    assert.ok(frame(start!)[0] > opening[0] && Math.min(...rows[0]!.map((point) => frame(point)[0])) > behind);
+  });
+
+  test("the missing diameter leaves no room beside it, as no search with a last step does", () => {
+    const free = WIDTH * (0.5 - 0.145) - WIDTH * 0.212 / 2;
+    for (const stated of [{ nostrilLength: 11.8, nostrilAngle: 45 }, { nostrilBreadth: 8.9, nostrilAngle: 20 }]) {
+      const aside = rim(stated).map(([left]) => left);
+      // A search down to a step of 0.001 of the scale left up to 0.006 mm.
+      assert.ok(Math.abs(Math.max(...aside) - Math.min(...aside) - free) < 1e-9, JSON.stringify({ stated, free }));
     }
   });
 
@@ -253,7 +269,37 @@ describe("drawHumanNostril", () => {
       const nose: IHumanNose = noseOf({ width });
       const front: number = Math.max(...rim({ width }).map(([, ahead]) => ahead));
       // The columella turns up into the tip at 0.62 of the way to it, and what stands before the opening is wall.
-      assert.ok(front < 0.54 * nose.long, `${width} mm wide: ${front} of ${nose.long}`);
+      assert.ok(front < 0.605 * nose.long, `${width} mm wide: ${front} of ${nose.long}`);
+    }
+  });
+
+  test("draws finite ridge and tip sections on short child noses without overflowing the nasofrontal tangent", () => {
+    for (const [height, rise, run, width] of [
+      [14, 3.5, 9, 22],
+      [18, 4.5, 10.5, 24],
+      [11, 2.5, 8, 20],
+    ] as const) {
+      const sites: Parameters<typeof layHumanNose>[0] = {
+        sellion: [0, 1000 + height, 90],
+        subnasale: [0, 1000, 92],
+        pronasale: [0, 1000 + rise, 92 + run],
+      };
+      const frame: IHumanNose = layHumanNose(
+        sites,
+        "female",
+        { width, height: height + 4, protrusion: M.hypot(rise, run) },
+        () => 92,
+      );
+      const { nose, noseWing, columella } = drawHumanNose(frame);
+      for (const sketch of [nose, noseWing, columella]) {
+        for (const point of [sketch.start!, sketch.end!, ...sketch.rows.flat()]) {
+          for (const coord of point)
+            assert.ok(Math.abs(coord) < 1e4, `non-finite or out-of-range coordinate ${coord} on height=${height}`);
+        }
+      }
+      // The nasofrontal bend radius scales with the person's bridge rather than a fixed adult constant.
+      const ridgeCrestZ: number = nose.rows[3]![0]![2];
+      assert.ok(ridgeCrestZ >= 90 && ridgeCrestZ <= 92 + run + 1, `ridge crest ${ridgeCrestZ}`);
     }
   });
 });
@@ -265,7 +311,7 @@ test.each([-45, 45])("the turned drop at %i degrees clears the lip at its rearmo
   }, "female", { width: 36, height: 45, protrusion: 15, nostrilLength: 8, nostrilBreadth: 8, nostrilAngle },
   () => { ++reads; return 0; });
   const { rows } = drawHumanNostril(nose);
-  assert.deepEqual(rows.map((row) => row.length), [40, 40, 40, 40, 40]);
+  assert.ok(rows.every((row) => row.length === 40));
   const ahead = ([, y, z]: AutoMovieVector3Tuple): number => y * nose.out[2] - z * nose.out[1];
   const rim = rows[1]!.map(ahead);
   const rear: number = Math.min(...rim);

@@ -4,7 +4,6 @@ import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGr
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
 import { shifted } from "../../../internal/statement/shifted";
-import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
@@ -18,6 +17,7 @@ import { companyCase } from "./companyCase";
 import { handAt } from "./handAt";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
+import { partModel } from "./partModel";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { pulsed } from "./pulsed";
@@ -33,7 +33,7 @@ export function turntableCases(): readonly IStagedCase[] {
 }
 
 function deck(): IPlacedModel {
-  return placeModel({ declaration: AutoMovieArchetypeDjDeck.create({ location: here(), id: "deck", ...AutoMovieArchetypeDjDeck.REFERENCE }), at: { x: 0, y: 0.95, z: 0.5 }, facing: 180, fixed: true });
+  return placeModel({ declaration: partModel("deck", AutoMovieArchetypeDjDeck.part()), at: { x: 0, y: 0.95, z: 0.5 }, facing: 180, fixed: true });
 }
 
 /** A fingertip works a control of the deck from a second on. */
@@ -78,7 +78,7 @@ function listens(): IStagedCase {
   const worn = shifted(onPart("a", "neck"), { y: 0.03, z: 0.13 }, turnedBy("x", -90));
   return companyCase("ensemble-dj-headphones", {
     seconds: lead + 4 * beat + 1.2,
-    things: () => [deck(), inHand.loose(AutoMovieArchetypeHeadphones.create({ location: here(), id: "headphones", kind: "overEar", ...AutoMovieArchetypeHeadphones.REFERENCE.overEar }))],
+    things: () => [deck(), inHand.loose(partModel("headphones", AutoMovieArchetypeHeadphones.part({ kind: "overEar" })))],
     does: () => [
       nods(lead, 4, beat), inHand.holds("headphones", { a: onPart("headphones"), b: worn }, at("takes/lifts")),
       propAct.takes({

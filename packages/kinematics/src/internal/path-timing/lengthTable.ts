@@ -25,6 +25,7 @@ export function lengthTable(
   track: ITimingTrack,
   from: number,
   to: number,
+  lengthTolerance?: number,
 ): ILengthTable {
   const { knots }: ITimingTrack = track;
   const places: number[] = [from];
@@ -32,17 +33,24 @@ export function lengthTable(
   const pieces: number[] = [];
   for (
     let piece: number = trackPiece(knots, from);
-    piece < knots.length - 1 && knots[piece] < to;
+    piece < knots.length - 1 && knots[piece]! < to;
     ++piece
   ) {
-    const whole: readonly [number, number] = [
-      Math.max(from, knots[piece]),
-      Math.min(to, knots[piece + 1]),
-    ];
-    const length: number = wayLength(track, piece, whole[0], whole[1]);
-    const near: number = ROOT_CLOSENESS * length;
+    const start: number = Math.max(from, knots[piece]!);
+    const stop: number = Math.min(to, knots[piece + 1]!);
+    const length: number = wayLength(track, piece, start, stop);
+    if (!track.along) {
+      lengths.push(lengths[lengths.length - 1]! + length);
+      places.push(stop);
+      pieces.push(piece);
+      continue;
+    }
+    const near: number =
+      lengthTolerance !== undefined && lengthTolerance > 0
+        ? lengthTolerance
+        : ROOT_CLOSENESS * length;
     const open: (readonly [begin: number, end: number, depth: number, total: number])[] = [
-      [...whole, 0, length],
+      [start, stop, 0, length],
     ];
     for (let next = open.pop(); next !== undefined; next = open.pop()) {
       const [begin, end, depth, total] = next;
@@ -59,7 +67,7 @@ export function lengthTable(
         );
         continue;
       }
-      const sum: number = lengths[lengths.length - 1];
+      const sum: number = lengths[lengths.length - 1]!;
       lengths.push(sum + first, sum + first + second);
       places.push(middle, end);
       pieces.push(piece, piece);

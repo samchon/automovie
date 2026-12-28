@@ -14,13 +14,12 @@ import { OPEN } from "../../../internal/statement/OPEN";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { ZERO } from "../../../internal/statement/ZERO";
-import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
-import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
 import { gone } from "../../../internal/statement/gone";
 import { held } from "../../../internal/statement/held";
+import { labelled } from "../../../internal/statement/labelled";
 import { leaning } from "../../../internal/statement/leaning";
 import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
@@ -30,6 +29,8 @@ import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMo
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionLegs } from "./AutoMovieMotionLegs";
+
+const { act, at } = labelled("Animal");
 
 /**
  * What animals do on their feet, by name or by rows of the author.
@@ -91,7 +92,7 @@ export namespace AutoMovieMotionAnimal {
     const does: IAutoMovieStagingGroup = act(props, (
       { trunk: rides, ground, feet, what },
     ) => {
-      const { over, beats, stands, rests = [], swings } = rowOf(what);
+      const { over, beats, stands, rests = [], swings, openTrunk = false } = rowOf(what);
       const base: IAutoMovieFrameReference = held(rides, at("begin"));
       const groundAtBegin = held(ground, at("begin"));
       /** The pivot frame between the named sites at the begin, aligned with the trunk. */
@@ -132,12 +133,11 @@ export namespace AutoMovieMotionAnimal {
         ],
       }));
       const marks = beats.flatMap(({ name, trunk: lies }) => (lies === undefined ? [] : [{ name, ...lies }]));
-      const hasOpen: boolean = marks.some(({ x, y, z }) => x === null || y === null || z === null);
       const bent = beats.flatMap(({ name, bends }) => (bends === undefined ? [] : [{ when: at(name), values: valuesOf(bends) }]));
       const last: string = beats[beats.length - 1]!.name;
       const axis = (value: number | null | undefined): IAutoMovieDirection =>
         (value === null ? OPEN : { type: "held", value: sized.times(value ?? 0, size) });
-      const trunkWay: readonly StatementDraft[] = hasOpen
+      const trunkWay: readonly StatementDraft[] = openTrunk
         ? marks.flatMap((
           { name, x, y, z, pitch, yaw, roll },
           index,

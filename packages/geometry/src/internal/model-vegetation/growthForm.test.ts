@@ -4,6 +4,8 @@ import { test } from "vitest";
 
 import type { IGrowthRule } from "./IGrowthRule";
 import { growthForm } from "./growthForm";
+import { pruneLimbs } from "./pruneLimbs";
+import { scatterCopies } from "./scatterCopies";
 
 const limb = { length: 2, taper: 0.5, gnarl: 0, twist: 0, sections: 2, sides: 4 } as const;
 const trunk: IAutoMovieModelShapePattern.IRoundLimb = { ...limb,
@@ -76,4 +78,111 @@ test("a growth without a size to fit keeps its limbs in metres", (): void => {
   assert.equal(tree.geometry.mesh.positions[0], 0.25);
   close(tree.geometry.mesh.positions.slice(-3), [0, 2, 0]);
   assert.equal(tree.twigs!.scale, 1);
+});
+
+test("hoists ring lookup per limb across fitGrowth and growthForm and carries previous world point in pruneLimbs", (): void => {
+  let sidesReads: number = 0;
+  const countedLimb: IAutoMovieModelShapePattern.IRoundLimb = {
+    length: 2,
+    taper: 0.5,
+    gnarl: 2,
+    twist: 10,
+    sections: 10,
+    get sides(): number {
+      ++sidesReads;
+      return 12;
+    },
+  };
+  const tree = growthForm({
+    seed: 7,
+    first: "trunk",
+    radius: 0.2,
+    rounds: 1,
+    fit: { height: 4, radius: 0.1, width: 3 },
+    limbs: { trunk: countedLimb },
+  });
+  assert.ok(tree.geometry.type === "mesh");
+  // 3 reads in growthFaults validation + 1 in fitGrowth + 1 in growthForm (reused across passes).
+  assert.ok(sidesReads <= 5, `expected <= 5 sides reads for 1 limb with 11 rows, got ${sidesReads}`);
+
+  // pruneLimbs carries prevWorld instead of recomputing metres(a.translation) on each segment.
+  const rows = Array.from({ length: 11 }, (_, i) => ({
+    translation: { x: 0, y: i * 0.2, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+    radius: 0.1 * (1 - i * 0.05),
+  }));
+  const wood = [{
+    id: "trunk",
+    limb: "trunk",
+    depth: 0,
+    parent: -1,
+    at: 0,
+    key: "k",
+    rows,
+    length: 2,
+    cut: false,
+  }];
+  let metresCalls: number = 0;
+  const pruned = pruneLimbs(
+    wood,
+    (p) => {
+      ++metresCalls;
+      return { x: p.x, y: p.y, z: p.z };
+    },
+    { contains: () => true, exit: () => null },
+  );
+  assert.equal(pruned.length, 1);
+  assert.equal(pruned[0]!.rows.length, 11);
+  assert.equal(metresCalls, 11, `expected 11 metres calls (1 per row), got ${metresCalls}`);
+
+  // scatterCopies on twigs (radius === 0) and rosette (radius > 0).
+  const frame = {
+    translation: { x: 0, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+  const placement = {
+    element: { id: "tree", shape: { type: "box" as const, width: 1, height: 1, depth: 1 } },
+    frame,
+    forms: [tree],
+  };
+  const twigScatter = scatterCopies(
+    "leaf",
+    { seed: 3, place: { type: "twigs", part: "tree", count: 6, start: 0.2, pitch: 30 } },
+    0.01,
+    () => placement,
+    () => frame,
+  );
+  assert.equal(twigScatter.count, 6);
+  for (let i: number = 0; i < twigScatter.count; ++i) {
+    const sample = twigScatter.read(i);
+    const norm: number = Math.hypot(
+      sample.rotation.x,
+      sample.rotation.y,
+      sample.rotation.z,
+      sample.rotation.w,
+    );
+    assert.ok(Math.abs(norm - 1) < 1e-12);
+    assert.ok(sample.origin.y >= 0 && sample.origin.y <= 4 + 1e-12);
+  }
+  const rosetteScatter = scatterCopies(
+    "petal",
+    {
+      seed: 3,
+      place: {
+        type: "rosette",
+        at: { part: "tree" },
+        count: 4,
+        divergence: 90,
+        pitch: { inner: 10, outer: 40 },
+        radius: { inner: 0.1, outer: 0.4 },
+      },
+    },
+    0.01,
+    () => placement,
+    () => frame,
+  );
+  const firstPetal = rosetteScatter.read(0);
+  close([firstPetal.origin.x, firstPetal.origin.y, firstPetal.origin.z], [0, 0, 0.1]);
 });

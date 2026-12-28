@@ -10,6 +10,7 @@ import { setImmediate } from "node:timers/promises";
 import { test } from "vitest";
 
 import { run } from "../../commandLine/run";
+import { withProcessAbort } from "../command/withProcessAbort";
 import type { IExportCommandOutput } from "./IExportCommandOutput";
 import { runExportCommand } from "./runExportCommand";
 
@@ -65,7 +66,10 @@ test.each([["load", "SIGINT"], ["load", "SIGTERM"], ["resource", "SIGINT"], ["re
         ].join("\n"),
       ].join("\n"));
       changes.subscribe(observe);
-      const result: IExportCommandOutput = await runExportCommand(root, ["--module", "entry.mjs", "--out", "delivery"]);
+      const result: IExportCommandOutput = await withProcessAbort(
+        (signal: AbortSignal): Promise<IExportCommandOutput> =>
+          runExportCommand(root, ["--module", "entry.mjs", "--out", "delivery"], signal),
+      );
       assert.equal(result.exitCode, 1);
       const refusal: IInterruption = JSON.parse(result.line);
       assert.equal(refusal.aborted, true, result.line);

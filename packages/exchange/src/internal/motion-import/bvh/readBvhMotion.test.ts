@@ -236,7 +236,8 @@ Frame Time: 0.1
   test("tells what it cannot use and reads the rest", (): void => {
     const good: string = single("Xrotation", ["1", "2"]);
     const cases: readonly [name: string, text: string, findings: RegExp[], times: number[] | null][] = [
-      ["no clock", single("Xrotation", ["1", "2"], "0 0 0", "0"), [/^Frame Time: 0 gives no clock/u], [0, 1 / 30]],
+      ["no clock", single("Xrotation", ["1", "2"], "0 0 0", "0"), [/^Frame Time: 0 gives no clock\. The file gives its joints without a clip\.$/u], null],
+      ["overflowing clock", single("Xrotation", ["1", "2", "3"], "0 0 0", "1e308"), [/^Frame Time: 1e\+308 seconds for each row exceed any clock\. The file gives its joints without a clip\.$/u], null],
       ["only an unknown channel", single("Xshear", ["1"]), [/^Hips\.CHANNELS\[0\]: .*"Xshear"/u, /^MOTION: No whole row/u], null],
       ["a value too many", single("Xrotation", ["1 2"]), [/^MOTION: More data/u], [0]],
       ["a missing row", good.replace("\n2\n", "\n"), [/^character \d+: The file ends here/u], [0]],

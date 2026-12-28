@@ -21,4 +21,36 @@ describe("listImprintEvents", () => {
     const events = listImprintEvents({ start: 0, end: 1, surface: (t) => ({ positions: [t < 0.3 ? 0 : 9, 0, 0], indices: [] }) }, 0, 0.1);
     assert.deepEqual(events.map(({ surface }) => surface?.positions[0]), [0, 9, undefined]);
   });
+
+  test("classifies stationary and moving halves in a single pass without redundant vertex scans (MX36)", () => {
+    let reads: number = 0;
+    const makeSurface = (x: number) => {
+      const coords = [x, 0, 0, x + 1, 0, 0, x, 0, 1];
+      const positions = new Proxy(coords, {
+        get(target, prop, receiver) {
+          if (typeof prop === "string" && /^\d+$/.test(prop)) ++reads;
+          return Reflect.get(target, prop, receiver);
+        },
+      });
+      return { positions, indices: [0, 1, 2] };
+    };
+    // Stationary body: start, mid, end -> 2 half comparisons (from->mid and mid->to) * 2 surfaces * 9 coords = 36 reads (not 72).
+    const still = listImprintEvents({ start: 0, end: 1, surface: () => makeSurface(0) }, 0, 1);
+    assert.equal(still.length, 2);
+    assert.equal(reads, 36);
+
+    // Moving within spacing with duplicate middle==end: emits start and middle once, 36 reads (not 72).
+    reads = 0;
+    const halfMove = listImprintEvents({ start: 0, end: 1, surface: (t) => makeSurface(t === 0 ? 0 : 0.4) }, 0, 1);
+    assert.deepEqual(halfMove.map(({ surface }) => surface?.positions[0]), [0, 0.4, undefined]);
+    assert.ok(reads <= 40, `expected <= 40 reads, got ${reads}`);
+
+    // Control: midpoint exceeding spacing forces subdivision and preserves middle before end.
+    const subdivided = listImprintEvents({ start: 0, end: 1, surface: (t) => makeSurface(t * 2.5) }, 0, 1);
+    const xs = subdivided.flatMap(({ surface }) => (surface ? [surface.positions[0]!] : []));
+    assert.ok(xs.length >= 4);
+    assert.equal(xs[0], 0);
+    assert.equal(xs.at(-1), 2.5);
+    assert.ok(xs.every((v, i) => i === 0 || (v > xs[i - 1]! && v - xs[i - 1]! <= 1)));
+  });
 });

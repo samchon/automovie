@@ -3,10 +3,13 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareHurdlePart } from "../../../internal/sport-parts/declareHurdlePart";
 import { HURDLE_BANDS } from "../../../internal/track-apparatus/HURDLE_BANDS";
 import { HURDLE_REFERENCE } from "../../../internal/track-apparatus/HURDLE_REFERENCE";
 import { HURDLE_UNITS } from "../../../internal/track-apparatus/HURDLE_UNITS";
@@ -161,4 +164,38 @@ export namespace AutoMovieArchetypeHurdle {
       women400: true,
     }),
   } as const;
+
+  /** A hurdle that is one part, each size as {@link Dimension} describes it. */
+  export interface IPartParams
+    extends
+      Readonly<Partial<Record<Exclude<Dimension, "mass" | "weight">, PartMeasure>>> {
+    /** The race whose rule gives the sizes that are left out; `men110` when absent. */
+    readonly kind?: Kind;
+
+    /** The whole hurdle, kilograms; 10 when absent, the least that the rule allows. */
+    readonly massKg?: PartMeasure;
+
+    /** Each counterweight, kilograms. */
+    readonly weightKg?: PartMeasure;
+
+    /** The top bar, kilograms; 0.35 when absent, an estimate. */
+    readonly barKg?: PartMeasure;
+
+    /** Colors in place of the authored ones, by part, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<"foot" | "upright" | "weight" | "bar", string>>>;
+  }
+
+  /**
+   * Declare a hurdle as one part that stands across the lane over `base`, its feet toward the
+   * runner at `-Z`.
+   *
+   * The site `top` is the upper edge on the runner's side and `bar` the top bar as a hand takes
+   * it. The controls `leftWeight` and `rightWeight` slide the counterweight at `+X` and at `-X`
+   * toward the runner, metres from where an official sets it for the race.
+   *
+   * @param params The race and any size in place of its rule's or of {@link REFERENCE}.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareHurdlePart(params);
+  }
 }

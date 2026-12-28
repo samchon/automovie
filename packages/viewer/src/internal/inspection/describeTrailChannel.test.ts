@@ -2,7 +2,9 @@ import type { IAutoMovieInspectionTrailChannel } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { describeInspectorTime } from "./describeInspectorTime";
 import { describeTrailChannel } from "./describeTrailChannel";
+import { prepareInspectorSecond } from "./prepareInspectorSecond";
 
 describe("describeTrailChannel", (): void => {
   const angle: IAutoMovieInspectionTrailChannel = {
@@ -51,5 +53,29 @@ describe("describeTrailChannel", (): void => {
     };
     assert.equal(at(text, 0), "open");
     assert.equal(at(text, 1), "no value here");
+  });
+
+  test("describeInspectorTime reuses a panel-held prepared second formatter", (): void => {
+    const base = prepareInspectorSecond(24);
+    let calls: number = 0;
+    const counted = (seconds: number): string => {
+      ++calls;
+      return base(seconds);
+    };
+    const plain: string = describeInspectorTime({ filmTime: 10 / 24 }, 24, counted);
+    const framed: string = describeInspectorTime(
+      { filmTime: 10 / 24, outputFrame: 10 },
+      24,
+      counted,
+    );
+    assert.equal(calls, 2);
+    assert.equal(plain, "0.42 s");
+    assert.equal(framed, "0.42 s (frame 10)");
+
+    // Positive control: a different time produces a different formatted readout.
+    assert.notEqual(
+      describeInspectorTime({ filmTime: 20 / 24 }, 24, counted),
+      plain,
+    );
   });
 });

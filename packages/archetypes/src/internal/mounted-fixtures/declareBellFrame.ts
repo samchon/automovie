@@ -8,6 +8,7 @@ import type {
 
 import type { AutoMovieArchetypeBellFrame } from "../../models/architecture/structure/AutoMovieArchetypeBellFrame";
 import { difference } from "../authored-measures/difference";
+import { larger } from "../authored-measures/larger";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -371,7 +372,7 @@ export function declareBellFrame(
       // The clapper rod ends at the clapper ball's centre.
       {
         parts: ["clapper-rod", "clapper"],
-        depth: times(Math.max(form.ball, form.rod)),
+        depth: larger(times(form.ball), times(form.rod)),
       },
     ],
     joints: [

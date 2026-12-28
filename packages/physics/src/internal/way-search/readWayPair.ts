@@ -15,7 +15,7 @@ export function readWayPair(
 ): IClearanceEnd {
   return readClearanceEnd(
     pairs[index]!.pair,
-    { at: places, places, counts: false },
+    { at: places, places, counts: false, loops: [] },
     enough,
     slack,
     work,

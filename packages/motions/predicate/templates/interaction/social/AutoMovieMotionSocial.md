@@ -10,11 +10,13 @@
 
 The function assembles the author's grips, shake, stamp and returns into primitive statements; it holds no default, no store and no number of its own.
 
+`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSocial.test.ts` plays `pinkyPromise` covering hooking, stamping, `shake`, non-empty `closes`, `bearings`/`balanced`, returns, and join continuity through the SDK.
+`AutoMovieMotionSocial.test.ts` plays `pinkyPromise` covering hooking, stamping, `shake`, non-empty `closes`, `bearings`/`balanced`, returns, and join continuity through the SDK. `AutoMovieMotionSocial.manner.test.ts` plays `pinkyPromise` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required hook, stamp and return met.
 
 - satisfied: true
 
@@ -30,11 +32,13 @@ The function assembles the author's grips, shake, stamp and returns into primiti
 
 The number of beats, the signs and the places are the author's; the function only orders the statements.
 
+`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSocial.test.ts` plays `rockPaperScissors` covering two and three beats, unequal signs, stated `stance`, and `returns` through the SDK.
+`AutoMovieMotionSocial.test.ts` plays `rockPaperScissors` covering two and three beats, unequal signs, stated `stance`, and `returns` through the SDK. `AutoMovieMotionSocial.manner.test.ts` plays `rockPaperScissors` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required beats, sign opening and return met.
 
 - satisfied: true
 
@@ -50,11 +54,13 @@ The number of beats, the signs and the places are the author's; the function onl
 
 Every contact, its pose and its way back are inputs; the function adds no value of its own.
 
+`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSocial.test.ts` plays `secretHandshake` covering draws, returns, a posed and gripping contact (`closes`), `loads`, and continuity between contacts through the SDK.
+`AutoMovieMotionSocial.test.ts` plays `secretHandshake` covering draws, returns, a posed and gripping contact (`closes`), `loads`, and continuity between contacts through the SDK. `AutoMovieMotionSocial.manner.test.ts` plays `secretHandshake` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required clasp and return met.
 
 - satisfied: true
 
@@ -70,13 +76,15 @@ Every contact, its pose and its way back are inputs; the function adds no value 
 
 Heights, times and meeting places are stated by the author; the function adds no physical value.
 
+`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSocial.test.ts` plays `chestBump` covering `share: 0.5` and `share: 0.4`, `turns`, finite `lasts` and `lasts: null`, and multiple meetings through the SDK.
+`AutoMovieMotionSocial.test.ts` plays `chestBump` covering `share: 0.5` and `share: 0.4`, `turns`, finite `lasts` and `lasts: null`, and multiple meetings through the SDK. That case and six others of the jump of two bodies are red in CI on `34c2cd1e2b1`: kinematics loads and unloads the legs beside a flight faster than their joints go (`knee0`/`knee1` acceleration exceeded at landing), and the bodies part while they should press. No passing manner test yet until kinematics fixes the two-body jump.
 
-- satisfied: true
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionSocial.ts#AutoMovieMotionSocial.crowdNavigate
 
@@ -90,11 +98,13 @@ Heights, times and meeting places are stated by the author; the function adds no
 
 The steps, gaps and poses are inputs and no route, clearance or avoidance is computed here.
 
+`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSocial.test.ts` plays `crowdNavigate` asserting kept gap clearance and `yields`, both with `shows`/`parts` and with empty `shows`/`parts` through the SDK.
+`AutoMovieMotionSocial.test.ts` plays `crowdNavigate` asserting kept gap clearance and `yields`, both with `shows`/`parts` and with empty `shows`/`parts` through the SDK. `AutoMovieMotionSocial.manner.test.ts` plays `crowdNavigate` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required walking and narrowing pose met.
 
 - satisfied: true
 
@@ -110,11 +120,13 @@ The steps, gaps and poses are inputs and no route, clearance or avoidance is com
 
 Facings, shares and times are the author's; the function computes no angle.
 
+`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSocial.test.ts` plays `turnToSpeaker` both with `pivot: null` and with a bearing pivot turn, asserting trunk yaw and `faced` timing through the SDK.
+`AutoMovieMotionSocial.test.ts` plays `turnToSpeaker` both with `pivot: null` and with a bearing pivot turn, asserting trunk yaw and `faced` timing through the SDK. `AutoMovieMotionSocial.manner.test.ts` plays `turnToSpeaker` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required gaze met.
 
 - satisfied: true
 
@@ -130,11 +142,13 @@ Facings, shares and times are the author's; the function computes no angle.
 
 Looks, pauses and poses are stated by the author; the function only chains them.
 
+`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSocial.test.ts` plays `doubleTake` covering single and multiple looks per take, `shows`, and the finding for an unreachable look through the SDK.
+`AutoMovieMotionSocial.test.ts` plays `doubleTake` covering single and multiple looks per take, `shows`, and the finding for an unreachable look through the SDK. `AutoMovieMotionSocial.manner.test.ts` plays `doubleTake` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required looks met.
 
 - satisfied: true
 
@@ -150,10 +164,12 @@ Looks, pauses and poses are stated by the author; the function only chains them.
 
 The lean, the edge, the looks and the times are inputs with no default in the function.
 
+`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSocial.test.ts` plays `peek` with `rests`/`returns` as well as with stated `stance` and empty `rests`/`returns` through the SDK.
+`AutoMovieMotionSocial.test.ts` plays `peek` with `rests`/`returns` as well as with stated `stance` and empty `rests`/`returns` through the SDK. `AutoMovieMotionSocial.manner.test.ts` plays `peek` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required lean, gaze and return met.
 
 - satisfied: true

@@ -29,6 +29,7 @@ export function createReading(
     top: {
       parent: null,
       holder: null,
+      label: null,
       entries: new Map(),
       cycle: null,
       pass: 0,

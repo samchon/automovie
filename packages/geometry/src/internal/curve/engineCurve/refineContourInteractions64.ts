@@ -1,7 +1,6 @@
 import {
   type AutoMovieBernsteinPolynomial64,
   type AutoMovieVector3Tuple,
-  type IAutoMovieBinary64Dyadic,
 } from "@automovie/interface";
 
 import { AutoMovieGeometryBernsteinSubdivision64 } from "../../../geometry/curve/AutoMovieGeometryBernsteinSubdivision64";
@@ -14,10 +13,10 @@ import type {
 } from "../../../geometry/curve/IAutoMovieRefineContourInteractions64Ring";
 import { AutoMovieGeometryContourLoftCurves64 } from "../../../geometry/loft/AutoMovieGeometryContourLoftCurves64";
 import { AutoMovieGeometryContourSlit64 } from "../../../geometry/surface/AutoMovieGeometryContourSlit64";
-import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
 import { hypotBinary64 } from "../../binary64/binary64Operations";
+import { orient2d } from "../../binary64/orient2d";
 import { clone as clone64 } from "../engineCurveMath64/clone";
-import { sub as sub64 } from "../engineCurveMath64/sub";
+import { prepareChordContacts64 } from "./prepareChordContacts64";
 
 /** Refine interacting display chords from their Bernstein restrictions. */
 export function refineContourInteractions64<
@@ -44,55 +43,61 @@ export function refineContourInteractions64<
       chordPairs,
       exactOrientationTests,
     };
-  const points: AutoMovieVector3Tuple[] = rings[selection[0]].points;
-  const origin: AutoMovieVector3Tuple = points[0];
-  const endpoint: AutoMovieVector3Tuple = points.find(
-    (p: AutoMovieVector3Tuple): boolean =>
-      p.some((x: number, k: number): boolean => x !== origin[k]),
-  )!;
-  const axis: AutoMovieVector3Tuple = sub64(endpoint, origin);
-  let normal: AutoMovieVector3Tuple = [0, 0, 0];
-  for (const point of points) {
-    const p: AutoMovieVector3Tuple = sub64(point, origin);
-    const candidate: AutoMovieVector3Tuple = [
-      axis[1] * p[2] - axis[2] * p[1],
-      axis[2] * p[0] - axis[0] * p[2],
-      axis[0] * p[1] - axis[1] * p[0],
-    ];
-    if (
-      hypotBinary64(candidate[0], candidate[1], candidate[2]) >
-      hypotBinary64(normal[0], normal[1], normal[2])
-    )
-      normal = candidate;
+  const points: AutoMovieVector3Tuple[] = rings[selection[0]!]!.points;
+  const origin: AutoMovieVector3Tuple = points[0]!;
+  const ox: number = origin[0],
+    oy: number = origin[1],
+    oz: number = origin[2];
+  let endpoint: AutoMovieVector3Tuple | undefined;
+  for (let i: number = 1; i < points.length; ++i) {
+    const p: AutoMovieVector3Tuple = points[i]!;
+    if (p[0] !== ox || p[1] !== oy || p[2] !== oz) {
+      endpoint = p;
+      break;
+    }
   }
-  const drop: number = normal.reduce(
-    (best: number, x: number, k: number): number =>
-      Math.abs(x) > Math.abs(normal[best]) ? k : best,
-    0,
-  );
-  const axes: number[] = [0, 1, 2].filter((k: number): boolean => k !== drop);
-  function integer(x: number): bigint {
-    // Every finite binary64 value scaled by 2^1074 is an integer, including
-    // subnormals, whose decoded exponent is -1074.
-    const { significand, exponent }: IAutoMovieBinary64Dyadic =
-      AutoMovieGeometryMath.decomposeFiniteBinary64(x);
-    return significand << BigInt(exponent + 1074);
+  const ax: number = endpoint![0] - ox,
+    ay: number = endpoint![1] - oy,
+    az: number = endpoint![2] - oz;
+  let nx: number = 0,
+    ny: number = 0,
+    nz: number = 0;
+  let bestNorm: number = 0;
+  for (let i: number = 0; i < points.length; ++i) {
+    const point: AutoMovieVector3Tuple = points[i]!;
+    const px: number = point[0] - ox,
+      py: number = point[1] - oy,
+      pz: number = point[2] - oz;
+    const cx: number = ay * pz - az * py;
+    const cy: number = az * px - ax * pz;
+    const cz: number = ax * py - ay * px;
+    const mag: number = hypotBinary64(cx, cy, cz);
+    if (mag > bestNorm) {
+      bestNorm = mag;
+      nx = cx;
+      ny = cy;
+      nz = cz;
+    }
   }
-  function encode(p: AutoMovieVector3Tuple): [bigint, bigint] {
-    return [integer(p[axes[0]]), integer(p[axes[1]])];
-  }
+  const anx: number = Math.abs(nx),
+    any: number = Math.abs(ny),
+    anz: number = Math.abs(nz);
+  const drop: number =
+    any > anx ? (anz > any ? 2 : 1) : anz > anx ? 2 : 0;
+  const axisX: number = drop === 0 ? 1 : 0;
+  const axisY: number = drop === 2 ? 1 : 2;
+  const axes: readonly [number, number] = [axisX, axisY];
+
+  /** The exact sign, which only a value within its rounding asks of further digits. */
   function orient(
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
     c: AutoMovieVector3Tuple,
-  ): bigint {
+  ): number {
     exactOrientationTests++;
-    const p: [bigint, bigint] = encode(a),
-      q: [bigint, bigint] = encode(b),
-      r: [bigint, bigint] = encode(c);
-    const value: bigint =
-      (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
-    return value < 0n ? -1n : value > 0n ? 1n : 0n;
+    return Math.sign(
+      orient2d(a[axisX]!, a[axisY]!, b[axisX]!, b[axisY]!, c[axisX]!, c[axisY]!),
+    );
   }
   function intersects(
     a: AutoMovieVector3Tuple,
@@ -101,31 +106,45 @@ export function refineContourInteractions64<
     q: AutoMovieVector3Tuple,
   ): boolean {
     chordPairs++;
+    const ax0: number = a[axisX]!,
+      bx0: number = b[axisX]!,
+      px0: number = p[axisX]!,
+      qx0: number = q[axisX]!;
     if (
-      axes.some(
-        (k: number): boolean =>
-          Math.max(a[k], b[k]) < Math.min(p[k], q[k]) ||
-          Math.max(p[k], q[k]) < Math.min(a[k], b[k]),
-      )
+      (ax0 > bx0 ? ax0 : bx0) < (px0 < qx0 ? px0 : qx0) ||
+      (px0 > qx0 ? px0 : qx0) < (ax0 < bx0 ? ax0 : bx0)
+    )
+      return false;
+    const ay0: number = a[axisY]!,
+      by0: number = b[axisY]!,
+      py0: number = p[axisY]!,
+      qy0: number = q[axisY]!;
+    if (
+      (ay0 > by0 ? ay0 : by0) < (py0 < qy0 ? py0 : qy0) ||
+      (py0 > qy0 ? py0 : qy0) < (ay0 < by0 ? ay0 : by0)
     )
       return false;
     return (
-      orient(a, b, p) * orient(a, b, q) <= 0n &&
-      orient(p, q, a) * orient(p, q, b) <= 0n
+      orient(a, b, p) * orient(a, b, q) <= 0 &&
+      orient(p, q, a) * orient(p, q, b) <= 0
     );
   }
   function error(point: AutoMovieVector3Tuple): number {
     const source: IAutoMovieContourLoftCurves64.ILeaf | undefined = leaf(point);
     if (source === undefined) return 0;
-    const net: AutoMovieVector3Tuple[] = AutoMovieGeometryContourLoftCurves64.controls(
-      source,
-    );
+    const net: AutoMovieVector3Tuple[] =
+      AutoMovieGeometryContourLoftCurves64.controls(source);
     return Math.max(
-      AutoMovieGeometryContourSlit64.closest(net[1], net[0], net[3]).distance,
-      AutoMovieGeometryContourSlit64.closest(net[2], net[0], net[3]).distance,
+      AutoMovieGeometryContourSlit64.closest(net[1]!, net[0]!, net[3]!).distance,
+      AutoMovieGeometryContourSlit64.closest(net[2]!, net[0]!, net[3]!).distance,
     );
   }
-  function refine(ring: R, point: AutoMovieVector3Tuple): boolean {
+  /** Split the leaf at a point, and tell at which index how many points stand in its place. */
+  function refine(
+    ring: R,
+    point: AutoMovieVector3Tuple,
+    replaced: (at: number, count: number) => void,
+  ): boolean {
     const source: IAutoMovieContourLoftCurves64.ILeaf | undefined = leaf(point);
     if (source === undefined || source.depth >= 30 || error(point) <= 0)
       return false;
@@ -166,41 +185,35 @@ export function refineContourInteractions64<
       );
       return false;
     }
-    if (
-      children.some((child: IAutoMovieContourLoftCurves64.ILeaf): boolean =>
-        AutoMovieGeometryContourLoftCurves64.controls(child).every((
-          p: AutoMovieVector3Tuple,
-        ): boolean =>
-          p.every(
-            (x: number, k: number): boolean => x === AutoMovieGeometryContourLoftCurves64.controls(child)[0][k],
-          ),
-        ),
-      )
-    )
-      return false;
+    for (let ci: number = 0; ci < children.length; ++ci) {
+      const net = AutoMovieGeometryContourLoftCurves64.controls(children[ci]!);
+      const p0 = net[0]!;
+      let allEqual: boolean = true;
+      for (let pi: number = 1; pi < net.length; ++pi) {
+        const pt = net[pi]!;
+        if (pt[0] !== p0[0] || pt[1] !== p0[1] || pt[2] !== p0[2]) {
+          allEqual = false;
+          break;
+        }
+      }
+      if (allEqual) return false;
+    }
     const at: number = ring.points.indexOf(point);
     if (at < 0)
       throw new Error("Interaction refinement lost shared source ownership");
-    const knots: IAutoMovieContourLoftCurves64.IKnot[] = children.map(
-      (
-        child: IAutoMovieContourLoftCurves64.ILeaf,
-        i: number,
-      ): IAutoMovieContourLoftCurves64.IKnot => ({
-        p: i === 0 ? point : clone64(AutoMovieGeometryContourLoftCurves64.controls(child)[0]),
-        phase: child.start,
-        leaf: child,
-      }),
-    );
-    for (const knot of knots) register(ring, knot);
-    const replacement: AutoMovieVector3Tuple[] = knots.map(
-      (knot: IAutoMovieContourLoftCurves64.IKnot): AutoMovieVector3Tuple =>
-        knot.p,
-    );
-    ring.points.splice(
-      at,
-      1,
-      ...(ring.winding > 0 ? replacement : replacement.reverse()),
-    );
+    const replacement: AutoMovieVector3Tuple[] = new Array(children.length);
+    for (let i: number = 0; i < children.length; ++i) {
+      const child: IAutoMovieContourLoftCurves64.ILeaf = children[i]!;
+      const p: AutoMovieVector3Tuple =
+        i === 0
+          ? point
+          : clone64(AutoMovieGeometryContourLoftCurves64.controls(child)[0]!);
+      register(ring, { p, phase: child.start, leaf: child });
+      replacement[i] = p;
+    }
+    if (ring.winding <= 0) replacement.reverse();
+    ring.points.splice(at, 1, ...replacement);
+    replaced(at, replacement.length);
     refinements++;
     diagnostics.push(
       `Bernstein source leaf split: ${ring.id}; interval ${source.start}..${source.end}; depth ${source.depth}; retained children ${children.length}`,
@@ -209,52 +222,45 @@ export function refineContourInteractions64<
   }
   for (let first: number = 0; first < selection.length; first++)
     for (let second: number = first + 1; second < selection.length; second++) {
-      const a: R = rings[selection[first]],
-        b: R = rings[selection[second]];
+      const a: R = rings[selection[first]!]!,
+        b: R = rings[selection[second]!]!;
       let changes: number = 0;
+      const contacts: ReturnType<typeof prepareChordContacts64> =
+        prepareChordContacts64(a, b, axes, (i: number, j: number): boolean =>
+          intersects(
+            a.points[i]!,
+            a.points[i + 1 === a.points.length ? 0 : i + 1]!,
+            b.points[j]!,
+            b.points[j + 1 === b.points.length ? 0 : j + 1]!,
+          ),
+        );
       for (;;) {
-        let contact: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] | undefined;
-        for (
-          let i: number = 0;
-          i < a.points.length && contact === undefined;
-          i++
-        )
-          for (let j: number = 0; j < b.points.length; j++)
-            if (
-              intersects(
-                a.points[i],
-                a.points[(i + 1) % a.points.length],
-                b.points[j],
-                b.points[(j + 1) % b.points.length],
-              )
-            ) {
-              contact = [
-                a.points[a.winding > 0 ? i : (i + 1) % a.points.length],
-                b.points[b.winding > 0 ? j : (j + 1) % b.points.length],
-              ];
-              break;
-            }
-        if (contact === undefined) {
+        const met: readonly [number, number] | undefined = contacts.next();
+        if (met === undefined) {
           if (changes)
             diagnostics.push(
               `Bernstein interaction separated projected chords: ${a.id}; ${b.id}; refinement steps ${changes}; node counts ${a.points.length},${b.points.length}; dropped axis ${drop}`,
             );
           break;
         }
+        const pa: AutoMovieVector3Tuple =
+          a.points[
+            a.winding > 0 ? met[0] : (met[0] + 1) % a.points.length
+          ]!;
+        const pb: AutoMovieVector3Tuple =
+          b.points[
+            b.winding > 0 ? met[1] : (met[1] + 1) % b.points.length
+          ]!;
         diagnostics.push(
-          `Projected chord contact: ${a.id}@${leaf(contact[0])?.start}..${leaf(contact[0])?.end}; ${b.id}@${leaf(contact[1])?.start}..${leaf(contact[1])?.end}; dropped axis ${drop}`,
+          `Projected chord contact: ${a.id}@${leaf(pa)?.start}..${leaf(pa)?.end}; ${b.id}@${leaf(pb)?.start}..${leaf(pb)?.end}; dropped axis ${drop}`,
         );
-        const choices: [R, AutoMovieVector3Tuple][] = [
-          [a, contact[0]],
-          [b, contact[1]],
-        ];
-        choices.sort(
-          (
-            x: [R, AutoMovieVector3Tuple],
-            y: [R, AutoMovieVector3Tuple],
-          ): number => error(y[1]) - error(x[1]),
-        );
-        if (refine(...choices[0]) || refine(...choices[1])) {
+        const onSplit = (ring: R) => (at: number, count: number): void =>
+          contacts.split(ring, at, count);
+        const aFirst: boolean = error(pa) >= error(pb);
+        const refined: boolean = aFirst
+          ? refine(a, pa, onSplit(a)) || refine(b, pb, onSplit(b))
+          : refine(b, pb, onSplit(b)) || refine(a, pa, onSplit(a));
+        if (refined) {
           changes++;
           continue;
         }

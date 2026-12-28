@@ -4,9 +4,9 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieRecoveryMapPose,
   IAutoMovieSingularDecomposition,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryMapPose } from "../contracts";
 
 import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
 

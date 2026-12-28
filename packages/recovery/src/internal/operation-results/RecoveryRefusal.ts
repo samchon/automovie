@@ -1,4 +1,4 @@
-import type { AutoMovieRecoveryRefusalCode } from "@automovie/interface";
+import type { AutoMovieRecoveryRefusalCode } from "../contracts";
 
 /**
  * One chart or named domain could not be built, with the cause as a code.

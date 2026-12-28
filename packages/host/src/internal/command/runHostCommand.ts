@@ -1,12 +1,15 @@
 import type { IHostCommand } from "./IHostCommand";
 import { formatHostCommandHelp } from "./formatHostCommandHelp";
 import { formatHostHelp } from "./formatHostHelp";
+import { withProcessAbort } from "./withProcessAbort";
 
 /**
  * Run the command an argument vector names, or print help.
  *
  * A help flag asks for help when it is the only token or the only token after
- * a command. Beside another token it belongs to the command.
+ * a command. Beside another token it belongs to the command. The first SIGINT
+ * or SIGTERM aborts the signal handed to the command; a repeated signal is
+ * left to Node.
  *
  * @param commands The commands to choose from.
  * @param argv The full process vector, starting with the executable and script.
@@ -34,7 +37,9 @@ export async function runHostCommand(
     process.stdout.write(formatHostCommandHelp(command));
     return 0;
   }
-  return command.run({ root, args, executable });
+  return withProcessAbort((signal: AbortSignal): Promise<number> =>
+    command.run({ root, args, executable, signal }),
+  );
 }
 
 /** Whether a token is a help flag. */

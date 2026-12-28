@@ -6,6 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { distinctSeconds } from "../curve-writing/distinctSeconds";
+import { isOneSecond } from "../curve-writing/isOneSecond";
 import { isEdge } from "../frame-moving/isEdge";
 import { straysAcross } from "../least-work/straysAcross";
 import { isRateLimit } from "../schedule-setting/isRateLimit";
@@ -42,6 +44,15 @@ const ROOM: number = 1 / 4;
  * A corner of what a statement ties is gone around between the two seconds that are given for it. It moves
  * with the movement that is read there, so it counts as one of the three.
  *
+ * No new second comes nearer to a solved one than the accuracy of a solve can tell apart. There the way between
+ * both poses would show what the solves leave open and not the movement. A time that has no room for two such
+ * parts is not divided, and what is missed in it is told. A bend that lies nearer is taken at the least distance,
+ * unless the cubic up to there could not follow it either. Then it is an event of its own.
+ *
+ * Beside a second at which a chain stands at its full length the chain bends like a root, and a cubic errs there
+ * by a fixed share of the way of its ends, however short its time is. So the time is divided as near to that second
+ * as the room allows. The piece beside it falls to a quarter each time, and the one behind it follows a smooth way.
+ *
  * Else each time gets one second at a check, whatever is missed in it. Another miss there is seen by the
  * next check, if that second has not taken it away. Only a miss that spreads over all of a time like the
  * error of a cubic tells more at once. It takes every bend that the time would be divided at. Where none
@@ -55,27 +66,31 @@ const ROOM: number = 1 / 4;
  * @param ids The bodies of the staging by their numbers.
  * @param tolerance What a place and a turn may miss. Absent, every time is divided in two where most is missed.
  * @param cornersOf Seconds within a time that go around the corners of what a missed statement ties. Absent, it has none.
+ * @param apart The least time between two solved seconds that a solve can tell apart.
  */
 export function halveSpan(
   work: ISpanWork,
   violations: readonly IViolation[],
   ids: readonly string[],
-  tolerance?: Pick<IAutoMovieTolerance, "distance" | "angle">,
+  tolerance?: Pick<IAutoMovieTolerance, "distance" | "angle"> & {
+    readonly time?: number;
+  },
   cornersOf?: (
     statement: number,
     within: IAutoMovieMotionInterval,
     worst: number,
   ) => readonly number[],
   splits?: ReadonlyMap<IViolation, IAutoMovieMotionInterval>,
+  apart: number = 0,
 ): IHalving {
+  const timeTolerance: number | undefined = tolerance?.time;
+  const minApart: number = Math.max(apart, timeTolerance ?? 0);
   // Mostly the first and the last solve stand at the ends themselves.
-  const solved: readonly number[] = [
-    ...new Set([
-      work.span.interval.start,
-      ...work.knots.map(({ second }) => second),
-      work.span.interval.end,
-    ]),
-  ];
+  const solved: readonly number[] = distinctSeconds([
+    ...work.knots.map(({ second }) => second),
+    work.span.interval.start,
+    work.span.interval.end,
+  ]);
   const chosen: Map<
     number,
     {
@@ -89,7 +104,10 @@ export function halveSpan(
     }
   > = new Map();
   const ended: IAutoMovieStagingReportRound[] = [];
-  const requested = new Set(work.between);
+  const isNearRequested = (second: number): boolean =>
+    work.between.some((one) => isOneSecond(one, second, timeTolerance));
+  const isGenerated = (second: number): boolean =>
+    work.between.some((one) => isOneSecond(one, second));
   const rateGaps = new Map<number, IAutoMovieMotionInterval>();
   const rateLimits: { start: number; body: string; part: string }[] = [];
   let jointLimited: boolean = work.jointLimited === true;
@@ -120,25 +138,35 @@ export function halveSpan(
       (one) => one.start <= start && end <= one.end,
     ).length;
     // A jump can keep its height while the interval containing it shrinks.
-    const room: number = ROOM * (end - start);
+    const room: number = Math.max(minApart, ROOM * (end - start));
     const bends: readonly IBend[] = work.span.bends ?? [];
-    const bend: number | null = nearestBend(bends, gap, violation.worst);
+    const bend: number | null = nearestBend(
+      bends,
+      gap,
+      violation.worst,
+      minApart,
+    );
     const beside: boolean = around === null;
-    const asked: number = beside || tolerance === undefined
+    const stretched: "start" | "end" | null = bend === null && !beside
+      ? stretchedSide(work, violation, gap)
+      : null;
+    const counted: number = beside || tolerance === undefined
       ? 1
       : countPieces(violation, gap, tolerance);
-    const preferred: number = Math.min(
-      end - room,
-      Math.max(start + room, violation.worst),
-    );
+    if (counted === 0) continue;
+    const asked: number = stretched !== null ? 1 : counted;
+    const preferred: number = stretched === "start"
+      ? start + room
+      : stretched === "end"
+        ? end - room
+        : Math.min(end - room, Math.max(start + room, violation.worst));
     // A quarter can round back to the endpoint even when the middle is still representable.
     const second: number = bend ??
       (asked > 1 ? (start + end) / 2 : middle || preferred <= start || preferred >= end ? start + (end - start) / 2 : preferred);
     if (
       (bend === null &&
-      divided >= HALVINGS) ||
-      second <= start ||
-      second >= end
+      (divided >= HALVINGS || end - start < 2 * minApart)) ||
+      !isBetween(second, gap)
     ) {
       ended.push({
         work: "refinement",
@@ -159,22 +187,26 @@ export function halveSpan(
     const pieces: number = Math.min(
       Math.max(asked, 2),
       1 << (HALVINGS - divided),
+      minApart > 0 ? Math.max(2, Math.floor((end - start) / minApart)) : Infinity,
     );
-    const corners: readonly number[] = bend === null && !beside && violation.statement >= 0
-      ? (cornersOf?.(violation.statement, gap, violation.worst) ?? [])
+    const corners: readonly number[] = bend === null && stretched === null && !beside && violation.statement >= 0
+      ? spaceSeconds(
+          (cornersOf?.(violation.statement, gap, violation.worst) ?? [])
+            .filter((at) => at - start >= minApart && end - at >= minApart),
+          minApart,
+        )
       : [];
     const candidates: readonly number[] = bend !== null && asked > 2
-      ? bendsWithin(bends, gap, violation.worst)
+      ? bendsWithin(bends, gap, violation.worst, minApart)
       : corners.length > 0
         ? corners
         : bend !== null || pieces === 2
           ? [second]
-          : Array.from({ length: pieces - 1 }, (_, index) => start + ((index + 1) * (end - start)) / pieces)
-              .filter((at, i, list) => start < at && at < end && at !== list[i - 1]);
+          : Array.from({ length: pieces - 1 }, (_, index) => start + ((index + 1) * (end - start)) / pieces);
     // A requested second can disappear when a lock takes over. Asking
     // for it again cannot change that solve, even for an uncharged bend.
-    const seconds = candidates.filter((at) =>
-      start < at && at < end && !requested.has(at),
+    const seconds = distinctSeconds(candidates, timeTolerance).filter((at) =>
+      isBetween(at, gap) && !isNearRequested(at),
     );
     if (seconds.length === 0) {
       ended.push({
@@ -184,7 +216,7 @@ export function halveSpan(
       continue;
     }
     if (!keys && of.type === "limit" && of.field === "acceleration" &&
-      work.span.statements.length && (requested.has(start) || requested.has(end))) {
+      work.span.statements.length && (isGenerated(start) || isGenerated(end))) {
       rateGaps.set(start, gap);
       rateLimits.push({ start, body: of.body, part: of.part });
     }
@@ -244,48 +276,183 @@ interface IHalving {
   readonly ended: readonly IAutoMovieStagingReportRound[];
 }
 
-/** The bend nearest to a second that one cubic over a time cannot follow, or `null` when there is none. */
+/**
+ * The end of a time at which the rates let go the very place that is missed, or `null` where both ends or neither did.
+ *
+ * Only a way that is missed counts. A speed or an acceleration gains nothing from a shorter piece.
+ */
+function stretchedSide(
+  { knots }: ISpanWork,
+  { of, statement, remains: { unit } }: IViolation,
+  { start, end }: IAutoMovieMotionInterval,
+): "start" | "end" | null {
+  if (of.type !== "statement" || (unit !== "m" && unit !== "deg")) return null;
+  const lets = (second: number): boolean =>
+    knots.some((knot) => knot.second === second && knot.yields?.includes(statement) === true);
+  const [first, last] = [lets(start), lets(end)];
+  return first === last ? null : first ? "start" : "end";
+}
+
+/**
+ * Where to divide a time for the bend nearest to a second that one cubic cannot follow, or `null` when there is none.
+ *
+ * @param apart The least distance from both sides, unless a cubic over that distance could not follow the bend either.
+ */
 function nearestBend(
   bends: readonly IBend[],
-  { start, end }: IAutoMovieMotionInterval,
+  gap: IAutoMovieMotionInterval,
   second: number,
+  apart: number,
 ): number | null {
+  const { start, end } = gap;
   const length: number = end - start;
-  let nearest: number | null = null;
-  for (const bend of bends)
-    if (
-      bend.second > start && bend.second < end && straysAcross(bend, length, (bend.second - start) / length) &&
-      (nearest === null ||
-        Math.abs(bend.second - second) < Math.abs(nearest - second))
-    )
-      nearest = bend.second;
-  return nearest;
+  const candidates: { readonly bend: IBend; readonly at: number }[] = [];
+  for (const bend of bends) {
+    if (!isBetween(bend.second, gap) || !straysAcross(bend, length, (bend.second - start) / length)) continue;
+    const sharp: boolean = apart > 0 && straysAcross(bend, apart);
+    if (!sharp && length < 2 * apart) continue;
+    const at: number = sharp
+      ? bend.second
+      : Math.min(end - apart, Math.max(start + apart, bend.second));
+    candidates.push({ bend, at });
+  }
+  if (candidates.length === 0) return null;
+  let best = candidates[0]!;
+  for (let index: number = 1; index < candidates.length; ++index) {
+    const candidate = candidates[index]!;
+    if (Math.abs(candidate.at - second) < Math.abs(best.at - second))
+      best = candidate;
+  }
+  // Prefer a bend that silences the nearest candidate without being silenced by it, so a weak
+  // nearby jerk transition never splits a gap before the stronger bend that eliminates it.
+  if (candidates.length > 1) {
+    for (let pass: number = 0; pass < candidates.length; ++pass) {
+      let dominant: typeof best | null = null;
+      for (const other of candidates) {
+        if (other === best) continue;
+        if (
+          !straysAfterSplit(best.bend, other.at, gap) &&
+          straysAfterSplit(other.bend, best.at, gap) &&
+          (dominant === null || Math.abs(other.at - second) < Math.abs(dominant.at - second))
+        ) {
+          dominant = other;
+        }
+      }
+      if (dominant === null) break;
+      best = dominant;
+    }
+  }
+  return best.at;
 }
 
-/** The bends at which a time is divided until one cubic can follow each part, rising. The first one is the nearest to a second. */
+/** Whether a bend still strays across the side of `gap` containing it after splitting at `split`. */
+function straysAfterSplit(
+  bend: IBend,
+  split: number,
+  { start, end }: IAutoMovieMotionInterval,
+): boolean {
+  if (isOneSecond(bend.second, split)) return false;
+  const sub: IAutoMovieMotionInterval = bend.second < split
+    ? { start, end: split }
+    : { start: split, end };
+  const length: number = sub.end - sub.start;
+  return isBetween(bend.second, sub) && straysAcross(bend, length, (bend.second - sub.start) / length);
+}
+
+/** Whether a second lies in a time and names neither of its ends. */
+function isBetween(
+  second: number,
+  { start, end }: IAutoMovieMotionInterval,
+): boolean {
+  return start < second && second < end && !isOneSecond(start, second) && !isOneSecond(second, end);
+}
+
+/** Keep seconds in rising order with at least `apart` between successive entries. */
+function spaceSeconds(
+  seconds: readonly number[],
+  apart: number,
+): readonly number[] {
+  const ordered: readonly number[] = distinctSeconds(seconds);
+  if (apart <= 0 || ordered.length <= 1) return ordered;
+  const kept: number[] = [ordered[0]!];
+  for (let index: number = 1; index < ordered.length; ++index) {
+    const second: number = ordered[index]!;
+    if (second - kept[kept.length - 1]! >= apart) kept.push(second);
+  }
+  return kept;
+}
+
+/** The seconds at which a time is divided until one cubic can follow each part, rising. The first one is the nearest to a second. */
 function bendsWithin(
   bends: readonly IBend[],
-  { start, end }: IAutoMovieMotionInterval,
+  gap: IAutoMovieMotionInterval,
   second: number,
+  apart: number,
 ): readonly number[] {
-  const bend: number | null = nearestBend(bends, { start, end }, second);
-  if (bend === null) return [];
-  return [
-    ...bendsWithin(bends.filter((one) => one.second < bend), { start, end: bend }, (start + bend) / 2),
-    bend,
-    ...bendsWithin(bends.filter((one) => one.second > bend), { start: bend, end }, (bend + end) / 2),
-  ];
+  // Filter and sort once so sub-interval searches and pruning only touch bends inside `gap`.
+  const inGap: readonly IBend[] = bends
+    .filter((bend) => isBetween(bend.second, gap))
+    .sort((a, b) => a.second - b.second);
+  if (inGap.length === 0) return [];
+  const sliceOf = (start: number, end: number): readonly IBend[] => {
+    let low: number = 0;
+    let high: number = inGap.length;
+    while (low < high) {
+      const mid: number = (low + high) >>> 1;
+      if (inGap[mid]!.second <= start) low = mid + 1;
+      else high = mid;
+    }
+    const from: number = low;
+    high = inGap.length;
+    while (low < high) {
+      const mid: number = (low + high) >>> 1;
+      if (inGap[mid]!.second < end) low = mid + 1;
+      else high = mid;
+    }
+    return inGap.slice(from, low);
+  };
+  const found: number[] = [];
+  const open: (readonly [gap: IAutoMovieMotionInterval, second: number])[] = [[gap, second]];
+  // Each bend is taken once, because no part can hold a second that divides it.
+  for (let next = open.pop(); next !== undefined; next = open.pop()) {
+    const [{ start, end }, near] = next;
+    const bend: number | null = nearestBend(sliceOf(start, end), { start, end }, near, apart);
+    if (bend === null) continue;
+    found.push(bend);
+    open.push([{ start, end: bend }, (start + bend) / 2], [{ start: bend, end }, (bend + end) / 2]);
+  }
+  found.sort((a, b) => a - b);
+  // Drop any split that became redundant once neighbouring stronger bends were placed.
+  if (found.length > 1) {
+    const kept: number[] = [...found];
+    let pruned: boolean = true;
+    while (pruned && kept.length > 1) {
+      pruned = false;
+      for (let index: number = kept.length - 1; index >= 0; --index) {
+        const merged: IAutoMovieMotionInterval = {
+          start: index === 0 ? gap.start : kept[index - 1]!,
+          end: index + 1 === kept.length ? gap.end : kept[index + 1]!,
+        };
+        if (nearestBend(sliceOf(merged.start, merged.end), merged, kept[index]!, apart) === null) {
+          kept.splice(index, 1);
+          pruned = true;
+        }
+      }
+    }
+    return kept;
+  }
+  return found;
 }
 
-/** The time between two seconds in which another one lies, or `null` where it is one of them or lies outside. */
+/** The time between two seconds in which another one lies, or `null` where it names one of them or lies outside. */
 function gapAround(
   seconds: readonly number[],
   second: number,
 ): IAutoMovieMotionInterval | null {
   const next: number = seconds.findIndex((one) => one > second);
-  return next < 1 || seconds[next - 1] === second
-    ? null
-    : { start: seconds[next - 1]!, end: seconds[next]! };
+  if (next < 1) return null;
+  const gap: IAutoMovieMotionInterval = { start: seconds[next - 1]!, end: seconds[next]! };
+  return isBetween(second, gap) ? gap : null;
 }
 
 /** The longer time beside a solved second affected by a rate or support miss, if any. */
@@ -295,11 +462,11 @@ function gapBeside(
 ): IAutoMovieMotionInterval | null {
   if (!isRateLimit(violation) && !isUnborne(violation)) return null;
   const { interval, worst } = violation;
-  const at: number = seconds.indexOf(worst);
+  const at: number = seconds.findIndex((one) => isOneSecond(one, worst));
   const beside: readonly IAutoMovieMotionInterval[] = [
-    ...(at > 0 && interval.start < worst ? [{ start: seconds[at - 1]!, end: worst }] : []),
-    ...(at >= 0 && at + 1 < seconds.length && worst < interval.end ? [{ start: worst, end: seconds[at + 1]! }] : []),
-  ].filter(({ start, end }) => start < end);
+    ...(at > 0 && interval.start < worst ? [{ start: seconds[at - 1]!, end: seconds[at]! }] : []),
+    ...(at >= 0 && at + 1 < seconds.length && worst < interval.end ? [{ start: seconds[at]!, end: seconds[at + 1]! }] : []),
+  ];
   return beside.length === 0
     ? null
     : beside.reduce(

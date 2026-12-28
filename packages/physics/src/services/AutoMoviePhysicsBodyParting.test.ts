@@ -132,5 +132,48 @@ describe("A body that comes apart", (): void => {
       pieces: [{ mass: 1, centre: V.create(0, 0, 0), origin: V.create(0, 0, 0), inertia: minDiag }],
     });
     assert.equal(subnormal.success, true);
+
+    // Thin plate (Ixx + Iyy === Izz) and rod (Ixx === 0) validate on the fast path without exact dyadic fallback.
+    const countReads = (raw: Float64Array): { readonly inertia: Float64Array; readonly count: () => number } => {
+      let reads: number = 0;
+      const inertia: Float64Array = new Proxy(raw, {
+        get: (target, prop, _receiver) => {
+          if (typeof prop === "string" && /^\d+$/.test(prop)) ++reads;
+          const val: unknown = Reflect.get(target, prop, target);
+          return typeof val === "function" ? val.bind(target) : val;
+        },
+      });
+      return { inertia, count: () => reads };
+    };
+    const sphere = countReads(Float64Array.of(1, 1, 1, 0, 0, 0));
+    const sphereRes = AutoMoviePhysicsBodyParting.part({
+      whole: { mass: 1, centre: V.create(0, 0, 0), inertia: sphere.inertia, linear, angular },
+      pieces: [{ mass: 1, centre: V.create(0, 0, 0), origin: V.create(0, 0, 0), inertia: Float64Array.of(1, 1, 1, 0, 0, 0) }],
+    });
+    assert.equal(sphereRes.success, true);
+
+    const plate = countReads(Float64Array.of(1, 2, 3, 0, 0, 0.5));
+    const plateRes = AutoMoviePhysicsBodyParting.part({
+      whole: { mass: 1, centre: V.create(0, 0, 0), inertia: plate.inertia, linear, angular },
+      pieces: [{ mass: 1, centre: V.create(0, 0, 0), origin: V.create(0, 0, 0), inertia: Float64Array.of(1, 2, 3, 0, 0, 0.5) }],
+    });
+    assert.equal(plateRes.success, true);
+    // Thin plate must match the fast-path sphere read count (no exact dyadic BigInt fallback).
+    assert.equal(plate.count(), sphere.count(), `thin plate reads ${plate.count()} != fast sphere reads ${sphere.count()}`);
+
+    // Positive control: genuinely ambiguous minor (1e-17 - 1e-16) still enters exact dyadic fallback and rejects.
+    const fastBad = countReads(Float64Array.of(1, 1, 1, 0, 0, 2));
+    const fastBadRes = AutoMoviePhysicsBodyParting.part({
+      whole: { mass: 1, centre: V.create(0, 0, 0), inertia: fastBad.inertia, linear, angular },
+      pieces: [{ mass: 1, centre: V.create(0, 0, 0), origin: V.create(0, 0, 0), inertia: Float64Array.of(1, 1, 1, 0, 0, 2) }],
+    });
+    assert.equal(fastBadRes.success, false);
+    const ambiguous = countReads(Float64Array.of(1, 1, 1e-17, 1e-8, 0, 0));
+    const ambRes = AutoMoviePhysicsBodyParting.part({
+      whole: { mass: 1, centre: V.create(0, 0, 0), inertia: ambiguous.inertia, linear, angular },
+      pieces: [{ mass: 1, centre: V.create(0, 0, 0), origin: V.create(0, 0, 0), inertia: Float64Array.of(1, 1, 1e-17, 1e-8, 0, 0) }],
+    });
+    assert.equal(ambRes.success, false);
+    assert.equal(ambiguous.count(), fastBad.count() + 6, `ambiguous minor must enter exact fallback (+6 reads)`);
   });
 });

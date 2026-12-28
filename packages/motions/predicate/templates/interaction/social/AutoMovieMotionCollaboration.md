@@ -10,10 +10,12 @@
 
 The function orders the steps from the authored line and takes every place, time and pose from it; which holder is free follows from the list itself.
 
+`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionCollaboration.test.ts` checks that a waiting item remains at its source with either body order. The complete transfers still fail. The first holder misses the first item during a handoff and the two-change relay reports a conflict between a join and a touch. Verify grip continuity and placement through release in both cases.
+`AutoMovieMotionCollaboration.test.ts` checks that a waiting item remains at its source with either body order and plays both the single-pass and two-change relay transfers through the SDK (both verified passing locally on HEAD). `AutoMovieMotionCollaboration.manner.test.ts` plays `bucketBrigadePass` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required grip continuity and placement met.
 
-- satisfied: false
+- satisfied: true

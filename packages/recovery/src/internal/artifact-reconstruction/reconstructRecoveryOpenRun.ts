@@ -5,6 +5,8 @@ import type {
   IAutoMovieCubicBezierCurve64,
   IAutoMovieCurveGrid64,
   IAutoMovieModelPart,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryLevel,
   IAutoMovieRecoveryLocalContinuationPreparation,
   IAutoMovieRecoveryMeshSections,
@@ -14,7 +16,7 @@ import type {
   IAutoMovieRecoveryOpenCurveTip,
   IAutoMovieRecoveryOpenReconstruction,
   IAutoMovieRecoveryOpenRunDescription,
-} from "@automovie/interface";
+} from "../contracts";
 
 import type { IRecoveryLevelWall } from "../level-sections/IRecoveryLevelWall";
 import { recoveryAdmissionFinding } from "../operation-results/recoveryAdmissionFinding";

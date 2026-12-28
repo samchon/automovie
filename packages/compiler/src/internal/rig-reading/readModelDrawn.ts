@@ -2,11 +2,10 @@ import type {
   IAutoMovieCompilerRequest,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+import { AutoMovieKinematicsRigMaking } from "@automovie/kinematics";
 
 import type { IDeclarationKey } from "./IDeclarationKey";
 import type { IMadeRig } from "./IMadeRig";
-import { looseId } from "./looseId";
-import { modelDrawn } from "./modelDrawn";
 import { queryFindings } from "./queryFindings";
 import { rigAnswer } from "./rigAnswer";
 
@@ -47,34 +46,27 @@ export function readModelDrawn(
           ],
     );
   }
+  const entityProduct = model.product(key, { type: "entity" });
+  const fixedPartsProduct = model.product(key, { type: "fixedParts" });
+  const linesProduct = model.product(key, { type: "lines" });
   const source = {
     joints,
-    entity: model.product(key, { type: "entity" }).value,
-    fixedParts: model.product(key, { type: "fixedParts" }).value ?? [],
-    lines: model.product(key, { type: "lines" }).value ?? [],
+    entity: entityProduct.value,
+    fixedParts: fixedPartsProduct.value ?? [],
+    lines: linesProduct.value ?? [],
   };
   const scene = model.product(key, { type: "scene" });
-  // What is told of a picture beside its errors changes no measure, and the model tells it itself.
-  const { errors } = queryFindings([scene]);
-  if (scene.value === null) return rigAnswer({}, errors, []);
-  // A part that moves by itself is not drawn with its link.
-  const loose: ReadonlySet<string> = new Set(
-    (rig.loose ?? []).flatMap((part): readonly string[] =>
-      part.type === "joints"
-        ? []
-        : [
-            part.id,
-            ...(part.parts ?? []),
-            ...(part.carries ?? []).map((one) => one.part),
-          ],
-    ),
-  );
-  const drawing = scene.value.parts.filter(
-    ({ id }) => !loose.has(id) && !loose.has(looseId(id)),
-  );
+  const { errors, warnings } = queryFindings([
+    jointsProduct,
+    entityProduct,
+    fixedPartsProduct,
+    linesProduct,
+    scene,
+  ]);
+  if (scene.value === null) return rigAnswer({}, errors, warnings);
   return rigAnswer(
-    modelDrawn(source, rig.links, drawing, scene.value.rig ?? null),
+    AutoMovieKinematicsRigMaking.drawn({ source, rig, scene: scene.value }),
     errors,
-    [],
+    warnings,
   );
 }

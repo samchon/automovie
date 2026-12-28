@@ -1,18 +1,20 @@
 import type {
   AutoMovieVector2Tuple,
-  IAutoMovieConicApproximation,
   IAutoMovieCubicCriticalParameters,
   IAutoMovieCurveDomain,
-  IAutoMovieGhoshConicApproximationBalance,
-  IAutoMovieGhoshConicApproximationDisplacement,
   IAutoMoviePiecewisePlanarCurveSource,
   IAutoMoviePlanarCurveSource,
-  IAutoMovieRecoveryCurveBundle,
-  IAutoMovieRecoveryError,
-  IAutoMovieRecoverySections,
   IAutoMovieRegisteredConicArc,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type {
+  IAutoMovieConicApproximation,
+  IAutoMovieGhoshConicApproximationBalance,
+  IAutoMovieGhoshConicApproximationDisplacement,
+  IAutoMovieRecoveryCurveBundle,
+  IAutoMovieRecoveryError,
+  IAutoMovieRecoverySections,
+} from "../internal/contracts";
 
 import {
   approximateRecoveryConicsAhn,

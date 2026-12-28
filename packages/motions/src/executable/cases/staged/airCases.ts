@@ -1,8 +1,10 @@
 import { AutoMovieArchetypeAircraft, AutoMovieArchetypeHelicopter, AutoMovieArchetypeSpacecraft } from "@automovie/archetypes";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type { IAutoMoviePart } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { AutoMovieMotionTravel } from "../../../primitives/passage/AutoMovieMotionTravel";
 import { AIRCRAFT_FORM, HELICOPTER_FORM } from "./AIRFRAMES";
@@ -10,6 +12,7 @@ import type { IStagedCase } from "./IStagedCase";
 import { beastCase } from "./beastCase";
 import { levelOf } from "./levelOf";
 import { movedCase } from "./movedCase";
+import { partModel } from "./partModel";
 import { placeBeast } from "./placeBeast";
 import { thingMoves } from "./thingMoves";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
@@ -67,7 +70,7 @@ function flock(name: string, count: number): IStagedCase {
         statements: [
           ...row.flatMap(({ id }, index) => thingMoves({
             thing: birds[id]!.animal, lasts: 5,
-            ...(index === 0 ? { faces: "leans", marks: way.map((mark) => scaled(mark, size)) } : { marks: [{ at: 0 }] }),
+            ...(index === 0 ? { faces: "leans", marks: way.map((mark) => scaled(mark, size)) } : { marks: null }),
             beats: [{ joints: FLAP, period: 0.24 + 0.01 * index, ahead: index * 0.37 }],
           })),
           AutoMovieMotionTravel.follow({ id: "flock follows", location: here(), from: STAGE_START, leader: levelOf(leader), members: [first!, ...others], lasts: null }),
@@ -90,10 +93,15 @@ const WINGED: Readonly<Record<string, Winged>> = {
 };
 
 const CRAFTS = {
-  aircraft: () => placeModel({ declaration: AutoMovieArchetypeAircraft.create({ id: "craft", ...AIRCRAFT_FORM }, 1), at: ORIGIN }),
-  helicopter: () => placeModel({ declaration: AutoMovieArchetypeHelicopter.create({ id: "craft", ...HELICOPTER_FORM }, 1), at: ORIGIN }),
-  spacecraft: () => placeModel({ declaration: AutoMovieArchetypeSpacecraft.create({ id: "craft", length: 8, width: 4, cabinHeight: 2.75, hatchWidth: 1.4, hatchHeight: 2.1, walkwayLength: 3, walkway: false }, 18), at: ORIGIN }),
+  aircraft: () => craftOf(AutoMovieArchetypeAircraft.part({ form: AIRCRAFT_FORM })),
+  helicopter: () => craftOf(AutoMovieArchetypeHelicopter.part({ form: HELICOPTER_FORM })),
+  spacecraft: () => craftOf(AutoMovieArchetypeSpacecraft.part({ length: 8, width: 4, cabinHeight: 2.75, hatchWidth: 1.4, hatchHeight: 2.1, walkwayLength: 3, walkway: false })),
 } as const;
+
+/** The one machine of a case, which stands at the origin until it moves. */
+function craftOf(part: IAutoMoviePart): IPlacedModel {
+  return placeModel({ declaration: partModel("craft", part), at: ORIGIN });
+}
 
 /** Turns of a part in a minute, in degrees per second. */
 function rpm(turns: number): number {

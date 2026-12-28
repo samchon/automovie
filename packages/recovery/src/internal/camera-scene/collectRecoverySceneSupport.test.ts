@@ -4,7 +4,7 @@ import type {
   IAutoMovieRecoveryLinkedTrack,
   IAutoMovieRecoveryMapLandmark,
   IAutoMovieRecoverySceneCandidate,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { collectRecoverySceneSupport } from "./collectRecoverySceneSupport";
 

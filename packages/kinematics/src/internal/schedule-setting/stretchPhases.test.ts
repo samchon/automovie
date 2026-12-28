@@ -507,4 +507,85 @@ describe("stretchPhases indexing and disjoint phase pruning", (): void => {
     assert.equal(zeroGravity.schedule.seconds[floating[0]!.bound.to], 0.9);
     assert.equal(floating[0]!.bound.least, 0.8);
   });
+
+  test("a nonzero start rate blocks phase scaling for opening-span acceleration misses", (): void => {
+    const build = (rate: number): ITimed => {
+      const staging: IAutoMovieStaging = {
+        ...TRIAL_SETTING,
+        id: "start-rate-stretch",
+        end: atMoment("end"),
+        bodies: [
+          placeBody(
+            "a",
+            TWO_LEGGED_RIG,
+            {
+              place: { ...TRIAL_ORIGIN, position: { x: 0, y: 0.9, z: 0 } },
+              values: [{ of: "left-shank", value: 0, rate }],
+            },
+            true,
+          ),
+        ],
+        statements: [
+          momentAt("begin", 0),
+          momentAt("mid", 1),
+          momentAt("end", 2),
+          {
+            type: "base",
+            id: "lift",
+            body: "a",
+            during: spanOf(atMoment("begin"), atMoment("end")),
+            pace: { type: "keyed" },
+            keys: [
+              { at: atMoment("begin"), values: [{ of: "left-shank", value: 0 }] },
+              { at: atMoment("mid"), values: [{ of: "left-shank", value: 30 }] },
+              { at: atMoment("end"), values: [{ of: "left-shank", value: 60 }] },
+            ],
+          },
+        ],
+      };
+      const passes: IPasses = bindPasses();
+      const declared = valueOf(
+        readDeclaration({
+          passes,
+          staging,
+          rig: () => {
+            throw new Error("Inline.");
+          },
+        }),
+      );
+      return valueOf(setTimes({ passes, ...declared, ways: [], state: EMPTY }));
+    };
+
+    const accelMiss = (
+      start: number,
+      end: number,
+    ): AutoMovieKinematicsBaseChecking.IViolation => ({
+      of: {
+        type: "limit",
+        body: "a",
+        part: "left-shank",
+        field: "acceleration",
+        limit: { value: 100, unit: "deg/s2" },
+      },
+      statement: -1,
+      bodies: Int32Array.of(0),
+      interval: { start, end },
+      worst: start,
+      remains: { value: 300, unit: "deg/s2" },
+      certain: 300,
+    });
+
+    const moving: ITimed = build(40);
+    // Opening span [0, 1] touches birth with nonzero start rate -> non-monotonic, no phase stretch.
+    assert.deepEqual(stretchPhases(moving, [accelMiss(0.2, 0.5)], 0.001), []);
+    // Positive control 1: later span [1, 2] does not touch birth, so it still stretches.
+    const later = stretchPhases(moving, [accelMiss(1.2, 1.5)], 0.001);
+    assert.equal(later.length, 1);
+    assert.equal(later[0]!.bound.least, 2);
+    // Positive control 2: zero start rate allows opening span [0, 1] to stretch.
+    const still: ITimed = build(0);
+    const opening = stretchPhases(still, [accelMiss(0.2, 0.5)], 0.001);
+    assert.equal(opening.length, 1);
+    assert.equal(opening[0]!.bound.least, 2);
+  });
 });

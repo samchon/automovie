@@ -1,4 +1,4 @@
-import type { IAutoMovieNumberSum } from "../number/IAutoMovieNumberSum";
+import type { IAutoMovieStagingNumber } from "../number/IAutoMovieStagingNumber";
 
 /** The begin or the end of a statement that lasts. */
 export interface IAutoMovieInstantEdge {
@@ -19,7 +19,7 @@ export interface IAutoMovieInstantEdge {
   readonly side: "begin" | "end";
 
   /** Seconds after it, negative for before. Absent, 0. */
-  readonly offset?: number | IAutoMovieNumberSum;
+  readonly offset?: IAutoMovieStagingNumber;
 
   /**
    * Pass of the cycle that owns the statement, as on a named instant.

@@ -1,3 +1,5 @@
+import type { IAutoMovieResolvedStatement } from "@automovie/interface";
+
 import type { ITimed } from "../leg-solving/ITimed";
 import { addressKey } from "../staging-reading/addressKey";
 
@@ -14,25 +16,30 @@ export function holdSunk(
 ): ITimed {
   if (sunk.size === 0) return timed;
   const { staging } = timed;
+  let next: IAutoMovieResolvedStatement[] | null = null;
+  for (let i = 0; i < staging.statements.length; ++i) {
+    const one = staging.statements[i]!;
+    if (one.statement.type !== "relation") continue;
+    const depth: number | undefined = sunk.get(addressKey(one.address));
+    if (depth === undefined) continue;
+    if (next === null) next = staging.statements.slice();
+    next[i] = {
+      ...one,
+      statement: {
+        ...one.statement,
+        hold: {
+          ...one.statement.hold,
+          y: { type: "held", value: -depth },
+        },
+      },
+    };
+  }
+  if (next === null) return timed;
   return {
     ...timed,
     staging: {
       ...staging,
-      statements: staging.statements.map((one) => {
-        const depth: number | undefined = sunk.get(addressKey(one.address));
-        return depth === undefined || one.statement.type !== "relation"
-          ? one
-          : {
-              ...one,
-              statement: {
-                ...one.statement,
-                hold: {
-                  ...one.statement.hold,
-                  y: { type: "held", value: -depth },
-                },
-              },
-            };
-      }),
+      statements: next,
     },
   };
 }

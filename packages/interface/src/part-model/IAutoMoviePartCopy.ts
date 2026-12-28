@@ -1,4 +1,4 @@
-import type { IAutoMoviePartFrame } from "./IAutoMoviePartFrame";
+import type { IAutoMoviePartDeclaredFrame } from "./IAutoMoviePartDeclaredFrame";
 
 /**
  * One keyed occurrence of a repeated use.
@@ -16,7 +16,7 @@ export interface IAutoMoviePartCopy {
    * Its frame relative to the use, for a copy that no join places. Absent, a join places
    * it. A copy with both is in conflict.
    */
-  readonly frame?: IAutoMoviePartFrame;
+  readonly frame?: IAutoMoviePartDeclaredFrame;
 
   /** Visual detail of this copy. */
   readonly detail?: "low" | "high";

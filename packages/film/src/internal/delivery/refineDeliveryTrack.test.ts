@@ -15,6 +15,7 @@ function track(keys: readonly (readonly [number, number])[]): IDeliveryTrack {
       times: keys.map(([t]: readonly [number, number]): number => t) },
     width: 1,
     metric: "weight",
+    measure: "component",
     keys: new Map(keys.map(([t, v]: readonly [number, number]): [number, number[]] => [t, [v]])),
   };
 }

@@ -1,4 +1,4 @@
-import { AutoMovieFilmFrameClock } from "@automovie/film";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import type {
   IAutoMovieExportError,
@@ -28,7 +28,7 @@ function settle(change: Partial<IAutoMovieExportSource.IShot>, scene: string = "
 } {
   const errors: IAutoMovieExportError[] = [];
   const catalog: IExportCatalog = {
-    compiler: (() => ({ film: { clock: new AutoMovieFilmFrameClock() } })) as unknown as IExportCatalog["compiler"],
+    compiler: new AutoMovieCompiler(),
     models: new Map(), resources: new Map(), appearances: new Map(),
     scenes: new Map([
       ["stage", stage("stage", [{
@@ -38,7 +38,7 @@ function settle(change: Partial<IAutoMovieExportSource.IShot>, scene: string = "
       ["bare", stage("bare", [])],
     ]),
     clips: new Map([["run", { id: "run", duration: 1, channels: [], sample: (): number[][] => [] }],
-      ["blink", { id: "blink", duration: 1 / 24, channels: [], sample: (): number[][] => [] }]]),
+      ["blink", { id: "blink", duration: 1 / 24, channels: [], sample: (time: number): number[][] => [[time]] }]]),
   };
   const shots: IGltfShotSource[] = settleGltfShots([{
     start: 0, end: 3, scene,
@@ -79,10 +79,12 @@ describe("settleGltfShots", (): void => {
       assert.equal(Reflect.get(shot.segment.binding, key), value, key);
   });
 
-  test("prolongs a clip that ends inside the shot", (): void => {
+  test("prolongs a clip that ends inside the shot by its last value", (): void => {
     const { shot, told, catalog } = settle({ clip: "blink" });
     assert.deepEqual(told, [["interval", 0]]);
     assert.equal(shot.segment.binding.clip, "blink");
-    assert.equal(catalog.clips.get("blink")!.duration, shot.last);
+    const held: IAutoMovieExportSource.IClip = catalog.clips.get("blink")!;
+    assert.equal(held.duration, shot.last);
+    assert.deepEqual(held.sample!(shot.last, "at"), [[1 / 24]]);
   });
 });

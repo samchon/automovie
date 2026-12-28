@@ -3,6 +3,8 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { SHRUB_BANDS } from "../../internal/plant-geometry/SHRUB_BANDS";
@@ -10,7 +12,9 @@ import { SHRUB_COLORS } from "../../internal/plant-geometry/SHRUB_COLORS";
 import { SHRUB_PROPORTIONS } from "../../internal/plant-geometry/SHRUB_PROPORTIONS";
 import { SHRUB_UNITS } from "../../internal/plant-geometry/SHRUB_UNITS";
 import { createShrub } from "../../internal/plant-geometry/createShrub";
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
+import { declareShrubPart } from "../../internal/nature-parts/declareShrubPart";
 
 /** Constructs a rounded shrub whose main stems bend in the wind. */
 export namespace AutoMovieArchetypeShrub {
@@ -110,4 +114,40 @@ export namespace AutoMovieArchetypeShrub {
   /** Common boxwood's bands, with their sources. */
   export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     SHRUB_BANDS;
+
+  /** Parameters for the pure declarative shrub part template. */
+  export interface IPartParams {
+    readonly height?: PartMeasure;
+    readonly width?: PartMeasure;
+
+    /** What differs from {@link FORM}. */
+    readonly form?: Readonly<Partial<IForm>>;
+
+    /** Kilograms; the middle of its band when absent. */
+    readonly massKg?: PartMeasure;
+
+    /** Material of the stems. */
+    readonly material?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Surface of the first stem in high detail. */
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /**
+   * Declare a shrub as one part that stands on its `base`.
+   *
+   * A size without a figure is the middle of its band. Each `stem<k>` leans on its own hinge at
+   * the ground with its sector of the crown, in degrees about the model's `+X`, so a positive
+   * turn takes all of them toward `+Z`. The sectors are rigid and part from each other as the
+   * stems lean; {@link create} draws one crown that bends over them. The port `stem<k>Heart`
+   * is a stem's end in the crown.
+   *
+   * @param params The sizes, the form and the mass.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareShrubPart(params);
+  }
 }

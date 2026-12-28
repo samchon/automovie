@@ -33,6 +33,7 @@ import { deriveHumanJawRig } from "../skin-rig/deriveHumanJawRig";
 import { humanJawConstraint } from "../skin-rig/humanJawConstraint";
 import type { IHumanJawJoint } from "./IHumanJawJoint";
 import { humanFinding } from "./humanFinding";
+import type { IHumanHeadLayout } from "./installHumanHeadLayout";
 import { readHumanSkinJoints } from "./readHumanSkinJoints";
 
 /**
@@ -52,6 +53,7 @@ export function humanJawJoint(
   },
   producer: string,
   factories?: IAutoMovieHumanPartFactories,
+  readLayout?: IHumanHeadLayout.Read,
 ): IAutoMovieResult<IHumanJawJoint, ReturnType<typeof humanFinding>, null> {
   const read: ReturnType<typeof readHumanSkinJoints> = readHumanSkinJoints(
     bind,
@@ -75,35 +77,53 @@ export function humanJawJoint(
     const profiles: IAutoMovieConstructionDiagnostic[] = [];
     const selections: NonNullable<Parameters<typeof prepareHumanFeatures>[0]> = parameters.design?.parts?.features ??
       [];
-    const features: ReturnType<typeof prepareHumanFeatures> = prepareHumanFeatures(
-      selections,
-      factories,
-      joints,
-      measures,
-      head,
-      1000 * construction.accuracy,
-      profiles,
-    );
     const sections: readonly IAutoMovieHumanParts.ISection[] = parameters.design?.parts?.sections?.filter(
       ({ region }) => HUMAN_SECTION_PARTS[region] === "trunk",
     ) ?? [];
     const sectionNotes: IAutoMovieConstructionDiagnostic[] = [];
-    const trunk: IHumanLimbForm | undefined = sections.length
-      ? prepareHumanSections(joints, measures, undefined, sections, factories, 1000 * construction.accuracy, sectionNotes).left.trunk
-      : undefined;
-    const floor: ReturnType<typeof floorHumanChin> = floorHumanChin(
-      readHumanJoint(joints, "leftEye"),
-      measures,
-      head,
-    );
-    const laid: IHumanHead = layHumanHead(
-      joints,
-      measures,
-      head,
-      layHumanTrunk(joints, measures, [], trunk, floor).neck,
-      notes,
-      prepareHumanHeadForm(features),
-    );
+    let features: ReturnType<typeof prepareHumanFeatures>;
+    let laid: IHumanHead;
+    if (readLayout !== undefined) {
+      const shared: IHumanHeadLayout = readLayout({
+        joints,
+        measures,
+        head,
+        accuracyMm: 1000 * construction.accuracy,
+        ...(selections.length ? { features: selections } : {}),
+        ...(sections.length ? { trunkSections: sections } : {}),
+      });
+      features = shared.features;
+      profiles.push(...shared.featureNotes);
+      sectionNotes.push(...shared.sectionNotes);
+      notes.push(...shared.headNotes);
+      laid = shared.head;
+    } else {
+      features = prepareHumanFeatures(
+        selections,
+        factories,
+        joints,
+        measures,
+        head,
+        1000 * construction.accuracy,
+        profiles,
+      );
+      const trunk: IHumanLimbForm | undefined = sections.length
+        ? prepareHumanSections(joints, measures, undefined, sections, factories, 1000 * construction.accuracy, sectionNotes).left.trunk
+        : undefined;
+      const floor: ReturnType<typeof floorHumanChin> = floorHumanChin(
+        readHumanJoint(joints, "leftEye"),
+        measures,
+        head,
+      );
+      laid = layHumanHead(
+        joints,
+        measures,
+        head,
+        layHumanTrunk(joints, measures, [], trunk, floor).neck,
+        notes,
+        prepareHumanHeadForm(features),
+      );
+    }
     const { stomion, landmarks: { labraleSuperius } } = laid;
     const accuracy: number = humanMouthAccuracy(construction.accuracy);
     const sex: number = humanBodyAnatomySexOf(parameters) === "female" ? 1 : -1;

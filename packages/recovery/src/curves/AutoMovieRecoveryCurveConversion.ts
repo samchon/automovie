@@ -1,10 +1,12 @@
 import type {
+  IAutoMovieCubicBezierCurve64,
+} from "@automovie/interface";
+import type {
   AutoMovieRecoveryCurveData,
   AutoMovieRecoveryCurveFormat,
-  IAutoMovieCubicBezierCurve64,
   IAutoMovieRecoveryCurveBundle,
   IAutoMovieRecoveryHermiteCurve,
-} from "@automovie/interface";
+} from "../internal/contracts";
 
 import { convertRecoveryCurve } from "../internal/curve-conversion/convertRecoveryCurve";
 import {

@@ -1,6 +1,6 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { test, vi } from "vitest";
+import { test } from "vitest";
 
 import { AutoMovieKinematicsEasedStep } from "../../services/AutoMovieKinematicsEasedStep";
 import { seeFrame } from "../frame-moving/seeFrame";
@@ -8,6 +8,7 @@ import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { layBase } from "../root-carrying/layBase";
 import { acceptStaged } from "../test/acceptStaged";
+import { countEasedSteps } from "../test/countEasedSteps";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createReachRig } from "../test/trial/createReachRig";
@@ -44,41 +45,39 @@ function withRun(work: (timed: ITimed, pieces: IMovement["pieces"], run: IStraig
 }
 
 test("the line joins both ends with their own speeds and asks one step for its time and one for each second", () => {
-  const shape = vi.spyOn(AutoMovieKinematicsEasedStep, "shape");
-  try {
-    withRun((timed, pieces, run) => {
-      const { statement, time } = run;
-      const of = (shapeStep: typeof timed.passes.shapeStep) =>
-        acceptStaged(straightLine({ ...timed, passes: { ...timed.passes, shapeStep } }, pieces, run, END));
-      shape.mockClear();
-      const other = of((props) => shape(props));
-      assert.equal(shape.mock.calls.length, 1, "the step that is met tells the speed at the target");
-      const own = of(AutoMovieKinematicsEasedStep.shape);
-      const seconds = [0, 1e-6, 0.3, 1, 1.7, END - 1e-6, END];
-      const drawn = seconds.map((second) => acceptStaged(own.at(second)));
-      assert.equal(shape.mock.calls.length, 1, "the service prepares its peak once");
-      for (const [index, second] of seconds.entries()) {
-        const wanted = acceptStaged(other.at(second));
-        // The start itself is at rest and needs no step.
-        assert.equal(shape.mock.calls.length, 1 + index);
-        for (const key of ["original", "place"] as const)
-          for (const axis of ["x", "y", "z"] as const)
-            assert.ok(Object.is(drawn[index]![key][axis], wanted[key][axis]), `${key}.${axis} at ${second} s with ${JSON.stringify(time)}`);
-        assert.ok(Object.is(drawn[index]!.beside(V.scale(wanted.place, 1.1)), wanted.beside(V.scale(wanted.place, 1.1))));
-      }
-
-      // The line has the place and the speed of the frame at each end, whatever the step has there.
-      for (const [second, inside, side] of [[START, 1, "right"], [END, 5, "left"]] as const) {
-        const seen = acceptStaged(seeFrame(timed, pieces, statement, second, side));
-        const [end, beside] = [drawn[seconds.indexOf(second)]!, drawn[inside]!];
-        assert.ok(V.distance(end.place, seen.place) <= 1e-12, `place at ${second} s with ${JSON.stringify(time)}`);
-        const speed = V.scale(V.subtract(beside.place, end.place), 1 / (seconds[inside]! - second));
-        assert.ok(V.distance(speed, seen.rate) <= 1e-4, `${JSON.stringify({ time, second, speed, rate: seen.rate })}`);
-      }
+  const { shape } = AutoMovieKinematicsEasedStep;
+  withRun((timed, pieces, run) => {
+    const { statement, time } = run;
+    const of = (shapeStep: typeof timed.passes.shapeStep) =>
+      acceptStaged(straightLine({ ...timed, passes: { ...timed.passes, shapeStep } }, pieces, run, END));
+    let asked: number = 0;
+    const other = of((props) => { asked += 1; return shape(props); });
+    assert.equal(asked, 1, "the step that is met tells the speed at the target");
+    const seconds = [0, 1e-6, 0.3, 1, 1.7, END - 1e-6, END];
+    const { value: drawn, steps } = countEasedSteps(time.peak, () => {
+      const own = of(shape);
+      return seconds.map((second) => acceptStaged(own.at(second)));
     });
-  } finally {
-    shape.mockRestore();
-  }
+    assert.equal(steps, 1, "the service prepares its peak once");
+    for (const [index, second] of seconds.entries()) {
+      const wanted = acceptStaged(other.at(second));
+      // The start itself is at rest and needs no step.
+      assert.equal(asked, 1 + index);
+      for (const key of ["original", "place"] as const)
+        for (const axis of ["x", "y", "z"] as const)
+          assert.ok(Object.is(drawn[index]![key][axis], wanted[key][axis]), `${key}.${axis} at ${second} s with ${JSON.stringify(time)}`);
+      assert.ok(Object.is(drawn[index]!.beside(V.scale(wanted.place, 1.1)), wanted.beside(V.scale(wanted.place, 1.1))));
+    }
+
+    // The line has the place and the speed of the frame at each end, whatever the step has there.
+    for (const [second, inside, side] of [[START, 1, "right"], [END, 5, "left"]] as const) {
+      const seen = acceptStaged(seeFrame(timed, pieces, statement, second, side));
+      const [end, beside] = [drawn[seconds.indexOf(second)]!, drawn[inside]!];
+      assert.ok(V.distance(end.place, seen.place) <= 1e-12, `place at ${second} s with ${JSON.stringify(time)}`);
+      const speed = V.scale(V.subtract(beside.place, end.place), 1 / (seconds[inside]! - second));
+      assert.ok(V.distance(speed, seen.rate) <= 1e-4, `${JSON.stringify({ time, second, speed, rate: seen.rate })}`);
+    }
+  });
 });
 
 test("a run that sets off at its target has no line and no speed of its own", () => {

@@ -2,7 +2,7 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryMapLocalCurvature,
   IAutoMovieRecoveryMapPose,
-} from "@automovie/interface";
+} from "../contracts";
 
 import type { IRecoveryMapPointCoordinates } from "./IRecoveryMapPointCoordinates";
 import type { IRecoveryMapProjectionChart } from "./IRecoveryMapProjectionChart";

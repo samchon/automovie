@@ -3,8 +3,10 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import { declareAtmPart } from "../../../internal/architecture-parts/declareAtmPart";
 import { ATM_BUILD } from "../../../internal/cabinet-and-appliance/ATM_BUILD";
 import { ATM_COLORS } from "../../../internal/cabinet-and-appliance/ATM_COLORS";
 import { MACHINE_UNITS } from "../../../internal/cabinet-and-appliance/MACHINE_UNITS";
@@ -249,4 +251,29 @@ export namespace AutoMovieArchetypeAtm {
 
   /** Reference empty mass in kilograms. */
   export const REFERENCE = { mass: 325 } as const;
+
+  /** Parameters for declaring a cash machine as a reusable part. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** `"published"` (default) uses NCR installation sizes; `"specimen"` takes authored cabinet dimensions. */
+    readonly sizes?: "published" | "specimen";
+
+    /** Component overrides over {@link BUILD}. */
+    readonly build?: Partial<IBuild>;
+
+    /** Colors in place of {@link COLORS}, `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a cash machine as a reusable part exposing `front`, `side`, `face`, `cardReader`,
+   * `cash`, `receipt` sites and independent keypad button controls (`key0`..`key9`, `keyCancel`,
+   * `keyClear`, `keyEnter`).
+   * Supports `detail: "low"` and `detail: "high"` (sheet cabinet/shelf, glazed screen and dished keycaps) on its use.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareAtmPart(params);
+  }
 }

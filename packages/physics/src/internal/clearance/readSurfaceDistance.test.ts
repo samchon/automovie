@@ -517,6 +517,89 @@ describe("readSurfaceDistance closed-surface face and edge cuts", (): void => {
     assert.ok(Math.abs(depthsBtoA[0]! - depthsBtoA[1]!) < 1e-12, `order mismatch B->A: ${depthsBtoA}`);
   });
 
+  test.each([32, 64, 128])("asks for the side of a surface once for each part that hangs together: %i sides", (sides): void => {
+    const stick = (id: string, radius: number, x: number, z: number): IAutoMovieRigSolidMesh => {
+      const { positions, ...rest } = closedCylinder(radius, 0.05, sides);
+      return { ...rest, id, positions: Float64Array.from(positions, (value, at) => value + [x, 0, z][at % 3]!) };
+    };
+    const place = (solid: IAutoMovieRigSolidMesh): IClearanceSurface => {
+      const prepared = AutoMoviePhysicsClearancePreparing.prepare({ links: [{ parent: -1, line: null, solids: [solid] }] });
+      assert.ok(prepared.success);
+      return gatherClearanceSolids(prepared.value, 0, 1e-4)[0] as IClearanceSurface;
+    };
+    let rays: number = 0;
+    const wall: IClearanceSurface = place(stick("wall", 0.2, 0, 0));
+    const counted: IClearanceSurface = {
+      ...wall,
+      holds: (...given): boolean => {
+        ++rays;
+        return wall.holds(...given);
+      },
+    };
+    const places: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1);
+    const read = (x: number, z: number): number => {
+      rays = 0;
+      const thin: IClearanceSurface = place(stick("thin", 0.01, x, z));
+      const out = createClearanceReadout();
+      const isNear: boolean = readSurfaceDistance("apart", thin, 0, counted, 7, places, 0.1, createClearanceWorkspace([thin, counted]), out);
+      assert.equal(isNear, true);
+      return out.far;
+    };
+    // The stick stands 0.03 m beside the wall, where the box of the wall holds none of its corners.
+    const beside: number = read(0.24, 0);
+    assert.ok(Math.abs(beside - 0.03) < 0.002, `${beside}`);
+    assert.equal(rays, 0);
+    // On the diagonal the box of the wall holds the whole stick, so only a ray tells on which side it stands.
+    const diagonal: number = read(0.165, 0.165);
+    assert.ok(Math.abs(diagonal - (0.165 * Math.SQRT2 - 0.21)) < 0.002, `${diagonal}`);
+    assert.ok(rays >= 1 && rays <= 2, `${rays} rays for one part`);
+  });
+
+  test("the depth of a cut is refined no further than it is asked", (): void => {
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [{ parent: -1, line: null, solids: [closedUnitBoxTopAtZero()] }],
+    });
+    assert.ok(prepared.success);
+    const solids = gatherClearanceSolids(prepared.value, 0, 1e-4);
+    const surface: IClearanceSurface = solids[0] as IClearanceSurface;
+    let rays: number = 0;
+    const counted: IClearanceSurface = {
+      ...surface,
+      holds: (...given): boolean => {
+        ++rays;
+        return surface.holds(...given);
+      },
+    };
+    const places: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1);
+    // Cuts over an edge as above, 3 mm and 5 um deep.
+    const [deepCut, thinCut] = [0.474, 0.47999].map((x): IClearanceConvex => ({
+      type: "convex",
+      solid: TRIANGLE_SOLID,
+      corners: packTriangle(Float64Array.of(x, 0, 0.02, x + 0.1, 0, -0.08, 0.56, 0.06, 0.04), 0),
+      spread: 0,
+    })) as [IClearanceConvex, IClearanceConvex];
+    const read = (tri: IClearanceConvex, tolerance?: number): readonly [number, number] => {
+      rays = 0;
+      const out = createClearanceReadout();
+      assert.ok(readSurfaceDistance("apart", tri, 0, counted, 7, places, 0.05, createClearanceWorkspace(solids), out, {
+        refineNear: false, ...(tolerance !== undefined && { tolerance }),
+      }));
+      return [out.far, rays];
+    };
+    for (const tri of [deepCut, thinCut]) {
+      const [deep, all] = read(tri);
+      let least: number = all;
+      for (const tolerance of [1e-5, 1e-4, 1e-3]) {
+        const [far, some] = read(tri, tolerance);
+        assert.ok(far >= deep && far <= deep + tolerance, `${far} instead of ${deep} within ${tolerance}`);
+        assert.ok(some <= least, `${some} rays at ${tolerance} m and ${least} at a finer one`);
+        least = some;
+      }
+      // A cut thinner than what is asked is not bracketed down to its own width.
+      if (tri === thinCut) assert.ok(least <= all - 5, `${least} rays of ${all}`);
+    }
+  });
+
   test("outsideProven skips ray-parity holds on non-cutting triangles and refineNear=false skips moveOut with bit-exact witness parity", (): void => {
     const places: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1);
     const prepared = AutoMoviePhysicsClearancePreparing.prepare({

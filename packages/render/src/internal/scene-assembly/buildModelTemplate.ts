@@ -39,6 +39,7 @@ import { createSkinSlopes } from "./createSkinSlopes";
 import { listDrivenMorphTargets } from "./listDrivenMorphTargets";
 import { listRigOverlaps } from "./listRigOverlaps";
 import { normalizeGeometrySkinWeights } from "./normalizeGeometrySkinWeights";
+import { readModelBody } from "./readModelBody";
 import { readRigRest } from "./readRigRest";
 import { readSkinRest } from "./readSkinRest";
 import { readSparseMorphLayout } from "./readSparseMorphLayout";
@@ -289,6 +290,7 @@ export function buildModelTemplate(
     geometryFindings,
     morphBytes,
     overlaps: listRigOverlaps(model, parts),
+    body: readModelBody(model, rest, parts),
     skins: prepareSkins(model),
   };
 }

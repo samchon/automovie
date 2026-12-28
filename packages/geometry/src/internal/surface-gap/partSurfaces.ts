@@ -3,12 +3,15 @@ import { SAME_DIRECTION } from "../shape-separation/SAME_DIRECTION";
 import type { ISurfaceGap } from "./ISurfaceGap";
 import type { ISurfaceGapBody } from "./ISurfaceGapBody";
 import type { ISurfaceGapWorkspace } from "./ISurfaceGapWorkspace";
+import { advanceSurface } from "./advanceSurface";
 import { findNearestSurfaces } from "./findNearestSurfaces";
 import { gatherNearestSurfaces } from "./gatherNearestSurfaces";
 import { holdsSurface } from "./holdsSurface";
 import { keepSurfaceExit } from "./keepSurfaceExit";
 import { leastShift } from "./leastShift";
 import { reachSurface } from "./reachSurface";
+import { relatePlaced } from "./relatePlaced";
+import { sinkSurfaceFloors } from "./sinkSurfaceFloors";
 import { walkSurfaces } from "./walkSurfaces";
 
 /**
@@ -19,13 +22,17 @@ import { walkSurfaces } from "./walkSurfaces";
  * begins at the shortest ways out over the parts that cut each other. From there the nearest place gives a
  * plane that the shift may go up to, and the shortest shift behind the last such planes is tried next
  * (sequential linearization of the distance, as Schulman 2014 uses it for motion). Where that one is
- * not free the shift goes half the way toward it, until it is.
+ * not free, A goes toward it until a pair of parts is in the way, whose plane then holds the shift back
+ * like the others.
  *
  * Reads `work.placed` and leaves it as it was.
+ *
+ * @param distance What {@link findNearestSurfaces} has just told of them.
  */
 export function partSurfaces(
   a: ISurfaceGapBody,
   b: ISurfaceGapBody,
+  distance: number,
   work: ISurfaceGapWorkspace,
   out: ISurfaceGap,
 ): void {
@@ -54,6 +61,15 @@ export function partSurfaces(
     least.set(free);
   }
 
+  // The depth is read where the way back is closed, and not from a plane that A may leave beside it.
+  move(least);
+  trial.fill(0);
+  aim(least, trial);
+  const back: number = advanceSurface(a, b, shortest, rest, still, work);
+  if (back < shortest) {
+    for (let k: number = 0; k < 3; ++k) least[k]! += back * work.course[k]!;
+    shortest -= back;
+  }
   move(least);
   gatherNearestSurfaces(a, b, findNearestSurfaces(a, b, Infinity, work), work);
   const { normal: { x: nx, y: ny, z: nz }, pointA } = best;
@@ -89,7 +105,9 @@ export function partSurfaces(
   /** The ways out over all parts that cut each other, over the wall that is nearest to what is held, and away from the middle. */
   function listExits(): void {
     exits.length = 0;
-    const nearest: number = findNearestSurfaces(a, b, Infinity, work);
+    const nearest: number = distance < Infinity
+      ? distance
+      : findNearestSurfaces(a, b, Infinity, work);
     if (nearest <= 0) {
       work.mode = "exits";
       work.limit = Number.EPSILON * (size + between);
@@ -174,21 +192,47 @@ export function partSurfaces(
     );
   }
 
-  /** Go along a direction until A is free, twice as far each time. Returns whether it is. */
+  /**
+   * Go along a direction until A is free. Returns whether it is.
+   *
+   * Beyond the reach of both boxes it surely is. Up to there the way at least doubles, and a short one
+   * grows to the geometric middle between itself and that reach.
+   */
   function leave(way: number, x: number, y: number, z: number): boolean {
-    for (let far: number = way;; far *= 2) {
+    placed.set(asked);
+    relatePlaced(placed, work.relative);
+    sinkSurfaceFloors(a, b, work);
+    const sure: number = rest + reachSurface(b, 1, work, x, y, z) + reachSurface(a, 0, work, -x, -y, -z);
+    // Extreme sizes overflow binary64.
+    if (way <= 0 || sure === Infinity) return false;
+    let far: number = Math.min(way, sure);
+    while (true) {
       free[0] = far * x;
       free[1] = far * y;
       free[2] = far * z;
       if (isFree(free)) return true;
-      if (far > 4 * (size + between)) return false;
+      if (far >= sure) return false;
+      far = Math.min(sure, Math.max(2 * far, Math.sqrt(far * sure)));
     }
+  }
+
+  /** Point `work.course` from one shift to another. Returns the metres between them. */
+  function aim(from: Float64Array, to: Float64Array): number {
+    const { course } = work;
+    for (let k: number = 0; k < 3; ++k) course[k] = to[k]! - from[k]!;
+    const way: number = lengthOf(course);
+    for (let k: number = 0; k < 3; ++k) course[k]! /= way;
+    return way;
   }
 
   /** Shorten the shift in `free` as far as the surfaces let it. At the begin `work.best` belongs to it. */
   function shorten(): void {
     let count: number = 0;
     let next: number = 0;
+    // Metres that A keeps from B at `free`, as far as they were measured there.
+    let room: number = best.distance;
+    // How often in a row the way was held back at once.
+    let held: number = 0;
     for (let iter: number = 0; iter < MAX_SHORTEN_ITERATIONS; ++iter) {
       const { normal: { x: nx, y: ny, z: nz }, distance } = best;
       const at: number = 4 * next;
@@ -216,32 +260,38 @@ export function partSurfaces(
         }
       if (
         !leastShift(planes, count, still, trial) ||
-        !(lengthOf(trial) < lengthOf(free) - still)
+        // Behind these planes no shift is shorter than one that is known already.
+        lengthOf(trial) >= Math.min(lengthOf(free) - rest, shortest + LEVEL * size)
       )
         return;
-      let freed: boolean = false;
-      for (let bisect: number = 0; bisect < MAX_BISECT_ITERATIONS; ++bisect) {
-        if (isFree(trial)) {
-          freed = true;
-          break;
-        }
-        let way: number = 0;
-        for (let k: number = 0; k < 3; ++k) {
-          way = Math.max(way, Math.abs(trial[k]! - free[k]!));
-          trial[k] = (trial[k]! + free[k]!) / 2;
-        }
-        if (way <= still) return;
+      const way: number = aim(free, trial);
+      // What lies in the other surface cannot change before the two have met.
+      if (isFree(trial, way < room)) {
+        free.set(trial);
+        room = best.distance;
+        held = 0;
+        continue;
       }
-      if (!freed) return;
-      free.set(trial);
+      move(free);
+      const gone: number = advanceSurface(a, b, way, HELD * rest, still, work);
+      if (gone >= way) return;
+      for (let k: number = 0; k < 3; ++k) free[k]! += gone * work.course[k]!;
+      room = 0;
+      held = gone > rest ? 0 : held + 1;
+      if (held > PLANES) return;
     }
   }
 
-  /** Whether the surfaces are apart when A is shifted, and neither holds the other. Only then `work.best` is the nearest pair. */
-  function isFree(shift: Float64Array): boolean {
+  /**
+   * Whether the surfaces are apart when A is shifted, and neither holds the other. Only then `work.best`
+   * is the nearest pair.
+   *
+   * @param joined Whether A has come there from a free place without a touch, so that nothing is held.
+   */
+  function isFree(shift: Float64Array, joined: boolean = false): boolean {
     move(shift);
     return findNearestSurfaces(a, b, Infinity, work, rest / 2) > rest / 2 &&
-      !holdsSurface(a, b, work);
+      (joined || !holdsSurface(a, b, work));
   }
   function move(shift: Float64Array): void {
     for (let k: number = 0; k < 3; ++k) placed[k] = asked[k]! + shift[k]!;
@@ -262,9 +312,15 @@ export function partSurfaces(
     );
   }
 }
-/** Share of the size at which two parted surfaces are held apart while the shift is sought, so that their normal is clear of rounding. */
+/**
+ * Share of the size at which two parted surfaces are held apart while the shift is sought, so that their
+ * normal is clear of rounding. It is the tolerance of the whole search: a shift that could be shortened by
+ * less is not shortened further.
+ */
 const REST: number = 1e-7;
-/** Share of the size below which a shift is not shortened further. */
+/** Share of the rest that A keeps on its way to a shorter shift, between the rest and the half that counts as free. */
+const HELD: number = 5 / 8;
+/** Share of the size by which rounding may pass a plane. */
 const STILL: number = 1e-10;
 /** Share of the size within which two ways out are as short. */
 const LEVEL: number = 1e-8;
@@ -274,6 +330,3 @@ const PLANES: number = 3;
 
 /** Deterministic cap on sequential linearization steps in `shorten`. */
 const MAX_SHORTEN_ITERATIONS: number = 128;
-
-/** Deterministic cap on bisection halvings per shortening step. */
-const MAX_BISECT_ITERATIONS: number = 64;

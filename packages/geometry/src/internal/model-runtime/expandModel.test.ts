@@ -43,6 +43,14 @@ test("copies the rest of a model beside a repeat that cannot be read", (): void 
   assert.deepEqual(path(model.sites[0]!), ["sites", 0]);
 });
 
+test("a model stands on every copy of a repeated part that it names", (): void => {
+  const { model } = expandModel({
+    ...BASE, stands: ["post", "floor"], parts: [POST, { ...POST, id: "floor" }, { ...POST, id: "tail" }],
+    repeats: [{ parts: ["post"], count: 2, spacing: 2, course: { type: "line", along: "x", align: "min" } }],
+  }, none());
+  assert.deepEqual(model.stands, ["post-0", "post-1", "floor"]);
+});
+
 /**
  * 1. A strap names the part it goes round in `round`, and each copy goes round
  *    its own post.

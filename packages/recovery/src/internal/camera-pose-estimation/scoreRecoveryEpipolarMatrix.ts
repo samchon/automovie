@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryCameraResidualsScore } from "@automovie/interface";
+import type { IAutoMovieRecoveryCameraResidualsScore } from "../contracts";
 
 import { measureRecoveryEpipolarErrors } from "../image-calibration/measureRecoveryEpipolarErrors";
 import { scoreRecoveryCameraResiduals } from "../image-calibration/scoreRecoveryCameraResiduals";

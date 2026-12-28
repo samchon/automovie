@@ -3,84 +3,18 @@ import type { IAutoMovieExportSource } from "@automovie/interface";
 import type { IDeliveryProperty } from "./IDeliveryProperty";
 
 /**
- * Every property a delivery can animate. Sampling, reduction, packing and
- * measuring read the row, so a new property needs a row and its legal range
- * in `prepareDeliveryTrack`.
- *
- * glTF 2.0 section 3.11 for the node paths. KHR_lights_punctual and
- * KHR_animation_pointer for the others.
+ * Every property that can be observed for a delivery. Sampling, reduction and
+ * admission read the row, so a new property needs a row here and one with the
+ * writer of each file that can hold it.
  */
 export const DELIVERY_PROPERTIES: Readonly<Record<IAutoMovieExportSource.IChannel["path"], IDeliveryProperty>> = {
-  translation: {
-    metrics: ["position-m"],
-    components: 3,
-    measure: "distance",
-    positive: false,
-    tolerance: 0.001,
-    streams: ["translation"],
-  },
-  rotation: {
-    metrics: ["angle-rad"],
-    components: 4,
-    measure: "turn",
-    positive: false,
-    tolerance: 0.001,
-    streams: ["rotation"],
-  },
-  scale: {
-    metrics: ["scale"],
-    components: 3,
-    measure: "component",
-    positive: true,
-    tolerance: 0.001,
-    streams: ["scale"],
-  },
-  weights: {
-    metrics: ["weight"],
-    components: null,
-    measure: "component",
-    positive: false,
-    tolerance: 0.001,
-    streams: ["weights"],
-  },
-  yfov: {
-    metrics: ["angle-rad"],
-    components: 1,
-    measure: "component",
-    positive: true,
-    tolerance: 0.001,
-    streams: ["perspective/yfov"],
-  },
-  color: {
-    metrics: ["linear-rgb"],
-    components: 3,
-    measure: "component",
-    positive: false,
-    tolerance: 1 / 255,
-    streams: ["color"],
-  },
-  intensity: {
-    metrics: ["intensity-cd", "illuminance-lux"],
-    components: 1,
-    measure: "component",
-    positive: false,
-    tolerance: 1,
-    streams: ["intensity"],
-  },
-  range: {
-    metrics: ["position-m"],
-    components: 1,
-    measure: "component",
-    positive: true,
-    tolerance: 0.001,
-    streams: ["range"],
-  },
-  coneAngle: {
-    metrics: ["angle-rad"],
-    components: 1,
-    measure: "component",
-    positive: true,
-    tolerance: 0.001,
-    streams: ["spot/outerConeAngle", "spot/innerConeAngle"],
-  },
+  translation: { metrics: ["position-m"], measure: "distance", tolerance: 0.001 },
+  rotation: { metrics: ["angle-rad"], measure: "turn", tolerance: 0.001 },
+  scale: { metrics: ["scale"], measure: "component", tolerance: 0.001 },
+  weights: { metrics: ["weight"], measure: "component", tolerance: 0.001 },
+  yfov: { metrics: ["angle-rad"], measure: "component", tolerance: 0.001 },
+  color: { metrics: ["linear-rgb"], measure: "component", tolerance: 1 / 255 },
+  intensity: { metrics: ["intensity-cd", "illuminance-lux"], measure: "component", tolerance: 1 },
+  range: { metrics: ["position-m"], measure: "component", tolerance: 0.001 },
+  coneAngle: { metrics: ["angle-rad"], measure: "component", tolerance: 0.001 },
 };

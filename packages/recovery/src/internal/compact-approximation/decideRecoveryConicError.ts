@@ -69,7 +69,8 @@ export function decideRecoveryConicError(
   ): number {
     if (t === piece.domain[0] || t === piece.domain[1]) return u;
     let last: number = Infinity;
-    for (;;) {
+    const stopCurveMm: number = toleranceMm / 10;
+    for (let iter: number = 0; iter < MAX_PROJECT_STEPS; ++iter) {
       const w0: number = (1 - u) * (1 - u),
         w1: number = 2 * piece.weight * u * (1 - u),
         w2: number = u * u,
@@ -91,11 +92,16 @@ export function decideRecoveryConicError(
         along += (value - at) * speed;
         square += speed * speed;
       }
+      if (square <= 0) break;
       const step: number = along / square;
-      if (!(Math.abs(step) < last)) return Math.min(to, Math.max(from, u));
-      last = Math.abs(step);
-      u += step;
+      const absStep: number = Math.abs(step);
+      if (absStep < last) {
+        last = absStep;
+        u += step;
+        if (absStep * Math.sqrt(square) <= stopCurveMm) break;
+      } else break;
     }
+    return Math.min(to, Math.max(from, u));
   }
 
   function cell(part: IConicErrorPart): IConicErrorCell {
@@ -287,3 +293,6 @@ interface IConicErrorPart {
 }
 
 interface IConicErrorCell extends IConicErrorPart, IRecoveryErrorCell {}
+
+/** Cap Gauss-Newton projection steps per conic sample. */
+const MAX_PROJECT_STEPS: number = 8;

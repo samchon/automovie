@@ -1,0 +1,560 @@
+import {
+  AutoMovieGeometryModel,
+  type IAutoMovieGeometryPartCompiled,
+  type IAutoMovieGeometryPartInput,
+  type IAutoMovieGeometryPartSpaceCompiled,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieMesh,
+  IAutoMovieModel,
+  IAutoMovieModelProducts,
+  IAutoMovieModelReader,
+  IAutoMoviePartSpace,
+  IAutoMoviePartUse,
+  IAutoMoviePhysicalShape,
+  IAutoMovieResult,
+  IAutoMovieSite,
+} from "@automovie/interface";
+
+import type { IBoundPartSpace } from "./IBoundPartSpace";
+import type { IBoundPartTree } from "./IBoundPartTree";
+import type { IPartFacts } from "./IPartFacts";
+import type { IPartModelKey } from "./IPartModelKey";
+import type { IPartModelQueries } from "./IPartModelQueries";
+import type { IPartModelSource } from "./IPartModelSource";
+import type { IPartOccurrences } from "./IPartOccurrences";
+import type { IPartOpeningKey } from "./IPartOpeningKey";
+import type { IPartOutline } from "./IPartOutline";
+import type { IPartSpaceKey } from "./IPartSpaceKey";
+import { bindPartSpace } from "./bindPartSpace";
+import { bindPartTree } from "./bindPartTree";
+import { openingBlockers } from "./openingBlockers";
+import { outlinePartModel } from "./outlinePartModel";
+import { placedSolids } from "./placedSolids";
+import { readPartFacts } from "./readPartFacts";
+import { toRelativePartFinding } from "./toRelativePartFinding";
+
+/**
+ * Register the queries of part models and of the spaces that place them, once for a session.
+ *
+ * A model that others refer to is compiled once for all occurrences that give it the same values
+ * and the same seed. A seed counts only where the model draws from it.
+ */
+export function registerPartModelQueries(
+  registry: IAutoMovieCompilerRegistry,
+): IPartModelQueries {
+  type Finding = IAutoMovieModelReader.Finding;
+  type Relative = IAutoMovieCompilerRegistry.IRelative<Finding>;
+
+  // Equal shapes and equal drawings share one answer, whichever models hold them.
+  const formsQuery = registry.register<
+    Parameters<Build>[0],
+    NonNullable<ReturnType<Build>["value"]>,
+    Finding,
+    ReturnType<Build>["value"]
+  >({
+    name: "partModel.forms",
+    frozen: true,
+    settled: true,
+    execute: (_context, { input }) => AutoMovieGeometryModel.buildForms(input),
+  });
+  const drawingQuery = registry.register<
+    Parameters<Draw>[0],
+    IAutoMovieMesh,
+    Finding,
+    null
+  >({
+    name: "partModel.drawing",
+    frozen: true,
+    settled: true,
+    execute: (_context, { input }) => AutoMovieGeometryModel.drawForm(input),
+  });
+
+  const compileQuery = registry.register<
+    IPartModelKey,
+    IAutoMovieGeometryPartCompiled,
+    Finding,
+    IAutoMovieGeometryPartCompiled | null
+  >({
+    name: "partModel.compile",
+    frozen: true,
+    settled: true,
+    execute(context, { input }) {
+      const member = context.member("part-model", input.id, input.scope);
+      if (member === undefined) {
+        const available: readonly string[] = context
+          .index("part-model", input.scope)
+          .map((item) => item.id);
+        return {
+          success: false,
+          value: null,
+          errors: [
+            {
+              domain: "compiler",
+              producer: "partModel.compile",
+              kind: "reference",
+              severity: "error",
+              path: "",
+              segments: [],
+              sources: [],
+              iterations: [],
+              value: input.id,
+              expected: "A registered part-model declaration",
+              reason: `No part-model "${input.id}" is declared in this session.`,
+              fix: "Register the part-model via compiler.parts.replace or compiler.add.",
+              feasible: { kind: "alternatives", values: available },
+            },
+          ],
+        };
+      }
+
+      const rootField = member.field("root");
+      if (rootField === undefined) {
+        return {
+          success: false,
+          value: null,
+          errors: [
+            {
+              domain: "compiler",
+              producer: "partModel.compile",
+              kind: "missing",
+              severity: "error",
+              path: "",
+              segments: ["root"],
+              sources: [],
+              iterations: [],
+              value: null,
+              expected: "A root part use",
+              reason: `Part-model "${input.id}" has no root occurrence.`,
+              fix: "Provide a root IAutoMoviePartUse on the part-model.",
+            },
+          ],
+        };
+      }
+
+      const { models, readers, told } = openModels(context, input.scope, input.id, {
+        referenceAt: (path) => bound.referenceAt(path),
+        copyAt: (path) => bound.copyAt(path),
+      });
+      const bound: IBoundPartTree = bindPartTree(
+        input.id,
+        // The store hands out a view that nobody may write, and binding only reads it.
+        rootField.value as IAutoMoviePartUse,
+        models,
+        input.given,
+      );
+      return joined(
+        AutoMovieGeometryModel.assemblePart({
+          id: input.id,
+          root: bound.root,
+          ...readers,
+        }),
+        [bound, told],
+      );
+    },
+  });
+
+  // The tree of a model is read once, however many models refer to it.
+  const factsQuery = registry.register<IPartModelKey, IPartFacts | null, Finding>({
+    name: "partModel.facts",
+    frozen: true,
+    settled: true,
+    execute(context, { input: { id, scope } }) {
+      const root: IAutoMoviePartUse | null = rootOf(context, id, scope);
+      return { success: true, value: root && readPartFacts(root) };
+    },
+  });
+  const outlineQuery = registry.register<IPartModelKey, IPartOutline, Finding>({
+    name: "partModel.outline",
+    frozen: true,
+    settled: true,
+    execute: (context, { input }) => ({
+      success: true,
+      value: outlinePartModel(input.id, (id) => factsQuery(context, { input: { ...input, id } }).value),
+    }),
+  });
+
+  const spaceQuery = registry.register<
+    IPartSpaceKey,
+    IAutoMovieGeometryPartSpaceCompiled,
+    Finding,
+    IAutoMovieGeometryPartSpaceCompiled | null
+  >({
+    name: "partModel.space",
+    frozen: true,
+    settled: true,
+    execute(context, { input: { space, replaced } }) {
+      const { models, readers, told } = openModels(context, undefined, null, {
+        referenceAt: (path) => bound.referenceAt(path),
+        copyAt: (path) => bound.copyAt(path),
+      });
+      const bound: IBoundPartSpace = bindPartSpace(space, models);
+      return joined(
+        AutoMovieGeometryModel.resolvePartSpace({
+          space: bound.space,
+          ...readers,
+          replacedPaths: replaced,
+        }),
+        [bound, told],
+      );
+    },
+  });
+
+  // Place each resting occurrence's solids once per compiled space across all openings and states.
+  const spaceSolidsQuery = registry.register<
+    IAutoMoviePartSpace,
+    readonly IAutoMoviePhysicalShape[],
+    Finding,
+    readonly IAutoMoviePhysicalShape[] | null
+  >({
+    name: "partModel.spaceSolids",
+    frozen: true,
+    settled: true,
+    execute(context, { input: space }) {
+      const compiled = spaceQuery(context, { input: { space, replaced: [] } });
+      const beside = compiled.warnings ? { warnings: compiled.warnings } : {};
+      if (!compiled.success || compiled.value === null)
+        return {
+          success: false,
+          value: null,
+          errors: compiled.success ? [] : compiled.errors,
+          ...beside,
+        };
+      return {
+        success: true,
+        value: compiled.value.occurrences.flatMap(({ compiled: model, worldFrame }) =>
+          placedSolids(model, worldFrame),
+        ),
+        ...beside,
+      };
+    },
+  });
+
+  // Filter placed space solids once per opening by its wall-frame XY passage extent.
+  const openingBlockersQuery = registry.register<
+    IPartOpeningKey,
+    readonly IAutoMoviePhysicalShape[],
+    Finding,
+    readonly IAutoMoviePhysicalShape[] | null
+  >({
+    name: "partModel.openingBlockers",
+    frozen: true,
+    settled: true,
+    execute(context, { input: { space, path } }) {
+      const compiled = spaceQuery(context, { input: { space, replaced: [] } });
+      const beside = compiled.warnings ? { warnings: compiled.warnings } : {};
+      if (!compiled.success || compiled.value === null)
+        return {
+          success: false,
+          value: null,
+          errors: compiled.success ? [] : compiled.errors,
+          ...beside,
+        };
+      const key: string = JSON.stringify(path);
+      if (!Object.hasOwn(compiled.value.openingsByPath, key))
+        return { success: true, value: [], ...beside };
+      const placed = spaceSolidsQuery(context, { input: space });
+      if (!placed.success || placed.value === null) return placed;
+      return {
+        success: true,
+        value: openingBlockers(compiled.value.openingsByPath[key]!, placed.value),
+        ...beside,
+      };
+    },
+  });
+
+  function rootOf(
+    context: IAutoMovieCompilerQueryContext,
+    id: string,
+    scope: IPartModelKey["scope"],
+  ): IAutoMoviePartUse | null {
+    return (context.member("part-model", id, scope)?.field("root")?.value ??
+      null) as IAutoMoviePartUse | null;
+  }
+
+  /**
+   * Read the models that a tree or a space refers to: as they are declared, and compiled under
+   * what an occurrence gives to them. What is wrong with one of these is told at the first
+   * occurrence that asks for it.
+   *
+   * @param own Id of the model that is being compiled. A reference to it is left to the
+   *   assembler, which tells the cycle.
+   */
+  function openModels(
+    context: IAutoMovieCompilerQueryContext,
+    scope: IPartModelKey["scope"],
+    own: string | null,
+    occurrences: IPartOccurrences,
+  ): {
+    readonly models: IPartModelSource;
+    readonly readers: Required<
+      Pick<
+        IAutoMovieGeometryPartInput,
+        "resolve" | "resolveCompiled" | "resolveCopy" | "formsOf"
+      >
+    >;
+    readonly told: ITold;
+  } {
+    const errors: Relative[] = [];
+    const warnings: Relative[] = [];
+    const known: Set<IAutoMovieGeometryPartCompiled | string> = new Set();
+    const scoped: Pick<IPartModelKey, "scope"> = scope === undefined ? {} : { scope };
+    // A tree names one model at many places, and each of them asks.
+    const roots: Map<string, IAutoMoviePartUse | null> = new Map();
+    const outlines: Map<string, IPartOutline> = new Map();
+    const resolve = (id: string): IAutoMoviePartUse | null => {
+      let root: IAutoMoviePartUse | null | undefined = roots.get(id);
+      if (root === undefined) {
+        root = rootOf(context, id, scope);
+        roots.set(id, root);
+      }
+      return root;
+    };
+    return {
+      told: { errors, warnings },
+      models: {
+        resolve,
+        outline: (id) => {
+          let outline: IPartOutline | undefined = outlines.get(id);
+          if (outline === undefined) {
+            // Reading the declarations finds nothing wrong, so an answer without a value is none.
+            outline = outlineQuery(context, { input: { id, ...scoped } }).value ??
+              { cyclic: false, draws: false };
+            outlines.set(id, outline);
+          }
+          return outline;
+        },
+      },
+      readers: {
+        resolve,
+        formsOf: (input) => formsQuery(context, { input }),
+        resolveCopy: (path) => occurrences.copyAt(path) ?? null,
+        resolveCompiled: (id, path) => {
+          if (id === own || context.member("part-model", id, scope) === undefined)
+            return null;
+          const { at = [], given } = occurrences.referenceAt(path) ?? {};
+          const made = compileQuery(context, {
+            input: { id, ...scoped, ...(given && { given }) },
+          });
+          // Equal occurrences share one answer, and so what is told of it.
+          const answer: IAutoMovieGeometryPartCompiled | string = made.value ?? JSON.stringify([id, given]);
+          if (!known.has(answer)) {
+            known.add(answer);
+            const from = (finding: Relative): Relative => ({
+              ...finding,
+              segments: [...at, ...finding.segments],
+            });
+            if (!made.success) errors.push(...made.errors.map(from));
+            if (made.warnings) warnings.push(...made.warnings.map(from));
+          }
+          return made.value;
+        },
+      },
+    };
+  }
+
+  /** Give an answer of geometry together with what was told before it. */
+  function joined<Value>(
+    made: IAutoMovieResult<
+      Value,
+      IAutoMovieCompilerFinding<Finding>,
+      Value | null
+    >,
+    before: readonly ITold[],
+  ): IAutoMovieResult<Value, Relative, Value | null> {
+    const errors: Relative[] = [
+      ...before.flatMap((one) => one.errors),
+      ...(made.success ? [] : made.errors.map(toRelativePartFinding)),
+    ];
+    const warnings: Relative[] = [
+      ...before.flatMap((one) => one.warnings),
+      ...(made.warnings ?? []).map(toRelativePartFinding),
+    ];
+    const beside = warnings.length === 0 ? {} : { warnings };
+    return errors.length === 0 && made.value !== null
+      ? { success: true, value: made.value, ...beside }
+      : { success: false, value: made.value, errors, ...beside };
+  }
+
+  const appearanceQuery = registry.register<
+    IPartModelKey,
+    IAutoMovieModel,
+    Finding,
+    IAutoMovieModel | null
+  >({
+    name: "partModel.appearance",
+    frozen: true,
+    settled: true,
+    identity: ({ id, scope }) => JSON.stringify([id, scope ?? []]),
+    execute(context, { input }) {
+      const compiled = compileQuery(context, { input });
+      if (compiled.value === null)
+        return {
+          success: false,
+          value: null,
+          errors: compiled.success ? [] : compiled.errors,
+          ...(compiled.warnings ? { warnings: compiled.warnings } : {}),
+        };
+      const realized = AutoMovieGeometryModel.realizePartAppearance(
+        compiled.value,
+        { drawingOf: (form) => drawingQuery(context, { input: form }) },
+      );
+      const errors: Relative[] = [
+        ...(compiled.success ? [] : compiled.errors),
+        ...(realized.success ? [] : realized.errors.map(toRelativePartFinding)),
+      ];
+      const warnings: Relative[] = [
+        ...(compiled.warnings ?? []),
+        ...(realized.warnings ? realized.warnings.map(toRelativePartFinding) : []),
+      ];
+      const beside = warnings.length > 0 ? { warnings } : {};
+      if (errors.length === 0 && realized.value !== null)
+        return { success: true, value: realized.value, ...beside };
+      return {
+        success: false,
+        value: realized.value ?? compiled.value.scene,
+        errors,
+        ...beside,
+      };
+    },
+  });
+
+  const fillsQuery = registry.register<
+    IPartModelKey,
+    IAutoMovieModelProducts["fills"],
+    Finding,
+    IAutoMovieModelProducts["fills"] | null
+  >({
+    name: "partModel.fills",
+    frozen: true,
+    settled: true,
+    identity: ({ id, scope }) => JSON.stringify([id, scope ?? []]),
+    execute(context, { input }) {
+      const compiled = compileQuery(context, { input });
+      if (compiled.value === null)
+        return {
+          success: false,
+          value: null,
+          errors: compiled.success ? [] : compiled.errors,
+          ...(compiled.warnings ? { warnings: compiled.warnings } : {}),
+        };
+      const measured = AutoMovieGeometryModel.measurePartFills(compiled.value);
+      const errors: Relative[] = [
+        ...(compiled.success ? [] : compiled.errors),
+        ...(measured.success ? [] : measured.errors),
+      ];
+      const warnings: Relative[] = [
+        ...(compiled.warnings ?? []),
+        ...(measured.warnings ?? []),
+      ];
+      const beside = warnings.length > 0 ? { warnings } : {};
+      if (errors.length === 0 && measured.value !== null)
+        return { success: true, value: measured.value, ...beside };
+      return {
+        success: false,
+        value: measured.value ?? [],
+        errors,
+        ...beside,
+      };
+    },
+  });
+
+  const restExtentQuery = registry.register<
+    IPartModelKey,
+    IAutoMovieModelProducts.IExtent | null,
+    Finding,
+    IAutoMovieModelProducts.IExtent | null
+  >({
+    name: "partModel.restExtent",
+    frozen: true,
+    settled: true,
+    identity: ({ id, scope }) => JSON.stringify([id, scope ?? []]),
+    execute(context, { input }) {
+      const compiled = compileQuery(context, { input });
+      if (compiled.value === null)
+        return {
+          success: false,
+          value: null,
+          errors: compiled.success ? [] : compiled.errors,
+          ...(compiled.warnings ? { warnings: compiled.warnings } : {}),
+        };
+      const extent: IAutoMovieModelProducts.IExtent | null =
+        compiled.value.scene.parts.length > 0
+          ? AutoMovieGeometryModel.restExtent(compiled.value.scene.parts)
+          : null;
+      return compiled.success
+        ? {
+            success: true,
+            value: extent,
+            ...(compiled.warnings ? { warnings: compiled.warnings } : {}),
+          }
+        : {
+            success: false,
+            value: extent,
+            errors: compiled.errors,
+            ...(compiled.warnings ? { warnings: compiled.warnings } : {}),
+          };
+    },
+  });
+
+  const sitesQuery = registry.register<
+    IPartModelKey,
+    readonly IAutoMovieSite[],
+    Finding,
+    readonly IAutoMovieSite[] | null
+  >({
+    name: "partModel.sites",
+    frozen: true,
+    settled: true,
+    identity: ({ id, scope }) => JSON.stringify([id, scope ?? []]),
+    execute(context, { input }) {
+      const compiled = compileQuery(context, { input });
+      if (compiled.value === null)
+        return {
+          success: false,
+          value: null,
+          errors: compiled.success ? [] : compiled.errors,
+          ...(compiled.warnings ? { warnings: compiled.warnings } : {}),
+        };
+      const { sites, model } = compiled.value;
+      const projected: readonly IAutoMovieSite[] = model.affordances.map((affordance) => {
+        const { link, frame } = sites[affordance.id]!;
+        return { id: affordance.id, link, affordance: { ...affordance, frame } };
+      });
+      return compiled.success
+        ? {
+            success: true,
+            value: projected,
+            ...(compiled.warnings ? { warnings: compiled.warnings } : {}),
+          }
+        : {
+            success: false,
+            value: projected,
+            errors: compiled.errors,
+            ...(compiled.warnings ? { warnings: compiled.warnings } : {}),
+          };
+    },
+  });
+
+  return {
+    compile: (context, key) => compileQuery(context, { input: key }),
+    appearance: (context, key) => appearanceQuery(context, { input: key }),
+    fills: (context, key) => fillsQuery(context, { input: key }),
+    restExtent: (context, key) => restExtentQuery(context, { input: key }),
+    sites: (context, key) => sitesQuery(context, { input: key }),
+    space: (context, key) => spaceQuery(context, { input: key }),
+    openingBlockers: (context, key) => openingBlockersQuery(context, { input: key }),
+  };
+}
+
+type Build = typeof AutoMovieGeometryModel.buildForms;
+type Draw = typeof AutoMovieGeometryModel.drawForm;
+
+/** Findings that go along with an answer. */
+interface ITold {
+  readonly errors: readonly IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[];
+  readonly warnings: readonly IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[];
+}

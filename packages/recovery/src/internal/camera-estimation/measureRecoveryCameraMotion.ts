@@ -4,7 +4,7 @@ import type {
   IAutoMovieRecoveryCameraPoseSelection,
   IAutoMovieRecoveryCameraResidualsScore,
   IAutoMovieRecoveryEpipolarErrorsMeasurement,
-} from "@automovie/interface";
+} from "../contracts";
 
 import {
   selectRecoveryCameraPose,

@@ -32,9 +32,18 @@ export function modelFills(
   issues: ModelIssues,
 ): IAutoMovieModelProducts["fills"] {
   const byPart: Map<string, IFill[]> = new Map();
-  for (const { channel, factor, to } of outputs)
-    if (to.type === "fill")
-      byPart.set(to.part, [...(byPart.get(to.part) ?? []), { channel, factor, to }]);
+  for (const { channel, factor, to } of outputs) {
+    if (to.type !== "fill") continue;
+    let list: IFill[] | undefined = byPart.get(to.part);
+    if (!list) byPart.set(to.part, list = []);
+    list.push({ channel, factor, to });
+  }
+  if (byPart.size === 0) return [];
+  const partsById: Map<string, IAutoMovieModelPart> = new Map();
+  for (const part of parts) {
+    const partId: string = part.id;
+    if (!partsById.has(partId)) partsById.set(partId, part);
+  }
   return [...byPart].flatMap((
     [id, stated],
   ): IAutoMovieModelProducts["fills"] => {
@@ -107,7 +116,7 @@ export function modelFills(
     }
     const density: number | undefined = densities[0];
     const mass: number | undefined = masses[0];
-    const { geometry, transform }: IAutoMovieModelPart = parts.find((part) => part.id === id)!;
+    const { geometry, transform }: IAutoMovieModelPart = partsById.get(id)!;
     const mesh = geometry.type === "primitive"
       ? tessellateToMesh(geometry.shape)
       : geometry.type === "mesh" ? geometry.mesh : null;

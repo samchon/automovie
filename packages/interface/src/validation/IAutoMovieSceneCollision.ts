@@ -79,6 +79,16 @@ export namespace IAutoMovieSceneCollision {
     /** Authored windows with exact part paths. */
     allowances?: readonly IAllowance[];
     /**
+     * Metres by which two parts may lie apart or in each other and still be only
+     * a candidate for contact. It counts once for a pair and does not grow with
+     * the coordinates or the sizes. It is not added to `maxPenetration`, which
+     * bounds the whole depth. Nothing is added to it, so a caller that compares
+     * drawn coordinates includes their rounding.
+     *
+     * @minimum 0
+     */
+    tolerance: number;
+    /**
      * Refine overlapping groups by their admitted regions before comparing part
      * bounds. Region bounds are built only for groups that overlap another
      * group.

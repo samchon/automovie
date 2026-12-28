@@ -26,7 +26,10 @@ export function createPointMeshGapProbe(): IPointMeshGapProbe {
     high: coords,
     triangles: [triangle],
   };
-  const best: IMeshGapBest = { distance2: Infinity };
+  const best: IMeshGapBest = {
+    distance2: Infinity,
+    witness: { kind: 0, i: 0, j: 0, k: 0, l: 0, s0: 0, s1: 0, s2: 0 },
+  };
   const scratch: Float64Array = new Float64Array(3);
   return { root, corners, coords, best, scratch };
 }

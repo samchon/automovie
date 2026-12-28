@@ -1,4 +1,5 @@
 import type {
+  AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
   IAutoMovieStagedBody,
   IAutoMovieStagingReportComfort,
@@ -9,7 +10,10 @@ import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import type { IMeasureOpen } from "../motion-measuring/IMeasureOpen";
 import type { IMeasureRange } from "../motion-measuring/IMeasureRange";
 import type { IMeasureSource } from "../motion-measuring/IMeasureSource";
+import { coordinateValue } from "../motion-measuring/coordinateValue";
+import { costOfValue } from "../motion-measuring/costOfValue";
 import { integrateComfort } from "../motion-measuring/integrateComfort";
+import { missingBody } from "../motion-measuring/missingBody";
 import { sourceComfort } from "../motion-measuring/sourceComfort";
 import { clipTimes } from "./clipTimes";
 import { leastValue } from "./leastValue";
@@ -36,7 +40,7 @@ export function readComfort(
   let [comfort, change, seconds]: [number, number, number] = [0, 0, 0];
   let most: { readonly value: number; readonly at: number; readonly during: IAutoMovieMotionInterval } | null = null;
   for (const during of clipTimes(body.exists, motion.interval)) {
-    const source: IMeasureSource = sourceComfort(context, number, null, during);
+    const source: IMeasureSource = sourceComfort(context, number, null, during, uses);
     const part = integrateComfort(motion, body, uses, during);
     [comfort, change, seconds] = [comfort + part.comfort, change + part.change, seconds + during.end - during.start];
     const { bound, enclose }: IBounded = boundComfort(source, during);
@@ -53,23 +57,16 @@ export function readComfort(
   if (most === null) return null;
 
   const { at, during, value } = most;
-  const adds = ({ coordinate }: IComfortUse): number => {
-    const single: IMeasureSource = sourceComfort(
-      context,
-      number,
-      [{ body: number, coordinates: Int32Array.of(coordinate), shares: null }],
-      { start: at, end: at },
-    );
-    const read: IMeasureRange | IMeasureOpen = single.read(
-      at,
-      at === during.start ? "right" : "left",
-    );
-    return read.type === "open" ? 0 : read.first;
-  };
+  const side: AutoMovieCompilerSide = at === during.start ? "right" : "left";
   let [first, greatest]: [IComfortUse, number] = [uses[0]!, -Infinity];
-  for (const use of uses) {
-    const added: number = adds(use);
-    if (added > greatest) [first, greatest] = [use, added];
+  if (missingBody(body, at, side) === null) {
+    for (const use of uses) {
+      const added: number = costOfValue(
+        use.parts,
+        coordinateValue(motion, body, use.coordinate, at, side),
+      ).cost;
+      if (added > greatest) [first, greatest] = [use, added];
+    }
   }
   return {
     mean: seconds > 0 ? comfort / seconds : value,

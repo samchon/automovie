@@ -36,31 +36,66 @@ export function placedByDeclarations(
     }
   }
   bases.sort((a, b) => a.interval.start - b.interval.start);
+  const allowingByBodyPart: Map<number, Map<number, IBaseRights[]>> = new Map();
+  for (let i: number = 0; i < bases.length; ++i) {
+    const other: IBaseRights = bases[i]!;
+    let byPart: Map<number, IBaseRights[]> | undefined =
+      allowingByBodyPart.get(other.body);
+    if (byPart === undefined) {
+      byPart = new Map();
+      allowingByBodyPart.set(other.body, byPart);
+    }
+    for (const part of other.states) {
+      if (other.lets !== null && !other.lets.has(part)) continue;
+      let list: IBaseRights[] | undefined = byPart.get(part);
+      if (list === undefined) {
+        list = [];
+        byPart.set(part, list);
+      }
+      list.push(other);
+    }
+  }
   for (const { number, body, interval, lets } of bases) {
     if (lets === null) continue;
-    for (const part of staging.bodies[body]!.rig.coordinates.keys()) {
+    const byPart: Map<number, IBaseRights[]> | undefined =
+      allowingByBodyPart.get(body);
+    const coordCount: number = staging.bodies[body]!.rig.coordinates.length;
+    for (let part: number = 0; part < coordCount; ++part) {
       if (lets.has(part)) continue;
-      // A second base can give this coordinate back only while it
-      // actually states it. Keep the rest of the original exclusion.
-      const allows = (other: IBaseRights): boolean =>
-        other.number !== number && other.body === body && other.states.has(part) &&
-        (other.lets === null || other.lets.has(part));
+      const candidates: readonly IBaseRights[] | undefined = byPart?.get(part);
       // At a single pose both ends count. Subtracting a longer interval
       // here would put the start of the remaining exclusion after its end.
       if (interval.start === interval.end) {
-        if (!bases.some((other) => other.interval.start <= interval.start &&
-          interval.start <= other.interval.end && allows(other)))
-          add(body, part, interval);
+        let covered: boolean = false;
+        if (candidates !== undefined) {
+          for (let i: number = 0; i < candidates.length; ++i) {
+            const other: IBaseRights = candidates[i]!;
+            if (other.interval.start > interval.start) break;
+            if (other.number !== number && interval.start <= other.interval.end) {
+              covered = true;
+              break;
+            }
+          }
+        }
+        if (!covered) add(body, part, interval);
         continue;
       }
       let start = interval.start;
-      for (const other of bases) {
-        if (other.interval.start >= interval.end) break;
-        if (other.interval.end <= start || other.interval.start === other.interval.end ||
-          !allows(other)) continue;
-        if (start < other.interval.start) add(body, part, { start, end: other.interval.start });
-        start = other.interval.end;
-        if (start >= interval.end) break;
+      if (candidates !== undefined) {
+        for (let i: number = 0; i < candidates.length; ++i) {
+          const other: IBaseRights = candidates[i]!;
+          if (other.interval.start >= interval.end) break;
+          if (
+            other.number === number ||
+            other.interval.end <= start ||
+            other.interval.start === other.interval.end
+          )
+            continue;
+          if (start < other.interval.start)
+            add(body, part, { start, end: other.interval.start });
+          start = other.interval.end;
+          if (start >= interval.end) break;
+        }
       }
       if (start < interval.end)
         add(body, part, { start, end: interval.end });

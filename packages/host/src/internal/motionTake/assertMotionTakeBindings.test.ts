@@ -1,6 +1,6 @@
 import type { IMotionTakeBindings } from "./IMotionTakeBindings";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { assertMotionTakeBindings } from "./assertMotionTakeBindings";
 
@@ -76,6 +76,26 @@ describe("assertMotionTakeBindings", () => {
           ),
         { message: `take-provider: opaque provider at ${field}` },
       );
+  });
+
+  test("writes the name of a field only for a refusal", () => {
+    const opaque = (): number => 1;
+    const plays: unknown[] = Array.from({ length: 200 }, (_: unknown, at: number) => ({
+      at, weights: [0.5, at],
+    }));
+    const text = vi.spyOn(globalThis, "String");
+    try {
+      assertMotionTakeBindings(source({ human: hero({ plays }) }));
+      assert.equal(text.mock.calls.length, 0);
+      plays.push({ play: opaque });
+      assert.throws(
+        () => assertMotionTakeBindings(source({ human: hero({ plays }) })),
+        { message: "take-provider: opaque provider at declarations.human.hero.plays.200.play" },
+      );
+      assert.ok(text.mock.calls.length > 0);
+    } finally {
+      text.mockRestore();
+    }
   });
 
   test("refuses an accessor without calling it", () => {

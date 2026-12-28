@@ -43,21 +43,21 @@ export function bindOverlayToCarrier<TMaterial extends THREE.Material>(
   let syncInstance: (() => void) | null = null;
   if (isInstancedMesh(carrier)) {
     const instanced: THREE.InstancedMesh<THREE.BufferGeometry, TMaterial> =
-      new THREE.InstancedMesh(geometry, material, carrier.instanceMatrix.count);
-    own(instanced);
-    let matrixVersion: number = -1;
+      new THREE.InstancedMesh(geometry, material, 0);
+    const ownedMatrix: THREE.InstancedBufferAttribute =
+      instanced.instanceMatrix;
+    own({
+      dispose: (): void => {
+        instanced.instanceMatrix = ownedMatrix;
+        instanced.dispose();
+      },
+    });
     syncInstance = (): void => {
+      instanced.instanceMatrix = carrier.instanceMatrix;
       instanced.count = carrier.count;
       instanced.frustumCulled = carrier.frustumCulled;
       instanced.boundingSphere = carrier.boundingSphere;
       instanced.visible = carrier.visible;
-      if (carrier.instanceMatrix.version !== matrixVersion) {
-        (instanced.instanceMatrix.array as Float32Array).set(
-          carrier.instanceMatrix.array as Float32Array,
-        );
-        instanced.instanceMatrix.needsUpdate = true;
-        matrixVersion = carrier.instanceMatrix.version;
-      }
     };
     syncInstance();
     mesh = instanced;

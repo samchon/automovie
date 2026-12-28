@@ -10,8 +10,21 @@ export function readWay(
   keys: readonly IWayKey[],
 ): readonly IWayMiss[] | null {
   const misses: IWayMiss[] = [];
-  for (const [at, second] of search.seconds.entries()) {
-    if (!search.props.pose(second, readDeparture(keys, second), search.places))
+  const stride: number = search.places.length;
+  for (let at: number = 0; at < search.seconds.length; ++at) {
+    const second: number = search.seconds[at]!;
+    const departure: Float64Array = readDeparture(keys, second);
+    let zero: boolean = true;
+    for (let i: number = 0; i < departure.length; ++i)
+      if (departure[i] !== 0) {
+        zero = false;
+        break;
+      }
+    if (zero && search.declaredPlaces.length >= (at + 1) * stride)
+      search.places.set(
+        search.declaredPlaces.subarray(at * stride, (at + 1) * stride),
+      );
+    else if (!search.props.pose(second, departure, search.places))
       return null;
     for (const one of missAt(search, second)) misses.push({ ...one, at });
   }

@@ -1,30 +1,34 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { SPORT_INPUTS } from "../../../executable/cases/internal/SPORT_INPUTS";
+import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPartDualDetail";
+import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { AutoMovieArchetypeJumpPit } from "./AutoMovieArchetypeJumpPit";
 
 describe("AutoMovieArchetypeJumpPit", (): void => {
   test("gives in the sand as it was measured, and in the board never", (): void => {
-    const sand = {
+    const pressed = {
       area: 0.01,
-      readings: [{ load: 400, depth: 0.03 }],
+      rows: [{ force: 400, depth: 0.03 }],
       greatest: 0.2,
-      source: "authored reading for this test",
     } as const;
-    for (const given of [undefined, sand]) {
-      const { parts } = AutoMovieArchetypeJumpPit.create({
-        ...SPORT_INPUTS.jumpPit,
+    for (const given of [undefined, pressed]) {
+      const pit = AutoMovieArchetypeJumpPit.part({
         kind: "longJump",
-        sand: given,
+        pressed: given,
       });
       assert.deepEqual(
-        parts.map(({ id, yields }) => [id, yields]),
-        [
-          ["board", undefined],
-          ["sand", given === undefined ? undefined : { type: "squeeze", ...sand }],
-        ],
+        pit.rig?.materials,
+        [{ id: "sand", friction: 0.6, restitution: 0, ...(given !== undefined ? { pressed: given } : {}) }],
       );
+      const fixture = openPartFixture({ pit });
+      try {
+        assert.ok(Math.abs(fixture.port("pit", "board").at[1]) <= 1e-12, "board flush");
+        assert.ok(Math.abs(fixture.port("pit", "sand").at[1]) <= 1e-12, "sand flush");
+      } finally {
+        fixture.close();
+      }
+      assertPartDualDetail({ pit });
     }
   });
 });

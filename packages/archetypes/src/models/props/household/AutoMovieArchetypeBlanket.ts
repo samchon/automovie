@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSheet,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -12,6 +13,7 @@ import { BLANKET_COLORS } from "../../../internal/blanket/BLANKET_COLORS";
 import { BLANKET_REFERENCE } from "../../../internal/blanket/BLANKET_REFERENCE";
 import { BLANKET_UNITS } from "../../../internal/blanket/BLANKET_UNITS";
 import { createBlanketArchetype } from "../../../internal/blanket/createBlanketArchetype";
+import { declareBlanketPart } from "../../../internal/household-parts/declareBlanketPart";
 
 /** Declares a throw, duvet or quilt lying flat. */
 export namespace AutoMovieArchetypeBlanket {
@@ -160,4 +162,34 @@ export namespace AutoMovieArchetypeBlanket {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** A size of a part in metres or kg/m², or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What a blanket is made of as a part. */
+  export interface IPartParams extends Readonly<Partial<Record<Dimension, PartMeasure>>> {
+    /** Which blanket of {@link REFERENCE} it is; `throw` when absent. */
+    readonly kind?: Kind;
+
+    /** What was measured of the textile, its warp along the length; absent, the blanket lies stiff. */
+    readonly sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+
+    /** The roundness of its edges, over {@link BUILD}. */
+    readonly build?: Partial<IBuild>;
+
+    /** Colour of the textile, as `#rrggbb`, instead of its kind's of {@link COLORS}. */
+    readonly color?: string;
+  }
+
+  /**
+   * Declare a blanket lying flat on the origin, its width along `X` and its top edge toward `-Z`.
+   *
+   * It has edge and corner pinches (`leftTopEdge`, `topEdge`, `rightTopEdge`, `bottomEdge`,
+   * `bottomLeftCorner`, `bottomRightCorner`), `centerDrape`, and `foldCenter` when `fold` is stated.
+   *
+   * @param params The kind and what differs from its {@link REFERENCE}.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareBlanketPart(params, REFERENCE, BUILD, COLORS);
+  }
 }

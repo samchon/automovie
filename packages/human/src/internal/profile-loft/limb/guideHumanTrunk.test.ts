@@ -100,3 +100,42 @@ test("the foremost sampled level can move while the chest section stays fixed", 
       assert.ok(Math.abs(drawn.radius(2, turn) - 120) < 1e-9);
   }
 });
+
+test("breastbone and inclined plane solves stop at derived skin accuracy tolerances in bounded evaluations", () => {
+  let aheadCalls: number = 0;
+  const rawFrame = frameHumanLimb([[0, 0, 0], [0, 100, 15]], [0, 0, 1]);
+  const countedFrame = Object.assign((place: number) => rawFrame(place), {
+    ahead: (point: readonly [number, number, number], place: number): number => {
+      ++aheadCalls;
+      return rawFrame.ahead([point[0], point[1], point[2]], place);
+    },
+  });
+  const station = { girth: {}, front: 0, side: 0, ratio: 1, square: 0 };
+  const form: IHumanLimbForm = {
+    stations: [
+      { ...station, place: 0, section: "waist" }, { ...station, place: 2, section: "chest" },
+      { ...station, place: 3, corner: "front" }, { ...station, place: 3.5, corner: "behind" },
+    ],
+    reach: { from: 0, root: 0, to: 5, tip: 4, depth: 0 }, swellings: {},
+  };
+  let breastboneSteps: number = 0;
+  const drawn = guideHumanTrunk(
+    { middle: () => [0, 0], radius: (p) => (p <= 2 ? 150 : 60) },
+    form,
+    countedFrame,
+    0,
+    false,
+    undefined,
+    undefined,
+    () => {
+      ++breastboneSteps;
+    },
+  );
+  // Derived tolerance (0.001 / span) converges well below the 1e-10 evaluation count (18+ steps).
+  assert.ok(breastboneSteps > 0 && breastboneSteps <= 14, `${breastboneSteps} breastbone steps`);
+  aheadCalls = 0;
+  const r = drawn.radius(2.5, 90);
+  assert.ok(r > 60 && r < 150, `${r}`);
+  // Derived 0.01 mm section plane intersection converges in far fewer evaluations than 1e-6 mm.
+  assert.ok(aheadCalls <= 6, `${aheadCalls} plane intersection reads`);
+});

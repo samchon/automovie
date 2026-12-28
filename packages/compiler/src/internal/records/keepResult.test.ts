@@ -278,7 +278,10 @@ describe("A result that another process kept", (): void => {
       const storage = createStorage();
       storage.objects.set(address, { ...entry, bytes: poisoned, size: poisoned.length });
       const repairer = open(DECLARED);
-      accept(await repairer.keep(storage), "rebuilt", 105);
+      const repaired = await repairer.keep(storage);
+      assert.ok(repaired.success);
+      assert.deepEqual([repaired.value.type, repaired.value.value], ["rebuilt", 105]);
+      assert.deepEqual(repaired.warnings?.map(({ kind, severity }) => [kind, severity]), [["storage", "warning"]]);
       assert.ok(repairer.runs.includes("sum"));
       assert.equal(repairer.db.store.archive, undefined);
       repairer.db.close();

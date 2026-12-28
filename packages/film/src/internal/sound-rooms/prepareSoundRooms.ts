@@ -130,9 +130,16 @@ export function prepareSoundRooms(
         const tail: ILateTail = prepareLateTail(seconds, bands, plan.sampleRate, width, meanFreeSeconds(size, seconds));
         const wet: Float32Array<ArrayBuffer> = new Float32Array((Math.min(frames - 1, end + tail.frames) + 1 - start) * width);
         tail.add(samples.subarray(start * width), 0, end - start, wet, 1);
-        for (let index: number = 0; index < wet.length; ++index) {
-          const at: number = (start + Math.floor(index / width)) * outputs + channels[index % width]!;
-          pcm[at] = pcm[at]! + wet[index]!;
+        const wetFrames: number = wet.length / width;
+        for (
+          let frame: number = 0, wetBase: number = 0, outBase: number = start * outputs;
+          frame < wetFrames;
+          ++frame, wetBase += width, outBase += outputs
+        ) {
+          for (let c: number = 0; c < width; ++c) {
+            const at: number = outBase + channels[c]!;
+            pcm[at] = pcm[at]! + wet[wetBase + c]!;
+          }
         }
       }
     },

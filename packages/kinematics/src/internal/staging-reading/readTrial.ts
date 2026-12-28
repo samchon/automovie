@@ -9,6 +9,7 @@ import type { IReadingTrial } from "./IReadingTrial";
 import { boundTracks } from "./boundTracks";
 import { boundWays } from "./boundWays";
 import { listStatements } from "./listStatements";
+import { partRelations } from "./partRelations";
 import { readEntries } from "./readEntries";
 
 /**
@@ -30,6 +31,7 @@ export function readTrial(
     numbered: [...reading.numbered],
     members: undefined,
     frames: undefined,
+    operands: undefined,
     manners: [...reading.manners],
     moments: [...reading.moments],
     durations: [...reading.durations],
@@ -51,12 +53,14 @@ export function readTrial(
       scope: {
         parent: scope,
         holder: choice,
+        label: null,
         entries: new Map(),
         cycle: null,
         pass: 0,
       },
     },
   );
+  partRelations(trial, reading.entries.length);
   const read: readonly IAutoMovieResolvedStatement[] = readEntries(
     trial,
     reading.entries.length,

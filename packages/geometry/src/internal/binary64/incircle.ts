@@ -1,3 +1,6 @@
+import { powerOfTwo } from "./binary64Operations/powerOfTwo";
+import { dyadicDeterminantToBinary64 } from "./dyadicDeterminantToBinary64";
+import { exactIncircleBigInt } from "./exactIncircleBigInt";
 import { SHEWCHUK_EPSILON } from "./shewchuk/SHEWCHUK_EPSILON";
 import { SHEWCHUK_RESULT_ERR_BOUND } from "./shewchuk/SHEWCHUK_RESULT_ERR_BOUND";
 import { shewchukCrossProduct } from "./shewchuk/shewchukCrossProduct";
@@ -7,14 +10,29 @@ import { shewchukSquareSum } from "./shewchuk/shewchukSquareSum";
 import { shewchukSum } from "./shewchuk/shewchukSum";
 import { shewchukSumThree } from "./shewchuk/shewchukSumThree";
 import { shewchukTwoProductSum } from "./shewchuk/shewchukTwoProductSum";
+import {
+  rescaleDeterminant,
+  scaleByPowerOfTwo,
+  uniformPredicateShift,
+} from "./uniformPredicateScale";
 
 const ICC_ERR_BOUND_A: number = (10 + 96 * SHEWCHUK_EPSILON) * SHEWCHUK_EPSILON;
 const ICC_ERR_BOUND_B: number = (4 + 48 * SHEWCHUK_EPSILON) * SHEWCHUK_EPSILON;
 const ICC_ERR_BOUND_C: number =
   (44 + 576 * SHEWCHUK_EPSILON) * SHEWCHUK_EPSILON * SHEWCHUK_EPSILON;
+// Degree-4 lifted determinant: nonzero inputs and differences in [2^-200, 2^230]
+// keep every Stage A-D product, TwoProduct error tail, and bound normal and finite.
+const ICC_SAFE_MIN: number = powerOfTwo(-200);
+const ICC_SAFE_MAX: number = powerOfTwo(230);
+const ICC_FAST_PERM_MIN: number = powerOfTwo(-500);
+const ICC_FAST_PERM_MAX: number = powerOfTwo(900);
+const ICC_FAST_LIFT_MAX: number = powerOfTwo(460);
+const ICC_UNDERFLOW_SLACK: number = powerOfTwo(-600);
 
 /**
- * Exact adaptive-precision 2D incircle predicate (Shewchuk 1997).
+ * Exact adaptive-precision 2D incircle predicate (Shewchuk 1997), extended with
+ * exact power-of-two rescaling and dyadic BigInt fallback across all finite
+ * binary64 exponents.
  *
  * When `(a, b, c)` is counterclockwise (`orient2d(a, b, c) > 0`), returns a
  * positive value if `d` lies strictly inside the circumcircle of `(a, b, c)`,
@@ -64,10 +82,113 @@ export function incircle(
     (Math.abs(cdxady) + Math.abs(adxcdy)) * blift +
     (Math.abs(adxbdy) + Math.abs(bdxady)) * clift;
 
+  if (
+    permanent > ICC_FAST_PERM_MIN &&
+    permanent < ICC_FAST_PERM_MAX &&
+    alift + blift + clift < ICC_FAST_LIFT_MAX
+  ) {
+    const errbound: number =
+      ICC_ERR_BOUND_A * permanent + ICC_UNDERFLOW_SLACK;
+    if (det > errbound || -det > errbound) return det;
+  }
+
+  // Exact structural zero: independent of exponent scale for all finite coordinates.
+  if (
+    (adx === 0 && bdx === 0 && cdx === 0) ||
+    (ady === 0 && bdy === 0 && cdy === 0) ||
+    (adx === 0 && ady === 0) ||
+    (bdx === 0 && bdy === 0) ||
+    (cdx === 0 && cdy === 0)
+  )
+    return 0;
+
+  if (
+    unsafeIncircleScalar(ax) || unsafeIncircleScalar(ay) ||
+    unsafeIncircleScalar(bx) || unsafeIncircleScalar(by) ||
+    unsafeIncircleScalar(cx) || unsafeIncircleScalar(cy) ||
+    unsafeIncircleScalar(dx) || unsafeIncircleScalar(dy) ||
+    unsafeIncircleScalar(adx) || unsafeIncircleScalar(bdx) || unsafeIncircleScalar(cdx) ||
+    unsafeIncircleScalar(ady) || unsafeIncircleScalar(bdy) || unsafeIncircleScalar(cdy)
+  ) {
+    return incircleExtreme(ax, ay, bx, by, cx, cy, dx, dy);
+  }
+
   const errbound: number = ICC_ERR_BOUND_A * permanent;
   if (det > errbound || -det > errbound) return det;
+  if (permanent === 0) return 0;
 
   return incircleAdapt(ax, ay, bx, by, cx, cy, dx, dy, permanent);
+}
+
+function unsafeIncircleScalar(value: number): boolean {
+  if (value === 0) return false;
+  const mag: number = value < 0 ? -value : value;
+  return mag < ICC_SAFE_MIN || mag > ICC_SAFE_MAX;
+}
+
+function incircleExtreme(
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  cx: number,
+  cy: number,
+  dx: number,
+  dy: number,
+): number {
+  let minNonZero: number = Infinity;
+  let maxAbs: number = 0;
+  for (const v of [ax, ay, bx, by, cx, cy, dx, dy]) {
+    const mag: number = v < 0 ? -v : v;
+    if (mag > 0) {
+      if (mag < minNonZero) minNonZero = mag;
+      if (mag > maxAbs) maxAbs = mag;
+    }
+  }
+  const shift: number | null = uniformPredicateShift(minNonZero, maxAbs, 140);
+  if (shift !== null) {
+    const sax: number = scaleByPowerOfTwo(ax, shift);
+    const say: number = scaleByPowerOfTwo(ay, shift);
+    const sbx: number = scaleByPowerOfTwo(bx, shift);
+    const sby: number = scaleByPowerOfTwo(by, shift);
+    const scx: number = scaleByPowerOfTwo(cx, shift);
+    const scy: number = scaleByPowerOfTwo(cy, shift);
+    const sdx: number = scaleByPowerOfTwo(dx, shift);
+    const sdy: number = scaleByPowerOfTwo(dy, shift);
+    const adx: number = sax - sdx;
+    const bdx: number = sbx - sdx;
+    const cdx: number = scx - sdx;
+    const ady: number = say - sdy;
+    const bdy: number = sby - sdy;
+    const cdy: number = scy - sdy;
+    const bdxcdy: number = bdx * cdy;
+    const cdxbdy: number = cdx * bdy;
+    const alift: number = adx * adx + ady * ady;
+    const cdxady: number = cdx * ady;
+    const adxcdy: number = adx * cdy;
+    const blift: number = bdx * bdx + bdy * bdy;
+    const adxbdy: number = adx * bdy;
+    const bdxady: number = bdx * ady;
+    const clift: number = cdx * cdx + cdy * cdy;
+    const det: number =
+      alift * (bdxcdy - cdxbdy) +
+      blift * (cdxady - adxcdy) +
+      clift * (adxbdy - bdxady);
+    const permanent: number =
+      (Math.abs(bdxcdy) + Math.abs(cdxbdy)) * alift +
+      (Math.abs(cdxady) + Math.abs(adxcdy)) * blift +
+      (Math.abs(adxbdy) + Math.abs(bdxady)) * clift;
+    const errbound: number = ICC_ERR_BOUND_A * permanent;
+    const scaledDet: number =
+      det > errbound || -det > errbound
+        ? det
+        : permanent === 0
+          ? 0
+          : incircleAdapt(sax, say, sbx, sby, scx, scy, sdx, sdy, permanent);
+    return rescaleDeterminant(scaledDet, -4 * shift);
+  }
+  const exact = exactIncircleBigInt(ax, ay, bx, by, cx, cy, dx, dy);
+  return dyadicDeterminantToBinary64(exact.det, exact.exponent);
 }
 
 function incircleAdapt(

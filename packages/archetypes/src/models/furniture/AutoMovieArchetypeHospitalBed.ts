@@ -3,6 +3,8 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { BED_BANDS } from "../../internal/bed-geometry/BED_BANDS";
@@ -11,6 +13,7 @@ import { BED_COLORS } from "../../internal/bed-geometry/BED_COLORS";
 import { BED_UNITS } from "../../internal/bed-geometry/BED_UNITS";
 import type { IBedInputs } from "../../internal/bed-geometry/IBedInputs";
 import { createHospitalBedArchetype } from "../../internal/bed-geometry/createHospitalBedArchetype";
+import { declareHospitalBedPart } from "../../internal/part-templates/furniture/declareHospitalBedPart";
 
 /** Constructs a hospital bed that rolls, lifts, sits up and drops its rails. */
 export namespace AutoMovieArchetypeHospitalBed {
@@ -141,4 +144,29 @@ export namespace AutoMovieArchetypeHospitalBed {
 
   /** Reference measurements in metres and kilograms. */
   export const REFERENCE = { mass: 200, thickness: 0.15 } as const;
+
+  /** What a hospital bed part is made to: any size over that of {@link BANDS} or {@link REFERENCE}. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<Dimension, "mass">, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** Mass of the empty bed with its mattress, kilograms. */
+    readonly mass?: number;
+
+    /** What differs from {@link BUILD}. */
+    readonly build?: Readonly<Partial<Omit<IBuild, "mattressDensity">>>;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a hospital bed as a part whose controls, ports and sites carry the names of
+   * {@link Affordance}, beside the channels `brake`, `leftRailRelease` and `rightRailRelease`
+   * and the site `backrest`, the surface of the head section that turns up with it. Its `base`
+   * port is on the floor under its middle.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareHospitalBedPart(params);
+  }
 }

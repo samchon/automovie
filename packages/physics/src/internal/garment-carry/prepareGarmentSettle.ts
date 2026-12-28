@@ -94,16 +94,19 @@ export function prepareGarmentSettle(props: {
   ];
   // Stretched cloth draws together to its flat length before it folds.
   const least: Float64Array = measureLeast(indices, props.flat, lengths, row);
-  const folded: Float64Array = spans.map((span, i) => {
-    const [worn, flat] = [0, 1, 2, 3].reduce(
-      ([sum, short], k) => {
-        const side: number = hinges[4 * i + k]!;
-        return [sum + lengths[side]!, short + least[side]!];
-      },
-      [0, 0],
-    );
-    return worn > 0 ? span * flat! / worn! : span;
-  });
+  const folded: Float64Array = new Float64Array(spans.length);
+  for (let i: number = 0; i < spans.length; ++i) {
+    let worn: number = 0;
+    let flatLen: number = 0;
+    const hBase: number = 4 * i;
+    for (let k: number = 0; k < 4; ++k) {
+      const side: number = hinges[hBase + k]!;
+      worn += lengths[side]!;
+      flatLen += least[side]!;
+    }
+    const span: number = spans[i]!;
+    folded[i] = worn > 0 ? (span * flatLen) / worn : span;
+  }
 
   const patches = () => prepareGarmentPatches({
     count,
@@ -134,8 +137,11 @@ export function prepareGarmentSettle(props: {
   const particles: Uint32Array = every.subarray(0, count);
   const samples: Uint32Array = new Uint32Array(3 * total);
   for (let i: number = 0; i < count; ++i) samples[3 * i] = i;
-  for (let i: number = 0; i < seams; ++i)
-    samples.set([edges[2 * i]!, edges[2 * i + 1]!], 3 * (count + i));
+  for (let i: number = 0; i < seams; ++i) {
+    const dst: number = 3 * (count + i);
+    samples[dst] = edges[2 * i]!;
+    samples[dst + 1] = edges[2 * i + 1]!;
+  }
   samples.set(indices, 3 * middle);
   const partsOf = (i: number): number => i < count ? 1 : i < middle ? 2 : 3;
   const spot: Float64Array = new Float64Array(3);
@@ -190,13 +196,15 @@ export function prepareGarmentSettle(props: {
     };
     for (let i: number = 0; i < total; ++i) {
       locate(chart, i);
-      const [x, y, z] = [spot[0]!, spot[1]!, spot[2]!];
+      const x: number = spot[0]!;
+      const y: number = spot[1]!;
+      const z: number = spot[2]!;
       let face: number = touch.own(x, y, z);
       let room: number = touch.near(face, x, y, z, place);
       if (room !== Infinity) face = place[7]!;
       const reach = target(i);
       if (solid && room > 0 && room < Math.max(reach, reach + place[6]! + RISE)) {
-        // A neighbouring limb may be nearer at the middle of a face even
+        // An adjacent surface may be nearer at the middle of a face even
         // outside the clearance. Find the inner support throughout the same
         // distance that the contact plane below can hold the cloth off.
         normals ??=
@@ -517,7 +525,9 @@ export function prepareGarmentSettle(props: {
         if (i >= middle) rise.on[i - middle] = 0;
         if (solid && own[i]! < 0) continue;
         locate(positions, i);
-        const [x, y, z] = [spot[0]!, spot[1]!, spot[2]!];
+        const x: number = spot[0]!;
+        const y: number = spot[1]!;
+        const z: number = spot[2]!;
         const reach: number = target(i);
         const watch: number = Math.max(
           WATCH,
@@ -545,7 +555,9 @@ export function prepareGarmentSettle(props: {
         }
         if (!solid) continue;
         if (distance < ASIDE) continue;
-        const [u, v, w] = [place[0]!, place[1]!, place[2]!];
+        const u: number = place[0]!;
+        const v: number = place[1]!;
+        const w: number = place[2]!;
         // Another part of the skin may come nearer than the one that the point belongs to.
         const { seen, clear } = aside;
         if (
@@ -617,23 +629,38 @@ export function prepareGarmentSettle(props: {
   /** Draw stretched edges together where the cloth stands farther off the skin than it was worn. */
   function tense(positions: Float64Array): void {
     const { planes, on, own, rooms } = under[0]!;
+    let anyLifted: boolean = false;
     for (let i: number = 0; i < count; ++i) {
-      const [at, to]: [number, number] = [3 * i, 4 * i];
-      lifted[i] = own[i]! >= 0 && (!on[i] || planes[to]! * positions[at]! + planes[to + 1]! * positions[at + 1]! +
-        planes[to + 2]! * positions[at + 2]! - planes[to + 3]! > rooms[i]! + RISE) ? 1 : 0;
+      const at: number = 3 * i;
+      const to: number = 4 * i;
+      const isUp: number =
+        own[i]! >= 0 &&
+        (!on[i] ||
+          planes[to]! * positions[at]! +
+            planes[to + 1]! * positions[at + 1]! +
+            planes[to + 2]! * positions[at + 2]! -
+            planes[to + 3]! >
+            rooms[i]! + RISE)
+          ? 1
+          : 0;
+      lifted[i] = isUp;
+      if (isUp === 1) anyLifted = true;
     }
+    if (!anyLifted) return;
     for (let i: number = 0; i < least.length; ++i) {
-      const [p, q] = [sides[2 * i]!, sides[2 * i + 1]!];
+      const p: number = sides[2 * i]!;
+      const q: number = sides[2 * i + 1]!;
       if (!lifted[p] && !lifted[q]) continue;
-      const [a, b] = [3 * p, 3 * q];
-      const [x, y, z] = [
-        positions[b]! - positions[a]!,
-        positions[b + 1]! - positions[a + 1]!,
-        positions[b + 2]! - positions[a + 2]!,
-      ];
-      const length: number = Math.sqrt(x * x + y * y + z * z);
-      if (length <= least[i]!) continue;
-      const move: number = TENSE * (length - least[i]!) / (2 * length);
+      const a: number = 3 * p;
+      const b: number = 3 * q;
+      const x: number = positions[b]! - positions[a]!;
+      const y: number = positions[b + 1]! - positions[a + 1]!;
+      const z: number = positions[b + 2]! - positions[a + 2]!;
+      const minL: number = least[i]!;
+      const sq: number = x * x + y * y + z * z;
+      if (sq <= minL * minL) continue;
+      const length: number = Math.sqrt(sq);
+      const move: number = (TENSE * (length - minL)) / (2 * length);
       positions[a]! += move * x;
       positions[a + 1]! += move * y;
       positions[a + 2]! += move * z;
@@ -852,19 +879,23 @@ function draw(
   positions: Float64Array, pairs: Uint32Array, most: Float64Array, least: Float64Array, pull: number, press: number,
   rows?: Uint32Array,
 ): void {
-  for (let at: number = 0; at < (rows ?? most).length; ++at) {
+  const len: number = rows ? rows.length : most.length;
+  for (let at: number = 0; at < len; ++at) {
     const i: number = rows ? rows[at]! : at;
-    const [a, b] = [3 * pairs[2 * i]!, 3 * pairs[2 * i + 1]!];
-    const [x, y, z] = [
-      positions[b]! - positions[a]!,
-      positions[b + 1]! - positions[a + 1]!,
-      positions[b + 2]! - positions[a + 2]!,
-    ];
-    const length: number = Math.sqrt(x * x + y * y + z * z);
-    if (length === 0) continue;
-    const move: number = (length > most[i]! ? pull * (length - most[i]!) : press * Math.min(0, length - least[i]!)) /
-      (2 *
-      length);
+    const a: number = 3 * pairs[2 * i]!;
+    const b: number = 3 * pairs[2 * i + 1]!;
+    const x: number = positions[b]! - positions[a]!;
+    const y: number = positions[b + 1]! - positions[a + 1]!;
+    const z: number = positions[b + 2]! - positions[a + 2]!;
+    const sq: number = x * x + y * y + z * z;
+    if (sq === 0) continue;
+    const maxL: number = most[i]!;
+    const minL: number = least[i]!;
+    if (sq <= maxL * maxL && sq >= minL * minL) continue;
+    const length: number = Math.sqrt(sq);
+    const move: number =
+      (length > maxL ? pull * (length - maxL) : press * (length - minL)) /
+      (2 * length);
     positions[a]! += move * x;
     positions[a + 1]! += move * y;
     positions[a + 2]! += move * z;

@@ -11,8 +11,10 @@ export function placeMove(
 ): void {
   Cubic.readStagedCurve(place, second, "right", out, undefined, at);
   Cubic.readStagedCurve(attitude, second, "right", out, undefined, at + 3);
-  const size: number = Math.sqrt(
-    out[at + 3] ** 2 + out[at + 4] ** 2 + out[at + 5] ** 2 + out[at + 6] ** 2,
-  );
+  const qx: number = out[at + 3];
+  const qy: number = out[at + 4];
+  const qz: number = out[at + 5];
+  const qw: number = out[at + 6];
+  const size: number = Math.sqrt(qx * qx + qy * qy + qz * qz + qw * qw);
   for (let k: number = at + 3; k < at + 7; ++k) out[k] /= size;
 }

@@ -11,7 +11,7 @@ import { worldAt } from "../../internal/test/staging/worldAt";
 const ZERO = { x: 0, y: 0, z: 0 };
 const LEVEL = { ...ZERO, w: 1 };
 const FLOOR = onPart("ground", "top");
-const CONTACT = at("../contact");
+const CONTACT = at("@Strike/contact");
 const OPEN = { type: "open" };
 const HOLD = { turnX: OPEN, turnY: OPEN, turnZ: OPEN };
 
@@ -25,12 +25,12 @@ function sole(body: string, end: string) {
 /** Read the declaration before any rig, clock solver or contact response intervenes. */
 function parts({ statements }: IAutoMovieStagingGroup, body: string, delivery: number) {
   assert.deepEqual(statements.slice(0, 5), [
-    { type: "instant", id: "begin", bounds: [{ after: at("../start"), least: 0, most: 0 }] },
-    { type: "instant", id: "turn", bounds: [{ after: at("begin"), least: 0.6, most: 0.6 }] },
-    { type: "instant", id: "contact", bounds: [{ after: at("turn"), least: delivery, most: delivery }] },
-    { type: "instant", id: "end", bounds: [{ after: at("contact"), least: 0.4, most: 0.4 }] },
+    { type: "instant", id: "begin", bounds: [{ after: at("start"), least: 0, most: 0 }] },
+    { type: "instant", id: "turn", bounds: [{ after: at("@Strike/begin"), least: 0.6, most: 0.6 }] },
+    { type: "instant", id: "contact", bounds: [{ after: at("@Strike/turn"), least: delivery, most: delivery }] },
+    { type: "instant", id: "end", bounds: [{ after: CONTACT, least: 0.4, most: 0.4 }] },
     {
-      type: "meeting", id: "touch", during: { type: "interval", from: at("begin"), to: null },
+      type: "meeting", id: "touch", during: { type: "interval", from: at("@Strike/begin"), to: null },
       a: { bodies: [body] }, b: { bodies: ["pad"] }, law: { type: "pass" },
     },
   ]);
@@ -45,11 +45,11 @@ test.each([0, 0.4])("the palm strike keeps its windup and the support intervals 
   const target = { x: -0.15, y: 1.3, z: 0.6 };
   const { bearings, goals } = parts(handStrike(front, rear, ahead, target), "person", 0.4);
   const supports = ahead === 0
-    ? [["leftSole", 0.09, 0.125, at("../start"), null], ["rightSole", -0.09, -0.125, at("../start"), null]] as const
+    ? [["leftSole", 0.09, 0.125, at("start"), null], ["rightSole", -0.09, -0.125, at("start"), null]] as const
     : [
-        ["leftSole", 0.09, 0.125, at("../start"), at("../start", 0.3)],
-        ["leftSole", 0.09, 0.525, at("../blow/turn"), null],
-        ["rightSole", -0.09, -0.125, at("../start"), null],
+        ["leftSole", 0.09, 0.125, at("start"), at("start", 0.3)],
+        ["leftSole", 0.09, 0.525, at("blow/turn"), null],
+        ["rightSole", -0.09, -0.125, at("start"), null],
       ] as const;
   assert.deepEqual(bearings, supports.map(([end, x, z, from, to], i) => ({
     type: "relation", id: `bearing${i}`, meet: "frames", during: { type: "interval", from, to },
@@ -57,17 +57,21 @@ test.each([0, 0.4])("the palm strike keeps its windup and the support intervals 
     b: sole("person", end),
   })));
   assert.deepEqual(goals, [
-    ...([["rightUpperArm", "x", -0.3, -20, 65], ["rightLowerArm", "flexion", -0.2, 110, 40]] as const)
-      .map(([of, axis, offset, turn, value], i) => ({
-        type: "base", id: `joint${i}`, body: "person", during: { type: "interval", from: at("../begin"), to: at("../end") },
-        ramp: at("../contact", offset), pace: { type: "eased", passes: 0.7 },
-        keys: [
-          { at: at("../contact", offset), values: [{ of, axis, value: turn }] },
-          { at: CONTACT, values: [{ of, axis, value }] },
-        ],
-      })),
+    ...([["rightUpperArm", "x", 0.3, -20, 65], ["rightLowerArm", "flexion", 0.2, 110, 40]] as const)
+      .map(([of, axis, begins, turn, value], i) => {
+        // The seconds before the contact stay the author's, and their sign is a declared factor.
+        const start = at("@Strike/contact", { type: "sum", terms: [{ value: begins, factor: -1 }] });
+        return {
+          type: "base", id: `joint${i}`, body: "person", during: { type: "interval", from: at("@Strike/begin"), to: at("@Strike/end") },
+          ramp: start, pace: { type: "eased", passes: 0.7 },
+          keys: [
+            { at: start, values: [{ of, axis, value: turn }] },
+            { at: CONTACT, values: [{ of, axis, value }] },
+          ],
+        };
+      }),
     {
-      type: "goal", id: "arrives", when: { type: "moment", at: CONTACT }, approach: { from: at("../begin") },
+      type: "goal", id: "arrives", when: { type: "moment", at: CONTACT }, approach: { from: at("@Strike/begin") },
       aim: { type: "frame", frame: onPart("person", "rightPalm"), in: worldAt(target), hold: HOLD },
     },
   ]);
@@ -76,17 +80,17 @@ test.each([0, 0.4])("the palm strike keeps its windup and the support intervals 
 test("the hind hoof approaches backwards at 4 m/s while three hooves keep all six axes", (): void => {
   const target = { x: 0.1, y: 0.35, z: -0.75 };
   const { bearings, goals } = parts(hoofStrike(target), "horse", 0.2);
-  const kept = { type: "kept", at: at("begin") };
+  const kept = { type: "kept", at: at("@Strike/begin") };
   assert.deepEqual(bearings, ["leftFore", "rightFore", "rightHind"].map((end, i) => ({
     type: "relation", id: `bearing${i}`, meet: "frames", a: FLOOR, b: sole("horse", end),
-    during: { type: "interval", from: at("begin"), to: at("end") },
+    during: { type: "interval", from: at("@Strike/begin"), to: at("@Strike/end") },
     hold: { x: kept, y: kept, z: kept, turnX: kept, turnY: kept, turnZ: kept },
   })));
   const frame = onPart("horse", "leftHind");
   const when = { type: "moment", at: CONTACT };
   assert.deepEqual(goals, [
     {
-      type: "goal", id: "back", when: { type: "moment", at: at("../turn") }, approach: { from: at("../begin") },
+      type: "goal", id: "back", when: { type: "moment", at: at("@Strike/turn") }, approach: { from: at("@Strike/begin") },
       aim: {
         type: "frame", frame, hold: HOLD,
         in: {
@@ -96,7 +100,7 @@ test("the hind hoof approaches backwards at 4 m/s while three hooves keep all si
       },
     },
     {
-      type: "goal", id: "arrives", when, approach: { from: at("../turn") },
+      type: "goal", id: "arrives", when, approach: { from: at("@Strike/turn") },
       aim: { type: "frame", frame, in: worldAt(target), hold: HOLD },
     },
     {

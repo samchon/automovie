@@ -11,29 +11,20 @@ import type {
   IAutoMovieStagingGroup,
   IAutoMovieStagingInterval,
   IAutoMovieStagingMeetingClear,
+  IAutoMovieStagingNumber,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
-import { act } from "../../internal/statement/act";
 import { after } from "../../internal/statement/after";
-import { at } from "../../internal/statement/at";
 import { based } from "../../internal/statement/based";
-import { borne } from "../../internal/statement/borne";
 import { comes } from "../../internal/statement/comes";
 import { during } from "../../internal/statement/during";
-import { edge } from "../../internal/statement/edge";
-import { keeping } from "../../internal/statement/keeping";
-import { lasts } from "../../internal/statement/lasts";
-import { leading } from "../../internal/statement/leading";
+import { labelled } from "../../internal/statement/labelled";
 import { located } from "../../internal/statement/located";
-import { meets } from "../../internal/statement/meets";
-import { outward } from "../../internal/statement/outward";
 import { posed } from "../../internal/statement/posed";
-import { shareOf } from "../../internal/statement/shareOf";
 import { stated } from "../../internal/statement/stated";
 import { stood } from "../../internal/statement/stood";
-import { touchesOf } from "../../internal/statement/touchesOf";
 import { windowOf } from "../../internal/statement/windowOf";
 import { wished } from "../../internal/statement/wished";
 import type { AutoMovieMotionWhen } from "../act/AutoMovieMotionWhen";
@@ -41,6 +32,20 @@ import type { IAutoMovieMotionJoin } from "../act/IAutoMovieMotionJoin";
 import type { IAutoMovieMotionPose } from "../act/IAutoMovieMotionPose";
 import type { IAutoMovieMotionStance } from "../act/IAutoMovieMotionStance";
 import type { IAutoMovieMotionStart } from "../act/IAutoMovieMotionStart";
+
+const {
+  act,
+  at,
+  borne,
+  edge,
+  keeping,
+  label,
+  lasts,
+  leading,
+  meets,
+  shareOf,
+  touchesOf,
+} = labelled("Reach");
 
 /**
  * An end that comes to a target, passes several, or points at one.
@@ -139,9 +144,6 @@ export namespace AutoMovieMotionReach {
   export function through(props: IThrough): IAutoMovieStagingGroup {
     return act(props, ({ targets }) => {
       const before = (index: number): IAutoMovieInstantReference => at(index === 0 ? "begin" : `arrival${index - 1}`);
-      const placed: number = targets.findIndex((
-        { stance: { root, named } }: IThrough.IPlace,
-      ): boolean => root !== null || named.length > 0);
       return {
         moments: [
           ...targets.map((
@@ -157,7 +159,7 @@ export namespace AutoMovieMotionReach {
           // A stated begin would end the overlap with the target before, so only the first ones have it.
           wished(`arrives${index}`, at(`arrival${index}`), { ...target, approach: approach ?? {} }, index === 0 ? at("begin") : undefined),
           ...based(during(before(index), at(`arrival${index}`)), at(`arrival${index}`), stance.joints, `at${index}`),
-          ...posed(at(`arrival${index}`), stance, `at${index}`, index === placed ? at("begin") : undefined),
+          ...posed(at(`arrival${index}`), stance, `at${index}`, index === 0 ? at("begin") : approach?.from),
         ]),
       };
     });
@@ -275,23 +277,22 @@ export namespace AutoMovieMotionReach {
         value: number | null,
       ): readonly StatementDraft[] => (value === null ? [] : [after(id, share(value), 0)]);
       // Where no pass was before, this moment is the begin of the act.
-      const before = (id: string): IAutoMovieInstantReference => ({ type: "instant", id, later: -1 });
+      const before = (id: string): IAutoMovieInstantReference => ({ ...at(id), later: -1 });
       return {
         moments: [after("end", edge("way/pass", "end"), 0)],
         way: [{
-          type: "cycle", id: "pass", from: at("begin"), until: { type: "passes", count }, period,
+          type: "cycle", id: "pass", label, from: at("begin"), until: { type: "passes", count }, period,
           members: [{
             phase: 0,
-            // A pass is a scope of its own, so what the author named lies one further out.
             statements: located(location, [
-              ...outward(places).flatMap((
+              ...places.flatMap((
                 { share: from, until, sets: leaves, ...target }: IRepeat.IPlace,
                 index: number,
               ): readonly StatementDraft[] => [
                 ...sets(`placeSets${index}`, leaves),
                 wished(`place${index}`, until === undefined ? share(from) : during(share(from), share(until)), target, leaves === null ? undefined : before(`placeSets${index}`)),
               ]),
-              ...touchesOf("touch", outward(touches)),
+              ...touchesOf("touch", touches),
             ]),
           }],
         }],
@@ -315,7 +316,7 @@ export namespace AutoMovieMotionReach {
      *
      * @minimum 0
      */
-    readonly within: number;
+    readonly within: IAutoMovieStagingNumber;
 
     /** When it points there, counted from the begin. */
     readonly arrives: AutoMovieMotionWhen;
@@ -389,7 +390,7 @@ export namespace AutoMovieMotionReach {
      *
      * @minimum 0
      */
-    readonly margin: number;
+    readonly margin: IAutoMovieStagingNumber;
 
     /** Which of them goes out of the way. Absent, what the engine finds cheaper. */
     readonly yields?: IAutoMovieStagingMeetingClear["yields"];

@@ -248,7 +248,7 @@ function cancelBelow(
   if (!below) return false;
   const c = below.coefficients;
   const shift = value - c[0]!;
-  if (!Object.is(shift + c[0]!, value) || !c.every(Number.isFinite)) return false;
+  if (!Object.is(shift + c[0]!, value)) return false;
   out[offset] = shift;
   out[offset + 1] = -c[1]!;
   out[offset + 2] = -c[2]!;

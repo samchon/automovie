@@ -10,10 +10,7 @@ import { resolveUnitWorkers } from "./resolveUnitWorkers.ts";
 import { unitFolder } from "./unitFolder.ts";
 
 /** Build a package's test configuration, with its ledger where one is asked for. */
-export function buildUnitConfig(
-  root: string,
-  limitMs: number = HANG_LIMIT_MS,
-): ViteUserConfig {
+export function buildUnitConfig(root: string): ViteUserConfig {
   const folder: string | undefined = unitFolder(root);
   const maxWorkers: number = resolveUnitWorkers(
     os.availableParallelism(),
@@ -39,8 +36,8 @@ export function buildUnitConfig(
       fsModuleCache: false,
       include: [`src/**/*.test.{${SOURCE_ENDINGS.join(",")}}`],
       exclude: ["**/node_modules/**", "**/lib/**"],
-      testTimeout: limitMs,
-      ...(folder === undefined ? {} : recordUnits(folder)),
+      testTimeout: HANG_LIMIT_MS,
+      ...(folder === undefined ? {} : recordUnits(folder, HANG_LIMIT_MS)),
     },
   };
 }

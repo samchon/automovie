@@ -17,6 +17,7 @@ export interface ILoudnessMeterState {
   // Samples of each channel since one could raise the peak.
   readonly quiet: Int32Array;
   readonly subBlocks: number[];
+  nextSubBlockFrame: number;
   subBlockEnergy: number;
   subBlockFrames: number;
   totalEnergy: number;

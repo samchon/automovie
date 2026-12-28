@@ -4,9 +4,9 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
-  IAutoMovieRecoveryMeshIncidencePreparation,
   AutoMovieVector3Tuple as Point,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryMeshIncidencePreparation } from "../contracts";
 
 import { prepareRecoveryMeshIncidence } from "../chart-topology/prepareRecoveryMeshIncidence";
 import type { IMetaballFace } from "./IMetaballFace";

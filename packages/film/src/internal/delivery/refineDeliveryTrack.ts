@@ -1,14 +1,16 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import {
+  AutoMovieGeometryAnimationChannelsOperations,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
 import type {
   IAutoMovieExportError,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { DELIVERY_PROPERTIES } from "./DELIVERY_PROPERTIES";
 import type { IDeliveryTrack } from "./IDeliveryTrack";
 import { deliveryTrackError } from "./deliveryTrackError";
-import { prepareDeliveryArc } from "./prepareDeliveryArc";
-import { trackResidual } from "./trackResidual";
+
+const { measureChannelDifference } = AutoMovieGeometryAnimationChannelsOperations;
 
 /**
  * Refine a continuous sampled channel in source seconds. Check the quarter
@@ -26,7 +28,7 @@ export function refineDeliveryTrack(
   track: IDeliveryTrack,
   start: number,
   tolerance: number,
-  sample: (time: number) => number[] | IAutoMovieExportError,
+  sample: (time: number) => ArrayLike<number> | IAutoMovieExportError,
   clip: string,
   tell: (error: IAutoMovieExportError) => void,
   split?: (left: number, right: number, middle: number) => void,
@@ -35,18 +37,17 @@ export function refineDeliveryTrack(
 ): IAutoMovieExportError | null {
   // The midpoint of a child is the parent's observed quarter point.
   // Recomputing its seconds via the rounded pivot can differ by an ulp.
-  const stack: [number, number, number, number[] | undefined][] = [];
+  const stack: [number, number, number, ArrayLike<number> | undefined][] = [];
   const width: number = track.width;
-  const isRotation: boolean = DELIVERY_PROPERTIES[track.channel.path].measure ===
-    "turn";
+  const isRotation: boolean = track.measure === "turn";
   const estimate: number[] = new Array<number>(width);
   const a32: Float64Array = new Float64Array(width);
   const d32: Float64Array = new Float64Array(width);
   const points: number[] = [];
   const ratios: number[] = [];
-  const rows: number[][] = [];
-  let activeSlerp: ReturnType<typeof prepareDeliveryArc> | null = null;
-  function error(ratio: number, value: number[]): number {
+  const rows: ArrayLike<number>[] = [];
+  let activeSlerp: ReturnType<typeof AutoMovieGeometryQuaternion.prepareArc> | null = null;
+  function error(ratio: number, value: ArrayLike<number>): number {
     if (activeSlerp !== null) {
       const q: IAutoMovieQuaternion = activeSlerp(ratio);
       estimate[0] = q.x;
@@ -57,7 +58,7 @@ export function refineDeliveryTrack(
       for (let i: number = 0; i < width; ++i)
         estimate[i] = a32[i]! + ratio * d32[i]!;
     }
-    return trackResidual(track.channel.path, estimate, value);
+    return measureChannelDifference(track.measure, estimate, value);
   }
   if (borrowed) {
     // The parent passed its own probes but failed a sibling's observation.
@@ -71,18 +72,18 @@ export function refineDeliveryTrack(
       : middle + (right - middle) / 2;
     const invalid: IAutoMovieExportError | null = grid(left, middle, first) ??
       grid(middle, right, last);
-    const key: number[] | IAutoMovieExportError = sample(middle);
-    if (!Array.isArray(key)) return key;
-    track.keys.set(middle, key);
+    const key: ArrayLike<number> | IAutoMovieExportError = sample(middle);
+    if ("domain" in key) return key;
+    track.keys.set(middle, Array.isArray(key) ? key : Array.from(key));
     if (invalid) {
       tell(invalid);
       return null;
     }
     if (centered) {
-      const a: number[] | IAutoMovieExportError = sample(first);
-      if (!Array.isArray(a)) return a;
-      const b: number[] | IAutoMovieExportError = sample(last);
-      if (!Array.isArray(b)) return b;
+      const a: ArrayLike<number> | IAutoMovieExportError = sample(first);
+      if ("domain" in a) return a;
+      const b: ArrayLike<number> | IAutoMovieExportError = sample(last);
+      if ("domain" in b) return b;
       stack.push([middle, right, last, b], [left, middle, first, a]);
     } else stack.push([middle, right, 0, undefined], [left, middle, 0, undefined]);
   } else {
@@ -93,8 +94,8 @@ export function refineDeliveryTrack(
   let cursor: number = 0;
   while (stack.length) {
     const [left, right, pivot, inherited] = stack.pop()!;
-    const a: number[] = track.keys.get(left)!;
-    const b: number[] = track.keys.get(right)!;
+    const a: ArrayLike<number> = track.keys.get(left)!;
+    const b: ArrayLike<number> = track.keys.get(right)!;
     const invalid: IAutoMovieExportError | null = grid(
       left,
       right,
@@ -105,7 +106,7 @@ export function refineDeliveryTrack(
       continue;
     }
     activeSlerp = isRotation
-      ? prepareDeliveryArc(quaternion(a), quaternion(b))
+      ? AutoMovieGeometryQuaternion.prepareArc(quaternion(a), quaternion(b))
       : null;
     if (activeSlerp === null) {
       for (let i: number = 0; i < width; ++i) {
@@ -118,10 +119,10 @@ export function refineDeliveryTrack(
     let witness: number = left;
     for (let i: number = 0; i < 3; ++i) {
       const time: number = points[i]!;
-      const value: number[] | IAutoMovieExportError = i === 1 && inherited !== undefined
+      const value: ArrayLike<number> | IAutoMovieExportError = i === 1 && inherited !== undefined
         ? inherited
         : sample(time);
-      if (!Array.isArray(value)) return value;
+      if ("domain" in value) return value;
       rows[i] = value;
       const residual: number = error(ratios[i]!, value);
       if (residual > worst) {
@@ -140,8 +141,8 @@ export function refineDeliveryTrack(
       let maximum: number = worst;
       for (let i: number = cursor; i < cuts.length && cuts[i]! < right; ++i) {
         const time: number = cuts[i]!;
-        const value: number[] | IAutoMovieExportError = sample(time);
-        if (!Array.isArray(value)) return value;
+        const value: ArrayLike<number> | IAutoMovieExportError = sample(time);
+        if ("domain" in value) return value;
         const residual: number = error((time - start - lo) / (hi - lo), value);
         if (residual > tolerance && residual >= maximum) {
           maximum = residual;
@@ -163,9 +164,9 @@ export function refineDeliveryTrack(
         }
         for (let i: number = keys.length - 1; i > 0; --i) {
           if (i < keys.length - 1) {
-            const value: number[] | IAutoMovieExportError = sample(keys[i]!);
-            if (!Array.isArray(value)) return value;
-            track.keys.set(keys[i]!, value);
+            const value: ArrayLike<number> | IAutoMovieExportError = sample(keys[i]!);
+            if ("domain" in value) return value;
+            track.keys.set(keys[i]!, Array.isArray(value) ? value : Array.from(value));
           }
           stack.push([keys[i - 1]!, keys[i]!, 0, undefined]);
         }
@@ -174,13 +175,13 @@ export function refineDeliveryTrack(
         // final retiming pass reuses this sample from the clip cache.
         const encoded: number = start + Math.fround(cut - start);
         if (encoded !== cut && encoded > left && encoded < right) {
-          const reference: number[] | IAutoMovieExportError = sample(encoded);
-          if (!Array.isArray(reference)) return reference;
-          const key: number[] = track.keys.get(cut)!;
+          const reference: ArrayLike<number> | IAutoMovieExportError = sample(encoded);
+          if ("domain" in reference) return reference;
+          const key: ArrayLike<number> = track.keys.get(cut)!;
           for (let i: number = 0; i < track.width; ++i)
             estimate[i] = Math.fround(key[i]!);
-          const distance: number = trackResidual(
-            track.channel.path,
+          const distance: number = measureChannelDifference(
+            track.measure,
             estimate,
             reference,
           );
@@ -194,7 +195,8 @@ export function refineDeliveryTrack(
     }
     if (worst > tolerance) {
       const middle: number = points[1]!;
-      track.keys.set(middle, rows[1]!);
+      const midValue: ArrayLike<number> = rows[1]!;
+      track.keys.set(middle, Array.isArray(midValue) ? midValue : Array.from(midValue));
       split?.(left, right, middle);
       stack.push(
         [middle, right, points[2]!, rows[2]!],
@@ -253,7 +255,7 @@ export function refineDeliveryTrack(
     ]);
   }
 
-  function quaternion(value: number[]): IAutoMovieQuaternion {
+  function quaternion(value: ArrayLike<number>): IAutoMovieQuaternion {
     return AutoMovieGeometryQuaternion.normalize({
       x: Math.fround(value[0]!),
       y: Math.fround(value[1]!),

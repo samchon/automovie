@@ -109,6 +109,9 @@ export function prepareHumanLidChords(
     if (nearestR - bound.maxRadius >= floor) return true;
     if (nearestR - bound.maxAlongSegment(ax, ay, az, bx, by, bz) >= floor)
       return true;
+    // Stop bisecting once the sub-segment is shorter than `nearest()`'s own
+    // minimization tolerance (`PLACE`) and let Brent's method resolve it.
+    if (len2 <= PLACE * PLACE) return false;
     const x: number = 0.5 * (ax + bx);
     const y: number = 0.5 * (ay + by);
     const z: number = 0.5 * (az + bz);
@@ -293,14 +296,14 @@ export function prepareHumanLidChords(
   };
 }
 /**
- * Metres to which a chord meets its clearance: a nanometre, under which `prepareHumanLidTargets` keeps no shift of a lid, and a
- * thousandth of the least depth that a picture could show.
+ * Metres to which a chord meets its clearance: a micrometre (0.001 mm), a
+ * hundredth of `HUMAN_SKIN_ACCURACY` (0.1 mm) and below the tightest newborn
+ * resting film clearance (1.7 µm) while avoiding nanometre-scale solver loops.
  */
-const DEPTH: number = 1e-9;
+const DEPTH: number = 1e-6;
 
 /**
  * Metres to which the nearest place of a chord is found. Beside it the clearance grows by the square of the way over the diameter of
- * the globe, so on 11 mm this is the way over which it grows by `DEPTH`. At the edge of the cornea, where the globe has a bend, it
- * grows by no more than the way itself.
+ * the globe, so on 11 mm (`sqrt(2 * 0.011 * 1e-6) = 1.48e-4 m`) this is the way over which it grows by `DEPTH`.
  */
-const PLACE: number = 4.7e-6;
+const PLACE: number = 1.5e-4;

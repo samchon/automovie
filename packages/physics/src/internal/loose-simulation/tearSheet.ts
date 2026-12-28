@@ -12,19 +12,23 @@ const NONE: number = 1 / 1_073_741_824;
  * The tear goes on from the end of a cut or a tear where the triangle
  * has one from which it can, else through its middle.
  *
- * @param now Places of its points.
+ * @param nowOrStrains Places of its points, or precomputed cell strains from `strainSheet`.
  * @param most Strain that it bears.
  * @returns `null` when it holds.
  */
 export function tearSheet(
   sheet: ILooseSheet,
-  now: Float64Array,
+  nowOrStrains: Float64Array | ReadonlyMap<number, ILooseTension>,
   most: number,
   second: number,
 ): ILooseCut | null {
   const { mesh: { cells, sides }, rest, slopes } = sheet;
+  const strains: ReadonlyMap<number, ILooseTension> =
+    nowOrStrains instanceof Float64Array
+      ? strainSheet(sheet, nowOrStrains)
+      : nowOrStrains;
   let worst: ILooseTension | null = null;
-  for (const own of strainSheet(sheet, now).values())
+  for (const own of strains.values())
     if (own.strain > most && (!worst || own.strain > worst.strain)) worst = own;
   if (!worst) return null;
 

@@ -1,6 +1,9 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -10,6 +13,7 @@ import type { HandToolDrawDimension } from "../../../internal/hand-tool-geometry
 import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/IHandToolDrawParams";
 import { SPOON_COLORS } from "../../../internal/hand-tool-geometry/SPOON_COLORS";
 import { createSpoonArchetype } from "../../../internal/hand-tool-geometry/createSpoonArchetype";
+import { declareSpoonPart } from "../../../internal/household-parts/declareSpoonPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a steel spoon with a precision grip and outward bowl contact. */
@@ -86,4 +90,36 @@ export namespace AutoMovieArchetypeSpoon {
     gripDiameter: 0.0095,
     mass: 0.04,
   };
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Sizes, handle and mass of a spoon. Its bowl is round. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<Dimension, "mass" | "bowlWidth">, PartMeasure>>
+    > {
+    /**
+     * The handle in place of the round one: a part whose port `base` lies at the bowl, `+Y`
+     * away from it, with the site `grip`.
+     */
+    readonly handle?: IAutoMoviePart | IAutoMoviePartUse;
+
+    /** Mass, kilograms. Absent, the {@link REFERENCE} has its own and any other spoon weighs by its steel. */
+    readonly kg?: number;
+
+    /** The colors that differ from bare steel, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a spoon standing on its butt, its bowl toward `+Y`.
+   *
+   * It has `grip` below the bowl and `face`, the opening of the bowl toward `+Z`.
+   *
+   * @param params What differs from the reference.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareSpoonPart(params, REFERENCE);
+  }
 }

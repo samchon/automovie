@@ -1,6 +1,5 @@
 import type {
   AutoMovieCompilerSide,
-  AutoMovieStagingFindingKind,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRecords,
   IAutoMovieCompilerReference,
@@ -19,8 +18,7 @@ import type {
 } from "@automovie/interface";
 import type { AutoMovieKinematicsStepPlaying } from "@automovie/kinematics";
 
-import { COMPILATION } from "../internal/motion-archive/COMPILATION";
-import { recordStagingReport } from "../internal/staging-compilation/recordStagingReport";
+import { openStagingCompilation } from "../internal/staging-compilation/openStagingCompilation";
 import { registerStaging } from "../internal/staging-compilation/registerStaging";
 import type { AutoMovieCompilerRigReading } from "./AutoMovieCompilerRigReading";
 
@@ -203,22 +201,6 @@ export namespace AutoMovieCompilerStagingCompilation {
    * rounds return the best available motion with `report.rounds` and `undecided` findings.
    */
   export function open(props: IProps): IOperations {
-    const operations = registerStaging(props);
-    const identity = ({ staging }: IRequest): string => staging.id;
-    const run = props.records.record<
-      IRequest,
-      IAutoMovieStagingCompilation,
-      AutoMovieStagingFindingKind,
-      IAutoMovieStagingCompilation | null
-    >({
-      name: COMPILATION,
-      frozen: true,
-      identity,
-      compute: operations.compile,
-    });
-    return {
-      ...operations,
-      ...recordStagingReport(props.records, run, identity),
-    };
+    return openStagingCompilation(props);
   }
 }

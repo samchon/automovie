@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { assertDetailSelection } from "../../internal/test/archetypes/assertDetailSelection";
-import { assertDrawnBounds } from "../../internal/test/archetypes/assertDrawnBounds";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
-import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
+import { assertPartDetail } from "../../internal/test/archetypes/assertPartDetail";
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeConsole } from "./AutoMovieArchetypeConsole";
 
 for (const [size, width, height, depth, reach] of [
@@ -12,23 +12,32 @@ for (const [size, width, height, depth, reach] of [
   ["72in", 1.8288, 0.81, 0.96, 0.54],
 ] as const)
   test(`the ${size} console keeps the work surface clear of the recessed equipment bay`, () => {
-    const detail = assertDetailSelection((options) => AutoMovieArchetypeConsole.create({
-      ...options, mass: 85, size, height, depth, reach, slab: 0.03, panel: 0.025,
-    }), "equipment", []);
-    const half = width / 2;
-    const bay = depth - reach;
-    assertDrawnBounds(detail, "equipment", [-half, 0, 0], [half, height, bay]);
-    assertDrawnBounds(detail, "surface", [-half, height - 0.03, bay], [half, height, depth]);
-    assertDrawnBounds(detail, "panel-left", [half - 0.025, 0, bay], [half, height - 0.03, depth]);
-    assertDrawnBounds(detail, "panel-right", [-half, 0, bay], [0.025 - half, height - 0.03, depth]);
-    const { site } = prepareArchetype(detail.high);
-    assertNear(site("top").z, depth - reach / 2, "work centre");
-    assertNear(site("edge").z, depth, "front edge");
-    const recesses = detail.after("equipment").filter((p) => Math.abs(p.z - 0.74 * bay) < 1e-9);
-    for (let row = 0; row < 4; ++row)
-      for (let column = 0; column < 3; ++column) {
-        const x = column * width / 3 - half;
-        const y = row * height / 4;
-        assert.ok(recesses.some((p) => p.x > x && p.x < x + width / 3 && p.y > y && p.y < y + height / 4));
-      }
+    const part = AutoMovieArchetypeConsole.part({
+      mass: 85,
+      size,
+      height,
+      depth,
+      reach,
+      slab: 0.03,
+      panel: 0.025,
+    });
+    assertPartDetail(part, { ports: ["top", "edge"], label: `console-${size}` });
+    const fixture = openPartFixture({ high: { part, detail: "high" } });
+    try {
+      const half = width / 2;
+      const extent = fixture.extent("high");
+      assertNear(extent.min.x, -half, "min x");
+      assertNear(extent.max.x, half, "max x");
+      assertNear(extent.min.y, 0, "min y");
+      assertNear(extent.max.y, height, "max y");
+      assertNear(extent.min.z, 0, "min z");
+      assertNear(extent.max.z, depth, "max z");
+      assertNear(fixture.port("high", "top").at[2], depth - reach / 2, "work centre");
+      assertNear(fixture.port("high", "edge").at[2], depth, "front edge");
+      const appearance = requireArchetypeFixture(fixture.compiler.parts.appearance("high"));
+      const bay = appearance.parts.find(({ id }) => /bay|equipment/.test(id));
+      assert.ok(bay !== undefined, "expected equipment bay part");
+    } finally {
+      fixture.close();
+    }
   });

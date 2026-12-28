@@ -1,7 +1,8 @@
 import type { IAutoMovieMeasureLipSyncLag } from "@automovie/interface";
 
-import { AutoMovieFilmLipSync } from "../../sound/AutoMovieFilmLipSync";
 import type { IMeasureLipSyncLagBest } from "./IMeasureLipSyncLagBest";
+import { LIP_SYNC_LAG_MILLISECONDS } from "./LIP_SYNC_LAG_MILLISECONDS";
+import { LIP_SYNC_LEAD_MILLISECONDS } from "./LIP_SYNC_LEAD_MILLISECONDS";
 import { lipSyncWindowFrames } from "./lipSyncWindowFrames";
 import { standardizeSeries } from "./standardizeSeries";
 
@@ -80,8 +81,8 @@ export function measureLipSyncLag(
     verdict:
       best.correlation < props.minimumCorrelation
         ? "inconclusive"
-        : milliseconds >= AutoMovieFilmLipSync.leadMilliseconds &&
-            milliseconds <= AutoMovieFilmLipSync.lagMilliseconds
+        : milliseconds >= LIP_SYNC_LEAD_MILLISECONDS &&
+            milliseconds <= LIP_SYNC_LAG_MILLISECONDS
           ? "pass"
           : "fail",
   };

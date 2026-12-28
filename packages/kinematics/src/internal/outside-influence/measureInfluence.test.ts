@@ -403,4 +403,53 @@ describe("Influences on bodies whose movement is known", (): void => {
     const answer = measureInfluence(timed, { pieces: [] }, [0, 1], LIFE);
     assert.deepEqual(answer, { success: true, value: { applied: [], pushes: [], parted: [], entered: [], assumed: [], borne: [] } });
   });
+
+  test("O1: measureInfluence tracks only links referenced by active laws instead of every link in the rig", (): void => {
+    const chainLinks = Array.from({ length: 10 }, (_, i) => ({
+      id: `seg${i}`,
+      mass: { mass: 1, centre: TRIAL_ORIGIN.position, moments: { x: 0.01, y: 0.01, z: 0.01 }, products: TRIAL_ORIGIN.position },
+      solids: [],
+    }));
+    const chainJoints = Array.from({ length: 9 }, (_, i) => ({
+      id: `j${i}`, parent: `seg${i}`, child: `seg${i + 1}`, frame: TRIAL_ORIGIN,
+      motion: { type: "axes" as const, axes: [{ id: "turn", motion: "turn" as const, direction: { x: 0, y: 1, z: 0 }, range: null, rest: 0, speed: 90, acceleration: 180 }] },
+    }));
+    const chainRig: IAutoMovieRig = {
+      type: "rig", id: "chain",
+      materials: [{ id: "steel", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
+      links: chainLinks, joints: chainJoints, sites: [],
+    };
+    const timed = timeStaging({
+      ...TRIAL_SETTING, id: "chain-force", end: atMoment("4"),
+      bodies: [placeBody("chain", chainRig)],
+      statements: [
+        momentAt("0", 0), momentAt("4", 4),
+        act("push", { type: "force", at: onBody("chain", "seg3"), in: TRIAL_WORLD, force: { x: 0, y: 5, z: 0 } }),
+      ],
+    });
+    const pieces: readonly IAutoMovieResolvedPieces[] = [{
+      body: 0, interval: LIFE, holder: -1,
+      place: standCurve("place", [0, 0, 0], LIFE),
+      attitude: standCurve("attitude", [0, 0, 0, 1], LIFE),
+      coordinates: Array.from({ length: 9 }, () => standCurve("scalar", [0], LIFE)),
+      still: new Float64Array(9),
+    }];
+    let maxLinksSwept: number = 0;
+    const instrumented: ITimed = {
+      ...timed,
+      passes: {
+        ...timed.passes,
+        sweepTree: (props) => {
+          maxLinksSwept = Math.max(maxLinksSwept, props.want.links?.length ?? 0);
+          return timed.passes.sweepTree(props);
+        },
+      },
+    };
+    const answer = measureInfluence(instrumented, { pieces }, [0], LIFE);
+    assert.ok(answer.success);
+    assert.equal(answer.value.applied.length, 1);
+    near(readAt(answer.value.applied[0]!.force, 2)[1]!, 5, 1e-3, "force magnitude");
+    // Only seg3 (+ seg0 for the root reference) is swept, not all 10 links.
+    assert.ok(maxLinksSwept <= 2, `expected <= 2 links swept, got ${maxLinksSwept}`);
+  });
 });

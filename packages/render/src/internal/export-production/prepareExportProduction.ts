@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieRenderExport } from "../../delivery/AutoMovieRenderExport";
-import { statelessFilm } from "../compiler-services/statelessFilm";
+import { statelessFilmClock } from "../compiler-services/statelessFilmClock";
 import { captureExportProduction } from "./captureExportProduction";
 
 /**
@@ -20,7 +20,7 @@ import { captureExportProduction } from "./captureExportProduction";
 export function prepareExportProduction<State>(
   props: AutoMovieRenderExport.IProduction<State>,
 ): IAutoMovieResult<IAutoMovieExportSource, IAutoMovieExportError, null> {
-  return prepare(props, statelessFilm().clock);
+  return prepare(props, statelessFilmClock());
 }
 
 function prepare<State>(

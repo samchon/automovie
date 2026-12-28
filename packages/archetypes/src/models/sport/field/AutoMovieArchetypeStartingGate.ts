@@ -2,10 +2,13 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
-import{ STARTING_GATE_REFERENCE } from "../../../internal/track-apparatus/STARTING_GATE_REFERENCE";
+import { declareStartingGatePart } from "../../../internal/sport-parts/declareStartingGatePart";
+import { STARTING_GATE_REFERENCE } from "../../../internal/track-apparatus/STARTING_GATE_REFERENCE";
 import { STARTING_GATE_UNITS } from "../../../internal/track-apparatus/STARTING_GATE_UNITS";
 import { TRACK_DRESSES } from "../../../internal/track-apparatus/TRACK_DRESSES";
 import { createStartingGateArchetype } from "../../../internal/track-apparatus/createStartingGateArchetype";
@@ -142,5 +145,40 @@ export namespace AutoMovieArchetypeStartingGate {
 
     /** The model's id, unique in a scene; `startingGate` when absent. */
     id?: string;
+  }
+
+  /** A gate that is one part, each size as {@link Dimension} describes it. */
+  export interface IPartParams
+    extends
+      Readonly<Partial<Record<Exclude<Dimension, "stalls" | "mass">, PartMeasure>>> {
+    /**
+     * The number of stalls; 14 when absent.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    readonly stalls?: number;
+
+    /** The whole gate, kilograms; 3500 when absent. */
+    readonly massKg?: PartMeasure;
+
+    /** Colors in place of the authored ones, by part, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<"frame" | "door" | "partition", string>>>;
+  }
+
+  /**
+   * Declare a starting gate as one part that stands back along `-Z` from `base`, the middle of
+   * its front on the ground.
+   *
+   * Its site `stall<k>` is the floor of a stall. The control `door0` opens the whole front,
+   * whose other leaves `door<n>` follow it, and `rear<k>` opens the rear door of one stall,
+   * each in degrees. The site of the same name is the leaf's face toward `-Z` while it is
+   * shut, `+Y` out of it: the horse's side of a front leaf, and the side of a rear door that
+   * the crew shuts it from. The numbers are those of {@link Affordance}.
+   *
+   * @param params The sizes; those of {@link REFERENCE} when absent.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareStartingGatePart(params);
   }
 }

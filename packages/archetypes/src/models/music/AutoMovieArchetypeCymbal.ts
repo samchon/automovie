@@ -1,9 +1,11 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareCymbalPart } from "../../internal/percussion-forms/declareCymbalPart";
 import { CYMBAL_COLORS } from "../../internal/percussion-geometry/CYMBAL_COLORS";
 import { CYMBAL_DRESS } from "../../internal/percussion-geometry/CYMBAL_DRESS";
 import { createCymbal } from "../../internal/percussion-geometry/createCymbal";
@@ -90,6 +92,35 @@ export namespace AutoMovieArchetypeCymbal {
   ): IAutoMovieModelDeclaration<Affordance, never> {
     const { detail, ...cymbal } = params;
     return dressModel(createCymbal(cymbal), detail, CYMBAL_DRESS);
+  }
+
+  /**
+   * A cymbal on its stand as a composable part, at the sizes of {@link REFERENCE} where the
+   * author states no other.
+   *
+   * It stands as {@link create} stands it, on rubber feet, and its places have the names of
+   * {@link Affordance}. The reference mass holds for the reference sizes, and any other cymbal
+   * weighs by its matter unless `kg` states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareCymbalPart(params, REFERENCE);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** A size that {@link part} takes, each as {@link IParams} tells it. */
+  export type PartDimension =
+    | Exclude<keyof typeof REFERENCE, "mass">
+    | "diameter"
+    | "felt"
+    | "feltRadius"
+    | "tilt";
+
+  /** What differs from the reference cymbal. */
+  export interface IPartParams extends Readonly<Partial<Record<PartDimension, PartMeasure>>> {
+    /** Mass of the cymbal with its stand, kilograms. */
+    readonly kg?: number;
   }
 
   /** Reference measurements in metres and kilograms. */

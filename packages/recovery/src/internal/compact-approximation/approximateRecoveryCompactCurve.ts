@@ -2,13 +2,15 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieCompactCurveApproximation,
-  IAutoMovieConicApproximation,
   IAutoMoviePiecewisePlanarCurveSource,
-  IAutoMovieRecoveryError,
   IAutoMovieRegisteredPlanarCurvePiece,
   IAutoMovieRegisteredPlanarCurvePieceConic,
   IAutoMovieRegisteredPlanarCurvePiecePolynomial,
 } from "@automovie/interface";
+import type {
+  IAutoMovieConicApproximation,
+  IAutoMovieRecoveryError,
+} from "../contracts";
 
 import {
   approximateRecoveryConicsAhn,

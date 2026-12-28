@@ -39,11 +39,13 @@ import { writeImpact } from "./writeImpact";
  *
  * @param pieces The movement. What comes before the second counts.
  * @param strikes All that is declared for that second, at least one.
+ * @param solved Bodies whose places and speeds just before the second are solved already. The movement gives any other.
  */
 export function impactsAt(
   timed: ITimed,
   pieces: readonly IAutoMovieResolvedPieces[],
   strikes: readonly IStrike[],
+  solved?: IAutoMovieResolvedPose,
 ): IAutoMovieStagingResult<IImpacts, IImpacts> {
   const { passes, staging } = timed;
   const { second } = strikes[0]!;
@@ -63,6 +65,7 @@ export function impactsAt(
       pieces,
       strike,
       gap,
+      solved,
     );
     if (arrival !== null) near.push(arrival.strike);
   }
@@ -204,15 +207,19 @@ export function impactsAt(
     reached: ReadonlySet<number>,
   ): IAutoMovieStagingResult<IAutoMovieResolvedPose> {
     const asked = [...reached].sort((a, b) => a - b);
-    const left: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
+    const known: IAutoMovieResolvedPose["bodies"] = solved?.bodies.filter(({ body }) => reached.has(body)) ?? [];
+    const read: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
       passes,
       staging,
       pieces,
-      bodies: asked,
+      bodies: known.length === 0 ? asked : asked.filter((body) => !known.some((one) => one.body === body)),
       second,
       side: "left",
     });
-    if (!left.success) return left;
+    if (!read.success) return read;
+    const left = known.length === 0
+      ? read
+      : { ...read, value: { bodies: [...known, ...read.value.bodies].sort((a, b) => a.body - b.body) } };
     if (left.value.bodies.length === asked.length) return left;
     const found = new Set(left.value.bodies.map(({ body }) => body));
     const others = asked.filter((body) => !found.has(body));

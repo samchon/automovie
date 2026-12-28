@@ -1,11 +1,8 @@
 export * from "./AutoMovieRenderDualQuaternionSkinning";
-export * from "./AutoMovieRenderHumanCartoon";
-export * from "./AutoMovieRenderHumanPolygon";
+export * from "./AutoMovieRenderMorphLayout";
 export * from "./AutoMovieRenderSkinReadback";
 export * from "./AutoMovieRenderSkinnedMesh";
 export * from "./IAutoMovieRenderExpressionTarget";
-export type * from "./IAutoMovieRenderFigureBonePlacement";
-export type * from "./IAutoMovieRenderFigureSkeleton";
 export type * from "./IAutoMovieRenderMorphUploadStats";
 export type * from "./IAutoMovieRenderShapeMorphDelta";
 export type * from "./IAutoMovieRenderSkinReadback";

@@ -1,5 +1,8 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   AutoMovieRecoveryBudgetCallback,
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraPairEstimate,
@@ -8,8 +11,7 @@ import type {
   IAutoMovieRecoveryImageFeaturesExtraction,
   IAutoMovieRecoveryTrackLinkage,
   IAutoMovieRecoveryTrackPair,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import type { IRecoverySceneSeed } from "./IRecoverySceneSeed";
 import { initializeRecoverySceneSeed } from "./initializeRecoverySceneSeed";

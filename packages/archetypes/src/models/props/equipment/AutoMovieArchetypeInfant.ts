@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -9,6 +10,7 @@ import { INFANT_COLORS } from "../../../internal/handheld-accessories/INFANT_COL
 import { INFANT_DRESS } from "../../../internal/handheld-accessories/INFANT_DRESS";
 import { INFANT_UNITS } from "../../../internal/handheld-accessories/INFANT_UNITS";
 import { createInfantArchetype } from "../../../internal/handheld-accessories/createInfantArchetype";
+import { declareInfantPart } from "../../../internal/handheld-accessories/declareInfantPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a swaddled infant that is carried. */
@@ -121,4 +123,22 @@ export namespace AutoMovieArchetypeInfant {
     mass: 4,
     headMass: 1,
   };
+
+  /** A size of a part in metres or degrees, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What a swaddled infant is made of as a part. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Total mass of the carried infant, kilograms. */
+    readonly kg?: number;
+  }
+
+  /** Declare a swaddled infant standing on its seat with `neck` hinge and support sites. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareInfantPart(params, REFERENCE);
+  }
 }

@@ -74,6 +74,26 @@ describe("launchCaptureChromium", () => {
     }
   });
 
+  test("keeps Playwright from ending the process when the caller handles its signals", async () => {
+    let asked: IAutoMovieHostChromiumLaunchOptions | undefined;
+    await launchCaptureChromium({
+      backend: "software",
+      env: {},
+      signal: new AbortController().signal,
+      chromium: {
+        launch: async (options: IAutoMovieHostChromiumLaunchOptions) => {
+          asked = options;
+          return {
+            version: (): string => "151",
+            newPage: (): never => assert.fail("launching should not open a page"),
+            close: async (): Promise<void> => {},
+          };
+        },
+      },
+    });
+    assert.deepEqual([asked?.handleSIGINT, asked?.handleSIGTERM], [false, false]);
+  });
+
   test("tells how to install a browser whatever the launch error says, unless one was named", async () => {
     const cause: Error = new Error("any text of the driver");
     for (const [env, message] of [

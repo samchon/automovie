@@ -3,10 +3,12 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { HANDGUN_BANDS } from "../../internal/firearm-geometry/HANDGUN_BANDS";
 import { HANDGUN_MODELS } from "../../internal/firearm-geometry/HANDGUN_MODELS";
+import { declareHandgunPart } from "../../internal/firearm-parts/declareHandgunPart";
 import { HANDGUN_ACTIONS_SIZES } from "../../internal/stage-mechanisms/HANDGUN_ACTIONS_SIZES";
 import { HANDGUN_AMMUNITION } from "../../internal/stage-mechanisms/HANDGUN_AMMUNITION";
 import { HANDGUN_COLORS } from "../../internal/stage-mechanisms/HANDGUN_COLORS";
@@ -455,4 +457,58 @@ export namespace AutoMovieArchetypeHandgun {
       ball: 0.0135,
     },
   } as const;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** One frame's pistol as a part, with only the models that this frame reads. */
+  export interface IFramePartParams<K extends Frame>
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass" | "triggerTravel">, PartMeasure>>> {
+    /**
+     * The read pistol that gives the sizes its author leaves out: the first of its frame in
+     * {@link MODELS} when absent. What its own record leaves out is that of the first one.
+     */
+    readonly model?: IKindModels[K];
+
+    /** A GLOCK's sights, which set its sight radius; polymer when absent. */
+    readonly sights?: Sights;
+
+    /** The trigger's pull, metres, a plain number because the sear lets go after a share of it. */
+    readonly triggerTravel?: number;
+
+    /** Whether its rounds are in it; empty when absent. */
+    readonly loaded?: boolean;
+
+    /** What a full load weighs, kilograms; its frame's in {@link AMMUNITION} when absent. */
+    readonly load?: number;
+
+    /**
+     * Its mass without a load, kilograms. Absent, an unchanged model has its own mass and any
+     * other pistol weighs by its matter.
+     */
+    readonly kg?: number;
+
+    /** Measures of the build that differ from {@link BUILD}. */
+    readonly build?: Readonly<Partial<IBuild>>;
+  }
+
+  /** The frame, its read pistol and what differs from it; a full-size pistol when absent. */
+  export type IPartParams =
+    | ({ readonly frame?: "fullSize" } & IFramePartParams<"fullSize">)
+    | { [K in Frame]: { readonly frame: K } & IFramePartParams<K> }[Frame];
+
+  /**
+   * Declare a handgun on the base of its grip, its muzzle toward `+Z` and its backstrap at
+   * `z = 0`.
+   *
+   * It carries every place of {@link Affordance} that its frame has, and its moves have the
+   * names that they have there. A pistol's channels `magazineRelease` and `slideStop` work its
+   * two catches. A cocked hammer or cock waits for the trigger, and the hammer turns the
+   * cylinder on.
+   *
+   * @param params What differs from the read pistol.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareHandgunPart(params, REFERENCE);
+  }
 }

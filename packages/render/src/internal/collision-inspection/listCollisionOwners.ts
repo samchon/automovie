@@ -22,8 +22,15 @@ export function listCollisionOwners(
     for (const part of jointed.parts) {
       const id: string | undefined = identityOf(part);
       if (id === undefined) continue;
-      owners.set(id, { body, give: jointed.give });
+      owners.set(id, { body, give: jointed.give, depths: new Map() });
       any = true;
+    }
+    for (const [a, b, depth] of jointed.depths ?? []) {
+      const first: string | undefined = identityOf(a);
+      const second: string | undefined = identityOf(b);
+      if (first === undefined || second === undefined) continue;
+      owners.get(first)!.depths.set(second, depth);
+      owners.get(second)!.depths.set(first, depth);
     }
     if (any) bodies.push(body);
   }

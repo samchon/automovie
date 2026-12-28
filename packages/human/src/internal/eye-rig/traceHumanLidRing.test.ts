@@ -25,10 +25,13 @@ function ring(missing: number): Parameters<typeof traceHumanLidRing>[0] {
 
 test("trimmed rings keep the original sections, half-section ties and the first of equally close vertices", (): void => {
   // A cut removes both corners of one ring. In another, a sample half way to
-  // the upper lid takes the place of its first section. 21.5/37 rounds down.
-  for (const [first, last] of [[3, 40], [0, 37]] as const) {
+  // the upper lid takes the place of its first section. Its share of the last
+  // section rounds down there, so the way back misses the half.
+  const half: number = stations / 2;
+  const tie: number = Array.from({ length: half - 8 }, (_, i) => half + 8 + i).find((n) => (half - 0.5) / n * n < half - 0.5)!;
+  for (const [first, last] of [[3, stations - 4], [0, tie]] as const) {
     const sections: number[] = Array.from({ length: stations }, (_, i) => i);
-    if (last === 37) sections[22] = 21.5;
+    if (last === tie) sections[half] = half - 0.5;
     sections.push(10);
     const kept: number[] = sections.flatMap((s, i) => s >= first && s <= last ? [i] : []);
     const mesh = trimHumanSkin({
@@ -38,8 +41,8 @@ test("trimmed rings keep the original sections, half-section ties and the first 
       indices: kept.slice(2).flatMap((v, i) => [kept[0]!, kept[i + 1]!, v]),
     });
     const paths = traceHumanLidRing({ ...mesh, coordinates: mesh.normalizedCoordinates }).get(1);
-    assert.deepEqual(paths?.[0], Array.from({ length: 22 - first }, (_, i) => i));
-    assert.deepEqual(paths?.[1], Array.from({ length: last - 21 }, (_, i) => 22 - first + i));
+    assert.deepEqual(paths?.[0], Array.from({ length: half - first }, (_, i) => i));
+    assert.deepEqual(paths?.[1], Array.from({ length: last - half + 1 }, (_, i) => half - first + i));
   }
 });
 

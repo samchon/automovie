@@ -112,4 +112,37 @@ describe("prepareLocateChartPoint", (): void => {
     indices.fill(0);
     expect(locate(0, 2.25, 0.3)).toEqual(before);
   });
+
+  it("prepares chart regions without per-triangle Array or Set allocations", (): void => {
+    const { coordinates, indices } = tube(1, true);
+    const origSetAdd = Set.prototype.add;
+    const origMap = Array.prototype.map;
+    const origFilter = Array.prototype.filter;
+    let setAdds: number = 0;
+    let arrayMapFilters: number = 0;
+    Set.prototype.add = function <T>(this: Set<T>, value: T): Set<T> {
+      ++setAdds;
+      return origSetAdd.call(this, value);
+    };
+    Array.prototype.map = function <U>(...args: Parameters<Array<unknown>["map"]>): U[] {
+      ++arrayMapFilters;
+      return (origMap as (...a: unknown[]) => U[]).apply(this, args);
+    };
+    Array.prototype.filter = function <S>(...args: Parameters<Array<unknown>["filter"]>): S[] {
+      ++arrayMapFilters;
+      return (origFilter as (...a: unknown[]) => S[]).apply(this, args);
+    };
+    let locate!: ReturnType<typeof prepareLocateChartPoint>;
+    try {
+      locate = prepareLocateChartPoint({ coordinates, indices }, 1);
+      locate(0, 2.25, 0.3);
+      locate(1, 4.5, 0.3);
+    } finally {
+      Set.prototype.add = origSetAdd;
+      Array.prototype.map = origMap;
+      Array.prototype.filter = origFilter;
+    }
+    expect(setAdds).toBe(0);
+    expect(arrayMapFilters).toBe(0);
+  });
 });

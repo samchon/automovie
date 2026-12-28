@@ -2,11 +2,13 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { workedEdge } from "../../../internal/detail-forms/workedEdge";
+import { declareRadioPart } from "../../../internal/device-forms/declareRadioPart";
 import { HANDHELD_DEVICE_UNITS } from "../../../internal/handheld-electronics/HANDHELD_DEVICE_UNITS";
 import { RADIO_BUILD } from "../../../internal/handheld-electronics/RADIO_BUILD";
 import { RADIO_COLORS } from "../../../internal/handheld-electronics/RADIO_COLORS";
@@ -57,6 +59,32 @@ export namespace AutoMovieArchetypeRadio {
       ],
       ...FITTING_DETAILS.radio,
     ]);
+  }
+
+  /**
+   * An upright two-way radio as a composable part, at the sizes and the mass of a catalogue
+   * model where the author states no other.
+   *
+   * The talk key and both knobs are controls of their own, by the names of {@link Affordance},
+   * and `volume` and `channel` are also the sites on the knobs' tops, which turn with them. A
+   * radio of the author's own sizes weighs by its matter unless `kg` states its mass.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareRadioPart(params, MODELS, { ...BUILD, ...params.build });
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from a catalogue model and from {@link BUILD}. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** The catalogue model; `nimh1400` when absent. */
+    readonly model?: Model;
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** Mass of the whole radio, kilograms. */
+    readonly kg?: number;
   }
 
   /* The parameters and affordance identifiers of {@link AutoMovieArchetypeRadio}. */

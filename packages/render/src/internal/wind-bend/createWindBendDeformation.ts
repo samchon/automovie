@@ -7,10 +7,10 @@ import { WIND_BEND_PREPARE } from "./WIND_BEND_PREPARE";
 import { writeWindBendPars } from "./writeWindBendPars";
 
 /**
- * The deformation that turns each leaf about its stem.
+ * The deformation that turns each connected piece about its anchor.
  *
  * Its program sums as many gusts as the wind has, so the key names their number.
- * No CPU reader turns the leaves, so inspection reports the mesh within its
+ * No CPU reader turns the pieces, so inspection reports the mesh within its
  * grown bounds rather than read its rest mesh as the drawn one.
  */
 export function createWindBendDeformation(

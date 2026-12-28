@@ -1,12 +1,14 @@
 import type {
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryCameraBudget,
   IAutoMovieRecoveryCameraPolicy,
   IAutoMovieRecoveryCameraView,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryImageFeatureExtractor,
   IAutoMovieRecoveryImageFeaturesExtraction,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 

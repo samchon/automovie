@@ -11,9 +11,9 @@ import { bindCollisionGeometry } from "./bindCollisionGeometry";
 /**
  * Record drawn parts and the owner's self-contact policy.
  *
- * Skip excluded pairs and allow other internal pairs up to `give`. Each part
- * is stamped with its uuid, so a clone of the body resolves its own copies of
- * the parts and keeps the same exclusions.
+ * Skip excluded pairs and the pairs of one link, allow a pair its own depth and
+ * every other internal pair up to `give`. Each part is stamped with its uuid, so
+ * a clone of the body resolves its own copies of the parts and keeps the same policy.
  *
  * See MuJoCo `filterBodyPair` at `da8449a` in
  * `src/engine/engine_collision_driver.c:514-557` and Bullet's
@@ -34,22 +34,26 @@ export function bindCollisionJointedBody(
       (part: THREE.Object3D, i: number): [THREE.Object3D, number] => [part, i],
     ),
   );
+  const { depths, links } = body;
   const record: IJointedRecord = {
     parts: body.parts.map((part: THREE.Object3D): string => part.uuid),
     exclusions: body.exclusions.map(
-      ([a, b]: readonly [THREE.Object3D, THREE.Object3D]): [
-        number,
-        number,
-      ] => {
-        const i: number | undefined = index.get(a);
-        const j: number | undefined = index.get(b);
-        if (i === undefined || j === undefined)
-          throw new Error(
-            "A jointed body's excluded pair names a part it does not list",
-          );
-        return [i, j];
-      },
+      ([a, b]: readonly [THREE.Object3D, THREE.Object3D]): [number, number] => [
+        indexOf(a, "excluded pair"),
+        indexOf(b, "excluded pair"),
+      ],
     ),
+    ...(depths && {
+      depths: depths.map(([a, b, depth]): [number, number, number] => [
+        indexOf(a, "pair with a depth"),
+        indexOf(b, "pair with a depth"),
+        depth,
+      ]),
+    }),
+    ...(links && {
+      links: links.map((link): number[] =>
+        link.map((part): number => indexOf(part, "link"))),
+    }),
     give: body.give,
   };
   for (const part of body.parts) {
@@ -57,14 +61,14 @@ export function bindCollisionJointedBody(
     part.userData[RECORDED_PART] = part.uuid;
   }
   root.userData[JOINTED] = record;
-  JOINTED_BINDINGS.set(root, {
-    record,
-    parts: [...body.parts],
-    exclusions: body.exclusions.map(
-      ([a, b]: readonly [THREE.Object3D, THREE.Object3D]): readonly [
-        THREE.Object3D,
-        THREE.Object3D,
-      ] => [a, b],
-    ),
-  });
+  JOINTED_BINDINGS.set(root, { record, parts: [...body.parts] });
+
+  function indexOf(part: THREE.Object3D, where: string): number {
+    const at: number | undefined = index.get(part);
+    if (at === undefined)
+      throw new Error(
+        `A jointed body's ${where} names a part it does not list`,
+      );
+    return at;
+  }
 }

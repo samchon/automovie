@@ -1,8 +1,10 @@
 import { AutoMovieGeometryDisjointSetOperations } from "@automovie/geometry";
 import type {
-  AutoMovieRecoveryRefusalCode,
   AutoMovieVector3Tuple,
   IAutoMovieBicubicAtlasGeometry,
+} from "@automovie/interface";
+import type {
+  AutoMovieRecoveryRefusalCode,
   IAutoMovieRecoveryChartPatchBudgetFailure,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryEventChartInput,
@@ -13,7 +15,7 @@ import type {
   IAutoMovieRecoveryNativeChartCompilation,
   IAutoMovieRecoveryRefusal,
   IAutoMovieRecoveryUnsupportedDomain,
-} from "@automovie/interface";
+} from "../contracts";
 
 import {
   readRecoveryFullParentControls,

@@ -27,11 +27,11 @@ const STILL: IAutoMovieResolvedFrameFixed["transform"] = {
  */
 export function prepareFrameLeaves(
   { bodies }: Pick<IAutoMovieResolvedStaging, "bodies">,
+  weighed: Map<number, readonly IAutoMovieResolvedFrameFixed[]> = new Map(),
 ): (
   relations: readonly AutoMovieKinematicsFrameReading.IRelation[] | null,
   frame: IAutoMovieResolvedFrame,
 ) => readonly IAutoMovieResolvedFrameFixed[] {
-  const weighed: Map<number, readonly IAutoMovieResolvedFrameFixed[]> = new Map();
   return list;
 
   function list(

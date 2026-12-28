@@ -1,6 +1,6 @@
+import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 import type { IAutoMovieViewerInspectorPanel } from "../../inspector/IAutoMovieViewerInspectorPanel";
 import { INSPECTOR_REPORTS } from "../inspection/INSPECTOR_REPORTS";
-import { groupInspectorIncidents } from "../inspection/groupInspectorIncidents";
 import { InspectorDiagnosticsPanel } from "./panels/InspectorDiagnosticsPanel";
 import { InspectorMarksPanel } from "./panels/InspectorMarksPanel";
 import { InspectorMotionTrailPanel } from "./panels/InspectorMotionTrailPanel";
@@ -90,10 +90,18 @@ function countInspectorEntries(count: number, name: string): string {
 function countReported({
   reports,
 }: IAutoMovieViewerInspectorPanel.IContext): number {
-  return groupInspectorIncidents(
-    reports.read(INSPECTOR_REPORTS.incidents),
-  ).reduce(
-    (sum: number, { visits }): number => sum + visits.length,
-    0,
-  );
+  const incidents = reports.read(INSPECTOR_REPORTS.incidents);
+  if (incidents.length === 0) return 0;
+  const opened: Set<IAutoMovieInspectionDiagnostics.IObservation> = new Set();
+  let count: number = 0;
+  for (let i: number = 0; i < incidents.length; ++i) {
+    const incident = incidents[i]!;
+    if (incident.kind === "first") {
+      opened.add(incident.observation);
+      ++count;
+    } else if (!opened.delete(incident.episode.first)) {
+      ++count;
+    }
+  }
+  return count;
 }

@@ -1,13 +1,5 @@
-import type { IInspectionWork } from "./IInspectionWork";
-
-/** What the inspections of one mount measured of their own time on this machine. */
+/** Carryover comparison-unit debt across interactive viewer playback frames. */
 export interface IInspectionCosts {
-  /** Milliseconds of one unit of each kind of work, as last measured. */
-  readonly units: Map<
-    IInspectionWork["kind"],
-    number
-  >;
-
-  /** Milliseconds that earlier frames took beyond their share. */
+  /** Comparison units that earlier playback frames spent beyond their budget. */
   debt: number;
 }

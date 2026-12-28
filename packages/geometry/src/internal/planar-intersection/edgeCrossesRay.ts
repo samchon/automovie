@@ -17,6 +17,9 @@ export function edgeCrossesRay(
 ): boolean {
   const upward: boolean = toY > y;
   if (fromY > y === upward) return false;
+  // Edges lying strictly left or right of `x` settle the +x ray test without tuple allocations or exact orient2d.
+  if (fromX < x && toX < x) return false;
+  if (fromX > x && toX > x) return true;
   const side: number = orientSolidChart([fromX, fromY], [toX, toY], [x, y]);
   return upward ? side > 0 : side < 0;
 }

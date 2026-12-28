@@ -44,7 +44,7 @@ export function settleExportRequest(
       tell("binding", "production", request.production, "The requested production",
         `The captured clock belongs to "${production.id}". That one is delivered.`,
         "Bind the requested production before capture.");
-    const frameRate: IAutoMovieProductionFrameRate | null = catalog.compiler().film.clock.rate(
+    const frameRate: IAutoMovieProductionFrameRate | null = catalog.compiler.film.clock.rate(
       [production.frameRate.numerator, production.frameRate.denominator],
     ).value;
     const { evaluation } = request;

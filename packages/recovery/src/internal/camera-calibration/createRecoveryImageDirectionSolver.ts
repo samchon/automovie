@@ -1,7 +1,7 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryImageDirectionSolverCreation,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 

@@ -1,9 +1,12 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareRailPlatformPart } from "../../../internal/part-templates/rail/declareRailPlatformPart";
 import { RAIL_PLATFORM_BUILD } from "../../../internal/road-vehicle-geometry/RAIL_PLATFORM_BUILD";
 import { RAIL_PLATFORM_COLORS } from "../../../internal/road-vehicle-geometry/RAIL_PLATFORM_COLORS";
 import { createPlatformRailCarriageArchetype } from "../../../internal/road-vehicle-geometry/createPlatformRailCarriageArchetype";
@@ -91,5 +94,22 @@ export namespace AutoMovieArchetypeRailPlatform {
       params.detail,
       RAIL_PLATFORM_DRESS,
     );
+  }
+
+  /** Figures that differ from {@link BUILD}, each a number or a relation of drawn sizes. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<keyof IBuild, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** High-detail forms in the frames of the solids, by `body-strip` and `body-deck`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * The same platform as a part, whose port `base` is the origin of the vehicle beside it at
+   * rail-top height.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareRailPlatformPart(params);
   }
 }

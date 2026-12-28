@@ -1,4 +1,9 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+} from "@automovie/interface";
+
+import { declareCartPart } from "../../../internal/part-templates/land/declareCartPart";
 
 import { createLimberArchetype } from "../../../internal/wheeled-carriages/createLimberArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
@@ -65,4 +70,14 @@ export namespace AutoMovieArchetypeLimber {
     AutoMovieArchetypeCart.IParams,
     "detail" | "location" | "id" | "colors" | "spokes" | Dimension
   >;
+
+  /** Parameters of a limber's part: its fittings and stated sizes. */
+  export interface IPartParams
+    extends Pick<AutoMovieArchetypeCart.PartSizes, Dimension>,
+      AutoMovieArchetypeCart.IPartFittings {}
+
+  /** Declare a two-wheeled towing limber as a part with hinged ammunition chest and spoked wheels. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareCartPart({ ...params, kind: "limber" });
+  }
 }

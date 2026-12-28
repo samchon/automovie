@@ -13,6 +13,8 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { acceptStaged } from "../test/acceptStaged";
+import { readStaged } from "../test/readStaged";
 import { stageSixLegged } from "../test/stageSixLegged";
 import { coordinateTracks } from "./coordinateTracks";
 
@@ -97,6 +99,36 @@ test("intervals share findings at their source without dropping other statements
   const first: IAutoMovieStagingStatement = result.statements[0]!;
   assert.ok(first.type === "group");
   assert.deepEqual(first.statements.map(({ id }: IAutoMovieStagingStatement): string => id), ["first"]);
+});
+
+test("tracks keep the clock of their group whether it, the child or both have a label", (): void => {
+  const LABELS: readonly (readonly [group?: string, child?: string])[] = [
+    [], ["act"], [undefined, "act"], ["act", "act"], ["act", "other"],
+  ];
+  for (const [label, inner] of LABELS) {
+    const marks = (first: number, last: number): readonly IAutoMovieStagingStatement[] => [
+      { type: "instant", id: "first", at: { type: "second", second: first } },
+      { type: "instant", id: "shown", at: { type: "second", second: last } },
+    ];
+    const { statements } = acceptStaged(readStaged(stageSixLegged([{
+      type: "group", id: "series", ...(label === undefined ? {} : { label }),
+      statements: [
+        ...marks(0.5, 0.75),
+        { type: "group", id: "active", ...(inner === undefined ? {} : { label: inner }), statements: marks(0.25, 1) },
+      ],
+      tracks: {
+        body: "walker", from: "first", end: "last", into: "active", prefix: "axis", ramp: 0,
+        source: {
+          type: "intervals", change: 0.1, owns: [{ of: "upper-0", value: 10 }],
+          shapes: { up: [{ of: "lower-0", value: 20 }] }, cues: [{ shape: "up", begin: 0, end: 1 }],
+        },
+      },
+    }])));
+    const of = (path: string) => statements.find(({ address }): boolean => address.path.join("/") === path)!;
+    const [first, last]: readonly number[] = [of("series/first").from, of("series/last").from];
+    assert.equal(of("series/active/axis0").from, first, `${label} ${inner}`);
+    assert.deepEqual([of("series/active/axis1").from, of("series/active/axis1").to], [first, last], `${label} ${inner}`);
+  }
 });
 
 test("intervals share their parent's clock when the child names its own start and end", (): void => {

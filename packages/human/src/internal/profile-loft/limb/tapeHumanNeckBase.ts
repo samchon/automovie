@@ -44,16 +44,29 @@ export function tapeHumanNeckBase(
     [-side[0], reach],
   ];
   let previous: readonly [number, number] = [0, 0];
+  let prevMet: number = cervicale;
+  let prevStep: number = 0;
+  const near: number = NEAR * (high - low);
   for (let turn: number = TURN - 90; turn <= 90; turn += TURN) {
-    const met: number | null = AutoMovieGeometryIllinois.root(
-      (place) => V.dot(normal, V.sub(at(place, turn), back)),
-      low,
-      high,
-      PLANE,
-      ROUNDS,
-    );
+    let lastPlace: number | undefined;
+    let lastPoint: AutoMovieVector3Tuple = back;
+    const off = (place: number): number => {
+      lastPlace = place;
+      lastPoint = at(place, turn);
+      return V.dot(normal, V.sub(lastPoint, back));
+    };
+    const guess: number = Math.max(low, Math.min(high, prevMet + prevStep));
+    let met: number | null;
+    if (Math.abs(off(guess)) <= PLANE) {
+      met = guess;
+    } else {
+      met = AutoMovieGeometryIllinois.root(off, Math.max(low, guess - near), Math.min(high, guess + near), PLANE, ROUNDS)
+        ?? AutoMovieGeometryIllinois.root(off, low, high, PLANE, ROUNDS);
+    }
     if (met === null) return { girth: null, back, middle, missing: turn };
-    const point: AutoMovieVector3Tuple = at(met, turn);
+    prevStep = met - prevMet;
+    prevMet = met;
+    const point: AutoMovieVector3Tuple = Object.is(met, lastPlace) ? lastPoint : at(met, turn);
     // Under the side neck points the shoulders stand out beside the neck.
     if (Math.abs(V.dot(normal, V.sub(point, back))) > PLANE)
       return { girth: null, back, middle, missing: turn };
@@ -74,6 +87,8 @@ export function tapeHumanNeckBase(
 }
 /** Directions between two points of the tape, in degrees. */
 const TURN: number = 3;
+/** Half-width of the warm-started bracket as a share of the search span. */
+const NEAR: number = 0.08;
 /** The tape's plane is met this closely, in millimetres. */
 const PLANE: number = 1e-3;
 

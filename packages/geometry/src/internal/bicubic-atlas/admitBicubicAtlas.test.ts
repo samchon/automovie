@@ -97,4 +97,30 @@ describe("admitBicubicAtlas", () => {
       assert.match(result.errors[0]!.reason, /positive tolerance representable in millimetres/);
     }
   });
+
+  test("short-circuits invalid patch and authority controlIds without copying the full list", () => {
+    const atlas: IAutoMovieBicubicAtlasGeometry = plane();
+    let patchReads: number = 0;
+    let authorityReads: number = 0;
+    const badPatchIds: number[] = new Proxy([-1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], {
+      get: (target, key) => {
+        if (typeof key === "string" && /^\d+$/.test(key)) ++patchReads;
+        return Reflect.get(target, key, target) as unknown;
+      },
+    });
+    const badAuthIds: [number, number, number, number] = new Proxy([-1, 1, 2, 3] as [number, number, number, number], {
+      get: (target, key) => {
+        if (typeof key === "string" && /^\d+$/.test(key)) ++authorityReads;
+        return Reflect.get(target, key, target) as unknown;
+      },
+    });
+    atlas.patches.push({ id: "bad-first", controlIds: badPatchIds });
+    atlas.boundaryAuthorities = [{ id: "bad-auth", controlIds: badAuthIds }];
+    const admitted = admitBicubicAtlas(atlas);
+    assert.ok(!admitted.success);
+    assert.deepEqual(admitted.value?.patches, [0]);
+    // Pre-fix Array.from({ length: 16 }) read all 16 patch slots and all 4 authority slots before .some() checked slot 0.
+    assert.ok(patchReads <= 2, `expected <= 2 patch controlId reads on index-0 failure, got ${patchReads}`);
+    assert.ok(authorityReads <= 2, `expected <= 2 authority controlId reads on index-0 failure, got ${authorityReads}`);
+  });
 });

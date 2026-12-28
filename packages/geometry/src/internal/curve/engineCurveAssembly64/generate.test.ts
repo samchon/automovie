@@ -87,6 +87,45 @@ describe("generate", () => {
     assert.deepStrictEqual(result.operators.get("neck")!.value, boundary("neck"));
     assert.equal(result.operators.get("neck")!.edge.id, "neck");
   });
+  test("orders a graph as passes over its list do, and reads each edge a fixed number of times", () => {
+    // Every region needs its two neighbours above, so the declared order is the slowest one.
+    const count: number = 40;
+    const names: string[] = Array.from({ length: count }, (_, k) => `r${k}`);
+    const links: [number, number][] = names.flatMap((_, k): [number, number][] =>
+      [k + 1, k + 7].filter((owner) => owner < count).map((owner) => [owner, k]));
+    // Some regions are declared out of that order, so that a pass takes more than one.
+    const declared: number[] = names.map((_, k) => (k * 17) % count);
+    let reads: number = 0;
+    const edges: IAutoMovieCurveBoundaryEdge64[] = links.map(([owner, consumer]) => ({
+      id: `${owner}-${consumer}`,
+      ownerRegion: names[owner]!,
+      ownerBone: "spine",
+      get consumerRegion(): string {
+        ++reads;
+        return names[consumer]!;
+      },
+      consumerBone: "skull",
+    }));
+    const calls: string[] = [];
+    generate<Region>({
+      frames, edges,
+      factories: declared.map((k) => factory(names[k]!, links
+        .filter(([owner]) => owner === k)
+        .map(([owner, consumer]) => ({ bone: "spine", id: `${owner}-${consumer}` })), calls)),
+    });
+    const passes: string[] = [];
+    let visits: number = 0;
+    while (passes.length < count)
+      for (const k of declared) {
+        visits += links.length;
+        if (!passes.includes(names[k]!) && links.every(([owner, consumer]) =>
+          consumer !== k || passes.includes(names[owner]!)))
+          passes.push(names[k]!);
+      }
+    assert.deepStrictEqual(calls, passes);
+    assert.ok(reads <= 8 * edges.length, `${reads} reads of ${edges.length} edges`);
+    assert.ok(visits > 8 * 8 * edges.length);
+  });
   test("refuses empty or repeated regions and edges without factories", () => {
     const calls: string[] = [];
     assert.throws(

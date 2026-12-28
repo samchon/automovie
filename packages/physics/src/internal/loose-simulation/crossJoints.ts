@@ -1,3 +1,5 @@
+import { AutoMovieGeometryVectorsOperations } from "@automovie/geometry";
+
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import type { IFindingReport } from "../findings/IFindingReport";
 import type { ILooseGroup } from "./ILooseGroup";
@@ -6,6 +8,8 @@ import type { ILooseRigid } from "./ILooseRigid";
 import type { ILooseUnlink } from "./ILooseUnlink";
 import { namesPart } from "./namesPart";
 import { readLinkFrames } from "./readLinkFrames";
+
+const { dot } = AutoMovieGeometryVectorsOperations;
 
 /**
  * Find which joint each known cut of a loose part of joints opens, and when.
@@ -77,7 +81,9 @@ function measureCut(
       ]),
     ];
     for (const [along, depth] of shares) {
-      if (!(along >= 0 && along <= 1 && depth >= 0 && depth <= 1)) continue;
+      // Where both run along each other there is no nearest place inside, and the sides alone count.
+      const inside: boolean = along >= 0 && along <= 1 && depth >= 0 && depth <= 1;
+      if (!inside) continue;
       const rest: readonly number[] = off.map(
         (value, axis) => value - along * way[axis] - depth * deep[axis],
       );
@@ -94,8 +100,4 @@ function measureCut(
 
 function keep(share: number): number {
   return Math.min(1, Math.max(0, share));
-}
-
-function dot(a: readonly number[], b: readonly number[]): number {
-  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 }

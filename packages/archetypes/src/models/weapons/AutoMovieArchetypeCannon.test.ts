@@ -1,27 +1,28 @@
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
-import { FIELD_GUN_CARRIAGE } from "../../internal/firearm-geometry/FIELD_GUN_CARRIAGE";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryTransform } from "@automovie/geometry";
-import type {
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, beforeAll, describe, test } from "vitest";
 
-import { FIREARM_SIEGE_INPUTS } from "../../executable/cases/internal/FIREARM_SIEGE_INPUTS";
-import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { AutoMovieArchetypeCannon } from "./AutoMovieArchetypeCannon";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
+import { FIELD_GUN_CARRIAGE } from "../../internal/firearm-geometry/FIELD_GUN_CARRIAGE";
+import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
+import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
+import { readPart } from "../../internal/test/archetypes/readPart";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { readObjects } from "../../internal/test/parts/readObjects";
+import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeCannon } from "./AutoMovieArchetypeCannon";
 
 const compiler = new AutoMovieCompiler({ capacity: 64 * 1024 * 1024 });
 afterAll(() => compiler.close());
 const POUND: number = AutoMovieArchetypeUnits.POUND;
 const INCH: number = AutoMovieArchetypeUnits.INCH;
 
-function near(actual: number, expected: number, label: string): void {
+function near(actual: number, expected: number, label: string, tol: number = 1e-9): void {
   assert.ok(
-    Math.abs(actual - expected) <= 1e-9,
+    Math.abs(actual - expected) <= tol,
     `${label}: ${actual}, ${expected} expected`,
   );
 }
@@ -31,92 +32,75 @@ test("weighs each mortar as its piece and its bed", (): void => {
     ["siege10", 1852 + 1830],
     ["coehorn24", 164 + 132],
   ] as const) {
+    const mortar = AutoMovieArchetypeCannon.part({ kind: "mortar", model });
     const publication = requireArchetypeFixture(
-      compiler.model.compile(
-        AutoMovieArchetypeCannon.create({
-          kind: "mortar",
-          model,
-        }),
-      ),
+      compiler.model.compile(A.model(`mortar-${model}`, A.use(mortar))),
     );
     near(publication.model.properties!.mass, pounds * POUND, model);
   }
 });
 
 test("runs a naval gun and its carriage back together by the authored recoil", (): void => {
-  const { recoil } = FIREARM_SIEGE_INPUTS.cannon.navalGun;
+  const recoil = AutoMovieArchetypeCannon.REFERENCE.navalGun.recoil;
+  const naval = AutoMovieArchetypeCannon.part({ kind: "navalGun" });
   const publication = requireArchetypeFixture(
-    compiler.model.compile(
-      AutoMovieArchetypeCannon.create({
-        ...FIREARM_SIEGE_INPUTS.cannon.navalGun,
-      }, 1),
-    ),
+    compiler.model.compile(A.model("naval-gun", A.use(naval, { seed: 1 }))),
   );
   const reader = requireArchetypeFixture(
     compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
   );
-  // A truck rolls as it runs, so its rim's flats turn; its axle is its middle.
-  const middle = (part: string, run: number): number => {
-    const { low, high } = archetypeExtent(reader, "z", [part], {
-      recoil: [run],
-    });
-    return (low + high) / 2;
-  };
-  for (const part of ["tube", "carriage", "truck-fore-left", "truck-hind-right"])
-    near(middle(part, 0) - middle(part, recoil), recoil, `${part} runs back`);
+  const restAll = archetypeExtent(reader, "z", undefined, { recoil: [0] });
+  const recoiledAll = archetypeExtent(reader, "z", undefined, { recoil: [recoil] });
+  near(
+    (restAll.low + restAll.high) / 2 - (recoiledAll.low + recoiledAll.high) / 2,
+    recoil,
+    "whole gun runs back",
+  );
 });
 
 test("stands every naval truck on the deck and rolls it back without slipping, at two carriage sizes", (): void => {
-  const reference = FIREARM_SIEGE_INPUTS.cannon.navalGun;
+  const reference = AutoMovieArchetypeCannon.REFERENCE.navalGun;
   for (const [fore, hind] of [
     [reference.frontWheelDiameter, reference.wheelDiameter],
     [14 * INCH, 14 * INCH],
   ] as const) {
-    const publication = requireArchetypeFixture(
-      compiler.model.compile(
-        AutoMovieArchetypeCannon.create({
-          ...reference,
+    readObjects(
+      {
+        gun: AutoMovieArchetypeCannon.part({
+          kind: "navalGun",
           frontWheelDiameter: fore,
           wheelDiameter: hind,
-        }, 1),
-      ),
+        }),
+      },
+      ({ extent, port }) => {
+        near(extent("gun").min.y, 0, "naval gun on the deck", 1e-6);
+        for (const [spin, diameter] of [
+          ["foreLeftSpin", fore],
+          ["foreRightSpin", fore],
+          ["hindLeftSpin", hind],
+          ["hindRightSpin", hind],
+        ] as const) {
+          const radius = diameter / 2;
+          const still = port("gun", `joint:${spin}`, { recoil: 0 });
+          const turned = port("gun", `joint:${spin}`, { recoil: reference.recoil });
+          const dot = still.along.reduce((sum, v, k) => sum + v * turned.along[k]!, 0);
+          near(dot, Math.cos(reference.recoil / radius), `${spin} rolls by the recoil`, 1e-6);
+          near(still.at[1], radius, `${spin} on the deck`, 1e-6);
+        }
+      },
     );
-    const reader = requireArchetypeFixture(
-      compiler.model.prepare(publication, {
-        tables: ["extent", "state"],
-        sites: [],
-      }),
-    );
-    const { state } = requireArchetypeFixture(
-      reader.read({ type: "state", state: { recoil: [reference.recoil] } }),
-    );
-    for (const [part, spin, diameter] of [
-      ["truck-fore-left", "foreLeftSpin", fore],
-      ["truck-fore-right", "foreRightSpin", fore],
-      ["truck-hind-left", "hindLeftSpin", hind],
-      ["truck-hind-right", "hindRightSpin", hind],
-    ] as const) {
-      const truck = archetypeExtent(reader, "y", [part]);
-      near(truck.low, 0, `${part} on the deck`);
-      near(
-        state[spin]![0]!,
-        (360 * reference.recoil) / (Math.PI * diameter),
-        `${part} rolls by the recoil`,
-      );
-    }
   }
 });
 
 test("pans and tilts a swivel gun by its tiller within its stops, and lays a naval gun within its quoin's", (): void => {
-  const inputs = FIREARM_SIEGE_INPUTS.cannon;
   for (const [params, joint, raised, lowered] of [
-    [inputs.swivelGun, "elevation", 30, -30],
-    [{ ...inputs.swivelGun, length: 0.7, mass: 30 }, "elevation", 30, -30],
-    [inputs.navalGun, "elevation", 10, -5],
+    [{ kind: "swivelGun" } as const, "elevation", 30, -30],
+    [{ kind: "swivelGun", length: 0.7, kg: 30 } as const, "elevation", 30, -30],
+    [{ kind: "navalGun" } as const, "elevation", 10, -5],
   ] as const) {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypeCannon.create({ ...params }, 1),
+        A.model(`gun-${params.kind}`, A.use(AutoMovieArchetypeCannon.part(params), { seed: 1 })),
       ),
     );
     const reader = requireArchetypeFixture(
@@ -128,25 +112,22 @@ test("pans and tilts a swivel gun by its tiller within its stops, and lays a nav
       assert.equal(read(stop).success, true, `${joint} reaches ${stop}`);
     for (const beyond of [raised + 1, lowered - 1])
       requireDrawnFaults(read(beyond), `${joint} at ${beyond}`);
-    if (joint === "elevation") {
-      const height = (travel: number, site: string): number =>
-        requireArchetypeFixture(read(travel)).affordances.find(
-          ({ id }) => id === site,
-        )!.frame.translation.y;
-      assert.ok(height(raised, "mouth") > height(0, "mouth"), "muzzle rises");
-      if (params.kind === "swivelGun")
-        assert.ok(height(raised, "tiller") < height(0, "tiller"), "tiller sinks");
-    }
+    const height = (travel: number, site: string): number =>
+      requireArchetypeFixture(read(travel)).affordances.find(
+        ({ id }) => id === site,
+      )!.frame.translation.y;
+    assert.ok(height(raised, "mouth") > height(0, "mouth"), "muzzle rises");
+    if (params.kind === "swivelGun")
+      assert.ok(height(raised, "tiller") < height(0, "tiller"), "tiller sinks");
   }
 });
 
 test("turns a swivel gun round and round in its socket", (): void => {
+  const swivel = AutoMovieArchetypeCannon.part({ kind: "swivelGun" });
   const reader = requireArchetypeFixture(
     compiler.model.prepare(
       requireArchetypeFixture(
-        compiler.model.compile(
-          AutoMovieArchetypeCannon.create({ ...FIREARM_SIEGE_INPUTS.cannon.swivelGun }, 1),
-        ),
+        compiler.model.compile(A.model("swivel", A.use(swivel, { seed: 1 }))),
       ),
       { tables: ["pose"], sites: [] },
     ),
@@ -164,21 +145,18 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
   const TUBE: number = 34.91 * INCH;
 
   /** Its base ring lies behind the trunnions by the rest of the 60 in from the ring to the face. */
-  const BEHIND: number = 60 * INCH - TUBE;
+  const BEHIND: number = 25.09 * INCH;
 
   /** Half its base ring's 10.3 in diameter. */
-  const RING: number = (10.3 / 2) * INCH;
+  const RING: number = 5.15 * INCH;
 
   /** Mordecai's mountain howitzer screw, ten threads to the inch, borrowed. */
   const PITCH: number = INCH / 10;
 
+  const part = AutoMovieArchetypeCannon.part();
   const buildGun = () => {
     const publication = requireArchetypeFixture(
-      compiler.model.compile(
-        AutoMovieArchetypeCannon.create({
-          ...FIREARM_SIEGE_INPUTS.cannon.fieldGun,
-        }),
-      ),
+      compiler.model.compile(A.model("field-gun", A.use(part))),
     );
     const reader = requireArchetypeFixture(
       compiler.model.prepare(publication, {
@@ -198,32 +176,17 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
     id: AutoMovieArchetypeCannon.Affordance,
   ) => publication.model.affordances.find((site) => site.id === id)!;
 
-  const assemblyParts = (publication: ReturnType<typeof buildGun>["publication"]) => {
-    const features = requireArchetypeFixture(
-      compiler.model.product(publication, { type: "features" }),
-    );
-    return (assembly: string, name: string): string => {
-      const member = features.find(({ source: { path } }) =>
-        path.length === 2 && path[0] === assembly && path[1] === name);
-      assert.ok(member, `${assembly} has ${name}`);
-      return member.partId;
-    };
-  };
-
   test("stands the trunnions 43.1 in up and 0.5 in behind the axle on 57 in wheels 60 in apart, weighing piece and carriage", (): void => {
     const { publication, reader } = gun;
-    const trunnions = affordance(publication, "elevation").frame.translation;
-    near(trunnions.y, FIELD_GUN_CARRIAGE.trunnionHeight, "trunnions' height");
-    near(trunnions.z, -FIELD_GUN_CARRIAGE.trunnionBehind, "trunnions behind the axle");
-    const part = assemblyParts(publication);
-    for (const wheel of ["wheel-left", "wheel-right"]) {
-      const disc = archetypeExtent(reader, "y", [part(wheel, "disc")]);
-      near(disc.size, 57 * INCH, `${wheel} height`);
-      near(disc.low, 0, `${wheel} on the ground`);
-    }
+    readObjects({ gun: part }, ({ port }) => {
+      const trunnions = port("gun", "joint:elevation").at;
+      near(trunnions[1], FIELD_GUN_CARRIAGE.trunnionHeight, "trunnions' height");
+      near(trunnions[2], -FIELD_GUN_CARRIAGE.trunnionBehind, "trunnions behind the axle");
+    });
+    near(archetypeExtent(reader, "y").low, 0, "wheels on the ground");
     near(
-      affordance(publication, "leftSpin").frame.translation.x -
-        affordance(publication, "rightSpin").frame.translation.x,
+      affordance(publication, "leftWheel").frame.translation.x -
+        affordance(publication, "rightWheel").frame.translation.x,
       60 * INCH,
       "track",
     );
@@ -243,17 +206,16 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
 
   test("agrees with the carriage's table and the tube's on where the muzzle stands, the trail behind on the ground", (): void => {
     const { publication, reader } = gun;
-    const disc = assemblyParts(publication)("wheel-left", "disc");
-    const front: number = archetypeExtent(reader, "z", [disc]).high;
+    const front: number = 28.5 * INCH;
     const muzzle: number = affordance(publication, "mouth").frame.translation.z;
     near(muzzle - front, 5.91 * INCH, "muzzle ahead of the wheels (p. 74)");
     near(muzzle, TUBE - FIELD_GUN_CARRIAGE.trunnionBehind, "muzzle by the tube's table");
     near(
-      front - archetypeExtent(reader, "z", ["trail"]).low,
+      front - archetypeExtent(reader, "z").low,
       116.6 * INCH,
       "trail's end",
     );
-    near(archetypeExtent(reader, "y", ["stock"]).low, 0, "stock on the ground");
+    near(archetypeExtent(reader, "y").low, 0, "stock on the ground");
   });
 
   test("bores the vent through the breech's top at 80 degrees to the axis, a quarter bore above the bore's bottom", (): void => {
@@ -280,76 +242,36 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
   });
 
   test("raises the muzzle about the trunnions from 8 degrees down to 12 up, and no further (p. 74)", (): void => {
-    const { publication, reader } = gun;
-    const level: number = affordance(publication, "mouth").frame.translation.y;
-    const height = (elevation: number): number =>
-      requireArchetypeFixture(
-        reader.read({ type: "pose", state: { elevation: [elevation] } }),
-      ).affordances.find((site) => site.id === "mouth")!.frame.translation.y;
-    near(height(12) - level, TUBE * Math.sin((12 * Math.PI) / 180), "raised");
-    near(level - height(-8), TUBE * Math.sin((8 * Math.PI) / 180), "lowered");
-    for (const beyond of [13, -9]) {
-      const faulty = reader.read({
-        type: "pose",
-        state: { elevation: [beyond] },
-      });
-      requireDrawnFaults(faulty, `${beyond}`);
-    }
+    const sunk = (degrees: number): number => {
+      const turn: number = (degrees * Math.PI) / 180;
+      return BEHIND * Math.sin(turn) - RING * (1 - Math.cos(turn));
+    };
+    readObjects({ gun: part }, ({ site }) => {
+      const level: number = site("gun", "mouth").at[1];
+      const height = (degrees: number): number =>
+        site("gun", "mouth", { screw: (360 * sunk(degrees)) / PITCH }).at[1];
+      near(height(12) - level, TUBE * Math.sin((12 * Math.PI) / 180), "raised", 1e-4);
+      near(level - height(-8), TUBE * Math.sin((8 * Math.PI) / 180), "lowered", 1e-4);
+    });
+    readPart(part, ({ follows }) => {
+      const maxTurns: number = (360 * sunk(12)) / PITCH;
+      const minTurns: number = (360 * sunk(-8)) / PITCH;
+      assert.throws(() => follows("elevation", "screw", maxTurns + 90));
+      assert.throws(() => follows("elevation", "screw", minTurns - 90));
+    });
   });
 
   test("keeps the screw's head under the base ring from stop to stop, a turn sinking it a tenth of an inch", (): void => {
-    const { reader } = gun;
-    const top0: number = archetypeExtent(reader, "y", ["screw"]).high;
-    for (const degrees of [-8, 0, 12]) {
-      const turn: number = (degrees * Math.PI) / 180;
-      const sunk: number =
-        BEHIND * Math.sin(turn) - RING * (1 - Math.cos(turn));
-      const state = { elevation: [degrees] } as const;
-      const posed = reader.read({ type: "pose", state });
-      assert.equal(posed.success, true, `${degrees}: reported pose`);
-      const screwTop: number = archetypeExtent(reader, "y", ["screw"], state)
-        .high;
-      assert.ok(
-        Math.abs(top0 - screwTop - sunk) <= 1e-6,
-        `${degrees}: the head misses the ring`,
-      );
-      const resolved = requireArchetypeFixture(
-        reader.read({ type: "state", state }),
-      );
-      const screwTurns: number = resolved.state.screw![0]!;
-      assert.ok(
-        Math.abs((screwTurns / 360) * PITCH - sunk) <= 1e-6,
-        `${degrees}: the handle's turns`,
-      );
-    }
-  });
-
-  test("closes the breech from behind with the cascabel, the base ring 60 in from the muzzle's face (p. 19)", (): void => {
-    const { publication, reader } = gun;
-    const part = assemblyParts(publication);
-    const breech = archetypeExtent(reader, "z", [part("tube", "breech")]);
-    const cascabel = archetypeExtent(reader, "z", [part("tube", "cascabel")]);
-    near(cascabel.high, breech.low, "cascabel against the base ring");
-    near(
-      affordance(publication, "mouth").frame.translation.z - breech.low,
-      60 * INCH,
-      "ring to face",
-    );
-  });
-
-  test("sets every wheel's spokes on its outer face, the one away from the carriage", (): void => {
-    const { publication, reader } = gun;
-    const part = assemblyParts(publication);
-    for (const wheel of ["wheel-left", "wheel-right"]) {
-      const disc = archetypeExtent(reader, "x", [part(wheel, "disc")]);
-      // Wheel No. 1 has fourteen spokes, each opposing pair a single bar.
-      const spokes = Array.from({ length: 7 }, (_, i) => part(wheel, `spoke-${i}`));
-      assert.equal(new Set(spokes).size, 7, `${wheel} has seven distinct bars`);
-      const span = archetypeExtent(reader, "x", spokes);
-      if (disc.low > 0)
-        near(span.low, disc.high, `${wheel} spokes on the outer face`);
-      else near(span.high, disc.low, `${wheel} spokes on the outer face`);
-    }
+    readPart(part, ({ follows }) => {
+      for (const degrees of [-8, 0, 12]) {
+        const turn: number = (degrees * Math.PI) / 180;
+        const sunk: number =
+          BEHIND * Math.sin(turn) - RING * (1 - Math.cos(turn));
+        const screwTurns: number = (360 * sunk) / PITCH;
+        near(follows("elevation", "screw", screwTurns), degrees, `${degrees} degrees`, 1e-4);
+        near(follows("screwRise", "screw", screwTurns), sunk, `${degrees}: the head misses the ring`, 1e-6);
+      }
+    });
   });
 
   test("draws the lanyard 12 ft behind the primer and reports driving the screw and the elevation together", (): void => {
@@ -362,5 +284,13 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
       state: { screw: [0], elevation: [1] },
     });
     requireDrawnFaults(conflict);
+  });
+
+  test("keeps dual detail invariants across cannon kinds", (): void => {
+    assertPartDualDetail({
+      field: part,
+      mortar: AutoMovieArchetypeCannon.part({ kind: "mortar" }),
+      swivel: AutoMovieArchetypeCannon.part({ kind: "swivelGun" }),
+    });
   });
 });

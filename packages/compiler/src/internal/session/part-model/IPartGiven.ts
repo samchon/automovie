@@ -1,0 +1,13 @@
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
+/** What an occurrence of a registered part model gives to it in place of its own statements. */
+export interface IPartGiven {
+  /** Quantities by name, each of which is the size. */
+  readonly values: Readonly<Record<string, number>>;
+
+  /** Units of these quantities, as far as the occurrence knows them. */
+  readonly units: Readonly<Record<string, AutoMovieModelUnit>>;
+
+  /** Seed that the model draws from. Absent, it draws from its own, or from none. */
+  readonly seed?: number;
+}

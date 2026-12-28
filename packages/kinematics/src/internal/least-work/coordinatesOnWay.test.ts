@@ -12,6 +12,7 @@ import { meetAt } from "../test/trial/meetAt";
 import { onBody } from "../test/trial/onBody";
 import { spanOf } from "../test/trial/spanOf";
 import { coordinatesOnWay } from "./coordinatesOnWay";
+import { firstLaid } from "./firstLaid";
 import { movingFrame } from "./movingFrame";
 import { poseBody } from "./poseBody";
 import { wayToLink } from "./wayToLink";
@@ -66,5 +67,95 @@ describe("The coordinates on the way to a link", (): void => {
           assert.ok(typeof place.read(second, side) !== "string");
         }
     }
+  });
+
+  test("firstLaid and coordinatesOnWay index pieces by body once instead of rescanning all pieces", (): void => {
+    const manyBodies = Array.from({ length: 16 }, (_, i) => ({
+      rig: drawChain(`b-${i}`, [{ length: 0.2 }]),
+    }));
+    const many = stateBodies({
+      bodies: manyBodies,
+      statements: Array.from({ length: 15 }, (_, i) =>
+        meetAt(`h-${i}`, spanOf(atMoment("start"), atMoment("last")), onBody(`b-${i}`, "tip"), onBody(`b-${i + 1}`)),
+      ),
+      instants: { start: 0, last: END },
+    });
+    const rawPieces: IAutoMovieResolvedPieces[] = Array.from({ length: 32 }, (_, i) => ({
+      body: i % 16,
+      interval: { start: i < 16 ? 0 : 1, end: i < 16 ? 1 : END },
+      holder: i % 16 === 0 ? -1 : many.numbers.get(`h-${(i % 16) - 1}`)!,
+      place: lineCurve("place", i < 16 ? 0 : 1, i < 16 ? 1 : END, [0, 0, 0], [0.1, 0, 0]),
+      attitude: standCurve("attitude", [0, 0, 0, 1], { start: i < 16 ? 0 : 1, end: i < 16 ? 1 : END }),
+      coordinates: [null],
+      still: new Float64Array(1),
+    }));
+    let pieceReads: number = 0;
+    const watched = new Proxy(rawPieces, {
+      get(target, key, receiver) {
+        if (typeof key === "string" && /^[0-9]+$/.test(key)) ++pieceReads;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    pieceReads = 0;
+    const firstOf = firstLaid(watched);
+    for (let b: number = 0; b < 16; ++b) assert.equal(firstOf(b), 0);
+    assert.ok(pieceReads <= 64, `firstLaid scanned ${pieceReads} piece entries (expected <= 64)`);
+
+    pieceReads = 0;
+    const asked = coordinatesOnWay(many.staging, watched, [{ body: 15, root: true, coordinates: new Int32Array() }]);
+    assert.equal(asked.size, 16);
+    assert.ok(pieceReads <= 64, `coordinatesOnWay scanned ${pieceReads} piece entries (expected <= 64)`);
+  });
+
+  test("poseBody sweeps a shared holder link once across multiple carried bodies at one second", (): void => {
+    const carriedCount: number = 6;
+    const multi = stateBodies({
+      bodies: [
+        { rig: drawChain("tray", [{ length: 0.5 }, { length: 0.4 }]), fixed: true },
+        ...Array.from({ length: carriedCount }, (_, i) => ({ rig: drawChain(`cup-${i}`, [{ length: 0.1 }]) })),
+      ],
+      statements: Array.from({ length: carriedCount }, (_, i) =>
+        meetAt(`hold-${i}`, spanOf(atMoment("start"), atMoment("last")), onBody("tray", "link-2"), onBody(`cup-${i}`)),
+      ),
+      instants: { start: 0, last: END },
+    });
+    let traySweeps: number = 0;
+    const trayRig = multi.staging.bodies[0]!.rig;
+    const countedStaging = {
+      ...multi.staging,
+      bodies: multi.staging.bodies.map((body, idx) => idx !== 0 ? body : {
+        ...body,
+        rig: { ...trayRig, get links() { ++traySweeps; return trayRig.links; } },
+      }),
+    };
+    const multiPieces: readonly IAutoMovieResolvedPieces[] = [
+      { body: 0, interval, holder: -1, place: null, attitude: null, coordinates: [null, null], still: new Float64Array(2) },
+      ...Array.from({ length: carriedCount }, (_, i): IAutoMovieResolvedPieces => ({
+        body: i + 1,
+        interval,
+        holder: multi.numbers.get(`hold-${i}`)!,
+        place: lineCurve("place", 0, END, [0.05 * i, 0, 0], [0.05 * i, 0, 0]),
+        attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+        coordinates: [null],
+        still: new Float64Array(1),
+      })),
+    ];
+    const seen = new Map<number, IAutoMovieResolvedPose.IBody>();
+    const sweeps = new Map();
+    for (let i: number = 1; i <= carriedCount; ++i) {
+      const read = (poseBody as (...args: unknown[]) => IAutoMovieResolvedPose.IBody | string)(
+        countedStaging, multiPieces, i, 0.5, "right", seen, undefined, undefined, sweeps,
+      );
+      assert.ok(typeof read !== "string");
+    }
+    // One sweep of tray reads rig.links a constant number of times; 6 sweeps multiply it by 6.
+    const seenSingle = new Map<number, IAutoMovieResolvedPose.IBody>();
+    const beforeSingle: number = traySweeps;
+    poseBody(countedStaging, multiPieces, 1, 0.5, "right", seenSingle);
+    const singleReads: number = traySweeps - beforeSingle;
+    assert.ok(
+      beforeSingle <= singleReads + 2,
+      `expected 6 carried bodies to sweep tray once (${singleReads} reads), got ${beforeSingle}`,
+    );
   });
 });

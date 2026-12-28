@@ -356,7 +356,7 @@ describe("decodeExternalAppearance", (): void => {
       assertVec3Close(actual, expected, 1e-5);
     }
 
-    // Rigid child of translated/rotated carrier joint recovers exact local offset via invertMatrix4.
+    // Rigid child of translated/rotated carrier joint recovers exact local offset via AutoMovieGeometryMatrix4.invert.
     const rigidPart: IAutoMovieModelPart | undefined =
       decoded.selectedParts.find(
         (part): boolean => part.attachedBone === "root_joint",
@@ -1211,6 +1211,8 @@ describe("decodeExternalAppearance", (): void => {
         .listNodes()
         .filter((node: Node): boolean => node.getMesh() !== null);
       assert.equal(meshNodes.length, 2);
+      // Both nodes of the file show the one mesh that was written.
+      assert.equal(exportedDoc.getRoot().listMeshes().length, 1);
       // Instance 0 inherits mesh.weights [0.5, 0.25]; instance 1 overrides via node.weights [0.125, 0.75].
       assert.deepEqual(
         meshNodes.map((node: Node): number[] => node.getWeights()),
@@ -1402,35 +1404,193 @@ describe("decodeExternalAppearance", (): void => {
     assert.equal(opaqueErrors.length, 0);
   });
 
-  test("binds external rig nodes only by declared mappings or exact link names, never by human alias fallback", (): void => {
+  /** A triangle with two values of each vertex, whose document takes `change`. */
+  function panel(change: Record<string, unknown>): {
+    readonly decoded: ReturnType<typeof decodeExternalAppearance>;
+    readonly told: readonly string[];
+  } {
+    const positions: Float32Array = new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]);
+    const pairs: Float32Array = new Float32Array([0, 0, 1, 0, 0, 1]);
+    const packed = packBuffer([positions, pairs]);
+    const errors: IAutoMovieExportError[] = [];
+    const decoded = decodeExternalAppearance(
+      createExportModel(),
+      "panel.gltf",
+      readExternalAsset(
+        toGltfBytes({
+          asset: { version: "2.0" },
+          nodes: [{ name: "panel", mesh: 0 }],
+          meshes: [{ primitives: [{ attributes: { POSITION: 0 }, material: 0 }] }],
+          buffers: [{ uri: packed.uri, byteLength: packed.byteLength }],
+          bufferViews: [
+            { buffer: 0, byteOffset: packed.offsets[0], byteLength: positions.byteLength },
+            { buffer: 0, byteOffset: packed.offsets[1], byteLength: pairs.byteLength },
+          ],
+          accessors: [
+            { bufferView: 0, componentType: 5126, count: 3, type: "VEC3", min: [0, 0, 0], max: [1, 1, 0] },
+            { bufferView: 1, componentType: 5126, count: 3, type: "VEC2" },
+            { componentType: 5126, count: 3, type: "VEC3", min: [0, 0, 0], max: [1, 1, 0] },
+            { componentType: 5123, count: 3, type: "SCALAR" },
+          ],
+          ...change,
+        }),
+        (): null => null,
+      ),
+      errors,
+      "models[0]",
+    );
+    return { decoded, told: errors.map(({ path }): string => path.slice("models[0].".length)) };
+  }
+
+  test("draws a material without an alphaMode as opaque, whatever its alpha", (): void => {
+    const { decoded, told } = panel({
+      materials: [{ pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 0.5] } }],
+    });
+    const [material] = decoded!.materials.values();
+    assert.deepEqual([material!.alphaMode, material!.opacity], ["opaque", 0.5]);
+    assert.deepEqual(told, []);
+  });
+
+  test("tells each member of a material that it does not read, and each texture that leads nowhere", (): void => {
+    const { decoded, told } = panel({
+      textures: [{}],
+      materials: [{
+        pbrMetallicRoughness: { baseColorTexture: { index: 0 } },
+        normalTexture: { index: 4 },
+        occlusionTexture: { strength: 0.5 },
+        extensions: {
+          KHR_materials_clearcoat: { clearcoatFactor: 1, clearcoatTexture: { index: 0 } },
+          KHR_materials_specular: { specularFactor: 0.5, specularColorFactor: [1, 1, 1], extras: {} },
+          KHR_materials_iridescence: { iridescenceFactor: 1 },
+        },
+      }],
+    });
+    assert.deepEqual([...told].sort(), [
+      "materials[0].extensions.KHR_materials_clearcoat.clearcoatTexture",
+      "materials[0].extensions.KHR_materials_iridescence",
+      "materials[0].normalTexture",
+      "materials[0].occlusionTexture",
+      "materials[0].pbrMetallicRoughness.baseColorTexture",
+    ]);
+    const [material] = decoded!.materials.values();
+    assert.deepEqual([material!.clearcoat, material!.specularIntensity, material!.baseColorTexture], [1, 0.5, null]);
+    // A specular colour other than white is no default.
+    assert.deepEqual(
+      panel({ materials: [{ extensions: { KHR_materials_specular: { specularColorFactor: [1, 0.5, 1] } } }] }).told,
+      ["materials[0].extensions.KHR_materials_specular.specularColorFactor"],
+    );
+  });
+
+  test("multiplies the emission by its strength and keeps the hue of one past white", (): void => {
+    const glow = (emissiveStrength: number, emissiveFactor: readonly number[] = [0.5, 0.25, 0]): [number[] | null, readonly string[]] => {
+      const { decoded, told } = panel({
+        materials: [{ emissiveFactor, extensions: { KHR_materials_emissive_strength: { emissiveStrength } } }],
+      });
+      const [material] = decoded!.materials.values();
+      const emissive = material!.emissive;
+      return [emissive === null ? null : [emissive.r, emissive.g, emissive.b], told];
+    };
+    assert.deepEqual(glow(1.5), [[0.75, 0.375, 0], []]);
+    assert.deepEqual(glow(0), [null, []]);
+    assert.deepEqual(glow(4), [
+      [1, 0.5, 0],
+      ["materials[0].extensions.KHR_materials_emissive_strength.emissiveStrength"],
+    ]);
+    assert.deepEqual(glow(1, [4, 1, 0]), [[1, 0.25, 0], ["materials[0].emissiveFactor"]]);
+  });
+
+  test("tells vertex colours of another width and a material that the file lacks", (): void => {
+    const { decoded, told } = panel({
+      meshes: [{ primitives: [{ attributes: { POSITION: 0, COLOR_0: 1 }, material: 7 }] }],
+    });
+    assert.deepEqual(told, [
+      "meshes[0].primitives[0].attributes.COLOR_0",
+      "meshes[0].primitives[0].material",
+    ]);
+    const [part] = decoded!.selectedParts!;
+    assert.equal(part!.material, null);
+    assert.ok(part!.geometry.type === "mesh" && part!.geometry.mesh.colors === undefined);
+  });
+
+  test("leaves out a mesh that only a compressed stream holds, and reads one that the file holds as well", (): void => {
+    const extensions: Record<string, unknown> = {
+      KHR_draco_mesh_compression: { bufferView: 1, attributes: { POSITION: 0 } },
+    };
+    const { decoded, told } = panel({
+      meshes: [{ primitives: [
+        { attributes: { POSITION: 2 }, extensions },
+        { attributes: { POSITION: 0 }, indices: 3, extensions },
+        { attributes: { POSITION: 0 }, extensions },
+      ] }],
+    });
+    assert.deepEqual(told, [0, 1].map((primitive: number): string =>
+      `meshes[0].primitives[${primitive}].extensions.KHR_draco_mesh_compression`));
+    assert.equal(decoded!.selectedParts!.length, 1);
+  });
+
+  test("tells an extension that the file requires and this reader does not know", (): void => {
+    const { decoded, told } = panel({
+      extensionsRequired: ["KHR_texture_transform", "EXT_mesh_gpu_instancing", "KHR_materials_unlit"],
+      materials: [{ extensions: { KHR_materials_unlit: {} } }],
+    });
+    assert.deepEqual([...told].sort(), [
+      "extensionsRequired[1]",
+      "materials[0].extensions.KHR_materials_unlit",
+    ]);
+    assert.equal(decoded!.selectedParts!.length, 1);
+  });
+
+  test("binds external rig nodes only by format-declared or explicit caller mappings, never by node name, and reports unmapped skin joints", (): void => {
     const positions: Float32Array = new Float32Array([
       0, 0, 0,
       1, 0, 0,
       0, 1, 0,
     ]);
-    const packed = packBuffer([positions]);
+    const joints: Uint16Array = new Uint16Array([
+      0, 0, 0, 0,
+      0, 0, 0, 0,
+      0, 0, 0, 0,
+    ]);
+    const weights: Float32Array = new Float32Array([
+      1, 0, 0, 0,
+      1, 0, 0, 0,
+      1, 0, 0, 0,
+    ]);
+    const packed = packBuffer([positions, joints, weights]);
     const gltf: Record<string, unknown> = {
       asset: { version: "2.0" },
       scene: 0,
-      scenes: [{ nodes: [0, 2] }],
+      scenes: [{ nodes: [0, 2, 4] }],
       nodes: [
         { name: "mixamorig:Hips", children: [1] },
         { name: "alias_prop", mesh: 0 },
         { name: "hips", children: [3] },
-        { name: "exact_prop", mesh: 0 },
+        { name: "same_name_prop", mesh: 0 },
+        { name: "skinned_body", mesh: 1, skin: 0 },
       ],
+      skins: [{ joints: [2] }],
       meshes: [
         {
           name: "tri",
           primitives: [{ attributes: { POSITION: 0 } }],
         },
+        {
+          name: "skinned_tri",
+          primitives: [
+            { attributes: { POSITION: 0, JOINTS_0: 1, WEIGHTS_0: 2 } },
+          ],
+        },
       ],
       buffers: [{ uri: packed.uri, byteLength: packed.byteLength }],
       bufferViews: [
         { buffer: 0, byteOffset: packed.offsets[0], byteLength: positions.byteLength },
+        { buffer: 0, byteOffset: packed.offsets[1], byteLength: joints.byteLength },
+        { buffer: 0, byteOffset: packed.offsets[2], byteLength: weights.byteLength },
       ],
       accessors: [
         { bufferView: 0, componentType: 5126, count: 3, type: "VEC3", min: [0, 0, 0], max: [1, 1, 0] },
+        { bufferView: 1, componentType: 5123, count: 3, type: "VEC4" },
+        { bufferView: 2, componentType: 5126, count: 3, type: "VEC4" },
       ],
     };
 
@@ -1441,23 +1601,107 @@ describe("decodeExternalAppearance", (): void => {
         ["spine", "hips", 0, 0.3, 0],
       ]),
     };
-    const errors: IAutoMovieExportError[] = [];
-    const decoded = decodeExternalAppearance(
+
+    // Without declared or caller mapping, neither alias nor identical node name binds,
+    // and the unmapped skin joint is reported in findings.
+    const unmappedErrors: IAutoMovieExportError[] = [];
+    const unmapped = decodeExternalAppearance(
       model,
-      "alias-vs-exact.gltf",
+      "undeclared-names.gltf",
       readExternalAsset(toGltfBytes(gltf), (): null => null),
-      errors,
+      unmappedErrors,
       "models[0]",
     );
-    assert.ok(decoded !== null && decoded.selectedParts !== undefined);
-    const aliasPart = decoded.selectedParts.find(
+    assert.ok(unmapped !== null && unmapped.selectedParts !== undefined);
+    const aliasPart = unmapped.selectedParts.find(
       (part: IAutoMovieModelPart): boolean => part.id.startsWith("alias_prop"),
     );
-    const exactPart = decoded.selectedParts.find(
-      (part: IAutoMovieModelPart): boolean => part.id.startsWith("exact_prop"),
+    const sameNamePart = unmapped.selectedParts.find(
+      (part: IAutoMovieModelPart): boolean => part.id.startsWith("same_name_prop"),
     );
-    assert.ok(aliasPart !== undefined && exactPart !== undefined);
+    assert.ok(aliasPart !== undefined && sameNamePart !== undefined);
     assert.equal(aliasPart.attachedBone, null);
-    assert.equal(exactPart.attachedBone, "hips");
+    assert.equal(sameNamePart.attachedBone, null);
+    assert.ok(
+      unmappedErrors.some(
+        (error: IAutoMovieExportError): boolean =>
+          error.path === "models[0].skins[0].joints[0]" &&
+          error.reason.includes("unmapped"),
+      ),
+      JSON.stringify(unmappedErrors),
+    );
+
+    // Format-declared VRM humanoid mapping binds to the target rig link.
+    const vrmGltf: Record<string, unknown> = {
+      ...gltf,
+      extensions: {
+        VRMC_vrm: {
+          specVersion: "1.0",
+          humanoid: { humanBones: { hips: { node: 2 } } },
+        },
+      },
+    };
+    const vrmErrors: IAutoMovieExportError[] = [];
+    const vrmDecoded = decodeExternalAppearance(
+      model,
+      "declared-vrm.gltf",
+      readExternalAsset(toGltfBytes(vrmGltf), (): null => null),
+      vrmErrors,
+      "models[0]",
+    );
+    assert.ok(vrmDecoded !== null && vrmDecoded.selectedParts !== undefined);
+    const vrmProp = vrmDecoded.selectedParts.find(
+      (part: IAutoMovieModelPart): boolean => part.id.startsWith("same_name_prop"),
+    );
+    const vrmSkinned = vrmDecoded.selectedParts.find(
+      (part: IAutoMovieModelPart): boolean => part.id.startsWith("skinned_body"),
+    );
+    assert.equal(vrmProp?.attachedBone, "hips");
+    assert.ok(vrmSkinned?.geometry.type === "mesh" && vrmSkinned.geometry.mesh.skin !== null);
+    assert.deepEqual(vrmSkinned.geometry.mesh.skin.joints, ["hips"]);
+
+    // Explicit caller joint mapping binds an unrelated non-human rig cleanly.
+    const craneGltf: Record<string, unknown> = {
+      ...gltf,
+      nodes: [
+        { name: "ArmNodeA", children: [1] },
+        { name: "bucket_prop", mesh: 0 },
+        { name: "ArmNodeB", children: [3] },
+        { name: "cable_prop", mesh: 0 },
+        { name: "crane_skin", mesh: 1, skin: 0 },
+      ],
+    };
+    const craneModel: IAutoMovieModel = {
+      ...createExportModel(),
+      rig: createSkinRig([
+        ["boom", null, 0, 1, 0],
+        ["stick", "boom", 0, 0.5, 0],
+      ]),
+    };
+    const craneErrors: IAutoMovieExportError[] = [];
+    const craneDecoded = decodeExternalAppearance(
+      craneModel,
+      "caller-mapped-crane.gltf",
+      readExternalAsset(toGltfBytes(craneGltf), (): null => null),
+      craneErrors,
+      "models[0]",
+      {
+        name: "crane",
+        entries: [
+          { from: "ArmNodeA", to: "boom" },
+          { from: "ArmNodeB", to: "stick" },
+        ],
+      },
+    );
+    assert.ok(craneDecoded !== null && craneDecoded.selectedParts !== undefined);
+    assert.equal(craneErrors.length, 0);
+    const bucket = craneDecoded.selectedParts.find(
+      (part: IAutoMovieModelPart): boolean => part.id.startsWith("bucket_prop"),
+    );
+    const cable = craneDecoded.selectedParts.find(
+      (part: IAutoMovieModelPart): boolean => part.id.startsWith("cable_prop"),
+    );
+    assert.equal(bucket?.attachedBone, "boom");
+    assert.equal(cable?.attachedBone, "stick");
   });
 });

@@ -1,14 +1,13 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryError } from "../contracts";
 
 import type { IRecoveryDesignStep } from "../least-squares/IRecoveryDesignStep";
 import type { IRecoveryLeastSquaresFit } from "../least-squares/IRecoveryLeastSquaresFit";
 import { RECOVERY_LEAST_SQUARES_RULES } from "../least-squares/RECOVERY_LEAST_SQUARES_RULES";
 import { factorRecoveryDesignStep } from "../least-squares/factorRecoveryDesignStep";
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { refineRecoveryLeastSquares } from "../least-squares/refineRecoveryLeastSquares";
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
@@ -140,7 +139,7 @@ export function refineRecoveryPhotoBoards(
   const surplus: number = design.right.length -
     columns.length -
     6 * state.poses.length;
-  const spread: number = recoveryNorm(design.right) / Math.sqrt(surplus);
+  const spread: number = AutoMovieGeometryMath.norm(design.right) / Math.sqrt(surplus);
   const value: IRecoveryPhotoBoardSolution = {
     ...state,
     radius,

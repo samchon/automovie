@@ -53,14 +53,22 @@ export function writeImpact(
   const locks: ReturnType<typeof holdLocks> = holdLocks(timed, pieces).filter(
     ({ interval: { start, end } }) => start <= second && second < end,
   );
-  const stiff = strikes.flatMap((one) => one.stiff);
+  const firmByBody: Map<number, Set<number>> = new Map();
+  const markFirm = (body: number, coordinate: number): void => {
+    let set: Set<number> | undefined = firmByBody.get(body);
+    if (set === undefined) firmByBody.set(body, set = new Set());
+    set.add(coordinate);
+  };
+  for (const strike of strikes)
+    for (const use of strike.stiff)
+      for (const coordinate of use.coordinates) markFirm(use.body, coordinate);
+  for (const lock of locks) markFirm(lock.body, lock.coordinate);
   const bodies: IImpactBody[] = [];
   const numbers = new Map<number, number>();
   for (const one of pose.bodies) {
     if (!reached.has(one.body)) continue;
-    const isFirm = (coordinate: number): boolean =>
-      stiff.some((use) => use.body === one.body && use.coordinates.includes(coordinate)) ||
-      locks.some((lock) => lock.body === one.body && lock.coordinate === coordinate);
+    const firm: ReadonlySet<number> | undefined = firmByBody.get(one.body);
+    const isFirm = (coordinate: number): boolean => firm?.has(coordinate) ?? false;
     const written: IAutoMovieStagingResult<IImpactBody> = impactBody(
       timed,
       one,

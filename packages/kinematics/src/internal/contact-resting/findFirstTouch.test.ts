@@ -67,6 +67,58 @@ describe("The first touch before an overlap", (): void => {
     }
   });
 
+  test("a gap that closes smoothly over a long time is met in a few probes instead of a halving for each bit", (): void => {
+    // Looking back from 320 s goes in steps of 20 s, and halving one of them down to 1 ms takes 15 probes.
+    const [FROM, MEETS] = [320, 233.7];
+    const halvings: number = Math.ceil(Math.log2(FROM / 16 / tolerance.time));
+    assert.equal(halvings, 15);
+    const gaps: readonly ((left: number) => number)[] = [
+      (left) => 0.5 * left,
+      (left) => 0.02 * left * (1 + left / 400),
+      (left) => AutoMovieGeometryMath.sin(left / 30),
+      (left) => 3 * (1 - AutoMovieGeometryMath.exp(-left / 15)),
+    ];
+    for (const [index, gap] of gaps.entries()) {
+      const read: number[] = [];
+      const first: ReturnType<typeof findFirstTouch> = findFirstTouch({
+        gapAt: (second) => {
+          read.push(second);
+          return gap(MEETS - second);
+        },
+        from: FROM, low: 0, tolerance,
+      });
+      assert.ok(first && "second" in first && !first.isOpen, `gap ${index}`);
+      near(first.second, MEETS, tolerance.time, `the second of gap ${index}`);
+      const probes: number = read.length - 1 - read.findIndex((second) => gap(MEETS - second) > 0);
+      assert.ok(probes <= 8, `${probes} probes of gap ${index}`);
+    }
+  });
+
+  test("a gap that foretells its crossing badly takes four probes at most for one halving", (): void => {
+    // Almost nothing is left of the gap from the begin on, or it closes almost at the end at once.
+    const [FROM, MEETS] = [320, 233.7];
+    const gaps: readonly ((second: number) => number)[] = [
+      (second) => (second < MEETS ? 1e-9 : -1e3 * (second - MEETS)),
+      (second) => (second < MEETS ? 1e3 * (MEETS - second) : -1e-9),
+      (second) => (MEETS - second) ** 9,
+    ];
+    for (const [index, gap] of gaps.entries()) {
+      let reads: number = 0;
+      const first: ReturnType<typeof findFirstTouch> = findFirstTouch({
+        gapAt: (second) => {
+          ++reads;
+          return gap(second);
+        },
+        from: FROM, low: 0, tolerance,
+      });
+      assert.ok(first !== null);
+      const [apart, overlaps] = "gap" in first ? [first.apart, first.overlaps] : [first.second, first.through ?? first.second];
+      assert.ok(apart <= MEETS && MEETS <= overlaps && overlaps - apart <= tolerance.time, `gap ${index}: ${JSON.stringify(first)}`);
+      // Fifteen doubling steps and five even ones lead back to the bracket, and eight probes at most follow within 1 ms.
+      assert.ok(reads <= 20 + 4 * 15 + 8, `${reads} readings of gap ${index}`);
+    }
+  });
+
   test("a gap that closes right behind a boundary of the curves is a touch, met at the closing speed", (): void => {
     // Rounding leaves an ulp of the gap at the boundary where two come together, and two
     // that lie an ulp apart begin to close only there.

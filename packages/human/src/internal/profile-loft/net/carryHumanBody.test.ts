@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
-import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { compareHumanNetFaces } from "../../test/skin-rig/compareHumanNetFaces";
@@ -17,7 +16,6 @@ import { composeHumanSkin } from "../composeHumanSkin";
 import { keepHumanSkinParts } from "../keepHumanSkinParts";
 import { HUMAN_FINGER_FORMS } from "../limb/HUMAN_FINGER_FORMS";
 import { HUMAN_TOE_FORMS } from "../limb/HUMAN_TOE_FORMS";
-import { reflectHumanJoints } from "../reflectHumanJoints";
 
 /** The average woman, from whom the net is cut, and adults of other sizes and builds. */
 const WEARERS: Readonly<Record<string, IAutoMovieHumanParameters>> = {
@@ -28,12 +26,6 @@ const WEARERS: Readonly<Record<string, IAutoMovieHumanParameters>> = {
   jun: HUMAN_CAST.jun!.parameters,
 };
 
-/**
- * Cells of the test over those of the skin. The crossings and their shifts are the same, and the cells are up to six
- * times as few. Toes stand three cells of the skin apart, and a join fills less than two, so wider cells would web them.
- */
-const COARSE = { body: 2.5, toes: 1 } as const;
-
 /** Turned faces of a person whose places are told. */
 const TOLD: number = 5;
 
@@ -41,9 +33,12 @@ const digits = (forms: object): string[] => Object.keys(forms).flatMap((name) =>
 
 const TOES: readonly string[] = ["foot", ...digits(HUMAN_TOE_FORMS)];
 
-/** Parts that meet each other, apart from the rest of the body. */
+/**
+ * Parts that meet each other, with those that cover their open ends. The neck of the trunk lies in the head and its floor in both thighs. Left
+ * bare, such an end is a skin of its own that no person shows, and it can come near another part or turn over where the body has nothing.
+ */
 const JOINS: Readonly<Record<string, readonly string[]>> = {
-  armpit: ["trunk", "arm"],
+  armpit: ["trunk", "arm", "leg", "head"],
   groin: ["trunk", "leg"],
   hand: ["arm", ...digits(HUMAN_FINGER_FORMS)],
   foot: TOES,
@@ -118,9 +113,9 @@ function once<K, T>(make: (key: K) => T): (key: K) => T {
 }
 
 describe("the net of an average woman fits her and other adults", () => {
-  const draw = once((params: IAutoMovieHumanParameters): Record<string, IHumanSkinSketch> => Object.fromEntries(
-    Object.entries(drawHumanTestBody(params, undefined, reflectHumanJoints(humanCanonicalJointsOf(params)) ? undefined : "limbs").sketches)
-      .map(([part, sketch]) => [part, { ...sketch, detail: (TOES.includes(part.replace(".right", "")) ? COARSE.toes : COARSE.body) * sketch.detail }])));
+  // The cells are those of the product. In wider ones two skins that the person holds apart read as one join.
+  // The whole body is drawn, since only there a tube stands for the head.
+  const draw = once((params: IAutoMovieHumanParameters): Record<string, IHumanSkinSketch> => drawHumanTestBody(params).sketches);
   for (const [join, parts] of Object.entries(JOINS)) {
     const compose = (params: IAutoMovieHumanParameters): ReturnType<typeof composeHumanSkin> =>
       composeHumanSkin(keepHumanSkinParts(HUMAN_SKIN_ASSEMBLY, new Set(parts))!, draw(params));
@@ -147,7 +142,7 @@ describe("the net of an average woman fits her and other adults", () => {
         const carried = AutoMovieGeometryLoftAssembly.carry(net, own.tree, own.mirror, landing.trace);
         if (carried.incompatible !== null) assert.fail(carried.incompatible.join("; "));
         assert.equal(landing.count(), net.count);
-        const { positions, normals, charts, residual, lost, added, addedWitnesses, outsideWitnesses } = carried;
+        const { positions, normals, charts, residual, pressed, lost, added, addedWitnesses, outsideWitnesses } = carried;
         assert.equal(net.indices.length, indices.length);
         const changed: number = indices.findIndex((id, i) => id !== net.indices[i]);
         assert.equal(changed, -1, `the first changed corner is at index ${changed}`);
@@ -175,6 +170,7 @@ describe("the net of an average woman fits her and other adults", () => {
           ...added.map((on) => `possible new join of ${on.join(" and ")}`),
           ...(residual.distance >= 0 && residual.distance <= 1000 * HUMAN_SKIN_ACCURACY
             ? [] : [`local residual ${residual.distance} mm at vertex ${residual.vertex}`]),
+          ...(pressed.at ? [`${pressed.count} places stay folded between rows pushed past each other, one of them at ${place([...pressed.at])}`] : []),
           ...[...new Set(names)].map((on) =>
             `${on} no longer meet at ${names.filter((other) => other === on).length} of ${net.crossings.length} crossings`),
           ...tellTurned(net, positions, turned),

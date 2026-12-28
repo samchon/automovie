@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieInspectionDiagnostics,
   IAutoMovieProductionReader,
   IAutoMovieStagedEvent,
   IAutoMovieStagingAnswer,
@@ -10,6 +11,7 @@ import { describe, test } from "vitest";
 import { createTestProduction } from "../test/engine/createTestProduction";
 import { stageTestProduction } from "../test/engine/stageTestProduction";
 import { prepareDiagnosticFrame } from "./prepareDiagnosticFrame";
+import { prepareIntervalReader } from "./prepareIntervalReader";
 import { prepareStagingReports } from "./prepareStagingReports";
 
 /** A miss of ten centimetres that is worst at its end. */
@@ -83,5 +85,62 @@ describe("prepareStagingReports", (): void => {
   test("has nothing to tell of a play without misses", (): void => {
     const read = prepareStagingReports(createTestProduction([{ shot: "a", duration: 1 }], 4), prepareDiagnosticFrame(4, 1));
     assert.deepEqual(read(0), { findings: [], coverage: [] });
+  });
+
+  test("queries projected intervals in sublinear time while preserving original order", (): void => {
+    let intervalReads: number = 0;
+    const makeFinding = (
+      id: number,
+      start: number,
+      end: number,
+      time?: number,
+    ): IAutoMovieInspectionDiagnostics.IFinding => {
+      const interval = { start, end };
+      const witness: IAutoMovieInspectionDiagnostics.IWitness = {
+        ...(time === undefined ? {} : { time: { filmTime: time }, point: { x: id, y: 0, z: 0 } }),
+        get interval() {
+          ++intervalReads;
+          return interval;
+        },
+      };
+      return {
+        check: "staging",
+        key: `f-${id}`,
+        code: "nearest",
+        category: "warning",
+        blocks: false,
+        confidence: "confirmed",
+        message: `finding ${id}`,
+        paths: [`body-${id}`],
+        witness,
+      };
+    };
+    const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [
+      makeFinding(0, 0, 400),
+      ...Array.from({ length: 400 }, (_, i) => makeFinding(i + 1, i, i + 0.5, i + 0.25)),
+      makeFinding(401, 0, 400),
+    ];
+    const frameAt = (second: number): number => Math.floor(second * 4);
+    const read = prepareIntervalReader(findings, frameAt);
+
+    // Query at filmTime = 200.25 (matches 0, 201, 401): exact, frame, and window modes.
+    intervalReads = 0;
+    const exactResult = read(200.25, undefined, true);
+    assert.deepEqual(exactResult.map((f) => f.key), ["f-0", "f-201", "f-401"]);
+    assert.ok(exactResult[1]!.witness.point !== undefined);
+    assert.ok(intervalReads < 50, `exact query read ${intervalReads} intervals`);
+
+    intervalReads = 0;
+    const frameResult = read(200.3, undefined, false);
+    assert.deepEqual(frameResult.map((f) => f.key), ["f-0", "f-201", "f-401"]);
+    assert.ok(frameResult[1]!.witness.point !== undefined);
+    assert.ok(intervalReads < 50, `frame query read ${intervalReads} intervals`);
+
+    intervalReads = 0;
+    const windowResult = read(200, { start: 199.4, end: 201.1 }, false);
+    assert.deepEqual(windowResult.map((f) => f.key), ["f-0", "f-200", "f-201", "f-202", "f-401"]);
+    assert.ok(windowResult[1]!.witness.point === undefined);
+    assert.ok(windowResult[2]!.witness.point !== undefined);
+    assert.ok(intervalReads < 50, `window query read ${intervalReads} intervals`);
   });
 });

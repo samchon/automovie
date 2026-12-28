@@ -2,9 +2,11 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { declareWoodStockPart } from "../../../internal/tool-parts/declareWoodStockPart";
 import { WOOD_STOCK_COLORS } from "../../../internal/wood-stock/WOOD_STOCK_COLORS";
 import { WOOD_STOCK_REFERENCE } from "../../../internal/wood-stock/WOOD_STOCK_REFERENCE";
 import { WOOD_STOCK_UNITS } from "../../../internal/wood-stock/WOOD_STOCK_UNITS";
@@ -170,4 +172,61 @@ export namespace AutoMovieArchetypeWoodStock {
       sawhorse: true,
     }),
   } as const;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Sizes, places and mass of a board. Absent sizes are those of {@link REFERENCE}. */
+  export interface IBoardPartParams
+    extends Readonly<
+      Partial<Record<Exclude<BoardDimension, "cut" | "hold" | "mass">, PartMeasure>>
+    > {
+    /** Selects the board, as an absent kind does. */
+    readonly kind?: "board";
+
+    /**
+     * How far in from the measured end the line to cut lies, metres. The board is whole and
+     * has no `cutLine` and no `cut` when absent.
+     */
+    readonly cut?: number;
+
+    /** How far in from the measured end the hand presses, metres; no `grip` when absent. */
+    readonly hold?: number;
+
+    /**
+     * Mass of the whole board, kilograms. When absent, the reference board has the mass of
+     * {@link REFERENCE} and any other one weighs by its wood.
+     */
+    readonly kg?: number;
+  }
+
+  /** Sizes and mass of a sawhorse. Absent sizes are those of {@link REFERENCE} or estimated shares. */
+  export interface ISawhorsePartParams
+    extends Readonly<Partial<Record<Exclude<SawhorseDimension, "mass">, PartMeasure>>> {
+    /** Selects the sawhorse. */
+    readonly kind: "sawhorse";
+
+    /**
+     * Mass of the whole sawhorse, kilograms. When absent, the reference one has the mass of
+     * {@link REFERENCE} and any other one weighs by its wood.
+     */
+    readonly kg?: number;
+  }
+
+  /** Kind, sizes and mass of a board or a sawhorse. */
+  export type IPartParams = IBoardPartParams | ISawhorsePartParams;
+
+  /**
+   * Declare a board or a sawhorse standing on the origin with its length along `X`.
+   *
+   * Its port `base` is at the origin. A board has the sites `top`, `measureEnd`, `farEnd` and
+   * `edge`, where stated `cutLine` and `grip`, and at the cut the joint `cut`, which holds
+   * still until something parts it. A sawhorse has the sites `top` and `beamGrip`.
+   * {@link Affordance} describes them.
+   *
+   * @param params What differs from the reference object of its kind.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareWoodStockPart(params, REFERENCE);
+  }
 }

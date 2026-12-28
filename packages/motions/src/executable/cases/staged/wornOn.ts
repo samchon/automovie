@@ -6,9 +6,9 @@ import { onPart } from "../../../internal/statement/onPart";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { inHand } from "./inHand";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
-import { here } from "../../../internal/test/here";
 import { AutoMovieArchetypeHat } from "@automovie/archetypes";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
+import { partModel } from "./partModel";
 
 /** Where things are worn by the person `a`, as places that the site `wear` of each of them faces. */
 export namespace wornOn {
@@ -26,7 +26,7 @@ export namespace wornOn {
 
   /** A straw hat with a wide brim, as `hat`. */
   export function brimHat(): IPlacedModel {
-    return inHand.lying(AutoMovieArchetypeHat.create({ location: here(), id: "hat", style: "brimHat", width: 0.32, height: 0.11, depth: 0.176, thickness: 0.003, mass: 0.14 }, 1), { at: ORIGIN });
+    return inHand.lying(partModel("hat", AutoMovieArchetypeHat.part({ style: "brimHat", width: 0.32, height: 0.11, depth: 0.176, thickness: 0.003, kg: 0.14 })), { at: ORIGIN });
   }
 
   /** A hat on the crown of the person `a`, or of another one. The place in a hat runs ahead along its own first axis. */

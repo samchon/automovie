@@ -2,8 +2,8 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import type {
   IAutoMovieMesh,
-  IAutoMovieRecoveryTensorFamiliesInput,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryTensorFamiliesInput } from "../../contracts";
 
 import type { AutoMovieRecoveryReconstruction } from "../../..";
 

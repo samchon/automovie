@@ -82,23 +82,76 @@ function upperTail(x: number): number {
   return x >= 0 ? share : 1 - share;
 }
 
-/** Non-negative place behind which the bell curve has the share `tail` (at most 0.5). */
+/**
+ * Non-negative place behind which the bell curve has the share `tail` (at most 0.5).
+ *
+ * Uses Peter Acklam's minimax rational approximation (`|err| < 1.15e-9`) followed by
+ * one Halley refinement step (`O(|err|^3) < 1e-16`), avoiding repeated `exp` and series
+ * iterations from `place = 0`.
+ *
+ * @reference Peter J. Acklam, An algorithm for computing the inverse normal cumulative
+ *   distribution function, 2003.
+ */
 function invertTail(tail: number): number {
-  let place: number = 0;
-  for (;;) {
-    const height: number = HEIGHT * GeometryMath.exp((-place * place) / 2);
-    const next: number = place + (shareBehind(place, height) - tail) / height;
-    if (next > place) place = next;
-    else break;
+  if (tail >= 0.5) return 0;
+  if (tail <= 0) return Infinity;
+  let place: number;
+  if (tail >= ACKLAM_LOW) {
+    const q: number = 0.5 - tail;
+    const r: number = q * q;
+    place =
+      ((((((A1 * r + A2) * r + A3) * r + A4) * r + A5) * r + A6) * q) /
+      (((((B1 * r + B2) * r + B3) * r + B4) * r + B5) * r + 1);
+  } else {
+    const q: number = Math.sqrt(-2 * GeometryMath.log(tail));
+    place =
+      -(((((C1 * q + C2) * q + C3) * q + C4) * q + C5) * q + C6) /
+      ((((D1 * q + D2) * q + D3) * q + D4) * q + 1);
+  }
+  const height: number = HEIGHT * GeometryMath.exp((-place * place) / 2);
+  if (height > 0) {
+    const delta: number = (shareBehind(place, height) - tail) / height;
+    const denom: number = 1 - 0.5 * place * delta;
+    const refined: number = denom > 0 ? place + delta / denom : place + delta;
+    if (refined >= 0) place = refined;
   }
   return place;
 }
 
+/** Breakpoint separating Acklam's central rational polynomial from the asymptotic tail form. */
+const ACKLAM_LOW: number = 0.02425;
+
+// Acklam (2003) central rational approximation coefficients (max relative error < 1.15e-9).
+const A1: number = -3.969683028665376e1;
+const A2: number = 2.209460984245205e2;
+const A3: number = -2.759285104469687e2;
+const A4: number = 1.38357751867269e2;
+const A5: number = -3.066479806614716e1;
+const A6: number = 2.506628277459239;
+const B1: number = -5.447609879822406e1;
+const B2: number = 1.615858368580409e2;
+const B3: number = -1.556989798598866e2;
+const B4: number = 6.680131188771972e1;
+const B5: number = -1.328068155288572e1;
+
+// Acklam (2003) upper-tail rational approximation coefficients (max relative error < 1.15e-9).
+const C1: number = -7.784894002430293e-3;
+const C2: number = -3.223964580411365e-1;
+const C3: number = -2.400758277161838;
+const C4: number = -2.549732539343734;
+const C5: number = 4.374664141464968;
+const C6: number = 2.938163982698783;
+const D1: number = 7.784695709041462e-3;
+const D2: number = 3.224671290700398e-1;
+const D3: number = 2.445134137142996;
+const D4: number = 3.754408661907416;
+
 /** The share of the bell curve behind a non-negative place on the upper side, from its height there. */
 function shareBehind(place: number, height: number): number {
   if (place >= FAR) {
+    const terms: number = Math.min(TERMS, Math.max(12, Math.ceil(120 / place)));
     let rest: number = place;
-    for (let term: number = TERMS; term > 0; --term) rest = place + term / rest;
+    for (let term: number = terms; term > 0; --term) rest = place + term / rest;
     return height / rest;
   }
   let sum: number = 0;

@@ -12,14 +12,14 @@ import { isDeepStrictEqual } from "node:util";
 
 import type { AutoMovieHostMotionTake } from "../../motionTake/AutoMovieHostMotionTake";
 import type { IAutoMovieHostMotionTakeSource } from "../../motionTake/IAutoMovieHostMotionTakeSource";
-import type { InstalledFileHash } from "../file/InstalledFileHash";
-import { createInstalledFileHash } from "../file/createInstalledFileHash";
 import type { IMotionTakeArtifact } from "./IMotionTakeArtifact";
+import type { IMotionTakeDigests } from "./IMotionTakeDigests";
 import type { IMotionTakeSelection } from "./IMotionTakeSelection";
 import type { IMotionTakeSourceRecord } from "./IMotionTakeSourceRecord";
 import type { IPreparedMotionTake } from "./IPreparedMotionTake";
 import type { IResolvedMotionTakeCut } from "./IResolvedMotionTakeCut";
 import { continueStagedTake } from "./continueStagedTake";
+import { createMotionTakeDigests } from "./createMotionTakeDigests";
 import { motionTakeConstraint } from "./motionTakeConstraint";
 import { readMotionTakeArtifact } from "./readMotionTakeArtifact";
 import { readMotionTakeSource } from "./readMotionTakeSource";
@@ -35,7 +35,8 @@ import { resolveMotionTakeCut } from "./resolveMotionTakeCut";
  * builds it today, and a warning names each difference. A new take is refused
  * where its record would state what is not so.
  *
- * @param props The production root, source, artifact and optional creation.
+ * @param props The production root, source, artifact, optional creation and what the process
+ *   loaded.
  * @returns The resolved root, the admitted take, its source and cut, and for a
  *   branch the original's source and cut.
  * @throws {Error} When a source or an artifact cannot be read or built.
@@ -67,9 +68,9 @@ async function prepare(
     ? await readMotionTakeArtifact(root, props.artifact, current.film)
     : undefined;
   const saved: IAutoMovieMotionTake | undefined = artifact?.take;
-  const hash: InstalledFileHash = createInstalledFileHash();
+  const digests: IMotionTakeDigests = createMotionTakeDigests();
   const { source, recipe, provenance, changes }: IMotionTakeSourceRecord =
-    await readMotionTakeSource(root, props.source, saved, hash);
+    await readMotionTakeSource(root, props.source, props.loaded, saved, digests, props.signal);
   const warnings: (IAutoMovieConstraintError | IAutoMovieCompilerFinding)[] = [
     ...changes,
   ];
@@ -103,8 +104,10 @@ async function prepare(
     const originalInputs: IMotionTakeSourceRecord = await readMotionTakeSource(
       root,
       recipe.branch.source,
+      props.loaded,
       original.take,
-      hash,
+      digests,
+      props.signal,
     );
     parentChanges = originalInputs.changes;
     warnings.push(

@@ -21,27 +21,27 @@ import { resolvePrepareEsbuild } from "./resolvePrepareEsbuild";
  * @param root The production root, resolved.
  * @param entry The entry module's absolute path.
  * @param sdk The present SDK identity.
- * @param bundles The scripts of that SDK, bundled once for each entry.
+ * @param bundles The programs of that SDK, bundled and identified once for each entry.
  * @param replace Whether nothing that was bundled before may answer.
  */
 export async function readPageArchiveProgram(
   root: string,
   entry: string,
   sdk: string,
-  bundles: ReturnType<IBundleStore["open"]>,
+  bundles: ReturnType<IBundleStore<IPageArchiveProgram>["open"]>,
   replace: boolean,
 ): Promise<IPageArchiveProgram> {
   const resolved = await resolvePrepareEsbuild(root, entry);
   if (!resolved.success) return { identity: sdk, bundle: resolved };
   const { esbuild, buildRoot } = resolved;
+  const key: string = `${buildRoot}\0${entry}`;
   try {
-    const key: string = `${buildRoot}\0${entry}`;
-    const kept: string = path.join(
-      readProductionLayout(root).cache("archive-programs"),
-      `${hashText(`${key}\0${esbuild.version}`).slice(-64)}.json`,
-    );
-    const script: string = await bundles(key, () =>
-      keepBundledScript(kept, replace, (tell) =>
+    return await bundles(key, async (): Promise<IPageArchiveProgram> => {
+      const kept: string = path.join(
+        readProductionLayout(root).cache("archive-programs"),
+        `${hashText(`${key}\0${esbuild.version}`).slice(-64)}.json`,
+      );
+      const script: string = await keepBundledScript(kept, replace, (tell) =>
         bundlePageArchivePreparation(
           esbuild,
           buildRoot,
@@ -49,12 +49,12 @@ export async function readPageArchiveProgram(
           PAGE_ARCHIVE_REPORT,
           tell,
         ),
-      ),
-    );
-    return {
-      identity: hashText(script),
-      bundle: { success: true, script, esbuild, root: buildRoot },
-    };
+      );
+      return {
+        identity: hashText(script),
+        bundle: { success: true, script, esbuild, root: buildRoot },
+      };
+    });
   } catch (error) {
     return {
       identity: sdk,

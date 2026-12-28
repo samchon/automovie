@@ -1,12 +1,14 @@
 import { AutoMovieGeometryCurveMath64 } from "@automovie/geometry";
 import type {
   AutoMovieCubicBezierControls3,
-  AutoMovieRecoveryCurveFormat,
   IAutoMovieCubicBezierCurve64,
+} from "@automovie/interface";
+import type {
+  AutoMovieRecoveryCurveFormat,
   IAutoMovieRecoveryCurveBundle,
   IAutoMovieRecoveryHermiteCurve,
   IAutoMovieRecoveryHermiteSpan,
-} from "@automovie/interface";
+} from "../contracts";
 
 /** Returns a fresh Bernstein cubic with the saved physical and phase units. */
 export function convertRecoveryCurve(

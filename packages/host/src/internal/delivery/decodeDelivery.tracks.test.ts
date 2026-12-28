@@ -76,15 +76,17 @@ afterEach(() => {
 function runner(mode: "both" | "video" | "partial" | "refused"): AutoMovieHostFfmpeg.IRun {
   return async (_binary, args, _accept, output) => {
     const map: string = args[args.indexOf("-map") + 1]!;
-    if (map === "0:v:0")
-      return [
+    if (map === "0:v:0") {
+      output!.stderr!([
         "Input #0, mov,mp4, from 'delivery.mp4':",
         "  Stream #0:0: Video: h264",
         ...(mode === "video" ? [] : ["  Stream #0:1: Audio: aac", "  Stream #0:2: Audio: aac"]),
         "Stream mapping:",
         "[Parsed_showinfo_0 @ abc] config in time_base: 1/30000, frame_rate: 30000/1001",
         "[Parsed_showinfo_0 @ abc] n: 0 pts: 0 pts_time:0 duration: 1001 duration_time:0.0333667 fmt:yuv420p",
-      ].join("\n");
+      ].join("\n"));
+      return "";
+    }
     starts.push(map);
     if (map === "0:a:0") await setImmediate();
     ends.push(map);

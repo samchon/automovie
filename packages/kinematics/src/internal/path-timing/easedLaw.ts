@@ -30,9 +30,18 @@ import { refusePath } from "./refusePath";
 export function easedLaw(
   { peak = 0.5, passes }: AutoMovieResolvedNumbers<IAutoMovieStagingPaceEased>,
   stretch: ITimingStretch,
+  tolerance?: number,
 ): IAutoMovieStagingResult<ITimingLaw> {
   const { from, to, start, end }: ITimingStretch = stretch;
-  const step: IEasedStep = easedStep(peak);
+  const stepTolerance: number | undefined =
+    tolerance !== undefined && tolerance > 0
+      ? Math.min(1e-8, 0.01 * tolerance)
+      : undefined;
+  const shareTolerance: number | undefined =
+    tolerance !== undefined && tolerance > 0
+      ? Math.min(1e-9, 0.01 * tolerance)
+      : undefined;
+  const step: IEasedStep = easedStep(peak, stepTolerance);
   const length: number = to - from;
   const stated: number | null = passes ?? null;
   const beginning: number | null = start > 0 ? (2 * length) / start : null;
@@ -62,7 +71,15 @@ export function easedLaw(
         const way: number = length - (start * duration) / 2;
         if (way < -SPEED_ROUNDING * length)
           return forwardPieces(stretch, duration);
-        const share: number = stated ?? (end === 0 ? 1 : easedShare(step, Math.min(GREATEST_PRODUCT, (end * duration) / way)));
+        const share: number =
+          stated ??
+          (end === 0
+            ? 1
+            : easedShare(
+                step,
+                Math.min(GREATEST_PRODUCT, (end * duration) / way),
+                shareTolerance,
+              ));
         return easedPieces(step, from, length, start, share, duration);
       },
       refuse: (duration: number): IAutoMovieStagingResult<never> => {

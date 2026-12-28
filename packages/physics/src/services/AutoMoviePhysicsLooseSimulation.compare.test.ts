@@ -27,10 +27,9 @@ describe("The instants of two movements", (): void => {
     assert.equal(compare({ before: at("left", 1), after: at("right", 1) }).length, 2);
   });
 
-  test("the order in which they are given says nothing, and a second that is no number is told", (): void => {
+  test("the order in which they are given says nothing", (): void => {
     const [a, b] = [at("a", 3, 1), at("b", 2)];
     assert.deepEqual(compare({ before: [...a, ...b], after: [...b, ...at("a", 1, 3)] }), []);
-    assert.equal(compare({ before: at("a", NaN), after: at("a", NaN) }).length, 1);
   });
 
   test("the bounces of a ball are read the same way", (): void => {

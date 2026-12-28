@@ -1,16 +1,16 @@
-import { AutoMovieFilmRenderNode } from "@automovie/film";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import * as THREE from "three";
 
 import type { IAutoMovieRenderSurfaceGraphicLegibility } from "../../scene/material/IAutoMovieRenderSurfaceGraphicLegibility";
+import { surfaceGraphicNodeName } from "../semantic-mask/surfaceGraphicNodeName";
 import { measureSurfaceGraphicLegibility } from "./measureSurfaceGraphicLegibility";
 
 function stage(eyeY: number): [THREE.Scene, THREE.PerspectiveCamera] {
   const scene: THREE.Scene = new THREE.Scene();
   const root: THREE.Group = new THREE.Group();
-  root.name = AutoMovieFilmRenderNode.autoMovieSurfaceGraphicNodeName("kiosk", "screen");
+  root.name = surfaceGraphicNodeName("kiosk", "screen");
   scene.add(root);
   scene.updateMatrixWorld();
   const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(90, 1, 0.1, 10);

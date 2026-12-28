@@ -384,8 +384,13 @@ test("a bent limb stretches the outer chart relative to the inner one", () => {
 
 test("a bent limb is followed round its bend where the trunk that it comes out of is thicker", () => {
   const tree = (radius: number): ILoftComposition => union(1, rod("trunk", radius, [0, -36, 0], [0, 14, 0]), bent(15, 30));
-      const { offsets } = carry(tree(5), tree(8), false, true);
-      assert.ok(offsets.size > 0);
+  const { offsets } = carry(tree(5), tree(8), false, true);
+  assert.ok(offsets.size > 0);
+  let totalOffsets: number = 0;
+  for (const list of offsets.values()) totalOffsets += list.length;
+  // NM26 positive control: pre-fix evaluated turnLoftRim on every queued crossing (886);
+  // post-fix defers turnLoftRim until the single closest crossing wins each BFS ring vertex (274).
+  assert.ok(totalOffsets <= 320, `expected <= 320 deferred turnLoftRim calls, got ${totalOffsets} across ${offsets.size} vertices`);
 });
 
 test("a bent limb that almost lies on its trunk is followed along most of it", () => {
@@ -407,6 +412,25 @@ test("the web between two rods that stand closer than the cells follows them to 
     rod("upper", 4, [-8, 4 + gap / 2, 0], [10, 4 + gap / 2, 0]), rod("lower", 4, [-8, -4 - gap / 2, 0], [10, -4 - gap / 2, 0]));
   carry(tree(1.2), tree(1.5));
 });
+
+/** Half of a trunk with a round floor, out of which two limbs hang side by side. */
+const forked = (wide: number, thick: number, aside: number, lean: number, ahead: number): ILoftComposition => {
+  const limb = rod("left", thick, [aside, 6, ahead], [aside + lean, -34, ahead]).solid;
+  return union(1, rod("trunk", wide, [0, 2, 0], [0, 30, 0]), part("left", limb), part("right", limb, reflectLoftFrame(null)));
+};
+
+// The strip of the trunk between them is three cells wide and holds its lower tip. Vertices beside a tip have nowhere to
+// go along the trunk, so both rims pull the rows between them past each other where the limbs move ahead.
+for (const [name, to] of [
+  ["ahead", forked(12, 4.5, 6, 2, 3)],
+  ["back on a wider trunk", forked(14, 5.5, 7, 2, -4)],
+  ["back and thicker", forked(14, 6, 7, 1, -4)],
+  ["twice as far ahead", forked(12, 4.5, 6, 2, 6)],
+] as const)
+  test(`the strip between two limbs unfolds where they move ${name}`, () => {
+    const { carried } = carry(forked(12, 4.5, 6, 2, 0), to, true);
+    assert.deepEqual(carried.pressed, []);
+  });
 
 test("a tip that leans aside crowds its faces, and they are opened", () => {
   const leaning = (aside: number): ILoftComposition => part("body", prepareLoftSolid({
@@ -432,6 +456,35 @@ test("three balls that meet in points keep their triangles at other sizes and pl
   const tree = (radius: number, high: number, third: number): ILoftComposition => union(1,
     part("one", ball(8, [-4, 0, 0])), part("two", ball(radius, [5, 0, 0])), part("three", ball(third, [0, high, 0])));
   carry(tree(7, 7, 6), tree(8, 8.5, 7));
+});
+
+test("a crossing on a rim asks its vertices once for all passes, and a vertex that lands again keeps its places beside", () => {
+  const tree = (radius: number, high: number, third: number): ILoftComposition => union(1,
+    part("one", ball(8, [-4, 0, 0])), part("two", ball(radius, [5, 0, 0])), part("three", ball(third, [0, high, 0])));
+  const [from, to] = [tree(7, 7, 6), tree(8, 8.5, 7)];
+  const net = prepareLoftSkinNet(contourLoftComposition(from), from);
+  const asked = new Map<ILoftSkinNet.ICrossing, number>();
+  const [placed, landed] = [new Map<number, number>(), new Map<number, number>()];
+  const add = <Key>(counts: Map<Key, number>, key: Key): void => { counts.set(key, (counts.get(key) ?? 0) + 1); };
+  // A crossing on a rim is told without a place from which it was looked for.
+  const fixed = new Set<ILoftSkinNet.ICrossing>();
+  const told = carryLoftSkinNet(net, bare(to), {
+    ask: (crossing) => add(asked, crossing),
+    meeting: (crossing, start) => { if (!start) fixed.add(crossing); },
+    beside: (id) => add(placed, id),
+    land: (id) => add(landed, id),
+    open: (_, id, trial) => { if (trial >= 0) add(landed, id); },
+  });
+  // Where three parts meet the crossing moves with its vertices, so every pass looks for it again.
+  const free = net.crossings.filter(({ on, meets }) => meets && on.length === 3);
+  assert.ok(free.length > 0 && fixed.size > 0);
+  for (const crossing of free) assert.ok(asked.get(crossing)! > 2, `${asked.get(crossing)}`);
+  for (const crossing of fixed) assert.equal(asked.get(crossing), 1);
+  assert.ok([...landed.values()].some((times) => times > 1));
+  assert.equal(placed.size, net.count);
+  for (const times of placed.values()) assert.equal(times, 1);
+  const { positions, normals, pressed, lost } = carryLoftSkinNet(net, bare(to));
+  assert.deepEqual([told.positions, told.normals, told.pressed, told.lost], [positions, normals, pressed, lost]);
 });
 
 test("a hollow follows the body from which it is taken", () => {
@@ -529,7 +582,7 @@ test("the added-join search skips a repeated surface and distant tools but reads
   assert.ok(first.distance < first.reach);
 });
 
-test("an opposite edge alone cannot reach a tool but a later corner of the same pair can", () => {
+test("a tool within the length of an edge is no join until a face comes to it", () => {
   const tool = part("tool", ball(3, [0, 25, 0]));
   const tree: ILoftComposition = {
     type: "difference", radius: 0, children: [part("outer", ball(5, [0, 0, 0])), tool],
@@ -556,8 +609,15 @@ test("an opposite edge alone cannot reach a tool but a later corner of the same 
   assert.equal(first.radius, Math.sqrt(10.25 * 10.25 + 1));
   assert.ok(first.distance < first.span + first.gap + first.rise);
   assert.ok(first.distance > first.reach);
+  // Each end now stands 18.6 units from the tool, within the 20.5 units of its edge, but no face comes closer than 16.
   for (const id of ends) positions[3 * id + 1] = 6;
   const source = Float64Array.of(25);
+  const below = findAddedLoftJoins({ ...net, source }, tree, positions, source.slice(), mesh.positions);
+  assert.deepEqual(below.added, []);
+  assert.deepEqual(below.addedWitnesses, []);
+  assert.equal(below.outsideWitnesses.length, 1);
+  // At last the middle of the edge between them comes to 1.1 units from it, while all corners stay eight away.
+  for (const id of ends) positions[3 * id + 1] = 21;
   const closer = findAddedLoftJoins({ ...net, source }, tree, positions, source.slice(), mesh.positions);
   for (const hit of [...closer.addedWitnesses, ...closer.outsideWitnesses]) {
     assert.ok(hit.original);
@@ -565,10 +625,25 @@ test("an opposite edge alone cannot reach a tool but a later corner of the same 
     assert.ok(hit.original.radius < hit.radius);
     assert.equal(hit.original.reach, hit.original.radius + (hit.width + hit.gap) + hit.rise);
   }
-  assert.equal(closer.outsideWitnesses[0]!.vertex, 0);
   assert.deepEqual(closer.added, [["outer", "tool"]]);
   assert.equal(closer.addedWitnesses.length, 1);
-  assert.ok(ends.includes(closer.addedWitnesses[0]!.vertex));
+  const { face, width, gap, rise } = closer.addedWitnesses[0]!;
+  assert.ok(face && face.distance < width + gap + rise);
+  assert.ok(ends.some((id) => net.indices.subarray(face.offset, face.offset + 3).includes(id)));
+  assert.ok(Math.abs(face.at[0]) < 5 && face.at[1] > 18, `${face.at}`);
+});
+
+test("two balls that keep three cells between them are no new join, and those that come within a cell are", () => {
+  const tree = (radius: number, apart: number): ILoftComposition =>
+    union(1, part("one", ball(radius, [0, 0, 0])), part("other", ball(radius, [10 + apart, 0, 0])));
+  const before = tree(5, 3);
+  const mesh = contourLoftComposition(before);
+  const net = prepareLoftSkinNet(mesh, before);
+  assert.equal(net.crossings.length, 0);
+  // A thousandth more changes the sketches, so the saved neighbourhood proves nothing.
+  const [same, near] = [tree(5.005, 3), tree(5.005, 0.5)];
+  assert.deepEqual(findAddedLoftJoins(net, same, carryLoftSkinNet(net, same).positions).added, []);
+  assert.deepEqual(findAddedLoftJoins(net, near, carryLoftSkinNet(net, near).positions).added, [["one", "other"]]);
 });
 
 test("a patch can leave its saved neighbourhood on an unchanged pair that already crossed", () => {
@@ -595,4 +670,73 @@ test("a patch can leave its saved neighbourhood on an unchanged pair that alread
   assert.ok(hit.original && hit.original.distance >= hit.originalReach);
   assert.ok(hit.original.triangle >= 0 && hit.original.triangle < tool.solid.triangles.length / 3);
   assert.ok(hit.triangle >= 0 && hit.triangle < tool.solid.triangles.length / 3);
+});
+
+test("prepareLoftSkinNet and carryLoftSkinNet traverse the composition tree once instead of rebuilding dense tables", () => {
+  const children: readonly ILoftComposition[] = [
+    part("body", ball(5, [0, 0, 0])),
+    part("arm", ball(3, [6, 0, 0])),
+    part("far", ball(3, [50, 0, 0])),
+  ];
+  let treeReads: number = 0;
+  const tree: ILoftComposition = {
+    type: "union",
+    radius: 0.5,
+    get children(): readonly ILoftComposition[] {
+      ++treeReads;
+      return children;
+    },
+  };
+  const mesh = contourLoftComposition(tree);
+  treeReads = 0;
+  const net = prepareLoftSkinNet(mesh, tree);
+  assert.equal(treeReads, 1, `expected prepareLoftSkinNet to traverse tree once, got ${treeReads}`);
+  treeReads = 0;
+  const carried = carryLoftSkinNet(net, tree);
+  assert.equal(carried.lost.length, 0);
+  assert.equal(treeReads, 1, `expected carryLoftSkinNet to traverse tree once, got ${treeReads}`);
+});
+
+test("cell-only lookups in prepareLoftSkinNet and symmetric carryLoftSkinNet avoid full standOnLoft vertex interpolation", () => {
+  const side: ILoftSolid = ball(3, [6, 0, 0]);
+  const bodyBase: ILoftSolid = ball(5, [0, 0, 0]);
+  const makeTree = (bodySolid: ILoftSolid): ILoftComposition => union(
+    0.5,
+    part("body", bodySolid),
+    part("left", side),
+    part("right", side, reflectLoftFrame(null)),
+  );
+  const refTree: ILoftComposition = makeTree(bodyBase);
+  const mesh: ILoftMesh = contourLoftComposition(refTree, true);
+  const netRef: ILoftSkinNet = prepareLoftSkinNet(mesh, refTree, true);
+  const carryRef = carryLoftSkinNet(netRef, refTree);
+
+  // Count how many times solid.normals is accessed during prepareLoftSkinNet (E8 removes 1 full placeOnStand/standOnLoft per vertex).
+  let normalReads: number = 0;
+  const countedBody: ILoftSolid = {
+    ...bodyBase,
+    get normals(): Float64Array {
+      ++normalReads;
+      return bodyBase.normals;
+    },
+  };
+  const countedTree: ILoftComposition = makeTree(countedBody);
+  const netGot: ILoftSkinNet = prepareLoftSkinNet(mesh, countedTree, true);
+  const bodyVerts: number = Array.from(netGot.owners.subarray(0, netGot.count)).filter((o) => o === 0).length;
+  assert.ok(bodyVerts > 50);
+  // Pre-fix baseline: prepareLoftSkinNet read body.normals 737 times (including 1 full placeOnStand per body vertex = 207);
+  // cellOnStand drops that by 207 reads to 530 (< 600), and carryLoftSkinNet drops 207 opposite-side reads as well.
+  const prepReads: number = normalReads;
+  normalReads = 0;
+  const carryGot = carryLoftSkinNet(netGot, countedTree);
+  const carryReads: number = normalReads;
+  assert.deepEqual(carryGot, carryRef);
+  assert.ok(
+    prepReads < 600,
+    `expected < 600 normals reads during prepareLoftSkinNet (pre-fix 737), got ${prepReads}`,
+  );
+  assert.ok(
+    carryReads < 6 * bodyVerts,
+    `expected bounded normals reads during symmetric carryLoftSkinNet, got ${carryReads}`,
+  );
 });

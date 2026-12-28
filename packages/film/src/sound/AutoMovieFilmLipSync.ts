@@ -1,3 +1,8 @@
+import { LIP_SYNC_LAG_MILLISECONDS } from "../internal/lip-sync/LIP_SYNC_LAG_MILLISECONDS";
+import { LIP_SYNC_LEAD_MILLISECONDS } from "../internal/lip-sync/LIP_SYNC_LEAD_MILLISECONDS";
+import { LIP_SYNC_MINIMUM_CORRELATION } from "../internal/lip-sync/LIP_SYNC_MINIMUM_CORRELATION";
+import { LIP_SYNC_WINDOW_SECONDS } from "../internal/lip-sync/LIP_SYNC_WINDOW_SECONDS";
+
 /**
  * What a delivered dialogue line is held to by `measureLipSyncLag`.
  *
@@ -9,16 +14,16 @@
  */
 export namespace AutoMovieFilmLipSync {
   /** Earliest perceptible audio lead under ITU-R BT.1359-1, in milliseconds. */
-  export const leadMilliseconds: number = -45;
+  export const leadMilliseconds: number = LIP_SYNC_LEAD_MILLISECONDS;
 
   /** Latest perceptible audio lag under ITU-R BT.1359-1, in milliseconds. */
-  export const lagMilliseconds: number = 125;
+  export const lagMilliseconds: number = LIP_SYNC_LAG_MILLISECONDS;
 
   /** Search twice the lag allowance on each side, in seconds. */
-  export const windowSeconds: number = 0.25;
+  export const windowSeconds: number = LIP_SYNC_WINDOW_SECONDS;
 
   /** Delivery cutoff for a weak normalized peak, dimensionless. */
-  export const minimumCorrelation: number = 0.3;
+  export const minimumCorrelation: number = LIP_SYNC_MINIMUM_CORRELATION;
 
   /** The accepted lip-sync lag range and its measurement window. */
   export interface ITolerance {

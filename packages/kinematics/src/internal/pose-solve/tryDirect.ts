@@ -187,6 +187,13 @@ function solveDirect(
       to.misses[rank]!.most > from.misses[rank]!.most / 2);
   };
   let linear: boolean | undefined;
+  /** The easiest pose on the way in which everything holds, though the steps had not settled there. */
+  let met: IPoseState | null = null;
+  const unsettled = (round: number): IDirectTry => ({
+    state: null,
+    rounds: round,
+    ...(met === null ? {} : { met }),
+  });
   const rounds: number = Math.min(ROUNDS, limit);
   for (let round: number = 1; round <= rounds; ++round) {
     const { ease, box } = now;
@@ -426,13 +433,12 @@ function solveDirect(
       giveWay(MET)
     )
       continue;
-    if (beyond) return { state: null, rounds: round };
+    if (beyond) return unsettled(round);
     if (far) {
       linear ??= hasLinearShifts(problem);
       const shifts = linear &&
         !step.some((change, index) => freedoms[index]!.kind !== "shift" && Math.abs(change) > TURN);
-      if (!shifts && !translatesMass(problem, step))
-        return { state: null, rounds: round };
+      if (!shifts && !translatesMass(problem, step)) return unsettled(round);
     }
 
     const next: IPoseState = readState(
@@ -447,6 +453,7 @@ function solveDirect(
       return { state: null, rounds: round, contradicts: true };
     if (spared !== undefined && next.misses.every(({ most }) => isMet(most)))
       return { state: next, rounds: round };
+    if (holds(next) && (met === null || next.ease.cost < met.ease.cost)) met = next;
     if (join(next)) anew = true;
     const small: boolean = step.every(
       (change: number, unknown: number): boolean => Math.abs(change) <= SMALL * freedoms[unknown]!.width,
@@ -482,6 +489,8 @@ function solveDirect(
         if (holds(next)) return { state: centre(next), rounds: round };
         if (yields > 0 && heldRanks(next) === next.misses.length)
           return { state: next, rounds: round };
+        // Where one pose meets everything, no wish contradicts another.
+        if (met !== null) return unsettled(round);
         const isBetter: boolean = from === null
           ? unmetOf(next) > 0
           : compareMisses(next.misses.map(lackOf), from.map(lackOf), 0) > 0;
@@ -503,7 +512,7 @@ function solveDirect(
     const halves: boolean = worst < nearest / 2;
     const nears: boolean = holds(next) || (worst <= 1 && halves);
     nearest = Math.min(nearest, worst);
-    if (round >= share && !halves) return { state: null, rounds: round };
+    if (round >= share && !halves) return unsettled(round);
     // Toward a chain that is a little too short the steps soon gain little, and then the poses swing from side to side.
     // So they do where the chain is so little too short that both of its sides count as met.
     const [left, last]: readonly [number, number] = [
@@ -526,11 +535,11 @@ function solveDirect(
       ++noProgress;
       if (!anew) ++stalled;
       if (stalled >= STALL_ROUNDS || noProgress >= CYCLE_ROUNDS)
-        return { state: null, rounds: round };
+        return unsettled(round);
     }
     [before, now] = [now, next];
   }
-  return { state: null, rounds: Math.max(rounds, 0) };
+  return unsettled(Math.max(rounds, 0));
 }
 
 /** Whether the next solve would subtract its own exact answer without changing any rank. */
@@ -696,6 +705,9 @@ interface IDirectTry {
    * for the ranks to share out. A pose on the way there is none, as it only shows how far the steps came.
    */
   readonly nearest?: IPoseState;
+
+  /** Without an answer, the easiest pose on the way that meets every wish. Only its departure is still to be eased. */
+  readonly met?: IPoseState;
 
   /** Set where the stronger rows leave the nearest pose no freedom in what it misses, so the ranks have nothing to share out. */
   readonly fixed?: true;

@@ -3,6 +3,9 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -13,6 +16,7 @@ import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/I
 import { SCREWDRIVER_COLORS } from "../../../internal/hand-tool-geometry/SCREWDRIVER_COLORS";
 import { TOOL_BANDS } from "../../../internal/hand-tool-geometry/TOOL_BANDS";
 import { createScrewdriverArchetype } from "../../../internal/hand-tool-geometry/createScrewdriverArchetype";
+import { declareScrewdriverPart } from "../../../internal/tool-parts/declareScrewdriverPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs an axial screwdriver with a round handle and shank tip. */
@@ -93,4 +97,38 @@ export namespace AutoMovieArchetypeScrewdriver {
   export const REFERENCE: Readonly<Record<"gripDiameter", number>> = {
     gripDiameter: 0.035,
   };
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Point, sizes, handle and mass of a screwdriver. Absent sizes are those of {@link BANDS} and {@link REFERENCE} or estimates. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** The point; crossed when absent. */
+    readonly tip?: "cross" | "slot";
+
+    /**
+     * A handle in place of its own. Its port `base` meets the foot of the shank with `+Y`
+     * down to the butt, and it has the site `grip`.
+     */
+    readonly handle?: IAutoMoviePart | IAutoMoviePartUse;
+
+    /**
+     * Mass of the whole screwdriver, kilograms. When absent, the reference one has the mass
+     * of {@link BANDS} and any other one weighs by its matter.
+     */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare a screwdriver standing on its butt with the point at the top.
+   *
+   * Its port `base` is at the origin. It has the sites `face` and `grip`, as
+   * {@link Affordance} describes them.
+   *
+   * @param params What differs from the reference screwdriver.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareScrewdriverPart(params, REFERENCE);
+  }
 }

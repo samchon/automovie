@@ -2,6 +2,8 @@ import * as path from "node:path";
 import { performance } from "node:perf_hooks";
 
 import type { AutoMovieHostTest } from "../../testing/AutoMovieHostTest";
+import { checkInterruption } from "../command/checkInterruption";
+import { awaitProductionLoad } from "../production/imports/awaitProductionLoad";
 import { importProductionModule } from "../production/imports/importProductionModule";
 import { listProductionTestFiles } from "./listProductionTestFiles";
 
@@ -11,11 +13,14 @@ import { listProductionTestFiles } from "./listProductionTestFiles";
  * A case is an exported function named `test` and then `_` or a capital
  * letter. A selected file that does not load or holds no case is a failure
  * under the file's path, so a misspelled case never passes unseen.
+ *
+ * @throws When the run is aborted. The case that was running is not reported.
  */
 export async function runProductionTests(
   root: string,
   options: AutoMovieHostTest.IOptions,
 ): Promise<AutoMovieHostTest.IReport> {
+  const { signal }: AutoMovieHostTest.IOptions = options;
   const files: string[] = listProductionTestFiles(root);
   const selected: ReadonlySet<string> = options.select(
     files.map((file: string): string => path.basename(file)),
@@ -36,8 +41,11 @@ export async function runProductionTests(
       exports = await importProductionModule<Record<string, unknown>>(
         root,
         path.join(root, file),
+        undefined,
+        signal,
       );
     } catch (error) {
+      signal?.throwIfAborted();
       failFile(file, error);
       continue;
     }
@@ -58,12 +66,17 @@ export async function runProductionTests(
       const begin: number = performance.now();
       let failed: boolean = false;
       try {
-        await (value as () => unknown)();
+        await awaitProductionLoad(
+          signal,
+          async (): Promise<unknown> => (value as () => unknown)(),
+        );
       } catch (error) {
+        signal?.throwIfAborted();
         failed = true;
         failures.push({ name, error });
       }
       options.observe?.({ name, failed, duration: performance.now() - begin });
+      await checkInterruption(signal);
     }
   }
   return { executed, failures, elapsed: performance.now() - started };

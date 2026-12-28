@@ -2,6 +2,7 @@ import type {
   IAutoMovieRig,
   IAutoMovieRigJoint,
   IAutoMovieRigLink,
+  IAutoMovieRigRange,
   IAutoMovieRigSite,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -36,14 +37,14 @@ export function supportRig(props: supportRig.IProps = {}): IAutoMovieRig {
     child: string,
     position: IAutoMovieVector3,
     axes: readonly ("x" | "y" | "z")[],
+    range: IAutoMovieRigRange = { least: -180, most: 180 },
   ): void => {
     joints.push({
       id: child, parent, child, frame: { ...TRIAL_ORIGIN, position },
       motion: {
         type: "axes",
         axes: axes.map((id) => ({
-          id, motion: "turn", direction: { ...zero, [id]: 1 }, rest: 0,
-          range: { least: -180, most: 180 },
+          id, motion: "turn", direction: { ...zero, [id]: 1 }, rest: 0, range,
         })),
       },
     });
@@ -74,7 +75,7 @@ export function supportRig(props: supportRig.IProps = {}): IAutoMovieRig {
     link(foot, 0, zero, true);
     link(toes, 0, zero, true);
     joint("pelvis", thigh, point(x, 0, 0), ["x", "z", "y"]);
-    joint(thigh, shank, point(0, -0.375, 0), ["x"]);
+    joint(thigh, shank, point(0, -0.375, 0), ["x"], props.knee);
     joint(shank, foot, point(0, -0.5, 0), ["x", "z", "y"]);
     joint(foot, toes, point(0, -0.0625, 0), []);
     site(side + "Sole", foot, point(0, -0.125 + (props.rounded ? Number.EPSILON : 0), 0), true);
@@ -104,6 +105,8 @@ export namespace supportRig {
     /** Upper and lower masses in kilograms. */
     readonly top?: number;
     readonly lower?: number;
+    /** Degrees by which the knees bend. A half turn to both sides when absent, so that a leg may fold either way. */
+    readonly knee?: IAutoMovieRigRange;
     /** Leave the segment masses unknown. */
     readonly unweighed?: boolean;
     /** Use point contacts instead of the whole patch. */

@@ -3,8 +3,10 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import { declareSwitchPart } from "../../../internal/architecture-parts/declareSwitchPart";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
@@ -157,4 +159,25 @@ export namespace AutoMovieArchetypeSwitch {
       mass: 0.075,
     },
   } as const;
+
+  /** Parameters for declaring a rocker switch or round call button as a reusable part. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<AuthoredDimension, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** Control kind (`"rocker"` or `"button"`). Defaults to `"rocker"`. */
+    readonly kind?: Kind;
+
+    /** Colors in place of the authored ones, by part. */
+    readonly colors?: Readonly<Partial<Record<"plate" | "face", string>>>;
+  }
+
+  /**
+   * Declare a wall switch or call button as a reusable part exposing `press` control (plus
+   * `upper`/`lower` sites for a rocker, `press` site for a button).
+   * Supports `detail: "low"` and `detail: "high"` (moulded rocker face or bevelled button disc) on its use.
+   */
+  export function part(params: IPartParams = { kind: "rocker" }): IAutoMoviePartAssembly {
+    return declareSwitchPart(params);
+  }
 }

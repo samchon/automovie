@@ -5,7 +5,21 @@ import { measure } from "../curve/engineCurveLengthQuadrature64/measure";
 import { polynomialUnitRoots } from "../exact-polynomials/polynomialUnitRoots";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { cutLength } from "./cutLength";
-import { cutPoint } from "./cutPoint";
+
+/** Maximum bracketed Newton-bisection iterations for arc-length inversion. */
+const MAX_ITERATIONS: number = 16;
+
+/**
+ * Relative garment station tolerance (`1e-5 * total`, 0.01 mm on a 1 m seam), matching
+ * garment finish tolerance and 1000x finer than typical garment panel mesh spacing.
+ */
+const STATION_TOLERANCE_SHARE: number = 1e-5;
+
+/**
+ * Relative quadrature tolerance (`1e-6 * total`), 10x tighter than `STATION_TOLERANCE_SHARE`
+ * so accumulated incremental quadrature error stays strictly below station tolerance.
+ */
+const QUADRATURE_TOLERANCE_SHARE: number = 1e-6;
 
 /**
  * The parameter at which a curve is cut by a coordinate, a length or a share of its length.
@@ -37,51 +51,139 @@ export function cutParameter(
     return roots.length === 1 ? roots[0] : undefined;
   }
   const degree: number = control.length - 1;
-  const velocities: IAutoMovieVector2[] = control.slice(1).map(
-    (p: IAutoMovieVector2, i: number): IAutoMovieVector2 => ({
-      x: degree * (p.x - control[i]!.x),
-      y: degree * (p.y - control[i]!.y),
-    }),
+  if (degree < 1) return undefined;
+  const vx: Float64Array = new Float64Array(degree);
+  const vy: Float64Array = new Float64Array(degree);
+  for (let i: number = 0; i < degree; ++i) {
+    vx[i] = degree * (control[i + 1]!.x - control[i]!.x);
+    vy[i] = degree * (control[i + 1]!.y - control[i]!.y);
+  }
+  const scratchX: Float64Array | null = degree > 3 ? new Float64Array(degree) : null;
+  const scratchY: Float64Array | null = degree > 3 ? new Float64Array(degree) : null;
+  const derivativeOut: [number, number, number] = [0, 0, 0];
+  const domain: { start: number; end: number } = { start: 0, end: 1 };
+  const pieces = [{ domain, derivative: evaluateDerivative }] as const;
+
+  const polyLength: number = cutLength(control);
+  if (!(polyLength > 0) || polyLength === Infinity) return undefined;
+  const near: number = weldDistance(polyLength);
+  let total: number | undefined = length(
+    0,
+    1,
+    Math.max(QUADRATURE_TOLERANCE_SHARE * polyLength, near),
   );
-  // No arc is longer than the polygon of its control points, so its rounding is not either.
-  const near: number = weldDistance(cutLength(control));
-  const total: number | undefined = length(0, 1);
   if (total === undefined || total <= 0 || total === Infinity) return undefined;
+  if (polyLength > 2 * total) {
+    total = length(0, 1, Math.max(QUADRATURE_TOLERANCE_SHARE * total, near));
+    if (total === undefined || total <= 0 || total === Infinity) return undefined;
+  }
   const target: number = mode === "length" ? amount : amount * total;
   if (target < 0 || target > total) return undefined;
-  if (target === total || target === 0) return target / total;
+  if (target === 0) return 0;
+  if (target === total) return 1;
+
+  const stopTolerance: number = Math.max(STATION_TOLERANCE_SHARE * total, near);
+  const quadPerUnit: number = Math.max(QUADRATURE_TOLERANCE_SHARE * total, near);
   let low: number = 0;
+  let lowDist: number = 0;
   let high: number = 1;
-  // An inner station must resolve more accurately than the length equation
-  // containing it. Use arc speed for Newton and keep a bisection bracket.
+  let highDist: number = total;
   let t: number = 0.5;
-  for (;;) {
-    const distance: number | undefined = length(0, t);
-    if (distance === undefined || distance < 0) return undefined;
-    if (Math.abs(distance - target) <= Number.EPSILON * total) return t;
+  let bestT: number = t;
+  let bestDiff: number = Infinity;
+
+  // Safeguarded Newton with incremental quadrature over the shorter bracket half.
+  for (let iteration: number = 0; iteration < MAX_ITERATIONS; ++iteration) {
+    let distance: number;
+    if (t - low <= high - t) {
+      const span: number | undefined = length(low, t, quadPerUnit * (t - low));
+      if (span === undefined || span < 0) return undefined;
+      distance = lowDist + span;
+    } else {
+      const span: number | undefined = length(t, high, quadPerUnit * (high - t));
+      if (span === undefined || span < 0) return undefined;
+      distance = highDist - span;
+    }
+    const diff: number = Math.abs(distance - target);
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      bestT = t;
+    }
+    if (diff <= stopTolerance) return t;
     if (t === low || t === high)
-      return Math.abs(distance - target) <= near ? t : undefined;
-    if (distance < target) low = t;
-    else high = t;
-    const d = cutPoint(velocities, t);
-    const next: number = t - (distance - target) / hypotBinary64(d.x, d.y);
+      return bestDiff <= stopTolerance ? bestT : undefined;
+    if (distance < target) {
+      low = t;
+      lowDist = distance;
+    } else {
+      high = t;
+      highDist = distance;
+    }
+    const d: [number, number, number] = evaluateDerivative(t);
+    const speed: number = hypotBinary64(d[0], d[1]);
+    const next: number = speed > 0 ? t - (distance - target) / speed : NaN;
     t = next > low && next < high ? next : (low + high) / 2;
   }
+  return bestT;
 
-  function length(start: number, end: number): number | undefined {
-    const { lengthMm, ...failures } = measure(
-      [
-        {
-          domain: { start, end },
-          derivative(t: number): [number, number, number] {
-            const p: IAutoMovieVector2 = cutPoint(velocities, t);
-            return [p.x, p.y, 0];
-          },
-        },
-      ],
-      near * (end - start),
-      false,
-    );
-    return Object.values(failures).includes(true) ? undefined : lengthMm;
+  function evaluateDerivative(u: number): [number, number, number] {
+    if (degree === 1) {
+      derivativeOut[0] = vx[0]!;
+      derivativeOut[1] = vy[0]!;
+      return derivativeOut;
+    }
+    const oneMinusU: number = 1 - u;
+    if (degree === 2) {
+      derivativeOut[0] = oneMinusU * vx[0]! + u * vx[1]!;
+      derivativeOut[1] = oneMinusU * vy[0]! + u * vy[1]!;
+      return derivativeOut;
+    }
+    if (degree === 3) {
+      const a: number = oneMinusU * oneMinusU;
+      const b: number = 2 * oneMinusU * u;
+      const c: number = u * u;
+      derivativeOut[0] = a * vx[0]! + b * vx[1]! + c * vx[2]!;
+      derivativeOut[1] = a * vy[0]! + b * vy[1]! + c * vy[2]!;
+      return derivativeOut;
+    }
+    for (let i: number = 0; i < degree; ++i) {
+      scratchX![i] = vx[i]!;
+      scratchY![i] = vy[i]!;
+    }
+    for (let last: number = degree - 1; last > 0; --last) {
+      for (let i: number = 0; i < last; ++i) {
+        scratchX![i] = oneMinusU * scratchX![i]! + u * scratchX![i + 1]!;
+        scratchY![i] = oneMinusU * scratchY![i]! + u * scratchY![i + 1]!;
+      }
+    }
+    derivativeOut[0] = scratchX![0]!;
+    derivativeOut[1] = scratchY![0]!;
+    return derivativeOut;
+  }
+
+  function length(
+    start: number,
+    end: number,
+    deviation: number,
+  ): number | undefined {
+    const width: number = end - start;
+    if (width <= 0) return 0;
+    if (width <= 64 * Number.EPSILON * Math.max(1, end)) {
+      const d: [number, number, number] = evaluateDerivative((start + end) / 2);
+      const speed: number = hypotBinary64(d[0], d[1]);
+      return speed === Infinity ? undefined : width * speed;
+    }
+    domain.start = start;
+    domain.end = end;
+    const result = measure(pieces, deviation, false);
+    if (
+      result.overflowedDerivative ||
+      result.underflowingContribution ||
+      result.overflowedContribution ||
+      result.collapsedNode
+    ) {
+      return undefined;
+    }
+    return result.lengthMm;
   }
 }

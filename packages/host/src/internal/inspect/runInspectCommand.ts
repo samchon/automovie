@@ -1,5 +1,6 @@
 import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
 import type * as Render from "@automovie/render";
+import { once } from "node:events";
 
 import { AutoMovieHostInspect } from "../../inspect/AutoMovieHostInspect";
 import { AutoMovieHostProduction } from "../../production/AutoMovieHostProduction";
@@ -40,23 +41,19 @@ export async function runInspectCommand(
         props: options.props,
       }),
       captureShell: readTerminalShell(process.env, process.platform),
+      signal: props.signal,
     });
-  const address: string =
-    render.AutoMovieRenderCapture.formatPlanAddress(request);
-  process.stdout.write(
-    `inspect ${options.module}: ${page.url}${address && `?${address}`}\nPress Ctrl+C to stop.\n`,
-  );
+  try {
+    const address: string =
+      render.AutoMovieRenderCapture.formatPlanAddress(request);
+    process.stdout.write(
+      `inspect ${options.module}: ${page.url}${address && `?${address}`}\nPress Ctrl+C to stop.\n`,
+    );
 
-  // Serve until interrupted.
-  await new Promise<undefined>((resolve: (value: undefined) => void): void => {
-    function stop(): void {
-      process.off("SIGINT", stop);
-      process.off("SIGTERM", stop);
-      resolve(undefined);
-    }
-    process.on("SIGINT", stop);
-    process.on("SIGTERM", stop);
-  });
-  await page.close();
+    // An abort during the start is no event that is still to come.
+    if (!props.signal.aborted) await once(props.signal, "abort");
+  } finally {
+    await page.close();
+  }
   return 0;
 }

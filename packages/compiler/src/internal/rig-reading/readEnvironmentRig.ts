@@ -2,10 +2,10 @@ import type {
   IAutoMovieCompilerRequest,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+import { AutoMovieKinematicsRigMaking } from "@automovie/kinematics";
 
 import type { IDeclarationKey } from "./IDeclarationKey";
 import type { IMadeRig } from "./IMadeRig";
-import { environmentRig } from "./environmentRig";
 import { queryFindings } from "./queryFindings";
 import { rigAnswer } from "./rigAnswer";
 
@@ -19,12 +19,12 @@ export function readEnvironmentRig(
   const world = compiled.value && environment.collisionWorld(compiled.value);
   const anchors = compiled.value && environment.anchors(compiled.value);
   const { errors, warnings } = queryFindings([
-    ...(compiled.success ? [] : [compiled]),
+    compiled,
     ...(world === null ? [] : [world]),
     ...(anchors === null ? [] : [anchors]),
   ]);
   return rigAnswer(
-    environmentRig(
+    AutoMovieKinematicsRigMaking.environment(
       key.id,
       world?.value ?? { key: "", anchored: [], movable: [] },
       anchors?.value ?? [],

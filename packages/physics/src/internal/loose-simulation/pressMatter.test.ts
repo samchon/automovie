@@ -186,3 +186,178 @@ test("hoisted layer preparation reads rows once across N and 2N queries and re-r
   assert.ok(resB.force > 0);
   assert.equal(rowReads, 2);
 });
+
+test("layered contact with zero area beyond greatest depth returns finite zero force instead of NaN", (): void => {
+  const layers: readonly ILooseLayer[] = [
+    {
+      side: 1,
+      pressed: {
+        area: 0.01,
+        rows: [
+          { force: 1, depth: 0.001 },
+          { force: 3, depth: 0.002 },
+        ],
+        greatest: 0.01,
+      },
+    },
+  ];
+  const rule: ILooseRule = {
+    statement: -1,
+    kind: "meets",
+    friction: 0.5,
+    sliding: 0.5,
+    restitution: 0,
+    guesses: [],
+    stated: false,
+    ratio: 0,
+    give: null,
+    layers,
+    sides: null,
+    rolling: 0,
+    still: null,
+    resists: 0,
+    breaks: null,
+  };
+  const pressed = pressMatter(rule, 1e-7, { area: 0, part: 1 }, 0.02);
+  assert.equal(pressed.force, 0);
+  assert.equal(pressed.give, Infinity);
+  assert.equal(pressed.first, 0.01);
+  assert.equal(pressDepth(rule, 1e-7, 0, 0.02, 0, 1e-4, 1 / 480), 0);
+});
+
+test("hoisted unlayered sides tables match reference bit-for-bit and skip per-query sides reads across N and 2N", (): void => {
+  const partA: AutoMoviePhysicsLooseSimulation.IPart = { body: 0, link: 0, loose: null };
+  const partB: AutoMoviePhysicsLooseSimulation.IPart = { body: 1, link: null, loose: 0 };
+  const firm: number = 1e-7;
+
+  /** Independent unoptimized reference matching original flatMap/sort/reduce algebra. */
+  function referenceUnlayered(
+    sides: readonly [ILooseSide, ILooseSide],
+    depth: number,
+  ): { readonly force: number; readonly give: number; readonly first: number } {
+    const ends: readonly number[] = sides
+      .flatMap(({ compliance, most }) => (compliance > 0 && most < Infinity ? [most / compliance] : []))
+      .sort((a, b) => a - b);
+    let [from, low]: [number, number] = [0, 0];
+    for (const end of [...ends, Infinity]) {
+      const own: number =
+        sides.reduce(
+          (sum, { compliance, most }) => sum + (compliance > 0 && most / compliance > from ? compliance : 0),
+          0,
+        ) || firm;
+      if (depth <= low + own * (end - from)) {
+        const force: number = from + (depth - low) / own;
+        return {
+          force,
+          give: own,
+          first: Math.min(sides[0].compliance * force, sides[0].most),
+        };
+      }
+      [from, low] = [end, low + own * (end - from)];
+    }
+    throw new Error("unreachable");
+  }
+
+  // Exact Object.is bit-identity across distinct saturation regimes:
+  // 1) two distinct finite caps, 2) equal caps, 3) zero cap, 4) one infinite cap, 5) zero compliance on side 0.
+  const materialPairs: readonly (readonly [IAutoMovieRigMaterial, IAutoMovieRigMaterial])[] = [
+    [
+      { id: "s0", friction: 0.5, restitution: 0, compliance: 1e-5, maximumCompression: 5e-4 },
+      { id: "s1", friction: 0.5, restitution: 0, compliance: 4e-5, maximumCompression: 4e-3 },
+    ],
+    [
+      { id: "eq0", friction: 0.5, restitution: 0, compliance: 2e-5, maximumCompression: 1e-3 },
+      { id: "eq1", friction: 0.5, restitution: 0, compliance: 4e-5, maximumCompression: 2e-3 },
+    ],
+    [
+      { id: "z0", friction: 0.5, restitution: 0, compliance: 2e-5, maximumCompression: 0 },
+      { id: "z1", friction: 0.5, restitution: 0, compliance: 3e-5, maximumCompression: 1.5e-3 },
+    ],
+    [
+      { id: "inf0", friction: 0.5, restitution: 0, compliance: 2e-5 },
+      { id: "fin1", friction: 0.5, restitution: 0, compliance: 3e-5, maximumCompression: 9e-4 },
+    ],
+    [
+      { id: "firm0", friction: 0.5, restitution: 0, compliance: 0, maximumCompression: 1e-3 },
+      { id: "soft1", friction: 0.5, restitution: 0, compliance: 5e-5, maximumCompression: 2e-3 },
+    ],
+  ];
+  const probeDepths: readonly number[] = [1e-6, 5e-4, 0.001, 0.0025, 0.0045, 0.01];
+  for (const [m0, m1] of materialPairs) {
+    const rule: ILooseRule = readLooseRule([], partA, partB, m0, m1, 0.5);
+    assert.ok(rule.sides !== null);
+    for (const depth of probeDepths) {
+      const actual = pressMatter(rule, firm, one, depth);
+      const expected = referenceUnlayered(rule.sides, depth);
+      assert.ok(Object.is(actual.force, expected.force), `${m0.id}/${m1.id} force at ${depth}`);
+      assert.ok(Object.is(actual.give, expected.give), `${m0.id}/${m1.id} give at ${depth}`);
+      assert.ok(Object.is(actual.first, expected.first), `${m0.id}/${m1.id} first at ${depth}`);
+    }
+  }
+
+  // Deterministic work-count guard: once readLooseRule prepares the rule, N and 2N pressMatter queries
+  // perform 0 reads of sides[i].compliance/most; positive control without preparedSides reads sides.
+  const baseRule: ILooseRule = readLooseRule([], partA, partB, materialPairs[0]![0], materialPairs[0]![1], 0.5);
+  assert.ok(baseRule.sides !== null);
+  let sidePropReads: number = 0;
+  const wrapSide = (side: ILooseSide): ILooseSide => ({
+    get compliance(): number {
+      ++sidePropReads;
+      return side.compliance;
+    },
+    get most(): number {
+      ++sidePropReads;
+      return side.most;
+    },
+    damping: side.damping,
+  });
+  const countedPrepared: ILooseRule = {
+    ...baseRule,
+    sides: [wrapSide(baseRule.sides[0]), wrapSide(baseRule.sides[1])],
+  };
+  const n: number = 10;
+  for (let i: number = 1; i <= n; ++i)
+    pressMatter(countedPrepared, firm, one, 0.0005 * i);
+  assert.equal(sidePropReads, 0, `expected 0 sides property reads after N=${n} queries, got ${sidePropReads}`);
+  for (let i: number = 1; i <= 2 * n; ++i)
+    pressMatter(countedPrepared, firm, one, 0.0003 * i);
+  assert.equal(sidePropReads, 0, `expected 0 sides property reads after 2N=${2 * n} queries, got ${sidePropReads}`);
+
+  // Positive control: a fresh rule without hoisted preparation reads sides properties on query.
+  const { preparedSides: _omit, ...unprepared } = countedPrepared;
+  const fallback = pressMatter(unprepared, firm, one, 0.002);
+  assert.ok(fallback.force > 0);
+  assert.ok(sidePropReads > 0, "positive control without preparedSides must read sides properties");
+});
+
+test("pressMatter binary-searches large pressure tables instead of scanning linearly (W15)", (): void => {
+  const rowCount: number = 64;
+  const rows = Array.from({ length: rowCount }, (_, i) => ({
+    force: (i + 1) * (i + 1) * 10,
+    depth: (i + 1) * 0.001,
+  }));
+  const layers: readonly ILooseLayer[] = [
+    { side: 0, pressed: { area: 1, rows, greatest: rowCount * 0.001 } },
+  ];
+  const rawPrepared = prepareLayers(layers);
+  let pressureReads: number = 0;
+  const countedPrepared = {
+    ...rawPrepared,
+    pressures: new Proxy(rawPrepared.pressures, {
+      get: (target, prop) => {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) ++pressureReads;
+        const val: unknown = Reflect.get(target, prop, target);
+        return typeof val === "function" ? val.bind(target) : val;
+      },
+    }),
+  };
+  const rule = { give: 1e-6, layers, sides: null };
+  const depth: number = 0.0585;
+  const actual = pressMatter(rule, 1e-7, { area: 1, part: 1 }, depth, countedPrepared);
+  const expected = pressMatter(rule, 1e-7, { area: 1, part: 1 }, depth, rawPrepared);
+  assert.ok(Object.is(actual.force, expected.force));
+  assert.ok(Object.is(actual.give, expected.give));
+  assert.ok(Object.is(actual.first, expected.first));
+  // Binary search on 65 knots reads <= 12 pressure entries (linear scan read 59 entries at depth 0.0585).
+  assert.ok(pressureReads <= 12, `expected <= 12 pressure reads, got ${pressureReads}`);
+});

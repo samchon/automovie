@@ -22,17 +22,47 @@ export function truncateHull(
   const isCorner = (vertex: IAutoMovieVector3): boolean => met.get(vertex)! >=
     3;
   const corners: readonly IAutoMovieVector3[] = vertices.filter(isCorner);
-  const retained: Set<IAutoMovieVector3> = new Set();
-  for (const axis of ["x", "y", "z"] as const)
-    for (const sign of [-1, 1]) {
-      let best: number = -Infinity;
-      for (const corner of corners) best = Math.max(best, sign * corner[axis]);
-      const extreme = corners.filter(
-        (corner) => sign * corner[axis] >= best - tolerance,
-      );
-      // An extreme edge keeps both cut points in its original support plane.
-      if (extreme.length === 1) retained.add(extreme[0]!);
+  // Track best and runner-up across all six signed axes (-x, +x, -y, +y, -z, +z) in one pass.
+  const best: number[] = [-Infinity, -Infinity, -Infinity, -Infinity, -Infinity, -Infinity];
+  const second: number[] = [-Infinity, -Infinity, -Infinity, -Infinity, -Infinity, -Infinity];
+  const winner: (IAutoMovieVector3 | undefined)[] = [
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+  ];
+  for (let i: number = 0; i < corners.length; ++i) {
+    const corner: IAutoMovieVector3 = corners[i]!;
+    const cx: number = corner.x;
+    const cy: number = corner.y;
+    const cz: number = corner.z;
+    const vals: readonly [number, number, number, number, number, number] = [
+      -cx,
+      cx,
+      -cy,
+      cy,
+      -cz,
+      cz,
+    ];
+    for (let k: number = 0; k < 6; ++k) {
+      const v: number = vals[k]!;
+      if (v > best[k]!) {
+        second[k] = best[k]!;
+        best[k] = v;
+        winner[k] = corner;
+      } else if (v > second[k]!) {
+        second[k] = v;
+      }
     }
+  }
+  const retained: Set<IAutoMovieVector3> = new Set();
+  for (let k: number = 0; k < 6; ++k) {
+    // An extreme edge keeps both cut points in its original support plane.
+    if (winner[k] !== undefined && second[k]! < best[k]! - tolerance)
+      retained.add(winner[k]!);
+  }
   const points: IAutoMovieVector3[] = Array.from(retained);
   // Opposite signs can overflow the difference before interpolation.
   function at(x: number, y: number): number {

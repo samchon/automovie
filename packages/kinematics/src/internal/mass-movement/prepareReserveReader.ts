@@ -54,7 +54,7 @@ import { stepBeside } from "./stepBeside";
  * Something without a mass, and a contact without a friction, are `missing`.
  */
 export function prepareReserveReader(
-  { staging, schedule, pieces, bodies, phase, contacts, applied, tolerance, moved = false }: IProps,
+  { staging, schedule, pieces, bodies, phase, contacts, applied, tolerance, shift = 0, moved = false }: IProps,
 ): IAutoMovieStagingResult<IReserveReader> {
   const { gravity } = staging.staging;
   const unknown: AutoMovieKinematicsMassMovement.IContact | undefined = contacts.find(
@@ -194,6 +194,7 @@ export function prepareReserveReader(
     const from: AutoMovieCompilerSide = second < part.end ? "right" : "left";
     return { success: true, value: {
       load: afterApplied(own, centre, second, from), centre,
+      mass: masses.reduce((sum, { mass }) => sum + mass, 0),
       ...(resting !== null
         ? { bearing: resting, bearers: still }
         : bearBy(placedAt(second, from))),
@@ -220,7 +221,7 @@ export function prepareReserveReader(
           V.subtract(moment, V.cross(V.subtract(vectorOf(at), centre), pushes));
       if (twist) moment = V.subtract(moment, vectorOf(twist));
     }
-    return { force, moment };
+    return { ...load, force, moment };
   }
   const placedAt = (
     second: number,
@@ -279,10 +280,29 @@ export function prepareReserveReader(
       value: {
         load: afterApplied(weight, centre, second, from),
         centre,
+        mass,
         ...bearBy(faces),
         separated: !borne.length,
       },
     };
+  };
+  /**
+   * Tell a miss as that of the whole weight.
+   *
+   * The curves of a movement may be wrong by the moment of the weight over `shift`. Beside a flight the contacts press
+   * with little, so there the same moment moves the load by metres, and a load that has nothing more than that
+   * moment about any of its contacts goes no way at all. The contacts then have nothing to bear.
+   */
+  const missOfWeight = (
+    reserve: number,
+    { load: { force, moment }, centre, bearers, mass }: IAsked,
+  ): number => {
+    const weight: number = mass * V.length(gravity);
+    const push: number = V.length(force);
+    if (reserve > -Infinity) return push < weight ? (reserve * push) / weight : reserve;
+    const arm: number = bearers.reduce((most, { corners }) =>
+      corners.reduce((far, corner) => Math.max(far, V.distance(corner, centre)), most), 0);
+    return arm > 0 && V.length(moment) + arm * push <= shift * weight ? 0 : reserve;
   };
   // An infeasible reserve and its opponent describe the very same load.
   // Keep one placed question including its side. The distance and sign
@@ -308,10 +328,12 @@ export function prepareReserveReader(
         if (asked.value === null) return { success: true, value: Infinity };
         const { load, centre, bearing, separated } = asked.value;
         const result = bearing.read(load, centre, exact);
+        if (!result.success) return result;
         // The bearing face gives a distance to a missed edge, never
         // evidence of support in the absence of an intersection.
-        return separated && result.success && result.value >= 0
-          ? { success: true, value: -Infinity }
+        if (separated && result.value >= 0) return { success: true, value: -Infinity };
+        return result.value < 0 && shift > 0
+          ? { success: true, value: missOfWeight(result.value, asked.value) }
           : result;
       },
       limits: (second, side, named) => {
@@ -334,6 +356,9 @@ interface IAsked {
   /** Only the outline of a missed bearing face remains. */
   readonly separated?: boolean;
   readonly load: IMassLoad;
+
+  /** Kilograms of all that is borne. */
+  readonly mass: number;
 
   /** The place about which the moment is told. */
   readonly centre: Vector;
@@ -363,6 +388,12 @@ interface IProps {
 
   /** Greatest error of a reading, metres. */
   readonly tolerance: number;
+
+  /**
+   * Metres by which the curves of the movement may shift the whole weight, as they were fitted. A miss is then told as
+   * that of the whole weight. Absent, the curves count as exact, and a miss is that of the load itself.
+   */
+  readonly shift?: number;
 
   /**
    * Whether something that nobody states moves the bodies, instead of what bears them. It then

@@ -1,11 +1,13 @@
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryCameraCalibration,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryMapPose,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../internal/contracts";
 
 import type { IRecoveryPhotoAnchor } from "../internal/photo-recovery/IRecoveryPhotoAnchor";
 import type { IRecoveryPhotoBoard } from "../internal/photo-recovery/IRecoveryPhotoBoard";

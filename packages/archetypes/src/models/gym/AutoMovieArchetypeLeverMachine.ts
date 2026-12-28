@@ -2,9 +2,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareLeverMachinePart } from "../../internal/gym-parts/declareLeverMachinePart";
 import { LEVER_MACHINE_UNITS } from "../../internal/strength-equipment/LEVER_MACHINE_UNITS";
 import type { MachineSeatAffordance } from "../../internal/strength-equipment/MachineSeatAffordance";
 import type { MachineSeatDimension } from "../../internal/strength-equipment/MachineSeatDimension";
@@ -305,4 +308,76 @@ export namespace AutoMovieArchetypeLeverMachine {
       top: 0.9906,
     },
   } as const;
+
+  /** A lever machine as one part, metres, degrees and kilograms. */
+  export interface IPartParams {
+    readonly tube?: PartMeasure;
+    readonly massKg?: PartMeasure;
+    readonly liftedPlates?: number;
+    readonly restingPlates?: number;
+    readonly seat?: Readonly<{
+      readonly height: PartMeasure;
+      readonly width: PartMeasure;
+      readonly depth: PartMeasure;
+      readonly thickness: PartMeasure;
+    }>;
+    readonly back?: Readonly<{
+      readonly length: PartMeasure;
+      readonly thickness: PartMeasure;
+      readonly lean: PartMeasure;
+    }>;
+    readonly holds?: Readonly<{
+      readonly spacing: PartMeasure;
+      readonly height: PartMeasure;
+      readonly length: PartMeasure;
+      readonly diameter: PartMeasure;
+    }>;
+    readonly pivot?: Readonly<{
+      readonly height: PartMeasure;
+      readonly ahead: PartMeasure;
+      readonly axle?: PartMeasure;
+    }>;
+    readonly lever?: Readonly<{
+      readonly arm: PartMeasure;
+      readonly spacing: PartMeasure;
+      readonly start: PartMeasure;
+      readonly travel: PartMeasure;
+      readonly way: "raise" | "lower";
+    }>;
+    readonly end?:
+      | Readonly<{ readonly type: "roller"; readonly diameter: PartMeasure }>
+      | Readonly<{
+          readonly type: "handles";
+          readonly length: PartMeasure;
+          readonly diameter: PartMeasure;
+        }>;
+    readonly lap?: Readonly<{
+      readonly rise: PartMeasure;
+      readonly behind: PartMeasure;
+      readonly diameter: PartMeasure;
+      readonly post?: PartMeasure;
+    }>;
+    readonly stack?: Readonly<{
+      readonly mass: PartMeasure;
+      readonly selected: PartMeasure;
+      readonly width: PartMeasure;
+      readonly depth: PartMeasure;
+      readonly height: PartMeasure;
+      readonly rise: PartMeasure;
+      readonly behind: PartMeasure;
+      readonly top: PartMeasure;
+      readonly rod?: PartMeasure;
+      readonly rodSpacing?: PartMeasure;
+      readonly cable?: PartMeasure;
+    }>;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a selectorized lever machine as one part with a hinged lever coupled to its
+   * rear weight stack.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareLeverMachinePart(params);
+  }
 }

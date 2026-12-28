@@ -9,6 +9,7 @@ import type {
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { IFaults } from "./IFaults";
+import type { IMovementPart } from "./IMovementPart";
 import type { IPlaceState } from "./IPlaceState";
 import type { ISampled } from "./ISampled";
 import type { ISampledRow } from "./ISampledRow";
@@ -38,6 +39,10 @@ export function velocityFaults(
   tolerance: number,
   interval: IAutoMovieMotionInterval,
   kept: KeptPart,
+  shared?: {
+    readonly see: (second: number, side: AutoMovieCompilerSide) => IPlaceState | string;
+    readonly parts: (interval: IAutoMovieMotionInterval) => readonly IMovementPart[];
+  },
 ): IFaults {
   const { staging, reads, masses } = props;
   const one: IAutoMovieResolvedStatement = staging.statements[number]!;
@@ -57,14 +62,13 @@ export function velocityFaults(
       body: number,
     ): boolean => bodies.includes(body)),
   );
-  const see: ReturnType<typeof prepareSight> = prepareSight(
-    props,
-    number,
-    frames,
-  );
+  const see: (second: number, side: AutoMovieCompilerSide) => IPlaceState | string =
+    shared?.see ?? prepareSight(props, number, frames);
   return searchFaults({
     kept,
-    parts: movementParts(props, one, frames, [], [], interval),
+    parts: shared !== undefined
+      ? shared.parts(interval)
+      : movementParts(props, one, frames, [], [], interval),
     side: one.from === one.to && !leaves ? "left" : "right",
     read: (second: number, side: AutoMovieCompilerSide): ISampled | string => {
       const seen: IPlaceState | string = see(second, side);

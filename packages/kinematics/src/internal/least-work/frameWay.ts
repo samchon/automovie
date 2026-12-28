@@ -23,6 +23,7 @@ export function frameWay(
   pieces: readonly IAutoMovieResolvedPieces[],
   frame: IAutoMovieResolvedFrameFixed,
   interval: IAutoMovieMotionInterval,
+  byBody?: ReadonlyMap<number, readonly IAutoMovieResolvedPieces[]>,
 ): IFrameWay | string {
   if (frame.body < 0)
     return { nodes: [], base: frame.transform.position, tail: 0 };
@@ -32,8 +33,9 @@ export function frameWay(
     pieces,
     frame.body,
     interval,
+    byBody,
   );
-  const parted = partedOver(own, interval);
+  const parted = own?.parted?.length ? partedOver(own, interval) : [];
   const tail: number = AutoMovieGeometryVector3.length(
     frame.transform.position,
   );
@@ -45,7 +47,8 @@ export function frameWay(
     link = rig.links[link]!.parent
   ) {
     nodes.unshift({ body: frame.body, link });
-    if (parted.some((one) => one.link === link)) return { nodes, base, tail };
+    if (parted.length > 0 && parted.some((one) => one.link === link))
+      return { nodes, base, tail };
   }
 
   const holder: number = own?.holder ?? -1;
@@ -57,7 +60,7 @@ export function frameWay(
   );
   if (held === null)
     return `Relation ${holder} names no link that carries ${staging.bodies[frame.body]!.id}.`;
-  const before: IFrameWay | string = frameWay(staging, pieces, held, interval);
+  const before: IFrameWay | string = frameWay(staging, pieces, held, interval, byBody);
   return typeof before === "string"
     ? before
     : { nodes: [...before.nodes, ...nodes], base, tail };

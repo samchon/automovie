@@ -12,10 +12,20 @@ export const CHECK_COMMAND: IHostCommand = {
   notes: [
     "check --preflight is another name of doctor and takes its options.",
   ],
-  async run({ root, args, executable }: IHostCommandContext): Promise<number> {
+  async run({
+    root,
+    args,
+    executable,
+    signal,
+  }: IHostCommandContext): Promise<number> {
     if (args[0] === "--preflight")
-      return DOCTOR_COMMAND.run({ root, args: args.slice(1), executable });
+      return DOCTOR_COMMAND.run({
+        root,
+        args: args.slice(1),
+        executable,
+        signal,
+      });
     const { check } = await import("./check");
-    return check({ root, args, env: process.env });
+    return check({ root, args, env: process.env, signal });
   },
 };

@@ -1,7 +1,7 @@
 import type {
   IAutoMovieConicApproximation,
   IAutoMovieRecoveryError,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { describeRecoverySettings } from "../operation-settings/describeRecoverySettings";
 import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";

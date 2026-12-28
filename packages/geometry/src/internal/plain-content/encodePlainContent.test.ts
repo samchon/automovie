@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { test } from "vitest";
 
 import { PLAIN_BUFFERS } from "./PLAIN_BUFFERS";
+import { PLAIN_KINDS } from "./PLAIN_KINDS";
 import { decodePlainContent } from "./decodePlainContent";
 import { digestPlainContent } from "./digestPlainContent";
 import { digestPlainPart } from "./digestPlainPart";
@@ -45,8 +47,8 @@ test("identity observes a view while retention counts the entire owner once", ()
 test("a value is named by its content alone, whatever is known of its parts", (): void => {
   const known: Map<object, { readonly digest: string | null }> = new Map();
   const parts = (): readonly object[] => [
-    { a: 1 }, new Float64Array(4), new Float64Array(122), new Float64Array(123), new Uint8Array(4096),
-    Array.from({ length: 100 }, (_, i) => i), { deep: { rows: new Float32Array(2000) } },
+    { a: 1 }, new Float64Array(4), new Float64Array(126), new Float64Array(127), new Uint8Array(4096),
+    Array.from({ length: 100 }, (_, i) => i / 8), { deep: { rows: new Float32Array(2000) } },
   ];
   const kept: readonly object[] = parts();
   for (const part of kept) known.set(part, { digest: digestPlainPart(part, known) });
@@ -59,9 +61,106 @@ test("a value is named by its content alone, whatever is known of its parts", ()
   const [one, other]: readonly [Float64Array, Float64Array] = [new Float64Array(200), new Float64Array(200)];
   other[7] = 1;
   assert.notDeepEqual(nameOf([one]), nameOf([other]));
-  // Without known parts the bytes hold everything.
-  assert.equal(encodePlainContent([one]).overhead, encodePlainContent([new Float64Array(1)]).overhead);
-  assert.ok(nameOf([one]).length < 256);
+  // Without known parts the bytes hold everything. A list, a buffer, the 12 letters of its type, 200 as two bytes.
+  assert.equal(encodePlainContent([one]).bytes.length, 2 + 1 + (1 + 12) + 2 + 1600);
+  assert.equal(nameOf([one]).length, 2 + 1 + 2 + "sha256:".length + 64);
+});
+
+/** The bytes are put together by hand, because every stored name of a value rests on them. */
+test("the bytes and names of a value stay as they are stored", (): void => {
+  const sha = (bytes: Uint8Array): string => `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
+  const text = (letters: string): number[] => {
+    const size: number = 2 * letters.length;
+    return [...size < 128 ? [size] : [size % 128 + 128, Math.floor(size / 128)], ...Buffer.from(letters, "latin1")];
+  };
+  const data: Float64Array = new Float64Array(200).fill(1);
+  const buffer: Uint8Array = Uint8Array.from([PLAIN_KINDS.buffer,...text("Float64Array"), 200 % 128 + 128, 1,
+    ...Array.from({ length: 200 }, () => [0, 0, 0, 0, 0, 0, 0xf0, 0x3f]).flat()]);
+  const record = (inner: ArrayLike<number>): Uint8Array => Uint8Array.from([
+    PLAIN_KINDS.record, 3, ...text("a"), PLAIN_KINDS.whole, 1, ...text("b"), PLAIN_KINDS.string, ...text("x"), ...text("data"), ...Array.from(inner),
+  ]);
+  const value = { b: "x", data, a: 1 };
+  assert.deepEqual(encodePlainContent(value).bytes, record(buffer));
+  assert.equal(digestPlainContent(value), sha(record(buffer)));
+  const named: Uint8Array = Uint8Array.from([PLAIN_KINDS.digested,...text(sha(buffer))]);
+  assert.deepEqual(encodePlainContent(value, undefined, new Map()).bytes, record(named));
+  assert.equal(digestPlainPart(data, new Map()), sha(buffer));
+});
+
+test("a large object is read once however many places name it", (): void => {
+  let reads: number = 0;
+  const make = (): object => ({
+    // Large by numbers of its own, because a long list would stand by its own digest.
+    ...Object.fromEntries(Array.from({ length: 200 }, (_, i) => [`n${i}`, i / 8])),
+    get size(): number {
+      return ++reads && 7;
+    },
+  });
+  const place = (one: object, two: object, three: object): unknown => ({ one, list: [two, { deep: three }], tail: "end" });
+  for (const kept of [undefined, new Map<object, never>()]) {
+    const bytesOf = (value: unknown): Uint8Array => encodePlainContent(value, undefined, kept).bytes;
+    reads = 0;
+    const apart: Uint8Array = bytesOf(place(make(), make(), make()));
+    assert.equal(reads, 3);
+    const shared: object = make();
+    reads = 0;
+    assert.deepEqual(bytesOf(place(shared, shared, shared)), apart);
+    assert.equal(reads, 1);
+  }
+});
+
+/** The parts of one encoding are what `kept` needs, so nobody encodes a part again to know it. */
+test("an encoding tells its named parts and the objects around them", (): void => {
+  const data: Float64Array = new Float64Array(200);
+  const shell = { data, n: 1 };
+  // Large by its own rows, so the buffer in it needs no name of its own.
+  const list = [{ rows: new Float32Array(400) }, ...Array.from({ length: 100 }, (_, i) => ({ at: i / 8 }))];
+  const value = { again: data, list, plain: { a: 1 }, shell };
+  const { bytes, parts } = encodePlainContent(value, undefined, new Map());
+  assert.deepEqual(parts.map(({ first }) => first), [0, 1, 2, 2]);
+  for (const [i, item] of [data, list, data, shell].entries()) assert.equal(parts[i]!.item, item);
+  assert.deepEqual(encodePlainContent(value).parts, []);
+  const known: Map<object, { readonly digest: string | null; readonly bytes?: Uint8Array }> = new Map(
+    parts.map(({ item, digest, start, end }) => [item, digest === null ? { digest, bytes: bytes.slice(start, end) } : { digest }]),
+  );
+  assert.equal(known.get(data)!.digest, digestPlainPart(data, new Map()));
+  for (const part of known.keys())
+    assert.deepEqual(encodePlainContent([part], undefined, known).bytes, encodePlainContent([part], undefined, new Map()).bytes);
+});
+
+/**
+ * 1. A kind, a length and a name take one byte each and one more for each letter. A small whole
+ *    number takes one byte, any other number eight.
+ * 2. A length or a number of seven bits a byte ends where its next byte begins.
+ * 3. A letter beyond one byte widens its own text alone.
+ */
+test("names, lengths and whole numbers take the bytes that they need", (): void => {
+  const size = (value: unknown): number => encodePlainContent(value).bytes.length;
+  assert.equal(size({ x: 0, y: 1, z: 0.5 }), 2 + 3 * 2 + 2 + 2 + 9);
+  assert.equal(size({ translation: { x: 0, y: 0, z: 0 } }), 2 + 12 + 2 + 3 * 4);
+  for (const [value, bytes] of [
+    [0, 2], [127, 2], [128, 3], [2 ** 14 - 1, 3], [2 ** 14, 4], [2 ** 28 - 1, 5],
+    [2 ** 28, 9], [2 ** 32, 9], [-0, 9], [-1, 9], [0.5, 9], [Infinity, 9],
+  ] as const) {
+    const { bytes: written } = encodePlainContent(value);
+    assert.equal(written.length, bytes, String(value));
+    assert.ok(Object.is(decodePlainContent(written), value), String(value));
+  }
+  for (const [text, bytes] of [
+    ["", 2], ["\u00ff".repeat(63), 65], ["a".repeat(64), 67], ["a\u0100", 6], ["a".repeat(300) + "\u0100", 605],
+  ] as const) {
+    const { bytes: written } = encodePlainContent([text, "tail"]);
+    assert.equal(written.length, 2 + bytes + 6);
+    assert.deepEqual(decodePlainContent(written), [text, "tail"]);
+  }
+  const long: readonly number[] = Array.from({ length: 200 }, (_, i) => i);
+  assert.equal(size(long), 3 + 128 * 2 + 72 * 3);
+  assert.deepEqual(decodePlainContent(encodePlainContent(long).bytes), long);
+});
+
+test("bytes that end within a length or state an endless one are refused", (): void => {
+  for (const bytes of [[7], [7, 128], [7, 5, 2], [6, 9, 97], [13, ...Array<number>(12).fill(255), 0]])
+    assert.throws(() => decodePlainContent(Uint8Array.from(bytes)), RangeError);
 });
 
 test("decode preserves lone surrogates, long strings, __proto__ own keys and typed arrays", (): void => {

@@ -110,7 +110,7 @@ export function buildPatchNetwork(
     holds.map(({ metres }) => metres),
   );
   if (missed >= 0)
-    return fail(`$input.holds[${missed}]`, "The path missed its prescribed length by more than 1e-9 metres.");
+    return fail(`$input.holds[${missed}]`, "The path missed its prescribed length by more than 1e-5 metres.");
   let faces: number[][] = [];
   for (const [i, patch] of patches.entries()) {
     const first = points.length;

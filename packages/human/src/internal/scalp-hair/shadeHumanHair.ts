@@ -171,54 +171,76 @@ export function shadeHumanHair(
     return AutoMovieGeometryMath.exp(-1.9 * STRENGTH * depth);
   }
 
+  const skinStep: number = Math.min(1, 0.0062 * scale);
+  // Every `wide()` probe in `reach` stays within (0.20 + 5.3) * skinStep cells of `point`,
+  // and `wide()` returns 0 beyond 0.5 cells outside [0..dim-1].
+  const reachPad: number = (0.5 + 5.5 * skinStep) / scale + 1e-9;
+  const reachBounds: readonly [number, number, number, number, number, number] = [
+    ox! - reachPad,
+    oy! - reachPad,
+    oz! - reachPad,
+    ox! + (w! - 1) / scale + reachPad,
+    oy! + (h! - 1) / scale + reachPad,
+    oz! + (l! - 1) / scale + reachPad,
+  ];
+
   /** `strandVisibility` of the source, its light from the sky alone. */
-  function reach(
-    point: AutoMovieVector3Tuple,
-    normal: AutoMovieVector3Tuple,
-  ): number {
-    const step: number = Math.min(1, 0.0062 * scale);
-    const [nx, ny, nz]: AutoMovieVector3Tuple = normal;
-    const size: number = Math.sqrt(nx * nx + (ny + 0.82) * (ny + 0.82) + nz * nz) ||
-      1;
-    const x: number = (point[0] - ox!) * scale + 0.20 * step * nx;
-    const y: number = (point[1] - oy!) * scale + 0.20 * step * ny;
-    const z: number = (point[2] - oz!) * scale + 0.20 * step * nz;
-    // Below the jaw and the back of the head.
-    const spread: number = SPREAD * step * U.smoothstepBetween(0.08, 0.60, -ny);
-    let depth: number = 1.7 * wide(
-      x + 3.5 * step * nx / size, y + 3.5 * step * (ny + 0.82) / size, z + 3.5 * step * nz / size,
-      3.5 * spread,
-    );
-    for (let ring: number = 0; ring < SKIN.length; ring += 2) {
-      const far: number = SKIN[ring + 1]!;
-      const away: number = far * step;
-      depth +=
-        SKIN[ring]! * wide(x + away * nx, y + away * ny, z + away * nz, far * spread);
-    }
-    // Light also comes in from the side, and the source lets four tenths through
-    // whatever lies over the skin. Skin between hairs on every side has none.
-    const [ax, ay, az]: AutoMovieVector3Tuple = nx * nx < 0.5
-      ? [0, nz, -ny]
-      : [-nz, 0, nx];
-    const flat: number = Math.sqrt(ax * ax + ay * ay + az * az);
-    let least: number = Infinity;
-    for (let turn: number = 0; turn < ROUND.length; turn += 2) {
-      const c: number = ROUND[turn]! / flat;
-      const s: number = ROUND[turn + 1]! / flat;
-      const dx: number = 0.5 * nx + 0.866 * (c * ax + s * (ny * az - nz * ay));
-      const dy: number = 0.5 * ny + 0.866 * (c * ay + s * (nz * ax - nx * az));
-      const dz: number = 0.5 * nz + 0.866 * (c * az + s * (nx * ay - ny * ax));
-      let side: number = 0;
+  const reach: IHumanHairShade["reach"] = Object.assign(
+    function reach(
+      point: AutoMovieVector3Tuple,
+      normal: AutoMovieVector3Tuple,
+    ): number {
+      if (
+        point[0] < reachBounds[0] || point[0] > reachBounds[3] ||
+        point[1] < reachBounds[1] || point[1] > reachBounds[4] ||
+        point[2] < reachBounds[2] || point[2] > reachBounds[5]
+      )
+        return 1;
+      const step: number = skinStep;
+      const [nx, ny, nz]: AutoMovieVector3Tuple = normal;
+      const size: number = Math.sqrt(nx * nx + (ny + 0.82) * (ny + 0.82) + nz * nz) ||
+        1;
+      const x: number = (point[0] - ox!) * scale + 0.20 * step * nx;
+      const y: number = (point[1] - oy!) * scale + 0.20 * step * ny;
+      const z: number = (point[2] - oz!) * scale + 0.20 * step * nz;
+      // Below the jaw and the back of the head.
+      const spread: number = SPREAD * step * U.smoothstepBetween(0.08, 0.60, -ny);
+      let depth: number = 1.7 * wide(
+        x + 3.5 * step * nx / size, y + 3.5 * step * (ny + 0.82) / size, z + 3.5 * step * nz / size,
+        3.5 * spread,
+      );
       for (let ring: number = 0; ring < SKIN.length; ring += 2) {
-        const away: number = SKIN[ring + 1]! * step;
-        side +=
-          SKIN[ring]! * wide(x + away * dx, y + away * dy, z + away * dz, 0);
+        const far: number = SKIN[ring + 1]!;
+        const away: number = far * step;
+        depth +=
+          SKIN[ring]! * wide(x + away * nx, y + away * ny, z + away * nz, far * spread);
       }
-      least = Math.min(least, side);
-    }
-    return 0.4 * AutoMovieGeometryMath.exp(-2.9 * step * least) +
-      0.6 * AutoMovieGeometryMath.exp(-2.9 * step * depth);
-  }
+      // Light also comes in from the side, and the source lets four tenths through
+      // whatever lies over the skin. Skin between hairs on every side has none.
+      const [ax, ay, az]: AutoMovieVector3Tuple = nx * nx < 0.5
+        ? [0, nz, -ny]
+        : [-nz, 0, nx];
+      const flat: number = Math.sqrt(ax * ax + ay * ay + az * az);
+      let least: number = Infinity;
+      for (let turn: number = 0; turn < ROUND.length; turn += 2) {
+        const c: number = ROUND[turn]! / flat;
+        const s: number = ROUND[turn + 1]! / flat;
+        const dx: number = 0.5 * nx + 0.866 * (c * ax + s * (ny * az - nz * ay));
+        const dy: number = 0.5 * ny + 0.866 * (c * ay + s * (nz * ax - nx * az));
+        const dz: number = 0.5 * nz + 0.866 * (c * az + s * (nx * ay - ny * ax));
+        let side: number = 0;
+        for (let ring: number = 0; ring < SKIN.length; ring += 2) {
+          const away: number = SKIN[ring + 1]! * step;
+          side +=
+            SKIN[ring]! * wide(x + away * dx, y + away * dy, z + away * dz, 0);
+        }
+        least = Math.min(least, side);
+      }
+      return 0.4 * AutoMovieGeometryMath.exp(-2.9 * step * least) +
+        0.6 * AutoMovieGeometryMath.exp(-2.9 * step * depth);
+    },
+    { bounds: reachBounds },
+  );
 
   return { sky, tilts, open, reach };
 }

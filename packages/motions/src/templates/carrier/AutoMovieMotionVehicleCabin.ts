@@ -1,22 +1,23 @@
 import type {
   IAutoMovieCoordinateReference,
-  IAutoMovieInstantNamed,
+  IAutoMovieInstantReference,
   IAutoMovieStagingGroup,
   IAutoMovieStagingNumber,
   IAutoMovieStagingPace,
 } from "@automovie/interface";
 
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
-import { act } from "../../internal/statement/act";
 import { after } from "../../internal/statement/after";
-import { at } from "../../internal/statement/at";
-import { borne } from "../../internal/statement/borne";
+import { labelled } from "../../internal/statement/labelled";
 import { returned } from "../../internal/statement/returned";
 import { stated } from "../../internal/statement/stated";
 import type { IAutoMovieMotionBearing } from "../../primitives/act/IAutoMovieMotionBearing";
 import type { IAutoMovieMotionStart } from "../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionReach } from "../../primitives/target/AutoMovieMotionReach";
+
+const own = labelled("VehicleCabin");
+const { act, at, borne } = own;
 
 /**
  * Work at the controls of a thing, whose joints move while ends take and leave them.
@@ -96,7 +97,7 @@ export namespace AutoMovieMotionVehicleCabin {
   export function operate(props: IOperate): IAutoMovieStagingGroup {
     const { location } = props;
     return act(props, ({ goes, drives, aims, returns, bearings }) => {
-      const back = returned(location, at("worked"), returns);
+      const back = returned(location, at("worked"), returns, own);
       return {
         moments: [after("worked", at("way/goes/end"), 0), back.end],
         lasting: borne({ bearings, balanced: [] }, at("end")),
@@ -120,7 +121,10 @@ export namespace AutoMovieMotionVehicleCabin {
     });
   }
 
-  function beatOf(name: string): IAutoMovieInstantNamed {
-    return at(name === "begin" ? name : `goes/${name}`);
+  function beatOf(
+    moment: AutoMovieMotionPassage.ICourse.IMoment,
+  ): IAutoMovieInstantReference {
+    if (typeof moment !== "string") return moment;
+    return at(moment === "begin" ? moment : `goes/${moment}`);
   }
 }

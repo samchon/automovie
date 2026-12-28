@@ -1,5 +1,6 @@
 import type { IAutoMoviePopulationPlacement } from "@automovie/interface";
 
+import type { IPopulationPreparedLayouts } from "./IPopulationPreparedLayouts";
 import type { PopulationPointReader } from "./PopulationPointReader";
 import { prepareBlockSlots } from "./prepareBlockSlots";
 import { prepareLocalPopulationPoint } from "./prepareLocalPopulationPoint";
@@ -12,6 +13,7 @@ import { prepareLocalPopulationPoint } from "./prepareLocalPopulationPoint";
 export function prepareBlockPoint(
   population: IAutoMoviePopulationPlacement,
   blocks: NonNullable<IAutoMoviePopulationPlacement["blocks"]>,
+  prepared?: IPopulationPreparedLayouts,
 ): PopulationPointReader {
   return prepareBlockSlots(blocks, (block) =>
     prepareLocalPopulationPoint(
@@ -22,6 +24,7 @@ export function prepareBlockPoint(
       },
       block.layout,
       block,
+      prepared,
     ),
   );
 }

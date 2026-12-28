@@ -1,16 +1,20 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
-  IAutoMovieConicApproximation,
   IAutoMoviePlanarCurveSource,
   IAutoMovieRegisteredConicArc,
 } from "@automovie/interface";
+import type { IAutoMovieConicApproximation } from "../contracts";
 
 import { crossRecoveryConicDirections } from "./crossRecoveryConicDirections";
 import { measureRecoveryConicDistance } from "./measureRecoveryConicDistance";
 import { recoveryConicResult } from "./recoveryConicResult";
 import { settleRecoveryConicOptions } from "./settleRecoveryConicOptions";
 import { snapshotRecoveryPlanarPoint } from "./snapshotRecoveryPlanarPoint";
+import {
+  type IRecoveryAhnSample,
+  solveRecoveryAhnWeight,
+} from "./solveRecoveryAhnWeight";
 import { validateRecoveryConicApproximation } from "./validateRecoveryConicApproximation";
 
 /**
@@ -335,39 +339,26 @@ export function approximateRecoveryConicsAhn(
       const denominator: number = om * om + middle + u * u;
       return (middle / denominator - sample.apex) * sample.scale;
     }
-    const fitting: Radial[] = [];
-    let low: number = Infinity;
-    let high: number = -Infinity;
+    const fitting: IRecoveryAhnSample[] = [];
     for (let i: number = 1; i < samples.length; i += 2) {
-      const sample: Radial = samples[i]!;
-      fitting.push(sample);
-      const lw: number = AutoMovieGeometryMath.log(sample.idealWeight);
-      if (lw < low) low = lw;
-      if (lw > high) high = lw;
+      fitting.push(samples[i]!);
     }
-    for (
-      let middle: number = (low + high) / 2;
-      middle > low && middle < high;
-      middle = (low + high) / 2
-    ) {
-      const weight: number = AutoMovieGeometryMath.exp(middle);
-      let minimum: number = 0;
-      let maximum: number = 0;
-      for (let i: number = 0; i < fitting.length; ++i) {
-        const error: number = residual(fitting[i]!, weight);
-        if (error < minimum) minimum = error;
-        if (error > maximum) maximum = error;
-      }
-      if (minimum + maximum > 0) high = middle;
-      else low = middle;
+    const solved = solveRecoveryAhnWeight(fitting, options.toleranceMm);
+    const weight: number = solved.weight;
+    if (weight <= 0) return straight();
+    if (solved.rejected) {
+      return {
+        domain: [interval.a, interval.b],
+        controls: [p0, p1, p2],
+        weight,
+        maximumSampleErrorMm: solved.boundMm,
+      };
     }
-    const weight: number = AutoMovieGeometryMath.exp((low + high) / 2);
     let maximum: number = 0;
     for (let i: number = 0; i < samples.length; ++i) {
       const err: number = Math.abs(residual(samples[i]!, weight));
       if (err > maximum) maximum = err;
     }
-    if (weight <= 0) return straight();
     return {
       domain: [interval.a, interval.b],
       controls: [p0, p1, p2],

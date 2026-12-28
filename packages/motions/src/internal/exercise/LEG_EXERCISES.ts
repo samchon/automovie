@@ -76,7 +76,7 @@ function squat(p: IBody, hips: sized.IPlace, chest: number): IExerciseCourse {
 function lunge(p: IBody, twists: boolean): IExerciseCourse {
   return {
     goes: { positions: [], balanced: [{ from: "begin", to: "still" }] }, rests: p.feet(),
-    set: p.set(p.turns(3), (side) => {
+    set: p.set(p.turns(3, p.sequence([p.side, p.other, p.side])), (side) => {
       const rear: AutoMovieBodySide = otherOf(side);
       const over: IPose = { hips: null, bears: { [`${rear}Sole`]: 1 }, arms: HANGING };
       const swing: IPose = { hips: null, bears: { [`${rear}ToePads`]: 1 }, arms: HANGING, feet: [p.footRaised(side, p.legs({ y: 0.065, z: HALFWAY }))] };
@@ -174,7 +174,7 @@ function marching(p: IBody, bent: limbsBent.IDegrees): IExerciseCourse {
       balanced: [{ from: "begin", to: "load" }],
     },
     rests: p.feet(),
-    set: p.set(p.alternating(3), (leg) => ({
+    set: p.set(p.sequence([p.side, p.other, p.side]), (leg) => ({
       positions: [
         {
           ...over(leg),
@@ -210,7 +210,7 @@ function marching(p: IBody, bent: limbsBent.IDegrees): IExerciseCourse {
 function skip(p: IBody): IExerciseCourse {
   return {
     goes: { positions: [], balanced: [{ from: SET_END, to: null }] }, rests: p.feet(),
-    set: p.set(p.alternating(2), (side) => {
+    set: p.set(p.pairs(1), (side) => {
       const bears: AutoMovieBodySide = otherOf(side);
       // The raised leg keeps its bend against the hips, and so flies with them.
       const hop: Pick<IPose, "arms" | "hands" | "bends"> = {

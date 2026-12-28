@@ -3,9 +3,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { declareTargetPart } from "../../../internal/sport-parts/declareTargetPart";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { TARGET_COLORS } from "../../../internal/shooting-target/TARGET_COLORS";
 import { TARGET_DRESSES } from "../../../internal/shooting-target/TARGET_DRESSES";
@@ -217,4 +220,22 @@ export namespace AutoMovieArchetypeTarget {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** A dartboard or archery target as one part, metres and kilograms. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    readonly kind?: Kind;
+    readonly massKg?: PartMeasure;
+    readonly form?: Partial<IForm>;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a dartboard or archery target as one part facing `+Z`.
+   *
+   * Exposes `face`.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareTargetPart(params);
+  }
 }

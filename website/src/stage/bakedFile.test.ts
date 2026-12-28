@@ -6,7 +6,7 @@ import { bakedFile } from "./bakedFile";
 test("a browser reads the value that the build wrote, with its maps and buffers", async (): Promise<void> => {
   const value = {
     id: "walk",
-    drawings: new Map([["walker", { type: "polygon" }]]),
+    drawings: new Map([["walker", { model: { id: "walker" } }]]),
     positions: new Float32Array([0, 1.5, -2]),
     end: null,
   };

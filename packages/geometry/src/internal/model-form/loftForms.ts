@@ -6,6 +6,7 @@ import type {
 import { add, scale, subtract } from "../vectors/vector3";
 import type { IModelForm } from "./IModelForm";
 import { convexCell } from "./convexCell";
+import { loftCorners } from "./loftCorners";
 import { loftSection } from "./loftSection";
 import { openLoftForms } from "./openLoftForms";
 import { wallPatchForms } from "./wallPatchForms";
@@ -18,14 +19,20 @@ export function loftForms(
     ...shape.outer,
     ...(shape.inner ?? []),
   ];
+  let ownCorners: number | undefined;
+  const resolveOwnCorners = (): number => (ownCorners ??= loftCorners(own));
   const outer: IAutoMovieVector3[][] = shape.outer.map((row) =>
-    loftSection(row, own),
+    loftSection(row, own, resolveOwnCorners),
   );
   const inner: IAutoMovieVector3[][] | undefined = shape.inner?.map((row) =>
-    loftSection(row, own),
+    loftSection(row, own, resolveOwnCorners),
   );
   const holes: readonly IAutoMovieVector3[][][] = (shape.holes ?? [])
-    .map((hole) => hole.map((row) => loftSection(row, hole)));
+    .map((hole) => {
+      let holeCorners: number | undefined;
+      const resolveHoleCorners = (): number => (holeCorners ??= loftCorners(hole));
+      return hole.map((row) => loftSection(row, hole, resolveHoleCorners));
+    });
   if (
     outer.length < 2 ||
     [...(inner ? [inner] : []), ...holes].some((rows) => rows.length !== outer.length)

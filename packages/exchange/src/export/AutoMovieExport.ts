@@ -13,7 +13,6 @@ import type {
   IAutoMovieExportSource,
   IAutoMovieExportTimeline,
   IAutoMovieExportTimelineModule,
-  IAutoMovieGarmentLayer,
   IAutoMovieImage,
   IAutoMovieMaterial,
   IAutoMovieMesh,
@@ -27,11 +26,8 @@ import type {
 import { admitExport } from "../internal/delivery/admission/admitExport";
 import { exportModel } from "../internal/delivery/admission/exportModel";
 import { exportScene } from "../internal/delivery/admission/exportScene";
-import { garmentExport } from "../internal/delivery/admission/garmentExport";
-import { garmentSource as bindGarmentSource } from "../internal/delivery/admission/garmentSource";
 import { writeExport } from "../internal/delivery/admission/writeExport";
 import { captureEditedShape } from "../internal/delivery/shape/captureEditedShape";
-import { garmentSurfaces as stateGarmentSurfaces } from "../internal/delivery/surface/garmentSurfaces";
 import { surfaceSource } from "../internal/delivery/surface/surfaceSource";
 import { writeExportTimeline } from "../internal/delivery/timeline/writeExportTimeline";
 import { listExportWriters } from "../internal/delivery/writer/listExportWriters";
@@ -53,19 +49,6 @@ export namespace AutoMovieExport {
    */
   export function surfaces(props: ISurfaces): IAutoMovieExportSource {
     return surfaceSource(props);
-  }
-
-  /**
-   * State the layers of an outfit as surfaces, to export them in motion or beside others.
-   *
-   * @param times Seconds in order, inside the interval of every layer. Omit them for the
-   *   recorded seconds of each layer, or its first and last second where it states none.
-   */
-  export function garmentSurfaces(
-    layers: readonly IAutoMovieGarmentLayer[],
-    times?: readonly number[],
-  ): ISurface[] {
-    return stateGarmentSurfaces(layers, times);
   }
 
   /** Recorded surfaces that form one model. */
@@ -140,31 +123,6 @@ export namespace AutoMovieExport {
 
     /** What the producer knows and the surface does not state. */
     readonly lost?: readonly IAutoMovieExportOutcome[];
-  }
-
-  /**
-   * Bind an outfit to a production module's model and revision. Acquisition
-   * samples the layers at the chosen second for each independent delivery.
-   */
-  export function garmentSource(
-    request: Pick<IAutoMovieExportModel, "model" | "revision">,
-    layers: readonly IAutoMovieGarmentLayer[],
-    t: number,
-  ): IAutoMovieExportSource {
-    return bindGarmentSource(request, layers, t);
-  }
-
-  /**
-   * Export the visible layers at one production second as a world-space model.
-   * Use rest evaluation. The physics and the animation that the snapshot omits are
-   * findings unless the request permits them as unsupported. The request revision must identify the complete recorded outfit and time.
-   */
-  export function garment(
-    request: IAutoMovieExportModel,
-    layers: readonly IAutoMovieGarmentLayer[],
-    t: number,
-  ): IAutoMovieResult<IAutoMovieExportAdmission, IAutoMovieExportError, IAutoMovieExportReport> {
-    return garmentExport(request, layers, t);
   }
 
   /** The request is serializable. The source owns its immutable inputs. */
@@ -491,7 +449,7 @@ export namespace AutoMovieExport {
      */
     readonly model: IAutoMovieModel;
 
-    /** Reusable frame, structurally compatible with the Human shape evaluator. */
+    /** Reusable frame supplied by a shape evaluator. */
     readonly frame: IShapeFrame;
 
     /**
@@ -503,7 +461,7 @@ export namespace AutoMovieExport {
 
     /**
      * Evaluated weights for every target, including driven and empty ones.
-     * The Human evaluator writes an explicit undefined for an inactive
+     * An evaluator may write an explicit undefined for an inactive
      * expression. It means zero only for undriven targets. Never omit slots.
      */
     readonly weights: ArrayLike<number | undefined>;

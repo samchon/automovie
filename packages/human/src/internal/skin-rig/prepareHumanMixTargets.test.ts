@@ -363,4 +363,157 @@ describe("prepareHumanMixTargets", (): void => {
     const second = correct({ browDownLeft: [1, 0.7], noseSneerLeft: [-1, 0.6] }).correctives;
     assert.deepEqual(first, second);
   });
+
+  test("reuses mirrored mixture solutions on a mirror-symmetric triangulation and falls back when asymmetric", (): void => {
+    const columns: number = 31;
+    const rows: number = 11;
+    const positions: number[] = SHEET.positions.map((value: number, i: number): number =>
+      i % 3 === 2 ? value - 0.005 : value,
+    );
+    const symIndices: number[] = [];
+    for (let r: number = 1; r < rows; ++r)
+      for (let c: number = 1; c < columns; ++c) {
+        const a: number = (r - 1) * columns + c - 1;
+        const b: number = (r - 1) * columns + c;
+        const d: number = r * columns + c;
+        const e: number = r * columns + c - 1;
+        if (r <= 5) symIndices.push(a, d, b, a, e, d);
+        else symIndices.push(e, d, b, e, b, a);
+      }
+    const partners: Int32Array = Int32Array.from({ length: COUNT }, (_: unknown, v: number): number =>
+      columns * (rows - 1 - Math.floor(v / columns)) + v % columns,
+    );
+    const lean = (name: string, side: 1 | -1, depth: number): IAutoMovieMeshMorphTarget[] =>
+      ([["Right", 40], ["Left", -40]] as const).map(([end, slope]): IAutoMovieMeshMorphTarget => {
+        const press: ReturnType<Sheet["press"]> = SHEET.press(side, depth);
+        return {
+          name: `${name}${end}`,
+          ...press,
+          positions: press.positions.map((shift: number, i: number): number =>
+            shift * (1 + slope * positions[3 * press.indices[Math.floor(i / 3)]! + 2]!),
+          ),
+        };
+      });
+    const baseTargets: IAutoMovieMeshMorphTarget[] = [
+      ...lean("browDown", 1, 0.7),
+      ...lean("noseSneer", -1, 0.6),
+    ];
+    const rig = prepareHumanSkinPoser({
+      rig: {
+        type: "rig",
+        id: "head",
+        links: [{ id: "head", mass: null, solids: [] }],
+        channels: baseTargets.map(({ name }) => ({
+          id: name, unit: "share", range: { least: 0, most: 1 }, rest: 0,
+        })),
+      },
+      root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    });
+    const baseShape = AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape({
+      positions,
+      normals: SHEET.normals,
+      indices: symIndices,
+    });
+    const solve = (
+      opts: {
+        readonly partners?: Int32Array;
+        readonly held?: Uint8Array;
+        readonly extraTargets?: readonly IAutoMovieMeshMorphTarget[];
+      },
+    ) => {
+      let posed: number = 0;
+      let shaped: number = 0;
+      const correctives = prepareHumanMixTargets({
+        accuracy: HUMAN_SKIN_ACCURACY,
+        mesh: {
+          positions,
+          normals: SHEET.normals,
+          indices: symIndices,
+          uvs: null,
+          targets: [...baseTargets, ...(opts.extraTargets ?? [])],
+          skin: {
+            joints: ["head"],
+            method: "linear",
+            boneIndices: new Array<number>(4 * COUNT).fill(0),
+            weights: Array.from({ length: 4 * COUNT }, (_: unknown, i: number): number => i % 4 === 0 ? 1 : 0),
+          },
+        },
+        rig: {
+          ...rig,
+          place: (values) => {
+            ++posed;
+            return rig.place(values);
+          },
+        },
+        channels: [],
+        vertices: symIndices,
+        seen: new Uint8Array(COUNT).fill(1),
+        held: opts.held ?? new Uint8Array(COUNT),
+        ...(opts.partners !== undefined ? { partners: opts.partners } : {}),
+        shape: (shifts, moved, deformed) => {
+          ++shaped;
+          return baseShape(shifts, moved, deformed);
+        },
+      });
+      return { correctives, posed, shaped };
+    };
+
+    const alone = solve({});
+    const mirrored = solve({ partners });
+    // Positive control: without mirror reuse every folding side solves independently (`alone.shaped`).
+    assert.ok(alone.shaped >= 4, `expected >=4 shaped mixtures without partners, got ${alone.shaped}`);
+    assert.ok(
+      mirrored.shaped <= alone.shaped - 2,
+      `expected mirrored reuse to cut shaped mixtures (mirrored=${mirrored.shaped}, alone=${alone.shaped})`,
+    );
+    assert.ok(
+      mirrored.posed < alone.posed,
+      `expected mirrored reuse to cut rig.place calls (mirrored=${mirrored.posed}, alone=${alone.posed})`,
+    );
+    assert.deepEqual(mirrored.correctives.map(drivers), alone.correctives.map(drivers));
+    for (let i: number = 0; i < alone.correctives.length; ++i) {
+      const a = alone.correctives[i]!;
+      const m = mirrored.correctives[i]!;
+      assert.deepEqual(m.indices, a.indices);
+      assert.equal(m.positions.length, a.positions.length);
+      for (let j: number = 0; j < a.positions.length; ++j)
+        assert.ok(
+          Math.abs(m.positions[j]! - a.positions[j]!) <= HUMAN_SKIN_ACCURACY * 1e-3,
+          `corrective ${a.name} pos[${j}]: mirrored=${m.positions[j]} vs alone=${a.positions[j]}`,
+        );
+      if (a.normals && m.normals) {
+        assert.equal(m.normals.length, a.normals.length);
+        for (let j: number = 0; j < a.normals.length; ++j)
+          assert.ok(
+            Math.abs(m.normals[j]! - a.normals[j]!) <= 1e-6,
+            `corrective ${a.name} nrm[${j}]: mirrored=${m.normals[j]} vs alone=${a.normals[j]}`,
+          );
+      }
+    }
+
+    // Asymmetric held constraint disables mirror reuse and matches un-paired result identically.
+    const asymmetricHeld = new Uint8Array(COUNT);
+    asymmetricHeld[15] = 1;
+    const asymAlone = solve({ held: asymmetricHeld });
+    const asymPaired = solve({ partners, held: asymmetricHeld });
+    assert.equal(asymPaired.shaped, asymAlone.shaped);
+    assert.deepEqual(asymPaired.correctives, asymAlone.correctives);
+
+    // Unilateral combination target prevents borrowing the opposite opening on that pair.
+    const unilateral: IAutoMovieMeshMorphTarget = {
+      name: "browDownLeft_noseSneerLeft",
+      ...SHEET.press(1, 0.3),
+      weight: { factors: ["browDownLeft", "noseSneerLeft"].map(weighHumanExpression) },
+    };
+    const uniAlone = solve({ extraTargets: [unilateral] });
+    const uniPaired = solve({ partners, extraTargets: [unilateral] });
+    assert.deepEqual(uniPaired.correctives.map(drivers), uniAlone.correctives.map(drivers));
+    for (let i: number = 0; i < uniAlone.correctives.length; ++i) {
+      const a = uniAlone.correctives[i]!;
+      const m = uniPaired.correctives[i]!;
+      assert.deepEqual(m.indices, a.indices);
+      for (let j: number = 0; j < a.positions.length; ++j)
+        assert.ok(Math.abs(m.positions[j]! - a.positions[j]!) <= HUMAN_SKIN_ACCURACY * 1e-3);
+    }
+  });
 });

@@ -1,4 +1,3 @@
-import { AutoMovieFilmRenderNode } from "@automovie/film";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -8,6 +7,7 @@ import * as THREE from "three";
 import type { IAutoMovieRenderFilmResponseRenderer } from "../../scene/lighting/IAutoMovieRenderFilmResponseRenderer";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderPrepareSurfaceGraphicsProps } from "../../scene/material/IAutoMovieRenderPrepareSurfaceGraphicsProps";
+import { surfaceGraphicNodeName } from "../semantic-mask/surfaceGraphicNodeName";
 import type { IAutoMovieRenderSurfaceGraphicsObject } from "../../scene/material/IAutoMovieRenderSurfaceGraphicsObject";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { bindFormationClip } from "../formation-instancing/bindFormationClip";
@@ -15,6 +15,7 @@ import { readFormationClipDeformation } from "../formation-instancing/readFormat
 import { DUAL_QUATERNION_DEFORMATION } from "../skeletal-pose/DUAL_QUATERNION_DEFORMATION";
 import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { createFormationClipLiteral } from "../test/render/createFormationClipLiteral";
+import { drawShadowMaps } from "../test/render/drawShadowMaps";
 import { bindVertexDeformations } from "../vertex-deformation/bindVertexDeformations";
 import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
 import { prepare } from "./prepare";
@@ -91,7 +92,7 @@ describe("prepare", (): void => {
     assert.ok(root !== undefined);
     assert.deepEqual(
       [root.name, root.userData[SURFACE_GRAPHIC_KEY], root.position.toArray()],
-      [AutoMovieFilmRenderNode.autoMovieSurfaceGraphicNodeName("booth", "screen"), true, [0, 1, 0]],
+      [surfaceGraphicNodeName("booth", "screen"), true, [0, 1, 0]],
     );
     assert.deepEqual(keyGroups(prop).map((group: THREE.Object3D): boolean => group.visible), [false, false]);
   });
@@ -194,6 +195,35 @@ describe("prepare", (): void => {
     assert.equal(drawn.length, 1);
     assert.equal(drawn[0][0], drawn[0][1]);
     assert.deepEqual([lobby.aspect, host.getRenderTarget()], [0.5, null]);
+  });
+
+  test("draws the shadow maps once for the feeds whose cameras see the same layers", async (): Promise<void> => {
+    const feed = fed.layers[0]!;
+    const graphic: IAutoMovieSurfaceGraphic = { ...fed, layers: ["lobby", "yard", "gate"].map((camera) => ({ ...feed, camera })) };
+    const [props] = setup([{ time: 0, graphic }]);
+    const graphics: IAutoMovieRenderSurfaceGraphicsObject = await mounted(props);
+    graphics.apply({ shotId: "test", surfaceGraphics: [{ node: "booth", surface: "screen", key: 0, graphic }] });
+    const lamp: THREE.SpotLight = new THREE.SpotLight();
+    lamp.castShadow = true;
+    const scene: THREE.Scene = new THREE.Scene().add(lamp);
+    const cameras: Map<string, THREE.PerspectiveCamera> = new Map(["lobby", "yard", "gate"].map((id) => [id, new THREE.PerspectiveCamera()]));
+    const drawn = (): number[] => {
+      const maps: Map<THREE.LightShadow, number> = new Map();
+      let feeds: number = 0;
+      const host: IAutoMovieRenderFilmResponseRenderer = renderer((): void => void ++feeds);
+      const { render }: typeof host = host;
+      host.render = (root: THREE.Object3D, camera: THREE.Camera): void => {
+        drawShadowMaps(host.shadowMap, root, camera, maps);
+        render(root, camera);
+      };
+      graphics.renderFeeds(host, scene, (id: string): THREE.Camera | undefined => cameras.get(id));
+      assert.equal(lamp.shadow.autoUpdate, true);
+      return [feeds, maps.get(lamp.shadow)!];
+    };
+    assert.deepEqual(drawn(), [3, 1]);
+    // A caster on another layer may stand in the map of a camera that sees it.
+    cameras.get("yard")!.layers.enable(1);
+    assert.deepEqual(drawn(), [3, 3]);
   });
 
   test("draws a feed only while its screen is in the view of the frame's camera", async (): Promise<void> => {

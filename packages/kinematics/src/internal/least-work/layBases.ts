@@ -31,19 +31,73 @@ export function layBases(
   for (const way of carried) ways[way.body]!.push(way);
 
   // Every body reads what was laid before it, so the list grows while they go on.
+  const count: number = staging.bodies.length;
   const pieces: IAutoMovieResolvedPieces[] = [];
-  const left: Map<number, ReadonlySet<number>> = new Map(
-    staging.bodies.map((_, body: number): [number, ReadonlySet<number>] => [
-      body,
-      rootBodies(staging, bases[body]!, ways, body),
-    ]),
-  );
-  while (left.size > 0) {
-    let body: number | undefined = firstReady(left);
-    if (body === undefined) {
-      const names: string = [...left.keys()].map((one: number): string => staging.bodies[one]!.id).join(
-        ", ",
-      );
+  const inDegree: Int32Array = new Int32Array(count);
+  const dependents: number[][] = Array.from({ length: count }, (): number[] => []);
+  const remaining: Uint8Array = new Uint8Array(count);
+  const ready: number[] = [];
+  const pushHeap = (value: number): void => {
+    ready.push(value);
+    let idx: number = ready.length - 1;
+    while (idx > 0) {
+      const parent: number = (idx - 1) >>> 1;
+      if (ready[parent]! <= ready[idx]!) break;
+      const tmp: number = ready[parent]!;
+      ready[parent] = ready[idx]!;
+      ready[idx] = tmp;
+      idx = parent;
+    }
+  };
+  const popHeap = (): number => {
+    const top: number = ready[0]!;
+    const last: number = ready.pop()!;
+    if (ready.length > 0) {
+      ready[0] = last;
+      let idx: number = 0;
+      const len: number = ready.length;
+      while (true) {
+        const left: number = 2 * idx + 1;
+        const right: number = left + 1;
+        let smallest: number = idx;
+        if (left < len && ready[left]! < ready[smallest]!) smallest = left;
+        if (right < len && ready[right]! < ready[smallest]!) smallest = right;
+        if (smallest === idx) break;
+        const tmp: number = ready[idx]!;
+        ready[idx] = ready[smallest]!;
+        ready[smallest] = tmp;
+        idx = smallest;
+      }
+    }
+    return top;
+  };
+  for (let body: number = 0; body < count; ++body) {
+    remaining[body] = 1;
+    const waits: ReadonlySet<number> = rootBodies(staging, bases[body]!, ways, body);
+    let deg: number = 0;
+    for (const dep of waits) {
+      if (dep < 0 || dep >= count) continue;
+      ++deg;
+      if (dep !== body) dependents[dep]!.push(body);
+    }
+    inDegree[body] = deg;
+    if (deg === 0) pushHeap(body);
+  }
+  let leftCount: number = count;
+  while (leftCount > 0) {
+    let body: number;
+    if (ready.length > 0) {
+      body = popHeap();
+    } else {
+      const namesList: string[] = [];
+      let lastRemaining: number = -1;
+      for (let b: number = 0; b < count; ++b) {
+        if (remaining[b] === 1) {
+          namesList.push(staging.bodies[b]!.id);
+          lastRemaining = b;
+        }
+      }
+      const names: string = namesList.join(", ");
       findings.push(stagedFinding("AutoMovieKinematicsBaseLaying.lay", {
         kind: "conflict",
         value: names,
@@ -51,9 +105,18 @@ export function layBases(
         reason: `Bases state the roots of these bodies in frames that move with each other or with the body itself: ${names}.`,
         fix: "State one of the roots in the world, or in a frame of a body that follows none of them.",
       }));
-      body = [...left.keys()].at(-1)!;
+      body = lastRemaining;
     }
-    left.delete(body);
+    remaining[body] = 0;
+    --leftCount;
+    const deps: readonly number[] = dependents[body]!;
+    for (let i: number = 0; i < deps.length; ++i) {
+      const next: number = deps[i]!;
+      if (remaining[next] === 0) continue;
+      const updated: number = inDegree[next]! - 1;
+      inDegree[next] = updated;
+      if (updated === 0) pushHeap(next);
+    }
     pieces.push(
       layBody(
         { staging, schedule, pieces, tracks },
@@ -69,15 +132,4 @@ export function layBases(
     pieces.sort((a, b): number => a.body - b.body),
     findings,
   );
-}
-
-/** Find the first body that waits for none of those that are left. */
-function firstReady(
-  left: ReadonlyMap<number, ReadonlySet<number>>,
-): number | undefined {
-  search: for (const [body, waits] of left) {
-    for (const one of waits) if (left.has(one)) continue search;
-    return body;
-  }
-  return undefined;
 }

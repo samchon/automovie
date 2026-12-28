@@ -67,4 +67,60 @@ describe("locateMeshGap", () => {
     assert.ok(found.first[0]! >= 69 && found.first[0]! <= 70, `${found.first[0]}`);
     assert.equal(found.second[2], 0);
   });
+
+  test("locates and measures gaps whose squared distance overflows binary64", () => {
+    const low = prepareMeshGapSurface(mesh([0, 0, 0, 1, 0, 0, 0, 1, 0]), "Low");
+    const near = prepareMeshGapSurface(mesh([0, 0, 1, 1, 0, 1, 0, 1, 1]), "Near");
+    const far = prepareMeshGapSurface(mesh([0, 0, 1e200, 1, 0, 1e200, 0, 1, 1e200]), "Far");
+
+    const control = locateMeshGap(low, near);
+    assert.equal(control.distance, 1);
+    assert.equal(control.first[2], 0);
+    assert.equal(control.second[2], 1);
+
+    assert.equal(measureMeshGap(low, far), 1e200);
+    const located = locateMeshGap(low, far);
+    assert.equal(located.distance, 1e200);
+    assert.deepEqual(located.first, [0, 0, 0]);
+    assert.deepEqual(located.second, [0, 0, 1e200]);
+
+    // Tilted triangle exercises quartic determinants in closestPointOnTriangle under scaling.
+    const tilted = prepareMeshGapSurface(mesh([0, 0, 0, 1, 0, 1, 0, 1, 1]), "Tilted");
+    const tiltedLocated = locateMeshGap(tilted, far);
+    assert.equal(tiltedLocated.distance, 1e200);
+    assert.equal(tiltedLocated.first.length, 3);
+    assert.equal(tiltedLocated.second[2], 1e200);
+  });
+
+  test("materializes witness coordinates from the search pass without rereading triangle corners", () => {
+    let firstReads: number = 0;
+    let secondReads: number = 0;
+    const rawFirst = prepareMeshGapSurface(mesh([1, 1, 0.5, 1, 2, 2, 2, 1, 2]), "Tip");
+    const rawSecond = prepareMeshGapSurface(mesh([0, 0, 0, 4, 0, 0, 0, 4, 0]), "Floor");
+    assert.equal(rawFirst.root.type, "leaf");
+    assert.equal(rawSecond.root.type, "leaf");
+    const wrap = (
+      leaf: Extract<typeof rawFirst.root, { type: "leaf" }>,
+      bump: () => void,
+    ): typeof rawFirst => ({
+      root: {
+        ...leaf,
+        triangles: leaf.triangles.map((tri) => ({
+          ...tri,
+          get corners(): Float64Array {
+            bump();
+            return tri.corners;
+          },
+        })),
+      },
+    });
+    const result = locateMeshGap(
+      wrap(rawFirst.root, () => ++firstReads),
+      wrap(rawSecond.root, () => ++secondReads),
+    );
+    assert.deepEqual(result, { distance: 0.5, first: [1, 1, 0.5], second: [1, 1, 0] });
+    // Each winning triangle's corners are read once during visitMeshGap (was 2 with locateMeshGapPair).
+    assert.equal(firstReads, 1);
+    assert.equal(secondReads, 1);
+  });
 });

@@ -95,9 +95,10 @@ export function checkFlight(
         read(move.place, wish.second),
         read(wish.at, wish.second),
       ];
-      const far: number = Math.sqrt(
-        (own[0] - wanted[0]) ** 2 + (own[1] - wanted[1]) ** 2 + (own[2] - wanted[2]) ** 2,
-      );
+      const dx: number = own[0] - wanted[0];
+      const dy: number = own[1] - wanted[1];
+      const dz: number = own[2] - wanted[2];
+      const far: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
       if (far > near)
         miss(statement, far, `at most ${near} metres`, `At second ${wish.second} the body is ${far} metres from the place of statement ${statement}.`);
     } else if (wish.type === "attitude") {

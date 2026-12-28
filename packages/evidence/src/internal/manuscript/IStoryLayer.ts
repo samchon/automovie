@@ -36,4 +36,7 @@ export interface IStoryLayer {
 
   /** Patterns of subject records that become no entity in code. */
   abstract?: string[];
+
+  /** Whether composition claims realize this layer. */
+  realized?: boolean;
 }

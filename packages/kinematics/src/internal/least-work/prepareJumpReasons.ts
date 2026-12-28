@@ -50,11 +50,28 @@ export function prepareJumpReasons(
   }
   const known: Map<number, ReadonlySet<number>> = new Map();
   const none: ReadonlySet<number> = new Set();
-  return (second, blows = []) => {
-    const hit: readonly number[] = blows.flatMap((one) => (one.second === second
-      ? one.bodies
-      : []));
-    if (hit.length > 0) return strike(second, hit);
+  let lastBlows: AutoMovieKinematicsBaseChecking.IProps["blows"] | undefined;
+  let blowsBySecond: Map<number, number[]> | undefined;
+  return (second, blows) => {
+    let hit: readonly number[] | undefined;
+    if (blows !== undefined && blows.length > 0) {
+      if (blows !== lastBlows) {
+        lastBlows = blows;
+        blowsBySecond = new Map();
+        for (let i: number = 0; i < blows.length; ++i) {
+          const one = blows[i]!;
+          let list: number[] | undefined = blowsBySecond.get(one.second);
+          if (list === undefined) {
+            list = [];
+            blowsBySecond.set(one.second, list);
+          }
+          for (let j: number = 0; j < one.bodies.length; ++j)
+            list.push(one.bodies[j]!);
+        }
+      }
+      hit = blowsBySecond!.get(second);
+    }
+    if (hit !== undefined && hit.length > 0) return strike(second, hit);
     // Whatever else strikes does it at an edge of its time.
     if (!edges.has(second)) return none;
     let struck: ReadonlySet<number> | undefined = known.get(second);

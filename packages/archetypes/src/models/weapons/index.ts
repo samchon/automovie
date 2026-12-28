@@ -12,6 +12,7 @@ export * from "./AutoMovieArchetypeProjectile";
 export * from "./AutoMovieArchetypeShield";
 export * from "./AutoMovieArchetypeSiegeEngine";
 export * from "./AutoMovieArchetypeStageBayonet";
+export * from "./AutoMovieArchetypeStageCarriage";
 export * from "./AutoMovieArchetypeStageCasing";
 export * from "./AutoMovieArchetypeStageMatchlock";
 export * from "./AutoMovieArchetypeStagePercussionRifle";

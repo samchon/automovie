@@ -1,14 +1,16 @@
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
+  IAutoMoviePlaneFrame,
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   IAutoMovieMeshCriticalVertex,
   IAutoMovieMeshPlaneContour,
   IAutoMovieMeshPlaneCut,
-  IAutoMoviePlaneFrame,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryIndexedMesh,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../internal/contracts";
 
 import {
   createRecoveryPlaneFrame,

@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieRecoveryMapDesignFactor, IAutoMovieRecoveryMapElimination, IAutoMovieRecoveryMapJointBlock } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryMapDesignFactor,
+  IAutoMovieRecoveryMapElimination,
+  IAutoMovieRecoveryMapJointBlock,
+} from "../contracts";
 
 import { countRecoveryMapCameraUnknowns } from "../camera-calibration/countRecoveryMapCameraUnknowns";
 import { estimateRecoveryMapStorage } from "./estimateRecoveryMapStorage";

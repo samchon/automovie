@@ -3,7 +3,11 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
+
+import { declareDinghyPart } from "../../../internal/part-templates/water/declareDinghyPart";
 
 import { DINGHY_BANDS } from "../../../internal/watercraft-geometry/DINGHY_BANDS";
 import { DINGHY_BUILD } from "../../../internal/watercraft-geometry/DINGHY_BUILD";
@@ -451,4 +455,35 @@ export namespace AutoMovieArchetypeDinghy {
    * that an author can state over.
    */
   export const BUILD: Readonly<IBuild> = DINGHY_BUILD;
+
+  /**
+   * The sizes that differ from {@link BANDS} and {@link REFERENCE}. The boom is 0.64 of the length
+   * and the mast a quarter of it ahead of the middle until they are stated, and the luff follows
+   * from the area of the mainsail.
+   */
+  export interface IPartParams
+    extends Readonly<
+      Partial<
+        Record<Exclude<Dimension, "luff">, IAutoMovieModelDeclaration.IBind<number, string>>
+      >
+    > {
+    /** Whether the boat carries its jib; `fitted` when absent. */
+    readonly jib?: "fitted" | "none";
+
+    /** How it is made, over {@link BUILD}. */
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** High-detail forms in the frames of their solids, by `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * The dinghy of {@link create} as a part, with the sites and controls of {@link Affordance}.
+   * Its port `base` is amidships on the waterline, `boardHead` on top of the daggerboard and
+   * `jibClew` at the free corner of the jib. The run of the sheet from the clew to its block is
+   * left out, since both of its ends move.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareDinghyPart(params);
+  }
 }

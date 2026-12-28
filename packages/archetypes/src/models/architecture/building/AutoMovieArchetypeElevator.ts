@@ -3,7 +3,13 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
+
+import {
+  type IDeclareElevatorPartParams,
+  declareElevatorPart,
+} from "../../../internal/architecture-parts/declareElevatorPart";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
@@ -303,4 +309,18 @@ export namespace AutoMovieArchetypeElevator {
     leaf: 0.03,
     mass: 750,
   };
+
+  /** Parameters for declaring an elevator car and landing doors as a reusable part. */
+  export type IPartParams = IDeclareElevatorPartParams;
+
+  /**
+   * Declare a passenger elevator car at a landing with sliding doors, call button
+   * and optional interior floor panel. Pass `detail: "high"` on
+   * `AutoMovieArchetypePart.use(...)` for bevelled car sheets and button caps.
+   */
+  export function part(
+    params: IPartParams = {},
+  ): IAutoMoviePartAssembly {
+    return declareElevatorPart(params);
+  }
 }

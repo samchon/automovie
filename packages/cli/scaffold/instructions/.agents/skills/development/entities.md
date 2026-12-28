@@ -8,11 +8,11 @@ Verify movement, timing and framing on solid-colored coarse forms. Stage every s
 
 ### Performers
 
-<!-- @reference Installed Human declarations and polygon figure rendering in @automovie/render. -->
+<!-- @reference Installed Human declarations, IAutoMovieCompilerModel.product and IAutoMovieHumanPolygonLook in @automovie/interface. -->
 
 Declare each performer's body and rig once for both coarse and detailed options. Use an [archetype](../3d-modeling/archetypes.md) for animals or machines.
 
-For people, declare body parameters and draw a polygon man with `AutoMovieRenderHumanPolygon.createFigure` from `@automovie/render` unless commissioned otherwise. Its cartoon face shows facing and gaze. Reserve `AutoMovieRenderHumanPolygon.build` for faceless silhouettes or custom faces.
+For people, declare body parameters and request the polygon man with `compiler.model.product(person, { type: "polygon", face: true })` unless commissioned otherwise. Its cartoon face shows facing and gaze. Omit `face` for faceless silhouettes or custom faces. Draw and pose the result like any other model.
 
 Keep clothing, tack, modeled faces, skin and unrecorded build changes out of the coarse body. Fit [garments and other coverings](../3d-modeling/archetypes.md#combine-coverings) separately. Fit rigid worn or held objects under [rigging](../3d-modeling/rigging.md#attachments).
 

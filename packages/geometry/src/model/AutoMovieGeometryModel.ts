@@ -1,15 +1,172 @@
 import type {
   IAutoMovieCompilerModelProvider,
   IAutoMovieCompilerRegistry,
+  IAutoMovieModelPart,
+  IAutoMovieModelProducts,
+  IAutoMovieModelReader,
+  IAutoMoviePartPoseRequest,
+  IAutoMoviePhysicalShape,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
+import { holdsChoice as holdsChoiceInternal } from "../internal/family/holdsChoice";
+import { drawModel } from "../internal/model-draw/drawModel";
+import { modelForms } from "../internal/model-form/modelForms";
 import { installModel } from "../internal/model-runtime/installModel";
+import { modelFills } from "../internal/model-runtime/modelFills";
 import { modelReshape } from "../internal/model-runtime/modelReshape";
+import { modelResult } from "../internal/model-runtime/modelResult";
+import { restExtent as restExtentInternal } from "../internal/model-runtime/restExtent";
+import { assemblePartModel } from "../internal/part-model/assemblePartModel";
+import { drawPartForm } from "../internal/part-model/drawPartForm";
+import { evaluatePartExpression as evaluatePartExpressionInternal } from "../internal/part-model/evaluatePartExpression";
+import { evaluatePartOpeningPassage as evaluatePartOpeningPassageInternal } from "../internal/part-model/evaluatePartOpeningPassage";
+import { preparePartReader } from "../internal/part-model/preparePartReader";
+import { realizePartAppearance as realizePartAppearanceInternal } from "../internal/part-model/realizePartAppearance";
+import { resolvePartSpace as resolvePartSpaceInternal } from "../internal/part-model/resolvePartSpace";
+import type { IAutoMovieGeometryPartAppearanceOptions } from "./IAutoMovieGeometryPartAppearanceOptions";
+import type { IAutoMovieGeometryPartCompiled } from "./IAutoMovieGeometryPartCompiled";
+import type { IAutoMovieGeometryPartInput } from "./IAutoMovieGeometryPartInput";
+import type { IAutoMovieGeometryPartSpaceCompiled } from "./IAutoMovieGeometryPartSpaceCompiled";
+import type { IAutoMovieGeometryPartSpaceInput } from "./IAutoMovieGeometryPartSpaceInput";
 
 /** Model compilation and immutable pose readers for one compiler registry. */
 export namespace AutoMovieGeometryModel {
   /** Pass one thing through its declared shapes, vertices and sites together. */
   export const reshape = modelReshape;
+
+  /**
+   * Compile a reusable part-model tree into immutable physical, kinematic and
+   * provenance tables independently of authoring order.
+   */
+  export function assemblePart(
+    input: IAutoMovieGeometryPartInput,
+  ): ReturnType<typeof assemblePartModel> {
+    return assemblePartModel(input);
+  }
+
+  /**
+   * Build the forms of one bound shape in its own frame, with their volume, centre and
+   * moments, beside what of its statement could not be followed.
+   */
+  export function buildForms(
+    ...input: Parameters<typeof modelForms>
+  ): ReturnType<typeof modelForms> {
+    return modelForms(...input);
+  }
+
+  /** Draw one bound form of a leaf that reads no part under it, in its own frame. */
+  export function drawForm(
+    ...input: Parameters<typeof drawPartForm>
+  ): ReturnType<typeof drawPartForm> {
+    return drawPartForm(...input);
+  }
+
+  /**
+   * Resolve the sizes of a draw with its options, laws, bands, limits and constraints.
+   *
+   * @param measured What a declaration that carries the draw has measured of itself.
+   */
+  export function resolveDraw(
+    ...input: Parameters<typeof drawModel>
+  ): ReturnType<typeof drawModel> {
+    return drawModel(...input);
+  }
+
+  /**
+   * Tell whether something stands under the options that are chosen.
+   *
+   * @param tell Hears of a test on an axis without a choice, and of tests that no choice meets together.
+   */
+  export function holdsChoice(
+    ...input: Parameters<typeof holdsChoiceInternal>
+  ): boolean {
+    return holdsChoiceInternal(...input);
+  }
+
+  /**
+   * Evaluate an expression of a part over bound values and their units.
+   *
+   * @param expectedUnit The unit that the place of the expression needs. Absent, any will do.
+   * @returns The number, or a finding where a quantity is not bound or its unit does not fit.
+   */
+  export function evaluatePartExpression(
+    ...input: Parameters<typeof evaluatePartExpressionInternal>
+  ): IAutoMovieResult<
+    number,
+    IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
+    number | null
+  > {
+    return modelResult("model.bind", (): number => evaluatePartExpressionInternal(...input));
+  }
+
+  /**
+   * Prepare an immutable pose, solid and drive-inertia reader over one compiled
+   * part-model record.
+   */
+  export function preparePart(
+    compiled: IAutoMovieGeometryPartCompiled,
+    request: IAutoMoviePartPoseRequest,
+  ): ReturnType<typeof preparePartReader> {
+    return preparePartReader(compiled, request);
+  }
+
+  /**
+   * Realize the display model of a compiled part-model honoring per-occurrence
+   * detail intent and optional planar G0/G1 visual seams without altering physical
+   * layout, mass, sites or collision solids.
+   */
+  export function realizePartAppearance(
+    compiled: IAutoMovieGeometryPartCompiled,
+    options?: IAutoMovieGeometryPartAppearanceOptions,
+  ): ReturnType<typeof realizePartAppearanceInternal> {
+    return realizePartAppearanceInternal(compiled, options);
+  }
+
+  /**
+   * Weigh what lies in each room of a compiled part model whose contents state a density or
+   * a mass, over the share that is full.
+   */
+  export function measurePartFills(
+    compiled: IAutoMovieGeometryPartCompiled,
+  ): IAutoMovieResult<
+    IAutoMovieModelProducts["fills"],
+    IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
+    IAutoMovieModelProducts["fills"] | null
+  > {
+    return modelResult("model.output", (issues) => modelFills(compiled.scene, issues));
+  }
+
+  /**
+   * Compile and resolve a reusable `IAutoMoviePartSpace` hierarchy, including nested
+   * child spaces, wall opening installations and active staging replacement suppression.
+   */
+  export function resolvePartSpace(
+    input: IAutoMovieGeometryPartSpaceInput,
+  ): ReturnType<typeof resolvePartSpaceInternal> {
+    return resolvePartSpaceInternal(input);
+  }
+
+  /**
+   * Compute remaining passable 2D polygons in wall-plane metres (`+X` across, `+Y` up)
+   * for one resolved opening at the requested control state and optional extra blockers.
+   */
+  export function evaluatePartOpeningPassage(
+    opening: IAutoMovieGeometryPartSpaceCompiled.IOpening,
+    state: Readonly<Record<string, number>>,
+    extraBlockers?: readonly IAutoMoviePhysicalShape[],
+  ): ReturnType<typeof evaluatePartOpeningPassageInternal> {
+    return evaluatePartOpeningPassageInternal(opening, state, extraBlockers);
+  }
+
+  /**
+   * Measure the axis-aligned rest bounding box of a model's parts in model coordinates.
+   */
+  export function restExtent(
+    parts: readonly Pick<IAutoMovieModelPart, "geometry" | "transform">[],
+  ): IAutoMovieModelProducts.IExtent {
+    return restExtentInternal(parts);
+  }
 
   /**
    * Register the reads of models in one session.

@@ -3,10 +3,15 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareBoardEraserPart } from "../../../internal/device-forms/declareBoardEraserPart";
+import { declareLaserPointerPart } from "../../../internal/device-forms/declareLaserPointerPart";
+import { declareMarkerCapPart } from "../../../internal/device-forms/declareMarkerCapPart";
+import { declareMarkerPart } from "../../../internal/device-forms/declareMarkerPart";
 import { PRESENTATION_BUILD } from "../../../internal/presentation-tools/PRESENTATION_BUILD";
 import { PRESENTATION_COLORS } from "../../../internal/presentation-tools/PRESENTATION_COLORS";
 import { PRESENTATION_UNITS } from "../../../internal/presentation-tools/PRESENTATION_UNITS";
@@ -34,6 +39,42 @@ export namespace AutoMovieArchetypePresentationTools {
       detail,
       PROP_DETAILS.presentation,
     );
+  }
+
+  /**
+   * One of the tools as a composable part, at the sizes of {@link REFERENCE} where the author
+   * states no other.
+   *
+   * The places have the names of {@link Affordance}. The seats of a marker and of its cap are
+   * ports as well, so a cap is on when its `seat` is fixed to one of the marker's. A reference
+   * mass holds for the reference sizes, and any other tool weighs by its matter unless `kg`
+   * states it.
+   */
+  export function part(params: IPartParams): IAutoMoviePartAssembly {
+    const build: IBuild = { ...BUILD, ...params.build };
+    switch (params.kind) {
+      case "whiteboardMarker":
+        return declareMarkerPart(params, REFERENCE.whiteboardMarker, build);
+      case "whiteboardMarkerCap":
+        return declareMarkerCapPart(params, REFERENCE.whiteboardMarkerCap, build);
+      case "boardEraser":
+        return declareBoardEraserPart(params, REFERENCE.boardEraser, build);
+      case "laserPointer":
+        return declareLaserPointerPart(params, REFERENCE.laserPointer, build);
+    }
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** The kind and what differs from {@link REFERENCE} and {@link BUILD}. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    readonly kind: Kind;
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** Mass of the whole tool, kilograms. */
+    readonly kg?: number;
   }
 
   /**

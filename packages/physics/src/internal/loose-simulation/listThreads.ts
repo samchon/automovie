@@ -23,39 +23,60 @@ export function listThreads(
 ): Pick<ILooseSheet, "threads" | "single"> {
   const single: [number[], number[]] = [[], []];
   const rows: ILooseThread[] = [];
+  let maxPoint: number = 0;
+  for (let i: number = 0; i < facets.length; ++i) {
+    const pts = facets[i]!.points;
+    if (pts[0]! > maxPoint) maxPoint = pts[0]!;
+    if (pts[1]! > maxPoint) maxPoint = pts[1]!;
+    if (pts[2]! > maxPoint) maxPoint = pts[2]!;
+  }
+  const stride: number = maxPoint + 1;
   for (const across of [false, true]) {
-    const edges: Map<string, IEdge> = new Map();
+    const edges: Map<number, IEdge> = new Map();
     for (const [facet, one] of facets.entries()) {
       if (one.area === 0) continue;
       let found: boolean = false;
       for (let corner: number = 0; corner < 3; ++corner) {
         const { way, inward, length } = readSide(one, corner);
-        const [x, y, z]: AutoMovieVector3Tuple = threads[facet];
+        const [x, y, z]: AutoMovieVector3Tuple = threads[facet]!;
         // Along the first thread it is square to what is across, and the other way around.
         const off: number = across
           ? way[0] * x + way[1] * y + way[2] * z
           : inward[0] * x + inward[1] * y + inward[2] * z;
         if (Math.abs(off) > ALONG) continue;
         found = true;
-        const [p, q]: [number, number] = [
-          one.points[corner],
-          one.points[(corner + 1) % 3],
-        ];
-        const [a, b]: [number, number] = [Math.min(p, q), Math.max(p, q)];
-        const edge: IEdge = edges.get(`${a}/${b}`) ??
-          { a, b, area: 0, weighed: 0, facets: [] };
+        const p: number = one.points[corner]!;
+        const q: number = one.points[(corner + 1) % 3]!;
+        const a: number = p < q ? p : q;
+        const b: number = p < q ? q : p;
+        const key: number = a * stride + b;
+        let edge: IEdge | undefined = edges.get(key);
+        if (edge === undefined) {
+          edge = { a, b, area: 0, weighed: 0, facets: [] };
+          edges.set(key, edge);
+        }
         edge.area += one.area;
         edge.weighed += one.area * length;
         edge.facets.push(facet);
-        edges.set(`${a}/${b}`, edge);
       }
-      if (!found) single[Number(across)].push(facet);
+      if (!found) single[Number(across)]!.push(facet);
     }
 
     const around: Map<number, IEdge[]> = new Map();
-    for (const edge of edges.values())
-      for (const point of [edge.a, edge.b])
-      around.set(point, [...(around.get(point) ?? []), edge]);
+    for (const edge of edges.values()) {
+      let listA: IEdge[] | undefined = around.get(edge.a);
+      if (listA === undefined) {
+        listA = [];
+        around.set(edge.a, listA);
+      }
+      listA.push(edge);
+      let listB: IEdge[] | undefined = around.get(edge.b);
+      if (listB === undefined) {
+        listB = [];
+        around.set(edge.b, listB);
+      }
+      listB.push(edge);
+    }
     const used: Set<IEdge> = new Set();
     function walk(start: number, first: IEdge): void {
       const points: number[] = [start];

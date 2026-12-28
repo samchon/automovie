@@ -4,7 +4,11 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
+
+import { declareBoatPart } from "../../../internal/part-templates/water/declareBoatPart";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { BOAT_BANDS } from "../../../internal/watercraft-geometry/BOAT_BANDS";
@@ -496,4 +500,79 @@ export namespace AutoMovieArchetypeBoat {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** The sizes of a boat's part; the count of its thwarts is a plain number. */
+  export type PartDimension = Exclude<Dimension, "thwarts">;
+
+  /** What the part of every boat takes: its sizes, each at its reference until stated. */
+  export interface ISharedPartParams
+    extends Readonly<
+      Partial<Record<PartDimension, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** Whether a boat that is rowed has its oars and locks; `fitted` when absent. */
+    readonly oars?: "fitted" | "none";
+
+    /**
+     * How many thwarts a boat with sweeps has; `LAUNCH.thwarts` when absent.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    readonly thwarts?: number;
+
+    /** High-detail forms in the frames of the solids, by `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /** The part of a rowboat. */
+  export interface IRowboatPartParams extends ISharedPartParams {
+    readonly kind: "rowboat";
+
+    /** The read hull whose sizes it takes; the Whitehall skiff when absent. */
+    readonly model?: keyof typeof BOAT_MODELS.rowboat;
+  }
+
+  /** The part of a canoe. */
+  export interface ICanoePartParams extends ISharedPartParams {
+    readonly kind: "canoe";
+
+    /** The read hull whose sizes it takes; the Discovery 169 when absent. */
+    readonly model?: keyof typeof BOAT_MODELS.canoe;
+
+    /** Layup of that hull, which gives its mass; the middle one of its list when absent. */
+    readonly layup?: Layup;
+  }
+
+  /** The part of a pulling boat. */
+  export interface ILaunchPartParams extends ISharedPartParams {
+    readonly kind: "launch";
+  }
+
+  /**
+   * The part of a boat of the author's own form. A size that no reference gives and its author
+   * leaves out stays a dimension of that name, which the use of the part binds.
+   */
+  export interface IOwnPartParams extends ISharedPartParams {
+    readonly kind: "own";
+
+    /** What the boat has. */
+    readonly form: IForm;
+  }
+
+  /** The parameters of a boat's part, by its kind. */
+  export type IPartParams =
+    | IRowboatPartParams
+    | ICanoePartParams
+    | ILaunchPartParams
+    | IOwnPartParams;
+
+  /**
+   * Declare an open boat that floats at its waterline, with its bow toward local `+Z`.
+   *
+   * Its sites are those of {@link Affordance} that its kind has. Its controls are the turn of
+   * each lock, the lift of each oar and the feather of each blade.
+   */
+  export function part(params: IPartParams = { kind: "rowboat" }): IAutoMoviePartAssembly {
+    return declareBoatPart(params);
+  }
 }

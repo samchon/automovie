@@ -87,6 +87,8 @@ export namespace AutoMovieGeometryLoftAssembly {
     readonly turned: IMesh["turned"];
     /** Largest absolute local distance, in sketch units, and its vertex. */
     readonly residual: { readonly distance: number; readonly vertex: number };
+    /** Faces that stay thin or turned over where the net has open ones, and a vertex of the first. Contour the tree again for them. */
+    readonly pressed: { readonly count: number; readonly at: readonly [number, number, number] | null };
     /** Pairs with a possible new join outside the saved neighbourhood. */
     readonly added: readonly (readonly string[])[];
     /** First reaching patch for each pair, in the order of `added`. */
@@ -212,7 +214,7 @@ export namespace AutoMovieGeometryLoftAssembly {
     if (incompatible.length) return { incompatible };
     if (trace?.cut && trace.cut.length !== 3 * net.owners.length)
       throw new RangeError("Expected one original position per net vertex.");
-    const { positions, normals, charts, residual, lost } = carryLoftSkinNet(
+    const { positions, normals, charts, residual, pressed, lost } = carryLoftSkinNet(
       net,
       body,
       trace,
@@ -226,12 +228,19 @@ export namespace AutoMovieGeometryLoftAssembly {
       view,
     );
     turnBack(view, positions, normals);
+    const first: number | undefined = pressed[0];
     return {
       incompatible: null,
       positions,
       normals,
       charts,
       residual,
+      pressed: {
+        count: pressed.length,
+        at: first === undefined
+          ? null
+          : [positions[3 * first]!, positions[3 * first + 1]!, positions[3 * first + 2]!],
+      },
       ...joins,
       turned: tellTurnedLoftTriangles(net.indices, positions, normals),
       lost: lost.map(({ on }) => on.map(({ part }) => net.parts[part]!)),
@@ -316,8 +325,10 @@ export namespace AutoMovieGeometryLoftAssembly {
   function leaveView(view: ILoftFrame | null, mesh: IMesh): IMesh {
     if (!view) return mesh;
     turnBack(view, mesh.positions, mesh.normals);
+    const { count, at } = mesh.crumbs;
     return {
       ...mesh,
+      crumbs: { count, at: at && leaveLoftFrame(view, ...at) },
       turned: tellTurnedLoftTriangles(
         mesh.indices,
         mesh.positions,

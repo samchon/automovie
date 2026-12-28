@@ -51,4 +51,46 @@ describe("measureInspectionPaths", (): void => {
     );
     assert.deepEqual(measured[1], { path: "pointer", min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 0, z: 4 } });
   });
+
+  test("reads arrow origins and vectors once without allocating a mapped tip array", (): void => {
+    const rawOrigins: number[] = Array.from({ length: 60 }, (_, i) => i * 0.5);
+    const rawVectors: number[] = Array.from({ length: 60 }, () => 1.5);
+    let originReads: number = 0;
+    let vectorReads: number = 0;
+    const origins: number[] = new Proxy(rawOrigins, {
+      get(target, prop): unknown {
+        if (typeof prop === "string" && /^\d+$/u.test(prop)) ++originReads;
+        return Reflect.get(target, prop, target);
+      },
+    });
+    const vectors: number[] = new Proxy(rawVectors, {
+      get(target, prop): unknown {
+        if (typeof prop === "string" && /^\d+$/u.test(prop)) ++vectorReads;
+        return Reflect.get(target, prop, target);
+      },
+    });
+    const measured = measureInspectionPaths({
+      objects: [],
+      marks: [
+        {
+          mark: {
+            ...arrow,
+            path: "arrows",
+            shape: { type: "arrows", origins, vectors },
+          },
+          anchor: null,
+        },
+      ],
+      choose: (): boolean => true,
+    });
+    assert.equal(measured.length, 1);
+    assert.deepEqual(measured[0], {
+      path: "arrows",
+      min: { x: 0, y: 0.5, z: 1 },
+      max: { x: 28.5 + 1.5, y: 29 + 1.5, z: 29.5 + 1.5 },
+    });
+    // Old code ran `shape.origins.map(...)` and then walked both arrays (2 * 60 = 120 origin reads).
+    assert.equal(originReads, rawOrigins.length);
+    assert.equal(vectorReads, rawVectors.length);
+  });
 });

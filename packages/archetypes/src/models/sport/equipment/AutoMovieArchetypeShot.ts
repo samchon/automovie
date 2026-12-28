@@ -3,8 +3,11 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { SHOT_BANDS } from "../../../internal/sport-implements/SHOT_BANDS";
@@ -13,6 +16,7 @@ import { SHOT_UNITS } from "../../../internal/sport-implements/SHOT_UNITS";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
 import { createShotArchetype } from "../../../internal/sport-implements/createShotArchetype";
+import { declareShotPart } from "../../../internal/sport-parts/declareShotPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a shot for competition. */
@@ -106,6 +110,33 @@ export namespace AutoMovieArchetypeShot {
       detail,
       SPORT_DRESSES.shot,
     );
+  }
+
+  /** A shot that is one part, metres and kilograms. */
+  export interface IPartParams {
+    /** Whose rules it keeps; `men` when absent. */
+    readonly kind?: Kind;
+    readonly diameter?: PartMeasure;
+    readonly massKg?: PartMeasure;
+    readonly material?: string;
+
+    /** Its color, `#rrggbb`; that of {@link COLORS} when absent. */
+    readonly color?: string;
+
+    /** Surface of the shot in high detail. */
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /**
+   * Declare a shot as one part that rests with its lowest point on `base`.
+   *
+   * `grip` is its centre, as the putting hand holds it, and `top` its highest point.
+   *
+   * @param params The category and the sizes; the diameter is the middle of its rule and the
+   *   mass the least that the rule admits when absent.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareShotPart(params);
   }
 
   /** The names a caller may choose from, by the parameter that takes them. */

@@ -102,10 +102,17 @@ export function couplingRequirements(
             }), Array.from(coupling.coordinates));
         });
     }
-    if (coupling.type === "table" && !coupling.repeats) {
+    if (coupling.type === "table") {
       const tolerance: number = near(coupling.follower);
       return [add("rows", 0, (stretch: IJointStretch): IFault[] =>
-        tableFaults(stretch, coupling.rows, 2, 1, { least: 0, most: 0, tolerance, scale: tolerance > 0 ? tolerance : 1, unit }),
+        tableFaults(
+          stretch,
+          coupling.rows,
+          2,
+          1,
+          { least: 0, most: 0, tolerance, scale: tolerance > 0 ? tolerance : 1, unit: rig.coordinates[coupling.follower]!.unit },
+          coupling.repeats === true,
+        ),
       [coupling.follower, coupling.leader])];
     }
     if (coupling.type !== "latch" && coupling.type !== "loop") {

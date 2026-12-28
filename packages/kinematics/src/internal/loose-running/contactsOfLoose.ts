@@ -42,8 +42,11 @@ export function contactsOfLoose(
   };
   const joined: IContact[] = [];
   const stated: IContact[] = [];
-  for (const [statement, resolved] of staging.statements.entries()) {
-    const { statement: declared, frames, sets } = resolved;
+  for (let statement: number = 0; statement < staging.statements.length; ++statement) {
+    const resolved = staging.statements[statement]!;
+    const declared = resolved.statement;
+    if (declared.type !== "relation" && declared.type !== "meeting") continue;
+    const { frames, sets } = resolved;
     const during: IAutoMovieMotionInterval = statementInterval(
       staging,
       seconds,
@@ -68,7 +71,6 @@ export function contactsOfLoose(
       else stated.push({ ...pair, response: { type: "meets", ...(declared.friction === undefined ? {} : { friction: declared.friction }) } });
       continue;
     }
-    if (declared.type !== "meeting") continue;
 
     const { law } = declared;
     const sides = [declared.a, declared.b].map((side, index) =>
@@ -93,7 +95,7 @@ export function contactsOfLoose(
                   ...(solids === null ? {} : { solids: solidNames(body, link!, solids) }),
                 })),
         );
-        if (![...a!, ...b!].some(moves)) continue;
+        if (!a!.some(moves) && !b!.some(moves)) continue;
         const pair = {
           statement,
           during: {

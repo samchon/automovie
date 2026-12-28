@@ -1,11 +1,13 @@
 import { AutoMovieGeometryMetaball } from "@automovie/geometry";
 import type {
-  IAutoMovieRecoveryMetaball as Artifact,
   IAutoMovieMesh,
-  IAutoMovieRecoveryOptions,
-  IAutoMovieRecoveryResult,
   AutoMovieVector3Tuple as Point,
 } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryMetaball as Artifact,
+  IAutoMovieRecoveryOptions,
+  IAutoMovieRecoveryResult,
+} from "../contracts";
 
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";

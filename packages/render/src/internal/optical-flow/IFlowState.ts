@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 
 import type { createFrameReadings } from "../scene-assembly/createFrameReadings";
+import type { IVertexDeformation } from "../vertex-deformation/IVertexDeformation";
 import type { IFlowTargets } from "./IFlowTargets";
 
 /** What forward flow keeps on the GPU between two seconds. */
@@ -13,6 +14,9 @@ export interface IFlowState {
 
   /** The materials that note vertices, by the deformations they follow. */
   readonly places: Map<string, THREE.ShaderMaterial>;
+
+  /** Per-state vertex deformation identity table keying `places`. */
+  readonly deformationIds: Map<IVertexDeformation, number>;
 
   /** The materials that compare two seconds, for one shown side and for both. */
   readonly pair: {

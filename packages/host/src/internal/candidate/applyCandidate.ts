@@ -13,6 +13,7 @@ import type { AutoMovieHostCandidate } from "../../candidate/AutoMovieHostCandid
 import type { IAutoMovieHostCandidateChange } from "../../candidate/IAutoMovieHostCandidateChange";
 import type { IAutoMovieHostCandidateRate } from "../../candidate/IAutoMovieHostCandidateRate";
 import type { IAutoMovieHostCandidateRecord } from "../../candidate/IAutoMovieHostCandidateRecord";
+import { checkInterruption } from "../command/checkInterruption";
 import { parseJsonFile } from "../file/parseJsonFile";
 import { readErrorCode } from "../file/readErrorCode";
 import { isProductionCheckPathWithin } from "../production/imports/isProductionCheckPathWithin";
@@ -94,6 +95,7 @@ export async function applyCandidate(
     );
     const pending: string = path.join(staging, path.basename(file));
     await writeFile(pending, `${JSON.stringify(record, null, 2)}\n`, "utf8");
+    await checkInterruption(props.signal);
     await rename(pending, file);
     receipt = {
       record: path.relative(root, file).split(path.sep).join("/"),

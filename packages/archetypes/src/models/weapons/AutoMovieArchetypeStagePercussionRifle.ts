@@ -1,11 +1,14 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import type { IPercussionLockSizes } from "../../internal/firearm-geometry/IPercussionLockSizes";
 import { PERCUSSION_LOCK_SIZES } from "../../internal/firearm-geometry/PERCUSSION_LOCK_SIZES";
+import { declarePercussionRiflePart } from "../../internal/firearm-parts/declarePercussionRiflePart";
 import type { IStagePeriodGunBuild } from "../../internal/stage-prop-geometry/IStagePeriodGunBuild";
+import type { IStagePeriodGunPartParams } from "../../internal/stage-prop-geometry/IStagePeriodGunPartParams";
 import type { IStagePeriodGunSizes } from "../../internal/stage-prop-geometry/IStagePeriodGunSizes";
 import { STAGE_PERCUSSION_RIFLE_COLORS } from "../../internal/stage-prop-geometry/STAGE_PERCUSSION_RIFLE_COLORS";
 import { STAGE_PERCUSSION_RIFLE_PROFILE } from "../../internal/stage-prop-geometry/STAGE_PERCUSSION_RIFLE_PROFILE";
@@ -132,5 +135,25 @@ export namespace AutoMovieArchetypeStagePercussionRifle {
 
     /** Whether a cap sits on the nipple; `false` when absent. */
     cap?: boolean;
+  }
+
+  /** What differs from the recorded rifle and from {@link BUILD} and {@link LOCK}. */
+  export interface IPartParams extends IStagePeriodGunPartParams<ILock> {
+    /** Whether a cap sits on the nipple; `false` when absent. */
+    readonly cap?: boolean;
+  }
+
+  /**
+   * Declare an inert percussion rifle along `+Z` from its butt plate, its barrel's line through
+   * the origin.
+   *
+   * It carries every place of {@link Affordance}. The move `cock` draws the hammer back from the
+   * nipple, where it waits until `trigger` lets it go, and `ramrod` draws the rod out over the
+   * muzzle.
+   *
+   * @param params What differs from the recorded rifle.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declarePercussionRiflePart(params);
   }
 }

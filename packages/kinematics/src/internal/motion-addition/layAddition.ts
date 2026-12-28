@@ -1,4 +1,5 @@
 import type {
+  AutoMovieResolvedNumbers,
   IAutoMovieStagedCurve,
   IAutoMovieStagingAdditionWave,
 } from "@automovie/interface";
@@ -123,7 +124,7 @@ export function layAddition(
    * @reference [MIT, Fourier series, time shift](https://ocw.mit.edu/courses/2-161-signal-processing-continuous-and-discrete-fall-2008/3ab918dbe6a0376dbd9216e404fee31b_fourier.pdf#page=12)
    */
   function wave(
-    { sines, phase = 0 }: IAutoMovieStagingAdditionWave,
+    { sines, phase = 0 }: AutoMovieResolvedNumbers<IAutoMovieStagingAdditionWave>,
   ): (
     error: number,
   ) => ReturnType<typeof writeWave> {

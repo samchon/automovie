@@ -34,7 +34,9 @@ import { xmlText } from "./xmlText";
  * (clamped at measure start) and `forward`, keeps `chord` notes at the first
  * note's offset, treats `grace` notes as zero duration, resolves `metronome`
  * and `sound tempo` indications, computes seconds per quarter note, and pads a
- * short opening pickup measure as an anacrusis.
+ * short opening pickup measure as an anacrusis. A measure starts at one tick in all
+ * parts and lasts as long as the part that fills it furthest, or its meter's count
+ * where none does.
  *
  * @reference [music21](https://github.com/cuthbertLab/music21): MusicXML measure, duration and tempo parsing
  *
@@ -108,10 +110,10 @@ export function decodeMusicXmlScore(
   const bars: IScoreBar[] = [];
   let order: number = 0;
 
-  parts.forEach((
+  const readers: readonly MeasureReader[] = parts.map((
     { declaration, measures }: IMusicXmlPart,
     track: number,
-  ): void => {
+  ): MeasureReader => {
     let path: string = `part[${track}]`;
     const tell = (reason: string): void => {
       findings.push({ path, reason });
@@ -124,7 +126,6 @@ export function decodeMusicXmlScore(
     const tied: Map<string, IDraft> = new Map();
     let scale: number | null = null;
     let meter: IScoreMeter | null = null;
-    let start: number = 0;
     const report = (
       kind: IAutoMovieDecodedScore.IUnsupported["kind"],
       tick: number,
@@ -172,11 +173,12 @@ export function decodeMusicXmlScore(
       return found;
     };
 
-    for (const [index, measure] of measures.entries()) {
+    return (index: number, start: number): IReadMeasure | null => {
+      const measure: IXmlElement | undefined = measures[index];
+      if (measure === undefined) return null;
       path = `part[${track}].measure[${index}]`;
       let offset: number = 0;
-      let highest: number = 0;
-      let filled: boolean = false;
+      let extent: number | null = null;
       let chordOnset: number = 0;
       for (const element of measure.children) {
         const tick: number = start + offset;
@@ -221,6 +223,7 @@ export function decodeMusicXmlScore(
           offset = Math.max(offset - ticks(element, "backup"), 0);
         } else if (element.name === "forward") {
           offset += ticks(element, "forward");
+          extent = Math.max(extent ?? 0, offset);
         } else if (element.name === "note") {
           const has = (name: string): boolean =>
             xmlChildren(element, name).length !== 0;
@@ -233,8 +236,7 @@ export function decodeMusicXmlScore(
             chordOnset = offset;
             offset += duration;
           }
-          highest = Math.max(highest, onset + duration);
-          filled = true;
+          extent = Math.max(extent ?? 0, onset + duration);
           if (has("rest")) continue;
 
           const at: number = start + onset;
@@ -338,23 +340,8 @@ export function decodeMusicXmlScore(
               tempo(sound, xmlChildren(sound, "offset").length === 0 ? place : tick);
         } else if (element.name === "sound") tempo(element, tick);
       }
-      const bar: number | null =
-        meter === null
-          ? null
-          : (meter.numerator * 4 * division) / meter.denominator;
-      const length: number = filled ? highest : (bar ?? 0);
-      if (track === 0)
-        bars.push({
-          tick: start,
-          length,
-          name: measure.attributes.number ?? null,
-          beats: meter?.beats ?? null,
-          denominator: meter?.denominator ?? 1,
-          // A short first measure is a pickup (`padAsAnacrusis`).
-          padding: index === 0 && bar !== null && length < bar ? bar - length : 0,
-        });
-      start += length;
-    }
+      return { extent, meter, name: measure.attributes.number ?? null };
+    };
 
     /** A `sound`'s `tempo`, in quarter notes per minute. */
     function tempo(sound: IXmlElement, tick: number): void {
@@ -390,12 +377,51 @@ export function decodeMusicXmlScore(
     }
   });
 
+  const count: number = parts.reduce(
+    (most: number, { measures }: IMusicXmlPart): number =>
+      Math.max(most, measures.length),
+    0,
+  );
+  let start: number = 0;
+  for (let index: number = 0; index < count; ++index) {
+    const tick: number = start;
+    const read: IReadMeasure[] = readers.flatMap(
+      (reader: MeasureReader): IReadMeasure[] => {
+        const one: IReadMeasure | null = reader(index, tick);
+        return one === null ? [] : [one];
+      },
+    );
+    const meter: IScoreMeter | null =
+      read.find(({ meter }: IReadMeasure): boolean => meter !== null)?.meter ??
+      null;
+    const bar: number | null =
+      meter === null
+        ? null
+        : (meter.numerator * 4 * division) / meter.denominator;
+    const extent: number | null = read.reduce(
+      (most: number | null, { extent }: IReadMeasure): number | null =>
+        extent === null ? most : Math.max(most ?? 0, extent),
+      null,
+    );
+    const length: number = extent ?? bar ?? 0;
+    bars.push({
+      tick,
+      length,
+      name: read[0]!.name,
+      beats: meter?.beats ?? null,
+      denominator: meter?.denominator ?? 1,
+      // A short first measure is a pickup (`padAsAnacrusis`).
+      padding: index === 0 && bar !== null && length < bar ? bar - length : 0,
+    });
+    start += length;
+  }
+
   const repeats: IScoreRepeat[] = readMusicXmlRepeats(
     parts,
     (track: number, bar: number, reason: string): void => {
-      unsupported.push({ kind: "repeat", track, tick: bars[bar]?.tick ?? 0, reason });
+      unsupported.push({ kind: "repeat", track, tick: bars[bar]!.tick, reason });
     },
-  ).slice(0, bars.length);
+  );
   const played: { bar: number; pass: number }[] = playScoreBars(
     repeats,
     (bar: number, reason: string): void => {
@@ -482,6 +508,21 @@ const STEPS: Readonly<Record<string, number>> = {
   A: 9,
   B: 11,
 };
+
+/** Reads the measure at an index of one part from a start tick, or null past its last one. */
+type MeasureReader = (index: number, start: number) => IReadMeasure | null;
+
+/** What one part says of the length of a measure. */
+interface IReadMeasure {
+  /** Ticks from its start to the end of its content, or null for one without any. */
+  readonly extent: number | null;
+
+  /** The meter in force, or null before the first one. */
+  readonly meter: IScoreMeter | null;
+
+  /** Its number as written. */
+  readonly name: string | null;
+}
 
 /** A note being read, which grows by the notes tied to it. */
 type IDraft = {

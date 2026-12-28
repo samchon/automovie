@@ -3,9 +3,11 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { SKI_BANDS } from "../../../internal/sport-implements/SKI_BANDS";
 import { SKI_LENGTHS } from "../../../internal/sport-implements/SKI_LENGTHS";
@@ -14,6 +16,7 @@ import { SKI_UNITS } from "../../../internal/sport-implements/SKI_UNITS";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
 import { createSkiArchetype } from "../../../internal/sport-implements/createSkiArchetype";
+import { declareSkiPart } from "../../../internal/sport-parts/declareSkiPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** One alpine ski with its binding, for downhill skiing. */
@@ -183,4 +186,21 @@ export namespace AutoMovieArchetypeSki {
   export const CHOICES = {
     size: kindsOf<Length>(SKI_LENGTHS),
   } as const;
+
+  /** An alpine ski as one part, metres, degrees and kilograms. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Shape | "length" | "thickness", PartMeasure>>> {
+    readonly size?: Length;
+    readonly massKg?: PartMeasure;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare an alpine ski as one part lying along `Z` with its tip toward `-Z`.
+   *
+   * Exposes `stance`, `rest`, `leftEdge`, `rightEdge`, `heelLift` and `bindingRelease`.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareSkiPart(params);
+  }
 }

@@ -29,13 +29,21 @@ export function posedPoint(
 ): IAutoMovieVector3 {
   if ("at" in value) return { x: 0, y: 0, z: 0, ...value.at };
   if ("site" in value) {
-    const site = posed.affordances.find((a) => a.id === value.site);
-    if (!site || !sites.has(value.site))
+    if (!sites.has(value.site))
+      throw new RangeError(`Unprepared site ${value.site}`);
+    const index: number = record.model.affordances.findIndex((a) => a.id === value.site);
+    const site = index >= 0
+      ? (posed.site ? posed.site(index) : posed.affordances[index])
+      : posed.affordances.find((a) => a.id === value.site);
+    if (!site)
       throw new RangeError(`Unprepared site ${value.site}`);
     return siteFrame(site, value).translation;
   }
   if ("part" in value) {
-    const part = posed.parts.find((p) => p.id === value.part);
+    const index: number = record.model.parts.findIndex((p) => p.id === value.part);
+    const part = index >= 0
+      ? (posed.part ? posed.part(index) : posed.parts[index])
+      : posed.parts.find((p) => p.id === value.part);
     if (!part) throw new RangeError(`Unknown part ${value.part}`);
     return (part.transform ?? identity()).translation;
   }

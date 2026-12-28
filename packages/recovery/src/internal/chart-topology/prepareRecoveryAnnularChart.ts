@@ -1,10 +1,12 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieRecoveryAnnularChartPreparation,
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryAnnularChartPreparation,
+  IAutoMovieRecoveryError,
+} from "../contracts";
 
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";

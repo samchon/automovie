@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieStagingAddition,
   IAutoMovieStagingGroup,
   IAutoMovieStagingKeys,
+  IAutoMovieStagingTracks,
 } from "@automovie/interface";
 
 import { declareTracks } from "../../internal/statement/declareTracks";
@@ -107,7 +107,7 @@ export namespace AutoMovieMotionSignal {
 
   /** Numbers that a signal has at its times. */
   export interface IMeasure
-    extends IStart, Pick<IAutoMovieStagingAddition, "ramp"> {
+    extends IStart, Pick<IAutoMovieStagingTracks, "ramp"> {
     /**
      * The signal, in the order of time.
      *

@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -14,6 +15,7 @@ import { STAGE_WORM_BUILD } from "../../../internal/hand-tool-geometry/STAGE_WOR
 import { STAGE_WORM_COLORS } from "../../../internal/hand-tool-geometry/STAGE_WORM_COLORS";
 import { createStageWormArchetype } from "../../../internal/hand-tool-geometry/createStageWormArchetype";
 import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
+import { declareStageWormPart } from "../../../internal/stage-prop-parts/declareStageWormPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** An inert worm of a 6-pdr field gun. */
@@ -112,4 +114,25 @@ export namespace AutoMovieArchetypeStageWorm {
 
   /** The authored colors of an implement whose author states none. */
   export const COLORS: Readonly<Record<Colored, string>> = STAGE_WORM_COLORS;
+
+  /** A size of a part in metres or kilograms, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What a field gun worm is made of as a part. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** What differs from {@link BUILD}. */
+    readonly build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Total mass of the worm and staff, kilograms. */
+    readonly kg?: number;
+  }
+
+  /** Declare a field gun worm standing along `+Y` with `face` and `grip`. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareStageWormPart(params);
+  }
 }

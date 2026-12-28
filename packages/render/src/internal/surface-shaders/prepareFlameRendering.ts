@@ -1,10 +1,10 @@
-import { AutoMovieFilmRenderNode } from "@automovie/film";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderFlamesObject } from "../../scene/lighting/IAutoMovieRenderFlamesObject";
 import type { IAutoMovieRenderPrepareFlamesProps } from "../../scene/lighting/IAutoMovieRenderPrepareFlamesProps";
 import { orderInsideContainers } from "../render-order/orderInsideContainers";
 import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";
+import { flameNodeName } from "../semantic-mask/flameNodeName";
 import { createGlowMaterial } from "./createGlowMaterial";
 import { flameMeshGeometry } from "./flameMeshGeometry";
 
@@ -37,10 +37,7 @@ export function prepareFlameRendering(
   }
 
   function mount(cue: Cue): Mesh | null {
-    const name: string = AutoMovieFilmRenderNode.autoMovieFlameNodeName(
-      cue.node,
-      cue.id,
-    );
+    const name: string = flameNodeName(cue.node, cue.id);
     const known: Mesh | undefined = meshes.get(name);
     if (known) return known;
     const parent: THREE.Object3D | undefined = props.resolveNode(

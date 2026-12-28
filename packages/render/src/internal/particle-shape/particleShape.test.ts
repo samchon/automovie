@@ -1,4 +1,3 @@
-import { AutoMovieFilmParticleProfile } from "@automovie/film";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
@@ -6,6 +5,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieCompiledEffect, IAutoMovieEffectRecipe } from "@automovie/interface";
 
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
+import { PARTICLE_PROFILE } from "../particle-profile/PARTICLE_PROFILE";
 import { createParticleCoverage } from "./createParticleCoverage";
 import { createParticleMaterial } from "./createParticleMaterial";
 import { writeParticleCover } from "./writeParticleCover";
@@ -22,7 +22,7 @@ describe("the shape of a particle in a shader", (): void => {
     function effect(particle: Partial<IAutoMovieEffectRecipe.IParticle>): IAutoMovieCompiledEffect {
       return { id: "leaves", recipe: { motion: {}, particle: { color: "#204060", ...particle } } } as unknown as IAutoMovieCompiledEffect;
     }
-    const plain = createParticleMaterial(effect({}), AutoMovieFilmParticleProfile.DEFAULT, () => undefined);
+    const plain = createParticleMaterial(effect({}), PARTICLE_PROFILE, () => undefined);
     assert.ok(plain instanceof THREE.MeshBasicMaterial);
     assert.deepEqual([plain.transparent, plain.depthWrite, plain.alphaHash, plain.color.getHexString()], [true, false, false, "204060"]);
 
@@ -49,7 +49,7 @@ describe("the shape of a particle in a shader", (): void => {
       [new THREE.MeshNormalMaterial(), THREE.ShaderLib.normal],
       [new THREE.MeshDepthMaterial(), THREE.ShaderLib.depth],
     ] as const) {
-      createParticleCoverage(AutoMovieFilmParticleProfile.DEFAULT).install(material);
+      createParticleCoverage(PARTICLE_PROFILE).install(material);
       const shader = { vertexShader: lib.vertexShader, fragmentShader: lib.fragmentShader, uniforms: {} };
       material.onBeforeCompile(shader as unknown as THREE.WebGLProgramParametersWithUniforms, {} as THREE.WebGLRenderer);
       assert.match(shader.vertexShader, /void main\(\) \{\nvAutomovieParticleAlpha = automovieOpacity;/u);

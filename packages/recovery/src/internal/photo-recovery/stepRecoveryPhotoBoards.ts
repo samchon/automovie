@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieRecoveryMapPose } from "@automovie/interface";
+import type { IAutoMovieRecoveryMapPose } from "../contracts";
 
 import { stepRecoveryMapPose } from "../camera-calibration/stepRecoveryMapPose";
 import type { IRecoveryPhotoBoardState } from "./IRecoveryPhotoBoardState";

@@ -503,3 +503,144 @@ test("preparePlacement reuses prepared around geometry on static orbits and rebu
   assert.ok(ulp);
   assert.ok(leftWReads >= 2, `1-ULP centre reads=${leftWReads}`);
 });
+
+test("preparePlacement caches direct slerp parameters on static key pairs and rebuilds when rotation changes", (): void => {
+  const fixedA: Extract<Placement, { type: "fixed" }> = {
+    type: "fixed",
+    frame: { position: { x: 0, y: 1, z: 4 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  };
+  const fixedB: Extract<Placement, { type: "fixed" }> = {
+    type: "fixed",
+    frame: {
+      position: { x: 6, y: 1, z: 0 },
+      rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
+    },
+  };
+  const directMove: Move = { type: "move", start: 1, end: 3, from: fixedA, to: fixedB };
+  const plan = preparePlacement(directMove, inputs, gate, 10, [10, 14]);
+  assert.ok(plan.success);
+
+  let rightYAngle: number = 90;
+  const rotAt = (deg: number) =>
+    AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(deg);
+  let calls: number = 0;
+  const customPlace: typeof placeCamera = (key) => {
+    const base = placeCamera(key);
+    if (!base) return null;
+    const isRight: boolean = calls++ % 2 === 1;
+    if (!isRight) return base;
+    return { position: base.position, rotation: rotAt(rightYAngle) };
+  };
+
+  // Cold miss + static hits should produce exact shortest-arc slerp angles.
+  const atQuarter = plan.value(sample(11.5, 0), NO_PARENT, customPlace)!;
+  const atHalf = plan.value(sample(12.0, 0), NO_PARENT, customPlace)!;
+  const atThreeQuarter = plan.value(sample(12.5, 0), NO_PARENT, customPlace)!;
+  for (const [cam, expectedDeg] of [
+    [atQuarter, 22.5],
+    [atHalf, 45],
+    [atThreeQuarter, 67.5],
+  ] as const) {
+    const expected = rotAt(expectedDeg);
+    assert.ok(
+      AutoMovieGeometryQuaternion.angleAfterNormalize(cam.rotation, expected) < 1e-12,
+    );
+  }
+
+  // Positive control: changing right endpoint rotation rebuilds slerp and changes orientation.
+  rightYAngle = 150;
+  const rebuilt = plan.value(sample(12.0, 0), NO_PARENT, customPlace)!;
+  assert.ok(
+    AutoMovieGeometryQuaternion.angleAfterNormalize(rebuilt.rotation, rotAt(75)) < 1e-12,
+  );
+  assert.ok(
+    AutoMovieGeometryQuaternion.angleAfterNormalize(rebuilt.rotation, atHalf.rotation) > 0.4,
+  );
+});
+
+test("forProjection lazily binds only queried keys on multi-key tracks and preserves null rejection", (): void => {
+  let gateBindings: number = 0;
+  const keyCount: number = 20;
+  const keyList = Array.from({ length: keyCount }, (_: unknown, i: number) => {
+    const angle: number = (i / (keyCount - 1)) * (Math.PI / 2);
+    const bearing: IAutoMovieVector3 = {
+      x: Math.sin(angle),
+      y: 0,
+      z: Math.cos(angle),
+    };
+    const goal: Extract<Placement, { type: "single" }> = {
+      ...from,
+      get bearing(): IAutoMovieVector3 {
+        ++gateBindings;
+        return bearing;
+      },
+    };
+    return { seconds: i, placement: goal };
+  });
+  const trackPlacement: Extract<Placement, { type: "keys" }> = {
+    type: "keys",
+    keys: keyList,
+  };
+  const plan = preparePlacement(trackPlacement, inputs, gate, 10, [10, 30]);
+  assert.ok(plan.success);
+  assert.equal(gateBindings, keyCount);
+
+  const wideGate: IAutoMovieFilmView.IProjection = {
+    left: -2,
+    right: 2,
+    top: 1,
+    bottom: -1,
+    near: 1,
+    far: 20,
+  };
+  gateBindings = 0;
+  const rebound = plan.value.forProjection(wideGate);
+  assert.ok(rebound);
+  // Only the first key is checked on forProjection to confirm at least one gate exists.
+  assert.equal(gateBindings, 1);
+
+  // Evaluating one frame at t = 20.5 binds only segment keys 10 and 11 (3 total, not 20).
+  const lazyMid = rebound(sample(20.5, 2), NO_PARENT, placeCamera)!;
+  assert.ok(lazyMid);
+  assert.equal(gateBindings, 3);
+  const fresh = preparePlacement(trackPlacement, inputs, wideGate, 10, [10, 30]);
+  assert.ok(fresh.success);
+  const freshMid = fresh.value(sample(20.5, 2), NO_PARENT, placeCamera)!;
+  assert.ok(vclose(lazyMid.position, freshMid.position, 1e-12));
+
+  // Positive control 1: evaluating a different segment binds its two keys on demand.
+  gateBindings = 0;
+  const lazyLate = rebound(sample(25.5, 3), NO_PARENT, placeCamera)!;
+  assert.equal(gateBindings, 2);
+  const freshLate = fresh.value(sample(25.5, 3), NO_PARENT, placeCamera)!;
+  assert.ok(vclose(lazyLate.position, freshLate.position, 1e-12));
+
+  // Positive control 2: when every gate key fails the new projection, forProjection returns null.
+  const narrowPair: Extract<Placement, { type: "pair" }> = {
+    type: "pair",
+    regions: ["body", "body"],
+    points: [{ x: 0.1, y: 0.5 }, { x: 0.9, y: 0.5 }],
+    theta: 3.0,
+    phi: 0,
+    up: { x: 0, y: 1, z: 0 },
+  };
+  const pairMove: Move = {
+    type: "move",
+    start: 1,
+    end: 3,
+    from: narrowPair,
+    to: narrowPair,
+  };
+  const pairPlan = preparePlacement(pairMove, inputs, gate, 10, [10, 14]);
+  assert.ok(pairPlan.success);
+  // A much wider gate increases the angle between rays past pi - theta/2, making all keys fail.
+  const ultraWideGate: IAutoMovieFilmView.IProjection = {
+    left: -10,
+    right: 10,
+    top: 5,
+    bottom: -5,
+    near: 1,
+    far: 20,
+  };
+  assert.equal(pairPlan.value.forProjection(ultraWideGate), null);
+});

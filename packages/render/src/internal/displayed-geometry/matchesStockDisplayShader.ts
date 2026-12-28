@@ -42,30 +42,42 @@ export function matchesStockDisplayShader(
       material.onBeforeCompile === THREE.Material.prototype.onBeforeCompile
     );
   if (material.onBeforeCompile !== compileRenderShaderPatches) return false;
-  const ordered: string[] = patches.map(
-    (patch: IAutoMovieRenderMaterialShaderPatch): string => patch.key,
-  );
-  if (
-    material.customProgramCacheKey() !==
-    patches.map(shaderPatchKey).join("+")
-  )
-    return false;
-  const keys: Set<string> = new Set(ordered);
-  if (keys.size !== patches.length) return false;
-  if (keys.has(DUAL_QUATERNION_SHADER_KEY) !== dual) return false;
-  if (rest && !keys.has(SKIN_REST_SHADER_KEY)) return false;
-  if (sparseMorph && !keys.has(SPARSE_MORPH_SHADER_KEY)) return false;
-  for (const patch of patches) {
-    if (patch === ABSORBING_CHANNEL_PATCH) continue;
-    if (!READABLE_VERTEX_PATCHES.has(patch)) return false;
-    if (
-      purpose === "stock" &&
-      patch.key !== DUAL_QUATERNION_SHADER_KEY &&
-      patch.key !== SKIN_NORMAL_SHADER_KEY &&
-      patch.key !== SKIN_REST_SHADER_KEY &&
-      patch.key !== SPARSE_MORPH_SHADER_KEY
-    )
-      return false;
+  const count: number = patches.length;
+  let expectedCacheKey: string = "";
+  let hasDual: boolean = false;
+  let hasRest: boolean = false;
+  let hasSparseMorph: boolean = false;
+  const seenKeys: Set<string> | null = count > 4 ? new Set<string>() : null;
+  for (let i: number = 0; i < count; ++i) {
+    const patch: IAutoMovieRenderMaterialShaderPatch = patches[i]!;
+    const key: string = patch.key;
+    if (seenKeys !== null) {
+      if (seenKeys.has(key)) return false;
+      seenKeys.add(key);
+    } else {
+      for (let prev: number = 0; prev < i; ++prev)
+        if (patches[prev]!.key === key) return false;
+    }
+    if (key === DUAL_QUATERNION_SHADER_KEY) hasDual = true;
+    else if (key === SKIN_REST_SHADER_KEY) hasRest = true;
+    else if (key === SPARSE_MORPH_SHADER_KEY) hasSparseMorph = true;
+    if (patch !== ABSORBING_CHANNEL_PATCH) {
+      if (!READABLE_VERTEX_PATCHES.has(patch)) return false;
+      if (
+        purpose === "stock" &&
+        key !== DUAL_QUATERNION_SHADER_KEY &&
+        key !== SKIN_NORMAL_SHADER_KEY &&
+        key !== SKIN_REST_SHADER_KEY &&
+        key !== SPARSE_MORPH_SHADER_KEY
+      )
+        return false;
+    }
+    const piece: string = shaderPatchKey(patch);
+    expectedCacheKey = i === 0 ? piece : `${expectedCacheKey}+${piece}`;
   }
+  if (hasDual !== dual) return false;
+  if (rest && !hasRest) return false;
+  if (sparseMorph && !hasSparseMorph) return false;
+  if (material.customProgramCacheKey() !== expectedCacheKey) return false;
   return true;
 }

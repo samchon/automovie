@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryError } from "../contracts";
 
 import type { AutoMovieRecoveryHumanPhoto as Photo } from "../../photo/AutoMovieRecoveryHumanPhoto";
 import type { AutoMovieRecoveryPhotoCalibration as Calibration } from "../../photo/AutoMovieRecoveryPhotoCalibration";
@@ -23,9 +23,7 @@ export function preparePhotoObservation(
     const path: string = `$input.visible[${JSON.stringify(id)}]`;
     if (
       !id.trim() ||
-      !(confidence === null ||
-      (confidence >= 0 &&
-      confidence <= 1))
+      (confidence !== null && (confidence < 0 || confidence > 1))
     ) {
       errors.push(
         recoveryFinding(

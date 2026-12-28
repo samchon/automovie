@@ -1,4 +1,10 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
+} from "@automovie/interface";
+
+import { declareShoppingTrolleyPart } from "../../../internal/part-templates/land/declareShoppingTrolleyPart";
 
 import { createShoppingTrolleyArchetype } from "../../../internal/wheeled-carriages/createShoppingTrolleyArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
@@ -75,4 +81,46 @@ export namespace AutoMovieArchetypeShoppingTrolley {
     gripDiameter: 0.03,
     mass: 23,
   } as const;
+
+  /** How many wires cross a trolley's basket in each direction. */
+  export interface IWires {
+    /**
+     * Wires side by side across the width.
+     *
+     * @type uint32
+     * @minimum 2
+     */
+    readonly across: number;
+
+    /**
+     * Wires side by side along the length.
+     *
+     * @type uint32
+     * @minimum 2
+     */
+    readonly along: number;
+
+    /**
+     * Wires up the sides, counting the floor's edge wire.
+     *
+     * @type uint32
+     * @minimum 2
+     */
+    readonly up: number;
+  }
+
+  /** Parameters of a shopping trolley's part: its castors, wires, colors and stated sizes. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>> {
+    readonly castor?: AutoMovieArchetypeCart.IParams["castor"];
+    readonly rearCastors?: AutoMovieArchetypeCart.IParams["rearCastors"];
+    readonly wires?: Partial<IWires>;
+    readonly colors?: Readonly<Partial<Record<AutoMovieArchetypeCart.Colored, string>>>;
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /** Declare a shopping trolley as a part with rolling castors, push-bar grips and basket floor. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareShoppingTrolleyPart(params);
+  }
 }

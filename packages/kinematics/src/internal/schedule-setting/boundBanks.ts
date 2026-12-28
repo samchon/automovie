@@ -6,6 +6,7 @@ import type {
 
 import type { AutoMovieKinematicsPathPlaying } from "../../services/AutoMovieKinematicsPathPlaying";
 import type { IPasses } from "../leg-solving/IPasses";
+import type { IPlayedWay } from "../way-playing/IPlayedWay";
 import type { IWay } from "../way-playing/IWay";
 import { playWay } from "../way-playing/playWay";
 import { rollLimit } from "../way-playing/rollLimit";
@@ -30,6 +31,14 @@ export function boundBanks(props: {
   readonly staging: IAutoMovieResolvedStaging;
   readonly seconds: Float64Array;
   readonly ways: readonly IWay[];
+  readonly played?: Map<
+    number,
+    {
+      readonly way: IWay;
+      readonly played: IPlayedWay;
+      readonly findings: readonly IPasses.IFinding[];
+    }
+  >;
 }): readonly IAskedDuration[] {
   const { passes, staging, seconds, ways } = props;
   const { time: tolerance } = staging.staging.tolerance;
@@ -42,6 +51,7 @@ export function boundBanks(props: {
     const most: number = limit.limit.value;
 
     const heard: IBanked[] = [];
+    const findings: IPasses.IFinding[] = [];
     const played = playWay({
       passes: {
         layWay: (unit, asked) => passes.layWay(`${unit}/bank`, asked),
@@ -54,12 +64,16 @@ export function boundBanks(props: {
           return answer;
         },
         // Whatever is wrong with the way is told where it is played for good.
-        tell: () => {},
+        tell: (finding) => {
+          if (props.played !== undefined) findings.push(finding);
+        },
       },
       staging,
       way,
       seconds,
     });
+    if (played.success && props.played !== undefined)
+      props.played.set(way.statement, { way, played: played.value, findings });
     const now: IBanked | undefined = played.success ? heard.at(-1) : undefined;
     if (now === undefined) return [];
     if (!("type" in now.bank))

@@ -19,7 +19,7 @@ const KINDS: readonly (readonly IMeasureReader["type"][])[] = [
  * The order is fixed, so an answer never depends on how fast something was.
  */
 export function costMeasure(reader: IMeasureReader): number {
-  return reader.type === "rate"
-    ? costMeasure(reader.of)
-    : 1 + KINDS.findIndex((kinds) => kinds.includes(reader.type));
+  let current: IMeasureReader = reader;
+  while (current.type === "rate") current = current.of;
+  return 1 + KINDS.findIndex((kinds) => kinds.includes(current.type));
 }

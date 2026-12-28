@@ -5,11 +5,13 @@ import {
   type IAutoMovieConstraintError,
   type IAutoMovieDeriveSoundPropagation,
   type IAutoMovieDialogueActivityRange,
+  type IAutoMovieDialogueLipSync,
   type IAutoMovieDialogueVisemeCompilation,
   type IAutoMovieJoinDialogueVisemes,
   type IAutoMovieLoudnessMeter,
   type IAutoMovieMasterProductionSound,
   type IAutoMovieMeasureLipSyncLag,
+  type IAutoMovieMixFilmSound,
   type IAutoMovieProductionPhonemesToVisemes,
   type IAutoMovieProductionSoundRaster,
   type IAutoMovieProductionViseme,
@@ -18,10 +20,19 @@ import {
   type IAutoMovieResolvedRig,
   type IAutoMovieResult,
   type IAutoMovieSoundLayout,
+  type IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
 
 import { joinDialogueVisemes as joinDialogueVisemesInternal } from "../internal/dialogue-visemes/joinDialogueVisemes";
 import { phonemesToVisemes as phonemesToVisemesInternal } from "../internal/dialogue-visemes/phonemesToVisemes";
+import type { IFilmRecordingList } from "../internal/film-sound/IFilmRecordingList";
+import type { IFilmRecordings } from "../internal/film-sound/IFilmRecordings";
+import type { IMeasureDialogueLipSyncProps as IMeasureDialogueLipSyncPropsInternal } from "../internal/film-sound/IMeasureDialogueLipSyncProps";
+import type { IMixFilmProps as IMixFilmPropsInternal } from "../internal/film-sound/IMixFilmProps";
+import type { IMixedFilm as IMixedFilmInternal } from "../internal/film-sound/IMixedFilm";
+import { listFilmRecordings as listFilmRecordingsInternal } from "../internal/film-sound/listFilmRecordings";
+import { measureDialogueLipSync as measureDialogueLipSyncInternal } from "../internal/film-sound/measureDialogueLipSync";
+import { mixFilm as mixFilmInternal } from "../internal/film-sound/mixFilm";
 import { applyInteriorAcousticResponse as applyInteriorAcousticResponseInternal } from "../internal/interior-acoustics/applyInteriorAcousticResponse";
 import { lipSyncWindowFrames as lipSyncWindowFramesInternal } from "../internal/lip-sync/lipSyncWindowFrames";
 import { measureLipSyncLag as measureLipSyncLagInternal } from "../internal/lip-sync/measureLipSyncLag";
@@ -231,4 +242,89 @@ export namespace AutoMovieFilmSound {
   ): IAutoMovieLoudnessMeter {
     return createLoudnessMeterInternal(channels, sampleRate);
   }
+
+  /**
+   * Lists the recordings that a film's sound list and its events name, each once.
+   *
+   * Read and decode them at `sampleRate` for {@link mixFilm}. A line or cue that repeats an
+   * id is not heard, so its files are not listed.
+   *
+   * @param props The sound list and its events, as `mixFilm` takes them.
+   */
+  export function listRecordings(
+    props: Pick<IAutoMovieMixFilmSound.IProps, "sound" | "events" | "eventPreparation">,
+  ): IRecordingList {
+    return listFilmRecordingsInternal(props);
+  }
+
+  /** The recordings that a film's soundtrack needs. */
+  export type IRecordingList = IFilmRecordingList;
+
+  /** The entries of a list of recordings. */
+  export namespace IRecordingList {
+    /** A line that needs its recording. */
+    export type ILine = IFilmRecordingList.ILine;
+
+    /** An asset that a cue or event plays. */
+    export type IAsset = IFilmRecordingList.IAsset;
+  }
+
+  /**
+   * Plans, mixes and masters a film's soundtrack from decoded recordings.
+   *
+   * Each line is placed over its speech span. Speech past the film's end is cut there. A
+   * line or cue that repeats an id, and all that has no recording, is left out. An error
+   * beside the mix names each of these, after what the readers found of the same recording.
+   * A named speaker without an actor is a warning.
+   *
+   * @param props The sound list, film clock, recordings, and optional loudness and events.
+   * @returns The plan, the samples of the master, its measures and the adopted lines.
+   */
+  export function mixFilm(
+    props: IMixFilmProps,
+  ): IAutoMovieResult<
+    IMixedFilm,
+    IAutoMovieVideoEncodingError | IAutoMovieConstraintError
+  > {
+    return mixFilmInternal(props);
+  }
+
+  /** A film's sound list on its clock, with the recordings it names. */
+  export type IMixFilmProps = IMixFilmPropsInternal;
+
+  /** Decoded recordings, each with the findings of its reader. */
+  export type IRecordings = IFilmRecordings;
+
+  /** The recordings of lines and assets. */
+  export namespace IRecordings {
+    /** The recording of a line. */
+    export type ILine = IFilmRecordings.ILine;
+
+    /** The recording of a cue or an event. */
+    export type IAsset = IFilmRecordings.IAsset;
+  }
+
+  /** The mastered soundtrack before it is stored in a file. */
+  export type IMixedFilm = IMixedFilmInternal;
+
+  /**
+   * Measures the lip-sync of adopted dialogue against the bodies as they were drawn.
+   *
+   * How far each speaking body stands in its open sound is compared with the speech levels in
+   * a window widened by `ceil(0.25 * fps)` frames on each side. A frame without the body is
+   * left out and counted. An unbound speaker, and an actor that no drawn frame shows with
+   * that sound, are told as unmeasured.
+   *
+   * @param props The adopted lines, bindings, film clock and what was drawn.
+   * @returns One entry per line and actor in list order, and one without an actor for a line
+   *   nobody is bound to.
+   */
+  export function measureDialogueLipSync(
+    props: IMeasureDialogueLipSyncProps,
+  ): IAutoMovieDialogueLipSync[] {
+    return measureDialogueLipSyncInternal(props);
+  }
+
+  /** What measuring the lip-sync of adopted dialogue reads. */
+  export type IMeasureDialogueLipSyncProps = IMeasureDialogueLipSyncPropsInternal;
 }

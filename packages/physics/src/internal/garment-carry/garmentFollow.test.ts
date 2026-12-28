@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import type { GarmentFollow } from "./GarmentFollow";
+import { boxGarmentSheet } from "./boxGarmentSheet";
 import { prepareGarmentFollow } from "./prepareGarmentFollow";
 
 /** Six equal triangles around the origin, outward along `+Z`. */
@@ -121,5 +122,22 @@ describe("garment follow", () => {
     });
     assert.ok(flat.success);
     assert.ok(!flat.value([0.2, 0, 0.1]).success);
+  });
+
+  it("boxGarmentSheet.face reads each vertex coordinate once with no redundant passes (W56)", () => {
+    const raw: number[] = [1, -2, 3, -4, 5, 0.5, 2, 1, -6];
+    let posReads: number = 0;
+    const tracked: number[] = new Proxy(raw, {
+      get(target, prop, receiver) {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) ++posReads;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const entry = boxGarmentSheet.face([0, 1, 2], tracked, 0);
+    assert.deepEqual(entry.low, [-4, -2, -6]);
+    assert.deepEqual(entry.high, [2, 5, 3]);
+    assert.deepEqual(entry.centre, [-1, 1.5, -1.5]);
+    // Direct scalar reads touch each of the 9 coordinates once (old low+high .map read all 9 twice = 18).
+    assert.equal(posReads, 9, `expected 9 coordinate reads, got ${posReads}`);
   });
 });

@@ -1,0 +1,29 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
+/**
+ * Certified upper bound on how far a circumscribed regular prism of `sides`
+ * flat faces stands out of a cylinder of `radius` metres.
+ *
+ * Uses `1 / cos(theta) - 1 = 2 * sin^2(theta / 2) / cos(theta)` to eliminate
+ * catastrophic cancellation at large `sides`, and takes the maximum with the
+ * exact `outer - radius` overhang of the outward-rounded prism radius built by
+ * {@link encloseCylinder}.
+ */
+export function cylinderSpread(radius: number, sides: number): number {
+  if (radius === 0) return 0;
+  const angle: number = Math.PI / sides;
+  const cosine: number = AutoMovieGeometryMath.adjacentFloat64(
+    AutoMovieGeometryMath.cos(angle),
+    false,
+  );
+  const sine: number = AutoMovieGeometryMath.sin(angle / 2);
+  const outer: number = AutoMovieGeometryMath.adjacentFloat64(
+    radius / cosine,
+    true,
+  );
+  const analytic: number = AutoMovieGeometryMath.adjacentFloat64(
+    (radius * (2 * sine * sine)) / cosine,
+    true,
+  );
+  return Math.max(outer - radius, analytic);
+}

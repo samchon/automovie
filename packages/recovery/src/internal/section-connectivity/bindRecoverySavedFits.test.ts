@@ -3,12 +3,14 @@ import { describe, test } from "vitest";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieCubicBezierCurve64,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryOrderedCuts,
   IAutoMovieRecoveryOrderedLineage,
   IAutoMovieRecoverySavedCurveBinding,
   IAutoMovieRecoverySectionsInput,
   IAutoMovieRecoverySourceLineage,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { observeRecoverySections } from "../mesh-observations/observeRecoverySections";
 import { bindRecoverySavedFits } from "./bindRecoverySavedFits";

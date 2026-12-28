@@ -36,6 +36,8 @@ export function createStore(props: AutoMovieCompiler.IProps): IStore {
     ...(identity && { codeVersion: (entry: string): string => identity(entry).compilerDigest }),
     queries: new Map(),
     handles: new WeakSet(),
+    verifiedPlain: new WeakMap(),
+    immutable: new WeakSet(),
     records: new Map(),
     beside: new Map(),
     kept: new Map(),

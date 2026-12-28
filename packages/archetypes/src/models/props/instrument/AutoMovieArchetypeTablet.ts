@@ -2,10 +2,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareTabletPart } from "../../../internal/device-forms/declareTabletPart";
 import { HANDHELD_DEVICE_UNITS } from "../../../internal/handheld-electronics/HANDHELD_DEVICE_UNITS";
 import { TABLET_BUILD } from "../../../internal/handheld-electronics/TABLET_BUILD";
 import { TABLET_COLORS } from "../../../internal/handheld-electronics/TABLET_COLORS";
@@ -45,6 +47,31 @@ export namespace AutoMovieArchetypeTablet {
       detail,
       FITTING_DETAILS.tablet,
     );
+  }
+
+  /**
+   * An upright tablet as a composable part, at the sizes and the mass of a catalogue model
+   * where the author states no other.
+   *
+   * The power key is the control `topButton`. It stands out by its stroke and goes down flush.
+   * A tablet of the author's own sizes weighs by its matter unless `kg` states its mass.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareTabletPart(params, MODELS, { ...BUILD, ...params.build });
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from a catalogue model and from {@link BUILD}. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** The catalogue model; `wifi` when absent. */
+    readonly model?: Model;
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** Mass of the whole tablet, kilograms. */
+    readonly kg?: number;
   }
 
   /* The parameters and affordance identifiers of {@link AutoMovieArchetypeTablet}. */

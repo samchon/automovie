@@ -7,20 +7,18 @@ import type {
   IAutoMovieRigLink,
   IAutoMovieStagedBody,
   IAutoMovieStagedBound,
-  IAutoMovieStagedCurve,
-  IAutoMovieStagedMotion,
   IAutoMovieStagedSample,
   IAutoMovieStagedSampleBody,
 } from "@automovie/interface";
 import {
   AutoMovieKinematicsMotionBounding,
   AutoMovieKinematicsMotionPlaying,
+  AutoMovieKinematicsStagedSampling,
 } from "@automovie/kinematics";
 
 import type { IFilmResult } from "../binding/IFilmResult";
 import { filmFinding } from "../diagnostics/filmFinding";
 import { refuse } from "../diagnostics/refuse";
-import { bodySpeed } from "../staged/bodySpeed";
 import { fastestLink } from "../staged/fastestLink";
 import { looseSpeed } from "../staged/looseSpeed";
 import { stillSpans } from "../staged/stillSpans";
@@ -65,16 +63,31 @@ export function measureStagedAttention(
   for (const [i, hold] of holds.entries()) if (hold.start >= hold.end)
     return refuse("film.attention", "clock", ["holds", i], { ...hold }, "A finite intentional hold",
       "This hold has no positive duration.", "Supply increasing film seconds for the hold.");
-  const prepared: ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare> = AutoMovieKinematicsMotionPlaying.prepare(
-    { motion },
-  );
-  if (!prepared.success) return refuse("film.attention", "service", ["motion"], motion.staging,
-    prepared.errors[0]!.expected, prepared.errors[0]!.reason, prepared.errors[0]!.fix);
-  const { value: player } = prepared;
-
   const bodyIndexById: Map<string, number> = new Map();
   for (let i: number = 0; i < motion.bodies.length; ++i)
     bodyIndexById.set(motion.bodies[i]!.id, i);
+
+  // Restrict the motion player to the bodies named in `subjects` so bystanders
+  // outside the attention query are never evaluated.
+  const requestedIndices: number[] = [];
+  const requestedSet: Set<number> = new Set();
+  for (const subject of subjects) {
+    const number: number | undefined = bodyIndexById.get(subject);
+    if (number !== undefined && !requestedSet.has(number)) {
+      requestedSet.add(number);
+      requestedIndices.push(number);
+    }
+  }
+  const prepared: ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare> =
+    AutoMovieKinematicsMotionPlaying.prepare({
+      motion,
+      ...(requestedIndices.length < motion.bodies.length
+        ? { bodies: Int32Array.from(requestedIndices) }
+        : {}),
+    });
+  if (!prepared.success) return refuse("film.attention", "service", ["motion"], motion.staging,
+    prepared.errors[0]!.expected, prepared.errors[0]!.reason, prepared.errors[0]!.fix);
+  const { value: player } = prepared;
 
   const errors: IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>[] = [];
   const spans: IAutoMovieCompilerFilm.IAttentionSpan[] = [];
@@ -184,7 +197,14 @@ export function measureStagedAttention(
     for (const part of present) {
       for (const free of outside(part, subjectHolds)) {
         if (free.end - free.start < shortest) continue;
-        if (isBodyStillOn(motion, body, free.start, free.end)) {
+        if (
+          AutoMovieKinematicsStagedSampling.isBodyStillOn(
+            motion,
+            body,
+            free.start,
+            free.end,
+          )
+        ) {
           freeTasks.push({ free, staticStill: true, speeds: null });
           continue;
         }
@@ -249,8 +269,11 @@ export function measureStagedAttention(
           target.speeds[target.sampleIndex] = Infinity;
         } else {
           let speed: number =
-            bodySpeed(task.body.rig, state, task.linksById) ??
-            fastestLink(state.velocities!, task.size);
+            AutoMovieKinematicsStagedSampling.bodySpeed(
+              task.body.rig,
+              state,
+              task.linksById,
+            ) ?? fastestLink(state.velocities!, task.size);
           if (state.looseSpeeds !== undefined && state.looseSpeeds !== null) {
             for (let l: number = 0; l < state.looseSpeeds.length; ++l) {
               const ls: number = looseSpeed(state.looseSpeeds[l]!);
@@ -372,105 +395,6 @@ interface ISampleTarget {
   readonly taskIndex: number;
   readonly speeds: Float64Array;
   readonly sampleIndex: number;
-}
-
-/**
- * Prove whether a compiled body has identically zero link and loose-part
- * velocity throughout `[start, end]` from its polynomial curve segments alone.
- */
-function isBodyStillOn(
-  motion: IAutoMovieStagedMotion,
-  body: IAutoMovieStagedBody,
-  start: number,
-  end: number,
-): boolean {
-  if (body.placements.length === 0) return false;
-  for (let i: number = 0; i < body.loose.length; ++i) {
-    const loose = body.loose[i]!;
-    if (loose.interval.end >= start && loose.interval.start <= end)
-      return false;
-  }
-  if (body.parted !== undefined) {
-    for (let i: number = 0; i < body.parted.length; ++i) {
-      const interval: IAutoMovieMotionInterval = body.parted[i]!.interval;
-      if (interval.end >= start && interval.start <= end) return false;
-    }
-  }
-  if (body.opened !== undefined) {
-    for (let i: number = 0; i < body.opened.length; ++i) {
-      const s: number = body.opened[i]!.second;
-      if (s >= start && s <= end) return false;
-    }
-  }
-  for (let i: number = 0; i < body.placements.length; ++i) {
-    const placement = body.placements[i]!;
-    if (placement.interval.end < start || placement.interval.start > end)
-      continue;
-    if (placement.type !== "free") return false;
-    const placeCurve: IAutoMovieStagedCurve | undefined =
-      motion.curves[placement.place];
-    const attitudeCurve: IAutoMovieStagedCurve | undefined =
-      motion.curves[placement.attitude];
-    if (
-      placeCurve === undefined ||
-      attitudeCurve === undefined ||
-      !isCurveStillOn(placeCurve, start, end) ||
-      !isCurveStillOn(attitudeCurve, start, end)
-    )
-      return false;
-  }
-  for (let i: number = 0; i < body.coordinates.length; ++i) {
-    const curveIndex: number = body.coordinates[i]!;
-    if (curveIndex < 0) continue;
-    const curve: IAutoMovieStagedCurve | undefined = motion.curves[curveIndex];
-    if (curve === undefined || !isCurveStillOn(curve, start, end)) return false;
-  }
-  return true;
-}
-
-/** True when every cubic piece of `curve` touching `[start, end]` has zero derivative. */
-function isCurveStillOn(
-  curve: IAutoMovieStagedCurve,
-  start: number,
-  end: number,
-): boolean {
-  const { times, coefficients, width, repeats } = curve;
-  const pieces: number = times.length - 1;
-  if (pieces <= 0) return true;
-  let firstPiece: number = 0;
-  let lastPiece: number = pieces - 1;
-  if (repeats === undefined) {
-    if (end < times[0]! || start > times[pieces]!) return true;
-    firstPiece = findCurvePiece(times, start);
-    if (firstPiece > 0 && times[firstPiece] === start) --firstPiece;
-    lastPiece = findCurvePiece(times, end);
-  }
-  for (let piece: number = firstPiece; piece <= lastPiece; ++piece) {
-    for (let c: number = 0; c < width; ++c) {
-      const base: number = 4 * (width * piece + c);
-      if (
-        coefficients[base + 1] !== 0 ||
-        coefficients[base + 2] !== 0 ||
-        coefficients[base + 3] !== 0
-      )
-        return false;
-    }
-  }
-  return true;
-}
-
-function findCurvePiece(times: Float64Array, second: number): number {
-  const pieces: number = times.length - 1;
-  if (second <= times[0]!) return 0;
-  if (second >= times[pieces]!) return pieces - 1;
-  let lo: number = 0;
-  let hi: number = pieces;
-  while (hi - lo > 1) {
-    const mid: number = (lo + hi) >> 1;
-    if (times[mid]! <= second) lo = mid;
-    else hi = mid;
-  }
-  return lo;
 }
 
 /** The parts of an interval that no hold covers. */

@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { COIN_BUILD } from "../../../internal/coin/COIN_BUILD";
@@ -11,6 +12,7 @@ import { COIN_DRESS } from "../../../internal/coin/COIN_DRESS";
 import { COIN_UNITS } from "../../../internal/coin/COIN_UNITS";
 import { createCoinArchetype } from "../../../internal/coin/createCoinArchetype";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareCoinPart } from "../../../internal/table-prop-parts/declareCoinPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a coin that is flipped, palmed or paid. */
@@ -30,6 +32,40 @@ export namespace AutoMovieArchetypeCoin {
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
     const { detail, ...own } = params;
     return dressModel(createCoinArchetype(own, seed), detail, COIN_DRESS);
+  }
+
+  /**
+   * The coin as a composable part, the reference coin where the author states no other.
+   *
+   * It lies as {@link create} lays it and has the same places. Its port `top` carries the next
+   * coin of a stack. An issued coin's mass holds for its own sizes, and any other coin weighs
+   * as brass unless `kg` states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareCoinPart(
+      params,
+      params.model === undefined ? REFERENCE : STANDARDS[params.model],
+      { ...BUILD, ...params.build },
+    );
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from the chosen coin, metres. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** An issued coin of {@link STANDARDS}; the estimated {@link REFERENCE} when absent. */
+    readonly model?: keyof typeof STANDARDS;
+
+    /** How the coin is struck, over {@link BUILD}. */
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** Mass of the coin, kilograms. */
+    readonly kg?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /**

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { chooseMotionKeys } from "./chooseMotionKeys";
 import { selectMotionKeys } from "./selectMotionKeys";
 
 /** Select keys for a value of one pose number, and list the solved poses. */
@@ -103,5 +104,41 @@ describe("selectMotionKeys", (): void => {
     assert.ok(before.pose < 4.4 && after.pose >= 4.4, `${before.pose} to ${after.pose}`);
     assert.ok(after.pose - before.pose < 1, `${before.pose} to ${after.pose}`);
     for (const [i, { pose, value }] of keys.entries()) assert.equal(value, i < open ? 0 : 3, `key at ${pose}`);
+  });
+
+  test("chooseMotionKeys caches span farthest-pose scans across ahead prefetches", (): void => {
+    const raw: number[] = range(129, (i: number): number => 2 * Math.sin(i / 20));
+    const backing: Float64Array[] = raw.map((one: number): Float64Array => Float64Array.of(one));
+    let poseReads: number = 0;
+    const tracked: Float64Array[] = [];
+    for (let i: number = 0; i < backing.length; ++i) {
+      const entry: Float64Array = backing[i]!;
+      Object.defineProperty(tracked, i, {
+        enumerable: true,
+        get(): Float64Array {
+          ++poseReads;
+          return entry;
+        },
+      });
+    }
+    const valueOf = (x: number): number => Math.max(0, x - 0.5) * Math.max(0, x - 0.5);
+    const miss = (from: number, to: number, share: number, value: number): number =>
+      Math.abs(value - from - share * (to - from));
+    const keys: { pose: number; value: number }[] = [];
+    const gen = chooseMotionKeys(tracked, miss, 0.02, (key) => keys.push(key));
+    let step = gen.next();
+    while (step.done !== true) {
+      // Mirror solveMotionKeys prefetch: consume up to 16 ahead candidates per yielded ask.
+      let seen: number = 0;
+      for (const _candidate of step.value.ahead()) {
+        if (++seen >= 16) break;
+      }
+      step = gen.next(valueOf(between(raw, step.value.pose)));
+    }
+    const reference = select(raw, valueOf, 0.02).keys;
+    assert.deepEqual(keys, reference);
+    // Old ahead() re-ran farthest() twice per open span on every yielded ask (> 4,000 reads);
+    // caching firstLooks on each open span keeps total pose reads under 1,200.
+    assert.ok(poseReads <= 1200, `expected <= 1200 poses[i] reads, got ${poseReads}`);
   });
 });

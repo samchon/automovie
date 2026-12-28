@@ -45,7 +45,7 @@ describe("Sitting down and rising from a seat", (): void => {
 
     const stopped = AutoMovieMotionSeat.sit({
       id: "sits", body: "a", from: STAGE_START, on: onPart("stool", "top"),
-      seconds: 1.4, until: { ...STAGE_START, offset: 0.6 },
+      seconds: { lowers: 0.77, sits: 0.63 }, until: { ...STAGE_START, offset: 0.6 },
     });
     const footing = stopped.statements.find(({ id }) => id === "footing");
     assert.ok(footing?.type === "group");
@@ -97,8 +97,8 @@ describe("Sitting down and rising from a seat", (): void => {
     const played = playActs({
       bodies: [GROUND, body, stool],
       statements: [
-        AutoMovieMotionSeat.sit({ id: "sits", from: STAGE_START, until: { type: "instant", id: "rises/begin" }, body: "a", on: onPart("stool", "top"), seconds: 1.2, leans: 0.08 }),
-        AutoMovieMotionSeat.rise({ id: "rises", from: { type: "instant", id: "sits/end" }, body: "a", on: onPart("stool", "top"), seconds: 1.0, leans: 0.08 }),
+        AutoMovieMotionSeat.sit({ id: "sits", from: STAGE_START, until: { type: "instant", id: "rises/begin" }, body: "a", on: onPart("stool", "top"), seconds: { lowers: 0.66, sits: 0.54 }, leans: 0.08 }),
+        AutoMovieMotionSeat.rise({ id: "rises", from: { type: "instant", id: "sits/end" }, body: "a", on: onPart("stool", "top"), seconds: { gathers: 0.35, rises: 0.3, stands: 0.35 }, gatherLean: 0.43, riseLean: 0.1 }),
       ],
     });
     assertNear(played.second("sits/lowers"), 0.55 * 1.2, "sits lowers");
@@ -112,14 +112,21 @@ describe("Sitting down and rising from a seat", (): void => {
     assertNear(distanceOf(played.frame("a", null, 1.2, "left").position, played.frame("a", null, 1.2).position), 0, "it rises from where it sat", 0.005);
   });
 
-  test("a person who is stopped on the way to a seat does not rest on it", (): void => {
-    const body = placeAthlete("a", "f-average", "floor");
-    const stool = placeBox({ id: "stool", half: { x: 0.25, y: 0.22, z: 0.25 }, mass: null, at: { x: 0, y: 0.22, z: -0.3 } });
+  /** A sitter who is called off so many seconds after the begin. */
+  const calledOff = (cut: number): Parameters<typeof playActs>[0] => ({
+    seconds: 1.6,
+    bodies: [
+      GROUND, placeAthlete("a", "f-average", "floor"),
+      placeBox({ id: "stool", half: { x: 0.25, y: 0.22, z: 0.25 }, mass: null, at: { x: 0, y: 0.22, z: -0.3 } }),
+    ],
+    statements: [AutoMovieMotionSeat.sit({ id: "sits", from: STAGE_START, until: { ...STAGE_START, offset: cut }, body: "a", on: onPart("stool", "top"), seconds: { lowers: 0.77, sits: 0.63 } })],
+  });
+
+  // At 0.2 s the weight is still well over the feet. At 0.6 s it is 5 mm before the rear of the
+  // heels and goes back, but the way there is balanced until `lowers`, so the feet still bear it.
+  test.each([0.2, 0.6])("a person who is stopped at %d s on the way to a seat does not rest on it", (cut): void => {
     const previous = poses;
-    const played = playActs({
-      seconds: 1.6, bodies: [GROUND, body, stool],
-      statements: [AutoMovieMotionSeat.sit({ id: "sits", from: STAGE_START, until: { ...STAGE_START, offset: 0.6 }, body: "a", on: onPart("stool", "top"), seconds: 1.4 })],
-    }, ({ motion, reader }) => {
+    const played = playActs(calledOff(cut), ({ motion, reader }) => {
       // Keep the two sides of the cut separate from the first interval after it.
       // The first violated limit need not name all of the held feet.
       const index = motion.bodies.findIndex(({ id }) => id === "a");
@@ -129,15 +136,15 @@ describe("Sitting down and rising from a seat", (): void => {
         const sample = reader.read({ second, side, rates: true }).bodies[index];
         return sample?.type === "present" ? sample : null;
       };
-      const left = read(0.6, "left");
-      const right = read(0.6, "right");
+      const left = read(cut, "left");
+      const right = read(cut, "right");
       const feet = mover.rig.coordinates.flatMap(({ of, axis }, i) => {
         if (axis !== "flexion" || !/^(left|right)(Foot|Toes)$/u.test(of)) return [];
-        const second = motion.curves[mover.coordinates[i]!]?.times.find(time => time > 0.6);
+        const second = motion.curves[mover.coordinates[i]!]?.times.find(time => time > cut);
         if (second === undefined) return [];
         const end = read(second, "left");
         const required = right?.rates && end?.rates
-          ? minimumAcceleration(second - 0.6, right.values[i]!, end.values[i]!, right.rates[i]!, end.rates[i]!)
+          ? minimumAcceleration(second - cut, right.values[i]!, end.values[i]!, right.rates[i]!, end.rates[i]!)
           : null;
         return [{
           of, second, required,
@@ -145,7 +152,7 @@ describe("Sitting down and rising from a seat", (): void => {
           rates: [left?.rates?.[i], right?.rates?.[i], end?.rates?.[i]],
         }];
       });
-      return JSON.stringify({ cancellation: 0.6, feet });
+      return JSON.stringify({ cancellation: cut, feet });
     });
     const solved = poses;
     assert.ok(solved > previous, "the stop required a pose solve");
@@ -159,8 +166,8 @@ describe("Sitting down and rising from a seat", (): void => {
         values: sample.values, rates: sample.rates, frame: played.pose("a", reading),
       };
     };
-    const before = read(0.6, "left");
-    const after = read(0.6, "right");
+    const before = read(cut, "left");
+    const after = read(cut, "right");
     assert.ok(before.speeds.some((v) => Math.abs(v) > 1e-8), "sitting down had already begun");
     before.root.forEach((value, i) => assertNear(after.root[i]!, value, `root position ${i} at cancellation`, 1e-8));
     before.speeds.forEach((value, i) => assertNear(after.speeds[i]!, value, `speed ${i} at cancellation`, 1e-8));
@@ -170,7 +177,7 @@ describe("Sitting down and rising from a seat", (): void => {
     const sites = ["leftHeel", "leftToePads", "rightHeel", "rightToePads"].map((site) =>
       ({ site, start: initial(site).position }));
     for (const [second, side, frame] of [
-      [0.6, "left", before.frame], [0.6, "right", after.frame],
+      [cut, "left", before.frame], [cut, "right", after.frame],
       [1, "right", played.pose("a", 1)], [1.4, "left", played.pose("a", 1.4, "left")],
     ] as const) {
       for (const { site, start } of sites) {
@@ -192,14 +199,14 @@ describe("Sitting down and rising from a seat", (): void => {
       const limit = joint.motion.axes.find(({ id }) => id === "flexion")?.acceleration;
       assert.ok(limit !== undefined);
       const curve = played.motion.curves[mover.coordinates[i]!];
-      return { of, i, limit, next: curve?.times.find((time) => time > 0.6) ?? 1 };
+      return { of, i, limit, next: curve?.times.find((time) => time > cut) ?? 1 };
     });
     const second = Math.min(1, ...feet.map(({ next }) => next));
     const end = read(second, "left");
     for (const { of, i, limit } of feet) {
       assertNear(after.values[i]!, before.values[i]!, `${of} angle at cancellation`, 1e-8);
-      const required = minimumAcceleration(second - 0.6, after.values[i]!, end.values[i]!, after.rates[i]!, end.rates[i]!);
-      assert.ok(required.fixed <= limit, `${of} 0.6 to ${second} s needs ${required.fixed} deg/s², limit ${limit}`);
+      const required = minimumAcceleration(second - cut, after.values[i]!, end.values[i]!, after.rates[i]!, end.rates[i]!);
+      assert.ok(required.fixed <= limit, `${of} ${cut} to ${second} s needs ${required.fixed} deg/s², limit ${limit}`);
     }
     assert.equal(poses, solved);
   });

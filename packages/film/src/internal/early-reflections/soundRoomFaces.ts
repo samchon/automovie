@@ -95,31 +95,75 @@ function areaOf(outline: readonly IAutoMovieVector3[]): number {
 
 /** The shares of several surfaces side by side, at every centre that one of them names. */
 function average(parts: readonly ICovered[]): IAutoMovieSoundAbsorption {
-  const centres: number[] = [...new Set(parts.filter((
-    { absorption },
-  ): boolean => absorption !== OPEN)
-    .flatMap(({ absorption }): number[] => absorption.bands.map((
-      { hz },
-    ): number => hz)))].sort((
-      a,
-      b,
-    ): number => a - b);
-  return { bands: centres.map((hz): IAutoMovieSoundAbsorption.IBand => ({
-    hz,
-    // Shares that add up to one may pass it by a rounding.
-    absorption: Math.min(1, parts.reduce((sum, { share, absorption }): number => sum + share * at(absorption, hz), 0)),
-  })) };
-}
+  const uniqueCentres: Set<number> = new Set();
+  const partHz: Float64Array[] = new Array(parts.length);
+  for (let p: number = 0; p < parts.length; ++p) {
+    const { absorption } = parts[p]!;
+    const bands = absorption.bands;
+    const hzArr: Float64Array = new Float64Array(bands.length);
+    for (let i: number = 0; i < bands.length; ++i) {
+      const hz: number = bands[i]!.hz;
+      hzArr[i] = hz;
+      if (absorption !== OPEN) uniqueCentres.add(hz);
+    }
+    partHz[p] = hzArr;
+  }
+  const centres: number[] = [...uniqueCentres].sort((a, b): number => a - b);
+  const logByHz: Map<number, number> = new Map();
+  for (const hz of centres) logByHz.set(hz, AutoMovieGeometryMath.log(hz));
+  const preparedParts: {
+    readonly share: number;
+    readonly bands: readonly IAutoMovieSoundAbsorption.IBand[];
+    readonly hzArr: Float64Array;
+    readonly logHz: Float64Array;
+    readonly invSpan: Float64Array;
+    cursor: number;
+  }[] = parts.map(({ share, absorption }, p) => {
+    const bands: readonly IAutoMovieSoundAbsorption.IBand[] = absorption.bands;
+    const hzArr: Float64Array = partHz[p]!;
+    const count: number = bands.length;
+    const logHz: Float64Array = new Float64Array(count);
+    const invSpan: Float64Array = new Float64Array(count);
+    for (let i: number = 0; i < count; ++i) {
+      const hz: number = hzArr[i]!;
+      let logged: number | undefined = logByHz.get(hz);
+      if (logged === undefined) {
+        logged = AutoMovieGeometryMath.log(hz);
+        logByHz.set(hz, logged);
+      }
+      logHz[i] = logged;
+      if (i > 0) invSpan[i] = 1 / (logged - logHz[i - 1]!);
+    }
+    return { share, bands, hzArr, logHz, invSpan, cursor: 0 };
+  });
 
-/** The share at a frequency, over the logarithm of the frequency between two centres. */
-function at({ bands }: IAutoMovieSoundAbsorption, hz: number): number {
-  const next: number = bands.findIndex((band): boolean => band.hz >= hz);
-  if (next < 0) return bands.at(-1)!.absorption;
-  const above: IAutoMovieSoundAbsorption.IBand = bands[next]!;
-  const below: IAutoMovieSoundAbsorption.IBand | undefined = bands[next - 1];
-  if (!below) return above.absorption;
-  const share: number =
-    AutoMovieGeometryMath.log(hz / below.hz) /
-    AutoMovieGeometryMath.log(above.hz / below.hz);
-  return below.absorption + share * (above.absorption - below.absorption);
+  const bands: IAutoMovieSoundAbsorption.IBand[] = new Array(centres.length);
+  for (let c: number = 0; c < centres.length; ++c) {
+    const hz: number = centres[c]!;
+    const logCentre: number = logByHz.get(hz)!;
+    let sum: number = 0;
+    for (const part of preparedParts) {
+      const partBands = part.bands;
+      const count: number = partBands.length;
+      while (part.cursor < count && part.hzArr[part.cursor]! < hz)
+        ++part.cursor;
+      let value: number;
+      if (part.cursor >= count) {
+        value = partBands[count - 1]!.absorption;
+      } else if (part.cursor === 0) {
+        value = partBands[0]!.absorption;
+      } else {
+        const above = partBands[part.cursor]!;
+        const below = partBands[part.cursor - 1]!;
+        const share: number =
+          (logCentre - part.logHz[part.cursor - 1]!) *
+          part.invSpan[part.cursor]!;
+        value = below.absorption + share * (above.absorption - below.absorption);
+      }
+      sum += part.share * value;
+    }
+    // Shares that add up to one may pass it by a rounding.
+    bands[c] = { hz, absorption: Math.min(1, sum) };
+  }
+  return { bands };
 }

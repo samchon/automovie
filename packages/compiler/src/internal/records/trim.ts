@@ -62,10 +62,10 @@ export function trim(
 
 /** Bytes that a record would hold if it stood alone. */
 function bytesOf(store: IStore, record: IRecord): number {
-  const owners: Set<object> = new Set(
-    Object.values(record.owners).flatMap((part) => [...part.keys()]),
-  );
+  const { input, answer } = record.owners;
   let bytes: number = 0;
-  for (const owner of owners) bytes += store.charges.get(owner)!.bytes;
+  for (const owner of answer.keys()) bytes += store.charges.get(owner)!.bytes;
+  for (const owner of input.keys())
+    if (!answer.has(owner)) bytes += store.charges.get(owner)!.bytes;
   return bytes;
 }

@@ -4,11 +4,16 @@ import {
   AutoMovieCompilerMotionStoring,
 } from "@automovie/compiler";
 import type { IAutoMovieStagedMotion } from "@automovie/interface";
-import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import * as path from "node:path";
 
 import type { AutoMovieHostPhysics } from "../../physics/AutoMovieHostPhysics";
+import { checkInterruption } from "../command/checkInterruption";
 import { readErrorCode } from "../file/readErrorCode";
+import type { IPublicationGuard } from "../publication/IPublicationGuard";
+import { assertUnlinkedDirectory } from "../publication/assertUnlinkedDirectory";
+import { preparePublicationGuard } from "../publication/preparePublicationGuard";
+import { verifyPublicationGuard } from "../publication/verifyPublicationGuard";
 import { releaseRenderOutput } from "../render/releaseRenderOutput";
 import { reserveRenderOutput } from "../render/reserveRenderOutput";
 
@@ -19,15 +24,19 @@ import { reserveRenderOutput } from "../render/reserveRenderOutput";
  * manifest and in the answer. A motion that takes more bytes than it may is given back unwritten.
  *
  * @param props.program Identity of the program that compiles. The archive opens under it alone.
+ * @param props.signal Stops the work until the first file takes its place.
  */
 export async function writeStagedSimulation(props: {
   readonly input: AutoMovieHostPhysics.ISimulation;
   readonly program: string;
   readonly output: string;
   readonly maximumBytes: number;
+  readonly root?: string;
   readonly renameFile?: typeof rename;
+  readonly signal?: AbortSignal;
 }): Promise<AutoMovieHostPhysics.IResult> {
-  const { input, program, output, maximumBytes, renameFile = rename } = props;
+  const { input, program, output, maximumBytes, root, renameFile = rename, signal } = props;
+  await checkInterruption(signal);
   const errors: AutoMovieHostPhysics.IFinding[] = [];
   const warnings: AutoMovieHostPhysics.IFinding[] = [];
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
@@ -79,7 +88,14 @@ export async function writeStagedSimulation(props: {
     null,
     2,
   );
-  await publishSimulationFiles(output, stored.value, manifest, renameFile);
+  await publishSimulationFiles(
+    output,
+    stored.value,
+    manifest,
+    renameFile,
+    root,
+    signal,
+  );
   return errors.length === 0
     ? { success: true, value: manifest, warnings }
     : { success: false, value: manifest, errors, warnings };
@@ -87,20 +103,23 @@ export async function writeStagedSimulation(props: {
 
 /**
  * Stage the archive and manifest in a private sibling directory and commit
- * them under a process-ticket lease, restoring any prior archive when
- * installation fails and keeping staging intact if restore fails.
+ * them under a process-ticket lease, refusing linked parents or destinations
+ * modified since staging, restoring any prior archive when installation fails,
+ * and keeping staging intact if restore fails.
  */
 async function publishSimulationFiles(
   output: string,
   archiveBytes: Uint8Array,
   manifestText: string,
   renameFile: typeof rename,
+  root?: string,
+  signal?: AbortSignal,
 ): Promise<void> {
   const folder: string = path.dirname(output);
   const base: string = path.basename(output);
   const manifestPath: string = `${output}.json`;
   const reservation: string = path.join(folder, `.${base}.publish`);
-  await mkdir(folder, { recursive: true });
+  await assertUnlinkedDirectory(folder, { root, create: true });
   const staging: string = await mkdtemp(path.join(folder, ".physics-"));
   const candidateArchive: string = path.join(staging, base);
   const candidateManifest: string = path.join(staging, `${base}.json`);
@@ -112,8 +131,15 @@ async function publishSimulationFiles(
   const cleanupErrors: unknown[] = [];
   try {
     ticket = await reserveRenderOutput(staging, reservation, output);
+    const publicationGuard: IPublicationGuard = await preparePublicationGuard({
+      root,
+      parent: folder,
+      targets: [output, manifestPath],
+    });
     await writeFile(candidateArchive, archiveBytes);
     await writeFile(candidateManifest, manifestText, "utf8");
+    await checkInterruption(signal);
+    await verifyPublicationGuard(publicationGuard);
     const keptArchive: boolean = await renameFile(output, previousArchive)
       .then((): true => true)
       .catch((error: unknown): false => {

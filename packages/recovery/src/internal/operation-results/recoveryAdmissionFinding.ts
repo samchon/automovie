@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryError } from "@automovie/interface";
+import type { IAutoMovieRecoveryError } from "../contracts";
 
 /** Name a wrong part of the input at its source and keep the observed value. */
 export function recoveryAdmissionFinding(

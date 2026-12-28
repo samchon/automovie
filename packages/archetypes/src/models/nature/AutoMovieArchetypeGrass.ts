@@ -3,6 +3,8 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { GRASS_BANDS } from "../../internal/plant-geometry/GRASS_BANDS";
@@ -10,7 +12,9 @@ import { GRASS_COLORS } from "../../internal/plant-geometry/GRASS_COLORS";
 import { GRASS_PROPORTIONS } from "../../internal/plant-geometry/GRASS_PROPORTIONS";
 import { GRASS_UNITS } from "../../internal/plant-geometry/GRASS_UNITS";
 import { createGrass } from "../../internal/plant-geometry/createGrass";
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
+import { declareGrassPart } from "../../internal/nature-parts/declareGrassPart";
 
 /** Constructs a bunchgrass clump whose blades and culms lean in the wind. */
 export namespace AutoMovieArchetypeGrass {
@@ -135,4 +139,40 @@ export namespace AutoMovieArchetypeGrass {
   /** Little bluestem's bands, with their sources. */
   export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     GRASS_BANDS;
+
+  /** Parameters for the pure declarative grass clump part template. */
+  export interface IPartParams {
+    readonly height?: PartMeasure;
+    readonly width?: PartMeasure;
+    readonly blade?: PartMeasure;
+    readonly bladeWidth?: PartMeasure;
+
+    /** What differs from {@link FORM}. */
+    readonly form?: Readonly<Partial<IForm>>;
+
+    /** Kilograms; the middle of its band when absent. */
+    readonly massKg?: PartMeasure;
+
+    /** Material of the blades and the culms. */
+    readonly material?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Surface of the first culm in high detail. */
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /**
+   * Declare a clump of grass as one part that stands on its `base`.
+   *
+   * A size without a figure is the middle of its band. Each `blade<k>` and `culm<k>` leans on
+   * its own hinge at the ground, in degrees about the model's `+X`, so a positive turn takes
+   * all of them toward `+Z`. The port `culm<k>Tip` is a culm's end.
+   *
+   * @param params The sizes, the form and the mass.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareGrassPart(params);
+  }
 }

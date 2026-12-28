@@ -11,19 +11,20 @@ import type {
 import { LEVEL } from "../../../internal/statement/LEVEL";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { ZERO } from "../../../internal/statement/ZERO";
-import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
-import { at } from "../../../internal/statement/at";
 import { bounded } from "../../../internal/statement/bounded";
 import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
+import { labelled } from "../../../internal/statement/labelled";
 import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
 import { sum } from "../../../internal/statement/sum";
 import { sized } from "../../../internal/whole-body/sized";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+
+const { act, at } = labelled("Legs");
 
 /**
  * A body with any number of feet goes at one speed.
@@ -35,7 +36,11 @@ import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMot
 export namespace AutoMovieMotionLegs {
   /** The order of the feet and the number of passes. */
   export interface IOrder {
-    /** The sites of the feet, each with the share of a pass by which it is later than the pass. */
+    /**
+     * The sites of the feet, each with the share of a pass by which it is later than the pass. A foot
+     * meets the ground in the one point of its site, such as a hoof or a claw. One that rolls over a
+     * flat sole walks by `AutoMovieMotionWalk`.
+     */
     readonly feet: Readonly<Record<string, number>>;
     readonly passes: number;
   }
@@ -130,14 +135,8 @@ export namespace AutoMovieMotionLegs {
       // The duration and every place still refer to the declared greatest phase.
       const last = entries.reduce((one, other) => other[1] > one[1] ? other : one);
       const early = (phase: number): boolean => last[1] > phase;
-      const quarters: readonly IAutoMovieNumberSum[] = Array.from({ length: passes }, (
-        _,
-        pass,
-      ) => [0.25, 0.5, 0.75, 1].map((
-        quarter,
-      ) => sum(pass, quarter))).flat();
-      // Feet that are later than the pass go on behind the last whole one. Without them it is the end.
-      const shares: readonly IAutoMovieNumberSum[] = early(0) ? [...quarters, sum(passes, { ...latest, factor: 0.5 })] : quarters.slice(0, -1);
+      // Sink over the first quarter pass, then hold steady height and speed to the end (O(1) waypoints).
+      const shares: readonly number[] = [0.25, 0.5];
       return {
         moments: [after("end", at("way/steps/end"), 0)],
         way: [
@@ -171,7 +170,7 @@ export namespace AutoMovieMotionLegs {
     });
   }
 
-  /** A foot stays on its place and rolls over its toe as the leg goes back. */
+  /** A foot stays on the one point in which it meets the ground, and its leg tips over that point as it goes back. */
   export const STANDS: IAutoMovieDirections = {
     x: ZERO,
     y: ZERO,

@@ -6,7 +6,6 @@ import { bounded } from "../../../internal/statement/bounded";
 import { at } from "../../../internal/statement/at";
 import { OPEN_TURNS } from "../../../internal/statement/OPEN_TURNS";
 import { shifted } from "../../../internal/statement/shifted";
-import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { onPart } from "../../../internal/statement/onPart";
@@ -25,6 +24,7 @@ import { goesAlong } from "./goesAlong";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { longCane } from "./longCane";
+import { partModel } from "./partModel";
 import { propAct } from "./propAct";
 import { standsUntil } from "./standsUntil";
 
@@ -39,14 +39,14 @@ export function caneCases(): readonly IStagedCase[] {
   return [
     walked("cane-constant-contact", { does: swept }),
     walked("cane-two-point-touch", {
-      after: 1.6, things: () => [placeModel({ declaration: AutoMovieArchetypeKerb.create({ location: here(), id: "kerb", kind: "kerb", ...KERB }, 1), at: { x: 0, y: 0, z: RISER + KERB.depth }, facing: 180, fixed: true })],
+      after: 1.6, things: () => [placeModel({ declaration: partModel("kerb", AutoMovieArchetypeKerb.part({ kind: "kerb", ...KERB })), at: { x: 0, y: 0, z: RISER + KERB.depth }, facing: 180, fixed: true })],
       // Twice against the face of the kerb after the walk.
       does: (walk) => touched(walk, [[riser(), 0.7, 0.08], [riser(), 0.5, 0.08]]),
     }),
     walked("cane-bend", { walk: { ...WALK, course: bend, paces: [0.75, 0.65, 0.55, 0.45] }, does: swept }),
     walked("cane-ramp", {
       walk: { ...WALK, course: (metres) => ({ x: 0, y: SLOPE * Math.max(0, metres - FOOT), z: metres, slope: metres > FOOT ? (AutoMovieGeometryMath.atan2(SLOPE, 1) * 180) / Math.PI : 0 }) }, does: (walk) => touched(walk),
-      things: () => [placeModel({ declaration: AutoMovieArchetypeRamp.create({ location: here(), id: "ramp", slope: SLOPE, rise: 0.3, width: 1.2, mass: 300, rail: "none" }, 1), at: { x: 0, y: 0, z: FOOT }, fixed: true })],
+      things: () => [placeModel({ declaration: partModel("ramp", AutoMovieArchetypeRamp.part({ slope: SLOPE, rise: 0.3, width: 1.2, mass: 300, rail: "none" })), at: { x: 0, y: 0, z: FOOT }, fixed: true })],
     }),
   ];
 }

@@ -1,12 +1,15 @@
 import { test } from "vitest";
 
-import { assertDetailSelection } from "../../../internal/test/archetypes/assertDetailSelection";
+import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDetail";
+import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPartDualDetail";
 import { AutoMovieArchetypeInsect as Insect } from "./AutoMovieArchetypeInsect";
 
-test("Insect selects a detailed thorax without changing physical parts", () => {
-  assertDetailSelection(
-    (options) => Insect.create(options, 1),
-    "thorax",
-    [{ leftWing: [-45] }, { rightWing: [90] }],
-  );
+test("Insect selects detailed surfaces without changing physical parts", () => {
+  const insect = Insect.part();
+  assertPartDualDetail({ insect });
+  assertPartDetail(insect, {
+    ports: ["base"],
+    state: { leftWing: -45, rightWing: 90 },
+    label: "Insect",
+  });
 });

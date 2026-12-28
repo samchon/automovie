@@ -1,12 +1,14 @@
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieDressing, IAutoMovieGarmentCut, IAutoMovieGarmentDeclaration, IAutoMovieGarmentFabric, IAutoMovieModelProducts } from "@automovie/interface";
+import { AutoMovieKinematicsRigMaking } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import type { IMadeRig } from "./IMadeRig";
-import { dressingRig } from "./dressingRig";
+
+const dressingRig = AutoMovieKinematicsRigMaking.dressing;
 
 const fabric: IAutoMovieGarmentFabric = {
   id: "sheet", density: 0.2, thickness: 0.001, warp: 800, weft: 400, shear: 50, bending: 0.0001, damping: 0.03,

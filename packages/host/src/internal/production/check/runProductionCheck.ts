@@ -1,6 +1,7 @@
 import type { IAutoMovieProductionCheck } from "@automovie/interface";
 
 import type { AutoMovieHostProduction } from "../../../production/AutoMovieHostProduction";
+import { checkInterruption } from "../../command/checkInterruption";
 import { createProductionSdkReader } from "../imports/createProductionSdkReader";
 import { readProductionRevision } from "../readProductionRevision";
 import type { ICreateProductionCheckInputScopeResult } from "./ICreateProductionCheckInputScopeResult";
@@ -9,7 +10,11 @@ import { createProductionCheckMediaHash } from "./createProductionCheckMediaHash
 import { evaluateProductionCheck } from "./evaluateProductionCheck";
 import { indexProductionCheckKinds } from "./indexProductionCheckKinds";
 
-/** Verify selected production checks and write their receipt. */
+/**
+ * Verify selected production checks and write their receipt.
+ *
+ * @throws When the selection names no check, or the run is aborted.
+ */
 export async function runProductionCheck(
   props: AutoMovieHostProduction.IRunCheckInput,
 ): Promise<IAutoMovieProductionCheck.IReport> {
@@ -85,6 +90,7 @@ export async function runProductionCheck(
     root,
     env: props.env,
     ...(props.capture === undefined ? {} : { capture: props.capture }),
+    signal: props.signal,
     hashFile: createProductionCheckMediaHash(),
     hashInputs: (names, module) =>
       inputScope.hashInputs(
@@ -128,6 +134,7 @@ export async function runProductionCheck(
                 execute,
               });
       } catch (error) {
+        props.signal?.throwIfAborted();
         result = {
           state: "unobserved",
           message: error instanceof Error ? error.message : String(error),
@@ -141,6 +148,7 @@ export async function runProductionCheck(
         required,
         ...result,
       });
+      await checkInterruption(props.signal);
     }
     for (const missing of remaining)
       items.push({

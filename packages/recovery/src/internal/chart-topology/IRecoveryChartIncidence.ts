@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryDirectedEdgeIncidence } from "@automovie/interface";
+import type { IAutoMovieRecoveryDirectedEdgeIncidence } from "../contracts";
 
 /** Directed edges and per-vertex links of a registered chart. */
 export interface IRecoveryChartIncidence {

@@ -1,15 +1,15 @@
-import type { IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
+import type { IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import { basename, resolve } from "node:path";
 import { describe, test, vi } from "vitest";
 
-import { grasps } from "../../../scaffold/production/src/examples/grasps";
-import { both, lives, passing, shows } from "../../../scaffold/production/src/examples/shows";
-import { endOf, type ILine, speaks } from "../../../scaffold/production/src/examples/speaks";
+import { lives } from "../../../scaffold/production/src/examples/lives";
+import { both, passing, rest } from "../../../scaffold/production/src/examples/postures";
+import { type ILine, speaks } from "../../../scaffold/production/src/examples/speaks";
 import { START } from "../../../scaffold/production/src/examples/stage";
-import { ahead, walks } from "../../../scaffold/production/src/examples/walks";
+import { walks } from "../../../scaffold/production/src/examples/walks";
 
 /** The shipped folder of examples. */
 const EXAMPLES: string = resolve(
@@ -21,9 +21,9 @@ const EXAMPLES: string = resolve(
 const SOURCES: string = resolve(EXAMPLES, "..");
 
 /** Modules that take arguments and declare no scene of their own. */
-const HELPERS: readonly string[] = ["adult", "frame", "grasps", "shows", "speaks", "stage", "walks"];
+const HELPERS: readonly string[] = ["adult", "holds", "lives", "postures", "speaks", "stage", "walks"];
 
-/** Examples that declare a scene, and the suite that compiles each. */
+/** Examples that declare a scene, and the suite that checks each opening pose. */
 const SCENES: readonly (readonly [string, string])[] = [
   ["dialogueShot", "exampleDialogueShot.test.ts"],
   ["greetingBeat", "exampleGreetingBeat.test.ts"],
@@ -42,30 +42,14 @@ function inside<Type extends IAutoMovieStagingStatement["type"]>(group: IAutoMov
   ]);
 }
 
-/** What the rows of an act show, in their order. */
-function shown(group: IAutoMovieStagingGroup): readonly (readonly IAutoMovieStagingValue[])[] {
-  const [keys]: Statement<"keys">[] = inside(group, "keys");
-  assert.ok(keys !== undefined);
-  return keys.keys.map(({ values }): readonly IAutoMovieStagingValue[] => values);
-}
-
-/** The preferred seconds from the moment before to a moment of an act. */
-function wanted(group: IAutoMovieStagingGroup, id: string): unknown {
-  return inside(group, "instant").find((instant): boolean => instant.id === id)?.bounds?.[0]?.prefers;
-}
-
-function near(value: number, expected: number): void {
-  assert.ok(Math.abs(value - expected) <= 1e-12, `${value} is not ${expected}`);
-}
-
 describe("the examples of a new production", (): void => {
-  test("each example declares a scene that a suite compiles or helps the others", (): void => {
+  test("each example declares a scene with an opening-pose suite or helps the others", (): void => {
     assert.deepStrictEqual(
       [...HELPERS, ...SCENES.map(([name]: readonly [string, string]): string => name)].sort(),
       readdirSync(EXAMPLES).map((file: string): string => basename(file, ".ts")).sort(),
     );
     for (const [name, suite] of SCENES)
-      assert.ok(existsSync(resolve(__dirname, suite)), `${name} is compiled by ${suite}`);
+      assert.ok(existsSync(resolve(__dirname, suite)), `${name} has an opening-pose suite ${suite}`);
   });
 
   // The commands of a production load its modules through Node, which removes
@@ -83,39 +67,19 @@ describe("the examples of a new production", (): void => {
 });
 
 describe("the helpers of the examples", (): void => {
-  test("what one row shows and another does not name is zero in the other", (): void => {
-    const act: IAutoMovieStagingGroup = shows({
-      id: "reacts",
-      person: "ana",
-      from: START,
-      rows: [
-        { after: 0, wears: { jawOpen: 0.5 } },
-        { after: 0.25, wears: { "head.flexion": -6 } },
-      ],
-    });
-    assert.deepEqual(shown(act), [
-      [{ of: "jawOpen", value: 0.5 }, { of: "head", axis: "flexion", value: 0 }],
-      [{ of: "jawOpen", value: 0 }, { of: "head", axis: "flexion", value: -6 }],
-    ]);
-    assert.deepEqual(inside(act, "keys").map(({ body }): string => body), ["ana"]);
-    assert.equal(wanted(act, "key1"), 0.25);
+  test("a posture at rest names all its channels and joints at 0", (): void => {
+    assert.deepEqual(rest({ jawOpen: 0.5, "head.flexion": -6 }), { jawOpen: 0, "head.flexion": 0 });
   });
 
   test("a passing posture comes, stays and goes on both sides of the face", (): void => {
-    const act: IAutoMovieStagingGroup = shows({
-      id: "smiles",
-      person: "ana",
-      from: START,
-      rows: passing(both({ mouthSmile: 0.4 }), [0.3, 1.5, 0.5]),
-    });
     assert.deepEqual(
-      shown(act).map((values): unknown => Object.fromEntries(values.map(({ of, value }): [string, unknown] => [of, value]))),
-      [0, 0.4, 0.4, 0].map((weight: number): object => ({ mouthSmileLeft: weight, mouthSmileRight: weight })),
+      passing(both({ mouthSmile: 0.4 }), [0.3, 1.5, 0.5]),
+      [[0, 0], [0.3, 0.4], [1.5, 0.4], [0.5, 0]].map(([when, weight]): object =>
+        ({ when, shows: { mouthSmileLeft: weight, mouthSmileRight: weight } })),
     );
-    assert.deepEqual(["key1", "key2", "key3"].map((id: string): unknown => wanted(act, id)), [0.3, 1.5, 0.5]);
   });
 
-  test("the lids are shut at the seconds that are given", (): void => {
+  test("the lids begin to shut at the seconds that are given, once each", (): void => {
     const [breath, ...blinks] = lives("ana", [0.5, 1.8]);
     assert.deepEqual(inside(breath!, "addition").map(({ law }): unknown => law.type === "wave" && law.period), [4]);
     assert.equal(blinks.length, 2);
@@ -123,36 +87,17 @@ describe("the helpers of the examples", (): void => {
       const blink: IAutoMovieStagingGroup = blinks[index]!;
       const from = inside(blink, "instant").find(({ id }): boolean => id === "begin")?.bounds?.[0]?.after;
       assert.ok(from?.type === "instant" && typeof from.offset === "number");
-      near(from.offset + (wanted(blink, "key1") as number), second);
-      assert.deepEqual(shown(blink).map(([left]): unknown => left?.value), [0, 1, 1, 0]);
+      assert.equal(from.offset, second);
+      assert.deepEqual(inside(blink, "cycle").map(({ until }): unknown => until), [{ type: "passes", count: 1 }]);
     }
   });
 
-  test("each segment of a digit closes by the joints that lead to it", (): void => {
-    const { opens, members, on } = grasps("ana", "left", "mug", ["Thumb", "Index"]);
-    assert.deepEqual(on, { bodies: ["mug"] });
-    assert.deepEqual(
-      opens.map(({ coordinate }): string => (coordinate as { of: string }).of),
-      ["leftThumbMetacarpal", "leftThumbProximal", "leftThumbDistal", "leftIndexProximal", "leftIndexIntermediate", "leftIndexDistal"],
-    );
-    assert.deepEqual(
-      members.map(({ solid, by }): unknown => [solid.part, by.map((coordinate): string => (coordinate as { of: string }).of)]),
-      [
-        ["leftThumbProximal", ["leftThumbMetacarpal", "leftThumbProximal"]],
-        ["leftThumbDistal", ["leftThumbDistal"]],
-        ["leftIndexIntermediate", ["leftIndexProximal", "leftIndexIntermediate"]],
-        ["leftIndexDistal", ["leftIndexDistal"]],
-      ],
-    );
-  });
-
   test("the feet of a walk take turns, and the other foot closes up at the last place", (): void => {
-    assert.deepEqual(ahead(1.5, 3), [{ z: 0.5 }, { z: 1 }, { z: 1.5 }]);
     const act: IAutoMovieStagingGroup = walks({
       id: "comes",
       person: "ana",
       from: START,
-      places: ahead(1.5, 3),
+      places: [{ z: 0.5 }, { z: 1 }, { z: 1.5 }],
       seconds: 0.6,
       first: "right",
       arms: null,
@@ -173,7 +118,7 @@ describe("the helpers of the examples", (): void => {
     speaker: "ana",
     line: "greets",
     language: "en",
-    start: 1.5,
+    from: { ...START, offset: 1.5 },
     words: [
       { text: "ma", phonemes: "ma", startSample: 0, endSample: 12_000 },
       { text: "oo", phonemes: "u", startSample: 18_000, endSample: 24_000 },
@@ -181,7 +126,8 @@ describe("the helpers of the examples", (): void => {
   };
 
   test("the mouth takes the shape of each sound for its share of the word", (): void => {
-    const { tracks } = speaks(line);
+    const act: IAutoMovieStagingGroup = speaks(line);
+    const { tracks } = act;
     assert.ok(tracks?.source.type === "intervals");
     assert.deepEqual(
       tracks.source.cues.map(({ shape, begin, end }): unknown => [shape, begin, end]),
@@ -189,7 +135,9 @@ describe("the helpers of the examples", (): void => {
       [["PP", 0, 0.25], ["aa", 0.25, 0.5], ["sil", 0.5, 0.75], ["U", 0.75, 1]],
     );
     assert.equal(tracks.body, "ana");
-    assert.equal(endOf(line), 2.5);
+    const from = inside(act, "instant").find(({ id }): boolean => id === "begin")?.bounds?.[0]?.after;
+    assert.deepEqual(from, { ...START, offset: 1.5 });
+    assert.equal(tracks.end, "end");
   });
 
   test("a letter that is no sound is told and passed over, and a line without a sound is refused", (): void => {

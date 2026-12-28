@@ -1,9 +1,11 @@
 import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryPhotoSubject,
   IAutoMovieRecoveryPhotoView,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { PHOTO_ROTATION_ERROR } from "./PHOTO_ROTATION_ERROR";
 import { findPhotoRotation } from "./findPhotoRotation";

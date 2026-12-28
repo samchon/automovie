@@ -9,12 +9,14 @@ import type {
   IAutoMovieCreateEllipticLoftAtlas,
   IAutoMovieEllipticLoft,
   IAutoMoviePhysicalYInterval,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryImageLoft,
   IAutoMovieRecoveryImageLoftBudget,
   IAutoMovieRecoveryImageRealization,
   IAutoMovieRecoveryResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { recoveredModel } from "../artifact-reconstruction/recoveredModel";
 import type { IRecoveryCaptureName } from "../operation-results/IRecoveryCaptureName";

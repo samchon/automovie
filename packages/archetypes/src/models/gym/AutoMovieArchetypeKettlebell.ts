@@ -2,9 +2,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareKettlebellPart } from "../../internal/gym-parts/declareKettlebellPart";
 import { KETTLEBELL_UNITS } from "../../internal/load-models/KETTLEBELL_UNITS";
 import { LOAD_COLORS } from "../../internal/load-models/LOAD_COLORS";
 import { LOAD_DRESSES } from "../../internal/load-models/LOAD_DRESSES";
@@ -110,4 +113,36 @@ export namespace AutoMovieArchetypeKettlebell {
     window: 0.12,
     base: 0.11,
   } as const;
+
+  /** A kettlebell that is one part, each size as {@link Dimension} describes it. */
+  export interface IPartParams
+    extends
+      Readonly<
+        Partial<
+          Record<"height" | "diameter" | "handleDiameter" | "window", PartMeasure>
+        >
+      > {
+    /** Across the flat foot; `false` leaves a ball that rolls. */
+    readonly base?: PartMeasure | false;
+
+    /** The whole bell, kilograms. */
+    readonly massKg?: PartMeasure;
+
+    /** Matter of the bell and its handle; `steel` when absent. */
+    readonly material?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a kettlebell as one part that stands on the floor at `base`, its handle along `X`.
+   *
+   * The sites are those of the bell that {@link create} makes, each on the axis of its bar.
+   *
+   * @param params The sizes and the weight; those of the 16 kg bell when absent.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareKettlebellPart(params);
+  }
 }

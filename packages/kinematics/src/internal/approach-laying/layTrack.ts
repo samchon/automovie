@@ -284,7 +284,16 @@ export function layTrack(
   for (const k of every) {
     const { bows, through, number, step, time, second, value } = targets[k]!;
     if (bows)
-      terms.push(...bowTurn(terms, anchors[k]!.second, second, unitOf(anchors[k]!.value), value));
+      terms.push(
+        ...bowTurn(
+          terms,
+          anchors[k]!.second,
+          second,
+          unitOf(anchors[k]!.value),
+          value,
+          track.tolerance,
+        ),
+      );
     if (through.length === 0) continue;
     const from: number = Math.max(anchors[k]!.second, time.begin);
     const whole: number = (second - time.begin) / (time.share ?? 1);

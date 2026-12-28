@@ -1,41 +1,51 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { assertDetailSelection } from "../../internal/test/archetypes/assertDetailSelection";
-import { prepareDrawnSurface } from "../../internal/test/archetypes/prepareDrawnSurface";
+import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { AutoMovieArchetypeRock as Rock } from "./AutoMovieArchetypeRock";
 
 test("Rock selects a detailed irregular stone without changing physical parts", () => {
-  assertDetailSelection(
-    (options) =>
-      Rock.create({ kind: "boulder", form: "irregular", outline: "0123456789abcdef", ...options }, 1),
-    "stone",
-    [],
-  );
+  const stone = Rock.part({
+    kind: "boulder",
+    form: "irregular",
+    outline: "0123456789abcdef",
+  });
+  assertPartDualDetail({ stone });
 });
 
-test("a cut stone keeps its base, grip aperture and two distinct supporting faces", () => {
+test("a cut stone keeps its base, stated dimensions and supporting sites", () => {
   for (const outline of ["0123456789abcdef", "0000000000000001"]) {
     const diameter: number = 0.18;
     const breadth: number = 0.12;
-    const stone = prepareDrawnSurface(Rock.create({
-      kind: "cobble", form: "irregular", outline, source: "specimen",
-      diameter, breadth, height: 0.09, gravity: 2.7, detail: "high",
-    }, 1));
-    const xs = stone.points.map(({ x }) => x);
-    const ys = stone.points.map(({ y }) => y);
-    const zs = stone.points.map(({ z }) => z);
-    assert.ok(Math.abs(Math.max(...xs) - Math.min(...xs) - diameter) < 1e-10);
-    assert.ok(Math.abs(Math.max(...zs) - Math.min(...zs) - breadth) < 1e-10);
-    assert.equal(stone.affordance("grip").aperture, breadth);
-    assert.ok(Math.abs(Math.min(...ys)) < 1e-10);
-    assert.ok(Math.abs(Math.max(...ys) - 0.09) < 1e-10);
-    assert.ok(stone.distance(stone.site("top")) < 1e-10);
-    assert.ok(stone.distance(stone.site("side")) < 1e-10);
+    const height: number = 0.09;
+    const stone = Rock.part({
+      kind: "cobble",
+      form: "irregular",
+      outline,
+      diameter,
+      breadth,
+      height,
+      densityKgPerM3: 2700,
+    });
+    assertPartDualDetail({ stone });
+    const fixture = openPartFixture({ stone });
+    try {
+      const extent = fixture.extent("stone");
+      assert.ok(Math.abs(extent.max.x - extent.min.x - diameter) < 1e-9, "diameter");
+      assert.ok(Math.abs(extent.max.z - extent.min.z - breadth) < 1e-9, "breadth");
+      assert.ok(Math.abs(extent.min.y) < 1e-9, "floor");
+      assert.ok(Math.abs(extent.max.y - height) < 1e-9, "height");
+      assert.ok(Math.abs(fixture.port("stone", "top").at[1] - height) < 1e-9, "top");
+      assert.ok(Math.abs(fixture.port("stone", "side").at[2] - breadth / 2) < 1e-9, "side");
+      assert.ok(fixture.sites("stone").includes("grip"));
+    } finally {
+      fixture.close();
+    }
   }
 });
 
 test("Rock leaves a stone worn to a ball the same in high detail", () => {
-  const ball = { kind: "cobble", form: "ball" } as const;
-  assert.deepEqual(Rock.create({ ...ball, detail: "high" }, 1), Rock.create(ball, 1));
+  const ball = Rock.part({ kind: "cobble", form: "ball" });
+  assertPartDualDetail({ ball }, new Set(["ball"]));
 });

@@ -25,12 +25,15 @@ test("who stands still keeps both feet, and the weight only where nothing else b
 });
 
 test("each foot of a stance leaves and lands in turn, and one that goes nowhere stays", (): void => {
-  const both = readSupports(AutoMovieMotionStance.into({ ...START, id: "stance", first: "left", left: { x: 0.1, z: 0.2 }, right: { x: -0.1, z: -0.15 } }), "a");
-  assert.deepEqual(both.beats, ["begin", "still", "loads", "lift0", "set0", "lift1", "stance", "end"]);
-  assert.deepEqual(both.beats.map(both.sites), [FEET, FEET, RIGHT, RIGHT, ["leftSole"], ["leftSole"], ["leftSole", "rightSole"], ["leftSole", "rightSole"]]);
-  const one = readSupports(AutoMovieMotionStance.into({ ...START, id: "stance", left: { z: 0.2 } }), "a");
-  assert.deepEqual(one.beats, ["begin", "still", "loads", "lift0", "stance", "end"]);
-  assert.deepEqual(one.beats.map(one.sites), [FEET, FEET, RIGHT, RIGHT, ["leftSole", ...RIGHT], ["leftSole", ...RIGHT]]);
+  const both = readSupports(AutoMovieMotionStance.into({ ...START, id: "stance", still: 0.3, first: "left", left: { x: 0.1, z: 0.2 }, right: { x: -0.1, z: -0.15 } }), "a");
+  // The weight goes over to the first foot between `set0` and `loads1`, while the heel behind comes up.
+  assert.deepEqual(both.beats, ["begin", "still", "loads", "lift0", "set0", "loads1", "lift1", "set1", "stance", "end"]);
+  const soles = ["leftSole", "rightSole"];
+  assert.deepEqual(both.beats.map(both.sites), [FEET, FEET, RIGHT, RIGHT, ["leftSole", "rightToePads"], ["leftSole"], ["leftSole"], soles, soles, soles]);
+  const one = readSupports(AutoMovieMotionStance.into({ ...START, id: "stance", still: 0.3, left: { z: 0.2 } }), "a");
+  assert.deepEqual(one.beats, ["begin", "still", "loads", "lift0", "set0", "stance", "end"]);
+  const landed = ["leftSole", ...RIGHT];
+  assert.deepEqual(one.beats.map(one.sites), [FEET, FEET, RIGHT, RIGHT, landed, landed, landed]);
 });
 
 test("a step stands on the other foot until it plants, and then lets the heel behind come up", (): void => {
@@ -46,7 +49,11 @@ test("a step stands on the other foot until it plants, and then lets the heel be
 
 test("toes tap over a heel that stays, and a whole foot rests after each beat", (): void => {
   const tap = (by: "toes" | "sole") => {
-    const taps = AutoMovieMotionStance.tap({ ...START, id: "taps", side: "right", with: by, count: 2, cycle: 0.4, rests: 0.15, still: 0.3, loads: 0.3, settles: 0.5 });
+    const taps = AutoMovieMotionStance.tap(
+      by === "toes"
+        ? { ...START, id: "taps", side: "right", with: "toes", count: 2, cycle: 0.4, still: 0.3, loads: 0.3, settles: 0.5, lifts: 0.038 }
+        : { ...START, id: "taps", side: "right", with: "sole", count: 2, cycle: 0.4, rests: 0.15, still: 0.3, loads: 0.3, settles: 0.5, lifts: 0.19 },
+    );
     const names = taps.statements.flatMap(({ type, id }) => (type === "instant" ? [id] : []));
     const [goes, comes] = ["goes", "comes"].map((id) => readSupports(findStatement(taps, `way/${id}`, "group"), "a"));
     const [foot, ...others] = findStatement(taps, "way/beats/way/pass", "cycle").members;

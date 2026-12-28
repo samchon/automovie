@@ -3,9 +3,11 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlight";
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import { findRise } from "../influence/findRise";
+import { standsWithin } from "../loose-simulation/standsWithin";
 import type { IFlightCase } from "./IFlightCase";
 import type { IFlightTouch } from "./IFlightTouch";
 import type { IFlightWay } from "./IFlightWay";
+import { placeMove } from "./placeMove";
 import type { IFlown } from "./IFlown";
 import { PICTURE } from "./PICTURE";
 import { STATE } from "./STATE";
@@ -133,6 +135,37 @@ export function walkFlight(
   const meets: readonly number[] = given.links && end > start
     ? given.meets
     : [];
+  // Precompute world bounding spheres once for solids that remain stationary across `[start, end]`.
+  const staticSpheres: Float64Array | null = given.links && meets.length > 0
+    ? new Float64Array(4 * solids.length)
+    : null;
+  if (staticSpheres !== null && given.links) {
+    staticSpheres.fill(-1);
+    const solidPose: Float64Array = new Float64Array(7);
+    for (const solid of meets) {
+      if (!standsWithin(solids[solid]!, start, end)) continue;
+      const base: number = 4 * (solid + 1);
+      const sr: number = given.links.balls[base + 3]!;
+      if (sr < Infinity) {
+        placeMove(solids[solid]!, start, solidPose, 0);
+        const lx: number = given.links.balls[base]!;
+        const ly: number = given.links.balls[base + 1]!;
+        const lz: number = given.links.balls[base + 2]!;
+        const qx: number = solidPose[3]!;
+        const qy: number = solidPose[4]!;
+        const qz: number = solidPose[5]!;
+        const qw: number = solidPose[6]!;
+        const tx: number = 2 * (qy * lz - qz * ly);
+        const ty: number = 2 * (qz * lx - qx * lz);
+        const tz: number = 2 * (qx * ly - qy * lx);
+        const outBase: number = 4 * solid;
+        staticSpheres[outBase] = solidPose[0]! + lx + qw * tx + (qy * tz - qz * ty);
+        staticSpheres[outBase + 1] = solidPose[1]! + ly + qw * ty + (qz * tx - qx * tz);
+        staticSpheres[outBase + 2] = solidPose[2]! + lz + qw * tz + (qx * ty - qy * tx);
+        staticSpheres[outBase + 3] = sr;
+      }
+    }
+  }
   for (const solid of meets) {
     const read: IFlightTouch = readNow(solid);
     if (read.gap > near) continue;
@@ -266,9 +299,38 @@ export function walkFlight(
         if (out && out.second < last)
           [last, left, gives] = [out.second, solid, null];
       }
-      if (ride < 0)
+      if (ride < 0) {
+        let wayBox: Float64Array | null = null;
+        if (way.bound && given.links) {
+          const shape: Float64Array = new Float64Array(15);
+          body.read(now, shape);
+          const [bx, by, bz, br] = given.links.balls;
+          const dxR: number = bx! - shape[0]!;
+          const dyR: number = by! - shape[1]!;
+          const dzR: number = bz! - shape[2]!;
+          const reach: number = br! + Math.sqrt(dxR * dxR + dyR * dyR + dzR * dzR) + near;
+          if (reach < Infinity) {
+            wayBox = new Float64Array(6);
+            way.bound(now, last, reach, wayBox);
+          }
+        }
         for (const solid of meets) {
           if (passed.has(solid) || solid === support) continue;
+          if (wayBox !== null && staticSpheres !== null) {
+            const outBase: number = 4 * solid;
+            const sr: number = staticSpheres[outBase + 3]!;
+            if (sr >= 0) {
+              const cx: number = staticSpheres[outBase]!;
+              const cy: number = staticSpheres[outBase + 1]!;
+              const cz: number = staticSpheres[outBase + 2]!;
+              if (
+                wayBox[3]! < cx - sr || wayBox[0]! > cx + sr ||
+                wayBox[4]! < cy - sr || wayBox[1]! > cy + sr ||
+                wayBox[5]! < cz - sr || wayBox[2]! > cz + sr
+              )
+                continue;
+            }
+          }
           const met: IFlightTouch | null = findMeeting(
             current,
             way,
@@ -278,9 +340,20 @@ export function walkFlight(
             held.get(solid) ?? null,
             false,
           );
-          if (met && (met.second < last || !touch))
+          if (met && (met.second < last || !touch)) {
             [last, touch, left, gives] = [met.second, met, -1, null];
+            if (wayBox !== null && way.bound && given.links) {
+              const shape: Float64Array = new Float64Array(15);
+              body.read(now, shape);
+              const [bx, by, bz, br] = given.links.balls;
+              const dxR: number = bx! - shape[0]!;
+              const dyR: number = by! - shape[1]!;
+              const dzR: number = bz! - shape[2]!;
+              way.bound(now, last, br! + Math.sqrt(dxR * dxR + dyR * dyR + dzR * dzR) + near, wayBox);
+            }
+          }
         }
+      }
       for (const limit of limits) {
         const { statement } = limit;
         const second: number | null = limit.type === "inside" && !within.has(statement)

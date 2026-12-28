@@ -15,7 +15,19 @@ interface ICastMember extends AutoMovieHumanParameters.IPerson {
  *
  * The scale follows the age bands of NHANES 2015–2018 (NCHS Series 3,
  * No. 46). The head uses FaceBase inter-landmark distances. The pigmentation
- * follows Jacques (1998). None of these choices estimates a population or
+ * follows Jacques (1998).
+ *
+ * The breadth of a chest is taken over its ribs and leaves the breasts and the latissimus out, so its tape is longer than an ellipse of its
+ * breadth and depth. Source: the public tables of ANSUR 1988 (Gordon et al. 1989, NATICK/TR-89/044), 2,208 women and 1,774 men, whose
+ * chest breadth is the one of `IAutoMovieHumanBodyAnatomy`; that of ANSUR II is another. Derived from them: the tape over the sum of
+ * breadth and depth is 1.748 for women, 1.654 to 1.850 between the 1st and 99th percentiles, and 1.757 for men, 1.674 to 1.853. Imani,
+ * Luiza, Grace and the men have the breadth and depth of the regressions on the circumference C and the stature S, in millimetres: women
+ * 9.2 + 0.2555 C + 0.0237 S and -13.2 + 0.3019 C - 0.0131 S, men -9.9 + 0.3328 C + 0.0008 S and -17.9 + 0.2809 C - 0.0099 S. The other
+ * women lie within the spread by their own choice. The survey measured adults only, so three minors keep their own. Mai's tape of 718 mm
+ * had no room for 241 by 196 of ribs, the latissimus beside them and two bust points. ESTIMATE: hers follow the women's regressions at her
+ * size, because no table of children with all three sizes was read.
+ *
+ * None of these choices estimates a population or
  * identifies a participant. An underwear choice alone establishes no fit.
  *
  * @internal
@@ -32,7 +44,7 @@ export const HUMAN_CAST: Readonly<Record<string, ICastMember>> = {
           chestCircumference: 783, underbustCircumference: 693,
           waistCircumference: 610, hipCircumference: 873,
           neckCircumference: 286, neckBaseCircumference: 320,
-          chestBreadth: 264, chestDepth: 173, waistBreadth: 222, waistDepth: 156,
+          chestBreadth: 264, chestDepth: 201, waistBreadth: 222, waistDepth: 156,
           hipBreadth: 315, buttockDepth: 215,
           upperArmLength: 316, forearmLength: 232, elbowCircumference: 218, forearmCircumference: 210,
           upperArmCircumference: 225, wristCircumference: 147, handCircumference: 171,
@@ -99,7 +111,7 @@ export const HUMAN_CAST: Readonly<Record<string, ICastMember>> = {
           chestCircumference: 1220, underbustCircumference: 1042,
           waistCircumference: 1090, hipCircumference: 1318,
           neckCircumference: 391, neckBaseCircumference: 435,
-          chestBreadth: 395, chestDepth: 368, waistBreadth: 368, waistDepth: 313,
+          chestBreadth: 361, chestDepth: 333, waistBreadth: 368, waistDepth: 313,
           hipBreadth: 462, buttockDepth: 357,
           upperArmLength: 327, forearmLength: 239, elbowCircumference: 291, forearmCircumference: 305,
           upperArmCircumference: 409, wristCircumference: 177, handCircumference: 201,
@@ -300,7 +312,7 @@ export const HUMAN_CAST: Readonly<Record<string, ICastMember>> = {
           chestCircumference: 820, underbustCircumference: 782,
           waistCircumference: 665, hipCircumference: 861,
           neckCircumference: 331, neckBaseCircumference: 368,
-          chestBreadth: 290, chestDepth: 204, waistBreadth: 232, waistDepth: 179,
+          chestBreadth: 264, chestDepth: 196, waistBreadth: 232, waistDepth: 179,
           hipBreadth: 302, buttockDepth: 232,
           upperArmLength: 320, forearmLength: 250, elbowCircumference: 240, forearmCircumference: 231,
           upperArmCircumference: 242, wristCircumference: 153, handCircumference: 190,
@@ -367,7 +379,7 @@ export const HUMAN_CAST: Readonly<Record<string, ICastMember>> = {
           chestCircumference: 1264, underbustCircumference: 1175,
           waistCircumference: 1242, hipCircumference: 1186,
           neckCircumference: 463, neckBaseCircumference: 519,
-          chestBreadth: 410, chestDepth: 373, waistBreadth: 411, waistDepth: 368,
+          chestBreadth: 412, chestDepth: 321, waistBreadth: 411, waistDepth: 368,
           hipBreadth: 418, buttockDepth: 333,
           upperArmLength: 334, forearmLength: 253, elbowCircumference: 321, forearmCircumference: 347,
           upperArmCircumference: 434, wristCircumference: 195, handCircumference: 228,
@@ -434,7 +446,7 @@ export const HUMAN_CAST: Readonly<Record<string, ICastMember>> = {
           chestCircumference: 1095, underbustCircumference: 973,
           waistCircumference: 783, hipCircumference: 992,
           neckCircumference: 391, neckBaseCircumference: 435,
-          chestBreadth: 370, chestDepth: 291, waistBreadth: 272, waistDepth: 219,
+          chestBreadth: 356, chestDepth: 273, waistBreadth: 272, waistDepth: 219,
           hipBreadth: 348, buttockDepth: 265,
           upperArmLength: 331, forearmLength: 258, elbowCircumference: 297, forearmCircumference: 309,
           upperArmCircumference: 376, wristCircumference: 179, handCircumference: 219,
@@ -501,7 +513,7 @@ export const HUMAN_CAST: Readonly<Record<string, ICastMember>> = {
           chestCircumference: 980, underbustCircumference: 918,
           waistCircumference: 850, hipCircumference: 959,
           neckCircumference: 371, neckBaseCircumference: 407,
-          chestBreadth: 335, chestDepth: 265, waistBreadth: 289, waistDepth: 242,
+          chestBreadth: 318, chestDepth: 241, waistBreadth: 289, waistDepth: 242,
           hipBreadth: 338, buttockDepth: 252,
           upperArmLength: 328, forearmLength: 251, elbowCircumference: 268, forearmCircumference: 276,
           upperArmCircumference: 313, wristCircumference: 171, handCircumference: 203,
@@ -635,7 +647,7 @@ export const HUMAN_CAST: Readonly<Record<string, ICastMember>> = {
           chestCircumference: 1071, underbustCircumference: 1002,
           waistCircumference: 885, hipCircumference: 1060,
           neckCircumference: 390, neckBaseCircumference: 435,
-          chestBreadth: 360, chestDepth: 301, waistBreadth: 306, waistDepth: 249,
+          chestBreadth: 348, chestDepth: 264, waistBreadth: 306, waistDepth: 249,
           hipBreadth: 368, buttockDepth: 284,
           upperArmLength: 373, forearmLength: 288, elbowCircumference: 288, forearmCircumference: 304,
           upperArmCircumference: 349, wristCircumference: 187, handCircumference: 228,
@@ -769,7 +781,7 @@ export const HUMAN_CAST: Readonly<Record<string, ICastMember>> = {
           chestCircumference: 1057, underbustCircumference: 986,
           waistCircumference: 930, hipCircumference: 995,
           neckCircumference: 406, neckBaseCircumference: 449,
-          chestBreadth: 351, chestDepth: 298, waistBreadth: 311, waistDepth: 273,
+          chestBreadth: 343, chestDepth: 263, waistBreadth: 311, waistDepth: 273,
           hipBreadth: 342, buttockDepth: 270,
           upperArmLength: 325, forearmLength: 236, elbowCircumference: 279, forearmCircumference: 291,
           upperArmCircumference: 342, wristCircumference: 178, handCircumference: 215,
@@ -836,7 +848,7 @@ export const HUMAN_CAST: Readonly<Record<string, ICastMember>> = {
           chestCircumference: 816, underbustCircumference: 718,
           waistCircumference: 640, hipCircumference: 908,
           neckCircumference: 297, neckBaseCircumference: 331,
-          chestBreadth: 282, chestDepth: 181, waistBreadth: 234, waistDepth: 164,
+          chestBreadth: 282, chestDepth: 196, waistBreadth: 234, waistDepth: 164,
           hipBreadth: 333, buttockDepth: 218,
           upperArmLength: 344, forearmLength: 261, elbowCircumference: 225, forearmCircumference: 220,
           upperArmCircumference: 234, wristCircumference: 145, handCircumference: 183,
@@ -903,7 +915,7 @@ export const HUMAN_CAST: Readonly<Record<string, ICastMember>> = {
           chestCircumference: 865, underbustCircumference: 827,
           waistCircumference: 699, hipCircumference: 905,
           neckCircumference: 341, neckBaseCircumference: 377,
-          chestBreadth: 302, chestDepth: 218, waistBreadth: 246, waistDepth: 190,
+          chestBreadth: 280, chestDepth: 207, waistBreadth: 246, waistDepth: 190,
           hipBreadth: 319, buttockDepth: 237,
           upperArmLength: 351, forearmLength: 278, elbowCircumference: 251, forearmCircumference: 250,
           upperArmCircumference: 251, wristCircumference: 158, handCircumference: 207,
@@ -970,7 +982,7 @@ export const HUMAN_CAST: Readonly<Record<string, ICastMember>> = {
           chestCircumference: 1185, underbustCircumference: 1031,
           waistCircumference: 1120, hipCircumference: 1279,
           neckCircumference: 389, neckBaseCircumference: 448,
-          chestBreadth: 386, chestDepth: 349, waistBreadth: 371, waistDepth: 333,
+          chestBreadth: 349, chestDepth: 324, waistBreadth: 371, waistDepth: 333,
           hipBreadth: 448, buttockDepth: 348,
           upperArmLength: 304, forearmLength: 224, elbowCircumference: 292, forearmCircumference: 303,
           upperArmCircumference: 408, wristCircumference: 173, handCircumference: 193,
@@ -1037,7 +1049,7 @@ export const HUMAN_CAST: Readonly<Record<string, ICastMember>> = {
           chestCircumference: 1169, underbustCircumference: 1106,
           waistCircumference: 1152, hipCircumference: 1137,
           neckCircumference: 437, neckBaseCircumference: 491,
-          chestBreadth: 381, chestDepth: 351, waistBreadth: 380, waistDepth: 346,
+          chestBreadth: 380, chestDepth: 295, waistBreadth: 380, waistDepth: 346,
           hipBreadth: 385, buttockDepth: 321,
           upperArmLength: 313, forearmLength: 240, elbowCircumference: 305, forearmCircumference: 317,
           upperArmCircumference: 404, wristCircumference: 184, handCircumference: 225,
@@ -1104,7 +1116,7 @@ export const HUMAN_CAST: Readonly<Record<string, ICastMember>> = {
           chestCircumference: 1054, underbustCircumference: 902,
           waistCircumference: 946, hipCircumference: 1094,
           neckCircumference: 346, neckBaseCircumference: 384,
-          chestBreadth: 344, chestDepth: 311, waistBreadth: 327, waistDepth: 265,
+          chestBreadth: 316, chestDepth: 284, waistBreadth: 327, waistDepth: 265,
           hipBreadth: 390, buttockDepth: 287,
           upperArmLength: 305, forearmLength: 221, elbowCircumference: 261, forearmCircumference: 257,
           upperArmCircumference: 333, wristCircumference: 164, handCircumference: 186,
@@ -1171,7 +1183,7 @@ export const HUMAN_CAST: Readonly<Record<string, ICastMember>> = {
           chestCircumference: 1080, underbustCircumference: 1020,
           waistCircumference: 1015, hipCircumference: 1021,
           neckCircumference: 417, neckBaseCircumference: 458,
-          chestBreadth: 361, chestDepth: 306, waistBreadth: 337, waistDepth: 299,
+          chestBreadth: 351, chestDepth: 268, waistBreadth: 337, waistDepth: 299,
           hipBreadth: 357, buttockDepth: 278,
           upperArmLength: 341, forearmLength: 268, elbowCircumference: 285, forearmCircumference: 293,
           upperArmCircumference: 338, wristCircumference: 182, handCircumference: 220,
@@ -1305,7 +1317,7 @@ export const HUMAN_CAST: Readonly<Record<string, ICastMember>> = {
           chestCircumference: 941, underbustCircumference: 888,
           waistCircumference: 893, hipCircumference: 938,
           neckCircumference: 362, neckBaseCircumference: 406,
-          chestBreadth: 321, chestDepth: 248, waistBreadth: 304, waistDepth: 256,
+          chestBreadth: 305, chestDepth: 230, waistBreadth: 304, waistDepth: 256,
           hipBreadth: 331, buttockDepth: 245,
           upperArmLength: 333, forearmLength: 254, elbowCircumference: 255, forearmCircumference: 265,
           upperArmCircumference: 280, wristCircumference: 163, handCircumference: 204,
@@ -1422,7 +1434,7 @@ export const HUMAN_CAST: Readonly<Record<string, ICastMember>> = {
           chestCircumference: 718, underbustCircumference: 658,
           waistCircumference: 630, hipCircumference: 777,
           neckCircumference: 279, neckBaseCircumference: 309,
-          chestBreadth: 241, chestDepth: 196, waistBreadth: 215, waistDepth: 180,
+          chestBreadth: 226, chestDepth: 185, waistBreadth: 215, waistDepth: 180,
           hipBreadth: 280, buttockDepth: 195,
           upperArmLength: 266, forearmLength: 202, elbowCircumference: 193, forearmCircumference: 198,
           upperArmCircumference: 222, wristCircumference: 136, handCircumference: 155,

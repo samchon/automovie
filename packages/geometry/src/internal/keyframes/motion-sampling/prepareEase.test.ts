@@ -27,4 +27,12 @@ describe("prepareEase", () => {
   test("reads a cubic Bezier without its points as linear", () => {
     assert.equal(prepareEase("cubicBezier")(0.4), 0.4);
   });
+
+  test("evaluates easeInOut second half by exact squaring without powBinary64 (NM68)", () => {
+    const ease = prepareEase("easeInOut");
+    for (const x of [0.5, 0.6, 0.75, 0.85, 0.99, 1]) {
+      const y: number = -2 * x + 2;
+      assert.ok(Object.is(ease(x), 1 - (y * y) / 2), `x=${x}`);
+    }
+  });
 });

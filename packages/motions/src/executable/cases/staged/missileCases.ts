@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeJavelin, AutoMovieArchetypeProjectile } from "@automovie/archetypes";
-import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieModelDeclaration, IAutoMovieStagingBody, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieModelDeclaration, IAutoMoviePartModel, IAutoMovieStagingBody, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { ZERO } from "../../../internal/statement/ZERO";
@@ -35,6 +35,7 @@ import { footing } from "./footing";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { metBy } from "./metBy";
+import { partModel } from "./partModel";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
 
@@ -50,7 +51,7 @@ export function missileCases(): readonly IStagedCase[] {
 
 /** What is thrown, how it lies in the hand, and how it leaves. All places are stated for the right hand. */
 interface IMissile {
-  readonly declaration: IAutoMovieModelDeclaration;
+  readonly declaration: IAutoMovieModelDeclaration | IAutoMoviePartModel;
 
   /** Its site in the hand. */
   readonly held: IAutoMovieFrameReference;
@@ -79,7 +80,7 @@ function javelin(side: AutoMovieBodySide): IStagedCase {
   const looks = (id: string, moment: string, from: string) =>
     bodyWish.wish(id, tip, bodyWish.aimed("a", ORIGIN, { x: 0, y: 0.5, z: 0.866 }), { at: at(moment), from: at(from) }, { turnX: bounded(12), turnZ: bounded(12) });
   return thrown(`missile-javelin-${side}`, side, {
-    declaration: AutoMovieArchetypeJavelin.create({ location: here(), id: "missile", kind: "men", cordThickness: 0.003, diameter: 2 * SHAFT }, 1),
+    declaration: partModel("missile", AutoMovieArchetypeJavelin.part({ kind: "men", cordThickness: 0.003, diameter: 2 * SHAFT })),
     held, grip: barGrip.join(side, { on: held, radius: SHAFT + 0.003, turn: side === "left" ? 180 : 0 }), fingers: "grippedWide",
     release: { x: -0.22, y: 1.9, z: 0.72 }, back: { x: -0.1, y: -0.24, z: -0.95 }, leaves: speed(side, { x: 0, y: 10, z: 17.3 }), stride: 0.75, seconds: 2.2,
     also: [looks("the point looks ahead at the turn", "throw/turn", "throw/begin"), looks("the point looks ahead at the release", "throw/release", "throw/turn"), seen.past(tip, held, AXES.ahead, "throw/release", { least: 0.5 })],
@@ -91,7 +92,7 @@ function stone(side: AutoMovieBodySide): IStagedCase {
   const mark: IAutoMovieVector3 = { x: 0, y: 1.2, z: 9 };
   return thrown(`missile-stone-${side}`, side, {
     // A river stone of that weight is six centimetres thick.
-    declaration: AutoMovieArchetypeProjectile.create({ kind: "stone", location: here(), id: "missile", sizes: "specimen", mass: 0.3, gravity: 2.65 }, 1),
+    declaration: partModel("missile", AutoMovieArchetypeProjectile.part({ kind: "stone", kg: 0.3, gravity: 2.65 })),
     held: BODY, grip: inPalm(side, radius), fingers: "cupped", release: { x: -0.24, y: 1.78, z: 0.6 }, back: { x: -0.08, y: -0.1, z: -0.7 },
     leaves: { type: "place", target: worldAt(mark), arrives: 0.45 }, stride: 0.6, seconds: 2.5,
     boxes: [placeBox({ id: "mark", half: { x: 0.4, y: 0.8, z: 0.1 }, mass: null, at: { x: 0, y: 0.8, z: mark.z + radius + 0.1 } })],
@@ -103,7 +104,7 @@ function grenade(side: AutoMovieBodySide): IStagedCase {
   const radius: number = 0.03175;
   const place: IAutoMovieVector3 = { x: 0, y: radius, z: 9.4 };
   return thrown(`missile-grenade-${side}`, side, {
-    declaration: AutoMovieArchetypeProjectile.create({ kind: "grenade", location: here(), id: "missile", fuzeRadius: 0.015 }, 1),
+    declaration: partModel("missile", AutoMovieArchetypeProjectile.part({ kind: "grenade", fuzeRadius: 0.015 })),
     held: BODY, grip: inPalm(side, radius), fingers: "cupped", release: { x: -0.24, y: 1.95, z: 0.45 }, back: { x: -0.06, y: -0.3, z: -0.75 },
     leaves: { type: "place", target: worldAt(place), arrives: 1.4 }, stride: 0.55, seconds: 3.4,
     also: [

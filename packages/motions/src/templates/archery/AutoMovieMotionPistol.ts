@@ -16,11 +16,10 @@ import { AHEAD } from "../../internal/statement/AHEAD";
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { UP } from "../../internal/statement/UP";
-import { act } from "../../internal/statement/act";
 import { after } from "../../internal/statement/after";
-import { at } from "../../internal/statement/at";
 import { bounded } from "../../internal/statement/bounded";
 import { held } from "../../internal/statement/held";
+import { labelled } from "../../internal/statement/labelled";
 import { leaning } from "../../internal/statement/leaning";
 import { onPart } from "../../internal/statement/onPart";
 import { shifted } from "../../internal/statement/shifted";
@@ -39,6 +38,8 @@ import { AutoMovieMotionPosture } from "../../primitives/pose/AutoMovieMotionPos
 import { AutoMovieMotionReach } from "../../primitives/target/AutoMovieMotionReach";
 import type { IAutoMovieMotionBody } from "../IAutoMovieMotionBody";
 import { AutoMovieMotionShooting } from "./AutoMovieMotionShooting";
+
+const { act, at } = labelled("Pistol");
 
 /**
  * A pistol in both hands of a person who stands: aimed, carried ready and fired.
@@ -64,13 +65,17 @@ export namespace AutoMovieMotionPistol {
     readonly x?: number;
   }
 
-  /** Closing, gaze, and finger-shape arrival times for raising a pistol. */
+  /** When the hands close, the gaze arrives and the index takes its shape as a pistol is raised, and how near the digits come. */
   export interface IClosing {
     readonly handArrives: AutoMovieMotionWhen;
     readonly handCloses: AutoMovieMotionWhen;
     readonly supportCloses: AutoMovieMotionWhen;
     readonly looksArrives: AutoMovieMotionWhen;
     readonly indexArrives: AutoMovieMotionWhen;
+
+    /** Metres by which the digits of both hands may press into the grip, and from which they count as closed on it. */
+    readonly depth: number;
+    readonly spread: number;
   }
 
   /** A ready carriage of the rear sight from the hips, in legs and muzzle pitch degrees. */
@@ -191,10 +196,10 @@ export namespace AutoMovieMotionPistol {
     /** Seconds for the post-recovery hold arrival on the mark. */
     readonly stays: AutoMovieMotionWhen;
 
-    /** Trigger contact approach and release durations, in seconds. */
+    /** Until the finger is at the trigger, and in which the trigger returns. */
     readonly trigger: {
-      readonly meets: number;
-      readonly releases: number;
+      readonly meets: AutoMovieMotionWhen;
+      readonly releases: AutoMovieMotionWhen;
     };
 
     /** How the pistol moves and pitches under the shot. */
@@ -307,7 +312,7 @@ export namespace AutoMovieMotionPistol {
   }
 }
 
-/** What a pistol is held and brought up by, as it reads from inside the act. */
+/** What a pistol is held and brought up by. */
 type IRaised = Omit<AutoMovieMotionPistol.IHeld, "id" | "from" | "until">;
 
 /** The pistol in the hand, the other hand at it, the sights at their place until a moment, and head and eyes on the mark when stated. */
@@ -319,6 +324,7 @@ function raised(
   const { body, gun, grips, side, arrives, tolerance, closing, toward, location } = given;
   const hands = { location, from: at("begin"), lasts: null, stance: UNSTATED };
   const other: AutoMovieBodySide = otherOf(side);
+  const touch = { depth: closing.depth, spread: closing.spread, parts: null };
   return [
     AutoMovieMotionContact.hold({
       ...pistolGrip({ body, gun, side, ...grips.primary }),
@@ -327,7 +333,7 @@ function raised(
       lead: 0,
     }),
     AutoMovieMotionClosing.close({
-      ...grip.closes({ body, side, on: gun, digits: GRIP_DIGITS }),
+      ...grip.closes({ body, side, on: gun, digits: GRIP_DIGITS, ...touch }),
       id: "hand",
       location,
       from: at("begin"),
@@ -343,7 +349,7 @@ function raised(
       lead: 1,
     }),
     AutoMovieMotionClosing.close({
-      ...grip.closes({ body, side: other, on: gun }),
+      ...grip.closes({ body, side: other, on: gun, ...touch }),
       id: "supportHand",
       location,
       from: at("begin"),

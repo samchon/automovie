@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
-import type { IAutoMovieRecoveryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type { IAutoMovieRecoveryError } from "../contracts";
 
 /** Assert that the recovery operation produced its success value. */
 export function requireRecoveryValue<Value, Fallback>(

@@ -13,6 +13,7 @@ export interface IQuery {
   readonly definition: object;
   readonly opaque: boolean;
   readonly frozen: boolean;
+  readonly settled: boolean;
   readonly shareable: boolean;
   readonly key?: (input: unknown) => unknown;
   readonly identity?: (input: unknown) => string;

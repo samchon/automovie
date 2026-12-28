@@ -40,9 +40,13 @@ export function solveCurves(
   props: AutoMovieKinematicsMomentTimes.IProps,
   ground: IMomentGround,
   plan: IMomentPlan,
+  prepared?: {
+    readonly asking: IMomentAsking;
+    readonly curves: readonly ICurveWish[];
+  },
 ): IMomentSolution {
   const { moments, durations, wanted, tolerance }: AutoMovieKinematicsMomentTimes.IProps = props;
-  const curves: readonly ICurveWish[] = durations.flatMap(
+  const curves: readonly ICurveWish[] = prepared?.curves ?? durations.flatMap(
     (
       { prefers, ...duration }: IAutoMovieResolvedDuration,
       index: number,
@@ -52,7 +56,7 @@ export function solveCurves(
         : [{ ...duration, index, curve: prefers }],
   );
   // Every solve below asks for the same things, and only the wishes differ.
-  const asking: IMomentAsking = prepareAsking(props, ground, plan);
+  const asking: IMomentAsking = prepared?.asking ?? prepareAsking(props, ground, plan);
   if (curves.length === 0) return solvePlan(props, ground, plan, asking);
 
   const isMoved: boolean = moments.some(
@@ -108,14 +112,24 @@ export function solveCurves(
     },
   );
   let found: SettledSeconds<ICurveRound> = correct(laid);
-  // One round per significand bit bounds work even on a slowly converging curve.
-  for (let round: number = 1; found.type === "open" && round < 53; ++round) {
-    const next: SettledSeconds<ICurveRound> = correct(
-      found.answer.solved.seconds,
-    );
-    if (next.type === "open" && Math.abs(next.miss) >= Math.abs(found.miss))
-      break;
-    found = next;
+  if (found.type === "open") {
+    // At least halving the remaining miss per secant round closes initialMiss to tolerance in ceil(log2(initialMiss / tolerance)) rounds.
+    const initialMiss: number = Math.abs(found.miss);
+    let maxRounds: number = 1;
+    for (
+      let span: number = tolerance;
+      span < initialMiss && span * 2 > span;
+      span *= 2
+    )
+      ++maxRounds;
+    for (let round: number = 1; found.type === "open" && round < maxRounds; ++round) {
+      const next: SettledSeconds<ICurveRound> = correct(
+        found.answer.solved.seconds,
+      );
+      if (next.type === "open" && Math.abs(next.miss) >= Math.abs(found.miss))
+        break;
+      found = next;
+    }
   }
   const { wishes, solved }: ICurveRound = found.answer;
   const solution: IMomentSolution = isMoved ? solve(props, wishes) : solved;

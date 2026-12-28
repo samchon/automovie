@@ -2,6 +2,9 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -9,6 +12,7 @@ import { GROOMING_TOOL_DRESSES } from "../../../internal/handheld-accessories/GR
 import { SPINNING_ROD_COLORS } from "../../../internal/handheld-accessories/SPINNING_ROD_COLORS";
 import { SPINNING_ROD_UNITS } from "../../../internal/handheld-accessories/SPINNING_ROD_UNITS";
 import { createSpinningRodArchetype } from "../../../internal/handheld-accessories/createSpinningRodArchetype";
+import { declareSpinningRodPart } from "../../../internal/tool-parts/declareSpinningRodPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A fishing rod with a spinning reel that takes up its line. */
@@ -175,4 +179,62 @@ export namespace AutoMovieArchetypeSpinningRod {
     retrieve: 0.75,
     crank: 0.05,
   };
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /**
+   * Sizes, gearing, bend, handle and mass of a spinning rod. Absent sizes are those of
+   * {@link REFERENCE} or estimates.
+   */
+  export interface IPartParams
+    extends Readonly<
+      Partial<
+        Record<
+          "length" | "gripDiameter" | "crank" | Exclude<BuildDimension, "spool">,
+          PartMeasure
+        >
+      >
+    > {
+    /** Diameter of the spool, metres. With `retrieve` it gives the turns of the rotor. */
+    readonly spool?: number;
+
+    /** Line that one turn of the crank takes up, metres; that of {@link REFERENCE} when absent. */
+    readonly retrieve?: number;
+
+    /**
+     * Greatest turn of each joint of the blank toward the line, degrees. The blank has a joint
+     * at the grip and at each guide but the last. Stiff when absent.
+     */
+    readonly bow?: PartMeasure;
+
+    /** How many guides the line runs through, the last one at the tip; six when absent. */
+    readonly guides?: number;
+
+    /**
+     * A handle in place of its own. Its port `base` meets the foot of the blank with `+Y`
+     * down to the butt, and it has the site `grip`.
+     */
+    readonly handle?: IAutoMoviePart | IAutoMoviePartUse;
+
+    /**
+     * Mass of the whole rod with its reel, kilograms. When absent, the reference rod has the
+     * mass of {@link REFERENCE} and any other one weighs by its matter.
+     */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare a spinning rod standing on its butt with its reel toward `-Z`.
+   *
+   * Its port `base` is at the origin. It has the sites `grip`, `tip` and `crankGrip` and the
+   * control `crank`, as {@link Affordance} describes them; `rotor` follows `crank`. Where
+   * `bow` is stated, the control `bow` turns the first joint of the blank toward the line, and
+   * the others turn as far.
+   *
+   * @param params What differs from the reference rod.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareSpinningRodPart(params, REFERENCE);
+  }
 }

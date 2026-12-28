@@ -120,7 +120,7 @@ interface ICourseLine {
 }
 
 /** A place on a path and the direction of the path there, degrees from `+Z` toward `+X`. */
-interface IOnPath {
+interface IOnPath extends IFacing {
   readonly x: number;
   readonly z: number;
   readonly heading: number;
@@ -132,7 +132,7 @@ function placeOn(
   way: number,
 ): IOnPath {
   if (turn === 0)
-    return { x: x + way * sine, z: z + way * cosine, heading };
+    return { x: x + way * sine, z: z + way * cosine, heading, sine, cosine };
   const now: number = heading + (turn * way) / length;
   const to: IFacing = facingOf(now);
   const side: number = Math.sign(turn) * radius;
@@ -140,6 +140,7 @@ function placeOn(
     x: x + side * (cosine - to.cosine),
     z: z + side * (to.sine - sine),
     heading: now,
+    ...to,
   };
 }
 

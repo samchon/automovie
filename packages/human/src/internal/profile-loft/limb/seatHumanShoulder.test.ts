@@ -1,126 +1,71 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { createHumanTestShoulder } from "../../test/skin-rig/createHumanTestShoulder";
+import { readHumanShoulderWall } from "./readHumanShoulderWall";
 import { seatHumanShoulder } from "./seatHumanShoulder";
+import { shoulderHumanTrunk } from "./shoulderHumanTrunk";
+import { tautHumanShoulder } from "./tautHumanShoulder";
 
 type Point = AutoMovieVector3Tuple;
 
-test.each([-1, 1])("a replaced shoulder shares the position and tangent of the trunk on side %s", (sign) => {
-  for (const slope of [-0.4, 0.3]) {
-    const skin = {
-      placeOf: (p: Point) => p[1],
-      over: ([x, y, z]: Point) => sign * z - slope * x + 0.3 * y,
-    };
-    const at = (x: number, y: number) => seatHumanShoulder.meet(
-      [x, y, 0], [0, 0, sign], skin, 25,
-    );
-    assert.deepEqual(at(0, 0), [0, 0, 0]);
-    const step = 1e-4;
-    for (const tangent of [V.sub(at(step, 0), at(-step, 0)), V.sub(at(0, step), at(0, -step))]) {
-      assert.ok(V.norm(tangent) > step);
-      assert.ok(Math.abs(skin.over(tangent)) / V.norm(tangent) < 1e-5);
-    }
-    for (const normal of [[0, 0, -sign], [1, 0, sign * slope]] as Point[]) {
-      const own: Point = [0, 0, 2];
-      assert.equal(seatHumanShoulder.meet(own, V.unit(normal)!, skin, 25), own);
+const seat = (factor: number = 1) => {
+  const { trunk, rows, joints, body, half } = createHumanTestShoulder(factor);
+  const wall = readHumanShoulderWall(trunk)!;
+  const skin = tautHumanShoulder(wall, rows, joints, body, half)!;
+  const { columns } = shoulderHumanTrunk(trunk, wall, skin);
+  return { rows, skin, over: skin.over(columns), seated: seatHumanShoulder(rows, skin, columns, joints, body, half) };
+};
+const { rows, skin, over, seated } = seat();
+
+/** Points of the front (1) or the back (-1) of the seated arm that look straight there, where the whole taut skin counts. */
+const facing = (sign: 1 | -1): Point[] => seated.flatMap((row, i) => row.filter((point, k) =>
+  sign * rows[i]![k]![2] > 30 && skin.weight(point) === 1));
+
+test("the arm and the trunk have one position and one slope at the seam", () => {
+  for (const sign of [1, -1] as const) {
+    const near: Point[] = facing(sign).filter((point) => Math.abs(skin.seam(point)) < 4);
+    assert.ok(near.length > 5);
+    for (const point of near) {
+      // Four millimetres past the seam a dive with a common slope has gone half a millimetre.
+      assert.ok(Math.abs(sign * point[2] - over(point, sign)) < 0.7, `${point}: ${over(point, sign)}`);
+      assert.ok(Math.abs(sign * point[2] - skin.taut(point, sign)) < 0.7, `${point}: ${skin.taut(point, sign)}`);
     }
   }
 });
 
-test("the shoulder band has one tangent where its height and breadth limits exchange", () => {
-  const joints: Record<string, Point> = {
-    leftShoulder: [0, 120, 0], leftUpperArm: [120, 120, 0], leftLowerArm: [120, -180, 0],
-  };
-  const gap = 27.5 / 3;
-  const wall = {
-    placeOf: (p: Point) => p[1],
-    over: ([, , z]: Point) => z - (45 - gap),
-  };
-  const read = (y: number, half: number, rise: number, columns: number) => {
-    const rows = [5, 0, -5].map((off) =>
-      Array.from({ length: columns }, (_, k): Point => {
-        const angle = 2 * Math.PI * k / columns;
-        return [120 - 45 * M.cos(angle), y + off, 45 * M.sin(angle)];
-      }));
-    return seatHumanShoulder(rows, wall, joints, {
-      axillaHeight: 117.5 - rise, acromialHeight: 117.5 + rise,
-    }, half)[1]![columns / 4]![2];
-  };
-  const epsilon = 1e-4;
-  for (const columns of [48, 96, 192]) {
-    const z = read(117.5, 45, 27.5, columns);
-    const width = 1 / Math.sqrt(1 / (45 * 45) + 1 / (40 * 40) + 2 / (27.5 * 27.5));
-    const near = 1 - gap / width;
-    assert.ok(Math.abs(z - (45 - gap * near * near)) < 1e-8);
-    for (const at of [
-      (off: number) => read(117.5 + off, 45, 27.5, columns),
-      (off: number) => read(117.5, 40 + off, 80, columns),
-      (off: number) => read(117.5 + off, 40, 40, columns),
-    ]) {
-      const left = (at(0) - at(-epsilon)) / epsilon;
-      const right = (at(epsilon) - at(0)) / epsilon;
-      assert.ok(Math.abs(left - right) < 1e-5, `${columns} columns, slopes ${left} and ${right}`);
+test("the root lies under the trunk before the seam, and the arm carries the taut skin past it", () => {
+  for (const sign of [1, -1] as const) for (const point of facing(sign)) {
+    const past: number = skin.seam(point);
+    if (past < -8) assert.ok(sign * point[2] < over(point, sign) - 1, `${point}`);
+    if (past > 8) {
+      assert.ok(sign * point[2] >= skin.taut(point, sign) - 0.1, `${point}`);
+      assert.ok(sign * point[2] > over(point, sign) + 1, `${point}`);
     }
   }
 });
 
-test("the shoulder band preserves winding on both diagonals and the independent axillary cut", () => {
-  const joints: Record<string, Point> = {
-    leftShoulder: [0, 120, 0], leftUpperArm: [120, 120, 0], leftLowerArm: [120, -180, 0],
-  };
-  const rows = Array.from({ length: 17 }, (_, i) => Array.from({ length: 48 }, (__, k): Point => {
-    const angle = k * Math.PI / 24;
-    return [120 - 45 * M.cos(angle), 150 - i * 5, 45 * M.sin(angle)];
+test("only the depth moves, and the ridge, the sides and all from the axillary tape downwards stay", () => {
+  seated.forEach((row, i) => row.forEach((point, k) => {
+    const own: Point = rows[i]![k]!;
+    assert.deepEqual(point.slice(0, 2), own.slice(0, 2));
+    if (k % 24 === 0 || own[1] >= 150 || own[1] <= 60) assert.deepEqual(point, own);
   }));
-  const skin = {
-    placeOf: (p: Point) => p[1],
-    over: ([x, , z]: Point) => M.hypot(x, z) - 125,
-  };
-  const seated = seatHumanShoulder(rows, skin, joints, { axillaHeight: 90, acromialHeight: 145 }, 45);
-  for (const factor of [2, 4]) {
-    const fine = Array.from({ length: 16 * factor + 1 }, (_, i) =>
-      Array.from({ length: 48 * factor }, (__, k): Point => {
-        const angle = k * Math.PI / (24 * factor);
-        return [120 - 45 * M.cos(angle), 150 - i * 5 / factor, 45 * M.sin(angle)];
-      }));
-    const other = seatHumanShoulder(fine, skin, joints, { axillaHeight: 90, acromialHeight: 145 }, 45);
-    for (const i of [4, 6, 8, 9, 10, 11, 12])
-      seated[i]!.forEach((point, k) => assert.ok(V.norm(V.sub(point, other[i * factor]![k * factor]!)) < 1e-8));
-  }
-  for (const half of [0, 24])
-    assert.ok(seated[6]!.slice(half, half + 24).some((point, k) => V.norm(V.sub(point, rows[6]![half + k]!)) > 0.01));
-  assert.deepEqual(seated.slice(11), rows.slice(11));
-  assert.deepEqual(seated.slice(0, 2), rows.slice(0, 2));
-  // A contact on the next row used to toggle a 20/27 mm displacement
-  // at (120,95,45). Also cross the new physical margin independently.
-  const wall = {
-    placeOf: (p: Point) => p[1],
-    over: ([, , z]: Point) => z - (45 - 5 / 3),
-  };
-  const shift = (axillaHeight: number) =>
-    45 - seatHumanShoulder(rows, wall, joints, { axillaHeight, acromialHeight: 145 }, 45)[11]![12]![2];
-  for (const edge of [90, 82]) {
-    assert.equal(shift(edge), 0);
-    assert.equal(shift(edge + 0.001), 0);
-    assert.ok(Math.abs(shift(edge - 0.001)) < 1e-7);
-  }
-  assert.ok(shift(80) > 0.01);
-  for (const di of [-1, 1]) for (const dj of [-1, 1]) {
-    const tilted = rows.map((row) => [...row]);
-    const at = (off: number) => {
-      tilted[11 + di]![12 + dj] = [120 + dj, 80 + off, 44];
-      return seatHumanShoulder(tilted, wall, joints, { axillaHeight: 80, acromialHeight: 145 }, 45)[11]![12]!;
-    };
-    assert.equal(at(-0.001), tilted[11]![12]);
-    assert.equal(at(0), tilted[11]![12]);
-    assert.ok(45 - at(0.001)[2] < 1e-7);
-    assert.ok(45 - at(1)[2] > 0.01);
-  }
+});
+
+test("the seat turns no face over", () => {
   const normal = (grid: typeof seated, i: number, j: number, di: number, dj: number) =>
     V.cross(V.sub(grid[i + di]![j]!, grid[i]![j]!), V.sub(grid[i]![(j + dj + 48) % 48]!, grid[i]![j]!));
   for (let i = 0; i < rows.length; ++i) for (let j = 0; j < 48; ++j)
     for (const di of [-1, 1]) for (const dj of [-1, 1])
-      if (rows[i + di]) assert.ok(V.dot(normal(rows, i, j, di, dj), normal(seated, i, j, di, dj)) > 0);
+      if (rows[i + di]) assert.ok(V.dot(normal(rows, i, j, di, dj), normal(seated, i, j, di, dj)) > 0, `${rows[i]![j]}`);
+});
+
+test("finer rows and columns lay the same shoulder", () => {
+  const fine = seat(2).seated;
+  seated.forEach((row, i) => row.forEach((point, k) => {
+    if (Math.abs(rows[i]![k]![2]) > 30 && skin.weight(point) === 1) assert.ok(V.norm(V.sub(point, fine[2 * i]![2 * k]!)) < 0.5, `${point} and ${fine[2 * i]![2 * k]}`);
+  }));
 });

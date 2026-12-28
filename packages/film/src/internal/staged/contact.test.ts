@@ -9,7 +9,6 @@ import { test } from "vitest";
 import { contactPlace } from "./contactPlace";
 import { declaredContact } from "./declaredContact";
 import { matterAt } from "./matterAt";
-import { nearestSolid } from "./nearestSolid";
 
 function frame(x: number, y: number, z: number): IAutoMovieRigidTransform {
   return { position: { x, y, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
@@ -122,7 +121,7 @@ test("a cloth that meets the world closes with the speed of its nearest point an
   assert.equal(matterAt(flag, state, -1, { x: 0, y: 0, z: 0 })?.id, "linen");
 });
 
-test("the solid nearest to a touch is found wherever its link stands", (): void => {
+test("a touch is made of the solid that lies nearest wherever its link stands", (): void => {
   const declared: IAutoMovieRig = {
     type: "rig", id: "boot", materials: [{ id: "rubber" }, { id: "leather" }],
     links: [
@@ -134,11 +133,14 @@ test("the solid nearest to a touch is found wherever its link stands", (): void 
   };
   const rig: ReturnType<typeof AutoMovieKinematicsRigAdmission.admit> = AutoMovieKinematicsRigAdmission.admit({ rig: declared });
   assert.ok(rig.success);
-  const find: ReturnType<typeof nearestSolid> = nearestSolid(rig.value);
-  const upright: { readonly frames: Float64Array } = { frames: Float64Array.of(0, 1, 0, 0, 0, 0, 1, 0, 0.6, 0, 0, 0, 0, 1) };
-  assert.equal(find(upright, { x: 0, y: 0.5, z: 0.2 })?.solid.material, "rubber");
-  assert.equal(find(upright, { x: 0, y: 1.2, z: 0 })?.solid.material, "leather");
+  const { value: boot } = rig;
+  function made(frames: Float64Array, point: IAutoMovieVector3): string | undefined {
+    return matterAt(boot, { frames, loose: [] }, -1, point)?.id;
+  }
+  const upright: Float64Array = Float64Array.of(0, 1, 0, 0, 0, 0, 1, 0, 0.6, 0, 0, 0, 0, 1);
+  assert.equal(made(upright, { x: 0, y: 0.5, z: 0.2 }), "rubber");
+  assert.equal(made(upright, { x: 0, y: 1.2, z: 0 }), "leather");
   // Turned by half a turn about x, the lower solid stands behind the axis.
-  const turned: { readonly frames: Float64Array } = { frames: Float64Array.of(0, 5, 0, 0, 0, 0, 1, 0, 0.6, 0, 1, 0, 0, 0) };
-  assert.equal(find(turned, { x: 0, y: 0.6, z: -0.2 })?.solid.id, "bottom");
+  const turned: Float64Array = Float64Array.of(0, 5, 0, 0, 0, 0, 1, 0, 0.6, 0, 1, 0, 0, 0);
+  assert.equal(made(turned, { x: 0, y: 0.6, z: -0.2 }), "rubber");
 });

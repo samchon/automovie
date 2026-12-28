@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
   IAutoMovieModelYieldSheet,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { PAPER_COLORS } from "../../../internal/handheld-accessories/PAPER_COLORS";
@@ -11,6 +12,8 @@ import { STATIONERY_DRAW_BANDS } from "../../../internal/handheld-accessories/ST
 import { STATIONERY_DRAW_UNITS } from "../../../internal/handheld-accessories/STATIONERY_DRAW_UNITS";
 import type { StationeryDrawDimension } from "../../../internal/handheld-accessories/StationeryDrawDimension";
 import { createPaperArchetype } from "../../../internal/handheld-accessories/createPaperArchetype";
+import { declareFoldedMapPart } from "../../../internal/table-prop-parts/declareFoldedMapPart";
+import { declarePaperSheetPart } from "../../../internal/table-prop-parts/declarePaperSheetPart";
 
 /** Constructs a loose sheet or a map with hinged panels. */
 export namespace AutoMovieArchetypePaper {
@@ -27,6 +30,57 @@ export namespace AutoMovieArchetypePaper {
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, StationeryDrawDimension> {
     return createPaperArchetype(params, seed);
+  }
+
+  /**
+   * The sheet or the folded map as a composable part, the reference sheet where the author
+   * states nothing.
+   *
+   * Both lie as {@link create} lays them and have the same places, and each crease of a map is
+   * a control. A sheet is a stiff slab, since a part has no limp sheet. Another size weighs as
+   * paper of the reference's density unless `kg` states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return params.format === "foldedMap"
+      ? declareFoldedMapPart(params, REFERENCE.foldedMap)
+      : declarePaperSheetPart(params, REFERENCE.sheet);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from the reference sheet or map. */
+  export type IPartParams = ISheetPartParams | IFoldedMapPartParams;
+
+  /** The sizes of either part, metres. */
+  export interface IPartSizes
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** Mass of the whole prop, kilograms. */
+    readonly kg?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /** What differs from the reference sheet. */
+  export interface ISheetPartParams extends IPartSizes {
+    readonly format?: "sheet";
+
+    /** The pinch from the near edge, metres; 2 cm when absent. */
+    readonly pinch?: PartMeasure;
+  }
+
+  /** What differs from the reference map; its folded footprint is a maker's regional map. */
+  export interface IFoldedMapPartParams extends IPartSizes {
+    readonly format: "foldedMap";
+
+    /**
+     * Layers the map is folded into; 2 when absent.
+     *
+     * @type uint32
+     * @minimum 2
+     */
+    readonly panels?: number;
   }
 
   export type Format = "sheet" | "foldedMap";

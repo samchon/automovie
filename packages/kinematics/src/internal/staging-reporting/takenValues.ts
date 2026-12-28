@@ -28,6 +28,7 @@ export function takenValues(
   played: IAutoMovieStagedMotion,
   laid: IAutoMovieStagedMotion,
   parts: readonly AutoMovieKinematicsMotionAddition.IPart[],
+  time: number = 1e-3,
 ): readonly ITaken[] {
   const { cubicValue } = AutoMovieGeometryCubicPieceOperations;
   const { body, coordinate } = parts[0]!;
@@ -85,7 +86,7 @@ export function takenValues(
       const additions: readonly Float64Array[] = over.map((number) =>
         cubicFrom(parts[number]!.curve, 0, from),
       );
-      for (const place of shareTurns(additions, correction, seconds)) {
+      for (const place of shareTurns(additions, correction, seconds, time)) {
         const c: number = cubicValue(correction, 0, place);
         const values: readonly number[] = additions.map((cubic) =>
           cubicValue(cubic, 0, place),

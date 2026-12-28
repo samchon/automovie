@@ -85,8 +85,8 @@ const HALVINGS: number = 30;
 /** Millimetre tolerance at which single-measure bisection stops. */
 const MOVE_TOLERANCE: number = 1e-4;
 
-/** Millimetre tolerance at which multi-measure blend bisection stops. */
-const BLEND_TOLERANCE: number = 1e-7;
+/** Millimetre tolerance at which multi-measure blend bisection stops (tenth of 0.1 mm skin accuracy). */
+const BLEND_TOLERANCE: number = 0.01;
 
 /** Steps from the asked measures of a law to the predicted ones. */
 const SHARES: number = 32;

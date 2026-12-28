@@ -17,6 +17,6 @@ export interface IMp4Box {
    */
   end: number;
 
-  /** Already decoded children when several fields use the same container. */
+  /** The child boxes, once a reader has asked for one. */
   children?: readonly IMp4Box[];
 }

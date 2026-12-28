@@ -1,11 +1,13 @@
 import { AutoMovieGeometryMeshCrossingQuery } from "@automovie/geometry";
 import type {
-  IAutoMovieRecoveryMetaball as Artifact,
   IAutoMovieMesh,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryError,
+  IAutoMovieRecoveryMetaball as Artifact,
   IAutoMovieRecoveryRegistration,
   IAutoMovieRecoveryResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { completeRecovery } from "../operation-results/completeRecovery";
 import { terminateRecovery } from "../operation-results/terminateRecovery";

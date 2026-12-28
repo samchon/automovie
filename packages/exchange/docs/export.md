@@ -30,7 +30,7 @@ export async function writeModel(
 
 The request follows from the model. It requires every feature the model has and sets no limit of size. The skin stays within 0.5 mm of the source. State another distance as `request: { surfaceTolerance }`, and any other field of the request in the same place.
 
-`surfaceTolerance` is one bound for all sampled channels of a clip. Exchange measures how far each joint carries the surface, divides the bound between the channels and places keys until each keeps its share. Joints near the root get the smallest errors, since they carry the most. The shares are listed in the `budgets` of the report. They hold for links that keep the length they have at rest.
+`surfaceTolerance` is one bound for all sampled channels of a clip. Exchange measures how far each joint carries the surface. From these measures the compiler divides the bound between the channels and places keys until each keeps its share. Joints near the root get the smallest errors, since they carry the most. The shares are listed in the `budgets` of the report. They hold for links that keep the length they have at rest.
 
 [Compare recipient formats](#compare-recipient-formats) before choosing a container, weight limit or external conversion.
 
@@ -320,7 +320,7 @@ The recipient uses linear blend skinning. Replacing dual-quaternion blending is 
 
 Exchange writes these defaults as the `weights` of each placement's glTF node and leaves `mesh.weights` unset, so placements of one mesh keep their own defaults. A recipient that ignores node weights shows every target at zero. The Godot 4.8 glTF importer reads only `mesh.weights` and applies no default to the imported `MeshInstance3D`. After such an import, read each mesh node's `weights` from the delivered file and call `set_blend_shape_value(index, weight)` on the instance created for that node. Godot creates blend shapes in glTF target order.
 
-Imported glTF/GLB appearances are decoded from their resolved bytes when available and reported when missing, without substituting the measurement proxy. Choose a staged scene to include cameras and lights.
+Imported glTF/GLB appearances are decoded from their resolved bytes when available and reported when missing, without substituting the measurement proxy. A finding names each material extension or member, required extension and compressed mesh that the decoder does not read. An emission stronger than a color of 1 is delivered in the same hue at 1, with a finding. Choose a staged scene to include cameras and lights.
 
 ### Export recorded surfaces
 
@@ -330,18 +330,6 @@ Call `AutoMovieExport.surfaces({ model, revision, surfaces, second, clip })` to 
 - With `evaluation: { type: "clips", clips: [{ id: clip, start, end }] }` it holds their motion as morph targets. Seconds count from the earliest start of all surfaces. Set a sampled `position-m` budget on `morph` and grant `{ feature: "morph", loss: "approximated", source: null }` to leave out seconds that the drawn motion passes within that distance. The report gives the greatest distance. Nothing is stated about the time between two recorded seconds.
 
 Budget eight bytes per array entry of every recorded second in `limits.captureBytes`. A surface that tears or is meshed anew becomes one mesh for each span with the same vertices, triangles and coordinates. A scale of zero hides the meshes of the other spans, and the switch lies between the two recorded seconds around the change. Permit an approximated `timing` when the recorded seconds, such as those of a 24 Hz clock, have no exact 32-bit form.
-
-### Snapshot fitted garments
-
-Call `AutoMovieExport.garment(request, layers, t)` with a model request and the layers used for display. Use `evaluation: { type: "rest" }` and a revision identifying the outfit and production second `t`. Choose a second within every layer's accepted interval. Give each layer a distinct subject and match its recorded material ID to its finish. Layers sharing a material ID must share one finish. The alpha of its color becomes the opacity. For an outfit in motion, pass `AutoMovieExport.garmentSurfaces(layers, times)` with the recorded seconds to `AutoMovieExport.surfaces`.
-
-For `automovie export --module`, export the same model request as `exportRequest` and declare `export const exportSource = AutoMovieExport.garmentSource(exportRequest, layers, t)`. Rebind the source when the outfit, time or revision changes. Each acquisition samples the recorded histories independently.
-
-Budget eight bytes per entry in the sampled position, normal, UV, index, color and relief arrays across all layers in `limits.captureBytes`. After admission, prepare and write the model as usual. Each layer becomes a separate part in world metres. The snapshot excludes the wearer.
-
-Allow `{ feature: "animation", loss: "unsupported", source: null }` and `{ feature: "physics", loss: "unsupported", source: null }` to take this snapshot without findings. The CLI rejects garment snapshots with `--strict` because it removes both grants. Keep the original garment records to recover the editable cut, seams, material response and changes in support over time.
-
-For layers with `reliefWeights`, inspect the reported material loss. glTF omits these per-vertex slope multipliers. Grant `{ feature: "material", loss: "unsupported", source: null }` only if all unsupported material losses are acceptable.
 
 ### Capture a committed shape edit
 
@@ -513,7 +501,7 @@ From the repository root with the locked dependencies installed, run these focus
 
 ```powershell
 pnpm automovie export --help
-pnpm --filter @automovie/exchange test garmentExport.test.ts exportGeometry.test.ts exportSkin.test.ts exportAnimation.test.ts exportOptics.test.ts exportStagedScene.test.ts exportProduction.test.ts vrmHumanoidBones.test.ts
+pnpm --filter @automovie/exchange test surfaceSource.test.ts exportGeometry.test.ts exportSkin.test.ts exportAnimation.test.ts exportOptics.test.ts exportStagedScene.test.ts exportProduction.test.ts vrmHumanoidBones.test.ts
 pnpm --filter @automovie/render test src/internal/export-gltf/exportNormals.test.ts src/internal/export-gltf/exportCameraLight.test.ts src/internal/export-gltf/exportOpticsPointer.test.ts src/internal/export-production/exportProduction.test.ts
 ```
 

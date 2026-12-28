@@ -1,4 +1,5 @@
 import type { IGltfAsset } from "./IGltfAsset";
+import type { IGltfCollapsedKey } from "./IGltfCollapsedKey";
 
 /** One document of several shots. */
 export interface IGltfJoin {
@@ -13,4 +14,7 @@ export interface IGltfJoin {
 
   /** Greatest distance of a written key from its second, and that second. */
   readonly drift: Readonly<Record<"seconds" | "at", number>>;
+
+  /** Channels whose keys collided in float32 and were merged to the right-side value. */
+  readonly collapsed: readonly IGltfCollapsedKey[];
 }

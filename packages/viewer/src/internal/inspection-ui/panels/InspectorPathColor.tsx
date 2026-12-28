@@ -40,12 +40,14 @@ export function InspectorPathColor(
     operation.field,
   );
   // The last pattern that matches is over the earlier ones, as in the picture.
-  const given: IAutoMovieInspectionColorAssignment | undefined =
-    assigned
-      .filter(({ pattern }: IAutoMovieInspectionColorAssignment): boolean =>
-        AutoMovieRenderInspectionPath.matches(node.path, pattern),
-      )
-      .at(-1);
+  let given: IAutoMovieInspectionColorAssignment | undefined;
+  for (let i: number = assigned.length - 1; i >= 0; --i) {
+    const entry: IAutoMovieInspectionColorAssignment = assigned[i]!;
+    if (AutoMovieRenderInspectionPath.matches(node.path, entry.pattern)) {
+      given = entry;
+      break;
+    }
+  }
   if (props.colors === null && given === undefined) return <span />;
   const shown: IAutoMovieViewerInspectorScene.IPathColors =
     given === undefined

@@ -19,6 +19,7 @@ import { scaleCubics } from "./scaleCubics";
 export function shiftSeconds(
   curve: IAutoMovieStagedCurve,
   during: IAutoMovieMotionInterval,
+  time: number = 1e-3,
 ): readonly number[] {
   const start = Math.max(during.start, curve.times[0]!);
   const end = Math.min(during.end, curveEnd(curve));
@@ -41,7 +42,8 @@ export function shiftSeconds(
         for (let b = 1; b < 4; ++b)
           slope[a + b - 1] = slope[a + b - 1]! + part[a]! * b * part[b]!;
     }
-    for (const t of rootsBetween(slope, 0, 1, 0))
+    const near: number = seconds > 0 ? Math.min(1e-5, Math.max(0, time) / seconds) : 1e-5;
+    for (const t of rootsBetween(slope, 0, 1, near))
       found.push(from + t * seconds);
   }
   return found;

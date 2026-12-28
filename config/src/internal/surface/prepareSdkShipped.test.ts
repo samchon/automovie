@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { prepareSdkShipped } from "./prepareSdkShipped";
+import { prepareSdkShipped } from "./prepareSdkShipped.ts";
 
 test("an exclusion removes its file, its directory's contents and nothing with a longer name", (): void => {
   const shipped: (file: string) => boolean = prepareSdkShipped([

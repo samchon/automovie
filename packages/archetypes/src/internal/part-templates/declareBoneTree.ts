@@ -1,0 +1,102 @@
+import type {
+  IAutoMoviePartAssembly,
+  IAutoMoviePartAxis,
+  IAutoMoviePartFixed,
+  IAutoMoviePartPort,
+  IAutoMoviePartRef,
+  IAutoMoviePartUse,
+} from "@automovie/interface";
+
+import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import type { IBoneTree } from "./IBoneTree";
+import { asPartUse } from "./asPartUse";
+import { layBody } from "./layBody";
+import { placedPort } from "./placedPort";
+
+/**
+ * Join bones into one assembly.
+ *
+ * A bone with more than one axis hangs on a chain of empty frames, one for each axis before
+ * its last. All of them share the bone's origin and its axes at rest. Every bone and every
+ * site is also a public port of its name.
+ */
+export function declareBoneTree(input: IBoneTree): IAutoMoviePartAssembly {
+  const uses: Record<string, IAutoMoviePartUse> = {};
+  const joins: Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis> = {};
+  const ports: Record<string, IAutoMoviePartRef> = {
+    base: A.ref(input.base, "base"),
+  };
+  const sites: Record<string, IAutoMoviePartRef> = {};
+  const controls: Record<string, IAutoMoviePartAssembly.Control> = {};
+  const bones: readonly (readonly [string, IBoneTree.IBone])[] =
+    Object.entries(input.bones);
+
+  for (const [name, bone] of bones) {
+    const axes: readonly (readonly [string, IBoneTree.IAxis])[] =
+      Object.entries(bone.axes ?? {});
+    const own: Record<string, IAutoMoviePartPort> = {
+      [name]: placedPort({ accepts: "both" }),
+    };
+    if (name === input.base) own["base"] = placedPort({ accepts: "both" });
+    for (const [child, { parent, at, turn }] of bones)
+      if (parent === name) own[`bone/${child}`] = placedPort({ at, turn });
+    for (const [key, mount] of Object.entries(bone.mounts ?? {})) {
+      own[`mount/${key}`] = placedPort(mount);
+      uses[key] = asPartUse(mount.part);
+      joins[key] = A.fixed(
+        A.ref(name, `mount/${key}`),
+        A.ref(key, mount.port ?? "base"),
+      );
+    }
+
+    // The frame that each axis turns in, from the bone that carries this one.
+    axes.forEach(([key, axis], k) => {
+      const last: boolean = k === axes.length - 1;
+      const seat: string = `${name}/${k}`;
+      const moved: string = last ? name : `${name}/${k + 1}`;
+      uses[seat] = A.use(
+        A.frame({
+          // The first frame stands at the bone's rest, and each later one on the axis before it.
+          in: placedPort({
+            ...(k > 0 ? { turn: axes[k - 1]![1].turn } : {}),
+            accepts: "base",
+          }),
+          out: placedPort({ turn: axis.turn }),
+        }),
+      );
+      if (last) own["in"] = placedPort({ turn: axis.turn, accepts: "base" });
+      joins[key] = {
+        type: axis.type ?? "hinge",
+        from: A.ref(seat, "out"),
+        to: A.ref(moved, "in"),
+        range: axis.range,
+        ...(axis.home !== undefined ? { home: axis.home } : {}),
+        ...(axis.drive !== undefined ? { drive: axis.drive } : {}),
+      };
+      controls[key] = { joint: key };
+    });
+    if (bone.parent !== undefined)
+      joins[`bone/${name}`] = A.fixed(
+        A.ref(bone.parent, `bone/${name}`),
+        axes.length > 0 ? A.ref(`${name}/0`, "in") : A.ref(name, name),
+      );
+
+    const laid = layBody(name, bone, own);
+    Object.assign(uses, laid.uses);
+    Object.assign(joins, laid.joins);
+    Object.assign(ports, { [name]: A.ref(name, name) }, laid.ports);
+    Object.assign(sites, laid.sites);
+  }
+
+  return A.assemble({
+    base: input.base,
+    uses,
+    joins,
+    ports: { ...ports, ...input.exports?.ports },
+    sites: { ...sites, ...input.exports?.sites },
+    controls: { ...controls, ...input.exports?.controls },
+    ...(input.exports?.bands !== undefined ? { bands: input.exports.bands } : {}),
+    ...(input.totalKg !== undefined ? { totalKg: input.totalKg } : {}),
+    ...(input.rig !== undefined ? { rig: input.rig } : {}),
+  });
+}

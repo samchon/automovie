@@ -1,33 +1,51 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieBernsteinGrid64 } from "@automovie/interface";
+import type { AutoMovieBernsteinGrid64, AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { boundBicubicSecondDerivatives64 } from "./boundBicubicSecondDerivatives64";
 
-function grid(point: (row: number, column: number) => [number, number, number]): AutoMovieBernsteinGrid64 {
-  return [0, 1, 2, 3].map((row) => [0, 1, 2, 3].map((column) => point(row, column))) as unknown as AutoMovieBernsteinGrid64;
-}
-
 describe("boundBicubicSecondDerivatives64", () => {
-  test("bounds an affine cell by zero", () => {
-    assert.deepEqual(boundBicubicSecondDerivatives64(grid((r, c) => [c, r, 2 * c - r])), [0, 0, 0]);
+  test("computes exact Taylor error bounds while reading each of the 16 control points once (NM12)", () => {
+    // Quadratic surface z = x^2 + x*y + 2*y^2 on [0,1]^2:
+    // Bernstein control points for x=u, y=v, z = u^2 + u*v + 2*v^2:
+    // u^2 -> [0, 0, 1/3, 1], u*v -> (i/3)*(j/3), 2*v^2 -> [0, 0, 2/3, 2].
+    const u2: readonly number[] = [0, 0, 1 / 3, 1];
+    let pointReads: number = 0;
+    const rawGrid: AutoMovieBernsteinGrid64 = Array.from(
+      { length: 4 },
+      (_: unknown, r: number) =>
+        Array.from({ length: 4 }, (__: unknown, c: number): AutoMovieVector3Tuple => [
+          c / 3,
+          r / 3,
+          u2[c]! + (c * r) / 9 + 2 * u2[r]!,
+        ]),
+    );
+    const trackedGrid: AutoMovieBernsteinGrid64 = rawGrid.map(
+      (row) =>
+        new Proxy(row, {
+          get(target, prop, receiver) {
+            if (typeof prop === "string" && /^\d+$/.test(prop)) pointReads += 1;
+            return Reflect.get(target, prop, receiver);
+          },
+        }),
+    );
+    const [euu, euv, evv] = boundBicubicSecondDerivatives64(trackedGrid);
+    // Exact second derivatives: d2z/du2 = 2 -> 2/8 = 0.25, d2z/dudv = 1 -> 1/4 = 0.25, d2z/dv2 = 4 -> 4/8 = 0.5.
+    assert.ok(Math.abs(euu - 0.25) <= 1e-12, `euu=${euu}`);
+    assert.ok(Math.abs(euv - 0.25) <= 1e-12, `euv=${euv}`);
+    assert.ok(Math.abs(evv - 0.5) <= 1e-12, `evv=${evv}`);
+    assert.ok(
+      pointReads <= 16,
+      `expected <= 16 grid control-point reads, got ${pointReads}`,
+    );
   });
 
-  test("weights a pure second difference by 6 / 8", () => {
-    // z = c^2 has the second difference 2 along every row: 6 * 2 / 8.
-    assert.deepEqual(boundBicubicSecondDerivatives64(grid((r, c) => [c, r, c * c])), [1.5, 0, 0]);
-    assert.deepEqual(boundBicubicSecondDerivatives64(grid((r, c) => [c, r, r * r])), [0, 0, 1.5]);
-  });
-
-  test("weights a mixed difference by 9 / 4", () => {
-    // z = r c has the mixed difference 1 in every cell.
-    assert.deepEqual(boundBicubicSecondDerivatives64(grid((r, c) => [c, r, r * c])), [0, 2.25, 0]);
-  });
-
-  test("refuses an overflowed difference", () => {
-    const big: number = Number.MAX_VALUE;
+  test("throws when second differences overflow binary64", () => {
+    const huge: AutoMovieVector3Tuple = [1e308, 0, 0];
+    const negHuge: AutoMovieVector3Tuple = [-1e308, 0, 0];
+    const row = [huge, negHuge, huge, negHuge];
     assert.throws(
-      () => boundBicubicSecondDerivatives64(grid((r, c) => [c % 2 === 0 ? big : -big, r, 0])),
+      () => boundBicubicSecondDerivatives64([row, row, row, row]),
       /overflowed tensor derivative estimate/,
     );
   });

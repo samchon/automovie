@@ -72,8 +72,9 @@ export function readLaws(props: {
   const { timed, pieces, runs = [], bodies, owns, interval } = props;
   const { finds = () => false } = props;
   const { staging, schedule: { seconds } } = timed;
+  const bodySet: ReadonlySet<number> = new Set(bodies);
   const carries = ({ body, link }: IOnLink): boolean =>
-    bodies.includes(body) && owns(body, link);
+    bodySet.has(body) && owns(body, link);
   /** Whether a frame lies on points of matter whose movement is found now. */
   const isOnFound = (frame: IAutoMovieResolvedFrame): boolean => {
     if (frame.type === "loose")
@@ -83,14 +84,17 @@ export function readLaws(props: {
       frame.of.some(isOnFound);
   };
 
-  return staging.statements.flatMap((resolved, statement): readonly ILaw[] => {
-    const { statement: influence, frames, sets } = resolved;
-    if (influence.type !== "influence") return [];
+  const result: ILaw[] = [];
+  for (let statement: number = 0; statement < staging.statements.length; ++statement) {
+    const resolved = staging.statements[statement]!;
+    const { statement: influence } = resolved;
+    if (influence.type !== "influence") continue;
+    const { frames, sets } = resolved;
     const { law } = influence;
-    if (law.type === "tie" && law.stretch === null) return [];
+    if (law.type === "tie" && law.stretch === null) continue;
     const whole: IAutoMovieMotionInterval = statementInterval(staging, seconds, statement);
     // Its moment waits for something that never comes.
-    if (!(whole.start <= whole.end)) return [];
+    if (!(whole.start <= whole.end)) continue;
     const tell = (finding: IPasses.IFinding): void => props.tell(placeFinding(staging, statement, finding));
 
     /** The bodies of a common mass with all that they carry in some seconds. */
@@ -108,7 +112,7 @@ export function readLaws(props: {
     const isBorne = (frame: IAutoMovieResolvedFrame): boolean =>
       isOnFound(frame) ||
       bearers(frame).some(({ body, link }) =>
-        link !== "matter" && bodies.includes(body) && (link === "any" ? staging.bodies[body]!.rig.links.some((
+        link !== "matter" && bodySet.has(body) && (link === "any" ? staging.bodies[body]!.rig.links.some((
           _,
           one,
         ) => owns(body, one)) : owns(body, link)),
@@ -125,15 +129,15 @@ export function readLaws(props: {
             fix: "Name a link or a site of the body that is pushed.",
           }),
         );
-        return [];
+        continue;
       }
-      if (!isBorne(frames[0]!)) return [];
+      if (!isBorne(frames[0]!)) continue;
     } else if (
       law.type === "tie" ? !frames.some(isBorne) : !sets[0]!.carried && !sets[0]!.parts.some((
       { body },
-    ) => bodies.includes(body))
+    ) => bodySet.has(body))
     )
-      return [];
+      continue;
 
     const exists: IAutoMovieMotionInterval | null = lifeOfFrames(staging, seconds, frames, whole);
     if (
@@ -149,7 +153,7 @@ export function readLaws(props: {
           fix: "Let these bodies exist in that time, or name other frames.",
         }),
       );
-      return [];
+      continue;
     }
     const life: IAutoMovieMotionInterval | null = knownLife(frames, exists);
     if (life === null || life.end < exists.end)
@@ -169,19 +173,19 @@ export function readLaws(props: {
     if (
       law.type === "impulse" ? acts.start < interval.start || interval.end < acts.start : !overlapInTime(acts, interval)
     )
-      return [];
+      continue;
     const reached: ReturnType<typeof reachedSpans> =
       law.type === "field" || law.type === "fluid"
         ? reachedSpans(timed, sets[0]!, law.on.only !== undefined, acts).flatMap((
           { on, only, during },
         ) => {
-            const own: readonly number[] = on.filter((body) => bodies.includes(body));
-            const parts = only?.filter(({ body }) => bodies.includes(body));
+            const own: readonly number[] = on.filter((body) => bodySet.has(body));
+            const parts = only?.filter(({ body }) => bodySet.has(body));
             return own.length === 0 || parts?.length === 0 ? [] : [{ on: own, during, ...(parts === undefined ? {} : { only: parts }) }];
           })
         : [];
     if ((law.type === "field" || law.type === "fluid") && reached.length === 0)
-      return [];
+      continue;
 
     /** Doubts that are told already. Each is told once, where it comes first. */
     const doubts: Set<string> = new Set();
@@ -194,8 +198,8 @@ export function readLaws(props: {
     const periods: readonly IAutoMovieMotionInterval[] = borders.length === 1
       ? [acts]
       : borders.slice(1).map((end, index) => ({ start: borders[index]!, end }));
-    return periods.flatMap((during): readonly ILaw[] => {
-      if (during !== acts && !overlapInTime(during, interval)) return [];
+    for (const during of periods) {
+      if (during !== acts && !overlapInTime(during, interval)) continue;
       const written: IAutoMovieMotionInterval = { start: Math.max(during.start, interval.start), end: Math.min(during.end, interval.end) };
       const scalar = law.type === "tie" ? law.length : law.type === "impulse" ? 1 : (law.size ?? 1);
       const curve: IAutoMovieStagedCurve | null = writeSize(seconds, resolved, scalar, written);
@@ -210,7 +214,7 @@ export function readLaws(props: {
             fix: "State a key at a moment that happens, or a plain number.",
           }),
         );
-        return [];
+        continue;
       }
       const base = { statement, during, size: scalar === 1 ? null : curve };
       const known: { readonly frame: IAutoMovieResolvedFrame; readonly move: IRootCurves | null }[] = [];
@@ -252,54 +256,57 @@ export function readLaws(props: {
         case "force":
         case "impulse": {
           const [at, axes]: readonly [IFrame | null, IFrame | null] = [bear(frames[0]!), place(frames[1]!)];
-          if (at === null || axes === null) return [];
+          if (at === null || axes === null) continue;
           const push = { ...base, at, in: axes, moment: law.moment ?? null };
-          return [law.type === "force" ? { ...push, type: "force", force: law.force } : { ...push, type: "impulse", impulse: law.impulse }];
+          result.push(law.type === "force" ? { ...push, type: "force", force: law.force } : { ...push, type: "impulse", impulse: law.impulse });
+          break;
         }
         case "field": {
           const axes: IFrame | null = place(frames[0]!);
-          return axes === null
-            ? []
-            : spansIn(during).map((span) => ({ ...base, ...span, type: "field", in: axes, even: law.even ?? null, central: law.central ?? 0 }));
+          if (axes === null) continue;
+          for (const span of spansIn(during))
+            result.push({ ...base, ...span, type: "field", in: axes, even: law.even ?? null, central: law.central ?? 0 });
+          break;
         }
         case "fluid": {
           const surface: IFrame | null = place(frames[0]!);
-          if (surface === null) return [];
+          if (surface === null) continue;
           const { bounded, waves, density, viscosity, flow, shear, gusts } = law;
-          return spansIn(during).map((span) => ({
-            ...base,
-            ...span,
-            type: "fluid",
-            surface,
-            bounded,
-            density,
-            viscosity,
-            flow,
-            ...(waves === undefined ? {} : { waves }),
-            ...(shear === undefined ? {} : { shear }),
-            ...(gusts === undefined ? {} : { gusts }),
-          }));
+          for (const span of spansIn(during))
+            result.push({
+              ...base,
+              ...span,
+              type: "fluid",
+              surface,
+              bounded,
+              density,
+              viscosity,
+              flow,
+              ...(waves === undefined ? {} : { waves }),
+              ...(shear === undefined ? {} : { shear }),
+              ...(gusts === undefined ? {} : { gusts }),
+            });
+          break;
         }
         case "tie": {
           const [a, b, ...over] = frames.map((frame) => bear(frame));
-          if (!a || !b || over.includes(null)) return [];
-          return [
-            {
-              ...base,
-              size: null,
-              type: "tie",
-              a,
-              b,
-              over: over.flatMap((one) => (one === null ? [] : [one])),
-              length: curve,
-              stretch: law.stretch!,
-              damping: law.damping ?? 0,
-              breaks: law.breaks ?? null,
-            },
-          ];
+          if (!a || !b || over.includes(null)) continue;
+          result.push({
+            ...base,
+            size: null,
+            type: "tie",
+            a,
+            b,
+            over: over.flatMap((one) => (one === null ? [] : [one])),
+            length: curve,
+            stretch: law.stretch!,
+            damping: law.damping ?? 0,
+            breaks: law.breaks ?? null,
+          });
+          break;
         }
       }
-    });
+    }
 
     /** What a field or a fluid reaches in a part of its time. */
     function spansIn(during: IAutoMovieMotionInterval): typeof reached {
@@ -309,7 +316,8 @@ export function readLaws(props: {
           : [],
       );
     }
-  });
+  }
+  return result;
 
   /**
    * The part of a time in which the movement of all matter is known that some frames lie on, or `null`. Physics

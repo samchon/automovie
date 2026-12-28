@@ -1,6 +1,7 @@
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelPlaceJoint,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -25,18 +26,22 @@ export function mechanismMoves(
   ]);
   return (part) => {
     const chain: Set<string> = new Set();
+    const own: IMove[] = [];
+    const others: string[] = [];
     const name: string | null = modelPartName(part);
     let joint: string | null | undefined = name === null
       ? null
       : owners.get(name);
-    for (; joint && !chain.has(joint); joint = carrier(joint)) chain.add(joint);
-    const own: readonly IMove[] = [...chain].flatMap(
-      (id) => moves.get(id) ?? [],
-    );
+    for (; joint && !chain.has(joint); joint = carrier(joint)) {
+      chain.add(joint);
+      const move: IMove | undefined = moves.get(joint);
+      if (move) own.push(move);
+      else others.push(joint);
+    }
     return {
       leads: chain.has(leader.id),
       follows: chain.has(follower.id),
-      others: [...chain].filter((id) => !moves.has(id)).join(", "),
+      others: others.join(", "),
       place: (at, ...travels) =>
         own.reduce((place, move) => move.place(place, travels[move.index]!), at),
       along: (way, ...travels) =>
@@ -66,10 +71,19 @@ function moveOf(joint: IAutoMovieModelPlaceJoint, index: 0 | 1): IMove {
     ) => along };
   const pivot: IAutoMovieVector3 = frame.translation;
   const turn = prepareAxisAngle(direction);
+  let cachedTravel: number = 0;
+  let cachedRotation: IAutoMovieQuaternion | undefined;
+  const rotationOf = (travel: number): IAutoMovieQuaternion => {
+    if (cachedRotation === undefined || travel !== cachedTravel) {
+      cachedTravel = travel;
+      cachedRotation = turn(travel);
+    }
+    return cachedRotation;
+  };
   return {
     index,
     place: (at, travel) =>
-      travel ? add(pivot, rotateVector(turn(travel), subtract(at, pivot))) : at,
-    along: (along, travel) => travel ? rotateVector(turn(travel), along) : along,
+      travel ? add(pivot, rotateVector(rotationOf(travel), subtract(at, pivot))) : at,
+    along: (along, travel) => travel ? rotateVector(rotationOf(travel), along) : along,
   };
 }

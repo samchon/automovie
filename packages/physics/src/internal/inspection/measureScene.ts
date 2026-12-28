@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryPhysics,
-  AutoMovieGeometrySingleRounding,
-} from "@automovie/geometry";
+import { AutoMovieGeometryPhysics } from "@automovie/geometry";
 import type {
   IAutoMovieCollisionComparisonCounts,
   IAutoMovieCompilerInspection,
@@ -22,7 +19,9 @@ export const measureScene: IAutoMovieCompilerInspection["scene"] = (
   request,
   exclusions,
 ) => {
-  const { seconds, allowances = [], refinement } = request;
+  const { seconds, allowances = [], refinement, tolerance } = request;
+  // Each part of a pair brings one half, so any two together have the tolerance once, wherever they stand.
+  const margin: number = tolerance / 2;
   const depths = activeAllowances(allowances, seconds);
   const compared = { groups: 0, regions: 0, parts: 0, shapes: 0 };
   const findings: Scene.IFinding[] = [];
@@ -63,22 +62,13 @@ export const measureScene: IAutoMovieCompilerInspection["scene"] = (
       : AutoMovieGeometryPhysics.preparePhysicalShapeBounds(geometry.collider.shape)(
           geometry.collider.pose,
         );
-    if (
-      !Number.isFinite(bounds.min.x) || !Number.isFinite(bounds.max.x) || bounds.min.x > bounds.max.x ||
-      !Number.isFinite(bounds.min.y) || !Number.isFinite(bounds.max.y) || bounds.min.y > bounds.max.y ||
-      !Number.isFinite(bounds.min.z) || !Number.isFinite(bounds.max.z) || bounds.min.z > bounds.max.z
-    ) {
+    const bounded: boolean = hasExtent(bounds.min.x, bounds.max.x) &&
+      hasExtent(bounds.min.y, bounds.max.y) &&
+      hasExtent(bounds.min.z, bounds.max.z);
+    if (!bounded) {
       unboundedParts.push(id);
       continue;
     }
-    const margin: number = AutoMovieGeometrySingleRounding.reach(
-      bounds.min.x,
-      bounds.max.x,
-      bounds.min.y,
-      bounds.max.y,
-      bounds.min.z,
-      bounds.max.z,
-    );
     const key: string = groupKey(group, id);
     if (group && groups.has(key)) internal.set(key, group);
     append(groups, key, { key: id, id, geometry, bounds, margin, region });
@@ -107,12 +97,11 @@ export const measureScene: IAutoMovieCompilerInspection["scene"] = (
       }
       if (!spend("shapes")) return false;
       const basis = x.geometry.basis === "displayed" && y.geometry.basis === "displayed" ? "displayed" : "proxy";
-      const margin: number = x.margin + y.margin;
       let hit: IAutoMovieContactReceipt | null;
       try {
         const firstCollider = x.geometry.collider;
         const secondCollider = y.geometry.collider;
-        hit = readPhysicalGeometryContactReceipt(firstCollider, secondCollider, seconds, margin, x.bounds, y.bounds,
+        hit = readPhysicalGeometryContactReceipt(firstCollider, secondCollider, seconds, tolerance, x.bounds, y.bounds,
           () => AutoMovieGeometryPhysics.prepareShapePairContact(firstCollider.shape, secondCollider.shape)(
             firstCollider.pose, secondCollider.pose,
           ));
@@ -123,7 +112,7 @@ export const measureScene: IAutoMovieCompilerInspection["scene"] = (
       if (!hit) return true;
       const { point, separation } = hit;
       findings.push({ first, second, seconds, allowance, point, separation, basis,
-        status: classifyContact(basis, -separation, margin, allowance) });
+        status: classifyContact(basis, -separation, tolerance, allowance) });
       return true;
     });
   }
@@ -175,6 +164,12 @@ interface ICluster extends ISweptBoundedItem {
   children?: ICluster[];
 }
 
+/** Whether a box ends along an axis. The extent of a box can overflow, and one that never ends is unbounded. */
+function hasExtent(least: number, most: number): boolean {
+  const extent: number = most - least;
+  return extent >= 0 && extent < Infinity;
+}
+
 function orderText(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
@@ -195,7 +190,6 @@ function append(map: Map<string, ICluster>, key: string, leaf: ILeaf): void {
     return;
   }
   cluster.leaves.push(leaf);
-  if (leaf.margin > cluster.margin) cluster.margin = leaf.margin;
   const cb: IAutoMovieSubjectBox = cluster.bounds;
   const lb: IAutoMovieSubjectBox = leaf.bounds;
   if (lb.min.x < cb.min.x) cb.min.x = lb.min.x;

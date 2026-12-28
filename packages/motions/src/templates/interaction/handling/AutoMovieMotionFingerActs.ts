@@ -6,11 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
-import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
-import { at } from "../../../internal/statement/at";
-import { borne } from "../../../internal/statement/borne";
 import { brought } from "../../../internal/statement/brought";
+import { labelled } from "../../../internal/statement/labelled";
 import { returned } from "../../../internal/statement/returned";
 import { standing } from "../../../internal/statement/standing";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
@@ -22,6 +20,9 @@ import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMot
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionHandling } from "./AutoMovieMotionHandling";
+
+const own = labelled("FingerActs");
+const { act, at, borne } = own;
 
 /** Fine work of small members on small places and light things. */
 export namespace AutoMovieMotionFingerActs {
@@ -50,7 +51,7 @@ export namespace AutoMovieMotionFingerActs {
   export function text(props: IText): IAutoMovieStagingGroup {
     const { location } = props;
     return act(props, ({ voices, stance, places, returns }) => {
-      const back = returned(location, at("typed"), returns);
+      const back = returned(location, at("typed"), returns, own);
       return { moments: [after("typed", at("way/taps/end"), 0), back.end], way: [
         AutoMovieMotionHandling.play({
           id: "taps",

@@ -58,6 +58,35 @@ describe("extractMetaball", (): void => {
     }
   });
 
+  test("looks for a hidden gap where the outer surface can enter and not in a closed hollow", (): void => {
+    const ball = (x: number, y: number, z: number): IMetaballSupport => ({
+      centre: [x, y, z],
+      low: [x - 0.8, y - 0.8, z - 0.8],
+      high: [x + 0.8, y + 0.8, z + 0.8],
+      radius: 0.8, strength: 30, derivative: -225,
+    });
+    const grid = (places: number[]): number[][] =>
+      places.flatMap((x) => places.flatMap((y) => places.map((z) => [x, y, z])));
+    /**
+     * Three cells of one metre each way. A ball on each corner and one in the middle fill a cell, and
+     * the cell without a middle ball is empty there though its eight corners are inside.
+     */
+    const hiddenIn = (...hollow: number[]): boolean => {
+      const balls: IMetaballSupport[] = [
+        ...grid([0.5, -0.5, -1.5, 1.5]),
+        ...grid([-1, 0, 1]).filter((at) => at.join() !== hollow.join()),
+      ].map(([x, y, z]) => ball(x!, y!, z!));
+      const result = extractMetaball(buildMeshQueryHierarchy(balls), balls, { spacing: 1 });
+      return !result.success && result.errors.some((error) => error.message.includes("hidden crossing"));
+    };
+    assert.equal(hiddenIn(0, 0, 0), false);
+    // The same hollow in a cell beside the surface can be a crack from outside.
+    for (const at of [[1, 0, 0], [0, -1, 0], [0, 0, 1], [1, 1, 1]])
+      assert.equal(hiddenIn(...at), true, at.join());
+    // With no hollow at all nothing stays open.
+    assert.equal(hiddenIn(), false);
+  });
+
   test("charges both peak queries but visits coincident kernels only once", (): void => {
     for (const count of [1, 12, 13, 64]) {
       let reads: number = 0;

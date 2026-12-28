@@ -3,13 +3,10 @@ import type {
   IAutoMovieStagingGroup,
 } from "@automovie/interface";
 
-import { act } from "../../../internal/statement/act";
-import { at } from "../../../internal/statement/at";
-import { borne } from "../../../internal/statement/borne";
 import { comes } from "../../../internal/statement/comes";
 import { follows } from "../../../internal/statement/follows";
 import { gripped } from "../../../internal/statement/gripped";
-import { leading } from "../../../internal/statement/leading";
+import { labelled } from "../../../internal/statement/labelled";
 import { returned } from "../../../internal/statement/returned";
 import { stood } from "../../../internal/statement/stood";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
@@ -17,6 +14,9 @@ import type { IAutoMovieMotionStance } from "../../../primitives/act/IAutoMovieM
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import type { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+
+const own = labelled("Grappling");
+const { act, at, borne, leading } = own;
 
 /**
  * Ends that hold a body or a thing together.
@@ -97,7 +97,9 @@ export namespace AutoMovieMotionGrappling {
       const leaves: IAutoMovieInstantReference | null = lasts === null
         ? null
         : at("leaves");
-      const back = leaves === null ? null : returned(location, leaves, returns);
+      const back = leaves === null
+        ? null
+        : returned(location, leaves, returns, own);
       return {
         moments: [
           comes("contact", at("begin"), arrives),
@@ -106,7 +108,7 @@ export namespace AutoMovieMotionGrappling {
         ],
         lasting: borne(stance, lasts === null ? null : at("end")),
         way: [
-          ...gripped(location, holds, { contact: at("contact"), closed: at("closed"), until: () => leaves }),
+          ...gripped(location, holds, { contact: at("contact"), closed: at("closed"), until: () => leaves }, own),
           ...stood(leading("contact", arrives, leaves), at("contact"), stance),
           ...(back?.way ?? []),
         ],

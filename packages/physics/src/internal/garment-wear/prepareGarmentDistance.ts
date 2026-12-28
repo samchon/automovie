@@ -9,8 +9,8 @@ import { garmentProbe } from "./garmentProbe";
 /**
  * Prepare one surface for repeated queries of its nearest place.
  *
- * The normal at the nearest place tells a point's side. A fold of a cloth, or skin
- * that overlaps itself as in the groin, can turn that normal inward, so a point
+ * The normal at the nearest place tells a point's side. A fold of a sheet, or a
+ * surface that overlaps itself in a narrow crease, can turn that normal inward, so a point
  * counts as inside only where the surface goes round it as well.
  *
  * @param open Whether the surface has edges, as a cloth does and the body does not.
@@ -42,9 +42,10 @@ export function prepareGarmentDistance(
     ...(incidence && { incidence }),
   });
   // Both readers refer to the same stationary obstacle for the life of this request.
-  let winding: ReturnType<typeof createMeshWindingQuery> | undefined;
+  let winding: ((point: GarmentPoint) => { readonly inside: boolean }) | undefined;
+  // Only the side is asked, and a closed surface tells it without any solid angle.
   const encloses = (point: GarmentPoint): boolean =>
-    (winding ??= createMeshWindingQuery(mesh))(point).inside;
+    (winding ??= createMeshWindingQuery(mesh, true))(point).inside;
   const read = ((point: GarmentPoint): IGarmentDistance.INearest => {
     const { point: at, normal, distance, signedDistance } = nearest(point);
     const inside: boolean = signedDistance < 0 && encloses(point);

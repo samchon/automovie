@@ -3,7 +3,11 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
+
+import { declareDoubleScullPart } from "../../../internal/part-templates/water/declareDoubleScullPart";
 
 import { DOUBLE_SCULL_BANDS } from "../../../internal/watercraft-geometry/DOUBLE_SCULL_BANDS";
 import { DOUBLE_SCULL_BUILD } from "../../../internal/watercraft-geometry/DOUBLE_SCULL_BUILD";
@@ -290,4 +294,25 @@ export namespace AutoMovieArchetypeDoubleScull {
    * estimates that an author can state over.
    */
   export const BUILD: Readonly<IBuild> = DOUBLE_SCULL_BUILD;
+
+  /**
+   * The sizes that differ from {@link BANDS} and {@link REFERENCE}. An author who states `mass`
+   * leaves the shell what the four sculls do not weigh of it, and `hullMass` is not read.
+   */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>> {
+    /** How it is made, over {@link BUILD}. */
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** High-detail forms in the frames of their solids, by `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * The rigged shell of {@link create} as a part, with the sites and controls of
+   * {@link Affordance}. Its port `base` is amidships on the waterline.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareDoubleScullPart(params);
+  }
 }

@@ -1,21 +1,14 @@
-import type { AutoMovieExportMetric } from "@automovie/interface";
+import type {
+  AutoMovieExportMetric,
+  IAutoMovieFilmDeliveryCapture,
+} from "@automovie/interface";
 
-/** What the delivery must know about one animated property. */
+/** What observing one animated property must know, whatever file it is written to. */
 export interface IDeliveryProperty {
   /** Quantity of the error. A second entry replaces the first for a directional light. */
   readonly metrics: readonly [AutoMovieExportMetric, AutoMovieExportMetric?];
-  /** Numbers in one source key, or null where the source decides. */
-  readonly components: number | null;
-  /**
-   * How two values differ and how the curve runs between them. `distance` is
-   * the length of the difference, `turn` the angle between two orientations
-   * on the sphere, `component` the largest difference of one number.
-   */
-  readonly measure: "distance" | "turn" | "component";
-  /** A cubic curve may not fall below zero. Which values a key may have is tested where it is read. */
-  readonly positive: boolean;
+  /** How two values differ. The curve of a `turn` runs on the sphere, any other in a straight line. */
+  readonly measure: IAutoMovieFilmDeliveryCapture.Measure;
   /** Error a sampled channel is written within when the request states no budget, in the unit of the metric. */
   readonly tolerance: number;
-  /** Written properties. Several entries receive one number each of the same key. */
-  readonly streams: readonly [string, ...string[]];
 }

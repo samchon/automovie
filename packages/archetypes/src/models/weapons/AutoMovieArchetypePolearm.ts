@@ -4,9 +4,13 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { declarePolearmPart } from "../../internal/blade-parts/declarePolearmPart";
 import { dressModel } from "../../internal/detail-forms/dressModel";
 import { POLEARM_BANDS } from "../../internal/stage-prop-geometry/POLEARM_BANDS";
 import { POLEARM_COLORS } from "../../internal/stage-prop-geometry/POLEARM_COLORS";
@@ -274,4 +278,89 @@ export namespace AutoMovieArchetypePolearm {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** The sizes of a head on its shaft. */
+  export type HeadPartSize =
+    | "headLength"
+    | "headWidth"
+    | "headThickness"
+    | "socketLength"
+    | "neckWidth"
+    | "bladeWidest"
+    | "pointWidth";
+
+  /** What differs from the shaft of {@link REFERENCE}, metres. */
+  export interface IShaftPartParams
+    extends Readonly<
+      Partial<Record<"length" | "diameter" | "gripHeight" | "gripLength", PartMeasure>>
+    > {
+    /**
+     * Mass of the whole, kilograms. Absent, the staff of {@link REFERENCE} and the read lance
+     * have their mass and any other polearm weighs by its matter and its head's mass.
+     */
+    readonly kg?: number;
+
+    /**
+     * Another shaft of the same `length`. Its port `base` comes to the shaft's upper end with
+     * `+Y` down along it, and it brings the sites `shaftGrip`, `butt` and, where the polearm
+     * has one, `grip`.
+     */
+    readonly handle?: IAutoMoviePart | IAutoMoviePartUse;
+  }
+
+  /** A plain staff. */
+  export interface IStaffPartParams extends IShaftPartParams {
+    readonly kind: "staff";
+  }
+
+  /** What differs from the read head, metres. */
+  export interface IHeadedPartParams
+    extends IShaftPartParams, Readonly<Partial<Record<HeadPartSize, PartMeasure>>> {
+    /**
+     * The head's mass, kilograms. Absent, a read head has its own and any other one weighs by
+     * its matter.
+     */
+    readonly headMass?: PartMeasure;
+
+    /** The socket's share of the head's mass. */
+    readonly socketShare?: PartMeasure;
+
+    /**
+     * Another head in place of the own one. Its port `base` comes to the shaft's upper end with
+     * `+Y` up, and it brings the sites `tip` and `point`.
+     */
+    readonly head?: IAutoMoviePart | IAutoMoviePartUse;
+  }
+
+  /** A spear. */
+  export interface ISpearPartParams extends IHeadedPartParams {
+    readonly kind?: "spear";
+
+    /** The read head; `met1989` when absent. */
+    readonly model?: Exclude<IKindModels["spear"], "specimen">;
+  }
+
+  /** The Pattern 1894 lance, whose shaft is what its head leaves of {@link LANCE_LENGTH}. */
+  export interface ILancePartParams extends IHeadedPartParams {
+    readonly kind: "lance";
+  }
+
+  /**
+   * The kind of polearm and what differs from its reference; a spear when absent. A staff and a
+   * spear have a `grip` for one hand where `gripHeight` or `gripLength` states it.
+   */
+  export type IPartParams = IStaffPartParams | ISpearPartParams | ILancePartParams;
+
+  /**
+   * Declare a polearm up `+Y` from its butt at the origin, with every place of
+   * {@link Affordance} that its kind has.
+   *
+   * @param params What differs from the reference of the kind.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declarePolearmPart(params, REFERENCE);
+  }
 }

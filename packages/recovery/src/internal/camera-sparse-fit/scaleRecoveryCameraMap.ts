@@ -3,7 +3,7 @@ import type {
   IAutoMovieRecoveryMapLandmark,
   IAutoMovieRecoveryMapPose,
   IAutoMovieRecoveryMapState,
-} from "@automovie/interface";
+} from "../contracts";
 
 /**
  * Give a map the scale of one known length between two of its landmarks.

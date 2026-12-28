@@ -20,7 +20,7 @@ export function chordPieceForDeviation(
   props: AutoMoviePhysicsCordMechanics.IChordPieceProps,
 ): IAutoMovieStagingResult<number> {
   const { curvature, deviation } = props;
-  if (curvature === 0 && deviation > 0 && deviation < Infinity)
+  if (curvature === 0 && deviation > 0)
     return { success: true, value: Infinity };
   return measureProperty(
     "AutoMoviePhysicsCordMechanics.pieceLengthForDeviation",

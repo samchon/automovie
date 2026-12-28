@@ -6,8 +6,10 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelLimit,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { BALL_BUILD_BANDS } from "../../../internal/ball-equipment/BALL_BUILD_BANDS";
 import { BALL_BUILD_FORMS } from "../../../internal/ball-equipment/BALL_BUILD_FORMS";
@@ -16,6 +18,8 @@ import { BALL_BUILD_RULES } from "../../../internal/ball-equipment/BALL_BUILD_RU
 import { BALL_BUILD_UNITS } from "../../../internal/ball-equipment/BALL_BUILD_UNITS";
 import { createBall } from "../../../internal/ball-equipment/createBall";
 import { detailBall } from "../../../internal/ball-equipment/detailBall";
+import type { IBallTraits } from "../../../internal/sport-parts/IBallTraits";
+import { declareBallPart } from "../../../internal/sport-parts/declareBallPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Balls of the ball sports, from a football to a golf ball, and the ice hockey puck. */
@@ -205,6 +209,61 @@ export namespace AutoMovieArchetypeBall {
   export const REFERENCE: Readonly<
     Partial<Record<Kind, Readonly<Partial<Record<Dimension, number>>>>>
   > = BALL_BUILD_REFERENCE;
+
+  /** What an author may state of any ball that is one part. */
+  export interface IPartSizes extends IBallTraits {
+    /** Across the ball, an oval one's across its middle, metres. */
+    readonly diameter?: PartMeasure;
+
+    /**
+     * Once round the ball, an oval one's round its middle, metres. It counts where the
+     * diameter is stated too.
+     */
+    readonly circumference?: PartMeasure;
+
+    /** An oval ball's along its long axis or a disc's thickness, metres. */
+    readonly length?: PartMeasure;
+    readonly massKg?: PartMeasure;
+    readonly material?: string;
+  }
+
+  /**
+   * A ball of a sport, whose rule gives every size that its author leaves out.
+   *
+   * Its color, its wall, how it comes back and its surface are those of its kind when absent.
+   */
+  export interface IKindPartParams extends IPartSizes {
+    readonly kind: Kind;
+  }
+
+  /** A ball of no sport, whose author states how large and how heavy it is. */
+  export interface ISpecimenPartParams extends IPartSizes {
+    readonly kind?: undefined;
+
+    /** Its outline; a sphere when absent. An oval or a disc needs its `length`. */
+    readonly shape?: IForm["shape"];
+
+    /** Whether it is a skin round air; as its `wall` says when absent. */
+    readonly hollow?: boolean;
+    readonly diameter: PartMeasure;
+    readonly massKg: PartMeasure;
+  }
+
+  export type IPartParams = IKindPartParams | ISpecimenPartParams;
+
+  /**
+   * Declare a ball or a puck as one part that rests with its lowest point on `base`.
+   *
+   * An oval ball lies with its long axis along `X`, and a puck lies flat. The sites are those
+   * of the ball that {@link create} makes: `grip` in its middle, `top`, and a puck's `edge`.
+   *
+   * @param params The kind or the sizes; a football when absent.
+   */
+  export function part(
+    params: IPartParams = { kind: "football" },
+  ): IAutoMoviePartAssembly {
+    return declareBallPart(params);
+  }
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = {

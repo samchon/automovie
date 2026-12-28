@@ -76,11 +76,11 @@ export function readHold(
     const still: IMoving = restMotion(frameFromDirections(six));
     return { bends, at: () => still };
   }
+  const values: Float64Array = new Float64Array(six);
+  const rates: Float64Array = new Float64Array(6);
   return {
     bends,
     at: (second, side) => {
-      const values: Float64Array = six.slice();
-      const rates: Float64Array = new Float64Array(6);
       for (const [index, curve] of curves)
         AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, side, values, rates, index);
       return motionFromDirections(values, rates);

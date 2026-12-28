@@ -7,6 +7,9 @@ import { LONG_LIST } from "./LONG_LIST";
 import { SMALL_PART } from "./SMALL_PART";
 import { ownBinary } from "./ownBinary";
 
+/** Shared frozen empty array reused for unfrozen or exotic zero-length arrays. */
+const EMPTY_ARRAY: readonly unknown[] = Object.freeze([]);
+
 /**
  * Copy an input so that the caller can go on changing its own, while measuring
  * its byte footprint and buffer owners in the same walk.
@@ -62,10 +65,16 @@ export function ownInput(store: IStore, value: unknown): IOwnedInput {
     const before: number = bytes;
     const outside: number = elsewhere;
     const copy: unknown = own(item);
+    // A query may answer with its input or with a part of it. That holds data alone already.
+    if (item === value || bytes - before > SMALL_PART || elsewhere !== outside)
+      if (!store.verifiedPlain.has(copy as object)) store.verifiedPlain.set(copy as object, 0);
     if (ArrayBuffer.isView(item) || item instanceof ArrayBuffer) {
       ++elsewhere;
       walked.set(item, copy);
-    } else if (bytes - before > SMALL_PART || copy !== item)
+    } else if (
+      copy !== EMPTY_ARRAY &&
+      (bytes - before > SMALL_PART || copy !== item)
+    )
       walked.set(item, copy);
     if (
       bytes - before > LONG_LIST &&
@@ -101,6 +110,10 @@ export function ownInput(store: IStore, value: unknown): IOwnedInput {
     if (Array.isArray(item)) {
       const length: number = item.length;
       if (!Object.isFrozen(item)) {
+        if (length === 0) {
+          objects.add(EMPTY_ARRAY);
+          return EMPTY_ARRAY;
+        }
         const copy: unknown[] = new Array(length);
         for (let i: number = 0; i < length; ++i) {
           const descriptor: PropertyDescriptor | undefined =
@@ -117,6 +130,15 @@ export function ownInput(store: IStore, value: unknown): IOwnedInput {
         }
         objects.add(copy);
         return copy;
+      }
+      if (length === 0) {
+        const result: readonly unknown[] =
+          Object.getPrototypeOf(item) === Array.prototype &&
+          Reflect.ownKeys(item).length === 1
+            ? item
+            : EMPTY_ARRAY;
+        objects.add(result);
+        return result;
       }
       let reusable: boolean = Object.getPrototypeOf(item) === Array.prototype;
       let copy: unknown[] | undefined = reusable
@@ -220,6 +242,7 @@ export function ownInput(store: IStore, value: unknown): IOwnedInput {
     key: { input },
     bytes,
     owners,
+    scanned: store.keptIds,
     objects,
     ...(sawAccessor ? { sawAccessor: true } : {}),
   };

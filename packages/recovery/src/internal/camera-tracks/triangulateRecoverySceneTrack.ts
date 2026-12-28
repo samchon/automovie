@@ -1,5 +1,8 @@
 import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
 import type {
+  IAutoMovieSingularDecomposition,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryCameraMapPolicy,
@@ -7,8 +10,7 @@ import type {
   IAutoMovieRecoveryMapPose,
   IAutoMovieRecoveryScenePointEvaluation,
   IAutoMovieRecoverySceneTriangulation,
-  IAutoMovieSingularDecomposition,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { evaluateRecoveryScenePoint } from "../camera-scene/evaluateRecoveryScenePoint";
 import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";

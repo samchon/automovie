@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryPhotoView } from "@automovie/interface";
+import type { IAutoMovieRecoveryPhotoView } from "../contracts";
 
 import { HUMAN_PHOTO_SUBJECT } from "../../photo/HUMAN_PHOTO_SUBJECT";
 import { PHOTO_ROTATION_ERROR } from "../photo-measure/PHOTO_ROTATION_ERROR";

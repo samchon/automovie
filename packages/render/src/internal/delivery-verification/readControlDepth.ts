@@ -15,12 +15,15 @@ export function readControlDepth(
   // The draw session needs the film's chosen law even when an inspection
   // address would omit it as the pass default.
   if (depth === "relative") return depth;
-  const range: IAutoMovieControlRecordDepthRange | undefined = depth.ranges
-    .filter(
-      (entry: IAutoMovieControlRecordDepthRange): boolean =>
-        entry.frame <= frame,
-    )
-    .at(-1);
+  let range: IAutoMovieControlRecordDepthRange | undefined;
+  const ranges: readonly IAutoMovieControlRecordDepthRange[] = depth.ranges;
+  for (let i: number = ranges.length - 1; i >= 0; --i) {
+    const entry: IAutoMovieControlRecordDepthRange = ranges[i]!;
+    if (entry.frame <= frame) {
+      range = entry;
+      break;
+    }
+  }
   // Without a range no frame shows a surface, so every law draws black.
   return range === undefined
     ? null

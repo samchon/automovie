@@ -21,13 +21,9 @@ import type { IAutoMovieRenderAllocations } from "../../renderBudgetPreflight/IA
 import { prepareInspectionCameraViewResolver } from "../camera-inspection/prepareInspectionCameraViewResolver";
 import { resolveInspectionCameraView } from "../camera-inspection/resolveInspectionCameraView";
 import type { IDrawBeauty } from "../film-compositing/IDrawBeauty";
-import { compositeBeautyLayers } from "../film-compositing/compositeBeautyLayers";
+import { bindDrawBeauty } from "../film-compositing/bindDrawBeauty";
 import { createDrawBeauty } from "../film-compositing/createDrawBeauty";
 import { disposeDrawBeauty } from "../film-compositing/disposeDrawBeauty";
-import { drawBeautyLayer } from "../film-compositing/drawBeautyLayer";
-import { drawBeautyPlate } from "../film-compositing/drawBeautyPlate";
-import { holdBeautyLayer } from "../film-compositing/holdBeautyLayer";
-import { sampleDrawBeauty } from "../film-compositing/sampleDrawBeauty";
 import { disposeFlowState } from "../optical-flow/disposeFlowState";
 import { recordGraphicsAllocations } from "../render-budget/recordGraphicsAllocations";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
@@ -189,14 +185,7 @@ export function installDraw<Props = unknown>(
           placement,
           inspection: createDrawInspection(),
           beauty,
-          port: {
-            sample: (layer) => sampleDrawBeauty(beauty, layer),
-            draw: (props): void => drawBeautyLayer(beauty, props),
-            plate: (props): void => drawBeautyPlate(beauty, props),
-            hold: (slot: number): void => holdBeautyLayer(beauty, slot),
-            composite: (layers, transparent: boolean): void =>
-              compositeBeautyLayers(beauty, layers, transparent),
-          },
+          port: bindDrawBeauty(beauty),
           resolveView: prepareInspectionCameraViewResolver(),
           resolvePreparedView: prepareInspectionCameraViewResolver(),
           downsampler: createDrawDownsampler(renderer),

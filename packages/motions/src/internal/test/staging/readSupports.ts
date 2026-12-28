@@ -16,7 +16,7 @@ export function readSupports(group: IAutoMovieStagingGroup, body: string): readS
   assert.ok(way && way.id === "way");
   const index = (ref: IAutoMovieInstantReference): number => {
     assert.ok(ref.type === "instant");
-    const i = beats.findIndex((beat) => ref.id === `../${beat}`);
+    const i = beats.findIndex((beat) => ref.id === `@${group.label}/${beat}`);
     assert.ok(i >= 0, ref.id);
     return i;
   };

@@ -17,25 +17,29 @@ const INDICES: Uint32Array = Uint32Array.from(Array.from({ length: (SIDE - 1) * 
 }).flat());
 
 /** Shifts along the owner that these vertices of the net end up with, where some wish for one, and some leave that way free. */
-function spread(
+const spread = (...request: Parameters<typeof answer>): number[] => answer(...request).shifts;
+
+/** Those shifts, and a vertex of every face that stays pressed. */
+function answer(
   wished: Readonly<Record<number, readonly [shift: number, weight: number]>>, owners: Int32Array = new Int32Array(COUNT), free: readonly number[] = [],
-): number[] {
+  observe?: Parameters<typeof prepareLoftSpread>[0]["observe"], start: Float64Array | null = null,
+): { shifts: number[]; pressed: readonly number[] } {
   const wishes: Float64Array = new Float64Array(2 * COUNT);
   const weights: Float64Array = new Float64Array(COUNT);
   for (const [id, [shift, weight]] of Object.entries(wished)) {
     wishes[2 * Number(id)] = shift;
     weights[Number(id)] = weight;
   }
-  const shifts: Float64Array = prepareLoftSpread({
-    indices: INDICES, owners, count: COUNT, girths: new Float64Array(COUNT).fill(1),
+  const { shifts, pressed } = prepareLoftSpread({
+    ...(observe && { observe }), indices: INDICES, owners, count: COUNT, girths: new Float64Array(COUNT).fill(1),
     ways: Float64Array.from({ length: 6 * COUNT }, (_, i) => [1, 0, 0, 0, 0, 1][i % 6]!),
     positions: Float64Array.from({ length: 3 * COUNT }, (_, i) => [Math.floor(i / 3 / SIDE), 0, Math.floor(i / 3) % SIDE][i % 3]!),
   })({
-    wishes, weights, least: 1e-3, start: null,
+    wishes, weights, least: 1e-3, start,
     holds: Float64Array.from({ length: 3 * COUNT }, (_, i) => [free.includes(Math.floor(i / 3)) ? 0 : 1, 0, 1][i % 3]!),
   });
   for (let i: number = 0; i < shifts.length; ++i) if (i % 2) assert.equal(shifts[i], 0);
-  return Array.from({ length: COUNT }, (_, id) => shifts[2 * id]!);
+  return { shifts: Array.from({ length: COUNT }, (_, id) => shifts[2 * id]!), pressed };
 }
 
 /** Least size of a face after the shifts over its size before, which is negative where it is turned over. */
@@ -91,12 +95,62 @@ test("a row that grows to four times its length gets there, for its faces only b
   assert.ok(smallest(shifts) >= 0.5 - 1e-3, `${smallest(shifts)}`);
 });
 
+test("a row that firm places push past the next one is told, and one that has room is not", (): void => {
+  // The rows at the middle and beside it are fixed, two edges apart, with a free row between them.
+  const pushed = (shift: number): Record<number, [number, number]> => Object.fromEntries(
+    Array.from({ length: SIDE }, (_, z) => [[at(MIDDLE - 1, z), [shift, Infinity]], [at(MIDDLE + 1, z), [0, Infinity]]]).flat(),
+  );
+  const [past, near] = [answer(pushed(3)), answer(pushed(0.5))];
+  for (const { shifts } of [past, near]) for (let z: number = 0; z < SIDE; ++z) assert.equal(shifts[at(MIDDLE + 1, z)], 0);
+  assert.ok(smallest(past.shifts) < 0);
+  assert.ok(past.pressed.length > 0);
+  for (const id of past.pressed) assert.ok(Math.abs(Math.floor(id / SIDE) - MIDDLE) <= 1, `${id}`);
+  assert.ok(smallest(near.shifts) >= 0.5 - 1e-3);
+  assert.deepEqual(near.pressed, []);
+});
+
 test("a weak wish gives way to the firm ones beside it, and a part without a wish stays", (): void => {
   const owners: Int32Array = Int32Array.from({ length: COUNT }, (_, id) => (id < SIDE ? 1 : 0));
   const wished = Object.fromEntries(Array.from({ length: SIDE }, (_, z) => [at(MIDDLE, z), z === MIDDLE ? [3, 1e-3] : [1, 1]])) as Record<number, [number, number]>;
   const shifts: number[] = spread(wished, owners);
   assert.ok(shifts[at(MIDDLE, MIDDLE)]! > 0.5 && shifts[at(MIDDLE, MIDDLE)]! < 1, `${shifts[at(MIDDLE, MIDDLE)]}`);
   for (let z: number = 0; z < SIDE; ++z) assert.equal(shifts[z], 0);
+});
+
+/** Two pairs far from each other whose faces are both pressed beyond the most, in one net. */
+const APART: Readonly<Record<number, readonly [number, number]>> = {
+  [at(4, 4)]: [2, 1], [at(5, 4)]: [0, 1], [at(14, 15)]: [3, 1], [at(15, 15)]: [0, 1],
+};
+
+test("faces that stiffen in two places leave the shifts that a sum over all faces gives", () => {
+  const work: { sum: number[]; apply: number[] } = { sum: [], apply: [] };
+  const { shifts, pressed } = answer(APART, undefined, [], (kind, vertices) => work[kind].push(vertices));
+  assert.deepEqual(pressed, []);
+  // As read on 2026-12-28 from the solver that summed the whole matrix again each time.
+  assert.deepEqual([at(4, 4), at(5, 4), at(9, 9), at(14, 15), at(15, 15), at(13, 14)].map((id) => shifts[id]), [
+    1.1987885179253748, 0.7641940250088267, 0.5506458493791673, 1.6592756787119651, 1.2674338755507764, 1.2490543733509503,
+  ]);
+  // Only the corners of the faces that stiffened are summed again, for both places together.
+  const [first, ...again] = work.sum;
+  assert.equal(first, COUNT);
+  assert.ok(again.length > 1, `${again.length}`);
+  for (const vertices of again) assert.ok(vertices > 4 && 10 * vertices < COUNT, `${vertices} of ${COUNT}`);
+  // So are what the firm shifts leave there, while each step takes the whole matrix.
+  assert.deepEqual(work.apply.filter((vertices) => vertices < COUNT), again);
+});
+
+test("a spreading without a start reads the first shifts once, and one with a start reads them beside the firm ones", () => {
+  const read = (start: Float64Array | null) => {
+    let applied: number = 0;
+    const answered = answer({ [at(MIDDLE, MIDDLE)]: [0.2, 1] }, undefined, [], (kind) => { if (kind === "apply") ++applied; }, start);
+    return { ...answered, applied };
+  };
+  const [bare, zero, far] = [null, new Float64Array(2 * COUNT), new Float64Array(2 * COUNT).fill(0.1, 0, 2)].map(read) as [
+    ReturnType<typeof read>, ReturnType<typeof read>, ReturnType<typeof read>,
+  ];
+  assert.deepEqual(zero.shifts, bare.shifts);
+  assert.equal(zero.applied, bare.applied + 1);
+  far.shifts.forEach((shift, id) => assert.ok(Math.abs(shift - bare.shifts[id]!) < 1e-3));
 });
 
 test("an unmatched diagonal across the mirror pulls both ends with equal energy", () => {
@@ -112,12 +166,12 @@ test("an unmatched diagonal across the mirror pulls both ends with equal energy"
   for (const way of [0, 1]) for (const source of [0, 1]) {
     const wishes = new Float64Array(4);
     wishes[2 * source + way] = 0.25;
-    const answer = solve({
+    const { shifts } = solve({
       wishes, holds: new Float64Array([1, 0, 1, 1, 0, 1]),
       weights: new Float64Array([0.01, 0.01]), least: 0, start: null,
     });
-    const a = answer[way]!;
-    const b = answer[2 + way]!;
+    const a = shifts[way]!;
+    const b = shifts[2 + way]!;
     // Unit springs and a reach of 1/4. Along, two half edges pull as
     // one. Round, the two signs cancel, and the edge to the twin
     // contributes (2a)^2 / 2 in addition to the two girth ratios.
@@ -125,8 +179,8 @@ test("an unmatched diagonal across the mirror pulls both ends with equal energy"
     const right = (1 + 16 / 3) * b + edge * (way ? b / 2 : b - a);
     assert.ok(Math.abs(left - wishes[way]!) < 1e-12);
     assert.ok(Math.abs(right - wishes[2 + way]!) < 1e-12);
-    assert.equal(answer[1 - way], 0);
-    assert.equal(answer[3 - way], 0);
+    assert.equal(shifts[1 - way], 0);
+    assert.equal(shifts[3 - way], 0);
   }
 });
 
@@ -147,12 +201,63 @@ test("only a component with a moving wish reads directions, once over successive
   };
   request.holds[0] = 1;
   request.holds[9] = 1;
-  assert.deepEqual(solve(request), new Float64Array(12));
+  assert.deepEqual(solve(request).shifts, new Float64Array(12));
   assert.deepEqual(read, []);
   request.wishes[0] = 0.125;
-  const first = solve(request);
+  const first = solve(request).shifts;
   assert.ok(first[0]! > first[2]! && first[2]! > 0);
   assert.deepEqual(first.slice(6), new Float64Array(6));
-  assert.deepEqual(solve(request), first);
+  assert.deepEqual(solve(request).shifts, first);
   assert.deepEqual(read.sort(), [0, 1, 2]);
+});
+
+test("only reads wishes for moving components and reuses scratch across repeated solves", () => {
+  // Block 0: 1 moving triangle (vertices 0..2). Block 1: 40 idle triangles (vertices 3..122).
+  const idleTris: number = 40;
+  const vertCount: number = 3 + 3 * idleTris;
+  const indices: Uint32Array = new Uint32Array(3 * (1 + idleTris));
+  const positions: Float64Array = new Float64Array(3 * vertCount);
+  const owners: Int32Array = new Int32Array(vertCount);
+  indices.set([0, 1, 2], 0);
+  positions.set([0, 0, 0, 0, 1, 0, 1, 0, 0], 0);
+  for (let t: number = 0; t < idleTris; ++t) {
+    const base: number = 3 + 3 * t;
+    const x: number = 10 + 4 * t;
+    indices.set([base, base + 1, base + 2], 3 + 3 * t);
+    positions.set([x, 0, 0, x, 1, 0, x + 1, 0, 0], 3 * base);
+    owners[base] = 1;
+    owners[base + 1] = 1;
+    owners[base + 2] = 1;
+  }
+  const solve = prepareLoftSpread({
+    count: vertCount,
+    indices,
+    owners,
+    girths: new Float64Array(vertCount).fill(1),
+    positions,
+    ways: () => [[0, 1, 0], [1, 0, 0]],
+  });
+  const baseWishes: Float64Array = new Float64Array(2 * vertCount);
+  baseWishes[0] = 0.25;
+  const holds: Float64Array = new Float64Array(3 * vertCount);
+  holds[0] = 1;
+  const weights: Float64Array = new Float64Array(vertCount);
+  weights[0] = 1;
+  let idleWishReads: number = 0;
+  const countedWishes: Float64Array = new Proxy(baseWishes, {
+    get(target, key): unknown {
+      if (typeof key === "string") {
+        const idx: number = Number(key);
+        if (Number.isInteger(idx) && idx >= 6) ++idleWishReads;
+      }
+      return Reflect.get(target, key, target);
+    },
+  });
+  const ref = solve({ wishes: baseWishes, holds, weights, least: 0, start: null });
+  const got = solve({ wishes: countedWishes, holds, weights, least: 0, start: null });
+  assert.deepEqual(got.shifts, ref.shifts);
+  assert.deepEqual(got.pressed, ref.pressed);
+  // Idle block has 120 vertices (240 wish entries); only the greatest-wish scan reads them (at most 1x = 240, or 0 when weight === 0).
+  // Pre-fix Float64Array.from(wishes, ...) read all 240 idle entries again on every solve (>= 240 extra reads).
+  assert.ok(idleWishReads <= 240, `expected <= 240 idle wish reads, got ${idleWishReads}`);
 });

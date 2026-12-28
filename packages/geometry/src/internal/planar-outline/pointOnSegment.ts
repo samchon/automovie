@@ -10,17 +10,16 @@ import { planarSide } from "./planarSide";
 export function pointOnSegment(
   point: PlanarPoint, from: PlanarPoint, to: PlanarPoint, rounding: number = 0,
 ): boolean {
-  for (const axis of [0, 1] as const) {
-    const [a, b, at] = [
-      planarCoordinate(from, axis),
-      planarCoordinate(to, axis),
-      planarCoordinate(point, axis),
-    ];
-    if (
-      at < Math.min(a, b) - 2 * rounding ||
-      at > Math.max(a, b) + 2 * rounding
-    )
-      return false;
-  }
+  const pad: number = 2 * rounding;
+  const ax: number = planarCoordinate(from, 0);
+  const bx: number = planarCoordinate(to, 0);
+  const px: number = planarCoordinate(point, 0);
+  if (px < (ax < bx ? ax : bx) - pad || px > (ax > bx ? ax : bx) + pad)
+    return false;
+  const ay: number = planarCoordinate(from, 1);
+  const by: number = planarCoordinate(to, 1);
+  const py: number = planarCoordinate(point, 1);
+  if (py < (ay < by ? ay : by) - pad || py > (ay > by ? ay : by) + pad)
+    return false;
   return planarSide(from, to, point, rounding) === 0;
 }

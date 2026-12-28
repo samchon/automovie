@@ -24,6 +24,7 @@ import { gripOf } from "./gripOf";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
+import { partModel } from "./partModel";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
@@ -59,7 +60,7 @@ export function adHocSurfaceCases(): readonly IStagedCase[] {
 /** Sideways between two walls 36 cm apart, the right shoulder first, with the hands on the chest or beside the body. */
 function squeezed(tucked: boolean): IStagedCase {
   const half: number = 0.18;
-  const wall = (id: string, x: number) => inHand.lying(AutoMovieArchetypeWall.create({ location: here(), id, kind: "low", height: 1.6, length: 0.5, thickness: 0.3, mass: 600 }), { at: { x, y: 0, z: 0.8 }, facing: 90, fixed: true });
+  const wall = (id: string, x: number) => inHand.lying(partModel(id, AutoMovieArchetypeWall.part({ kind: "low", height: 1.6, length: 0.5, thickness: 0.3, mass: 600 })), { at: { x, y: 0, z: 0.8 }, facing: 90, fixed: true });
   // Three steps turn the body, and then the right foot leads and the left one closes.
   const steps = walkWay.along({ legs: [{ z: 1.6, steps: 4, turns: 2 }], first: "left", faces: 90, ends: { degrees: 0, steps: 2 }, closes: true });
   const goes = wayCase.walks({ steps, by: "scene", seconds: 0.55, still: tucked ? 0.8 : 0.3, arms: tucked ? null : { swings: 0, out: 0.38 } });
@@ -118,7 +119,7 @@ function perched(name: string, { meets, ahead = 0.02, aside = 0, leans, crosses,
     contacts: [
       ...SIDES.flatMap(feet), { a: onPart("ledge", "seat"), b: onPart("a", "seat"), hold: { ...tilted(50), x: bounded(0.05), y: ZERO, z: bounded(0.14) }, from: "contact", to: stays ? null : "gathered", sets: "lowers" },
     ],
-    beside: () => [inHand.lying(AutoMovieArchetypeWall.create({ location: here(), id: "ledge", kind: "low", height: LEDGE, length: 2, thickness: 0.3, mass: 600 }), { at: { x: 0, y: 0, z: -0.3 }, fixed: true })],
+    beside: () => [inHand.lying(partModel("ledge", AutoMovieArchetypeWall.part({ kind: "low", height: LEDGE, length: 2, thickness: 0.3, mass: 600 })), { at: { x: 0, y: 0, z: -0.3 }, fixed: true })],
     also: [
       seen.past("seat", worldAt({ x: 0, y: LEDGE, z: 0 }), AXES.up, ["set/contact", "set/rise"], { least: -0.03, most: 0.03 }),
       ...meets.map(([end, on]) => seen.apart(end, on, ["set/rested", "set/rise"], { most: 0.04 })),
@@ -154,7 +155,7 @@ function propped(foot: AutoMovieBodySide, bends: boolean): IStagedCase {
       ]),
     ],
     balanced: ALWAYS,
-    beside: () => [inHand.lying(AutoMovieArchetypePlyoBox.create({ location: here(), id: "step", height: BOX, width: 0.7, depth: 0.55, mass: 19 }), { at: { x: 0, y: 0, z: 0.5 }, fixed: true })],
+    beside: () => [inHand.lying(partModel("step", AutoMovieArchetypePlyoBox.part({ height: BOX, width: 0.7, depth: 0.55, massKg: 19 })), { at: { x: 0, y: 0, z: 0.5 }, fixed: true })],
     also: [
       seen.past(`${foot}Sole`, onPart("step", "top"), AXES.up, ["set/placed", "set/relax"], { least: -0.02, most: 0.02 }),
       bends ? seen.apart(`${foot}Forearm`, `${foot}ThighFront`, ["set/rest", "set/relax"], { most: limbs.leg(0.053) }) : seen.past("chest", onPart("a"), AXES.ahead, ["set/rest", "set/relax"], { most: limbs.leg(0.086) }),

@@ -1,0 +1,91 @@
+import type { IAutoMoviePart } from "@automovie/interface";
+
+import type { ArchetypeMigrationOwner } from "./ArchetypeMigrationOwner";
+
+/**
+ * Contract types for the low-vs-high detail surface and physical invariance
+ * inventory check over committed part families.
+ */
+export namespace IPartDetailCheck {
+  /** One part family case to assemble once and inspect at `"low"` and `"high"`. */
+  export interface ISubject {
+    /** Stable inventory key `<module>#<export>.<method>`. */
+    readonly key: string;
+
+    /** Campaign issue owning this family. */
+    readonly owner: ArchetypeMigrationOwner;
+
+    /** Migration destination target key. */
+    readonly target: string;
+
+    /** Inventory justification when `"high"` intentionally equals `"low"`. */
+    readonly sameDetailReason?: string;
+
+    /** Assembles the part declaration once for both detail modes. */
+    readonly build: () => IAutoMoviePart;
+  }
+
+  /** Cheap deterministic geometry summary of one compiled appearance. */
+  export interface ISurfaceDigest {
+    /** Number of model parts in `appearance.parts`. */
+    readonly partCount: number;
+
+    /** Number of primitive parts. */
+    readonly primitiveCount: number;
+
+    /** Number of explicit triangle-mesh parts. */
+    readonly meshCount: number;
+
+    /** Total mesh vertices across all mesh parts. */
+    readonly vertexCount: number;
+
+    /** Total triangles across all mesh parts. */
+    readonly triangleCount: number;
+
+    /** Deterministic digest over part geometry, transforms and materials. */
+    readonly digest: string;
+  }
+
+  /** One violation detected when comparing `"low"` and `"high"` for a family. */
+  export interface IFinding {
+    /** Violation kind. */
+    readonly kind:
+      | "build-error"
+      | "compile-error"
+      | "mass-mismatch"
+      | "joints-mismatch"
+      | "sites-mismatch"
+      | "equal-detail"
+      | "stale-same-detail-reason";
+
+    /** Inventory key of the family. */
+    readonly key: string;
+
+    /** Campaign issue owning this family. */
+    readonly owner: ArchetypeMigrationOwner;
+
+    /** Destination target key. */
+    readonly target: string;
+
+    /** Human-readable measured discrepancy. */
+    readonly detail: string;
+  }
+
+  /** Aggregate report across all checked part families. */
+  export interface IReport {
+    /** Total families checked. */
+    readonly checked: number;
+
+    /** Families whose `"high"` surface differs from `"low"`. */
+    readonly differing: number;
+
+    /** Families whose `"high"` surface equals `"low"` and are justified. */
+    readonly justifiedEqual: number;
+
+    /** Families whose `"high"` surface equals `"low"` without justification. */
+    readonly unjustifiedEqual: number;
+
+    /** All violations in deterministic order by key and kind. */
+    readonly findings: readonly IFinding[];
+  }
+}

@@ -1,4 +1,7 @@
 import type {
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   AutoMovieRecoveryBudgetCallback,
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraMapPolicy,
@@ -16,8 +19,7 @@ import type {
   IAutoMovieRecoveryScenePointEvaluation,
   IAutoMovieRecoverySceneWork,
   IAutoMovieRecoveryTrackLinkage,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { refineRecoveryCameraMap } from "../camera-sparse-fit/refineRecoveryCameraMap";
 import { recoveryFinding } from "../operation-results/recoveryFinding";

@@ -2,9 +2,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { declareShowcasePart } from "../../internal/part-templates/furniture/declareShowcasePart";
 import { SHOWCASE_COLORS } from "../../internal/storage-mechanisms/SHOWCASE_COLORS";
 import { SHOWCASE_MODELS } from "../../internal/storage-mechanisms/SHOWCASE_MODELS";
 import { SHOWCASE_REFERENCE } from "../../internal/storage-mechanisms/SHOWCASE_REFERENCE";
@@ -179,4 +182,30 @@ export namespace AutoMovieArchetypeShowcase {
       "PW/SC702": true,
     }),
   } as const;
+
+  /** What a showcase part is made to: a listed case and any size over those of {@link REFERENCE}. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<Dimension, "mass">, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** The listed case, which gives the length and the mass. Default `PW/SC482`. */
+    readonly model?: Exclude<Model, "specimen">;
+
+    /** Shelves over the base, which share its height evenly. Default 2. */
+    readonly shelves?: number;
+
+    /** Mass of the empty case, kilograms. */
+    readonly mass?: number;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a display case as a part whose controls, ports and sites carry the names of
+   * {@link Affordance}. Its `base` port is on the floor under its middle.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareShowcasePart(params);
+  }
 }

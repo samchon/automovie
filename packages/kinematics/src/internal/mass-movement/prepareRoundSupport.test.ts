@@ -1,8 +1,8 @@
 import { readEveryOrder } from "@automovie/config";
-import { AutoMoviePhysicsBalance as Balance } from "@automovie/physics";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
+import { countOutlines } from "../test/countOutlines";
 import type { IBearingQuestion } from "./IBearingQuestion";
 import { prepareRoundSupport } from "./prepareRoundSupport";
 
@@ -20,29 +20,16 @@ const LOADS: readonly Load[] = [[0, 0], [3, 0], [3, 1]].flatMap(([x, twist]) =>
 
 describe("prepareRoundSupport", (): void => {
   test("the heights of one load share one reading of the bearings", (): void => {
-    const original = Balance.prepareSupportOutline;
-    let readings: number = 0;
-    const spy = vi.spyOn(Balance, "prepareSupportOutline").mockImplementation((props) => {
-      const read = original(props);
-      return (...load) => {
-        ++readings;
-        return read(...load);
-      };
-    });
-    try {
-      const read = prepareRoundSupport(PLATE, 1e-6, false);
-      const regions = [...LOADS, LOADS.at(-1)!].map((load) => read(load));
-      // Six loads and one more ask for three pairs of a force and a twist.
-      assert.equal(readings, 3);
-      // A force that leans by 0.3 presses 0.15 m farther along X half a metre higher.
-      const reach = (at: number): number => Math.max(...regions[at]!.corners.map(({ x }) => x));
-      for (const [at, expected] of [[0, 1], [1, 1], [2, 1], [3, 1.15]] as const)
-        assert.ok(Math.abs(reach(at) - expected) <= 1e-9, `${at}: ${reach(at)}`);
-      read(LOADS[0]!);
-      assert.equal(readings, 4);
-    } finally {
-      spy.mockRestore();
-    }
+    const read = prepareRoundSupport(PLATE, 1e-6, false);
+    const { value: regions, outlines, proved } = countOutlines(() =>
+      [...LOADS, LOADS.at(-1)!].map((load) => read(load)));
+    // Six loads and one more ask for three pairs of a force and a twist.
+    assert.deepEqual([outlines, proved], [3, 0]);
+    // A force that leans by 0.3 presses 0.15 m farther along X half a metre higher.
+    const reach = (at: number): number => Math.max(...regions[at]!.corners.map(({ x }) => x));
+    for (const [at, expected] of [[0, 1], [1, 1], [2, 1], [3, 1.15]] as const)
+      assert.ok(Math.abs(reach(at) - expected) <= 1e-9, `${at}: ${reach(at)}`);
+    assert.equal(countOutlines(() => read(LOADS[0]!)).outlines, 1);
   });
 
   test.each([false, true])("the order of the loads changes no region, with load witnesses %s", (witnesses): void => {

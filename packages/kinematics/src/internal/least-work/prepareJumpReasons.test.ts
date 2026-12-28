@@ -117,3 +117,26 @@ test("a strike reaches what hangs on the struck body but nothing behind a fixed 
     assert.deepEqual([...reasonsAt(0.75, [{ second: 0.75, bodies: [0, 4] }])].sort((a, b) => a - b), [0, 4]);
   }
 });
+
+test("indexes blows by second once per array instead of rescanning on every knot query", (): void => {
+  const { staging, seconds } = stateBodies({
+    bodies: [{ rig: drawChain("a", [{ length: 0.2 }]) }, { rig: drawChain("b", [{ length: 0.2 }]) }],
+    statements: [],
+    instants: { start: 0, last: 100 },
+  });
+  const reasonsAt = prepareJumpReasons({ staging, schedule: { seconds, phases: [], missed: [] } });
+  const rawBlows = Array.from({ length: 64 }, (_, i) => ({ second: 10 + i, bodies: [0] }));
+  let blowReads: number = 0;
+  const blows = new Proxy(rawBlows, {
+    get(target, key, receiver) {
+      if (typeof key === "string" && /^[0-9]+$/.test(key)) ++blowReads;
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  for (let q: number = 0; q < 32; ++q) {
+    assert.deepEqual(reasonsAt(0.25 + q * 0.1, blows), new Set());
+  }
+  assert.deepEqual(reasonsAt(15, blows), new Set([0]));
+  // Indexing once reads 64 entries; scanning per query reads 33 * 64 = 2112.
+  assert.ok(blowReads <= 128, `expected <= 128 blow reads, got ${blowReads}`);
+});

@@ -2,7 +2,7 @@ import type {
   IAutoMovieRecoveryCameraPairInput,
   IAutoMovieRecoveryCameraView,
   IAutoMovieRecoveryError,
-} from "@automovie/interface";
+} from "../contracts";
 
 /** The views of a scene that a camera can be estimated from. */
 export interface IRecoveryCameraViewSelection {

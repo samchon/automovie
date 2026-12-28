@@ -30,7 +30,7 @@ export function prepareBeamHinge(
   if (stiffness !== null && inertia !== null && inertia > 0)
     damping =
       report.take(criticalHingeDamping({ stiffness, inertia, damping: props.damping }));
-  else if (props.damping >= 0 && Number.isFinite(props.damping)) {
+  else if (props.damping >= 0) {
     if (stiffness !== null && inertia === 0) damping = 0;
   } else
     report.tell(

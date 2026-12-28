@@ -7,6 +7,20 @@ import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { writeCurves } from "./writeCurves";
 
+test("a motion tells the free fall of its staging", (): void => {
+  const rig = createBlockRig({ id: "block", half: { x: 1, y: 1, z: 1 }, mass: null, sites: [] });
+  const { staging: { staging, ...rest }, schedule, motion } = playStated({
+    end: 1, statements: [], bodies: [{ rig, id: "block", fixed: true }],
+  });
+  for (const gravity of [{ x: 0, y: -9.80665, z: 0 }, { x: 0.3, y: 0, z: 1.62 }, { x: 0, y: 0, z: 0 }]) {
+    const stated = { ...rest, staging: { ...staging, gravity } };
+    const { motion: written } = writeCurves({
+      staging: stated, schedule, pieces: viewPieces(stated, motion), loose: [], events: [],
+    }, (finding) => assert.fail(finding.reason));
+    assert.deepEqual(written.gravity, gravity);
+  }
+});
+
 test("the first start of each body is read once even in reverse order", (): void => {
   for (const count of [8, 16]) {
     const rig = createBlockRig({ id: "block", half: { x: 1, y: 1, z: 1 }, mass: null, sites: [] });

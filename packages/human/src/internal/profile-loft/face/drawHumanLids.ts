@@ -6,6 +6,7 @@ import {
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import { HUMAN_LID_RING } from "../../eye-rig/HUMAN_LID_RING";
 import { lapHumanSkin } from "../limb/lapHumanSkin";
 import { HUMAN_EYE_POCKET_FILM } from "./HUMAN_EYE_POCKET_FILM";
 import { HUMAN_LID_CREASE } from "./HUMAN_LID_CREASE";
@@ -15,18 +16,26 @@ import type { IHumanLidOpening } from "./IHumanLidOpening";
 import { faceHumanEyeball } from "./faceHumanEyeball";
 
 /** Sketches along one lid from corner to corner. */
-const ALONG: number = 22;
+const ALONG: number = HUMAN_LID_RING.stations / 2;
 /** Finest cell as a share of palpebral fissure length (0.35 mm at 31.7 mm), bounded for child and large adult eyes. */
 const DETAIL_SHARE: number = 0.35 / 31.7;
 const DETAIL_BOUNDS: readonly [min: number, max: number] = [0.28, 0.45];
 
-/** Distances of the skin's points from the margin as shares of the lid's breadth. */
+/**
+ * Share of the lid's breadth at which the points of a sketch lie closest. A crease that lies elsewhere takes them along.
+ * ESTIMATE: share of lid breadth where the crease of one reference adult lies; holds across child and adult palpebral fissures when scaled by lid breadth.
+ */
+const CLOSE: number = 0.188;
+/**
+ * Distances of the skin's points from the margin as shares of the lid's breadth. One of them is the crease itself, whose
+ * depth is read nowhere else, and one lies on each of its walls. Three lie on the strip shared with the head.
+ */
 const OUTWARD: readonly number[] = [
-  0.08, 0.14, 0.2, 0.27, 0.36, 0.47, 0.58, 0.7, 0.8, 0.9, 1,
+  0.045, 0.115, CLOSE, 0.235, 0.35, 0.49, 0.57, 0.65, 0.76, 0.88, 1,
 ];
 /**
  * The margin stands before the skin round the orbit or behind it. That way fades
- * by the start of the strip shared with the head. The lids are one skin with the head's from 0.52 to 0.62, so
+ * by the start of the strip shared with the head (`under`). The lids are one skin with the head's across `[under, lap]`, so
  * nothing of it may be left there. It leaves with zero value, slope and curvature,
  * eliminating any tear-trough ridge at `distance = under`:
  * `(1 - way)^3 (1 + linear * way + quadratic * way^2)`.
@@ -35,28 +44,29 @@ const OUTWARD: readonly number[] = [
  */
 const FADE = { linear: 2.5, quadratic: 4.12 } as const;
 /**
- * Share of the lid's breadth at which the points of a sketch lie closest. A crease that lies elsewhere takes them along.
- * ESTIMATE: share of lid breadth where the crease of one reference adult lies; holds across child and adult palpebral fissures when scaled by lid breadth.
+ * Square of the rise of a sketch's direction from which its closest point is the crease. Beside a corner the crease has
+ * run out, and the points of both lids come to lie at the same distances there. ESTIMATE: under it the crease has less than a quarter of its depth.
  */
-const CLOSE: number = 0.188;
-/**
- * The skin over the upper lid crease folds forward by
- * `depth` at `over` past the crease, and by less where the crease goes back less
- * than `full`. Shares of the opening's length.
- * ESTIMATE: preseptal overhang hood above a ~1 mm supratarsal sulcus across adult eyes,
- * scaled proportionally for shallow creases down to zero.
- */
-const FOLD = {
-  depth: 0.028,
-  over: 0.052,
-  wide: 0.066,
-  full: 0.036,
-} as const;
+const RISEN: number = 0.25;
 
+/**
+ * The skin between the margin and the crease lies on the tarsal plate, which leans back over the eyeball. Its foot in the crease lies
+ * at least this share of the crease's height behind the front edge of the margin, however far the brow stands before the eye. The fold
+ * over the crease takes up the rest of the way to the brow, rising steeply out of the sulcus so the preseptal fold reads cleanly.
+ * ESTIMATE: 11 degrees, against the 20 to 30 by which an eyeball falls away there under a lid that thickens upwards.
+ */
+const LEAN: number = 0.2;
+/** Share of `HUMAN_LID_CREASE` taken by the overhanging upper wall immediately above the sulcus. ESTIMATE: sharp anatomical supratarsal fold transition. */
+const FOLD_WALL: number = 0.72;
 /** The margin between both edges is this much fuller than a straight line, as a share of the opening's length. ESTIMATE: read on one woman. */
 const FULL: number = 0.00905;
-/** The front edge of the margin is round: it lies this share of the way from the corner between both to their middle. ESTIMATE: read on one woman. */
-const ROUND: number = 0.519;
+/** The caruncle gently rounds the medial corner margin without forming a protruding horizontal shelf. ESTIMATE: ~0.25 mm on a 30 mm fissure. */
+const MOUND: number = 0.008;
+/**
+ * The front edge of the margin is round: it lies this share of the way from the corner between both to their middle.
+ * ESTIMATE: 0.6 mm on a margin 3 mm deep. An edge rounded by half of the way makes the lid a rope.
+ */
+const ROUND: number = 0.35;
 /**
  * The lids lie on the eyeball: their inner skin runs from the back edge of the
  * margin into it, to this share of its radius. In the middle of a lid it crosses
@@ -137,56 +147,59 @@ export function drawHumanLids(
     ),
   };
 }
-/** Minimum soft-tissue cover over the eye pocket (`HUMAN_EYE_POCKET_FILM`) and smooth-floor half-width, as shares of palpebral fissure length. */
+/**
+ * Minimum pre-tarsal/orbicularis cover over the eye pocket (`HUMAN_EYE_POCKET_FILM`) and smooth-floor half-width,
+ * as shares of palpebral fissure length (~0.75 mm cover and ~0.6 mm smooth blend on a 30 mm fissure).
+ * ESTIMATE: keeps deep-set orbits clear of the globe cut across child and adult eyes without creating a hard shelf.
+ */
 const COVER_SHARE: number = 0.025;
-const SOFT_FLOOR_SHARE: number = 0.02;
-/** Normalized squared radius where pre-septal globe clearance begins feathering smoothly to zero before the orbital rim (`rho2 = 1`). */
+const SOFT_FLOOR_SHARE: number = 0.012;
+/**
+ * Normalized squared radius where pre-septal globe clearance begins feathering smoothly to zero before the orbital rim (`rho2 = 1`).
+ * The slope of the ellipsoid diverges at that rim, and the square of the feather's own way to zero cancels it.
+ */
 const COVER_FEATHER_START: number = 0.65;
 
-/** The body of the lids lies this far behind their skin, inside the head, as a share of the opening's length. */
+/**
+ * Depth of the lid backing wall behind the exposed skin inside the head, as a share of the opening's length.
+ * ESTIMATE: ~7.6 mm on a 30 mm adult fissure, scaling with fissure length across child and adult eyes.
+ */
 const BEHIND: number = 0.2524;
 
 type Corner = (share: number) => readonly [weight: number, shift: number, strength: number];
 
 /**
- * Meet the medial meridian of the eye pocket at the depth of the fold.
- * Both lids carry the same translation. Its derivative fades in and out
- * so the two ends retain their tangent and curvature. Where the pocket
+ * Meet the medial meridian of the eye pocket at the depth of the fold and bury
+ * past `SEAM.cut`. Both lids carry the same translation. Its derivative fades in
+ * and out so the two ends retain their tangent and curvature. Where the pocket
  * already reaches the corner, the ordinary wall runs straight into it.
  */
 function prepareCaruncle(
-  { inner, radius, axial, cornea }: IHumanLidOpening,
+  { inner, radius, axial, limbus }: IHumanLidOpening,
   outside: number,
   length: number,
 ): Corner {
   const [x, y, z] = inner(0, "upper");
   const r: number = radius + HUMAN_EYE_POCKET_FILM;
-  const bury: number = CARUNCLE.bury * radius;
-  const innerR: number = r - bury;
-  const innerAxial: number = axial + HUMAN_EYE_POCKET_FILM - bury;
-  const up: number = y / innerR;
+  const axialR: number = axial + HUMAN_EYE_POCKET_FILM;
+  const up: number = y / r;
   const depth: number = CARUNCLE.deep * length;
-  const ahead: number = (z - depth) / innerAxial;
+  const ahead: number = (z - depth) / axialR;
   const left: number = 1 - up * up - ahead * ahead;
   const straight: Corner = () => [0, 0, 0];
   if (left <= 0) return straight;
-  const meet: number = -innerR * Math.sqrt(left);
-  const shift: number = meet - x;
+  const pocketMeet: number = -r * Math.sqrt(left);
+  const rawShift: number = pocketMeet - x;
+  const bury: number = CARUNCLE.bury * radius;
+  const shift: number = rawShift + bury;
   const span: number = outside - x;
-  // Read the same dome as the pocket, including a factory's own dome.
-  // Most folds end before reaching it. Only a fold spanning its edge
-  // needs to locate that edge, to the spacing of the input coordinates.
-  const limit: number = Math.min(CARUNCLE.to * span, -x);
-  const clear = (offset: number): boolean => cornea(r, x + offset, 0) === -Infinity;
-  if (shift <= 0 || shift >= limit || !clear(shift)) return straight;
-  const width: number = clear(limit)
-    ? limit
-    : AutoMovieGeometryMath.bracketedBisection(clear, shift, limit, Number.EPSILON * span, "lower");
-  if (width <= shift) return straight;
+  // A fold ends before the edge of the pocket's corneal dome.
+  const width: number = Math.min(CARUNCLE.to * span, -x - limbus(r));
+  if (rawShift <= 0 || width <= shift) return straight;
   // A fold needs its own depth of room on both sides. Return the
   // whole section to the ordinary wall at either limit, including
   // the direction inside the globe. One strength applies to both lids.
-  const strength: number = U.smoothstepBetween(0, depth, shift) *
+  const strength: number = U.smoothstepBetween(0, depth, rawShift) *
     U.smoothstepBetween(0, depth, width - shift);
 
   // Integrate a unit plateau with smoothstep ramps of width a. Its
@@ -237,12 +250,13 @@ function sketch(
   const own: number = edge[2] - lies(edge[0], edge[1]);
   const upClamped: number = Math.max(0, up);
   const over: number = upClamped * upClamped;
-  /** Share at which the points lie closest: over the eye the crease, and never the margin itself. */
   const height: number = crease.depth === 0 ? 0 : crease.height;
-  const blend: number = Math.max(under - height / wide, HUMAN_LID_CREASE * length / wide);
-  const close: number = CLOSE +
-    over * (Math.max(CLOSE / 2, height / wide) -
-    CLOSE);
+  const groove: number = HUMAN_LID_CREASE * length / wide;
+  const blend: number = Math.max(under - height / wide, groove);
+  /** Share at which the points lie closest: over the eye the crease, as far as it shows before the shared strip, and never the margin itself. */
+  const close: number = crease.depth === 0 ? CLOSE : CLOSE +
+    U.smoothstepBetween(0, RISEN, over) *
+    (Math.max(CLOSE / 2, Math.min(height / wide, under - groove)) - CLOSE);
   /** Keep the first skin station near the lash margin so a high crease never stretches the rounded margin upward. */
   const first: number = Math.min(OUTWARD[0]!, close / 2);
   /** Share of its thickness that the lid keeps at a share of the way over which it fades. */
@@ -250,9 +264,6 @@ function sketch(
     const left: number = Math.max(0, 1 - way);
     return left * left * left * (1 + FADE.linear * way + FADE.quadratic * way * way);
   };
-  const folded: number = FOLD.depth *
-    length *
-    Math.min(1, crease.depth / (FOLD.full * length));
   // Minimum pre-tarsal/orbicularis cover over the eye pocket (`drawHumanEyePocket`) so
   // deep-set orbits never allow the lower or upper lid skin to dip inside the globe cut,
   // smoothly feathered to zero across the orbital rim (`COVER_FEATHER_START..1`) so no
@@ -290,6 +301,19 @@ function sketch(
       U.smoothstepBetween(0, 1, t),
     ];
   };
+  /** The lid without a crease at a place that lies at a share of its breadth. */
+  const plain = (x: number, y: number, distance: number): number => lies(x, y) + own * thick(distance / under);
+  /** Share by which the lid takes the course of the tarsal plate. A crease too shallow to part it from the brow leaves the skin as it is. */
+  const plate: number = over * U.smoothstepBetween(0, HUMAN_LID_CREASE * length, crease.depth);
+  let fall: number = crease.depth;
+  let foot: number = 0;
+  if (plate > 0) {
+    const at: [number, number] = [edge[0] + height * left, edge[1] + height * up];
+    const above: number = plain(at[0], at[1], beside(at[0], at[1]));
+    fall += U.smoothstepBetween(0, HUMAN_LID_CREASE * length, crease.depth) *
+      Math.max(0, above - (edge[2] - LEAN * height) - crease.depth);
+    foot = above - over * fall;
+  }
   const skin: AutoMovieVector3Tuple[] = OUTWARD.map((place) => {
     const part: number = place <= OUTWARD[0]!
       ? place * first / OUTWARD[0]!
@@ -298,19 +322,26 @@ function sketch(
         : 1 - (1 - place) * (1 - close) / (1 - CLOSE);
     const off: number = part * wide;
     const at: [number, number] = [edge[0] + off * left, edge[1] + off * up];
-    const foldRatio: number = (off - height - FOLD.over * length) / (FOLD.wide * length);
-    const creaseRatio: number = (off - height) / (HUMAN_LID_CREASE * length);
-    const fold: number = over * (
-      folded * AutoMovieGeometryMath.exp(-(foldRatio * foldRatio))
-      - crease.depth * AutoMovieGeometryMath.exp(-(creaseRatio * creaseRatio)));
+    // A sharper upper wall right above the crease forms the overhanging preseptal fold while preserving slope for deeper falls.
+    const wall: number = HUMAN_LID_CREASE * length * (off > height ? FOLD_WALL * (fall > crease.depth ? fall / crease.depth : 1) : 1);
+    const creaseRatio: number = (off - height) / wall;
+    // The upper wall of the crease is the fold of the skin over it. A ridge of its own above
+    // would have to end before the shared strip, and its far foot reads as a second crease.
+    const fold: number = -over * fall *
+      AutoMovieGeometryMath.exp(-(creaseRatio * creaseRatio));
     // The sketch ray need not be normal to a tilted or asymmetric margin.
     // Use the same distance as the head, including at the canthi.
     const distance: number = beside(at[0], at[1]);
-    const base: number = lies(at[0], at[1]);
+    const base: number = plain(at[0], at[1], distance);
+    const way: number = plate > 0 ? off / height : 1;
+    // Up to the crease the skin lies taut on the pretarsal plate before tucking cleanly into the sulcus.
+    const lying: number = way < 1
+      ? plate * (edge[2] + (foot - edge[2]) * way * way - base - fold)
+      : 0;
     // The fold keeps its depth up to the crease and returns to the
     // support with zero slope before the common strip.
     const relief: number = U.smoothstepBetween(0, 1, (under - distance) / blend);
-    const rawZ: number = base + own * thick(distance / under) + relief * fold;
+    const rawZ: number = base + relief * (fold + lying);
     const [floorZ, floorWeight]: readonly [number, number] = coverAt(at[0], at[1]);
     // Let the smoothing width vanish on the shared skin. The physical
     // floor still applies if a deep-set socket reaches that far out.
@@ -370,8 +401,9 @@ function sketch(
   const rounded: AutoMovieVector3Tuple = [
     edge[0], edge[1], edge[2] + ROUND * ((back[2] + skin[0]![2]) / 2 - edge[2]),
   ];
+  const full: number = FULL + MOUND * (1 - U.smoothstepBetween(0, CARUNCLE.to, share));
   return [
-    back, V.combine([[0.5, back], [0.5, edge], [FULL * length, [0, 0, 1]]]), rounded, ...skin,
+    back, V.combine([[0.5, back], [0.5, edge], [full * length, [0, 0, 1]]]), rounded, ...skin,
     [far[0], far[1], far[2] - BEHIND * length] satisfies AutoMovieVector3Tuple,
     body, V.scale(back, UNDER.deep / radial), inside, deep, lip,
   ].map((point) => V.add(eye, point));

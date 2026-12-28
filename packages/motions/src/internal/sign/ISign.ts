@@ -72,7 +72,11 @@ export namespace ISign {
     /** Sites of the hands that lie on others of the body. */
     readonly meets?: readonly IMeet[];
 
-    /** Degrees of joints by `joint.axis`. A turn or a lean of the head or the trunk is stated for a left hand that leads. */
+    /**
+     * Degrees of joints by `joint.axis`. A turn or a lean of the head or the trunk is stated for a
+     * left hand that leads. The far pose states those that go there and back. What only the near one
+     * states stays.
+     */
     readonly bends?: IShown;
   }
 
@@ -81,7 +85,11 @@ export namespace ISign {
     /** Where its palm is. Absent, a touch leads it. */
     readonly at?: IPlace;
 
-    /** Its fingers. As they were before when absent. */
+    /**
+     * Its fingers. Absent, this pose says nothing of them. Where only one of both poses states them,
+     * the hand keeps that shape from there until the sign leaves, and where both do, it changes from
+     * one to the other.
+     */
     readonly fingers?: IFingers;
   }
 

@@ -1,7 +1,7 @@
 import { AutoMovieGeometryMotionSampling } from "@automovie/geometry";
-import type { IAutoMovieRig, IAutoMovieStagingMeeting } from "@automovie/interface";
+import type { IAutoMovieResolvedRig, IAutoMovieResolvedStaging, IAutoMovieRig, IAutoMovieStagingMeeting } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
 import { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
@@ -65,7 +65,7 @@ function renamed({ rig, pairs, values }: ISubject): ISubject {
  *
  * @param speed Metres per second along z.
  * @param post Where another body stands beside the way, metres along x, or nowhere.
- * @returns What was found, and how many bodies were placed for it.
+ * @returns What was found, and how often the body was placed for it.
  */
 function measure({ rig, pairs, values }: ISubject, speed: number, { post, reversed = false }: {
   readonly post?: number;
@@ -81,7 +81,7 @@ function measure({ rig, pairs, values }: ISubject, speed: number, { post, revers
   const meetings = pairs.map(([a, b], index): IAutoMovieStagingMeeting => ({
     type: "meeting", id: `keeps-${index}`, during, a: side(a), b: side(b), law: { type: "clear", margin: 0.02 },
   }));
-  const { staging, schedule, motion } = playStated({
+  const { staging: played, schedule, motion } = playStated({
     end: END, tolerance: { distance: 0.005, angle: 0.5, time: 0.001 },
     ...(post === undefined ? {} : { clearance: { margin: 0.02 } }),
     bodies: [
@@ -90,18 +90,32 @@ function measure({ rig, pairs, values }: ISubject, speed: number, { post, revers
     ],
     statements: reversed ? meetings.reverse() : meetings,
   });
-  const prepared = acceptStaged(AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: staging.bodies.map((body) => body.rig) }));
-  const pieces = viewPieces(staging, motion);
-  const sweep = vi.spyOn(AutoMovieKinematicsTreeSweep, "sweep");
-  try {
-    const measured = acceptStaged(AutoMovieKinematicsClearanceMeasuring.measure({
-      staging, schedule, pieces, prepared, moving: [{ body: 0, interval: motion.interval }], later: [], last: null,
-    }));
-    const isOwn = ({ clearance: { a, b } }: AutoMovieKinematicsClearanceMeasuring.IMeasured): boolean => a.body === b.body;
-    return { poses: sweep.mock.calls.length, own: measured.filter(isOwn), other: measured.filter((one) => !isOwn(one)) };
-  } finally {
-    sweep.mockRestore();
-  }
+  const prepared = acceptStaged(AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: played.bodies.map((body) => body.rig) }));
+  // Whoever places a link asks once where its joint sits on the link before it.
+  const placed: number[] = [];
+  const [first, ...others] = played.bodies;
+  const { rig: own } = first!;
+  const joints = own.rig.joints!.map((joint, index) => {
+    placed.push(0);
+    return { ...joint, get frame() { ++placed[index]!; return joint.frame; } };
+  });
+  const counted: IAutoMovieResolvedRig = { ...own, rig: { ...own.rig, joints } };
+  const staging: IAutoMovieResolvedStaging = { ...played, bodies: [{ ...first!, rig: counted }, ...others] };
+  AutoMovieKinematicsTreeSweep.sweep({
+    rig: counted, want: {},
+    pose: {
+      body: 0, root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      values: new Float64Array(counted.coordinates.length), velocity: null, rates: null,
+    },
+  });
+  assert.deepEqual(placed, joints.map(() => 1));
+  placed.fill(0);
+  const measured = acceptStaged(AutoMovieKinematicsClearanceMeasuring.measure({
+    staging, schedule, pieces: viewPieces(staging, motion), prepared,
+    moving: [{ body: 0, interval: motion.interval }], later: [], last: null,
+  }));
+  const isOwn = ({ clearance: { a, b } }: AutoMovieKinematicsClearanceMeasuring.IMeasured): boolean => a.body === b.body;
+  return { poses: Math.max(...placed), own: measured.filter(isOwn), other: measured.filter((one) => !isOwn(one)) };
 }
 
 /** Which links keep what, whatever statement asks for it. */

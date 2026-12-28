@@ -293,7 +293,11 @@ test.each(["averageWoman", "averageMan"] as const)("the skin of %s falls back be
   }));
   const rounds = bends(line).map((bend, i) => ({ up: line[i + 1]![1] - glabella[1], radius: 1 / bend })).filter(({ up }) => up > 20);
   assert.ok(rounds.every(({ radius }) => radius > 60),
-    `radii over the glabella ${rounds.map(({ up, radius }) => `${up.toFixed(0)}:${radius.toFixed(0)}`).join(" ")}`);
+    `radii over the glabella ${rounds.map(({ up, radius }) => `${up.toFixed(0)}:${radius.toFixed(0)}`).join(" ")}; up and behind the glabella, and the way of the map, in mm ${
+      Array.from({ length: 16 }, (_, i) => head.tube.at(2.16 + 0.015 * i, 90)).map((form) => {
+        const [, y, z]: AutoMovieVector3Tuple = head.carry(form);
+        return `${(y - glabella[1]).toFixed(1)}:${(glabella[2] - z).toFixed(2)} by ${(z - form[2]).toFixed(2)}`;
+      }).join(" ")}`);
 });
 
 test.each(["averageWoman", "averageMan", "smallWoman", "heavyMan"] as const)("the angle of the jaw of %s has its stated breadth, and the skin under it goes in no farther than the neck", (name: "averageWoman" | "averageMan" | "smallWoman" | "heavyMan"): void => {

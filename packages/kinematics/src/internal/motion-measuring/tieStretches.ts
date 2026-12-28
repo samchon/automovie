@@ -7,7 +7,7 @@ import type {
 
 import { coordinateAllowance } from "../least-work/coordinateAllowance";
 import type { IMeasureContext } from "./IMeasureContext";
-import { coordinateValue } from "./coordinateValue";
+import { tieMovement } from "./tieMovement";
 
 /**
  * Cut the time of a body where a tie of its rig engages, lets go or turns back.
@@ -26,28 +26,19 @@ export function tieStretches(
     coordinateAllowance(rig, one, tolerance),
   );
   return body.exists.flatMap(({ start, end }): readonly ITieStretch[] => {
-    const read = (second: number): Float64Array =>
-      Float64Array.from(rig.coordinates, (_, one) =>
-        coordinateValue(
-          motion,
-          body,
-          one,
-          second,
-          second < end ? "right" : "left",
-        ),
-      );
+    const movement: Room.ITieMovement = tieMovement(motion, number, end);
     const stretches: ITieStretch[] = [];
     let states: readonly Room.ITieState[] = Room.carryTies(
       rig,
       null,
-      read(start),
+      Float64Array.from(rig.coordinates, (_, one) => movement.read(one, start)),
       allowance,
     );
     for (let from: number = start; ; ) {
       const next: Room.INextTieChange | null = Room.nextTieChange(
         rig,
         states,
-        read,
+        movement,
         { start: from, end },
         allowance,
         tolerance.time,

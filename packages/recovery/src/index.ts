@@ -1,3 +1,4 @@
+export type * from "./internal/contracts";
 export { AutoMovieRecoveryCompilation } from "./compilation";
 export {
   AutoMovieRecoveryCompactApproximation,

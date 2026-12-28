@@ -27,13 +27,13 @@ test("extends an adjacent range with the same coverage and opens one when it cha
   const open: Map<string, IMutableCoverage> = appendCoverage(first, undefined, output);
   const extended: Map<string, IMutableCoverage> = appendCoverage(
     packet(1, [checked]),
-    { packet: first, shotClock: { filmTime: 0 }, episodes: createTupleMap(), coverage: open },
+    { packet: first, shotClock: { filmTime: 0 }, episodes: createTupleMap(), found: [], coverage: open },
     output,
   );
   assert.equal(output.length, 1);
   assert.deepEqual([output[0]!.last, output[0]!.samples], [{ filmTime: 1 }, 2]);
   const deferred: IAutoMovieInspectionDiagnostics.ICoverage = { ...checked, success: false, type: "deferred", reason: "budget" };
-  appendCoverage(packet(2, [deferred]), { packet: first, shotClock: { filmTime: 1 }, episodes: createTupleMap(), coverage: extended }, output);
+  appendCoverage(packet(2, [deferred]), { packet: first, shotClock: { filmTime: 1 }, episodes: createTupleMap(), found: [], coverage: extended }, output);
   assert.equal(output.length, 2);
   assert.deepEqual([output[1]!.first, output[1]!.coverage], [{ filmTime: 2 }, deferred]);
 });

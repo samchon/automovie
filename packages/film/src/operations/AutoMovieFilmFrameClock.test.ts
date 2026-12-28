@@ -113,3 +113,33 @@ test("computes floor, ceiling and nearest grid ticks across unrelated rates and 
   // Exact half-tick tie rounds half-up: 1 frame at 2/1 fps on 3 Hz = 1.5 -> nearest 2.
   assert.equal(clock.gridTick({ frame: 1, frameRate: { numerator: 2, denominator: 1 }, ticksPerSecond: 3, rounding: "nearest" }).value, 2);
 });
+
+test("steps to neighbouring frame boundaries across fractional and integral rates with origin", (): void => {
+  const ntsc24: IAutoMovieProductionFrameRate = { numerator: 24000, denominator: 1001 };
+  // Mid-frame instant (0.375 lies between frame 8 = 8008/24000 and frame 9 = 9009/24000).
+  assert.equal(clock.step(0.375, ntsc24, -1).value, 8008 / 24000);
+  assert.equal(clock.step(0.375, ntsc24, 1).value, 9009 / 24000);
+  // Exact boundary steps to adjacent boundaries in both directions, including k / fps representation.
+  assert.equal(clock.step(9009 / 24000, ntsc24, -1).value, 8008 / 24000);
+  assert.equal(clock.step(9009 / 24000, ntsc24, 1).value, 10010 / 24000);
+  assert.equal(clock.step(9 / (24000 / 1001), ntsc24, -1).value, 8008 / 24000);
+  assert.equal(clock.step(9 / (24000 / 1001), ntsc24, 1).value, 10010 / 24000);
+  // Origin clamping: at origin, -1 stays at origin and +1 moves to frame 1; before origin, both land on origin.
+  const pal: IAutoMovieProductionFrameRate = { numerator: 25, denominator: 1 };
+  assert.equal(clock.step(2.5, pal, -1, 2.5).value, 2.5);
+  assert.equal(clock.step(2.5, pal, 1, 2.5).value, 2.54);
+  assert.equal(clock.step(1.0, pal, -1, 2.5).value, 2.5);
+  assert.equal(clock.step(1.0, pal, 1, 2.5).value, 2.5);
+  assert.equal(clock.step(2.55, pal, -1, 2.5).value, 2.54);
+  assert.equal(clock.step(2.55, pal, 1, 2.5).value, 2.58);
+  // Stepping forward and backward across nonzero-origin boundaries does not stall on binary64 subtraction drift.
+  assert.equal(clock.step(2.54, pal, -1, 2.5).value, 2.5);
+  assert.equal(clock.step(2.54, pal, 1, 2.5).value, 2.58);
+  assert.equal(clock.step(2.58, pal, -1, 2.5).value, 2.54);
+  assert.equal(clock.step(2.58, pal, 1, 2.5).value, 2.62);
+  // Refuses invalid rate and overflowing inputs without throwing.
+  const badRate = clock.step(1, { numerator: 0, denominator: 1 }, 1);
+  assert.equal(badRate.success, false);
+  const infiniteSeconds = clock.step(Infinity, pal, 1);
+  assert.equal(infiniteSeconds.success, false);
+});

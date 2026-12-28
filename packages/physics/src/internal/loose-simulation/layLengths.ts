@@ -116,7 +116,8 @@ export function layLengths(
       { ...stopState(one, read.state, second), lengths: from.lengths, pulls: new Float64Array(from.pulls.length) };
   }
   if (budget.left < 0) return given;
-  if (!(left <= SETTLED * one.distance)) {
+  const settled: boolean = left <= SETTLED * one.distance;
+  if (!settled) {
     report.tell(
       "undecided",
       [second, left],

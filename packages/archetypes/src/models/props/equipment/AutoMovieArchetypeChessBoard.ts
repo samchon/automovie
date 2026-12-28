@@ -1,12 +1,14 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { CHESS_BOARD_COLORS } from "../../../internal/handheld-accessories/CHESS_BOARD_COLORS";
 import { createChessBoardArchetype } from "../../../internal/handheld-accessories/createChessBoardArchetype";
 import { drawChessBoard } from "../../../internal/handheld-accessories/drawChessBoard";
+import { declareChessBoardPart } from "../../../internal/table-prop-parts/declareChessBoardPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a wooden chessboard with a printable top and named square sockets. */
@@ -96,4 +98,26 @@ export namespace AutoMovieArchetypeChessBoard {
     thickness: 0.015,
     mass: 1.2,
   };
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from {@link REFERENCE}, metres. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<"square" | "border" | "thickness", PartMeasure>>> {
+    /** Mass of the board, kilograms. Absent, that of {@link REFERENCE} or by wood density. */
+    readonly kg?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a wooden chessboard resting on the origin with `top` and all 64 named squares (`a1`..`h8`).
+   *
+   * @param params What differs from {@link REFERENCE}.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareChessBoardPart(params, REFERENCE);
+  }
 }

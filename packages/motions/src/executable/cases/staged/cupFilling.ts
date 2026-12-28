@@ -1,8 +1,8 @@
 import { AutoMovieArchetypePourVessel } from "@automovie/archetypes";
-import type { IAutoMovieInstantReference, IAutoMovieModelDeclaration, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { IAutoMovieInstantReference, IAutoMoviePartModel, IAutoMovieStagingStatement } from "@automovie/interface";
 
-import { here } from "../../../internal/test/here";
 import { letsOut } from "./letsOut";
+import { partModel } from "./partModel";
 import { runsOut } from "./runsOut";
 
 /**
@@ -22,13 +22,13 @@ export namespace cupFilling {
   }
 
   /** The pitcher `pitcher`, as full as it is when it runs over its lip at a tilt of 70 degrees. */
-  export function pitcher({ color, seconds, falls }: IStream): IAutoMovieModelDeclaration {
-    return AutoMovieArchetypePourVessel.create({ location: here(), id: "pitcher", kind: "pitcher", model: "taizeCruche", contents: { share: 0.46, color, density: WATER, stream: stream(seconds, falls) } });
+  export function pitcher({ color, seconds, falls }: IStream): IAutoMoviePartModel {
+    return partModel("pitcher", AutoMovieArchetypePourVessel.part({ kind: "pitcher", model: "taizeCruche", contents: { share: 0.46, color, density: WATER, stream: stream(seconds, falls) } }));
   }
 
   /** The cup `cup`, filled by a share before, or empty. */
-  export function cup(color: string, share: number = 0): IAutoMovieModelDeclaration {
-    return AutoMovieArchetypePourVessel.create({ location: here(), id: "cup", kind: "cup", model: "smartStackable", contents: { share, color, density: WATER } });
+  export function cup(color: string, share: number = 0): IAutoMoviePartModel {
+    return partModel("cup", AutoMovieArchetypePourVessel.part({ kind: "cup", model: "smartStackable", contents: { share, color, density: WATER } }));
   }
 
   /** A vessel with that stream runs into the cup from an instant on. */

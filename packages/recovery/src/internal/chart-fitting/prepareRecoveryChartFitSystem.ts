@@ -1,10 +1,12 @@
 import type {
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryChartFit,
   IAutoMovieRecoveryChartFitPrepare,
   IAutoMovieRecoveryChartFitSystem,
   IAutoMovieRecoveryError,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { createRecoveryChartFitSystem } from "./createRecoveryChartFitSystem";
 import { prepareRecoveryChartFit } from "./prepareRecoveryChartFit";

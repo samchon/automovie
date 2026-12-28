@@ -66,15 +66,21 @@ function leastSingularSquare(
   product: number,
 ): number {
   let root: number = 0;
-  while (root * RESTORE_MOST * RESTORE_MOST < 1) {
+  // Derived: damping acts only for `root < 1 / RESTORE_MOST^2` (1/256) with
+  // `|d(damping)/d(root)| <= 1`, so stopping at 1e-4 relative accuracy keeps
+  // `damping` within 4e-7 and any 100 mm skin shift within 1e-4 mm (a thousandth
+  // of `HUMAN_SKIN_ACCURACY`).
+  for (let step: number = 0; step < MAX_STEPS && root * RESTORE_MOST * RESTORE_MOST < 1; ++step) {
     const value: number = product - root * (pairs - root * (sum - root));
     const slope: number = pairs - root * (2 * sum - 3 * root);
     if (!(value > 0 && slope > 0)) return root;
     const nextRoot: number = root + value / slope;
-    if (nextRoot - root <= 1e-12 * nextRoot) return nextRoot;
+    if (nextRoot - root <= ROOT_TOLERANCE * nextRoot) return nextRoot;
     root = nextRoot;
   }
   return root;
 }
 
 const RESTORE_MOST: number = 16;
+const ROOT_TOLERANCE: number = 1e-4;
+const MAX_STEPS: number = 16;

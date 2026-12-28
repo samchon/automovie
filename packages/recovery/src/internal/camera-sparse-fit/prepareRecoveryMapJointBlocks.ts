@@ -1,11 +1,13 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
+  IAutoMovieSingularDecomposition,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryMapElimination,
   IAutoMovieRecoveryMapJointBlock,
   IAutoMovieRecoveryMapJointPreparation,
-  IAutoMovieSingularDecomposition,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";

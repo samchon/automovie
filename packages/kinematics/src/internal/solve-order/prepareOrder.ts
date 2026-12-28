@@ -20,6 +20,7 @@ import { frameBodies } from "./frameBodies";
 import { groupMasses } from "./groupMasses";
 import { indexTies } from "./indexTies";
 import { leaveUnread } from "./leaveUnread";
+import { partialHoldOf } from "./partialHoldOf";
 import { prepareLeaders } from "./prepareLeaders";
 import { unknownNumbers } from "./unknownNumbers";
 
@@ -77,31 +78,96 @@ export function prepareOrder(
     if (led === undefined)
       leaders.set(names, led = prepareLeaders(staging, counted));
     const { statements, based, ways, leads, shares } = led;
-    const open: ReadonlySet<number> = stated === null
+    const openSet: Set<number> = stated === null
       ? movable(statements)
       : new Set<number>(stated.flatMap((one) => unknownNumbers(roots, one)));
     const { carried, holders } = findCarried(
       staging,
       roots,
       led.leaders,
-      open,
+      openSet,
       {
         rows: kept,
         based,
       },
     );
+    const hasPartialCarry: boolean[] = [false];
+    const carryHolders: readonly (ReturnType<typeof partialHoldOf>)[] =
+      holders.map((held, body: number) => {
+        if (held !== null) return held;
+        const relation: number = led.leaders[body]!;
+        if (
+          relation < 0 ||
+          kept.includes(relation) ||
+          based.has(body) ||
+          openSet.has(roots[body]!) === false
+        )
+          return null;
+        const partial = partialHoldOf(staging.statements[relation]!, body);
+        if (partial !== null) hasPartialCarry[0] = true;
+        return partial;
+      });
     const walks: ReturnType<typeof prepareWays> = prepareWays(
       staging,
       roots,
       holders,
     );
+    const carryWalks: ReturnType<typeof prepareWays> | null = hasPartialCarry[0]
+      ? prepareWays(staging, roots, carryHolders)
+      : null;
     const carriers: ReadonlySet<number> = new Set<number>(
       carried.map(({ statement }): number => statement),
     );
+    // When callers leave `open` unspecified (`null`), a statement moving a partially held body
+    // also opens the movable bearer unknowns reached through its carrying hold (and any ties).
+    if (stated === null && carryWalks !== null) {
+      const added: number[] = [];
+      for (const one of statements) {
+        if (carriers.has(one)) continue;
+        const { unknowns, moves } = reads.statements[one]!;
+        if (
+          !unknowns.some(
+            ({ body, root }): boolean =>
+              root &&
+              holders[body] === null &&
+              carryHolders[body] !== null &&
+              led.leaders[body] !== one &&
+              moves.includes(roots[body]!),
+          )
+        )
+          continue;
+        const resolved = staging.statements[one]!;
+        const atoms = listAtoms(resolved);
+        const walked = carryWalks(readSources(staging, roots, resolved, atoms, wished));
+        const limited = limitUnknowns(staging, roots, resolved, atoms, walked.may);
+        for (const extra of limited)
+          if (!still.has(extra) && !openSet.has(extra)) {
+            openSet.add(extra);
+            added.push(extra);
+          }
+      }
+      if (added.length > 0) {
+        const visited = new Set<number>();
+        for (const unknown of added)
+          for (const index of incident.get(unknown) ?? []) {
+            if (visited.has(index)) continue;
+            visited.add(index);
+            const row = bonds[index]!;
+            if (row.moves)
+              for (const member of row.unknowns)
+                if (!still.has(member) && !openSet.has(member)) {
+                  openSet.add(member);
+                  added.push(member);
+                }
+          }
+      }
+    }
+    const open: ReadonlySet<number> = openSet;
     const read: readonly IStatementRow[] = statements.filter((
       one: number,
     ): boolean => carriers.has(one) === false).map(
-      (one: number): IStatementRow => readRow(one, open, holders, walks, led.leaders),
+      (one: number): IStatementRow =>
+        readRow(one, open, holders, carryHolders, walks, carryWalks, led.leaders),
     );
     const moving: readonly IStatementRow[] = read.filter(
       ({ own }): boolean => own.length > 0,
@@ -142,7 +208,7 @@ export function prepareOrder(
   }
 
   /** All that the statements let move, with what a rig moves along. A fixed root stays. */
-  function movable(statements: readonly number[]): ReadonlySet<number> {
+  function movable(statements: readonly number[]): Set<number> {
     const all: Set<number> = new Set<number>();
     for (const one of statements)
       for (const unknown of reads.statements[one]!.moves)
@@ -166,7 +232,9 @@ export function prepareOrder(
     statement: number,
     open: ReadonlySet<number>,
     holders: ReturnType<typeof findCarried>["holders"],
+    carryHolders: readonly (ReturnType<typeof partialHoldOf>)[],
     walks: ReturnType<typeof prepareWays>,
+    carryWalks: ReturnType<typeof prepareWays> | null,
     leading: Int32Array,
   ): IStatementRow {
     const { unknowns, masses } = reads.statements[statement]!;
@@ -183,6 +251,34 @@ export function prepareOrder(
       read = walked.reads;
       may = limitUnknowns(staging, roots, resolved, atoms, walked.may);
     }
+    const moving: number[] = Array.from(may);
+    if (
+      carryWalks !== null &&
+      unknowns.some(
+        ({ body, root }): boolean =>
+          root &&
+          holders[body] === null &&
+          carryHolders[body] !== null &&
+          leading[body] !== statement &&
+          moving.includes(roots[body]!),
+      )
+    ) {
+      const resolved: IAutoMovieResolvedStaging["statements"][number] =
+        staging.statements[statement]!;
+      const atoms: readonly ResolvedAtom[] = listAtoms(resolved);
+      const walked: IReadWays = carryWalks(
+        readSources(staging, roots, resolved, atoms, wished),
+      );
+      const limited: ReadonlySet<number> = limitUnknowns(
+        staging,
+        roots,
+        resolved,
+        atoms,
+        walked.may,
+      );
+      read = new Set<number>([...read, ...walked.reads]);
+      for (const extra of limited) moving.push(extra);
+    }
     // What a body carries weighs with it, so a common mass reads the joints of both.
     const loads: readonly number[] = masses.length === 0
       ? []
@@ -194,7 +290,6 @@ export function prepareOrder(
           );
           return holders[body] === null ? own : own.slice(1);
         });
-    const moving = Array.from(may);
     const own: readonly number[] = (moving.length > 0 ? moving.concat(loads) : moving).filter(
       (one: number): boolean => open.has(one),
     );

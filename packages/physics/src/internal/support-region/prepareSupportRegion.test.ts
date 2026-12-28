@@ -9,6 +9,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMoviePhysicsBalance as Balance } from "../../operations/AutoMoviePhysicsBalance";
+import { prepareBearing } from "./prepareBearing";
+import { type ILoadWarmBasis, prepareLoadSearch } from "./prepareLoadSearch";
 
 type Contact = Balance.ISupportContact;
 type Region = Balance.ISupportRegion;
@@ -520,5 +522,123 @@ describe("prepareSupportRegion", () => {
     // The forces of the first answer are still those of its corners after the refused force.
     verify(contacts, warmFirst, REST);
     verify(contacts, warmAfter, REST);
+  });
+
+  test("coplanar single-normal contacts inside every friction cone return the projected hull with zero simplex reads", () => {
+    const n: number = 24;
+    let normalReads: number = 0;
+    const contacts: Contact[] = Array.from({ length: n }, (_, i) => {
+      const angle: number = (2 * Math.PI * i) / n;
+      return bare(
+        V.create(0.2 * Math.cos(angle), 0, 0.2 * Math.sin(angle)),
+        {
+          get x(): number {
+            ++normalReads;
+            return 0;
+          },
+          y: 1,
+          z: 0,
+        },
+        0.6,
+      );
+    });
+    const props: Balance.ISupportRegionProps = { contacts, tolerance: TOLERANCE };
+    const regionReader = Balance.prepareSupportRegion(props);
+    const outlineReader = Balance.prepareSupportOutline(props);
+
+    // Inside-cone vertical and tilted forces take the direct hull path: 0 normal reads during outline evaluation!
+    for (const acc of [REST, V.create(2.0, 0, 1.0)]) {
+      const force: Vector = demanded(acc);
+      normalReads = 0;
+      const outline = outlineReader(force);
+      assert.ok(outline.success);
+      assert.equal(normalReads, 0, `expected 0 simplex normal reads on coplanar hull, got ${normalReads}`);
+      assert.equal(outline.corners.length, n);
+      assert.equal(outline.edges.length, n);
+
+      normalReads = 0;
+      const full = regionReader(force);
+      assert.ok(full.success);
+      // Only limit(proof) reads each bearing's normal once per edge: n * n.
+      assert.equal(normalReads, full.edges.length * n);
+      verify(contacts, full, acc);
+    }
+
+    // Positive control: acceleration outside the friction cone (tan = 10 / 9.80665 > 0.6) falls back to simplex and refuses.
+    normalReads = 0;
+    const outside = regionReader(demanded(V.create(10, 0, 0)));
+    assert.equal(outside.success, false);
+    assert.ok(normalReads > 0, "out-of-cone force must run the simplex search");
+    assert.ok(separates(contacts, outside.limit, REST, V.create(10, 0, 0)));
+  });
+
+  test("S2: prepareLoadSearch warm-starts neighboring forces with zero Phase-I simplex reads and falls back cleanly when infeasible", () => {
+    const middle: Vector = V.scale(
+      LEANING.reduce((sum, { point }) => V.add(sum, point), REST),
+      1 / LEANING.length,
+    );
+    const rawBearings = LEANING.map((contact) => prepareBearing(contact, middle));
+    const extent: number = rawBearings.reduce((most, { arm }) => Math.max(most, V.length(arm)), 0) || 1;
+    let armReads: number = 0;
+    const countedBearings = rawBearings.map((b) => ({
+      ...b,
+      get arm(): Vector {
+        ++armReads;
+        return b.arm;
+      },
+    }));
+    const warm: ILoadWarmBasis = {
+      owners: new Int32Array(4).fill(-1),
+      forces: new Float64Array(12),
+      push: new Float64Array(3),
+      demand: new Float64Array(4),
+      shares: new Float64Array(4),
+      valid: false,
+    };
+
+    // 1. Cold carry runs Phase-I simplex pivots (many arm reads) and records a valid warm basis.
+    armReads = 0;
+    const push1: Vector = { x: 0, y: 1, z: 0 };
+    const demand1: Float64Array = Float64Array.of(0, 1, 0, 0);
+    const search1 = prepareLoadSearch(countedBearings, push1, demand1, extent, warm);
+    const res1 = search1.carry();
+    assert.equal(res1.success, true);
+    assert.equal(warm.valid, true);
+    const coldReads: number = armReads;
+    assert.ok(coldReads >= countedBearings.length * 4, `expected >= ${countedBearings.length * 4} cold arm reads, got ${coldReads}`);
+
+    // 2. Warm carry on a nearby tilted force reuses the basis with 0 Phase-I seek reads (only 4 arm reads to build B)
+    // and produces the exact same support extent as a cold search within tolerance.
+    const push2: Vector = { x: -0.02, y: 1, z: 0.01 };
+    const demand2: Float64Array = Float64Array.of(-0.02, 1, 0.01, 0);
+    armReads = 0;
+    const searchWarm = prepareLoadSearch(countedBearings, push2, demand2, extent, warm);
+    const resWarm = searchWarm.carry();
+    const warmCarryReads: number = armReads;
+    assert.equal(resWarm.success, true);
+    assert.equal(warmCarryReads, 4, `expected exactly 4 basis-build arm reads and 0 simplex seek reads, got ${warmCarryReads}`);
+
+    const searchCold = prepareLoadSearch(rawBearings, push2, demand2, extent);
+    assert.equal(searchCold.carry().success, true);
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const rw = searchWarm.reach(dx, dz);
+      const rc = searchCold.reach(dx, dz);
+      assert.equal(rw.open, rc.open);
+      const valWarm: number = dx * rw.x + dz * rw.z;
+      const valCold: number = dx * rc.x + dz * rc.z;
+      assert.ok(Math.abs(valWarm - valCold) <= 1e-6, `reach(${dx},${dz}) support value: warm=${valWarm} vs cold=${valCold}`);
+      assert.ok(Math.abs(rw.x - rc.x) <= 1e-5, `reach(${dx},${dz}).x: warm=${rw.x} vs cold=${rc.x}`);
+      assert.ok(Math.abs(rw.z - rc.z) <= 1e-5, `reach(${dx},${dz}).z: warm=${rw.z} vs cold=${rc.z}`);
+    }
+
+    // 3. Positive control: infeasible force falls back to Phase-I simplex, rejects, and leaves warm basis intact.
+    const pushBad: Vector = { x: 100, y: 1, z: 0 };
+    const demandBad: Float64Array = Float64Array.of(100, 1, 0, 0);
+    armReads = 0;
+    const searchBad = prepareLoadSearch(countedBearings, pushBad, demandBad, extent, warm);
+    const resBad = searchBad.carry();
+    assert.equal(resBad.success, false);
+    assert.ok(armReads > 4, "infeasible force must fall back to simplex");
+    assert.equal(warm.valid, true, "failed carry must preserve prior valid warm basis");
   });
 });

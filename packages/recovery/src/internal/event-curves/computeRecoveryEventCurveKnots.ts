@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryEventCurveArc,
   IAutoMovieRecoveryEventCurvePiece,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
 

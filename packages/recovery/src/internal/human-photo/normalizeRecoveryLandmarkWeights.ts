@@ -1,8 +1,8 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryError } from "../contracts";
 
 import type { ILandmarkWeightNormalizationInput } from "./ILandmarkWeightNormalizationInput";
 import type { ILandmarkWeightNormalizationResult } from "./ILandmarkWeightNormalizationResult";
@@ -66,7 +66,7 @@ export function normalizeRecoveryLandmarkWeights(
       ],
     };
   }
-  if (!(relativeError > 0) || !(power >= 0) || points2d.length !== 2 * count)
+  if (relativeError <= 0 || power < 0 || points2d.length !== 2 * count)
     return undecided(
       "$input",
       { termination: "invalidInput" },
@@ -80,7 +80,7 @@ export function normalizeRecoveryLandmarkWeights(
     minY: number = Infinity,
     maxY: number = -Infinity;
   for (let i: number = 0; i < count; ++i) {
-    if (!(weights[i]! > 0)) continue;
+    if (weights[i]! <= 0) continue;
     valid.push(i);
     minX = Math.min(minX, points2d[2 * i]!);
     maxX = Math.max(maxX, points2d[2 * i]!);
@@ -100,10 +100,11 @@ export function normalizeRecoveryLandmarkWeights(
   const spanY = maxY - minY;
   diagSq = spanX * spanX + spanY * spanY;
   // A box no larger than the rounding of its coordinates has no measured size.
-  const rounding: number = (Number.EPSILON *
-    Math.max(Math.abs(minX), Math.abs(maxX), Math.abs(minY), Math.abs(maxY))) **
-    2;
-  if (!(diagSq > rounding) || diagSq === Infinity)
+  const step: number = Number.EPSILON *
+    Math.max(Math.abs(minX), Math.abs(maxX), Math.abs(minY), Math.abs(maxY));
+  const rounding: number = step * step;
+  // Detects overflow of the squared diagonal.
+  if (diagSq <= rounding || diagSq === Infinity)
     return undecided(
       "$input.points2d",
       { termination: "singular", residual: diagSq, bound: rounding, unit: "px^2" },

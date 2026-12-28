@@ -13,8 +13,10 @@ import type {
 import type { IHumanHeadLandmarks } from "../../head/IHumanHeadLandmarks";
 import type { IHumanSkeletonLaw } from "../../head/IHumanSkeletonLaw";
 import { humanHeadJointsOf } from "../../head/head-joints/humanHeadJointsOf";
+import type { IHumanHeadMidline } from "../../head/head-landmarks/IHumanHeadMidline";
 import { humanBitragionBreadth } from "../../head/head-landmarks/humanBitragionBreadth";
 import { humanHeadLandmarksOf } from "../../head/head-landmarks/humanHeadLandmarksOf";
+import { humanHeadMidlineOf } from "../../head/head-landmarks/humanHeadMidlineOf";
 import { HUMAN_HEAD_FORM } from "../limb/HUMAN_HEAD_FORM";
 import { HUMAN_HEAD_SITES } from "../limb/HUMAN_HEAD_SITES";
 import type { IHumanLimbForm } from "../limb/IHumanLimbForm";
@@ -50,6 +52,11 @@ const CHIN: { readonly place: number; readonly drop: number } = {
   drop: 1 - Math.SQRT1_2,
 };
 /**
+ * Place and direction of the form halfway aside from the glabella to the inner end of the brow, as high as that end. The bone between both
+ * brows is broad and flat there. Not held, the skin follows the deep root of the nose under it and falls into a gutter beside the midline.
+ */
+const FLANK: { readonly place: number; readonly direction: number } = { place: 2.162, direction: 84 };
+/**
  * Directions and places at which the form lies on the person's own skin already and stays there, so that the ways of the face do not
  * reach it: the neck up to the throat, to the angle of the jaw and to the nape, the side from the tragion up, the head behind the ears,
  * the forehead, and a ring halfway between the widest place and the vertex. The opisthocranion closes it behind.
@@ -69,13 +76,13 @@ const STAY: readonly (readonly [turn: number, places: readonly number[]])[] = [
  * How much longer than the skin a tape over the top of the head is, women then men. It is drawn over the pressed hair and the roots of the
  * ears (NATICK/TR-88/043).
  *
- * ESTIMATE: the mean tapes of 336.4 and 353.3 mm (Gordon et al. 1989) less the 330.3 and 348.9 of the skin that `layHumanSkull` draws with
+ * ESTIMATE: the mean tapes of 336.4 and 353.3 mm (Gordon et al. 1989) less the 330.0 and 348.9 of the skin that `layHumanSkull` draws with
  * its usual fullness over a head with the mean breadth and height. Nobody measured both on the same people.
  */
-const HAIR: readonly [women: number, men: number] = [6.1, 4.4];
+const HAIR: readonly [women: number, men: number] = [6.4, 4.4];
 
-/** Precision in bones of a section at a given height. */
-const SECTION: number = 1e-6;
+/** Precision in bones of a section at a given height: a hundredth of a millimetre on a 100 mm station, a tenth of `HUMAN_SKIN_ACCURACY`. */
+const SECTION: number = 1e-4;
 /** Half the way over which the slope of the face is read at the reference head height, and the steepest one that counts: the side of the nose. */
 const REF_HEIGHT: number = 220;
 const SPAN_SHARE: number = 0.5 / REF_HEIGHT;
@@ -98,7 +105,12 @@ export function layHumanHead(
 ): IHumanHead {
   const left: AutoMovieVector3Tuple = readHumanJoint(joints, "leftEye");
   const right: AutoMovieVector3Tuple = readHumanJoint(joints, "rightEye");
-  const skeleton: IHumanSkeletonLaw.IHead = humanHeadJointsOf(measures, head);
+  const midline: IHumanHeadMidline = humanHeadMidlineOf(measures, head);
+  const skeleton: IHumanSkeletonLaw.IHead = humanHeadJointsOf(
+    measures,
+    head,
+    midline,
+  );
   // Fit a single reflected support to both centres. Different axial
   // lengths place the centres at different depths even with the corneas
   // level. Translate the face from the corresponding calibrated mean.
@@ -116,6 +128,7 @@ export function layHumanHead(
     measures,
     head,
     skeleton,
+    midline,
   );
   const brow: AutoMovieVector3Tuple = [
     0,
@@ -153,6 +166,11 @@ export function layHumanHead(
       ...(deepBehind !== undefined && { ahead: ear[2] - deepBehind }),
     },
     ear,
+    [
+      head.minimumFrontalWidth / 2,
+      brow[1] + points.frontotemporale[1] - points.glabella[1],
+      brow[2] + points.frontotemporale[0] - points.glabella[0],
+    ],
     arc === undefined
       ? undefined
       : arc - HAIR[measures.sex === "female" ? 0 : 1],
@@ -190,7 +208,9 @@ export function layHumanHead(
   );
   const closed: ReturnType<typeof closeHumanHead> = closeHumanHead(skin, back, {
     tragion,
-    gonion: goals.gonion!,
+    // Pass the anatomical jaw breadth so `joinHumanNeckSide` lets a broader neck
+    // pass straight over the angle instead of adding a corner-fillet bump on top.
+    gonion: [head.mandibularWidth / 2, goals.gonion![1], goals.gonion![2]],
     menton: goals.menton!,
     cervical: goals.cervical!,
     throatPlace,
@@ -254,6 +274,16 @@ export function layHumanHead(
     [0, chinUp - (1 - CHIN.drop) * radius, chinAhead - CHIN.drop * radius],
     along(CHIN.place, 90),
   ]);
+  // So near to the glabella the ellipse of the brow falls back by the square of the way aside.
+  const [browAside, browUp, browAhead] = goals.browHead!;
+  pairs.push([
+    tube.at(FLANK.place, FLANK.direction),
+    [
+      browAside / 2,
+      0.7 * browUp + 0.3 * goals.glabella![1],
+      goals.glabella![2] + (browAhead - goals.glabella![2]) / 4,
+    ],
+  ]);
   // closeHumanHead draws the median floor between the measured endpoints
   // after mapping the chin. Its interior has no independent shifts. On a
   // short floor, sampling it again here makes the field nearly singular.
@@ -265,7 +295,8 @@ export function layHumanHead(
     sectionOf(closed(map(sites)), tragion, goals.subnasale!));
   const carry: IHumanHead["carry"] = map(fitted);
   const at: IHumanHead["at"] = closed(carry);
-  const front: IHumanHead["front"] = prepareHumanHeadLookup(at, "front");
+  const frontLookup = prepareHumanHeadLookup(at, "front");
+  const front: IHumanHead["front"] = frontLookup.at;
   // Keep the support of the form at the base of the vault. The eurion
   // itself lies on the finished side at the height used by the skull,
   // which changes with the height of the ear on this person.
@@ -296,19 +327,18 @@ export function layHumanHead(
     front,
     nose,
     landmarks: { ...landmarks, pronasale, alare: nose.alare },
-    steep: (left, height) =>
-      Math.min(
+    steep: (left, height) => {
+      const [aside, up]: readonly [number, number] = frontLookup.slope(
+        left,
+        height,
+      );
+      return Math.min(
         STEEPEST,
-        AutoMovieGeometryMath.hypot(
-          1,
-          // Continue the section across the median by reflection. Clipping
-          // the second sample to zero gives even a round lip a lateral
-          // slope at its centre and changes how deeply the seam is buried.
-          left === 0 ? 0 : (front(left + span, height) - front(Math.abs(left - span), height)) / (2 * span),
-          (front(left, height + span) - front(left, height - span)) / (2 * span),
-        ),
-      ),
-    side: prepareHumanHeadLookup(at, "side"),
+        // At the mirror plane the side tangents of a smooth reflected graph cancel exactly.
+        AutoMovieGeometryMath.hypot(1, left === 0 ? 0 : aside, up),
+      );
+    },
+    side: prepareHumanHeadLookup(at, "side").at,
   };
 }
 

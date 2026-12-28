@@ -71,16 +71,24 @@ export function guardHumanLimbFrame(
     };
     const defaultFrom: number = i - 0.5;
     const defaultTo: number = i + 0.5;
-    if (maxK(defaultFrom, defaultTo) <= CURVATURE_LIMIT) {
+    const defaultK: number = maxK(defaultFrom, defaultTo);
+    if (defaultK <= CURVATURE_LIMIT) {
       bends.push({ joint: i, axis, angle, from: defaultFrom, to: defaultTo });
       continue;
     }
     needsGuard = true;
-    // Spread the section rotation into adjacent longer bones before damping, keeping
-    // the full turn wherever bone length permits.
-    const wideFrom: number = Math.max(reach.from, i - 1);
-    const wideTo: number = Math.min(reach.to, i + 1);
-    const spreadK: number = maxK(wideFrom, wideTo);
+    // Spread the section rotation continuously from the default 0.5-bone half-span up to 1 bone before damping,
+    // so a limb near CURVATURE_LIMIT never jumps discontinuously between two spans during across-tape fitting.
+    let half: number = Math.min(1, 0.5 * defaultK / CURVATURE_LIMIT);
+    let wideFrom: number = Math.max(reach.from, i - half);
+    let wideTo: number = Math.min(reach.to, i + half);
+    let spreadK: number = maxK(wideFrom, wideTo);
+    if (spreadK > CURVATURE_LIMIT && half < 1) {
+      half = Math.min(1, half * spreadK / CURVATURE_LIMIT);
+      wideFrom = Math.max(reach.from, i - half);
+      wideTo = Math.min(reach.to, i + half);
+      spreadK = maxK(wideFrom, wideTo);
+    }
     const damp: number = spreadK > CURVATURE_LIMIT
       ? CURVATURE_LIMIT / spreadK
       : 1;

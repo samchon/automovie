@@ -31,11 +31,39 @@ describe("sizes that are found together", (): void => {
     near(settleHumanSizes(([size]) => [3 * (size! - 100), size! - 110], [50], [[0, 200]]), [101]);
   });
 
+  test("come to rest where a curved miss remains, without swinging about it", (): void => {
+    // The second miss bends, so each full step passes the least at 0 and lands four fifths as far beyond it. Six of them leave 2.6 of the 10.
+    const [size] = settleHumanSizes(([one]) => {
+      const x: number = one! / 100;
+      return [x + 1, -0.8 * x * x + x - 1];
+    }, [-10], [[-100, 100]], 6);
+    assert.ok(Math.abs(size!) < 0.03, `${size}`);
+  });
+
   test("leave the others their best beside one that stands at its bound", (): void => {
     near(settleHumanSizes(([one, two]) => [one! + two! - 100, 0.1 * (one! - 80)], [10, 10], [[0, 40], [0, 100]]), [40, 60]);
   });
 
   test("stand where nothing they do changes a miss", (): void => {
     assert.deepEqual(settleHumanSizes(() => [5], [10], [[0, 20]]), [10]);
+  });
+
+  test("stop in one reading when the start is already within tolerance", (): void => {
+    const start: readonly number[] = [80.0005, 60];
+    let withTolerance: number = 0;
+    const fast = settleHumanSizes((sizes) => {
+      ++withTolerance;
+      return box(sizes).map((one, i) => one - [560, 200][i]!);
+    }, start, [[1, 300], [1, 300]], 10, 0.01);
+    assert.equal(withTolerance, 1);
+    near(fast, [80, 60]);
+    // Positive control: without a tolerance the same start probes the Jacobian and takes several readings.
+    let withoutTolerance: number = 0;
+    const slow = settleHumanSizes((sizes) => {
+      ++withoutTolerance;
+      return box(sizes).map((one, i) => one - [560, 200][i]!);
+    }, start, [[1, 300], [1, 300]], 10);
+    assert.ok(withoutTolerance > 3, `${withoutTolerance} readings`);
+    near(slow, [80, 60]);
   });
 });

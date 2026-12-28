@@ -18,17 +18,33 @@ export function layJoints(
   pieces: readonly IAutoMovieResolvedPieces[],
   runs: readonly ILaidRun[],
 ): readonly IAutoMovieResolvedPieces[] {
-  const laid: readonly IAutoMovieResolvedPieces[] = runs.flatMap(({ run }) => run.pieces).filter(
-    ({ coordinates, parted }) => parted !== undefined || coordinates.some((
-      curve,
-    ) => curve !== null),
-  );
-  if (laid.length === 0) return pieces;
+  const byBody: Map<number, IAutoMovieResolvedPieces[]> = new Map();
+  for (let r: number = 0; r < runs.length; ++r) {
+    const runPieces = runs[r]!.run.pieces;
+    for (let i: number = 0; i < runPieces.length; ++i) {
+      const piece: IAutoMovieResolvedPieces = runPieces[i]!;
+      let hasJoint: boolean = piece.parted !== undefined;
+      if (!hasJoint) {
+        for (let c: number = 0; c < piece.coordinates.length; ++c) {
+          if (piece.coordinates[c] !== null) {
+            hasJoint = true;
+            break;
+          }
+        }
+      }
+      if (!hasJoint) continue;
+      let list: IAutoMovieResolvedPieces[] | undefined = byBody.get(piece.body);
+      if (list === undefined) {
+        list = [];
+        byBody.set(piece.body, list);
+      }
+      list.push(piece);
+    }
+  }
+  if (byBody.size === 0) return pieces;
   return pieces.map((one) => {
-    const own: readonly IAutoMovieResolvedPieces[] = laid.filter(
-      ({ body }) => body === one.body,
-    );
-    if (own.length === 0) return one;
+    const own: readonly IAutoMovieResolvedPieces[] | undefined = byBody.get(one.body);
+    if (own === undefined) return one;
     const still: Float64Array = one.still.slice();
     const coordinates: readonly (IAutoMovieStagedCurve | null)[] = one.coordinates.map(
       (below, coordinate) =>

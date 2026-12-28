@@ -1,4 +1,6 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+
+import { declareBoatPart } from "../../../internal/part-templates/water/declareBoatPart";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { BOAT_MODELS } from "../../../internal/watercraft-geometry/BOAT_MODELS";
@@ -89,4 +91,13 @@ export namespace AutoMovieArchetypeRowboat {
   export const REFERENCE = {
     measurements: { whitehall17: { draft: 0.15 } },
   } as const;
+
+  /** The read hull of a rowboat's part, its sizes and whether it has its oars. */
+  export interface IPartParams
+    extends Omit<AutoMovieArchetypeBoat.IRowboatPartParams, "kind" | "thwarts"> {}
+
+  /** Declare a rowboat that floats at its waterline, with its bow toward local `+Z`. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareBoatPart({ ...params, kind: "rowboat" });
+  }
 }

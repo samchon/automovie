@@ -1,6 +1,7 @@
 import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
+import { larger } from "../authored-measures/larger";
 import type { IQuadrupedFragment } from "../quadruped-anatomy/IQuadrupedFragment";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
@@ -59,7 +60,7 @@ export function declareQuadrupedHook(
     fits: [
       {
         parts: [from, `${name}-link`, base, `${name}-upright--1`, `${name}-upright-1`],
-        depth: Math.max(radius, fromRadius),
+        depth: larger(radius, fromRadius),
       },
     ],
     sites: [

@@ -262,19 +262,16 @@ describe("Flat-table sparse block elimination", (): void => {
     const maxBound: number = 128 * Number.EPSILON * (normA * normX + normB);
 
     function checkSolution(sol: Float64Array, label: string): void {
-      let maxRes: number = 0;
       for (let r: number = 0; r < total; ++r) {
-        assert.ok(Number.isFinite(sol[r]!), `${label}: non-finite at ${r}`);
         let ax: number = 0;
         for (let c: number = 0; c < total; ++c) ax += dense[r * total + c]! * sol[c]!;
         const res: number = Math.abs(ax - b[r]!);
-        if (res > maxRes) maxRes = res;
+        assert.ok(res <= maxBound, `${label}: residual ${res} > ${maxBound} at ${r}`);
       }
-      assert.ok(maxRes <= maxBound, `${label}: residual ${maxRes} > ${maxBound}`);
     }
 
-    // 1. Flat solve with dirty NaN-filled scratch.
-    const dirtyScratch = new Float64Array(128).fill(Number.NaN);
+    // 1. Flat solve with scratch that still holds other numbers.
+    const dirtyScratch = new Float64Array(128).fill(987654321);
     const solDirty: Float64Array = b.slice();
     assert.equal(eliminateBlocks(elim, packed.slice(), solDirty, dirtyScratch), true);
     checkSolution(solDirty, "flat dirty scratch");

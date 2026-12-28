@@ -37,33 +37,47 @@ export function divideEdges(
   const groups: readonly { start: number; count: number; materialIndex?: number }[] =
     source.groups.length ? source.groups : [{ start: 0, count }];
   const indices: number[] = [];
+  const stack: number[] = [];
   const out: THREE.BufferGeometry = new THREE.BufferGeometry();
   for (const group of groups) {
     const start: number = indices.length;
     const end: number = Math.min(count, group.start + group.count);
     for (let first: number = group.start; first + 2 < end; first += 3) {
-      const rest: number[][] = [
-        [0, 1, 2].map((i): number => source.index?.getX(first + i) ?? first + i),
-      ];
-      for (
-        let corners: number[] | undefined = rest.pop();
-        corners;
-        corners = rest.pop()
-      ) {
-        const sides: readonly number[] = corners.map((corner, i): number =>
-          length(places[corner]!, places[corners![(i + 1) % 3]!]!),
-        );
-        const longest: number = Math.max(...sides);
+      stack.push(
+        source.index?.getX(first) ?? first,
+        source.index?.getX(first + 1) ?? first + 1,
+        source.index?.getX(first + 2) ?? first + 2,
+      );
+      while (stack.length > 0) {
+        const c0: number = stack.pop()!;
+        const b0: number = stack.pop()!;
+        const a0: number = stack.pop()!;
+        const s0: number = length(places[a0]!, places[b0]!);
+        const s1: number = length(places[b0]!, places[c0]!);
+        const s2: number = length(places[c0]!, places[a0]!);
+        const longest: number = s0 >= s1 ? (s0 >= s2 ? s0 : s2) : (s1 >= s2 ? s1 : s2);
         if (longest <= step) {
-          indices.push(...corners);
+          indices.push(a0, b0, c0);
           continue;
         }
-        const at: number = sides.indexOf(longest);
-        const [a, b, c] = [0, 1, 2].map(
-          (i): number => corners![(at + i) % 3]!,
-        ) as [number, number, number];
+        let a: number;
+        let b: number;
+        let c: number;
+        if (s0 === longest) {
+          a = a0;
+          b = b0;
+          c = c0;
+        } else if (s1 === longest) {
+          a = b0;
+          b = c0;
+          c = a0;
+        } else {
+          a = c0;
+          b = a0;
+          c = b0;
+        }
         const middle: number = middleOf(a, b);
-        rest.push([a, middle, c], [middle, b, c]);
+        stack.push(a, middle, c, middle, b, c);
       }
     }
     if (source.groups.length)

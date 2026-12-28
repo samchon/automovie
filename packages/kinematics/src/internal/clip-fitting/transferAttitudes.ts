@@ -42,7 +42,7 @@ import { wantClipAttitudes } from "./wantClipAttitudes";
  * @param scale Factor on lengths.
  */
 export function transferAttitudes(
-  { rig, map }: AutoMovieKinematicsClipFitting.IProps,
+  { rig, map, tolerance }: AutoMovieKinematicsClipFitting.IProps,
   links: readonly IClipLink[],
   joints: readonly IClipJoint[],
   compared: IClipFrame,
@@ -120,21 +120,23 @@ export function transferAttitudes(
     const known = byLink.get(link);
     if (known)
       for (const { values: at } of poses) followClipLeaders(rig, known, at);
+    const parentOffset: number = 4 * rig.links[link]!.parent;
+    const bases: readonly IAutoMovieQuaternion[] = real.map((turns) =>
+      Q.multiply(quaternionAt(turns, parentOffset), motion.frame.rotation),
+    );
     const read = (second: number): readonly number[] => motion.turns.map(
       ({ coordinate }) => poses[second]!.values[coordinate]!,
     );
-    const base = (second: number): IAutoMovieQuaternion =>
-      Q.multiply(
-        quaternionAt(real[second]!, 4 * rig.links[link]!.parent),
-        motion.frame.rotation,
-      );
 
     const attitudes: readonly IAutoMovieQuaternion[] | undefined = wanted.get(
       link,
     );
     if (attitudes && motion.turns.length) {
+      const turnIndex: Map<number, number> = new Map(
+        motion.turns.map(({ coordinate }, index) => [coordinate, index]),
+      );
       const asked: readonly IAutoMovieQuaternion[] = attitudes.map(
-        (attitude, second) => Q.multiply(Q.inverse(base(second)), attitude),
+        (attitude, second) => Q.multiply(Q.inverse(bases[second]!), attitude),
       );
       const chosen: readonly (readonly number[])[] = chooseAngleBranches({
         count: frames.length,
@@ -160,10 +162,8 @@ export function transferAttitudes(
           now: readonly number[],
         ): IAutoMovieRigRange =>
           readClipRange(rig, motion.turns[index]!.coordinate, (other) => {
-            const own: number = motion.turns.findIndex(
-              ({ coordinate }) => coordinate === other,
-            );
-            if (own >= 0) return now[own]!;
+            const own: number | undefined = turnIndex.get(other);
+            if (own !== undefined) return now[own]!;
             return rig.coordinates[other]!.link >= 0 && rig.coordinates[other]!.link < link
               ? at[other]!
               : null;
@@ -174,6 +174,7 @@ export function transferAttitudes(
           held,
           angles,
           range,
+          tolerance.angle,
         );
         motion.turns.forEach(({ coordinate }, index) => {
           at[coordinate] = inside.angles[index]!;
@@ -192,6 +193,9 @@ export function transferAttitudes(
       const start: IAutoMovieVector3 = parent < 0
         ? own
         : V.subtract(own, vectorAt(compared.places, 3 * parent));
+      const invComparedParent: IAutoMovieQuaternion | null = parent < 0
+        ? null
+        : Q.inverse(quaternionAt(compared.turns, 4 * parent));
       // A slide can follow a leader farther down the tree. Fit its remaining
       // axes only once that displacement is known, never treating it as free.
       const fit = (): void => frames.forEach((frame, second) => {
@@ -199,12 +203,12 @@ export function transferAttitudes(
         // How far the link stands from where its parent would carry it.
         const shift: IAutoMovieVector3 = parent < 0 ? V.subtract(place, start) : V.subtract(
           V.subtract(place, vectorAt(frame.places, 3 * parent)),
-          Q.rotateVector(Q.multiply(quaternionAt(frame.turns, 4 * parent), Q.inverse(quaternionAt(compared.turns, 4 * parent))), start),
+          Q.rotateVector(Q.multiply(quaternionAt(frame.turns, 4 * parent), invComparedParent!), start),
         );
         const angles: readonly number[] = read(second);
         const at: Float64Array = poses[second]!.values;
         const directions = motion.slides.map(({ axis, after }) => Q.rotateVector(turnClipJoint(motion, angles, after), axis));
-        const requested = V.scale(Q.rotateVector(Q.multiply(Q.inverse(base(second)), axes), shift), slide.scale);
+        const requested = V.scale(Q.rotateVector(Q.multiply(Q.inverse(bases[second]!), axes), shift), slide.scale);
         const bounds = motion.slides.map(({ coordinate }) => {
           const start = values[coordinate]!;
           if (followers.has(coordinate)) {
@@ -238,7 +242,7 @@ export function transferAttitudes(
 
     for (const [second, turns] of real.entries()) {
       const { x, y, z, w } = Q.normalize(
-        Q.multiply(base(second), turnClipJoint(motion, read(second))),
+        Q.multiply(bases[second]!, turnClipJoint(motion, read(second))),
       );
       turns.set([x, y, z, w], 4 * link);
     }

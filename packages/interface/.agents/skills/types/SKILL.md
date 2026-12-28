@@ -9,7 +9,7 @@ Limit motion, rig and compilation result types to joint hierarchies with limits 
 
 Express actions, body parts and bodies as values, such as parameters, paths or declared joint identifiers. Never encode them as types, union variants, fields or string literals. A list of names here forces branches in downstream packages.
 
-Only figure generator inputs may use anatomical names. Generated figures use the same rig types as every other body. If the picture requires a law that needs more rig data, add a value any body can supply, such as a mass, limit or site.
+Only figure generator inputs may use anatomical names. Generated figures use the same rig types as every other body. Keep generated results, body measures and shared model product registries free of generator-specific product unions and anatomical field names. If the picture requires a law that needs more rig data, add a value any body can supply, such as a mass, limit or site.
 
 ## Test a type
 

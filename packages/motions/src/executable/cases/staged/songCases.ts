@@ -28,6 +28,7 @@ import { handShown } from "./handShown";
 import { inHand } from "./inHand";
 import { pair } from "../../../internal/expression/pair";
 import { bounded } from "../../../internal/statement/bounded";
+import { partModel } from "./partModel";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { upright } from "./upright";
@@ -70,7 +71,7 @@ function conducted(meter: string, tempo: number, beats: readonly IBeat[]): IStag
   const [first, ...others] = [LIFT, ...beats].map(([inward, up], index) =>
     propAct.comes(tip, shifted(worldAt({ x: centre.x + size * inward, y: centre.y + size * up, z: centre.z }), undefined, turnedBy("x", 80)), index === 0 ? 0.45 : seconds, propAct.nearly(20)));
   return companyCase(`music-conduct-${meter}-at-${tempo}`, {
-    seconds: 0.3 + 0.45 + (beats.length + 0.6) * seconds, things: () => [inHand.loose(AutoMovieArchetypeCraftTool.create({ location: here(), id: "baton", kind: "baton", radius: 0.004, length: 0.35, tipLength: 0.3, mass: 0.015 }))],
+    seconds: 0.3 + 0.45 + (beats.length + 0.6) * seconds, things: () => [inHand.loose(partModel("baton", AutoMovieArchetypeCraftTool.part({ kind: "baton", radius: 0.004, length: 0.35, tipLength: 0.3, kg: 0.015 })))],
     does: () => [
       inHand.holds("baton", barGrip.join("right", { on: onPart("baton", "grip"), radius: 0.004, hold: "firm" })), handShown({ shape: "pinched", from: STAGE_START, lasts: null }),
       propAct.passes("beats", BEGIN, [first!, ...others]),
@@ -106,7 +107,7 @@ function blown(kind: "flute" | "saxophone" | "trumpet"): IStagedCase {
   const arch = (degrees: number) => ({ "chest.flexion": degrees });
   return companyCase(`ensemble-wind-${kind}`, {
     seconds: lead + 8 * beat + 0.8,
-    things: () => [inHand.loose(AutoMovieArchetypeWindInstrument.create({ location: here(), id: "horn", kind, ...AutoMovieArchetypeWindInstrument.REFERENCE[kind] }))],
+    things: () => [inHand.loose(partModel("horn", AutoMovieArchetypeWindInstrument.part({ kind })))],
     does: () => [
       // The left hand has it from the begin on, and brings it to the lips.
       inHand.holds("horn", barGrip.join("left", { on: onPart("horn", left), radius: 0.013, hold: "firm" })), handShown({ side: "left", shape: "rounded", from: STAGE_START, lasts: null }), handShown({ shape: "rounded", from: STAGE_START, arrives: 0.5, lasts: null }),
@@ -144,7 +145,7 @@ function sung(): IStagedCase {
   const off = (metres: number, arrives: number) => propAct.comes(head, facing(shifted(onPart("a", "mouth"), { y: metres })), arrives, propAct.nearly(50));
   return companyCase("ensemble-sing-handheld", {
     seconds: 0.3 + 0.8 + 2.5 + 0.6 + 2.5 + 1,
-    things: () => [inHand.loose(AutoMovieArchetypeMicrophone.create({ location: here(), id: "mic", kind: "handheld", ...AutoMovieArchetypeMicrophone.REFERENCE.handheld }, 1))],
+    things: () => [inHand.loose(partModel("mic", AutoMovieArchetypeMicrophone.part({ kind: "handheld" })))],
     does: () => [
       inHand.round("right", "mic", "grip", 0.017), handShown({ shape: "grippedWide", from: STAGE_START, lasts: null }), ...phrases(1.1, 0.6, 1),
       propAct.brings("softly", BEGIN, [off(0.04, 0.8)], 2.5), propAct.brings("loudly", at("softly/end"), [off(0.1, 0.6)], 2.5), propAct.home(at("loudly/end"), "right", 0.9),
@@ -173,8 +174,8 @@ function onStand(name: string, belted: 0 | 1): IStagedCase {
   const lasts: number = 2.5 + change + 2.5;
   return companyCase(`ensemble-sing-stand-${name}`, {
     seconds: 0.3 + 0.8 + 0.1 + lasts + 1.2, things: () => [
-      inHand.lying(AutoMovieArchetypeMicrophone.create({ location: here(), id: "stand", kind: "straightStand", ...STAND.sizes }, 1), { at: { x: 0, y: 0, z }, values: [{ of: "height", value: height - STAND.sizes.minHeight }, { of: "heightClutch", value: 0 }] }),
-      inHand.loose(AutoMovieArchetypeMicrophone.create({ location: here(), id: "mic", kind: "handheld", ...AutoMovieArchetypeMicrophone.REFERENCE.handheld }, 1)),
+      inHand.lying(partModel("stand", AutoMovieArchetypeMicrophone.part({ kind: "straightStand", ...STAND.sizes })), { at: { x: 0, y: 0, z }, values: [{ of: "height", value: height - STAND.sizes.minHeight }, { of: "heightClutch", value: 0 }] }),
+      inHand.loose(partModel("mic", AutoMovieArchetypeMicrophone.part({ kind: "handheld" }))),
     ],
     does: () => [
       AutoMovieMotionContact.rest({ id: "the foot stays", location: here(), from: STAGE_START, arrives: 0, lasts: null, a: worldAt({ x: 0, y: 0, z: z - foot }), b: facing(shifted(top, { y: -height, z: -foot })), hold: { turnX: OPEN, turnZ: bounded(1) }, stance: UNSTATED }),

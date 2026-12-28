@@ -1,6 +1,6 @@
 import { readEveryOrder } from "@automovie/config";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
 import type { IAutoMovieResolvedRig, IAutoMovieRig, IAutoMovieStagingMeeting, IAutoMovieStagingMeetingLaw } from "@automovie/interface";
 import { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
@@ -10,9 +10,9 @@ import { EXCAVATOR_RIG } from "../internal/test/EXCAVATOR_RIG";
 import { FOUR_LEGGED_RIG } from "../internal/test/FOUR_LEGGED_RIG";
 import { TWO_LEGGED_RIG } from "../internal/test/TWO_LEGGED_RIG";
 import { acceptStaged } from "../internal/test/acceptStaged";
+import { countTravels } from "../internal/test/countTravels";
 import { playStated } from "../internal/test/playStated";
 import { AutoMovieKinematicsClearanceMeasuring } from "./AutoMovieKinematicsClearanceMeasuring";
-import { AutoMovieKinematicsLinkTravel } from "./AutoMovieKinematicsLinkTravel";
 import { AutoMovieKinematicsRigAdmission } from "./AutoMovieKinematicsRigAdmission";
 
 /** A loose ball with a radius of 0.1 m. */
@@ -64,34 +64,32 @@ const near = (actual: number | null, expected: number, error: number): void =>
 
 describe("AutoMovieKinematicsClearanceMeasuring", (): void => {
   test("a stage schedule needs no link travel and unchanged pieces share one placement", (): void => {
-    const { movement } = run(0.25);
-    const reference = AutoMovieKinematicsClearanceMeasuring.read(movement);
+    const { movement: uncut } = run(0.25);
+    const reference = AutoMovieKinematicsClearanceMeasuring.read(uncut);
     reference.at({ second: 0.5, side: "right", named: [] });
-    const pieces = Array.from({ length: 32 }, (_, i) => movement.pieces.map((one) => ({
-      ...one, interval: { start: i / 32, end: (i + 1) / 32 },
-    }))).flat();
-    const spy = vi.spyOn(AutoMovieKinematicsLinkTravel, "prepare");
-    try {
-      const stages = AutoMovieKinematicsClearanceMeasuring.read({ ...movement, pieces }, "stages");
-      const schedule = stages.seconds(whole);
-      for (let i: number = 1; i < 32; ++i) assert.ok(schedule.includes(i / 32));
-      assert.deepEqual(stages.during(whole), reference.during(whole));
-      assert.equal(spy.mock.calls.length, 0);
-      const reader = AutoMovieKinematicsClearanceMeasuring.read({ ...movement, pieces });
-      assert.deepEqual(reader.seconds(whole), schedule);
-      // The first pose that is asked places the links, and all later ones share that.
-      assert.equal(spy.mock.calls.length, 0);
-      reader.at({ second: 0.5, side: "left", named: [] });
-      assert.equal(spy.mock.calls.length, 1);
-      for (const second of [0.5, ...schedule, 0.5])
-        for (const side of ["left", "right"] as const) {
-          const at = { second, side, named: [] };
-          assert.deepEqual(reader.at(at), reference.at(at));
-        }
-      assert.equal(spy.mock.calls.length, 1);
-    } finally {
-      spy.mockRestore();
-    }
+    const { movement, travels } = countTravels({
+      ...uncut,
+      pieces: Array.from({ length: 32 }, (_, i) => uncut.pieces.map((one) => ({
+        ...one, interval: { start: i / 32, end: (i + 1) / 32 },
+      }))).flat(),
+    }, 1);
+    const stages = AutoMovieKinematicsClearanceMeasuring.read(movement, "stages");
+    const schedule = stages.seconds(whole);
+    for (let i: number = 1; i < 32; ++i) assert.ok(schedule.includes(i / 32));
+    assert.deepEqual(stages.during(whole), reference.during(whole));
+    assert.equal(travels(), 0);
+    const reader = AutoMovieKinematicsClearanceMeasuring.read(movement);
+    assert.deepEqual(reader.seconds(whole), schedule);
+    // The first pose that is asked places the links, and all later ones share that.
+    assert.equal(travels(), 0);
+    reader.at({ second: 0.5, side: "left", named: [] });
+    assert.equal(travels(), 1);
+    for (const second of [0.5, ...schedule, 0.5])
+      for (const side of ["left", "right"] as const) {
+        const at = { second, side, named: [] };
+        assert.deepEqual(reader.at(at), reference.at(at));
+      }
+    assert.equal(travels(), 1);
   });
 
   test("empty pair selections keep travel findings without placing a single link", (): void => {

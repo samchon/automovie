@@ -815,4 +815,69 @@ describe("prepareMeshContact", () => {
     assert.equal(expressed.regions, 2);
     assert.ok(expressed.vertices.length > 0);
   });
+
+  test("indexes rest bones once when resolving many contact region carriers", (): void => {
+    const regionCount: number = 24;
+    let boneReads: number = 0;
+    const trackedRest: IAutoMovieResolvedBone[] = Array.from(
+      { length: regionCount },
+      (_, i) => {
+        const name: string = `link_${i}`;
+        const base: IAutoMovieResolvedBone = bone(name, [i, 0, 0], turn([1, 0, 0], 0));
+        return {
+          ...base,
+          get bone(): string {
+            ++boneReads;
+            return name;
+          },
+        };
+      },
+    );
+    const positions: number[] = [];
+    const boneIndices: number[] = [];
+    const weights: number[] = [];
+    const vertexRegions: number[] = [];
+    const regions: IAutoMovieImplicitRegion[] = [];
+    const carriers: string[] = [];
+    for (let r: number = 0; r < regionCount; ++r) {
+      positions.push(r, 0, 0);
+      boneIndices.push(r, 0, 0, 0);
+      weights.push(1, 0, 0, 0);
+      vertexRegions.push(r);
+      regions.push({
+        centres: [r, 0, 0],
+        alphas: [1],
+        betas: [0, 0, 0],
+        radius: 0.2,
+        bounds: [r - 0.5, -0.5, -0.5, r + 0.5, 0.5, 0.5],
+      });
+      carriers.push(`link_${r}`);
+    }
+    const prepared = prepareMeshContact(
+      {
+        positions,
+        normals: null,
+        uvs: null,
+        indices: null,
+        skin: {
+          joints: carriers,
+          boneIndices,
+          weights,
+          method: "linear",
+        },
+        contact: {
+          regions,
+          carriers,
+          vertexRegions,
+          pairs: [],
+          clearance: 0.001,
+        },
+      },
+      trackedRest,
+    );
+    assert.ok(prepared);
+    // Old prepareMeshContact ran rest.findIndex per region carrier (300 reads);
+    // indexing rest bones once reads each bone name at most twice (<= 48).
+    assert.ok(boneReads <= 2 * regionCount, `expected <= ${2 * regionCount} rest.bone reads, got ${boneReads}`);
+  });
 });

@@ -30,13 +30,12 @@ export function readClearanceEnd(
   if (read !== null) {
     const distance: number = read(places);
     readBallDistance("apart", balls, 0, 1, places, atA, atB, work, best);
-    // Measured callbacks can overflow to ±Infinity; replace infinities with NaN before subtracting gap so opposite infinities cannot cancel.
-    const valid: number = AutoMovieGeometryMath.overflowsBinary64(distance)
-      ? NaN
-      : distance;
-    best.near = valid;
-    best.far = valid;
-    best.distance = valid;
+    // A measured distance can overflow, and an infinite one bounds the excess on neither side.
+    if (AutoMovieGeometryMath.overflowsBinary64(distance))
+      return { near: -Infinity, far: Infinity, normal: directionOf(best), breach: null };
+    best.near = distance;
+    best.far = distance;
+    best.distance = distance;
   } else {
     const cutoff: number = upperSum(gap, enough);
     const between: number = type === "inside"

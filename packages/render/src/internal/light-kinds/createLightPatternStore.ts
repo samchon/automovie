@@ -65,6 +65,7 @@ export function createLightPatternStore(): ILightPatternStore {
           height: LIGHT_PATTERN_EDGE,
           depth: LIGHT_PATTERN_SLOTS,
         };
+        texture.clearLayerUpdates();
       }
     }
     delete (
@@ -73,6 +74,7 @@ export function createLightPatternStore(): ILightPatternStore {
   }
 
   function layer(slot: number): Uint16Array {
+    texture.addLayerUpdate(slot);
     texture.needsUpdate = true;
     return (texture.image.data as Uint16Array).subarray(
       slot * LAYER_SIZE,
@@ -237,6 +239,7 @@ export function createLightPatternStore(): ILightPatternStore {
         for (let i: number = 0; i < LIGHT_PATTERN_SLOTS; ++i)
           libPlaces[i] = EMPTY_LIGHT_PATTERN_UNIFORMS.places[i]!;
     }
+    texture.clearLayerUpdates();
     texture.dispose();
     texture.image = {
       data: new Uint16Array(4),

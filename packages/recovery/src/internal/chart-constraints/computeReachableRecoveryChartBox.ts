@@ -2,10 +2,9 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieAffineBoxBound,
   IAutoMovieBinary64Dyadic,
-  IAutoMovieRecoveryError,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryError } from "../contracts";
 
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { noteRecoverySettings } from "../operation-settings/noteRecoverySettings";
 import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
 
@@ -106,7 +105,7 @@ export function computeReachableRecoveryChartBox(
     gaps.push(outward(gap, -1));
   }
   const tolerance: Dyadic = exact(input.toleranceMm),
-    minimumDistanceMm: number = recoveryNorm(gaps);
+    minimumDistanceMm: number = AutoMovieGeometryMath.norm(gaps);
   return noteRecoverySettings({
     lowerMm: [
       outward(lows[0]!, -1),

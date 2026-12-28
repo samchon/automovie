@@ -1,10 +1,9 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
-import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
-import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
+import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPartDualDetail";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
+import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeRadio } from "./AutoMovieArchetypeRadio";
 
 /**
@@ -24,26 +23,52 @@ const [WIDTH, HEIGHT] = [0.0615, 0.1277];
 describe("AutoMovieArchetypeRadio", (): void => {
   test("builds the CP200d on each battery at Motorola's size and weight", (): void => {
     for (const [model, depth, mass] of MODELS) {
-      const radio = prepareStationery(AutoMovieArchetypeRadio.create({ model }));
-      assert.ok(Math.abs(archetypeExtent(radio.reader, "x").size - WIDTH) <= 1e-12, `${model} width`);
-      // The sheet's height is the case's, without the antenna and the knobs.
-      assert.ok(Math.abs(archetypeExtent(radio.reader, "y", ["body", "facePlate"]).size - HEIGHT) <= 1e-12, `${model} height`);
-      assert.ok(archetypeExtent(radio.reader, "y", ["antenna"]).low >= HEIGHT - 1e-12, `${model} the antenna over the case`);
-      assert.ok(Math.abs(archetypeExtent(radio.reader, "z").size - depth) <= 1e-12, `${model} depth`);
-      assert.ok(Math.abs(radio.model.properties!.mass - mass) <= 1e-12, `${model} mass`);
+      readObjects({ radio: AutoMovieArchetypeRadio.part({ model }) }, ({ extent, site, weigh }) => {
+        const bounds = extent("radio");
+        const stroke = AutoMovieArchetypeRadio.BUILD.talk.travel * depth;
+        assert.ok(Math.abs(bounds.max.x - bounds.min.x - (WIDTH + stroke)) <= 1e-4, `${model} width`);
+        assert.ok(Math.abs(bounds.min.y) <= 1e-9, `${model} base`);
+        assert.ok(bounds.max.y > HEIGHT, `${model} antenna over the case`);
+        assert.ok(Math.abs(bounds.max.z - bounds.min.z - depth) <= 1e-4, `${model} depth`);
+        assert.ok(Math.abs(site("radio", "speaker").at[1] - HEIGHT / 2) <= 1e-9, `${model} case height`);
+        assert.ok(Math.abs(weigh("radio").mass - mass) <= 1e-9, `${model} mass`);
+      });
     }
   });
 
   test("lays the speaker over the whole front and the power grip across the whole back", (): void => {
-    const radio = prepareStationery(AutoMovieArchetypeRadio.create({ model: "nimh1400" }));
-    const y = archetypeExtent(radio.reader, "y", ["body", "facePlate"]);
-    const z = archetypeExtent(radio.reader, "z");
-    const speaker = stationerySite(radio.model, "speaker");
-    assert.ok(Math.abs(speaker.frame.translation.y - (y.low + y.high) / 2) <= 1e-12 && Math.abs(speaker.frame.translation.z - z.high) <= 1e-12, "centred on the front");
-    assert.ok(Math.abs(AutoMovieGeometryQuaternion.rotateVector(speaker.frame.rotation, { x: 0, y: 1, z: 0 }).z - 1) <= 1e-12, "sounding out of the front");
-    assert.ok(Math.abs(speaker.width! - WIDTH) <= 1e-12 && Math.abs(speaker.depth! - HEIGHT) <= 1e-12, "the whole front");
-    const grip = stationerySite(radio.model, "grip");
-    assert.ok(Math.abs(AutoMovieGeometryQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }).z + 1) <= 1e-12, "from the back");
-    assert.ok(Math.abs(grip.aperture! - 0.042) <= 1e-12 && Math.abs(grip.length! - HEIGHT) <= 1e-12, "across the thickness, the whole height");
+    readObjects({ radio: AutoMovieArchetypeRadio.part({ model: "nimh1400" }) }, ({ compiler, site }) => {
+      const affordances = requireArchetypeFixture(
+        compiler.model.product(
+          { type: "reference", target: "part-model", id: "radio" },
+          { type: "affordances" },
+        ),
+      );
+      const speaker = affordances.find((entry) => entry.id === "speaker")!;
+      assert.ok(speaker.surface?.type === "patch", "speaker patch");
+      const speakerXs = speaker.surface.outline.map((p) => p.x);
+      const speakerZs = speaker.surface.outline.map((p) => p.z);
+      assert.ok(
+        Math.abs(speaker.frame.translation.y - HEIGHT / 2) <= 1e-9 &&
+          Math.abs(speaker.frame.translation.z - 0.042 / 2) <= 1e-9,
+        "centred on the front",
+      );
+      assert.ok(Math.abs(site("radio", "speaker").out[2] - 1) <= 1e-9, "sounding out of the front");
+      assert.ok(
+        Math.abs(Math.max(...speakerXs) - Math.min(...speakerXs) - WIDTH) <= 1e-9 &&
+          Math.abs(Math.max(...speakerZs) - Math.min(...speakerZs) - HEIGHT) <= 1e-9,
+        "the whole front",
+      );
+
+      const grip = affordances.find((entry) => entry.id === "grip")!;
+      assert.ok(grip.surface?.type === "line", "grip line");
+      assert.ok(Math.abs(site("radio", "grip").out[2] + 1) <= 1e-9, "from the back");
+      assert.ok(
+        Math.abs(2 * (grip.surface.radius ?? 0) - 0.042) <= 1e-9 &&
+          Math.abs(grip.surface.points[1]!.x - grip.surface.points[0]!.x - HEIGHT) <= 1e-9,
+        "across the thickness, the whole height",
+      );
+    });
+    assertPartDualDetail({ nimh1400: AutoMovieArchetypeRadio.part({ model: "nimh1400" }) });
   });
 });

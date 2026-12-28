@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { effectValue } from "./effectValue";
+import { effectValue, effectValueFromDomain, prepareEffectDomain } from "./effectValue";
 
 describe("effectValue", () => {
   test("is a deterministic unit value per seed, index and domain", () => {
@@ -17,10 +17,18 @@ describe("effectValue", () => {
     assert.ok(Math.abs(mean - 0.5) < 0.1, `${mean}`);
   });
 
-  test("changes with each of its inputs", () => {
+  test("changes with each of its inputs and matches pre-mixed domain state bit-for-bit (D2)", () => {
     const base: number = effectValue(1, 2, 3);
     assert.notEqual(effectValue(2, 2, 3), base);
     assert.notEqual(effectValue(1, 3, 3), base);
     assert.notEqual(effectValue(1, 2, 4), base);
+    const domainState: number = prepareEffectDomain(7, 0x73697a65);
+    for (let index: number = 0; index < 64; ++index)
+      assert.ok(
+        Object.is(
+          effectValueFromDomain(domainState, index),
+          effectValue(7, index, 0x73697a65),
+        ),
+      );
   });
 });

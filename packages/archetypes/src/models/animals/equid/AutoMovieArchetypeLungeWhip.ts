@@ -2,12 +2,16 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelLine,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { LUNGE_WHIP_BUILD } from "../../../internal/tack/LUNGE_WHIP_BUILD";
 import { LUNGE_WHIP_COLORS } from "../../../internal/tack/LUNGE_WHIP_COLORS";
 import { declareLungeWhip } from "../../../internal/tack/declareLungeWhip";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declareLungeWhipPart } from "../../../internal/animal-parts/declareLungeWhipPart";
 
 /** The whip a handler points at a lunged equid's quarters. */
 export namespace AutoMovieArchetypeLungeWhip {
@@ -87,5 +91,25 @@ export namespace AutoMovieArchetypeLungeWhip {
 
     /** The measured cord of the lash; without it the lash is stiff and hinged. */
     matter?: IAutoMovieModelLine.IMatter;
+  }
+
+  /** Parameters for the pure declarative lunge whip part template. */
+  export interface IPartParams {
+    readonly handle?: PartMeasure;
+    readonly shaft?: PartMeasure;
+    readonly lash?: PartMeasure;
+    readonly popper?: PartMeasure;
+    readonly handleRadius?: PartMeasure;
+    readonly stockRadius?: PartMeasure;
+    readonly lashRadius?: PartMeasure;
+    readonly popperRadius?: PartMeasure;
+    readonly massKg?: number;
+    readonly material?: string;
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /** Declare a pure composable lunge whip assembly with handle, stock and folding hinged lash. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareLungeWhipPart(params);
   }
 }

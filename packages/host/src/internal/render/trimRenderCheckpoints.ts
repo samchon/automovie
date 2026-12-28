@@ -54,31 +54,31 @@ async function listCheckpoints(
 ): Promise<readonly IStoredRenderCheckpoint[]> {
   const found: IStoredRenderCheckpoint[] = [];
   for (const entry of await fs.readdir(directory, { withFileTypes: true })) {
-    if (!entry.isDirectory() || !/^[0-9a-f]{16}$/u.test(entry.name)) continue;
+    if (!entry.isDirectory() || !CHECKPOINT_FOLDER.test(entry.name)) continue;
     const folder: string = path.join(directory, entry.name);
     try {
       const manifest: string = path.join(folder, MANIFEST);
       const text: Buffer = await fs.readFile(manifest);
       if (hashBytes(text.subarray(64)) !== text.subarray(0, 64).toString())
         continue;
-      const files: string[] = [
-        ...(await fs.readdir(folder, { withFileTypes: true }))
-          .filter(
-            (file: Dirent): boolean =>
-              file.isFile() &&
-              /^(?:(?:frame|flow)-(?:0|[1-9]\d*)\.(?:bin|damaged)|manifest\.damaged)$/u.test(file.name),
-          )
-          .map((file: Dirent): string => file.name),
-        MANIFEST,
-      ];
-      let bytes: number = 0;
-      for (const file of files)
+      const otherFiles: string[] = (
+        await fs.readdir(folder, { withFileTypes: true })
+      )
+        .filter(
+          (file: Dirent): boolean =>
+            file.isFile() && CHECKPOINT_FILE.test(file.name),
+        )
+        .map((file: Dirent): string => file.name);
+      const manifestStat: Awaited<ReturnType<typeof fs.lstat>> =
+        await fs.lstat(manifest);
+      let bytes: number = manifestStat.size;
+      for (const file of otherFiles)
         bytes += (await fs.lstat(path.join(folder, file))).size;
       found.push({
         folder,
-        files,
+        files: [...otherFiles, MANIFEST],
         bytes,
-        usedAt: (await fs.lstat(manifest)).mtimeMs,
+        usedAt: manifestStat.mtimeMs,
       });
     } catch (error) {
       // No checkpoint, or another trim was faster.
@@ -133,3 +133,10 @@ async function drop({
 
 /** The file of a checkpoint that names its inputs. */
 const MANIFEST: string = "manifest.bin";
+
+/** Name of a checkpoint folder written by `openRenderCheckpoint`. */
+const CHECKPOINT_FOLDER: RegExp = /^[0-9a-f]{16}$/u;
+
+/** Owned frame, flow or damaged checkpoint file name beside the manifest. */
+const CHECKPOINT_FILE: RegExp =
+  /^(?:(?:frame|flow)-(?:0|[1-9]\d*)\.(?:bin|damaged)|manifest\.damaged)$/u;

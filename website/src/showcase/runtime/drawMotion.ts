@@ -2,7 +2,6 @@ import type { IAutoMovieErrorBase, IAutoMovieResult, IAutoMovieStagedBody } from
 import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import {
   AutoMovieRenderBody,
-  AutoMovieRenderHumanPolygon,
   AutoMovieRenderPreparedModel,
   AutoMovieRenderSceneResource,
   type IAutoMovieRenderBodyBinding,
@@ -70,19 +69,12 @@ function taken<T, F>(result: IAutoMovieResult<T, IAutoMovieErrorBase, F>): NonNu
   return result.value;
 }
 
-/** Bind one body to its polygon figure, its model or its solids. */
+/** Bind one body to its model, or to its solids without one. */
 function bind(
   { rig }: IAutoMovieStagedBody,
   drawing: IPreparedMotion.IDrawing | undefined,
   release: (() => void)[],
 ): IAutoMovieRenderBodyBinding {
-  if (drawing?.type === "polygon") {
-    const figure = AutoMovieRenderHumanPolygon.createFigure({
-      bones: drawing.bones, humanoid: drawing.humanoid, profile: rig.rig,
-    });
-    release.push(() => figure.dispose());
-    return figure.bindBody({ rig });
-  }
   const { model, joints } = drawing ?? taken(AutoMovieRenderBody.solids(rig));
   const template = AutoMovieRenderPreparedModel.prepare(model);
   release.push(() => template.dispose());

@@ -3,14 +3,18 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSqueeze,
+  IAutoMoviePartAssembly,
+  IAutoMovieRigMaterial,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
-import{ KENDO_DO_REFERENCE } from "../../../internal/sport-implements/KENDO_DO_REFERENCE";
+import { KENDO_DO_REFERENCE } from "../../../internal/sport-implements/KENDO_DO_REFERENCE";
 import { KENDO_DO_UNITS } from "../../../internal/sport-implements/KENDO_DO_UNITS";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 import { SPORT_DRAWINGS } from "../../../internal/sport-implements/SPORT_DRAWINGS";
 import { createKendoDo } from "../../../internal/sport-implements/createKendoDo";
+import { declareKendoDoPart } from "../../../internal/sport-parts/declareKendoDoPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** The do, the breastplate of kendo armour, with the padded chest that stands on its plate. */
@@ -121,5 +125,18 @@ export namespace AutoMovieArchetypeKendoDo {
 
     /** The model's id, unique in a scene; `kendoDo` when absent. */
     id?: string;
+  }
+
+  /** A kendo do as one part, metres, degrees and kilograms. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    readonly massKg?: PartMeasure;
+    readonly pressed?: IAutoMovieRigMaterial.IPressed;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /** Declare a kendo breastplate as one part exposing `wear`, `hidariDo` and `migiDo`. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareKendoDoPart(params);
   }
 }

@@ -17,8 +17,12 @@ export function compareFormationControl(
   const faults: string[] = [];
   if (clean.work !== undefined || counted.work === undefined)
     faults.push("expected a clean control and a counted result");
+  if (clean.marked !== undefined)
+    faults.push("clean control was marked");
+  if (counted.marked !== undefined && !isDeepStrictEqual(counted.marked, { formations: true }))
+    faults.push("counted marked differs");
   for (const name of new Set([...Object.keys(clean), ...Object.keys(counted)])) {
-    if (name === "work") continue;
+    if (name === "work" || name === "marked") continue;
     if (!isDeepStrictEqual(observation(clean[name]), observation(counted[name])))
       faults.push(name + " differs");
   }

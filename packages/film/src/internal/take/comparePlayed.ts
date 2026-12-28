@@ -49,12 +49,41 @@ export function comparePlayed(
       anchor.side === "before")
     )
       break;
-    const shown: string[] = [...activeSpans(edit, time, false), ...activeLayers(edit, time, false)]
-      .map(({ entry }): string => entry.entryId);
-    if (shown.every(keeps)) {
-      const plays: string = JSON.stringify(shown);
-      if (compared.has(plays)) continue;
-      compared.add(plays);
+    const spans = activeSpans(edit, time, false);
+    const layers = edit.layers.length === 0 ? [] : activeLayers(edit, time, false);
+    let allKept: boolean = true;
+    for (let i: number = 0; i < spans.length; ++i) {
+      if (!keeps(spans[i]!.entry.entryId)) {
+        allKept = false;
+        break;
+      }
+    }
+    if (allKept) {
+      for (let i: number = 0; i < layers.length; ++i) {
+        if (!keeps(layers[i]!.entry.entryId)) {
+          allKept = false;
+          break;
+        }
+      }
+    }
+    if (allKept) {
+      let key: string;
+      if (spans.length === 1 && layers.length === 0) {
+        const id: string = spans[0]!.entry.entryId;
+        key = `${id.length}:${id}`;
+      } else {
+        key = "";
+        for (let i: number = 0; i < spans.length; ++i) {
+          const id: string = spans[i]!.entry.entryId;
+          key += `${id.length}:${id};`;
+        }
+        for (let i: number = 0; i < layers.length; ++i) {
+          const id: string = layers[i]!.entry.entryId;
+          key += `${id.length}:${id};`;
+        }
+      }
+      if (compared.has(key)) continue;
+      compared.add(key);
     }
     const prior: ReturnType<ProductionReader["frame"]> = parent.frame(index);
     if (!prior.success) return "unavailable parent frame";

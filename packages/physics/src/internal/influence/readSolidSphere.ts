@@ -44,8 +44,11 @@ export function readSolidSphere(
     (value, axis) => (value + high[axis]) / 2,
   );
   let most: number = 0;
-  for (let k: number = 0; k < points.length; k += 3)
-    most =
-      Math.max(most, (points[k] - middle[0]) ** 2 + (points[k + 1] - middle[1]) ** 2 + (points[k + 2] - middle[2]) ** 2);
+  for (let k: number = 0; k < points.length; k += 3) {
+    const dx: number = points[k] - middle[0];
+    const dy: number = points[k + 1] - middle[1];
+    const dz: number = points[k + 2] - middle[2];
+    most = Math.max(most, dx * dx + dy * dy + dz * dz);
+  }
   return at(middle[0], middle[1], middle[2], Math.sqrt(most));
 }

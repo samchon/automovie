@@ -3,10 +3,13 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { declareCarryBasketPart } from "../../../internal/container-parts/declareCarryBasketPart";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import type { IObjectPart } from "../../../internal/object-parts/IObjectPart";
 import { BASKET_COLOR } from "../../../internal/tableware-geometry/BASKET_COLOR";
 import { BASKET_MODELS } from "../../../internal/tableware-geometry/BASKET_MODELS";
 import { BASKET_UNITS } from "../../../internal/tableware-geometry/BASKET_UNITS";
@@ -139,4 +142,38 @@ export namespace AutoMovieArchetypeCarryBasket {
     grip: 0.025,
     clearance: 0.12,
   };
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Model, sizes, matter and mass of a basket. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /**
+     * The recorded body that gives the sizes its author leaves out; `risatorp25` when absent.
+     * The wall and the handle are those of {@link REFERENCE}.
+     */
+    readonly model?: Model;
+
+    /** Matter of the body; a steel mesh when absent. */
+    readonly matter?: IObjectPart.Matter;
+
+    /**
+     * Mass, kilograms. Absent, the default basket has the mass of {@link REFERENCE} and any
+     * other one weighs by its walls.
+     */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare an open basket standing on the origin.
+   *
+   * The control `fold` turns the handle down toward `-X` from upright at 0, and `grip` goes along.
+   * It has `rest`, `inside` and `mouth`.
+   *
+   * @param params What differs from the recorded basket.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareCarryBasketPart(params, REFERENCE);
+  }
 }

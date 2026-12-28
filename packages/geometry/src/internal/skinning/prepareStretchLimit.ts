@@ -223,15 +223,31 @@ export function prepareStretchLimit(
             for (let d: number = 0; d < 3; ++d)
               previous[3 * row + d] = shift[3 * vertices[row]! + d]!;
           let share: number = 0;
-          for (let proven: boolean = false; !proven;) {
-            proven = true;
-            for (let i: number = 0; i < count; ++i) {
+          let verifyUntil: number = count;
+          for (let pass: number = 0; verifyUntil > 0 && share < 1 && pass <= count; ++pass) {
+            let lastAdvanced: number = 0;
+            for (let i: number = 0; i < verifyUntil; ++i) {
               const face: number = triangles[i]!;
               if (!violates(face, share)) continue;
-              share =
-                bracketedBisection((t) => violates(face, t), share, 1, Math.sqrt(Number.EPSILON));
-              proven = false;
+              const next: number = bracketedBisection(
+                (t) => violates(face, t),
+                share,
+                1,
+                Math.sqrt(Number.EPSILON),
+              );
+              if (next <= share) {
+                share = 1;
+                lastAdvanced = 0;
+                break;
+              }
+              share = next;
+              lastAdvanced = i;
+              if (share >= 1) {
+                lastAdvanced = 0;
+                break;
+              }
             }
+            verifyUntil = lastAdvanced;
           }
           for (let row: number = 0; row < rows; ++row) place(row, share);
         }

@@ -6,7 +6,7 @@ export interface IApproach {
   /** How its time runs. */
   readonly pace: IApproach.IPace;
 
-  /** Share of its time by which it begins before an earlier wish is reached. */
+  /** Share of its time by which it begins before an earlier wish is reached, with a stated begin only where that wish is met at it. */
   readonly overlap: number;
 
   /** Coordinates that take a time of their own. */

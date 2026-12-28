@@ -88,7 +88,7 @@ Only the optics, the frame rate, the vertical field of view and the frame second
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Sampling cites Hammersley, Shirley and Chiu (1997) and Cook et al. (1984); `planAutoMovieFilmSamples` (`src/render/AutoMovieFilmResponse.ts`) refuses missing `samples`, any `samples` outside `[2, 2^32 - 1]` (`MAX_SAMPLES`), `fps` outside `(0, Infinity)` and `fovY` outside `(0, 180)`, advances lens points by exact modular addition, and finds the strictly nearest coprime stride (breaking exact ties downward) in `coprimeNear`.
+Sampling cites Hammersley, Shirley and Chiu (1997) and Cook et al. (1984); `planFilmSamples` (`src/internal/render/planFilmSamples.ts`, delegated by `src/render/AutoMovieFilmResponse.ts`) refuses missing `samples`, any `samples` outside `[2, 2^32 - 1]` (`MAX_SAMPLES`), `fps` outside `(0, Infinity)` and `fovY` outside `(0, 180)`, advances lens points by exact modular addition, and finds the strictly nearest coprime stride (breaking exact ties downward) in `coprimeNear`.
 
 - satisfied: true
 

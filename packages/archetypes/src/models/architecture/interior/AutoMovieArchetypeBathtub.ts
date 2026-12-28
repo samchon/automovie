@@ -4,10 +4,13 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
+import { declareBathtubPart } from "../../../internal/part-templates/interior/declareBathtubPart";
 import { SANITARY_BANDS } from "../../../internal/plumbing-fixtures/SANITARY_BANDS";
 import { SANITARY_COLORS } from "../../../internal/plumbing-fixtures/SANITARY_COLORS";
 import { SANITARY_UNITS } from "../../../internal/plumbing-fixtures/SANITARY_UNITS";
@@ -122,4 +125,29 @@ export namespace AutoMovieArchetypeBathtub {
 
   /** Reference well depth in metres. */
   export const REFERENCE = { wellDepth: 0.28 } as const;
+
+  /** What a bath part is made to: any size over {@link REFERENCE} and the middle of {@link BANDS}. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<
+        Record<
+          Exclude<Dimension, "mass" | "waterDepth">,
+          IAutoMovieModelDeclaration.IBind<number, string>
+        >
+      >
+    > {
+    /** Its mass when empty, kilograms. */
+    readonly mass?: number;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a bath as a part whose ports and sites carry the names of {@link Affordance}. Its
+   * `base` port is on the floor in the middle of its back edge.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareBathtubPart(params);
+  }
 }

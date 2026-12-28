@@ -8,9 +8,9 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { test } from "vitest";
 
-import type { IAutoMovieRenderLeavesObject } from "../../scene/mesh/IAutoMovieRenderLeavesObject";
 import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
 import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
+import type { IAutoMovieRenderWindBendObject } from "../../scene/mesh/IAutoMovieRenderWindBendObject";
 import { bindShadowMask } from "../environment-lighting/bindShadowMask";
 import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
 import { prepareGuideSlots } from "../render-modes/prepareGuideSlots";
@@ -30,11 +30,11 @@ test("a turned leaf card keeps its cutout in colour, shadow and guide passes", (
   const mesh: THREE.Mesh = instance.model.parts.get("leaves") as THREE.Mesh;
   const shared: THREE.Material = mesh.material as THREE.Material;
   const created: THREE.Material[] = [];
-  let leaves: IAutoMovieRenderLeavesObject | null = null;
+  let leaves: IAutoMovieRenderWindBendObject | null = null;
   try {
     mesh.castShadow = true;
     bindShadowMask(mesh);
-    leaves = instance.leaves(GUSTY);
+    leaves = instance.windBend(GUSTY);
     leaves.apply(1.25);
 
     const colour: THREE.MeshPhysicalMaterial = mesh.material as THREE.MeshPhysicalMaterial;

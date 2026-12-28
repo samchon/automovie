@@ -14,21 +14,16 @@ import type {
 
 import { OPEN_TURNS } from "../../internal/statement/OPEN_TURNS";
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
-import { act } from "../../internal/statement/act";
 import { after } from "../../internal/statement/after";
 import { approached } from "../../internal/statement/approached";
-import { at } from "../../internal/statement/at";
 import { balancing } from "../../internal/statement/balancing";
-import { borne } from "../../internal/statement/borne";
 import { comes } from "../../internal/statement/comes";
 import { during } from "../../internal/statement/during";
 import { facing } from "../../internal/statement/facing";
 import { follows } from "../../internal/statement/follows";
 import { joined } from "../../internal/statement/joined";
-import { lasts } from "../../internal/statement/lasts";
-import { leading } from "../../internal/statement/leading";
+import { labelled } from "../../internal/statement/labelled";
 import { led } from "../../internal/statement/led";
-import { meets } from "../../internal/statement/meets";
 import { placed } from "../../internal/statement/placed";
 import { stated } from "../../internal/statement/stated";
 import { stood } from "../../internal/statement/stood";
@@ -38,6 +33,8 @@ import type { IAutoMovieMotionPose } from "../act/IAutoMovieMotionPose";
 import type { IAutoMovieMotionStance } from "../act/IAutoMovieMotionStance";
 import type { IAutoMovieMotionStart } from "../act/IAutoMovieMotionStart";
 import type { IAutoMovieMotionWay } from "../act/IAutoMovieMotionWay";
+
+const { act, at, borne, lasts, leading, meets } = labelled("Contact");
 
 /**
  * Two frames that meet and stay together: a grip, a touch, a support, a bond.

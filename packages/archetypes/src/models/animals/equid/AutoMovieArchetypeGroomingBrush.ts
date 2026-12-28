@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { GROOMING_BRUSH_BANDS } from "../../../internal/animal-care-props/GROOMING_BRUSH_BANDS";
@@ -12,6 +13,8 @@ import { GROOMING_BRUSH_UNITS } from "../../../internal/animal-care-props/GROOMI
 import { createGroomingBrushArchetype } from "../../../internal/animal-care-props/createGroomingBrushArchetype";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declareGroomingBrushPart } from "../../../internal/animal-parts/declareGroomingBrushPart";
 
 /** A body brush for the coat of a horse. */
 export namespace AutoMovieArchetypeGroomingBrush {
@@ -102,4 +105,21 @@ export namespace AutoMovieArchetypeGroomingBrush {
 
   /** Reference measurements in kilograms and metres. */
   export const REFERENCE = { mass: 0.2, backThickness: 0.02 } as const;
+
+  /** Parameters for the pure declarative grooming brush part template. */
+  export interface IPartParams {
+    readonly model?: Model;
+    readonly length?: PartMeasure;
+    readonly width?: PartMeasure;
+    readonly bristle?: PartMeasure;
+    readonly backThickness?: PartMeasure;
+    readonly massKg?: number;
+    readonly material?: string;
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /** Declare a pure composable grooming brush leaf exposing `grip` and bristle `face`. */
+  export function part(params?: IPartParams): IAutoMoviePartLeaf {
+    return declareGroomingBrushPart(params);
+  }
 }

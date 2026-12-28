@@ -32,13 +32,22 @@ export function layCharts(
   );
   for (const { first, facets } of sheets) {
     const base: number = parents.length;
-    /** Triangles at an edge, by the numbers of its points. */
-    const sides: Map<string, number[]> = new Map();
+    let maxPoint: number = 0;
+    for (let i: number = 0; i < facets.length; ++i) {
+      const pts = facets[i]!.points;
+      if (pts[0]! > maxPoint) maxPoint = pts[0]!;
+      if (pts[1]! > maxPoint) maxPoint = pts[1]!;
+      if (pts[2]! > maxPoint) maxPoint = pts[2]!;
+    }
+    const stride: number = maxPoint + 1;
+    /** Triangles at an edge, by the packed numbers of its points. */
+    const sides: Map<number, number[]> = new Map();
     for (const [cell, { points }] of facets.entries()) {
       parents.push(base + cell);
       for (let k: number = 0; k < 3; ++k) {
-        const [a, b]: [number, number] = [points[k]!, points[(k + 1) % 3]!];
-        const key: string = a < b ? `${a}/${b}` : `${b}/${a}`;
+        const a: number = points[k]!;
+        const b: number = points[(k + 1) % 3]!;
+        const key: number = a < b ? a * stride + b : b * stride + a;
         const met: number[] | undefined = sides.get(key);
         if (!met) {
           sides.set(key, [cell]);

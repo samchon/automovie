@@ -1,13 +1,13 @@
 import {
   AutoMovieGeometryExactPolynomialsOperations,
+  AutoMovieGeometryMath,
   AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieRecoveryMapPose,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryMapPose } from "../contracts";
 
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 /**
  * Find every camera pose that sees three world points along three unit rays.
  *
@@ -112,7 +112,7 @@ export function solveRecoveryThreePointPose(
   function polish(start: AutoMovieVector3Tuple): AutoMovieVector3Tuple | null {
     let d: AutoMovieVector3Tuple = start,
       left: AutoMovieVector3Tuple = measure(d),
-      size: number = recoveryNorm(left);
+      size: number = AutoMovieGeometryMath.norm(left);
     for (;;) {
       const rows: AutoMovieVector3Tuple[] = [
         [2 * (d[0] - d[1] * gamma), 2 * (d[1] - d[0] * gamma), 0],
@@ -130,11 +130,12 @@ export function solveRecoveryThreePointPose(
           d[k]! - (columns[0]![k]! * left[0] + columns[1]![k]! * left[1] + columns[2]![k]! * left[2]) / determinant,
       ) as AutoMovieVector3Tuple;
       const after: AutoMovieVector3Tuple = measure(next);
-      const length: number = recoveryNorm(after);
-      if (!(length < size)) break;
-      d = next;
-      left = after;
-      size = length;
+      const length: number = AutoMovieGeometryMath.norm(after);
+      if (length < size) {
+        d = next;
+        left = after;
+        size = length;
+      } else break;
     }
     // Each residual sums four terms of the size of the squared distances.
     const rounding: number = 4 *

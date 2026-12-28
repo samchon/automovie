@@ -16,6 +16,7 @@ import { difference } from "../authored-measures/difference";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { smaller } from "../authored-measures/smaller";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { sum } from "../authored-measures/sum";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
@@ -1033,7 +1034,7 @@ function declarePull(
       },
       {
         parts: ["body", "pull-post-left", "pull-post-right"],
-        depth: Math.min(pull.post, wall),
+        depth: smaller(pull.post, wall),
       },
     ],
     sites: [

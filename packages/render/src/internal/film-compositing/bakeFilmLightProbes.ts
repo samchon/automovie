@@ -12,6 +12,8 @@ import * as THREE from "three";
 
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
+import { keepShadows } from "../environment-lighting/keepShadows";
+import { withoutShadowMaps } from "../environment-lighting/withoutShadowMaps";
 import { withSceneLightPatterns } from "../light-kinds/withSceneLightPatterns";
 import { FACES } from "./FACES";
 import type { IBakeFilmProbesImplementationPrior } from "./IBakeFilmProbesImplementationPrior";
@@ -41,7 +43,8 @@ import { withFrozenSceneMatrices } from "./withFrozenSceneMatrices";
  * double-sided material that writes one on back faces marks the texels that
  * look into a solid. Both are read back and handed to the projection, which
  * marks the probe invalid when more than half of its directions meet back
- * faces.
+ * faces. The first face draws the shadow maps for all, except those of a sun
+ * without bounds, which are fitted to each lit face. The back faces need none.
  *
  * The renderer's target, clear colour and alpha, clear policy, tone curve and
  * exposure, and the scene's background and override material are restored
@@ -114,6 +117,7 @@ export function bakeFilmLightProbes(
   );
   const back: Float32Array = new Float32Array(6 * side * batchSize * side * 4);
   const probesBaked: IAutoMovieIrradianceProbe[] = [];
+  const kept: (() => void)[] = [];
   try {
     scene.background = null;
     renderer.toneMapping = THREE.NoToneMapping;
@@ -165,7 +169,12 @@ export function bakeFilmLightProbes(
           }
           target.viewport.set(index * side, rowY, side, side);
           renderer.setRenderTarget(target);
-          renderer.render(scene, camera);
+          if (override === backFaces)
+            withoutShadowMaps(renderer, (): void => renderer.render(scene, camera));
+          else {
+            renderer.render(scene, camera);
+            if (kept.length === 0) kept.push(keepShadows(scene));
+          }
         }
       }
       renderer.readRenderTargetPixels!(
@@ -264,6 +273,7 @@ export function bakeFilmLightProbes(
       });
     });
   } finally {
+    for (const release of kept) release();
     scene.background = prior.background;
     scene.overrideMaterial = prior.override;
     renderer.setRenderTarget(prior.target);

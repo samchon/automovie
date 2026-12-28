@@ -48,7 +48,7 @@ export function stepTogether(
     aims
   ) {
     const reached: number = fixed ?? pushes[row] - (speeds[row] - aim) / normal;
-    const open: boolean = !(reached > 0);
+    const open: boolean = reached <= 0;
     if (fixed !== null || open) {
       matrix[at * count + at] = normal;
       right[at] = normal * ((open ? 0 : reached) - pushes[row]);
@@ -56,7 +56,7 @@ export function stepTogether(
       ask(at, row, 1);
       right[at] = aim - speeds[row];
     }
-    if (!wide || !(friction > 0)) {
+    if (!wide || friction <= 0) {
       ++at;
       continue;
     }

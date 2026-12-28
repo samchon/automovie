@@ -5,14 +5,17 @@ import { tellWay } from "./tellWay";
  * The points of a way in the order of their seconds, without those that have none of their own.
  *
  * A point before the begin is never passed, and neither is one whose moment never comes. Of two
- * points at one second the first in the text counts, because a frame is at one place at a time.
+ * points at one second the first in the text counts, because a frame is at one place at a time. The
+ * second one contradicts it only where it asks for something else.
  *
  * @param seconds The second of each point after the begin.
+ * @param repeats Whether a point asks for nothing beside what an earlier one states.
  * @param skipped How many points of the declared course lie before these.
  * @param findings Gets what was put into another order or left out.
  */
 export function orderPoints(
   seconds: Float64Array,
+  repeats: (point: number, earlier: number) => boolean,
   skipped: number,
   findings: StagedFinding[],
 ): readonly number[] {
@@ -48,6 +51,7 @@ export function orderPoints(
       order.push(point);
       continue;
     }
+    if (before !== undefined && repeats(point, before)) continue;
     findings.push(tellWay({
       kind: "conflict", value: second, expected: "A moment of its own behind the begin",
       reason: before === undefined ? `Point ${skipped + point} is passed ${-second} s before the way begins, so the way leaves it out.`

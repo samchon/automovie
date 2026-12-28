@@ -1,9 +1,8 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
-
 import type { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import { CYLINDER_SIDES } from "./CYLINDER_SIDES";
 import type { IClearanceSolid } from "./IClearanceSolid";
 import { cylinderSides } from "./cylinderSides";
+import { cylinderSpread } from "./cylinderSpread";
 import { encloseCylinder } from "./encloseCylinder";
 import { packGround } from "./packGround";
 import { packSurface } from "./packSurface";
@@ -32,17 +31,13 @@ export function gatherClearanceSolids(
     if (solid.kind !== "cylinder")
       return { type: "convex", solid, corners: cores[link]![number]!, spread: 0 };
     const { sides, excess } = spread === undefined
-      ? { sides: CYLINDER_SIDES, excess: out(CYLINDER_SIDES) }
-      : cylinderSides(out, spread);
+      ? { sides: CYLINDER_SIDES, excess: cylinderSpread(solid.radius, CYLINDER_SIDES) }
+      : cylinderSides(solid.radius, spread);
     return {
       type: "convex",
       solid,
       corners: sides === CYLINDER_SIDES ? cores[link]![number]! : encloseCylinder(solid, sides),
       spread: excess,
     };
-
-    function out(count: number): number {
-      return solid.kind === "cylinder" ? solid.radius * (1 / AutoMovieGeometryMath.cos(Math.PI / count) - 1) : 0;
-    }
   });
 }

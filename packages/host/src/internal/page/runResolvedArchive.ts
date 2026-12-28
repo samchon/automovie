@@ -1,54 +1,44 @@
 import type { IAutoMovieCompilerJobRequest } from "@automovie/compiler";
-import type * as Esbuild from "esbuild";
-import { randomUUID } from "node:crypto";
 import { open, rm, type FileHandle } from "node:fs/promises";
 
-import { readProductionLayout } from "../production/layout/readProductionLayout";
 import type { IPageArchiveOutcome } from "./IPageArchiveOutcome";
+import type { IPageArchivePreparationProps } from "./IPageArchivePreparationProps";
+import type { IPageArchiveProgram } from "./IPageArchiveProgram";
 import { RESOLVED_ARCHIVE_ENTRY } from "./RESOLVED_ARCHIVE_ENTRY";
 import { acceptablePageArchiveSize } from "./acceptablePageArchiveSize";
-import { loadProductionEsbuild } from "./loadProductionEsbuild";
 import { runPageArchivePreparation } from "./runPageArchivePreparation";
 
-/** Make the archive of a resolved input in a child, and read exactly what the child reports. */
+/**
+ * Make the archive of a resolved input in a child, and read exactly what the child reports.
+ *
+ * @param bundle The bundled program of the child. Why there is none is the answer then.
+ */
 export async function runResolvedArchive(
-  root: string,
+  bundle: IPageArchiveProgram["bundle"],
   producer: string,
   preparation: unknown,
-  signal: AbortSignal,
-  timeoutMs: number,
-  stderr?: (chunk: string) => void,
-  options?: {
-    readonly stages?: string;
-    readonly script?: string;
-  },
+  options: Pick<
+    IPageArchivePreparationProps,
+    "output" | "scriptFile" | "signal" | "stages" | "stderr" | "timeoutMs"
+  >,
 ): ReturnType<IAutoMovieCompilerJobRequest["run"]> {
-  const output: string = readProductionLayout(root).cache(randomUUID());
-  let esbuild: typeof Esbuild;
-  try {
-    esbuild = loadProductionEsbuild(root);
-  } catch (error) {
-    return { stage: "build", message: String(error) };
-  }
+  if (!bundle.success) return { stage: "build", message: bundle.message };
+  const { output, signal } = options;
   try {
     const report: IPageArchiveOutcome = await runPageArchivePreparation({
-      root,
+      ...options,
+      root: bundle.root,
       entry: RESOLVED_ARCHIVE_ENTRY,
       spec: { producer, preparation },
-      output,
-      esbuild,
-      timeoutMs,
-      signal,
-      ...(options?.stages === undefined ? {} : { stages: options.stages }),
-      ...(options?.script === undefined ? {} : { script: options.script }),
-      ...(stderr === undefined ? {} : { stderr }),
+      esbuild: bundle.esbuild,
+      script: bundle.script,
     });
     if (!report.success)
       return {
         stage: report.type === "build" ? "build" : (report.stage ?? "report"),
         message: report.message,
       };
-    signal.throwIfAborted();
+    signal?.throwIfAborted();
     const file: FileHandle = await open(output, "r");
     try {
       const info = await file.stat();

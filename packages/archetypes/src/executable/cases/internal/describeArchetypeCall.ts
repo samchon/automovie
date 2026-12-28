@@ -1,10 +1,10 @@
 import type { IArchetypeCallFacts } from "./IArchetypeCallFacts";
-import type { IArchetypeSources } from "./IArchetypeSources";
 import type { ISourceModule } from "./ISourceModule";
 import type { ISourceNode } from "./ISourceNode";
 import type { ISourcePlace } from "./ISourcePlace";
 import type { createSourceTypes } from "./createSourceTypes";
 import { findSourceName } from "./findSourceName";
+import type { indexArchetypeReaders } from "./indexArchetypeReaders";
 import { readSourceComment } from "./readSourceComment";
 import { visitSource } from "./visitSource";
 
@@ -17,7 +17,7 @@ import { visitSource } from "./visitSource";
 export function describeArchetypeCall(props: {
   load: (path: string) => ISourceModule | null;
   types: ReturnType<typeof createSourceTypes>;
-  readers: IArchetypeSources["readers"];
+  readersOf: ReturnType<typeof indexArchetypeReaders>;
   module: string;
   exportName: string;
   owner: ISourcePlace;
@@ -82,12 +82,12 @@ export function describeArchetypeCall(props: {
   const ids: string[] = declared === null ? [] : modelIds(types, declared);
   const builder: string | null =
     method === null ? null : builderOf(load, place);
-  const paths: string[] = [...props.readers]
-    .filter(([, text]: [string, string]): boolean =>
-      names(text, props.exportName, method?.name, props.grouped),
-    )
-    .map(([path]: [string, string]): string => path)
-    .sort(order);
+  const paths: string[] = [
+    ...props.readersOf(
+      props.exportName,
+      props.grouped && method !== null ? method.name : null,
+    ),
+  ].sort(order);
   const uses: Record<string, string[]> = {};
   for (const path of paths) {
     if (path.startsWith("packages/archetypes/")) continue;
@@ -241,43 +241,6 @@ function leaves(
     for (const value of leaves(types, each)) all.add(value);
   }
   return all;
-}
-
-/** Whether a source names the export and, in a group, the function itself. */
-function names(
-  text: string,
-  exportName: string,
-  method: string | undefined,
-  grouped: boolean,
-): boolean {
-  let offset: number = text.indexOf(exportName);
-  while (offset !== -1) {
-    const before: string = offset === 0 ? "" : text[offset - 1]!;
-    const afterIndex: number = offset + exportName.length;
-    const after: string = afterIndex < text.length ? text[afterIndex]! : "";
-    if (!isWordChar(before) && !isWordChar(after)) {
-      if (!grouped || method === undefined) return true;
-      if (after === ".") {
-        const start: number = afterIndex + 1;
-        let end: number = start;
-        while (end < text.length && isWordChar(text[end]!)) end += 1;
-        if (text.slice(start, end) === method) return true;
-      }
-    }
-    offset = text.indexOf(exportName, offset + 1);
-  }
-  return false;
-}
-
-function isWordChar(char: string): boolean {
-  if (char.length === 0) return false;
-  const code: number = char.charCodeAt(0);
-  return (
-    (code >= 48 && code <= 57) ||
-    (code >= 65 && code <= 90) ||
-    (code >= 97 && code <= 122) ||
-    code === 95
-  );
 }
 
 function wordOf(node: unknown): string {

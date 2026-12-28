@@ -9,14 +9,12 @@ import type { IAutoMovieMotionBody } from "../../templates/IAutoMovieMotionBody"
 import { grip } from "../handling/grip";
 import { bounded } from "../statement/bounded";
 import { onPart } from "../statement/onPart";
-import type { IFingers } from "../whole-body/IFingers";
 import { SIDES } from "../whole-body/SIDES";
 import { armBends } from "../whole-body/armBends";
 import type { IExerciseCourse } from "./IExerciseCourse";
 
 /**
- * What both hands do at each position of an exercise. A hand keeps its fingers until a position
- * changes them.
+ * What both hands do at each position of an exercise, each as that position states it.
  *
  * @param loads Hands that hold a weight, whose fingers are round it all the time.
  * @param poses The positions in order.
@@ -26,16 +24,14 @@ export function armsOf(
   loads: Readonly<Partial<Record<AutoMovieBodySide, string>>>,
   poses: readonly IExerciseCourse.IPose[],
 ): readonly armsOf.IArms[] {
-  const kept: Record<AutoMovieBodySide, IFingers> = { left: {}, right: {} };
   return poses.map(({ arms, hands = {}, meets = [] }) => {
     const shown = SIDES.map((side) => {
-      const hand: IExerciseCourse.IHand = hands[side] ?? { fingers: {}, arm: arms };
-      kept[side] = loads[side] === undefined ? (hand.fingers ?? kept[side]) : {};
+      const { at, arm, fingers = {} }: IExerciseCourse.IHand = hands[side] ?? { arm: arms };
       return {
         side,
-        at: hand.at,
-        arm: hand.at === undefined ? hand.arm : undefined,
-        fingers: kept[side],
+        at,
+        arm: at === undefined ? arm : undefined,
+        fingers: loads[side] === undefined ? fingers : {},
       };
     });
     return {

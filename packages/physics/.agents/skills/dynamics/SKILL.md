@@ -25,14 +25,14 @@ description: Projects constraints, checks contact and clearance, calibrates clot
 - Take rest lengths, angles and areas from the flat panel. A stretched pose taken as rest erases preload.
 - Weld stitched corners that move together, and keep coincident unjoined layers separate. Count mass once per layer.
 - Measure strain on whole faces, because a face can fail while every edge passes.
-- Use one set of measured coefficients for every piece cut from the same fabric. Keep its thickness apart from any added collision clearance, and its limit of extension apart from a delivery threshold.
+- Use one set of measured coefficients for every piece cut from the same fabric. Keep its thickness apart from any added collision clearance, and its limit of extension apart from a delivery threshold. Express a carried or worn sheet through the one sheet solver from caller-supplied fabric properties, never through a separate carry solver or undeclared friction defaults.
 - Settle layers one after the other, inner first, each finished one leading the next. Check a sheet against itself only where that is stated.
 - Take a reported force or support from the contacts of the delivered state.
 - Without calibrated material response and contact forces, leave pressure unverified.
 
 ## Loose parts that follow
 
-- Let hair, tails and hems follow their carriers with their own lag. If unspecified, use the lag of a pendulum of the same length. Orient each by weight, wind and water.
+- Let loose parts follow their carriers with their own lag. If unspecified, use the lag of a pendulum of the same length. Orient each by weight, wind and water.
 - Simulate a loose part only if the author requests it by name or declares a statement that holds it at a frame, applies a force to it or cuts it.
 - Keep every other unheld part in its rest shape on the body root. Drive loose joints like other joints. Report a part only when its body comes free of all carriers, because its softness then shows.
 - Choose how each part moves from its statements alone. Keep that method throughout its life, regardless of movement.

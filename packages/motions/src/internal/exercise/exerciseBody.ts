@@ -28,7 +28,7 @@ import type { IExerciseCourse } from "./IExerciseCourse";
 
 /** Whoever does an exercise, with the lengths of that body and the side that works, in which every exercise is stated. */
 export function exerciseBody(
-  { side, count, alternates, seconds, on, ...who }: exerciseBody.IWho,
+  { side, count, alternates, expanded, order, on, ...who }: exerciseBody.IWho,
 ) {
   const { body, stood, ground } = who;
   const { leg, arm, arms, legs } = limbsOf(body);
@@ -57,7 +57,7 @@ export function exerciseBody(
     ahead: arm(ahead),
   });
 
-  /** Both hands alike. */
+  /** Both hands alike, with eased fingers when no others are stated. */
   const both = (
     at: NonNullable<IExerciseCourse.IHand["at"]>,
     fingers: IExerciseCourse.IHand["fingers"] = FINGERS.eased,
@@ -66,7 +66,7 @@ export function exerciseBody(
     right: { at, fingers },
   });
 
-  /** Both arms alike by their joints. */
+  /** Both arms alike by their joints, with eased fingers when no others are stated. */
   const armed = (
     own: IArm,
     fingers: IExerciseCourse.IHand["fingers"] = FINGERS.eased,
@@ -75,42 +75,49 @@ export function exerciseBody(
     right: { arm: own, fingers },
   });
 
-  /** Both sides in turn. */
-  const alternating = (usual: number): exerciseBody.ISides => ({
-    length: count ?? usual,
-    alternate: true,
-  });
+  /** Passes in which the side that works takes one repetition. */
   const same = (usual: number): exerciseBody.ISides => ({
-    length: count ?? usual,
-    alternate: false,
+    pass: [side],
+    count: count ?? usual,
   });
+
+  /** Passes in which both sides take one repetition each. */
+  const pairs = (usual: number): exerciseBody.ISides => ({
+    pass: [side, other],
+    count: count ?? usual,
+  });
+
+  /** The usual sides, gone through once. A stated count asks for so many pairs instead. */
+  const sequence = (usual: exerciseBody.IOrder): exerciseBody.ISides => (
+    count === undefined ? { pass: usual, count: 1 } : pairs(count)
+  );
 
   return {
     /** The side that works or begins, and the other one. */
     side, other, on, ground,
     leg, arm, legs, aside, reach, both, armed, part, times, footing, footRaised, spreads,
 
-    /** The side that works in each repetition: the same one, both in turn, or as the author says. */
-    same, alternating, turns: alternates ? alternating : same,
+    /** The sides that work in one pass, and how often it comes. */
+    same, pairs, sequence,
 
-    /** Repetitions whose sides are given. Those that come again with the same sides are the passes of one cycle. */
+    /** The same side again and again, or the other order where the author lets the sides alternate. */
+    turns: (
+      usual: number,
+      alternating: exerciseBody.ISides,
+    ): exerciseBody.ISides => (alternates ? alternating : same(usual)),
+
+    /** The repetitions of a set: one pass that comes again, or each turn written out where the author expands them. */
     set: (
-      { length, alternate }: exerciseBody.ISides,
+      sides: exerciseBody.ISides,
       write: (side: AutoMovieBodySide) => IExerciseCourse.IRepetition,
     ): IExerciseCourse.ISet => {
-      const pattern = alternate && length > 1 ? [write(side), write(other)] : [write(side)];
-      // A numbered beat can interrupt a pass only if this exercise has it on that turn.
-      const individual = seconds.some((beat) => {
-        const match = /(\d+)(?:x\d+)?$/.exec(beat);
-        if (match === null) return false;
-        const turn = Number(match[1]);
-        return turn >= 1 && turn <= length && pattern[(turn - 1) % pattern.length]!.positions.some(
-          ({ name, as }) => (as === undefined ? `${name}${turn}` : as(turn)) === beat,
-        );
-      });
-      if (!individual && length % pattern.length === 0)
-        return { count: length / pattern.length, turns: pattern };
-      return { count: 1, turns: Array.from({ length }, (_, turn) => pattern[turn % pattern.length]!) };
+      const stated: exerciseBody.ISides = order === undefined
+        ? sides
+        : { pass: order, count: 1 };
+      const pass: readonly IExerciseCourse.IRepetition[] = stated.pass.map(write);
+      return expanded
+        ? { count: 1, turns: Array.from({ length: stated.count }, () => pass).flat() }
+        : { count: stated.count, turns: pass };
     },
 
     /** Both ends of both feet where they stood, from the begin on. */
@@ -148,8 +155,8 @@ export function exerciseBody(
     /** Both ends of a foot at a place, where it stood when none is stated. */
     stands: (
       foot: AutoMovieBodySide,
-      from: string,
-      to: string | null,
+      from: IContact["from"],
+      to: IContact["to"],
       place: sized.IShift = {},
     ): readonly IContact[] => FOOT_PARTS.map((
       end,
@@ -177,27 +184,30 @@ export function exerciseBody(
   };
 }
 export namespace exerciseBody {
-  /** Which side works in successive repetitions, beginning on the chosen side. */
-  export interface ISides {
-    /** Total repetitions, counting both sides. */
-    readonly length: number;
+  /** Sides that work one after the other. */
+  export type IOrder = readonly [AutoMovieBodySide, ...AutoMovieBodySide[]];
 
-    /** Whether to change sides after each repetition. */
-    readonly alternate: boolean;
+  /** One pass of a set, and how often it comes. */
+  export interface ISides {
+    readonly pass: IOrder;
+    readonly count: number;
   }
 
   /** Who exercises, on what, with which side and how often. */
   export interface IWho extends Omit<floorWays.IWho, "lay" | "first"> {
     readonly side: AutoMovieBodySide;
 
-    /** Repetitions. Those that are usual for the exercise when absent. */
+    /** Passes. Those that are usual for the exercise when absent. */
     readonly count: number | undefined;
 
     /** Whether the sides change from one repetition to the next. */
     readonly alternates: boolean;
 
-    /** Names of the beats that the author times. */
-    readonly seconds: readonly string[];
+    /** Whether each repetition is written out, so that one of them can differ. */
+    readonly expanded: boolean;
+
+    /** The sides of all repetitions, which then come once in this order. `count` and `alternates` decide them when absent. */
+    readonly order: IOrder | undefined;
 
     readonly on: IOn;
   }

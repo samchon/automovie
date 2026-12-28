@@ -237,8 +237,11 @@ describe("prepareImplicitContactSmoothing", (): void => {
       for (const i of [5, 6, 7])
         for (const v of sheet.at(i, j)) rawEntries.push([v, 0, 0, -0.02]);
     // Obstacle forbids belt vertices at x >= 0.08 from dropping below z = -0.004.
-    const excessAt = (_v: number, x: number, _y: number, z: number): number =>
-      x >= 0.075 ? -0.004 - z : -1;
+    const readings: Map<number, number> = new Map();
+    const excessAt = (v: number, x: number, _y: number, z: number): number => {
+      readings.set(v, (readings.get(v) ?? 0) + 1);
+      return x >= 0.075 ? -0.004 - z : -1;
+    };
     const smoothed = runSmooth(
       smoother,
       sheet.positions,
@@ -246,6 +249,9 @@ describe("prepareImplicitContactSmoothing", (): void => {
       undefined,
       excessAt,
     );
+    // Both ends of the way, and at most three shares of a field that is linear along it.
+    const most: number = Math.max(...readings.values());
+    assert.ok(most > 2 && most <= 5, `${most} readings of one vertex`);
     for (const [v, d] of smoothed) {
       const px: number = sheet.positions[3 * v]!;
       const py: number = sheet.positions[3 * v + 1]!;

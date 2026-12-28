@@ -2,9 +2,11 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieContourLoft64,
   IAutoMovieCubicBezierCurve64,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryTensorFamiliesInput,
   IAutoMovieRecoveryTensorFamily,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { matchesRecoveryPoint } from "../curve-conversion/matchesRecoveryPoint";
 

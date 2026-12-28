@@ -1,9 +1,11 @@
 import { AutoMovieGeometryText } from "@automovie/geometry";
 import type {
-  IAutoMovieRecoveryChartRefinementClosure,
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryChartRefinementClosure,
+  IAutoMovieRecoveryError,
+} from "../contracts";
 
 import { settleRecoveryInput } from "../operation-settings/settleRecoveryInput";
 import { prepareRecoveryChartPartition } from "./prepareRecoveryChartPartition";

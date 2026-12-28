@@ -2,7 +2,13 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
+
+import {
+  type IDeclareRoundaboutPartParams,
+  declareRoundaboutPart,
+} from "../../../internal/architecture-parts/declareRoundaboutPart";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { ROUNDABOUT_UNITS } from "../../../internal/mounted-fixtures/ROUNDABOUT_UNITS";
@@ -111,4 +117,18 @@ export namespace AutoMovieArchetypeRoundabout {
     barDiameter: 0.03,
     gripLength: 0.2,
   } as const;
+
+  /** Parameters for declaring a playground roundabout as a reusable part. */
+  export type IPartParams = IDeclareRoundaboutPartParams;
+
+  /**
+   * Declare a playground roundabout as a composable part with endless `disc` hinge,
+   * `platform` site and `bar0..N` upright grab bars. Pass `detail: "high"` on
+   * `AutoMovieArchetypePart.use(...)` for rimmed platform, sleeved spindle and grips.
+   */
+  export function part(
+    params: IPartParams = {},
+  ): IAutoMoviePartAssembly {
+    return declareRoundaboutPart(params);
+  }
 }

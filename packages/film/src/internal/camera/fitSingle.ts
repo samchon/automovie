@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryQuaternion,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedCamera,
   IAutoMovieVector3,
@@ -29,41 +26,131 @@ export function fitSingle(
 ): IAutoMovieResolvedCamera | null {
   const { points, projection: p } = input;
   const { rotation, inverse, upper, lower, centre } = gate;
-  if (points.length < 2) return null;
+  const count: number = points.length;
+  if (count < 2) return null;
   const base: IAutoMovieVector3 = points[0]!;
-  const locals: readonly IAutoMovieVector3[] = points.map(
-    (point): IAutoMovieVector3 =>
-      AutoMovieGeometryQuaternion.rotateVector(
-        inverse,
-        AutoMovieGeometryVector3.subtract(point, base),
-      ),
-  );
-  const high: number = Math.max(
-    ...locals.map(({ y, z }): number => y + upper * z),
-  );
-  const low: number = Math.min(
-    ...locals.map(({ y, z }): number => y + lower * z),
-  );
+  const bx: number = base.x;
+  const by: number = base.y;
+  const bz: number = base.z;
+  // Precompute the 3x3 rotation matrix of `inverse` once for all points.
+  const qx: number = inverse.x;
+  const qy: number = inverse.y;
+  const qz: number = inverse.z;
+  const qw: number = inverse.w;
+  const xx: number = qx * qx;
+  const yy: number = qy * qy;
+  const zz: number = qz * qz;
+  const xy: number = qx * qy;
+  const xz: number = qx * qz;
+  const yz: number = qy * qz;
+  const wx: number = qw * qx;
+  const wy: number = qw * qy;
+  const wz: number = qw * qz;
+  const m00: number = 1 - 2 * (yy + zz);
+  const m01: number = 2 * (xy - wz);
+  const m02: number = 2 * (xz + wy);
+  const m10: number = 2 * (xy + wz);
+  const m11: number = 1 - 2 * (xx + zz);
+  const m12: number = 2 * (yz - wx);
+  const m20: number = 2 * (xz - wy);
+  const m21: number = 2 * (yz + wx);
+  const m22: number = 1 - 2 * (xx + yy);
+  const localX: Float64Array = new Float64Array(count);
+  const localZ: Float64Array = new Float64Array(count);
+  let high: number = 0;
+  let low: number = 0;
+  for (let i: number = 1; i < count; ++i) {
+    const pt: IAutoMovieVector3 = points[i]!;
+    const dx: number = pt.x - bx;
+    const dy: number = pt.y - by;
+    const dz: number = pt.z - bz;
+    const lx: number = m00 * dx + m01 * dy + m02 * dz;
+    const ly: number = m10 * dx + m11 * dy + m12 * dz;
+    const lz: number = m20 * dx + m21 * dy + m22 * dz;
+    localX[i] = lx;
+    localZ[i] = lz;
+    const h: number = ly + upper * lz;
+    const l: number = ly + lower * lz;
+    if (h > high) high = h;
+    if (l < low) low = l;
+  }
   const depth: number = (high - low) / (upper - lower);
-  const distances: readonly number[] = locals.map(({ z }): number => depth - z);
-  if (
-    distances.some((distance): boolean => distance < p.near || distance > p.far)
-  )
-    return null;
+  const distances: Float64Array = new Float64Array(count);
+  const columns: Float64Array = new Float64Array(count);
+  let left: number = Infinity;
+  let right: number = -Infinity;
+  for (let i: number = 0; i < count; ++i) {
+    const distance: number = depth - localZ[i]!;
+    if (distance < p.near || distance > p.far) return null;
+    distances[i] = distance;
+    const col: number = localX[i]! - centre * distance;
+    columns[i] = col;
+    if (col < left) left = col;
+    if (col > right) right = col;
+  }
 
-  const columns: readonly number[] = locals.map(
-    ({ x }, i): number => x - centre * distances[i]!,
-  );
-  let left: number = Math.min(...columns);
-  let right: number = Math.max(...columns);
+  // Because slope_i(x) = (localX[i] - x) / distances[i] is linear in x, any
+  // point strictly dominated by a witness at both bracket endpoints [left, right]
+  // cannot be the minimum or maximum anywhere inside [left, right] (2D hull pruning).
+  let minPool: Int32Array | null = null;
+  let maxPool: Int32Array | null = null;
   let x: number = left / 2 + right / 2;
   while (left < right) {
-    let first: number = 0;
-    let last: number = 0;
-    for (let i: number = 1; i < locals.length; ++i) {
-      const slope: number = (locals[i]!.x - x) / distances[i]!;
-      if (slope < (locals[first]!.x - x) / distances[first]!) first = i;
-      if (slope > (locals[last]!.x - x) / distances[last]!) last = i;
+    let first: number;
+    let last: number;
+    if (minPool === null || maxPool === null) {
+      first = 0;
+      last = 0;
+      let firstSlope: number = (localX[0]! - x) / distances[0]!;
+      let lastSlope: number = firstSlope;
+      for (let i: number = 1; i < count; ++i) {
+        const slope: number = (localX[i]! - x) / distances[i]!;
+        if (slope < firstSlope) {
+          first = i;
+          firstSlope = slope;
+        }
+        if (slope > lastSlope) {
+          last = i;
+          lastSlope = slope;
+        }
+      }
+      if (count > HULL_PRUNE_THRESHOLD) {
+        const minL: number = (localX[first]! - left) / distances[first]!;
+        const minR: number = (localX[first]! - right) / distances[first]!;
+        const maxL: number = (localX[last]! - left) / distances[last]!;
+        const maxR: number = (localX[last]! - right) / distances[last]!;
+        const nextMin: number[] = [];
+        const nextMax: number[] = [];
+        for (let i: number = 0; i < count; ++i) {
+          const sL: number = (localX[i]! - left) / distances[i]!;
+          const sR: number = (localX[i]! - right) / distances[i]!;
+          if (sL <= minL || sR <= minR) nextMin.push(i);
+          if (sL >= maxL || sR >= maxR) nextMax.push(i);
+        }
+        minPool = Int32Array.from(nextMin);
+        maxPool = Int32Array.from(nextMax);
+      }
+    } else {
+      first = minPool[0]!;
+      let firstSlope: number = (localX[first]! - x) / distances[first]!;
+      for (let k: number = 1; k < minPool.length; ++k) {
+        const i: number = minPool[k]!;
+        const slope: number = (localX[i]! - x) / distances[i]!;
+        if (slope < firstSlope) {
+          first = i;
+          firstSlope = slope;
+        }
+      }
+      last = maxPool[0]!;
+      let lastSlope: number = (localX[last]! - x) / distances[last]!;
+      for (let k: number = 1; k < maxPool.length; ++k) {
+        const i: number = maxPool[k]!;
+        const slope: number = (localX[i]! - x) / distances[i]!;
+        if (slope > lastSlope) {
+          last = i;
+          lastSlope = slope;
+        }
+      }
     }
     const a: number = distances[first]!;
     const b: number = distances[last]!;
@@ -77,14 +164,15 @@ export function fitSingle(
     else if (middle > left && middle < right) x = middle;
     else break;
   }
-  const position: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
-    base,
-    AutoMovieGeometryQuaternion.rotateVector(rotation, {
-      x,
-      y: high - upper * depth,
-      z: depth,
-    }),
+  const offset: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
+    rotation,
+    { x, y: high - upper * depth, z: depth },
   );
+  const position: IAutoMovieVector3 = {
+    x: bx + offset.x,
+    y: by + offset.y,
+    z: bz + offset.z,
+  };
   // The place of a camera far from its points can overflow.
   return Math.abs(position.x) < Infinity &&
     Math.abs(position.y) < Infinity &&
@@ -92,3 +180,6 @@ export function fitSingle(
     ? { position, rotation }
     : null;
 }
+
+/** Point count above which dominated interior points are pruned from the horizontal bracket. */
+const HULL_PRUNE_THRESHOLD: number = 8;

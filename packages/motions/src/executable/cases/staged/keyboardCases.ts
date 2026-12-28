@@ -18,6 +18,7 @@ import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { handShown } from "./handShown";
+import { partModel } from "./partModel";
 import { placeOnSeat } from "./placeOnSeat";
 import { placeSitter } from "./placeSitter";
 import { propAct } from "./propAct";
@@ -91,7 +92,7 @@ function plucked(): IStagedCase {
   const [first, ...others] = NOTES.map(({ pitch, digit }, index) => voiceOf(digit, onPart("a", `right${digit}Pad`), [[onPart("harp", `string${pitch}`), FIRST - 0.15 + index * BEAT, 0.15]], { hold: voiceOf.STRING, clear: 0.02 }));
   return seated(companyCase("handling-play-harp", {
     seconds: 2.6,
-    things: () => [placeModel({ declaration: AutoMovieArchetypeHarp.create({ location: here(), id: "harp", ...AutoMovieArchetypeHarp.REFERENCE }), at: { x: -0.12, y: 0, z: 0.2 }, fixed: true })],
+    things: () => [placeModel({ declaration: partModel("harp", AutoMovieArchetypeHarp.part()), at: { x: -0.12, y: 0, z: 0.2 }, fixed: true })],
     does: () => [
       curved(), AutoMovieMotionHandling.play({ id: "plays", location: here(), from: STAGE_START, voices: [first!, ...others], supports: [], stance: UNSTATED }),
       ...NOTES.map(({ pitch, digit }) => seen.apart(`right${digit}Pad`, onPart("harp", `string${pitch}`), at(`plays/way/${digit}/end`, 0.15), { least: 0.004 })),
@@ -103,9 +104,9 @@ function plucked(): IStagedCase {
 function piano(place: IAutoMovieVector3): IPlacedModel {
   return placeModel({
     at: place, facing: 180, fixed: true,
-    declaration: AutoMovieArchetypeUprightPiano.create({
-      location: here(), id: "piano", width: 1.53, height: 1.21, depth: 0.61, mass: 228, keyHeight: 0.711, octave: 0.165, keyLength: 0.15, blackLength: 0.095, dip: DIP, blackRise: 0.0127, white: 0.02, blackWidth: 0.0137, gap: 0.001,
+    declaration: partModel("piano", AutoMovieArchetypeUprightPiano.part({
+      width: 1.53, height: 1.21, depth: 0.61, kg: 228, keyHeight: 0.711, octave: 0.165, keyLength: 0.15, blackLength: 0.095, dip: DIP, blackRise: 0.0127, white: 0.02, blackWidth: 0.0137, gap: 0.001,
       cheek: 0.06, fallboard: 0.015, bedThickness: 0.04, pedal: { right: 0.09, restHeight: 0.067, projection: 0.095, width: 0.047, depth: 0.115, thickness: 0.012, travel: TRAVEL },
-    }, 1),
+    })),
   });
 }

@@ -7,6 +7,7 @@ import type {
 import type { INamedParts } from "./INamedParts";
 import type { IReading } from "./IReading";
 import type { PlainStatement } from "./PlainStatement";
+import { bodyLayout } from "./bodyLayout";
 import { fillTolerance } from "./fillTolerance";
 import { frameSite } from "./frameSite";
 import { measuredFriction } from "./measuredFriction";
@@ -28,18 +29,15 @@ export function fillDefaults(
   if (full.type === "goal" || full.type === "path" || full.type === "keys")
     return { ...full, weight: full.weight ?? 1 };
   if (full.type !== "relation") return full;
-  const [a, b]: readonly (IAutoMovieRigMaterial | undefined)[] = [
-    materialOf(frames[0]!),
-    materialOf(frames[1]!),
-  ];
-  const friction: number | undefined = full.friction ?? pairFriction(a, b);
+  if (full.friction !== undefined)
+    return { ...full, weight: full.weight ?? 1 };
+  const a: IAutoMovieRigMaterial | undefined = materialOf(frames[0]!);
+  const b: IAutoMovieRigMaterial | undefined = materialOf(frames[1]!);
+  const friction: number | undefined = pairFriction(a, b);
   if (
-    full.friction === undefined &&
     friction !== undefined &&
     measuredFriction(a, b) === undefined &&
-    (a?.friction ===
-    undefined) !== (b?.friction ===
-    undefined)
+    (a?.friction === undefined) !== (b?.friction === undefined)
   )
     Reading.addFinding(reading.report, {
       warning: true, kind: "missing", segments: [...segments, "friction"], value: friction, expected: "A friction of both sides",
@@ -56,10 +54,12 @@ export function fillDefaults(
     frame: IAutoMovieResolvedFrame,
   ): IAutoMovieRigMaterial | undefined {
     const material: string | undefined = frameSite(reading, frame)?.material;
-    return material === undefined || frame.type === "derived"
-      ? undefined
-      : reading.rigs[frame.body]!.rig.materials!.find(
-          ({ id }): boolean => id === material,
-        );
+    if (material === undefined || frame.type === "derived") return undefined;
+    const materials: readonly IAutoMovieRigMaterial[] | undefined =
+      reading.rigs[frame.body]!.rig.materials;
+    if (materials === undefined) return undefined;
+    const layout: Reading.IRigLayout | null = bodyLayout(reading, frame.body);
+    const index: number | undefined = layout?.names.materials.get(material);
+    return index === undefined ? undefined : materials[index];
   }
 }

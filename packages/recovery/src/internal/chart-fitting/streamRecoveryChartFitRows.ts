@@ -1,8 +1,10 @@
 import type {
-  IAutoMovieRecoveryChartFitRows,
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryChartFitRows,
+  IAutoMovieRecoveryError,
+} from "../contracts";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { computeRecoveryCubicBasis } from "./computeRecoveryCubicBasis";
@@ -35,7 +37,7 @@ export function* streamRecoveryChartFitRows(
       "Correct the correspondence or express its derivative in representable units.",
     );
   }
-  if (!(sample.u >= 0 && sample.u <= 1 && sample.v >= 0 && sample.v <= 1)) {
+  if (sample.u < 0 || sample.u > 1 || sample.v < 0 || sample.v > 1) {
     yield refuse(path, sample, "Unit-chart position observations are required");
     return;
   }

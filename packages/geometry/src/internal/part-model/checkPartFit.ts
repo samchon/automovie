@@ -1,0 +1,117 @@
+import type { IAutoMoviePartPort } from "@automovie/interface";
+
+import type { ModelIssues } from "../model-runtime/ModelIssues";
+
+/**
+ * Validate directional mount permission and radial fit clearance on a structural join.
+ *
+ * `from` must accept outgoing (`"support"` or `"both"`), `to` must accept incoming
+ * (`"base"` or `"both"`). When either port declares a radial `fit`, both must declare
+ * the same specification and `to.fit.radius - from.fit.radius` in metres must lie in
+ * both closed clearance intervals.
+ */
+export function checkPartFit(
+  from: Pick<IAutoMoviePartPort, "accepts" | "fit">,
+  to: Pick<IAutoMoviePartPort, "accepts" | "fit">,
+  path: readonly (string | number)[],
+  issues: ModelIssues,
+): boolean {
+  const before: number = issues.errors.length;
+  if (from.accepts === "base")
+    issues.tell(
+      "model.assembly",
+      "unsupported",
+      [...path, "from"],
+      `Source port accepts only incoming ("base") connections.`,
+      from.accepts,
+    );
+  if (to.accepts === "support")
+    issues.tell(
+      "model.assembly",
+      "unsupported",
+      [...path, "to"],
+      `Target port accepts only outgoing ("support") connections.`,
+      to.accepts,
+    );
+  if (from.fit === undefined && to.fit === undefined)
+    return issues.errors.length === before;
+  if (from.fit === undefined || to.fit === undefined) {
+    issues.tell(
+      "model.assembly",
+      "reference",
+      path,
+      `Radial fit requires matching specifications on both ports; peer fit is missing.`,
+      from.fit?.spec ?? to.fit?.spec ?? null,
+    );
+    return false;
+  }
+  const sourceFit: IAutoMoviePartPort.IFit = from.fit as IAutoMoviePartPort.IFit;
+  const targetFit: IAutoMoviePartPort.IFit = to.fit as IAutoMoviePartPort.IFit;
+  if (sourceFit.spec !== targetFit.spec) {
+    issues.tell(
+      "model.assembly",
+      "conflict",
+      path,
+      `Mismatched radial fit specification: source "${sourceFit.spec}" against target "${targetFit.spec}".`,
+      targetFit.spec,
+    );
+    return false;
+  }
+  if (sourceFit.radius > 0) {
+    // Valid pilot radius.
+  } else {
+    issues.tell(
+      "model.assembly",
+      "range",
+      [...path, "from", "fit", "radius"],
+      `Expected positive pilot radius in metres; received ${sourceFit.radius} m.`,
+      sourceFit.radius,
+    );
+  }
+  if (targetFit.radius > 0) {
+    // Valid bore radius.
+  } else {
+    issues.tell(
+      "model.assembly",
+      "range",
+      [...path, "to", "fit", "radius"],
+      `Expected positive bore radius in metres; received ${targetFit.radius} m.`,
+      targetFit.radius,
+    );
+  }
+  if (sourceFit.clearance[0] <= sourceFit.clearance[1]) {
+    // Ordered clearance interval.
+  } else {
+    issues.tell(
+      "model.assembly",
+      "range",
+      [...path, "from", "fit", "clearance"],
+      `Source fit clearance interval [${sourceFit.clearance[0]}, ${sourceFit.clearance[1]}] m is unordered.`,
+      sourceFit.clearance[0],
+    );
+  }
+  if (targetFit.clearance[0] <= targetFit.clearance[1]) {
+    // Ordered clearance interval.
+  } else {
+    issues.tell(
+      "model.assembly",
+      "range",
+      [...path, "to", "fit", "clearance"],
+      `Target fit clearance interval [${targetFit.clearance[0]}, ${targetFit.clearance[1]}] m is unordered.`,
+      targetFit.clearance[0],
+    );
+  }
+  if (issues.errors.length !== before) return false;
+  const delta: number = targetFit.radius - sourceFit.radius;
+  const low: number = Math.max(sourceFit.clearance[0], targetFit.clearance[0]);
+  const high: number = Math.min(sourceFit.clearance[1], targetFit.clearance[1]);
+  if (delta >= low && delta <= high) return true;
+  issues.tell(
+    "model.assembly",
+    "range",
+    path,
+    `Radial clearance ${delta} m for "${sourceFit.spec}" lies outside [${low}, ${high}] m.`,
+    delta,
+  );
+  return false;
+}

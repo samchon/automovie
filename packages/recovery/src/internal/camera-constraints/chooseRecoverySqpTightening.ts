@@ -1,8 +1,8 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
-  IAutoMovieRecoverySqpTightening,
   IAutoMovieSimplexAtom,
 } from "@automovie/interface";
+import type { IAutoMovieRecoverySqpTightening } from "../contracts";
 
 /**
  * Choose strict inward margin for selected affine constraints against the

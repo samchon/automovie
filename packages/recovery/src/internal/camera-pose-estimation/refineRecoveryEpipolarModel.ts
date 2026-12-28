@@ -5,7 +5,7 @@ import type {
   IAutoMovieRecoveryCameraPoseSelection,
   IAutoMovieRecoveryCameraResidualsScore,
   IAutoMovieRecoveryEpipolarModelRefinement,
-} from "@automovie/interface";
+} from "../contracts";
 
 import type { IRecoveryLeastSquaresRules } from "../least-squares/IRecoveryLeastSquaresRules";
 import { RECOVERY_LEAST_SQUARES_RULES } from "../least-squares/RECOVERY_LEAST_SQUARES_RULES";

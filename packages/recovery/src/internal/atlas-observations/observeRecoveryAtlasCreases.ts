@@ -4,7 +4,7 @@ import type {
   IAutoMovieRecoveryAtlasObservationInput,
   IAutoMovieRecoveryEventRegion,
   IAutoMovieRecoverySourceComponent,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { measureRecoveryTurnDegrees } from "../mesh-measurement/measureRecoveryTurnDegrees";
 

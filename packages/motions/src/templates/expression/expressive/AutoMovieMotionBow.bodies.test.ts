@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertJoined } from "../../../internal/test/staging/assertJoined";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
@@ -30,10 +31,12 @@ describe("Bowing and curtsying of a person", (): void => {
     }
     const trunk = (second: number): number => lean(played.frame("a", null, second).position, played.frame("a", "chest", second).position);
     assertNear(trunk(1), 35, "trunk lean at low", 4);
-    for (const side of ["left", "right"] as const) {
-      assertNear(distanceOf(played.frame("a", `${side}Sole`, 1.0).position, played.frame("a", `${side}Sole`, 0).position), 0, `${side} sole stays`, 0.01);
+    assertNear(trunk(1.4), 35, "the trunk stays low", 4);
+    for (const side of ["left", "right"] as const) for (const second of [0.3, 1, 1.4, 2]) {
+      assertNear(distanceOf(played.frame("a", `${side}Sole`, second).position, played.frame("a", `${side}Sole`, 0).position), 0, `the ${side} sole stays at ${second}`);
     }
     assertNear(trunk(2), 0, "trunk returns upright at risen", 6);
+    assertJoined(played, "a", [null, "chest"], ["still", "low", "left", "risen"].map((name) => `bows/${name}`));
   });
 
   test("a curtsy sinks over a foot behind, and brings that foot home", (): void => {
@@ -59,5 +62,9 @@ describe("Bowing and curtsying of a person", (): void => {
     const placedToes = low("rightToePads").position;
     assert.ok(placedToes.z < startToes.z - 0.15, "behind foot steps back");
     assertNear(distanceOf(settled("rightToePads").position, startToes), 0, "behind foot returns home", 0.02);
+    // It crosses behind the front foot, which is the left one at +X, and that one stays.
+    assert.ok(placedToes.x > startToes.x + 0.08, "the foot behind crosses over");
+    for (const second of [0.6, 1.1, 1.4, 1.9, 2.6]) assertNear(distanceOf(played.frame("a", "leftSole", second).position, start("leftSole").position), 0, `the front foot stays at ${second}`);
+    assertJoined(played, "a", [null, "rightToePads"], ["still", "placed", "low", "left", "risen", "home", "settled"].map((name) => `curtsies/${name}`));
   });
 });

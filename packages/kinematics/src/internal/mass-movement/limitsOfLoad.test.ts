@@ -7,6 +7,7 @@ import { acceptStaged } from "../test/acceptStaged";
 import { near } from "../test/trial/near";
 import { limitsOfLoad } from "./limitsOfLoad";
 import { measureFlatSupport } from "./measureFlatSupport";
+import { prepareBearingReader } from "./prepareBearingReader";
 
 const at = (x: number, y: number, z: number): Vector => ({ x, y, z });
 const NAMED = { body: "one", part: "trunk" } as const;
@@ -172,6 +173,30 @@ test("a rounded moment at one supporting contact leaves equilibrium open", () =>
   const limits = (y: number) => limitsOfLoad({ force, moment: at(0, y, 1) }, zero, [contact], NAMED);
   assert.deepEqual(limits(-0.3), []);
   assert.deepEqual(limits(-0.25).map(({ field }) => field), ["moment"]);
+});
+
+test("a twist that the rounding of a load can make is none at a single point, and a real one stays", (): void => {
+  const contact = { ...pair(at(0, 1, 0))[0]!, corners: [at(0.1, 0, 0)] };
+  const reader = prepareBearingReader([contact], at(0, -9.81, 0), 1e-6);
+  // The moment of a force through the point about a centre 0.02 m beside its line: (0.1, -1, -0.02) x (-10, 100, 0).
+  const [force, about, plain] = [at(-10, 100, 0), at(0, 1, 0.02), at(2, 0.2, 0)];
+  const told = (twist: number, rounding?: { force: number; moment: number }) => {
+    const load = { force, moment: { ...plain, y: plain.y + twist }, ...(rounding && { rounding }) };
+    return [
+      limitsOfLoad(load, about, [contact], NAMED).map(({ field }) => field),
+      [true, false].map((exact) => acceptStaged(reader.read(load, about, exact))),
+    ] as const;
+  };
+  const rounding = { force: 1e-13, moment: 1e-12 };
+  const [limits, reserves] = told(1e-12, rounding);
+  assert.deepEqual(limits, []);
+  for (const reserve of reserves) near(reserve, 0, 1e-9, "a point bears what goes through it");
+  // Without a bound the same twist counts, and one of 1 N m counts beside any.
+  for (const [twist, bound] of [[1e-12, undefined], [1, rounding]] as const) {
+    const [passed, missed] = told(twist, bound);
+    assert.deepEqual(passed, ["moment"]);
+    assert.deepEqual(missed, [-Infinity, -Infinity]);
+  }
 });
 
 test("parallel supports on different planes defer the moment to the contact solve", () => {

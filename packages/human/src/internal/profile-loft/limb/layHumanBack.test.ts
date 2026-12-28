@@ -1,10 +1,14 @@
 import { AutoMovieGeometryIllinois, AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
+import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { frameHumanLimb } from "./frameHumanLimb";
 import { layHumanBack } from "./layHumanBack";
+import { layHumanTrunk } from "./layHumanTrunk";
 
 /** An upright spine, so that a place is a height. */
 const HEIGHT: number = 500;
@@ -117,5 +121,42 @@ describe("layHumanBack", (): void => {
   test("has no place below the waist and none over cervicale", (): void => {
     const back: (place: number) => number | undefined = lay(TAPE);
     assert.deepEqual([(WAIST - 5) / HEIGHT, (NAPE[1] + 5) / HEIGHT].map(back), [undefined, undefined]);
+  });
+
+  test("intersects each section plane in closed form with one frame read per place", (): void => {
+    let frameReads: number = 0;
+    const raw = frameHumanLimb([[0, 0, 0], [0, 250, 15], [0, HEIGHT, 0]], [0, 0, 1]);
+    const counted = Object.assign((place: number) => {
+      ++frameReads;
+      return raw(place);
+    }, {
+      ahead: (point: AutoMovieVector3Tuple, place: number): number => {
+        ++frameReads;
+        return raw.ahead(point, place);
+      },
+    });
+    const back = layHumanBack(counted, WAIST, NAPE, { sex: "male", backNeckToWaist: TAPE, waistHeight: WAIST });
+    frameReads = 0;
+    const samples: number[] = [0.5, 0.75, 1.25, 1.75].map((place) => back(place)!);
+    // Closed-form quadratic intersection calls frame(place) once per queried place (4 reads), vs Illinois root (20+ reads).
+    assert.equal(frameReads, 4);
+    assert.ok(samples.every((z) => z < 0 && z > -200), `${samples.join(", ")}`);
+  });
+
+  test("solves the back arc once per trunk across neck laying and trunk guidance", (): void => {
+    const base: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(HUMAN_TEST_PEOPLE.averageMan.params);
+    const joints = humanCanonicalJointsOf(HUMAN_TEST_PEOPLE.averageMan.params);
+    let backReads: number = 0;
+    const counted: IAutoMovieHumanBodyMeasures = {
+      ...base,
+      get backNeckToWaist(): number {
+        ++backReads;
+        return base.backNeckToWaist;
+      },
+    };
+    const trunk = layHumanTrunk(joints, counted);
+    assert.ok(trunk.tube.at(2, -90)[2] < 0);
+    // Solving the back arc once in layHumanTrunk and sharing it across layHumanNeckBase and guideHumanTrunk reads backNeckToWaist once.
+    assert.equal(backReads, 1);
   });
 });

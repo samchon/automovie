@@ -4,8 +4,6 @@ import type {
   IAutoMovieStagingAddress,
 } from "@automovie/interface";
 
-import { addressKey } from "../staging-reading/addressKey";
-
 /**
  * Read when each of some groups begins and ends in a finished motion, or `null` where nothing of it happened.
  *
@@ -23,36 +21,39 @@ export function readGroupTimings(
   { instants, events }: Pick<IAutoMovieStagedMotion, "instants" | "events">,
   groups: readonly IAutoMovieStagingAddress[],
 ): readonly (IAutoMovieMotionInterval | null)[] {
+  if (groups.length === 0) return [];
   const read: readonly IRead[] = groups.map(() => ({
     first: Infinity,
     last: -Infinity,
   }));
-  const numbers: ReadonlyMap<string, number> = new Map(
-    groups.map((group, number) => [addressKey(group), number]),
-  );
-  /** The groups around an occurrence. Any number of its passes can lie outside of one. */
-  const around = (
-    { path, passes }: IAutoMovieStagingAddress,
-  ): readonly number[] => {
-    const found: number[] = [];
-    for (let length: number = 1; length < path.length; ++length)
-      for (
-        let cycles: number = 0;
-        cycles <= Math.min(length, passes.length);
-        ++cycles
-      ) {
-        const number: number | undefined = numbers.get(
-          addressKey({
-            path: path.slice(0, length),
-            passes: passes.slice(0, cycles),
-          }),
-        );
-        if (number !== undefined) found.push(number);
+  const root: IPathNode = { children: new Map(), passes: null };
+  for (let number: number = 0; number < groups.length; ++number) {
+    const { path, passes } = groups[number]!;
+    let node: IPathNode = root;
+    for (let i: number = 0; i < path.length; ++i) {
+      const part: string = path[i]!;
+      let next: IPathNode | undefined = node.children.get(part);
+      if (next === undefined) {
+        next = { children: new Map(), passes: null };
+        node.children.set(part, next);
       }
-    return found;
-  };
+      node = next;
+    }
+    let passNode: IPassNode =
+      node.passes ?? (node.passes = { children: new Map(), group: -1 });
+    for (let i: number = 0; i < passes.length; ++i) {
+      const pass: number = passes[i]!;
+      let next: IPassNode | undefined = passNode.children.get(pass);
+      if (next === undefined) {
+        next = { children: new Map(), group: -1 };
+        passNode.children.set(pass, next);
+      }
+      passNode = next;
+    }
+    passNode.group = number;
+  }
 
-  for (const { statement, kind, second } of events) {
+  for (const { statement: { path, passes }, kind, second } of events) {
     if (
       kind !== "begin" &&
       kind !== "end" &&
@@ -60,19 +61,39 @@ export function readGroupTimings(
       kind !== "impact"
     )
       continue;
-    for (const number of around(statement)) {
-      const own: IRead = read[number]!;
-      if (kind !== "end") own.first = Math.min(own.first, second);
-      if (kind !== "begin") own.last = Math.max(own.last, second);
+    let node: IPathNode | undefined = root;
+    const limit: number = path.length - 1;
+    for (let length: number = 1; length <= limit; ++length) {
+      node = node.children.get(path[length - 1]!);
+      if (node === undefined) break;
+      let passNode: IPassNode | undefined = node.passes ?? undefined;
+      if (passNode === undefined) continue;
+      const maxCycles: number = Math.min(length, passes.length);
+      for (let cycles: number = 0; cycles <= maxCycles; ++cycles) {
+        if (passNode.group !== -1) {
+          const own: IRead = read[passNode.group]!;
+          if (kind !== "end" && second < own.first) own.first = second;
+          if (kind !== "begin" && second > own.last) own.last = second;
+        }
+        if (cycles === maxCycles) break;
+        passNode = passNode.children.get(passes[cycles]!);
+        if (passNode === undefined) break;
+      }
     }
   }
   for (const { statement: { path, passes }, second } of instants) {
     const name: string | undefined = path.at(-1);
     if (second === null || (name !== "begin" && name !== "end")) continue;
-    const number: number | undefined = numbers.get(
-      addressKey({ path: path.slice(0, -1), passes }),
-    );
-    if (number !== undefined) read[number]![name] = second;
+    let node: IPathNode | undefined = root;
+    for (let i: number = 0; i < path.length - 1; ++i) {
+      node = node.children.get(path[i]!);
+      if (node === undefined) break;
+    }
+    let passNode: IPassNode | undefined = node?.passes ?? undefined;
+    for (let i: number = 0; passNode !== undefined && i < passes.length; ++i)
+      passNode = passNode.children.get(passes[i]!);
+    if (passNode !== undefined && passNode.group !== -1)
+      read[passNode.group]![name] = second;
   }
   return read.map(({ begin, end, first, last }) => {
     const start: number | null = begin ?? (first < Infinity ? first : null);
@@ -80,6 +101,16 @@ export function readGroupTimings(
     const known: number | null = start ?? stop;
     return known === null ? null : { start: known, end: stop ?? known };
   });
+}
+
+interface IPathNode {
+  readonly children: Map<string, IPathNode>;
+  passes: IPassNode | null;
+}
+
+interface IPassNode {
+  readonly children: Map<number, IPassNode>;
+  group: number;
 }
 
 /** What the motion says about one group so far. */

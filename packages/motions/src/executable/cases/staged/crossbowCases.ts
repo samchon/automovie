@@ -34,6 +34,7 @@ import { inHand } from "./inHand";
 import { jointKept } from "./jointKept";
 import { limbs } from "./limbs";
 import { metBy } from "./metBy";
+import { partModel } from "./partModel";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { standsUntil } from "./standsUntil";
@@ -177,7 +178,7 @@ function atShoulder(): IAutoMovieFrameReference {
 /** Two narrow boxes that bear the stock beside the person, and the crossbow on them. */
 function trestle(): readonly IPlacedModel[] {
   return [0.12, 0.72].map((z, index) => placeModel({
-    declaration: AutoMovieArchetypePlyoBox.create({ location: here(), id: `rest${index}`, height: 0.88, width: 0.16, depth: 0.06, mass: 4 }), at: { x: RESTS.x, y: 0, z: RESTS.z + z }, fixed: true,
+    declaration: partModel(`rest${index}`, AutoMovieArchetypePlyoBox.part({ height: 0.88, width: 0.16, depth: 0.06, massKg: 4 })), at: { x: RESTS.x, y: 0, z: RESTS.z + z }, fixed: true,
   }));
 }
 function liesReady(): IAutoMovieStagingStatement {
@@ -185,10 +186,10 @@ function liesReady(): IAutoMovieStagingStatement {
 }
 
 function crossbow(spanning: "cranequin" | "stirrup", values: readonly IAutoMovieStagingValue[]): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeBow.create({ kind: "crossbow", location: here(), id: "crossbow", spanning, triggerTravel: TRIGGER }, 1), values);
+  return inHand.loose(partModel("crossbow", AutoMovieArchetypeBow.part({ kind: "crossbow", spanning })), values);
 }
 function bolt(): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeProjectile.create({ location: here(), id: "bolt", kind: "bolt", model: "nmm11461", headWidth: 0.018, mass: 0.065, pinch: 0.03 }, 1));
+  return inHand.loose(partModel("bolt", AutoMovieArchetypeProjectile.part({ kind: "bolt", model: "nmm11461", headWidth: 0.018, kg: 0.065, pinch: 0.03 })));
 }
 
 const BUTT = onPart("crossbow", "butt");

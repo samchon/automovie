@@ -1,12 +1,12 @@
 # CLI
 
-`automovie` installs the scaffold, prints its version and forwards production commands to the production's `@automovie/host`, which declares and runs them. Name no production command, option or default in this package.
+`automovie` installs the scaffold, prints its version and forwards production commands to the production's `@automovie/host`, which declares and runs them. Name no production command, option or default in `src/`, and check every command and option named by `scaffold/` scripts and instructions against `@automovie/host`'s [command table](../host/src/internal/command/HOST_COMMANDS.ts).
 
 | Task | Skill |
 | --- | --- |
 | Generate, install, reinstall or verify a production or workspace | [Scaffold](.agents/skills/scaffold/SKILL.md) |
 | Decide where a rule for productions lives and keep installed guidance resolvable | [Installed guidance](.agents/skills/guidance/SKILL.md) |
-| Verify launcher, scaffold and lint contract clauses | [Contracts](.agents/skills/contracts/clauses.md) |
+| Write or change a public function, type or lint constant, or its evidence statement | [Contracts](.agents/skills/contracts/SKILL.md) |
 
 Ship only what serves every production. Never ship an instruction, setting or helper that works around a failure or lists the cases that pass. Repair the failure in the package that owns it.
 

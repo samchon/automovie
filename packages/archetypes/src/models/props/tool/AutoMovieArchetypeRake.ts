@@ -2,6 +2,9 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -12,6 +15,7 @@ import { RAKE_FORMS } from "../../../internal/hand-tool-geometry/RAKE_FORMS";
 import { RAKE_UNITS } from "../../../internal/hand-tool-geometry/RAKE_UNITS";
 import { createRakeArchetype } from "../../../internal/hand-tool-geometry/createRakeArchetype";
 import { detailRake } from "../../../internal/hand-tool-geometry/detailRake";
+import { declareRakePart } from "../../../internal/tool-parts/declareRakePart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a garden rake or a hoe. */
@@ -196,4 +200,41 @@ export namespace AutoMovieArchetypeRake {
     rake: { length: 1.6, width: 0.5, mass: 1.1 },
     hoe: { length: 1.4, width: 0.16, mass: 1 },
   } as const;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /**
+   * Kind, sizes, handle and mass of a rake or a hoe. Absent sizes are those of
+   * {@link REFERENCE} or estimates, and only a hoe reads `bladeHeight`.
+   */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** The kind; a rake when absent. */
+    readonly kind?: Kind;
+
+    /**
+     * A handle in place of its own. Its port `base` meets the top of the head with `+Y` up
+     * the handle, and it has the site `grip`.
+     */
+    readonly handle?: IAutoMoviePart | IAutoMoviePartUse;
+
+    /**
+     * Mass of the whole tool, kilograms. When absent, the reference tool has the mass of
+     * {@link REFERENCE} and any other one weighs by its matter.
+     */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare a rake or a hoe standing on its head with the handle up `+Y`.
+   *
+   * Its port `base` is at the origin. It has the sites `face` and `grip`, as
+   * {@link Affordance} describes them.
+   *
+   * @param params What differs from the reference tool of its kind.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareRakePart(params, REFERENCE);
+  }
 }

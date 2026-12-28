@@ -1,6 +1,7 @@
 import type {
   AutoMovieCompilerSide,
   IAutoMovieStagedLoose,
+  IAutoMovieStagedLooseMemory,
   IAutoMovieStagedSampleBody,
 } from "@automovie/interface";
 
@@ -33,7 +34,12 @@ export function sampleBodies(
       : { places: new Float32Array(0), speeds: velocities && new Float32Array(0) }));
     // A block keeps both for its end alone, so between two steps nobody can go on with them.
     const ends: readonly (IAutoMovieStagedLoose | null)[] = spans.map((span) => (span && played.second === span.block.interval.end ? span.block : null));
-    const memory: readonly (Float64Array | null)[] = ends.map((block) => block?.memory?.slice() ?? null);
+    const memory: readonly (IAutoMovieStagedLooseMemory | null)[] = ends.map(
+      (block) =>
+        block?.memory === undefined
+          ? null
+          : { format: block.memory.format, data: block.memory.data.slice() },
+    );
     const rest: readonly (Float64Array | null)[] = ends.map((block) => block?.rest?.slice() ?? null);
     const parted: readonly number[] = section.partedLinks[number]!;
     const opened: readonly number[] = section.opened[number]!;

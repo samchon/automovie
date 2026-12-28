@@ -30,14 +30,13 @@ export function checkStatement(
 ): void {
   const { report } = reading;
   const { frames, coordinates } = parts;
-  mapStatement(statement, segments, (
+  mapStatement.walk(statement, segments, (
     { field: { type }, value, segments: place, owners },
-  ): unknown => {
+  ): void => {
     if (type === "directions")
       checkHold(report, place, value as AutoMovieResolvedNumbers<IAutoMovieDirections>, statement.type === "relation");
     if (type === "bounds")
       checkBounds(reading, place, value as object, owners[owners.length - 1]!);
-    return value;
   });
   switch (statement.type) {
     case "instant":
@@ -88,20 +87,9 @@ export function checkStatement(
         Reading.DIRECTION_NAMES.every((name): boolean => statement.hold?.[name]?.type === "open")
       )
         conflict(["hold"], "One direction that is not open", "All directions are open, so nothing holds.", "Hold one, or remove the relation.");
-      for (const side of ["begin", "end"] as const)
-        if (
-          statement[side]?.speed !== undefined &&
-          statement[side]?.speedTolerance === undefined
-        )
-          assume([side, "speedTolerance"], "The greatest error of the speed", "A speed is stated without its error.", statement[side]!.speed);
-      if (statement.end?.approach !== undefined)
-        Reading.addFinding(report, {
-          kind: "conflict", segments: [...segments, "end", "approach"], expected: "No approach at an end", reason: "Nothing comes to a relation that ends.", fix: "State it at the begin.",
-          remedy: { at: [...segments, "end", "approach"] },
-        });
-      checkOwn(
-        ["begin", "approach"],
-        statement.begin?.approach as IAutoMovieStagingApproach | undefined,
+      checkEdges([], statement);
+      statement.except?.forEach((one, index: number): void =>
+        checkEdges(["except", index], one),
       );
       break;
     }
@@ -299,6 +287,29 @@ export function checkStatement(
       break;
     case "release":
       break;
+  }
+
+  /** Test how a relation begins and ends, or how it does around one of its exclusions. */
+  function checkEdges(
+    place: Reading.ReadingPath,
+    edges: Pick<Extract<PlainStatement, { readonly type: "relation" }>, "begin" | "end">,
+  ): void {
+    for (const side of ["begin", "end"] as const)
+      if (
+        edges[side]?.speed !== undefined &&
+        edges[side]?.speedTolerance === undefined
+      )
+        assume([...place, side, "speedTolerance"], "The greatest error of the speed", "A speed is stated without its error.", edges[side]!.speed);
+    const at: Reading.ReadingPath = [...segments, ...place, "end", "approach"];
+    if (edges.end?.approach !== undefined)
+      Reading.addFinding(report, {
+        kind: "conflict", segments: at, expected: "No approach at an end", reason: "Nothing comes to a relation that ends.", fix: "State it at the begin.",
+        remedy: { at },
+      });
+    checkOwn(
+      [...place, "begin", "approach"],
+      edges.begin?.approach as IAutoMovieStagingApproach | undefined,
+    );
   }
 
   function checkOwn(

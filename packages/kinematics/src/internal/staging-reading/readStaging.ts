@@ -26,12 +26,14 @@ import { choiceMoment } from "./choiceMoment";
 import { coordinateTracks } from "./coordinateTracks";
 import { countPasses } from "./countPasses";
 import { createReading } from "./createReading";
+import { endMoment } from "./endMoment";
 import { findMoment } from "./findMoment";
 import { findStop } from "./findStop";
 import { indexChanges } from "./indexChanges";
 import { listNodes } from "./listNodes";
 import { listStagingRemedies } from "./listStagingRemedies";
 import { listStatements } from "./listStatements";
+import { partRelations } from "./partRelations";
 import { prepareBounds } from "./prepareBounds";
 import { readBody } from "./readBody";
 import { readChoices } from "./readChoices";
@@ -117,6 +119,7 @@ function readText(
     );
     checkMaterials(reading);
     listStatements(reading, staging.statements, ["statements"]);
+    partRelations(reading);
     const statements: readonly IAutoMovieResolvedStatement[] = readEntries(
       reading,
     );
@@ -145,12 +148,7 @@ function readText(
     );
     const end: number = staging.end === undefined
       ? 1
-      : findMoment(
-          reading,
-          { scope: reading.top, phase: 0, address: { path: [], passes: [] } },
-          staging.end,
-          ["end"],
-        );
+      : endMoment(reading, staging.end);
     boundWays(reading);
     boundTracks(reading);
     const choices: readonly IReadingChoice[] = readChoices(reading);
@@ -238,7 +236,8 @@ function writeCycle(
   reading: IReading,
   entry: IReadingEntry,
 ): IAutoMovieResolvedCycle {
-  const { address, cycle, inside, node, segments } = entry;
+  const { address, cycle, node, segments } = entry;
+  const passes: number = cycle!.passes.length;
   const from: number = findMoment(
     reading,
     entry,
@@ -248,7 +247,7 @@ function writeCycle(
   return {
     address,
     until: findStop(reading, entry),
-    passes: inside.length,
-    begins: Int32Array.from([from, ...cycle!.begins.slice(0, inside.length)]),
+    passes,
+    begins: Int32Array.from([from, ...cycle!.begins.slice(0, passes)]),
   };
 }

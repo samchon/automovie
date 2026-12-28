@@ -13,14 +13,14 @@ export function weighGarmentVertices(
 ): Float64Array {
   const areas: Float64Array = new Float64Array(flat.length);
   for (let i: number = 0; i < indices.length; i += 3) {
-    const corners: readonly number[] = indices.slice(i, i + 3);
-    const stack: number = plies
-      ? corners.reduce((sum, draw) => sum + plies[draw]!, 0) / 3
-      : 1;
-    const share: number = (stack *
-      planarCross(flat[corners[0]!]!, flat[corners[1]!]!, flat[corners[2]!]!)) /
-      6;
-    for (const draw of corners) areas[draw]! += share;
+    const a: number = indices[i]!;
+    const b: number = indices[i + 1]!;
+    const c: number = indices[i + 2]!;
+    const stack: number = plies ? (plies[a]! + plies[b]! + plies[c]!) / 3 : 1;
+    const share: number = (stack * planarCross(flat[a]!, flat[b]!, flat[c]!)) / 6;
+    areas[a]! += share;
+    areas[b]! += share;
+    areas[c]! += share;
   }
   return areas;
 }

@@ -18,6 +18,7 @@ export function listLooseReads(
   { staging }: Pick<ITimed, "staging">,
 ): readonly ILooseRead[] {
   const reads: ILooseRead[] = [];
+  const byBodySite: Map<number, Map<number, number[]>> = new Map();
   for (const resolved of staging.statements) {
     const speeds: IBaseRead.ISpeeds = speedsAsked(resolved);
     const walk = (frame: IAutoMovieResolvedFrame): void => {
@@ -26,13 +27,34 @@ export function listLooseReads(
         return;
       }
       if (frame.type !== "loose") return;
-      const index: number = reads.findIndex((one) =>
-        isSameFrame(one.frame, frame),
-      );
-      if (index === -1)
+      let bySite: Map<number, number[]> | undefined = byBodySite.get(frame.body);
+      let bucket: number[] | undefined = bySite?.get(frame.site);
+      let index: number = -1;
+      if (bucket !== undefined) {
+        for (let i: number = 0; i < bucket.length; ++i) {
+          const candidate: number = bucket[i]!;
+          if (isSameFrame(reads[candidate]!.frame, frame)) {
+            index = candidate;
+            break;
+          }
+        }
+      }
+      if (index === -1) {
+        const nextIndex: number = reads.length;
         reads.push({ frame, segments: locateStatement(staging.staging.statements, resolved.address), speeds });
-      else reads[index] =
-        { ...reads[index]!, speeds: speedsAsked.both(reads[index]!.speeds, speeds) };
+        if (bySite === undefined) {
+          bySite = new Map();
+          byBodySite.set(frame.body, bySite);
+        }
+        if (bucket === undefined) {
+          bucket = [];
+          bySite.set(frame.site, bucket);
+        }
+        bucket.push(nextIndex);
+      } else {
+        reads[index] =
+          { ...reads[index]!, speeds: speedsAsked.both(reads[index]!.speeds, speeds) };
+      }
     };
     resolved.frames.forEach(walk);
   }

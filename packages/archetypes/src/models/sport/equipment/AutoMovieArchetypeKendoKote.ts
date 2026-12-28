@@ -3,14 +3,18 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSqueeze,
+  IAutoMoviePartAssembly,
+  IAutoMovieRigMaterial,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
-import{ KENDO_KOTE_REFERENCE } from "../../../internal/sport-implements/KENDO_KOTE_REFERENCE";
+import { KENDO_KOTE_REFERENCE } from "../../../internal/sport-implements/KENDO_KOTE_REFERENCE";
 import { KENDO_KOTE_UNITS } from "../../../internal/sport-implements/KENDO_KOTE_UNITS";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
 import { createKendoKote } from "../../../internal/sport-implements/createKendoKote";
+import { declareKendoKotePart } from "../../../internal/sport-parts/declareKendoKotePart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** The kote, the padded gauntlet of kendo armour, which bends at the wrist. */
@@ -135,5 +139,19 @@ export namespace AutoMovieArchetypeKendoKote {
 
     /** The model's id, unique in a scene; `kendoKote` when absent. */
     id?: string;
+  }
+
+  /** A kendo kote gauntlet as one part, metres, degrees and kilograms. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    readonly hand?: "left" | "right";
+    readonly massKg?: PartMeasure;
+    readonly pressed?: IAutoMovieRigMaterial.IPressed;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /** Declare a kendo gauntlet as one part exposing `wear`, `kote` and `wrist`. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareKendoKotePart(params);
   }
 }

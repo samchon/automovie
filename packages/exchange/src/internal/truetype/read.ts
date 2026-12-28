@@ -72,7 +72,7 @@ export function read(
     const outline: IGlyphOutline | null = takePart(
       props.findings,
       (): IGlyphOutline | null => start(glyph),
-      { points: [], ends: [], depth: 0 },
+      { points: [], ends: [], depth: 0, origin: 0 },
       "The glyph was read as empty.",
     );
     if (outline !== null) props.outlines.set(glyph, outline);
@@ -92,7 +92,7 @@ export function read(
         `glyf[${glyph}]`,
         `The loca table places the glyph from byte ${from} to ${to} of the ${formatCount(props.glyf.length, "byte")} of outlines.`,
       );
-    if (to === from) return { points: [], ends: [], depth: 0 };
+    if (to === from) return { points: [], ends: [], depth: 0, origin: 0 };
     if (to > props.glyf.length)
       tell(
         glyph,
@@ -105,12 +105,15 @@ export function read(
       glyph,
     };
     const count: number = at(span, offset, 2, "i16");
-    if (count >= 0) return simple(span, offset + 10, count);
+    const bearing: number | null = props.bearing(glyph);
+    const origin: number =
+      bearing === null ? 0 : at(span, offset + 2, 2, "i16") - bearing;
+    if (count >= 0) return simple(span, offset + 10, count, origin);
     stack.push({
       glyph,
       components: components(span, offset + 10),
       next: 0,
-      outline: { points: [], ends: [], depth: 0 },
+      outline: { points: [], ends: [], depth: 0, origin },
     });
     open.add(glyph);
     return null;

@@ -10,11 +10,13 @@
 
 The release time, the recovery and the grip are the author's, and no flight is computed here.
 
+`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionPropActs.test.ts` plays `release` at `0` and `2` m/s with `opens: null`, opening members (`opens`), and stated `stance` through the SDK.
+`AutoMovieMotionPropActs.test.ts` plays `release` at `0` and `2` m/s with `opens: null`, opening members (`opens`), and stated `stance` through the SDK. `AutoMovieMotionPropActs.manner.test.ts` plays `release` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required free-fall motion met.
 
 - satisfied: true
 
@@ -30,10 +32,12 @@ The release time, the recovery and the grip are the author's, and no flight is c
 
 Handles, load way, steps and times are inputs and no force is computed for a moving load.
 
+`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionPropActs.test.ts` plays `pushPull` for pressing and travelling loads with stated `stance`, single and multiple `handles`, and `returns` after a travelling load through the SDK.
+`AutoMovieMotionPropActs.test.ts` plays `pushPull` for pressing and travelling loads with stated `stance`, single and multiple `handles`, and `returns` after a travelling load through the SDK. `AutoMovieMotionPropActs.manner.test.ts` plays `pushPull` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required press contact and return met.
 
 - satisfied: true

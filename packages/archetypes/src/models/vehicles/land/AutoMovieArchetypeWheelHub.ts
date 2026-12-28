@@ -1,5 +1,9 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+} from "@automovie/interface";
 
+import { declareServiceHubPart } from "../../../internal/part-templates/wheel-service/declareServiceHubPart";
 import { createWheelServiceHub } from "../../../internal/wheel-service/createWheelServiceHub";
 import type { AutoMovieArchetypeWheelService } from "./AutoMovieArchetypeWheelService";
 
@@ -39,4 +43,12 @@ export namespace AutoMovieArchetypeWheelHub {
 
   /** Reference hub mass in kilograms. */
   export const REFERENCE = { mass: 12 } as const;
+
+  /** Sizes, mass and high-detail forms that differ from the reference. */
+  export type IPartParams = AutoMovieArchetypeWheelService.IPartParams;
+
+  /** The same hub as a part, whose ports `mount` and `fastenerMount` turn with `spin`. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareServiceHubPart(params);
+  }
 }

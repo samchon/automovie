@@ -23,29 +23,39 @@ export function prepareWaySearch(
 ): { readonly search: IWaySearch; readonly errors: readonly IFinding[] } {
   const { bodies, freedoms, stages } = props;
   const errors: IFinding[] = [];
-  const slack: number = Number.isFinite(props.slack) && props.slack > 0
-    ? props.slack
-    : SLACK;
+  const slack: number = props.slack > 0 ? props.slack : SLACK;
   if (slack !== props.slack)
-    refuse("range", ["slack"], props.slack, "A finite length above 0", `The slack is ${props.slack}. ${SLACK} m is taken.`, "Give a finite slack above 0.");
+    refuse("range", ["slack"], props.slack, "A length above 0", `The slack is ${props.slack}. ${SLACK} m is taken.`, "Give a slack above 0.");
   const ease: Float64Array = Float64Array.from(freedoms, ({ cost }, k) => {
-    if (Number.isFinite(cost) && cost > 0) return 1 / cost;
+    if (cost > 0) return 1 / cost;
     refuse(
       "range",
       ["freedoms", k, "cost"],
       cost,
-      "A finite number above 0",
+      "A number above 0",
       `Freedom ${k} costs ${cost}, so nothing says how far it goes. It costs 1 here.`,
-      "Give a finite cost above 0.",
+      "Give a cost above 0.",
     );
     return 1;
   });
 
-  const places: Float64Array = new Float64Array(7 * bodies.links.length);
+  const stride: number = 7 * bodies.links.length;
+  const places: Float64Array = new Float64Array(stride);
   const none: Float64Array = new Float64Array(freedoms.length);
-  const seconds: readonly number[] = [...new Set(props.seconds)].sort((a, b) => a - b).filter(
-    (second) => props.pose(second, none, places),
-  );
+  const uniqueSeconds: readonly number[] = [...new Set(props.seconds)].sort((a, b) => a - b);
+  const validSeconds: number[] = [];
+  const declaredChunks: Float64Array[] = [];
+  for (let i: number = 0; i < uniqueSeconds.length; ++i) {
+    const second: number = uniqueSeconds[i]!;
+    if (props.pose(second, none, places)) {
+      validSeconds.push(second);
+      declaredChunks.push(places.slice());
+    }
+  }
+  const seconds: readonly number[] = validSeconds;
+  const declaredPlaces: Float64Array = new Float64Array(seconds.length * stride);
+  for (let i: number = 0; i < declaredChunks.length; ++i)
+    declaredPlaces.set(declaredChunks[i]!, i * stride);
   if (seconds.length < 2)
     refuse("range", ["seconds"], seconds.length, "Two seconds at which the declared way has a pose", `The declared way has a pose at ${seconds.length} of the ${props.seconds.length} seconds, which leaves no time to leave it.`, "Give a time in which all bodies stand somewhere.");
 
@@ -108,6 +118,7 @@ export function prepareWaySearch(
     ease,
     slack,
     places,
+    declaredPlaces,
     work: workspace(),
   };
   return { search, errors };

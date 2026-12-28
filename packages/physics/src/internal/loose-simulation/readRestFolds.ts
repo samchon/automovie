@@ -19,22 +19,32 @@ export function readRestFolds(
   { id, triangles, folds = [] }: Pick<IAutoMovieRigLooseSheet, "id" | "triangles" | "folds">,
 ): (a: number, b: number) => number | null {
   if (folds.length === 0) return () => null;
-  const met: Map<string, number> = new Map();
+  let maxPoint: number = 0;
+  for (let at: number = 0; at < triangles.length; ++at)
+    if (triangles[at]! > maxPoint) maxPoint = triangles[at]!;
+  for (const { edges } of folds)
+    for (let at: number = 0; at < edges.length; ++at)
+      if (edges[at]! > maxPoint) maxPoint = edges[at]!;
+  const stride: number = maxPoint + 1;
+  const keyOf = (a: number, b: number): number =>
+    a < b ? a * stride + b : b * stride + a;
+  const met: Map<number, number> = new Map();
   for (let at: number = 0; at < triangles.length; ++at) {
-    const key: string = keyOf(
-      triangles[at],
-      triangles[at % 3 === 2 ? at - 2 : at + 1],
+    const key: number = keyOf(
+      triangles[at]!,
+      triangles[at % 3 === 2 ? at - 2 : at + 1]!,
     );
     met.set(key, (met.get(key) ?? 0) + 1);
   }
-  const angles: Map<string, number> = new Map();
+  const angles: Map<number, number> = new Map();
   for (const { edges, degrees } of folds) {
     const kept: number = Math.max(-180, Math.min(180, degrees));
     if (kept !== degrees)
       report.tell("range", [body, loose!, kept], "an angle from -180 to 180 degrees", `A fold of sheet "${id}" of body ${body} states ${degrees} degrees. ${kept} are taken, since cloth does not turn through itself.`, "State an angle of at most half a turn.");
     for (let at: number = 0; at + 1 < edges.length; at += 2) {
-      const [a, b]: [number, number] = [edges[at], edges[at + 1]];
-      const key: string = keyOf(a, b);
+      const a: number = edges[at]!;
+      const b: number = edges[at + 1]!;
+      const key: number = keyOf(a, b);
       if ((met.get(key) ?? 0) < 2) {
         report.tell(
           "reference",
@@ -56,13 +66,11 @@ export function readRestFolds(
     const ends: Set<number> = new Set();
     for (const point of [a, b])
       for (let from: number = 3 * point; from < 3 * point + 3; ++from)
-        if (weights[from] !== 0) ends.add(points[from]);
+        if (weights[from] !== 0) ends.add(points[from]!);
     if (ends.size !== 2) return null;
-    const [first, second]: readonly number[] = [...ends];
+    const iter = ends.values();
+    const first: number = iter.next().value!;
+    const second: number = iter.next().value!;
     return angles.get(keyOf(first, second)) ?? null;
   };
-}
-
-function keyOf(a: number, b: number): string {
-  return `${Math.min(a, b)}/${Math.max(a, b)}`;
 }

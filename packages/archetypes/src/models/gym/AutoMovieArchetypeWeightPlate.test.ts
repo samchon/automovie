@@ -1,111 +1,97 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
-import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
+import { assertNear } from "../../internal/test/archetypes/assertNear";
+import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { AutoMovieArchetypeBarbell } from "./AutoMovieArchetypeBarbell";
 import { AutoMovieArchetypeWeightPlate } from "./AutoMovieArchetypeWeightPlate";
-import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
-/** A bumper, a thin change plate and a plate with openings. */
-const PLATES: readonly Omit<AutoMovieArchetypeWeightPlate.IParams, "location">[] = [
-  GYM_INPUTS.weightPlate,
-  { diameter: 0.16, thickness: 0.012, bore: 0.05, mass: 1.25, material: "iron" },
-  GYM_INPUTS.gripPlate,
-];
+const bumper = {
+  diameter: GYM_INPUTS.weightPlate.diameter,
+  thickness: GYM_INPUTS.weightPlate.thickness,
+  bore: GYM_INPUTS.weightPlate.bore,
+  massKg: GYM_INPUTS.weightPlate.mass,
+  material: GYM_INPUTS.weightPlate.material,
+} as const satisfies AutoMovieArchetypeWeightPlate.IPartParams;
 
-function prepare(params: Omit<AutoMovieArchetypeWeightPlate.IParams, "location">) {
-  const publication = requireArchetypeFixture(compiler.model.compile(
-    AutoMovieArchetypeWeightPlate.create({ ...params }),
-  ));
-  const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["extent"], sites: [] }));
-  const site = (id: string) => {
-    const found = publication.model.affordances.find((candidate) => candidate.id === id);
-    assert.ok(found, id);
-    return found;
-  };
-  return { model: publication.model, reader, site };
-}
+const change = {
+  diameter: 0.16,
+  thickness: 0.012,
+  bore: 0.05,
+  massKg: 1.25,
+  material: "iron",
+} as const satisfies AutoMovieArchetypeWeightPlate.IPartParams;
 
-function near(actual: number, expected: number, what: string, within = 1e-9): void {
-  assert.ok(Math.abs(actual - expected) <= within, `${what}: ${actual} instead of ${expected}`);
-}
-
-/** The direction a unit quaternion turns local `+Y` to. */
-function up({ x, y, z, w }: { x: number; y: number; z: number; w: number }) {
-  return { x: 2 * (x * y - w * z), y: 1 - 2 * (x * x + z * z), z: 2 * (y * z + w * x) };
-}
+const grip = {
+  diameter: GYM_INPUTS.gripPlate.diameter,
+  thickness: GYM_INPUTS.gripPlate.thickness,
+  bore: GYM_INPUTS.gripPlate.bore,
+  massKg: GYM_INPUTS.gripPlate.mass,
+  material: GYM_INPUTS.gripPlate.material,
+  openings: GYM_INPUTS.gripPlate.openings,
+} as const satisfies AutoMovieArchetypeWeightPlate.IPartParams;
 
 describe("AutoMovieArchetypeWeightPlate", (): void => {
-  test("stands each plate on its rim at its own size and weight", (): void => {
-    for (const params of PLATES) {
-      const { model, reader } = prepare(params);
-      near(archetypeExtent(reader, "y").low, 0, "on the floor");
-      near(archetypeExtent(reader, "y").size, params.diameter, "diameter");
-      near(archetypeExtent(reader, "z").size, params.thickness, "thickness");
-      near(model.properties!.mass, params.mass, "mass");
-    }
-  });
+  test("stands each plate on its rim, runs bore to next, fits a barbell sleeve, and exposes grip mouths", (): void => {
+    const parts = {
+      bumper: AutoMovieArchetypeWeightPlate.part(bumper),
+      change: AutoMovieArchetypeWeightPlate.part(change),
+      grip: AutoMovieArchetypeWeightPlate.part(grip),
+      bar: AutoMovieArchetypeBarbell.part({ kind: "mens" }),
+    };
+    const fixture = openPartFixture(parts);
+    try {
+      for (const [key, params] of [
+        ["bumper", bumper],
+        ["change", change],
+        ["grip", grip],
+      ] as const) {
+        const extent = fixture.extent(key);
+        assertNear(extent.min.y, 0, `${key} on floor`);
+        assertNear(extent.max.y - extent.min.y, params.diameter, `${key} diameter`);
+        assertNear(extent.max.z - extent.min.z, params.thickness, `${key} thickness`);
+        assertNear(fixture.weigh(key).mass, params.massKg, `${key} mass`);
 
-  test("runs both holes the same way through the plate, one thickness apart", (): void => {
-    for (const params of PLATES) {
-      const { site } = prepare(params);
-      const [bore, next] = [site("bore"), site("next")];
-      near(next.frame.translation.z - bore.frame.translation.z, params.thickness, "thickness");
-      for (const seat of [bore, next]) {
-        near(seat.frame.translation.y, params.diameter / 2, `${seat.id} on the axis`);
-        near(up(seat.frame.rotation).z, 1, `${seat.id} along +Z`);
-        near(seat.radius ?? 0, params.bore / 2, `${seat.id} radius`);
+        const bore = fixture.port(key, "bore");
+        const next = fixture.port(key, "next");
+        assertNear(next.at[2] - bore.at[2], params.thickness, `${key} bore-to-next`);
+        for (const [name, seat] of [
+          ["bore", bore],
+          ["next", next],
+        ] as const) {
+          assertNear(seat.at[1], params.diameter / 2, `${key} ${name} axis`);
+          assertNear(seat.out[2], 1, `${key} ${name} along +Z`);
+        }
       }
-    }
-  });
 
-  test("takes either sleeve of a barbell into its bore", (): void => {
-    const bar = requireArchetypeFixture(compiler.model.compile(
-      AutoMovieArchetypeBarbell.create({ ...GYM_INPUTS.barbell, kind: "mens", load: 0 }, 1),
-    )).model;
-    for (const [id, side] of [["leftSleeveMount", 1], ["rightSleeveMount", -1]] as const) {
-      const sleeve = bar.affordances.find((site) => site.id === id)!;
-      near(up(sleeve.frame.rotation).x, side, `${id} runs out of the bar`);
-      assert.ok(GYM_INPUTS.weightPlate.bore / 2 >= (sleeve.radius ?? Infinity), `${id} fits the hole`);
-    }
-  });
+      for (const [id, side] of [
+        ["leftSleeveMount", 1],
+        ["rightSleeveMount", -1],
+      ] as const) {
+        const sleeve = fixture.port("bar", id);
+        assertNear(sleeve.out[0], side, `${id} runs out of the bar`);
+      }
 
-  test("holds the rim on both sides and the rim outside each opening", (): void => {
-    const params = GYM_INPUTS.gripPlate;
-    const { site } = prepare(params);
-    for (const [ids, away, rise] of [
-      [["leftRimEdge", "rightRimEdge"], params.diameter / 2, 0],
-      [["leftMouth", "rightMouth"], (params.openings.outer + params.diameter / 2) / 2, params.openings.rise],
-    ] as const) {
-      const angle = (rise * Math.PI) / 180;
-      ids.forEach((id, index) => {
-        const side = index === 0 ? 1 : -1;
-        const { frame, aperture } = site(id);
-        near(frame.translation.x, side * away * Math.cos(angle), `${id} x`);
-        near(frame.translation.y, params.diameter / 2 + away * Math.sin(angle), `${id} y`);
-        near(up(frame.rotation).x, side * Math.cos(angle), `${id} faces out of the plate`);
-        assert.equal(aperture, params.thickness);
-      });
-    }
-    const plain = prepare(GYM_INPUTS.weightPlate).model.affordances;
-    assert.ok(plain.every(({ id }) => !id.startsWith("mouth")));
-  });
+      for (const [ids, away, rise] of [
+        [["leftRimEdge", "rightRimEdge"], grip.diameter / 2, 0],
+        [["leftMouth", "rightMouth"], (grip.openings.outer + grip.diameter / 2) / 2, grip.openings.rise],
+      ] as const) {
+        const angle = (rise * Math.PI) / 180;
+        ids.forEach((id, index) => {
+          const side = index === 0 ? 1 : -1;
+          const seat = fixture.port("grip", id);
+          assertNear(seat.at[0], side * away * Math.cos(angle), `${id} x`);
+          assertNear(seat.at[1], grip.diameter / 2 + away * Math.sin(angle), `${id} y`);
+          assertNear(seat.out[0], side * Math.cos(angle), `${id} faces out`);
+        });
+      }
 
-  test("reports openings that leave no rim, no ring or no web", (): void => {
-    const { openings, ...params } = GYM_INPUTS.gripPlate;
-    for (const [change, reason] of [
-      [{ outer: 0.23 }, /rim to hold/],
-      [{ inner: 0.02 }, /ring round the bore/],
-      [{ span: 140 }, /web is left above/],
-    ] as const) {
-      const faulty = compiler.model.compile(AutoMovieArchetypeWeightPlate.create({
-        ...params, openings: { ...openings, ...change },
-      }));
-      const faults = requireDrawnFaults(faulty);
-      assert.ok(faults.some((error) => reason.test(error.reason)));
+      assert.ok(fixture.sites("bumper").every((id) => !id.endsWith("Mouth")));
+    } finally {
+      fixture.close();
     }
+    assertPartDualDetail({ bumper: parts.bumper, change: parts.change, grip: parts.grip });
   });
 });

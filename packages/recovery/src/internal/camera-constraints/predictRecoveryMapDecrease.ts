@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryMapJointBlock } from "@automovie/interface";
+import type { IAutoMovieRecoveryMapJointBlock } from "../contracts";
 
 /**
  * Predict decrease for an actual increment in the current undamped robust

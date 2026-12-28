@@ -80,9 +80,7 @@ export function readRigSymmetries(
       coordinates,
       (one, number: number): number =>
         one.link < 0
-          ? coordinates.findIndex(
-              ({ of }): boolean => of === (coordinate.get(one.of) ?? one.of),
-            )
+          ? (layout.numbers.get(coordinate.get(one.of) ?? one.of)?.[0] ?? -1)
           : links[mapped[one.link]!]!.first + number - links[one.link]!.first,
     );
     return report.errors.length > before

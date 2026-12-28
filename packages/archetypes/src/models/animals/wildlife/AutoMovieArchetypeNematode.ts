@@ -2,6 +2,8 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { NEMATODE_BUILD } from "../../../internal/nematode-geometry/NEMATODE_BUILD";
@@ -10,6 +12,8 @@ import { NEMATODE_REFERENCE } from "../../../internal/nematode-geometry/NEMATODE
 import { NEMATODE_UNITS } from "../../../internal/nematode-geometry/NEMATODE_UNITS";
 import { createNematodeArchetype } from "../../../internal/nematode-geometry/createNematodeArchetype";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declareNematodePart } from "../../../internal/animal-parts/declareNematodePart";
 
 /** Declares a large roundworm as a chain of links. */
 export namespace AutoMovieArchetypeNematode {
@@ -105,4 +109,20 @@ export namespace AutoMovieArchetypeNematode {
   /** One layout to pass to {@link create}. Its sizes are estimates. */
   export const REFERENCE: Readonly<Record<Dimension, number>> =
     NEMATODE_REFERENCE;
+
+  /** Parameters for the pure declarative nematode part template. */
+  export interface IPartParams {
+    readonly length?: PartMeasure;
+    readonly diameter?: PartMeasure;
+    readonly taper?: readonly number[];
+    readonly bend?: PartMeasure;
+    readonly massKg?: number;
+    readonly material?: string;
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /** Declare a pure composable nematode part assembly as a tapered articulated chain. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareNematodePart(params);
+  }
 }

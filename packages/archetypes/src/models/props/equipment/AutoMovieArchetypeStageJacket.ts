@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSheet,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -9,6 +10,7 @@ import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import { STAGE_JACKET_COLORS } from "../../../internal/stage-prop-geometry/STAGE_JACKET_COLORS";
 import { STAGE_JACKET_REFERENCE } from "../../../internal/stage-prop-geometry/STAGE_JACKET_REFERENCE";
 import { createStageJacketArchetype } from "../../../internal/stage-prop-geometry/createStageJacketArchetype";
+import { declareStageJacketPart } from "../../../internal/stage-prop-geometry/declareStageJacketPart";
 import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares an open-front short-sleeve jacket of panels for staging, stiff or with limp fronts and sleeves. */
@@ -181,4 +183,20 @@ export namespace AutoMovieArchetypeStageJacket {
 
   /** The authored colours of a stage jacket whose author states none. */
   export const COLORS: Readonly<Record<Colored, string>> = STAGE_JACKET_COLORS;
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What a short-sleeve stage jacket is made of as a part. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+    readonly sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+    readonly kg?: number;
+  }
+
+  /** Declare an open-front short-sleeve stage jacket with `zip` slider, sleeves and pockets. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareStageJacketPart(params);
+  }
 }

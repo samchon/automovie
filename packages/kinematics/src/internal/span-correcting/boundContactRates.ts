@@ -37,7 +37,7 @@ export function boundContactRates(
   };
   for (const axis of coordinates) {
     const { least, most, unit } = rig.coordinates[axis]!;
-    if (unit !== "deg" || !Number.isFinite(most - least)) continue;
+    if (unit !== "deg" || least === -Infinity || most === Infinity) continue;
     let candidates: Map<number, number> | undefined;
     const crosses = (h: number, a: number, u: number, b: number, w: number, allowed = 0) => {
       const range = extent(h, a, u, b, w);
@@ -91,7 +91,6 @@ export function boundContactRates(
       const rate = AutoMovieGeometryPchip64.fromSecants(
         [left, right], [(at - from) / left, (to - at) / right],
       )[1]!;
-      if (!Number.isFinite(rate)) continue;
       (candidates ??= new Map()).set(i, rate);
     }
     if (!candidates) continue;
@@ -119,7 +118,6 @@ export function boundContactRates(
         }
         const before = extent(h, a, u, b, w);
         if (first === last || (i >= first && i < last) ||
-          !Number.isFinite(after.least) || !Number.isFinite(after.greatest) ||
           !(after.least >= Math.min(least, before.least) &&
             after.greatest <= Math.max(most, before.greatest))) {
           fits = false;

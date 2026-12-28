@@ -1,4 +1,5 @@
 import { encodeHumanSrgb } from "../skin-appearance/encodeHumanSrgb";
+import { HUMAN_HAIR_ATLAS_GAP } from "./HUMAN_HAIR_ATLAS_GAP";
 import { HUMAN_HAIR_RADIUS } from "./HUMAN_HAIR_RADIUS";
 import type { IHumanHairAtlas } from "./IHumanHairAtlas";
 import type { IHumanHairCard } from "./IHumanHairCard";
@@ -39,11 +40,12 @@ export function bakeHumanHairAtlas(
   cards: readonly IHumanHairCard[],
   edge: number,
   hair: number = HUMAN_HAIR_RADIUS,
+  layout?: ReturnType<typeof packHumanHairTiles>,
 ): IHumanHairAtlas {
-  const { size, tiles }: ReturnType<typeof packHumanHairTiles> = packHumanHairTiles(
+  const { size, tiles }: ReturnType<typeof packHumanHairTiles> = layout ?? packHumanHairTiles(
     cards,
     edge,
-    GAP,
+    HUMAN_HAIR_ATLAS_GAP,
   );
   const shade: Uint8Array = new Uint8Array(4 * size * size);
   const flow: Uint8Array = new Uint8Array(4 * size * size).fill(255);
@@ -172,56 +174,69 @@ export function bakeHumanHairAtlas(
       }
     }
     // The mean shade fills the empty texels, so no edge fades to black.
-    const mean: [number, number, number] = [0, 0, 0];
+    let mean0: number = 0;
+    let mean1: number = 0;
+    let mean2: number = 0;
     let mass: number = 0;
     for (let at: number = 0; at < cells.length; at += CELL) {
-      for (let c: number = 0; c < 3; ++c) mean[c]! += cells[at + c]!;
+      mean0 += cells[at]!;
+      mean1 += cells[at + 1]!;
+      mean2 += cells[at + 2]!;
       mass += cells[at + 3]!;
     }
-    for (let c: number = 0; c < 3; ++c) mean[c]! /= mass || 1;
+    const denom: number = mass || 1;
+    const empty0: number = encodeHumanSrgb(mean0 / denom);
+    const empty1: number = encodeHumanSrgb(mean1 / denom);
+    const empty2: number = encodeHumanSrgb(mean2 / denom);
     covered += mass;
-    for (let row: number = -GAP; row < h + GAP; ++row)
-      for (let column: number = -GAP; column < w + GAP; ++column) {
-        const to: number = size * (y + row) + x + column;
-        const inside: boolean = row >= 0 &&
-          row < h &&
-          column >= 0 &&
-          column < w;
-        const at: number = CELL *
-          (w * Math.max(0, Math.min(h - 1, row)) +
-          Math.max(0, Math.min(w - 1, column)));
+    const hLast: number = h - 1;
+    const wLast: number = w - 1;
+    for (let row: number = -HUMAN_HAIR_ATLAS_GAP; row < h + HUMAN_HAIR_ATLAS_GAP; ++row) {
+      const clampedRow: number = row < 0 ? 0 : row > hLast ? hLast : row;
+      const rowIn: boolean = row >= 0 && row < h;
+      const toRow: number = size * (y + row) + x;
+      const cellRow: number = w * clampedRow;
+      for (let column: number = -HUMAN_HAIR_ATLAS_GAP; column < w + HUMAN_HAIR_ATLAS_GAP; ++column) {
+        const to4: number = 4 * (toRow + column);
+        const inside: boolean = rowIn && column >= 0 && column < w;
+        const clampedCol: number = column < 0 ? 0 : column > wLast ? wLast : column;
+        const at: number = CELL * (cellRow + clampedCol);
         const cover: number = cells[at + 3]!;
-        for (let c: number = 0; c < 3; ++c)
-          shade[4 * to +
-            c] =
-            encodeHumanSrgb(cover > 0.02 ? cells[at + c]! / cover : mean[c]!);
+        if (cover > 0.02) {
+          const invCover: number = 1 / cover;
+          shade[to4] = encodeHumanSrgb(cells[at]! * invCover);
+          shade[to4 + 1] = encodeHumanSrgb(cells[at + 1]! * invCover);
+          shade[to4 + 2] = encodeHumanSrgb(cells[at + 2]! * invCover);
+        } else {
+          shade[to4] = empty0;
+          shade[to4 + 1] = empty1;
+          shade[to4 + 2] = empty2;
+        }
         const alpha: number = inside ? Math.round(255 * cover) : 0;
-        shade[4 * to + 3] = alpha;
+        shade[to4 + 3] = alpha;
         if (inside) ++counts[alpha]!;
         const cosine: number = cells[at + 4]!;
         const sine: number = cells[at + 5]!;
         const agreement: number = Math.sqrt(cosine * cosine + sine * sine);
         // A quarter turn leads to across the hair.
-        const [along, aside]: readonly [number, number] = agreement > 1e-6
-          ? halveHumanHairTurn(cosine, sine, agreement)
-          : [1, 0];
-        flow[4 * to] = Math.round(127.5 + 127.5 * along);
-        flow[4 * to + 1] = Math.round(127.5 - 127.5 * aside);
-        flow[4 * to +
-          2] =
-          Math.round(255 * Math.min(1, cover > 0.02 ? agreement / cover : 1));
-        flow[4 * to +
-          3] =
-          Math.round(255 * (cover > 0.02 ? cells[at + 6]! / cover : 1));
+        let along: number = 1;
+        let aside: number = 0;
+        if (agreement > 1e-6) {
+          const pair: readonly [number, number] = halveHumanHairTurn(cosine, sine, agreement);
+          along = pair[0];
+          aside = pair[1];
+        }
+        flow[to4] = Math.round(127.5 + 127.5 * along);
+        flow[to4 + 1] = Math.round(127.5 - 127.5 * aside);
+        flow[to4 + 2] = Math.round(255 * Math.min(1, cover > 0.02 ? agreement / cover : 1));
+        flow[to4 + 3] = Math.round(255 * (cover > 0.02 ? cells[at + 6]! / cover : 1));
       }
+    }
   }
 }
 
 /** Numbers of one texel while it is drawn. */
 const CELL: number = 7;
-
-/** Empty texels around a picture, for three smaller levels. */
-const GAP: number = 4;
 
 /** Reach of the thin hairs that one drawn hair stands for, metres. */
 const SPREAD: number = 0.0008;

@@ -39,7 +39,7 @@ test("a released crease returns to its own sheet after translation and reflectio
     // legitimately belongs at the world origin on the untranslated grid.
     for (let id = 0; id < faces.length; ++id)
       if (!creased[id]) choose(id, -sign, 0, 0);
-    thin(faces, creased, held, normals);
+    thin(faces, creased, held, normals, new Set(), () => [[0], [1]]);
     let released = 0;
     for (const [id, sharp] of creased.entries()) {
       assert.equal(reads[id], sharp ? 0 : 1);

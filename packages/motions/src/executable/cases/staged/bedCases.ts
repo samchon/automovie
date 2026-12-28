@@ -6,7 +6,6 @@ import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { at } from "../../../internal/statement/at";
 import { shifted } from "../../../internal/statement/shifted";
-import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
@@ -26,6 +25,7 @@ import { inHand } from "./inHand";
 import { knelt } from "./knelt";
 import { liesOnBack } from "./liesOnBack";
 import { limbs } from "./limbs";
+import { partModel } from "./partModel";
 import { pair } from "../../../internal/expression/pair";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
@@ -33,6 +33,7 @@ import { setCase } from "./setCase";
 import { softThing } from "./softThing";
 import { takesMatter } from "./takesMatter";
 import type { sized } from "../../../internal/whole-body/sized";
+import { foothold } from "../../../internal/whole-body/foothold";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { HANGING } from "../../../internal/whole-body/HANGING";
@@ -54,7 +55,7 @@ const SURFACE: IAutoMovieFrameReference = onPart("bed", "top");
 
 /** A single bed 0.9 m wide, whose head end looks to `-Z` until it is turned. */
 function bed(place: { readonly x: number; readonly y: number; readonly z: number }, facing: number = 0): IPlacedModel {
-  return inHand.lying(AutoMovieArchetypePlatformBed.create({ location: here(), id: "bed", kind: "single", height: HEIGHT, mass: 40, thickness: 0.2, squeeze: GIVES.mattress }, 1), { at: place, facing, fixed: true });
+  return inHand.lying(partModel("bed", AutoMovieArchetypePlatformBed.part({ kind: "single", height: HEIGHT, mass: 40, thickness: 0.2, squeeze: GIVES.mattress })), { at: place, facing, fixed: true });
 }
 
 /** The sleeper sits up while the legs go over the right edge, blinks there for a while, and stands up. */
@@ -82,7 +83,7 @@ function wakes(): IStagedCase {
       // The seat slides over the mattress to its edge.
       lain("seat", { from: "begin", to: "sat", sets: null }, { ...ON_FACE, turnY: OPEN }), lain("seat", { from: "sat", to: "seatOff", sets: null }, kept(at("set/sat"))),
       // Faced to the right, the left foot is toward the foot end.
-      ...SIDES.map((side): IContact => ({ a: shifted(GROUND_TOP, { x: feet, z: z + (0.09 * outOf(side)) }, turnedBy("y", -90)), b: onPart("a", `${side}Sole`), hold: tilted(20), from: "sat", to: null, sets: "turned" })),
+      ...SIDES.map((side): IContact => ({ a: shifted(GROUND_TOP, { x: feet, z: z + (0.09 * outOf(side)) }, turnedBy("y", -90)), b: onPart("a", `${side}Sole`), hold: { ...foothold.HOLDS.Sole, turnY: OPEN }, from: "sat", to: null, sets: "turned" })),
     ],
     balanced: [{ bodies: ["a"], from: "standing", to: null }],
     also: [

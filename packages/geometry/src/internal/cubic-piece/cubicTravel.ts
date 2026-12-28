@@ -1,5 +1,7 @@
-import { interiorQuadraticRoots } from "../polynomial-roots/interiorQuadraticRoots";
-import { cubicValue } from "./cubicValue";
+import { writeInteriorQuadraticRoots } from "./writeInteriorQuadraticRoots";
+
+// Synchronous scratch for up to 2 scalar roots (no callbacks; overwritten on every call).
+const ROOT_SCRATCH: Float64Array = new Float64Array(2);
 
 /**
  * The whole way that a cubic goes between `from` and `to`, forth and back: the sum of
@@ -16,34 +18,28 @@ export function cubicTravel(
   from: number,
   to: number,
 ): number {
-  let before: number = cubicValue(coefficients, offset, from);
+  const c0: number = coefficients[offset]!;
+  const c1: number = coefficients[offset + 1]!;
+  const c2: number = coefficients[offset + 2]!;
+  const c3: number = coefficients[offset + 3]!;
+  let before: number = ((c3 * from + c2) * from + c1) * from + c0;
   let way: number = 0;
   const length: number = to - from;
   if (length > 0) {
-    const c1: number = coefficients[offset + 1]!;
-    const c2: number = coefficients[offset + 2]!;
-    const c3: number = coefficients[offset + 3]!;
-    const shares: number[] = interiorQuadraticRoots(
+    const count: 0 | 1 | 2 = writeInteriorQuadraticRoots(
       3 * c3 * length * length,
       (2 * c2 + 6 * c3 * from) * length,
       (3 * c3 * from + 2 * c2) * from + c1,
+      ROOT_SCRATCH,
     );
-    if (shares.length === 2 && shares[0]! > shares[1]!) {
-      const tmp: number = shares[0]!;
-      shares[0] = shares[1]!;
-      shares[1] = tmp;
-    }
-    for (let i: number = 0; i < shares.length; ++i) {
-      const value: number = cubicValue(
-        coefficients,
-        offset,
-        from + shares[i]! * length,
-      );
+    for (let i: number = 0; i < count; ++i) {
+      const u: number = from + ROOT_SCRATCH[i]! * length;
+      const value: number = ((c3 * u + c2) * u + c1) * u + c0;
       way += Math.abs(value - before);
       before = value;
     }
   }
-  const endValue: number = cubicValue(coefficients, offset, to);
+  const endValue: number = ((c3 * to + c2) * to + c1) * to + c0;
   way += Math.abs(endValue - before);
   return way;
 }

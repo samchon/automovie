@@ -4,9 +4,14 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { declareDrinkwarePart } from "../../../internal/container-parts/declareDrinkwarePart";
+import type { IObjectPart } from "../../../internal/object-parts/IObjectPart";
 import { DRINKWARE_BREAKING } from "../../../internal/tableware-geometry/DRINKWARE_BREAKING";
 import { DRINKWARE_FORMS } from "../../../internal/tableware-geometry/DRINKWARE_FORMS";
 import { DRINKWARE_MODELS } from "../../../internal/tableware-geometry/DRINKWARE_MODELS";
@@ -376,4 +381,50 @@ export namespace AutoMovieArchetypeDrinkware {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What of a vessel's sizes a {@link part} reads, which says nothing of a drink. */
+  export type PartDimension = Exclude<Dimension, "fullContents" | "fill" | "level">;
+
+  /**
+   * Kind, sizes, handle and mass of a vessel. Of the sizes, each kind reads those that its
+   * {@link REFERENCE} states, which also gives those its author leaves out.
+   */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<PartDimension, "mass">, PartMeasure>>> {
+    /** The kind; a mug when absent. */
+    readonly kind?: Kind;
+
+    /** The read bottle whose sizes and mass a `beerBottle` takes; O-I's 30416 when absent. */
+    readonly model?: Exclude<IKindModels["beerBottle"], "specimen">;
+
+    /** What it is made of; the matter of its kind when absent. */
+    readonly matter?: IObjectPart.Matter;
+
+    /**
+     * Another handle. Its port `base` comes to the wall at the middle of the body, `+Y`
+     * outward toward `+X` and `+X` along the wall, and it has the site `grip`.
+     */
+    readonly handle?: IAutoMoviePart | IAutoMoviePartUse;
+
+    /**
+     * Mass of the empty vessel, kilograms. Absent, the default of its kind has its own mass
+     * and any other one weighs by its wall.
+     */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare an empty vessel standing on the origin.
+   *
+   * Every kind has `rest`, `inside`, `mouth`, `edge`, `leftGrip`, `rightGrip`, `body` and `lip`.
+   * A handle adds `grip`, a stem `stem` and a bottle `neck`.
+   *
+   * @param params What differs from the reference vessel of its kind.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareDrinkwarePart(params, REFERENCE);
+  }
 }

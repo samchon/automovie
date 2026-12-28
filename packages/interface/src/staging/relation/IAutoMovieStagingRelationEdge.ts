@@ -10,7 +10,7 @@ export interface IAutoMovieStagingRelationEdge {
    *
    * @minimum 0
    */
-  readonly over: number;
+  readonly over: IAutoMovieStagingNumber;
 
   /**
    * Distance from the surface that the free frame keeps just outside the
@@ -19,7 +19,7 @@ export interface IAutoMovieStagingRelationEdge {
    *
    * @minimum 0
    */
-  readonly clear?: number;
+  readonly clear?: IAutoMovieStagingNumber;
 
   /**
    * Speed with which the frames meet or part along the normal of `a`, metres
@@ -33,7 +33,7 @@ export interface IAutoMovieStagingRelationEdge {
    *
    * @exclusiveMinimum 0
    */
-  readonly speedTolerance?: number;
+  readonly speedTolerance?: IAutoMovieStagingNumber;
 
   /**
    * Coordinates that stand firm at that impact, so that more of the body's mass is

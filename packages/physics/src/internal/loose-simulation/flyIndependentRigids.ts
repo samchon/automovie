@@ -4,7 +4,7 @@ import type { IFlightWay } from "../free-flight/IFlightWay";
 import { STATE } from "../free-flight/STATE";
 import { fallFreely } from "../free-flight/fallFreely";
 import { readWays } from "../free-flight/readWays";
-import { writeRoot } from "../free-flight/writeRoot";
+import { writeRootInto } from "../free-flight/writeRoot";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
@@ -32,12 +32,13 @@ export function flyIndependentRigids(
   end: number,
 ): ((second: number, outRigids: Float64Array) => void) | null {
   const { rigids, joints, solids, movers, carriers, props: { gravity } } = one;
-  if (rigids.length === 0 || !turnsEvenly(one, from, start, end)) return null;
   if (
+    rigids.length === 0 ||
     joints.some(({ off }) => off === null) ||
     rigids.some(({ watch }) => watch) ||
     span.system.holds.some((node) => node >= 0) ||
-    (start === span.start && span.pushes.length > 0)
+    (start === span.start && span.pushes.length > 0) ||
+    !turnsEvenly(one, from, start, end)
   )
     return null;
   // Reject if any solid of a rigid body interacts with a mesh wall, mesh hold, or cord pair.
@@ -72,6 +73,9 @@ export function flyIndependentRigids(
 
   const ways: (readonly IFlightWay[])[] = [];
   const probe: Float64Array = new Float64Array(STATE);
+  const shapeBuf: Float64Array = new Float64Array(15);
+  const turnBuf: Float64Array = new Float64Array(9);
+  const rootBuf: Float64Array = new Float64Array(STATE);
   const stop: number = Math3.adjacentFloat64(end, false);
   const dt: number = end - start;
   const checkSteps: number = Math.max(
@@ -97,14 +101,16 @@ export function flyIndependentRigids(
         ({ type, statement }) => type === "parts" && !from.gone.includes(statement),
       );
       if (activeLimits.length > 0) {
+        // turnsEvenly certified shape.stands(start, end), so the body shape is constant across [start, end].
+        shape.read(start, shapeBuf);
         for (let turn: number = 1; turn <= checkSteps; ++turn) {
           const sampleAt: number =
             turn === checkSteps ? end : start + (dt * turn) / checkSteps;
           const evalAt: number = turn === checkSteps ? stop : sampleAt;
           readWays(flown, sampleAt, probe);
-          const root = writeRoot(shape, evalAt, probe, 1);
+          writeRootInto(shape, evalAt, probe, 1, shapeBuf, turnBuf, rootBuf, false);
           for (const { over } of activeLimits)
-            if (over(evalAt, root) > 0) return null;
+            if (over(evalAt, rootBuf) > 0) return null;
         }
       }
     }

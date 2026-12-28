@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryError } from "@automovie/interface";
+import type { IAutoMovieRecoveryError } from "../contracts";
 
 import { relocateRecoveryPath } from "../operation-results/relocateRecoveryPath";
 

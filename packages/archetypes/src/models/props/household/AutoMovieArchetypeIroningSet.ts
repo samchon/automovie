@@ -3,10 +3,13 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareClothesIronPart } from "../../../internal/household-parts/declareClothesIronPart";
+import { declareIroningBoardPart } from "../../../internal/household-parts/declareIroningBoardPart";
 import { CLOTHES_IRON_BUILD } from "../../../internal/ironing-set/CLOTHES_IRON_BUILD";
 import { IRONING_BOARD_BUILD } from "../../../internal/ironing-set/IRONING_BOARD_BUILD";
 import { IRONING_SET_COLORS } from "../../../internal/ironing-set/IRONING_SET_COLORS";
@@ -389,4 +392,88 @@ export namespace AutoMovieArchetypeIroningSet {
       ironingBoard: true,
     }),
   } as const;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Sizes, making, colors and mass of an iron. */
+  export interface IIronPartParams
+    extends Readonly<Partial<Record<Exclude<IronDimension, "mass">, PartMeasure>>> {
+    /** Selects the iron, also when absent. */
+    readonly kind?: "clothesIron";
+
+    /** How it is made, over {@link IRON_BUILD}. */
+    readonly build?: Readonly<Partial<IIronBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<IronColored, string>>>;
+
+    /** The heel plate's width; 0.72 of `soleWidth` when absent. */
+    readonly heelWidth?: PartMeasure;
+
+    /** The button ahead of the middle; 0.05 of `soleLength` when absent. */
+    readonly buttonAhead?: PartMeasure;
+
+    /** The dial behind the middle; 0.08 of `soleLength` when absent. */
+    readonly dialBehind?: PartMeasure;
+
+    /** The dial's whole turn, degrees; 270 when absent. */
+    readonly dialTurn?: number;
+
+    /** Mass, kilograms. Absent, the iron of {@link REFERENCE} has its own and any other one weighs by its materials. */
+    readonly kg?: number;
+  }
+
+  /** Sizes, making, colors and mass of an ironing board. */
+  export interface IBoardPartParams
+    extends Readonly<Partial<Record<Exclude<BoardDimension, "mass">, PartMeasure>>> {
+    /** Selects the board. */
+    readonly kind: "ironingBoard";
+
+    /** How it is made, over {@link BOARD_BUILD}. */
+    readonly build?: Readonly<Partial<IBoardBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<BoardColored, string>>>;
+
+    /** The narrow end's width; 0.4 of `boardWidth` when absent. */
+    readonly noseWidth?: PartMeasure;
+
+    /** The iron rest's width; 0.6 of `boardWidth` when absent. */
+    readonly restWidth?: PartMeasure;
+
+    /** The rear feet behind the middle; 0.44 of `boardLength` when absent. */
+    readonly rearFoot?: PartMeasure;
+
+    /** The front feet ahead of the middle; 0.16 of `boardLength` when absent. */
+    readonly frontFoot?: PartMeasure;
+
+    /** Between the outer legs; 0.68 of `boardWidth` when absent. */
+    readonly outerFrameWidth?: PartMeasure;
+
+    /** Between the inner legs; 0.48 of `boardWidth` when absent. */
+    readonly innerFrameWidth?: PartMeasure;
+
+    /** Mass, kilograms. Absent, the board of {@link REFERENCE} has its own and any other one weighs by its materials. */
+    readonly kg?: number;
+  }
+
+  /** What either kind is made of as a part. */
+  export type IPartParams = IIronPartParams | IBoardPartParams;
+
+  /**
+   * Declare an iron or a board standing on the origin, its nose toward `+Z`.
+   *
+   * - `clothesIron`: on its `soleplate`, with its `grip`, the `heelRest` it is stood on, the
+   *   `steamButton` with `steamButtonPush` on it and the heat `dial`.
+   * - `ironingBoard`: unfolded, with its faces `boardTop` and `taperedNose` and the `ironRest`.
+   *   `boardHeight` lowers it, and `outerFrame` and `innerFrame` follow.
+   *
+   * @param params The kind and what differs from {@link REFERENCE} and the making.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return params.kind === "ironingBoard"
+      ? declareIroningBoardPart(params, REFERENCE.ironingBoard, BOARD_BUILD)
+      : declareClothesIronPart(params, REFERENCE.clothesIron, IRON_BUILD);
+  }
 }

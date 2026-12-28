@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryError } from "@automovie/interface";
+import type { IAutoMovieRecoveryError } from "../contracts";
 
 import type { IPhotoSubjectModel } from "../../photo/IPhotoSubjectModel";
 import type { IPhotoSubjectOptions } from "../../photo/IPhotoSubjectOptions";

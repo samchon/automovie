@@ -11,9 +11,7 @@ import type { AutoMovieArchetypeCricketBat } from "../../models/sport/equipment/
  *   a bat at most 96.52 cm long, 10.8 cm wide and 6.7 cm deep, its edges at most
  *   4.0 cm
  */
-export const CRICKET_BAT_REFERENCE: Readonly<
-  Partial<Record<AutoMovieArchetypeCricketBat.Dimension, number>>
-> = {
+export const CRICKET_BAT_REFERENCE = {
   length: 0.9652,
   width: 0.108,
   depth: 0.067,
@@ -24,4 +22,6 @@ export const CRICKET_BAT_REFERENCE: Readonly<
   shoulderDepth: 0.035,
   camber: 0.002,
   bow: 0.012,
-};
+} as const satisfies Readonly<
+  Partial<Record<AutoMovieArchetypeCricketBat.Dimension, number>>
+>;

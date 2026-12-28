@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -8,6 +9,7 @@ import { GAMING_CHIP_COLORS } from "../../../internal/handheld-accessories/GAMIN
 import { GAMING_CHIP_DRESS } from "../../../internal/handheld-accessories/GAMING_CHIP_DRESS";
 import type { TabletopStackContact } from "../../../internal/handheld-accessories/TabletopStackContact";
 import { createGamingChipArchetype } from "../../../internal/handheld-accessories/createGamingChipArchetype";
+import { declareGamingChipPart } from "../../../internal/table-prop-parts/declareGamingChipPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a flat plastic gaming chip with centered stacking sockets. */
@@ -35,6 +37,29 @@ export namespace AutoMovieArchetypeGamingChip {
       detail,
       GAMING_CHIP_DRESS,
     );
+  }
+
+  /**
+   * The chip as a composable part, the reference chip where the author states no other.
+   *
+   * It lies as {@link create} lays it, and fingers take it round its rim. Its port `top` carries
+   * the next chip of a stack. Another chip weighs by its filled plastic unless `kg` states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareGamingChipPart(params, REFERENCE);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from the reference chip, metres. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** Mass of the chip, kilograms. */
+    readonly kg?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /**

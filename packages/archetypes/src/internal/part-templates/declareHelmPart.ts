@@ -1,0 +1,68 @@
+import type {
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
+} from "@automovie/interface";
+
+import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeWheelModule } from "../../models/vehicles/land/AutoMovieArchetypeWheelModule";
+import { PART_FRAMES } from "./PART_FRAMES";
+import { asPartUse } from "./asPartUse";
+import { declareSpokedRingPart } from "./declareSpokedRingPart";
+import { EASED_ROD } from "./mechanism/EASED_ROD";
+import { partPort } from "./partPort";
+
+/**
+ * Declare a bounded steering helm reusing spoked-ring geometry with zero rolling bands.
+ */
+export function declareHelmPart(
+  params: AutoMovieArchetypeWheelModule.IHelmParams = {},
+): IAutoMoviePartAssembly {
+  const columnHeight = params.columnHeight ?? 0.9;
+  const columnRadius = params.columnRadius ?? 0.04;
+  const range = params.range ?? ([-540, 540] as const);
+  const material: string = params.material ?? "steel";
+  const wheelUse =
+    params.wheel !== undefined
+      ? asPartUse(params.wheel)
+      : A.use(declareSpokedRingPart());
+
+  const column: IAutoMoviePartLeaf = A.leaf({
+    element: {
+      shape: {
+        type: "tube",
+        stations: [
+          { y: 0, outer: columnRadius, inner: 0 },
+          { y: columnHeight, outer: columnRadius, inner: 0 },
+        ],
+      },
+      material,
+      weight: { type: "density", kgPerM3: 7850 },
+    },
+    ports: {
+      foot: partPort([0, 0, 0], "base"),
+      shaft: partPort([0, columnHeight, 0], "support", PART_FRAMES.Y_TO_POS_Z),
+    },
+    drawing: EASED_ROD,
+  });
+
+  return A.assemble({
+    base: "column",
+    uses: {
+      column: A.use(column),
+      wheel: wheelUse,
+    },
+    joins: {
+      steer: A.hinge(A.ref("column", "shaft"), A.ref("wheel", "seat"), range),
+    },
+    ports: {
+      base: A.ref("column", "foot"),
+      mark: A.ref("wheel", "mark"),
+    },
+    sites: {
+      grip: A.ref("wheel", "grip"),
+    },
+    controls: {
+      steer: { joint: "steer" },
+    },
+  });
+}

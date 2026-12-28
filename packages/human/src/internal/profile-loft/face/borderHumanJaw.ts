@@ -15,8 +15,13 @@ const BORDER = new AutoMovieGeometryPchip64(
   [0, ...SITES.map((site) => site.direction), 2 * menton.direction - jawFront.direction],
   [gonion.place, ...SITES.map((site) => site.place), jawFront.place],
 );
+/** Degrees behind the side over which the row warp fades back to level behind the gonial angle. ESTIMATE: keeps neck rows behind the ear level so seating does not shear tilted rings behind the jaw. */
+const REAR_LEVEL: number = 45;
+
 /**
  * Both lines along which the skin folds under the jaw, in one direction from the side at 0 to the front at 90.
+ * Behind the gonial angle (`direction < 0`) the warp fades smoothly back to level (`cervical.place` and `menton.place`)
+ * so posterior neck sketch rows stay level with the trunk sections.
  *
  * @returns The place at which the neck ends, how far that line has passed from the side to the throat, and the place of the border of the jaw.
  *   The border passes through the held stations from the angle of the jaw to the menton.
@@ -25,10 +30,13 @@ export function borderHumanJaw(
   direction: number,
 ): { readonly place: number; readonly throatward: number; readonly border: number } {
   const throatward: number = U.smoothstepBetween(ROUND[0], ROUND[1], direction);
+  const rear: number = direction < 0 ? U.smoothstepBetween(0, REAR_LEVEL, -direction) : 0;
+  const frontPlace: number = LEAVE + throatward * (cervical.place - LEAVE);
+  const frontBorder: number = BORDER.at(Math.max(0, Math.min(menton.direction, direction)));
   return {
     throatward,
-    place: LEAVE + throatward * (cervical.place - LEAVE),
-    border: BORDER.at(Math.max(0, Math.min(menton.direction, direction))),
+    place: frontPlace + rear * (cervical.place - frontPlace),
+    border: frontBorder + rear * (menton.place - frontBorder),
   };
 }
 

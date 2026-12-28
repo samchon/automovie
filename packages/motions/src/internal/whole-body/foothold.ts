@@ -37,19 +37,9 @@ export function foothold(
     : x === 0 && y === 0 && z === 0
       ? siteUp
       : gone(siteUp, { x, y, z }, onPart(body), stood);
-  return { a: placed, b: site, hold: hold ?? HOLDS[end], ...span };
+  return { a: placed, b: site, hold: hold ?? foothold.HOLDS[end], ...span };
 }
 export namespace foothold {
-  /** What a sole holds that is walked over: the heel strikes first and leaves first. */
-  export const WALKED: IAutoMovieDirections = {
-    x: ZERO,
-    y: ZERO,
-    z: ZERO,
-    turnX: bounded(15),
-    turnY: bounded(5),
-    turnZ: bounded(5),
-  };
-
   /** What the pads of the toes hold while the foot stands up over them. */
   export const TUCKED: IAutoMovieDirections = {
     x: ZERO,
@@ -62,6 +52,34 @@ export namespace foothold {
 
   /** The parts of a foot that bear. */
   export type End = "Sole" | "Heel" | "ToePads";
+
+  /** Heel and toes hold the way of the foot between them, and one of them alone lets it turn a little. */
+  const END: IAutoMovieDirections = {
+    x: ZERO,
+    y: ZERO,
+    z: ZERO,
+    turnY: bounded(12),
+    turnZ: bounded(8),
+  };
+
+  /** What each part holds under a foot that is down. */
+  export const HOLDS: Readonly<Record<End, IAutoMovieDirections>> = {
+    /**
+     * A sole that bears as a whole lies flat. A foot that rolls stands on the edge about which it
+     * rolls, so its heel bears first and its toe pads last, each as a part of its own. Tipped about
+     * its middle, a sole would have an edge below the ground.
+     */
+    Sole: { ...END, turnX: ZERO, turnY: bounded(5), turnZ: ZERO },
+
+    /** The foot tips over its heel as the toes come up. */
+    Heel: { ...END, turnX: OPEN },
+
+    /**
+     * The joint of the toes bends by up to 80 degrees, so it takes all of a heel that comes up, in a
+     * run too. The pads stay down, and only their flesh gives.
+     */
+    ToePads: { ...END, turnX: bounded(10) },
+  };
 
   /** Lengths to the left, up and ahead, and degrees to the left. */
   export interface IGoes extends sized.IShift {
@@ -155,25 +173,3 @@ function carried(
     to: slopedSole,
   };
 }
-
-/** What the flesh of a sole gives when the whole of it is down. */
-const FLAT: IAutoMovieDirections = { ...foothold.WALKED, turnX: bounded(5) };
-
-/** Heel and toes hold the way of the foot between them, and one of them alone lets it turn a little. */
-const END: IAutoMovieDirections = {
-  ...FLAT,
-  turnY: bounded(12),
-  turnZ: bounded(8),
-};
-const HOLDS: Readonly<Record<foothold.End, IAutoMovieDirections>> = {
-  Sole: FLAT,
-
-  /** The foot tips over its heel as the toes come up. */
-  Heel: { ...END, turnX: OPEN },
-
-  /**
-   * The joint of the toes bends by up to 80 degrees, so it takes all of a heel that comes up, in a
-   * run too. The pads stay down, and only their flesh gives.
-   */
-  ToePads: { ...END, turnX: bounded(10) },
-};

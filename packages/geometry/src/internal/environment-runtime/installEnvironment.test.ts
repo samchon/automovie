@@ -1,0 +1,105 @@
+import type {
+  IAutoMovieCompiledEnvironment,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieCompilerRequest,
+  IAutoMovieEnvironmentEntry,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { digestTestContent } from "../test/model/digestTestContent";
+import type { IEnvironmentState } from "./IEnvironmentState";
+import { installEnvironment } from "./installEnvironment";
+
+const finish = { color: "#bbbbbb" };
+const entries = [
+  { type: "place", id: "block", content: { type: "mass", height: 1, finish, outline: { type: "rectangle", x: 0, z: 0, width: 1, depth: 1 } } },
+  { type: "place", id: "land", content: { type: "terrain", width: 20, depth: 20, tolerance: 0.01, finish, relief: { type: "plane", risePerX: 0.1 } } },
+] as unknown as readonly IAutoMovieEnvironmentEntry[];
+
+/**
+ * A yard of a block on a slope whose layout is kept by its key, as a session keeps it. It counts how
+ * often the placements of the kept layout and the borders of its patches are read.
+ */
+function yard() {
+  const counts = { snapshots: 0, borders: 0, solids: 0 };
+  const watched = (state: IEnvironmentState): IEnvironmentState => {
+    const { layout: { placements, ...layout }, patches, collisions } = state;
+    return { ...state,
+      layout: Object.defineProperty(layout, "placements", { enumerable: true, get: () => { ++counts.snapshots; return placements; } }) as IEnvironmentState["layout"],
+      get collisions() { ++counts.solids; return collisions; },
+      patches: patches.map((patch) => ({ ...patch, support: Object.defineProperty({ ...patch.support }, "boundary",
+        { enumerable: true, get: () => { ++counts.borders; return patch.support.boundary; } }) })) };
+  };
+  const context = {
+    digest: digestTestContent,
+    member: () => ({ id: "yard", field: (name: string) => name === "entries" ? { value: entries } : undefined }),
+  };
+  const kept: Map<string, unknown> = new Map();
+  type Definition = { name: string; key?: (input: unknown) => unknown; execute: (context: unknown, asked: { input: unknown }) => { value: unknown } };
+  const registry = {
+    register: (definition: Definition) => (_: unknown, asked: { input: unknown }) => {
+      const key = definition.key && definition.name + String(definition.key(asked.input));
+      if (key !== undefined && kept.has(key)) return kept.get(key);
+      const answer = definition.execute(context, asked);
+      const result = definition.name === "environment.layout"
+        ? { ...answer, value: watched(answer.value as IEnvironmentState) }
+        : answer;
+      if (key !== undefined) kept.set(key, result);
+      return result;
+    },
+  } as unknown as IAutoMovieCompilerRegistry;
+  const request = { run: (_: unknown, ask: (context: unknown) => unknown) => ask(context) } as unknown as IAutoMovieCompilerRequest;
+  return { counts, environment: installEnvironment(registry)(request) };
+}
+
+test("a question reads the kept layout, and only a compile copies it into a snapshot", (): void => {
+  const { counts, environment } = yard();
+  const first = environment.compile("yard");
+  assert.ok(first.success);
+  assert.equal(counts.snapshots, 1);
+
+  const ask = (key: string | IAutoMovieCompiledEnvironment) => {
+    const [anchors, props, layers] = [environment.anchors(key), environment.props(key), environment.spaceLayers(key)];
+    assert.ok(anchors.success && props.success && layers.success);
+    return { anchors: anchors.value, props: props.value, layers: layers.value };
+  };
+  const told = ask("yard");
+  for (let i: number = 0; i < 20; ++i) assert.deepEqual(ask("yard"), told);
+  assert.deepEqual(ask(first.value), told);
+  assert.equal(counts.snapshots, 1);
+
+  // Whoever writes into an answer or a snapshot reaches no other one.
+  (told.anchors as unknown as { path: unknown }[])[0]!.path = ["changed"];
+  (first.value.placements as unknown as { id: string }[])[0]!.id = "changed";
+  const again = environment.compile("yard");
+  assert.ok(again.success);
+  assert.equal(counts.snapshots, 2);
+  assert.notEqual(again.value.placements[0]!.id, "changed");
+  assert.notDeepEqual(ask("yard").anchors, told.anchors);
+});
+
+test("the ground of a layer and the index of the solids are prepared once for all questions", (): void => {
+  const { counts, environment } = yard();
+  const spaces = environment.compile("yard");
+  assert.ok(spaces.success);
+  const spaceId: string = spaces.value.spaces[0]!.id;
+  const height = (x: number): number => {
+    const ground = environment.ground({ environment: "yard", spaceId, x, z: 5 });
+    assert.ok(ground.success);
+    return ground.value!.height;
+  };
+  const before: number = height(1);
+  const prepared: number = counts.borders;
+  for (let x: number = 2; x < 9; ++x) assert.ok(Math.abs(height(x) - before - 0.1 * (x - 1)) < 1e-9);
+  assert.equal(counts.borders, prepared);
+
+  const solids: number = counts.solids;
+  const near = (x: number) => {
+    const found = environment.collisionWithin({ environment: "yard", bound: { min: { x, y: 0.5, z: 0.5 }, max: { x, y: 0.5, z: 0.5 } } });
+    assert.ok(found.success);
+    return found.value.filter(({ geometry }) => geometry.kind !== "ground").length;
+  };
+  assert.deepEqual([near(0.5), near(-5), near(0.5)], [1, 0, 1]);
+  assert.equal(counts.solids, solids + 1);
+});

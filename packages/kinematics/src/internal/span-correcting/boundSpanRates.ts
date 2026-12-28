@@ -16,7 +16,7 @@ export function boundSpanRates(
   { speed, acceleration }: Pick<ITrackLimits, "speed" | "acceleration">,
 ): Float64Array | null {
   const n = times.length;
-  if (n < 3 || !Number.isFinite(acceleration) || Math.abs(guide[n - 1]!) > speed)
+  if (n < 3 || acceleration === Infinity || Math.abs(guide[n - 1]!) > speed)
     return null;
   const low = new Float64Array(n);
   const high = new Float64Array(n);
@@ -26,7 +26,6 @@ export function boundSpanRates(
     const h = times[i + 1]! - times[i]!;
     const m = (values[i + 1]! - values[i]!) / h;
     const d = acceleration * h / 2;
-    if (!(h > 0) || !Number.isFinite(d) || !Number.isFinite(3 * m)) return null;
     const nextLow = low[i + 1]!;
     const nextHigh = high[i + 1]!;
     low[i] = Math.max(-speed, m - d, (3 * m - d - nextHigh) / 2, 3 * m - d - 2 * nextHigh);
@@ -46,7 +45,6 @@ export function boundSpanRates(
     if (!(least <= most)) return null;
     if (i === n - 1) break;
     rates[i] = Math.min(most, Math.max(least, guide[i]!));
-    if (!Number.isFinite(rates[i]!)) return null;
     changed ||= rates[i] !== guide[i];
   }
   return changed ? rates : null;

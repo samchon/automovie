@@ -2,7 +2,7 @@ import type {
   IAutoMovieRecoveryCameraBudget,
   IAutoMovieRecoveryCameraPolicy,
   IAutoMovieRecoveryError,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { capRecoverySetting } from "../operation-settings/capRecoverySetting";
 import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";

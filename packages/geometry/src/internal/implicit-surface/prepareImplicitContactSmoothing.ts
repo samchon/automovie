@@ -1,5 +1,6 @@
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IImplicitContactRings } from "./IImplicitContactRings";
+import { findSafeShare } from "./findSafeShare";
 
 /**
  * Prepare a per-region post-contact tangential displacement smoother over one
@@ -26,10 +27,10 @@ import type { IImplicitContactRings } from "./IImplicitContactRings";
  *   slots inherit the coherent smoothed direction continuously across contact
  *   onset, every slot stays within its rest seam geodesic budget, and region
  *   border slots hold their projected displacement so shared seams never tear.
- * - Every moved slot is verified against the posed partner fields via
- *   continuous bisection backoff along the segment from its projected base to
- *   its smoothed shift, preventing smoothing from introducing any new partner
- *   penetration or crossing.
+ * - Every moved slot is verified against the posed partner fields. One that
+ *   enters a partner backs off to the last safe share of the segment from its
+ *   projected base to its smoothed shift, to 2^-10 of the segment, so smoothing
+ *   introduces no new partner penetration or crossing.
  *
  * Scratch storage is per-instance and reset strictly over touched slots after
  * every call, so results depend on the current pose alone.
@@ -56,8 +57,6 @@ export function prepareImplicitContactSmoothing(
   const PASSES: number = 4;
   const DAMPING: number = 0.8;
   const KEEP: number = 1 - DAMPING;
-  /** Ten bisection steps resolve the safe backoff fraction to 2^-10 (< 0.1%). */
-  const BACKOFF_STEPS: number = 10;
 
   const {
     vertices: ringVerts,
@@ -182,7 +181,7 @@ export function prepareImplicitContactSmoothing(
       vec[3 * idx + 1] = by;
       vec[3 * idx + 2] = bz;
       mag[idx] = length;
-      if (border[s] || !(length > 0)) {
+      if (border[s] || length <= 0) {
         kind[idx] = HELD;
       } else {
         kind[idx] = CONTACT;
@@ -293,7 +292,7 @@ export function prepareImplicitContactSmoothing(
       const bz: number = base[3 * idx + 2]!;
       const extra: number = envelope[idx]! - baseLen[idx]!;
       const m: number = mag[idx]!;
-      if (kind[idx] === HELD || !(extra > 0) || !(m > 0)) {
+      if (kind[idx] === HELD || extra <= 0 || m <= 0) {
         value[3 * idx] = bx;
         value[3 * idx + 1] = by;
         value[3 * idx + 2] = bz;
@@ -322,31 +321,27 @@ export function prepareImplicitContactSmoothing(
       const py: number = positions[3 * anchor + 1]!;
       const pz: number = positions[3 * anchor + 2]!;
       const e1: number = excessAt(anchor, px + vx, py + vy, pz + vz);
-      if (!(e1 > 0)) continue;
+      if (e1 <= 0) continue;
       const e0: number = excessAt(anchor, px + bx, py + by, pz + bz);
       const ceiling: number = e0 > 0 ? e0 : 0;
-      if (!(e1 > ceiling)) continue;
-      let lo: number = 0;
-      let hi: number = 1;
+      if (e1 <= ceiling) continue;
       const dx: number = vx - bx;
       const dy: number = vy - by;
       const dz: number = vz - bz;
-      for (let step: number = 0; step < BACKOFF_STEPS; ++step) {
-        const mid: number = 0.5 * (lo + hi);
-        if (
+      const share: number = findSafeShare(
+        (at: number): number =>
           excessAt(
             anchor,
-            px + bx + mid * dx,
-            py + by + mid * dy,
-            pz + bz + mid * dz,
-          ) <= ceiling
-        )
-          lo = mid;
-        else hi = mid;
-      }
-      value[3 * idx] = bx + lo * dx;
-      value[3 * idx + 1] = by + lo * dy;
-      value[3 * idx + 2] = bz + lo * dz;
+            px + bx + at * dx,
+            py + by + at * dy,
+            pz + bz + at * dz,
+          ) - ceiling,
+        e0 - ceiling,
+        e1 - ceiling,
+      );
+      value[3 * idx] = bx + share * dx;
+      value[3 * idx + 1] = by + share * dy;
+      value[3 * idx + 2] = bz + share * dz;
     }
 
     // 4. Write welded displacements back into `placed`/`moves` and record all

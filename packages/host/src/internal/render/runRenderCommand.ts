@@ -17,7 +17,7 @@ import { describeRenderFailure } from "./describeRenderFailure";
 import { readRenderOptions } from "./readRenderOptions";
 
 export async function runRenderCommand(
-  props: Pick<AutoMovieHostRender.IRenderProps, "root" | "env"> & {
+  props: Pick<AutoMovieHostRender.IRenderProps, "root" | "env" | "signal"> & {
     args: readonly string[];
   },
 ): Promise<number> {
@@ -63,6 +63,7 @@ export async function runRenderCommand(
           : { pose: request.inspection.settings.pose }),
       },
       observe,
+      signal: props.signal,
     });
   if (outcome.type === "draft") {
     const draft: IAutoMovieResult<

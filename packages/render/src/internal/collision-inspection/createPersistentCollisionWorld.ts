@@ -1,5 +1,6 @@
 import { AutoMovieGeometryText } from "@automovie/geometry";
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
+import { AutoMoviePhysicsBoxTree } from "@automovie/physics";
 import * as THREE from "three";
 
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
@@ -7,8 +8,6 @@ import { ASSEMBLY } from "./ASSEMBLY";
 import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
 import type { ICollisionPartLayer } from "./ICollisionPartLayer";
 import type { ICollisionSceneWalk } from "./ICollisionSceneWalk";
-import type { IDynamicAabbNode } from "./IDynamicAabbNode";
-import type { IDynamicAabbTree } from "./IDynamicAabbTree";
 import type { IPersistentAssemblyEntry } from "./IPersistentAssemblyEntry";
 import type { IPersistentBodyProxy } from "./IPersistentBodyProxy";
 import type { IPersistentBroadphasePair } from "./IPersistentBroadphasePair";
@@ -17,32 +16,25 @@ import type { IPersistentCollisionWorld } from "./IPersistentCollisionWorld";
 import type { IPersistentSceneNode } from "./IPersistentSceneNode";
 import { JOINTED } from "./JOINTED";
 import { collisionGroupKey } from "./collisionGroupKey";
-import { createDynamicAabbTree } from "./createDynamicAabbTree";
 import { excludeCollisionPair } from "./excludeCollisionPair";
 import { listCollisionExclusions } from "./listCollisionExclusions";
 import { listCollisionOwners } from "./listCollisionOwners";
 import { listProxyCoverage } from "./listProxyCoverage";
 import { pairCollisionProxies } from "./pairCollisionProxies";
 import { placeCollectedProxy } from "./placeCollectedProxy";
-import { placeMovingProxyLeaf } from "./placeMovingProxyLeaf";
 import { placePersistentProxyGeometry } from "./placePersistentProxyGeometry";
-import { queryDynamicAabbTree } from "./queryDynamicAabbTree";
 import { readBoundCollisionCapsules } from "./readBoundCollisionCapsules";
 import { syncCollisionBatch } from "./syncCollisionBatch";
 import { walkCollisionScene } from "./walkCollisionScene";
 import { writeAssemblyPlacement } from "./writeAssemblyPlacement";
 
 /**
- * Build a persistent layered broadphase world from a placed scene root.
+ * Build a persistent collision world from a placed scene root.
  *
  * Walks the scene once and records every object that decides what the walk
  * finds, takes every member of a batch and every solid that encloses a mesh as a
- * part of its own, resolves the excluded pairs into dense integer indices,
- * inserts all bounded bodies into the `DYNAMIC_SET` AABB tree (`btDbvtBroadphase`, Bullet3
- * `d3afe76132fc`, zlib), and populates the initial `OverlappingPairCache`.
- *
- * @reference [Bullet](https://github.com/bulletphysics/bullet3): the broadphase of two
- * trees
+ * part of its own, resolves the excluded pairs into dense integer indices, and
+ * finds the pairs of parts whose bounds meet.
  */
 export function createPersistentCollisionWorld(
   root: THREE.Object3D,
@@ -68,8 +60,7 @@ export function createPersistentCollisionWorld(
     },
   );
 
-  const dynamicTree: IDynamicAabbTree = createDynamicAabbTree();
-  const fixedTree: IDynamicAabbTree = createDynamicAabbTree();
+  const tree: AutoMoviePhysicsBoxTree.ITree = AutoMoviePhysicsBoxTree.prepare();
   const proxies: IPersistentBodyProxy[] = [];
   const proxyByMesh: Map<THREE.Object3D, IPersistentBodyProxy> = new Map();
 
@@ -109,16 +100,8 @@ export function createPersistentCollisionWorld(
       part: { id, geometry: null },
       surface: undefined,
       reason: undefined,
-      padMinX: 0,
-      padMinY: 0,
-      padMinZ: 0,
-      padMaxX: 0,
-      padMaxY: 0,
-      padMaxZ: 0,
-      margin: 0,
+      bounds: new Float64Array(6),
       bounded: false,
-      leaf: null,
-      stage: 0,
       pairs: new Map(),
     };
     proxies.push(proxy);
@@ -191,28 +174,17 @@ export function createPersistentCollisionWorld(
 
   const pairCache: Map<string, IPersistentBroadphasePair> = new Map();
   const dirtyPairs: Set<IPersistentBroadphasePair> = new Set();
-  const queryStack: IDynamicAabbNode[] = [];
   const dirtyProxies: number[] = [];
 
   for (let i: number = 0; i < proxies.length; ++i) {
     const p: IPersistentBodyProxy = proxies[i]!;
     dirtyProxies.push(i);
     if (!p.bounded) continue;
-    // Query existing inserted proxies before inserting `p` to visit each pair once.
-    queryDynamicAabbTree(
-      dynamicTree,
-      p.padMinX,
-      p.padMinY,
-      p.padMinZ,
-      p.padMaxX,
-      p.padMaxY,
-      p.padMaxZ,
-      queryStack,
-      (otherIdx: number): void => {
-        pairCollisionProxies({ pairCache, dirtyPairs }, p, proxies[otherIdx]!);
-      },
+    // The tree holds only the proxies before this one, so each pair is visited once.
+    tree.visit(p.bounds, (other: number): void =>
+      pairCollisionProxies({ pairCache, dirtyPairs }, p, proxies[other]!),
     );
-    placeMovingProxyLeaf(dynamicTree, p, null);
+    tree.put(i, p.bounds);
   }
 
   const internalGroups: IAutoMovieSceneCollision.IGroup[] = [
@@ -241,10 +213,8 @@ export function createPersistentCollisionWorld(
     exclusions,
     ...listProxyCoverage(proxies),
     internalGroups,
-    dynamicTree,
-    fixedTree,
+    tree,
     pairCache,
-    queryStack,
     dirtyProxies,
     dirtyPairs,
   };

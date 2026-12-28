@@ -1,12 +1,20 @@
 import { test } from "vitest";
 
-import { assertDetailSelection } from "../../internal/test/archetypes/assertDetailSelection";
+import { assertPartDetail } from "../../internal/test/archetypes/assertPartDetail";
+import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
 import { AutoMovieArchetypeGrass as Grass } from "./AutoMovieArchetypeGrass";
 
-test("Grass selects a detailed blade-0 without changing physical parts", () => {
-  assertDetailSelection(
-    (options) => Grass.create(options, 1),
-    "blade-0",
-    [{ blade0: [-90] }, { blade0: [90] }],
-  );
+test("Grass selects a detailed blade0 without changing physical parts", () => {
+  const grass = Grass.part();
+  assertPartDualDetail({ grass });
+  assertPartDetail(grass, {
+    ports: ["culm0Tip"],
+    state: { blade0: -90 },
+    label: "Grass(-90)",
+  });
+  assertPartDetail(grass, {
+    ports: ["culm0Tip"],
+    state: { blade0: 90 },
+    label: "Grass(+90)",
+  });
 });

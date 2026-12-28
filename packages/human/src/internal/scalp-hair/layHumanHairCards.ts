@@ -3,7 +3,9 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanHairGroup } from "./IHumanHairGroup";
 import type { IHumanHairLockCard } from "./IHumanHairLockCard";
+import type { IHumanHairRowDraft } from "./IHumanHairRowDraft";
 import type { IHumanHairStrands } from "./IHumanHairStrands";
+import { chooseHumanHairRows } from "./chooseHumanHairRows";
 
 /**
  * Lay strips over every lock of hair.
@@ -32,8 +34,7 @@ export function layHumanHairCards(
 ): IHumanHairLockCard[] {
   const least: number = Math.min(ROWS, strands.points);
   const allowance: number = vertices / groups.length;
-  const drafts: IDraft[] = [];
-  const candidates: { readonly draft: IDraft; readonly at: number; readonly error: number }[] = [];
+  const cards: (IHumanHairLockCard & Pick<IHumanHairRowDraft, "rows">)[] = [];
   let left: number = vertices;
   for (const group of groups) {
     const lock: ILock = frame(strands, group, centre);
@@ -44,30 +45,17 @@ export function layHumanHairCards(
     )
       shapes = [{ deep: shapes[0]!.deep, columns: 2 }];
     for (const { deep, columns } of shapes) {
-      const draft: IDraft = lay(lock, centre, deep, columns, shapes.length > 1);
-      drafts.push(draft);
+      cards.push(lay(lock, centre, deep, columns, shapes.length > 1));
       left -= least * columns;
-      const weight: number = Math.sqrt(group.members.length) / columns;
-      for (const { at, error } of rank(draft))
-        if (draft.rows.length < least) draft.rows.push(at);
-        else candidates.push({ draft, at, error: error * weight });
     }
   }
-  candidates.sort((a, b): number => b.error - a.error);
-  for (const { draft, at, error } of candidates) {
-    if (left < 2 || error < 1e-9) break;
-    if (left < draft.columns) continue;
-    draft.rows.push(at);
-    left -= draft.columns;
-  }
-  for (const { rows } of drafts)
-    rows.sort((a: number, b: number): number => a - b);
-  return drafts;
-}
-
-/** A strip whose rows are still being chosen. */
-interface IDraft extends IHumanHairLockCard {
-  readonly rows: number[];
+  chooseHumanHairRows(
+    cards.map(({ along, columns, rails, rows, group }): IHumanHairRowDraft =>
+      ({ along, columns, rails, rows, weight: Math.sqrt(group.members.length) / columns })),
+    least,
+    left,
+  );
+  return cards;
 }
 
 /** What a strip of a lock spans. */
@@ -98,55 +86,6 @@ interface IFrame {
   readonly across: Float64Array;
   readonly out: Float64Array;
   readonly down: Float64Array;
-}
-
-/** Rows between the ends in the order that repairs the strip best. */
-function rank(
-  { rails, along, columns }: IDraft,
-): { readonly at: number; readonly error: number }[] {
-  const out: { at: number; error: number }[] = [];
-  const size: number = 3 * columns;
-  function divide(low: number, high: number, bound: number): void {
-    if (high <= low + 1) return;
-    let error: number = -1;
-    let at: number = low + 1;
-    let off: number = Infinity;
-    for (let j: number = low + 1; j < high; ++j) {
-      const t: number = (along[j]! -
-        along[low]!) /
-        (along[high]! - along[low]! ||
-        1);
-      for (let rail: number = 0; rail < size; rail += 3) {
-        // A straight lock needs rows too, or it could not bend with its hair.
-        const spacing: number = Math.max(0, (j - low) * (high - j) - 4) / 5;
-        let sum: number = 1e-6 * (spacing * spacing);
-        for (let i: number = rail; i < rail + 3; ++i) {
-          const delta: number = rails[j * size +
-            i]! -
-            rails[low * size +
-            i]! * (1 -
-            t) -
-            rails[high * size +
-            i]! * t;
-          sum += delta * delta;
-        }
-        if (sum > error || sum === error && Math.abs(t - 0.5) < off) {
-          error =
-          sum;
-          at =
-          j;
-          off =
-          Math.abs(t - 0.5);
-        }
-      }
-    }
-    const own: number = Math.min(bound, error);
-    out.push({ at, error: own });
-    divide(low, at, own);
-    divide(at, high, own);
-  }
-  divide(0, along.length - 1, Infinity);
-  return out.sort((a, b): number => b.error - a.error);
 }
 
 /** Measure the hairs of a lock in the frame of its leader. */
@@ -191,30 +130,28 @@ function frame(
   const halves: Float64Array = new Float64Array(2 * n);
   const low: Float64Array = new Float64Array(2 * n);
   const high: Float64Array = new Float64Array(2 * n);
-  const column: Float64Array = new Float64Array(members.length);
+  const trim: boolean = members.length >= 20;
+  const rank: number = Math.ceil(0.95 * members.length) - 1;
+  const column: Float64Array = trim ? new Float64Array(members.length) : new Float64Array(0);
   for (let j: number = 0; j < n; ++j)
     for (let axis: number = 0; axis < 2; ++axis) {
-      for (let m: number = 0; m < members.length; ++m)
-        column[m] = paths[3 * (n * m +
-        j) +
-        axis]!;
-      const core: number = Float64Array.from(column, Math.abs).sort()[Math.ceil(0.95 * members.length) -
-        1]!;
-      const limit: number = members.length >= 20
-        ? 1.22 * (core + 0.00005) + 0.0009
-        : Infinity;
-      low[2 * j +
-        axis] =
-        Math.max(-limit, column.reduce((
-        a: number,
-        b: number,
-      ): number => Math.min(a, b)));
-      high[2 * j +
-        axis] =
-        Math.min(limit, column.reduce((
-        a: number,
-        b: number,
-      ): number => Math.max(a, b)));
+      let minValue: number = Infinity;
+      let maxValue: number = -Infinity;
+      for (let m: number = 0; m < members.length; ++m) {
+        const value: number = paths[3 * (n * m + j) + axis]!;
+        if (value < minValue) minValue = value;
+        if (value > maxValue) maxValue = value;
+        if (trim) column[m] = Math.abs(value);
+      }
+      if (trim) {
+        const core: number = selectNth(column, rank);
+        const limit: number = 1.22 * (core + 0.00005) + 0.0009;
+        low[2 * j + axis] = Math.max(-limit, minValue);
+        high[2 * j + axis] = Math.min(limit, maxValue);
+      } else {
+        low[2 * j + axis] = minValue;
+        high[2 * j + axis] = maxValue;
+      }
     }
   for (let j: number = 0; j < n; ++j)
     for (let axis: number = 0; axis < 2; ++axis) {
@@ -474,7 +411,7 @@ function lay(
   deep: boolean,
   columns: number,
   crossed: boolean,
-): IDraft {
+): IHumanHairLockCard & Pick<IHumanHairRowDraft, "rows"> {
   const n: number = along.length;
   const last: number = n - 1;
   const { members }: IHumanHairGroup = group;
@@ -673,6 +610,47 @@ function unit(x: number, y: number, z: number): AutoMovieVector3Tuple | null {
 
 function clamp(value: number, limit: number): number {
   return Math.max(-limit, Math.min(limit, value));
+}
+
+/** In-place iterative quickselect returning the `rank`-th smallest value in `values`. */
+function selectNth(values: Float64Array, rank: number): number {
+  let left: number = 0;
+  let right: number = values.length - 1;
+  while (left < right) {
+    const mid: number = (left + right) >>> 1;
+    // Median-of-three pivot to avoid quadratic splits on sorted or uniform locks.
+    if (values[mid]! < values[left]!) {
+      const tmp: number = values[left]!;
+      values[left] = values[mid]!;
+      values[mid] = tmp;
+    }
+    if (values[right]! < values[left]!) {
+      const tmp: number = values[left]!;
+      values[left] = values[right]!;
+      values[right] = tmp;
+    }
+    if (values[mid]! < values[right]!) {
+      const tmp: number = values[mid]!;
+      values[mid] = values[right]!;
+      values[right] = tmp;
+    }
+    const pivot: number = values[right]!;
+    let store: number = left;
+    for (let i: number = left; i < right; ++i) {
+      if (values[i]! < pivot) {
+        const tmp: number = values[store]!;
+        values[store] = values[i]!;
+        values[i] = tmp;
+        ++store;
+      }
+    }
+    values[right] = values[store]!;
+    values[store] = pivot;
+    if (store === rank) return values[rank]!;
+    if (rank < store) right = store - 1;
+    else left = store + 1;
+  }
+  return values[rank]!;
 }
 
 /** Four sides from which the outline of a lock is seen, 45 degrees apart: cosine and sine of each. */

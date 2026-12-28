@@ -1,8 +1,8 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
-  IAutoMovieRecoverySqpMix,
   IAutoMovieSimplexAtom,
 } from "@automovie/interface";
+import type { IAutoMovieRecoverySqpMix } from "../contracts";
 
 import {
   isRecoveryCameraArithmeticOverflow,

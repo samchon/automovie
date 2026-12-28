@@ -164,199 +164,248 @@ export function searchSurface(
     weights.set(work.weights, to);
   }
 
-  function visit(branches: Int32Array, at: number): void {
-    if (least <= touch) return;
-    const node: number = branches[at]!;
-    if (node < 0) {
-      const leaf: number = ~node;
-      if (between(leaf) < Math.min(within, least))
-        descend(leaf, branches[at + 1]!, branches[at + 2]!);
-      return;
-    }
-    const second: number = tree[SURFACE_TREE_HEADER + 8 * node + 6]!;
-    const a: number = between(node + 1);
-    const b: number = between(second);
-    if (Math.min(a, b) < Math.min(within, least))
-      visit(branches, branches[at + (a <= b ? 1 : 2)]!);
-    if (Math.max(a, b) < Math.min(within, least))
-      visit(branches, branches[at + (a <= b ? 2 : 1)]!);
-  }
-
-  function descend(node: number, mask: number = -1, offset: number = -1): void {
-    if (least <= touch) return;
-    const from: number = SURFACE_TREE_HEADER + 8 * node;
-    const count: number = tree[from + 7]!;
-    if (count > 0) {
-      const firstIndex: number = tree[from + 6]!;
-      for (let i: number = 0; i < count; ++i) {
-        if ((mask & (1 << i)) === 0) continue;
-        const triIndex: number = firstIndex + i;
-        const bestLimit: number = within < least ? within : least;
-        const bound: number = Math.min(bestLimit, upper);
-        // The same certificate still applies when a closer witness tightens the query.
-        if (
-          offset >= 0 &&
-          frontier!.lower[offset +
-          i]! - frontier!.travel > bound
-        )
-          continue;
-        if (Number.isFinite(bestLimit)) {
-          const base: number = corners + 9 * triIndex;
-          if (planeError < Infinity && bound >= 0 &&
-            facetAxisGap(work.facetAxes, tree, base, bound, planeError) > bound) continue;
-          const x0: number = tree[base]!;
-          const y0: number = tree[base + 1]!;
-          const z0: number = tree[base + 2]!;
-          const x1: number = tree[base + 3]!;
-          const y1: number = tree[base + 4]!;
-          const z1: number = tree[base + 5]!;
-          const x2: number = tree[base + 6]!;
-          const y2: number = tree[base + 7]!;
-          const z2: number = tree[base + 8]!;
-          const txMin: number = x0 < x1
-            ? x0 < x2
-              ? x0
-              : x2
-            : x1 < x2
-              ? x1
-              : x2;
-          const txMax: number = x0 > x1
-            ? x0 > x2
-              ? x0
-              : x2
-            : x1 > x2
-              ? x1
-              : x2;
-          const tyMin: number = y0 < y1
-            ? y0 < y2
-              ? y0
-              : y2
-            : y1 < y2
-              ? y1
-              : y2;
-          const tyMax: number = y0 > y1
-            ? y0 > y2
-              ? y0
-              : y2
-            : y1 > y2
-              ? y1
-              : y2;
-          const tzMin: number = z0 < z1
-            ? z0 < z2
-              ? z0
-              : z2
-            : z1 < z2
-              ? z1
-              : z2;
-          const tzMax: number = z0 > z1
-            ? z0 > z2
-              ? z0
-              : z2
-            : z1 > z2
-              ? z1
-              : z2;
-          // Outward-rounded per-axis separation lower bound; decline pruning on overflow or uncertainty.
-          let dx: number = 0;
-          if (txMin > high0) {
-            const margin: number = 4 *
-              Number.EPSILON *
-              Math.max(Math.abs(txMin), Math.abs(high0));
-            const raw: number = txMin - high0 - margin;
-            if (raw > 0) dx = raw;
-          } else if (low0 > txMax) {
-            const margin: number = 4 *
-              Number.EPSILON *
-              Math.max(Math.abs(low0), Math.abs(txMax));
-            const raw: number = low0 - txMax - margin;
-            if (raw > 0) dx = raw;
-          }
-          let dy: number = 0;
-          if (tyMin > high1) {
-            const margin: number = 4 *
-              Number.EPSILON *
-              Math.max(Math.abs(tyMin), Math.abs(high1));
-            const raw: number = tyMin - high1 - margin;
-            if (raw > 0) dy = raw;
-          } else if (low1 > tyMax) {
-            const margin: number = 4 *
-              Number.EPSILON *
-              Math.max(Math.abs(low1), Math.abs(tyMax));
-            const raw: number = low1 - tyMax - margin;
-            if (raw > 0) dy = raw;
-          }
-          let dz: number = 0;
-          if (tzMin > high2) {
-            const margin: number = 4 *
-              Number.EPSILON *
-              Math.max(Math.abs(tzMin), Math.abs(high2));
-            const raw: number = tzMin - high2 - margin;
-            if (raw > 0) dz = raw;
-          } else if (low2 > tzMax) {
-            const margin: number = 4 *
-              Number.EPSILON *
-              Math.max(Math.abs(low2), Math.abs(tzMax));
-            const raw: number = low2 - tzMax - margin;
-            if (raw > 0) dz = raw;
-          }
-          if (dx > 0 || dy > 0 || dz > 0) {
-            const maxAxis: number = dx > dy
-              ? dx > dz
-                ? dx
-                : dz
-              : dy > dz
-                ? dy
-                : dz;
-            const sx: number = dx / maxAxis;
-            const sy: number = dy / maxAxis;
-            const sz: number = dz / maxAxis;
-            const distLo: number = maxAxis * Math.sqrt(sx * sx + sy * sy + sz * sz) * (1 -
-              4 * Number.EPSILON) -
-              coreRadius;
-            if (Number.isFinite(distLo) && distLo > bound) continue;
-          }
-          if (axes && bound >= 0) {
-            let obstacle: Float64Array | undefined = axes[triIndex];
-            if (!obstacle) {
-              obstacle = new Float64Array(20);
-              writeFacetAxes(tree.subarray(base, base + 9), obstacle);
-              axes[triIndex] = obstacle;
-            }
-            if (
-              facetAxisGap(obstacle, core.vertices, 0, bound, planeError) >
-              bound
-            )
-              continue;
-          }
+  function visit(branches: Int32Array, root: number): void {
+    const atStack: number[] = [root];
+    const distStack: number[] = [-Infinity];
+    while (atStack.length > 0 && least > touch) {
+      const at: number = atStack.pop()!;
+      const dist: number = distStack.pop()!;
+      const limit: number = within < least ? within : least;
+      if (dist >= limit) continue;
+      const node: number = branches[at]!;
+      if (node < 0) {
+        const leaf: number = ~node;
+        if (between(leaf) < limit)
+          searchLeaf(leaf, branches[at + 1]!, branches[at + 2]!);
+        continue;
+      }
+      const second: number = tree[SURFACE_TREE_HEADER + 8 * node + 6]!;
+      const a: number = between(node + 1);
+      const b: number = between(second);
+      if (a <= b) {
+        if (b < limit) {
+          atStack.push(branches[at + 2]!);
+          distStack.push(b);
         }
-        const triangle = readSurfaceTriangle(work, tree, corners, triIndex);
-        if (
-          Separation.separateCores(
-            core,
-            places,
-            atA,
-            triangle,
-            places,
-            atB,
-            bestLimit,
-            separation,
-            found,
-          )
-        ) {
-          least = found.distance;
-          winner = triIndex;
+        if (a < limit) {
+          atStack.push(branches[at + 1]!);
+          distStack.push(a);
+        }
+      } else {
+        if (a < limit) {
+          atStack.push(branches[at + 1]!);
+          distStack.push(a);
+        }
+        if (b < limit) {
+          atStack.push(branches[at + 2]!);
+          distStack.push(b);
         }
       }
-      return;
     }
-    const second: number = tree[from + 6]!;
-    const one: number = between(node + 1);
-    const other: number = between(second);
-    const near: number = one <= other ? node + 1 : second;
-    const far: number = one <= other ? second : node + 1;
-    const nearDist: number = one <= other ? one : other;
-    const farDist: number = one <= other ? other : one;
-    if (nearDist < (within < least ? within : least)) descend(near);
-    if (farDist < (within < least ? within : least)) descend(far);
+  }
+
+  function descend(root: number): void {
+    const nodeStack: number[] = [root];
+    const distStack: number[] = [-Infinity];
+    while (nodeStack.length > 0 && least > touch) {
+      const node: number = nodeStack.pop()!;
+      const dist: number = distStack.pop()!;
+      const limit: number = within < least ? within : least;
+      if (dist >= limit) continue;
+      const from: number = SURFACE_TREE_HEADER + 8 * node;
+      const count: number = tree[from + 7]!;
+      if (count > 0) {
+        searchLeaf(node, -1, -1);
+        continue;
+      }
+      const second: number = tree[from + 6]!;
+      const one: number = between(node + 1);
+      const other: number = between(second);
+      if (one <= other) {
+        if (other < limit) {
+          nodeStack.push(second);
+          distStack.push(other);
+        }
+        if (one < limit) {
+          nodeStack.push(node + 1);
+          distStack.push(one);
+        }
+      } else {
+        if (one < limit) {
+          nodeStack.push(node + 1);
+          distStack.push(one);
+        }
+        if (other < limit) {
+          nodeStack.push(second);
+          distStack.push(other);
+        }
+      }
+    }
+  }
+
+  function searchLeaf(node: number, mask: number, offset: number): void {
+    const from: number = SURFACE_TREE_HEADER + 8 * node;
+    const count: number = tree[from + 7]!;
+    const firstIndex: number = tree[from + 6]!;
+    for (let i: number = 0; i < count; ++i) {
+      if ((mask & (1 << i)) === 0) continue;
+      const triIndex: number = firstIndex + i;
+      const bestLimit: number = within < least ? within : least;
+      const bound: number = Math.min(bestLimit, upper);
+      // The same certificate still applies when a closer witness tightens the query.
+      if (
+        offset >= 0 &&
+        frontier!.lower[offset +
+        i]! - frontier!.travel > bound
+      )
+        continue;
+      if (bestLimit < Infinity) {
+        const base: number = corners + 9 * triIndex;
+        if (planeError < Infinity && bound >= 0 &&
+          facetAxisGap(work.facetAxes, tree, base, bound, planeError) > bound) continue;
+        const x0: number = tree[base]!;
+        const y0: number = tree[base + 1]!;
+        const z0: number = tree[base + 2]!;
+        const x1: number = tree[base + 3]!;
+        const y1: number = tree[base + 4]!;
+        const z1: number = tree[base + 5]!;
+        const x2: number = tree[base + 6]!;
+        const y2: number = tree[base + 7]!;
+        const z2: number = tree[base + 8]!;
+        const txMin: number = x0 < x1
+          ? x0 < x2
+            ? x0
+            : x2
+          : x1 < x2
+            ? x1
+            : x2;
+        const txMax: number = x0 > x1
+          ? x0 > x2
+            ? x0
+            : x2
+          : x1 > x2
+            ? x1
+            : x2;
+        const tyMin: number = y0 < y1
+          ? y0 < y2
+            ? y0
+            : y2
+          : y1 < y2
+            ? y1
+            : y2;
+        const tyMax: number = y0 > y1
+          ? y0 > y2
+            ? y0
+            : y2
+          : y1 > y2
+            ? y1
+            : y2;
+        const tzMin: number = z0 < z1
+          ? z0 < z2
+            ? z0
+            : z2
+          : z1 < z2
+            ? z1
+            : z2;
+        const tzMax: number = z0 > z1
+          ? z0 > z2
+            ? z0
+            : z2
+          : z1 > z2
+            ? z1
+            : z2;
+        // Outward-rounded per-axis separation lower bound; decline pruning on overflow or uncertainty.
+        let dx: number = 0;
+        if (txMin > high0) {
+          const margin: number = 4 *
+            Number.EPSILON *
+            Math.max(Math.abs(txMin), Math.abs(high0));
+          const raw: number = txMin - high0 - margin;
+          if (raw > 0) dx = raw;
+        } else if (low0 > txMax) {
+          const margin: number = 4 *
+            Number.EPSILON *
+            Math.max(Math.abs(low0), Math.abs(txMax));
+          const raw: number = low0 - txMax - margin;
+          if (raw > 0) dx = raw;
+        }
+        let dy: number = 0;
+        if (tyMin > high1) {
+          const margin: number = 4 *
+            Number.EPSILON *
+            Math.max(Math.abs(tyMin), Math.abs(high1));
+          const raw: number = tyMin - high1 - margin;
+          if (raw > 0) dy = raw;
+        } else if (low1 > tyMax) {
+          const margin: number = 4 *
+            Number.EPSILON *
+            Math.max(Math.abs(low1), Math.abs(tyMax));
+          const raw: number = low1 - tyMax - margin;
+          if (raw > 0) dy = raw;
+        }
+        let dz: number = 0;
+        if (tzMin > high2) {
+          const margin: number = 4 *
+            Number.EPSILON *
+            Math.max(Math.abs(tzMin), Math.abs(high2));
+          const raw: number = tzMin - high2 - margin;
+          if (raw > 0) dz = raw;
+        } else if (low2 > tzMax) {
+          const margin: number = 4 *
+            Number.EPSILON *
+            Math.max(Math.abs(low2), Math.abs(tzMax));
+          const raw: number = low2 - tzMax - margin;
+          if (raw > 0) dz = raw;
+        }
+        if (dx > 0 || dy > 0 || dz > 0) {
+          const maxAxis: number = dx > dy
+            ? dx > dz
+              ? dx
+              : dz
+            : dy > dz
+              ? dy
+              : dz;
+          const sx: number = dx / maxAxis;
+          const sy: number = dy / maxAxis;
+          const sz: number = dz / maxAxis;
+          const distLo: number = maxAxis * Math.sqrt(sx * sx + sy * sy + sz * sz) * (1 -
+            4 * Number.EPSILON) -
+            coreRadius;
+          if (distLo < Infinity && distLo > bound) continue;
+        }
+        if (axes && bound >= 0) {
+          let obstacle: Float64Array | undefined = axes[triIndex];
+          if (!obstacle) {
+            obstacle = new Float64Array(20);
+            writeFacetAxes(tree.subarray(base, base + 9), obstacle);
+            axes[triIndex] = obstacle;
+          }
+          if (
+            facetAxisGap(obstacle, core.vertices, 0, bound, planeError) >
+            bound
+          )
+            continue;
+        }
+      }
+      const triangle = readSurfaceTriangle(work, tree, corners, triIndex);
+      if (
+        Separation.separateCores(
+          core,
+          places,
+          atA,
+          triangle,
+          places,
+          atB,
+          bestLimit,
+          separation,
+          found,
+        )
+      ) {
+        least = found.distance;
+        winner = triIndex;
+        if (least <= touch) return;
+      }
+    }
   }
 }
 

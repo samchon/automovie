@@ -22,7 +22,12 @@ import { findLoosenedJoin } from "./findLoosenedJoin";
 import { groupImpactRows } from "./groupImpactRows";
 import { prepareContacts } from "./prepareContacts";
 import { prepareImpactBody } from "./prepareImpactBody";
-import { projectJoins } from "./projectJoins";
+import {
+  type IJoinConflictState,
+  findJoinConflicts,
+  firstJoinConflict,
+  projectJoins,
+} from "./projectJoins";
 import { pushBodies } from "./pushBodies";
 import { pushImpactRow } from "./pushImpactRow";
 import { readImpactAfter } from "./readImpactAfter";
@@ -134,21 +139,26 @@ export function resolveImpact(
 
   // Elimination is independent, but the first conflicting row is always the
   // first in the declaration, even when joins of two groups alternate.
-  const projected: IProjectedJoins[] = groups.map(({ whole, count, wanted }) =>
-    projectJoins(whole, count, wanted),
+  // Resolve all join conflicts with 1-column elimination first (removing
+  // non-pivoted conflicting rows in O(1) without re-eliminating), and build
+  // the free-row Schur complement once after conflicts are gone.
+  const conflictStates: IJoinConflictState[] = groups.map(
+    ({ whole, count, wanted }) => findJoinConflicts(whole, count, wanted),
   );
   for (;;) {
     let first: number = -1;
-    for (const [index, { conflict }] of projected.entries())
+    for (const [index, { conflict }] of conflictStates.entries())
       if (
         conflict &&
         (first < 0 ||
-        groups[index]!.held[conflict.row]! < groups[first]!.held[projected[first]!.conflict!.row]!)
+          groups[index]!.held[conflict.row]! <
+            groups[first]!.held[conflictStates[first]!.conflict!.row]!)
       )
         first = index;
     if (first < 0) break;
     const { local, whole, held, count, wanted } = groups[first]!;
-    const { row, by, rest } = projected[first]!.conflict!;
+    const state: IJoinConflictState = conflictStates[first]!;
+    const { row, by, rest } = state.conflict!;
     const dropped: number = Math.max(row, by);
     const own: number = statements[held[dropped]!]!;
     const against: number = by < 0 ? -1 : statements[held[Math.min(row, by)]!]!;
@@ -158,8 +168,19 @@ export function resolveImpact(
       "Leave this direction to one of the statements, or give both the same speed.",
     ));
     dropJoin(local, whole, wanted, dropped);
-    projected[first] = projectJoins(whole, count, wanted);
+    if (dropped === row && state.pivoted[dropped] === 0) {
+      // A dropped row that was never chosen as a pivot row or column does not
+      // alter any earlier pivot step or any other remaining spare row.
+      const at: number = state.spare.findIndex((entry) => entry.row === dropped);
+      if (at >= 0) state.spare.splice(at, 1);
+      state.conflict = firstJoinConflict(state.spare, whole.scales, count, wanted);
+    } else {
+      conflictStates[first] = findJoinConflicts(whole, count, wanted);
+    }
   }
+  const projected: IProjectedJoins[] = groups.map(({ whole, count, wanted }) =>
+    projectJoins(whole, count, wanted),
+  );
   const amounts: Float64Array = new Float64Array(rows.length);
   const touched: AutoMoviePhysicsImpact.ITouched[] = [];
   const contactFindings: IFinding[][] = [];

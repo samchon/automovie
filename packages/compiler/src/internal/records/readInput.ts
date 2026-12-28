@@ -5,9 +5,11 @@ import {
 import type { IAutoMovieCompilerContentKey } from "@automovie/interface";
 
 import type { IAsked } from "./IAsked";
+import type { IIndexedPart } from "./IIndexedPart";
 import type { IKept } from "./IKept";
 import type { IQuery } from "./IQuery";
 import type { IStore } from "./IStore";
+import { indexParts } from "./indexParts";
 import { ownInput } from "./ownInput";
 
 /** Take version and identity of the input of a call, excluding any hint via `query.key`. */
@@ -57,7 +59,8 @@ function versionOf(store: IStore, value: unknown): string {
     case "object": {
       const kept: IKept | undefined = store.kept.get(value);
       if (kept !== undefined) return kept.version;
-      return `content:${AutoMovieGeometryPicture.digestAutoMovieBytes(Plain.encodePlainContent(value, store.handles, partDigestLookup(store)).bytes)}`;
+      const { bytes } = Plain.encodePlainContent(value, store.handles, { get: (item) => partOf(store, item) });
+      return `content:${AutoMovieGeometryPicture.digestAutoMovieBytes(bytes)}`;
     }
     case "function":
     case "symbol":
@@ -68,101 +71,13 @@ function versionOf(store: IStore, value: unknown): string {
   }
 }
 
+/** What is known of an object within an input. The parts of a kept answer are indexed when it is first met here. */
+function partOf(store: IStore, item: object): IKept | IIndexedPart | undefined {
+  const kept: IKept | undefined = store.kept.get(item);
+  if (kept === undefined) return store.partDigests.get(item);
+  indexParts(store, kept);
+  return kept;
+}
+
 /** Maximum scalar string/bigint length kept inline in a record version before hashing to a bounded canonical digest. */
 const MAX_INLINE_SCALAR_KEY: number = 64;
-
-/** Minimum encoded byte size at which `Plain.encodePlainContent` replaces a nested object with its digest. */
-const PLAIN_LARGE_BYTES: number = 1024;
-
-/** Encoded size of one digested-part reference (`tag(1) + length(8) + 71*2 UTF-16 bytes`). */
-const MIN_DIGESTED_BYTES: number = 151;
-
-/** Minimum raw byte length for a typed array or ArrayBuffer to potentially reach `PLAIN_LARGE_BYTES`. */
-const MIN_LARGE_BUFFER_BYTES: number = 960;
-
-const NULL_DIGEST: { readonly digest: null } = { digest: null };
-
-/** Index large parts only when a retained value is used inside another input. */
-function partDigestLookup(store: IStore): {
-  get(item: object): { readonly digest: string | null } | undefined;
-} {
-  const parts: IStore["partDigests"] = store.partDigests;
-  const lookup = {
-    get(item: object): { readonly digest: string | null } | undefined {
-      const kept: IKept | undefined = store.kept.get(item);
-      if (kept !== undefined) {
-        const digest: string | null = kept.digest;
-        if (digest !== null) return { digest };
-        if (kept.parts === undefined) {
-          const recorded = new Set<object>();
-          if (ownedBytesOf(kept) >= MIN_DIGESTED_BYTES)
-            indexChildren(item, store, recorded, lookup);
-          kept.parts = recorded;
-        }
-        return NULL_DIGEST;
-      }
-      return parts.get(item);
-    },
-  };
-  return lookup;
-}
-
-function ownedBytesOf(kept: IKept): number {
-  let total: number = 0;
-  for (const size of kept.owners.values()) total += size;
-  return total;
-}
-
-/**
- * Give each root one reference to each digest it uses. A shared inline
- * container still needs its descendants, even if another root indexed it.
- */
-function indexChildren(
-  parent: object,
-  store: IStore,
-  recorded: Set<object>,
-  lookup: { get(item: object): { readonly digest: string | null } | undefined },
-): void {
-  const visitChild = (child: unknown): void => {
-    if (child === null || typeof child !== "object") return;
-    if (store.kept.has(child) || recorded.has(child)) return;
-    const existing = store.partDigests.get(child);
-    if (existing !== undefined) {
-      ++existing.references;
-      recorded.add(child);
-      if (existing.digest === null)
-        indexChildren(child, store, recorded, lookup);
-      return;
-    }
-    const binary = ArrayBuffer.isView(child) || child instanceof ArrayBuffer;
-    if (binary && child.byteLength < MIN_LARGE_BUFFER_BYTES) return;
-    const { bytes } = Plain.encodePlainContent(child, undefined, lookup);
-    if (
-      bytes.length < MIN_DIGESTED_BYTES ||
-      (binary &&
-      bytes.length < PLAIN_LARGE_BYTES)
-    )
-      return;
-    const digest: string | null = bytes.length >= PLAIN_LARGE_BYTES
-      ? AutoMovieGeometryPicture.digestAutoMovieBytes(bytes)
-      : null;
-    store.partDigests.set(child, { digest, references: 1 });
-    recorded.add(child);
-    if (digest === null) indexChildren(child, store, recorded, lookup);
-  };
-
-  if (Array.isArray(parent)) {
-    for (let i: number = 0; i < parent.length; ++i) {
-      if (Object.hasOwn(parent, i)) visitChild(parent[i]);
-    }
-    return;
-  }
-  if (parent instanceof Map) {
-    for (const [k, v] of parent) {
-      visitChild(k);
-      visitChild(v);
-    }
-    return;
-  }
-  for (const value of Object.values(parent)) visitChild(value);
-}

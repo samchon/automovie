@@ -48,20 +48,31 @@ describe("Exercises by their names", (): void => {
   test("a lunge that alternates changes the foot that stays, and both sides are one pass that comes again", (): void => {
     const lowOf = (side: AutoMovieBodySide): readonly string[] => [`${side}Heel`, `${side}ToePads`, `${otherOf(side)}ToePads`].sort();
     const [right, left] = [lowOf("right"), lowOf("left")];
-    const props: IProps = { ...START, kind: "reverseLunge", alternates: true, count: 4 };
+    const props: IProps = { ...START, kind: "reverseLunge", alternates: true, count: 2 };
     const pairs = AutoMovieMotionExercise.exercise(props);
     const sites = sitesOf(pairs);
     assert.deepEqual([1, 2, 3, 4].map((n) => sites(`low${n}`)), [right, left, right, left]);
     assert.deepEqual(findStatement(pairs, "way/reps/way/pass", "cycle").until, { type: "passes", count: 2 });
-    const odd = AutoMovieMotionExercise.exercise({ ...props, count: 3 });
+    const odd = AutoMovieMotionExercise.exercise({ ...START, kind: "reverseLunge", order: ["right", "left", "right"] });
     assert.deepEqual(["low1", "low2", "low3", "end"].map(sitesOf(odd)), [right, left, right, FEET]);
     assert.deepEqual(findStatement(odd, "way/reps/way/pass", "cycle").until, { type: "passes", count: 1 });
+    // Bilateral exercises cannot alternate sides; TypeScript rejects `alternates` on them.
+    const rejectBilateral = (): AutoMovieMotionExercise.IOnGround => (
+      // @ts-expect-error curl works both arms together and does not accept alternates
+      { ...START, kind: "curl", alternates: true }
+    );
+    assert.equal(typeof rejectBilateral, "function");
+  });
+
+  test("the time that a body stands before an exercise may differ by the performer", (): void => {
+    const still = { type: "table" as const, by: "skill", rows: [{ at: 0, value: 0.6 }, { at: 1, value: 0.2 }] };
+    assert.deepEqual(supportsOf({ ...START, kind: "plank", still }).delay("still"), still);
   });
 
   test.each([3, 32, 64])("the clock of %i curls states each duration once, including a numbered exception", (count): void => {
     for (const changed of [false, true]) {
       const act = AutoMovieMotionExercise.exercise({
-        ...START, kind: "curl", count, ...(changed ? { seconds: { effort1: 1.5 } } : {}),
+        ...START, kind: "curl", count, ...(changed ? { expanded: true, seconds: { effort1: 1.5 } } : {}),
       });
       const cycle = findStatement(act, "way/reps/way/pass", "cycle");
       const prefixes = new Map<number, IAutoMovieNumberSum>();
@@ -100,9 +111,10 @@ describe("Exercises by their names", (): void => {
     const props = { ...START, kind: "curl", count: 4 } as const;
     const common = AutoMovieMotionExercise.exercise({ ...props, seconds: { effort: 2, effort5: 7, missing2: 3, effort01: 4 } });
     assert.deepEqual(findStatement(common, "way/reps/way/pass", "cycle").until, { type: "passes", count: 4 });
-    const changed = AutoMovieMotionExercise.exercise({ ...props, seconds: { effort: 2, effort2: 1.5, effort4: 1 } });
+    const changed = AutoMovieMotionExercise.exercise({ ...props, expanded: true, seconds: { effort: 2, effort2: 1.5, effort4: 1 } });
     assert.deepEqual(findStatement(changed, "way/reps/way/pass", "cycle").until, { type: "passes", count: 1 });
-    for (const [act, expected] of [[common, [2, 2, 2, 2]], [changed, [2, 1.5, 2, 1]]] as const) {
+    const once = (seconds: NonNullable<IProps["seconds"]>) => AutoMovieMotionExercise.exercise({ ...props, count: 1, seconds });
+    for (const [act, expected] of [[common, [2, 2, 2, 2]], [changed, [2, 1.5, 2, 1]], [once({ effort: 2 }), [2]], [once({ effort: 2, effort1: 1.5 }), [1.5]]] as const) {
       const at = secondsOf(act);
       for (const [i, duration] of expected.entries())
         assertNear(at(`effort${i + 1}`) - at(i === 0 ? "ready" : `rest${i}`), duration, `effort ${i + 1}`, 1e-9);
@@ -138,7 +150,7 @@ describe("Exercises by their names", (): void => {
       "begin", "still", "ready", ...[1, 2, 3].flatMap((n) => ["effort", "held", "back", "rest"].map((name) => `${name}${n}`)), "stood", "end",
     ]);
 
-    const slower = secondsOf(AutoMovieMotionExercise.exercise({ ...START, kind: "curl", seconds: { effort1: 1.5 } }));
+    const slower = secondsOf(AutoMovieMotionExercise.exercise({ ...START, kind: "curl", expanded: true, seconds: { effort1: 1.5 } }));
     // The rest of 0.3 s, and then the ways of 1.5 s and of 1 s.
     [["ready", "effort1", 1.5], ["back1", "rest1", 0.3], ["rest1", "effort2", 1]].forEach(([from, to, seconds]) =>
       assertNear(slower(to as string) - slower(from as string), seconds as number, `${from} to ${to}`, 1e-9));
@@ -155,13 +167,18 @@ describe("Exercises by their names", (): void => {
 
   test("the digits close on a load, whose weight counts for the balance", (): void => {
     const ground = onPart("ground", "top");
-    const loads = { hands: { right: "weight" }, arrives: 0.1, closes: 0.2 } as const;
+    const loads = { hands: { right: "weight" }, arrives: 0.1, closes: 0.2, depth: 0.001, spread: 0.01 } as const;
     const way = findStatement(AutoMovieMotionExercise.exercise({ ...START, kind: "curl", ground, loads }), "way", "group");
     assert.deepEqual(way.statements.map(({ id }) => id), ["goes", "goesArms", "reps", "closes", "closesArms", "rightGrips"]);
     const balanced = findStatement(way, "goes/way", "group").statements.flatMap((one) =>
       one.type === "goal" && one.aim.type === "measure" && one.aim.measure.type === "support" ? [one.aim.measure] : []);
     assert.equal(balanced.length, 1);
     assert.deepEqual(balanced[0]!.bodies, ["a", "weight"]);
+    // The grip is as near and as deep as the author says.
+    const closing = findStatement(way, "rightGrips/way", "group").statements;
+    assert.deepEqual(closing.flatMap((one) => one.type === "meeting" && one.law?.type === "solid" ? [one.law.depth] : []), [0.001]);
+    const near = closing.flatMap((one) => one.type === "goal" && one.id.startsWith("closes") && one.aim.type === "measure" ? [one.aim.tolerance] : []);
+    assert.deepEqual(near, Array.from({ length: 10 }, () => 0.01));
   });
 
   test("a plank bears on both palms and toes, and a seat at a wall on the lower back while it is held", (): void => {

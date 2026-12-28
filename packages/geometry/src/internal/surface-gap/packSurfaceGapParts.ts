@@ -21,13 +21,14 @@ export function packSurfaceGapParts(
       boxes[6 * part + axis] = low - wide;
       boxes[6 * part + 3 + axis] = high + wide;
     }
-  const { nodes, order } = buildSurfaceGapNodes(boxes);
+  const { nodes, skips, order } = buildSurfaceGapNodes(boxes);
   const ordered: readonly ISeparationCore[] = Array.from(
     order,
     (part) => cores[part]!,
   );
   return {
     nodes,
+    skips,
     cores: ordered,
     corners: new Float64Array(0),
     holds: "nothing",

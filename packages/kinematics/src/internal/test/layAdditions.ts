@@ -14,6 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovieKinematicsMotionAddition";
+import { addLaws } from "../motion-addition/addLaws";
 import { relateBodies } from "./relateBodies";
 
 const WORLD: IAutoMovieResolvedFrameFixed = {
@@ -43,9 +44,17 @@ export function layAdditions(props: layAdditions.IProps): layAdditions.ILaid {
     additions: Int32Array.from(props.additions, (_, index) => count + index),
     tolerance: props.tolerance ?? { distance: 1e-4, angle: 1e-3, time: 1e-3 },
   };
-  const answer: layAdditions.ILaid["answer"] = AutoMovieKinematicsMotionAddition.add({
+  const added = addLaws({
     ...asked, follows: (props.follows ?? []).map(({ addition, values }) => ({ addition: count + addition, values })),
   });
+  const answer: layAdditions.ILaid["answer"] = {
+    ...added,
+    value: {
+      pieces: added.value.pieces,
+      frames: added.value.frames,
+      parts: added.value.parts,
+    },
+  };
   return {
     answer,
     tolerate: () => AutoMovieKinematicsMotionAddition.tolerate(asked).map(({ addition, factor }) => ({ addition: addition - count, factor })),

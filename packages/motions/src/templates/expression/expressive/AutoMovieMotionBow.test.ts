@@ -21,15 +21,15 @@ test("a bow keeps both feet, leans the trunk by its degrees and keeps the weight
 
   const leans = way.statements.find(({ id }) => id === "leans");
   assert.ok(leans?.type === "goal" && leans.aim.type === "measure" && leans.aim.measure.type === "angle" && leans.aim.measure.a.type === "offset");
-  // A goal beside the beats names the moments of the act by its id.
-  assert.deepEqual(leans.when, { type: "interval", from: at("../../bows/low"), to: at("../../bows/left") });
+  // A goal beside the beats names the moments of the course that states them.
+  assert.deepEqual(leans.when, { type: "interval", from: at("@Passage/low"), to: at("@Passage/left") });
   assert.deepEqual(leans.aim.measure.a.by.rotation.turns, [{ axis: "x", degrees: 35 }]);
   assert.deepEqual(leans.aim.within, { least: 0, most: 3 });
 
   // The weight, and not the hips, is asked to stay, so the hips go back as far as that takes.
   const weights = way.statements.flatMap((one) =>
     one.type === "goal" && one.when.type === "moment" && one.aim.type === "frame" && one.aim.frame.type === "mass" ? [one.when.at] : []);
-  assert.deepEqual(weights, [at("../low"), at("../left")]);
+  assert.deepEqual(weights, [at("@Passage/low"), at("@Passage/left")]);
 });
 
 test("a curtsy stands on the toes of the foot behind while the hips are low, and brings that foot home", (): void => {
@@ -43,6 +43,6 @@ test("a curtsy stands on the toes of the foot behind while the hips are low, and
   assert.deepEqual(["still", "placed", "low", "left", "risen", "home", "settled"].map(delay), [0.2, 0.4, 0.5, 0.3, 0.5, 0.4, 0.3]);
 
   const lows = way.statements.flatMap((one) =>
-    one.type === "goal" && one.when.type === "moment" && JSON.stringify(one.when.at) === JSON.stringify(at("../low")) && one.aim.type === "frame" ? [one.aim.hold?.y] : []);
+    one.type === "goal" && one.when.type === "moment" && JSON.stringify(one.when.at) === JSON.stringify(at("@Passage/low")) && one.aim.type === "frame" ? [one.aim.hold?.y] : []);
   assert.deepEqual(lows, [{ type: "held", value: limbsOf("a").leg(sum({ value: 0.14, factor: -1 })) }]);
 });

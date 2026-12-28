@@ -16,6 +16,8 @@ export function writePopulationArrangement(
   { lateral, depth }: IAutoMovieFormationMotionState.ISpacingScale,
   offset: ReturnType<ReturnType<typeof prepareFormationSpacingOffset>>,
   matrix: ReturnType<typeof preparePopulationMatrix>,
+  excepted?: ReadonlySet<number>,
+  translateOnly: boolean = false,
 ): void {
   const bounds: THREE.Box3 = new THREE.Box3();
   const point: THREE.Vector3 = new THREE.Vector3();
@@ -24,11 +26,18 @@ export function writePopulationArrangement(
     for (const { members, mirrored, tiers } of chunk.batches) {
       // The levels share the matrices.
       const [mesh] = tiers.values();
+      const array: THREE.TypedArray | undefined = mesh?.instanceMatrix.array;
       for (const [index, { slot, positionAt }] of members.entries()) {
         const designed: ReturnType<typeof positionAt> = positionAt(arrangement);
         offset(designed, point);
         if (arrangement !== null) bounds.expandByPoint(point);
-        mesh?.setMatrixAt(index, matrix(slot, designed, point, mirrored));
+        if (mesh === undefined || excepted?.has(slot.slot)) continue;
+        if (translateOnly && array !== undefined) {
+          const base: number = index * 16;
+          array[base + 12] = mirrored ? -point.x : point.x;
+          array[base + 13] = point.y;
+          array[base + 14] = point.z;
+        } else mesh.setMatrixAt(index, matrix(slot, designed, point, mirrored));
       }
       if (mesh === undefined) continue;
       for (const tier of tiers.values()) {

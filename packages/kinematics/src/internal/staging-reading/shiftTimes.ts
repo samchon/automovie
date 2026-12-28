@@ -35,6 +35,7 @@ export function shiftTimes(
     const { node, number } = entry;
     if (number < 0 || node.type === "manner" || node.type === "condition")
       continue;
+    if (entry.part !== undefined && entry.part.whole.entries[0] !== entry) continue;
     const manner: IReadingEntry | null = admitManner(
       reading,
       entry,
@@ -47,9 +48,14 @@ export function shiftTimes(
       ),
     );
     if (manner === null) continue;
-    const { from, to } = statements[number]!;
-    for (const moment of new Set([rootOf(from), rootOf(to)]))
-      shift(entry, manner, moment);
+    // One manner bears on a relation as a whole, so it moves the edges of all its parts.
+    const edges: readonly number[] = (entry.part?.whole.entries ?? [entry]).flatMap(
+      (one): readonly number[] => {
+        const { from, to } = statements[one.number]!;
+        return [rootOf(from), rootOf(to)];
+      },
+    );
+    for (const moment of new Set(edges)) shift(entry, manner, moment);
   }
   for (const [moment, [seconds]] of shifts)
     moments[moment] =

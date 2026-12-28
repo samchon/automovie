@@ -1,6 +1,8 @@
 import type {
+  AutoMovieCompilerSide,
   AutoMovieResolvedNumbers,
   IAutoMovieMotionInterval,
+  IAutoMovieResolvedFrame,
   IAutoMovieResolvedStatement,
   IAutoMovieStagedMotion,
   IAutoMovieStagingAimFrame,
@@ -9,6 +11,7 @@ import type {
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { IMeasureBounds } from "../motion-measuring/IMeasureBounds";
+import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { StatementWalk } from "../motion-measuring/StatementWalk";
 import { walkBounds } from "../motion-measuring/walkBounds";
 import { followTie } from "../stated-ties/followTie";
@@ -17,6 +20,8 @@ import { tieBegin } from "../stated-ties/tieBegin";
 import { tieFaults } from "../stated-ties/tieFaults";
 import type { IFault } from "./IFault";
 import type { IFaults } from "./IFaults";
+import type { IMovementPart } from "./IMovementPart";
+import type { IPlaceState } from "./IPlaceState";
 import type { IPreparedCheck } from "./IPreparedCheck";
 import type { IRequirement } from "./IRequirement";
 import { coordinateFaults } from "./coordinateFaults";
@@ -25,7 +30,10 @@ import { freeSince } from "./freeSince";
 import { keyFaults } from "./keyFaults";
 import { lockFaults } from "./lockFaults";
 import { measureFaults } from "./measureFaults";
+import { movementParts } from "./movementParts";
 import type { prepareHeldReads } from "./prepareHeldReads";
+import { prepareSight } from "./prepareSight";
+import { prepareStatementPose } from "./prepareStatementPose";
 import type { prepareWantedPlaces } from "./prepareWantedPlaces";
 import { rateFaults } from "./rateFaults";
 import { statementBounds } from "./statementBounds";
@@ -46,6 +54,7 @@ import { velocityFaults } from "./velocityFaults";
  * @param holding Adds the holders of the bodies that it reads.
  * @param draft Writes the movement as a finished motion, once for all statements.
  * @param wantedOf Tells where a path or an addition wants its frame.
+ * @param context Builds the measure context once for all measure goals of a look.
  */
 export function statementRequirements(
   props: AutoMovieKinematicsBaseChecking.IProps,
@@ -54,6 +63,7 @@ export function statementRequirements(
   holding: ReturnType<typeof prepareHeldReads>,
   draft: () => IAutoMovieStagedMotion,
   wantedOf: ReturnType<typeof prepareWantedPlaces>,
+  context?: () => IMeasureContext,
 ): readonly IRequirement[] {
   const { staging, schedule, reads, masses } = props;
   const one: IAutoMovieResolvedStatement = staging.statements[number]!;
@@ -243,7 +253,56 @@ export function statementRequirements(
   function askFrame(
     { velocity, speedTolerance, turnTolerance, turns }: AutoMovieResolvedNumbers<IAutoMovieStagingAimFrame>,
   ): void {
-    add((asked, stands) => statementFaults(props, number, null, asked, stands));
+    let poseReader: ReturnType<typeof prepareStatementPose> | undefined;
+    const readPose = (): ReturnType<typeof prepareStatementPose> => {
+      poseReader ??= prepareStatementPose(props, number);
+      return poseReader;
+    };
+    add((asked, stands) => statementFaults(props, number, null, asked, stands, undefined, readPose()));
+    const hasLinear: boolean = velocity?.linear !== undefined && speedTolerance !== undefined;
+    const hasAngular: boolean = velocity?.angular !== undefined && turnTolerance !== undefined;
+    let sharedVelocity:
+      | {
+          readonly see: (second: number, side: AutoMovieCompilerSide) => IPlaceState | string;
+          readonly parts: (interval: IAutoMovieMotionInterval) => readonly IMovementPart[];
+        }
+      | undefined;
+    if (hasLinear && hasAngular) {
+      const frames: readonly [IAutoMovieResolvedFrame, IAutoMovieResolvedFrame] = [
+        one.frames[0]!,
+        one.frames[1]!,
+      ];
+      let rawSee: ReturnType<typeof prepareSight> | undefined;
+      const seenAt: Map<number, { left?: IPlaceState | string; right?: IPlaceState | string }> = new Map();
+      let cachedInterval: IAutoMovieMotionInterval | undefined;
+      let cachedParts: readonly IMovementPart[] | undefined;
+      sharedVelocity = {
+        see: (second, side) => {
+          let entry = seenAt.get(second);
+          if (entry !== undefined && entry[side] !== undefined) return entry[side]!;
+          rawSee ??= prepareSight(props, number, frames, readPose());
+          const value: IPlaceState | string = rawSee(second, side);
+          if (entry === undefined) {
+            entry = {};
+            seenAt.set(second, entry);
+          }
+          entry[side] = value;
+          return value;
+        },
+        parts: (interval) => {
+          if (
+            cachedParts !== undefined &&
+            cachedInterval !== undefined &&
+            cachedInterval.start === interval.start &&
+            cachedInterval.end === interval.end
+          )
+            return cachedParts;
+          cachedInterval = interval;
+          cachedParts = movementParts(props, one, frames, [], [], interval);
+          return cachedParts;
+        },
+      };
+    }
     for (
       const [part, tolerance] of
       [
@@ -255,7 +314,7 @@ export function statementRequirements(
       if (wanted === undefined) continue;
       if (tolerance === undefined)
         open("The greatest error of the wanted speed is not stated.", { part });
-      else add((asked, stands) => velocityFaults(props, number, part, wanted, tolerance, asked, stands), whole, kept, { flights: true, part });
+      else add((asked, stands) => velocityFaults(props, number, part, wanted, tolerance, asked, stands, sharedVelocity), whole, kept, { flights: true, part });
     }
     if (turns === undefined) return;
     const frame = one.frames[1]!;
@@ -291,7 +350,7 @@ export function statementRequirements(
       measure.type === "volume" ||
       measure.type === "comfort"
     )
-      add((asked) => measureFaults(props, number, asked, draft));
+      add((asked) => measureFaults(props, number, asked, draft, context));
     // No pose is solved for a force, a slip or a balance, and clearances come with the request. The report reads them all.
     else if (inner.type !== "distance" && inner.type !== "angle") return;
     else if (plain !== null)

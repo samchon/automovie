@@ -1,8 +1,6 @@
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
-import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { VEHICLE_LENS_LIGHT } from "../vehicle-structures/VEHICLE_LENS_LIGHT";
-import { shellDensity } from "../vehicle-structures/shellDensity";
 
 const { INCH }: typeof AutoMovieArchetypeUnits = AutoMovieArchetypeUnits;
 const TYRE = 0.305;
@@ -92,6 +90,7 @@ export const TRANSIT_BUS: Readonly<AutoMovieArchetypeTransitBus.IBuild> = {
     head: { width: 0.14, height: 0.18, depth: 0.12 },
   },
   mass: 27_750 * AutoMovieArchetypeUnits.POUND,
-  // 6 mm of glass in a wall of 75.
-  glassDensity: shellDensity(MATERIAL_DENSITIES.glass, 0.006 / 0.075),
+  // Estimated for 6 mm of glass in a wall of 75, beside a body whose sheet walls weigh some
+  // 314 kg/m³ as they are drawn.
+  glassDensity: 0.662,
 };

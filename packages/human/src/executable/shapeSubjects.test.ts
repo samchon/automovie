@@ -6,6 +6,7 @@ import { test } from "vitest";
 import { F1_PARAMETERS } from "./F1_PARAMETERS";
 import { buildExplicitModelScene } from "./buildExplicitModelScene";
 import { HUMAN_SHAPE_REGIONS } from "./capture/HUMAN_SHAPE_REGIONS";
+import { ownHumanShapeFace } from "./capture/ownHumanShapeFace";
 import { subjects } from "./shapeSubjects";
 
 test("capture without props offers the same named adult shapes as direct inspection", (): void => {
@@ -104,4 +105,21 @@ test("explicit shape scenes bind every part to a distinct semantic mask colour",
   } finally {
     drawn.dispose?.();
   }
+});
+
+test("seam triangle ownership stays symmetric when mirroring reverses corner winding", (): void => {
+  const parts: readonly string[] = ["trunk", "leg", "leg.right", "arm", "arm.right"];
+  // Left seam face: (trunk, leg, leg) -> leg. Mirrored right face reverses winding to (trunk, leg.right, leg.right) or (leg.right, leg.right, trunk).
+  const owners: readonly number[] = [0, 1, 1, 0, 2, 2, 0, 1, 3, 4, 2, 0];
+  const left = ownHumanShapeFace(owners, [0, 1, 2], parts, 0);
+  const rightReversed = ownHumanShapeFace(owners, [3, 5, 4], parts, 0);
+  const rightRotated = ownHumanShapeFace(owners, [4, 5, 3], parts, 0);
+  assert.equal(parts[left], "leg");
+  assert.equal(parts[rightReversed], "leg.right");
+  assert.equal(parts[rightRotated], "leg.right");
+  // Positive control: first-corner selection breaks symmetry when winding puts trunk first.
+  assert.notEqual(parts[owners[0]!], "leg");
+  // Triple junction (trunk, leg, arm) vs mirrored reversed (arm.right, leg.right, trunk) picks the corresponding arm on both sides.
+  assert.equal(parts[ownHumanShapeFace(owners, [6, 7, 8], parts, 0)], "arm");
+  assert.equal(parts[ownHumanShapeFace(owners, [9, 10, 11], parts, 0)], "arm.right");
 });

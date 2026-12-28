@@ -5,10 +5,14 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSheet,
   IAutoMovieModelYieldSqueeze,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareFoodBagPart } from "../../../internal/household-parts/declareFoodBagPart";
+import { declareFoodScoopPart } from "../../../internal/household-parts/declareFoodScoopPart";
+import { declarePetBowlPart } from "../../../internal/household-parts/declarePetBowlPart";
 import { PET_BOWL_BANDS } from "../../../internal/pet-bowl/PET_BOWL_BANDS";
 import { PET_BOWL_COLORS } from "../../../internal/pet-bowl/PET_BOWL_COLORS";
 import { PET_BOWL_DRESS } from "../../../internal/pet-bowl/PET_BOWL_DRESS";
@@ -283,4 +287,68 @@ export namespace AutoMovieArchetypePetBowl {
       foodBag: true,
     }),
   } as const;
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Sizes that differ from {@link REFERENCE}, metres, the colors and the mass of a kind. */
+  export type IPartSizes<Name extends Kind, Size extends string> = Readonly<
+    Partial<Record<Exclude<Size, "mass">, PartMeasure>>
+  > & {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored<Name>, string>>>;
+
+    /** Mass, kilograms, that of an empty bag. Absent, the thing of {@link REFERENCE} has its own and any other one weighs by its materials. */
+    readonly kg?: number;
+  };
+
+  /** A floor bowl as a part. */
+  export type IBowlPartParams = IPartSizes<"bowl", BowlDimension> & {
+    /** Selects the floor bowl, also when absent. */
+    readonly kind?: "bowl";
+  };
+
+  /** A food scoop as a part. */
+  export type IScoopPartParams = IPartSizes<"foodScoop", ScoopDimension> & {
+    /** Selects the food scoop. */
+    readonly kind: "foodScoop";
+  };
+
+  /** A bag of food as a part. */
+  export type IFoodBagPartParams = IPartSizes<"foodBag", Exclude<FoodBagDimension, "fill">> &
+    Readonly<Pick<IFoodBagParams, "foodDensity" | "repose">> & {
+      /** Selects the food bag. */
+      readonly kind: "foodBag";
+
+      /** The share of the bag that the food fills, from 0 to 1. */
+      readonly filled?: number;
+
+      /** How the food falls over the `mouth`. Absent, none falls. */
+      readonly stream?: AutoMovieArchetypePourVessel.IStream;
+    };
+
+  /** What any kind is made of as a part. */
+  export type IPartParams = IBowlPartParams | IScoopPartParams | IFoodBagPartParams;
+
+  /**
+   * Declare a floor bowl, a food scoop or a bag of food on the origin.
+   *
+   * Their places are those of {@link Affordance}. The handle of the scoop is level with its rim
+   * and reaches along `+Z`. The food in the bag slides level as the bag tilts. The channel
+   * `filling` adds a share of the whole bag to it, and with a `stream` the channel `pouring`
+   * from 0 to 1 lets it fall over the `mouth`. The bag's film and the food are stiff.
+   *
+   * @param params The kind and what differs from {@link REFERENCE}.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    switch (params.kind) {
+      case undefined:
+      case "bowl":
+        return declarePetBowlPart(params, REFERENCE.bowl);
+      case "foodScoop":
+        return declareFoodScoopPart(params, REFERENCE.foodScoop);
+      case "foodBag":
+        return declareFoodBagPart(params, REFERENCE.foodBag);
+    }
+  }
 }

@@ -16,6 +16,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { HORSE_TROTS_STAGING } from "../internal/test/HORSE_TROTS_STAGING";
+import { addLaws } from "../internal/motion-addition/addLaws";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { clockSeconds } from "../internal/test/clockSeconds";
 import { drawCurve } from "../internal/test/drawCurve";
@@ -29,7 +30,6 @@ import { atMoment } from "../internal/test/trial/atMoment";
 import { near } from "../internal/test/trial/near";
 import { nearAll } from "../internal/test/trial/nearAll";
 import { spanOf } from "../internal/test/trial/spanOf";
-import { AutoMovieKinematicsMotionAddition } from "./AutoMovieKinematicsMotionAddition";
 import { AutoMovieKinematicsPhaseCut } from "./AutoMovieKinematicsPhaseCut";
 import { AutoMovieKinematicsRigAdmission } from "./AutoMovieKinematicsRigAdmission";
 import { AutoMovieKinematicsTreeSweep } from "./AutoMovieKinematicsTreeSweep";
@@ -59,7 +59,7 @@ describe("Additions over a movement", (): void => {
     const seconds = Float64Array.from(staging.moments, (moment, index) => (index === 0 ? 0 : moment.second ?? end));
     const schedule: IAutoMovieResolvedSchedule = acceptStaged(AutoMovieKinematicsPhaseCut.cut({ staging, seconds, missed: [] }));
     const numbers = Int32Array.from(staging.statements.flatMap((one, index) => (one.statement.type === "addition" || one.statement.type === "manner" ? [index] : [])));
-    const { pieces } = acceptStaged(AutoMovieKinematicsMotionAddition.add({
+    const { pieces } = acceptStaged(addLaws({
       staging, schedule, additions: numbers, follows: [], tolerance: { distance: 1e-4, angle: 1e-3, time: 1e-3 },
       pieces: staging.bodies.map((body, index) => ({
         body: index, interval: { start: 0, end }, holder: -1, place: null, attitude: null, coordinates: body.rig.coordinates.map(() => null),

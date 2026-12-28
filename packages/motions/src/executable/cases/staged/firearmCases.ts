@@ -37,6 +37,7 @@ import { gripOf } from "./gripOf";
 import { inHand } from "./inHand";
 import { jointKept } from "./jointKept";
 import { limbs } from "./limbs";
+import { partModel } from "./partModel";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { triggerPulled } from "./triggerPulled";
@@ -157,7 +158,12 @@ function cycles(sights: IAutoMovieVector3): readonly IAutoMovieStagingStatement[
     // goes up the ramp, and it is in line with the barrel before its nose enters.
     AutoMovieMotionHandling.feed({
       id: "next is fed", location: here(), from: STAGE_START, thing: onPart("next"), rest: shifted(CHAMBER, { y: slide.rack, z: -under }), into: CHAMBER, by,
-      way: [{ at: 0, place: { y: 0 } }, { at: CASE.length, place: { z: 0, turnX: 0 } }, { at: 0.03, place: { z: -0.01, turnX: -25 } }, { at: slide.rack, place: { y: slide.rack, z: -under, turnX: 0 } }],
+      hold: { y: { type: "open" }, z: { type: "open" }, turnX: { type: "open" } },
+      tracks: {
+        y: [{ at: 0, value: 0 }, { at: slide.rack, value: slide.rack }],
+        z: [{ at: CASE.length, value: 0 }, { at: 0.03, value: -0.01 }, { at: slide.rack, value: -under }],
+        turnX: [{ at: CASE.length, value: 0 }, { at: 0.03, value: -25 }, { at: slide.rack, value: 0 }],
+      },
       takes: opens, arrives: shuts, lasts: null,
     }),
     seen.apart(onPart("spent"), onPart("gun", "ejection"), "soon", { least: 0.03 }), seen.apart(onPart("next"), CHAMBER, "fires/end", { most: 0.002 }),
@@ -169,7 +175,7 @@ function drawnOut(gun: string, length: number, by: IAutoMovieStagingCouplingMemb
   const chamber: IAutoMovieFrameOffset = chamberOf(gun, length);
   return AutoMovieMotionHandling.feed({
     id: "case is drawn", location: here(), from: STAGE_START, thing: onPart("spent"), rest: chamber, into: shifted(chamber, { y: stroke }), by,
-    way: [{ at: 0, place: { y: -stroke } }, { at: stroke, place: { y: 0 } }], takes, arrives, lasts: 0,
+    hold: { y: { type: "open" } }, tracks: { y: [{ at: 0, value: -stroke }, { at: stroke, value: 0 }] }, takes, arrives, lasts: 0,
   });
 }
 
@@ -188,7 +194,7 @@ function boltWorked(): IStagedCase {
     name: "firearm-bolt-feeds",
     stage: () => {
       const rifle: IPlacedModel = placeModel({
-        declaration: AutoMovieArchetypeLongGun.create({ location: here(), id: "rifle", kind: "rifle", model: "kar98k", lengthOfPull: 0.33, sightHeight: 0.02, lock: { bolt: { stroke } } }, 1),
+        declaration: partModel("rifle", AutoMovieArchetypeLongGun.part({ kind: "rifle", model: "kar98k", lengthOfPull: 0.33, sightHeight: 0.02, lock: { bolt: { stroke } } })),
         at: { x: 0, y: RIFLE.height, z: 0 }, fixed: true,
       });
       const rounds: readonly IPlacedModel[] = [cartridge("spent", { ...RIFLE.round, length: RIFLE.spent }), cartridge("first", RIFLE.round), cartridge("second", RIFLE.round)];
@@ -208,13 +214,18 @@ function boltWorked(): IStagedCase {
           flies({ id: "case flies", thing: onPart("spent"), in: onPart("rifle", "chamber"), from: at("bolt works/key3"), places: [[-0.1, stroke, 0.1, 0.12], [-0.35, stroke + 0.05, -0.15, 0.35], [-0.6, stroke + 0.1, diameter / 2 - RIFLE.height, 0.6]] }),
           AutoMovieMotionHandling.feed({
             id: "first is fed", location: here(), from: STAGE_START, thing: onPart("first"), rest: well(upper), into: chamber, by,
-            way: [{ at: 0, place: { y: 0 } }, { at: length, place: { z: 0, turnX: 0 } }, { at: 0.08, place: { z: -0.002, turnX: -10 } }, { at: stroke, place: { y: stroke, z: -upper, turnX: 0 } }],
+            hold: { y: { type: "open" }, z: { type: "open" }, turnX: { type: "open" } },
+            tracks: {
+              y: [{ at: 0, value: 0 }, { at: stroke, value: stroke }],
+              z: [{ at: length, value: 0 }, { at: 0.08, value: -0.002 }, { at: stroke, value: -upper }],
+              turnX: [{ at: length, value: 0 }, { at: 0.08, value: -10 }, { at: stroke, value: 0 }],
+            },
             takes: first, arrives: last, lasts: null,
           }),
           // The spring of the magazine presses it up behind the one that leaves.
           AutoMovieMotionHandling.feed({
             id: "second rises", location: here(), from: STAGE_START, thing: onPart("second"), rest: well(lower), into: well(upper), by,
-            way: [{ at: 0.03, place: { z: 0 } }, { at: length, place: { z: upper - lower } }], takes: first, arrives: last, lasts: null,
+            hold: { z: { type: "open" } }, tracks: { z: [{ at: 0.03, value: 0 }, { at: length, value: upper - lower }] }, takes: first, arrives: last, lasts: null,
           }),
           seen.moved(onPart("spent"), "bolt works/key2", "bolt works/key3", { least: stroke - 0.005 }, AXES.back),
           seen.apart(onPart("spent"), onPart("rifle", "chamber"), "bolt works/end", { least: 0.3 }),
@@ -231,7 +242,7 @@ function boltWorked(): IStagedCase {
  * The follower then presses the lower one up under the lips.
  */
 function unloaded(): IStagedCase {
-  const { round, ...sizes } = MAGAZINE;
+  const { round, mass, ...sizes } = MAGAZINE;
   const { length, width, wall, followerDrop } = sizes;
   /** Metres by which so many rounds press the follower down until the topmost one touches the lips. */
   const pressed = (count: number): number => count * round.diameter - followerDrop;
@@ -241,7 +252,7 @@ function unloaded(): IStagedCase {
   return companyCase("firearm-magazine-unload", {
     seconds: 2.8, tables: [workBench()],
     things: () => [
-      placeModel({ declaration: AutoMovieArchetypeMagazine.create({ location: here(), id: "magazine", kind: "pistol", model: "specimen", ...sizes }, 1), at: workBench.place(0, 0.42), fixed: true }),
+      placeModel({ declaration: partModel("magazine", AutoMovieArchetypeMagazine.part({ kind: "pistol", kg: mass, ...sizes })), at: workBench.place(0, 0.42), fixed: true }),
       cartridge("upper", round), cartridge("lower", round),
     ],
     does: () => [
@@ -311,20 +322,20 @@ function seat(): IAutoMovieFrameOffset {
 }
 
 function pistol(): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeHandgun.create({ location: here(), id: "gun", frame: "fullSize", model: "g17", gripDepth: 0.05, triggerTravel: TRIGGER }, 1), [{ of: "slide", value: 0 }]);
+  return inHand.loose(partModel("gun", AutoMovieArchetypeHandgun.part({ frame: "fullSize", model: "g17", gripDepth: 0.05, triggerTravel: TRIGGER })), [{ of: "slide", value: 0 }]);
 }
 function holster(): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeHolster.create({
+  return inHand.loose(partModel("holster", AutoMovieArchetypeHolster.part({
     kind: "holster",
-    location: here(), id: "holster", depth: 0.14, width: 0.07, thickness: 0.04, wall: 0.003, exposed: 0.05, loopThickness: 0.01, loopHeight: 0.06, loopWidth: 0.06, mass: 0.22,
-  }, 1));
+    depth: 0.14, width: 0.07, thickness: 0.04, wall: 0.003, exposed: 0.05, loopThickness: 0.01, loopHeight: 0.06, loopWidth: 0.06, kg: 0.22,
+  })));
 }
 function round(): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeProjectile.create({ kind: "ball", location: here(), id: "round", diameter: BULLET.diameter, mass: BULLET.mass }, 1));
+  return inHand.loose(partModel("round", AutoMovieArchetypeProjectile.part({ kind: "ball", diameter: BULLET.diameter, kg: BULLET.mass })));
 }
 
 function cartridge(id: string, sizes: typeof CASE | IRound = CASE): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeProjectile.create({ kind: "cartridge", location: here(), id, sizes: "specimen", ...sizes }, 1));
+  return inHand.loose(partModel(id, AutoMovieArchetypeProjectile.part({ kind: "cartridge", length: sizes.length, diameter: sizes.diameter, kg: sizes.mass })));
 }
 
 /** Metres and kilograms of a cartridge. */
@@ -376,7 +387,7 @@ const TRIGGER: number = 0.012;
 const PISTOL_LOCK: number = 0.01;
 const PISTOL_GRIPS = { primary: { radius: 0.019, round: 65 }, support: { radius: 0.036, round: 100, x: -0.012 } } as const;
 const PISTOL_KICK: AutoMovieMotionPistol.IKick = { move: { x: 0, y: 0.01, z: -0.02 }, turn: { x: -8, y: 0, z: 0 }, rises: 0.05, returns: 0.25 };
-const PISTOL_CLOSING: AutoMovieMotionPistol.IClosing = { handArrives: 0.1, handCloses: 0.2, supportCloses: 0.2, looksArrives: 0.5, indexArrives: 0.2 };
+const PISTOL_CLOSING: AutoMovieMotionPistol.IClosing = { handArrives: 0.1, handCloses: 0.2, supportCloses: 0.2, looksArrives: 0.5, indexArrives: 0.2, ...graspOf.TOUCH };
 
 /** Where the rear sight is as the pistol is aimed, metres to the side of the hand that shoots, up from the ground and ahead. */
 const AIM: IAutoMovieVector3 = { x: 0.03, y: 1.63, z: 0.5 };

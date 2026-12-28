@@ -9,6 +9,7 @@ import { listWaySpans } from "./listWaySpans";
 import { multiplyBounds } from "./multiplyBounds";
 
 const AXES: readonly number[] = [0, 1, 2];
+const DERIVATIVES: readonly (0 | 1 | 2 | 3)[] = [1, 2, 3];
 
 /**
  * Read the push that carries a frame along its way, from the way and its progress alone.
@@ -54,13 +55,14 @@ export function listPushes(
           last - start,
         );
         return {
-          steps: curveBounds(progress, pace, [0], first - start, last - start),
+          steps: curveBounds(progress, pace, [0], first - start, last - start, DERIVATIVES),
           places: curveBounds(
             way,
             piece,
             AXES,
             range.least - base,
             range.greatest - base,
+            DERIVATIVES,
           ),
         };
       };
@@ -94,7 +96,9 @@ export function listPushes(
           };
         },
         bound: (first, last) => {
-          const { steps, places } = sizes(first, last);
+          const { steps, places } = first === from && last === to
+            ? whole
+            : sizes(first, last);
           const [, s1, s2, s3]: Bounds = steps;
           const [, p1, p2, p3]: Bounds = places;
           const pace1: Bounds = [s1, s2, s3, 0, 0];

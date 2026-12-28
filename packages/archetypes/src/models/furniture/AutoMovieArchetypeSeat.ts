@@ -3,9 +3,12 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSqueeze,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { declareSeatedPart } from "../../internal/part-templates/furniture/declareSeatedPart";
 import { SEAT_COLORS } from "../../internal/seat-geometry/SEAT_COLORS";
 import { SEAT_FORMS } from "../../internal/seat-geometry/SEAT_FORMS";
 import { SEAT_REFERENCE } from "../../internal/seat-geometry/SEAT_REFERENCE";
@@ -407,4 +410,47 @@ export namespace AutoMovieArchetypeSeat {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /**
+   * What a seat part is made to: its kind or its own parts, and any size over those of
+   * {@link REFERENCE}. A `footHeight` stands a plinth on four feet.
+   */
+  export interface IPartParams
+    extends Readonly<
+      Partial<
+        Record<Exclude<AuthoredDimension, "mass">, IAutoMovieModelDeclaration.IBind<number, string>>
+      >
+    > {
+    /** Furniture kind. Default `dining`. */
+    readonly kind?: Kind;
+
+    /**
+     * The parts of a seat without a name, in place of `kind`. Its open sizes are those of the kind
+     * that stands as it does.
+     */
+    readonly form?: Readonly<IForm>;
+
+    /** How many sit side by side on a shared seat. Default 2. */
+    readonly places?: number;
+
+    /** Mass of the empty seat for each of its places, kilograms. */
+    readonly mass?: number;
+
+    /** How the pan gives under a sitter, as measured; rigid when absent. */
+    readonly squeeze?: IAutoMovieModelYieldSqueeze;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a seat as a part whose controls, ports and sites carry the names of
+   * {@link Affordance}. Its `base` port is on the floor under the middle of the pan.
+   *
+   * @example
+   *   const chair = AutoMovieArchetypeSeat.part({ kind: "office", seatHeight: 0.5 });
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareSeatedPart(params);
+  }
 }

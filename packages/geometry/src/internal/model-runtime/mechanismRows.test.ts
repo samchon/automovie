@@ -15,6 +15,7 @@ import type { IModelInput } from "./IModelInput";
 import type { IModelRecord } from "./IModelRecord";
 import { ModelIssues } from "./ModelIssues";
 import { assembleModel } from "./assembleModel";
+import { lineTransmission } from "./lineTransmission";
 import { modelReader } from "./modelReader";
 
 /** Small bodies at places of the XY plane, and joints that move them. */
@@ -222,4 +223,61 @@ test("a hoist keeps the same stroke with part of the sheave radius stated as cle
     assert.ok(nclose(span.value.span.length, length, 0.005));
     assert.ok(nclose(motion.value.state.lift![0]!, taken / 2, 0.005));
   }
+});
+
+test("a passing coupling whose slider runs parallel to the plane is refused, while a crossing slider passes", (): void => {
+  const parallel = (): IModelRecord =>
+    linkage({ pin: [0, 0], gate: [0, 0] }, [
+      { id: "slide", kind: "slider", at: { part: null }, carries: ["pin"], rides: null, travel: 1 },
+      { id: "open", kind: "slider", at: { part: null }, carries: ["gate"], rides: null, travel: 1 },
+    ], [{
+      type: "passing", id: "pass", leader: { of: "slide" }, follower: { of: "open" },
+      point: { part: "pin" }, plane: { part: null }, over: 0.5,
+    }]);
+  assert.throws(parallel, /cross the plane within its stroke/);
+  // Positive control: slider along +Y crosses the +Y plane at y = 0.25.
+  const crossing: IModelRecord = linkage({ pin: [0, 0], gate: [0, 0] }, [
+    { id: "slide", kind: "slider", at: { part: null, turn: { z: 90 } }, carries: ["pin"], rides: null, travel: 1 },
+    { id: "open", kind: "slider", at: { part: null }, carries: ["gate"], rides: null, travel: 1 },
+  ], [{
+    type: "passing", id: "pass", leader: { of: "slide" }, follower: { of: "open" },
+    point: { part: "pin" }, plane: { part: null, offset: { y: 0.25 } }, over: 0.5,
+  }]);
+  assert.deepEqual(rowsOf(crossing, "open"), [
+    { leader: 0, follower: 0 },
+    { leader: 0.25, follower: 0 },
+    { leader: 0.75, follower: 1 },
+    { leader: 1, follower: 1 },
+  ]);
+});
+
+test("lineTransmission reuses interval endpoints instead of rebuilding right vectors on each split", (): void => {
+  let directionXReads: number = 0;
+  const direction = {
+    get x(): number {
+      ++directionXReads;
+      return 0;
+    },
+    y: 1,
+    z: 0,
+  };
+  const axis = { x: 0, y: 0, z: 1 };
+  const arm = { x: 0.2, y: 0, z: 0 };
+  const start = { x: 0.2, y: 0.3, z: 0 };
+  const { rows } = lineTransmission(axis, arm, start, direction, 0.15, 1e-5);
+  assert.ok(rows.length >= 16, `expected curved subdivision, got ${rows.length} rows`);
+  // Every emitted knot lies on the exact resting distance 0.3.
+  for (const { leader, follower } of rows) {
+    const tip = rotateVector(prepareAxisAngle(axis)(follower), arm);
+    const dx: number = start.x - tip.x;
+    const dy: number = start.y + leader - tip.y;
+    const dz: number = start.z - tip.z;
+    assert.ok(nclose(Math.sqrt(dx * dx + dy * dy + dz * dz), 0.3, 1e-12));
+  }
+  // Old append rebuilt right on both parent and right child (2*rows.length reads);
+  // passing right down builds each interior knot once (rows.length + 2 reads).
+  assert.ok(
+    directionXReads <= rows.length + 3,
+    `expected <= ${rows.length + 3} direction.x reads, got ${directionXReads} for ${rows.length} rows`,
+  );
 });

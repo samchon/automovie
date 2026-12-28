@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryAtlasObservationInput,
   IAutoMovieRecoveryError,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { recoveryAdmissionFinding } from "../operation-results/recoveryAdmissionFinding";
 import { RECOVERY_METRE_TOLERANCE } from "../operation-settings/RECOVERY_METRE_TOLERANCE";

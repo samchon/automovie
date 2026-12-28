@@ -9,6 +9,7 @@ export async function runTestCommand(
   error: (text: string) => void = (text: string): void => {
   process.stderr.write(text);
 },
+  signal?: AbortSignal,
 ): Promise<number> {
   const { executed, failures, elapsed }: AutoMovieHostTest.IReport =
     await AutoMovieHostTest.run(root, {
@@ -18,6 +19,7 @@ export async function runTestCommand(
         write(
           `${failed ? "FAIL" : "PASS"} ${name} (${duration === null ? "import" : Math.round(duration) + " ms"})\n`,
         ),
+      signal,
     });
   write(
     `${executed - failures.length}/${executed} passed in ${Math.round(elapsed)} ms\n`,

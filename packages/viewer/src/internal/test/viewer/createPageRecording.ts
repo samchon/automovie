@@ -15,6 +15,7 @@ export function createPageRecording(): createPageRecording.IRecording {
   const host: InspectorMountRecording.Host = new InspectorMountRecording.Host();
   const opened: AutoMovieViewerDisplay.IDrawingExtent[] = [];
   const placed: createPageRecording.IPlaced[] = [];
+  const targets: string[] = [];
   let canvas: [number, number] = [0, 0];
   let ratio: number = 1;
   const viewport: THREE.Vector4 = new THREE.Vector4();
@@ -44,7 +45,17 @@ export function createPageRecording(): createPageRecording.IRecording {
       createRenderer: (): IAutoMovieViewerInspectorSceneHost.ICreated => {
         const drawn: InspectorMountRecording.Renderer =
           new InspectorMountRecording.Renderer();
+        const count: InspectorMountRecording.Renderer["render"] =
+          drawn.render.bind(drawn);
         const renderer = Object.assign(drawn, {
+          render: (scene: THREE.Object3D, camera: THREE.Camera): void => {
+            const target: THREE.WebGLRenderTarget | null =
+              drawn.getRenderTarget();
+            targets.push(
+              target === null ? "canvas" : `${target.width}x${target.height}`,
+            );
+            count(scene, camera);
+          },
           setPixelRatio: (next: number): void => {
             ratio = next;
           },
@@ -88,6 +99,7 @@ export function createPageRecording(): createPageRecording.IRecording {
     clock: host,
     opened,
     placed,
+    targets,
   };
 }
 
@@ -106,6 +118,9 @@ export namespace createPageRecording {
 
     /** Every picture copied to the page. */
     readonly placed: IPlaced[];
+
+    /** What each render drew into: `canvas`, or a target's `width`x`height`. */
+    readonly targets: string[];
   }
 
   /** One copied picture. */

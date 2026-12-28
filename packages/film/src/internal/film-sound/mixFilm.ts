@@ -1,0 +1,192 @@
+import {
+  AutoMovieGeometryCanonicalJson,
+  AutoMovieGeometryPicture,
+  AutoMovieGeometryRandom,
+  AutoMovieGeometryTextDigest,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieFilmSound,
+  IAutoMovieMixFilmSound,
+  IAutoMovieProductionSoundPlan,
+  IAutoMovieResult,
+  IAutoMovieVideoEncodingError,
+} from "@automovie/interface";
+
+import { masterMixedSound } from "../sound-limiting/masterMixedSound";
+import { mixProductionSound } from "../sound-rendering/mixProductionSound";
+import { FILM_SOUND_RATE } from "./FILM_SOUND_RATE";
+import type { IFilmRecordings } from "./IFilmRecordings";
+import type { IMixFilmProps } from "./IMixFilmProps";
+import type { IMixedFilm } from "./IMixedFilm";
+import { filmSoundFinding } from "./filmSoundFinding";
+import { listFilmRecordings } from "./listFilmRecordings";
+import { listSingleCues } from "./listSingleCues";
+import { placeFilmDialogue } from "./placeFilmDialogue";
+import { readFilmSoundEvents } from "./readFilmSoundEvents";
+
+/**
+ * Plan, mix and master a film's sound list from its decoded recordings.
+ *
+ * What was found of the sound events, repeated cues, lines, recordings of cues and events,
+ * mix and master is told in this order. The plan's fingerprint follows from the sound list,
+ * the events and the digests of all recordings, and the seed of each cue from the
+ * fingerprint and its id.
+ */
+export function mixFilm(
+  props: IMixFilmProps,
+): IAutoMovieResult<
+  IMixedFilm,
+  IAutoMovieVideoEncodingError | IAutoMovieConstraintError
+> {
+  const { sound, eventPreparation: prepared, recordings }: IMixFilmProps = props;
+  const events: IAutoMovieMixFilmSound.IEvents | undefined = readFilmSoundEvents(
+    props,
+  );
+  const errors: (IAutoMovieConstraintError | IAutoMovieVideoEncodingError)[] = [];
+  const warnings: (IAutoMovieConstraintError | IAutoMovieVideoEncodingError)[] = [];
+  function take<Part>(
+    result: IAutoMovieResult<Part, IAutoMovieConstraintError | IAutoMovieVideoEncodingError, Part | null>,
+  ): Part | null {
+    if (!result.success) errors.push(...result.errors);
+    warnings.push(...(result.warnings ?? []));
+    return result.value;
+  }
+  if (prepared !== undefined) take(prepared);
+
+  const single: ReturnType<typeof listSingleCues> = listSingleCues(sound.cues);
+  const heardAt: ReadonlySet<number> = new Set(
+    single.map(({ index }): number => index),
+  );
+  for (const [index, cue] of sound.cues.entries())
+    if (!heardAt.has(index))
+      errors.push(filmSoundFinding(
+        `$input.sound.cues[${index}].id`,
+        cue.id,
+        "A unique film sound cue ID.",
+        `Film sound declares cue id "${cue.id}" more than once.`,
+        "Assign a distinct cue ID before rendering.",
+      ));
+
+  const clock: Pick<
+    IAutoMovieProductionSoundPlan,
+    "fps" | "frameRate" | "sampleRate"
+  > = {
+    fps: props.frameRate.numerator / props.frameRate.denominator,
+    frameRate: props.frameRate,
+    sampleRate: FILM_SOUND_RATE,
+  };
+  const placed: ReturnType<typeof placeFilmDialogue> = placeFilmDialogue(
+    props,
+    clock,
+    recordings.lines,
+  );
+  take(placed);
+  const lines: IAutoMovieMixFilmSound.ILine[] = placed.value;
+
+  const assets: Map<string, Float32Array> = new Map();
+  const digests: Record<string, string> = {};
+  for (const { asset, path } of listFilmRecordings(props).assets) {
+    const read: ReturnType<typeof recordings.assets.get> = recordings.assets.get(asset);
+    if (read === undefined) {
+      errors.push(filmSoundFinding(
+        path,
+        asset,
+        "The recording of each asset that `listRecordings` names.",
+        `Film sound has no recording of "${asset}", so what plays it is silent.`,
+        "Read every listed asset and give it by its name.",
+      ));
+      continue;
+    }
+    const recording: IFilmRecordings.IAsset | null = take(read);
+    if (recording === null) continue;
+    digests[asset] = recording.digest;
+    if (recording.samples !== null) assets.set(asset, recording.samples);
+  }
+
+  const fingerprint: string = AutoMovieGeometryTextDigest.sha256(
+    AutoMovieGeometryCanonicalJson.canonicalize({
+      sound,
+      lines: lines.map(({ receipt }): string => receipt.pcmDigest),
+      assets: digests,
+      ...(events === undefined ? {} : { events }),
+    }),
+  );
+  const plan: IAutoMovieProductionSoundPlan = {
+    version: 1,
+    inputFingerprint: fingerprint,
+    ...clock,
+    totalFrames: props.totalFrames,
+    channels: sound.layout?.speakers.length ?? 2,
+    ...(sound.layout === undefined ? {} : { layout: structuredClone(sound.layout) }),
+    ...(events?.propagationProfile === undefined
+      ? {}
+      : { propagationProfile: events.propagationProfile }),
+    ...(sound.scoreDucking === undefined
+      ? {}
+      : { scoreDucking: { ...sound.scoreDucking } }),
+    ...(sound.rooms === undefined ? {} : { rooms: structuredClone(sound.rooms) }),
+    events: (events?.events ?? []).filter(({ sound: own }): boolean =>
+      own?.source?.type !== "recording" || assets.has(own.source.asset)),
+    cues: single.filter(({ cue }): boolean => assets.has(cue.asset)).map(
+      ({ cue }): IAutoMovieProductionSoundPlan["cues"][number] => ({
+        ...cue,
+        seed: Number.parseInt(
+          AutoMovieGeometryRandom.hashFnv1a64(
+            AutoMovieGeometryPicture.utf8Bytes(`${fingerprint}|cue|${cue.id}`),
+          ).slice(8),
+          16,
+        ),
+      }),
+    ),
+    dialogue: lines.map(
+      ({ line }): IAutoMovieProductionSoundPlan["dialogue"][number] => line,
+    ),
+    ...(sound.roomTone === undefined
+      ? {}
+      : {
+          roomTone: sound.roomTone.map(
+            (
+              bed: NonNullable<IAutoMovieFilmSound["roomTone"]>[number],
+            ): NonNullable<IAutoMovieFilmSound["roomTone"]>[number] => ({
+              ...bed,
+            }),
+          ),
+        }),
+  };
+
+  // The mix levels each line to the dialogue target. The master stage then
+  // meets the integrated target under the true-peak ceiling without analyzing
+  // the intermediate mix twice.
+  const mix: ReturnType<typeof mixProductionSound> = mixProductionSound({
+    plan,
+    dialogue: new Map(
+      lines.map(({ line, samples }): [string, Float32Array] => [line.id, samples]),
+    ),
+    assets,
+    ...(props.loudness === undefined ? {} : { loudness: props.loudness }),
+  });
+  take(mix);
+  const master: ReturnType<typeof masterMixedSound> = masterMixedSound(
+    plan,
+    mix.value.pcm,
+    mix.value.loudness,
+  );
+  take(master);
+  const { pcm, analysis, loudness }: typeof master.value = master.value;
+  const adopted: ReadonlySet<string> = new Set(
+    loudness.lines.map(({ id }): string => id),
+  );
+  const value: IMixedFilm = {
+    plan,
+    pcm,
+    analysis,
+    loudness,
+    lines: lines.filter(({ line }): boolean => adopted.has(line.id)),
+  };
+  return {
+    ...(errors.length === 0 ? { success: true } : { success: false, errors }),
+    value,
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
+}

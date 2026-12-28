@@ -1,5 +1,6 @@
 import type { AutoMovieBodySide } from "@automovie/interface";
 
+import type { AutoMovieMotionWhen } from "../../primitives/act/AutoMovieMotionWhen";
 import type { AutoMovieMotionReach } from "../../primitives/target/AutoMovieMotionReach";
 import type { IAutoMovieMotionBody } from "../../templates/IAutoMovieMotionBody";
 import { grip } from "../handling/grip";
@@ -11,10 +12,9 @@ import { limbsOf } from "../whole-body/limbsOf";
 export function fistRaised(
   body: IAutoMovieMotionBody,
   side: AutoMovieBodySide,
-  place: { readonly arrives?: number; readonly out?: number; readonly ahead?: number } = {},
+  { arrives, out, ahead }: { readonly arrives: AutoMovieMotionWhen; readonly out: number; readonly ahead: number },
 ): AutoMovieMotionReach.IThrough.IPlace {
   const { arm } = limbsOf(body);
-  const { arrives = 0.35, out = 0.05, ahead = 0.28 } = place;
   return {
     end: onPart(body, `${side}Palm`),
     arrives,

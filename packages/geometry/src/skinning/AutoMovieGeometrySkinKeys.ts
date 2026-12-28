@@ -1,3 +1,4 @@
+import { writePlainBytes } from "../internal/plain-content/writePlainBytes";
 import type { ITargetShare } from "../internal/rig-pose/ITargetShare";
 import { listTargetShares } from "../internal/rig-pose/listTargetShares";
 import { DRAWN_SIZE_SHARE } from "../internal/skin-keys/DRAWN_SIZE_SHARE";
@@ -10,7 +11,6 @@ import { dressModelSkins } from "../internal/skin-keys/dressModelSkins";
 import { prepareModelSkins } from "../internal/skin-keys/prepareModelSkins";
 import { prepareSkinKeyMiss } from "../internal/skin-keys/prepareSkinKeyMiss";
 import { skinScaleTarget } from "../internal/skin-keys/skinScaleTarget";
-import { writePlainBytes } from "../internal/skin-keys/writePlainBytes";
 
 /**
  * The solved surfaces that a skin's motion is played from.

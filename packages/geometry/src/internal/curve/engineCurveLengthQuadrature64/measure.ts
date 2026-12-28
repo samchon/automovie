@@ -10,6 +10,19 @@ import { hypotBinary64 } from "../../binary64/binary64Operations";
 import { GAUSS_LEGENDRE_8 } from "../../numeric-integration/GAUSS_LEGENDRE_8";
 import { roundingBound } from "../../scalar-arithmetic/roundingBound";
 
+const GL_NODES: readonly number[] = GAUSS_LEGENDRE_8.nodes;
+const GL_WEIGHTS: readonly number[] = GAUSS_LEGENDRE_8.weights;
+const GL_NODE_COUNT: number = GL_NODES.length;
+// Outermost Gauss-Legendre nodes: monotonicity implies all nodes lie strictly
+// inside (from, to) iff these two extreme nodes do.
+let MIN_NODE_HALF: number = 1;
+let MAX_NODE_HALF: number = 0;
+for (let i: number = 0; i < GL_NODE_COUNT; ++i) {
+  const share: number = (GL_NODES[i]! + 1) / 2;
+  if (share < MIN_NODE_HALF) MIN_NODE_HALF = share;
+  if (share > MAX_NODE_HALF) MAX_NODE_HALF = share;
+}
+
 /**
  * Integrate the speed of curve pieces until halving no longer moves the sum by
  * more than a permitted deviation.
@@ -62,35 +75,62 @@ export function measure<ErrorT extends IAutoMovieError>(
   let overflowedContribution: boolean = false;
   let collapsedNode: boolean = false;
   const warnings: ErrorT[] = [];
-  if (endpoints)
-    for (const piece of pieces) {
-      const beginning = speed(piece.derivative, piece.domain.start);
+  const pieceCount: number = pieces.length;
+  const starts: Float64Array = new Float64Array(pieceCount);
+  const ends: Float64Array = new Float64Array(pieceCount);
+  for (let i: number = 0; i < pieceCount; ++i) {
+    const domain = pieces[i]!.domain;
+    starts[i] = domain.start;
+    ends[i] = domain.end;
+  }
+  if (endpoints) {
+    for (let i: number = 0; i < pieceCount; ++i) {
+      const piece = pieces[i]!;
+      const beginning = speed(piece.derivative, starts[i]!);
       if (typeof beginning !== "number") return beginning;
-      const ending = speed(piece.derivative, piece.domain.end);
+      const ending = speed(piece.derivative, ends[i]!);
       if (typeof ending !== "number") return ending;
     }
+  }
   let lengthMm: number = 0;
   let differenceMm: number = 0;
-  for (const piece of pieces) {
-    const whole = integral(piece, 0, 1);
+  const allowance: number = pieceCount > 0 ? deviationMm / pieceCount : 0;
+  const lows: number[] = [];
+  const highs: number[] = [];
+  const coarses: number[] = [];
+  for (let p: number = 0; p < pieceCount; ++p) {
+    const derivative = pieces[p]!.derivative;
+    const start: number = starts[p]!;
+    const end: number = ends[p]!;
+    const width: number = end - start;
+    const whole = integral(derivative, start, end, width, 0, 1);
     if (typeof whole !== "number") return whole;
-    collapsedNode ||= !hasRoom(piece, 0, 1);
-    const allowance: number = deviationMm / pieces.length;
+    collapsedNode ||= !hasRoom(start, width, 0, 1);
     let unused: number = 0;
-    const parts: IPart[] = [{ low: 0, high: 1, coarse: whole }];
-    for (let part = parts.pop(); part !== undefined; part = parts.pop()) {
-      const { low, high, coarse }: IPart = part;
+    lows.length = 0;
+    highs.length = 0;
+    coarses.length = 0;
+    lows.push(0);
+    highs.push(1);
+    coarses.push(whole);
+    while (lows.length > 0) {
+      const low: number = lows.pop()!;
+      const high: number = highs.pop()!;
+      const coarse: number = coarses.pop()!;
       const middle: number = (low + high) / 2;
-      if (!hasRoom(piece, low, middle) || !hasRoom(piece, middle, high)) {
+      if (
+        !hasRoom(start, width, low, middle) ||
+        !hasRoom(start, width, middle, high)
+      ) {
         lengthMm += coarse;
         // Nothing measured this part again, so all of it may be missed.
         differenceMm += coarse;
         unused = Math.max(0, unused + allowance * (high - low) - coarse);
         continue;
       }
-      const first = integral(piece, low, middle);
+      const first = integral(derivative, start, end, width, low, middle);
       if (typeof first !== "number") return first;
-      const second = integral(piece, middle, high);
+      const second = integral(derivative, start, end, width, middle, high);
       if (typeof second !== "number") return second;
       const fine: number = first + second;
       const difference: number = Math.abs(fine - coarse);
@@ -106,12 +146,11 @@ export function measure<ErrorT extends IAutoMovieError>(
         difference > permitted &&
         !overflowedDerivative &&
         !overflowedContribution
-      )
-        parts.push(
-          { low: middle, high, coarse: second },
-          { low, high: middle, coarse: first },
-        );
-      else {
+      ) {
+        lows.push(middle, low);
+        highs.push(high, middle);
+        coarses.push(second, first);
+      } else {
         lengthMm += fine;
         differenceMm += difference;
         unused = Math.max(0, available - difference);
@@ -167,27 +206,27 @@ export function measure<ErrorT extends IAutoMovieError>(
 
   /** Integrate one part of a piece on eight nodes, millimetres. */
   function integral(
-    piece:
-      | IAutoMovieMeasureCurveLength64.IPiece
-      | IAutoMovieMeasureCurveLength64.ICheckedPiece<ErrorT>,
+    read:
+      | IAutoMovieMeasureCurveLength64.IPiece["derivative"]
+      | IAutoMovieMeasureCurveLength64.ICheckedPiece<ErrorT>["derivative"],
+    start: number,
+    end: number,
+    width: number,
     low: number,
     high: number,
   ): number | IAutoMovieResult.IFailure<null, ErrorT> {
-    const start: number = piece.domain.start;
-    const width: number = piece.domain.end - start;
     const share: number = high - low;
     let length: number = 0;
-    for (let i: number = 0; i < GAUSS_LEGENDRE_8.nodes.length; ++i) {
-      const parameter: number = start + width * nodeShare(low, share, i);
+    for (let i: number = 0; i < GL_NODE_COUNT; ++i) {
+      const parameter: number =
+        start + width * (low + (share * (GL_NODES[i]! + 1)) / 2);
       // Rounding must not send a strict source callback outside its closed
       // chart; a part without room for its nodes is told by `hasRoom`.
-      const value = speed(
-        piece.derivative,
-        Math.min(Math.max(parameter, start), piece.domain.end),
-      );
+      const clamped: number =
+        parameter < start ? start : parameter > end ? end : parameter;
+      const value = speed(read, clamped);
       if (typeof value !== "number") return value;
-      const contribution: number =
-        (GAUSS_LEGENDRE_8.weights[i]! * value * width * share) / 2;
+      const contribution: number = (GL_WEIGHTS[i]! * value * width * share) / 2;
       underflowingContribution ||= value > 0 && contribution === 0;
       // Detects overflow of this code's own weighted product, not an
       // invalid input.
@@ -198,36 +237,18 @@ export function measure<ErrorT extends IAutoMovieError>(
   }
 }
 
-/** A part of one piece still to be measured, with its length on eight nodes. */
-interface IPart {
-  /** Start of the part as a share of its piece. */
-  low: number;
-
-  /** End of the part as a share of its piece. */
-  high: number;
-
-  /** Length on the eight nodes of the whole part, millimetres. */
-  coarse: number;
-}
-
-/** Whether every node of a part lies strictly inside it. */
+/** Whether every node of a part lies strictly inside it (checked via outermost pair). */
 function hasRoom(
-  piece: Pick<IAutoMovieMeasureCurveLength64.IPiece, "domain">,
+  start: number,
+  width: number,
   low: number,
   high: number,
 ): boolean {
-  const start: number = piece.domain.start;
-  const width: number = piece.domain.end - start;
   const from: number = start + width * low;
   const to: number = start + width * high;
-  for (let i: number = 0; i < GAUSS_LEGENDRE_8.nodes.length; ++i) {
-    const parameter: number = start + width * nodeShare(low, high - low, i);
-    if (parameter <= from || parameter >= to) return false;
-  }
-  return true;
-}
-
-/** Place of a node within its piece, as a share of the piece. */
-function nodeShare(low: number, share: number, index: number): number {
-  return low + (share * (GAUSS_LEGENDRE_8.nodes[index]! + 1)) / 2;
+  const share: number = high - low;
+  const minParam: number = start + width * (low + share * MIN_NODE_HALF);
+  if (minParam <= from || minParam >= to) return false;
+  const maxParam: number = start + width * (low + share * MAX_NODE_HALF);
+  return maxParam > from && maxParam < to;
 }

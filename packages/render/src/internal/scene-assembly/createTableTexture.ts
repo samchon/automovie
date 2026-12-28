@@ -3,7 +3,7 @@ import * as THREE from "three";
 /**
  * Make the texture array that a vertex shader reads as one long table, row by
  * row and layer after layer. Its size comes from
- * `AutoMovieFilmMorphLayoutOperations.size`, and it is always uploaded whole.
+ * `AutoMovieRenderMorphLayout.size`, and it is always uploaded whole.
  */
 export function createTableTexture(
   data: THREE.TypedArray,

@@ -1,10 +1,11 @@
 import type { IAutoMovieInstantReference } from "@automovie/interface";
 
 import type { IAutoMovieMotionJointWay } from "../../primitives/act/IAutoMovieMotionJointWay";
+import type { IOwnNames } from "./IOwnNames";
 import type { StatementDraft } from "./StatementDraft";
-import { at } from "./at";
 import { during } from "./during";
 import { stated } from "./stated";
+import { sum } from "./sum";
 
 /**
  * The movement of each joint through a moment that it meets with speed, as a base.
@@ -18,6 +19,7 @@ import { stated } from "./stated";
 export function wound(
   joints: readonly IAutoMovieMotionJointWay[],
   through: string,
+  own: IOwnNames,
 ): readonly StatementDraft[] {
   return joints.map(
     (
@@ -31,14 +33,15 @@ export function wound(
         at: when,
         values: [{ of, ...(axis === undefined ? {} : { axis }), value: wanted }],
       });
+      const start: IAutoMovieInstantReference = own.at(through, sum({ value: begins, factor: -1 }));
       return {
         type: "base",
         id: `joint${index}`,
         body,
-        during: during(at("begin"), at("end")),
-        keys: [key(at(through, -begins), turn), key(at(through), value)],
+        during: during(own.at("begin"), own.at("end")),
+        keys: [key(start, turn), key(own.at(through), value)],
         pace: stated({ type: "eased" as const, passes: share, peak }),
-        ramp: at(through, -begins),
+        ramp: start,
       };
     },
   );

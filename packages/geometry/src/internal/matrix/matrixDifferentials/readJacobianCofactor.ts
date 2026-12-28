@@ -1,10 +1,4 @@
-import type {
-  IAutoMovieJacobianCofactor,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { create } from "../../vectors/vector3/create";
-import { cross } from "../../vectors/vector3/cross";
+import type { IAutoMovieJacobianCofactor } from "@automovie/interface";
 
 /**
  * Cofactor matrix and determinant of any row-major 3x3 Jacobian.
@@ -17,14 +11,26 @@ import { cross } from "../../vectors/vector3/cross";
 export function readJacobianCofactor(
   jacobian: readonly number[],
 ): IAutoMovieJacobianCofactor {
-  const a: IAutoMovieVector3 = create(jacobian[0], jacobian[3], jacobian[6]);
-  const b: IAutoMovieVector3 = create(jacobian[1], jacobian[4], jacobian[7]);
-  const c: IAutoMovieVector3 = create(jacobian[2], jacobian[5], jacobian[8]);
-  const bc: IAutoMovieVector3 = cross(b, c);
-  const ca: IAutoMovieVector3 = cross(c, a);
-  const ab: IAutoMovieVector3 = cross(a, b);
+  const ax: number = jacobian[0]!;
+  const bx: number = jacobian[1]!;
+  const cx: number = jacobian[2]!;
+  const ay: number = jacobian[3]!;
+  const by: number = jacobian[4]!;
+  const cy: number = jacobian[5]!;
+  const az: number = jacobian[6]!;
+  const bz: number = jacobian[7]!;
+  const cz: number = jacobian[8]!;
+  const bcx: number = by * cz - bz * cy;
+  const bcy: number = bz * cx - bx * cz;
+  const bcz: number = bx * cy - by * cx;
+  const cax: number = cy * az - cz * ay;
+  const cay: number = cz * ax - cx * az;
+  const caz: number = cx * ay - cy * ax;
+  const abx: number = ay * bz - az * by;
+  const aby: number = az * bx - ax * bz;
+  const abz: number = ax * by - ay * bx;
   return {
-    determinant: a.x * bc.x + a.y * bc.y + a.z * bc.z,
-    matrix: [bc.x, ca.x, ab.x, bc.y, ca.y, ab.y, bc.z, ca.z, ab.z],
+    determinant: ax * bcx + ay * bcy + az * bcz,
+    matrix: [bcx, cax, abx, bcy, cay, aby, bcz, caz, abz],
   };
 }

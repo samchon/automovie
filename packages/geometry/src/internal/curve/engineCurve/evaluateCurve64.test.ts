@@ -119,4 +119,37 @@ describe("evaluateCurve64", () => {
     assert.throws(() => evaluateCurve64(line, 0), /tangent per parameter must remain finite/);
     assert.throws(() => evaluateCurve64({ ...OVAL, center: [1e308, 0, 0], radiusU: 1e308 }, 0), /oval point and tangent must remain finite/);
   });
+
+  test("reads only the located cubicBezier span instead of mapping all spans (NM69)", () => {
+    const count: number = 200;
+    const spansRaw = Array.from({ length: count }, (_: unknown, i: number) => [
+      [i, 0, 0],
+      [i + 1 / 3, 0, 0],
+      [i + 2 / 3, 0, 0],
+      [i + 1, 0, 0],
+    ] as [[number, number, number], [number, number, number], [number, number, number], [number, number, number]]);
+    let spanReads: number = 0;
+    const spans = new Proxy(spansRaw, {
+      get(target, prop, receiver) {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) spanReads += 1;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const longCurve: IAutoMovieCurvePrimitive64 = {
+      type: "cubicBezier",
+      name: "long-cubic",
+      closed: false,
+      unit: "mm",
+      phaseUnit: "mm",
+      phaseIntervals: new Array<number>(count).fill(1),
+      spans,
+    };
+    const res = evaluateCurve64(longCurve, 100.5);
+    assert.ok(Math.abs(res.point[0] - 100.5) <= 1e-12);
+    assert.ok(Math.abs(res.tangentPerParameter[0] - 1) <= 1e-12);
+    assert.ok(
+      spanReads <= 2,
+      `expected <= 2 span reads for 1-point query on 200-span curve, got ${spanReads}`,
+    );
+  });
 });

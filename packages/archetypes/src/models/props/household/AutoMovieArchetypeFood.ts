@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -13,6 +14,7 @@ import { FOOD_MODELS } from "../../../internal/handheld-accessories/FOOD_MODELS"
 import { FOOD_SIZES } from "../../../internal/handheld-accessories/FOOD_SIZES";
 import { FOOD_UNITS } from "../../../internal/handheld-accessories/FOOD_UNITS";
 import { createFoodArchetype } from "../../../internal/handheld-accessories/createFoodArchetype";
+import { declareFoodPart } from "../../../internal/household-parts/declareFoodPart";
 import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
@@ -208,4 +210,39 @@ export namespace AutoMovieArchetypeFood {
       diameter: 0.045,
     },
   } as const;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Kind, sizes and mass of food. A size that its kind lacks is not read. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** A loaf of bread when absent. */
+    readonly kind?: Kind;
+
+    /** The apple whose sizes and mass its author leaves out; `medium` when absent. */
+    readonly model?: Exclude<IKindModels["apple"], "specimen">;
+
+    /**
+     * Mass, kilograms. Absent, food of the read sizes has its own and any other weighs as
+     * much as water of its size.
+     */
+    readonly kg?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare food lying on the origin.
+   *
+   * Each has `grip` and `bite`. A loaf lies along `X` in two halves with `supportGrip` on the
+   * `-X` one; the control `tear` draws the other one with `tearGrip` along `+X`. A drumstick
+   * lies along `X` with its bare knuckle toward `+X`.
+   *
+   * @param params What differs from the reference loaf.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareFoodPart(params, { MODELS, REFERENCE, SIZES });
+  }
 }

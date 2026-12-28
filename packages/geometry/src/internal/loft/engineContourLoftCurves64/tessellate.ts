@@ -14,6 +14,9 @@ import { controls } from "./controls";
 import { hasArea } from "./hasArea";
 import { partition } from "./partition";
 
+/** Default leaf budget across a full closed contour tessellation. */
+const MAX_CONTOUR_LEAVES: number = 16_384;
+
 /**
  * Tessellate a closed cubic Bézier contour into phase-tagged knots.
  *
@@ -22,12 +25,15 @@ import { partition } from "./partition";
 export function tessellate(
   primitive: IAutoMovieCubicBezierCurve64,
   toleranceMm: number,
+  maxLeaves: number = MAX_CONTOUR_LEAVES,
 ): IAutoMovieContourLoftCurves64.IKnot[] {
   assertCurve64(primitive);
   if (!primitive.closed || toleranceMm <= 0)
     throw new Error(
       "Closed cubic and positive physical chord tolerance required",
     );
+  if (!Number.isSafeInteger(maxLeaves) || maxLeaves < 1)
+    throw new Error("Closed boundary representation reached leaf subdivision budget");
   if (
     primitive.spans.some(
       (span: AutoMovieCubicBezierControls3, i: number): boolean =>
@@ -44,6 +50,11 @@ export function tessellate(
   let phase: number = 0;
   primitive.spans.forEach(
     (span: AutoMovieCubicBezierControls3, i: number): void => {
+      const remaining: number = maxLeaves - leaves.length;
+      if (remaining < 1)
+        throw new Error(
+          "Closed boundary representation reached leaf subdivision budget",
+        );
       const width: number = primitive.phaseIntervals[i]!;
       for (const leaf of partition(
         {
@@ -58,6 +69,7 @@ export function tessellate(
           depth: 0,
         },
         toleranceMm,
+        remaining,
       ))
         leaves.push(leaf);
       phase += width;
@@ -112,35 +124,49 @@ export function tessellate(
       throw new Error(
         "Closed boundary representation reached numeric subdivision limit",
       );
+    if (leaves.length >= maxLeaves)
+      throw new Error(
+        "Closed boundary representation reached leaf subdivision budget",
+      );
     const halves: [
       AutoMovieBernsteinPolynomial64,
       AutoMovieBernsteinPolynomial64,
     ] = AutoMovieGeometryBernsteinSubdivision64.split(controls(leaf), 0.5);
+    const remainingForFirst: number = maxLeaves - (leaves.length - 1) - 1;
+    const firstHalf: IAutoMovieContourLoftCurves64.ILeaf[] = partition(
+      {
+        net: halves[0],
+        start: leaf.start,
+        end: mid,
+        depth: leaf.depth + 1,
+        ...(leaf.original === undefined
+          ? {}
+          : { original: leaf.original, path: leaf.path! * 2 }),
+      },
+      toleranceMm,
+      remainingForFirst,
+    );
+    const remainingForSecond: number = maxLeaves - (leaves.length - 1) - firstHalf.length;
+    if (remainingForSecond < 1)
+      throw new Error(
+        "Closed boundary representation reached leaf subdivision budget",
+      );
+    const secondHalf: IAutoMovieContourLoftCurves64.ILeaf[] = partition(
+      {
+        net: halves[1],
+        start: mid,
+        end: leaf.end,
+        depth: leaf.depth + 1,
+        ...(leaf.original === undefined
+          ? {}
+          : { original: leaf.original, path: leaf.path! * 2 + 1 }),
+      },
+      toleranceMm,
+      remainingForSecond,
+    );
     const replacement: IAutoMovieContourLoftCurves64.ILeaf[] = [
-      ...partition(
-        {
-          net: halves[0],
-          start: leaf.start,
-          end: mid,
-          depth: leaf.depth + 1,
-          ...(leaf.original === undefined
-            ? {}
-            : { original: leaf.original, path: leaf.path! * 2 }),
-        },
-        toleranceMm,
-      ),
-      ...partition(
-        {
-          net: halves[1],
-          start: mid,
-          end: leaf.end,
-          depth: leaf.depth + 1,
-          ...(leaf.original === undefined
-            ? {}
-            : { original: leaf.original, path: leaf.path! * 2 + 1 }),
-        },
-        toleranceMm,
-      ),
+      ...firstHalf,
+      ...secondHalf,
     ];
     leaves = [
       ...leaves.slice(0, at),

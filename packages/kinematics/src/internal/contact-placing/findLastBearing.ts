@@ -17,8 +17,8 @@ import type { IStatedDirection } from "./IStatedDirection";
 /**
  * Find the joint before an end whose turn is stated, seen from the end in the axes of its ground.
  *
- * A level foot keeps its ankle over one point of the ground, and a level gripper its wrist. The
- * chain then cannot stretch out as far as the end, so it has to reach that joint instead.
+ * A level end keeps its parent joint over one point of the supporting surface. The chain then
+ * cannot stretch out as far as the end, so it has to reach that parent joint instead.
  *
  * @param rig The rig of the end.
  * @param directions What the relation states for its six directions.

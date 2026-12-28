@@ -9,7 +9,7 @@ import type {
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
 import { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
 import type { IFramePlayer } from "./IFramePlayer";
@@ -57,61 +57,58 @@ describe("prepareFramePlayer caching and bounded heldCache guards", (): void => 
     };
     const frames: readonly IAutoMovieResolvedFrame[] = [canonicalHeld];
 
-    let prepareCalls: number = 0;
-    let readCalls: number = 0;
-    const origPrepare = AutoMovieKinematicsMotionPlaying.prepare.bind(AutoMovieKinematicsMotionPlaying);
-    const spy = vi.spyOn(AutoMovieKinematicsMotionPlaying, "prepare").mockImplementation((args) => {
-      ++prepareCalls;
-      const res = origPrepare(args);
-      if (!res.success) return res;
-      const origReader = res.value;
-      return {
-        ...res,
-        value: {
-          read: (req) => {
-            ++readCalls;
-            return origReader.read(req);
-          },
-          batch: origReader.batch.bind(origReader),
-        },
-      };
-    });
+    // A preparation reads the orders of the motion, and each reading sweeps the joints of the rig once.
+    let orders: number = 0;
+    let sweeps: number = 0;
+    const [body] = played.motion.bodies;
+    const { rig } = body!.rig;
+    const motion: IAutoMovieStagedMotion = {
+      ...played.motion,
+      get orders() { ++orders; return played.motion.orders; },
+      bodies: [{ ...body!, rig: { ...body!.rig, rig: { ...rig, get joints() { ++sweeps; return rig.joints!; } } } }],
+    };
+    const alone = AutoMovieKinematicsMotionPlaying.prepare({ motion, bodies: Int32Array.of(0) }).value;
+    const perPreparation: number = orders;
+    assert.ok(perPreparation > 0);
+    sweeps = 0;
+    alone.read({ second: 0.5, side: "right", rates: true });
+    assert.equal(sweeps, 1);
 
-    try {
-      const player = prepareFramePlayer(createContext(played, null), frames);
-      assert.equal(prepareCalls, 1);
+    orders = 0;
+    const player = prepareFramePlayer(createContext({ ...played, motion }, null), frames);
+    assert.equal(orders, perPreparation);
 
-      const n: number = 16;
-      for (let i: number = 0; i < n; ++i) {
-        const res = player.place(frames, (2 * i) / n, "right");
-        assert.ok(Array.isArray(res), "expected placed frames");
-      }
-      // Exactly N current-time sweeps + 1 held-time sweep (canonical held frame cached!).
-      assert.equal(readCalls, n + 1, `expected ${n + 1} reader.read calls, got ${readCalls}`);
-
-      // Out-of-range held moment performs zero recursive sweeps.
-      const beforeOor: number = readCalls;
-      const oorHeld: IAutoMovieResolvedFrameDerived = {
-        ...canonicalHeld,
-        moment: 999,
-      };
-      const oor = player.place([oorHeld], 0.5, "right");
-      assert.ok(!Array.isArray(oor) && "type" in oor && oor.type === "open");
-      assert.equal(readCalls, beforeOor, "out-of-range held moment must do 0 sweeps");
-
-      // Non-canonical fresh held frames are NOT cached in heldCache (prevents unbounded strong Map retention).
-      const freshHeld: IAutoMovieResolvedFrameDerived = { ...canonicalHeld };
-      const beforeFresh: number = readCalls;
-      player.place([freshHeld], 0.25, "right");
-      const afterFirstFresh: number = readCalls;
-      player.place([freshHeld], 0.5, "right");
-      const afterSecondFresh: number = readCalls;
-      // Each non-canonical read sweeps both held time and current time (2 reads each), proving freshHeld was NOT inserted into heldCache!
-      assert.equal(afterFirstFresh - beforeFresh, 2);
-      assert.equal(afterSecondFresh - afterFirstFresh, 2);
-    } finally {
-      spy.mockRestore();
+    sweeps = 0;
+    const n: number = 16;
+    for (let i: number = 0; i < n; ++i) {
+      const res = player.place(frames, (2 * i) / n, "right");
+      assert.ok(Array.isArray(res), "expected placed frames");
     }
+    // Exactly N current-time sweeps + 1 held-time sweep (canonical held frame cached!).
+    assert.equal(sweeps, n + 1, `expected ${n + 1} sweeps, got ${sweeps}`);
+
+    // Out-of-range held moment performs zero recursive sweeps.
+    const beforeOor: number = sweeps;
+    const oorHeld: IAutoMovieResolvedFrameDerived = {
+      ...canonicalHeld,
+      moment: 999,
+    };
+    const oor = player.place([oorHeld], 0.5, "right");
+    assert.ok(!Array.isArray(oor) && "type" in oor && oor.type === "open");
+    assert.equal(sweeps, beforeOor, "out-of-range held moment must do 0 sweeps");
+
+    // Non-canonical fresh held frames are NOT cached in heldCache (prevents unbounded strong Map retention).
+    const freshHeld: IAutoMovieResolvedFrameDerived = { ...canonicalHeld };
+    const beforeFresh: number = sweeps;
+    player.place([freshHeld], 0.25, "right");
+    const afterFirstFresh: number = sweeps;
+    player.place([freshHeld], 0.5, "right");
+    const afterSecondFresh: number = sweeps;
+    // Each non-canonical read sweeps both held time and current time (2 reads each), proving freshHeld was NOT inserted into heldCache!
+    assert.equal(afterFirstFresh - beforeFresh, 2);
+    assert.equal(afterSecondFresh - afterFirstFresh, 2);
+    // Nothing of all this prepared the motion again.
+    assert.equal(orders, perPreparation);
   });
 });
 

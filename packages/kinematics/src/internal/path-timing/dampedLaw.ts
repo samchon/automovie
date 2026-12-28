@@ -63,20 +63,27 @@ export function dampedLaw(
     });
 
   const bend: number = Math.max(0, 1 - start / (pull * length));
-  const left = (turn: number): number => (1 +
-    bend * turn) *
-    AutoMovieGeometryMath.exp(-turn);
-  let far: number = 1;
-  while (left(far) > rest) far *= 2;
-  const over: number = AutoMovieGeometryMath.bracketedBisection(
-    (turn: number): boolean => left(turn) > rest,
-    0,
-    far,
-    END_TOLERANCE,
-  );
+  const lnRest: number = AutoMovieGeometryMath.log(rest);
+  let over: number;
+  if (bend === 0) {
+    over = -lnRest;
+  } else {
+    // g(x) = x - ln(1 + bend * x) + ln(rest) is strictly increasing and strictly convex on x > 0.
+    // Starting from x0 = -ln(rest) where g(x0) < 0, Newton converges quadratically within pull * tolerance.
+    const stop: number = 0.25 * pull * tolerance;
+    over = -lnRest;
+    for (let i: number = 0; i < 16; ++i) {
+      const linear: number = 1 + bend * over;
+      const g: number = over - AutoMovieGeometryMath.log(linear) + lnRest;
+      const dg: number = (1 - bend + bend * over) / linear;
+      const step: number = g / dg;
+      over -= step;
+      if (Math.abs(step) <= stop && g >= 0) break;
+    }
+  }
   // A cubic through the places and speeds at its ends misses by the fourth derivative, 3 at most, over 384.
   const count: number = Math.ceil(
-    over / Math.min(LONGEST_PIECE, AutoMovieGeometryMath.pow(128 * rest, 1 / 4)),
+    over / Math.min(LONGEST_PIECE, Math.sqrt(Math.sqrt(128 * rest))),
   );
   if (!Number.isSafeInteger(count) || 4 * count + 4 > 0xffff_ffff)
     return refusePath({
@@ -140,6 +147,3 @@ export function dampedLaw(
     },
   };
 }
-
-/** Width to which the end is found, in radians. */
-const END_TOLERANCE = 1e-12;

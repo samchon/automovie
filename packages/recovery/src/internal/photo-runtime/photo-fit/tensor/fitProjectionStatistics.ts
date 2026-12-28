@@ -46,7 +46,7 @@ export async function fitProjectionStatistics(
     for (let j: number = 0; j < outputs; ++j) {
       const y: number = responses[j]!;
       // Detects float32 conversion overflow.
-      if (!(Math.abs(Math.fround(y)) < Infinity))
+      if (Math.abs(Math.fround(y)) === Infinity)
         throw new Error(`Invalid response at row ${i}, column ${j}.`);
       intercept[j]! += (y - intercept[j]!) / (i + 1);
     }

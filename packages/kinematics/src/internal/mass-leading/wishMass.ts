@@ -79,8 +79,6 @@ export function wishMass(
   )!.bodies;
   const isInside = (second: number): boolean => start < second && second <= end;
   const wishes: IWish[] = [];
-  let wait: number | undefined;
-  let first: number = Infinity;
   const flights = supportFlights(timed, { body, phases });
   const fliesAt = (second: number): boolean => flights.some(
     ({ before, after }) => before.interval.end <= second && second <= after.interval.start,
@@ -271,12 +269,6 @@ export function wishMass(
     ).start;
     const inFlight: boolean = fliesAt(second);
     if (!isInside(second)) continue;
-    if (flights.length && second < first) {
-      first = second;
-      const from = approachOf(wish)?.from;
-      wait =
-        from === undefined || from === null ? undefined : schedule.seconds[from];
-    }
     if (!preview && !inFlight && second <= until) continue;
     const basis: IAutoMovieVector3[] = [...basisOf(coveredAt(second))];
     if (basis.length >= 3) continue;
@@ -315,24 +307,20 @@ export function wishMass(
   }
   const { gravity } = staging.staging;
   const fall: number = AutoMovieGeometryVector3.length(gravity);
-  if (fall > 0 && flights.length > 0) {
-    const up: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
-      gravity,
-      -1 / fall,
-    );
+  const wait: number | null = waitUntil();
+  if (wait !== null || (fall > 0 && flights.length > 0)) {
     const base = initial === undefined
-      ? massOver(timed, pieces, [body])(start, "right")
+      ? massOver(timed, pieces, bodiesAt(start))(start, "right")
       : { success: true as const, value: initial };
     if (!base.success) return base;
-    // A stationary body waits until the stated approach. A contact can have
-    // higher rank at the same target but does not change when that begins.
-    if (
-      wait !== undefined && start < wait && wait < first &&
-      first < flights[0]!.before.interval.end && !wishes.some((one) => one.second < first) &&
-      AutoMovieGeometryVector3.length(base.value.velocity) === 0
-    )
+    if (wait !== null && AutoMovieGeometryVector3.length(base.value.velocity) === 0)
       wishes.push({ second: wait, statement: -1, rank: null, weight: 1, along: massAlong(base.value.centre) });
-    for (const { before, after } of flights) {
+    // Without gravity a flight needs no height over its supports.
+    const up: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
+      gravity,
+      fall > 0 ? -1 / fall : 0,
+    );
+    for (const { before, after } of fall > 0 ? flights : []) {
       for (const phase of [before, after]) {
         const landing: boolean = phase === after;
         const second: number = landing
@@ -368,6 +356,41 @@ export function wishMass(
       (a, b) => a.second - b.second || a.statement - b.statement,
     ),
   };
+
+  /**
+   * Until when a mass at rest stays where it is, or `null` when nothing says so.
+   *
+   * What asks for its first place says when the way there begins. Goals that place the root decide that, whatever
+   * contact begins with them. Without one, everything that begins there and moves the body has to say it, because
+   * the mass serves them all, and the earliest begin counts. The mass can only stay while the same contacts bear it.
+   */
+  function waitUntil(): number | null {
+    const first: number = Math.min(...wishes.map(({ second }) => second));
+    if (first === Infinity || (flights.length > 0 && first >= flights[0]!.before.interval.end)) return null;
+    const begun: readonly number[] = staging.statements.flatMap((_, number) =>
+      timed.reads.statements[number]!.may.some((one) => one.body === body) &&
+        statementInterval(staging, schedule.seconds, number).start === first
+        ? [number]
+        : [],
+    );
+    const placing: readonly number[] = begun.filter((number) => placesRoot(staging.statements[number]!, body));
+    let until: number = first;
+    for (const number of placing.length > 0 ? placing : begun) {
+      const from = approachOf(staging.statements[number]!)?.from ?? null;
+      if (from === null) return null;
+      until = Math.min(until, schedule.seconds[from]!);
+    }
+    if (until <= start || until >= first) return null;
+    const relationsOf = ({ contacts }: IMassGroup.IPhase): string =>
+      contacts.map(({ at }) => at.relation).sort((a, b) => a - b).join(",");
+    const [opening, ...others] = phases.filter(({ interval }) => interval.start < until);
+    const isBorne: boolean = AutoMovieGeometryVector3.length(staging.staging.gravity) === 0 ||
+      opening!.contacts.length > 0;
+    return isBorne && others.every((phase) =>
+      phase.bodies.join(",") === opening!.bodies.join(",") && relationsOf(phase) === relationsOf(opening!))
+      ? until
+      : null;
+  }
 
   /**
    * Prefer the original clearance above a support. At a terminal catch with

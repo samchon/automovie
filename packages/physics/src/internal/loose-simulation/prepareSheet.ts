@@ -36,7 +36,7 @@ export function prepareSheet(
   const { id, flat, thread, triangles } = sheet;
   const lies: boolean = isLaidFlat(sheet);
   if (flat !== undefined && !lies)
-    report.tell("range", [body, loose!, flat.length], `${2 * triangles.length} finite numbers`, `The flat shape of sheet "${id}" of body ${body} does not give x and y of three corners for each triangle. Its rest places count as its shape without strain.`, "State six numbers for each triangle.");
+    report.tell("range", [body, loose!, flat.length], `${2 * triangles.length} numbers`, `The flat shape of sheet "${id}" of body ${body} does not give x and y of three corners for each triangle. Its rest places count as its shape without strain.`, "State six numbers for each triangle.");
   const facets: readonly ILooseFacet[] = layFacets(sheet, matter);
   // Detect overflow in the area calculated from a rest triangle.
   const empty: readonly number[] = facets.flatMap(

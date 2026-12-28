@@ -7,13 +7,11 @@ import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovie
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
 import { COLLISION_BOUND_BUDGET_REASON } from "../collision-inspection/COLLISION_BOUND_BUDGET_REASON";
 import type { CollisionHitResolution } from "../collision-inspection/CollisionHitResolution";
-import type { CollisionSolidResult } from "../collision-inspection/CollisionSolidResult";
-import type { IFindCollisionWitnessProps } from "../collision-inspection/IFindCollisionWitnessProps";
+import { COLLISION_TOLERANCE } from "../collision-inspection/COLLISION_TOLERANCE";
 import { collisionPairKey } from "../collision-inspection/collisionPairKey";
 import { contactAllowancesAtLayer } from "../collision-inspection/contactAllowancesAtLayer";
 import { inspectPlacement } from "../collision-inspection/inspectPlacement";
 import { observeSweptCollision } from "../collision-inspection/observeSweptCollision";
-import { prepareCollisionSolidLookup } from "../collision-inspection/prepareCollisionSolidLookup";
 import { readCollisionAllowance } from "../collision-inspection/readCollisionAllowance";
 import { reportCollisionCoverage } from "../collision-inspection/reportCollisionCoverage";
 import { reportCollisionHit } from "../collision-inspection/reportCollisionHit";
@@ -60,18 +58,6 @@ export function observeLayer(
   }
   const collected: AutoMovieRenderInspectionGeometry.IResult =
     collect(layer, budget);
-  let readSolid: IFindCollisionWitnessProps["solidOf"] | undefined;
-  function solidOf(id: string): CollisionSolidResult {
-    if (readSolid === undefined) {
-      const byId: Map<string, IAutoMovieSceneCollision.IPart> = new Map();
-      for (const part of collected.parts) byId.set(part.id, part);
-      readSolid = prepareCollisionSolidLookup(
-        byId,
-        collected.surfaces,
-      );
-    }
-    return readSolid(id);
-  }
   const allowances: readonly IAutoMovieSceneCollision.IAllowance[] =
     contactAllowancesAtLayer(
       layer.allowances,
@@ -87,6 +73,7 @@ export function observeLayer(
           seconds: layer.localSeconds,
           allowances,
           refinement: props.refinement,
+          tolerance: COLLISION_TOLERANCE,
           maxComparisons: budget.comparisons ?? Number.MAX_SAFE_INTEGER,
         },
         collected.exclusions.size === 0 ? undefined : collected.exclusions,
@@ -165,7 +152,6 @@ export function observeLayer(
     const outcome: CollisionHitResolution = resolveCollisionHit({
       hit,
       surfaces: collected.surfaces,
-      solidOf,
       allowances,
       seconds: layer.localSeconds,
       give: readCollisionAllowance(collected, hit.first, hit.second),
@@ -188,7 +174,6 @@ export function observeLayer(
     layerId: layer.id,
     localSeconds: layer.localSeconds,
     collected,
-    solidOf,
     allowances,
     ...(settledOutcomes === undefined ? {} : { settledOutcomes }),
   });

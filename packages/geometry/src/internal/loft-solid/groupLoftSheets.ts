@@ -24,64 +24,135 @@ export function groupLoftSheets(
   cells: readonly ILoftCell[],
   crossings: readonly ILoftCrossing[],
   filled: (cell: ILoftCell, x: number, y: number, z: number) => boolean,
+  observe?: (unions: number) => void,
 ): { sheets: number[][]; count: number } {
   // Corners count through all crossings. That of a mirrored cell is the one of
   // the cell itself, which lies around the same edge.
   let total: number = 0;
-  const corners: number[][] = crossings.map(({ cells: around }) => {
-    const own: Map<number, number> = new Map();
-    for (const { cell, mirrored } of around)
-      if (!mirrored) own.set(cell, total++);
-    return around.map(({ cell }) => own.get(cell)!);
-  });
+  const corners: number[][] = new Array<number[]>(crossings.length);
+  const ownCells: number[] = [];
+  const ownIds: number[] = [];
+  for (let ci: number = 0; ci < crossings.length; ++ci) {
+    const around = crossings[ci]!.cells;
+    ownCells.length = 0;
+    ownIds.length = 0;
+    for (let k: number = 0; k < around.length; ++k) {
+      const entry = around[k]!;
+      if (!entry.mirrored) {
+        let found: number = -1;
+        for (let j: number = 0; j < ownCells.length; ++j) {
+          if (ownCells[j] === entry.cell) {
+            found = j;
+            break;
+          }
+        }
+        if (found >= 0) ownIds[found] = total++;
+        else {
+          ownCells.push(entry.cell);
+          ownIds.push(total++);
+        }
+      }
+    }
+    const row: number[] = new Array<number>(around.length);
+    for (let k: number = 0; k < around.length; ++k) {
+      const c: number = around[k]!.cell;
+      let id: number = 0;
+      for (let j: number = 0; j < ownCells.length; ++j) {
+        if (ownCells[j] === c) {
+          id = ownIds[j]!;
+          break;
+        }
+      }
+      row[k] = id;
+    }
+    corners[ci] = row;
+  }
   // Lines of the surface on every side between two cells.
   const sides: Map<number, ISide> = new Map();
-  crossings.forEach(({ cells: around }, crossing) =>
-    around.forEach((one, i) => {
-      const j: number = (i + 1) % around.length;
-      const two: ILoftCrossing["cells"][number] = around[j]!;
+  const cellCount: number = cells.length;
+  for (let crossing: number = 0; crossing < crossings.length; ++crossing) {
+    const around = crossings[crossing]!.cells;
+    const cornerRow: number[] = corners[crossing]!;
+    const len: number = around.length;
+    for (let i: number = 0; i < len; ++i) {
+      const j: number = i + 1 === len ? 0 : i + 1;
+      const one = around[i]!;
+      const two = around[j]!;
       // The reflection of this side has the same lines.
-      if (one.mirrored && two.mirrored) return;
-      const [low, high] = one.cell < two.cell ? [i, j] : [j, i];
-      const key: number = around[low]!.cell * cells.length + around[high]!.cell;
+      if (one.mirrored && two.mirrored) continue;
+      const low: number = one.cell < two.cell ? i : j;
+      const high: number = one.cell < two.cell ? j : i;
+      const lowCell: number = around[low]!.cell;
+      const highCell: number = around[high]!.cell;
+      const key: number = lowCell * cellCount + highCell;
       let side: ISide | undefined = sides.get(key);
-      if (!side)
-        sides.set(key, (side = { cells: [around[low]!.cell, around[high]!.cell], ends: [] }));
-      side.ends.push({ crossing, corners: [corners[crossing]![low]!, corners[crossing]![high]!] });
-    }));
-  const parted: ISide[] = [];
-  for (const side of sides.values())
-    if (side.ends.length > 2) {
-      order(side, cells, crossings, filled);
-      parted.push(side);
+      if (!side) {
+        side = { cells: [lowCell, highCell], ends: [] };
+        sides.set(key, side);
+      }
+      side.ends.push({ crossing, corners: [cornerRow[low]!, cornerRow[high]!] });
     }
-
-  const parent: Int32Array = new Int32Array(total);
-  const find = (corner: number): number => {
-    while (parent[corner] !== corner) {
-      const above: number = parent[parent[corner]!]!;
-      parent[corner] = above;
+  }
+  const parted: ISide[] = [];
+  const baseParent: Int32Array = new Int32Array(total);
+  for (let corner: number = 0; corner < total; ++corner) baseParent[corner] = corner;
+  const findIn = (arr: Int32Array, corner: number): number => {
+    while (arr[corner] !== corner) {
+      const above: number = arr[arr[corner]!]!;
+      arr[corner] = above;
       corner = above;
     }
     return corner;
   };
+  let unionCount: number = 0;
+  // Pre-union all unambiguous sides once; they never change across disambiguation rounds.
+  for (const side of sides.values()) {
+    if (side.ends.length > 2) {
+      order(side, cells, crossings, filled);
+      parted.push(side);
+    } else if (side.ends.length === 2) {
+      const a = side.ends[0]!.corners;
+      const b = side.ends[1]!.corners;
+      baseParent[findIn(baseParent, a[0])] = findIn(baseParent, b[0]);
+      baseParent[findIn(baseParent, a[1])] = findIn(baseParent, b[1]);
+      ++unionCount;
+    }
+  }
+  // Path-compress baseParent once so every subsequent round starts from flat roots.
+  for (let corner: number = 0; corner < total; ++corner)
+    baseParent[corner] = findIn(baseParent, corner);
+
+  const parent: Int32Array = new Int32Array(total);
+  const find = (corner: number): number => findIn(parent, corner);
+  const numericLineKeys: boolean = total < 94906265;
   for (let busy: boolean = true; busy;) {
     busy = false;
-    for (let corner = 0; corner < total; ++corner) parent[corner] = corner;
-    for (const { ends } of sides.values())
-      for (let i = 0; i + 1 < ends.length; i += 2)
-        for (const k of [0, 1] as const)
-          parent[find(ends[i]!.corners[k])] =
-          find(ends[i + 1]!.corners[k]);
+    parent.set(baseParent);
+    for (let p: number = 0; p < parted.length; ++p) {
+      const { ends } = parted[p]!;
+      for (let i: number = 0; i + 1 < ends.length; i += 2) {
+        const a = ends[i]!.corners;
+        const b = ends[i + 1]!.corners;
+        parent[find(a[0])] = find(b[0]);
+        parent[find(a[1])] = find(b[1]);
+        ++unionCount;
+      }
+    }
+    if (parted.length === 0) break;
     // Two lines that change their ends part one sheet of each cell in two, and join
     // none, so this comes to an end. What the cell's other sides need is known after
     // that only.
     const touched: Set<number> = new Set();
-    for (const { cells: beside, ends } of parted) {
-      if (beside.some((cell) => touched.has(cell))) continue;
-      const lines: Map<string, number> = new Map();
-      for (let i = 0; i < ends.length; i += 2) {
-        const between: string = ends[i]!.corners.map(find).join();
+    for (let p: number = 0; p < parted.length; ++p) {
+      const { cells: beside, ends } = parted[p]!;
+      if (touched.has(beside[0]) || touched.has(beside[1])) continue;
+      const lines: Map<number | string, number> = new Map();
+      for (let i: number = 0; i < ends.length; i += 2) {
+        const c0: number = find(ends[i]!.corners[0]);
+        const c1: number = find(ends[i]!.corners[1]);
+        const between: number | string = numericLineKeys
+          ? c0 * total + c1
+          : `${c0},${c1}`;
         const other: number | undefined = lines.get(between);
         if (other === undefined) {
           lines.set(between, i);
@@ -89,11 +160,13 @@ export function groupLoftSheets(
         }
         [ends[i + 1], ends[other + 1]] = [ends[other + 1]!, ends[i + 1]!];
         busy = true;
-        for (const cell of beside) touched.add(cell);
+        touched.add(beside[0]);
+        touched.add(beside[1]);
         break;
       }
     }
   }
+  observe?.(unionCount);
 
   const numbers: Map<number, number> = new Map();
   const sheets: number[][] = corners.map((around) =>

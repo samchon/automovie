@@ -3,6 +3,9 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -14,6 +17,7 @@ import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/I
 import { TOOL_BANDS } from "../../../internal/hand-tool-geometry/TOOL_BANDS";
 import { createForkArchetype } from "../../../internal/hand-tool-geometry/createForkArchetype";
 import { detailFork } from "../../../internal/hand-tool-geometry/detailFork";
+import { declareForkPart } from "../../../internal/household-parts/declareForkPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a steel fork with a precision grip and axial tines contact. */
@@ -92,4 +96,40 @@ export namespace AutoMovieArchetypeFork {
     bladeWidth: 0.025,
     gripDiameter: 0.0095,
   };
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Sizes, tines, handle and mass of a fork. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** How many tines it has; four when absent. */
+    readonly tines?: number;
+
+    /** Width of a gap by that of a tine; 1 when absent. */
+    readonly tineGap?: number;
+
+    /**
+     * The handle in place of the round one: a part whose port `base` lies at the blade, `+Y`
+     * away from it, with the site `grip`.
+     */
+    readonly handle?: IAutoMoviePart | IAutoMoviePartUse;
+
+    /** Mass, kilograms. Absent, the fork of {@link BANDS} has its own and any other one weighs by its steel. */
+    readonly kg?: number;
+
+    /** The colors that differ from bare steel, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a fork standing on its butt with its tines along `+Y`.
+   *
+   * It has `grip` below the blade and `face` at the ends of the tines.
+   *
+   * @param params What differs from the published fork.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareForkPart(params, REFERENCE);
+  }
 }

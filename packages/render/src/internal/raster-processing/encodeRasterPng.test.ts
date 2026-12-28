@@ -56,4 +56,46 @@ describe("encodeRasterPng", (): void => {
     await assert.rejects(encodeRasterPng({ width: 0, height: 1, pixels: new Uint8ClampedArray(0) }), /A PNG of 0x1 pixels cannot be written/);
     await assert.rejects(encodeRasterPng({ ...PAIR, width: 3 }), /Raster pixels do not match its size/);
   });
+
+  test("uses injected host deflate, inflate and crc32 when supplied", async (): Promise<void> => {
+    let deflateCalls: number = 0;
+    let inflateCalls: number = 0;
+    let crcCalls: number = 0;
+    const host = {
+      deflate: async (bytes: Uint8Array): Promise<Uint8Array> => {
+        ++deflateCalls;
+        return new Uint8Array(
+          await new Response(
+            new Blob([bytes.slice()]).stream().pipeThrough(new CompressionStream("deflate")),
+          ).arrayBuffer(),
+        );
+      },
+      inflate: async (bytes: Uint8Array): Promise<Uint8Array> => {
+        ++inflateCalls;
+        return new Uint8Array(
+          await new Response(
+            new Blob([bytes.slice()]).stream().pipeThrough(new DecompressionStream("deflate")),
+          ).arrayBuffer(),
+        );
+      },
+      crc32: (bytes: Uint8Array): number => {
+        ++crcCalls;
+        // Delegate to PNG standard CRC-32 via an already-validated polynomial.
+        let crc: number = 0xffffffff;
+        for (let i: number = 0; i < bytes.length; ++i) {
+          crc ^= bytes[i]!;
+          for (let b: number = 0; b < 8; ++b)
+            crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+        }
+        return (crc ^ 0xffffffff) >>> 0;
+      },
+    };
+    const encoded: Uint8Array = await encodeRasterPng(PAIR, { alpha: true, host });
+    assert.equal(deflateCalls, 1);
+    assert.equal(crcCalls, 3); // IHDR, IDAT, IEND
+    const decoded = await decodeRasterPng(encoded, host);
+    assert.equal(inflateCalls, 1);
+    assert.equal(crcCalls, 6);
+    assert.deepEqual([...decoded.pixels], [...PAIR.pixels]);
+  });
 });

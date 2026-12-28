@@ -20,10 +20,23 @@ export function besideHumanNeck(
   ahead: number,
 ) => number {
   const outline: AutoMovieVector3Tuple[] = TURNS.flatMap((turn) => {
-    const over = (place: number): number => neck.at(place, turn)[1] - up;
+    const lowPoint: AutoMovieVector3Tuple = neck.at(PLACES[0], turn);
+    const low: number = lowPoint[1] - up;
     // The neck ends on the shoulders and on the breastbone.
-    if (over(PLACES[0]) >= 0 || over(PLACES[1]) <= 0) return [];
-    return [neck.at(AutoMovieGeometryMath.bracketedRoot(over, ...PLACES, EXACT), turn)];
+    if (low >= 0) return [];
+    const highPoint: AutoMovieVector3Tuple = neck.at(PLACES[1], turn);
+    const high: number = highPoint[1] - up;
+    if (high <= 0) return [];
+    let lastPlace: number = PLACES[1];
+    let lastPoint: AutoMovieVector3Tuple = highPoint;
+    const root: number = AutoMovieGeometryMath.bracketedRoot((place) => {
+      if (place === PLACES[0]) return low;
+      if (place === PLACES[1]) return high;
+      lastPlace = place;
+      lastPoint = neck.at(place, turn);
+      return lastPoint[1] - up;
+    }, ...PLACES, EXACT);
+    return [lastPlace === root ? lastPoint : neck.at(root, turn)];
   });
   return (ahead) => {
     const i: number = outline.findIndex(([, , z]) => z > ahead);

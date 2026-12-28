@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   AutoMovieVector2Tuple,
-  IAutoMovieConicApproximation,
   IAutoMoviePlanarCurveSource,
   IAutoMovieRegisteredConicArc,
 } from "@automovie/interface";
+import type { IAutoMovieConicApproximation } from "../contracts";
 
 import { recoveryReasons } from "../test/recoveryReasons";
 import { approximateRecoveryConicsAhn } from "./approximateRecoveryConicsAhn";

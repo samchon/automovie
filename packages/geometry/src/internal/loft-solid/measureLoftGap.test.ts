@@ -3,8 +3,10 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { ILoftComposition } from "./ILoftComposition";
+import type { ILoftGap } from "./ILoftGap";
 import { blendLoftReadings } from "./blendLoftReadings";
 import { measureLoftGap } from "./measureLoftGap";
+import { prepareLoftGapSkin } from "./prepareLoftGapSkin";
 import { prepareLoftSolid } from "./prepareLoftSolid";
 
 /** Cells of one, their diagonal, and a join as wide as one of them. */
@@ -29,7 +31,8 @@ function join(gap: number, x: number, y: number, order: readonly number[]): ILof
   const walls = [ROOT(x, [1, 0, 0]), UPPER(gap / 2 - y, [0, -1, 0]), LOWER(gap / 2 + y, [0, 1, 0])];
   const [first, ...others] = order.map((i) => walls[i]!);
   return others.reduce((result, other, i) =>
-    blendLoftReadings(result, other, RADIUS, true, measureLoftGap([first!, ...others.slice(0, i)], other)), first!);
+    blendLoftReadings(result, other, RADIUS, true, undefined, undefined,
+      measureLoftGap([first!, ...others.slice(0, i)].map(prepareLoftGapSkin), prepareLoftGapSkin(other))), first!);
 }
 
 test("a gap that is too narrow stays filled up to a third skin that ends it", (): void => {
@@ -60,12 +63,35 @@ test("a join that weighs one skin above one and the other below zero faces a thi
       ...first, parts: [{ ...first.parts[0]!, weight: 7 / 6 }, { ...second.parts[0]!, weight: -1 / 6 }],
     };
     const third: ILoftComposition.IReading = LOWER(far, [-way[0], -way[1], 0]);
-    const [actual, expected] = [measureLoftGap([joined], third), measureLoftGap([ROOT(near, way)], third)];
+    const [actual, expected] = [joined, ROOT(near, way)].map((one) => measureLoftGap([prepareLoftGapSkin(one)], prepareLoftGapSkin(third))) as [ILoftGap, ILoftGap];
     assert.ok(Math.abs(actual.filled - expected.filled) < 1e-9, `${near} ${far} ${actual.filled} ${expected.filled}`);
     assert.ok(Math.abs(actual.behind - expected.behind) < 1e-9, `${near} ${far} ${actual.behind} ${expected.behind}`);
     if (actual.filled > 0) ++filled;
   }
   assert.ok(filled > 0);
+});
+
+test("a skin that is compared with several others gives its slope once, and one out of reach gives none", (): void => {
+  /** Slopes that are asked for while each skin is compared with all before it, kept or prepared anew. */
+  const count = (apart: number, kept: boolean): { readonly slopes: number; readonly gaps: ILoftGap[] } => {
+    let slopes: number = 0;
+    const readings = [ROOT(apart, [1, 0, 0]), UPPER(apart, [0, -1, 0]), LOWER(apart, [0, 1, 0]), ROOT(apart, [-1, 0, 0])].map(
+      ({ parts: [one], ...rest }): ILoftComposition.IReading => ({ ...rest, parts: [{
+        ...one!, reading: { ...one!.reading, get normal() { ++slopes; return one!.reading.normal; } },
+      }] }));
+    const skins = readings.map(prepareLoftGapSkin);
+    const gaps = readings.slice(1).map((_, i) => kept
+      ? measureLoftGap(skins.slice(0, i + 1), skins[i + 1]!)
+      : measureLoftGap(readings.slice(0, i + 1).map(prepareLoftGapSkin), prepareLoftGapSkin(readings[i + 1]!)));
+    return { slopes, gaps };
+  };
+  // Skins half a cell away face each other, and those ten cells away do not.
+  const [kept, anew, far] = [count(0.5, true), count(0.5, false), count(10, true)];
+  assert.equal(kept.slopes, 4);
+  assert.equal(anew.slopes, 2 + 3 + 4);
+  assert.equal(far.slopes, 0);
+  assert.deepEqual(kept.gaps, anew.gaps);
+  assert.ok(kept.gaps.some(({ filled }) => filled > 0));
 });
 
 test("the distance has no step on the way out of the end of a gap or across it", (): void => {

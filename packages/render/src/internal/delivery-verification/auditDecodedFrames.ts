@@ -6,7 +6,7 @@ import type {
   IAutoMovieProductionFrameRate,
 } from "@automovie/interface";
 
-import { statelessFilm } from "../compiler-services/statelessFilm";
+import { statelessFilmClock } from "../compiler-services/statelessFilmClock";
 
 /**
  * Check decoded frame intervals on the stream's native tick grid.
@@ -22,7 +22,7 @@ export function auditDecodedFrames(
   expectedFrames: number,
   frameRate: number | IAutoMovieProductionFrameRate,
 ): IAutoMovieDecodedFrameAudit {
-  const clock: IAutoMovieFilmFrameClock = statelessFilm().clock;
+  const clock: IAutoMovieFilmFrameClock = statelessFilmClock();
   const rate: IAutoMovieProductionFrameRate | null =
     typeof frameRate === "number" ? clock.rate(frameRate).value : frameRate;
   if (expectedFrames < 1 || rate === null)

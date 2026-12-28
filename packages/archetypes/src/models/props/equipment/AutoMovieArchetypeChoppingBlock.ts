@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -9,6 +10,7 @@ import { CHOPPING_BLOCK_COLORS } from "../../../internal/handheld-accessories/CH
 import { CHOPPING_BLOCK_DRESS } from "../../../internal/handheld-accessories/CHOPPING_BLOCK_DRESS";
 import { CHOPPING_BLOCK_UNITS } from "../../../internal/handheld-accessories/CHOPPING_BLOCK_UNITS";
 import { createChoppingBlockArchetype } from "../../../internal/handheld-accessories/createChoppingBlockArchetype";
+import { declareChoppingBlockPart } from "../../../internal/table-prop-parts/declareChoppingBlockPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a sawn round of wood on which logs are split. */
@@ -39,7 +41,29 @@ export namespace AutoMovieArchetypeChoppingBlock {
     );
   }
 
-  /* The chopping block's dimensions and surface. */
+  /**
+   * The block as a composable part, the reference block where the author states no other.
+   *
+   * It stands as {@link create} stands it, and its port `top` carries the log that is split.
+   * Another block weighs as pine unless `kg` states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareChoppingBlockPart(params, REFERENCE);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from the reference block, metres. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** Mass of the block, kilograms. */
+    readonly kg?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
   /**
    * The affordance id `top`: the round block's chopping face at its `height`,
    * an unrotated surface frame at its centre with `+Y` up, its `radius` twice

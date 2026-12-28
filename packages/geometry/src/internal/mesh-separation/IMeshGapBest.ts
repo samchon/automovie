@@ -1,8 +1,12 @@
 import type { IMeshGapTriangle } from "./IMeshGapTriangle";
+import type { IMeshGapWitness } from "./IMeshGapWitness";
 
 /** The running least squared distance of one walk. */
 export interface IMeshGapBest {
   distance2: number;
+
+  /** Exact linear distance when the squared distance overflows binary64. */
+  distance?: number;
 
   /** Subtract the two local offsets before choosing the nearest pair. */
   readonly margins?: {
@@ -17,4 +21,7 @@ export interface IMeshGapBest {
 
   /** The second surface's triangle of that pair. */
   second?: IMeshGapTriangle;
+
+  /** When provided, captures the winning feature and shares in one pass. */
+  readonly witness?: IMeshGapWitness;
 }

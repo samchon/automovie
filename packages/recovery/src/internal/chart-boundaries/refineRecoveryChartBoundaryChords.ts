@@ -1,9 +1,11 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieRecoveryChartBoundaryChordsRefinement,
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryChartBoundaryChordsRefinement,
+  IAutoMovieRecoveryError,
+} from "../contracts";
 
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";

@@ -2,8 +2,8 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMoviePhysicsWind } from "@automovie/physics";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderLeavesObject } from "../../scene/mesh/IAutoMovieRenderLeavesObject";
-import type { IAutoMovieRenderPrepareLeavesProps } from "../../scene/mesh/IAutoMovieRenderPrepareLeavesProps";
+import type { IAutoMovieRenderPrepareWindBendProps } from "../../scene/mesh/IAutoMovieRenderPrepareWindBendProps";
+import type { IAutoMovieRenderWindBendObject } from "../../scene/mesh/IAutoMovieRenderWindBendObject";
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
 import { BLENDED_PROJECTIONS } from "../environment-lighting/BLENDED_PROJECTIONS";
@@ -17,21 +17,21 @@ import type { IVertexDeformation } from "../vertex-deformation/IVertexDeformatio
 import { bindVertexDeformations } from "../vertex-deformation/bindVertexDeformations";
 import { castVertexDeformations } from "../vertex-deformation/castVertexDeformations";
 import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
-import type { ILeafBlades } from "./ILeafBlades";
 import type { IWindBend } from "./IWindBend";
+import type { IWindBlades } from "./IWindBlades";
 import { createWindBendDeformation } from "./createWindBendDeformation";
-import { readLeafBlades } from "./readLeafBlades";
+import { readWindBlades } from "./readWindBlades";
 
 /**
- * Teach each kind of leaf to turn on its stem in the shot's wind.
+ * Bind flexible plate meshes to turn on their anchors in a declared wind field.
  *
- * `AutoMoviePhysicsWind.plates` gives the kind's numbers once. Each leaf's base and
- * tip are read from its blade ({@link readLeafBlades}) into two vertex
- * attributes, and every material that draws the mesh, its own shadow
- * projections included, takes one patch that reads them and the shared cells.
- * The drawn mesh's materials are copies, given back on `dispose`.
+ * `AutoMoviePhysicsWind.plates` supplies the physical beam response once. Each
+ * connected piece's anchor and tip are extracted ({@link readWindBlades}) into
+ * two vertex attributes, and every material drawing the mesh (including shadow
+ * projections) shares one deformation patch. Materials are copied and restored
+ * on `dispose`.
  *
- * The bounds grow by `2 r sin(θ / 2) κ`: `r` the farthest vertex from its base,
+ * The bounds grow by `2 r sin(θ / 2) κ`: `r` the farthest vertex from its anchor,
  * `θ` the greatest turn at the mesh's height when prepared and `κ` the greatest
  * over the least scale of its placements. A mesh carried higher later in a
  * sheared wind is bounded at that height.
@@ -41,25 +41,25 @@ import { readLeafBlades } from "./readLeafBlades";
  * that moves by its bones or as a batch is drawn without culling, since its bounds
  * at rest do not hold it.
  *
- * Leaves stand still, and their mesh names why, when a leaf has no base and tip,
- * and when nothing of the wind or of the beam can be read. A wind of which only a part can be
- * read turns them by that part, and their mesh names the rest.
+ * A mesh stands still, and names why, when a piece has no anchor and tip, and
+ * when nothing of the wind or of the beam can be read. A wind of which only a part
+ * can be read turns it by that part, and the mesh names the rest.
  */
 export function prepareWindBend(
-  props: IAutoMovieRenderPrepareLeavesProps,
-): IAutoMovieRenderLeavesObject {
+  props: IAutoMovieRenderPrepareWindBendProps,
+): IAutoMovieRenderWindBendObject {
   const undo: Array<() => void> = [];
   const bound: [IWindBend, readonly AutoMoviePhysicsWind.IGust[]][] = [];
   function release(): void {
     for (const step of undo.splice(0).reverse()) step();
   }
   try {
-    for (const { mesh, beam } of props.leaves) {
+    for (const { mesh, beam } of props.plates) {
       const { customDepthMaterial, customDistanceMaterial }: THREE.Mesh = mesh;
       function stand(reason: string): void {
         setDrawFault(mesh, {
           code: STILL,
-          message: `The leaves "${mesh.name}" stand still in the wind, because ${reason}.`,
+          message: `The wind-bending mesh "${mesh.name}" stands still, because ${reason}.`,
         });
       }
       clearDrawFaults(mesh, STILL);
@@ -69,11 +69,11 @@ export function prepareWindBend(
       );
       const result: ReturnType<typeof AutoMoviePhysicsWind.plates> =
         AutoMoviePhysicsWind.plates(beam, props.wind);
-      const leaves: AutoMoviePhysicsWind.IPlates = result.value;
+      const plates: AutoMoviePhysicsWind.IPlates = result.value;
       const refused: string = result.success
         ? ""
         : result.errors.map((error) => error.expected).join("; ");
-      if (leaves.peak(Infinity) === 0) {
+      if (plates.peak(Infinity) === 0) {
         if (refused) stand(refused);
         continue;
       }
@@ -81,15 +81,15 @@ export function prepareWindBend(
         setDrawFault(mesh, {
           code: OTHERWISE,
           category: "warning",
-          message: `The leaves "${mesh.name}" turn in what could be read of the wind: ${refused}.`,
+          message: `The wind-bending mesh "${mesh.name}" turns in what could be read of the wind: ${refused}.`,
         });
       const { geometry } = mesh;
-      const blades: ILeafBlades | string = readLeafBlades(geometry);
+      const blades: IWindBlades | string = readWindBlades(geometry);
       if (typeof blades === "string") {
         stand(blades);
         continue;
       }
-      const { harmonics } = leaves;
+      const { harmonics } = plates;
       geometry.setAttribute(
         "automovieBendBase",
         new THREE.BufferAttribute(blades.base, 3),
@@ -106,7 +106,7 @@ export function prepareWindBend(
       updateWorldPlacement(mesh);
       if (geometry.boundingBox === null) geometry.computeBoundingBox();
       const { top, maxSpread } = measurePlacements(mesh, geometry.boundingBox!);
-      const peak: number = (leaves.peak(top) * Math.PI) / 180;
+      const peak: number = (plates.peak(top) * Math.PI) / 180;
       const reach: number = 2 *
         AutoMovieGeometryMath.sin(peak / 2) *
         blades.reach *
@@ -114,15 +114,15 @@ export function prepareWindBend(
 
       const bend: IWindBend = {
         uniforms: {
-          automovieBendMean: { value: vector(leaves.mean) },
-          automovieBendDirection: { value: vector(leaves.direction) },
+          automovieBendMean: { value: vector(plates.mean) },
+          automovieBendDirection: { value: vector(plates.direction) },
           automovieBendShear: {
             value: new THREE.Vector2(
-              leaves.shear?.height ?? 1,
-              leaves.shear?.exponent ?? 0,
+              plates.shear?.height ?? 1,
+              plates.shear?.exponent ?? 0,
             ),
           },
-          automovieBendSlope: { value: leaves.slope },
+          automovieBendSlope: { value: plates.slope },
           automovieBendLength: { value: beam.length },
           automovieBendGusts: {
             // A shader has no empty array, so a steady wind has one gust of no gain.
@@ -139,7 +139,7 @@ export function prepareWindBend(
       };
       bound.push([bend, harmonics]);
 
-      // Grow the rest bounds by the reach, so culling never cuts a turned leaf.
+      // Grow the rest bounds by the reach, so culling never cuts a turned piece.
       const box: THREE.Box3 = geometry.boundingBox!.clone();
       if (geometry.boundingSphere === null) geometry.computeBoundingSphere();
       const sphere: THREE.Sphere = geometry.boundingSphere!.clone();
@@ -226,8 +226,8 @@ export function prepareWindBend(
   };
 }
 
-const STILL: string = "leaves-still";
-const OTHERWISE: string = "leaves-wind";
+const STILL: string = "wind-bend-still";
+const OTHERWISE: string = "wind-bend-partial";
 
 /** Measure highest world Y and maximum scale anisotropy across all placements. */
 function measurePlacements(

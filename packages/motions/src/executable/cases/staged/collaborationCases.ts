@@ -48,6 +48,7 @@ import { gripOf } from "./gripOf";
 import { laidOn } from "./laidOn";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
+import { partModel } from "./partModel";
 import { pivotsTo } from "./pivotsTo";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
@@ -82,7 +83,7 @@ function passedAlong(): IStagedCase {
   const stand = (id: string, x: number) => tableAt({ x, y: STAND, z: near }, { id, x: 0.2, z: 0.2, kind: "counter" });
   return companyCase("collaboration-bucket-brigade", {
     seconds: 7, persons: [{ id: "a" }, { id: "b", at: { x: -0.7, y: 0, z: 0 } }, { id: "c", at: { x: -1.4, y: 0, z: 0 } }], tables: [stand("source", first), stand("stack", last)],
-    things: () => [placeModel({ declaration: AutoMovieArchetypeCookingPot.create({ location: here(), id: "pail", kind: "stockpot", mass: 2.4 }, 1), at: { x: first, y: STAND, z: near } })],
+    things: () => [placeModel({ declaration: partModel("pail", AutoMovieArchetypeCookingPot.part({ kind: "stockpot", kg: 2.4 })), at: { x: first, y: STAND, z: near } })],
     does: () => [
       AutoMovieMotionCollaboration.bucketBrigadePass({
         id: "goes", location: here(), from: BEGIN, bearings: [], balanced: [],
@@ -123,11 +124,11 @@ function throughDoor(): IStagedCase {
   };
   const walks: number = gaitOf.lasts(gait);
   const beside = (id: string, side: 1 | -1) =>
-    placeModel({ declaration: AutoMovieArchetypeWall.create({ location: here(), id, kind: "full", height: 2.1, length: wall, thickness: 0.1, mass: 150 }), at: { x: door, y: 0, z: (side * (clear + wall)) / 2 }, facing: 90, fixed: true });
+    placeModel({ declaration: partModel(id, AutoMovieArchetypeWall.part({ kind: "full", height: 2.1, length: wall, thickness: 0.1, mass: 150 })), at: { x: door, y: 0, z: (side * (clear + wall)) / 2 }, facing: 90, fixed: true });
   const lies = (x: number) => ({ a: worldAt({ x, y: 0, z: 0 }), b: facing(onPart("table")), clear: 0.05 });
   return companyCase("collaboration-furniture-move", {
     seconds: 0.3 + 1.2 + 0.2 + 1.2 + walks + 1.2 + 0.6, persons: [{ id: "a", at: { x: stands, y: 0, z: 0 }, facing: -90, moves: true }, { id: "b", at: { x: -stands, y: 0, z: 0 }, facing: 90, moves: true }],
-    things: () => [beside("one wall", -1), beside("other wall", 1), placeModel({ declaration: AutoMovieArchetypeTable.create({ location: here(), id: "table", kind: "dining", height, length, depth, top, mass: 20 }, 1), at: ORIGIN })],
+    things: () => [beside("one wall", -1), beside("other wall", 1), placeModel({ declaration: partModel("table", AutoMovieArchetypeTable.part({ kind: "dining", height, length, depth, top, mass: 20 })), at: ORIGIN })],
     does: () => [
       ...["a", "b"].map((person) => standsUntil(person, at("goes/begin"))),
       AutoMovieMotionGrappling.hold({
@@ -225,8 +226,8 @@ function hauledUp(): IStagedCase {
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "reaches" }, { bodies: ["a"], from: "stood", to: null }],
     beside: (person) => [
-      placeModel({ declaration: AutoMovieArchetypePullUpBar.create({ location: here(), id: BAR, kind: "gym", height: EDGE, length: 1.15, diameter: 0.031, upright: 0.03, mass: 27.5 }), at: ORIGIN, fixed: true }),
-      placeModel({ declaration: AutoMovieArchetypeWall.create({ location: here(), id: LANDING, kind: "low", height: 0.2, length: 2, thickness: 1.2, mass: 1150 }), at: { x: 0, y: EDGE - 0.2, z: 0.66 }, fixed: true }),
+      placeModel({ declaration: partModel(BAR, AutoMovieArchetypePullUpBar.part({ kind: "gym", height: EDGE, length: 1.15, diameter: 0.031, upright: 0.03, massKg: 27.5 })), at: ORIGIN, fixed: true }),
+      placeModel({ declaration: partModel(LANDING, AutoMovieArchetypeWall.part({ kind: "low", height: 0.2, length: 2, thickness: 1.2, mass: 1150 })), at: { x: 0, y: EDGE - 0.2, z: 0.66 }, fixed: true }),
       placePerson({ id: "b", person, at: { x: 0.4, y: EDGE, z: 0.45 }, facing: 180 }),
     ],
     also: [

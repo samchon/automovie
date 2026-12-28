@@ -84,14 +84,18 @@ export function searchSurfaces(
 
   let least: number = Infinity;
   // The header of a tree has the ball of its root behind the number of its nodes.
-  if (!(between(a, 1, b, 1) < within)) return least;
+  if (between(a, 1, b, 1) >= within) return least;
   const ballsA: Float64Array = readSurfaceBalls(work, a);
   const ballsB: Float64Array = readSurfaceBalls(work, b);
-  descend(0, 0);
-  return least;
-
-  function descend(nodeA: number, nodeB: number): void {
-    if (least <= touch) return;
+  const stackA: number[] = [0];
+  const stackB: number[] = [0];
+  const stackDist: number[] = [-Infinity];
+  while (stackA.length > 0 && least > touch) {
+    const nodeA: number = stackA.pop()!;
+    const nodeB: number = stackB.pop()!;
+    const dist: number = stackDist.pop()!;
+    const limit: number = within < least ? within : least;
+    if (dist >= limit) continue;
     const fromA: number = SURFACE_TREE_HEADER + 8 * nodeA;
     const fromB: number = SURFACE_TREE_HEADER + 8 * nodeB;
     const countA: number = a[fromA + 7]!;
@@ -99,14 +103,108 @@ export function searchSurfaces(
     if (countA > 0 && countB > 0) {
       const firstIndexA: number = a[fromA + 6]!;
       const firstIndexB: number = b[fromB + 6]!;
+      // Transform leaf B triangle AABBs into A's local frame once per leaf pair so distant pairs
+      // are rejected by a certified outward-rounded AABB bound before filling cores or calling GJK.
+      const bBoxes: Float64Array = new Float64Array(7 * countB);
+      for (let j: number = 0; j < countB; ++j) {
+        const baseB: number = cornersB + 9 * (firstIndexB + j);
+        let bMinX: number = Infinity;
+        let bMinY: number = Infinity;
+        let bMinZ: number = Infinity;
+        let bMaxX: number = -Infinity;
+        let bMaxY: number = -Infinity;
+        let bMaxZ: number = -Infinity;
+        let bScale: number = Math.max(Math.abs(tx), Math.abs(ty), Math.abs(tz));
+        for (let v: number = 0; v < 9; v += 3) {
+          const vx: number = b[baseB + v]!;
+          const vy: number = b[baseB + v + 1]!;
+          const vz: number = b[baseB + v + 2]!;
+          const vAbs: number = Math.max(Math.abs(vx), Math.abs(vy), Math.abs(vz));
+          if (vAbs > bScale) bScale = vAbs;
+          const ax: number = m00 * vx + m01 * vy + m02 * vz + tx;
+          const ay: number = m10 * vx + m11 * vy + m12 * vz + ty;
+          const az: number = m20 * vx + m21 * vy + m22 * vz + tz;
+          if (ax < bMinX) bMinX = ax;
+          if (ax > bMaxX) bMaxX = ax;
+          if (ay < bMinY) bMinY = ay;
+          if (ay > bMaxY) bMaxY = ay;
+          if (az < bMinZ) bMinZ = az;
+          if (az > bMaxZ) bMaxZ = az;
+        }
+        const outB: number = 7 * j;
+        bBoxes[outB] = bMinX;
+        bBoxes[outB + 1] = bMinY;
+        bBoxes[outB + 2] = bMinZ;
+        bBoxes[outB + 3] = bMaxX;
+        bBoxes[outB + 4] = bMaxY;
+        bBoxes[outB + 5] = bMaxZ;
+        // Relative quaternion + matrix-vector product + translation rounding margin.
+        bBoxes[outB + 6] = 32 * (Number.EPSILON * bScale + Number.MIN_VALUE);
+      }
       for (let i: number = 0; i < countA; ++i) {
-        const triangleA = readSurfaceTriangle(
-          work,
-          a,
-          cornersA,
-          firstIndexA + i,
-        );
+        const triIndexA: number = firstIndexA + i;
+        const baseA: number = cornersA + 9 * triIndexA;
+        const x0: number = a[baseA]!;
+        const y0: number = a[baseA + 1]!;
+        const z0: number = a[baseA + 2]!;
+        const x1: number = a[baseA + 3]!;
+        const y1: number = a[baseA + 4]!;
+        const z1: number = a[baseA + 5]!;
+        const x2: number = a[baseA + 6]!;
+        const y2: number = a[baseA + 7]!;
+        const z2: number = a[baseA + 8]!;
+        const aMinX: number = x0 < x1 ? (x0 < x2 ? x0 : x2) : (x1 < x2 ? x1 : x2);
+        const aMaxX: number = x0 > x1 ? (x0 > x2 ? x0 : x2) : (x1 > x2 ? x1 : x2);
+        const aMinY: number = y0 < y1 ? (y0 < y2 ? y0 : y2) : (y1 < y2 ? y1 : y2);
+        const aMaxY: number = y0 > y1 ? (y0 > y2 ? y0 : y2) : (y1 > y2 ? y1 : y2);
+        const aMinZ: number = z0 < z1 ? (z0 < z2 ? z0 : z2) : (z1 < z2 ? z1 : z2);
+        const aMaxZ: number = z0 > z1 ? (z0 > z2 ? z0 : z2) : (z1 > z2 ? z1 : z2);
+        let triangleA: ReturnType<typeof readSurfaceTriangle> | undefined;
         for (let j: number = 0; j < countB; ++j) {
+          const bestLimit: number = within < least ? within : least;
+          if (bestLimit < Infinity) {
+            const outB: number = 7 * j;
+            const bMinX: number = bBoxes[outB]!;
+            const bMinY: number = bBoxes[outB + 1]!;
+            const bMinZ: number = bBoxes[outB + 2]!;
+            const bMaxX: number = bBoxes[outB + 3]!;
+            const bMaxY: number = bBoxes[outB + 4]!;
+            const bMaxZ: number = bBoxes[outB + 5]!;
+            const bErr: number = bBoxes[outB + 6]!;
+            let dx: number = 0;
+            if (bMinX > aMaxX) {
+              const raw: number = bMinX - aMaxX - bErr - 4 * Number.EPSILON * Math.max(Math.abs(bMinX), Math.abs(aMaxX));
+              if (raw > 0) dx = raw;
+            } else if (aMinX > bMaxX) {
+              const raw: number = aMinX - bMaxX - bErr - 4 * Number.EPSILON * Math.max(Math.abs(aMinX), Math.abs(bMaxX));
+              if (raw > 0) dx = raw;
+            }
+            let dy: number = 0;
+            if (bMinY > aMaxY) {
+              const raw: number = bMinY - aMaxY - bErr - 4 * Number.EPSILON * Math.max(Math.abs(bMinY), Math.abs(aMaxY));
+              if (raw > 0) dy = raw;
+            } else if (aMinY > bMaxY) {
+              const raw: number = aMinY - bMaxY - bErr - 4 * Number.EPSILON * Math.max(Math.abs(aMinY), Math.abs(bMaxY));
+              if (raw > 0) dy = raw;
+            }
+            let dz: number = 0;
+            if (bMinZ > aMaxZ) {
+              const raw: number = bMinZ - aMaxZ - bErr - 4 * Number.EPSILON * Math.max(Math.abs(bMinZ), Math.abs(aMaxZ));
+              if (raw > 0) dz = raw;
+            } else if (aMinZ > bMaxZ) {
+              const raw: number = aMinZ - bMaxZ - bErr - 4 * Number.EPSILON * Math.max(Math.abs(aMinZ), Math.abs(bMaxZ));
+              if (raw > 0) dz = raw;
+            }
+            if (dx > 0 || dy > 0 || dz > 0) {
+              const maxAxis: number = dx > dy ? (dx > dz ? dx : dz) : (dy > dz ? dy : dz);
+              const sx: number = dx / maxAxis;
+              const sy: number = dy / maxAxis;
+              const sz: number = dz / maxAxis;
+              const distLo: number = maxAxis * Math.sqrt(sx * sx + sy * sy + sz * sz) * (1 - 4 * Number.EPSILON);
+              if (distLo < Infinity && distLo > bestLimit) continue;
+            }
+          }
+          triangleA ??= readSurfaceTriangle(work, a, cornersA, triIndexA);
           const triangleB = readSurfaceTriangle(
             work,
             b,
@@ -121,15 +219,17 @@ export function searchSurfaces(
               triangleB,
               places,
               atB,
-              Math.min(within, least),
+              bestLimit,
               separation,
               found,
             )
-          )
+          ) {
             least = found.distance;
+            if (least <= touch) return least;
+          }
         }
       }
-      return;
+      continue;
     }
     const splitA: boolean =
       countB > 0 ||
@@ -154,13 +254,30 @@ export function searchSurfaces(
       ballOf(b, ballsB, secondNodeB),
     );
     if (one <= other) {
-      if (one < Math.min(within, least)) descend(firstNodeA, firstNodeB);
-      if (other < Math.min(within, least)) descend(secondNodeA, secondNodeB);
+      if (other < limit) {
+        stackA.push(secondNodeA);
+        stackB.push(secondNodeB);
+        stackDist.push(other);
+      }
+      if (one < limit) {
+        stackA.push(firstNodeA);
+        stackB.push(firstNodeB);
+        stackDist.push(one);
+      }
     } else {
-      if (other < Math.min(within, least)) descend(secondNodeA, secondNodeB);
-      if (one < Math.min(within, least)) descend(firstNodeA, firstNodeB);
+      if (one < limit) {
+        stackA.push(firstNodeA);
+        stackB.push(firstNodeB);
+        stackDist.push(one);
+      }
+      if (other < limit) {
+        stackA.push(secondNodeA);
+        stackB.push(secondNodeB);
+        stackDist.push(other);
+      }
     }
   }
+  return least;
 
   /** The distance of two balls, each of four numbers: centre and radius. */
   function between(

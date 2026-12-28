@@ -857,3 +857,91 @@ test("a passage leaves out the solid it cannot read and measures the others", ()
   assert.equal(firstBlock({ ...passage, obstacles: [wall("far", 7), wall("near", 2)] })?.distance, 2);
   assert.throws(() => firstBlock(passage), /has no corner/);
 });
+
+test("a layout indexes fixed part names once per model and reads part surface once per part across shapes (MX85)", (): void => {
+  const modelRef = { type: "reference", target: "model", id: "rack" } as const;
+  const identity = { x: 0, y: 0, z: 0, w: 1 };
+  const scale = { x: 1, y: 1, z: 1 };
+  const boxPart = (id: string, x: number) => ({
+    id,
+    name: null,
+    material: null,
+    attachedBone: null,
+    geometry: { type: "primitive", shape: { type: "box", width: 1, height: 1, depth: 1 } },
+    transform: { translation: { x, y: 0.5, z: 0 }, rotation: identity, scale },
+  });
+  const solid = (id: string, y: number) => ({
+    id,
+    kind: "box",
+    material: "wood",
+    transform: { position: { x: 0, y, z: 0 }, rotation: identity },
+    halfExtents: { x: 0.2, y: 0.2, z: 0.2 },
+  });
+  let fixedReads: number = 0;
+  let surfaceReads: number = 0;
+  const rawFixed: readonly string[] = ["f0", "f1", "f2", "f3", "f4", "f5", "frame"];
+  const fixed: readonly string[] = new Proxy(rawFixed, {
+    get(target, prop, receiver) {
+      if (typeof prop === "string" && /^\d+$/.test(prop)) ++fixedReads;
+      return Reflect.get(target, prop, receiver);
+    },
+  });
+  const surfaces = {
+    get frame() { ++surfaceReads; return "metal"; },
+    get drawer() { ++surfaceReads; return "wood"; },
+  };
+  const rack = {
+    publication: { key: "rack", model: { id: "rack", name: "rack", surfaces, material: "stone", affordances: [] } },
+    scene: { id: "rack", name: null, parts: [boxPart("frame", 0), boxPart("drawer", 1)], materials: [] },
+    fixed,
+    joints: [],
+    laws: [],
+    solids: {
+      frame: [solid("s0", 0.2), solid("s1", 0.5), solid("s2", 0.8)],
+      drawer: [solid("d0", 0.2), solid("d1", 0.5), solid("d2", 0.8)],
+    },
+  } as unknown as IEnvironmentInput.IModel;
+  const models: IEnvironmentInput["models"] = { next: new Map() };
+  for (const owner of ["a", "b", "c", "prop"])
+    pathNode(models, placedModelPath(owner, modelRef)).value = rack;
+  const finish = { color: "#ffffff" };
+  const room = (id: string, x: number) => ({
+    id,
+    outline: { type: "rectangle", x, z: 0, width: 2, depth: 2 },
+  }) as const;
+  const { state, faults } = laid([
+    { type: "place", id: "a", place: { offset: { x: 0, y: 0, z: 0 } }, content: { type: "object", model: modelRef } },
+    { type: "place", id: "b", place: { offset: { x: 5, y: 0, z: 0 } }, content: { type: "object", model: modelRef } },
+    { type: "place", id: "c", place: { offset: { x: 10, y: 0, z: 0 } }, content: { type: "object", model: modelRef } },
+    { type: "place", id: "prop", place: { offset: { x: 15, y: 0, z: 0 } }, content: {
+      type: "object", model: modelRef, prop: {},
+    } },
+    { type: "place", id: "hall", content: {
+      type: "building", wallThickness: 0.2, slabThickness: 0.1, finish,
+      levels: [{ id: "low", height: 3, rooms: [room("r1", 0), room("r2", 3), room("r3", 6), room("r4", 9)] }],
+    } },
+  ], models);
+  assert.deepEqual(faults.map((f) => f.message), []);
+  assert.equal(state.layout.spaces.length, 4);
+  // Fixed part names are indexed once per model (7) plus digested once per anchored placement (3 * 7 = 21),
+  // never rescanned per shape across placements (which was 147 before indexing).
+  assert.equal(fixedReads, 4 * rawFixed.length);
+  // Surface lookup is once per part per placement (4 placements * 2 parts = 8), not once per shape (24).
+  assert.equal(surfaceReads, 8);
+  const anchoredShapes = state.collisions.filter((c) => c.entryId === "yard/a");
+  assert.deepEqual(anchoredShapes.map((c) => [c.partId, c.anchored, c.material?.id]), [
+    ["frame", true, "metal"], ["frame", true, "metal"], ["frame", true, "metal"],
+    ["drawer", false, "wood"], ["drawer", false, "wood"], ["drawer", false, "wood"],
+  ]);
+  // Control: moving prop leaves every shape unanchored.
+  const propShapes = state.collisions.filter((c) => c.entryId === "yard/prop");
+  assert.deepEqual(propShapes.map((c) => c.anchored), [false, false, false, false, false, false]);
+  // Control: duplicate space id is still rejected.
+  const dup = laid([{
+    type: "place", id: "dup", content: {
+      type: "building", wallThickness: 0.2, slabThickness: 0.1, finish,
+      levels: [{ id: "low", height: 3, rooms: [room("r1", 0), room("r1", 4)] }],
+    },
+  }]);
+  assert.ok(dup.faults.length > 0);
+});

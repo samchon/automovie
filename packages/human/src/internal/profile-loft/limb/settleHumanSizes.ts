@@ -15,7 +15,7 @@ import { AutoMovieGeometryDenseLinearAlgebraOperations as Dense } from "@automov
  */
 export function settleHumanSizes(
   read: (sizes: readonly number[]) => readonly number[], from: readonly number[], bounds: readonly (readonly [least: number, most: number])[],
-  rounds: number = ROUNDS,
+  rounds: number = ROUNDS, tolerance?: number,
 ): readonly number[] {
   const inside = (sizes: readonly number[]): readonly number[] => sizes.map(
     (size, i) => Math.min(bounds[i]![1], Math.max(bounds[i]![0], size)),
@@ -24,8 +24,11 @@ export function settleHumanSizes(
     (sum, miss) => sum + miss * miss,
     0,
   );
+  const met = (current: readonly number[]): boolean =>
+    tolerance !== undefined && current.every((miss) => Math.abs(miss) <= tolerance);
   let sizes: readonly number[] = inside(from);
   let misses: readonly number[] = read(sizes);
+  if (met(misses)) return sizes;
   let damping: number = DAMPING;
   for (let round: number = 0; round < rounds; ++round) {
     const gains: (readonly number[])[] = sizes.map((size, i) => {
@@ -92,12 +95,24 @@ export function settleHumanSizes(
       }
       damping = next ? damping / HARDER : damping * HARDER;
     }
+    if (next) {
+      // Where misses remain, their bend is no part of the slopes, so a full step can pass the least, land nearly as far beyond it and
+      // come back for ever. The parabola through both ends of the way, with the slope at its start, has its least where the step should end.
+      const far = next;
+      const slope: number = falls.reduce((sum, fall, i) => sum + fall * (far.sizes[i]! - sizes[i]!), 0);
+      const share: number = slope / (weigh(far.misses) - weigh(misses) + 2 * slope);
+      if (share > 0 && share < PASSED) {
+        const back: readonly number[] = inside(sizes.map((size, i) => size + share * (far.sizes[i]! - size)));
+        const left: readonly number[] = read(back);
+        if (weigh(left) < weigh(far.misses)) next = { sizes: back, misses: left };
+      }
+    }
     if (!next) return sizes;
     const moved: number = Math.max(
       ...next.sizes.map((size, i) => Math.abs(size - sizes[i]!)),
     );
     ({ sizes, misses } = next);
-    if (moved < STILL) return sizes;
+    if (moved < STILL || met(misses)) return sizes;
   }
   return sizes;
 }
@@ -109,5 +124,7 @@ const ROUNDS: number = 10;
 /** How strongly the first step is held back, how much stronger after one that leads away, and after how many of those the sizes stand. */
 const DAMPING: number = 1e-6;
 const HARDER: number = 10;
+/** Own choice: a step whose least lies before this share of its way is shortened to it. One nearer its end is worth no reading. */
+const PASSED: number = 0.8;
 
 const TRIES: number = 10;

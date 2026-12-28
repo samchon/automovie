@@ -8,7 +8,9 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`side`, `how` (`"aim"` or authored `IReadyCarriage`), `reach`, `arrives`, `tolerance`, and `closing` timings are required authored inputs of `ICarry` (`AutoMovieMotionPistol.ts:79-127,205-237`); the builder chooses no default hand, carriage, reach, tolerance, or closing durations.
+`side`, `how` (`"aim"` or authored `IReadyCarriage`), `reach`, `arrives`, `tolerance`, and `closing` timings are required authored inputs of `ICarry` (`AutoMovieMotionPistol.ts:69-137`); the builder chooses no default hand, carriage, reach, tolerance, or closing durations. `grip.closes` takes `depth` and `spread` from `closing`, reads no joint of the rig and has no default in metres (`src/internal/handling/grip.ts:167-256`).
+
+`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
 
 - satisfied: true
 
@@ -28,7 +30,9 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`breaks`, `recovers`, `stays`, `tolerance`, `shots`, and `trigger.{meets,releases}` are required authored inputs of `IFire` (`AutoMovieMotionPistol.ts:152-201`), alongside all required `IHeld` inputs; no hidden break, recovery, hold, or trigger timings remain.
+`breaks`, `recovers`, `stays`, `tolerance`, `shots`, and `trigger.{meets,releases}` are required authored inputs of `IFire` (`AutoMovieMotionPistol.ts:182-210`), alongside all required `IHeld` inputs; no hidden break, recovery, hold, or trigger timings remain. `grip.closes` takes `depth` and `spread` from `closing`, reads no joint of the rig and has no default in metres (`src/internal/handling/grip.ts:167-256`).
+
+`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
 
 - satisfied: true
 

@@ -52,6 +52,12 @@ describe("prepareSheetRelaxing", (): void => {
   const lay = (long: number): Float64Array =>
     Float64Array.from({ length: 6 * (ROWS + 1) }, (_, k) => k % 3 === 0 ? Math.floor(k / 3) % 2 : k % 3 === 1 ? long * Math.floor(k / 6) : 0);
 
+  /** A floor for each corner of a strip that falls. They lie by one to seven twentieths of a metre below the corners, mixed. */
+  const floors = (): ISheetRelaxing.IGap[] => Array.from({ length: 2 * (ROWS + 1) }, (_, point) => {
+    const row: number = Math.floor(point / 2);
+    return { nodes: [point], shares: [1], up: [0, 1, 0], need: row - (((5 * row) % 7) + 1) / 20, even: false, push: 0 };
+  });
+
   test("each look reads a resisting fold once across three step lengths and a free fold never", (): void => {
     for (const bend of [1, 0]) {
       let reads: number = 0;
@@ -70,6 +76,44 @@ describe("prepareSheetRelaxing", (): void => {
         assert.equal(reads, look * bend);
       }
     }
+  });
+
+  test("reuses fold linearization when look is retried at unchanged points and recomputes after mutation", (): void => {
+    let reads: number = 0;
+    const masses: Float64Array = Float64Array.from({ length: 2 * (ROWS + 1) }, (_, point) => point >= 2 * ROWS ? 0 : 1 / 2);
+    const relaxing = strip(masses, 1, {
+      points: [1, 2, 0, 3],
+      get angle(): number {
+        ++reads;
+        return 0;
+      },
+    }, 1);
+    const base: Float64Array = lay(1);
+    base[2] = 0.2;
+    const first: Float64Array = base.slice();
+    relaxing.look(base, first);
+    assert.equal(reads, 1);
+    relaxing.pace(new Float64Array(base.length), 1 / 2);
+    const firstDescent: ISheetRelaxing.IDescent = relaxing.descend(first, none());
+    assert.equal(firstDescent.accepted, true);
+
+    // Repeating look at identical coordinates reuses opened, turns and bendings without rereading folds.
+    const retry: Float64Array = base.slice();
+    relaxing.look(base, retry);
+    assert.equal(reads, 1);
+    relaxing.pace(new Float64Array(base.length), 1 / 2);
+    const retryDescent: ISheetRelaxing.IDescent = relaxing.descend(retry, none());
+    assert.equal(retryDescent.accepted, firstDescent.accepted);
+    assert.deepEqual(retry, first);
+
+    // Positive control: mutating coordinates in place forces fold relinearization and changes the descent.
+    base[2] = 0.4;
+    const mutated: Float64Array = base.slice();
+    relaxing.look(base, mutated);
+    assert.equal(reads, 2);
+    relaxing.pace(new Float64Array(base.length), 1 / 2);
+    relaxing.descend(mutated, none());
+    assert.ok(Math.abs(mutated[2]! - first[2]!) > 1e-4);
   });
 
   test("a strip between two fixed ends shares its length evenly", (): void => {
@@ -131,6 +175,20 @@ describe("prepareSheetRelaxing", (): void => {
     const below: readonly number[] = [0, 1].map((point) => -1 / 2 - places[3 * point + 1]!);
     assert.ok(below.every((way) => way > 0), String(below));
     assert.ok(below[0]! + below[1]! <= 9 / relaxing.tight + 1e-9, String(below));
+  });
+
+  test("a descent takes no place farther into a floor than what the strip weighs presses it", (): void => {
+    const relaxing: ISheetRelaxing = strip(new Float64Array(2 * (ROWS + 1)).fill(1 / 2), 1);
+    const places: Float64Array = lay(1);
+    const gaps: readonly ISheetRelaxing.IGap[] = floors();
+    relaxing.look(places, places);
+    relaxing.pace(new Float64Array(places.length), 4);
+    assert.ok(relaxing.descend(places, { ...none(), gaps }).accepted);
+    // No row pulls another one down by more than all of them weigh together, which is nine newtons.
+    for (const [point, { need }] of gaps.entries()) {
+      const deep: number = need - places[3 * point + 1]!;
+      assert.ok(deep <= 9 / relaxing.tight, `${point}: ${deep} metres`);
+    }
   });
 
   test("a sheet stays where it was when no share of its way gains", (): void => {

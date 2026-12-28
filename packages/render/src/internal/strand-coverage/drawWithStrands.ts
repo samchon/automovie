@@ -11,6 +11,11 @@ import { MESH_STRANDS } from "./MESH_STRANDS";
 import { STRAND_OFFSET } from "./STRAND_OFFSET";
 import { prepareStrandLook } from "./prepareStrandLook";
 
+const SINGLE_STRAND_GROUPS: THREE.BufferGeometry["groups"] = [
+  { start: 0, count: Infinity, materialIndex: 0 },
+  { start: 0, count: Infinity, materialIndex: 1 },
+];
+
 /**
  * Draw a beauty picture with every bound mesh of strands as its two parts.
  *
@@ -48,9 +53,11 @@ export function drawWithStrands(
 
   function split(mesh: THREE.Mesh, strands: IStrands): void {
     const { geometry, material }: THREE.Mesh = mesh;
-    const sources: THREE.Material[] = [material].flat();
     // A custom program has no lit fragment to blend, so it draws as it is.
-    if (sources.some(isShaderMaterial)) return;
+    if (Array.isArray(material)) {
+      for (let i: number = 0; i < material.length; ++i)
+        if (isShaderMaterial(material[i]!)) return;
+    } else if (isShaderMaterial(material)) return;
     if (!geometry.hasAttribute(STRAND_OFFSET)) {
       report(mesh, {
         code: "strand-offsets",
@@ -59,23 +66,41 @@ export function drawWithStrands(
       return;
     }
     const groups: THREE.BufferGeometry["groups"] = geometry.groups;
-    const own: THREE.BufferGeometry["groups"] = Array.isArray(material)
-      ? groups
-      : [{ start: 0, count: Infinity, materialIndex: 0 }];
-    const looks: IStrandLook[] = sources.map(
-      (source: THREE.Material): IStrandLook =>
-        prepareStrandLook(strands, source),
-    );
-    const parts: THREE.Material[] = looks.flatMap(
-      ({ solid, thin }: IStrandLook): THREE.Material[] => [solid, thin],
-    );
+    let parts: THREE.Material[];
+    let nextGroups: THREE.BufferGeometry["groups"];
+    if (!Array.isArray(material)) {
+      const look: IStrandLook = prepareStrandLook(strands, material);
+      parts = [look.solid, look.thin];
+      nextGroups = SINGLE_STRAND_GROUPS;
+    } else {
+      parts = new Array<THREE.Material>(material.length * 2);
+      for (let i: number = 0; i < material.length; ++i) {
+        const look: IStrandLook = prepareStrandLook(strands, material[i]!);
+        parts[2 * i] = look.solid;
+        parts[2 * i + 1] = look.thin;
+      }
+      nextGroups = new Array<THREE.BufferGeometry["groups"][number]>(
+        groups.length * 2,
+      );
+      for (let i: number = 0; i < groups.length; ++i) {
+        const range = groups[i]!;
+        const matIndex: number = range.materialIndex ?? 0;
+        nextGroups[2 * i] = {
+          start: range.start,
+          count: range.count,
+          materialIndex: 2 * matIndex,
+        };
+        nextGroups[2 * i + 1] = {
+          start: range.start,
+          count: range.count,
+          materialIndex: 2 * matIndex + 1,
+        };
+      }
+    }
     restore.push(applyAuxiliaryMaterial(mesh, parts));
     restore.push((): void => {
       geometry.groups = groups;
     });
-    geometry.groups = own.flatMap(({ materialIndex = 0, ...range }) => [
-      { ...range, materialIndex: 2 * materialIndex },
-      { ...range, materialIndex: 2 * materialIndex + 1 },
-    ]);
+    geometry.groups = nextGroups;
   }
 }

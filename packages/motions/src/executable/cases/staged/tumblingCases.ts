@@ -17,6 +17,7 @@ import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { limbs } from "./limbs";
+import { partModel } from "./partModel";
 import { runWay } from "./runWay";
 import { sized } from "../../../internal/whole-body/sized";
 import { tumbleWay } from "./tumbleWay";
@@ -96,15 +97,15 @@ function vaults(): IStagedCase {
   return companyCase("tumbling-handspring-vault", {
     seconds, persons: MOVES,
     things: () => [
-      placeModel({ declaration: AutoMovieArchetypePlyoBox.create({ location: here(), id: "box", height: box, width: 0.7, depth: 0.5, mass: 19 }), at: { x: 0, y: 0, z: hands }, fixed: true }),
-      placeModel({ declaration: AutoMovieArchetypeExerciseMat.create({ location: here(), id: "mat", length: 1.8, width: 1.2, thickness: high, mass: 6 }), at: { x: 0, y: 0, z: lands }, fixed: true }),
+      placeModel({ declaration: partModel("box", AutoMovieArchetypePlyoBox.part({ height: box, width: 0.7, depth: 0.5, massKg: 19 })), at: { x: 0, y: 0, z: hands }, fixed: true }),
+      placeModel({ declaration: partModel("mat", AutoMovieArchetypeExerciseMat.part({ length: 1.8, width: 1.2, thickness: high, massKg: 6 })), at: { x: 0, y: 0, z: lands }, fixed: true }),
     ],
     does: () => [
       AutoMovieMotionPassage.course({
         id: "tumbles", location: here(), from: STAGE_START, beats: [begin!, ...beats, ...after], balanced: [{ bodies: ["a"], from: "begin", to: "leans" }, { bodies: ["a"], from: "stood", to: null }],
         contacts: [
-          ...run.contacts, ...run.on("hurdles"), ...SIDES.map((side) => tumbleWay.sole(side, { x: aside(side, 0.11), z: board }, 0, { from: "boards", to: "springs", sets: side === run.last ? "hurdles" : `land${steps.length}` })),
-          ...SIDES.map((side) => tumbleWay.palm(side, { x: aside(side, 0.24), z: 0 }, { from: "handsDown", to: "release", sets: "boards" }, 0, top)), ...SIDES.map((side) => tumbleWay.sole(side, { x: aside(side, 0.12), z: 0 }, 0, { from: "feetDown", to: null, sets: "release" }, mat)),
+          ...run.contacts, ...run.on("hurdles"), ...SIDES.map((side) => tumbleWay.part("ToePads", side, { x: aside(side, 0.11), z: board }, 0, { from: "boards", to: "springs", sets: side === run.last ? "hurdles" : `land${steps.length}` })),
+          ...SIDES.map((side) => tumbleWay.palm(side, { x: aside(side, 0.24), z: 0 }, { from: "handsDown", to: "release", sets: "boards" }, 0, top)), ...SIDES.flatMap((side) => tumbleWay.lands(side, { x: aside(side, 0.12), z: 0 }, 0, { from: "feetDown", down: "absorbed", rises: null, to: null, sets: "release" }, mat)),
         ],
       }),
       ...inverted("tumbles/inverted"), ...flies("springs", "handsDown"), ...flies("release", "feetDown"), ...looks("tumbles/stood", AXES.ahead),

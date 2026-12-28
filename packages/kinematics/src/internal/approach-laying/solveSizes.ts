@@ -42,19 +42,26 @@ export function solveSizes(
         const at: number = c % width;
         rows[row]![at] = rows[row]![at]! - factor * rows[column]![at]!;
       }
-      right[row] =
-        right[row]!.map((value, c) => value - factor * right[column]![c]!);
+      const targetRow: Float64Array = right[row]!;
+      const pivotRow: Float64Array = right[column]!;
+      for (let c: number = 0; c < targetRow.length; ++c)
+        targetRow[c] = targetRow[c]! - factor * pivotRow[c]!;
     }
   }
   for (let row: number = count - 1; row >= 0; --row) {
+    const targetRow: Float64Array = right[row]!;
     const stop: number = Math.min(count, row + upper + 1);
     for (let c: number = row + 1; c < stop; ++c) {
       const entry: number = rows[row]![c % width]!;
-      if (entry !== 0)
-        right[row] =
-          right[row]!.map((value, side) => value - entry * right[c]![side]!);
+      if (entry !== 0) {
+        const solvedRow: Float64Array = right[c]!;
+        for (let side: number = 0; side < targetRow.length; ++side)
+          targetRow[side] = targetRow[side]! - entry * solvedRow[side]!;
+      }
     }
-    right[row] = right[row]!.map((value) => value / rows[row]![row % width]!);
+    const diag: number = rows[row]![row % width]!;
+    for (let side: number = 0; side < targetRow.length; ++side)
+      targetRow[side] = targetRow[side]! / diag;
   }
   return right;
 }

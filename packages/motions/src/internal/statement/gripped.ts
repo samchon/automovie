@@ -5,9 +5,9 @@ import type {
 
 import { AutoMovieMotionClosing } from "../../primitives/closing/AutoMovieMotionClosing";
 import { AutoMovieMotionContact } from "../../primitives/contact/AutoMovieMotionContact";
+import type { IOwnNames } from "./IOwnNames";
 import type { StatementDraft } from "./StatementDraft";
 import { UNSTATED } from "./UNSTATED";
-import { at } from "./at";
 
 /** Several holders that take hold together, each with the members that close behind it. */
 export function gripped(
@@ -20,6 +20,7 @@ export function gripped(
     /** Until when one of them holds, by its index. `null`, to the end of the staging. */
     readonly until: (index: number) => IAutoMovieInstantReference | null;
   },
+  { at }: IOwnNames,
 ): readonly StatementDraft[] {
   return grips.flatMap((
     { grip, closes }: AutoMovieMotionClosing.IGrip,

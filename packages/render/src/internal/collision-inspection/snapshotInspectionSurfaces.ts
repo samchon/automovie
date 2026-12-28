@@ -61,6 +61,11 @@ export function snapshotInspectionSurfaces(
   // 1. Choose the meshes and count their drawn triangles before reading any.
   const chosen: ISnapshotInspectionSurfacesChosen[] = [];
   const skipped: string[] = [];
+  const skippedBoxes: (THREE.Box3 | null)[] = [];
+  function skip(path: string, box: THREE.Box3 | null): void {
+    skipped.push(path);
+    skippedBoxes.push(box === null ? null : box.clone());
+  }
   const world: THREE.Box3 = new THREE.Box3();
   let triangles: number = 0;
   scene.traverseVisible((object: THREE.Object3D): void => {
@@ -93,14 +98,14 @@ export function snapshotInspectionSurfaces(
         if (local === null || local.isEmpty()) return;
         if (!admit(world.copy(local).applyMatrix4(object.matrixWorld))) return;
       }
-      skipped.push(path);
+      skip(path, admit === undefined ? null : world);
       return;
     }
     // A vertex program can move a mesh into the ray from outside its CPU box.
     if (coverage.some((range: IDrawnMaterialRange): boolean =>
       !matchesStockDisplayShader(object, range.material, "ray"),
     )) {
-      skipped.push(path);
+      skip(path, null);
       return;
     }
     // A displacement map moves each vertex along its normal by at most its
@@ -117,7 +122,7 @@ export function snapshotInspectionSurfaces(
       const state: ReturnType<typeof query.consume> = query.consume(object, ranges);
       if (state === "visited") return;
       if (state === "stale") {
-        skipped.push(path);
+        skip(path, null);
         return;
       }
     }
@@ -135,7 +140,7 @@ export function snapshotInspectionSurfaces(
       isInstancedMesh(object) ||
       isBatchedMesh(object)
     ) {
-      skipped.push(path);
+      skip(path, admit === undefined ? null : world);
       return;
     }
     let corners: number = 0;
@@ -155,7 +160,7 @@ export function snapshotInspectionSurfaces(
     props.skipIfAll !== undefined &&
     chosen.every((entry): boolean => props.skipIfAll!.has(entry.object))
   )
-    return { success: true, value: { surfaces: [], skipped, triangles } };
+    return { success: true, value: { surfaces: [], skipped, skippedBoxes, triangles } };
 
   // 2. Read each chosen mesh's posed world triangles and index them.
   const surfaces: IInspectionSurface[] = [];
@@ -174,5 +179,5 @@ export function snapshotInspectionSurfaces(
     );
     if (surface !== null) surfaces.push(surface);
   }
-  return { success: true, value: { surfaces, skipped, triangles } };
+  return { success: true, value: { surfaces, skipped, skippedBoxes, triangles } };
 }

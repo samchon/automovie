@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
+import type { IStageKeeper } from "./IStageKeeper";
 import { keepStageResults } from "./keepStageResults";
 
 describe("keepStageResults", (): void => {
@@ -48,6 +49,27 @@ describe("keepStageResults", (): void => {
       ask("one", { ...input, at: new Float32Array([1, 3]) });
       assert.equal(runs(), 4);
     } finally {
+      fs.rmSync(path.dirname(folder), { recursive: true });
+    }
+  });
+
+  test("writes a result without joining it to its digest, and tells the bytes that it wrote", (): void => {
+    const { folder } = open();
+    const concat = vi.spyOn(Buffer, "concat");
+    try {
+      const told: number[] = [];
+      const keep: IStageKeeper = keepStageResults({
+        folder, programs: { bend: "one" }, wrote: (bytes) => told.push(bytes),
+      });
+      const places: Float64Array = Float64Array.from({ length: 4096 }, (_, place) => place / 3);
+      for (let time: number = 0; time < 2; ++time)
+        assert.deepEqual(keep("bend", (): Float64Array => places, 1), places);
+      assert.equal(concat.mock.calls.length, 0);
+      const [name] = fs.readdirSync(folder);
+      // The second answer came from the entry and wrote nothing.
+      assert.deepEqual(told, [fs.statSync(path.join(folder, name!)).size]);
+    } finally {
+      concat.mockRestore();
       fs.rmSync(path.dirname(folder), { recursive: true });
     }
   });

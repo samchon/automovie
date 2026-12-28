@@ -1,12 +1,10 @@
+import { AutoMovieGeometryPicture } from "@automovie/geometry";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieFontSource,
 } from "@automovie/interface";
 
 import { fontSourceFinding } from "./fontSourceFinding";
-
-/** Number of the last family, so that two shots never share a name. */
-let count: number = 0;
 
 /**
  * Give fonts of a shot to the text engine of the browser, each under a family
@@ -46,10 +44,11 @@ export async function loadBrowserFonts(props: {
     return { dispose: (): void => void held!.delete(face) };
   });
   // The text engine may finish in any order. Publish in request order.
-  const loaded = await Promise.all([...props.ids].map(async (id: string) => {
+  const loaded = await Promise.all([...props.ids].map(async (id: string, order: number) => {
     const bytes = props.files.get(id);
     if (bytes === undefined) return null;
-    const family: string = `automovie-shot-font-${++count}`;
+    const digest: string = AutoMovieGeometryPicture.digestAutoMovieBytes(bytes).slice(7, 23);
+    const family: string = `automovie-shot-font-${order}-${digest}`;
     try {
       return { id, family, face: await load(family, bytes) };
     } catch (error) {

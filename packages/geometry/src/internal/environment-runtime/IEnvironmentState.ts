@@ -45,6 +45,8 @@ export interface IEnvironmentState {
   readonly instances: IAutoMovieCompilerEnvironment.IInstances[];
   readonly props: IAutoMoviePropSpec[];
   readonly fixtures: IPathTree<string, IAutoMovieEnvironmentMechanism>;
+  /** Thickness of the wall in which the middle of each opening lies, metres, by the opening's path. */
+  readonly hosts: IPathTree<string, number>;
   readonly tracks: IPathTree<string, IAutoMovieEnvironmentTrack>;
   readonly portals: IAutoMovieEnvironmentRouteGraph.IPortal[];
   readonly links: IAutoMovieEnvironmentRouteGraph.ILink[];

@@ -33,13 +33,10 @@ test("two different finger tapes share one shoulder and keep their own digits", 
   const read = (measures: Parameters<typeof drawHumanArms.input>[0]) => drawHumanArms.input(measures, [{ own }, { own }], { arm: false, hand: true },
     { left: { indexFingerGirth: 56 }, right: { indexFingerGirth: 62 } });
   const plain = read(body);
-  assert.equal(plain.shoulders, false);
-  // The back tape asks for shoulder rows from the same arm used for both hands.
-  const input = read({ ...body, acrossBackShoulderWidth: 410 });
-  assert.deepEqual(input, { ...plain, shoulders: true });
-  const { hands, shoulders, armNotes } = drawHumanArms(input);
+  // The back tape reads the rows that are drawn anyway, so it asks for no others.
+  assert.deepEqual(read({ ...body, acrossBackShoulderWidth: 410 }), plain);
+  const { hands, armNotes } = drawHumanArms(plain);
   assert.equal(armNotes.length, 1);
-  assert.equal(shoulders.length, 1);
   assert.equal(hands.length, 2);
   const [left, right] = hands;
   assert.notEqual(left!.told, right!.told);

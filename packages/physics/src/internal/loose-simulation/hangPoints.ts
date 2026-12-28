@@ -3,6 +3,7 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { readPoint } from "../influence/readPoint";
 import { turnVector } from "../influence/turnVector";
 import type { ILooseCase } from "./ILooseCase";
+import type { ILooseHung } from "./ILooseHung";
 import type { ILooseLag } from "./ILooseLag";
 import { pullPoints } from "./pullPoints";
 import { readMover } from "./readMover";
@@ -25,7 +26,7 @@ export function hangPoints(
   base: Float64Array,
   second: number,
   side: "left" | "right",
-): IHung {
+): ILooseHung {
   const { links, points } = lag;
   const { movers, masses } = one;
   const places: Float64Array = new Float64Array(3 * masses.length);
@@ -96,15 +97,6 @@ export function hangPoints(
     places.set(place, 3 * point);
   }
   return { places, rates };
-}
-
-/** Where all points would hang at a second. */
-interface IHung {
-  /** Metres, three numbers for each point of the request. */
-  readonly places: Float64Array;
-
-  /** Radians per second at which each point that follows comes back there, in their order. */
-  readonly rates: Float64Array;
 }
 
 /** Take a share of a turn about its axis. */

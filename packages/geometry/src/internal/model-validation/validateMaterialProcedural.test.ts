@@ -83,4 +83,27 @@ describe("validateMaterialProcedural", (): void => {
       "$m.procedural.pattern.of[4].keys",
     ]);
   });
+
+  test("validates a shared clean procedural DAG in linear visits while preserving all paths to invalid shared nodes", (): void => {
+    let leafReads: number = 0;
+    const leaf: IAutoMovieProceduralPattern = {
+      get type(): "constant" {
+        ++leafReads;
+        return "constant";
+      },
+      value: 1,
+    };
+    let node: IAutoMovieProceduralPattern = leaf;
+    for (let d: number = 0; d < 6; ++d) node = { type: "sum", of: [node, node] };
+    assert.deepEqual(paths({ procedural: surface({ pattern: node }) }), []);
+    // Without memoization of clean nodes, depth 6 visits the leaf 2^6 = 64 times.
+    assert.ok(leafReads <= 2, `shared clean leaf validated ${leafReads} times`);
+
+    // Positive control: an invalid shared node must still report every path in order.
+    const bad: IAutoMovieProceduralPattern = { type: "coordinate", direction: { x: 0, y: 0, z: 0 } };
+    assert.deepEqual(paths({ procedural: surface({ pattern: { type: "sum", of: [bad, bad] } }) }), [
+      "$m.procedural.pattern.of[0].direction",
+      "$m.procedural.pattern.of[1].direction",
+    ]);
+  });
 });

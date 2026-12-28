@@ -4,8 +4,8 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieRecoveryRelativePoseStep,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryRelativePoseStep } from "../contracts";
 
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import { rotateRecoveryCameraFrame } from "./rotateRecoveryCameraFrame";

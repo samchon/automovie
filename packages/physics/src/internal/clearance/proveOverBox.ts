@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { AutoMoviePhysicsClearanceProof } from "../../services/AutoMoviePhysicsClearanceProof";
 import type { IClearanceEnd } from "./IClearanceEnd";
 import type { IClearanceFinding } from "./IClearanceFinding";
@@ -9,6 +11,9 @@ import { boundPartTravel } from "./boundPartTravel";
 import { placeClearancePose } from "./placeClearancePose";
 import { preparePartBounds } from "./preparePartBounds";
 import { readClearanceEnd } from "./readClearanceEnd";
+import { readClosedDistance } from "./readClosedDistance";
+import { turnsInItself } from "./turnsInItself";
+import type { IClearancePart } from "./IClearancePart";
 
 /**
  * Walk a domain of any number of parameters from the centres of boxes.
@@ -50,13 +55,66 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
     new Float64Array(3 * links.length),
     new Float64Array(3 * links.length),
   ];
+  const lowScratch: Float64Array = new Float64Array(count);
+  const highScratch: Float64Array = new Float64Array(count);
   const scratch: Float64Array = new Float64Array(3);
   /** The places at the centre of the box that is looked at. */
   let middle: Float64Array = new Float64Array(0);
+  const rootStaticLinks: Uint8Array = new Uint8Array(links.length);
+  let rootStaticReady: boolean = false;
+  const domainTurnsCache: Map<IClearancePart, Map<number, boolean>> = new Map();
+  let lastMiddle: Float64Array | null = null;
+  const middleTurnsCache: Map<IClearancePart, Map<number, boolean>> = new Map();
+  function turnsCheck(
+    link: number,
+    part: IClearancePart,
+    first: Float64Array,
+  ): boolean {
+    if (part.axes === null) return false;
+    let chainStatic: boolean = rootStaticReady;
+    if (chainStatic) {
+      for (
+        let k: number = part.link;
+        k !== link && k >= 0;
+        k = links[k]!.parent
+      ) {
+        if (rootStaticLinks[k] === 0) {
+          chainStatic = false;
+          break;
+        }
+      }
+    }
+    if (chainStatic) {
+      let byLink = domainTurnsCache.get(part);
+      if (byLink === undefined) {
+        byLink = new Map();
+        domainTurnsCache.set(part, byLink);
+      }
+      const cached = byLink.get(link);
+      if (cached !== undefined) return cached;
+      const result: boolean = turnsInItself(links, link, part, first, scratch);
+      byLink.set(link, result);
+      return result;
+    }
+    if (lastMiddle !== first) {
+      lastMiddle = first;
+      middleTurnsCache.clear();
+    }
+    let byLink = middleTurnsCache.get(part);
+    if (byLink === undefined) {
+      byLink = new Map();
+      middleTurnsCache.set(part, byLink);
+    }
+    const cached = byLink.get(link);
+    if (cached !== undefined) return cached;
+    const result: boolean = turnsInItself(links, link, part, first, scratch);
+    byLink.set(link, result);
+    return result;
+  }
   /** By each entry of `moves` from there, first for each pair and then for each closed distance. */
   const travels: readonly IPartBounds[] = moves.map((own) =>
     preparePartBounds([...pairs, ...closed], (part, common) =>
-      boundPartTravel(links, part, common, middle, middle, own, scratch),
+      boundPartTravel(links, part, common, middle, middle, own, scratch, turnsCheck),
     ),
   );
   const whole: IPartBounds = travels[0]!;
@@ -96,22 +154,23 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
     const pose: IClearancePose = placeClearancePose(walk, centre);
     middle = pose.places;
     measure(box, centre);
+    if (!rootStaticReady) {
+      const rootMoves = moves[0]!;
+      for (let l: number = 0; l < links.length; ++l)
+        rootStaticLinks[l] =
+          rootMoves[3 * l] === 0 && rootMoves[3 * l + 1] === 0 ? 1 : 0;
+      rootStaticReady = true;
+    }
     for (const bounds of travels) bounds.renew();
     /** What the travel of each closed distance may not reach if the box is to be dropped. */
-    const rawLoops: readonly number[] = closed.map((loop, idx) => {
-      const cached: number | undefined = pose.loops?.[idx];
-      if (cached !== undefined && !Number.isNaN(cached)) return cached;
-      const raw: number = loop.read!(pose.places);
-      if (pose.loops !== undefined)
-        pose.loops[idx] = Number.isFinite(raw) ? raw : -Infinity;
-      return raw;
-    });
-    const misses: readonly number[] = rawLoops.map((v) => Math.abs(v) - open);
+    const misses: readonly number[] = closed.map(
+      (_, index) => Math.abs(readClosedDistance(closed, pose, index)) - open,
+    );
+    // A measured distance can overflow, and an infinite one proves no opening.
     if (
-      closed.some(
-        (_, index) =>
-          !Number.isFinite(rawLoops[index]!) ||
-          Number.isNaN(whole.of(pairs.length + index)),
+      misses.some(
+        (miss, index) =>
+          miss === Infinity || whole.of(pairs.length + index) < 0,
       )
     ) {
       for (const index of box.pairs) {
@@ -221,7 +280,7 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
     const finding: IClearanceFinding = findings[index]!;
     if (finding.done) return true;
     const travel: number = whole.of(index);
-    if (Number.isNaN(travel)) {
+    if (travel < 0) {
       rooms[index] = 0;
       finding.unbound = true;
       finding.done = true;
@@ -240,7 +299,8 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
       slack + open,
       work,
     );
-    if (!Number.isFinite(reading.near) || Number.isNaN(reading.far)) {
+    // A distance can overflow, and an infinite one bounds nothing around the centre.
+    if (AutoMovieGeometryMath.overflowsBinary64(reading.near)) {
       rooms[index] = 0;
       finding.admitted = true;
       finding.least = -Infinity;
@@ -284,16 +344,16 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
         reading.normal,
         moves[0]!,
         scratch,
-      );
+      ) - pair.gap;
       const threshold: number = finding.deepest < 0
         ? finding.deepest - slack
         : -slack;
-      if (!(width - pair.gap >= threshold)) return false;
-      low = width - pair.gap;
+      if (width >= threshold) low = width;
+      else return false;
     }
     finding.least = Math.min(finding.least, low);
-    if (low < -slack)
-      finding.spans.push({ from, to, least: low + pairs[index]!.gap, worst: witness(index, from, to) ?? breach, missed: UNREAD });
+    if (low >= -slack) return true;
+    finding.spans.push({ from, to, least: low + pairs[index]!.gap, worst: witness(index, from, to) ?? breach, missed: UNREAD });
     return true;
   }
 
@@ -351,23 +411,25 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
   function measure({ from, to }: IBox, centre: Float64Array): void {
     const [all, ...parts] = moves as readonly [Float64Array, ...Float64Array[]];
     all.fill(0);
+    lowScratch.set(centre);
+    highScratch.set(centre);
     for (const [k, part] of parts.entries()) {
-      const [low, high]: readonly [Float64Array, Float64Array] = [
-        centre.slice(),
-        centre.slice(),
-      ];
-      low[k] = from[k]!;
-      high[k] = to[k]!;
-      if (high[k]! > low[k]!) {
-        props.vary(low, centre, halves[0]);
-        props.vary(centre, high, halves[1]);
+      const ck: number = centre[k]!;
+      lowScratch[k] = from[k]!;
+      highScratch[k] = to[k]!;
+      if (highScratch[k]! > lowScratch[k]!) {
+        props.vary(lowScratch, centre, halves[0]);
+        props.vary(centre, highScratch, halves[1]);
       } else for (const half of halves) half.fill(0);
+      lowScratch[k] = ck;
+      highScratch[k] = ck;
       for (const [at, value] of halves[0].entries()) {
         const other: number = halves[1][at]!;
         const combined: number =
-          !(value >= 0) || !(other >= 0) ? NaN : Math.max(value, other);
+          value >= 0 && other >= 0 ? Math.max(value, other) : -1;
         part[at] = combined;
-        if (at % 3 < 2) all[at]! += combined;
+        if (at % 3 < 2)
+          all[at] = all[at]! < 0 || combined < 0 ? -1 : all[at]! + combined;
       }
     }
     if (count === 0) return;

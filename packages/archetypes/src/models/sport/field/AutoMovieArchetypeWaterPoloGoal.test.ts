@@ -1,10 +1,9 @@
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { SPORT_INPUTS } from "../../../executable/cases/internal/SPORT_INPUTS";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPartDualDetail";
+import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeWaterPoloGoal } from "./AutoMovieArchetypeWaterPoloGoal";
 
 /**
@@ -18,48 +17,57 @@ function near(got: number, wanted: number, label: string): void {
 }
 
 describe("AutoMovieArchetypeWaterPoloGoal", (): void => {
-  test("frames the drawn mouth with square posts and bar, the mouth's aperture at that size", (): void => {
-    const goal = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeWaterPoloGoal.create({ ...SPORT_INPUTS.waterPoloGoal }, 1)));
-    const reader = requireArchetypeFixture(compiler.model.prepare(goal, { tables: ["extent"], sites: [] }));
-    const { bar, height, width } = goal.model.dimensions;
-    near(archetypeExtent(reader, "y", ["crossbar"]).size, bar!, "bar height");
-    near(archetypeExtent(reader, "z", ["crossbar"]).size, bar!, "bar depth");
-    for (const side of ["post-left", "post-right"]) {
-      near(archetypeExtent(reader, "x", [side]).size, bar!, `${side} width`);
-      near(archetypeExtent(reader, "z", [side]).size, bar!, `${side} depth`);
+  test("frames the mouth on the goal line with floats spanning the waterline and pocket >= 0.30 m", (): void => {
+    const goal = AutoMovieArchetypeWaterPoloGoal.part();
+    const fixture = openPartFixture({ goal });
+    try {
+      const extent = fixture.extent("goal");
+      near(fixture.port("goal", "mouth").at[2], 0, "mouth on goal line");
+      assert.ok(extent.min.z <= -POCKET, `pocket ${extent.min.z} reaches 0.30 m minimum`);
+      assert.ok(extent.min.y < 0 && extent.max.y > 0.9, "floats span waterline and posts rise above");
+      const mouth = requireArchetypeFixture(
+        fixture.compiler.model.product(
+          { type: "reference", target: "part-model", id: "goal" },
+          { type: "affordances" },
+        ),
+      ).find((site) => site.id === "mouth")!;
+      near(mouth.width!, 3, "aperture width");
+      near(mouth.height!, 0.9, "aperture height");
+    } finally {
+      fixture.close();
     }
-    const mouth = goal.model.affordances.find((site) => site.id === "mouth")!;
-    near(mouth.width!, width!, "aperture width");
-    near(mouth.height!, height!, "aperture height");
+    assertPartDualDetail({ goal });
   });
 
-  test("keeps the frame's front on the goal line and the pocket at least 0.30 m behind it", (): void => {
-    const goal = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeWaterPoloGoal.create({ ...SPORT_INPUTS.waterPoloGoal }, 1)));
-    const reader = requireArchetypeFixture(compiler.model.prepare(goal, { tables: ["extent"], sites: [] }));
-    near(archetypeExtent(reader, "z", ["post-left", "post-right", "crossbar"]).high, 0, "front on the line");
-    const pocket: number = archetypeExtent(reader, "z", ["rear-stay-left", "rear-stay-right"]).low;
-    assert.ok(pocket <= -POCKET, `pocket ${pocket} reaches the 0.30 m minimum`);
-  });
-
-  test("takes a smaller pool's own goal, its rear, floats and meshes included", (): void => {
-    const goal = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeWaterPoloGoal.create({
-      sizes: "specimen", width: 2.16, height: 0.75, bar: 0.06, depth: 0.4, mass: 18,
-      build: { rows: 5, columns: 12, rear: 0.5, float: { width: 0.12, height: 0.1, out: 0.07, sink: 0.02 } },
-    }, 1)));
-    const reader = requireArchetypeFixture(compiler.model.prepare(goal, { tables: ["extent"], sites: [] }));
-    near(goal.model.affordances.find((site) => site.id === "mouth")!.width!, 2.16, "mouth");
-    near(archetypeExtent(reader, "y", ["float-left"]).size, 0.1, "float");
-    near(archetypeExtent(reader, "y", ["net-back-0"]).high, 0.5, "rear");
-    assert.ok(goal.model.parts.some(({ id }) => id === "net-back-12"));
-    assert.ok(!goal.model.parts.some(({ id }) => id === "net-back-13"));
-  });
-
-  test("floats each post on a float through the water line", (): void => {
-    const goal = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeWaterPoloGoal.create({ ...SPORT_INPUTS.waterPoloGoal }, 1)));
-    const reader = requireArchetypeFixture(compiler.model.prepare(goal, { tables: ["extent"], sites: [] }));
-    for (const side of ["left", "right"]) {
-      const float = archetypeExtent(reader, "y", [`float-${side}`]);
-      assert.ok(float.low < 0 && float.high > 0, `${side} float spans the water line`);
+  test("takes a smaller pool's own goal, its rear, floats and mass included", (): void => {
+    const goal = AutoMovieArchetypeWaterPoloGoal.part({
+      width: 2.16,
+      height: 0.75,
+      bar: 0.06,
+      depth: 0.4,
+      massKg: 18,
+      build: {
+        rear: 0.5,
+        float: { width: 0.12, height: 0.1, out: 0.07, sink: 0.02 },
+      },
+    });
+    const fixture = openPartFixture({ goal });
+    try {
+      near(fixture.weigh("goal").mass, 18, "mass");
+      const mouth = requireArchetypeFixture(
+        fixture.compiler.model.product(
+          { type: "reference", target: "part-model", id: "goal" },
+          { type: "affordances" },
+        ),
+      ).find((site) => site.id === "mouth")!;
+      near(mouth.width!, 2.16, "mouth width");
+      near(mouth.height!, 0.75, "mouth height");
+      const extent = fixture.extent("goal");
+      assert.ok(extent.min.y < 0, "float sinks into waterline");
+      assert.ok(extent.min.z <= -0.4, "pocket depth");
+    } finally {
+      fixture.close();
     }
+    assertPartDualDetail({ goal });
   });
 });

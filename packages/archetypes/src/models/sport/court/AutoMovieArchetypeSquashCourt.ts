@@ -2,9 +2,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareSquashCourtPart } from "../../../internal/sport-parts/declareSquashCourtPart";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
 import{ SQUASH_COURT_REFERENCE } from "../../../internal/sport-implements/SQUASH_COURT_REFERENCE";
@@ -111,5 +114,20 @@ export namespace AutoMovieArchetypeSquashCourt {
 
     /** The model's id, unique in a scene; `squashCourt` when absent. */
     id?: string;
+  }
+
+  /** A squash court enclosure as one part, metres and kilograms. */
+  export interface IPartParams extends Readonly<Partial<Record<Shape, PartMeasure>>> {
+    readonly massKg?: PartMeasure;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a squash court enclosure as one part centred on the floor at the origin.
+   *
+   * Exposes `face`, `back`, `tin` and `t`.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareSquashCourtPart(params);
   }
 }

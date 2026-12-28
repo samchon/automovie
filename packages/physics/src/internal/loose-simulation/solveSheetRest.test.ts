@@ -11,6 +11,7 @@ import { requestGarment } from "../garment-wear/requestGarment";
 import { createState } from "./createState";
 import { divideMesh } from "./divideMesh";
 import { layStart } from "./layStart";
+import { listPierced } from "./listPierced";
 import { measurePair } from "./measurePair";
 import { prepareEnds } from "./prepareEnds";
 import { prepareLoose } from "./prepareLoose";
@@ -237,7 +238,7 @@ describe("solveSheetRest", (): void => {
       assert.equal(measurePair(state.places, 0, 4), together ? 0 : 0.125);
       const span = prepareSpan(one, 0, longest, state);
       const result = solveSheetRest(one, span, state, bounds, { left: props.most });
-      assert.ok(result);
+      assert.ok(typeof result !== "string", String(result));
       const gap = measurePair(result.places, 0, 4);
       assert.equal(result.moves === null, !sewn, JSON.stringify({ together, sewn, coupled, gap }));
       if (sewn) assert.equal(gap, 0);
@@ -267,6 +268,102 @@ describe("solveSheetRest", (): void => {
         const extra = measurePair(value, at, at + offset) - measurePair(both.rest, at, at + offset);
         assert.ok(extra <= readGarmentNear(thickness), String(extra));
       }
+  });
+
+  test("a strip that hangs by carried points is as long at rest as its weight draws it", (): void => {
+    const [cell, rows, thickness, density, stretch]: [number, number, number, number, number] = [0.05, 8, 0.001, 40, 400];
+    const long: number = rows * cell;
+    // What hangs below a place draws the strip there, so it gets longer by a half of its weight over its stiffness. The
+    // masses at the corners of the squares add up to just that.
+    const drawn: number = (density * 9.81 * long * long) / (2 * stretch);
+    const cloth: IAutoMovieRigLooseSheet = {
+      ...grid(2, rows, [cell, cell], thickness, density, (column, row): Place => [column * cell, -row * cell, 0]), across: stretch,
+    };
+    const top: readonly number[] = [0, 1, 2];
+    const request = requestGarment(cloth, thickness, [], [], [], DOWN);
+    const always = { start: 0, end: Infinity };
+    /** Hold a point by all its directions where it lies. */
+    const pin = (point: number, statement: number) => ({
+      statement, during: always,
+      a: { type: "points", body: 0, part: 0, points: Uint32Array.of(point), weights: Float64Array.of(1) },
+      b: { type: "link", body: 1, link: 0, at: {
+        position: { x: cloth.rest[3 * point]!, y: cloth.rest[3 * point + 1]!, z: cloth.rest[3 * point + 2]! }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+      } },
+      directions: Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1), turns: false, breaks: null,
+    } as const);
+    const fixed = requestGarment({ ...cloth, fixed: [{ link: "root", points: Uint32Array.from(top) }] }, thickness, [], [], [], DOWN);
+    for (const props of [{ ...request, holds: top.map((point) => pin(point, 10 + point)) }, fixed]) {
+      const report = createFindingReport("hangs");
+      const budget = { left: props.most };
+      const { state, rests } = settleLoose(prepareLoose(report, props), budget, true);
+      assert.deepEqual(report.findings, []);
+      assert.equal(rests, true);
+      for (let k: number = 0; k < 9; ++k) assert.equal(state.places[k], cloth.rest[k]! + 0);
+      for (const column of [0, 1, 2]) {
+        const low: number = -state.places[3 * (3 * rows + column) + 1]!;
+        assert.ok(Math.abs(low - long - drawn) < 0.02 * drawn, `${low - long} metres longer, and not ${drawn}`);
+      }
+      // Half a second in steps of time costs more than twice as much.
+      const stepped = { left: props.most };
+      settleLoose(prepareLoose(createFindingReport("steps"), { ...props, settling: 0.5 }), stepped, true);
+      const [sought, walked]: [number, number] = [props.most - budget.left, props.most - stepped.left];
+      assert.ok(2 * sought < walked,`${sought} operations beside ${walked}`);
+    }
+    // A hold that lets go is no carried point for a rest that lasts.
+    const report = createFindingReport("lets go");
+    const { rests } = settleLoose(prepareLoose(report, { ...request, holds: top.map((point) => ({ ...pin(point, 10 + point), breaks: 1e9 })) }), { left: request.most }, true);
+    assert.equal(rests, false);
+    assert.ok(report.findings.some(({ reason }) => reason.includes("does not know a hold that turns, breaks")));
+  });
+
+  test("a place that a free and a carried point share stays where the carried one is", (): void => {
+    const [cell, thickness]: [number, number] = [0.05, 0.001];
+    const near: number = readGarmentNear(thickness);
+    // Two strips side by side, whose upper corners are sewn together and stand apart by less than nobody sees.
+    const [left, right]: readonly IAutoMovieRigLooseSheet[] = [0, 1].map((side) =>
+      grid(1, 3, [cell, cell], thickness, 0.6, (column, row): Place => [(column - 1 + side) * cell + side * near / 2, -row * cell, 0]));
+    const both: IAutoMovieRigLooseSheet = {
+      ...left!,
+      triangles: Uint32Array.from([...left!.triangles, ...Array.from(right!.triangles, (point) => point + 8)]),
+      flat: Float64Array.from([...left!.flat!, ...right!.flat!]),
+      rest: Float64Array.from([...left!.rest, ...right!.rest]),
+      fixed: [{ link: "root", points: Uint32Array.of(0, 1) }],
+    };
+    const { rests, value, ...told } = settleLooseRest(requestGarment(both, thickness, [], [], [[1, 8]], DOWN));
+    assert.equal(rests, true, JSON.stringify(told));
+    for (let axis: number = 0; axis < 3; ++axis) {
+      assert.equal(value[3 + axis], both.rest[3 + axis]! + 0);
+      assert.equal(value[24 + axis], value[3 + axis]);
+    }
+  });
+
+  test("a strip that is wound around a bar and tied over its own begin rests on itself, and not through itself", (): void => {
+    const [radius, thickness, rows]: [number, number, number] = [0.05, 0.0005, 2];
+    // It is laid wide of the bar, each turn above the one before, and is too short for that way, so it is drawn onto the bar.
+    // The last number tells how many of its edges go through one of its triangles if no step goes back for that. Steps that
+    // leave contacts unsettled besides take the first two through themselves in 11 and 14 places.
+    for (const [wound, laps, wide, long, rise] of [
+      [12, 3, 1.3, 0.85, 0.002, 0],
+      [12, 3, 1.2, 0.8, 0.002, 0],
+      [12, 3, 1.4, 0.8, 0.004, 2],
+      [8, 2, 1.2, 0.9, 0.002, 8],
+      [8, 2, 1.4, 0.8, 0.004, 3],
+      [8, 4, 1.2, 0.9, 0.001, 24],
+    ] as const) {
+      const cell: number = (2 * Math.PI * radius) / wound;
+      const cloth: IAutoMovieRigLooseSheet = grid(wound + laps, rows, [long * cell, cell], thickness, 0.2, (column, row): Place => {
+        const turn: number = (2 * Math.PI * column) / wound;
+        const reach: number = wide * radius + (rise * column) / wound;
+        return [(row - rows / 2) * cell, reach * Math3.cos(turn), reach * Math3.sin(turn)];
+      });
+      const tied: number = (wound + laps + 1) * (rows / 2) + 1;
+      const one = prepareLoose(createFindingReport("wound"), requestGarment(
+        cloth, thickness, raiseObstacles([bar(radius, 24, 0.4, thickness)], thickness), [], [[tied, tied + wound]], NONE));
+      const { crosses } = prepareSpan(one, 0, 1 / 60, createState(one, layStart(one, 0), 0, one.rest.slice())).meshes!;
+      const { rests, state: { places } } = settleLoose(one, { left: one.props.most }, true);
+      assert.equal(rests, true);
+      assert.deepEqual([one.rest, places].map((all) => listPierced(one, crosses, all).length), [0, 0]);
+    }
   });
 
   test("a tube that is too narrow for the bar in it rests drawn around it", (): void => {

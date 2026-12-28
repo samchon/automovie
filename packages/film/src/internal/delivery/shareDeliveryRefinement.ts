@@ -1,13 +1,15 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import {
+  AutoMovieGeometryAnimationChannelsOperations,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
 import type {
   IAutoMovieExportError,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { DELIVERY_PROPERTIES } from "./DELIVERY_PROPERTIES";
 import type { IDeliveryTrack } from "./IDeliveryTrack";
-import { prepareDeliveryArc } from "./prepareDeliveryArc";
-import { trackResidual } from "./trackResidual";
+
+const { measureChannelDifference } = AutoMovieGeometryAnimationChannelsOperations;
 
 /**
  * A sibling's finer grid can reveal an error between a track's probes.
@@ -19,7 +21,7 @@ import { trackResidual } from "./trackResidual";
 export function shareDeliveryRefinement(
   tracks: readonly IDeliveryTrack[],
   start: number,
-  samples: ReadonlyMap<number, number[][]>,
+  samples: ReadonlyMap<number, readonly ArrayLike<number>[]>,
   splits: ReadonlyMap<number, ReadonlyMap<number, number>>,
   cuts: readonly number[],
   verify: (
@@ -32,7 +34,9 @@ export function shareDeliveryRefinement(
     (a: number, b: number): number => a - b,
   );
   const gridLength: number = grid.length;
-  const gridRows: number[][][] = new Array<number[][]>(gridLength);
+  const gridRows: (readonly ArrayLike<number>[])[] = new Array<
+    readonly ArrayLike<number>[]
+  >(gridLength);
   for (let g: number = 0; g < gridLength; ++g)
     gridRows[g] = samples.get(grid[g]!)!;
   const mandatory: Set<number> = new Set(cuts);
@@ -44,15 +48,14 @@ export function shareDeliveryRefinement(
     );
     const width: number = track.width;
     const estimate: number[] = new Array<number>(width);
-    const isRotation: boolean = DELIVERY_PROPERTIES[track.channel.path].measure ===
-      "turn";
+    const { measure } = track;
+    const isRotation: boolean = measure === "turn";
     const aFround: Float64Array | null = isRotation
       ? null
       : new Float64Array(width);
     const dFround: Float64Array | null = isRotation
       ? null
       : new Float64Array(width);
-    const trackPath: IDeliveryTrack["channel"]["path"] = track.channel.path;
     const tolerance: number = track.tolerance!;
     let cursor: number = 0;
     for (let i: number = 1; i < keys.length; ++i) {
@@ -62,12 +65,12 @@ export function shareDeliveryRefinement(
       if (middle === undefined && !cuts.length) continue;
       while (cursor < gridLength && grid[cursor]! <= left) ++cursor;
       if (cursor === gridLength || grid[cursor]! >= right) continue;
-      const a: number[] = track.keys.get(left)!;
-      const b: number[] = track.keys.get(right)!;
+      const a: ArrayLike<number> = track.keys.get(left)!;
+      const b: ArrayLike<number> = track.keys.get(right)!;
       const lo: number = Math.fround(left - start);
       const hi: number = Math.fround(right - start);
-      const turn: ReturnType<typeof prepareDeliveryArc> | null = isRotation
-        ? prepareDeliveryArc(rotation(a), rotation(b))
+      const turn: ReturnType<typeof AutoMovieGeometryQuaternion.prepareArc> | null = isRotation
+        ? AutoMovieGeometryQuaternion.prepareArc(rotation(a), rotation(b))
         : null;
       if (!isRotation) {
         for (let k: number = 0; k < width; ++k) {
@@ -94,7 +97,7 @@ export function shareDeliveryRefinement(
             estimate[k] = aFround![k]! + u * dFround![k]!;
         }
         if (
-          trackResidual(trackPath, estimate, gridRows[cursor]![slot]!) <=
+          measureChannelDifference(measure, estimate, gridRows[cursor]![slot]!) <=
           tolerance
         ) {
           previous = false;
@@ -127,7 +130,7 @@ export function shareDeliveryRefinement(
   }
   return null;
 
-  function rotation(value: number[]): IAutoMovieQuaternion {
+  function rotation(value: ArrayLike<number>): IAutoMovieQuaternion {
     return AutoMovieGeometryQuaternion.normalize({
       x: Math.fround(value[0]!),
       y: Math.fround(value[1]!),

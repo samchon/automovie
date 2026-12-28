@@ -1,33 +1,12 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test, vi } from "vitest";
+import { test } from "vitest";
 
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import type { ILoftBeside } from "./ILoftBeside";
 import type { ILoftComposition } from "./ILoftComposition";
 import { prepareLoftSolid } from "./prepareLoftSolid";
 import { readLoftBeside } from "./readLoftBeside";
-
-/** Searches of a skin, and the triangles that they measure. */
-const WORK: { searches: number; triangles: number } = vi.hoisted(() => ({ searches: 0, triangles: 0 }));
-vi.mock(import("./nearestLoftTriangle"), async (load) => {
-  const { nearestLoftTriangle } = await load();
-  return {
-    nearestLoftTriangle: (...args: Parameters<typeof nearestLoftTriangle>): number => {
-      ++WORK.searches;
-      return nearestLoftTriangle(...args);
-    },
-  };
-});
-vi.mock(import("./projectLoftTriangle"), async (load) => {
-  const { projectLoftTriangle } = await load();
-  return {
-    projectLoftTriangle: (...args: Parameters<typeof projectLoftTriangle>): number => {
-      ++WORK.triangles;
-      return projectLoftTriangle(...args);
-    },
-  };
-});
 
 const { cos, sin } = AutoMovieGeometryMath;
 const RADIUS: number = 10;
@@ -49,9 +28,17 @@ const OPEN: ILoftBeside = { far: 2, cell: CELL, width: 0, fold: 0 };
 
 test("a ball reads the skin of another one near their crossing, and searches no whole ball for it", () => {
   const [part, other]: ILoftComposition.IPart[] = [ball(0), ball(13)];
-  Object.assign(WORK, { searches: 0, triangles: 0 });
+  // A triangle is measured from its row of sixteen numbers, whose first one it reads once.
+  let measured: number = 0;
+  const triangleCoeffs = new Proxy(other!.solid.triangleCoeffs!, {
+    get: (rows, key) => {
+      if (Number(key) % 16 === 0) ++measured;
+      return Reflect.get(rows, key, rows) as unknown;
+    },
+  });
   const { others, depth } = readLoftBeside({
-    part: part!, joins: [{ part: other!, cell: CELL, width: 2, cuts: [] }], cutters: [], open: OPEN,
+    part: part!, joins: [{ part: { ...other!, solid: { ...other!.solid, triangleCoeffs } }, cell: CELL, width: 2, cuts: [] }],
+    cutters: [], open: OPEN,
   });
   const { positions } = part!.solid;
   let near: number = 0;
@@ -70,9 +57,8 @@ test("a ball reads the skin of another one near their crossing, and searches no 
   assert.ok(near > 50);
   // The answer of the vertex before bounds the next one by a cell more than its distance d <= 2. A ball of radius
   // 2 + 0.8 cuts a disc of radius sqrt(2.8 ** 2 - 2 ** 2) < 2 out of the skin, 12 square units or 38 triangles of
-  // 0.8 * 0.8 / 2, and the leaves that reach into it hold about as many again.
-  assert.ok(WORK.searches > near);
-  assert.ok(WORK.triangles <= 76 * WORK.searches, `${WORK.triangles} triangles in ${WORK.searches} searches`);
+  // 0.8 * 0.8 / 2, and the leaves that reach into it hold about as many again. Every vertex that is near is searched.
+  assert.ok(measured > near && measured <= 76 * near, `${measured} triangles for ${near} vertices`);
   assert.ok(other!.solid.triangles.length / 3 > 760);
   // The depth of a vertex is measured only when somebody asks for more than is known of it.
   const deep: number = others.findIndex(({ far }) => far === -Infinity);
@@ -93,4 +79,62 @@ test("of two balls that hold a vertex the deeper one is read, whichever comes fi
     assert.ok(others[last]!.far < -0.8);
     assert.ok(Math.abs(depth(last, 100) - 1.5) < 0.03, `${depth(last, 100)}`);
   }
+});
+
+test("reuses precomputed loose vertex list across placements without rescanning all triangle corners", () => {
+  const base: ILoftComposition.IPart = ball(0);
+  // Append one unreferenced loose vertex sitting at (13, 0, 0) beside the far ball at (13, 0, 0).
+  const baseVerts: number = base.solid.positions.length / 3;
+  const positions: Float64Array = new Float64Array(base.solid.positions.length + 3);
+  positions.set(base.solid.positions);
+  positions.set([13, 0, 0], base.solid.positions.length);
+  const normals: Float64Array = new Float64Array(base.solid.normals.length + 3);
+  normals.set(base.solid.normals);
+  normals.set([1, 0, 0], base.solid.normals.length);
+  const charts: Float64Array = new Float64Array(base.solid.charts.length + 2);
+  charts.set(base.solid.charts);
+  let cornerReads: number = 0;
+  const countedTriangles: Int32Array = new Proxy(base.solid.triangles, {
+    get(target, prop): unknown {
+      if (typeof prop === "string" && /^\d+$/.test(prop)) ++cornerReads;
+      const val: unknown = Reflect.get(target, prop, target);
+      return typeof val === "function" ? val.bind(target) : val;
+    },
+  });
+  const solidWithLoose = {
+    ...base.solid,
+    positions,
+    normals,
+    charts,
+    triangles: countedTriangles,
+    loose: Int32Array.of(baseVerts),
+  };
+  // Place a far join at x = 100 so BVH prunes every triangle of base (0 triangle visits in visit()).
+  // Only the loose vertex at (13, 0, 0) is settled in the unreferenced pass, touching 0 triangle corners.
+  const farOther: ILoftComposition.IPart = ball(100);
+  const firstRun = readLoftBeside({
+    part: { ...base, solid: solidWithLoose },
+    joins: [{ part: farOther, cell: CELL, width: 1, cuts: [] }],
+    cutters: [],
+    open: OPEN,
+  });
+  const secondRun = readLoftBeside({
+    part: { ...base, frame: { axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], origin: [0, 5, 0] }, solid: solidWithLoose },
+    joins: [{ part: farOther, cell: CELL, width: 1, cuts: [] }],
+    cutters: [],
+    open: OPEN,
+  });
+  // Old code walked all solid.triangles (3 * T > 2000) per call = >4000 corner reads across two placements.
+  assert.equal(cornerReads, 0);
+  // Positive control: a join near the loose vertex at (13, 0, 0) settles the loose vertex while a pruned used vertex stays open.
+  const nearLoose = readLoftBeside({
+    part: { ...base, solid: solidWithLoose },
+    joins: [{ part: ball(20), cell: CELL, width: 1, cuts: [] }],
+    cutters: [],
+    open: OPEN,
+  });
+  assert.ok(nearLoose.others[baseVerts]!.far < 0);
+  assert.equal(nearLoose.others[0]!.far, OPEN.far);
+  assert.equal(firstRun.others.length, baseVerts + 1);
+  assert.equal(secondRun.others.length, baseVerts + 1);
 });

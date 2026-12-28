@@ -1,5 +1,9 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+} from "@automovie/interface";
 
+import { declareServiceWheelPart } from "../../../internal/part-templates/wheel-service/declareServiceWheelPart";
 import { createWheelServiceWheel } from "../../../internal/wheel-service/createWheelServiceWheel";
 import type { AutoMovieArchetypeWheelService } from "./AutoMovieArchetypeWheelService";
 
@@ -36,4 +40,15 @@ export namespace AutoMovieArchetypeServiceWheel {
 
   /** Reference wheel mass in kilograms. */
   export const REFERENCE = { mass: 18 } as const;
+
+  /** Sizes, mass and high-detail forms that differ from the reference. */
+  export type IPartParams = AutoMovieArchetypeWheelService.IPartParams;
+
+  /**
+   * The same wheel as a part, which stands on its port `base`, seats on a hub by its port `mount`
+   * and takes a fastener's clamp at its port `fastenerSeat`.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareServiceWheelPart(params);
+  }
 }

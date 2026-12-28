@@ -90,6 +90,7 @@ export async function renderProduction(
       data,
       ffmpeg,
       render: render.AutoMovieRenderVideo.renderPreview,
+      signal: props.signal,
     });
     return { type: "draft", result: draft };
   }
@@ -176,6 +177,7 @@ export async function renderProduction(
             // prepared skins instead of re-reading them per session.
             reuseArchives: true,
             sdkIdentity,
+            signal: props.signal,
           }, slot).then(
             (
               host: IOpenedCaptureHost,
@@ -200,6 +202,7 @@ export async function renderProduction(
       delivery,
       ...(checkpoint === undefined ? {} : { checkpoint }),
       ...(props.observe === undefined ? {} : { observe: props.observe }),
+      signal: props.signal,
     }, undefined, slot), [
       {
         path: "delivery.host.close",

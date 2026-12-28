@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedRig,
@@ -174,6 +175,24 @@ describe("Places of a body with six equal chains", (): void => {
       near(place.values[2], out, 1e-9);
       assert.deepEqual([place.at, place.moved, place.by], [0, 0, null]);
     }
+  });
+
+  test("a contact on a frame that a rule makes goes on under the next statement of the same rule alone", (): void => {
+    const raised = (y: number): IAutoMovieResolvedFrame => {
+      const by = { position: { x: 0, y, z: 0 }, rotation: turn(0) };
+      return {
+        type: "derived", rule: { type: "offset", from: { type: "world" }, by }, of: [{ ...WORLD }],
+        bodies: new Int32Array(0), statements: new Int32Array(0), moment: -1,
+      };
+    };
+    const placesOn = (first: IAutoMovieResolvedFrame, second: IAutoMovieResolvedFrame): readonly (number | undefined)[] => acceptStaged(ask({
+      relations: [{ id: "first", a: first, b: tip(0), from: 0, to: 1 }, { id: "second", a: second, b: tip(0), from: 1, to: 2 }],
+      end: 2, root: ahead(0.2),
+    })).map(({ values }) => values[0]);
+    const [first, second] = placesOn(raised(0), raised(0));
+    near(second, first!, 1e-9);
+    const [before, after] = placesOn(raised(0), raised(0.01));
+    near(after! - before!, 0.2, 1e-6);
   });
 
   test("a turn that rests alone follows the carrier in the middle", (): void => {

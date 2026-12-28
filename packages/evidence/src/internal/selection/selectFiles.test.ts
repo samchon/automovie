@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import path from "node:path";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import { ProductionWorkflowFixture } from "../test/evidence/ProductionWorkflowFixture";
 import { selectFiles } from "./selectFiles";
@@ -35,5 +36,35 @@ test("follows a linked folder and stops at one that leads back", (): void => {
       "b.md",
       "linked/a.md",
     ]);
+  });
+});
+
+test("resolves a folder's real path once across multiple linked subdirectories", (): void => {
+  ProductionWorkflowFixture.withRoot((root: string): void => {
+    ProductionWorkflowFixture.write(root, "shared-a/one.md", "# One\n");
+    ProductionWorkflowFixture.write(root, "shared-b/two.md", "# Two\n");
+    ProductionWorkflowFixture.write(root, "story/base.md", "# Base\n");
+    const storyDir: string = path.join(root, "story");
+    fs.symlinkSync(path.join(root, "shared-a"), path.join(storyDir, "link-a"), "junction");
+    fs.symlinkSync(path.join(root, "shared-b"), path.join(storyDir, "link-b"), "junction");
+    fs.symlinkSync(storyDir, path.join(storyDir, "loop-a"), "junction");
+    fs.symlinkSync(storyDir, path.join(storyDir, "loop-b"), "junction");
+    const realStory: string = fs.realpathSync(storyDir);
+    const spy = vi.spyOn(fs, "realpathSync");
+    syncBuiltinESMExports();
+    try {
+      assert.deepEqual(selectFiles(storyDir, ["**/*.md"]), [
+        "base.md",
+        "link-a/one.md",
+        "link-b/two.md",
+      ]);
+      const callsOnStory: number = spy.mock.calls.filter(
+        ([target]): boolean => String(target) === storyDir || String(target) === realStory,
+      ).length;
+      assert.equal(callsOnStory, 1);
+    } finally {
+      spy.mockRestore();
+      syncBuiltinESMExports();
+    }
   });
 });

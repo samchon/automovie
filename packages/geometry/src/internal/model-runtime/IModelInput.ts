@@ -80,7 +80,8 @@ export interface IModelInput extends IModelDraw {
   readonly images: readonly IAutoMovieImage[];
   readonly fragments: readonly IAutoMovieModelFragment[];
   readonly physics: IAutoMovieModelPhysics | null;
-  readonly stands: boolean;
+  /** Whether its lowest point comes to the floor, or that of the parts that it names. */
+  readonly stands: boolean | readonly string[];
   readonly mount?: IAutoMovieTransform;
   /** What the mounted model moves away from until it keeps a gap. */
   readonly clear?: IModelMount.IClear;

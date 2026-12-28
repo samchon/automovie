@@ -34,12 +34,7 @@ export function pairCollisionProxies(
     hit: null,
     unavailable: false,
     outcome: null,
-    give: 0,
-    topologyA: null,
-    topologyB: null,
-    relElements: null,
-    metricA: new Float64Array(6),
-    certifiedGap: 0,
+    proof: null,
   };
   world.pairCache.set(pair.key, pair);
   first.pairs.set(second.index, pair);

@@ -2,12 +2,16 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSheet,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { HALTER_BUILD } from "../../../internal/tack/HALTER_BUILD";
 import { HALTER_COLORS } from "../../../internal/tack/HALTER_COLORS";
 import { declareHalter } from "../../../internal/tack/declareHalter";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declareHalterPart } from "../../../internal/animal-parts/declareHalterPart";
 
 /** A halter fitted to one equid's head. */
 export namespace AutoMovieArchetypeHalter {
@@ -122,4 +126,21 @@ export namespace AutoMovieArchetypeHalter {
 
   /** Reference horse head measurements in metres. */
   export const REFERENCE = { length: 0.55, radius: 0.11 } as const;
+
+  /** Parameters for the pure declarative halter part template. */
+  export interface IPartParams {
+    readonly length?: PartMeasure;
+    readonly radius?: PartMeasure;
+    readonly strapWidth?: PartMeasure;
+    readonly strapThickness?: PartMeasure;
+    readonly openAngle?: PartMeasure;
+    readonly massKg?: number;
+    readonly material?: string;
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /** Declare a pure composable equid halter assembly with hinged unbuckling crown (`open`). */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareHalterPart(params);
+  }
 }

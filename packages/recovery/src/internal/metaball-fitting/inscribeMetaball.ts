@@ -24,12 +24,21 @@ export function inscribeMetaball(
 ): IMetaballSphere {
   const { centroid, normal, thickness } = probe;
   let size: number = thickness / 2;
-  while (true) {
-    const center: Point = V.sub(centroid, V.scale(normal, size));
+  let center: Point = V.sub(centroid, V.scale(normal, size));
+  for (let step: number = 0; step < MAX_STEPS; ++step) {
+    center = V.sub(centroid, V.scale(normal, size));
     const deepest: Point = surface.nearest(center);
     if (size - V.distance(center, deepest) <= tolerance)
       return { center, size };
     const chord: Point = V.sub(deepest, centroid);
-    size = V.dot(chord, chord) / (-2 * V.dot(normal, chord));
+    const denom: number = -2 * V.dot(normal, chord);
+    if (denom <= 0) return { center, size };
+    const nextSize: number = V.dot(chord, chord) / denom;
+    if (nextSize <= 0 || nextSize >= size) return { center, size };
+    size = nextSize;
   }
+  return { center, size };
 }
+
+/** Bound shrinking-ball steps against degenerate or non-converging nearest queries. */
+const MAX_STEPS: number = 64;

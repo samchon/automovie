@@ -11,6 +11,9 @@ import { curveReader } from "./curveReader";
 import { orderMoments } from "./orderMoments";
 import { settleSeconds } from "./settleSeconds";
 
+/** Part of the tolerance by which a key may miss without another laying sweep. */
+const REST_SHARE = 1 / 8;
+
 /**
  * The seconds of a plan whose wishes follow curves, as if nothing pressed them.
  *
@@ -59,7 +62,7 @@ export function relaxCurves(
     { moment },
   ): number => moment)))]
     .filter((moment: number): boolean => !never[moment] && plan.seconds[moment] === null);
-  return settleSeconds(start, keys, 0, tolerance, (seconds: Float64Array) => {
+  return settleSeconds(start, keys, tolerance * REST_SHARE, tolerance, (seconds: Float64Array) => {
     const laid: Float64Array = lay(curveReader(plan, seconds));
     return { seconds: laid, answer: laid };
   }).answer;

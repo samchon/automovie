@@ -13,36 +13,52 @@ export function solveDense(
 ): Float64Array {
   const size: number = right.length / count;
   const width: number = size + count;
-  const rows: readonly Float64Array[] = Array.from({ length: size }, (_, row) =>
-    Float64Array.from({ length: width }, (_value, column) => (column < size
-      ? matrix[size * row + column]
-      : right[count * row + column - size])),
-  );
-  const order: Float64Array[] = [...rows];
+  const aug: Float64Array = new Float64Array(size * width);
+  const order: Int32Array = new Int32Array(size);
+  for (let row: number = 0; row < size; ++row) {
+    order[row] = row;
+    const dst: number = row * width;
+    const matBase: number = row * size;
+    const rhsBase: number = row * count;
+    for (let col: number = 0; col < size; ++col)
+      aug[dst + col] = matrix[matBase + col]!;
+    for (let side: number = 0; side < count; ++side)
+      aug[dst + size + side] = right[rhsBase + side]!;
+  }
   for (let pivot: number = 0; pivot < size; ++pivot) {
     let best: number = pivot;
-    for (let row: number = pivot +
-      1; row < size; ++row)
-      if (
-      Math.abs(order[row][pivot]) >
-      Math.abs(order[best][pivot])
-    )
-      best = row;
-    [order[pivot], order[best]] = [order[best], order[pivot]];
+    let bestVal: number = Math.abs(aug[order[pivot]! * width + pivot]!);
     for (let row: number = pivot + 1; row < size; ++row) {
-      const share: number = order[row][pivot] / order[pivot][pivot];
-      for (let column: number = pivot; column < width; ++column)
-        order[row][column] -= share * order[pivot][column];
+      const val: number = Math.abs(aug[order[row]! * width + pivot]!);
+      if (val > bestVal) {
+        bestVal = val;
+        best = row;
+      }
+    }
+    if (best !== pivot) {
+      const tmp: number = order[pivot]!;
+      order[pivot] = order[best]!;
+      order[best] = tmp;
+    }
+    const pOff: number = order[pivot]! * width;
+    const diag: number = aug[pOff + pivot]!;
+    for (let row: number = pivot + 1; row < size; ++row) {
+      const rOff: number = order[row]! * width;
+      const share: number = aug[rOff + pivot]! / diag;
+      for (let col: number = pivot; col < width; ++col)
+        aug[rOff + col]! -= share * aug[pOff + col]!;
     }
   }
   const out: Float64Array = new Float64Array(size * count);
-  for (let row: number = size - 1; row >= 0; --row)
+  for (let row: number = size - 1; row >= 0; --row) {
+    const rOff: number = order[row]! * width;
+    const diag: number = aug[rOff + row]!;
     for (let side: number = 0; side < count; ++side) {
-      let sum: number = order[row][size + side];
-      for (let column: number = row +
-        1; column < size; ++column)
-        sum -= order[row][column] * out[count * column + side];
-      out[count * row + side] = sum / order[row][row];
+      let sum: number = aug[rOff + size + side]!;
+      for (let col: number = row + 1; col < size; ++col)
+        sum -= aug[rOff + col]! * out[count * col + side]!;
+      out[count * row + side] = sum / diag;
     }
+  }
   return out;
 }

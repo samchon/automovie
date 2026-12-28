@@ -6,16 +6,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
-import * as AutoMovieGeometryBinary64Operations from "../../operations/AutoMovieGeometryBinary64Operations";
 import type * as AutoMovieGeometrySpatialSearchOperations from "../../operations/AutoMovieGeometrySpatialSearchOperations";
 import { MINIMUM_NORMAL_BINARY64 } from "../binary64/MINIMUM_NORMAL_BINARY64";
-import {
-  decomposeFiniteBinary64,
-  hypotBinary64,
-} from "../binary64/binary64Operations";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
 import { assertRayTrial } from "./assertRayTrial";
 
-const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 const overflowsBinary64 = AutoMovieGeometryMath.overflowsBinary64;
 type IRayHierarchy = AutoMovieGeometrySpatialSearchOperations.IRayHierarchy;
 
@@ -50,6 +46,26 @@ export function castRayHierarchy(
   let sharedNodes: Int32Array = new Int32Array(initialCapacity);
   let sharedNears: Float64Array = new Float64Array(initialCapacity);
   let activeCast: boolean = false;
+  const f64View: Float64Array = new Float64Array(1);
+  const u32View: Uint32Array = new Uint32Array(f64View.buffer);
+
+  function powerScaleForDominant(magnitude: number): number {
+    f64View[0] = magnitude;
+    const hi: number = u32View[1]!;
+    const expBits: number = (hi >>> 20) & 0x7ff;
+    let floorLog2: number;
+    if (expBits > 0) {
+      floorLog2 = expBits - 1023;
+    } else {
+      const hi20: number = hi & 0xfffff;
+      floorLog2 =
+        hi20 !== 0
+          ? -1011 - Math.clz32(hi20)
+          : -1043 - Math.clz32(u32View[0]!);
+    }
+    const shift: number = Math.min(1023, -floorLog2);
+    return shift < -1022 ? powerOfTwo(-1022) * 0.5 : powerOfTwo(shift);
+  }
 
   function cast(
     origin: readonly number[],
@@ -186,7 +202,7 @@ export function castRayHierarchy(
     // Unit camera rays already have a dominant component in [1/sqrt(3), 1].
     const scale: number = magnitude >= 0.5 && magnitude <= 1
       ? 1
-      : powBinary64(2, Math.min(1023, -floorLog2Positive(magnitude)));
+      : powerScaleForDominant(magnitude);
     const sx: number = (x === 0 ? vx : x === 1 ? vy : vz) * scale;
     const sy: number = (y === 0 ? vx : y === 1 ? vy : vz) * scale;
     const sz: number = dominant * scale;
@@ -407,7 +423,7 @@ export function castRayHierarchy(
                 zNear,
                 zFar,
                 minimumTravel,
-                maximum,
+                best,
               )
             : slabBoxEntry(
                 box,
@@ -425,7 +441,7 @@ export function castRayHierarchy(
                 iyInf,
                 izInf,
                 minimumTravel,
-                maximum,
+                best,
               );
           const b: number = fastSlab
             ? slabBoxEntryFast(
@@ -444,7 +460,7 @@ export function castRayHierarchy(
                 zNear,
                 zFar,
                 minimumTravel,
-                maximum,
+                best,
               )
             : slabBoxEntry(
                 box,
@@ -462,7 +478,7 @@ export function castRayHierarchy(
                 iyInf,
                 izInf,
                 minimumTravel,
-                maximum,
+                best,
               );
           if (top + 2 > nodeStack.length) {
             const grownN: Int32Array = new Int32Array(nodeStack.length * 2);
@@ -534,6 +550,7 @@ export function castRayHierarchy(
           assertRayTrial(det, 0, 0, ordinal);
           // The three weights have one sign, so the hit lies within the triangle however small this is.
           if (det === 0) continue;
+          const w0: number = a / det;
           const u: number = b / det;
           const v: number = d / det;
           const front: boolean = (det > 0) !== (sz > 0);
@@ -541,7 +558,7 @@ export function castRayHierarchy(
           // common-depth endpoints and the winding sign on zero travel.
           const depth: number = az === bz && az === cz
             ? az
-            : (a / det) * az + u * bz + v * cz;
+            : w0 * az + u * bz + v * cz;
           const hit: number = depth === 0 ? (front ? 0 : -0) : depth / normalZ;
           assertRayTrial(hit, 0, 0, ordinal);
           if (hit < minimumTravel || hit > best) continue;
@@ -551,7 +568,7 @@ export function castRayHierarchy(
             hits.push({
               distance: hit,
               triangle: ordinal,
-              barycentric: [a / det, u, v],
+              barycentric: [w0, u, v],
               frontFacing: front,
             });
             continue;
@@ -561,7 +578,7 @@ export function castRayHierarchy(
           // the last admitted travel in traversal order.
           if (hit < best || ordinal < bestTriangle) {
             bestTriangle = ordinal;
-            bestA = a / det;
+            bestA = w0;
             bestU = u;
             bestV = v;
             frontFacing = front;
@@ -744,9 +761,4 @@ function slabBoxEntry(
   const scaledNear: number = near * SLAB_NEAR_SCALE;
   const start: number = scaledNear > minimumTravel ? scaledNear : minimumTravel;
   return start <= far * SLAB_FAR_SCALE ? start : -1;
-}
-
-function floorLog2Positive(value: number): number {
-  const { significand, exponent } = decomposeFiniteBinary64(value);
-  return exponent + significand.toString(2).length - 1;
 }

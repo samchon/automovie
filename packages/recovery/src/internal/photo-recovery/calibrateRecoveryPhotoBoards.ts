@@ -1,9 +1,11 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
-  IAutoMovieRecoveryError,
-  IAutoMovieRecoveryMapPose,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryError,
+  IAutoMovieRecoveryMapPose,
+} from "../contracts";
 
 import { transformRecoveryMapPoint } from "../camera-calibration/transformRecoveryMapPoint";
 import type { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";

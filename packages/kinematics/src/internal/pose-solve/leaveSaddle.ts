@@ -83,10 +83,17 @@ export function leaveSaddle(
   const goesOn = (unknown: number): boolean =>
     (program.step[unknown]! < 0 ? -box.least[unknown]! : box.most[unknown]!) >
       steps[unknown]!;
+  const roomRow = (row: number): IHeld => {
+    const change: Float64Array = new Float64Array(size);
+    if (row < size) change[row] = 1;
+    else for (const [unknown, share] of room.lines[row - size]!)
+      change[unknown] = change[unknown]! + share;
+    return { row: null, change, goesOn: row < size && goesOn(row) };
+  };
   const pressing: readonly IHeld[] = readHeld(size, [
     // One bound counts only while it presses. Else the pose may leave it to its other side.
-    { rows: Array.from({ length: room.lower.length }, (_, row) => ({ row: null, change: room.matrix.subarray(size * row, size * (row + 1)), goesOn: row < size && goesOn(row) })), all: false },
-    ...stronger.map((rows) => ({ rows: rows.map((row) => ({ row, change: row.change, goesOn: false })), all: true })),
+    { rowAt: roomRow, all: false },
+    ...stronger.map((rows) => ({ rowAt: (row: number): IHeld => ({ row: rows[row]!, change: rows[row]!.change, goesOn: false }), all: true })),
   ], program).map((one) => ({ ...one, change: one.change.map((share, unknown) => share * steps[unknown]!) }));
   // Where only the length of one step ends the way, a slope still leads on, and holds nothing back.
   const held: readonly IHeld[] = pressing.filter((one) => !one.goesOn);
@@ -333,24 +340,28 @@ interface IHeld {
 /** Read which rows hold the last rank of a program back. */
 function readHeld(
   size: number,
-  asked: readonly { readonly rows: readonly IHeld[]; readonly all: boolean }[],
+  asked: readonly { readonly rowAt: (row: number) => IHeld; readonly all: boolean }[],
   { active, pressures }: { readonly active: readonly Int32Array[]; readonly pressures: readonly Float64Array[] },
 ): readonly IHeld[] {
-  const pullOf = (rank: number, place: number): number => Math.abs(pressures[rank]![place]!) *
-    lengthOf(asked[rank]!.rows[active[rank]![place]!]!.change);
-  const greatest: number = asked.reduce(
-    (most: number, _, rank: number): number =>
-      active[rank]!.reduce(
-        (all: number, _row: number, place: number): number =>
-          Math.max(all, pullOf(rank, place)),
-        most,
-      ),
-    0,
+  const items: (readonly { readonly one: IHeld; readonly pull: number }[])[] = asked.map(
+    ({ rowAt }, rank: number) =>
+      Array.from(active[rank]!, (row: number, place: number) => {
+        const one: IHeld = rowAt(row);
+        return { one, pull: Math.abs(pressures[rank]![place]!) * lengthOf(one.change) };
+      }),
   );
-  return asked.flatMap(({ rows, all }, rank: number): readonly IHeld[] =>
-    Array.from(active[rank]!, (row: number, place: number) => ({ one: rows[row]!, presses: all || pullOf(rank, place) > FREE * greatest }))
-      .filter(({ one, presses }) => presses && one.change.length === size && lengthOf(one.change) > 0)
-      .map(({ one }) => one));
+  let greatest: number = 0;
+  for (const list of items)
+    for (const { pull } of list)
+      if (pull > greatest) greatest = pull;
+  const held: IHeld[] = [];
+  for (let rank: number = 0; rank < asked.length; ++rank) {
+    const { all } = asked[rank]!;
+    for (const { one, pull } of items[rank]!)
+      if ((all || pull > FREE * greatest) && one.change.length === size && lengthOf(one.change) > 0)
+        held.push(one);
+  }
+  return held;
 }
 
 /**

@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieRecoveryOpenArcIncidence, IAutoMovieRecoveryOpenSlabGraph } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryOpenArcIncidence,
+  IAutoMovieRecoveryOpenSlabGraph,
+} from "../contracts";
 
 import { cutRecoveryMeshLevel } from "../level-sections/cutRecoveryMeshLevel";
 import { recoveryLevelSolids as solids } from "../test/recovery/recoveryLevelSolids";

@@ -5,6 +5,7 @@ import type { ILooseLag } from "./ILooseLag";
 import type { ILooseState } from "./ILooseState";
 import { courseOfLag } from "./courseOfLag";
 import { createState } from "./createState";
+import { hangThirds } from "./hangThirds";
 import { isHeld } from "./isHeld";
 import { keepWays } from "./keepWays";
 import { layBases } from "./layBases";
@@ -49,11 +50,8 @@ export function beginLag(
     bases,
   );
   const { from: places, speeds } = courseOfLag(
-    one,
-    lag,
-    base,
-    second,
-    second + length,
+    length,
+    hangThirds(one, lag, base, second, second + length),
   );
   keepWays(lag, places, base(second));
   return {

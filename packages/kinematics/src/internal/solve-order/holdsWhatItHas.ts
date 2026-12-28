@@ -71,16 +71,22 @@ function splitAt(
   seconds: Float64Array,
   second: number,
 ): splitFrame.ISplit {
-  const { root, offset }: splitFrame.ISplit = splitFrame(frame);
-  if (
-    root.type !== "derived" ||
-    root.rule.type !== "held" ||
-    seconds[root.moment] !== second
-  )
-    return { root, offset };
-  const inner: splitFrame.ISplit = splitAt(root.of[0]!, seconds, second);
-  return {
-    root: inner.root,
-    offset: Rigid.prepareCompose(inner.offset)(offset),
-  };
+  const offsets: splitFrame.ISplit["offset"][] = [];
+  let current: IAutoMovieResolvedFrame = frame;
+  for (;;) {
+    const split: splitFrame.ISplit = splitFrame(current);
+    const { root, offset } = split;
+    if (
+      root.type !== "derived" ||
+      root.rule.type !== "held" ||
+      seconds[root.moment] !== second
+    ) {
+      let combined = offset;
+      for (let i = offsets.length - 1; i >= 0; --i)
+        combined = Rigid.prepareCompose(combined)(offsets[i]!);
+      return { root, offset: combined };
+    }
+    offsets.push(offset);
+    current = root.of[0]!;
+  }
 }

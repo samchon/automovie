@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieRecoveryChartBoundaryNetwork } from "@automovie/interface";
+import type { IAutoMovieRecoveryChartBoundaryNetwork } from "../contracts";
 
 import { requireRecoveryValue } from "../test/requireRecoveryValue";
 import { createRecoveryChartBoundary } from "./createRecoveryChartBoundary";

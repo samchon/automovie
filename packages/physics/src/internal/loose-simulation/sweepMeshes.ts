@@ -314,13 +314,17 @@ export function sweepMeshes(
     allGives[number] = prepared.gives;
     allBends[number] = prepared.bends;
   }
+  let allIsotropicMiss: boolean = true;
+  let initialSheetMiss: number = 0;
+  const sheetMiss: { value: number } = { value: -1 };
   const strains: readonly ILooseStrain[] = meshes!.sheets.map(
     (sheet, number) => {
       const now = shape.sheets[number]!;
       const { cells } = activeOrders[sheet.matter]!;
       const bends: IPreparedSheetMatter["bends"] = allBends[number];
       if (bends) bendSheet(sweep, sheet, now, cells, bends);
-      return pullSheet(
+      sheetMiss.value = -1;
+      const strained = pullSheet(
         sweep,
         sheet,
         now,
@@ -335,7 +339,13 @@ export function sweepMeshes(
         sheetScratch,
         allSingleMasks[number],
         allGives[number],
+        sheetMiss,
       );
+      if (sheetMiss.value >= 0) {
+        if (sheetMiss.value > initialSheetMiss)
+          initialSheetMiss = sheetMiss.value;
+      } else allIsotropicMiss = false;
+      return strained;
     },
   );
   const gradients = meshes!.volumes.map(({ wear: from }, number) => {
@@ -388,6 +398,10 @@ export function sweepMeshes(
   const holdParted: number[] = [...holdingFirst.parted];
   settle();
   // Coupled XPBD re-projection when orthotropic sheets with holds or isolated single-warp triangles leave strain above tolerance.
+  let knownSheetMiss: number =
+    !mayRepeat && own.holds.length === 0 && allIsotropicMiss
+      ? initialSheetMiss
+      : -1;
   if (mayRepeat) {
     const sheetsOnly = { sheets: meshes!.sheets, volumes: [] as const };
     const shapeOnly = { sheets: shape.sheets, volumes: [] as const };
@@ -505,6 +519,7 @@ export function sweepMeshes(
       if (next >= miss * (1 - 1 / 128)) break;
       miss = next;
     }
+    knownSheetMiss = miss;
     // Evaluate breaking once per hold against the total accumulated reaction over all passes.
     if (!before.jumped && holdTotals) {
       for (let i: number = 0; i < own.holds.length; ++i) {
@@ -534,7 +549,7 @@ export function sweepMeshes(
     for (let point: number = strung; point < masses.length; ++point) {
       if (lightness[point] === 0) continue;
       const dist: number = wayOf(before.places, places, point, 0, 0, 0);
-      if (!(dist > stepLimit)) continue;
+      if (dist <= stepLimit) continue;
       const share: number = stepLimit / dist;
       const at: number = 3 * point;
       places[at] =
@@ -787,11 +802,23 @@ export function sweepMeshes(
 
   let missing: number = 0;
   if (tells) {
-    missing = missMeshes(meshes!, shape, own.orders, sweep, wear, {
-      strains,
-      sizes,
-      gradients,
-    }, settles, allThreadMatters, missScratch, allSingleMasks);
+    const canReuseSheetMiss: boolean =
+      knownSheetMiss >= 0 &&
+      meshes!.volumes.length === 0 &&
+      pairs.length === 0 &&
+      before.swept!.glues.length === 0 &&
+      run.glues.length === 0 &&
+      (own.walls.size === 0 || own.solids.every((s) => s === null)) &&
+      close.length === 0 &&
+      own.passes.size === 0 &&
+      !settles;
+    missing = canReuseSheetMiss
+      ? knownSheetMiss
+      : missMeshes(meshes!, shape, own.orders, sweep, wear, {
+          strains,
+          sizes,
+          gradients,
+        }, settles, allThreadMatters, missScratch, allSingleMasks);
     for (const index of own.pairsHeld ?? []) {
       const { a, b, gap }: ILooseHold = holds[index]!;
       if (gap !== undefined)

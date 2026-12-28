@@ -31,17 +31,22 @@ export function prepareCartoonBodyMaterial(
   line: THREE.Vector4,
   ink: boolean,
 ): THREE.ShaderMaterial {
-  let materials: Map<string, THREE.ShaderMaterial> | undefined =
-    CARTOON_BODY_MATERIALS.get(source);
-  if (materials === undefined) {
-    materials = new Map();
-    CARTOON_BODY_MATERIALS.set(source, materials);
+  let entry:
+    | {
+        readonly materials: Map<string, THREE.ShaderMaterial>;
+        readonly deformationIds: Map<IVertexDeformation, number>;
+      }
+    | undefined = CARTOON_BODY_MATERIALS.get(source);
+  if (entry === undefined) {
+    entry = { materials: new Map(), deformationIds: new Map() };
+    CARTOON_BODY_MATERIALS.set(source, entry);
   }
+  const { materials, deformationIds } = entry;
   const deformations: readonly IVertexDeformation[] =
     readVertexDeformations(mesh);
   const cut: number = mass ? readCartoonCut(source) : source.alphaTest;
   const key: string = [
-    identifyVertexDeformations(deformations),
+    identifyVertexDeformations(deformations, deformationIds),
     mass,
     cut > 0,
     source.version,
@@ -90,7 +95,7 @@ export function prepareCartoonBodyMaterial(
 
 function release({ target }: { target: THREE.Material }): void {
   target.removeEventListener("dispose", release);
-  for (const material of CARTOON_BODY_MATERIALS.get(target)?.values() ?? [])
+  for (const material of CARTOON_BODY_MATERIALS.get(target)?.materials.values() ?? [])
     material.dispose();
   CARTOON_BODY_MATERIALS.delete(target);
 }

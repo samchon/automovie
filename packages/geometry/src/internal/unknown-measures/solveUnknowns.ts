@@ -29,66 +29,103 @@ export function solveUnknowns(
   /** Other values of a measure that hold as well. */
   readonly others: readonly { readonly id: string; readonly values: readonly number[] }[];
 } {
+  const unknownIds: readonly string[] = unknowns.map(({ id }) => id);
   const values: Map<string, number> = new Map(
-    unknowns.map(({ id, start }) => [id, start]),
+    unknowns.map(({ start }, idx) => [unknownIds[idx]!, start]),
   );
   const open: string[] = [];
   const others: { id: string; values: readonly number[] }[] = [];
-  for (const { members, rows } of groups()) {
-    const at: readonly number[] = solve(members, rows);
-    for (const [k, unknown] of members.entries())
-      values.set(unknown.id, valueOf(unknown, at[k]!));
+  for (const { members, memberIds, rows } of groups()) {
+    const at: readonly number[] = solve(members, memberIds, rows);
+    for (let k: number = 0; k < members.length; ++k)
+      values.set(memberIds[k]!, valueOf(members[k]!, at[k]!));
   }
   return { values, open, others };
 
   /** Unknown measures that an equation ties, directly or through others, with those equations. */
-  function groups(): readonly { members: readonly Unknown[]; rows: readonly number[] }[] {
-    const reads: ReadonlySet<string>[] = Array.from(
-      { length: equations },
-      (_, i) => read(i, values).reads,
+  function groups(): readonly {
+    members: readonly Unknown[];
+    memberIds: readonly string[];
+    rows: readonly number[];
+  }[] {
+    const unknownIndexById: Map<string, number> = new Map();
+    for (let u: number = 0; u < unknowns.length; ++u)
+      unknownIndexById.set(unknownIds[u]!, u);
+    const reads: ReadonlySet<string>[] = new Array(equations);
+    const eqsOfUnknown: number[][] = Array.from(
+      { length: unknowns.length },
+      () => [],
     );
-    const left: Set<Unknown> = new Set(unknowns);
-    const result: { members: Unknown[]; rows: number[] }[] = [];
-    for (const first of unknowns) {
-      if (!left.delete(first)) continue;
-      const members: Unknown[] = [first];
-      const rows: Set<number> = new Set();
-      // The list grows while it is read, until no equation ties another measure to it.
-      for (const { id } of members)
-        for (const [i, ids] of reads.entries()) {
-          if (!ids.has(id) || rows.has(i)) continue;
-          rows.add(i);
-          for (const other of [...left])
-            if (ids.has(other.id)) {
-              left.delete(other);
-              members.push(other);
-            }
+    const unknownsOfEq: number[][] = new Array(equations);
+    for (let i: number = 0; i < equations; ++i) {
+      const ids: ReadonlySet<string> = read(i, values).reads;
+      reads[i] = ids;
+      const linked: number[] = [];
+      for (const id of ids) {
+        const u: number | undefined = unknownIndexById.get(id);
+        if (u !== undefined) {
+          eqsOfUnknown[u]!.push(i);
+          linked.push(u);
         }
-      result.push({ members, rows: [...rows].sort((a, b) => a - b) });
+      }
+      unknownsOfEq[i] = linked;
+    }
+    const visitedUnknown: Uint8Array = new Uint8Array(unknowns.length);
+    const visitedEq: Uint8Array = new Uint8Array(equations);
+    const result: {
+      members: Unknown[];
+      memberIds: string[];
+      rows: number[];
+    }[] = [];
+    for (let startU: number = 0; startU < unknowns.length; ++startU) {
+      if (visitedUnknown[startU]) continue;
+      visitedUnknown[startU] = 1;
+      const queue: number[] = [startU];
+      const members: Unknown[] = [unknowns[startU]!];
+      const memberIds: string[] = [unknownIds[startU]!];
+      const rows: number[] = [];
+      for (let head: number = 0; head < queue.length; ++head) {
+        const u: number = queue[head]!;
+        for (const eq of eqsOfUnknown[u]!) {
+          if (visitedEq[eq]) continue;
+          visitedEq[eq] = 1;
+          rows.push(eq);
+          for (const other of unknownsOfEq[eq]!) {
+            if (visitedUnknown[other]) continue;
+            visitedUnknown[other] = 1;
+            queue.push(other);
+            members.push(unknowns[other]!);
+            memberIds.push(unknownIds[other]!);
+          }
+        }
+      }
+      rows.sort((a, b) => a - b);
+      result.push({ members, memberIds, rows });
     }
     return result;
   }
 
   function solve(
     members: readonly Unknown[],
+    memberIds: readonly string[],
     equationsOf: readonly number[],
   ): readonly number[] {
     const start: readonly number[] = members.map(({ min, max, start: value }) =>
       max > min ? (value - min) / (max - min) : 0,
     );
     if (!equationsOf.length) {
-      open.push(...members.map(({ id }) => id));
+      open.push(...memberIds);
       return start;
     }
+    const trial: Map<string, number> = new Map(values);
     const rowsAt: ReadRows = (at) => {
-      const trial: Map<string, number> = new Map(values);
-      for (const [k, unknown] of members.entries())
-        trial.set(unknown.id, valueOf(unknown, at[k]!));
+      for (let k: number = 0; k < members.length; ++k)
+        trial.set(memberIds[k]!, valueOf(members[k]!, at[k]!));
       const rows: number[] = [];
       for (const i of equationsOf) {
         const found = read(i, trial).rows;
         if (!found) return null;
-        rows.push(...found);
+        for (let r: number = 0; r < found.length; ++r) rows.push(found[r]!);
       }
       return rows;
     };
@@ -100,12 +137,13 @@ export function solveUnknowns(
         (at) => rowsAt([at])?.[0] ?? null,
         start[0]!,
         own[0]!,
+        PLACEMENT_ACCURACY * 1e-4,
       );
       if (nearest !== undefined) {
         if (rest.length) {
           const [slopes] = slopesOf(rowsAt, [nearest], [0]);
-          if (!slopes![0]) open.push(members[0]!.id);
-          else others.push({ id: members[0]!.id, values: rest.map((at) => valueOf(members[0]!, at)) });
+          if (!slopes![0]) open.push(memberIds[0]!);
+          else others.push({ id: memberIds[0]!, values: rest.map((at) => valueOf(members[0]!, at)) });
         }
         return [nearest];
       }
@@ -120,8 +158,8 @@ export function solveUnknowns(
     if (rows.some(missing) && space.kept.length < rows.length) {
       const { kept } = space;
       const first = leastRows(
-        (trial) => {
-          const all = rowsAt(trial);
+        (trialAt) => {
+          const all = rowsAt(trialAt);
           return all && kept.map((i) => all[i]!);
         },
         at,
@@ -134,8 +172,8 @@ export function solveUnknowns(
         space = rowSpace(slopesOf(rowsAt, at, rows));
       }
     }
-    for (const [k, { id }] of members.entries())
-      if (!space.decides(k)) open.push(id);
+    for (let k: number = 0; k < members.length; ++k)
+      if (!space.decides(k)) open.push(memberIds[k]!);
     return at;
   }
 }

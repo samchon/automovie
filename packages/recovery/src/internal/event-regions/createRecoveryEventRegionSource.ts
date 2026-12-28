@@ -1,9 +1,11 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieBinary64Dyadic,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryEventRegion,
   IAutoMovieRecoveryEventRegionSource,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import type { IRecoveryEventRegionTriangle } from "./IRecoveryEventRegionTriangle";

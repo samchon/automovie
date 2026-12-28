@@ -3,7 +3,6 @@ import type { IAutoMovieDirections, IAutoMovieInstantReference, IAutoMovieStagin
 
 import { ZERO } from "../../../internal/statement/ZERO";
 import { at } from "../../../internal/statement/at";
-import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
@@ -22,6 +21,7 @@ import { hitAct } from "./hitAct";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { metBy } from "./metBy";
+import { partModel } from "./partModel";
 import { propAct } from "./propAct";
 import { strideWay } from "./strideWay";
 
@@ -41,7 +41,7 @@ export function golfCases(): readonly IStagedCase[] {
 function drive(): IStagedCase {
   return companyCase("sport-golf-drive", {
     seconds: 4.6, persons: [{ id: "a", moves: true }],
-    things: () => [clubOf("driver"), ballAct.ball("golf"), placeModel({ declaration: AutoMovieArchetypeGolfTee.create({ location: here(), id: "tee", height: TEE, density: 600 }, 1), at: v(BALL.x, 0, BALL.z), fixed: true })],
+    things: () => [clubOf("driver"), ballAct.ball("golf"), placeModel({ declaration: partModel("tee", AutoMovieArchetypeGolfTee.part({ height: TEE, densityKgPerM3: 600 })), at: v(BALL.x, 0, BALL.z), fixed: true })],
     does: () => [
       ...stands(BALL),
       ...hitAct.hits({
@@ -109,10 +109,10 @@ function held(face: IAutoMovieVector3, shaft: IAutoMovieVector3) {
 }
 
 function clubOf(kind: "driver" | "putter"): IPlacedModel {
-  const sizes = { location: here(), id: "club", shaftDiameter: 0.013, gripLength: 0.2667, gripDiameter: 2 * HANDLE } as const;
-  return inHand.loose(kind === "driver"
-      ? AutoMovieArchetypeGolfClub.create({ ...sizes, kind, headDensity: 2, length: 1.12, mass: 0.29, headHeight: 0.06, headWidth: 0.11, headDepth: 0.1 }, 1)
-      : AutoMovieArchetypeGolfClub.create({ ...sizes, kind, headDensity: 4.6, length: 0.86, mass: 0.5, headHeight: 0.03, headWidth: 0.1, headDepth: 0.025 }, 1));
+  const sizes = { shaftDiameter: 0.013, gripLength: 0.2667, gripDiameter: 2 * HANDLE } as const;
+  return inHand.loose(partModel("club", kind === "driver"
+      ? AutoMovieArchetypeGolfClub.part({ ...sizes, kind, length: 1.12, massKg: 0.29, headHeight: 0.06, headWidth: 0.11, headDepth: 0.1 })
+      : AutoMovieArchetypeGolfClub.part({ ...sizes, kind, length: 0.86, massKg: 0.5, headHeight: 0.03, headWidth: 0.1, headDepth: 0.025 })));
 }
 
 /** The sole of the club may brush the grass, and the ball bounces on it. */

@@ -50,17 +50,19 @@ for (const scale of [0.8, 1, 1.15])
         `the tongue leaves the lining at ${tongue.slice(i, i + 3).map((v) => 1000 * v)}`,
       );
     // The visible outer faces of the incisors and canines and of their gums.
-    for (const tooth of mouth.teeth.filter(({ name }) => /incisor|canine/iu.test(name))) {
+    const depth = AutoMovieGeometryLoftAssembly.prepareDistance(sketch);
+    const left: string[] = mouth.teeth.filter(({ name }) => /incisor|canine/iu.test(name)).flatMap((tooth) => {
       const reach: number = tooth.crown.depth / 2 + 1;
-      for (const rise of [-1, 0, 0.5 * tooth.crown.height]) {
-        const [x, y, z] = [0, 1, 2].map((k) => tooth.neck[k]! + reach * tooth.out[k]! + rise * tooth.axis[k]!);
-        assert.ok(inside(x!, y! + nudge, z! + nudge), `${tooth.name} leaves the lining ${rise} mm from its neck`);
-      }
-    }
+      return [-1, 0, 0.5 * tooth.crown.height].flatMap((rise) => {
+        const [x, y, z] = [0, 1, 2].map((k) => tooth.neck[k]! + reach * tooth.out[k]! + rise * tooth.axis[k]!) as AutoMovieVector3Tuple;
+        return inside(x, y + nudge, z + nudge) ? [] : [`${tooth.name} ${rise} mm from its neck by ${depth([x, y, z]).toFixed(2)} mm`];
+      });
+    });
+    assert.deepEqual(left, [], "teeth leave the lining");
   });
 
 
-test.each([0, 6])("the canine cut owns both wall points and its neighbours face out with %i mm sweep", (sweep) => {
+test.each([0, 6.5])("the canine cut owns both wall points and its neighbours face out with %s mm sweep", (sweep) => {
   const mouth = createHumanSkinTubeFace().mouth;
   const x = [105, 102, 96, 89, 82, 75, 68];
   const z = [3, 9, 16, 19, 22, 25, 28];
@@ -81,16 +83,17 @@ test.each([0, 6])("the canine cut owns both wall points and its neighbours face 
   const quarter = rows[cut]!.length / 4;
   for (const sign of [-1, 1]) {
     const column = sign < 0 ? quarter : 3 * quarter;
-    assert.deepEqual(rows[cut - 1]![column], [89, 1508.5, sign * 26]);
+    // Between the jaws the wall lies in the middle of both, 7 mm outside the upper necks and 6 outside the lower.
+    assert.deepEqual(rows[cut - 1]![column], [89, 1508.5, sign * 25.5]);
     const canine = rows[cut]![column]!;
-    if (sweep === 0) assert.deepEqual(canine, [96, 1508.5, sign * 23]);
+    if (sweep === 0) assert.deepEqual(canine, [96, 1508.5, sign * 22.5]);
     else {
-      // The gum pushes the wall 2 mm past the declared 21 mm half
-      // width. At 6 mm sweep the wall recedes past the premolar
+      // The gum pushes the wall 1.5 mm past the declared 21 mm half
+      // width. At 6.5 mm sweep the wall recedes past the premolar
       // while the point at the declared width still lies ahead.
-      assert.deepEqual(canine.slice(1), [1508.5, sign * 23]);
+      assert.deepEqual(canine.slice(1), [1508.5, sign * 22.5]);
       assert.equal(rows[cut]![0]![0], 96);
-      const recession: number = sweep * (23 * 23) / (21 * 21);
+      const recession: number = sweep * (22.5 * 22.5) / (21 * 21);
       assert.ok(Math.abs(canine[0] - (96 - recession)) < 1e-12);
       assert.ok(canine[0] < 89 && 96 - sweep > 89);
     }

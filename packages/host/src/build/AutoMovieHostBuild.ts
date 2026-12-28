@@ -10,6 +10,12 @@ export namespace AutoMovieHostBuild {
 
     /** The production's Vite instance. */
     vite: unknown;
+
+    /**
+     * Stops the build before the bundle takes its place. Vite ends its own pass
+     * first, and the former bundle stays.
+     */
+    signal?: AbortSignal;
   }
 
   /** A Vite plugin that writes positions into the production's sources. */

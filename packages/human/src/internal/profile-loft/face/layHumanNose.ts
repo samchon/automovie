@@ -45,7 +45,7 @@ const NOSTRIL = {
   length: [10.8 / 37.2, (12 + 12.1) / (2 * 40.7)],
   breadth: [6 / 37.2, 6.6 / 40.7],
   angle: 33,
-  ahead: 0.28,
+  ahead: 0.325,
 } as const;
 /** Lay the frame of one person's nose by its landmarks on the midline and its own measures. */
 export function layHumanNose(
@@ -88,22 +88,24 @@ export function layHumanNose(
   // The drop is fuller at the back. After rotation neither pair of
   // supports is necessarily symmetric about the intersection of its axes.
   // Each edge is straight between samples, so its extrema are at the ends.
+  const reach = ([x, y]: AutoMovieVector2Tuple, length: number, breadth: number): AutoMovieVector2Tuple => {
+    const major: number = length / 2 * x;
+    const minor: number = breadth / 2 * y;
+    return [major * along + minor * across, minor * along - major * across];
+  };
   const limits = (length: number, breadth: number) => {
-    let rear: number = 0;
-    let front: number = 0;
-    let inner: number = 0;
-    let outer: number = 0;
-    for (const [x, y] of HUMAN_NOSTRIL_DROP) {
-      const major: number = length / 2 * x;
-      const minor: number = breadth / 2 * y;
-      const at: number = major * along + minor * across;
-      const aside: number = minor * along - major * across;
-      rear = Math.min(rear, at);
-      front = Math.max(front, at);
-      inner = Math.min(inner, aside);
-      outer = Math.max(outer, aside);
+    const least: [number, number] = [0, 0];
+    const most: [number, number] = [0, 0];
+    // The points of the drop at both ends of each way, forward and across.
+    const ends: [low: AutoMovieVector2Tuple, high: AutoMovieVector2Tuple][] = [[[0, 0], [0, 0]], [[0, 0], [0, 0]]];
+    for (const point of HUMAN_NOSTRIL_DROP) {
+      const at: AutoMovieVector2Tuple = reach(point, length, breadth);
+      for (const way of [0, 1] as const) {
+        if (at[way] < least[way]) [least[way], ends[way]![0]] = [at[way], point];
+        if (at[way] > most[way]) [most[way], ends[way]![1]] = [at[way], point];
+      }
     }
-    return { rear, front, inner, outer };
+    return { rear: least[0], front: most[0], inner: least[1], outer: most[1], ends };
   };
   const septum: number = width * COLUMELLA[own] / 2;
   const wing: number = width * (0.5 - BLADE[own]);
@@ -117,26 +119,32 @@ export function layHumanNose(
     room / (model.front - model.rear),
     (wing - septum) / (model.outer - model.inner),
   );
-  // When just one axis was measured, keep it fixed. The projected spans
-  // are convex in the remaining axis, so a feasible interval containing
-  // zero has a single upper endpoint. Never shorten a stated diameter.
+  // When just one axis was measured, keep it fixed. Each span is the
+  // distance between two points of the drop, linear in the remaining
+  // axis, until another point overtakes one of them. Between its two present
+  // ends a span is never longer than the whole one, so the axis at which
+  // these fit is never too short. It is the last one once the ends stay.
   if ((nostrilLength === undefined) !== (nostrilBreadth === undefined)) {
-    const clearance = (scale: number): number => {
-      const { rear, front, inner, outer } = limits(
-        nostrilLength ?? NOSTRIL.length[own] * scale,
-        nostrilBreadth ?? NOSTRIL.breadth[own] * scale,
+    const grown: AutoMovieVector2Tuple = [
+      nostrilLength === undefined ? NOSTRIL.length[own] : 0, nostrilBreadth === undefined ? NOSTRIL.breadth[own] : 0,
+    ];
+    let fits: number = size;
+    for (let turn: number = 0; turn < HUMAN_NOSTRIL_DROP.length; ++turn) {
+      const { rear, front, inner, outer, ends } = limits(
+        nostrilLength ?? NOSTRIL.length[own] * fits,
+        nostrilBreadth ?? NOSTRIL.breadth[own] * fits,
       );
-      return Math.min(room - (front - rear), wing - septum - (outer - inner));
-    };
-    // A measured axis can exhaust the available room before the missing
-    // one grows at all. The resulting zero-clearance plateau must end
-    // at its last fitting section, not a collapsed opening at zero.
-    if (clearance(size) < -rounding && clearance(0) >= -rounding) {
-      const fits = AutoMovieGeometryMath.bracketedBisection(
-        (scale) => clearance(scale) >= -rounding,
-        0, size, SEEN, "lower",
-      );
-      if (fits > 0) size = fits;
+      const next: number = Math.min(...([[front - rear, room], [outer - inner, wing - septum]] as const).map(([span, free], way) => {
+        const over: number = span - free - rounding;
+        const [low, high] = ends[way]!;
+        return over > 0 ? fits - over / (reach(high, ...grown)[way]! - reach(low, ...grown)[way]!) : fits;
+      }));
+      if (!(next > 0 && next < fits)) {
+        // A measured axis that leaves the other one no room at all keeps the diameter of the population.
+        if (next > 0) size = fits;
+        break;
+      }
+      fits = next;
     }
   }
   const [length, breadth]: [number, number] = [
@@ -201,8 +209,12 @@ const SILL: number = 0.05;
 /**
  * An opening that the person does not state is at most so long from end to end, a share of that way, so that a broad and flat nose keeps
  * the wall between the nostril and the front of its tip. A stated one stays as stated.
+ *
+ * Derived: from the sill on, the columella and the lobule before it stand as 1.5 to 1 on a nose seen from below, so the opening ends at 0.6 of the way.
+ *
+ * @reference PMID 12560683, the basal view of the nose
  */
-const ROOM: number = 0.485;
+const ROOM: number = 0.55;
 /**
  * Degrees by which the opening rises forward. The angle of the lip is read to the columella, and the opening beside it lies flatter, or
  * one would look into it from the front. ESTIMATE: 12 degrees lies within the published 1 to 19 degrees range of nostril-axis surveys

@@ -4,6 +4,8 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { APPLIANCE_BANDS } from "../../../internal/cabinet-and-appliance/APPLIANCE_BANDS";
@@ -14,6 +16,7 @@ import { REFRIGERATOR_COLORS } from "../../../internal/cabinet-and-appliance/REF
 import { createRefrigeratorArchetype } from "../../../internal/cabinet-and-appliance/createRefrigeratorArchetype";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
+import { declareRefrigeratorPart } from "../../../internal/part-templates/interior/declareRefrigeratorPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A fridge with a freezer, each behind a door with a handle. */
@@ -129,7 +132,7 @@ export namespace AutoMovieArchetypeRefrigerator {
 
     /**
      * Density of the insulated walls and doors as a whole, kilograms per cubic metre.
-     * It follows {@link wall} where the author states none.
+     * An estimate for the wall of {@link BUILD}: state it with another wall.
      * The three densities divide the stated mass among the parts.
      */
     density: number;
@@ -173,4 +176,31 @@ export namespace AutoMovieArchetypeRefrigerator {
 
   /** The colors where the author states none; all of them are authored. */
   export const COLORS: Readonly<Record<Colored, string>> = REFRIGERATOR_COLORS;
+
+  /**
+   * What a fridge-freezer part is made to: any size over the middle of its band in {@link BANDS}.
+   */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<Dimension, "mass">, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** Its mass when empty, kilograms. */
+    readonly mass?: number;
+
+    /** What differs from {@link BUILD}. */
+    readonly build?: Readonly<
+      Partial<Omit<IBuild, "density" | "glassDensity" | "handleDensity">>
+    >;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a fridge-freezer as a part whose controls, ports and sites carry the names of
+   * {@link Affordance}. Its `base` port is on the floor in the middle of its back edge.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareRefrigeratorPart(params);
+  }
 }

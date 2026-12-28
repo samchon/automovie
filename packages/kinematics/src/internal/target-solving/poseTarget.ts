@@ -26,6 +26,7 @@ import type { IStartOf } from "./IStartOf";
 import type { ITarget } from "./ITarget";
 import { approachOf } from "./approachOf";
 import { isGoalMet } from "./isGoalMet";
+import { lastPosture } from "./lastPosture";
 import { nearTarget } from "./nearTarget";
 import { overTarget } from "./overTarget";
 import { partLeaders } from "./partLeaders";
@@ -47,7 +48,9 @@ import { wishesAt } from "./wishesAt";
  * Such a root begins at what is wished of it, because the mass has only come near its place and knows no turn.
  * What no wish names stays as it is, and the root goes on from there only as far as the joints alone cannot
  * meet everything. So a body that crouches bends its hips and does not lie back to spare them.
- * Joints that miss a statement have folded for nothing, so the open root then begins where they began.
+ * Joints that miss a statement have folded for nothing, so the open root then begins where they began. Where they
+ * meet all of them and only the balance or another limit is missed, the pose is right but for what the root alone
+ * can give, and it goes on from there as well.
  *
  * What is added to a freedom that the solve began at its rest or at a wished value is not in the
  * answer. So the answer is solved once more with it on top, and without a pull to the rest. The rows
@@ -112,6 +115,13 @@ export function poseTarget(
     ? "given"
     : ((freedom === "root" ? undefined : preferred.get(body)?.get(freedom)?.from) ?? "rest"));
   const known: IStated = (body, freedom) => starts(body, freedom) !== "rest";
+  const stood: ReturnType<typeof lastPosture> = lastPosture(
+    second,
+    open,
+    (body, coordinate) => known(body, coordinate) || wishes.value(body, coordinate) !== null,
+    [...earlier, ...solved],
+    (body, coordinate, at) => sumAdded(added, body, at, "left")?.values[coordinate] ?? 0,
+  );
   // The start of these comes from the movement as it is played, so what is added there is in it.
   const carried: IStated = (body, freedom) =>
     freedom === "root" ||
@@ -252,7 +262,7 @@ export function poseTarget(
       ...(missed === null
         ? { repeats: (part, near, solids, kept) => repeatAnswer(
             timed, { pieces, part, second, near, starts, solids, kept }, answered, prepared.sameCosts,
-          ) }
+          ), stood }
         : { guess: missed.pose }),
     });
     return found.success
@@ -307,9 +317,8 @@ export function poseTarget(
   );
   if (!answer.success) return answer;
   if (isStanding) {
-    const { near }: ICounted = answer.value;
-    answer =
-      isMissed(answer.value.knot, standingNeeded, true) ? solve(free, null) : solveOn(free, `${unit}/root`, answer.value.knot.pose);
+    const { knot, near }: ICounted = answer.value;
+    answer = isMissed(knot, standingNeeded) ? solve(free, null) : solveOn(free, `${unit}/root`, knot.pose);
     if (!answer.success) return answer;
     answer = { success: true, value: { ...answer.value, near } };
   }
@@ -821,12 +830,10 @@ function turnAlong(
 function isMissed(
   { parts }: ISolvedKnot,
   statements: readonly number[],
-  includeLimits: boolean = false,
 ): boolean {
   return parts.some(({ answers }) =>
     answers.some(
-      ({ statement, outcome }) =>
-        ((includeLimits && statement < 0) || statements.includes(statement)) && outcome.type !== "met",
+      ({ statement, outcome }) => statements.includes(statement) && outcome.type !== "met",
     ),
   );
 }

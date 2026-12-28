@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieVector3Tuple, IAutoMovieCubicBezierCurve64, IAutoMovieMeshPlaneContour } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieCubicBezierCurve64,
+} from "@automovie/interface";
+import type { IAutoMovieMeshPlaneContour } from "../contracts";
 
 import { findRecoverySavedArcs } from "./findRecoverySavedArcs";
 

@@ -23,7 +23,6 @@ import { findClipLink } from "./findClipLink";
 import { findClipNeighbours } from "./findClipNeighbours";
 import { findRigEnd } from "./findRigEnd";
 import { fixRigSite } from "./fixRigSite";
-import { joinClipNumbers } from "./joinClipNumbers";
 import { listRigChain } from "./listRigChain";
 import { measureClipRate } from "./measureClipRate";
 import { measureRigChain } from "./measureRigChain";
@@ -109,15 +108,24 @@ export function carryClipEnds(
     );
     const kept: readonly number[] = reduceClipKeys(firm, (one, other, at) => {
       const start: number = frames[one]!.time;
-      const place: Float64Array = joinClipNumbers(
-        rows[one]!,
-        rates[one]!,
-        rows[other]!,
-        rates[other]!,
-        frames[other]!.time - start,
-        frames[at]!.time - start,
-      );
-      return V.distance(vectorAt(place, 0), vectorAt(rows[at]!, 0)) / tolerance.distance;
+      const seconds: number = frames[other]!.time - start;
+      const elapsed: number = frames[at]!.time - start;
+      const f = rows[one]!;
+      const fr = rates[one]!;
+      const t = rows[other]!;
+      const tr = rates[other]!;
+      const target = rows[at]!;
+      const u: number = seconds === 0 ? 0 : elapsed / seconds;
+      const u2: number = u * u;
+      const u3: number = u2 * u;
+      const h00: number = 2 * u3 - 3 * u2 + 1;
+      const h10: number = (u3 - 2 * u2 + u) * seconds;
+      const h01: number = -2 * u3 + 3 * u2;
+      const h11: number = (u3 - u2) * seconds;
+      const dx: number = h00 * f[0]! + h10 * fr[0]! + h01 * t[0]! + h11 * tr[0]! - target[0]!;
+      const dy: number = h00 * f[1]! + h10 * fr[1]! + h01 * t[1]! + h11 * tr[1]! - target[1]!;
+      const dz: number = h00 * f[2]! + h10 * fr[2]! + h01 * t[2]! + h11 * tr[2]! - target[2]!;
+      return Math.sqrt(dx * dx + dy * dy + dz * dz) / tolerance.distance;
     });
     return [
       {

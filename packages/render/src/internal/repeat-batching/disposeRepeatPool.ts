@@ -11,6 +11,8 @@ export function disposeRepeatPool(
   if (pool === undefined) return;
   REPEAT_POOLS.delete(renderer);
   for (const batch of pool.batches) batch.dispose();
+  pool.batches.length = 0;
+  pool.states.length = 0;
   pool.geometry.dispose();
   pool.material.dispose();
 }

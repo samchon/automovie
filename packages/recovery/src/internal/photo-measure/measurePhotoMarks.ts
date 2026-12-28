@@ -1,10 +1,12 @@
 import type {
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryPhotoMeasurement,
   IAutoMovieRecoveryPhotoSubject,
   IAutoMovieRecoveryPhotoView,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import type { IPhotoMarks } from "../../photo/IPhotoMarks";
 import { measurePhotoSubject } from "./measurePhotoSubject";

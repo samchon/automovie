@@ -2,10 +2,13 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareStartingBlockPart } from "../../../internal/sport-parts/declareStartingBlockPart";
 import { STARTING_BLOCK_MODELS } from "../../../internal/track-apparatus/STARTING_BLOCK_MODELS";
 import { STARTING_BLOCK_REFERENCE } from "../../../internal/track-apparatus/STARTING_BLOCK_REFERENCE";
 import { STARTING_BLOCK_UNITS } from "../../../internal/track-apparatus/STARTING_BLOCK_UNITS";
@@ -186,4 +189,43 @@ export namespace AutoMovieArchetypeStartingBlock {
       "PBS15-02-W": true,
     }),
   } as const;
+
+  /** A block that is one part, each size as {@link Dimension} describes it. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** The block whose sizes are taken where none is stated; `PBS-01` when absent. */
+    readonly model?: Exclude<Model, "specimen">;
+
+    /** The foot that the front plate is set for; the right one when absent. */
+    readonly frontFoot?: "left" | "right";
+
+    /**
+     * How many pins the rail stands on; 5 when absent, an estimated count.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    readonly spikes?: number;
+
+    /** The whole block, kilograms; that of its model when absent. */
+    readonly massKg?: PartMeasure;
+
+    /** Colors in place of the authored ones, by part, as `#rrggbb`. */
+    readonly colors?: Readonly<
+      Partial<Record<"rail" | "fitting" | "plate" | "cover", string>>
+    >;
+  }
+
+  /**
+   * Declare a starting block as one part that lies back along `-Z` from `base`, the middle of
+   * the front end of its rail on the track, as {@link create} describes it.
+   *
+   * The sites are `front` and `rear`, the plates that the soles press. The controls `frontSlide`
+   * and `rearSlide` move a plate with its clamp along the rail, metres forward from its setting.
+   *
+   * @param params The block and any size in place of its model's or of {@link REFERENCE}.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareStartingBlockPart(params);
+  }
 }

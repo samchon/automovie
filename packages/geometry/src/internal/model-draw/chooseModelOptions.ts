@@ -29,13 +29,35 @@ export function chooseModelOptions(
   unavailable: Set<string>,
 ): Map<string, { name: string; option: Option }> {
   type Axis = [string, Choice];
+  type Spec = NonNullable<Draw["bands"]>[string];
+  type Limit = NonNullable<Draw["limits"]>[string];
+  interface IKeyDelta {
+    readonly keyIndex: number;
+    readonly hasFixed: boolean;
+    readonly fixed: number | undefined;
+    readonly hasFigure: boolean;
+    readonly figure: number | undefined;
+    readonly hasLimit: boolean;
+    readonly limit: Limit | undefined;
+    readonly hasBand: boolean;
+    readonly band: Spec | undefined;
+    readonly hasLaw: boolean;
+    readonly narrow: IAutoMovieModelBand | undefined;
+  }
+  interface IPreparedOption {
+    readonly childAxes: readonly Axis[];
+    readonly deltas: readonly IKeyDelta[];
+  }
   const chosen: Map<string, { name: string; option: Option }> = new Map();
   /** The chosen options that later axes have to fit, and the candidate under trial. */
-  const selected: Map<string, { name: string; option: Option }> = new Map();
+  const selectedAxes: Set<string> = new Set();
   const pending: Axis[] = axes(draw.choices);
   const local: Set<string> = new Set();
   const variable: Set<string> = new Set();
   const conflicts: Set<string | undefined> = new Set();
+  const choiceOptionNames: Map<Choice, readonly string[]> = new Map();
+  const rawOptionAxes: Map<Option, readonly Axis[]> = new Map();
+  const seenOptions: Set<Option> = new Set();
   /** Whether a stated size may leave the bands and figures of the options under trial. */
   let loose: boolean = false;
   collect(pending);
@@ -44,9 +66,30 @@ export function chooseModelOptions(
   const keys: string[] = Object.keys(draw.units).filter((key: string) => variable.has(key)).sort(
     compareCodeUnits,
   );
+  const keyIndexByName: Map<string, number> = new Map(
+    keys.map((key, index) => [key, index]),
+  );
+  const baseFixed: (number | undefined)[] = keys.map((key) =>
+    Object.hasOwn(draw.fixed ?? {}, key) ? draw.fixed?.[key] : undefined,
+  );
+  const baseSpec: (Spec | undefined)[] = keys.map((key) =>
+    Object.hasOwn(draw.bands ?? {}, key) ? draw.bands?.[key] : undefined,
+  );
+  const baseLimit: (Limit | undefined)[] = keys.map((key) =>
+    Object.hasOwn(draw.limits ?? {}, key) ? draw.limits?.[key] : undefined,
+  );
+  const baseLaw: boolean[] = keys.map((key) =>
+    Object.hasOwn(draw.laws ?? {}, key),
+  );
+  const baseWearer: boolean[] = keys.map((key) =>
+    Object.hasOwn(draw.wearer ?? {}, key),
+  );
+  const keyLocal: boolean[] = keys.map((key) => local.has(key));
+  const preparedOptions: Map<Option, IPreparedOption> = new Map();
+  const keyOps: IKeyDelta[][] = keys.map(() => []);
   while (pending.length) {
     const [axis, choice] = pending.shift()!;
-    const names: string[] = Object.keys(choice.options).sort(compareCodeUnits);
+    const names: readonly string[] = optionNamesOf(choice);
     if (chosen.has(axis) || !names.length) {
       // Two axes of one name leave the first, and one without options has none to draw.
       block(choice);
@@ -73,7 +116,7 @@ export function chooseModelOptions(
     if (name !== undefined && !Object.hasOwn(choice.options, name)) {
       errors.push({ ...familyFinding("model.draw", "range", ["choices", axis, "value"], name,
         `Unknown option on ${axis}`, `Choose one of ${names.join(", ")}.`),
-        feasible: { kind: "alternatives", values: names } });
+        feasible: { kind: "alternatives", values: [...names] } });
       name = undefined;
     }
     let fits: boolean = true;
@@ -87,7 +130,7 @@ export function chooseModelOptions(
       // option of this axis merely because it follows in sorted order.
       const rest = pending.filter(([, sibling]) =>
         sibling.value === undefined
-          ? Object.keys(sibling.options).length > 0
+          ? optionNamesOf(sibling).length > 0
           : Object.hasOwn(sibling.options, sibling.value),
       );
       for (loose of [false, true]) {
@@ -97,7 +140,6 @@ export function chooseModelOptions(
         for (const candidate of names) {
           const reason = check(
             axis,
-            candidate,
             choice.options[candidate]!,
             rest,
           );
@@ -131,11 +173,80 @@ export function chooseModelOptions(
     }
     const option = choice.options[name]!;
     chosen.set(axis, { name, option });
+    const prepared: IPreparedOption = prepareOption(option);
     // The conflict of an option that fits nothing is told, and does not disqualify others.
-    if (fits) selected.set(axis, { name, option });
-    pending.unshift(...axes(option.choices));
+    if (fits) {
+      selectedAxes.add(axis);
+      for (const delta of prepared.deltas) keyOps[delta.keyIndex]!.push(delta);
+    }
+    pending.unshift(...prepared.childAxes);
   }
   return chosen;
+
+  function optionNamesOf(choice: Choice): readonly string[] {
+    let names: readonly string[] | undefined = choiceOptionNames.get(choice);
+    if (names === undefined) {
+      names = Object.keys(choice.options).sort(compareCodeUnits);
+      choiceOptionNames.set(choice, names);
+    }
+    return names;
+  }
+
+  function childAxesOf(option: Option): readonly Axis[] {
+    let list: readonly Axis[] | undefined = rawOptionAxes.get(option);
+    if (list === undefined) {
+      list = axes(option.choices);
+      rawOptionAxes.set(option, list);
+    }
+    return list;
+  }
+
+  function prepareOption(option: Option): IPreparedOption {
+    const existing: IPreparedOption | undefined = preparedOptions.get(option);
+    if (existing !== undefined) return existing;
+    const childAxes: readonly Axis[] = childAxesOf(option);
+    const fixedRec = option.fixed;
+    const figureRec = option.figures;
+    const limitRec = option.limits;
+    const bandRec = option.bands;
+    const lawRec = option.laws;
+    const narrowRec = option.narrows;
+    const touched: Set<number> = new Set();
+    for (const group of [fixedRec, figureRec, limitRec, bandRec, lawRec, narrowRec]) {
+      if (!group) continue;
+      for (const key of Object.keys(group)) {
+        const idx: number | undefined = keyIndexByName.get(key);
+        if (idx !== undefined) touched.add(idx);
+      }
+    }
+    const deltas: IKeyDelta[] = [];
+    for (const idx of touched) {
+      const key: string = keys[idx]!;
+      const hasFixed: boolean = fixedRec !== undefined && Object.hasOwn(fixedRec, key);
+      const hasFigure: boolean = figureRec !== undefined && Object.hasOwn(figureRec, key);
+      const hasLimit: boolean = limitRec !== undefined && Object.hasOwn(limitRec, key);
+      const hasBand: boolean = bandRec !== undefined && Object.hasOwn(bandRec, key);
+      const hasLaw: boolean = lawRec !== undefined && Object.hasOwn(lawRec, key);
+      const narrow: IAutoMovieModelBand | undefined =
+        narrowRec !== undefined && Object.hasOwn(narrowRec, key) ? narrowRec[key] : undefined;
+      deltas.push({
+        keyIndex: idx,
+        hasFixed,
+        fixed: hasFixed ? fixedRec![key] : undefined,
+        hasFigure,
+        figure: hasFigure ? figureRec![key] : undefined,
+        hasLimit,
+        limit: hasLimit ? limitRec![key] : undefined,
+        hasBand,
+        band: hasBand ? bandRec![key] : undefined,
+        hasLaw,
+        narrow,
+      });
+    }
+    const prepared: IPreparedOption = { childAxes, deltas };
+    preparedOptions.set(option, prepared);
+    return prepared;
+  }
 
   function block(choice: Choice): void {
     for (const option of Object.values(choice.options)) {
@@ -154,26 +265,29 @@ export function chooseModelOptions(
     );
   }
 
-  function collect(rows: Axis[], conditional: boolean = false): void {
-    for (const [, choice] of rows) for (
-      const [name, option] of
-      Object.entries(choice.options)
-    ) {
+  function collect(rows: readonly Axis[], conditional: boolean = false): void {
+    for (const [, choice] of rows) {
+      const names: readonly string[] = optionNamesOf(choice);
       const varies: boolean = conditional ||
         choice.value === undefined ||
         !Object.hasOwn(choice.options, choice.value);
-      const possible: boolean = varies || choice.value === name;
-      for (
-        const group of
-        [option.limits, option.figures, option.bands, option.laws, option.fixed]
-      )
-        for (const key of Object.keys(group ?? {})) {
-          local.add(key);
-          if (varies) variable.add(key);
-        }
-      if (varies)
-        for (const key of Object.keys(option.narrows ?? {})) variable.add(key);
-      if (possible) collect(axes(option.choices), varies);
+      for (const name of names) {
+        const option: Option = choice.options[name]!;
+        const possible: boolean = varies || choice.value === name;
+        const fresh: boolean = !seenOptions.has(option);
+        if (fresh) seenOptions.add(option);
+        for (
+          const group of
+          [option.limits, option.figures, option.bands, option.laws, option.fixed]
+        )
+          for (const key of Object.keys(group ?? {})) {
+            local.add(key);
+            if (varies) variable.add(key);
+          }
+        if (varies)
+          for (const key of Object.keys(option.narrows ?? {})) variable.add(key);
+        if (possible) collect(childAxesOf(option), varies);
+      }
     }
   }
 
@@ -186,25 +300,36 @@ export function chooseModelOptions(
 
   function check(
     axis: string,
-    name: string,
     option: Option,
-    rest: Axis[],
+    rest: readonly Axis[],
   ): string | null {
-    if (selected.has(axis)) return reject(`repeated choice ${axis}`);
-    selected.set(axis, { name, option });
+    if (selectedAxes.has(axis)) return reject(`repeated choice ${axis}`);
+    const prepared: IPreparedOption = prepareOption(option);
+    selectedAxes.add(axis);
+    for (const delta of prepared.deltas) keyOps[delta.keyIndex]!.push(delta);
     try {
-      const [head, ...tail] = [...axes(option.choices), ...rest];
-      if (!head) return conflict();
-      const [next, choice] = head;
-      const keys: string[] = choice.value === undefined
-        ? Object.keys(choice.options).sort(compareCodeUnits)
+      const { childAxes } = prepared;
+      let head: Axis | undefined;
+      let tail: readonly Axis[];
+      if (childAxes.length > 0) {
+        head = childAxes[0];
+        tail = rest.length > 0
+          ? [...childAxes.slice(1), ...rest]
+          : childAxes.slice(1);
+      } else if (rest.length > 0) {
+        head = rest[0];
+        tail = rest.slice(1);
+      } else return conflict();
+      const [next, choice] = head!;
+      const optionNames: readonly string[] = choice.value === undefined
+        ? optionNamesOf(choice)
         : [choice.value];
       const reasons: Set<string> = new Set();
-      if (!keys.length) return reject(`empty choice ${next}`);
-      for (const key of keys) {
-        if (!Object.hasOwn(choice.options, key))
-          return reject(`unknown ${next} option ${key}`);
-        const reason = check(next, key, choice.options[key]!, tail);
+      if (!optionNames.length) return reject(`empty choice ${next}`);
+      for (const optName of optionNames) {
+        if (!Object.hasOwn(choice.options, optName))
+          return reject(`unknown ${next} option ${optName}`);
+        const reason = check(next, choice.options[optName]!, tail);
         if (!reason) return null;
         reasons.add(reason);
       }
@@ -213,50 +338,45 @@ export function chooseModelOptions(
       if (!(error instanceof RangeError)) throw error;
       return reject(error.message);
     } finally {
-      selected.delete(axis);
+      for (let i: number = prepared.deltas.length - 1; i >= 0; --i)
+        keyOps[prepared.deltas[i]!.keyIndex]!.pop();
+      selectedAxes.delete(axis);
     }
   }
 
   function conflict(): string | null {
-    for (const key of keys) {
-      let fixed: number | undefined = Object.hasOwn(draw.fixed ?? {}, key)
-        ? draw.fixed?.[key]
-        : undefined;
-      let spec = Object.hasOwn(draw.bands ?? {}, key)
-        ? draw.bands?.[key]
-        : undefined;
-      let limit = Object.hasOwn(draw.limits ?? {}, key)
-        ? draw.limits?.[key]
-        : undefined;
-      let law = Object.hasOwn(draw.laws ?? {}, key);
+    for (let k: number = 0; k < keys.length; ++k) {
+      const key: string = keys[k]!;
+      let fixed: number | undefined = baseFixed[k];
+      let spec: Spec | undefined = baseSpec[k];
+      let limit: Limit | undefined = baseLimit[k];
+      let law: boolean = baseLaw[k]!;
       let figure: number | undefined;
       let supplied: boolean = false;
       const narrows: IAutoMovieModelBand[] = [];
-      for (const { option } of selected.values()) {
-        const value = Object.hasOwn(option.fixed ?? {}, key)
-          ? option.fixed?.[key]
-          : undefined;
-        if (value !== undefined) {
-          if (fixed !== undefined && fixed !== value)
+      const ops: readonly IKeyDelta[] = keyOps[k]!;
+      for (let i: number = 0; i < ops.length; ++i) {
+        const op: IKeyDelta = ops[i]!;
+        if (op.hasFixed && op.fixed !== undefined) {
+          if (fixed !== undefined && fixed !== op.fixed)
             return reject(`conflicting values for ${key}`);
-          fixed = value;
+          fixed = op.fixed;
           supplied = true;
         }
-        if (Object.hasOwn(option.figures ?? {}, key)) {
+        if (op.hasFigure) {
           if (figure !== undefined)
             return reject(`multiple figures for ${key}`);
-          figure = option.figures?.[key];
+          figure = op.figure;
         }
-        if (Object.hasOwn(option.limits ?? {}, key)) {
+        if (op.hasLimit) {
           if (limit) return reject(`multiple measurement limits for ${key}`);
-          limit = option.limits?.[key];
+          limit = op.limit;
         }
-        if (Object.hasOwn(option.bands ?? {}, key)) spec = option.bands?.[key];
-        if (Object.hasOwn(option.laws ?? {}, key)) law = true;
-        if (Object.hasOwn(option.narrows ?? {}, key))
-          narrows.push(option.narrows![key]!);
+        if (op.hasBand) spec = op.band;
+        if (op.hasLaw) law = true;
+        if (op.narrow !== undefined) narrows.push(op.narrow);
       }
-      if (Object.hasOwn(draw.wearer ?? {}, key)) {
+      if (baseWearer[k]) {
         if (supplied || spec || law || figure !== undefined || narrows.length)
           return reject(`conflicting wearer source for ${key}`);
         supplied = true;
@@ -312,7 +432,7 @@ export function chooseModelOptions(
         !law &&
         !limit &&
         figure === undefined &&
-        local.has(key)
+        keyLocal[k]
       )
         return reject(`inactive ${key}`);
     }

@@ -18,8 +18,8 @@ export const RENDER_COMMAND: IHostCommand = {
     "--subject may be omitted when the module offers one subject. --passes draws control channels beside the film at every frame. A draft takes the inspection keys of the request grammar.",
     ...PAGE_NOTES,
   ],
-  async run({ root, args }: IHostCommandContext): Promise<number> {
+  async run({ root, args, signal }: IHostCommandContext): Promise<number> {
     const { runRenderCommand } = await import("./runRenderCommand");
-    return runRenderCommand({ root, args, env: process.env });
+    return runRenderCommand({ root, args, env: process.env, signal });
   },
 };

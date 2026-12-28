@@ -9,27 +9,44 @@ import type { IAutoMovieResolvedStaging } from "@automovie/interface";
 export function clockWay(
   staging: IAutoMovieResolvedStaging,
   statement: number,
+  prepared?: clockWay.IMomentOrder,
 ): IWayClock {
   const { from, to } = staging.statements[statement]!;
-  const { earlier, later }: IMomentOrder = orderMoments(staging);
-  const untilFrom: ReadonlySet<number> = reach(later, from);
-  const untilTo: ReadonlySet<number> = reach(later, to);
-  const sinceFrom: ReadonlySet<number> = reach(earlier, from);
-  const sinceTo: ReadonlySet<number> = reach(earlier, to);
+  const { earlier, later }: clockWay.IMomentOrder = prepared ?? orderMoments(staging);
+  const count: number = staging.moments.length;
+  const untilFrom: Uint8Array = reachMask(later, count, from);
+  const untilTo: Uint8Array = reachMask(later, count, to);
+  const sinceFrom: Uint8Array = reachMask(earlier, count, from);
+  const sinceTo: Uint8Array = reachMask(earlier, count, to);
+  const seconds: Float64Array = new Float64Array(count);
+  for (let moment: number = 0; moment < count; ++moment) {
+    if (untilFrom[moment] === 1) seconds[moment] = sinceFrom[moment] === 1 ? 0 : -1;
+    else seconds[moment] = untilTo[moment] === 1 && sinceTo[moment] === 1 ? 1 : 2;
+  }
+  const active: number[] = [];
+  for (let number: number = 0; number < staging.statements.length; ++number) {
+    const one = staging.statements[number]!;
+    const { type } = one.statement;
+    if (type !== "relation" && type !== "goal" && type !== "path") continue;
+    if (untilFrom[one.from] === 1 && sinceTo[one.to] === 1) active.push(number);
+  }
   return {
-    seconds: Float64Array.from(staging.moments, (_, moment) => {
-      if (untilFrom.has(moment)) return sinceFrom.has(moment) ? 0 : -1;
-      return untilTo.has(moment) && sinceTo.has(moment) ? 1 : 2;
-    }),
-    active: Int32Array.from(
-      staging.statements.flatMap((one, number): readonly number[] => {
-        const { type } = one.statement;
-        if (type !== "relation" && type !== "goal" && type !== "path")
-          return [];
-        return untilFrom.has(one.from) && sinceTo.has(one.to) ? [number] : [];
-      }),
-    ),
+    seconds,
+    active: Int32Array.from(active),
   };
+}
+
+export namespace clockWay {
+  /** For each moment those that are not before it and those that are not behind it, each at least through others. */
+  export interface IMomentOrder {
+    readonly earlier: readonly (readonly number[])[];
+    readonly later: readonly (readonly number[])[];
+  }
+
+  /** Prepare the declaration-only moment order once for reuse across ways of the same staging. */
+  export function prepare(staging: IAutoMovieResolvedStaging): IMomentOrder {
+    return orderMoments(staging);
+  }
 }
 
 /** A clock that runs from 0 to 1 while one way is passed. */
@@ -44,23 +61,16 @@ interface IWayClock {
   readonly active: Int32Array;
 }
 
-/** For each moment those that are not before it and those that are not behind it, each at least through others. */
-interface IMomentOrder {
-  readonly earlier: readonly (readonly number[])[];
-  readonly later: readonly (readonly number[])[];
-}
-
 /** Join the moments whose order the declaration tells. Those with a stated second stand in one row, neighbour by neighbour. */
 function orderMoments(
   { moments, durations }: IAutoMovieResolvedStaging,
-): IMomentOrder {
-  const [earlier, later]: readonly number[][][] = [
-    moments.map(() => []),
-    moments.map(() => []),
-  ];
+): clockWay.IMomentOrder {
+  const count: number = moments.length;
+  const earlier: number[][] = Array.from({ length: count }, (): number[] => []);
+  const later: number[][] = Array.from({ length: count }, (): number[] => []);
   const order = (first: number, second: number): void => {
-    earlier![first]!.push(second);
-    later![second]!.push(first);
+    earlier[first]!.push(second);
+    later[second]!.push(first);
   };
   const stated: (readonly [moment: number, second: number])[] = [];
   // Moment 0 begins the staging and moment 1 ends it.
@@ -85,6 +95,25 @@ function orderMoments(
   let pending = moments.flatMap(({ between }, moment) =>
     between ? [{ ...between, moment }] : [],
   );
+  const marks: Int32Array = new Int32Array(count);
+  const queue: number[] = [];
+  let stamp: number = 0;
+  const canReach = (start: number, target: number): boolean => {
+    if (start === target || start === 0 || target === 1) return true;
+    ++stamp;
+    marks[start] = stamp;
+    queue.length = 0;
+    queue.push(start);
+    for (let head: number = 0; head < queue.length; ++head) {
+      for (const next of earlier[queue[head]!]!) {
+        if (next === target) return true;
+        if (marks[next] === stamp) continue;
+        marks[next] = stamp;
+        queue.push(next);
+      }
+    }
+    return false;
+  };
   while (pending.length) {
     const before = pending.length;
     pending = pending.filter(({ moment, from, to, share }) => {
@@ -92,10 +121,10 @@ function orderMoments(
         const same = share === 0 ? from : to;
         order(same, moment);
         order(moment, same);
-      } else if (reach(earlier!, from).has(to)) {
+      } else if (canReach(from, to)) {
         order(from, moment);
         order(moment, to);
-      } else if (reach(earlier!, to).has(from)) {
+      } else if (canReach(to, from)) {
         order(to, moment);
         order(moment, from);
       } else return true;
@@ -103,17 +132,24 @@ function orderMoments(
     });
     if (pending.length === before) break;
   }
-  return { earlier: earlier!, later: later! };
+  return { earlier, later };
 }
 
-/** All moments that a chain of neighbours leads to, the first one included. */
-function reach(
+/** Mask of all moments that a chain of neighbours leads to, the first one included. */
+function reachMask(
   neighbours: readonly (readonly number[])[],
+  count: number,
   first: number,
-): ReadonlySet<number> {
-  const found: Set<number> = new Set([first]);
-  // A set that grows while it is walked shows each new entry once.
-  for (const moment of found)
-    for (const next of neighbours[moment]!) found.add(next);
-  return found;
+): Uint8Array {
+  const seen: Uint8Array = new Uint8Array(count);
+  seen[first] = 1;
+  const queue: number[] = [first];
+  for (let head: number = 0; head < queue.length; ++head) {
+    for (const next of neighbours[queue[head]!]!) {
+      if (seen[next] === 1) continue;
+      seen[next] = 1;
+      queue.push(next);
+    }
+  }
+  return seen;
 }

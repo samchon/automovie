@@ -82,3 +82,52 @@ test("a vertex on a crease leaves neither the crease nor its corner", () => {
   assert.equal(contour.positions[3 * (2 * SIDE)], 0);
   assert.equal(contour.positions[3 * (2 * SIDE + SIDE - 1)], SIDE - 1);
 });
+
+test("unfoldLoftFaces prepares static vertex rings once across multiple unfolding rounds", () => {
+  const contour = sheet();
+  // Push one interior vertex beyond its opposite corner so unfolding requires two rounds when land caps round 0.
+  const idA: number = 2 * SIDE + 2;
+  contour.positions[3 * idA] = 3.8;
+  contour.positions[3 * idA + 1] = 3.6;
+  let idALookups: number = 0;
+  const trackedFaces = contour.faces.map((face) => {
+    const wrapped = face.slice();
+    const origIndexOf = wrapped.indexOf.bind(wrapped);
+    wrapped.indexOf = ((value: number, from?: number): number => {
+      if (value === idA) ++idALookups;
+      return origIndexOf(value, from);
+    }) as typeof wrapped.indexOf;
+    return wrapped;
+  });
+  let idAMoves: number = 0;
+  const fixedPositions: number[] = contour.positions.slice();
+  unfoldLoftFaces({
+    ...contour,
+    faces: trackedFaces,
+    crossing: () => null,
+    land: (id) => {
+      if (id !== idA) {
+        // Keep neighbour vertices fixed so idA alone carries both unfolding rounds.
+        contour.positions[3 * id] = fixedPositions[3 * id]!;
+        contour.positions[3 * id + 1] = fixedPositions[3 * id + 1]!;
+        contour.positions[3 * id + 2] = fixedPositions[3 * id + 2]!;
+      } else if (idAMoves === 0) {
+        // Move partially back toward (2, 2) so margin improves while faces stay turned, forcing a second round.
+        contour.positions[3 * id] = 3.2;
+        contour.positions[3 * id + 1] = 3.1;
+      }
+      contour.positions[3 * id + 2] = 0;
+      return () => {
+        if (id === idA) ++idAMoves;
+      };
+    },
+    reflect: () => {},
+  });
+  assert.equal(findTurnedLoftFaces(contour).length, 0);
+  assert.ok(idAMoves >= 2, `expected >= 2 accepted rounds on idA, got ${idAMoves}`);
+  // Vertex idA has 4 incident faces; preparing its static ring once calls indexOf(idA) at most 4 times across all rounds.
+  assert.ok(
+    idALookups <= 4,
+    `expected <= 4 static face.indexOf(idA) calls across all rounds, got ${idALookups}`,
+  );
+});

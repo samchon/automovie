@@ -17,12 +17,14 @@ import { promised } from "./promised";
 /**
  * `AutoMovieMotionTravel` for a thing or an animal that was placed facing ahead: the act
  * `<thing> goes`, and the promise that it arrives. Joints are named by `joint` or `joint.axis`.
+ *
+ * @param props Without marks its parts move alone, because something else leads it.
  */
-export function thingMoves({ thing, marks, faces = "keyed", turns = {}, ramp, rolls = [], beats = [], keys = {}, lasts }: thingMoves.IMove): readonly IAutoMovieStagingStatement[] {
+export function thingMoves({ thing, marks, faces = "keyed", turns = {}, ramp, rolls = [], beats = [], keys = {}, lasts }: Omit<thingMoves.IMove, "marks"> & { readonly marks: thingMoves.IMove["marks"] | null }): readonly IAutoMovieStagingStatement[] {
   const { id } = thing.body;
   const frame: IAutoMovieFrameReference = levelOf(thing);
-  const [first, ...others] = marks;
-  const { at: end, x = 0, y = 0, z = 0 }: thingMoves.IMark = marks.at(-1)!;
+  const [first, ...others] = marks ?? [];
+  const { at: end, x = 0, y = 0, z = 0 }: thingMoves.IMark = others.at(-1) ?? first ?? { at: 0 };
   const keyChecks: readonly IAutoMovieStagingStatement[] =
     others.length === 0 && Object.keys(turns).length === 0 && beats.length === 0
       ? Object.entries(keys).flatMap(([joint, values]) => {
@@ -51,7 +53,7 @@ export function thingMoves({ thing, marks, faces = "keyed", turns = {}, ramp, ro
       : [];
   return [
     AutoMovieMotionTravel.go({
-      id: `${id} goes`, location: here(), from: STAGE_START, body: id, frame, marks: [first!, ...others], faces, lasts: lasts ?? null,
+      id: `${id} goes`, location: here(), from: STAGE_START, body: id, frame, marks: first === undefined ? null : [first, ...others], faces, lasts: lasts ?? null,
       ...(rolls.length === 0 ? {} : { rolls: { on: GROUND_TOP, treads: rolls.map((wheel) => onPart(id, `${wheel}#tread`)) } }),
       turns: Object.entries(turns).map(([joint, rate]) => ({ joint: jointOf(joint), rate, ...(ramp === undefined ? {} : { ramp }) })),
       keys: Object.entries(keys).map(([joint, values]) => ({ joint: jointOf(joint), pace: { type: "eased" as const }, values })),

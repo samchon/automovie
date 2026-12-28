@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieRecoveryMetaball as Artifact,
   IAutoMovieRecoveryError,
-} from "@automovie/interface";
+  IAutoMovieRecoveryMetaball as Artifact,
+} from "../contracts";
 
 import type { IRecoverySettingRule } from "../operation-settings/IRecoverySettingRule";
 import { RECOVERY_METRE_TOLERANCE } from "../operation-settings/RECOVERY_METRE_TOLERANCE";

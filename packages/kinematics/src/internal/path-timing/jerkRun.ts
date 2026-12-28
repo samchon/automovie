@@ -37,17 +37,18 @@ export function jerkRun(
   paint: (
     pieces: ITimingPieces,
   ) => IAutoMovieStagingResult<ITimingPieces>,
+  tolerance: number = 1e-6,
 ): IAutoMovieStagingResult<ITimingRun> {
   const { from, to, start, end }: ITimingStretch = stretch;
   const greatest: number = Math.max(start, end);
   if (greatest > stated.speed * (1 +
     DURATION_CLOSENESS))
     return refuseEndSpeed(along, stated, stretch);
-  const direct = fastJerkCourse(stated, stretch);
+  const direct = fastJerkCourse(stated, stretch, tolerance);
   const limits: IStraightLimits = direct === null
     ? slowLimits(stated, 1 / (1 + DURATION_CLOSENESS), greatest)
     : stated;
-  const fastest: IJerkCourse | null = direct ?? fastJerkCourse(limits, stretch);
+  const fastest: IJerkCourse | null = direct ?? fastJerkCourse(limits, stretch, tolerance);
   if (fastest === null)
     return refuseShortWay(along, { track: limits.jerkTrack, by: "jerk" }, jerkRamp(start, end, limits).way / (to - from));
   if (fastest.seconds === Infinity)

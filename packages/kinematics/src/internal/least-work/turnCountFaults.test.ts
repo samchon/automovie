@@ -1,9 +1,8 @@
 import type { IAutoMovieRig, IAutoMovieRigLink, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
-import { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import { AutoMovieKinematicsStatementReads } from "../../services/AutoMovieKinematicsStatementReads";
 import { viewPieces } from "../motion-measuring/viewPieces";
 import { acceptStaged } from "../test/acceptStaged";
@@ -31,7 +30,7 @@ function createRotor(): IAutoMovieRig {
   };
 }
 
-/** What is wrong with a count of turns about the world's z axis, and how often the rotor was looked at. */
+/** What is wrong with a count of turns about the world's z axis, and how often the rotor is looked at. */
 function count(turns: number, spin: readonly number[], tilt: number | readonly number[] = 0) {
   const { motion, numberOf, schedule, staging } = playStated({
     end: SECONDS, bodies: [{ id: "gyro", rig: createRotor(), values: { tilt, spin } }],
@@ -40,17 +39,15 @@ function count(turns: number, spin: readonly number[], tilt: number | readonly n
       aim: { type: "frame", in: { type: "world" }, frame: onBody("gyro", "rotor"), turns: { axis: UP, count: turns } },
     }],
   });
+  // The parts of the time ask once for the frames of other movements, and then each look does.
+  let asked: number = 0;
   const props = {
     staging, schedule, pieces: viewPieces(staging, motion), reads: acceptStaged(AutoMovieKinematicsStatementReads.find({ staging })),
+    get tracks() { ++asked; return []; },
   } as unknown as AutoMovieKinematicsBaseChecking.IProps;
-  const measure = vi.spyOn(AutoMovieKinematicsStatementMeasuring, "measure");
-  try {
-    const { faults, missing } = turnCountFaults(props, numberOf("turns"), { axis: UP, count: turns }, 0, SECONDS);
-    assert.equal(missing, null);
-    return { looks: measure.mock.calls.length, value: faults[0]?.remains.value ?? null };
-  } finally {
-    measure.mockRestore();
-  }
+  const { faults, missing } = turnCountFaults(props, numberOf("turns"), { axis: UP, count: turns }, 0, SECONDS);
+  assert.equal(missing, null);
+  return { looks: asked - 1, value: faults[0]?.remains.value ?? null };
 }
 
 const near = (value: number | null, expected: number, error: number): void =>

@@ -57,4 +57,34 @@ describe("pushLoudnessSamples", (): void => {
     pushLoudnessSamples(state, [0, 0.5, 0]);
     assert.ok(state.peak >= 0.5);
   });
+
+  test("skips K-filtering on zero-weight LFE channels and advances nextSubBlockFrame on boundaries", (): void => {
+    const speakers = [
+      { label: "FL", azimuthDegrees: 30, elevationDegrees: 0 },
+      { label: "FR", azimuthDegrees: -30, elevationDegrees: 0 },
+      { label: "FC", azimuthDegrees: 0, elevationDegrees: 0 },
+      { label: "LFE", azimuthDegrees: 0, elevationDegrees: 0, lowFrequencyEffects: true },
+      { label: "SL", azimuthDegrees: 110, elevationDegrees: 0 },
+      { label: "SR", azimuthDegrees: -110, elevationDegrees: 0 },
+    ] as const;
+    const frames: number = 4800;
+    const lfeOnly = new Float64Array(frames * 6);
+    for (let f: number = 0; f < frames; ++f) lfeOnly[f * 6 + 3] = 0.8 * Math.sin(0.1 * f);
+    const lfeState: ILoudnessMeterState = createLoudnessMeterState(speakers, 48_000, false);
+    assert.equal(lfeState.nextSubBlockFrame, 4800);
+    pushLoudnessSamples(lfeState, lfeOnly);
+    assert.equal(lfeState.totalEnergy, 0);
+    assert.equal(lfeState.subBlocks.length, 1);
+    assert.equal(lfeState.nextSubBlockFrame, 9600);
+    // LFE channel (index 3) filter memory stays untouched when K-filtering is skipped.
+    assert.ok(lfeState.filter.subarray(3 * 8, 4 * 8).every((v): boolean => v === 0));
+
+    // Positive control: the same signal on weighted channel 0 populates filter memory and energy.
+    const flOnly = new Float64Array(frames * 6);
+    for (let f: number = 0; f < frames; ++f) flOnly[f * 6] = 0.8 * Math.sin(0.1 * f);
+    const flState: ILoudnessMeterState = createLoudnessMeterState(speakers, 48_000, false);
+    pushLoudnessSamples(flState, flOnly);
+    assert.ok(flState.totalEnergy > 0);
+    assert.ok(flState.filter.subarray(0, 8).some((v): boolean => v !== 0));
+  });
 });

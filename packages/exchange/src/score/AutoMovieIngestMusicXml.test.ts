@@ -126,6 +126,47 @@ describe("AutoMovieIngestMusicXml", () => {
     assert.deepEqual(timewise, partwise);
   });
 
+  test("starts each measure of all parts together, however far one of them is filled", () => {
+    const [flute, bass]: readonly [readonly string[], readonly string[]] = [
+      // One quarter of four, and a tie from the third measure into the fourth.
+      [
+        `<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>${note("C", 5, 1, "")}`,
+        note("D", 5, 4, ""),
+        note("E", 5, 4, "", `<tie type="start"/>`),
+        note("E", 5, 4, "", `<tie type="stop"/>`),
+      ],
+      // The second measure ends in a gap that a <forward> fills, and a fifth one stands here alone.
+      [
+        `<attributes><divisions>1</divisions></attributes>${note("C", 3, 4, "")}`,
+        `${note("D", 3, 1, "")}<forward><duration>4</duration></forward>`,
+        note("E", 3, 4, ""),
+        note("F", 3, 4, ""),
+        note("G", 3, 2, ""),
+      ],
+    ];
+    const part = (id: string, contents: readonly string[]): string =>
+      `<part id="${id}">${contents.map((content, at) => `<measure number="${at + 1}">${content}</measure>`).join("")}</part>`;
+    for (const order of [["A", "B"], ["B", "A"]]) {
+      const score: IAutoMovieScore = AutoMovieIngestMusicXml.decode(
+        `<score-partwise><part-list><score-part id="A"/><score-part id="B"/></part-list>${order.map((id) => part(id, id === "A" ? flute : bass)).join("")}</score-partwise>`,
+      );
+      const notes = (id: string): number[][] => score.notes
+        .filter(({ track }) => order[track] === id)
+        .map(({ pitch, onset, duration }) => [pitch!, onset, duration]);
+      assert.deepEqual(notes("A"), [[72, 0, 1], [74, 4, 4], [76, 9, 8]]);
+      assert.deepEqual(notes("B"), [[48, 0, 4], [50, 4, 1], [52, 9, 4], [53, 13, 4], [55, 17, 2]]);
+      assert.deepEqual(score.bars.map(({ tick, name }) => [tick, name]), [[0, "1"], [4, "2"], [9, "3"], [13, "4"], [17, "5"]]);
+    }
+  });
+
+  test("reads the text of a character data section", () => {
+    const score: AutoMovieIngestMusicXml.IScore = AutoMovieIngestMusicXml.decode(document(
+      `<measure number="1"><attributes><divisions><![CDATA[2]]></divisions></attributes>${note("C", 4, 2, "").replace("C", "<![CDATA[D]]>")}</measure>`,
+    ));
+    assert.deepEqual(score.notes.map(({ pitch, duration }) => [pitch, duration]), [[62, 2]]);
+    assert.equal(score.findings, undefined);
+  });
+
   test("keeps the marks of any instrument, quarter tones, cues, grace notes and named drums", () => {
     const score: IAutoMovieScore = AutoMovieIngestMusicXml.decode(`<score-partwise>
 <part-list><score-part id="P1"><part-name>Band</part-name>

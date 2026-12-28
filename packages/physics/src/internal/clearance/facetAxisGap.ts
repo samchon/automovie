@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 /**
  * Bound the distance of a triangle from a facet by separation on any of its axes.
  * Both are in the same frame. Stop when the bound already exceeds the query.
@@ -22,5 +24,6 @@ export function facetAxisGap(
       Math.max(gap, Math.min(a, b, c) - axes[i + 4]!, axes[i + 3]! - Math.max(a, b, c));
     if (gap - error > limit) break;
   }
-  return Number.isFinite(gap) ? gap - error : -Infinity;
+  // Axis projections can overflow to Infinity on extreme coordinates; reject before subtracting error.
+  return AutoMovieGeometryMath.overflowsBinary64(gap) ? -Infinity : gap - error;
 }

@@ -2,7 +2,13 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
+
+import {
+  type IDeclareBinPartParams,
+  declareBinPart,
+} from "../../../internal/architecture-parts/declareBinPart";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -221,4 +227,18 @@ export namespace AutoMovieArchetypeBin {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Parameters for declaring a wheeled bin or dumpster as a reusable part. */
+  export type IPartParams = IDeclareBinPartParams;
+
+  /**
+   * Declare a two-wheeled bin (with rolling wheel bands) or a front-load dumpster
+   * (with fork pockets) as a composable part. Pass `detail: "high"` on
+   * `AutoMovieArchetypePart.use(...)` for treaded lids, gripped handles and moulded wheels.
+   */
+  export function part(
+    params: IPartParams = {},
+  ): IAutoMoviePartAssembly {
+    return declareBinPart(params);
+  }
 }

@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -17,6 +18,8 @@ import { HAIR_CARE_UNITS } from "../../../internal/hair-care/HAIR_CARE_UNITS";
 import { createHairbrush } from "../../../internal/hair-care/createHairbrush";
 import { createHairdryer } from "../../../internal/hair-care/createHairdryer";
 import { detailHairCare } from "../../../internal/hair-care/detailHairCare";
+import { declareHairbrushPart } from "../../../internal/household-parts/declareHairbrushPart";
+import { declareHairdryerPart } from "../../../internal/household-parts/declareHairdryerPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a paddle or round hairbrush and a pistol-grip hairdryer. */
@@ -412,4 +415,119 @@ export namespace AutoMovieArchetypeHairCare {
       hairdryer: true,
     }),
   } as const;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Sizes, making, colors and mass of a paddle brush. */
+  export interface IPaddlePartParams
+    extends Readonly<Partial<Record<Exclude<PaddleDimension, "mass">, PartMeasure>>> {
+    /** Selects a brush, also when absent. */
+    readonly kind?: "hairbrush";
+
+    /** A flat cushioned paddle, also when absent. */
+    readonly head?: "paddle";
+
+    /** How it is made, over {@link PADDLE_BUILD}. */
+    readonly build?: Readonly<Partial<IPaddleBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<PaddleColored, string>>>;
+
+    /** A bristle's radius, metres; one millimetre when absent. */
+    readonly bristleRadius?: PartMeasure;
+
+    /** From one bristle of a column to the next, metres; 0.08 of `headLength` when absent. */
+    readonly bristleSpacing?: PartMeasure;
+
+    /**
+     * Bristles in each column across the cushion, from `-X` to `+X`; seven columns of 5, 7, 9,
+     * 9, 9, 7 and 5 when absent.
+     *
+     * @minItems 1
+     */
+    readonly bristleField?: readonly number[];
+
+    /** Mass, kilograms. Absent, the brush of {@link REFERENCE} has its own and any other one weighs by its materials. */
+    readonly kg?: number;
+  }
+
+  /** Sizes, making, colors and mass of a round brush. */
+  export interface IRoundPartParams
+    extends Readonly<Partial<Record<Exclude<RoundBrushDimension, "mass">, PartMeasure>>> {
+    /** Selects a brush, also when absent. */
+    readonly kind?: "hairbrush";
+
+    /** A round barrel with bristles all round. */
+    readonly head: "round";
+
+    /** How it is made, over {@link ROUND_BUILD}. */
+    readonly build?: Readonly<Partial<IRoundBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<RoundColored, string>>>;
+
+    /** A bristle's radius, metres; one millimetre when absent. */
+    readonly bristleRadius?: PartMeasure;
+
+    /**
+     * Rings of bristles along the barrel; 8 when absent.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    readonly rings?: number;
+
+    /**
+     * Bristles of each ring; 12 when absent.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    readonly ringBristles?: number;
+
+    /** Mass, kilograms. Absent, the brush of {@link REFERENCE} has its own and any other one weighs by its materials. */
+    readonly kg?: number;
+  }
+
+  /** Sizes, making, colors and mass of a dryer. */
+  export interface IDryerPartParams
+    extends Readonly<Partial<Record<Exclude<DryerDimension, "mass">, PartMeasure>>> {
+    /** Selects the dryer. */
+    readonly kind: "hairdryer";
+
+    /** How it is made, over {@link DRYER_BUILD}. */
+    readonly build?: Readonly<Partial<IDryerBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<DryerColored, string>>>;
+
+    /** From the intake to the middle of the handle, metres; 0.3 of `bodyLength` when absent. */
+    readonly handleSetback?: PartMeasure;
+
+    /** Measured mass of the motor, kilograms; by its size when absent. */
+    readonly motorMass?: number;
+
+    /** Mass, kilograms. Absent, the dryer of {@link REFERENCE} has its own and any other one weighs by its materials. */
+    readonly kg?: number;
+  }
+
+  /** What any kind is made of as a part. */
+  export type IPartParams = IPaddlePartParams | IRoundPartParams | IDryerPartParams;
+
+  /**
+   * Declare a hair-care tool on the origin.
+   *
+   * - `hairbrush` lies along `+Z` from the butt of its handle, with its `grip` and its
+   *   `bristleFace` up: a paddle on its back, a round one on its butt and its first ring.
+   * - `hairdryer` stands on its handle, which is its `grip`, with its `nozzle` toward `+Z` and the
+   *   `cordTail` under it. `powerSwitch` slides up, and `powerSwitchPush` goes with it.
+   *
+   * @param params The kind and what differs from {@link REFERENCE} and the making.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return params.kind === "hairdryer"
+      ? declareHairdryerPart(params, REFERENCE.hairdryer, DRYER_BUILD)
+      : declareHairbrushPart(params, REFERENCE, { paddle: PADDLE_BUILD, round: ROUND_BUILD });
+  }
 }

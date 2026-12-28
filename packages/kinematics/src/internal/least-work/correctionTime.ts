@@ -39,12 +39,21 @@ export function correctionTime(
   const moved: ReadonlySet<number> = new Set(
     Array.from(open.unknowns, (unknown) => plan.owners[unknown]!),
   );
-  const first: readonly IFinding[] = findings.filter(
-    ({ interval }): boolean => interval.start === violated.start,
-  );
-  const last: readonly IFinding[] = findings.filter(
-    ({ interval }): boolean => interval.end === violated.end,
-  );
+  const first: IFinding[] = [];
+  const last: IFinding[] = [];
+  const findingsByStatement: Map<number, IAutoMovieMotionInterval[]> = new Map();
+  for (let i: number = 0; i < findings.length; ++i) {
+    const finding: IFinding = findings[i]!;
+    if (finding.interval.start === violated.start) first.push(finding);
+    if (finding.interval.end === violated.end) last.push(finding);
+    let list: IAutoMovieMotionInterval[] | undefined =
+      findingsByStatement.get(finding.statement);
+    if (list === undefined) {
+      list = [];
+      findingsByStatement.set(finding.statement, list);
+    }
+    list.push(finding.interval);
+  }
   const [before, after]: readonly [number, number] = statedFade();
   const full: number = crossingSeconds(staging, plan, open);
   let start: number = violated.start -
@@ -58,43 +67,47 @@ export function correctionTime(
     if (second < violated.start) start = Math.max(start, second);
     if (second > violated.end) end = Math.min(end, second);
   };
-  for (const number of open.statements)
-    for (const second of targetsOf(number))
-      if (
-        !findings.some(({ statement, interval }): boolean => statement === number && interval.start <= second && second <= interval.end)
-      )
-        cut(second);
+  for (const number of open.statements) {
+    const own: readonly IAutoMovieMotionInterval[] | undefined =
+      findingsByStatement.get(number);
+    for (const second of targetsOf(number)) {
+      let covered: boolean = false;
+      if (own !== undefined) {
+        for (let i: number = 0; i < own.length; ++i) {
+          const interval: IAutoMovieMotionInterval = own[i]!;
+          if (interval.start <= second && second <= interval.end) {
+            covered = true;
+            break;
+          }
+        }
+      }
+      if (!covered) cut(second);
+    }
+  }
   const blockedAtStart: Set<number> = new Set();
   const blockedAtEnd: Set<number> = new Set();
-  for (const unknown of open.unknowns) for (
-    const { interval, afterStart } of
-    placed.get(unknown) ??
-    []
-  ) {
-    if (interval.end === violated.start) blockedAtStart.add(unknown);
-    if (!afterStart && interval.start === violated.end) blockedAtEnd.add(unknown);
+  for (const unknown of open.unknowns) {
+    const list: readonly IPlacedUnknown[] | undefined = placed.get(unknown);
+    if (list === undefined) continue;
+    for (let i: number = 0; i < list.length; ++i) {
+      const { interval, afterStart }: IPlacedUnknown = list[i]!;
+      if (interval.end < violated.start) {
+        if (interval.end > start) start = interval.end;
+      } else if (interval.end === violated.start) {
+        blockedAtStart.add(unknown);
+      }
+      if (interval.start > violated.end) {
+        if (interval.start < end) end = interval.start;
+      } else if (!afterStart && interval.start === violated.end) {
+        blockedAtEnd.add(unknown);
+      }
+    }
   }
-  const allBlockedAtStart: boolean = blockedAtStart.size >= open.unknowns.size;
-  const allBlockedAtEnd: boolean = blockedAtEnd.size >= open.unknowns.size;
-  for (const unknown of open.unknowns) for (
-    const { interval, afterStart } of
-    placed.get(unknown) ??
-    []
-  ) {
-    // Do not collapse growth room to zero when another open unknown (e.g. a bearer) is still free before/after the violation.
-    if (
-      interval.end <= violated.start &&
-      (interval.end < violated.start ||
-      allBlockedAtStart)
-    )
-      start = Math.max(start, interval.end);
-    if (
-      interval.start >= violated.end &&
-      (interval.start > violated.end ||
-      (!afterStart && allBlockedAtEnd))
-    )
-      end = Math.min(end, interval.start);
-  }
+  // Do not collapse growth room to zero when another open unknown (e.g. a bearer) is still free before/after the violation.
+  if (blockedAtStart.size >= open.unknowns.size && violated.start > start)
+    start = violated.start;
+  if (blockedAtEnd.size >= open.unknowns.size && violated.end < end)
+    end = violated.end;
   start = Math.max(start, schedule.seconds[0]!);
   end = Math.min(end, schedule.seconds[1]!);
   for (const body of moved) {

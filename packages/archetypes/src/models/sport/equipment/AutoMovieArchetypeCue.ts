@@ -3,8 +3,10 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { CUE_BANDS } from "../../../internal/sport-implements/CUE_BANDS";
@@ -15,6 +17,7 @@ import { CUE_UNITS } from "../../../internal/sport-implements/CUE_UNITS";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
 import { createCueArchetype } from "../../../internal/sport-implements/createCueArchetype";
+import { declareCuePart } from "../../../internal/sport-parts/declareCuePart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a pool cue of two pieces. */
@@ -166,6 +169,38 @@ export namespace AutoMovieArchetypeCue {
   export const BANDS: Readonly<
     Partial<Record<Exclude<Dimension, "butt" | "tip">, IAutoMovieModelBand>>
   > = CUE_BANDS;
+
+  /** A cue, or half of one, that is one part, its sizes in metres. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** Viking's butt size, which gives `butt` where it is not stated; `standard` when absent. */
+    readonly buttSize?: Butt;
+
+    /** McDermott's shaft, which gives `tip` where it is not stated; `13mm` when absent. */
+    readonly shaft?: Shaft;
+
+    /** The whole cue, or one half of it unscrewed; `whole` when absent. */
+    readonly piece?: "whole" | "butt" | "shaft";
+
+    /** Of what is declared, kilograms; a lone half weighs as maple and metal when absent. */
+    readonly massKg?: PartMeasure;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a pool cue as one part that lies along `X`, its joint over `base` and its tip
+   * toward `+X`.
+   *
+   * The back hand closes on `buttGrip` and the bridge guides `shaftGrip`, each taken from
+   * `+Z`. `tip` is the working end, `+Y` out along the cue.
+   *
+   * @param params The butt, the shaft and the sizes; those of {@link REFERENCE} when absent.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareCuePart(params);
+  }
 
   /**
    * The names a caller may choose from, by the parameter that takes them. A `specimen`,

@@ -3,12 +3,16 @@ import {
   AutoMovieGeometrySparseQuadratic as Quadratic,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import { compressMassColumns } from "../test/compressMassColumns";
+import { countPrograms } from "../test/countPrograms";
+import { watchSupportSolver } from "../test/watchSupportSolver";
 import type { IBearingQuestion } from "./IBearingQuestion";
+import type { IBoundedProjection } from "./IBoundedProjection";
 import { buildBoundedSystem } from "./buildBoundedSystem";
 import { isScalarNormalContact } from "./isScalarNormalContact";
 import { measureBoundedSupport } from "./measureBoundedSupport";
@@ -49,96 +53,67 @@ describe("V8 profile Ranks #1, #2, #3 bounded-support optimization guards", (): 
       moment: { x: 0, y: 0, z: 0 },
     };
 
-    let projectionSolves: number = 0;
-    let directionSolves: number = 0;
-    let forceUndecidedProjection: boolean = false;
-    const origPrepare = Quadratic.prepare.bind(Quadratic);
-    const spy = vi.spyOn(Quadratic, "prepare").mockImplementation((args) => {
-      const prepared = origPrepare(args);
-      return {
-        solve: (req) => {
-          const isProjection: boolean =
-            req.hessian.value.length >= 2 &&
-            req.hessian.value[0] === 1 &&
-            req.hessian.value[1] === 1;
-          if (isProjection) {
-            ++projectionSolves;
-            if (forceUndecidedProjection)
-              return { success: false, value: null, errors: [] };
-          } else {
-            ++directionSolves;
-          }
-          return prepared.solve(req);
+    const { solver, take } = watchSupportSolver();
+    /** Read a new reader of the one solver, and tell its programs by what they were asked for. */
+    const read = (
+      contact: AutoMovieKinematicsMassSupport.IContact,
+      about: IAutoMovieVector3,
+      exact: boolean,
+      asked: typeof solver = solver,
+    ) => {
+      const { value: { success, value }, programs } = countPrograms(() =>
+        prepareBearingReader([contact], gravity, 1e-4, asked).read(load, about, exact));
+      const spent = take();
+      assert.equal(success, true);
+      assert.equal(programs, spent.feasible + spent.project + spent.search, "no other program is solved");
+      assert.equal(spent.feasible, 0);
+      return { value: value!, ...spent };
+    };
+
+    // 1. Inside unit square: reserve = 0, 1 projection QP, 0 direction LPs.
+    const inside = read(unitSquare, { x: 0.1, y: 1, z: -0.2 }, false);
+    assert.equal(inside.value, 0);
+    assert.deepEqual([inside.project, inside.search], [1, 0]);
+
+    // 2. Outside unit square by exactly 1 m: reserve = -1, 1 projection QP, 0 direction LPs.
+    const outside = read(unitSquare, { x: 1.5, y: 1, z: 0 }, false);
+    assert.ok(Math.abs(outside.value + 1) <= 1e-8, `expected reserve -1, got ${outside.value}`);
+    assert.deepEqual([outside.project, outside.search], [1, 0]);
+
+    // 3. Contradictory force limits (most=50 < force=200): reserve = -Infinity, 1 projection QP, 0 direction LPs.
+    const empty = read(contradictorySquare, { x: 0, y: 1, z: 0 }, false);
+    assert.equal(empty.value, -Infinity);
+    assert.deepEqual([empty.project, empty.search], [1, 0]);
+
+    // 4. Undecided projection must fall back to directional outline and still return -1.
+    let undecided: number = 0;
+    const fallback = read(unitSquare, { x: 1.5, y: 1, z: 0 }, false, Object.assign(
+      (...asked: Parameters<typeof solver>): boolean => solver(...asked),
+      {
+        search: solver.search,
+        project: (): IBoundedProjection => {
+          ++undecided;
+          return { type: "fallback" };
         },
-      };
-    });
+      },
+    ));
+    assert.ok(Math.abs(fallback.value + 1) <= 1e-8, `expected fallback reserve -1, got ${fallback.value}`);
+    assert.equal(undecided, 1);
+    assert.ok(fallback.search >= 4, `expected directional fallback solves, got ${fallback.search}`);
+    // A program that ends without an answer, here for a normal that is no number, leaves the projection undecided.
+    const lost: IBearingQuestion = {
+      contacts: [{ ...unitSquare, normal: { x: NaN, y: 1, z: 0 } }],
+      force: load.force, twist: 0, height: 0, near: 1e-6,
+    };
+    assert.deepEqual(solver.project(lost, { x: 1.5, z: 0 }), { type: "fallback" });
+    assert.equal(solver.search(lost, { x: 0, y: 0, z: 0 }, 1, 1000)(1, 0).type, "stalled");
+    take();
 
-    try {
-      const solver = prepareBoundedSupportSolver();
-
-      // 1. Inside unit square: reserve = 0, 1 projection QP, 0 direction LPs.
-      projectionSolves = 0;
-      directionSolves = 0;
-      const insideReader = prepareBearingReader([unitSquare], gravity, 1e-4, solver);
-      const inside = insideReader.read(load, { x: 0.1, y: 1, z: -0.2 }, false);
-      assert.equal(inside.success, true);
-      assert.equal(inside.value, 0);
-      assert.equal(projectionSolves, 1);
-      assert.equal(directionSolves, 0);
-
-      // 2. Outside unit square by exactly 1 m: reserve = -1, 1 projection QP, 0 direction LPs.
-      projectionSolves = 0;
-      directionSolves = 0;
-      const outsideReader = prepareBearingReader([unitSquare], gravity, 1e-4, solver);
-      const outside = outsideReader.read(load, { x: 1.5, y: 1, z: 0 }, false);
-      assert.equal(outside.success, true);
-      assert.ok(
-        Math.abs(outside.value + 1) <= 1e-8,
-        `expected reserve -1, got ${outside.value}`,
-      );
-      assert.equal(projectionSolves, 1);
-      assert.equal(directionSolves, 0);
-
-      // 3. Contradictory force limits (most=50 < force=200): reserve = -Infinity, 1 projection QP, 0 direction LPs.
-      projectionSolves = 0;
-      directionSolves = 0;
-      const emptyReader = prepareBearingReader([contradictorySquare], gravity, 1e-4, solver);
-      const empty = emptyReader.read(load, { x: 0, y: 1, z: 0 }, false);
-      assert.equal(empty.success, true);
-      assert.equal(empty.value, -Infinity);
-      assert.equal(projectionSolves, 1);
-      assert.equal(directionSolves, 0);
-
-      // 4. Undecided projection solve must fall back to directional outline and still return -1.
-      projectionSolves = 0;
-      directionSolves = 0;
-      forceUndecidedProjection = true;
-      const fallbackReader = prepareBearingReader([unitSquare], gravity, 1e-4, solver);
-      const fallback = fallbackReader.read(load, { x: 1.5, y: 1, z: 0 }, false);
-      forceUndecidedProjection = false;
-      assert.equal(fallback.success, true);
-      assert.ok(
-        Math.abs(fallback.value + 1) <= 1e-8,
-        `expected fallback reserve -1, got ${fallback.value}`,
-      );
-      assert.equal(projectionSolves, 1);
-      assert.ok(directionSolves >= 4, `expected directional fallback solves, got ${directionSolves}`);
-
-      // 5. exact = true must bypass projection and report exact positive interior margin (+0.5).
-      projectionSolves = 0;
-      directionSolves = 0;
-      const exactReader = prepareBearingReader([unitSquare], gravity, 1e-4, solver);
-      const exact = exactReader.read(load, { x: 0, y: 1, z: 0 }, true);
-      assert.equal(exact.success, true);
-      assert.ok(
-        Math.abs(exact.value - 0.5) <= 1e-6,
-        `expected exact reserve +0.5, got ${exact.value}`,
-      );
-      assert.equal(projectionSolves, 0);
-      assert.ok(directionSolves >= 4);
-    } finally {
-      spy.mockRestore();
-    }
+    // 5. exact = true must bypass projection and report exact positive interior margin (+0.5).
+    const exact = read(unitSquare, { x: 0, y: 1, z: 0 }, true);
+    assert.ok(Math.abs(exact.value - 0.5) <= 1e-6, `expected exact reserve +0.5, got ${exact.value}`);
+    assert.equal(exact.project, 0);
+    assert.ok(exact.search >= 4);
   });
 
   test("Rank #2: 16 eligible frictionless non-sliding corners use 16 force columns (18 with place), 0 tangent equalities, matching 3D wrench; sliding corner retains full 3D law", (): void => {
@@ -352,31 +327,27 @@ describe("V8 profile Ranks #1, #2, #3 bounded-support optimization guards", (): 
       passes: { along: { x: 0, y: 1, z: 0 }, least: 0, most: 600 },
     };
 
-    let prepareCalls: number = 0;
-    let solveCalls: number = 0;
-    const origPrepare = Quadratic.prepare.bind(Quadratic);
-    const spy = vi.spyOn(Quadratic, "prepare").mockImplementation((args) => {
-      ++prepareCalls;
-      const prepared = origPrepare(args);
-      return {
-        solve: (req) => {
-          ++solveCalls;
-          return prepared.solve(req);
-        },
+    /** The entries that one preparation of the pattern of a question checks. */
+    const checksOf = (contact: AutoMovieKinematicsMassSupport.IContact, farthest: number, diag01: number): number => {
+      const question = { contacts: [contact], force: { x: 0, y: 200, z: 0 }, twist: 0 };
+      const program = prepareBoundedProgram(diag01)(question, { x: 0, y: 0, z: 0 }, 1, farthest)!;
+      const { checks, programs } = countPrograms(() =>
+        Quadratic.prepare({ hessian: program.hessian, constraints: program.matrix }));
+      assert.ok(checks > 0);
+      assert.equal(programs, 0);
+      return checks;
+    };
+    const solver = prepareBoundedSupportSolver();
+    const samples: {
+      readonly load: {
+        readonly force: { readonly x: number; readonly y: number; readonly z: number };
+        readonly moment: { readonly x: number; readonly y: number; readonly z: number };
       };
-    });
+      readonly about: { readonly x: number; readonly y: number; readonly z: number };
+      readonly result: number;
+    }[] = [];
 
-    try {
-      const solver = prepareBoundedSupportSolver();
-      const samples: {
-        readonly load: {
-          readonly force: { readonly x: number; readonly y: number; readonly z: number };
-          readonly moment: { readonly x: number; readonly y: number; readonly z: number };
-        };
-        readonly about: { readonly x: number; readonly y: number; readonly z: number };
-        readonly result: number;
-      }[] = [];
-
+    const projected = countPrograms(() => {
       for (let i: number = 0; i < 100; ++i) {
         const angle: number = (2 * Math.PI * i) / 100;
         const lean: number = 15 + (i % 7) * 3;
@@ -398,68 +369,60 @@ describe("V8 profile Ranks #1, #2, #3 bounded-support optimization guards", (): 
         assert.equal(res.success, true);
         samples.push({ load, about, result: res.value });
       }
-      assert.equal(prepareCalls, 1, "100 distinct loads with one contact pattern must trigger exactly 1 Quadratic.prepare");
-      assert.equal(solveCalls, 100, "100 distinct loads must execute exactly 100 projection solves");
+    });
+    assert.equal(
+      projected.checks, checksOf(contact4, Infinity, 1),
+      "100 distinct loads with one contact pattern must trigger exactly 1 Quadratic.prepare",
+    );
+    assert.equal(projected.programs, 100, "100 distinct loads must execute exactly 100 projection solves");
 
-      // Altered contact index pattern (3 corners instead of 4) must force a new symbolic preparation.
-      const contact3: AutoMovieKinematicsMassSupport.IContact = {
-        ...contact4,
-        corners: contact4.corners.slice(0, 3),
-      };
-      const alteredReader = prepareBearingReader([contact3], gravity, 1e-4, solver);
-      const alteredRes = alteredReader.read(samples[0]!.load, samples[0]!.about, false);
-      assert.equal(alteredRes.success, true);
-      assert.equal(prepareCalls, 2, "altered sparsity pattern must force a fresh Quadratic.prepare");
+    // Altered contact index pattern (3 corners instead of 4) must force a new symbolic preparation.
+    const contact3: AutoMovieKinematicsMassSupport.IContact = {
+      ...contact4,
+      corners: contact4.corners.slice(0, 3),
+    };
+    const altered = countPrograms(() =>
+      prepareBearingReader([contact3], gravity, 1e-4, solver).read(samples[0]!.load, samples[0]!.about, false));
+    assert.equal(altered.value.success, true);
+    assert.equal(
+      altered.checks, checksOf(contact3, Infinity, 1),
+      "altered sparsity pattern must force a fresh Quadratic.prepare",
+    );
 
-      // Spot-check results against fresh independent exact readers (disable spy so fresh runs aren't counted).
-      spy.mockRestore();
-      for (const idx of [0, 1, 25, 26, 75, 99]) {
-        const { load, about, result } = samples[idx]!;
-        const fresh = prepareBearingReader([contact4], gravity, 1e-4).read(load, about, true);
-        assert.equal(fresh.success, true);
-        if (fresh.value >= 0) assert.equal(result, 0);
-        else
-          assert.ok(
-            Math.abs(result - fresh.value) <= 1e-6,
-            `sample ${idx}: projected ${result} vs fresh exact ${fresh.value}`,
-          );
-      }
-
-      // Also verify directional search reuse: 100 distinct directional questions reuse 1 Quadratic.prepare.
-      let dirPrepares: number = 0;
-      let dirSolves: number = 0;
-      const dirSpy = vi.spyOn(Quadratic, "prepare").mockImplementation((args) => {
-        ++dirPrepares;
-        const prepared = origPrepare(args);
-        return {
-          solve: (req) => {
-            ++dirSolves;
-            return prepared.solve(req);
-          },
-        };
-      });
-      try {
-        const dirSolver = prepareBoundedSupportSolver();
-        for (let i: number = 0; i < 100; ++i) {
-          const q: IBearingQuestion = {
-            contacts: [contact4],
-            force: { x: -10 + 0.2 * i, y: 200 + i, z: 5 - 0.1 * i },
-            twist: 0,
-            height: 0,
-            near: 1e-6,
-          };
-          const search = dirSolver.search(q, { x: 0, y: 0, z: 0 }, 1, 1000, false);
-          const reach = search(1, 0);
-          assert.equal(reach.type, "solved");
-        }
-        assert.equal(dirPrepares, 1, "100 distinct directional loads with one pattern must prepare once");
-        assert.equal(dirSolves, 100, "100 distinct directional loads must run 100 numeric updates");
-      } finally {
-        dirSpy.mockRestore();
-      }
-    } finally {
-      spy.mockRestore();
+    // Spot-check results against fresh independent exact readers.
+    for (const idx of [0, 1, 25, 26, 75, 99]) {
+      const { load, about, result } = samples[idx]!;
+      const fresh = prepareBearingReader([contact4], gravity, 1e-4).read(load, about, true);
+      assert.equal(fresh.success, true);
+      if (fresh.value >= 0) assert.equal(result, 0);
+      else
+        assert.ok(
+          Math.abs(result - fresh.value) <= 1e-6,
+          `sample ${idx}: projected ${result} vs fresh exact ${fresh.value}`,
+        );
     }
+
+    // Also verify directional search reuse: 100 distinct directional questions reuse 1 Quadratic.prepare.
+    const directed = countPrograms(() => {
+      const dirSolver = prepareBoundedSupportSolver();
+      for (let i: number = 0; i < 100; ++i) {
+        const q: IBearingQuestion = {
+          contacts: [contact4],
+          force: { x: -10 + 0.2 * i, y: 200 + i, z: 5 - 0.1 * i },
+          twist: 0,
+          height: 0,
+          near: 1e-6,
+        };
+        const search = dirSolver.search(q, { x: 0, y: 0, z: 0 }, 1, 1000, false);
+        const reach = search(1, 0);
+        assert.equal(reach.type, "solved");
+      }
+    });
+    assert.equal(
+      directed.checks, checksOf(contact4, 1000, 0),
+      "100 distinct directional loads with one pattern must prepare once",
+    );
+    assert.equal(directed.programs, 100, "100 distinct directional loads must run 100 numeric updates");
   });
 
   test("Soundness: +2001 N at x=+1 and -2000 N at x=-1 (feasible at x=4001 outside +-OPEN box) never falsely reports empty/-Infinity, while genuinely infeasible systems certify empty", (): void => {
@@ -655,6 +618,45 @@ describe("bounded contact layouts", (): void => {
         const weight: number = (i % 2 ? 1.25 : 0.75) / count;
         assert.ok(Math.abs(hit!.nextState.prevX[first + 1]! - weight) <= 1e-12);
       }
+    }
+  });
+
+  test("active projection certifies interior and exterior reserves identically across miniature and giant scales", (): void => {
+    const gravity = { x: 0, y: -9.81, z: 0 };
+    const load = { force: { x: 0, y: 200, z: 0 }, moment: { x: 0, y: 0, z: 0 } };
+    for (const scale of [1e-3, 1e3]) {
+      const patch: AutoMovieKinematicsMassSupport.IContact = {
+        ...contact,
+        corners: [
+          { x: -0.5 * scale, y: 0, z: -0.5 * scale },
+          { x: 0.5 * scale, y: 0, z: -0.5 * scale },
+          { x: 0.5 * scale, y: 0, z: 0.5 * scale },
+          { x: -0.5 * scale, y: 0, z: 0.5 * scale },
+        ],
+        most: 500,
+        pull: 0,
+        passes: { along: { x: 0, y: 1, z: 0 }, least: 0, most: 500 },
+      };
+      const solver = prepareBoundedSupportSolver();
+      const reader = prepareBearingReader([patch], gravity, 1e-4 * scale, solver);
+      const firstInside = reader.read(load, { x: 0.1 * scale, y: scale, z: -0.1 * scale }, false);
+      const warmInside = reader.read(load, { x: 0.12 * scale, y: scale, z: -0.08 * scale }, false);
+      assert.equal(firstInside.success, true);
+      assert.equal(warmInside.success, true);
+      assert.equal(firstInside.value, 0);
+      assert.equal(warmInside.value, 0);
+      const firstOutside = reader.read(load, { x: 1.5 * scale, y: scale, z: 0 }, false);
+      const warmOutside = reader.read(load, { x: 1.6 * scale, y: scale, z: 0 }, false);
+      assert.equal(firstOutside.success, true);
+      assert.equal(warmOutside.success, true);
+      assert.ok(
+        Math.abs(firstOutside.value + 1 * scale) <= 1e-4 * scale,
+        `scale ${scale}: expected -${scale}, got ${firstOutside.value}`,
+      );
+      assert.ok(
+        Math.abs(warmOutside.value + 1.1 * scale) <= 1e-4 * scale,
+        `scale ${scale}: expected -${1.1 * scale}, got ${warmOutside.value}`,
+      );
     }
   });
 });

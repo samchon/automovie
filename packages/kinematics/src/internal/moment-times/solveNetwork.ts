@@ -61,7 +61,7 @@ export function solveNetwork({
   const given: readonly IMomentRow[] = giveRows(rows, giving);
   const late: readonly number[] = lateMoments(given, start, never, floor);
   let state: IMomentState = start;
-  for (const layer of [-1, 1, 2, 3]) {
+  for (const layer of [-1, 1, 2, 3, 4]) {
     const next: IMomentState | null = settleLayer(
       given.filter((row: IMomentRow): boolean => row.layer === layer),
       given,

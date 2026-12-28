@@ -1,7 +1,12 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import {
+  AutoMovieGeometryVectorsOperations,
+  AutoMovieGeometryCubicPieceOperations as Cubic,
+} from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import type { IFlightPass } from "./IFlightPass";
+
+const { dot } = AutoMovieGeometryVectorsOperations;
 
 /**
  * Find where a moving place is nearest to a wanted one.
@@ -47,7 +52,7 @@ export function findPass(
   let nearest: IPassing = before;
   let first: IPassing | null = null;
   let [away, open]: [boolean, boolean] = [before.distance > near, true];
-  if (!(to > from)) return { first, nearest };
+  if (to <= from) return { first, nearest };
 
   const marks: number[] = [];
   for (let i: number = 1; i <= INITIAL_PARTS; ++i)
@@ -92,44 +97,70 @@ export function findPass(
   };
 
   const inspectSpan = (
-    left: IPassing,
-    right: IPassing,
-    depth: number,
+    initialLeft: IPassing,
+    initialRight: IPassing,
   ): void => {
-    const dt: number = right.second - left.second;
-    if (depth < MAX_DEPTH && dt > 0 && near > 0) {
-      // Cubic Hermite midpoint deviation from the straight chord plus velocity-turn sagitta.
-      let bendSq: number = 0;
-      for (let axis: number = 0; axis < 3; ++axis) {
-        const chord: number = right.offset[axis]! - left.offset[axis]!;
-        const avgRate: number = 0.5 *
-          (left.speed[axis]! +
-          right.speed[axis]!) *
-          dt;
-        const turn: number = 0.125 *
-          (right.speed[axis]! -
-          left.speed[axis]!) *
-          dt;
-        const err: number = Math.abs(chord - avgRate) + Math.abs(turn);
-        bendSq += err * err;
-      }
-      if (bendSq > near * near) {
-        const midSecond: number = 0.5 * (left.second + right.second);
-        if (midSecond > left.second && midSecond < right.second) {
-          const mid: IPassing = measure(midSecond);
-          inspectSpan(left, mid, depth + 1);
-          inspectSpan(mid, right, depth + 1);
-          return;
+    const stack: { readonly left: IPassing; readonly right: IPassing; readonly depth: number }[] = [
+      { left: initialLeft, right: initialRight, depth: 0 },
+    ];
+    while (stack.length > 0) {
+      const { left, right, depth } = stack.pop()!;
+      const dt: number = right.second - left.second;
+      if (depth < MAX_DEPTH && dt > 0 && near > 0) {
+        // Cubic Hermite midpoint deviation from the straight chord plus velocity-turn sagitta.
+        let bendSq: number = 0;
+        for (let axis: number = 0; axis < 3; ++axis) {
+          const chord: number = right.offset[axis]! - left.offset[axis]!;
+          const avgRate: number = 0.5 * (left.speed[axis]! + right.speed[axis]!) * dt;
+          const turn: number = 0.125 * (right.speed[axis]! - left.speed[axis]!) * dt;
+          const err: number = Math.abs(chord - avgRate) + Math.abs(turn);
+          bendSq += err * err;
+        }
+        if (bendSq > near * near) {
+          // Deviation scales with `dt^2`; split directly into the predicted piece count while keeping total depth <= MAX_DEPTH.
+          const remaining: number = MAX_DEPTH - depth;
+          const maxParts: number = remaining >= 4 ? MAX_DIRECT_SPLIT : 1 << remaining;
+          const ratio: number = Math.sqrt(bendSq) / near;
+          const parts: number = Math.min(
+            maxParts,
+            Math.max(2, Math.ceil(Math.sqrt(ratio))),
+          );
+          if (parts === 2) {
+            const midSecond: number = 0.5 * (left.second + right.second);
+            if (midSecond > left.second && midSecond < right.second) {
+              const mid: IPassing = measure(midSecond);
+              stack.push(
+                { left: mid, right, depth: depth + 1 },
+                { left, right: mid, depth: depth + 1 },
+              );
+              continue;
+            }
+          } else {
+            const depthStep: number = parts <= 4 ? 2 : parts <= 8 ? 3 : 4;
+            const nextDepth: number = depth + depthStep;
+            const subPoints: IPassing[] = [left];
+            for (let i: number = 1; i < parts; ++i) {
+              const t: number = left.second + (dt * i) / parts;
+              if (t > subPoints[subPoints.length - 1]!.second && t < right.second)
+                subPoints.push(measure(t));
+            }
+            subPoints.push(right);
+            if (subPoints.length > 2) {
+              for (let i: number = subPoints.length - 2; i >= 0; --i)
+                stack.push({ left: subPoints[i]!, right: subPoints[i + 1]!, depth: nextDepth });
+              continue;
+            }
+          }
         }
       }
+      inspectLeaf(left, right);
     }
-    inspectLeaf(left, right);
   };
 
   for (const mark of marks) {
     if (mark <= before.second) continue;
     const next: IPassing = measure(mark);
-    inspectSpan(before, next, 0);
+    inspectSpan(before, next);
     before = next;
   }
   return { first, nearest };
@@ -139,10 +170,13 @@ export function findPass(
 const STEPS: number = 2;
 
 /**
- * Dimensionless initial partition count (`16`) over `[from, to]`, independent of
- * frame rate so the bracket grid rescales identically under time-unit changes.
+ * Dimensionless initial partition count (`4`) over `[from, to]`, independent of
+ * frame rate; curved spans subdivide directly from their chord-deviation bound.
  */
-const INITIAL_PARTS: number = 16;
+const INITIAL_PARTS: number = 4;
+
+/** Maximum pieces produced in a single direct split before re-checking curvature. */
+const MAX_DIRECT_SPLIT: number = 16;
 
 /**
  * Dimensionless maximum binary refinement depth (`12`, up to `2^12 = 4096`
@@ -154,8 +188,4 @@ const MAX_DEPTH: number = 12;
 /** A pass with the speed of one place against the other. */
 interface IPassing extends IFlightPass {
   readonly speed: readonly number[];
-}
-
-function dot(a: readonly number[], b: readonly number[]): number {
-  return a.reduce((sum, one, axis) => sum + one * b[axis], 0);
 }

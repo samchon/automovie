@@ -38,41 +38,52 @@ export function followHumanHairline(
     ],
   ).sort(([a], [b]): number => a - b);
   const count: number = knots.length;
-
-  /** A knot by its place in the endless row that the closed curve unrolls to. */
-  function knot(i: number): readonly [number, number] {
-    const turn: number = Math.floor(i / count);
-    const [bearing, elevation]: readonly [number, number] = knots[i -
-      turn * count]!;
-    return [bearing + 2 * Math.PI * turn, elevation];
+  const bearings: Float64Array = new Float64Array(count);
+  const elevations: Float64Array = new Float64Array(count);
+  for (let i: number = 0; i < count; ++i) {
+    bearings[i] = knots[i]![0];
+    elevations[i] = knots[i]![1];
   }
 
-  function gradient(i: number): number {
-    const [from, low]: readonly [number, number] = knot(i - 1);
-    const [at, middle]: readonly [number, number] = knot(i);
-    const [to, high]: readonly [number, number] = knot(i + 1);
-    return ((to -
-      at) * (middle -
-      low) / (at -
-      from) +
-      (at -
-      from) * (high -
-      middle) / (to -
-      at)) /
-      (to - from);
+  /** Precomputed central derivative at each knot on the periodic bearing circle. */
+  const gradients: Float64Array = new Float64Array(count);
+  const twoPi: number = 2 * Math.PI;
+  for (let i: number = 0; i < count; ++i) {
+    const prev: number = i === 0 ? count - 1 : i - 1;
+    const next: number = i === count - 1 ? 0 : i + 1;
+    const from: number = bearings[prev]! - (i === 0 ? twoPi : 0);
+    const at: number = bearings[i]!;
+    const to: number = bearings[next]! + (i === count - 1 ? twoPi : 0);
+    const low: number = elevations[prev]!;
+    const middle: number = elevations[i]!;
+    const high: number = elevations[next]!;
+    gradients[i] = ((to - at) * (middle - low) / (at - from) + (at - from) * (high - middle) / (to - at)) / (to - from);
   }
 
   function read(bearing: number): number {
     let i: number = -1;
-    while (i < count - 1 && knot(i + 1)[0] <= bearing) ++i;
-    const [from, low]: readonly [number, number] = knot(i);
-    const [to, high]: readonly [number, number] = knot(i + 1);
+    if (bearing >= bearings[0]!) {
+      let lo: number = 0;
+      let hi: number = count - 1;
+      while (lo < hi) {
+        const mid: number = (lo + hi + 1) >>> 1;
+        if (bearings[mid]! <= bearing) lo = mid;
+        else hi = mid - 1;
+      }
+      i = lo;
+    }
+    const i0: number = i < 0 ? count - 1 : i;
+    const i1: number = i + 1 === count ? 0 : i + 1;
+    const from: number = bearings[i0]! - (i < 0 ? twoPi : 0);
+    const to: number = bearings[i1]! + (i + 1 === count ? twoPi : 0);
+    const low: number = elevations[i0]!;
+    const high: number = elevations[i1]!;
     const step: number = to - from;
     const t: number = (bearing - from) / step;
     return (1 + 2 * t) * (1 - t) * (1 - t) * low +
-      t * (1 - t) * (1 - t) * step * gradient(i) +
+      t * (1 - t) * (1 - t) * step * gradients[i0]! +
       U.smoothstep(t) * high -
-      t * t * (1 - t) * step * gradient(i + 1);
+      t * t * (1 - t) * step * gradients[i1]!;
   }
 
   return (point: AutoMovieVector3Tuple): number => {

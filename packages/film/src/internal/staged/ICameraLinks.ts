@@ -1,7 +1,8 @@
 import type { IAutoMovieWorldBounds } from "@automovie/interface";
-import type { AutoMoviePhysicsClearance } from "@automovie/physics";
-
-import type { looseCells } from "./looseCells";
+import type {
+  AutoMoviePhysicsBallSweep,
+  AutoMoviePhysicsClearance,
+} from "@automovie/physics";
 
 /**
  * The solids and loose parts of all bodies of a motion, and all that stands still around
@@ -33,12 +34,12 @@ export interface ICameraLinks {
     /** What a finding calls it: `body/link`, or the id of a thing that stands still. */
     readonly id: string;
 
-    /** Number of the body that moves it, or the bounds in the world in which a thing that stands still meets the camera's ball. */
+    /** Number of the body that moves it, or the world bounds of a static obstacle. */
     readonly of: number | IAutoMovieWorldBounds;
   }[];
 
   /** Every loose part that has points. Where these are is read from each sample. */
-  readonly loose: readonly (NonNullable<ReturnType<typeof looseCells>> & {
+  readonly loose: readonly (AutoMoviePhysicsBallSweep.ILooseCells & {
     /** What a finding calls it: `body/part`. */
     readonly id: string;
 

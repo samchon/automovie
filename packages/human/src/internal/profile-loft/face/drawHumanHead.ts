@@ -13,8 +13,14 @@ import type { IHumanLidOpening } from "./IHumanLidOpening";
 import type { IHumanMouth } from "./IHumanMouth";
 import { borderHumanJaw } from "./borderHumanJaw";
 
-/** Reference head height (menton to vertex, mm) at which cell and sketch spacings are calibrated. */
+/**
+ * Reference head height (menton to vertex, mm) at which cell and sketch spacings are calibrated,
+ * smallest height admitted so a child's scale stays positive, and nominal/clamped finest cell size (mm).
+ * ESTIMATE: below 100 mm is smaller than a newborn's head; 1.4 mm finest cell on a 220 mm reference head
+ * bounded to [1.0, 1.8] mm resolves cranial seams and facial features across child and adult heads without excess triangles.
+ */
 const REF_HEIGHT: number = 220;
+const MIN_HEIGHT: number = 100;
 const DETAIL: number = 1.4;
 const DETAIL_BOUNDS: readonly [min: number, max: number] = [1.0, 1.8];
 
@@ -29,12 +35,30 @@ const TURNS: readonly number[] = [
 const BROW: number = 2.25;
 const STEP: number = 6;
 const FINE: number = 2.4;
+/**
+ * Places of the face from the border of the jaw to the brow, and the distance in millimetres of the sketches that cross the lips and the
+ * lids. The skin goes under both within 3.5 mm of their rims, so sketches farther apart than a third of that cut the corner and stand
+ * before the part. The places are those of the held landmarks of the reds and of the edges of the orbit, with the way under the rims.
+ */
+const FACE: readonly (readonly [start: number, end: number, finest?: number])[] = [
+  [HUMAN_HEAD_SITES.landmarks.menton.place, 1.64],
+  [1.64, 1.86, 1.2],
+  [1.86, 2],
+  [2, 2.15, 1.2],
+  [2.15, BROW],
+];
 /** Place over the border of the jaw from which the sketches are the level sections of the form again. */
 const LEVEL: number = 1.9;
 /** The last sketch lies this share of a bone before the vertex. */
 const CLOSE: number = 0.0006;
 
-/** Under the lids the skin recesses this share of the eyeball radius inside the socket, and under the lips this share of the half-mouth behind the contact line. */
+/**
+ * Under the lids the skin recesses this share of the eyeball radius inside the socket, and under the lips this share of the half-mouth behind the contact line.
+ * ESTIMATE: 0.3 / 12 (0.025 of globe radius, ~0.3 mm on a 12 mm globe) plus the 0.4 mm lap buries the head cleanly inside the eye-pocket cut over the globe
+ * while keeping the tangential shell extrapolation at the medial canthus safely behind the caruncle floor and ahead of the lid backing wall (a larger share
+ * collapses the canthal tangent plane by ~1.56x per mm and opens cavities behind the canthus); two twenty-fifths of the half-mouth buries the lip carrier
+ * without touching the oral cavity.
+ */
 const FLOOR_SHARE: number = 0.3 / 12;
 const BEHIND_SHARE: number = 2 / 25;
 
@@ -52,7 +76,7 @@ export function drawHumanHead(
   { tube, at, steep, landmarks }: IHumanHead, lids: readonly [left: IHumanLidOpening, right?: IHumanLidOpening], mouth: IHumanMouth,
 ): AutoMovieGeometryLoftAssembly.ISketch {
   const height: number = Math.max(
-    100,
+    MIN_HEIGHT,
     landmarks.vertex[1] - landmarks.menton[1],
   );
   const scale: number = height / REF_HEIGHT;
@@ -84,7 +108,8 @@ export function drawHumanHead(
   const places: number[] = [
     ...placeHumanSketches(drawn, TURNS, step, [from, throat]),
     ...placeHumanSketches(drawn, TURNS, fine, [throat, border]).slice(1),
-    ...placeHumanSketches(drawn, TURNS, fine, [border, BROW]).slice(1),
+    ...FACE.flatMap(([start, end, finest]) =>
+      placeHumanSketches(drawn, TURNS, finest === undefined ? fine : Math.min(finest, finest * scale), [start, end]).slice(1)),
     ...placeHumanSketches(drawn, TURNS, step, [BROW, to - CLOSE]).slice(1),
   ];
   const rows: AutoMovieVector3Tuple[][] = places.map((place) => {
@@ -104,44 +129,53 @@ export function drawHumanHead(
     ): AutoMovieVector3Tuple => [-x, y, z])];
   });
   // The nonuniform columns cluster around the lips. The neck axis
-  // bisects the sagittal diameter regardless of that sampling density.
+  // bisects the sagittal diameter regardless of that sampling density,
+  // and its height stays at or below the lowest shoulder-side sample so
+  // the bottom cap never slopes upward into the second row.
   const back = rows[0]![0]!;
   const front = rows[0]![TURNS.length - 1]!;
-  const start: AutoMovieVector3Tuple = [0, (back[1] + front[1]) / 2, (back[2] + front[2]) / 2];
+  const low: number = Math.min(...rows[0]!.map(([, y]) => y));
+  const start: AutoMovieVector3Tuple = [0, low, (back[2] + front[2]) / 2];
   return { detail, rows, places, start, end: at(to, 0) };
 }
 
 function sinkUnderLids(
-  [x, y, z]: AutoMovieVector3Tuple, { eye, radius, beside, under, shell }: IHumanLidOpening, steep: IHumanHead["steep"],
+  [x, y, z]: AutoMovieVector3Tuple, { eye, radius, beside, lap, under, shell }: IHumanLidOpening, steep: IHumanHead["steep"],
 ): AutoMovieVector3Tuple {
   // The skin before the ear lies far behind the outer corner, and the distance to the lids is looked up only before it.
   if (z < eye[2] - 2 * radius) return [x, y, z];
   const [left, up]: [number, number] = [x - eye[0], y - eye[1]];
-  const way: number = 1 - beside(left, up) / under;
-  if (way <= 0) return [x, y, z];
+  const near: number = beside(left, up);
+  if (near >= lap) return [x, y, z];
   const floor: number = eye[2] + shell(radius * (1 - FLOOR_SHARE), left, up);
-  return [x, y, z - goUnder(way, z - floor) - lapHumanSkin(way) * steep(x, y)];
+  // The two skins part where the lids go under the head, and the steep way down to the floor begins nearer to them.
+  return [x, y, z - goUnder(Math.max(0, 1 - near / under), z - floor) - lapHumanSkin((lap - near) / under) * steep(x, y)];
 }
 
-/** Part of the way down to the floor under a part. It starts so late that the skin has left the part slowly before. */
+/**
+ * Part of the way down to the floor under a part. Starts with zero value through third derivative at `way = 0`
+ * so the skin leaves the shared strip gently, and lands with zero slope and curvature at `way = 1` (C² at the rim)
+ * so loft splines do not overshoot or invert faces around tight canthi or mouth corners.
+ */
 function goUnder(way: number, deep: number): number {
-  return way * way * way * Math.max(0, deep);
+  const w2: number = way * way;
+  return w2 * w2 * (15 - 24 * way + 10 * w2) * Math.max(0, deep);
 }
 
 function sinkUnderLips(
-  [x, y, z]: AutoMovieVector3Tuple, { half, beside, under, middle, contact }: IHumanMouth, steep: IHumanHead["steep"],
+  [x, y, z]: AutoMovieVector3Tuple, { half, beside, lap, under, middle, contact }: IHumanMouth, steep: IHumanHead["steep"],
 ): AutoMovieVector3Tuple {
   // Gate on lateral span, vertical band, and 2D rim proximity before querying the depth of the face.
-  if (x > half + under) return [x, y, z];
+  if (x > half + lap) return [x, y, z];
   const side: number = Math.min(1, x / half);
   if (Math.abs(y - middle(side)) > half) return [x, y, z];
-  const way: number = 1 - beside(x, y) / under;
-  if (way <= 0) return [x, y, z];
+  const near: number = beside(x, y);
+  if (near >= lap) return [x, y, z];
   const [, ahead] = contact(side);
   if (z < ahead - half) return [x, y, z];
   return [
     x,
     y,
-    z - goUnder(way, z - ahead + BEHIND_SHARE * half) - lapHumanSkin(way) * steep(x, y),
+    z - goUnder(Math.max(0, 1 - near / under), z - ahead + BEHIND_SHARE * half) - lapHumanSkin((lap - near) / under) * steep(x, y),
   ];
 }

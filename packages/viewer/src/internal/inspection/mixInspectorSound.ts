@@ -1,18 +1,15 @@
-import type {
-  IAutoMovieCompilerFilm,
-  IAutoMovieMixFilmSound,
-} from "@automovie/interface";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import type { IAutoMovieCompilerFilm } from "@automovie/interface";
 import {
   AutoMovieRenderAudio,
   AutoMovieRenderVideo,
   type IAutoMovieRenderDrawScene,
 } from "@automovie/render";
 
-import { statelessFilm } from "../compiler-services/statelessFilm";
-
 /**
- * Mix the soundtrack delivery would mix for a subject, with what it had to
- * leave out in words.
+ * Mix the soundtrack delivery would mix for a subject as direct interleaved
+ * float32 PCM (skipping 16-bit WAVE encoding and SHA-256 hashing), with what
+ * it had to leave out in words.
  *
  * @throws {Error} When nothing could be mixed, with every finding's reason.
  */
@@ -24,10 +21,13 @@ export async function mixInspectorSound(
     AutoMovieRenderVideo.frameRate(instance.fps);
   if (!rate.success) throw refusal(rate.errors);
   const count: ReturnType<IAutoMovieCompilerFilm["clock"]["frameCount"]> =
-    statelessFilm().clock.frameCount(instance.durationSeconds, rate.value);
+    AutoMovieCompiler.statelessFilm().clock.frameCount(
+      instance.durationSeconds,
+      rate.value,
+    );
   if (!count.success) throw refusal(count.errors);
-  const mixed: Awaited<ReturnType<typeof AutoMovieRenderAudio.mixFilmSound>> =
-    await AutoMovieRenderAudio.mixFilmSound({
+  const mixed: Awaited<ReturnType<typeof AutoMovieRenderAudio.mixFilmPcm>> =
+    await AutoMovieRenderAudio.mixFilmPcm({
       sound: instance.sound ?? { lines: [], cues: [], speakers: [] },
       frameRate: rate.value,
       totalFrames: count.value,
@@ -44,14 +44,12 @@ export async function mixInspectorSound(
         ? { eventPreparation: instance.prepareSoundEvents() }
         : { events: instance.soundEvents?.() }),
     });
-  if (mixed.success)
-    return { wav: mixed.value.wav, sha256: mixed.value.sha256, notice: null };
-  if (mixed.value === null || !("wav" in mixed.value))
-    throw refusal(mixed.errors);
   return {
-    wav: mixed.value.wav,
-    sha256: mixed.value.sha256,
-    notice: refusal(mixed.errors).message,
+    pcm: mixed.value.pcm,
+    sampleRate: mixed.value.sampleRate,
+    channels: mixed.value.channels,
+    sha256: "pcm:soundtrack",
+    notice: mixed.success ? null : refusal(mixed.errors).message,
   };
 }
 
@@ -78,10 +76,15 @@ interface IMixInspectorSoundProps {
   readonly read?: ((path: string) => Promise<Uint8Array>) | undefined;
 }
 
-interface IMixInspectorSoundResult extends Pick<
-  IAutoMovieMixFilmSound.IResult,
-  "wav" | "sha256"
-> {
+interface IMixInspectorSoundResult {
+  /** Interleaved float32 PCM mix for direct Web Audio playback. */
+  readonly pcm: Float32Array;
+  /** Samples per second. */
+  readonly sampleRate: number;
+  /** Interleaved channel count. */
+  readonly channels: number;
+  /** Cue identity tag shared between decoded table and playback cue. */
+  readonly sha256: string;
   /** Why part of the sound is missing, or null. */
   readonly notice: string | null;
 }

@@ -33,10 +33,10 @@ describe("Eyes and head attention", (): void => {
     for (const eye of ["leftEye", "rightEye"]) {
       const { goal, within, there } = looks(eyes, eye);
       assert.deepEqual(within, { least: 0, most: 1 });
-      assert.deepEqual(there, at("../../arrival"));
+      assert.deepEqual(there, at("@Attention/arrival"));
       assert.deepEqual(goal.by, ["twist", "flexion"].map((axis) => ({ body: "a", of: eye, axis })));
       assert.equal(goal.rank, 900);
-      assert.deepEqual(goal.approach, { from: at("../begin"), ...approach });
+      assert.deepEqual(goal.approach, { from: at("@Reach/begin"), ...approach });
     }
   });
 
@@ -45,9 +45,9 @@ describe("Eyes and head attention", (): void => {
       ...START, id: "attends", arrives: 0.25, follows: 0.3, lasts: 0.5, carrier: { delay: 0.1, factor: 0.4, ramp: 0.05, part: "chest" },
     });
     assert.deepEqual(wanted(attends), { begin: undefined, arrival: 0.25, turned: 0.3, end: 0.5 });
-    assert.deepEqual(looks(attends, "rightEye").there, at("../../arrival"));
+    assert.deepEqual(looks(attends, "rightEye").there, at("@Attention/arrival"));
     const head = looks(attends, "head");
-    assert.deepEqual(head.there, at("../../turned"));
+    assert.deepEqual(head.there, at("@Attention/turned"));
     assert.deepEqual(head.within, { least: 0, most: 15 });
     for (const axis of ["twist", "flexion"]) {
       const lag = JSON.stringify(findStatement(attends, `way/carrier_${axis}`, "group"));
@@ -58,7 +58,7 @@ describe("Eyes and head attention", (): void => {
 
   test("a glance ends as the head has followed", (): void => {
     const glance = AutoMovieMotionAttention.attend({ ...START, id: "glances", arrives: 0.2, follows: 0.2, lasts: 0 });
-    assert.deepEqual(findStatement(glance, "end", "instant").bounds, [{ after: at("turned"), least: 0, most: 0 }]);
+    assert.deepEqual(findStatement(glance, "end", "instant").bounds, [{ after: at("@Attention/turned"), least: 0, most: 0 }]);
     assert.deepEqual(findStatement(glance, "way", "group").statements.map(({ id }) => id), ["leftEye", "rightEye", "head"]);
   });
 });

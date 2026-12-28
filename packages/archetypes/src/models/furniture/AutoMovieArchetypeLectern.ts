@@ -2,8 +2,11 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
+import { declareLecternPart } from "../../internal/part-templates/furniture/declareLecternPart";
 import { LECTERN_COLORS } from "../../internal/table-geometry/LECTERN_COLORS";
 import { LECTERN_REFERENCE } from "../../internal/table-geometry/LECTERN_REFERENCE";
 import { LECTERN_UNITS } from "../../internal/table-geometry/LECTERN_UNITS";
@@ -114,4 +117,29 @@ export namespace AutoMovieArchetypeLectern {
     ...LECTERN_REFERENCE,
     mass: 22.5,
   };
+
+  /** What a lectern part is made to: any size over those of {@link REFERENCE}. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<
+        Record<
+          Exclude<Dimension, "pitch" | "rise" | "run" | "seat" | "mass">,
+          IAutoMovieModelDeclaration.IBind<number, string>
+        >
+      >
+    > {
+    /** Mass of the empty lectern, kilograms. */
+    readonly mass?: number;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a lectern as a part whose sites and ports carry the names of {@link Affordance}. Its
+   * `base` port is on the floor under the middle of the cabinet.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareLecternPart(params);
+  }
 }

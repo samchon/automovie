@@ -9,13 +9,14 @@ import type { IClearanceReadout } from "./IClearanceReadout";
 import type { IClearanceSolid } from "./IClearanceSolid";
 import { createClearanceWorkspace } from "./createClearanceWorkspace";
 import { cylinderSides } from "./cylinderSides";
+import { cylinderSpread } from "./cylinderSpread";
 import { gatherClearanceSolids } from "./gatherClearanceSolids";
 import { prepareClearancePart } from "./prepareClearancePart";
 import { prepareClearanceReader } from "./prepareClearanceReader";
 import { readLinkDistance } from "./readLinkDistance";
 
 test("the least even prism is found on both sides of a spread boundary", () => {
-  const out = (n: number) => 1 / AutoMovieGeometryMath.cos(Math.PI / n) - 1;
+  const out = (n: number) => cylinderSpread(1, n);
   const bodies = AutoMoviePhysicsClearancePreparing.prepare({
     links: [{ parent: -1, line: null, solids: [{
       kind: "cylinder", radius: 1, halfLength: 1, id: "tube", material: "stone",
@@ -27,14 +28,15 @@ test("the least even prism is found on both sides of a spread boundary", () => {
     const edge = out(count);
     for (const limit of [AutoMovieGeometryMath.adjacentFloat64(edge, false), edge, AutoMovieGeometryMath.adjacentFloat64(edge, true)]) {
       const seen = new Set<number>();
-      const actual = cylinderSides((sides) => {
+      const actual = cylinderSides(1, limit, (sides) => {
         assert.ok(!seen.has(sides));
         seen.add(sides);
         return out(sides);
-      }, limit);
+      });
       const expected = limit < edge ? count + 2 : count;
       assert.deepEqual(actual, { sides: expected, excess: out(expected) });
-      assert.ok(seen.size <= 17);
+      // A formula gives the count, and its neighbours decide the rounding. A search asks up to 17 prisms.
+      assert.ok(seen.size <= 3, `${seen.size} prisms for ${expected} sides`);
       const part = prepareClearancePart(bodies.value, 0, 8 * limit);
       const solid = part.solids[0]!;
       assert.ok(solid.type === "convex");

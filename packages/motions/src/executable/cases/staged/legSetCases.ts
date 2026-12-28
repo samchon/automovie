@@ -2,7 +2,6 @@ import { AutoMovieArchetypeWall } from "@automovie/archetypes";
 import type { AutoMovieBodySide } from "@automovie/interface";
 
 import { onPart } from "../../../internal/statement/onPart";
-import { here } from "../../../internal/test/here";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
@@ -12,6 +11,7 @@ import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { exerciseCase } from "./exerciseCase";
 import { limbs } from "./limbs";
+import { partModel } from "./partModel";
 import type { setCase } from "./setCase";
 
 /** Exercises without a weight in which the legs step, jump or lower the body, and quiet stands. */
@@ -75,7 +75,7 @@ function jumpingJack(): IStagedCase {
 /** The back comes to a wall as the thighs come level, and stays on it. */
 function wallSit(): IStagedCase {
   return exerciseCase("exercise-wall-sit", { kind: "wallSit", on: { site: onPart("wall", "face") } }, {
-    beside: () => [placeModel({ declaration: AutoMovieArchetypeWall.create({ location: here(), id: "wall", kind: "full", height: 2.4, length: 1.6, thickness: 0.12, mass: 200 }), at: { x: 0, y: 0, z: -0.62 }, fixed: true })],
+    beside: () => [placeModel({ declaration: partModel("wall", AutoMovieArchetypeWall.part({ kind: "full", height: 2.4, length: 1.6, thickness: 0.12, mass: 200 })), at: { x: 0, y: 0, z: -0.62 }, fixed: true })],
     also: [
       seen.moved("hips", "set/still", "set/seated", { most: limbs.leg(-0.269) }, AXES.up), seen.moved("hips", "set/release", "set/stood", { least: limbs.leg(0.269) }, AXES.up),
       ...SIDES.flatMap((side) => [...levelled(side, ["set/seated", "set/release"]), seen.bent(`${side}LowerLeg`, "set/seated", 78, 102)]), seen.past("upperBack", onPart("wall", "face"), AXES.ahead, ["set/seated", "set/release"], { least: -0.03, most: 0.04 }),

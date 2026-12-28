@@ -39,15 +39,22 @@ export function evaluateDeformedConvexHullSdf(
     };
   }
 
-  // Dynamic centroid over unique hull vertices.
+  // Dynamic centroid and contiguous cache-hot unique vertex coordinates in one pass.
+  const uniquePos: Float64Array = new Float64Array(3 * uniqueCount);
   let cx: number = 0;
   let cy: number = 0;
   let cz: number = 0;
   for (let u: number = 0; u < uniqueCount; ++u) {
     const o: number = 3 * hullVertexIndices[u]!;
-    cx += vertices[o]!;
-    cy += vertices[o + 1]!;
-    cz += vertices[o + 2]!;
+    const vx: number = vertices[o]!;
+    const vy: number = vertices[o + 1]!;
+    const vz: number = vertices[o + 2]!;
+    uniquePos[3 * u] = vx;
+    uniquePos[3 * u + 1] = vy;
+    uniquePos[3 * u + 2] = vz;
+    cx += vx;
+    cy += vy;
+    cz += vz;
   }
   const invU: number = 1 / uniqueCount;
   cx *= invU;
@@ -120,10 +127,9 @@ export function evaluateDeformedConvexHullSdf(
 
     // Exact support offset h_t = max_u (n_t · v_u) over all unique hull vertices.
     let support: number = -Infinity;
-    for (let u: number = 0; u < uniqueCount; ++u) {
-      const vo: number = 3 * hullVertexIndices[u]!;
+    for (let u: number = 0, uo: number = 0; u < uniqueCount; ++u, uo += 3) {
       const dot: number =
-        nx * vertices[vo]! + ny * vertices[vo + 1]! + nz * vertices[vo + 2]!;
+        nx * uniquePos[uo]! + ny * uniquePos[uo + 1]! + nz * uniquePos[uo + 2]!;
       if (dot > support) support = dot;
     }
 

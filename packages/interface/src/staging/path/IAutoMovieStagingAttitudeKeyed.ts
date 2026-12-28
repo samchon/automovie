@@ -1,6 +1,6 @@
-import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieInstantReference } from "../term/IAutoMovieInstantReference";
 import type { IAutoMovieStagingRotation } from "../term/IAutoMovieStagingRotation";
+import type { IAutoMovieStagingVector3 } from "../term/IAutoMovieStagingVector3";
 
 /** Attitudes at moments, joined with continuous turning speed. */
 export interface IAutoMovieStagingAttitudeKeyed {
@@ -34,6 +34,6 @@ export namespace IAutoMovieStagingAttitudeKeyed {
      * Its turning speed in the axes of that frame, degrees per second. Absent, it
      * follows from the neighbouring keys.
      */
-    readonly rate?: IAutoMovieVector3;
+    readonly rate?: IAutoMovieStagingVector3;
   }
 }

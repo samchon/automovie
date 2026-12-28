@@ -1,9 +1,8 @@
 import { AutoMovieArchetypeBroom, AutoMovieArchetypeMop } from "@automovie/archetypes";
-import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieModelDeclaration, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { shifted } from "../../../internal/statement/shifted";
-import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
@@ -13,6 +12,7 @@ import { barGrip } from "./barGrip";
 import { circled } from "./circled";
 import { GROUND_TOP } from "./GROUND_TOP";
 import { inHand } from "./inHand";
+import { partModel } from "./partModel";
 import { propAct } from "./propAct";
 
 /**
@@ -26,9 +26,8 @@ export namespace floorTool {
   /** The tool itself, which has the id of its kind. The hands place it. */
   export function thing(kind: IKind): IPlacedModel {
     const { length, upper, lower } = SIZES[kind];
-    const size = { location: here(), id: kind, width: 0.3, length, shaftDiameter: 2 * RADIUS, mass: 0.7, upperGripHeight: upper, lowerGripHeight: lower };
-    const declaration: IAutoMovieModelDeclaration = kind === "mop" ? AutoMovieArchetypeMop.create(size) : AutoMovieArchetypeBroom.create(size);
-    return inHand.loose(declaration);
+    const size = { width: 0.3, length, shaftDiameter: 2 * RADIUS, upperGripHeight: upper, lowerGripHeight: lower, kg: 0.7 };
+    return inHand.loose(partModel(kind, kind === "mop" ? AutoMovieArchetypeMop.part(size) : AutoMovieArchetypeBroom.part(size)));
   }
 
   /** The right hand leads the shaft, and the left one follows it. */

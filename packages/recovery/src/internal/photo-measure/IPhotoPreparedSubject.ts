@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryPhotoSubject } from "@automovie/interface";
+import type { IAutoMovieRecoveryPhotoSubject } from "../contracts";
 
 import type { IPhotoFamily } from "./IPhotoFamily";
 

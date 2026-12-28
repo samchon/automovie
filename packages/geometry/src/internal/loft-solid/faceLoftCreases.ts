@@ -24,26 +24,49 @@ export function faceLoftCreases({ positions, normals, faces, creased, vertices }
   const sums: Map<number, [number, number, number]> = new Map();
   if (vertices) for (const id of vertices) sums.set(id, [0, 0, 0]);
   else creased.forEach((sharp, id) => sharp && sums.set(id, [0, 0, 0]));
-  for (const face of faces) {
-    if (!face.some((id) => creased[id])) continue;
-    const area: [number, number, number] = [0, 0, 0];
+  for (let f: number = 0; f < faces.length; ++f) {
+    const face = faces[f]!;
+    let touches: boolean = false;
+    for (let i: number = 0; i < face.length; ++i) {
+      if (sums.has(face[i]!)) {
+        touches = true;
+        break;
+      }
+    }
+    if (!touches) continue;
+    let ax: number = 0;
+    let ay: number = 0;
+    let az: number = 0;
     // Relative to one corner of the face, which keeps the digits.
     const base: number = 3 * face[0]!;
-    face.forEach((id, i) => {
-      const next: number = face[(i + 1) % face.length]!;
-      for (let a: number = 0; a < 3; ++a) {
-        const [b, c]: [number, number] = [(a + 1) % 3, (a + 2) % 3];
-        area[a]! += (positions[3 * id + b]! - positions[base + b]!) * (positions[3 * next + c]! - positions[base + c]!)
-          - (positions[3 * id + c]! - positions[base + c]!) * (positions[3 * next + b]! - positions[base + b]!);
-      }
-    });
-    for (const id of face) {
+    const bx0: number = positions[base]!;
+    const by0: number = positions[base + 1]!;
+    const bz0: number = positions[base + 2]!;
+    const len: number = face.length;
+    for (let i: number = 0; i < len; ++i) {
+      const o1: number = 3 * face[i]!;
+      const o2: number = 3 * face[i + 1 === len ? 0 : i + 1]!;
+      const x1: number = positions[o1]! - bx0;
+      const y1: number = positions[o1 + 1]! - by0;
+      const z1: number = positions[o1 + 2]! - bz0;
+      const x2: number = positions[o2]! - bx0;
+      const y2: number = positions[o2 + 1]! - by0;
+      const z2: number = positions[o2 + 2]! - bz0;
+      ax += y1 * z2 - z1 * y2;
+      ay += z1 * x2 - x1 * z2;
+      az += x1 * y2 - y1 * x2;
+    }
+    const area: [number, number, number] = [ax, ay, az];
+    for (let i: number = 0; i < len; ++i) {
+      const id: number = face[i]!;
       const sum: [number, number, number] | undefined = sums.get(id);
       if (!sum) continue;
       const adjacent = sides.get(id);
       if (adjacent) adjacent.push(area);
       else sides.set(id, [area]);
-      for (let a: number = 0; a < 3; ++a) sum[a]! += area[a]!;
+      sum[0] += ax;
+      sum[1] += ay;
+      sum[2] += az;
     }
   }
   for (const [id, sum] of sums) {

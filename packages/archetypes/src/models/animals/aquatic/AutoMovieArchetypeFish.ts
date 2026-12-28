@@ -3,6 +3,8 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { FISH_BANDS } from "../../../internal/fish-geometry/FISH_BANDS";
@@ -11,6 +13,8 @@ import { FISH_COLORS } from "../../../internal/fish-geometry/FISH_COLORS";
 import { FISH_UNITS } from "../../../internal/fish-geometry/FISH_UNITS";
 import { declareFish } from "../../../internal/fish-geometry/declareFish";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declareFishPart } from "../../../internal/animal-parts/declareFishPart";
 
 /** Constructs a trout-sized fish whose body the body-and-tail law bends. */
 export namespace AutoMovieArchetypeFish {
@@ -181,4 +185,25 @@ export namespace AutoMovieArchetypeFish {
     pectoralLength: 0.025,
     finThickness: 0.002,
   } as const;
+
+  /** Parameters for the pure declarative fish part template. */
+  export interface IPartParams {
+    readonly length?: PartMeasure;
+    readonly peduncle?: PartMeasure;
+    readonly sections?: readonly { readonly width: PartMeasure; readonly depth: PartMeasure }[];
+    readonly caudalSpread?: PartMeasure;
+    readonly dorsalHeight?: PartMeasure;
+    readonly pectoralLength?: PartMeasure;
+    readonly finThickness?: PartMeasure;
+    readonly bend?: PartMeasure;
+    readonly finBeat?: PartMeasure;
+    readonly massKg?: number;
+    readonly material?: string;
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /** Declare a pure composable fish part assembly with articulated body segments and pectoral fins. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareFishPart(params);
+  }
 }

@@ -2,9 +2,9 @@ import type {
   IAutoMovieConvexSupportLoft,
   IAutoMovieCreateSupportSectionQuery,
   IAutoMovieGeometryError,
-  IAutoMovieRecoveryImageProfileSample,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryImageProfileSample } from "../contracts";
 
 import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
 import { MILLIMETRES_PER_METRE } from "../units/MILLIMETRES_PER_METRE";

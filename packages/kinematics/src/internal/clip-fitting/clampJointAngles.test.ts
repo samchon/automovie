@@ -66,4 +66,59 @@ describe("The angles of a joint inside its ranges", (): void => {
     [80 - 80 / length, 20 - 20 / length, 25].forEach((value, index) => assert.ok(Math.abs(cut[index]! - value) < 1e-9));
     assert.deepEqual(bring([30, -10, 40]), { angles: [30, -10, 40], cut: [0, 0, 0] });
   });
+
+  test("tilted ball border clips along ray to box without 53-step bisection", (): void => {
+    const pole = V.normalize(V.create(0.7, 0.7, 0));
+    const from = V.normalize(V.create(-0.7, 0.7, 0));
+    // Uniform 40-degree cone around tilted pole; holdSwing pulls a clamped candidate outside bounds.x.
+    const rawRows = [
+      { at: 0, most: 40 },
+      { at: 90, most: 40 },
+      { at: 180, most: 40 },
+      { at: 270, most: 40 },
+    ];
+    let borderReads: number = 0;
+    const rows = new Proxy(rawRows, {
+      get(target, key) {
+        if (typeof key === "string" && /^[0-9]+$/.test(key)) ++borderReads;
+        return Reflect.get(target, key, target);
+      },
+    });
+    const motion: IClipMotion = {
+      link: 1,
+      frame: { position: V.create(0, 0, 0), rotation: Q.identity() },
+      ball: true,
+      slides: [],
+      turns: [
+        { coordinate: 0, axis: V.create(1, 0, 0), spare: false },
+        { coordinate: 1, axis: V.create(0, 0, -1), spare: false },
+        { coordinate: 2, axis: V.create(0, -1, 0), spare: false },
+      ],
+      limits: {
+        type: "ball",
+        axis: V.create(0, 1, 0),
+        side: V.create(1, 0, 0),
+        x: { range: { least: -20, most: 10 }, rest: 0 },
+        y: { range: { least: -10, most: 60 }, rest: 45 },
+        twist: { range: { least: -45, most: 45 }, rest: 0 },
+        border: { pole, from, rows },
+      },
+    };
+    const range = (index: number): IAutoMovieRigRange =>
+      index === 0 ? { least: -20, most: 10 } : index === 1 ? { least: -10, most: 60 } : { least: -45, most: 45 };
+    const asked: readonly number[] = [10, -10, 0];
+    const { angles } = clampJointAngles(
+      motion,
+      turnClipJoint(motion, asked),
+      [false, false, false],
+      asked,
+      range,
+      0.1,
+    );
+    assert.ok(angles[0]! >= -20 && angles[0]! <= 10, `x out of box: ${angles[0]}`);
+    assert.ok(angles[1]! >= -10 && angles[1]! <= 60, `y out of box: ${angles[1]}`);
+    // holdSwing + ray-box check + safeguarded Newton at 0.1 deg tolerance take <= 6 border queries (<= 120 row reads);
+    // unconditional 53-step bisection takes 54 queries (> 700 row reads).
+    assert.ok(borderReads <= 120, `expected <= 120 border row reads, got ${borderReads}`);
+  });
 });

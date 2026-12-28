@@ -8,9 +8,17 @@ import { readProductionRevision } from "../internal/production/readProductionRev
 
 /** Public production operations for Node. */
 export namespace AutoMovieHostProduction {
-  /** Load an authored module with the production's resolution rules. */
-  export function importModule<T>(root: string, entry: string): Promise<T> {
-    return importProductionModule<T>(root, entry);
+  /**
+   * Load an authored module with the production's resolution rules.
+   *
+   * @param signal Stops waiting for the module, whose own code still runs on.
+   */
+  export function importModule<T>(
+    root: string,
+    entry: string,
+    signal?: AbortSignal,
+  ): Promise<T> {
+    return importProductionModule<T>(root, entry, undefined, signal);
   }
 
   /** The admitted checks and the source identities used to track them. */
@@ -120,6 +128,9 @@ export namespace AutoMovieHostProduction {
     readonly env: IRunCheckInput["env"];
     readonly capture?: IRunCheckInput["capture"];
 
+    /** Aborts with the run. What a kind still does then is not kept. */
+    readonly signal?: AbortSignal;
+
     /** SHA-256 of a file, read once while the file stays the same. */
     hashFile(file: string): Promise<string>;
 
@@ -177,6 +188,9 @@ export namespace AutoMovieHostProduction {
     readonly measurementSources?: (
       file: string | undefined,
     ) => ReadonlyMap<string, string>;
+
+    /** Ends the run. The interrupted check writes no receipt. */
+    readonly signal?: AbortSignal;
   }
 
   /** The command's target selection, check filter, gate and run mode. */

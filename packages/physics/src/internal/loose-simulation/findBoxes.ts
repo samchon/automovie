@@ -30,10 +30,10 @@ export function findBoxes(
   for (let node: number = 0; node < nexts.length;) {
     const own: number = 6 * node;
     if (
-      !(lasts[node]! >= from &&
-        nodes[own]! <= u! && nodes[own + 3]! >= x! &&
-        nodes[own + 1]! <= v! && nodes[own + 4]! >= y! &&
-        nodes[own + 2]! <= w! && nodes[own + 5]! >= z!)
+      lasts[node]! < from ||
+      nodes[own]! > u! || nodes[own + 3]! < x! ||
+      nodes[own + 1]! > v! || nodes[own + 4]! < y! ||
+      nodes[own + 2]! > w! || nodes[own + 5]! < z!
     ) {
       node = nexts[node]!;
       continue;

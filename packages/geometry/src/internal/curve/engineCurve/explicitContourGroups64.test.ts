@@ -141,4 +141,46 @@ describe("explicitContourGroups64", () => {
       { a: [], b: [], critical: [orphan], unsupported: "orphan" },
     ]);
   });
+
+  test("indexes interval events once instead of scanning all events for every group (NM69)", () => {
+    const count: number = 50;
+    const rings: IAutoMoviePlanContourSlabs64Ring[] = Array.from(
+      { length: count },
+      () => ring(1),
+    );
+    const groupList: Group[] = Array.from({ length: count }, (_: unknown, i: number) => ({
+      before: [i],
+      after: [i],
+      supported: true,
+      reason: null,
+    }));
+    const rawEvents: IAutoMovieContourLoft64.IEvent[] = Array.from(
+      { length: count },
+      (_: unknown, i: number) =>
+        event("saddle", [i], [i], { beforeMm: 100, afterMm: 110 }),
+    );
+    const criticalList: IAutoMoviePreparedContourEvent64[] = Array.from(
+      { length: count },
+      () => prepared(),
+    );
+    let eventReads: number = 0;
+    const trackedEvents = new Proxy(rawEvents, {
+      get(target, prop, receiver) {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) eventReads += 1;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const out = explicitContourGroups64(
+      interval(...groupList),
+      rings,
+      rings,
+      criticalList,
+      trackedEvents,
+    );
+    assert.equal(out.length, count);
+    assert.ok(
+      eventReads <= 2 * count,
+      `expected <= ${2 * count} event reads, got ${eventReads}`,
+    );
+  });
 });

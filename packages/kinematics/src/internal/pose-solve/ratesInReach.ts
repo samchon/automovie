@@ -9,8 +9,10 @@ import type { IPoseState } from "./IPoseState";
  * With signed mean speed m, neighbour rate u and sought rate v, the
  * endpoint accelerations have magnitudes |6m - 4u - 2v|/h and
  * |6m - 2u - 4v|/h. They bound the whole affine acceleration.
- * Neighbours are guides for this solve. If they disagree, keep the
- * caller's bounds and let the played curve report any excess.
+ * Neighbours are guides for this solve. Where two of these bounds exclude
+ * each other, the rates from one to the other stay: beyond both, each of them
+ * is only missed by more. The played curve reports the excess. The caller's
+ * bounds always hold.
  */
 export function ratesInReach(
   { props: { reach, rates }, bodies, freedoms }: Pick<IPoseProblem, "props" | "bodies" | "freedoms">,
@@ -18,12 +20,22 @@ export function ratesInReach(
 ): AutoMovieKinematicsPoseSolve.IRates | null {
   if (!reach?.jointsOnly || (reach.direction === undefined && reach.other?.direction === undefined))
     return rates;
+  const hereByBody = new Map(pose.bodies.map((one) => [one.body, one]));
+  const neighbourMaps = (reach.other ? [reach, reach.other] : [reach]).map(
+    ({ from, over, direction }) => ({
+      byBody: new Map(from.bodies.map((one) => [one.body, one])),
+      over,
+      direction,
+    }),
+  );
   let result: AutoMovieKinematicsPoseSolve.IRates | undefined;
   for (const { body, rig, columns } of bodies) {
-    const here = pose.bodies.find((one) => one.body === body);
+    const here = hereByBody.get(body);
     if (!here) continue;
-    const neighbours = (reach.other ? [reach, reach.other] : [reach]).map(({ from, over, direction }) => ({
-      pose: from.bodies.find((one) => one.body === body), over, direction,
+    const neighbours = neighbourMaps.map(({ byBody, over, direction }) => ({
+      pose: byBody.get(body),
+      over,
+      direction,
     }));
     for (const [axis, index] of columns.entries()) {
       if (index < 0) continue;
@@ -33,8 +45,10 @@ export function ratesInReach(
       if (acceleration === undefined) continue;
       const low = rates?.least[index] ?? -Infinity;
       const high = rates?.most[index] ?? Infinity;
-      let lower = low;
-      let upper = high;
+      let slowest = -Infinity;
+      let fastest = Infinity;
+      let lowest = Infinity;
+      let highest = -Infinity;
       for (const { pose: other, over, direction } of neighbours) {
         const u = other?.rates?.[axis];
         if (!other || u === undefined || direction === undefined || !(over > 0)) continue;
@@ -42,9 +56,20 @@ export function ratesInReach(
         const half = acceleration * over / 2;
         const first = 3 * mean - 2 * u;
         const last = (3 * mean - u) / 2;
-        lower = Math.max(lower, -speed, first - half, last - half / 2);
-        upper = Math.min(upper, speed, first + half, last + half / 2);
+        let below = Math.max(first - half, last - half / 2);
+        let above = Math.min(first + half, last + half / 2);
+        // No rate keeps the limit at both ends of this gap. The ones between miss it least.
+        if (below > above) [below, above] = [above, below];
+        slowest = Math.max(slowest, below);
+        fastest = Math.min(fastest, above);
+        lowest = Math.min(lowest, below);
+        highest = Math.max(highest, above);
       }
+      // No neighbour has a rate.
+      if (lowest > highest) continue;
+      if (slowest > fastest) [slowest, fastest] = [lowest, highest];
+      const lower = Math.max(low, -speed, slowest);
+      const upper = Math.min(high, speed, fastest);
       if (!(lower <= upper) || (lower === low && upper === high)) continue;
       result ??= {
         least: rates?.least.slice() ?? new Float64Array(freedoms.length).fill(-Infinity),

@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSheet,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -10,6 +11,7 @@ import { PLAYING_CARD_COLORS } from "../../../internal/handheld-accessories/PLAY
 import { PLAYING_CARD_DRESS } from "../../../internal/handheld-accessories/PLAYING_CARD_DRESS";
 import type { TabletopStackContact } from "../../../internal/handheld-accessories/TabletopStackContact";
 import { createPlayingCardArchetype } from "../../../internal/handheld-accessories/createPlayingCardArchetype";
+import { declarePlayingCardPart } from "../../../internal/table-prop-parts/declarePlayingCardPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a flat playing card with a printed back and centered stacking sockets. */
@@ -38,6 +40,33 @@ export namespace AutoMovieArchetypePlayingCard {
       detail,
       PLAYING_CARD_DRESS,
     );
+  }
+
+  /**
+   * The card as a composable part, a poker card where the author states no other.
+   *
+   * It lies as {@link create} lays it, as a stiff card: a part has no limp sheet. Fingers take
+   * it by the middle of its short edge toward `+Z`, and its port `top` carries the next card.
+   * Another card weighs by its coated stock unless `kg` states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declarePlayingCardPart(params, REFERENCE);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from the poker card, metres. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** The suit whose ace the card is; hearts when absent. */
+    readonly suit?: Suit;
+
+    /** Mass of the card, kilograms. */
+    readonly kg?: number;
+
+    /** What differs from {@link COLORS} and the suit's own, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /**

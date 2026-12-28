@@ -11,6 +11,7 @@ export function createFlowState(): IFlowState {
     targets: [targets(), targets()],
     flow: target(false),
     places: new Map(),
+    deformationIds: new Map(),
     pair: { single: makeFlowMaterial(true), double: makeFlowMaterial(false) },
     topologies: createFrameReadings<THREE.BufferAttribute, IFlowState.ITopology>(),
   };

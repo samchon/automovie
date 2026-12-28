@@ -5,16 +5,12 @@ import type {
 
 import type { IDelivered } from "../../../internal/statement/IDelivered";
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
-import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
-import { at } from "../../../internal/statement/at";
-import { borne } from "../../../internal/statement/borne";
 import { brought } from "../../../internal/statement/brought";
 import { comes } from "../../../internal/statement/comes";
 import { delivered } from "../../../internal/statement/delivered";
 import { during } from "../../../internal/statement/during";
-import { leading } from "../../../internal/statement/leading";
-import { meets } from "../../../internal/statement/meets";
+import { labelled } from "../../../internal/statement/labelled";
 import { returned } from "../../../internal/statement/returned";
 import { stood } from "../../../internal/statement/stood";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
@@ -25,6 +21,12 @@ import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotion
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import type { AutoMovieMotionSocial } from "../../interaction/social/AutoMovieMotionSocial";
 import type { AutoMovieMotionThrowing } from "../sport/AutoMovieMotionThrowing";
+
+const own = labelled("Striking");
+const { act, at, borne, leading, meets } = own;
+
+/** An exchange hands its own moments to blows and answers, so it is labelled apart from them. */
+const exchanges = labelled("StrikingExchange");
 
 /**
  * Bodies that fight, with bare ends or with something they hold.
@@ -53,7 +55,7 @@ export namespace AutoMovieMotionStriking {
    * @returns The act with the moments `begin`, `turn`, `contact`, `finish` and `end`.
    */
   export function blow(props: IBlow): IAutoMovieStagingGroup {
-    return act(props, (given) => delivered(props.location, given));
+    return act(props, (given) => delivered(props.location, given, own));
   }
 
   /** A body that is on guard. */
@@ -193,7 +195,7 @@ export namespace AutoMovieMotionStriking {
     return act(props, (
       { reads, goes, answers, arrives, contact, lasts, returns, stance },
     ) => {
-      const back = returned(location, at("leaves"), returns);
+      const back = returned(location, at("leaves"), returns, own);
       return {
         moments: [
           comes("read", at("begin"), reads), comes("arrival", at("read"), arrives), after("contact", contact, 0),
@@ -252,6 +254,7 @@ export namespace AutoMovieMotionStriking {
    */
   export function exchange(props: IExchange): IAutoMovieStagingGroup {
     const { location } = props;
+    const { act, at } = exchanges;
     return act(props, ({ blows }) => ({
       moments: [
         ...blows.flatMap((

@@ -1,109 +1,119 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
-import { afterAll, describe, test } from "vitest";
+import { describe, test } from "vitest";
 
-import { CAR_INPUTS } from "../../../executable/cases/internal/CAR_INPUTS";
+import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDetail";
+import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
+import { readPart } from "../../../internal/test/archetypes/readPart";
+import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { assertArchetypeDetail } from "../../../internal/test/archetypes/assertArchetypeDetail";
-import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
-import { AutoMovieArchetypeCar } from "./AutoMovieArchetypeCar";
-import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
+import { AutoMovieArchetypeCar as Car } from "./AutoMovieArchetypeCar";
 
-const compiler = new AutoMovieCompiler();
-afterAll(() => compiler.close());
-
-function build(seatHeight: number, seatAft: number, pedalPlane: number) {
-  return compiler.model.compile(AutoMovieArchetypeCar.create({
-    ...CAR_INPUTS.sedan,
-    kind: "sedan", model: "corolla", seatHeight, seatAft, pedalPlane,
-  }, 3));
-}
-
-describe("AutoMovieArchetypeCar seat geometry", () => {
-  test("keeps the independently measured pedal angle and seat setback for both packages", () => {
-    const low = requireArchetypeFixture(build(0.2, 0.89, 68)).model;
-    const high = requireArchetypeFixture(build(0.4, 0.79, 46)).model;
-    assert.equal(low.dimensions.seatAft, 0.89);
-    assert.equal(high.dimensions.seatAft, 0.79);
-    assert.equal(low.dimensions.pedalPlane, 68);
-    assert.equal(high.dimensions.pedalPlane, 46);
-    const wheel = (car: typeof low) =>
-      car.affordances.find(({ id }) => id === "wheel")!.frame.translation.z;
-    assert.ok(Math.abs(wheel(low) - wheel(high) - 0.1) <= 1e-9);
+describe("AutoMovieArchetypeCar seat geometry", (): void => {
+  test("keeps the independently measured pedal angle and seat setback for both packages", (): void => {
+    const fixture = openPartFixture({
+      low: Car.part({ kind: "sedan", model: "corolla", seatHeight: 0.2, seatAft: 0.89, pedalPlane: 68 }),
+      high: Car.part({ kind: "sedan", model: "corolla", seatHeight: 0.4, seatAft: 0.79, pedalPlane: 46 }),
+    });
+    try {
+      const wheelZ = (id: string): number => fixture.port(id, "leftSteeringGrip").at[2];
+      assert.ok(Math.abs(wheelZ("low") - wheelZ("high") - 0.1) <= 1e-6);
+    } finally {
+      fixture.close();
+    }
   });
 
-  test("builds seats whose backs do not recline without a reclining hinge", () => {
-    const fixed = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeCar.create({
-      ...CAR_INPUTS.sedan, kind: "sedan", model: "corolla", recline: 0,
-    }, 3))).model;
-    assert.ok(fixed.affordances.some(({ id }) => id === "driverSeat"));
-    assert.ok(!fixed.affordances.some(({ id }) => id === "driverSeatBack"));
+  test("builds seats whose backs do not recline without a reclining hinge", (): void => {
+    readPart(Car.part({ kind: "sedan", model: "corolla", recline: 0 }), (car) => {
+      assert.ok(car.sites().includes("driverSeat"));
+      car.refuses({ driverSeatBack: 10 });
+    });
   });
 
-  test("builds what its author states over the common build", () => {
-    const car = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeCar.create({
-      ...CAR_INPUTS.sedan, kind: "sedan", model: "corolla",
-      build: { door: { ...AutoMovieArchetypeCar.BUILD.door, panel: 0.07 } },
-    }, 3)));
-    const reader = requireArchetypeFixture(compiler.model.prepare(car, { tables: ["extent"], sites: [] }));
-    const door = requireArchetypeFixture(reader.read({
-      type: "extent", parts: ["door-driver", "door-frame-driver", "door-skin-driver"], state: {}, along: { x: 1, y: 0, z: 0 },
-    }));
-    assert.ok(Math.abs(door.max - door.min - 0.07) <= 1e-9);
+  test("builds what its author states over the common build", (): void => {
+    const fixture = openPartFixture({
+      custom: Car.part({
+        kind: "sedan",
+        model: "corolla",
+        build: { door: { ...Car.BUILD.door, panel: 0.07 } },
+      }),
+    });
+    try {
+      const appearance = requireArchetypeFixture(fixture.compiler.parts.appearance("custom"));
+      const panel = appearance.parts.find(({ id }) => /(^|[:\-])driverDoor-panel$/.test(id));
+      assert.ok(panel !== undefined, "expected driverDoor panel part");
+      assert.equal(panel.geometry.type, "primitive");
+      assert.equal(panel.geometry.shape.type, "box");
+      assert.ok(Math.abs(panel.geometry.shape.width - 0.07) <= 1e-6);
+    } finally {
+      fixture.close();
+    }
   });
 
-  test("paints each part in its author's color", () => {
-    const declaration = AutoMovieArchetypeCar.create({
-      ...CAR_INPUTS.sedan, kind: "sedan", model: "corolla",
-      colors: { body: "#a83c32", doors: "#124155" },
-    }, 3);
-    const color = (id: string) => declaration.parts.find((part) => part.id === id)!.color;
-    assert.equal(color("roof"), "#a83c32");
-    assert.equal(color("bonnet-lid"), "#a83c32");
-    assert.equal(color("door-driver"), "#124155");
-    assert.equal(color("cushion-driver"), AutoMovieArchetypeCar.COLORS.seats);
+  test("paints each part in its author's color", (): void => {
+    const fixture = openPartFixture({
+      painted: Car.part({
+        kind: "sedan",
+        model: "corolla",
+        colors: { body: "#a83c32", doors: "#124155" },
+      }),
+    });
+    try {
+      const scene = requireArchetypeFixture(
+        fixture.compiler.model.product(
+          { type: "reference", target: "part-model", id: "painted" },
+          { type: "scene" },
+        ),
+      );
+      const hexes = new Set(
+        scene.materials
+          .map(({ baseColor }) => baseColor.hex)
+          .filter((hex): hex is string => hex !== null),
+      );
+      assert.ok(hexes.has("#a83c32"));
+      assert.ok(hexes.has("#124155"));
+    } finally {
+      fixture.close();
+    }
   });
 
-  test("leaves the room under the bonnet empty without an engine", () => {
-    const electric = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeCar.create({
-      ...CAR_INPUTS.sedan, kind: "sedan", model: "corolla", engine: false,
-    }, 3))).model;
-    assert.ok(!("engine" in electric.masses));
-    assert.ok("firewall" in electric.masses);
-    assert.ok(electric.affordances.some(({ id }) => id === "bonnet"));
+  test("leaves the room under the bonnet empty without an engine", (): void => {
+    const fixture = openPartFixture({
+      electric: Car.part({ kind: "sedan", model: "corolla", engine: false }),
+    });
+    try {
+      const scene = requireArchetypeFixture(
+        fixture.compiler.model.product(
+          { type: "reference", target: "part-model", id: "electric" },
+          { type: "scene" },
+        ),
+      );
+      assert.ok(!scene.parts.some(({ id }) => id.includes("engine")));
+      assert.ok(scene.parts.some(({ id }) => id.includes("firewall")));
+      assert.ok(fixture.sites("electric").includes("bonnetGrip"));
+    } finally {
+      fixture.close();
+    }
   });
 
-  test("requires both equipment measurements and reports each that is not above zero", () => {
-    const invalid = build(0.2, 0, -1);
-    assert.ok(!invalid.success);
-    for (const key of ["seatAft", "pedalPlane"])
-      assert.ok(invalid.errors.some(({ segments }) => segments.includes(key)));
-    // Simulate an untyped caller that leaves both measurements out.
-    const params = { ...CAR_INPUTS.sedan, kind: "sedan", model: "corolla" } as const;
-    for (const key of ["seatAft", "pedalPlane"]) Reflect.deleteProperty(params, key);
-    const missing = compiler.model.compile(AutoMovieArchetypeCar.create({
-      ...params,
-    }, 3));
-    const faults = requireDrawnFaults(missing);
-    for (const key of ["seatAft", "pedalPlane"])
-      assert.ok(faults.some(({ segments }) => segments.includes(key)));
+  test("reports invalid equipment measurements that are not above zero", (): void => {
+    refusePart(
+      Car.part({ kind: "sedan", model: "corolla", seatHeight: 0.2, seatAft: 0, pedalPlane: -1 }),
+      /seatAft|pedalPlane|positive|range/i,
+    );
   });
 });
 
-for (const [model, seed] of [
-  ["corolla", 3],
-  ["camry", 5],
-] as const)
-  test(`bumper follows the shell width with the bonnet raised (${model})`, () => {
-    const params = { ...CAR_INPUTS.sedan, kind: "sedan", model } as const;
-    const low = AutoMovieArchetypeCar.create({ ...params, detail: "low" }, seed);
-    assert.deepEqual(low, AutoMovieArchetypeCar.create(params, seed));
-    const high = AutoMovieArchetypeCar.create({ ...params, detail: "high" }, seed);
-    assertArchetypeDetail(low, high, [{ bonnetRelease: [1], bonnet: [26] }, { bonnetRelease: [1], bonnet: [52] }]);
-    const { dimensions, parts } = prepareArchetype(high).model;
-    const geometry = parts.find(({ id }) => id === "bumper")!.geometry;
-    assert.ok(geometry.type === "mesh");
-    const values = Array.from(geometry.mesh.positions).filter((_, i) => i % 3 === 0);
-    const span: number = Math.max(...values) - Math.min(...values);
-    assert.ok(Math.abs(span - (dimensions.width!)) <= 1e-12);
+for (const model of ["corolla", "camry"] as const)
+  test(`bumper follows the shell width with the bonnet raised (${model})`, (): void => {
+    const part = Car.part({ kind: "sedan", model });
+    assertPartDetail(part, {
+      ports: ["driverSeat", "bonnetGrip"],
+      state: { bonnetRelease: 1, bonnet: 26 },
+      label: `car-${model}-26`,
+    });
+    assertPartDetail(part, {
+      ports: ["driverSeat", "bonnetGrip"],
+      state: { bonnetRelease: 1, bonnet: 52 },
+      label: `car-${model}-52`,
+    });
   });

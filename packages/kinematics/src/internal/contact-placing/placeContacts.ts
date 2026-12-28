@@ -1,6 +1,7 @@
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMovieKinematicsContactPlacing } from "../../services/AutoMovieKinematicsContactPlacing";
+import { isSameFrame } from "../frame-moving/isSameFrame";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
 import type { IContactSpan } from "./IContactSpan";
@@ -12,7 +13,6 @@ import { listContactSpans } from "./listContactSpans";
 import { listDirections } from "./listDirections";
 import { placeContact } from "./placeContact";
 import { readStanding } from "./readStanding";
-import { sameFrame } from "./sameFrame";
 import { startContact } from "./startContact";
 
 /**
@@ -114,7 +114,7 @@ export function placeContacts(
     const directions: readonly RelationDirection[] = directionsOf(
       next.statement,
     );
-    return [0, 1].every((side) => sameFrame(a.frames[side]!, b.frames[side]!))
+    return [0, 1].every((side) => isSameFrame(a.frames[side]!, b.frames[side]!))
       && (a.statement as RelationStatement).meet === (b.statement as RelationStatement).meet
       && directionsOf(one.statement).every((direction, index) => {
         const following = directions[index]!;

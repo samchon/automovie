@@ -174,8 +174,48 @@ describe("When a tie changes", (): void => {
   ): INextTieChange | null => {
     const rig: IAutoMovieResolvedRig = rigOf(coupling);
     const allowance: readonly number[] = [1e-9, 1e-9, 1e-9, 1e-9, 1e-9];
-    return nextTieChange(rig, carryTies(rig, null, read(0), allowance), read, { start: 0, end }, allowance, TOLERANCE);
+    return nextTieChange(rig, carryTies(rig, null, read(0), allowance), {
+      moves: () => true,
+      read: (coordinate, second) => read(second)[coordinate]!,
+    }, { start: 0, end }, allowance, TOLERANCE);
   };
+
+  test("only what a tie reads is read, once for each picture and a few times to find the second", (): void => {
+    const FINE: number = 1e-9;
+    /** Search with a count of the readings of each coordinate, of which some stand still. */
+    const count = (
+      coupling: RigCoupling, value: (coordinate: number, second: number) => number, still: readonly number[],
+    ): readonly [INextTieChange | null, readonly number[]] => {
+      const rig: IAutoMovieResolvedRig = rigOf(coupling);
+      const readings: number[] = [0, 0, 0, 0, 0];
+      const states: readonly ITieState[] = carryTies(rig, null, readings.map((_, one) => value(one, 0)));
+      const change: INextTieChange | null = nextTieChange(rig, states, {
+        moves: (coordinate) => !still.includes(coordinate),
+        read: (coordinate, second) => {
+          ++readings[coordinate];
+          return value(coordinate, second);
+        },
+      }, { start: 0, end: 2 }, readings.map(() => 0), FINE);
+      return [change, readings];
+    };
+    const opens = (one: number, second: number): number => (one === 0 ? 3 : 10 * second * second);
+    const [change, readings] = count(lock, opens, [0]);
+    assert.ok(change !== null && Math.abs(change.second - Math.sqrt(0.5)) <= FINE);
+    // The step at which it opens is the 22nd. Halving it to the tolerance read 25 times more, and all five each time.
+    assert.deepEqual([readings[0], ...readings.slice(2)], [1, 0, 0, 0]);
+    assert.ok(readings[1]! <= 1 + 22 + 10, `${readings[1]} readings`);
+
+    const rises = (one: number, second: number): number => (one === 0 ? 40 * second - 25 * second * second : 0);
+    const [turn, turned] = count(wheel, rises, [1, 2, 3, 4]);
+    assert.ok(turn !== null && Math.abs(turn.states[0]!.caught! - 16) <= 1e-9);
+    // Cutting by thirds read two places for each of 44 cuts.
+    assert.ok(turned[0]! <= 1 + 26 + 30, `${turned[0]} readings`);
+
+    // A tie whose coordinates stand still changes nothing, whatever else moves.
+    const [none, unread] = count(lock, opens, [0, 1]);
+    assert.equal(none, null);
+    assert.deepEqual(unread, [0, 0, 0, 0, 0]);
+  });
 
   test("a lock lets go where the other coordinate enters its range", (): void => {
     // It passes 5 at the root of 5, and that lies between two steps.

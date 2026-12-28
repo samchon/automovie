@@ -2,11 +2,11 @@ import type {
   IAutoMovieCompilerRequest,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+import { AutoMovieKinematicsRigMaking } from "@automovie/kinematics";
 
 import type { IDeclarationKey } from "./IDeclarationKey";
 import type { IMadeRig } from "./IMadeRig";
 import { errorsOf } from "./errorsOf";
-import { garmentRig } from "./garmentRig";
 import { queryFindings } from "./queryFindings";
 import { rigAnswer } from "./rigAnswer";
 
@@ -19,7 +19,7 @@ export function readGarmentRig(
   const { errors, warnings } = queryFindings([cut]);
   if (cut.value === null)
     return { success: false, value: null, errors, warnings };
-  const rig = garmentRig(key.id, cut.value);
+  const rig = AutoMovieKinematicsRigMaking.garment(key.id, cut.value);
   return rigAnswer<IMadeRig | null>(
     rig.value,
     [...errors, ...errorsOf(rig)],

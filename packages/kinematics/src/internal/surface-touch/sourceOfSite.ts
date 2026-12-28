@@ -10,7 +10,7 @@ import type {
 
 import { cutConvex } from "../mass-movement/cutConvex";
 import { findSite } from "../motion-measuring/findSite";
-import { listSolids } from "../motion-measuring/listSolids";
+import { solidOfSite } from "./solidOfSite";
 
 /**
  * The surface of a site in the axes of its link, or in those of the world for a ground, or `null`
@@ -23,9 +23,7 @@ export function sourceOfSite(
   if (site < 0) return null;
   const { on, surface } = findSite(rig, site);
   if (on.type !== "link") return null;
-  if (surface.type === "solid")
-    return listSolids(rig).find((one) => one.solid.id === surface.solid)?.solid ??
-    null;
+  if (surface.type === "solid") return solidOfSite(rig, site, surface.solid);
   const place: (point: IAutoMovieVector3) => IAutoMovieVector3 = AutoMovieGeometryRigidTransform.preparePoint(
     on.frame,
   );

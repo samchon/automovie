@@ -14,6 +14,7 @@ import type { IHumanSkeletonLaw } from "../IHumanSkeletonLaw";
 import { humanEyeGlobeDerive } from "../eye-globe/humanEyeGlobeDerive";
 import { resolveHumanEyeGlobe } from "../eye-globe/resolveHumanEyeGlobe";
 import { humanHeadArcsTragionDrop } from "../head-arcs/humanHeadArcsTragionDrop";
+import type { IHumanHeadMidline } from "../head-landmarks/IHumanHeadMidline";
 import { humanHeadMidlineOf } from "../head-landmarks/humanHeadMidlineOf";
 import { humanHeadNasionDepth } from "../head-landmarks/humanHeadNasionDepth";
 import { humanNasalBridgeLength } from "../head-landmarks/humanNasalBridgeLength";
@@ -82,6 +83,7 @@ const JAW_CENTRE: readonly [forward: number, up: number] = [-0.2, -32.4];
 export function humanHeadJointsOf(
   measures: IAutoMovieHumanBodyMeasures,
   head: IAutoMovieHumanHeadIdentity,
+  midline: IHumanHeadMidline = humanHeadMidlineOf(measures, head),
 ): IHumanSkeletonLaw.IHead {
   const own: 0 | 1 = measures.sex === AutoMovieHumanSex.Female ? 0 : 1;
   const cervicale: number = measures.cervicaleForward;
@@ -112,7 +114,7 @@ export function humanHeadJointsOf(
     0,
   ];
 
-  const { n, corner, pgx, turn, menton } = humanHeadMidlineOf(measures, head);
+  const { n, corner, pgx, turn, menton } = midline;
   const nasion: number = n - ear;
   const canthus: AutoMovieVector3Tuple = [
     (mean.ectocanthus[0] - mean.tragion[0]) * size,

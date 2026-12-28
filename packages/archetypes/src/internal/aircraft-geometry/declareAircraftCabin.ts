@@ -7,7 +7,9 @@ import type {
 
 import type { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoMovieArchetypeAircraft";
 import { difference } from "../authored-measures/difference";
+import { larger } from "../authored-measures/larger";
 import { scaled } from "../authored-measures/scaled";
+import { smaller } from "../authored-measures/smaller";
 import { sum } from "../authored-measures/sum";
 import { sitting } from "../contact-surfaces/sitting";
 import { stroked } from "../rig-ties/stroked";
@@ -517,7 +519,7 @@ export function declareAircraftCabin(props: {
       },
       {
         parts: ["panel", "left-column", "right-column"],
-        depth: 0.5 * Math.min(fittings.panel.thickness, fittings.yoke.column),
+        depth: smaller(0.5 * fittings.panel.thickness, 0.5 * fittings.yoke.column),
       },
       ...SIDES.map(({ side }) => ({
         parts: [
@@ -526,21 +528,18 @@ export function declareAircraftCabin(props: {
           `${side}-yoke-left-grip`,
           `${side}-yoke-right-grip`,
         ],
-        depth:
-          0.5 *
-          Math.max(
-            fittings.yoke.column,
-            fittings.yoke.bar,
-            fittings.yoke.grip.diameter,
-          ),
+        depth: larger(
+          0.5 * fittings.yoke.column,
+          larger(0.5 * fittings.yoke.bar, 0.5 * fittings.yoke.grip.diameter),
+        ),
       })),
       {
         parts: ["throttle", "throttle-knob"],
-        depth: 0.5 * Math.max(knob.diameter, knob.stem),
+        depth: larger(0.5 * knob.diameter, 0.5 * knob.stem),
       },
       {
         parts: ["flap-lever", "flap-lever-knob"],
-        depth: 0.5 * Math.max(knob.diameter, knob.stem),
+        depth: larger(0.5 * knob.diameter, 0.5 * knob.stem),
       },
     ],
     connections,

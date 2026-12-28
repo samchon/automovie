@@ -36,10 +36,32 @@ describe("the proof that two features on straight ways stay apart", (): void => 
     );
   });
 
-  test("what the parts do not settle counts as not proven", (): void => {
-    const begin = [at(0.8, 0.8, -1), ...face] as const;
-    const end = [at(0.8, 0.8, 1), ...face] as const;
-    assert.equal(Contact.isCornerApartFromFace(begin, end, 0, 1e-6, 1), false);
+  test("a fixed separating direction proves tilted separation with a single-box budget, while a rotating clear pair still needs subdivision", (): void => {
+    // Behind the long side of the triangle: direction (1, 1, 0) separates both ends without subdividing boxes.
+    const behindBegin = [at(0.8, 0.8, -1), ...face] as const;
+    const behindEnd = [at(0.8, 0.8, 1), ...face] as const;
+    assert.equal(Contact.isCornerApartFromFace(behindBegin, behindEnd, 0, 1e-6, 1), true);
+
+    // A corner sweeping parallel to a tilted face stays apart along the face normal with 1-box budget.
+    const tilted = [at(0, 0, 0), at(1, 0, 1), at(0, 1, 1)] as const;
+    assert.equal(
+      Contact.isCornerApartFromFace([at(0.2, 0.2, 0.6), ...tilted], [at(0.4, 0.4, 1.0), ...tilted], 0.05, 1e-6, 1),
+      true,
+    );
+    // Positive control: a corner crossing the tilted face is still refused.
+    assert.equal(
+      Contact.isCornerApartFromFace([at(0.2, 0.2, 0.6), ...tilted], [at(0.2, 0.2, -0.2), ...tilted], 0, 1e-6, 256),
+      false,
+    );
+
+    // A corner that orbits past a moving triangle has no single separating direction over [0, 1]:
+    // at t=0 it is at (-0.2, -0.2, 0) and at t=1 at (1.2, 1.2, 0) while the triangle shifts along +z.
+    const rotatingBegin = [at(0.25, 0.25, -0.5), at(0, 0, 0), at(1, 0, 0), at(0, 1, 0)] as const;
+    const rotatingEnd = [at(0.25, 0.25, 0.5), at(2, 0, 0), at(3, 0, 0), at(2, 1, 0)] as const;
+    // Wait: at t=0.5 the corner is at (0.25, 0.25, 0) while the triangle spans x in [1, 2], so they never meet,
+    // yet no fixed direction separates t=0 (z<0, x in [0,1]) and t=1 (z>0, x<2).
+    assert.equal(Contact.isCornerApartFromFace(rotatingBegin, rotatingEnd, 0, 1e-6, 1), false);
+    assert.equal(Contact.isCornerApartFromFace(rotatingBegin, rotatingEnd, 0, 1e-6, 256), true);
   });
 
   test("bounds spread calls to <= 3*(2*boxes - 1), short-circuits on first separating axis, and returns false on budget exhaustion", (): void => {

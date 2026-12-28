@@ -25,19 +25,23 @@ import { readWave } from "./readWave";
 export function decodeWaveAudio(
   props: IAutoMovieDecodedProductionAudioAsset.IProps,
 ): AutoMovieIngestAudio.IAsset {
-  const { format }: IWaveSource = readWave(props.path, props.bytes);
+  const parsed: IWaveSource = readWave(props.path, props.bytes);
+  const { format }: IWaveSource = parsed;
   const chosen: IAutoMovieGltfInspection.IFinding[] = [];
   const matrix: readonly [readonly number[]] = chooseMonoMatrix(
     format,
     props.matrix,
     chosen,
   );
-  const sound: AutoMovieIngestAudio.ISound = decodeWaveSound({
-    path: props.path,
-    bytes: props.bytes,
-    sampleRate: props.sampleRate,
-    matrix,
-  });
+  const sound: AutoMovieIngestAudio.ISound = decodeWaveSound(
+    {
+      path: props.path,
+      bytes: props.bytes,
+      sampleRate: props.sampleRate,
+      matrix,
+    },
+    parsed,
+  );
   const findings: IAutoMovieGltfInspection.IFinding[] = [
     ...(sound.findings ?? []),
     ...chosen,

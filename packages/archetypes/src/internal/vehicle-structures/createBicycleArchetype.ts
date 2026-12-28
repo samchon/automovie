@@ -7,6 +7,7 @@ import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieA
 import type { AutoMovieArchetypeBicycle } from "../../models/vehicles/land/AutoMovieArchetypeBicycle";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
+import { larger } from "../authored-measures/larger";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -308,11 +309,11 @@ export function createBicycleArchetype(
           "bottom-bracket", "seat-tube", "seat-post", "head-tube", "down-tube", "top-tube", "steerer", "axle-rear",
           "spindle", ...SIDES.flatMap(({ side }) => [`chain-stay-${side}`, `seat-stay-${side}`]),
         ],
-        depth: scaled(Math.max(tubes.bracket, tubes.head), tube),
+        depth: larger(scaled(tubes.bracket, tube), scaled(tubes.head, tube)),
       },
       { parts: ["axle-front", "fork-left", "fork-right", "fork-crown", "steerer", "stem"], depth: stay },
       { parts: ["stem", "handlebar"], depth: scaled(0.5, gripDiameter) },
-      { parts: ["spindle", "crank-left", "crank-right"], depth: Math.max(build.axle, build.crank / 2) },
+      { parts: ["spindle", "crank-left", "crank-right"], depth: larger(build.axle, build.crank / 2) },
       ...(chain.driving.length === 0 ? [] : [{ parts: ["spindle", "chainring-arm"], depth: build.axle }]),
     ],
     connections: [

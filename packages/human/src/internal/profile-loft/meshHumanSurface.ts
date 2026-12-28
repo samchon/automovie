@@ -10,7 +10,8 @@ import { composeHumanSkin } from "./composeHumanSkin";
  * Mesh the joined and cut lofts, retaining every connected sheet.
  *
  * An isolated pair can consist of two separate solids. Only the complete
- * skin has a single outer sheet. The notes name unused parts and turned faces.
+ * skin has a single outer sheet. The notes name unused parts, turned faces and
+ * the pieces too small to be meshed.
  *
  * @param sketches Every part that the assembly names, on the person, in millimetres: left, up and forward.
  *   A paired part is the left one, and its reflection is the right one unless a
@@ -22,10 +23,11 @@ export function meshHumanSurface(
   assembly: IHumanSkinNode, sketches: Readonly<Record<string, IHumanSkinSketch>>,
 ): IHumanSurface {
   const { tree, mirror, used } = composeHumanSkin(assembly, sketches);
-  const { turned, positions, normals, indices, owners, parts, charts } = AutoMovieGeometryLoftAssembly.mesh(
+  const { turned, crumbs, positions, normals, indices, owners, parts, charts } = AutoMovieGeometryLoftAssembly.mesh(
     tree,
     mirror,
   );
+  const say = (at: readonly number[]): string => `${at.map((v) => v.toFixed(1)).join(", ")} mm left, up and forward`;
   const notes: IAutoMovieConstructionDiagnostic[] = Object.keys(sketches).filter((
     name,
   ) => !used.has(name)).map(
@@ -39,7 +41,13 @@ export function meshHumanSurface(
     notes.push({
       node: "skin",
       contract: "every face of the skin looks outwards",
-      detail: `${turned.count} faces of the skin lie turned over, one of them ${turned.at.map((v) => v.toFixed(1)).join(", ")} mm left, up and forward.`,
+      detail: `${turned.count} faces of the skin lie turned over, one of them ${say(turned.at)}.`,
+    });
+  if (crumbs.at)
+    notes.push({
+      node: "skin",
+      contract: "one piece of skin",
+      detail: `${crumbs.count} loose pieces or cavities smaller than a cell of the mesh are left out, one of them ${say(crumbs.at)}.`,
     });
   // Millimetres left, up, forward become metres forward, up, right.
   const turn = (source: Float64Array, scale: number): Float64Array => {

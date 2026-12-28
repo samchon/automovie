@@ -1,0 +1,396 @@
+import type {
+  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieModelPart,
+  IAutoMovieModelReader,
+  IAutoMoviePartOpening,
+  IAutoMoviePartSpace,
+  IAutoMoviePartUse,
+  IAutoMovieResult,
+  IAutoMovieTransform,
+  IAutoMovieVector2,
+} from "@automovie/interface";
+
+import type { IAutoMovieGeometryPartCompiled } from "../../model/IAutoMovieGeometryPartCompiled";
+import type { IAutoMovieGeometryPartSpaceCompiled } from "../../model/IAutoMovieGeometryPartSpaceCompiled";
+import type { IAutoMovieGeometryPartSpaceInput } from "../../model/IAutoMovieGeometryPartSpaceInput";
+import { ModelIssues } from "../model-runtime/ModelIssues";
+import { invertFrame } from "../model-runtime/invertFrame";
+import { modelResult } from "../model-runtime/modelResult";
+import { measurePlanarArea } from "../planar-area/measurePlanarArea";
+import { planarRegionFailure } from "../planar-region/planarRegionFailure";
+import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
+import { compose } from "../rigid-transforms/transform/compose";
+import { identity } from "../rigid-transforms/transform/identity";
+import { of } from "../rigid-transforms/transform/of";
+import type { ILaidPartSpace } from "./ILaidPartSpace";
+import { assemblePartModel } from "./assemblePartModel";
+import { layPartSpace } from "./layPartSpace";
+import { partFrameToTransform } from "./partFrameToTransform";
+import { transformToPartFrame } from "./transformToPartFrame";
+
+/**
+ * Resolve a space with the spaces in it: place its parts, install what fills the openings
+ * of its walls and leave out of the static parts what a staged body replaces.
+ *
+ * The layout of each declared space is laid out once and placed for every copy of it. A
+ * statement that cannot be resolved is left out with its finding, and the rest stands.
+ */
+export function resolvePartSpace(
+  input: IAutoMovieGeometryPartSpaceInput,
+): IAutoMovieResult<
+  IAutoMovieGeometryPartSpaceCompiled,
+  IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>,
+  IAutoMovieGeometryPartSpaceCompiled | null
+> {
+  return modelResult("model.space", (issues) => resolve(input, issues));
+}
+
+type Path = readonly (string | number)[];
+type Ring = readonly (readonly [number, number])[];
+type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
+
+/** What every copy of one declared space shares, in the frame of that space. */
+interface IOwn {
+  readonly cuts: ReadonlyMap<number, readonly IAutoMovieVector2[]>;
+  readonly laid: ILaidPartSpace | null;
+  readonly faults: readonly ILaidPartSpace.IFault[];
+}
+
+function resolve(
+  input: IAutoMovieGeometryPartSpaceInput,
+  issues: ModelIssues,
+): IAutoMovieGeometryPartSpaceCompiled {
+  const asked: ReadonlySet<string> = new Set(
+    (input.replacedPaths ?? []).map((path) => JSON.stringify(path)),
+  );
+  const replacedPaths: (readonly string[])[] = [];
+  const occurrences: IAutoMovieGeometryPartSpaceCompiled.IOccurrence[] = [];
+  const openings: IAutoMovieGeometryPartSpaceCompiled.IOpening[] = [];
+  const openingsByPath: Record<string, IAutoMovieGeometryPartSpaceCompiled.IOpening> = {};
+  const layouts: IAutoMovieGeometryPartSpaceCompiled.ILayout[] = [];
+  const staticParts: IAutoMovieModelPart[] = [];
+  const owns: Map<IAutoMoviePartSpace, IOwn> = new Map();
+  const active: Set<IAutoMoviePartSpace> = new Set();
+  visit(input.space, [], [], identity());
+  return {
+    id: input.space.id,
+    occurrences,
+    openings,
+    openingsByPath,
+    layouts,
+    staticParts,
+    replacedPaths,
+  };
+
+  function visit(
+    space: IAutoMoviePartSpace,
+    path: readonly string[],
+    source: Path,
+    world: IAutoMovieTransform,
+  ): void {
+    if (active.has(space)) {
+      tell("cycle", source, `The space "${space.id}" contains itself.`, space.id);
+      return;
+    }
+    active.add(space);
+    place(space, path, source, world);
+    install(space, path, source, world);
+    const names: Set<string> = new Set();
+    for (const [i, child] of (space.children ?? []).entries()) {
+      const at: Path = [...source, "children", i];
+      if (!named(names, child.name, at)) continue;
+      const frame = framed(child.frame, at, child.name);
+      if (frame)
+        visit(child.space, [...path, child.name], [...at, "space"], compose(world, frame));
+    }
+    active.delete(space);
+  }
+
+  function place(
+    space: IAutoMoviePartSpace,
+    spacePath: readonly string[],
+    source: Path,
+    world: IAutoMovieTransform,
+  ): void {
+    const names: Set<string> = new Set();
+    for (const [i, { name, frame, use }] of space.places.entries()) {
+      const at: Path = [...source, "places", i];
+      if (!named(names, name, at)) continue;
+      const local = framed(frame, at, name);
+      if (!local) continue;
+      const path: readonly string[] = [...spacePath, name];
+      const compiled = assemble(use, path, at);
+      if (!compiled) continue;
+      const worldFrame: IAutoMovieTransform = compose(world, local);
+      const replaced: boolean = stand(compiled, path, worldFrame);
+      occurrences.push({
+        path,
+        spacePath,
+        worldFrame,
+        partFrame: transformToPartFrame(worldFrame),
+        compiled,
+        replaced,
+        activeStatic: !replaced,
+      });
+    }
+  }
+
+  function install(
+    space: IAutoMoviePartSpace,
+    spacePath: readonly string[],
+    source: Path,
+    world: IAutoMovieTransform,
+  ): void {
+    let own: IOwn | undefined = owns.get(space);
+    if (!own) owns.set(space, (own = layOwn(space)));
+    for (const { kind, segments, reason, value } of own.faults)
+      tell(kind, [...source, ...segments], reason, value);
+    if (!own.laid) return;
+    const { layout, openings: walls } = own.laid;
+    const inSpace: IAutoMovieTransform = layout.frame
+      ? of(layout.frame.position, layout.frame.rotation)
+      : identity();
+    const placed: IAutoMovieTransform = compose(world, inSpace);
+    layouts.push({
+      path: spacePath,
+      layout: {
+        ...layout,
+        id: JSON.stringify([...spacePath, layout.id]),
+        frame: { position: placed.translation, rotation: placed.rotation },
+      },
+    });
+    for (const [i, wall] of walls) {
+      const opening: IAutoMoviePartOpening = space.openings![i]!;
+      const at: Path = [...source, "openings", i];
+      const path: readonly string[] = [...spacePath, ...opening.path];
+      const compiled = assemble(opening.use, path, at);
+      if (!compiled) continue;
+      const fitted = fit(opening, compiled, ring(own.cuts.get(i)!), at);
+      if (!fitted) continue;
+      const worldFrame: IAutoMovieTransform = compose(world, wall.frame);
+      const modelWorldFrame: IAutoMovieTransform = compose(
+        worldFrame,
+        invertFrame(fitted.mountFrameInModel),
+      );
+      const scoped = (room: readonly string[]): readonly string[] => [
+        ...spacePath,
+        ...room,
+      ];
+      const [from, to] = wall.endpoints;
+      const resolved: IAutoMovieGeometryPartSpaceCompiled.IOpening = {
+        path,
+        localPath: opening.path,
+        spacePath,
+        worldFrame,
+        mountWorldFrame: worldFrame,
+        mount: opening.mount,
+        modelWorldFrame,
+        wallThickness: wall.wallThickness,
+        endpoints: [scoped(from), to && scoped(to)],
+        compiled,
+        replaced: stand(compiled, path, modelWorldFrame),
+        ...fitted,
+      };
+      openings.push(resolved);
+      openingsByPath[JSON.stringify(path)] = resolved;
+    }
+  }
+
+  /** Enter the parts that stand still and tell whether a staged body stands for them. */
+  function stand(
+    compiled: IAutoMovieGeometryPartCompiled,
+    path: readonly string[],
+    frame: IAutoMovieTransform,
+  ): boolean {
+    const key: string = JSON.stringify(path);
+    if (asked.has(key)) {
+      replacedPaths.push(path);
+      return true;
+    }
+    for (const part of compiled.scene.parts)
+      staticParts.push({
+        ...part,
+        id: `${key}:${part.id}`,
+        transform: part.transform ? compose(frame, part.transform) : frame,
+      });
+    return false;
+  }
+
+  function assemble(
+    root: IAutoMoviePartUse,
+    path: readonly string[],
+    at: Path,
+  ): IAutoMovieGeometryPartCompiled | null {
+    const { resolve, resolveCompiled, resolveCopy, formsOf, bindings, units, detail } = input;
+    const result = assemblePartModel({
+      id: path.join("/"),
+      root,
+      resolve,
+      resolveCompiled,
+      resolveCopy,
+      formsOf,
+      bindings,
+      units,
+      detail,
+    });
+    const from = (finding: Finding): Finding => ({
+      ...finding,
+      segments: [...at, "use", ...finding.segments],
+    });
+    if (!result.success) issues.errors.push(...result.errors.map(from));
+    if (result.warnings) issues.warnings.push(...result.warnings.map(from));
+    return result.value;
+  }
+
+  function fit(
+    opening: IAutoMoviePartOpening,
+    compiled: IAutoMovieGeometryPartCompiled,
+    cut: Ring,
+    at: Path,
+  ): Pick<
+    IAutoMovieGeometryPartSpaceCompiled.IOpening,
+    "mountFrameInModel" | "cut" | "passageSite" | "basePassage" | "controls"
+  > | null {
+    const before: number = issues.errors.length;
+    const { mount, passage } = opening;
+    if (!Object.hasOwn(compiled.ports, mount))
+      tell("reference", [...at, "mount"], `The model has no port "${mount}".`, mount);
+    if (passage !== undefined && !Object.hasOwn(compiled.sites, passage))
+      tell("reference", [...at, "passage"], `The model has no site "${passage}".`, passage);
+    const names: Set<string> = new Set();
+    for (const [i, name] of opening.controls.entries()) {
+      const field: Path = [...at, "controls", i];
+      if (names.has(name)) tell("duplicate", field, `The control "${name}" is named twice.`, name);
+      else if (!Object.hasOwn(compiled.controls, name))
+        tell("reference", field, `The model has no control "${name}".`, name);
+      names.add(name);
+    }
+    if (issues.errors.length > before) return null;
+    const mountFrameInModel: IAutoMovieTransform = compiled.ports[mount]!.restFrame;
+    const basePassage: Ring | null = passage === undefined
+      ? cut
+      : passageRing(compiled.sites[passage]!, mountFrameInModel, cut);
+    if (basePassage === null) {
+      tell("range", [...at, "passage"], `The site "${passage}" states no width and height above zero, or lies flat in the wall.`, passage);
+      return null;
+    }
+    return {
+      mountFrameInModel,
+      cut,
+      passageSite: passage ?? null,
+      basePassage,
+      controls: [...names].map((name) => ({ name, ...compiled.controls[name]! })),
+    };
+  }
+
+  function named(names: Set<string>, name: string, at: Path): boolean {
+    if (name && !names.has(name)) {
+      names.add(name);
+      return true;
+    }
+    tell(name ? "duplicate" : "range", [...at, "name"], name ? `The name "${name}" is taken.` : "A name cannot be empty.", name);
+    return false;
+  }
+
+  function framed(
+    frame: Parameters<typeof partFrameToTransform>[0],
+    at: Path,
+    name: string,
+  ): IAutoMovieTransform | undefined {
+    return issues.attempt("model.space", [...at, "frame"], () =>
+      partFrameToTransform(frame, name),
+    );
+  }
+
+  function tell(
+    kind: IAutoMovieModelReader.Finding,
+    segments: Path,
+    reason: string,
+    value: string | number | null = null,
+  ): void {
+    issues.tell("model.space", kind, segments, reason, value);
+  }
+}
+
+/** Admit the openings of a space and lay out the walls that they stand in. */
+function layOwn(space: IAutoMoviePartSpace): IOwn {
+  const openings: readonly IAutoMoviePartOpening[] = space.openings ?? [];
+  const faults: ILaidPartSpace.IFault[] = [];
+  const cuts: Map<number, readonly IAutoMovieVector2[]> = new Map();
+  const paths: Set<string> = new Set();
+  for (const [i, { path, cut }] of openings.entries()) {
+    const key: string = JSON.stringify(path);
+    if (paths.has(key)) {
+      faults.push({
+        kind: "duplicate",
+        segments: ["openings", i, "path"],
+        reason: "An earlier statement fills this opening.",
+        value: path.join("/"),
+      });
+      continue;
+    }
+    paths.add(key);
+    const outer: IAutoMovieVector2[] = cut.map(([x, y]) => ({ x, y }));
+    const failure = planarRegionFailure({ outer }, "cut");
+    if (failure) {
+      faults.push({
+        kind: "range",
+        segments: ["openings", i, "cut"],
+        reason: failure.errors[0]!.reason,
+        value: null,
+      });
+      continue;
+    }
+    cuts.set(i, measurePlanarArea(outer) < 0 ? outer.reverse() : outer);
+  }
+  if (space.layout) {
+    const laid: ILaidPartSpace = layPartSpace(space.layout, openings, cuts);
+    return { cuts, laid, faults: [...faults, ...laid.faults] };
+  }
+  for (const i of cuts.keys())
+    faults.push({
+      kind: "reference",
+      segments: ["openings", i, "path"],
+      reason: "The space has no layout, so no wall holds this opening.",
+      value: openings[i]!.path.join("/"),
+    });
+  return { cuts, laid: null, faults };
+}
+
+function ring(points: readonly IAutoMovieVector2[]): Ring {
+  return points.map(({ x, y }) => [x, y]);
+}
+
+/**
+ * The rectangle of a site, `width` about its origin and `height` from it up, seen in the
+ * plane of the wall. A site that states neither takes the whole cut.
+ */
+function passageRing(
+  { width, height, restFrame }: IAutoMovieGeometryPartCompiled.ISite,
+  mount: IAutoMovieTransform,
+  cut: Ring,
+): Ring | null {
+  if (width === undefined && height === undefined) return cut;
+  if (width === undefined || height === undefined) return null;
+  if (width <= 0 || height <= 0) return null;
+  const inWall: IAutoMovieTransform = compose(invertFrame(mount), restFrame);
+  const toWall = preparePoint({
+    position: inWall.translation,
+    rotation: inWall.rotation,
+  });
+  const halfWidth: number = width / 2;
+  const p0 = toWall({ x: -halfWidth, y: 0, z: 0 });
+  const p1 = toWall({ x: halfWidth, y: 0, z: 0 });
+  const p2 = toWall({ x: halfWidth, y: height, z: 0 });
+  const p3 = toWall({ x: -halfWidth, y: height, z: 0 });
+  const corners: IAutoMovieVector2[] = [
+    { x: p0.x, y: p0.y },
+    { x: p1.x, y: p1.y },
+    { x: p2.x, y: p2.y },
+    { x: p3.x, y: p3.y },
+  ];
+  const area: number = measurePlanarArea(corners);
+  if (area === 0) return null;
+  return ring(area < 0 ? corners.reverse() : corners);
+}

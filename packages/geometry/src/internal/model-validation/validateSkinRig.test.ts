@@ -284,4 +284,78 @@ describe("the rig of a drawn model", (): void => {
     ]);
     assert.deepEqual(told({ rig: { ...CRANE, joints: CRANE.joints!.slice(0, 2) } }), ["rig.rig.links[3]"]);
   });
+
+  test("indexes rig links and readings once across many floor points, twists, and target weights", (): void => {
+    const linkCount: number = 32;
+    const readingCount: number = 24;
+    let readingIdReads: number = 0;
+    const links = Array.from({ length: linkCount }, (_, i) => ({
+      id: `link_${i}`,
+      mass: null,
+      solids: [],
+    }));
+    const joints: IAutoMovieRigJoint[] = Array.from({ length: linkCount - 1 }, (_, i) =>
+      joint(`link_${i}`, `link_${i + 1}`, axis("bend"), axis("twist")),
+    );
+    const readings = Array.from({ length: readingCount }, (_, i) => {
+      const rid: string = `read_${i}`;
+      return {
+        get id(): string {
+          ++readingIdReads;
+          return rid;
+        },
+        joint: `to-link_${i + 1}`,
+        axes: [axis("r")],
+      };
+    });
+    const floor: IAutoMovieSkinFloor = {
+      normal: { x: 0, y: 1, z: 0 },
+      offset: -1,
+      chain: [{ coordinate: { of: "to-link_1", axis: "bend" }, clearance: 0 }],
+      end: { position: { x: 2, y: 0, z: 0 }, clearance: 0 },
+      points: Array.from({ length: 40 }, (_, i) => ({
+        position: { x: i * 0.05, y: 0, z: 0 },
+        links: ["link_0", `link_${(i % (linkCount - 1)) + 1}`],
+        weights: [0.5, 0.5],
+      })),
+    };
+    const targets = Array.from({ length: readingCount }, (_, i) => ({
+      name: `t_${i}`,
+      positions: new Array<number>(9).fill(0),
+      normals: null,
+      weight: weigh(`read_${i}`, "r"),
+    }));
+    const model: IAutoMovieModel = {
+      id: "big", name: null, origin: "generated", materials: [], asset: null, body: null,
+      rig: {
+        rig: { type: "rig", id: "big", links, joints },
+        root: at(0),
+        readings,
+        floors: [floor],
+        twists: Array.from({ length: 16 }, (_, i) => ({
+          follower: { of: `to-link_${i + 1}`, axis: "twist" },
+          segment: `link_${i + 1}`,
+          parent: `link_${i}`,
+          end: `link_${i + 2}`,
+          fraction: 0.5,
+        })),
+      },
+      parts: [{
+        id: "skin", name: null, material: null, attachedBone: null, transform: null,
+        geometry: {
+          type: "mesh",
+          mesh: {
+            positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], normals: null, uvs: null, indices: [0, 1, 2],
+            skin: { joints: ["link_0", "link_1"], boneIndices: [0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0], weights: [0.5, 0.5, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0] },
+            targets,
+          },
+        },
+      }],
+    };
+    const answer = validateModel({ model });
+    assert.equal(answer.success, true);
+    // Old isRead() scanned readings.find per target factor (~300+ reading.id reads);
+    // indexing readings once reads each reading.id at most 3 times (<= 72 reads).
+    assert.ok(readingIdReads <= 3 * readingCount, `expected <= ${3 * readingCount} reading.id reads, got ${readingIdReads}`);
+  });
 });

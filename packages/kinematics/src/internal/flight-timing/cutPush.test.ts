@@ -87,10 +87,13 @@ describe("A push that is called off before it leaves the ground", (): void => {
 function checkFall(jumping: Jumping, end: number, ground: boolean): void {
   const soles = linksOfSoles(jumping);
   const links: IAutoMovieRig["links"] = jumping.rig.links.map((link) => soles.has(link.id) ? { ...link, solids: [] } : link);
-  inspect(play({ ...jumping, rig: { ...jumping.rig, links } }, end, ground), ({ before, after, reaction }) => {
+  inspect(play({ ...jumping, rig: { ...jumping.rig, links } }, end, ground), ({ before, after, reaction, soleHeights }) => {
     const { centre, velocity, mass } = before(CUT, "left");
     assert.ok(velocity.y > 0, "the push has begun");
     const { gravity, tolerance } = TRIAL_SETTING;
+    // A leg that stretches out needs a joint faster than it may be near the takeoff. Up to the cut it still stands.
+    for (const second of [0.45, 0.5, 0.55, 0.58, CUT])
+      for (const height of soleHeights(second)) near(height, 0, tolerance.distance, `height of a sole at ${second} s`);
     // A velocity error over the whole observation must fit within the distance budget.
     const elapsed = 1.1 - CUT;
     const touches = ground && jumping.soles.length !== 2;
@@ -318,6 +321,7 @@ function play(jumping: Jumping, horizon = 1.4, ground = true): IPlayedCut {
   }
   return {
     before, after, bears, reaction,
+    soleHeights: (second) => legsBefore(second, "left").feet.map(({ position }) => position.y),
     facts: () => JSON.stringify({
       support: firstReactions(),
       legs: [legsBefore(CUT, "left"), ...[0, 0.001, 0.005, 0.01, 0.05].map((passed) => ({
@@ -347,5 +351,7 @@ interface IPlayedCut {
   readonly bears: (second: number) => number;
   /** Opposite of the floor's impulse and its time integral since the cut, in N s and N s squared. */
   readonly reaction: (second: number, axis: number) => { readonly impulse: number; readonly moment: number };
+  /** Metres above the ground at which each site that bears stands before the cut. */
+  readonly soleHeights: (second: number) => readonly number[];
   readonly facts: () => string;
 }

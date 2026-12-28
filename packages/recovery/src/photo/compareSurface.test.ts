@@ -90,4 +90,12 @@ test("separates the torso from a lateral arm at the same row", () => {
     const invalid = compareSurface([front], { ...body, coordinates });
     assert.ok(!invalid.success && invalid.value === null);
   }
+  const staleOwner = compareSurface([front], {
+    ...mesh,
+    owners: ["trunk.crotch"],
+    coordinates: Array.from({ length: 18 }, (): number => 0),
+  });
+  assert.ok(!staleOwner.success);
+  assert.deepEqual(staleOwner.value, []);
+  assert.ok(staleOwner.errors.length > 0 && staleOwner.errors.every((e) => e.path === "$input.mesh.owners"));
 });

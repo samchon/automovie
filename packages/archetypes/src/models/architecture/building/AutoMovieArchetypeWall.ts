@@ -2,7 +2,13 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
+
+import {
+  type IDeclareWallPartParams,
+  declareWallPart,
+} from "../../../internal/architecture-parts/declareWallPart";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { WALL_FORMS } from "../../../internal/mounted-fixtures/WALL_FORMS";
@@ -190,4 +196,19 @@ export namespace AutoMovieArchetypeWall {
     full: { height: 2.5, length: 2.4384, thickness: 0.2, mass: 1250 },
     low: { height: 0.8, length: 2, thickness: 0.3, mass: 600 },
   } as const;
+
+  /** Parameters for declaring a full or low wall as a reusable part. */
+  export type IPartParams = IDeclareWallPartParams;
+
+  /**
+   * Declare a full-height or low wall (intact or coursed masonry with breach)
+   * as a composable part with `face`, `top` and optional `seat` sites. Pass
+   * `detail: "high"` on `AutoMovieArchetypePart.use(...)` for a coping reveal
+   * or chipped masonry blocks.
+   */
+  export function part(
+    params: IPartParams = {},
+  ): IAutoMoviePartAssembly {
+    return declareWallPart(params);
+  }
 }

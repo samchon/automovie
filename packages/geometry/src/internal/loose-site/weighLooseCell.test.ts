@@ -38,3 +38,33 @@ test("the two sides of a corner keep even a sub-ulp share of an edge", (): void 
     assert.equal(weights[2], 0);
   }
 });
+
+test("NM75.1: weighLooseCell reads each corner coordinate once with closed-form scalar solves", (): void => {
+  for (const [corners, place] of [
+    [[0, 1], [0.4, 0, 0]],
+    [[0, 1, 2], [0.25, 0.35, 0]],
+    [[0, 1, 2, 3], [0.2, 0.3, 0.25]],
+  ] as const) {
+    let restReads: number = 0;
+    const countedRest = new Proxy(rest, {
+      get(target, prop) {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) ++restReads;
+        return Reflect.get(target, prop, target);
+      },
+    });
+    const weights = weighLooseCell(
+      { rest: countedRest, cells: corners, size: corners.length },
+      corners,
+      place,
+    );
+    assert.ok(weights !== null);
+    assert.equal(weights.length, corners.length);
+    let sum: number = 0;
+    for (const w of weights) sum += w;
+    assert.ok(Math.abs(sum - 1) < 1e-12);
+    assert.ok(
+      restReads <= 3 * corners.length,
+      `NM75.1: ${corners.length}-corner cell must read <= ${3 * corners.length} rest coords, got ${restReads}`,
+    );
+  }
+});

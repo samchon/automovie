@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieRecoveryChartBatch } from "@automovie/interface";
+import type { IAutoMovieRecoveryChartBatch } from "../contracts";
 
 import { createRecoveryChartBoundary } from "../chart-boundaries/createRecoveryChartBoundary";
 import { assembleRecoveryChartBatch } from "./assembleRecoveryChartBatch";

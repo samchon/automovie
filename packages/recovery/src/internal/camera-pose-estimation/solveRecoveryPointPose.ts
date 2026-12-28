@@ -6,11 +6,13 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieSingularDecomposition,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryMapPose,
   IAutoMovieRecoveryResectionDesign,
-  IAutoMovieSingularDecomposition,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { rotateRecoveryCameraFrame } from "../camera-calibration/rotateRecoveryCameraFrame";
 import type { IRecoveryDesignStep } from "../least-squares/IRecoveryDesignStep";
@@ -288,8 +290,7 @@ export function solveRecoveryPointPose(
           move: rotateRecoveryCameraFrame,
         },
         budget.maxRefinementIterations,
-        // The last step is taken as far as binary64 lowers the distances.
-        { ...RECOVERY_LEAST_SQUARES_RULES, cost: Number.EPSILON },
+        RECOVERY_LEAST_SQUARES_RULES,
       );
     } catch (error: unknown) {
       const stopped: RecoverySolverRefusal | null = readRecoverySolverRefusal(

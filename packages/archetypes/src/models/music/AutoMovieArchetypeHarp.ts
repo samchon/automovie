@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../internal/detail-forms/dressModel";
@@ -11,6 +12,7 @@ import { HARP_DRESS } from "../../internal/harp/HARP_DRESS";
 import { HARP_REFERENCE } from "../../internal/harp/HARP_REFERENCE";
 import { HARP_UNITS } from "../../internal/harp/HARP_UNITS";
 import { createHarpArchetype } from "../../internal/harp/createHarpArchetype";
+import { declareHarpPart } from "../../internal/string-forms/declareHarpPart";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Declares a floor harp. */
@@ -39,6 +41,31 @@ export namespace AutoMovieArchetypeHarp {
   > {
     const { detail, ...harp } = params;
     return dressModel(createHarpArchetype(harp, seed), detail, HARP_DRESS);
+  }
+
+  /**
+   * A floor harp as a composable part, at the sizes of {@link REFERENCE} where the author states
+   * no other.
+   *
+   * It stands as {@link create} stands it, and its strings and pins have the names of
+   * {@link Affordance}, by pitch, so another set of strings leaves the names of the others as they
+   * are. The reference mass holds for the reference sizes with {@link BUILD}. Any other harp
+   * weighs by its matter unless `kg` states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareHarpPart(params, REFERENCE);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from {@link REFERENCE} and {@link BUILD}. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** Mass of the whole harp, kilograms. */
+    readonly kg?: number;
   }
 
   /**

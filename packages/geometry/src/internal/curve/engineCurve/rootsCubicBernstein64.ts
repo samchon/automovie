@@ -1,6 +1,5 @@
 import { evaluateBernsteinScalar } from "../../bernstein-polynomials/evaluateBernsteinScalar";
-import { powBinary64 } from "../../binary64/binary64Operations/powBinary64";
-import { bracketedBisection } from "../../numeric-search/bracketedSearch/bracketedBisection";
+import { bracketedNewton } from "../../numeric-search/bracketedSearch/bracketedNewton";
 import { quadraticRoots } from "../../polynomial-roots/quadraticRoots";
 import { roundingBound } from "../../scalar-arithmetic/roundingBound";
 
@@ -25,10 +24,12 @@ export function rootsCubicBernstein64(q: readonly number[]): number[] {
   const cuts: number[] = [0, 1, ...quadraticRoots(3 * a, 2 * b, c)]
     .filter((v: number): boolean => v >= 0 && v <= 1)
     .sort((u: number, v: number): number => u - v);
+  const values: number[] = cuts.map(f);
+  const rise: number[] = [0, 1, 2].map((k): number => 3 * (q[k + 1]! - q[k]!));
   const result: number[] = [];
   let before: number | undefined;
-  for (const t of cuts) {
-    const value: number = Math.abs(f(t));
+  for (const [i, t] of cuts.entries()) {
+    const value: number = Math.abs(values[i]!);
     if (value > tolerance) {
       before = undefined;
       continue;
@@ -38,22 +39,25 @@ export function rootsCubicBernstein64(q: readonly number[]): number[] {
     before = Math.min(value, before ?? value);
   }
   for (let i: number = 1; i < cuts.length; i++) {
-    const lo: number = cuts[i - 1]!;
-    const hi: number = cuts[i]!;
+    const low: number = values[i - 1]!;
+    const high: number = values[i]!;
     if (
-      f(lo) * f(hi) >= 0 ||
-      Math.abs(f(lo)) <= tolerance ||
-      Math.abs(f(hi)) <= tolerance
+      low > 0 === high > 0 ||
+      Math.abs(low) <= tolerance ||
+      Math.abs(high) <= tolerance
     )
       continue;
-    const sign: number = Math.sign(f(lo));
+    // The support loft admits a phase whose slack is within rounding, so the search goes that far.
     result.push(
-      bracketedBisection(
-        (t: number): boolean => Math.sign(f(t)) === sign,
-        lo,
-        hi,
-        (hi - lo) * powBinary64(2, -57.5),
-        "middle",
+      bracketedNewton(
+        (t: number) => ({
+          value: f(t),
+          slope: evaluateBernsteinScalar(rise, t),
+          noise: tolerance,
+        }),
+        cuts[i - 1]!,
+        cuts[i]!,
+        low < 0,
       ),
     );
   }

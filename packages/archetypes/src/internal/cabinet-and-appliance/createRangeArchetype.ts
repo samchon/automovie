@@ -9,6 +9,7 @@ import type {
 
 import type { AutoMovieArchetypeRange } from "../../models/architecture/interior/AutoMovieArchetypeRange";
 import { difference } from "../authored-measures/difference";
+import { larger } from "../authored-measures/larger";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
@@ -274,7 +275,7 @@ export function createRangeArchetype(
           "oven-handle",
           ...ENDS.map(({ end }) => `oven-handle-mount-${end}`),
         ],
-        depth: Math.max(handle.radius, handle.mount),
+        depth: larger(handle.radius, handle.mount),
       },
     ],
     joints: [

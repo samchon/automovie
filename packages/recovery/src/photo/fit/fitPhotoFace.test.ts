@@ -5,8 +5,8 @@ import { test } from "vitest";
 
 import { createPhotoFace } from "../../internal/test/createPhotoFace";
 import { createPhotoHead as baseline } from "../../internal/test/createPhotoHead";
+import { FACE_SPANS } from "../../internal/photo-runtime/face-fit/FACE_SPANS";
 import type { IFaceModel } from "../../internal/photo-runtime/face-fit/faceModel";
-import { HM08_FACE_DESIGN } from "../../internal/photo-training/HM08_FACE_DESIGN";
 import type { IPhotoFace } from "../runtime/structures/IPhotoFace";
 import type { IPhotoFaceFit } from "./IPhotoFaceFit";
 import { fitPhotoFace } from "./fitPhotoFace";
@@ -108,7 +108,15 @@ test("the frontal tolerance and lip contact are inclusive bounds and refused fie
 
 test("learned corrections run once and only for a frontal portrait with closed lips", async () => {
   let reads: number = 0;
-  const { inputs, axes } = HM08_FACE_DESIGN;
+  const inputs: readonly string[] = Object.keys(FACE_SPANS.spans);
+  const axes: readonly string[] = [
+    "face.eyePair.left.palpebralFissureLength",
+    "face.eyePair.right.palpebralFissureLength",
+    "face.mouth.lowerVermilionHeight",
+    "face.nose.height",
+    "upperLipHeight",
+    "upperFacialHeight",
+  ];
   const weights: number[][] = axes.map(() => inputs.map(() => 0));
   const model: IFaceModel = {
     inputs, axes,

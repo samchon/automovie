@@ -596,4 +596,71 @@ describe("installModel products, findings, isolation, and caching", () => {
       ],
     );
   });
+
+  test("indexes carrier bones once across attachment and all cleared solids", () => {
+    const boneCount: number = 40;
+    const solidCount: number = 25;
+    let boneNameReads: number = 0;
+    const bones = Array.from({ length: boneCount }, (_, i) => {
+      const ownName: string = `bone_${i}`;
+      return {
+        get bone(): string {
+          ++boneNameReads;
+          return ownName;
+        },
+        parent: i === 0 ? null : `bone_${i - 1}`,
+        rest: {
+          translation: { x: 0, y: 0.1, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+          scale: { x: 1, y: 1, z: 1 },
+        },
+      };
+    });
+    const leafSolids = Array.from({ length: solidCount }, (_, k) => ({
+      kind: "box" as const,
+      id: `s_${k}`,
+      material: "wood",
+      halfExtents: { x: 0.05, y: 0.05, z: 0.05 },
+      transform: {
+        position: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+    }));
+    const harness = createCachedModelHarness(undefined, [
+      {
+        products: { human: [] },
+        install: () => () => ({
+          product: () => {
+            throw new Error("unused");
+          },
+          carry: () => ({
+            success: true as const,
+            value: {
+              measured: {},
+              bones,
+              site: null,
+              solids: { [`bone_${boneCount - 1}`]: leafSolids },
+              unknown: false,
+            },
+          }),
+        }),
+      },
+    ]);
+    harness.set(widgetModel({
+      id: "mounted",
+      parts: [{ id: "body", shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 } }],
+      attachment: {
+        wearer: { type: "reference", target: "human", id: "wearer" },
+        id: `bone_${boneCount - 1}`,
+        target: "joint",
+        frame: identity(),
+        clear: { parts: [`bone_${boneCount - 1}`], toward: { x: 0, y: 1, z: 0 }, gap: 0.01 },
+      },
+    }));
+    const compiled = harness.view.compile("mounted");
+    if (!compiled.success) assert.fail(JSON.stringify(compiled.errors));
+    // Old installModel called mountFrame once per solid, rebuilding the 40-bone map 27 times (~1,080 reads);
+    // preparing the bone frame index once reads each bone name once (<= 80 reads).
+    assert.ok(boneNameReads <= 80, `expected <= 80 bone name reads, got ${boneNameReads}`);
+  });
 });

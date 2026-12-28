@@ -15,24 +15,28 @@ export function nextReadOf(
   until: number,
 ): number {
   const { root, coordinates } = reads.bodies[body]!;
+  const { seconds } = schedule;
   let next: number = until;
-  for (
-    const statement of
-    new Set([root, ...coordinates].flatMap((all) => Array.from(all)))
-  ) {
+  const seen: Set<number> = new Set();
+  const visit = (statement: number): void => {
+    if (seen.has(statement)) return;
+    seen.add(statement);
     const own = staging.statements[statement]!;
     const interval: IAutoMovieMotionInterval | null = statementInterval(
       own,
       schedule,
     );
-    if (interval === null) continue;
+    if (interval === null) return;
     const { start, end } = interval;
-    const named: readonly number[] = Array.from(
-      own.moments,
-      (moment) => schedule.seconds[moment] ?? Infinity,
-    );
-    for (const at of [start, end, ...named.filter((one) => one < end)])
-      if (second < at && at < next) next = at;
-  }
+    if (second < start && start < next) next = start;
+    if (second < end && end < next) next = end;
+    for (const moment of own.moments) {
+      const at: number = seconds[moment] ?? Infinity;
+      if (at < end && second < at && at < next) next = at;
+    }
+  };
+  for (const statement of root) visit(statement);
+  for (const list of coordinates)
+    for (const statement of list) visit(statement);
   return next;
 }

@@ -28,6 +28,7 @@ import { companyCase } from "./companyCase";
 import { handAt } from "./handAt";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
+import { partModel } from "./partModel";
 import { phoneGrip } from "./phoneGrip";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
@@ -151,9 +152,9 @@ function confused(asks: boolean): IStagedCase {
 }
 
 function puddle(z: number, half: number, along: number): IPlacedModel {
-  return inHand.lying(AutoMovieArchetypeFloorHazardPatch.create({
-    ...AutoMovieArchetypeFloorHazardPatch.REFERENCE.puddle, kind: "puddle", id: "puddle", location: here(), footprint: [{ x: -half, z: -along }, { x: half, z: -along }, { x: half, z: along }, { x: -half, z: along }],
-  }), { at: { x: 0, y: 0, z }, fixed: true });
+  return inHand.lying(partModel("puddle", AutoMovieArchetypeFloorHazardPatch.part({
+    ...AutoMovieArchetypeFloorHazardPatch.REFERENCE.puddle, kind: "puddle", footprint: [{ x: -half, z: -along }, { x: half, z: -along }, { x: half, z: along }, { x: -half, z: along }],
+  })), { at: { x: 0, y: 0, z }, fixed: true });
 }
 
 /** One long stride over half a metre of water, from two short steps or out of a walk, and on. */
@@ -205,7 +206,7 @@ function onStairs(): readonly IStagedCase[] {
   const rails = (hand: AutoMovieBodySide): readonly IAutoMovieStagingStatement[] => [...stairWay.rails(hand, at(STAGE_START.id, 0.2), null), seen.moved(`${hand}Palm`, "goes/land1", "goes/land4", { least: limbs.arm(1.035) })];
   const boxed = (down: boolean) => ({ leans: down ? -0.055 : 0.045, carries: ["box"], persons: [], things: () => [box()], also: () => bears() });
   const reads = (railed: boolean) => ({
-    things: () => [inHand.loose(AutoMovieArchetypePhone.create({ location: here(), id: "phone", model: "iphone16" }))], also: () => [...phoned(), ...(railed ? rails("left") : [])],
+    things: () => [inHand.loose(partModel("phone", AutoMovieArchetypePhone.part({ model: "iphone16" })))], also: () => [...phoned(), ...(railed ? rails("left") : [])],
   });
   return [
     goes("handrail", false, { also: () => rails("left") }), goes("handrail-down", true, { also: () => rails("right") }), goes("box", false, boxed(false)), goes("box-down", true, boxed(true)),
@@ -214,7 +215,7 @@ function onStairs(): readonly IStagedCase[] {
 }
 
 function box(): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeBox.create({ location: here(), id: "box", width: 0.34, height: 0.28, depth: 0.28, mass: 6, sideHandles: true }, 1));
+  return inHand.loose(partModel("box", AutoMovieArchetypeBox.part({ width: 0.34, height: 0.28, depth: 0.28, kg: 6, sideHandles: true })));
 }
 
 /** Both hands have the box by its handles from the first second on, and keep it level before the trunk. */

@@ -1,3 +1,5 @@
+import type { ITruePeaks } from "./ITruePeaks";
+
 /** The master and the settings `limitTruePeak` holds it under. */
 export interface ILimitTruePeakProps {
   /** Interleaved samples, changed in place. */
@@ -17,6 +19,16 @@ export interface ILimitTruePeakProps {
 
   /** Release time constant, in seconds. */
   releaseSeconds: number;
+
+  /**
+   * The mix of which `pcm` is a multiple, so that its peaks are not measured again for each gain.
+   * Omitted: the peaks of `pcm` are measured, and one under the ceiling stays as it is.
+   */
+  mix?: {
+    readonly peaks: ITruePeaks;
+    /** The factor from the mix to `pcm`, positive. */
+    readonly gain: number;
+  };
 
   /** Optional caller-owned scratch buffers reused across passes. */
   scratch?: {

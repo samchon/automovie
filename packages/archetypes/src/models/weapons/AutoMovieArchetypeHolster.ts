@@ -4,9 +4,11 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { declareCarrierPart } from "../../internal/carrier-parts/declareCarrierPart";
 import { CARTRIDGE_BOX_BUILD } from "../../internal/costume-fittings/CARTRIDGE_BOX_BUILD";
 import { HOLSTER_COLORS } from "../../internal/costume-fittings/HOLSTER_COLORS";
 import { HOLSTER_MODELS } from "../../internal/costume-fittings/HOLSTER_MODELS";
@@ -580,4 +582,120 @@ export namespace AutoMovieArchetypeHolster {
       mass: 0.45,
     },
   } as const;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** The sizes of one kind that differ from its {@link REFERENCE}. */
+  export type CarrierPartSizes<Size extends Dimension> = Readonly<
+    Partial<Record<Size, PartMeasure>>
+  >;
+
+  /** The kind of a carrier, and its mass. */
+  export interface ICarrierPartParams<K extends Kind> {
+    readonly kind: K;
+
+    /**
+     * Its mass, kilograms. Absent, the carrier of {@link REFERENCE} has its own mass and any
+     * other one weighs by its matter.
+     */
+    readonly kg?: number;
+  }
+
+  /** A belt holster. */
+  export interface IHolsterPartParams
+    extends
+      Omit<ICarrierPartParams<"holster">, "kind">,
+      CarrierPartSizes<
+        | "ride"
+        | "exposed"
+        | "depth"
+        | "width"
+        | "thickness"
+        | "wall"
+        | "loopThickness"
+        | "loopHeight"
+        | "loopWidth"
+      > {
+    readonly kind?: "holster";
+
+    /** Its ride; `midRide` when absent. */
+    readonly model?: Ride;
+
+    /** A retention strap over {@link STRAP}; an open top when absent. */
+    readonly strap?: Readonly<Partial<IStrap>>;
+  }
+
+  /** The sizes of a scabbard and a sheath. */
+  export type BladeCarrierSize = "length" | "width" | "thickness" | "wall" | "throat" | "throatLip";
+
+  /** A scabbard. */
+  export interface IScabbardPartParams
+    extends ICarrierPartParams<"scabbard">, CarrierPartSizes<BladeCarrierSize> {
+    /** The blade of `AutoMovieArchetypeSword.part` it is made to; the `knight`'s when absent. */
+    readonly blade?: ScabbardBlade;
+  }
+
+  /** A sheath. */
+  export interface ISheathPartParams
+    extends ICarrierPartParams<"sheath">, CarrierPartSizes<BladeCarrierSize> {
+    /**
+     * The blade of `AutoMovieArchetypeSword.part` it is made to; the sheath of {@link REFERENCE}
+     * when absent.
+     */
+    readonly blade?: SheathBlade;
+  }
+
+  /** A quiver. */
+  export interface IQuiverPartParams
+    extends ICarrierPartParams<"quiver">, CarrierPartSizes<"length" | "diameter" | "wall"> {
+    /**
+     * How many arrows it holds.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    readonly slots?: number;
+  }
+
+  /** A cartridge box, that of the 1841 manual where its author says nothing. */
+  export interface IPouchPartParams
+    extends
+      ICarrierPartParams<"pouch">,
+      CarrierPartSizes<
+        "length" | "thickness" | "depth" | "width" | "wall" | "flapThickness" | "flapOpen"
+      > {
+    /**
+     * How many cartridges it holds, up to the places of its tins.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    readonly slots?: number;
+
+    /** The inside and back of the box, over {@link BOX_BUILD}. */
+    readonly build?: Readonly<Partial<IBoxBuild>>;
+  }
+
+  /** The kind of carrier and what differs from its reference; a holster when absent. */
+  export type IPartParams =
+    | IHolsterPartParams
+    | IScabbardPartParams
+    | ISheathPartParams
+    | IQuiverPartParams
+    | IPouchPartParams;
+
+  /**
+   * Declare a carrier with the wearer's body on its `-X` side and its front toward `+Z`.
+   *
+   * A holster has the middle of its belt loop at the origin, and any other one stands on its
+   * tip or its bottom there. It carries every place of {@link Affordance} that its kind has. The
+   * move `lid` opens a cartridge box, and `snap` swings a holster's strap off the pistol. The
+   * weapon or the ammunition is another object.
+   *
+   * @param params What differs from the reference of the kind.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareCarrierPart(params, REFERENCE);
+  }
 }

@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeEscalator } from "../../models/architecture/buil
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { countLimit } from "../authored-measures/countLimit";
 import { difference } from "../authored-measures/difference";
+import { larger } from "../authored-measures/larger";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
@@ -309,7 +310,7 @@ export function createEscalatorArchetype(
       ...balustrades.fits,
       {
         parts: ["lowerLanding", "upperLanding", "step"],
-        depth: Math.max(plate, (pitch * pitch) / (2 * params.rise)),
+        depth: larger(plate, scaled<never>(pitch / (2 * params.rise), pitch)),
       },
     ],
     connections: [

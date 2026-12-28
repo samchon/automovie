@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { limitTruePeak } from "./limitTruePeak";
+import { prepareTruePeaks } from "./prepareTruePeaks";
 
 test("limits a stereo impulse in place without changing its channel balance", () => {
   const pcm = Float32Array.of(1, -1);
@@ -24,6 +25,20 @@ test("one loud channel of five lowers all of them alike", () => {
   });
   assert.ok(measured.peak <= 0.5 && pcm[2]! > 0.2);
   for (const [n, dry] of [0.1, 0.2, 1, -0.4, 0].entries()) assert.ok(Math.abs(pcm[n]! - dry * pcm[2]!) < 1e-7);
+});
+
+test("the peaks of the mix limit its multiple as a measurement of the multiple does", () => {
+  const mix = Float32Array.from({ length: 4_800 }, (_, n): number => (n > 2_000 && n < 2_400 ? 0.9 : 0.05) * Math.sin(n * 0.7));
+  // A power of two scales every sample exactly.
+  const [alone, told] = [0, 1].map((): Float32Array => mix.map((sample): number => sample * 4));
+  const props = { sampleRate: 48_000, ceilingDbtp: -2, lookAheadSeconds: 0.005, releaseSeconds: 0.1 };
+  const peaks = prepareTruePeaks(mix, 2);
+  assert.deepEqual(
+    limitTruePeak({ ...props, pcm: told!, mix: { peaks, gain: 4 } }),
+    limitTruePeak({ ...props, pcm: alone! }),
+  );
+  assert.deepEqual(told, alone);
+  assert.notDeepEqual(told, mix.map((sample): number => sample * 4));
 });
 
 test("refuses an incomplete stereo frame before touching its samples", () => {

@@ -3,11 +3,11 @@ import type { IAutoMovieMeasured, IAutoMovieRig, IAutoMovieRigCoupling, IAutoMov
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieKinematicsMotionMeasuring } from "../../services/AutoMovieKinematicsMotionMeasuring";
 import { acceptStaged } from "../test/acceptStaged";
 import { askBoom } from "../test/askBoom";
 import { playStated } from "../test/playStated";
 import { createContext } from "./createContext";
+import { measureMotion } from "./measureMotion";
 import { sourceEffort } from "./sourceEffort";
 
 type ISpan = IAutoMovieMeasured["spans"][number];
@@ -54,7 +54,7 @@ const press = ({ load, coupling, drum, tray }: IPress, asked: "drum" | "tray", v
 /** The effort of one coordinate of a rig that the world carries, at rest in a pose. */
 const effortOf = (rig: IAutoMovieRig, asked: string, values: Readonly<Record<string, number>>): ISpan => {
   const { staging, schedule, motion } = playStated({ end: 1, bodies: [{ id: "press", rig, fixed: true, values }], statements: [] });
-  const { spans } = acceptStaged(AutoMovieKinematicsMotionMeasuring.measure({
+  const { spans } = acceptStaged(measureMotion({
     staging, schedule, motion, interval: { start: 0.5, end: 0.5 }, question: null, measure: 0, side: "right", resolution: 0.01,
     statement: askBoom(staging, { type: "within", measure: { type: "effort", coordinate: { body: "press", of: asked } }, within: { most: 1 }, tolerance: 0.01 }),
   }));

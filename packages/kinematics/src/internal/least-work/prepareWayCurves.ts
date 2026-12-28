@@ -10,6 +10,7 @@ import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKi
 import { fillingCoordinates } from "../tree-sweep/fillingCoordinates";
 import type { IFrameWay } from "./IFrameWay";
 import { frameWay } from "./frameWay";
+import { indexPiecesByBody } from "./indexPiecesByBody";
 import { partedOver } from "./partedOver";
 import { piecesDuring } from "./piecesDuring";
 import { prepareFrameLeaves } from "./prepareFrameLeaves";
@@ -24,6 +25,7 @@ export function prepareWayCurves(
   staging: IAutoMovieResolvedStaging,
   pieces: readonly IAutoMovieResolvedPieces[],
   frames: readonly IAutoMovieResolvedFrame[],
+  indexed?: ReadonlyMap<number, readonly IAutoMovieResolvedPieces[]>,
 ): (
   relations: readonly AutoMovieKinematicsFrameReading.IRelation[] | null,
   interval: IAutoMovieMotionInterval,
@@ -32,6 +34,8 @@ export function prepareWayCurves(
     staging,
   );
   const weighing: readonly boolean[] = frames.map(readsMass);
+  const byBody: ReadonlyMap<number, readonly IAutoMovieResolvedPieces[]> =
+    indexed ?? indexPiecesByBody(pieces);
   return (relations, interval) => {
     const curves: Set<IAutoMovieStagedCurve | null> = new Set();
     const leaves = frames.flatMap((frame, number) =>
@@ -44,21 +48,24 @@ export function prepareWayCurves(
       if (weighs && leaf.body >= 0) {
         // What a room holds moves the centre of the mass too.
         const { rig } = staging.bodies[leaf.body]!;
-        const own = piecesDuring(pieces, leaf.body, interval);
+        const own = piecesDuring(pieces, leaf.body, interval, byBody);
         if (own)
           for (const coordinate of fillingCoordinates(rig, leaf.link))
             curves.add(own.coordinates[coordinate]!);
       }
-      const way: IFrameWay | string = frameWay(staging, pieces, leaf, interval);
+      const way: IFrameWay | string = frameWay(staging, pieces, leaf, interval, byBody);
       if (typeof way === "string") return way;
       for (const { body, link } of way.nodes) {
         const own: IAutoMovieResolvedPieces | undefined = piecesDuring(
           pieces,
           body,
           interval,
+          byBody,
         );
         if (own === undefined) continue;
-        const off = partedOver(own, interval).find((one) => one.link === link);
+        const off = own.parted?.length
+          ? partedOver(own, interval).find((one) => one.link === link)
+          : undefined;
         if (link === 0 || off) {
           const { place, attitude } = off ?? own;
           curves.add(place).add(attitude);

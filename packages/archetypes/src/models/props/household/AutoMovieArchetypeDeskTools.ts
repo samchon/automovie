@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -18,6 +19,10 @@ import { createRubberStamp } from "../../../internal/desk-tools/createRubberStam
 import { createStapler } from "../../../internal/desk-tools/createStapler";
 import { detailDeskTools } from "../../../internal/desk-tools/detailDeskTools";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareFileFolderPart } from "../../../internal/household-parts/declareFileFolderPart";
+import { declareInkPadPart } from "../../../internal/household-parts/declareInkPadPart";
+import { declareRubberStampPart } from "../../../internal/household-parts/declareRubberStampPart";
+import { declareStaplerPart } from "../../../internal/household-parts/declareStaplerPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a stapler, a rubber stamp, an ink pad and a file folder. */
@@ -404,4 +409,101 @@ export namespace AutoMovieArchetypeDeskTools {
       fileFolder: true,
     }),
   } as const;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Sizes, making, colors and mass of a stapler. */
+  export interface IStaplerPartParams
+    extends Readonly<Partial<Record<Exclude<StaplerDimension, "mass">, PartMeasure>>> {
+    /** Selects the stapler, also when absent. */
+    readonly kind?: "stapler";
+
+    /** What it is made to, over {@link BUILDS}. */
+    readonly build?: Readonly<Partial<IStaplerBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<StaplerColored, string>>>;
+
+    /** Mass, kilograms. Absent, the stapler of {@link REFERENCE} has its own and any other one weighs by its materials. */
+    readonly kg?: number;
+  }
+
+  /** Sizes, making, colors and mass of a rubber stamp. */
+  export interface IStampPartParams
+    extends Readonly<Partial<Record<Exclude<StampDimension, "mass">, PartMeasure>>> {
+    /** Selects the stamp. */
+    readonly kind: "rubberStamp";
+
+    /** What it is made to, over {@link BUILDS}. Its handle has two rows at least. */
+    readonly build?: Readonly<Partial<IStampBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<StampColored, string>>>;
+
+    /** Mass, kilograms. Absent, the stamp of {@link REFERENCE} has its own and any other one weighs by its materials. */
+    readonly kg?: number;
+  }
+
+  /** Sizes, making, colors and mass of an ink pad. */
+  export interface IInkPadPartParams
+    extends Readonly<Partial<Record<Exclude<InkPadDimension, "mass">, PartMeasure>>> {
+    /** Selects the ink pad. */
+    readonly kind: "inkPad";
+
+    /** What it is made to, over {@link BUILDS}. */
+    readonly build?: Readonly<Partial<IInkPadBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<InkPadColored, string>>>;
+
+    /** Mass, kilograms. Absent, the ink pad of {@link REFERENCE} has its own and any other one weighs by its materials. */
+    readonly kg?: number;
+  }
+
+  /** Sizes, color and mass of a file folder. */
+  export interface IFolderPartParams
+    extends Readonly<Partial<Record<Exclude<FolderDimension, "mass">, PartMeasure>>> {
+    /** Selects the folder. */
+    readonly kind: "fileFolder";
+
+    /** Color of the card, as `#rrggbb`; {@link COLOR} when absent. */
+    readonly color?: string;
+
+    /** Mass, kilograms. Absent, the folder of {@link REFERENCE} has its own and any other one weighs by its materials. */
+    readonly kg?: number;
+  }
+
+  /** What any kind is made of as a part. */
+  export type IPartParams =
+    | IStaplerPartParams
+    | IStampPartParams
+    | IInkPadPartParams
+    | IFolderPartParams;
+
+  /**
+   * Declare a desk tool that rests on the origin.
+   *
+   * - `stapler`: `pressTop` turns its arm down to the anvil and `capLift` lifts the cap off the
+   *   `magazine`. The palm bears on `push`, paper enters the `mouth`, and `rest` is its foot.
+   * - `rubberStamp`: on its `stampFace`, held by its `grip`.
+   * - `inkPad`: shut. `lid` opens it by the `lidEdge` over the `padFace`.
+   * - `fileFolder`: shut, its `spine` at `-X`. `frontCover` opens it by the `coverEdge`, and
+   *   `tabGrip` is on the back cover.
+   *
+   * @param params The kind and what differs from {@link REFERENCE} and {@link BUILDS}.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    switch (params.kind) {
+      case undefined:
+      case "stapler":
+        return declareStaplerPart(params, REFERENCE.stapler, BUILDS.stapler);
+      case "rubberStamp":
+        return declareRubberStampPart(params, REFERENCE.rubberStamp, BUILDS.rubberStamp);
+      case "inkPad":
+        return declareInkPadPart(params, REFERENCE.inkPad, BUILDS.inkPad);
+      case "fileFolder":
+        return declareFileFolderPart(params, REFERENCE.fileFolder);
+    }
+  }
 }

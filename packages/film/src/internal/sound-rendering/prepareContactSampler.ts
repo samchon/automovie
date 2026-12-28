@@ -12,6 +12,11 @@ import { seededNoise } from "./seededNoise";
  * of the pulse adds its share to it. After a pulse of one sample the rotation is
  * computed anew every 1024 samples, so the error of the recurrence stays near
  * 1e-13. After a longer pulse it is not, and the error stays below 1e-10.
+ *
+ * Modes and the contact-noise burst retire once their upper amplitude envelope
+ * falls below {@link CONTACT_RETIRE_SHARE} divided by the mode count, so the
+ * summed contribution of all retired terms stays strictly below half a 16-bit
+ * PCM step (`1 / 65536`) relative to the unit-scale voice.
  */
 export function prepareContactSampler(
   voice: IProductionContactVoice,
@@ -21,11 +26,51 @@ export function prepareContactSampler(
 ): (index: number) => number {
   const { burstSeconds, modes } = voice;
   const count: number = modes.length;
+  let pulseAbsSum: number = 0;
+  for (let i: number = 0; i < pulse.length; ++i)
+    pulseAbsSum += Math.abs(pulse[i]!);
+  const pulseFactor: number = Math.max(1, pulseAbsSum);
+  const modeThreshold: number = CONTACT_RETIRE_SHARE / Math.max(1, count);
+  const ordered: {
+    readonly hz: number;
+    readonly decaySeconds: number;
+    readonly gain: number;
+    readonly endSample: number;
+  }[] = modes
+    .map((mode) => {
+      const peak: number = Math.abs(mode.gain) * pulseFactor;
+      const endSample: number =
+        peak <= modeThreshold
+          ? pulse.length
+          : pulse.length +
+            Math.ceil(
+              sampleRate *
+                mode.decaySeconds *
+                AutoMovieGeometryMath.log(peak / modeThreshold),
+            );
+      return {
+        hz: mode.hz,
+        decaySeconds: mode.decaySeconds,
+        gain: mode.gain,
+        endSample,
+      };
+    })
+    .sort((a, b): number => b.endSample - a.endSample);
+
   const stepRe: Float64Array = new Float64Array(count);
   const stepIm: Float64Array = new Float64Array(count);
   const stateRe: Float64Array = new Float64Array(count);
   const stateIm: Float64Array = new Float64Array(count);
-  for (const [m, mode] of modes.entries()) {
+  const modeHz: Float64Array = new Float64Array(count);
+  const modeDecay: Float64Array = new Float64Array(count);
+  const modeGain: Float64Array = new Float64Array(count);
+  const modeEnd: Float64Array = new Float64Array(count);
+  for (let m: number = 0; m < count; ++m) {
+    const mode = ordered[m]!;
+    modeHz[m] = mode.hz;
+    modeDecay[m] = mode.decaySeconds;
+    modeGain[m] = mode.gain;
+    modeEnd[m] = mode.endSample;
     const decay: number = AutoMovieGeometryMath.exp(
       -1 / (sampleRate * mode.decaySeconds),
     );
@@ -36,33 +81,58 @@ export function prepareContactSampler(
   const burstStep: number = AutoMovieGeometryMath.exp(
     -1 / (sampleRate * burstSeconds),
   );
+  const burstEnd: number =
+    CONTACT_MODES.noiseShare <= CONTACT_RETIRE_SHARE
+      ? 0
+      : Math.ceil(
+          sampleRate *
+            burstSeconds *
+            AutoMovieGeometryMath.log(
+              CONTACT_MODES.noiseShare / CONTACT_RETIRE_SHARE,
+            ),
+        );
   let burst: number = 1;
+  let activeCount: number = count;
   return (index: number): number => {
-    if (pulse.length > 1 && index < pulse.length)
-      for (const [m, mode] of modes.entries())
-        stateRe[m] = stateRe[m]! + mode.gain * pulse[index]!;
+    while (activeCount > 0 && index >= modeEnd[activeCount - 1]!) --activeCount;
+    if (pulse.length > 1 && index < pulse.length) {
+      const impulse: number = pulse[index]!;
+      for (let m: number = 0; m < activeCount; ++m)
+        stateRe[m] = stateRe[m]! + modeGain[m]! * impulse;
+    }
     if ((index & 1023) === 0) {
       const t: number = index / sampleRate;
-      burst = AutoMovieGeometryMath.exp(-t / burstSeconds);
-      if (pulse.length === 1) for (const [m, mode] of modes.entries()) {
-        const level: number =
-          mode.gain * AutoMovieGeometryMath.exp(-t / mode.decaySeconds);
-        const phase: number = 2 * Math.PI * mode.hz * t;
-        stateRe[m] = level * AutoMovieGeometryMath.cos(phase);
-        stateIm[m] = level * AutoMovieGeometryMath.sin(phase);
+      if (index < burstEnd)
+        burst = AutoMovieGeometryMath.exp(-t / burstSeconds);
+      if (pulse.length === 1) {
+        for (let m: number = 0; m < activeCount; ++m) {
+          const level: number =
+            modeGain[m]! * AutoMovieGeometryMath.exp(-t / modeDecay[m]!);
+          const phase: number = 2 * Math.PI * modeHz[m]! * t;
+          stateRe[m] = level * AutoMovieGeometryMath.cos(phase);
+          stateIm[m] = level * AutoMovieGeometryMath.sin(phase);
+        }
       }
     }
-    let value: number = burst > 0
-      ? seededNoise(stream, index) * CONTACT_MODES.noiseShare * burst
-      : 0;
-    for (let m: number = 0; m < count; ++m) {
+    let value: number =
+      index < burstEnd && burst > 0
+        ? seededNoise(stream, index) * CONTACT_MODES.noiseShare * burst
+        : 0;
+    for (let m: number = 0; m < activeCount; ++m) {
       const re: number = stateRe[m]!;
       const im: number = stateIm[m]!;
       value += im;
       stateRe[m] = re * stepRe[m]! - im * stepIm[m]!;
       stateIm[m] = re * stepIm[m]! + im * stepRe[m]!;
     }
-    burst *= burstStep;
+    if (index < burstEnd) burst *= burstStep;
     return value;
   };
 }
+
+/**
+ * Amplitude retirement floor (`1 / 131072`, half of half a 16-bit PCM step)
+ * applied separately to the burst and to the summed mode tail so retired terms
+ * contribute strictly less than half a 16-bit quantization step (`1 / 65536`).
+ */
+const CONTACT_RETIRE_SHARE: number = 1 / 131072;

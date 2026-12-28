@@ -1,13 +1,15 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
-import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
+import { writeSineCosine } from "../binary64/binary64Operations/writeSineCosine";
 import { positive } from "../geometry-admission/positive";
 import { meshWeldDistance } from "../mesh-topology/meshWeldDistance";
-import { weldPoints } from "../mesh-topology/weldPoints";
 import { circleSides } from "../primitive-tessellation/circleSides";
 import { PROGRAM_HEAP_BYTES } from "../program-memory/PROGRAM_HEAP_BYTES";
 import type { IRoundedRectangleProfile } from "./IRoundedRectangleProfile";
+
+const SIN_COS: Float64Array = new Float64Array(2);
 
 /**
  * Sample a centred rounded rectangle counter-clockwise in XY metres.
@@ -59,9 +61,10 @@ export function roundedRectangleProfile(
   if (radius > 0) {
     for (let i: number = 1; i < segments; ++i) {
       const angle: number = (i / segments) * (Math.PI / 2);
+      writeSineCosine(angle, SIN_COS, 0);
       ring.push({
-        x: x + radius * cosBinary64(angle),
-        y: y + radius * sinBinary64(angle),
+        x: x + radius * SIN_COS[1]!,
+        y: y + radius * SIN_COS[0]!,
       });
     }
     ring.push({ x, y: halfY });
@@ -78,17 +81,18 @@ export function roundedRectangleProfile(
     ring.push({ x: point.x, y: -point.y });
   }
 
-  // At extreme scales an arc sample can round onto its neighbour or chord.
-  // Check the ordered ring in linear time before a consumer builds a hull.
-  // A turn can survive in binary64 while a mesh welds its two endpoints.
-  const flat: number[] = ring.flatMap(({ x, y }): number[] => [x, y, 0]);
-  if (
-    weldPoints(flat, weld).some((point: number, i: number): boolean => point !== i)
-  )
+  // On a strictly convex symmetric ring, non-adjacent opposite sides can only fall within `weld`
+  // if the full width or height does, and otherwise the closest pair is adjacent.
+  if (2 * halfX <= weld || 2 * halfY <= weld)
     throw new Error("rounded profile points coincide within the mesh weld distance");
   let a: IAutoMovieVector2 = ring[ring.length - 2]!;
   let b: IAutoMovieVector2 = ring[ring.length - 1]!;
-  for (const c of ring) {
+  for (let i: number = 0; i < ring.length; ++i) {
+    const c: IAutoMovieVector2 = ring[i]!;
+    const dx: number = c.x - b.x;
+    const dy: number = c.y - b.y;
+    if (Math.abs(dx) <= weld && Math.abs(dy) <= weld && hypotBinary64(dx, dy) <= weld)
+      throw new Error("rounded profile points coincide within the mesh weld distance");
     const turn: number =
       (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
     if (turn <= 0)

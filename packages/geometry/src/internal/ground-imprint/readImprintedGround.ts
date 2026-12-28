@@ -32,20 +32,42 @@ export function readImprintedGround(
   }
   return (t: number): IAutoMovieMotionGround => {
     if (t < first) return ground;
+    function heightOffset(x: number, z: number): number {
+      const sx: number = x / spacing;
+      const sz: number = z / spacing;
+      const i: number = Math.floor(sx);
+      const j: number = Math.floor(sz);
+      const left: Map<number, (t: number) => number> | undefined = rows.get(i);
+      const right: Map<number, (t: number) => number> | undefined = rows.get(i + 1);
+      if (left === undefined && right === undefined) return 0;
+      const a: number = left?.get(j)?.(t) ?? 0;
+      const b: number = right?.get(j)?.(t) ?? 0;
+      const c: number = left?.get(j + 1)?.(t) ?? 0;
+      const d: number = right?.get(j + 1)?.(t) ?? 0;
+      if (a === 0 && b === 0 && c === 0 && d === 0) return 0;
+      const u: number = sx - i;
+      const v: number = sz - j;
+      const near: number = (1 - u) * a + u * b;
+      const far: number = (1 - u) * c + u * d;
+      return (1 - v) * near + v * far;
+    }
     function offset(x: number, z: number): IOffset | null {
-      const i: number = Math.floor(x / spacing),
-        j: number = Math.floor(z / spacing);
-      const left: Map<number, (t: number) => number> | undefined = rows.get(i),
-        right: Map<number, (t: number) => number> | undefined = rows.get(i + 1);
-      const a: number = left?.get(j)?.(t) ?? 0,
-        b: number = right?.get(j)?.(t) ?? 0,
-        c: number = left?.get(j + 1)?.(t) ?? 0,
-        d: number = right?.get(j + 1)?.(t) ?? 0;
+      const sx: number = x / spacing;
+      const sz: number = z / spacing;
+      const i: number = Math.floor(sx);
+      const j: number = Math.floor(sz);
+      const left: Map<number, (t: number) => number> | undefined = rows.get(i);
+      const right: Map<number, (t: number) => number> | undefined = rows.get(i + 1);
+      if (left === undefined && right === undefined) return null;
+      const a: number = left?.get(j)?.(t) ?? 0;
+      const b: number = right?.get(j)?.(t) ?? 0;
+      const c: number = left?.get(j + 1)?.(t) ?? 0;
+      const d: number = right?.get(j + 1)?.(t) ?? 0;
       if (a === 0 && b === 0 && c === 0 && d === 0) return null;
-      const u: number = x / spacing - i,
-        v: number = z / spacing - j;
-      const near: number = (1 - u) * a + u * b,
-        far: number = (1 - u) * c + u * d;
+      const u: number = sx - i;
+      const v: number = sz - j;
+      const near: number = (1 - u) * a + u * b;
+      const far: number = (1 - u) * c + u * d;
       return {
         height: (1 - v) * near + v * far,
         alongX: ((1 - v) * (b - a) + v * (d - c)) / spacing,
@@ -64,9 +86,12 @@ export function readImprintedGround(
     }
     return {
       height: (x: number, z: number): number =>
-        ground.height(x, z) + (offset(x, z)?.height ?? 0),
-      normal: (x: number, z: number): IAutoMovieVector3 | null =>
-        turned(ground.normal?.(x, z) ?? null, offset(x, z)),
+        ground.height(x, z) + heightOffset(x, z),
+      normal: (x: number, z: number): IAutoMovieVector3 | null => {
+        const base: IAutoMovieVector3 | null = ground.normal?.(x, z) ?? null;
+        if (base === null) return null;
+        return turned(base, offset(x, z));
+      },
       ...(ground.friction === undefined
         ? {}
         : {
@@ -77,6 +102,8 @@ export function readImprintedGround(
           height: ground.height(x, z),
           normal: ground.normal?.(x, z) ?? null,
         };
+        if (base.normal === null)
+          return { height: base.height + heightOffset(x, z), normal: null };
         const change: IOffset | null = offset(x, z);
         return {
           height: base.height + (change?.height ?? 0),

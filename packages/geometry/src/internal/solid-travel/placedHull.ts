@@ -62,9 +62,7 @@ export function placedHull(
 
 /** Choose the antipodal direction whose half-angle chart has no pole. */
 function slope(rotation: IAutoMovieQuaternion, normal: IAutoMovieVector3): IMotionKeyFraction {
-  const values = [normal.x, normal.y, normal.z];
-  if (!values.every(Number.isFinite)) return MOTION_KEY_ZERO;
-  const axis = rotateFractions(rotation, values.map(fraction), true);
+  const axis = rotateFractions(rotation, [normal.x, normal.y, normal.z].map(fraction), true);
   const x = axis[0]!;
   const z = axis[2]!;
   if (x.numerator === 0n || z.numerator === 0n) return MOTION_KEY_ZERO;

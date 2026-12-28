@@ -127,6 +127,24 @@ describe("meshSections", () => {
     }
   });
 
+  test("every outline is read once, also where the wall is drawn from it", () => {
+    const wide = (size: number): Outline => round(8, () => size, false);
+    const prepared = prepareLoftForm(loft([[0, wide(0.1)], [0.4, wide(0.2)], [1, wide(0.1)]]), DEVIATION);
+    assert.ok(prepared.success);
+    const [read, framed]: [number[], number[]] = [[], []];
+    const { walls, round: bent, frame } = prepared.value;
+    const drawn = meshSections({
+      round: bent,
+      walls: walls.map((wall) => ({ ...wall, outline: (at: number) => { read.push(at); return wall.outline(at); } })),
+      frame: (at) => { framed.push(at); return frame(at); },
+    }, DEVIATION);
+    // The rows between the marks are drawn, and none of them is placed again.
+    assert.ok(drawn.success && read.length > 5);
+    assert.equal(new Set(read).size, read.length);
+    assert.deepEqual(framed, read);
+    assert.deepEqual(drawn, meshSections(prepared.value, DEVIATION));
+  });
+
   test("tells what a loft lacks and which outlines cross", () => {
     const three: Outline = round(3, () => 1, true);
     const square: Outline = round(4, () => 1, true).map((knot, i) => ({ ...knot, mark: `${i}` }));

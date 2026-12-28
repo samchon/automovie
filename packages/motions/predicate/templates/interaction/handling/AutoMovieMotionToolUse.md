@@ -10,10 +10,12 @@
 
 The stroke, its period and count and the places are inputs.
 
+`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionToolUse.test.ts` plays `useTool` with `returns` and `returns: null`, empty and non-empty `touches`, and stated `bearings` through the SDK.
+`AutoMovieMotionToolUse.test.ts` plays `useTool` with `returns` and `returns: null`, empty and non-empty `touches`, and stated `bearings` through the SDK. `AutoMovieMotionToolUse.manner.test.ts` plays `useTool` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required stroke places and return met.
 
 - satisfied: true

@@ -33,35 +33,56 @@ export function writeLocations(outdir: string): void {
     if (!name.endsWith(".mjs")) continue;
     const file: string = path.join(outdir, name);
     const code: string = fs.readFileSync(file, "utf8");
-    if (code.search(reads) < 0) continue;
+    reads.lastIndex = 0;
+    let match: RegExpExecArray | null = reads.exec(code);
+    if (match === null) continue;
     const map: SourceMap = new SourceMap(
       JSON.parse(fs.readFileSync(`${file}.map`, "utf8")),
     );
     let requires: boolean = false;
-    const lines: string[] = code.split("\n").map((
-      text: string,
-      line: number,
-    ): string =>
-      text.replace(reads, (read: string, index: number): string => {
-        const entry: SourceMapping | object = map.findEntry(line, index);
-        // esbuild's own `__require` helper precedes every mapped line.
-        if (!("originalSource" in entry)) return read;
-        const source: string = path.resolve(outdir, entry.originalSource);
-        const marker: ILocationMarker | undefined = markers.get(read);
-        if (marker !== undefined) return JSON.stringify(marker.value(source));
+    let changed: boolean = false;
+    let line: number = 0;
+    let lineStart: number = 0;
+    let scan: number = 0;
+    let lastEmit: number = 0;
+    const parts: string[] = [];
+    for (; match !== null; match = reads.exec(code)) {
+      const read: string = match[0];
+      const at: number = match.index;
+      for (
+        let nl: number = code.indexOf("\n", scan);
+        nl !== -1 && nl < at;
+        nl = code.indexOf("\n", scan)
+      ) {
+        ++line;
+        lineStart = nl + 1;
+        scan = lineStart;
+      }
+      const entry: SourceMapping | object = map.findEntry(line, at - lineStart);
+      // esbuild's own `__require` helper precedes every mapped line.
+      if (!("originalSource" in entry)) continue;
+      const source: string = path.resolve(outdir, entry.originalSource);
+      const marker: ILocationMarker | undefined = markers.get(read);
+      let replacement: string;
+      if (marker !== undefined) replacement = JSON.stringify(marker.value(source));
+      else {
         // The lists by which chunks hand the helper on lie on lines without a source.
-        if (
-          entry.generatedLine !== line && !/^[.(]/u.test(text.slice(index + read.length))
-        )
-          return read;
+        const next: string | undefined = code[at + read.length];
+        if (entry.generatedLine !== line && next !== "." && next !== "(") continue;
         requires = true;
-        return `${CREATE_REQUIRE}(${JSON.stringify(pathToFileURL(source).href)})`;
-      }),
-    );
-    if (requires)
-      lines[0] =
-        `import { createRequire as ${CREATE_REQUIRE} } from "node:module";${lines[0]}`;
-    fs.writeFileSync(file, lines.join("\n"));
+        replacement = `${CREATE_REQUIRE}(${JSON.stringify(pathToFileURL(source).href)})`;
+      }
+      changed = true;
+      if (at > lastEmit) parts.push(code.slice(lastEmit, at));
+      parts.push(replacement);
+      lastEmit = at + read.length;
+    }
+    if (!changed) continue;
+    if (lastEmit < code.length) parts.push(code.slice(lastEmit));
+    const prefix: string = requires
+      ? `import { createRequire as ${CREATE_REQUIRE} } from "node:module";`
+      : "";
+    fs.writeFileSync(file, prefix + parts.join(""));
   }
 }
 

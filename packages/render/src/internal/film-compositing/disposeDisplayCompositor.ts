@@ -14,12 +14,17 @@ export function disposeDisplayCompositor(compositor: IDisplayCompositor): void {
   }
   compositor.disposed = true;
   const failures: unknown[] = [];
-  for (const resource of [
+  const resources: { dispose(): void }[] = [
     ...compositor.sources,
     compositor.backing,
     compositor.geometry,
     compositor.material,
-  ]) {
+  ];
+  if (compositor.outline !== null) {
+    resources.push(compositor.outline);
+    compositor.outline = null;
+  }
+  for (const resource of resources) {
     try {
       resource.dispose();
     } catch (error) {

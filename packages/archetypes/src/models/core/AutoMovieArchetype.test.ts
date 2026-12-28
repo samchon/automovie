@@ -1,15 +1,13 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMovieModelDeclaration, IAutoMovieTransform } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieModelPublication, IAutoMovieTransform } from "@automovie/interface";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { afterAll, test } from "vitest";
 
-import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeHobble } from "../animals/equid/AutoMovieArchetypeHobble";
-import { AutoMovieArchetypeDoor } from "../architecture/building/AutoMovieArchetypeDoor";
-import { AutoMovieArchetypeLiddedCase } from "../props/container/AutoMovieArchetypeLiddedCase";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypeBand as Band } from "./AutoMovieArchetypeBand";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
@@ -18,11 +16,56 @@ const identity = {
   rotation: { x: 0, y: 0, z: 0, w: 1 },
   scale: { x: 1, y: 1, z: 1 },
 };
+const TEST_SOURCE = { type: "estimate", reason: "core compiler contract fixture" } as const;
 
-function door() {
-  return requireArchetypeFixture(compiler.model.compile(
-    AutoMovieArchetypeDoor.create({ hinge: "right", hardware: "lever", kind: "hinged" }, 3),
-  ));
+let cachedDoor: IAutoMovieModelPublication | undefined;
+function door(): IAutoMovieModelPublication {
+  cachedDoor ??= requireArchetypeFixture(
+    compiler.model.compile({
+      type: "model",
+      id: "door-fixture",
+      name: "door-fixture",
+      draw: {
+        family: "door",
+        units: { force: "N" },
+        bands: { force: Band.value("N", 22, TEST_SOURCE) },
+      },
+      parts: [
+        { id: "jamb", shape: { type: "box", width: 0.05, height: 2.0, depth: 0.1 }, surface: "wood" },
+        { id: "leaf", shape: { type: "box", width: 0.9, height: 2.0, depth: 0.044 }, surface: "wood" },
+      ],
+      connections: [
+        {
+          parent: { part: "jamb", offset: { x: 0.025, y: 0, z: 0 } },
+          child: { part: "leaf", offset: { x: -0.45, y: 0, z: 0 } },
+        },
+      ],
+      joints: [
+        {
+          id: "hinge",
+          kind: "hinge",
+          at: { part: "jamb", offset: { x: 0.025, y: 0, z: 0 } },
+          carries: ["leaf"],
+          travel: 110,
+        },
+      ],
+      sites: [
+        {
+          id: "pull",
+          at: { part: "leaf", offset: { x: 0.35, y: 0, z: 0.05 } },
+          length: 0.15,
+          aperture: 0.02,
+        },
+      ],
+      fragments: [{ id: "leaf-piece", parts: ["leaf"] }],
+      physics: {
+        mass: 28,
+        material: "wood",
+        outcome: { fracture: 500 },
+      },
+    }),
+  );
+  return cachedDoor;
 }
 
 test("publishes a visual declaration and reports a degenerate dimension", () => {
@@ -106,9 +149,36 @@ test("remembers absolute travel and preserves the rest state across an invalid p
 });
 
 test("lays a strap between the two moving ends and reports an unknown line", () => {
-  const model = requireArchetypeFixture(compiler.model.compile(
-    AutoMovieArchetypeHobble.create({ cannon: 0.05, strap: 0.3 }),
-  ));
+  const declaration: IAutoMovieModelDeclaration = {
+    type: "model",
+    id: "strap-fixture",
+    name: "strap-fixture",
+    draw: { family: "strap", units: {} },
+    parts: [
+      { id: "left", shape: { type: "cylinder", radius: 0.03, height: 0.05 } },
+      { id: "right", shape: { type: "cylinder", radius: 0.03, height: 0.05 } },
+    ],
+    connections: [
+      {
+        parent: { part: "left", offset: { x: 0.3, y: 0, z: 0 } },
+        child: { part: "right" },
+      },
+    ],
+    lines: [
+      {
+        id: "strap",
+        radius: 0.005,
+        length: 0.3,
+        from: { part: "left", offset: { x: 0.03, y: 0, z: 0 } },
+        to: { part: "right", offset: { x: -0.03, y: 0, z: 0 } },
+      },
+    ],
+    physics: {
+      mass: 0.45,
+      material: "leather",
+    },
+  };
+  const model = requireArchetypeFixture(compiler.model.compile(declaration));
   assert.ok(model.model.spans.length > 0);
   const reader = requireArchetypeFixture(compiler.model.prepare(model, { tables: ["span"], sites: [] }));
   const span = (line: string) => reader.read({ type: "span", line, state: {} });
@@ -177,9 +247,49 @@ test("publishes carried inertia and pull resistance about the hinge axis", () =>
 });
 
 test("admits a small load and checks the lid's travel, reporting unknown ids", () => {
-  const model = requireArchetypeFixture(compiler.model.compile(
-    AutoMovieArchetypeLiddedCase.create({ model: "thon60" }, 4),
-  ));
+  const model = requireArchetypeFixture(
+    compiler.model.compile({
+      type: "model",
+      id: "lidded-case-fixture",
+      name: "lidded-case-fixture",
+      draw: { family: "liddedCase", units: {} },
+      parts: [
+        { id: "floor", shape: { type: "box", width: 0.6, height: 0.02, depth: 0.4 } },
+        { id: "lidBoard", shape: { type: "box", width: 0.6, height: 0.02, depth: 0.4 } },
+      ],
+      connections: [
+        {
+          parent: { part: "floor", offset: { x: 0, y: 0.4, z: 0 } },
+          child: { part: "lidBoard" },
+        },
+      ],
+      joints: [
+        {
+          id: "lid",
+          kind: "hinge",
+          at: {
+            part: "floor",
+            offset: { x: 0, y: 0.4, z: -0.2 },
+          },
+          carries: ["lidBoard"],
+          travel: 110,
+        },
+      ],
+      sites: [
+        {
+          id: "inside",
+          at: { part: "floor", offset: { x: 0, y: 0.01, z: 0 } },
+          width: 0.56,
+          depth: 0.36,
+          height: 0.38,
+        },
+      ],
+      physics: {
+        mass: 10.5,
+        material: "wood",
+      },
+    }),
+  );
   const reader = requireArchetypeFixture(compiler.model.prepare(model, {
     tables: ["cavity", "sweep"], sites: ["inside"],
   }));

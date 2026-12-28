@@ -77,6 +77,7 @@ describe("runPageArchiveChild", (): void => {
       }, { stages }),
       failure,
     );
+    // Without a digest of its program no stage is kept, so there are no bytes to tell.
     assert.equal(written, 'report: {"failure":"in fold: no fold"}\n');
     written = "";
     await assert.rejects(run(async (): Promise<never> => {
@@ -110,6 +111,25 @@ describe("runPageArchiveChild", (): void => {
     assert.equal(await ran(2, 0, programs), "measured,6");
     // A stage without a digest of its program is never kept.
     assert.equal(await ran(1, 0, { folded: "f1" }), "measured,4");
+  });
+
+  test("reports the bytes of the results that it kept, and none when it only read them", async (): Promise<void> => {
+    const stages: string = path.join(folder, "stages");
+    const told = async (fail: boolean): Promise<unknown> => {
+      written = "";
+      const ran: Promise<void> = run((_spec: unknown, { keep }: Host) => {
+        keep!("cut", (value: number): number => value + 1, 1);
+        if (fail) throw new Error("no fold");
+        return { identity: "i", archive: Uint8Array.of(1) };
+      }, { stages }, { programs: { cut: "c1" } });
+      await (fail ? assert.rejects(ran, /no fold/u) : ran);
+      return JSON.parse(written.slice("report: ".length)).kept;
+    };
+    const kept: unknown = await told(true);
+    const sizes: number[] = fs.readdirSync(stages).map((name: string): number => fs.statSync(path.join(stages, name)).size);
+    assert.equal(sizes.length, 1);
+    assert.equal(kept, sizes[0]);
+    assert.equal(await told(false), undefined);
   });
 
   test("offers no keeper without a folder, and tells a waiting parent of finished stages", async (): Promise<void> => {

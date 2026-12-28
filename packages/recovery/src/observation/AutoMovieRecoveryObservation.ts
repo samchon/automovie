@@ -1,13 +1,16 @@
 import type {
   AutoMovieDiagnosticNumber,
-  AutoMovieRecoveryBudgetCallback,
-  AutoMovieRecoveryCurveData,
-  AutoMovieRecoveryCurveFormat,
-  AutoMovieRecoveryRefusalCode,
   AutoMovieVector3Tuple,
   IAutoMovieAffineBoxBound,
   IAutoMoviePolylineFit,
   IAutoMoviePolylineFitInput,
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
+  AutoMovieRecoveryBudgetCallback,
+  AutoMovieRecoveryCurveData,
+  AutoMovieRecoveryCurveFormat,
+  AutoMovieRecoveryRefusalCode,
   IAutoMovieRecoveryAnnularChartPreparation,
   IAutoMovieRecoveryAtlasObservation,
   IAutoMovieRecoveryAtlasObservationChart,
@@ -82,8 +85,7 @@ import type {
   IAutoMovieRecoverySlabsInput,
   IAutoMovieRecoveryTrackLinkage,
   IAutoMovieRecoveryTrackPair,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../internal/contracts";
 
 import {
   computeRecoveryAtlasObservationNormals,

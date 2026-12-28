@@ -17,6 +17,7 @@ import { standInForMesh } from "./standInForMesh";
  */
 export function drawFlowVertices(
   places: IFlowState["places"],
+  deformationIds: IFlowState["deformationIds"],
   target: THREE.WebGLRenderTarget,
   renderer: THREE.WebGLRenderer,
   camera: THREE.Camera,
@@ -41,7 +42,7 @@ export function drawFlowVertices(
     const deformations: readonly IVertexDeformation[] = readVertexDeformations(
       surface.mesh,
     );
-    const key: string = identifyVertexDeformations(deformations);
+    const key: string = identifyVertexDeformations(deformations, deformationIds);
     needed.add(key);
     let material: THREE.ShaderMaterial | undefined = places.get(key);
     if (material === undefined) {

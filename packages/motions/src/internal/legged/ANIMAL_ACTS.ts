@@ -286,6 +286,7 @@ function swings(
 
 /** It goes down on its chest and its haunches and gets up again. */
 const LIES: IAnimalAct = {
+  openTrunk: true,
   stands: {
     ...between("Fore", "kneels", "props", {}), ...between("Hind", "sinks", "pushes", {}),
   },
@@ -309,6 +310,7 @@ const LIES: IAnimalAct = {
 
 /** The hind legs fold until the haunches rest, and the fore legs stay. */
 const SITS: IAnimalAct = {
+  openTrunk: true,
   over: FORE,
   stands: {
     leftHind: [{ to: "folds" }, { from: "sits", at: { z: 0.2 }, sets: "folds" }],
@@ -332,6 +334,7 @@ const SITS: IAnimalAct = {
 
 /** It sinks to one side and lies there. */
 const FALLS: IAnimalAct = {
+  openTrunk: true,
   stands: {
     leftFore: [{ to: "tips" }],
     rightFore: [{ to: "slips" }],

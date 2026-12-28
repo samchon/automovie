@@ -19,44 +19,50 @@ export function forcesDuring(
   bodies: readonly number[],
   interval: IAutoMovieMotionInterval,
 ): readonly AutoMovieKinematicsMassMovement.IApplied[] {
-  return [...influences.forces, ...loads.flatMap(({ forces }) => forces)].flatMap(
-    (
-      { body, statement, force, moment, at },
-    ): readonly AutoMovieKinematicsMassMovement.IApplied[] => {
-      const time: IAutoMovieMotionInterval = {
-        start: Math.max(interval.start, force.times[0]!),
-        end: Math.min(interval.end, force.times.at(-1)!),
-      };
-      if (!bodies.includes(body) || !(time.start < time.end)) return [];
-      const write = (
-        curve: IAutoMovieStagedCurve,
-        isForce: boolean,
-      ): IAutoMovieStagedCurve => {
-        const own: IAutoMovieStagedCurve = cutCurve(curve, time.start, time.end);
-        const values: Float64Array = Float64Array.from(
-          { length: own.width },
-          (_, component) => own.coefficients[4 * component]!,
-        );
-        const before: IAutoMovieStagedCurve | null = isForce
-          ? standCurve(own.kind, new Float64Array(own.width), interval)
-          : null;
-        return overwriteCurve({
-          kind: own.kind,
-          before,
-          curve: own,
-          values,
-          time,
-          life: interval,
-        });
-      };
-      return [
-        {
-          statement,
-          force: write(force, true),
-          moment: moment === null ? null : write(moment, true),
-          ...(at === undefined ? {} : { at: write(at, false) }),
-        },
-      ];
-    },
-  );
+  if (bodies.length === 0) return [];
+  const single: number | null = bodies.length === 1 ? bodies[0]! : null;
+  const bodySet: ReadonlySet<number> | null =
+    single === null ? new Set(bodies) : null;
+  const result: AutoMovieKinematicsMassMovement.IApplied[] = [];
+  const write = (
+    curve: IAutoMovieStagedCurve,
+    isForce: boolean,
+    time: IAutoMovieMotionInterval,
+  ): IAutoMovieStagedCurve => {
+    const own: IAutoMovieStagedCurve = cutCurve(curve, time.start, time.end);
+    const values: Float64Array = Float64Array.from(
+      { length: own.width },
+      (_, component) => own.coefficients[4 * component]!,
+    );
+    const before: IAutoMovieStagedCurve | null = isForce
+      ? standCurve(own.kind, new Float64Array(own.width), interval)
+      : null;
+    return overwriteCurve({
+      kind: own.kind,
+      before,
+      curve: own,
+      values,
+      time,
+      life: interval,
+    });
+  };
+  const visit = (list: readonly IOutside.IForce[]): void => {
+    for (let i: number = 0; i < list.length; ++i) {
+      const { body, statement, force, moment, at } = list[i]!;
+      if (single !== null ? body !== single : !bodySet!.has(body)) continue;
+      const start: number = Math.max(interval.start, force.times[0]!);
+      const end: number = Math.min(interval.end, force.times.at(-1)!);
+      if (!(start < end)) continue;
+      const time: IAutoMovieMotionInterval = { start, end };
+      result.push({
+        statement,
+        force: write(force, true, time),
+        moment: moment === null ? null : write(moment, true, time),
+        ...(at === undefined ? {} : { at: write(at, false, time) }),
+      });
+    }
+  };
+  visit(influences.forces);
+  for (let i: number = 0; i < loads.length; ++i) visit(loads[i]!.forces);
+  return result;
 }

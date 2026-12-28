@@ -10,59 +10,10 @@ import { circleOutline } from "../device-parts/circleOutline";
 import { paintedMark } from "../device-parts/paintedMark";
 import { DIE } from "./DIE";
 import { DIE_COLORS } from "./DIE_COLORS";
+import { DIE_FACES } from "./DIE_FACES";
 import { declareTabletopSites } from "./declareTabletopSites";
 
 type Dimension = AutoMovieArchetypeDie.Dimension;
-
-/**
- * The number on each side. Opposite sides add to seven, and one, two and three
- * run counterclockwise about the corner they share.
- */
-const NUMBERS = [
-  ["top", 1],
-  ["front", 2],
-  ["left", 3],
-  ["right", 4],
-  ["back", 5],
-  ["underside", 6],
-] as const;
-
-/** Where the pips of each number stand, in pip spacings from the middle. */
-const PIPS: Readonly<
-  Record<1 | 2 | 3 | 4 | 5 | 6, readonly (readonly [number, number])[]>
-> = {
-  1: [[0, 0]],
-  2: [
-    [-1, -1],
-    [1, 1],
-  ],
-  3: [
-    [-1, -1],
-    [0, 0],
-    [1, 1],
-  ],
-  4: [
-    [-1, -1],
-    [1, -1],
-    [1, 1],
-    [-1, 1],
-  ],
-  5: [
-    [-1, -1],
-    [1, -1],
-    [1, 1],
-    [-1, 1],
-    [0, 0],
-  ],
-  6: [
-    [-1, -1],
-    [-1, 0],
-    [-1, 1],
-    [1, -1],
-    [1, 0],
-    [1, 1],
-  ],
-};
 
 /** A six-sided plastic die resting on one face. */
 export function createDieArchetype(
@@ -72,8 +23,8 @@ export function createDieArchetype(
   const spacing = quantity<Dimension>("pipSpacing");
   const fixed = { side: DIE.side, ...params.fixed, mass: params.mass };
   const colors = { ...DIE_COLORS, ...params.colors };
-  const pips = NUMBERS.flatMap(([face, number]) =>
-    PIPS[number].map(([x, y], index) =>
+  const pips = DIE_FACES.flatMap(({ side: face, number, pips: places }) =>
+    places.map(([x, y], index) =>
       paintedMark<Dimension>(
         `pip-${number}-${index + 1}`,
         "cube",

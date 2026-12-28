@@ -1,6 +1,8 @@
+import type { AutoMoviePhysicsSurfaceCrossing } from "@automovie/physics";
 import type * as THREE from "three";
 
 import type { CollisionSurfaceRead } from "./CollisionSurfaceRead";
+import type { ICrossingRead } from "./ICrossingRead";
 import type { IRigidSurfaceSnapshot } from "./IRigidSurfaceSnapshot";
 
 /**
@@ -32,4 +34,16 @@ export interface ICollisionPartSurface {
 
   /** Immutable rigid snapshot attached when `read` comes from one rigid placement. */
   readonly rigidSnapshot?: IRigidSurfaceSnapshot;
+
+  /**
+   * Charges the vertices of a rigid surface once, whether `read` or a judged pair poses them.
+   * False when they exceed the remaining allowance. Absent, `read` charges them.
+   */
+  readonly admit?: () => boolean;
+
+  /** The surface of a rigid part as physics takes it, kept by `placeRigidSurface`. */
+  placed?: AutoMoviePhysicsSurfaceCrossing.ISurface;
+
+  /** The surface as physics judges it, kept by `readCrossingSurface` from the first pair on. */
+  crossing?: ICrossingRead;
 }

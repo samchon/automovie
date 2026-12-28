@@ -11,7 +11,7 @@ import { AutoMovieMotionPistol } from "./AutoMovieMotionPistol";
 
 const GRIPS = { primary: { radius: 0.019, round: 65 }, support: { radius: 0.036, round: 100, x: -0.012 } } as const;
 const KICK: AutoMovieMotionPistol.IKick = { move: { x: 0, y: 0.01, z: -0.02 }, turn: { x: -8, y: 0, z: 0 }, rises: 0.05, returns: 0.25 };
-const CLOSING: AutoMovieMotionPistol.IClosing = { handArrives: 0.1, handCloses: 0.2, supportCloses: 0.2, looksArrives: 0.5, indexArrives: 0.2 };
+const CLOSING: AutoMovieMotionPistol.IClosing = { handArrives: 0.1, handCloses: 0.2, supportCloses: 0.2, looksArrives: 0.5, indexArrives: 0.2, depth: 0.002, spread: 0.015 };
 const START = { from: STAGE_START, body: "a", gun: "gun", grips: GRIPS, reach: 0.5, arrives: 0.6, tolerance: 2, closing: CLOSING } as const;
 
 const carry = (side: AutoMovieBodySide, how: AutoMovieMotionPistol.Carriage, toward?: IAutoMovieFrameReference) =>
@@ -54,7 +54,7 @@ describe("A pistol in both hands", (): void => {
       // The left of a person is +X.
       assert.deepEqual(x.share.terms.map(({ factor }) => factor), [out], `${name} by the ${side} hand`);
       const [first, ...others] = by.rotation.turns ?? [];
-      assert.ok(first?.axis === "x" && others.length === 0 && typeof first.degrees === "object");
+      assert.ok(first?.axis === "x" && others.length === 0 && typeof first.degrees === "object" && first.degrees.type === "sum");
       // About +X a positive turn takes +Z, along which the barrel runs, down.
       const [{ value, factor }] = first.degrees.terms as readonly [{ value: number; factor: number }];
       assert.equal(Math.sign(value * factor), turn, `${name} pitches the muzzle`);
@@ -76,13 +76,13 @@ describe("A pistol in both hands", (): void => {
 
   test("is fired once the sights are there, taken by the kick and brought back on the same mark", (): void => {
     const group = fire("right");
-    assert.deepEqual(findStatement(group, "shown", "instant").bounds?.[0]?.after, at("way/sights/arrival"));
-    assert.deepEqual((["break", "launch", "end"] as const).map((id) => findStatement(group, id, "instant").bounds?.[0]?.after), [at("way/fires/break"), at("way/fires/launch"), at("way/fires/end")]);
+    assert.deepEqual(findStatement(group, "shown", "instant").bounds?.[0]?.after, at("@Pistol/way/sights/arrival"));
+    assert.deepEqual((["break", "launch", "end"] as const).map((id) => findStatement(group, id, "instant").bounds?.[0]?.after), [at("@Pistol/way/fires/break"), at("@Pistol/way/fires/launch"), at("@Pistol/way/fires/end")]);
     // Nothing holds the pistol on the mark while it kicks.
     const sights = findStatement(group, "way/sights/way/arrives", "goal");
     assert.ok(sights.when.type === "interval" && sights.when.to?.type === "instant");
     assert.match(sights.when.to.id, /end$/);
-    assert.deepEqual(findStatement(group, "way/sights/end", "instant").bounds?.at(-1)?.after, at("../fires/launch"));
+    assert.deepEqual(findStatement(group, "way/sights/end", "instant").bounds?.at(-1)?.after, at("@Pistol/fires/launch"));
     const { aim } = findStatement(group, "way/stays/way/arrives", "goal");
     assert.ok(aim.type === "frame");
     assert.deepEqual([aim.frame, aim.in], [onPart("gun", "sight"), sightOf(group)]);

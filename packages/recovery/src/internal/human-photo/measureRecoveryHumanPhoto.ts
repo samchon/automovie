@@ -1,12 +1,14 @@
 import type {
   AutoMovieRecoveryHumanPhotoField,
   IAutoMovieHumanBodyAnatomy,
-  IAutoMovieRecoveryError,
   IAutoMovieRecoveryHumanPhotoMeasurement,
-  IAutoMovieRecoveryPhotoMeasurement,
-  IAutoMovieRecoveryPhotoView,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryError,
+  IAutoMovieRecoveryPhotoMeasurement,
+  IAutoMovieRecoveryPhotoView,
+} from "../contracts";
 
 import { HUMAN_PHOTO_SUBJECT } from "../../photo/HUMAN_PHOTO_SUBJECT";
 import type { IPhotoMarks } from "../../photo/IPhotoMarks";

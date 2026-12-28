@@ -35,7 +35,8 @@ import { prepareMaterialNumbers } from "./prepareMaterialNumbers";
  * A stated output that the model or the rig does not have moves nothing, and the object of the
  * model carries the fault `output-unbound`.
  *
- * The contents of a vessel are drawn for where the vessel stands when a pose is written.
+ * The contents of a vessel are drawn for where the vessel stands when a pose is written, under
+ * the free fall that is given with the pose.
  *
  * @param poser The rig whose poses are written, with the reader of its named values.
  * @param own Takes the shapes that are made here and have to be released with the model.
@@ -82,8 +83,16 @@ export function prepareRigOutputs(
     }
   }
 
-  /** What writes the morph targets of each mesh that the rig moves. */
-  const shapes: ((posed: AutoMovieGeometryRigPoseOperations.IPosedRig) => void)[] = [];
+  /** Distinct morph targets weighed once per pose and scattered to every mesh that carries them. */
+  const uniqueTargets: {
+    readonly name: string;
+    readonly weight: IAutoMovieMeshMorphTarget["weight"];
+  }[] = [];
+  const targetSlots: Map<string, number> = new Map();
+  const shapeWrites: {
+    readonly influences: number[];
+    readonly entries: readonly { readonly source: number; readonly index: number }[];
+  }[] = [];
   /** The targets that nothing moves. */
   const idle: { readonly influences: number[]; readonly index: number }[] = [];
   object.traverse((node: THREE.Object3D): void => {
@@ -98,8 +107,7 @@ export function prepareRigOutputs(
     const names: readonly string[] = Object.keys(dictionary);
     const shares: readonly (readonly AutoMovieGeometrySkinKeys.IShare[])[] =
       AutoMovieGeometrySkinKeys.listShares(names, poser.rig, stated);
-    /** The place of each target among the names of the mesh, and in its influences. */
-    const moved: { readonly at: number; readonly index: number }[] = [];
+    const entries: { readonly source: number; readonly index: number }[] = [];
     for (const [at, name] of names.entries()) {
       const index: number = dictionary[name]!;
       const weight: IAutoMovieMeshMorphTarget["weight"] = weighed.get(name);
@@ -107,7 +115,16 @@ export function prepareRigOutputs(
         idle.push({ influences, index });
         continue;
       }
-      moved.push({ at, index });
+      const key: string = weight === undefined
+        ? `c:${name}`
+        : `w:${name}:${JSON.stringify(weight)}`;
+      let source: number | undefined = targetSlots.get(key);
+      if (source === undefined) {
+        source = uniqueTargets.length;
+        targetSlots.set(key, source);
+        uniqueTargets.push({ name, weight });
+      }
+      entries.push({ source, index });
       if (weight)
         for (const { coordinate } of weight.factors) {
           const number: number = coordinateOf(coordinate);
@@ -118,21 +135,19 @@ export function prepareRigOutputs(
         bind(stated.filter(({ to }): boolean => targetOf(to) === name));
       }
     }
-    if (moved.length === 0) return;
-    const weigh: (
-      posed: AutoMovieGeometryRigPoseOperations.IPosedRig,
-    ) => number[] = AutoMovieGeometryRigPoseOperations.prepareShapeWeights(
-      names.map((name) => ({ name, weight: weighed.get(name) })),
-      poser,
-      stated,
-    );
-    shapes.push((posed): void => {
-      const weights: readonly number[] = weigh(posed);
-      for (const { at, index } of moved) influences[index] = weights[at]!;
-    });
+    if (entries.length > 0) shapeWrites.push({ influences, entries });
   });
+  const weighAll:
+    | ((posed: AutoMovieGeometryRigPoseOperations.IPosedRig) => number[])
+    | undefined = uniqueTargets.length > 0
+      ? AutoMovieGeometryRigPoseOperations.prepareShapeWeights(
+          uniqueTargets,
+          poser,
+          stated,
+        )
+      : undefined;
 
-  const outputs: { readonly read: Read; readonly write: (value: number) => void }[] = [];
+  const outputs: { readonly read: Read; readonly write: IDrivenNumber["write"] }[] = [];
   /** What drives each output that is a number. */
   const written: Map<string, IAutoMovieModelOutput[]> = new Map();
   for (const output of stated) {
@@ -196,9 +211,17 @@ export function prepareRigOutputs(
     rest: (): void => {
       for (const { influences, index } of idle) influences[index] = 0;
     },
-    write: (posed): void => {
-      for (const write of shapes) write(posed);
-      for (const { read, write } of outputs) write(read(posed));
+    falls: [...bound].some(
+      ({ to }): boolean => to.type === "fill" || to.type === "stream",
+    ),
+    write: (posed, gravity): void => {
+      if (weighAll !== undefined) {
+        const weights: readonly number[] = weighAll(posed);
+        for (const { influences, entries } of shapeWrites)
+          for (const { source, index } of entries)
+            influences[index] = weights[source]!;
+      }
+      for (const { read, write } of outputs) write(read(posed), gravity);
     },
   };
 }
@@ -240,10 +263,14 @@ function prepareNumbers(
       return isMesh(part) ? prepareStream(to, part, own) : null;
     const { scale }: THREE.Object3D = part;
     const { [to.axis]: rest }: THREE.Vector3 = scale;
+    let lastScale: number = Number.NaN;
     return {
       rest: 1,
       write: (value): void => {
-        scale[to.axis] = rest * value;
+        const next: number = rest * value;
+        if (Object.is(next, lastScale)) return;
+        lastScale = next;
+        scale[to.axis] = next;
         if (!part.matrixAutoUpdate) part.updateMatrix();
       },
     };

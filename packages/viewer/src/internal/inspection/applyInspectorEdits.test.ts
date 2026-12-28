@@ -60,4 +60,21 @@ describe("applyInspectorEdits", (): void => {
     assert.equal(changed.inspection.shade, "clay");
     assert.deepEqual(changed.passes, ["clay", "depth"]);
   });
+
+  test("copies only the edited branch and preserves untouched branch references", (): void => {
+    const request: IAutoMovieCapturePlanRequest = createCaptureRequest();
+    const budgetEdit = applyInspectorEdits(request, [
+      { type: "set", field: "budget.smallest", value: 250 },
+    ]);
+    assert.notEqual(budgetEdit.budget, request.budget);
+    assert.equal(budgetEdit.inspection, request.inspection);
+    assert.equal(budgetEdit.views, request.views);
+
+    // Positive control: editing inspection copies inspection while preserving budget.
+    const inspectionEdit = applyInspectorEdits(request, [
+      { type: "add", field: "inspection.hide", item: "prop" },
+    ]);
+    assert.notEqual(inspectionEdit.inspection, request.inspection);
+    assert.equal(inspectionEdit.budget, request.budget);
+  });
 });

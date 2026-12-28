@@ -1,8 +1,8 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMoviePlaneFrame,
-  IAutoMovieRecoverySections,
 } from "@automovie/interface";
+import type { IAutoMovieRecoverySections } from "../contracts";
 
 /**
  * Whether a saved section frame is the physical cutting frame, coordinate for

@@ -4,12 +4,17 @@ import type {
   IAutoMovieExportOutcome,
   IAutoMovieExportScene,
   IAutoMovieExportSource,
+  IAutoMovieFilmDeliveryCapture,
 } from "@automovie/interface";
 
 import type { IExportCatalog } from "../admission/IExportCatalog";
 import type { ISettledExport } from "../admission/ISettledExport";
 import { exportError } from "../admission/exportError";
 import { settleExportClips } from "../admission/settleExportClips";
+import { measureReductions } from "../reduction/measureReductions";
+import { measureTracks } from "../track/measureTracks";
+import { packTrack } from "../track/packTrack";
+import { prepareTrack } from "../track/prepareTrack";
 import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfBatch } from "./IGltfBatch";
 import type { IGltfEvaluation } from "./IGltfEvaluation";
@@ -22,9 +27,7 @@ import { indexGltfAnimation } from "./indexGltfAnimation";
 import { joinGltfShots } from "./joinGltfShots";
 import { prepareGltfAsset } from "./prepareGltfAsset";
 import { settleGltfShots } from "./settleGltfShots";
-import { shareSurfaceTolerance } from "./shareSurfaceTolerance";
 import { showGltfShots } from "./showGltfShots";
-import { staticResources } from "./staticResources";
 
 /**
  * Stop each animation at the last displayed frame and hold it to the cut.
@@ -106,7 +109,7 @@ export function prepareGltfBatch(
     return { documents, budgets: divided() };
   }
   const { frameRate } = settled.clock!;
-  const clock = catalog.compiler().film.clock;
+  const clock = catalog.compiler.film.clock;
   const file: string = "scene." + request.target.format;
   const collect: ((place?: (pointer: string) => string) => void)[] = [];
   const first: number = segments[0]!.segment.start;
@@ -115,6 +118,7 @@ export function prepareGltfBatch(
   );
   const shown = showGltfShots(segments.map(({ segment }) => segment));
   const joined: IGltfJoinedShot[] = [];
+  const shotChannelSources: Map<number, readonly string[]>[] = [];
   let nodes: number = 0;
   let film: IGltfAsset | undefined;
   const shots: IGltfShot[] = [];
@@ -176,12 +180,19 @@ export function prepareGltfBatch(
     const camera: string | null = binding.camera === null
       ? null
       : (value.cameraNodes.get(binding.camera) ?? null);
+    const channelSources: Map<number, readonly string[]> = new Map();
+    shotChannelSources.push(channelSources);
     collect.push((place): void => {
       for (const item of findings) {
         const destination: IAutoMovieExportOutcome.IDestination | null = item.destination;
+        const source: readonly string[] = ["shot", String(binding.origin), ...item.source];
+        const channelMatch: RegExpExecArray | null =
+          destination === null ? null : /^\/animations\/0\/channels\/(\d+)$/u.exec(destination.pointer);
+        if (channelMatch !== null)
+          channelSources.set(Number(channelMatch[1]), source);
         outcomes.push({
           ...item,
-          source: ["shot", String(binding.origin), ...item.source],
+          source,
           destination: destination && (place
             ? { file: destination.file, pointer: place(destination.pointer) }
             : { ...destination, file: prefix + destination.file }),
@@ -305,10 +316,30 @@ export function prepareGltfBatch(
         }],
       });
     }
+    for (const item of join.collapsed) {
+      const origin: string = String(segments[item.shot]!.segment.binding.origin);
+      const source: readonly string[] =
+        item.channel !== null
+          ? (shotChannelSources[item.shot]?.get(item.channel) ?? ["shot", origin])
+          : ["shot", origin, "visibility"];
+      outcomes.push({
+        source,
+        feature: "timing",
+        status: "approximated",
+        destination: item.joinedChannel === null
+          ? null
+          : { file, pointer: `/animations/0/channels/${item.joinedChannel}` },
+        evidence: [{
+          type: "unknown",
+          metric: "time-s",
+          reason: `${item.count} key(s) collided at float32 second ${item.mergedTo} (from ${item.at} s) and were merged to the right-side value.`,
+        }],
+      });
+    }
   }
 
   function divided(): IAutoMovieExportOptions["budgets"] {
-    return shareSurfaceTolerance(request, evaluation.levers);
+    return catalog.compiler.film.shareSurfaceTolerance(request, evaluation.levers);
   }
 
   function nothing(): null {
@@ -354,7 +385,7 @@ export function prepareGltfBatch(
   }
 
   function capture(): boolean {
-    const film = catalog.compiler().film;
+    const film = catalog.compiler.film;
     function check(): void {
       const stopped: IAutoMovieExportError | null = interruption();
       if (stopped) throw new Error(stopped.reason);
@@ -389,7 +420,7 @@ export function prepareGltfBatch(
         return stop(exportError("capacity", "limits.outputBytes", request.limits.outputBytes,
           "Room for the static files", "The static streams exceed output capacity.", "Reduce the selection."));
     }
-    const result: ReturnType<typeof film.planDelivery> = film.planDelivery({
+    const result: ReturnType<typeof film.captureDelivery> = film.captureDelivery({
       type: "generation",
       request: request.type === "production" && request.evaluation.type === "range"
         ? {
@@ -423,42 +454,73 @@ export function prepareGltfBatch(
       bindings: evaluation.targets.flatMap(({ tracks }) =>
         tracks.map(({ binding }) => binding),
       ),
-      resources: documents.flatMap(({ value }, i) =>
-        staticResources(value, entryIds[i]!),
-      ),
-    });
+    }, { prepareTrack, packTrack });
     errors.push(...(result.warnings ?? []));
     const stopped = interruption();
     if (stopped) return stop(stopped);
     if (!result.success) {
-      for (const issue of result.errors) errors.push(issue);
-      // Admission already recorded the provider's outcomes. Append only
-      // observations made while measuring this conversion, including the
-      // refused track, which has no writable destination.
-      if (result.value)
-        for (const outcome of result.value.slice(generation.outcomes.length)) {
-          const influence = outcome.feature === "influences" && outcome.source[0] === "influences"
-            ? evaluation.influences[Number(outcome.source[1])]
-            : undefined;
-          const observation = outcome.evidence[0];
-          if (influence && observation?.type === "measured")
-            influence.evidence.push(observation);
-          else outcomes.push(outcome);
-        }
+      errors.push(...result.errors);
       return false;
     }
-    // The compiler tells skins that it could not measure and then answers with none.
-    for (const [index, observation] of result.value.influences.entries())
-      evaluation.influences[index]?.evidence.push(observation);
-    if (!evaluation.clips.length) return true;
+    const { takes } = result.value;
+    for (const [index, { value }] of documents.entries())
+      measureSkins(
+        entryIds[index]!,
+        value,
+        takes.filter((take): boolean => documentOf(take) === value),
+      );
+    const measured: ReturnType<typeof measureTracks> = measureTracks(
+      takes,
+      (take): IGltfAsset["nodes"] => documentOf(take).nodes,
+    );
+    errors.push(...measured.findings);
     const animation = indexGltfAnimation(
-      result.value.expected.channels,
-      result.value.outcomes,
+      takes.flatMap(({ tracks }) => tracks.flatMap(({ channels }) => channels)),
+      measured.outcomes,
     );
     for (const run of evaluation.clips) {
       const error: IAutoMovieExportError | null = run(animation);
       if (error) return stop(error);
     }
     return true;
+  }
+
+  /** The file that a take plays in. Clips that no edit joins share the only one. */
+  function documentOf(take: IAutoMovieFilmDeliveryCapture.ITake): IGltfAsset {
+    return documents[take.segment.source ? entryIds.indexOf(take.segment.entryId) : 0]!.value;
+  }
+
+  /** Add to each reduced skin of a file how far its vertices move. */
+  function measureSkins(
+    entryId: string,
+    { nodes }: IGltfAsset,
+    takes: readonly IAutoMovieFilmDeliveryCapture.ITake[],
+  ): void {
+    const reduced: IGltfEvaluation["influences"] = evaluation.influences.filter(
+      ({ study }): boolean => study.document === entryId,
+    );
+    if (!reduced.length) return;
+    const worst: ReturnType<typeof measureReductions> = measureReductions(
+      reduced.map(({ study }) => study),
+      nodes,
+      takes,
+    );
+    for (const [index, observation] of worst.entries()) {
+      if (observation === null) continue;
+      // The matrices of a chain can overflow together.
+      if (observation.maximum < Infinity)
+        reduced[index]!.evidence.push(observation);
+      else
+        errors.push(
+          exportError(
+            "binding",
+            "influences",
+            null,
+            "Joints within the range of numbers",
+            "The reduced influences move a vertex beyond the range of numbers. The skin is written and its reduction is not measured.",
+            "Correct the joints of the skin.",
+          ),
+        );
+    }
   }
 }

@@ -2,14 +2,17 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
-import{ ICE_SKATE_REFERENCE } from "../../../internal/sport-implements/ICE_SKATE_REFERENCE";
+import { ICE_SKATE_REFERENCE } from "../../../internal/sport-implements/ICE_SKATE_REFERENCE";
 import { ICE_SKATE_UNITS } from "../../../internal/sport-implements/ICE_SKATE_UNITS";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
 import { createIceSkateArchetype } from "../../../internal/sport-implements/createIceSkateArchetype";
+import { declareIceSkatePart } from "../../../internal/sport-parts/declareIceSkatePart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs one hockey skate. */
@@ -168,5 +171,17 @@ export namespace AutoMovieArchetypeIceSkate {
 
     /** Scene id, unique when staging more than one skate. */
     id?: string;
+  }
+
+  /** A hockey skate as one part, metres, degrees and kilograms. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass" | "grind" | "rise">, PartMeasure>>> {
+    readonly massKg?: PartMeasure;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /** Declare an ice hockey skate as one part exposing `boot`, `blade`, `leftEdge`, `rightEdge` and `ankle`. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareIceSkatePart(params);
   }
 }

@@ -9,6 +9,11 @@ import { shewchukScale } from "./shewchuk/shewchukScale";
 import { shewchukSum } from "./shewchuk/shewchukSum";
 import { shewchukTwoOneProduct } from "./shewchuk/shewchukTwoOneProduct";
 import { shewchukTwoProduct } from "./shewchuk/shewchukTwoProduct";
+import {
+  rescaleDeterminant,
+  scaleByPowerOfTwo,
+  uniformPredicateShift,
+} from "./uniformPredicateScale";
 
 const O3D_ERR_BOUND_A: number = (7 + 56 * SHEWCHUK_EPSILON) * SHEWCHUK_EPSILON;
 const O3D_ERR_BOUND_B: number = (3 + 28 * SHEWCHUK_EPSILON) * SHEWCHUK_EPSILON;
@@ -18,6 +23,9 @@ const O3D_ERR_BOUND_C: number =
 // product, TwoProduct error tail, and error bound stays normal and finite.
 const O3D_SAFE_MIN: number = powerOfTwo(-250);
 const O3D_SAFE_MAX: number = powerOfTwo(300);
+const O3D_FAST_PERM_MIN: number = powerOfTwo(-600);
+const O3D_FAST_PERM_MAX: number = powerOfTwo(900);
+const O3D_UNDERFLOW_SLACK: number = powerOfTwo(-768);
 
 /**
  * Exact adaptive-precision 3D orientation predicate (Shewchuk 1997).
@@ -55,32 +63,6 @@ export function orient3d(
   const bdz: number = bz - dz;
   const cdz: number = cz - dz;
 
-  if (
-    unsafeOrient3dScalar(ax) || unsafeOrient3dScalar(ay) || unsafeOrient3dScalar(az) ||
-    unsafeOrient3dScalar(bx) || unsafeOrient3dScalar(by) || unsafeOrient3dScalar(bz) ||
-    unsafeOrient3dScalar(cx) || unsafeOrient3dScalar(cy) || unsafeOrient3dScalar(cz) ||
-    unsafeOrient3dScalar(dx) || unsafeOrient3dScalar(dy) || unsafeOrient3dScalar(dz) ||
-    unsafeOrient3dScalar(adx) || unsafeOrient3dScalar(bdx) || unsafeOrient3dScalar(cdx) ||
-    unsafeOrient3dScalar(ady) || unsafeOrient3dScalar(bdy) || unsafeOrient3dScalar(cdy) ||
-    unsafeOrient3dScalar(adz) || unsafeOrient3dScalar(bdz) || unsafeOrient3dScalar(cdz)
-  ) {
-    const exact = exactOrient3dBigInt(
-      ax,
-      ay,
-      az,
-      bx,
-      by,
-      bz,
-      cx,
-      cy,
-      cz,
-      dx,
-      dy,
-      dz,
-    );
-    return dyadicDeterminantToBinary64(exact.det, exact.exponent);
-  }
-
   const bdxcdy: number = bdx * cdy;
   const cdxbdy: number = cdx * bdy;
 
@@ -95,10 +77,38 @@ export function orient3d(
     bdz * (cdxady - adxcdy) +
     cdz * (adxbdy - bdxady);
 
+  const adzplus: number = Math.abs(adz);
+  const bdzplus: number = Math.abs(bdz);
+  const cdzplus: number = Math.abs(cdz);
   const permanent: number =
-    (Math.abs(bdxcdy) + Math.abs(cdxbdy)) * Math.abs(adz) +
-    (Math.abs(cdxady) + Math.abs(adxcdy)) * Math.abs(bdz) +
-    (Math.abs(adxbdy) + Math.abs(bdxady)) * Math.abs(cdz);
+    (Math.abs(bdxcdy) + Math.abs(cdxbdy)) * adzplus +
+    (Math.abs(cdxady) + Math.abs(adxcdy)) * bdzplus +
+    (Math.abs(adxbdy) + Math.abs(bdxady)) * cdzplus;
+
+  if (
+    permanent > O3D_FAST_PERM_MIN &&
+    permanent < O3D_FAST_PERM_MAX &&
+    adzplus + bdzplus + cdzplus < O3D_SAFE_MAX
+  ) {
+    const errbound: number =
+      O3D_ERR_BOUND_A * permanent + O3D_UNDERFLOW_SLACK;
+    if (det > errbound || -det > errbound) return det;
+  }
+
+  if (
+    unsafeOrient3dScalar(ax) || unsafeOrient3dScalar(ay) || unsafeOrient3dScalar(az) ||
+    unsafeOrient3dScalar(bx) || unsafeOrient3dScalar(by) || unsafeOrient3dScalar(bz) ||
+    unsafeOrient3dScalar(cx) || unsafeOrient3dScalar(cy) || unsafeOrient3dScalar(cz) ||
+    unsafeOrient3dScalar(dx) || unsafeOrient3dScalar(dy) || unsafeOrient3dScalar(dz) ||
+    unsafeOrient3dScalar(adx) || unsafeOrient3dScalar(bdx) || unsafeOrient3dScalar(cdx) ||
+    unsafeOrient3dScalar(ady) || unsafeOrient3dScalar(bdy) || unsafeOrient3dScalar(cdy) ||
+    unsafeOrient3dScalar(adz) || unsafeOrient3dScalar(bdz) || unsafeOrient3dScalar(cdz)
+  ) {
+    return orient3dExtreme(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz);
+  }
+
+  // No product underflows here, so each exact term is zero, as in a plane along two axes.
+  if (permanent === 0) return 0;
 
   const errbound: number = O3D_ERR_BOUND_A * permanent;
   if (det > errbound || -det > errbound) return det;
@@ -118,6 +128,92 @@ export function orient3d(
     dz,
     permanent,
   );
+}
+
+function orient3dExtreme(
+  ax: number,
+  ay: number,
+  az: number,
+  bx: number,
+  by: number,
+  bz: number,
+  cx: number,
+  cy: number,
+  cz: number,
+  dx: number,
+  dy: number,
+  dz: number,
+): number {
+  let minNonZero: number = Infinity;
+  let maxAbs: number = 0;
+  for (const v of [ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz]) {
+    const mag: number = v < 0 ? -v : v;
+    if (mag > 0) {
+      if (mag < minNonZero) minNonZero = mag;
+      if (mag > maxAbs) maxAbs = mag;
+    }
+  }
+  const shift: number | null = uniformPredicateShift(minNonZero, maxAbs, 190);
+  if (shift !== null) {
+    const sax: number = scaleByPowerOfTwo(ax, shift);
+    const say: number = scaleByPowerOfTwo(ay, shift);
+    const saz: number = scaleByPowerOfTwo(az, shift);
+    const sbx: number = scaleByPowerOfTwo(bx, shift);
+    const sby: number = scaleByPowerOfTwo(by, shift);
+    const sbz: number = scaleByPowerOfTwo(bz, shift);
+    const scx: number = scaleByPowerOfTwo(cx, shift);
+    const scy: number = scaleByPowerOfTwo(cy, shift);
+    const scz: number = scaleByPowerOfTwo(cz, shift);
+    const sdx: number = scaleByPowerOfTwo(dx, shift);
+    const sdy: number = scaleByPowerOfTwo(dy, shift);
+    const sdz: number = scaleByPowerOfTwo(dz, shift);
+    const adx: number = sax - sdx;
+    const bdx: number = sbx - sdx;
+    const cdx: number = scx - sdx;
+    const ady: number = say - sdy;
+    const bdy: number = sby - sdy;
+    const cdy: number = scy - sdy;
+    const adz: number = saz - sdz;
+    const bdz: number = sbz - sdz;
+    const cdz: number = scz - sdz;
+    const bdxcdy: number = bdx * cdy;
+    const cdxbdy: number = cdx * bdy;
+    const cdxady: number = cdx * ady;
+    const adxcdy: number = adx * cdy;
+    const adxbdy: number = adx * bdy;
+    const bdxady: number = bdx * ady;
+    const det: number =
+      adz * (bdxcdy - cdxbdy) +
+      bdz * (cdxady - adxcdy) +
+      cdz * (adxbdy - bdxady);
+    const permanent: number =
+      (Math.abs(bdxcdy) + Math.abs(cdxbdy)) * Math.abs(adz) +
+      (Math.abs(cdxady) + Math.abs(adxcdy)) * Math.abs(bdz) +
+      (Math.abs(adxbdy) + Math.abs(bdxady)) * Math.abs(cdz);
+    const errbound: number = O3D_ERR_BOUND_A * permanent;
+    const scaledDet: number =
+      permanent === 0
+        ? 0
+        : det > errbound || -det > errbound
+          ? det
+          : orient3dAdapt(sax, say, saz, sbx, sby, sbz, scx, scy, scz, sdx, sdy, sdz, permanent);
+    return rescaleDeterminant(scaledDet, -3 * shift);
+  }
+  const exact = exactOrient3dBigInt(
+    ax,
+    ay,
+    az,
+    bx,
+    by,
+    bz,
+    cx,
+    cy,
+    cz,
+    dx,
+    dy,
+    dz,
+  );
+  return dyadicDeterminantToBinary64(exact.det, exact.exponent);
 }
 
 function unsafeOrient3dScalar(value: number): boolean {
@@ -197,32 +293,6 @@ function orient3dAdapt(
   const adz: number = az - dz;
   const bdz: number = bz - dz;
   const cdz: number = cz - dz;
-
-  if (
-    unsafeOrient3dScalar(ax) || unsafeOrient3dScalar(ay) || unsafeOrient3dScalar(az) ||
-    unsafeOrient3dScalar(bx) || unsafeOrient3dScalar(by) || unsafeOrient3dScalar(bz) ||
-    unsafeOrient3dScalar(cx) || unsafeOrient3dScalar(cy) || unsafeOrient3dScalar(cz) ||
-    unsafeOrient3dScalar(dx) || unsafeOrient3dScalar(dy) || unsafeOrient3dScalar(dz) ||
-    unsafeOrient3dScalar(adx) || unsafeOrient3dScalar(bdx) || unsafeOrient3dScalar(cdx) ||
-    unsafeOrient3dScalar(ady) || unsafeOrient3dScalar(bdy) || unsafeOrient3dScalar(cdy) ||
-    unsafeOrient3dScalar(adz) || unsafeOrient3dScalar(bdz) || unsafeOrient3dScalar(cdz)
-  ) {
-    const exact = exactOrient3dBigInt(
-      ax,
-      ay,
-      az,
-      bx,
-      by,
-      bz,
-      cx,
-      cy,
-      cz,
-      dx,
-      dy,
-      dz,
-    );
-    return dyadicDeterminantToBinary64(exact.det, exact.exponent);
-  }
 
   shewchukCrossProduct(bdx, bdy, cdx, cdy, bc);
   shewchukCrossProduct(cdx, cdy, adx, ady, ca);

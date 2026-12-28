@@ -18,45 +18,84 @@ export function shareHumanRings(
   { limbs, bones }: IHumanSkinRings, palette: readonly string[], parents: ReadonlyMap<string, string | null>,
   weights: readonly ArrayLike<number>[], resolution: number,
 ): ReadonlyMap<number, ReadonlyMap<number, number>> {
-  /** The limb of a bone, or -1 for the trunk. */
+  const known: Map<number, Map<number, number>> = new Map();
+  if (weights.length === 0) return known;
+  const vertexCount: number = weights[0]!.length;
+  if (vertexCount === 0) return known;
+
+  const limbIndex: ReadonlyMap<string, number> = new Map(
+    limbs.map((bone, i): [string, number] => [bone, i + 1]),
+  );
+  /** Part ordinal: 0 for trunk, 1..limbs.length for each limb. */
   const partOf = (bone: string): number => {
     for (
       let one: string | null = bone;
       one !== null;
       one = parents.get(one) ?? null
-    )
-      if (
-      limbs.includes(one)
-    )
-      return limbs.indexOf(one);
-    return -1;
-  };
-  const slotsOf: ReadonlyMap<number, readonly number[]> = new Map(
-    [-1, ...limbs.keys()].map((part) => [
-      part,
-      palette.flatMap((bone, slot) => (partOf(bone) === part ? [slot] : [])),
-    ]),
-  );
-  const known: Map<number, ReadonlyMap<number, number>> = new Map();
-  for (let v: number = 0; v < weights[0]!.length; ++v) {
-    const bone: string | undefined = bones.get(v);
-    let [own, whole]: [readonly number[] | undefined, number] = [undefined, 0];
-    if (bone !== undefined) {
-      own = slotsOf.get(partOf(bone))!;
-      for (const slot of own) whole += weights[slot]![v]!;
-    } else for (const slots of slotsOf.values()) {
-      let sum: number = 0;
-      for (const slot of slots) sum += weights[slot]![v]!;
-      if (sum > 1 - resolution) [own, whole] = [slots, sum];
+    ) {
+      const hit: number | undefined = limbIndex.get(one);
+      if (hit !== undefined) return hit;
     }
-    if (own === undefined) continue;
-    const shares: Map<number, number> = new Map();
-    for (const slot of own)
-      if (weights[slot]![v]! > 0) shares.set(slot, weights[slot]![v]! / whole);
-    known.set(
-      v,
-      shares.size > 0 ? shares : new Map([[palette.indexOf(bone!), 1]]),
-    );
+    return 0;
+  };
+  const partCount: number = limbs.length + 1;
+  const slotOf: ReadonlyMap<string, number> = new Map(
+    palette.map((bone, slot): [string, number] => [bone, slot]),
+  );
+  const partOfSlot: Int32Array = new Int32Array(weights.length);
+  for (let slot: number = 0; slot < weights.length; ++slot)
+    partOfSlot[slot] = partOf(palette[slot]!);
+
+  // Accumulate per-part weight sums in slot-major order (sequential over each bone column).
+  const partSums: readonly Float64Array[] = Array.from(
+    { length: partCount },
+    () => new Float64Array(vertexCount),
+  );
+  for (let slot: number = 0; slot < weights.length; ++slot) {
+    const col: ArrayLike<number> = weights[slot]!;
+    const sum: Float64Array = partSums[partOfSlot[slot]!]!;
+    for (let v: number = 0; v < vertexCount; ++v) sum[v] = sum[v]! + col[v]!;
+  }
+
+  const threshold: number = 1 - resolution;
+  const chosenPart: Int32Array = new Int32Array(vertexCount).fill(-1);
+  const chosenWhole: Float64Array = new Float64Array(vertexCount);
+  for (let v: number = 0; v < vertexCount; ++v) {
+    const bone: string | undefined = bones.get(v);
+    if (bone !== undefined) {
+      const part: number = partOf(bone);
+      chosenPart[v] = part;
+      chosenWhole[v] = partSums[part]![v]!;
+      known.set(v, new Map());
+    } else {
+      for (let part: number = 0; part < partCount; ++part) {
+        const sum: number = partSums[part]![v]!;
+        if (sum > threshold) {
+          chosenPart[v] = part;
+          chosenWhole[v] = sum;
+          known.set(v, new Map());
+          break;
+        }
+      }
+    }
+  }
+
+  // Populate normalized shares in slot-major order (ascending slot order per vertex).
+  for (let slot: number = 0; slot < weights.length; ++slot) {
+    const part: number = partOfSlot[slot]!;
+    const col: ArrayLike<number> = weights[slot]!;
+    for (let v: number = 0; v < vertexCount; ++v) {
+      if (chosenPart[v] !== part) continue;
+      const w: number = col[v]!;
+      if (w > 0) known.get(v)!.set(slot, w / chosenWhole[v]!);
+    }
+  }
+
+  // A ring vertex with zero heat on its own part falls back to its assigned bone.
+  for (const [v, bone] of bones.entries()) {
+    const shares = known.get(v);
+    if (shares !== undefined && shares.size === 0)
+      shares.set(slotOf.get(bone)!, 1);
   }
   return known;
 }

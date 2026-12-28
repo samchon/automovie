@@ -312,4 +312,19 @@ describe("Frames that a rule places from others", (): void => {
     assert.equal(placeBetween([unknown, known], [1, 1]).value.given, null);
     assert.equal(placeMass([known, unknown], [1, 1]).value.given, null);
   });
+
+  test("relayFrames merges duplicate body-link sources instead of exploding exponentially in nested rules", (): void => {
+    let a: IFramePlace = linkAt(0, 0, false);
+    let b: IFramePlace = linkAt(1, 0, false);
+    for (let depth: number = 0; depth < 6; ++depth) {
+      const nextA: IFramePlace = placeBetween([a, b], [2, 1]).value;
+      const nextB: IFramePlace = placeBetween([a, b], [1, 2]).value;
+      a = nextA;
+      b = nextB;
+    }
+    // Old relayFrames pushed duplicate (body, link) entries at each level, yielding 2^6 = 64 sources;
+    // merging identical (body, link) sources keeps sources.length bounded by unique links (2).
+    assert.equal(a.sources.length, 2, `expected 2 merged sources, got ${a.sources.length}`);
+    assert.equal(b.sources.length, 2, `expected 2 merged sources, got ${b.sources.length}`);
+  });
 });

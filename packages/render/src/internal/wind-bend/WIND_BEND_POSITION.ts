@@ -1,5 +1,5 @@
 /**
- * Turn the model-space vertex about its leaf's base in world space and bring
+ * Turn the model-space vertex about its piece's anchor in world space and bring
  * the move back through the placement, so any affine instance stays exact.
  */
 export const WIND_BEND_POSITION: string = `

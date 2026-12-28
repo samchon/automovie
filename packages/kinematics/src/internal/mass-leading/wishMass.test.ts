@@ -6,6 +6,7 @@ import type {
   IAutoMovieRig,
   IAutoMovieStaging,
   IAutoMovieStagingResult,
+  IAutoMovieStagingStatement,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -25,6 +26,7 @@ import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createBarLink } from "../test/trial/createBarLink";
+import { goalOnValue } from "../test/trial/goalOnValue";
 import { meetAt } from "../test/trial/meetAt";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
@@ -92,6 +94,36 @@ describe("How explicit mass wishes combine with solved target poses", (): void =
         }
       });
     }
+  });
+
+  test("poses hear nothing of a preview that falls, because they are what brings the new contact under the mass", (): void => {
+    const rig = createPostRig();
+    const sole = rig.sites![0]!;
+    const movedOver = (z: number): { readonly told: number; readonly moved: number } => withTimed({
+      ...TRIAL_SETTING, id: "changes-over", end: atMoment("end"),
+      bodies: [
+        placeGround(),
+        placeBody("post", {
+          ...rig,
+          sites: [sole, { ...sole, id: "next", on: { type: "link", id: "foot", frame: { position: { x: 0, y: -0.1, z }, rotation: turnBy("x", 180) } } }],
+        }, { place: { position: { x: 0, y: 0.1, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }),
+      ],
+      statements: [
+        momentAt("begin", 0), momentAt("over", 0.3), momentAt("end", 1),
+        meetAt("before", spanOf(atMoment("begin"), atMoment("over")), onBody("ground", "floor"), onBody("post", "sole")),
+        meetAt("after", spanOf(atMoment("over")), offsetFrom(onBody("ground", "floor"), { x: 0, y: 0, z }), onBody("post", "next")),
+      ],
+    }, (timed) => {
+      const step: number = timed.steps.findIndex(({ stretches }) => stretches.some((one) => one.body === POST));
+      const first: IMovement = valueOf(firstWay(timed, { ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] }, step));
+      let moved = 0;
+      const places = valueOf(weighTargets(timed, first, step, [0.3], (changed) => { moved += changed.size; }));
+      return { told: places.get(0.3)!.filter(({ bodies }) => bodies.includes(POST)).length, moved };
+    });
+    const borne = movedOver(0.05);
+    assert.equal(borne.moved, 1);
+    assert.ok(borne.told > 0, "a contact under the mass bears it");
+    assert.deepEqual(movedOver(0.6), { told: 0, moved: 0 }, "a contact 0.6 m aside does not");
   });
 
   for (const rise of [0, 0.08]) {
@@ -390,6 +422,25 @@ describe("How explicit mass wishes combine with solved target poses", (): void =
     assert.equal(wishes[0]!.along.length, 3);
     near(wishes[0]!.along[1]!.place, loweredCentreY(0.06), 1e-6, "target CoM.y");
   });
+
+  test("a mass at rest stays until its first pose begins, unless something there begins at once or a contact leaves before", (): void => {
+    const bends = (id: string, from: string | null): IAutoMovieStagingStatement => ({
+      ...goalOnValue({ id, at: atMoment("middle"), body: "post", of: "ankle", axis: "bend", value: 0, spread: 5 }),
+      ...(from === null ? {} : { approach: { from: atMoment(from) } }),
+    });
+    const moments = [momentAt("early", 0.1), momentAt("still", 0.2), momentAt("later", 0.3)];
+    const secondsOf = (...asked: readonly IAutoMovieStagingStatement[]) => {
+      const wishes = collectWishes(null, 0, 0.06, false, undefined, undefined, [...moments, ...asked]);
+      for (const { second, along } of wishes)
+        near(along.reduce((sum, { direction, place }) => sum + direction.y * place, 0), loweredCentreY(second < 0.5 ? 0 : 0.06), 1e-6, `height at ${second} s`);
+      return wishes.map(({ second }) => second);
+    };
+    assert.deepEqual(secondsOf(bends("bends", "still")), [0.2, 0.5]);
+    assert.deepEqual(secondsOf(bends("bends", "later"), bends("other", "still")), [0.2, 0.5], "the earliest begin counts");
+    assert.deepEqual(secondsOf(bends("bends", "still"), bends("other", null)), [0.5], "one begins at once");
+    const leaves = meetAt("leaves", spanOf(atMoment("begin"), atMoment("early")), onBody("ground", "floor"), onBody("post", "sole"));
+    assert.deepEqual(secondsOf(bends("bends", "still"), leaves), [0.5], "the load moves over what is left");
+  });
 });
 
 /** @param load How many times as heavy as 10 kg it is. */
@@ -427,6 +478,7 @@ function collectWishes(
   contact: boolean = false,
   terminalSpeed?: number,
   seat?: IAutoMovieDirections,
+  asked: readonly IAutoMovieStagingStatement[] = [],
 ): readonly AutoMovieKinematicsMassMovement.IWish[] {
   const at: string = terminalSpeed === undefined ? "middle" : "end";
   const weight = { type: "mass" as const, bodies: ["post"] };
@@ -454,6 +506,7 @@ function collectWishes(
               }),
             },
           }]),
+      ...asked,
     ],
   };
   const passes: IPasses = bindPasses();

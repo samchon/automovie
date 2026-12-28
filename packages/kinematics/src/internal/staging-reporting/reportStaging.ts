@@ -132,9 +132,7 @@ export function reportStaging(
       const own: readonly IAutoMovieStagingAnswer[] = missing === null
         ? found
         : [...found, untestedAnswer(motion.interval, "removed", missing)];
-      const declared: IAutoMovieStagingStatement | null = declaredAt(
-        address.path,
-      );
+      const declared: IAutoMovieStagingStatement | null = declaredAt(address);
       return {
         statement: address,
         location,

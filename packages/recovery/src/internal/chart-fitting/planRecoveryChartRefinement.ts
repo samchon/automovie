@@ -3,7 +3,7 @@ import type {
   IAutoMovieRecoveryChartCollar,
   IAutoMovieRecoveryChartLeafFit,
   IAutoMovieRecoveryError,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { prepareRecoveryChartPartition } from "./prepareRecoveryChartPartition";
 

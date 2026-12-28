@@ -37,8 +37,7 @@ export function severMesh(
     if (side.second > second || point === undefined) continue;
     if (
       told.has(side.statement) &&
-      !(side.statement < 0 &&
-      declared.type === "cord")
+      (side.statement >= 0 || declared.type !== "cord")
     )
       continue;
     told.add(side.statement);

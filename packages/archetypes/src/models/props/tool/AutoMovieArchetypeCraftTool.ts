@@ -1,6 +1,9 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -9,6 +12,7 @@ import { CRAFT_TOOL_DRESSES } from "../../../internal/hand-tool-geometry/CRAFT_T
 import { CRAFT_TOOL_FORMS } from "../../../internal/hand-tool-geometry/CRAFT_TOOL_FORMS";
 import { CRAFT_TOOL_KINDS } from "../../../internal/hand-tool-geometry/CRAFT_TOOL_KINDS";
 import { createCraftTool } from "../../../internal/hand-tool-geometry/createCraftTool";
+import { declareCraftToolPart } from "../../../internal/tool-parts/declareCraftToolPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
@@ -77,7 +81,7 @@ export namespace AutoMovieArchetypeCraftTool {
     stitch: boolean;
 
     /** Never present: a point has no hairs. */
-    packing?: never;
+    density?: never;
   }
 
   /**
@@ -92,8 +96,11 @@ export namespace AutoMovieArchetypeCraftTool {
     /** Never present: a stitch sits behind a point. */
     stitch?: never;
 
-    /** Share of a tuft's room that its hairs fill, which gives its mass; an estimated 0.5 when absent. */
-    packing?: number;
+    /**
+     * Density of a tuft as a whole, kilograms per cubic metre; an estimated 575 when absent,
+     * as nylon hairs that fill half of its room.
+     */
+    density?: number;
   }
 
   /** A knob round the butt. */
@@ -119,10 +126,10 @@ export namespace AutoMovieArchetypeCraftTool {
    *   `+X` along `+Z`: a power grip on a baton or a precision grip on the other
    *   kinds, `grip` long. The hand closes round the shaft's diameter, or a held
    *   knob's.
-   * - `tip`: the working point at the tool's end, an unrotated socket that
-   *   touches over a disc of the `tipRadius`: a brush's hairs, a baton's point or
-   *   a needle's point. On a loop tool it is the loop's far side, with the
-   *   wire's radius.
+   * - `tip`: the working point at the tool's end, which touches over a disc of the
+   *   `tipRadius`: a brush's hairs, whose `+Y` points out along `+Z`, or a baton's
+   *   or a needle's point, an unrotated socket. On a loop tool it is the loop's far
+   *   side, unrotated too, with the wire's radius.
    * - `stitch`: `stitch` behind a knitting needle's tip, on the shaft's `+Y`
    *   side, where a stitch sits and the other needle's tip enters, an unrotated
    *   surface as wide as the needle that ends where its point begins. Only a form
@@ -256,4 +263,49 @@ export namespace AutoMovieArchetypeCraftTool {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /**
+   * Kind, sizes, handle and mass of a craft tool. A size left out is the kind's estimated
+   * one, and a kind reads no size of a part it lacks. A baton is a plain stick unless `knob`
+   * gives it a cork bulb.
+   */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** The kind; a paintbrush when absent. */
+    readonly kind?: Kind;
+
+    /**
+     * How far the end of a brush's hairs goes aside at the most, metres. The control `lean`
+     * then turns them to either side, down where positive. Stiff when absent.
+     */
+    readonly give?: PartMeasure;
+
+    /**
+     * A handle in place of the shaft and what is at its butt. Its port `base` meets the foot
+     * of the working end with `+Y` back to the butt, and it has the site `grip` and, on a
+     * needle, `eye`.
+     */
+    readonly handle?: IAutoMoviePart | IAutoMoviePartUse;
+
+    /**
+     * Mass of the whole tool, kilograms. When absent, a kind at its own sizes has an estimated
+     * mass and any other tool weighs by its matter.
+     */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare a craft tool along `+Z` from its butt to its tip.
+   *
+   * Its port `base` is at the origin. It has the sites `grip` and `tip` and those of its
+   * kind, as {@link Affordance} describes them.
+   *
+   * @param params What differs from the kind's estimated tool.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareCraftToolPart(params);
+  }
 }

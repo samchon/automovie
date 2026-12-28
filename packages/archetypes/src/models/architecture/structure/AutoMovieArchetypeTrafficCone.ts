@@ -3,8 +3,10 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelOption,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import { declareTrafficConePart } from "../../../internal/architecture-parts/declareTrafficConePart";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
@@ -161,4 +163,30 @@ export namespace AutoMovieArchetypeTrafficCone {
     },
     "cone 28 in": { baseHeight: 0.025 },
   } as const;
+
+  /** Parameters for declaring a hollow traffic cone as a reusable part. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** MUTCD cone class (`"cone 18 in"` or `"cone 28 in"`). Defaults to `"cone 28 in"`. */
+    readonly model?: Model;
+
+    /** `"published"` (default) uses the road class; `"specimen"` takes authored dimensions. */
+    readonly source?: "published" | "specimen";
+
+    /** Reflective collars from the tip down; omitted uses one collar over the middle third. */
+    readonly collars?: readonly ICollar[];
+
+    /** Colors in place of the authored ones, by part. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a hollow traffic cone as a reusable part exposing the `top` grasp site.
+   * Supports `detail: "low"` and `detail: "high"` (bevelled foot plate) on its use.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareTrafficConePart(params);
+  }
 }

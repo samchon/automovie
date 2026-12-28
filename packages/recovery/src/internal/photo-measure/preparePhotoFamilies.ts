@@ -4,9 +4,11 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryPhotoSubject,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { checkPhotoRotation } from "../photo-recovery/checkPhotoRotation";
 import type { IPhotoFamily } from "./IPhotoFamily";

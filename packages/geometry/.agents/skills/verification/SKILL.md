@@ -10,4 +10,4 @@ description: Verifies geometric laws, numerical certificates, query correctness,
 - When carrying a mesh to another surface, test unchanged connectivity, a new crossing and a lost crossing. Measure the surface residual at the returned vertices. Check both vertex normals and face winding against the target surface independently.
 - Rename the joints of a hierarchy and require the same values.
 - Move a parent and require child placements and clearances to follow it. Change only appearance and require no geometry build.
-- Check node visits and primitive evaluations in prepared spatial, loft, winding and skin queries with deterministic [work-count guards](../../../../../.agents/skills/development/testing/unit.md#work-count-guards). Never use wall-clock timers for these checks. Verify that repeated calls retain no cache state across requests.
+- Check node visits and primitive evaluations in prepared spatial, loft, winding and skin queries with [work-count guards](../../../../../.agents/skills/development/testing/unit.md#work-count-guards). Verify that repeated calls retain no cache state across requests.

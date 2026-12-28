@@ -72,4 +72,18 @@ export interface IAutoMovieFilmFrameClock {
     rate: IAutoMovieProductionFrameRate,
     rounding?: "nearest" | "exact" | "floor" | "ceiling",
   ): IAutoMovieResult<number, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+
+  /**
+   * Neighboring frame boundary on a rate grid starting at `origin`.
+   *
+   * `origin` defaults to zero. A second between two boundaries steps back
+   * (`-1`) to the boundary it has passed and forward (`1`) to the boundary it
+   * has not reached, never before `origin`.
+   */
+  step(
+    seconds: number,
+    rate: IAutoMovieProductionFrameRate,
+    direction: -1 | 1,
+    origin?: number,
+  ): IAutoMovieResult<number, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 }

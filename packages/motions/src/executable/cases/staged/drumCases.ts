@@ -19,6 +19,7 @@ import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { handShown } from "./handShown";
 import { inHand } from "./inHand";
+import { partModel } from "./partModel";
 import { placeSitter } from "./placeSitter";
 import { propAct } from "./propAct";
 import { sitsStill } from "./sitsStill";
@@ -30,14 +31,14 @@ import { sitsStill } from "./sitsStill";
  */
 export function drumCases(): readonly IStagedCase[] {
   return [
-    struck("percussion-side-drum", "head", () => placeModel({ declaration: AutoMovieArchetypeSideDrum.create({ location: here(), id: "drum" }, 1), at: { x: -0.15, y: 0.62, z: 0.45 }, fixed: true })),
-    struck("percussion-cymbal", "edge", () => placeModel({ declaration: AutoMovieArchetypeCymbal.create({ location: here(), id: "drum", ...PLATE }), at: { x: -0.15, y: 0, z: 0.65 }, fixed: true })),
+    struck("percussion-side-drum", "head", () => placeModel({ declaration: partModel("drum", AutoMovieArchetypeSideDrum.part()), at: { x: -0.15, y: 0.62, z: 0.45 }, fixed: true })),
+    struck("percussion-cymbal", "edge", () => placeModel({ declaration: partModel("drum", AutoMovieArchetypeCymbal.part(PLATE)), at: { x: -0.15, y: 0, z: 0.65 }, fixed: true })),
     rock(),
   ];
 }
 
 /** A plate a metre over the floor on its stand, metres and kilograms. */
-const PLATE = { height: 1, thickness: 0.002, joint: 0.18, leg: 0.009, bellRadius: 0.055, bellRise: 0.022, mastRadius: 0.011, reach: 0.25, mass: 3.6 } as const;
+const PLATE = { height: 1, thickness: 0.002, joint: 0.18, leg: 0.009, bellRadius: 0.055, bellRise: 0.022, mastRadius: 0.011, reach: 0.25, kg: 3.6 } as const;
 
 /** Seconds in which a stick comes down, and in which it springs back. */
 const FALL: number = 0.15;
@@ -64,7 +65,7 @@ function rock(): IStagedCase {
   return companyCase("ensemble-drums-rock", {
     seconds: lead + 8 * beat + 0.6, persons: [],
     things: (person) => [
-      placeModel({ declaration: AutoMovieArchetypeDrumKit.create({ location: here(), id: "kit", ...AutoMovieArchetypeDrumKit.REFERENCE }), at: ORIGIN, fixed: true }),
+      placeModel({ declaration: partModel("kit", AutoMovieArchetypeDrumKit.part()), at: ORIGIN, fixed: true }),
       placeSitter({ id: "a", person, on: { x: 0, y: AutoMovieArchetypeDrumKit.REFERENCE.throneHeight, z: 0 } }), stick("left"), stick("right"),
     ],
     does: () => [
@@ -108,5 +109,5 @@ function held(side: AutoMovieBodySide): readonly IAutoMovieStagingGroup[] {
 
 /** A stick whose id is the side of the hand that has it. */
 function stick(side: AutoMovieBodySide): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeDrumstick.create({ location: here(), id: side, bead: 0.009, grip: 0.105, shaftFraction: 0.8, neckRatio: 0.55, mass: 0.05 }));
+  return inHand.loose(partModel(side, AutoMovieArchetypeDrumstick.part()));
 }

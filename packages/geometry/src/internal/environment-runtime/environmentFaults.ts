@@ -5,13 +5,33 @@ export function environmentFaults(
   error: unknown,
   segments: readonly (string | number)[],
 ): EnvironmentFault[] {
-  if (error instanceof AggregateError)
-    return error.errors.flatMap((
-    each: unknown,
-  ) => environmentFaults(each, segments));
-  if (error instanceof EnvironmentFault) return [error.segments.length || !segments.length ? error
-    : new EnvironmentFault(segments, error.message, error.feasible, error.fix, error.measured, error.origin, error.told)];
-  if (error instanceof Error)
-    return [new EnvironmentFault(segments, error.message)];
-  throw error;
+  const out: EnvironmentFault[] = [];
+  const stack: unknown[] = [error];
+  while (stack.length) {
+    const current: unknown = stack.pop();
+    if (current instanceof AggregateError) {
+      const { errors } = current;
+      for (let i: number = errors.length - 1; i >= 0; --i)
+        stack.push(errors[i]);
+    } else if (current instanceof EnvironmentFault) {
+      out.push(
+        current.segments.length || !segments.length
+          ? current
+          : new EnvironmentFault(
+              segments,
+              current.message,
+              current.feasible,
+              current.fix,
+              current.measured,
+              current.origin,
+              current.told,
+            ),
+      );
+    } else if (current instanceof Error) {
+      out.push(new EnvironmentFault(segments, current.message));
+    } else {
+      throw current;
+    }
+  }
+  return out;
 }

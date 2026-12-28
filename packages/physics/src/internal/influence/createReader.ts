@@ -37,6 +37,7 @@ export function createReader(
   const frames: readonly Float64Array[] = [
     new Float64Array(FRAME * body.links.length),
   ];
+  const readWrench: Float64Array = new Float64Array(6 * body.links.length);
   const acts = (
     { law: { during: { start: from, end: to } } }: IPreparedInfluence,
     second: number,
@@ -137,9 +138,9 @@ export function createReader(
       ),
     read: (second, state, out): void => {
       out.fill(0, 0, 6);
-      const wrench: Float64Array = new Float64Array(6 * body.links.length);
-      each(second, state, (law) => law.act(second, frames, wrench));
-      gather(wrench, out);
+      readWrench.fill(0);
+      each(second, state, (law) => law.act(second, frames, readWrench));
+      gather(readWrench, out);
     },
   };
 }

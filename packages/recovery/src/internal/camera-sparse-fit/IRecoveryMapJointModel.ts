@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryMapJointStep } from "@automovie/interface";
+import type { IAutoMovieRecoveryMapJointStep } from "../contracts";
 
 import type { IRecoveryLeastSquaresModel } from "../least-squares/IRecoveryLeastSquaresModel";
 import type { IRecoveryLeastSquaresStep } from "../least-squares/IRecoveryLeastSquaresStep";

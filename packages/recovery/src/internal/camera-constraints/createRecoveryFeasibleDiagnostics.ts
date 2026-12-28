@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryFeasibleDiagnostics,
   IAutoMovieRecoveryFeasibleFit,
-} from "@automovie/interface";
+} from "../contracts";
 
 import {
   encodeRecoveryDiagnosticNumber,

@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import type { IScenicContainerInputs } from "../../../internal/container-geometry/IScenicContainerInputs";
@@ -10,6 +11,7 @@ import { MOLDED_CRATE_COLORS } from "../../../internal/container-geometry/MOLDED
 import { SCENIC_CONTAINER_BANDS } from "../../../internal/container-geometry/SCENIC_CONTAINER_BANDS";
 import { SCENIC_CONTAINER_UNITS } from "../../../internal/container-geometry/SCENIC_CONTAINER_UNITS";
 import { createMoldedCrateArchetype } from "../../../internal/container-geometry/createMoldedCrateArchetype";
+import { declareMoldedCratePart } from "../../../internal/container-parts/declareMoldedCratePart";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
@@ -134,4 +136,46 @@ export namespace AutoMovieArchetypeMoldedCrate {
   /** The published crate's outside sizes and mass. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> =
     SCENIC_CONTAINER_BANDS.moldedCrate;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Sizes and mass of a crate. Absent sizes are those of the published one. */
+  export interface IPartParams {
+    /** Outside width along `X`, metres. */
+    readonly width?: PartMeasure;
+
+    /** Outside height, metres. */
+    readonly height?: PartMeasure;
+
+    /** Outside depth along `Z`, metres. */
+    readonly depth?: PartMeasure;
+
+    /** Leaves out the four corner grips where `false`. */
+    readonly handHolds?: boolean;
+
+    /**
+     * Mass, kilograms. Absent, the published crate has its own mass and any other one weighs
+     * by its ribbed walls.
+     */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare an open crate standing on the origin.
+   *
+   * It has `rest`, `inside`, `mouth` and, under its side rims, the four grips of
+   * {@link Affordance}.
+   *
+   * @param params What differs from the published crate.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    const { width, height, depth, mass } = SCENIC_CONTAINER_BANDS.moldedCrate;
+    return declareMoldedCratePart(params, {
+      width: width.value,
+      height: height.value,
+      depth: depth.value,
+      mass: mass.value,
+    });
+  }
 }

@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -13,6 +14,9 @@ import type { DeerCohortsName } from "../../../internal/quadruped-anatomy/DeerCo
 import { createDeerArchetype } from "../../../internal/quadruped-anatomy/createDeerArchetype";
 import type { CreateCohortQuadrupedAffordance } from "../../../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
 import type { ICreateCohortQuadrupedParams as IcreateCohortQuadrupedParams } from "../../../internal/quadruped-placement/ICreateCohortQuadrupedParams";
+import { declareDeerPart } from "../../../internal/animal-parts/declareDeerPart";
+import type { AutoMovieArchetypeQuadrupedBody } from "../domestic/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedLead } from "../domestic/AutoMovieArchetypeQuadrupedLead";
 
 /** An adult Boso sika deer, the stag with antlers. */
 export namespace AutoMovieArchetypeDeer {
@@ -146,4 +150,27 @@ export namespace AutoMovieArchetypeDeer {
   export const CHOICES = {
     cohort: kindsOf<DeerCohortsName>(DEER_COHORTS_MEASURES),
   } as const;
+
+  /** What an author may state of a deer that is one part. */
+  export interface IPartParams
+    extends AutoMovieArchetypeQuadrupedBody.IAnimalPartParams,
+      Pick<IParams, "antlers" | "antlerForm"> {
+    /** The measured sex; that of {@link REFERENCE} when absent. */
+    readonly cohort?: DeerCohortsName;
+
+    /** Its collar and lead, which is stiff. */
+    readonly lead?: Omit<AutoMovieArchetypeQuadrupedLead.IParams, "leadCord">;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a deer as one part that stands on its `base`, with the bones of
+   * `AutoMovieArchetypeQuadrupedBody.part`. It weighs its cohort's bare mean unless `massKg`
+   * states it.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareDeerPart(params);
+  }
 }

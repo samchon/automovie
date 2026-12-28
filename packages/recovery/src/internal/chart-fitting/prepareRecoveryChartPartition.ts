@@ -1,9 +1,11 @@
 import { AutoMovieGeometryText } from "@automovie/geometry";
 import type {
-  IAutoMovieRecoveryChartRefinementClosure,
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryChartRefinementClosure,
+  IAutoMovieRecoveryError,
+} from "../contracts";
 
 import { createRecoveryChartDistanceHeap } from "../chart-topology/createRecoveryChartDistanceHeap";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
@@ -174,8 +176,8 @@ export function prepareRecoveryChartPartition(
     const lower: number = 2 * request.axis,
       upper: number = lower + 1;
     if (
-      !(request.parameter > parent.bounds[lower]! &&
-        request.parameter < parent.bounds[upper]!)
+      request.parameter <= parent.bounds[lower]! ||
+      request.parameter >= parent.bounds[upper]!
     )
       return refuse("$input.request.parameter", request, "A closure split is not representably inside its leaf");
     if (leaves.size >= input.maxLeaves)

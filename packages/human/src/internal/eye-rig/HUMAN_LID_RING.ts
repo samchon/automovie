@@ -8,11 +8,16 @@
  * margin's back edge over its front edge to the skin.
  */
 export const HUMAN_LID_RING = {
-  /** Sections of the ring. */
-  stations: 44,
+  /**
+   * Sections of the ring. Derived: the least multiple of four at which the skin between two sections keeps within 0.028 mm of the
+   * head's in the strip that both share. With 44 it left that skin by 0.032 mm on the average man.
+   */
+  stations: 48,
   /**
    * Share of the turn at which the margin's front edge lies. It counts by the
    * mean lengths of a section's steps, so it shifts by a hundredth with their size.
+   * Derived: 0.0347 on the sections that `drawHumanLids` draws for the reference woman, whose margin is ~2 mm deep with an edge
+   * rounded by a third of the way and a gentle caruncle wrap in the inner corner.
    */
-  front: 0.05,
+  front: 0.035,
 } as const;

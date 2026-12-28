@@ -3,6 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlight";
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
+import type { IClearanceReader } from "../clearance/IClearanceReader";
 import type { IFindingReport } from "../findings/IFindingReport";
 import type { IFlightBody } from "./IFlightBody";
 
@@ -52,6 +53,10 @@ export interface IFlightCase {
 
   /** The body as link 0 and each solid as the link behind it. `null` when there is none. */
   readonly links: AutoMoviePhysicsClearancePreparing.IPrepared | null;
+
+  /** Prepared clearance reader and reusable pose buffer shared across all gap checks of this flight. */
+  readonly gapReader?: IClearanceReader | null;
+  readonly gapPlaces?: Float64Array | null;
 
   /** Error that each approximation may have, metres and radians. */
   readonly distance: number;

@@ -1,9 +1,13 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareEaselPart } from "../../../internal/hand-prop-parts/declareEaselPart";
 import { EASEL_COLORS } from "../../../internal/handheld-accessories/EASEL_COLORS";
 import { EASEL_DRESS } from "../../../internal/handheld-accessories/EASEL_DRESS";
 import { createEaselArchetype } from "../../../internal/handheld-accessories/createEaselArchetype";
@@ -35,6 +39,34 @@ export namespace AutoMovieArchetypeEasel {
   > {
     const { detail, ...easel } = params;
     return dressModel(createEaselArchetype(easel), detail, EASEL_DRESS);
+  }
+
+  /**
+   * The easel as a composable part, at the sizes of {@link REFERENCE} where the author states
+   * no other.
+   *
+   * It stands as {@link create} stands it, with the same place and control and a site under
+   * each foot: `leftFoot`, `rightFoot` and `backFoot`. The reference mass holds for the
+   * reference sizes, and any other easel weighs by its matter unless `kg` states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareEaselPart(params, REFERENCE);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from the reference easel, metres; `canvasMass` in kilograms. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<keyof ISize, "mass">, PartMeasure>>> {
+    /**
+     * Another canvas or board with a site `canvas` on its face. Its port `base` comes to the
+     * ledge under the middle of its lower edge.
+     */
+    readonly canvas?: IAutoMoviePart | IAutoMoviePartUse;
+
+    /** Mass of the easel and its canvas together, kilograms. */
+    readonly kg?: number;
   }
 
   /**

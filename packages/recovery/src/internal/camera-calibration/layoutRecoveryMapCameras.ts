@@ -1,4 +1,4 @@
-import type { AutoMovieRecoveryMapCameraFreedom } from "@automovie/interface";
+import type { AutoMovieRecoveryMapCameraFreedom } from "../contracts";
 
 import type { IRecoveryMapCameraBlock } from "./IRecoveryMapCameraBlock";
 import { RECOVERY_MAP_CAMERA_SIZES } from "./RECOVERY_MAP_CAMERA_SIZES";

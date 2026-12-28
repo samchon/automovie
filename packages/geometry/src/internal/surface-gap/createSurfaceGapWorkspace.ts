@@ -4,16 +4,17 @@ import { createSeparationWorkspace } from "../shape-separation/createSeparationW
 import type { ISurfaceGapBody } from "./ISurfaceGapBody";
 import type { ISurfaceGapTriangle } from "./ISurfaceGapTriangle";
 import type { ISurfaceGapWorkspace } from "./ISurfaceGapWorkspace";
+import { SURFACE_GAP_LEAF } from "./SURFACE_GAP_LEAF";
 import { createSurfaceGapTriangle } from "./createSurfaceGapTriangle";
 
 /** Create buffers for every pair of the given surfaces. */
 export function createSurfaceGapWorkspace(
   bodies: readonly ISurfaceGapBody[],
 ): ISurfaceGapWorkspace {
-  const triangles: readonly [ISurfaceGapTriangle, ISurfaceGapTriangle] = [
-    createSurfaceGapTriangle(),
-    createSurfaceGapTriangle(),
-  ];
+  const triangles: readonly ISurfaceGapTriangle[] = Array.from(
+    { length: 1 + SURFACE_GAP_LEAF },
+    createSurfaceGapTriangle,
+  );
   return {
     separation: createSeparationWorkspace([
       ...triangles,
@@ -26,6 +27,11 @@ export function createSurfaceGapWorkspace(
     mode: "nearest",
     limit: 0,
     enough: 0,
+    course: new Float64Array(3),
+    clear: 0,
+    ahead: 0,
+    still: 0,
+    carried: new Float64Array(14),
     trial: createSeparation(),
     best: createSeparation(),
     sum: new Float64Array(4),

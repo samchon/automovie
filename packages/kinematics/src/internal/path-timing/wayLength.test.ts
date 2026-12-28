@@ -8,7 +8,7 @@ import { firstSlope } from "./firstSlope";
 import { slopeAt } from "./slopeAt";
 import { wayLength } from "./wayLength";
 
-test.each([true, false])("quadrature reads only the slope at its four nodes (length %s)", (along) => {
+test.each([true, false])("wayLength uses closed form for scalars and 4-node quadrature for curved tracks (length %s)", (along) => {
   for (const cubics of [Float64Array.of(0.2, -0.3, 0.4, -0.1), new Float64Array(4), Float64Array.of(0, -0, -0, -0)]) {
     const track: ITimingTrack = {
       index: 0, along, knots: Float64Array.of(0.4, 1.8), cubics,
@@ -27,8 +27,16 @@ test.each([true, false])("quadrature reads only the slope at its four nodes (len
     let sum = 0;
     for (const [node, weight] of GAUSS_LEGENDRE_4)
       sum += weight * slopeAt(track, 0, 0.4 + half + half * node)[0];
-    assert.equal(actual, sum * half);
-    assert.equal(reads, 4 * (along ? 4 : 3));
+    if (along) {
+      assert.equal(actual, sum * half);
+      assert.equal(reads, 16);
+    } else {
+      const span = 1.8 - 0.4;
+      const expected = 0 + span * (cubics[1]! + cubics[2]! * span + cubics[3]! * (span * span));
+      assert.ok(Object.is(actual, expected));
+      assert.ok(Math.abs(actual - sum * half) <= 1e-14);
+      assert.equal(reads, 3);
+    }
     for (const place of [0, 0.4, 1.1, 1.8, 2])
       assert.equal(firstSlope(track, 0, place), slopeAt(track, 0, place)[0]);
   }

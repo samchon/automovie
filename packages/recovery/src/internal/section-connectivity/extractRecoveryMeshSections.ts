@@ -3,12 +3,15 @@ import {
   AutoMovieGeometryPlanarArea,
 } from "@automovie/geometry";
 import type {
-  AutoMovieRecoveryBudgetCallback,
   AutoMovieVector2Tuple,
   IAutoMovieContourLoft64,
+  IAutoMoviePlaneFrame,
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
+  AutoMovieRecoveryBudgetCallback,
   IAutoMovieMeshCriticalVertex,
   IAutoMovieMeshPlaneContour,
-  IAutoMoviePlaneFrame,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryInput,
   IAutoMovieRecoveryLevel,
@@ -18,8 +21,7 @@ import type {
   IAutoMovieRecoverySectionObservation,
   IAutoMovieRecoverySlabConnectivityGroup,
   IAutoMovieRecoverySourceLineage,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import {
   prepareRecoveryMeshIncidence,

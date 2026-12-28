@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieCompilerStagingCompilation } from "../../services/AutoMovieCompilerStagingCompilation";
+import { scopedDeclarationKey } from "../records/scopedDeclarationKey";
 import { COMPILATION } from "./COMPILATION";
 import type { ICompilationInput } from "./ICompilationInput";
 import { findStaging } from "./findStaging";
@@ -30,8 +31,8 @@ export function recordCompilation(
   >({
     name: COMPILATION,
     frozen: true,
-    identity: ({ id, scope }) =>
-      JSON.stringify([...scope.map((owner) => [owner.type, owner.id]), id]),
+    settled: true,
+    identity: ({ id, scope }) => scopedDeclarationKey(id, scope),
     compute(context, { id, scope, continues, demand }) {
       const found: ReturnType<typeof findStaging> = findStaging(
         context,

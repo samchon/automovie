@@ -4,10 +4,13 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareTablewarePart } from "../../../internal/household-parts/declareTablewarePart";
+import type { IObjectPart } from "../../../internal/object-parts/IObjectPart";
 import { TABLEWARE_FORMS } from "../../../internal/tableware-geometry/TABLEWARE_FORMS";
 import { TABLEWARE_MODELS } from "../../../internal/tableware-geometry/TABLEWARE_MODELS";
 import { TABLEWARE_REFERENCE } from "../../../internal/tableware-geometry/TABLEWARE_REFERENCE";
@@ -250,4 +253,48 @@ export namespace AutoMovieArchetypeTableware {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Kind, model, sizes, matter and mass of a flat piece. A size that its outline lacks is not read. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /**
+     * The outline, and the piece whose sizes its author leaves out: a round `plate` or
+     * `saucer`, or a rectangular `platter`. A plate when absent.
+     */
+    readonly kind?: Kind;
+
+    /**
+     * The recorded plate or platter that gives the sizes its author leaves out; `dinnerPlate`
+     * and `serving27` when absent.
+     */
+    readonly model?: Exclude<Model, "specimen">;
+
+    /** What it is made of; ceramic when absent. */
+    readonly matter?: IObjectPart.Matter;
+
+    /**
+     * Mass, kilograms. Absent, a recorded piece has its own mass and any other one weighs by
+     * its matter.
+     */
+    readonly kg?: number;
+
+    /** Its color, as `#rrggbb`; that of its matter when absent. */
+    readonly color?: string;
+  }
+
+  /**
+   * Declare a flat piece standing on the origin.
+   *
+   * It has `top`, the floor inside, `underside`, and `leftEdge` and `rightEdge`, the rim at
+   * its `+X` and `-X` ends. A round piece whose wall leans out by at least its height takes
+   * another one of its size on its floor.
+   *
+   * @param params What differs from the recorded dinner plate.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareTablewarePart(params, MODELS, REFERENCE);
+  }
 }

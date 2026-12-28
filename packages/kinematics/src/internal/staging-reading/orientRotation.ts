@@ -11,11 +11,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readSum } from "./readSum";
+import type { ReadOperand } from "./ReadOperand";
 
 /**
  * Compose successive local turns on the right. Leave the final quaternion's
- * length for the ordinary check, including when it is the only rotation.
+ * length for the ordinary check, including when it is the only rotation. An angle
+ * that has no number turns nothing, beside its finding.
  *
  * @reference [Shoemake, 1985](https://www.cs.cmu.edu/~kiranb/animation/p245-shoemake.pdf): composition of rotations.
  * @reference [Ozz Animation](https://github.com/guillaumeblanc/ozz-animation/blob/744eb9d99f/include/ozz/base/maths/quaternion.h): direction alignment and quaternion products.
@@ -24,6 +25,7 @@ export function orientRotation(
   report: Reading.IReadingReport,
   segments: Reading.ReadingPath,
   stated: IAutoMovieStagingRotation,
+  read: ReadOperand,
 ): IAutoMovieQuaternion {
   if (!stated.align && !stated.turns) return stated;
   const { x, y, z, w } = stated;
@@ -31,9 +33,14 @@ export function orientRotation(
     ? aligned(report, [...segments, "align"], stated.align)
     : undefined;
   if (stated.turns)
-    for (const turn of stated.turns) {
-      const degrees: number = readSum(turn.degrees);
-      if (degrees === 0) continue;
+    for (const [index, turn] of stated.turns.entries()) {
+      const degrees: number | null = read(turn.degrees, [
+        ...segments,
+        "turns",
+        index,
+        "degrees",
+      ]);
+      if (degrees === null || degrees === 0) continue;
       const next: IAutoMovieQuaternion = Rotation.axisAngle(
         AXES[turn.axis],
         degrees,

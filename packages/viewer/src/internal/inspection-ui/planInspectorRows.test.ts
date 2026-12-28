@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { planInspectorRows } from "./planInspectorRows";
+import { prepareInspectorRowOffsets } from "./prepareInspectorRowOffsets";
+import { selectInspectorRows } from "./selectInspectorRows";
 
 describe("planInspectorRows", (): void => {
   test("draws the rows in view and one view before and after", (): void => {
@@ -58,5 +60,24 @@ describe("planInspectorRows", (): void => {
   test("plans nothing for no rows", (): void => {
     const plan = planInspectorRows({ heights: [], top: 0, view: 400, anchor: null });
     assert.deepEqual([plan.first, plan.end, plan.before, plan.after], [0, 0, 0, 0]);
+  });
+
+  test("reuses prepared cumulative offsets across repeated scroll queries", (): void => {
+    const raw: number[] = new Array<number>(500).fill(24);
+    let heightReads: number = 0;
+    const countedHeights = new Proxy(raw, {
+      get(target, prop, receiver) {
+        if (typeof prop === "string" && /^\d+$/u.test(prop)) ++heightReads;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const offsets = prepareInspectorRowOffsets(countedHeights, 400);
+    const preparedReads: number = heightReads;
+    for (const top of [0, 1200, 4800, 9600]) {
+      const fast = selectInspectorRows(offsets, top, 400, null);
+      const direct = planInspectorRows({ heights: raw, top, view: 400, anchor: null });
+      assert.deepEqual(fast, direct);
+    }
+    assert.equal(heightReads, preparedReads);
   });
 });

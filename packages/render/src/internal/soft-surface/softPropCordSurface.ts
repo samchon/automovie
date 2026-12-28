@@ -83,6 +83,13 @@ export function softPropCordSurface(
   );
   const frames: readonly ICordFrame[] = frameCord(curve);
   const sides: number = countCordSides(widest, error);
+  const cosRing: Float64Array = new Float64Array(sides + 1);
+  const sinRing: Float64Array = new Float64Array(sides + 1);
+  for (let side: number = 0; side <= sides; ++side) {
+    const angle: number = (side / sides) * Math.PI * 2;
+    cosRing[side] = AutoMovieGeometryMath.cos(angle);
+    sinRing[side] = AutoMovieGeometryMath.sin(angle);
+  }
   const vertices: number[] = [];
   const normals: number[] = [];
   const uvs: number[] = [];
@@ -90,14 +97,14 @@ export function softPropCordSurface(
   const outward: THREE.Vector3 = new THREE.Vector3();
   const normal: THREE.Vector3 = new THREE.Vector3();
   const vertex: THREE.Vector3 = new THREE.Vector3();
+  const domePlace: THREE.Vector3 = new THREE.Vector3();
   function aim(frame: ICordFrame, side: number): void {
-    const angle: number = (side / sides) * Math.PI * 2;
     outward
       .copy(frame.normal)
-      .multiplyScalar(-AutoMovieGeometryMath.cos(angle))
-      .addScaledVector(frame.binormal, AutoMovieGeometryMath.sin(angle));
+      .multiplyScalar(-cosRing[side]!)
+      .addScaledVector(frame.binormal, sinRing[side]!);
   }
-  function push(frame: ICordFrame, width: number, u: number, v: number): void {
+  function push(place: THREE.Vector3, width: number, u: number, v: number): void {
     normals.push(
       Math.fround(normal.x),
       Math.fround(normal.y),
@@ -105,9 +112,9 @@ export function softPropCordSurface(
     );
     // The extents follow the exact Float32 vertices uploaded to the mesh.
     vertex.set(
-      Math.fround(frame.place.x + width * outward.x),
-      Math.fround(frame.place.y + width * outward.y),
-      Math.fround(frame.place.z + width * outward.z),
+      Math.fround(place.x + width * outward.x),
+      Math.fround(place.y + width * outward.y),
+      Math.fround(place.z + width * outward.z),
     );
     vertices.push(vertex.x, vertex.y, vertex.z);
     uvs.push(Math.fround(u), Math.fround(v));
@@ -128,10 +135,7 @@ export function softPropCordSurface(
       const [across, along]: readonly [number, number] = turn < 0
         ? [AutoMovieGeometryMath.sin(angle), -AutoMovieGeometryMath.cos(angle)]
         : [AutoMovieGeometryMath.cos(angle), AutoMovieGeometryMath.sin(angle)];
-      const center: ICordFrame = {
-        ...frame,
-        place: frame.place.clone().addScaledVector(frame.tangent, width * along),
-      };
+      domePlace.copy(frame.place).addScaledVector(frame.tangent, width * along);
       // The arc from the end of the tube, so the texture runs on at its scale.
       const arc: number = turn < 0 ? angle - Math.PI / 2 : angle;
       for (let side: number = 0; side <= sides; ++side) {
@@ -140,7 +144,7 @@ export function softPropCordSurface(
           frame.tangent,
           along,
         );
-        push(center, width * across, side / sides, frame.length + width * arc);
+        push(domePlace, width * across, side / sides, frame.length + width * arc);
       }
     }
   }
@@ -157,7 +161,7 @@ export function softPropCordSurface(
     for (let side: number = 0; side <= sides; ++side) {
       aim(frame, side);
       normal.copy(outward).addScaledVector(frame.tangent, -slope).normalize();
-      push(frame, curve.radii[ring]!, side / sides, frame.length);
+      push(frame.place, curve.radii[ring]!, side / sides, frame.length);
     }
   });
   pushDome(last, 1);
@@ -173,7 +177,7 @@ export function softPropCordSurface(
         aim(frame, side);
         normal.copy(frame.tangent).multiplyScalar(turn);
         push(
-          frame,
+          frame.place,
           width,
           width * outward.dot(frame.normal),
           width * outward.dot(frame.binormal),

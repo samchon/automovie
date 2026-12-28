@@ -1,3 +1,5 @@
+import type { AutoMovieRenderInspectionMarks } from "@automovie/render";
+
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
 import type { IInspectorDiagnosticEpisode } from "./IInspectorDiagnosticEpisode";
 import type { IInspectorDiagnosticSample } from "./IInspectorDiagnosticSample";
@@ -29,6 +31,9 @@ export interface IInspectorDiagnosticLog {
    * The previous painted sample, before the first none.
    */
   previous: IInspectorDiagnosticSample | undefined;
+
+  /** What the next sample goes on with, before the first sample none. */
+  open: AutoMovieRenderInspectionMarks.IOpenEpisodes | undefined;
 }
 
 /** What a diagnostic log keeps. */

@@ -103,7 +103,7 @@ export namespace AutoMoviePhysicsWind {
 
     /**
      * The turn at a ratio of the length, 0 base to 1 tip, degrees.
-     * Throws `RangeError` if `ratio` is non-finite or outside `[0, 1]`.
+     * Throws `RangeError` if `ratio` is outside `[0, 1]`.
      */
     angle: (ratio: number) => number;
 
@@ -246,7 +246,7 @@ export namespace AutoMoviePhysicsWind {
    */
   export function plates(
     beam: IBeam,
-    wind: IAutoMovieWind,
+    wind: IAutoMovieWind | IField,
   ): IAutoMovieResult<IPlates, IAutoMovieGeometryKernelError<RefusalKind>> {
     const told: IWindFinding[] = [];
     return answerWind(preparePlateSway(beam, wind, told), told);

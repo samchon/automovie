@@ -13,6 +13,7 @@ import { shareForWay } from "./shareForWay";
 import { solveSizes } from "./solveSizes";
 import { stepProduct } from "./stepProduct";
 import { sumTerms } from "./sumTerms";
+import { writeSum } from "./writeSum";
 
 test.each([0.35, 0.5, 0.65])("a full eased step with peak %d ends at zero speed", (peak) => {
   const step = prepareUnitStep(peak);
@@ -55,6 +56,54 @@ test.each([10, -10, 0.1, -0.1])("a single step of %d from rest to rest stays at 
     }
   }
   assert.deepEqual(failures, []);
+});
+
+test.each([
+  ["at rest", 0, 0, null, 1],
+  ["with a speed", 0, 1, null, null],
+  ["behind a speed that runs out", 1, 0, null, 1],
+  ["with a time to stop", 0, 0, 0.5, 1],
+] as const)("a target met %s has one knot, although its begin plus the time between them misses it by one step", (_, before, rate, stop, share) => {
+  const start = 0.30000000000000004;
+  const second = 2.35;
+  assert.ok(start + (second - start) < second);
+  const step = prepareUnitStep(0.5);
+  const { curve } = layTrack({
+    name: "slide", kind: "scalar", start, value: Float64Array.of(0), rate: Float64Array.of(before), over: [], tolerance: 1e-3,
+    targets: [{
+      number: 0, second, value: Float64Array.of(1), rate: rate === 0 ? null : Float64Array.of(rate),
+      time: { begin: start, peak: step.peak, share, stop }, step, through: [], bows: false, beside: [],
+    }],
+  }, new Set(), []);
+  assert.ok(curve);
+  const { times } = curve;
+  assert.deepEqual([...times].filter((at) => Math.abs(at - second) < 1e-9), [second], [...times].join());
+  const [value, left] = readTerm(curve, second, "left");
+  assert.ok(Math.abs(value - 1) <= 1e-9 && Math.abs(left - rate) <= 1e-9, `${value}, ${left}`);
+});
+
+test("bends that name one instant share one knot, and bends farther apart keep theirs", () => {
+  const step = prepareUnitStep(0.5);
+  const one = Float64Array.of(1);
+  const first = step.times[1]!;
+  // The next step begins so early that its first bend falls on the target of the one before.
+  const lead = first / (1 - first);
+  const near = (second: number) => {
+    const anchors = [0, 1, 2].map((at) => ({ second: at, value: Float64Array.of(at) }));
+    const next = placeStep(step, 1 - lead, 1 + lead, 1, one);
+    const times = next.times.slice();
+    times[1] = second;
+    const curve = writeSum("scalar", anchors, [placeStep(step, 0, 1, 1, one), { ...next, times }], null);
+    return { curve, knots: [...curve.times].filter((at) => Math.abs(at - 1) < 1e-3) };
+  };
+  const exact = near(1).curve;
+  for (const missed of [1 - 2 ** -53, 1 + 2 ** -52]) {
+    const { curve, knots } = near(missed);
+    assert.deepEqual(knots, [1]);
+    assert.deepEqual(curve, exact);
+  }
+  assert.deepEqual(near(1 - 1e-6).knots, [1 - 1e-6, 1]);
+  assert.deepEqual(near(1 + 1e-6).knots, [1, 1 + 1e-6]);
 });
 
 test.each([1e-9, 1e-4, 0.01])("a target that is met at %d times the mean speed against the way is met almost as one at rest", (against) => {

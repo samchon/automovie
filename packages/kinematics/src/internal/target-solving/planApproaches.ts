@@ -350,7 +350,10 @@ export function planApproaches(
     const free: number = before === null
       ? start
       : Math.max(start, before - overlap * (target.second - before));
-    const common: number = from === null ? free : seconds[from]!;
+    // A begin at the earlier wish of this very freedom leaves the overlap with that wish to it. Any other
+    // freedom has none to overlap with there.
+    const isJoined: boolean = from !== null && before === seconds[from]!;
+    const common: number = from === null || isJoined ? free : seconds[from]!;
     const origin: number = mine === undefined || mine.from === null
       ? common
       : seconds[mine.from]!;
@@ -372,9 +375,10 @@ export function planApproaches(
         share: own.passes,
         stop: null,
       },
+      // One that overlaps begins by a share of its time, as without a stated begin.
       isBeginStated:
         !clampedToStart &&
-        (from !== null ||
+        ((from !== null && !(isJoined && overlap > 0)) ||
           (mine !== undefined && (mine.from !== null || mine.later !== 0))),
       beside: (mine?.beside ?? []).map((one) => ({
         begin: seconds[one.from]!,

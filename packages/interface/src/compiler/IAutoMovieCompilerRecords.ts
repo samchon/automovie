@@ -81,6 +81,13 @@ export namespace IAutoMovieCompilerRecords {
     readonly frozen?: boolean;
 
     /**
+     * Whether each answer stands as it was built, as the registry defines it. The computation
+     * then promises that nobody writes into an answer or its findings after it answered, and the
+     * session keeps the answer itself instead of a copy.
+     */
+    readonly settled?: boolean;
+
+    /**
      * Allow a pure invariant `opaque` answer (one that reads no declarations and
      * retains no session handle) to be shared across sessions through a caller-owned
      * `IAutoMovieCompilerSharedStore`. Ignored for non-invariant queries.

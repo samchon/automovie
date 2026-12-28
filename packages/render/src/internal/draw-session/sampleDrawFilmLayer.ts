@@ -30,5 +30,6 @@ export function sampleDrawFilmLayer<
       ? {}
       : { supersample: props.supersample }),
     ...(props.alpha === undefined ? {} : { alpha: props.alpha }),
+    ...(props.taken === undefined ? {} : { taken: props.taken }),
   });
 }

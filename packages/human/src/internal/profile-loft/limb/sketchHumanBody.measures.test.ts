@@ -16,6 +16,7 @@ import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatom
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { perturbHumanSurvey } from "../../test/people/perturbHumanSurvey";
 import { compareHumanSketchMeasures } from "../../test/skin-rig/compareHumanSketchMeasures";
+import { flankHumanRibs } from "../../test/skin-rig/flankHumanRibs";
 import { readHumanHip } from "../../test/skin-rig/readHumanHip";
 import { readHumanOutlineSupport } from "../../test/skin-rig/readHumanOutlineSupport";
 import { readHumanSketchLandmarks } from "../../test/skin-rig/readHumanSketchLandmarks";
@@ -277,8 +278,9 @@ function crossings({ joints, stated, sketches, notes, chin }: ReturnType<typeof 
   ];
   const tapes: string[] = [];
   const sections = new Map<string, string>();
+  const flanks = flankHumanRibs(joints, stated, chin);
   const errors = compareHumanSketchMeasures(stated, notes, (flip) => readHumanSkinMeasures({
-    ...triangulateHumanSketches(parts, flip), joints, stated, chin, sections, separateTrunk: true,
+    ...triangulateHumanSketches(parts, flip), joints, stated, chin, sections, flanks, separateTrunk: true,
     onBust: (height, face, owner, length) => tapes.push(`flip=${flip} y=${height} face=${face} ${owner} length=${length} mm`),
   }));
   assert.deepEqual(errors, [], errors.length ? [

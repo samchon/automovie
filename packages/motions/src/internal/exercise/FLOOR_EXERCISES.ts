@@ -91,7 +91,7 @@ function sunSalutation(p: IBody): IExerciseCourse {
   const borne = (bends: IShown, leans?: number): IPose => ({
     hips: null,
     arms: HANGING,
-    hands: FREE,
+    hands: FLATS,
     bends,
     ...(leans === undefined ? {} : { leans }),
   });
@@ -104,7 +104,7 @@ function sunSalutation(p: IBody): IExerciseCourse {
     goes: {
       positions: [
         { ...reach, name: "raised", arrives: 0.6 },
-        ...down.positions,
+        ...down.positions.map((position) => ({ ...position, hands: FLATS })),
         {
           ...borne(limbsBent({ hip: 0, knee: 0, elbow: 90 })),
           name: "lowered",
@@ -265,7 +265,7 @@ function russianTwist(p: IBody): IExerciseCourse {
 /** On hands and knees one hand reaches ahead while the foot of the other side reaches back: `<hand>Out<n>`, `<hand>Held<n>` and `<hand>Back<n>`. */
 function birdDog(p: IBody): IExerciseCourse {
   const down: floorWays.IWay = p.floor.fours();
-  const rests: IPose = p.floor.allFours();
+  const rests: IPose = { ...p.floor.allFours(), hands: FLATS };
   /** What bears no more while a hand and the foot of the other side are out. */
   const off = (hand: AutoMovieBodySide, leaves: string) => [`${hand}Palm`, `${otherOf(hand)}Knee`, `${otherOf(hand)}ToePads`].map(
     (part) => ({ part, leaves, comes: `${hand}Back` }),
@@ -281,7 +281,7 @@ function birdDog(p: IBody): IExerciseCourse {
         (hand): readonly IExerciseCourse.IRepeated[] => {
           const pose: IPose = {
             ...rests,
-            hands: { ...FREE, [hand]: { ...FLAT, arm: OVER } },
+            hands: { ...FLATS, [hand]: { ...FLAT, arm: OVER } },
             bends: {
               ...rests.bends,
               ...limbsBent({ hip: 0, knee: 0 }, [otherOf(hand)]),
@@ -303,7 +303,7 @@ function birdDog(p: IBody): IExerciseCourse {
 /** From the front the elbows come under the shoulders, and one line from head to heels rests on forearms and toes for two and a half seconds, once: `props`, `raised`, `held` and `lies`. */
 function forearmPlank(p: IBody): IExerciseCourse {
   const down: floorWays.IWay = p.floor.prone();
-  const hands = { left: FLAT, right: FLAT } as const;
+  const hands = FLATS;
   const span = { from: "props", to: "lies", sets: "prone" } as const;
   const pose: IPose = {
     hips: null,
@@ -314,7 +314,7 @@ function forearmPlank(p: IBody): IExerciseCourse {
   return { goes: {
     positions: [
       ...down.positions, { hips: null, leans: 75, arms: HANGING, hands, name: "props", arrives: 1 },
-      { ...pose, name: "raised", arrives: 0.8 }, { ...pose, name: "held", arrives: 2.5 }, { ...p.floor.flat(), name: "lies", arrives: 1 },
+      { ...pose, name: "raised", arrives: 0.8 }, { ...pose, name: "held", arrives: 2.5 }, { ...p.floor.flat(), hands, name: "lies", arrives: 1 },
     ],
     contacts: [
       ...down.contacts, ...FRONTS.flatMap((part) => [down.on(part, "props"), p.floor.lain(part, { from: "lies", to: null, sets: "held" })]),
@@ -376,7 +376,7 @@ function deadBug(p: IBody): IExerciseCourse {
       { ...ready, name: "ready", arrives: 1.2 },
     ]),
     rests: p.down(down, BACK_PARTS),
-    set: p.set(p.alternating(2), (arm) => {
+    set: p.set(p.pairs(1), (arm) => {
       const low: IPose = {
         ...ready,
         hands: { ...hands, [arm]: { ...FLAT, arm: OVER } },
@@ -473,11 +473,11 @@ const TWISTED: Readonly<Record<AutoMovieBodySide, IShown>> = {
   right: { "spine.twist": -20, "chest.twist": -15 },
 };
 
-const FREE: NonNullable<IExerciseCourse.IPosition["hands"]> = {
-  left: {},
-  right: {},
-};
 const FLAT: IExerciseCourse.IHand = { fingers: FINGERS.flat };
+const FLATS: NonNullable<IExerciseCourse.IPosition["hands"]> = {
+  left: FLAT,
+  right: FLAT,
+};
 const FRONTS: readonly string[] = ["abdomen", "sternum"];
 
 /** Degrees of straight arms over the head. */

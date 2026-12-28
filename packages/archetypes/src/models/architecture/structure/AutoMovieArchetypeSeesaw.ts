@@ -2,7 +2,13 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
+
+import {
+  type IDeclareSeesawPartParams,
+  declareSeesawPart,
+} from "../../../internal/architecture-parts/declareSeesawPart";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { SEESAW_UNITS } from "../../../internal/mounted-fixtures/SEESAW_UNITS";
@@ -117,4 +123,18 @@ export namespace AutoMovieArchetypeSeesaw {
     gripOffset: 0.12,
     gripLength: 0.1,
   } as const;
+
+  /** Parameters for declaring a playground seesaw as a reusable part. */
+  export type IPartParams = IDeclareSeesawPartParams;
+
+  /**
+   * Declare a playground seesaw as a composable part with rocking `beam` hinge,
+   * `frontSeat`/`rearSeat` and four handle grips. Pass `detail: "high"` on
+   * `AutoMovieArchetypePart.use(...)` for chamfered timber beam, post and gripped bars.
+   */
+  export function part(
+    params: IPartParams = {},
+  ): IAutoMoviePartAssembly {
+    return declareSeesawPart(params);
+  }
 }

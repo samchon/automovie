@@ -3,10 +3,14 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareCrossbarPart } from "../../../internal/sport-parts/declareCrossbarPart";
+import { declareHighJumpPart } from "../../../internal/sport-parts/declareHighJumpPart";
 import { HIGH_JUMP_BANDS } from "../../../internal/track-apparatus/HIGH_JUMP_BANDS";
 import { HIGH_JUMP_REFERENCE } from "../../../internal/track-apparatus/HIGH_JUMP_REFERENCE";
 import { HIGH_JUMP_UNITS } from "../../../internal/track-apparatus/HIGH_JUMP_UNITS";
@@ -224,4 +228,70 @@ export namespace AutoMovieArchetypeHighJump {
       poleVault: true,
     }),
   } as const;
+
+  /** A crossbar that is one part, each size as {@link Dimension} describes it. */
+  export interface IBarParams
+    extends
+      Readonly<
+        Partial<Record<"length" | "diameter" | "endLength" | "endWidth", PartMeasure>>
+      > {
+    /** The event whose rule gives the sizes that are left out; `highJump` when absent. */
+    readonly kind?: Kind;
+
+    /** The bar, kilograms; the most that the rule allows when absent. */
+    readonly barKg?: PartMeasure;
+
+    /** Colors in place of the authored ones, by part, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<"bar" | "end", string>>>;
+  }
+
+  /** An apparatus that is one part, each size as {@link Dimension} describes it. */
+  export interface IPartParams
+    extends
+      Omit<IBarParams, "colors">,
+      Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** What the bar lies on; the event's own when absent. */
+    readonly holds?: Holds;
+
+    /** Whether a planting box is sunk in the runway; as the event has it when absent. */
+    readonly box?: boolean;
+
+    /**
+     * Whether the crossbar is part of it; true when absent. Without it the bar is a thing of
+     * its own, the {@link crossbarPart} that a scene lays on the port `bar`, from where a
+     * jumper can knock it off.
+     */
+    readonly crossbar?: boolean;
+
+    /** The apparatus without its bar, kilograms; 18 for a high jump and 58 for a pole vault. */
+    readonly massKg?: PartMeasure;
+
+    /** Colors in place of the authored ones, by part, as `#rrggbb`. */
+    readonly colors?: Readonly<
+      Partial<Record<"upright" | "bar" | "end" | "box", string>>
+    >;
+  }
+
+  /**
+   * Declare a vertical jump's apparatus as one part that stands about `base`, the jumper coming
+   * along `+Z` as {@link create} describes it.
+   *
+   * The site `bar` is the crossbar's axis, `+Y` up and `+X` along it, and `box` the foot of the
+   * stop board that a pole is planted at.
+   *
+   * @param params The event and any size in place of its rule's or of {@link REFERENCE}.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareHighJumpPart(params);
+  }
+
+  /**
+   * Declare a crossbar as one part of its own along `X`, its `base` at the middle of the bar
+   * and level with the flat faces of its ends.
+   *
+   * @param params The event and any size in place of its rule's.
+   */
+  export function crossbarPart(params?: IBarParams): IAutoMoviePartAssembly {
+    return declareCrossbarPart(params);
+  }
 }

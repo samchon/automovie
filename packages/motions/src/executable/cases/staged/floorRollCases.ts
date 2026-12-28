@@ -107,7 +107,8 @@ function overHead(way: "forward" | "backward"): IStagedCase {
     id: "rolls", location: here(), from: STAGE_START, beats: [ready!, ...others], balanced: [{ bodies: ["a"], from: "begin", to: "ready" }, { bodies: ["a"], from: last, to: null }],
     contacts: [
       ...SIDES.flatMap((side) => [
-        tumbleWay.sole(side, { x: 0.1 * outOf(side), z: z(0) }, 0, span("stands", "pushed")), tumbleWay.sole(side, { x: 0.1 * outOf(side), z: z(far) }, 0, span("crouched", "risen")), tumbleWay.palm(side, { x: 0.24 * outOf(side), z: z(0.42) }, span("tucked", "over"), 0),
+        // The heels are up while the hands bear, and the toes push the body over.
+        tumbleWay.part("Heel", side, { x: 0.1 * outOf(side), z: z(0) }, 0, span("stands", "tucked")), tumbleWay.part("ToePads", side, { x: 0.1 * outOf(side), z: z(0) }, 0, span("stands", "pushed")), tumbleWay.sole(side, { x: 0.1 * outOf(side), z: z(far) }, 0, span("crouched", "risen")), tumbleWay.palm(side, { x: 0.24 * outOf(side), z: z(0.42) }, span("tucked", "over"), 0),
       ]),
       ...REGIONS.map(([part, from, to]): IContact => {
         const when = span(from, to);

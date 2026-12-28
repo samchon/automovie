@@ -5,9 +5,7 @@ import type {
   IAutoMovieStagedSamplePresent,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { nearestLoosePoint } from "./nearestLoosePoint";
-import { nearestSolid } from "./nearestSolid";
+import { AutoMovieKinematicsStagedSampling } from "@automovie/kinematics";
 
 /**
  * The material of a body where it is touched: that of the loose part on which the touched
@@ -23,7 +21,8 @@ export function matterAt(
   sample: Pick<IAutoMovieStagedSamplePresent, "frames" | "loose">,
   site: number,
   point: IAutoMovieVector3,
-  search: typeof nearestSolid = nearestSolid,
+  search: AutoMovieKinematicsStagedSampling.SolidSearch =
+    AutoMovieKinematicsStagedSampling.prepareNearestSolid,
 ): IAutoMovieRigMaterial | undefined {
   function looseMaterial(part: number): string | undefined {
     const loose: IAutoMovieRigLoose | undefined = rig.rig.loose?.[part];
@@ -36,8 +35,9 @@ export function matterAt(
     const [part, points] of
     material === undefined ? sample.loose.entries() : []
   ) {
-    const distance: number = nearestLoosePoint(points, point)?.distance ??
-      Infinity;
+    const distance: number =
+      AutoMovieKinematicsStagedSampling.nearestLoosePoint(points, point)
+        ?.distance ?? Infinity;
     if (distance < least) [material, least] = [looseMaterial(part), distance];
   }
   return rig.rig.materials?.find(({ id }): boolean => id === material);

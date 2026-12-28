@@ -13,7 +13,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { stroked } from "../rig-ties/stroked";
-import { CANNON_PIECES_SIZES } from "../stage-mechanisms/CANNON_PIECES_SIZES";
+import { NAVAL_GUN_SIZES } from "../stage-mechanisms/NAVAL_GUN_SIZES";
 import { declareBoredTube } from "./declareBoredTube";
 
 type Dimension = AutoMovieArchetypeCannon.Dimension;
@@ -36,9 +36,9 @@ export function declareNavalGun(
   colors: Readonly<Record<AutoMovieArchetypeCannon.Colored, string>>,
   own?: AutoMovieArchetypeCannon.IOwnBuild<"navalGun">,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCannon.Affordance, Dimension> {
-  const build = { ...CANNON_PIECES_SIZES, ...own };
+  const build = { ...NAVAL_GUN_SIZES, ...own };
   const { tube, muzzle, bottom, trunnion, vent, elevation, depression } = build;
-  const carriage = { ...CANNON_PIECES_SIZES.carriage, ...own?.carriage };
+  const carriage = { ...NAVAL_GUN_SIZES.carriage, ...own?.carriage };
   const { wood } = colors;
   const length: Quantity = dim("length");
   const outer: Quantity = scaled(0.5 * tube, dim("bore"));

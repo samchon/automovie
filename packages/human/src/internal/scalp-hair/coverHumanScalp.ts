@@ -24,11 +24,20 @@ import type { IHumanHairStrands } from "./IHumanHairStrands";
 export function coverHumanScalp(
   strands: Pick<IHumanHairStrands, "count" | "points" | "positions" | "radii">,
   centre: AutoMovieVector3Tuple,
-): (place: AutoMovieVector3Tuple) => number {
+): ((place: AutoMovieVector3Tuple) => number) & {
+  /** World-space AABB `[minX, minY, minZ, maxX, maxY, maxZ]` outside which coverage is 0. */
+  readonly bounds: readonly [number, number, number, number, number, number];
+} {
   const { count, points, positions, radii }: typeof strands = strands;
-  /** Place and area of what lies over each cell, four numbers each. */
-  const cells: Map<string, number[]> = new Map();
+  /** Place and area of what lies over each cell, four numbers each, keyed by packed integer cell coordinates. */
+  const cells: Map<number, number[]> = new Map();
   const place: AutoMovieVector3Tuple = [0, 0, 0];
+  let minX: number = Infinity;
+  let minY: number = Infinity;
+  let minZ: number = Infinity;
+  let maxX: number = -Infinity;
+  let maxY: number = -Infinity;
+  let maxZ: number = -Infinity;
   for (let hair: number = 0; hair < count; ++hair) {
     let arc: number = 0;
     let far: number = 0;
@@ -68,35 +77,52 @@ export function coverHumanScalp(
         const down: number = far / (AutoMovieGeometryMath.hypot(...place) || 1);
         for (let axis: number = 0; axis < 3; ++axis)
           place[axis] = centre[axis]! + down * place[axis]!;
-        const key: string = place.map(bin).join();
+        if (place[0] < minX) minX = place[0];
+        if (place[1] < minY) minY = place[1];
+        if (place[2] < minZ) minZ = place[2];
+        if (place[0] > maxX) maxX = place[0];
+        if (place[1] > maxY) maxY = place[1];
+        if (place[2] > maxZ) maxZ = place[2];
+        const key: number = packCell(bin(place[0]), bin(place[1]), bin(place[2]));
         const cell: number[] | undefined = cells.get(key);
-        if (cell === undefined) cells.set(key, [...place, area]);
-        else cell.push(...place, area);
+        if (cell === undefined) cells.set(key, [place[0], place[1], place[2], area]);
+        else cell.push(place[0], place[1], place[2], area);
       }
     }
   }
 
-  return ([x, y, z]: AutoMovieVector3Tuple): number => {
-    const [i, j, k]: number[] = [bin(x), bin(y), bin(z)];
-    let sum: number = 0;
-    for (let near: number = 0; near < 27; ++near) {
-      const cell: number[] | undefined = cells.get(
-        `${i! + near % 3 - 1},${j! + Math.floor(near / 3) % 3 - 1},${k! + Math.floor(near / 9) - 1}`,
-      );
-      if (cell === undefined) continue;
-      for (let at: number = 0; at < cell.length; at += 4) {
-        const [dx, dy, dz]: [number, number, number] = [
-          cell[at]! - x,
-          cell[at + 1]! - y,
-          cell[at + 2]! - z,
-        ];
-        const left: number = 1 - (dx * dx + dy * dy + dz * dz) / (NEAR * NEAR);
-        if (left > 0) sum += cell[at + 3]! * left * left;
-      }
-    }
-    // The falling weight holds a third of a flat disc.
-    return 1 - AutoMovieGeometryMath.exp(-3 * sum / (Math.PI * NEAR * NEAR));
-  };
+  const bounds: readonly [number, number, number, number, number, number] = minX === Infinity
+    ? [0, 0, 0, -1, -1, -1]
+    : [minX - NEAR, minY - NEAR, minZ - NEAR, maxX + NEAR, maxY + NEAR, maxZ + NEAR];
+
+  return Object.assign(
+    ([x, y, z]: AutoMovieVector3Tuple): number => {
+      if (
+        x < bounds[0] || x > bounds[3] ||
+        y < bounds[1] || y > bounds[4] ||
+        z < bounds[2] || z > bounds[5]
+      )
+        return 0;
+      const [ci, cj, ck]: readonly [number, number, number] = [bin(x), bin(y), bin(z)];
+      let sum: number = 0;
+      for (let dk: number = -1; dk <= 1; ++dk)
+        for (let dj: number = -1; dj <= 1; ++dj)
+          for (let di: number = -1; di <= 1; ++di) {
+            const cell: number[] | undefined = cells.get(packCell(ci + di, cj + dj, ck + dk));
+            if (cell === undefined) continue;
+            for (let at: number = 0; at < cell.length; at += 4) {
+              const dx: number = cell[at]! - x;
+              const dy: number = cell[at + 1]! - y;
+              const dz: number = cell[at + 2]! - z;
+              const left: number = 1 - (dx * dx + dy * dy + dz * dz) / (NEAR * NEAR);
+              if (left > 0) sum += cell[at + 3]! * left * left;
+            }
+          }
+      // The falling weight holds a third of a flat disc.
+      return 1 - AutoMovieGeometryMath.exp(-3 * sum / (Math.PI * NEAR * NEAR));
+    },
+    { bounds },
+  );
 
   function away(point: number): number {
     return AutoMovieGeometryMath.hypot(
@@ -110,6 +136,14 @@ export function coverHumanScalp(
 function bin(value: number): number {
   return Math.floor(value / NEAR);
 }
+
+/** Pack signed cell indices (covering +-5 m at 5 mm bins) into one exact IEEE-754 integer key. */
+function packCell(i: number, j: number, k: number): number {
+  return ((i + CELL_BIAS) * CELL_STRIDE + (j + CELL_BIAS)) * CELL_STRIDE + (k + CELL_BIAS);
+}
+
+const CELL_BIAS: number = 16384;
+const CELL_STRIDE: number = 32768;
 
 /** ESTIMATE: stretch of a hair that is seen together with its root, metres. */
 const REACH: number = 0.01;

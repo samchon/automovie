@@ -3,7 +3,6 @@ import type {
 } from "@automovie/interface";
 
 import { HUMANOID_RIG } from "../internal/gltf/rig/HUMANOID_RIG";
-import { humanoidBoneOfName } from "../internal/gltf/rig/humanoidBoneOfName";
 import { bindJointNames } from "../internal/joint-names/bindJointNames";
 import { proposeJoints } from "../internal/joint-names/proposeJoints";
 import { resolveJointName } from "../internal/joint-names/resolveJointName";
@@ -50,18 +49,21 @@ export namespace AutoMovieIngestJoints {
   /**
    * Matches single node names to joints, for a loaded model of which no tree is at hand.
    *
-   * A requested joint's own name comes first, then what `jointOf` reads.
+   * A requested joint's own name comes first, then what `jointOf` reads. By
+   * default only letter case and separators are folded; supply `canonicalize`
+   * when a naming convention strips a tool prefix.
    *
    * @param joints Joints of the target rig, of any body, in priority order.
-   * @param jointOf Reads other names of the joints. Common names of human bones by
-   *   default, which another body replaces with its own.
+   * @param jointOf Reads alias names of the joints for the caller's rig.
+   * @param canonicalize Optional canonicalizer for direct name matching.
    * @returns A resolver restricted to the requested joints.
    */
   export function resolver<Joint extends string>(
     joints: readonly Joint[],
-    jointOf: (name: string) => string | undefined = humanoidBoneOfName,
+    jointOf: (name: string) => string | undefined,
+    canonicalize?: (name: string) => string,
   ): (name: string) => Joint | undefined {
-    return resolveJointName(joints, jointOf);
+    return resolveJointName(joints, jointOf, canonicalize);
   }
 
   /** The human body with the names that common authoring tools give it. */

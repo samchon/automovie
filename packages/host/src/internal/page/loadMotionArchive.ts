@@ -27,8 +27,8 @@ import { writePreparedValue } from "./writePreparedValue";
  * more. It never costs the result.
  */
 export async function loadMotionArchive({ load, program, storage, entry, bundle, held, staged, write = console.error }: {
-  /** Loads the compiler, which only a staging needs. */
-  readonly load: IMotionCompiler["load"];
+  /** Loads the compiler, which only a staging needs, for the digest of the entry and its bundle. */
+  readonly load: (digest: string) => ReturnType<IMotionCompiler["load"]>;
 
   /** Identity of the compiler, the runtime and the machine. */
   readonly program: string;
@@ -43,8 +43,9 @@ export async function loadMotionArchive({ load, program, storage, entry, bundle,
   readonly held?: ReadonlyMap<string, IMotionArchive>;
   readonly write?: (line: string) => void;
 }): Promise<IMotionArchive> {
+  const digest: string = hashText(JSON.stringify([entry, bundle]));
   const address: string = "prepared-value:" +
-    hashText(JSON.stringify([entry, bundle, program]));
+    hashText(JSON.stringify([digest, program]));
   let stored: IAutoMovieCompilerStorage.IStored | null = null;
   let isRead: boolean = staged?.get(entry) !== address;
   try {
@@ -84,7 +85,7 @@ export async function loadMotionArchive({ load, program, storage, entry, bundle,
     await runMotionBundle(entry, bundle, report),
   );
   if (source.type === "staging") {
-    const compiler: Awaited<ReturnType<typeof load>> = await load();
+    const compiler: Awaited<ReturnType<typeof load>> = await load(digest);
     const archive = await loadStagingArchive({
       session: compiler.open(entry),
       program: compiler.program,

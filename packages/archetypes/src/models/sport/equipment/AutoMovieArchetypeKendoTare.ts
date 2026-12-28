@@ -3,14 +3,18 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSqueeze,
+  IAutoMoviePartAssembly,
+  IAutoMovieRigMaterial,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
-import{ KENDO_TARE_REFERENCE } from "../../../internal/sport-implements/KENDO_TARE_REFERENCE";
+import { KENDO_TARE_REFERENCE } from "../../../internal/sport-implements/KENDO_TARE_REFERENCE";
 import { KENDO_TARE_UNITS } from "../../../internal/sport-implements/KENDO_TARE_UNITS";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
 import { createKendoTare } from "../../../internal/sport-implements/createKendoTare";
+import { declareKendoTarePart } from "../../../internal/sport-parts/declareKendoTarePart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** The tare, the waist guard of kendo armour: a belt with three front flaps and two behind their gaps. */
@@ -134,5 +138,18 @@ export namespace AutoMovieArchetypeKendoTare {
 
     /** The model's id, unique in a scene; `kendoTare` when absent. */
     id?: string;
+  }
+
+  /** A kendo tare waist guard as one part, metres, degrees and kilograms. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    readonly massKg?: PartMeasure;
+    readonly pressed?: IAutoMovieRigMaterial.IPressed;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /** Declare a kendo waist guard as one part exposing `wear`, `wrap*` and `hang*`. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareKendoTarePart(params);
   }
 }

@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+} from "@automovie/interface";
 
 import { QUADRUPED_KINDS } from "../../../internal/quadruped-anatomy/QUADRUPED_KINDS";
 import type { CreateCohortQuadrupedAffordance } from "../../../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
@@ -12,6 +15,7 @@ import { AutoMovieArchetypeDog } from "./AutoMovieArchetypeDog";
 import { AutoMovieArchetypeDonkey } from "./AutoMovieArchetypeDonkey";
 import { AutoMovieArchetypeMule } from "./AutoMovieArchetypeMule";
 import { AutoMovieArchetypeOx } from "./AutoMovieArchetypeOx";
+import { declareQuadrupedDispatchPart } from "../../../internal/animal-parts/declareQuadrupedDispatchPart";
 
 /** Four-legged animals of every kind, over one shared body. */
 export namespace AutoMovieArchetypeQuadruped {
@@ -149,4 +153,21 @@ export namespace AutoMovieArchetypeQuadruped {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** A kind with what its author may state of that kind as one part. */
+  export type IPartParams =
+    | ({ readonly kind: "horse" } & AutoMovieArchetypeHorse.IPartParams)
+    | ({ readonly kind: "pony" } & AutoMovieArchetypePony.IPartParams)
+    | ({ readonly kind: "donkey" } & AutoMovieArchetypeDonkey.IPartParams)
+    | ({ readonly kind: "mule" } & AutoMovieArchetypeMule.IPartParams)
+    | ({ readonly kind: "dog" } & AutoMovieArchetypeDog.IPartParams)
+    | ({ readonly kind: "cat" } & AutoMovieArchetypeCat.IPartParams)
+    | ({ readonly kind: "ox" } & AutoMovieArchetypeOx.IPartParams)
+    | ({ readonly kind: "camel" } & AutoMovieArchetypeCamel.IPartParams)
+    | ({ readonly kind: "deer" } & AutoMovieArchetypeDeer.IPartParams);
+
+  /** Declare an animal of a kind as one part, as that kind's own `part` does. */
+  export function part(params: IPartParams): IAutoMoviePartAssembly {
+    return declareQuadrupedDispatchPart(params);
+  }
 }

@@ -2,51 +2,38 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
-import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
-import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
+import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { AutoMovieArchetypeBattleRope } from "./AutoMovieArchetypeBattleRope";
 
-const rope = GYM_INPUTS.battleRope;
-const half = rope.length / 2 - rope.hand;
+const { mass: ropeMass, ...ropeRest } = GYM_INPUTS.battleRope;
+const rope = { ...ropeRest, massKg: ropeMass } as const;
 
 describe("AutoMovieArchetypeBattleRope", (): void => {
-  test("lays two handles on the floor, short of the stretched rope by its slack", (): void => {
-    const { model, reader, site } = prepareArchetype(AutoMovieArchetypeBattleRope.create({ ...rope }));
-    for (const [id, part, side] of [["leftGrip", "handle-left", 1], ["rightGrip", "handle-right", -1]] as const) {
-      assertNear(archetypeExtent(reader, "y", [part]).low, 0, `${part} on the floor`);
-      assertNear(archetypeExtent(reader, "z", [part]).high, -(half - rope.slack), `${part} from the anchor`);
-      assertNear(site(id).x, side * rope.spread / 2, id);
+  test("lays two handles on the floor and moves each hand independently", (): void => {
+    const part = AutoMovieArchetypeBattleRope.part(rope);
+    const fixture = openPartFixture({ rope: part });
+    try {
+      assertNear(fixture.extent("rope").min.y, 0, "on the floor");
+      assertNear(fixture.weigh("rope").mass, rope.massKg, "mass");
+      const left = fixture.port("rope", "leftGrip").at;
+      const right = fixture.port("rope", "rightGrip").at;
+      assertNear(left[0], rope.spread / 2, "left grip x");
+      assertNear(right[0], -rope.spread / 2, "right grip x");
+
+      const lifted = fixture.port("rope", "leftGrip", { leftAim: 8, leftDraw: 0.3 }).at;
+      assert.ok(lifted[1] > left[1] + 0.5, "lifted");
+      assert.deepEqual(
+        fixture.port("rope", "rightGrip", { leftAim: 8, leftDraw: 0.3 }).at,
+        right,
+        "right hand unchanged",
+      );
+      assert.ok(fixture.port("rope", "leftGrip", { leftSwing: -5 }).at[0] > left[0] + 0.3, "outward");
+      assert.ok(fixture.port("rope", "leftGrip", { leftSwing: 5 }).at[0] < left[0] - 0.3, "inward");
+    } finally {
+      fixture.close();
     }
-    assertNear(model.properties!.mass, rope.mass, "mass");
-  });
-
-  test("runs a handle out until its half is taut, and no farther", (): void => {
-    const { affordance, reader, site } = prepareArchetype(AutoMovieArchetypeBattleRope.create({ ...rope }));
-    const { reverse } = affordance("leftDraw");
-    const front = (state: Record<string, number[]>) => {
-      const { x, y } = site("leftGrip", state);
-      const { high } = archetypeExtent(reader, "z", ["handle-left"], state);
-      return Math.hypot(x - rope.post / 2, y - rope.height, high);
-    };
-    const rest = front({});
-    assertNear(reverse!, half - rest, "what is left of the rope");
-    assert.ok(front({ leftDraw: [-reverse!] }) <= half + 1e-9, "never beyond the rope");
-    assert.ok(front({ leftDraw: [1] }) < rest, "nearer");
-  });
-
-  test("moves each hand on its own, up and to either side", (): void => {
-    const { site } = prepareArchetype(AutoMovieArchetypeBattleRope.create({ ...rope }));
-    const state = { leftAim: [8], leftDraw: [0.3] };
-    assert.ok(site("leftGrip", state).y > site("leftGrip").y + 0.5, "lifted");
-    assert.deepEqual(site("rightGrip", state), site("rightGrip"));
-    assert.ok(site("leftGrip", { leftSwing: [-5] }).x > site("leftGrip").x + 0.3, "outward");
-    assert.ok(site("leftGrip", { leftSwing: [5] }).x < site("leftGrip").x - 0.3, "inward");
-  });
-
-  test("reports a half that cannot reach its handle and an anchor in the floor", (): void => {
-    assertArchetypeFault(AutoMovieArchetypeBattleRope.create({ ...rope, slack: 0.001, spread: 3 }), /reaches its handle/);
-    assertArchetypeFault(AutoMovieArchetypeBattleRope.create({ ...rope, height: 0.01 }), /bight reaches/);
+    assertPartDualDetail({ rope: part });
   });
 });

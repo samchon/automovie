@@ -59,12 +59,20 @@ function readPieces(
       };
     }),
     // A corner beside the line runs on a circle about the same middle.
-    cuts: (corners) => pieces.map((piece): number => "radius" in piece
-      ? roundSegments(
-          piece.radius + Math.max(...corners.map(({ x }) => Math.abs(x))),
-          Math.abs(piece.turn),
-        )
-      : 1),
+    cuts: (corners) => {
+      let maxAbsX: number | undefined;
+      return pieces.map((piece): number => {
+        if (!("radius" in piece)) return 1;
+        if (maxAbsX === undefined) {
+          maxAbsX = -Infinity;
+          for (let i: number = 0; i < corners.length; ++i) {
+            const ax: number = Math.abs(corners[i]!.x);
+            if (ax > maxAbsX) maxAbsX = ax;
+          }
+        }
+        return roundSegments(piece.radius + maxAbsX, Math.abs(piece.turn));
+      });
+    },
   };
 }
 

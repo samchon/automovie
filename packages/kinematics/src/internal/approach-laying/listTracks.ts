@@ -179,12 +179,16 @@ export function listTracks(
         const turn = cosine(near, met) * sign;
         // A longer way is determined by the intermediate poses. Bowing the chord
         // between antipodes would divide by the sine of a straight angle.
-        const angle = 2 * AutoMovieGeometryMath.degrees(
-          AutoMovieGeometryMath.atan2(Math.sqrt(Math.max(0, 1 - turn * turn)), Math.abs(turn)),
+        // For unit quaternions separated by S^3 angle `angle` (`theta / 2`), normalized linear
+        // interpolation deviates from an even 3D turn by at most `chordTurnLag(angle / 2)`.
+        const angle: number = AutoMovieGeometryMath.atan2(
+          Math.sqrt(Math.max(0, 1 - turn * turn)),
+          Math.abs(turn),
         );
         bows =
-          angle > MOST_TURN + 1e-6 && (through.length === 0 ||
-          turn >= -NO_PART);
+          angle > NO_PART &&
+          (turn <= 0 || chordTurnLag(angle / 2) > AutoMovieGeometryMath.radians(tolerance.angle)) &&
+          (through.length === 0 || turn >= -NO_PART);
       }
       const left: Float64Array = near;
       near = met.map((one) => sign * one);
@@ -264,10 +268,22 @@ export function listTracks(
 }
 
 /**
- * Turn between two targets up to which the straight way of the four numbers of an attitude
- * is taken, in degrees. There the root lags or leads an even turn by at most 0.92 degrees.
+ * Maximum 3D angular deviation in radians between normalized linear interpolation of two unit
+ * quaternions separated by `2 * quarter` radians on S^3 (3D rotation angle `4 * quarter`) and
+ * spherical linear interpolation.
+ *
+ * At `s* = sqrt(tan(quarter) / quarter - 1) / tan(quarter)`, the S^3 lag
+ * `atan(s * tan(quarter)) - s * quarter` reaches its unique stationary maximum on `(0, 1)`.
+ * Multiplying by 2 converts S^3 angle error to physical 3D rotation angle error.
  */
-const MOST_TURN = 90;
+function chordTurnLag(quarter: number): number {
+  const tangent: number = AutoMovieGeometryMath.tan(quarter);
+  if (tangent === Infinity) return Math.PI / 2;
+  const excess: number = tangent / quarter - 1;
+  if (excess <= 0) return 0;
+  const station: number = Math.sqrt(excess) / tangent;
+  return 2 * (AutoMovieGeometryMath.atan2(station * tangent, 1) - station * quarter);
+}
 
 /** Degrees below half a turn from which nothing says which way round is the shorter one. */
 const HALF_TURN = 1e-6;

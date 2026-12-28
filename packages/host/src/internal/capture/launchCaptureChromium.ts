@@ -32,6 +32,9 @@ export async function launchCaptureChromium(
       ...(plan.executablePath === undefined
         ? {}
         : { executablePath: plan.executablePath }),
+      ...(props.signal === undefined
+        ? {}
+        : { handleSIGINT: false, handleSIGTERM: false }),
     });
   } catch (error) {
     throw new Error(

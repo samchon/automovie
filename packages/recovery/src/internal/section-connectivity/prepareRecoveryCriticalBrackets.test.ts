@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import type {
   IAutoMovieMeshCriticalVertex,
   IAutoMovieRecoveryMeshSections,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { prepareRecoveryCriticalBrackets } from "./prepareRecoveryCriticalBrackets";
 

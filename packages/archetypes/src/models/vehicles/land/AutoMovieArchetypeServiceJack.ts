@@ -1,5 +1,9 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+} from "@automovie/interface";
 
+import { declareServiceJackPart } from "../../../internal/part-templates/wheel-service/declareServiceJackPart";
 import { createWheelServiceJack } from "../../../internal/wheel-service/createWheelServiceJack";
 import type { AutoMovieArchetypeWheelService } from "./AutoMovieArchetypeWheelService";
 
@@ -38,4 +42,12 @@ export namespace AutoMovieArchetypeServiceJack {
 
   /** Reference jack mass in kilograms. */
   export const REFERENCE = { mass: 3 } as const;
+
+  /** Sizes, mass and high-detail forms that differ from the reference. */
+  export type IPartParams = AutoMovieArchetypeWheelService.IPartParams;
+
+  /** The same jack as a part, whose `turn` winds its `lift` from its port `base` on the floor. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareServiceJackPart(params);
+  }
 }

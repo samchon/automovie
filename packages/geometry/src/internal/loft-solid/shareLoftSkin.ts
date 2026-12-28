@@ -12,6 +12,7 @@ import { leaveLoftFrame } from "./leaveLoftFrame";
 import { measureLoftFold } from "./measureLoftFold";
 import { measureLoftWays } from "./measureLoftWays";
 import { nearestLoftTrianglePacket } from "./nearestLoftTrianglePacket";
+import { placeBeyondLoft } from "./placeBeyondLoft";
 import { readLoftBeside } from "./readLoftBeside";
 import { reflectLoftFrame } from "./reflectLoftFrame";
 
@@ -50,51 +51,103 @@ export function shareLoftSkin(
   tree: ILoftComposition,
   symmetric: boolean = false,
 ): ILoftComposition {
-  const known: { part: ILoftComposition.IPart; settled: ISettled }[] = [];
-  const share = (
-    node: ILoftComposition, radius: number, joins: ReadonlyMap<ILoftComposition.IPart, IJoin>, cutters: readonly ILoftComposition[],
-  ): ILoftComposition => {
-    if (node.type !== "part") return {
-      ...node, children: node.children.map((child, i) => {
-        if (node.type !== "union" && i > 0) return child;
-        const inner: Map<ILoftComposition.IPart, IJoin> = new Map(joins);
-        if (node.type === "union") node.children.forEach((other, k) => {
-          if (k !== i)
-            for (const [part, cut] of partsOf(other))
-            inner.set(part, { width: node.radius, cutters: cut });
-        });
-        return share(child, node.radius, inner, node.type === "union" ? cutters : [...cutters, ...node.children.slice(1)]);
-      }),
-    };
+  const leaves: ILeaf[] = [];
+  const spans: Map<ILoftComposition.IBlend, readonly ISpan[]> = new Map();
+  /** The parts that add to the body stand in one row, and those of a child are a stretch of it. */
+  const list = (node: ILoftComposition, cutters: readonly ILoftComposition[]): void => {
+    if (node.type === "part") {
+      leaves.push({ part: node, cutters, box: worldBoxOf(node) });
+      return;
+    }
+    if (node.type !== "union") {
+      const [first, ...cuts] = node.children;
+      list(first!, [...cutters, ...cuts]);
+      return;
+    }
+    spans.set(node, node.children.map((child) => {
+      const from: number = leaves.length;
+      list(child, cutters);
+      return { from, to: leaves.length, cut: cutters.length, width: node.radius };
+    }));
+  };
+  list(tree, []);
+
+  /** Parts of a symmetric body that are settled, by their solid. */
+  const known: Map<ILoftSolid, { readonly part: ILoftComposition.IPart; readonly settled: ISettled }[]> = new Map();
+  const middles: Map<ILoftSolid, IMiddle> = new Map();
+  const middleOf = (solid: ILoftSolid): IMiddle => {
+    const found: IMiddle | undefined = middles.get(solid);
+    if (found) return found;
+    const middle: IMiddle = placeBeyondLoft(solid);
+    middles.set(solid, middle);
+    return middle;
+  };
+  let next: number = 0;
+  const share = (node: ILoftComposition, radius: number, beside: readonly ISpan[]): ILoftComposition => {
+    if (node.type !== "part") {
+      const parted: readonly ISpan[] | undefined = spans.get(node);
+      return {
+        ...node, children: node.children.map((child, i) => {
+          if (!parted) return i > 0 ? child : share(child, node.radius, beside);
+          return share(child, node.radius, [...beside, ...parted.filter((_, k) => k !== i)]);
+        }),
+      };
+    }
+    const own: ILeaf = leaves[next++]!;
     // A part and its reflection in a symmetric body stand in the same surroundings.
     const twin: ILoftFrame | null = symmetric
       ? reflectLoftFrame(node.frame)
       : null;
-    const settled: ISettled =
-      known.find(({ part }) => twin && part.solid === node.solid && isSameLoftFrame(part.frame, twin))?.settled
-        ?? settleSkin(node, joins, radius, cutters);
-    known.push({ part: node, settled });
+    const same = known.get(node.solid);
+    const settled: ISettled = same?.find(({ part }) => isSameLoftFrame(part.frame, twin))?.settled
+      ?? settleSkin(own, joinsOf(leaves, beside), radius, middleOf);
+    if (same) same.push({ part: node, settled });
+    else if (symmetric) known.set(node.solid, [{ part: node, settled }]);
     return { ...node, ...settled };
   };
-  return share(tree, 0, new Map(), []);
+  return share(tree, 0, []);
 }
 
 type ISettled = Required<Pick<ILoftComposition.IPart, "holds" | "folds">>;
 
-/** The round between two parts and what is taken away from the other one. */
-interface IJoin {
-  readonly width: number;
+type IMiddle = NonNullable<ILoftComposition.IPart["middle"]>;
+
+/** A part that adds to the body. */
+interface ILeaf {
+  readonly part: ILoftComposition.IPart;
+
+  /** What is taken away from it, from outside to inside. */
   readonly cutters: readonly ILoftComposition[];
+
+  /** Its bounds in the frame of the body. */
+  readonly box: ReturnType<typeof worldBoxOf>;
 }
 
-/** Parts that add to a body, each with what is taken away from it. */
-function partsOf(
-  node: ILoftComposition, cutters: readonly ILoftComposition[] = [],
-): [part: ILoftComposition.IPart, cutters: readonly ILoftComposition[]][] {
-  if (node.type === "part") return [[node, cutters]];
-  if (node.type === "union")
-    return node.children.flatMap((child) => partsOf(child, cutters));
-  return partsOf(node.children[0]!, [...cutters, ...node.children.slice(1)]);
+/** The parts of one child of a union, as a stretch of their row. */
+interface ISpan {
+  readonly from: number;
+  readonly to: number;
+
+  /** How many of their cutters lie outside the union. */
+  readonly cut: number;
+
+  /** Width of the round of the union. */
+  readonly width: number;
+}
+
+/** The round between two parts, and how many of the other one's cutters both have. */
+interface IJoin {
+  readonly leaf: ILeaf;
+  readonly width: number;
+  readonly cut: number;
+}
+
+/** What a part joins, from the outer unions to the inner ones. The innermost counts where a part stands in several. */
+function joinsOf(leaves: readonly ILeaf[], beside: readonly ISpan[]): IJoin[] {
+  const joins: Map<ILoftComposition.IPart, IJoin> = new Map();
+  for (const { from, to, cut, width } of beside)
+    for (let k: number = from; k < to; ++k) joins.set(leaves[k]!.part, { leaf: leaves[k]!, width, cut });
+  return [...joins.values()];
 }
 
 function worldBoxOf(
@@ -126,15 +179,13 @@ function worldBoxOf(
 }
 
 function settleSkin(
-  part: ILoftComposition.IPart, joins: ReadonlyMap<ILoftComposition.IPart, IJoin>, radius: number, cutters: readonly ILoftComposition[],
+  { part, cutters, box: selfBox }: ILeaf, joins: IJoin[], radius: number, middleOf: (solid: ILoftSolid) => IMiddle,
 ): ISettled {
   const { solid } = part;
   const { positions, normals, charts, period } = solid;
   const count: number = positions.length / 3;
-  const selfBox = worldBoxOf(part);
-  // Pre-filter joins by world-AABB overlap and cache an exterior middle point
-  // per candidate so its winding uses O(log N) ray crossing instead of full
-  // solid-angle summation.
+  // Only joins whose boxes overlap count. A place outside each candidate lets its winding
+  // go by the crossings of one line instead of the sum of all solid angles.
   let baseOpen: ILoftBeside = {
     far: solid.detail,
     cell: solid.detail,
@@ -143,17 +194,13 @@ function settleSkin(
   };
   const nearJoins: Parameters<typeof readLoftBeside>[0]["joins"][number][] = [];
   // Where a skin stands twice, the widest of its joins is met first and counts.
-  for (
-    const [other, { width, cutters: cuts }] of
-    [...joins].sort(([, a], [, b]) => b.width - a.width)
-  ) {
+  for (const { leaf: { part: other, cutters: cuts, box }, width, cut } of joins.sort((a, b) => b.width - a.width)) {
     // The part itself, laid over a body once more, is the same skin and takes no share from it.
     if (other.solid === solid && isSameLoftFrame(other.frame, part.frame))
       continue;
     const cell: number = Math.min(solid.detail, other.solid.detail);
     const span: number = Math.max(cell, width);
     if (span > baseOpen.far) baseOpen = { far: span, cell, width: 0, fold: 0 };
-    const box = worldBoxOf(other);
     const reach: number = span + other.solid.rise;
     if (
       box[3] + reach < selfBox[0] ||
@@ -164,32 +211,7 @@ function settleSkin(
       box[2] - reach > selfBox[5]
     )
       continue;
-    const ob: Float64Array = other.solid.bounds;
-    const osx: number = ob[3]! - ob[0]!;
-    const osy: number = ob[4]! - ob[1]!;
-    const osz: number = ob[5]! - ob[2]!;
-    const oMaxAbs: number = Math.max(
-      Math.abs(ob[0]!),
-      Math.abs(ob[1]!),
-      Math.abs(ob[2]!),
-      Math.abs(ob[3]!),
-      Math.abs(ob[4]!),
-      Math.abs(ob[5]!),
-    );
-    const oSpan: number = Math.max(
-      osx,
-      osy,
-      osz,
-      16 * Number.EPSILON * oMaxAbs,
-      Number.MIN_VALUE * 64,
-    );
-    const middle = {
-      x: ob[3]! + oSpan + 0.13 * (osx + oSpan),
-      y: ob[1]! + 0.37 * (osy + oSpan),
-      z: ob[2]! + 0.29 * (osz + oSpan),
-      turns: 0,
-    };
-    nearJoins.push({ part: { ...other, middle }, cell, width, cuts });
+    nearJoins.push({ part: { ...other, middle: middleOf(other.solid) }, cell, width, cuts: cuts.slice(cut) });
   }
   if (nearJoins.length === 0) {
     return {
@@ -236,10 +258,9 @@ function settleSkin(
   }
 
   // The radius of a fold grows along the skin no faster than the way, so the width of a join has no step.
-  const foldHint: Int32Array = new Int32Array(1).fill(-1);
-  const foldRadii: Float64Array = new Float64Array(count).fill(Infinity);
-  let anyFoldRadius: boolean = false;
+  let foldRadii: Float64Array | null = null;
   if (anyFold) {
+    const foldHint: Int32Array = new Int32Array(1).fill(-1);
     const FOLD_PACKET: number = 8;
     const fVerts: Int32Array = new Int32Array(FOLD_PACKET);
     const fX: Float64Array = new Float64Array(FOLD_PACKET);
@@ -280,8 +301,8 @@ function settleSkin(
           s2: fS2[i]!,
         });
         if (r < lim) {
+          foldRadii ??= new Float64Array(count).fill(Infinity);
           foldRadii[v] = r;
-          anyFoldRadius = true;
         }
       }
       fCount = 0;
@@ -309,7 +330,8 @@ function settleSkin(
     (anyClosing &&
     radius > 0));
   const needEndsDijkstra: boolean = anyClosing && radius > 0;
-  const needRooms: boolean = anyFoldRadius;
+  const radii = foldRadii as Float64Array | null;
+  const needRooms: boolean = radii !== null;
   const needGraph: boolean = needBuried ||
     needClear ||
     needEndsDijkstra ||
@@ -323,12 +345,10 @@ function settleSkin(
   // A clear skin has its whole share, and one that lies two widths of a join deep has none,
   // whatever their ways are. Only what stands between both reads them.
   const wanted = (v: number): boolean => !isClear(v) && !isBuried(v);
-  const enough: number = 2 *
-    others.reduce((most, { width, cell }) => Math.max(most, width, cell), 0);
   const clear: ILoftWays | null = needClear
     ? measureLoftWays(links!, (v) => (isClear(v) ? 0 : Infinity), {
         wanted,
-        enough,
+        enough: 2 * others.reduce((most, { width, cell }) => Math.max(most, width, cell), 0),
       })
     : null;
   const buried: ILoftWays | null = needBuried
@@ -357,8 +377,8 @@ function settleSkin(
       closedZero[v] = closedGroup[same[v]!]!;
   }
   // Keep `rooms` unbounded: fold radius interpolation precedes radius limiting.
-  const rooms: Float64Array | null = needRooms
-    ? measureLoftWays(links!, (v) => foldRadii[v]!).ways
+  const rooms: Float64Array | null = radii
+    ? measureLoftWays(links!, (v) => radii[v]!).ways
     : null;
 
   // A round narrower than one cell is an edge to the mesh.

@@ -18,10 +18,13 @@ export function pushLoudnessSamples(
   for (let index: number = 0; index < samples.length; ++index) {
     const channel: number = state.channel;
     const x: number = samples[index]!;
-    const weighted: number = weighKFilter(filter, weighting, channel, x);
-    const energy: number = weighted * weighted * weights[channel]!;
-    state.subBlockEnergy += energy;
-    state.totalEnergy += energy;
+    const weight: number = weights[channel]!;
+    if (weight !== 0) {
+      const weighted: number = weighKFilter(filter, weighting, channel, x);
+      const energy: number = weighted * weighted * weight;
+      state.subBlockEnergy += energy;
+      state.totalEnergy += energy;
+    }
     if (history) {
       const size: number = Math.abs(x);
       if (size > state.peak) state.peak = size;
@@ -44,13 +47,13 @@ export function pushLoudnessSamples(
     ++state.frames;
     ++state.subBlockFrames;
     // A rate that ten does not divide keeps its block ends on the clock.
-    if (
-      state.frames ===
-      Math.round((subBlocks.length + 1) * state.sampleRate / 10)
-    ) {
+    if (state.frames === state.nextSubBlockFrame) {
       subBlocks.push(state.subBlockEnergy / state.subBlockFrames);
       state.subBlockEnergy = 0;
       state.subBlockFrames = 0;
+      state.nextSubBlockFrame = Math.round(
+        ((subBlocks.length + 1) * state.sampleRate) / 10,
+      );
     }
   }
 }

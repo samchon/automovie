@@ -9,8 +9,17 @@ type Line = Parameters<typeof countLoftParts>[1][number];
 const arc = (length: number, bend: number): Line =>
   ({ length, bends: [[bend, 0, 0], [bend, 0, 0]], across: [0, 0] });
 
-test("a straight line needs two parts however fine the detail", () => {
-  for (const detail of [1, 0.1, 0.001]) assert.equal(countLoftParts(detail, [arc(1, 0)]), 2);
+test("a straight line longer than two details needs two parts however fine the detail", () => {
+  for (const detail of [0.499, 0.1, 0.001]) assert.equal(countLoftParts(detail, [arc(1, 0)]), 2);
+});
+
+test("sketch points within two details of each other stay whole only where a reading between them keeps its share", () => {
+  // With r = 0.707 an even bend of 0.1 has c = 0.0005 and misses by 4.7e-5 of the 5e-4 that a detail of one
+  // allows, and one of 0.3 has c = 0.0135 and misses by 1.3e-3.
+  assert.equal(countLoftParts(1, [arc(1, 0), arc(1, 0.1), arc(0, 5)]), 1);
+  assert.equal(countLoftParts(1, [arc(1, 0), arc(1, 0.3)]), 2);
+  assert.equal(countLoftParts(1, [{ ...arc(1, 0.1), across: [0.1, 0.2] }]), 2);
+  assert.equal(countLoftParts(1, [arc(1, 0), { length: 1, bends: null, across: [0, 0] }]), 2);
 });
 
 test("a bent line has as many parts as keep a reading within its share", () => {

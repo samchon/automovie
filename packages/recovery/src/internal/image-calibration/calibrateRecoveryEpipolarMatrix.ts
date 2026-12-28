@@ -4,14 +4,15 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieRecoveryCameraChartCreation,
-  IAutoMovieRecoveryEpipolarMatrixCalibrate,
   IAutoMovieSingularDecomposition,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryCameraChartCreation,
+  IAutoMovieRecoveryEpipolarMatrixCalibrate,
+} from "../contracts";
 
 import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 
 /**
@@ -87,7 +88,7 @@ export function calibrateRecoveryEpipolarMatrix(
     AutoMovieGeometryMatrix3.transpose(second.inverse),
     AutoMovieGeometryMatrix3.multiply(essential, first.inverse),
   );
-  const pixelNorm: number = recoveryNorm(pixel);
+  const pixelNorm: number = AutoMovieGeometryMath.norm(pixel);
   if (pixelNorm <= 0)
     throw new RecoverySolverRefusal(
       "nonfinite",

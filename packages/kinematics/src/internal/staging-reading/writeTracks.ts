@@ -20,8 +20,17 @@ export function writeTracks(
   const location: Pick<IAutoMovieStagingGroup, "location"> = group.location === undefined
     ? {}
     : { location: group.location };
-  // The tracks run inside the child, but their clock belongs to the enclosing group.
-  const begin: IAutoMovieInstantNamed = { type: "instant", id: `../${from}` };
+  const { label }: Pick<IAutoMovieStagingGroup, "label"> = group;
+  const own: string = label === undefined ? "" : `@${label}/`;
+  const child: IAutoMovieStagingStatement | undefined = statements.find(
+    (one): boolean => one.type === "group" && one.id === into,
+  );
+  // The tracks run inside the child, but their clock belongs to the enclosing group. Only a child
+  // that is looked up like the group can hide its ids, and `../` leaves such a child.
+  const outward: string = child?.type === "group" && child.label === label
+    ? `${own}../`
+    : own;
+  const begin: IAutoMovieInstantNamed = { type: "instant", id: outward + from };
   const lasts: number = source.type === "samples"
     ? source.samples.at(-1)!.second
     : source.cues.at(-1)!.end + source.change / 2;
@@ -65,7 +74,7 @@ export function writeTracks(
             during: {
               type: "interval",
               from: begin,
-              to: { type: "instant", id: `../${end}` },
+              to: { type: "instant", id: outward + end },
             },
             on: [
               {
@@ -104,7 +113,7 @@ export function writeTracks(
                 ...location,
                 bounds: [
                   {
-                    after: { type: "instant", id: from },
+                    after: { type: "instant", id: own + from },
                     least: lasts,
                     most: lasts,
                   },

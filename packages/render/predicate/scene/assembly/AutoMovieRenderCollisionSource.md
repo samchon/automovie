@@ -232,32 +232,6 @@ No test calls it through the public name. Its delegate `bindCollisionJointedBody
 
 - satisfied: false
 
-# src/scene/assembly/AutoMovieRenderCollisionSource.ts#AutoMovieRenderCollisionSource.bindPolygonBody
-
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
-
-`src/scene/assembly/AutoMovieRenderCollisionSource.ts` takes `AutoMovieHumanModel.IPolygonContacts` and calls `declareHumanPolygonBody`. Repair: accept a part-exclusion declaration that names no human type, as `bindJointedBody` does, and let the human owner produce it.
-
-- satisfied: false
-
-## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
-
-Reads, admits, formats, orders or binds declared values (`internal/polygon-body/declareHumanPolygonBody.ts`). It applies no optical, rendering or geometric method and no fitted constant, so there is none to name and no limit of its own ends its work.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
-
-Its call path reaches no module-level `WeakMap` or `WeakSet` store (per-object metadata and stages are carried via stateless non-enumerable symbol slots/tags via `createSymbolSlot`/`createSymbolTag` on owned objects and explicitly disposed handles), and a search of `packages/render/src` finds no `Math.random`, `Date.now` or `node:`/React import.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
-
-No test calls it through the public name. Its delegate `declareHumanPolygonBody` is tested directly (`internal/polygon-body/declareHumanPolygonBody.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderCollisionSource.bindPolygonBody` through the public export on two unrelated inputs.
-
-- satisfied: false
-
 # src/scene/assembly/AutoMovieRenderCollisionSource.ts#AutoMovieRenderCollisionSource.capsules
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge

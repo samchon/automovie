@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieRecoveryFeasibleProblem,
-  IAutoMovieRecoveryFeasibleTrials,
   IAutoMovieRecoveryFeasibleTrialSelection,
+  IAutoMovieRecoveryFeasibleTrials,
   IAutoMovieRecoverySqpArc,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { selectRecoveryFeasibleTrial } from "./selectRecoveryFeasibleTrial";
 import { requireRecoveryValue } from "../test/requireRecoveryValue";

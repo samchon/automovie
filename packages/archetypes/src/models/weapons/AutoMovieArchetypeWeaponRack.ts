@@ -3,7 +3,20 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
+  IAutoMoviePartPort,
+  IAutoMoviePartRef,
+  IAutoMoviePartSurface,
 } from "@automovie/interface";
+
+import { scaled } from "../../internal/authored-measures/scaled";
+import { PART_FRAMES } from "../../internal/part-templates/PART_FRAMES";
+import { declareArticulatedPart } from "../../internal/part-templates/declareArticulatedPart";
+import { declareSolidPart } from "../../internal/part-templates/declareSolidPart";
+import { partFrame } from "../../internal/part-templates/partFrame";
+import { partPort } from "../../internal/part-templates/partPort";
+import { AutoMovieArchetypePart as Part } from "../core/AutoMovieArchetypePart";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { WEAPON_RACK_BANDS } from "../../internal/costume-fittings/WEAPON_RACK_BANDS";
@@ -163,4 +176,106 @@ export namespace AutoMovieArchetypeWeaponRack {
     medievalExtreme: { post: 0.04, mass: 14 },
     gladney: { base: 0.03, post: 0.04, mass: 14 },
   } as const;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Pure declarative part parameters for a floor weapon rack with detachable prop slots. */
+  export interface IPartParams {
+    /** Rack model preset; defaults to `"medievalExtreme"`. */
+    readonly model?: Model | "specimen";
+
+    /** Published or specimen sizing tag. */
+    readonly sizes?: "published" | "specimen";
+
+    /** Overall width along X in metres; defaults to `0.66`. */
+    readonly width?: PartMeasure;
+
+    /** Base depth along Z in metres; defaults to `0.23`. */
+    readonly depth?: PartMeasure;
+
+    /** Rail top height above floor in metres; defaults to `0.84`. */
+    readonly height?: PartMeasure;
+
+    /** Number of upright detachable weapon slots; defaults to `6`. */
+    readonly slots?: number;
+
+    /** Measured mass in kilograms; defaults to `14`. */
+    readonly kg?: PartMeasure;
+
+    /** Material; defaults to `"wood"`. */
+    readonly material?: string;
+
+    /** Explicit weight rule overriding measured `kg`. */
+    readonly weight?: IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.Weight, string>;
+  }
+
+  /** Declare a pure reusable weapon rack assembly exposing `slot1..N` and `rail1..N` sites and ports. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    const width: PartMeasure = params.width ?? (params.model === "gladney" ? 0.695 : 0.66);
+    const depth: PartMeasure = params.depth ?? 0.23;
+    const height: PartMeasure = params.height ?? (params.model === "gladney" ? 0.66 : 0.84);
+    const slotCount: number = params.slots ?? 6;
+    const material: string = params.material ?? "wood";
+
+    const basePorts: Record<string, IAutoMoviePartPort> = {
+      base: partPort([0, -0.015, 0], "base"),
+      railMount: partPort([0, 0.015, 0], "support"),
+    };
+    const baseSites: Record<string, IAutoMovieModelDeclaration.IBind<IAutoMoviePartSurface, string>> = {};
+    const railSites: Record<string, IAutoMovieModelDeclaration.IBind<IAutoMoviePartSurface, string>> = {};
+    const exportedPorts: Record<string, IAutoMoviePartRef> = {
+      base: Part.ref("baseBoard", "base"),
+    };
+    const exportedSites: Record<string, IAutoMoviePartRef> = {};
+
+    for (let i: number = 0; i < slotCount; i += 1) {
+      const slotName: string = `slot${i + 1}`;
+      const railName: string = `rail${i + 1}`;
+      const frac: number = slotCount <= 1 ? 0 : -0.4 + (0.8 * i) / (slotCount - 1);
+      const xPos: PartMeasure = scaled(frac, width);
+      basePorts[slotName] = partPort([xPos, 0.015, 0], "support");
+      baseSites[slotName] = {
+        frame: partFrame([xPos, 0.015, 0]),
+        surface: { type: "rectangle", width: 0.06, depth: 0.06 },
+        material,
+      };
+      railSites[railName] = {
+        frame: partFrame([xPos, 0, 0.02], PART_FRAMES.Y_TO_POS_Z),
+        surface: { type: "rectangle", width: 0.05, depth: 0.04 },
+        material,
+      };
+      exportedPorts[slotName] = Part.ref("baseBoard", slotName);
+      exportedSites[slotName] = Part.ref("baseBoard", slotName);
+      exportedSites[railName] = Part.ref("topRail", railName);
+    }
+
+    const baseBoard: IAutoMoviePartLeaf = declareSolidPart({
+      shape: { type: "box", width, height: 0.03, depth },
+      material,
+      weight: params.weight ?? { type: "measured", kg: params.kg ?? 14 },
+      ports: basePorts,
+      sites: baseSites,
+      drawing: WEAPON_RACK_DRESS[0]![1],
+    });
+
+    const topRail: IAutoMoviePartLeaf = declareSolidPart({
+      shape: { type: "box", width, height: 0.04, depth: 0.04 },
+      material,
+      weight: { type: "drawing" },
+      ports: {
+        mount: partPort([0, scaled(-1, height), 0], "base"),
+      },
+      sites: railSites,
+      drawing: WEAPON_RACK_DRESS[2]![1],
+    });
+
+    return declareArticulatedPart({
+      base: "baseBoard",
+      parts: { baseBoard, topRail },
+      joins: { supportRail: Part.fixed(Part.ref("baseBoard", "railMount"), Part.ref("topRail", "mount")) },
+      ports: exportedPorts,
+      sites: exportedSites,
+    });
+  }
 }

@@ -4,15 +4,16 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { aimRotation } from "./aimRotation";
-import { axialDepth } from "./axialDepth";
+import { axialDepth, prepareAxialDepth } from "./axialDepth";
 import { blurDiameter } from "./blurDiameter";
 import { exposure } from "./exposure";
 import { fitGroup } from "./fitGroup";
 import { fitSingle as fitPrepared } from "./fitSingle";
-import { picturePoint } from "./picturePoint";
+import { picturePoint, preparePicturePoint } from "./picturePoint";
 import { prepareSingle } from "./prepareSingle";
 import { projection } from "./projection";
 import { rail } from "./rail";
+import { regionCentre } from "./regionCentre";
 
 const lens: IAutoMovieFilmView["lens"] = {
   near: 1, far: 20, focalLength: 20, sensorWidth: 40, sensorHeight: 20, shiftX: 10, shiftY: 0,
@@ -138,4 +139,64 @@ test("refuses singular aims and samples path distance only inside authored keys"
   }, keys: [{ seconds: 1, distance: 0, easing: "easeIn" }, { seconds: 2, distance: 4 }] });
   assert.ok(eased);
   for (const [second, z] of [[0, 0], [1, 0], [1.5, 1], [2, 4], [3, 4]] as const) assert.equal(eased(second)?.position.z, z);
+});
+
+test("preparePicturePoint, prepareAxialDepth and regionCentre prepare camera rotation once and scan points once", (): void => {
+  const p: IAutoMovieFilmView.IProjection = projection(lens)!;
+  let rotReads: number = 0;
+  const trackedCamera: IAutoMovieResolvedCamera = {
+    position: { x: 0, y: 1, z: 5 },
+    rotation: {
+      get x(): number {
+        ++rotReads;
+        return 0;
+      },
+      y: 0,
+      z: 0,
+      w: 1,
+    },
+  };
+  const view = { camera: trackedCamera, projection: p };
+  const project = preparePicturePoint(view);
+  const afterProjectPrep: number = rotReads;
+  assert.ok(afterProjectPrep >= 1);
+
+  const depthOf = prepareAxialDepth(trackedCamera);
+  const afterDepthPrep: number = rotReads;
+  assert.ok(afterDepthPrep > afterProjectPrep);
+
+  let pointXReads: number = 0;
+  const points: IAutoMovieVector3[] = Array.from({ length: 40 }, (_, i) => ({
+    get x(): number {
+      ++pointXReads;
+      return -1 + i * 0.05;
+    },
+    y: 0.5,
+    z: 0,
+  }));
+  const centre = regionCentre(points);
+  assert.ok(centre);
+  assert.equal(pointXReads, 40);
+  assert.ok(Math.abs(centre.x - (-1 + (-1 + 39 * 0.05)) / 2) < 1e-12);
+
+  for (const point of points) {
+    const fastPic = project(point);
+    const refPic = picturePoint(
+      { camera: { position: trackedCamera.position, rotation: { x: 0, y: 0, z: 0, w: 1 } }, projection: p },
+      point,
+    );
+    assert.deepEqual(fastPic, refPic);
+    const fastDepth = depthOf(point);
+    const refDepth = axialDepth(
+      { position: trackedCamera.position, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      point,
+    );
+    assert.ok(Object.is(fastDepth, refDepth));
+  }
+  assert.equal(rotReads, afterDepthPrep);
+
+  // Positive control: shifting a point changes both projected screen x and depth.
+  const shifted = { x: 1, y: 0.5, z: 2 };
+  assert.notDeepEqual(project(shifted), project(points[0]!));
+  assert.notEqual(depthOf(shifted), depthOf(points[0]!));
 });

@@ -24,17 +24,42 @@ interface INamed {
 }
 
 function nameTree(
-  { value, next }: IPathTree<string, IEnvironmentInput.IModel>,
+  root: IPathTree<string, IEnvironmentInput.IModel>,
 ): IPathTree<string, INamed> {
-  return {
-    ...(value && { value: nameModel(value) }),
-    next: new Map([...next].map(([step, node]) => [step, nameTree(node)])),
+  const outRoot: IPathTree<string, INamed> = {
+    ...(root.value && { value: nameModel(root.value) }),
+    next: new Map(),
   };
+  const stack: {
+    readonly iter: Iterator<readonly [string, IPathTree<string, IEnvironmentInput.IModel>]>;
+    readonly target: Map<string, IPathTree<string, INamed>>;
+  }[] = [{ iter: root.next[Symbol.iterator](), target: outRoot.next }];
+  while (stack.length) {
+    const top = stack[stack.length - 1]!;
+    const step = top.iter.next();
+    if (step.done) {
+      stack.pop();
+      continue;
+    }
+    const [key, child] = step.value;
+    const namedChild: IPathTree<string, INamed> = {
+      ...(child.value && { value: nameModel(child.value) }),
+      next: new Map(),
+    };
+    top.target.set(key, namedChild);
+    if (child.next.size)
+      stack.push({ iter: child.next[Symbol.iterator](), target: namedChild.next });
+  }
+  return outRoot;
 }
 
 function nameModel(
   { publication: { key, model }, joints, laws, poses }: IEnvironmentInput.IModel,
 ): INamed {
+  const namedPoses: Map<string, IAutoMovieModelReader.IState | undefined> = new Map();
+  if (poses)
+    for (const [name, entry] of poses)
+      namedPoses.set(name, entry.state);
   return {
     key,
     // The key of a publication leaves both labels out, and the layout shows them.
@@ -42,6 +67,6 @@ function nameModel(
     name: model.name,
     joints: joints.length,
     laws: laws.length,
-    poses: new Map([...poses ?? []].map(([name, { state }]) => [name, state])),
+    poses: namedPoses,
   };
 }

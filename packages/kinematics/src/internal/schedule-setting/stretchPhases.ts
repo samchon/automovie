@@ -71,7 +71,7 @@ export function stretchPhases(
     const phase: IAutoMovieResolvedPhase = phases[i]!;
     const { start, end } = phase.interval;
     if (end > lastPhaseEnd) lastPhaseEnd = end;
-    if (!(end > start)) continue;
+    if (end <= start) continue;
     if (start < prevEnd) orderedDisjoint = false;
     prevEnd = end;
     activePhases.push(phase);
@@ -126,6 +126,49 @@ export function stretchPhases(
       );
       if (entry !== null) fixedRates.push(entry);
     }
+  }
+  for (const body of neededBodies) {
+    const resolvedBody = staging.bodies[body]!;
+    const { start, from } = resolvedBody;
+    if (start === null) continue;
+    const birth: number | undefined = seconds[from];
+    if (birth === undefined || birth === Infinity) continue;
+    const { rates } = start;
+    for (let c: number = 0; c < rates.length; ++c) {
+      if (rates[c] === 0) continue;
+      const entry: IFixedRate | null = fixedRateEntry(
+        staging,
+        names,
+        body,
+        c,
+        birth,
+        birth,
+        false,
+      );
+      if (entry !== null) fixedRates.push(entry);
+    }
+  }
+  const rampsByPart: Map<string, IStillRamp[]> = new Map();
+  for (let i: number = 0; i < ramps.length; ++i) {
+    const ramp: IStillRamp = ramps[i]!;
+    const key: string = `${ramp.body}\0${ramp.part}`;
+    let list: IStillRamp[] | undefined = rampsByPart.get(key);
+    if (list === undefined) {
+      list = [];
+      rampsByPart.set(key, list);
+    }
+    list.push(ramp);
+  }
+  const fixedRatesByPart: Map<string, IFixedRate[]> = new Map();
+  for (let i: number = 0; i < fixedRates.length; ++i) {
+    const rate: IFixedRate = fixedRates[i]!;
+    const key: string = `${rate.body}\0${rate.part}`;
+    let list: IFixedRate[] | undefined = fixedRatesByPart.get(key);
+    if (list === undefined) {
+      list = [];
+      fixedRatesByPart.set(key, list);
+    }
+    list.push(rate);
   }
   const flightsByBody: ReadonlyMap<number, readonly IAutoMovieMotionInterval[]> | null =
     indexGravityFlights(timed, neededBodies);
@@ -182,10 +225,13 @@ export function stretchPhases(
       beginSecond - tolerance <= end
     )
       return true;
-    for (let r: number = 0; r < fixedRates.length; ++r) {
-      const rate: IFixedRate = fixedRates[r]!;
+    const ownRates: readonly IFixedRate[] | undefined = fixedRatesByPart.get(
+      `${limit.body}\0${limit.part}`,
+    );
+    if (ownRates === undefined) return false;
+    for (let r: number = 0; r < ownRates.length; ++r) {
+      const rate: IFixedRate = ownRates[r]!;
       if (!rate.anyField && !isAcceleration) continue;
-      if (rate.body !== limit.body || rate.part !== limit.part) continue;
       if (
         !rate.unique &&
         !(
@@ -212,7 +258,7 @@ export function stretchPhases(
     limit: IAutoMovieStagingOpponentLimit,
     certain: number,
   ): void => {
-    if (!(end > start)) return;
+    if (end <= start) return;
     if (touchesGravityFlight(bodies, start, end)) return;
     if (hasFixedRate(miss, limit, start, end)) return;
     const length: number = end - start;
@@ -281,7 +327,7 @@ export function stretchPhases(
     for (let k: number = firstIdx; k <= hi; ++k) {
       const from: number = k === lo ? first : owned[k - 1]!.moment;
       const start: number = k === lo ? phaseStart : owned[k - 1]!.second;
-      if (!(start < interval.end)) break;
+      if (start >= interval.end) break;
       const to: number = k === hi ? last : owned[k]!.moment;
       const end: number = k === hi ? phaseEnd : owned[k]!.second;
       if (interval.start < end)
@@ -293,13 +339,17 @@ export function stretchPhases(
     const { of, bodies, interval, certain = 0 } = activeViolations[i]!;
     if (of.type !== "limit") continue;
     const miss: IViolationWithReads = activeViolations[i]!;
-    const isRamp: boolean = ramps.some(
-      ({ body, part, start, end, owner, axis, unique }): boolean =>
-        body === of.body && part === of.part &&
-        (unique || (miss.reads?.length === 1 && miss.reads[0]!.body === owner &&
-          miss.reads[0]!.coordinates.length === 1 && miss.reads[0]!.coordinates[0] === axis)) &&
-        start - tolerance <= interval.start && interval.end <= end + tolerance,
+    const ownRamps: readonly IStillRamp[] | undefined = rampsByPart.get(
+      `${of.body}\0${of.part}`,
     );
+    const isRamp: boolean =
+      ownRamps !== undefined &&
+      ownRamps.some(
+        ({ start, end, owner, axis, unique }): boolean =>
+          (unique || (miss.reads?.length === 1 && miss.reads[0]!.body === owner &&
+            miss.reads[0]!.coordinates.length === 1 && miss.reads[0]!.coordinates[0] === axis)) &&
+          start - tolerance <= interval.start && interval.end <= end + tolerance,
+      );
     if (isRamp) continue;
     const owned: readonly IIndexedMoment[] = resolveOwnedMoments(
       bodies,
@@ -329,7 +379,7 @@ export function stretchPhases(
         const idx: number = firstPhaseEndingAfter(activePhases, interval.start);
         for (let p: number = idx; p < activePhases.length; ++p) {
           const phase: IAutoMovieResolvedPhase = activePhases[p]!;
-          if (!(phase.interval.start < interval.end)) break;
+          if (phase.interval.start >= interval.end) break;
           visitPhase(bodies, miss, phase, owned, interval, of, certain);
         }
       }
@@ -430,7 +480,7 @@ function indexGravityFlights(
   }
   if (!hasFreeUnfixed) return null;
   const full: ITimed = timed as ITimed;
-  const flights = flightsOf(full, rootSections(full, true));
+  const flights = flightsOf(full, rootSections(full, true), neededBodies);
   if (flights.length === 0) return null;
   const grouped: Map<number, IAutoMovieMotionInterval[]> = new Map();
   for (let i: number = 0; i < flights.length; ++i) {

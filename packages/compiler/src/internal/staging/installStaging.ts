@@ -19,19 +19,21 @@ import { locateCompilation } from "../motion-archive/locateCompilation";
 import { locateReport } from "../motion-archive/locateReport";
 import { recordCompilation } from "../motion-archive/recordCompilation";
 import { recordJoin } from "../motion-archive/recordJoin";
+import { recordLocated } from "../motion-archive/recordLocated";
 import { tellBeside } from "../motion-archive/tellBeside";
+import { scopedDeclarationKey } from "../records/scopedDeclarationKey";
 import { DRAWN_READERS } from "../rig-reading/DRAWN_READERS";
-import type { IRigReader } from "../rig-reading/IRigReader";
-import { RIG_READERS } from "../rig-reading/RIG_READERS";
 import { isWornBy } from "../rig-reading/isWornBy";
-import { readFigureRig } from "../rig-reading/readFigureRig";
-import { DECLARATION_KINDS } from "../session/DECLARATION_KINDS";
+import { sessionRigReaders } from "../rig-reading/sessionRigReaders";
 import type { IServiceHost } from "../session/IServiceHost";
-import { recordStagingReport } from "../staging-compilation/recordStagingReport";
+import { WORN_RELATIONS } from "../session/WORN_RELATIONS";
+import { createPartModelDrawnReader } from "../session/part-model/createPartModelDrawnReader";
+import { projectStagingReport } from "../staging-compilation/recordStagingReport";
 import { registerPasses } from "../staging-compilation/registerPasses";
 import { registerStaging } from "../staging-compilation/registerStaging";
 import { tellWorn } from "../staging-compilation/tellWorn";
-import type { ISkinInput } from "../staging-skins/ISkinInput";
+import { withReport } from "../staging-compilation/withReport";
+import type { SkinModel } from "../staging-skins/SkinModel";
 import { recordSkins } from "../staging-skins/recordSkins";
 
 /**
@@ -42,7 +44,7 @@ import { recordSkins } from "../staging-skins/recordSkins";
  */
 export function installStaging(
   registry: IAutoMovieCompilerRegistry,
-  { database, identity }: IServiceHost,
+  { database, identity, generators, openPartModelQueries, hasModelProduct }: IServiceHost,
 ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerStaging {
   const records = AutoMovieCompilerRecording.create({ registry });
   const passes = registerPasses(records);
@@ -52,31 +54,43 @@ export function installStaging(
       rig: AutoMovieCompilerRigReading.install({
         records,
         admit: (context, rig) => passes(context).admitRig(rig.id, { rig }),
-        readers: RIG_READERS,
-        resolveReader: (target) =>
-          DECLARATION_KINDS.has(target)
-            ? undefined
-            : (readFigureRig as IRigReader),
-        drawn: DRAWN_READERS,
+        readers: sessionRigReaders(generators, () =>
+          openPartModelQueries(registry),
+        ),
+        drawn: {
+          ...DRAWN_READERS,
+          "part-model": createPartModelDrawnReader(() =>
+            openPartModelQueries(registry),
+          ),
+        },
       }),
       inspect: (context, played) =>
         tellWorn(
           played.bodies,
-          {
-            compilation: { motion: played.motion, report: undefined as never },
-            timed: played.timed,
-          },
-          isWornBy(context),
+          { motion: played.motion, timed: played.timed },
+          isWornBy(context, WORN_RELATIONS),
         ),
     },
     passes,
   );
-  const { compile: ask, report: askReport } = recordStagingReport(
-    records,
-    recordCompilation(records, compile),
-    ({ id, scope }) =>
-      JSON.stringify([...scope.map((owner) => [owner.type, owner.id]), id]),
-  );
+  const recorded = recordCompilation(records, compile);
+  const ask = (
+    context: IAutoMovieCompilerQueryContext,
+    input: ICompilationInput,
+  ) =>
+    recorded(
+      context,
+      input.demand?.report === false ? input : withReport(input),
+    );
+  const askLocated = recordLocated(records, {
+    name: "stagingCompilation.located", database, ask, locate: locateCompilation,
+  });
+  const askLocatedReport = recordLocated(records, {
+    name: "stagingCompilation.reportResult",
+    database,
+    ask: (context, input) => projectStagingReport(recorded, context, withReport(input)),
+    locate: locateReport,
+  });
   const askMotion = records.record<
     ICompilationInput,
     IAutoMovieStagedMotion,
@@ -85,8 +99,8 @@ export function installStaging(
   >({
     name: "stagingCompilation.motionResult",
     frozen: true,
-    identity: ({ id, scope }) =>
-      JSON.stringify([...scope.map((owner) => [owner.type, owner.id]), id]),
+    settled: true,
+    identity: ({ id, scope }) => scopedDeclarationKey(id, scope),
     compute(context, { id, scope, continues, demand }) {
       const found: ReturnType<typeof findStaging> = findStaging(
         context,
@@ -103,7 +117,11 @@ export function installStaging(
         : found;
     },
   });
-  const solve = recordSkins(records, askMotion);
+  const solve = recordSkins(
+    records,
+    askMotion,
+    (target) => hasModelProduct(target, "fit"),
+  );
   const join = recordJoin(records);
   return (request) => {
     const lay = ({
@@ -139,11 +157,7 @@ export function installStaging(
         ) => {
           const { input, told } = open(context, props);
           return tellBeside(
-            locateCompilation(
-              database.seen(context),
-              input,
-              ask(context, input),
-            ),
+            askLocated(context, input.demand?.report === false ? input : withReport(input)),
             told,
           );
         });
@@ -161,14 +175,7 @@ export function installStaging(
           context,
         ) => {
           const { input, told } = open(context, props);
-          return tellBeside(
-            locateReport(
-              database.seen(context),
-              input,
-              askReport(context, input),
-            ),
-            told,
-          );
+          return tellBeside(askLocatedReport(context, withReport(input)), told);
         });
       },
       prepareLoads(props) {
@@ -257,12 +264,12 @@ export function installStaging(
 /** Name a model without the places and the content of its declaration. */
 function nameModel(
   model: IAutoMovieCompilerStaging.ISkinRequest["model"],
-): ISkinInput.IModel {
+): SkinModel {
   if (typeof model === "string") return model;
   if (!("target" in model))
-    return { target: model.type, id: model.id } as ISkinInput.IModel;
+    return { target: model.type, id: model.id } as SkinModel;
   const { target, id, scope } = model;
-  return { target, id, ...(scope && { scope }) } as ISkinInput.IModel;
+  return { target, id, ...(scope && { scope }) } as SkinModel;
 }
 
 function select(

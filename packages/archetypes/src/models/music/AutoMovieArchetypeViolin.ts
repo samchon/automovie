@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
@@ -11,6 +12,7 @@ import { INSTRUMENT_BUILD_UNITS } from "../../internal/instrument-construction/I
 import type { InstrumentDimension } from "../../internal/instrument-construction/InstrumentDimension";
 import type { VIOLIN_SIZES } from "../../internal/instrument-construction/VIOLIN_SIZES";
 import { createViolinArchetype } from "../../internal/instrument-construction/createViolinArchetype";
+import { declareViolinPart } from "../../internal/string-forms/declareViolinPart";
 import { VIOLIN_BUILD } from "../../internal/stringed-instruments/VIOLIN_BUILD";
 import { VIOLIN_COLORS } from "../../internal/stringed-instruments/VIOLIN_COLORS";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
@@ -38,6 +40,35 @@ export namespace AutoMovieArchetypeViolin {
     InstrumentDimension
   > {
     return createViolinArchetype(params, seed);
+  }
+
+  /**
+   * A violin as a composable part, at the published measures of its size and {@link REFERENCE}
+   * where the author states no other.
+   *
+   * It lies as {@link create} lays it, with the places and pegs of {@link Affordance}. The
+   * reference mass holds for the full size with {@link BUILD}. Any other violin weighs by its
+   * matter unless `kg` states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareViolinPart(params, REFERENCE);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from the published measures, {@link REFERENCE} and {@link BUILD}. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass"> | "scroll", PartMeasure>>> {
+    /** Which published measures the sizes left out are taken from; `4/4` when absent. */
+    readonly size?: Size;
+
+    /** The player it is strung for; right-handed when absent. */
+    readonly handed?: "right" | "left";
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** Mass of the whole violin, kilograms. */
+    readonly kg?: number;
   }
 
   /**

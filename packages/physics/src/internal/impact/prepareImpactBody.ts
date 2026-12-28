@@ -66,17 +66,15 @@ export function prepareImpactBody(
       "State the mass of the link, or let this side go on as it was.",
     ));
   }
-  let mass: ISymmetricFactor = factorSymmetric(
+  const factored = factorSymmetric(
     composeMass(weighed.links, movements, origin),
     movements.length,
   );
   const held: Set<number> = new Set();
-  while (mass.broken >= 0) {
-    held.add(movements[mass.broken].link);
-    movements = movements.filter((_, at) => at !== mass.broken);
-    mass =
-      factorSymmetric(composeMass(weighed.links, movements, origin), movements.length);
-  }
+  for (const row of factored.dropped) held.add(movements[row]!.link);
+  if (factored.dropped.length > 0)
+    movements = factored.kept.map((row) => movements[row]!);
+  const mass: ISymmetricFactor = factored;
   if (held.size > 0)
     told.push(tellImpact(
       ["bodies", index],

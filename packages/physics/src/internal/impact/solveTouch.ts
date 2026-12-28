@@ -110,8 +110,8 @@ export function solveTouch(
     // The current push is a bracket endpoint. A root that rounds back to
     // that endpoint must not be replaced by a bisection or another doubling.
     if (next === push) return write(push, rubbed);
-    if (!(next > low &&
-      next < high))
+    const inside: boolean = next > low && next < high;
+    if (!inside)
       next = high === Infinity ? 2 * push : (low + high) / 2;
     const stepDiff: number = Math.abs(next - push);
     const settled: boolean = stepDiff <= STILL * push;

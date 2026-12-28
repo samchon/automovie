@@ -1,7 +1,6 @@
 import type { IAutoMovieRig, IAutoMovieStagingMeeting } from "@automovie/interface";
-import { AutoMoviePhysicsClearanceProof, AutoMoviePhysicsImpact } from "@automovie/physics";
 import assert from "node:assert/strict";
-import { test, vi } from "vitest";
+import { test } from "vitest";
 
 import { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import { createContext } from "../motion-measuring/createContext";
@@ -19,6 +18,7 @@ import { spanOf } from "../test/trial/spanOf";
 import { withTimed } from "../test/trial/withTimed";
 import { measureClearances } from "./measureClearances";
 import { openContext } from "./openContext";
+import { prepareMovementGround } from "./prepareMovementGround";
 import { preparePairTable } from "./preparePairTable";
 
 /** The moving link has a site on its upper face. Its other links pass well clear of the target. */
@@ -74,11 +74,13 @@ function countStrike(count: number, named: boolean, type: "solid" | "pass") {
   assert.equal(setup, 2);
   decisions = 0;
   let proven = 0;
-  const { prepare } = AutoMoviePhysicsClearanceProof;
-  const proof = vi.spyOn(AutoMoviePhysicsClearanceProof, "prepare").mockImplementation(() => {
-    const proveOver = prepare();
-    return (bodies) => {
-      const prove = proveOver(bodies);
+  // The movement brings the shapes of its pairs along, and with them the proof that counts here.
+  const ground = prepareMovementGround({ staging: observed, schedule, prepared });
+  const { pairs } = ground;
+  const shapes: typeof pairs.shapes = {
+    ...pairs.shapes,
+    proveOver: (bodies) => {
+      const prove = pairs.shapes.proveOver(bodies);
       return (asked) => {
         proven += asked.pairs.length;
         return prove({
@@ -89,26 +91,28 @@ function countStrike(count: number, named: boolean, type: "solid" | "pass") {
           },
         });
       };
-    };
-  });
-  const impact = vi.spyOn(AutoMoviePhysicsImpact, "resolve");
-  try {
-    const measured = acceptStaged(measureClearances({
-      staging: observed, schedule, pieces, prepared, moving: [{ body: 0, interval: motion.interval }], later: [], last: null,
-    }));
-    assert.equal(decisions, 2 + (type === "pass" ? 0 : named ? 1 : count + 1));
-    const candidates = decisions - setup;
-    // One continuous search must share the ends whenever it halves a span.
-    assert.equal(new Set(placed).size, placed.length);
-    if (type === "solid") assert.deepEqual(placed.slice(0, 2), [0, 1]);
-    const hits = withTimed(staging.staging, (timed) => [...strikesAt(timed).values()].flatMap((at) =>
-      acceptStaged(impactsAt(timed, pieces, at)).met));
-    assert.equal(hits.length, Number(type === "solid"));
-    return [candidates, measured.length, proven, placed.length, impact.mock.calls.length];
-  } finally {
-    impact.mockRestore();
-    proof.mockRestore();
-  }
+    },
+  };
+  const measured = acceptStaged(measureClearances({
+    staging: observed, schedule, pieces, prepared, moving: [{ body: 0, interval: motion.interval }], later: [], last: null,
+    ground: { staging: observed, schedule, open: ground.open, pairs: { ...pairs, shapes } },
+  }));
+  assert.equal(decisions, 2 + (type === "pass" ? 0 : named ? 1 : count + 1));
+  const candidates = decisions - setup;
+  // One continuous search must share the ends whenever it halves a span.
+  assert.equal(new Set(placed).size, placed.length);
+  if (type === "solid") assert.deepEqual(placed.slice(0, 2), [0, 1]);
+  // An impact takes the rebound of each of its touches once.
+  let impacts = 0;
+  const hits = withTimed(staging.staging, (timed) => [...strikesAt(timed).values()].flatMap((at) =>
+    acceptStaged(impactsAt(timed, pieces, at.map((strike) => ({
+      ...strike, response: { ...strike.response, get restitution() {
+        ++impacts;
+        return strike.response.restitution;
+      } },
+    })))).met));
+  assert.equal(hits.length, Number(type === "solid"));
+  return [candidates, measured.length, proven, placed.length, impacts];
 }
 
 test("a named strike proves only the pair within reach, whether four or eight links pass by", (): void => {

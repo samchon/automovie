@@ -2,13 +2,14 @@ import type { IAutoMovieInstantReference, IAutoMovieStagingCycle, IAutoMovieStag
 import assert from "node:assert/strict";
 
 import { numberOf } from "./numberOf";
+import { scopesOfName } from "./scopesOfName";
 
 /**
  * The second of each moment of a declared act, counted from its begin, as its own statements give
  * them: every wanted time is met, and nothing else moves a moment.
  *
  * @param within Path of the group of the act in which the moments are named. The act itself when absent.
- * @returns Reads the moment that a reference names there, or that has an id there.
+ * @returns Reads the moment that a reference names there, or that has an id among the names of that group.
  */
 export function secondsOf(act: IAutoMovieStagingGroup, within?: string): (moment: string | IAutoMovieInstantReference) => number {
   const scopes = (within?.split("/") ?? []).reduce<readonly IAutoMovieStagingGroup[]>((around, id) => {
@@ -16,7 +17,8 @@ export function secondsOf(act: IAutoMovieStagingGroup, within?: string): (moment
     assert.ok(inner?.type === "group", `no group ${id}`);
     return [inner, ...around];
   }, [act]);
-  return (moment) => locate(typeof moment === "string" ? { type: "instant", id: moment } : moment, scopes, act);
+  const label: string | undefined = scopes[0]!.label;
+  return (moment) => locate(typeof moment === "string" ? { type: "instant", id: label === undefined ? moment : `@${label}/${moment}` } : moment, scopes, act);
 }
 
 /**
@@ -64,16 +66,17 @@ interface IPass {
 
 /** The second of a moment that a member of a cycle declares, in one pass counted from 0. */
 function passed(id: string, pass: number, scopes: readonly IAutoMovieStagingGroup[], act: IAutoMovieStagingGroup): number {
-  for (const [depth, scope] of scopes.entries())
+  const { scopes: alike, path: [name] } = scopesOfName(id, scopes);
+  for (const scope of alike)
     for (const cycle of scope.statements) {
       if (cycle.type !== "cycle") continue;
       for (const { phase, statements: own } of cycle.members) {
-        const moment = own.find((one) => one.id === id);
+        const moment = own.find((one) => one.id === name);
         if (moment?.type !== "instant") continue;
-        const around = scopes.slice(depth);
+        const around = scopes.slice(scopes.indexOf(scope));
         const begin: number = locate(cycle.from, around, act) + (pass + phase) * periodOf(cycle);
         // Its moments stand in a scope of their own, one further in than the cycle.
-        const inner: IAutoMovieStagingGroup = { ...scope, id: cycle.id, statements: own };
+        const inner: IAutoMovieStagingGroup = { type: "group", id: cycle.id, statements: own, ...(cycle.label === undefined ? {} : { label: cycle.label }) };
         return earliest(moment, [inner, ...around], act, { cycle, begin, end: begin + periodOf(cycle) });
       }
     }
@@ -86,13 +89,11 @@ function periodOf({ period }: IAutoMovieStagingCycle): number {
 }
 
 function find(id: string, scopes: readonly IAutoMovieStagingGroup[]): { readonly statement: IAutoMovieStagingStatement; readonly around: readonly IAutoMovieStagingGroup[] } {
-  const steps: readonly string[] = id.split("/");
-  const out: number = steps.findIndex((step) => step !== "..");
-  let around: readonly IAutoMovieStagingGroup[] = scopes.slice(out);
-  const [first, ...others] = steps.slice(out);
+  const { scopes: alike, path: [first, ...others] } = scopesOfName(id, scopes);
   // A name is that of the nearest scope that has it.
-  around = around.slice(around.findIndex(({ statements }) => statements.some((one) => one.id === first)));
-  let statement: IAutoMovieStagingStatement | undefined = around[0]?.statements.find((one) => one.id === first);
+  const own: IAutoMovieStagingGroup | undefined = alike.find(({ statements }) => statements.some((one) => one.id === first));
+  let around: readonly IAutoMovieStagingGroup[] = own === undefined ? [] : scopes.slice(scopes.indexOf(own));
+  let statement: IAutoMovieStagingStatement | undefined = own?.statements.find((one) => one.id === first);
   for (const step of others) {
     assert.ok(statement?.type === "group", `no group before ${step} of ${id}`);
     around = [statement, ...around];

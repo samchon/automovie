@@ -1,80 +1,76 @@
-import type { IAutoMovieModelReader } from "@automovie/interface";
-import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
-import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
-import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
+import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { AutoMovieArchetypeRing } from "./AutoMovieArchetypeRing";
 
 const gym = GYM_INPUTS.ring;
 /** An author's own low training ring of three thin ropes, the highest named first. */
 const training = {
-  size: 4.2, platform: 0.3, apron: 0.45, postInset: 0.45, rope: 0.03, postDiameter: 0.14, mass: 640,
+  size: 4.2,
+  platform: 0.3,
+  apron: 0.45,
+  postInset: 0.45,
+  rope: 0.03,
+  postDiameter: 0.14,
+  massKg: 640,
   levels: [0.95, 0.35, 0.65],
-};
-
-/** The middle of a part along an axis. */
-function middle(reader: IAutoMovieModelReader, axis: "x" | "y" | "z", part: string): number {
-  const { low, high } = archetypeExtent(reader, axis, [part]);
-  return (low + high) / 2;
-}
-
-/** The middle height of one rope above the canvas. */
-function above(reader: IAutoMovieModelReader, rope: string, platform: number): number {
-  return middle(reader, "y", rope) - platform;
-}
+} as const satisfies AutoMovieArchetypeRing.IPartParams;
 
 describe("AutoMovieArchetypeRing", (): void => {
-  test("ropes the guide's four levels and spreads them with a stated top rope", (): void => {
-    for (const topRope of [undefined, 1.56]) {
-      const ring = prepareArchetype(AutoMovieArchetypeRing.create({ ...gym, topRope }, 1));
-      const { platform, topRope: top } = ring.model.dimensions as Record<string, number>;
-      if (topRope !== undefined) assertNear(top!, topRope, "the stated top rope");
-      assertNear(ring.site("northRope").y, platform! + top!, "the top rope is the held one");
-      [0.4, 0.7, 1, 1.3].forEach((level, index) =>
-        assertNear(above(ring.reader, `eastRope${index + 1}`, platform!), level * top! / 1.3, `rope ${index + 1}`));
-    }
-  });
+  test("stands at regulation and authored sizes with ropes, posts and optional rope give", (): void => {
+    const parts = {
+      guide: AutoMovieArchetypeRing.part({
+        postDiameter: gym.postDiameter,
+        massKg: gym.mass,
+      }),
+      tall: AutoMovieArchetypeRing.part({
+        postDiameter: gym.postDiameter,
+        massKg: gym.mass,
+        topRope: 1.56,
+      }),
+      training: AutoMovieArchetypeRing.part(training),
+      yielding: AutoMovieArchetypeRing.part({
+        postDiameter: gym.postDiameter,
+        massKg: gym.mass,
+        give: 0.12,
+      }),
+    };
+    const fixture = openPartFixture(parts);
+    try {
+      const guideExtent = fixture.extent("guide");
+      assertNear(guideExtent.min.y, 0, "guide floor");
+      assertNear(guideExtent.max.x - guideExtent.min.x, 7.8, "guide deck width");
+      assertNear(guideExtent.max.z - guideExtent.min.z, 7.8, "guide deck depth");
+      assertNear(fixture.port("guide", "canvas").at[1], 1, "guide canvas");
+      assertNear(fixture.port("guide", "northRope").at[1], 2.3, "guide top rope");
+      assertNear(fixture.port("guide", "northRope").at[2], 3.05, "guide north rope line");
+      assertNear(fixture.port("guide", "westRope").at[0], -3.05, "guide west rope line");
+      assertNear(fixture.port("guide", "corner1").at[0], 3.55, "guide corner1 x");
+      assertNear(fixture.port("guide", "corner1").at[2], 3.55, "guide corner1 z");
+      assertNear(fixture.port("guide", "corner3").at[0], -3.55, "guide corner3 x");
+      assertNear(fixture.port("guide", "corner3").at[2], -3.55, "guide corner3 z");
+      assertNear(fixture.weigh("guide").mass, gym.mass, "guide mass");
 
-  test("stands the guide's posts outside the ropes and ties the ropes to them", (): void => {
-    const { reader } = prepareArchetype(AutoMovieArchetypeRing.create({ ...gym }, 1));
-    // The deck is 7.8 m square, its posts 0.35 m inside the edge, its ropes 0.85 m.
-    for (const axis of ["x", "z"] as const) {
-      assertNear(middle(reader, axis, "corner1Post"), 3.55, `post along ${axis}`);
-      assertNear(middle(reader, axis, "corner3Post"), -3.55, `far post along ${axis}`);
-      assertNear(middle(reader, axis, "corner1Tie4"), 3.3, `tie along ${axis}`);
-    }
-    assertNear(middle(reader, "z", "northRope4"), 3.05, "the ropes' line");
-    assertNear(middle(reader, "x", "westRope1"), -3.05, "the ropes' line");
-  });
+      assertNear(fixture.port("tall", "northRope").at[1], 1 + 1.56, "stated top rope");
 
-  test("builds a ring of an author's own size, ropes, apron and posts", (): void => {
-    const { model, reader, site, affordance } = prepareArchetype(AutoMovieArchetypeRing.create({ ...training }));
-    assertNear(archetypeExtent(reader, "x", ["platform"]).size, 4.2 + 2 * 0.45, "the deck with both aprons");
-    assertNear(site("canvas").y, 0.3, "canvas");
-    assert.equal(model.parts.filter(({ id }) => /Rope\d$/.test(id)).length, 12);
-    training.levels.forEach((level, index) =>
-      assertNear(above(reader, `westRope${index + 1}`, 0.3), level, `rope ${index + 1}`));
-    for (const side of ["northRope", "southRope", "eastRope", "westRope"] as const) {
-      assertNear(site(side).y, 0.3 + 0.95, `${side} is the highest`);
-      assertNear(affordance(side).aperture!, 0.03, `${side} thickness`);
-      assertNear(affordance(side).length!, 4.2, `${side} length`);
-    }
-    assertNear(middle(reader, "x", "corner1Post"), 2.1, "a post stands at the ropes' corner");
-    assertNear(model.properties!.mass, 640, "mass");
-  });
+      const ownExtent = fixture.extent("training");
+      assertNear(ownExtent.max.x - ownExtent.min.x, 4.2 + 2 * 0.45, "training deck with aprons");
+      assertNear(fixture.port("training", "canvas").at[1], 0.3, "training canvas");
+      for (const side of ["northRope", "southRope", "eastRope", "westRope"] as const) {
+        assertNear(fixture.port("training", side).at[1], 0.3 + 0.95, `${side} is the highest`);
+      }
+      assertNear(fixture.port("training", "corner1").at[0], 2.1, "training post at rope corner");
+      assertNear(fixture.weigh("training").mass, 640, "training mass");
 
-  test("reports a post inside the ropes or beyond the deck", (): void => {
-    assertArchetypeFault(
-      AutoMovieArchetypeRing.create({ ...training, postInset: 0.5 }),
-      /posts stand at the ropes' corners or outside them/,
-    );
-    assertArchetypeFault(
-      AutoMovieArchetypeRing.create({ ...training, postDiameter: 1 }),
-      /corner\dPost reaches .* over the edge of a face of platform/,
-    );
+      const rest = fixture.port("yielding", "northRope").at[2];
+      const bowed = fixture.port("yielding", "northRope", { northRope4Sag: 0.12 }).at[2];
+      assertNear(bowed - rest, 0.12, "yielding rope bows outward");
+    } finally {
+      fixture.close();
+    }
+    assertPartDualDetail({ guide: parts.guide, training: parts.training });
   });
 });

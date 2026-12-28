@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { HORSE_COLORS } from "../../../internal/quadruped-anatomy/HORSE_COLORS";
@@ -12,6 +13,8 @@ import { createEquidArchetype } from "../../../internal/tack/createEquidArchetyp
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeQuadrupedBody } from "../domestic/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedLead } from "../domestic/AutoMovieArchetypeQuadrupedLead";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declareEquidPart } from "../../../internal/animal-parts/declareEquidPart";
 
 /** Equids face +Z with their left on +X. Lengths are metres and masses kilograms. */
 export namespace AutoMovieArchetypeEquid {
@@ -559,4 +562,34 @@ export namespace AutoMovieArchetypeEquid {
    * https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6933663/fullTextXML).
    */
   export const JENSEN: Readonly<IMeans> = HORSE_JENSEN_MEANS;
+
+  /** What an author may state of an equid that is one part. */
+  export interface IPartParams
+    extends AutoMovieArchetypeQuadrupedBody.IAnimalPartParams {
+    /** This animal's own proportions, each over the horse's. */
+    readonly body?: Readonly<Partial<IBody["body"]>>;
+
+    /** Metres; their share of the height in `body` when absent. */
+    readonly earLength?: PartMeasure;
+
+    /** Where another equid aims at the body, over {@link AIMS}. */
+    readonly aims?: Readonly<Partial<IAims>>;
+
+    /** A nursing mare's udder: its share along the trunk and its drop under it in metres. */
+    readonly udder?: Readonly<NonNullable<IBody["udder"]>>;
+  }
+
+  /**
+   * Declare an equid as one part that stands on its `base`, a warmblood where its author
+   * states nothing else.
+   *
+   * Its controls and sites have the ids of {@link Affordance}, with those of the tack it wears.
+   * A bone that also turns aside or about itself has the controls `<bone>Abduction` and
+   * `<bone>Twist` beside its own. The tack is drawn on the body and only a saddle and the pads
+   * of a pack weigh. A part has no rope, so the reins and the lead are their held runs and
+   * their rings, and what lies between is staged.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareEquidPart(params);
+  }
 }

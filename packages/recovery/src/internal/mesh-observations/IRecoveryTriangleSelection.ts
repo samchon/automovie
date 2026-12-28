@@ -3,7 +3,7 @@ import type {
   IAutoMovieRecoveryInput,
   IAutoMovieRecoverySlabObservation,
   IAutoMovieRecoverySourceLineage,
-} from "@automovie/interface";
+} from "../contracts";
 
 /** The usable triangles of a source mesh and their numbers in the source. */
 export interface IRecoveryTriangleSelection {

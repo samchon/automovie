@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelLine,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -12,6 +13,7 @@ import { CLINICAL_COLORS } from "../../../internal/clinical-medical/CLINICAL_COL
 import { CLINICAL_UNITS } from "../../../internal/clinical-medical/CLINICAL_UNITS";
 import { clinicalDress } from "../../../internal/clinical-medical/clinicalDress";
 import { createClinicalMedicalArchetype } from "../../../internal/clinical-medical/createClinicalMedicalArchetype";
+import { declareClinicalMedicalPart } from "../../../internal/clinical-medical/declareClinicalMedicalPart";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
@@ -625,4 +627,54 @@ export namespace AutoMovieArchetypeClinicalMedical {
       stretcher: true,
     }),
   } as const;
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Shared part inputs for clinical and first-aid equipment. */
+  export interface IPartShared
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** Mass of the equipment, kilograms. */
+    readonly kg?: number;
+  }
+
+  /** Part inputs for any clinical medical kind. */
+  export type IPartParams =
+    | (IPartShared & {
+        readonly kind?: "stethoscope";
+        readonly build?: Partial<IStethoscopeBuild>;
+        readonly colors?: Readonly<Partial<IColors["stethoscope"]>>;
+        readonly tube?: IAutoMovieModelLine.IMatter;
+      })
+    | (IPartShared & {
+        readonly kind: "syringe";
+        readonly build?: Partial<ISyringeBuild>;
+        readonly colors?: Readonly<Partial<IColors["syringe"]>>;
+      })
+    | (IPartShared & {
+        readonly kind: "needleCap";
+        readonly build?: Partial<INeedleCapBuild>;
+        readonly colors?: Readonly<Partial<IColors["needleCap"]>>;
+      })
+    | (IPartShared & {
+        readonly kind: "medicalThermometer";
+        readonly build?: Partial<IThermometerBuild>;
+        readonly colors?: Readonly<Partial<IColors["medicalThermometer"]>>;
+      })
+    | (IPartShared & {
+        readonly kind: "bandageRoll";
+        readonly build?: Partial<IBandageBuild>;
+        readonly colors?: Readonly<Partial<IColors["bandageRoll"]>>;
+      })
+    | (IPartShared & {
+        readonly kind: "stretcher";
+        readonly build?: Partial<IStretcherBuild>;
+        readonly colors?: Readonly<Partial<IColors["stretcher"]>>;
+        readonly sag?: number;
+      });
+
+  /** Declare clinical or first-aid equipment as a composable part. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareClinicalMedicalPart(params, REFERENCE);
+  }
 }

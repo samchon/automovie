@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryMapPose } from "@automovie/interface";
+import type { IAutoMovieRecoveryMapPose } from "../contracts";
 
 /** Test the exact fixed first-camera gauge. */
 export function isRecoveryMapIdentityGauge(

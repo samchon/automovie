@@ -5,6 +5,7 @@ import type { ISpan } from "./ISpan";
 import { MORE_COMPONENTS } from "./MORE_COMPONENTS";
 import { SCALED_COMPONENT_OFFSET } from "./SCALED_COMPONENT_OFFSET";
 import { UNSCALED_COMPONENT_OFFSET } from "./UNSCALED_COMPONENT_OFFSET";
+import { USE_MY_METRICS } from "./USE_MY_METRICS";
 import { WE_HAVE_AN_X_AND_Y_SCALE } from "./WE_HAVE_AN_X_AND_Y_SCALE";
 import { WE_HAVE_A_SCALE } from "./WE_HAVE_A_SCALE";
 import { WE_HAVE_A_TWO_BY_TWO } from "./WE_HAVE_A_TWO_BY_TWO";
@@ -52,6 +53,7 @@ export function components(span: ISpan, offset: number): IGlyphComponent[] {
       (flags & UNSCALED_COMPONENT_OFFSET) === 0;
     list.push({
       glyph,
+      metrics: (flags & USE_MY_METRICS) !== 0,
       matrix: [a, b, c, d],
       place: !offsets
         ? { type: "points", base: first, own: second }

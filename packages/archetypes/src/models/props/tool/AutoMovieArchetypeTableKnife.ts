@@ -1,6 +1,9 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -14,6 +17,7 @@ import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/I
 import { TABLE_KNIFE_COLORS } from "../../../internal/hand-tool-geometry/TABLE_KNIFE_COLORS";
 import { createTableKnifeArchetype } from "../../../internal/hand-tool-geometry/createTableKnifeArchetype";
 import { detailTableKnife } from "../../../internal/hand-tool-geometry/detailTableKnife";
+import { declareTableKnifePart } from "../../../internal/tool-parts/declareTableKnifePart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
@@ -103,4 +107,38 @@ export namespace AutoMovieArchetypeTableKnife {
   export const REFERENCE: Readonly<Record<"gripDiameter", number>> = {
     gripDiameter: 0.0095,
   };
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Model, sizes, handle and mass of a table knife. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** The recorded knife that gives the sizes its author leaves out; `eichenlaub` when absent. */
+    readonly model?: Model;
+
+    /**
+     * A handle in place of its own. Its port `base` meets the foot of the blade with `+Y`
+     * down to the butt, and it has the site `grip`.
+     */
+    readonly handle?: IAutoMoviePart | IAutoMoviePartUse;
+
+    /**
+     * Mass of the whole knife, kilograms. When absent, a recorded knife has its mass of
+     * {@link MODELS} and any other one weighs by its steel.
+     */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare a table knife standing on its butt with its edge toward `+Z`.
+   *
+   * Its port `base` is at the origin. It has the sites `face`, `grip` and `tip`, as
+   * {@link Affordance} describes them.
+   *
+   * @param params What differs from the recorded knife.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareTableKnifePart(params, MODELS, REFERENCE);
+  }
 }

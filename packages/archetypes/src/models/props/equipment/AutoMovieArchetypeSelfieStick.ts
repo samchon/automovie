@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSheet,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -12,6 +13,7 @@ import { SELFIE_COLORS } from "../../../internal/selfie-stick/SELFIE_COLORS";
 import { SELFIE_STICK_DRESS } from "../../../internal/selfie-stick/SELFIE_STICK_DRESS";
 import { SELFIE_UNITS } from "../../../internal/selfie-stick/SELFIE_UNITS";
 import { createSelfieStickArchetype } from "../../../internal/selfie-stick/createSelfieStickArchetype";
+import { declareSelfieStickPart } from "../../../internal/stand-forms/declareSelfieStickPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a telescoping handheld phone mount. */
@@ -37,6 +39,36 @@ export namespace AutoMovieArchetypeSelfieStick {
       SELFIE_STICK_DRESS,
       () => SPRUNG_CLAMP_DRAWINGS,
     );
+  }
+
+  /**
+   * A selfie stick as a composable part, at the sizes of {@link REFERENCE} where the author
+   * states no other.
+   *
+   * It stands as {@link create} stands it, and its places have the names of
+   * {@link Affordance}. The strap is a stiff ring. The reference mass holds for the reference
+   * sizes, and any other stick weighs by its matter unless `kg` states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareSelfieStickPart(params, REFERENCE);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from {@link REFERENCE}. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /**
+     * How many tubes slide in one another, the fast one counted; `7` when absent.
+     *
+     * @type uint32
+     * @minimum 2
+     */
+    readonly tubes?: number;
+
+    /** Mass of the whole stick, kilograms. */
+    readonly kg?: number;
   }
 
   /**

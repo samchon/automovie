@@ -92,6 +92,7 @@ export function bindModel(
   type Indices = NonNullable<IModelInput["indices"]>;
   let unresolved: boolean = false;
   let unweighed: boolean = false;
+  let drawCauseBySegment: Map<string | number, ModelIssues["errors"][number]> | undefined;
   /** The value of each record in this declaration, by the table that read it. */
   const evaluated: Map<object, Map<IModelField, unknown>> = new Map();
   // Remember the search, including nearer misses, for this binding alone.
@@ -180,7 +181,9 @@ export function bindModel(
     id: member.id,
     name: member.field("name")!.value,
     family: member.field("draw")!.value.family,
-    stands: member.field("stands")?.value ?? false,
+    stands: detachModelData<IModelInput["stands"]>(
+      member.field("stands")?.value ?? false,
+    ),
     materials: detachModelData<IModelInput["materials"]>(
       member.field("materials")?.value ?? [],
     ),
@@ -288,9 +291,15 @@ export function bindModel(
 
   /** The finding of the draw that explains why a size or a choice has no value. */
   function causes(name: string): Pick<ModelIssues["errors"][number], "causes"> {
-    const cause = issues.errors.find(
-      ({ producer, segments }) => producer === "model.draw" && segments.includes(name),
-    );
+    if (!drawCauseBySegment) {
+      drawCauseBySegment = new Map();
+      for (const entry of issues.errors) {
+        if (entry.producer !== "model.draw") continue;
+        for (const seg of entry.segments)
+          if (!drawCauseBySegment.has(seg)) drawCauseBySegment.set(seg, entry);
+      }
+    }
+    const cause = drawCauseBySegment.get(name);
     return cause ? { causes: [cause] } : {};
   }
 
@@ -404,9 +413,13 @@ export function bindModel(
   function expression(node: object): node is IAutoMovieCompilerQueryContext.IData<
     Exclude<IAutoMovieModelDeclaration.IExpression<string>, number>
   > {
-    return ("dimension" in node && typeof node.dimension === "string" &&
-      Object.keys(node).every((key: string): boolean => key === "dimension" || key === "model")) ||
-      ("operator" in node && "left" in node && "right" in node) ||
+    if ("dimension" in node && typeof node.dimension === "string") {
+      for (const key in node)
+        if (Object.hasOwn(node, key) && key !== "dimension" && key !== "model")
+          return false;
+      return true;
+    }
+    return ("operator" in node && "left" in node && "right" in node) ||
       ("function" in node && "of" in node);
   }
 

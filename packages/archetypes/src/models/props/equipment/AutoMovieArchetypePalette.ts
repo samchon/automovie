@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSheet,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -10,6 +11,7 @@ import { PALETTE_FORMS } from "../../../internal/handheld-accessories/PALETTE_FO
 import { PALETTE_KINDS } from "../../../internal/handheld-accessories/PALETTE_KINDS";
 import { createPaletteArchetype } from "../../../internal/handheld-accessories/createPaletteArchetype";
 import { drawPaletteBoard } from "../../../internal/handheld-accessories/drawPaletteBoard";
+import { declarePalettePart } from "../../../internal/table-prop-parts/declarePalettePart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A flat board held by one edge, on the thumb through a hole or pinched. */
@@ -145,4 +147,35 @@ export namespace AutoMovieArchetypePalette {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What a palette, cloth or ribbon board is made of as a part. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** Which kind; `palette` when absent. */
+    readonly kind?: Kind;
+
+    /** What differs from {@link FORMS}. */
+    readonly form?: Readonly<Partial<IForm>>;
+
+    /** Color override as `#rrggbb`. */
+    readonly color?: string;
+
+    /** Measured cloth properties for a board without a hole. */
+    readonly sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+
+    /** Mass of the board, kilograms. */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare a flat painter's palette, cloth or ribbon centred on the origin with `grip` and `face`.
+   *
+   * @param params The kind and what differs from its reference sizes.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declarePalettePart(params);
+  }
 }

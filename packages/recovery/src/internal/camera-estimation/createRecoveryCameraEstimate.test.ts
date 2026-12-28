@@ -7,7 +7,7 @@ import type {
   IAutoMovieRecoveryCameraPairInput,
   IAutoMovieRecoveryImageFeaturesMatching,
   IAutoMovieRecoveryMapPose,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { recoveryCancellation } from "../cancellation/recoveryCancellation";
 import { createRecoveryMapNumericalFixture } from "../test/recovery/createRecoveryMapNumericalFixture";

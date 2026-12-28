@@ -49,4 +49,29 @@ describe("read", () => {
     assert.deepEqual(read(path, 3, true), [40, 92, 172, 246]);
     assert.deepEqual(read(path, 4, true), [132, 92, 0, 0]);
   });
+
+  test("reads exact endpoint knots without binary search when third derivative is omitted (NM69.6)", () => {
+    const n: number = 256;
+    const xsRaw: number[] = Array.from({ length: n + 1 }, (_: unknown, i: number) => i);
+    let xsReads: number = 0;
+    const xs = new Proxy(xsRaw, {
+      get(target, prop, receiver) {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) xsReads += 1;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const big: IAutoMovieViewHermite.ICurve = {
+      xs,
+      ys: xsRaw.slice(),
+      first: new Array<number>(n + 1).fill(1),
+      second: new Array<number>(n + 1).fill(0),
+      coefficients: Array.from({ length: n }, () => [1, 0, 0, 0, 0]),
+    };
+    assert.deepEqual(read(big, 0), [0, 1, 0]);
+    assert.deepEqual(read(big, n), [n, 1, 0]);
+    assert.ok(
+      xsReads <= 6,
+      `expected <= 6 xs reads for both endpoints without locateSpan, got ${xsReads}`,
+    );
+  });
 });

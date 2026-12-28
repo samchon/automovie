@@ -3,7 +3,6 @@ import type { AutoMovieBodySide, IAutoMovieFrameReference } from "@automovie/int
 
 import { ZERO } from "../../../internal/statement/ZERO";
 import { shifted } from "../../../internal/statement/shifted";
-import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
@@ -25,6 +24,7 @@ import { footing } from "./footing";
 import { legSeen } from "./legSeen";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
+import { partModel } from "./partModel";
 import { satCase } from "./satCase";
 import { setCase } from "./setCase";
 import { tilted } from "../../../internal/whole-body/tilted";
@@ -72,14 +72,14 @@ const BOUGH: number = 0.07;
 
 const PIPE: IRim = {
   on: onPart("rim", "bar"), radius: TUBE, hands: onSides.round(TUBE),
-  thing: () => placeModel({ declaration: AutoMovieArchetypePullUpBar.create({ location: here(), id: "rim", kind: "gym", height: HIGH - TUBE, length: 1.15, diameter: 2 * TUBE, upright: 0.03, mass: 27.5 }), at: { x: 0, y: 0, z: AHEAD }, fixed: true }),
+  thing: () => placeModel({ declaration: partModel("rim", AutoMovieArchetypePullUpBar.part({ kind: "gym", height: HIGH - TUBE, length: 1.15, diameter: 2 * TUBE, upright: 0.03, massKg: 27.5 })), at: { x: 0, y: 0, z: AHEAD }, fixed: true }),
 };
 
 /** The lowest branch of a tree that stands to the right, across the body. */
 const BRANCH: IRim = {
   on: onPart("rim", "branch1"), radius: BOUGH, hands: onSides({ fingers: FINGERS.rounded }),
   thing: () => placeModel({
-    declaration: AutoMovieArchetypeTree.create({ location: here(), id: "rim", kind: "whiteOak", dbh: 0.6, branches: 2, branchHeight: HIGH - BOUGH, branchGap: 0.75, branchLength: 2, branchDiameter: 2 * BOUGH, divergence: 137.5, seatOut: 0.45, rupture: 57e6 }, 1),
+    declaration: partModel("rim", AutoMovieArchetypeTree.part({ kind: "whiteOak", dbh: 0.6, branches: 2, branchHeight: HIGH - BOUGH, branchGap: 0.75, branchLength: 2, branchDiameter: 2 * BOUGH, divergence: 137.5, seatOut: 0.45 })),
     at: { x: -1.3, y: 0, z: AHEAD }, facing: 90, fixed: true,
   }),
 };
@@ -161,7 +161,7 @@ function climbsOver(name: string, lead: AutoMovieBodySide, crouches: boolean): I
   const steps = (side: AutoMovieBodySide, from: string, sets: string): IContact => tumbleWay.sole(side, { x: -0.14 * outOf(side), z: -0.28 }, 180, { from, to: null, sets }, onPart("landing", "top"));
   return setCase(name, {
     beside: () => [
-      PIPE.thing(), placeModel({ declaration: AutoMovieArchetypeWall.create({ location: here(), id: "landing", kind: "low", height: SLAB.thick, length: 2, thickness: SLAB.deep, mass: 1150 }), at: { x: 0, y: top - SLAB.thick, z: AHEAD + SLAB.gap + SLAB.deep / 2 }, facing: 180, fixed: true }),
+      PIPE.thing(), placeModel({ declaration: partModel("landing", AutoMovieArchetypeWall.part({ kind: "low", height: SLAB.thick, length: 2, thickness: SLAB.deep, mass: 1150 })), at: { x: 0, y: top - SLAB.thick, z: AHEAD + SLAB.gap + SLAB.deep / 2 }, facing: 180, fixed: true }),
     ],
     balanced: [...BALANCED, { bodies: ["a"], from: "risen", to: null }],
     positions: [
@@ -188,7 +188,7 @@ function scrambles(name: string, knee: AutoMovieBodySide): IStagedCase {
   const over = { y: height, z: away } as const;
   const low: setCase.IPose = { over, hips: limbs.metres({ y: -0.46, z: 0.14 }), chest: limbs.metres({ z: 0.32 }), arms: HANGING, hands: onSides.FREE };
   return setCase(name, {
-    beside: () => [placeModel({ declaration: AutoMovieArchetypeWall.create({ location: here(), id: "ledge", kind: "low", height, length: 1.4, thickness: deep, mass: 1600 }), at: { x: 0, y: 0, z: away + deep / 2 }, facing: 180, fixed: true })],
+    beside: () => [placeModel({ declaration: partModel("ledge", AutoMovieArchetypeWall.part({ kind: "low", height, length: 1.4, thickness: deep, mass: 1600 })), at: { x: 0, y: 0, z: away + deep / 2 }, facing: 180, fixed: true })],
     positions: [
       { hips: limbs.metres({ y: -0.12, z: 0.1 }), chest: limbs.metres({ z: 0.42 }), arms: HANGING, hands: onSides.FREE, name: "palms", arrives: 0.7 }, { hips: limbs.metres({ x: 0.05 * outOf(other), y: -0.02, z: 0.2 }), chest: limbs.metres({ z: 0.52 }), arms: HANGING, hands: onSides.FREE, name: "lifts", arrives: 0.4, feet: [floorWay.raised(`${knee}LowerLeg`, { y: height + 0.13, z: away - 0.02 })] },
       { over, hips: limbs.metres({ y: -0.52, z: 0.02 }), chest: limbs.metres({ z: 0.3 }), arms: HANGING, hands: onSides.FREE, name: "knee", arrives: 0.4 }, { over, hips: limbs.metres({ y: -0.5, z: 0.05 }), chest: limbs.metres({ z: 0.32 }), arms: HANGING, hands: onSides.FREE, name: "swings", arrives: 0.4, feet: [raised(other)] }, { over, hips: limbs.metres({ y: -0.48, z: 0.1 }), chest: limbs.metres({ z: 0.32 }), arms: HANGING, hands: onSides.FREE, name: "step", arrives: 0.35 },
@@ -217,7 +217,7 @@ function slidesOff(): IStagedCase {
   // The hips were over the wall by less than they stand over the ground.
   const upright: setCase.IPose = { over: { y: -height, z: feet - seat }, hips: limbs.metres({ y: limbs.HIPS - 0.11, z: -0.03 }), arms: HANGING };
   return satCase("climb-slide-off", { on: { x: 0, y: height, z: seat }, sole: height - 0.45, ahead: 0 }, {
-    beside: () => [placeModel({ declaration: AutoMovieArchetypeWall.create({ location: here(), id: "ledge", kind: "low", height, length: 1.4, thickness: deep, mass: 1200 }), at: { x: 0, y: 0, z: -back - deep / 2 }, fixed: true })],
+    beside: () => [placeModel({ declaration: partModel("ledge", AutoMovieArchetypeWall.part({ kind: "low", height, length: 1.4, thickness: deep, mass: 1200 })), at: { x: 0, y: 0, z: -back - deep / 2 }, fixed: true })],
     positions: [
       { hips: {}, chest: { z: 0.08 }, arms: HANGING, hands: onSides.FREE, name: "braced", arrives: 0.5 }, { hips: { y: -0.01, z: inset - 0.02 }, chest: { z: inset + 0.1 }, arms: HANGING, hands: onSides.FREE, name: "slides", arrives: 0.5 },
       { hips: { y: -0.02, z: inset + 0.14 }, chest: { z: inset + 0.3 }, arms: HANGING, hands: onSides.FREE, name: "lands", arrives: 0.3 }, { ...upright, name: "stood", arrives: 0.7 }, { ...upright, name: "kept", arrives: 0.3 },

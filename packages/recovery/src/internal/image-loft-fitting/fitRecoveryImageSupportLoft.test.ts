@@ -5,7 +5,7 @@ import type {
   IAutoMovieRecoveryResult,
   IAutoMovieRecoverySupportFit,
   IAutoMovieRecoverySupportFitPolicy,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { recoveryReasons } from "../test/recoveryReasons";
 import { fitRecoveryImageSupportLoft } from "./fitRecoveryImageSupportLoft";

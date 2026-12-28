@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import type { IPhotoRow } from "./IPhotoRow";
 import type { IPhotoSolution } from "./IPhotoSolution";
 
@@ -87,7 +86,7 @@ export function solvePhotoMeasure(
       }),
       lengths.map((length: number, i: number): number => length - AutoMovieGeometryMath.pow(predicted[i]!, 1 / power)),
     );
-    const step: number = recoveryNorm(solved.solution);
+    const step: number = AutoMovieGeometryMath.norm(solved.solution);
     if (step >= last) break;
     powers =
       powers.map((value: number, k: number): number => value + solved.solution[k]!);
@@ -106,7 +105,7 @@ export function solvePhotoMeasure(
     : AutoMovieGeometryMath.pow(powers[axis]!, 1 / power - 1) / power;
   return {
     value: value * size,
-    amplification: slope * recoveryNorm(solved.basis.map((
+    amplification: slope * AutoMovieGeometryMath.norm(solved.basis.map((
       { vector, singular },
     ): number => vector[axis]! / singular)),
     readings: shown.map(

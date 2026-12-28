@@ -5,7 +5,9 @@ import type {
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
   IAutoMovieStagingGroup,
+  IAutoMovieStagingNumber,
   IAutoMovieStagingPace,
+  IAutoMovieStagingScalar,
   IAutoMovieStagingTolerance,
   IAutoMovieStagingValue,
   IAutoMovieVector3,
@@ -15,13 +17,12 @@ import { AHEAD } from "../../internal/statement/AHEAD";
 import { ORIGIN } from "../../internal/statement/ORIGIN";
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
 import { UP } from "../../internal/statement/UP";
-import { act } from "../../internal/statement/act";
 import { after } from "../../internal/statement/after";
-import { at } from "../../internal/statement/at";
 import { during } from "../../internal/statement/during";
+import { follows } from "../../internal/statement/follows";
 import { held } from "../../internal/statement/held";
 import { joined } from "../../internal/statement/joined";
-import { lasts } from "../../internal/statement/lasts";
+import { labelled } from "../../internal/statement/labelled";
 import { leaning } from "../../internal/statement/leaning";
 import { shifted } from "../../internal/statement/shifted";
 import { stated } from "../../internal/statement/stated";
@@ -30,6 +31,8 @@ import type { AutoMovieMotionWhen } from "../act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionStart } from "../act/IAutoMovieMotionStart";
 import { AutoMovieMotionContact } from "../contact/AutoMovieMotionContact";
 import { AutoMovieMotionPosture } from "../pose/AutoMovieMotionPosture";
+
+const { act, at, lasts } = labelled("Travel");
 
 /**
  * A thing or an animal goes a stated way as a whole, alone or behind another one.
@@ -50,11 +53,12 @@ export namespace AutoMovieMotionTravel {
 
     /**
      * Where it is at stated seconds, counted from where it was at the begin. The first one is at
-     * second 0, and a single one says that it stays.
+     * second 0, and a single one says that it stays, whatever would move it. `null`, its way is
+     * stated elsewhere, such as by a leader that it follows.
      *
      * @minItems 1
      */
-    readonly marks: readonly [IMark, ...IMark[]];
+    readonly marks: readonly [IMark, ...IMark[]] | null;
 
     /**
      * `keyed`, its attitude is that of the marks. `along`, it looks along the way. `leans`, it
@@ -74,8 +78,8 @@ export namespace AutoMovieMotionTravel {
     /** Joints that go to and fro, such as wings, fins, oars and a body that winds. */
     readonly beats?: readonly IBeat[];
 
-    /** Seconds for which its parts move, more than 0. `null`, up to the last mark. */
-    readonly lasts: number | null;
+    /** How long its parts move, counted from the begin, or the moment at which they stop. `null`, up to the last mark, and without marks to the end of the staging. */
+    readonly lasts: AutoMovieMotionWhen | null;
 
     /** Greatest error of the way. Absent, that of the staging. */
     readonly tolerance?: IAutoMovieStagingTolerance;
@@ -105,7 +109,7 @@ export namespace AutoMovieMotionTravel {
     readonly joint: IJoint;
 
     /** Degrees or metres in a second. */
-    readonly rate: number;
+    readonly rate: IAutoMovieStagingScalar;
 
     /**
      * Seconds in which it takes up the rate, and in which it comes to rest again at the end of the act.
@@ -114,7 +118,7 @@ export namespace AutoMovieMotionTravel {
      *
      * @minimum 0
      */
-    readonly ramp?: number;
+    readonly ramp?: IAutoMovieStagingNumber;
   }
 
   /** A joint with its values. */
@@ -130,25 +134,25 @@ export namespace AutoMovieMotionTravel {
      *
      * @minItems 1
      */
-    readonly values: readonly (readonly [second: number, value: number])[];
+    readonly values: readonly (readonly [second: number, value: IAutoMovieStagingValue["value"]])[];
   }
 
   /** Joints of one body that beat together, or one after another as a wave runs over them. */
   export interface IBeat {
     /** The joints in the order in which the wave runs, each with its degrees or metres to either side. */
-    readonly joints: readonly (IJoint & { readonly size: number })[];
+    readonly joints: readonly (IJoint & { readonly size: IAutoMovieStagingNumber })[];
 
-    /** Seconds from beat to beat. */
-    readonly period: number;
+    /** Seconds from beat to beat, which may change over time. */
+    readonly period: IAutoMovieStagingScalar;
 
-    /** Seconds by which each joint is later than the one before it. 0 when absent. */
+    /** Seconds by which each joint is later than the one before it. Absent, all beat together. */
     readonly trails?: number;
 
-    /** Share of a period by which it is ahead. 0 when absent. */
-    readonly ahead?: number;
+    /** Share of a period by which it is ahead. Absent, not at all. */
+    readonly ahead?: IAutoMovieStagingNumber;
 
     /** Seconds in which it swells and dies away. */
-    readonly ramp: number;
+    readonly ramp: IAutoMovieStagingNumber;
 
     /** Seconds since the begin between which it beats. The whole time when absent. */
     readonly from?: number;
@@ -161,33 +165,38 @@ export namespace AutoMovieMotionTravel {
   /**
    * Go a stated way, while wheels, wings, rotors, fins and other parts move in time with it.
    *
-   * @returns The act with the moments `begin` and `end`.
+   * @returns The act with the moments `begin` and `end`. Without marks and a time it has no `end`.
    */
   export function go(props: IGo): IAutoMovieStagingGroup {
     const { location, body } = props;
     return act(props, (
       { frame, marks, faces, rolls, turns = [], keys = [], beats = [], lasts: stays, tolerance },
     ) => {
-      const last: number = marks[marks.length - 1]!.at;
-      const whole: number = stays ?? last;
-      const second = (seconds: number) => at("begin", seconds);
-      const all = during(at("begin"), at("end"));
+      const second = (seconds?: number) => at("begin", seconds);
+      const last: IMark | null = marks === null ? null : marks[marks.length - 1]!;
+      const end: IAutoMovieInstantReference | null = last === null && stays === null ? null : at("end");
+      const all = during(at("begin"), end);
+      // One that stays is at its mark from the begin until the act is over, and has no way along which it could look.
+      const isStaying: boolean = marks !== null && marks.length === 1;
+      const stations: readonly (readonly [IAutoMovieInstantReference, IMark])[] = last === null
+        ? []
+        : isStaying ? (stays === null ? [] : [[at("begin"), last], [at("end"), last]]) : marks!.map((mark) => [second(mark.at), mark]);
       return {
-        moments: [after("end", at("begin"), whole)],
+        moments: stays !== null ? [follows("end", at("begin"), stays)] : last === null ? [] : [after("end", second(last.at), 0)],
         way: [
-          ...(marks.length === 1 ? [] : [stated({
-            type: "path" as const, id: "goes", during: during(at("begin"), second(last)), pace: { type: "keyed" as const }, tolerance,
+          ...(stations.length === 0 ? [] : [stated({
+            type: "path" as const, id: "goes", during: during(at("begin"), stations[stations.length - 1]![0]), pace: { type: "keyed" as const }, tolerance,
             course: {
               type: "points" as const, frame, in: held(frame, at("begin")),
-              points: marks.map((
-                { at: seconds, x = 0, y = 0, z = 0, velocity }: IMark,
-              ) => stated({ place: ORIGIN, shift: { x, y, z }, at: second(seconds), velocity })),
-              attitude: faces === "keyed"
-                ? { type: "keyed" as const, keys: marks.map((mark: IMark) => ({ at: second(mark.at), rotation: leaning(mark) })) }
+              points: stations.map((
+                [when, { x, y, z, velocity }],
+              ) => stated({ place: ORIGIN, shift: stated({ x, y, z }), at: when, velocity })),
+              attitude: isStaying || faces === "keyed"
+                ? { type: "keyed" as const, keys: stations.map(([when, mark]) => ({ at: when, rotation: leaning(mark) })) }
                 : { type: "along" as const, axis: AHEAD, upright: UP, ...(faces === "leans" ? { balanced: true as const } : {}) },
             },
           })]),
-          ...(rolls === undefined ? [] : rolling(location, rolls, at("end"))),
+          ...(rolls === undefined ? [] : rolling(location, rolls, end)),
           ...turns.map((
             { joint, rate, ramp }: ITurn,
             index: number,
@@ -199,14 +208,17 @@ export namespace AutoMovieMotionTravel {
             index: number,
           ): StatementDraft => ({
             type: "keys", id: `keys${index}`, body, pace,
-            keys: values.map(([seconds, value]: readonly [number, number]) => ({ at: second(seconds), values: [{ ...joint, value } satisfies IAutoMovieStagingValue] })),
+            keys: values.map(([seconds, value]: IKeys["values"][number]) => ({ at: second(seconds), values: [{ ...joint, value } satisfies IAutoMovieStagingValue] })),
           })),
           ...beats.map((
-            { joints, period, trails = 0, ahead = 0, ramp, from = 0, to = whole }: IBeat,
+            { joints, period, trails, ahead, ramp, from, to }: IBeat,
             index: number,
           ): StatementDraft => AutoMovieMotionPosture.layOver({
-            id: `beats${index}`, location, from: second(from), lasts: to === from ? 0 : sum(to, { value: from, factor: -1 }), ramp, law: { type: "wave", period, sines: [{ amplitude: 1, phase: ahead }] },
-            on: joints.map(({ size, ...joint }, order: number) => ({ type: "coordinate", coordinate: { body, ...joint }, factor: size, delay: sum({ value: order, factor: trails }) })),
+            id: `beats${index}`, location, from: second(from), lasts: to === undefined ? end : second(to), ramp,
+            law: stated({ type: "wave" as const, period, phase: ahead, sines: [{ amplitude: 1, phase: 0 }] }),
+            on: joints.map(({ size, ...joint }: IBeat["joints"][number], order: number) => stated({
+              type: "coordinate" as const, coordinate: { body, ...joint }, factor: size, delay: trails === undefined ? undefined : sum({ value: trails, factor: order }),
+            })),
           })),
         ],
       };

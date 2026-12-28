@@ -247,6 +247,7 @@ export function preparePlacement(
     null,
   );
   let hasGateStation: boolean = false;
+  let hasNonGateStation: boolean = false;
   const own: (IRead | null)[] = keys.map(({ goal, path }, i) => {
     if (!needed[i]) return null;
     if (goal.type === "single" || goal.type === "pair") {
@@ -261,6 +262,7 @@ export function preparePlacement(
     }
     const nonGate: IRead = makeNonGateRead(goal);
     nonGateReads[i] = nonGate;
+    hasNonGateStation = true;
     return nonGate;
   });
 
@@ -281,6 +283,8 @@ export function preparePlacement(
   if (own.every((entry): boolean => entry === null))
     return conclude<IPlacementReader | null>(null, found);
   const initialReads: readonly (IRead | null)[] = resolveFallbacks(own);
+  const initialReadAt = (index: number): IRead | null =>
+    initialReads[index] ?? null;
   const arounds: readonly (string | null)[] = keys.map((
     { around, aroundPath },
     i,
@@ -305,10 +309,13 @@ export function preparePlacement(
 
   function bindTrack(
     activeProjection: IAutoMovieFilmView.IProjection,
-    activeReads: readonly (IRead | null)[],
+    readAt: (index: number) => IRead | null,
   ): IPlacementReader {
     const cachedAround: (ICachedAround | undefined)[] = new Array<
       ICachedAround | undefined
+    >(keys.length);
+    const cachedSlerp: (ICachedSlerp | undefined)[] = new Array<
+      ICachedSlerp | undefined
     >(keys.length);
     const reader: IPlacementReader = Object.assign(
       (
@@ -319,10 +326,10 @@ export function preparePlacement(
         const regions: IRegions = regionsAt(sample);
         const { from, to, share }: IKeySegment = track!(sample.filmSecond, sample.side);
         const left: IAutoMovieResolvedCamera | null =
-          activeReads[from]?.(sample, parents, place, regions, activeProjection) ?? null;
+          readAt(from)?.(sample, parents, place, regions, activeProjection) ?? null;
         if (from === to || !left) return left;
         const right: IAutoMovieResolvedCamera | null =
-          activeReads[to]?.(sample, parents, place, regions, activeProjection) ?? null;
+          readAt(to)?.(sample, parents, place, regions, activeProjection) ?? null;
         if (!right) return null;
         const around: string | null = arounds[from] ?? null;
         if (around !== null) {
@@ -403,9 +410,41 @@ export function preparePlacement(
           Math.abs(position.z) === Infinity
         )
           return null;
+        const lrx: number = left.rotation.x;
+        const lry: number = left.rotation.y;
+        const lrz: number = left.rotation.z;
+        const lrw: number = left.rotation.w;
+        const rrx: number = right.rotation.x;
+        const rry: number = right.rotation.y;
+        const rrz: number = right.rotation.z;
+        const rrw: number = right.rotation.w;
+        let slerpEntry: ICachedSlerp | undefined = cachedSlerp[from];
+        if (
+          slerpEntry === undefined ||
+          !Object.is(slerpEntry.lrx, lrx) ||
+          !Object.is(slerpEntry.lry, lry) ||
+          !Object.is(slerpEntry.lrz, lrz) ||
+          !Object.is(slerpEntry.lrw, lrw) ||
+          !Object.is(slerpEntry.rrx, rrx) ||
+          !Object.is(slerpEntry.rry, rry) ||
+          !Object.is(slerpEntry.rrz, rrz) ||
+          !Object.is(slerpEntry.rrw, rrw)
+        ) {
+          slerpEntry = prepareCachedSlerp(
+            lrx,
+            lry,
+            lrz,
+            lrw,
+            rrx,
+            rry,
+            rrz,
+            rrw,
+          );
+          cachedSlerp[from] = slerpEntry;
+        }
         return {
           position,
-          rotation: slerpQuaternion(left.rotation, right.rotation, share),
+          rotation: evaluateCachedSlerp(slerpEntry, share),
         };
       },
       {
@@ -413,29 +452,86 @@ export function preparePlacement(
           nextProjection: IAutoMovieFilmView.IProjection,
         ): IPlacementReader | null {
           if (nextProjection === activeProjection) return reader;
-          if (!hasGateStation) return bindTrack(nextProjection, activeReads);
-          const nextOwn: (IRead | null)[] = new Array<IRead | null>(keys.length).fill(null);
-          let anyValid: boolean = false;
-          for (let i: number = 0; i < keys.length; ++i) {
-            if (!needed[i]) continue;
+          if (!hasGateStation) return bindTrack(nextProjection, initialReadAt);
+          const ownCache: (IRead | null | undefined)[] = new Array<
+            IRead | null | undefined
+          >(keys.length);
+          const fallbackCache: (IRead | null | undefined)[] = new Array<
+            IRead | null | undefined
+          >(keys.length);
+
+          function getOwn(i: number): IRead | null {
+            const cached: IRead | null | undefined = ownCache[i];
+            if (cached !== undefined) return cached;
+            if (!needed[i]) {
+              ownCache[i] = null;
+              return null;
+            }
             const goal: IStation = keys[i]!.goal;
             if (goal.type === "single" || goal.type === "pair") {
-              if (!regionValid[i]) continue;
+              if (!regionValid[i]) {
+                ownCache[i] = null;
+                return null;
+              }
               const fit: IComposition | null = compositionForGate(
                 goal,
                 nextProjection,
               );
-              if (fit) {
-                nextOwn[i] = makeCompositionRead(fit);
-                anyValid = true;
-              }
-            } else {
-              nextOwn[i] = nonGateReads[i]!;
-              anyValid = true;
+              const resolved: IRead | null = fit
+                ? makeCompositionRead(fit)
+                : null;
+              ownCache[i] = resolved;
+              return resolved;
             }
+            const resolved: IRead = nonGateReads[i]!;
+            ownCache[i] = resolved;
+            return resolved;
           }
-          if (!anyValid) return null;
-          return bindTrack(nextProjection, resolveFallbacks(nextOwn));
+
+          function nextReadAt(i: number): IRead | null {
+            const cached: IRead | null | undefined = fallbackCache[i];
+            if (cached !== undefined) return cached;
+            if (!needed[i]) {
+              fallbackCache[i] = null;
+              return null;
+            }
+            const entry: IRead | null = getOwn(i);
+            if (entry !== null) {
+              fallbackCache[i] = entry;
+              return entry;
+            }
+            for (let j: number = i - 1; j >= 0; --j) {
+              const prev: IRead | null = getOwn(j);
+              if (prev !== null) {
+                fallbackCache[i] = prev;
+                return prev;
+              }
+            }
+            for (let j: number = i + 1; j < keys.length; ++j) {
+              const next: IRead | null = getOwn(j);
+              if (next !== null) {
+                fallbackCache[i] = next;
+                return next;
+              }
+            }
+            fallbackCache[i] = null;
+            return null;
+          }
+
+          // When no non-gate key guarantees a valid fallback, verify at least one
+          // needed gate key succeeds (stopping at the first valid key in O(1)).
+          if (!hasNonGateStation) {
+            let anyValid: boolean = false;
+            for (let i: number = 0; i < keys.length; ++i) {
+              if (!needed[i] || !regionValid[i]) continue;
+              if (getOwn(i) !== null) {
+                anyValid = true;
+                break;
+              }
+            }
+            if (!anyValid) return null;
+          }
+          return bindTrack(nextProjection, nextReadAt);
         },
       },
     );
@@ -444,7 +540,7 @@ export function preparePlacement(
 
   // Non-looping segment timing; world poses are evaluated at one instant and blended as rigid poses.
   return conclude<IPlacementReader | null>(
-    bindTrack(projection, initialReads),
+    bindTrack(projection, initialReadAt),
     found,
   );
 }
@@ -460,37 +556,103 @@ export function preparePlacement(
  */
 const QUATERNION_NLERP_DOT_THRESHOLD: number = 0.9995;
 
-/** Direct shortest-arc quaternion slerp without per-call closure allocation. */
-function slerpQuaternion(
-  a: IAutoMovieQuaternion,
-  b: IAutoMovieQuaternion,
-  ratio: number,
-): IAutoMovieQuaternion {
-  const cosine: number = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
+/** Precompute shortest-arc slerp parameters (`theta`, `sin(theta)`) once per endpoint rotation pair. */
+function prepareCachedSlerp(
+  lrx: number,
+  lry: number,
+  lrz: number,
+  lrw: number,
+  rrx: number,
+  rry: number,
+  rrz: number,
+  rrw: number,
+): ICachedSlerp {
+  const cosine: number = lrx * rrx + lry * rry + lrz * rrz + lrw * rrw;
   const sign: number = cosine < 0 ? -1 : 1;
-  const x: number = b.x * sign;
-  const y: number = b.y * sign;
-  const z: number = b.z * sign;
-  const w: number = b.w * sign;
+  const x: number = rrx * sign;
+  const y: number = rry * sign;
+  const z: number = rrz * sign;
+  const w: number = rrw * sign;
   const shortestCosine: number = cosine * sign;
   if (shortestCosine > QUATERNION_NLERP_DOT_THRESHOLD) {
-    return AutoMovieGeometryQuaternion.normalize({
-      x: a.x + (x - a.x) * ratio,
-      y: a.y + (y - a.y) * ratio,
-      z: a.z + (z - a.z) * ratio,
-      w: a.w + (w - a.w) * ratio,
-    });
+    return {
+      lrx,
+      lry,
+      lrz,
+      lrw,
+      rrx,
+      rry,
+      rrz,
+      rrw,
+      x,
+      y,
+      z,
+      w,
+      nlerp: true,
+      theta: 0,
+      sine: 1,
+    };
   }
   const theta: number = AutoMovieGeometryMath.acos(shortestCosine);
   const sine: number = AutoMovieGeometryMath.sin(theta);
-  const wa: number = AutoMovieGeometryMath.sin((1 - ratio) * theta) / sine;
-  const wb: number = AutoMovieGeometryMath.sin(ratio * theta) / sine;
+  return {
+    lrx,
+    lry,
+    lrz,
+    lrw,
+    rrx,
+    rry,
+    rrz,
+    rrw,
+    x,
+    y,
+    z,
+    w,
+    nlerp: false,
+    theta,
+    sine,
+  };
+}
+
+/** Evaluate a prepared shortest-arc slerp at `ratio` without repeating `acos` or `sin(theta)`. */
+function evaluateCachedSlerp(
+  entry: ICachedSlerp,
+  ratio: number,
+): IAutoMovieQuaternion {
+  if (entry.nlerp) {
+    return AutoMovieGeometryQuaternion.normalize({
+      x: entry.lrx + (entry.x - entry.lrx) * ratio,
+      y: entry.lry + (entry.y - entry.lry) * ratio,
+      z: entry.lrz + (entry.z - entry.lrz) * ratio,
+      w: entry.lrw + (entry.w - entry.lrw) * ratio,
+    });
+  }
+  const wa: number = AutoMovieGeometryMath.sin((1 - ratio) * entry.theta) / entry.sine;
+  const wb: number = AutoMovieGeometryMath.sin(ratio * entry.theta) / entry.sine;
   return AutoMovieGeometryQuaternion.normalize({
-    x: a.x * wa + x * wb,
-    y: a.y * wa + y * wb,
-    z: a.z * wa + z * wb,
-    w: a.w * wa + w * wb,
+    x: entry.lrx * wa + entry.x * wb,
+    y: entry.lry * wa + entry.y * wb,
+    z: entry.lrz * wa + entry.z * wb,
+    w: entry.lrw * wa + entry.w * wb,
   });
+}
+
+interface ICachedSlerp {
+  readonly lrx: number;
+  readonly lry: number;
+  readonly lrz: number;
+  readonly lrw: number;
+  readonly rrx: number;
+  readonly rry: number;
+  readonly rrz: number;
+  readonly rrw: number;
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly w: number;
+  readonly nlerp: boolean;
+  readonly theta: number;
+  readonly sine: number;
 }
 
 interface ICachedAround {

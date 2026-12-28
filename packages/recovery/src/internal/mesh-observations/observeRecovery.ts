@@ -10,7 +10,7 @@ import type {
   IAutoMovieRecoveryOptions,
   IAutoMovieRecoveryResult,
   IAutoMovieRecoverySourceLineage,
-} from "@automovie/interface";
+} from "../contracts";
 
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";

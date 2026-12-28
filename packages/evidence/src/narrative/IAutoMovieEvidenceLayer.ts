@@ -59,6 +59,16 @@ export interface IAutoMovieEvidenceLayer {
    * outline H2 part. It is no unit of the layer, so leave it out of `files`.
    */
   outline?: string;
+
+  /**
+   * Whether composition claims (`development.composition`) realize this
+   * layer's files and sections.
+   *
+   * At most one layer may set `realized` to `true`. When no layer sets
+   * `realized` to `true`, a layer named `"screenplay"` acts as the realized
+   * layer for backward compatibility unless it sets `realized: false`.
+   */
+  realized?: boolean;
 }
 
 /** Parts of a layer. */

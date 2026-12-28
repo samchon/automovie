@@ -1,11 +1,15 @@
 import assert from "node:assert/strict";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import * as THREE from "three";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
 import { PQ } from "./PQ";
 import { SCREEN_VIEW } from "./SCREEN_VIEW";
 import { decodePng } from "./decodePng";
 import { encodeDeepPng } from "./encodeDeepPng";
+import { encodeDeepTransfer } from "./encodeDeepTransfer";
+import { evaluateHlgOetfHermite } from "./evaluateHlgOetfHermite";
+import { evaluateNegSixthHermite } from "./evaluateNegSixthHermite";
 import { hashRasterImage } from "./hashRasterImage";
 import { packHalfFloatPixels } from "./packHalfFloatPixels";
 import { packSrgbBytesToDeep } from "./packSrgbBytesToDeep";
@@ -19,6 +23,46 @@ function halvesOf(values: readonly number[]): Uint16Array {
 
 function readU16LE(bytes: Uint8Array, index: number): number {
   return bytes[2 * index]! | (bytes[2 * index + 1]! << 8);
+}
+
+function exactHlgOetf(signal: number): number {
+  if (signal <= 0) return 0;
+  if (signal <= 1 / 12) return Math.sqrt(3 * signal);
+  return 0.17883277 * AutoMovieGeometryMath.log(12 * signal - 0.28466892) +
+    0.55991073;
+}
+
+function exactHlgCodes(
+  r: number,
+  g: number,
+  b: number,
+): readonly [number, number, number] {
+  const dr: number = Math.max(0, (r * SCREEN_VIEW.white) / SCREEN_VIEW.peak);
+  const dg: number = Math.max(0, (g * SCREEN_VIEW.white) / SCREEN_VIEW.peak);
+  const db: number = Math.max(0, (b * SCREEN_VIEW.white) / SCREEN_VIEW.peak);
+  const yd: number = 0.2126 * dr + 0.7152 * dg + 0.0722 * db;
+  const gain: number = yd > 0 ? AutoMovieGeometryMath.pow(yd, -1 / 6) : 0;
+  const q = (d: number): number =>
+    Math.min(
+      65_535,
+      Math.max(0, Math.round(exactHlgOetf(Math.min(1, d * gain)) * 65_535)),
+    );
+  return [q(dr), q(dg), q(db)];
+}
+
+function trackLutWrites(table: Int32Array): {
+  readonly proxy: Int32Array;
+  readonly writes: () => number;
+} {
+  let count: number = 0;
+  const proxy: Int32Array = new Proxy(table, {
+    get: (target, prop) => Reflect.get(target, prop, target),
+    set(target, prop, value): boolean {
+      if (typeof prop === "string" && /^\d+$/u.test(prop)) ++count;
+      return Reflect.set(target, prop, value);
+    },
+  });
+  return { proxy, writes: (): number => count };
 }
 
 describe("packHalfFloatPixels and encodeDeepPng", (): void => {
@@ -52,39 +96,197 @@ describe("packHalfFloatPixels and encodeDeepPng", (): void => {
     assert.notEqual(readU16LE(fine, 0), readU16LE(fine, 4));
   });
 
-  test("quantizes each value of a picture once, with the code of its formula", (): void => {
-    const encode = vi.spyOn(PQ, "encode");
-    try {
-      const pixel: readonly number[] = [0.25, 1, 5, 0.5];
-      const codes: Int32Array = new Int32Array(65_536).fill(-1);
-      const pack = (): Uint8Array =>
-        packHalfFloatPixels(
-          halvesOf([...pixel, ...pixel, ...pixel]),
-          3,
-          1,
-          1,
-          "pq",
-          false,
-          undefined,
-          false,
-          codes,
-        );
-      const packed: Uint8Array = pack();
-      assert.equal(encode.mock.calls.length, 3);
-      // A second picture of the same light asks for no code again.
-      assert.deepEqual(pack(), packed);
-      assert.equal(encode.mock.calls.length, 3);
-      const code = (light: number): number =>
-        Math.round(PQ.encode(light * SCREEN_VIEW.white) * 65_535);
-      const expected: readonly number[] = [code(0.25), code(1), code(5), 32_768];
-      for (let at: number = 0; at < 12; ++at)
-        assert.equal(readU16LE(packed, at), expected[at % 4], `${at}`);
+  test("quantizes each value of a picture once, with the code of its formula, for both flipY orientations and sRGB fallback", (): void => {
+    const pixel: readonly number[] = [0.25, 1, 5, 0.5];
+    const codes: Int32Array = new Int32Array(65_536).fill(-1);
+    const tracked = trackLutWrites(codes);
+    const input: Uint16Array = halvesOf([...pixel, ...pixel, ...pixel]);
+    const pack = (flipY: boolean): Uint8Array =>
+      packHalfFloatPixels(
+        input,
+        3,
+        1,
+        1,
+        "pq",
+        flipY,
+        undefined,
+        false,
+        tracked.proxy,
+      );
+    const packed: Uint8Array = pack(false);
+    assert.equal(tracked.writes(), 3);
+    // A second picture (and a flipY=true pass) of the same light writes zero new codes.
+    assert.deepEqual(pack(false), packed);
+    assert.deepEqual(pack(true), packed);
+    assert.equal(tracked.writes(), 3);
+    const code = (light: number): number =>
+      Math.round(PQ.encode(light * SCREEN_VIEW.white) * 65_535);
+    const expected: readonly number[] = [code(0.25), code(1), code(5), 32_768];
+    for (let at: number = 0; at < 12; ++at)
+      assert.equal(readU16LE(packed, at), expected[at % 4], `${at}`);
 
-      encode.mockClear();
-      packSrgbBytesToDeep(new Uint8Array(4 * 1_000).fill(200), "pq");
-      assert.ok(encode.mock.calls.length <= 256, `${encode.mock.calls.length}`);
-    } finally {
-      encode.mockRestore();
+    // Positive control: introducing a new half-float value writes exactly 1 more entry.
+    packHalfFloatPixels(
+      halvesOf([2, 1, 5, 0.5]),
+      1,
+      1,
+      1,
+      "pq",
+      true,
+      undefined,
+      false,
+      tracked.proxy,
+    );
+    assert.equal(tracked.writes(), 4);
+
+    // Lazy sRGB->PQ byte LUT populates only encountered byte values (1 for uniform input).
+    const srgbCodes: Int32Array = new Int32Array(256).fill(-1);
+    const trackedSrgb = trackLutWrites(srgbCodes);
+    const uniform: Uint8Array = new Uint8Array(4 * 1_000).fill(200);
+    const firstSrgb: Uint8Array = packSrgbBytesToDeep(
+      uniform,
+      "pq",
+      undefined,
+      trackedSrgb.proxy,
+    );
+    assert.equal(trackedSrgb.writes(), 1);
+    const secondSrgb: Uint8Array = packSrgbBytesToDeep(
+      uniform,
+      "pq",
+      undefined,
+      trackedSrgb.proxy,
+    );
+    assert.deepEqual(secondSrgb, firstSrgb);
+    assert.equal(trackedSrgb.writes(), 1);
+  });
+
+  test("evaluates HLG Hermite within proved 4e-9 error bound and achieves exact 16-bit parity on neutral and chromatic light", (): void => {
+    // 1. Verify evaluateNegSixthHermite relative error <= 3.75e-9 across all 63 binary exponents [-31, 31].
+    let worstNegSixthRel: number = 0;
+    for (let exp: number = -31; exp <= 31; ++exp) {
+      const base: number = AutoMovieGeometryMath.pow(2, exp);
+      for (let step: number = 0; step <= 64; ++step) {
+        const yd: number = base * (1 + step / 65);
+        const exact: number = AutoMovieGeometryMath.pow(yd, -1 / 6);
+        const approx: number = evaluateNegSixthHermite(yd);
+        const rel: number = Math.abs(approx - exact) / exact;
+        if (rel > worstNegSixthRel) worstNegSixthRel = rel;
+      }
+    }
+    assert.ok(
+      worstNegSixthRel <= 3.75e-9,
+      `negSixth relative error ${worstNegSixthRel} exceeded 3.75e-9`,
+    );
+
+    // 2. Verify evaluateHlgOetfHermite absolute error <= 2.7e-9 across [0, 1] including 1/12 seam.
+    let worstOetfAbs: number = 0;
+    for (let i: number = 0; i <= 4_096; ++i) {
+      const signal: number = i / 4_096;
+      const exact: number = exactHlgOetf(signal);
+      const approx: number = evaluateHlgOetfHermite(signal);
+      const err: number = Math.abs(approx - exact);
+      if (err > worstOetfAbs) worstOetfAbs = err;
+    }
+    assert.ok(
+      worstOetfAbs <= 2.7e-9,
+      `HLG OETF error ${worstOetfAbs} exceeded 2.7e-9`,
+    );
+
+    // 3. Verify 0-LSB exact 16-bit code parity on neutral, chromatic, extreme, and near-tie inputs.
+    const out: Uint8Array = new Uint8Array(8);
+    const samples: readonly (readonly [number, number, number])[] = [
+      [0, 0, 0],
+      [-0.5, 0, 0],
+      [0.001, 0.001, 0.001],
+      [0.18, 0.18, 0.18],
+      [1, 1, 1],
+      [
+        SCREEN_VIEW.peak / SCREEN_VIEW.white,
+        SCREEN_VIEW.peak / SCREEN_VIEW.white,
+        SCREEN_VIEW.peak / SCREEN_VIEW.white,
+      ],
+      [10, 10, 10],
+      [0.01, 0.5, 4.2],
+      [3.7, 0.02, 0.9],
+      [0.0833333, 0.0833334, 0.0833335],
+      [1e-12, 2e-12, 5e-12],
+      [1e12, 5e11, 2e11],
+    ];
+    for (const [r, g, b] of samples) {
+      encodeDeepTransfer(r, g, b, 1, "hlg", out, 0);
+      assert.deepEqual(
+        [readU16LE(out, 0), readU16LE(out, 1), readU16LE(out, 2)],
+        exactHlgCodes(r, g, b),
+        `(${r}, ${g}, ${b})`,
+      );
+    }
+
+    // 4. Deterministic work-count + positive-control guard for neutral HLG half-float LUT.
+    const neutralLut: Int32Array = new Int32Array(65_536).fill(-1);
+    const trackedNeutral = trackLutWrites(neutralLut);
+    const neutralFrame: Uint16Array = halvesOf([
+      0.18, 0.18, 0.18, 1,
+      0.18, 0.18, 0.18, 1,
+      1.0, 1.0, 1.0, 1,
+      2.5, 0.5, 0.1, 1,
+    ]);
+    const hlgPacked: Uint8Array = packHalfFloatPixels(
+      neutralFrame,
+      4,
+      1,
+      1,
+      "hlg",
+      false,
+      undefined,
+      false,
+      trackedNeutral.proxy,
+    );
+    // Exactly 2 distinct neutral half-floats (0.18 and 1.0) populate the LUT; chromatic pixel writes 0.
+    assert.equal(trackedNeutral.writes(), 2);
+    // Repeat frame (and flipY=true) writes 0 new entries and matches bit-for-bit.
+    assert.deepEqual(
+      packHalfFloatPixels(
+        neutralFrame,
+        4,
+        1,
+        1,
+        "hlg",
+        false,
+        undefined,
+        false,
+        trackedNeutral.proxy,
+      ),
+      hlgPacked,
+    );
+    assert.deepEqual(
+      packHalfFloatPixels(
+        neutralFrame,
+        4,
+        1,
+        1,
+        "hlg",
+        true,
+        undefined,
+        false,
+        trackedNeutral.proxy,
+      ),
+      hlgPacked,
+    );
+    assert.equal(trackedNeutral.writes(), 2);
+    // Positive control: every pixel matches exact BT.2100-2 formula bit-for-bit.
+    for (let i: number = 0; i < 4; ++i) {
+      const r: number = THREE.DataUtils.fromHalfFloat(neutralFrame[i * 4]!);
+      const g: number = THREE.DataUtils.fromHalfFloat(neutralFrame[i * 4 + 1]!);
+      const b: number = THREE.DataUtils.fromHalfFloat(neutralFrame[i * 4 + 2]!);
+      assert.deepEqual(
+        [
+          readU16LE(hlgPacked, i * 4),
+          readU16LE(hlgPacked, i * 4 + 1),
+          readU16LE(hlgPacked, i * 4 + 2),
+        ],
+        exactHlgCodes(r, g, b),
+        `pixel ${i}`,
+      );
     }
   });
 

@@ -21,7 +21,7 @@ export function openMoments(
       ...staging.statements.flatMap(({ statement, from }) => (statement.type === "instant" && statement.at?.type === "event" ? [from] : [])),
       ...staging.choices.map(({ moment }) => moment),
     ].map((moment) => ({ moment, second: null })),
-    cuts: staging.statements.flatMap((resolved) => {
+    cuts: staging.statements.flatMap((resolved, number, statements) => {
       const { cuts, from, to } = resolved;
       if (from === -1) return [];
       const approach = approachOf(resolved);
@@ -29,14 +29,32 @@ export function openMoments(
         approach !== null && approach.from !== null && approach.from !== from
           ? approach.from
           : undefined;
-      return Array.from(cuts, (moment) => ({
-        moment,
-        from,
-        to,
-        ...(begins === undefined ? {} : { begins }),
-      }));
+      const begun: number | null = lastBegin(statements, number);
+      return Array.from(cuts).flatMap((moment): readonly AutoMovieKinematicsMomentTimes.ICut[] => [
+        // The last part owns the end of the whole relation, which comes with the call from the
+        // first part on, even where the last one has not begun and does not happen.
+        ...(begun === null ? [] : [{ moment, from: begun, to }]),
+        {
+          moment,
+          from,
+          to: begun === null ? to : from,
+          ...(begins === undefined ? {} : { begins }),
+        },
+      ]);
     }),
   };
+}
+
+/** The first moment of the relation whose last part this statement is, `null` for any other one. */
+function lastBegin(
+  statements: readonly IAutoMovieResolvedStatement[],
+  number: number,
+): number | null {
+  if (!statements[number]!.continues || statements[number + 1]?.continues) return null;
+  let first: number = number;
+  while (statements[first]!.continues) --first;
+  const { from }: IAutoMovieResolvedStatement = statements[first]!;
+  return from < 0 ? null : from;
 }
 
 /**

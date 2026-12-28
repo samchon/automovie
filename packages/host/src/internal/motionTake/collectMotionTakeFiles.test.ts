@@ -58,6 +58,41 @@ describe("collectMotionTakeFiles", () => {
     });
   });
 
+  test("names a package once for each folder that imports it, and takes the digests it is given", async () => {
+    await withProduction(async (root: string): Promise<void> => {
+      await fs.mkdir(path.join(root, "src", "crowd"));
+      const sources: Readonly<Record<string, string>> = {
+        "film.ts": 'import "lodash";\nimport "./hero";\nimport "./crowd/one";\n',
+        "hero.ts": 'import "lodash/fp";\nimport "lodash";\n',
+        "crowd/one.ts": 'import "lodash";\n',
+      };
+      for (const [file, text] of Object.entries(sources))
+        await fs.writeFile(path.join(root, "src", file), text);
+      const read: string[] = [];
+      const collected: IMotionTakeGraph = await collectMotionTakeFiles(
+        root,
+        "src/film.ts",
+        async (file: string): Promise<string> => {
+          read.push(path.relative(root, file).split(path.sep).join("/"));
+          return "given";
+        },
+      );
+      // Node looks for a package from the folder, so a second file of it finds the same.
+      assert.deepEqual(
+        collected.packages
+          .map(({ name, issuer }): string => `${name} from ${path.posix.dirname(issuer)}`)
+          .sort(),
+        ["lodash from src", "lodash from src/crowd"],
+      );
+      assert.deepEqual(read, collected.files.map(({ path }): string => path));
+      assert.ok(collected.files.every(({ sha256 }): boolean => sha256 === "given"));
+      await assert.rejects(
+        collectMotionTakeFiles(root, "src/film.ts", async (): Promise<null> => null),
+        { message: "take-provenance: src/crowd/one.ts is not a file" },
+      );
+    });
+  });
+
   test("refuses an import the resolver cannot account for", async () => {
     await withProduction(async (root: string): Promise<void> => {
       await fs.writeFile(

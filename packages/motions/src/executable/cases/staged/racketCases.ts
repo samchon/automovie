@@ -20,6 +20,7 @@ import { companyCase } from "./companyCase";
 import { hitAct } from "./hitAct";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
+import { partModel } from "./partModel";
 import { strideWay } from "./strideWay";
 
 /**
@@ -184,18 +185,18 @@ function stroke(name: string, stated: IStroke, side: AutoMovieBodySide): IStaged
 const RACKETS = {
   tennis: { ball: "tennis", radius: 0.016, thickness: 0.024, handleLength: 0.185, neckRadius: 0.009, rimWidth: 0.011 },
   badminton: { ball: "shuttle", radius: 0.012, thickness: 0.01, handleLength: 0.18 },
-  squash: { ball: "squash", radius: 0.016, length: 0.685, headWidth: 0.2, headLength: 0.3, handleLength: 0.19, gripDiameter: 0.032, thickness: 0.02, mass: 0.15 },
-  tableTennis: { ball: "tableTennis", radius: 0.012, thickness: 0.01, handleLength: 0.1, mass: 0.17 },
+  squash: { ball: "squash", radius: 0.016, length: 0.685, headWidth: 0.2, headLength: 0.3, handleLength: 0.19, gripDiameter: 0.032, thickness: 0.02, massKg: 0.15 },
+  tableTennis: { ball: "tableTennis", radius: 0.012, thickness: 0.01, handleLength: 0.1, massKg: 0.17 },
   padel: { ball: "padel", radius: 0.017, headWidth: 0.255, headLength: 0.27, handleLength: 0.13, gripDiameter: 0.034, thickness: 0.036 },
 } as const;
 
 function racketOf(kind: keyof typeof RACKETS): IPlacedModel {
   const { ball: _, radius: __, ...sizes } = RACKETS[kind];
-  return inHand.loose(AutoMovieArchetypeRacket.create({ ...sizes, location: here(), id: "racket", kind }, 1));
+  return inHand.loose(partModel("racket", AutoMovieArchetypeRacket.part({ ...sizes, kind })));
 }
 
 function shuttle(): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeShuttlecock.create({ location: here(), id: "ball", corkDiameter: 2 * CORK, featherLength: 0.066, skirtDiameter: 0.063, mass: 0.005, rootWidth: 0.002, vaneThickness: 0.0005, vaneTipWidth: 0.012 }, 1));
+  return inHand.loose(partModel("ball", AutoMovieArchetypeShuttlecock.part({ corkDiameter: 2 * CORK, featherLength: 0.066, skirtDiameter: 0.063, massKg: 0.005, rootWidth: 0.002, vaneThickness: 0.0005, vaneTipWidth: 0.012 })));
 }
 
 /** Metres from the middle of the cork to its nose. */

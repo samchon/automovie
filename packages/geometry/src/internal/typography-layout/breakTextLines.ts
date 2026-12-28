@@ -23,10 +23,10 @@ export function breakTextLines(
       const direction: IAutoMovieLayoutText.ITextLine["direction"] = readTextDirection(paragraph);
       const lines: IAutoMovieLayoutText.ITextLine[] = [];
       let line: string = "";
-      for (const piece of cutPieces(paragraph)) {
+      for (const piece of cutTextPieces(paragraph)) {
         const longer: string = line + piece;
-        if (line !== "" && !fits({ text: trimLine(longer), direction })) {
-          lines.push({ text: trimLine(line), direction });
+        if (line !== "" && !fits({ text: trimTextLine(longer), direction })) {
+          lines.push({ text: trimTextLine(line), direction });
           line = piece;
         } else line = longer;
       }
@@ -36,7 +36,7 @@ export function breakTextLines(
 }
 
 /** What a broken line draws: no spaces at its end, and a soft hyphen shown. */
-function trimLine(line: string): string {
+export function trimTextLine(line: string): string {
   return line.replace(/[ \t\u200B]+$/u, "").replace(/\u00AD$/u, "\u2010").replace(
     /\u200B/gu,
     "",
@@ -44,7 +44,7 @@ function trimLine(line: string): string {
 }
 
 /** Cut a paragraph into the pieces no line may part. */
-function cutPieces(paragraph: string): string[] {
+export function cutTextPieces(paragraph: string): string[] {
   const words: Set<number> = new Set(
     [...WORDS.segment(paragraph)].map(
       ({ index }: Intl.SegmentData): number => index,

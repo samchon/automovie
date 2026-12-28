@@ -58,19 +58,29 @@ export function prepareFlightBody(
     out.fill(0, 3, 6);
     out.set(row.subarray(3), 6);
   };
+  const times: Float64Array = Float64Array.from(shape, ({ second }) => second);
   const firm: boolean = last === 0 &&
     rows[0].subarray(9).every((value) => value === 0);
   return {
     firm,
     stands: () => firm,
     read: (second, out): void => {
-      if (last === 0 || second <= shape[0].second) return still(rows[0], out);
-      if (second >= shape[last].second) return still(rows[last], out);
-      const piece: number = shape.findIndex((entry) => entry.second > second) - 1;
-      const seconds: number = second - shape[piece].second;
+      if (last === 0 || second <= times[0]!) return still(rows[0]!, out);
+      if (second >= times[last]!) return still(rows[last]!, out);
+      // Binary search for the first entry with times[hi] > second.
+      let lo: number = 1;
+      let hi: number = last;
+      while (lo < hi) {
+        const mid: number = (lo + hi) >>> 1;
+        if (times[mid]! > second) hi = mid;
+        else lo = mid + 1;
+      }
+      const piece: number = lo - 1;
+      const seconds: number = second - times[piece]!;
+      const coeffs: Float64Array = pieces[piece]!;
       for (let k: number = 0; k < 12; ++k) {
-        out[k < 3 ? k : k + 3] = Cubic.cubicValue(pieces[piece], 4 * k, seconds);
-        if (k < 3) out[k + 3] = Cubic.cubicRate(pieces[piece], 4 * k, seconds);
+        out[k < 3 ? k : k + 3] = Cubic.cubicValue(coeffs, 4 * k, seconds);
+        if (k < 3) out[k + 3] = Cubic.cubicRate(coeffs, 4 * k, seconds);
       }
     },
   };

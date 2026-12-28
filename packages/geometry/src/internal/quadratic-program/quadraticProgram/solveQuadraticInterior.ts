@@ -26,8 +26,8 @@ import { solveQuadraticStepWithSchur } from "./solveQuadraticStepWithSchur";
  * Solve an equilibrated conic program by homogeneous predictor-corrector.
  *
  * Follows Goulart and Chen (2024), sections 2-3, with a cold start. Full
- * termination needs 1e-9 feasibility and gap; other criteria keep Clarabel
- * 0.11.1 meanings, with reduced accuracy as status 4. `initialSolve` factors
+ * termination uses Clarabel 0.11.1 `1e-8` feasibility and gap; other criteria
+ * keep Clarabel 0.11.1 meanings, with reduced accuracy as status 4. `initialSolve` factors
  * the program with a zero equality and unit nonnegative diagonal; `null`
  * records a failed factorization.
  *
@@ -147,7 +147,7 @@ export function solveQuadraticInterior(
       if (status !== 0) break;
       // Clarabel (Goulart & Chen 2024) numerical-stall restoration guard: restore
       // the prior iterate (`status = 10`) when residuals worsen after near-machine
-      // complementarity (`100 * Number.EPSILON` with gap < `1e-9`, dimensionless)
+      // complementarity (`100 * Number.EPSILON` with gap < `1e-8`, dimensionless)
       // or jump by > 100× past `1e-7` (scaled residual norm) on a sub-unit ratio.
       if (
         prior !== undefined &&
@@ -156,7 +156,7 @@ export function solveQuadraticInterior(
         (reading.dualResidual > prior.dualResidual ||
           reading.primalResidual > prior.primalResidual) &&
         ((reading.ratio < 100 * Number.EPSILON &&
-          (prior.gap < 1e-9 || prior.relativeGap < 1e-9)) ||
+          (prior.gap < 1e-8 || prior.relativeGap < 1e-8)) ||
           (reading.ratio < 1 &&
             ((reading.dualResidual > 1e-7 &&
               reading.dualResidual > 100 * prior.dualResidual) ||

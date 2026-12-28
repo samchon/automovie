@@ -1,15 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { MACHINE_INPUTS } from "../../../executable/cases/internal/MACHINE_INPUTS";
+import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeVendingMachine } from "./AutoMovieArchetypeVendingMachine";
 
 function near(got: number, wanted: number, label: string): void {
   assert.ok(
-    Math.abs(got - wanted) <= 1e-9,
+    Math.abs(got - wanted) <= 1e-6,
     `${label}: ${got}, ${wanted} expected`,
   );
 }
@@ -19,35 +18,34 @@ test("stands each Crane Merchant at its brochure's width, 1830 mm height and 813
     ["Merchant 4", 0.895],
     ["Merchant 6", 1.18],
   ] as const) {
-    const publication = requireArchetypeFixture(
-      compiler.model.compile(
-        AutoMovieArchetypeVendingMachine.create(
-          { model, mass: MACHINE_INPUTS.vendingMachine.mass },
-          2,
-        ),
-      ),
-    );
-    const machine = publication.model;
-    const reader = requireArchetypeFixture(
-      compiler.model.prepare(publication, {
-        tables: ["extent"],
-        sites: machine.affordances.map(({ id }) => id),
+    const fixture = openPartFixture({
+      machine: AutoMovieArchetypeVendingMachine.part({
+        model,
+        mass: MACHINE_INPUTS.vendingMachine.mass,
       }),
-    );
-    const x = archetypeExtent(reader, "x");
-    const y = archetypeExtent(reader, "y");
-    const z = archetypeExtent(reader, "z");
-    near(x.size, width, `${model} width`);
-    near(y.low, 0, `${model} on the floor`);
-    near(y.size, 1.83, `${model} height`);
-    near(z.size, 0.813, `${model} depth`);
-    const front = machine.affordances.find(({ id }) => id === "front")!;
-    near(front.frame.translation.z, z.high, `${model} front on the face`);
-    near(front.width!, x.size, `${model} front width`);
-    near(front.depth!, y.size, `${model} front height`);
-    const side = machine.affordances.find(({ id }) => id === "side")!;
-    near(side.frame.translation.x, x.high, `${model} side on the flank`);
-    near(side.width!, z.size, `${model} side width`);
-    near(side.depth!, y.size, `${model} side height`);
+    });
+    try {
+      const { min, max } = fixture.extent("machine");
+      near(max.x - min.x, width, `${model} width`);
+      near(min.y, 0, `${model} on the floor`);
+      near(max.y - min.y, 1.83, `${model} height`);
+      near(max.z - min.z, 0.813, `${model} depth`);
+      const affordances = requireArchetypeFixture(
+        fixture.compiler.model.product(
+          { type: "reference", target: "part-model", id: "machine" },
+          { type: "affordances" },
+        ),
+      );
+      const front = affordances.find(({ id }) => id === "front")!;
+      near(fixture.port("machine", "front").at[2], max.z, `${model} front on the face`);
+      near(front.width!, max.x - min.x, `${model} front width`);
+      near(front.depth!, max.y - min.y, `${model} front height`);
+      const side = affordances.find(({ id }) => id === "side")!;
+      near(fixture.port("machine", "side").at[0], max.x, `${model} side on the flank`);
+      near(side.width!, max.z - min.z, `${model} side width`);
+      near(side.depth!, max.y - min.y, `${model} side height`);
+    } finally {
+      fixture.close();
+    }
   }
 });

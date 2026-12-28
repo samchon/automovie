@@ -5,6 +5,7 @@ import type { ISheetRelaxing } from "./ISheetRelaxing";
 import { foldMoves } from "./foldMoves";
 import { prepareSheetFactor } from "./prepareSheetFactor";
 import { readFoldOpening } from "./readFoldOpening";
+import { solveRelaxationShare } from "./solveRelaxationShare";
 
 /**
  * Prepare to bring the potential of a sheet down for all its places at once, in long steps.
@@ -214,17 +215,34 @@ export function prepareSheetRelaxing(
   const factor: ISheetFactor = prepareSheetFactor(rows, columns);
   /** Blocks that were multiplied to take the equations apart the last time, and in all turns with them since. */
   let [laid, wasted]: [number, number] = [0, Infinity];
+  /** Blocks that one turn with them multiplies, and how many distances began or ceased to act since they were taken apart. */
+  let [once, stale]: [number, number] = [0, 0];
   /** What the step still misses, and where that asks it to go. */
   const [left, eased]: [Float64Array, Float64Array] = [
     pushes.slice(),
     pushes.slice(),
   ];
+  /** Coordinates of the last bend linearization so retries at identical points reuse `opened`, `turns` and `bendings`. */
+  let lookedPoints: Float64Array | undefined;
   return { look, pace, descend, press, tight };
 
   /** Read what bends where the sheet stands now. */
   function look(points: Float64Array, places: Float64Array): void {
     stood.set(places);
     if (bends.length === 0) return;
+    if (lookedPoints !== undefined && lookedPoints.length === points.length) {
+      let same: boolean = true;
+      for (let k: number = 0; k < points.length; ++k) {
+        if (!Object.is(lookedPoints[k], points[k])) {
+          same = false;
+          break;
+        }
+      }
+      if (same) return;
+    }
+    if (lookedPoints === undefined || lookedPoints.length !== points.length)
+      lookedPoints = points.slice();
+    else lookedPoints.set(points);
     for (let fold: number = 0; fold < folds.length; ++fold) {
       const { points: [a, b, c, d], angle } = folds[fold]!;
       opened[fold] =
@@ -339,6 +357,7 @@ export function prepareSheetRelaxing(
       }
       shown = shows;
       const differs: boolean = mark();
+      // Its last changes gain little, but what a step still misses then lets a sheet through itself.
       if (change === CHANGES || (whole && !differs)) break;
     }
     // The threads turn on the way, so the least of the step is no least of all. Go only as far as it gains.
@@ -386,14 +405,18 @@ export function prepareSheetRelaxing(
         slants += drawn[k]! * way[k]! + past[k]! * asks[k]!;
         curves += way[k]! * asks[k]!;
       }
-      let [least, most]: [number, number] = [0, 1];
-      for (let half: number = 0; half < HALVES; ++half) {
-        const share: number = (least + most) / 2;
-        if (slants + share * curves + slant(share) > 0) most = share;
-        else least = share;
-      }
+      const share: number = solveRelaxationShare(
+        slants,
+        curves,
+        tight,
+        held.length,
+        evens,
+        mosts,
+        was,
+        tells,
+      );
       for (let k: number = 0; k < size; ++k)
-        step[k] = past[k]! + most * way[k]!;
+        step[k] = past[k]! + share * way[k]!;
     }
   }
 
@@ -429,13 +452,15 @@ export function prepareSheetRelaxing(
     for (let k: number = 0; k < size; ++k) left[k]! -= asks[k]!;
     way.fill(0);
     let work: number = 0;
+    // Each distance that changed asks for a turn of its own. So many of them are taken apart anew at once.
+    if (stale * once > laid) wasted = Infinity;
     for (let own: number = 1, fresh: boolean = false; ; ) {
       // The equations are taken apart anew once the turns with the old ones have cost as much as that does.
       if (wasted > laid) {
         if (fresh) break;
         fresh = true;
         laid = factor.lay(joined, ties);
-        wasted = 0;
+        [wasted, stale] = [0, 0];
         work += laid;
         way.fill(0);
       }
@@ -444,6 +469,7 @@ export function prepareSheetRelaxing(
         columns.length +
         2 * ties.count;
       filter(eased, levels);
+      once = cost;
       wasted += cost;
       work += cost;
       let [next, whole]: [number, number] = [0, 0];
@@ -646,7 +672,10 @@ export function prepareSheetRelaxing(
         longOf(tells[at + 1]!, tells[at + 2]!, tells[at + 3]!) > most;
       const does: number = (evens[gap] === 1 || tells[at]! > 0 ? BEARS : 0) +
         (slides ? SLIDES : 0);
-      if (acts[gap] !== does) differs = true;
+      if (acts[gap] !== does) {
+        differs = true;
+        ++stale;
+      }
       acts[gap] = does;
     }
     return differs;
@@ -786,28 +815,6 @@ export function prepareSheetRelaxing(
       sum += long > most ? most * (2 * long - most) : long * long;
     }
     return sum / (2 * tight);
-  }
-
-  /** How that grows from the step before the last contacts to the last one, at a share of the way between them. */
-  function slant(share: number): number {
-    let sum: number = 0;
-    for (let gap: number = 0; gap < held.length; ++gap) {
-      const at: number = 4 * gap;
-      const more: number = tells[at]! - was[at]!;
-      const push: number = was[at]! + share * more;
-      if (push > 0 || evens[gap] === 1) sum += push * more;
-      const most: number = mosts[gap]!;
-      if (most === 0) continue;
-      const a: number = tells[at + 1]! - was[at + 1]!;
-      const b: number = tells[at + 2]! - was[at + 2]!;
-      const c: number = tells[at + 3]! - was[at + 3]!;
-      const x: number = was[at + 1]! + share * a;
-      const y: number = was[at + 2]! + share * b;
-      const z: number = was[at + 3]! + share * c;
-      const long: number = longOf(x, y, z);
-      sum += (long > most ? most / long : 1) * (x * a + y * b + z * c);
-    }
-    return sum / tight;
   }
 
   /** What weight, inertia and bend give a step of its potential. */

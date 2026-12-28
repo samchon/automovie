@@ -4,6 +4,8 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSqueeze,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
@@ -13,6 +15,7 @@ import { LOAD_BANDS } from "../../internal/furniture-geometry/LOAD_BANDS";
 import { LOAD_CRATE_BUILD } from "../../internal/furniture-geometry/LOAD_CRATE_BUILD";
 import { LOAD_UNITS } from "../../internal/furniture-geometry/LOAD_UNITS";
 import { createLoadArchetype } from "../../internal/furniture-geometry/createLoadArchetype";
+import { declareLoadPart } from "../../internal/part-templates/furniture/declareLoadPart";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /**
@@ -160,4 +163,41 @@ export namespace AutoMovieArchetypeLoad {
     crate: { length: 0.6, depth: 0.4, height: 0.28, mass: 2.5, load: 0 },
     sack: { length: 0.413, depth: 0.41, height: 0.15, mass: 25 },
   } as const;
+
+  /** What a load part is made to: any size over that of its kind in {@link REFERENCE}. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<
+        Record<"length" | "height" | "depth", IAutoMovieModelDeclaration.IBind<number, string>>
+      >
+    > {
+    /** Default `crate`. */
+    readonly kind?: Kind;
+
+    /** Mass of the empty crate or of the filled sack, kilograms. */
+    readonly mass?: number;
+
+    /** Mass of what lies in a crate, kilograms, beside that of the crate. Default 0. */
+    readonly load?: number;
+
+    /** What of a crate differs from {@link CRATE_BUILD}. */
+    readonly build?: Readonly<Partial<ICrateBuild>>;
+
+    /** Radius of the four long edges of a sack, metres. Default 0.04. */
+    readonly edge?: IAutoMovieModelDeclaration.IBind<number, string>;
+
+    /** How deep an indenter sank into a filled sack. Without it nothing sinks in. */
+    readonly squeeze?: IAutoMovieModelYieldSqueeze;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a crate or a sack as a part whose ports and sites carry the names of
+   * {@link Affordance}. Its `base` port is on the floor under its middle.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareLoadPart(params);
+  }
 }

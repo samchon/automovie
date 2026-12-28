@@ -52,6 +52,11 @@ export function scatterCopies(
   const random = createRandom(deriveSeed(String(seed), "foliage", id));
   const yaw = prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const tilt = prepareAxisAngle({ x: 1, y: 0, z: 0 });
+  const varySize: number = vary?.size ?? 0;
+  const varyBend: number = vary?.bend ?? 0;
+  const varyPitch: number = vary?.pitch ?? 0;
+  const varyTurn: number = vary?.turn ?? 0;
+  const varyTone: number = vary?.tone ?? 0;
   return {
     frame,
     count,
@@ -59,23 +64,28 @@ export function scatterCopies(
     read(i) {
       const base: number = 7 * i;
       const sample = read(i, random.float(base), random.float(base + 1));
-      const signed = (k: number, amount: number = 0): number =>
-        amount ? (2 * random.float(base + k) - 1) * amount : 0;
-      const size = unit * sample.size * (1 + signed(2, vary?.size));
-      const pitch = tilt(sample.pitch + signed(4, vary?.pitch));
+      const sizeDelta: number = varySize ? (2 * random.float(base + 2) - 1) * varySize : 0;
+      const bend: number = varyBend ? (2 * random.float(base + 3) - 1) * varyBend : 0;
+      const pitchDelta: number = varyPitch ? (2 * random.float(base + 4) - 1) * varyPitch : 0;
+      const turnDelta: number = varyTurn ? (2 * random.float(base + 5) - 1) * varyTurn : 0;
+      const size: number = unit * sample.size * (1 + sizeDelta);
+      const pitch = tilt(sample.pitch + pitchDelta);
       const direction = multiply(
         sample.frame.rotation,
-        yaw(sample.turn + signed(5, vary?.turn)),
+        yaw(sample.turn + turnDelta),
       );
+      const origin: IAutoMovieVector3 = sample.radius
+        ? add(
+            sample.frame.translation,
+            rotateVector(direction, { x: 0, y: 0, z: sample.radius }),
+          )
+        : sample.frame.translation;
       return {
-        origin: add(
-          sample.frame.translation,
-          rotateVector(direction, { x: 0, y: 0, z: sample.radius }),
-        ),
+        origin,
         rotation: multiply(direction, pitch),
         size,
-        bend: signed(3, vary?.bend),
-        tone: vary?.tone ? 1 - vary.tone * random.float(base + 6) : 1,
+        bend,
+        tone: varyTone ? 1 - varyTone * random.float(base + 6) : 1,
       };
     },
   };

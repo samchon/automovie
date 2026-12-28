@@ -7,9 +7,9 @@ description: Judges the face and figure together and traces defects through cons
 
 ## First impressions
 
-Start with a [screening](../../../../../.agents/skills/visual-debugging/capture.md#screening) in **unclothed, hairless matte grey clay**. For each adult, look at a neutral portrait without hair and the same unclothed person from head to toe (the closed-manifold body has no genitals or nipples). Include front, back, both profiles and oblique views. Keep the scale fixed across angles of each subject and framing.
+Start with a [screening](../../../../../.agents/skills/visual-debugging/capture.md#screening) of adults in matte grey clay, without clothes or hair. For each person, look at a neutral portrait and at the whole figure from head to toe. The body is a closed surface without genitals or nipples. Include front, back, both profiles and oblique views. Keep the scale fixed across angles of each subject and framing.
 
-**Strict minor-image ban (0 images):** Never render or capture visual images of minors (enforced by `HUMAN_CAPTURE_ADULT_AGE`). Verify minors strictly through numeric and geometric checks.
+Never render or capture a picture of a minor. Check the person's age before each capture, and verify minors only by numeric and geometric checks.
 
 Judge whether the face and body look natural together before inspecting details. Follow the silhouette from head through neck, shoulders, trunk, hips and limbs. Look for abrupt changes of slope, missing contours and folds without an anatomical cause.
 
@@ -17,7 +17,7 @@ Judge whether the face and body look natural together before inspecting details.
 
 For [correction rounds](../../../../../.agents/skills/visual-debugging/correction-rounds.md), keep the reference person and every affected adult who showed a defect. Cover contrasting ages, sexes, builds and proportions, including at least one person used in no fit. Check nominal inputs and each boundary of the supported range. Exercise both supplied and inferred values when a law uses either.
 
-Inspect the unclothed, hairless adult figure in matte grey clay across all required angles and passes, and compare with clothing from the same angles when checking finished appearance or fit. Check the finished portrait and figure for the person's distinguishing features at rest and in motion. Inspect each changed region with its neighbors in every pass and mark below. Only a finished appearance needs `beauty` and `albedo`.
+Inspect the same bare clay figure from every required angle and in every required pass, and compare it with clothing from the same angles when checking finished appearance or fit. Check the finished portrait and figure for the person's distinguishing features at rest and in motion. Inspect each changed region with its neighbors in every pass and mark below. Only a finished appearance needs `beauty` and `albedo`.
 
 | Pass or mark | What it shows |
 | --- | --- |

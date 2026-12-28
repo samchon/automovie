@@ -1,7 +1,8 @@
-import type { IStatelessCompilerMotion } from "./IStatelessCompilerMotion";
-import { statelessCompiler } from "./statelessCompiler";
+import { AutoMovieCompiler } from "@automovie/compiler";
 
-/** Reuse pure stateless motion operations without per-call compiler setup. */
+import type { IStatelessCompilerMotion } from "./IStatelessCompilerMotion";
+
+/** Reuse pure stateless motion operations without opening a compiler session. */
 export function statelessMotion(): IStatelessCompilerMotion {
-  return statelessCompiler().motion;
+  return AutoMovieCompiler.statelessMotion();
 }

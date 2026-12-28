@@ -127,7 +127,7 @@ export function buildLintConfig(
                 ]
               : []),
             {
-              regex: "^(\\.\\./)+[^/]+/(src|lib)(/|$)",
+              regex: "^(\\.\\./)+(?:[^./][^/]*|\\.[^./][^/]*|\\.\\.[^/]+)/(src|lib)(/|$)",
               message: "Import the package by its name instead.",
             },
             {
@@ -156,9 +156,9 @@ export function buildLintConfig(
               },
               {
                 selector:
-                  'BinaryExpression[operator="**"]:not([right.type="NumericLiteral"][right.value=2]):not([right.type="BigIntLiteral"]):not([left.type="BigIntLiteral"])',
+                  'BinaryExpression[operator="**"]:not([right.type="BigIntLiteral"]):not([left.type="BigIntLiteral"])',
                 message:
-                  "Use AutoMovieGeometryMath.pow (or powBinary64 inside @automovie/geometry) for non-square exponentiation.",
+                  "Never use ** for numeric exponentiation: multiply a value by itself to square, or use AutoMovieGeometryMath.pow (or powBinary64 inside @automovie/geometry).",
               },
               {
                 selector: 'AssignmentExpression[operator="**="]',

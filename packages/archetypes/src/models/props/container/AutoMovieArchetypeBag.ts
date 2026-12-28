@@ -6,6 +6,9 @@ import type {
   IAutoMovieModelLine,
   IAutoMovieModelValue,
   IAutoMovieModelYieldSheet,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -18,8 +21,10 @@ import { BAG_MODELS } from "../../../internal/container-geometry/BAG_MODELS";
 import { BAG_PULLS } from "../../../internal/container-geometry/BAG_PULLS";
 import { BAG_UNITS } from "../../../internal/container-geometry/BAG_UNITS";
 import { createBagArchetype } from "../../../internal/container-geometry/createBagArchetype";
+import { declareBagPart } from "../../../internal/container-parts/declareBagPart";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { BAG_BANDS } from "../../../internal/handheld-accessories/BAG_BANDS";
+import type { IObjectPart } from "../../../internal/object-parts/IObjectPart";
 import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
@@ -778,4 +783,81 @@ export namespace AutoMovieArchetypeBag {
       mass: 1.62,
     },
   };
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /**
+   * Kind, sizes and options of a bag. Its published sizes and {@link REFERENCE} give what its
+   * author leaves out, and a handle without sizes is that of {@link HANDLE}.
+   */
+  export interface IPartParams
+    extends Readonly<
+      Partial<
+        Record<
+          | "width"
+          | "height"
+          | "depth"
+          | "handleDiameter"
+          | "handleLength"
+          | "handleClearance"
+          | "handleDrop"
+          | "strapDrop"
+          | "pullHeight",
+          PartMeasure
+        >
+      >
+    > {
+    /** The kind; a suitcase when absent. */
+    readonly kind?: Kind;
+
+    /** A suitcase's cabin limit; `lufthansa` when absent. */
+    readonly model?: Model;
+
+    /** A suitcase's pull height; `pull100` when absent. A stated `pullHeight` wins over it. */
+    readonly pull?: Pull;
+
+    /** Adds a second hoisting bar on the left face. */
+    readonly hoist?: boolean;
+
+    /** Adds two wheels behind the back face, each in its own fork. */
+    readonly wheels?: Readonly<IWheels>;
+
+    /** Stands a backpack's straps off its back and adds the places a wearer takes. */
+    readonly wear?: Readonly<IWear>;
+
+    /** Adds a zip, which a tote has on a pocket. */
+    readonly zip?: Readonly<IZip>;
+
+    /** Matter of the walls; the common one of the kind when absent. */
+    readonly matter?: IObjectPart.Matter;
+
+    /**
+     * Another lid. Its port `base` comes to the middle of the hinge line, its axes as those of
+     * the shut bag, and it has the site `grip`: the carrying handle of a top lid, and the free
+     * edge of a front one.
+     */
+    readonly lid?: IAutoMoviePart | IAutoMoviePartUse;
+
+    /**
+     * Mass of the empty bag, kilograms. Absent, the reference bag of its kind has the mass of
+     * {@link REFERENCE} and any other one weighs by its walls.
+     */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare an empty bag of a kind standing on the origin, its wide face toward `+Z`.
+   *
+   * It has `rest`, `inside`, `mouth` and the contacts that {@link Affordance} names for its kind
+   * and its options. The `mouth` looks out of the bag, as that of every vessel. A tote's handle
+   * stands on its front wall and its strap on the back one. The controls are `lid` of every bag but a tote, `telescope` of a suitcase,
+   * `leftWheel` and `rightWheel` with `wheels`, and `zipSlide` with `zip`. The zip does not lock
+   * the lid, so an author opens it first.
+   *
+   * @param params What differs from the reference bag of its kind.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareBagPart(params, REFERENCE);
+  }
 }

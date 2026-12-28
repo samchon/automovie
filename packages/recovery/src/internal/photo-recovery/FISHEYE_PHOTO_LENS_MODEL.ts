@@ -64,7 +64,7 @@ export const FISHEYE_PHOTO_LENS_MODEL: IRecoveryPhotoLensModel = {
    * that is attained.
    */
   slope(radius: number, c: readonly number[]): number {
-    if (!(radius >= 0) || radius === Infinity) return 0;
+    if (radius < 0 || radius === Infinity) return 0;
     const edgeAngle = AutoMovieGeometryMath.atan2(radius, 1);
     const end = edgeAngle * edgeAngle;
     const terms: number[] = slopes(c).map((value: number, k: number): number => value * AutoMovieGeometryMath.pow(end, k));
@@ -80,25 +80,37 @@ export const FISHEYE_PHOTO_LENS_MODEL: IRecoveryPhotoLensModel = {
       sum: number,
       value: number,
     ): number => sum + Math.abs(value), 0);
-    const pending: { from: number; to: number; controls: number[] }[] = [{ from: 0, to: 1, controls: start }];
+    const pending: { from: number; to: number; depth: number; controls: number[] }[] = [
+      { from: 0, to: 1, depth: 0, controls: start },
+    ];
     let bound: number = Infinity;
     while (pending.length !== 0) {
-      const { from, to, controls } = pending.pop()!;
+      const { from, to, depth, controls } = pending.pop()!;
       const attained: number = Math.min(shrink(from * end) * controls[0]!, shrink(to * end) * controls[4]!);
       const lower: number = shrink(to * end) * (Math.min(...controls) - rounding);
-      if (!(attained > 0)) return 0;
+      // A slope whose terms overflowed fails the acceptance.
+      const rising: boolean = attained > 0;
+      if (!rising) return 0;
       if (lower >= attained / 2) {
         bound = Math.min(bound, lower);
         continue;
       }
+      if (depth >= MAX_FISHEYE_SLOPE_SPLITS || to - from <= MIN_FISHEYE_SLOPE_SPAN)
+        return 0;
       const middle: number = (from + to) / 2;
-      if (to - from <= Number.EPSILON) return 0;
       const [left, right] = AutoMovieGeometryBernsteinSubdivision64.splitS(controls, 0.5);
-      pending.push({ from, to: middle, controls: left! }, { from: middle, to, controls: right! });
+      pending.push(
+        { from, to: middle, depth: depth + 1, controls: left! },
+        { from: middle, to, depth: depth + 1, controls: right! },
+      );
     }
     return bound * (1 - 8 * Number.EPSILON);
   },
 };
+
+/** Cap Bernstein slope subdivision depth (2^-20 ≈ 9.5e-7) so tangential zeros cannot explode the stack. */
+const MAX_FISHEYE_SLOPE_SPLITS: number = 20;
+const MIN_FISHEYE_SLOPE_SPAN: number = 1e-6;
 
 /** Coefficients of the derivative of t (1 + k1 t^2 + ...) as a polynomial in t^2. */
 function slopes(c: readonly number[]): number[] {

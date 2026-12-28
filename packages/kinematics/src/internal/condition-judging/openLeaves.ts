@@ -15,22 +15,40 @@ export function openLeaves(
   predicate: IMeasurePredicate,
   read: (leaf: IPredicateLeaf) => IEnclosed,
 ): readonly IPredicateLeaf[] {
-  return walk(predicate).open;
-
-  function walk(
-    node: IMeasurePredicate,
-  ): { readonly miss: IEnclosed; readonly open: readonly IPredicateLeaf[] } {
-    const parts = "of" in node ? node.of.map(walk) : null;
-    const miss: IEnclosed = "of" in node
-      ? mixMisses(
-          node.type,
-          parts!.map((part) => part.miss),
-        )
-      : read(node);
-    if (answerMiss(miss) !== null) return { miss, open: [] };
-    return {
-      miss,
-      open: "of" in node ? parts!.flatMap((part) => part.open) : [node],
-    };
+  if (!("of" in predicate))
+    return answerMiss(read(predicate)) !== null ? [] : [predicate];
+  const stack: {
+    readonly type: "all" | "any";
+    readonly children: readonly IMeasurePredicate[];
+    index: number;
+    readonly misses: IEnclosed[];
+    readonly opens: IPredicateLeaf[];
+  }[] = [{ type: predicate.type, children: predicate.of, index: 0, misses: [], opens: [] }];
+  let rootOpen: readonly IPredicateLeaf[] = [];
+  while (stack.length > 0) {
+    const top = stack[stack.length - 1]!;
+    if (top.index < top.children.length) {
+      const child: IMeasurePredicate = top.children[top.index++]!;
+      if ("of" in child) {
+        stack.push({ type: child.type, children: child.of, index: 0, misses: [], opens: [] });
+      } else {
+        const miss: IEnclosed = read(child);
+        top.misses.push(miss);
+        if (answerMiss(miss) === null) top.opens.push(child);
+      }
+    } else {
+      stack.pop();
+      const miss: IEnclosed = mixMisses(top.type, top.misses);
+      const open: readonly IPredicateLeaf[] =
+        answerMiss(miss) !== null ? [] : top.opens;
+      if (stack.length === 0) {
+        rootOpen = open;
+      } else {
+        const parent = stack[stack.length - 1]!;
+        parent.misses.push(miss);
+        for (const leaf of open) parent.opens.push(leaf);
+      }
+    }
   }
+  return rootOpen;
 }

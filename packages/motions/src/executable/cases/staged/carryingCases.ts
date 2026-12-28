@@ -39,6 +39,7 @@ import { graspOf } from "./graspOf";
 import { gripOf } from "./gripOf";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
+import { partModel } from "./partModel";
 import { standsUntil } from "./standsUntil";
 import { tableAt } from "./tableAt";
 import { upright } from "./upright";
@@ -71,7 +72,7 @@ const TOP: IAutoMovieVector3 = { x: 0, y: 0.8, z: 0.45 };
 
 function bars(mass: number): ILoad {
   return {
-    thing: () => placeModel({ declaration: AutoMovieArchetypeBox.create({ location: here(), id: "load", width: 0.34, height: 0.28, depth: 0.28, mass, sideHandles: true }, 1), at: TOP }),
+    thing: () => placeModel({ declaration: partModel("load", AutoMovieArchetypeBox.part({ width: 0.34, height: 0.28, depth: 0.28, kg: mass, sideHandles: true })), at: TOP }),
     grip: (side) => barGrip.join(side, { on: onPart("load", `${side}Grip`), radius: 0.018, turn: side === "right" ? 0 : 180 }),
   };
 }
@@ -80,13 +81,13 @@ const HEAVY: ILoad = bars(17.5);
 
 /** The palms lie flat on both sides of a box without handles. */
 const PLAIN: ILoad = {
-  thing: () => placeModel({ declaration: AutoMovieArchetypeBox.create({ location: here(), id: "load", width: 0.3, height: 0.22, depth: 0.26, mass: 2 }, 1), at: TOP }),
+  thing: () => placeModel({ declaration: partModel("load", AutoMovieArchetypeBox.part({ width: 0.3, height: 0.22, depth: 0.26, kg: 2 })), at: TOP }),
   grip: (side) => gripOf({ side, on: onPart("load"), at: { x: 0.15 * outOf(side), y: 0.11, z: 0 }, out: AXES[side], fingers: AXES.ahead, before: {} }),
 };
 
 /** The fingers go under both ends of a tray and the thumbs lie on its rim. */
 const TRAY: ILoad = {
-  thing: () => placeModel({ declaration: AutoMovieArchetypeServingTray.create({ location: here(), id: "load", mass: 0.7, wall: 0.012 }, 1), at: TOP }),
+  thing: () => placeModel({ declaration: partModel("load", AutoMovieArchetypeServingTray.part({ kg: 0.7, wall: 0.012 })), at: TOP }),
   grip: (side) => gripOf({ side, on: onPart("load", `${side}Grip`), at: ORIGIN, out: AXES.up, fingers: AXES.left, before: { y: 0.006, z: 0.04 } }),
 };
 
@@ -191,7 +192,7 @@ function hangs(walks: boolean): IStagedCase {
   return companyCase(walks ? "carry-walk-with-load-hung" : "carry-hang-kettlebells", {
     seconds: walks ? 1.6 + gaitOf.lasts(gait) + 0.4 : 2.6, persons: [{ id: "a", moves: true }], tables: sides.map((side) => tableAt(place(side), { id: `${side} stand`, x: 0.12, z: 0.12, kind: "counter" })),
     // The bar of the handle runs along the +X of the bell, which points back here.
-    things: () => sides.map((side) => placeModel({ declaration: AutoMovieArchetypeKettlebell.create({ location: here(), id: `${side} bell`, diameter: 0.21, window: 0.12 }, 1), at: place(side), facing: 90 })),
+    things: () => sides.map((side) => placeModel({ declaration: partModel(`${side} bell`, AutoMovieArchetypeKettlebell.part({ diameter: 0.21, window: 0.12 })), at: place(side), facing: 90 })),
     does: () => [
       standsUntil("a", at("hangs/begin")),
       ...sides.map((side) => AutoMovieMotionHandling.pickUp({
@@ -253,7 +254,7 @@ function pressed(): IStagedCase {
 }
 
 function crate(place: IAutoMovieVector3, mass: number): IPlacedModel {
-  return placeModel({ declaration: AutoMovieArchetypeBox.create({ location: here(), id: "sled", width: 0.36, height: 1.7, depth: 0.28, mass, sideHandles: true }, 1), at: place });
+  return placeModel({ declaration: partModel("sled", AutoMovieArchetypeBox.part({ width: 0.36, height: 1.7, depth: 0.28, kg: mass, sideHandles: true })), at: place });
 }
 
 /** The crate stands where it stood until a moment. */
@@ -280,7 +281,7 @@ function droppedBall(): IStagedCase {
 /** A cup in the fist. */
 function droppedCup(): IStagedCase {
   return dropped("release-dropped-cup", "cup", barGrip.join("right", { on: upright(shifted(onPart("cup"), { y: 0.03 })), radius: 0.035, hold: "firm" }), {
-    things: () => [inHand.loose(AutoMovieArchetypeDrinkware.create({ location: here(), id: "cup", kind: "cup" }))],
+    things: () => [inHand.loose(partModel("cup", AutoMovieArchetypeDrinkware.part({ kind: "cup" })))],
   });
 }
 

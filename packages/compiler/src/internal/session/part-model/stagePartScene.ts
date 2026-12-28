@@ -1,0 +1,285 @@
+import type {
+  IAutoMovieGeometryPartCompiled,
+  IAutoMovieGeometryPartSpaceCompiled,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieCompilerRequest,
+  IAutoMovieError,
+  IAutoMoviePartPlay,
+  IAutoMoviePartScene,
+  IAutoMovieResult,
+  IAutoMovieStaging,
+  IAutoMovieStagingBody,
+  IAutoMovieStagingGroup,
+} from "@automovie/interface";
+
+import { finding } from "../../diagnostics/finding";
+import type { IDatabase } from "../../records/IDatabase";
+import type { IView } from "../IView";
+import type { IBuiltAttachments } from "./IBuiltAttachments";
+import type { IPartModelQueries } from "./IPartModelQueries";
+import type { IPlayedOpening } from "./IPlayedOpening";
+import { buildAttachmentRelations } from "./buildAttachmentRelations";
+import { compileOpeningWalls } from "./compileOpeningWalls";
+import { createPartPlay } from "./createPartPlay";
+import { measurePartClearance } from "./measurePartClearance";
+import { nameStagedControls } from "./nameStagedControls";
+import { playedOpenings } from "./playedOpenings";
+import { standForPlacement } from "./standForPlacement";
+import { toRelativePartFinding } from "./toRelativePartFinding";
+import { validatePartPoseRequest } from "./validatePartPoseRequest";
+
+/**
+ * Compile a scene and prepare its playback: a space, the bodies that move in it or stand for its
+ * parts, the couplings of the space, timed attachments and groups that drive public controls.
+ */
+export function stagePartScene(
+  request: IAutoMovieCompilerRequest,
+  database: IDatabase,
+  queries: IPartModelQueries,
+  input: IAutoMoviePartScene,
+): IAutoMovieResult<IAutoMoviePartPlay, IAutoMovieError, null> {
+  const { bodies, body: target, seconds, space } = input;
+  const shown: IAutoMovieStagingBody | undefined = bodies.find(({ id }) => id === target);
+  const refused: readonly IAutoMovieError[] = [
+    ...(seconds > 0 && seconds !== Infinity
+      ? []
+      : [
+          finding(
+            "range",
+            ["seconds"],
+            [],
+            seconds,
+            "A positive playback duration in seconds",
+            `The playback cannot last ${seconds} s.`,
+            "Specify a positive duration in seconds.",
+          ),
+        ]),
+    ...(shown !== undefined
+      ? []
+      : [
+          finding(
+            "reference",
+            ["body"],
+            [],
+            target,
+            "The id of one of the bodies",
+            `The body "${target}" is not listed in bodies.`,
+            "Select a body that is listed.",
+          ),
+        ]),
+  ];
+  if (shown === undefined || refused.length > 0)
+    return { success: false, value: null, errors: refused };
+
+  // The answer of a request is a copy, and the records that a body and its reader share are kept here.
+  const kept: IKept = {
+    revision: 0,
+    placed: null,
+    attached: { relations: [], metadataById: new Map() },
+  };
+  const compiledByBody: Map<string, IAutoMovieGeometryPartCompiled> = new Map();
+  const warnings: IAutoMovieError[] = [];
+  const stated = request.run<IAutoMovieStaging, string, null>(
+    shown.rig.type === "reference" && shown.rig.target === "part-model"
+      ? { selection: { target: "part-model", id: shown.rig.id } }
+      : {},
+    (context) => {
+      kept.revision = database.seen(context).forest.revision;
+      const errors: IAutoMovieCompilerRegistry.IRelative<string>[] = [];
+      const told: IAutoMovieCompilerRegistry.IRelative<string>[] = [];
+      const known: Set<string> = new Set();
+      for (const { id, rig } of bodies) {
+        if (rig.type !== "reference" || rig.target !== "part-model") continue;
+        const { id: model, scope } = rig;
+        const compiled = queries.compile(context, {
+          id: model,
+          ...(scope === undefined ? {} : { scope }),
+        });
+        if (compiled.value !== null) compiledByBody.set(id, compiled.value);
+        // What is wrong with a model is told once, however many bodies have it.
+        const key: string = JSON.stringify([model, scope ?? []]);
+        if (known.has(key)) continue;
+        known.add(key);
+        if (!compiled.success) errors.push(...compiled.errors);
+        if (compiled.warnings) told.push(...compiled.warnings);
+      }
+      const laid = queries.space(context, {
+        space,
+        replaced: bodies.flatMap(({ replaces }) =>
+          replaces === undefined ? [] : [replaces.path],
+        ),
+      });
+      kept.placed = laid.value;
+      if (!laid.success)
+        errors.push(
+          ...laid.errors.map((one) => ({ ...one, segments: ["space", ...one.segments] })),
+        );
+      if (laid.warnings)
+        told.push(
+          ...laid.warnings.map((one) => ({ ...one, segments: ["space", ...one.segments] })),
+        );
+      const compiled: IAutoMovieGeometryPartCompiled | undefined = compiledByBody.get(target);
+      if (errors.length > 0 || laid.value === null)
+        return { success: false, value: null, errors, warnings: told };
+
+      const faults: IAutoMovieCompilerFinding[] = [];
+      if (compiled === undefined)
+        faults.push(
+          finding(
+            "unsupported",
+            ["body"],
+            [],
+            target,
+            "A body with a registered part model",
+            `The body "${target}" has no part model.`,
+            "Let its rig refer to a part model.",
+          ),
+        );
+      else {
+        const invalid = validatePartPoseRequest(compiled, input.request);
+        if (invalid.length > 0) errors.push(...invalid);
+      }
+      const standing = standForPlacement(
+        bodies.map((one, i): IAutoMovieStagingBody =>
+          one.start === undefined
+            ? one
+            : {
+                ...one,
+                start: nameStagedControls(
+                  one.start,
+                  compiledByBody,
+                  faults,
+                  ["bodies", i, "start"],
+                  one.id,
+                ),
+              },
+        ),
+        laid.value,
+        faults,
+      );
+      const groups = nameStagedControls(
+        input.statements,
+        compiledByBody,
+        faults,
+        ["statements"],
+      );
+      const bindings = nameStagedControls(
+        input.bindings,
+        compiledByBody,
+        faults,
+        ["bindings"],
+      ).map(
+        (one, i): IAutoMovieStagingGroup => ({
+          type: "group",
+          id: `__part_binding_${i}`,
+          statements: [],
+          bindings: one,
+        }),
+      );
+      kept.attached = buildAttachmentRelations(input.attachments, compiledByBody, faults);
+      if (laid.value.staticParts.length > 0 || laid.value.layouts.length > 0)
+        for (const [i, { id, simulates = [] }] of bodies.entries())
+          if (simulates.length > 0)
+            told.push({
+              ...toRelativePartFinding(
+                finding(
+                  "unsupported",
+                  ["bodies", i, "simulates"],
+                  [],
+                  simulates.join(", "),
+                  "Simulated parts that meet the bodies of the scene",
+                  `The simulated parts of "${id}" do not meet what rests in the space.`,
+                  "Let a body stand for each thing that they should touch.",
+                ),
+              ),
+              severity: "warning",
+            });
+      errors.push(
+        ...faults.map((one) =>
+          toRelativePartFinding(one as IAutoMovieCompilerFinding<never>),
+        ),
+      );
+      if (errors.length > 0)
+        return { success: false, value: null, errors, warnings: told };
+      return {
+        success: true,
+        value: {
+          type: "staging",
+          id: `__part_scene_${space.id}_${target}`,
+          tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+          gravity: { x: 0, y: -9.81, z: 0 },
+          clearance: null,
+          end: { type: "instant", id: "__part_scene_end" },
+          bodies: standing,
+          statements: [
+            {
+              type: "instant",
+              id: "__part_scene_end",
+              at: { type: "second", second: seconds },
+            },
+            ...groups,
+            ...bindings,
+            ...kept.attached.relations,
+          ],
+        },
+        warnings: told,
+      };
+    },
+  );
+  if (stated.warnings) warnings.push(...stated.warnings);
+  if (!stated.success) return failed(stated.errors);
+
+  const view: IView = request as IView;
+  const placed: IAutoMovieGeometryPartSpaceCompiled = kept.placed!;
+  const walls = compileOpeningWalls(view, placed.openings, placed.layouts);
+  warnings.push(...walls.warnings);
+  const moved = view.staging.motion({ staging: stated.value });
+  if (moved.warnings) warnings.push(...moved.warnings);
+  const errors: readonly IAutoMovieError[] = [
+    ...walls.errors,
+    ...(moved.success ? [] : moved.errors),
+  ];
+  if (errors.length > 0 || moved.value === null) return failed(errors);
+  const motion = moved.value;
+  let preparedOpenings: ReadonlyMap<string, IPlayedOpening> | undefined;
+  return {
+    success: true,
+    value: createPartPlay({
+      revision: kept.revision,
+      duration: seconds,
+      motion,
+      targetBody: target,
+      targetCompiled: compiledByBody.get(target)!,
+      request: input.request,
+      attachmentMetadata: kept.attached.metadataById,
+      checkClearance: (asked) =>
+        measurePartClearance(
+          motion,
+          (preparedOpenings ??= playedOpenings(placed, bodies, walls.fixed)),
+          asked,
+        ),
+    }),
+    ...(warnings.length > 0 ? { warnings } : {}),
+  };
+
+  function failed(
+    errors: readonly IAutoMovieError[],
+  ): IAutoMovieResult<never, IAutoMovieError, null> {
+    return {
+      success: false,
+      value: null,
+      errors,
+      ...(warnings.length > 0 ? { warnings } : {}),
+    };
+  }
+}
+
+/** Records of the snapshot that the playback goes on to use. */
+interface IKept {
+  revision: number;
+  placed: IAutoMovieGeometryPartSpaceCompiled | null;
+  attached: IBuiltAttachments;
+}

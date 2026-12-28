@@ -5,6 +5,7 @@ import { describe, test } from "vitest";
 import { askPose } from "../test/askPose";
 import { drawChain } from "../test/drawChain";
 import { stateBodies } from "../test/stateBodies";
+import { coverRow } from "./coverRow";
 import { meetsPose } from "./meetsPose";
 import { readState } from "./readState";
 import { stateProblem } from "./stateProblem";
@@ -81,5 +82,59 @@ describe("A sliding edge kept on a surface", (): void => {
       assert.ok(Math.abs(slope + 1) < 1e-9);
       assert.equal(meets(-0.2), true);
     }
+  });
+
+  test("coverRow differentiates the 6D relative pose once on multi-DOF chains instead of per joint column", (): void => {
+    const rig = drawChain(
+      "arm",
+      Array.from({ length: 10 }, () => ({ length: 0.1 })),
+      {
+        sites: [
+          {
+            id: "bed",
+            on: { type: "link", id: "base", frame },
+            surface: { type: "patch", outline: [{ x: -1, z: -1 }, { x: 1, z: -1 }, { x: 1, z: 1 }, { x: -1, z: 1 }] },
+            material: "steel",
+          },
+          {
+            id: "rim",
+            on: { type: "link", id: "link-10", frame },
+            material: "steel",
+            surface: { type: "line", points: [{ x: 0, y: 0, z: 0 }, { x: 0.2, y: 0, z: 0 }], radius: 0, closed: false },
+          },
+        ],
+        relations: [{ type: "covered", id: "lies", of: "rim", on: "bed", tolerance: 0.001 }],
+      },
+    );
+    const stated = stateBodies({ bodies: [{ rig, fixed: false }], statements: [] });
+    const problem = stateProblem(askPose(stated));
+    const state = readState(problem, stated.pose);
+    const kept = problem.joints.find((one) => one.cover !== undefined);
+    assert.ok(kept && kept.cover !== undefined);
+    const baseCover = kept.cover;
+    let missCalls: number = 0;
+    const watchedCover = {
+      ...baseCover,
+      miss: (at: Parameters<typeof baseCover.miss>[0]) => {
+        ++missCalls;
+        return baseCover.miss(at);
+      },
+    };
+    const row = coverRow(state.scene, kept.ask, watchedCover, []);
+    assert.ok(row !== null);
+    // 1 base miss + at most 12 axis perturbations (<= 13) instead of 1 + 2 * 10 = 21 per-column perturbations.
+    assert.ok(missCalls <= 13, `expected <= 13 cover.miss calls, got ${missCalls}`);
+    // Positive control: a kinked cover (both sides reduce miss) falls back to column differencing.
+    let kinkCalls: number = 0;
+    const kinkCover = {
+      ...baseCover,
+      miss: (at: Parameters<typeof baseCover.miss>[0]) => {
+        ++kinkCalls;
+        return Math.max(0, 0.2 - Math.abs(at.position.y - 1) - Math.abs(at.position.z));
+      },
+    };
+    const kinkRow = coverRow(state.scene, kept.ask, kinkCover, []);
+    assert.ok(kinkRow !== null);
+    assert.ok(kinkCalls > 13, `positive control: kink fallback calls miss per column, got ${kinkCalls}`);
   });
 });

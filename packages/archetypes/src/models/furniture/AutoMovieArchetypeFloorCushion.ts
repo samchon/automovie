@@ -4,6 +4,8 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSqueeze,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
@@ -13,6 +15,7 @@ import { FLOOR_CUSHION_COLORS } from "../../internal/floor-cushion/FLOOR_CUSHION
 import { FLOOR_CUSHION_REFERENCE } from "../../internal/floor-cushion/FLOOR_CUSHION_REFERENCE";
 import { FLOOR_CUSHION_UNITS } from "../../internal/floor-cushion/FLOOR_CUSHION_UNITS";
 import { createFloorCushionArchetype } from "../../internal/floor-cushion/createFloorCushionArchetype";
+import { declareFloorCushionPart } from "../../internal/part-templates/furniture/declareFloorCushionPart";
 
 /** Declares a zabuton, a pouf or a bean bag. */
 export namespace AutoMovieArchetypeFloorCushion {
@@ -222,4 +225,50 @@ export namespace AutoMovieArchetypeFloorCushion {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** What a floor cushion part is made to: any size over that of its kind in {@link REFERENCE}. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<
+        Record<
+          Exclude<Dimension, "mass" | "seam">,
+          IAutoMovieModelDeclaration.IBind<number, string>
+        >
+      >
+    > {
+    /** Default `zabuton`. */
+    readonly kind?: Kind;
+
+    /** Outline of a settled bean bag. Default {@link SLUMP}. */
+    readonly slump?: readonly ISlump[];
+
+    /**
+     * How far the crown, the seat and the bolster of a bean bag go down under a sitter, metres.
+     * The control `bolsterSink` then runs from 0 to it. Absent, the bag keeps its height.
+     */
+    readonly sink?: IAutoMovieModelDeclaration.IBind<number, string>;
+
+    /** Its mass, kilograms. */
+    readonly mass?: number;
+
+    /**
+     * How deep an indenter sank into the seat at each load. Without it the
+     * cushion is rigid. A bean bag's bolster and the carry handles stay rigid.
+     */
+    readonly squeeze?: IAutoMovieModelYieldSqueeze;
+
+    /** What differs from {@link BUILD}. */
+    readonly build?: Readonly<Partial<Omit<IBuild, "back">>>;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a floor cushion as a part whose controls, ports and sites carry the names of
+   * {@link Affordance}. Its `base` port is on the floor under its middle.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareFloorCushionPart(params);
+  }
 }

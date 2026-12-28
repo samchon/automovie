@@ -5,35 +5,26 @@ import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieSceneCollision,
 } from "@automovie/interface";
-import * as THREE from "three";
+import { type AutoMoviePhysicsSurfaceCrossing, AutoMoviePhysicsSurfaceGap } from "@automovie/physics";
 
 import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
-import { isSingularTransform } from "../displayed-geometry/isSingularTransform";
 import type { IAtOutcome } from "../inspection-identity/IAtOutcome";
 import type { IObserveLayerSettled } from "../inspection-identity/IObserveLayerSettled";
 import { samePlainValue } from "../scene-assembly/samePlainValue";
-import type { CollisionSolidResult } from "./CollisionSolidResult";
-import { DRAWN_ROUNDOFF } from "./DRAWN_ROUNDOFF";
+import { COLLISION_TOLERANCE } from "./COLLISION_TOLERANCE";
 import type { ICollectedCollisionParts } from "./ICollectedCollisionParts";
 import type { ICollisionPartSurface } from "./ICollisionPartSurface";
 import type { IContactScope } from "./IContactScope";
-import type { IFindCollisionWitnessProps } from "./IFindCollisionWitnessProps";
 import type { IPersistentBodyProxy } from "./IPersistentBodyProxy";
 import type { IPersistentBroadphasePair } from "./IPersistentBroadphasePair";
 import type { IPersistentCollisionWorld } from "./IPersistentCollisionWorld";
-import type { IRigidSurfaceSnapshot } from "./IRigidSurfaceSnapshot";
-import { areLocalRigidSurfacesSeparated } from "./areLocalRigidSurfacesSeparated";
-import { areRigidBoxesSeparated } from "./areRigidBoxesSeparated";
 import { beforeAllowanceEnd } from "./beforeAllowanceEnd";
 import { collisionPairKey } from "./collisionPairKey";
 import { contactAllowancesAtLayer } from "./contactAllowancesAtLayer";
 import { inspectPlacement } from "./inspectPlacement";
-import { isLocalRigidSurfaceOutside } from "./isLocalRigidSurfaceOutside";
-import { measureAffineDisplacement } from "./measureAffineDisplacement";
 import { observeSweptCollision } from "./observeSweptCollision";
-import { prepareCollisionSolidLookup } from "./prepareCollisionSolidLookup";
+import { placeRigidSurface } from "./placeRigidSurface";
 import { readCollisionAllowance } from "./readCollisionAllowance";
-import { readCollisionRoundingBound } from "./readCollisionRoundingBound";
 import { reportCollisionCoverage } from "./reportCollisionCoverage";
 import { reportCollisionHit } from "./reportCollisionHit";
 import { reportCollisionScope } from "./reportCollisionScope";
@@ -120,16 +111,6 @@ function readPersistentLayerCollisions(
     bodies: world.bodies,
   };
 
-  let readSolid: IFindCollisionWitnessProps["solidOf"] | undefined;
-  function solidOf(id: string): CollisionSolidResult {
-    if (readSolid === undefined) {
-      const byId: Map<string, IAutoMovieSceneCollision.IPart> = new Map();
-      for (const part of parts) byId.set(part.id, part);
-      readSolid = prepareCollisionSolidLookup(byId, surfaces);
-    }
-    return readSolid(id);
-  }
-
   const budget: AutoMovieRenderInspection.IPlacedSceneCollisionLimits = {
     ...props.limits,
   };
@@ -182,16 +163,14 @@ function readPersistentLayerCollisions(
     pair.hit = {
       ...hit, allowance, seconds: layer.localSeconds,
       status: inspection.classify(
-        hit.basis, -hit.separation!, pair.first.margin + pair.second.margin, allowance,
+        hit.basis, -hit.separation!, COLLISION_TOLERANCE, allowance,
       ),
     };
     pair.outcome = resolveCollisionHit({
-      hit: pair.hit, surfaces, solidOf, allowances, seconds: layer.localSeconds,
+      hit: pair.hit, surfaces, allowances, seconds: layer.localSeconds,
       give: readCollisionAllowance(collected, hit.first, hit.second), budget,
     });
   }
-  const scratchInv: THREE.Matrix4 = new THREE.Matrix4();
-  const scratchRel: THREE.Matrix4 = new THREE.Matrix4();
   // One pair is done in every frame, so the line gets shorter on any machine.
   let done: number = 0;
   const posed: Set<IPersistentBodyProxy> = new Set();
@@ -218,16 +197,14 @@ function readPersistentLayerCollisions(
       null;
 
     if (firstGeom?.kind === "shape" && secondGeom?.kind === "shape") {
-      pair.relElements = null;
-      pair.certifiedGap = 0;
-      const margin: number = first.margin + second.margin;
+      pair.proof = null;
       let contact: IAutoMovieContactReceipt | null;
       try {
         contact = props.geometry.contact(
           firstGeom.collider,
           secondGeom.collider,
           layer.localSeconds,
-          margin,
+          COLLISION_TOLERANCE,
         );
       } catch (_error) {
         pair.hit = null;
@@ -235,7 +212,7 @@ function readPersistentLayerCollisions(
         pair.unavailable = true;
         continue;
       }
-      if (contact === null || contact.separation > margin) {
+      if (contact === null || contact.separation > COLLISION_TOLERANCE) {
         pair.hit = null;
         pair.outcome = null;
         continue;
@@ -252,7 +229,7 @@ function readPersistentLayerCollisions(
         status: inspection.classify(
           basis,
           -contact.separation,
-          margin,
+          COLLISION_TOLERANCE,
           allowance,
         ),
         separation: contact.separation,
@@ -263,7 +240,6 @@ function readPersistentLayerCollisions(
       pair.outcome = resolveCollisionHit({
         hit,
         surfaces,
-        solidOf,
         allowances,
         seconds: layer.localSeconds,
         give,
@@ -284,113 +260,18 @@ function readPersistentLayerCollisions(
     };
     pair.hit = hit;
 
-    const surfA: ICollisionPartSurface | undefined = first.surface;
-    const surfB: ICollisionPartSurface | undefined = second.surface;
-    const snapA: IRigidSurfaceSnapshot | undefined =
-      surfA !== undefined && surfA.owns === undefined
-        ? surfA.rigidSnapshot
-        : undefined;
-    const snapB: IRigidSurfaceSnapshot | undefined =
-      surfB !== undefined && surfB.owns === undefined
-        ? surfB.rigidSnapshot
-        : undefined;
-    // The margin both rigid proofs below failed at, so the witness search
-    // does not run them again.
-    let rejected: number | undefined;
-
-    if (
-      snapA !== undefined &&
-      snapB !== undefined &&
-      snapA.topology.closed &&
-      snapB.topology.closed
-    ) {
-      const worldMargin: number = readCollisionRoundingBound([
-        [snapA.topology.bounds, snapA.world],
-        [snapB.topology.bounds, snapB.world],
-      ]);
-
-      if (
-        tryReuseClearance(
-          pair,
-          snapA,
-          snapB,
-          give,
-          worldMargin,
-          scratchInv,
-          scratchRel,
-        )
-      )
-        continue;
-
-      const boxGap: number | null = areRigidBoxesSeparated(
-        snapA.topology.bounds,
-        snapA.world,
-        snapB.topology.bounds,
-        snapB.world,
-        worldMargin,
-      );
-      if (boxGap !== null) {
-        pair.outcome = { success: true, type: "clear" };
-        storeRigidClearanceProof(
-          pair,
-          snapA,
-          snapB,
-          give,
-          boxGap,
-          scratchInv,
-          scratchRel,
-        );
-        continue;
-      }
-
-      const provenGap: number | null = areLocalRigidSurfacesSeparated(
-        snapA.topology,
-        snapA.world,
-        snapB.topology,
-        snapB.world,
-        worldMargin,
-      );
-      if (
-        provenGap !== null &&
-        isLocalRigidSurfaceOutside(
-          snapA.topology,
-          snapA.world,
-          snapB.topology,
-          snapB.world,
-        ) &&
-        isLocalRigidSurfaceOutside(
-          snapB.topology,
-          snapB.world,
-          snapA.topology,
-          snapA.world,
-        )
-      ) {
-        pair.outcome = { success: true, type: "clear" };
-        storeRigidClearanceProof(
-          pair,
-          snapA,
-          snapB,
-          give,
-          provenGap,
-          scratchInv,
-          scratchRel,
-        );
-        continue;
-      }
-      rejected = worldMargin;
+    pair.proof = proveOutside(pair);
+    if (pair.proof !== null) {
+      pair.outcome = { success: true, type: "clear" };
+      continue;
     }
-
-    pair.relElements = null;
-    pair.certifiedGap = 0;
     pair.outcome = resolveCollisionHit({
       hit,
       surfaces,
-      solidOf,
       allowances,
       seconds: layer.localSeconds,
       give,
       budget,
-      ...(rejected === undefined ? {} : { rejected }),
     });
   }
 
@@ -487,7 +368,6 @@ function readPersistentLayerCollisions(
       layerId: layer.id,
       localSeconds: layer.localSeconds,
       collected,
-      solidOf,
       allowances,
       settledOutcomes,
     },
@@ -510,97 +390,18 @@ function countUnposedVertices(
   return count;
 }
 
-/** Write the dot products of a transform's columns: xx, yy, zz, xy, xz, yz. */
-function writeMetric(world: THREE.Matrix4, out: Float64Array): void {
-  const e: readonly number[] = world.elements;
-  const dot = (a: number, b: number): number =>
-    e[a]! * e[b]! + e[a + 1]! * e[b + 1]! + e[a + 2]! * e[b + 2]!;
-  out[0] = dot(0, 0);
-  out[1] = dot(4, 4);
-  out[2] = dot(8, 8);
-  out[3] = dot(0, 4);
-  out[4] = dot(0, 8);
-  out[5] = dot(4, 8);
-}
-
-/** Whether two transforms measure every local length alike as drawn. */
-function sameMetric(a: Float64Array, b: Float64Array): boolean {
-  const x: number = Math.sqrt(a[0]!);
-  const y: number = Math.sqrt(a[1]!);
-  const z: number = Math.sqrt(a[2]!);
-  return [x * x, y * y, z * z, x * y, x * z, y * z].every(
-    (size: number, index: number): boolean =>
-      Math.abs(a[index]! - b[index]!) <= DRAWN_ROUNDOFF * size,
-  );
-}
-
 /**
- * Whether the clearance proven earlier still holds.
+ * The proof that two rigid parts lie outside each other, the earlier one while it holds.
  *
- * In the first part's frame the second part has moved by at most `d` at any
- * point, so a proven distance `g` leaves at least `g - d`. While that exceeds
- * the rounding margin the surfaces have not met on the way, and a part that was
- * outside the other is outside still. The proof keeps its first placement, so
- * slow drift adds up instead of being forgiven frame by frame.
+ * @returns `null` for a pair that has to be judged.
  */
-function tryReuseClearance(
-  pair: IPersistentBroadphasePair,
-  snapA: IRigidSurfaceSnapshot,
-  snapB: IRigidSurfaceSnapshot,
-  give: number,
-  worldMargin: number,
-  inv: THREE.Matrix4,
-  rel: THREE.Matrix4,
-): boolean {
-  if (
-    pair.outcome === null ||
-    !pair.outcome.success ||
-    pair.outcome.type !== "clear" ||
-    pair.relElements === null ||
-    pair.give !== give ||
-    pair.topologyA !== snapA.topology ||
-    pair.topologyB !== snapB.topology ||
-    pair.certifiedGap <= worldMargin ||
-    isSingularTransform(snapA.world)
-  )
-    return false;
-  const metric: Float64Array = new Float64Array(6);
-  writeMetric(snapA.world, metric);
-  if (!sameMetric(pair.metricA, metric)) return false;
-  inv.copy(snapA.world).invert();
-  rel.multiplyMatrices(inv, snapB.world);
-  // A transform lengthens no vector by more than its Frobenius norm.
-  const moved: number =
-    Math.sqrt(metric[0]! + metric[1]! + metric[2]!) *
-    measureAffineDisplacement(
-      snapB.topology.bounds,
-      pair.relElements,
-      rel.elements,
-    );
-  return pair.certifiedGap - moved > worldMargin;
-}
-
-function storeRigidClearanceProof(
-  pair: IPersistentBroadphasePair,
-  snapA: IRigidSurfaceSnapshot,
-  snapB: IRigidSurfaceSnapshot,
-  give: number,
-  certifiedGap: number,
-  inv: THREE.Matrix4,
-  rel: THREE.Matrix4,
-): void {
-  pair.give = give;
-  pair.topologyA = snapA.topology;
-  pair.topologyB = snapB.topology;
-  pair.certifiedGap = certifiedGap;
-  if (isSingularTransform(snapA.world)) {
-    pair.relElements = null;
-    return;
-  }
-  writeMetric(snapA.world, pair.metricA);
-  inv.copy(snapA.world).invert();
-  rel.multiplyMatrices(inv, snapB.world);
-  if (pair.relElements === null)
-    pair.relElements = new Float64Array(rel.elements);
-  else pair.relElements.set(rel.elements);
+function proveOutside(
+  { first, second, proof }: IPersistentBroadphasePair,
+): AutoMoviePhysicsSurfaceGap.IProof | null {
+  const a: AutoMoviePhysicsSurfaceCrossing.ISurface | null = placeRigidSurface(first.surface);
+  const b: AutoMoviePhysicsSurfaceCrossing.ISurface | null = placeRigidSurface(second.surface);
+  if (a === null || b === null) return null;
+  if (proof !== null && AutoMoviePhysicsSurfaceGap.holds({ proof, a, b })) return proof;
+  const found: AutoMoviePhysicsSurfaceGap.IProof | null = AutoMoviePhysicsSurfaceGap.prove({ a, b });
+  return found?.nested === false ? found : null;
 }

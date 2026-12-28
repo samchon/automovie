@@ -12,6 +12,7 @@ import { encodeSamplePng as encodeSamplePngInternal } from "../internal/raster-p
 import { hashRasterImage as hashRasterImageInternal } from "../internal/raster-processing/hashRasterImage";
 import { readRasterLabelBox } from "../internal/raster-processing/readRasterLabelBox";
 import { stampRasterLabel as stampRasterLabelInternal } from "../internal/raster-processing/stampRasterLabel";
+import type { IAutoMovieRenderRasterHost } from "./IAutoMovieRenderRasterHost";
 
 /** Operations on the canonical picture and raster records. */
 export namespace AutoMovieRenderPicture {
@@ -60,8 +61,9 @@ export namespace AutoMovieRenderPicture {
   /** Decode PNG bytes to top-down 8-bit RGBA picture data. */
   export function decodeRasterPng(
     bytes: Uint8Array,
+    host?: Pick<IAutoMovieRenderRasterHost, "inflate" | "crc32">,
   ): Promise<IAutoMovieRasterImage> {
-    return decodeRasterPngInternal(bytes);
+    return decodeRasterPngInternal(bytes, host);
   }
 
   /** Encode a picture as RGB PNG, or straight-alpha RGBA when requested. */
@@ -78,15 +80,17 @@ export namespace AutoMovieRenderPicture {
    */
   export function encodeSamplePng(
     picture: ISamplePicture,
+    host?: Pick<IAutoMovieRenderRasterHost, "deflate" | "crc32">,
   ): Promise<Uint8Array> {
-    return encodeSamplePngInternal(picture);
+    return encodeSamplePngInternal(picture, host);
   }
 
   /** Hash the size and RGB bytes of a picture as `sha256:` plus lowercase hex. */
   export function hashRasterImage(
     image: IAutoMovieRasterImage,
+    host?: Pick<IAutoMovieRenderRasterHost, "digestSha256">,
   ): string {
-    return hashRasterImageInternal(image);
+    return hashRasterImageInternal(image, host);
   }
 
   /**
@@ -121,6 +125,8 @@ export namespace AutoMovieRenderPicture {
   export interface IPngOptions {
     /** Encode straight-alpha RGBA when true; RGB otherwise. */
     alpha?: boolean;
+    /** Optional host-supplied deflate and CRC-32 implementations. */
+    host?: Pick<IAutoMovieRenderRasterHost, "deflate" | "crc32">;
   }
 
   /** Samples for `encodeSamplePng` with the facts of the file they become. */

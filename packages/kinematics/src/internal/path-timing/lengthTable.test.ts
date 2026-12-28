@@ -95,3 +95,83 @@ test("placeAtLength reuses the low, high and last actual residuals at identical 
   // Reusing low, high and last actual residual saves 12 slope reads vs 41 without reuse.
   assert.ok(visits <= 29, `expected <= 29 slope reads, got ${visits}`);
 });
+
+test("a scalar cubic builds its length table without halvings and inverts by Newton in three coefficient reads", (): void => {
+  for (const count of [4, 8]) {
+    const knots = Float64Array.from({ length: count + 1 }, (_, i) => i * 0.5);
+    // Piece 0 has zero initial slope (u^3); subsequent pieces are strictly rising cubics.
+    const rawCubics = new Float64Array(4 * count);
+    for (let p = 0; p < count; ++p) {
+      const at = 4 * p;
+      rawCubics[at] = p;
+      rawCubics[at + 1] = p === 0 ? 0 : 0.4 + 0.1 * p;
+      rawCubics[at + 2] = p === 0 ? 0 : 0.3;
+      rawCubics[at + 3] = 1.2;
+    }
+    let reads = 0;
+    const cubics = new Proxy(rawCubics, {
+      get(array, key) {
+        if (typeof key === "string" && /^[0-9]+$/.test(key)) ++reads;
+        return Reflect.get(array, key, array);
+      },
+    });
+    const track: ITimingTrack = {
+      index: 0,
+      along: false,
+      knots,
+      cubics,
+      squares: new Float64Array(0),
+      speed: 10,
+      gain: 10,
+      braking: 10,
+      jerk: Infinity,
+    };
+    const table = lengthTable(track, 0, knots[count]!);
+    assert.equal(table.pieces.length, count);
+    assert.equal(reads, 3 * count);
+
+    const total = table.lengths[count]!;
+    for (const share of [0, 0.01, 0.25, 0.5, 0.87, 1]) {
+      const target = share * total;
+      reads = 0;
+      const [place, piece] = placeAtLength(track, table, target);
+      if (share > 0 && share < 1) assert.equal(reads, 3);
+      else assert.equal(reads, 0);
+      const u = place - knots[piece]!;
+      const at = 4 * piece;
+      const length = table.lengths[piece]! +
+        u * (rawCubics[at + 1]! + u * (rawCubics[at + 2]! + u * rawCubics[at + 3]!));
+      assert.ok(Math.abs(length - target) <= 1e-13, `residual ${length - target} at share ${share}`);
+    }
+  }
+});
+
+test("lengthTable and placeAtLength stop subdividing and iterating at a caller length tolerance", (): void => {
+  const squares = Float64Array.of(1);
+  let visits: number = 0;
+  const track: ITimingTrack = {
+    ...straight(1),
+    cubics: Float64Array.of(0, 0.5, 0, 0),
+    get squares() {
+      ++visits;
+      return squares;
+    },
+  };
+  const fine = lengthTable(track, 0, 1);
+  const fineVisits = visits;
+  visits = 0;
+  const coarse = lengthTable(track, 0, 1, 1e-4);
+  const coarseVisits = visits;
+  assert.ok(Math.abs(coarse.lengths.at(-1)! - fine.lengths.at(-1)!) <= 1e-4);
+  assert.ok(
+    coarseVisits < fineVisits,
+    `expected caller-tolerance table (${coarseVisits}) to use fewer quadratures than default (${fineVisits})`,
+  );
+
+  visits = 0;
+  const [place] = placeAtLength(track, coarse, 0.6, 1e-4);
+  const root: number = Math.sqrt(1 + place * place);
+  const actual: number = 0.5 * (place * root + AutoMovieGeometryMath.log(place + root));
+  assert.ok(Math.abs(actual - 0.6) <= 1e-4, `residual ${actual - 0.6}`);
+  assert.ok(visits <= 20, `expected <= 20 slope reads at 1e-4 tolerance, got ${visits}`);
+});

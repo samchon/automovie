@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoverySlabGraph } from "@automovie/interface";
+import type { IAutoMovieRecoverySlabGraph } from "../contracts";
 
 import { prepareRecoverySlabGraph } from "./prepareRecoverySlabGraph";
 

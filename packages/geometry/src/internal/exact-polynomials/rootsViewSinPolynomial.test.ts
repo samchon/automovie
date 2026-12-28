@@ -70,6 +70,12 @@ describe("rootsViewSinPolynomial", () => {
     assert.ok(result.success);
     assert.ok(result.value.some((root: number): boolean => Math.abs(root - 0.5) <= 1e-12));
   });
+  test("refuses an angle whose spacing hides the zeros of its sine", () => {
+    for (const [offset, span] of [[1e17, 1], [0, 1e17], [-1e17, -1]] as const)
+      assert.equal(rootsViewSinPolynomial([0], offset, span, 1).success, false);
+    // Without a turning angle the sine is one number.
+    assert.equal(rootsViewSinPolynomial([0, 1], 1e17, 0, 1).success, true);
+  });
   test("rejects an empty interval or one outside [0, 1]", () => {
     for (const interval of [[0.5, 0.5], [-0.1, 1], [0, 1.1]] as [number, number][])
       assert.equal(

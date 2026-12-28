@@ -15,6 +15,7 @@ import { labelPieces } from "./labelPieces";
 import { pierceCell } from "./pierceCell";
 import { prepareSheet } from "./prepareSheet";
 import { severMesh } from "./severMesh";
+import { tearMatters } from "./tearMatters";
 import { tearSheet } from "./tearSheet";
 
 describe("A sheet that is parted", (): void => {
@@ -116,5 +117,43 @@ describe("A sheet that is parted", (): void => {
     const inside = pierceCell(places, [0, 1, 2], [[0.2, 0.3, 1], [0.2, 0.3, -3]]);
     near([...inside.weights, inside.share], [0.5, 0.2, 0.3, 0.25], "inside");
     near(pierceCell(places, [0, 1, 2], [[1, 1, 1], [1, 1, 3]]).weights, [-1, 1, 1], "beside");
+  });
+
+  test("tearMatters computes sheet strains once per step instead of twice (W3)", (): void => {
+    const sheet: ILooseSheet = prepare();
+    let slopeReads: number = 0;
+    const trackedSlopes: Float64Array = new Proxy(sheet.slopes, {
+      get(target, prop) {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) ++slopeReads;
+        const val: unknown = Reflect.get(target, prop, target);
+        return typeof val === "function" ? val.bind(target) : val;
+      },
+    });
+    const trackedSheet: ILooseSheet = {
+      ...sheet,
+      slopes: trackedSlopes,
+      declared: { ...sheet.declared, breaks: 0.19 },
+    };
+    const drawn: Float64Array = sheet.rest.map((value, k) => (k % 3 === 0 ? 1.2 * value : value));
+    // Calibrate one single strainSheet pass + 6 reads for the tearing cell's rates.
+    slopeReads = 0;
+    const expected = tearSheet(trackedSheet, drawn, 0.19, 1);
+    const onePassReads: number = slopeReads;
+    assert.ok(expected !== null);
+
+    slopeReads = 0;
+    const one = {
+      matters: [trackedSheet],
+      props: { changes: [] },
+    } as unknown as ILooseCase;
+    const [cuts] = tearMatters(one, { places: drawn, bases: sheet.rest }, 1);
+    assert.equal(cuts!.length, 1);
+    assert.deepEqual(cuts![0], expected);
+    // tearMatters passes strains directly to tearSheet: 1 strainSheet pass, not 2 (which would be ~2 * onePassReads).
+    assert.equal(
+      slopeReads,
+      onePassReads,
+      `expected ${onePassReads} slope reads (1 strainSheet pass), got ${slopeReads}`,
+    );
   });
 });

@@ -3,6 +3,9 @@ export interface IGlyphComponent {
   /** Glyph index of the component. */
   readonly glyph: number;
 
+  /** Whether the composite takes the origin of this component. */
+  readonly metrics: boolean;
+
   /** Matrix [a b; c d] applied to its points: x' = a x + c y, y' = b x + d y. */
   readonly matrix: readonly [number, number, number, number];
 

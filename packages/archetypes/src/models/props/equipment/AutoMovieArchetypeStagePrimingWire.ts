@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { HAND_TOOL_DRAW_UNITS } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_UNITS";
@@ -11,6 +12,7 @@ import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/I
 import { PRIMING_WIRE_BANDS } from "../../../internal/hand-tool-geometry/PRIMING_WIRE_BANDS";
 import { STAGE_PRIMING_WIRE_COLORS } from "../../../internal/hand-tool-geometry/STAGE_PRIMING_WIRE_COLORS";
 import { createStagePrimingWireArchetype } from "../../../internal/hand-tool-geometry/createStagePrimingWireArchetype";
+import { declareStagePrimingWirePart } from "../../../internal/stage-prop-parts/declareStagePrimingWirePart";
 
 /** An inert priming wire of a field gun. */
 export namespace AutoMovieArchetypeStagePrimingWire {
@@ -77,4 +79,22 @@ export namespace AutoMovieArchetypeStagePrimingWire {
   export const REFERENCE: Readonly<Pick<IParams, "mass">> = {
     mass: 0.025,
   };
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What a priming wire is made of as a part. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Mass of the priming wire, kilograms. */
+    readonly kg?: number;
+  }
+
+  /** Declare a priming wire standing along `+Y` with `grip` on its ring and `face` at its point. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareStagePrimingWirePart(params, REFERENCE);
+  }
 }

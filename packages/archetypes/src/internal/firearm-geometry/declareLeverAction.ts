@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
+import { larger } from "../authored-measures/larger";
 import { caughtUntil } from "../rig-ties/caughtUntil";
 import { pushedBy } from "../rig-ties/pushedBy";
 import type { ILongGunLockSizes } from "../stage-mechanisms/ILongGunLockSizes";
@@ -64,7 +65,7 @@ export function declareLeverAction(
       { parts: ["receiver", "lever"], depth: lever.radius },
       {
         parts: ["receiver", "hammer"],
-        depth: Math.max(lever.radius, 0.5 * build.receiverHeight - lever.rise),
+        depth: larger(lever.radius, 0.5 * build.receiverHeight - lever.rise),
       },
     ],
     connections: [],

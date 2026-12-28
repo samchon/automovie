@@ -25,55 +25,61 @@ import { admitContourEventsResult64 } from "./admitContourEventsResult64";
 /** Admit saved contour events and build the local section document. */
 export function admitContourDocument64(
   input: IAutoMovieContourLoft64,
-): IAutoMovieResult<IAutoMoviePrepareContourDocument64Document, IAutoMovieGeometryError, IAutoMoviePrepareContourDocument64Document | null> {
+): IAutoMovieResult<
+  IAutoMoviePrepareContourDocument64Document,
+  IAutoMovieGeometryError,
+  IAutoMoviePrepareContourDocument64Document | null
+> {
   if (!(input.chordToleranceMm > 0))
     return refuseGeometry("surface", "Positive physical curve chord tolerance required", {
       path: "$input.chordToleranceMm",
       value: input.chordToleranceMm,
     });
+  const sectionCount: number = input.sections.length;
   const sections: Map<number, IAutoMovieContourLoft64.ISection> = new Map();
-  for (const [index, section] of input.sections.entries()) {
-    if (
-      index > 0 &&
-      !(section.coordinateMm > input.sections[index - 1]!.coordinateMm)
-    )
+  const sectionCoords: Float64Array = new Float64Array(sectionCount);
+  for (let index: number = 0; index < sectionCount; ++index) {
+    const section = input.sections[index]!;
+    const coord: number = section.coordinateMm;
+    if (index > 0 && !(coord > sectionCoords[index - 1]!))
       return refuseGeometry("surface", "Increasing section coordinates required", {
         path: `$input.sections[${index}].coordinateMm`,
-        value: section.coordinateMm,
+        value: coord,
       });
-    sections.set(section.coordinateMm, section);
+    sectionCoords[index] = coord;
+    sections.set(coord, section);
   }
   const admitted = admitContourEventsResult64(input, sections);
   if (!admitted.success) return admitted;
   const admittedEvents: IAutoMovieAdmitContourEvents64.IResult = admitted.value;
   const events: IAutoMovieContourLoft64.IEvent[] = admittedEvents.events;
-  const document: IAutoMoviePrepareContourDocument64Document = {
-    declaredEvents: events,
-    slices: input.sections
-      .filter(
-        (section: IAutoMovieContourLoft64.ISection): boolean =>
-          section.loops.length > 0 ||
-          !events.some(
-            (event: IAutoMovieContourLoft64.IEvent, i: number): boolean =>
-              admittedEvents.unsupported[i] === undefined &&
-              event.coordinateMm === section.coordinateMm,
-          ),
-      )
-      .map(
+  // Index supported event coordinates once for O(1) empty-section filtering.
+  const supportedEventCoords: Set<number> = new Set();
+  for (let i: number = 0; i < events.length; ++i)
+    if (admittedEvents.unsupported[i] === undefined)
+      supportedEventCoords.add(events[i]!.coordinateMm);
+
+  const slices: IAutoMoviePrepareContourDocument64Slice[] = [];
+  for (let index: number = 0; index < sectionCount; ++index) {
+    const section = input.sections[index]!;
+    const coord: number = sectionCoords[index]!;
+    if (section.loops.length === 0 && supportedEventCoords.has(coord))
+      continue;
+    slices.push({
+      y: coord,
+      loops: section.loops.map(
         (
-          section: IAutoMovieContourLoft64.ISection,
-        ): IAutoMoviePrepareContourDocument64Slice => ({
-          y: section.coordinateMm,
-          loops: section.loops.map(
-            (
-              loop: IAutoMovieContourLoft64.ISection["loops"][number],
-            ): IAutoMoviePrepareContourDocument64Observation => ({
-              curve: loop.curve,
-              winding: loop.winding,
-            }),
-          ),
+          loop: IAutoMovieContourLoft64.ISection["loops"][number],
+        ): IAutoMoviePrepareContourDocument64Observation => ({
+          curve: loop.curve,
+          winding: loop.winding,
         }),
       ),
+    });
+  }
+  const document: IAutoMoviePrepareContourDocument64Document = {
+    declaredEvents: events,
+    slices,
     events: events.map(
       (
         event: IAutoMovieContourLoft64.IEvent,
@@ -105,12 +111,13 @@ export function admitContourDocument64(
       }),
     ),
   };
-  const brackets: ReturnType<typeof admitContourBrackets64> = admitContourBrackets64(
-    document.slices,
-    input.intervals,
-    input.events,
-    admittedEvents.unsupported,
-  );
+  const brackets: ReturnType<typeof admitContourBrackets64> =
+    admitContourBrackets64(
+      document.slices,
+      input.intervals,
+      input.events,
+      admittedEvents.unsupported,
+    );
   if (brackets.value !== null) document.intervalSlabs = brackets.value;
   if (!brackets.success)
     return { ...brackets, value: brackets.value === null ? null : document };

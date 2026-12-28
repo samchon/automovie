@@ -17,7 +17,10 @@ const NC_STATE: IAutoMovieModelSource = {
 
 /** The oxeye daisy's (Leucanthemum vulgare) published height, bloom and leaf bands. */
 export const FLOWER_BANDS: Readonly<
-  Partial<Record<AutoMovieArchetypeFlower.Dimension, IAutoMovieModelBand>>
+  Record<
+    Extract<AutoMovieArchetypeFlower.Dimension, "height" | "bloom" | "leaf">,
+    IAutoMovieModelBand
+  >
 > = {
   height: AutoMovieArchetypeBand.metres(
     AutoMovieArchetypeUnits.FOOT,

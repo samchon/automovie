@@ -2,13 +2,15 @@ import { nclose } from "@automovie/config";
 import type {
   AutoMovieRecoveryHumanPhotoField,
   IAutoMovieHumanBodyAnatomy,
-  IAutoMovieRecoveryError,
-  IAutoMovieRecoveryHumanPhotoInput,
   IAutoMovieRecoveryHumanPhotoMeasurement,
   IAutoMovieRecoveryPhotoEstimate,
-  IAutoMovieRecoveryPhotoView,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryError,
+  IAutoMovieRecoveryHumanPhotoInput,
+  IAutoMovieRecoveryPhotoView,
+} from "../contracts";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 

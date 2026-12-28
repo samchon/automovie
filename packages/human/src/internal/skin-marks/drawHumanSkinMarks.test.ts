@@ -371,3 +371,31 @@ test("a mark stands where it is put, and a line runs from one place to another",
   assert.equal(misses.length, 2);
   assert.equal(prepare(on, none).tables[0]!.count, 0);
 });
+
+test("castHumanSkinMarks traverses only grid cells along each ray instead of scanning all triangles", (): void => {
+  const on: ISheet = sheet(100, 100, 20);
+  const triangleCount: number = on.mesh.indices.length / 3;
+  let cornerReads: number = 0;
+  const corners: ArrayLike<number> = new Proxy(on.mesh.indices, {
+    get(target: readonly number[], key: string | symbol): unknown {
+      if (typeof key === "string" && /^\d+$/u.test(key)) ++cornerReads;
+      return Reflect.get(target, key) as unknown;
+    },
+  });
+  const toward = { x: 0, y: 0, z: 1 };
+  const result: readonly IHumanPlacedSkinMark[] = castHumanSkinMarks({
+    positions: on.mesh.positions,
+    corners,
+    bones: BONES,
+    closed: new Uint8Array(triangleCount),
+  }, [{ at: { joint: "one", toward }, to: { joint: "one", until: "two", along: 1, toward }, sizeMm: 2 }], 2, (): void => {
+    assert.fail("unexpected miss");
+  });
+  // 40 mm line at 2 mm diameter casts 81 rays across 800 triangles.
+  // Brute force would read 81 * 800 * 3 = 194,400 corner entries; the 3D grid reads ~6 per triangle at build plus a handful per ray.
+  assert.equal(result.length, 81);
+  assert.ok(
+    cornerReads < 15 * triangleCount,
+    `expected grid DDA ray traversal to stay far below brute-force scan, got ${cornerReads} reads for ${triangleCount} triangles`,
+  );
+});

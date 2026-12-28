@@ -22,8 +22,15 @@ export namespace danceWay {
   }
 
   /** The act `dances` from the begin of the staging where nothing else is stated. */
-  export function steps({ person = "a", id = "dances", from = STAGE_START, lift = 0.03, air = 0.25, closes = 0.4, ...dance }: ISteps): IAutoMovieStagingGroup {
-    return AutoMovieMotionDance.steps({ ...dance, lift, air, closes, id, location: here(), from, body: person, by: "scene", stood: STAGE_START });
+  export function steps({ person = "a", id = "dances", from = STAGE_START, lift = 0.03, air = 0.25, closes = 0.4, steps: raw, ...dance }: ISteps): IAutoMovieStagingGroup {
+    const turns: Record<AutoMovieBodySide, number> = { left: 0, right: 0 };
+    const [first, ...others] = raw.map((step): IStep => {
+      turns[step.side] = step.foot.turn ?? 0;
+      const facing = step.facing ?? (turns.left + turns.right) / 2;
+      return { ...step, facing };
+    });
+    const endFacing = (turns.left + turns.right) / 2;
+    return AutoMovieMotionDance.steps({ ...dance, steps: [first!, ...others], endFacing, lift, air, closes, id, location: here(), from, body: person, by: "scene", stood: STAGE_START });
   }
 
   /** Where a foot is when the body has gone to a place and stands there as at the begin. */

@@ -31,11 +31,13 @@ export function crossSectionLayers(
       contours.flatMap((contour: IAutoMovieMeshSectionChain): ISegment[] => split(contour, layer)))
     .sort((a: ISegment, b: ISegment): number => a.low[0] - b.low[0]);
   const crossings: ISectionCrossing[] = [];
-  let beside: ISegment[] = [];
+  const beside: ISegment[] = [];
   for (const next of segments) {
-    beside =
-      beside.filter(({ high }: ISegment): boolean => high[0] >= next.low[0]);
-    for (const other of beside) {
+    let write: number = 0;
+    for (let i: number = 0; i < beside.length; ++i) {
+      const other: ISegment = beside[i]!;
+      if (other.high[0] < next.low[0]) continue;
+      beside[write++] = other;
       if (
         other.layer === next.layer ||
         other.high[1] < next.low[1] ||
@@ -46,6 +48,7 @@ export function crossSectionLayers(
       const point: Point | null = meet(a, b);
       if (point !== null) crossings.push({ layers: [a.layer, b.layer], point });
     }
+    beside.length = write;
     beside.push(next);
   }
   return crossings;

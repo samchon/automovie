@@ -4,6 +4,7 @@ import * as path from "node:path";
 
 import { AutoMovieHostProduction } from "../../../production/AutoMovieHostProduction";
 import { runCaptureCommand } from "../../capture/runCaptureCommand";
+import { awaitProductionLoad } from "../imports/awaitProductionLoad";
 import { readProductionLayout } from "../layout/readProductionLayout";
 import type { IReadCheckOptionsResult } from "./IReadCheckOptionsResult";
 import { readCheckOptions } from "./readCheckOptions";
@@ -32,7 +33,11 @@ export async function check(props: ICheckProps): Promise<number> {
     statSync(path.resolve(props.root, options.module), {
       throwIfNoEntry: false,
     }) !== undefined
-      ? await loadProductionCheckModule(props.root, options.module)
+      ? await awaitProductionLoad(
+          props.signal,
+          (): Promise<AutoMovieHostProduction.IChecks> =>
+            loadProductionCheckModule(props.root, options.module),
+        )
       : {
           targets: [],
           sources: (): ReadonlyMap<string, string> => new Map(),
@@ -42,11 +47,16 @@ export async function check(props: ICheckProps): Promise<number> {
     root: props.root,
     env: props.env,
     capture: (input): Promise<number> =>
-      runCaptureCommand({ ...input, write: (): void => {} }),
+      runCaptureCommand({
+        ...input,
+        write: (): void => {},
+        signal: props.signal,
+      }),
     targets: module.targets,
     kinds: module.kinds,
     options,
     measurementSources: module.sources,
+    signal: props.signal,
   });
   const write: (text: string) => void =
     props.write ??
@@ -96,4 +106,10 @@ interface ICheckProps {
    * Output sink, default standard output.
    */
   readonly write?: (text: string) => void;
+
+  /**
+   * Ends the run before its report. An interrupted check keeps its former
+   * receipt.
+   */
+  readonly signal?: AbortSignal;
 }

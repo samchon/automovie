@@ -397,14 +397,15 @@ describe("settleLoose rest layers, STAYS horizon, attitude alignment, and final 
   });
 });
 
-test("stationary support balances the sheet without stepping and a moving leader keeps the dynamic solve", (): void => {
+test("stationary support balances the sheet without stepping and a moving leader keeps the dynamic solve and tells it", (): void => {
   const topology = patch.topology!;
   const start: Float64Array = placeGarment(topology, patch.placements, support.at, left);
   const sheet = writeGarmentSheet(patch, topology, fabric, start, patch.name, topology.particles, []);
   const obstacles = raiseObstacles([{ ...block, clearance: support.clearance }], fabric.thickness);
   const request = requestGarment(sheet, fabric.thickness, obstacles, [], [], { x: 0, y: -9.81, z: 0 });
   for (const moving of [false, true]) {
-    const one = prepareLoose(createFindingReport("support"), request);
+    const report = createFindingReport("support");
+    const one = prepareLoose(report, request);
     const reader = one.clearance!;
     let calls: number = 0;
     const movers = one.movers.map((mover) => {
@@ -428,5 +429,11 @@ test("stationary support balances the sheet without stepping and a moving leader
     // A flat patch over a level block rests after one step, and the way of the next ones tells it. Each looks once.
     if (moving) assert.ok(calls > 6, String(calls));
     else assert.ok(calls <= 6, String(calls));
+    // Whoever asks for a rest learns that steps of time took its place, and why.
+    const told = report.findings.filter(({ reason }) => reason.includes("does not know"));
+    assert.deepEqual(
+      told.map(({ kind, reason }) => [kind, reason.includes("a body that moves")]),
+      moving ? [["undecided", true]] : [],
+    );
   }
 });

@@ -3,10 +3,13 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareVaultingTablePart } from "../../../internal/sport-parts/declareVaultingTablePart";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 import { SPORT_DRAWINGS } from "../../../internal/sport-implements/SPORT_DRAWINGS";
 import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
@@ -146,4 +149,21 @@ export namespace AutoMovieArchetypeVaultingTable {
       women: true,
     }),
   } as const;
+
+  /** A vaulting table as one part, metres and kilograms. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    readonly kind?: Kind;
+    readonly massKg?: PartMeasure;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a gymnastics vaulting table as one part standing on its base plate at the origin.
+   *
+   * Exposes `top`.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareVaultingTablePart(params);
+  }
 }

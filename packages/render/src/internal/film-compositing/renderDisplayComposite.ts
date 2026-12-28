@@ -47,24 +47,24 @@ export function renderDisplayComposite(
     readFramebufferDestinationEncoding(renderer) ===
       "srgb";
   const autoClear: boolean = renderer.autoClear;
-  const clearColor: THREE.Color = renderer
-    .getClearColor(new THREE.Color())
-    .clone();
+  const clearColor: THREE.Color = renderer.getClearColor(compositor.clearColor);
   const clearAlpha: number = renderer.getClearAlpha();
   const toneMapping: THREE.ToneMapping = renderer.toneMapping;
   const exposure: number = renderer.toneMappingExposure;
   const premultiplied: boolean =
     renderer.getContextAttributes()?.premultipliedAlpha === true;
-  const { sources, backing, material, scene, camera } = compositor;
+  const { sources, backing, material, scene, camera, viewport, weights } = compositor;
   let primary: { error: unknown } | undefined;
   let backingSaved: boolean = false;
-  let outline: THREE.DataTexture | null = null;
   try {
     renderer.setRenderTarget(null);
     copyDisplayToTexture(renderer, backing);
     backingSaved = true;
+    weights.length = layers.length;
+    for (let i: number = 0; i < layers.length; ++i)
+      weights[i] = layers[i]!.weight;
     const shares: number[] = mixShares(
-      layers.map(({ weight }: IDisplayFrame | IDisplayFlat): number => weight),
+      weights,
       (index: number): boolean => windowOf(layers[index]!) !== undefined,
     );
     const last: number = shares.length - 1;
@@ -90,11 +90,13 @@ export function renderDisplayComposite(
       uniforms.share!.value = shares[index]!;
       uniforms.cover!.value = window?.cover ?? shares[index];
       uniforms.opaque!.value = !transparent;
-      outline?.dispose();
-      outline = window === undefined ? null : createWindowOutline(window);
-      uniforms.outline!.value = outline;
-      uniforms.corners!.value = outline?.image.width ?? 0;
-      if (window !== undefined) {
+      if (window === undefined) {
+        uniforms.outline!.value = null;
+        uniforms.corners!.value = 0;
+      } else {
+        compositor.outline = createWindowOutline(window, compositor.outline);
+        uniforms.outline!.value = compositor.outline;
+        uniforms.corners!.value = Math.max(window.matte?.length ?? 4, 1);
         frame(uniforms.crop!.value as THREE.Vector4, window.crop);
         frame(uniforms.place!.value as THREE.Vector4, window.place);
       }
@@ -118,7 +120,6 @@ export function renderDisplayComposite(
   const operations: (() => void)[] = [
     (): void => {
       material.uniforms.outline!.value = null;
-      outline?.dispose();
     },
     (): void => {
       if (!backingSaved || (target === null && primary === undefined)) return;
@@ -170,9 +171,9 @@ export function renderDisplayComposite(
   function fillCanvas(): void {
     renderer.setRenderTarget(null);
     renderer.setViewport(
-      new THREE.Vector4(0, 0, compositor.width, compositor.height).divideScalar(
-        renderer.getPixelRatio(),
-      ),
+      viewport
+        .set(0, 0, compositor.width, compositor.height)
+        .divideScalar(renderer.getPixelRatio()),
     );
     renderer.setScissorTest(false);
   }

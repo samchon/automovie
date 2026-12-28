@@ -1,8 +1,10 @@
 import type {
-  IAutoMovieRecoveryError,
-  IAutoMovieRecoveryOpenSlabGraph,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryError,
+  IAutoMovieRecoveryOpenSlabGraph,
+} from "../internal/contracts";
 
 import { prepareRecoveryOpenSlabGraph } from "../internal/section-connectivity/prepareRecoveryOpenSlabGraph";
 

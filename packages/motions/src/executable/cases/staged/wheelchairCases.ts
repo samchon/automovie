@@ -6,6 +6,7 @@ import { OPEN } from "../../../internal/statement/OPEN";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { bounded } from "../../../internal/statement/bounded";
+import { foothold } from "../../../internal/whole-body/foothold";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { shifted } from "../../../internal/statement/shifted";
@@ -37,6 +38,7 @@ import { inHand } from "./inHand";
 import { jointKept } from "./jointKept";
 import { limbs } from "./limbs";
 import { longCane } from "./longCane";
+import { partModel } from "./partModel";
 import { placeOnSeat } from "./placeOnSeat";
 import { propAct } from "./propAct";
 import { rollsOn } from "./rollsOn";
@@ -159,7 +161,7 @@ function transferred(way: "out" | "in"): IStagedCase {
     seconds: 5.8, persons: [],
     things: (person) => [
       withJoints(chair(true), OPENED),
-      placeModel({ declaration: AutoMovieArchetypeSeat.create({ location: here(), id: "dining", kind: "dining", mass: 5 }, 1), at: { x: 0.6, y: 0, z: 0.1 }, facing: -30, fixed: true }),
+      placeModel({ declaration: partModel("dining", AutoMovieArchetypeSeat.part({ kind: "dining", mass: 5 })), at: { x: 0.6, y: 0, z: 0.1 }, facing: -30, fixed: true }),
       placeOnSeat({ person, seat: leaves.seat, back: leaves.back, sole: leaves.height }),
     ],
     does: () => [
@@ -266,7 +268,7 @@ function chair(fixed: boolean, wheel?: number): IPlacedModel {
     // The sheet gives two sizes of these as ranges.
     : { ...AutoMovieArchetypeWheelchair.MODELS.selfPropelled["ergo3-410-7"], model: "specimen", length: 1.02, footDrop: 0.42, wheelDiameter: 2 * wheel, rimDiameter: hoopOf(wheel) } as const;
   return placeModel({
-    declaration: AutoMovieArchetypeWheelchair.create({ location: here(), id: "chair", kind: "selfPropelled", ...read, wheelLocks: true, swingAwayFootplates: true, removableArmrests: true }, 1), at: ORIGIN, fixed,
+    declaration: partModel("chair", AutoMovieArchetypeWheelchair.part({ kind: "selfPropelled", ...read, wheelLocks: true, swingAwayFootplates: true, removableArmrests: true })), at: ORIGIN, fixed,
   });
 }
 
@@ -278,7 +280,7 @@ const TRACK: number = 0.565;
 const CHAIR = { seat: shifted(onPart("chair", "seat"), { y: -0.02 }), back: 0.2, height: 0.465 } as const;
 const DINING = { seat: onPart("dining", "seat"), back: 0.17, height: AutoMovieArchetypeSeat.REFERENCE.dining.seatHeight! } as const;
 const SEATED: IAutoMovieDirections = { x: bounded(0.08), y: ZERO, z: bounded(0.08), turnX: OPEN, turnY: OPEN, turnZ: bounded(15) };
-const LEVEL: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: bounded(15), turnY: bounded(20), turnZ: bounded(10) };
+const LEVEL: IAutoMovieDirections = { ...foothold.HOLDS.Sole, turnY: bounded(20) };
 const X: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 /** Its +Y looks out of the hoop and its +X runs along it. */
 const OUTWARD: IAutoMovieQuaternion = AutoMovieGeometryRotationOperations.aimPlane(AXES.ahead, AXES.up, AXES.up, X, 0);

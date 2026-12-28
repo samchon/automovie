@@ -3,12 +3,14 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { FINGER_RING_BANDS } from "../../../internal/wearable-geometry/FINGER_RING_BANDS";
 import { FINGER_RING_COLORS } from "../../../internal/wearable-geometry/FINGER_RING_COLORS";
 import { FINGER_RING_UNITS } from "../../../internal/wearable-geometry/FINGER_RING_UNITS";
 import { createFingerRingArchetype } from "../../../internal/wearable-geometry/createFingerRingArchetype";
+import { declareFingerRingPart } from "../../../internal/wearable-geometry/declareFingerRingPart";
 
 /** Constructs a plain finger ring with an axial socket and top pinch. */
 export namespace AutoMovieArchetypeFingerRing {
@@ -89,4 +91,22 @@ export namespace AutoMovieArchetypeFingerRing {
     wire: 0.002,
     mass: 0.005,
   };
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What a finger ring is made of as a part. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Mass of the ring, kilograms. */
+    readonly kg?: number;
+  }
+
+  /** Declare a plain finger ring centred in the XY plane with endless `spin` hinge. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareFingerRingPart(params, REFERENCE);
+  }
 }

@@ -314,4 +314,46 @@ describe("measureModelCrossings", () => {
       "single triangle",
     );
   });
+
+  test("prepares each part crossing hierarchy once across many overlapping non-crossing shells", (): void => {
+    const shellCount: number = 8;
+    let positionReads: number = 0;
+    const parts: IAutoMovieModelPart[] = Array.from({ length: shellCount }, (_, i) => {
+      const z: number = i * 0.5;
+      const positions: number[] = [
+        0, 0, z, 2, 0, z, 0, 2, z,
+        0, 0, z + 4, 2, 0, z + 4, 0, 2, z + 4,
+      ];
+      Object.defineProperty(positions, 0, {
+        get(): number {
+          ++positionReads;
+          return 0;
+        },
+      });
+      return {
+        id: `shell_${i}`,
+        name: `shell_${i}`,
+        material: "skin",
+        geometry: {
+          type: "mesh",
+          mesh: { positions, indices: [0, 1, 2, 3, 4, 5], normals: null, uvs: null, skin: null },
+        },
+        attachedBone: null,
+        transform: null,
+      };
+    });
+    const crossings = measureModelCrossings({
+      id: "shells",
+      name: "shells",
+      origin: "imported",
+      parts,
+      materials: [],
+      body: null,
+      asset: null,
+    });
+    assert.deepStrictEqual(crossings, []);
+    // Old measureModelCrossings rebuilt crossing hierarchies on every pair in both directions (> 200 reads);
+    // preparing once per part and gating via symmetric crosses() reads positions[0] <= 3 * shellCount times.
+    assert.ok(positionReads <= 3 * shellCount, `expected <= ${3 * shellCount} positions[0] reads, got ${positionReads}`);
+  });
 });

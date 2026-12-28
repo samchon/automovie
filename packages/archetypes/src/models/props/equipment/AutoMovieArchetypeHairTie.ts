@@ -3,12 +3,14 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { HAIR_TIE_REFERENCE } from "../../../internal/hair-tie/HAIR_TIE_REFERENCE";
 import { HAIR_TIE_UNITS } from "../../../internal/hair-tie/HAIR_TIE_UNITS";
 import { createHairTieArchetype } from "../../../internal/hair-tie/createHairTieArchetype";
+import { declareHairTiePart } from "../../../internal/hair-tie/declareHairTiePart";
 
 /** Declares an elastic hair band and a scrunchie. */
 export namespace AutoMovieArchetypeHairTie {
@@ -115,4 +117,25 @@ export namespace AutoMovieArchetypeHairTie {
       scrunchie: true,
     }),
   } as const;
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What a hair tie is made of as a part. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<AuthoredDimension, "mass">, PartMeasure>>> {
+    /** Which tie; `elasticBand` when absent. */
+    readonly kind?: Kind;
+
+    /** Color of the band, as `#rrggbb`. */
+    readonly color?: string;
+
+    /** Mass of the hair tie, kilograms. */
+    readonly kg?: number;
+  }
+
+  /** Declare an elastic hair band or scrunchie lying flat on `y = 0` with `stretch` sliders. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareHairTiePart(params, REFERENCE);
+  }
 }

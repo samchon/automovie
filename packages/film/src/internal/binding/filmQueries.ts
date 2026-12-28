@@ -1,18 +1,34 @@
 import type { IAutoMovieCompilerRegistry } from "@automovie/interface";
 
-import { AutoMovieFilmCamera } from "../../services/AutoMovieFilmCamera";
+import type { ICameraServices } from "./ICameraServices";
 import { registerFilm } from "./registerFilm";
 
-const { projection, exposure, frame } = AutoMovieFilmCamera;
-
-export function filmQueries(registry: IAutoMovieCompilerRegistry): {
-  projection: ReturnType<typeof registerFilm<Parameters<typeof projection>[0], ReturnType<typeof projection>>>;
-  exposure: ReturnType<typeof registerFilm<Parameters<typeof exposure>[0], ReturnType<typeof exposure>>>;
-  placement: ReturnType<typeof registerFilm<Parameters<typeof frame>[0], ReturnType<typeof frame>>>;
+export function filmQueries(
+  registry: IAutoMovieCompilerRegistry,
+  services: ICameraServices,
+): {
+  projection: ReturnType<
+    typeof registerFilm<
+      Parameters<ICameraServices["projection"]>[0],
+      ReturnType<ICameraServices["projection"]>
+    >
+  >;
+  exposure: ReturnType<
+    typeof registerFilm<
+      Parameters<ICameraServices["exposure"]>[0],
+      ReturnType<ICameraServices["exposure"]>
+    >
+  >;
+  placement: ReturnType<
+    typeof registerFilm<
+      Parameters<ICameraServices["frame"]>[0],
+      ReturnType<ICameraServices["frame"]>
+    >
+  >;
 } {
   return {
-    projection: registerFilm(registry, "film.projection", projection),
-    exposure: registerFilm(registry, "film.exposure", exposure),
-    placement: registerFilm(registry, "film.frame", frame),
+    projection: registerFilm(registry, "film.projection", services.projection),
+    exposure: registerFilm(registry, "film.exposure", services.exposure),
+    placement: registerFilm(registry, "film.frame", services.frame),
   };
 }

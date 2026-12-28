@@ -9,8 +9,16 @@ export function sessionKinds(
 ): DeclarationKinds {
   if (generators.length === 0) return DECLARATION_KINDS;
   return new Map<string, IDeclarationKind>([
-    ...generators.flatMap(({ products, rows }) =>
-      Object.keys(products).map((type) => [type, { rows: rows?.[type] ?? {} }] as const)),
+    ...generators.flatMap(({ products, rows, durability }) =>
+      Object.keys(products).map((type) => [
+        type,
+        {
+          rows: rows?.[type] ?? {},
+          ...(durability?.[type] === undefined
+            ? {}
+            : { durability: durability[type] }),
+        },
+      ] as const)),
     ...DECLARATION_KINDS,
   ]);
 }

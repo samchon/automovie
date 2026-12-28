@@ -12,11 +12,13 @@ import type {
 } from "@automovie/interface";
 
 import type { IEffectParticleState } from "./IEffectParticleState";
-import { effectValue } from "./effectValue";
+import { effectValueFromDomain, prepareEffectDomain } from "./effectValue";
 import { prepareEffectParticleState } from "./prepareEffectParticleState";
 import { turnEffectParticle } from "./turnEffectParticle";
 
 const prepareLerp = AutoMovieGeometryKeyframesOperations.prepareLerp;
+
+const NO_TURN: ReturnType<typeof turnEffectParticle> = () => null;
 
 /**
  * Bind a compiled stream once and sample it at any second, in any order.
@@ -42,14 +44,21 @@ export function prepareEffectSample(
   const retainsStains: boolean = ballistic?.retainStains === true;
   const stateAt: ReturnType<typeof prepareEffectParticleState> =
     prepareEffectParticleState(effect);
-  const sizeAt: (u: number) => number = prepareLerp(
-    recipe.particle.size.min,
-    recipe.particle.size.max,
-  );
-  const opacityAt: (u: number) => number = prepareLerp(
-    recipe.particle.opacity.min,
-    recipe.particle.opacity.max,
-  );
+  const minSize: number = recipe.particle.size.min;
+  const maxSize: number = recipe.particle.size.max;
+  const constantSize: boolean = minSize === maxSize;
+  const sizeAt: (u: number) => number = prepareLerp(minSize, maxSize);
+  const minOpacity: number = recipe.particle.opacity.min;
+  const maxOpacity: number = recipe.particle.opacity.max;
+  const constantOpacity: boolean = minOpacity === maxOpacity;
+  const opacityAt: (u: number) => number = prepareLerp(minOpacity, maxOpacity);
+  const sizeDomain: number = prepareEffectDomain(effect.seed, 0x73697a65);
+  const opacityDomain: number = prepareEffectDomain(effect.seed, 0x6f706163);
+  const noTurn: boolean = recipe.particle.turn === undefined && !retainsStains;
+  const sharedDrawn: IDrawn | null =
+    constantSize && constantOpacity && noTurn
+      ? { size: minSize, opacity: minOpacity, turn: NO_TURN }
+      : null;
   const { fade } = recipe.particle.opacity;
   const fadeAt: (ageRatio: number) => number = fade
     ? AutoMovieGeometrySceneGraphOperations.prepareEvaluateDrivenCurve(fade)
@@ -62,12 +71,13 @@ export function prepareEffectSample(
 
   /** What a particle keeps for its whole life, drawn at its first sample. */
   function drawnOf(index: number): IDrawn {
+    if (sharedDrawn !== null) return sharedDrawn;
     const known: IDrawn | undefined = drawn.get(index);
     if (known !== undefined) return known;
     const own: IDrawn = {
-      size: sizeAt(effectValue(effect.seed, index, 0x73697a65)),
-      opacity: opacityAt(effectValue(effect.seed, index, 0x6f706163)),
-      turn: turnEffectParticle(effect.seed, index, recipe.particle.turn),
+      size: constantSize ? minSize : sizeAt(effectValueFromDomain(sizeDomain, index)),
+      opacity: constantOpacity ? minOpacity : opacityAt(effectValueFromDomain(opacityDomain, index)),
+      turn: noTurn ? NO_TURN : turnEffectParticle(effect.seed, index, recipe.particle.turn),
     };
     if (drawn.size < MAX_DRAWN) drawn.set(index, own);
     return own;

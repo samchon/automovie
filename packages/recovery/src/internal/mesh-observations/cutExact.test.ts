@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieMeshPlaneContour,
   IAutoMoviePlaneFrame,
-  IAutoMovieRecoveryIndexedMesh,
 } from "@automovie/interface";
+import type {
+  IAutoMovieMeshPlaneContour,
+  IAutoMovieRecoveryIndexedMesh,
+} from "../contracts";
 
 import { cutExact } from "./cutExact";
 

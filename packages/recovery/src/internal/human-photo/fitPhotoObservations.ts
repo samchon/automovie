@@ -1,9 +1,9 @@
 import type {
   IAutoMovieHumanHeadIdentity,
-  IAutoMovieRecoveryError,
   IAutoMovieRecoveryHumanPhotoMeasurement,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryError } from "../contracts";
 
 import { HUMAN_PHOTO_FACE } from "../../photo/HUMAN_PHOTO_FACE";
 import type { IPhotoFitRequest } from "../../photo/IPhotoFitRequest";

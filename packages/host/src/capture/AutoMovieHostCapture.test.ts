@@ -1,13 +1,18 @@
 import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
+import {
+  AutoMovieRenderCapture,
+  AutoMovieRenderCaptureFolder,
+} from "@automovie/render";
 import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { afterEach, describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
-import { AutoMovieHostCapture } from "./AutoMovieHostCapture";
-import { AutoMovieHostCaptureSession } from "./AutoMovieHostCaptureSession";
 import { capturePreparedSession } from "../internal/capture/capturePreparedSession";
+import { captureRecordPath } from "../internal/capture/captureRecordPath";
+import { withCaptureProduction } from "../internal/test/capture/withCaptureProduction";
+import { AutoMovieHostCapture } from "./AutoMovieHostCapture";
 
 const AT_REQUEST: IAutoMovieCapturePlanRequest = {
   subject: null,
@@ -52,84 +57,101 @@ const MOVEMENT_REQUEST: IAutoMovieCapturePlanRequest = {
 };
 
 describe("AutoMovieHostCapture.capture resource release", () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
+  /** A draw whose props file is absent, so that sealing its world root rejects right after the host opened. */
+  function unsealable(production: { root: string; module: string }): AutoMovieHostCapture.IInput {
+    return {
+      root: production.root,
+      env: {},
+      request: AT_REQUEST,
+      source: {
+        type: "draw",
+        module: production.module,
+        props: "does-not-exist.json",
+        worldRoot: { role: "hero", path: "hero/root", frame: "world" },
+      },
+    };
+  }
+  const newPage = async (): Promise<never> =>
+    assert.fail("should not reach capture when sealWorldRoot fails");
 
   test("closes the opened capture host when sealWorldRoot fails", async () => {
-    const root: string = await fs.mkdtemp(
-      path.join(os.tmpdir(), "automovie-capture-seal-fail-"),
-    );
-    try {
-      let closed: number = 0;
-      vi.spyOn(AutoMovieHostCaptureSession, "open").mockResolvedValue({
-        backend: "fixture",
-        capture: async () => {
-          throw new Error("should not reach capture when sealWorldRoot fails");
-        },
-        close: async (): Promise<void> => {
-          closed++;
-        },
-      } as unknown as AutoMovieHostCaptureSession);
+    const closed: string[] = [];
+    await withCaptureProduction({ closed, newPage }, async (production) => {
+      await assert.rejects(
+        AutoMovieHostCapture.capture(unsealable(production)),
+        { code: "ENOENT" },
+      );
+      assert.deepEqual(closed, ["browser", "server"]);
+    });
+  });
 
-      // Missing module file makes sealWorldRoot reject immediately after open().
+  test("preserves both capture failure and host close failure with capture failure as cause", async () => {
+    const closeError: Error = new Error("browser close failed");
+    const closed: string[] = [];
+    await withCaptureProduction(
+      { closed, newPage, browser: closeError },
+      async (production) => {
+        let rejected: unknown;
+        try {
+          await AutoMovieHostCapture.capture(unsealable(production));
+        } catch (error) {
+          rejected = error;
+        }
+        assert.ok(rejected instanceof AggregateError);
+        assert.equal(rejected.errors.length, 2);
+        assert.equal(rejected.cause, rejected.errors[0]);
+        assert.equal((rejected.cause as NodeJS.ErrnoException).code, "ENOENT");
+        assert.equal(rejected.errors[1], closeError);
+        assert.deepEqual(closed, ["browser", "server"]);
+      },
+    );
+  });
+
+  test("an interrupted draw rejects with the interruption and leaves its record unfinished", async () => {
+    const controller: AbortController = new AbortController();
+    const reason: Error = new Error("Interrupted by SIGINT.");
+    const closed: string[] = [];
+    await withCaptureProduction({
+      closed,
+      newPage: async () => ({ close: async () => {} }),
+      render: {
+        AutoMovieRenderCapture,
+        AutoMovieRenderCaptureFolder,
+        AutoMovieRenderDrawSession: {
+          open: async () => ({
+            subject: {
+              name: "scene", durationSeconds: 1, fps: 24, width: 64, height: 64,
+              views: [], marks: [], drawables: [],
+            },
+            drawing: async () => {
+              controller.abort(reason);
+              throw new Error("Target page, context or browser has been closed");
+            },
+            close: async () => {},
+          }),
+        },
+      },
+    }, async ({ root, module }) => {
       await assert.rejects(
         AutoMovieHostCapture.capture({
           root,
           env: {},
           request: AT_REQUEST,
-          source: {
-            type: "draw",
-            module: "src/does-not-exist.ts",
-            worldRoot: { role: "hero", path: "hero/root", frame: "world" },
-          },
+          out: "out",
+          source: { type: "draw", module },
+          signal: controller.signal,
         }),
-        { code: "ENOENT" },
+        (error: unknown): boolean => error === reason,
       );
-      assert.equal(closed, 1);
-    } finally {
-      await fs.rm(root, { recursive: true, force: true });
-    }
-  });
-
-  test("preserves both capture failure and host close failure with capture failure as cause", async () => {
-    const root: string = await fs.mkdtemp(
-      path.join(os.tmpdir(), "automovie-capture-close-fail-"),
-    );
-    try {
-      const closeError: Error = new Error("browser close failed");
-      vi.spyOn(AutoMovieHostCaptureSession, "open").mockResolvedValue({
-        backend: "fixture",
-        capture: async () => {
-          throw new Error("unreachable");
-        },
-        close: async (): Promise<void> => {
-          throw closeError;
-        },
-      } as unknown as AutoMovieHostCaptureSession);
-
-      let rejected: unknown;
-      try {
-        await AutoMovieHostCapture.capture({
-          root,
-          env: {},
-          request: AT_REQUEST,
-          source: {
-            type: "draw",
-            module: "src/does-not-exist.ts",
-            worldRoot: { role: "hero", path: "hero/root", frame: "world" },
-          },
-        });
-      } catch (error) {
-        rejected = error;
-      }
-      assert.ok(rejected instanceof AggregateError);
-      assert.equal(rejected.errors.length, 2);
-      assert.equal(rejected.cause, rejected.errors[0]);
-      assert.equal(rejected.errors[1], closeError);
-    } finally {
-      await fs.rm(root, { recursive: true, force: true });
-    }
+      const record: { state?: string } = JSON.parse(
+        await fs.readFile(
+          captureRecordPath(path.join(root, "out"), AT_REQUEST.round),
+          "utf8",
+        ),
+      );
+      assert.equal(record.state, "running");
+      assert.deepEqual(closed, ["browser", "server"]);
+    });
   });
 
   test("preserves primary session failure when session.close also throws", async () => {

@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieHostMotionTake } from "../../motionTake/AutoMovieHostMotionTake";
+import { checkInterruption } from "../command/checkInterruption";
 import type { IPreparedMotionTake } from "./IPreparedMotionTake";
 import { prepareMotionTake } from "./prepareMotionTake";
 import { replayMotionTake } from "./replayMotionTake";
@@ -45,6 +46,7 @@ export async function openMotionTake(
     ...compiled.value,
     ...(restaged && { restaged }),
   };
+  await checkInterruption(props.signal);
   if (props.create)
     await writeMotionTakeArtifact(
       await resolveMotionTakePath(root, props.artifact, "create"),

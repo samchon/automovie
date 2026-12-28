@@ -1,15 +1,26 @@
 import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+import { nclose } from "@automovie/config";
 import type {
   IAutoMovieColor,
+  IAutoMovieCompilerModel,
+  IAutoMovieCompilerRegistry,
   IAutoMovieCompilerSharedStore,
+  IAutoMovieConstructionLoft,
   IAutoMovieMaterial,
+  IAutoMovieModel,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartModel,
+  IAutoMoviePartPort,
+  IAutoMoviePartPose,
+  IAutoMoviePartUse,
+  IAutoMovieSuppliedModel,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "./AutoMovieCompiler";
 import { createDatabase } from "./internal/records/createDatabase";
+import { freezePlain } from "./internal/records/freezePlain";
 import { collectionKey } from "./internal/records/inputs/collectionKey";
 import { rootKey } from "./internal/records/inputs/rootKey";
 import { DRAWN_READERS } from "./internal/rig-reading/DRAWN_READERS";
@@ -81,6 +92,183 @@ function paintedModel(
         shape: { type: "box", width, height: 2, depth: 3 },
       },
     ],
+  };
+}
+
+function framePort(x: number, y: number): IAutoMoviePartPort {
+  return { frame: { xyz: [x, y, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" };
+}
+
+/** A wheel whose port `rim` lies one radius above its `hub`. */
+function wheelPart(radius: number): IAutoMoviePartModel {
+  return {
+    type: "part-model",
+    id: "wheel",
+    root: {
+      draw: { family: "wheel", units: { radius: "m" }, fixed: { radius } },
+      part: {
+        type: "leaf",
+        element: {
+          shape: {
+            type: "tube",
+            stations: [
+              { y: 0, outer: { dimension: "radius" } },
+              { y: 0.1, outer: { dimension: "radius" } },
+            ],
+          },
+          weight: { type: "measured", kg: 3 },
+        },
+        ports: {
+          hub: framePort(0, 0),
+          rim: {
+            frame: { xyz: [0, { dimension: "radius" }, 0], xyzw: [0, 0, 0, 1] },
+            accepts: "both",
+          },
+        },
+      },
+    },
+  };
+}
+
+/**
+ * A deck on two wheels with a tray that slides up from it. Its port `grip` belongs to the deck or
+ * to the tray, 0.1 m above the hubs in both cases while the tray rests.
+ */
+function cartPart(id: string, width: number, grip: "deck" | "tray" = "deck"): IAutoMoviePartModel {
+  const wheel = { part: { type: "reference", target: "part-model", id: "wheel" } } as const;
+  const block = (size: number, ports: Readonly<Record<string, IAutoMoviePartPort>>): IAutoMoviePartUse => ({
+    part: {
+      type: "leaf",
+      element: {
+        shape: { type: "box", width: size, height: 0.1, depth: 0.5 },
+        weight: { type: "density", kgPerM3: 500 },
+      },
+      ports,
+    },
+  });
+  const turns = (side: "left" | "right") =>
+    ({
+      type: "hinge",
+      from: { use: "deck", name: side },
+      to: { use: side, name: "hub" },
+      range: "endless",
+    }) as const;
+  return {
+    type: "part-model",
+    id,
+    root: {
+      part: {
+        type: "assembly",
+        base: "deck",
+        uses: {
+          deck: block(width, {
+            left: framePort(-width / 2, 0),
+            right: framePort(width / 2, 0),
+            grip: framePort(0, 0.1),
+          }),
+          left: wheel,
+          right: wheel,
+          tray: block(0.2, { grip: framePort(0, 0) }),
+        },
+        joins: {
+          left: turns("left"),
+          right: turns("right"),
+          lift: {
+            type: "slide",
+            from: { use: "deck", name: "grip" },
+            to: { use: "tray", name: "grip" },
+            range: [0, 1],
+          },
+        },
+        ports: { grip: { use: grip, name: "grip" }, rim: { use: "left", name: "rim" } },
+        controls: { tray: { joint: "lift" } },
+      },
+    },
+  };
+}
+
+/** A round bar 0.1 m high, drawn as a loft whose end `join` can be sewn to another bar. */
+function barPart(id: string, end: "first" | "last", top: number = 0.05): IAutoMoviePartModel {
+  type Section = IAutoMovieConstructionLoft["loops"][number]["sections"][number];
+  const ring = (station: number, radius: number): Section => ({
+    station,
+    outline: [
+      { point: [radius, 0], mark: "east" },
+      { point: [0, radius], mark: "north" },
+      { point: [-radius, 0], mark: "west" },
+      { point: [0, -radius], mark: "south" },
+    ],
+  });
+  const profile: IAutoMovieConstructionLoft = {
+    type: "loft",
+    name: id,
+    axis: { type: "level", origin: null },
+    loops: [{ name: "outer", sections: [ring(0, 0.05), ring(0.1, top)] }],
+  };
+  return {
+    type: "part-model",
+    id,
+    root: {
+      part: {
+        type: "leaf",
+        element: {
+          shape: { type: "tube", stations: [{ y: 0, outer: 0.05 }, { y: 0.1, outer: 0.05 }] },
+          material: "steel",
+          weight: { type: "measured", kg: 1 },
+        },
+        ports: { bottom: framePort(0, 0), top: framePort(0, 0.1) },
+        drawing: profile,
+        boundaries: {
+          join: {
+            feature: "drawing",
+            profile,
+            loop: "outer",
+            end,
+            strip: 0,
+            cap: "remove",
+            material: "steel",
+            uv: "continuous",
+          },
+        },
+      },
+    },
+  };
+}
+
+/** A lower bar alone, or with an upper bar on it that a tangent seam sews to it. */
+function postPart(sewn: boolean): IAutoMoviePartModel {
+  const bar = (id: string): IAutoMoviePartUse => ({
+    part: { type: "reference", target: "part-model", id },
+    detail: "high",
+  });
+  return {
+    type: "part-model",
+    id: "post",
+    root: {
+      part: {
+        type: "assembly",
+        base: "lower",
+        uses: { lower: bar("lower"), ...(sewn && { upper: bar("upper") }) },
+        joins: sewn
+          ? {
+              stack: {
+                type: "fixed",
+                from: { use: "lower", name: "top" },
+                to: { use: "upper", name: "bottom" },
+              },
+            }
+          : {},
+        ...(sewn && {
+          seams: [
+            {
+              a: { use: "lower", name: "join" },
+              b: { use: "upper", name: "join" },
+              policy: { continuity: "G1", distance: 0, angle: 1 },
+            },
+          ],
+        }),
+      },
+    },
   };
 }
 
@@ -476,6 +664,285 @@ describe("compiler.model incremental compilation and cache guards", (): void => 
     }
   });
 
+  test("tracks equal frame rebinding without redoing sibling work", (): void => {
+    const executes: string[] = [];
+    const compiler = new AutoMovieCompiler({
+      observe(event) {
+        if (event.type === "execute") executes.push(event.name);
+      },
+    });
+    const fresh = new AutoMovieCompiler({ capacity: 0 });
+    /** How many models were compiled since the last call. */
+    const compiled = (): number =>
+      executes.splice(0).filter((name) => name === "partModel.compile").length;
+    const submit = (...models: readonly IAutoMoviePartModel[]): void => {
+      for (const model of models)
+        for (const session of [compiler, fresh]) assert.ok(session.parts.update(model).success);
+    };
+    /** Read a cart at two places of its tray, alike in both sessions. */
+    const look = (id: string): readonly IAutoMoviePartPose[] => {
+      const [warm, cold] = [compiler, fresh].map((session) => {
+        const reader = session.parts.prepare(id, { ports: ["grip", "rim"], controls: ["tray"] });
+        assert.ok(reader.success, JSON.stringify(reader.success ? null : reader.errors));
+        const before: number = executes.length;
+        const poses = [0, 0.5].map((tray) => {
+          const pose = reader.value.pose({ tray });
+          assert.ok(pose.success);
+          return pose.value;
+        });
+        // A pose moves frames alone.
+        assert.equal(executes.length, before);
+        reader.value.close();
+        return poses;
+      });
+      assert.deepEqual(warm, cold);
+      assert.deepEqual(
+        compiler.model.product({ type: "reference", target: "part-model", id }, { type: "properties" }),
+        fresh.model.product({ type: "reference", target: "part-model", id }, { type: "properties" }),
+      );
+      return warm!;
+    };
+    const height = (pose: IAutoMoviePartPose, name: string): number => pose.ports[name]!.xyz[1];
+    const near = (actual: number, expected: number): void =>
+      assert.ok(nclose(actual, expected, 1e-9), `${actual} against ${expected}`);
+    try {
+      const all: readonly IAutoMoviePartModel[] = [wheelPart(0.3), cartPart("a", 1.2), cartPart("b", 1.6)];
+      for (const session of [compiler, fresh]) assert.ok(session.parts.replace(all).success);
+      const a = look("a");
+      const b = look("b");
+      assert.equal(compiled(), 3);
+      for (const [rest, moved] of [a, b]) {
+        near(height(rest!, "rim"), 0.3);
+        near(height(rest!, "grip"), 0.1);
+        near(height(moved!, "grip"), 0.1);
+      }
+
+      // The deck of one cart is of no concern to the other cart or to the wheel.
+      submit(cartPart("b", 2.4));
+      look("b");
+      assert.equal(compiled(), 1);
+      assert.deepEqual(look("a"), a);
+      assert.equal(compiled(), 0);
+
+      // Both frames coincide while the tray rests, and only one of them goes with it.
+      submit(cartPart("a", 1.2, "tray"));
+      const [rest, moved] = look("a");
+      assert.equal(compiled(), 1);
+      assert.deepEqual(rest, a[0]);
+      near(height(moved!, "grip"), 0.6);
+      submit(cartPart("a", 1.2));
+      assert.deepEqual(look("a"), a);
+      assert.ok(compiled() <= 1);
+      assert.deepEqual(look("b"), look("b"));
+      assert.equal(compiled(), 0);
+
+      // What the carts share reaches both of them, through one wheel.
+      submit(wheelPart(0.4));
+      for (const id of ["a", "b"]) near(height(look(id)[0]!, "rim"), 0.4);
+      assert.equal(compiled(), 3);
+
+      // Without its wheel a cart is refused, and it recovers with the wheel alone.
+      const carts = [cartPart("a", 1.2), cartPart("b", 1.6)];
+      for (const session of [compiler, fresh]) {
+        assert.ok(session.parts.replace(carts).success);
+        assert.ok(!session.parts.prepare("a", { ports: ["grip"], controls: [] }).success);
+        assert.ok(session.parts.replace([wheelPart(0.3), ...carts]).success);
+      }
+      assert.deepEqual([look("a"), look("b")], [a, b]);
+      compiled();
+
+      // Twice the occurrences of one model are twice the places and no more models.
+      const row = (count: number): number => {
+        const model: IAutoMoviePartModel = {
+          type: "part-model",
+          id: "row",
+          root: {
+            part: {
+              type: "assembly",
+              base: "floor",
+              uses: {
+                floor: { part: { type: "frame", ports: { foot: framePort(0, 0) } } },
+                wheel: {
+                  part: { type: "reference", target: "part-model", id: "wheel" },
+                  copies: Array.from({ length: count }, (_, i) => ({
+                    key: `${i}`,
+                    frame: { xyz: [i, 0, 0], xyzw: [0, 0, 0, 1] },
+                  })),
+                },
+              },
+              joins: {},
+            },
+          },
+        };
+        for (const session of [compiler, fresh])
+          assert.ok(session.parts.replace([...all, model]).success);
+        const drawn = compiler.parts.appearance("row");
+        assert.ok(drawn.success);
+        assert.deepEqual(drawn, fresh.parts.appearance("row"));
+        assert.deepEqual(
+          drawn.value.parts.map((part) => part.transform!.translation.x),
+          Array.from({ length: count }, (_, i) => i),
+        );
+        return compiled();
+      };
+      assert.deepEqual([row(4), row(8)], [1, 1]);
+    } finally {
+      compiler.close();
+      fresh.close();
+    }
+  });
+
+  test("sews and parts a seam neighbour without redoing the bar beside it", (): void => {
+    const executes: string[] = [];
+    const session = createSession(
+      {
+        observe(event) {
+          if (event.type === "execute") executes.push(event.name);
+        },
+      },
+      productionServices,
+    );
+    const { parts } = session.open("");
+    const fresh = new AutoMovieCompiler({ capacity: 0 });
+    const compiled = (): number =>
+      executes.splice(0).filter((name) => name === "partModel.compile").length;
+    const submit = (model: IAutoMoviePartModel): void => {
+      for (const owner of [parts, fresh.parts]) assert.ok(owner.update(model).success);
+    };
+    /** Faces of each bar that lie in the plane where the bars meet, 0.1 m up. */
+    const caps = (model: IAutoMovieModel): readonly number[] =>
+      model.parts.map(({ geometry, transform }) => {
+        assert.ok(geometry.type === "mesh");
+        const { indices, positions } = geometry.mesh;
+        const at = (corner: number): number => indices?.[corner] ?? corner;
+        // Positions have single precision.
+        const level = (corner: number): boolean =>
+          nclose(positions[3 * at(corner) + 1]! + (transform?.translation.y ?? 0), 0.1, 1e-7);
+        const corners: number = indices?.length ?? positions.length / 3;
+        let count: number = 0;
+        for (let i: number = 0; i < corners; i += 3)
+          if (level(i) && level(i + 1) && level(i + 2)) ++count;
+        return count;
+      });
+    const look = () => {
+      const warm = parts.appearance("post");
+      assert.deepEqual(warm, fresh.parts.appearance("post"));
+      return warm;
+    };
+    try {
+      const all = [barPart("lower", "last"), barPart("upper", "first"), postPart(false)];
+      for (const owner of [parts, fresh.parts]) assert.ok(owner.replace(all).success);
+      const alone = look();
+      assert.ok(alone.success, JSON.stringify(alone));
+      assert.equal(compiled(), 2);
+      const [capped] = caps(alone.value);
+      assert.ok(capped! > 0);
+
+      // The neighbour takes the end away on both sides. Only it and what holds the two are compiled.
+      submit(postPart(true));
+      const sewn = look();
+      assert.ok(sewn.success, JSON.stringify(sewn));
+      assert.deepEqual(caps(sewn.value), [0, 0]);
+      assert.equal(compiled(), 2);
+
+      // A neighbour that widens at once is no tangent one, so both keep the ends they had.
+      submit(barPart("upper", "first", 0.15));
+      const bent = look();
+      assert.ok(!bent.success && bent.value !== null);
+      assert.ok(bent.errors.some(({ path }) => path.includes("seams")), JSON.stringify(bent.errors));
+      assert.equal(caps(bent.value)[0], capped);
+      assert.equal(compiled(), 2);
+      submit(barPart("upper", "first"));
+      assert.deepEqual(look(), sewn);
+
+      // Taking the neighbour away and putting it back holds no more than doing so once.
+      const held: number[] = [];
+      for (let i: number = 0; i < 4; ++i) {
+        submit(postPart(false));
+        assert.deepEqual(look(), alone);
+        submit(postPart(true));
+        assert.deepEqual(look(), sewn);
+        held.push(session.database.memory().retained);
+      }
+      assert.deepEqual(held, held.map(() => held[0]));
+    } finally {
+      session.database.close();
+      fresh.close();
+    }
+  });
+
+  test("equal shapes and drawings of unrelated part models are made once", (): void => {
+    const executes: string[] = [];
+    const compiler = new AutoMovieCompiler({
+      observe(event) {
+        if (event.type === "execute") executes.push(event.name);
+      },
+    });
+    const fresh = new AutoMovieCompiler({ capacity: 0 });
+    /** How many shapes, drawings and models were made since the last call. */
+    const made = (): readonly number[] => {
+      const names: readonly string[] = executes.splice(0);
+      return ["partModel.forms", "partModel.drawing", "partModel.compile"].map(
+        (name) => names.filter((one) => one === name).length,
+      );
+    };
+    /** A bar with a name and a mass of its own. */
+    const named = (id: string, kg: number, top: number = 0.05): IAutoMoviePartModel => {
+      const { root } = barPart("bar", "last", top);
+      assert.ok(root.part.type === "leaf");
+      return {
+        type: "part-model",
+        id,
+        root: {
+          detail: "high",
+          part: {
+            ...root.part,
+            element: { ...root.part.element!, weight: { type: "measured", kg } },
+          },
+        },
+      };
+    };
+    const submit = (model: IAutoMoviePartModel): void => {
+      for (const session of [compiler, fresh]) assert.ok(session.parts.update(model).success);
+    };
+    const look = (id: string) => {
+      const drawn = compiler.parts.appearance(id);
+      assert.ok(drawn.success, JSON.stringify(drawn));
+      assert.deepEqual(drawn, fresh.parts.appearance(id));
+      const masses = compiler.model.product(
+        { type: "reference", target: "part-model", id },
+        { type: "masses" },
+      );
+      assert.ok(masses.success);
+      return { drawn, masses };
+    };
+    try {
+      const all = [named("a", 1), named("b", 2), named("c", 3)];
+      for (const session of [compiler, fresh]) assert.ok(session.parts.replace(all).success);
+      const first = look("a");
+      assert.deepEqual(made(), [1, 1, 1]);
+      look("b");
+      look("c");
+      assert.deepEqual(made(), [0, 0, 2]);
+
+      // A mass is no part of a shape, so only what weighs the bar is made again.
+      submit(named("a", 5));
+      assert.notDeepEqual(look("a").masses, first.masses);
+      assert.deepEqual(made(), [0, 0, 1]);
+
+      // Another drawing over the same shape, and then the way back.
+      submit(named("a", 5, 0.04));
+      assert.notDeepEqual(look("a").drawn, first.drawn);
+      assert.deepEqual(made(), [0, 1, 1]);
+      submit(named("a", 1));
+      assert.deepEqual(look("a"), first);
+      assert.deepEqual(made().slice(0, 2), [0, 0]);
+    } finally {
+      compiler.close();
+      fresh.close();
+    }
+  });
+
   test("appearance-only material edits skip model.draw, model.form, model.contentProduct, and rigReading.rig while updating scene", (): void => {
     const executes: string[] = [];
     const session = createSession(
@@ -643,4 +1110,101 @@ describe("compiler.model incremental compilation and cache guards", (): void => 
       shared.close();
     }
   });
+
+  test("an answer that a query promises to be settled gives the same at every read, and nobody writes into it", (): void => {
+    const promised: Set<string> = new Set();
+    const answered: Set<string> = new Set();
+    const computed: IComputed[] = [];
+    // What is frozen as soon as it is answered refuses every later write.
+    const watch = (registry: IAutoMovieCompilerRegistry): IAutoMovieCompilerRegistry => ({
+      register: <Key, Value, Kind extends string, Fallback>(
+        definition: IAutoMovieCompilerRegistry.IDefinition<Key, Value, Kind, Fallback>,
+      ) => {
+        if (definition.settled) promised.add(definition.name);
+        return registry.register<Key, Value, Kind, Fallback>({
+          ...definition,
+          execute(context, key, before) {
+            const answer = definition.execute(context, key, before);
+            if (definition.settled) {
+              answered.add(definition.name);
+              noteComputed(answer, definition.name, computed);
+              freezePlain(answer);
+            }
+            return answer;
+          },
+        });
+      },
+    });
+    const session = createSession({}, {
+      ...productionServices,
+      model: (registry, host) => productionServices.model(watch(registry), host),
+    });
+    const fresh = new AutoMovieCompiler({ capacity: 0 });
+    try {
+      const painted = paintedModel(2, { r: 0.2, g: 0.3, b: 0.4, a: 1, hex: null }, 0.5);
+      const parts = [wheelPart(0.3), cartPart("cart", 1.2), barPart("lower", "last"), barPart("upper", "first"), postPart(true)];
+      assert.ok(fresh.replace([painted, ...parts]).success);
+      const scene = fresh.model.product("painted", { type: "scene" });
+      assert.ok(scene.success);
+      const { id: _id, ...model } = scene.value;
+      const given: IAutoMovieSuppliedModel = {
+        type: "supplied-model", id: "given", source: { type: "asset", model },
+      };
+      assert.ok(fresh.add(given).success);
+      assert.ok(session.database.submit("", [painted, ...parts, given]).success);
+      const view = session.open("");
+      const targets: readonly IAutoMovieCompilerModel.ISource[] = [
+        { target: "model", id: "painted" },
+        { target: "supplied-model", id: "given" },
+        { target: "part-model", id: "cart" },
+        { target: "part-model", id: "post" },
+      ];
+      const requests: readonly IAutoMovieCompilerModel.IProduct[] = targets.flatMap(
+        (target): readonly IAutoMovieCompilerModel.IProduct[] =>
+          [[target, { type: "scene" }], [target, { type: "solids" }], [target, { type: "restExtent" }]],
+      );
+      for (const request of requests) {
+        const made = view.model.product(...request);
+        assert.ok(made.success, JSON.stringify(request));
+        assert.deepEqual(made, fresh.model.product(...request));
+      }
+      assert.ok(promised.size > 0);
+      assert.deepEqual([...answered].sort(), [...promised].sort());
+      const wider = paintedModel(3, { r: 0.2, g: 0.3, b: 0.4, a: 1, hex: null }, 0.5);
+      assert.ok(session.database.submit("", { update: [wider] }).success);
+      assert.ok(fresh.update(wider).success);
+      assert.deepEqual(view.model.product("painted", { type: "scene" }), fresh.model.product("painted", { type: "scene" }));
+      // The corner and edge tables of a hull are computed at their first read, and an edit changes none of them.
+      assert.ok(computed.length > 0);
+      for (const { holder, name, value, path } of computed)
+        assert.ok(Object.is(Reflect.get(holder, name), value), path);
+    } finally {
+      session.database.close();
+      fresh.close();
+    }
+  });
 });
+
+/** A field that its holder computes, with what the first read gave. */
+interface IComputed {
+  readonly holder: object;
+  readonly name: string;
+  readonly value: unknown;
+  readonly path: string;
+}
+
+/** Note every field of a value that is computed when it is read. */
+function noteComputed(value: unknown, path: string, into: IComputed[], seen: Set<object> = new Set()): void {
+  if (value === null || typeof value !== "object" || seen.has(value)) return;
+  seen.add(value);
+  if (ArrayBuffer.isView(value) || value instanceof ArrayBuffer) return;
+  if (value instanceof Map)
+    for (const [key, held] of value) noteComputed(held, `${path}.${String(key)}`, into, seen);
+  for (const name of Object.keys(value)) {
+    const at: string = `${path}.${name}`;
+    const held: unknown = Reflect.get(value, name);
+    if (Object.getOwnPropertyDescriptor(value, name)?.get)
+      into.push({ holder: value, name, value: held, path: at });
+    noteComputed(held, at, into, seen);
+  }
+}

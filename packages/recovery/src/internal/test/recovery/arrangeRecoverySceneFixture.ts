@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryTrackPair } from "@automovie/interface";
+import type { IAutoMovieRecoveryTrackPair } from "../../contracts";
 
 import { createRecoverySceneNumericalFixture } from "./createRecoverySceneNumericalFixture";
 

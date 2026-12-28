@@ -6,7 +6,7 @@ import type {
   IAutoMovieRecoverySupportLoft,
   IAutoMovieRecoverySupportLoftBudget,
   IAutoMovieRecoverySupportRealization,
-} from "@automovie/interface";
+} from "../internal/contracts";
 
 import {
   compileRecoveryImageLoft,

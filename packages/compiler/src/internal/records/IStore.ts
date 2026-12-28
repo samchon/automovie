@@ -1,5 +1,6 @@
 import type { IAutoMovieCompilerExecution } from "../../session";
 import type { IArchive } from "./IArchive";
+import type { IIndexedPart } from "./IIndexedPart";
 import type { IKept } from "./IKept";
 import type { IQuery } from "./IQuery";
 import type { IRecord } from "./IRecord";
@@ -22,6 +23,22 @@ export interface IStore {
   /** Objects that belong to a running request and may stand in no answer. */
   readonly handles: WeakSet<object>;
 
+  /**
+   * Lists, records and maps that hold own enumerable data alone all the way down, because the
+   * store made the copy or described every slot of it once. A later snapshot keeps their identity
+   * and describes nothing. A small part is left out, as in `SMALL_PART`.
+   *
+   * The number is the bytes of a part all of whose own parts are small, which no later snapshot
+   * walks again. Nobody writes into such a part any more. Any other part has 0 and is measured again.
+   */
+  readonly verifiedPlain: WeakMap<object, number>;
+
+  /**
+   * Kept values and long lists that are frozen all the way down and hold no buffer and no map. An
+   * answer that takes one over neither freezes it again nor looks for what could change in it.
+   */
+  readonly immutable: WeakSet<object>;
+
   /** The records by their address. */
   readonly records: Map<string, IRecord>;
 
@@ -31,8 +48,8 @@ export interface IStore {
   /** Plain answers indexed until their last charged owner is released. */
   readonly kept: Map<object, IKept>;
 
-  /** Cached maximal sub-object part digests for live retained `kept` answers, ref-counted by owner lifetime. */
-  readonly partDigests: Map<object, { readonly digest: string | null; references: number }>;
+  /** Named parts of the kept answers that were used in another value, until the last of these is released. */
+  readonly partDigests: Map<object, IIndexedPart>;
 
   /** Monotonic id generator for kept answers owned by this store. */
   keptIds: number;

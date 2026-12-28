@@ -4,9 +4,12 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareBasketballHoopPart } from "../../../internal/sport-parts/declareBasketballHoopPart";
 import{ BASKETBALL_HOOP_BANDS } from "../../../internal/field-and-court/BASKETBALL_HOOP_BANDS";
 import { BASKETBALL_HOOP_UNITS } from "../../../internal/field-and-court/BASKETBALL_HOOP_UNITS";
 import { COURT_DRESSES } from "../../../internal/field-and-court/COURT_DRESSES";
@@ -188,4 +191,25 @@ export namespace AutoMovieArchetypeBasketballHoop {
 
   /** Reference mass in kilograms. */
   export const REFERENCE = { mass: 40 } as const;
+
+  /** A basketball hoop as one part, metres, degrees and kilograms. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    readonly massKg?: PartMeasure;
+    readonly hold?: PartMeasure;
+    readonly drop?: PartMeasure;
+    readonly basket?: Partial<IBasket> | null;
+    readonly pole?: Readonly<{ readonly radius: PartMeasure; readonly behind: PartMeasure }>;
+    readonly hemLoops?: boolean;
+    readonly colors?: Readonly<Partial<Record<"board" | "ring" | "net" | "pole", string>>>;
+  }
+
+  /**
+   * Declare a basketball hoop as one part with its backboard at `z = 0` facing `+Z`.
+   *
+   * Exposes `board`, `rimMouth`, `rimGrip`, `leftRimGrip`, `rightRimGrip` and optional `loop*` sites.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareBasketballHoopPart(params);
+  }
 }

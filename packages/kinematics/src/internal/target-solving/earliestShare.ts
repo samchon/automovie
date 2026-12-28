@@ -84,7 +84,8 @@ export function earliestShare(
  *
  * In the last piece the part left is `thirds[2] r³ / 6` at a distance `r` from the end. In the middle one,
  * with no acceleration at the peak, the step goes on from there by `greatest u + thirds[1] u³ / 6`.
- * Its inverse series and Newton's method on it stay on the near side of the root.
+ * Since `thirds[1] < 0` and the speed stays non-negative throughout `[bends[0], bends[1]]`, the unique
+ * root in that piece is given directly by Viète's trigonometric form of the depressed cubic.
  *
  * @param fastest The step at its peak.
  * @param left The part, below 1.
@@ -98,22 +99,7 @@ function shareBefore(
   if (rest <= 1 - bends[1]) return 1 - rest;
   const gone: number = 1 - left - done;
   const bow: number = thirds[1] / 6;
-  const even: number = gone / greatest;
-  const bent: number = (-bow / greatest) * even * even;
-  let u: number = even * (1 + bent * (1 + bent * (3 + 12 * bent)));
-  for (let iteration: number = 0; iteration < MAX_ITERATIONS; ++iteration) {
-    const next: number = (gone + 2 * bow * u * u * u) / (greatest + 3 * bow * u * u);
-    const change: number = Math.abs(next - u);
-    u = next;
-    if (change <= Number.EPSILON) break;
-  }
-  return peak + u;
+  const span: number = 2 * Math.sqrt(greatest / (-3 * bow));
+  const ratio: number = (3 * gone) / (span * greatest);
+  return peak + span * AutoMovieGeometryMath.sin(AutoMovieGeometryMath.asin(Math.max(-1, Math.min(1, ratio))) / 3);
 }
-
-/**
- * Steps of Newton's method at most.
- *
- * The series is within 1e-2 of the root and each step about squares the error, so four reach the
- * rounding of a share. What they leave is enclosed by the search.
- */
-const MAX_ITERATIONS: number = 4;

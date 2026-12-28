@@ -8,13 +8,11 @@ import type {
 } from "@automovie/interface";
 
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
-import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
-import { at } from "../../../internal/statement/at";
-import { borne } from "../../../internal/statement/borne";
 import { brought } from "../../../internal/statement/brought";
 import { comes } from "../../../internal/statement/comes";
 import { during } from "../../../internal/statement/during";
+import { labelled } from "../../../internal/statement/labelled";
 import { standing } from "../../../internal/statement/standing";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
@@ -22,6 +20,8 @@ import type { IAutoMovieMotionStance } from "../../../primitives/act/IAutoMovieM
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+
+const { act, at, borne } = labelled("HeldTool");
 
 /** Work with a tool that a statement of the author already holds. */
 export namespace AutoMovieMotionHeldTool {

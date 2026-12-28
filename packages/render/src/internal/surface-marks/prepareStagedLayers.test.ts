@@ -5,7 +5,7 @@ import type {
 import { AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { DUAL_QUATERNION_DEFORMATION } from "../skeletal-pose/DUAL_QUATERNION_DEFORMATION";
@@ -14,6 +14,7 @@ import { stageOne } from "../test/render/stageOne";
 import { bindVertexDeformations } from "../vertex-deformation/bindVertexDeformations";
 import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
 import { SURFACE_LAYER } from "./SURFACE_LAYER";
+import { listPassingSolids } from "./listPassingSolids";
 import { prepareStagedLayers } from "./prepareStagedLayers";
 import { surfaceOfLink } from "./surfaceOfLink";
 
@@ -272,5 +273,142 @@ describe("the drawn matter over a link", (): void => {
     }).sort((a, b): number => a - b);
     assert.ok(Math.abs(secondWeights[0]! - 0) < 1e-5, `slice A leaked bone 1 weight ${secondWeights[0]}`);
     assert.ok(Math.abs(secondWeights[1]! - 0.3) < 1e-5, `slice B bone 1 weight ${secondWeights[1]}`);
+  });
+
+  test("indexes rig links once in listPassingSolids instead of quadratic per-link find", (): void => {
+    let reads: number = 0;
+    const linkDefs = Array.from({ length: 80 }, (_, i) => ({
+      id: `link-${i}`,
+      solids: [{ id: `solid-${i}` }],
+    }));
+    const trackedDefs = new Proxy(linkDefs, {
+      get(target, prop, receiver): unknown {
+        if (typeof prop === "string" && /^\d+$/u.test(prop)) ++reads;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const motion = {
+      bodies: [
+        {
+          rig: {
+            links: linkDefs.map(({ id }) => ({ id })),
+            rig: { links: trackedDefs },
+          },
+        },
+      ],
+    };
+    const solids = listPassingSolids(
+      motion as unknown as Parameters<typeof listPassingSolids>[0],
+      (): boolean => true,
+    );
+    assert.equal(solids.length, 80);
+    // One O(L) pass reads <= 160 entries, vs ~3,200+ from quadratic find().
+    assert.ok(reads <= 160, `expected <= 160 link reads, got ${reads}`);
+  });
+
+  test("updates only changed vertices and partial GPU ranges on a rigid staged layer", (): void => {
+    const baseMotion = stageOne(
+      {
+        links: ["floor", "pin"],
+        joints: [
+          {
+            id: "j",
+            parent: "floor",
+            child: "pin",
+            frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+            motion: {
+              type: "axes",
+              axes: [
+                {
+                  id: "a",
+                  motion: "turn",
+                  direction: { x: 0, y: 0, z: 1 },
+                  range: null,
+                  rest: 0,
+                },
+              ],
+            },
+          },
+        ],
+      },
+      [{ times: [0, 1], coefficients: [0, 0, 0, 0] }],
+    );
+    const object: THREE.Group = new THREE.Group();
+    const plate: THREE.Mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(4, 4, 16, 16).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial(),
+    );
+    object.add(plate);
+    const still: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1);
+    const bind = prepareStagedLayers(
+      { object, parts: new Map() },
+      baseMotion.bodies[0]!.rig,
+      still,
+      new Map(),
+    );
+    const motion = {
+      ...baseMotion,
+      layers: [
+        {
+          id: "snow",
+          body: 0,
+          link: 0,
+          material: FOAM,
+          repose: 180,
+          patches: [{ depth: 0.05, within: null }],
+          lays: [
+            {
+              interval: { start: 0.5, end: 1 },
+              volume: 0.01,
+              from: { body: -1, link: 0 },
+              place: { x: 0, y: 0, z: 0 },
+              radius: 0.3,
+            },
+          ],
+          by: null,
+          given: [],
+        },
+      ],
+    };
+    const update = bind({
+      motion,
+      body: 0,
+      interval: { start: 0, end: 1 },
+    } as unknown as Parameters<typeof bind>[0]);
+    assert.ok(update !== null);
+    const layer = object.children.find(
+      (child): child is THREE.Mesh => child.userData[SURFACE_LAYER] === true,
+    );
+    assert.ok(layer !== undefined);
+
+    update(0, still);
+    const position = layer.geometry.getAttribute("position") as THREE.BufferAttribute;
+    const normal = layer.geometry.getAttribute("normal") as THREE.BufferAttribute;
+    position.onUploadCallback();
+    normal.onUploadCallback();
+    const beforePos: Float32Array = Float32Array.from(position.array);
+    const beforeNorm: Float32Array = Float32Array.from(normal.array);
+
+    const fullNormalsSpy = vi.spyOn(THREE.BufferGeometry.prototype, "computeVertexNormals");
+    try {
+      update(1, still);
+      assert.equal(fullNormalsSpy.mock.calls.length, 0);
+    } finally {
+      fullNormalsSpy.mockRestore();
+    }
+    assert.ok(position.updateRanges.length > 0);
+    assert.ok(normal.updateRanges.length > 0);
+    const posFloats: number = position.updateRanges.reduce((sum, r) => sum + r.count, 0);
+    assert.ok(posFloats < position.array.length / 2, `position floats ${posFloats} of ${position.array.length}`);
+    for (let i: number = 0; i < position.array.length; ++i) {
+      if (position.array[i] !== beforePos[i])
+        assert.ok(position.updateRanges.some((r) => i >= r.start && i < r.start + r.count));
+      if (normal.array[i] !== beforeNorm[i])
+        assert.ok(normal.updateRanges.some((r) => i >= r.start && i < r.start + r.count));
+    }
+    const partialNormals: Float32Array = Float32Array.from(normal.array);
+    layer.geometry.computeVertexNormals();
+    for (let i: number = 0; i < partialNormals.length; ++i)
+      assert.ok(Math.abs(partialNormals[i]! - normal.array[i]!) < 1e-5);
   });
 });

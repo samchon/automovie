@@ -45,6 +45,21 @@ test("a sketch chosen just before a long step uses the section already drawn the
   }
 });
 
+// 1.64 + 22 * 0.01 is one rounding less than 1.86. Two sketches there have no direction between them, and the skin tears.
+test.each([[1.64, 1.86], [1.42, 1.6], [1, 1.29], [0, 0.0503]] as const)(
+  "no two sketches from %s to %s lie nearer than half a step of the search",
+  (from, to): void => {
+    const places = placeHumanSketches(
+      { reach: { from, to, root: from, depth: 0 }, at: (place, turn) => [turn, place * 100, 0] },
+      [0, 90],
+      0.5,
+    );
+    assert.equal(places[0], from);
+    assert.equal(places.at(-1), to);
+    for (let i = 1; i < places.length; ++i)
+      assert.ok(places[i]! - places[i - 1]! >= 0.0049, `${places[i - 1]} and ${places[i]}`);
+  },
+);
 
 test.each([4, 8])("the selected rows share their endpoint across %s samples", (n): void => {
   const reads: number[] = [];

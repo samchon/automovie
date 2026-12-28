@@ -6,7 +6,7 @@ import type {
   IAutoMovieRecoveryLinkedTrack,
   IAutoMovieRecoveryMapPose,
   IAutoMovieRecoveryTrackPair,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { createRecoverySceneNumericalFixture } from "../test/recovery/createRecoverySceneNumericalFixture";
 import { admitRecoveryCameraScene } from "../camera-estimation/admitRecoveryCameraScene";

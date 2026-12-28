@@ -4,8 +4,10 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import { declareJerseyBarrierPart } from "../../../internal/architecture-parts/declareJerseyBarrierPart";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
 import type { ObstacleDimension } from "../../../internal/mounted-fixtures/ObstacleDimension";
@@ -96,4 +98,21 @@ export namespace AutoMovieArchetypeJerseyBarrier {
 
   /** The published slope of the lower face above the ground, degrees, per FHWA-RD-89-036 Figure 1. */
   export const LOWER_FACE: number = JERSEY_BARRIER_LOWER_FACE;
+
+  /** Parameters for declaring a concrete Jersey barrier as a reusable part. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** Colors in place of the authored ones, by part. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a concrete Jersey barrier as a reusable part exposing `top` and `edge` sites.
+   * Supports `detail: "low"` and `detail: "high"` (chamfered concrete curb) on its use.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareJerseyBarrierPart(params);
+  }
 }

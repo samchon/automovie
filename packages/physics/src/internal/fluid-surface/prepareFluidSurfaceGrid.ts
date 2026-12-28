@@ -53,6 +53,8 @@ export function prepareFluidSurfaceGrid(
   return {
     domain: domain.id,
     originY: origin.y,
+    cellX,
+    cellZ,
     bed: domain.bed,
     dry: domain.solver.dryDepth,
     positions,

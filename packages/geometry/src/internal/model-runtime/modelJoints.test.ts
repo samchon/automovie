@@ -240,4 +240,45 @@ describe("modelJoints", (): void => {
     assert.equal(record.model.affordances.find(({ id }) => id === "top")!.rides, "sink-top-y");
     assert.deepEqual(record.joints[0]!.axes[0]!.range, [-0.5, 0]);
   });
+
+  test("modelCouplings indexes rig channels once when tabulating many formula couplings", (): void => {
+    let channelIdReads: number = 0;
+    const count: number = 30;
+    const channels = Array.from({ length: count }, (_, i) => {
+      const ownId: string = `ch_${i}`;
+      return {
+        get id(): string {
+          ++channelIdReads;
+          return ownId;
+        },
+        unit: "m" as const,
+        rest: 0,
+        range: { least: 0, most: 1 },
+      };
+    });
+    const joints = Array.from({ length: count }, (_, i) => ({
+      id: `j_${i}`,
+      kind: "slider" as const,
+      at: { part: null },
+      carries: [],
+      travel: 1,
+    }));
+    const couplings = Array.from({ length: count }, (_, i) => ({
+      type: "formula" as const,
+      id: `f_${i}`,
+      leader: { of: `ch_${i}` },
+      follower: { of: `j_${i}` },
+      value: { type: "*" as const, left: 2, right: "leader" as const },
+      within: 1e-4,
+    }));
+    const record: IModelRecord = assembleTestModel({
+      ...PLAIN,
+      joints,
+      rig: { channels, couplings },
+    });
+    assert.equal(tables(record).length, count);
+    // Old tabulate() called channels.find per formula (~465+ id reads);
+    // indexing channels once reads channel.id <= 120 times (including rig setup).
+    assert.ok(channelIdReads <= 150, `expected <= 150 channel.id reads, got ${channelIdReads}`);
+  });
 });

@@ -10,9 +10,9 @@ import type { IHumanSkinForms } from "../../profile-loft/IHumanSkinForms";
 import { floorHumanChin } from "../../profile-loft/face/floorHumanChin";
 import type { IHumanLimbTube } from "../../profile-loft/limb/IHumanLimbTube";
 import type { IHumanTrunk } from "../../profile-loft/limb/IHumanTrunk";
+import { joinHumanShoulders } from "../../profile-loft/limb/joinHumanShoulders";
 import { layHumanTrunk } from "../../profile-loft/limb/layHumanTrunk";
 import { prepareHumanBodyDrawing } from "../../profile-loft/limb/prepareHumanBodyDrawing";
-import { seatHumanShoulder } from "../../profile-loft/limb/seatHumanShoulder";
 import { selectHumanLimbs } from "../../profile-loft/limb/selectHumanLimbs";
 import { sketchHumanBody } from "../../profile-loft/limb/sketchHumanBody";
 import { readHumanJoint } from "../../profile-loft/readHumanJoint";
@@ -40,18 +40,17 @@ export function drawHumanTestBody(params: IAutoMovieHumanParameters, forms?: For
     const leg = trunk && (part === "leg" || part === "limbs") ? draw.leg(trunk, joints, lower, forms) : undefined;
     const upper: IAutoMovieConstructionDiagnostic[] = [];
     const arm = part === "leg" ? undefined : draw.arm(joints, upper, forms, trunk?.form.shoulder);
-    if (trunk && arm && body.acrossBackShoulderWidth !== undefined)
-      draw.shoulders(trunk, [seatHumanShoulder(draw.shoulder(arm), trunk.tube, joints, body, arm.girdle)], notes);
     const hand = arm && draw.hand(arm, joints, {}, forms);
-    const seated = hand && trunk
-      ? { ...hand.arm, rows: seatHumanShoulder(hand.arm.rows, trunk.tube, joints, body, hand.arm.half) }
-      : hand?.arm;
+    // Without the arm the trunk ends at its own section over the chest.
+    const joined = trunk && hand && joinHumanShoulders(trunk, [{ rows: hand.arm.rows, half: hand.arm.half, joints }], body);
+    const seated = hand && { ...hand.arm, ...(joined && { rows: joined.arms[0]! }) };
     const foot = leg && draw.foot(leg, joints, forms);
     const mirror = trunk ? reflectHumanJoints(joints) : null;
     const rightLeg = leg && mirror && trunk && selectHumanLimbs(joints, mirror, false, forms).leg
       ? draw.leg(trunk, mirror, [], forms) : undefined;
     const right = rightLeg && draw.foot(rightLeg, mirror!, forms).leg;
-    const torso = trunk && part !== "arm" ? draw.torso(trunk, leg, rightLeg) : undefined;
+    const torso = trunk && part !== "arm" ? draw.torso(joined?.trunk ?? trunk, leg, rightLeg) : undefined;
+    if (trunk && torso && joined) draw.shoulders(trunk, torso.rows, joined.arms, notes);
     notes.push(...upper, ...lower, ...(hand?.told ?? []), ...(foot?.told ?? []));
     if (torso) draw.back(torso, notes);
     const sketches: IHumanTestBody["sketches"] = {

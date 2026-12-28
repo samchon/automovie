@@ -2,7 +2,11 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
+
+import { declareDraggedPart } from "../../../internal/part-templates/land/declareDraggedPart";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { DRAGGED_DIMENSIONS } from "../../../internal/wheeled-carriages/DRAGGED_DIMENSIONS";
@@ -195,4 +199,29 @@ export namespace AutoMovieArchetypeDragged {
     log: { mass: 300, length: 4, width: 0.4 },
     sledge: { bedLength: 1.8, mass: 80, length: 2, width: 0.8, height: 0.3 },
   } as const;
+
+  /** Parameters of a ground-drawn load's part, by kind and stated sizes. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>> {
+    readonly kind: Kind;
+
+    /** Colors in place of the authored ones, `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** The harrow's tines; five bars of four when absent. */
+    readonly tines?: ITines;
+
+    /** Other surfaces of its solids, by `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a load drawn along the ground toward `+Z` as a part.
+   *
+   * Its `coupling`, a plough's `leftGrip`, `rightGrip` and `share`, and a sledge's `inside` are
+   * published as sites under those names.
+   */
+  export function part(params: IPartParams = { kind: "plough" }): IAutoMoviePartAssembly {
+    return declareDraggedPart(params);
+  }
 }

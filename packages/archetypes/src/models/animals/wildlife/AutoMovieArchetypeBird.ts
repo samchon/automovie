@@ -3,6 +3,8 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { BIRD_BANDS } from "../../../internal/bird-geometry/BIRD_BANDS";
@@ -11,6 +13,8 @@ import { BIRD_COLORS } from "../../../internal/bird-geometry/BIRD_COLORS";
 import { BIRD_UNITS } from "../../../internal/bird-geometry/BIRD_UNITS";
 import { createBird } from "../../../internal/bird-geometry/createBird";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declareBirdPart } from "../../../internal/animal-parts/declareBirdPart";
 
 /** Constructs a pigeon for the bird flight and walk laws. */
 export namespace AutoMovieArchetypeBird {
@@ -235,4 +239,20 @@ export namespace AutoMovieArchetypeBird {
   /** The rock pigeon's bands, each with its source. */
   export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     BIRD_BANDS;
+
+  /** Parameters for the pure declarative bird part template. */
+  export interface IPartParams {
+    readonly length?: PartMeasure;
+    readonly span?: PartMeasure;
+    readonly massKg?: number;
+    readonly stroke?: PartMeasure;
+    readonly tuck?: PartMeasure;
+    readonly material?: string;
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /** Declare a pure composable bird part assembly with articulated wings and legs. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareBirdPart(params);
+  }
 }

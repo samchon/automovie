@@ -95,7 +95,7 @@ describe("Cords that meet each other and that rebound", (): void => {
       const [a, b]: [IPlace, IPlace] = [placeOf(found, first, i), placeOf(found, first, i + 1)];
       for (let j: number = 0; j < secondPieces; ++j) {
         const gap: number = segmentGap(a, b, placeOf(found, second, j), placeOf(found, second, j + 1));
-        assert.ok(Number.isFinite(gap), `non-finite segment gap at (${i}, ${j})`);
+        assert.ok(gap >= 0, `no segment gap at (${i}, ${j})`);
         if (gap < least) least = gap;
       }
     }

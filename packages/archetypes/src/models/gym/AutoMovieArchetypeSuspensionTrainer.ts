@@ -2,9 +2,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareSuspensionTrainerPart } from "../../internal/gym-parts/declareSuspensionTrainerPart";
 import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
 import { STRENGTH_DRESSES } from "../../internal/strength-equipment/STRENGTH_DRESSES";
 import { SUSPENSION_TRAINER_UNITS } from "../../internal/strength-equipment/SUSPENSION_TRAINER_UNITS";
@@ -146,4 +149,29 @@ export namespace AutoMovieArchetypeSuspensionTrainer {
     cradle: 0.16,
     mass: 1,
   } as const;
+
+  /** A suspension trainer as one part, metres and kilograms. */
+  export interface IPartParams {
+    readonly height?: PartMeasure;
+    readonly anchor?: PartMeasure;
+    readonly length?: PartMeasure;
+    readonly spread?: PartMeasure;
+    readonly webbing?: PartMeasure;
+    readonly thickness?: PartMeasure;
+    readonly yoke?: PartMeasure;
+    readonly handleLength?: PartMeasure;
+    readonly handleDiameter?: PartMeasure;
+    readonly cradle?: PartMeasure;
+    readonly massKg?: PartMeasure;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a suspension trainer hanging from `hang` over the origin.
+   *
+   * Exposes `hang`, `leftGrip`, `rightGrip`, `leftCradle`, `rightCradle`, and swivel/slack joints.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareSuspensionTrainerPart(params);
+  }
 }

@@ -6,8 +6,9 @@ export function touchKey({
   a,
   b,
 }: Pick<IFoundTouch, "meeting" | "a" | "b">): string {
-  const links: readonly string[] = [a, b]
-    .map(({ body, link }) => `${body}.${link}`)
-    .sort((one, other) => (one < other ? -1 : one > other ? 1 : 0));
-  return ["touch", ...links, meeting].join("/");
+  const first: string = `${a.body}.${a.link}`;
+  const second: string = `${b.body}.${b.link}`;
+  return first <= second
+    ? `touch/${first}/${second}/${meeting}`
+    : `touch/${second}/${first}/${meeting}`;
 }

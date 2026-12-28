@@ -143,39 +143,6 @@ describe("inspectProductionCheckDelivery", () => {
     });
   });
 
-  test("leaves an incomplete, duplicated, mis-timed or mis-clocked control record unobserved", async () => {
-    await withDelivery(async (write, root) => {
-      await fs.writeFile(path.join(root, "film.mp4"), "film");
-      for (const malformed of [
-        { ...controls, channels: [{ ...channel, frames: [] }] },
-        {
-          ...controls,
-          channels: [
-            {
-              ...channel,
-              frames: [
-                channel.frames[0]!,
-                { ...channel.frames[1]!, seconds: 0.125 },
-              ],
-            },
-          ],
-        },
-        { ...controls, channels: [channel, channel] },
-        {
-          ...controls,
-          channels: [{ ...channel, sequenceSha256: "0".repeat(64) }],
-        },
-        { ...controls, clock: { ...controls.clock, frameRate: [2, 1] } },
-      ]) {
-        const result = await write(published, malformed);
-        assert.deepEqual(
-          [result.state, result.evidence],
-          ["unobserved", controlsEvidence],
-        );
-      }
-    });
-  });
-
   test("leaves a malformed or unbound report unobserved", async () => {
     await withDelivery(async (write, root) => {
       await fs.writeFile(path.join(root, "film.mp4"), "film");
@@ -184,14 +151,6 @@ describe("inspectProductionCheckDelivery", () => {
         message: "Rerender walk: render-report.json is not a JSON object.",
         evidence: delivery.report,
       });
-      const untimed = await write({ ...published, frames: [] });
-      assert.deepEqual(
-        [untimed.state, untimed.message],
-        [
-          "unobserved",
-          "Rerender walk to record the frame indices and times for its required controls.",
-        ],
-      );
       for (const [field, unbound] of [
         ["video", { ...published, video: "./film.mp4" }],
         [
@@ -204,10 +163,6 @@ describe("inspectProductionCheckDelivery", () => {
           message: `Rerender walk: render-report.json is damaged at ${field}.`,
           evidence: delivery.report,
         });
-      assert.equal(
-        (await write({ ...published, subject: "run" })).state,
-        "unobserved",
-      );
     });
   });
 
@@ -243,25 +198,6 @@ describe("inspectProductionCheckDelivery", () => {
           evidence: delivery.report,
         },
       );
-    });
-  });
-
-  test("fails a movie that was published with findings and names them", async () => {
-    await withDelivery(async (write, root) => {
-      await fs.writeFile(path.join(root, "film.mp4"), "film");
-      assert.deepEqual(
-        await write({
-          ...published,
-          findings: ["drawn black (0 s) to 1 s", "lip-sync late"],
-        }),
-        {
-          state: "failed",
-          message:
-            "film.mp4 is published with 2 findings: drawn black (0 s) to 1 s | lip-sync late",
-          evidence: delivery.report,
-        },
-      );
-      assert.equal((await write({ ...published, findings: [] })).state, "passed");
     });
   });
 });

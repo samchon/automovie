@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -9,6 +10,7 @@ import { COMB_COLORS } from "../../../internal/handheld-accessories/COMB_COLORS"
 import { GROOMING_PROP_DRAW_UNITS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_UNITS";
 import type { GroomingPropDrawDimension } from "../../../internal/handheld-accessories/GroomingPropDrawDimension";
 import { createCombArchetype } from "../../../internal/handheld-accessories/createCombArchetype";
+import { declareCombPart } from "../../../internal/household-parts/declareCombPart";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
@@ -100,4 +102,48 @@ export namespace AutoMovieArchetypeComb {
     thickness: 0.0035,
     mass: 0.015,
   };
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Sizes, teeth and mass of a comb. */
+  export interface IPartParams {
+    /** Its size along `Z`, metres. */
+    readonly length?: PartMeasure;
+
+    /** Its height over the teeth and the spine, metres. */
+    readonly width?: PartMeasure;
+
+    /** Thickness of the spine, metres. */
+    readonly thickness?: PartMeasure;
+
+    /** Height of the teeth, metres; an estimated share of the width when absent. */
+    readonly toothHeight?: PartMeasure;
+
+    /** Thickness of the teeth, metres; an estimated share of the spine's when absent. */
+    readonly toothThickness?: PartMeasure;
+
+    /** How many teeth it has, from one end to the other; an estimated 38 when absent. */
+    readonly teeth?: number;
+
+    /** Width of a gap by that of a tooth; an estimated two thirds when absent. */
+    readonly toothGap?: number;
+
+    /** Mass, kilograms. Absent, the {@link REFERENCE} has its own and any other comb weighs by its plastic. */
+    readonly kg?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a pocket comb standing on its teeth, its length from the origin along `+Z`.
+   *
+   * It has `grip` on the spine's `+X` side and `face` along the ends of the teeth.
+   *
+   * @param params What differs from the reference.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareCombPart(params, REFERENCE);
+  }
 }

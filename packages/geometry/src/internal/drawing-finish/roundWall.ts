@@ -6,11 +6,12 @@ import type {
   IAutoMovieModelShapeTube,
 } from "@automovie/interface";
 
-import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
+import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
+import { writeSineCosine } from "../binary64/binary64Operations/writeSineCosine";
 import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import { roundSegments } from "../model-form/roundSegments";
 import type { IRoundWall } from "./IRoundWall";
-import { roundRadiiAt } from "./roundRadiiAt";
+import { measureRoundWallThickness } from "./measureRoundWallThickness";
 
 /** The wall of a shape that goes round its own Y, if it has one there. */
 export function roundWall(shape: IAutoMovieModelShape): IRoundWall | undefined {
@@ -32,10 +33,7 @@ function walled(
   inner: readonly IRoundWall.IRow[],
   arc: IAutoMovieModelShapeTube.IArc | undefined,
 ): IRoundWall {
-  const thickness: number = Math.min(...[...outer, ...inner].map(({ y }) => {
-    const [out, bore] = [roundRadiiAt(outer, y), roundRadiiAt(inner, y)];
-    return Math.min(out.x - bore.x, out.z - bore.z);
-  }));
+  const thickness: number = measureRoundWallThickness(outer, inner);
   const ends: readonly [number, number] = [
     Math.min(outer[0]!.y, inner[0]!.y),
     Math.max(outer.at(-1)!.y, inner.at(-1)!.y),
@@ -57,15 +55,22 @@ function domeWall(
     from: 0,
     within: DRAWN_DEVIATION / 2,
   });
-  const outer: IRoundWall.IRow[] = Array.from(
-    { length: 2 * quarter + 1 },
-    (_, k): IRoundWall.IRow => {
-      if (k % (2 * quarter) === 0) return { y: k ? y : -y, x: 0, z: 0 };
-      const angle: number = (k / quarter - 1) * Math.PI / 2;
-      const level: number = cosBinary64(angle);
-      return { y: y * sinBinary64(angle), x: x * level, z: z * level };
-    },
-  );
+  const count: number = 2 * quarter + 1;
+  const outer: IRoundWall.IRow[] = new Array<IRoundWall.IRow>(count);
+  outer[0] = { y: -y, x: 0, z: 0 };
+  outer[quarter] = { y: 0, x, z };
+  outer[count - 1] = { y, x: 0, z: 0 };
+  // Use combined sine/cosine evaluation and equator reflection symmetry (quarter - 1 calls).
+  const trig: Float64Array = new Float64Array(2);
+  const halfPi: number = Math.PI / 2;
+  for (let j: number = 1; j < quarter; ++j) {
+    writeSineCosine((j / quarter) * halfPi, trig, 0);
+    const sy: number = y * trig[0]!;
+    const cx: number = x * trig[1]!;
+    const cz: number = z * trig[1]!;
+    outer[quarter - j] = { y: -sy, x: cx, z: cz };
+    outer[quarter + j] = { y: sy, x: cx, z: cz };
+  }
   const heights: readonly number[] = [latitude.from, latitude.to].flatMap(
     (degrees) => {
       const height: number = y * sinBinary64(degrees * Math.PI / 180);
@@ -75,10 +80,10 @@ function domeWall(
   return {
     outer,
     inner: scale > 0
-      ? outer.map((row) => ({
-          y: row.y * scale,
-          x: row.x * scale,
-          z: row.z * scale,
+      ? outer.map((one) => ({
+          y: one.y * scale,
+          x: one.x * scale,
+          z: one.z * scale,
         }))
       : [{ y: 0, x: 0, z: 0 }],
     ends: [Math.min(...heights), Math.max(...heights)],

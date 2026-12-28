@@ -88,11 +88,17 @@ export function drawLandmarks(
           write(builder, points, shape, scale);
       }
 
-    scratch.xy!.needsUpdate = true;
-    scratch.rgb!.needsUpdate = true;
     scratch.geometry!.setDrawRange(0, builder.count);
-    renderer.autoClear = false;
-    renderer.render(scratch.scene!, scratch.camera!);
+    if (builder.count > 0) {
+      scratch.xy!.clearUpdateRanges();
+      scratch.xy!.addUpdateRange(0, builder.count * 2);
+      scratch.xy!.needsUpdate = true;
+      scratch.rgb!.clearUpdateRanges();
+      scratch.rgb!.addUpdateRange(0, builder.count * 3);
+      scratch.rgb!.needsUpdate = true;
+      renderer.autoClear = false;
+      renderer.render(scratch.scene!, scratch.camera!);
+    }
   } catch (error) {
     primary = { error };
   }
@@ -288,10 +294,14 @@ function grow(scratch: ILandmarkScratch, needed: number): void {
 
 function allocate(scratch: ILandmarkScratch, capacity: number): void {
   function attribute(size: number): THREE.BufferAttribute {
-    return new THREE.BufferAttribute(
+    const attr: THREE.BufferAttribute = new THREE.BufferAttribute(
       new Float32Array(capacity * size),
       size,
     ).setUsage(THREE.DynamicDrawUsage);
+    attr.onUpload((): void => {
+      attr.clearUpdateRanges();
+    });
+    return attr;
   }
   scratch.xy = attribute(2);
   scratch.rgb = attribute(3);

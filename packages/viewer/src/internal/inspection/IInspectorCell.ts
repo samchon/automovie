@@ -1,7 +1,7 @@
 import type { IAutoMovieInspectionLegendEntry } from "@automovie/interface";
 
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
-import type { IInspectorTransition } from "./IInspectorTransition";
+import type { IInspectorPicture } from "./IInspectorPicture";
 
 /**
  * One picture of the canvas: a view of the request in one of its passes, with
@@ -26,8 +26,8 @@ export interface IInspectorCell {
   /** The same corner in device pixels. */
   readonly corner: { readonly x: number; readonly y: number };
 
-  /** The layers of a transition held for this picture. */
-  readonly transition: IInspectorTransition;
+  /** How it is drawn at the placed second. */
+  readonly picture: IInspectorPicture;
 
   /** Whether it has the delivery's samples or is getting them. */
   refined: boolean;

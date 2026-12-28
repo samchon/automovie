@@ -5,9 +5,10 @@ import type {
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
+import { divideEdges } from "./divideEdges";
 import { prepareStagedWaves } from "./prepareStagedWaves";
 
 /** The positions of a shape are single precision numbers of a few metres. */
@@ -137,5 +138,54 @@ describe("prepareStagedWaves", () => {
         assert.ok(new THREE.Vector3().fromBufferAttribute(normal!, at).distanceTo(up) <= EPSILON);
       }
     }
+  });
+
+  test("queues partial GPU update ranges for wave-surface vertices without copying static floor or walls", (): void => {
+    const object: THREE.Group = new THREE.Group();
+    const water: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(2, 1, 2, 4, 4, 4));
+    water.position.y = 0.5;
+    object.add(water);
+    const draw = prepareStagedWaves({ object }, STILL)(motion(surface()), 0);
+    assert.ok(draw);
+    draw(0);
+    const position = water.geometry.getAttribute("position") as THREE.BufferAttribute;
+    const normal = water.geometry.getAttribute("normal") as THREE.BufferAttribute;
+    position.onUploadCallback();
+    normal.onUploadCallback();
+    const beforePos: Float32Array = Float32Array.from(position.array);
+    const setSpy = vi.spyOn(Float32Array.prototype, "set");
+    try {
+      draw(0.5);
+      // Must not bulk-copy the entire static rest arrays on every frame.
+      assert.equal(setSpy.mock.calls.length, 0);
+    } finally {
+      setSpy.mockRestore();
+    }
+    assert.ok(position.updateRanges.length > 0);
+    assert.ok(normal.updateRanges.length > 0);
+    const uploadedPos: number = position.updateRanges.reduce((sum, r) => sum + r.count, 0);
+    assert.ok(uploadedPos < position.array.length, `uploaded ${uploadedPos} of ${position.array.length}`);
+    for (let i: number = 0; i < position.array.length; ++i)
+      if (position.array[i] !== beforePos[i])
+        assert.ok(position.updateRanges.some((r) => i >= r.start && i < r.start + r.count));
+    position.onUploadCallback();
+    normal.onUploadCallback();
+    assert.deepEqual(position.updateRanges, []);
+    assert.deepEqual(normal.updateRanges, []);
+  });
+
+  test("subdivides edges in divideEdges without per-triangle Array.prototype.map allocations", (): void => {
+    const plane: THREE.PlaneGeometry = new THREE.PlaneGeometry(4, 4, 2, 2);
+    const mapSpy = vi.spyOn(Array.prototype, "map");
+    let divided: THREE.BufferGeometry;
+    try {
+      divided = divideEdges(plane, (a, b): number => a.distanceTo(b), 0.5);
+      assert.equal(mapSpy.mock.calls.length, 0);
+    } finally {
+      mapSpy.mockRestore();
+    }
+    assert.ok(divided.index !== null && divided.index.count > plane.index!.count);
+    divided.dispose();
+    plane.dispose();
   });
 });

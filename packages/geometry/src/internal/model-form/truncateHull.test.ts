@@ -38,3 +38,41 @@ test("every block of a bond keeps a closed surface under its cut corners, wherev
   }
   assert.deepEqual(failed, []);
 });
+
+test("truncateHull finds unique axial extremes in a single pass over corners", (): void => {
+  // Unit box: every face has 4 extreme corners so none are retained uncut; buildConvexHull sees only fresh cut points.
+  const raw = [
+    [-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1],
+    [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1],
+  ] as const;
+  let xReads: number = 0;
+  const vertices: IAutoMovieVector3[] = raw.map(([px, py, pz]) => ({
+    get x(): number {
+      ++xReads;
+      return px;
+    },
+    y: py,
+    z: pz,
+  }));
+  const faceIndices = [
+    [0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [2, 3, 7, 6], [0, 4, 7, 3], [1, 2, 6, 5],
+  ] as const;
+  const hull: IAutoMoviePhysicalHullFaces.IHull = {
+    vertices,
+    faces: faceIndices.map((idx) => ({
+      loop: idx.map((k) => vertices[k]!),
+      normal: { x: 0, y: 0, z: 0 },
+      offset: 0,
+    })),
+    centre: { x: 0, y: 0, z: 0 },
+    radius: Math.sqrt(3),
+    depth: 1,
+    buried: 0,
+    tolerance: 1e-6,
+  };
+  const mesh = truncateHull(hull, 0.2);
+  assert.ok(inspectMeshTopology(mesh).watertight);
+  // Old 12-pass extreme scan read corner.x 4 times per corner (32 reads) + 48 edge-cut reads = 80;
+  // single-pass extreme scan reads corner.x once per corner (8 reads) + 48 edge-cut reads = 56.
+  assert.ok(xReads <= 60, `truncateHull read corner.x ${xReads} times`);
+});

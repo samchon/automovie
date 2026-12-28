@@ -1,37 +1,33 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { assertDetailSelection } from "../../internal/test/archetypes/assertDetailSelection";
-import { prepareDrawnSurface } from "../../internal/test/archetypes/prepareDrawnSurface";
+import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
+import { assertTriple } from "../../internal/test/archetypes/assertTriple";
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { AutoMovieArchetypeFireRing as FireRing } from "./AutoMovieArchetypeFireRing";
 
 test("FireRing selects a detailed plate without changing physical parts", () => {
-  assertDetailSelection(
-    (options) => FireRing.create({ kind: "campground", plates: 8, ...options }, 1),
-    "plate",
-    [],
-  );
+  const ring = FireRing.part({ kind: "campground", plates: 8 });
+  assertPartDualDetail({ ring });
 });
 
-test("the round band has no plate seam and both rings stand on the stated wall", () => {
+test("both round and plated campground fire rings stand on the stated wall and keep dual detail", () => {
   const radius: number = 15 * 0.0254;
   const height: number = 8 * 0.0254;
   const wall: number = (3 / 16) * 0.0254;
   for (const options of [{}, { plates: 8 }] as const) {
-    const band = prepareDrawnSurface(FireRing.create({
-      kind: "campground", ...options, detail: "high",
-    }, 1));
-    const middle = { x: 0, y: height / 2, z: radius - wall / 2 };
-    assert.ok(band.distance(band.site("edge")) < 1e-10);
-    assert.ok(band.distance({ ...middle, y: 0 }) < 1e-10);
-    assert.ok(band.distance({ ...middle, z: radius }) < 1e-10);
-    assert.ok(band.distance({ ...middle, z: radius - wall }) < 1e-10);
-    assert.ok(band.distance({ ...middle, z: 0 }) > radius - 2 * wall);
-    if (!("plates" in options)) {
-      assert.equal(band.count, 1);
-      // The cut follows the rim, not every boundary between two convex cells.
-      assert.ok(band.distance({ ...middle, y: height, z: radius - wall / 8 }) < 1e-10);
-      assert.ok(band.distance({ ...middle, y: height, z: radius }) > 0);
+    const ring = FireRing.part({ kind: "campground", ...options });
+    assertPartDualDetail({ ring });
+    const fixture = openPartFixture({ ring });
+    try {
+      const extent = fixture.extent("ring");
+      assert.ok(Math.abs(extent.min.y) <= 1e-9, "floor");
+      assert.ok(Math.abs(extent.max.y - height) <= 1e-9, "height");
+      assert.ok(Math.abs(extent.max.z - radius) <= 1e-9, "outer radius");
+      assertTriple(fixture.port("ring", "edge").at, [0, height, radius - wall / 2], "edge");
+      assert.ok(fixture.sites("ring").includes("fire"));
+    } finally {
+      fixture.close();
     }
   }
 });

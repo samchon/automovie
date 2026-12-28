@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import type { IVesselInputs } from "../../../internal/container-geometry/IVesselInputs";
@@ -10,6 +11,8 @@ import { VESSEL_BUILDS } from "../../../internal/container-geometry/VESSEL_BUILD
 import { VESSEL_COLORS } from "../../../internal/container-geometry/VESSEL_COLORS";
 import { VESSEL_UNITS } from "../../../internal/container-geometry/VESSEL_UNITS";
 import { createVaseArchetype } from "../../../internal/container-geometry/createVaseArchetype";
+import { declareVasePart } from "../../../internal/container-parts/declareVasePart";
+import type { IObjectPart } from "../../../internal/object-parts/IObjectPart";
 
 /** Constructs an upright glass vase with a body grasp and supported interior. */
 export namespace AutoMovieArchetypeVase {
@@ -76,4 +79,46 @@ export namespace AutoMovieArchetypeVase {
     diameter: 0.155,
     mass: 1.2,
   };
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /**
+   * Sizes, matter and mass of a vase. Absent, the height is the published one and the rest
+   * that of {@link REFERENCE}.
+   */
+  export interface IPartParams {
+    /** Outside diameter at the rim, metres. */
+    readonly diameter?: PartMeasure;
+
+    /** Height of the rim, metres. */
+    readonly height?: PartMeasure;
+
+    /** Thickness of the wall and the floor, metres; that of {@link BUILD} when absent. */
+    readonly wall?: PartMeasure;
+
+    /** What it is made of; glass when absent. */
+    readonly matter?: IObjectPart.Matter;
+
+    /**
+     * Mass, kilograms. Absent, the default vase has the mass of {@link REFERENCE} and any
+     * other one weighs by its wall.
+     */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare a vase standing on the origin.
+   *
+   * It has `rest`, `inside`, `mouth`, `edge`, `leftGrip`, `rightGrip` and `body`, the wall that
+   * one hand holds.
+   *
+   * @param params What differs from the default vase.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareVasePart(params, {
+      ...REFERENCE,
+      height: VESSEL_BANDS.vase.height.value,
+    });
+  }
 }

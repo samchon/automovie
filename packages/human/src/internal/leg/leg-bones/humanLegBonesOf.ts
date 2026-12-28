@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { HUMAN_POSTURE_A } from "../../body-anatomy/posture/HUMAN_POSTURE_A";
@@ -7,6 +10,12 @@ import { HUMAN_LEG_BONES_HARA_DROP } from "./HUMAN_LEG_BONES_HARA_DROP";
 import { HUMAN_LEG_BONES_HARA_DROP_SLOPE } from "./HUMAN_LEG_BONES_HARA_DROP_SLOPE";
 import { HUMAN_LEG_BONES_HARA_LATERAL } from "./HUMAN_LEG_BONES_HARA_LATERAL";
 import { HUMAN_LEG_BONES_HARA_LATERAL_SLOPE } from "./HUMAN_LEG_BONES_HARA_LATERAL_SLOPE";
+
+const RADIAN: number = Math.PI / 180;
+const POSTURE_A_TAN: number = AutoMovieGeometryMath.tan(
+  HUMAN_POSTURE_A.hipAbduction * RADIAN,
+);
+const TRIG: Float64Array = new Float64Array(2);
 
 /**
  * The left leg's joint centres.
@@ -39,15 +48,17 @@ export function humanLegBonesOf(
 
   // The way from the hip to the ankle, down and outward, first in the stance of the heights.
   const drop: number = hipY - input.ankleHeight;
-  const lean: number = AutoMovieGeometryMath.tan(HUMAN_POSTURE_A.hipAbduction * RADIAN) *
-    drop;
+  const lean: number = POSTURE_A_TAN * drop;
   const turn: number = (input.hipAbduction -
     HUMAN_POSTURE_A.hipAbduction) *
     RADIAN;
-  const [cos, sin]: [number, number] = [
-    AutoMovieGeometryMath.cos(turn),
-    AutoMovieGeometryMath.sin(turn),
-  ];
+  let sin: number = 0;
+  let cos: number = 1;
+  if (turn !== 0) {
+    AutoMovieGeometryBinary64Operations.writeSineCosine(turn, TRIG, 0);
+    sin = TRIG[0]!;
+    cos = TRIG[1]!;
+  }
   const down: number = drop * cos - lean * sin;
   const out: number = lean * cos + drop * sin;
   const raised: number = drop - down;
@@ -69,5 +80,3 @@ export function humanLegBonesOf(
   ];
   return { hip, knee, ankle };
 }
-
-const RADIAN: number = Math.PI / 180;

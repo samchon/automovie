@@ -7,7 +7,6 @@ import type { IGltfGeometry } from "./IGltfGeometry";
 import type { IGltfLevers } from "./IGltfLevers";
 import type { IGltfNode } from "./IGltfNode";
 import { measureGltfLevers } from "./measureGltfLevers";
-import { shareSurfaceTolerance } from "./shareSurfaceTolerance";
 
 /** A root, a joint one metre on and another two metres on, with a surface at the end. */
 const NODES: readonly IGltfNode[] = [
@@ -73,19 +72,36 @@ test("measureGltfLevers adds the targets that move one vertex", (): void => {
   );
 });
 
-test("shareSurfaceTolerance spends the whole bound and keeps a stated budget", (): void => {
-  const levers: IGltfLevers = { ...none(), translation: 2, rotation: 4 };
-  const shares = shareSurfaceTolerance({ budgets: [], surfaceTolerance: 0.5 }, levers);
-  assert.deepEqual(shares, [
-    { feature: "animation", metric: "position-m", maximum: 0.125, coverage: "sampled" },
-    { feature: "animation", metric: "angle-rad", maximum: 0.0625, coverage: "sampled" },
-  ]);
-  const stated = { feature: "animation", metric: "angle-rad", maximum: 1, coverage: "sampled" } as const;
-  assert.deepEqual(
-    shareSurfaceTolerance({ budgets: [stated], surfaceTolerance: 0.5 }, levers),
-    [stated, shares[0]],
-  );
-  assert.deepEqual(shareSurfaceTolerance({ budgets: [] }, levers), []);
+test("measureGltfLevers walks the vertices of a surface once for all of its copies", (): void => {
+  let reads: number = 0;
+  const geometry: IGltfGeometry = {
+    ...surface([3, 4, 0]),
+    influences: { indices: [Uint8Array.of(0, 0, 0, 0)], weights: [Float32Array.of(1, 0, 0, 0)] },
+    get positions(): Float32Array {
+      ++reads;
+      return Float32Array.of(3, 4, 0);
+    },
+  } as unknown as IGltfGeometry;
+  const nodes: readonly IGltfNode[] = [1, 2, 3].map((x: number): IGltfNode => ({ translation: [x, 0, 0], mesh: 0 }));
+  const flat: IGltfAsset = asset(nodes, [0, 1, 2]);
+  const turning = nodes.map((_: IGltfNode, node: number) => ({ node, path: "rotation" as const }));
+  const rigid: IGltfLevers = measureGltfLevers(flat, nodes.map((_, node): IGltfDrawn => ({ node, geometry })), turning);
+  assert.deepEqual(rigid, { ...none(), rotation: 5 });
+  assert.equal(reads, 1);
+  const bind = (shift: number): Float32Array =>
+    Float32Array.of(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, shift, 0, 0, 1);
+  const inverse: Float32Array = bind(0);
+  const worn = (binds: readonly Float32Array[]): IGltfLevers =>
+    measureGltfLevers(flat, binds.map((own, node): IGltfDrawn => ({
+      node, geometry, skin: { joints: [node], inverse: own },
+    })), turning);
+  reads = 0;
+  assert.deepEqual(worn([inverse, inverse, inverse]), { ...none(), rotation: 5 });
+  assert.equal(reads, 1);
+  // Other binds may put the same vertices elsewhere, so they are walked again.
+  reads = 0;
+  assert.deepEqual(worn([bind(-3), bind(-3)]), { ...none(), rotation: 4 });
+  assert.equal(reads, 2);
 });
 
 function none(): IGltfLevers {

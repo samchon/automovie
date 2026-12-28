@@ -79,6 +79,12 @@ export async function readDrawResultParts(
           halves,
         );
       if (downsampled !== undefined) {
+        const deepCodes: Int32Array | undefined =
+          deep === "pq"
+            ? (downsampler.pqCodes ??= new Int32Array(65_536).fill(-1))
+            : deep === "hlg"
+              ? (downsampler.hlgNeutralCodes ??= new Int32Array(65_536).fill(-1))
+              : undefined;
         reading = downsampled
           .then((read: Uint16Array): Uint8Array =>
             packHalfFloatPixels(
@@ -90,7 +96,7 @@ export async function readDrawResultParts(
               false,
               props.packedBuffer,
               false,
-              (downsampler.pqCodes ??= new Int32Array(65_536).fill(-1)),
+              deepCodes,
             ),
           )
           .finally((): void => {
@@ -124,6 +130,14 @@ export async function readDrawResultParts(
           releaseDeepReadBuffer(downsampler, halves);
           throw error;
         }
+        const fullCodes: Int32Array | undefined =
+          props.factor === 1 && !premultiplied
+            ? deep === "pq"
+              ? (downsampler.pqCodes ??= new Int32Array(65_536).fill(-1))
+              : deep === "hlg"
+                ? (downsampler.hlgNeutralCodes ??= new Int32Array(65_536).fill(-1))
+                : undefined
+            : undefined;
         reading = fullRead
           .then((read: Uint16Array): Uint8Array =>
             packHalfFloatPixels(
@@ -135,6 +149,7 @@ export async function readDrawResultParts(
               true,
               props.packedBuffer,
               premultiplied,
+              fullCodes,
             ),
           )
           .finally((): void => {
@@ -160,6 +175,17 @@ export async function readDrawResultParts(
           halfType,
           deepReadBuffer,
         );
+        const syncCodes: Int32Array | undefined =
+          downsampler !== undefined &&
+          !downsampler.disposed &&
+          props.factor === 1 &&
+          !premultiplied
+            ? deep === "pq"
+              ? (downsampler.pqCodes ??= new Int32Array(65_536).fill(-1))
+              : deep === "hlg"
+                ? (downsampler.hlgNeutralCodes ??= new Int32Array(65_536).fill(-1))
+                : undefined
+            : undefined;
         rawPixels = packHalfFloatPixels(
           deepReadBuffer,
           width,
@@ -169,10 +195,19 @@ export async function readDrawResultParts(
           true,
           props.packedBuffer,
           premultiplied,
+          syncCodes,
         );
       }
     }
   } else {
+    const srgbCodes: Int32Array | undefined =
+      props.downsampler !== undefined && !props.downsampler.disposed
+        ? deep === "pq"
+          ? (props.downsampler.srgbPqCodes ??= new Int32Array(256).fill(-1))
+          : deep === "hlg"
+            ? (props.downsampler.srgbHlgNeutralCodes ??= new Int32Array(256).fill(-1))
+            : undefined
+        : undefined;
     const read8: Promise<Uint8Array> | undefined =
       props.downsampler !== undefined
         ? downsampleDrawCanvas(
@@ -189,7 +224,7 @@ export async function readDrawResultParts(
         deep === undefined
           ? read8
           : read8.then((sdr: Uint8Array): Uint8Array =>
-              packSrgbBytesToDeep(sdr, deep, props.packedBuffer),
+              packSrgbBytesToDeep(sdr, deep, props.packedBuffer, srgbCodes),
             );
     } else {
       const context: WebGLRenderingContext | WebGL2RenderingContext =
@@ -218,7 +253,7 @@ export async function readDrawResultParts(
       rawPixels =
         deep === undefined
           ? packed8
-          : packSrgbBytesToDeep(packed8, deep, props.packedBuffer);
+          : packSrgbBytesToDeep(packed8, deep, props.packedBuffer, srgbCodes);
     }
   }
   try {

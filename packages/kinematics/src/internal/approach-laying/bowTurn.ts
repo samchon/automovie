@@ -16,9 +16,17 @@ import { sumTerms } from "./sumTerms";
  * without a jump of the acceleration. Its rate is 0 at both ends, so both targets keep
  * theirs.
  *
+ * Piece count is derived from the clamped cubic spline fourth-order error bound for the
+ * angle `A` and the stated quaternion tolerance `tolerance`.
+ *
  * @param terms Everything that moves the attitude so far.
  * @param from The attitude at the first second, of unit length.
  * @param to That at the last one.
+ * @param tolerance Quaternion norm tolerance on S^3 (half the stated 3D angle tolerance in radians).
+ *
+ * @reference C. A. Hall and W. W. Meyer, "Optimal Error Bounds for Cubic Spline Interpolation",
+ *   Journal of Approximation Theory 16(2):105–122 (1976): `(5 / 384) h^4 ||g''''||_inf` for
+ *   a complete cubic spline on uniform knots.
  */
 export function bowTurn(
   terms: readonly ICurveTerm[],
@@ -26,6 +34,7 @@ export function bowTurn(
   end: number,
   from: Float64Array,
   to: Float64Array,
+  tolerance: number,
 ): readonly ICurveTerm[] {
   const way: Float64Array = to.map((value, c) => value - from[c]!);
   const square: number = way.reduce((sum, value) => sum + value * value, 0);
@@ -35,10 +44,15 @@ export function bowTurn(
   );
   const sine: number = Math.sqrt(Math.max(0, 1 - cosine * cosine));
   const angle: number = AutoMovieGeometryMath.atan2(sine, cosine);
-  const step: number = (end - begin) / PIECES;
+  const pieces: number = pieceCount(angle, sine, tolerance);
+  const pivots: Float64Array = new Float64Array(pieces);
+  pivots[0] = Infinity;
+  for (let row: number = 1; row < pieces; ++row)
+    pivots[row] = 4 - 1 / pivots[row - 1]!;
+  const step: number = (end - begin) / pieces;
   const times: Float64Array = Float64Array.from(
-    { length: PIECES + 1 },
-    (_, index) => (index === PIECES ? end : begin + index * step),
+    { length: pieces + 1 },
+    (_, index) => (index === pieces ? end : begin + index * step),
   );
   const base: Float64Array = sumTerms(
     terms,
@@ -47,7 +61,7 @@ export function bowTurn(
     "right",
   ).values;
   const done: readonly number[] = Array.from(times, (second, index) => {
-    if (index === 0 || index === PIECES) return index / PIECES;
+    if (index === 0 || index === pieces) return index / pieces;
     const { values } = sumTerms(terms, from.length, second, "right");
     return values.reduce((sum, value, c) => sum + (value - base[c]!) * way[c]!, 0) / square;
   });
@@ -56,15 +70,15 @@ export function bowTurn(
   ) => number, Float64Array])[]).map((
     [part, sizes],
   ) => {
-    const values: readonly number[] = done.map((x, index) => (index === 0 || index === PIECES ? 0 : AutoMovieGeometryMath.sin(part(x) * angle) / sine - part(x)));
+    const values: readonly number[] = done.map((x, index) => (index === 0 || index === pieces ? 0 : AutoMovieGeometryMath.sin(part(x) * angle) / sine - part(x)));
     // Equal accelerations on both sides of each inner second.
-    const rates: Float64Array = new Float64Array(PIECES + 1);
-    for (let row: number = 1; row < PIECES; ++row)
-      rates[row] = ((3 * (values[row + 1]! - values[row - 1]!)) / step - rates[row - 1]!) / PIVOTS[row]!;
-    for (let row: number = PIECES - 1; row > 0; --row)
-      rates[row] = rates[row]! - rates[row + 1]! / PIVOTS[row]!;
-    const coefficients: Float64Array = new Float64Array(4 * PIECES);
-    for (let piece: number = 0; piece < PIECES; ++piece)
+    const rates: Float64Array = new Float64Array(pieces + 1);
+    for (let row: number = 1; row < pieces; ++row)
+      rates[row] = ((3 * (values[row + 1]! - values[row - 1]!)) / step - rates[row - 1]!) / pivots[row]!;
+    for (let row: number = pieces - 1; row > 0; --row)
+      rates[row] = rates[row]! - rates[row + 1]! / pivots[row]!;
+    const coefficients: Float64Array = new Float64Array(4 * pieces);
+    for (let piece: number = 0; piece < pieces; ++piece)
       AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
         coefficients, 4 * piece, times[piece + 1]! - times[piece]!, values[piece]!, rates[piece]!, values[piece + 1]!, rates[piece + 1]!,
       );
@@ -73,16 +87,17 @@ export function bowTurn(
 }
 
 /**
- * Pieces of the bow between two targets. Its error falls with their fourth power and is some
- * hundredths of a degree here for half a turn.
+ * Equal spline pieces needed so the clamped cubic bow stays within `tolerance` on S^3.
+ *
+ * For `f(s) = sin(s A) / sin(A) - s`, `|f''| <= A²`, `|f'''| <= A³ / sin(A)`, and `|f''''| <= A⁴`.
+ * Over an eased step (`peak` in `[1/3, 2/3]`, `|x'| <= 2.25`, `|x''| <= 11`, `|x'''| <= 76`),
+ * Faà di Bruno bounds the sum of the fourth derivatives of both terms by
+ * `2 (26 A⁴ + 334 A³ / sin(A) + 1047 A²)`, giving single-piece bound `(10 / 384) M_4`.
  */
-const PIECES: number = 12;
-
-/**
- * Pivots of the rows of a cubic with equal pieces, which have 4 on the diagonal and 1 beside it.
- * Entry `i` belongs to the inner second `i`.
- */
-const PIVOTS: readonly number[] = Array.from({ length: PIECES }).reduce<readonly number[]>(
-  (found) => [...found, 4 - 1 / found.at(-1)!],
-  [Infinity],
-);
+function pieceCount(angle: number, sine: number, tolerance: number): number {
+  const a2: number = angle * angle;
+  const m4: number = 26 * a2 * a2 + (334 * a2 * angle) / sine + 1047 * a2;
+  const error1: number = (10 / 384) * m4;
+  if (!(error1 > tolerance)) return 2;
+  return Math.max(2, Math.ceil(Math.sqrt(Math.sqrt(error1 / tolerance))));
+}

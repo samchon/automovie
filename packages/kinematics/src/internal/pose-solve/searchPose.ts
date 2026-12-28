@@ -96,7 +96,6 @@ function fixedMassMiss(problem: IPoseProblem, start: IPoseState): boolean {
   let missed = false;
   for (const rank of start.rows) for (const row of rank) {
     const error = Math.abs(rowError(row));
-    if (!Number.isFinite(error)) return false;
     if (row.statement < 0 && row.limit?.field === "mass") {
       if (row.change.some((value) => value !== 0)) return false;
       if (error > 1) missed = true;
@@ -220,7 +219,7 @@ function searchFrom(problem: IPoseProblem, start: IPoseState): ISolvedSteps {
     }
   }
 
-  const { rounds, state, nearest, fixed, contradicts } = tryDirect(
+  const { rounds, state, nearest, met, fixed, contradicts } = tryDirect(
     problem,
     begun,
     limit - restored,
@@ -231,6 +230,11 @@ function searchFrom(problem: IPoseProblem, start: IPoseState): ISolvedSteps {
   const spent: number = restored + rounds;
   if (state !== null)
     return { state, rounds: spent, stopped: "settled", eased: true };
+  // A pose that meets every wish is no lost way. The ranked steps ease it as far as the rounds allow.
+  if (met !== undefined) {
+    const eased: ISolvedSteps = solveSteps(problem, met, limit - spent);
+    return { ...eased, rounds: spent + eased.rounds };
+  }
   // Parts of the way would all contradict each other as the whole one does.
   if (contradicts === true) return searchBeyond(problem, begun, spent);
 

@@ -1,4 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { nclose } from "@automovie/config";
 import type {
   IAutoMovieCompilerReference,
   IAutoMovieConstructionLoft,
@@ -21,6 +22,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieArchetypePart as PublicPart } from "../../index";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeBand } from "./AutoMovieArchetypeBand";
 import { AutoMovieArchetypePart as A } from "./AutoMovieArchetypePart";
@@ -182,77 +184,7 @@ test("declares physical weights and independent frame ports", () => {
   }
 
   // 3. Rig without geometry: a pose needs none.
-  const rigSource: IAutoMovieSuppliedModel = {
-    type: "supplied-model",
-    id: "rig-without-geometry",
-    source: {
-      type: "rig",
-      entity: {
-        root: { id: "post", frame: { position: { x: 0, y: 0, z: 0 }, rotation: STILL } },
-        joints: [
-          {
-            parent: "post",
-            child: "wing",
-            frame: { position: { x: 0, y: 0.5, z: 0 }, rotation: STILL },
-            motion: {
-              type: "axes",
-              axes: [
-                {
-                  id: "swing",
-                  motion: "turn",
-                  direction: { x: 0, y: 1, z: 0 },
-                  range: { least: -90, most: 90 },
-                  rest: 0,
-                  damping: 0,
-                },
-              ],
-            },
-          },
-        ],
-        bodies: [
-          {
-            link: "wing",
-            parts: [],
-            body: { mass: 6, centerOfMass: { x: 0.5, y: 0, z: 0 } },
-            inertia: { x: 0.2, y: 0.3, z: 0.4 },
-            shapes: [
-              {
-                kind: "box",
-                id: "panel",
-                material: "wood",
-                halfExtents: { x: 0.5, y: 0.4, z: 0.02 },
-                transform: { position: { x: 0.5, y: 0, z: 0 }, rotation: STILL },
-              },
-            ],
-          },
-        ],
-        sites: [
-          {
-            id: "tip",
-            link: "wing",
-            affordance: {
-              id: "tip",
-              frame: {
-                translation: { x: 1, y: 0, z: 0 },
-                rotation: STILL,
-                scale: { x: 1, y: 1, z: 1 },
-              },
-              surface: { type: "point" },
-              extent: null,
-            },
-          },
-        ],
-      },
-    },
-  };
-  const importedRig: IAutoMoviePartImport = A.supplied({
-    source: rigSource,
-    ports: {
-      base: { ...port(0, 0, 0, "base"), link: "post" },
-      tip: { ...port(1, 0, 0, "support"), link: "wing" },
-    },
-    controls: { swing: { joint: "wing", axis: "swing" } },
-  });
+  const importedRig: IAutoMoviePartImport = undrawnRig();
 
   const rigReader = requireArchetypeFixture(
     compiler.model.prepare(importedRig.source, { tables: ["site", "solids"], sites: ["tip"] }),
@@ -338,9 +270,162 @@ test("declares physical weights and independent frame ports", () => {
   }
 });
 
-// Open until the compiler weighs a part model and refuses missing geometry on rig-only drawings.
-test.todo("weighs a block of 0.1 by 0.2 by 0.3 metres and 500 kg/m^3 as 3 kg");
-test.todo("reports missing geometry only when requesting a drawing from a rig without geometry");
+test("weighs a block of 0.1 by 0.2 by 0.3 metres and 500 kg/m^3 as 3 kg", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const blockLeaf: IAutoMoviePartLeaf = A.leaf({
+      element: {
+        shape: { type: "box", width: 0.1, height: 0.2, depth: 0.3 },
+        material: "wood",
+        weight: { type: "density", kgPerM3: 500 },
+      },
+      ports: {
+        base: port(0, -0.1, 0, "base"),
+        top: port(0, 0.1, 0, "support"),
+      },
+    });
+    const drawnOnlyLeaf: IAutoMoviePartLeaf = A.leaf({
+      element: {
+        shape: { type: "sphere", radius: 0.05 },
+        weight: { type: "drawing" },
+      },
+      ports: { mount: port(0, -0.05, 0, "base") },
+    });
+    const decorated: IAutoMoviePartAssembly = A.assemble({
+      base: "block",
+      uses: { block: A.use(blockLeaf), badge: A.use(drawnOnlyLeaf) },
+      joins: { cap: A.fixed(A.ref("block", "top"), A.ref("badge", "mount")) },
+      ports: { base: A.ref("block", "base") },
+    });
+    requireArchetypeFixture(
+      compiler.parts.replace([
+        A.model("block-3kg", A.use(blockLeaf)),
+        A.model("decorated-3kg", A.use(decorated)),
+      ]),
+    );
+    const blockProps = requireArchetypeFixture(
+      compiler.model.product(
+        { type: "reference", target: "part-model", id: "block-3kg" },
+        { type: "properties" },
+      ),
+    );
+    const decoratedProps = requireArchetypeFixture(
+      compiler.model.product(
+        { type: "reference", target: "part-model", id: "decorated-3kg" },
+        { type: "properties" },
+      ),
+    );
+    assert.ok(blockProps !== null && decoratedProps !== null);
+    assert.equal(nclose(blockProps.mass, 3, 1e-9), true);
+    assert.equal(nclose(decoratedProps.mass, 3, 1e-9), true);
+  } finally {
+    compiler.close();
+  }
+});
+
+test("reports missing geometry only when requesting a drawing from a rig without geometry", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    requireArchetypeFixture(compiler.parts.replace([A.model("bare-rig", A.use(undrawnRig()))]));
+    const reader = requireArchetypeFixture(
+      compiler.parts.prepare("bare-rig", { ports: ["tip"], controls: ["swing"] }),
+    );
+    try {
+      // +90 deg about +Y maps local (1, 0, 0) at pivot (0, 0.5, 0) to (0, 0.5, -1).
+      const { tip } = requireArchetypeFixture(reader.pose({ swing: 90 })).ports;
+      [0, 0.5, -1].forEach((expected, axis) =>
+        assert.equal(nclose(tip!.xyz[axis]!, expected, 1e-6), true),
+      );
+    } finally {
+      reader.close();
+    }
+    const drawn = compiler.parts.appearance("bare-rig");
+    assert.equal(drawn.success, false);
+    assert.deepEqual(
+      drawn.errors.map((error) =>
+        error.domain === "compiler" ? [error.producer, error.kind] : [error.domain],
+      ),
+      [["model.drawing", "missing"]],
+    );
+  } finally {
+    compiler.close();
+  }
+});
+
+/** A post without geometry whose wing swings about +Y at a height of 0.5 m. */
+function undrawnRig(): IAutoMoviePartImport {
+  const source: IAutoMovieSuppliedModel = {
+    type: "supplied-model",
+    id: "rig-without-geometry",
+    source: {
+      type: "rig",
+      entity: {
+        root: { id: "post", frame: { position: { x: 0, y: 0, z: 0 }, rotation: STILL } },
+        joints: [
+          {
+            parent: "post",
+            child: "wing",
+            frame: { position: { x: 0, y: 0.5, z: 0 }, rotation: STILL },
+            motion: {
+              type: "axes",
+              axes: [
+                {
+                  id: "swing",
+                  motion: "turn",
+                  direction: { x: 0, y: 1, z: 0 },
+                  range: { least: -90, most: 90 },
+                  rest: 0,
+                  damping: 0,
+                },
+              ],
+            },
+          },
+        ],
+        bodies: [
+          {
+            link: "wing",
+            parts: [],
+            body: { mass: 6, centerOfMass: { x: 0.5, y: 0, z: 0 } },
+            inertia: { x: 0.2, y: 0.3, z: 0.4 },
+            shapes: [
+              {
+                kind: "box",
+                id: "panel",
+                material: "wood",
+                halfExtents: { x: 0.5, y: 0.4, z: 0.02 },
+                transform: { position: { x: 0.5, y: 0, z: 0 }, rotation: STILL },
+              },
+            ],
+          },
+        ],
+        sites: [
+          {
+            id: "tip",
+            link: "wing",
+            affordance: {
+              id: "tip",
+              frame: {
+                translation: { x: 1, y: 0, z: 0 },
+                rotation: STILL,
+                scale: { x: 1, y: 1, z: 1 },
+              },
+              surface: { type: "point" },
+              extent: null,
+            },
+          },
+        ],
+      },
+    },
+  };
+  return A.supplied({
+    source,
+    ports: {
+      base: { ...port(0, 0, 0, "base"), link: "post" },
+      tip: { ...port(1, 0, 0, "support"), link: "wing" },
+    },
+    controls: { swing: { joint: "wing", axis: "swing" } },
+  });
+}
 
 /** A block of 500 kg/m^3. */
 function block(
@@ -631,8 +716,381 @@ test("preserves nested controls and keyed uses in declarations", () => {
   }
 });
 
-// Open until AC21/AC22 bind part graphs, solve poses and diagnose structural rejections.
-test.todo("resolves nested poses, rejects duplicate copy keys, cyclic references and incoming mounts on a moving jaw");
+test("resolves nested poses, rejects duplicate copy keys, cyclic references and incoming mounts on a moving jaw", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const dial = (): IAutoMoviePartAssembly =>
+      indicator(
+        block(0.12, 0.01, 0.02, {
+          hub: port(0, -0.005, 0),
+          mark: port(0.05, 0.005, 0),
+        }),
+      );
+    const panel: IAutoMoviePartAssembly = A.assemble({
+      base: "panel",
+      uses: {
+        panel: A.use(
+          block(0.6, 0.02, 0.24, {
+            left: port(-0.15, 0.01, 0),
+            right: port(0.15, 0.01, 0),
+            foot: port(0, -0.01, 0),
+          }),
+        ),
+        left: A.use(dial()),
+        right: A.use(dial()),
+      },
+      joins: {
+        l: A.fixed(A.ref("panel", "left"), A.ref("left", "base")),
+        r: A.fixed(A.ref("panel", "right"), A.ref("right", "base")),
+      },
+      controls: { lhs: A.ref("left", "turn"), rhs: A.ref("right", "turn") },
+      ports: {
+        base: A.ref("panel", "foot"),
+        leftMark: A.ref("left", "mark"),
+        rightMark: A.ref("right", "mark"),
+      },
+    });
+    const twinConsole: IAutoMoviePartAssembly = A.assemble({
+      base: "rack",
+      uses: {
+        rack: A.use(
+          block(1.4, 0.04, 0.3, {
+            westBay: port(-0.35, 0.02, 0, "support"),
+            eastBay: port(0.35, 0.02, 0, "support"),
+          }),
+        ),
+        west: A.use(panel),
+        east: A.use(panel),
+      },
+      joins: {
+        mountWest: A.fixed(A.ref("rack", "westBay"), A.ref("west", "base")),
+        mountEast: A.fixed(A.ref("rack", "eastBay"), A.ref("east", "base")),
+      },
+      ports: {
+        westLeftMark: A.ref("west", "leftMark"),
+        eastRightMark: A.ref("east", "rightMark"),
+      },
+      controls: {
+        westLhs: A.ref("west", "lhs"),
+        eastRhs: A.ref("east", "rhs"),
+      },
+    });
+    const duplicateCopyKeys: IAutoMoviePartAssembly = A.assemble({
+      base: "rail",
+      uses: {
+        rail: A.use(A.frame({ root: port(0, 0, 0) })),
+        row: A.repeat(A.use(dial()), [
+          { key: "dup", frame: { xyz: [-1, 0, 0], xyzw: [0, 0, 0, 1] } },
+          { key: "dup", frame: { xyz: [1, 0, 0], xyzw: [0, 0, 0, 1] } },
+        ]),
+      },
+      joins: {},
+      controls: { turn: A.ref("row", "turn", "dup") },
+    });
+    const cyclicSelf: IAutoMoviePartAssembly = A.assemble({
+      base: "self",
+      uses: {
+        self: A.use({ type: "reference", target: "part-model", id: "cyclic" }),
+      },
+      joins: {},
+    });
+    const movingJaw: IAutoMoviePartAssembly = A.assemble({
+      base: "body",
+      uses: {
+        body: A.use(
+          block(0.2, 0.04, 0.2, {
+            hinge: port(0, 0.02, 0, "support"),
+            foot: port(0, -0.02, 0, "base"),
+          }),
+        ),
+        jaw: A.use(
+          block(0.15, 0.02, 0.08, {
+            pin: port(0, -0.01, 0, "base"),
+            gripBase: port(0, 0.01, 0, "base"),
+          }),
+        ),
+      },
+      joins: {
+        clamp: A.hinge(A.ref("body", "hinge"), A.ref("jaw", "pin"), [0, 45]),
+      },
+      ports: { base: A.ref("jaw", "gripBase") },
+      controls: { clamp: { joint: "clamp" } },
+    });
+    const mountedOnJaw: IAutoMoviePartAssembly = A.assemble({
+      base: "bench",
+      uses: {
+        bench: A.use(block(0.5, 0.04, 0.5, { seat: port(0, 0.02, 0, "support") })),
+        vise: A.use(movingJaw),
+      },
+      joins: {
+        bolt: A.fixed(A.ref("bench", "seat"), A.ref("vise", "base")),
+      },
+    });
+
+    requireArchetypeFixture(
+      compiler.parts.replace([
+        A.model("twin-console", A.use(twinConsole)),
+        A.model("dup-keys", A.use(duplicateCopyKeys)),
+        A.model("cyclic", A.use(cyclicSelf)),
+        A.model("jaw-mount", A.use(mountedOnJaw)),
+      ]),
+    );
+
+    const reader = requireArchetypeFixture(
+      compiler.parts.prepare("twin-console", {
+        ports: ["westLeftMark", "eastRightMark"],
+        controls: ["westLhs", "eastRhs"],
+      }),
+    );
+    try {
+      const rest = requireArchetypeFixture(reader.pose({}));
+      const turned = requireArchetypeFixture(reader.pose({ westLhs: 90 }));
+      // Rack top at y = +0.02, panel bottom at -0.01 => panel center at +0.03,
+      // west bay at x = -0.35, left dial at x = -0.15, mark at +0.05 => (-0.45, 0.11, 0) at rest.
+      assert.equal(nclose(rest.ports.westLeftMark!.xyz[0], -0.45, 1e-6), true);
+      assert.equal(nclose(rest.ports.westLeftMark!.xyz[1], 0.11, 1e-6), true);
+      assert.equal(nclose(turned.ports.westLeftMark!.xyz[0], -0.5, 1e-6), true);
+      assert.equal(nclose(turned.ports.westLeftMark!.xyz[2], -0.05, 1e-6), true);
+      // Uncommanded sibling eastRightMark stays unchanged.
+      assert.deepEqual(turned.ports.eastRightMark, rest.ports.eastRightMark);
+    } finally {
+      reader.close();
+    }
+
+    const dupResult = compiler.parts.prepare("dup-keys", {
+      ports: [],
+      controls: ["turn"],
+    });
+    assert.equal(dupResult.success, false);
+
+    const cycleResult = compiler.parts.prepare("cyclic", {
+      ports: [],
+      controls: [],
+    });
+    assert.equal(cycleResult.success, false);
+
+    const jawResult = compiler.parts.prepare("jaw-mount", {
+      ports: [],
+      controls: [],
+    });
+    assert.equal(jawResult.success, false);
+  } finally {
+    compiler.close();
+  }
+});
+
+test("compiles a third-party production indicator panel through public SDK roots (AC10)", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const publicPort = (x: number, y: number, z: number): IAutoMoviePartPort => ({
+      frame: { xyz: [x, y, z], xyzw: [0, 0, 0, 1] },
+      accepts: "both",
+    });
+    const publicBlock = (
+      width: number,
+      height: number,
+      depth: number,
+      ports: Readonly<Record<string, IAutoMoviePartPort>>,
+    ): IAutoMoviePart =>
+      PublicPart.leaf({
+        element: {
+          shape: { type: "box", width, height, depth },
+          weight: { type: "density", kgPerM3: 500 },
+        },
+        ports,
+      });
+
+    const plate: IAutoMoviePart = publicBlock(0.16, 0.02, 0.16, {
+      foot: publicPort(0, -0.01, 0),
+      seat: publicPort(0, 0.01, 0),
+    });
+    const pin: IAutoMoviePart = publicBlock(0.02, 0.04, 0.02, {
+      foot: publicPort(0, -0.02, 0),
+      tip: publicPort(0, 0.02, 0),
+    });
+    const stand: IAutoMoviePartAssembly = PublicPart.assemble({
+      base: "plate",
+      uses: { plate: PublicPart.use(plate), pin: PublicPart.use(pin) },
+      joins: {
+        stem: PublicPart.fixed(
+          PublicPart.ref("plate", "seat"),
+          PublicPart.ref("pin", "foot"),
+        ),
+      },
+      ports: {
+        foot: PublicPart.ref("plate", "foot"),
+        axle: PublicPart.ref("pin", "tip"),
+      },
+    });
+    const buildIndicator = (face: IAutoMoviePart): IAutoMoviePartAssembly =>
+      PublicPart.assemble({
+        base: "stand",
+        uses: { stand: PublicPart.use(stand), face: PublicPart.use(face) },
+        joins: {
+          turn: PublicPart.hinge(
+            PublicPart.ref("stand", "axle"),
+            PublicPart.ref("face", "hub"),
+            [-120, 120],
+          ),
+        },
+        ports: {
+          base: PublicPart.ref("stand", "foot"),
+          mark: PublicPart.ref("face", "mark"),
+        },
+        controls: { turn: { joint: "turn" } },
+      });
+
+    const stockFace: IAutoMoviePart = publicBlock(0.12, 0.01, 0.02, {
+      hub: publicPort(0, -0.005, 0),
+      mark: publicPort(0.05, 0.005, 0),
+    });
+    const thirdPartyFace: IAutoMoviePart = PublicPart.leaf({
+      element: {
+        shape: { type: "box", width: 0.18, height: 0.01, depth: 0.02 },
+        material: "brass",
+        weight: { type: "measured", kg: 0.5 },
+      },
+      ports: {
+        hub: publicPort(0, -0.005, 0),
+        mark: publicPort(0.08, 0.005, 0),
+      },
+    });
+    const panel: IAutoMoviePart = publicBlock(0.6, 0.02, 0.24, {
+      foot: publicPort(0, -0.01, 0),
+      left: publicPort(-0.15, 0.01, 0),
+      right: publicPort(0.15, 0.01, 0),
+    });
+    const composePair = (face: IAutoMoviePart, forwardBase: boolean): IAutoMoviePartAssembly => {
+      const dial: IAutoMoviePartAssembly = buildIndicator(face);
+      return PublicPart.assemble({
+        base: "panel",
+        uses: {
+          panel: PublicPart.use(panel),
+          left: PublicPart.use(dial),
+          right: PublicPart.use(dial),
+        },
+        joins: {
+          l: PublicPart.fixed(
+            PublicPart.ref("panel", "left"),
+            PublicPart.ref("left", "base"),
+          ),
+          r: PublicPart.fixed(
+            PublicPart.ref("panel", "right"),
+            PublicPart.ref("right", "base"),
+          ),
+        },
+        controls: {
+          lhs: PublicPart.ref("left", "turn"),
+          rhs: PublicPart.ref("right", "turn"),
+        },
+        ports: {
+          ...(forwardBase ? { base: PublicPart.ref("panel", "foot") } : {}),
+          leftMark: PublicPart.ref("left", "mark"),
+          rightMark: PublicPart.ref("right", "mark"),
+        },
+      });
+    };
+
+    const stockModel: IAutoMoviePartModel = PublicPart.model(
+      "instrument",
+      PublicPart.use(composePair(stockFace, true)),
+    );
+    const customModel: IAutoMoviePartModel = PublicPart.model(
+      "custom-instrument",
+      PublicPart.use(composePair(thirdPartyFace, true)),
+    );
+    const missingInwardBase: IAutoMoviePartModel = PublicPart.model(
+      "broken-nested",
+      PublicPart.use(
+        PublicPart.assemble({
+          base: "frame",
+          uses: {
+            frame: PublicPart.use(
+              PublicPart.frame({ mount: publicPort(0, 0, 0) }),
+            ),
+            unit: PublicPart.use(composePair(stockFace, false)),
+          },
+          joins: {
+            attach: PublicPart.fixed(
+              PublicPart.ref("frame", "mount"),
+              PublicPart.ref("unit", "base"),
+            ),
+          },
+        }),
+      ),
+    );
+
+    requireArchetypeFixture(
+      compiler.parts.replace([stockModel, customModel, missingInwardBase]),
+    );
+
+    // Stock instrument: 1.44 + 2*(0.256 + 0.008 + 0.012) = 1.992 kg.
+    const stockProps = requireArchetypeFixture(
+      compiler.model.product(
+        { type: "reference", target: "part-model", id: "instrument" },
+        { type: "properties" },
+      ),
+    );
+    assert.ok(stockProps !== null);
+    assert.equal(nclose(stockProps.mass, 1.992, 1e-9), true);
+
+    // Third-party face replaces 0.012 kg face with 0.5 kg face twice => 1.992 + 2*(0.5 - 0.012) = 2.968 kg.
+    const customProps = requireArchetypeFixture(
+      compiler.model.product(
+        { type: "reference", target: "part-model", id: "custom-instrument" },
+        { type: "properties" },
+      ),
+    );
+    assert.ok(customProps !== null);
+    assert.equal(nclose(customProps.mass, 2.968, 1e-9), true);
+
+    const request = {
+      ports: ["leftMark", "rightMark"],
+      controls: ["lhs", "rhs"],
+    };
+    const stockReader = requireArchetypeFixture(
+      compiler.parts.prepare("instrument", request),
+    );
+    const customReader = requireArchetypeFixture(
+      compiler.parts.prepare("custom-instrument", request),
+    );
+    try {
+      const rest = requireArchetypeFixture(stockReader.pose({}));
+      assert.equal(nclose(rest.ports.leftMark!.xyz[0], -0.1, 1e-9), true);
+      assert.equal(nclose(rest.ports.leftMark!.xyz[1], 0.08, 1e-9), true);
+      assert.equal(nclose(rest.ports.leftMark!.xyz[2], 0, 1e-9), true);
+      assert.equal(nclose(rest.ports.rightMark!.xyz[0], 0.2, 1e-9), true);
+
+      const quarterTurn = requireArchetypeFixture(
+        stockReader.pose({ lhs: 90 }),
+      );
+      assert.equal(nclose(quarterTurn.ports.leftMark!.xyz[0], -0.15, 1e-9), true);
+      assert.equal(nclose(quarterTurn.ports.leftMark!.xyz[1], 0.08, 1e-9), true);
+      assert.equal(nclose(quarterTurn.ports.leftMark!.xyz[2], -0.05, 1e-9), true);
+      assert.equal(nclose(quarterTurn.ports.rightMark!.xyz[0], 0.2, 1e-9), true);
+
+      const customTurn = requireArchetypeFixture(
+        customReader.pose({ lhs: 90 }),
+      );
+      assert.equal(nclose(customTurn.ports.leftMark!.xyz[0], -0.15, 1e-9), true);
+      assert.equal(nclose(customTurn.ports.leftMark!.xyz[2], -0.08, 1e-9), true);
+      assert.equal(nclose(customTurn.ports.rightMark!.xyz[0], 0.23, 1e-9), true);
+    } finally {
+      stockReader.close();
+      customReader.close();
+    }
+
+    // Missing inward base port produces a scoped diagnostic finding.
+    const missingBase = compiler.parts.prepare("broken-nested", {
+      ports: [],
+      controls: [],
+    });
+    assert.equal(missingBase.success, false);
+    assert.ok(missingBase.errors.length > 0);
+  } finally {
+    compiler.close();
+  }
+});
 
 type BoundLoft = IAutoMovieModelDeclaration.IBind<IAutoMovieConstructionLoft, string>;
 type BoundBoundary = IAutoMovieModelDeclaration.IBind<IAutoMoviePartBoundary, string>;
@@ -1037,5 +1495,126 @@ test("retains both boundary targets and continuity tolerances", () => {
   }
 });
 
-// Open until AC23 evaluates continuous seam tolerances on bound visual boundaries.
-test.todo("realizes coaxial cylinder G1 seam at zero strip and rejects 45-degree taper G1 seam");
+test("realizes coaxial cylinder G1 seam at zero strip and rejects 45-degree taper G1 seam", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const draw: IAutoMovieModelDraw<"radius"> = {
+      family: "seam-cylinders",
+      seed: 1,
+      units: { radius: "m" },
+      fixed: { radius: 0.05 },
+    };
+    const r = { dimension: "radius" } as const;
+    const r45: IAutoMovieModelDeclaration.IExpression<string> = {
+      operator: "+",
+      left: r,
+      right: 0.1,
+    };
+    const straightLower = loftedLeaf(cylinderLoft("lower", r, r, 0.1), {
+      loop: "outer",
+      end: "last",
+      strip: 0,
+      cap: "remove",
+      material: "steel",
+      uv: "continuous",
+    });
+    const straightUpper = loftedLeaf(cylinderLoft("upper", r, r, 0.1), {
+      loop: "outer",
+      end: "first",
+      strip: 0,
+      cap: "remove",
+      material: "steel",
+      uv: "continuous",
+    });
+    const taperedUpper = loftedLeaf(cylinderLoft("taper45", r, r45, 0.1), {
+      loop: "outer",
+      end: "first",
+      strip: 0,
+      cap: "remove",
+      material: "steel",
+      uv: "continuous",
+    });
+    const g1Strict: IAutoMoviePartSeamPolicy = {
+      continuity: "G1",
+      distance: 0,
+      angle: 1,
+    };
+    const buildJoined = (
+      id: string,
+      upper: IAutoMoviePartLeaf,
+      lowerDetail: "low" | "high",
+      upperDetail: "low" | "high",
+    ): IAutoMoviePartModel =>
+      A.model(
+        id,
+        A.use(
+          A.assemble({
+            base: "lower",
+            uses: {
+              lower: A.use(straightLower, { detail: lowerDetail }),
+              upper: A.use(upper, { detail: upperDetail }),
+            },
+            joins: {
+              stack: A.fixed(A.ref("lower", "top"), A.ref("upper", "bottom")),
+            },
+            ports: {
+              bottom: A.ref("lower", "bottom"),
+              top: A.ref("upper", "top"),
+            },
+            seams: [
+              A.seam(A.ref("lower", "join"), A.ref("upper", "join"), g1Strict),
+            ],
+          }),
+          { draw },
+        ),
+      );
+
+    requireArchetypeFixture(
+      compiler.parts.replace([
+        buildJoined("coaxial-low", straightUpper, "low", "low"),
+        buildJoined("coaxial-high", straightUpper, "high", "high"),
+        buildJoined("coaxial-mixed", straightUpper, "high", "low"),
+        buildJoined("taper-high", taperedUpper, "high", "high"),
+      ]),
+    );
+
+    // Coaxial straight cylinders realize G1 seam cleanly at zero strip with identical physical mass/ports across detail modes.
+    const highAppearance = requireArchetypeFixture(
+      compiler.parts.appearance("coaxial-high"),
+    );
+    const lowAppearance = requireArchetypeFixture(
+      compiler.parts.appearance("coaxial-low"),
+    );
+    assert.ok(highAppearance.parts.length >= 2);
+    assert.ok(lowAppearance.parts.length >= 2);
+
+    const lowProps = requireArchetypeFixture(
+      compiler.model.product(
+        { type: "reference", target: "part-model", id: "coaxial-low" },
+        { type: "properties" },
+      ),
+    );
+    const highProps = requireArchetypeFixture(
+      compiler.model.product(
+        { type: "reference", target: "part-model", id: "coaxial-high" },
+        { type: "properties" },
+      ),
+    );
+    assert.ok(lowProps !== null && highProps !== null);
+    assert.equal(nclose(lowProps.mass, highProps.mass, 1e-12), true);
+
+    // 45-degree taper meeting cylinder at zero strip fails strict 1-degree G1 policy while retaining base drawings.
+    const taperResult = compiler.parts.appearance("taper-high");
+    assert.equal(taperResult.success, false);
+    assert.ok(taperResult.errors.length > 0);
+    assert.ok(taperResult.value !== null && taperResult.value.parts.length >= 2);
+
+    // Mixed detail (high + low) reports unsatisfied seam request while keeping separate drawings.
+    const mixedResult = compiler.parts.appearance("coaxial-mixed");
+    assert.equal(mixedResult.success, false);
+    assert.ok(mixedResult.errors.length > 0);
+    assert.ok(mixedResult.value !== null && mixedResult.value.parts.length >= 2);
+  } finally {
+    compiler.close();
+  }
+});

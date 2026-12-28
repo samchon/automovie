@@ -7,6 +7,10 @@ export function disposeFilmIndirectStage(stage: IFilmIndirectStage): void {
   stage.probes?.texture.dispose();
   stage.probes = null;
   stage.normal.dispose();
+  if (stage.omitted !== null) {
+    stage.omitted.dispose();
+    stage.omitted = null;
+  }
   for (const variant of stage.normalVariants.values()) variant.dispose();
   stage.normalVariants.clear();
   stage.lastNormalVariants.clear();

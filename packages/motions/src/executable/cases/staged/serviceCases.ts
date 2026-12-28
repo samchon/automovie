@@ -31,6 +31,7 @@ import { gripOf } from "./gripOf";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { outAt } from "./outAt";
+import { partModel } from "./partModel";
 import { propAct } from "./propAct";
 import { standsUntil } from "./standsUntil";
 import { tableAt } from "./tableAt";
@@ -62,8 +63,7 @@ function roundBody(thing: string, side: AutoMovieBodySide, up: number, radius: n
 
 /** Two bottles go from the belt over the glass, one hand to the other, and into a tote. */
 function scansOnGlass(): IStagedCase {
-  const counter = AutoMovieArchetypeRetailCheckout.REFERENCE.checkoutCounter;
-  const height: number = counter.height;
+  const { height } = AutoMovieArchetypeRetailCheckout.REFERENCE.checkoutCounter;
   const goods = [["water", { x: -0.3, y: height, z: 0.42 }, 0.09], ["juice", { x: -0.42, y: height, z: 0.42 }, -0.09]] as const;
   // The code on the side of the bottle looks down into the glass, and the cap points ahead.
   const swept = (x: number, turned: number): IAutoMovieFrameReference => shifted(outAt({ x, y: height + 0.06, z: 0.34 }, AXES.ahead, AXES.up), undefined, turnedBy("y", turned));
@@ -81,8 +81,8 @@ function scansOnGlass(): IStagedCase {
   return companyCase("service-flatbed-scan", {
     seconds: 9.4,
     things: () => [
-      lying(AutoMovieArchetypeRetailCheckout.create({ location: here(), id: "counter", kind: "checkoutCounter", ...counter }), { at: { x: -0.3, y: 0, z: 0.6 }, fixed: true }),
-      lying(AutoMovieArchetypeBag.create({ location: here(), id: "tote", kind: "tote", width: 0.34, height: 0.32, depth: 0.16, handleDrop: 0.18, strapDrop: 0.58, handleDiameter: 0.025, mass: 0.6 }), { at: { x: 0.42, y: height, z: 0.45 }, fixed: true }),
+      lying(partModel("counter", AutoMovieArchetypeRetailCheckout.part({ kind: "checkoutCounter" })), { at: { x: -0.3, y: 0, z: 0.6 }, fixed: true }),
+      lying(partModel("tote", AutoMovieArchetypeBag.part({ kind: "tote", width: 0.34, height: 0.32, depth: 0.16, handleDrop: 0.18, strapDrop: 0.58, handleDiameter: 0.025, kg: 0.6 })), { at: { x: 0.42, y: height, z: 0.45 }, fixed: true }),
       ...goods.map(([name, place]) => lying(vesselOf("waterBottle", name), { at: place })),
     ],
     does: () => [...scans(...goods[0], BEGIN), ...scans(...goods[1], at("bags water/end"))],
@@ -95,7 +95,7 @@ function scansWithGun(): IStagedCase {
   const gun = AutoMovieArchetypeRetailCheckout.REFERENCE.barcodeScanner;
   const [glass, trigger] = [onPart("scanner", "scanWindow"), onPart("scanner", "triggerPush")];
   return companyCase("service-handheld-scan", {
-    seconds: 4.6, tables: [workBench()], things: () => [lying(vesselOf("waterBottle", "water"), { at: workBench.place(0.1, 0.6) }), lying(AutoMovieArchetypeRetailCheckout.create({ location: here(), id: "scanner", kind: "barcodeScanner", ...gun }), { at: workBench.place(rest.x, rest.z) })],
+    seconds: 4.6, tables: [workBench()], things: () => [lying(vesselOf("waterBottle", "water"), { at: workBench.place(0.1, 0.6) }), lying(partModel("scanner", AutoMovieArchetypeRetailCheckout.part({ kind: "barcodeScanner" })), { at: workBench.place(rest.x, rest.z) })],
     does: () => [
       propAct.takes({ id: "takes", from: BEGIN, thing: "scanner", grip: roundBody("scanner", "right", 0.06, 0.015), lies: workBench.spot(rest.x, rest.z), arrives: 0.7, closes: { digits: ["Thumb", "Middle", "Ring", "Little"], open: "cupped" }, holds: at("puts/leaves") }),
       // The window looks at the bottle from its right.
@@ -107,17 +107,15 @@ function scansWithGun(): IStagedCase {
   });
 }
 
-const { paymentCard, cardTerminal } = AutoMovieArchetypePaymentHardware.REFERENCE;
-
 /** A card terminal on the bench with its keys toward the person. */
 function terminal(): IPlacedModel {
-  return lying(AutoMovieArchetypePaymentHardware.create({ location: here(), id: "terminal", kind: "cardTerminal", ...cardTerminal }), { at: workBench.place(-0.12, 0.5), facing: 180, fixed: true });
+  return lying(partModel("terminal", AutoMovieArchetypePaymentHardware.part({ kind: "cardTerminal" })), { at: workBench.place(-0.12, 0.5), facing: 180, fixed: true });
 }
 
 /** A card in the right hand does something at the terminal and goes home with the hand. */
 function pays(name: string, seconds: number, last: string, does: () => readonly IAutoMovieStagingStatement[]): IStagedCase {
   return companyCase(`service-card-${name}`, {
-    seconds, tables: [workBench()], things: () => [terminal(), loose(AutoMovieArchetypePaymentHardware.create({ location: here(), id: "card", kind: "paymentCard", ...paymentCard }))],
+    seconds, tables: [workBench()], things: () => [terminal(), loose(partModel("card", AutoMovieArchetypePaymentHardware.part({ kind: "paymentCard" })))],
     does: () => [inHand.pinched("card", { site: "grip" }), propAct.shapes("pinches", STAGE_START, "right", FINGERS.pinched, 0.2, null), ...does(), propAct.home(at(last), "right", 0.6)],
   });
 }
@@ -164,7 +162,7 @@ function tears(): IStagedCase {
   const [strip, grip] = [onPart("receipt"), onPart("receipt", "grip")];
   const stands = (up: number): IAutoMovieFrameReference => shifted(onPart("terminal", "receiptMouth"), { y: 0.06 + up }, turnedBy("x", 90));
   return companyCase("service-tear-receipt", {
-    seconds: 3, tables: [workBench()], things: () => [terminal(), loose(AutoMovieArchetypePaper.create({ location: here(), id: "receipt", format: "sheet", width: 0.057, length: 0.12, thickness: 0.0001, mass: 0.0005 }))],
+    seconds: 3, tables: [workBench()], things: () => [terminal(), loose(partModel("receipt", AutoMovieArchetypePaper.part({ format: "sheet", width: 0.057, length: 0.12, thickness: 0.0001, kg: 0.0005 })))],
     does: () => [
       inHand.holds("receipt", { a: strip, b: stands(0) }, at("takes/lifts")), propAct.takes({ id: "takes", from: BEGIN, thing: "receipt", grip: gripOf({ on: grip }), lies: null, arrives: 0.7, loads: 0.1 }),
       propAct.leads("tears", at("takes/end"), strip, [[stands(0.08), 0.15]], within(20)), propAct.keeps("offers", at("tears/arrival0"), propAct.comes(grip, outAt({ x: -0.05, y: 1.15, z: 0.5 }, { x: 0, y: 0.707, z: -0.707 }, { x: 0, y: -0.707, z: -0.707 }), 0.6, within(30))),
@@ -189,7 +187,7 @@ function serves(name: string, side: AutoMovieBodySide, height: keyof typeof CARR
   const glass = vesselOf("glass");
   return companyCase(name, {
     seconds: 0.3 + 0.8 + goesAlong.lasts(gait) + 3.2, persons: [{ id: "a", moves: true }], tables: [tableAt({ x: 0, y: high, z: 2.75 }, { x: 0.6, z: 0.3175 })],
-    things: () => [loose(AutoMovieArchetypeServingTray.create({ location: here(), id: "tray", model: "grilltider", mass: 0.6, wall: 0.004 })), stands ? loose(glass) : lying(glass, { at: spot })],
+    things: () => [loose(partModel("tray", AutoMovieArchetypeServingTray.part({ model: "grilltider", kg: 0.6, wall: 0.004 }))), stands ? loose(glass) : lying(glass, { at: spot })],
     does: () => [
       inHand.holds("tray", { a: onPart("tray", "push"), b: facing(palm) }), propAct.shapes("bears", STAGE_START, side, FINGERS.eased, 0.2, null), propAct.keeps("carries", BEGIN, propAct.comes(palm, level, 0.8, within(5))),
       standsUntil("a", at("walks/begin")), goesAlong({ ...gait, id: "walks", from: at("carries/arrival"), carries: ["tray", ...(stands ? ["glass"] : [])] }), ...(stands ? [inHand.holds("glass", { a: onPart("glass"), b: onTray }, at("takes/lifts"))] : []),
@@ -227,13 +225,13 @@ function pours(from: IAutoMovieInstantReference, lip: IAutoMovieFrameReference, 
 
 /** The tin is shaken in both hands beside the shoulder, uncapped and poured. */
 function shakes(): IStagedCase {
-  const { REFERENCE, create } = AutoMovieArchetypeBarHospitality;
+  const { part } = AutoMovieArchetypeBarHospitality;
   const [tin, cap, rest] = [onPart("shaker"), onPart("cap"), workBench.spot(STAND.x, STAND.z)];
   // The tin leans to the left and goes away from the shoulder and back.
   const held = (y: number, z: number): IAutoMovieFrameReference => outAt({ x: -0.12, y: 1.32 + y, z: 0.3 + z }, { x: 0.6, y: 0.8, z: 0 }, AXES.ahead);
   return companyCase("service-cocktail-shake", {
     seconds: 10.4, tables: [workBench()],
-    things: () => [cup(), lying(create({ location: here(), id: "shaker", kind: "cocktailShaker", ...REFERENCE.cocktailShaker, stream: { ...cupFilling.stream(FLOW, 0.08), color: DRINK } }), { at: workBench.place(STAND.x, STAND.z) }), loose(create({ location: here(), id: "cap", kind: "shakerCap", ...REFERENCE.shakerCap }))],
+    things: () => [cup(), lying(partModel("shaker", part({ kind: "cocktailShaker", stream: { ...cupFilling.stream(FLOW, 0.08), color: DRINK } })), { at: workBench.place(STAND.x, STAND.z) }), loose(partModel("cap", part({ kind: "shakerCap" })))],
     does: () => [
       inHand.holds("cap", { a: onPart("cap", "seat"), b: onPart("shaker", "capSeat") }, at("uncaps/begin")),
       propAct.takes({ id: "takes", from: BEGIN, thing: "shaker", grip: roundBody("shaker", "right", 0.07, 0.04), lies: rest, arrives: 0.7, closes: ROUND, holds: at("puts/leaves") }),
@@ -252,7 +250,7 @@ function tamps(): IStagedCase {
   const { espressoMachine } = AutoMovieArchetypeBarHospitality.REFERENCE;
   const [tamper, handle] = [onPart("machine", "tamper"), onPart("machine", "portafilterGrip")];
   return companyCase("service-tamp-and-lock", {
-    seconds: 4.8, tables: [workBench()], things: () => [lying(AutoMovieArchetypeBarHospitality.create({ location: here(), id: "machine", kind: "espressoMachine", ...espressoMachine }), { at: workBench.place(0, 0.62), facing: 180, fixed: true, values: [{ of: "portafilter", value: 45 }] })],
+    seconds: 4.8, tables: [workBench()], things: () => [lying(partModel("machine", AutoMovieArchetypeBarHospitality.part({ kind: "espressoMachine" })), { at: workBench.place(0, 0.62), facing: 180, fixed: true, values: [{ of: "portafilter", value: 45 }] })],
     does: () => [
       propAct.shapes("holds tamper", BEGIN, "right", FINGERS.rounded, 0.6, at("tamps/end")), propAct.drives({ id: "tamps", from: BEGIN, join: propAct.worked(gripOf({ on: tamper, fingers: AXES.back, before: { y: 0.03, z: 0.05 }, hold: nearly(20) })), joint: ["machine", "tamperLift"], arrives: 0.7, values: [[0.05, 0.4], [0, 0.6]], lasts: 0.05 }),
       propAct.shapes("holds handle", at("tamps/end"), "right", barGrip.closed(espressoMachine.handleDiameter / 2), 0.6, at("locks/end")), propAct.drives({ id: "locks", from: at("tamps/end"), join: barGrip.join("right", { on: handle, radius: espressoMachine.handleDiameter / 2 }), joint: ["machine", "portafilter"], arrives: 0.7, values: [[0, 0.5]], lasts: 0.1 }),

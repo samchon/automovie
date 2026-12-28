@@ -7,6 +7,7 @@ import { F1_PARAMETERS } from "../../../executable/F1_PARAMETERS";
 import { F_AVERAGE_PARAMETERS } from "../../../executable/F_AVERAGE_PARAMETERS";
 import { M_AVERAGE_PARAMETERS } from "../../../executable/M_AVERAGE_PARAMETERS";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { HUMAN_ARM_FORM } from "./HUMAN_ARM_FORM";
 import { HUMAN_FINGER_FORMS } from "./HUMAN_FINGER_FORMS";
@@ -17,6 +18,7 @@ import { HUMAN_TRUNK_FORM } from "./HUMAN_TRUNK_FORM";
 import type { HumanLimbTape } from "./HumanLimbTape";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
+import { layHumanShoulder } from "./layHumanShoulder";
 import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
 import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
 import { spanHumanSkin } from "./spanHumanSkin";
@@ -147,9 +149,11 @@ test("the trunk has the top hip girth that was measured, and that of the form wh
     const baseline: IHumanLimbTube = build({});
     const usual: number = tapeOf(baseline, place, middleOf(baseline, place));
     near(usual, 0.45 * body.hipCircumference + 0.55 * body.waistCircumference, 0.05, "unstated");
-    const baselineOthers: readonly (readonly [number, number])[] = form.stations
-      .filter(({ place: other }) => other !== place)
-      .map(({ place: other }) => [other, tapeOf(baseline, other, middleOf(baseline, other))] as const);
+    // A woman's own chest is stated over her breasts. The ribs under them are an estimate, and stay as well.
+    const female: boolean = "sex" in body && body.sex === "female";
+    const baselineOthers: readonly (readonly [number, number])[] = [...form.stations.map(({ place: other }) => other), ...(female ? [form.breast!.place] : [])]
+      .filter((other) => other !== place)
+      .map((other) => [other, tapeOf(baseline, other, middleOf(baseline, other))] as const);
     for (const share of [0.98, 1.02]) {
       const edited: IHumanLimbTube = build({ highHipCircumference: share * usual });
       near(tapeOf(edited, place, middleOf(edited, place)), share * usual, 0.05, "stated");
@@ -306,4 +310,32 @@ test("a far point needs no new section after both end planes are known", (): voi
   const middle: AutoMovieVector3Tuple = V.scale(V.add(joints[0]!, joints[1]!), 0.5);
   near(tube.placeOf(middle)!, 0.5, 1e-7, "the first bone's midpoint");
   assert.ok(reads > 0);
+});
+
+test("a heavy arm with coupled axillary and upper-arm across tapes settles both tapes and warm-starts later rounds", (): void => {
+  const { params } = HUMAN_TEST_PEOPLE.heavyMan;
+  const joints = humanCanonicalJointsOf(params);
+  const body: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(params);
+  const bones: AutoMovieVector3Tuple[] = ["leftShoulder", "leftUpperArm", "leftLowerArm", "leftHand"].map((name) => joints[name]!);
+  // Test both the isolated arm and a broad-neck ridge near the frame curvature guard threshold.
+  for (const ridge of [undefined, { half: 108.6, turn: 0.45 }]) {
+    const form: IHumanLimbForm = layHumanShoulder(HUMAN_ARM_FORM, bones, body, ridge);
+    const missed: string[] = [];
+    const tube: IHumanLimbTube = prepareHumanLimbTube(
+      form,
+      bones,
+      [0, 0, 1],
+      body,
+      (measure, _, asked, drawn) => missed.push(`${measure}: ${drawn.toFixed(2)} for ${asked.toFixed(2)}`),
+      undefined,
+      true,
+    );
+    assert.deepEqual(missed, []);
+    const armpit: number = form.stations.find(({ girth }) => girth.axillaryArmCircumference === 1)!.across as number;
+    near(tapeHumanAcross(tube, bones, armpit)!, body.axillaryArmCircumference, 0.05, "axillary");
+    near(tapeHumanAcross(tube, bones, 1.5)!, body.upperArmCircumference, 0.05, "upperArm");
+    // The final warm-started across-tape round converges in far fewer fit rounds than a cold fit (~30+ rounds on heavyMan).
+    const cold: IHumanLimbTube = prepareHumanLimbFit(form, body, undefined, 0)(bones, [0, 0, 1], undefined, true);
+    assert.ok(tube.rest!.rounds < cold.rest!.rounds, `warm=${tube.rest!.rounds} vs cold=${cold.rest!.rounds}`);
+  }
 });

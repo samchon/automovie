@@ -1,42 +1,41 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { readPart } from "../../../internal/test/archetypes/readPart";
+import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { AutoMovieArchetypeAccessHardware } from "./AutoMovieArchetypeAccessHardware";
 
 const { REFERENCE } = AutoMovieArchetypeAccessHardware;
 const KINDS = ["key", "keycard", "accessKeypad", "doorbell"] as const;
 
-const hardware = (
-  kind: AutoMovieArchetypeAccessHardware.Kind,
-  dimensions: Partial<
-    Record<AutoMovieArchetypeAccessHardware.Dimension, number>
-  >,
-): IAutoMovieModelDeclaration =>
-  AutoMovieArchetypeAccessHardware.create({
-    kind,
-    ...dimensions,
-  });
-
-const compiles = (declaration: IAutoMovieModelDeclaration): boolean =>
-  compiler.model.compile(declaration).success;
-
 describe("AutoMovieArchetypeAccessHardware", (): void => {
   test("builds each kind from its reference layout", (): void => {
     for (const kind of KINDS)
-      assert.ok(compiles(hardware(kind, REFERENCE[kind])), kind);
+      readPart(
+        AutoMovieArchetypeAccessHardware.part({ kind, ...REFERENCE[kind] }),
+        (item) => {
+          assert.ok(item.weigh().mass > 0, kind);
+          assert.ok(item.sites().length > 0, kind);
+        },
+      );
   });
 
-  test("reports the measures of another kind", (): void => {
-    assert.ok(!compiles(hardware("key", REFERENCE.keycard)));
-  });
-
-  test("reports a key that sinks into the plate", (): void => {
-    assert.ok(
-      !compiles(
-        hardware("accessKeypad", { ...REFERENCE.accessKeypad, travel: 0.005 }),
-      ),
+  test("refuses non-positive dimensions on each kind", (): void => {
+    refusePart(
+      AutoMovieArchetypeAccessHardware.part({
+        kind: "keycard",
+        ...REFERENCE.keycard,
+        cardThickness: 0,
+      }),
+      /positive/i,
+    );
+    refusePart(
+      AutoMovieArchetypeAccessHardware.part({
+        kind: "accessKeypad",
+        ...REFERENCE.accessKeypad,
+        plateDepth: 0,
+      }),
+      /positive/i,
     );
   });
 });

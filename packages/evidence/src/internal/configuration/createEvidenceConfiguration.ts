@@ -11,6 +11,7 @@ import type { IAutoMovieEvidenceSource } from "../../development/IAutoMovieEvide
 import type { IAutoMovieEvidenceCitation } from "../../narrative/IAutoMovieEvidenceCitation";
 import { assertFilmCatalogLayout } from "../assertFilmCatalogLayout";
 import { assertProductionContractLayout } from "../assertProductionContractLayout";
+import { DEVELOPMENT_SOURCES } from "../claims/DEVELOPMENT_SOURCES";
 import { ENTITY_FILES } from "../claims/ENTITY_FILES";
 import type { IDevelopmentSource } from "../claims/IDevelopmentSource";
 import { RESEARCH_FILES } from "../claims/RESEARCH_FILES";
@@ -63,7 +64,7 @@ export function createEvidenceConfiguration(
       stages: { ...stages, catalog: cataloged ? "evidence" : "disabled" },
       sources: resolveSources(story, sources ?? []),
       root,
-      screenplay: resolveScreenplayReference(props.location, narrative, story),
+      screenplay: resolveRealizedReference(props.location, narrative, story),
       fixedScreenplay:
         narrative?.mode === "none" && narrative.screenplay === "fixed",
       instructions:
@@ -97,38 +98,40 @@ function assertRootStages(props: IAutoMovieEvidenceConfigProps): void {
     assertStage("engineering", props.engineering);
   if (props.research !== undefined) assertStage("research", props.research);
   if (props.development === undefined) return;
-  for (const name of [
-    "entities",
-    "behaviors",
-    "composition",
-    "catalog",
-  ] as const) {
+  for (const name of Object.keys(DEVELOPMENT_SOURCES) as (keyof typeof DEVELOPMENT_SOURCES)[]) {
     const stage: unknown = props.development[name];
     if (stage !== undefined) assertStage(`development.${name}`, stage);
   }
 }
 
 /**
- * Resolve the screenplay reference for composition claims.
+ * Resolve the realized story layer reference for composition claims.
  *
- * Described layers use their own `screenplay` layer when present, or fall back
- * to `docs/body/screenplay` only when files exist there, avoiding a hardcoded
- * missing screenplay path on custom layer layouts.
+ * Described layers select the layer marked `realized` (with `"screenplay"`
+ * resolved as the backward-compatible default in `createLayerStory`), or fall
+ * back to `docs/body/screenplay` only when no layer explicitly opted out and
+ * files exist there, avoiding a hardcoded missing path on custom layer layouts.
  */
-function resolveScreenplayReference(
+function resolveRealizedReference(
   location: string,
   narrative: IAutoMovieEvidenceConfigProps["narrative"],
   story: IStory | undefined,
 ): Omit<IEvidenceMarkdownReference, "symbol"> | null | undefined {
   if (narrative?.mode !== "layers" || story === undefined) return undefined;
-  const screenplay: IStoryLayer | undefined = story.layers.find(
-    (layer: IStoryLayer): boolean => layer.name === "screenplay",
+  const realized: IStoryLayer | undefined = story.layers.find(
+    (layer: IStoryLayer): boolean => layer.realized === true,
   );
-  if (screenplay !== undefined)
+  if (realized !== undefined)
     return {
       type: "markdown",
-      ...locateLayer(story, screenplay, screenplay.files),
+      ...locateLayer(story, realized, realized.files),
     };
+  if (
+    story.layers.some(
+      (layer: IStoryLayer): boolean => layer.realized === false,
+    )
+  )
+    return null;
   return selectFiles(path.join(location, BODY_ROOT, "screenplay"), ["**/*.md"])
     .length > 0
     ? undefined

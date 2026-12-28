@@ -7,6 +7,7 @@ import type {
 import { beat } from "../../../internal/whole-body/beat";
 import { beatsOf } from "../../../internal/whole-body/beatsOf";
 import { kneelWays } from "../../../internal/whole-body/kneelWays";
+import { stanceOf } from "../../../internal/whole-body/stanceOf";
 import { underFeet } from "../../../internal/whole-body/underFeet";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
@@ -75,18 +76,17 @@ export namespace AutoMovieMotionKneel {
   ): IAutoMovieStagingGroup {
     const stood: IAutoMovieInstantReference = start.from;
     const { positions, contacts, balanced } = write(
-      kneelWays({
-        body,
-        stood,
-        ground: ground ?? underFeet(body, stood),
-        act: start.id,
-      }),
+      kneelWays({ body, stood, ground: ground ?? underFeet(body, stood) }),
     );
     return AutoMovieMotionPassage.course({
       ...start,
       contacts,
       balanced,
-      beats: [beat("still", 0.3), ...beatsOf({ body, stood }, positions)],
+      // It stands until `still`. The way down states joints, so without this the hips would sink from the begin on.
+      beats: [
+        beat("still", 0.3, { ...stanceOf({ body, stood }, { hips: {} }), sets: "begin" }),
+        ...beatsOf({ body, stood }, positions),
+      ],
     });
   }
 }

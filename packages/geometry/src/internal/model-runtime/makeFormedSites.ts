@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieModelAnchor,
   IAutoMovieModelSite,
   IAutoMovieTransform,
 } from "@automovie/interface";
@@ -10,18 +11,26 @@ import { followPlaces } from "./followPlaces";
 /** Let the sites on a part that changes its shape go along, by the places that its rows state. */
 export function makeFormedSites(making: IJointMaking): void {
   const { input, layout, issues, riders, add } = making;
-  for (const forming of input.formings ?? []) {
+  const formings = input.formings;
+  if (!formings || formings.length === 0) return;
+  const siteById: Map<string, IAutoMovieModelSite> = new Map();
+  for (const one of input.sites)
+    if (!siteById.has(one.id)) siteById.set(one.id, one);
+  for (const forming of formings) {
     const path: IMadeJoint["path"] = layout.path(forming);
     const own: number = forming.rows.findIndex(({ shape }) => !shape);
-    for (
-      const id of
-      new Set(
-        forming.rows.flatMap(({ sites = [] }) => sites.map(({ site }) => site)),
-      )
-    ) {
-      const site: IAutoMovieModelSite | undefined = input.sites.find(
-        (one) => one.id === id,
-      );
+    const rowSites: readonly ReadonlyMap<string, IAutoMovieModelAnchor>[] =
+      forming.rows.map(({ sites = [] }) => {
+        const bySite: Map<string, IAutoMovieModelAnchor> = new Map();
+        for (const one of sites)
+          if (!bySite.has(one.site)) bySite.set(one.site, one.at);
+        return bySite;
+      });
+    const movedIds: Set<string> = new Set();
+    for (const bySite of rowSites)
+      for (const id of bySite.keys()) movedIds.add(id);
+    for (const id of movedIds) {
+      const site: IAutoMovieModelSite | undefined = siteById.get(id);
       if (!site || riders.has(id)) {
         issues.tell(
           "model.assembly",
@@ -43,10 +52,8 @@ export function makeFormedSites(making: IJointMaking): void {
             by: forming.by,
             path,
           },
-          forming.rows.map(({ at, sites = [] }, i) => {
-            const place = i === own
-              ? undefined
-              : sites.find((one) => one.site === id)?.at;
+          forming.rows.map(({ at }, i) => {
+            const place = i === own ? undefined : rowSites[i]!.get(id);
             return {
               leader: at,
               frame: place

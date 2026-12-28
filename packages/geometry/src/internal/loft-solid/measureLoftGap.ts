@@ -1,7 +1,10 @@
 import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftGap } from "./ILoftGap";
+import type { ILoftGapSkin } from "./ILoftGapSkin";
 import { LOFT_ROOM } from "./LOFT_ROOM";
 import { slopeLoftReading } from "./slopeLoftReading";
+
+const ZERO_GAP: ILoftGap = Object.freeze({ filled: 0, behind: 0 });
 
 /**
  * Measure how far the gaps between a skin and the ones before it are filled at a point.
@@ -14,30 +17,33 @@ import { slopeLoftReading } from "./slopeLoftReading";
  * ends it, whose slope would hide that the other two face each other.
  */
 export function measureLoftGap(
-  before: readonly ILoftComposition.IReading[], next: ILoftComposition.IReading,
+  before: readonly ILoftGapSkin[], beside: ILoftGapSkin,
   /** Let the skin that another part takes over run out. */
   passing: boolean = true,
+  /** Distance to the nearest of all these skins. */
+  nearest: number = before.reduce((least, { reading: { distance } }) => Math.min(least, distance), beside.reading.distance),
 ): ILoftGap {
-  let nearest: number = next.distance;
-  for (const { distance } of before) nearest = Math.min(nearest, distance);
-  let [filled, behind]: [number, number] = [0, 0];
-  const finest: number = finestCell(next);
-  for (const one of before) {
-    const cell: number = Math.min(finest, finestCell(one));
+  let filled: number = 0;
+  let behind: number = 0;
+  const { reading: next, cell: finest } = beside;
+  for (let i: number = 0; i < before.length; ++i) {
+    const skin: ILoftGapSkin = before[i]!;
+    const one: ILoftComposition.IReading = skin.reading;
+    const cell: number = Math.min(finest, skin.cell);
     // Behind a ball the distances to both skins add up to less than its width.
     if (one.distance + next.distance >= 2 * LOFT_ROOM * cell) continue;
-    const [ax, ay, az]: [number, number, number] = slopeLoftReading(one);
-    const [bx, by, bz]: [number, number, number] = slopeLoftReading(next);
+    skin.slope ??= slopeLoftReading(one);
+    beside.slope ??= slopeLoftReading(next);
+    const [ax, ay, az] = skin.slope;
+    const [bx, by, bz] = beside.slope;
     const cosine: number = Math.max(-1, ax * bx + ay * by + az * bz);
     if (cosine >= 0) continue;
     // A ball that touches both skins has its middle at the radius from either. Behind it the gap is filled up to the ball.
     // It shrinks to nothing where the skins stand at a right angle, so a wide edge stays sharp.
     const ball: number = cosine * cosine * LOFT_ROOM * cell;
     const low: number = Math.min(one.distance, next.distance);
-    const [f, g]: [number, number] = [
-      low - ball,
-      Math.max(one.distance, next.distance) - ball,
-    ];
+    const f: number = low - ball;
+    const g: number = Math.max(one.distance, next.distance) - ball;
     if (f >= cosine * g || g >= cosine * f) continue;
     const both: number = passing ? one.hold * next.hold : 1;
     // The law of cosines, with the sum squared so that no rounding takes it below zero.
@@ -50,11 +56,5 @@ export function measureLoftGap(
     filled = own;
     behind = both * own / depth * (g - cosine * f) / ((f + g) * (1 - cosine));
   }
-  return { filled, behind };
-}
-
-function finestCell({ parts }: ILoftComposition.IReading): number {
-  let cell: number = Infinity;
-  for (const { part } of parts) cell = Math.min(cell, part.solid.detail);
-  return cell;
+  return filled === 0 ? ZERO_GAP : { filled, behind };
 }

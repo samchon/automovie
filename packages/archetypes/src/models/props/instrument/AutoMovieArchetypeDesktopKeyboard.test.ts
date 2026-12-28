@@ -1,11 +1,10 @@
-import { KEYBOARD_INPUTS } from "../../../executable/cases/internal/KEYBOARD_INPUTS";
-import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
-import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
-import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { KEYBOARD_INPUTS } from "../../../executable/cases/internal/KEYBOARD_INPUTS";
+import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPartDualDetail";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
+import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeDesktopKeyboard } from "./AutoMovieArchetypeDesktopKeyboard";
 
 /**
@@ -32,69 +31,101 @@ const { BLOCKS } = AutoMovieArchetypeDesktopKeyboard;
 
 describe("AutoMovieArchetypeDesktopKeyboard", (): void => {
   test("bears the blocks that its author chooses, each key with a cap that presses", (): void => {
-    const board = { sizes: "specimen", width: 0.45, depth: 0.14, height: 0.03, mass: 0.9, margin: 0.008 } as const;
-    for (const [label, count, params] of [
-      ["all blocks", FULL, { ...board, blocks: Object.values(BLOCKS).flat() }],
-      ["a keypad alone", 17, { ...board, blocks: BLOCKS.keypad }],
-    ] satisfies [string, number, AutoMovieArchetypeDesktopKeyboard.IParams][]) {
-      const { model, reader } = prepareStationery(AutoMovieArchetypeDesktopKeyboard.create(params));
-      const caps = model.parts.filter(({ id }) => id.endsWith("Cap")).map(({ id }) => id);
-      assert.equal(caps.length, count, label);
-      assert.equal(model.affordances.filter((site) => site.kind === "slider" && site.label === "button").length, count, label);
-      const [plate, keys] = [archetypeExtent(reader, "x", ["bottom"]), archetypeExtent(reader, "x", caps)];
-      assert.ok(Math.abs(keys.low - plate.low - (plate.high - keys.high)) <= 1e-12, `${label} centred across`);
-      assert.equal(model.affordances.some(({ id }) => id === "homeRow"), caps.includes("aCap"), label);
+    const board = { width: 0.45, depth: 0.14, height: 0.03, kg: 0.9, margin: 0.008 } as const;
+    for (const [label, count, blocks, hasHome] of [
+      ["all blocks", FULL, Object.values(BLOCKS).flat(), true],
+      ["a keypad alone", 17, BLOCKS.keypad, false],
+    ] as const) {
+      const part = AutoMovieArchetypeDesktopKeyboard.part({ ...board, blocks });
+      const presses = Object.keys(part.controls ?? {}).filter((id) => id.endsWith("Press"));
+      assert.equal(presses.length, count, label);
+      readObjects({ kb: part }, ({ sites }) => {
+        assert.equal(sites("kb").includes("homeRow"), hasHome, label);
+      });
     }
   });
 
-  test("opens the frame along the keys of a block, an inverted T round the arrows", (): void => {
-    const board = AutoMovieArchetypeDesktopKeyboard.create({
-      sizes: "specimen", width: 0.45, depth: 0.14, height: 0.03, mass: 0.9, margin: 0.008, blocks: BLOCKS.arrows,
+  test("arranges the arrow block in an inverted T with open space above left and right", (): void => {
+    const board = AutoMovieArchetypeDesktopKeyboard.part({
+      width: 0.45,
+      depth: 0.14,
+      height: 0.03,
+      kg: 0.9,
+      margin: 0.008,
+      blocks: BLOCKS.arrows,
     });
-    const { reader } = prepareStationery(board);
-    const middle = (axis: "x" | "z", key: string): number => {
-      const { low, high } = archetypeExtent(reader, axis, [`${key}Cap`]);
-      return (low + high) / 2;
-    };
-    const crossed = crossedFaces(board);
-    const frame = (across: string, along: string): number => {
-      const at = { x: middle("x", across), z: middle("z", along) };
-      return crossed(["base"], { ...at, y: 0.1 }, { ...at, y: -0.1 });
-    };
-    assert.equal(frame("arrowUp", "arrowUp"), 0, "open under the upper key");
-    for (const key of ["arrowLeft", "arrowDown", "arrowRight"]) assert.equal(frame(key, key), 0, key);
-    for (const side of ["arrowLeft", "arrowRight"]) assert.ok(frame(side, "arrowUp") >= 2, `closed above ${side}`);
+    readObjects({ kb: board }, ({ site }) => {
+      const up = site("kb", "arrowUp").at;
+      const down = site("kb", "arrowDown").at;
+      const left = site("kb", "arrowLeft").at;
+      const right = site("kb", "arrowRight").at;
+      assert.ok(Math.abs(up[0] - down[0]) <= 1e-9, "up over down");
+      assert.ok(Math.abs(down[2] - up[2] - PITCH) <= 1e-9, "up one row behind down");
+      assert.ok(Math.abs(left[2] - down[2]) <= 1e-9 && Math.abs(right[2] - down[2]) <= 1e-9);
+      assert.ok(Math.abs(down[0] - left[0] - PITCH) <= 1e-9, "left beside down");
+      assert.ok(Math.abs(right[0] - down[0] - PITCH) <= 1e-9, "right beside down");
+    });
+    assertPartDualDetail({ arrows: board });
   });
 
   test("builds each Magic Keyboard whole at Apple's size and weight", (): void => {
     for (const [model, mass] of MODELS) {
-      const keyboard = prepareStationery(AutoMovieArchetypeDesktopKeyboard.create({ ...KEYBOARD_INPUTS.keyboard, model }));
-      for (const axis of ["x", "y", "z"] as const)
-        assert.ok(Math.abs(archetypeExtent(keyboard.reader, axis).size - SIZE[axis]) <= 1e-12, `${model} ${axis}`);
-      assert.ok(Math.abs(keyboard.model.properties!.mass - mass) <= 1e-12, `${model} mass`);
+      readObjects(
+        {
+          kb: AutoMovieArchetypeDesktopKeyboard.part({
+            model,
+            margin: KEYBOARD_INPUTS.keyboard.margin,
+          }),
+        },
+        ({ extent, weigh }) => {
+          const bounds = extent("kb");
+          assert.ok(Math.abs(bounds.max.x - bounds.min.x - SIZE.x) <= 1e-9, `${model} x`);
+          assert.ok(Math.abs(bounds.max.y - bounds.min.y - SIZE.y) <= 1e-9, `${model} y`);
+          assert.ok(Math.abs(bounds.max.z - bounds.min.z - SIZE.z) <= 1e-9, `${model} z`);
+          assert.ok(Math.abs(weigh("kb").mass - mass) <= 1e-9, `${model} mass`);
+        },
+      );
     }
   });
 
   test("lays the five key rows on the top behind an even margin at the front and sides, the home row centred in the third", (): void => {
-    const { model, reader } = prepareStationery(
-      AutoMovieArchetypeDesktopKeyboard.create({ ...KEYBOARD_INPUTS.keyboard, model: "touchId" }),
-    );
-    const x = archetypeExtent(reader, "x");
-    const y = archetypeExtent(reader, "y");
-    const z = archetypeExtent(reader, "z");
-    const keys = stationerySite(model, "keys");
-    assert.ok(Math.abs(keys.frame.translation.y - y.high) <= 1e-12, "keys on the top face");
-    assert.ok(Math.abs(keys.frame.translation.x) <= 1e-12, "centred across");
-    assert.ok(Math.abs(keys.depth! - ROWS * PITCH) <= 1e-12, "five rows deep");
-    const side: number = (x.size - keys.width!) / 2;
-    const front: number = z.high - (keys.frame.translation.z + keys.depth! / 2);
-    assert.ok(side > 0 && Math.abs(front - side) <= 1e-12, "the same margin at the front and the sides");
-    const caps = model.parts.filter(({ id }) => id.endsWith("Cap")).map(({ id }) => id);
-    assert.equal(caps.length, 61, "a cap for every key of the ANSI block");
-    assert.ok(archetypeExtent(reader, "z", caps).high < z.high - front && archetypeExtent(reader, "x", caps).size < 15 * PITCH, "the caps inside the block");
-    const home = stationerySite(model, "homeRow");
-    assert.ok(Math.abs(home.frame.translation.z - keys.frame.translation.z) <= 1e-12, "the third of five rows");
-    assert.ok(Math.abs(home.width! - HOME_KEYS * PITCH) <= 1e-12, "ten keys wide");
-    assert.ok(Math.abs(home.depth! - PITCH) <= 1e-12, "one key deep");
+    const part = AutoMovieArchetypeDesktopKeyboard.part({
+      model: "touchId",
+      margin: KEYBOARD_INPUTS.keyboard.margin,
+    });
+    const presses = Object.keys(part.controls ?? {}).filter((id) => id.endsWith("Press"));
+    assert.equal(presses.length, 61, "a press for every key of the ANSI block");
+    readObjects({ kb: part }, ({ compiler, extent }) => {
+      const bounds = extent("kb");
+      const affordances = requireArchetypeFixture(
+        compiler.model.product(
+          { type: "reference", target: "part-model", id: "kb" },
+          { type: "affordances" },
+        ),
+      );
+      const keys = affordances.find((entry) => entry.id === "keys")!;
+      assert.ok(keys.surface?.type === "patch", "keys patch");
+      const keysXs = keys.surface.outline.map((p) => p.x);
+      const keysZs = keys.surface.outline.map((p) => p.z);
+      const keysWidth = Math.max(...keysXs) - Math.min(...keysXs);
+      const keysDepth = Math.max(...keysZs) - Math.min(...keysZs);
+      assert.ok(Math.abs(keys.frame.translation.y - bounds.max.y) <= 1e-9, "keys on the top face");
+      assert.ok(Math.abs(keys.frame.translation.x) <= 1e-9, "centred across");
+      assert.ok(Math.abs(keysDepth - ROWS * PITCH) <= 1e-9, "five rows deep");
+      const side: number = (bounds.max.x - bounds.min.x - keysWidth) / 2;
+      const front: number = bounds.max.z - (keys.frame.translation.z + keysDepth / 2);
+      assert.ok(side > 0 && Math.abs(front - side) <= 1e-9, "same margin at front and sides");
+
+      const home = affordances.find((entry) => entry.id === "homeRow")!;
+      assert.ok(home.surface?.type === "patch", "homeRow patch");
+      const homeXs = home.surface.outline.map((p) => p.x);
+      const homeZs = home.surface.outline.map((p) => p.z);
+      assert.ok(
+        Math.abs(home.frame.translation.z - keys.frame.translation.z) <= 1e-9,
+        "the third of five rows",
+      );
+      assert.ok(Math.abs(Math.max(...homeXs) - Math.min(...homeXs) - HOME_KEYS * PITCH) <= 1e-9);
+      assert.ok(Math.abs(Math.max(...homeZs) - Math.min(...homeZs) - PITCH) <= 1e-9);
+    });
   });
 });

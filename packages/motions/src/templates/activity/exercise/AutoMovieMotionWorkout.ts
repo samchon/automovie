@@ -2,12 +2,8 @@ import type { IAutoMovieStagingGroup } from "@automovie/interface";
 
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
-import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
-import { at } from "../../../internal/statement/at";
-import { borne } from "../../../internal/statement/borne";
-import { leading } from "../../../internal/statement/leading";
-import { meets } from "../../../internal/statement/meets";
+import { labelled } from "../../../internal/statement/labelled";
 import { returned } from "../../../internal/statement/returned";
 import { stated } from "../../../internal/statement/stated";
 import { stood } from "../../../internal/statement/stood";
@@ -18,6 +14,9 @@ import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMo
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+
+const own = labelled("Workout");
+const { act, at, borne, leading, meets } = own;
 
 /**
  * Exercises that are repeated for a number of times.
@@ -66,7 +65,7 @@ export namespace AutoMovieMotionWorkout {
   export function workout(props: IWorkout): IAutoMovieStagingGroup {
     const { location } = props;
     return act(props, ({ arrives, holds, set, returns, stance }) => {
-      const back = returned(location, at("worked"), returns);
+      const back = returned(location, at("worked"), returns, own);
       return {
         moments: [...meets("starts", arrives, null).moments, after("worked", at("way/set/end"), 0), back.end],
         lasting: borne(stance, at("end")),

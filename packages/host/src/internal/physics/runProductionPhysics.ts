@@ -3,6 +3,7 @@ import * as path from "node:path";
 
 import type { AutoMovieHostPhysics } from "../../physics/AutoMovieHostPhysics";
 import { MEMORY_BUDGET_BYTES } from "../budget/MEMORY_BUDGET_BYTES";
+import { awaitProductionLoad } from "../production/imports/awaitProductionLoad";
 import { importProductionModule } from "../production/imports/importProductionModule";
 import { readProductionSdkIdentity } from "../production/imports/readProductionSdkIdentity";
 import { writeStagedSimulation } from "./writeStagedSimulation";
@@ -12,7 +13,7 @@ export async function runProductionPhysics(
   root: string,
   options: AutoMovieHostPhysics.IInput,
 ): Promise<AutoMovieHostPhysics.IResult> {
-  const { file, destination, maximumBytes } = options;
+  const { file, destination, maximumBytes, signal } = options;
   if (
     maximumBytes !== undefined &&
     (!Number.isSafeInteger(maximumBytes) || maximumBytes <= 0)
@@ -21,11 +22,20 @@ export async function runProductionPhysics(
   const directory: string = await realpath(root);
   const entry: string = await realpath(path.resolve(directory, file));
   const producer: IPhysicsProducer =
-    await importProductionModule<IPhysicsProducer>(directory, entry);
-  if (typeof producer.createSimulation !== "function")
+    await importProductionModule<IPhysicsProducer>(
+      directory,
+      entry,
+      undefined,
+      signal,
+    );
+  const { createSimulation }: IPhysicsProducer = producer;
+  if (typeof createSimulation !== "function")
     throw new Error("Input module must export createSimulation().");
   return writeStagedSimulation({
-    input: await producer.createSimulation(),
+    input: await awaitProductionLoad(
+      signal,
+      async (): Promise<AutoMovieHostPhysics.ISimulation> => createSimulation(),
+    ),
     program: JSON.stringify([
       await readProductionSdkIdentity(root, "process"),
       process.version,
@@ -33,7 +43,9 @@ export async function runProductionPhysics(
       process.arch,
     ]),
     output: path.resolve(root, destination),
+    root,
     maximumBytes: maximumBytes ?? MEMORY_BUDGET_BYTES,
+    signal,
   });
 }
 

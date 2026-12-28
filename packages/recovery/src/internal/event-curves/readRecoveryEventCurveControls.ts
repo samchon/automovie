@@ -6,8 +6,8 @@ import type {
   AutoMovieBernsteinPolynomial64,
   AutoMovieCubicBezierControls3,
   AutoMovieVector3Tuple,
-  IAutoMovieRecoveryEventCurvePiece,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryEventCurvePiece } from "../contracts";
 
 import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
 import { readRecoveryFullParentControls } from "./readRecoveryFullParentControls";

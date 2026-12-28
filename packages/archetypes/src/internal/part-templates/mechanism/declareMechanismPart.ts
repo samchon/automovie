@@ -1,0 +1,311 @@
+import type {
+  IAutoMoviePartAssembly,
+  IAutoMoviePartOutput,
+  IAutoMoviePartPort,
+  IAutoMoviePartRef,
+  IAutoMoviePartUse,
+} from "@automovie/interface";
+
+import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
+import { MATERIAL_DENSITIES } from "../../authored-measures/MATERIAL_DENSITIES";
+import { sidesAlike } from "../../contact-surfaces/sidesAlike";
+import type { IDetailForm } from "../../detail-forms/IDetailForm";
+import { dressHasForm } from "../../detail-forms/dressHasForm";
+import { PART_FRAMES } from "../PART_FRAMES";
+import { asPartUse } from "../asPartUse";
+import type { IPartContact } from "./IPartContact";
+import type { IPartJoint } from "./IPartJoint";
+import type { IPartMechanism } from "./IPartMechanism";
+import type { IPartPlace } from "./IPartPlace";
+import type { IPartSolid } from "./IPartSolid";
+import type { IPartTread } from "./IPartTread";
+import { MATERIAL_FINISH } from "./MATERIAL_FINISH";
+import { defaultPartDrawing } from "./defaultPartDrawing";
+
+/**
+ * Declare a thing whose members are laid in one frame of the whole model at rest.
+ *
+ * A member keeps the model's frame as its own, so both ports of its joint state the same place,
+ * and no position is derived here.
+ */
+export function declareMechanismPart(thing: IPartMechanism): IAutoMoviePartAssembly {
+  const uses: Record<string, IAutoMoviePartUse> = {};
+  const joins: Record<string, IAutoMoviePartAssembly["joins"][string]> = {};
+  const ports: Record<string, IAutoMoviePartRef> = {};
+  const sites: Record<string, IAutoMoviePartRef> = {};
+  const controls: Record<string, IAutoMoviePartAssembly.Control> = {};
+  const bands: Record<string, NonNullable<IAutoMoviePartAssembly["bands"]>[string]> = {};
+  const frames: Record<string, Record<string, IAutoMoviePartPort>> = {};
+  const contacts: Record<string, Record<string, IPartContact>> = {};
+
+  for (const name of Object.keys(thing.members)) {
+    frames[name] = {};
+    contacts[name] = {};
+  }
+  frames.body!.base = port({ at: [0, 0, 0], ...thing.base, accepts: "base" });
+  ports.base = A.ref("body", "base");
+
+  /** Joins what a member carries, by its joint or fixed. */
+  const hang = (
+    name: string,
+    carrier: string,
+    by: IPartJoint | Omit<IPartPlace, "accepts">,
+    target: IAutoMoviePartRef,
+  ): void => {
+    const source: IAutoMoviePartRef = A.ref(carrier, `${name}Mount`);
+    frames[carrier]![source.name] = port(by);
+    if (!("type" in by)) {
+      joins[name] = A.fixed(source, target);
+      return;
+    }
+    const { type, range, home, drive } = by;
+    joins[name] = {
+      type,
+      from: source,
+      to: target,
+      range,
+      ...(home === undefined ? {} : { home }),
+      ...(drive === undefined ? {} : { drive }),
+    };
+    controls[name] = { joint: name };
+  };
+
+  for (const [name, member] of Object.entries(thing.members)) {
+    if (name !== "body") {
+      const by: IPartJoint | Omit<IPartPlace, "accepts"> = member.joint ?? { at: [0, 0, 0] };
+      frames[name]!.root = port({ at: by.at, turn: by.turn, accepts: "base" });
+      hang(name, member.on ?? "body", by, A.ref(name, "root"));
+    }
+    for (const [key, solid] of Object.entries(member.solids ?? {})) {
+      const id: string = `${name}-${key}`;
+      const drawing =
+        solid.yields !== undefined
+          ? undefined
+          : (thing.drawings?.[id] ??
+            solid.drawing ??
+            dressed(thing.dress, id, key, solid) ??
+            defaultPartDrawing(solid));
+      const leaf = A.use(
+        A.leaf({
+          element: {
+            shape: solid.shape,
+            material: solid.material,
+            ...MATERIAL_FINISH[solid.material],
+            ...(solid.color === undefined ? {} : { color: solid.color }),
+            ...(solid.opacity === undefined ? {} : { opacity: solid.opacity }),
+            ...(solid.roughness === undefined ? {} : { roughness: solid.roughness }),
+            ...(solid.emissive === undefined ? {} : { emissive: solid.emissive }),
+            weight: solid.weight ?? {
+              type: "density",
+              kgPerM3: MATERIAL_DENSITIES[solid.material],
+            },
+          },
+          ports: { origin: port({ at: [0, 0, 0], accepts: "base" }) },
+          ...(drawing === undefined ? {} : { drawing }),
+          ...(solid.yields === undefined ? {} : { yields: solid.yields }),
+        }),
+      );
+      // A solid may share its name with a contact, which has a place of its own.
+      const place: string = `solid-${key}`;
+      if (solid.copies === undefined) {
+        frames[name]![place] = port(solid);
+        uses[id] = leaf;
+        joins[id] = A.fixed(A.ref(name, place), A.ref(id, "origin"));
+        continue;
+      }
+      uses[id] = A.repeat(leaf, Object.keys(solid.copies).map((copy) => ({ key: copy })));
+      for (const [copy, at] of Object.entries(solid.copies)) {
+        frames[name]![`${place}-${copy}`] = port({ at, turn: solid.turn });
+        joins[`${id}-${copy}`] = A.fixed(
+          A.ref(name, `${place}-${copy}`),
+          A.ref(id, "origin", copy),
+        );
+      }
+    }
+    for (const [key, contact] of Object.entries(member.sites ?? {})) {
+      contacts[name]![key] = contact;
+      sites[key] = A.ref(name, key);
+      frames[name]![key] = port(contact);
+      ports[key] = A.ref(name, key);
+    }
+    for (const [key, place] of Object.entries(member.ports ?? {})) {
+      frames[name]![key] = port(place);
+      ports[key] = A.ref(name, key);
+    }
+    for (const [key, { at, turn, ...tread }] of Object.entries(member.treads ?? {})) {
+      frames[name]![key] = port({ at, turn });
+      bands[key] = rolling(name, A.ref(name, key), tread);
+    }
+  }
+
+  for (const [name, fixture] of Object.entries(thing.fixtures ?? {})) {
+    uses[name] = asPartUse(fixture.part);
+    hang(name, fixture.on ?? "body", fixture.by, A.ref(name, fixture.port ?? "base"));
+    for (const [key, own] of Object.entries(fixture.controls ?? {})) controls[key] = A.ref(name, own);
+    for (const [key, own] of Object.entries(fixture.sites ?? {})) sites[key] = A.ref(name, own);
+    for (const [key, own] of Object.entries(fixture.ports ?? {})) ports[key] = A.ref(name, own);
+    for (const [key, own] of Object.entries(fixture.bands ?? {})) bands[key] = A.ref(name, own);
+    if (fixture.tread !== undefined) {
+      const { port: axle, ...tread } = fixture.tread;
+      bands[`${name}Road`] = rolling(name, A.ref(name, axle), tread);
+    }
+  }
+
+  const outputs: IAutoMoviePartOutput[] = [];
+  for (const [name, outlet] of Object.entries(thing.outlets ?? {})) {
+    const { on = "body", by, flow, speed, falls, material } = outlet;
+    // A stand-in, of which only the place and the material are read.
+    uses[name] = A.use(
+      A.leaf({
+        element: {
+          shape: { type: "box", width: 0.001, height: 0.001, depth: 0.001 },
+          material,
+          weight: { type: "drawing" },
+        },
+        ports: { origin: port({ at: [0, 0, 0], accepts: "base" }) },
+      }),
+    );
+    frames[on]![`${name}Outlet`] = port(outlet);
+    joins[name] = A.fixed(A.ref(on, `${name}Outlet`), A.ref(name, "origin"));
+    outputs.push({ channel: by, factor: flow, to: { type: "stream", part: name, speed, falls } });
+  }
+
+  const lights: Record<string, NonNullable<IAutoMoviePartAssembly["lights"]>[string]> = {};
+  for (const [name, { on = "body", light, ...place }] of Object.entries(thing.lights ?? {})) {
+    const anchor: string = `light-${name}`;
+    frames[on]![anchor] = port(place);
+    lights[name] = { ...light, at: A.ref(on, anchor) };
+  }
+
+  const lines: Record<string, NonNullable<IAutoMoviePartAssembly["lines"]>[string]> = {};
+  for (const [name, { from, to, ...rest }] of Object.entries(thing.lines ?? {})) {
+    const fromOwner: string = from.on ?? "body";
+    const toOwner: string = to.on ?? "body";
+    const fromPort: string = `line-${name}-from`;
+    const toPort: string = `line-${name}-to`;
+    frames[fromOwner]![fromPort] = port({ at: from.at });
+    frames[toOwner]![toPort] = port({ at: to.at });
+    lines[name] = {
+      ...rest,
+      from: { at: A.ref(fromOwner, fromPort) },
+      to: { at: A.ref(toOwner, toPort) },
+    };
+  }
+
+  for (const entry of thing.outputs ?? []) {
+    const base = {
+      channel: entry.channel,
+      factor: entry.factor ?? 1,
+      ...(entry.rest === undefined ? {} : { rest: entry.rest }),
+    };
+    if (entry.type === "look") {
+      outputs.push({
+        ...base,
+        to: {
+          type: "look",
+          part: `${entry.on ?? "body"}-${entry.solid}`,
+          property: entry.property,
+        },
+      });
+    } else {
+      outputs.push({
+        ...base,
+        to: {
+          type: "light",
+          light: entry.light,
+          property: entry.property,
+        },
+      });
+    }
+  }
+
+  for (const name of Object.keys(thing.members))
+    uses[name] = A.use(
+      A.frame(
+        frames[name]!,
+        Object.fromEntries(
+          Object.entries(contacts[name]!).map(([key, { at, turn, ...surface }]) => [
+            key,
+            { ...surface, frame: { xyz: at, xyzw: turn } },
+          ]),
+        ),
+      ),
+    );
+  for (const { id } of thing.channels ?? []) controls[id] = { channel: id };
+
+  return A.assemble({
+    base: "body",
+    uses,
+    joins,
+    ports,
+    sites,
+    controls,
+    bands,
+    rig: {
+      ...(thing.channels === undefined ? {} : { channels: thing.channels }),
+      ...(thing.couplings === undefined ? {} : { couplings: thing.couplings }),
+      ...(thing.pairs === undefined
+        ? {}
+        : { symmetries: sidesAlike(thing.pairs, "x", (thing.opposed ?? []).map((of) => ({ of }))) }),
+    },
+    ...(thing.guides === undefined ? {} : { guides: thing.guides }),
+    ...(Object.keys(lights).length === 0 ? {} : { lights }),
+    ...(Object.keys(lines).length === 0 ? {} : { lines }),
+    ...(outputs.length === 0
+      ? {}
+      : { outputs: outputs as unknown as NonNullable<IAutoMoviePartAssembly["outputs"]> }),
+    ...(thing.totalKg === undefined ? {} : { totalKg: thing.totalKg }),
+  });
+}
+
+/** The band by which a joint rolls. */
+function rolling(
+  joint: string,
+  at: IAutoMoviePartRef,
+  { radius, width, material }: Omit<IPartTread, "port">,
+): NonNullable<IAutoMoviePartAssembly["bands"]>[string] {
+  return {
+    at,
+    axis: { joint },
+    coaxialGap: 0,
+    coaxialAngle: 0,
+    radius,
+    interval: [0, width],
+    material,
+  };
+}
+
+function dressed(
+  rows: readonly IDetailForm.Row[] | undefined,
+  id: string,
+  key: string,
+  solid: IPartSolid,
+): IDetailForm.Dress | undefined {
+  if (rows === undefined || solid.opacity === 0) return undefined;
+  const row = rows.find(([pattern, dress]) => {
+    if (!pattern.test(id) && !pattern.test(key)) return false;
+    if (dress.unit === "wall") return false;
+    return !dressHasForm(
+      dress,
+      (form) =>
+        form.unit === "wall" ||
+        form.type === "edge" ||
+        (form.type === "turned" && form.wall === true) ||
+        (form.type === "drawn" && form.bored === true),
+    );
+  });
+  return row?.[1];
+}
+
+function port({
+  at,
+  turn = PART_FRAMES.IDENTITY,
+  accepts = "support",
+  fit,
+}: IPartPlace): IAutoMoviePartPort {
+  return {
+    frame: { xyz: at, xyzw: turn },
+    accepts,
+    ...(fit === undefined ? {} : { fit }),
+  };
+}

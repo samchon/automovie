@@ -13,72 +13,89 @@ export function validateProceduralPattern(
   path: string,
   collector: IViolationAppendSurfaceItemsSink,
 ): void {
-  function place(at: IAutoMovieProceduralPattern.IPlace): void {
-    for (const axis of ["x", "y", "z"] as const)
-      validateProceduralPattern(at[axis], `${path}.at.${axis}`, collector);
-  }
-  function stream(layer: number): void {
-    collector.range(`${path}.layer`, layer, 0, 4294967295, "pattern layer");
-  }
-  switch (pattern.type) {
-    case "constant":
-      return;
-    case "coordinate":
-      collector.direction(
-        `${path}.direction`,
-        pattern.direction,
-        "pattern direction",
-      );
-      return;
-    case "noise":
-      validateFractal(pattern, path, collector);
-      place(pattern.at);
-      return;
-    case "cells":
-    case "random":
-      stream(pattern.layer);
-      place(pattern.at);
-      return;
-    case "floor":
-    case "sine":
-      validateProceduralPattern(pattern.of, `${path}.of`, collector);
-      return;
-    case "ramp":
-      if (pattern.keys.length === 0)
-        collector.push(
-          "range",
-          `${path}.keys`,
-          "a ramp needs at least one key",
-          0,
+  const clean: Set<IAutoMovieProceduralPattern> = new Set();
+  visit(pattern, path);
+
+  function visit(
+    node: IAutoMovieProceduralPattern,
+    currentPath: string,
+  ): void {
+    if (clean.has(node)) return;
+    const before: number = collector.items.length;
+    switch (node.type) {
+      case "constant":
+        break;
+      case "coordinate":
+        collector.direction(
+          `${currentPath}.direction`,
+          node.direction,
+          "pattern direction",
         );
-      pattern.keys.forEach(
-        (key: IAutoMovieProceduralPattern.IRampKey, index: number): void => {
-          if (index !== 0 && key.at <= pattern.keys[index - 1]!.at)
+        break;
+      case "noise":
+        validateFractal(node, currentPath, collector);
+        place(node.at, currentPath);
+        break;
+      case "cells":
+      case "random":
+        collector.range(
+          `${currentPath}.layer`,
+          node.layer,
+          0,
+          4294967295,
+          "pattern layer",
+        );
+        place(node.at, currentPath);
+        break;
+      case "floor":
+      case "sine":
+        visit(node.of, `${currentPath}.of`);
+        break;
+      case "ramp":
+        if (node.keys.length === 0)
+          collector.push(
+            "range",
+            `${currentPath}.keys`,
+            "a ramp needs at least one key",
+            0,
+          );
+        for (let index: number = 0; index < node.keys.length; ++index) {
+          const key: IAutoMovieProceduralPattern.IRampKey = node.keys[index]!;
+          if (index !== 0 && key.at <= node.keys[index - 1]!.at)
             collector.push(
               "range",
-              `${path}.keys[${index}].at`,
+              `${currentPath}.keys[${index}].at`,
               "ramp keys stand in strictly ascending order",
               key.at,
             );
-        },
-      );
-      validateProceduralPattern(pattern.of, `${path}.of`, collector);
-      return;
-    case "length":
-    case "maximum":
-    case "minimum":
-    case "product":
-    case "sum":
-      if (pattern.of.length === 0)
-        collector.push(
-          "range",
-          `${path}.of`,
-          `a ${pattern.type} needs at least one operand`,
-          0,
-        );
-      pattern.of.forEach(
-        (node: IAutoMovieProceduralPattern, index: number): void =>
-          validateProceduralPattern(node, `${path}.of[${index}]`, collector),
-      );
+        }
+        visit(node.of, `${currentPath}.of`);
+        break;
+      case "length":
+      case "maximum":
+      case "minimum":
+      case "product":
+      case "sum":
+        if (node.of.length === 0)
+          collector.push(
+            "range",
+            `${currentPath}.of`,
+            `a ${node.type} needs at least one operand`,
+            0,
+          );
+        for (let index: number = 0; index < node.of.length; ++index)
+          visit(node.of[index]!, `${currentPath}.of[${index}]`);
+        break;
+    }
+    if (collector.items.length === before) clean.add(node);
+  }
+
+  function place(
+    at: IAutoMovieProceduralPattern.IPlace,
+    currentPath: string,
+  ): void {
+    visit(at.x, `${currentPath}.at.x`);
+    visit(at.y, `${currentPath}.at.y`);
+    visit(at.z, `${currentPath}.at.z`);
   }
 }

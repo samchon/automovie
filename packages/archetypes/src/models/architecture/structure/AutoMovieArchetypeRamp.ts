@@ -3,7 +3,13 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
+
+import {
+  type IDeclareRampPartParams,
+  declareRampPart,
+} from "../../../internal/architecture-parts/declareRampPart";
 
 import { RAMP_BANDS } from "../../../internal/building-access/RAMP_BANDS";
 import { RAMP_BUILD } from "../../../internal/building-access/RAMP_BUILD";
@@ -161,4 +167,18 @@ export namespace AutoMovieArchetypeRamp {
 
   /** Reference width and mass in metres and kilograms. */
   export const REFERENCE = { width: 1, mass: 300 } as const;
+
+  /** Parameters for declaring an inclined ramp as a reusable part. */
+  export type IPartParams = IDeclareRampPartParams;
+
+  /**
+   * Declare a straight inclined ramp with top landing and optional handrails
+   * as a composable part. Pass `detail: "high"` on
+   * `AutoMovieArchetypePart.use(...)` for concrete bevels and flanged handrail posts.
+   */
+  export function part(
+    params: IPartParams = {},
+  ): IAutoMoviePartAssembly {
+    return declareRampPart(params);
+  }
 }

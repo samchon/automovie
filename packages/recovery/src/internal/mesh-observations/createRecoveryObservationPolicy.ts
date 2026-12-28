@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryInput } from "@automovie/interface";
+import type { IAutoMovieRecoveryInput } from "../contracts";
 
 /** Project an input onto the declared saved observation policy. */
 export function createRecoveryObservationPolicy(

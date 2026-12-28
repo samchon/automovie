@@ -23,7 +23,9 @@ export function placeHumanSketches(
   let previous: AutoMovieVector3Tuple[] = last;
   let before: number = from;
   for (let i: number = 1; before < to; ++i) {
-    const place: number = Math.min(to, from + i * SEARCH);
+    // The end takes the place of a step that comes near it. Two sketches in one place have no direction between them, and the skin tears.
+    const reached: number = from + i * SEARCH;
+    const place: number = to - reached < SEARCH / 2 ? to : reached;
     const row: AutoMovieVector3Tuple[] = turns.map((turn) => at(place, turn));
     if (row.some((point, k) => V.norm(V.sub(point, last[k]!)) >= step)) {
       // The place before this one was near enough. A single step may be too long by itself.
@@ -46,7 +48,7 @@ export function placeHumanSketches(
 const SEARCH: number = 0.01;
 
 export namespace placeHumanSketches {
-  /** Keep a row on each ordered tape. A chord across a local maximum would cut it short. */
+  /** Keep a row on each ordered tape. A chord across a local maximum would cut it short, and one across a hollow lengthen it. */
   export function across(
     tube: Pick<IHumanLimbTube, "reach" | "at">, turns: readonly number[], step: number,
     [from, to]: readonly [number, number], tapes: readonly number[], keep: (

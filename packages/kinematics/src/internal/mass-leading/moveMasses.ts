@@ -1,3 +1,4 @@
+import { AutoMovieGeometryDependency } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
@@ -148,6 +149,23 @@ function moveFrom(
     : findMassGroups(timed, pieces, step, asked, outside);
   if (!found.success) return found;
   const { groups, holds } = found.value;
+  const holdsByGroup: Map<number, IMassGroup.IHold[]> = new Map();
+  for (const hold of holds) {
+    let listA: IMassGroup.IHold[] | undefined = holdsByGroup.get(hold.a);
+    if (listA === undefined) {
+      listA = [];
+      holdsByGroup.set(hold.a, listA);
+    }
+    listA.push(hold);
+    if (hold.b !== hold.a) {
+      let listB: IMassGroup.IHold[] | undefined = holdsByGroup.get(hold.b);
+      if (listB === undefined) {
+        listB = [];
+        holdsByGroup.set(hold.b, listB);
+      }
+      listB.push(hold);
+    }
+  }
   // Every group reads the same movement, and what one of its answers changes is laid on another one.
   const massOf: ReturnType<typeof prepareMassReaders> = prepareMassReaders(
     timed,
@@ -210,14 +228,19 @@ function moveFrom(
       if (!input.success) return blame(input, groups[index]!.body);
       inputs.push(input.value);
     }
-    const joined: readonly AutoMovieKinematicsMassMovement.IHold[] = holds
-      .filter(({ a }) => members.includes(a))
-      .map(({ relation, a, b, interval }) => ({
-        relation,
-        a: members.indexOf(a),
-        b: members.indexOf(b),
-        interval,
-      }));
+    const slotOf: Map<number, number> = new Map(
+      members.map((index, slot) => [index, slot]),
+    );
+    const joined: AutoMovieKinematicsMassMovement.IHold[] = [];
+    for (const index of members)
+      for (const { relation, a, b, interval } of holdsByGroup.get(index) ?? [])
+        if (a === index)
+          joined.push({
+            relation,
+            a: slotOf.get(a)!,
+            b: slotOf.get(b)!,
+            interval,
+          });
     const names: string = members.map((index) => staging.bodies[groups[index]!.body]!.id).join(
       "+",
     );
@@ -240,15 +263,14 @@ function moveFrom(
       if (group.isAhead || group.phases.length === 0) continue;
       const { masses: records, missed, held: against } = moved.value.groups[at]!;
       // The call speaks of all bodies of a group, and each record of those that are in it then.
+      const groupHolds: readonly IMassGroup.IHold[] = holdsByGroup.get(index) ?? [];
       const own: readonly IMovement.IMass[] = records
         .filter(({ interval }) => (interval.start + interval.end) / 2 < group.until)
         .map((record) => {
           const { bodies, contacts } = phaseDuring(group, record.interval);
           const bearing: number[] = contacts.map(({ at }) => at.relation);
-          for (const { a, b, interval, relation } of holds)
-            if (
-              (a === index || b === index) && overlapInTime(interval, record.interval)
-            )
+          for (const { interval, relation } of groupHolds)
+            if (overlapInTime(interval, record.interval))
               bearing.push(relation);
           return { ...record, bodies: Int32Array.from(bodies), bearing: Int32Array.from(bearing), leads: group.isLed };
         });
@@ -293,9 +315,11 @@ function moveFrom(
 
   /** Whether a hold with another group acts on a group at a second. */
   function isHeld(index: number, second: number): boolean {
-    return holds.some(
-      ({ a, b, interval: { start, end } }) => (a === index || b === index) && start <= second && second <= end,
-    );
+    const groupHolds: readonly IMassGroup.IHold[] | undefined = holdsByGroup.get(index);
+    if (groupHolds === undefined) return false;
+    for (const { interval: { start, end } } of groupHolds)
+      if (start <= second && second <= end) return true;
+    return false;
   }
 
   /** @param isAlone Whether nothing joins it to another mass, so it needs no more of its phases than it sees. */
@@ -491,7 +515,14 @@ function phaseDuring(
   { start, end }: IAutoMovieMotionInterval,
 ): IMassGroup.IPhase {
   const middle: number = (start + end) / 2;
-  return phases.find(({ interval }) => middle <= interval.end)!;
+  let low: number = 0;
+  let high: number = phases.length - 1;
+  while (low < high) {
+    const mid: number = (low + high) >>> 1;
+    if (middle <= phases[mid]!.interval.end) high = mid;
+    else low = mid + 1;
+  }
+  return phases[low]!;
 }
 
 /** Numbers of the groups that holds connect, together. */
@@ -499,15 +530,20 @@ function joinGroups(
   count: number,
   holds: readonly IMassGroup.IHold[],
 ): readonly (readonly number[])[] {
-  const members: number[][] = Array.from({ length: count }, (_, index) => [
-    index,
-  ]);
-  for (const { a, b } of holds) {
-    const one: number[] = members.find((list) => list.includes(a))!;
-    const other: number[] = members.find((list) => list.includes(b))!;
-    if (one === other) continue;
-    one.push(...other);
-    members.splice(members.indexOf(other), 1);
+  const edges: [number, number][] = holds.map(({ a, b }) => [a, b]);
+  const component: readonly number[] = AutoMovieGeometryDependency.group(
+    count,
+    edges,
+  );
+  const byRoot: Map<number, number[]> = new Map();
+  for (let index: number = 0; index < count; ++index) {
+    const root: number = component[index]!;
+    let list: number[] | undefined = byRoot.get(root);
+    if (list === undefined) {
+      list = [];
+      byRoot.set(root, list);
+    }
+    list.push(index);
   }
-  return members.map((list) => list.sort((a, b) => a - b));
+  return Array.from(byRoot.values());
 }

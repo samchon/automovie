@@ -1,6 +1,12 @@
+import { AutoMovieGeometryVectorsOperations as Vec } from "@automovie/geometry";
+
 import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlight";
 import type { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpact";
+import type { IImpactContact } from "../impact/IImpactContact";
+import { prepareContact } from "../impact/prepareContact";
 import { readSliding } from "../impact/readSliding";
+import { solveTouch } from "../impact/solveTouch";
+import { spanTouch } from "../impact/spanTouch";
 import { FRAME } from "../influence/FRAME";
 import { readMoveFrame } from "../influence/readMoveFrame";
 import { standsWithin } from "../loose-simulation/standsWithin";
@@ -83,7 +89,7 @@ export function rollBall(
     normal: readonly number[],
   ): { readonly slip: readonly number[]; readonly speed: readonly number[] } {
     const arm: readonly number[] = normal.map((one) => -radius * one);
-    const spin: readonly number[] = cross(own.subarray(10, 13), arm);
+    const spin: readonly [number, number, number] = Vec.cross(own.subarray(10, 13), arm);
     const at: Float64Array = own.slice();
     for (let axis: number = 0; axis < 3; ++axis) {
       at[axis] += arm[axis];
@@ -112,30 +118,38 @@ export function rollBall(
     );
     const { gap, normal } = touch;
     if (gap === Infinity) return null;
+    const [nVec, t1Vec, t2Vec] = spanTouch({
+      x: normal[0],
+      y: normal[1],
+      z: normal[2],
+    });
+    const n: readonly [number, number, number] = [nVec.x, nVec.y, nVec.z];
+    const t1: readonly [number, number, number] = [t1Vec.x, t1Vec.y, t1Vec.z];
+    const t2: readonly [number, number, number] = [t2Vec.x, t2Vec.y, t2Vec.z];
     const flat = (one: ArrayLike<number>): readonly number[] => {
-      const over: number = dot(one, normal);
-      return [0, 1, 2].map((axis) => one[axis] - over * normal[axis]);
+      const over: number = Vec.dot(one, n);
+      return [0, 1, 2].map((axis) => one[axis] - over * n[axis]);
     };
     const [before, after] = [
-      pass(state, start, normal),
-      pass(free, to, normal),
+      pass(state, start, n),
+      pass(free, to, n),
     ];
-    const press: number = -mass * dot(after.slip, normal);
+    const closing: number = Vec.dot(after.slip, n);
+    const press: number = -mass * closing;
     const supported = press > 0;
     if (!supported) return null;
     readMoveFrame(other, to, frame, 0);
-    const turned: number = dot(frame.subarray(15, 18), normal);
+    const turned: number = Vec.dot(frame.subarray(15, 18), n);
 
-    // Friction ends the slip, or takes from it what it can.
-    const slip: readonly number[] = flat(after.slip);
-    const pace: number = size(slip);
-    const way: readonly number[] = pace === 0
-      ? slip
-      : slip.map((one) => one / pace);
-    const slid: boolean = size(flat(before.slip)) > still;
-    const needed: number = pace / (1 / mass + (radius * radius) / inertia);
-    const slides: boolean = needed > (slid ? sliding : response.friction) * press &&
-      stops !== "slip";
+    // Friction ends the slip, or takes from it what it can, via the shared impact contact solver.
+    const s1: number = Vec.dot(after.slip, t1);
+    const s2: number = Vec.dot(after.slip, t2);
+    const pace: number = Math.sqrt(s1 * s1 + s2 * s2);
+    const slid: boolean = Vec.norm(flat(before.slip)) > still;
+    const tangential: number = 1 / mass + (radius * radius) / inertia;
+    const needed: number = pace / tangential;
+    const coeff: number = slid ? sliding : response.friction;
+    const slides: boolean = needed > coeff * press && stops !== "slip";
     if (
       slid &&
       !slides &&
@@ -144,27 +158,42 @@ export function rollBall(
       WHOLE) * sliding * press
     )
       return attempt((length * needed) / (sliding * press), "slip");
-    const rub: number = slides ? sliding * press : needed;
-    const speed: number[] = [0, 1, 2].map(
-      (axis) => free[7 + axis] + (press * normal[axis] - rub * way[axis]) / mass,
+    const block: Float64Array = Float64Array.of(
+      1 / mass,
+      0,
+      0,
+      0,
+      tangential,
+      0,
+      0,
+      0,
+      tangential,
     );
-    const lever: readonly number[] = cross(normal, way);
+    const contact: IImpactContact = prepareContact(0, block, 0, {
+      friction: stops === "slip" ? Infinity : coeff,
+      restitution: 0,
+      stated: response.stated,
+    });
+    const [pn, pt1, pt2] = solveTouch(contact, [closing, s1, s2], 0, null);
+    const speed: number[] = [0, 1, 2].map(
+      (axis) => free[7 + axis] + (pn * n[axis] + pt1 * t1[axis] + pt2 * t2[axis]) / mass,
+    );
     let spin: readonly number[] = flat(free.subarray(10, 13)).map(
-      (one, axis) => one + (radius * rub * lever[axis]) / inertia,
+      (one, axis) => one + (radius * (pt2 * t1[axis] - pt1 * t2[axis])) / inertia,
     );
 
     // The push ahead of the touch slows the roll. Slower than it takes in a step the ball rests.
     let kind: AutoMoviePhysicsFlight.IStretch["kind"] = "slides";
     let stands: boolean = false;
     if (!slides) {
-      const began: number = size(
+      const began: number = Vec.norm(
         flat([0, 1, 2].map((axis) => state[7 + axis] - before.speed[axis])),
       );
       const roll: readonly number[] = flat(
         speed.map((one, axis) => one - after.speed[axis]),
       );
-      const fast: number = size(roll);
-      const loss: number = (press * other.rolling) / radius /
+      const fast: number = Vec.norm(roll);
+      const loss: number = (pn * other.rolling) / radius /
         (mass + inertia / (radius * radius));
       stands = stops === "roll" || fast <= loss;
       if (
@@ -182,16 +211,16 @@ export function rollBall(
       const kept: readonly number[] = roll.map((one) => share * one);
       for (let axis: number = 0; axis < 3; ++axis)
         speed[axis] += kept[axis] - roll[axis];
-      spin = cross(normal, kept).map((one) => one / radius);
+      spin = Vec.cross(n, kept).map((one) => one / radius);
     }
 
     // A touch with a known firmness is a disk, whose friction brakes a spin about the normal.
-    const about: number = dot(free.subarray(10, 13), normal) - turned;
+    const about: number = Vec.dot(free.subarray(10, 13), n) - turned;
     const brake: number = ((2 /
       3) *
       sliding *
-      press *
-      wide(press / length)) /
+      pn *
+      wide(pn / length)) /
       inertia;
     if (kind === "rests" && Math.abs(about) * radius > still) {
       kind = "spins";
@@ -203,14 +232,14 @@ export function rollBall(
       : Math.sign(about) * Math.max(0, Math.abs(about) - brake);
     const last: Float64Array = Float64Array.of(
       ...speed,
-      ...spin.map((one, axis) => one + (turned + left) * normal[axis]),
+      ...spin.map((one, axis) => one + (turned + left) * n[axis]),
     );
 
     // Where nothing changes any more one step holds all that is left.
     if (
       stands && (kind === "rests" ||
         (kind === "spins" &&
-        brake === 0)) && !outside && Math.abs(gap) <= near && size(state.subarray(7, 10)) === 0
+        brake === 0)) && !outside && Math.abs(gap) <= near && Vec.norm(state.subarray(7, 10)) === 0
       && standsWithin(other, start, end)
     )
       return {
@@ -223,7 +252,7 @@ export function rollBall(
     const reached: readonly number[] = [0, 1, 2].map(
       (axis) => state[axis] + (seconds * (state[7 + axis] + last[axis])) / 2 - free[axis],
     );
-    const miss: number = -(gap + dot(reached, normal));
+    const miss: number = -(gap + Vec.dot(reached, n));
     const rate = (at: number): readonly [number, number, number] => [0, 1, 2].map(
       (axis) => (last[at + axis] - state[7 + at + axis]) / seconds,
     ) as unknown as readonly [number, number, number];
@@ -236,7 +265,7 @@ export function rollBall(
         end: to,
         pull: rate(0),
         twist: rate(3),
-        shift: [miss * normal[0], miss * normal[1], miss * normal[2]],
+        shift: [miss * n[0], miss * n[1], miss * n[2]],
       }),
     };
   }
@@ -250,23 +279,4 @@ interface IRoll {
 
   /** Where it lies at the end of the step. */
   readonly touch: IFlightTouch;
-}
-
-function dot(a: ArrayLike<number>, b: ArrayLike<number>): number {
-  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-}
-
-function size(one: ArrayLike<number>): number {
-  return Math.sqrt(dot(one, one));
-}
-
-function cross(
-  a: ArrayLike<number>,
-  b: ArrayLike<number>,
-): readonly [number, number, number] {
-  return [
-    a[1] * b[2] - a[2] * b[1],
-    a[2] * b[0] - a[0] * b[2],
-    a[0] * b[1] - a[1] * b[0],
-  ];
 }

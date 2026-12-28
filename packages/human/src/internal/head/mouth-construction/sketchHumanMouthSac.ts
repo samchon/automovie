@@ -22,10 +22,10 @@ import { humanMouthCell } from "./humanMouthCell";
  * Draw the lining of the mouth round a person's own teeth, gums and tongue, in
  * millimetres.
  *
- * Its wall stands one mucosa outside both gums all along the arches, so the lips
- * and the cheeks lie on the teeth. Both sides have one form (`foldHumanArch`). Above and below, the wall turns one mucosa past
- * the upper gum and half of one past the lower, as the vestibule does
- * (`humanMouthCreate`). Between the arches the roof and the floor are those of the
+ * Its wall stands outside the gums all along the arches, so the lips and the cheeks
+ * lie on the teeth. Both sides have one form (`foldHumanArch`). Outwards as well as
+ * where it turns above and below, it keeps one mucosa from the upper gum and half of
+ * one from the lower, as the vestibule does (`humanMouthCreate`). Between the arches the roof and the floor are those of the
  * oral cavity (`humanOralCavity`).
  *
  * The sketches run forward from the root of the tongue through the
@@ -144,9 +144,20 @@ export function sketchHumanMouthSac(
     );
   }
 
+  const [top, bottom]: [IStation, IStation] = [
+    upper[upperTurns.corner]!,
+    lower[lowerTurns.corner]!,
+  ];
+
   // From the lingual side of the incisors forward the sketches follow the wall.
   // The upper crowns hang in front of the lower ones, so the wall transitions
   // C1-smoothly across the incisal edge before turning to the lower arch.
+  // Below the lower necks it goes back with the gum, whose half thickness runs
+  // out there. It keeps before the cut at the canine, so the front never folds
+  // over that cut: less than 9 / 16 of the room before it is taken.
+  const cut: number = upperRow[upperTurns.corner]!.neck[0];
+  const recess: number = FORNIX_RECESS * HUMAN_MOUTH_PRIOR_MUCOSA;
+  const thins: number = below.neck - FULL_GUM * HUMAN_MOUTH_PRIOR_GINGIVA;
   const wall = (side: number, height: number): number => {
     const crown: number = U.smoothstep(Math.max(
       0,
@@ -159,17 +170,20 @@ export function sketchHumanMouthSac(
       0,
       Math.min(1, (height - below.neck) / (incisor.edge.height - below.neck)),
     ));
+    const fornixDrop: number = U.smoothstep(Math.max(
+      0,
+      Math.min(1, (thins - height) / (thins - below.fornix)),
+    ));
     const outer: number = (1 -
       crown) * readWall(upper, side, (at) => at.x) +
       crown * readWall(upper, side, (
       at,
     ) => at.edge.x);
-    return (1 - share) * readWall(lower, side, (at) => at.x) + share * outer;
+    const gum: number = readWall(lower, side, (at) => at.x);
+    const back: number = recess * fornixDrop *
+      U.smoothstep(Math.max(0, Math.min(1, (gum - cut) / (2 * recess))));
+    return (1 - share) * (gum - back) + share * outer;
   };
-  const [top, bottom]: [IStation, IStation] = [
-    upper[upperTurns.corner]!,
-    lower[lowerTurns.corner]!,
-  ];
   const front: AutoMovieVector2Tuple[] = drawHalf(
     [
       [0, incisor.fornix],
@@ -196,8 +210,8 @@ export function sketchHumanMouthSac(
   const turns: readonly (readonly [distance: number, back: number, uniform: boolean] | undefined)[] = [
     undefined,
     [...inset(Math.PI / 4), false],
-    [radius, 0.08 * radius, false],
-    [(rise + radius) / 2, -0.08 * radius, true],
+    [radius, CAP_STEP * radius, false],
+    [(rise + radius) / 2, -CAP_STEP * radius, true],
   ];
   for (const turn of turns) {
     const left: AutoMovieVector3Tuple[] = front.map(([side, height]): AutoMovieVector3Tuple => {
@@ -211,11 +225,16 @@ export function sketchHumanMouthSac(
     });
     rows.push(reflect(left));
   }
+  // Anchor the closing pole strictly ahead of every point on the last anterior
+  // cap ring so proclined incisors or overjet never invert the cap into a cavity.
+  let capFront: number = wall(0, centre);
+  for (const [x] of rows.at(-1)!)
+    if (x > capFront) capFront = x;
   return {
     // The wall of the last molars is the widest bend of the mouth.
     detail: humanMouthCell(upper.at(-1)!.wall, accuracy),
     start: [pharynx[0], pharynx[1], 0],
-    end: [wall(0, centre) + 0.2 * radius, centre, 0],
+    end: [capFront + CAP_END * radius, centre, 0],
     rows,
   };
 }
@@ -241,10 +260,10 @@ function readStation(
 ): IStation {
   const height: number = humanCrownReach(crown);
   const half: number = (crown.depth + HUMAN_MOUTH_PRIOR_MUCOSA) / 2;
-  const reach: number = half + HUMAN_MOUTH_PRIOR_MUCOSA;
   const [away, turn]: [number, number] = jaw === "upper"
     ? [1, HUMAN_MOUTH_PRIOR_MUCOSA]
     : [-1, HUMAN_MOUTH_PRIOR_MUCOSA / 2];
+  const reach: number = half + turn;
   return {
     x: neck[0] + reach * out[0],
     neck: neck[1],
@@ -253,8 +272,9 @@ function readStation(
     inner: neck[2] - half * out[2],
     gum: neck[1] + away * HUMAN_MOUTH_PRIOR_GINGIVA,
     fornix: neck[1] + away * (HUMAN_MOUTH_PRIOR_GINGIVA + turn),
+    // The gum ends at the neck, so the wall lies nearer by its thickness over the crown's edge.
     edge: {
-      x: neck[0] + reach * out[0] + height * axis[0],
+      x: neck[0] + (reach - HUMAN_MOUTH_PRIOR_MUCOSA / 2) * out[0] + height * axis[0],
       height: neck[1] + height * axis[1],
     },
   };
@@ -381,3 +401,22 @@ function spread(
 
 /** Own: intervals on the upper and on the lower part of a half sketch. */
 const POINTS: number = 8;
+
+/**
+ * Way by which the lining goes back under the lower gum's whole thickness down to the fornix, in mucosas.
+ *
+ * ESTIMATE: the bone behind the fold over the chin is hollow, and the vestibule follows it. Bounds: 0, where the lining stands as far
+ * ahead at the fornix as at the necks, and 1.3, where it would cut the incisors' gum of `sketchHumanGum` nine tenths of the gum's way down.
+ */
+const FORNIX_RECESS: number = 1;
+
+/** Derived: share of the gum's way down over which `sketchHumanGum` draws it at its whole thickness. */
+const FULL_GUM: number = 0.4;
+
+/**
+ * Anterior cap axial offsets as shares of `HUMAN_MOUTH_PRIOR_GINGIVA` (~0.32 mm per station, ~0.8 mm pole).
+ * ESTIMATE: ensures strictly monotonic, non-coplanar closing stations so the loft never spawns zero-volume
+ * cavities across deciduous and permanent dentitions.
+ */
+const CAP_STEP: number = 0.08;
+const CAP_END: number = 0.2;

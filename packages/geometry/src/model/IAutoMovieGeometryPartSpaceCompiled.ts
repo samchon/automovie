@@ -1,0 +1,153 @@
+import type {
+  IAutoMovieEnvironmentDeclaration,
+  IAutoMovieModelPart,
+  IAutoMoviePartFrame,
+  IAutoMovieTransform,
+} from "@automovie/interface";
+
+import type { IAutoMovieGeometryPartCompiled } from "./IAutoMovieGeometryPartCompiled";
+
+/**
+ * Immutable resolved spatial composition of placed part occurrences, wall opening
+ * installations and active static geometry, with replaced occurrences suppressed from
+ * duplicate static obstacles while keeping routing identity.
+ */
+export interface IAutoMovieGeometryPartSpaceCompiled {
+  /** Root space identifier. */
+  readonly id: string;
+
+  /** All placed part occurrences across the space hierarchy in deterministic authored order. */
+  readonly occurrences: readonly IAutoMovieGeometryPartSpaceCompiled.IOccurrence[];
+
+  /** All resolved wall opening installations across the space hierarchy. */
+  readonly openings: readonly IAutoMovieGeometryPartSpaceCompiled.IOpening[];
+
+  /** Resolved openings indexed by `JSON.stringify(opening.path)` for O(1) lookup. */
+  readonly openingsByPath: Readonly<
+    Record<string, IAutoMovieGeometryPartSpaceCompiled.IOpening>
+  >;
+
+  /** The environment of each space that declares one, ready for the environment compiler. */
+  readonly layouts: readonly IAutoMovieGeometryPartSpaceCompiled.ILayout[];
+
+  /**
+   * World-placed static display/obstacle parts for all non-replaced occurrences and
+   * openings. Replaced occurrences are omitted so staging never duplicates obstacles or lights.
+   */
+  readonly staticParts: readonly IAutoMovieModelPart[];
+
+  /**
+   * The asked replacements that name a placed part or an opening of the space, in the order
+   * in which they are resolved. The caller tells of the others, which may name a thing in a layout.
+   */
+  readonly replacedPaths: readonly (readonly string[])[];
+}
+
+export namespace IAutoMovieGeometryPartSpaceCompiled {
+  /** The environment of one copy of a space. */
+  export interface ILayout {
+    /** Path of the space that declares it (empty for root). */
+    readonly path: readonly string[];
+
+    /**
+     * The declaration in the world frame of the copy. Each installed opening has the cut of
+     * its installation in place of its own hole, so the walls are cut to it. The id is that
+     * of the copy.
+     */
+    readonly layout: IAutoMovieEnvironmentDeclaration;
+  }
+
+  /** One placed part occurrence resolved in world coordinates. */
+  export interface IOccurrence {
+    /** Full scoped occurrence path including enclosing child space prefixes. */
+    readonly path: readonly string[];
+
+    /** Path of the immediately enclosing space (empty for root). */
+    readonly spacePath: readonly string[];
+
+    /** Placement world transform in metres (`parentWorld * localFrame`). */
+    readonly worldFrame: IAutoMovieTransform;
+
+    /** Tuple-encoded world placement frame. */
+    readonly partFrame: IAutoMoviePartFrame;
+
+    /** Compiled immutable part-model record for this placement. */
+    readonly compiled: IAutoMovieGeometryPartCompiled;
+
+    /** Whether an active staged body replaces this occurrence. */
+    readonly replaced: boolean;
+
+    /** Whether this occurrence emits static obstacles/geometry (`!replaced`). */
+    readonly activeStatic: boolean;
+  }
+
+  /** One forwarded public control governing an opening's moving leaves or shutters. */
+  export interface IOpeningControl extends IAutoMovieGeometryPartCompiled.IControl {
+    /** Literal public control name exposed on the opening part-model. */
+    readonly name: string;
+  }
+
+  /** One wall opening installation with distinct cut, mount, support and passage data. */
+  export interface IOpening {
+    /** Full scoped opening path including enclosing child space prefixes. */
+    readonly path: readonly string[];
+
+    /** Original bare opening path `[buildingEntry, level, opening]` within the owning space layout. */
+    readonly localPath: readonly [string, ...string[]];
+
+    /** Path of the enclosing space owning this opening (empty for root). */
+    readonly spacePath: readonly string[];
+
+    /**
+     * World transform of the wall-center cut plane at the opening's bottom midpoint
+     * (`+X` across the opening, `+Y` up, `+Z` toward destination room or outdoors).
+     */
+    readonly worldFrame: IAutoMovieTransform;
+
+    /** World transform of the opening's wall-center mount frame (identical to `worldFrame`). */
+    readonly mountWorldFrame: IAutoMovieTransform;
+
+    /** Validated public port name on `compiled` aligned to `worldFrame`. */
+    readonly mount: string;
+
+    /** Mount port rest transform in the opening model's local coordinates. */
+    readonly mountFrameInModel: IAutoMovieTransform;
+
+    /** World transform of the opening model (`worldFrame * inverse(mountFrameInModel)`). */
+    readonly modelWorldFrame: IAutoMovieTransform;
+
+    /** Validated counterclockwise wall-cut rim polygon `[x, y]` in wall-plane metres. */
+    readonly cut: readonly (readonly [number, number])[];
+
+    /** Thickness of the wall that holds the opening, metres. */
+    readonly wallThickness: number;
+
+    /**
+     * Full scoped paths `[...space, entry, storey, room]` of the rooms on both sides of the
+     * wall, from which `+Z` leads and to which. The second is `null` for outdoors.
+     */
+    readonly endpoints: readonly [
+      from: readonly string[],
+      to: readonly string[] | null,
+    ];
+
+    /** Optional validated public site name on `compiled` supplying the base passable region. */
+    readonly passageSite: string | null;
+
+    /**
+     * Static counterclockwise base passable polygon `[x, y]` in wall-plane metres
+     * (derived from `passageSite` when named, otherwise from `cut`). It may reach past
+     * `cut`, where the wall stands.
+     */
+    readonly basePassage: readonly (readonly [number, number])[];
+
+    /** Forwarded typed public controls governing this opening's moving leaves. */
+    readonly controls: readonly IOpeningControl[];
+
+    /** Compiled immutable part-model filling this opening. */
+    readonly compiled: IAutoMovieGeometryPartCompiled;
+
+    /** Whether an active staged body replaces this opening occurrence. */
+    readonly replaced: boolean;
+  }
+}

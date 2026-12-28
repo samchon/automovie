@@ -102,8 +102,8 @@ const LEVEL: number = 0.05;
 const ROUNDS: number = 30;
 
 /**
- * Skin of a digit whose back goes on from that of its base. Where the base begins to close, the back of the digit is raised to the skin
- * of the base over it, and from there it falls evenly to its own. Its sides and its sole stay.
+ * Skin of a digit whose back goes on from that of its base. Where the base begins to close, the back of the digit is raised or lowered to
+ * the skin of the base there, and from there it passes evenly to its own. Its sides and its sole stay.
  */
 function leadBack(
   digit: IHumanLimbTube, base: IHumanLimbTube, last: number, crest: NonNullable<IHumanLimbForm.IReach["crest"]>,
@@ -130,14 +130,10 @@ function leadBack(
   // Measure the base's dorsal height at this digit's own forefoot exit rather than extrapolating to the distal cap.
   const atBase: number = Math.min(last, bestPlace);
   const { front }: ReturnType<IHumanLimbTube["frame"]> = digit.frame(start);
-  // A back that already stands out of the base, or passes beside it, keeps its own way.
-  const rise: number | null = AutoMovieGeometryIllinois.root(
-    (way) => base.over(V.add(top, V.scale(front, way)), atBase),
-    0,
-    base.girdle,
-    LEVEL,
-    ROUNDS,
-  );
+  const over = (way: number): number => base.over(V.add(top, V.scale(front, way)), atBase);
+  // A back that stands out of the base comes down to it, by less than its own mean radius. One that passes beside the base keeps its own way.
+  const [low, high]: readonly [number, number] = over(0) > 0 ? [-digit.girdle, 0] : [0, base.girdle];
+  const rise: number | null = AutoMovieGeometryIllinois.root(over, low, high, LEVEL, ROUNDS);
   if (rise === null) return digit.at;
   return (place, direction) => {
     const up: number = Math.max(

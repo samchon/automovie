@@ -1,15 +1,9 @@
-import type {
-  IAutoMovieModelDeclaration,
-  IAutoMovieModelShapeLoft,
-} from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
-import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-
-type Dimension = AutoMovieArchetypeSword.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+import type { ISwordBladeSection } from "./ISwordBladeSection";
 
 /** Shares of the blade below its point at which a curved one is laid. */
 const BENDS: readonly number[] = [0, 0.2, 0.4, 0.6, 0.8, 1];
@@ -27,13 +21,13 @@ const BENDS: readonly number[] = [0, 0.2, 0.4, 0.6, 0.8, 1];
  * bottom, so a blade keeps its section wherever the fuller has run out.
  *
  * @param shape The kind's shape with the author's changes.
- * @returns The sections of a solid `loft`.
+ * @param width The blade's width at the guard.
+ * @returns The sections from the shoulder to the point, each with equally many corners.
  */
-export function swordBladeSections(
+export function swordBladeSections<D extends string>(
   shape: AutoMovieArchetypeSword.IShape,
-): IAutoMovieModelDeclaration.INode<IAutoMovieModelShapeLoft, Dimension>["outer"] {
-  const length = quantity<Dimension>("bladeLength");
-  const width = quantity<Dimension>("bladeWidth");
+  width: IAutoMovieModelDeclaration.IBind<number, D>,
+): readonly ISwordBladeSection<D>[] {
   const start: number = 1 - shape.pointLength;
   const half: number = 0.5 * shape.edgeThickness;
   const { fuller, ridge: crest } = shape;
@@ -70,30 +64,26 @@ export function swordBladeSections(
   };
 
   /** A section at a share of the length, its sizes shares of the shoulder's. */
-  const section = (at: number, broad: number, thick: number, lean: number) => {
-    const middle: Bind = sum(
+  const section = (
+    at: number,
+    broad: number,
+    thick: number,
+    lean: number,
+  ): ISwordBladeSection<D> => {
+    const middle: IAutoMovieModelDeclaration.IBind<number, D> = sum<D>(
       shape.curve * at * (1 - at),
       scaled(0.5 * shape.pointPlace * lean, width),
     );
-    const across = (share: number): Bind => sum(
-      middle,
-      scaled(share * broad, width),
-    );
     const ridge: number = 0.5 * shape.thickness * thick;
     const back: number = shape.double ? half : ridge * shape.spine;
-    // The shoulder lies level on the guard once the blade is turned back.
-    const height = (z: Bind): Bind =>
-      at === 0 && shape.curve > 0
-        ? scaled(-shape.curve, { operator: "/", left: z, right: length })
-        : scaled(at, length);
     const corners: readonly Corner[] = flat(at, ridge, back);
-    return [
-      ...corners,
-      ...corners.map(([x, share]): Corner => [-x, share]).reverse(),
-    ].map(([x, share]) => {
-      const z: Bind = across(share);
-      return { x, y: height(z), z };
-    });
+    return {
+      at,
+      corners: [
+        ...corners,
+        ...corners.map(([x, share]): Corner => [-x, share]).reverse(),
+      ].map(([x, share]) => ({ x, z: sum<D>(middle, scaled(share * broad, width)) })),
+    };
   };
 
   const { narrowing, thinning, pointFullness } = shape;
@@ -132,10 +122,13 @@ export function swordBladeSections(
       rounded,
     ),
     // The very point is as blunt as an edge.
-    [
-      ...blunt.map((z) => ({ x: half, y: length, z })),
-      ...blunt.map((z) => ({ x: -half, y: length, z })).reverse(),
-    ],
+    {
+      at: 1,
+      corners: [
+        ...blunt.map((z) => ({ x: half, z })),
+        ...blunt.map((z) => ({ x: -half, z })).reverse(),
+      ],
+    },
   ];
 }
 

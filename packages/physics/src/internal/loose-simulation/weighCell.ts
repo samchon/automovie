@@ -1,3 +1,7 @@
+import { AutoMovieGeometryVectorsOperations } from "@automovie/geometry";
+
+const { dot } = AutoMovieGeometryVectorsOperations;
+
 /**
  * Read the weights of the corners of a piece or a triangle at a place, by the nearest place
  * in its line or plane.
@@ -19,9 +23,6 @@ export function weighCell(
       rest[b + 1] - rest[a + 1],
       rest[b + 2] - rest[a + 2],
     ];
-  }
-  function dot(a: readonly number[], b: readonly number[]): number {
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   }
   const off: readonly number[] = place.map(
     (value, axis) => value - rest[3 * corners[0] + axis],

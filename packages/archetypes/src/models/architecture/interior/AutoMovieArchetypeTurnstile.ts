@@ -3,11 +3,14 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
+import { declareTurnstilePart } from "../../../internal/part-templates/interior/declareTurnstilePart";
 import { TURNSTILE_BUILD } from "../../../internal/turnstile/TURNSTILE_BUILD";
 import { TURNSTILE_COLORS } from "../../../internal/turnstile/TURNSTILE_COLORS";
 import { TURNSTILE_REFERENCE } from "../../../internal/turnstile/TURNSTILE_REFERENCE";
@@ -211,4 +214,60 @@ export namespace AutoMovieArchetypeTurnstile {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** What a gate part is made to. */
+  export type IPartParams = ITripodPartParams | IFlapPartParams;
+
+  /** What a tripod part is made to: any size over {@link REFERENCE}. */
+  export interface ITripodPartParams
+    extends IPartOptions,
+      Readonly<
+        Partial<
+          Record<
+            Exclude<Shared, "mass"> | Tripod,
+            IAutoMovieModelDeclaration.IBind<number, string>
+          >
+        >
+      > {
+    readonly kind: "tripod";
+
+    /** Whether a second cabinet closes the far side of the passage; false when absent. */
+    readonly farCabinet?: boolean;
+  }
+
+  /** What a flap gate part is made to: any size over {@link REFERENCE}. */
+  export interface IFlapPartParams
+    extends IPartOptions,
+      Readonly<
+        Partial<
+          Record<
+            Exclude<Shared, "mass"> | Flap,
+            IAutoMovieModelDeclaration.IBind<number, string>
+          >
+        >
+      > {
+    readonly kind: "flap";
+
+    /** What differs from {@link BUILD}. */
+    readonly build?: Readonly<Partial<IBuild>>;
+  }
+
+  /** What both kinds of gate part share. */
+  export interface IPartOptions {
+    /** Its mass, kilograms. */
+    readonly mass?: number;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a gate as a part whose controls, ports and sites carry the names of
+   * {@link Affordance}, with the channel `release` that lets it turn, and `leftLeafFace` and
+   * `rightLeafFace` on the entrance side of the leaves of a flap gate. Its `base` port is on the
+   * floor in the middle of the passage.
+   */
+  export function part(params: IPartParams): IAutoMoviePartAssembly {
+    return declareTurnstilePart(params);
+  }
 }

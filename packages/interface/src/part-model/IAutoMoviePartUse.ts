@@ -4,6 +4,7 @@ import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovie
 import type { IAutoMovieModelDraw } from "../model/declaration/IAutoMovieModelDraw";
 import type { IAutoMoviePart } from "./IAutoMoviePart";
 import type { IAutoMoviePartCopy } from "./IAutoMoviePartCopy";
+import type { IAutoMoviePartCourse } from "./IAutoMoviePartCourse";
 
 /**
  * One instantiation of an inline part or registered part-model reference.
@@ -39,6 +40,21 @@ export interface IAutoMoviePartUse {
   /**
    * Keyed occurrences that stand in place of the single one, each with a key of its own.
    * Absent, the use stands once and is named without a key. Empty, it stands nowhere.
+   * Mutually exclusive with {@link course}.
    */
   readonly copies?: readonly IAutoMoviePartCopy[];
+
+  /**
+   * Repetition of this occurrence along a geometric course, optionally driven along it.
+   * Mutually exclusive with {@link copies}.
+   */
+  readonly course?: IAutoMovieModelDeclaration.IBind<IAutoMoviePartCourse, string>;
+
+  /**
+   * Reflects this occurrence across its local coordinate plane normal to the named axis
+   * (`x = 0`, `y = 0`, or `z = 0`): solid geometry, drawing, ports, sites, boundaries and
+   * joint senses mirror across that plane, reversing triangle winding so outward normals
+   * remain outward. Absent, unreflected.
+   */
+  readonly mirror?: "x" | "y" | "z";
 }

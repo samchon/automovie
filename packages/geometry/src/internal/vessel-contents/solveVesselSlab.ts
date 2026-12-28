@@ -11,7 +11,7 @@ import type { IVesselSweep } from "./IVesselSweep";
  */
 export function solveVesselSlab(
   { corners }: IVesselFaces,
-  { heights, levels, shown }: IVesselSweep,
+  { heights, levels, shown, cubics, low, invSpan }: IVesselSweep,
   slab: number,
 ): {
   readonly c0: number;
@@ -23,6 +23,21 @@ export function solveVesselSlab(
 } {
   const zLo: number = levels[slab]!;
   const zHi: number = levels[slab + 1]!;
+  const dz: number = zHi - zLo;
+  if (cubics !== undefined && low !== undefined && invSpan !== undefined) {
+    const base: number = 4 * slab;
+    const a0: number = cubics[base]!;
+    const a1: number = cubics[base + 1]!;
+    const a2: number = cubics[base + 2]!;
+    const a3: number = cubics[base + 3]!;
+    const s0: number = (zLo - low) * invSpan;
+    const inv2: number = invSpan * invSpan;
+    const c0: number = a0 + s0 * (a1 + s0 * (a2 + s0 * a3));
+    const c1: number = (a1 + s0 * (2 * a2 + 3 * s0 * a3)) * invSpan;
+    const c2: number = (a2 + 3 * s0 * a3) * inv2;
+    const c3: number = a3 * inv2 * invSpan;
+    return { c0, c1, c2, c3, dz, zLo };
+  }
   let c0: number = 0;
   let c1: number = 0;
   let c2: number = 0;

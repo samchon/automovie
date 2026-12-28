@@ -3,7 +3,9 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import type { HumanGirthMiss } from "./HumanGirthMiss";
 import type { IHumanGirths } from "./IHumanGirths";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
+import type { IHumanLimbRest } from "./IHumanLimbRest";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
+import type { layHumanBack } from "./layHumanBack";
 import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
 import { tapeHumanAcross } from "./tapeHumanAcross";
 
@@ -16,16 +18,19 @@ import { tapeHumanAcross } from "./tapeHumanAcross";
  * @param miss Told of each girth that the skin does not reach.
  * @param line Way across the limb onto which a form with a lean turns its sections.
  * @param first The first station to fit, of those in the form. The skin before it is not to be read then.
+ * @param earlier Where the fit of nearly the same form came to rest. This one starts there and comes to the same skin in fewer rounds.
  */
 export function prepareHumanLimbTube(
   form: IHumanLimbForm, joints: readonly AutoMovieVector3Tuple[], front: AutoMovieVector3Tuple,
   body: Partial<IHumanGirths>, miss?: HumanGirthMiss, line?: AutoMovieVector3Tuple, guard: boolean = false, first: number = 0,
+  earlier?: IHumanLimbRest, back?: layHumanBack.IArc,
 ): IHumanLimbTube {
+  let rest: IHumanLimbRest | undefined = earlier;
   const lay = (
     stations: IHumanLimbForm["stations"],
     told?: HumanGirthMiss,
   ): IHumanLimbTube =>
-    prepareHumanLimbFit({ ...form, stations }, body, told, first)(
+    prepareHumanLimbFit({ ...form, stations }, body, told, first, rest, back)(
       joints,
       front,
       line,
@@ -42,6 +47,8 @@ export function prepareHumanLimbTube(
   // share of this measure takes it. A greater factor draws a skin round the smaller one, whose tape is never shorter. The reading therefore
   // rises with the factor, a little less than in proportion, and each round comes nearer from the same side.
   let factors: Readonly<Record<string, number>> = {};
+  let prevFactors: Readonly<Record<string, number>> = {};
+  let prevDrawn: readonly (number | null)[] | undefined;
   for (let round: number = 1;; ++round) {
     const misses: Parameters<HumanGirthMiss>[] = [];
     const tube: IHumanLimbTube = lay(
@@ -74,13 +81,32 @@ export function prepareHumanLimbTube(
         else if (Math.abs(asked - length) >= EVEN)
           miss?.(tape, level, asked, length);
       });
-      return tube;
+      return { ...tube, tapes: form.stations.flatMap(({ across, place }) => (across === undefined ? [] : [place])) };
     }
-    factors = { ...factors, ...Object.fromEntries(tapes.flatMap((
-      { tape, asked },
-      i,
-    ) =>
-      drawn[i] === null ? [] : [[tape, (factors[tape] ?? 1) * asked / drawn[i]!]])) };
+    rest = tube.rest;
+    const nextFactors: Record<string, number> = { ...factors };
+    tapes.forEach(({ tape, asked }, i) => {
+      const length: number | null = drawn[i]!;
+      if (length === null) return;
+      const factor: number = factors[tape] ?? 1;
+      const proportional: number = factor * asked / length;
+      const prevFactor: number | undefined = prevFactors[tape];
+      const prevLength: number | null | undefined = prevDrawn?.[i];
+      if (prevFactor !== undefined && prevLength !== null && prevLength !== undefined) {
+        const df: number = factor - prevFactor;
+        const slope: number = df !== 0 ? (length - prevLength) / df : 0;
+        const baseSlope: number = length / factor;
+        if (slope > 0.1 * baseSlope && slope < 10 * baseSlope) {
+          const secant: number = factor + (asked - length) / slope;
+          nextFactors[tape] = Math.max(0.5 * factor, Math.min(1.5 * factor, secant));
+          return;
+        }
+      }
+      nextFactors[tape] = proportional;
+    });
+    prevFactors = factors;
+    prevDrawn = drawn;
+    factors = nextFactors;
   }
 }
 
@@ -93,5 +119,5 @@ interface ITape {
 
 /** A tape square to the bone agrees to this many millimetres. No tailor reads a tape so closely. */
 const EVEN: number = 0.05;
-/** A round leaves about a tenth of a miss, which is what the marks and the skin of other measures add to the tape. ESTIMATE: calculated, not read. */
-const ROUNDS: number = 5;
+/** Secant rounds over coupled oblique tapes across a bent shoulder; normal limbs settle in 2-3 rounds. ESTIMATE: calculated, not read. */
+const ROUNDS: number = 8;

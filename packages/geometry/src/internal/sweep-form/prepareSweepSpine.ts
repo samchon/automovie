@@ -7,7 +7,8 @@ import type {
 
 import { missGeometry } from "../geometry-result/missGeometry";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { cross } from "../vectors/vector3";
+import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
+import { cross, distance, normalize, subtract } from "../vectors/vector3";
 import type { ISweepSpine } from "./ISweepSpine";
 import { chordShares } from "./chordShares";
 import { loadSweepSpine } from "./loadSweepSpine";
@@ -34,15 +35,15 @@ export function prepareSweepSpine(
       },
     };
   }
-  const first = mitreRings(spine.points, [])[0];
-  if (first === undefined)
+  const firstNormal: IAutoMovieVector3 | undefined = firstSegmentNormal(spine.points);
+  if (firstNormal === undefined)
     return refuseGeometry("surface", "sweep spine points all coincide", {
       path: "$input.spine.points",
       value: spine.points,
     });
   const warnings: IAutoMovieGeometryError[] = [];
   // The second axis stands across the path and the stated first one.
-  const rings = mitreRings(spine.points, [], cross(first.frame.normal, spine.normal), (
+  const rings = mitreRings(spine.points, [], cross(firstNormal, spine.normal), (
     at,
   ) => warnings.push({
     ...missGeometry("surface", `sweep spine doubles back at point ${at}, where its section stands square`, {
@@ -65,14 +66,44 @@ export function prepareSweepSpine(
       const { frame: { x, y, normal } } = rings[share === 0 ? k : k + 1]!;
       const from: IAutoMovieVector3 = rings[k]!.frame.origin;
       const to: IAutoMovieVector3 = rings[Math.min(k + 1, rings.length - 1)]!.frame.origin;
-      out.set([
-        from.x + (to.x - from.x) * share, from.y + (to.y - from.y) * share, from.z + (to.z - from.z) * share,
-        x.x, x.y, x.z, y.x, y.y, y.z, normal.x, normal.y, normal.z,
-      ], at);
+      out[at] = from.x + (to.x - from.x) * share;
+      out[at + 1] = from.y + (to.y - from.y) * share;
+      out[at + 2] = from.z + (to.z - from.z) * share;
+      out[at + 3] = x.x;
+      out[at + 4] = x.y;
+      out[at + 5] = x.z;
+      out[at + 6] = y.x;
+      out[at + 7] = y.y;
+      out[at + 8] = y.z;
+      out[at + 9] = normal.x;
+      out[at + 10] = normal.y;
+      out[at + 11] = normal.z;
     },
     next: (u): IAutoMovieVector3 | null => {
-      const k: number = points.indexOf(u);
-      return k > 0 ? (rings[k + 1]?.frame.normal ?? null) : null;
+      let low: number = 0;
+      let high: number = points.length - 1;
+      while (low <= high) {
+        const mid: number = (low + high) >> 1;
+        const value: number = points[mid]!;
+        if (value === u) return mid > 0 ? (rings[mid + 1]?.frame.normal ?? null) : null;
+        if (value < u) low = mid + 1;
+        else high = mid - 1;
+      }
+      return null;
     },
   } };
+}
+
+function firstSegmentNormal(
+  route: readonly IAutoMovieVector3[],
+): IAutoMovieVector3 | undefined {
+  if (route.length < 2) return undefined;
+  const near: number = placeWeldDistance(route);
+  const start: IAutoMovieVector3 = route[0]!;
+  for (let i: number = 1; i < route.length; ++i) {
+    const point: IAutoMovieVector3 = route[i]!;
+    if (distance(start, point) > near)
+      return normalize(subtract(point, start));
+  }
+  return undefined;
 }

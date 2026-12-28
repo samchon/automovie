@@ -217,7 +217,7 @@ export function holdImplicitOrientation(
     }
     for (let id: number = 0; id < activeVerts.length; ++id) {
       const step: number | undefined = patchStep.get(find(id));
-      if (step === undefined || !(step < 1)) continue;
+      if (step === undefined || step >= 1) continue;
       const o: number = offsets[activeVerts[id]!]!;
       shifts[o] = step * shifts[o]!;
       shifts[o + 1] = step * shifts[o + 1]!;

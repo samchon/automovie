@@ -61,30 +61,37 @@ export function solveCoverHeat(
     const answer: Float64Array = solveSparseLdl(factor, load, channels);
     /** The last correction of each channel, at first the answer itself. */
     const last: Float64Array = new Float64Array(channels);
-    for (let k: number = 0; k < answer.length; ++k)
-      last[k % channels] = Math.max(last[k % channels]!, Math.abs(answer[k]!));
+    for (let i: number = 0, base: number = 0; i < n; ++i, base += channels)
+      for (let c: number = 0; c < channels; ++c) {
+        const mag: number = Math.abs(answer[base + c]!);
+        if (mag > last[c]!) last[c] = mag;
+      }
+    const residualBuf: Float64Array = new Float64Array(n * channels);
     // The answer stays in its original order. Only residuals and corrections are
     // packed, in the same order, so the first failing channel remains the first.
     const open: number[] = Array.from(last.keys());
-    while (open.length > 0) {
-      const width = open.length;
-      const step = solveSparseLdl(
+    for (let round: number = 0; open.length > 0; ++round) {
+      const width: number = open.length;
+      const step: Float64Array = solveSparseLdl(
         factor,
-        miss(load, answer, channels, open),
+        miss(load, answer, channels, open, residualBuf),
         width,
       );
-      let next = 0;
-      for (let j = 0; j < width; ++j) {
-        const c = open[j]!;
+      let next: number = 0;
+      for (let j: number = 0; j < width; ++j) {
+        const c: number = open[j]!;
         let moved: number = 0;
         let greatest: number = 0;
-        for (let k = c, p = j; k < answer.length; k += channels, p += width) {
-          moved = Math.max(moved, Math.abs(step[p]!));
-          answer[k]! += step[p]!;
-          greatest = Math.max(greatest, Math.abs(answer[k]!));
+        for (let k: number = c, p: number = j; k < answer.length; k += channels, p += width) {
+          const absStep: number = Math.abs(step[p]!);
+          if (absStep > moved) moved = absStep;
+          const updated: number = answer[k]! + step[p]!;
+          answer[k] = updated;
+          const absVal: number = Math.abs(updated);
+          if (absVal > greatest) greatest = absVal;
         }
         if (moved <= NEAR * greatest) continue;
-        if (!(moved <= last[c]! / 2))
+        if (round >= MAX_ROUNDS || moved > last[c]! / 2)
           throw new RangeError(`The heat of a cover does not settle: a correction of ${moved} follows ${last[c]}`);
         last[c] = moved;
         open[next++] = c;
@@ -98,23 +105,28 @@ export function solveCoverHeat(
 
   /** What each row still lacks of its load. */
   function miss(
-    load: Float64Array, answer: Float64Array, channels: number, open: readonly number[],
+    load: Float64Array,
+    answer: Float64Array,
+    channels: number,
+    open: readonly number[],
+    scratch: Float64Array,
   ): Float64Array {
-    const width = open.length;
-    const out = new Float64Array(n * width);
-    for (let i = 0, k = 0; i < n; ++i)
-      for (let j = 0; j < width; ++j, ++k) {
-        const p = width === channels ? k : i * channels + open[j]!;
+    const width: number = open.length;
+    const out: Float64Array =
+      width === channels ? scratch : scratch.subarray(0, n * width);
+    for (let i: number = 0, k: number = 0; i < n; ++i)
+      for (let j: number = 0; j < width; ++j, ++k) {
+        const p: number = width === channels ? k : i * channels + open[j]!;
         out[k] = load[p]! - heats[i]! * answer[p]!;
       }
     for (let e: number = 0; e < ties.length; ++e) {
       const a: number = from[e]! * channels;
       const b: number = to[e]! * channels;
       const tie: number = ties[e]!;
-      const left = from[e]! * width;
-      const right = to[e]! * width;
-      for (let j = 0; j < width; ++j) {
-        const c = width === channels ? j : open[j]!;
+      const left: number = from[e]! * width;
+      const right: number = to[e]! * width;
+      for (let j: number = 0; j < width; ++j) {
+        const c: number = width === channels ? j : open[j]!;
         const flow: number = tie * (answer[a + c]! - answer[b + c]!);
         out[left + j]! += flow;
         out[right + j]! -= flow;
@@ -129,3 +141,6 @@ const BLOCK: number = 8;
 
 /** The share of the greatest answer that the last correction may move. */
 const NEAR: number = 1e-12;
+
+/** Maximum halving refinement rounds (log2(1 / 1e-12) ~ 40; 64 bounds all binary64 mantissas). */
+const MAX_ROUNDS: number = 64;

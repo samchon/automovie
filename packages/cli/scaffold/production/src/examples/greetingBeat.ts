@@ -1,12 +1,15 @@
 import {
+  AUTO_MOVIE_MOTION_UNSTATED,
   AutoMovieMotionAttention,
+  AutoMovieMotionFrame,
   AutoMovieMotionGesture,
 } from "@automovie/motions";
 
 import { adult, MAN, WOMAN } from "./adult";
-import { frame, moment } from "./frame";
-import { type IStaged, stage, START, UNSTATED } from "./stage";
-import { ahead, stands, walks } from "./walks";
+import { type IStaged, stage, START } from "./stage";
+import { stands, walks } from "./walks";
+
+const { moment, on } = AutoMovieMotionFrame;
 
 /**
  * A template-first greeting composing walk, attention, and gesture templates.
@@ -28,7 +31,7 @@ export function greetingBeat(): IStaged {
         id: "approaches",
         person: "ana",
         from: START,
-        places: ahead(1.2, 3),
+        places: [{ z: 0.4 }, { z: 0.8 }, { z: 1.2 }],
         seconds: 0.6,
         first: "left",
         arms: { swings: 0.25 },
@@ -37,7 +40,7 @@ export function greetingBeat(): IStaged {
         id: "notices",
         body: "ben",
         from: moment("approaches/land1"),
-        toward: frame("ana", "head"),
+        toward: on("ana", "head"),
         arrives: 0.25,
         follows: 0.2,
         lasts: null,
@@ -65,7 +68,7 @@ export function greetingBeat(): IStaged {
         ],
         aims: [],
         returns: [],
-        stance: UNSTATED,
+        stance: AUTO_MOVIE_MOTION_UNSTATED,
       }),
     ],
     end: moment("nods/end", 0.3),

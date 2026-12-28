@@ -67,9 +67,18 @@ export function layPoints(
   );
   const same = (a: readonly number[], b: readonly number[]): boolean => apart(a, b) <=
     ROUNDING * extent;
+  /** Whether a point states its place, its rest and its velocity as an earlier one does, or not at all. */
+  const repeats = (point: number, earlier: number): boolean => {
+    const { corner = false, velocity } = points[point]!;
+    const first: IAutoMovieStagingCoursePoints.IPoint = points[earlier]!;
+    if (!same(places[point]!, places[earlier]!) || (corner && !first.corner)) return false;
+    if (!velocity) return true;
+    return first.velocity !== undefined &&
+      apart(list(velocity), list(first.velocity)) <= ROUNDING * size(list(first.velocity));
+  };
   // With no distance and no clock the whole way is one stand, with one finding.
   const order: number[] = seconds
-    ? [...orderPoints(seconds, skipped, findings)]
+    ? [...orderPoints(seconds, repeats, skipped, findings)]
     : extent === 0
       ? []
       : points.map((_, index) => index);

@@ -26,7 +26,7 @@ export function resolveFilmOcclusionMaterial(
   const mask: THREE.MeshStandardMaterial | undefined =
     source.alphaTest > 0 ? source as THREE.MeshStandardMaterial : undefined;
   if (deformations.length === 0 && mask === undefined) return stage.normal;
-  let key: string = identifyVertexDeformations(deformations);
+  let key: string = identifyVertexDeformations(deformations, stage.deformationIds);
   let slots: Map<THREE.Material, THREE.MeshNormalMaterial> | undefined;
   if (mask !== undefined) {
     key +=

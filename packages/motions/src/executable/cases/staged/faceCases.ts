@@ -36,6 +36,7 @@ import { handAt } from "./handAt";
 import { handCase } from "./handCase";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
+import { partModel } from "./partModel";
 import { phoneGrip } from "./phoneGrip";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
@@ -111,18 +112,17 @@ const WRIST: handAt.IPlace = { ...limbs.reach(0.07, 0.02, 0.47), fingers: { x: -
 
 /** A brush and a tissue. */
 function helds(): readonly IStagedCase[] {
-  const { create, REFERENCE } = AutoMovieArchetypeMakeupItem;
   const lips = (x: number, arrives: number) => propAct.comes(facing(onPart("brush", "tip")), shifted(onPart("a", "mouth"), { x }), arrives, tilted(70));
   return [
     companyCase("face-lip-brush", {
-      seconds: 2.5, things: () => [inHand.loose(create({ location: here(), id: "brush", kind: "makeupBrush", ...REFERENCE.makeupBrush }))],
+      seconds: 2.5, things: () => [inHand.loose(partModel("brush", AutoMovieArchetypeMakeupItem.part({ kind: "makeupBrush" })))],
       does: () => [
         inHand.pinched("brush", { site: "grip", fingers: AXES.ahead }), pinches(), propAct.passes("paints", BEGIN, [lips(0, COMES), lips(-0.03, 0.225), lips(0, 0.225), lips(0, STAYS)]), propAct.home(at("paints/end"), "right", BACK),
         seen.apart(onPart("brush", "tip"), "mouth", "paints/arrival0", { most: 0.01 }), seen.moved(onPart("brush", "tip"), "paints/arrival0", "paints/arrival1", { least: 0.02 }, AXES.left),
       ],
     }),
     companyCase("face-blow-nose-tissue", {
-      seconds: 2.1, things: () => [inHand.loose(AutoMovieArchetypeTissue.create({ location: here(), id: "tissue", length: 0.2, width: 0.2, thickness: 0.0004, mass: 0.0016 }))],
+      seconds: 2.1, things: () => [inHand.loose(partModel("tissue", AutoMovieArchetypeTissue.part({ length: 0.2, width: 0.2, thickness: 0.0004, kg: 0.0016 })))],
       does: () => [
         inHand.pinched("tissue", { site: "grip", out: AXES.down, fingers: AXES.ahead, before: { z: 0.05 } }), pinches(FINGERS.cupped),
         propAct.brings("blows", BEGIN, [propAct.comes(facing(onPart("tissue", "face")), onPart("a", "nose"), COMES, tilted(60))], STAYS), propAct.home(at("blows/end"), "right", BACK),
@@ -165,7 +165,7 @@ function watches(): readonly IStagedCase[] {
 }
 
 function phone(): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypePhone.create({ location: here(), id: "phone", model: "iphone16" }));
+  return inHand.loose(partModel("phone", AutoMovieArchetypePhone.part({ model: "iphone16" })));
 }
 
 /** A place on the display, metres up from its middle and over the glass. */
@@ -258,7 +258,7 @@ function films(): readonly IStagedCase[] {
 /** The camera at the eye with the left hand under it, and the index on its button. */
 function photographs(): IStagedCase {
   return companyCase("face-photograph", {
-    seconds: 3, things: () => [inHand.loose(AutoMovieArchetypeCamera.create({ location: here(), id: "camera", model: "grIII" }))],
+    seconds: 3, things: () => [inHand.loose(partModel("camera", AutoMovieArchetypeCamera.part({ model: "grIII" })))],
     does: () => [
       inHand.pinched("camera", { site: "grip", fingers: AXES.ahead, before: { y: 0.02, z: 0.03 } }), pinches({ Thumb: [15, 20, 20], Middle: [30, 60, 30], Ring: [30, 60, 30], Little: [30, 60, 30] }),
       propAct.shapes("cups", BEGIN, "left", FINGERS.cupped, 0.7, at("photographs/leaves")),
@@ -295,7 +295,7 @@ function fans(): IStagedCase {
   const before = (ahead: number, arrives: number) => propAct.comes(facing(onPart("fan", "face")), shifted(onPart("a", "nose"), { y: ahead, z: -0.04 }), arrives, tilted(15));
   const passes = Array.from({ length: 5 }).flatMap(() => [before(0.3, 0.2), before(0.2, 0.2)]);
   return companyCase("face-fan-held", {
-    seconds: 4.1, things: () => [inHand.loose(AutoMovieArchetypeHandFan.create({ location: here(), id: "fan", kind: "paddle", ...AutoMovieArchetypeHandFan.REFERENCE.paddle }))],
+    seconds: 4.1, things: () => [inHand.loose(partModel("fan", AutoMovieArchetypeHandFan.part({ kind: "paddle" })))],
     does: () => [
       inHand.round("right", "fan", "grip", 0.008), pinches(FINGERS.gripped), propAct.passes("fans", BEGIN, [before(0.2, 0.6), ...passes, before(0.2, 0.3)]), propAct.home(at("fans/end"), "right", 0.6),
       seen.apart(onPart("fan", "face"), "nose", ["fans/arrival0", "fans/end"], { least: limbs.metre(0.12), most: limbs.metre(0.36) }), seen.past(onPart("fan", "grip"), onPart("fan", "face"), AXES.up, ["fans/arrival0", "fans/end"], { most: -0.1 }),
@@ -316,10 +316,10 @@ function shield(thing: IAutoMovieFrameReference, from: IAutoMovieInstantReferenc
 
 /** A match is drawn over the strip of a box, burns before the mouth and is shaken out. */
 function matches(): readonly IStagedCase[] {
-  const { create, REFERENCE: { matchbox, matchStick } } = AutoMovieArchetypeTabletopSocialProps;
+  const { part } = AutoMovieArchetypeTabletopSocialProps;
   const [head, strip] = [onPart("match", "head"), onPart("box", "strikeStrip")];
   return ([false, true] as const).map((windy) => companyCase(windy ? "face-strike-match-shielded" : "face-strike-match", {
-    seconds: 4.8, things: () => [inHand.loose(create({ location: here(), id: "match", kind: "matchStick", ...matchStick })), inHand.loose(create({ location: here(), id: "box", kind: "matchbox", ...matchbox }))],
+    seconds: 4.8, things: () => [inHand.loose(partModel("match", part({ kind: "matchStick" }))), inHand.loose(partModel("box", part({ kind: "matchbox" })))],
     does: () => [
       // The stick goes on ahead of the fingers.
       inHand.pinched("match", { site: "grip", fingers: AXES.left }), pinches(), inHand.pinched("box", { side: "left", site: "sleeve", out: AXES.down, fingers: AXES.right }), pinches(FINGERS.cupped, "left"),
@@ -349,7 +349,7 @@ function lighters(): readonly IStagedCase[] {
   });
   const flame: IAutoMovieFrameReference = onPart("lighter", "flame");
   const burns = (name: string, burn: number, shields: boolean): IStagedCase => companyCase(name, {
-    seconds: 2.9 + burn, things: () => [inHand.loose(AutoMovieArchetypeLighter.create({ location: here(), id: "lighter", model: "J26" }), [{ of: "wheel", value: 60 }, { of: "valve", value: 0 }])],
+    seconds: 2.9 + burn, things: () => [inHand.loose(partModel("lighter", AutoMovieArchetypeLighter.part({ model: "J26" })), [{ of: "wheel", value: 60 }, { of: "valve", value: 0 }])],
     does: () => [
       inHand.pinched("lighter", { site: "grip", fingers: AXES.ahead, before: { y: 0.02, z: 0.04 } }), pinches({ Index: [55, 70, 40], Middle: [60, 80, 45], Ring: [65, 80, 45], Little: [65, 80, 45] }),
       AutoMovieMotionFace.present({
@@ -364,7 +364,7 @@ function lighters(): readonly IStagedCase[] {
 
 /** Between the pads before the lips, and between them. */
 function smokes(): readonly IStagedCase[] {
-  const cigarette = () => inHand.loose(AutoMovieArchetypeCigarette.create({ location: here(), id: "cigarette", length: 0.084, diameter: 0.0079, filter: 0.025, mass: 0.0009 }, 1));
+  const cigarette = () => inHand.loose(partModel("cigarette", AutoMovieArchetypeCigarette.part({ length: 0.084, diameter: 0.0079, filter: 0.025, kg: 0.0009 })));
   const holds = () => [inHand.pinched("cigarette", { site: "grip", out: AXES.ahead, fingers: AXES.up }), propAct.shapes("pinches", STAGE_START, "right", { Thumb: FINGERS.pinched.Thumb, Middle: FINGERS.pinched.Middle, Ring: FINGERS.pinched.Ring, Little: FINGERS.pinched.Little }, 0.2, null)];
   const lips = (arrives: number) => propAct.comes(facing(onPart("cigarette", "mouth")), onPart("a", "mouth"), arrives, tilted(40));
   const draws = playRows.once("draws", 0.8, DRAWS, [0.2, 1.8, 0.2]);
@@ -384,7 +384,7 @@ function smokes(): readonly IStagedCase[] {
       ],
     }),
     companyCase("face-tap-ash", {
-      seconds: 2.9, tables: [table], things: () => [cigarette(), placeModel({ declaration: AutoMovieArchetypeAshtray.create({ location: here(), id: "tray", model: "harris" }), at: tray })],
+      seconds: 2.9, tables: [table], things: () => [cigarette(), placeModel({ declaration: partModel("tray", AutoMovieArchetypeAshtray.part({ model: "harris" })), at: tray })],
       does: () => [
         ...holds(),
         propAct.brings("comes over", BEGIN, [propAct.comes(onPart("cigarette", "flame"), shifted(onPart("tray", "inside"), { y: 0.04 }, turnedBy("x", 135)), 0.6, tilted(25))], 0.75), propAct.home(at("comes over/end"), "right", 0.6),

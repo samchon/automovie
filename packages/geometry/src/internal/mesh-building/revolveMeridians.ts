@@ -4,10 +4,11 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
-import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
-import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
+import { writeSineCosine } from "../binary64/binary64Operations/writeSineCosine";
 import { meshOf } from "./meshOf";
+
+const SIN_COS: Float64Array = new Float64Array(2);
 
 /**
  * Keep a full meridian per sector, including the last UV seam and all pole
@@ -17,64 +18,82 @@ import { meshOf } from "./meshOf";
 export function revolveMeridians(
   props: IAutoMovieRevolveProfile.IProps,
 ): IAutoMovieMesh {
-  if (props.profile.length < 2)
+  const profile: readonly IAutoMovieVector2[] = props.profile;
+  const count: number = profile.length;
+  const segments: number = props.segments;
+  if (count < 2)
     throw new Error("revolve profile needs at least two points");
-  if (!Number.isSafeInteger(props.segments) || props.segments < 3)
+  if (!Number.isSafeInteger(segments) || segments < 3)
     throw new Error("revolve segments must be a safe integer >= 3");
-  if (3 * (props.segments + 1) * props.profile.length > 0xffff_ffff ||
-      6 * props.segments * (props.profile.length - 1) > 0xffff_ffff)
+  const vertexCount: number = (segments + 1) * count;
+  const indexCount: number = 6 * segments * (count - 1);
+  if (3 * vertexCount > 0xffff_ffff || indexCount > 0xffff_ffff)
     throw new Error("revolve meridians exceed packed mesh capacity");
-  props.profile.forEach(
-    (point: IAutoMovieVector2, index: number): void => {
-      if (point.x < 0)
-        throw new Error(`revolve profile[${index}] radius must be >= 0`);
-      // Own circumference multiplication can overflow binary64 on huge radii.
-      if (2 * Math.PI * point.x === Infinity)
-        throw new Error(`revolve profile[${index}] requires representable circumference`);
-    },
-  );
-  const meridian: number[] = [0];
-  for (let index: number = 1; index < props.profile.length; ++index)
-    meridian.push(
-      meridian[index - 1]! +
-        hypotBinary64(
-          props.profile[index]!.x - props.profile[index - 1]!.x,
-          props.profile[index]!.y - props.profile[index - 1]!.y,
-        ),
-    );
-  // Own cumulative meridian arc length can overflow binary64.
-  if (meridian[meridian.length - 1] === Infinity)
-    throw new Error("revolve meridian length must be representable");
-  const positions: number[] = [];
-  const uvs: number[] = [];
-  for (let segment: number = 0; segment <= props.segments; ++segment) {
-    const angle: number = (segment / props.segments) * Math.PI * 2;
-    const cosine: number = cosBinary64(angle);
-    const sine: number = sinBinary64(angle);
-    const chartAngle: number = Math.PI * 2 - angle;
-    props.profile.forEach((point: IAutoMovieVector2, index: number): void => {
-      positions.push(point.x * cosine, point.y, point.x * sine);
-      uvs.push(chartAngle * point.x, meridian[index]!);
-    });
+  const px: Float64Array = new Float64Array(count);
+  const py: Float64Array = new Float64Array(count);
+  for (let index: number = 0; index < count; ++index) {
+    const point: IAutoMovieVector2 = profile[index]!;
+    const x: number = point.x;
+    if (x < 0)
+      throw new Error(`revolve profile[${index}] radius must be >= 0`);
+    // Own circumference multiplication can overflow binary64 on huge radii.
+    if (2 * Math.PI * x === Infinity)
+      throw new Error(`revolve profile[${index}] requires representable circumference`);
+    px[index] = x;
+    py[index] = point.y;
   }
-  const count: number = props.profile.length;
-  const indices: number[] = [];
-  for (let segment: number = 0; segment < props.segments; ++segment)
+  const meridian: Float64Array = new Float64Array(count);
+  for (let index: number = 1; index < count; ++index)
+    meridian[index] =
+      meridian[index - 1]! +
+      hypotBinary64(px[index]! - px[index - 1]!, py[index]! - py[index - 1]!);
+  // Own cumulative meridian arc length can overflow binary64.
+  if (meridian[count - 1] === Infinity)
+    throw new Error("revolve meridian length must be representable");
+  const positions: number[] = new Array<number>(3 * vertexCount);
+  const uvs: number[] = new Array<number>(2 * vertexCount);
+  let posWrite: number = 0;
+  let uvWrite: number = 0;
+  const twoPi: number = Math.PI * 2;
+  for (let segment: number = 0; segment <= segments; ++segment) {
+    const angle: number = (segment / segments) * twoPi;
+    writeSineCosine(angle, SIN_COS, 0);
+    const sine: number = SIN_COS[0]!;
+    const cosine: number = SIN_COS[1]!;
+    const chartAngle: number = twoPi - angle;
+    for (let index: number = 0; index < count; ++index) {
+      const r: number = px[index]!;
+      positions[posWrite++] = r * cosine;
+      positions[posWrite++] = py[index]!;
+      positions[posWrite++] = r * sine;
+      uvs[uvWrite++] = chartAngle * r;
+      uvs[uvWrite++] = meridian[index]!;
+    }
+  }
+  const indices: number[] = new Array<number>(indexCount);
+  let idxWrite: number = 0;
+  for (let segment: number = 0; segment < segments; ++segment)
     for (let point: number = 0; point + 1 < count; ++point) {
       const current: number = segment * count + point;
       const next: number = current + count;
-      indices.push(current, current + 1, next);
-      indices.push(current + 1, next + 1, next);
+      indices[idxWrite++] = current;
+      indices[idxWrite++] = current + 1;
+      indices[idxWrite++] = next;
+      indices[idxWrite++] = current + 1;
+      indices[idxWrite++] = next + 1;
+      indices[idxWrite++] = next;
     }
-  const normalGroups: number[][] = props.profile.map(
-    (point: IAutoMovieVector2, index: number): number[] =>
-      point.x === 0
-        ? Array.from(
-            { length: props.segments + 1 },
-            (_: unknown, segment: number): number => segment * count + index,
-          )
-        : [index, props.segments * count + index],
-  );
+  const normalGroups: number[][] = new Array<number[]>(count);
+  for (let index: number = 0; index < count; ++index) {
+    if (px[index] === 0) {
+      const group: number[] = new Array<number>(segments + 1);
+      for (let segment: number = 0; segment <= segments; ++segment)
+        group[segment] = segment * count + index;
+      normalGroups[index] = group;
+    } else {
+      normalGroups[index] = [index, segments * count + index];
+    }
+  }
   const mesh: IAutoMovieMesh = meshOf(positions, indices, uvs, normalGroups);
   // Own normal computation can overflow binary64 on extreme coordinates.
   if (mesh.normals!.some((n: number): boolean => Math.abs(n) === Infinity))

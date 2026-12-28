@@ -10,7 +10,6 @@ import { describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "./AutoMovieCompiler";
 import { finding } from "./internal/diagnostics/finding";
-import { roundIdentity } from "./internal/diagnostics/roundIdentity";
 import { createDatabase } from "./internal/records/createDatabase";
 import { box } from "./internal/test/box";
 import { createBarrierStaging } from "./internal/test/createBarrierStaging";
@@ -278,7 +277,7 @@ describe("AutoMovieCompiler static facades", (): void => {
         ),
       );
 
-      // An unrelated undecided warning must NOT suppress exhausted rounds; deduplication is 1-to-1 by roundIdentity.
+      // An unrelated undecided warning must NOT suppress exhausted rounds; deduplication is 1-to-1 by the structured witness.
       const roundA = {
         work: "meeting" as const,
         bodies: ["barrier"],
@@ -329,10 +328,12 @@ describe("AutoMovieCompiler static facades", (): void => {
           [],
           roundA.rounds,
           "All meeting rounds settled",
-          `roundA stopped [${roundIdentity(roundA)}].`,
+          "roundA stopped without a prose tag.",
           "Give more time.",
         ),
         severity: "warning" as const,
+        termination: "exhausted" as const,
+        witness: { task: 'round:meeting:["barrier"]', measured: 0.01, unit: "m", interval: { start: 0.2, end: 0.2 } },
       };
       const partial = {
         success: true as const,
@@ -369,7 +370,8 @@ describe("AutoMovieCompiler static facades", (): void => {
       ]);
       const last = pending[2]!.judged;
       assert.ok(last.type === "finding" && last.entry.kind === "undecided");
-      assert.ok(last.entry.reason.includes(`[${roundIdentity(roundB)}]`));
+      assert.equal(last.entry.termination, "exhausted");
+      assert.deepEqual(last.entry.witness, { task: 'round:meeting:["barrier"]', measured: 0.03, unit: "m", interval: { start: 0.8, end: 0.8 } });
 
       const { motion } = copy.batch[2].value;
       assert.deepEqual(motion.interval, { start: 0, end: 10 });
@@ -833,6 +835,50 @@ describe("AutoMovieCompiler session lifetime and identity isolation", (): void =
     } finally {
       edited.close();
       fresh.close();
+    }
+  });
+
+  test("statelessFilm and statelessMotion expose pure operations without opening a session", (): void => {
+    const film = AutoMovieCompiler.statelessFilm();
+    const motion = AutoMovieCompiler.statelessMotion();
+    assert.ok(Object.isFrozen(motion));
+    assert.ok(Object.isFrozen(motion.audit.inspection));
+    assert.equal(typeof motion.audit.inspection.continuity, "function");
+    assert.equal(typeof film.clock.rate, "function");
+    assert.equal(typeof film.crop, "function");
+    assert.equal(typeof film.pinhole, "function");
+    assert.equal(typeof film.keypoints, "function");
+    assert.equal(typeof film.occlusion, "function");
+    assert.equal(typeof film.boundary, "function");
+    assert.equal(typeof film.lighting, "function");
+    assert.equal(typeof film.buildup, "function");
+    assert.equal(typeof film.attention, "function");
+    assert.equal(typeof film.playback, "function");
+    assert.equal(typeof film.audioStarts, "function");
+    assert.equal(typeof film.sound, "function");
+    assert.equal(typeof film.schedule, "function");
+    assert.equal(typeof film.events, "function");
+
+    const compiler = new AutoMovieCompiler({ capacity: 0 });
+    try {
+      const rate = film.clock.rate(24);
+      const compilerRate = compiler.film.clock.rate(24);
+      assert.ok(rate.success && compilerRate.success);
+      assert.deepEqual(rate.value, compilerRate.value);
+      assert.deepEqual(
+        film.clock.frameCount(2, rate.value),
+        compiler.film.clock.frameCount(2, compilerRate.value),
+      );
+      assert.deepEqual(
+        Object.keys(motion.physics).sort(),
+        Object.keys(compiler.motion.physics).sort(),
+      );
+      assert.deepEqual(
+        Object.keys(motion.audit.inspection).sort(),
+        Object.keys(compiler.motion.audit.inspection).sort(),
+      );
+    } finally {
+      compiler.close();
     }
   });
 });

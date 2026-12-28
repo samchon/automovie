@@ -3,9 +3,12 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelLine,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareBattleRopePart } from "../../internal/gym-parts/declareBattleRopePart";
 import { BATTLE_ROPE_UNITS } from "../../internal/strength-equipment/BATTLE_ROPE_UNITS";
 import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
 import { STRENGTH_DRESSES } from "../../internal/strength-equipment/STRENGTH_DRESSES";
@@ -144,4 +147,27 @@ export namespace AutoMovieArchetypeBattleRope {
     hand: 0.19,
     handleDiameter: 0.042,
   } as const;
+
+  /** A battle rope as one part, metres and kilograms. */
+  export interface IPartParams {
+    readonly length?: PartMeasure;
+    readonly diameter?: PartMeasure;
+    readonly massKg?: PartMeasure;
+    readonly height?: PartMeasure;
+    readonly post?: PartMeasure;
+    readonly spread?: PartMeasure;
+    readonly slack?: PartMeasure;
+    readonly hand?: PartMeasure;
+    readonly handleDiameter?: PartMeasure;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a battle rope as one part with its anchor at the origin and two handles toward `-Z`.
+   *
+   * Exposes `anchor`, `leftGrip`, `rightGrip`, and swivel/draw joints for each half.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareBattleRopePart(params);
+  }
 }

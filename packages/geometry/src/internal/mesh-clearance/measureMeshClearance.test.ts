@@ -167,6 +167,46 @@ describe("measureMeshClearance", () => {
     );
   });
 
+  test("refuses projected area and clipping terms whose equal infinities cancel to NaN", () => {
+    const unitFront: IAutoMovieMesh = mesh([
+      [0, 0, 1],
+      [1, 1, 1],
+      [1, 2, 1],
+    ]);
+    const unitBack: IAutoMovieMesh = mesh([
+      [0, 0, 0],
+      [1, 1, 0],
+      [1, 2, 0],
+    ]);
+    reads("unit control", measureMeshClearance(unitFront, unitBack, "z"), [1]);
+
+    // (1e200)*(2e200) - (1e200)*(1e200) evaluates Infinity - Infinity = NaN.
+    const hugeFront: IAutoMovieMesh = mesh([
+      [0, 0, 1],
+      [1e200, 1e200, 1],
+      [1e200, 2e200, 1],
+    ]);
+    const hugeBack: IAutoMovieMesh = mesh([
+      [0, 0, 0],
+      [1e200, 1e200, 0],
+      [1e200, 2e200, 0],
+    ]);
+    assert.throws(() => measureMeshClearance(hugeFront, hugeBack, "z"), /projected area/);
+
+    // Finite projected areas (1e200 and 1e300), but clipping computes 1e150*1e200 - 1e150*1e200 = NaN.
+    const clipFront: IAutoMovieMesh = mesh([
+      [0, 0, 1],
+      [1e200, 1e200, 1],
+      [0, 1, 1],
+    ]);
+    const clipBack: IAutoMovieMesh = mesh([
+      [0, 0, 0],
+      [1e150, 1e150, 0],
+      [0, 1e150, 0],
+    ]);
+    assert.throws(() => measureMeshClearance(clipFront, clipBack, "z"), /clipping/);
+  });
+
   test("measures clearance across overlapping 20x20 triangulated sheets", () => {
     function sheet(cols: number, rows: number, z: number, shift: number): IAutoMovieMesh {
       const positions: number[] = [];

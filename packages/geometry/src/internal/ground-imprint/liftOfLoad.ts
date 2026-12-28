@@ -15,8 +15,8 @@ export function liftOfLoad(
   carried: number,
 ): number {
   const order: { touch: number; depth: number }[] = spots
-    .map(({ column, lower }: IImprintSpot) => ({
-      touch: column.height - lower,
+    .map(({ column, lower, touch }: IImprintSpot) => ({
+      touch: touch ?? column.height - lower,
       depth: column.free - lower,
     }))
     .sort((a, b): number => b.touch - a.touch);

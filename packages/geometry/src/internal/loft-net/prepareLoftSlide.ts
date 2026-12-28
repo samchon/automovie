@@ -33,6 +33,8 @@ export function prepareLoftSlide(stand: ILoftStand): {
     turn: number,
     to: ILoftPlace,
   ) => readonly [length: number, share: number];
+  /** The same from one place to many others, with what depends on the place read once. */
+  readonly from: (along: number, turn: number) => (to: ILoftPlace) => readonly [length: number, share: number];
   /** Directions along and round at a place, each with a length of one. */
   readonly ways: (
     along: number,
@@ -82,6 +84,14 @@ export function prepareLoftSlide(stand: ILoftStand): {
       turn + share,
     );
   };
+  const from = (along: number, turn: number): (to: ILoftPlace) => readonly [number, number] => {
+    const start: number = lengthOf(along);
+    return ({ station, turn: to }) => {
+      const length: number = readLoftTable(stations, lengths, wrap(station, solid.period)) - start;
+      const share: number = to - turn;
+      return [solid.period ? length - whole * Math.round(length / whole) : length, share - Math.round(share)];
+    };
+  };
   const step: number = NEAR * solid.detail;
   const chords = (along: number, turn: number, share: number): readonly [Vector, Vector] => {
     const minus = (
@@ -115,12 +125,13 @@ export function prepareLoftSlide(stand: ILoftStand): {
       return [per(axis, span), per(round, 2 * share)];
     },
     hand: inner([b * z - c * y, c * x - a * z, a * y - b * x], placeOnStand(stand, middle, 0).normal) < 0 ? -1 : 1,
-    range: (along) => (solid.period ? [-Infinity, Infinity] : [-lengthOf(along), whole - lengthOf(along)]),
-    between: (along, turn, { station, turn: to }) => {
-      const length: number = readLoftTable(stations, lengths, wrap(station, solid.period)) - lengthOf(along);
-      const share: number = to - turn;
-      return [solid.period ? length - whole * Math.round(length / whole) : length, share - Math.round(share)];
+    range: (along) => {
+      if (solid.period) return [-Infinity, Infinity];
+      const length: number = lengthOf(along);
+      return [-length, whole - length];
     },
+    from,
+    between: (along, turn, to) => from(along, turn)(to),
     split: ({ station, turn }, way) => {
       const [ahead, round] = waysAt(rescaleLoftStation(solid, station, false), turn);
       // The way is a sum of both, which need not cross squarely.

@@ -350,6 +350,39 @@ describe("warmPose", (): void => {
     // A chain that is bent already has told its side.
     for (const value of [-30, 30])
       assert.ok(Math.abs(foldFrom(-110, 110, value)! - Math.sign(value) * bend) <= 1e-6, `${value}`);
+    // A bend of four degrees takes 0.6 mm from its length of a metre, which is within the tolerance.
+    for (const value of [-4, -1, 1, 4])
+      assert.ok(Math.abs(foldFrom(-110, 110, value)! - Math.sign(value) * bend) <= 1e-6, `${value}`);
+  });
+
+  test("a stretched leg folds below a place beside its plane only where its first joint swings there", (): void => {
+    const turn = (id: string, direction: { x: number; y: number; z: number }) =>
+      ({ id, motion: "turn" as const, direction, range: { least: -120, most: 120 }, rest: 0 });
+    const across = turn("across", { x: 1, y: 0, z: 0 });
+    const aside = turn("aside", { x: 0, y: 0, z: 1 });
+    const about = turn("about", { x: 0, y: 1, z: 0 });
+    for (const [axes, folds] of [[[across, aside], true], [[across], false], [[across, about], false]] as const) {
+      const stated = stateBodies({
+        bodies: [{
+          rig: drawChain("leg", [
+            { length: 0.5, motion: { type: "axes", axes: [...axes] } },
+            { length: 0.5, freedom: { range: { least: 0, most: 150 } } },
+            { length: 0.1, motion: { type: "axes", axes: [across, aside] } },
+          ]),
+          fixed: true,
+        }],
+        statements: [wishFrame({ id: "aside", of: { type: "body", body: "leg", frame: "tip" }, hold: { x: 0.3, y: 0.95, z: 0 } })],
+      });
+      const problem: IPoseProblem = stateProblem(askPose(stated));
+      const warmed = warmPose(problem, beginPose(problem));
+      if (!folds) assert.equal(warmed, null);
+      else {
+        // The ankle goes to 0.3 m aside and 0.85 m up, which is as far as two bars of half a metre with this bend reach.
+        const bend: number = 2 * AutoMovieGeometryMath.acos(Math.hypot(0.3, 0.85)) * 180 / Math.PI;
+        assert.ok(warmed);
+        assert.ok(Math.abs(warmed.bodies[0]!.values[axes.length]! - bend) <= 1e-6, warmed.bodies[0]!.values.join());
+      }
+    }
   });
 
   test("keeps rejecting planar non-ball chains with a movable distal hinge", (): void => {

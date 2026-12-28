@@ -17,8 +17,9 @@ import { moveRoutePose } from "./moveRoutePose";
  * after, so no crack, ridge or bend on a contact's way is passed over. In between
  * it is read at places half a spacing apart, or half a gap where that is less.
  * Between two readings the body is clear when the distances at both ends exceed
- * the asked one by more than it moves in between. Where they do not, the interval
- * is halved until it is 1/64 of a spacing, and then both ends decide.
+ * the asked one by more than it moves in between. Where they do not, the middle of
+ * the way that neither proves is read, until 1/64 of a spacing is left unproven, and
+ * then both ends decide.
  *
  * Between two borders the ground is even, a plane or a piece of a height field,
  * whose steepest places lie at its borders. The relief of a graded ground alone
@@ -187,14 +188,34 @@ export function prepareRouteLegs(
       return true;
     }
 
+    /**
+     * Prove the way between two readings. Each reading proves the way on both sides of it that is
+     * as long as its spare room, so the next one is taken in the middle of what lies between them.
+     */
     function clear(a: IMark, b: IMark): boolean {
-      const moved: number = movedBetween(a.stand, b.stand, b.share - a.share);
-      if (a.room + b.room - 2 * clearance >= moved || moved <= FINEST * spacing)
-        return true;
-      // A step of the ground is no longer way to halve.
-      if (travel * (b.share - a.share) <= FINEST * spacing) return true;
-      const middle: IMark | null = step(a, (a.share + b.share) / 2);
-      return middle !== null && clear(a, middle) && clear(middle, b);
+      const ahead: IMark[] = [b];
+      let from: IMark = a;
+      for (let to: IMark | undefined = b; to !== undefined; to = ahead.at(-1)) {
+        const moved: number = movedBetween(from.stand, to.stand, to.share - from.share);
+        const [behind, before]: readonly [number, number] = [
+          Math.max(0, from.room - clearance),
+          Math.max(0, to.room - clearance),
+        ];
+        // What two readings leave open lets a solid in by half of it at most. A step of the
+        // ground is no longer way to divide.
+        if (moved - behind - before <= FINEST * spacing || travel * (to.share - from.share) <= FINEST * spacing) {
+          from = to;
+          ahead.pop();
+          continue;
+        }
+        const middle: IMark | null = step(
+          from,
+          from.share + (to.share - from.share) * (0.5 + (behind - before) / (2 * moved)),
+        );
+        if (middle === null) return false;
+        ahead.push(middle);
+      }
+      return true;
     }
   };
 }

@@ -34,3 +34,47 @@ test("two slots share a label exactly when each requires the other", (): void =>
       );
   }
 });
+
+test("avoids Object.keys string allocations on dense graphs while preserving sparse graph support (NM24.7)", (): void => {
+  const count: number = 200;
+  let ownKeyCalls: number = 0;
+  const wrap = <T extends object>(target: T): T =>
+    new Proxy(target, {
+      ownKeys(t) {
+        ownKeyCalls += 1;
+        return Reflect.ownKeys(t);
+      },
+    });
+  const inputsRaw: number[][] = Array.from(
+    { length: count },
+    (_: unknown, i: number): number[] =>
+      wrap(i % 2 === 0 ? [i + 1] : [i - 1]),
+  );
+  const consumers: number[][] = Array.from(
+    { length: count },
+    (_: unknown, i: number): number[] => (i % 2 === 0 ? [i + 1] : [i - 1]),
+  );
+  const labels = labelDependencyCycles(wrap(inputsRaw), consumers);
+  assert.equal(labels.size, count);
+  for (let i: number = 0; i < count; ++i)
+    assert.equal(labels.get(i), i - (i % 2));
+  assert.equal(
+    ownKeyCalls,
+    0,
+    `expected 0 ownKeys calls on dense graph, got ${ownKeyCalls}`,
+  );
+
+  // Sparse graph with large gap still isolates separate cycles.
+  const sparseInputs: number[][] = new Array<number[]>(100_000_000);
+  sparseInputs[0] = [2];
+  sparseInputs[2] = [0];
+  sparseInputs[99_999_999] = [99_999_999];
+  const sparseConsumers: number[][] = new Array<number[]>(100_000_000);
+  sparseConsumers[0] = [2];
+  sparseConsumers[2] = [0];
+  sparseConsumers[99_999_999] = [99_999_999];
+  const sparseLabels = labelDependencyCycles(sparseInputs, sparseConsumers);
+  assert.equal(sparseLabels.get(0), 0);
+  assert.equal(sparseLabels.get(2), 0);
+  assert.equal(sparseLabels.get(99_999_999), 99_999_999);
+});

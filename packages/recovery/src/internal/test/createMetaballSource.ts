@@ -1,7 +1,7 @@
 import type {
   AutoMovieVector3Tuple as Point,
-  IAutoMovieRecoveryMetaball as Artifact,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryMetaball as Artifact } from "../contracts";
 
 /**
  * Independently tessellate an octahedral sphere or the star-shaped

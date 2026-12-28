@@ -15,9 +15,9 @@ export const CANDIDATE_COMMAND: IHostCommand = {
     "candidate rate <record>...",
   ],
   options: CANDIDATE_OPTIONS,
-  async run({ root, args }: IHostCommandContext): Promise<number> {
+  async run({ root, args, signal }: IHostCommandContext): Promise<number> {
     const { runCandidateCommand } = await import("./runCandidateCommand");
-    console.log(await runCandidateCommand({ root, args }));
+    console.log(await runCandidateCommand({ root, args, signal }));
     return 0;
   },
 };

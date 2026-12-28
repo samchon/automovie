@@ -3,8 +3,8 @@ import {
   MOTION_KEY_ZERO,
   addMotionKeyFractions as add,
   divideMotionKeyFractions as divide,
-  roundMotionKeyFraction as round,
-  scaleMotionKeyFraction as scale,
+  multiplyMotionKeyFractions as multiply,
+  sqrtMotionKeyFraction as sqrt,
   subtractMotionKeyFractions as subtract,
   toMotionKeyFraction as fraction,
   type IMotionKeyFraction,
@@ -38,9 +38,9 @@ export function relativeSpeed(
     const y: IMotionKeyFraction = durationB
       ? divide(subtract(fraction(endB!.position[key]), fraction(right!.position[key])), durationB) : MOTION_KEY_ZERO;
     const v: IMotionKeyFraction = subtract(x, y);
-    speed = add(speed, v.numerator < 0n ? scale(v, -1n) : v);
+    speed = add(speed, multiply(v, v));
   }
-  let bound: number = round(speed, 1);
+  let bound: number = sqrt(speed, 1);
   for (const [traveller, solid] of [[first, own], [second, other]] as const) {
     const turn: number = traveller.angularSpeed(time);
     if (turn === 0 || solid.reach === 0) continue;

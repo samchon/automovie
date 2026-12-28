@@ -1,6 +1,7 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -10,6 +11,8 @@ import { VESSEL_COLORS } from "../../../internal/container-geometry/VESSEL_COLOR
 import { VESSEL_MODELS } from "../../../internal/container-geometry/VESSEL_MODELS";
 import { VESSEL_UNITS } from "../../../internal/container-geometry/VESSEL_UNITS";
 import { createDishArchetype } from "../../../internal/container-geometry/createDishArchetype";
+import { declareAshtrayPart } from "../../../internal/household-parts/declareAshtrayPart";
+import type { IObjectPart } from "../../../internal/object-parts/IObjectPart";
 
 /** Constructs a notched glass ashtray with a supported inner floor. */
 export namespace AutoMovieArchetypeAshtray {
@@ -81,4 +84,49 @@ export namespace AutoMovieArchetypeAshtray {
   /** The recorded sizes and masses. */
   export const MODELS: Readonly<Record<Model, IVesselInputs.Figures>> =
     VESSEL_MODELS.ashtray;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Model, sizes, notches, matter and mass of an ashtray. */
+  export interface IPartParams {
+    /** The recorded ashtray that gives the sizes its author leaves out; `nachtmann` when absent. */
+    readonly model?: Model;
+
+    /** Outside diameter, metres. */
+    readonly diameter?: PartMeasure;
+
+    /** Height of the rim, metres. */
+    readonly height?: PartMeasure;
+
+    /** Thickness of the wall and the floor, metres; that of {@link BUILD} when absent. */
+    readonly wall?: PartMeasure;
+
+    /** How many notches cut the rim, how many degrees each takes and how deep it is by the wall's height. */
+    readonly notches?: Readonly<Partial<IVesselInputs.INotches>>;
+
+    /** What it is made of; glass when absent. */
+    readonly matter?: IObjectPart.Matter;
+
+    /**
+     * Mass, kilograms. Absent, a recorded ashtray has its own mass and any other one weighs
+     * by its glass.
+     */
+    readonly kg?: number;
+
+    /** Its color, as `#rrggbb`; that of its matter when absent. */
+    readonly color?: string;
+  }
+
+  /**
+   * Declare an ashtray standing on the origin.
+   *
+   * It has `rest`, `inside`, `mouth`, `edge`, `leftGrip`, `rightGrip` and `body`, its underside,
+   * and `rest-0` onward, the bottoms of the notches from `+X` toward `+Z`, `+X` outward.
+   *
+   * @param params What differs from the recorded ashtray.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareAshtrayPart(params, MODELS, BUILD);
+  }
 }

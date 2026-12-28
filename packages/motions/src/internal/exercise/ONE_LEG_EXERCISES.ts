@@ -62,7 +62,7 @@ function reverseLunge(p: IBody, y: number): IExerciseCourse {
   return {
     ...STANDING,
     rests: p.feet(),
-    set: p.set(p.turns(2), (side) => {
+    set: p.set(p.turns(2, p.pairs(1)), (side) => {
       const rear: AutoMovieBodySide = otherOf(side);
       return {
         positions: stepped(

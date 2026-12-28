@@ -9,19 +9,25 @@ import type {
   IAutoMoviePopulationDesign,
   IAutoMoviePopulationMembers,
   IAutoMoviePopulationPlacement,
+  IAutoMovieVector3,
   IAutoMovieWorldRoute,
+  IAutoMovieWorldSurface,
 } from "@automovie/interface";
 
 import { AutoMovieGeometryTransform } from "../../math/algebra/AutoMovieGeometryTransform";
 import { AutoMovieGeometryPopulationChunkSize } from "../../populationRuntime/AutoMovieGeometryPopulationChunkSize";
-import { AutoMovieGeometryPopulationFormation } from "../../populationRuntime/AutoMovieGeometryPopulationFormation";
 import { AutoMovieGeometryCanonicalJson } from "../../text/AutoMovieGeometryCanonicalJson";
 import { AutoMovieGeometryTextDigest } from "../../text/AutoMovieGeometryTextDigest";
+import type { IPopulationPreparedLayouts } from "../population-formation/IPopulationPreparedLayouts";
+import { prepareFormationPlacement } from "../population-formation/prepareFormationPlacement";
+import { preparePopulationFrame } from "../population-formation/preparePopulationFrame";
+import { prepareReadGroundHeight } from "../world-surface-height/prepareReadGroundHeight";
 import type { TellPopulation } from "./TellPopulation";
 import { admitPopulation } from "./admitPopulation";
 import { compiledPopulationRepresentation } from "./compiledPopulationRepresentation";
-import { groundPopulation } from "./groundPopulation";
+import { createCompiledSlotSummary } from "./createCompiledSlotSummary";
 import { preparePopulationSlot } from "./preparePopulationSlot";
+import { reachesFootprint } from "./reachesFootprint";
 import { summarizeCompiledSlotChunks } from "./summarizeCompiledSlotChunks";
 
 /**
@@ -33,10 +39,16 @@ export function materializeCompiledPopulation(
   tell?: TellPopulation,
 ): IAutoMovieCompiledPopulation {
   const routes: readonly IAutoMovieWorldRoute[] = props.world?.routes ?? [];
+  // Request-scoped prepared layout tables shared once across admission, grounding, chunks, and hero slots.
+  const prepared: IPopulationPreparedLayouts = {
+    scatters: new Map(),
+    grids: new Map(),
+  };
   const design: ReturnType<typeof admitPopulation> = admitPopulation(
     props.population,
     routes,
     tell,
+    prepared,
   );
   const models: ReadonlyMap<string, IAutoMovieModel> =
     props.models ?? new Map<string, IAutoMovieModel>();
@@ -70,6 +82,61 @@ export function materializeCompiledPopulation(
     ...(design.prototypes ?? []).map(compilePrototype),
   ];
 
+  // Evaluate each slot's ungrounded world position once using the scatter/grid tables prepared during admission.
+  const unclonedPlacement: IAutoMoviePopulationPlacement = {
+    id: design.id,
+    count: design.count,
+    layout: design.layout,
+    ...(design.blocks && { blocks: design.blocks }),
+    anchor: { x: design.anchor.x, y: design.anchor.y, z: design.anchor.z },
+    facingDeg: design.facingDeg,
+    ...(design.lean !== undefined && { lean: design.lean }),
+    seed: design.seed,
+    routes,
+    ground: [],
+  };
+  const ungroundedReader = prepareFormationPlacement(
+    unclonedPlacement,
+    preparePopulationFrame(unclonedPlacement).world,
+    prepared,
+  );
+  const slotPositions: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(
+    design.count,
+  );
+  const surfaces: readonly IAutoMovieWorldSurface[] =
+    props.world?.surfaces ?? [];
+  const needGroundFilter: boolean =
+    design.grounded === true && surfaces.length > 0;
+  const ungroundedSummary = needGroundFilter
+    ? createCompiledSlotSummary()
+    : null;
+  for (let slot: number = 0; slot < design.count; ++slot) {
+    const point: IAutoMovieVector3 = ungroundedReader(slot);
+    slotPositions[slot] = point;
+    ungroundedSummary?.add(point);
+  }
+  const groundSurfaces: IAutoMovieWorldSurface[] =
+    ungroundedSummary !== null
+      ? surfaces.filter(({ polygon }): boolean =>
+          reachesFootprint(polygon, ungroundedSummary.finish().bounds),
+        )
+      : [];
+  if (groundSurfaces.length > 0) {
+    const height = prepareReadGroundHeight(groundSurfaces);
+    const datum: number | null = height({
+      x: design.anchor.x,
+      z: design.anchor.z,
+    });
+    if (datum !== null) {
+      for (let slot: number = 0; slot < design.count; ++slot) {
+        const at: IAutoMovieVector3 = slotPositions[slot]!;
+        const here: number | null = height({ x: at.x, z: at.z });
+        if (here !== null)
+          slotPositions[slot] = { x: at.x, y: at.y + (here - datum), z: at.z };
+      }
+    }
+  }
+
   const placement: IAutoMoviePopulationPlacement &
     Pick<IAutoMovieCompiledPopulation, "routes"> = {
       id: design.id,
@@ -85,20 +152,19 @@ export function materializeCompiledPopulation(
   const members: IAutoMoviePopulationMembers &
     Pick<IAutoMovieCompiledPopulation, "routes" | "ground"> = {
       ...placement,
-      ground: design.grounded
-        ? structuredClone(
-            groundPopulation(placement, props.world?.surfaces ?? []),
-          )
-        : [],
+      ground:
+        groundSurfaces.length > 0 ? structuredClone(groundSurfaces) : [],
       variation: structuredClone(design.variation),
       prototypes,
     };
+  const readSlotPosition = (slot: number): IAutoMovieVector3 =>
+    slotPositions[slot]!;
   const { chunks, summary } = summarizeCompiledSlotChunks(
     design.count,
     AutoMovieGeometryPopulationChunkSize,
-    AutoMovieGeometryPopulationFormation.prepareFormationSlotPosition(members),
+    readSlotPosition,
   );
-  const read = preparePopulationSlot(members);
+  const read = preparePopulationSlot(members, readSlotPosition);
   const core: Omit<IAutoMovieCompiledPopulation, "digest"> = {
     version: 2,
     ...members,

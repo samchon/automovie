@@ -86,14 +86,34 @@ test("carries all measures of a law toward the prediction where no single one en
   const { measures: { body: { anatomy } }, findings } = settleHumanMeasures(
     given, [law], () => ({ body: { anatomy: { waistBreadth: 600, waistDepth: 600 } } }),
   );
-  // Four fifths of the way carry the breadth to 500 mm, and the depth past it.
-  assert.ok(Math.abs(anatomy.waistBreadth! - 500) < 1e-6);
-  assert.ok(Math.abs(anatomy.waistDepth! - 520) < 1e-6);
+  // Four fifths of the way carry the breadth to 500 mm, and the depth past it, within 0.01 mm skin tolerance.
+  assert.ok(anatomy.waistBreadth! >= 500 && anatomy.waistBreadth! <= 500 + 0.01, `${anatomy.waistBreadth}`);
+  assert.ok(anatomy.waistDepth! >= 520 && anatomy.waistDepth! <= 520 + 0.01, `${anatomy.waistDepth}`);
   assert.equal("highHipCircumference" in anatomy, false);
   assert.deepEqual(paths(findings), [
     "$.body.anatomy.waistBreadth", "$.body.anatomy.waistDepth", "$.body.anatomy.highHipCircumference",
   ]);
   assert.ok(findings[2]!.reason.endsWith("The person is drawn without this measure."));
+});
+
+test("multi-measure blend stops at 0.01 mm in at most 12 judge calls inside its bracket", (): void => {
+  type IBody = Pick<IAutoMovieHumanParameters, "body">;
+  const given: IBody = { body: { anatomy: { waistBreadth: 100, waistDepth: 200 } } };
+  const predicted: IBody = { body: { anatomy: { waistBreadth: 600, waistDepth: 600 } } };
+  let blendCalls: number = 0;
+  // Threshold lies at share = 0.02 (inside the first coarse step 1/32), so blend runs 1 coarse step + bisection.
+  const law: IHumanMeasureLaw<IBody> = {
+    fields: ["waistBreadth", "waistDepth"].map((key: string): string[] => ["body", "anatomy", key]),
+    judge: ({ body: { anatomy } }: IBody): string | null => {
+      if (anatomy.waistBreadth !== 100 && anatomy.waistDepth !== 200) ++blendCalls;
+      return anatomy.waistBreadth! >= 110 && anatomy.waistDepth! >= 208 ? null : "Both calipers must rise together";
+    },
+  };
+  const { measures: { body: { anatomy } } } = settleHumanMeasures(given, [law], () => predicted);
+  assert.ok(anatomy.waistBreadth! >= 110 && anatomy.waistBreadth! <= 110 + 0.01, `${anatomy.waistBreadth}`);
+  assert.ok(anatomy.waistDepth! >= 208 && anatomy.waistDepth! <= 208 + 0.01, `${anatomy.waistDepth}`);
+  // 1 coarse pass at 1/32 (15.625 mm) + 11 halvings to 0.01 mm = 12 judge calls (vs 29 at 1e-7 mm).
+  assert.ok(blendCalls <= 12, `${blendCalls} blend judge calls`);
 });
 
 test("leaves a contradiction that the predicted measures have as well", (): void => {

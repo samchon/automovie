@@ -6,6 +6,7 @@ import type {
   IAutoMovieStagingNumber,
   IAutoMovieStagingRotation,
   IAutoMovieStagingValue,
+  IAutoMovieStagingVector3,
   IAutoMovieStagingWindow,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -13,12 +14,14 @@ import type {
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { PlainStatement } from "./PlainStatement";
+import { filledReader } from "./filledReader";
 import { isSameUnkeyedDraw } from "./isSameUnkeyedDraw";
 import { mapStatement } from "./mapStatement";
 import { orientRotation } from "./orientRotation";
 import { readFrame } from "./readFrame";
 import { readMoment } from "./readMoment";
 import { readNumber } from "./readNumber";
+import { readVector } from "./readVector";
 
 /** Write a statement with plain numbers, each within its bounds, and refuse a field that nothing reads. */
 export function readNumbers(
@@ -26,6 +29,7 @@ export function readNumbers(
   entry: IReadingEntry,
 ): PlainStatement {
   const { report } = reading;
+  const read = filledReader(reading, entry);
   return mapStatement(
     entry.node,
     entry.segments,
@@ -50,15 +54,21 @@ export function readNumbers(
             field.bounds,
           );
         }
-        case "vector":
-          if (field.unit)
-            Reading.checkDirection(report, segments, value as IAutoMovieVector3);
-          return value;
+        case "vector": {
+          const vector: IAutoMovieVector3 = readVector(
+            value as IAutoMovieStagingVector3,
+            segments,
+            read,
+          );
+          if (field.unit) Reading.checkDirection(report, segments, vector);
+          return vector;
+        }
         case "rotation": {
           const rotation: IAutoMovieQuaternion = orientRotation(
             report,
             segments,
             value as IAutoMovieStagingRotation,
+            read,
           );
           Reading.checkRotation(report, segments, rotation);
           return rotation;
@@ -92,13 +102,17 @@ export function readNumbers(
             }),
           );
         case "moment":
-          return readMoment(value as IAutoMovieInstantReference);
+          return readMoment(value as IAutoMovieInstantReference, segments, read);
         case "window":
         case "interval": {
           const window = value as IAutoMovieStagingWindow;
           return window.type === "moment"
-            ? { ...window, at: readMoment(window.at) }
-            : { ...window, from: readMoment(window.from), to: window.to && readMoment(window.to) };
+            ? { ...window, at: readMoment(window.at, [...segments, "at"], read) }
+            : {
+                ...window,
+                from: readMoment(window.from, [...segments, "from"], read),
+                to: window.to && readMoment(window.to, [...segments, "to"], read),
+              };
         }
         case "body":
         case "bounds":

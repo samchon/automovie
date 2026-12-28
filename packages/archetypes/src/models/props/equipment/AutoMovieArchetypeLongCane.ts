@@ -3,8 +3,10 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import { declareLongCanePart } from "../../../internal/aid-parts/declareLongCanePart";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { LONG_CANE_BANDS } from "../../../internal/handheld-accessories/LONG_CANE_BANDS";
 import { LONG_CANE_COLORS } from "../../../internal/handheld-accessories/LONG_CANE_COLORS";
@@ -44,6 +46,31 @@ export namespace AutoMovieArchetypeLongCane {
       detail,
       LONG_CANE_DRESS,
     );
+  }
+
+  /**
+   * The cane as a composable part, at the sizes of {@link REFERENCE} where the author states no
+   * other.
+   *
+   * It stands as {@link create} stands it and has the same places. The reference mass holds
+   * for the reference sizes, and any other cane weighs by its matter unless `kg` states it.
+   * The bore of its grip is the shaft, so a grip thinner than the shaft has no solid.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareLongCanePart(params, REFERENCE);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from {@link REFERENCE}, metres. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** Wall of the shaft's tube; an estimate when absent. */
+    readonly tubeWall?: PartMeasure;
+
+    /** Mass of the whole cane, kilograms. */
+    readonly kg?: number;
   }
 
   /**

@@ -27,6 +27,7 @@ export function boundPartBend(
   moves: Float64Array,
   rates: Float64Array,
   scratch: Float64Array,
+  turnsCheck?: (link: number, part: IClearancePart, places: Float64Array) => boolean,
 ): number {
   const { link: outer, ball } = part;
   placePoint(first, 7 * outer, ball, 0, scratch);
@@ -55,7 +56,11 @@ export function boundPartBend(
     }
     if (turnSpeed > 0 || turnBend > 0) {
       const span: number = !turned && inner === 0 &&
-          (link === outer ? part.spins : turnsInItself(links, link, part, first, scratch))
+          (link === outer
+            ? part.spins
+            : turnsCheck !== undefined
+              ? turnsCheck(link, part, first)
+              : turnsInItself(links, link, part, first, scratch))
         ? 0
         : part.span;
       turned = true;

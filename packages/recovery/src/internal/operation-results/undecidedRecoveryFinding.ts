@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryError } from "../contracts";
 
 /** Record an undecided recovery stop with its measured residual, bound or budget ceiling. */
 export function undecidedRecoveryFinding(

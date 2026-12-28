@@ -574,6 +574,35 @@ test("interior margin crossing prunes sparse paces without changing dense ties o
   }
 });
 
+test("interior margin crossing asks exact numbers only next to the margin", (): void => {
+  const origin: IAutoMovieVector3 = at(0, 0, 0);
+  /** Swing a ball one metre from its axis by a quarter turn over a post, and count how often its radius is asked beyond its preparation. */
+  function swing(height: number, paces: number): readonly [IAutoMovieCompilerEnvironment.ITouch | null, number] {
+    let reads: number = 0;
+    const tip: IAutoMovieRigSolid = { ...base("tip", at(1, 0, 0)), kind: "sphere", get radius() { ++reads; return 0.125; } };
+    const arm: Traveller = goes("arm", [tip], ...Array.from({ length: paces + 1 }, (_, i): Stop =>
+      [i / paces, origin, Q.prepareAxisAngle(at(0, 0, 1))((90 * i) / paces)]));
+    prepareTraveller(arm, [], (fault) => { throw fault; });
+    const prepared: number = reads;
+    reads = 0;
+    // The post ends below the middle of the way of the ball, so the ball passes over it and moves on.
+    const reach: number = Math.SQRT1_2 * (1 - 0.125 - height);
+    const found = touch(arm, [goes("post", [box("head", at(0.25, 0.25, 0.25), at(reach - 0.25, reach - 0.25, 0))], [0, origin])]);
+    return [found, reads - prepared];
+  }
+  for (const paces of [1, 7, 61]) {
+    assert.deepEqual(swing(0.05, paces), [null, 0]);
+    // Steps by the speed alone need more than 4096 to pass this close, and leave the way unresolved.
+    assert.deepEqual(swing(MARGIN + 1e-8, paces), [null, 0]);
+    // Next to the margin the exact numbers decide.
+    for (const height of [MARGIN - 1e-8, -0.05]) {
+      const [hit, met] = swing(height, paces);
+      assert.ok(hit && hit.gap < MARGIN);
+      assert.ok(met > 0 && met <= 6, `${met} exact readings of a touch at ${height} m in ${paces} paces`);
+    }
+  }
+});
+
 test("interior margin crossing reads only the nearest leaf on either side of a prepared tree", (): void => {
   const origin = [MOTION_KEY_ZERO, MOTION_KEY_ZERO, MOTION_KEY_ZERO];
   const prepare = (shape: IAutoMovieRigSolid): ITraveller.ISolid =>
@@ -921,4 +950,19 @@ test("two bodies that overlap from the first second on touch there, by the depth
   const found = touch(goes("a", [ball("a", 1)], [2, at(0, 0, 0)], [3, at(9, 0, 0)]), [goes("b", [ball("b", 1)], [0, at(1.5, 0, 0)])]);
   assert.equal(found!.time, 2);
   assert.ok(Math.abs(found!.gap + 0.5) < 1e-9);
+});
+
+test("reports an unresolved finding when a cylinder depth reading overflows binary64", (): void => {
+  const drum = (id: string, x: number): Traveller => goes(id, [{
+    ...base("cylinder"), kind: "cylinder", radius: 0.5, halfLength: 0.5,
+  }], [0, at(x, 0, 0)]);
+  const faults: string[] = [];
+  const hit: IAutoMovieCompilerEnvironment.ITouch | null = firstTouch({
+    body: drum("a", -1e308),
+    others: [drum("b", 1e308)],
+    margin: 1e-3,
+  }, ({ message }) => { faults.push(message); });
+  assert.equal(hit, null);
+  assert.equal(faults.length, 1);
+  assert.match(faults[0]!, /unresolved/);
 });

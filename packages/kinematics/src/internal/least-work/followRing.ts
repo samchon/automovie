@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
@@ -8,6 +9,7 @@ import type {
 
 import type { ICurveKnot } from "./ICurveKnot";
 import type { IRingView } from "./IRingView";
+import type { RingPoint } from "./RingPoint";
 import { closeRing } from "./closeRing";
 import { cutSeconds } from "./cutSeconds";
 import { fitCurve } from "./fitCurve";
@@ -20,9 +22,11 @@ import { viewRing } from "./viewRing";
  * Lay the two open coordinates of a ring so that it stays closed, or give `null` when no
  * closed form does it.
  *
- * It takes a ring that stays in a plane. Each pose is solved by itself. The ring keeps the
- * way in which it bends at the begin, and a hinge that goes around goes on counting. What
- * lies between the poses is written so that the end misses its place by less than the
+ * It takes a ring that stays in a plane. Planarity is certified once at the initial pose
+ * via {@link viewRing} and reduced to a 2D product-of-exponentials chain so each solved
+ * second evaluates only the ring's own joints without sweeping the full rig. The ring keeps
+ * the way in which it bends at the begin, and a hinge that goes around goes on counting.
+ * What lies between the poses is written so that the end misses its place by less than the
  * tolerance of a distance.
  *
  * @param open Numbers of both, whose values in `still` are those with which the body begins.
@@ -57,7 +61,9 @@ export function followRing(
   const bend: number | null = begun === null
     ? null
     : (closeRing(begun, ...pairOf(begun), null)?.bend ?? null);
-  if (bend === null || bend === 0) return null;
+  if (begun === null || bend === null || bend === 0) return null;
+
+  const planar: IPlanarChain = preparePlanarChain(begun, ways, still);
 
   let last: readonly number[] = open.map((one: number): number => still[one]!);
   // The size of a ring and the fit of its curve ask for the same seconds.
@@ -91,8 +97,7 @@ export function followRing(
       values[one] = value[0]!;
       rates.set(one, rate[0]!);
     }
-    const apart: IRingView | null = viewRing(rig, loop, ways, values);
-    if (apart === null) return `The ring leaves its plane at ${second} s.`;
+    const apart: IRingView = evaluatePlanarChain(planar, values);
     const pair: readonly [IRingView.IJoint, IRingView.IJoint] = pairOf(apart);
     const closed = closeRing(apart, ...pair, bend);
     if (closed === null) return `The ring cannot be closed at ${second} s.`;
@@ -106,7 +111,7 @@ export function followRing(
     }
     last = open.map((one: number): number => values[one]!);
 
-    const { joints }: IRingView = viewRing(rig, loop, ways, values)!;
+    const { joints }: IRingView = evaluatePlanarChain(planar, values);
     const [a, b]: readonly IRingView.IJoint["shift"][] = open.map(
       (one: number) => joints.find(({ coordinate }): boolean => coordinate === one)!.shift,
     );
@@ -188,6 +193,155 @@ interface IRingState {
 
   /** Metres that the end goes by one unit of each. */
   readonly levers: readonly [number, number];
+}
+
+interface IPlanarJoint {
+  readonly coordinate: number;
+  readonly stillValue: number;
+  /** Signed angle change per coordinate unit in the ring plane (0 for slides). */
+  readonly anglePerUnit: number;
+  /** Initial 2D pivot at `still` (for hinges) or initial 2D slide vector (for slides). */
+  readonly x0: number;
+  readonly y0: number;
+}
+
+interface IPlanarChain {
+  readonly goal0: RingPoint;
+  readonly end0: RingPoint;
+  /** Side 0 joints ordered from lowest common ancestor toward frame `a`. */
+  readonly side0: readonly IPlanarJoint[];
+  /** Side 1 joints ordered from lowest common ancestor toward frame `b`. */
+  readonly side1: readonly IPlanarJoint[];
+}
+
+function preparePlanarChain(
+  begun: IRingView,
+  ways: readonly [readonly number[], readonly number[]],
+  still: Float64Array,
+): IPlanarChain {
+  const n0: number = ways[0].length;
+  const side0: IPlanarJoint[] = new Array<IPlanarJoint>(n0);
+  // In IRingView, side 0 joints appear in reverse order (a -> lca) with sense = -1.
+  for (let i: number = 0; i < n0; ++i) {
+    const joint: IRingView.IJoint = begun.joints[n0 - 1 - i]!;
+    const anglePerUnit: number = -joint.turn;
+    side0[i] = {
+      coordinate: joint.coordinate,
+      stillValue: still[joint.coordinate]!,
+      anglePerUnit,
+      x0: anglePerUnit === 0 ? -joint.shift[0] : joint.pivot[0],
+      y0: anglePerUnit === 0 ? -joint.shift[1] : joint.pivot[1],
+    };
+  }
+  const n1: number = ways[1].length;
+  const side1: IPlanarJoint[] = new Array<IPlanarJoint>(n1);
+  // Side 1 joints appear in forward order (lca -> b) with sense = +1.
+  for (let i: number = 0; i < n1; ++i) {
+    const joint: IRingView.IJoint = begun.joints[n0 + i]!;
+    const anglePerUnit: number = joint.turn;
+    side1[i] = {
+      coordinate: joint.coordinate,
+      stillValue: still[joint.coordinate]!,
+      anglePerUnit,
+      x0: anglePerUnit === 0 ? joint.shift[0] : joint.pivot[0],
+      y0: anglePerUnit === 0 ? joint.shift[1] : joint.pivot[1],
+    };
+  }
+  return { goal0: begun.goal, end0: begun.end, side0, side1 };
+}
+
+function evaluatePlanarChain(
+  { goal0, end0, side0, side1 }: IPlanarChain,
+  values: Float64Array,
+): IRingView {
+  const walk = (
+    side: readonly IPlanarJoint[],
+    tip0: RingPoint,
+  ): {
+    readonly tip: RingPoint;
+    readonly pivotsX: Float64Array;
+    readonly pivotsY: Float64Array;
+  } => {
+    const count: number = side.length;
+    const pivotsX: Float64Array = new Float64Array(count);
+    const pivotsY: Float64Array = new Float64Array(count);
+    let c: number = 1;
+    let s: number = 0;
+    let tx: number = 0;
+    let ty: number = 0;
+    for (let i: number = 0; i < count; ++i) {
+      const { coordinate, stillValue, anglePerUnit, x0, y0 } = side[i]!;
+      const dq: number = values[coordinate]! - stillValue;
+      if (anglePerUnit === 0) {
+        const sx: number = c * x0 - s * y0;
+        const sy: number = s * x0 + c * y0;
+        pivotsX[i] = sx;
+        pivotsY[i] = sy;
+        if (dq !== 0) {
+          tx += dq * sx;
+          ty += dq * sy;
+        }
+      } else {
+        const px: number = c * x0 - s * y0 + tx;
+        const py: number = s * x0 + c * y0 + ty;
+        pivotsX[i] = px;
+        pivotsY[i] = py;
+        if (dq !== 0) {
+          const theta: number = anglePerUnit * dq;
+          const rc: number = AutoMovieGeometryMath.cos(theta);
+          const rs: number = AutoMovieGeometryMath.sin(theta);
+          const nc: number = rc * c - rs * s;
+          const ns: number = rs * c + rc * s;
+          const dx: number = tx - px;
+          const dy: number = ty - py;
+          tx = px + rc * dx - rs * dy;
+          ty = py + rs * dx + rc * dy;
+          c = nc;
+          s = ns;
+        }
+      }
+    }
+    return {
+      tip: [c * tip0[0] - s * tip0[1] + tx, s * tip0[0] + c * tip0[1] + ty],
+      pivotsX,
+      pivotsY,
+    };
+  };
+
+  const walked0 = walk(side0, goal0);
+  const walked1 = walk(side1, end0);
+  const end: RingPoint = walked1.tip;
+  const joints: IRingView.IJoint[] = new Array<IRingView.IJoint>(
+    side0.length + side1.length,
+  );
+  let out: number = 0;
+  for (let i: number = side0.length - 1; i >= 0; --i) {
+    const { coordinate, anglePerUnit } = side0[i]!;
+    const px: number = walked0.pivotsX[i]!;
+    const py: number = walked0.pivotsY[i]!;
+    joints[out++] = {
+      coordinate,
+      turn: -anglePerUnit,
+      pivot: anglePerUnit === 0 ? [0, 0] : [px, py],
+      shift: anglePerUnit === 0
+        ? [-px, -py]
+        : [anglePerUnit * (end[1] - py), -anglePerUnit * (end[0] - px)],
+    };
+  }
+  for (let i: number = 0; i < side1.length; ++i) {
+    const { coordinate, anglePerUnit } = side1[i]!;
+    const px: number = walked1.pivotsX[i]!;
+    const py: number = walked1.pivotsY[i]!;
+    joints[out++] = {
+      coordinate,
+      turn: anglePerUnit,
+      pivot: anglePerUnit === 0 ? [0, 0] : [px, py],
+      shift: anglePerUnit === 0
+        ? [px, py]
+        : [-anglePerUnit * (end[1] - py), anglePerUnit * (end[0] - px)],
+    };
+  }
+  return { goal: walked0.tip, end, joints };
 }
 
 /** Coordinates that carry one link and not the other, from the root on. */

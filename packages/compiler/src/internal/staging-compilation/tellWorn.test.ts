@@ -49,10 +49,7 @@ function told(
     inspect: (_, played) =>
       tellWorn(
         played.bodies,
-        {
-          compilation: { motion: played.motion, report: undefined as never },
-          timed: played.timed,
-        },
+        { motion: played.motion, timed: played.timed },
         { wearer: ({ id }) => id === "sleeve" ? "figure" : null, figure: ({ id }) => id },
       ),
   });

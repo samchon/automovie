@@ -10,12 +10,13 @@ import type {
   IAutoMovieContourLoft64,
   IAutoMovieCubicBezierCurve64,
   IAutoMoviePlaneFrame,
-  IAutoMovieRecoveryLevel,
-  IAutoMovieRecoveryLevelJoin,
   IAutoMovieVector2,
 } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryLevel,
+  IAutoMovieRecoveryLevelJoin,
+} from "../contracts";
 
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { projectRecoveryPlanePoint } from "../mesh-measurement/projectRecoveryPlanePoint";
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import { readRecoveryMeshEdge } from "../mesh-topology/readRecoveryMeshEdge";
@@ -467,7 +468,7 @@ function divideCubic(
 ): number[] {
   const bend: number = Math.max(
     ...[0, 1].map((k: number): number =>
-      recoveryNorm([0, 1, 2].map((axis: number): number =>
+      AutoMovieGeometryMath.norm([0, 1, 2].map((axis: number): number =>
         controls[k]![axis]! - 2 * controls[k + 1]![axis]! + controls[k + 2]![axis]!,
       )),
     ),

@@ -18,26 +18,6 @@ Comparison with the number of 24-bit colours other than black; a larger count re
 
 - satisfied: true
 
-# src/render/AutoMovieFilmRenderSemanticMask.ts#AutoMovieFilmRenderSemanticMask.autoMovieSemanticMaskNodeIndex
-
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
-
-Only the mask's entries and their node names decide the index.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-Map construction; no method and no constant.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
-
-`src/render/AutoMovieFilmRenderSemanticMask.test.ts` calls `autoMovieSemanticMaskNodeIndex` through the public root on two unrelated derived scenes (with extra nodes, space ground and flame drawables).
-
-- satisfied: true
-
 # src/render/AutoMovieFilmRenderSemanticMask.ts#AutoMovieFilmRenderSemanticMask.canonicalAutoMovieSemanticMaskPayload
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge

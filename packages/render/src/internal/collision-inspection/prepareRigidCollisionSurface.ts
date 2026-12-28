@@ -1,13 +1,15 @@
 import type * as THREE from "three";
 
+import type { CollisionSurfaceRead } from "./CollisionSurfaceRead";
 import type { ICollisionPartSurface } from "./ICollisionPartSurface";
 import type { ICollisionSurfaceBudget } from "./ICollisionSurfaceBudget";
 import type { ICollisionTopology } from "./ICollisionTopology";
 import type { IPreparedSurfaceRead } from "./IPreparedSurfaceRead";
 import { prepareLazyPosedCollisionSurface } from "./prepareLazyPosedCollisionSurface";
+import { spendCollisionWork } from "./spendCollisionWork";
 
 /**
- * Prepare a rigid mesh's surface: its fixed topology under one world matrix.
+ * Prepare a rigid surface: its fixed topology under one world matrix.
  *
  * The surface is posed on first read, within the allowance, and carries its
  * rigid snapshot directly. Its vertex reader is built on that first read, so a
@@ -23,21 +25,26 @@ export function prepareRigidCollisionSurface(
   topology: ICollisionTopology,
   world: THREE.Matrix4,
 ): ICollisionPartSurface {
+  let admitted: boolean | undefined;
+  const admit = (): boolean =>
+    (admitted ??= spendCollisionWork(budget, "posedVertices", topology.positions.count));
+  const pose: ICollisionPartSurface["read"] = prepareLazyPosedCollisionSurface(
+    budget,
+    topology,
+    (): IPreparedSurfaceRead => ({
+      pose: (vertex: number, target: THREE.Vector3): THREE.Vector3 =>
+        target
+          .fromBufferAttribute(topology.positions, vertex)
+          .applyMatrix4(world),
+      error: 0,
+    }),
+    undefined,
+    true,
+  );
   return {
-    read: prepareLazyPosedCollisionSurface(
-      budget,
-      topology,
-      (): IPreparedSurfaceRead => ({
-        pose: (vertex: number, target: THREE.Vector3): THREE.Vector3 =>
-          target
-            .fromBufferAttribute(topology.positions, vertex)
-            .applyMatrix4(world),
-        error: 0,
-      }),
-      undefined,
-      false,
-      true,
-    ),
+    read: (): CollisionSurfaceRead =>
+      admit() ? pose() : { success: false, type: "budget" },
+    admit,
     snapshot: true,
     rigidSnapshot: { topology, world },
   };

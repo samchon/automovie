@@ -26,6 +26,7 @@ import { subtract as subtractVector3 } from "../../vectors/vector3/subtract";
 import type { IPhysicalShapeFrame } from "../frame/IPhysicalShapeFrame";
 import type { IPhysicalShapeQuery } from "./IPhysicalShapeQuery";
 import type { PhysicalShapeQueryWidening } from "./PhysicalShapeQueryWidening";
+import { lowestSegmentGap } from "./lowestSegmentGap";
 import { preparePhysicalShapeQueryWidening } from "./preparePhysicalShapeQueryWidening";
 import { readExteriorShapeDistance } from "./readExteriorShapeDistance";
 
@@ -116,26 +117,22 @@ export function prepareShapeLocalQuery(
         }
         parameter = hullSegment!(la, lb);
       } else if (!point) {
-        // The search consumes only a scalar; point and normal construction
-        // belongs to the final contact reading.
-        function gap(u: number): number {
-          return solid.distance(along(u)) - widened(u);
-        }
         // The gap of a point of the segment from a convex shape, less a radius
-        // that is linear along it, is convex in the parameter, so it has one
-        // low on the segment, found by Brent's method (`bracketedMinimum`) to
-        // `ALONG` of the segment's length and compared with the two ends,
-        // which the search does not evaluate.
-        const low: IQueryLow = AutoMovieGeometryMath.bracketedMinimum(
-          gap,
-          0,
-          1,
-          ALONG,
+        // that is linear along it, is convex in the parameter. The normal is
+        // the way in which the distance grows, so each reading tells its slope.
+        const rise: number = widened(1) - widened(0);
+        parameter = lowestSegmentGap(
+          (u) => {
+            const { distance, normal }: ILocal = solid.local(along(u));
+            return {
+              gap: distance - widened(u),
+              slope: normal.x * dx + normal.y * dy + normal.z * dz - rise,
+              reach: distance + (radius ?? 0),
+            };
+          },
+          rise,
+          lengthVector3(la) + lengthVector3(lb),
         );
-        const start: number = gap(0);
-        const end: number = gap(1);
-        if (end < start) parameter = 1;
-        if (low.value < (parameter === 0 ? start : end)) parameter = low.at;
       }
       return {
         parameter,
@@ -511,13 +508,6 @@ function prepareRound(half: number, radius: number): ISolid {
 }
 
 /**
- * The share of a segment's length its nearest point is located to: under a
- * nanometre on a limb's segment. A box's or a hull's gap has kinks where the
- * nearest feature changes, so a coarser stop would err to first order in it.
- */
-const ALONG: number = 1e-9;
-
-/**
  * A shape-local proximity reading before its point and normal return to world
  * space.
  */
@@ -580,11 +570,6 @@ interface ILocated {
    * The radius the segment is widened by there, metres.
    */
   widened: number;
-}
-
-interface IQueryLow {
-  at: number;
-  value: number;
 }
 
 function zeroWidening(): number {

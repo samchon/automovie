@@ -4,7 +4,7 @@ import type {
   IAutoMovieRecoveryOrderedLineage,
   IAutoMovieRecoverySectionsInput,
   IAutoMovieRecoverySourceLineage,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { observeRecoverySections } from "../mesh-observations/observeRecoverySections";
 import { requireRecoveryValue } from "../test/requireRecoveryValue";

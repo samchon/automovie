@@ -1,4 +1,11 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelDraw, IAutoMovieModelOption } from "@automovie/interface";
+import type {
+  IAutoMovieModelBand,
+  IAutoMovieModelChoice,
+  IAutoMovieModelConstraint,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDraw,
+  IAutoMovieModelOption,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -41,6 +48,22 @@ test("midpoints cover finite ranges even when their sum or width overflows", ():
     assert.ok(result.success);
     assert.equal(result.value.dimensions.x, expected);
   }
+});
+
+test("seeded sampling over a wide opposite-sign continuous band stays interior without overflowing", (): void => {
+  const wide: number = 1e308;
+  let interior: number = 0;
+  for (let seed: number = 1; seed <= 16; ++seed) {
+    const result = drawModel({
+      family: "wide", units: { x: "" }, seed,
+      bands: { x: { unit: "", minimum: -wide, maximum: wide, source: { type: "estimate", reason: "wide" } } },
+    });
+    assert.ok(result.success);
+    const x: number = result.value.dimensions.x!;
+    assert.ok(x >= -wide && x <= wide);
+    if (x > -wide && x < wide) ++interior;
+  }
+  assert.ok(interior > 0, "expected interior draws rather than clamping overflowed span to maximum");
 });
 
 test("unseeded axes skip incompatible options and preserve explicit choices", (): void => {
@@ -464,4 +487,110 @@ test("wearer dimensions remain measured through laws, options and unit checks", 
   assert.ok(!unknown.success);
   assert.match(unknown.errors[0]!.reason, /no measure girth/);
   assert.equal(unknown.value?.dimensions.mass, 73);
+});
+
+test("drawModel indexes inactive choice keys once and constrains bands with prepared rows", (): void => {
+  let choiceBandReads: number = 0;
+  let constraintTermReads: number = 0;
+  const units: Record<string, "m"> = {};
+  const fixed: Record<string, number> = {};
+  const bands: Record<string, IAutoMovieModelBand> = {};
+  const choices: Record<string, IAutoMovieModelChoice> = {};
+  const source = { type: "estimate" as const, reason: "design" };
+  for (let i: number = 0; i < 30; ++i) {
+    const key: string = `inactive_${i}`;
+    units[key] = "m";
+    fixed[key] = 1;
+    choices[`ax_${i}`] = {
+      value: "off",
+      options: {
+        off: {},
+        on: {
+          get bands(): Readonly<Record<string, IAutoMovieModelBand>> {
+            ++choiceBandReads;
+            return { [key]: { unit: "m", minimum: 0.5, maximum: 2, source } };
+          },
+        },
+      },
+    };
+  }
+  const constraints: IAutoMovieModelConstraint[] = [];
+  for (let i: number = 0; i < 20; ++i) {
+    const name: string = `b_${i}`;
+    units[name] = "m";
+    bands[name] = { unit: "m", minimum: 1, maximum: 5, source };
+    const rawTerms: Record<string, number> = {};
+    for (let j: number = 0; j < 20; ++j) rawTerms[`b_${j}`] = 1;
+    constraints.push({
+      get terms() {
+        ++constraintTermReads;
+        return rawTerms;
+      },
+      maximum: 80,
+      reason: `row_${i}`,
+    });
+  }
+  const result = drawModel({
+    family: "indexed",
+    unseeded: "midpoint",
+    units,
+    fixed,
+    bands,
+    choices,
+    constraints,
+  });
+  assert.ok(!result.success);
+  assert.equal(result.errors.length, 30);
+  for (let i: number = 0; i < 20; ++i) assert.equal(result.value?.dimensions[`b_${i}`], 3);
+  // Old inactive() walked all 30 choices for each of 30 inactive keys (~480+ option.bands reads);
+  // indexing choice keys once reads option.bands <= 120 times.
+  assert.ok(choiceBandReads <= 120, `expected <= 120 choice option.bands reads, got ${choiceBandReads}`);
+  // Old constrainDraw read row.terms on every band * row (~8,000+ reads);
+  // preparing sorted row terms once reads row.terms <= 80 times.
+  assert.ok(constraintTermReads <= 80, `expected <= 80 constraint.terms reads, got ${constraintTermReads}`);
+});
+
+test("chooseModelOptions prepares option tables once instead of re-reading options on every backtracking leaf", (): void => {
+  let fixedReads: number = 0;
+  const units: Record<string, "m"> = { x: "m" };
+  const choices: Record<string, IAutoMovieModelChoice> = {};
+  const makeFixed = (value: Record<string, number>): IAutoMovieModelOption => ({
+    get fixed(): Readonly<Record<string, number>> {
+      ++fixedReads;
+      return value;
+    },
+  });
+  choices["a0"] = {
+    options: {
+      bad: makeFixed({ x: 2 }),
+      good: makeFixed({ x: 1 }),
+    },
+  };
+  for (let i: number = 1; i <= 6; ++i) {
+    const key: string = `k${i}`;
+    units[key] = "m";
+    choices[`a${i}`] = {
+      options: {
+        lo: makeFixed({ [key]: 1 }),
+        hi: makeFixed({ [key]: 2 }),
+      },
+    };
+  }
+  choices["a7"] = {
+    options: {
+      only: makeFixed({ x: 1 }),
+    },
+  };
+  const result = drawModel({
+    family: "backtrack",
+    unseeded: "midpoint",
+    units,
+    choices,
+  });
+  assert.ok(result.success);
+  assert.equal(result.value.provenance.models.a0, "good");
+  assert.equal(result.value.dimensions.x, 1);
+  // Old conflict() scanned option.fixed across all keys on every leaf (> 1,000 reads);
+  // preparing option tables once reads option.fixed <= 64 times.
+  assert.ok(fixedReads <= 64, `expected <= 64 option.fixed reads, got ${fixedReads}`);
 });

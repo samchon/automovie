@@ -10,11 +10,10 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMoviePolylineFit,
   IAutoMoviePolylineFitInput,
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryError } from "../contracts";
 
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { undecidedRecoveryFinding } from "../operation-results/undecidedRecoveryFinding";
 import { settleRecoveryInput } from "../operation-settings/settleRecoveryInput";
@@ -287,7 +286,7 @@ function fit(
         points[split + 1]!,
         points[split - 1]!,
       );
-      if (recoveryNorm(center) === 0)
+      if (AutoMovieGeometryMath.norm(center) === 0)
         center =
           AutoMovieGeometryCurveMath64.sub(points[split]!, points[split - 1]!);
       const direction: AutoMovieVector3Tuple | null = unit(center);
@@ -452,7 +451,9 @@ function improve(
     br += weight * dot(b, r);
   }
   const determinant: number = aa * bb - ab * ab;
-  if (!(determinant > 64 * Number.EPSILON * aa * bb)) return null;
+  // Handles that move the curve alike, or whose products overflowed, fail the acceptance.
+  const independent: boolean = determinant > 64 * Number.EPSILON * aa * bb;
+  if (!independent) return null;
   const da: number = (ar * bb - br * ab) / determinant,
     db: number = (br * aa - ar * ab) / determinant;
   // Handles that reach zero length or beyond would reverse the end tangents.
@@ -634,7 +635,7 @@ function distance(
  * Normalize a measurable tangent without inventing a direction at degeneracy.
  */
 function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple | null {
-  const length: number = recoveryNorm(a);
+  const length: number = AutoMovieGeometryMath.norm(a);
   // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
   if (length <= 0 || length === Infinity) return null;
   return AutoMovieGeometryCurveMath64.scale(a, 1 / length);

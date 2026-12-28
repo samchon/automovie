@@ -1,14 +1,15 @@
+import type { AutoMovieCompilerPresentation } from "@automovie/compiler";
 import type {
   IAutoMovieFilmView,
   IAutoMovieProductionReader,
 } from "@automovie/interface";
 
-import type { IMotionTakeBody } from "./IMotionTakeBody";
-
 /** What `automovie motion-take open` states about the saved second. */
 export interface IMotionTakeSubjects {
   /** Each body of the scene, or `null` for one that does not exist at the second. */
-  readonly bodies: Readonly<Record<string, IMotionTakeBody | null>>;
+  readonly bodies: Readonly<
+    Record<string, AutoMovieCompilerPresentation.IBody | null>
+  >;
 
   /** The placed camera, or the findings that refuse it. */
   readonly camera:

@@ -12,6 +12,7 @@ import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { wishFrame } from "../test/wishFrame";
 import type { IPoseRow } from "./IPoseRow";
+import { reachRow } from "./reachRow";
 import { readState } from "./readState";
 import { stateProblem } from "./stateProblem";
 
@@ -84,5 +85,41 @@ describe("The bound that the length of a limb sets to the way of its root", (): 
 
   test("is not read where the leg is folded by half and more", (): void => {
     assert.equal(read(cases[0]![1], { x: 0.1, y: 0.5, z: 0.2 }).length, 0);
+  });
+
+  test("tests distance before computing derivative columns for the limb root", (): void => {
+    const measure = (hip: IAutoMovieVector3): { readonly row: IPoseRow | null; readonly columnReads: number } => {
+      const stated: stateBodies.IStated = stateBodies({
+        bodies: [{ rig: RIG, place: { position: hip, rotation: { x: 1, y: 0, z: 0, w: 0 } }, values: [
+          { of: "joint-1", value: 20 }, { of: "joint-2", value: -45 }, { of: "joint-3", value: 15 },
+        ] }, { rig: GROUND_RIG, fixed: true }],
+        statements: [cases[0]![1]],
+      });
+      const problem = stateProblem(askPose(stated));
+      const state = readState(problem, stated.pose);
+      const [ask] = [...problem.limbs.keys()];
+      const limb = problem.lengths.get(ask!)!;
+      const own = state.rows.flat().filter((row) => row.ask === ask);
+      let columnReads: number = 0;
+      const watchedScene = {
+        ...state.scene,
+        get columnsByBody() {
+          ++columnReads;
+          return state.scene.columnsByBody;
+        },
+        get columns() {
+          ++columnReads;
+          return state.scene.columns;
+        },
+      };
+      const row = reachRow(problem, watchedScene, ask!, limb, own);
+      return { row, columnReads };
+    };
+    const folded = measure({ x: 0.1, y: 0.5, z: 0.2 });
+    assert.equal(folded.row, null);
+    assert.equal(folded.columnReads, 0, "folded limb skips derivative column sweep");
+    const extended = measure({ x: 0, y: 1.05, z: 0 });
+    assert.ok(extended.row !== null);
+    assert.ok(extended.columnReads > 0, "extended limb computes derivative columns");
   });
 });

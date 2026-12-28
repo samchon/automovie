@@ -13,7 +13,7 @@ export function unpackMesh(
   memory: Float64Array,
 ): { readonly mesh: ILooseMesh | null; readonly memory: Float64Array } | null {
   const size: number = memory[0];
-  if (!(size >= 0) || memory.length < size + 1) return null;
+  if (size < 0 || memory.length < size + 1) return null;
   const rest: Float64Array = memory.subarray(size + 1);
   if (size === 0) return { mesh: null, memory: rest };
   const [count, corners, cells, sides, laid, parted]: ArrayLike<number> & Iterable<number> = memory.subarray(

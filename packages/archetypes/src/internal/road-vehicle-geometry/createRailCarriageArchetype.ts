@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRailCarriage } from "../../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
+import { larger } from "../authored-measures/larger";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
@@ -125,7 +126,7 @@ export function createRailCarriageArchetype(
         })),
         {
           parts: [`${id}-frame`, ...axles.map(({ part }) => part)],
-          depth: Math.max(0, plan.truck.wheel + plan.truck.axle - plan.truck.foot),
+          depth: larger(0, plan.truck.wheel + plan.truck.axle - plan.truck.foot),
         },
       ]),
     ],

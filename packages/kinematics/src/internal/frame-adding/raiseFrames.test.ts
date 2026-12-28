@@ -184,3 +184,38 @@ interface IClasp {
   readonly below: readonly IAutoMovieVector3[];
   readonly final: readonly IAutoMovieVector3[];
 }
+
+test("C58: raiseFrames skips replaying below-movement when earlier raised layers are on disconnected bodies", (): void => {
+  const during: IAutoMovieStagingInterval = spanOf(atMoment("start"), atMoment("finish"));
+  function target(id: string): IAutoMovieStagingAdditionTarget {
+    return { type: "frame", frame: onBody(id, "tip"), in: TRIAL_WORLD, move: { x: 0, y: 1, z: 0 } };
+  }
+  function lift(id: string, bodyId: string): IAutoMovieStagingAddition {
+    return {
+      type: "addition", id, during, ramp: 0,
+      law: { type: "wave", period: 4, sines: [{ amplitude: 0.02, phase: 0 }] },
+      on: [target(bodyId)],
+    };
+  }
+  withTimed({
+    ...TRIAL_SETTING, id: "disjoint-raise", end: during.to!,
+    bodies: ["tool", "other"].map((id) => placeBody(id, createReachRig(id, ["x", "x"], 0.5, -30), {}, true)),
+    statements: [momentAt("start", 0), momentAt("finish", 4), lift("one", "tool"), lift("two", "other")],
+  }, (timed: ITimed): void => {
+    const base = layBase(timed);
+    assert.ok(base.success);
+    const step0: IMovement = raiseFrames(timed, { ...base.value, led: [], corrections: [], masses: [] }, 0);
+    assert.ok(step0.raised.length > 0);
+    let correctionsReads: number = 0;
+    const counted: IMovement = new Proxy(step0, {
+      get(targetObj, prop, receiver) {
+        if (prop === "corrections") ++correctionsReads;
+        return Reflect.get(targetObj, prop, receiver);
+      },
+    });
+    const step1: IMovement = raiseFrames(timed, counted, 1);
+    assert.equal(step1.raised.length, step0.raised.length + 1);
+    // Disjoint bodies skip the first playMovement(raised: []) call; only the final playMovement reads corrections once.
+    assert.equal(correctionsReads, 1);
+  });
+});

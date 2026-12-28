@@ -1,4 +1,3 @@
-import { RANKED_LIMITS } from "../ranked-program/RANKED_LIMITS";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
@@ -50,7 +49,7 @@ export function heldShift(
     if (!missed || !(weight > 0)) return null;
     for (let i = first; i < first + 3; ++i) {
       const value = step[i]! / weight;
-      if (!Number.isFinite(value) || Math.abs(value) > freedoms[i]!.step ||
+      if (Math.abs(value) > freedoms[i]!.step ||
         value < state.box.least[i]! || value > state.box.most[i]!)
         return null;
       step[i] = value;
@@ -93,42 +92,52 @@ export function heldShift(
       });
       const { least, most, lines } = state.box;
       const free = Uint8Array.from(weights, (_, i) => i < width && least[i] === most[i] ? 0 : 1);
-      const target = Float64Array.from(rows, (row) => row.lower);
       const changes = rows.map(({ change }) => change);
-      // A hinge resting at a stop can still fold inward. Remove only
-      // columns whose proposed turn points out of the available room.
+      // What the unknowns that have reached a stop have moved. A hinge
+      // resting at a stop can still fold inward, so only a step past the
+      // room presses one. The first one reached stays at its stop, and the
+      // others serve what it leaves. So no room, however small, shortens
+      // the step of the others.
+      const pressed = new Float64Array(width);
       for (;;) {
+        const target = Float64Array.from(rows, ({ change, lower }) =>
+          change.reduce((left, value, i) => left - value * pressed[i]!, lower));
+        const add = (step: Float64Array): Float64Array => step.map((value, i) => value + pressed[i]!);
         // Use the exact tangent when every pin agrees and the step
         // stays inside the local curvature and joint limits. Otherwise
         // share the residual, including at a singular chain.
-        const exact = projectPins(changes, weights.subarray(0, width), free)(target);
-        if (exact.every((value, i) => Number.isFinite(value) && value >= least[i]! &&
+        const exact = add(projectPins(changes, weights.subarray(0, width), free)(target));
+        if (exact.every((value, i) => value >= least[i]! &&
           value <= most[i]! && Math.abs(value) <= freedoms[i]!.step &&
           (freedoms[i]!.kind !== "turn" && freedoms[i]!.kind !== "spin" || value * value * curvature <= 1)) &&
           lines.every(({ terms, room }) => terms.reduce((sum, [i, factor]) => sum + factor * exact[i]!, 0) <= room) &&
           rows.every(({ change, lower }) => Math.abs(change.reduce((left, value, i) =>
-            left - value * exact[i]!, lower)) <= RANKED_LIMITS.missed))
+            left - value * exact[i]!, lower)) <= EXACT_RESIDUAL))
           return exact;
         const balance = prepareBalance(matrix, weights, free);
-        const linked = balance.pull(balance.load(target)).slice(0, width);
-        let blocked = false;
+        const linked = add(balance.pull(balance.load(target)).slice(0, width));
         let fraction = 1;
+        let reached = 1;
+        let stop = -1;
         for (const [i, value] of linked.entries()) {
           if (value === 0) continue;
-          const room = value > 0 ? most[i]! : -least[i]!;
-          if (room === 0 && free[i]) {
-            free[i] = 0;
-            blocked = true;
-          } else fraction = Math.min(fraction, Math.min(room, freedoms[i]!.step) / Math.abs(value));
+          fraction = Math.min(fraction, freedoms[i]!.step / Math.abs(value));
+          if (free[i] === 0) continue;
+          const part = (value > 0 ? most[i]! : -least[i]!) / Math.abs(value);
+          if (part < reached) [reached, stop] = [part, i];
         }
-        if (blocked) continue;
+        if (stop >= 0 && reached < fraction) {
+          free[stop] = 0;
+          pressed[stop] = linked[stop]! > 0 ? most[stop]! : least[stop]!;
+          continue;
+        }
         for (const { terms, room } of lines) {
           const used = terms.reduce((sum, [i, factor]) => sum + factor * linked[i]!, 0);
           if (used > room) fraction = Math.min(fraction, room / used);
         }
         if (!(fraction > 0)) break;
         if (fraction < 1) for (const [i, value] of linked.entries()) linked[i] = value * fraction;
-        if (linked.every((value, i) => Number.isFinite(value) && Math.abs(value) <= freedoms[i]!.step &&
+        if (linked.every((value, i) => Math.abs(value) <= freedoms[i]!.step &&
           value >= least[i]! && value <= most[i]!) &&
           lines.every(({ terms, room }) => terms.reduce((sum, [i, factor]) => sum + factor * linked[i]!, 0) <= room))
           return linked;
@@ -139,3 +148,9 @@ export function heldShift(
   }
   return null;
 }
+
+/**
+ * Normalized pin residual (in units of declared contact tolerance) accepted for an exact tangent
+ * projection, matching `stepRanks`'s `1e-4` linearized solve tolerance (0.01% of contact tolerance).
+ */
+const EXACT_RESIDUAL: number = 1e-4;

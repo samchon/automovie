@@ -43,3 +43,13 @@ test("a breach at one side of a cut alone does not go on over it", (): void => {
     assert.deepEqual(rows(joinMeasured(parts)), rows(parts));
   }
 });
+
+test("C8: joinMeasured distinguishes null missing from empty string and -0 from +0 without JSON serialization", (): void => {
+  const base = breach([0, true], [0.5, true], 0.25, -0.02);
+  const nullMissing: IMeasured = { ...base, clearance: { ...base.clearance, answer: "untested", missing: null } };
+  const emptyMissing: IMeasured = { ...base, clearance: { ...base.clearance, interval: { start: 0.5, end: 1 }, answer: "untested", missing: "" } };
+  const negZero: IMeasured = { ...base, clearance: { ...base.clearance, gap: -0 } };
+  const posZero: IMeasured = { ...base, clearance: { ...base.clearance, interval: { start: 0.5, end: 1 }, gap: 0 } };
+  assert.equal(joinMeasured([nullMissing, emptyMissing]).length, 2);
+  assert.equal(joinMeasured([negZero, posZero]).length, 2);
+});

@@ -47,38 +47,48 @@ export function lineTransmission(
   )
     throw new RangeError("A taut line needs a distinct resting branch");
   const rows: IJointLaw.IRow[] = [{ leader: 0, follower: 0 }];
-  append(0, 0, rest, travel, lineTurn(drive, travel));
+  const endAngle: number = lineTurn(drive, travel);
+  const endVector: IAutoMovieVector3 = vectorAt(travel, endAngle);
+  append(0, 0, rest, span, travel, endAngle, endVector, length(endVector));
   return { rows, drive };
+
+  function vectorAt(at: number, angle: number): IAutoMovieVector3 {
+    return addScaled(
+      addScaled(addScaled(base, direction, at), u, -cosBinary64(angle)),
+      v,
+      -sinBinary64(angle),
+    );
+  }
 
   function append(
     lo: number,
     a: number,
     left: IAutoMovieVector3,
+    leftLen: number,
     hi: number,
     b: number,
-  ): IAutoMovieVector3 {
-    const right = addScaled(
-      addScaled(addScaled(base, direction, hi), u, -cosBinary64(b)),
-      v,
-      -sinBinary64(b),
-    );
+    right: IAutoMovieVector3,
+    rightLen: number,
+  ): void {
     const chord = subtract(right, left);
     const square = dot(chord, chord);
     const t = square ? Math.min(1, Math.max(0, -dot(chord, left) / square)) : 0;
     const near = length(addScaled(left, chord, t));
-    const far = Math.max(length(left), length(right));
+    const far = Math.max(leftLen, rightLen);
     // The second derivative of the line vector in local interval time is
     // bounded by r * (b-a)^2. The linearly translating anchor contributes no curvature.
     const error = r * squareOf(b - a) / 8;
     if (near - error >= target - radius && far + error <= target + radius) {
       rows.push({ leader: hi, follower: b * (180 / Math.PI) });
-      return right;
+      return;
     }
     const mid = lo + (hi - lo) / 2;
-    if (mid <= lo || mid >= hi || Math.abs(length(right) - target) >= radius)
+    if (mid <= lo || mid >= hi || Math.abs(rightLen - target) >= radius)
       throw new RangeError("Cannot certify the line length to its radius");
     const angle = lineTurn(drive, mid);
-    const half = append(lo, a, left, mid, angle);
-    return append(mid, angle, half, hi, b);
+    const middle = vectorAt(mid, angle);
+    const middleLen = length(middle);
+    append(lo, a, left, leftLen, mid, angle, middle, middleLen);
+    append(mid, angle, middle, middleLen, hi, b, right, rightLen);
   }
 }

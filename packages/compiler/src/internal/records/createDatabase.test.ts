@@ -147,6 +147,24 @@ test("inline declarations lie over the entry and are no edit of it", (): void =>
   assert.equal(read(db, (context) => name(context, "a")), "published");
 });
 
+test("an inline declaration that the request before bound is taken as it was", (): void => {
+  const db: IDatabase = createDatabase();
+  assert.ok(db.submit("", [sequence("a")]).success);
+  const rootOf = (name: string): unknown => {
+    let root: unknown;
+    const answer = db.bind("", []).extend(sequence("inline", name))({}, (context) => {
+      root = [...db.seen(context).forest.roots.values()].find(({ node }) => node.id === "inline");
+      return { success: true, value: null };
+    });
+    assert.ok(answer.success && root !== undefined);
+    return root;
+  };
+  const first: unknown = rootOf("one");
+  assert.equal(rootOf("one"), first);
+  assert.notEqual(rootOf("two"), first);
+  db.close();
+});
+
 test("a pin that outlived its session is refused and brings nothing back", (): void => {
   const db: IDatabase = createDatabase();
   const pin: ISourcePin = db.pin("");

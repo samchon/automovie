@@ -1,4 +1,4 @@
-import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
+import { writeSineCosine } from "../binary64/binary64Operations";
 import type { IQuadraticEdge } from "../quadratic-program/IQuadraticEdge";
 import { prepareSparseLdl } from "../sparse-linear-algebra/prepareSparseLdl";
 import { solveSparseLdl } from "../sparse-linear-algebra/solveSparseLdl";
@@ -15,9 +15,11 @@ export function smoothPatch(
   const count = points.length - first;
   if (!count) return true;
   const chart = new Map<number, number[]>();
+  const trig = new Float64Array(2);
   rim.forEach((id, i) => {
     const turn = 2 * Math.PI * i / rim.length;
-    chart.set(id, [cosBinary64(turn), sinBinary64(turn)]);
+    writeSineCosine(turn, trig, 0);
+    chart.set(id, [trig[1]!, trig[0]!]);
   });
   const rows = Array.from({ length: count }, () => new Map<number, number>());
   function connect(a: number, b: number, weight: number): void {

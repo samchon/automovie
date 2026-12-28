@@ -1,0 +1,461 @@
+import type { IAutoMoviePartAssembly } from "@automovie/interface";
+
+import type { AutoMovieArchetypeExerciseBike } from "../../models/gym/AutoMovieArchetypeExerciseBike";
+import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
+import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { IStandingBodies } from "../part-templates/IStandingBodies";
+import { PART_FRAMES } from "../part-templates/PART_FRAMES";
+import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { followingJoint } from "../part-templates/followingJoint";
+import { strutBetween } from "../part-templates/strutBetween";
+import { dressOf } from "../sport-parts/dressOf";
+import { EXERCISE_BIKE_REFERENCE } from "../training-apparatus/EXERCISE_BIKE_REFERENCE";
+import { TRAINING_COLORS } from "../training-apparatus/TRAINING_COLORS";
+import { TRAINING_DRESSES } from "../training-apparatus/TRAINING_DRESSES";
+
+type Measure = IStandingBodies.Measure;
+
+const PIN_SHARE: number = 0.8;
+
+/**
+ * A stationary exercise bike standing on its floor base with bottom bracket over the origin,
+ * front toward `+Z`, rotating crank with counter-rotating level pedals, optional geared
+ * flywheel, and optional adjustable saddle and handlebar posts.
+ */
+export function declareExerciseBikePart(
+  input: AutoMovieArchetypeExerciseBike.IPartParams = {},
+): IAutoMoviePartAssembly {
+  const {
+    saddleHeight = 0.925,
+    handlebarHeight = 1.075,
+    handlebarWidth = 0.5,
+    saddleWidth = 0.16,
+    crank = 0.17,
+    bracket = 0.3,
+    reach = 0.45,
+    setback = 0.2,
+    stance = 0.16,
+    grip = 0.03,
+    hand = 0.12,
+    pedalWidth = 0.09,
+    pedalDepth = 0.08,
+    pedalThickness = 0.02,
+    saddleDepth = 0.26,
+    saddleThickness = 0.03,
+    baseHeight = 0.06,
+    tube = 0.025,
+    crankRadius = 0.01,
+    length = EXERCISE_BIKE_REFERENCE.length,
+    width = EXERCISE_BIKE_REFERENCE.width,
+    massKg = EXERCISE_BIKE_REFERENCE.mass,
+    pin = M.times(PIN_SHARE, tube),
+    flywheel,
+    saddleSlide,
+    barSlide,
+  } = input;
+  const colors = { ...TRAINING_COLORS.exerciseBike, ...input.colors };
+  const dress = (piece: string) => dressOf(TRAINING_DRESSES.exerciseBike, piece);
+
+  const aft: Measure = M.times(-1, setback);
+  const halfStance: Measure = M.times(0.5, stance);
+  const halfBarW: Measure = M.times(0.5, handlebarWidth);
+  const gripRadius: Measure = M.times(0.5, grip);
+  const saddleBottomY: Measure = M.less(saddleHeight, saddleThickness);
+
+  const frameSolids: Record<string, IStandingBodies.Solid> = {
+    base: {
+      material: "steel",
+      color: colors.base,
+      weight: { type: "allocated" },
+      shape: { type: "box", width, height: baseHeight, depth: length },
+      at: [0, M.times(0.5, baseHeight), 0],
+      drawing: dress("base"),
+    },
+  };
+
+  if (saddleSlide?.rise === undefined) {
+    frameSolids["seatPost"] = {
+      material: "steel",
+      color: colors.frame,
+      weight: { type: "allocated" },
+      ...strutBetween([0, baseHeight, aft], [0, saddleBottomY, aft], tube),
+      drawing: dress("seatPost"),
+    };
+  } else {
+    frameSolids["seatPost"] = {
+      material: "steel",
+      color: colors.frame,
+      weight: { type: "allocated" },
+      shape: {
+        type: "tube",
+        stations: [
+          { y: 0, inner: pin, outer: tube },
+          { y: M.less(saddleBottomY, baseHeight), inner: pin, outer: tube },
+        ],
+      },
+      at: [0, baseHeight, aft],
+      drawing: dress("seatPost"),
+    };
+  }
+
+  if (barSlide?.rise === undefined) {
+    frameSolids["stem"] = {
+      material: "steel",
+      color: colors.frame,
+      weight: { type: "allocated" },
+      ...strutBetween([0, baseHeight, reach], [0, handlebarHeight, reach], tube),
+      drawing: dress("stem"),
+    };
+  } else {
+    frameSolids["stem"] = {
+      material: "steel",
+      color: colors.frame,
+      weight: { type: "allocated" },
+      shape: {
+        type: "tube",
+        stations: [
+          { y: 0, inner: pin, outer: tube },
+          { y: M.less(handlebarHeight, baseHeight), inner: pin, outer: tube },
+        ],
+      },
+      at: [0, baseHeight, reach],
+      drawing: dress("stem"),
+    };
+  }
+
+  const bodies: Record<string, IStandingBodies.IBody> = {};
+  const joints: Record<string, IStandingBodies.IJoint> = {};
+  const couplings: NonNullable<NonNullable<IStandingBodies["rig"]>["couplings"]>[number][] = [];
+
+  if (flywheel === undefined) {
+    frameSolids["downTube"] = {
+      material: "steel",
+      color: colors.frame,
+      weight: { type: "allocated" },
+      ...strutBetween([0, bracket, 0], [0, bracket, reach], tube),
+      drawing: dress("downTube"),
+    };
+  } else {
+    const front: Measure = M.most(reach, flywheel.ahead);
+    const apart: Measure = M.plus(
+      M.times(0.5, flywheel.thickness),
+      M.times(2, flywheel.stay),
+    );
+    const negApart: Measure = M.times(-1, apart);
+    frameSolids["stayLeft"] = {
+      material: "steel",
+      color: colors.frame,
+      weight: { type: "allocated" },
+      ...strutBetween([apart, bracket, 0], [apart, bracket, front], flywheel.stay),
+      drawing: dress("stay-left"),
+    };
+    frameSolids["stayRight"] = {
+      material: "steel",
+      color: colors.frame,
+      weight: { type: "allocated" },
+      ...strutBetween([negApart, bracket, 0], [negApart, bracket, front], flywheel.stay),
+      drawing: dress("stay-right"),
+    };
+    for (const [name, z] of [
+      ["bottomBracket", 0],
+      ["flywheelAxle", flywheel.ahead],
+      ["stemBridge", reach],
+    ] as const) {
+      frameSolids[name] = {
+        material: "steel",
+        color: colors.frame,
+        weight: { type: "allocated" },
+        ...strutBetween([negApart, bracket, z], [apart, bracket, z], flywheel.stay),
+      };
+    }
+    bodies["flywheel"] = {
+      solids: {
+        flywheel: {
+          material: "steel",
+          color: colors.flywheel,
+          weight: { type: "measured", kg: flywheel.mass },
+          ...strutBetween(
+            [M.times(-0.5, flywheel.thickness), bracket, flywheel.ahead],
+            [M.times(0.5, flywheel.thickness), bracket, flywheel.ahead],
+            M.times(0.5, flywheel.diameter),
+          ),
+          drawing: dress("flywheel"),
+        },
+      },
+    };
+    joints["flywheel"] = {
+      type: "hinge",
+      parent: "frame",
+      child: "flywheel",
+      at: [0, bracket, flywheel.ahead],
+      turn: PART_FRAMES.Y_TO_POS_X,
+      range: "endless",
+      drive: "follower",
+    };
+    couplings.push(followingJoint("flywheel", "crank", flywheel.ratio));
+  }
+
+  // Saddle and optional saddle slides
+  const saddleSolid: IStandingBodies.Solid = {
+    material: "composite",
+    color: colors.saddle,
+    weight: { type: "allocated" },
+    shape: { type: "box", width: saddleWidth, height: saddleThickness, depth: saddleDepth },
+    at: [0, M.less(saddleHeight, M.times(0.5, saddleThickness)), aft],
+    drawing: dress("saddle"),
+  };
+  const seatSite: IStandingBodies.ISite = {
+    at: [0, saddleHeight, M.plus(aft, M.times(0.5, saddleDepth))],
+    surface: { type: "rectangle", width: saddleWidth, depth: saddleDepth },
+  };
+  const saddlePinSolid: IStandingBodies.Solid = {
+    material: "steel",
+    color: colors.alloy,
+    weight: { type: "allocated" },
+    ...strutBetween([0, baseHeight, aft], [0, saddleBottomY, aft], pin),
+    drawing: dress("saddlePin"),
+  };
+
+  if (saddleSlide?.rise !== undefined && saddleSlide?.shift !== undefined) {
+    bodies["saddlePost"] = { solids: { saddlePin: saddlePinSolid } };
+    bodies["saddle"] = { solids: { saddle: saddleSolid }, sites: { seat: seatSite } };
+    joints["saddleRise"] = {
+      type: "slide",
+      parent: "frame",
+      child: "saddlePost",
+      at: [0, saddleBottomY, aft],
+      turn: PART_FRAMES.IDENTITY,
+      range: [0, saddleSlide.rise],
+    };
+    joints["saddleShift"] = {
+      type: "slide",
+      parent: "saddlePost",
+      child: "saddle",
+      at: [0, saddleBottomY, aft],
+      turn: PART_FRAMES.Y_TO_POS_Z,
+      range: [M.times(-1, saddleSlide.shift), saddleSlide.shift],
+    };
+  } else if (saddleSlide?.rise !== undefined) {
+    bodies["saddle"] = {
+      solids: { saddlePin: saddlePinSolid, saddle: saddleSolid },
+      sites: { seat: seatSite },
+    };
+    joints["saddleRise"] = {
+      type: "slide",
+      parent: "frame",
+      child: "saddle",
+      at: [0, saddleBottomY, aft],
+      turn: PART_FRAMES.IDENTITY,
+      range: [0, saddleSlide.rise],
+    };
+  } else if (saddleSlide?.shift !== undefined) {
+    bodies["saddle"] = { solids: { saddle: saddleSolid }, sites: { seat: seatSite } };
+    joints["saddleShift"] = {
+      type: "slide",
+      parent: "frame",
+      child: "saddle",
+      at: [0, saddleBottomY, aft],
+      turn: PART_FRAMES.Y_TO_POS_Z,
+      range: [M.times(-1, saddleSlide.shift), saddleSlide.shift],
+    };
+  } else {
+    frameSolids["saddle"] = saddleSolid;
+  }
+
+  // Handlebar and optional bar slides
+  const barSolid: IStandingBodies.Solid = {
+    material: "composite",
+    color: colors.handlebar,
+    weight: { type: "allocated" },
+    ...strutBetween(
+      [M.times(-1, halfBarW), handlebarHeight, reach],
+      [halfBarW, handlebarHeight, reach],
+      gripRadius,
+    ),
+    drawing: dress("handlebar"),
+  };
+  const barSites: Record<string, IStandingBodies.ISite> = {
+    leftGrip: {
+      at: [M.less(halfBarW, M.times(0.5, hand)), handlebarHeight, reach],
+      surface: { type: "span", length: hand, radius: gripRadius },
+      holds: { turnX: { type: "open" } },
+    },
+    rightGrip: {
+      at: [M.times(-1, M.less(halfBarW, M.times(0.5, hand))), handlebarHeight, reach],
+      surface: { type: "span", length: hand, radius: gripRadius },
+      holds: { turnX: { type: "open" } },
+    },
+  };
+  const barPinSolid: IStandingBodies.Solid = {
+    material: "steel",
+    color: colors.alloy,
+    weight: { type: "allocated" },
+    ...strutBetween([0, baseHeight, reach], [0, handlebarHeight, reach], pin),
+    drawing: dress("barPin"),
+  };
+  const barSlideSolid: IStandingBodies.Solid | undefined =
+    barSlide?.shift === undefined
+      ? undefined
+      : {
+          material: "steel",
+          color: colors.alloy,
+          weight: { type: "allocated" },
+          ...strutBetween(
+            [0, handlebarHeight, M.less(reach, barSlide.shift)],
+            [0, handlebarHeight, M.plus(reach, barSlide.shift)],
+            pin,
+          ),
+          drawing: dress("barSlide"),
+        };
+
+  if (barSlide?.rise !== undefined && barSlide?.shift !== undefined) {
+    bodies["barPost"] = { solids: { barPin: barPinSolid } };
+    bodies["handlebar"] = {
+      solids: { handlebar: barSolid, ...(barSlideSolid ? { barSlide: barSlideSolid } : {}) },
+      sites: barSites,
+    };
+    joints["barRise"] = {
+      type: "slide",
+      parent: "frame",
+      child: "barPost",
+      at: [0, handlebarHeight, reach],
+      turn: PART_FRAMES.IDENTITY,
+      range: [0, barSlide.rise],
+    };
+    joints["barShift"] = {
+      type: "slide",
+      parent: "barPost",
+      child: "handlebar",
+      at: [0, handlebarHeight, reach],
+      turn: PART_FRAMES.Y_TO_POS_Z,
+      range: [M.times(-1, barSlide.shift), barSlide.shift],
+    };
+  } else if (barSlide?.rise !== undefined) {
+    bodies["handlebar"] = {
+      solids: { barPin: barPinSolid, handlebar: barSolid },
+      sites: barSites,
+    };
+    joints["barRise"] = {
+      type: "slide",
+      parent: "frame",
+      child: "handlebar",
+      at: [0, handlebarHeight, reach],
+      turn: PART_FRAMES.IDENTITY,
+      range: [0, barSlide.rise],
+    };
+  } else if (barSlide?.shift !== undefined) {
+    bodies["handlebar"] = {
+      solids: { handlebar: barSolid, ...(barSlideSolid ? { barSlide: barSlideSolid } : {}) },
+      sites: barSites,
+    };
+    joints["barShift"] = {
+      type: "slide",
+      parent: "frame",
+      child: "handlebar",
+      at: [0, handlebarHeight, reach],
+      turn: PART_FRAMES.Y_TO_POS_Z,
+      range: [M.times(-1, barSlide.shift), barSlide.shift],
+    };
+  } else {
+    frameSolids["handlebar"] = barSolid;
+  }
+
+  // Crank & counter-rotating pedals
+  bodies["crank"] = {
+    solids: {
+      axle: {
+        material: "steel",
+        color: colors.frame,
+        weight: { type: "allocated" },
+        ...strutBetween([M.times(-1, halfStance), bracket, 0], [halfStance, bracket, 0], crankRadius),
+        drawing: dress("axle"),
+      },
+      crankLeft: {
+        material: "steel",
+        color: colors.alloy,
+        weight: { type: "allocated" },
+        ...strutBetween([halfStance, bracket, 0], [halfStance, M.plus(bracket, crank), 0], crankRadius),
+        drawing: dress("crank-left"),
+      },
+      crankRight: {
+        material: "steel",
+        color: colors.alloy,
+        weight: { type: "allocated" },
+        ...strutBetween(
+          [M.times(-1, halfStance), bracket, 0],
+          [M.times(-1, halfStance), M.less(bracket, crank), 0],
+          crankRadius,
+        ),
+        drawing: dress("crank-right"),
+      },
+    },
+  };
+  joints["crank"] = {
+    type: "hinge",
+    parent: "frame",
+    child: "crank",
+    at: [halfStance, bracket, 0],
+    turn: PART_FRAMES.Y_TO_POS_X,
+    range: "endless",
+  };
+
+  for (const [side, sign, pedalSite] of [
+    ["left", 1, "leftPedal"],
+    ["right", -1, "rightPedal"],
+  ] as const) {
+    const pinY: Measure = M.plus(bracket, M.times(sign, crank));
+    const pedalX: Measure = M.times(sign, M.plus(halfStance, M.times(0.5, pedalWidth)));
+    bodies[`pedal-${side}`] = {
+      solids: {
+        pedal: {
+          material: "composite",
+          color: colors.pedals,
+          weight: { type: "allocated" },
+          shape: { type: "box", width: pedalWidth, height: pedalThickness, depth: pedalDepth },
+          at: [pedalX, M.less(pinY, M.times(0.5, pedalThickness)), 0],
+          drawing: dress(`pedal-${side}`),
+        },
+      },
+      sites: {
+        [pedalSite]: {
+          at: [pedalX, pinY, 0],
+          surface: { type: "rectangle", width: pedalWidth, depth: pedalDepth },
+        },
+      },
+    };
+    joints[`${side}Spindle`] = {
+      type: "hinge",
+      parent: "crank",
+      child: `pedal-${side}`,
+      at: [pedalX, pinY, 0],
+      turn: PART_FRAMES.Y_TO_POS_X,
+      range: "endless",
+      drive: "follower",
+    };
+    couplings.push(followingJoint(`${side}Spindle`, "crank", -1));
+  }
+
+  const frameSites: Record<string, IStandingBodies.ISite> = {
+    ...(saddleSlide?.rise === undefined && saddleSlide?.shift === undefined ? { seat: seatSite } : {}),
+    ...(barSlide?.rise === undefined && barSlide?.shift === undefined ? barSites : {}),
+  };
+
+  return declareStandingBodies({
+    base: "frame",
+    bodies: {
+      frame: { solids: frameSolids, sites: frameSites },
+      ...bodies,
+    },
+    joints,
+    totalKg: massKg,
+    rig: {
+      couplings,
+      symmetries: [
+        declareMirrorSymmetry([
+          ["leftGrip", "rightGrip"],
+          ["leftPedal", "rightPedal"],
+        ]),
+      ],
+    },
+  });
+}

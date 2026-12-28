@@ -49,8 +49,8 @@ export function isSameWay(
       // Two unit quaternions stand half of their turn apart, and opposite signs name one turn.
       isNear(one.attitude, other.attitude, AutoMovieGeometryMath.radians(tolerance.angle) / 2, true) &&
       one.coordinates.every((curve, coordinate) => isNear(
-        curve ?? one.still[coordinate]!,
-        other.coordinates[coordinate] ?? other.still[coordinate]!,
+        (curve ?? one.still[coordinate])!,
+        (other.coordinates[coordinate] ?? other.still[coordinate])!,
         AutoMovieKinematicsCoordinateTolerance.read({ rig, coordinate, tolerance }),
         false,
       ));

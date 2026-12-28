@@ -4,6 +4,7 @@ export * from "./AutoMovieArchetypeGroomingBrush";
 export * from "./AutoMovieArchetypeHalter";
 export * from "./AutoMovieArchetypeHobble";
 export * from "./AutoMovieArchetypeHorse";
+export * from "./AutoMovieArchetypeLoadMount";
 export * from "./AutoMovieArchetypeLungeWhip";
 export * from "./AutoMovieArchetypePackLoad";
 export * from "./AutoMovieArchetypePony";

@@ -21,7 +21,8 @@ import { rememberInspectorFinding } from "./rememberInspectorFinding";
  * samples, and the film between them was not checked frame by frame. Sparse,
  * reversed and skipped samples may show individual findings. Where each finding
  * was seen is kept for the life of the mount, so a replay reports none of it
- * again.
+ * again. The spans themselves are render's, so a capture of the same samples has
+ * the same first and worst witness.
  */
 export function observeInspectorDiagnostics(
   log: IInspectorDiagnosticLog,
@@ -35,15 +36,20 @@ export function observeInspectorDiagnostics(
     return;
   const link: IAutoMovieViewerInspectorScene.EpisodeBasis | undefined =
     linkInspectorDiagnosticSample(previous, scope, time, playhead);
-  const checked: Set<string> = new Set();
-  for (const row of packet.coverage)
-    if (row.success)
-      checked.add(AutoMovieRenderInspectionMarks.coverageKey(row));
+  const findings: readonly IAutoMovieInspectionDiagnostics.IFinding[] =
+    packet.findings.filter(({ category, confidence }): boolean =>
+      category === "error" && confidence === "confirmed");
+  // A span has one basis, so it ends where playback stops or starts.
+  const open: AutoMovieRenderInspectionMarks.IOpenEpisodes =
+    AutoMovieRenderInspectionMarks.extendEpisodes(
+      { ...packet, findings },
+      link !== undefined && previous?.playing === playhead.playing
+        ? log.open
+        : undefined,
+    );
 
   const next: Map<string, IInspectorDiagnosticEpisode> = new Map();
-  for (const finding of packet.findings) {
-    if (finding.category !== "error" || finding.confidence !== "confirmed")
-      continue;
+  for (const [index, finding] of findings.entries()) {
     const key: string = diagnosticIdentityKey(
       scope,
       finding.check,
@@ -59,28 +65,9 @@ export function observeInspectorDiagnostics(
       old === undefined || link === undefined ? undefined : previous?.time,
     );
     const fresh: boolean = memory !== "known";
-    const observation: IAutoMovieInspectionDiagnostics.IObservation = {
-      time: finding.witness.time ?? time,
-      finding,
-    };
-    const covered: boolean = checked.has(
-      AutoMovieRenderInspectionMarks.coverageKey(finding),
-    );
-    if (
-      old !== undefined &&
-      link !== undefined &&
-      old.basis === link &&
-      old.checked &&
-      covered
-    ) {
-      if (
-        (finding.witness.rank ?? -Infinity) >
-        (old.worst.finding.witness.rank ?? -Infinity)
-      )
-        old.worst = observation;
-      old.last = time;
+    const episode: IAutoMovieInspectionDiagnostics.IEpisode = open.found[index]!;
+    if (old?.episode === episode) {
       old.fresh ||= fresh;
-      ++old.samples;
       next.set(key, old);
     } else {
       if (old !== undefined)
@@ -89,16 +76,14 @@ export function observeInspectorDiagnostics(
         memory === "new" &&
         (old === undefined || (!playhead.playing && link === undefined))
       )
-        log.report.diagnosticIncident({ kind: "first", observation });
+        log.report.diagnosticIncident({
+          kind: "first",
+          observation: episode.first,
+        });
       next.set(key, {
-        scope,
+        episode,
         basis: playhead.playing ? "playback" : "frames",
-        first: observation,
         firstSample: time,
-        worst: observation,
-        last: time,
-        samples: 1,
-        checked: covered,
         fresh,
       });
     }
@@ -106,7 +91,14 @@ export function observeInspectorDiagnostics(
   for (const [key, episode] of log.active)
     if (!next.has(key)) completeInspectorDiagnosticEpisode(log.report, episode);
   log.active = next;
-  log.previous = { scope, time, ...playhead };
+  log.open = open;
+  log.previous = {
+    scope,
+    time,
+    shotClock:
+      link === undefined ? time : (previous?.shotClock ?? previous?.time ?? time),
+    ...playhead,
+  };
 }
 
 function diagnosticIdentityKey(

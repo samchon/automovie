@@ -1,6 +1,6 @@
 import type {
+  IAutoMovieAdmissionError,
   IAutoMovieHumanBodyMeasures,
-  IAutoMovieHumanError,
   IAutoMovieHumanHeadIdentity,
   IAutoMovieHumanParameters,
   IAutoMovieResult,
@@ -11,9 +11,13 @@ import { describe, test } from "vitest";
 import type { AutoMovieRecoveryHumanPhoto as Photo } from "../../photo/AutoMovieRecoveryHumanPhoto";
 import { resolvePhotoParameters } from "./resolvePhotoParameters";
 
-type Admission = IAutoMovieResult<Photo.IAdmission, IAutoMovieHumanError, Photo.IAdmission | null>;
+type Admission = IAutoMovieResult<
+  Photo.IAdmission,
+  IAutoMovieAdmissionError<"human">,
+  Photo.IAdmission | null
+>;
 
-const finding: IAutoMovieHumanError = {
+const finding: IAutoMovieAdmissionError<"human"> = {
   domain: "human", kind: "measurement", severity: "error", path: "$input.body.anatomy.stature",
   value: 9, expected: "A stature people have.", reason: "Out of range.", fix: "Correct the stature.",
 };

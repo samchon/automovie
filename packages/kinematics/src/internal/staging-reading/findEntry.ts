@@ -10,6 +10,12 @@ import type { IReadingScope } from "./IReadingScope";
  * leads into a group, and each leading `../` leaves one group, one pass of a cycle or one
  * group of a choice before the search begins.
  *
+ * A plain name is looked up only in scopes without a label, and `@label/id` only in those
+ * with that label. Every `../` leaves one scope of the same kind.
+ *
+ * With a pass, the first step of the name that stands in a cycle decides the cycle. The steps
+ * before it are the groups around that cycle, and its own id is left out.
+ *
  * @param segments The place of the name. The pass is stated beside it.
  * @returns The occurrence, `begin` or `end` for a pass before the first or after the last one
  *   of its cycle together with that cycle, or `null` with the fault in the report.
@@ -21,19 +27,25 @@ export function findEntry(
   name: string,
   { pass, later }: IPassChoice = {},
 ): { readonly entry: IReadingEntry; readonly beyond: "begin" | "end" | null } | null {
-  const steps: string[] = name.split("/");
+  const written: readonly string[] = name.split("/");
+  const label: string | null = written[0]!.startsWith("@")
+    ? written[0]!.slice(1)
+    : null;
+  const steps: readonly string[] = label === null ? written : written.slice(1);
   let first: number = 0;
-  let start: IReadingScope | null = scope;
-  while (first + 1 < steps.length && steps[first] === "..") {
-    start = start?.parent ?? null;
-    ++first;
-  }
-  const [id, ...inner] = steps.slice(first) as [string, ...string[]];
-  const chain: IReadingScope[] = [];
-  for (let at: IReadingScope | null = start; at !== null; at = at.parent)
-    chain.push(at);
+  while (first + 1 < steps.length && steps[first] === "..") ++first;
+  const id: string = steps[first] ?? "";
+  const around: readonly IReadingScope[] = listAround(scope);
+  const alike: readonly IReadingScope[] = around.filter(
+    (one): boolean => one.label === label,
+  );
+  const chain: readonly IReadingScope[] = alike.slice(first);
   if (chain.length === 0)
-    return lost("a statement in reach: nothing lies outside the staging");
+    return lost(
+      label === null
+        ? "a statement in reach: nothing lies outside the staging"
+        : `a statement in reach: ${alike.length === 0 ? "no group and no cycle" : `only ${alike.length}`} around it has the label "${label}"`,
+    );
   if (pass !== undefined && later !== undefined) {
     refusePass(
       "later",
@@ -45,21 +57,30 @@ export function findEntry(
     return null;
   }
   if (pass !== undefined) {
-    const cycles: IReadingEntry[] = [];
-    for (const one of chain)
-      for (const entry of childNames(one).get(id) ?? []) cycles.push(entry);
+    // The way to a cycle may lead through the groups around it.
+    let step: number = first;
+    let scopes: readonly IReadingScope[] = chain;
+    let cycles: readonly IReadingEntry[] = cyclesOf(scopes, id);
+    while (cycles.length === 0 && step + 1 < steps.length) {
+      const group: IReadingEntry | undefined = scopes
+        .find(({ entries }): boolean => entries.has(steps[step]!))
+        ?.entries.get(steps[step]!);
+      if (group?.node.type !== "group") break;
+      scopes = [group.inside[0]!];
+      cycles = cyclesOf(scopes, steps[++step]!);
+    }
     if (cycles.length > 1) {
       Reading.addFinding(report, {
         kind: "ambiguous",
         segments,
         value: name,
         expected: "An id that one cycle in reach has",
-        reason: `The cycles ${cycles.map(({ node }): string => `"${node.id}"`).join(" and ")} both have "${id}".`,
+        reason: `The cycles ${cycles.map(({ node }): string => `"${node.id}"`).join(" and ")} both have "${steps[step]}".`,
         fix: "Give one of both another id.",
       });
       return null;
     }
-    const passes: readonly IReadingScope[] | undefined = cycles[0]?.inside;
+    const passes: readonly IReadingScope[] | undefined = cycles[0]?.cycle?.passes;
     if (passes === undefined) return lost("a statement of a cycle in reach");
     const number: number = pass < 0 ? passes.length + pass : pass;
     const found: IReadingScope | undefined = passes[number];
@@ -81,13 +102,20 @@ export function findEntry(
       });
       return null;
     }
-    return descend(found);
+    return descend(found, step);
   }
   const own: IReadingScope | undefined = chain.find(({ entries }): boolean =>
     entries.has(id),
   );
   if (own === undefined) {
     const inside = chain.some((one) => childNames(one).has(id));
+    const closed: string | null | undefined = around.find(
+      (one): boolean => one.label !== label && one.entries.has(id),
+    )?.label;
+    if (closed !== undefined)
+      return lost(
+        `a statement in reach: the one here is named "${qualified(closed, id)}"`,
+      );
     return lost(
       inside
         ? "a statement in reach: one of a group stands behind its id and a slash, one of a cycle needs its pass"
@@ -101,12 +129,12 @@ export function findEntry(
     way.push(at.holder!.node.id);
     at = at.parent;
   }
-  if (at.cycle === null) {
+  if (at.cycle === null || at.beside !== undefined) {
     refusePass(
       "later",
       later,
       "A statement of a cycle around the reader",
-      `"${name}" stands in no cycle.`,
+      `"${name}" stands in no ${at.cycle === null ? "cycle" : `pass, but ${at.beside} all of them`}.`,
       "Remove later.",
     );
     return null;
@@ -137,9 +165,10 @@ export function findEntry(
 
   function descend(
     from: IReadingScope,
+    at: number = first,
   ): { readonly entry: IReadingEntry; readonly beyond: null } | null {
-    let entry: IReadingEntry = from.entries.get(id)!;
-    for (const step of inner) {
+    let entry: IReadingEntry = from.entries.get(steps[at] ?? "")!;
+    for (const step of steps.slice(at + 1)) {
       const next: IReadingEntry | undefined = entry.node.type === "group"
         ? entry.inside[0]!.entries.get(step)
         : undefined;
@@ -157,8 +186,10 @@ export function findEntry(
       name,
       what,
       new Set(
-        chain.flatMap(({ entries }): readonly string[] =>
-          Array.from(entries.keys()),
+        around.flatMap((one): readonly string[] =>
+          Array.from(one.entries.keys(), (known): string =>
+            qualified(one.label, known),
+          ),
         ),
       ),
     );
@@ -185,6 +216,29 @@ export function findEntry(
   }
 }
 
+/** A scope and all around it, from the inside outward. */
+function listAround(scope: IReadingScope): readonly IReadingScope[] {
+  const around: IReadingScope[] = [];
+  for (let at: IReadingScope | null = scope; at !== null; at = at.parent)
+    around.push(at);
+  return around;
+}
+
+/** The cycles of some scopes whose passes have an id. */
+function cyclesOf(
+  scopes: readonly IReadingScope[],
+  id: string,
+): readonly IReadingEntry[] {
+  return scopes.flatMap(
+    (one): readonly IReadingEntry[] => childNames(one).get(id) ?? [],
+  );
+}
+
+/** How an id of a scope is named from inside it. */
+function qualified(label: string | null, id: string): string {
+  return label === null ? id : `@${label}/${id}`;
+}
+
 /** The first pass determines which cycles can be named with an explicit pass.
  * A name inside a group still explains a missing slash, even without a cycle.
  */
@@ -194,7 +248,9 @@ function childNames(
   if (scope.children) return scope.children;
   const names = new Map<string, IReadingEntry[]>();
   for (const entry of scope.entries.values()) {
-    const first = entry.inside[0];
+    const first = entry.cycle === null
+      ? entry.inside[0]
+      : entry.cycle.passes[0];
     if (!first) continue;
     for (const id of first.entries.keys()) {
       let cycles = names.get(id);

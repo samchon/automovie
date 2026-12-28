@@ -36,6 +36,8 @@ interface IHeld extends IFactor {
 }
 
 const COMPONENTS: readonly number[] = [0, 1, 2, 3];
+const DERIVATIVES: readonly (0 | 1 | 2 | 3)[] = [1, 2, 3];
+const ORDER_2: readonly (0 | 1 | 2 | 3)[] = [2];
 
 /**
  * Write an attitude along a way over a progress, turned about its own axes over time, as cubics
@@ -201,7 +203,7 @@ export function turnWay(
             range.least - base,
             range.greatest - base,
           ),
-          curveBounds(progress, pace, [0], from - start, to - start),
+          curveBounds(progress, pace, [0], from - start, to - start, DERIVATIVES),
         );
       },
     };
@@ -228,13 +230,17 @@ export function turnWay(
       value: pack(cubicValue, second),
       rate: pack(cubicRate, second),
     });
-    const bound = (first: number, last: number): Bounds => curveBounds(
+    const whole: Bounds = curveBounds(
       curve,
       piece,
       COMPONENTS,
-      first - start,
-      last - start,
+      from - start,
+      to - start,
     );
+    const bound = (first: number, last: number): Bounds =>
+      first === from && last === to
+        ? whole
+        : curveBounds(curve, piece, COMPONENTS, first - start, last - start);
     const [begin, end] = [listed(read(from)), listed(read(to))];
     return {
       read,
@@ -242,7 +248,7 @@ export function turnWay(
       least: leastLength(
         begin.value,
         end.value,
-        ((to - from) * (to - from) / 8) * bound(from, to)[2],
+        ((to - from) * (to - from) / 8) * whole[2],
       ),
     };
   }
@@ -276,12 +282,17 @@ export function turnWay(
         };
       },
       bound: (from, to) => {
-        const [size, ...rates] = curveBounds(angle, piece, [0], from - start, to - start).map(
-          (one) => half * one,
+        const [, r1, r2, r3, r4] = curveBounds(
+          angle,
+          piece,
+          [0],
+          from - start,
+          to - start,
+          DERIVATIVES,
         );
         return chainBounds(
           [1, 1, 1, 1, 1],
-          [size!, rates[0]!, rates[1]!, rates[2]!, rates[3]!],
+          [0, half * r1, half * r2, half * r3, half * r4],
         );
       },
     };
@@ -311,7 +322,7 @@ export function turnWay(
     return leastLength(
       read(low),
       read(high),
-      ((high - low) * (high - low) / 8) * curveBounds(attitude, piece, COMPONENTS, low, high)[2],
+      ((high - low) * (high - low) / 8) * curveBounds(attitude, piece, COMPONENTS, low, high, ORDER_2)[2],
     );
   }
 

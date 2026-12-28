@@ -13,7 +13,8 @@ import { serveWorkThread } from "./serveWorkThread";
 /**
  * Prepare an archive in this process and report it after the write succeeds.
  *
- * A failure is reported too, with the stage it happened in, and thrown on.
+ * A failure is reported too, with the stage it happened in, and thrown on. Either
+ * report says how many bytes of stage results this process kept.
  *
  * @param options.divided The entry's work that threads may divide. A thread of
  *   this process runs the same script and answers that work instead.
@@ -43,10 +44,17 @@ export async function runPageArchiveChild(
   const threads: IWorkThreads | undefined =
     divided &&
       openWorkThreads(process.argv[1]!, divided, Math.min(LANES, availableParallelism() >> 1) - 1);
+  let kept: number = 0;
   const keep: IStageKeeper | undefined =
     input.stages === undefined
       ? undefined
-      : keepStageResults({ folder: input.stages, programs });
+      : keepStageResults({
+          folder: input.stages,
+          programs,
+          wrote: (bytes: number): void => {
+            kept += bytes;
+          },
+        });
   let stage: string | undefined;
   /** Keep a stage, and remember the innermost one that has not finished. */
   function keepNamed<I, O>(name: string, run: (value: I) => O, value: I): O {
@@ -81,6 +89,7 @@ export async function runPageArchiveChild(
     process.stdout.write(
       `${reportSentinel} ${JSON.stringify({
         failure: stage === undefined ? message : `in ${stage}: ${message}`,
+        ...(kept > 0 && { kept }),
       })}\n`,
     );
     throw error;
@@ -89,6 +98,7 @@ export async function runPageArchiveChild(
     `${reportSentinel} ${JSON.stringify({
       identity: prepared.identity,
       bytes: prepared.archive.byteLength,
+      ...(kept > 0 && { kept }),
     })}\n`,
   );
 }

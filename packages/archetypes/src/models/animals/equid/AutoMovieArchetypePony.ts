@@ -1,9 +1,13 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+} from "@automovie/interface";
 
 import { HORSE_BODY } from "../../../internal/quadruped-anatomy/HORSE_BODY";
 import { PONY_RECIPE_MEASURES } from "../../../internal/quadruped-anatomy/PONY_RECIPE_MEASURES";
 import { createEquidArchetype } from "../../../internal/tack/createEquidArchetype";
 import type { AutoMovieArchetypeEquid } from "./AutoMovieArchetypeEquid";
+import { declareEquidPart } from "../../../internal/animal-parts/declareEquidPart";
 
 /** A pony of its author's measures, bare or under tack. */
 export namespace AutoMovieArchetypePony {
@@ -29,4 +33,15 @@ export namespace AutoMovieArchetypePony {
     mass: 327.5,
     saddleBehind: 0.45,
   } as const;
+
+  /** What an author may state of a pony that is one part. */
+  export type IPartParams = AutoMovieArchetypeEquid.IPartParams;
+
+  /**
+   * Declare a pony as one part, as `AutoMovieArchetypeEquid.part` does, at the sizes of
+   * {@link REFERENCE} where its author states none.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareEquidPart(params, REFERENCE);
+  }
 }

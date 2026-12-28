@@ -1,97 +1,73 @@
-import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
-import type {
-  IAutoMovieResolvedStatement,
-  IAutoMovieStagingCycle,
-} from "@automovie/interface";
+import type { IAutoMovieResolvedStatement } from "@automovie/interface";
 
-import type { IMirror } from "./IMirror";
 import type { INamedParts } from "./INamedParts";
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
+import type { IWholeStatement } from "./IWholeStatement";
 import type { PlainStatement } from "./PlainStatement";
 import { boundStatement } from "./boundStatement";
-import { checkStatement } from "./checkStatement";
-import { fillDefaults } from "./fillDefaults";
-import { fillHold } from "./fillHold";
+import { completeStatement } from "./completeStatement";
+import { cutRelation } from "./cutRelation";
 import { findCallers } from "./findCallers";
-import { findMirror } from "./findMirror";
 import { findMoment } from "./findMoment";
 import { findStop } from "./findStop";
-import { foldShifts } from "./foldShifts";
-import { mirrorStatement } from "./mirrorStatement";
 import { momentFields } from "./momentFields";
-import { nameParts } from "./nameParts";
+import { placeParts } from "./placeParts";
 import { rankStatement } from "./rankStatement";
-import { readNumbers } from "./readNumbers";
-import { shiftPasses } from "./shiftPasses";
-import { shiftPlace } from "./shiftPlace";
+import { readFields } from "./readFields";
+import { readWhole } from "./readWhole";
 
 /**
  * Read one occurrence of a statement: its numbers, its symmetries, its names, what more
  * than one field decides, its defaults and its bounds. Each step runs when those before it
  * found no fault, so one fault is told once.
+ *
+ * A relation with exclusions is read once as a whole and then cut to the time of the occurrence.
  */
 export function readStatement(
   reading: IReading,
   entry: IReadingEntry,
 ): IAutoMovieResolvedStatement | null {
-  const { address, segments, node, symmetries } = entry;
+  const { address, segments, node, part } = entry;
   const { errors } = reading.report;
   const before: number = errors.length;
-  let statement: PlainStatement = fillHold(
-    reading,
-    foldShifts(readNumbers(reading, entry)),
-  );
-  const own: readonly (readonly [IAutoMovieStagingCycle.ISymmetry, Reading.ReadingPath])[] =
-    (statement.type === "base" || statement.type === "keys") && statement.symmetry !== undefined
-      ? [[{ body: statement.body, symmetry: statement.symmetry }, segments]]
-      : [];
-  for (
-    const [symmetry, place] of
-    [...own, ...symmetries.map((one) => [one, segments] as const)]
-  ) {
-    const mirror: IMirror | null = findMirror(reading, place, symmetry);
-    if (mirror === null) return null;
-    statement = mirrorStatement(reading, mirror, segments, statement, {
-      entry,
-      symmetry,
-    });
-  }
-  if (own.length > 0) {
-    const { symmetry: _applied, ...rest } = statement as Extract<PlainStatement, { readonly type: "base" | "keys" }>;
-    statement = rest;
-  }
-  if (errors.length > before) return null;
-  statement = shiftPlace(reading, entry, statement);
+  const whole: IWholeStatement | null | undefined = node.type === "relation" && node.except !== undefined
+    ? readWhole(reading, entry)
+    : undefined;
+  if (whole === null) return null;
+  const statement: PlainStatement | null = whole === undefined
+    ? readFields(reading, entry)
+    : whole.statement.type === "relation"
+      ? cutRelation(whole.statement, part)
+      : whole.statement;
+  if (statement === null) return null;
   const stops: readonly number[] = findCallers(entry).map(
     (caller: IReadingEntry): number => findStop(reading, caller),
   );
   const [from, to] = ends();
-  const parts: INamedParts | null = nameParts(reading, entry, statement);
+  const parts: INamedParts | null = placeParts(reading, entry, statement);
   if (parts === null || errors.length > before) return null;
-  const moved: INamedParts = {
-    ...parts,
-    frames: shiftPasses(reading, entry, parts.frames),
-  };
-  checkStatement(reading, entry, statement, moved);
-  if (errors.length > before) return null;
-  const omitted: boolean =
-    statement.type === "relation" && statement.friction === undefined;
-  statement = fillDefaults(reading, segments, statement, moved);
+  const full: IWholeStatement | null = whole === undefined
+    ? completeStatement(reading, entry, statement, parts)
+    : { ...whole, statement };
+  if (full === null) return null;
+  // A part without a time begins where it ends.
+  const moved: INamedParts = part?.empty === true
+    ? { ...parts, moments: Int32Array.of(parts.moments[1]!, ...parts.moments.subarray(1)) }
+    : parts;
   if (reading.closed === false)
-    boundStatement(reading, entry, statement, from, to, moved);
+    boundStatement(reading, entry, full.statement, from, to, moved);
   return {
     address,
     location: node.location,
-    statement,
-    ...(omitted && statement.type === "relation" && statement.friction !== undefined
-      ? { materialFriction: true as const }
-      : {}),
+    statement: full.statement,
+    ...(full.materialFriction ? { materialFriction: true as const } : {}),
     from,
     to,
     cuts: Int32Array.from(new Set(stops)),
+    ...(part !== undefined && part.whole.entries[0] !== entry ? { continues: true as const } : {}),
     ...moved,
-    rank: rankStatement(reading, entry, statement),
+    rank: rankStatement(reading, entry, full.statement),
   };
 
   function ends(): readonly [number, number] {
@@ -101,7 +77,8 @@ export function readStatement(
       node.type === "cycle"
     )
       return [entry.moment, entry.moment];
-    if (stops.length > 0) return [ownEdge("begin"), ownEdge("end")];
+    if (stops.length > 0 || part !== undefined)
+      return [ownEdge("begin"), ownEdge("end")];
     const [first, last] = momentFields(node).map(([field, moment]): number =>
       moment === null
         ? 1
@@ -114,7 +91,7 @@ export function readStatement(
     return findMoment(
       reading,
       entry,
-      { type: "edge", statement: node.id, side },
+      { type: "own", entry, side },
       segments,
     );
   }

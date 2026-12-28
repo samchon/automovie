@@ -2,14 +2,17 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
-import{ TRANSITION_RACK_REFERENCE } from "../../../internal/sport-implements/TRANSITION_RACK_REFERENCE";
+import { TRANSITION_RACK_REFERENCE } from "../../../internal/sport-implements/TRANSITION_RACK_REFERENCE";
 import { TRANSITION_RACK_UNITS } from "../../../internal/sport-implements/TRANSITION_RACK_UNITS";
 import { createTransitionRackArchetype } from "../../../internal/sport-implements/createTransitionRackArchetype";
+import { declareTransitionRackPart } from "../../../internal/sport-parts/declareTransitionRackPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** The rack of a triathlon's transition area, where bicycles hang by the saddle. */
@@ -108,4 +111,16 @@ export namespace AutoMovieArchetypeTransitionRack {
     height: 0.8,
     barDiameter: 0.05,
   };
+
+  /** A triathlon transition rack bay as one part, metres and kilograms. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    readonly massKg?: PartMeasure;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /** Declare a triathlon transition rack bay as one part exposing `bar`. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareTransitionRackPart(params);
+  }
 }

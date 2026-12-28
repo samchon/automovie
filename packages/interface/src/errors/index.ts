@@ -1,5 +1,6 @@
 export type * from "./AutoMovieCanonicalJsonErrorCategory";
 export type * from "./AutoMovieSolverTermination";
+export type * from "./IAutoMovieAdmissionError";
 export type * from "./IAutoMovieArchetypeError";
 export type * from "./IAutoMovieAuthoringDiagnostic";
 export type * from "./IAutoMovieCameraError";
@@ -32,7 +33,6 @@ export type * from "./IAutoMovieMotionError";
 export type * from "./IAutoMovieNearClipError";
 export type * from "./IAutoMovieNearSurfaceError";
 export type * from "./IAutoMoviePlacedPixelsError";
-export type * from "./IAutoMovieRecoveryError";
 export type * from "./IAutoMovieResult";
 export type * from "./IAutoMovieRetainedFrameError";
 export type * from "./IAutoMovieRetainedRootError";

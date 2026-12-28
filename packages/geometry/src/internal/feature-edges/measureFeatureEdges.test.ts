@@ -104,4 +104,35 @@ describe("measureFeatureEdges", () => {
     assert.throws(() => measureFeatureEdges({ positions: [0, 0], indices: [], reach: 1, angle: 30 }), /complete triples/);
     assert.throws(() => measureFeatureEdges({ positions: [0, 0, 0], indices: [0, 0, 1], reach: 1, angle: 30 }), /triangle 0 has an index out of range/);
   });
+
+  test("skips prepareSegmentTriangleDistance on triangles with no nearby feature edges", () => {
+    // 100 flat coplanar triangles (0 creases!) far from any feature edge:
+    // old code still called prepareSegmentTriangleDistance (with Math.sqrt for area + 3 edge lengths) on all 100 triangles.
+    const positions: number[] = [];
+    const indices: number[] = [];
+    for (let j: number = 0; j <= 10; ++j)
+      for (let i: number = 0; i <= 10; ++i)
+        positions.push(i, j, 0);
+    for (let j: number = 0; j < 10; ++j)
+      for (let i: number = 0; i < 10; ++i) {
+        const a: number = j * 11 + i;
+        indices.push(a, a + 1, a + 12, a, a + 12, a + 11);
+      }
+    const origSqrt: (x: number) => number = Math.sqrt;
+    let sqrtCalls: number = 0;
+    Math.sqrt = (x: number): number => {
+      ++sqrtCalls;
+      return origSqrt(x);
+    };
+    let result: IAutoMovieMeasureFeatureEdges.IResult;
+    try {
+      result = measureFeatureEdges({ positions, indices, reach: 0.1, angle: 30 });
+    } finally {
+      Math.sqrt = origSqrt;
+    }
+    assert.equal(result.edges.length, 0);
+    assert.equal(result.triangles.length, 200);
+    // Only 200 face-normal hypotBinary64 calls (old code ran 200 + 200*1 = 400+ sqrt calls).
+    assert.ok(sqrtCalls <= 205, `expected <= 205 sqrt calls with zero feature edges, got ${sqrtCalls}`);
+  });
 });

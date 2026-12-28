@@ -31,14 +31,15 @@ export function prepareFluidFeature(
   const { feature, domain } = structuredClone(props);
   const { columns, rows } = domain.grid;
   const size = columns * rows;
-  if (!(Number.isSafeInteger(size) && Number.isSafeInteger(columns) && columns > 0 &&
-      Number.isSafeInteger(rows) && rows > 0 && size === domain.bed.length &&
-      size === domain.depth.length && size === domain.solid.length &&
-      domain.depth.every((depth) => Number.isFinite(depth) && depth >= 0) &&
-      domain.bed.every(Number.isFinite) &&
-      Number.isSafeInteger(domain.solver.maxSteps) && domain.solver.maxSteps >= 0 &&
-      [domain.grid.cellX, domain.grid.cellZ, domain.solver.fixedStepDuration]
-        .every((x) => Number.isFinite(x) && x > 0)))
+  const validDomain: boolean =
+    Number.isSafeInteger(size) && Number.isSafeInteger(columns) && columns > 0 &&
+    Number.isSafeInteger(rows) && rows > 0 && size === domain.bed.length &&
+    size === domain.depth.length && size === domain.solid.length &&
+    domain.depth.every((depth) => depth >= 0) &&
+    Number.isSafeInteger(domain.solver.maxSteps) && domain.solver.maxSteps >= 0 &&
+    domain.grid.cellX > 0 && domain.grid.cellZ > 0 &&
+    domain.solver.fixedStepDuration > 0;
+  if (!validDomain)
     throw new RangeError("Invalid fluid grid or step domain.");
   if (feature.domain !== domain.id)
     throw new Error(

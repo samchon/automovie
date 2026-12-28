@@ -52,6 +52,7 @@ export function prepareParts(
       count + staging.statements.length,
     );
     let groups = last?.groups;
+    let nextGrouped: ReturnType<typeof groupPieces> | undefined;
     const identical: boolean = old !== undefined && (next.pieces === old.ordered || isSameList(next.pieces, old.ordered));
     if (old !== undefined && (identical ||
       ((wanted === old.inputs.wanted || isSameList(wanted, old.inputs.wanted)) &&
@@ -59,8 +60,8 @@ export function prepareParts(
       // Only a compatible earlier answer can supply a group. A fresh
       // preparation may instead reuse individual curve checks alone.
       groups ??= partStaging(next);
-      const pieces = identical ? undefined : groupPieces(next.pieces);
-      const previous = identical ? undefined : groupPieces(old.ordered);
+      const pieces = identical ? undefined : (nextGrouped = groupPieces(next.pieces));
+      const previous = identical ? undefined : (old.grouped ??= groupPieces(old.ordered));
       // Only active statements asked for a slot. Recheck every one they
       // asked for, including misses, before skipping their callbacks.
       const unchanged = (number: number): boolean => {
@@ -90,7 +91,15 @@ export function prepareParts(
     for (const body of staging.bodies.keys()) rows[body] ??= rig(body);
     for (const n of staging.statements.keys()) rows[count + n] ??= statement(n);
     const answers: readonly IFindings[] = rows.flat();
-    const saved: ILook = { inputs, groups, rows, answers, ordered: next.pieces, origins: next.wantedOf.selected };
+    const saved: ILook = {
+      inputs,
+      groups,
+      rows,
+      answers,
+      ordered: next.pieces,
+      grouped: identical ? old?.grouped : nextGrouped,
+      origins: next.wantedOf.selected,
+    };
     next.publish(() => { prior = compatible ? saved : undefined; });
     return answers;
   };
@@ -102,6 +111,7 @@ interface ILook {
   readonly inputs: Inputs;
   readonly groups: ReturnType<typeof partStaging> | undefined;
   readonly ordered: Props["pieces"];
+  grouped: ReturnType<typeof groupPieces> | undefined;
   readonly origins: ReturnType<typeof prepareWantedPlaces>["selected"];
   readonly rows: readonly (readonly IFindings[])[];
   readonly answers: readonly IFindings[];

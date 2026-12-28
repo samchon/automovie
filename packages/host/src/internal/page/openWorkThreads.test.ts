@@ -139,6 +139,30 @@ describe("openWorkThreads", (): void => {
     close();
   });
 
+  test("sends an array that the items share with the shared part once, and one of their own again", (): void => {
+    const points: Float64Array = Float64Array.of(2, 3);
+    const own: Float64Array = Float64Array.of(5);
+    const { divide, close }: IWorkThreads = openWorkThreads("program.cjs", {
+      weigh: () => (item: { readonly points: Float64Array }): number => item.points[0]!,
+    }, 1);
+    const weigh = divide("weigh", { points });
+    for (let run: number = 0; run < 2; ++run)
+      assert.deepEqual(weigh([{ points }, { points: own }]), [2, 5]);
+    const [thread] = threads;
+    thread!.receive();
+    const [{ shared }, first, second] = thread!.read as [
+      { shared: { points: Float64Array } },
+      ...{ items: { points: Float64Array }[] }[],
+    ];
+    // What one place of a shared memory gets, every view of that memory shows.
+    shared.points[0] = 7;
+    assert.deepEqual([first, second].map((run): number => run!.items[0]!.points[0]!), [7, 7]);
+    first!.items[1]!.points[0] = 9;
+    assert.equal(second!.items[1]!.points[0], 5);
+    assert.deepEqual([...points, ...own], [2, 3, 5]);
+    close();
+  });
+
   test("throws what a thread threw, and takes nothing of that call into the next", (): void => {
     const thrown: unknown[] = [new RangeError("minus one"), "plain text"];
     const { divide, close }: IWorkThreads = open(1, (item: number): void => {

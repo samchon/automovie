@@ -29,6 +29,7 @@ export function boundPartTravel(
   last: Float64Array,
   moves: Float64Array,
   scratch: Float64Array,
+  turnsCheck?: (link: number, part: IClearancePart, places: Float64Array) => boolean,
 ): number {
   const { link: outer, ball } = part;
   placePoint(first, 7 * outer, ball, 0, scratch);
@@ -43,10 +44,11 @@ export function boundPartTravel(
       link]!, turn: number = moves[3 * link +
       1]!, offset: number = moves[3 * link +
       2]!;
-    if (!(slide >= 0) || !(turn >= 0) || !(offset >= 0)) return NaN;
-    // Without a bound anywhere there is none of the whole way.
-    if (slide === Infinity || turn === Infinity || offset === Infinity)
-      return Infinity;
+    if (slide >= 0 && turn >= 0 && offset >= 0) {
+      // Without a bound anywhere there is none of the whole way.
+      if (slide === Infinity || turn === Infinity || offset === Infinity)
+        return Infinity;
+    } else return -1;
     if (turn === 0) {
       inner += slide;
       continue;
@@ -59,12 +61,16 @@ export function boundPartTravel(
     if (
       inner > 0 ||
       turns > 0 ||
-      !(link === outer ? part.spins : turnsInItself(links, link, part, first, scratch))
+      !(link === outer
+        ? part.spins
+        : turnsCheck !== undefined
+          ? turnsCheck(link, part, first)
+          : turnsInItself(links, link, part, first, scratch))
     )
       turns += turn;
     inner += slide + lever * turn;
   }
   // A ground has no end and never turns.
   const total: number = turns === 0 ? inner : inner + ball[3]! * turns;
-  return total >= 0 ? total : NaN;
+  return total >= 0 ? total : -1;
 }

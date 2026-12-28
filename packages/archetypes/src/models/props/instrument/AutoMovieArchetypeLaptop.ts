@@ -3,10 +3,12 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareLaptopPart } from "../../../internal/device-forms/declareLaptopPart";
 import { KEYBOARD_HARDWARE_UNITS } from "../../../internal/handheld-electronics/KEYBOARD_HARDWARE_UNITS";
 import { LAPTOP_BUILD } from "../../../internal/handheld-electronics/LAPTOP_BUILD";
 import { LAPTOP_COLORS } from "../../../internal/handheld-electronics/LAPTOP_COLORS";
@@ -44,6 +46,48 @@ export namespace AutoMovieArchetypeLaptop {
       detail,
       PROP_DETAILS.keyboard,
     );
+  }
+
+  /**
+   * A shut laptop as a composable part, at the sizes and the mass of a catalogue model where
+   * the author states no other.
+   *
+   * `hinge` lifts the display with its grips, and every key and the power key go down by
+   * themselves, by the names of {@link Affordance}. A laptop of the author's own sizes weighs
+   * by its matter unless `kg` states its mass.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareLaptopPart(params, MODELS, REFERENCE, { ...BUILD, ...params.build });
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from a catalogue model, from {@link REFERENCE} and from {@link BUILD}. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<
+        Record<
+          | "width"
+          | "depth"
+          | "closedHeight"
+          | "lidThickness"
+          | "lidMass"
+          | "opening"
+          | "margin",
+          PartMeasure
+        >
+      >
+    > {
+    /** The catalogue model; `air13` when absent. */
+    readonly model?: Model;
+
+    /** The strip in front of the keys with its trackpad; absent, there is none. */
+    readonly palmRest?: Readonly<Record<keyof IPalmRest, PartMeasure>>;
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** Mass of the whole laptop, kilograms. */
+    readonly kg?: number;
   }
 
   /**

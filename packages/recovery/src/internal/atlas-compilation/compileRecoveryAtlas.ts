@@ -3,9 +3,9 @@ import type {
   IAutoMovieBicubicAtlasGeometry,
   IAutoMovieGeometryError,
   IAutoMovieModel,
-  IAutoMovieRecoveryAtlasCompilation,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryAtlasCompilation } from "../contracts";
 
 import { recoveredModel } from "../artifact-reconstruction/recoveredModel";
 

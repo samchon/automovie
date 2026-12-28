@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../internal/detail-forms/dressModel";
@@ -10,6 +11,7 @@ import { SIEGE_ENGINE_DRESS } from "../../internal/siege-geometry/SIEGE_ENGINE_D
 import { SIEGE_ENGINE_REFERENCE } from "../../internal/siege-geometry/SIEGE_ENGINE_REFERENCE";
 import { createSiegeEngineArchetype } from "../../internal/siege-geometry/createSiegeEngineArchetype";
 import { drawSiegeEngine } from "../../internal/siege-geometry/drawSiegeEngine";
+import { declareSiegeEnginePart } from "../../internal/siege-parts/declareSiegeEnginePart";
 import { SIEGE_ENGINE_KINDS } from "../../internal/stage-mechanisms/SIEGE_ENGINE_KINDS";
 import { SIEGE_ENGINE_UNITS } from "../../internal/stage-mechanisms/SIEGE_ENGINE_UNITS";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
@@ -253,4 +255,85 @@ export namespace AutoMovieArchetypeSiegeEngine {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Pure declarative part parameters for a trebuchet or mangonel stage engine. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<
+        Record<
+          Exclude<
+            Dimension,
+            | "mass"
+            | "armMass"
+            | "counterweight"
+            | "pinDiameter"
+            | "pinTravel"
+            | "cocked"
+            | "winchRatio"
+            | "hookAngle"
+            | "reach"
+            | "release"
+            | "upright"
+            | "tipDrop"
+            | "projectile"
+          >,
+          PartMeasure
+        >
+      >
+    > {
+    /** Siege engine kind; defaults to `"trebuchet"`. */
+    readonly kind?: Kind;
+
+    /** Pull arrangement (`"box"` counterweight or `"crew"` traction); defaults by kind. */
+    readonly pull?: Pull;
+
+    /** Sling state (`"folded"` on arm or `"hung"` hinged); `"hung"` defaults `slingLength` to `3`. */
+    readonly sling?: Sling;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Measured throwing arm mass in kilograms. */
+    readonly armMass?: number;
+
+    /** Measured counterweight box mass in kilograms. */
+    readonly counterweight?: number;
+
+    /** Release pin diameter in metres. */
+    readonly pinDiameter?: number;
+
+    /** Release pin slide travel in metres. */
+    readonly pinTravel?: number;
+
+    /** Cocked angle below level in degrees. */
+    readonly cocked?: number;
+
+    /** Windlass turns per turn of the arm. */
+    readonly winchRatio?: number;
+
+    /** Release hook bend angle in degrees. */
+    readonly hookAngle?: number;
+
+    /** Whole engine mass in kilograms. */
+    readonly kg?: number;
+
+    /** Alias for {@link kg}, whole engine mass in kilograms. */
+    readonly totalKg?: number;
+  }
+
+  /** Declare a pure reusable siege engine assembly with `arm`, `counterweight`, `pin`, `winch` and optional `sling`. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareSiegeEnginePart({
+      ...params,
+      ...(params.kg === undefined && params.totalKg !== undefined
+        ? { kg: params.totalKg }
+        : {}),
+      ...(params.sling === "hung" && params.slingLength === undefined
+        ? { slingLength: 3 }
+        : {}),
+    });
+  }
 }

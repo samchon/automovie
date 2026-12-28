@@ -1,0 +1,59 @@
+import type { ICrossingLaw } from "./ICrossingLaw";
+
+/**
+ * Join what a pair always admits with what it admits now.
+ *
+ * Of the present allowances that name both labels the least one counts, and no place admits less
+ * than the pair always does.
+ *
+ * @param constant Metres that the pair always admits.
+ * @param present The present allowances, each with the labels of the first and of the second
+ *   part that it names. Without labels it names every place of that part.
+ * @param first The labels of the first part whose places count. Absent, all do.
+ * @param second The same of the second one.
+ */
+export function prepareCrossingLaw(
+  constant: number,
+  present: readonly {
+    readonly one: readonly number[] | undefined;
+    readonly other: readonly number[] | undefined;
+    readonly depth: number;
+  }[],
+  first?: readonly number[],
+  second?: readonly number[],
+): ICrossingLaw {
+  const rows = present.map(({ one, other, depth }) => ({
+    one: gather(one),
+    other: gather(other),
+    depth,
+  }));
+  const even: boolean = rows.every(
+    ({ one, other }): boolean => one === null && other === null,
+  );
+  function allow(label: number | null, held: number | null): number {
+    let depth: number = Infinity;
+    for (const row of rows)
+      if (names(row.one, label) && names(row.other, held)) depth = Math.min(depth, row.depth);
+    return depth === Infinity ? constant : Math.max(constant, depth);
+  }
+  const asked: ReadonlySet<number> | null = gather(first);
+  const held: ReadonlySet<number> | null = gather(second);
+  return {
+    least: even ? allow(null, null) : constant,
+    even,
+    allow,
+    counts:
+      asked === null && held === null
+        ? null
+        : (label, other): boolean => names(asked, label) && names(held, other),
+  };
+}
+
+function gather(labels: readonly number[] | undefined): ReadonlySet<number> | null {
+  return labels === undefined ? null : new Set(labels);
+}
+
+/** Whether a set of labels names one. Without a set every place is named. */
+function names(labels: ReadonlySet<number> | null, label: number | null): boolean {
+  return labels === null || (label !== null && labels.has(label));
+}

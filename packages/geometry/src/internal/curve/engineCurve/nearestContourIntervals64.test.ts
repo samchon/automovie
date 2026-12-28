@@ -48,4 +48,42 @@ describe("nearestContourIntervals64", () => {
       { before: [1], after: [2], supported: true, reason: null },
     ]);
   });
+
+  test("buckets events by section pair instead of rescanning all events per interval (NM69)", () => {
+    const count: number = 30;
+    const sections: IAutoMovieContourLoft64.ISection[] = Array.from(
+      { length: count + 1 },
+      (_: unknown, i: number) => ({
+        coordinateMm: i * 10,
+        loops: [loop(0, i * 10)],
+      }),
+    );
+    const rawEvents: IAutoMovieContourLoft64.IEvent[] = Array.from(
+      { length: count },
+      (_: unknown, i: number) => ({
+        name: `e${i}`,
+        kind: "saddle",
+        coordinateMm: i * 10 + 5,
+        beforeMm: i * 10,
+        afterMm: (i + 1) * 10,
+        before: [0],
+        after: [0],
+        regular: true,
+        terminal: null,
+      }),
+    );
+    let eventReads: number = 0;
+    const events = new Proxy(rawEvents, {
+      get(target, prop, receiver) {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) eventReads += 1;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const out = nearestContourIntervals64({ sections, events, samples: 2 });
+    assert.equal(out.length, count);
+    assert.ok(
+      eventReads <= 2 * count,
+      `expected <= ${2 * count} event reads (O(E) bucketing), got ${eventReads}`,
+    );
+  });
 });

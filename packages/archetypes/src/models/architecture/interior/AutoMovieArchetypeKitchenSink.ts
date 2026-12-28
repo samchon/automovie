@@ -4,16 +4,20 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
+import { declareKitchenSinkPart } from "../../../internal/part-templates/interior/declareKitchenSinkPart";
 import { SANITARY_BANDS } from "../../../internal/plumbing-fixtures/SANITARY_BANDS";
 import { SANITARY_COLORS } from "../../../internal/plumbing-fixtures/SANITARY_COLORS";
 import { SANITARY_UNITS } from "../../../internal/plumbing-fixtures/SANITARY_UNITS";
 import type { SanitaryDimension } from "../../../internal/plumbing-fixtures/SanitaryDimension";
 import { createKitchenSinkArchetype } from "../../../internal/plumbing-fixtures/createKitchenSinkArchetype";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeMixer } from "./AutoMovieArchetypeMixer";
 import type { AutoMovieArchetypeWashbasin } from "./AutoMovieArchetypeWashbasin";
 
 /** A kitchen sink: a worktop on its cabinet, a bowl hung in it and a mixer tap. */
@@ -130,4 +134,28 @@ export namespace AutoMovieArchetypeKitchenSink {
     leverHeight: 0.012,
     leverDepth: 0.09,
   } as const;
+
+  /** What a kitchen sink part is made to: any size over {@link REFERENCE} and {@link BANDS}. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<Dimension, "mass">, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** Its mass when empty, kilograms. */
+    readonly mass?: number;
+
+    /** The water that leaves the spout. Absent, nothing pours and there is no `pouring`. */
+    readonly stream?: AutoMovieArchetypeMixer.IStream;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a kitchen sink as a part whose controls, ports and sites carry the names of
+   * {@link Affordance}, with the site `leverGrip` on the lever. Its `base` port is on the floor
+   * under its middle.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareKitchenSinkPart(params);
+  }
 }

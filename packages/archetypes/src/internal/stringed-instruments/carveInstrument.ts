@@ -6,28 +6,16 @@ import type {
 
 import type { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
-import { scaled } from "../authored-measures/scaled";
-import { sum } from "../authored-measures/sum";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { dressModel } from "../detail-forms/dressModel";
+import { STRINGED_CELLS } from "./STRINGED_CELLS";
 import { STRINGED_DRESS } from "./STRINGED_DRESS";
+import { WOOD_SECTIONS } from "./WOOD_SECTIONS";
 import { drawBridge } from "./drawBridge";
 import { drawPinnedBridge } from "./drawPinnedBridge";
 import { drawPlate } from "./drawPlate";
 
 type Row<D extends string> = readonly IAutoMovieModelDeclaration.IBind<IAutoMovieVector3, D>[];
-
-/** Parts of one straight cell. */
-const CELLS: readonly IDetailForm.Row[] = [
-  [/^scroll$/, STRINGED_DRESS.scroll],
-  [/^scrollEyes$/, STRINGED_DRESS.scrollEyes],
-  [/^(nut|saddle)$/, STRINGED_DRESS.strip],
-  [/^winding$/, STRINGED_DRESS.winding],
-  [/^screw$/, STRINGED_DRESS.screw],
-  [/^(heel|tail)Button$/, STRINGED_DRESS.strapButton],
-  [/^string\dPost$/, STRINGED_DRESS.tunerPost],
-  [/^string\dGear$/, STRINGED_DRESS.tunerCase],
-];
 
 /** Draw the wood, the fittings and the tuning parts of an instrument, or the parts of its bow. */
 export function carveInstrument<Id extends string, D extends string>(
@@ -50,7 +38,7 @@ export function carveInstrument<Id extends string, D extends string>(
   return dressModel(
     model,
     detail,
-    cast ? CELLS : [...CELLS, [/^string\dPeg$/, STRINGED_DRESS.peg]],
+    cast ? STRINGED_CELLS : [...STRINGED_CELLS, [/^string\dPeg$/, STRINGED_DRESS.peg]],
     () => parts.flatMap((
       { id, shape },
     ): IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, D>[] => {
@@ -59,99 +47,28 @@ export function carveInstrument<Id extends string, D extends string>(
         [name],
       ) => name.test(id));
       if (block) return [{ part: id, form: block[1] }];
-      if (id === "bridge" && cast)
-        return [{ part: id, form: drawPinnedBridge<D>(parts) }];
+      if (id === "bridge" && cast) {
+        const ends = parts.flatMap(({ id: string, shape: end }) => {
+          if (end.type !== "strut" || !/^string\dTail$/.test(string)) return [];
+          const across = end.from.offset?.z;
+          return across === undefined ? [] : [across];
+        });
+        return [{ part: id, form: drawPinnedBridge<D>(ends) }];
+      }
       if (id === "back" || id === "belly")
         return shape.type === "extrusion" ? [{ part: id, form: drawPlate<D>(shape, id === "belly" && !cast) }] : [];
       if (shape.type === "loft") {
         const rows = shape.outer as readonly Row<D>[];
         if (id === "neck" || id === "neckHeel")
-          return [{ part: id, form: Sketch.loft(rows.map(roundedBack)) }];
+          return [{ part: id, form: Sketch.loft(rows.map((row) => WOOD_SECTIONS.roundedBack(row))) }];
         // Frets lie straight across a guitar's board.
         if (id === "tailpiece" || id === "fingerboard" && !cast)
-          return [{ part: id, form: Sketch.loft(rows.map(crownedFace)) }];
+          return [{ part: id, form: Sketch.loft(rows.map((row) => WOOD_SECTIONS.crownedFace(row))) }];
         if (id === "pegbox")
-          return [{ part: id, form: Sketch.loft(rows.map(trough)) }];
+          return [{ part: id, form: Sketch.loft(rows.map((row) => WOOD_SECTIONS.trough(row))) }];
         if (id === "bridge") return [{ part: id, form: drawBridge<D>(rows) }];
       }
       return [];
     }),
   );
-}
-
-/** The four sides of a level section with the eight corners of chamferedSection. */
-function sides<D extends string>(row: Row<D>) {
-  return {
-    y: row[0]!.y,
-    right: row[2]!.x,
-    left: row[7]!.x,
-    face: row[4]!.z,
-    back: row[0]!.z,
-  };
-}
-
-function mix<D extends string>(
-  share: number,
-  from: IDetailForm.Length<D>,
-  to: IDetailForm.Length<D>,
-) {
-  return sum(scaled(1 - share, from), scaled(share, to));
-}
-
-/** A neck that is round behind its flat face. */
-function roundedBack<D extends string>(row: Row<D>) {
-  const { y, right, left, face, back } = sides(row);
-  const middle = mix(0.5, back, face);
-  // Half an ellipse at every 30 degrees between the two flat sides.
-  const high = mix(0.25, back, face);
-  const low = mix(0.5 - 0.5 * Math.sqrt(0.75), back, face);
-  const near = Math.sqrt(0.75);
-  return Sketch.section<D>(y, [
-    { point: [right, face], corner: true },
-    { point: [left, face], corner: true },
-    { point: [left, middle], corner: true },
-    { point: [scaled(near, left), high] },
-    { point: [scaled(0.5, left), low] },
-    { point: [0, back] },
-    { point: [scaled(0.5, right), low] },
-    { point: [scaled(near, right), high] },
-    { point: [right, middle], corner: true },
-  ]);
-}
-
-/** A board that is crowned across its face. */
-function crownedFace<D extends string>(row: Row<D>) {
-  const { y, right, left, face, back } = sides(row);
-  const edge = mix(0.68, back, face);
-  const shoulder = mix(0.93, back, face);
-  return Sketch.section<D>(y, [
-    { point: [left, back], corner: true },
-    { point: [right, back], corner: true },
-    { point: [right, edge], corner: true },
-    { point: [scaled(0.5, right), shoulder] },
-    { point: [0, face] },
-    { point: [scaled(0.5, left), shoulder] },
-    { point: [left, edge], corner: true },
-  ]);
-}
-
-/** A box open at its face, in which the strings run to their pegs. */
-function trough<D extends string>(row: Row<D>) {
-  const { y, right, left, face, back } = sides(row);
-  const floor = mix(0.28, back, face);
-  const corner = (across: IDetailForm.Length<D>, out: IDetailForm.Length<D>) =>
-    ({ point: [across, out] as const, corner: true });
-  const inside = (side: IDetailForm.Length<D>) => scaled(0.62, side);
-  return Sketch.section<D>(y, [
-    corner(right, mix(0.12, back, face)),
-    corner(right, face),
-    corner(inside(right), face),
-    corner(inside(right), floor),
-    corner(inside(left), floor),
-    corner(inside(left), face),
-    corner(left, face),
-    corner(left, mix(0.12, back, face)),
-    corner(scaled(0.8, left), back),
-    corner(scaled(0.8, right), back),
-  ]);
 }

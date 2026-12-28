@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { hypotBinary64 } from "../../internal/binary64/binary64Operations";
+import { projectParallelSections as projectParallelSectionsInternal } from "../../internal/mesh-building/projectParallelSections";
 import { meshWeldDistance } from "../../internal/mesh-topology/meshWeldDistance";
 import { measureTuplePlanarArea } from "../../internal/planar-area/measureTuplePlanarArea";
 import { placeRingInRing } from "../../internal/planar-outline/placeRingInRing";
@@ -22,6 +23,35 @@ import type { IAutoMovieMeshSectionFrame } from "./IAutoMovieMeshSectionFrame";
  * modeler reads a reference here and authors the source by eye.
  */
 export namespace AutoMovieGeometryMeshExtract {
+  /** One merged foreground interval projected onto a transverse section axis. */
+  export interface IProjectedSectionInterval {
+    readonly left: number;
+    readonly right: number;
+  }
+
+  /**
+   * Project a triangle or quad mesh across ascending parallel planes along one coordinate
+   * axis, binning vertices once and emitting merged disjoint intervals along both transverse
+   * axes using the same half-open crossing rule as {@link outline}.
+   *
+   * @param vertices Flat XYZ coordinates (length `3 * vertexCount`).
+   * @param faces Triangle (3-index) or quad (4-index, diagonal `0-2`) faces.
+   * @param cuts Strictly ascending cut plane coordinates along `axis`.
+   * @param axis Cut plane normal axis (`0` = X, `1` = Y, `2` = Z; default `2`).
+   * @returns Merged intervals per cut along `(axis + 1) % 3` and `(axis + 2) % 3`.
+   */
+  export function projectParallelSections(
+    vertices: ArrayLike<number>,
+    faces: readonly (readonly number[])[],
+    cuts: readonly number[],
+    axis: 0 | 1 | 2 = 2,
+  ): {
+    readonly firstAxis: IProjectedSectionInterval[][];
+    readonly secondAxis: IProjectedSectionInterval[][];
+  } {
+    return projectParallelSectionsInternal(vertices, faces, cuts, axis);
+  }
+
   /** What a section reading takes besides its stations. */
   export interface IOutlineOptions {
     /**

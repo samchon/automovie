@@ -4,8 +4,8 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { test } from "vitest";
 
-import { readMemberPatterns } from "./readMemberPatterns";
-import { readWorkspaceMembers } from "./readWorkspaceMembers";
+import { readMemberPatterns } from "./readMemberPatterns.ts";
+import { readWorkspaceMembers } from "./readWorkspaceMembers.ts";
 
 test("lists each folder with a manifest and says which is never published", (): void => {
   const root: string = fs.mkdtempSync(path.join(os.tmpdir(), "members-"));

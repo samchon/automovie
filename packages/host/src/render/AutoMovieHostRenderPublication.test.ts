@@ -24,20 +24,29 @@ const guides: string = path.join(staging, "previous-controls");
 const candidate: string = path.join(staging, "film.mp4");
 
 const files: Map<string, Buffer> = new Map();
+const versions: Map<string, bigint> = new Map();
 const faults: Map<string, Error> = new Map();
 const events: string[] = [];
 let serial: number;
+let nextVersion: bigint;
 let competing: boolean;
 beforeEach(() => {
   files.clear();
+  versions.clear();
   faults.clear();
   events.length = 0;
   serial = 0;
+  nextVersion = 1n;
   competing = false;
-  files.set(film, Buffer.from("former film"));
-  files.set(report, Buffer.from("former report"));
-  files.set(record, Buffer.from("former controls"));
-  files.set(note, Buffer.from("unrelated"));
+  for (const [key, text] of [
+    [film, "former film"],
+    [report, "former report"],
+    [record, "former controls"],
+    [note, "unrelated"],
+  ] as const) {
+    files.set(key, Buffer.from(text));
+    versions.set(key, nextVersion++);
+  }
 });
 
 function entries(folder: string): string[] {
@@ -60,8 +69,47 @@ function absent(): never {
 const memory = {
   mkdir: async () => undefined,
   mkdtemp: async (prefix: string) => prefix + ++serial,
+  realpath: async (target: string) => path.normalize(target),
+  lstat: async (target: string) => {
+    const normalized: string = path.normalize(target);
+    const data: Buffer | undefined = files.get(normalized);
+    if (data !== undefined) {
+      const version: bigint = versions.get(normalized) ?? 1n;
+      return {
+        isSymbolicLink: () => false,
+        isDirectory: () => false,
+        isFile: () => true,
+        dev: 1n,
+        ino: version,
+        size: BigInt(data.length),
+        mtimeNs: version,
+        ctimeNs: version,
+      };
+    }
+    if (
+      normalized === root ||
+      normalized === out ||
+      entries(normalized).length > 0
+    ) {
+      const dirId: bigint =
+        normalized === root ? 100n : normalized === out ? 101n : 102n;
+      return {
+        isSymbolicLink: () => false,
+        isDirectory: () => true,
+        isFile: () => false,
+        dev: 1n,
+        ino: dirId,
+        size: 0n,
+        mtimeNs: 0n,
+        ctimeNs: 0n,
+      };
+    }
+    absent();
+  },
   writeFile: async (file: string, value: string | Uint8Array) => {
-    files.set(path.normalize(file), Buffer.from(value));
+    const normalized: string = path.normalize(file);
+    files.set(normalized, Buffer.from(value));
+    versions.set(normalized, nextVersion++);
   },
   stat: async (file: string) =>
     files.has(file) ? { isFile: () => true } : absent(),
@@ -78,20 +126,30 @@ const memory = {
   rename: async (from: string, to: string) => {
     const moved: string[] = entries(from);
     if (moved.length === 0) absent();
-    if (competing && from === candidate) files.set(to, Buffer.from("competing"));
+    if (competing && from === candidate) {
+      files.set(to, Buffer.from("competing"));
+      versions.set(to, nextVersion++);
+    }
     visit(from + " -> " + to);
     if (to === controls && entries(to).length !== 0) throw new Error("Occupied");
     for (const key of moved) {
-      files.set(to + key.slice(from.length), files.get(key)!);
+      const nextKey: string = to + key.slice(from.length);
+      files.set(nextKey, files.get(key)!);
+      versions.set(nextKey, versions.get(key) ?? nextVersion++);
       files.delete(key);
+      versions.delete(key);
     }
   },
   rm: async (folder: string) => {
     visit("remove " + folder);
-    for (const key of entries(folder)) files.delete(key);
+    for (const key of entries(folder)) {
+      files.delete(key);
+      versions.delete(key);
+    }
   },
   unlink: async (ticket: string) => {
     visit("release " + ticket);
+    versions.delete(ticket);
     if (!files.delete(ticket)) absent();
   },
   rmdir: async (folder: string) => {
@@ -126,10 +184,13 @@ const camera: IAutoMovieDrawnFilmCameras.ISource = {
   },
 };
 
-async function render() {
+async function render(
+  watch: Pick<AutoMovieHostRender.IRenderVideoInput, "signal" | "observe"> = {},
+) {
   const host = createRenderDeliveryHost(root);
   const input: AutoMovieHostRender.IRenderVideoInput = {
     ...host.input,
+    ...watch,
     passes: ["depth"],
     host: {
       ...host.input.host,
@@ -137,8 +198,11 @@ async function render() {
         const session = await host.input.host.session(props);
         return {
           ...session,
-          frame: async (_seconds, passes) =>
-            passes.map((pass: string) => ({
+          frame: async (_seconds, passes) => {
+            // The interruption closes the browser under the page that draws.
+            if (watch.signal?.aborted === true)
+              throw new Error("Target page, context or browser has been closed");
+            return passes.map((pass: string) => ({
               pass,
               ...(pass === "beauty"
                 ? { filmCameras: { shown: camera, layers: [{ ...camera, weight: 1 }] } }
@@ -148,7 +212,8 @@ async function render() {
                 height: 2,
                 pixels: new Uint8ClampedArray(16).fill(255),
               },
-            })),
+            }));
+          },
         };
       },
     },
@@ -214,6 +279,29 @@ for (const stranded of ["film", "controls", "both"]) {
       JSON.parse(files.get(report)!.toString()).source.sha256);
   });
 }
+
+for (const [stage, phase] of [["draw-frame", "draw"], ["publish", "publish"]] as const)
+  test(`an interruption at ${stage} keeps the former delivery and is named in a report of its own`, async () => {
+    const controller: AbortController = new AbortController();
+    const failure = await render({
+      signal: controller.signal,
+      observe(activity): void {
+        if (activity.type === "requested" && activity.stage === stage && !controller.signal.aborted)
+          controller.abort(new Error("Interrupted by SIGINT."));
+      },
+    });
+    assert.ok(!failure.success);
+    assert.equal(failure.errors[0]!.reason, "Interrupted by SIGINT.");
+    assert.equal(failure.value?.report, failed);
+    const written = JSON.parse(files.get(failed)!.toString());
+    assert.equal(written.status, "failed");
+    assert.equal(written.failure.phase, phase);
+    assert.equal(written.failure.message, "Interrupted by SIGINT.");
+    assert.equal(files.get(film)?.toString(), "former film");
+    assert.equal(files.get(report)?.toString(), "former report");
+    assert.equal(files.get(record)?.toString(), "former controls");
+    assert.deepEqual(entries(staging), []);
+  });
 
 test("protects an earlier report when installing and restoring the film both fail", async () => {
   refuse(candidate, film, "Install refused");

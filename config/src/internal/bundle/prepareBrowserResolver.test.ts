@@ -3,7 +3,7 @@ import * as path from "node:path";
 import { test } from "vitest";
 
 import type { IWorkspacePackage } from "./IWorkspacePackage";
-import { prepareBrowserResolver } from "./prepareBrowserResolver";
+import { prepareBrowserResolver } from "./prepareBrowserResolver.ts";
 
 test("an ES module reaches a CommonJS dependency and its own require target", (): void => {
   const first: string = path.resolve("client");

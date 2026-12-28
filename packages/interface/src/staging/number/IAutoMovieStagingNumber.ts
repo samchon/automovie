@@ -15,7 +15,7 @@ import type { IAutoMovieNumberTable } from "./IAutoMovieNumberTable";
  */
 export type IAutoMovieStagingNumber =
   | number
-  | IAutoMovieNumberSum
+  | IAutoMovieNumberSum<IAutoMovieStagingNumber>
   | IAutoMovieNumberRange
   | IAutoMovieNumberLength
   | IAutoMovieNumberPendulum

@@ -14,6 +14,7 @@ import type { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchet
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { smaller } from "../authored-measures/smaller";
 import { sum } from "../authored-measures/sum";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { boxPart } from "../device-parts/boxPart";
@@ -330,7 +331,10 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
       { parts: ["neckHeel", "neck"], depth: neckHalf },
       {
         parts: ["scroll", "scrollEyes"],
-        depth: scaled(Math.min(input.scrollSize[0], input.scrollEyes[0]), neckWidth),
+        depth: smaller(
+          scaled(input.scrollSize[0], neckWidth),
+          scaled(input.scrollEyes[0], neckWidth),
+        ),
       },
       ...(input.scrollSize[0] > input.scrollBeyond
         ? [

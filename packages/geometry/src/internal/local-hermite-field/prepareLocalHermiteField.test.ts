@@ -97,4 +97,33 @@ describe("prepareLocalHermiteField", () => {
     assert.throws(() => field.interval(1), /^Error: Station interval index outside field$/);
     assert.throws(() => field.station(0, 1.5), /^Error: Station jet outside admitted chart$/);
   });
+
+  test("copies path spans once at preparation without re-reading spans per station or interval query (NM14)", () => {
+    let spanReads: number = 0;
+    const trackedPaths: IAutoMovieCubicBezierCurve64[] = [0, 2, 4].map((z) => {
+      const base = line(z, true);
+      return {
+        ...base,
+        get spans() {
+          spanReads += 1;
+          return base.spans;
+        },
+      };
+    });
+    const field = prepareLocalHermiteField([0, 1, 2], trackedPaths);
+    const afterPrepare: number = spanReads;
+    for (let i: number = 0; i < 10; ++i) {
+      const u: number = i / 9;
+      const jet = field.station(1, u);
+      assert.ok(Math.abs(jet.position[0] - 3 * u) <= 1e-12);
+      assert.ok(Math.abs(jet.stationPartial[2] - 2) <= 1e-12);
+    }
+    const cells = field.interval(0);
+    assert.equal(cells.length, 2);
+    assert.equal(
+      spanReads - afterPrepare,
+      0,
+      `expected 0 span property reads after prepare, got ${spanReads - afterPrepare}`,
+    );
+  });
 });

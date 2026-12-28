@@ -15,6 +15,9 @@ import type { IGrowthRule } from "./IGrowthRule";
 import { growLimbs } from "./growLimbs";
 import { pruneLimbs } from "./pruneLimbs";
 
+const UNIT_X: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
+const UNIT_Z: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+
 /**
  * Grow the limbs, bring them to their metres and trim them.
  *
@@ -63,27 +66,42 @@ export function fitGrowth(
     }
     vertical = Infinity;
     horizontal = Infinity;
-    for (const limb of wood)
+    for (const limb of wood) {
+      const directions: readonly IAutoMovieVector2[] = ring(limb);
       for (const { translation: { x, y, z }, rotation, radius } of limb.rows) {
         const r: number = radius * thickness;
         const distance: number = hypotBinary64(x, z);
-        for (const d of r ? ring(limb) : [{ x: 0, y: 0 }]) {
-          const offset: IAutoMovieVector3 = rotateVector(rotation, {
-            x: d.x * r,
-            y: 0,
-            z: d.y * r,
-          });
-          if (y > 0) vertical = Math.min(vertical, (fit.height - offset.y) / y);
+        if (!r) {
+          if (y > 0) vertical = Math.min(vertical, fit.height / y);
+          if (limit !== undefined && distance > 0)
+            horizontal = Math.min(horizontal, limit / distance);
+          continue;
+        }
+        const ex: IAutoMovieVector3 = rotateVector(rotation, UNIT_X);
+        const ez: IAutoMovieVector3 = rotateVector(rotation, UNIT_Z);
+        const rxX: number = ex.x * r;
+        const rxY: number = ex.y * r;
+        const rxZ: number = ex.z * r;
+        const rzX: number = ez.x * r;
+        const rzY: number = ez.y * r;
+        const rzZ: number = ez.z * r;
+        for (let k: number = 0; k < directions.length; ++k) {
+          const d: IAutoMovieVector2 = directions[k]!;
+          const ox: number = d.x * rxX + d.y * rzX;
+          const oy: number = d.x * rxY + d.y * rzY;
+          const oz: number = d.x * rxZ + d.y * rzZ;
+          if (y > 0) vertical = Math.min(vertical, (fit.height - oy) / y);
           if (limit === undefined || distance <= 0) continue;
           // Solve |s * centre + offset| <= width/2 on the positive scaling ray.
-          const along: number = (x * offset.x + z * offset.z) / distance;
-          const across: number = (x * offset.z - z * offset.x) / distance;
+          const along: number = (x * ox + z * oz) / distance;
+          const across: number = (x * oz - z * ox) / distance;
           const reach: number = Math.sqrt(
             Math.max(0, (limit - across) * (limit + across)),
           );
           horizontal = Math.min(horizontal, (reach - along) / distance);
         }
       }
+    }
     if (
       limit !== undefined &&
       (horizontal <= 0 ||

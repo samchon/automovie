@@ -767,10 +767,11 @@ test("a floor step lifts before advancing and completes the transfer before land
   report.done(read, rolled);
 });
 
+/** Turn the right foot about a site on the floor. The sole behind it lies on the floor, so the heel only rises. */
 function pivot(site: "Toe" | "Ball", from: number, to: number): IAutoMovieStagingRelation {
   return {
     ...pin("right", from, to, xyz(-0.125, 0, site === "Toe" ? 0.2 : 0.125), site),
-    hold: { turnX: { type: "open" } },
+    hold: { turnX: { type: "bounded", least: 0, most: 90 } },
   };
 }
 
@@ -800,11 +801,13 @@ test("a long advance bounds pelvis reversal and gives the derivative through the
   for (const site of ["Toe", "Ball"] as const) {
     const read = report.play({
       observeJoints: true,
+      // A knee that folds to both sides may pass its full length on the way, and the foot then goes through the floor.
+      rig: { knee: { least: 0, most: 150 } },
       start: 0.8, end: 1.53, times: [0.875, 0.95, 0.975, 1.0875, 1.2],
       statements: [
-        pin("right", 0.8, 0.95), pivot(site, 0.95, 0.975),
+        pin("right", 0.8, 0.95), { ...pivot(site, 0.95, 0.975), end: { over: 0, clear: 0.02 } },
         swing("advance", "left", 0.875, 0.04, 0.35), pin("left", 0.95, 1.53, xyz(0.125, 0, 0.7)),
-        // The foot goes level over the floor and comes to it from above.
+        // The foot leaves the floor upward, goes level over it and comes to it from above.
         levelSwing("follow", "right", 1.0875, 0.04, 0.13),
         { ...pin("right", 1.2, 1.53, xyz(-0.125, 0, 0.26)), begin: { over: 0, clear: 0.02 } },
       ],
@@ -881,12 +884,12 @@ test("a tandem swing clears the standing foot for all forty-nine frames", () => 
   for (let frame = 0; frame <= 48; ++frame) {
     const sample = read.at(4 + frame / 24);
     const p = sample("rightFoot").at.position;
-    report.check(Math.abs(p.x) >= 0.1 || Math.abs(p.z - 0.475) >= 0.27, "ankles at frame " + frame);
+    report.check(Math.abs(p.x) >= 0.1 || Math.abs(p.z - 0.475) >= 0.27, "ankles at frame " + frame + " " + JSON.stringify(p));
     const heel = under(sample, "right", -0.135);
     const toe = under(sample, "right", 0.135);
     const beside = Math.min(-heel.x, -toe.x) >= 0.1 - rounding;
     if (beside) ++passes;
-    report.check(beside || Math.max(heel.z, toe.z) <= 0.34 || Math.min(heel.z, toe.z) >= 0.61, "overlap at frame " + frame);
+    report.check(beside || Math.max(heel.z, toe.z) <= 0.34 || Math.min(heel.z, toe.z) >= 0.61, "overlap at frame " + frame + " " + JSON.stringify({ heel, toe }));
   }
   report.check(passes > 0, "no lateral clearance");
   for (const [second, x, y, z] of [[4, 0, 0, 0.175], [4.1, -0.125, 0.04, 0.175], [5, -0.25, 0.04, 0.475], [6, 0, 0, 0.775]] as const)

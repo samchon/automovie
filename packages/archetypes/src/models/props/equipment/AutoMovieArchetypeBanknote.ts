@@ -2,11 +2,13 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSheet,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { BANKNOTE_COLORS } from "../../../internal/handheld-accessories/BANKNOTE_COLORS";
 import type { TabletopStackContact } from "../../../internal/handheld-accessories/TabletopStackContact";
 import { createBanknoteArchetype } from "../../../internal/handheld-accessories/createBanknoteArchetype";
+import { declareBanknotePart } from "../../../internal/table-prop-parts/declareBanknotePart";
 
 /** Declares one banknote, lying flat. */
 export namespace AutoMovieArchetypeBanknote {
@@ -32,6 +34,30 @@ export namespace AutoMovieArchetypeBanknote {
     AutoMovieArchetypeBanknote.Dimension
   > {
     return createBanknoteArchetype(params);
+  }
+
+  /**
+   * The note as a composable part, a United States note where the author states no other.
+   *
+   * It lies as {@link create} lays it, as a stiff slab: a part has no limp sheet. Fingers take
+   * it by the middle of its long edge toward `+Z`, and its port `top` carries the next note of
+   * a bundle.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareBanknotePart(params);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from the United States note, metres. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** Mass of the note, kilograms. */
+    readonly kg?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /**

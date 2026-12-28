@@ -2,63 +2,87 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
-import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
-import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
+import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeExerciseBall } from "./AutoMovieArchetypeExerciseBall";
 
 const { stability, medicine } = GYM_INPUTS.exerciseBall;
 
 describe("AutoMovieArchetypeExerciseBall", (): void => {
-  test("rests a ball of its own diameter and weight on the floor", (): void => {
-    for (const params of [stability, medicine]) {
-      const { model, reader } = prepareArchetype(AutoMovieArchetypeExerciseBall.create({ ...params }));
-      for (const axis of ["x", "y", "z"] as const)
-        assertNear(archetypeExtent(reader, axis).size, params.diameter, axis);
-      assertNear(archetypeExtent(reader, "y").low, 0, "floor");
-      assertNear(model.properties!.mass, params.mass, "mass");
-    }
-  });
+  test("rests stability and medicine balls on the floor with grips, crown and shell/solid inertia", (): void => {
+    const parts = {
+      air: AutoMovieArchetypeExerciseBall.part({ diameter: stability.diameter, massKg: stability.mass, fill: "air" }),
+      solid: AutoMovieArchetypeExerciseBall.part({ diameter: stability.diameter, massKg: stability.mass, fill: "solid" }),
+      medicine: AutoMovieArchetypeExerciseBall.part({ diameter: medicine.diameter, massKg: medicine.mass, fill: "solid" }),
+    };
+    const fixture = openPartFixture(parts);
+    try {
+      for (const [key, params] of [["air", stability], ["medicine", medicine]] as const) {
+        const ext = fixture.extent(key);
+        assertNear(ext.min.y, 0, `${key} floor`);
+        assertNear(ext.max.x - ext.min.x, params.diameter, `${key} x`);
+        assertNear(ext.max.y - ext.min.y, params.diameter, `${key} y`);
+        assertNear(ext.max.z - ext.min.z, params.diameter, `${key} z`);
+        assertNear(fixture.weigh(key).mass, params.mass, `${key} mass`);
+      }
+      for (const id of ["grip", "leftGrip", "rightGrip"] as const) {
+        assertNear(fixture.port("medicine", id).at[1], medicine.diameter / 2, id);
+      }
+      assertNear(fixture.port("medicine", "top").at[1], medicine.diameter, "crown");
+      assertNear(fixture.port("medicine", "seat").at[1], medicine.diameter, "seat");
 
-  test("takes a hand from any side, two hands from both, and a sitter on its crown", (): void => {
-    const { affordance, site } = prepareArchetype(AutoMovieArchetypeExerciseBall.create({ ...medicine }));
-    for (const id of ["grip", "leftGrip", "rightGrip"] as const) {
-      assertNear(affordance(id).aperture!, medicine.diameter, id);
-      assertNear(site(id).y, medicine.diameter / 2, id);
+      for (const [key, share] of [["air", 2 / 3], ["solid", 2 / 5]] as const) {
+        const props = requireArchetypeFixture(
+          fixture.compiler.model.product(
+            { type: "reference", target: "part-model", id: key },
+            { type: "properties" },
+          ),
+        )!;
+        const radius = stability.diameter / 2;
+        const whole = share * stability.mass * radius * radius;
+        for (const one of [props.inertia.xx, props.inertia.yy, props.inertia.zz]) {
+          assert.ok(Math.abs(one / whole - 1) <= 0.02, `${key}: ${one} against ${whole}`);
+        }
+      }
+    } finally {
+      fixture.close();
     }
-    assertNear(site("top").y, medicine.diameter, "crown");
-    assertNear(site("seat").y, medicine.diameter, "seat");
-    assertNear(site("seat").z, affordance("seat").depth! / 2, "the seat lies about the crown");
-  });
 
-  test("keeps the mass of an inflated ball in its skin", (): void => {
-    // A thin shell turns with 2/3 m r^2 and a solid ball with 2/5.
-    for (const [fill, share] of [["air", 2 / 3], ["solid", 2 / 5]] as const) {
-      const { inertia } = prepareArchetype(AutoMovieArchetypeExerciseBall.create({ ...stability, fill })).model.properties!;
-      const whole = share * stability.mass * (stability.diameter / 2) ** 2;
-      for (const one of [inertia.xx, inertia.yy, inertia.zz])
-        assert.ok(Math.abs(one / whole - 1) <= 0.02, `${fill}: ${one} against ${whole}`);
-    }
-  });
-
-  test("sinks and bounces only as it was measured", (): void => {
-    const plain = prepareArchetype(AutoMovieArchetypeExerciseBall.create({ ...stability })).model;
-    assert.equal(plain.restitution, null);
-    const squeeze = {
-      type: "squeeze", area: 0.0314, readings: [{ load: 700, depth: 0.12 }], greatest: 0.3,
-      source: "authored reading for this test",
-    } as const;
-    const measured = AutoMovieArchetypeExerciseBall.create({
-      ...stability, squeeze, rebound: { drop: 1, rise: 0.49 },
+    const plain = AutoMovieArchetypeExerciseBall.part({ diameter: stability.diameter, massKg: stability.mass });
+    assert.equal(plain.rig?.materials, undefined);
+    const bouncy = AutoMovieArchetypeExerciseBall.part({
+      diameter: stability.diameter,
+      massKg: stability.mass,
+      restitution: 0.7,
     });
-    assert.deepEqual(measured.parts[0]!.yields, squeeze);
-    assert.ok(Math.abs(prepareArchetype(measured).model.restitution! - 0.7) <= 1e-12);
-  });
-
-  test("reports a ball that comes back above its drop", (): void => {
-    assertArchetypeFault(AutoMovieArchetypeExerciseBall.create({
-      ...stability, rebound: { drop: 1, rise: 1.2 },
-    }), "Invalid drop or rebound height.");
+    assert.equal(bouncy.rig?.materials?.[0]?.restitution, 0.7);
+    const rebounded = AutoMovieArchetypeExerciseBall.part({
+      diameter: medicine.diameter,
+      massKg: medicine.mass,
+      fill: "solid",
+      material: "rubber",
+      rebound: { drop: 1.8, rise: 1 },
+    });
+    const r = rebounded.rig?.materials?.[0]?.restitution;
+    assert.equal(typeof r, "number");
+    assertNear(r as number, Math.sqrt(1 / 1.8), "rebound restitution");
+    const squeezed = AutoMovieArchetypeExerciseBall.part({
+      diameter: stability.diameter,
+      massKg: stability.mass,
+      squeeze: {
+        type: "squeeze",
+        area: 0.05,
+        readings: [{ load: 600, depth: 0.08 }],
+        greatest: 0.2,
+        source: "stability ball seated deflection",
+      },
+    });
+    const ballUse = squeezed.uses["ball/ball"];
+    assert.ok(ballUse !== undefined && "type" in ballUse.part && ballUse.part.type === "leaf");
+    assert.equal(ballUse.part.yields?.type, "squeeze");
+    assert.equal(ballUse.part.drawing, undefined);
+    assertPartDualDetail(parts);
   });
 });

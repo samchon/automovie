@@ -58,8 +58,14 @@ export function storeRigids(
   const seconds: readonly number[] = samples.map(({ second }) => second);
   /** Number of the last state of a second, or of the first one of all. */
   function lastOf(second: number): number {
-    const next: number = seconds.findIndex((own) => own > second);
-    return Math.max(0, (next < 0 ? seconds.length : next) - 1);
+    let lo: number = 0;
+    let hi: number = seconds.length;
+    while (lo < hi) {
+      const mid: number = (lo + hi) >>> 1;
+      if (seconds[mid]! > second) hi = mid;
+      else lo = mid + 1;
+    }
+    return Math.max(0, lo - 1);
   }
   function gather(
     kind: IAutoMovieStagedCurve["kind"],

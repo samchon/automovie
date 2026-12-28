@@ -2,6 +2,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanRigFrame } from "../IHumanRigFrame";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
+import type { IHumanLimbRest } from "./IHumanLimbRest";
 
 /** Skin of one person's trunk or limb in the space of the joints, in millimetres. */
 export interface IHumanLimbTube {
@@ -14,6 +15,14 @@ export interface IHumanLimbTube {
   frame(place: number): IHumanRigFrame;
   /** Skin at a place, in a direction in degrees. */
   at(place: number, direction: number): AutoMovieVector3Tuple;
+  /** Breadth of a trunk over its ribs at a place, without the breasts and the muscles beside them. */
+  readonly ribs?: (place: number) => number;
+  /** How far the breasts stand out of the ribs at a place, in a direction in degrees. */
+  readonly bust?: (place: number, direction: number) => number;
+  /** Places of the sections whose tapes lie square to the bone, upwards from the first end. */
+  readonly tapes?: readonly number[];
+  /** Where the fit of its sections came to rest. */
+  readonly rest?: IHumanLimbRest;
   /** Place whose section holds a point, or null beyond the ends. */
   placeOf(point: AutoMovieVector3Tuple): number | null;
   /** Direction of a point round the bones at its place, in degrees, and its unit way out from them. */

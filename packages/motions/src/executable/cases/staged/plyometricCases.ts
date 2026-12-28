@@ -2,7 +2,6 @@ import { AutoMovieArchetypePlyoBox } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { shifted } from "../../../internal/statement/shifted";
-import { here } from "../../../internal/test/here";
 import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_GRAVITY } from "../../../internal/test/staging/STAGE_GRAVITY";
 import { placeModel } from "../../../internal/test/staging/placeModel";
@@ -18,6 +17,7 @@ import { footRaised } from "./footRaised";
 import { footing } from "./footing";
 import { legSeen } from "./legSeen";
 import { limbs } from "./limbs";
+import { partModel } from "./partModel";
 import type { sized } from "../../../internal/whole-body/sized";
 import { setCase } from "./setCase";
 import { HANGING } from "../../../internal/whole-body/HANGING";
@@ -68,7 +68,7 @@ function boxJump(side: AutoMovieBodySide): IStagedCase {
       { bodies: ["a"], from: "stood2", to: "over2" }, { bodies: ["a"], from: "home2", to: null },
     ],
     beside: () => [placeModel({
-      declaration: AutoMovieArchetypePlyoBox.create({ location: here(), id: "box", height: BOX, width: 0.7, depth: 0.5, mass: 19 }), at: { x: 0, y: 0, z: 0.65 }, fixed: true,
+      declaration: partModel("box", AutoMovieArchetypePlyoBox.part({ height: BOX, width: 0.7, depth: 0.5, massKg: 19 })), at: { x: 0, y: 0, z: 0.65 }, fixed: true,
     })],
     also: setCase.TWICE.flatMap((n) => [
       ...flown(n, [50, 95]),

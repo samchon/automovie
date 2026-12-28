@@ -22,8 +22,8 @@ export async function trainPhotoModel(
     for (const [j, { name, minimum, maximum }] of controls.entries())
       if (
         row.length !== controls.length ||
-        !(row[j]! >= minimum &&
-        row[j]! <= maximum)
+        row[j]! < minimum ||
+        row[j]! > maximum
       )
         throw new Error(`Invalid control ${name} at row ${i}.`);
   const model: IPhotoModel = await fitProjectionStatistics(inputs, targets);

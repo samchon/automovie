@@ -1,4 +1,4 @@
-import type { IAutoMovieNumberLength } from "./IAutoMovieNumberLength";
+import type { IAutoMovieStagingNumber } from "./IAutoMovieStagingNumber";
 
 /**
  * A time or a speed that belongs to a length under the weight of the staging.
@@ -16,8 +16,8 @@ export interface IAutoMovieNumberPendulum {
   readonly as: "time" | "speed";
 
   /** The length, metres. */
-  readonly length: number | IAutoMovieNumberLength;
+  readonly length: IAutoMovieStagingNumber;
 
-  /** The factor. */
-  readonly share: number;
+  /** The dimensionless factor. */
+  readonly share: IAutoMovieStagingNumber;
 }

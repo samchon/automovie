@@ -499,4 +499,198 @@ describe("AutoMovieFilmOperations.install", (): void => {
     for (const member of ["projection", "exposure", "frame"] as const)
       assert.equal(services.get(`film.${member}`), AutoMovieFilmCamera[member]);
   });
+
+  test("the film of a session offers each operation of the transport, the loudness meter and the lip-sync limits among them", (): void => {
+    const film: IAutoMovieCompilerFilm = makeFilm([], new Map());
+    // The clock of a session is the public service, and all else is the same function or value.
+    const { clock, ...shared } = AutoMovieFilmOperations.transport();
+    assert.ok(Object.keys(shared).length >= 8);
+    for (const [name, member] of Object.entries(shared))
+      assert.deepEqual(film[name as keyof typeof shared], member, name);
+    const rate = { numerator: 24, denominator: 1 };
+    assert.deepEqual(film.clock.seconds(36, rate), clock.seconds(36, rate));
+
+    assert.deepEqual(film.lipSyncLimits, { leadMilliseconds: -45, lagMilliseconds: 125 });
+    // EBU Tech 3341 case 1: a tone of 1 kHz with peaks at -23 dBFS on two channels reads -23 LUFS.
+    const meter = film.createLoudnessMeter(2, 48_000);
+    meter.push(Float32Array.from({ length: 96_000 }, (_, index) =>
+      0.0707945784 * Math.sin(2 * Math.PI * 1_000 * Math.floor(index / 2) / 48_000)));
+    assert.ok(Math.abs(meter.measure().integratedLufs! + 23) <= 0.1);
+  });
+
+  test("transport provides stateless clock, playback and audioStarts across unrelated rates without a session", (): void => {
+    const ops = AutoMovieFilmOperations.transport();
+    const ntsc = ops.clock.seconds(30, { numerator: 30000, denominator: 1001 });
+    assert.ok(ntsc.success);
+    assert.ok(Math.abs(ntsc.value - 1.001) < 1e-12);
+    const film24 = ops.clock.frameCount(1, { numerator: 24, denominator: 1 }, "floor");
+    assert.ok(film24.success);
+    assert.equal(film24.value, 24);
+    const step = ops.playback(
+      {
+        clock: "film",
+        interval: [0, 4],
+        second: 1,
+        grid: null,
+        rate: 1,
+        mode: "once",
+        playing: true,
+      },
+      0.5,
+    );
+    assert.ok(step.success);
+    assert.equal(step.value.second, 1.5);
+    const starts = ops.audioStarts(
+      step.value.next,
+      [
+        {
+          id: "cue",
+          asset: "tone",
+          digest: "d1",
+          clock: "film",
+          start: 1,
+          offset: 0,
+          duration: null,
+          rate: 1,
+          gain: 1,
+          pan: 0,
+        },
+      ],
+      [{ asset: "tone", digest: "d1", duration: 3 }],
+    );
+    assert.ok(starts.success);
+    assert.equal(starts.value.length, 1);
+    const [first] = starts.value;
+    assert.ok(first !== undefined && first.success && first.value !== null);
+    assert.equal(first.value.offset, 0.5);
+    assert.equal(first.value.duration, 2.5);
+    const refused = ops.playback(
+      {
+        clock: "film",
+        interval: [4, 2],
+        second: 2,
+        grid: null,
+        rate: 1,
+        mode: "once",
+        playing: true,
+      },
+      0,
+    );
+    assert.equal(refused.success, false);
+    assert.equal(refused.value, null);
+  });
+
+  test("playback reports loop wrap separately from once-mode completion and in-interval advance", (): void => {
+    const ops = AutoMovieFilmOperations.transport();
+    const ntsc24 = { numerator: 24000, denominator: 1001 };
+
+    // Advancing strictly inside the interval does not wrap.
+    const inside = ops.playback(
+      {
+        clock: "film",
+        interval: [1, 5],
+        second: 2,
+        grid: null,
+        rate: 1,
+        mode: "loop",
+        playing: true,
+      },
+      0.5,
+    );
+    assert.ok(inside.success);
+    assert.equal(inside.value.wrapped, false);
+    assert.equal(inside.value.second, 2.5);
+
+    // Reaching or passing interval end in loop mode wraps and reports wrapped = true.
+    const looped = ops.playback(
+      {
+        clock: "film",
+        interval: [1, 5],
+        second: 4.5,
+        grid: { rate: ntsc24, origin: 1 },
+        rate: 2,
+        mode: "loop",
+        playing: true,
+      },
+      0.5,
+    );
+    assert.ok(looped.success);
+    assert.equal(looped.value.wrapped, true);
+    assert.equal(looped.value.next.playing, true);
+    assert.equal(looped.value.next.second, 1.5);
+
+    // Reaching interval end in once mode pauses at the left limit with wrapped = false.
+    const ended = ops.playback(
+      {
+        clock: "film",
+        interval: [1, 5],
+        second: 4.5,
+        grid: null,
+        rate: 1,
+        mode: "once",
+        playing: true,
+      },
+      1,
+    );
+    assert.ok(ended.success);
+    assert.equal(ended.value.wrapped, false);
+    assert.equal(ended.value.next.playing, false);
+    assert.equal(ended.value.second, 5);
+    assert.equal(ended.value.side, "left");
+
+    // A paused clock sitting at the end reports wrapped = false.
+    const pausedAtEnd = ops.playback(
+      {
+        clock: "film",
+        interval: [1, 5],
+        second: 5,
+        grid: null,
+        rate: 1,
+        mode: "loop",
+        playing: false,
+      },
+      1,
+    );
+    assert.ok(pausedAtEnd.success);
+    assert.equal(pausedAtEnd.value.wrapped, false);
+    assert.equal(pausedAtEnd.value.second, 5);
+  });
+
+  test("stateless exposes pure inspection, render and retained-production schedule/events/sound without a session", (): void => {
+    const pure = AutoMovieFilmOperations.stateless();
+    const { reader } = production([], false, "post");
+    const film: IAutoMovieCompilerFilm = makeFilm([], new Map());
+    for (const key of [
+      "crop",
+      "pinhole",
+      "keypoints",
+      "occlusion",
+      "boundary",
+      "lighting",
+      "buildup",
+      "attention",
+      "sound",
+    ] as const)
+      assert.equal(pure[key], film[key], key);
+
+    assert.deepEqual(pure.schedule(reader), film.schedule(reader));
+    assert.deepEqual(pure.events(reader), film.events(reader));
+    assert.deepEqual(pure.sound(reader), film.sound(reader));
+    assert.equal(pure.crop().success, true);
+
+    // Positive control: unrecognized production reader is refused as stale/coverage.
+    const foreign = {
+      type: "production",
+      sequenceId: "foreign",
+    } as unknown as typeof reader;
+    const badSchedule = pure.schedule(foreign);
+    assert.equal(badSchedule.success, false);
+    assert.equal(badSchedule.errors[0]?.kind, "stale");
+    const badEvents = pure.events(foreign);
+    assert.equal(badEvents.success, false);
+    assert.equal(badEvents.errors[0]?.kind, "stale");
+    const badSound = pure.sound(foreign);
+    assert.equal(badSound.success, false);
+    assert.equal(badSound.errors[0]?.kind, "coverage");
+  });
 });

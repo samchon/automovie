@@ -107,3 +107,27 @@ test("one missing direction leaves the tape open while a shoulder outside the si
   assert.equal(broken.missing, 30);
   near(lengthOf(at, places), 2 * Math.PI * RADIUS);
 });
+
+test("warm-starts each ray from the previous crossing and falls back on a discontinuous jump", (): void => {
+  const measure = (at: (place: number, direction: number) => AutoMovieVector3Tuple, cervicale: number) => {
+    let reads: number = 0;
+    const result = tapeHumanNeckBase((place, turn) => {
+      ++reads;
+      return at(place, turn);
+    }, { cervicale, sideNeck: SIDE, ...BETWEEN });
+    return { ...result, reads };
+  };
+  const level = measure(neck(), SIDE);
+  near(level.girth!, 2 * Math.PI * RADIUS);
+  // On a level neck every extrapolated ray in tapeHumanNeckBase accepts on the first sample (60 rays + side/back lookup = 301, vs ~540 cold).
+  assert.ok(level.reads <= 310, `level reads=${level.reads}`);
+  // Positive control: an inclined neck with a non-linear warp breaks the linear guess and requires bracketed solves.
+  const base = neck();
+  const warped = measure((place, turn) => {
+    const [x, y, z] = base(place, turn);
+    const wave = 40 * AutoMovieGeometryMath.sin(turn * Math.PI / 6);
+    return [x, y + wave, z];
+  }, SIDE + 30);
+  assert.ok(warped.girth !== null);
+  assert.ok(warped.reads >= level.reads + 200, `warped reads=${warped.reads} vs level=${level.reads}`);
+});

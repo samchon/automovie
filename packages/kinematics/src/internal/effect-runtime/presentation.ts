@@ -10,7 +10,7 @@ import { AutoMoviePhysicsFluid } from "@automovie/physics";
 
 import { motionFailure } from "../motion/motionFailure";
 import { motionFinding } from "../motion/motionFinding";
-import { ASSUMED_TOLERANCE } from "../staged-answers/ASSUMED_TOLERANCE";
+import { DEFAULT_EFFECT_STEP } from "./DEFAULT_EFFECT_STEP";
 import { admitEffectTransport } from "./admitEffectTransport";
 import { materializeCompiledEffects } from "./materializeCompiledEffects";
 import { prepareEffectSample } from "./prepareEffectSample";
@@ -92,11 +92,11 @@ export const presentation: Pick<Motion["physics"], "fluid" | "effects" | "effect
           ["fixedStepDuration"],
           effect.fixedStepDuration,
           "a finite step above zero",
-          `Effect "${effect.id}" states fixedStepDuration ${effect.fixedStepDuration}; using ${ASSUMED_TOLERANCE.time} s.`,
+          `Effect "${effect.id}" states fixedStepDuration ${effect.fixedStepDuration}; using ${DEFAULT_EFFECT_STEP} s.`,
           "Provide a finite step above zero.",
         ),
       );
-      effect.fixedStepDuration = ASSUMED_TOLERANCE.time;
+      effect.fixedStepDuration = DEFAULT_EFFECT_STEP;
     }
     const admitted: admitEffectTransport.IResult = admitEffectTransport(
       effect.recipe,

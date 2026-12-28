@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeWalker } from "../../models/props/equipment/AutoMovieArchetypeWalker";
 import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { difference } from "../authored-measures/difference";
+import { larger } from "../authored-measures/larger";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -145,7 +146,7 @@ export function createWalkerArchetype(
     fits: [
       {
         parts: [...SIDES.flatMap(({ grip, back, front }) => [grip, back, front]), "front"],
-        depth: scaled<Dimension>(Math.max(thick, 1) / 2, diameter),
+        depth: larger(scaled<Dimension>(thick / 2, diameter), radius),
       },
     ],
     joints: SIDES.flatMap(({ side, grip, back, front, sign }) => [

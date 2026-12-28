@@ -76,13 +76,13 @@ describe("Exercises of a person", (): void => {
         }),
         AutoMovieMotionExercise.exercise({
           id: "loaded", from: { ...STAGE_START, offset: 0.1 }, stood: { ...STAGE_START, offset: 0.1 }, ground: onPart("ground", "top"),
-          body: "a", kind: "curl", side: "right", still: 0.2, count: 2, alternates: true,
-          loads: { hands: { right: "weight" }, arrives: 0.1, closes: 0.2 },
+          body: "a", kind: "curl", side: "right", still: 0.2, count: 2,
+          loads: { hands: { right: "weight" }, arrives: 0.1, closes: 0.2, depth: 0.002, spread: 0.015 },
         }),
       ],
     });
     assertNear(loaded.second("loaded/still"), 0.3, "stood and still offset");
-    assert.ok(loaded.second("loaded/effort2") > loaded.second("loaded/effort1"), "alternating repetitions ordered");
+    assert.ok(loaded.second("loaded/effort2") > loaded.second("loaded/effort1"), "the second repetition comes after the first");
   });
 
   test("a person comes down into a plank and holds it", (): void => {

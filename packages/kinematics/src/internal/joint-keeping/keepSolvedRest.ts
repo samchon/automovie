@@ -32,7 +32,7 @@ export function keepSolvedRest(
   if (motion !== 0 && (Cubic.cubicValue(coefficients, offset, h) !== value ||
     Cubic.cubicRate(coefficients, offset, h) !== 0)) return curve;
   const departure = Math.abs(start - value) + motion;
-  if (!Number.isFinite(incoming) || !(departure <= 8 * Number.EPSILON * incoming)) return curve;
+  if (departure > 8 * Number.EPSILON * incoming) return curve;
   const kept = coefficients.slice();
   kept.set([value, 0, 0, 0], offset);
   return { ...curve, coefficients: kept };

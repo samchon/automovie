@@ -3,7 +3,13 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
+
+import {
+  type IDeclareWindowPartParams,
+  declareWindowPart,
+} from "../../../internal/architecture-parts/declareWindowPart";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { WINDOW_BANDS } from "../../../internal/building-openings/WINDOW_BANDS";
@@ -227,4 +233,18 @@ export namespace AutoMovieArchetypeWindow {
       travel: 0.25,
     },
   } as const;
+
+  /** Parameters for declaring a casement, hung or sliding window as a reusable part. */
+  export type IPartParams = IDeclareWindowPartParams;
+
+  /**
+   * Declare a casement, hung or sliding window as a composable part with moving
+   * `sash`, riding `grip`, `sillEdge` and `aperture`. Pass `detail: "high"` on
+   * `AutoMovieArchetypePart.use(...)` for moulded frame rails and handle roses.
+   */
+  export function part(
+    params: IPartParams = {},
+  ): IAutoMoviePartAssembly {
+    return declareWindowPart(params);
+  }
 }

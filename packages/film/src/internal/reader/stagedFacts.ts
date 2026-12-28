@@ -5,10 +5,10 @@ import type {
   IAutoMovieStagedSampleBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieKinematicsStagedSampling } from "@automovie/kinematics";
 
 import type { ICameraSample } from "../camera/ICameraSample";
 import type { IStagedScene } from "../staged/IStagedScene";
-import { linkFrame } from "../staged/linkFrame";
 import { namedBodies } from "../staged/namedBodies";
 import { stagedBody } from "../staged/stagedBody";
 import type { IFactReader } from "./IFactReader";
@@ -43,7 +43,9 @@ export function stagedFacts(
       const body: number | null = stagedBody(scene, selector.id);
       if (body !== null) {
         const state: IAutoMovieStagedSampleBody = sample.bodies[body]!;
-        return state.type === "present" ? linkFrame(state, 0).position : absent(selector.id);
+        return state.type === "present"
+          ? AutoMovieKinematicsStagedSampling.linkFrame(state, 0).position
+          : absent(selector.id);
       }
       const still: IAutoMovieEnvironment.IPlacement | undefined =
         environment?.placements.find(({ id }): boolean => id === selector.id);

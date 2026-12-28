@@ -48,3 +48,12 @@ test("a model at rest gives its own parts", (): void => {
   assert.equal(posed.parts, record.model.parts);
   assert.equal(posed.affordances, record.model.affordances);
 });
+
+test("repeated joint queries within one pose reuse the composed joint frame", (): void => {
+  const record: IModelRecord = slides();
+  const posed = poseModel(record)({ drive: [1], near: [0.5], far: [0] });
+  const first = posed.joint("near");
+  const second = posed.joint("near");
+  assert.equal(first, second);
+  assert.ok(Math.abs(first.translation.x + first.translation.y + first.translation.z - 1.5) <= 1e-12);
+});

@@ -1,11 +1,12 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { PLACEMENT_ACCURACY } from "../built-environment-limits/PLACEMENT_ACCURACY";
 import type { ISeparation } from "../shape-separation/ISeparation";
 import type { ISeparationWorkspace } from "../shape-separation/ISeparationWorkspace";
 import { createSeparation } from "../shape-separation/createSeparation";
 import { createSeparationWorkspace } from "../shape-separation/createSeparationWorkspace";
 import { separateCores } from "../shape-separation/separateCores";
-import { dot, scale } from "../vectors/vector3";
+import { dot } from "../vectors/vector3";
 import type { IClearanceSolid } from "./IClearanceSolid";
 
 /**
@@ -15,31 +16,53 @@ import type { IClearanceSolid } from "./IClearanceSolid";
  * Their distance is a convex function of the travel, and the way that parts them gives its
  * slope. So Newton's method from the far side never steps over the place, and between two
  * flat faces one step is exact. Where the distance does not fall on the way back, one passes
- * the other.
+ * the other. Bounded at {@link MAX_STEPS} with a bracketed bisection fallback when Newton stalls.
  *
  * @param reach Bounds of the travel, whose greater one keeps the gap.
+ * @param tolerance Distance tolerance in metres (defaults to `0.1 * PLACEMENT_ACCURACY`).
+ * @param sharedWork Optional reusable separation workspace across multiple pairs.
  */
 export function convexClearance(
-  moving: IClearanceSolid, fixed: IClearanceSolid, direction: IAutoMovieVector3,
-  gap: number, [low, high]: readonly [low: number, high: number],
+  moving: IClearanceSolid,
+  fixed: IClearanceSolid,
+  direction: IAutoMovieVector3,
+  gap: number,
+  [low, high]: readonly [low: number, high: number],
+  tolerance: number = DEFAULT_TOLERANCE,
+  sharedWork?: ISeparationWorkspace,
 ): number | null {
-  const work: ISeparationWorkspace = createSeparationWorkspace([
-    moving.core,
-    fixed.core,
-  ]);
+  const work: ISeparationWorkspace =
+    sharedWork ?? createSeparationWorkspace([moving.core, fixed.core]);
   const found: ISeparation = createSeparation();
   const still: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1);
-  const place: Float64Array = Float64Array.from(still);
-  const rounding: number = ROUNDING * Math.max(
+  const place: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1);
+  const scaleCoord: number = Math.max(
     Math.abs(high),
-    ...[moving, fixed].flatMap(({ min, max }) => [...Object.values(min), ...Object.values(max)].map(Math.abs)),
+    Math.abs(moving.min.x),
+    Math.abs(moving.min.y),
+    Math.abs(moving.min.z),
+    Math.abs(moving.max.x),
+    Math.abs(moving.max.y),
+    Math.abs(moving.max.z),
+    Math.abs(fixed.min.x),
+    Math.abs(fixed.min.y),
+    Math.abs(fixed.min.z),
+    Math.abs(fixed.max.x),
+    Math.abs(fixed.max.y),
+    Math.abs(fixed.max.z),
   );
+  const rounding: number = ROUNDING * scaleCoord;
+  const limit: number = Math.max(rounding, tolerance);
+  const dx: number = direction.x;
+  const dy: number = direction.y;
+  const dz: number = direction.z;
   let travel: number = high;
-  for (;;) {
-    const { x, y, z }: IAutoMovieVector3 = scale(direction, travel);
-    place[0] = x;
-    place[1] = y;
-    place[2] = z;
+  let bracketLow: number = low;
+  let hasBracket: boolean = false;
+  for (let step: number = 0; step < MAX_STEPS; ++step) {
+    place[0] = dx * travel;
+    place[1] = dy * travel;
+    place[2] = dz * travel;
     separateCores(
       fixed.core,
       still,
@@ -52,15 +75,59 @@ export function convexClearance(
       found,
     );
     const left: number = found.distance - gap;
-    if (left <= rounding) return travel;
+    if (left <= limit) {
+      if (hasBracket && left < 0) {
+        bracketLow = travel;
+        travel = 0.5 * (bracketLow + high);
+        continue;
+      }
+      return travel;
+    }
     const slope: number = dot(found.normal, direction);
     if (slope <= 0) return null;
     const next: number = travel - left / slope;
     if (next < low - rounding) return null;
     if (next >= travel) return travel;
+    if (step >= BISECT_AFTER) {
+      // Bracketed fallback if curvature near a grazing tangent slows Newton convergence.
+      const mid: number = 0.5 * (bracketLow + travel);
+      if (mid <= bracketLow || mid >= travel) return travel;
+      place[0] = dx * mid;
+      place[1] = dy * mid;
+      place[2] = dz * mid;
+      separateCores(
+        fixed.core,
+        still,
+        0,
+        moving.core,
+        place,
+        0,
+        Infinity,
+        work,
+        found,
+      );
+      if (found.distance - gap <= 0) {
+        bracketLow = mid;
+        hasBracket = true;
+      } else {
+        travel = mid;
+      }
+      if (travel - bracketLow <= limit) return travel;
+      continue;
+    }
     travel = next;
   }
+  return travel;
 }
 
 /** The share of a coordinate that the distance of two placed solids may miss by rounding. */
 const ROUNDING: number = 64 * Number.EPSILON;
+
+/** Default distance tolerance derived from {@link PLACEMENT_ACCURACY}. */
+const DEFAULT_TOLERANCE: number = 0.1 * PLACEMENT_ACCURACY;
+
+/** Maximum Newton / bracketed fallback steps so clearance always terminates in bounded time. */
+const MAX_STEPS: number = 32;
+
+/** Newton steps before switching to bracketed bisection on grazing tangents. */
+const BISECT_AFTER: number = 24;

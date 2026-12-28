@@ -17,11 +17,14 @@ export function checkHull(
       )
     : [];
   const long: IAutoMovieVector3 = farthest((way: IAutoMovieVector3): number =>
-    V.length(way),
+    V.dot(way, way),
   );
   const side: IAutoMovieVector3 = V.cross(
     long,
-    farthest((way: IAutoMovieVector3): number => V.length(V.cross(long, way))),
+    farthest((way: IAutoMovieVector3): number => {
+      const cross: IAutoMovieVector3 = V.cross(long, way);
+      return V.dot(cross, cross);
+    }),
   );
   const high: IAutoMovieVector3 = farthest((way: IAutoMovieVector3): number =>
     Math.abs(V.dot(side, way)),
@@ -44,7 +47,15 @@ export function checkHull(
     measure: (way: IAutoMovieVector3) => number,
   ): IAutoMovieVector3 {
     let found: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    for (const way of ways) if (measure(way) > measure(found)) found = way;
+    let best: number = 0;
+    for (let i: number = 0; i < ways.length; ++i) {
+      const way: IAutoMovieVector3 = ways[i]!;
+      const score: number = measure(way);
+      if (score > best) {
+        best = score;
+        found = way;
+      }
+    }
     return found;
   }
 }

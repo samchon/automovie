@@ -6,6 +6,7 @@ import { createFindingReport } from "../findings/createFindingReport";
 import { createState } from "./createState";
 import { layStart } from "./layStart";
 import { prepareLoose } from "./prepareLoose";
+import { settleLoose } from "./settleLoose";
 import { solveCatenaryRest } from "./solveCatenaryRest";
 
 describe("Analytical catenary and plumb-line rest initialization", (): void => {
@@ -162,8 +163,9 @@ describe("Analytical catenary and plumb-line rest initialization", (): void => {
     ];
     const { one, laid } = makeCordCase([0, 4], rest);
     const solved = solveCatenaryRest(one, laid);
-    for (let i: number = 0; i < solved.places.length; ++i)
-      assert.ok(Number.isFinite(solved.places[i]!), `non-finite coordinate at ${i}: ${solved.places[i]}`);
+    // Every point stays within the cord's own length of its first pin.
+    for (let i: number = 0; i < solved.places.length; i += 3)
+      assert.ok(Math.hypot(solved.places[i]!, solved.places[i + 1]! - 2, solved.places[i + 2]!) <= 2.0001, `point ${i / 3}`);
     // Midpoint hangs below pins at y = 2.
     assert.ok(solved.places[7]! < 1.2, `expected deep sag below 1.2, got ${solved.places[7]}`);
   });
@@ -180,8 +182,8 @@ describe("Analytical catenary and plumb-line rest initialization", (): void => {
     ];
     const { one: extOne, laid: extLaid } = makeCordCase([0, 4], restExtreme);
     const extSolved = solveCatenaryRest(extOne, extLaid);
-    for (let i: number = 0; i < extSolved.places.length; ++i)
-      assert.ok(Number.isFinite(extSolved.places[i]!), `non-finite coordinate at ${i}: ${extSolved.places[i]}`);
+    for (let i: number = 0; i < extSolved.places.length; i += 3)
+      assert.ok(Math.hypot(extSolved.places[i]!, extSolved.places[i + 1]! - 2, extSolved.places[i + 2]!) <= 2.0001, `point ${i / 3}`);
     assert.ok(Math.abs(extSolved.places[0]! - 0) < 1e-15 && Math.abs(extSolved.places[1]! - 2) < 1e-12);
     assert.ok(Math.abs(extSolved.places[12]! - d) < 1e-15 && Math.abs(extSolved.places[13]! - 2) < 1e-12);
     for (let i: number = 0; i < 4; ++i)
@@ -250,5 +252,81 @@ describe("Analytical catenary and plumb-line rest initialization", (): void => {
     const blockedSnap = blockedLaid.places.slice();
     assert.equal(solveCatenaryRest(blockedOne, blockedLaid), blockedLaid);
     assert.deepEqual(blockedLaid.places, blockedSnap);
+  });
+
+  test("solves an eligible plain cord per-strand even when an unrelated rigid body shares the scene (E3)", (): void => {
+    const rest: number[] = [0, 0, 0, 0.25, 0, 0, 0.5, 0, 0, 0.75, 0, 0, 1.0, 0, 0];
+    const { one: soloOne, laid: soloLaid } = makeCordCase([0, 4], rest);
+    const soloSolved = solveCatenaryRest(soloOne, soloLaid);
+
+    const rigidRig: IAutoMovieResolvedRig = {
+      rig: {
+        type: "rig",
+        id: "box",
+        materials: [],
+        links: [{
+          id: "root",
+          solids: [],
+          mass: { mass: 2, centre: { x: 0, y: 0, z: 0 }, moments: { x: 0.1, y: 0.1, z: 0.1 }, products: { x: 0, y: 0, z: 0 } },
+        }],
+      },
+      digest: "box",
+      links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+      coordinates: [],
+      sites: [],
+      shares: [],
+      couplings: [],
+      ends: [],
+      carriers: [],
+      symmetries: [],
+      mass: null,
+    };
+    const mixedOne = prepareLoose(createFindingReport("catenary-mixed"), {
+      ...soloOne.props,
+      bodies: [
+        ...soloOne.props.bodies,
+        {
+          body: 5,
+          rig: rigidRig,
+          loose: [],
+          pieces: null,
+          shape: [{ second: 0, centre: { x: 0, y: 0, z: 0 }, inertia: Float64Array.of(0.1, 0.1, 0.1, 0, 0, 0), inner: { x: 0, y: 0, z: 0 } }],
+        },
+      ],
+    });
+    assert.equal(mixedOne.rigids.length, 1);
+    const mixedLaid = createState(mixedOne, layStart(mixedOne, 0), 0, mixedOne.rest);
+    const mixedSolved = solveCatenaryRest(mixedOne, mixedLaid);
+    assert.notEqual(mixedSolved, mixedLaid, "plain cord must still solve analytically alongside an unrelated rigid body");
+    for (let i: number = 0; i < soloSolved.places.length; ++i)
+      assert.ok(Math.abs(mixedSolved.places[i]! - soloSolved.places[i]!) < 1e-12);
+
+    // Positive control: a cord with bend resistance is still skipped per-strand.
+    const bentOne: typeof soloOne = { ...soloOne, bends: [[0, 1, 2, 0.5]] };
+    assert.equal(solveCatenaryRest(bentOne, soloLaid), soloLaid);
+  });
+
+  test("settleLoose takes zero time steps for an exact hanging cord and still steps when a law acts (E2)", (): void => {
+    const rest: number[] = [0, 0, 0, 0.25, 0, 0, 0.5, 0, 0, 0.75, 0, 0];
+    const { one } = makeCordCase([0], rest);
+    const budget: { left: number } = { left: 100_000 };
+    const settled = settleLoose(one, budget);
+    assert.equal(settled.rests, true);
+    // Zero time steps ran, so the operation budget is completely untouched (old code stepped >= 30 frames).
+    assert.equal(budget.left, 100_000);
+    for (let i: number = 0; i <= 3; ++i) {
+      assert.ok(Math.abs(settled.state.places[3 * i]!) < 1e-12);
+      assert.ok(Math.abs(settled.state.places[3 * i + 1]! - (2 - 0.25 * i)) < 1e-12);
+    }
+
+    // Positive control: with an explicit settling duration, comeToRest still runs and consumes budget.
+    const timedBudget: { left: number } = { left: 100_000 };
+    const timedOne = prepareLoose(createFindingReport("catenary-timed"), {
+      ...one.props,
+      settling: 0.05,
+    });
+    const timed = settleLoose(timedOne, timedBudget);
+    assert.ok(timedBudget.left < 100_000, "explicit settling duration must still step comeToRest");
+    assert.equal(timed.state.places.length, settled.state.places.length);
   });
 });

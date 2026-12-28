@@ -32,7 +32,7 @@ export function pressFace(
     return band.slice(2).flatMap((last, at): ILoosePressed[] => {
       const triangle: readonly ILooseSunken[] = [band[0], band[at + 1], last];
       const area: number = measureAcross(triangle);
-      if (!(area > 0)) return [];
+      if (area <= 0) return [];
       return triangle.map((one, side) => ({
         ...blendSunken(one, triangle[(side + 1) % 3], 1 / 2),
         area: area / 3,

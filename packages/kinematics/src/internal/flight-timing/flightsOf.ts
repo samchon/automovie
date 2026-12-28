@@ -14,16 +14,22 @@ import type { IFlightAsked } from "./IFlightAsked";
 export function flightsOf(
   timed: ITimed,
   sections: readonly IRootSection[],
+  bodies?: ReadonlySet<number>,
 ): readonly IFlightAsked[] {
   const { staging, reads, schedule: { phases, seconds }, holders } = timed;
-  const led = findLed(timed, sections);
+  const scopedSections: readonly IRootSection[] =
+    bodies === undefined
+      ? sections
+      : sections.filter(({ body }) => bodies.has(body));
+  const led = findLed(timed, scopedSections);
   if (led.length === 0) return [];
   let moments: Map<number, Map<number, number>> | undefined;
   let other: Map<number, number> | undefined;
   // The same body can fly more than once. Read its free phases once, in any holder order.
   const free: Map<number, Set<number>> = new Map();
   for (const { body, phase, relations } of holders) {
-    if (relations.length !== 0) continue;
+    if (relations.length !== 0 || (bodies !== undefined && !bodies.has(body)))
+      continue;
     const own = free.get(body);
     if (own === undefined) free.set(body, new Set([phase]));
     else own.add(phase);

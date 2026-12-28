@@ -4,14 +4,15 @@ import type { ISpan } from "./ISpan";
 import { at } from "./at";
 
 /**
- * Decode the numbered points of a simple glyph.
+ * Decode the numbered points of a simple glyph with the x of its origin.
  */
 export function simple(
   span: ISpan,
   offset: number,
   count: number,
+  origin: number,
 ): IGlyphOutline {
-  if (count === 0) return { points: [], ends: [], depth: 0 };
+  if (count === 0) return { points: [], ends: [], depth: 0, origin };
   const ends: number[] = [];
   for (let contour: number = 0; contour < count; ++contour) {
     const last: number = at(span, offset + contour * 2, 2, "u16");
@@ -66,5 +67,6 @@ export function simple(
     ),
     ends,
     depth: 0,
+    origin,
   };
 }

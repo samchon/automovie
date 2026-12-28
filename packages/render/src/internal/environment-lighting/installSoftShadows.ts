@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { patchThreeShaderChunks } from "../shader-program/patchThreeShaderChunks";
 import { FILM_SAMPLE_UNIFORM } from "./FILM_SAMPLE_UNIFORM";
 import { SOFT_SHADOW_GLSL } from "./SOFT_SHADOW_GLSL";
 
@@ -38,16 +39,16 @@ const CHANGES: readonly (readonly [place: RegExp, change: string])[] = [
  *
  * The plain type of three.js draws a map for every kind of light, and its own
  * read, one hard comparison, is in no use here. Programs that a host compiled
- * with that type before keep it.
+ * with that type before keep it. Patched chunks and `ShaderLib` uniforms are
+ * owned by `THREE_SHADER_PATCHES` and restored via `restoreThreeShaderPatches`.
  */
 export function installSoftShadows(): void {
   const chunks: Record<string, string> = THREE.ShaderChunk;
   const pars: string = chunks.shadowmap_pars_fragment!;
   if (pars.includes(MARK)) return;
-  const reads: [name: string, text: string][] = [
-    "lights_fragment_begin",
-    "shadowmask_pars_fragment",
-  ].map((name: string): [string, string] => {
+  const reads: [name: "lights_fragment_begin" | "shadowmask_pars_fragment", text: string][] = (
+    ["lights_fragment_begin", "shadowmask_pars_fragment"] as const
+  ).map((name): ["lights_fragment_begin" | "shadowmask_pars_fragment", string] => {
     let count: number = 0;
     const text: string = chunks[name]!.replace(
       READ,
@@ -60,7 +61,7 @@ export function installSoftShadows(): void {
       throw new Error(`three.js reads ${count} kinds of shadow map in ${name}, not ${Object.keys(VIEWS).length}.`);
     return [name, text];
   });
-  chunks.shadowmap_pars_fragment = CHANGES.reduce(
+  const patchedPars: string = CHANGES.reduce(
     (text: string, [place, change]: readonly [RegExp, string]): string => {
       if (!place.test(text))
         throw new Error(`three.js no longer reads its shadow maps as ${String(place)} expects.`);
@@ -68,10 +69,14 @@ export function installSoftShadows(): void {
     },
     pars,
   );
-  for (const [name, text] of reads) chunks[name] = text;
+  const uniformEdits: [Record<string, THREE.IUniform>, string, THREE.IUniform][] = [];
   for (const { uniforms } of Object.values(THREE.ShaderLib))
     if ("directionalShadowMatrix" in uniforms)
-      uniforms.automovieFilmSample = FILM_SAMPLE_UNIFORM;
+      uniformEdits.push([uniforms, "automovieFilmSample", FILM_SAMPLE_UNIFORM]);
+  patchThreeShaderChunks(
+    [["shadowmap_pars_fragment", patchedPars], ...reads],
+    uniformEdits,
+  );
 }
 
 /** What marks a chunk that is already changed. */

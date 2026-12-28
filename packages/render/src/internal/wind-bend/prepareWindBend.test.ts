@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, it } from "vitest";
 
-import { AutoMovieRenderLeaves } from "../../index";
+import { AutoMovieRenderWindBend } from "../../index";
 import { snapshotInspectionSurfaces } from "../collision-inspection/snapshotInspectionSurfaces";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
@@ -18,9 +18,9 @@ import { createPlacedDeformation } from "../vertex-deformation/createPlacedDefor
 import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
 import type { IWindBend } from "./IWindBend";
 import { WIND_BEND_POSITION } from "./WIND_BEND_POSITION";
-import { turnLeafPoint } from "./turnLeafPoint";
+import { turnWindPoint } from "./turnWindPoint";
 
-describe("AutoMovieRenderLeaves.prepare", () => {
+describe("AutoMovieRenderWindBend.prepare", () => {
   it("turns each leaf by its stem's tip turn and keeps its stem in place", () => {
     const { mesh, leaves } = prepare(GUSTY);
     const bend: IWindBend = bendOf(mesh);
@@ -38,10 +38,10 @@ describe("AutoMovieRenderLeaves.prepare", () => {
           .normalize();
         const sway = AutoMoviePhysicsWind.sway({ ...BEAM, base: world, direction }, field.value);
         assert.ok(sway.success);
-        const turned = turnLeafPoint(bend, mesh.matrixWorld, base, tip, tip);
+        const turned = turnWindPoint(bend, mesh.matrixWorld, base, tip, tip);
         assert.ok(Math.abs(turned.angle - sway.value(t).angle(1)) < 1e-9);
         assert.ok(turned.point.distanceTo(tip) > 0);
-        const stem = turnLeafPoint(bend, mesh.matrixWorld, base, tip, base);
+        const stem = turnWindPoint(bend, mesh.matrixWorld, base, tip, base);
         assert.ok(stem.point.distanceTo(base) < 1e-12);
       }
     }
@@ -53,7 +53,7 @@ describe("AutoMovieRenderLeaves.prepare", () => {
     const bend: IWindBend = bendOf(mesh);
     const angle = (blade: number): number => {
       const { base, tip } = ends(mesh, blade);
-      return turnLeafPoint(bend, mesh.matrixWorld, base, tip, tip).angle;
+      return turnWindPoint(bend, mesh.matrixWorld, base, tip, tip).angle;
     };
     leaves.apply(2);
     const direct: number[] = [angle(0), angle(1)];
@@ -121,9 +121,9 @@ describe("AutoMovieRenderLeaves.prepare", () => {
   it("leaves a mesh in still air exactly as it was", () => {
     const original = new THREE.MeshStandardMaterial();
     const mesh = blades(original);
-    const leaves = AutoMovieRenderLeaves.prepare({
+    const leaves = AutoMovieRenderWindBend.prepare({
       wind: { mean: { x: 0, y: 0, z: 0 }, gusts: GUSTY.gusts! },
-      leaves: [{ mesh, beam: BEAM }],
+      plates: [{ mesh, beam: BEAM }],
     });
     leaves.apply(3);
     assert.equal(mesh.material, original);
@@ -139,10 +139,10 @@ describe("AutoMovieRenderLeaves.prepare", () => {
     (flat!.geometry.getAttribute("uv") as THREE.BufferAttribute).array.fill(0.5);
     const all: readonly THREE.Mesh[] = [bare!, flat!, good!];
     const materials = all.map(({ material }) => material);
-    const leaves = AutoMovieRenderLeaves.prepare({ wind: GUSTY, leaves: all.map((mesh) => ({ mesh, beam: BEAM })) });
+    const leaves = AutoMovieRenderWindBend.prepare({ wind: GUSTY, plates: all.map((mesh) => ({ mesh, beam: BEAM })) });
     leaves.apply(1);
     assert.deepEqual(all.map((mesh) => readVertexDeformations(mesh).length), [0, 0, 1]);
-    assert.deepEqual(all.map((mesh) => readDrawFaults(mesh).map(({ code }) => code)), [["leaves-still"], ["leaves-still"], []]);
+    assert.deepEqual(all.map((mesh) => readDrawFaults(mesh).map(({ code }) => code)), [["wind-bend-still"], ["wind-bend-still"], []]);
     assert.match(readDrawFaults(bare!)[0]!.message, /no texture coordinates/);
     leaves.dispose();
     assert.deepEqual(all.map(({ material }) => material), materials);
@@ -163,7 +163,7 @@ describe("AutoMovieRenderLeaves.prepare", () => {
     const shadow: THREE.MeshDepthMaterial = new THREE.MeshDepthMaterial();
     other.install(shadow);
     mesh.customDepthMaterial = shadow;
-    const leaves = AutoMovieRenderLeaves.prepare({ wind: GUSTY, leaves: [{ mesh, beam: BEAM }] });
+    const leaves = AutoMovieRenderWindBend.prepare({ wind: GUSTY, plates: [{ mesh, beam: BEAM }] });
     assert.deepEqual(readDrawFaults(mesh), []);
     assert.deepEqual([readVertexDeformations(mesh).length, readVertexDeformations(mesh)[1], mesh.frustumCulled], [2, other, false]);
     assert.deepEqual(readMaterialShaderPatches(mesh.customDepthMaterial!).map(({ key }) => key), ["lift", "automovie-wind-bend-16"]);
@@ -190,7 +190,7 @@ describe("AutoMovieRenderLeaves.prepare", () => {
         const { base, tip } = ends(mesh, blade);
         for (let i: number = blade * 6; i < blade * 6 + 6; ++i) {
           const rest = new THREE.Vector3().fromBufferAttribute(position, i);
-          const { point } = turnLeafPoint(bend, mesh.matrixWorld, base, tip, rest);
+          const { point } = turnWindPoint(bend, mesh.matrixWorld, base, tip, rest);
           moved = Math.max(moved, point.distanceTo(rest));
           assert.ok(box.containsPoint(point) && sphere.containsPoint(point));
         }
@@ -297,7 +297,7 @@ function prepare(
   material: THREE.Material = new THREE.MeshStandardMaterial(),
 ) {
   const mesh = blades(material);
-  const leaves = AutoMovieRenderLeaves.prepare({ wind, leaves: [{ mesh, beam: BEAM }] });
+  const leaves = AutoMovieRenderWindBend.prepare({ wind, plates: [{ mesh, beam: BEAM }] });
   return { mesh, leaves };
 }
 

@@ -1,6 +1,7 @@
 import type {
   IAutoMovieModelCavityRequest,
   IAutoMovieModelCavitySample,
+  IAutoMovieModelPlace,
   IAutoMovieModelReader,
   IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
@@ -36,9 +37,20 @@ import { touchDistance } from "./touchDistance";
 export function modelCavity(
   record: IModelRecord, cores: ReturnType<typeof prepareModelCores>, posed: ReturnType<ReturnType<typeof poseModel>>,
   state: IAutoMovieModelReader.IState, request: IAutoMovieModelCavityRequest, issues: ModelIssues,
+  resolvedSite?: IAutoMovieModelPlace,
 ): IAutoMovieModelCavitySample {
   const { id, load, transfer } = request;
-  const site = posed.affordances.find((item) => item.id === id);
+  let site: IAutoMovieModelPlace | undefined = resolvedSite;
+  if (!site) {
+    const index: number = record.model.affordances.findIndex((item) => item.id === id);
+    if (index >= 0) {
+      const candidate: IAutoMovieModelPlace | undefined = posed.site
+        ? posed.site(index)
+        : posed.affordances[index];
+      if (candidate?.id === id) site = candidate;
+    }
+    site ??= posed.affordances.find((item) => item.id === id);
+  }
   if (!site) throw new RangeError(`Missing cavity ${id}`);
   const { width, depth, height, gate } = site;
   if (!width || !height || !depth || Math.min(width, depth, height) <= 0)
@@ -50,7 +62,7 @@ export function modelCavity(
   // Nothing closes a cavity whose gate is not there.
   if ((gate !== undefined || site.retention === "lid-closed") && !joint)
     issues.tell("model.cavity", "reference", ["id"], `Missing gate of ${id}`, gate ?? null);
-  const closed = joint && state[joint.id]!.every((value) => value === 0);
+  const closed = joint && state[joint.id]!.every((value, i) => value === (joint.axes[i]!.home ?? 0));
   const parent: IAutoMovieTransform = frame(load.pose);
   const pose = { position: parent.translation, rotation: parent.rotation };
   const shapes: IAutoMoviePhysicalShape[] = load.shapes.flatMap((shape, i) =>

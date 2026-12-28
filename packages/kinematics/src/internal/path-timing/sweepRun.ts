@@ -26,6 +26,7 @@ import { timingGrid } from "./timingGrid";
 export function sweepRun(
   tracks: readonly ITimingTrack[],
   { from, to, start, end }: ITimingStretch,
+  tolerance: number = 1e-6,
 ): IAutoMovieStagingResult<ITimingRun> {
   const places: readonly number[] = timingGrid(tracks, from, to);
   const count: number = places.length - 1;
@@ -192,14 +193,17 @@ export function sweepRun(
     begin,
     true,
   );
-  const slow: ITimingProfile = sweepForward(
-    places,
-    rows,
-    least,
-    most,
-    begin,
-    false,
-  );
+  // Rest-to-rest stretches have least[cell] === 0 everywhere and never mix with a slow profile.
+  const slow: ITimingProfile | null = start === 0 && end === 0
+    ? null
+    : sweepForward(
+        places,
+        rows,
+        least,
+        most,
+        begin,
+        false,
+      );
   const stands: number = fast.squares.findIndex(
     (rate: number, at: number): boolean => at < count && rate + fast.squares[at + 1] === 0,
   );
@@ -220,7 +224,7 @@ export function sweepRun(
         reason: "Adjacent parameters of the way cannot be assigned distinct seconds at this pace.",
         fix: "Space the keys farther apart or ask for a slower pace.",
       });
-    }),
+    }, tolerance),
   };
 }
 

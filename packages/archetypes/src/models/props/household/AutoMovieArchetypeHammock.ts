@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -10,6 +11,7 @@ import { HAMMOCK_COLORS } from "../../../internal/hammock/HAMMOCK_COLORS";
 import { HAMMOCK_REFERENCE } from "../../../internal/hammock/HAMMOCK_REFERENCE";
 import { HAMMOCK_UNITS } from "../../../internal/hammock/HAMMOCK_UNITS";
 import { createHammockArchetype } from "../../../internal/hammock/createHammockArchetype";
+import { declareHammockPart } from "../../../internal/household-parts/declareHammockPart";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
@@ -137,4 +139,32 @@ export namespace AutoMovieArchetypeHammock {
   /** One layout to pass to {@link create}. Its sizes are estimates. */
   export const REFERENCE: Readonly<Record<Dimension, number>> =
     HAMMOCK_REFERENCE;
+
+  /** A size of a part in metres or degrees, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from {@link REFERENCE}, metres and degrees. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** Mass of the whole hammock, kilograms. Absent, that of {@link REFERENCE} or by its materials. */
+    readonly kg?: number;
+
+    /** The cloth's middle below its bars under load, metres; adds control `load`. */
+    readonly laden?: PartMeasure;
+
+    /** What the hammock is made to, over {@link BUILD}. */
+    readonly build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a hammock standing between two posts along `X`, swinging on `hanger` with site `top`.
+   *
+   * @param params What differs from {@link REFERENCE}.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareHammockPart(params, REFERENCE);
+  }
 }

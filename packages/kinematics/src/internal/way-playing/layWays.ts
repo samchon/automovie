@@ -18,9 +18,11 @@ import type { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKine
 import type { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKinematicsPathTiming";
 import { findingsOf } from "../finding-placing/findingsOf";
 import { placeFinding } from "../finding-placing/placeFinding";
+import { bindStarts } from "../frame-moving/bindStarts";
 import { relativeTo } from "../frame-moving/relativeTo";
 import type { ILegRead } from "../leg-solving/ILegRead";
 import type { IPasses } from "../leg-solving/IPasses";
+import { clockWay } from "../schedule-setting/clockWay";
 import { unitOf } from "../staging-opening/unitOf";
 import type { IWay } from "./IWay";
 import { freeWay } from "./freeWay";
@@ -52,6 +54,11 @@ export function layWays(
 ): IAutoMovieStagingResult<readonly IWay[], readonly IWay[]> {
   const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
   const ways: IWay[] = [];
+  const sharedStarts: IPasses["startsOf"] =
+    props.passes.startsOf ?? bindStarts(props.passes).startsOf;
+  let preparedOrder: clockWay.IMomentOrder | undefined;
+  const momentOrder = (): clockWay.IMomentOrder =>
+    (preparedOrder ??= clockWay.prepare(props.staging));
   props.staging.statements.forEach(
     (resolved: IAutoMovieResolvedStatement, statement: number): void => {
       if (
@@ -60,6 +67,7 @@ export function layWays(
         return;
       const passes: IPasses = {
         ...props.passes,
+        startsOf: sharedStarts,
         tell: (finding) =>
           props.passes.tell(placeFinding(props.staging, statement, finding)),
       };
@@ -70,6 +78,7 @@ export function layWays(
         resolved,
         resolved.statement,
         resolved.statement.course,
+        momentOrder,
       );
       if (way.success) {
         ways.push(way.value);
@@ -94,6 +103,7 @@ function layWay(
   resolved: IAutoMovieResolvedStatement,
   path: IWay["path"],
   whole: Course,
+  momentOrder: () => clockWay.IMomentOrder,
 ): IAutoMovieStagingResult<IWay> {
   const [frame, within] = resolved.frames as readonly [IAutoMovieResolvedFrame, IAutoMovieResolvedFrame];
   const start: IAutoMovieStagingResult<AutoMovieKinematicsPathLaying.IEnd> = beginOf(
@@ -171,6 +181,7 @@ function layWay(
     before,
     way: open,
     laid,
+    momentOrder,
   });
   findingsOf(along).forEach((finding) => passes.tell(finding));
   const way: IWay = {

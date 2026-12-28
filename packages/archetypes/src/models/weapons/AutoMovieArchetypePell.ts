@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../internal/detail-forms/dressModel";
@@ -10,6 +11,7 @@ import { PELL_DRESS } from "../../internal/stage-prop-geometry/PELL_DRESS";
 import { PELL_REFERENCE } from "../../internal/stage-prop-geometry/PELL_REFERENCE";
 import { PELL_UNITS } from "../../internal/stage-prop-geometry/PELL_UNITS";
 import { createPellArchetype } from "../../internal/stage-prop-geometry/createPellArchetype";
+import { declarePellPart } from "../../internal/striking-parts/declarePellPart";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Declares the upright post that a swordsman strikes in drill. */
@@ -111,4 +113,50 @@ export namespace AutoMovieArchetypePell {
 
   /** The authored colours of a pell whose author states none. */
   export const COLORS: Readonly<Record<Colored, string>> = PELL_COLORS;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** The sizes of the post that differ from {@link REFERENCE}, metres, and the mass. */
+  export interface IPostPartParams
+    extends Readonly<Partial<Record<"height" | "diameter", PartMeasure>>> {
+    /**
+     * Mass of everything together, kilograms. Absent, the pell of {@link REFERENCE} has its
+     * mass and any other one weighs by its matter.
+     */
+    readonly kg?: number;
+  }
+
+  /** A pell on four braced feet. */
+  export interface IStandPartParams
+    extends
+      IPostPartParams,
+      Readonly<
+        Partial<
+          Record<
+            "footSpan" | "footWidth" | "footHeight" | "braceHeight" | "braceWidth",
+            PartMeasure
+          >
+        >
+      > {
+    readonly footing?: "stand";
+  }
+
+  /** A pell let into the ground. */
+  export interface IGroundPartParams
+    extends IPostPartParams, Readonly<Partial<Record<"buried", PartMeasure>>> {
+    readonly footing: "ground";
+  }
+
+  /** What holds the post and what differs from the reference; a stand when absent. */
+  export type IPartParams = IStandPartParams | IGroundPartParams;
+
+  /**
+   * Declare a pell on the ground at the origin with every place of {@link Affordance}.
+   *
+   * @param params What differs from the reference.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declarePellPart(params, REFERENCE);
+  }
 }

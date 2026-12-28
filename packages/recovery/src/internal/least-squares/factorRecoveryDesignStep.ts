@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryMapDesignFactor,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { factorRecoveryMapDesign } from "../camera-sparse-fit/factorRecoveryMapDesign";
 import type { IRecoveryDesignBlocks } from "./IRecoveryDesignBlocks";

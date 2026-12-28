@@ -54,6 +54,9 @@ export interface ILooseStep {
   /** Numbers of the joints whose load exceeded their bound. */
   readonly dropped: readonly number[];
 
+  /** Greatest load of a hold or a joint over what it bears. Above 1 it parts. */
+  readonly loaded?: number;
+
   /** Ties of rigid bodies whose pull exceeded their bound, once for each statement. */
   readonly snapped: readonly { readonly statement: number; readonly rigid: number }[];
 
@@ -68,6 +71,9 @@ export interface ILooseStep {
 
   /** Speed-bounded near-pair search horizon computed during `stepLoose`, metres. */
   readonly near?: number;
+
+  /** Earliest cord-to-cord lap crossing found during `stepLoose`, or `null` when none occurred. */
+  readonly lapCrossing?: { readonly share: number; readonly near: number } | null;
 
   /** Effective impulse duration for continuous `stepLoose` loads when multistep startup weighting differs from `length`. */
   readonly loadLength?: number;

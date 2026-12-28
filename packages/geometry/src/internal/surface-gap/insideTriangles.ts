@@ -9,16 +9,13 @@ import type { ISurfaceGapBody } from "./ISurfaceGapBody";
  * edge or a corner is counted right.
  */
 export function insideTriangles(
-  { nodes, corners }: ISurfaceGapBody,
+  { nodes, skips, corners }: ISurfaceGapBody,
   x: number,
   y: number,
   z: number,
 ): boolean {
   let inside: boolean = false;
-  descend(0);
-  return inside;
-
-  function descend(node: number): void {
+  for (let node: number = 0; node < nodes.length / 8;) {
     const from: number = 8 * node;
     if (
       nodes[from +
@@ -31,23 +28,21 @@ export function insideTriangles(
       2]! > z ||
       nodes[from +
       5]! < z
-    )
-      return;
-    const count: number = nodes[from + 7]!;
-    if (count === 0) {
-      descend(node + 1);
-      descend(nodes[from + 6]!);
-      return;
+    ) {
+      node = skips[node]!;
+      continue;
     }
-    const first: number = 9 * nodes[from + 6]!;
-    for (let at: number = first; at < first + 9 * count; at += 9)
+    const first: number = 9 * nodes[from + 6]!, end: number = first + 9 * nodes[from + 7]!;
+    for (let at: number = first; at < end; at += 9)
       if (
         passes(at, at + 3) !== (passes(at + 3, at + 6) !==
         passes(at + 6, at)) &&
         beyond(at)
       )
         inside = !inside;
+    ++node;
   }
+  return inside;
 
   /** Whether an edge passes above the point, seen along the ray. */
   function passes(from: number, to: number): boolean {

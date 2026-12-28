@@ -12,6 +12,7 @@ import { test } from "vitest";
 import { DECLARATION_KINDS } from "../../session/DECLARATION_KINDS";
 import { box } from "../../test/box";
 import { stillBall } from "../../test/stillBall";
+import { digestIds } from "../digestIds";
 import type { IForest } from "./IForest";
 import type { IMember } from "./IMember";
 import type { IRoot } from "./IRoot";
@@ -65,6 +66,28 @@ test("buffers are copied and map keys are ordered without a change of what was h
   assert.equal(saved.get(2).buffer.byteLength, 2);
   assert.deepEqual(saved.get(3), new Uint8Array([4, 5]));
   assert.deepEqual(saved.get(10), new Uint8Array([1, 2, 3]));
+});
+
+test("an edit leaves the collections of every other kind, and the ids of its own", (): void => {
+  const edit = (prior: IForest, change: Parameters<typeof stage>[1]): IForest => {
+    const next: ReturnType<typeof stage> = stage(prior, change, prior.stamp + 1);
+    assert.ok(next.success);
+    return next.value;
+  };
+  const [models, sequences] = [collectionKey("model"), collectionKey("sequence")];
+  const first: IForest = edit(emptyForest(DECLARATION_KINDS, 1), [sequence, box()]);
+  const ids: string = digestIds(first.collections.get(sequences));
+
+  const renamed: IForest = edit(first, { update: [{ ...sequence, name: "New" }] });
+  assert.equal(renamed.collections.get(models), first.collections.get(models));
+  assert.notEqual(renamed.collections.get(sequences), first.collections.get(sequences));
+  // The digest of the ids goes on without a second look at them.
+  assert.equal(renamed.collections.get(sequences)!.ids, ids);
+
+  const added: IForest = edit(renamed, { add: [{ ...sequence, id: "two" }] });
+  assert.equal(added.collections.get(models), first.collections.get(models));
+  assert.equal(added.collections.get(sequences)!.ids, undefined);
+  assert.notEqual(digestIds(added.collections.get(sequences)), ids);
 });
 
 test("a declaration of a kind that nobody registered is told, and the others come in", (): void => {

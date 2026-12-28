@@ -3,6 +3,7 @@ import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js"
 import { describe, test } from "vitest";
 import * as THREE from "three";
 
+import { AutoMovieRenderImportedModel } from "../../scene/mesh/AutoMovieRenderImportedModel";
 import { mapImportedBones } from "./mapImportedBones";
 
 describe("mapImportedBones", (): void => {
@@ -16,8 +17,9 @@ describe("mapImportedBones", (): void => {
   function map(
     object: THREE.Object3D,
     slots: string[],
+    jointOf?: (name: string) => string | undefined,
   ): Map<string, THREE.Object3D> {
-    return mapImportedBones(object, slots);
+    return mapImportedBones(object, slots, jointOf);
   }
 
   test("resolves loader names in scene order across duplicate rigs", async (): Promise<void> => {
@@ -25,49 +27,64 @@ describe("mapImportedBones", (): void => {
       JSON.stringify({
         asset: { version: "2.0" },
         scenes: [{ nodes: [0, 1, 2] }],
-        nodes: [{ name: "Pelvis" }, { name: "Pelvis" }, { name: "Jaw" }],
+        nodes: [{ name: "Root_Pivot" }, { name: "Root_Pivot" }, { name: "Boom_Tip" }],
       }),
       "",
     );
     const bones: Map<string, THREE.Object3D> = map(
       loaded.scene,
-      ["hips", "jaw"],
+      ["rootPivot", "boomTip"],
     );
-    assert.equal(bones.get("hips"), loaded.scene.children[0]);
-    assert.equal(bones.get("jaw"), loaded.scene.children[2]);
+    assert.equal(bones.get("rootPivot"), loaded.scene.children[0]);
+    assert.equal(bones.get("boomTip"), loaded.scene.children[2]);
   });
 
-  test("matches exact names after case, Mixamo prefix and separators are dropped", (): void => {
-    const hips: THREE.Object3D = named("mixamorig:Hips");
-    const upper: THREE.Object3D = named("Left_Upper_Arm");
-    const chest: THREE.Object3D = named("CHEST");
-    const bones = map(named("root", hips, upper, chest), ["hips", "leftUpperArm", "chest"]);
+  test("matches exact names after case and separators are dropped without hidden rig aliases", (): void => {
+    const base: THREE.Object3D = named("Base_Joint");
+    const boom: THREE.Object3D = named("Crane_Boom");
+    const tip: THREE.Object3D = named("TIP");
+    const aliasOnly: THREE.Object3D = named("Pelvis");
+    const bones: Map<string, THREE.Object3D> = map(
+      named("root", base, boom, tip, aliasOnly),
+      ["baseJoint", "craneBoom", "tip", "hips"],
+    );
     assert.deepEqual([...bones.entries()], [
-      ["hips", hips],
-      ["leftUpperArm", upper],
-      ["chest", chest],
+      ["baseJoint", base],
+      ["craneBoom", boom],
+      ["tip", tip],
+    ]);
+    // Without an explicit jointOf alias map, render never guesses humanoid aliases.
+    assert.equal(bones.has("hips"), false);
+  });
+
+  test("applies caller-supplied jointOf aliases through the public mapBones export", (): void => {
+    const aliases: ReadonlyMap<string, string> = new Map([
+      ["J_Pivot_01", "turntable"],
+      ["J_Arm_02", "jibArm"],
+    ]);
+    const pivot: THREE.Object3D = named("J_Pivot_01");
+    const jib: THREE.Object3D = named("J_Arm_02");
+    const root: THREE.Object3D = named("crane", pivot, jib);
+    const bones: Map<string, THREE.Object3D> = AutoMovieRenderImportedModel.mapBones({
+      object: root,
+      slots: ["turntable", "jibArm"],
+      jointOf: (name: string): string | undefined => aliases.get(name),
+    });
+    assert.deepEqual([...bones.entries()], [
+      ["turntable", pivot],
+      ["jibArm", jib],
     ]);
   });
 
-  test("maps DCC and Mixamo aliases to their normalized slot", (): void => {
-    const cases: readonly (readonly [string, string])[] = [
-      ["Pelvis", "hips"],
-      ["LeftForeArm", "leftLowerArm"],
-      ["mixamorig:RightUpLeg", "rightUpperLeg"],
-      ["Spine2", "upperChest"],
-    ];
-    for (const [name, slot] of cases) {
-      const node: THREE.Object3D = named(name);
-      assert.equal(map(named("root", node), [slot]).get(slot), node, name);
-    }
-  });
-
   test("keeps the first traversed node and leaves unrequested slots out", (): void => {
-    const body: THREE.Object3D = named("mixamorig:Hips");
-    const clothing: THREE.Object3D = named("mixamorigHips");
-    const head: THREE.Object3D = named("Head");
-    const bones = map(named("root", body, clothing, head), ["hips"]);
-    assert.deepEqual([...bones.entries()], [["hips", body]]);
-    assert.equal(map(named("root", head), ["hips"]).size, 0);
+    const primary: THREE.Object3D = named("Tail_Base");
+    const secondary: THREE.Object3D = named("tailBase");
+    const unused: THREE.Object3D = named("Ear_Left");
+    const bones: Map<string, THREE.Object3D> = map(
+      named("root", primary, secondary, unused),
+      ["tailBase"],
+    );
+    assert.deepEqual([...bones.entries()], [["tailBase", primary]]);
+    assert.equal(map(named("root", unused), ["tailBase"]).size, 0);
   });
 });

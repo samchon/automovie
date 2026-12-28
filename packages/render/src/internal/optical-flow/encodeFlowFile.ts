@@ -1,3 +1,6 @@
+const LITTLE_ENDIAN: boolean =
+  new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
+
 /**
  * Encode a flow as a Middlebury `.flo` file, as RAFT's
  * `core/utils/frame_utils.py` `writeFlow` writes one (RAFT commit
@@ -22,7 +25,13 @@ export function encodeFlowFile(
   view.setFloat32(0, 202021.25, true);
   view.setInt32(4, width, true);
   view.setInt32(8, height, true);
-  for (let i: number = 0; i < flow.length; ++i)
-    view.setFloat32(12 + i * 4, flow[i]!, true);
+  if (LITTLE_ENDIAN)
+    bytes.set(
+      new Uint8Array(flow.buffer, flow.byteOffset, flow.byteLength),
+      12,
+    );
+  else
+    for (let i: number = 0; i < flow.length; ++i)
+      view.setFloat32(12 + i * 4, flow[i]!, true);
   return bytes;
 }

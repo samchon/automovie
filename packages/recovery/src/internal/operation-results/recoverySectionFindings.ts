@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoverySectionReport,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { relocateRecoveryPath } from "./relocateRecoveryPath";
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { classifySource } from "./classifySource";
+import { classifySource } from "./classifySource.ts";
 
 test("knows a suite by every ending TypeScript compiles, and a fixture and a tool by their folder", (): void => {
   for (const ending of ["ts", "tsx", "mts", "cts"]) {

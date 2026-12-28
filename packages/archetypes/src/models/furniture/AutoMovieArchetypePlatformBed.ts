@@ -3,6 +3,9 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMovieModelYieldSqueeze,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
@@ -12,6 +15,7 @@ import { BED_COLORS } from "../../internal/bed-geometry/BED_COLORS";
 import { BED_UNITS } from "../../internal/bed-geometry/BED_UNITS";
 import type { IBedInputs } from "../../internal/bed-geometry/IBedInputs";
 import { createPlatformBedArchetype } from "../../internal/bed-geometry/createPlatformBedArchetype";
+import { declarePlatformBedPart } from "../../internal/part-templates/furniture/declarePlatformBedPart";
 
 /** Constructs raised single and double beds with a headboard. */
 export namespace AutoMovieArchetypePlatformBed {
@@ -135,4 +139,38 @@ export namespace AutoMovieArchetypePlatformBed {
     single: { mass: 40, thickness: 0.2 },
     double: { mass: 60, thickness: 0.2 },
   } as const;
+
+  /**
+   * What a platform bed part is made to: any size over that of its kind in {@link BANDS} or
+   * {@link REFERENCE}. It stands on feet where its `footHeight` is stated.
+   */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<Dimension, "mass">, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** Default `single`. */
+    readonly kind?: Kind;
+
+    /** Mass of the empty bed with its mattress, kilograms. */
+    readonly mass?: number;
+
+    /** What differs from {@link BUILD}. */
+    readonly build?: Readonly<
+      Partial<Omit<IBuild, "leastBase" | "handRoom" | "baseDensity" | "mattressDensity">>
+    >;
+
+    /** How the mattress gives under a weight; rigid when absent. */
+    readonly squeeze?: IAutoMovieModelYieldSqueeze;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a platform bed as a part whose ports and sites carry the names of
+   * {@link Affordance}. Its `base` port is on the floor under the middle of the mattress.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declarePlatformBedPart(params);
+  }
 }

@@ -12,7 +12,7 @@ export function choiceMoment(reading: IReading, entry: IReadingEntry): number {
   return findMoment(
     reading,
     entry,
-    { type: "edge", statement: entry.node.id, side: "begin" },
+    { type: "own", entry, side: "begin" },
     entry.segments,
   );
 }

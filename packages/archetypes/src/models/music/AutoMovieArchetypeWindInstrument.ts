@@ -3,10 +3,14 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareFlutePart } from "../../internal/wind-forms/declareFlutePart";
+import { declareSaxophonePart } from "../../internal/wind-forms/declareSaxophonePart";
+import { declareTrumpetPart } from "../../internal/wind-forms/declareTrumpetPart";
 import type { IWindBuild } from "../../internal/wind-instrument/IWindBuild";
 import { WIND_BUILD } from "../../internal/wind-instrument/WIND_BUILD";
 import { WIND_COLORS } from "../../internal/wind-instrument/WIND_COLORS";
@@ -36,6 +40,44 @@ export namespace AutoMovieArchetypeWindInstrument {
       drawWindInstrument(model, own),
     );
   }
+
+  /**
+   * A flute, saxophone or trumpet as a composable part, at the sizes of {@link REFERENCE} where the
+   * author states no other.
+   *
+   * It rests as {@link create} rests it, and its places and its controls have the names of
+   * {@link Affordance}. Each key's hinge counts degrees from its open rest to the pad that lies on
+   * its tone hole, and each valve and the tuning slide count metres. The top of each
+   * button of a trumpet has the name of its valve, and its `bell` too is the open end that the sound
+   * leaves by. The reference mass holds for the reference sizes, and any other instrument
+   * weighs by its matter unless `kg` states it.
+   */
+  export function part(params: IPartParams): IAutoMoviePartAssembly {
+    switch (params.kind) {
+      case "flute":
+        return declareFlutePart(params, REFERENCE.flute);
+      case "saxophone":
+        return declareSaxophonePart(params, REFERENCE.saxophone);
+      case "trumpet":
+        return declareTrumpetPart(params, REFERENCE.trumpet);
+    }
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** The kind and what of it differs from its {@link REFERENCE} and its {@link BUILD}. */
+  export type IPartParams<Own extends Kind = Kind> = {
+    readonly [K in Own]: Readonly<
+      Partial<Record<Exclude<keyof (typeof REFERENCE)[K], "mass">, PartMeasure>>
+    > & {
+      readonly kind: K;
+      readonly build?: Readonly<Partial<IBuild[K]>>;
+
+      /** Mass of the whole instrument, kilograms. */
+      readonly kg?: number;
+    };
+  }[Own];
 
   /** The kind of instrument. */
   export type Kind = "flute" | "saxophone" | "trumpet";

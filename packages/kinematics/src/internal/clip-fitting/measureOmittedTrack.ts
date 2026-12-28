@@ -34,9 +34,40 @@ export function measureOmittedTrack(
         const value: number = values[at]! - base;
         most = Math.max(most, Math.abs(value));
         if (cubic) {
-          const curve = segment(at, k, previous, value);
-          for (const t of M.polynomialUnitRoots(derivative(curve)))
-            most = Math.max(most, Math.abs(evaluate(curve, t)));
+          const span: number = times[k]! - times[k - 1]!;
+          const c0: number = previous;
+          const c1: number = span * values[at - stride + width]!;
+          const incoming: number = span * values[at - width]!;
+          const c2: number = 3 * (value - previous) - 2 * c1 - incoming;
+          const c3: number = 2 * (previous - value) + c1 + incoming;
+          // Derivative is 3*c3*t^2 + 2*c2*t + c1 = 0; solve directly in closed form.
+          const qa: number = 3 * c3;
+          const qb: number = 2 * c2;
+          if (Math.abs(qa) <= 1e-15 * (Math.abs(qb) + Math.abs(c1))) {
+            if (qb !== 0) {
+              const t: number = -c1 / qb;
+              if (t > 0 && t < 1) {
+                const v: number = Math.abs(c0 + t * (c1 + t * (c2 + t * c3)));
+                if (v > most) most = v;
+              }
+            }
+          } else {
+            const disc: number = qb * qb - 4 * qa * c1;
+            if (disc >= 0) {
+              const root: number = Math.sqrt(disc);
+              const inv: number = 0.5 / qa;
+              const t0: number = (-qb - root) * inv;
+              const t1: number = (-qb + root) * inv;
+              if (t0 > 0 && t0 < 1) {
+                const v: number = Math.abs(c0 + t0 * (c1 + t0 * (c2 + t0 * c3)));
+                if (v > most) most = v;
+              }
+              if (t1 > 0 && t1 < 1) {
+                const v: number = Math.abs(c0 + t1 * (c1 + t1 * (c2 + t1 * c3)));
+                if (v > most) most = v;
+              }
+            }
+          }
         }
         previous = value;
       }

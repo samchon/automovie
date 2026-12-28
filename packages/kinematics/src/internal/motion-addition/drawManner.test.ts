@@ -8,7 +8,7 @@ import type {
   IAutoMovieStagingManner,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
 import { AutoMovieKinematicsPhaseCut } from "../../services/AutoMovieKinematicsPhaseCut";
 import { prepareCutNormal } from "../normal-drawing/prepareCutNormal";
@@ -16,6 +16,7 @@ import { HORSE_TROTS_STAGING } from "../test/HORSE_TROTS_STAGING";
 import { acceptStaged } from "../test/acceptStaged";
 import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
 import { readStaged } from "../test/readStaged";
+import { readWords } from "../test/readWords";
 import { drawManner } from "./drawManner";
 
 describe("Manner free draws", (): void => {
@@ -78,20 +79,18 @@ describe("Manner free draws", (): void => {
     ).length;
     assert.ok(coordCount >= 2);
 
-    const expSpy = vi.spyOn(AutoMovieGeometryMath, "exp");
-    try {
-      expSpy.mockClear();
-      const drawn = drawManner(props, number, () => ({ start: 0, end }), []);
-      const mannerExps: number = expSpy.mock.calls.length;
-      assert.equal(drawn.length, coordCount);
+    // Each exponential reads the words of its argument once, so the words count the exponentials.
+    const { value: drawn, words: mannerExps } = readWords(() =>
+      drawManner(props, number, () => ({ start: 0, end }), []));
+    assert.equal(drawn.length, coordCount);
 
-      // Independent control: prepare +-2 once, then invert each coordinate's seeded draw.
-      const drawTwo = prepareCutNormal(-2, 2);
-      expSpy.mockClear();
-      const readStmt = staging.statements[number]!;
-      const aloneHash: number = AutoMovieGeometryCounterRandomOperations.hashFnv1a32(
-        JSON.stringify([readStmt.address.path, readStmt.address.passes]),
-      );
+    // Independent control: prepare +-2 once, then invert each coordinate's seeded draw.
+    const drawTwo = prepareCutNormal(-2, 2);
+    const readStmt = staging.statements[number]!;
+    const aloneHash: number = AutoMovieGeometryCounterRandomOperations.hashFnv1a32(
+      JSON.stringify([readStmt.address.path, readStmt.address.passes]),
+    );
+    const { words: inversionExps } = readWords(() => {
       for (const use of drawn) {
         const coord = body.rig.coordinates[use.coordinate]!;
         const nameHash: number = AutoMovieGeometryCounterRandomOperations.hashFnv1a32(
@@ -103,11 +102,9 @@ describe("Manner free draws", (): void => {
         const mid: number = evaluateStagedCurve(use.curve, 1.5)[0]!;
         assert.ok(Math.abs(mid - expected) < 1e-12);
       }
-      const inversionExps: number = expSpy.mock.calls.length;
-      // Exactly 1 setup exp for upperTail(2) + pure inversion exps (never 2 * coordCount tail exps).
-      assert.equal(mannerExps, 1 + inversionExps);
-    } finally {
-      expSpy.mockRestore();
-    }
+    });
+    // Exactly 1 setup exp for upperTail(2) + pure inversion exps (never 2 * coordCount tail exps).
+    assert.ok(inversionExps.length >= coordCount);
+    assert.equal(mannerExps.length, 1 + inversionExps.length);
   });
 });

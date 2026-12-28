@@ -1,0 +1,126 @@
+import type { IAutoMoviePartAssembly } from "@automovie/interface";
+
+import { bandMiddle } from "../authored-measures/bandMiddle";
+import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
+import type { IStandingBodies } from "../part-templates/IStandingBodies";
+import { PART_FRAMES } from "../part-templates/PART_FRAMES";
+import { bearingPoint } from "../part-templates/bearingPoint";
+import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { leaningFrame } from "../part-templates/leaningFrame";
+import { roundRod } from "../part-templates/roundRod";
+import { SHRUB_BANDS } from "../plant-geometry/SHRUB_BANDS";
+import { SHRUB_COLORS } from "../plant-geometry/SHRUB_COLORS";
+import { SHRUB_PROPORTIONS } from "../plant-geometry/SHRUB_PROPORTIONS";
+import type { AutoMovieArchetypeShrub } from "../../models/nature/AutoMovieArchetypeShrub";
+
+/** Height and radius of an ellipsoid's rings from its foot to its top, in its half sizes. */
+const RINGS: readonly (readonly [height: number, radius: number])[] = [
+  [-1, 0],
+  [-Math.sqrt(0.75), 0.5],
+  [-0.5, Math.sqrt(0.75)],
+  [0, 1],
+  [0.5, Math.sqrt(0.75)],
+  [Math.sqrt(0.75), 0.5],
+  [1, 0],
+];
+
+/**
+ * Stems round the root, each on its own ground hinge with its sector of the crown.
+ *
+ * The sectors are rigid and meet only at rest. The one skin over them that bends with the
+ * stems stays with the whole shrub model.
+ */
+export function declareShrubPart(
+  input: AutoMovieArchetypeShrub.IPartParams = {},
+): IAutoMoviePartAssembly {
+  const { stems, crownBase, stemFoot, stemHeart, stemRadius } = {
+    ...SHRUB_PROPORTIONS,
+    ...input.form,
+  };
+  const colors = { ...SHRUB_COLORS, ...input.colors };
+  const height = input.height ?? bandMiddle(SHRUB_BANDS.height);
+  const width = input.width ?? bandMiddle(SHRUB_BANDS.width);
+  const across = scaled(0.5, width);
+  const middle = scaled(0.5 * (1 + crownBase), height);
+  const half = scaled(0.5 * (1 - crownBase), height);
+  const foot = scaled(stemFoot, across);
+  const run = difference(scaled(stemHeart, across), foot);
+  const stem: IStandingBodies.Measure = {
+    function: "sqrt",
+    of: sum(
+      { operator: "*", left: middle, right: middle },
+      { operator: "*", left: run, right: run },
+    ),
+  };
+  const lean: IStandingBodies.Measure = {
+    function: "atan",
+    of: quotient(run, middle),
+  };
+  // Half the turn that one stem's sector takes, degrees.
+  const share: number = 180 / stems;
+
+  const bodies: Record<string, IStandingBodies.IBody> = { ground: {} };
+  const joints: Record<string, IStandingBodies.IJoint> = {};
+  for (let k: number = 0; k < stems; ++k) {
+    const bearing: number = share * (2 * k + 1);
+    const at: IStandingBodies.Point = bearingPoint(bearing, foot, 0);
+    bodies[`stem${k}`] = {
+      solids: {
+        stem: {
+          shape: roundRod(stem, scaled(stemRadius, width)),
+          at,
+          turn: leaningFrame(bearing, lean),
+          material: input.material ?? "wood",
+          color: colors.stem,
+          share: 1,
+          drawing: k === 0 ? (input.drawing ?? ROUND_DRESSES.bar) : ROUND_DRESSES.bar,
+        },
+        crown: {
+          shape: {
+            type: "tube",
+            stations: RINGS.map(([level, radius]) => ({
+              y: scaled(level, half),
+              outer: scaled(radius, across),
+            })),
+            // An arc counts from `+X` toward `+Z`, a bearing the other way from `+Z`.
+            ...(stems > 1
+              ? {
+                  arc: {
+                    from: 90 - bearing - share,
+                    to: 90 - bearing + share,
+                  },
+                }
+              : {}),
+          },
+          at: [0, middle, 0],
+          material: "plant",
+          color: colors.crown,
+          share: 2,
+        },
+      },
+      ports: {
+        [`stem${k}Heart`]: {
+          at: bearingPoint(bearing, scaled(stemHeart, across), middle),
+        },
+      },
+    };
+    joints[`stem${k}`] = {
+      type: "hinge",
+      parent: "ground",
+      child: `stem${k}`,
+      at,
+      turn: PART_FRAMES.Y_TO_POS_X,
+      range: [-90, 90],
+    };
+  }
+  return declareStandingBodies({
+    base: "ground",
+    bodies,
+    joints,
+    totalKg: input.massKg ?? bandMiddle(SHRUB_BANDS.mass),
+  });
+}

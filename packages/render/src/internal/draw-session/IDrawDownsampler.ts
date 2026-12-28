@@ -75,6 +75,15 @@ export interface IDrawDownsampler {
   /** The PQ code of each half that a picture of this renderer has held, -1 for the others. */
   pqCodes?: Int32Array;
 
+  /** The PQ code of each 8-bit sRGB byte met on this renderer, -1 for the others. */
+  srgbPqCodes?: Int32Array;
+
+  /** The neutral HLG code of each half met on this renderer, -1 for the others. */
+  hlgNeutralCodes?: Int32Array;
+
+  /** The neutral HLG code of each 8-bit sRGB byte met on this renderer, -1 for the others. */
+  srgbHlgNeutralCodes?: Int32Array;
+
   /** Full-screen quad geometry, allocated lazily. */
   geometry: THREE.PlaneGeometry | undefined;
 

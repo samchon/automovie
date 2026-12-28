@@ -246,6 +246,49 @@ describe("A projected translation and the local trust region", (): void => {
     }
   });
 
+  test("a hinge a rounding away from its stop holds up the others no more than one at it", () => {
+    const lever = (sign: number) => {
+      const given = stateBodies({
+        bodies: [
+          { rig: drawChain("lever", [{
+            length: 1, freedom: { range: sign > 0 ? { least: 0, most: 90 } : { least: -90, most: 0 } },
+          }]) },
+          { rig: createBlockRig({ id: "base", half, mass: null, sites: [] }), fixed: true },
+        ],
+        statements: [0, 1].map((y) => ({
+          type: "relation" as const, id: "pin" + y, meet: "frames" as const,
+          a: offsetFrom(onBody("base"), { x: 0, y, z: -y * sign * 0.004 }),
+          b: onBody("lever", y ? "tip" : undefined),
+          during: { type: "interval" as const, from: atMoment("start"), to: null },
+          hold: y ? { turnX: { type: "open" as const } } : {},
+        })),
+        tolerance: { distance: 0.001 },
+      });
+      const problem = stateProblem(askPose(given));
+      return { problem, state: readState(problem, beginPose(problem)) };
+    };
+    for (const sign of [-1, 1]) {
+      const { problem, state } = lever(sign);
+      const shift = (room: number): Float64Array => {
+        const { box } = state;
+        const least = box.least.map((value, i) => i === 6 && sign > 0 ? -room : value);
+        const most = box.most.map((value, i) => i === 6 && sign < 0 ? room : value);
+        const step = heldShift(problem, { ...state, box: { ...box, least, most } });
+        assert.ok(step);
+        return step;
+      };
+      const stopped = shift(0);
+      assert.equal(stopped[6], 0);
+      assert.ok(stopped.some((value) => Math.abs(value) > 1e-4), `${stopped}`);
+      for (const room of [1e-20, 1e-15, 1e-9]) {
+        const near = shift(room);
+        assert.ok(-sign * near[6]! >= 0 && -sign * near[6]! <= room);
+        // A sharp turn beside a plain shift makes the last digits of one step differ by about 1e-13.
+        assert.ok(near.every((value, i) => Math.abs(value - stopped[i]!) <= 2 * room + 1e-12), `${room}: ${near} beside ${stopped}`);
+      }
+    }
+  });
+
   test("a settled translation takes no trial and an untried miss remains undecided", () => {
     for (const count of [2, 4]) {
       let trials = 0;

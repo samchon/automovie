@@ -14,10 +14,12 @@ import * as path from "node:path";
 
 import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
 import { AutoMovieHostCaptureSession } from "../../capture/AutoMovieHostCaptureSession";
+import type { AutoMovieHostFfmpeg } from "../../ffmpeg/AutoMovieHostFfmpeg";
 import { FFMPEG_LOG_OPTIONS } from "../ffmpeg/FFMPEG_LOG_OPTIONS";
 import { readFfmpegMajor } from "../ffmpeg/readFfmpegMajor";
 import { resolveFfmpeg } from "../ffmpeg/resolveFfmpeg";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
+import { stopFfmpegOnAbort } from "../ffmpeg/stopFfmpegOnAbort";
 import type { InstalledFileHash } from "../file/InstalledFileHash";
 import { createInstalledFileHash } from "../file/createInstalledFileHash";
 import { hashPresent } from "../file/hashPresent";
@@ -52,7 +54,7 @@ export async function captureProduction(
     AutoMovieHostCapture.IOutput | null
   >
 > {
-  const { root }: AutoMovieHostCapture.IInput = props;
+  const { root, signal }: AutoMovieHostCapture.IInput = props;
   const { source, observe, request }: AutoMovieHostCapture.IInput = props;
   const options =
     source.type === "draw"
@@ -83,24 +85,32 @@ export async function captureProduction(
     admitFolder(path.resolve(root, options.out));
 
   let recordText: string | undefined;
-  // A world-root seal digests the record text, so it keeps that text too.
-  const storage: IAutoMovieCaptureStorage =
-    props.recorded === undefined && options.worldRoot === null
-      ? fs
-      : {
-          ...fs,
-          writeFile: async (
-            file: string,
-            data: Uint8Array | string,
-          ): Promise<void> => {
-            await fs.writeFile(file, data);
-            if (
-              typeof data === "string" &&
-              path.basename(file) === PRODUCTION_FILES.record
-            )
-              recordText = data;
-          },
-        };
+  // Render records a cell that could not be drawn and goes on, but rejects when
+  // the folder does. So the folder refuses after an abort, which leaves the
+  // record at `running` and the resume journal in place, rather than a complete
+  // record of cells that the abort broke off.
+  const storage: IAutoMovieCaptureStorage = {
+    ...fs,
+    writeFile: async (
+      file: string,
+      data: Uint8Array | string,
+    ): Promise<void> => {
+      signal?.throwIfAborted();
+      await fs.writeFile(file, data);
+      if (
+        typeof data === "string" &&
+        path.basename(file) === PRODUCTION_FILES.record
+      )
+        recordText = data;
+    },
+    rm: async (
+      file: string,
+      removal: IAutoMovieCaptureStorage.IRemoveOptions,
+    ): Promise<void> => {
+      signal?.throwIfAborted();
+      await fs.rm(file, removal);
+    },
+  };
 
   let record: IAutoMovieCaptureCompleteRecord;
   let origin: AutoMovieHostCapture.IOutput["source"];
@@ -133,27 +143,29 @@ export async function captureProduction(
     });
     const hash: InstalledFileHash = createInstalledFileHash();
     const fileSha256: string = await hashPresent(hash, file);
+    const run: AutoMovieHostFfmpeg.IRun = stopFfmpegOnAbort(runFfmpeg, signal);
     const probe: AutoMovieHostCapture.IVideoProbe = await probeCaptureVideo(
       ffmpeg,
       file,
+      run,
     );
     result = await render.AutoMovieRenderCapture.runVideo({
       file,
       subject: { name, ...probe },
       streamIndex: probe.streamIndex,
-      ffmpegMajor: await readFfmpegMajor(ffmpeg),
+      ffmpegMajor: await readFfmpegMajor(ffmpeg, run),
       request,
       storage,
       root: folder,
       run: async (args: readonly string[]): Promise<void> => {
-        await runFfmpeg(ffmpeg, [...FFMPEG_LOG_OPTIONS, ...args]);
+        await run(ffmpeg, [...FFMPEG_LOG_OPTIONS, ...args]);
       },
       extract: async (
         args: readonly string[],
         frames: readonly number[],
         clock: string,
       ): Promise<IAutoMovieCaptureVideoSource.IPresentation> => {
-        await runFfmpeg(ffmpeg, [...FFMPEG_LOG_OPTIONS, ...args]);
+        await run(ffmpeg, [...FFMPEG_LOG_OPTIONS, ...args]);
         if ((await hashPresent(hash, file)) !== fileSha256)
           throw new Error(
             `Video ${file} changed during capture. Run the capture again.`,
@@ -189,6 +201,7 @@ export async function captureProduction(
         sdkIdentity,
         env: props.env,
         ...(observe === undefined ? {} : { observe }),
+        ...(signal === undefined ? {} : { signal }),
       });
     let seal: IWorldRootSeal | null = null;
     let drawnResult: typeof result | undefined;

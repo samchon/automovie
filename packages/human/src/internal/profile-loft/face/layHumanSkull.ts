@@ -9,6 +9,7 @@ import type {
   IAutoMovieHumanBodyMeasures,
 } from "@automovie/interface";
 
+import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
 import type { IHumanRigFrame } from "../IHumanRigFrame";
 import type { IHumanLimbForm } from "../limb/IHumanLimbForm";
 import type { IHumanNeck } from "../limb/IHumanNeck";
@@ -46,10 +47,31 @@ const NAPE: { readonly hollow: number; readonly lean: number; readonly foot: num
  * ESTIMATE: only a neck that stands far ahead of its head comes so near.
  */
 const COVER: number = 0.05;
-/** Millimetres to which a place of the back is found. */
-const EXACT: number = 1e-6;
-/** How far the skin between the axes of a vault's section stands out of its ellipse. */
+/**
+ * Tolerances derived from `HUMAN_SKIN_ACCURACY` (0.1 mm): a tenth of what is seen of the skin.
+ * `LEAVE_TOL` is in millimetres on the occipital arc; `RAY_TOL` and `BACK_TOL` are dimensionless on ~100 mm spans.
+ */
+const LEAVE_TOL: number = 100 * HUMAN_SKIN_ACCURACY;
+const RAY_TOL: number = 1e-4;
+const BACK_TOL: number = 1e-4;
+/**
+ * Most of the way down from the opisthocranion to the hollow of the nape that belongs to the round of the occiput. The rest leads into the
+ * hollow. A thin neck under a long head, as a child has, lies farther ahead than the usual ellipse reaches by then, and the ellipse is
+ * deeper there. Followed to its lowest point it would leave a shelf close over the hollow.
+ *
+ * ESTIMATE: the usual ellipse leaves the adults here at two thirds of that way.
+ */
+const TUCKED: number = 0.65;
+/** How far the skin between the axes of a vault's section stands out of its ellipse behind its middle. */
 const SQUARE: number = 0.07;
+/**
+ * Limits of the same before the middle, where the vault passes through the temple at the least breadth of the forehead. That lies 1.9 and
+ * 4.4 % out of the ellipse on the mean woman and man. As full as behind, the forehead stands over the temple and the brow as the rim of
+ * a helmet.
+ *
+ * ESTIMATE: a forehead flatter or squarer than these is no skull.
+ */
+const TEMPLE: readonly [least: number, most: number] = [-0.05, 0.12];
 /** Height of the widest place of the head over the tragion as a share of that of the vertex, by the head forms of helmets (IS 7692:1993, table 2): 45 and 48 mm. */
 const WIDEST: number = 0.365;
 /** Rounds in which a point is taken onto the closed vault, whose breadth follows the height at which it arrives. */
@@ -70,11 +92,12 @@ const CROWN: { readonly usual: number; readonly least: number; readonly most: nu
   { usual: 0.017, least: -0.15, most: 1 / 8, steps: 24, exact: 1e-4 };
 /**
  * Shares of the vault's height over the glabella from which the skin passes from the brow onto the closed vault, and at which it lies on
- * it, before the face and beside it. The sides have no brow and lie on it sooner.
+ * it, before the face and beside it. The sides have no brow and lie on it sooner; finishing the brow blend by 0.22 (~20 mm above glabella)
+ * keeps the frontal squama strictly convex above the brow ridge.
  */
 const RISE: { readonly from: number; readonly brow: number; readonly side: number } = {
   from: 0.05,
-  brow: 0.35,
+  brow: 0.22,
   side: 0.2,
 };
 /**
@@ -82,12 +105,13 @@ const RISE: { readonly from: number; readonly brow: number; readonly side: numbe
  * 43(3):293), and the height of the hairline over the glabella as a share of the vertex's.
  *
  * ESTIMATE: that survey prints no height of the hairline. It is taken at 50 mm, under a vertex at 88 and 96. The most that the
- * forehead stands out of the ellipse is the 4 mm by which the published surface of a small woman does (Robbins 1983), over 5.4 of them.
+ * forehead stands out of the ellipse is the 4 mm by which the published surface of a small woman does (Robbins 1983), on half a length of
+ * 93 mm with the 0.3 that `y z^2` has at the hairline.
  */
 const FOREHEAD: { readonly slope: readonly [women: number, men: number]; readonly hairline: number; readonly most: number } = {
   slope: [12.5, 15.9],
   hairline: 0.54,
-  most: 0.23,
+  most: 0.14,
 };
 
 /**
@@ -106,6 +130,7 @@ const FOREHEAD: { readonly slope: readonly [women: number, men: number]; readonl
  * @param top Height of the vertex.
  * @param apex Deepest point of the nape, as far as it was measured.
  * @param ear Notch over the tragus of the left ear.
+ * @param temple Left end of the least breadth of the forehead, over the brow.
  * @param arc Tape over the skin of the head from ear to ear, if one was measured.
  * @param notes Takes any tape the vault cannot meet.
  * @returns The form with the stations of the vault, whose skin the median sets. `vault` takes a point of the
@@ -115,7 +140,7 @@ const FOREHEAD: { readonly slope: readonly [women: number, men: number]; readonl
 export function layHumanSkull(
   form: IHumanLimbForm, joints: readonly AutoMovieVector3Tuple[], glabella: AutoMovieVector3Tuple, top: number,
   head: { readonly length: number; readonly cephalicIndex: number; readonly circumference: number }, neck: IHumanNeck,
-  sex: IAutoMovieHumanBodyMeasures["sex"], apex: IApex, ear: AutoMovieVector3Tuple, arc: number | undefined,
+  sex: IAutoMovieHumanBodyMeasures["sex"], apex: IApex, ear: AutoMovieVector3Tuple, temple: AutoMovieVector3Tuple, arc: number | undefined,
   notes: IAutoMovieConstructionDiagnostic[],
 ): {
   /** Height of the widest side of the vault in millimetres. */
@@ -167,6 +192,10 @@ export function layHumanSkull(
   const spread = (height: number): number => height > widest
     ? (vault.high * vault.high * (height + top - 2 * widest)) / ((top - widest) * (top - widest) * (height + top - 2 * up))
     : left(height) / (1 - ((height - up) / vault.high) * ((height - up) / vault.high));
+  // The last section of the face lies at the glabella. The proportions of the form leave its front some 4 mm behind the person's, and the
+  // map that brings it there would draw the forehead over it along. So its front lies on the vault's ellipse like those above it.
+  const last: number = form.stations.at(-1)!.place;
+  const brow: IChord = cut(frame(last), vault);
   let deep: number = side;
   const over = (share: number): IHumanLimbForm.IStation => {
     const place: number = from + share * (to - from);
@@ -180,6 +209,7 @@ export function layHumanSkull(
       girth: { headCircumference: 2 * Math.PI * radius / head.circumference },
       ratio: deep / side,
       square: SQUARE,
+      squareAhead: corner,
       side: 0,
       front: middle / radius,
       behind: -behind / radius,
@@ -187,9 +217,9 @@ export function layHumanSkull(
     };
   };
   const heart: AutoMovieVector3Tuple = [0, up, vault.ahead];
-  // The forehead stands out of the ellipse by a share of the way from the middle, times the square of the height and the cube of
-  // the way ahead on the unit sphere, so that nothing changes on the glabella, at the vertex and at the sides. The share is the
-  // one that brings the skin to the hairline. A vault that is high enough stands there already.
+  // The forehead stands out of the ellipse by a share of the way from the middle, times the height and the square of the way
+  // ahead on the unit sphere, so that nothing changes on the glabella, at the vertex and at the sides. The square of the height would
+  // leave the skin over the brow on the ellipse and bring it forward above that, with a hollow between the brow and the forehead.
   const slope: number = FOREHEAD.slope[sex === "female" ? 0 : 1] * Math.PI /
     180;
   const hairline: number = 1 -
@@ -204,17 +234,31 @@ export function layHumanSkull(
     hairline / beyond,
   ];
   const forehead: number = AutoMovieGeometryMath.clamp(
-    (beyond - 1) / (rise * rise * run * run * run),
+    (beyond - 1) / (rise * run * run),
     0,
     FOREHEAD.most,
   );
+  /** The fullness before the middle with which the vault passes through the temple. */
+  const corner: number = (() => {
+    const own: AutoMovieVector3Tuple = [
+      temple[0] / side / Math.sqrt(spread(temple[1])),
+      (temple[1] - up) / vault.high,
+      (temple[2] - vault.ahead) / vault.deep,
+    ];
+    const far: number = V.norm(own);
+    const [x, y, z]: AutoMovieVector3Tuple = V.scale(own, 1 / far);
+    // A temple at the side or behind the middle says nothing about the corner before it.
+    return x * z <= 0
+      ? SQUARE
+      : AutoMovieGeometryMath.clamp((far - 1 - forehead * Math.max(0, y) * z * z) / (4 * x * x * z * z), ...TEMPLE);
+  })();
   /** How far the skin stands out of the ellipse in a direction from its middle, on the unit sphere. */
   const stand = (x: number, y: number, z: number, crown: number): number => {
     const before: number = Math.max(0, z);
     return 1 +
-      4 * SQUARE * x * x * z * z +
+      4 * (z > 0 ? corner : SQUARE) * x * x * z * z +
       4 * crown * x * x * y * y +
-      forehead * y * y * before * before * before;
+      forehead * Math.max(0, y) * before * before;
   };
   const plane: number = (ear[2] - vault.ahead) / vault.deep;
   const crown: number = arc === undefined
@@ -228,7 +272,7 @@ export function layHumanSkull(
             const radius: number = Math.sqrt(1 - z * z);
             return z * stand(radius * cos, radius * sin, z, share) - plane;
           };
-          const z = plane === 0 ? 0 : AutoMovieGeometryMath.bracketedRoot(miss, -1, 1, EXACT);
+          const z = plane === 0 ? 0 : AutoMovieGeometryMath.bracketedRoot(miss, -1, 1, RAY_TOL);
           const radius: number = Math.sqrt(1 - z * z);
           const x: number = radius * cos;
           const y: number = radius * sin;
@@ -257,7 +301,10 @@ export function layHumanSkull(
       ];
       const far: number = V.norm(own);
       const [x, y, z]: AutoMovieVector3Tuple = V.scale(own, 1 / far);
-      [share, before] = [stand(x, y, z, crown) / far, Math.max(0, z)];
+      const next: number = stand(x, y, z, crown) / far;
+      const moved: number = Math.abs((next - share) * off[1]);
+      [share, before] = [next, Math.max(0, z)];
+      if (aside === 0 || off[1] <= 0 || moved <= LEAVE_TOL) break;
     }
     return { on: V.add(heart, V.scale(off, share)), high, before };
   };
@@ -290,7 +337,13 @@ export function layHumanSkull(
     laid: {
       ...form,
       stations: [
-        ...form.stations.map((station) => ({ ...station, median: { behind: Math.min(-COVER * head.length, behindAt(frame(station.place))) } })),
+        ...form.stations.map((station) => ({
+          ...station,
+          median: {
+            ...(station.place === last && { front: brow.middle + brow.half }),
+            behind: Math.min(-COVER * head.length, behindAt(frame(station.place))),
+          },
+        })),
         ...[0, 0.5, 1].map(over),
       ],
     },
@@ -330,7 +383,12 @@ function fillCrown(
   if (low === 0) return least;
   if (high === 0) return most;
   if ((low < 0) !== (high < 0))
-    return AutoMovieGeometryMath.bracketedRoot(long, least, most, CROWN.exact);
+    return AutoMovieGeometryMath.bracketedRoot(
+      (share) => share === least ? low : share === most ? high : long(share),
+      least,
+      most,
+      CROWN.exact,
+    );
   notes.push({
     node: "head", contract: "bitragionCoronalArc",
     detail: `The vault limits miss the requested skin arc of ${arc} mm by ${low} and ${high} mm. Kept the closer limit.`,
@@ -348,8 +406,10 @@ const DIRECTIONS = Array.from({ length: CROWN.steps + 1 }, (_, i) => {
  * Run the back of the median from an ellipse down in one hollow into a person's neck.
  *
  * Leave the ellipse where a parabola meets the nape with its own lean.
- * If that would leave less room than the interval over which the lean
- * is read, leave earlier and use a cubic with the same end tangents.
+ * If that would take more of the way than `TUCKED`, leave there an
+ * ellipse as much deeper as the parabola then needs. Where the nape lies
+ * no farther ahead than the ellipse at once, a cubic with the same end
+ * tangents stands for the parabola.
  *
  * @param apex Deepest point of the nape, as far as it was measured. The neck leads up to it from under its middle.
  * @returns How far ahead of its bone a section meets that line, the line itself by its height, the height of the hollow, and the
@@ -363,7 +423,8 @@ function runBack(
   frame: IHumanRigFrame,
 ) => number
 } {
-  const { up, ahead, high, deep }: IOval = oval;
+  const { up, high }: IOval = oval;
+  const hindmost: number = oval.ahead - oval.deep;
   const { hollow, lean, foot, faded }: typeof NAPE = NAPE;
   const [under, middle, over] = [hollow - lean, hollow, hollow + lean].map(
     (place) => neck.at(place, -90),
@@ -375,31 +436,43 @@ function runBack(
   ];
   const shift: AutoMovieVector3Tuple = [0, height - middle[1], end - middle[2]];
   const fall: number = up - height;
-  /** Way ahead of the hindmost point for each way down from it. */
-  const round = (down: number): number => deep *
+  /** Way ahead of the hindmost point for each way down from it, on the usual ellipse. */
+  const usual = (down: number): number => oval.deep *
     (1 -
     Math.sqrt(high * high - down * down) / high);
-  const slope = (down: number): number => deep * down /
+  const usualSlope = (down: number): number => oval.deep * down /
     (high *
     Math.sqrt(high * high - down * down));
   // Down from the hollow a nape leads back. Where it leads on ahead there is no hollow, and the line ends upright. So it does at a measured one.
   const last: number = apex.ahead === undefined && over[1] > under[1]
     ? Math.min(0, (under[2] - over[2]) / (over[1] - under[1]))
     : 0;
-  const wanted: number = end - (ahead - deep);
-  const miss = (down: number): number => round(down) + (slope(down) +
-    last) / 2 * (fall -
-    down) -
-    wanted;
+  const wanted: number = end - hindmost;
+  /** Way ahead that the ellipse and the parabola from it reach together at the hollow. */
+  const reached = (down: number): number => usual(down) + usualSlope(down) / 2 * (fall - down);
+  const miss = (down: number): number => reached(down) + last / 2 * (fall - down) - wanted;
   // At fall itself a quadratic cannot change depth, and even a
   // coincident endpoint inherits the wrong slope. Reserve at least the
   // span of the neck tangent sample, or the entire intervening arc.
-  const most: number = Math.max(0, Math.min(LEVEL * high, fall - Math.abs(over[1] - under[1])));
-  const leave: number = miss(0) >= 0
+  const most: number = Math.max(0, Math.min(LEVEL * high, TUCKED * fall, fall - Math.abs(over[1] - under[1])));
+  const lowMiss: number = miss(0);
+  const highMiss: number = lowMiss >= 0 ? 0 : miss(most);
+  const leave: number = lowMiss >= 0
     ? 0
-    : miss(most) <= 0
+    : highMiss <= 0
       ? most
-      : AutoMovieGeometryMath.bracketedRoot(miss, 0, most, EXACT);
+      : AutoMovieGeometryMath.bracketedRoot(
+          (down) => down === 0 ? lowMiss : down === most ? highMiss : miss(down),
+          0,
+          most,
+          LEAVE_TOL,
+        );
+  const deeper: number = leave === most && most > 0
+    ? Math.max(1, (wanted - last / 2 * (fall - most)) / reached(most))
+    : 1;
+  const deep: number = deeper * oval.deep;
+  const round = (down: number): number => deeper * usual(down);
+  const slope = (down: number): number => deeper * usualSlope(down);
   const [start, span]: [number, number] = [round(leave), fall - leave];
   const rise: number = slope(leave) * span;
   const bend: number = rise + last * span - 2 * (wanted - start);
@@ -453,7 +526,7 @@ function runBack(
   };
   // The Hermite correction is zero at both ends and has zero
   // derivative at the ellipse. It vanishes for the quadratic fit.
-  const between = (way: number): number => ahead - deep + start +
+  const between = (way: number): number => hindmost + start +
     way * rise + way * way * (wanted - start - rise + (way - 1) * bend);
   /** The neck from below up to the hollow at 0, and from there up to the ellipse at 1. */
   const at = (share: number): AutoMovieVector3Tuple =>
@@ -466,13 +539,20 @@ function runBack(
       const [, y, z]: AutoMovieVector3Tuple = V.sub(at(share), origin);
       return along[1] * y + along[2] * z;
     };
-    if (beyond(1) <= 0) {
-      const { middle, half }: IChord = cut(frame, oval);
+    const topBeyond: number = beyond(1);
+    if (topBeyond <= 0) {
+      const { middle, half }: IChord = cut(frame, { up, high, deep, ahead: hindmost + deep });
       return middle - half;
     }
-    const share: number = beyond(-1) >= 0
+    const lowBeyond: number = beyond(-1);
+    const share: number = lowBeyond >= 0
       ? -1
-      : AutoMovieGeometryMath.bracketedRoot(beyond, -1, 1, EXACT);
+      : AutoMovieGeometryMath.bracketedRoot(
+          (trial) => trial === -1 ? lowBeyond : trial === 1 ? topBeyond : beyond(trial),
+          -1,
+          1,
+          BACK_TOL,
+        );
     const [, y, z]: AutoMovieVector3Tuple = V.sub(at(share), origin);
     return front[1] * y + front[2] * z;
   };
@@ -482,7 +562,7 @@ function runBack(
     behindAt,
     line: (y) =>
       up - y <= leave
-        ? ahead - deep + round(Math.max(0, up - y))
+        ? hindmost + round(Math.max(0, up - y))
         : between(Math.min(1, (up - leave - y) / span)),
   };
 }

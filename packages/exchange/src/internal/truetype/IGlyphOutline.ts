@@ -10,4 +10,7 @@ export interface IGlyphOutline {
 
   /** Levels of components below the glyph: 0 for a simple one. */
   depth: number;
+
+  /** The x of the glyph's origin among its points: its box's left edge less its side bearing. */
+  origin: number;
 }

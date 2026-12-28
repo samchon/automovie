@@ -7,4 +7,6 @@ export interface ILoftStand {
   readonly part: ILoftComposition.IPart;
   readonly chart: ILoftChart;
   readonly rows: ReturnType<typeof measureLoftRows>;
+  /** Face-to-cell lookup table shared across all stands of the same solid chart. */
+  readonly faceCells?: Int32Array;
 }

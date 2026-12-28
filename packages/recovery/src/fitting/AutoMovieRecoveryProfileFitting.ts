@@ -3,7 +3,7 @@ import type {
   IAutoMovieRecoveryScalarIntervalsSelection,
   IAutoMovieRecoveryScalarProfilesFitting,
   IAutoMovieRecoveryScalarWindow,
-} from "@automovie/interface";
+} from "../internal/contracts";
 
 import {
   fitRecoveryImageProfiles,

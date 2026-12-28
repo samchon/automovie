@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieError,
-  IAutoMovieRecoveryError,
+  IAutoMovieErrorBase,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryError } from "../contracts";
 
 import type { IRecoverySettingRule } from "./IRecoverySettingRule";
 import { settleRecoverySettings } from "./settleRecoverySettings";
@@ -20,7 +20,7 @@ export function settleRecoveryInput<
   Input extends object,
   Name extends keyof Input & string,
   T,
-  Finding extends IAutoMovieError,
+  Finding extends IAutoMovieErrorBase,
   Fallback,
 >(
   input: Input,

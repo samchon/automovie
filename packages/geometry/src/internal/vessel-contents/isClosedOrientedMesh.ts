@@ -36,15 +36,17 @@ export function isClosedOrientedMesh(
   };
 
   // Net signed count per canonical undirected edge: +1 for (lo -> hi), -1 for (hi -> lo).
-  const edgeBalance: Map<string, number> = new Map();
+  // Exact binary64 integer key lo * vertexCount + hi whenever vertexCount <= 94906265 (floor(sqrt(2^53))).
+  const useNumericKeys: boolean = vertexCount <= 94906265;
+  const edgeBalance: Map<number | string, number> = new Map();
   let nonDegenerate: number = 0;
 
   const addEdge = (u: number, v: number): void => {
     if (u < v) {
-      const key: string = `${u}:${v}`;
+      const key: number | string = useNumericKeys ? u * vertexCount + v : `${u}:${v}`;
       edgeBalance.set(key, (edgeBalance.get(key) ?? 0) + 1);
     } else {
-      const key: string = `${v}:${u}`;
+      const key: number | string = useNumericKeys ? v * vertexCount + u : `${v}:${u}`;
       edgeBalance.set(key, (edgeBalance.get(key) ?? 0) - 1);
     }
   };

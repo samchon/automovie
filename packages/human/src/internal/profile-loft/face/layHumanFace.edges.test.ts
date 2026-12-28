@@ -15,6 +15,7 @@ import type { IHumanSkinNode } from "../IHumanSkinNode";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { buildHumanSurface } from "../buildHumanSurface";
 import { composeHumanSkin } from "../composeHumanSkin";
+import { HUMAN_HEAD_SITES } from "../limb/HUMAN_HEAD_SITES";
 import { layHumanTrunk } from "../limb/layHumanTrunk";
 import { prepareHumanBodyDrawing } from "../limb/prepareHumanBodyDrawing";
 import { reflectHumanPoint } from "../reflectHumanPoint";
@@ -135,7 +136,11 @@ test.each(["averageWoman", "averageMan"] as const)("the cheek of %s continues pa
     for (let y = top; ; y = Math.max(y - 3, alarBase[1])) {
       const ahead = at(left, y - subnasale[1]);
       peak = Math.max(peak, ahead);
-      assert.ok(peak - ahead < 1, JSON.stringify({ left, y, peak, ahead }));
+      assert.ok(peak - ahead < 1, `${JSON.stringify({ left, y, peak, ahead })}; from 6 over the orbit down by 3, with the nose and without it: ${
+        Array.from({ length: 12 }, (_, i) => top - 3 * i - subnasale[1]).map((up) =>
+          `${up.toFixed(0)}:${at(left, up).toFixed(1)}/${(lay(name).head.front(left, up + subnasale[1]) - subnasale[2]).toFixed(1)}`).join(" ")}; held ${
+        (["orbitale", "subpupil", "alarBase", "noseSide", "noseWall", "cheekFront"] as const).map((site) =>
+          `${site} ${V.sub(lay(name).head.landmarks[site], subnasale).map((mm) => mm.toFixed(1)).join()}`).join(" ")}`);
       if (y <= alarBase[1]) break;
     }
   }
@@ -198,7 +203,8 @@ test.each(["averageWoman", "averageMan"] as const)("the columella of %s runs int
 });
 
 test.each(["averageWoman", "averageMan"] as const)("the fold beside the nose of %s has run out halfway down to the corner of the mouth", (name: Name): void => {
-  const { head: { front, landmarks: { alarBase, mouthSide, subnasale } } } = lay(name);
+  const { head: { front, landmarks, tube } } = lay(name);
+  const { alarBase, mouthSide, subnasale } = landmarks;
   const found: string[] = [0.5, 0.65, 0.8].flatMap((share): string[] => {
     const [middle, up]: [number, number] = [alarBase[0] + share * (mouthSide[0] - alarBase[0]), alarBase[1] + share * (mouthSide[1] - alarBase[1])];
     const line: number[] = Array.from({ length: 11 }, (_, i) => front(middle - 9 + 3 * i, up));
@@ -207,7 +213,13 @@ test.each(["averageWoman", "averageMan"] as const)("the fold beside the nose of 
     return turns.every((turn) => turn > -8) ? []
       : [`${(up - subnasale[1]).toFixed(0)} over the subnasale, from ${(middle - 9).toFixed(0)} aside by 3: ${line.map((ahead) => (ahead - subnasale[2]).toFixed(1)).join(" ")}; turns ${turns.map((turn) => turn.toFixed(0)).join(" ")}`];
   });
-  assert.deepEqual(found, []);
+  const held = (["alarBase", "lipFront", "lipSide", "mouthSide", "cheekFront", "subpupil", "buccal", "cheekbone", "jowl", "jawMiddle"] as const)
+    .map((site) => {
+      const { place, direction } = HUMAN_HEAD_SITES.landmarks[site];
+      return `${site} ${V.sub(landmarks[site], subnasale).map((mm) => mm.toFixed(1)).join()} moved ${V.sub(landmarks[site], tube.at(place, direction)).map((mm) => mm.toFixed(1)).join()}`;
+    }).join(" ") + [-1, -5, -9].map((up) => ` at ${up} by 1 from 20: ${Array.from({ length: 20 }, (_, i) =>
+      (front(20 + i, subnasale[1] + up) - subnasale[2]).toFixed(1)).join(" ")}`).join();
+  assert.deepEqual(found, [], `Held from the subnasale: ${held}. ${found.join("; ")}`);
 });
 
 test.each(["averageWoman", "averageMan", "heavyMan", "caio"] as const)(
@@ -235,7 +247,7 @@ test.each(["averageWoman", "averageMan", "heavyMan", "caio"] as const)(
         const after = row[column]!;
         assert.equal(after[0], x);
         assert.equal(after[1], y);
-        if (distance >= lid.under) {
+        if (distance >= lid.lap) {
           assert.equal(after[2], z, JSON.stringify({ left, i, column, before, after, distance }));
           ++checked;
         } else assert.ok(after[2] <= z, JSON.stringify({ left, i, column, before, after, distance }));
@@ -294,16 +306,74 @@ test.each(["averageWoman", "averageMan", "caio"] as const)("the inner brow of %s
 });
 
 test.each(["averageWoman", "averageMan"] as const)("the forehead of %s runs on over the brow and goes back only to the fold of the lid", (name: Name): void => {
-  const { head: { front, landmarks: { glabella } }, lids: [{ eye: [, eye] }] } = lay(name);
+  const { head: { front, landmarks, at, tube }, lids: [{ eye: [, eye] }] } = lay(name);
+  const { glabella } = landmarks;
+  // The form and the skin over it in the directions of the inner half of the brow, by their places.
+  const forms: string = [78, 72].map((turn) => `${turn}: ${Array.from({ length: 9 }, (_, i) => 2.14 + 0.03 * i).map((place) =>
+    `${place.toFixed(2)} ${[tube, { at }].map((skin) => V.sub(skin.at(place, turn), [0, eye, glabella[2]]).map((mm) => mm.toFixed(1)).join()).join(" to ")}`).join("; ")}`).join(" and ");
   const found: string[] = [21, 27, 33].flatMap((left): string[] => {
     const line: number[] = Array.from({ length: 8 }, (_, i) => glabella[2] - front(left, eye + 39 - 3 * i));
     // The hair of the brow lies 20 mm over the pupil. ESTIMATE: 4 mm down to there are the slope of a forehead and the ridge of a brow, and more is a hollow over the eye.
     return Math.max(...line) - Math.min(...line) < 4 ? [] : [`${left} aside, behind the glabella from 39 over the pupil down by 3: ${line.map((back) => back.toFixed(1)).join(" ")}`];
   });
-  assert.deepEqual(found, []);
+  assert.deepEqual(found, [], `Aside, over the pupil and before the glabella: ${(["glabella", "superciliare", "supraorbitale", "browHead"] as const).map((site) =>
+    `${site} ${V.sub(landmarks[site], [0, eye, glabella[2]]).map((mm) => mm.toFixed(1)).join()}`).join(" ")}. ${found.join("; ")}. Form to skin at ${forms}`);
 });
 
-test.each(["averageWoman", "averageMan"] as const)("the skin round the mouth of %s is found without a jump", (name: Name): void => {
+test.each(["averageWoman", "averageMan"] as const)("the temple of %s goes down from the vault to the cheekbone without a step", (name: Name): void => {
+  const { head: { at, tube, landmarks } } = lay(name);
+  const forms: string = [30, 50].map((turn) => `${turn}: ${Array.from({ length: 12 }, (_, i) => 2.05 + 0.03 * i).map((place) =>
+    `${place.toFixed(2)} ${[tube, { at }].map((skin) => V.sub(skin.at(place, turn), landmarks.glabella).map((mm) => mm.toFixed(1)).join()).join(" to ")}`).join("; ")}`).join(" and ");
+  const found: string[] = [10, 20, 30, 40, 50].flatMap((direction): string[] => {
+    // The skin in one direction from the edge of the orbit up onto the vault, by steps of 6 mm along it.
+    const line: AutoMovieVector3Tuple[] = [at(2.05, direction)];
+    for (let place: number = 2.05; place < 2.6; place += 0.002) {
+      const point: AutoMovieVector3Tuple = at(place, direction);
+      if (V.norm(V.sub(point, line.at(-1)!)) >= 6) line.push(point);
+    }
+    const out = (([x, , z]) => V.unit([x, 0, z]))(V.sub(line.at(-1)!, landmarks.opisthocranion))!;
+    const leans: number[] = line.slice(1).map((point, i) => {
+      const way: AutoMovieVector3Tuple = V.sub(point, line[i]!);
+      return AutoMovieGeometryMath.atan2(V.dot(way, out), way[1]) * 180 / Math.PI;
+    });
+    const turns: number[] = leans.slice(1).map((lean, i) => leans[i]! - lean);
+    // ESTIMATE: the line over the temple is a round of 35 mm at least, by 10 degrees over 6 mm. A narrower one lies there like the rim of a helmet.
+    return turns.every((turn) => Math.abs(turn) < 10) ? []
+      : [`${direction} degrees up from ${line[0]!.map((mm) => mm.toFixed(0)).join()}: turns ${turns.map((turn) => turn.toFixed(0)).join(" ")}; ${line.map((point) => `${(point[1] - landmarks.glabella[1]).toFixed(0)},${V.dot(V.sub(point, line[0]!), out).toFixed(1)}`).join(" ")}`];
+  });
+  assert.deepEqual(found, [], `Form to skin from the glabella at ${forms}`);
+});
+
+test.each(["averageWoman", "averageMan"] as const)("the hollow over the eye of %s has no pit at its inner end", (name: Name): void => {
+  const { head: { front, landmarks, at, tube }, lids: [{ eye }] } = lay(name);
+  const forms: string = [84, 78, 74].map((turn) => `${turn}: ${Array.from({ length: 11 }, (_, i) => 2 + 0.02 * i).map((place) =>
+    `${place.toFixed(2)} ${[tube, { at }].map((skin) => V.sub(skin.at(place, turn), [0, eye[1], landmarks.glabella[2]]).map((mm) => mm.toFixed(1)).join()).join(" to ")}`).join("; ")}`).join(" and ");
+  const line = (left: number): number[] => Array.from({ length: 10 }, (_, i) => front(left, eye[1] + 30 - 2.5 * i) - landmarks.glabella[2]);
+  const steepest = (left: number): number => Math.max(...line(left).slice(1).map((ahead, i) => AutoMovieGeometryMath.atan2(line(left)[i]! - ahead, 2.5) * 180 / Math.PI));
+  const lefts: number[] = [14, 17, 20, 23, 26, 29, 32, 36, 40, 44];
+  // ESTIMATE: where the skin under the brow looks down by more than 50 degrees the hollow is dark in any light from above, and reads as a frown.
+  assert.ok(lefts.every((left) => steepest(left) < 50), `From 30 over the pupil down by 2.5, behind the glabella: ${lefts.map((left) =>
+    `${left} aside ${steepest(left).toFixed(0)} degrees: ${line(left).map((ahead) => ahead.toFixed(1)).join(" ")}`).join("; ")}. Held over the pupil: ${(["noseRoot", "sellion", "browHead", "supraorbitale", "orbitSide", "zygofrontale", "frontotemporale"] as const).map((site) =>
+    `${site} ${V.sub(landmarks[site], [0, eye[1], landmarks.glabella[2]]).map((mm) => mm.toFixed(1)).join()}`).join(" ")}. Form to skin at ${forms}`);
+});
+
+test.each(["averageWoman", "averageMan"] as const)("the cheek of %s is round from the nose to the side of the face", (name: Name): void => {
+  const { head: { front, landmarks, tube } } = lay(name);
+  const { cheekbone, subnasale } = landmarks;
+  const forms: string = [40, 45, 50].flatMap((turn) => [1.93, 1.955, 1.98].map((place) =>
+    `${place}/${turn} ${V.sub(tube.at(place, turn), subnasale).map((mm) => mm.toFixed(1)).join()}`)).join(" ");
+  const found: string[] = [14, 7, 0, -7, -14, -21, -28].flatMap((over): string[] => {
+    const line: number[] = Array.from({ length: 10 }, (_, i) => front(18 + 4 * i, cheekbone[1] + over) - subnasale[2]);
+    const turns: number[] = turnsOf(line, 4);
+    // Past the fold beside the nose the cheek only falls back more and more. ESTIMATE: a round of 18 mm turns by 13 degrees over 4 mm.
+    return turns.slice(3).every((turn) => turn > -3 && turn < 13) ? []
+      : [`${over} over the cheekbone, from 18 aside by 4: ${line.map((ahead) => ahead.toFixed(1)).join(" ")}; turns ${turns.map((turn) => turn.toFixed(0)).join(" ")}`];
+  });
+  assert.deepEqual(found, [], `Held from the subnasale: ${(["cheekbone", "malar", "zygion", "buccal", "masseter", "jawMiddle", "gonion"] as const).map((site) =>
+    `${site} ${V.sub(landmarks[site], subnasale).map((mm) => mm.toFixed(1)).join()}`).join(" ")}. Form at ${forms}`);
+});
+
+test.each(["averageWoman", "averageMan"] as const)("the skin round the mouth of %s is found without a jump",(name: Name): void => {
   const { head: { front, stomion } } = lay(name);
   const found: string[] = Array.from({ length: 15 }, (_, i) => stomion - 12 + 2 * i).flatMap((up): string[] => {
     const line: number[] = Array.from({ length: 61 }, (_, i) => front(i / 2, up));
@@ -688,7 +758,15 @@ test.each(["averageWoman", "averageMan", "heavyMan", "caio"] as const)("the skin
   const k = turns[i]!.findIndex((angle) => Object.is(angle, worst));
   const samples = [net[i + 1]![k + 1]!, net[i + 1]![k]!, net[i]![k + 1]!].map(({ point, normal }) =>
     ({ point, normal, beforeSeat: raw(point), head: head(point), trunk: torso(point), joined: blend(point) }));
+  // The section of the head whose border lies nearest to that place, by equal shares of its way from the neck over the border.
+  const { head: { at } } = own.face();
+  const off = (turn: number): number => Math.min(...Array.from({ length: 21 }, (_, k) => V.norm(V.sub(at(1.1 + 0.02 * k, turn), samples[0]!.point))));
+  const turn = Array.from({ length: 34 }, (_, k) => -40 + 3 * k).reduce((best, next) => (off(next) < off(best) ? next : best));
+  const { place: end, border } = borderHumanJaw(turn);
+  const section = [-24, -18, -12, -6, 0, 6, 12, 18, 24].map((turn) => `\n${turn}: ${Array.from({ length: 13 }, (_, k) =>
+    at(end - 0.1 + (border - end + 0.3) * k / 12, turn).map((mm) => mm.toFixed(1)).join()).join(" ")}`);
   assert.fail(`Peak ${worst} degrees/mm, here, behind and above with part distances in mm: ${JSON.stringify(samples)}. ` +
+    `Section at ${turn} from ${(end - 0.1).toFixed(3)} to ${(border + 0.2).toFixed(3)}, border at ${border.toFixed(3)}: ${section.join(" ")}. ` +
     `degrees over a millimetre in base 36, from ${gonion.map((v) => v.toFixed(0))} less 14 forward and from 2 over it down by 2:\n${turns.map((row) =>
     row.map((turn) => Math.min(35, Math.round(turn)).toString(36)).join("")).join("\n")}`);
 });

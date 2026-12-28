@@ -23,7 +23,10 @@ import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { withTimed } from "../test/trial/withTimed";
 import { flightsOf } from "./flightsOf";
+import { forcesOnFlight } from "./forcesOnFlight";
+import { leavingSpeed } from "./leavingSpeed";
 import { timeFlights } from "./timeFlights";
+import { turnsOfFlight } from "./turnsOfFlight";
 
 type Point = readonly [number, number, number];
 
@@ -227,5 +230,142 @@ describe("The time of a flight that nobody states", (): void => {
     assert.deepEqual(ask({ statements: [HELD, momentAt("lands", 2), there], ball }).bounds, []);
     // Both places are still the same one as far as the movement is known.
     assert.deepEqual(ask({ statements: [HELD, later("lands", atMoment("lets")), there], ball: standCurve("place", [0, 0, 0], LIFE) }).bounds, []);
+  });
+
+  test("leavingSpeed skips placeStarts without a start and scans only statements touching the flying body", (): void => {
+    const bystanders = Array.from({ length: 10 }, (_, i) => placeBody(`bystander${i}`, BALL));
+    const noise: IAutoMovieStagingStatement[] = Array.from({ length: 20 }, (_, i) =>
+      goalOnPlace(`noise${i}`, atMoment("lets"), onBody(`bystander${i % 10}`), at([i + 1, 0, 0])),
+    );
+    withTimed({
+      ...TRIAL_SETTING, id: "leaving-indexed", end: atMoment("end"),
+      bodies: [placeBody("ball", BALL), ...bystanders],
+      statements: [momentAt("begin", 0), momentAt("lets", 1), momentAt("end", 6), ...noise],
+    }, (timed) => {
+      let startsCalls: number = 0;
+      let statementReads: number = 0;
+      const instrumented = {
+        ...timed,
+        passes: {
+          ...timed.passes,
+          startsOf: () => {
+            ++startsCalls;
+            throw new Error("placeStarts should not be called when start is null");
+          },
+        },
+        staging: {
+          ...timed.staging,
+          bodies: timed.staging.bodies.map((one, index) => (index === 0 ? { ...one, start: null } : one)),
+          statements: timed.staging.statements.map((one) => new Proxy(one, {
+            get(target, prop, receiver) {
+              if (prop === "statement") ++statementReads;
+              return Reflect.get(target, prop, receiver);
+            },
+          })),
+        },
+      };
+      const pieces = timed.staging.bodies.map((_, body) => ({
+        body, interval: LIFE, holder: -1,
+        place: standCurve("place", [0, 0, 0], LIFE),
+        attitude: standCurve("attitude", [0, 0, 0, 1], LIFE),
+        coordinates: [], still: new Float64Array(0),
+      }));
+      const result = leavingSpeed(instrumented, pieces, { body: 0, phase: 0, from: 0, to: 1, interval: { start: 0, end: 6 } }, at([0, 0, 0]));
+      assert.ok(result.success);
+      assert.deepEqual(result.value, { linear: null, angular: null });
+      assert.equal(startsCalls, 0);
+      assert.equal(statementReads, 0);
+    });
+  });
+
+  test("turnsOfFlight poses only needed bodies instead of all bystanders in the staging", (): void => {
+    const bystanders = Array.from({ length: 12 }, (_, i) => placeBody(`crowd${i}`, BALL));
+    withTimed({
+      ...TRIAL_SETTING, id: "flight-turns", end: atMoment("end"),
+      bodies: [placeBody("ball", BALL), ...bystanders],
+      statements: [
+        momentAt("begin", 0), momentAt("mid", 1), momentAt("end", 2),
+        {
+          type: "goal", id: "spin", when: { type: "moment", at: atMoment("mid") },
+          aim: { type: "frame", in: { type: "world" }, frame: onBody("ball"), turns: { axis: { x: 0, y: 1, z: 0 }, count: 1 } },
+        },
+      ],
+    }, (timed) => {
+      const posedBodies = new Set<number>();
+      const pieces = timed.staging.bodies.map((_, body) => new Proxy({
+        body, interval: { start: 0, end: 2 }, holder: -1,
+        place: standCurve("place", [0, 0, 0], { start: 0, end: 2 }),
+        attitude: standCurve("attitude", [0, 0, 0, 1], { start: 0, end: 2 }),
+        coordinates: [], still: new Float64Array(0),
+      }, {
+        get(target, prop, receiver) {
+          if (prop === "place" || prop === "attitude") posedBodies.add(body);
+          return Reflect.get(target, prop, receiver);
+        },
+      }));
+      const result = turnsOfFlight(timed, { pieces }, 0, { start: 0, end: 2 });
+      assert.ok(result.success);
+      assert.deepEqual(result.value, { axis: { x: 0, y: 1, z: 0 }, count: 1 });
+      assert.deepEqual([...posedBodies], [0]);
+    });
+  });
+
+  test("forcesOnFlight tracks only links referenced by active laws", (): void => {
+    const chainLinks = Array.from({ length: 8 }, (_, i) => ({
+      id: `link${i}`,
+      mass: { mass: 1, centre: TRIAL_ORIGIN.position, moments: { x: 0.01, y: 0.01, z: 0.01 }, products: TRIAL_ORIGIN.position },
+      solids: [],
+    }));
+    const chainJoints = Array.from({ length: 7 }, (_, i) => ({
+      id: `j${i}`, parent: `link${i}`, child: `link${i + 1}`, frame: TRIAL_ORIGIN,
+      motion: { type: "axes" as const, axes: [{ id: "turn", motion: "turn" as const, direction: { x: 0, y: 1, z: 0 }, range: null, rest: 0, speed: 90, acceleration: 180 }] },
+    }));
+    const chainRig: IAutoMovieRig = {
+      type: "rig", id: "chain",
+      materials: [{ id: "steel", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
+      links: chainLinks, joints: chainJoints, sites: [],
+    };
+    withTimed({
+      ...TRIAL_SETTING, id: "flight-force-links", end: atMoment("end"),
+      bodies: [placeBody("chain", chainRig)],
+      statements: [
+        momentAt("begin", 0), momentAt("end", 2),
+        {
+          type: "influence", id: "push", when: spanOf(atMoment("begin"), atMoment("end")),
+          law: { type: "force", at: onBody("chain", "link2"), in: { type: "world" }, force: { x: 1, y: 0, z: 0 } },
+        },
+      ],
+    }, (timed) => {
+      let maxLinksSwept: number = 0;
+      const instrumented = {
+        ...timed,
+        passes: {
+          ...timed.passes,
+          sweepTree: (props: Parameters<typeof timed.passes.sweepTree>[0]) => {
+            maxLinksSwept = Math.max(maxLinksSwept, props.want.links?.length ?? 0);
+            return timed.passes.sweepTree(props);
+          },
+        },
+      };
+      const pieces = [{
+        body: 0, interval: { start: 0, end: 2 }, holder: -1,
+        place: standCurve("place", [0, 0, 0], { start: 0, end: 2 }),
+        attitude: standCurve("attitude", [0, 0, 0, 1], { start: 0, end: 2 }),
+        coordinates: Array.from({ length: 7 }, () => standCurve("scalar", [0], { start: 0, end: 2 })),
+        still: new Float64Array(7),
+      }];
+      const reader = forcesOnFlight({
+        timed: instrumented,
+        pieces,
+        flight: { body: 0, phase: 0, from: 0, to: 1, interval: { start: 0, end: 2 } },
+        root: TRIAL_ORIGIN,
+        centre: TRIAL_ORIGIN.position,
+        carried: [],
+        tell: () => {},
+      });
+      assert.ok(reader !== null);
+      // Only link2 (plus root link0 for the base frame) is swept, not all 8 links.
+      assert.ok(maxLinksSwept <= 2, `expected <= 2 links swept, got ${maxLinksSwept}`);
+    });
   });
 });

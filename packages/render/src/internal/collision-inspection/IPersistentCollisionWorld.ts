@@ -1,10 +1,9 @@
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
+import type { AutoMoviePhysicsBoxTree } from "@automovie/physics";
 import type * as THREE from "three";
 
 import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
 import type { ICollisionPartOwner } from "./ICollisionPartOwner";
-import type { IDynamicAabbNode } from "./IDynamicAabbNode";
-import type { IDynamicAabbTree } from "./IDynamicAabbTree";
 import type { IPersistentAssemblyEntry } from "./IPersistentAssemblyEntry";
 import type { IPersistentBodyProxy } from "./IPersistentBodyProxy";
 import type { IPersistentBroadphasePair } from "./IPersistentBroadphasePair";
@@ -12,22 +11,11 @@ import type { IPersistentCollisionBatch } from "./IPersistentCollisionBatch";
 import type { IPersistentSceneNode } from "./IPersistentSceneNode";
 
 /**
- * Persistent layered broadphase world owned by one mounted film production.
+ * The parts of a scene and the pairs whose bounds meet, kept from frame to frame by one
+ * mounted film production.
  *
- * Implements Bullet3's two-tree `btDbvtBroadphase` (`DYNAMIC_SET` vs
- * `FIXED_SET` with `OverlappingPairCache`, `d3afe76132fc`,
- * `src/BulletCollision/BroadphaseCollision/btDbvtBroadphase.h:62-92`, zlib)
- * and JoltPhysics' active-body layered query (`BroadPhaseQuadTree`,
- * `7f019b736a52`, `Jolt/Physics/Collision/BroadPhase/BroadPhaseQuadTree.cpp:563-600`,
- * MIT): static bodies reside in `fixedTree` and are never tested against each
- * other after initialization; only bodies whose transform, geometry, or pose
- * changed on the current frame update `dynamicTree` and query `fixedTree` and
- * `dynamicTree`.
- *
- * @reference [Bullet](https://github.com/bulletphysics/bullet3): the broadphase of two
- * trees
- * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): the query of active
- * bodies alone
+ * Only a part whose placement, geometry or pose changed is placed anew and looks for its
+ * partners, so two parts at rest are compared once.
  */
 export interface IPersistentCollisionWorld {
   readonly root: THREE.Object3D;
@@ -43,10 +31,9 @@ export interface IPersistentCollisionWorld {
   unboundedParts: string[];
   proxyParts: string[];
   internalGroups: IAutoMovieSceneCollision.IGroup[];
-  readonly dynamicTree: IDynamicAabbTree;
-  readonly fixedTree: IDynamicAabbTree;
+  /** The bounds of the bounded proxies, by their index. */
+  readonly tree: AutoMoviePhysicsBoxTree.ITree;
   readonly pairCache: Map<string, IPersistentBroadphasePair>;
-  readonly queryStack: IDynamicAabbNode[];
   readonly dirtyProxies: number[];
   readonly dirtyPairs: Set<IPersistentBroadphasePair>;
 }

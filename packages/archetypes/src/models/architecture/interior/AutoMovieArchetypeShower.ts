@@ -4,10 +4,13 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
+import { declareShowerPart } from "../../../internal/part-templates/interior/declareShowerPart";
 import { SANITARY_BANDS } from "../../../internal/plumbing-fixtures/SANITARY_BANDS";
 import { SANITARY_COLORS } from "../../../internal/plumbing-fixtures/SANITARY_COLORS";
 import { SANITARY_UNITS } from "../../../internal/plumbing-fixtures/SANITARY_UNITS";
@@ -16,6 +19,7 @@ import type { SanitaryDimension } from "../../../internal/plumbing-fixtures/Sani
 import { createShowerArchetype } from "../../../internal/plumbing-fixtures/createShowerArchetype";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypePourVessel } from "../../props/container/AutoMovieArchetypePourVessel";
+import type { AutoMovieArchetypeMixer } from "./AutoMovieArchetypeMixer";
 
 /** A shower stall with a low threshold, a wall seat, a valve and a shower head. */
 export namespace AutoMovieArchetypeShower {
@@ -195,4 +199,31 @@ export namespace AutoMovieArchetypeShower {
     drainRadius: 0.05,
     drainRise: 0.002,
   } as const;
+
+  /** What a shower part is made to: any size over {@link REFERENCE} and {@link BANDS}. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<Dimension, "mass">, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** Its mass, kilograms. */
+    readonly mass?: number;
+
+    /** The water of all holes together. Absent, nothing pours and there is no `pouring`. */
+    readonly stream?: AutoMovieArchetypeMixer.IStream;
+
+    /** What differs from {@link BUILD}. */
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a shower as a part whose controls, ports and sites carry the names of
+   * {@link Affordance}, with the site `controlFace` on the valve. Its `base` port is on the floor
+   * in the middle of its back edge.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareShowerPart(params);
+  }
 }

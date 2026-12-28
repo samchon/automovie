@@ -396,6 +396,31 @@ describe("An impact between two bodies that are led", (): void => {
     near(gains.get(1)!, 3, EXACT, "the other half");
   });
 
+  test("a solved arrival takes the place of that of the movement, and the movement gives every body that is not solved", (): void => {
+    playBlow({ law: ELASTIC }, (timed, pieces) => {
+      const strikes: readonly IStrike[] = strikesAt(timed).get(1)!;
+      const { bodies }: IAutoMovieResolvedPose = acceptStaged(readPose({ ...timed, pieces, bodies: [0, 1], second: 1, side: "left" }));
+      const bare: ReturnType<typeof impactsAt> = impactsAt(timed, pieces, strikes);
+      // The pose of the movement itself changes nothing, whichever body it holds.
+      for (const known of [[], [bodies[0]!], [bodies[1]!], bodies])
+        assert.deepEqual(impactsAt(timed, pieces, strikes, { bodies: known }), bare);
+      // The hand comes with 5 m/s and not with the 3 m/s of the movement. The block is not solved and rests.
+      const faster: IAutoMovieResolvedPose = {
+        bodies: [{ ...bodies[0]!, velocity: { linear: { x: 0, y: 5, z: 0 }, angular: { x: 0, y: 0, z: 0 } } }],
+      };
+      const { met, gains } = impactsAt(timed, pieces, strikes, faster).value;
+      near(met[0]!.speed, 5, EXACT, "closing speed");
+      near(gains.find(({ body }) => body === 0)!.impulse.y, -10, EXACT, "2 kg from 5 m/s to rest");
+      near(gains.find(({ body }) => body === 1)!.impulse.y, 10, EXACT, "2 kg from rest to 5 m/s");
+      // A hand that was solved short of the block meets nothing.
+      const { root } = bodies[0]!;
+      const short: IAutoMovieResolvedPose = {
+        bodies: [{ ...bodies[0]!, root: { ...root, position: { ...root.position, y: root.position.y - 0.1 } } }],
+      };
+      assert.deepEqual(impactsAt(timed, pieces, strikes, short).value.met, []);
+    });
+  });
+
   test("one that goes on as before gives twice its speed and gains nothing", (): void => {
     const { gains } = gainsOf({ type: "solid", rebound: 1, moves: "b" });
     assert.equal(gains.has(0), false);

@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryIllinois,
   AutoMovieGeometryMath as M,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
@@ -19,6 +20,32 @@ import { armBall } from "./armBall";
 import { readSwingRows } from "./readSwingRows";
 import { sampleLaw } from "./sampleLaw";
 
+interface IPreparedSide {
+  readonly measured: ILimbReach;
+  readonly clearance: (direction: IAutoMovieVector3) => number;
+}
+
+/**
+ * Measured Chen shoulder reach and spherical clearance table for each constant side.
+ * Built lazily once per side instead of once per person.
+ */
+const PREPARED_SIDES: Partial<Record<"left" | "right", IPreparedSide>> = {};
+
+function prepareSide(side: "left" | "right"): IPreparedSide {
+  let prepared = PREPARED_SIDES[side];
+  if (prepared === undefined) {
+    const { axes, border, reach: farthest } = HUMAN_JOINT_LIMITS[`${side}UpperArm`]!.swingTwist!;
+    const measured: ILimbReach = prepareLimbReach({
+      axes: axes!,
+      border: border!,
+      reach: farthest,
+    });
+    prepared = { measured, clearance: prepareLimbClearance(measured) };
+    PREPARED_SIDES[side] = prepared;
+  }
+  return prepared;
+}
+
 /**
  * The border of the directions of an upper arm beside its girdle.
  *
@@ -34,16 +61,8 @@ export function shoulderBorder(
   girdle: IGirdleLaw | null,
 ): IAutoMovieRigJointBall.IBorder {
   const { rotation, axis } = armBall(side);
-  const { axes, border, reach: farthest } = HUMAN_JOINT_LIMITS[`${side}UpperArm`]!.swingTwist!;
-  const measured: ILimbReach = prepareLimbReach({
-    axes: axes!,
-    border: border!,
-    reach: farthest,
-  });
+  const { measured, clearance } = prepareSide(side);
   const { along, from: e1, across: e2, most, past } = measured;
-  const clearance: (direction: IAutoMovieVector3) => number = prepareLimbClearance(
-    measured,
-  );
   // The rays belong to the twist axis, against which one of both arms points.
   const way: number = V.dot(axis, along);
   const rows = girdle?.coupling.rows ?? [{ angle: 0, follower: 0 }];
@@ -86,11 +105,10 @@ export function shoulderBorder(
           M.sin(M.radians(angle)),
         ),
       );
-    const inside = (angle: number): boolean => past(placedAt(angle)) <= 0;
     for (let angle: number = LOOK; angle <= 180;) {
       const humerus: IAutoMovieVector3 = placedAt(angle);
       if (past(humerus) > 0)
-        return M.bracketedBisection(inside, angle - LOOK, angle, ROW_MISS / 10, "lower");
+        return AutoMovieGeometryIllinois.root((a) => past(placedAt(a)), angle - LOOK, angle, ROW_MISS / 10, 12) ?? angle;
       // No look is needed as long as the humerus cannot have come to the border.
       angle +=
         LOOK * Math.max(1, Math.floor(clearance(humerus) / (LOOK * pace)));
@@ -137,6 +155,25 @@ export function shoulderBorder(
       ),
     );
   }
+}
+
+/**
+ * Reflect a shoulder border across the sagittal plane (`x -> -x`).
+ *
+ * Because the reflection reverses orientation (`across_R = -M(across_L)`), azimuth `a`
+ * on the opposite arm maps to `(360 - a) % 360`.
+ */
+export function mirrorShoulderBorder(
+  border: IAutoMovieRigJointBall.IBorder,
+): IAutoMovieRigJointBall.IBorder {
+  const rows = border.rows
+    .map(({ at, most }) => ({ at: at === 0 ? 0 : 360 - at, most }))
+    .sort((a, b) => a.at - b.at);
+  return {
+    pole: { x: -border.pole.x, y: border.pole.y, z: border.pole.z },
+    from: { x: -border.from.x, y: border.from.y, z: border.from.z },
+    rows,
+  };
 }
 
 /** Degrees between two looks along a way from the pole. The measured border has no finer notch. */

@@ -52,14 +52,18 @@ export function writeLinkedDrawProgram(
   let taken: string | undefined;
   for (const name of fs.readdirSync(packages)) {
     const folder: string = path.join(packages, name);
-    const present: boolean = hasBundleInputs(folder);
-    // Another subject module of the production has a program of its own.
-    if (present && fs.readFileSync(path.join(folder, PROGRAM), "utf8") !== text)
-      continue;
-    if (present && taken === undefined) {
-      fs.writeFileSync(path.join(folder, `${USER}${run}`), "");
-      taken = name;
-    } else if (!isUsed(folder)) removeFolder(folder);
+    const programText: string | undefined = readProgramText(folder);
+    if (programText === text) {
+      if (taken === undefined && hasBundleInputs(folder)) {
+        fs.writeFileSync(path.join(folder, `${USER}${run}`), "");
+        taken = name;
+      } else if (!isUsed(folder)) removeFolder(folder);
+    } else if (
+      !isUsed(folder) &&
+      (programText === undefined || !hasBundleInputs(folder))
+    ) {
+      removeFolder(folder);
+    }
   }
 
   const name: string = taken ?? `${NAME}${run}`;
@@ -101,6 +105,15 @@ const USER: string = "run-";
 
 /** The module of the package. */
 const PROGRAM: string = "index.js";
+
+/** Read the program text of a kept folder, or `undefined` when absent. */
+function readProgramText(folder: string): string | undefined {
+  try {
+    return fs.readFileSync(path.join(folder, PROGRAM), "utf8");
+  } catch {
+    return undefined;
+  }
+}
 
 /** Whether the process that wrote a program, or one that took it, still runs. */
 function isUsed(folder: string): boolean {

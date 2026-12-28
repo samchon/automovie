@@ -54,7 +54,7 @@ export function wayTracks(
     props,
   );
   if (!starts.success) return starts;
-  const clock = clockWay(props.staging, props.way.statement);
+  const clock = clockWay(props.staging, props.way.statement, props.momentOrder);
   const reach: IReachMiss = { gap: 0, at: 0 };
   const solve = prepareStops(props, clock, reach);
   const { body, staging, way } = props;
@@ -149,6 +149,7 @@ interface IWayRequest extends ILegRead {
   readonly passes: IPasses;
   readonly way: IWay;
   readonly laid: AutoMovieKinematicsPathLaying.ILaid;
+  readonly momentOrder?: clockWay.IMomentOrder;
 }
 
 type IStop = divideWay.IStop;
@@ -284,48 +285,47 @@ function meets(
 ): boolean {
   const { angle, distance } = staging.staging.tolerance;
   const seconds: number = at - stretch[0].at;
-  return pose.bodies.every(({ body, values }) =>
-    staging.bodies[body]!.rig.coordinates.every(({ unit }, coordinate) => {
+  const span: number = stretch[1].at - stretch[0].at;
+  const cubic: Float64Array = new Float64Array(4);
+  for (let b: number = 0; b < pose.bodies.length; ++b) {
+    const { body, values } = pose.bodies[b]!;
+    const from: IAutoMovieResolvedPose.IBody = stretch[0].pose.bodies.find(
+      (one) => one.body === body,
+    )!;
+    const to: IAutoMovieResolvedPose.IBody = stretch[1].pose.bodies.find(
+      (one) => one.body === body,
+    )!;
+    const coordinates = staging.bodies[body]!.rig.coordinates;
+    for (let coordinate: number = 0; coordinate < coordinates.length; ++coordinate) {
+      const unit = coordinates[coordinate]!.unit;
       const tolerance: number | null = unit === "deg"
         ? angle
         : unit === "m"
           ? distance
           : null;
-      if (tolerance === null) return true;
+      if (tolerance === null) continue;
+      AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
+        cubic,
+        0,
+        span,
+        from.values[coordinate]!,
+        from.rates![coordinate]!,
+        to.values[coordinate]!,
+        to.rates![coordinate]!,
+      );
       const value: number = AutoMovieGeometryCubicPieceOperations.cubicValue(
-        cubicOf(stretch, body, coordinate),
+        cubic,
         0,
         seconds,
       );
-      return Math.abs(value - values[coordinate]!) <=
-        (body === own ? Math.min(tolerance, tolerances[coordinate]!) : tolerance);
-    }),
-  );
-}
-
-/** The cubic of one coordinate between two poses, over the way. */
-function cubicOf(
-  [first, last]: Stretch,
-  body: number,
-  coordinate: number,
-): Float64Array {
-  const from: IAutoMovieResolvedPose.IBody = first.pose.bodies.find(
-    (one) => one.body === body,
-  )!;
-  const to: IAutoMovieResolvedPose.IBody = last.pose.bodies.find(
-    (one) => one.body === body,
-  )!;
-  const cubic: Float64Array = new Float64Array(4);
-  AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
-    cubic,
-    0,
-    last.at - first.at,
-    from.values[coordinate]!,
-    from.rates![coordinate]!,
-    to.values[coordinate]!,
-    to.rates![coordinate]!,
-  );
-  return cubic;
+      if (
+        Math.abs(value - values[coordinate]!) >
+        (body === own ? Math.min(tolerance, tolerances[coordinate]!) : tolerance)
+      )
+        return false;
+    }
+  }
+  return true;
 }
 
 /** One curve for each limit of each coordinate that moves along the way. */
@@ -341,6 +341,12 @@ function listTracks(
   for (let i = 0; i < stretches.length; ++i) times[i + 1] = stretches[i]![1].at;
   return stretches[0]![0].pose.bodies.flatMap(({ body }) => {
     const { id, rig } = staging.bodies[body]!;
+    const fromBodies: readonly IAutoMovieResolvedPose.IBody[] = stretches.map(
+      (stretch) => stretch[0].pose.bodies.find((one) => one.body === body)!,
+    );
+    const toBodies: readonly IAutoMovieResolvedPose.IBody[] = stretches.map(
+      (stretch) => stretch[1].pose.bodies.find((one) => one.body === body)!,
+    );
     return rig.coordinates.flatMap((
       { unit },
       coordinate,
@@ -352,7 +358,19 @@ function listTracks(
       )
         return [];
       const coefficients = new Float64Array(4 * stretches.length);
-      stretches.forEach((stretch, piece) => coefficients.set(cubicOf(stretch, body, coordinate), 4 * piece));
+      for (let piece: number = 0; piece < stretches.length; ++piece) {
+        const from = fromBodies[piece]!;
+        const to = toBodies[piece]!;
+        AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
+          coefficients,
+          4 * piece,
+          times[piece + 1]! - times[piece]!,
+          from.values[coordinate]!,
+          from.rates![coordinate]!,
+          to.values[coordinate]!,
+          to.rates![coordinate]!,
+        );
+      }
       const curve: IAutoMovieStagedCurve = { kind: "scalar", width: 1, times, coefficients };
       if (tolerance < Infinity)
         joints.push({ body, coordinate, tolerance, curve, speed, acceleration });

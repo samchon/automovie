@@ -14,6 +14,7 @@ import { windLoftSolid } from "./windLoftSolid";
  */
 const LEAF_LIST_CAP: number = 16;
 const gatherStack: Int32Array = new Int32Array(128);
+const gatherProven: Uint8Array = new Uint8Array(128);
 const gatherKept: Int32Array = new Int32Array(LEAF_LIST_CAP);
 
 /**
@@ -97,36 +98,46 @@ export function pruneLoftComposition(
     } else {
       const { nodes } = solid;
       // O(depth) descent to the lowest common ancestor overlapping `reach2`.
+      // Check root once up front; each surviving child is already proven in reach.
       let node: number = tree.root;
-      for (;;) {
-        if (!inReach(node)) break;
-        const first: number = nodes[2 * node]!;
-        const second: number = nodes[2 * node + 1]!;
-        if (second < 0) {
-          root = node;
-          break;
+      let forkFirst: number = -1;
+      let forkSecond: number = -1;
+      if (inReach(node)) {
+        for (;;) {
+          const first: number = nodes[2 * node]!;
+          const second: number = nodes[2 * node + 1]!;
+          if (second < 0) {
+            root = node;
+            break;
+          }
+          const hitFirst: boolean = inReach(first);
+          const hitSecond: boolean = inReach(second);
+          if (hitFirst && hitSecond) {
+            root = node;
+            forkFirst = first;
+            forkSecond = second;
+            break;
+          }
+          if (hitFirst) node = first;
+          else if (hitSecond) node = second;
+          else break;
         }
-        const hitFirst: boolean = inReach(first);
-        const hitSecond: boolean = inReach(second);
-        if (hitFirst && hitSecond) {
-          root = node;
-          break;
-        }
-        if (hitFirst) node = first;
-        else if (hitSecond) node = second;
-        else break;
       }
       if (root !== null) {
-        if (nodes[2 * root + 1]! < 0) {
+        if (forkSecond < 0) {
           leaves = Int32Array.of(root);
         } else {
           // Bounded leaf gather: abort immediately if > LEAF_LIST_CAP leaves
           // overlap, avoiding large allocations and linear scans on upper cells.
-          let stackTop: number = 1;
-          gatherStack[0] = root;
+          // `root` was expanded above (1 step) and both direct children are already proven in reach.
+          gatherStack[0] = forkSecond;
+          gatherProven[0] = 1;
+          gatherStack[1] = forkFirst;
+          gatherProven[1] = 1;
+          let stackTop: number = 2;
           let keptCount: number = 0;
           let overflow: boolean = false;
-          let steps: number = 0;
+          let steps: number = 1;
           const maxSteps: number = 4 * LEAF_LIST_CAP;
           while (stackTop > 0) {
             if (++steps > maxSteps) {
@@ -134,7 +145,8 @@ export function pruneLoftComposition(
               break;
             }
             const cur: number = gatherStack[--stackTop]!;
-            if (!inReach(cur)) continue;
+            const proven: number = gatherProven[stackTop]!;
+            if (proven === 0 && !inReach(cur)) continue;
             const first: number = nodes[2 * cur]!;
             const second: number = nodes[2 * cur + 1]!;
             if (second < 0) {
@@ -145,8 +157,10 @@ export function pruneLoftComposition(
               gatherKept[keptCount++] = cur;
             } else {
               // Visit `first` before `second` in canonical ascending leaf/triangle order.
-              gatherStack[stackTop++] = second;
-              gatherStack[stackTop++] = first;
+              gatherStack[stackTop] = second;
+              gatherProven[stackTop++] = 0;
+              gatherStack[stackTop] = first;
+              gatherProven[stackTop++] = 0;
             }
           }
           if (!overflow) {

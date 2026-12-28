@@ -16,6 +16,8 @@ import { describeMotionTakeSubjects } from "./describeMotionTakeSubjects";
 export async function runMotionTakeCommand(props: {
   root: string;
   args: readonly string[];
+  loaded: AutoMovieHostMotionTake.ILoaded;
+  signal?: AbortSignal;
 }): Promise<
   IAutoMovieResult<
     string,
@@ -75,6 +77,8 @@ export async function runMotionTakeCommand(props: {
     root: props.root,
     source,
     artifact,
+    loaded: props.loaded,
+    signal: props.signal,
     ...(mode === "save"
       ? {
           create: {

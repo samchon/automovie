@@ -36,12 +36,12 @@ describe("Blows by their names", (): void => {
     assert.deepEqual(beats.map(sites), [FEET, FEET, foot(rear), foot(rear), taken, taken]);
     assert.deepEqual(["still", "loads", "passes", "guard"].map(delay), [0.3, 0.3, 0.12, 0.18]);
     // The guard is there with the stance, and both fists come to the jaw with it.
-    assert.deepEqual(findStatement(guard, "arrival", "instant").bounds, [{ after: at("way/goes/guard"), least: 0, most: 0 }]);
+    assert.deepEqual(findStatement(guard, "arrival", "instant").bounds, [{ after: at("@Fight/way/goes/guard"), least: 0, most: 0 }]);
     for (const side of SIDES) {
       const raised = findStatement(guard, `way/${side}Fist/way/raises0/way/arrives`, "goal");
       assert.ok(raised.aim.type === "frame");
       assert.deepEqual(raised.aim.frame, onPart("a", `${side}Palm`));
-      assert.deepEqual(findStatement(guard, `way/${side}Fist/arrival`, "instant").bounds?.at(-1)?.after, at("../goes/guard"));
+      assert.deepEqual(findStatement(guard, `way/${side}Fist/arrival`, "instant").bounds?.at(-1)?.after, at("@Fight/goes/guard"));
     }
   });
 
@@ -60,8 +60,8 @@ describe("Blows by their names", (): void => {
       const passes = findStatement(strike, `blow/way/arrives${index}`, "goal");
       assert.ok(passes.aim.type === "frame");
       assert.deepEqual(passes.aim.frame, onPart("a", `${rear}ToePads`));
-      assert.deepEqual(findStatement(strike, `blow/arrival${index}`, "instant").bounds?.at(-1)?.after, at(`../goes/${beat}`));
-      assert.deepEqual(findStatement(strike, name, "instant").bounds, [{ after: at(`blow/arrival${index}`), least: 0, most: 0 }]);
+      assert.deepEqual(findStatement(strike, `blow/arrival${index}`, "instant").bounds?.at(-1)?.after, at(`@Fight/goes/${beat}`));
+      assert.deepEqual(findStatement(strike, name, "instant").bounds, [{ after: at(`@Fight/blow/arrival${index}`), least: 0, most: 0 }]);
     }
   });
 
@@ -83,7 +83,7 @@ describe("Blows by their names", (): void => {
       against: { body: "bag", on: "face" }, speed: { value: 2.5, tolerance: 0.4 },
     });
     for (const [name, moment] of [["guard", "goes/guard"], ["turn", "blow/turn"], ["contact", "blow/contact"]] as const)
-      assert.deepEqual(findStatement(jab, name, "instant").bounds, [{ after: at(moment), least: 0, most: 0 }]);
+      assert.deepEqual(findStatement(jab, name, "instant").bounds, [{ after: at(`@Fight/${moment}`), least: 0, most: 0 }]);
     // The fist that strikes leaves its guard with the blow, and the other one stays.
     const kept = SIDES.map((side) => findStatement(jab, `way/${side}Fist`, "group").statements.some(({ id }) => id === "end"));
     assert.deepEqual(kept, [true, false]);
@@ -91,5 +91,23 @@ describe("Blows by their names", (): void => {
     const { beats, sites } = readSupports(findStatement(jab, "goes", "group"), "a");
     assert.deepEqual(beats.slice(-4), ["winds", "drives", "settles", "end"]);
     for (const beat of beats.slice(-4)) assert.deepEqual(sites(beat), ["leftSole", "rightToePads"]);
+  });
+
+  test("fight stance, blow delivery and timing accept tabled AutoMovieMotionWhen values", (): void => {
+    const winds = { type: "table" as const, by: "skill", rows: [{ at: 0, value: 0.45 }, { at: 1, value: 0.25 }] };
+    const drives = { type: "table" as const, by: "skill", rows: [{ at: 0, value: 0.22 }, { at: 1, value: 0.12 }] };
+    const finish = { type: "table" as const, by: "skill", rows: [{ at: 0, value: 0.4 }, { at: 1, value: 0.2 }] };
+    const fistArrives = { type: "table" as const, by: "skill", rows: [{ at: 0, value: 0.45 }, { at: 1, value: 0.25 }] };
+    const shadow = AutoMovieMotionFight.strike({
+      ...START, id: "shadow", lead: "left",
+      stance: { ...STANCE, handArrives: finish, fist: { ...STANCE.fist, arrives: fistArrives } },
+      blow: { ...AutoMovieMotionFight.BLOWS.jab, drives },
+      timing: { ...TIMING, winds, finish },
+      against: null, speed: null,
+    });
+    assert.deepEqual(findStatement(shadow, "goes/winds", "instant").bounds?.[0]?.prefers, winds);
+    assert.deepEqual(findStatement(shadow, "goes/drives", "instant").bounds?.[0]?.prefers, drives);
+    assert.deepEqual(findStatement(shadow, "cleared", "instant").bounds?.[0]?.prefers, finish);
+    assert.deepEqual(findStatement(shadow, "fistBack", "instant").bounds?.[0]?.prefers, fistArrives);
   });
 });

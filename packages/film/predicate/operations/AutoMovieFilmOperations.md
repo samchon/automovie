@@ -19,3 +19,23 @@ The camera, attention and sound constants on the `install` path state their work
 The same suite renames the declarations and reverses their order, then compares the resulting projection, camera and exposure. It verifies all three registered service identities. Fixed, keyed and single placements carry each original error or warning once. Both rigs require one pose per side for three continuity checks at one cut, independent of order. The two-layer clock plan and the complete views agree on the shown entry, time, weights and findings while only the complete views read full poses.
 
 - satisfied: true
+
+# src/operations/AutoMovieFilmOperations.ts#AutoMovieFilmOperations.transport
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+`clock`, `playback` and `audioStarts` read only rational frame rates, transport intervals, rates, cues and asset durations; no action, body, rig or object kind enters any path.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method
+
+Exact BigInt rational frame arithmetic (`src/internal/production-clock/`) and linear transport/cue scheduling (`src/internal/transport/playback.ts`, `src/internal/transport/audioStarts.ts`) with no chosen constants beyond standard binary64 overflow checks; invalid intervals, rates and assets return refusal findings with `value: null`.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+
+`src/operations/AutoMovieFilmOperations.test.ts` calls `AutoMovieFilmOperations.transport()` through the public root across unrelated frame rates (`30000/1001` and `24`), advances a playback transport, plans an audio cue start and asserts refusal on an inverted interval (`[4, 2]`).
+
+- satisfied: true

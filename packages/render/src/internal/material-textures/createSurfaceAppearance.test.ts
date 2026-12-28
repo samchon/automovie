@@ -238,8 +238,11 @@ test("updates only changed positions and restores a partially sampled surface", 
   try {
     const initialVersion: number = position.version;
     appearance.update(0);
+    const colorVersionAfterFirst: number = color.version;
     appearance.update(1);
     assert.equal(position.version, initialVersion);
+    // Unchanged vertex colours skip redundant GPU buffer uploads (old code bumped color.version every update).
+    assert.equal(color.version, colorVersionAfterFirst);
     assert.equal(position.getX(0), 1);
     assert.equal(color.getX(0), 0.5);
 

@@ -21,7 +21,7 @@ Ship no machinery, tests of AutoMovie's own code or unused fixtures. Nothing in 
 
 ## Choose dependencies
 
-- Use `^` followed by the installing CLI's version for every published SDK package, including missing entries in an existing catalog. Never mix SDK releases with different contracts.
+- Use `^` followed by the installing CLI's version for every published SDK package, including missing entries in an existing catalog unless a workspace links local sibling packages. Never mix SDK releases with different contracts.
 - Declare in the production starter everything its files and commands use, so that one install suffices.
 - Decide which names are the SDK's by the published list, never by their spelling.
 
@@ -38,6 +38,7 @@ Record the digest of each installed instruction. On reinstall, replace or remove
 
 - Take a member's folder from the user, and list it in the workspace file only when no pattern there covers it.
 - Add only missing catalog entries. Preserve other settings even when an anchor shares a mapping. Extend the default catalog in place. pnpm rejects a file with both a top-level `catalog` and `catalogs.default`.
+- When an existing `catalogs.automovie` or `overrides` entry for an SDK package uses a `link:`, `file:` or `workspace:` folder specifier, fill missing non-overridden SDK catalog entries with sibling packages beside that folder using the same protocol.
 
 ## Verify
 
@@ -46,5 +47,6 @@ Rebuild the generated inputs, then verify the installed files.
 - Create a standalone production, a workspace root and a member. Check each tree's links and heading anchors with an independent port of a Markdown host's checker. Never reuse the generator's path logic.
 - Resolve every cited SDK name against the public declarations.
 - Install twice and require identical files. Then reinstall over each kind of user change.
+- Shipped example suites check only opening-pose staging and initial scheduling; report example motion past the opening pose as unverified until a full-horizon check runs.
 
 The [CI host job](../../../../../.github/workflows/e2e.yml) never installs the workspace layout, so report its installation as unverified.

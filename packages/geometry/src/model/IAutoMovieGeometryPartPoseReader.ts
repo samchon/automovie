@@ -1,0 +1,83 @@
+import type {
+  IAutoMovieCompilerFinding,
+  IAutoMovieModelReader,
+  IAutoMoviePartPose,
+  IAutoMoviePhysicalShape,
+  IAutoMovieResult,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+/**
+ * Prepared pure-geometry pose and inertia reader over one compiled part-model.
+ *
+ * Evaluates requested public ports and controls at supplied coordinates without
+ * rebuilding the hierarchy or visiting unrelated kinematic branches.
+ */
+export interface IAutoMovieGeometryPartPoseReader {
+  /**
+   * Evaluate requested public ports and controls at the supplied absolute control values.
+   *
+   * Rejects unknown, unrequested, non-writable or conflicting control writes, and reports
+   * range findings while returning the evaluated pose.
+   *
+   * @param from The values from which the model moves here. A latch that is shut at both
+   *   keeps its coordinate where it is there, and another value is told. Absent, the pose
+   *   stands alone and every latch holds what it finds.
+   */
+  pose(
+    values: Readonly<Record<string, number>>,
+    from?: Readonly<Record<string, number>>,
+  ): IAutoMovieResult<
+    IAutoMoviePartPose,
+    IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>,
+    IAutoMoviePartPose | null
+  >;
+
+  /**
+   * Evaluate the model-space transform of one internal link at the supplied control values.
+   *
+   * Returns `null` when `link` is unknown.
+   */
+  linkFrame(
+    link: string,
+    values: Readonly<Record<string, number>>,
+  ): IAutoMovieTransform | null;
+
+  /**
+   * Evaluate all physical collision shapes transformed to the supplied control values.
+   */
+  solids(
+    values: Readonly<Record<string, number>>,
+  ): IAutoMovieResult<
+    readonly IAutoMoviePhysicalShape[],
+    IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>,
+    readonly IAutoMoviePhysicalShape[] | null
+  >;
+
+  /**
+   * Compute total mass, center of mass and rotational inertia about the axis of one
+   * named public joint control, summing the driven link and its moving descendants once.
+   */
+  driveInertia(
+    control: string,
+  ): IAutoMovieResult<
+    IAutoMovieGeometryPartPoseReader.IDriveLoad,
+    IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>,
+    null
+  >;
+}
+
+export namespace IAutoMovieGeometryPartPoseReader {
+  /** Aggregated inertial load carried by one joint drive at rest. */
+  export interface IDriveLoad {
+    /** Total carried mass in kilograms. */
+    readonly mass: number;
+
+    /** Combined center of mass of the driven subtree in model rest coordinates. */
+    readonly centerOfMass: IAutoMovieVector3;
+
+    /** Moment of inertia in kg*m^2 about the drive axis (hinge) or mass in kg (slide). */
+    readonly axisInertia: number;
+  }
+}

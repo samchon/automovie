@@ -8,7 +8,9 @@ One course declares the still, the optional step, the sinking, the push, the fli
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`still`, `sinks`, `pushes`, `low` (crouch hips/chest), and `absorbed` (landing hips/chest) are required authored inputs of `IJump` (`AutoMovieMotionJump.ts:24-44,62-84`); the builder shapes no crouch or landing counterbalance from a dip scalar.
+`still`, `sinks`, `pushes`, `low` (crouch hips/chest), and `absorbed` (landing hips/chest) are required authored inputs of `IJump`; the builder shapes no crouch or landing counterbalance from a dip scalar.
+
+`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
 
 - satisfied: true
 

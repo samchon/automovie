@@ -10,12 +10,15 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieDeliveryCrop,
   IAutoMovieExportError,
+  IAutoMovieExportObservation,
+  IAutoMovieExportOptions,
   IAutoMovieExportOutcome,
   IAutoMovieExportReport,
   IAutoMovieExportRequest,
   IAutoMovieExportResource,
   IAutoMovieExportSource,
-  IAutoMovieFilmDeliveryPlan,
+  IAutoMovieFilmDeliveryCapture,
+  IAutoMovieFilmDeliveryGeneration,
   IAutoMovieFilmEntryKey,
   IAutoMovieFilmEntrySelection,
   IAutoMovieFilmFrameClock,
@@ -23,6 +26,7 @@ import type {
   IAutoMovieFilmShotKey,
   IAutoMovieFilmView,
   IAutoMovieInspectionCamera,
+  IAutoMovieLoudnessMeter,
   IAutoMovieMixFilmSound,
   IAutoMovieMotionInterval,
   IAutoMovieMotionTake,
@@ -41,6 +45,7 @@ import type {
   IAutoMovieShot,
   IAutoMovieShotLightingInput,
   IAutoMovieShotReader,
+  IAutoMovieSoundLayout,
   IAutoMovieStagedEvent,
   IAutoMovieStagedGroup,
   IAutoMovieStagedMotion,
@@ -172,6 +177,21 @@ export interface IAutoMovieCompilerFilm {
   ): IAutoMovieMixFilmSound.IEventPreparation;
 
   /**
+   * Create a loudness meter for a stream of interleaved samples at any rate, from
+   * the loudspeakers that play its channels or from their number alone.
+   */
+  createLoudnessMeter(
+    channels: number | readonly IAutoMovieSoundLayout.ISpeaker[],
+    sampleRate: number,
+  ): IAutoMovieLoudnessMeter;
+
+  /**
+   * How far the sound of a spoken line may lie from its picture, with the sign of
+   * `lagMilliseconds` of `IAutoMovieMeasureLipSyncLag`.
+   */
+  readonly lipSyncLimits: IAutoMovieCompilerFilm.ILipSyncLimits;
+
+  /**
    * Advance the transport. Commit only after placement succeeds.
    *
    * Hold the last placement when the preceding grid sample would move
@@ -245,15 +265,19 @@ export interface IAutoMovieCompilerFilm {
   ): IAutoMovieResult<IAutoMovieMotionTake, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 
   /**
-   * Bind destination channels before exchange writes bytes, and measure every loss on the
-   * numbers that a reader of the file decodes, which have 32 bits.
+   * Observe the animated channels of a generation, and let a writer pack each for its file.
+   *
+   * A channel that has no destination, no readable value or no form in the file is left
+   * out and told in the warnings. It fails where the request does not fit the generation
+   * or ends the capture.
    */
-  planDelivery(
-    request: IAutoMovieFilmDeliveryPlan.IRequest,
+  captureDelivery(
+    request: IAutoMovieFilmDeliveryGeneration,
+    writer: IAutoMovieFilmDeliveryCapture.IWriter,
   ): IAutoMovieResult<
-    IAutoMovieFilmDeliveryPlan,
+    IAutoMovieFilmDeliveryCapture,
     IAutoMovieCompilerLocated<IAutoMovieExportError>,
-    readonly IAutoMovieExportOutcome[] | null
+    null
   >;
 
   /** Admit export request parameters, captured basis/units/revision/budget, loss grants and error budgets. */
@@ -264,6 +288,41 @@ export interface IAutoMovieCompilerFilm {
     IAutoMovieExportError,
     IAutoMovieExportReport
   >;
+
+  /**
+   * Reduce sampled surface vertex streams to key moments within `tolerance` metres.
+   *
+   * Returns sorted kept moment indices and measured position and normal observations.
+   */
+  simplifySurfaceMotion(
+    moments: readonly IAutoMovieCompilerFilm.ISurfaceMoment[],
+    tolerance: number,
+  ): IAutoMovieCompilerFilm.ISurfaceMotion;
+
+  /**
+   * Coarsest binary32-exact switch second in `(after, until]` relative to every
+   * clip start in `starts`, or `null` when none exists.
+   */
+  placeSurfaceSwitch(
+    after: number,
+    until: number,
+    starts: readonly number[],
+  ): number | null;
+
+  /** Prolong an export clip evaluator past its end with a held final value and zero derivative. */
+  holdDeliveryClip(
+    clip: IAutoMovieExportSource.IClip,
+    duration: number,
+  ): IAutoMovieExportSource.IClip;
+
+  /**
+   * Apportion `surfaceTolerance` into per-channel animation budgets from lever arms
+   * without overriding explicit unit budgets.
+   */
+  shareSurfaceTolerance(
+    options: Pick<IAutoMovieExportOptions, "budgets" | "surfaceTolerance">,
+    levers: IAutoMovieCompilerFilm.IDeliveryLevers,
+  ): readonly IAutoMovieExportOptions.IBudget[];
 }
 
 export declare namespace IAutoMovieCompilerFilm {
@@ -306,6 +365,22 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly duration: number;
     /** Minimum duration in seconds for reporting this pose. */
     readonly limit: number;
+  }
+
+  /** The accepted offsets of a spoken line from its picture. */
+  export interface ILipSyncLimits {
+    /**
+     * Milliseconds of a sound that comes before its picture.
+     *
+     * @maximum 0
+     */
+    readonly leadMilliseconds: number;
+    /**
+     * Milliseconds of a sound that comes after its picture.
+     *
+     * @minimum 0
+     */
+    readonly lagMilliseconds: number;
   }
 
   /** A validated delivery window in normalized top-left coordinates. */
@@ -360,6 +435,8 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly next: IAutoMovieCompilerFilm.ITransport;
     /** Actual placement time after grid selection or the exact closing limit. */
     readonly second: number;
+    /** Whether a looping clock wrapped past its interval end during this step. */
+    readonly wrapped: boolean;
     /**
      * Omission selects the ordinary sample at this instant.
      *
@@ -651,5 +728,41 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly resources: readonly IAutoMovieExportResource[];
     readonly outcomes: readonly IAutoMovieExportOutcome[];
     readonly localTracks?: boolean;
+  }
+
+  /** One sampled surface vertex and optional normal stream at a local clip second. */
+  export interface ISurfaceMoment {
+    /** Sample instant in clip seconds. */
+    readonly time: number;
+
+    /** Vertex XYZ positions in metres. */
+    readonly positions: ArrayLike<number>;
+
+    /** Unit vertex XYZ normals, or `null` when absent. */
+    readonly normals: ArrayLike<number> | null;
+  }
+
+  /** Kept key indices and measured residuals from surface motion key reduction. */
+  export interface ISurfaceMotion {
+    /** Sorted zero-based indices into the input moments. */
+    readonly kept: readonly number[];
+
+    /** Measured position and normal deviations across omitted moments. */
+    readonly evidence: readonly IAutoMovieExportObservation[];
+  }
+
+  /** Maximum surface displacement per unit channel change, metres per channel unit. */
+  export interface IDeliveryLevers {
+    /** Metres per metre of translation. */
+    readonly translation: number;
+
+    /** Metres per radian of rotation. */
+    readonly rotation: number;
+
+    /** Metres per unit of scale. */
+    readonly scale: number;
+
+    /** Metres per unit of morph weight. */
+    readonly weights: number;
   }
 }

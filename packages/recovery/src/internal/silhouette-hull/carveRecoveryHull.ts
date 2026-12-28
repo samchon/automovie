@@ -1,13 +1,18 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMeshBuildingOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryHull,
   IAutoMovieRecoveryHullInput,
   IAutoMovieRecoveryHullView,
   IAutoMovieRecoveryOptions,
   IAutoMovieRecoveryResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
@@ -15,7 +20,6 @@ import { completeRecovery } from "../operation-results/completeRecovery";
 import { recoveryAdmissionFinding } from "../operation-results/recoveryAdmissionFinding";
 import { terminateRecovery } from "../operation-results/terminateRecovery";
 import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
-import { cutRecoveryCell } from "./cutRecoveryCell";
 import { readRecoveryCoverage } from "./readRecoveryCoverage";
 
 /**
@@ -274,13 +278,16 @@ export function carveRecoveryHull(
           { length: 8 },
           (_, bit) => (mask & (1 << bit)) !== 0,
         );
-        cutRecoveryCell(inside, (a, b, c): void => {
-          triangles.push([
-            vertex(i, j, k, a),
-            vertex(i, j, k, b),
-            vertex(i, j, k, c),
-          ]);
-        });
+        AutoMovieGeometryMeshBuildingOperations.cutTetrahedralCell(
+          inside,
+          (a, b, c): void => {
+            triangles.push([
+              vertex(i, j, k, a),
+              vertex(i, j, k, b),
+              vertex(i, j, k, c),
+            ]);
+          },
+        );
       }
   }
   if (triangles.length === 0)

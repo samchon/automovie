@@ -33,6 +33,7 @@ export function coordinateTracks(
   function expand(
     node: IAutoMovieStagingStatement,
     index: number,
+    list: "statements" | "before" | "after" = "statements",
   ): IAutoMovieStagingStatement {
     if (
       node.type !== "group" &&
@@ -40,7 +41,7 @@ export function coordinateTracks(
       node.type !== "choice"
     )
       return node;
-    path.push("statements", index);
+    path.push(list, index);
     let result: IAutoMovieStagingStatement = node;
     if (node.type === "group") {
       const inside: IAutoMovieStagingGroup = visit(node);
@@ -61,7 +62,7 @@ export function coordinateTracks(
           one: IAutoMovieStagingCycle["members"][number],
           i: number,
         ): IAutoMovieStagingCycle["members"][number] =>
-          nested(one, "members", i),
+          member(one, i),
       );
       if (members !== node.members) result = { ...node, members };
     } else {
@@ -71,7 +72,7 @@ export function coordinateTracks(
           one: IAutoMovieStagingChoice["groups"][number],
           i: number,
         ): IAutoMovieStagingChoice["groups"][number] =>
-          nested(one, "groups", i),
+          taken(one, i),
       );
       if (groups !== node.groups) result = { ...node, groups };
     }
@@ -79,13 +80,33 @@ export function coordinateTracks(
     return result;
   }
 
-  function nested<T extends { readonly statements: readonly IAutoMovieStagingStatement[] }>(
-    one: T,
-    field: string,
+  function taken(
+    one: IAutoMovieStagingChoice["groups"][number],
     index: number,
-  ): T {
-    path.push(field, index);
-    const bound: T = visit(one);
+  ): IAutoMovieStagingChoice["groups"][number] {
+    path.push("groups", index);
+    const bound: IAutoMovieStagingChoice["groups"][number] = visit(one);
+    path.length -= 2;
+    return bound;
+  }
+
+  /** Bind what repeats in a member of a cycle, and what it states beside its passes. */
+  function member(
+    one: IAutoMovieStagingCycle.IMember,
+    index: number,
+  ): IAutoMovieStagingCycle.IMember {
+    path.push("members", index);
+    let bound: IAutoMovieStagingCycle.IMember = visit(one);
+    for (const field of ["before", "after"] as const) {
+      const listed: readonly IAutoMovieStagingStatement[] | undefined = one[field];
+      if (listed === undefined) continue;
+      const inside: readonly IAutoMovieStagingStatement[] = mapChanged(
+        listed,
+        (node: IAutoMovieStagingStatement, place: number): IAutoMovieStagingStatement =>
+          expand(node, place, field),
+      );
+      if (inside !== listed) bound = { ...bound, [field]: inside };
+    }
     path.length -= 2;
     return bound;
   }

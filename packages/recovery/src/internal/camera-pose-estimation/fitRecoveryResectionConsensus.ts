@@ -1,8 +1,11 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
-  AutoMovieRecoveryBudgetCallback,
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
+  AutoMovieRecoveryBudgetCallback,
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryCameraMapPolicy,
   IAutoMovieRecoveryError,
@@ -12,8 +15,7 @@ import type {
   IAutoMovieRecoveryResectionRefinement,
   IAutoMovieRecoveryResectionScore,
   IAutoMovieRecoveryResectionTrace,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import {
   requiredRecoveryCameraTrials,

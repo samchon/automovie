@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertJoined } from "../../../internal/test/staging/assertJoined";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
@@ -29,9 +30,10 @@ describe("Standing, stepping into stance, single step, and foot tap of a person"
       })),
     }));
     assertNear(played.second("first/end"), 0.8, "instant lasts ends first still");
-    for (const second of [0.4, 0.8, 1.6]) {
-      assertNear(distanceOf(played.frame("a", "leftSole", second).position, played.frame("a", "leftSole", 0).position), 0, `left sole stays at ${second}`, 0.005);
+    for (const second of [0.4, 0.8, 1.6, 2]) for (const foot of ["leftSole", "rightSole"]) for (const side of ["left", "right"] as const) {
+      assertNear(distanceOf(played.frame("a", foot, second, side).position, played.frame("a", foot, 0).position), 0, `${foot} stays at ${second} from the ${side}`);
     }
+    assertJoined(played, "a", [null], ["first/end"]);
   });
 
   test("a stance is taken foot by foot, with the hips lowered over it", (): void => {
@@ -42,13 +44,13 @@ describe("Standing, stepping into stance, single step, and foot tap of a person"
       statements: [
         AutoMovieMotionStance.still({ id: "before", from: STAGE_START, body: "a", lasts: startsAt }),
         AutoMovieMotionStance.into({
-          id: "stance", from: startsAt, stood: startsAt, body: "a",
+          id: "stance", from: startsAt, stood: startsAt, body: "a", still: 0.3,
           first: "left", left: { x: 0.1, z: 0.2 }, right: { x: -0.1, z: -0.15 },
           hips: { y: -0.05 }, chest: { z: 0.05 },
         }),
       ],
     });
-    const order = ["still", "loads", "lift0", "set0", "lift1", "stance", "end"] as const;
+    const order = ["still", "loads", "lift0", "set0", "loads1", "lift1", "set1", "stance", "end"] as const;
     for (let i = 1; i < order.length; i++) {
       assert.ok(played.second(`stance/${order[i]}`) >= played.second(`stance/${order[i - 1]}`), `${order[i]} follows ${order[i - 1]}`);
     }
@@ -82,20 +84,29 @@ describe("Standing, stepping into stance, single step, and foot tap of a person"
     const toes = playActs({
       bodies: [body],
       statements: [AutoMovieMotionStance.tap({
-        id: "toes", from: STAGE_START, body: "a", side: "right", with: "toes", count: 2, cycle: 0.4, lifts: 0.045,
+        id: "toes", from: STAGE_START, body: "a", side: "right", with: "toes", count: 2, cycle: 0.4, still: 0.3, loads: 0.3, settles: 0.5, lifts: 0.045,
       })],
     });
     const sole = playActs({
       bodies: [body],
       statements: [AutoMovieMotionStance.tap({
-        id: "sole", from: STAGE_START, body: "a", side: "right", with: "sole", count: 2, cycle: 0.4, rests: 0.15, lifts: 0.15,
+        id: "sole", from: STAGE_START, body: "a", side: "right", with: "sole", count: 2, cycle: 0.4, rests: 0.15, still: 0.3, loads: 0.3, settles: 0.5, lifts: 0.15,
       })],
     });
     assert.ok(toes.second("toes/up0") < toes.second("toes/tap0") && toes.second("toes/tap0") < toes.second("toes/up1") && toes.second("toes/up1") < toes.second("toes/tap1"), "toes tap order");
     assert.ok(sole.second("sole/up0") < sole.second("sole/tap0") && sole.second("sole/tap0") < sole.second("sole/rested0") && sole.second("sole/rested0") < sole.second("sole/up1"), "sole tap order with rests");
     assertNear(toes.frame("a", "rightHeel", toes.second("toes/up0")).position.y, toes.frame("a", "rightHeel", 0).position.y, "toes keeps heel down", 0.01);
     assert.ok(sole.frame("a", "rightSole", sole.second("sole/up0")).position.y > 0.06, "sole lifts whole foot");
-    const join: number = sole.second("sole/tap0");
-    assertNear(distanceOf(sole.frame("a", null, join, "left").position, sole.frame("a", null, join).position), 0, "tap join continuity", 0.005);
+    for (const [id, played, by] of [["toes", toes, "Toe"], ["sole", sole, "whole foot"]] as const) {
+      const [rest, side] = [played.frame("a", "rightToePads", 0).position, played.frame("a", "leftSole", 0).position];
+      for (const beat of [0, 1]) {
+        const [up, tap] = [played.second(`${id}/up${beat}`), played.second(`${id}/tap${beat}`)];
+        assert.ok(played.frame("a", "rightToePads", up).position.y > rest.y + 0.02, `${by}: the pads are up at beat ${beat}`);
+        assertNear(played.frame("a", "rightToePads", tap).position.y, rest.y, `${by}: the pads are down at beat ${beat}`, 0.01);
+        for (const second of [up, tap]) assertNear(distanceOf(played.frame("a", "leftSole", second).position, side), 0, `${by}: the other foot stays at ${second}`);
+      }
+      assertJoined(played, "a", [null, "rightToePads"], ["still", "over", "up0", "tap0", "up1", "tap1", "home"].map((name) => `${id}/${name}`));
+      assertNear(distanceOf(played.frame("a", "rightToePads", played.second(`${id}/end`)).position, rest), 0, `${by}: the foot is home`);
+    }
   });
 });

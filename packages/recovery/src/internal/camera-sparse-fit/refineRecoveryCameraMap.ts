@@ -1,8 +1,11 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   AutoMovieRecoveryBudgetCallback,
   AutoMovieRecoveryMapCameraFreedom,
-  AutoMovieVector2Tuple,
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryCameraMapPolicy,
   IAutoMovieRecoveryError,
@@ -14,8 +17,7 @@ import type {
   IAutoMovieRecoveryMapProjection,
   IAutoMovieRecoveryMapState,
   IAutoMovieRecoveryScenePointEvaluation,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import type { IRecoveryMapCameraBlock } from "../camera-calibration/IRecoveryMapCameraBlock";
 import { differentiateRecoveryMapCameras } from "../camera-calibration/differentiateRecoveryMapCameras";
@@ -30,7 +32,6 @@ import type { IRecoveryLimitedOutcome } from "../least-squares/IRecoveryLimitedO
 import type { IRecoveryLimitedProblem } from "../least-squares/IRecoveryLimitedProblem";
 import { RECOVERY_LEAST_SQUARES_RULES } from "../least-squares/RECOVERY_LEAST_SQUARES_RULES";
 import { centerRecoveryBarrier } from "../least-squares/centerRecoveryBarrier";
-import { log1pRecovery } from "../least-squares/log1pRecovery";
 import { measureRecoverySoftLoss } from "../least-squares/measureRecoverySoftLoss";
 import { refineRecoveryWithinLimits } from "../least-squares/refineRecoveryWithinLimits";
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
@@ -186,7 +187,7 @@ export function refineRecoveryCameraMap(
         if (norm >= limitPx) return null;
         const soft = measureRecoverySoftLoss(norm, lossScalePx);
         const ratio: number = norm / limitPx;
-        cost += soft.cost - weight * log1pRecovery(-ratio * ratio);
+        cost += soft.cost - weight * AutoMovieGeometryMath.log1p(-ratio * ratio);
         objective += soft.cost;
         squared += norm * norm;
         if (norm > worst) worst = norm;

@@ -2,7 +2,13 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
+
+import {
+  type IDeclareSwingPartParams,
+  declareSwingPart,
+} from "../../../internal/architecture-parts/declareSwingPart";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { SWING_UNITS } from "../../../internal/mounted-fixtures/SWING_UNITS";
@@ -107,4 +113,18 @@ export namespace AutoMovieArchetypeSwing {
     chainDiameter: 0.02,
     gripLength: 0.2,
   } as const;
+
+  /** Parameters for declaring a playground swing as a reusable part. */
+  export type IPartParams = IDeclareSwingPartParams;
+
+  /**
+   * Declare a playground swing on two chains as a composable part with `swing`
+   * hinge, `seat` and `leftChain`/`rightChain` holds. Pass `detail: "high"` on
+   * `AutoMovieArchetypePart.use(...)` for a slatted seat and beaded crossbeam.
+   */
+  export function part(
+    params: IPartParams = {},
+  ): IAutoMoviePartAssembly {
+    return declareSwingPart(params);
+  }
 }

@@ -1,6 +1,7 @@
 import type {
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
+  IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -68,9 +69,6 @@ export function advanceSweep(
     chains.set(joint.id, moves ? [...above, joint] : above);
     if (moves) moving.add(joint.id);
   }
-  const sites: Map<string, number> = new Map(
-    record.model.affordances.map(({ id }, i) => [id, i]),
-  );
   const waiting = pairs.map((pair) => ({ pair, phase: 0, over: false }));
   let last: IScene | null = null;
   let best = null as ISweepMeeting | null;
@@ -123,9 +121,14 @@ export function advanceSweep(
 
   /** The piece that begins at or before a phase, and the last one at the end of the way. */
   function piece(phase: number): number {
-    let k: number = 0;
-    while (k < moments.length - 2 && moments[k + 1]!.phase <= phase) ++k;
-    return k;
+    let lo: number = 0;
+    let hi: number = moments.length - 2;
+    while (lo < hi) {
+      const mid: number = (lo + hi + 1) >>> 1;
+      if (moments[mid]!.phase <= phase) lo = mid;
+      else hi = mid - 1;
+    }
+    return lo;
   }
 
   function advance(
@@ -177,28 +180,39 @@ export function advanceSweep(
     )!;
     const a: ISweepMoment = moments[k]!;
     const b: ISweepMoment = moments[k + 1]!;
-    const rate = (id: string, i: number): number => (b.state[id]![i]! -
-      a.state[id]![i]!) /
-      (b.phase -
-      a.phase);
-    const turning: boolean[] = chain.map(({ id, axes }) =>
-      axes.some(({ unit }, i) => unit === "deg" && rate(id, i) !== 0),
-    );
+    const invSpan: number = 1 / (b.phase - a.phase);
+    const rate = (id: string, i: number): number =>
+      (b.state[id]![i]! - a.state[id]![i]!) * invSpan;
+    const turningAbove: boolean[] = new Array<boolean>(chain.length);
+    let anyAboveTurns: boolean = false;
+    for (let j: number = 0; j < chain.length; ++j) {
+      turningAbove[j] = anyAboveTurns;
+      if (!anyAboveTurns) {
+        const { id, axes } = chain[j]!;
+        for (let i: number = 0; i < axes.length; ++i) {
+          if (axes[i]!.unit === "deg" && rate(id, i) !== 0) {
+            anyAboveTurns = true;
+            break;
+          }
+        }
+      }
+    }
     let speed: number = 0;
     // How far the joints further out can carry a point from where it is now.
     let drift: number = 0;
     for (let j: number = chain.length - 1; j >= 0; --j) {
       const { id, axes } = chain[j]!;
-      const at: number | undefined = sites.get(id);
-      if (at === undefined)
-        throw new RangeError(`Missing posed joint frame of ${id}`);
-      const { frame } = posed.site ? posed.site(at) : posed.affordances[at]!;
+      const frame: IAutoMovieTransform = posed.joint(id);
       let slide: number = 0;
       let turn: number = 0;
       let way: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+      let allMetres: boolean = true;
       for (const [i, { unit, direction }] of axes.entries()) {
-        if (unit === "deg") turn += Math.abs(rate(id, i)) * (Math.PI / 180);
-        else {
+        if (unit === "deg") {
+          allMetres = false;
+          turn += Math.abs(rate(id, i)) * (Math.PI / 180);
+        } else {
+          if (unit !== "m") allMetres = false;
           slide += Math.abs(rate(id, i)) * length(direction);
           way = add(way, scale(direction, rate(id, i)));
         }
@@ -208,8 +222,7 @@ export function advanceSweep(
         ? 0
         : drift + slide * left + farthestFrom(solid, frame.translation);
       // A slide keeps its direction where nothing that carries it turns.
-      const straight: boolean = axes.every(({ unit }) => unit === "m") &&
-        !turning.slice(0, j).some(Boolean);
+      const straight: boolean = allMetres && !turningAbove[j];
       speed +=
         turn * reach + (straight ? Math.abs(dot(rotateVector(frame.rotation, way), towards)) : slide);
       drift += (slide + turn * reach) * left;

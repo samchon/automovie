@@ -24,13 +24,11 @@ interface IInput {
   readonly ridge?: IHumanLimbForm.IShoulder;
   readonly hands: readonly (ISide & { readonly fingers: IAutoMovieHumanFingerGirths })[];
   readonly separateArm: boolean;
-  readonly shoulders: boolean;
 }
 
 interface IArms {
   readonly hands: readonly ReturnType<Drawing["hand"]>[];
   readonly armNotes: readonly (readonly IAutoMovieConstructionDiagnostic[])[];
-  readonly shoulders: readonly ReturnType<Drawing["shoulder"]>[];
 }
 
 /**
@@ -38,7 +36,7 @@ interface IArms {
  * The caller reads its own findings on each side, even where two hands share one arm.
  */
 export function drawHumanArms(
-  { body, ridge, hands, separateArm, shoulders }: IInput,
+  { body, ridge, hands, separateArm }: IInput,
 ): IArms {
   const draw = prepareHumanBodyDrawing.upper(body);
   const upper = separateArm ? hands : hands.slice(0, 1);
@@ -48,7 +46,6 @@ export function drawHumanArms(
   );
   return {
     armNotes,
-    shoulders: shoulders ? arms.map(draw.shoulder) : [],
     hands: hands.map(({ own, drawing, fingers }, i) =>
       draw.hand(arms[separateArm ? i : 0]!, own, fingers, drawing),
     ),
@@ -94,7 +91,7 @@ export namespace drawHumanArms {
       handCircumference, thumbBreadth,
     } = body;
     return {
-      hands, separateArm: separate.arm, shoulders: body.acrossBackShoulderWidth !== undefined,
+      hands, separateArm: separate.arm,
       ...(ridge && { ridge }),
       // A supplied station can name any tape. A reference arm reads just its own tapes and the base of the neck.
       body: hands.some(({ drawing }) => drawing) ? body : {

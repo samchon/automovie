@@ -12,7 +12,11 @@ import { easedProduct } from "./easedProduct";
  * @param product 0 to 3. At 3 the first bend is the answer, the last share that has
  *   it.
  */
-export function easedShare(step: IEasedStep, product: number): number {
+export function easedShare(
+  step: IEasedStep,
+  product: number,
+  shareTolerance?: number,
+): number {
   const [first, second]: readonly [number, number] = step.bends;
   if (product <= 0) return 1;
   if (product >= 3) return first;
@@ -41,15 +45,19 @@ export function easedShare(step: IEasedStep, product: number): number {
 
   // Keep the lower side of the decreasing product on the actual step evaluation.
   if (share > lowerBound && easedProduct(step, share) < product) {
+    const stop: number =
+      shareTolerance !== undefined && shareTolerance > 0
+        ? shareTolerance
+        : ROOT_CLOSENESS;
     let high: number = share;
-    let delta: number = Math.max(Number.MIN_VALUE, Math.abs(share) * Number.EPSILON);
+    let delta: number = Math.max(Number.MIN_VALUE, share * Number.EPSILON);
     let low: number = Math.max(lowerBound, high - delta);
     while (low > lowerBound && easedProduct(step, low) < product) {
       high = low;
       delta *= 2;
       low = Math.max(lowerBound, high - delta);
     }
-    while (high - low > ROOT_CLOSENESS) {
+    while (high - low > stop) {
       const middle: number = (low + high) / 2;
       if (middle === low || middle === high) break;
       if (easedProduct(step, middle) >= product) low = middle;
@@ -60,46 +68,42 @@ export function easedShare(step: IEasedStep, product: number): number {
   return share;
 }
 
-/** Solve `v²(3 - c v) = r` on `[sqrt(r/3), min(limit, 2/c)]` by safeguarded Newton. */
+/**
+ * Direct root of `v²(3 - c v) = r` on `0 <= v <= min(limit, 2 / c)`.
+ *
+ * Scaling `w = c v` reduces the equation to `w²(3 - w) = p` on `[0, 2]` with `p = c² r`.
+ * Two matched asymptotic seeds around `p = 0` and `p = 4` start within `0.075` everywhere,
+ * so two fixed Halley steps and one Newton polish reach full float64 precision without
+ * loops or transcendentals.
+ */
 function solveCubicBranch(c: number, r: number, limit: number): number {
   if (r <= 0) return 0;
-  let low: number = Math.sqrt(r / 3);
-  let high: number = Math.min(limit, 2 / c);
-  if (low >= high || high * high * (3 - c * high) <= r) return high;
-  const inflection: number = 1 / c;
-  if (low < inflection && inflection < high) {
-    const atInflection: number = inflection * inflection * (3 - c * inflection) - r;
-    if (atInflection === 0) return inflection;
-    if (atInflection > 0) high = inflection;
-    else low = inflection;
+  const ceiling: number = Math.min(limit, 2 / c);
+  const p: number = c * c * r;
+  if (p >= 4) return ceiling;
+  let w: number;
+  if (p <= 2) {
+    const s: number = Math.sqrt(p / 3);
+    w = s / (1 - s / 6);
+  } else {
+    const s: number = Math.sqrt((4 - p) / 3);
+    w = 2 - s * (1 + s / 6);
   }
-  let v: number = low;
-  for (let iteration: number = 0; iteration < MAX_ITERATIONS; ++iteration) {
-    const value: number = v * v * (3 - c * v) - r;
-    if (value === 0) break;
-    if (value < 0) low = v;
-    else high = v;
-    if (high - low <= CUBIC_TOLERANCE * high) break;
-    const slope: number = 3 * v * (2 - c * v);
-    const delta: number = slope > 0 ? value / slope : Infinity;
-    const next: number = v - delta;
-    if (Math.abs(delta) <= CUBIC_TOLERANCE * Math.max(v, CUBIC_TOLERANCE)) {
-      if (next > low && next < high) v = next;
-      break;
-    }
-    if (next > low && next < high) v = next;
-    else if (next >= high && v !== high) v = high;
-    else {
-      const middle: number = (low + high) / 2;
-      if (middle === low || middle === high) break;
-      v = middle;
+  // Two cubic-convergence Halley steps.
+  for (let step: number = 0; step < 2; ++step) {
+    const f: number = w * w * (3 - w) - p;
+    const fp: number = 3 * w * (2 - w);
+    const denom: number = 2 * fp * fp - f * 6 * (1 - w);
+    if (denom > 0) {
+      const next: number = w - (2 * f * fp) / denom;
+      if (next > 0 && next < 2) w = next;
     }
   }
-  return v;
+  const f: number = w * w * (3 - w) - p;
+  const fp: number = 3 * w * (2 - w);
+  if (fp > 0) {
+    const next: number = w - f / fp;
+    if (next > 0 && next < 2) w = next;
+  }
+  return Math.min(ceiling, w / c);
 }
-
-/** Relative convergence tolerance for the cubic branch root. */
-const CUBIC_TOLERANCE: number = 1e-15;
-
-/** Iteration cap for the safeguarded cubic Newton solve. */
-const MAX_ITERATIONS: number = 64;

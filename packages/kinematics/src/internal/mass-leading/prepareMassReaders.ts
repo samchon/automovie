@@ -8,8 +8,8 @@ import type {
 import { readPose } from "../frame-moving/readPose";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IMassReader } from "./IMassReader";
-import type { IMassState } from "./IMassState";
-import { massAt } from "./massAt";
+import { joinMasses } from "./joinMasses";
+import { sweepMasses } from "./sweepMasses";
 
 /**
  * Prepare to read any bodies and their common mass from one movement.
@@ -39,15 +39,20 @@ export function prepareMassReaders(
         side,
       });
       if (!pose.success) return pose;
-      const mass: IAutoMovieStagingResult<IMassState> = massAt(
+      const own: readonly IAutoMovieResolvedPose.IBody[] = bodies.map(
+        (body) => pose.value.bodies.find((one) => one.body === body)!,
+      );
+      const masses: ReturnType<typeof sweepMasses> = sweepMasses(
         passes,
         staging,
-        pose.value,
-        bodies,
+        own,
       );
-      return mass.success
-        ? { success: true, value: { pose: pose.value, mass: mass.value } }
-        : mass;
+      return masses.success
+        ? {
+            success: true,
+            value: { pose: pose.value, masses: masses.value, mass: joinMasses(masses.value, own) },
+          }
+        : masses;
     };
     return (second, side) => {
       const key = Object.is(second, -0) ? "-0" : second;

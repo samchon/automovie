@@ -1,5 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import { larger } from "../authored-measures/larger";
+import { smaller } from "../authored-measures/smaller";
 import { sum } from "../authored-measures/sum";
 import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
@@ -79,11 +81,11 @@ export function declareCarSteeringFittings(
     fits: [
       {
         parts: ["steering-hub", "steering-spoke", "steering-column"],
-        depth: Math.max(0.5 * (horn.back + horn.face), horn.back),
+        depth: larger(0.5 * (horn.back + horn.face), horn.back),
       },
       {
         parts: ["column-shroud", "steering-column", "turn-stalk"],
-        depth: 0.5 * Math.min(shroud.width, shroud.depth),
+        depth: smaller(0.5 * shroud.width, 0.5 * shroud.depth),
       },
     ],
     connections: [],

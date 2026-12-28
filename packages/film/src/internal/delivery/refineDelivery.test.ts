@@ -13,6 +13,7 @@ function track(end: number): IDeliveryTrack {
       times: [0, 1],
     },
     metric: "weight",
+    measure: "component",
     tolerance: 0.07,
     width: 1,
     keys: new Map([[0, [0]], [1, [end]]]),

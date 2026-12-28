@@ -54,3 +54,23 @@ test("selects each object once by its subject and everything beneath a group", (
   );
   assert.equal(describeFindingSubjects(finding(["rope"], [{ path: "rope", part: { name: "matrix" } }])), "rope [matrix]");
 });
+
+test("indexes drawn prefixes once across many undrawn findings", (): void => {
+  const drawn: string[] = Array.from({ length: 200 }, (_, i): string => `scene/group${i}/mesh`);
+  const missing: string[] = Array.from({ length: 100 }, (_, i): string => `absent/item${i}`);
+  let reads: number = 0;
+  const countedDrawn = new Proxy(drawn, {
+    get(target, prop, receiver) {
+      if (typeof prop === "string" && /^\d+$/u.test(prop)) ++reads;
+      return Reflect.get(target, prop, receiver);
+    },
+  });
+  const result = selectFindingSubjects(
+    finding(["scene/group42", ...missing]),
+    countedDrawn,
+  );
+  assert.deepEqual(result.patterns, ["!scene/group42/**"]);
+  assert.equal(result.undrawn.length, 100);
+  // Each drawn path is read once to build the index, never once per undrawn subject.
+  assert.equal(reads, 200);
+});

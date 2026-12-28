@@ -34,6 +34,11 @@ describe("readQuadraticInteriorConvergence", () => {
     const close: IQuadraticProgress = { ...open, gap: 1e-5, primalResidual: 1e-5, dualResidual: 1e-5 };
     assert.equal(readQuadraticInteriorConvergence(close, false), 0);
     assert.equal(readQuadraticInteriorConvergence(close, true), 4);
+    // Clarabel 0.11.1 full threshold is 1e-8 for gap and primal/dual feasibility.
+    const clarabelFull: IQuadraticProgress = { ...open, gap: 5e-9, primalResidual: 5e-9, dualResidual: 5e-9 };
+    assert.equal(readQuadraticInteriorConvergence(clarabelFull, false), 1);
+    const aboveFull: IQuadraticProgress = { ...open, gap: 2e-8, primalResidual: 5e-9, dualResidual: 5e-9 };
+    assert.equal(readQuadraticInteriorConvergence(aboveFull, false), 0);
   });
 
   test("reports infeasibility certificates once tau has collapsed", () => {

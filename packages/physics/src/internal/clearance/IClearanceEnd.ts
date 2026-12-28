@@ -2,7 +2,7 @@ import type { AutoMoviePhysicsClearanceProof } from "../../services/AutoMoviePhy
 
 /** What was read of one pair at one place of the domain, less its gap. */
 export interface IClearanceEnd {
-  /** The excess is at least this, metres. */
+  /** The excess is at least this, metres. `-Infinity` where the reading bounds nothing. */
   readonly near: number;
   /** And at most this. */
   readonly far: number;

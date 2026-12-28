@@ -4,12 +4,10 @@ import type {
 } from "@automovie/interface";
 
 import * as AutoMovieGeometryMeshTopologyOperations from "../../operations/AutoMovieGeometryMeshTopologyOperations";
-import { MINIMUM_NORMAL_BINARY64 } from "../binary64/MINIMUM_NORMAL_BINARY64";
 import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import { decomposeFiniteBinary64 } from "../binary64/binary64Operations/decomposeFiniteBinary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
-import { binary64SumProductsSign } from "../binary64/binary64SumProductsSign";
 import { orient2d } from "../binary64/orient2d";
 import { orient3d } from "../binary64/orient3d";
 import { FWN_BETA2 } from "../fast-winding/FWN_BETA2";
@@ -27,8 +25,6 @@ const triangleIndicesOf = AutoMovieGeometryMeshTopologyOperations.triangleIndice
 
 const EXACT_TRIANGLE_LIMIT: number = 32;
 const INV_FOUR_PI: number = 1 / (4 * Math.PI);
-/** Certified Stage-A filter factor (4u = 2 * Number.EPSILON) for 2D orientation. */
-const ORIENT2D_FAST_ERR: number = 2 * Number.EPSILON;
 
 /** Classify the point without computing a winding number on the surface. */
 export function createMeshWindingQuery(
@@ -81,12 +77,27 @@ export function createMeshWindingQuery(
   // Scale-invariant exact binary64 coordinate welding + open-addressed half-edge
   // balance table to detect closed shells for O(1) AABB exterior rejection without
   // falsely collapsing sub-micrometre open meshes.
+  const vertCount: number = p.length / 3;
+  const weldedVertex: Int32Array | null =
+    mesh.indices !== null ? new Int32Array(vertCount).fill(-1) : null;
   const vertTable = createWindingVertexTable(
     initialTableNeed,
     Math.max(16, rawTriCount * 2),
   );
 
-  function exactVertexId(rawX: number, rawY: number, rawZ: number): number {
+  function exactVertexId(
+    vIndex: number,
+    rawX: number,
+    rawY: number,
+    rawZ: number,
+  ): number {
+    if (weldedVertex !== null) {
+      const cached: number = weldedVertex[vIndex]!;
+      if (cached !== -1) return cached;
+      const id: number = vertTable.intern(rawX, rawY, rawZ);
+      weldedVertex[vIndex] = id;
+      return id;
+    }
     return vertTable.intern(rawX, rawY, rawZ);
   }
 
@@ -207,9 +218,9 @@ export function createMeshWindingQuery(
     const unx: number = nx / nLen;
     const uny: number = ny / nLen;
     const unz: number = nz / nLen;
-    const pa: number = exactVertexId(ax, ay, az);
-    const pb: number = exactVertexId(bx, by, bz);
-    const pc: number = exactVertexId(cx, cy, cz);
+    const pa: number = exactVertexId(ia, ax, ay, az);
+    const pb: number = exactVertexId(ib, bx, by, bz);
+    const pc: number = exactVertexId(ic, cx, cy, cz);
     if (pa === pb || pb === pc || pc === pa) {
       hasCollapsedEdge = true;
     } else {
@@ -397,27 +408,6 @@ export function createMeshWindingQuery(
     };
   }
 
-  // Pack unique referenced vertices into a dense local buffer for the BVH.
-  const angles = !classify || !isClosed;
-  const localSlots: Int32Array = new Int32Array(angles ? 3 * keptTris : 0);
-  const slotOf: Map<number, number> = new Map();
-  for (let i: number = 0; i < localSlots.length; ++i) {
-    const v: number = keptIndices[i]!;
-    let slot: number | undefined = slotOf.get(v);
-    if (slot === undefined) {
-      slot = slotOf.size;
-      slotOf.set(v, slot);
-    }
-    localSlots[i] = slot;
-  }
-  const localCount: number = slotOf.size;
-  const localPositions: Float64Array = new Float64Array(3 * localCount);
-  for (const [v, slot] of slotOf) {
-    localPositions[3 * slot] = p[3 * v]!;
-    localPositions[3 * slot + 1] = p[3 * v + 1]!;
-    localPositions[3 * slot + 2] = p[3 * v + 2]!;
-  }
-
   const triBounds: Float64Array = new Float64Array(6 * keptTris);
   for (let t: number = 0; t < keptTris; ++t) {
     const row: number = t * STRIDE;
@@ -441,29 +431,70 @@ export function createMeshWindingQuery(
 
   const bvh = buildFastWindingBvh(keptTris, triBounds);
   const nodeBounds: Float64Array = new Float64Array(6 * bvh.nodeCount);
-  const fwn = new Float64Array(angles ? FWN_STRIDE * bvh.nodeCount : 0);
-  if (angles) {
-    const leafTri = new Float64Array(bvh.maxLeafCount * 12);
+  let fwn: Float64Array | null = null;
+  let localSlots: Int32Array | null = null;
+  let localPositions: Float64Array | null = null;
+  let directions: Float64Array | null = null;
+  let stamps: Uint32Array | null = null;
+  let queryStamp: number = 0;
+
+  function ensureFwn(): void {
+    if (fwn !== null) return;
+    const slots: Int32Array = new Int32Array(3 * keptTris);
+    const slotOf: Int32Array = new Int32Array(vertCount).fill(-1);
+    const uniqueVerts: Int32Array = new Int32Array(
+      Math.min(vertCount, 3 * keptTris),
+    );
+    let localCount: number = 0;
+    for (let i: number = 0; i < slots.length; ++i) {
+      const v: number = keptIndices[i]!;
+      let slot: number = slotOf[v]!;
+      if (slot === -1) {
+        slot = localCount++;
+        slotOf[v] = slot;
+        uniqueVerts[slot] = v;
+      }
+      slots[i] = slot;
+    }
+    const positions: Float64Array = new Float64Array(3 * localCount);
+    for (let slot: number = 0; slot < localCount; ++slot) {
+      const v: number = uniqueVerts[slot]!;
+      positions[3 * slot] = p[3 * v]!;
+      positions[3 * slot + 1] = p[3 * v + 1]!;
+      positions[3 * slot + 2] = p[3 * v + 2]!;
+    }
+    const multipoles: Float64Array = new Float64Array(FWN_STRIDE * bvh.nodeCount);
+    const leafTri: Float64Array = new Float64Array(bvh.maxLeafCount * 12);
     refitFastWindingNodes(
       bvh,
-      localSlots,
-      localPositions,
+      slots,
+      positions,
       nodeBounds,
-      fwn,
+      multipoles,
       leafTri,
     );
+    localSlots = slots;
+    localPositions = positions;
+    fwn = multipoles;
+    directions = new Float64Array(3 * localCount);
+    stamps = new Uint32Array(localCount);
+  }
+
+  if (!isClosed) {
+    // Open shells always evaluate the FWN multipole hierarchy.
+    ensureFwn();
   } else {
-    // For a closed shell, the ray and surface queries need boxes alone.
-    // Children follow their parent, and the leaves already have triangle bounds.
-    for (let i = bvh.nodeCount - 1; i >= 0; --i) {
-      const count = bvh.count[i]!;
-      const start = bvh.start[i]!;
-      const source = count ? triBounds : nodeBounds;
-      for (let a = 0; a < 3; ++a) {
-        let low = Infinity;
-        let high = -Infinity;
-        for (let j = 0; j < (count || 2); ++j) {
-          const id = count
+    // Closed shells answer interior/exterior queries with ray crossings and
+    // boxes alone; only a rare surface query on a full winding reader builds FWN.
+    for (let i: number = bvh.nodeCount - 1; i >= 0; --i) {
+      const count: number = bvh.count[i]!;
+      const start: number = bvh.start[i]!;
+      const source: Float64Array = count ? triBounds : nodeBounds;
+      for (let a: number = 0; a < 3; ++a) {
+        let low: number = Infinity;
+        let high: number = -Infinity;
+        for (let j: number = 0; j < (count || 2); ++j) {
+          const id: number = count
             ? bvh.order[start + j]!
             : j
               ? bvh.right[i]!
@@ -478,9 +509,6 @@ export function createMeshWindingQuery(
   }
 
   let stack: Int32Array = new Int32Array(64);
-  const directions: Float64Array = new Float64Array(3 * localCount);
-  const stamps: Uint32Array = new Uint32Array(localCount);
-  let queryStamp: number = 0;
 
   function ensureStack(need: number): void {
     if (need <= stack.length) return;
@@ -492,26 +520,30 @@ export function createMeshWindingQuery(
   }
 
   function unitDirection(
+    slots: Int32Array,
+    positions: Float64Array,
+    dirBuf: Float64Array,
+    stampBuf: Uint32Array,
     corner: number,
     px: number,
     py: number,
     pz: number,
   ): number {
-    const slot: number = localSlots[corner]!;
+    const slot: number = slots[corner]!;
     const offset: number = 3 * slot;
-    if (stamps[slot] === queryStamp) return offset;
-    const x: number = localPositions[offset]! - px;
-    const y: number = localPositions[offset + 1]! - py;
-    const z: number = localPositions[offset + 2]! - pz;
+    if (stampBuf[slot] === queryStamp) return offset;
+    const x: number = positions[offset]! - px;
+    const y: number = positions[offset + 1]! - py;
+    const z: number = positions[offset + 2]! - pz;
     const d2: number = x * x + y * y + z * z;
     const length: number =
       d2 > 1e-200 && d2 < 1e200 ? Math.sqrt(d2) : hypotBinary64(x, y, z);
     if (length === 0) return -1;
     const inv: number = 1 / length;
-    directions[offset] = x * inv;
-    directions[offset + 1] = y * inv;
-    directions[offset + 2] = z * inv;
-    stamps[slot] = queryStamp;
+    dirBuf[offset] = x * inv;
+    dirBuf[offset + 1] = y * inv;
+    dirBuf[offset + 2] = z * inv;
+    stampBuf[slot] = queryStamp;
     return offset;
   }
 
@@ -706,8 +738,14 @@ export function createMeshWindingQuery(
       };
     }
 
+    ensureFwn();
+    const fwnBuf: Float64Array = fwn!;
+    const slotsBuf: Int32Array = localSlots!;
+    const posBuf: Float64Array = localPositions!;
+    const dirBuf: Float64Array = directions!;
+    const stampBuf: Uint32Array = stamps!;
     if (++queryStamp > 0xffffffff) {
-      stamps.fill(0);
+      stampBuf.fill(0);
       queryStamp = 1;
     }
     let omega: number = 0;
@@ -716,13 +754,13 @@ export function createMeshWindingQuery(
     while (sp > 0) {
       const node: number = stack[--sp]!;
       const fo: number = FWN_STRIDE * node;
-      const qx: number = px - fwn[fo + 1]!;
-      const qy: number = py - fwn[fo + 2]!;
-      const qz: number = pz - fwn[fo + 3]!;
+      const qx: number = px - fwnBuf[fo + 1]!;
+      const qy: number = py - fwnBuf[fo + 2]!;
+      const qz: number = pz - fwnBuf[fo + 3]!;
       const q2: number = qx * qx + qy * qy + qz * qz;
-      if (q2 > FWN_BETA2 * fwn[fo + 26]!) {
+      if (q2 > FWN_BETA2 * fwnBuf[fo + 26]!) {
         const contrib: number | null = evaluateFastWindingMultipole(
-          fwn,
+          fwnBuf,
           fo,
           qx,
           qy,
@@ -739,11 +777,11 @@ export function createMeshWindingQuery(
         const s: number = bvh.start[node]!;
         for (let k: number = s; k < s + c; ++k) {
           const t: number = bvh.order[k]!;
-          const a: number = unitDirection(3 * t, px, py, pz);
-          const b: number = unitDirection(3 * t + 1, px, py, pz);
-          const ci: number = unitDirection(3 * t + 2, px, py, pz);
+          const a: number = unitDirection(slotsBuf, posBuf, dirBuf, stampBuf, 3 * t, px, py, pz);
+          const b: number = unitDirection(slotsBuf, posBuf, dirBuf, stampBuf, 3 * t + 1, px, py, pz);
+          const ci: number = unitDirection(slotsBuf, posBuf, dirBuf, stampBuf, 3 * t + 2, px, py, pz);
           if (a >= 0 && b >= 0 && ci >= 0)
-            omega += signedSolidAngleTriangle(directions, a, b, ci);
+            omega += signedSolidAngleTriangle(dirBuf, a, b, ci);
         }
       } else {
         ensureStack(sp + 2);
@@ -760,11 +798,6 @@ export function createMeshWindingQuery(
   };
 }
 
-function inSafeRange(value: number, lo: number, hi: number): boolean {
-  const abs: number = value < 0 ? -value : value;
-  return abs === 0 || (abs >= lo && abs <= hi);
-}
-
 /** Exact sign of `(ax - px) * (by - py) - (ay - py) * (bx - px)` across all finite binary64 inputs. */
 function exactOrient2dSign(
   ax: number,
@@ -774,46 +807,8 @@ function exactOrient2dSign(
   px: number,
   py: number,
 ): -1 | 0 | 1 {
-  const adx: number = ax - px;
-  const ady: number = ay - py;
-  const bdx: number = bx - px;
-  const bdy: number = by - py;
-  const left: number = adx * bdy;
-  const right: number = ady * bdx;
-  const det: number = left - right;
-  const absLeft: number = left < 0 ? -left : left;
-  const absRight: number = right < 0 ? -right : right;
-  const sum: number = absLeft + absRight;
-  if (
-    // Overflow of the product sum requires exact orientation.
-    sum !== Infinity &&
-    (adx === 0 || bdy === 0 || absLeft >= MINIMUM_NORMAL_BINARY64) &&
-    (ady === 0 || bdx === 0 || absRight >= MINIMUM_NORMAL_BINARY64) &&
-    (det < 0 ? -det : det) > ORIENT2D_FAST_ERR * sum
-  ) {
-    return det > 0 ? 1 : -1;
-  }
-  if (
-    inSafeRange(ax, 1e-100, 1e100) &&
-    inSafeRange(ay, 1e-100, 1e100) &&
-    inSafeRange(bx, 1e-100, 1e100) &&
-    inSafeRange(by, 1e-100, 1e100) &&
-    inSafeRange(px, 1e-100, 1e100) &&
-    inSafeRange(py, 1e-100, 1e100)
-  ) {
-    const exact: number = orient2d(ax, ay, bx, by, px, py);
-    return exact > 0 ? 1 : exact < 0 ? -1 : 0;
-  }
-  return (
-    binary64SumProductsSign([
-      [ax, by],
-      [-ax, py],
-      [-px, by],
-      [-ay, bx],
-      [ay, px],
-      [py, bx],
-    ]) ?? 0
-  );
+  const exact: number = orient2d(ax, ay, bx, by, px, py);
+  return exact > 0 ? 1 : exact < 0 ? -1 : 0;
 }
 
 /** Exact sign of `orient2d((uy, uz), (vy, vz), (py + eps, pz + eps^2))`. */
@@ -847,64 +842,21 @@ function exactOrient3dSign(
   py: number,
   pz: number,
 ): -1 | 0 | 1 {
-  if (
-    inSafeRange(ax, 1e-60, 1e60) &&
-    inSafeRange(ay, 1e-60, 1e60) &&
-    inSafeRange(az, 1e-60, 1e60) &&
-    inSafeRange(bx, 1e-60, 1e60) &&
-    inSafeRange(by, 1e-60, 1e60) &&
-    inSafeRange(bz, 1e-60, 1e60) &&
-    inSafeRange(cx, 1e-60, 1e60) &&
-    inSafeRange(cy, 1e-60, 1e60) &&
-    inSafeRange(cz, 1e-60, 1e60) &&
-    inSafeRange(px, 1e-60, 1e60) &&
-    inSafeRange(py, 1e-60, 1e60) &&
-    inSafeRange(pz, 1e-60, 1e60)
-  ) {
-    const exact: number = orient3d(
-      ax,
-      ay,
-      az,
-      bx,
-      by,
-      bz,
-      cx,
-      cy,
-      cz,
-      px,
-      py,
-      pz,
-    );
-    return exact > 0 ? 1 : exact < 0 ? -1 : 0;
-  }
-  return (
-    binary64SumProductsSign([
-      [-bx, cy, pz],
-      [bx, cz, py],
-      [-by, cz, px],
-      [by, cx, pz],
-      [-bz, cx, py],
-      [bz, cy, px],
-      [ax, cy, pz],
-      [-ax, cz, py],
-      [ay, cz, px],
-      [-ay, cx, pz],
-      [az, cx, py],
-      [-az, cy, px],
-      [-ax, by, pz],
-      [ax, bz, py],
-      [-ay, bz, px],
-      [ay, bx, pz],
-      [-az, bx, py],
-      [az, by, px],
-      [ax, by, cz],
-      [-ax, bz, cy],
-      [ay, bz, cx],
-      [-ay, bx, cz],
-      [az, bx, cy],
-      [-az, by, cx],
-    ]) ?? 0
+  const exact: number = orient3d(
+    ax,
+    ay,
+    az,
+    bx,
+    by,
+    bz,
+    cx,
+    cy,
+    cz,
+    px,
+    py,
+    pz,
   );
+  return exact > 0 ? 1 : exact < 0 ? -1 : 0;
 }
 
 /** Exact power-of-two factor mapping `maxAbs` into `[1, 2]` (or `1` when already safe). */

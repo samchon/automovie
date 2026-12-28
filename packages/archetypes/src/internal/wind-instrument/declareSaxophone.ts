@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWindInstrument } from "../../models/music/AutoMovieArchetypeWindInstrument";
+import { larger } from "../authored-measures/larger";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -416,7 +417,7 @@ export function declareSaxophone(
       },
       {
         parts: ["keyRod", "keyPost0", "keyPost1", "keyPost2"],
-        depth: scaled(0.5 * Math.max(posts.width, key.rod), keyDiameter),
+        depth: larger(scaled(0.5 * posts.width, keyDiameter), scaled(0.5 * key.rod, keyDiameter)),
       },
       ...SIDE_ROWS.flatMap(({ id }) => [
         {
@@ -425,7 +426,7 @@ export function declareSaxophone(
         },
         {
           parts: [`${id}Rod`, `${id}Post0`, `${id}Post1`],
-          depth: scaled(0.5 * Math.max(posts.width, key.rod), keyDiameter),
+          depth: larger(scaled(0.5 * posts.width, keyDiameter), scaled(0.5 * key.rod, keyDiameter)),
         },
       ]),
       {

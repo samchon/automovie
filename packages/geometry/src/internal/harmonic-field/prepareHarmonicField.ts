@@ -30,37 +30,61 @@ export function prepareHarmonicField(
   const ends: number[] = [];
   const weights: number[] = [];
 
-  /** Half the cotangent of a triangle's angle at `o`, or zero without area. */
-  function halfCotangent(o: number, a: number, b: number): number {
-    const ux: number = positions[3 * a]! - positions[3 * o]!;
-    const uy: number = positions[3 * a + 1]! - positions[3 * o + 1]!;
-    const uz: number = positions[3 * a + 2]! - positions[3 * o + 2]!;
-    const vx: number = positions[3 * b]! - positions[3 * o]!;
-    const vy: number = positions[3 * b + 1]! - positions[3 * o + 1]!;
-    const vz: number = positions[3 * b + 2]! - positions[3 * o + 2]!;
-    const cross: number = hypotBinary64(
-      uy * vz - uz * vy,
-      uz * vx - ux * vz,
-      ux * vy - uy * vx,
-    );
-    return cross > 0 ? (0.5 * (ux * vx + uy * vy + uz * vz)) / cross : 0;
+  function addEdge(a: number, b: number, value: number): void {
+    const from: number = a < b ? a : b;
+    const to: number = a < b ? b : a;
+    const key: number | string = edgeKey(from, to);
+    const known: number | undefined = edges.get(key);
+    if (known === undefined) {
+      edges.set(key, weights.length);
+      ends.push(from, to);
+      weights.push(value);
+    } else weights[known] = weights[known]! + value;
   }
-  for (let t: number = 0; t < indices.length; t += 3)
-    for (let k: number = 0; k < 3; ++k) {
-      const a: number = indices[t + ((k + 1) % 3)]!;
-      const b: number = indices[t + ((k + 2) % 3)]!;
-      const o: number = indices[t + k]!;
-      if (!free[a] && !free[b]) continue;
-      const from: number = Math.min(a, b);
-      const to: number = Math.max(a, b);
-      const key: number | string = edgeKey(from, to);
-      const known: number | undefined = edges.get(key);
-      if (known === undefined) {
-        edges.set(key, weights.length);
-        ends.push(from, to);
-        weights.push(halfCotangent(o, a, b));
-      } else weights[known] = weights[known]! + halfCotangent(o, a, b);
-    }
+
+  for (let t: number = 0; t < indices.length; t += 3) {
+    const v0: number = indices[t]!;
+    const v1: number = indices[t + 1]!;
+    const v2: number = indices[t + 2]!;
+    const f0: boolean = Boolean(free[v0]);
+    const f1: boolean = Boolean(free[v1]);
+    const f2: boolean = Boolean(free[v2]);
+    if (!f0 && !f1 && !f2) continue;
+    const o0: number = 3 * v0;
+    const o1: number = 3 * v1;
+    const o2: number = 3 * v2;
+    const p0x: number = positions[o0]!;
+    const p0y: number = positions[o0 + 1]!;
+    const p0z: number = positions[o0 + 2]!;
+    const p1x: number = positions[o1]!;
+    const p1y: number = positions[o1 + 1]!;
+    const p1z: number = positions[o1 + 2]!;
+    const p2x: number = positions[o2]!;
+    const p2y: number = positions[o2 + 1]!;
+    const p2z: number = positions[o2 + 2]!;
+    const e01x: number = p1x - p0x;
+    const e01y: number = p1y - p0y;
+    const e01z: number = p1z - p0z;
+    const e02x: number = p2x - p0x;
+    const e02y: number = p2y - p0y;
+    const e02z: number = p2z - p0z;
+    // Compute 2*area once per triangle instead of once per corner.
+    const twiceArea: number = hypotBinary64(
+      e01y * e02z - e01z * e02y,
+      e01z * e02x - e01x * e02z,
+      e01x * e02y - e01y * e02x,
+    );
+    if (!(twiceArea > 0)) continue;
+    const e12x: number = p2x - p1x;
+    const e12y: number = p2y - p1y;
+    const e12z: number = p2z - p1z;
+    if (f1 || f2)
+      addEdge(v1, v2, (0.5 * (e01x * e02x + e01y * e02y + e01z * e02z)) / twiceArea);
+    if (f2 || f0)
+      addEdge(v2, v0, (0.5 * -(e01x * e12x + e01y * e12y + e01z * e12z)) / twiceArea);
+    if (f0 || f1)
+      addEdge(v0, v1, (0.5 * (e02x * e12x + e02y * e12y + e02z * e12z)) / twiceArea);
+  }
 
   // Each positive edge gives one entry to the row of either free end.
   const row: Int32Array = new Int32Array(count).fill(-1);
@@ -84,20 +108,23 @@ export function prepareHarmonicField(
     enter(ends[2 * e + 1]!, ends[2 * e]!, weights[e]!);
   }
   const rows: number = vertices.length;
-  const diagonal: Float64Array = Float64Array.from(
-    vertices,
-    (_: number, i: number): number =>
-      [...inner[i]!, ...outer[i]!].reduce(
-        (sum: number, [, weight]: [number, number]): number => sum + weight,
-        0,
-      ),
-  );
-  const couplings: IQuadraticEdge[] = inner.flatMap((
-    list: [number, number][],
-    i: number,
-  ) =>
-    list.map(([vertex, weight]: [number, number]): IQuadraticEdge => ({ row: i, column: row[vertex]!, value: -weight }))
-      .filter(({ column }: IQuadraticEdge): boolean => i < column));
+  const diagonal: Float64Array = new Float64Array(rows);
+  const couplings: IQuadraticEdge[] = [];
+  let boundaryCount: number = 0;
+  for (let i: number = 0; i < rows; ++i) {
+    let sum: number = 0;
+    const inList: readonly [number, number][] = inner[i]!;
+    for (let k: number = 0; k < inList.length; ++k) {
+      const [vertex, weight]: [number, number] = inList[k]!;
+      sum += weight;
+      const column: number = row[vertex]!;
+      if (i < column) couplings.push({ row: i, column, value: -weight });
+    }
+    const outList: readonly [number, number][] = outer[i]!;
+    boundaryCount += outList.length;
+    for (let k: number = 0; k < outList.length; ++k) sum += outList[k]![1];
+    diagonal[i] = sum;
+  }
 
   // A part whose rows have no fixed neighbour among them all stands free.
   const seen: Uint8Array = new Uint8Array(rows);
@@ -165,23 +192,24 @@ export function prepareHarmonicField(
     });
     return result;
   }
+  const boundaryRow: Int32Array = new Int32Array(boundaryCount);
+  const boundaryVertex: Int32Array = new Int32Array(boundaryCount);
+  const boundaryWeight: Float64Array = new Float64Array(boundaryCount);
+  for (let i: number = 0, write: number = 0; i < rows; ++i) {
+    const outList: readonly [number, number][] = outer[i]!;
+    for (let k: number = 0; k < outList.length; ++k, ++write) {
+      boundaryRow[write] = i;
+      boundaryVertex[write] = outList[k]![0];
+      boundaryWeight[write] = outList[k]![1];
+    }
+  }
   return {
     vertices,
     row,
     boundary: {
-      row: Int32Array.from(
-        outer.flatMap((list: [number, number][], i: number): number[] =>
-          list.map((): number => i),
-        ),
-      ),
-      vertex: Int32Array.from(
-        outer.flat(),
-        ([vertex]: [number, number]): number => vertex,
-      ),
-      weight: Float64Array.from(
-        outer.flat(),
-        ([, weight]: [number, number]): number => weight,
-      ),
+      row: boundaryRow,
+      vertex: boundaryVertex,
+      weight: boundaryWeight,
     },
     unanchored,
     solve,

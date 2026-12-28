@@ -6,6 +6,7 @@ import type {
   IAutoMovieWorldRoute,
 } from "@automovie/interface";
 
+import type { IPopulationPreparedLayouts } from "../population-formation/IPopulationPreparedLayouts";
 import type { TellPopulation } from "./TellPopulation";
 import { admitPopulationHeroes } from "./admitPopulationHeroes";
 import { admitPopulationRoom } from "./admitPopulationRoom";
@@ -23,11 +24,12 @@ export function admitPopulation(
   population: IAutoMoviePopulationDesign,
   routes: readonly IAutoMovieWorldRoute[],
   tell?: TellPopulation,
+  prepared?: IPopulationPreparedLayouts,
 ): IAutoMoviePopulationDesign &
   Required<Pick<IAutoMoviePopulationDesign, "variation" | "heroes">> {
   const name: string = `Population "${population.id}"`;
   const say: TellPopulation = tell ?? refusePopulation;
-  const room = admitPopulationRoom(population, routes, say, tell);
+  const room = admitPopulationRoom(population, routes, say, tell, prepared);
   const { count } = room;
   if (!(count >= 1)) throw new RangeError(`${name} has no member to place.`);
 

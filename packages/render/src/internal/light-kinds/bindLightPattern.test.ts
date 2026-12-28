@@ -633,4 +633,23 @@ describe("bindLightPattern", (): void => {
       store.dispose();
     }
   });
+
+  test("marks only the updated slot in DataArrayTexture layerUpdates", (): void => {
+    const store: ILightPatternStore = createLightPatternStore();
+    try {
+      const a: THREE.PointLight = new THREE.PointLight();
+      const b: THREE.PointLight = new THREE.PointLight();
+      bindLightPattern(store, a, pattern, Math.PI);
+      const slotA: number = Math.floor(a.decay / 4) - 1;
+      assert.deepEqual([...store.texture.layerUpdates], [slotA]);
+
+      store.texture.clearLayerUpdates();
+      bindLightPattern(store, b, pattern, Math.PI);
+      const slotB: number = Math.floor(b.decay / 4) - 1;
+      assert.notEqual(slotB, slotA);
+      assert.deepEqual([...store.texture.layerUpdates], [slotB]);
+    } finally {
+      store.dispose();
+    }
+  });
 });

@@ -30,7 +30,7 @@ export function yieldStrand(
   const size: number = readSize(yields.size, second);
   const damping: number = yields.damping / (second - begin);
   const firm: number = size * (yields.stretch + damping);
-  if (!(firm > 0)) return { miss: 0, give };
+  if (firm <= 0) return { miss: 0, give };
   const before = damping > 0
     ? readStrand(one, hold, from.places, from.rigids, begin)
     : { miss: 0, length };

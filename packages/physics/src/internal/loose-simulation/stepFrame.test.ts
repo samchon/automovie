@@ -558,6 +558,68 @@ describe("stepFrame TR-BDF2 startup weighting, substep gating, and failure guard
     assert.ok(rbFrame.steps[0]!.state.step > 0, "step 1 hands nonzero prior step to BDF2 on step 2");
   });
 
+  test.each([0.47, 0.5, 0.61])("a box that goes past another one %d m away in one step is caught where they meet", (gap): void => {
+    const [speed, end]: readonly [number, number] = [260, 1 / 240];
+    const inertia: Float64Array = Float64Array.of(0.01, 0.01, 0.01, 0, 0, 0);
+    const one = prepareLoose(createFindingReport("passing"), {
+      bodies: [1, 1000].map((mass, body) => ({
+        body, rig: makeBoxRig(`box${body}`, mass, true), loose: [], shape: [{ second: 0, centre: zero, inertia, inner: zero }], pieces: null,
+      })),
+      led: [], holds: [], contacts: [], changes: [], laws: [], gravity: zero,
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, interval: { start: 0, end },
+      start: [[0, speed], [0.2 + gap, 0]].map(([x, v], body) => ({
+        part: { body, link: null, loose: null }, places: Float64Array.of(x!, 0, 0, 0, 0, 0, 1), speeds: Float64Array.of(v!, 0, 0, 0, 0, 0), rest: null, memory: new Float64Array(0),
+      })),
+      most: 1e9,
+    });
+    const state = createState(one, layStart(one, 0), 0, one.rest);
+    state.rigids.set([0, 0, 0, 0, 0, 0, 1, speed, 0, 0, 0, 0, 0], 0);
+    state.rigids.set([0.2 + gap, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0], STATE);
+    const frame = stepFrame(one, prepareSpan(one, 0, end, state), state, 0, end, false, { left: 1e9 });
+    assert.ok(frame !== null && frame.fault === null, frame?.fault?.reason);
+    const struck = frame.steps.filter(({ strikes }) => strikes.length > 0);
+    assert.equal(struck.length, 1);
+    assert.ok(Math.abs(speed * struck[0]!.second - gap) <= one.distance + 1e-9, `after ${speed * struck[0]!.second} m`);
+    const apart: number = frame.state.rigids[STATE]! - frame.state.rigids[0]!;
+    assert.ok(apart >= 0.2 - one.distance - 1e-9, `${apart} m between their middles`);
+  });
+
+  test.each([1.05, 1.3, 1.5, 1.77, 1.95])("a hold parts under a load that grows in step %d after few tries", (at): void => {
+    const [breaks, parts, end]: readonly [number, number, number] = [100, at / 240, 1 / 60];
+    const one = prepareLoose(createFindingReport("growing-load-tries"), {
+      bodies: [{ body: 0, rig: makeBoxRig("box", 2), loose: [], shape: [{ second: 0, centre: zero, inertia: Float64Array.of(0.01, 0.01, 0.01, 0, 0, 0), inner: zero }], pieces: null }],
+      led: [{ body: 9, link: 0, solid: null, material: null, move: { place: stillCurve("place", [0, 0, 0]), attitude: stillCurve("attitude", [0, 0, 0, 1]) } }],
+      holds: [{
+        statement: 1, during: always, directions: Float64Array.of(0, 1, 0), turns: false, breaks,
+        a: { type: "link", body: 0, link: 0, at: { position: zero, rotation: still } },
+        b: { type: "link", body: 9, link: 0, at: { position: zero, rotation: still } },
+      }],
+      contacts: [], changes: [], gravity: zero, start: [], most: 1e9,
+      laws: [{
+        type: "force", statement: 2, during: always, force: { x: 0, y: 1, z: 0 }, moment: null,
+        size: { kind: "scalar", width: 1, times: Float64Array.of(0, 1), coefficients: Float64Array.of(0, breaks / parts, 0, 0) },
+        at: { type: "link", body: 0, link: 0, at: { position: zero, rotation: still } },
+        in: { type: "moves", move: { place: stillCurve("place", [0, 0, 0]), attitude: stillCurve("attitude", [0, 0, 0, 1]) } },
+      }],
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.0001 },
+      interval: { start: 0, end },
+    });
+    const state = createState(one, layStart(one, 0), 0, one.rest);
+    const span = prepareSpan(one, 0, end, state);
+    let solves: number = 0;
+    const counted = { ...span, arrange: (couplings: Parameters<typeof span.arrange>[0]) => { ++solves; return span.arrange(couplings); } };
+    const frame = stepFrame(one, counted, state, 0, end, false, { left: 1e9 });
+    const last: number = frame!.steps.findIndex((step) => step.parted.length > 0);
+    const [before, parting] = [frame!.steps[last - 1]!, frame!.steps[last]!];
+    // It bears all of its load up to the begin of that step and less than its load at the end.
+    assert.ok(before.loaded! <= 1 && parting.loaded! > 1, `${before.loaded} and ${parting.loaded}`);
+    assert.ok(parting.length <= (1 / 240 / 16) * (1 + 1e-9), `a step of ${parting.length} s`);
+    // Halving takes 6 or 7 for these seconds.
+    assert.ok(solves <= 5, `${solves} steps were solved`);
+    // The hold gives way a little, so its load lags behind.
+    assert.ok(Math.abs(parting.second - parts) <= 0.001, `${parting.second - parts} s behind`);
+  });
+
   test("a hold under a load that grows parts within the tolerance of a second", (): void => {
     // The box stands, so the hold bears all of the load, and it bears 100 N.
     const [breaks, parts, time, end]: readonly number[] = [100, 1.3 / 240, 0.001, 1 / 60];

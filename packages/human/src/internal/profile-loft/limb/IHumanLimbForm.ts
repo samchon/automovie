@@ -88,8 +88,8 @@ export namespace IHumanLimbForm {
     readonly lean?: number;
     /**
      * The person's own breadth and depth, where they are stated, set the section
-     * here. `ratio` and `square` then only start the search. Those of the chest are
-     * taken over the breasts. A section with `calipers` takes those.
+     * here. `ratio` and `square` then only start the search. The depth of the chest is
+     * taken over the breasts, and its breadth over the ribs alone. A section with `calipers` takes those.
      */
     readonly section?: "waist" | "chest" | "forearm" | "hip";
     /** Independent calipers in local side, front order. The palm turns the wrist axes. */
@@ -164,6 +164,8 @@ export namespace IHumanLimbForm {
     readonly tissue?: IHumanMark["tissue"];
     /** The paired rectus, the fat over it and the navel share the local abdominal measurements. */
     readonly abdomen?: true;
+    /** It lies beside the ribs, and the calliper of the chest's breadth closes inside it. */
+    readonly besideRibs?: true;
     /** The bone whose breadth sets the height of a bony mark. */
     readonly bone?: HumanBoneBreadth;
     /** Without a tissue a share of the mean radius of the skin at the place. A hollow is then negative. */
@@ -228,6 +230,8 @@ export namespace IHumanLimbForm {
     readonly from: number;
     readonly to: number;
     readonly power: number;
+    /** Power of the closing curve on the front half, where it differs from the back. */
+    readonly front?: number;
   }
 
   export interface ILean {

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { writeSineCosine } from "../binary64/binary64Operations";
 import type { ICircleArc } from "./ICircleArc";
 
 /**
@@ -11,8 +11,10 @@ import type { ICircleArc } from "./ICircleArc";
  */
 export function circleArc(arcs: number): ICircleArc {
   const quarter: number = Math.PI / (8 * arcs);
-  const sine: number = AutoMovieGeometryMath.sin(quarter);
-  const cosine: number = AutoMovieGeometryMath.cos(quarter);
+  const trig: Float64Array = new Float64Array(2);
+  writeSineCosine(quarter, trig, 0);
+  const sine: number = trig[0]!;
+  const cosine: number = trig[1]!;
   const cube: number = sine * sine * sine;
   return {
     handle: (4 * (sine / cosine)) / 3,

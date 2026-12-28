@@ -191,4 +191,48 @@ describe("layFree", (): void => {
     const cut = run("mid");
     near(evaluateStagedCurve(cut, 1, 1)[0]!, 0, 1e-9, "meeting boundary still cuts easeSpanRates");
   });
+
+  test("indexes below pieces and locks once across many gaps instead of rescanning per gap", (): void => {
+    const one = CASES[0]!;
+    const { seconds, places: [from, to], rates: [leaves, comes] } = one;
+    const interval = { start: 0, end: seconds };
+    const timed = time(one, []);
+    const partOf = (body: number, curve: IAutoMovieStagedCurve): IAutoMovieResolvedPieces => ({
+      body, interval, holder: -1,
+      place: standCurve("place", [0, 0, 0], interval),
+      attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+      coordinates: [curve], still: new Float64Array(1),
+    });
+    const rawBelow: IAutoMovieResolvedPieces[] = [
+      partOf(0, piece(seconds, from, 0, to, 0)),
+      ...Array.from({ length: 24 }, (_, i) => partOf(i + 1, standCurve("scalar", [0], interval))),
+    ];
+    const rawLocks = Array.from({ length: 30 }, (_, i) => ({
+      statement: 0, body: i + 1, coordinate: 0,
+      interval: { start: 0, end: seconds }, value: 0, rate: 0,
+    }));
+    let belowReads: number = 0;
+    const countedBelow = new Proxy(rawBelow, {
+      get(target, prop, receiver) {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) ++belowReads;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    let lockReads: number = 0;
+    const countedLocks = new Proxy(rawLocks, {
+      get(target, prop, receiver) {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) ++lockReads;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const given = partOf(0, piece(seconds, 0, leaves, 0, comes));
+    const grid = Array.from({ length: 11 }, (_, i) => (seconds * i) / 10);
+    const laid = layFree(timed, countedBelow, given, grid, {
+      corrections: [], raised: [], runs: [], locks: countedLocks,
+    });
+    assert.ok(laid.coordinates[0] !== null);
+    // Indexed once in O(|below| + |locks|); scanning per gap reads O(gaps * (|below| + |locks|)) > 250 + 300.
+    assert.equal(belowReads, rawBelow.length);
+    assert.equal(lockReads, rawLocks.length);
+  });
 });

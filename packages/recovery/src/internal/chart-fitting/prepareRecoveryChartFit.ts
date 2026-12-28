@@ -1,11 +1,13 @@
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryChartControlRelations,
   IAutoMovieRecoveryChartFit,
   IAutoMovieRecoveryChartFitPrepare,
   IAutoMovieRecoveryError,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { relateRecoveryChartControls } from "../chart-constraints/relateRecoveryChartControls";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";

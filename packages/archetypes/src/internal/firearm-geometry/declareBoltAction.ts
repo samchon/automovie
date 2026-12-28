@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
+import { larger } from "../authored-measures/larger";
 import type { ILongGunLockSizesBolt } from "../stage-mechanisms/ILongGunLockSizesBolt";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 
@@ -41,7 +42,7 @@ export function declareBoltAction(
         },
       },
     ],
-    fits: [{ parts: ["bolt", "bolt-handle"], depth: Math.max(radius, handle) }],
+    fits: [{ parts: ["bolt", "bolt-handle"], depth: larger(radius, handle) }],
     connections: [],
     joints: [
       {

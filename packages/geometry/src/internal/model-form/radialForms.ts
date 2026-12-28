@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelShapeTorus,
   IAutoMovieModelShapeTube,
   IAutoMoviePlanarRegion,
+  IAutoMovieQuaternion,
   IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -15,18 +16,29 @@ import { planarCross } from "../planar-intersection/planarCross";
 import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
 import { planarRingFailure } from "../planar-region/planarRingFailure";
 import { triangulatePlanarParts } from "../planar-region/triangulatePlanarParts";
+import { inverse, multiply, rotateVector } from "../rotation/quaternion";
+import { subtract } from "../vectors/vector3";
+import type { IHalfBall } from "./IHalfBall";
 import type { IModelForm } from "./IModelForm";
+import type { ITurnedSection } from "./ITurnedSection";
+import { ballSection } from "./ballSection";
 import { betweenForm } from "./betweenForm";
+import { circleSection } from "./circleSection";
 import { convexCell } from "./convexCell";
 import { convexForm } from "./convexForm";
+import { polygonSection } from "./polygonSection";
 import { radialDirections } from "./radialDirections";
 import { roundSegments } from "./roundSegments";
 import { roundTube } from "./roundTube";
 import { torusPlan } from "./torusPlan";
+import { turnedMatter } from "./turnedMatter";
 
 /**
  * The convex sectors of a round form. Each has both of its radial end planes, and a hole in
  * the middle stays open. A stretch without a volume is left out and told.
+ *
+ * Volume, centroid and moments are those of the round solid that is stated, not of the
+ * facets that draw it. A shape that states how many facets it has is that polygon.
  *
  * @reference [OpenJSCAD](https://github.com/jscad/OpenJSCAD.org): the rings of an ellipsoid
  * @reference [Manifold](https://github.com/elalish/manifold): a profile turned in sectors
@@ -66,6 +78,12 @@ export function radialForms(
     "radii" in shape && typeof shape.radii === "string" ? shape.radii : "vertex",
   );
   const full: boolean = directions.length === segments;
+  // Facets that nobody stated only draw the round solid, so its matter is that of the round.
+  const round: boolean = (shape.type === "ellipsoid" || shape.type === "dome"
+    ? shape.latitudes ?? shape.longitudes
+    : shape.segments) === undefined;
+  /** Half of the angle of one sector, radians. */
+  const half: number = around / segments * (Math.PI / 360);
   switch (shape.type) {
     case "tube": {
       if (shape.stations.length < 2)
@@ -138,7 +156,15 @@ export function radialForms(
           keep(cloud, [
             { centre: { x: 0, y: a.y, z: 0 }, points: rings[0]! },
             { centre: { x: 0, y: b.y, z: 0 }, points: rings[1]! },
-          ]);
+          ], round
+            ? turnedMatter(
+                polygonSection([
+                  { x: 0, y: a.y }, { x: a.outer, y: a.y },
+                  { x: b.outer, y: b.y }, { x: 0, y: b.y },
+                ]),
+                { middle: { x: 1, y: 0 }, half: Math.PI },
+              )
+            : undefined);
         } else sectors([
           { x: a.inner ?? 0, y: a.y }, { x: a.outer, y: a.y },
           { x: b.outer, y: b.y }, { x: b.inner ?? 0, y: b.y },
@@ -228,7 +254,29 @@ export function radialForms(
             shape.radius,
             y,
           );
-          result.push(betweenForm(a, b, shape.tube, shape.round));
+          const bar: IModelForm = betweenForm(a, b, shape.tube, shape.round);
+          if (!round) {
+            result.push(bar);
+            continue;
+          }
+          // Round ends fill the corners inside the hoop, and stand out only where it is open.
+          const ends: readonly IHalfBall[] = shape.round && !full
+            ? [
+                ...(i === 0 ? [halfBall(directions[0]!, -1)] : []),
+                ...(i === segments - 1 ? [halfBall(directions[segments]!, 1)] : []),
+              ]
+            : [];
+          const matter = turnedMatter(
+            circleSection(shape.radius, shape.tube, y),
+            { middle: middle(i), half, ends },
+          );
+          const back: IAutoMovieQuaternion = inverse(bar.frame.rotation);
+          result.push({
+            ...bar,
+            ...matter,
+            centroid: rotateVector(back, subtract(matter.centroid, bar.frame.translation)),
+            inertiaRotation: multiply(back, matter.inertiaRotation),
+          });
         }
         if (profile) sectors(profile.map((
           p: IAutoMovieVector2,
@@ -268,11 +316,21 @@ export function radialForms(
         );
       }
       if (shape.type === "ellipsoid") {
-        if (!shape.arc || full || shape.arc.to - shape.arc.from <= 180)
-          // Each pole is one point, whichever direction it is written in.
-          return [convexForm(rowsOfPoints.flatMap((
-            row: IAutoMovieVector3[], j: number,
-          ): IAutoMovieVector3[] => j % rows ? row : [row[0]!]))];
+        const ball: ITurnedSection = ballSection({ from, to }, 0, 1);
+        if (!shape.arc || full || shape.arc.to - shape.arc.from <= 180) {
+          const angle: number = (start + around / 2) * (Math.PI / 180);
+          return [{
+            // Each pole is one point, whichever direction it is written in.
+            ...convexForm(rowsOfPoints.flatMap((
+              row: IAutoMovieVector3[], j: number,
+            ): IAutoMovieVector3[] => j % rows ? row : [row[0]!])),
+            ...(round && turnedMatter(ball, {
+              middle: { x: cosBinary64(angle), y: sinBinary64(angle) },
+              half: around * (Math.PI / 360),
+              stretch: shape.radii,
+            })),
+          }];
+        }
         const axisPoints: IAutoMovieVector3[] = rowsOfPoints.map(
           (row: readonly IAutoMovieVector3[]): IAutoMovieVector3 => ({
             x: 0,
@@ -283,18 +341,14 @@ export function radialForms(
         for (let i: number = 0; i < directions.length - 1; ++i) {
           const wedge: IAutoMovieVector3[] = [...axisPoints];
           for (const row of rowsOfPoints) wedge.push(row[i]!, row[i + 1]!);
-          keep(wedge);
+          keep(wedge, undefined, round
+            ? turnedMatter(ball, { middle: middle(i), half, stretch: shape.radii })
+            : undefined);
         }
         return result;
       }
-      const half: number = (to - from) * Math.PI / (360 * rows);
-      const sector: number = ((shape.arc?.to ??
-        360) -
-        (shape.arc?.from ??
-        0)) * Math.PI /
-        (360 *
-        segments);
-      const apothem: number = cosBinary64(half) * cosBinary64(sector);
+      const apothem: number = cosBinary64((to - from) * Math.PI / (360 * rows)) *
+        cosBinary64(half);
       const outer: number = shape.touch === "face" ? 1 / apothem : 1;
       let inner: number = outer - shape.wall / (Math.min(x, y, z) * apothem);
       if (inner >= outer)
@@ -303,7 +357,14 @@ export function radialForms(
         tell("wall", "Dome wall exceeds the inner clearance; drawn solid");
         inner = 0;
       }
-      for (let j: number = 0; j < rows; ++j)
+      for (let j: number = 0; j < rows; ++j) {
+        const band: ITurnedSection | undefined = round
+          ? ballSection(
+              { from: from + (to - from) * (j / rows), to: from + (to - from) * ((j + 1) / rows) },
+              Math.max(0, 1 - shape.wall / Math.min(x, y, z)),
+              1,
+            )
+          : undefined;
         for (let i: number = 0; i < segments; ++i) {
           const next: number = (i + 1) % directions.length;
           const corners: IAutoMovieVector3[] = [];
@@ -314,22 +375,23 @@ export function radialForms(
                 corners.push({ x: p.x * r, y: p.y * r, z: p.z * r });
               }
           const meridian = (k: number): IAutoMovieVector3[] => {
-          const low: IAutoMovieVector3 = rowsOfPoints[j]![k]!;
-          const high: IAutoMovieVector3 = rowsOfPoints[j + 1]![k]!;
-          return [
-            { x: low.x * inner, y: low.y * inner, z: low.z * inner },
-            { x: low.x * outer, y: low.y * outer, z: low.z * outer },
-            { x: high.x * outer, y: high.y * outer, z: high.z * outer },
-            { x: high.x * inner, y: high.y * inner, z: high.z * inner },
-          ];
-        };
+            const low: IAutoMovieVector3 = rowsOfPoints[j]![k]!;
+            const high: IAutoMovieVector3 = rowsOfPoints[j + 1]![k]!;
+            return [
+              { x: low.x * inner, y: low.y * inner, z: low.z * inner },
+              { x: low.x * outer, y: low.y * outer, z: low.z * outer },
+              { x: high.x * outer, y: high.y * outer, z: high.z * outer },
+              { x: high.x * inner, y: high.y * inner, z: high.z * inner },
+            ];
+          };
           const before: IAutoMovieVector3[] = meridian(i);
           const after: IAutoMovieVector3[] = meridian(next);
           keep(corners, [
             { centre: meanPoint(before), points: before },
             { centre: meanPoint(after), points: after },
-          ]);
+          ], band && turnedMatter(band, { middle: middle(i), half, stretch: shape.radii }));
         }
+      }
       if (!result.length) tell("wall", "The dome has no volume");
       break;
     }
@@ -359,7 +421,33 @@ export function radialForms(
     });
   }
 
+  /** The unit direction of the middle of a sector. */
+  function middle(sector: number): IAutoMovieVector2 {
+    const a: IAutoMovieVector2 = directions[sector]!;
+    const b: IAutoMovieVector2 = directions[(sector + 1) % directions.length]!;
+    return unitOf({ x: a.x + b.x, y: a.y + b.y });
+  }
+
+  /** The round end of an open hoop, which points along its circle or against it. */
+  function halfBall(direction: IAutoMovieVector2, sense: 1 | -1): IHalfBall {
+    const { radius, tube } = shape as IAutoMovieModelShapeTorus;
+    const { x, y }: IAutoMovieVector2 = unitOf(direction);
+    return {
+      at: { x: radius * x, y: 0, z: radius * y },
+      toward: { x: -sense * y, y: 0, z: sense * x },
+      radius: tube,
+    };
+  }
+
+  function unitOf({ x, y }: IAutoMovieVector2): IAutoMovieVector2 {
+    const size: number = Math.sqrt(x * x + y * y);
+    return { x: x / size, y: y / size };
+  }
+
   function sectors(profile: readonly IAutoMovieVector2[]): void {
+    const section: ITurnedSection | undefined = round
+      ? polygonSection(profile)
+      : undefined;
     for (let i: number = 0; i < directions.length - (full ? 0 : 1); ++i) {
       const next: number = (i + 1) % directions.length;
       const points: IAutoMovieVector3[] = [];
@@ -376,16 +464,18 @@ export function radialForms(
       keep(points, [
         { centre: meanPoint(before), points: before },
         { centre: meanPoint(after), points: after },
-      ]);
+      ], section && turnedMatter(section, { middle: middle(i), half }));
     }
   }
 
+  /** @param matter What a drawn cell stands for, where that is round. */
   function keep(
     points: readonly IAutoMovieVector3[],
     sections?: IModelForm.Ends,
+    matter?: ReturnType<typeof turnedMatter>,
   ): void {
     const cell: IModelForm | null = convexCell(points);
-    if (cell !== null) result.push(sections ? { ...cell, sections } : cell);
+    if (cell !== null) result.push({ ...cell, ...(sections && { sections }), ...matter });
   }
 
   function meanPoint(points: readonly IAutoMovieVector3[]): IAutoMovieVector3 {

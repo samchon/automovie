@@ -11,7 +11,10 @@ import type { IClearancePart } from "./IClearancePart";
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
 import { centreDifference } from "./centreDifference";
 import { createClearanceWorkspace } from "./createClearanceWorkspace";
+import { cylinderSides } from "./cylinderSides";
+import { encloseCylinder } from "./encloseCylinder";
 import { prepareClearanceGrounds } from "./prepareClearanceGrounds";
+import { prepareClearancePart } from "./prepareClearancePart";
 import { proveClearance } from "./proveClearance";
 import { readBallDistance } from "./readBallDistance";
 
@@ -510,7 +513,7 @@ describe("proveClearance invalid-bound/read safety, overflow-safe bounds, and li
     return out;
   }
 
-  test("rejects negative slide bounds and +Infinity measured reads in both time and box, preserves valid neighbors, and keeps 1e308 finite", (): void => {
+  test("rejects negative slide bounds and +Infinity measured reads in both time and box, preserves valid neighbors, and bounds 1e308", (): void => {
     // 4 independent links: (0,1) has link 0 slide bound = -1 (invalid); (2,3) has valid zero travel and distance +0.2.
     const bodies = makeBodies(4);
     const places = stationaryPlaces(4);
@@ -584,7 +587,10 @@ describe("proveClearance invalid-bound/read safety, overflow-safe bounds, and li
     });
     assert.equal(infTravel.value[0]!.type, "untested");
     assert.equal(infTravel.value[1]!.type, "clear");
-    assert.ok(Number.isFinite(infTravel.value[1]!.least) && infTravel.value[1]!.least <= 1e308, `least=${infTravel.value[1]!.least}`);
+    assert.ok(
+      infTravel.value[1]!.least >= -1e308 && infTravel.value[1]!.least <= 1e308,
+      `least=${infTravel.value[1]!.least}`,
+    );
 
     // 4. Invalid closed loop (+Infinity read or negative slide bound on loop link) must yield undecided, never drop span.
     for (const dims of [1, 2] as const) {
@@ -604,6 +610,24 @@ describe("proveClearance invalid-bound/read safety, overflow-safe bounds, and li
       });
       assert.equal(res.value[0]!.type, "undecided", `dims=${dims}: invalid closed loop must yield undecided`);
     }
+  });
+
+  test("a parameter range whose width overflows is untested, and half of it is proven", (): void => {
+    const places = stationaryPlaces(2);
+    const ask = (from: number) =>
+      AutoMoviePhysicsClearanceProof.prove({
+        bodies: makeBodies(2),
+        pairs: [{ type: "measured", a: 0, b: 1, gap: 0, ballA: ball, ballB: ball, read: () => 0.2 }],
+        domain: [{ from, to: 1e308 }],
+        resolution: Float64Array.of(0.1),
+        slack: 0.01,
+        until: "whole",
+        most: 64,
+        place: (_at, out) => { out.set(places); },
+        vary: (_from, _to, out) => { out.fill(0); },
+      });
+    assert.equal(ask(-1e308).value[0]!.type, "untested");
+    assert.equal(ask(0).value[0]!.type, "clear");
   });
 
   test("calls vary once per unique span, reads closed loops once per pose, reads coincident ends once, and scales linearly in pairs", (): void => {
@@ -742,5 +766,263 @@ describe("proveClearance invalid-bound/read safety, overflow-safe bounds, and li
     // One that may leave its even way has to be looked at more often.
     assert.ok(pass(1, 1) > 3);
     assert.ok(pass(1, 1, 0.125) > 3);
+  });
+
+  test("containment preserves exact margin and witness under a large common trial translation", (): void => {
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [
+        {
+          parent: -1,
+          line: null,
+          solids: [{
+            id: "inner",
+            kind: "box",
+            material: "wood",
+            halfExtents: { x: 0.2, y: 0.2, z: 0.2 },
+            transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          }],
+        },
+        {
+          parent: -1,
+          line: null,
+          solids: [{
+            id: "outer",
+            kind: "box",
+            material: "wood",
+            halfExtents: { x: 0.5, y: 0.5, z: 0.5 },
+            transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          }],
+        },
+      ],
+    });
+    assert.equal(prepared.success, true);
+    const pair: AutoMoviePhysicsClearanceProof.IPair = { type: "inside", a: 0, b: 1, gap: 0.35 };
+    for (const shift of [0, 1_099_511_627_776, Number.MAX_SAFE_INTEGER + 1]) {
+      const places = Float64Array.of(
+        shift, shift, shift, 0, 0, 0, 1,
+        shift, shift, shift, 0, 0, 0, 1,
+      );
+      // Inner box of half-extent 0.2 inside outer box of half-extent 0.5 leaves exact 0.3 m margin
+      // (below the requested 0.35 m gap), even when 0.2 is below a world-space ULP at 2^53.
+      const read = AutoMoviePhysicsClearanceReading.read({
+        bodies: prepared.value,
+        pairs: [pair],
+        places,
+      });
+      assert.equal(read.success, true);
+      assert.ok(
+        Math.abs(read.value[0]!.distance - 0.3) <= 1e-12,
+        `shift=${shift}: read distance ${read.value[0]!.distance} expected 0.3`,
+      );
+      const proof = AutoMoviePhysicsClearanceProof.prove({
+        bodies: prepared.value,
+        pairs: [pair],
+        domain: [{ from: 0, to: 0 }],
+        resolution: Float64Array.of(0.1),
+        slack: 0.001,
+        until: "whole",
+        most: 16,
+        place: (_at, out) => { out.set(places); },
+        vary: (_f, _t, out) => { out.fill(0); },
+      });
+      assert.equal(proof.success, true);
+      assert.equal(proof.value[0]!.type, "below", `shift=${shift}: expected below containment breach`);
+      assert.ok(
+        Math.abs(proof.value[0]!.least - 0.3) <= 1e-12,
+        `shift=${shift}: proof least ${proof.value[0]!.least} expected 0.3`,
+      );
+      assert.ok(
+        proof.value[0]!.spans[0]!.worst !== null &&
+        Math.abs(proof.value[0]!.spans[0]!.worst.distance - 0.3) <= 1e-12,
+        `shift=${shift}: witness distance expected 0.3`,
+      );
+    }
+  });
+
+  test("cylinder enclosure avoids overhang cancellation and strictly encloses the cylinder across scales", (): void => {
+    for (const radius of [1 / 256, 1, 256]) {
+      const cylinder: IAutoMovieRigSolid = {
+        id: "cyl",
+        kind: "cylinder",
+        material: "wood",
+        radius,
+        halfLength: radius,
+        transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      };
+      const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+        links: [{ parent: -1, line: null, solids: [cylinder] }],
+      });
+      assert.equal(prepared.success, true);
+      // 1. Check strict enclosure and certified overhang for prepared and refined prisms.
+      for (const slack of [8 * 1e-4 * radius, 8 * 1.2433480066080907e-5 * radius]) {
+        const part = prepareClearancePart(prepared.value, 0, slack);
+        const solid = part.solids[0]!;
+        assert.equal(solid.type, "convex");
+        const verts = solid.corners.vertices;
+        const sides: number = solid.corners.count / 2;
+        const exactLowerOverhang: number = radius * ((Math.PI / sides) * (Math.PI / sides) / 2);
+        assert.ok(
+          solid.spread >= exactLowerOverhang,
+          `radius=${radius}, sides=${sides}: spread ${solid.spread} < exact lower bound ${exactLowerOverhang}`,
+        );
+        for (let i: number = 0; i < sides; ++i) {
+          const aIdx: number = 3 * (2 * i);
+          const bIdx: number = 3 * (2 * ((i + 1) % sides));
+          const vx: number = verts[aIdx]!;
+          const vz: number = verts[aIdx + 2]!;
+          const vr: number = AutoMovieGeometryMath.hypot(vx, vz);
+          assert.ok(
+            vr - radius <= solid.spread + 2 * Number.EPSILON * radius,
+            `radius=${radius}, sides=${sides}: vertex overhang ${vr - radius} > spread ${solid.spread}`,
+          );
+          const mx: number = 0.5 * (vx + verts[bIdx]!);
+          const mz: number = 0.5 * (vz + verts[bIdx + 2]!);
+          const mr: number = AutoMovieGeometryMath.hypot(mx, mz);
+          assert.ok(
+            mr >= radius - 2 * Number.EPSILON * radius,
+            `radius=${radius}, sides=${sides}: face midpoint ${mr} < radius ${radius}`,
+          );
+        }
+      }
+      // 2. Verify encloseCylinder midpoint distance is >= radius for n = 64 and n = 630.
+      for (const sides of [64, 630]) {
+        const core = encloseCylinder(cylinder, sides);
+        const vx0: number = core.vertices[0]!;
+        const vz0: number = core.vertices[2]!;
+        const vx1: number = core.vertices[6]!;
+        const vz1: number = core.vertices[8]!;
+        const midR: number = AutoMovieGeometryMath.hypot(0.5 * (vx0 + vx1), 0.5 * (vz0 + vz1));
+        assert.ok(midR >= radius, `radius=${radius}, sides=${sides}: midpoint ${midR} undercut radius ${radius}`);
+      }
+    }
+    // 3. Verify cylinderSides terminates cleanly on a non-decreasing floor (spread <= 0).
+    let calls: number = 0;
+    const floored = cylinderSides(1, 0, (n) => {
+      ++calls;
+      return Math.max(1e-12, 1 / (n * n));
+    });
+    assert.ok(calls <= 3, `cylinderSides must terminate when excess stops decreasing (calls=${calls})`);
+    assert.equal(floored.excess, 1e-12);
+  });
+
+  test("W12: proveOverTime caches turnsInItself across halvings for domain-static chains and re-evaluates when an intermediate link bends", (): void => {
+    const cylinder: IAutoMovieRigSolid = {
+      id: "cyl",
+      kind: "cylinder",
+      material: "wood",
+      radius: 0.25,
+      halfLength: 0.5,
+      transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    };
+    const sphere: IAutoMovieRigSolid = {
+      id: "ball",
+      kind: "sphere",
+      material: "wood",
+      radius: 0.1,
+      transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    };
+    const axisY = { x: 0, y: 1, z: 0 };
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [
+        { parent: -1, line: axisY, solids: [] },
+        { parent: 0, line: null, solids: [cylinder] },
+        { parent: -1, line: null, solids: [sphere] },
+      ],
+    });
+    assert.equal(prepared.success, true);
+    let lineReads: number = 0;
+    const rawLink0 = prepared.value.links[0]!;
+    const countedPrepared = {
+      ...prepared.value,
+      links: [
+        {
+          ...rawLink0,
+          get line() {
+            ++lineReads;
+            return axisY;
+          },
+        },
+        prepared.value.links[1]!,
+        prepared.value.links[2]!,
+      ],
+    };
+    const grounds = prepareClearanceGrounds()(countedPrepared);
+    // Link 0 spins about Y (2 rad/s), link 1 is fixed to link 0 (static across domain),
+    // link 2 translates along X from 1.0 to 0.40 (distance 0.05 > gap 0.02) forcing halvings.
+    lineReads = 0;
+    let poses: number = 0;
+    const staticProof = proveClearance(grounds, {
+      pairs: [{ type: "apart", a: 1, b: 2, gap: 0.02 }],
+      closed: [],
+      domain: [{ from: 0, to: 1 }],
+      resolution: Float64Array.of(0.01),
+      slack: 0.001,
+      until: "first",
+      most: 100,
+      place(at, out) {
+        ++poses;
+        const t: number = at[0]!;
+        const half: number = t; // theta = 2*t
+        const sy: number = AutoMovieGeometryMath.sin(half);
+        const cy: number = AutoMovieGeometryMath.cos(half);
+        // link 0 and link 1 share origin and Y-rotation
+        out.set([0, 0, 0, 0, sy, 0, cy], 0);
+        out.set([0, 0, 0, 0, sy, 0, cy], 7);
+        // link 2 dips toward x=0.40 at t=0.5 from x=0.70 at endpoints, forcing multiple halvings
+        const u: number = 2 * t - 1;
+        out.set([0.40 + 0.30 * u * u, 0, 0, 0, 0, 0, 1], 14);
+      },
+      vary(from, to, out) {
+        const dt: number = to[0]! - from[0]!;
+        out.fill(0);
+        out[1] = 2 * dt; // link 0 turns
+        out[6] = 1.5 * dt; // link 2 slides
+      },
+    });
+    assert.equal(staticProof.success, true);
+    assert.equal(staticProof.value[0]!.type, "clear");
+    assert.ok(poses >= 6, `expected multiple halvings, got ${poses} poses`);
+    // Each of the (2 * poses - 3) spans reads links[0].line twice in readLever; with W12 caching,
+    // turnsInItself reads links[0].line only once across the entire proof (+2), instead of +2 per span.
+    const maxExpectedReads: number = 2 * (2 * poses - 3) + 2;
+    assert.ok(lineReads <= maxExpectedReads, `lineReads=${lineReads} exceeded cached bound ${maxExpectedReads} for ${poses} poses`);
+
+    // Positive control: when intermediate link 1 bends 90 deg at t in [0.25, 0.75] (aligned on [0, 0.25],
+    // horizontal along X on [0.75, 1]), spinning link 0 sweeps the cylinder into link 2 at x = 0.45.
+    const bentProof = proveClearance(grounds, {
+      pairs: [{ type: "apart", a: 1, b: 2, gap: 0.02 }],
+      closed: [],
+      domain: [{ from: 0, to: 1 }],
+      resolution: Float64Array.of(0.01),
+      slack: 0.001,
+      until: "first",
+      most: 200,
+      place(at, out) {
+        const t: number = at[0]!;
+        const halfSpin: number = t;
+        const sy: number = AutoMovieGeometryMath.sin(halfSpin);
+        const cy: number = AutoMovieGeometryMath.cos(halfSpin);
+        out.set([0, 0, 0, 0, sy, 0, cy], 0);
+        // Bend link 1 about Z from 0 (t<=0.25) to pi/2 (t>=0.75), tilting cylinder axis into XZ plane.
+        const bend: number = t <= 0.25 ? 0 : t >= 0.75 ? Math.PI / 2 : ((t - 0.25) / 0.5) * (Math.PI / 2);
+        const sz: number = AutoMovieGeometryMath.sin(bend / 2);
+        const cz: number = AutoMovieGeometryMath.cos(bend / 2);
+        // q = qY(2t) * qZ(bend)
+        out.set([0, 0, 0, -sy * sz, sy * cz, cy * sz, cy * cz], 7);
+        out.set([0.45, 0, 0, 0, 0, 0, 1], 14);
+      },
+      vary(from, to, out) {
+        const a: number = from[0]!;
+        const b: number = to[0]!;
+        const dt: number = b - a;
+        out.fill(0);
+        out[1] = 2 * dt; // link 0 turns
+        const bendStart: number = Math.max(a, 0.25);
+        const bendEnd: number = Math.min(b, 0.75);
+        out[4] = bendEnd > bendStart ? ((bendEnd - bendStart) / 0.5) * (Math.PI / 2) : 0; // link 1 bends only on [0.25, 0.75]
+      },
+    });
+    assert.equal(bentProof.success, true);
+    assert.equal(bentProof.value[0]!.type, "below", "bending intermediate link must not reuse aligned turnsInItself=true");
   });
 });

@@ -1,9 +1,13 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareRailCarriagePart } from "../../../internal/part-templates/rail/declareRailCarriagePart";
+import { declareRailPlatformPart } from "../../../internal/part-templates/rail/declareRailPlatformPart";
 import { RAIL_CARRIAGE_BUILD } from "../../../internal/road-vehicle-geometry/RAIL_CARRIAGE_BUILD";
 import { RAIL_CARRIAGE_COLORS } from "../../../internal/road-vehicle-geometry/RAIL_CARRIAGE_COLORS";
 import { RAIL_CARRIAGE_REFERENCE } from "../../../internal/road-vehicle-geometry/RAIL_CARRIAGE_REFERENCE";
@@ -466,5 +470,46 @@ export namespace AutoMovieArchetypeRailCarriage {
 
     /** The floor's height above the rail, metres. */
     floor: number;
+  }
+
+  /** What differs from {@link BUILD}, and the seat's height. */
+  export interface IPartParams {
+    /**
+     * Seat pad top above the cabin floor, metres. Absent, 18 inches, the middle of the band of a
+     * transfer seat.
+     */
+    readonly seatHeight?: IAutoMovieModelDeclaration.IBind<number, string>;
+
+    /** Replaces figures of {@link BUILD}. */
+    readonly build?: Partial<IBuild>;
+
+    /**
+     * Adds an overhead rail with this many hanging straps, and a stop button on the pole inside
+     * the principal doorway. Absent: the poles alone.
+     */
+    readonly standingFittings?: IStandingFittings;
+
+    /** High-detail forms in the frames of the solids, by `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /** Figures of the platform beside the car. */
+  export type IPlatformPartParams = AutoMovieArchetypeRailPlatform.IPartParams;
+
+  /**
+   * The same car as a part, whose port `base` is its origin at rail-top height.
+   *
+   * It has the places and controls of {@link Affordance}. `stopButtonFace` is where a finger
+   * presses, `doorMark` and the like mark the edge at which the leaves of a doorway meet, and
+   * `frontTruckFrontAxleMark` and the like the foremost point of a left tread. Each wheelset has
+   * the bands `frontTruckFrontAxleLeftRoad` and `frontTruckFrontAxleRightRoad`.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareRailCarriagePart(params);
+  }
+
+  /** The platform beside the car, the same part as `AutoMovieArchetypeRailPlatform.part`. */
+  export function partPlatform(params: IPlatformPartParams = {}): IAutoMoviePartAssembly {
+    return declareRailPlatformPart(params);
   }
 }

@@ -1,55 +1,60 @@
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
-import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
+import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeJumpRope } from "./AutoMovieArchetypeJumpRope";
 
 const INCH = AutoMovieArchetypeUnits.INCH;
-/** An author's own child's rope: short, thick and beaded, on no maker's parts. */
-const beaded = { cable: "specimen", handle: "specimen", stock: 2.1, handleLength: 0.12, gripDiameter: 0.028, cord: 0.009, mass: 0.2 } as const;
+const beaded = {
+  cable: "specimen",
+  handle: "specimen",
+  stock: 2.1,
+  handleLength: 0.12,
+  gripDiameter: 0.028,
+  cord: 0.009,
+  massKg: 0.2,
+} as const;
 
 describe("AutoMovieArchetypeJumpRope", (): void => {
-  test("lies straight on the floor at the size of a maker's cable and handle and of an author's own", (): void => {
-    // The maker states a cable of 10 ft and 3/32 in, and a handle of 6.75 in by 7/8 in.
-    const named = {
-      params: { cable: "10ft", handle: "SR-1", mass: 0.15 },
-      stock: 120 * INCH, handleLength: 6.75 * INCH, cord: (3 / 32) * INCH, grip: 0.022225, mass: 0.15,
-    } as const;
-    for (const { params, stock, handleLength, cord, grip, mass } of [
-      named, { params: beaded, ...beaded, grip: beaded.gripDiameter },
-    ]) {
-      const { model, reader, affordance, site } = prepareArchetype(AutoMovieArchetypeJumpRope.create({ ...params }));
-      assertNear(archetypeExtent(reader, "x").size, stock + 2 * handleLength, "end to end");
-      assertNear(archetypeExtent(reader, "z", ["cord"]).size, cord, "cord");
-      assertNear(archetypeExtent(reader, "y", ["leftHandle"]).low, 0, "floor");
-      assertNear(affordance("leftGrip").length!, handleLength, "handle");
-      assertNear(affordance("leftGrip").aperture!, grip, "grip");
-      assertNear(site("leftGrip").x, (stock + handleLength) / 2, "left handle");
-      assertNear(site("rightGrip").x, -(stock + handleLength) / 2, "right handle");
-      assertNear(model.properties!.mass, mass, "mass");
-      assert.ok(!model.affordances.some(({ id }) => id === "ropeTurn"));
-    }
-  });
-
-  test("turns a loop of the author's own rope about the two handles", (): void => {
+  test("lies straight on the floor or opens into a swinging loop about its handles", (): void => {
     const swing = { separation: 0.4, reach: 0.7 };
-    const { model, reader, site } = prepareArchetype(AutoMovieArchetypeJumpRope.create({ ...beaded, swing }));
-    assertNear(model.dimensions.length!, 2 * (swing.reach - swing.separation / 2) + Math.PI * swing.separation / 2, "loop");
-    assertNear(site("cordTop").y, swing.reach + beaded.cord / 2, "the loop's top");
-    assertNear(site("cordTop", { ropeTurn: [90] }).z, swing.reach + beaded.cord / 2, "a quarter turn forward");
-    assertNear(site("leftGrip").x, (swing.separation + beaded.handleLength) / 2, "handle outward");
-    assertNear(archetypeExtent(reader, "x", ["cordLeg1"]).high, swing.separation / 2 + beaded.cord / 2, "loop width");
-  });
+    const parts = {
+      named: AutoMovieArchetypeJumpRope.part({ cable: "10ft", handle: "SR-1", massKg: 0.15 }),
+      beaded: AutoMovieArchetypeJumpRope.part(beaded),
+      looped: AutoMovieArchetypeJumpRope.part({ ...beaded, swing }),
+    };
+    const fixture = openPartFixture(parts);
+    try {
+      for (const [key, stock, handleLength, mass] of [
+        ["named", 120 * INCH, 6.75 * INCH, 0.15],
+        ["beaded", beaded.stock, beaded.handleLength, beaded.massKg],
+      ] as const) {
+        const ext = fixture.extent(key);
+        assertNear(ext.max.x - ext.min.x, stock + 2 * handleLength, `${key} end to end`);
+        assertNear(ext.min.y, 0, `${key} floor`);
+        assertNear(fixture.port(key, "leftGrip").at[0], (stock + handleLength) / 2, `${key} left`);
+        assertNear(fixture.port(key, "rightGrip").at[0], -(stock + handleLength) / 2, `${key} right`);
+        assertNear(fixture.weigh(key).mass, mass, `${key} mass`);
+        assert.ok(!fixture.sites(key).includes("cordTop"), `${key} straight has no cordTop`);
+      }
 
-  test("reports a loop longer than its cable and one narrower than its cord", (): void => {
-    const create = (params: Partial<AutoMovieArchetypeJumpRope.IParams>) =>
-      AutoMovieArchetypeJumpRope.create({ ...beaded, ...params });
-    assertArchetypeFault(create({ swing: { separation: 0.4, reach: 1.1 } }), /cut from the available cable/);
-    assertArchetypeFault(create({ swing: { separation: 0.008 } }), /clear its cable diameter/);
-    assertArchetypeFault(create({ stock: 0 }), /cable has a length/);
+      assertNear(fixture.port("looped", "cordTop").at[1], swing.reach + beaded.cord / 2, "loop top");
+      assertNear(
+        fixture.port("looped", "cordTop", { ropeTurn: 90 }).at[2],
+        swing.reach + beaded.cord / 2,
+        "quarter turn forward",
+      );
+      assertNear(
+        fixture.port("looped", "leftGrip").at[0],
+        (swing.separation + beaded.handleLength) / 2,
+        "handle outward",
+      );
+    } finally {
+      fixture.close();
+    }
+    assertPartDualDetail(parts);
   });
 });

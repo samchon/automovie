@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
 
 import { AutoMovieHumanPreparedSkin as Skin } from "../../../skeleton/skin/AutoMovieHumanPreparedSkin";
+import { assertSameData } from "../../test/skin-rig/assertSameData";
 import { createHumanSkinTubeFace } from "../../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanTubeConstruction } from "../../test/skin-rig/createHumanTubeConstruction";
 import { stateHumanValues } from "../../test/skin-rig/stateHumanValues";
@@ -19,7 +20,9 @@ describe("decodeHumanSkin", (): void => {
     createHumanSkinTubeFace();
   const { tip, tipTop, molars, dorsum }: typeof face.mouth.tongue =
     face.mouth.tongue;
+  // No case here reads self-contact, whose way through the archive `encodeHumanSkin.test.ts` checks.
   const construction: Skin.IConstruction = createHumanTubeConstruction(1, {
+    contact: false,
     eyePieces: [
       {
         name: "eye.globe",
@@ -98,8 +101,8 @@ describe("decodeHumanSkin", (): void => {
       }
     }
 
-    assert.deepEqual(decoded.bodyMesh.positions, prepared.bodyMesh.positions);
-    assert.deepEqual(decoded.bodyMesh.indices, prepared.bodyMesh.indices);
+    assertSameData(decoded.bodyMesh.positions, prepared.bodyMesh.positions, "bodyMesh.positions");
+    assertSameData(decoded.bodyMesh.indices, prepared.bodyMesh.indices, "bodyMesh.indices");
     assert.deepEqual(Object.keys(decoded.bodyMesh), Object.keys(prepared.bodyMesh));
     assert.ok(decoded.bodyMesh.skin!.boneIndices instanceof Uint16Array);
     assert.ok(decoded.bodyMesh.skin!.weights instanceof Float32Array);
@@ -150,7 +153,7 @@ describe("decodeHumanSkin", (): void => {
       assert.equal(drawn.length, colors.length);
       for (let i: number = 0; i < colors.length; ++i)
         assert.equal(Object.is(drawn[i], colors[i]), true);
-      assert.deepEqual(Skin.encode(decoded, identity, encoded.length), encoded);
+      assertSameData(Skin.encode(decoded, identity, encoded.length), encoded, "archive");
     }
   });
 
@@ -164,7 +167,7 @@ describe("decodeHumanSkin", (): void => {
       identity,
       maximumBytes,
     );
-    assert.deepEqual(coldEncoded, bytes);
+    assertSameData(coldEncoded, bytes, "archive");
   });
 
   test("narrows indices to 16 bits on compaction where they fit", (): void => {
@@ -244,9 +247,7 @@ describe("decodeHumanSkin", (): void => {
     const before: readonly IAutoMovieMesh[] = structuredClone(meshes(cold));
     const coldOut: ReturnType<typeof evaluate> = evaluate(cold);
     const decodedOut: ReturnType<typeof evaluate> = evaluate(decoded);
-    assert.deepEqual(decodedOut.body, coldOut.body);
-    assert.deepEqual(decodedOut.lower, coldOut.lower);
-    assert.deepEqual(decodedOut.tongue, coldOut.tongue);
-    for (const skin of [cold, decoded]) assert.deepEqual(meshes(skin), before);
+    assertSameData(decodedOut, coldOut, "evaluated");
+    for (const skin of [cold, decoded]) assertSameData(meshes(skin), before, "meshes");
   });
 });

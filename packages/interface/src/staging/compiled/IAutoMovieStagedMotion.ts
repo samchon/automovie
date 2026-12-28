@@ -1,3 +1,4 @@
+import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieMotionInterval } from "../../motion/schedule/IAutoMovieMotionInterval";
 import type { IAutoMovieStagedBody } from "./IAutoMovieStagedBody";
 import type { IAutoMovieStagedCurve } from "./IAutoMovieStagedCurve";
@@ -35,6 +36,12 @@ export interface IAutoMovieStagedMotion {
 
   /** The seconds it covers. The last one is included as a left limit. */
   readonly interval: IAutoMovieMotionInterval;
+
+  /**
+   * Acceleration of free fall in world axes, metres per second squared, as the staging
+   * states it. Absent, the motion does not tell.
+   */
+  readonly gravity?: IAutoMovieVector3;
 
   /** All curves, addressed by their number. */
   readonly curves: readonly IAutoMovieStagedCurve[];

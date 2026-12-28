@@ -46,19 +46,44 @@ export function preparePairGround(
   const onlyMeetings: boolean = staging.staging.clearance === null && rigs.every(
     (rules: readonly AutoMovieKinematicsClearanceMeasuring.IRule[]): boolean => rules.length === 0,
   );
+  const setsByBody: Map<number, (readonly number[])[]> = new Map();
+  for (const { a, b } of meetings) {
+    for (const part of a.parts) {
+      if (part.solids.length === 0) continue;
+      let list = setsByBody.get(part.body);
+      if (list === undefined) {
+        list = [];
+        setsByBody.set(part.body, list);
+      }
+      list.push([...part.solids]);
+    }
+    for (const part of b.parts) {
+      if (part.solids.length === 0) continue;
+      let list = setsByBody.get(part.body);
+      if (list === undefined) {
+        list = [];
+        setsByBody.set(part.body, list);
+      }
+      list.push([...part.solids]);
+    }
+  }
   const all: readonly ISolidUnit[] = staging.bodies.flatMap(({ rig }, body) => {
-    const sets = meetings.flatMap(({ a, b }) => [...a.parts, ...b.parts]).filter((
-      part,
-    ) => part.body === body).map(
-      ({ solids }) => [...solids],
-    );
-    const rules = rigs[body]!.flatMap(({ a, b }) => [a.solids, b.solids]);
-    return splitSolids(
-      body,
-      rig,
-      [...sets, ...rules].filter(({ length }) => length > 0),
-    );
+    const sets: readonly (readonly number[])[] = setsByBody.get(body) ?? [];
+    const rules: (readonly number[])[] = [];
+    for (const { a, b } of rigs[body]!) {
+      if (a.solids.length > 0) rules.push(a.solids);
+      if (b.solids.length > 0) rules.push(b.solids);
+    }
+    return splitSolids(body, rig, [...sets, ...rules]);
   });
+  const rigRules: readonly (readonly IIndexedRule[])[] = rigs.map((list) =>
+    list.map(({ a, b }) => ({
+      aLinks: new Set(a.links),
+      aSolids: new Set(a.solids),
+      bLinks: new Set(b.links),
+      bSolids: new Set(b.solids),
+    })),
+  );
   const numbers: ReadonlyMap<ISolidUnit, number> = new Map(
     all.map((unit, number) => [unit, number]),
   );
@@ -88,13 +113,17 @@ export function preparePairGround(
     cuts,
     touchesOf: prepareTouches(context),
     during: (second, touches, until = second) => {
-      const near: readonly ITouch[] = touches.filter(({ interval }) =>
-        holds(interval, second, until),
-      );
+      const near: readonly ITouch[] =
+        touches.length === 0
+          ? EMPTY_TOUCHES
+          : touches.filter(({ interval }) => holds(interval, second, until));
       const { known, meetings: active, present, units }: IStage = until > second
         ? stand(second, until)
         : stageAt(second);
-      const key: string = near.map((touch) => `${numberOf(touch)}${placeOf(touch, second, until)}`).join();
+      const key: string =
+        near.length === 0
+          ? ""
+          : near.map((touch) => `${numberOf(touch)}${placeOf(touch, second, until)}`).join();
       let found: IPairTable.IDuring | undefined = known.get(key);
       if (found === undefined) {
         found = prepare({ staging, rigs, drawn, second, until, touches: near, meetings: active }, present, units);
@@ -173,9 +202,10 @@ export function preparePairGround(
       `/${statement}:${[...bodiesA].join()}:${[...bodiesB].join()}`).join("");
     const known: IStage | undefined = distinct.get(key);
     if (known !== undefined) return known;
+    const presentSet: ReadonlySet<number> = new Set(present);
     const stage: IStage = {
       present,
-      units: all.filter(({ body }) => present.includes(body)),
+      units: all.filter(({ body }) => presentSet.has(body)),
       meetings: active,
       known: new Map(),
     };
@@ -229,11 +259,20 @@ export function preparePairGround(
       law.statement === -1 &&
       law.type === "solid" &&
       staging.staging.clearance === null &&
-      !hasRigRule(rigs, a, b)
+      !hasRigRule(rigRules, a, b)
     )
       return a.body === b.body ? null : "clearance";
     return law;
   }
+}
+
+const EMPTY_TOUCHES: readonly ITouch[] = [];
+
+interface IIndexedRule {
+  readonly aLinks: ReadonlySet<number>;
+  readonly aSolids: ReadonlySet<number>;
+  readonly bLinks: ReadonlySet<number>;
+  readonly bSolids: ReadonlySet<number>;
 }
 
 /** What exists and which meetings hold between two cuts, with what was decided there. */
@@ -265,21 +304,22 @@ function endsOf({ start, end }: IAutoMovieMotionInterval): readonly number[] {
 
 /** Whether a same-body pair has a declared rig relation covering both units. */
 function hasRigRule(
-  rigs: readonly (readonly AutoMovieKinematicsClearanceMeasuring.IRule[])[],
+  rigs: readonly (readonly IIndexedRule[])[],
   a: ISolidUnit,
   b: ISolidUnit,
 ): boolean {
   if (a.body !== b.body) return false;
   const covers = (
-    parts: AutoMovieKinematicsClearanceMeasuring.IParts,
+    links: ReadonlySet<number>,
+    solids: ReadonlySet<number>,
     unit: ISolidUnit,
   ): boolean =>
-    parts.links.includes(unit.link) ||
-    unit.numbers.every((number) => parts.solids.includes(number));
+    links.has(unit.link) ||
+    unit.numbers.every((number) => solids.has(number));
   for (const rule of rigs[a.body]!)
     if (
-      (covers(rule.a, a) && covers(rule.b, b)) ||
-      (covers(rule.a, b) && covers(rule.b, a))
+      (covers(rule.aLinks, rule.aSolids, a) && covers(rule.bLinks, rule.bSolids, b)) ||
+      (covers(rule.aLinks, rule.aSolids, b) && covers(rule.bLinks, rule.bSolids, a))
     )
       return true;
   return false;

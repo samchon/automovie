@@ -2,7 +2,7 @@ import type {
   IAutoMovieRecoveryCameraSceneEstimate,
   IAutoMovieRecoverySceneCandidate,
   IAutoMovieRecoverySceneRegistration,
-} from "@automovie/interface";
+} from "../contracts";
 
 /**
  * Describe every requested view in input order using the final accepted

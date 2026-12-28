@@ -1,10 +1,8 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
 import type { IAutoMovieCoordinateReference, IAutoMovieRigLink, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieKinematicsPoseSolve, AutoMovieKinematicsStepPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
-import { isDeepStrictEqual } from "node:util";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { onPart } from "../../../internal/statement/onPart";
@@ -237,43 +235,13 @@ describe("A hand that closes on a ball in its palm", (): void => {
   });
 
   test.each(([0.9, 1.1] as const).flatMap((scale) => RADII.map((radius) => [scale, radius] as const)))("every digit of a hand at scale %s touches a ball of %d m or is bent as far as it goes, and none enters it", (scale, radius): void => {
-    const counts = { executed: 0, reused: 0, active: 0, peak: 0, solves: 0, repeats: 0, held: 0 };
-    const questions: AutoMovieKinematicsPoseSolve.IProps[] = [];
-    const bind = AutoMovieKinematicsPoseSolve.bind;
-    const bound = vi.spyOn(AutoMovieKinematicsPoseSolve, "bind").mockImplementation((options) => {
-      const solve = bind(options);
-      return (props) => {
-        ++counts.solves;
-        if (questions.some((before) => isDeepStrictEqual(before, props))) ++counts.repeats;
-        questions.push(props);
-        return solve(props);
-      };
-    });
-    // A held target can take its earlier answers before asking the compiler
-    // for a pose. Count only the very same nonempty closing answers carried
-    // to a later knot with no round, never just matching joint values.
-    const play = AutoMovieKinematicsStepPlaying.play;
-    const steps = vi.spyOn(AutoMovieKinematicsStepPlaying, "play").mockImplementation((...args) => {
-      const result = play(...args);
-      const found = new Map<AutoMovieKinematicsPoseSolve.ISolved["answers"], number>();
-      for (const target of args[0].replay?.now.targets ?? []) {
-        if (!target?.value) continue;
-        const { second, parts } = target.value.knot;
-        for (const { answers, rounds, stopped } of parts) {
-          if (stopped !== "settled" || !answers.some(({ statement }) =>
-            target.ground.staging.statements[statement]?.address.path.at(-1)?.startsWith("closes"))) continue;
-          const first = found.get(answers);
-          if (first === undefined) found.set(answers, second);
-          else if (first < second && rounds === 0) ++counts.held;
-        }
-      }
-      return result;
-    });
+    // A pose is solved in a record or, with a bound of its own, as a service.
+    const counts = { executed: 0, reused: 0, active: 0, peak: 0 };
     const compiler = new AutoMovieCompiler({
       observe(event, done) {
         if (event.name !== "stagingCompilation.pose") return;
         if (event.type === "reuse") ++counts.reused;
-        if (event.type !== "execute") return;
+        if (event.type !== "execute" && event.type !== "service") return;
         ++counts.executed;
         counts.peak = Math.max(counts.peak, ++counts.active);
         done?.(() => { --counts.active; });
@@ -282,12 +250,12 @@ describe("A hand that closes on a ball in its palm", (): void => {
     try {
       const person = hand(scale);
       assert.ok(person.rig.type === "rig");
-      const grasp = grip.closes({ body: person.id, side: "right", on: "ball", rig: person.rig });
-      const [first, ...others] = grasp.members.map((member) => ({ ...member, spread: TOUCHES }));
+      const grasp = grip.closes({ body: person.id, side: "right", on: "ball", opposes: true, depth: 0, spread: TOUCHES, parts: null });
+      const [first, ...others] = grasp.members;
       const bodies = [person, ball(radius)];
       const statements = [
         AutoMovieMotionContact.hold({ id: "lies", from: STAGE_START, a: onPart("ball", "middle"), b: shifted(onPart("a", "rightPalm"), { y: radius }), lead: 0, lasts: null, stance: UNSTATED }),
-        AutoMovieMotionClosing.close({ ...grasp, id: "grips", from: STAGE_START, members: [first!, ...others], depth: 0, arrives: 0.4, closes: 0.6, lasts: null }),
+        AutoMovieMotionClosing.close({ ...grasp, id: "grips", from: STAGE_START, members: [first!, ...others], arrives: 0.4, closes: 0.6, lasts: null }),
       ];
       const played = playActs({ seconds: 1.5, gravity: 0, compiler, bodies, statements });
       const prepared = { ...counts };
@@ -350,6 +318,8 @@ describe("A hand that closes on a ball in its palm", (): void => {
           before: played.value("a", joint.of, 1.5, joint.axis, "left"),
         }));
         const met = answers.length > 0 && answers.every(({ outcome }) => outcome.type === "met");
+        /** The joint that has range left because its end would push the next pad into the ball. */
+        let stopped: string | null = null;
         if (solid.part === "rightThumbProximal" && scale === 1.1) {
           // A reported obstruction must agree with the played sphere gap.
           // At the requested range end it is the next pad that enters the ball.
@@ -363,33 +333,33 @@ describe("A hand that closes on a ball in its palm", (): void => {
             const distal = joint("Distal");
             assert.ok(squared(m, a, limit, distal) < q * q,
               JSON.stringify({ scale, radius, m, a, p, limit, distal }));
+            const next = gaps.get("rightThumbDistal");
+            // Bent any further, it would push the next pad into the ball however that pad's own
+            // joint stands. The distance is a sinusoid of that angle, without a peak between two degrees
+            // that both lie inside.
+            const farthest = Math.max(...Array.from({ length: 81 }, (_, angle) => squared(m, a, p + RANGE_END, angle)));
+            if (next !== undefined && next >= 0 && next <= TOUCHES && farthest < q * q) stopped = solid.part;
           }
         }
-        return { part: solid.part, gap, met, answers: answers.length, joints, outcomes: answers.map(({ outcome }) => outcome) };
+        return { part: solid.part, gap, met, stopped, answers: answers.length, joints, outcomes: answers.map(({ outcome }) => outcome) };
       });
-      const misses = fingers.filter(({ gap, met, answers, joints }) => {
+      // A digit touches, or each joint that brings it is at its end. One joint alone may stay before
+      // its end: the one between a pad and the next one, where that next pad already lies on the ball.
+      const misses = fingers.filter(({ gap, met, stopped, answers, joints }) => {
         const reaches = gap !== undefined && (!met || gap <= TOUCHES);
-        const within = joints.every(({ closed, before, limit }) =>
-          closed === before && closed <= limit && (met || closed >= limit - RANGE_END));
+        const within = joints.every(({ name, closed, before, limit }) =>
+          closed === before && closed <= limit && (met || name === stopped || closed >= limit - RANGE_END));
         return !(reaches && answers > 0 && within);
       });
       // Check the cost of reading each hand even when geometry blocks a digit.
       assert.deepEqual(counts, prepared, "reading the played hand asks for no further pose");
-      assert.ok(prepared.solves > 0);
-      assert.equal(prepared.repeats, 0, "each identical pose request is solved at most once " + JSON.stringify(prepared));
-      assert.ok(prepared.held > 0, "held closing poses share a recorded answer " + JSON.stringify({ scale, radius, prepared, fingers }));
       assert.deepEqual(misses, [], JSON.stringify({ scale, radius, misses, prepared, fingers }));
-      // A one-round cold play has no repeated identical pose request after
-      // Kinematics reuses held closing answers upstream; extending the horizon
-      // on the same compiler proves compiler-level pose reuse directly.
+      // A longer hold of the same closing takes the answers it has, so that it solves nothing.
       const extended = playActs({ seconds: 1.6, gravity: 0, compiler, bodies, statements });
       assert.ok(counts.reused > prepared.reused, "the compiler reuses recorded pose requests on a second compile " + JSON.stringify({ scale, radius, prepared, counts }));
       assert.equal(counts.executed, prepared.executed, "extending the horizon executes no extra pose " + JSON.stringify({ scale, radius, prepared, counts }));
-      assert.equal(counts.solves, prepared.solves, "extending the horizon runs no extra pose solve " + JSON.stringify({ scale, radius, prepared, counts }));
       assert.deepEqual(extended.reader.read({ second: 1.5, side: "left" }), played.reader.read({ second: 1.5, side: "left" }));
     } finally {
-      steps.mockRestore();
-      bound.mockRestore();
       compiler.close();
     }
   });

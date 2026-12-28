@@ -60,7 +60,12 @@ export function settleLoose(
   const { longest } = bound;
   const span: ILooseSpan = prepareSpan(one, start, start + longest, laid);
   const wide: Float64Array = fitReach(one, span, laid, [start]);
-  const warm: ILooseState = solveCatenaryRest(one, { ...laid, lengths: wide });
+  const catenaryStatus: { exact: boolean } = { exact: false };
+  const warm: ILooseState = solveCatenaryRest(
+    one,
+    { ...laid, lengths: wide },
+    catenaryStatus,
+  );
   // Do not report overlaps on the unsettled initial guess (e.g. free bodies laid at the origin before settling).
   const silent: ILooseCase = { ...one, report: one.report.open() };
   const initialMarks = turnMarks(silent, span, warm, start, true);
@@ -97,17 +102,27 @@ export function settleLoose(
   let state: ILooseState = begin;
   // A sheet or a volume counts as settled while it still creeps, so its rest is not known.
   let rests: boolean = !one.meshes;
-  for (const layer of restLayers(one, span)) {
+  const exactCordRest: boolean =
+    catenaryStatus.exact &&
+    span.weave.crosses.size === 0 &&
+    props.settling === undefined;
+  for (const layer of exactCordRest ? [] : restLayers(one, span)) {
     // Within a stated time it moves, and nobody asks for its rest.
-    const sought = finalOnly && layer === span && props.settling === undefined
-      ? solveSheetRest(
-          { ...moving, report: silent.report },
-          layer,
-          state,
-          bound,
-          budget,
-        )
-      : null;
+    const asked: boolean = finalOnly && props.settling === undefined && one.meshes !== null;
+    const answer: ReturnType<typeof solveSheetRest> | null = !asked
+      ? null
+      : layer === span
+        ? solveSheetRest(
+            { ...moving, report: silent.report },
+            layer,
+            state,
+            bound,
+            budget,
+          )
+        : "sheets that lie on each other";
+    if (typeof answer === "string")
+      report.tell("undecided", longest, "a cloth whose rest is sought", `The search for the rest of a cloth does not know ${answer}. So at second ${start} it begins as steps of time leave it after ${longest} seconds at most, and it may still creep.`, "Leave that out, or state how long the cloth settles.");
+    const sought = typeof answer === "string" ? null : answer;
     let [found, moves]: [ILooseState, number | null] = [state, null];
     if (sought) {
       // It tells the rest or that none was found, and steps of time would tell no more.
@@ -220,13 +235,13 @@ function restLayers(one: ILooseCase, span: ILooseSpan): readonly ILooseSpan[] {
 /** Seconds that cords and bodies get to settle, however small they are, once all holds are shut and before the rest is watched. */
 const LEAST: number = 1;
 
-/** Seconds that sheets and volumes get where none are stated, 480 small steps. A guess: a hem falls by more than a metre in it. */
+/** Seconds that sheets and volumes get where none are stated, 480 small steps. A free hanging edge falls by more than a metre in it. */
 const HANGS: number = 1 / 2;
 
 /** Seconds over which a sheet or a volume must have stayed. A guess. */
 const STAYS: number = 1 / 8;
 
-/** Share of the size of the largest part that a point of a sheet or a volume may go in that time, a millimetre of a garment. A guess. */
+/** Share of the size of the largest part that a point of a sheet or a volume may go in that time. */
 const CREEPS: number = 1 / 1_000;
 
 /** How often the largest part may fall by its own size before nothing has settled. One metre does so in about three seconds. */

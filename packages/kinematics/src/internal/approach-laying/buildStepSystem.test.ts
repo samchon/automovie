@@ -73,3 +73,52 @@ test.each([1, 32, 64])("writing %i successive steps visits only the current step
   assert.equal(curve.times.length, 3 * count + 1);
   for (let i = 0; i < count; ++i) assert.equal(curve.coefficients[12 * i], i);
 });
+
+test("writing overlapping terms over many inner knots carries non-bending terms without re-reading them", () => {
+  const step = prepareUnitStep(0.5);
+  const one = Float64Array.of(1);
+  const anchors = [
+    { second: 0, value: Float64Array.of(0) },
+    { second: 2, value: Float64Array.of(1) },
+  ];
+  const makeSpline = (pieces: number) => {
+    const times = Float64Array.from({ length: pieces + 1 }, (_, i) => (2 * i) / pieces);
+    const coefficients = new Float64Array(4 * pieces);
+    for (let i = 0; i < pieces; ++i) {
+      coefficients[4 * i] = 0.25 * times[i]!;
+      coefficients[4 * i + 1] = 0.25;
+    }
+    return { times, coefficients, sizes: Float64Array.of(0.1) };
+  };
+  const run = (knotCount: number) => {
+    let stepReads = 0;
+    const placed = placeStep(step, 0, 2, 1, one);
+    const counted = {
+      ...placed,
+      get coefficients(): Float64Array {
+        ++stepReads;
+        return placed.coefficients;
+      },
+    };
+    const fine = makeSpline(knotCount);
+    const curve = writeSum("scalar", anchors, [counted, fine], null);
+    return { curve, stepReads };
+  };
+  const few = run(4);
+  const many = run(40);
+  // The step has only 3 pieces regardless of how many knots the overlapping spline adds.
+  assert.equal(many.stepReads, few.stepReads);
+  assert.ok(many.stepReads <= 6, `expected <= 6 reads of non-bending term, got ${many.stepReads}`);
+  for (const second of [0, 0.35, 0.7, 1.1, 1.85, 2]) {
+    const expected = sumTerms([placeStep(step, 0, 2, 1, one), makeSpline(40)], 1, second, second === 2 ? "left" : "right");
+    const spot = many.curve;
+    const actual = sumTerms(
+      [{ times: spot.times, coefficients: spot.coefficients, sizes: one }],
+      1,
+      second,
+      second === 2 ? "left" : "right",
+    );
+    assert.ok(Math.abs(actual.values[0]! - expected.values[0]!) <= 1e-12);
+    assert.ok(Math.abs(actual.rates[0]! - expected.rates[0]!) <= 1e-12);
+  }
+});

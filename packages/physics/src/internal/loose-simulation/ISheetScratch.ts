@@ -19,4 +19,9 @@ export interface ISheetScratch {
 
   /** That of `missMeshes`, by which the passes of matter alike in all directions end. */
   readonly miss?: IMissScratch;
+
+  /** Reusable rollback buffers for multi-pass isotropic sheet projection. */
+  backupPlaces?: Float64Array;
+  backupForces?: Float64Array;
+  backupPulls?: Float64Array;
 }

@@ -3,7 +3,7 @@ import type {
   IAutoMovieRecoveryImageFeaturesExtraction,
   IAutoMovieRecoveryMapPose,
   IAutoMovieRecoveryTrackPair,
-} from "@automovie/interface";
+} from "../../contracts";
 
 import { createRecoveryMapPoses } from "./createRecoveryMapPoses";
 import { createRecoverySceneInput } from "./createRecoverySceneInput";

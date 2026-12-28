@@ -1,8 +1,10 @@
 import type {
-  IAutoMovieRecoveryChartMap,
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryChartMap,
+  IAutoMovieRecoveryError,
+} from "../internal/contracts";
 
 import { parameterizeRecoveryChart } from "../internal/chart-topology/parameterizeRecoveryChart";
 

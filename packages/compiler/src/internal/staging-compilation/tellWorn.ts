@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompilerReference,
   IAutoMovieDeclaration,
   IAutoMovieRigLoose,
+  IAutoMovieStagedMotion,
   IAutoMovieStagingBody,
 } from "@automovie/interface";
 import {
@@ -25,7 +26,10 @@ import { prepareDeparture } from "./prepareDeparture";
  */
 export function tellWorn(
   bodies: readonly IAutoMovieStagingBody[],
-  { compilation: { motion }, timed }: Pick<AutoMovieKinematicsStepPlaying.IDrawn, "compilation" | "timed">,
+  { motion, timed }: {
+    readonly motion: IAutoMovieStagedMotion;
+    readonly timed: AutoMovieKinematicsStepPlaying.IDrawn["timed"];
+  },
   names: {
     readonly wearer: (dressing: IReference) => string | null;
     readonly figure: (body: IReference) => string;

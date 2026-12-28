@@ -10,9 +10,9 @@ Find declarations through each installed `package.json`'s `exports`, and follow 
 
 ## Compiler
 
-<!-- @reference `AutoMovieCompiler` and its `model`, `environment`, `staging`, `motion` and `film` facades in @automovie/compiler. -->
+<!-- @reference `AutoMovieCompiler` and its `model`, `parts`, `environment`, `staging`, `motion` and `film` facades in @automovie/compiler. -->
 
-Submit declarations to an `AutoMovieCompiler` session from `@automovie/compiler`. Request results through its `model`, `environment`, `staging`, `motion` and `film` facades. Close the session after use.
+Submit declarations to an `AutoMovieCompiler` session from `@automovie/compiler`. Request results through its `model`, `parts`, `environment`, `staging`, `motion` and `film` facades. Close the session after use.
 
 Request a result only when an output, effect or check uses it. Read findings with every result, even partial ones. Inspect what was drawn and repair each finding. If no result returns, supply what the finding reports missing.
 

@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { distinctSeconds } from "../curve-writing/distinctSeconds";
 import { statementInterval } from "./statementInterval";
 
 /**
@@ -23,9 +24,12 @@ export function targetSeconds(
   );
   if (interval === null) return [];
   const { start, end } = interval;
-  const inner: number[] = Array.from(one.moments, (moment: number): number => schedule.seconds[moment]!).filter(
-    (second: number): boolean => second > start && second < end,
-  );
+  const declared: number[] = [start, end];
+  for (const moment of one.moments) {
+    const second: number = schedule.seconds[moment]!;
+    if (second > start && second < end) declared.push(second);
+  }
+  const calculated: number[] = [];
   if (one.statement.type === "path" && number !== undefined) {
     const entry: AutoMovieKinematicsBaseChecking.IWanted | undefined = wanted.find(
       (item): boolean => item.statement === number && item.target === 0,
@@ -33,18 +37,16 @@ export function targetSeconds(
     if (entry !== undefined) {
       if (entry.bends !== undefined) {
         for (const second of entry.bends)
-          if (second > start && second < end) inner.push(second);
+          if (second > start && second < end) calculated.push(second);
       } else {
         for (const second of curveBends(entry.place, start, end))
-          inner.push(second);
+          calculated.push(second);
         for (const second of curveBends(entry.attitude, start, end))
-          inner.push(second);
+          calculated.push(second);
       }
     }
   }
-  return [...new Set([start, ...inner, end])].sort(
-    (a: number, b: number): number => a - b,
-  );
+  return distinctSeconds([...declared, ...calculated]);
 }
 
 /**

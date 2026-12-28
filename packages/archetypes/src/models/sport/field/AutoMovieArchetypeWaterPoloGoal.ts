@@ -3,9 +3,12 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareWaterPoloGoalPart } from "../../../internal/sport-parts/declareWaterPoloGoalPart";
 import { COURT_DRESSES } from "../../../internal/field-and-court/COURT_DRESSES";
 import{ WATER_POLO_GOAL_BANDS } from "../../../internal/field-and-court/WATER_POLO_GOAL_BANDS";
 import { WATER_POLO_GOAL_BUILD } from "../../../internal/field-and-court/WATER_POLO_GOAL_BUILD";
@@ -159,4 +162,24 @@ export namespace AutoMovieArchetypeWaterPoloGoal {
 
   /** Reference depth and mass in metres and kilograms. */
   export const REFERENCE = { depth: 0.55, mass: 35 } as const;
+
+  /** A floating water polo goal as one part, metres and kilograms. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<Dimension, "drop" | "run" | "slope" | "mass">, PartMeasure>>
+    > {
+    readonly massKg?: PartMeasure;
+    readonly build?: Partial<IBuild>;
+    readonly hemEdges?: boolean;
+    readonly colors?: Readonly<Partial<Record<"frame" | "net", string>>>;
+  }
+
+  /**
+   * Declare a floating water polo goal at the waterline `y = 0` facing `+Z`.
+   *
+   * Exposes `mouth` and optional hem edge sites.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareWaterPoloGoalPart(params);
+  }
 }

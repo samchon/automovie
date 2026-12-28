@@ -1,10 +1,9 @@
 import { AutoMovieArchetypeFingerRing, AutoMovieArchetypeNecktie, AutoMovieArchetypeSpectacles, AutoMovieArchetypeWatch } from "@automovie/archetypes";
-import type { IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieModelDeclaration, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
+import type { IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieModelDeclaration, IAutoMoviePartModel, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
 import { shifted } from "../../../internal/statement/shifted";
-import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
@@ -25,6 +24,7 @@ import { handCase } from "./handCase";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { pair } from "../../../internal/expression/pair";
+import { partModel } from "./partModel";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { skinWay } from "./skinWay";
@@ -86,12 +86,12 @@ function adjusted(name: string, { thing, id, from, to, grip, second, pace: [reac
   });
 }
 
-function placed(declaration: IAutoMovieModelDeclaration, values?: readonly IAutoMovieStagingValue[]): IPlacedModel {
+function placed(declaration: IAutoMovieModelDeclaration | IAutoMoviePartModel, values?: readonly IAutoMovieStagingValue[]): IPlacedModel {
   return inHand.lying(declaration, { at: ORIGIN, ...(values === undefined ? {} : { values }) });
 }
 
 function glasses(): readonly IStagedCase[] {
-  const thing = () => placed(AutoMovieArchetypeSpectacles.create({ location: here(), id: "glasses", ...AutoMovieArchetypeSpectacles.REFERENCE }, 1));
+  const thing = () => placed(partModel("glasses", AutoMovieArchetypeSpectacles.part()));
   const shared = { thing, id: "glasses" } as const;
   // From below, with the bridge between the pads.
   const bridge: IGrip = ["grip", AXES.back];
@@ -167,13 +167,12 @@ function hats(): readonly IStagedCase[] {
 
 /** The knot goes along the blade that hangs behind. */
 function ties(): readonly IStagedCase[] {
-  const { create, REFERENCE } = AutoMovieArchetypeNecktie;
   // The place in the band faces up, and the front of the tie looks ahead.
   const neck: IAutoMovieFrameOffset = shifted(shifted(onPart("a", "nape"), undefined, turnedBy("x", -90)), undefined, turnedBy("y", 180));
   const tie = (way: string, starts: number, values: readonly [propAct.IWorked, ...propAct.IWorked[]], settle: number, wears: playRows.IShown, within: Parameters<typeof seen.moved>[3], steady: boolean = false): IStagedCase => {
     const slides: number = values.reduce((sum, [, when]) => sum + when, 0);
     return companyCase(`habit-tie-${way}`, {
-      seconds: 1.9 + slides + settle, things: () => [placed(create({ location: here(), id: "tie", kind: "necktie", ...REFERENCE.necktie }, 1), [{ of: "knotDrop", value: starts }])],
+      seconds: 1.9 + slides + settle, things: () => [placed(partModel("tie", AutoMovieArchetypeNecktie.part({ kind: "necktie" })), [{ of: "knotDrop", value: starts }])],
       does: () => [
         wornOn.wears("tie", neck), propAct.shapes("pinches", BEGIN, "right", FINGERS.pinched, 0.6, at("slides/end")),
         propAct.drives({ id: "slides", from: BEGIN, join: worked("tie", ["knot", { x: 0.8, y: 0, z: 0.6 }]), joint: ["tie", "knotDrop"], arrives: 0.6, values, lasts: settle }),
@@ -208,7 +207,7 @@ function ring(): IStagedCase {
   const finger: IAutoMovieFrameOffset = shifted({ type: "aimed", from: onPart("a", "leftRingProximal"), axis: AXES.down, toward: onPart("a", "leftRingIntermediate") }, { y: -0.018 });
   const [first, ...others] = Array.from({ length: turns }).flatMap(() => [[degrees, pace], [0, pace]] as const);
   return companyCase("habit-twist-ring", {
-    seconds: 4, things: () => [placed(AutoMovieArchetypeFingerRing.create({ location: here(), id: "ring", circumference: 0.058, wire: 0.002, mass: 0.004 }))],
+    seconds: 4, things: () => [placed(partModel("ring", AutoMovieArchetypeFingerRing.part({ circumference: 0.058, wire: 0.002, kg: 0.004 })))],
     does: () => [
       wornOn.wears("ring", finger), ...shows("twists/end"), propAct.shapes("pinches", BEGIN, "right", FINGERS.pinched, 0.6, at("twists/end")),
       propAct.drives({ id: "twists", from: BEGIN, join: worked("ring", ["rightGrip", AXES.down, AXES.ahead]), joint: ["ring", "spin"], arrives: 0.7, values: [first!, ...others], lasts: 0.2 }),
@@ -218,7 +217,7 @@ function ring(): IStagedCase {
 }
 
 function watches(): readonly IStagedCase[] {
-  const thing = () => placed(AutoMovieArchetypeWatch.create({ location: here(), id: "watch", wristDiameter: 0.062, thickness: 0.002, strapWidth: 0.018, crownDiameter: 0.007, crownSide: "right" }, 1));
+  const thing = () => placed(partModel("watch", AutoMovieArchetypeWatch.part({ wristDiameter: 0.062, thickness: 0.002, strapWidth: 0.018, crownDiameter: 0.007, crownSide: "right" })));
   const [turns, degrees, pace] = [4, 40, 0.35];
   const [first, ...others] = Array.from({ length: turns }).flatMap(() => [[degrees, pace / 2], [0, pace / 2]] as const);
   return [

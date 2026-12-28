@@ -34,7 +34,7 @@ export function resolveInspectorCamera(
 ): AutoMovieRenderInspectionCamera.IResolveViewResult {
   const { instance, text }: typeof props = props;
   const view: IAutoMovieInspectionView =
-    AutoMovieRenderInspectionRequest.parseView(text);
+    props.parsedView ?? AutoMovieRenderInspectionRequest.parseView(text);
   function frame(
     focus: IAutoMovieInspectionFocus | null,
   ): IAutoMovieRenderViewerSubjectBounds | null {
@@ -49,7 +49,12 @@ export function resolveInspectorCamera(
       view,
       text,
       bounds:
-        view.type === "named" ? frame(view.focus) : null,
+        view.type === "named" &&
+        view.name !== "film" &&
+        (instance.views === undefined ||
+          !Object.hasOwn(instance.views, view.name))
+          ? frame(view.focus)
+          : null,
       camera: props.copyCamera(
         instance.camera,
         instance.width / instance.height,
@@ -84,6 +89,11 @@ interface IResolveInspectorCameraProps {
    * The view's text.
    */
   text: string;
+
+  /**
+   * Pre-parsed view for `text`, avoiding reparsing each frame when held by the caller.
+   */
+  parsedView?: IAutoMovieInspectionView;
 
   /**
    * The applied inspection, whose bounds frame a focused named view.

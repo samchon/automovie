@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompiledModel,
   IAutoMovieCompilerQueryContext,
+  IAutoMovieConstructionLoft,
   IAutoMovieMesh,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDrawing,
@@ -13,11 +14,22 @@ import type {
   IAutoMovieModelReader,
   IAutoMovieModelShape,
   IAutoMovieModelSolidsRequest,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartBoundary,
+  IAutoMoviePartImport,
+  IAutoMoviePartLeaf,
+  IAutoMoviePartPort,
+  IAutoMoviePartSeamPolicy,
   IAutoMoviePhysicalHullFaces,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
+
+import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
+import { mergeMeshes } from "../mesh-building/mergeMeshes";
+import { transformMesh } from "../mesh-building/transformMesh";
+import { inspectMeshTopology } from "../mesh-inspection/inspectMeshTopology";
 
 import type { IModelForm } from "../model-form/IModelForm";
 import { convexForm } from "../model-form/convexForm";
@@ -609,4 +621,555 @@ test("truncating overlapping selections checks both ends and the cut before read
   ]);
   assert.notDeepEqual(parts[0]!.geometry, form.geometry);
   assert.deepEqual(parts[0]!.geometry, parts[1]!.geometry);
+});
+
+function seamPort(
+  x: number,
+  y: number,
+  z: number,
+  xyzw: readonly [number, number, number, number] = [0, 0, 0, 1],
+): IAutoMoviePartPort {
+  return { frame: { xyz: [x, y, z], xyzw }, accepts: "both" };
+}
+
+function ringKnots(
+  radius: number,
+  options?: {
+    readonly reverse?: boolean;
+    readonly eight?: boolean;
+    readonly crease?: boolean;
+  },
+): IAutoMovieConstructionLoft.IKnot[] {
+  const r: number = radius;
+  const diag: number = r * Math.SQRT1_2;
+  const base: IAutoMovieConstructionLoft.IKnot[] = options?.eight
+    ? [
+        { point: [r, 0], ...(options.crease ? { corner: true, mark: "east" } : { mark: "east" }) },
+        { point: [diag, diag] },
+        { point: [0, r], mark: "north" },
+        { point: [-diag, diag] },
+        { point: [-r, 0], mark: "west" },
+        { point: [-diag, -diag] },
+        { point: [0, -r], mark: "south" },
+        { point: [diag, -diag] },
+      ]
+    : [
+        { point: [r, 0], ...(options?.crease ? { corner: true, mark: "east" } : { mark: "east" }) },
+        { point: [0, r], mark: "north" },
+        { point: [-r, 0], mark: "west" },
+        { point: [0, -r], mark: "south" },
+      ];
+  return options?.reverse ? [base[0]!, ...base.slice(1).reverse()] : base;
+}
+
+function makeCylinderLoft(
+  name: string,
+  bottomR: number,
+  topR: number,
+  height: number,
+  options?: {
+    readonly reverse?: boolean;
+    readonly eight?: boolean;
+    readonly crease?: boolean;
+    readonly boreRadius?: number;
+  },
+): IAutoMovieConstructionLoft {
+  const outer: IAutoMovieConstructionLoft.ILoop = {
+    name: "outer",
+    sections: [
+      { station: 0, outline: ringKnots(bottomR, options) },
+      { station: height, outline: ringKnots(topR, options) },
+    ],
+  };
+  const loops: IAutoMovieConstructionLoft.ILoop[] = [outer];
+  if (options?.boreRadius !== undefined) {
+    loops.push({
+      name: "bore",
+      hole: true,
+      sections: [
+        { station: 0, outline: ringKnots(options.boreRadius) },
+        { station: height, outline: ringKnots(options.boreRadius) },
+      ],
+    });
+  }
+  return {
+    type: "loft",
+    name,
+    axis: { type: "level", origin: null },
+    loops,
+  };
+}
+
+function makeLoftLeaf(
+  loft: IAutoMovieConstructionLoft,
+  end: "first" | "last",
+  options?: {
+    readonly strip?: number;
+    readonly cap?: "keep" | "remove";
+    readonly uv?: "split" | "continuous";
+    readonly height?: number;
+    readonly radius?: number;
+    readonly material?: string;
+  },
+): IAutoMoviePartLeaf {
+  const h: number = options?.height ?? 0.1;
+  const r: number = options?.radius ?? 0.05;
+  const mat: string = options?.material ?? "steel";
+  const boundary: IAutoMoviePartBoundary = {
+    feature: "drawing",
+    profile: loft,
+    loop: "outer",
+    end,
+    strip: options?.strip ?? 0,
+    cap: options?.cap ?? "remove",
+    material: mat,
+    uv: options?.uv ?? "continuous",
+  };
+  return {
+    type: "leaf",
+    element: {
+      shape: {
+        type: "tube",
+        stations: [
+          { y: 0, outer: r, inner: 0 },
+          { y: h, outer: r, inner: 0 },
+        ],
+      },
+      material: mat,
+      weight: { type: "density", kgPerM3: 1000 },
+    },
+    ports: {
+      bottom: seamPort(0, 0, 0),
+      top: seamPort(0, h, 0),
+    },
+    drawing: loft,
+    boundaries: {
+      join: boundary,
+    },
+  };
+}
+
+test("preserves layout and rejects an unproved tangent join", (): void => {
+  // 1. Protruding High drawing aligned by maximum extent TWO levels down leaves
+  //    sites, poses, mass tensor and collision 100% invariant across Low, High and mixed.
+  const protrudingBevel: IAutoMovieModelDrawing.IBevel = {
+    type: "bevel",
+    width: 6,
+    height: 1,
+    depth: 1,
+    inset: 0.05,
+  };
+  const makeChild = (high: boolean): IModelRecord =>
+    assembleTestModel({
+      ...panel,
+      id: "inner",
+      joints: [],
+      sites: [{ id: "end", at: { part: "core", align: { x: "max" } } }],
+      parts: [{ id: "core", shape: { type: "box", width: 1, height: 1, depth: 1 } }],
+      connections: [{ parent: { part: null }, child: { part: "core" } }],
+      ...(high ? { drawings: [{ part: "core", form: protrudingBevel }] } : {}),
+    });
+  const makeMid = (child: IModelRecord): IModelRecord =>
+    assembleTestModel({
+      ...panel,
+      id: "mid",
+      physics: { material: "wood" },
+      joints: [],
+      assemblies: { 0: child },
+      parts: [{ id: "child", shape: { type: "assembly", model: { type: "reference", target: "model", id: "inner" } } }],
+      connections: [{ parent: { part: null, offset: { x: 2 } }, child: { part: "child", align: { x: "max" } } }],
+      sites: [{ id: "midTip", at: { part: "child", align: { x: "max" } } }],
+    });
+  const makeOuter = (midA: IModelRecord, midB: IModelRecord): IModelRecord =>
+    assembleTestModel({
+      ...panel,
+      id: "outer",
+      physics: { material: "wood" },
+      assemblies: { 0: midA, 1: midB },
+      parts: [
+        { id: "first", shape: { type: "assembly", model: { type: "reference", target: "model", id: "mid" } } },
+        { id: "second", shape: { type: "assembly", model: { type: "reference", target: "model", id: "mid" } } },
+      ],
+      connections: [
+        { parent: { part: null, offset: { x: 5 } }, child: { part: "first", align: { x: "max" } } },
+        { parent: { part: "first", align: { x: "min" } }, child: { part: "second", align: { x: "max" } } },
+      ],
+      joints: [{ id: "swing", kind: "hinge", at: { part: null }, carries: ["first", "second"], travel: 90 }],
+      sites: [{ id: "outerTip", at: { part: "first", align: { x: "max" } } }],
+    });
+
+  const lowOuter: IModelRecord = makeOuter(makeMid(makeChild(false)), makeMid(makeChild(false)));
+  const highOuter: IModelRecord = makeOuter(makeMid(makeChild(true)), makeMid(makeChild(true)));
+  const mixedOuter: IModelRecord = makeOuter(makeMid(makeChild(true)), makeMid(makeChild(false)));
+
+  for (const variant of [highOuter, mixedOuter]) {
+    assert.deepEqual(variant.model.properties, lowOuter.model.properties);
+    assert.deepEqual(variant.model.masses, lowOuter.model.masses);
+    assert.deepEqual(variant.solids, lowOuter.solids);
+    assert.deepEqual(variant.sites, lowOuter.sites);
+    assert.deepEqual(variant.joints, lowOuter.joints);
+    const rLow = modelReader(lowOuter, { tables: ["pose", "solids"], sites: ["outerTip"] });
+    const rVar = modelReader(variant, { tables: ["pose", "solids"], sites: ["outerTip"] });
+    const pLow = rLow.read({ type: "solids", state: { swing: [45] } });
+    const pVar = rVar.read({ type: "solids", state: { swing: [45] } });
+    assert.ok(pLow.success && pVar.success);
+    assert.deepEqual(pVar.value, pLow.value);
+  }
+  // Confirm High actually replaced the display geometry with the protruding width-6 bevel.
+  assert.equal(lowOuter.model.parts[0]!.geometry.type, "primitive");
+  assert.equal(highOuter.model.parts[0]!.geometry.type, "mesh");
+
+  // 2. Part-model G1 seam proof: 45-degree cone meeting cylinder at same ring with strip=0
+  //    must REJECT a 1-degree G1 request while retaining both original drawings,
+  //    whereas coaxial equal cylinders pass with internal caps removed and watertight volume.
+  const r0: number = 0.05;
+  const h: number = 0.1;
+  const lowerCyl = makeLoftLeaf(makeCylinderLoft("lower", r0, r0, h), "last");
+  const upperCyl = makeLoftLeaf(makeCylinderLoft("upper", r0, r0, h), "first");
+  const upperCone45 = makeLoftLeaf(makeCylinderLoft("cone45", r0, r0 + h, h), "first");
+
+  const joinTwo = (
+    a: IAutoMoviePartLeaf,
+    b: IAutoMoviePartLeaf,
+    policy: IAutoMoviePartSeamPolicy,
+    detailA: "low" | "high" = "high",
+    detailB: "low" | "high" = "high",
+  ): IAutoMoviePartAssembly => ({
+    type: "assembly",
+    base: "a",
+    uses: { a: { part: a, detail: detailA }, b: { part: b, detail: detailB } },
+    joins: { m: { type: "fixed", from: { use: "a", name: "top" }, to: { use: "b", name: "bottom" } } },
+    seams: [{ a: { use: "a", name: "join" }, b: { use: "b", name: "join" }, policy }],
+  });
+
+  // Unproved tangent join: 45 deg cone vs cylinder, strip=0, G1 angle <= 1 deg -> REJECTED.
+  const coneCompiled = AutoMovieGeometryModel.assemblePart({
+    id: "cone-join",
+    root: { part: joinTwo(lowerCyl, upperCone45, { continuity: "G1", distance: 0, angle: 1 }) },
+  });
+  assert.ok(coneCompiled.success);
+  const coneRejected = AutoMovieGeometryModel.realizePartAppearance(coneCompiled.value);
+  assert.ok(!coneRejected.success && coneRejected.value !== null);
+  assert.ok(coneRejected.errors.some((e) => e.kind === "range" && /G1|tangent/i.test(e.reason)));
+  // Both original High meshes are retained intact (watertight individually).
+  const coneParts = coneRejected.value.parts.filter((p) => p.geometry.type === "mesh");
+  assert.equal(coneParts.length, 2);
+  for (const part of coneParts) {
+    assert.ok(part.geometry.type === "mesh");
+    const topo = inspectMeshTopology(part.geometry.mesh);
+    assert.ok(topo.watertight && !topo.degenerate);
+  }
+  // Same cone pair at G0 (distance: 0) succeeds.
+  const coneG0Compiled = AutoMovieGeometryModel.assemblePart({
+    id: "cone-g0",
+    root: { part: joinTwo(lowerCyl, upperCone45, { continuity: "G0", distance: 0 }) },
+  });
+  assert.ok(coneG0Compiled.success);
+  const coneG0 = AutoMovieGeometryModel.realizePartAppearance(coneG0Compiled.value);
+  assert.ok(coneG0.success);
+
+  // Coaxial equal cylinders at G1 (distance: 0, angle: 1) with cap: "remove" -> SUCCEEDS & watertight combined.
+  const cylCompiled = AutoMovieGeometryModel.assemblePart({
+    id: "cyl-join",
+    root: { part: joinTwo(lowerCyl, upperCyl, { continuity: "G1", distance: 0, angle: 1 }) },
+  });
+  assert.ok(cylCompiled.success);
+  const cylRealized = AutoMovieGeometryModel.realizePartAppearance(cylCompiled.value);
+  assert.ok(cylRealized.success);
+  const cylParts = cylRealized.value.parts.filter((p) => p.geometry.type === "mesh");
+  assert.equal(cylParts.length, 2);
+  const merged = mergeMeshes(
+    cylParts.map((p) => {
+      assert.ok(p.geometry.type === "mesh");
+      return transformMesh(p.geometry.mesh, {
+        translation: p.transform!.translation,
+        rotation: p.transform!.rotation,
+      });
+    }),
+  );
+  const mergedTopo = inspectMeshTopology(merged);
+  assert.ok(mergedTopo.watertight && !mergedTopo.degenerate && !mergedTopo.nonManifoldEdges);
+  // Exact analytic cross-section area of the 4-knot periodic cubic spline through (+-r0, 0), (0, +-r0)
+  // is 3.05 * r0^2 (61/20 * r0^2), giving total stacked volume 3.05 * r0^2 * (2 * h).
+  const expectedVol: number = 3.05 * r0 * r0 * (2 * h);
+  assert.ok(
+    Math.abs(mergedTopo.volume - expectedVol) <= 0.005 * expectedVol,
+    `merged volume ${mergedTopo.volume} vs exact spline volume ${expectedVol}`,
+  );
+
+  // Physical compiled record is identical and unmutated whether appearance was realized at Low, High or mixed.
+  const snapshotBefore = structuredClone({
+    properties: cylCompiled.value.model.properties,
+    masses: cylCompiled.value.masses,
+    solids: cylCompiled.value.solids,
+    sites: cylCompiled.value.sites,
+    ports: cylCompiled.value.ports,
+    joints: cylCompiled.value.joints,
+    linkProperties: cylCompiled.value.linkProperties,
+  });
+  const lowApp = AutoMovieGeometryModel.realizePartAppearance(cylCompiled.value, { detail: "low" });
+  assert.ok(lowApp.success);
+  assert.equal(lowApp.value.parts.every((p) => p.geometry.type === "mesh" || p.geometry.type === "primitive"), true);
+  const mixedApp = AutoMovieGeometryModel.realizePartAppearance(cylCompiled.value, {
+    detailByOccurrence: { [JSON.stringify(["cyl-join", "a"])]: "low" },
+  });
+  assert.ok(!mixedApp.success && mixedApp.value !== null);
+  assert.deepEqual(
+    {
+      properties: cylCompiled.value.model.properties,
+      masses: cylCompiled.value.masses,
+      solids: cylCompiled.value.solids,
+      sites: cylCompiled.value.sites,
+      ports: cylCompiled.value.ports,
+      joints: cylCompiled.value.joints,
+      linkProperties: cylCompiled.value.linkProperties,
+    },
+    snapshotBefore,
+  );
+  // Assembling the same part-model at Low vs High detail yields identical physical tables and pose reads.
+  const cylLowCompiled = AutoMovieGeometryModel.assemblePart({
+    id: "cyl-join",
+    root: { part: joinTwo(lowerCyl, upperCyl, { continuity: "G1", distance: 0, angle: 1 }, "low", "low") },
+  });
+  assert.ok(cylLowCompiled.success);
+  assert.deepEqual(cylLowCompiled.value.model.properties, cylCompiled.value.model.properties);
+  assert.deepEqual(cylLowCompiled.value.masses, cylCompiled.value.masses);
+  assert.deepEqual(cylLowCompiled.value.solids, cylCompiled.value.solids);
+  assert.deepEqual(cylLowCompiled.value.sites, cylCompiled.value.sites);
+  assert.deepEqual(cylLowCompiled.value.ports, cylCompiled.value.ports);
+  assert.deepEqual(cylLowCompiled.value.joints, cylCompiled.value.joints);
+  assert.deepEqual(cylLowCompiled.value.linkProperties, cylCompiled.value.linkProperties);
+  const lowReader = AutoMovieGeometryModel.preparePart(cylLowCompiled.value, { ports: [], controls: [] });
+  const highReader = AutoMovieGeometryModel.preparePart(cylCompiled.value, { ports: [], controls: [] });
+  assert.ok(lowReader.success && highReader.success);
+  assert.deepEqual(highReader.value.solids({}), lowReader.value.solids({}));
+});
+
+test("handles opposite traversal, unequal samples, sharp corners, channels, T-junctions, moving, mixed and unmapped seams", (): void => {
+  const r0: number = 0.05;
+  const h: number = 0.1;
+  const g1Policy: IAutoMoviePartSeamPolicy = { continuity: "G1", distance: 1e-4, angle: 1 };
+
+  const assembleAndRealize = (
+    assembly: IAutoMoviePartAssembly,
+  ): ReturnType<typeof AutoMovieGeometryModel.realizePartAppearance> => {
+    const compiled = AutoMovieGeometryModel.assemblePart({
+      id: "seam-case",
+      root: { part: assembly },
+    });
+    assert.ok(compiled.success, JSON.stringify(compiled.success ? [] : compiled.errors));
+    return AutoMovieGeometryModel.realizePartAppearance(compiled.value);
+  };
+
+  // 1. Opposite traversal + unequal sample counts (4-knot CCW square vs 8-knot CW square with midpoints)
+  //    sharing the exact same geometric curve and cyclic marks passes; mismatched 4-knot vs 8-knot circular
+  //    splines (1.39 mm midpoint gap > 0.1 mm tolerance) are properly rejected.
+  const squareLoop = (
+    name: string,
+    options?: { readonly reverse?: boolean; readonly eight?: boolean },
+  ): IAutoMovieConstructionLoft => {
+    const base: IAutoMovieConstructionLoft.IKnot[] = options?.eight
+      ? [
+          { point: [r0, -r0], corner: true, mark: "se" },
+          { point: [r0, 0] },
+          { point: [r0, r0], corner: true, mark: "ne" },
+          { point: [0, r0] },
+          { point: [-r0, r0], corner: true, mark: "nw" },
+          { point: [-r0, 0] },
+          { point: [-r0, -r0], corner: true, mark: "sw" },
+          { point: [0, -r0] },
+        ]
+      : [
+          { point: [r0, -r0], corner: true, mark: "se" },
+          { point: [r0, r0], corner: true, mark: "ne" },
+          { point: [-r0, r0], corner: true, mark: "nw" },
+          { point: [-r0, -r0], corner: true, mark: "sw" },
+        ];
+    const outline: IAutoMovieConstructionLoft.IKnot[] = options?.reverse
+      ? [base[0]!, ...base.slice(1).reverse()]
+      : base;
+    return {
+      type: "loft",
+      name,
+      axis: { type: "level", origin: null },
+      loops: [
+        {
+          name: "outer",
+          sections: [
+            { station: 0, outline },
+            { station: h, outline },
+          ],
+        },
+      ],
+    };
+  };
+  const ccwSquare4 = makeLoftLeaf(squareLoop("sq4"), "last");
+  const cwSquare8 = makeLoftLeaf(squareLoop("sq8", { reverse: true, eight: true }), "first");
+  const oppositeRes = assembleAndRealize({
+    type: "assembly",
+    base: "a",
+    uses: { a: { part: ccwSquare4, detail: "high" }, b: { part: cwSquare8, detail: "high" } },
+    joins: { m: { type: "fixed", from: { use: "a", name: "top" }, to: { use: "b", name: "bottom" } } },
+    seams: [{ a: { use: "a", name: "join" }, b: { use: "b", name: "join" }, policy: g1Policy }],
+  });
+  assert.ok(oppositeRes.success, JSON.stringify(oppositeRes.success ? [] : oppositeRes.errors));
+
+  // Opposite traversal on identical smooth 4-knot spline loops also succeeds.
+  const ccw4 = makeLoftLeaf(makeCylinderLoft("ccw4", r0, r0, h), "last");
+  const cw4 = makeLoftLeaf(makeCylinderLoft("cw4", r0, r0, h, { reverse: true }), "first");
+  const oppositeSmoothRes = assembleAndRealize({
+    type: "assembly",
+    base: "a",
+    uses: { a: { part: ccw4, detail: "high" }, b: { part: cw4, detail: "high" } },
+    joins: { m: { type: "fixed", from: { use: "a", name: "top" }, to: { use: "b", name: "bottom" } } },
+    seams: [{ a: { use: "a", name: "join" }, b: { use: "b", name: "join" }, policy: g1Policy }],
+  });
+  assert.ok(oppositeSmoothRes.success, JSON.stringify(oppositeSmoothRes.success ? [] : oppositeSmoothRes.errors));
+
+  // Mismatched 4-knot vs 8-knot circular splines differ by ~1.39 mm > 0.1 mm G0 limit -> rejected.
+  const cw8 = makeLoftLeaf(makeCylinderLoft("cw8", r0, r0, h, { reverse: true, eight: true }), "first");
+  const splineGapRes = assembleAndRealize({
+    type: "assembly",
+    base: "a",
+    uses: { a: { part: ccw4, detail: "high" }, b: { part: cw8, detail: "high" } },
+    joins: { m: { type: "fixed", from: { use: "a", name: "top" }, to: { use: "b", name: "bottom" } } },
+    seams: [{ a: { use: "a", name: "join" }, b: { use: "b", name: "join" }, policy: g1Policy }],
+  });
+  assert.ok(!splineGapRes.success);
+  assert.ok(splineGapRes.errors.some((e) => e.kind === "range" && /G0/i.test(e.reason)));
+
+  // 2. Sharp corner preserved on both ends (angle checked on smooth spans only).
+  const sharpA = makeLoftLeaf(makeCylinderLoft("sharpA", r0, r0, h, { crease: true }), "last");
+  const sharpB = makeLoftLeaf(makeCylinderLoft("sharpB", r0, r0, h, { crease: true }), "first");
+  const sharpRes = assembleAndRealize({
+    type: "assembly",
+    base: "a",
+    uses: { a: { part: sharpA, detail: "high" }, b: { part: sharpB, detail: "high" } },
+    joins: { m: { type: "fixed", from: { use: "a", name: "top" }, to: { use: "b", name: "bottom" } } },
+    seams: [{ a: { use: "a", name: "join" }, b: { use: "b", name: "join" }, policy: g1Policy }],
+  });
+  assert.ok(sharpRes.success);
+
+  // 3. Matching channel (both ends have matching bore hole) passes; hole-count mismatch rejects.
+  const tubeA = makeLoftLeaf(makeCylinderLoft("tubeA", r0, r0, h, { boreRadius: 0.02 }), "last");
+  const tubeB = makeLoftLeaf(makeCylinderLoft("tubeB", r0, r0, h, { boreRadius: 0.02 }), "first");
+  const channelOk = assembleAndRealize({
+    type: "assembly",
+    base: "a",
+    uses: { a: { part: tubeA, detail: "high" }, b: { part: tubeB, detail: "high" } },
+    joins: { m: { type: "fixed", from: { use: "a", name: "top" }, to: { use: "b", name: "bottom" } } },
+    seams: [{ a: { use: "a", name: "join" }, b: { use: "b", name: "join" }, policy: g1Policy }],
+  });
+  assert.ok(channelOk.success);
+
+  const solidB = makeLoftLeaf(makeCylinderLoft("solidB", r0, r0, h), "first");
+  const holeMismatch = assembleAndRealize({
+    type: "assembly",
+    base: "a",
+    uses: { a: { part: tubeA, detail: "high" }, b: { part: solidB, detail: "high" } },
+    joins: { m: { type: "fixed", from: { use: "a", name: "top" }, to: { use: "b", name: "bottom" } } },
+    seams: [{ a: { use: "a", name: "join" }, b: { use: "b", name: "join" }, policy: g1Policy }],
+  });
+  assert.ok(!holeMismatch.success);
+  assert.ok(holeMismatch.errors.some((e) => e.kind === "unsupported"));
+
+  // 4. T-junction (90-degree angled axes) is rejected without altering drawings.
+  const qZ90: readonly [number, number, number, number] = [0, 0, Math.SQRT1_2, Math.SQRT1_2];
+  const trunk = makeLoftLeaf(makeCylinderLoft("trunk", r0, r0, h), "last");
+  const branch: IAutoMoviePartLeaf = {
+    ...makeLoftLeaf(makeCylinderLoft("branch", r0, r0, h), "first"),
+    ports: { bottom: seamPort(0, 0, 0, qZ90), top: seamPort(0, h, 0) },
+  };
+  const tJunction = assembleAndRealize({
+    type: "assembly",
+    base: "a",
+    uses: { a: { part: trunk, detail: "high" }, b: { part: branch, detail: "high" } },
+    joins: { m: { type: "fixed", from: { use: "a", name: "top" }, to: { use: "b", name: "bottom" } } },
+    seams: [{ a: { use: "a", name: "join" }, b: { use: "b", name: "join" }, policy: g1Policy }],
+  });
+  assert.ok(!tJunction.success);
+  assert.ok(tJunction.errors.some((e) => e.kind === "unsupported"));
+
+  // 5. Moving seam across a hinge is refused.
+  const movingSeam = assembleAndRealize({
+    type: "assembly",
+    base: "a",
+    uses: { a: { part: ccw4, detail: "high" }, b: { part: solidB, detail: "high" } },
+    joins: { h: { type: "hinge", from: { use: "a", name: "top" }, to: { use: "b", name: "bottom" }, range: [-45, 45] } },
+    seams: [{ a: { use: "a", name: "join" }, b: { use: "b", name: "join" }, policy: g1Policy }],
+  });
+  assert.ok(!movingSeam.success);
+  assert.ok(movingSeam.errors.some((e) => e.kind === "unsupported"));
+
+  // 6. Mixed Low/High detail reports unsatisfied requested join; Low/Low is inactive.
+  const mixedSeam = assembleAndRealize({
+    type: "assembly",
+    base: "a",
+    uses: { a: { part: ccw4, detail: "high" }, b: { part: solidB, detail: "low" } },
+    joins: { m: { type: "fixed", from: { use: "a", name: "top" }, to: { use: "b", name: "bottom" } } },
+    seams: [{ a: { use: "a", name: "join" }, b: { use: "b", name: "join" }, policy: g1Policy }],
+  });
+  assert.ok(!mixedSeam.success);
+  assert.ok(mixedSeam.errors.some((e) => e.kind === "conflict"));
+
+  const lowLowSeam = assembleAndRealize({
+    type: "assembly",
+    base: "a",
+    uses: { a: { part: ccw4, detail: "low" }, b: { part: solidB, detail: "low" } },
+    joins: { m: { type: "fixed", from: { use: "a", name: "top" }, to: { use: "b", name: "bottom" } } },
+    seams: [{ a: { use: "a", name: "join" }, b: { use: "b", name: "join" }, policy: g1Policy }],
+  });
+  assert.ok(lowLowSeam.success);
+
+  // 7. Unknown/unmapped imported mesh-only boundary is rejected without altering drawings.
+  const meshOnlyImport: IAutoMoviePartImport = {
+    type: "import",
+    source: {
+      type: "supplied-model",
+      id: "mesh-only",
+      source: {
+        type: "asset",
+        model: {
+          name: "mesh-only",
+          origin: "imported",
+          parts: [
+            {
+              id: "tri",
+              name: "tri",
+              geometry: { type: "primitive", shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 } },
+              material: null,
+              attachedBone: null,
+              transform: null,
+            },
+          ],
+          materials: [],
+          body: null,
+          asset: null,
+        },
+      },
+    },
+    ports: { bottom: { ...seamPort(0, 0, 0), link: "root" } },
+    boundaries: {
+      join: {
+        link: "root",
+        feature: "missing-feature",
+        profile: makeCylinderLoft("imp", r0, r0, h),
+        loop: "outer",
+        end: "first",
+        strip: 0,
+        cap: "remove",
+        material: "steel",
+        uv: "continuous",
+      },
+    },
+  };
+  const unmappedRes = assembleAndRealize({
+    type: "assembly",
+    base: "a",
+    uses: { a: { part: ccw4, detail: "high" }, b: { part: meshOnlyImport, detail: "high" } },
+    joins: { m: { type: "fixed", from: { use: "a", name: "top" }, to: { use: "b", name: "bottom" } } },
+    seams: [{ a: { use: "a", name: "join" }, b: { use: "b", name: "join" }, policy: g1Policy }],
+  });
+  assert.ok(!unmappedRes.success);
+  assert.ok(unmappedRes.errors.some((e) => e.kind === "unsupported"));
 });

@@ -1,4 +1,9 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+} from "@automovie/interface";
+
+import { declareCartPart } from "../../../internal/part-templates/land/declareCartPart";
 
 import { createWagonArchetype } from "../../../internal/wheeled-carriages/createWagonArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
@@ -67,4 +72,14 @@ export namespace AutoMovieArchetypeWagon {
     AutoMovieArchetypeCart.IParams,
     "detail" | "location" | "id" | "colors" | "spokes" | Dimension
   >;
+
+  /** Parameters of a wagon's part: its fittings and stated sizes. */
+  export interface IPartParams
+    extends Pick<AutoMovieArchetypeCart.PartSizes, Dimension>,
+      AutoMovieArchetypeCart.IPartFittings {}
+
+  /** Declare a four-wheeled wagon as a part with steerable front bolster, drawbar and spoked wheels. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareCartPart({ ...params, kind: "wagon" });
+  }
 }

@@ -4,7 +4,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { test } from "vitest";
 
-import { workspaceEntries } from "./workspaceEntries";
+import { workspaceEntries } from "./workspaceEntries.ts";
 
 test("a program can load what its own tools need, and not what the tests of another package need", (): void => {
   const root: string = fs.realpathSync(

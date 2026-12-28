@@ -1,46 +1,18 @@
 import type {
   IAutoMovieConstraintError,
-  IAutoMovieDialogueLipSync,
-  IAutoMovieDialogueSpeakerBinding,
   IAutoMovieMixFilmSound,
-  IAutoMovieProductionSoundPlan,
   IAutoMovieResult,
   IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
 
-import { admitFilmDialogue } from "../internal/dialogue-audio/admitFilmDialogue";
 import { encodeWave } from "../internal/dialogue-audio/encodeWave";
-import { measureDialogueLipSync } from "../internal/dialogue-audio/measureDialogueLipSync";
+import { mixFilmPcm } from "../internal/dialogue-audio/mixFilmPcm";
 import { mixFilmSound } from "../internal/dialogue-audio/mixFilmSound";
+import type { IAutoMovieRenderFilmPcm } from "./IAutoMovieRenderFilmPcm";
 
-/** Admit, plan and encode a film's soundtrack. */
+/** Read a film's recordings and store its soundtrack. */
 export class AutoMovieRenderAudio {
   private constructor() {}
-
-  /**
-   * Admit film dialogue in list order on the film clock.
-   *
-   * Read through the supplied host and decode at 48 kHz. A line that repeats an
-   * id or cannot be read is left out, and speech past the film is cut there. Each
-   * is an error beside the lines that sound.
-   *
-   * @param props The film sound, clock, frame count and file reader.
-   * @returns Admitted lines in list order, with speech spans and samples.
-   */
-  public static admitDialogue(
-    props: Pick<
-      IAutoMovieMixFilmSound.IProps,
-      "sound" | "frameRate" | "totalFrames" | "read"
-    >,
-  ): Promise<
-    IAutoMovieResult<
-      IAutoMovieMixFilmSound.ILine[],
-      IAutoMovieVideoEncodingError,
-      IAutoMovieMixFilmSound.ILine[] | null
-    >
-  > {
-    return admitFilmDialogue(props);
-  }
 
   /**
    * Encode stereo PCM16 WAVE with a 44-byte header.
@@ -64,7 +36,8 @@ export class AutoMovieRenderAudio {
   }
 
   /**
-   * Mix and master 48 kHz PCM16 through the supplied host, for the loudspeakers
+   * Store the soundtrack that `AutoMovieFilmSound.mixFilm` makes of the recordings
+   * read through the supplied host, as 48 kHz PCM16 or float WAVE for the loudspeakers
    * of the sound list's layout or a stereo pair.
    *
    * Sound events already lowered onto the film clock join the plan as given.
@@ -90,44 +63,23 @@ export class AutoMovieRenderAudio {
   }
 
   /**
-   * Measure lip-sync in line order from the bodies on the drawn frames.
+   * Mix a film's recordings into interleaved float32 PCM without encoding WAVE
+   * bytes or computing a SHA-256 digest, for interactive playback hosts.
    *
-   * Compare how far each speaking body stands in its open sound with the speech levels in a
-   * window widened by `ceil(0.25 * fps)` frames on each side. A frame without the body is
-   * left out and counted. Report separately when a speaker is unbound, or no drawn play
-   * stages its actor with that sound.
-   *
-   * @param props The adopted lines, bindings, film plan and what was drawn.
-   * @returns One measurement entry per line and actor in list order, and one
-   *   without an actor for a line nobody is bound to.
+   * @param props The sound list, film clock, reader, optional loudness and
+   *   optional sound events.
+   * @returns Interleaved float32 PCM, sample rate, channel count, plan,
+   *   analysis, loudness and lines.
    */
-  public static measureDialogueLipSync(
-    props: AutoMovieRenderAudio.IMeasureDialogueLipSyncProps,
-  ): IAutoMovieDialogueLipSync[] {
-    return measureDialogueLipSync(props);
-  }
-}
-
-/** Props for measuring the adopted dialogue's drawn lip-sync. */
-export namespace AutoMovieRenderAudio {
-  /** Inputs for measuring the drawn lip-sync of adopted dialogue. */
-  export interface IMeasureDialogueLipSyncProps {
-    /** The adopted lines with their receipts and 48 kHz samples. */
-    lines: readonly IAutoMovieMixFilmSound.ILine[];
-
-    /** The film's speaker-to-actor bindings. */
-    speakers: readonly IAutoMovieDialogueSpeakerBinding[];
-
-    /** The film clock at 48 kHz and its frame count. */
-    plan: Pick<
-      IAutoMovieProductionSoundPlan,
-      "fps" | "frameRate" | "sampleRate" | "totalFrames"
-    >;
-
-    /**
-     * How far the actor of each binding stood in its open sound at each output frame, by
-     * frame index, as `IAutoMovieDrawnPass.voices`.
-     */
-    drawn: readonly (readonly (number | null)[] | undefined)[];
+  public static mixFilmPcm(
+    props: IAutoMovieMixFilmSound.IProps,
+  ): Promise<
+    IAutoMovieResult<
+      IAutoMovieRenderFilmPcm,
+      IAutoMovieVideoEncodingError | IAutoMovieConstraintError,
+      IAutoMovieRenderFilmPcm
+    >
+  > {
+    return mixFilmPcm(props);
   }
 }

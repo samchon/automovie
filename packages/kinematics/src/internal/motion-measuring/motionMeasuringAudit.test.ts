@@ -1,14 +1,14 @@
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameDerived,
+  IAutoMovieResolvedStaging,
   IAutoMovieRig,
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
 import { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
-import { AutoMovieKinematicsLinkTravel } from "../../services/AutoMovieKinematicsLinkTravel";
 import { playStated } from "../test/playStated";
 import { createContext } from "./createContext";
 import { findLoadOver } from "./findLoadOver";
@@ -394,115 +394,107 @@ describe("Round 2 P1 #11-#12 motion-measuring cycle, dead-preparation, and bound
       ],
       statements: [rel],
     });
+    // Whoever prepares the contacts of a phase takes the friction of the floor once, and no pose asks for it again.
+    let prepared: number = 0;
+    const staging: IAutoMovieResolvedStaging = {
+      ...played.staging,
+      bodies: played.staging.bodies.map((body, number) => {
+        if (number !== 0) return body;
+        const { rig } = body.rig;
+        return { ...body, rig: { ...body.rig, rig: {
+          ...rig,
+          get materials() {
+            ++prepared;
+            return rig.materials;
+          },
+        } } };
+      }),
+    };
     const context = createContext(
-      { staging: played.staging, schedule: played.schedule, motion: played.motion },
+      { staging, schedule: played.schedule, motion: played.motion },
       null,
     );
     const statementIdx: number = played.staging.statements.findIndex(
       ({ statement }) => statement.type === "relation",
     );
     assert.ok(statementIdx >= 0);
+    prepared = 0;
+    const alone = AutoMovieKinematicsContactReading.read({
+      staging, schedule: played.schedule, pieces: context.pieces, bodies: Int32Array.of(1), phase: 0,
+    });
+    assert.equal(alone.value.length, 1);
+    assert.equal(prepared, 1);
 
-    let travelPrepCalls: number = 0;
-    const origTravelPrep = AutoMovieKinematicsLinkTravel.prepare.bind(
-      AutoMovieKinematicsLinkTravel,
+    // 1. findLoadOver scans 30+ film frames AND bisects around t = 0.5 (104.1 N);
+    // preparePhaseContacts must run at most twice (not 40+ times).
+    prepared = 0;
+    const over = findLoadOver({
+      staging,
+      schedule: played.schedule,
+      motion: played.motion,
+      relation: 0,
+      interval: { start: 0, end: 1 },
+      most: 104.1,
+    });
+    assert.equal(over.missing, null);
+    assert.ok(
+      over.second !== null && Math.abs(over.second - 0.5) <= 0.01,
+      `expected crossing near 0.5 s, got ${String(over.second)}`,
     );
-    const travelSpy = vi
-      .spyOn(AutoMovieKinematicsLinkTravel, "prepare")
-      .mockImplementation((args) => {
-        ++travelPrepCalls;
-        return origTravelPrep(args);
-      });
-    let contactReadCalls: number = 0;
-    const origContactRead = AutoMovieKinematicsContactReading.read.bind(
-      AutoMovieKinematicsContactReading,
+    assert.ok(
+      prepared > 0 && prepared <= 2,
+      `findLoadOver must hoist prepareBearingMeasure out of per-second scan + bisection (got ${prepared} preparations)`,
     );
-    const contactSpy = vi
-      .spyOn(AutoMovieKinematicsContactReading, "read")
-      .mockImplementation((args) => {
-        ++contactReadCalls;
-        return origContactRead(args);
-      });
 
-    try {
-      // 1. findLoadOver scans 30+ film frames AND bisects around t = 0.5 (104.1 N);
-      // preparePhaseContacts (LinkTravel.prepare) must run at most twice (not 40+ times).
-      travelPrepCalls = 0;
-      const over = findLoadOver({
-        staging: played.staging,
-        schedule: played.schedule,
-        motion: played.motion,
-        relation: 0,
-        interval: { start: 0, end: 1 },
-        most: 104.1,
-      });
-      assert.equal(over.missing, null);
-      assert.ok(
-        over.second !== null && Math.abs(over.second - 0.5) <= 0.01,
-        `expected crossing near 0.5 s, got ${String(over.second)}`,
-      );
-      assert.ok(
-        travelPrepCalls <= 2,
-        `findLoadOver must hoist prepareBearingMeasure out of per-second scan + bisection (got ${travelPrepCalls} LinkTravel.prepare calls)`,
-      );
-
-      // 2. sourceLoad samples 15 timestamps with exact parity against 98.1 + 12*t N and <= 2 LinkTravel.prepare calls.
-      travelPrepCalls = 0;
-      const loadSrc = sourceLoad(context, statementIdx, "normal", { start: 0, end: 1 });
-      const sampleTimes: number[] = Array.from({ length: 15 }, (_, i) => (i + 1) / 16);
-      for (const s of sampleTimes) {
-        const res = loadSrc.read(s, "right");
-        assert.equal(res.type, "range");
-        if (res.type === "range") {
-          const wanted: number = 98.1 + 12 * s;
-          assert.ok(Math.abs(res.first - wanted) <= 1e-2, `expected ~${wanted} N at t=${s}, got ${res.first}`);
-        }
+    // 2. sourceLoad samples 15 timestamps with exact parity against 98.1 + 12*t N and <= 2 preparations.
+    prepared = 0;
+    const loadSrc = sourceLoad(context, statementIdx, "normal", { start: 0, end: 1 });
+    const sampleTimes: number[] = Array.from({ length: 15 }, (_, i) => (i + 1) / 16);
+    for (const s of sampleTimes) {
+      const res = loadSrc.read(s, "right");
+      assert.equal(res.type, "range");
+      if (res.type === "range") {
+        const wanted: number = 98.1 + 12 * s;
+        assert.ok(Math.abs(res.first - wanted) <= 1e-2, `expected ~${wanted} N at t=${s}, got ${res.first}`);
       }
-      assert.ok(
-        travelPrepCalls <= 2,
-        `sourceLoad must not re-prepare phase contacts per second (got ${travelPrepCalls})`,
-      );
-
-      // 3. sourcePower samples 15 timestamps without re-preparing phase contacts per second.
-      travelPrepCalls = 0;
-      const powerSrc = sourcePower(context, 1, { start: 0, end: 1 });
-      for (const s of sampleTimes) {
-        const res = powerSrc.read(s, "right");
-        assert.equal(res.type, "range");
-      }
-      assert.ok(
-        travelPrepCalls <= 2,
-        `sourcePower must hoist prepareBearingMeasure out of per-second loop (got ${travelPrepCalls})`,
-      );
-
-      // 4. sourceEffort samples 15 timestamps on an active actuated coordinate without re-invoking AutoMovieKinematicsContactReading.read per second.
-      travelPrepCalls = 0;
-      contactReadCalls = 0;
-      const effortSrc = sourceEffort(
-        context,
-        { body: 1, coordinates: Int32Array.of(0), shares: Float64Array.of(1) },
-        { start: 0, end: 1 },
-      );
-      for (const s of sampleTimes) {
-        const res = effortSrc.read(s, "right");
-        assert.equal(res.type, "range");
-        if (res.type === "range") {
-          const wanted: number = (2 * (9.81 + 6 * s)) / 200;
-          assert.ok(Math.abs(res.first - wanted) <= 1e-3, `expected ~${wanted} effort at t=${s}, got ${res.first}`);
-        }
-      }
-      assert.equal(
-        contactReadCalls,
-        0,
-        `sourceEffort must use hoisted measure.contactsAt instead of per-second ContactReading.read (got ${contactReadCalls})`,
-      );
-      assert.ok(
-        travelPrepCalls <= 2,
-        `sourceEffort must hoist prepareBearingMeasure out of per-second loop (got ${travelPrepCalls})`,
-      );
-    } finally {
-      travelSpy.mockRestore();
-      contactSpy.mockRestore();
     }
+    assert.ok(
+      prepared > 0 && prepared <= 2,
+      `sourceLoad must not re-prepare phase contacts per second (got ${prepared})`,
+    );
+
+    // 3. sourcePower samples 15 timestamps without re-preparing phase contacts per second.
+    prepared = 0;
+    const powerSrc = sourcePower(context, 1, { start: 0, end: 1 });
+    for (const s of sampleTimes) {
+      const res = powerSrc.read(s, "right");
+      assert.equal(res.type, "range");
+    }
+    assert.ok(
+      prepared <= 2,
+      `sourcePower must hoist prepareBearingMeasure out of per-second loop (got ${prepared})`,
+    );
+
+    // 4. sourceEffort samples 15 timestamps on an active actuated coordinate. Each AutoMovieKinematicsContactReading.read
+    // prepares the phase anew, so one preparation in all leaves no room for any.
+    prepared = 0;
+    const effortSrc = sourceEffort(
+      context,
+      { body: 1, coordinates: Int32Array.of(0), shares: Float64Array.of(1) },
+      { start: 0, end: 1 },
+    );
+    for (const s of sampleTimes) {
+      const res = effortSrc.read(s, "right");
+      assert.equal(res.type, "range");
+      if (res.type === "range") {
+        const wanted: number = (2 * (9.81 + 6 * s)) / 200;
+        assert.ok(Math.abs(res.first - wanted) <= 1e-3, `expected ~${wanted} effort at t=${s}, got ${res.first}`);
+      }
+    }
+    assert.equal(
+      prepared,
+      1,
+      `sourceEffort must use hoisted measure.contactsAt instead of per-second ContactReading.read (got ${prepared})`,
+    );
   });
 });

@@ -4,8 +4,8 @@ import os from "node:os";
 import path from "node:path";
 import { it, vi, type MockInstance } from "vitest";
 
-import { inspectSatisfiedLines } from "../internal/statements/inspectSatisfiedLines";
-import { checkSatisfiedLines } from "./checkSatisfiedLines";
+import { inspectSatisfiedLines } from "../internal/statements/inspectSatisfiedLines.ts";
+import { checkSatisfiedLines } from "./checkSatisfiedLines.ts";
 
 it("accepts sections that end with a true line", (): void => {
   const text: string = "# a\n\n## One\n\nProse.\n\n- satisfied: true\n\n## Two\n\n### Deeper\n\nIt is satisfied.\n\n- satisfied: true\n";
@@ -105,5 +105,22 @@ it("lists the problems of every nested file and fails unless each section is sat
     });
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+it("bounds each section without rescanning earlier headings", (): void => {
+  const sections: string[] = Array.from(
+    { length: 40 },
+    (_: unknown, i: number): string =>
+      `## Section ${i}\n\nProse ${i}.\n\n- satisfied: ${i === 27 ? "false" : "true"}\n`,
+  );
+  const text: string = `# Doc\n\n${sections.join("\n")}`;
+  const find = vi.spyOn(Array.prototype, "find");
+  try {
+    const problems: string[] = inspectSatisfiedLines(text);
+    assert.equal(find.mock.calls.length, 0);
+    assert.deepEqual(problems, ["165: ## Section 27: false: Prose 27."]);
+  } finally {
+    find.mockRestore();
   }
 });

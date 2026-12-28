@@ -74,3 +74,36 @@ test("refuses a placeholder that names no skill and a file outside every layer",
       /belongs to no scaffold layer/u,
     );
 });
+
+test("reads each repository skill once across multiple placeholders", () => {
+  const raw: readonly string[] = [
+    "prompting/SKILL.md",
+    "prompting/deep/page.md",
+    "development/repair.md",
+    "optimization/work.md",
+    "visual-debugging/SKILL.md",
+  ];
+  const counts: number[] = raw.map((): number => 0);
+  const skills: string[] = [];
+  raw.forEach((value: string, index: number): void => {
+    Object.defineProperty(skills, index, {
+      enumerable: true,
+      get(): string {
+        counts[index] = counts[index]! + 1;
+        return value;
+      },
+    });
+  });
+  skills.length = raw.length;
+  const { instructions } = planScaffoldFiles(
+    [
+      "instructions/.agents/skills/$prompting",
+      "instructions/.agents/skills/development/$repair.md",
+      "instructions/.agents/skills/$optimization",
+      "instructions/.agents/skills/$visual-debugging",
+    ],
+    skills,
+  );
+  assert.equal(instructions.length, 5);
+  assert.deepEqual(counts, [1, 1, 1, 1, 1]);
+});

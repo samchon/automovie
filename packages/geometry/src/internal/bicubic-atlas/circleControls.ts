@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { writeSineCosine } from "../binary64/binary64Operations";
 
 /**
  * Ring of `12 * arcs` cubic controls of the unit circle, clockwise from +X
@@ -9,27 +9,37 @@ export function circleControls(
   arcs: number,
   handle: number,
 ): [number, number][] {
-  const quarter: [number, number][] = [];
+  const quarterLength: number = 3 * arcs;
+  const ring: [number, number][] = new Array<[number, number]>(4 * quarterLength);
+  const trig: Float64Array = new Float64Array(2);
+  let x: number = 1;
+  let z: number = 0;
   for (let arc: number = 0; arc < arcs; ++arc) {
-    const [x, z]: [number, number] = circlePoint(arc / arcs);
-    const [nextX, nextZ]: [number, number] = circlePoint((arc + 1) / arcs);
+    let nextX: number;
+    let nextZ: number;
+    if (arc + 1 === arcs) {
+      nextX = 0;
+      nextZ = -1;
+    } else {
+      writeSineCosine(((arc + 1) / arcs) * (Math.PI / 2), trig, 0);
+      nextX = trig[1]!;
+      nextZ = -trig[0]!;
+    }
+    const base: number = 3 * arc;
     // The tangent at (x, z) is (z, -x).
-    quarter.push(
-      [x, z],
-      [x + handle * z, z - handle * x],
-      [nextX - handle * nextZ, nextZ + handle * nextX],
-    );
+    ring[base] = [x, z];
+    ring[base + 1] = [x + handle * z, z - handle * x];
+    ring[base + 2] = [nextX - handle * nextZ, nextZ + handle * nextX];
+    x = nextX;
+    z = nextZ;
   }
-  const ring: [number, number][] = [...quarter];
-  for (let turn: number = 1; turn < 4; ++turn)
-    for (const [x, z] of ring.slice(-quarter.length)) ring.push([z, -x]);
+  for (let turn: number = 1; turn < 4; ++turn) {
+    const prevBase: number = (turn - 1) * quarterLength;
+    const dstBase: number = turn * quarterLength;
+    for (let i: number = 0; i < quarterLength; ++i) {
+      const prev: [number, number] = ring[prevBase + i]!;
+      ring[dstBase + i] = [prev[1], -prev[0]];
+    }
+  }
   return ring;
-}
-
-/** Point at a share of the first quarter, whose ends are exact. */
-function circlePoint(share: number): [number, number] {
-  if (share === 0) return [1, 0];
-  if (share === 1) return [0, -1];
-  const angle: number = (share * Math.PI) / 2;
-  return [AutoMovieGeometryMath.cos(angle), -AutoMovieGeometryMath.sin(angle)];
 }

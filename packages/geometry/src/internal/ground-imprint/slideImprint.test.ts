@@ -49,4 +49,38 @@ describe("slideImprint", () => {
     pillar.height = 3;
     assert.equal(slideImprint(columns, new Set([pillar]), free, Infinity, 0.01).size, 0);
   });
+
+  test("terminates instead of looping when sub-ulp transfers leave every height unchanged", () => {
+    const columns = createImprintColumns((): number => 1, 1);
+    const center: IImprintColumn = columns(0, 0);
+    center.height = 1 - Math.pow(2, -53);
+    center.free = center.height;
+    let checks: number = 0;
+    const boundedFree = (): boolean => {
+      if (++checks > 200) throw new Error("slideImprint looped without state progress");
+      return false;
+    };
+    const moved = slideImprint(columns, new Set([center]), boundedFree, Math.tan((1e-15 * Math.PI) / 180) / Math.SQRT2, 1e-18);
+    assert.equal(moved.size, 0);
+    // One pass inspects center plus its 4 neighbours = 5 held checks, zero repeated identical states.
+    assert.ok(checks <= 10, `expected <= 10 held checks, got ${checks}`);
+  });
+
+  test("checks held once per active neighbour pair and keeps held borders fixed (MX39)", () => {
+    const columns = createImprintColumns((): number => 0, 1);
+    const left: IImprintColumn = columns(0, 0);
+    const right: IImprintColumn = columns(1, 0);
+    left.height = 2;
+    right.height = 0;
+    const counts = new Map<IImprintColumn, number>();
+    const countedFree = (col: IImprintColumn): boolean => {
+      counts.set(col, (counts.get(col) ?? 0) + 1);
+      return false;
+    };
+    // Single pass with high limit so only the first pass runs and stops immediately.
+    slideImprint(columns, new Set([left, right]), countedFree, 10, 0.01);
+    // Each of left and right is checked once as active column and once as the other's neighbour = 2 calls each (not 3).
+    assert.equal(counts.get(left), 2);
+    assert.equal(counts.get(right), 2);
+  });
 });

@@ -71,7 +71,9 @@ export function measurePhotoOutline(
       const y: number = positions[i + 1]!;
       const z: number = positions[i + 2]!;
       const depth: number = r6 * x + r7 * y + r8 * z + tz;
-      if (!(depth > 0)) return null;
+      // A trial camera whose depth overflowed fails the acceptance.
+      const ahead: boolean = depth > 0;
+      if (!ahead) return null;
       const a: number = (r0 * x + r1 * y + r2 * z + tx) / depth;
       const b: number = (r3 * x + r4 * y + r5 * z + ty) / depth;
       px[v] = k0 * a + k1 * b + k2;
@@ -95,7 +97,7 @@ export function measurePhotoOutline(
     const bx: number = px[to]!;
     const by: number = py[to]!;
     const length: number = AutoMovieGeometryMath.hypot(bx - ax, by - ay);
-    if (!(length > 0)) continue;
+    if (length === 0) continue;
     const dx: number = (bx - ax) / length;
     const dy: number = (by - ay) / length;
     let left: boolean = false;

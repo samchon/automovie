@@ -1,4 +1,4 @@
-import { AutoMovieFilmRenderSemanticMask } from "@automovie/film";
+import { AutoMovieGeometrySemanticMaskOperations } from "@automovie/geometry";
 import type { IAutoMovieSemanticMaskEntry } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -15,8 +15,8 @@ export function maskRoots(
   props: Pick<AutoMovieRenderSemanticMask.IApplyProps, "scene" | "mask">,
 ): Map<THREE.Object3D, IAutoMovieSemanticMaskEntry> {
   const byNode: ReturnType<
-    typeof AutoMovieFilmRenderSemanticMask.autoMovieSemanticMaskNodeIndex
-  > = AutoMovieFilmRenderSemanticMask.autoMovieSemanticMaskNodeIndex(
+    typeof AutoMovieGeometrySemanticMaskOperations.semanticMaskNodeIndex
+  > = AutoMovieGeometrySemanticMaskOperations.semanticMaskNodeIndex(
     props.mask,
   );
   const roots: Map<THREE.Object3D, IAutoMovieSemanticMaskEntry> = new Map();

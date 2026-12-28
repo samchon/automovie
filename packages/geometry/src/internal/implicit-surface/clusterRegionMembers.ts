@@ -44,8 +44,9 @@ export function clusterRegionMembers(
       half,
       (place: number): number => positions[3 * members[place]! + axis]!,
     );
-    left[node] = split(places.slice(0, half));
-    right[node] = split(places.slice(half));
+    // Each half is a view, so all the nodes work in one list.
+    left[node] = split(places.subarray(0, half));
+    right[node] = split(places.subarray(half));
     return node;
   }
   split(Int32Array.from(members, (_: number, i: number): number => i));

@@ -217,7 +217,19 @@ describe.each(HEADS)("the hairline of a %s head", (_name, HALF, CENTRE): void =>
     const over: number = 0.25 + 0.07 + RIM;
     assert.ok(nclose(height(head(false), "round", toward(0.2, over)), over, 1e-5));
     const skin: ISkin = head(true);
-    const line: ReturnType<typeof prepareHumanHairline> = prepareHumanHairline(skin, "round");
+    let coordinateReads: number = 0;
+    const countedCoordinates: Float64Array = new Proxy(skin.coordinates, {
+      get(target: Float64Array, key: string | symbol, receiver: unknown): unknown {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++coordinateReads;
+        return Reflect.get(target, key, receiver) as unknown;
+      },
+    });
+    const line: ReturnType<typeof prepareHumanHairline> = prepareHumanHairline(
+      { ...skin, coordinates: countedCoordinates },
+      "round",
+    );
+    // Single pass over body vertices reads each vertex's owner index once (not once for head and once for ears).
+    assert.equal(coordinateReads, skin.bodyMesh.positions.length / 3);
     // Straight up from the forehead's line, whose floor does not change with height.
     const [x, y, z]: AutoMovieVector3Tuple = leave(line, 0);
     for (const up of [-0.004, 0.003, 0.02]) assert.ok(nclose(line([x, y + up, z]), up, 1e-7));

@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSqueeze,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -12,6 +13,7 @@ import { TOOTHBRUSH_BUILD } from "../../../internal/handheld-accessories/TOOTHBR
 import { TOOTHBRUSH_COLORS } from "../../../internal/handheld-accessories/TOOTHBRUSH_COLORS";
 import { TOOTHBRUSH_DRESS } from "../../../internal/handheld-accessories/TOOTHBRUSH_DRESS";
 import { createToothbrushArchetype } from "../../../internal/handheld-accessories/createToothbrushArchetype";
+import { declareToothbrushPart } from "../../../internal/table-prop-parts/declareToothbrushPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a toothbrush with an upward bristle contact and a handle grip. */
@@ -42,6 +44,43 @@ export namespace AutoMovieArchetypeToothbrush {
       detail,
       TOOTHBRUSH_DRESS,
     );
+  }
+
+  /**
+   * The brush as a composable part, the reference brush where the author states no other.
+   *
+   * It lies as {@link create} lays it and has the same places. Its tufts are stiff and counted
+   * by `tufts`, which spreads them evenly along the head. Another brush weighs by its plastic
+   * unless `kg` states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareToothbrushPart(params, REFERENCE, { ...BUILD, ...params.build });
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from the reference brush, metres, each as {@link IParams} explains it. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<Dimension, "mass" | "tuftGap">, PartMeasure>>
+    > {
+    /**
+     * How many tufts stand along a row; 7 when absent.
+     *
+     * @type uint
+     * @minimum 1
+     */
+    readonly tufts?: number;
+
+    /** What differs from {@link BUILD}. */
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** Mass of the brush, kilograms. */
+    readonly kg?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** Power `grip` at the handle midpoint and upward `face` on the bristle head. */

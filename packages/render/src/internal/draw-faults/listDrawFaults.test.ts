@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { clearDrawFaults } from "./clearDrawFaults";
 import { listDrawFaults } from "./listDrawFaults";
@@ -49,5 +49,39 @@ describe("listDrawFaults", (): void => {
     clearDrawFaults(material, "texture-reduced");
     assert.deepEqual(readDrawFaults(material), []);
     assert.deepEqual(readDrawFaults(clone).map(({ message }) => message), ["new", "other", "smaller"]);
+  });
+
+  test("clears draw faults in a single record write without re-stringifying kept entries", (): void => {
+    let stored: unknown = undefined;
+    let writes: number = 0;
+    const userData: Record<string, unknown> = {};
+    Object.defineProperty(userData, "automovieDrawFaults", {
+      configurable: true,
+      enumerable: true,
+      get: (): unknown => stored,
+      set: (value: unknown): void => {
+        ++writes;
+        stored = value;
+      },
+    });
+    const holder = { userData };
+    setDrawFault(holder, { code: "target", message: "remove me" });
+    for (let i: number = 0; i < 20; ++i)
+      setDrawFault(holder, { code: "kept", about: `item-${i}`, message: `keep ${i}` });
+
+    writes = 0;
+    const stringify = vi.spyOn(JSON, "stringify");
+    try {
+      clearDrawFaults(holder, "absent");
+      assert.equal(writes, 0);
+      assert.equal(stringify.mock.calls.length, 0);
+
+      clearDrawFaults(holder, "target");
+      assert.equal(writes, 1);
+      assert.equal(stringify.mock.calls.length, 0);
+    } finally {
+      stringify.mockRestore();
+    }
+    assert.equal(readDrawFaults(holder).length, 20);
   });
 });

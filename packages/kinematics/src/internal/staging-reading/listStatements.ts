@@ -9,6 +9,7 @@ import type { IReading } from "./IReading";
 import type { IReadingAround } from "./IReadingAround";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { IReadingScope } from "./IReadingScope";
+import { BESIDE_PASSES } from "./BESIDE_PASSES";
 import { addMoment } from "./addMoment";
 import { drawGroup } from "./drawGroup";
 import { isLateChoice } from "./isLateChoice";
@@ -111,7 +112,7 @@ export function listStatements(
       const seen = new Set<string>();
       node.groups.forEach(({ id, weight }, group: number): void => {
         Reading.checkNumber(report, [...segments, "groups", group, "weight"], weight, { above: 0 });
-        checkSlash(id, [...segments, "groups", group, "id"]);
+        checkName(id, "id", [...segments, "groups", group, "id"]);
         if (seen.has(id))
           duplicate(id, [...segments, "groups", group, "id"], "An id that no other group of the choice has", `Two groups of "${node.id}" have the id "${id}".`);
         seen.add(id);
@@ -213,40 +214,85 @@ export function listStatements(
           "begin",
         ),
     );
-    entry.cycle = { entry, passes: entry.inside, begins, phase };
+    const opened: IReadingScope[] = [];
+    entry.cycle = { entry, passes: opened, begins, phase };
     for (let pass: number = 0; pass < passes; ++pass) {
       const own: IReadingScope = open(entry, pass);
-      node.members.forEach(
-        (
-          { phase: later, statements, symmetries = [] },
-          member: number,
-        ): void => {
-          walk(statements, [...segments, "members", member, "statements"], {
-            address: { path: address.path, passes: [...address.passes, pass] },
-            phase: later,
-            symmetries: [...symmetries, ...entry.symmetries],
-            scope: own,
-          });
-        },
+      opened.push(own);
+      listMembers(entry, node.members, own);
+    }
+    if (passes === 0) return;
+    // A member that begins with the first pass or ends with the cycle has no time beside its passes.
+    listBeside("before", ({ phase: later }): boolean => later > 0);
+    if (node.until.type === "passes" || node.until.pass !== "cut")
+      listBeside("after", ({ phase: later }): boolean => later < phase);
+
+    function listBeside(
+      beside: "before" | "after",
+      hasTime: (member: IAutoMovieStagingCycle.IMember) => boolean,
+    ): void {
+      const isStated = (member: IAutoMovieStagingCycle.IMember): boolean =>
+        member[beside] !== undefined && hasTime(member);
+      if (node.members.some(isStated) === false) return;
+      listMembers(
+        entry,
+        node.members,
+        open(entry, beside === "before" ? 0 : passes - 1, beside),
+        isStated,
       );
     }
   }
 
-  function open(entry: IReadingEntry, pass: number): IReadingScope {
+  /** List what the members of a cycle state in one pass, or beside the passes. */
+  function listMembers(
+    { segments, address, symmetries: outer }: IReadingEntry,
+    members: readonly IAutoMovieStagingCycle.IMember[],
+    scope: IReadingScope,
+    counts: (member: IAutoMovieStagingCycle.IMember) => boolean = (): boolean => true,
+  ): void {
+    const { beside, pass } = scope;
+    const field: "statements" | "before" | "after" = beside ?? "statements";
+    members.forEach((member, index: number): void => {
+      if (counts(member) === false) return;
+      walk(member[field] ?? [], [...segments, "members", index, field], {
+        address: {
+          path: address.path,
+          passes: [...address.passes, beside === undefined ? pass : BESIDE_PASSES[beside]],
+        },
+        phase: member.phase,
+        symmetries: [...(member.symmetries ?? []), ...outer],
+        scope,
+      });
+    });
+  }
+
+  function open(
+    entry: IReadingEntry,
+    pass: number,
+    beside?: "before" | "after",
+  ): IReadingScope {
     const scope: IReadingScope = {
       parent: entry.scope,
       holder: entry,
+      label:
+        entry.node.type === "group" || entry.node.type === "cycle"
+          ? (entry.node.label ?? null)
+          : null,
       entries: new Map(),
       cycle: entry.cycle,
       pass,
+      ...(beside && { beside }),
     };
     entry.inside.push(scope);
     return scope;
   }
 
   function checkId(entry: IReadingEntry): void {
-    const { node: { id }, segments, scope, address } = entry;
-    checkSlash(id, [...segments, "id"]);
+    const { node, segments, scope, address } = entry;
+    const { id } = node;
+    checkName(id, "id", [...segments, "id"]);
+    if ((node.type === "group" || node.type === "cycle") && node.label !== undefined)
+      checkName(node.label, "label", [...segments, "label"]);
     // Each pass and each chosen group has its own scope. A leading ../ names the outer one.
     const first: IReadingEntry | undefined = scope.entries.get(id);
     if (first === undefined) {
@@ -256,11 +302,27 @@ export function listStatements(
     } else duplicate(id, [...segments, "id"], "An id that no other statement in this scope has", `"${address.path.join("/")}" has the id of the statement at ${first.segments.join(".")}.`);
   }
 
-  function checkSlash(id: string, segments: Reading.ReadingPath): void {
-    if (id.includes("/"))
+  /** Keep the signs of a path out of a name, so that a path has one meaning. */
+  function checkName(
+    name: string,
+    what: "id" | "label",
+    segments: Reading.ReadingPath,
+  ): void {
+    if (name.includes("/"))
       Reading.addFinding(report, {
-        kind: "range", segments, value: id, expected: "An id without a slash",
-        reason: "A slash stands between the id of a group and that of a statement in it.", fix: "Take another sign.",
+        kind: "range", segments, value: name, expected: what === "id" ? "An id without a slash" : "A label without a slash",
+        reason: what === "id" ? "A slash stands between the id of a group and that of a statement in it." : "A slash stands between a label and an id.",
+        fix: "Take another sign.",
+      });
+    if (name.startsWith("@"))
+      Reading.addFinding(report, {
+        kind: "range", segments, value: name, expected: what === "id" ? "An id that does not begin with @" : "A label that does not begin with @",
+        reason: "A name that begins with @ leads through a label.", fix: "Take another sign.",
+      });
+    if (what === "label" && name === "")
+      Reading.addFinding(report, {
+        kind: "missing", segments, expected: "A label with a sign at least",
+        reason: "An empty label names no group and no cycle.", fix: "Give it a name, or remove the label.",
       });
   }
 

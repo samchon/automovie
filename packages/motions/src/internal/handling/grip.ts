@@ -5,7 +5,6 @@ import type {
   IAutoMovieFrameOffset,
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
-  IAutoMovieRig,
   IAutoMovieStagingRotation,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -143,7 +142,7 @@ export namespace grip {
         ): IAutoMovieMotionBend => ({
           coordinate: bodyOf.joint(body, `${side}${digit}${joint}`, axis),
           value,
-          spread: 3,
+          spread: SHAPED,
         });
         return [
           bend(first!, "flexion", base),
@@ -167,24 +166,32 @@ export namespace grip {
   /** Which digits close on what. */
   export interface ICloses extends IHand {
     readonly on: string;
-    /** Known joints of this hand, when its rig is available at declaration time. */
-    readonly rig?: Pick<IAutoMovieRig, "joints">;
+
+    /** Whether the thumb also swings across the palm at its base as it closes, on a body whose thumb can. It only bends there when absent, unless `open` spreads it. */
+    readonly opposes?: boolean;
     readonly digits?: readonly (typeof DIGITS)[number][];
     /** A whole-hand pose. Without one, only the digits that close open into a cup. */
     readonly open?: Shape;
 
-    /** The shape of the closed digits, for a thing whose size is known. Its digits come together, so only `begins` counts of the numbers below. */
+    /** The shape of the closed digits, for a thing whose size is known. Its digits come together, so neither `later` nor `spread` counts. */
     readonly closed?: Shape;
+
+    /** Seconds by which a digit has closed later than the first one. 0 when absent. */
     readonly later?: Readonly<Partial<Record<(typeof DIGITS)[number], number>>>;
-    readonly depth?: number;
-    readonly spread?: number;
-    readonly begins?: number;
-    readonly solid?: number;
+
+    /** Metres by which the digits and the thing may press into each other. */
+    readonly depth: number;
+
+    /** Metres from the surface at which a digit still counts as closed. */
+    readonly spread: number;
+
+    /** Seconds before the end of the hold at which the digits begin to open, and after it for which they and the thing still stop each other. `null`, they stay closed. */
+    readonly parts: Pick<AutoMovieMotionClosing.IClose.IParting, "begins" | "solid"> | null;
   }
 
   /** Digits that close on a body until each segment touches it or has the angles of a shape, and open again when the hold ends. */
   export function closes(
-    { body, side, on, rig, digits = DIGITS, open, closed, later = {}, depth = 0.002, spread = 0.015, begins = 0.15, solid = 0.05 }: ICloses,
+    { body, side, on, opposes = false, digits = DIGITS, open, closed, later = {}, depth, spread, parts }: ICloses,
   ): AutoMovieMotionClosing.IGrasp {
     const selected = (fingers: IFingers): IFingers =>
       Object.fromEntries(
@@ -201,7 +208,7 @@ export namespace grip {
       on: { bodies: [on] },
       opens,
       depth,
-      parts: { bends: opens, begins, solid },
+      parts: parts === null ? null : { bends: opens, ...parts },
     };
     if (closed !== undefined) {
       const fingers: IFingers = FINGERS[closed];
@@ -227,14 +234,9 @@ export namespace grip {
       const tip: AutoMovieMotionClosing.IClose.IMember["by"] = digit === "Thumb"
         ? [bend("Distal")]
         : [bend(middle), bend("Distal")];
-      // An unposed thumb can oppose the fingers when its base can swing
-      // across the palm. An authored opening decides its own lateral axes.
-      const lateral = bodyOf.joint(body, `${side}${digit}${base}`, "abduction");
-      const opposes = digit === "Thumb" && open === undefined &&
-        rig?.joints?.some(({ id, motion }) => id === lateral.of && motion.type === "axes" &&
-          motion.axes.some(({ id }) => id === lateral.axis));
-      const first: AutoMovieMotionClosing.IClose.IMember["by"] = posture[digit]?.[3] !== undefined || opposes
-        ? [bend(base), bend(middle), lateral]
+      const sideways: boolean = posture[digit]?.[3] !== undefined || (digit === "Thumb" && opposes);
+      const first: AutoMovieMotionClosing.IClose.IMember["by"] = sideways
+        ? [bend(base), bend(middle), bodyOf.joint(body, `${side}${digit}${base}`, "abduction")]
         : [bend(base), bend(middle)];
       return [member(middle, first), member("Distal", tip)];
     });
@@ -313,6 +315,9 @@ function closedOn({ body, side, radius }: grip.IBar): IAutoMovieFrameReference {
 }
 
 const DIGITS = ["Thumb", "Index", "Middle", "Ring", "Little"] as const;
+
+/** Degrees within which a digit is bent as a shape says. */
+const SHAPED: number = 3;
 
 const FREE: IAutoMovieDirections = {
   x: ZERO,

@@ -3,7 +3,7 @@ import * as path from "node:path";
 import { test, vi } from "vitest";
 import type { ViteUserConfig } from "vitest/config";
 
-import { buildUnitConfig } from "./buildUnitConfig";
+import { buildUnitConfig } from "./buildUnitConfig.ts";
 
 type Settings = NonNullable<ViteUserConfig["test"]>;
 

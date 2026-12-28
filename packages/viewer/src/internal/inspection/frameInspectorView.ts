@@ -1,10 +1,8 @@
 import type { IAutoMovieInspectionCamera } from "@automovie/interface";
 import {
   AutoMovieRenderInspectionCamera,
-  AutoMovieRenderInspectionPath,
   type IAutoMovieRenderViewerSubjectBounds,
 } from "@automovie/render";
-import * as THREE from "three";
 
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
 import type { IInspectorLive } from "./IInspectorLive";
@@ -45,7 +43,12 @@ export function frameInspectorView(
   const framed: string | null = AutoMovieRenderInspectionCamera.frame({
     record,
     bounds,
-    sizes: point ? [...ownersOf(inspection), ...wholeOf(instance.scene)] : [],
+    sizes: point
+      ? AutoMovieRenderInspectionCamera.fallbackBounds(
+          inspection,
+          instance.scene,
+        )
+      : [],
     width: instance.width,
     height: instance.height,
     delivery: AutoMovieRenderInspectionCamera.readLens(instance.camera),
@@ -56,33 +59,6 @@ export function frameInspectorView(
         reason: "The camera already stands at the selected point.",
       }
     : { success: true, view: framed };
-}
-
-/** The boxes of what is drawn at and beneath each owner, nearest first. */
-function ownersOf(inspection: IInspectorLive["inspection"]): IBounds[] {
-  const owners: Set<string> = new Set();
-  let paths: string[] = inspection.selected;
-  while (paths.length !== 0) {
-    paths = paths.flatMap((path: string): string[] => {
-      const cut: number = path.lastIndexOf("/");
-      return cut === -1 ? [] : [path.slice(0, cut)];
-    });
-    for (const path of paths) owners.add(path);
-  }
-  return [...owners].flatMap((path: string): IBounds[] => {
-    // An owner with nothing drawn has no size to give.
-    const box: IBounds | null = inspection.bounds({
-      type: "pattern",
-      pattern: AutoMovieRenderInspectionPath.select(path, true),
-    });
-    return box === null ? [] : [box];
-  });
-}
-
-/** The box of a scene's objects, drawn or not. */
-function wholeOf(scene: THREE.Object3D): IBounds[] {
-  const box: THREE.Box3 = new THREE.Box3().setFromObject(scene);
-  return box.isEmpty() ? [] : [box];
 }
 
 type IBounds = IAutoMovieRenderViewerSubjectBounds;

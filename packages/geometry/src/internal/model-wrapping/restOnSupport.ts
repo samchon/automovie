@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { addScaled } from "../vectors/vector3";
+import { addScaled, distance } from "../vectors/vector3";
 import type { IStrapEnd } from "./IStrapEnd";
 import type { IWrapSurroundings } from "./IWrapSurroundings";
 
@@ -10,23 +10,42 @@ export function restOnSupport(
 ): IStrapEnd {
   let point: IAutoMovieVector3 = place;
   let out: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+  const nearLimit: number = radius + tolerance;
   for (let round: number = 0; round < ROUNDS; ++round) {
     let nearest: number = Infinity;
     let moved: number = 0;
     around.meet(
       () => point,
       () => point,
-      Infinity,
-      (distance, normal) => {
-        if (distance < nearest) {
-          nearest = distance;
+      nearLimit,
+      (gap, normal) => {
+        if (gap < nearest) {
+          nearest = gap;
           out = normal;
         }
-        if (distance >= radius) return;
-        point = addScaled(point, normal, radius - distance);
-        moved = Math.max(moved, radius - distance);
+        if (gap >= radius) return;
+        point = addScaled(point, normal, radius - gap);
+        moved = Math.max(moved, radius - gap);
       },
     );
+    if (round === 0 && nearest === Infinity) {
+      if (around.ball !== null) {
+        const farLimit: number =
+          distance(point, around.ball.centre) + around.ball.radius + tolerance;
+        around.meet(
+          () => point,
+          () => point,
+          farLimit,
+          (gap, normal) => {
+            if (gap < nearest) {
+              nearest = gap;
+              out = normal;
+            }
+          },
+        );
+      }
+      break;
+    }
     if (moved <= tolerance) break;
   }
   return { point, out };

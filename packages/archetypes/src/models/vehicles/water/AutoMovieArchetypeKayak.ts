@@ -3,8 +3,11 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
+import { declareKayakPart } from "../../../internal/part-templates/water/declareKayakPart";
 import { KAYAK_BANDS } from "../../../internal/watercraft-geometry/KAYAK_BANDS";
 import { KAYAK_BUILD } from "../../../internal/watercraft-geometry/KAYAK_BUILD";
 import { KAYAK_COLORS } from "../../../internal/watercraft-geometry/KAYAK_COLORS";
@@ -238,4 +241,22 @@ export namespace AutoMovieArchetypeKayak {
    * that an author can state over.
    */
   export const BUILD: Readonly<IBuild> = KAYAK_BUILD;
+
+  /** The sizes that differ from {@link BANDS} and {@link REFERENCE}. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>> {
+    /** How it is made, over {@link BUILD}. */
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** High-detail forms in the frames of their solids, by `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * The kayak of {@link create} as a part, whose port `base` lies on the waterline amidships.
+   * The controls `leftFootSlide` and `rightFootSlide` move the footbraces straight along it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareKayakPart(params);
+  }
 }

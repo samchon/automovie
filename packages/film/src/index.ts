@@ -1,4 +1,4 @@
 export * from "./operations";
-export * from "./render";
+export * from "./picture";
 export * from "./services";
 export * from "./sound";

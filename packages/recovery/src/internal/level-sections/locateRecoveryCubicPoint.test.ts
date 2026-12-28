@@ -21,6 +21,22 @@ describe("points and copies of a cubic", (): void => {
         assert.ok(Math.abs(locateRecoveryCubicPoint(bent, at(t), from) - t) <= 1e-7);
   });
 
+  test("locates a cubic point with hoisted tangent and safeguarded Newton in far fewer probes than 64+53 bisections", (): void => {
+    const raw: AutoMovieVector3Tuple = at(0.637);
+    let reads: number = 0;
+    const watched: Readonly<AutoMovieVector3Tuple> = new Proxy(raw, {
+      get(target: AutoMovieVector3Tuple, prop: string | symbol): unknown {
+        if (prop === "0") ++reads;
+        return Reflect.get(target, prop, target);
+      },
+    });
+    const found: number = locateRecoveryCubicPoint(bent, watched, 0);
+    assert.ok(Math.abs(found - 0.637) <= 1e-10, `found=${found}`);
+    // Old 64 probes + 53-bit bisection read point[0] ~115+ times;
+    // 16 probes + safeguarded Newton reads point[0] <= 28 times.
+    assert.ok(reads <= 28, `expected <= 28 reads of point[0], got ${reads}`);
+  });
+
   test("knows a copy in both directions, and another line", (): void => {
     const [a, b, c, d] = bent;
     assert.equal(matchRecoveryCubicSpans(bent, [a, b, c, d], 0), 1);

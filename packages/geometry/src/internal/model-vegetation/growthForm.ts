@@ -1,4 +1,4 @@
-import type { IAutoMovieVector2 } from "@automovie/interface";
+import type { IAutoMovieVector2, IAutoMovieVector3 } from "@automovie/interface";
 
 import { meshOf } from "../mesh-building/meshOf";
 import type { IModelForm } from "../model-form/IModelForm";
@@ -10,6 +10,9 @@ import { growthPlan } from "./growthPlan";
 import { growthTwigs } from "./growthTwigs";
 import { holdGrowthSize } from "./holdGrowthSize";
 import { plantForm } from "./plantForm";
+
+const UNIT_X: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
+const UNIT_Z: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
 
 /**
  * Draw every limb of a growth round, as one skin from its base to its end.
@@ -29,10 +32,16 @@ export function growthForm(
   const grown: fitGrowth.IFitted = fitGrowth(rule, tell, envelope);
   if (!grown.wood.length)
     throw new RangeError("No limb of the growth is left at its age and in its form");
+  const rings: (readonly IAutoMovieVector2[])[] = new Array<readonly IAutoMovieVector2[]>(
+    grown.wood.length,
+  );
   let vertices: number = 0;
   let corners: number = 0;
-  for (const limb of grown.wood) {
-    const sides: number = grown.ring(limb).length;
+  for (let l: number = 0; l < grown.wood.length; ++l) {
+    const limb = grown.wood[l]!;
+    const directions: readonly IAutoMovieVector2[] = grown.ring(limb);
+    rings[l] = directions;
+    const sides: number = directions.length;
     const pointed: boolean = !limb.rows.at(-1)!.radius;
     vertices +=
       (limb.rows.length -
@@ -45,24 +54,40 @@ export function growthForm(
   const indices: number[] = [];
   const uvs: number[] = [];
   const seams: number[][] = [];
-  for (const limb of grown.wood) {
-    const directions: readonly IAutoMovieVector2[] = grown.ring(limb);
+  for (let l: number = 0; l < grown.wood.length; ++l) {
+    const limb = grown.wood[l]!;
+    const directions: readonly IAutoMovieVector2[] = rings[l]!;
     const n: number = directions.length;
+    const lastRow: number = limb.rows.length - 1;
     let previous: number = 0;
-    for (const [i, { translation, rotation, radius }] of limb.rows.entries()) {
+    for (let i: number = 0; i < limb.rows.length; ++i) {
+      const { translation, rotation, radius } = limb.rows[i]!;
       const first: number = positions.length / 3;
-      if (radius) seams.push([first, first + n]);
       const centre = grown.metres(translation);
-      const r: number = radius * grown.thickness;
-      for (let j: number = 0; j <= (radius ? n : 0); ++j) {
-        const d: IAutoMovieVector2 = directions[j % n]!;
-        const offset = rotateVector(rotation, { x: d.x * r, y: 0, z: d.y * r });
-        positions.push(
-          offset.x + centre.x,
-          offset.y + centre.y,
-          offset.z + centre.z,
-        );
-        uvs.push(j / n, i / (limb.rows.length - 1));
+      const rowV: number = i / lastRow;
+      if (radius) {
+        seams.push([first, first + n]);
+        const r: number = radius * grown.thickness;
+        const ex: IAutoMovieVector3 = rotateVector(rotation, UNIT_X);
+        const ez: IAutoMovieVector3 = rotateVector(rotation, UNIT_Z);
+        const rxX: number = ex.x * r;
+        const rxY: number = ex.y * r;
+        const rxZ: number = ex.z * r;
+        const rzX: number = ez.x * r;
+        const rzY: number = ez.y * r;
+        const rzZ: number = ez.z * r;
+        for (let j: number = 0; j <= n; ++j) {
+          const d: IAutoMovieVector2 = directions[j === n ? 0 : j]!;
+          positions.push(
+            centre.x + d.x * rxX + d.y * rzX,
+            centre.y + d.x * rxY + d.y * rzY,
+            centre.z + d.x * rxZ + d.y * rzZ,
+          );
+          uvs.push(j / n, rowV);
+        }
+      } else {
+        positions.push(centre.x, centre.y, centre.z);
+        uvs.push(0, rowV);
       }
       if (i) for (let j: number = 0; j < n; ++j) {
         const base: number = previous + j;

@@ -131,6 +131,13 @@ export function compareFormationWork(base: IMotionRow, head: IMotionRow): string
     }
     count("repeat", "tierBoundsInvalidations", 0);
     count("edit", "tierBoundsInvalidations", Number(head.editedTiers));
+    // A version that keeps the spheres itself builds one again only where a
+    // member moved. How many meshes it looks at to find them is a record.
+    if (work["formation.start.boundChecks"] !== undefined) {
+      count("repeat", "boundSpheres", 0);
+      count("edit", "boundSpheres", Number(head.editedTiers));
+      count("playback", "boundSpheres", edits * Number(head.editedTiers));
+    }
     for (const phase of ["start", "repeat", "edit", "playback"]) {
       count(phase, "arrangementMatrixWrites", 0);
       count(phase, "arrangementVersions", 0);

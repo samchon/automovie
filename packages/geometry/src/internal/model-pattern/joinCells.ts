@@ -48,9 +48,14 @@ function join(a: IJoined, b: IJoined): IJoined | null {
   // Corners that are off by the weld distance change the volume by at most that
   // much over the surface, which the sphere around the hull bounds.
   const slack: number = 4 * Math.PI * radius * radius * tolerance;
-  return Math.abs(form.volume - a.form.volume - b.form.volume) <= slack
+  return Math.abs(form.cell.volume - filled(a.form) - filled(b.form)) <= slack
     ? { form, points: form.cell.points }
     : null;
+}
+
+/** What the corners of a solid enclose, which for a round one is less than its volume. */
+function filled({ cell, volume }: IModelForm): number {
+  return cell?.volume ?? volume;
 }
 
 /** Whether the boxes around two solids come as near as rounding tells. */

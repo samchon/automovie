@@ -6,6 +6,7 @@ import type { IAutoMovieColor, IAutoMovieLightPattern } from "@automovie/interfa
 
 import { LIGHT_PATTERN_EDGE } from "./LIGHT_PATTERN_EDGE";
 import { fillLightPattern } from "./fillLightPattern";
+import { readLightPatternGrid } from "./readLightPatternGrid";
 
 /** Colours of a map by the angle to the axis and the turn about it, in degrees. */
 function map(pattern: IAutoMovieLightPattern, reach: number): (polar: number, turn: number) => number[] {
@@ -65,5 +66,32 @@ describe("fillLightPattern", (): void => {
     }, 60);
     // Half way between the stated angles the lamp gives 0.7 of its light.
     near(read(30, 0), [0.7, 0.35, 0], (0.6 / 60) * step + 1e-3);
+  });
+
+  test("reuses precomputed grid polar radius and azimuth trig tables across fills", (): void => {
+    const gridA = readLightPatternGrid();
+    const gridB = readLightPatternGrid();
+    assert.strictEqual(gridA, gridB);
+    assert.equal(gridA.radius.length, LIGHT_PATTERN_EDGE * LIGHT_PATTERN_EDGE);
+    // Verify precomputed grid values match direct deterministic trig on representative pixels.
+    for (const [row, col] of [[0, 0], [17, 43], [128, 128], [255, 255]] as const) {
+      const idx: number = row * LIGHT_PATTERN_EDGE + col;
+      const x: number = (2 * col + 1) / LIGHT_PATTERN_EDGE - 1;
+      const y: number = (2 * row + 1) / LIGHT_PATTERN_EDGE - 1;
+      const turn: number = AutoMovieGeometryMath.atan2(y, x);
+      assert.equal(gridA.radius[idx], AutoMovieGeometryMath.hypot(x, y));
+      assert.equal(gridA.cosTurn[idx], AutoMovieGeometryMath.cos(turn));
+      assert.equal(gridA.sinTurn[idx], AutoMovieGeometryMath.sin(turn));
+    }
+
+    const texels: Uint16Array = new Uint16Array(LIGHT_PATTERN_EDGE * LIGHT_PATTERN_EDGE * 4);
+    const full: IAutoMovieLightPattern = {
+      distribution: { polar: [0, 90, 180], azimuth: [0, 90, 180, 270], shares: [[1, 0.5, 0], [0.8, 0.4, 0], [0.6, 0.3, 0], [0.9, 0.45, 0]] },
+      picture: { halfAngle: 45, columns: 1, colors: [{ r: 1, g: 0.5, b: 0.25, a: null, hex: null }] },
+    };
+    fillLightPattern(texels, full, Math.PI / 3);
+    const first: Uint16Array = Uint16Array.from(texels);
+    fillLightPattern(texels, full, Math.PI / 3);
+    assert.deepEqual(texels, first);
   });
 });

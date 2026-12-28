@@ -6,14 +6,11 @@ import type {
 import type { IPresented } from "../../../internal/statement/IPresented";
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
-import { act } from "../../../internal/statement/act";
-import { at } from "../../../internal/statement/at";
-import { borne } from "../../../internal/statement/borne";
 import { brought } from "../../../internal/statement/brought";
 import { comes } from "../../../internal/statement/comes";
 import { facing } from "../../../internal/statement/facing";
 import { follows } from "../../../internal/statement/follows";
-import { leading } from "../../../internal/statement/leading";
+import { labelled } from "../../../internal/statement/labelled";
 import { presented } from "../../../internal/statement/presented";
 import { returned } from "../../../internal/statement/returned";
 import { stood } from "../../../internal/statement/stood";
@@ -24,6 +21,9 @@ import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMo
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+
+const own = labelled("Face");
+const { act, at, borne, leading } = own;
 
 /**
  * Things that are brought before a face and worked there.
@@ -129,7 +129,7 @@ export namespace AutoMovieMotionFace {
     return act(props, (
       { shows, arrives, helps, aims, works, lasts, returns, stance },
     ) => {
-      const back = returned(location, at("leaves"), returns);
+      const back = returned(location, at("leaves"), returns, own);
       const done = (count: number, scope: string): IAutoMovieInstantReference => at(count === 0 ? "shown" : `${scope}works${count - 1}/end`);
       return {
         moments: [comes("shown", at("begin"), arrives), comes("leaves", done(works.length, "way/"), lasts), back.end],
@@ -203,7 +203,7 @@ export namespace AutoMovieMotionFace {
     return act(props, (
       { strikes, arrives, takes, holds, carries, burns, shakes, returns, stance },
     ) => {
-      const back = returned(location, at("out"), returns);
+      const back = returned(location, at("out"), returns, own);
       return {
         moments: [
           comes("contact", at("begin"), arrives), follows("struck", at("contact"), takes), comes("lit", at("struck"), carries.arrives),

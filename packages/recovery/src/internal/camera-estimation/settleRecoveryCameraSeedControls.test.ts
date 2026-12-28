@@ -5,7 +5,7 @@ import type {
   IAutoMovieRecoveryCameraMapInput,
   IAutoMovieRecoveryCameraPolicy,
   IAutoMovieRecoveryError,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { createRecoveryMapInput } from "../test/recovery/createRecoveryMapInput";
 import { settleRecoveryCameraSeedControls } from "./settleRecoveryCameraSeedControls";

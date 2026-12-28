@@ -58,9 +58,10 @@ export function drawModel(
   const values: Map<string, number> = new Map();
   const figures: Map<string, string> = new Map();
   const bands: Map<string, IAutoMovieModelBand> = new Map();
-  const raw = new Map(Object.entries(draw.bands ?? {}).sort(compare));
+  const raw: Map<string, Spec | undefined> = new Map(Object.entries(draw.bands ?? {}));
   const laws = new Map(Object.entries(draw.laws ?? {}).sort(compare));
   const narrows: Map<string, IAutoMovieModelBand[]> = new Map();
+  let choiceKeys: Set<string> | undefined;
   const visiting: Set<string> = new Set();
   /** Sizes without a value whose cause is told. What reads one tells nothing more. */
   const blocked: Set<string> = new Set();
@@ -135,21 +136,19 @@ export function drawModel(
       values.set(key, value);
       figures.set(key, name);
     }
-    for (const [key, band] of Object.entries(option.bands ?? {}).sort(compare))
-      if (
-      band
-    )
-      raw.set(key, band);
+    for (const [key, band] of Object.entries(option.bands ?? {}))
+      if (band) raw.set(key, band);
     for (const [key, law] of Object.entries(option.laws ?? {}).sort(compare))
-      if (
-      law
-    )
-      laws.set(key, law);
+      if (law) laws.set(key, law);
     for (
       const [key, band] of
       Object.entries(option.narrows ?? {}).sort(compare)
-    )
-      if (band) narrows.set(key, [...(narrows.get(key) ?? []), band]);
+    ) {
+      if (!band) continue;
+      let list: IAutoMovieModelBand[] | undefined = narrows.get(key);
+      if (!list) narrows.set(key, list = []);
+      list.push(band);
+    }
   }
   for (const [name, unit] of Object.entries(draw.units).sort(compare)) {
     const spec: Spec | undefined = raw.get(name);
@@ -189,7 +188,7 @@ export function drawModel(
     }
     if (
       figure === undefined && !spec && !limit && !laws.has(name) &&
-      !activeInputs.has(name) && inactive(draw.choices ?? {}, name)
+      !activeInputs.has(name) && isInactiveChoiceKey(name)
     ) {
       tell(
         ["fixed", name],
@@ -236,22 +235,36 @@ export function drawModel(
   const constraints: readonly (IModelRow | null)[] = (draw.constraints ?? []).map(
     numeric,
   );
-  const rows: IModelRow[] = constraints.filter(
-    (row: IModelRow | null): row is IModelRow =>
-      row !== null && Object.keys(row.terms).every(
-        (key: string): boolean => values.has(key) || bands.has(key),
-      ),
-  );
+  const rowsByName: Map<string, IModelRow[]> = new Map();
+  for (const row of constraints) {
+    if (row === null) continue;
+    let activeRow: boolean = true;
+    for (const key of Object.keys(row.terms)) {
+      if (!values.has(key) && !bands.has(key)) {
+        activeRow = false;
+        break;
+      }
+    }
+    if (!activeRow) continue;
+    for (const [key] of row.entries ?? []) {
+      let bucket: IModelRow[] | undefined = rowsByName.get(key);
+      if (!bucket) rowsByName.set(key, bucket = []);
+      bucket.push(row);
+    }
+  }
   for (const [name, band] of bands) {
     if (values.has(name)) continue;
     let low: number = band.minimum;
     let high: number = band.maximum;
-    try {
-      [low, high] = constrainDraw(name, band, rows, values, bands);
-    } catch (error) {
-      if (!(error instanceof RangeError)) throw error;
-      tell(["bands", name], error.message);
-      strained.add(name);
+    const relevant: readonly IModelRow[] | undefined = rowsByName.get(name);
+    if (relevant) {
+      try {
+        [low, high] = constrainDraw(name, band, relevant, values, bands);
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error;
+        tell(["bands", name], error.message);
+        strained.add(name);
+      }
     }
     const chosen: number =
       low === high
@@ -282,13 +295,21 @@ export function drawModel(
       else values.set(name, fixed);
     }
   }
+  const reachableCache: Map<string, ReadonlySet<string>> = new Map();
+  const reachableFrom = (key: string): ReadonlySet<string> => {
+    const cached: ReadonlySet<string> | undefined = reachableCache.get(key);
+    if (cached !== undefined) return cached;
+    const seen: Set<string> = new Set([key]);
+    for (const current of seen)
+      for (const child of dependencies.get(current) ?? []) seen.add(child);
+    reachableCache.set(key, seen);
+    return seen;
+  };
   for (const [name, limit] of limits) {
     const fixed: number = values.get(name)!;
     const bound = (key: string | number | null): number | null => {
       if (typeof key !== "string") return key;
-      const seen: Set<string> = new Set([key]);
-      for (const current of seen)
-        for (const child of dependencies.get(current) ?? []) seen.add(child);
+      const seen: ReadonlySet<string> = reachableFrom(key);
       if (blocked.has(key) && !values.has(key)) throw blocked;
       if (seen.has(name) || draw.units[key] !== limit.unit || !values.has(key))
         throw new RangeError(`Invalid dependent bound ${key}`);
@@ -323,31 +344,25 @@ export function drawModel(
   }
   for (const [index, row] of constraints.entries()) {
     if (row === null) continue;
-    const terms = Object.entries(row.terms).sort(compare);
+    const terms: readonly (readonly [string, number])[] = row.entries ?? [];
     // A row about a size that is left out says nothing about the others.
     if (
-      terms.some(([name, factor]) => factor && (strained.has(name) || !values.has(name)))
+      terms.some(([name]) => strained.has(name) || !values.has(name))
     )
       continue;
     let total: number = 0;
     for (const [name, factor] of terms)
-      if (factor) total += factor * values.get(name)!;
+      total += factor * values.get(name)!;
     const least: number = row.minimum ?? -Infinity;
     const most: number = row.maximum ?? Infinity;
     // Weighted sum of dimensions can overflow to Infinity.
     if (Math.abs(total) !== Infinity) {
       if (!row.open && total >= least && total <= most) continue;
       const error: number = roundedSum(
-        terms.flatMap(([name, factor]) =>
-          factor
-            ? [
-                {
-                  factor,
-                  term: { value: values.get(name)!, error: rounding(name) },
-                },
-              ]
-            : [],
-        ),
+        terms.map(([name, factor]) => ({
+          factor,
+          term: { value: values.get(name)!, error: rounding(name) },
+        })),
       );
       // What rounding alone holds off an excluded bound lies on it.
       const above: boolean = row.open === "minimum" || row.open === "both"
@@ -361,7 +376,7 @@ export function drawModel(
     tell(
       ["constraints", index],
       sourceText(row.reason),
-      `Correct ${terms.filter(([, factor]) => factor).map(([name]) => name).join(", ")} in ${draw.family}.`,
+      `Correct ${terms.map(([name]) => name).join(", ")} in ${draw.family}.`,
     );
   }
   const value: IModelDraw = {
@@ -381,14 +396,17 @@ export function drawModel(
   /** A row with the number of each coefficient, or null after a finding on one without a value. */
   function numeric(row: Constraint, index: number): IModelRow | null {
     const terms: Record<string, number | undefined> = {};
+    const entries: [string, number][] = [];
     let read: boolean = true;
     for (const [name, term] of Object.entries(row.terms).sort(compare))
       try {
-        terms[name] = typeof term === "object"
+        const value: number | undefined = typeof term === "object"
           ? modelArithmetic(term, (): never => {
               throw new RangeError("A coefficient reads no dimension");
             }).value
           : term;
+        terms[name] = value;
+        if (value) entries.push([name, value]);
       } catch (error) {
         if (!(error instanceof RangeError)) throw error;
         tell(
@@ -398,7 +416,7 @@ export function drawModel(
         );
         read = false;
       }
-    return read ? { ...row, terms } : null;
+    return read ? { ...row, terms, entries } : null;
   }
 
   /** The band of a size with each narrowing that can be read, or none without a usable range. */
@@ -540,16 +558,28 @@ export function drawModel(
     );
   }
 
-  function inactive(
+  function isInactiveChoiceKey(name: string): boolean {
+    if (choiceKeys === undefined) {
+      choiceKeys = new Set();
+      collectChoiceKeys(draw.choices ?? {}, choiceKeys);
+    }
+    return choiceKeys.has(name);
+  }
+
+  function collectChoiceKeys(
     choices: Readonly<Record<string, Choice>>,
-    name: string,
-  ): boolean {
-    for (const choice of Object.values(choices))
-      for (const option of Object.values(choice.options))
-        if (option.bands?.[name] || option.figures?.[name] !== undefined || option.laws?.[name] ||
-          option.limits?.[name] || option.fixed?.[name] !== undefined ||
-          inactive(option.choices ?? {}, name)) return true;
-    return false;
+    out: Set<string>,
+  ): void {
+    for (const choice of Object.values(choices)) {
+      for (const option of Object.values(choice.options)) {
+        for (const group of [option.bands, option.figures, option.laws, option.limits, option.fixed]) {
+          if (!group) continue;
+          for (const [k, v] of Object.entries(group))
+            if (v !== undefined) out.add(k);
+        }
+        if (option.choices) collectChoiceKeys(option.choices, out);
+      }
+    }
   }
 
   function tell(
@@ -647,8 +677,14 @@ function sample(
   whole: boolean,
   share: number,
 ): number {
-  const value: number = whole
-    ? low + Math.floor(share * (high - low + 1))
-    : low + share * (high - low);
+  let value: number;
+  if (whole) value = low + Math.floor(share * (high - low + 1));
+  else {
+    const span: number = high - low;
+    // Wide opposite-sign finite bounds can overflow high - low to Infinity.
+    value = span === Infinity
+      ? (1 - share) * low + share * high
+      : low + share * span;
+  }
   return Math.max(low, Math.min(high, value));
 }

@@ -107,16 +107,71 @@ export function groupLoose(
     boxes: rig.rig.links.some(({ solids }) => solids.length > 0) ? boxOf(body) : nowhere(whole),
   }));
 
+  const freeMembersByBody: Map<
+    number,
+    { readonly member: number; readonly one: ILooseRequest.IMember }[]
+  > = new Map();
+  const looseMemberIndex: Map<number, Map<number, number>> = new Map();
+  for (let member: number = 0; member < members.length; ++member) {
+    const one: ILooseRequest.IMember = members[member]!;
+    if (one.part.loose === null) {
+      let list = freeMembersByBody.get(one.part.body);
+      if (list === undefined) {
+        list = [];
+        freeMembersByBody.set(one.part.body, list);
+      }
+      list.push({ member, one });
+    } else {
+      let byLoose = looseMemberIndex.get(one.part.body);
+      if (byLoose === undefined) {
+        byLoose = new Map();
+        looseMemberIndex.set(one.part.body, byLoose);
+      }
+      if (!byLoose.has(one.part.loose)) byLoose.set(one.part.loose, member);
+    }
+  }
+  const influences: IAutoMovieResolvedStatement[] = [];
+  const relations: IAutoMovieResolvedStatement[] = [];
+  const cutStatements: IAutoMovieResolvedStatement[] = [];
+  const solidOrStickMeetings: { readonly number: number; readonly resolved: IAutoMovieResolvedStatement }[] = [];
+  const readerStatements: { readonly number: number; readonly resolved: IAutoMovieResolvedStatement }[] = [];
+  for (let number: number = 0; number < staging.statements.length; ++number) {
+    const resolved: IAutoMovieResolvedStatement = staging.statements[number]!;
+    const { statement, sets } = resolved;
+    switch (statement.type) {
+      case "influence":
+        influences.push(resolved);
+        break;
+      case "relation":
+        relations.push(resolved);
+        readerStatements.push({ number, resolved });
+        break;
+      case "cut":
+        cutStatements.push(resolved);
+        break;
+      case "meeting":
+        if (
+          (statement.law.type === "solid" || statement.law.type === "stick") &&
+          sets.length >= 2
+        )
+          solidOrStickMeetings.push({ number, resolved });
+        break;
+      case "goal":
+      case "path":
+      case "addition":
+        readerStatements.push({ number, resolved });
+        break;
+    }
+  }
+
   /** What a body is over some seconds: free members, and what leads between them. */
   const sidesOfBody = (
     body: number,
     during: IAutoMovieMotionInterval,
   ): readonly IHeldSide[] => {
-    const own = [...members.entries()].filter(
-      ([, { part }]) => part.body === body && part.loose === null,
-    );
+    const own = freeMembersByBody.get(body) ?? [];
     const sides: IHeldSide[] = own
-      .map(([member, one]): IHeldSide => ({ during: overlapOf(lifeOf(one), during), to: { type: "member", member } }))
+      .map(({ member, one }): IHeldSide => ({ during: overlapOf(lifeOf(one), during), to: { type: "member", member } }))
       .filter((side) => side.during.start < side.during.end);
     const borders: readonly number[] = [
       during.start,
@@ -134,9 +189,7 @@ export function groupLoose(
   ): readonly IHeldSide[] => {
     if (frame.type === "loose") {
       const loose: number = staging.bodies[frame.body]!.rig.sites[frame.site]!.loose;
-      const member: number = members.findIndex(
-        ({ part }) => part.body === frame.body && part.loose === loose,
-      );
+      const member: number = looseMemberIndex.get(frame.body)?.get(loose) ?? -1;
       // One that follows by its lag bears nothing, and what is on it goes with its body.
       return member === -1
         ? sidesOfBody(frame.body, during)
@@ -249,6 +302,22 @@ export function groupLoose(
     })),
   ].filter(({ among }) => among.length > 0);
   findings.push(...tellFreed(timed, lagging));
+  const drawnReaches: Map<object, Map<number, number>> = new Map();
+  const reachOfLoose = (one: ILooseRequest.IMember): number => {
+    const rig = releaseJoints(staging, [one]).bodies[one.part.body]!.rig;
+    let byPart: Map<number, number> | undefined = drawnReaches.get(rig);
+    if (byPart === undefined) {
+      byPart = new Map();
+      drawnReaches.set(rig, byPart);
+    }
+    const part: number = one.part.loose!;
+    let reach: number | undefined = byPart.get(part);
+    if (reach === undefined) {
+      reach = drawnReach(passes, rig, part, gravity);
+      byPart.set(part, reach);
+    }
+    return reach;
+  };
   const requests: readonly ILooseRequest[] = groupings.flatMap((
     { among, ...held },
   ) => {
@@ -260,7 +329,7 @@ export function groupLoose(
         reach:
           one.part.loose === null
             ? 2 * reachOf(passes, staging.bodies[one.part.body]!.rig)
-            : drawnReach(passes, releaseJoints(staging, [one]).bodies[one.part.body]!.rig, one.part.loose, gravity),
+            : reachOfLoose(one),
       })),
       leaders,
       contacts: contactsOfLoose(timed, movesIn(staging, among)),
@@ -278,7 +347,7 @@ export function groupLoose(
     const own: readonly ILooseRequest.IMember[] = numbers.map(
       (number) => among[number]!,
     );
-    const touching: readonly IAutoMovieResolvedStatement[] = staging.statements.filter((
+    const touching: readonly IAutoMovieResolvedStatement[] = influences.filter((
       statement,
     ) => pushes(statement, own));
     const from: number = own.reduce(
@@ -290,19 +359,18 @@ export function groupLoose(
       own[0]!.to,
     );
     const life: IAutoMovieMotionInterval = lifeOf({ from, to });
-    const holding: readonly number[] = joinsOf(staging.statements, own).flatMap((
+    const holding: readonly number[] = joinsOf(relations, own).flatMap((
       { frames },
     ) => frames.slice(0, 2).flatMap(bodiesOfFrame));
     const carriers: readonly number[] = touching.flatMap(({ frames }) =>
       frames.flatMap(bodiesOfFrame),
     );
-    const cutting: readonly number[] = staging.statements.filter((statement) => cuts(statement, own)).flatMap((
+    const cutting: readonly number[] = cutStatements.filter((statement) => cuts(statement, own)).flatMap((
       { frames },
     ) => frames.flatMap(bodiesOfFrame));
-    const readers: readonly number[] = staging.statements.flatMap((
-      statement,
-      number,
-    ) => (reads(statement, own) ? [number] : []));
+    const readers: number[] = [];
+    for (const { number, resolved } of readerStatements)
+      if (reads(resolved, own)) readers.push(number);
     const readerBodies: ReadonlySet<number> = new Set(
       readers.flatMap((number) =>
         timed.reads.statements[number]!.may.map(({ body }) => body),
@@ -379,13 +447,7 @@ export function groupLoose(
   /** Bodies sharing an overlapping declared solid or stick meeting with any member of `own`. */
   function metWith(own: readonly ILooseRequest.IMember[]): readonly number[] {
     const found: number[] = [];
-    for (const [number, { statement, sets }] of staging.statements.entries()) {
-      if (
-        statement.type !== "meeting" ||
-        (statement.law.type !== "solid" && statement.law.type !== "stick") ||
-        sets.length < 2
-      )
-        continue;
+    for (const { number, resolved: { sets } } of solidOrStickMeetings) {
       const during: IAutoMovieMotionInterval = statementInterval(
         staging,
         seconds,

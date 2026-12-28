@@ -23,8 +23,8 @@ export function fixedBends(
   pulls: ReadonlyMap<IPoseRow, number>,
   steps: Float64Array,
 ): readonly Float64Array[] | null {
-  const n = freedoms.length;
-  const matrix = Array.from({ length: n }, () => new Float64Array(n));
+  const n: number = freedoms.length;
+  let matrix: Float64Array[] | undefined;
   for (const [{ ask, implied, part, tolerance }, share] of pulls) {
     if (share === 0) continue;
     if (!ask || implied) return null;
@@ -60,12 +60,16 @@ export function fixedBends(
       const { kind, coordinate, body } = freedoms[i]!;
       if (kind === "spin") return null;
       if (kind !== "turn") continue;
-      const rig = bodies[body]!.rig;
-      const link = rig.links.find(
-        ({ first, count }) => coordinate >= first && coordinate < first + count,
-      );
-      if (!link || rig.rig.joints![link.joint]!.motion.type !== "axes")
+      const own = bodies[body]!;
+      const { rig } = own;
+      const linkIndex: number = own.linkOf !== undefined
+        ? own.linkOf[coordinate]!
+        : rig.links.findIndex(
+            ({ first, count }) => coordinate >= first && coordinate < first + count,
+          );
+      if (linkIndex < 0 || rig.rig.joints![rig.links[linkIndex]!.joint]!.motion.type !== "axes")
         return null;
+      matrix ??= Array.from({ length: n }, () => new Float64Array(n));
       const x = read(3, i);
       const y = read(4, i);
       const z = read(5, i);
@@ -79,5 +83,5 @@ export function fixedBends(
       }
     }
   }
-  return matrix;
+  return matrix ?? Array.from({ length: n }, () => new Float64Array(n));
 }

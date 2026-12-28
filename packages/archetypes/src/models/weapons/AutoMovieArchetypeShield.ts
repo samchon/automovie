@@ -4,7 +4,20 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
+
+import { scaled } from "../../internal/authored-measures/scaled";
+import { ROUND_DRESSES } from "../../internal/detail-forms/ROUND_DRESSES";
+import { edgedForm } from "../../internal/detail-forms/edgedForm";
+import { turnedForm } from "../../internal/detail-forms/turnedForm";
+import { PART_FRAMES } from "../../internal/part-templates/PART_FRAMES";
+import { declareArticulatedPart } from "../../internal/part-templates/declareArticulatedPart";
+import { declareSolidPart } from "../../internal/part-templates/declareSolidPart";
+import { partFrame } from "../../internal/part-templates/partFrame";
+import { partPort } from "../../internal/part-templates/partPort";
+import { AutoMovieArchetypePart as Part } from "../core/AutoMovieArchetypePart";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { SHIELD_COLORS } from "../../internal/stage-prop-geometry/SHIELD_COLORS";
@@ -280,4 +293,121 @@ export namespace AutoMovieArchetypeShield {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Pure declarative part parameters for a stage shield prop. */
+  export interface IPartParams {
+    /** Shield kind; defaults to `"round"`. */
+    readonly kind?: Kind;
+
+    /** Edge finish (`"bound"` or `"plain"`); defaults to `"bound"`. */
+    readonly edge?: Edge;
+
+    /** Shield diameter in metres; defaults to `0.75` (`0.33` for buckler). */
+    readonly diameter?: PartMeasure;
+
+    /** Board thickness in metres; defaults to `0.015`. */
+    readonly thickness?: PartMeasure;
+
+    /** Measured mass in kilograms; defaults to `4.2`. */
+    readonly kg?: PartMeasure;
+
+    /** Structural material; defaults to `"wood"`. */
+    readonly material?: string;
+
+    /** Explicit weight rule overriding measured `kg`. */
+    readonly weight?: IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.Weight, string>;
+  }
+
+  /** Declare a pure reusable shield assembly exposing `grip`, `face`, `boss`, `edge`, `slung` and optional `forearm`. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    const kind: Kind = params.kind ?? "round";
+    const diameter: PartMeasure = params.diameter ?? (kind === "buckler" ? 0.33 : 0.75);
+    const radius: PartMeasure = scaled(0.5, diameter);
+    const thickness: PartMeasure = params.thickness ?? 0.015;
+    const halfThick: PartMeasure = scaled(0.5, thickness);
+    const material: string = params.material ?? "wood";
+    const totalMass: PartMeasure = params.kg ?? (kind === "buckler" ? 1.6 : kind === "strapped" ? 0.45 : 4.2);
+
+    const board: IAutoMoviePartLeaf = declareSolidPart({
+      shape: {
+        type: "tube",
+        stations: [
+          { y: scaled(-0.5, thickness), outer: radius, inner: 0 },
+          { y: halfThick, outer: radius, inner: 0 },
+        ],
+      },
+      material,
+      weight: params.weight ?? { type: "measured", kg: scaled(0.92, totalMass) },
+      ports: {
+        base: partPort([0, 0, 0], "base"),
+        frontCenter: partPort([0, halfThick, 0], "support", PART_FRAMES.Y_TO_POS_Z),
+        backCenter: partPort([0, scaled(-0.5, thickness), 0], "support", PART_FRAMES.Y_TO_NEG_Z),
+      },
+      sites: {
+        face: { frame: partFrame([0, 0, halfThick], PART_FRAMES.Y_TO_POS_Z), surface: { type: "round", radius }, material },
+        boss: { frame: partFrame([0, 0, scaled(0.06, diameter)], PART_FRAMES.Y_TO_POS_Z), surface: { type: "round", radius: scaled(0.15, diameter) }, material: "steel" },
+        edge: { frame: partFrame([0, radius, 0]), surface: { type: "round", radius: halfThick }, material: params.edge === "plain" ? material : "leather" },
+        slung: { frame: partFrame([0, 0, scaled(-0.08, diameter)], PART_FRAMES.Y_TO_NEG_Z), surface: { type: "point" } },
+        "rim-positive-x": { frame: partFrame([radius, 0, 0], PART_FRAMES.Y_TO_POS_X), surface: { type: "point" } },
+        "rim-negative-x": { frame: partFrame([scaled(-1, radius), 0, 0], PART_FRAMES.Y_TO_NEG_X), surface: { type: "point" } },
+      },
+      drawing:
+        params.edge === "plain"
+          ? turnedForm([
+              [0, 0.1],
+              [0.85, 0.1],
+              [0.96, 0.18],
+              [1, 0.35],
+              [1, 0.65],
+              [0.96, 0.82],
+              [0.85, 0.9],
+              [0, 0.9],
+            ])
+          : ROUND_DRESSES.rimmedDisc,
+    });
+
+    const handle: IAutoMoviePartLeaf = declareSolidPart({
+      shape: { type: "box", width: 0.14, height: 0.025, depth: 0.025 },
+      material: "wood",
+      weight:
+        params.weight !== undefined
+          ? { type: "density", kgPerM3: 700 }
+          : { type: "measured", kg: scaled(0.08, totalMass) },
+      ports: { mount: partPort([0, 0, 0.0125], "base", PART_FRAMES.Y_TO_NEG_Z) },
+      sites: {
+        grip: { frame: partFrame([0, 0, -0.0125], PART_FRAMES.Y_TO_NEG_Z), surface: { type: "rectangle", width: 0.14, depth: 0.025 } },
+        ...(kind === "strapped"
+          ? {
+              forearm: { frame: partFrame([-0.14, 0, -0.02], PART_FRAMES.Y_TO_NEG_Z), surface: { type: "rectangle", width: 0.08, depth: 0.1 } },
+            }
+          : {}),
+      },
+      drawing: edgedForm("x", "shortest", 0.25, [
+        [0, 0.1],
+        [0.1, 0],
+        [0.9, 0],
+        [1, 0.1],
+      ]),
+    });
+
+    return declareArticulatedPart({
+      base: "board",
+      parts: { board, handle },
+      joins: { mountHandle: Part.fixed(Part.ref("board", "backCenter"), Part.ref("handle", "mount")) },
+      ports: { base: Part.ref("board", "base") },
+      sites: {
+        face: Part.ref("board", "face"),
+        boss: Part.ref("board", "boss"),
+        edge: Part.ref("board", "edge"),
+        slung: Part.ref("board", "slung"),
+        "rim-positive-x": Part.ref("board", "rim-positive-x"),
+        "rim-negative-x": Part.ref("board", "rim-negative-x"),
+        grip: Part.ref("handle", "grip"),
+        ...(kind === "strapped" ? { forearm: Part.ref("handle", "forearm") } : {}),
+      },
+    });
+  }
 }

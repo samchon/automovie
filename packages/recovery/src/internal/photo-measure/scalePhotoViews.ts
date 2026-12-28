@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryPhotoSubject,
-} from "@automovie/interface";
+} from "../contracts";
 
 import type { IPhotoPreparedView } from "./IPhotoPreparedView";
 import type { IPhotoRow } from "./IPhotoRow";

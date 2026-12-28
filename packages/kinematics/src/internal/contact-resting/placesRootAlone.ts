@@ -4,12 +4,12 @@ import { approachOf } from "../target-solving/approachOf";
 /**
  * Whether nothing but the root of a body can meet a relation.
  *
- * Joints lie between a pelvis and its feet, so where a mass places the pelvis the joints still take
- * each foot to its contact. None lies between a pelvis and the seat below it. Then the contact gives
- * the root its place, or nothing meets it.
+ * When joints lie between a root and its distal ends, moving the root still leaves those
+ * joints free to take each end to its contact. When no joint lies between the root and a
+ * supporting contact, that contact places the root itself or nothing meets it.
  *
- * A thing without joints has only its root. It is placed so where the relation states how it is led
- * there. Without that its own way brings it to the contact, as a ball that falls to the ground.
+ * A body without joints has only its root. It is placed so where the relation states how it is led
+ * there. Without that its own way brings it to the contact, as a free body falling to a surface.
  */
 export function placesRootAlone(
   { staging, reads }: Pick<ITimed, "staging" | "reads">,

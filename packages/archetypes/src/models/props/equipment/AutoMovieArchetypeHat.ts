@@ -5,11 +5,13 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
   IAutoMovieModelYieldSheet,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { HAT_BUILD } from "../../../internal/hat-style/HAT_BUILD";
 import { HAT_COLORS } from "../../../internal/hat-style/HAT_COLORS";
 import { HAT_STYLES } from "../../../internal/hat-style/HAT_STYLES";
+import { declareHatPart } from "../../../internal/hat-style/declareHatPart";
 import { WORN_PROP_DRAW_BANDS } from "../../../internal/wearable-geometry/WORN_PROP_DRAW_BANDS";
 import { WORN_PROP_DRAW_UNITS } from "../../../internal/wearable-geometry/WORN_PROP_DRAW_UNITS";
 import type { WornPropDrawDimension } from "../../../internal/wearable-geometry/WornPropDrawDimension";
@@ -288,4 +290,42 @@ export namespace AutoMovieArchetypeHat {
       mass: 0.08,
     },
   };
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Shared part inputs for hats. */
+  export interface IPartShared {
+    readonly height?: PartMeasure;
+    readonly thickness?: PartMeasure;
+    readonly depth?: PartMeasure;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+    readonly kg?: number;
+  }
+
+  /** Part inputs for any hat style. */
+  export type IPartParams =
+    | (IPartShared & {
+        readonly style?: "brimHat";
+        readonly headRound?: PartMeasure;
+        readonly brim?: PartMeasure;
+        readonly width?: PartMeasure;
+        readonly build?: Partial<IBrimBuild>;
+      })
+    | (IPartShared & {
+        readonly style: "baseballCap";
+        readonly visorLength?: PartMeasure;
+        readonly build?: Partial<ICapBuild>;
+      })
+    | (IPartShared & {
+        readonly style: "beanie";
+        readonly cuffHeight?: PartMeasure;
+        readonly knit?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+        readonly build?: Partial<IBeanieBuild>;
+      });
+
+  /** Declare a brimmed hat, baseball cap or knitted beanie standing on `y = 0`. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareHatPart(params, REFERENCE);
+  }
 }

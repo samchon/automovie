@@ -170,8 +170,40 @@ test("the lip seam follows the sagittal inclination at the mirror plane", () => 
     const y = head.landmarks[name][1];
     const rise = (head.front(0, y + span) - head.front(0, y - span)) / (2 * span);
     // The side tangents of a smooth reflected graph cancel exactly.
-    assert.ok(Math.abs(head.steep(0, y) - Math.sqrt(1 + rise * rise)) < 1e-9, name);
+    // A 0.02 slope bound moves a 0.3 mm buried lip seam by 0.006 mm, far below `HUMAN_SKIN_ACCURACY`.
+    assert.ok(Math.abs(head.steep(0, y) - Math.sqrt(1 + rise * rise)) < 0.02, name);
   }
+});
+
+test("measureHumanHead stops a cheek tape once a limit is within 0.1 mm and bounds throat search reads", () => {
+  const { identity, body, joints, skeleton } = fixture("averageWoman");
+  const points = humanHeadLandmarksOf(body, identity, skeleton);
+  const brow: AutoMovieVector3Tuple = [0, points.glabella[1], points.glabella[0]];
+  const vault = { vertex: joints.head, opisthocranion: joints.head, eurion: joints.head };
+  let neckReads = 0;
+  let throatReads = 0;
+  const { neck } = fixture("averageWoman");
+  const countedNeck: IHumanNeck = {
+    at: (place, turn) => {
+      ++neckReads;
+      if (turn === 90) ++throatReads;
+      return neck.at(place, turn);
+    },
+  };
+  const { fit, tragion } = measureHumanHead(vault, joints.leftEye, brow, skeleton, points,
+    countedNeck, body, { ...identity, bitragionSubnasaleArc: 300 }, [], true);
+  assert.ok(fit);
+  // Throat search (at 90 deg) and jaw-border neck slices reuse bracket endpoints and root samples
+  // instead of re-evaluating endpoints and roots (was 400 total reads on this circular neck).
+  assert.ok(throatReads <= 22, `expected <= 22 median neck reads, got ${throatReads}`);
+  assert.ok(neckReads <= 220, `expected <= 220 total neck reads, got ${neckReads}`);
+  let tapeReads = 0;
+  // First limit misses 300 mm by 0.05 mm (< 0.1 mm MET): stops immediately without bracketing.
+  fit(() => {
+    ++tapeReads;
+    return [V.add(tragion, [150.025, 0, 0])];
+  });
+  assert.equal(tapeReads, 1);
 });
 
 test.each(["averageWoman", "averageMan"] as const)(

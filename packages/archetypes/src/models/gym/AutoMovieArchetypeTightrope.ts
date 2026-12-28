@@ -2,13 +2,16 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { BALANCE_COLORS } from "../../internal/balance-apparatus/BALANCE_COLORS";
 import { BALANCE_DRESSES } from "../../internal/balance-apparatus/BALANCE_DRESSES";
 import { TIGHTROPE_UNITS } from "../../internal/balance-apparatus/TIGHTROPE_UNITS";
 import { createTightrope } from "../../internal/balance-apparatus/createTightrope";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareTightropePart } from "../../internal/gym-parts/declareTightropePart";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A tightrope, high wire or slackline between two posts. */
@@ -107,4 +110,31 @@ export namespace AutoMovieArchetypeTightrope {
     overhang: 0.1,
     mass: 87,
   } as const;
+
+  /** A tightrope that is one part, each size as {@link Dimension} describes it. */
+  export interface IPartParams
+    extends
+      Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** The whole apparatus, kilograms. */
+    readonly massKg?: PartMeasure;
+
+    /** Matter of all of it; `steel` when absent. */
+    readonly material?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a tightrope as one part that stands on the floor over `base`, the wire along `X`
+   * and its middle at the site `bar`.
+   *
+   * The control `wireSag` of one with a `sag` says how many metres that middle lies under its
+   * place at rest.
+   *
+   * @param params The sizes and the weight; those of {@link REFERENCE} when absent.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareTightropePart(params);
+  }
 }

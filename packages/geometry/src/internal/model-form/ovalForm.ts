@@ -14,6 +14,7 @@ import { facing } from "../rigid-transforms/transform/facing";
 import { add, length, scale, subtract } from "../vectors/vector3";
 import type { IModelForm } from "./IModelForm";
 import { convexForm } from "./convexForm";
+import { ovalMatter } from "./ovalMatter";
 import { ovalSection } from "./ovalSection";
 import { radialDirections } from "./radialDirections";
 import { roundSegments } from "./roundSegments";
@@ -57,7 +58,13 @@ export function ovalForm(shape: IAutoMovieModelShapeOval): IModelForm {
     if (depth) points.push({ x: 0, y: sign * (span / 2 + depth), z: 0 });
   }
   const frame = facing(scale(add(a, b), 0.5), direction, { x: 1, y: 0, z: 0 });
-  const form: IModelForm = { ...convexForm(points), frame };
+  const form: IModelForm = {
+    ...convexForm(points),
+    // Facets that nobody stated only draw the round bar.
+    ...((shape.sides ?? shape.latitudes) === undefined &&
+      ovalMatter(across, along, span, [depths[0]!, depths[1]!])),
+    frame,
+  };
   if (depths.some(Boolean)) return form;
   const placed: IAutoMovieVector3[] = points.map(
     preparePoint({

@@ -32,20 +32,18 @@ export function measureInfluence(
 ): IAutoMovieStagingResult<AutoMoviePhysicsInfluenceMeasuring.IMeasured, AutoMoviePhysicsInfluenceMeasuring.IMeasured> {
   const { roots, laws, gravity } = props;
   const told: IFinding[] = [];
-  const toleranceValid: boolean =
-    props.tolerance > 0 && Number.isFinite(props.tolerance);
-  const tolerance: number = toleranceValid
+  const tolerance: number = props.tolerance > 0
     ? props.tolerance
     : FALLBACK_TOLERANCE;
-  if (!toleranceValid)
+  if (tolerance !== props.tolerance)
     told.push(
       createFinding(
         PRODUCER,
         "range",
         props.tolerance,
-        "a finite tolerance above 0",
+        "a tolerance above 0",
         `The tolerance is ${props.tolerance}. ${FALLBACK_TOLERANCE} is taken instead.`,
-        "Give a finite tolerance above 0.",
+        "Give a tolerance above 0.",
       ),
     );
   const interval: IAutoMovieMotionInterval = orderInterval(
@@ -88,7 +86,7 @@ export function measureInfluence(
     const known: number | undefined = counted.get(body);
     if (known !== undefined) return known;
     let mass: number = weigh(body).reduce((sum, own) => sum + own, 0);
-    if (!(mass > 0)) {
+    if (mass <= 0) {
       mass = assumeMass(bodies[body].links.flatMap(({ solids }) => solids));
       told.push(
         createFinding(
@@ -122,7 +120,11 @@ export function measureInfluence(
     const turn: number = lever > 0
       ? limit * lever
       : own.type === "force" && own.moment
-        ? tolerance * Math.sqrt(own.moment.x ** 2 + own.moment.y ** 2 + own.moment.z ** 2)
+        ? tolerance * Math.sqrt(
+            own.moment.x * own.moment.x +
+            own.moment.y * own.moment.y +
+            own.moment.z * own.moment.z,
+          )
         : Infinity;
     const limits: readonly number[] = law.links.flatMap(() => [limit, turn]);
 
@@ -337,8 +339,8 @@ function readLever(
   }
   return Math.max(0,
     ...links.flatMap(({ centre, solids }) => [
-      Math.sqrt(centre.x ** 2 + centre.y ** 2 + centre.z ** 2),
-      ...solids.map(readSolidSphere).flatMap((sphere) => (sphere ? [sphere[3] + Math.sqrt(sphere[0] ** 2 + sphere[1] ** 2 + sphere[2] ** 2)] : [])),
+      Math.sqrt(centre.x * centre.x + centre.y * centre.y + centre.z * centre.z),
+      ...solids.map(readSolidSphere).flatMap((sphere) => (sphere ? [sphere[3] + Math.sqrt(sphere[0] * sphere[0] + sphere[1] * sphere[1] + sphere[2] * sphere[2])] : [])),
     ]),
     ...grips.flatMap(reachOf));
 }

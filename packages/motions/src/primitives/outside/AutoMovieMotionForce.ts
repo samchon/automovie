@@ -8,13 +8,13 @@ import type {
   IAutoMovieStagingInfluenceTie,
 } from "@automovie/interface";
 
-import { act } from "../../internal/statement/act";
 import { after } from "../../internal/statement/after";
-import { at } from "../../internal/statement/at";
 import { during } from "../../internal/statement/during";
-import { lasts } from "../../internal/statement/lasts";
+import { labelled } from "../../internal/statement/labelled";
 import type { AutoMovieMotionWhen } from "../act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionStart } from "../act/IAutoMovieMotionStart";
+
+const { act, at, lasts } = labelled("Force");
 
 /**
  * What acts on bodies from outside.

@@ -14,7 +14,7 @@ import type {
   IAutoMovieBicubicAtlasRegistry64,
 } from "../../../geometry/surface/IAutoMovieBicubicAtlasRegistry64";
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
-import { sliceSortedRange } from "../../sorted-search/sliceSortedRange";
+import { searchSorted } from "../../sorted-search/searchSorted";
 import { addLineStation } from "../addLineStation";
 import { local as canonicalLocal64 } from "../engineCanonicalBoundary64/local";
 import { phase as canonicalPhase64 } from "../engineCanonicalBoundary64/phase";
@@ -22,7 +22,6 @@ import { atlasSampleSide } from "../engineCurve/atlasSampleSide";
 import { bicubicAtlasVertex64 } from "../engineCurve/bicubicAtlasVertex64";
 import { triangulateParameterCell64 } from "../engineCurve/triangulateParameterCell64";
 import { scale as scale64 } from "../engineCurveMath64/scale";
-import { sub as sub64 } from "../engineCurveMath64/sub";
 import type { IEmitCursor } from "./IEmitCursor";
 import type { IEmitJetResult } from "./IEmitJetResult";
 
@@ -53,38 +52,157 @@ export function* emit(
     unprocessed,
     comparePhase,
   }: IAutoMovieBicubicAtlasRegistry64.IResult = registered;
-  function jet(p: number, u: number, v: number): IEmitJetResult {
-    const grid: AutoMovieBernsteinGrid64 = plans[p]!.grid,
-      poly: AutoMovieBernsteinPolynomial64 = AutoMovieGeometryBernsteinGrid64.gridValue(
-        grid,
-        v,
-      ),
-      du: AutoMovieVector3Tuple = AutoMovieGeometryBernsteinAlgebra64.value(
-        AutoMovieGeometryBernsteinAlgebra64.tangent(poly),
-        u,
-      ),
-      dv: AutoMovieVector3Tuple = AutoMovieGeometryBernsteinAlgebra64.value(
-        AutoMovieGeometryBernsteinGrid64.gridValue(
-          AutoMovieGeometryBernsteinGrid64.gridTangent(grid),
-          v,
-        ),
-        u,
-      ),
-      n: AutoMovieVector3Tuple = cross(du, dv),
-      length: number = norm(n);
-    // A cross product of finite tangents can overflow binary64.
-    const regular: boolean =
-      length > 0 && !AutoMovieGeometryMath.overflowsBinary64(length);
-    return {
-      position: AutoMovieGeometryBernsteinAlgebra64.value(poly, u),
-      normal: regular ? scale64(n, 1 / length) : [0, 0, 0],
-      regular,
-    };
-  }
+
   const cursor: IEmitCursor = { nextIndex: input.vertexOffset ?? 0 };
   for (let p: number = 0; p < plans.length; p++) {
     const plan: IAutoMovieBicubicAtlas64.IPlan = plans[p]!,
       patch: IAutoMovieBicubicAtlas64.IPatch = input.patches[p]!;
+    const grid: AutoMovieBernsteinGrid64 = plan.grid;
+    const isBicubic: boolean =
+      grid.length === 4 &&
+      grid[0]!.length === 4 &&
+      grid[1]!.length === 4 &&
+      grid[2]!.length === 4 &&
+      grid[3]!.length === 4;
+    // Read each patch's control grid once per patch instead of re-reading and
+    // re-differentiating gridTangent(grid) on every emitted vertex.
+    const flatGrid: Float64Array | undefined = isBicubic
+      ? new Float64Array(48)
+      : undefined;
+    const cachedGridTangent: AutoMovieBernsteinGrid64 | undefined = isBicubic
+      ? undefined
+      : AutoMovieGeometryBernsteinGrid64.gridTangent(grid);
+    if (flatGrid !== undefined) {
+      for (let r: number = 0; r < 4; ++r) {
+        const row = grid[r]!;
+        for (let c: number = 0; c < 4; ++c) {
+          const pt = row[c]!;
+          const o: number = (r * 4 + c) * 3;
+          flatGrid[o] = pt[0];
+          flatGrid[o + 1] = pt[1];
+          flatGrid[o + 2] = pt[2];
+        }
+      }
+    }
+    const patchJet = (_patchIndex: number, u: number, v: number): IEmitJetResult => {
+      if (flatGrid !== undefined) {
+        const sv: number = 1 - v;
+        const sv2: number = sv * sv;
+        const v2: number = v * v;
+        const bv0: number = v === 0 ? 1 : v === 1 ? 0 : sv2 * sv;
+        const bv1: number = v === 0 || v === 1 ? 0 : 3 * sv2 * v;
+        const bv2: number = v === 0 || v === 1 ? 0 : 3 * sv * v2;
+        const bv3: number = v === 1 ? 1 : v === 0 ? 0 : v2 * v;
+        const dv0: number = 3 * sv2;
+        const dv1: number = 6 * sv * v;
+        const dv2: number = 3 * v2;
+
+        const su: number = 1 - u;
+        const su2: number = su * su;
+        const u2: number = u * u;
+        const bu0: number = u === 0 ? 1 : u === 1 ? 0 : su2 * su;
+        const bu1: number = u === 0 || u === 1 ? 0 : 3 * su2 * u;
+        const bu2: number = u === 0 || u === 1 ? 0 : 3 * su * u2;
+        const bu3: number = u === 1 ? 1 : u === 0 ? 0 : u2 * u;
+        const du0: number = 3 * su2;
+        const du1: number = 6 * su * u;
+        const du2: number = 3 * u2;
+
+        let px: number = 0;
+        let py: number = 0;
+        let pz: number = 0;
+        let dux: number = 0;
+        let duy: number = 0;
+        let duz: number = 0;
+        let dvx: number = 0;
+        let dvy: number = 0;
+        let dvz: number = 0;
+        let prevX: number = 0;
+        let prevY: number = 0;
+        let prevZ: number = 0;
+
+        for (let c: number = 0; c < 4; ++c) {
+          const o0: number = c * 3;
+          const o1: number = 12 + o0;
+          const o2: number = 24 + o0;
+          const o3: number = 36 + o0;
+          const cx: number =
+            bv0 * flatGrid[o0]! +
+            bv1 * flatGrid[o1]! +
+            bv2 * flatGrid[o2]! +
+            bv3 * flatGrid[o3]!;
+          const cy: number =
+            bv0 * flatGrid[o0 + 1]! +
+            bv1 * flatGrid[o1 + 1]! +
+            bv2 * flatGrid[o2 + 1]! +
+            bv3 * flatGrid[o3 + 1]!;
+          const cz: number =
+            bv0 * flatGrid[o0 + 2]! +
+            bv1 * flatGrid[o1 + 2]! +
+            bv2 * flatGrid[o2 + 2]! +
+            bv3 * flatGrid[o3 + 2]!;
+          const dvcx: number =
+            dv0 * (flatGrid[o1]! - flatGrid[o0]!) +
+            dv1 * (flatGrid[o2]! - flatGrid[o1]!) +
+            dv2 * (flatGrid[o3]! - flatGrid[o2]!);
+          const dvcy: number =
+            dv0 * (flatGrid[o1 + 1]! - flatGrid[o0 + 1]!) +
+            dv1 * (flatGrid[o2 + 1]! - flatGrid[o1 + 1]!) +
+            dv2 * (flatGrid[o3 + 1]! - flatGrid[o2 + 1]!);
+          const dvcz: number =
+            dv0 * (flatGrid[o1 + 2]! - flatGrid[o0 + 2]!) +
+            dv1 * (flatGrid[o2 + 2]! - flatGrid[o1 + 2]!) +
+            dv2 * (flatGrid[o3 + 2]! - flatGrid[o2 + 2]!);
+
+          const bu: number = c === 0 ? bu0 : c === 1 ? bu1 : c === 2 ? bu2 : bu3;
+          px += bu * cx;
+          py += bu * cy;
+          pz += bu * cz;
+          dvx += bu * dvcx;
+          dvy += bu * dvcy;
+          dvz += bu * dvcz;
+          if (c > 0) {
+            const duw: number = c === 1 ? du0 : c === 2 ? du1 : du2;
+            dux += duw * (cx - prevX);
+            duy += duw * (cy - prevY);
+            duz += duw * (cz - prevZ);
+          }
+          prevX = cx;
+          prevY = cy;
+          prevZ = cz;
+        }
+        const n: AutoMovieVector3Tuple = cross([dux, duy, duz], [dvx, dvy, dvz]);
+        const length: number = norm(n);
+        const regular: boolean =
+          length > 0 && !AutoMovieGeometryMath.overflowsBinary64(length);
+        return {
+          position: [px, py, pz],
+          normal: regular ? scale64(n, 1 / length) : [0, 0, 0],
+          regular,
+        };
+      }
+      const poly: AutoMovieBernsteinPolynomial64 =
+          AutoMovieGeometryBernsteinGrid64.gridValue(grid, v),
+        du: AutoMovieVector3Tuple = AutoMovieGeometryBernsteinAlgebra64.value(
+          AutoMovieGeometryBernsteinAlgebra64.tangent(poly),
+          u,
+        ),
+        dv: AutoMovieVector3Tuple = AutoMovieGeometryBernsteinAlgebra64.value(
+          AutoMovieGeometryBernsteinGrid64.gridValue(cachedGridTangent!, v),
+          u,
+        ),
+        n: AutoMovieVector3Tuple = cross(du, dv),
+        length: number = norm(n);
+      // A cross product of finite tangents can overflow binary64.
+      const regular: boolean =
+        length > 0 && !AutoMovieGeometryMath.overflowsBinary64(length);
+      return {
+        position: AutoMovieGeometryBernsteinAlgebra64.value(poly, u),
+        normal: regular ? scale64(n, 1 / length) : [0, 0, 0],
+        regular,
+      };
+    };
+
     function fresh(): IAutoMovieBicubicAtlasTessellation64.IChunk {
       return {
         patch: patch.id,
@@ -94,24 +212,38 @@ export function* emit(
         physicalVertexIds: [],
         indices: [],
         ...(input.retainTriangleParameters ? { triangleParameters: [] } : {}),
-        ...(input.retainPatchCoefficients && plan.grid.length === 4
+        ...(input.retainPatchCoefficients && flatGrid !== undefined
           ? {
-              patchCoefficients: plan.grid.map(
-                (
-                  row: AutoMovieBernsteinPolynomial64,
-                ): [number, number, number][] =>
-                  row.map(
-                    (
-                      point: AutoMovieVector3Tuple,
-                    ): [number, number, number] => [
-                      point[0],
-                      point[1],
-                      point[2],
-                    ],
+              patchCoefficients: Array.from(
+                { length: 4 },
+                (_: unknown, r: number): [number, number, number][] =>
+                  Array.from(
+                    { length: 4 },
+                    (__: unknown, c: number): [number, number, number] => {
+                      const o: number = (r * 4 + c) * 3;
+                      return [flatGrid[o]!, flatGrid[o + 1]!, flatGrid[o + 2]!];
+                    },
                   ),
               ),
             }
-          : {}),
+          : input.retainPatchCoefficients && grid.length === 4
+            ? {
+                patchCoefficients: grid.map(
+                  (
+                    row: AutoMovieBernsteinPolynomial64,
+                  ): [number, number, number][] =>
+                    row.map(
+                      (
+                        point: AutoMovieVector3Tuple,
+                      ): [number, number, number] => [
+                        point[0],
+                        point[1],
+                        point[2],
+                      ],
+                    ),
+                ),
+              }
+            : {}),
         faceRanges: [],
         diagnostics: [],
         counts: {
@@ -161,12 +293,16 @@ export function* emit(
     try {
       const horizontal: Map<number, Set<number>> = new Map(),
         vertical: Map<number, Set<number>> = new Map();
-      for (const cell of plan.cells)
-        for (const u of [cell.u0, cell.u1])
-          for (const v of [cell.v0, cell.v1]) {
-            addLineStation(horizontal, v, u);
-            addLineStation(vertical, u, v);
-          }
+      for (const cell of plan.cells) {
+        addLineStation(horizontal, cell.v0, cell.u0);
+        addLineStation(horizontal, cell.v0, cell.u1);
+        addLineStation(horizontal, cell.v1, cell.u0);
+        addLineStation(horizontal, cell.v1, cell.u1);
+        addLineStation(vertical, cell.u0, cell.v0);
+        addLineStation(vertical, cell.u0, cell.v1);
+        addLineStation(vertical, cell.u1, cell.v0);
+        addLineStation(vertical, cell.u1, cell.v1);
+      }
       const phaseMaps: Map<number, IAutoMovieCanonicalBoundaryPhase64[]>[] = [
         new Map(),
         new Map(),
@@ -231,22 +367,12 @@ export function* emit(
             ): number => comparePhase(a, b) * direction,
           );
       }
-      const hs: Map<number, number[]> = new Map(
-        [...horizontal].map(
-          ([k, s]: [number, Set<number>]): [number, number[]] => [
-            k,
-            [...s].sort((a: number, b: number): number => a - b),
-          ],
-        ),
-      );
-      const vs: Map<number, number[]> = new Map(
-        [...vertical].map(
-          ([k, s]: [number, Set<number>]): [number, number[]] => [
-            k,
-            [...s].sort((a: number, b: number): number => a - b),
-          ],
-        ),
-      );
+      const hs: Map<number, number[]> = new Map();
+      for (const [k, s] of horizontal)
+        hs.set(k, [...s].sort((a: number, b: number): number => a - b));
+      const vs: Map<number, number[]> = new Map();
+      for (const [k, s] of vertical)
+        vs.set(k, [...s].sort((a: number, b: number): number => a - b));
       const local: Map<string, IAutoMovieBicubicAtlas64.IVertex> = new Map();
       const vertex: (
         sample: IAutoMovieBicubicAtlas64.ISample,
@@ -260,43 +386,60 @@ export function* emit(
         local,
         cursor,
         (): IAutoMovieBicubicAtlasTessellation64.IChunk => chunk,
-        jet,
+        patchJet,
       );
+      const patchOccurrences = occurrences[p]!;
+      const pushPoint = (
+        target: IAutoMovieBicubicAtlas64.ISample[],
+        u: number,
+        v: number,
+      ): void => {
+        const side: number = atlasSampleSide(patchOccurrences, u, v);
+        const phases: IAutoMovieCanonicalBoundaryPhase64[] | undefined =
+          side < 0 ? undefined : phaseMaps[side]!.get(side % 2 === 0 ? u : v);
+        if (phases === undefined) {
+          target.push({ u, v });
+          return;
+        }
+        if (side < 2) {
+          for (let k: number = 0; k < phases.length; ++k)
+            target.push({ u, v, side, phase: phases[k]! });
+        } else {
+          for (let k: number = phases.length - 1; k >= 0; --k)
+            target.push({ u, v, side, phase: phases[k]! });
+        }
+      };
+
       for (const cell of plan.cells) {
-        const coordinates: [number, number][] = [
-          ...sliceSortedRange(hs.get(cell.v0)!, cell.u0, cell.u1).map(
-            (u: number): [number, number] => [u, cell.v0],
-          ),
-          ...sliceSortedRange(vs.get(cell.u1)!, cell.v0, cell.v1)
-            .slice(1)
-            .map((v: number): [number, number] => [cell.u1, v]),
-          ...sliceSortedRange(hs.get(cell.v1)!, cell.u0, cell.u1)
-            .reverse()
-            .slice(1)
-            .map((u: number): [number, number] => [u, cell.v1]),
-          ...sliceSortedRange(vs.get(cell.u0)!, cell.v0, cell.v1)
-            .reverse()
-            .slice(1, -1)
-            .map((v: number): [number, number] => [cell.u0, v]),
-        ];
-        const boundary: IAutoMovieBicubicAtlas64.ISample[] = coordinates.flatMap(
-          ([u, v]: [number, number]): IAutoMovieBicubicAtlas64.ISample[] => {
-            const side: number = atlasSampleSide(occurrences[p]!, u, v);
-            const phases: IAutoMovieCanonicalBoundaryPhase64[] | undefined =
-              side < 0
-                ? undefined
-                : phaseMaps[side]!.get(side % 2 === 0 ? u : v);
-            if (!phases) return [{ u, v }];
-            return (side < 2 ? phases : [...phases].reverse()).map(
-              (
-                phase: IAutoMovieCanonicalBoundaryPhase64,
-              ): IAutoMovieBicubicAtlas64.ISample => ({ u, v, side, phase }),
-            );
-          },
-        );
+        const cellBoundary: IAutoMovieBicubicAtlas64.ISample[] = [];
+        // Bottom edge: u0..u1 at v0 (inclusive).
+        const bottom = hs.get(cell.v0)!;
+        const bLo: number = searchSorted(bottom, cell.u0, "left");
+        const bHi: number = searchSorted(bottom, cell.u1, "right");
+        for (let k: number = bLo; k < bHi; ++k)
+          pushPoint(cellBoundary, bottom[k]!, cell.v0);
+        // Right edge: v0..v1 at u1 (skip first).
+        const right = vs.get(cell.u1)!;
+        const rLo: number = searchSorted(right, cell.v0, "left");
+        const rHi: number = searchSorted(right, cell.v1, "right");
+        for (let k: number = rLo + 1; k < rHi; ++k)
+          pushPoint(cellBoundary, cell.u1, right[k]!);
+        // Top edge: u1..u0 at v1 (skip first).
+        const top = hs.get(cell.v1)!;
+        const tLo: number = searchSorted(top, cell.u0, "left");
+        const tHi: number = searchSorted(top, cell.u1, "right");
+        for (let k: number = tHi - 2; k >= tLo; --k)
+          pushPoint(cellBoundary, top[k]!, cell.v1);
+        // Left edge: v1..v0 at u0 (skip first and last).
+        const left = vs.get(cell.u0)!;
+        const lLo: number = searchSorted(left, cell.v0, "left");
+        const lHi: number = searchSorted(left, cell.v1, "right");
+        for (let k: number = lHi - 2; k > lLo; --k)
+          pushPoint(cellBoundary, cell.u0, left[k]!);
+
         let counted: boolean = false;
         for (const samples of triangulateParameterCell64(
-          boundary,
+          cellBoundary,
           (sample: IAutoMovieBicubicAtlas64.ISample): [number, number] => [
             sample.u,
             sample.v,
@@ -343,8 +486,14 @@ export function* emit(
               cell.error,
             );
           }
+          const pa = a.position;
+          const pb = b.position;
+          const pc = c.position;
           const area: number = norm(
-            cross(sub64(b.position, a.position), sub64(c.position, a.position)),
+            cross(
+              [pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]],
+              [pc[0] - pa[0], pc[1] - pa[1], pc[2] - pa[2]],
+            ),
           );
           // A norm is nonnegative unless its cross product overflowed.
           if (area < 0 || AutoMovieGeometryMath.overflowsBinary64(area))

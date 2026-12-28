@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieModelEllipticArc,
   IAutoMovieSweepSectionPolygon,
   IAutoMovieVector2,
 } from "@automovie/interface";
@@ -20,24 +21,46 @@ export function drawSweepPolygons(
   deviation: number,
 ): IAutoMovieVector2[][] {
   const edges: number[] = [];
-  for (const { points } of polygons) {
+  const solvedRadii: (Map<number, IAutoMovieVector2> | null)[] = new Array<
+    Map<number, IAutoMovieVector2> | null
+  >(polygons.length);
+  for (let p: number = 0; p < polygons.length; ++p) {
+    const { points } = polygons[p]!;
     const ways: readonly (readonly IAutoMovieVector2[])[] | null =
       points.some((item) => "bow" in item)
         ? outlineWays(points, deviation)
         : null;
-    points.forEach((item, i) => {
-      if ("x" in item) return;
-      const needed: number = "center" in item
-        ? arcSegments(item, ellipseAxes(item), deviation)
-        : ways![i]!.length + 1;
+    let radiiMap: Map<number, IAutoMovieVector2> | null = null;
+    for (let i: number = 0; i < points.length; ++i) {
+      const item = points[i]!;
+      if ("x" in item) continue;
+      let needed: number;
+      if ("center" in item) {
+        const solved: IAutoMovieVector2 = ellipseAxes(item);
+        (radiiMap ??= new Map<number, IAutoMovieVector2>()).set(i, solved);
+        needed = arcSegments(item, solved, deviation);
+      } else {
+        needed = ways![i]!.length + 1;
+      }
       edges[i] = Math.max(edges[i] ?? 0, needed);
-    });
+    }
+    solvedRadii[p] = radiiMap;
   }
-  return polygons.map(({ points }) =>
-    outlinePoints(
-      points.map((item, i) =>
-        "x" in item ? item : { ...item, segments: edges[i]! },
-      ),
-    ),
-  );
+  return polygons.map(({ points }, p) => {
+    const radiiMap: Map<number, IAutoMovieVector2> | null = solvedRadii[p]!;
+    return outlinePoints(
+      points.map((item, i) => {
+        if ("x" in item) return item;
+        if ("center" in item) {
+          const arc: IAutoMovieModelEllipticArc = {
+            ...item,
+            radii: radiiMap!.get(i)!,
+            segments: edges[i]!,
+          };
+          return arc;
+        }
+        return { ...item, segments: edges[i]! };
+      }),
+    );
+  });
 }

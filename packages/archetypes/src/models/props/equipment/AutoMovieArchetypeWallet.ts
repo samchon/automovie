@@ -3,8 +3,10 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import { declareWalletPart } from "../../../internal/table-prop-parts/declareWalletPart";
 import { WALLET_COLORS } from "../../../internal/wallet/WALLET_COLORS";
 import { WALLET_UNITS } from "../../../internal/wallet/WALLET_UNITS";
 import { createWalletArchetype } from "../../../internal/wallet/createWalletArchetype";
@@ -25,6 +27,38 @@ export namespace AutoMovieArchetypeWallet {
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
     return createWalletArchetype(params, seed);
+  }
+
+  /**
+   * The wallet as a composable part, the reference wallet where the author states no other.
+   *
+   * It lies as {@link create} lays it and has the same places and controls. Its spine is a
+   * stiff strap: a part has no leather that bows while the wallet is shut and draws flat as it
+   * opens. The lesser sizes take their shares unless they are stated, and another wallet
+   * weighs by its leather unless `kg` states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareWalletPart(params, REFERENCE);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from the reference wallet, metres and degrees. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<
+        Record<
+          Exclude<Dimension, "mass" | "bevel" | "spineBulge">,
+          PartMeasure
+        >
+      >
+    > {
+    /** Mass of the wallet, kilograms. */
+    readonly kg?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /**

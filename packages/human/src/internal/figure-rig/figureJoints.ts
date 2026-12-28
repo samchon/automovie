@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryQuaternion,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieRigAxis,
   IAutoMovieRigFreedom,
@@ -23,11 +20,12 @@ import { readHumanLegStrength } from "../joint/read-human-joint-strength/readHum
 import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
 import type { IFigureGirdle } from "./IFigureGirdle";
 import type { IHumanFigure } from "./IHumanFigure";
-import { armBall } from "./armBall";
 import { clinicalAxes } from "./clinicalAxes";
 import { clinicalDirection } from "./clinicalDirection";
 import { clinicalOrder } from "./clinicalOrder";
+import { restTurn } from "./restTurn";
 import { shoulderBall } from "./shoulderBall";
+import { mirrorShoulderBorder, shoulderBorder } from "./shoulderBorder";
 
 /**
  * Join each rigid part to its parent, with clinical angles as coordinates.
@@ -49,6 +47,9 @@ export function figureJoints(
   const origins: ReadonlyMap<string, IAutoMovieVector3> = new Map(
     solids.map(({ carrier }) => [carrier.bone, carrier.origin]),
   );
+  // When both shoulder girdles are mirror-symmetric, compute the left border once
+  // and reflect it to the right instead of running the spherical sweep twice.
+  let computedLeft: { readonly girdle: IFigureGirdle | null; readonly border: IAutoMovieRigJointBall.IBorder } | undefined;
   return solids.flatMap(
     ({ carrier: { bone, parent, origin } }): readonly IAutoMovieRigJoint[] => {
       if (parent === null) return [];
@@ -76,7 +77,7 @@ export function figureJoints(
                     girdle.joint.frame.position,
                   )
                 : position,
-              rotation: armBall(side).rotation,
+              rotation: restTurn(bone),
             },
             motion: shoulder(side, limits, girdle),
           },
@@ -87,7 +88,7 @@ export function figureJoints(
           id: bone,
           parent,
           child: bone,
-          frame: { position, rotation: AutoMovieGeometryQuaternion.identity() },
+          frame: { position, rotation: restTurn(bone) },
           motion: { type: "axes", axes: axes(bone, limits) },
         },
       ];
@@ -120,7 +121,14 @@ export function figureJoints(
   ): IAutoMovieRigJointBall {
     const bone = `${side}UpperArm` as const;
     const way: 1 | -1 = side === "left" ? -1 : 1;
-    const ball: IAutoMovieRigJointBall = shoulderBall(side, limits, girdle);
+    let border: IAutoMovieRigJointBall.IBorder;
+    if (side === "left") {
+      border = shoulderBorder("left", girdle);
+      computedLeft = { girdle, border };
+    } else if (computedLeft !== undefined && mirroredGirdles(computedLeft.girdle, girdle))
+      border = mirrorShoulderBorder(computedLeft.border);
+    else border = shoulderBorder("right", girdle);
+    const ball: IAutoMovieRigJointBall = shoulderBall(side, limits, girdle, border);
     return {
       ...ball,
       x: { ...ball.x, ...strength(bone, "flexion", 1) },
@@ -155,4 +163,37 @@ export function figureJoints(
         : { raising: toMinimum!, lowering: toMaximum! },
     };
   }
+}
+
+/** Whether two shoulder girdles are mirror images across the sagittal plane (`x -> -x`). */
+function mirroredGirdles(
+  left: IFigureGirdle | null,
+  right: IFigureGirdle | null,
+): boolean {
+  if (left === null && right === null) return true;
+  if (left === null || right === null) return false;
+  const a: IAutoMovieVector3 | undefined = left.axes[0]?.direction;
+  const b: IAutoMovieVector3 | undefined = right.axes[0]?.direction;
+  if (!a || !b) return false;
+  // A rotation axis is a pseudovector under x -> -x: (x, y, z) -> (x, -y, -z).
+  if (
+    Math.abs(a.x - b.x) > 1e-9 ||
+    Math.abs(a.y + b.y) > 1e-9 ||
+    Math.abs(a.z + b.z) > 1e-9
+  )
+    return false;
+  const fromL: IAutoMovieVector3 = left.coupling.from;
+  const fromR: IAutoMovieVector3 = right.coupling.from;
+  // A unit direction is a true vector under x -> -x: (x, y, z) -> (-x, y, z).
+  if (
+    Math.abs(fromL.x + fromR.x) > 1e-9 ||
+    Math.abs(fromL.y - fromR.y) > 1e-9 ||
+    Math.abs(fromL.z - fromR.z) > 1e-9
+  )
+    return false;
+  const rowsL = left.coupling.rows;
+  const rowsR = right.coupling.rows;
+  return rowsL.length === rowsR.length && rowsL.every((row, i) =>
+    Math.abs(row.angle - rowsR[i]!.angle) <= 1e-9 &&
+    Math.abs(row.follower - rowsR[i]!.follower) <= 1e-9);
 }

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
 import { AutoMovieKinematicsEasedStep } from "../../services/AutoMovieKinematicsEasedStep";
+import { countEasedSteps } from "../test/countEasedSteps";
 import { near } from "../test/trial/near";
 import { earliestShare } from "./earliestShare";
 
@@ -108,21 +109,33 @@ describe("The earliest share at which a freedom may meet its target", (): void =
   });
 
   test("the service prepares its peak once, and any other pass is asked for each step with the same result", (): void => {
-    const shape = vi.spyOn(AutoMovieKinematicsEasedStep, "shape");
-    try {
-      for (const peak of PEAKS)
-        for (const [room, gains] of [[0, false], [1, false], [300, true]] as const) {
-          shape.mockClear();
-          const own = earliestShare({ shapeStep: AutoMovieKinematicsEasedStep.shape }, peak, WAY, room, ALLOWANCE, gains);
-          assert.equal(shape.mock.calls.length, 0);
-          let asked: number = 0;
-          const other = earliestShare({ shapeStep: (props) => { asked += 1; return shape(props); } }, peak, WAY, room, ALLOWANCE, gains);
-          assert.ok(asked >= 2 && asked <= 3, `${asked} steps for a peak of ${peak} and a room of ${room}`);
-          assert.equal(shape.mock.calls.length, asked);
-          assert.deepStrictEqual(own, other);
-        }
-    } finally {
-      shape.mockRestore();
+    const { shape } = AutoMovieKinematicsEasedStep;
+    for (const peak of PEAKS)
+      for (const [room, gains] of [[0, false], [1, false], [300, true]] as const) {
+        const own = countEasedSteps(peak, () =>
+          earliestShare({ shapeStep: shape }, peak, WAY, room, ALLOWANCE, gains));
+        assert.equal(own.steps, 1);
+        let asked: number = 0;
+        const other = countEasedSteps(peak, () =>
+          earliestShare({ shapeStep: (props) => { asked += 1; return shape(props); } }, peak, WAY, room, ALLOWANCE, gains));
+        assert.ok(asked >= 2 && asked <= 3, `${asked} steps for a peak of ${peak} and a room of ${room}`);
+        assert.equal(other.steps, asked);
+        assert.deepStrictEqual(own.value, other.value);
+      }
+  });
+
+  test("solves the middle cubic analytically in one shape query past the peak", (): void => {
+    for (const peak of PEAKS) {
+      const atPeak = AutoMovieKinematicsEasedStep.shape({ peak, meets: { type: "share", share: peak } });
+      assert.ok(atPeak.success);
+      const midShare = (peak + atPeak.value.bends[1]) / 2;
+      const atMid = AutoMovieKinematicsEasedStep.shape({ peak, meets: { type: "share", share: midShare } });
+      assert.ok(atMid.success);
+      const room = WAY / atMid.value.done - WAY;
+      const { step, beyond, asked } = find(room, ALLOWANCE, false, peak, WAY);
+      assert.ok(step.share >= step.bends[0] && step.share <= step.bends[1], `expected middle piece for peak=${peak}`);
+      assert.equal(asked, 2, `peak + single direct share query for peak=${peak}`);
+      near(beyond, room, ALLOWANCE, `room match for peak=${peak}`);
     }
   });
 });

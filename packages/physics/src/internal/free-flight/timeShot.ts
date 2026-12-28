@@ -97,7 +97,7 @@ export function timeShot(
         ? Math.sqrt((2 * top) / weight) + Math.sqrt((2 * (top - climb)) / weight)
         : null;
     const above: number = top - share * climb;
-    if (!(share > 0 && share < 1 && above > 0)) return null;
+    if (share <= 0 || share >= 1 || above <= 0) return null;
     const seconds: number = Math.sqrt(
       (2 * above) / (weight * share * (1 - share)),
     );
@@ -109,7 +109,7 @@ export function timeShot(
   }
   /** Whether a flight of this time does what is stated. */
   function holds(wish: Exact, seconds: number): boolean {
-    if (!(seconds > 0)) return false;
+    if (seconds <= 0) return false;
     const speed: IAutoMovieVector3 = leave(seconds);
     const rise: number = Vector.dot(speed, up);
     if (wish.type === "height")

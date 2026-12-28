@@ -1,4 +1,6 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
+  IAutoMovieCompilerFilm,
   IAutoMovieExportClips,
   IAutoMovieExportError,
   IAutoMovieExportOptions,
@@ -12,12 +14,9 @@ import type {
 import type { AutoMovieExport } from "../../../export";
 import { exportError } from "../admission/exportError";
 import type { ISurfaceMoment } from "./ISurfaceMoment";
-import type { ISurfaceMotion } from "./ISurfaceMotion";
 import { bindSurfaceMotion } from "./bindSurfaceMotion";
 import { captureSurface } from "./captureSurface";
-import { placeSurfaceSwitch } from "./placeSurfaceSwitch";
 import { sameRecord } from "./sameRecord";
-import { simplifySurfaceMotion } from "./simplifySurfaceMotion";
 
 /**
  * Bind sampled surfaces without reading any of them until acquisition.
@@ -159,6 +158,8 @@ export function surfaceSource(
     ) => readonly number[])[] = [];
     let captureBytes: number = 0;
     const names: Set<string> = new Set([...ids, ...used]);
+    const film: ReturnType<typeof AutoMovieCompiler.statelessFilm> =
+      AutoMovieCompiler.statelessFilm();
     for (const surface of surfaces) {
       const { interval } = surface;
       const opening: number = interval.start - origin;
@@ -203,7 +204,7 @@ export function surfaceSource(
           const starts: number[] = spans
             .filter(({ start, end }): boolean => start < following.time && end > last)
             .map(({ start }): number => start);
-          const chosen: number | null = placeSurfaceSwitch(
+          const chosen: number | null = film.placeSurfaceSwitch(
             last,
             following.time,
             starts,
@@ -217,16 +218,26 @@ export function surfaceSource(
               "Start the clip at a second with a short binary fraction, or record the change farther apart."));
           } else until = chosen;
         }
-        const motion: ISurfaceMotion = simplifySurfaceMotion(
-          moments,
-          tolerance(input),
-        );
+        const motion: IAutoMovieCompilerFilm.ISurfaceMotion =
+          film.simplifySurfaceMotion(
+            moments.map(
+              ({ time, mesh }: ISurfaceMoment): IAutoMovieCompilerFilm.ISurfaceMoment => ({
+                time,
+                positions: mesh.positions,
+                normals: mesh.normals,
+              }),
+            ),
+            tolerance(input),
+          );
         let part: string = surface.id;
         for (let n: number = order + 1; order > 0 && names.has(part); ++n)
           part = `${surface.id}#${n}`;
         names.add(part);
         const path: readonly string[] = ["model", id, "part", part];
-        const bound = bindSurfaceMotion(motion.kept, path);
+        const bound = bindSurfaceMotion(
+          motion.kept.map((index: number): ISurfaceMoment => moments[index]!),
+          path,
+        );
         const mesh: number = model.parts.length;
         model.parts.push({
           id: part,

@@ -14,7 +14,7 @@ export function placedJoints(
     thing,
     joint: id,
     axes,
-    rest: model.state?.[id] ?? axes.map(() => 0),
+    rest: model.state?.[id] ?? axes.map(({ home }) => home ?? 0),
     driven: driven.has(id),
   }));
 }

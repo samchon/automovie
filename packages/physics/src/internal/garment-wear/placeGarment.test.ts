@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieGarmentCut,
   IAutoMovieGarmentTopology,
@@ -9,7 +10,6 @@ import { test } from "vitest";
 import type { IGarmentRing } from "./IGarmentRing";
 import { frameGarmentPart } from "./frameGarmentPart";
 import { placeGarment } from "./placeGarment";
-import { standGarment } from "./standGarment";
 
 const RING: IGarmentRing = {
   points: [{ x: 0.3, y: 1.2, z: 0.1 }],
@@ -40,7 +40,26 @@ function buildTopology(
   return { flat, panels };
 }
 
-test("placeGarment matches per-vertex standGarment bit-for-bit across garment and part frames", (): void => {
+/** Turn one point of a panel about its pivot by the three stated angles, with every angle read anew. */
+function stand(
+  { pivot, translation, turn }: IAutoMovieGarmentCut.IPlacement, x: number, y: number,
+): readonly [number, number, number] {
+  const read = (degrees: number): readonly [number, number] => {
+    const angle: number = (degrees * Math.PI) / 180;
+    return [AutoMovieGeometryMath.sin(angle), AutoMovieGeometryMath.cos(angle)];
+  };
+  const [[sy, cy], [sp, cp], [sr, cr]] = [read(turn.y), read(turn.x ?? 0), read(turn.z)];
+  const [dx, dy]: [number, number] = [x - pivot.x, y - pivot.y];
+  const [across, out]: [number, number] = [dx * cy, -dx * sy];
+  const up: number = dy * cp - out * sp;
+  return [
+    translation.x + across * cr - up * sr,
+    translation.y + across * sr + up * cr,
+    translation.z + dy * sp + out * cp,
+  ];
+}
+
+test("a panel placed once stands at the same bits as each of its points placed alone, in the garment and in a part", (): void => {
   const placements: IAutoMovieGarmentCut["placements"] = {
     front: {
       pivot: { x: 0.05, y: -0.02 },
@@ -72,7 +91,7 @@ test("placeGarment matches per-vertex standGarment bit-for-bit across garment an
     const { x, y } = topology.flat[i]!;
     const id: string = topology.panels[i]!;
     const frame: IGarmentRing.IFrame = id === "sleeve" ? partFrame : own;
-    const [aside, up, before] = standGarment(placements[id]!, x, y);
+    const [aside, up, before] = stand(placements[id]!, x, y);
     const ex: number = frame.origin.x + aside * frame.side.x + up * frame.along.x + before * frame.front.x;
     const ey: number = frame.origin.y + aside * frame.side.y + up * frame.along.y + before * frame.front.y;
     const ez: number = frame.origin.z + aside * frame.side.z + up * frame.along.z + before * frame.front.z;

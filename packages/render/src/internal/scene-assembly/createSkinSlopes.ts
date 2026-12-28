@@ -1,7 +1,7 @@
-import { AutoMovieFilmMorphLayoutOperations } from "@automovie/film";
 import type { AutoMovieGeometrySkinning } from "@automovie/geometry";
 import * as THREE from "three";
 
+import { morphTextureSize } from "../morph-layout/morphTextureSize";
 import type { ISkinSlopes } from "./ISkinSlopes";
 import { createTableTexture } from "./createTableTexture";
 
@@ -16,7 +16,7 @@ export function createSkinSlopes(
   positions: ArrayLike<number>,
 ): ISkinSlopes {
   const size: readonly [number, number, number] =
-    AutoMovieFilmMorphLayoutOperations.size(joints.length);
+    morphTextureSize(joints.length);
   const values: Float32Array = new Float32Array(
     4 * size[0] * size[1] * size[2],
   );

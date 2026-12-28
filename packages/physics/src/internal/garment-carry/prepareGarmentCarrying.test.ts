@@ -3,6 +3,7 @@ import type { IAutoMovieGarmentSolver } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { SIDES, finger, tube } from "../test/bentTube";
 import { boxGarmentSheet } from "./boxGarmentSheet";
 import { findGarmentPlace } from "./findGarmentPlace";
 import { prepareGarmentCarrying } from "./prepareGarmentCarrying";
@@ -31,60 +32,6 @@ function wear(
     ...cloth, under, clearance: 0.001, stretch: 0.5, held: [], ties: [],
     flat: cloth.indices.map((row) => ({ x: cloth.positions[3 * row]!, y: cloth.positions[3 * row + 1]! })),
   };
-}
-
-/** Sides of a tube. */
-const SIDES: number = 12;
-
-/**
- * A tube along `+X` with rings 2.5 mm apart, which may bend by 85 and 45 degrees about `Z`.
- *
- * Each bend is an arc round a middle 25 and 50 mm along the tube, wide enough that its inner side does not fold.
- */
-function tube(radius: number, first: number, last: number, bent: boolean): ReturnType<typeof grid> & { flat: { x: number; y: number }[] } {
-  const step: number = 0.0025;
-  const turnAt = (along: number): number => bent
-    ? ([[0.025, 85, 0.016], [0.05, 45, 0.01]] as const).reduce((sum, [middle, degrees, wide]) =>
-      sum + degrees * Math.PI / 180 * Math.min(1, Math.max(0, (along - middle) / wide + 1 / 2)), 0)
-    : 0;
-  const [positions, indices, flat]: [number[], number[], { x: number; y: number }[]] = [[], [], []];
-  let [x, y]: [number, number] = [0, 0];
-  for (let ring: number = 0; ring <= last; ++ring) {
-    const turn: number = turnAt(ring * step);
-    if (ring >= first)
-      for (let side: number = 0; side < SIDES; ++side) {
-        const angle: number = 2 * Math.PI * side / SIDES;
-        const out: number = radius * AutoMovieGeometryMath.cos(angle);
-        positions.push(x - out * AutoMovieGeometryMath.sin(turn), y + out * AutoMovieGeometryMath.cos(turn),
-          radius * AutoMovieGeometryMath.sin(angle));
-        if (ring === last) continue;
-        const row = (along: number, round: number): number => (ring - first + along) * SIDES + (side + round) % SIDES;
-        for (const [along, round] of [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]] as const) {
-          indices.push(row(along, round));
-          flat.push({ x: (ring + along) * step, y: (side + round) * 2 * radius * AutoMovieGeometryMath.sin(Math.PI / SIDES) });
-        }
-      }
-    const next: number = turnAt((ring + 0.5) * step);
-    x += step * AutoMovieGeometryMath.cos(next);
-    y += step * AutoMovieGeometryMath.sin(next);
-  }
-  return { positions: Float64Array.from(positions), indices, flat };
-}
-
-/** Close a finger with a fan at each end, leaving the sleeve itself open. */
-function finger(bent: boolean): ReturnType<typeof grid> {
-  const { positions, indices } = tube(0.0085, 0, 30, bent);
-  const count = positions.length / 3;
-  const closed = new Float64Array(positions.length + 6);
-  closed.set(positions);
-  for (let side: number = 0; side < SIDES; ++side) {
-    const next = (side + 1) % SIDES;
-    const last = count - SIDES;
-    indices.push(count, next, side, count + 1, last + side, last + next);
-    for (let axis: number = 0; axis < 3; ++axis)
-      closed[3 * (count + 1) + axis]! += positions[3 * (last + side) + axis]! / SIDES;
-  }
-  return { positions: closed, indices };
 }
 
 const skin = grid(20, 0.02, 0);
@@ -887,5 +834,47 @@ describe("garment carrying", () => {
       run(0);
       assert.deepEqual(run(0.0004), displaced);
     }
+  });
+
+  it("shares lower-layer touch and skips redundant normal and BVH rebuilds across outer layers on identical poses", () => {
+    const carrier = prepareGarmentCarrying(skin);
+    assert.ok(carrier.success);
+    const layer0 = { ...grid(8, 0.02, 0.003), clearance: 0.001 };
+    const layer1 = grid(4, 0.02, 0.006);
+    const layer2 = grid(4, 0.02, 0.009);
+    const bound1 = carrier.value.bind(wear(layer1, [layer0]));
+    const bound2 = carrier.value.bind(wear(layer2, [layer0, { ...layer1, clearance: 0.001 }]));
+    assert.ok(bound1.success && bound2.success);
+
+    const moved0Raw: Float64Array = grid(8, 0.02, 0.008).positions;
+    let reads0: number = 0;
+    const watched0: ArrayLike<number> = new Proxy(moved0Raw, {
+      get(target: Float64Array, prop: string | symbol): unknown {
+        if (prop === "0") ++reads0;
+        const value: unknown = Reflect.get(target, prop, target);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    const out1: Float64Array = bound1.value([watched0]);
+    const readsAfterLayer1: number = reads0;
+    assert.ok(readsAfterLayer1 >= 3, `expected normal+BVH reads on first pose, got ${readsAfterLayer1}`);
+    for (let i: number = 2; i < out1.length; i += 3)
+      assert.ok(out1[i]! >= 0.009 - 1e-6, `layer1 z=${out1[i]}`);
+
+    // Layer 2 passes the same posed lower layer: shared touch detects unchanged coordinates
+    // and skips recomputing layer 0's normals and BVH (only 1 scan read of index 0 during pose()).
+    reads0 = 0;
+    const out2: Float64Array = bound2.value([watched0, out1]);
+    assert.ok(reads0 <= 2, `expected shared touch pose skip (<= 2 reads of index 0), got ${reads0}`);
+    for (let i: number = 2; i < out2.length; i += 3)
+      assert.ok(out2[i]! >= 0.01 - 1e-6, `layer2 z=${out2[i]}`);
+
+    // Positive control: mutating moved0Raw in place forces layer 0 recomputation and lifts layer 2 higher.
+    for (let i: number = 2; i < moved0Raw.length; i += 3) moved0Raw[i] = 0.014;
+    reads0 = 0;
+    const out2Raised: Float64Array = bound2.value([watched0, out1]);
+    assert.ok(reads0 >= 3, `expected recompute after in-place mutation, got ${reads0}`);
+    for (let i: number = 2; i < out2Raised.length; i += 3)
+      assert.ok(out2Raised[i]! >= 0.015 - 1e-6, `raised layer2 z=${out2Raised[i]}`);
   });
 });

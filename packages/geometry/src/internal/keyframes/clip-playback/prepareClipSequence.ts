@@ -4,9 +4,9 @@ import type { IClipSequenceCandidate } from "./IClipSequenceCandidate";
 import type { IPreparedClipSequence } from "./IPreparedClipSequence";
 import type { IPreparedTrack } from "./IPreparedTrack";
 import type { IPreparedTracks } from "./IPreparedTracks";
+import { createTrackTimeTable } from "./createTrackTimeTable";
 import { prepareClipSequenceSelections } from "./prepareClipSequenceSelections";
 import { prepareTracks } from "./prepareTracks";
-import { sameTrackTimes } from "./sameTrackTimes";
 
 /**
  * Admit every clip of a sequence and bind each channel's choice of its latest
@@ -39,14 +39,12 @@ export function prepareClipSequence(
   });
   // Equal key times bind one sequence clock across clips, as `prepareTracks`
   // binds one within a clip.
-  const shelf: (readonly number[])[] = [];
+  const clockTable = createTrackTimeTable();
+  let nextClock: number = 0;
   const clocks: number[][] = prepared.map((clip: IPreparedTracks): number[] =>
-    clip.times.map((times: readonly number[]): number => {
-      const found: number = shelf.findIndex(
-        (other: readonly number[]): boolean => sameTrackTimes(other, times),
-      );
-      return found !== -1 ? found : shelf.push(times) - 1;
-    }),
+    clip.times.map((times: readonly number[]): number =>
+      clockTable.intern(times, (): number => nextClock++),
+    ),
   );
   const { select, shared } = prepareClipSequenceSelections(candidates);
   return { keys, clips: prepared, clocks, select, shared };

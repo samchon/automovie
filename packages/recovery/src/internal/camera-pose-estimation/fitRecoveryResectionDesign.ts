@@ -1,11 +1,13 @@
 import type {
   AutoMovieVector3Tuple,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryCameraMapPolicy,
   IAutoMovieRecoveryMapPose,
   IAutoMovieRecoveryResectionDesign,
   IAutoMovieRecoveryResectionDesignTrace,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { createRecoveryPixelRay } from "./createRecoveryPixelRay";
 import { solveRecoveryPointPose } from "./solveRecoveryPointPose";

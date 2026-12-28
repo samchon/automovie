@@ -10,7 +10,7 @@ import type {
   IAutoMovieRecoveryMapPose,
   IAutoMovieRecoveryMapState,
   IAutoMovieRecoveryUntiltedEstimate,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { requireRecoveryValue } from "../test/requireRecoveryValue";
 import { createRecoveryMapNumericalFixture } from "../test/recovery/createRecoveryMapNumericalFixture";

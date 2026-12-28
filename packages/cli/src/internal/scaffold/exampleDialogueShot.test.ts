@@ -1,11 +1,13 @@
 import type { IAutoMovieShotBound } from "@automovie/interface";
+import { AutoMovieMotionFrame } from "@automovie/motions";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import * as dialogueShot from "../../../scaffold/production/src/examples/dialogueShot";
-import { moment } from "../../../scaffold/production/src/examples/frame";
 import { stage } from "../../../scaffold/production/src/examples/stage";
 import { compileShippedExample } from "../test/scaffold/compileShippedExample";
+
+const { moment } = AutoMovieMotionFrame;
 
 /** The film of the example over an empty floor that lasts for two seconds. */
 function emptyFilm(

@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -11,6 +12,7 @@ import { INHALER_DRESS } from "../../../internal/inhaler/INHALER_DRESS";
 import { INHALER_REFERENCE } from "../../../internal/inhaler/INHALER_REFERENCE";
 import { INHALER_UNITS } from "../../../internal/inhaler/INHALER_UNITS";
 import { createInhalerArchetype } from "../../../internal/inhaler/createInhalerArchetype";
+import { declareInhalerPart } from "../../../internal/inhaler/declareInhalerPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a metered-dose inhaler. */
@@ -115,5 +117,26 @@ export namespace AutoMovieArchetypeInhaler {
 
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What a metered-dose inhaler is made of as a part. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** What the inhaler is made to, over {@link BUILD}. */
+    readonly build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Mass of the inhaler with its canister, kilograms. */
+    readonly kg?: number;
+  }
+
+  /** Declare a metered-dose inhaler standing on its foot with `canister` slider and `mouthpiece`. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareInhalerPart(params);
   }
 }

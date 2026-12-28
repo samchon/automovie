@@ -1,4 +1,4 @@
-import type { IAutoMovieNumberSum, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { IAutoMovieNumberSum, IAutoMovieStagingGroup, IAutoMovieStagingNumber } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -24,6 +24,12 @@ const timesOf = (
 
 const idsOf = (group: IAutoMovieStagingGroup): readonly string[] => group.statements.map(({ id }) => id);
 
+/** The joints that the bends of a repeated sign move there and back. */
+const bentOf = (group: IAutoMovieStagingGroup): readonly string[] => {
+  const goals = findStatement(group, "way/bends/way/pass", "cycle").members.flatMap(({ statements }) => statements);
+  return Array.from(new Set(goals.flatMap((one) => (one.type === "goal" && one.aim.type === "measure" && one.aim.measure.type === "coordinate" ? [one.aim.measure.coordinate.of] : []))));
+};
+
 /** The frame that a goal of a gesture asks for a place, and that place. */
 const placed = (group: IAutoMovieStagingGroup, path: string) => {
   const { aim } = findStatement(group, path, "goal");
@@ -32,7 +38,7 @@ const placed = (group: IAutoMovieStagingGroup, path: string) => {
 };
 
 /** What a declared sum of plain numbers comes to, each `by` being one more factor of the whole. */
-function metresOf({ terms, by = [] }: Pick<IAutoMovieNumberSum, "terms" | "by">): number {
+function metresOf({ terms, by = [] }: Pick<IAutoMovieNumberSum<IAutoMovieStagingNumber>, "terms" | "by">): number {
   const total = terms.reduce((sum, { value, factor = 1 }) => {
     const factors = [value, factor].flat();
     return sum + factors.reduce<number>((all, one) => (assert.ok(typeof one === "number"), all * one), 1);
@@ -63,7 +69,7 @@ describe("Signs by their names", (): void => {
 
   test("pointing with an open palm aims world-up via an aligned palm frame", (): void => {
     const group = AutoMovieMotionSign.point({
-      ...START, id: "points", with: "palm", toward: { type: "body", body: "target" }, arrives: 0.5, lasts: 0.5, back: 0.5, within: { aim: 3, palmUp: 45 },
+      ...START, id: "points", with: "palm", toward: { type: "body", body: "target" }, arrives: 0.5, lasts: 0.5, back: 0.5, within: { aim: 3 }, palmUp: { shift: { x: 0, y: 1, z: 0 }, within: 45 },
     });
     const goal = findStatement(group, "way/aims1/way/points", "goal");
     assert.ok(goal.aim.type === "measure");
@@ -73,7 +79,7 @@ describe("Signs by their names", (): void => {
       type: "offset",
       from: { type: "aligned", place: onPart("a", "rightPalm"), attitude: { type: "world" } },
       by: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-      shift: { y: 1 },
+      shift: { x: 0, y: 1, z: 0 },
     });
   });
 
@@ -92,7 +98,7 @@ describe("Signs by their names", (): void => {
 
   test("binds an instant reference in times.lasts to leaves", (): void => {
     const group = AutoMovieMotionSign.give({ ...START, id: "shows", sign: "thumbUp", times: timesOf("thumbUp", { lasts: at("cue") }) });
-    assert.deepEqual(findStatement(group, "leaves", "instant").bounds?.at(-1), { after: at("../cue"), least: 0, most: 0 });
+    assert.deepEqual(findStatement(group, "leaves", "instant").bounds?.at(-1), { after: at("cue"), least: 0, most: 0 });
   });
 
   test("a sign that comes back fades by one more authored share each time and is mirrored for a right hand, both as declared factors", (): void => {
@@ -146,10 +152,10 @@ describe("Signs by their names", (): void => {
     assert.ok(cycle.members[0]!.statements.some((statement) => statement.type === "goal"));
     assert.equal(cycle.members[0]!.statements.some((statement) => statement.type === "base"), false);
     // Two cycles of 0.4 s after the sign is there.
-    assert.deepEqual(findStatement(nods, "leaves", "instant").bounds?.[0]?.after, at("shown", { type: "sum", terms: [{ value: 0.4, factor: 2 }] }));
+    assert.deepEqual(findStatement(nods, "leaves", "instant").bounds?.[0]?.after, at("@Sign/shown", { type: "sum", terms: [{ value: 0.4, factor: 2 }] }));
     const { keys } = findStatement(nods, "way/shows/way/plays", "keys");
     assert.deepEqual(keys.map(({ values }) => values.map(({ of, value }) => [of, value])), [0, 0.5, 0.5, 0].map((value) => [["mouthSmileLeft", value]]));
-    assert.deepEqual(findStatement(nods, "way/shows/key2", "instant").bounds?.at(-1)?.after, at("../../leaves"));
+    assert.deepEqual(findStatement(nods, "way/shows/key2", "instant").bounds?.at(-1)?.after, at("@Sign/leaves"));
   });
 
   test("anchors holds after fingers/end on custom finger-only periodic signs without hand places", (): void => {
@@ -161,7 +167,7 @@ describe("Signs by their names", (): void => {
     const group = AutoMovieMotionSign.give({ ...START, id: "taps", sign: fingerOnly, times: timesOf(fingerOnly) });
     assert.equal(idsOf(findStatement(group, "way", "group")).includes("sways"), false);
     findStatement(group, "way/fingers/way/pass", "cycle");
-    assert.deepEqual(findStatement(group, "way/holds/begin", "instant").bounds?.map(({ after }) => after), [at("../fingers/end")]);
+    assert.deepEqual(findStatement(group, "way/holds/begin", "instant").bounds?.map(({ after }) => after), [at("@Sign/fingers/end")]);
   });
 
   test("keeps custom periodic signs on the flat strokes path when far sets fingers that near omits", (): void => {
@@ -174,7 +180,7 @@ describe("Signs by their names", (): void => {
     assert.equal(idsOf(findStatement(group, "way", "group")).some((id) => id === "sways" || id === "fingers"), false);
     // The far pose shapes the hand first, and nothing opens it again before the sign leaves.
     assert.equal(idsOf(findStatement(group, "way/strokes/way", "group")).some((id) => id.startsWith("shape")), false);
-    assert.deepEqual(findStatement(group, "way/leadShape/arrival", "instant").bounds?.at(-1)?.after, at("../strokes/stroke1"));
+    assert.deepEqual(findStatement(group, "way/leadShape/arrival", "instant").bounds?.at(-1)?.after, at("@Sign/strokes/stroke1"));
   });
 
   test("a hand that keeps its shape through three poses is told it once, and one that changes it at each pose", (): void => {
@@ -195,6 +201,35 @@ describe("Signs by their names", (): void => {
     for (const one of statements) assert.ok(one.type === "goal" && one.when.type === "interval");
     assert.deepEqual(shapes(changes), ["shape0", "shape1", "shape2"]);
     assert.equal(idsOf(findStatement(changes, "way", "group")).includes("leadShape"), false);
+  });
+
+  test("both poses that state a shape are followed as they are stated, also where the shapes are the same", (): void => {
+    const [place, shape] = [{ out: 0.2, up: 0.1, ahead: 0.4, fingers: { x: 0, y: 1, z: 0 }, palm: { x: 0, y: 0, z: 1 } }, { Index: [10, 20, 30] }] as const;
+    const sign: AutoMovieMotionSign.ISign = {
+      near: { lead: { fingers: shape, at: place } }, far: { lead: { fingers: shape, at: { ...place, out: 0.4 } } },
+      times: { arrives: 0.3, passes: 1, cycle: 0.4, lasts: 0.2, back: 0.3 },
+    };
+    const group = AutoMovieMotionSign.give({ ...START, id: "sways", sign, times: timesOf(sign) });
+    assert.deepEqual(idsOf(findStatement(group, "way/strokes/way", "group")).filter((id) => id.startsWith("shape")), ["shape0", "shape1", "shape2"]);
+    assert.equal(idsOf(findStatement(group, "way", "group")).includes("leadShape"), false);
+  });
+
+  test("a bend of the far pose goes there and back also where it is the same as the near one", (): void => {
+    const sign: AutoMovieMotionSign.ISign = {
+      near: { bends: { "head.flexion": 6, "neck.flexion": 4 } }, far: { bends: { "head.flexion": 6 } },
+      times: { arrives: 0.3, passes: 2, cycle: 0.4, lasts: 0, back: 0.3 },
+    };
+    const group = AutoMovieMotionSign.give({ ...START, id: "nods", sign, times: timesOf(sign) });
+    assert.deepEqual(bentOf(group), ["head"]);
+    const { keys } = findStatement(group, "way/shows/way/plays", "keys");
+    for (const { values } of keys) assert.deepEqual(values.map(({ of }) => of), ["neck"]);
+  });
+
+  test("a plea sways its clasped hands and its chest, and the clasp and the rest of the body stay", (): void => {
+    const pleads = AutoMovieMotionSign.give({ ...START, id: "pleads", sign: "plead", times: timesOf("plead") });
+    const ids = idsOf(findStatement(pleads, "way", "group"));
+    assert.ok(ids.includes("sways") && ids.includes("shape") && !ids.includes("fingers"), ids.join(" "));
+    assert.deepEqual(bentOf(pleads), ["chest"]);
   });
 
   test("the other hand does what the leading one does where both are asked for, and each goes home to where it stood", (): void => {
@@ -227,7 +262,7 @@ describe("Signs by their names", (): void => {
       return bound?.after.type === "instant" ? [[one.id, bound.after.id, bound.prefers]] : [];
     });
     assert.deepEqual(moments.slice(1), [
-      ["shown0", "begin", 0.4], ["leaves0", "shown0", 0.4], ["shown1", "leaves0", 0.3], ["leaves1", "shown1", 0.3], ["end", "leaves1", 0.3],
+      ["shown0", "@Sign/begin", 0.4], ["leaves0", "@Sign/shown0", 0.4], ["shown1", "@Sign/leaves0", 0.3], ["leaves1", "@Sign/shown1", 0.3], ["end", "@Sign/leaves1", 0.3],
     ]);
     assert.deepEqual(idsOf(findStatement(says, "way", "group")).filter((id) => id.startsWith("strokes")), ["strokes0"]);
   });
@@ -235,7 +270,7 @@ describe("Signs by their names", (): void => {
   test.each([["index", "rightIndexTip"], ["gun", "rightIndexTip"], ["thumb", "rightThumbTip"], ["palm", "rightPalm"]] as const)("pointing with the %s aims its own end at the place", (by, end): void => {
     const target = worldAt({ x: 0.4, y: 1.4, z: 2 });
     const points = AutoMovieMotionSign.point({
-      ...START, id: "points", with: by, toward: target, arrives: 0.4, lasts: 0.4, back: null, within: by === "palm" ? { aim: 4, palmUp: 45 } : { aim: 4 },
+      ...START, id: "points", with: by, toward: target, arrives: 0.4, lasts: 0.4, back: null, within: { aim: 4 }, ...(by === "palm" ? { palmUp: { shift: { x: 0, y: 1, z: 0 }, within: 45 } } : {}),
     });
     const { aim } = findStatement(points, "way/aims0/way/points", "goal");
     assert.ok(aim.type === "measure" && aim.measure.type === "angle" && aim.measure.b.type === "aimed");
@@ -257,7 +292,9 @@ describe("Signs by their names", (): void => {
       const out = metresOf(target.shift.x);
       assert.ok(Math.abs(out - sign * metres / 2) <= 1e-12, `${side} palm at ${out}`);
     }
-    assert.deepEqual(findStatement(size, "left0", "instant").bounds, [{ after: at("stroke0"), least: 0, most: 0 }]);
+    // The act is the gesture itself, whose names its own statements read.
+    assert.equal(size.label, "Gesture");
+    assert.deepEqual(findStatement(size, "left0", "instant").bounds, [{ after: at("@Gesture/stroke0"), least: 0, most: 0 }]);
     assert.deepEqual(["stroke1", "left1"].map((id) => findStatement(size, id, "instant").bounds?.[0]?.prefers), [0.5, 0.4]);
   });
 });

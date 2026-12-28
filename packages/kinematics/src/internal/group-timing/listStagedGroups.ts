@@ -6,7 +6,7 @@ import type {
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
 
-import { addressKey } from "../staging-reading/addressKey";
+import { listsOfPass } from "../staging-reading/listsOfPass";
 import { readGroupTimings } from "./readGroupTimings";
 
 /**
@@ -21,53 +21,134 @@ export function listStagedGroups(
   { staging, statements }: Pick<IAutoMovieResolvedStaging, "staging" | "statements">,
   motion: Pick<IAutoMovieStagedMotion, "instants" | "events">,
 ): readonly IAutoMovieStagedGroup[] {
-  const found: Map<string, IAutoMovieStagingAddress> = new Map();
-  for (const { address } of statements)
-    for (const holder of holdersOf(staging.statements, address)) {
-      const key: string = addressKey(holder);
-      if (!found.has(key)) found.set(key, holder);
+  const byList: Map<
+    readonly IAutoMovieStagingStatement[],
+    Map<string, IAutoMovieStagingStatement>
+  > = new Map();
+  const byPass: Map<
+    IAutoMovieStagingStatement,
+    Map<number | undefined, Map<string, IAutoMovieStagingStatement>>
+  > = new Map();
+  const byChoice: Map<
+    IAutoMovieStagingStatement,
+    Map<string, readonly IAutoMovieStagingStatement[]>
+  > = new Map();
+
+  const indexList = (
+    list: readonly IAutoMovieStagingStatement[],
+  ): Map<string, IAutoMovieStagingStatement> => {
+    let index = byList.get(list);
+    if (index === undefined) {
+      index = new Map();
+      for (const one of list)
+        if (!index.has(one.id)) index.set(one.id, one);
+      byList.set(list, index);
     }
-  const groups: readonly IAutoMovieStagingAddress[] = [...found.values()];
-  return readGroupTimings(motion, groups).flatMap(
-    (interval, number): readonly IAutoMovieStagedGroup[] =>
-      interval === null ? [] : [{ statement: groups[number]!, interval }],
+    return index;
+  };
+  const indexPass = (
+    node: Extract<IAutoMovieStagingStatement, { readonly type: "cycle" }>,
+    pass: number | undefined,
+  ): Map<string, IAutoMovieStagingStatement> => {
+    let passesMap = byPass.get(node);
+    if (passesMap === undefined) {
+      passesMap = new Map();
+      byPass.set(node, passesMap);
+    }
+    let index = passesMap.get(pass);
+    if (index === undefined) {
+      index = new Map();
+      for (const list of listsOfPass(node, pass).lists)
+        for (const one of list)
+          if (!index.has(one.id)) index.set(one.id, one);
+      passesMap.set(pass, index);
+    }
+    return index;
+  };
+  const choiceStatements = (
+    node: Extract<IAutoMovieStagingStatement, { readonly type: "choice" }>,
+    taken: string,
+  ): readonly IAutoMovieStagingStatement[] => {
+    let groupsMap = byChoice.get(node);
+    if (groupsMap === undefined) {
+      groupsMap = new Map();
+      for (const group of node.groups)
+        if (!groupsMap.has(group.id)) groupsMap.set(group.id, group.statements);
+      byChoice.set(node, groupsMap);
+    }
+    return groupsMap.get(taken) ?? [];
+  };
+
+  const root: IHolderTrie = { path: new Map(), passes: new Map(), seen: false };
+  const groups: IAutoMovieStagingAddress[] = [];
+  const rootMap: Map<string, IAutoMovieStagingStatement> = indexList(
+    staging.statements,
   );
+  const record = (
+    path: readonly string[],
+    length: number,
+    passes: readonly number[],
+    cycles: number,
+  ): void => {
+    let node: IHolderTrie = root;
+    for (let i: number = 0; i < length; ++i) {
+      const part: string = path[i]!;
+      let next = node.path.get(part);
+      if (next === undefined) {
+        next = { path: new Map(), passes: new Map(), seen: false };
+        node.path.set(part, next);
+      }
+      node = next;
+    }
+    for (let i: number = 0; i < cycles; ++i) {
+      const pass: number = passes[i]!;
+      let next = node.passes.get(pass);
+      if (next === undefined) {
+        next = { path: new Map(), passes: new Map(), seen: false };
+        node.passes.set(pass, next);
+      }
+      node = next;
+    }
+    if (node.seen) return;
+    node.seen = true;
+    groups.push({ path: path.slice(0, length), passes: passes.slice(0, cycles) });
+  };
+
+  for (const { address: { path, passes } } of statements) {
+    let inside: Map<string, IAutoMovieStagingStatement> = rootMap;
+    let cycles: number = 0;
+    for (let depth: number = 1; depth < path.length; ++depth) {
+      const node: IAutoMovieStagingStatement | undefined = inside.get(
+        path[depth - 1]!,
+      );
+      if (node === undefined) break;
+      if (node.type === "group") {
+        record(path, depth, passes, cycles);
+        inside = indexList(node.statements);
+      } else if (node.type === "cycle") {
+        record(path, depth, passes, cycles);
+        inside = indexPass(node, passes[cycles++]);
+      } else if (node.type === "choice") {
+        record(path, depth, passes, cycles);
+        const taken: string = path[depth]!;
+        // The id of the group that was taken stands between the choice and its statements.
+        if (++depth < path.length) record(path, depth, passes, cycles);
+        inside = indexList(choiceStatements(node, taken));
+      } else break;
+    }
+  }
+  const timings = readGroupTimings(motion, groups);
+  const result: IAutoMovieStagedGroup[] = [];
+  for (let number: number = 0; number < timings.length; ++number) {
+    const interval = timings[number];
+    if (interval !== null && interval !== undefined)
+      result.push({ statement: groups[number]!, interval });
+  }
+  return result;
 }
 
-/** The groups, cycles and choices around one occurrence, from outside to inside. */
-function holdersOf(
-  declared: readonly IAutoMovieStagingStatement[],
-  { path, passes }: IAutoMovieStagingAddress,
-): readonly IAutoMovieStagingAddress[] {
-  const holders: IAutoMovieStagingAddress[] = [];
-  let inside: readonly IAutoMovieStagingStatement[] = declared;
-  let cycles: number = 0;
-  for (let depth: number = 1; depth < path.length; ++depth) {
-    const node: IAutoMovieStagingStatement | undefined = inside.find(
-      ({ id }): boolean => id === path[depth - 1],
-    );
-    if (node === undefined) break;
-    const hold = (length: number): void => {
-      holders.push({
-        path: path.slice(0, length),
-        passes: passes.slice(0, cycles),
-      });
-    };
-    if (node.type === "group") {
-      hold(depth);
-      inside = node.statements;
-    } else if (node.type === "cycle") {
-      hold(depth);
-      ++cycles;
-      inside = node.members.flatMap((member) => member.statements);
-    } else if (node.type === "choice") {
-      hold(depth);
-      const taken: string = path[depth]!;
-      // The id of the group that was taken stands between the choice and its statements.
-      if (++depth < path.length) hold(depth);
-      inside =
-        node.groups.find(({ id }): boolean => id === taken)?.statements ?? [];
-    } else break;
-  }
-  return holders;
+interface IHolderTrie {
+  readonly path: Map<string, IHolderTrie>;
+  readonly passes: Map<number, IHolderTrie>;
+  seen: boolean;
 }

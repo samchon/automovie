@@ -39,4 +39,28 @@ describe("clusterRegionMembers", (): void => {
       assert.deepEqual([...leafOf], expected);
     }
   });
+
+  test("divides 65 level members within one list", (): void => {
+    const whole: typeof Int32Array.prototype.slice = Int32Array.prototype.slice;
+    let copied: number = 0;
+    Int32Array.prototype.slice = function (this: Int32Array<ArrayBuffer>, ...range: [number?, number?]): Int32Array<ArrayBuffer> {
+      const part: Int32Array<ArrayBuffer> = whole.apply(this, range);
+      copied += part.length;
+      return part;
+    };
+    try {
+      const members: Int32Array = Int32Array.from({ length: 65 }, (_: unknown, i: number): number => i);
+      const { leafOf, left }: IRegionClusters = clusterRegionMembers(new Float64Array(195), members, 32);
+      assert.equal(copied, 0);
+      assert.equal(left.length, 5);
+      // Level members are halved by their order: 32, then 16 and 17 of the other 33.
+      assert.deepEqual([...leafOf], [...members].map((i: number): number => (i < 32 ? 1 : i < 48 ? 3 : 4)));
+      assert.deepEqual([...clusterRegionMembers(new Float64Array(96), members.subarray(0, 32), 32).left], [-1]);
+      // A copied half is counted.
+      members.slice(0, 32);
+      assert.equal(copied, 32);
+    } finally {
+      Int32Array.prototype.slice = whole;
+    }
+  });
 });

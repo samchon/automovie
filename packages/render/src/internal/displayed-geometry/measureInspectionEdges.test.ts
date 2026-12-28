@@ -53,4 +53,20 @@ describe("measureInspectionEdges", (): void => {
     assert.equal(segments(measured), points);
     assert.deepEqual(points.slice(0, 6), [0, 0, 0, 2, 0, 0]);
   });
+
+  test("welds -0 and +0 corners identically to string keys across subdivided meshes", (): void => {
+    const geometry: THREE.BufferGeometry = new THREE.BufferGeometry().setAttribute(
+      "position",
+      new THREE.BufferAttribute(
+        new Float32Array([
+          -0, 0, 0, 1, 0, 0, 0, 1, 0,
+          0, -0, -0, 1, -0, 0, 1, 1, 0,
+        ]),
+        3,
+      ),
+    );
+    const measured = measureInspectionEdges({ mesh: new THREE.Mesh(geometry), path: "quad" });
+    // Two triangles sharing the edge (0,0,0)-(1,0,0) weld to 5 unique edges (10 endpoints = 30 floats).
+    assert.equal(segments(measured).length, 5 * 2 * 3);
+  });
 });

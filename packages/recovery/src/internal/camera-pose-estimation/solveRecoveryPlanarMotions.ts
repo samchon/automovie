@@ -1,9 +1,11 @@
 import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryMapPose,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { createRecoveryPixelRay } from "./createRecoveryPixelRay";
 import { decomposeRecoveryHomography } from "./decomposeRecoveryHomography";

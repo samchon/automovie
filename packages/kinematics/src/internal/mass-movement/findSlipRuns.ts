@@ -63,23 +63,57 @@ export function findSlipRuns(
     samples.push(...fine);
   }
 
-  /** Halve the time between two samples of one stretch until it is as short as an instant may be wrong. */
+  /**
+   * Bracket the transition between two samples of one stretch within `time`, using
+   * Illinois secant with midpoint safeguard on a continuous signed margin.
+   */
   const part = (
     before: ISample,
     after: ISample,
+    margin: (one: Vector) => number,
     holds: (one: Vector) => boolean,
   ): readonly [ISample, ISample] | null => {
     let low = before;
     let high = after;
     if (before.stretch !== after.stretch) return [low, high];
+    let fLow: number = margin(low.slip);
+    let fHigh: number = margin(high.slip);
+    let side: number = 0;
+    let sinceMid: number = 0;
     while (high.second - low.second > time) {
-      const second = low.second + (high.second - low.second) / 2;
+      const span: number = high.second - low.second;
+      const step: number = Math.min(span * 0.5, Math.max(time * 0.5, Number.EPSILON * Math.abs(high.second)));
+      let second: number = low.second + span / 2;
+      if (
+        sinceMid < 4 &&
+        ((fLow >= 0 && fHigh <= 0) || (fLow <= 0 && fHigh >= 0))
+      ) {
+        const denom: number = fHigh - fLow;
+        if (denom !== 0) {
+          const secant: number = low.second - (fLow * span) / denom;
+          const pad: number = Math.min(span * 0.25, step);
+          second = Math.min(high.second - pad, Math.max(low.second + pad, secant));
+          sinceMid += 1;
+        }
+      } else {
+        sinceMid = 0;
+      }
       if (!(low.second < second && second < high.second)) return null;
       const value = slip(before.stretch, second);
       if (!value) return null;
       const found = { stretch: before.stretch, second, slip: value };
-      if (holds(value)) low = found;
-      else high = found;
+      const fMid: number = margin(value);
+      if (holds(value)) {
+        low = found;
+        fLow = fMid;
+        if (side === -1) fHigh *= 0.5;
+        side = -1;
+      } else {
+        high = found;
+        fHigh = fMid;
+        if (side === 1) fLow *= 0.5;
+        side = 1;
+      }
     }
     return [low, high];
   };
@@ -109,10 +143,15 @@ export function findSlipRuns(
         (run as IOpenRun).parts.push(sample);
         continue;
       }
+      const ref: Vector = last.slip;
+      const refLen: number = V.length(ref);
       const split = part(
         last,
         sample,
-        (one) => V.length(one) > still && V.dot(one, last.slip) > 0,
+        turns && refLen > 0
+          ? (one) => V.dot(one, ref) / refLen - still
+          : (one) => V.length(one) - still,
+        (one) => V.length(one) > still && V.dot(one, ref) > 0,
       );
       if (!split) return null;
       const [low, high] = split;
@@ -123,7 +162,12 @@ export function findSlipRuns(
     }
     if (!isFast) continue;
     const split = last
-      ? part(last, sample, (one) => V.length(one) <= still)
+      ? part(
+          last,
+          sample,
+          (one) => still - V.length(one),
+          (one) => V.length(one) <= still,
+        )
       : [sample, sample];
     if (!split) return null;
     const first = split[1]!;

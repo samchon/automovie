@@ -1,6 +1,9 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -8,7 +11,9 @@ import { POUR_VESSEL_BUILDS } from "../../../internal/container-geometry/POUR_VE
 import { POUR_VESSEL_COLORS } from "../../../internal/container-geometry/POUR_VESSEL_COLORS";
 import { POUR_VESSEL_MODELS } from "../../../internal/container-geometry/POUR_VESSEL_MODELS";
 import { createPourVesselArchetype } from "../../../internal/container-geometry/createPourVesselArchetype";
+import { declarePourVesselPart } from "../../../internal/container-parts/declarePourVesselPart";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import type { IObjectPart } from "../../../internal/object-parts/IObjectPart";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
@@ -210,4 +215,67 @@ export namespace AutoMovieArchetypePourVessel {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** A cup or a pitcher by its read model, with what differs from it. */
+  export type IPartParams = ICupPartParams | IPitcherPartParams;
+
+  /** A cup. */
+  export interface ICupPartParams extends ISharedPartParams {
+    readonly kind: "cup";
+
+    /** The read cup that gives the sizes its author leaves out; `smartCoffee` when absent. */
+    readonly model?: IKindModels["cup"];
+  }
+
+  /** A pitcher, which an absent kind means too. */
+  export interface IPitcherPartParams extends ISharedPartParams {
+    readonly kind?: "pitcher";
+
+    /** The read pitcher that gives the sizes its author leaves out; `taizeCruche` when absent. */
+    readonly model?: IKindModels["pitcher"];
+  }
+
+  interface ISharedPartParams {
+    /** Outside diameter at the rim without the spout, metres. */
+    readonly diameter?: PartMeasure;
+
+    /** Height of the rim, metres. */
+    readonly height?: PartMeasure;
+
+    /** Thickness of the wall and the floor, metres; those of {@link BUILDS} when absent. */
+    readonly wall?: PartMeasure;
+
+    /** What it is made of; ceramic when absent. */
+    readonly matter?: IObjectPart.Matter;
+
+    /**
+     * Another handle. Its port `base` comes to the wall at the middle of the vessel, `+Y`
+     * outward toward `-Z` and `+X` up, and it has the site `grip`.
+     */
+    readonly handle?: IAutoMoviePart | IAutoMoviePartUse;
+
+    /** What stands in it, and how it runs out over the `lip`. Absent, it is empty. */
+    readonly contents?: IContents;
+
+    /**
+     * Mass of the empty vessel, kilograms. Absent, a read vessel has its own mass and any
+     * other one weighs by its wall.
+     */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare an empty cup or pitcher standing on the origin, its handle toward `-Z`.
+   *
+   * It has `rest`, `inside`, `mouth`, `edge`, `leftGrip`, `rightGrip`, the handle's `grip` and
+   * the `lip` at `+Z`, over which it pours.
+   *
+   * @param params What differs from the read vessel.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declarePourVesselPart(params);
+  }
 }

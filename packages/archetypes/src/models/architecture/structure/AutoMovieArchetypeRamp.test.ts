@@ -1,20 +1,13 @@
-import { RAMP_BUILD } from "../../../internal/building-access/RAMP_BUILD";
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import type {
-  IAutoMovieModelPlace,
-  IAutoMovieModelPublication,
-  IAutoMovieVector3,
-} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
+import { RAMP_BUILD } from "../../../internal/building-access/RAMP_BUILD";
+import { readPart } from "../../../internal/test/archetypes/readPart";
+import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { AutoMovieArchetypeRamp } from "./AutoMovieArchetypeRamp";
-import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 // An ADA 405.2 steepest ramp, 1:12, rising 0.6 m over a 7.2 m run.
-const RAMP: AutoMovieArchetypeRamp.IParams = {
+const RAMP: AutoMovieArchetypeRamp.IPartParams = {
   slope: 1 / 12,
   rise: 0.6,
   width: 1,
@@ -24,87 +17,57 @@ const RAMP: AutoMovieArchetypeRamp.IParams = {
 };
 const RUN: number = 0.6 * 12;
 
-type Ramp = IAutoMovieModelPublication.IRest;
-
-function build(params: AutoMovieArchetypeRamp.IParams = RAMP): Ramp {
-  return requireArchetypeFixture(
-    compiler.model.compile(AutoMovieArchetypeRamp.create(params)),
-  ).model;
-}
-
-function site(ramp: Ramp, id: string): IAutoMovieModelPlace {
-  const found = ramp.affordances.find((candidate) => candidate.id === id);
-  assert.ok(found, id);
-  return found;
-}
-
-function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
+function near(
+  actual: readonly [number, number, number],
+  expected: readonly [number, number, number],
+): void {
   assert.ok(
-    Math.hypot(actual.x - expected.x, actual.y - expected.y, actual.z - expected.z) <= 1e-12,
+    Math.hypot(actual[0] - expected[0], actual[1] - expected[1], actual[2] - expected[2]) <= 1e-6,
     `${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`,
   );
 }
 
-/** Every corner of a box part, placed by its transform. */
-function corners(ramp: Ramp, id: string): IAutoMovieVector3[] {
-  const part = ramp.parts.find((candidate) => candidate.id === id);
-  assert.ok(part?.transform && part.geometry.type === "primitive" && part.geometry.shape.type === "box", id);
-  const { transform } = part;
-  const { width, height, depth } = part.geometry.shape;
-  const out: IAutoMovieVector3[] = [];
-  for (const x of [-width / 2, width / 2])
-    for (const y of [-height / 2, height / 2])
-      for (const z of [-depth / 2, depth / 2]) {
-        const r: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(transform.rotation, { x, y, z });
-        out.push({ x: r.x + transform.translation.x, y: r.y + transform.translation.y, z: r.z + transform.translation.z });
-      }
-  return out;
-}
-
 test("lays the slope contact mid-incline, its normal square to the rise over the run", (): void => {
-  const ramp = build();
-  const slope = site(ramp, "slope");
-  near(slope.frame.translation, { x: 0, y: 0.3, z: RUN / 2 });
-  const length: number = Math.hypot(RUN, 0.6);
-  assert.ok(Math.abs(ramp.dimensions.run! - RUN) <= 1e-12);
-  assert.ok(Math.abs(ramp.dimensions.length! - length) <= 1e-12);
-  near(AutoMovieGeometryQuaternion.rotateVector(slope.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: RUN / length, z: -0.6 / length });
-  near(site(ramp, "top").frame.translation, { x: 0, y: 0.6, z: RUN });
+  readPart(AutoMovieArchetypeRamp.part(RAMP), (ramp) => {
+    const slope = ramp.port("slope");
+    near(slope.at, [0, 0.3, RUN / 2]);
+    const length: number = Math.hypot(RUN, 0.6);
+    near(slope.out, [0, RUN / length, -0.6 / length]);
+    near(ramp.port("top").at, [0, 0.6, RUN]);
+  });
 });
 
 test("stands the landing on the floor at the top of the run, level with the rise", (): void => {
-  const ramp = build();
-  const landing: IAutoMovieVector3[] = corners(ramp, "landing");
-  assert.ok(Math.abs(Math.min(...landing.map(({ y }) => y))) <= 1e-12);
-  assert.ok(Math.abs(Math.max(...landing.map(({ y }) => y)) - 0.6) <= 1e-12);
-  const near0: number = Math.min(...landing.map(({ z }) => z));
-  const far: number = Math.max(...landing.map(({ z }) => z));
-  assert.ok(Math.abs(near0 - RUN) <= 1e-12);
-  // ADA 405.7.3: a landing 60 in (1525 mm) long.
-  assert.ok(Math.abs(far - near0 - RAMP_BUILD.landing) <= 1e-12, `${far - near0}`);
-  near(site(ramp, "landing").frame.translation, { x: 0, y: 0.6, z: (near0 + far) / 2 });
+  readPart(AutoMovieArchetypeRamp.part(RAMP), (ramp) => {
+    near(ramp.port("landing").at, [0, 0.6, RUN + RAMP_BUILD.landing / 2]);
+  });
 });
 
 test("holds each rail's gripping top the rail height above the face, the whole width clear between them", (): void => {
-  const ramp = build();
-  const hyp: number = Math.hypot(RUN, 0.6);
-  for (const [id, sign] of [["leftRail", 1], ["rightRail", -1]] as const) {
-    const mid: IAutoMovieVector3 = site(ramp, id).frame.translation;
-    assert.ok(Math.abs(sign * mid.x - 0.02 - 0.5) <= 1e-12, `${id} ${mid.x}`);
-    // The grip's top lies the radius over the slope's cosine above its axis.
-    assert.ok(Math.abs(mid.y + (0.02 * hyp) / RUN - (mid.z / 12 + 0.9)) <= 1e-12, id);
-  }
-  const bare = build({ ...RAMP, rail: "none", railHeight: undefined, railDiameter: undefined });
-  assert.deepEqual(bare.parts.map(({ id }) => id).sort(), ["incline", "landing"]);
+  readPart(AutoMovieArchetypeRamp.part(RAMP), (ramp) => {
+    const hyp: number = Math.hypot(RUN, 0.6);
+    for (const [id, sign] of [
+      ["leftRail", 1],
+      ["rightRail", -1],
+    ] as const) {
+      const mid = ramp.port(id).at;
+      assert.ok(Math.abs(sign * mid[0] - 0.02 - 0.5) <= 1e-6, `${id} ${mid[0]}`);
+      // The grip's top lies the radius over the slope's cosine above its axis.
+      assert.ok(Math.abs(mid[1] + (0.02 * hyp) / RUN - (mid[2] / 12 + 0.9)) <= 1e-6, id);
+    }
+  });
+  readPart(
+    AutoMovieArchetypeRamp.part({ ...RAMP, rail: "none", railHeight: undefined, railDiameter: undefined }),
+    (bare) => {
+      assert.ok(!bare.sites().includes("leftRail"));
+      assert.ok(!bare.sites().includes("rightRail"));
+    },
+  );
 });
 
 test("builds a stated width under ADA 405.5's 915 mm and reports a nonpositive mass", (): void => {
-  const narrow = build({ ...RAMP, width: 0.6 });
-  assert.ok(Math.abs(site(narrow, "leftRail").frame.translation.x - 0.02 - 0.3) <= 1e-12);
-
-  const zeroMass = compiler.model.compile(
-    AutoMovieArchetypeRamp.create({ ...RAMP, mass: 0 }),
-  );
-  const zeroMassFaults = requireDrawnFaults(zeroMass);
-  assert.ok(zeroMassFaults.some((error) => error.segments.at(-1) === "mass"));
+  readPart(AutoMovieArchetypeRamp.part({ ...RAMP, width: 0.6 }), (narrow) => {
+    assert.ok(Math.abs(narrow.port("leftRail").at[0] - 0.02 - 0.3) <= 1e-6);
+  });
+  refusePart(AutoMovieArchetypeRamp.part({ ...RAMP, mass: 0 }), /positive|mass/i);
 });

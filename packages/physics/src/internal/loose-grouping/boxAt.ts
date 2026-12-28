@@ -7,7 +7,7 @@ export function boxAt(
 ): Float64Array | null {
   if (
     !boxes ||
-    !(second >= boxes.times[0]!) ||
+    second < boxes.times[0]! ||
     second > boxes.times[boxes.times.length - 1]!
   )
     return null;

@@ -15,14 +15,14 @@ import { listSunken } from "./listSunken";
  * the way of both against each other as far as it can, as a friction does.
  */
 export function resistPasses(
-  { one, meshes: { passes }, sweep, from, laps }: ILooseRun,
+  { one, meshes: { passes, piercedCache, sunkenCache }, sweep, from, laps }: ILooseRun,
 ): void {
   if (passes.size === 0) return;
   const { owners } = one;
   const { places, before } = sweep;
   const all: readonly { readonly own: number; readonly place: ILoosePierced }[] = [
-    ...listPierced(one, passes, before).map((place) => ({ own: 2, place })),
-    ...listSunken(one, passes, before).map((place) => ({ own: 1, place })),
+    ...listPierced(one, passes, before, piercedCache).map((place) => ({ own: 2, place })),
+    ...listSunken(one, passes, before, sunkenCache).map((place) => ({ own: 1, place })),
   ];
   const counts: Map<ILooseCross, number> = new Map();
   for (const { place: { cross } } of all)

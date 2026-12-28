@@ -32,6 +32,7 @@ import { jointKept } from "./jointKept";
 import { letsOut } from "./letsOut";
 import { limbs } from "./limbs";
 import { outAt } from "./outAt";
+import { partModel } from "./partModel";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { skinWay } from "./skinWay";
@@ -106,14 +107,14 @@ const [OUTLET, BOWL] = [0.08, 0.257] as const;
 
 /** A basin on the wall ahead, which looks at the person. */
 function basin(): IPlacedModel {
-  return inHand.lying(AutoMovieArchetypeWashbasin.create({
-    location: here(), id: "basin", mass: 16, rim: 0.865, floorThickness: 0.015, tapDiameter: 0.04, spoutDiameter: 0.02, leverWidth: 0.015, leverHeight: 0.012, leverDepth: 0.09,
-    tapOutlet: OUTLET, stream: { flow: 0.00008, speed: 0.5, falls: OUTLET + BOWL, color: letsOut.WATER },
-  }, 1), { at: { x: 0, y: 0, z: 0.74 }, facing: 180, fixed: true });
+  return inHand.lying(partModel("basin", AutoMovieArchetypeWashbasin.part({
+    mass: 16, rim: 0.865, floorThickness: 0.015, tapDiameter: 0.04, spoutDiameter: 0.02, leverWidth: 0.015, leverHeight: 0.012, leverDepth: 0.09,
+    tapOutlet: OUTLET, stream: { flow: 0.00008, speed: 0.5, falls: OUTLET + BOWL },
+  })), { at: { x: 0, y: 0, z: 0.74 }, facing: 180, fixed: true });
 }
 
 function mirror(): IPlacedModel {
-  return inHand.lying(AutoMovieArchetypeMirror.create({ location: here(), id: "mirror", kind: "wall", size: "24x36", bottom: 1.016, mass: 9 }, 1), { at: { x: 0, y: 0, z: 0.74 }, facing: 180, fixed: true });
+  return inHand.lying(partModel("mirror", AutoMovieArchetypeMirror.part({ kind: "wall", size: "24x36", bottom: 1.016, mass: 9 })), { at: { x: 0, y: 0, z: 0.74 }, facing: 180, fixed: true });
 }
 
 function looks(toward: IAutoMovieFrameReference, lasts: number, arrives: number = 0.4): readonly IAutoMovieStagingGroup[] {
@@ -137,7 +138,7 @@ function teeth(): IStagedCase {
   const brushed: number = COMES + 3 * seconds + 2 * travel;
   return companyCase("grooming-brush-teeth", {
     seconds: 0.3 + brushed + 0.8 + 0.7 + 0.8 + 0.5,
-    things: () => [basin(), inHand.loose(AutoMovieArchetypeToothbrush.create({ location: here(), id: "brush", length: 0.185, width: 0.011, mass: 0.021, headLength: 0.028, headHeight: 0.017 }))],
+    things: () => [basin(), inHand.loose(partModel("brush", AutoMovieArchetypeToothbrush.part({ length: 0.185, width: 0.011, kg: 0.021, headLength: 0.028, headHeight: 0.017 })))],
     does: () => [
       // The first axis of its handle runs to the bristles.
       inHand.pinched("brush", { site: "grip", out: AXES.down, fingers: AXES.left }), pinches(),
@@ -231,7 +232,7 @@ function onHair(person: string, site: string, along: IAutoMovieVector3, above: n
 }
 
 function comb(): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeComb.create({ location: here(), id: "comb", length: 0.133, width: 0.026, thickness: 0.0035, mass: 0.015 }));
+  return inHand.loose(partModel("comb", AutoMovieArchetypeComb.part({ length: 0.133, width: 0.026, thickness: 0.0035, kg: 0.015 })));
 }
 
 /** The comb goes from the first place to the last one and back above the hair. */
@@ -270,7 +271,7 @@ function combsPartner(): IStagedCase {
 }
 
 function razor(): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeShavingRazor.create({ location: here(), id: "razor", model: "gilletteMach3", width: 0.014, headWidth: 0.04, headHeight: 0.0224, headLength: 0.015 }));
+  return inHand.loose(partModel("razor", AutoMovieArchetypeShavingRazor.part({ model: "gilletteMach3", width: 0.014, headWidth: 0.04, headHeight: 0.0224, headLength: 0.015 })));
 }
 
 /** The blades go four centimetres down the skin and back above it, with the handle below them. */
@@ -321,7 +322,7 @@ function shavesPartner(): IStagedCase {
 
 /** The lid of a compact stands open, and its glass looks at the eyes. */
 function compact(): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeCompactMirror.create({ location: here(), id: "compact", kind: "clamshellCompact", ...AutoMovieArchetypeCompactMirror.REFERENCE.clamshellCompact }), [{ of: "lidHinge", value: 110 }]);
+  return inHand.loose(partModel("compact", AutoMovieArchetypeCompactMirror.part({ kind: "clamshellCompact" })), [{ of: "lidHinge", value: 110 }]);
 }
 
 /** The left hand has it from below and shows the glass at a place until a moment. The edge of the glass at the hinge is down. */
@@ -348,7 +349,7 @@ function madeUp(name: string, { tool, tip, grip, on, way, count, seconds, view =
 }
 
 function brush(): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeMakeupItem.create({ location: here(), id: "tool", kind: "makeupBrush", ...AutoMovieArchetypeMakeupItem.REFERENCE.makeupBrush }));
+  return inHand.loose(partModel("tool", AutoMovieArchetypeMakeupItem.part({ kind: "makeupBrush" })));
 }
 
 function powders(): IStagedCase {
@@ -362,7 +363,7 @@ function powdersPartner(): IStagedCase {
 
 /** At the lashes, twelve millimetres before the middle of the right eye, and up from there. */
 function mascara(): IStagedCase {
-  const tool = () => inHand.loose(AutoMovieArchetypeMakeupItem.create({ location: here(), id: "tool", kind: "mascaraWand", ...AutoMovieArchetypeMakeupItem.REFERENCE.mascaraWand }));
+  const tool = () => inHand.loose(partModel("tool", AutoMovieArchetypeMakeupItem.part({ kind: "mascaraWand" })));
   return madeUp("grooming-mascara", { tool, tip: "wandTip", grip: "capGrip", on: outAt(limbs.arms({ x: 0, y: 0.01, z: 0.02 }), AXES.ahead, AXES.up, onPart("a", "rightEye")), way: 0.015, count: 4, seconds: 2.4 });
 }
 
@@ -375,10 +376,10 @@ function looksInCompact(): IStagedCase {
 
 /** The wall with the valve stands ahead, and the tray is set flush with the floor. The head is some metres from the wall, and its water ends some metres below it. */
 function shower({ reach, falls }: { readonly reach: number; readonly falls: number } = { reach: 0.15, falls: SPRAY }): IPlacedModel {
-  return inHand.lying(AutoMovieArchetypeShower.create({
-    location: here(), id: "shower", threshold: 0.013, wallHeight: 2, wall: 0.05, seatThickness: 0.03, seatGap: 0.075, mass: 85, valveRadius: 0.03, valveProjection: 0.04, sprayHeight: SPRAY, sprayReach: reach, headRadius: 0.06, headThickness: 0.03, armRadius: 0.01, drainRadius: 0.05, drainRise: 0.002,
-    stream: { flow: 0.00015, speed: 2, falls, color: letsOut.WATER },
-  }, 1), { at: { x: -0.5, y: -0.013, z: 0 }, facing: 90, fixed: true });
+  return inHand.lying(partModel("shower", AutoMovieArchetypeShower.part({
+    threshold: 0.013, wallHeight: 2, wall: 0.05, seatThickness: 0.03, seatGap: 0.075, mass: 85, valveRadius: 0.03, valveProjection: 0.04, sprayHeight: SPRAY, sprayReach: reach, headRadius: 0.06, headThickness: 0.03, armRadius: 0.01, drainRadius: 0.05, drainRise: 0.002,
+    stream: { flow: 0.00015, speed: 2, falls },
+  })), { at: { x: -0.5, y: -0.013, z: 0 }, facing: 90, fixed: true });
 }
 
 /** Metres from the tray to the head of the shower. */
@@ -424,7 +425,7 @@ function shampoosPartner(): IStagedCase {
 }
 
 function sponge(): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeCleaning.create({ location: here(), id: "sponge", kind: "sponge", mass: 0.02 }, 1));
+  return inHand.loose(partModel("sponge", AutoMovieArchetypeCleaning.part({ kind: "sponge", kg: 0.02 })));
 }
 
 /** The palm lies on top of the sponge. */

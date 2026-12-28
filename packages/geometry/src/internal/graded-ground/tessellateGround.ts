@@ -1,5 +1,6 @@
 import type {
   IAutoMovieHeightRule,
+  IAutoMovieMeshQueryHierarchy,
   IAutoMovieTessellation,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -8,6 +9,8 @@ import * as AutoMovieGeometryBinary64Operations from "../../operations/AutoMovie
 import type * as AutoMovieGeometryGradedGroundOperations from "../../operations/AutoMovieGeometryGradedGroundOperations";
 import * as AutoMovieGeometrySurfaceGroundOperations from "../../operations/AutoMovieGeometrySurfaceGroundOperations";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { buildMeshQueryHierarchy } from "../mesh-query-hierarchy/buildMeshQueryHierarchy";
+import type { IBedEdge } from "./IBedEdge";
 import type { IGroundDivision } from "./IGroundDivision";
 import type { IGroundFace } from "./IGroundFace";
 import type { IGroundTriangles } from "./IGroundTriangles";
@@ -45,12 +48,15 @@ export function tessellateGround(
     world(0, depth),
   ]);
   const beds: readonly IBorder[] = ground.beds.map(
-    ({ polygon }: IGroundBed, i: number): IBorder => createBorder(i, polygon),
+    ({ polygon, edges }: IGroundBed, i: number): IBorder =>
+      createBorder(i, polygon, edges),
   );
   const borders: readonly IBorder[] = faces.flatMap(
     ({ pieces }: IGroundFace, i: number): IBorder[] =>
       pieces.map((piece: readonly Corner[]): IBorder => createBorder(i, piece)),
   );
+  const bedIndex = prepareBorderIndex(beds);
+  const borderIndex = prepareBorderIndex(borders);
 
   const clip: number = groundClipDistance(ground.extent);
   const weld: IGroundWeld = createGroundWeld(clip);
@@ -70,25 +76,48 @@ export function tessellateGround(
   const leaves: ILeaf[] = [];
   const onEdges: Map<number, Set<number>> = new Map();
   for (let k: number = 0; k < triangles.corners.length; k += 6) {
-    const corners: readonly number[] = [0, 2, 4].map((c: number): number =>
-      latticeIndex(triangles.corners[k + c]!, triangles.corners[k + c + 1]!),
-    );
+    const c0: number = latticeIndex(triangles.corners[k]!, triangles.corners[k + 1]!);
+    const c1: number = latticeIndex(triangles.corners[k + 2]!, triangles.corners[k + 3]!);
+    const c2: number = latticeIndex(triangles.corners[k + 4]!, triangles.corners[k + 5]!);
+    const corners: readonly [number, number, number] = [c0, c1, c2];
     const parts: readonly IPart[] = divideLeaf(
-      corners.map((index: number): Corner => weld.points[index]!),
+      [weld.points[c0]!, weld.points[c1]!, weld.points[c2]!],
       corners,
     );
-    const leaf: ILeaf = { corners, parts };
-    leaves.push(leaf);
-    const points: readonly number[] = innerPoints(leaf);
-    if (points.length === 0) continue;
-    for (const [from, to] of edgesOf(corners))
-      for (const point of points)
-        if (between(weld.points, point, from, to, clip) !== null) {
-          const key: number = keyEdge(from, to);
-          const known: Set<number> | undefined = onEdges.get(key);
-          if (known === undefined) onEdges.set(key, new Set([point]));
-          else known.add(point);
+    const inner: readonly number[] = collectInnerPoints(corners, parts);
+    leaves.push({ corners, parts, inner });
+    if (inner.length === 0) continue;
+    for (let e: number = 0; e < 3; ++e) {
+      const from: number = corners[e]!;
+      const to: number = corners[(e + 1) % 3]!;
+      const a: Corner = weld.points[from]!;
+      const b: Corner = weld.points[to]!;
+      const dx: number = b.x - a.x;
+      const dz: number = b.z - a.z;
+      const length: number = hypotBinary64(dx, dz);
+      const tx: number = dx / length;
+      const tz: number = dz / length;
+      let key: number | undefined;
+      let known: Set<number> | undefined;
+      for (const point of inner) {
+        if (point === from || point === to) continue;
+        const p: Corner = weld.points[point]!;
+        const px: number = p.x - a.x;
+        const pz: number = p.z - a.z;
+        const alongEdge: number = px * tx + pz * tz;
+        const aside: number = px * tz - pz * tx;
+        if (Math.abs(aside) <= clip && alongEdge > 0 && alongEdge < length) {
+          if (key === undefined) {
+            key = keyEdge(from, to);
+            known = onEdges.get(key);
+          }
+          if (known === undefined) {
+            known = new Set([point]);
+            onEdges.set(key, known);
+          } else known.add(point);
         }
+      }
+    }
   }
 
   const meshes: readonly IMesh[] = [...faces, null].map(
@@ -100,10 +129,14 @@ export function tessellateGround(
     }),
   );
   for (const leaf of leaves) {
-    const points: Set<number> = new Set(innerPoints(leaf));
-    for (const [from, to] of edgesOf(leaf.corners))
-      for (const point of onEdges.get(keyEdge(from, to)) ?? [])
-        points.add(point);
+    const points: Set<number> = new Set(leaf.inner);
+    for (let e: number = 0; e < 3; ++e) {
+      const from: number = leaf.corners[e]!;
+      const to: number = leaf.corners[(e + 1) % 3]!;
+      const shared: Set<number> | undefined = onEdges.get(keyEdge(from, to));
+      if (shared !== undefined)
+        for (const point of shared) points.add(point);
+    }
     for (const part of leaf.parts)
       if (part.face === faces.length || faces[part.face]!.drawn)
         drawPart(meshes[part.face]!, part, points);
@@ -128,18 +161,18 @@ export function tessellateGround(
         triangle,
         parcel.ring,
         clip,
+        parcel.edges,
       );
       parts = inside === null ? [] : [{ ring: inside, face: rest, bed: null }];
     }
-    for (const bed of beds)
-      if (meet(bed.box, box)) {
+    if (parts.length > 0) {
+      for (const bed of bedIndex(box)) {
         cut = true;
         parts = parts.flatMap((part: IDraft): readonly IDraft[] =>
           part.bed !== null ? [part] : divideDraft(part, bed, { bed: bed.of }, clip),
         );
       }
-    for (const border of borders)
-      if (meet(border.box, box)) {
+      for (const border of borderIndex(box)) {
         cut = true;
         parts = parts.flatMap((part: IDraft): readonly IDraft[] =>
           part.face !== rest
@@ -147,7 +180,8 @@ export function tessellateGround(
             : divideDraft(part, border, { face: border.of }, clip),
         );
       }
-    if (!cut) return [{ ring: corners, face: rest, bed: null }];
+    }
+    if (!cut) return [{ ring: corners, face: rest, bed: null, bedIndex: -1 }];
     return parts.map(({ ring, face, bed }: IDraft): IPart => {
       const indices: readonly number[] = ring.map(weld.index);
       return {
@@ -157,15 +191,9 @@ export function tessellateGround(
         ),
         face,
         bed: bed === null ? null : ground.beds[bed]!,
+        bedIndex: bed ?? -1,
       };
     });
-  }
-
-  /** Every corner of a triangle's parts that is not its own. */
-  function innerPoints(leaf: ILeaf): readonly number[] {
-    return leaf.parts.flatMap(({ ring }: IPart): number[] =>
-      ring.filter((index: number): boolean => !leaf.corners.includes(index)),
-    );
   }
 
   /** Adds one part, with the corners that its neighbours have on its edges. */
@@ -174,43 +202,47 @@ export function tessellateGround(
     part: IPart,
     points: ReadonlySet<number>,
   ): void {
-    const ring: readonly number[] =
-      points.size === 0
-        ? part.ring
-        : part.ring.flatMap((from: number, i: number): number[] => {
-            const to: number = part.ring[(i + 1) % part.ring.length]!;
-            const found: (readonly [at: number, point: number])[] = [];
-            for (const point of points) {
-              const at: number | null = between(
-                weld.points,
-                point,
-                from,
-                to,
-                clip,
-              );
-              if (at !== null) found.push([at, point]);
-            }
-            return [
-              from,
-              ...found
-                .sort(
-                  (
-                    a: readonly [number, number],
-                    b: readonly [number, number],
-                  ): number => a[0] - b[0],
-                )
-                .map(([, point]: readonly [number, number]): number => point),
-            ];
-          });
+    let ring: readonly number[];
+    if (points.size === 0) {
+      ring = part.ring;
+    } else {
+      const expanded: number[] = [];
+      const partLen: number = part.ring.length;
+      for (let i: number = 0; i < partLen; ++i) {
+        const from: number = part.ring[i]!;
+        const to: number = part.ring[(i + 1) % partLen]!;
+        expanded.push(from);
+        const a: Corner = weld.points[from]!;
+        const b: Corner = weld.points[to]!;
+        const dx: number = b.x - a.x;
+        const dz: number = b.z - a.z;
+        const length: number = hypotBinary64(dx, dz);
+        const tx: number = dx / length;
+        const tz: number = dz / length;
+        const found: (readonly [at: number, point: number])[] = [];
+        for (const point of points) {
+          if (point === from || point === to) continue;
+          const p: Corner = weld.points[point]!;
+          const px: number = p.x - a.x;
+          const pz: number = p.z - a.z;
+          const alongEdge: number = px * tx + pz * tz;
+          const aside: number = px * tz - pz * tx;
+          if (Math.abs(aside) <= clip && alongEdge > 0 && alongEdge < length)
+            found.push([alongEdge, point]);
+        }
+        if (found.length > 1)
+          found.sort((u, v): number => u[0] - v[0]);
+        for (const [, point] of found) expanded.push(point);
+      }
+      ring = expanded;
+    }
     if (ring.length < 3) return;
     const corners: readonly Corner[] = ring.map(
       (index: number): Corner => weld.points[index]!,
     );
-    const start: number = corners.findIndex((_: Corner, at: number): boolean =>
-      fansOut(corners, at, clip),
-    );
+    const start: number = findFanCorner(corners, clip);
     const vertices: readonly number[] = ring.map((index: number): number =>
-      vertexOf(mesh, part.bed, index),
+      vertexOf(mesh, part.bed, part.bedIndex, index),
     );
     if (start >= 0) {
       for (let i: number = 1; i + 1 < ring.length; ++i)
@@ -222,13 +254,17 @@ export function tessellateGround(
       return;
     }
     // Corners in a row on every side leave no corner that sees the others.
+    let sumX: number = 0;
+    let sumZ: number = 0;
+    for (const { x: px, z: pz } of corners) {
+      sumX += px;
+      sumZ += pz;
+    }
     const middle: number = addVertex(
       mesh,
       part.bed,
-      corners.reduce((sum: number, { x: px }: Corner): number => sum + px, 0) /
-        corners.length,
-      corners.reduce((sum: number, { z: pz }: Corner): number => sum + pz, 0) /
-        corners.length,
+      sumX / corners.length,
+      sumZ / corners.length,
     );
     vertices.forEach((vertex: number, i: number): void => {
       mesh.indices.push(middle, vertex, vertices[(i + 1) % vertices.length]!);
@@ -238,10 +274,10 @@ export function tessellateGround(
   function vertexOf(
     mesh: IMesh,
     bed: IGroundBed | null,
+    bedOrdinal: number,
     index: number,
   ): number {
-    const key: number =
-      (bed === null ? 0 : ground.beds.indexOf(bed) + 1) * stride + index;
+    const key: number = (bedOrdinal + 1) * stride + index;
     const known: number | undefined = mesh.vertices.get(key);
     if (known !== undefined) return known;
     const { x: px, z: pz }: Corner = weld.points[index]!;
@@ -269,11 +305,13 @@ type IGroundBed = AutoMovieGeometryGradedGroundOperations.IGroundBed;
 type IGroundSlope = AutoMovieGeometryGradedGroundOperations.IGroundSlope;
 
 type Corner = IAutoMovieHeightRule.IBedCorner;
+type IClipEdge = Pick<IBedEdge, "from" | "nx" | "nz">;
 
 /** A convex area with the index of what it belongs to. */
 interface IBorder {
   readonly of: number;
   readonly ring: readonly Corner[];
+  readonly edges: readonly IClipEdge[];
   readonly box: IBox;
 }
 
@@ -297,12 +335,14 @@ interface IPart {
   readonly ring: readonly number[];
   readonly face: number;
   readonly bed: IGroundBed | null;
+  readonly bedIndex: number;
 }
 
 /** A triangle of the division and what it was cut into. */
 interface ILeaf {
-  readonly corners: readonly number[];
+  readonly corners: readonly [number, number, number];
   readonly parts: readonly IPart[];
+  readonly inner: readonly number[];
 }
 
 /** A mesh as it grows, with its vertices by bed and point. */
@@ -313,19 +353,99 @@ interface IMesh {
   readonly vertices: Map<number, number>;
 }
 
-function createBorder(of: number, ring: readonly Corner[]): IBorder {
-  return { of, ring, box: boxOf(ring) };
+function createBorder(
+  of: number,
+  ring: readonly Corner[],
+  precomputed?: readonly IClipEdge[],
+): IBorder {
+  const edges: readonly IClipEdge[] =
+    precomputed ??
+    ring.map((from: Corner, i: number): IClipEdge => {
+      const to: Corner = ring[(i + 1) % ring.length]!;
+      const length: number = hypotBinary64(to.x - from.x, to.z - from.z);
+      return { from, nx: (to.z - from.z) / length, nz: (from.x - to.x) / length };
+    });
+  return { of, ring, edges, box: boxOf(ring) };
+}
+
+function prepareBorderIndex(
+  items: readonly IBorder[],
+): (box: IBox) => readonly IBorder[] {
+  if (items.length === 0) return () => [];
+  if (items.length <= 8)
+    return (box: IBox): readonly IBorder[] => {
+      const hits: IBorder[] = [];
+      for (const item of items)
+        if (meet(item.box, box)) hits.push(item);
+      return hits;
+    };
+  interface IEntry extends IAutoMovieMeshQueryHierarchy.IEntry {
+    readonly index: number;
+  }
+  const root: IAutoMovieMeshQueryHierarchy<IEntry> = buildMeshQueryHierarchy(
+    items.map(({ box }: IBorder, index: number): IEntry => {
+      const low: number[] = [box.minX, 0, box.minZ];
+      return { index, low, high: [box.maxX, 0, box.maxZ], centre: low };
+    }),
+  );
+  return (box: IBox): readonly IBorder[] => {
+    const stack: IAutoMovieMeshQueryHierarchy<IEntry>[] = [root];
+    const hits: number[] = [];
+    while (stack.length > 0) {
+      const node = stack.pop()!;
+      if (
+        !(
+          node.low[0]! < box.maxX &&
+          box.minX < node.high[0]! &&
+          node.low[2]! < box.maxZ &&
+          box.minZ < node.high[2]!
+        )
+      )
+        continue;
+      if (node.type === "branch") stack.push(node.left, node.right);
+      else
+        for (const entry of node.triangles)
+          if (
+            entry.low[0]! < box.maxX &&
+            box.minX < entry.high[0]! &&
+            entry.low[2]! < box.maxZ &&
+            box.minZ < entry.high[2]!
+          )
+            hits.push(entry.index);
+    }
+    if (hits.length > 1) hits.sort((a: number, b: number): number => a - b);
+    return hits.map((i: number): IBorder => items[i]!);
+  };
+}
+
+function collectInnerPoints(
+  corners: readonly [number, number, number],
+  parts: readonly IPart[],
+): readonly number[] {
+  const [c0, c1, c2] = corners;
+  const seen: Set<number> = new Set();
+  const out: number[] = [];
+  for (const { ring } of parts)
+    for (const index of ring)
+      if (index !== c0 && index !== c1 && index !== c2 && !seen.has(index)) {
+        seen.add(index);
+        out.push(index);
+      }
+  return out;
 }
 
 function boxOf(ring: readonly Corner[]): IBox {
-  const xs: readonly number[] = ring.map(({ x }: Corner): number => x);
-  const zs: readonly number[] = ring.map(({ z }: Corner): number => z);
-  return {
-    minX: Math.min(...xs),
-    minZ: Math.min(...zs),
-    maxX: Math.max(...xs),
-    maxZ: Math.max(...zs),
-  };
+  let minX: number = Infinity;
+  let minZ: number = Infinity;
+  let maxX: number = -Infinity;
+  let maxZ: number = -Infinity;
+  for (const { x, z } of ring) {
+    minX = Math.min(minX, x);
+    minZ = Math.min(minZ, z);
+    maxX = Math.max(maxX, x);
+    maxZ = Math.max(maxZ, z);
+  }
+  return { minX, minZ, maxX, maxZ };
 }
 
 function meet(a: IBox, b: IBox): boolean {
@@ -353,6 +473,7 @@ function divideDraft(
     part.ring,
     border.ring,
     clip,
+    border.edges,
   );
   return [
     ...(inside === null ? [] : [{ ...part, ...inner, ring: inside }]),
@@ -362,53 +483,37 @@ function divideDraft(
   ];
 }
 
-function edgesOf(
-  corners: readonly number[],
-): readonly (readonly [from: number, to: number])[] {
-  return corners.map((from: number, i: number): readonly [number, number] => [
-    from,
-    corners[(i + 1) % corners.length]!,
-  ]);
-}
-
 function keyEdge(from: number, to: number): number {
   return Math.min(from, to) * powBinary64(2, 26) + Math.max(from, to);
 }
 
-/** How far along an edge a point lies on it, strictly between its ends. */
-function between(
-  points: readonly Corner[],
-  point: number,
-  from: number,
-  to: number,
-  clip: number,
-): number | null {
-  if (point === from || point === to) return null;
-  const a: Corner = points[from]!;
-  const b: Corner = points[to]!;
-  const p: Corner = points[point]!;
-  const length: number = hypotBinary64(b.x - a.x, b.z - a.z);
-  const tx: number = (b.x - a.x) / length;
-  const tz: number = (b.z - a.z) / length;
-  const along: number = (p.x - a.x) * tx + (p.z - a.z) * tz;
-  const aside: number = (p.x - a.x) * tz - (p.z - a.z) * tx;
-  return Math.abs(aside) <= clip && along > 0 && along < length ? along : null;
-}
-
-/** Whether a convex ring divides into triangles from one corner. */
-function fansOut(
-  ring: readonly Corner[],
-  at: number,
-  clip: number,
-): boolean {
-  const a: Corner = ring[at]!;
-  for (let i: number = 1; i + 1 < ring.length; ++i) {
-    const b: Corner = ring[(at + i) % ring.length]!;
-    const c: Corner = ring[(at + i + 1) % ring.length]!;
-    const length: number = hypotBinary64(c.x - b.x, c.z - b.z);
-    const height: number =
-      Math.abs((b.x - a.x) * (c.z - b.z) - (b.z - a.z) * (c.x - b.x)) / length;
-    if (height <= 2 * clip) return false;
+/** Find the first corner from which a convex ring fans out cleanly, computing each edge length once. */
+function findFanCorner(ring: readonly Corner[], clip: number): number {
+  const count: number = ring.length;
+  const edgeDx: Float64Array = new Float64Array(count);
+  const edgeDz: Float64Array = new Float64Array(count);
+  const edgeLen: Float64Array = new Float64Array(count);
+  for (let j: number = 0; j < count; ++j) {
+    const b: Corner = ring[j]!;
+    const c: Corner = ring[(j + 1) % count]!;
+    const dx: number = c.x - b.x;
+    const dz: number = c.z - b.z;
+    edgeDx[j] = dx;
+    edgeDz[j] = dz;
+    edgeLen[j] = hypotBinary64(dx, dz);
   }
-  return true;
+  const threshold: number = 2 * clip;
+  search: for (let at: number = 0; at < count; ++at) {
+    const a: Corner = ring[at]!;
+    for (let i: number = 1; i + 1 < count; ++i) {
+      const idx: number = (at + i) % count;
+      const b: Corner = ring[idx]!;
+      const height: number =
+        Math.abs((b.x - a.x) * edgeDz[idx]! - (b.z - a.z) * edgeDx[idx]!) /
+        edgeLen[idx]!;
+      if (height <= threshold) continue search;
+    }
+    return at;
+  }
+  return -1;
 }

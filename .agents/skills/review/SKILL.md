@@ -11,7 +11,7 @@ Each round, read the entire declared scope in the current checkout, including co
 
 - Judge calculations, exact parity and deterministic [work-count guards](../development/testing/unit.md#work-count-guards) under [measurement](../optimization/measurement.md#judge-the-change). Reject calculations serving neither picture nor check, wall-clock timing tests, raised timeouts and weakened tolerances.
 - Check package layering, public entry-point imports, single-export files, generality and determinism under [conventions](../development/convention.md) and [implementation](../development/implementation.md).
-- Trace derived values through helpers to the deciding operation. Check what its package's `AGENTS.md` and skills allow it to compute.
+- Trace derived values through helpers to the deciding operation. Check what its package's `AGENTS.md` and skills allow it to compute. Reject physical acceptance verdicts or widened penetration allowances driven by display or GPU rounding or by mesh-vs-solid draw excess.
 - For a finding based on the [writing rules](../prompting/documentation.md), name the misreading it causes. Discard unsupported preferences.
 
 Include pre-existing defects in scope. Report those outside it. Fix findings under the [workflow](../development/workflow.md#rounds) until a round finds none. Give reviewers the decisions settled in prior rounds.

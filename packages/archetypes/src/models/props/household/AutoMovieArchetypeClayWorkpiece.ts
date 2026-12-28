@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -11,6 +12,7 @@ import { CLAY_WORKPIECE_PROFILES } from "../../../internal/clay-workpiece/CLAY_W
 import { CLAY_WORKPIECE_REFERENCE } from "../../../internal/clay-workpiece/CLAY_WORKPIECE_REFERENCE";
 import { CLAY_WORKPIECE_UNITS } from "../../../internal/clay-workpiece/CLAY_WORKPIECE_UNITS";
 import { createClayWorkpieceArchetype } from "../../../internal/clay-workpiece/createClayWorkpieceArchetype";
+import { declareClayWorkpiecePart } from "../../../internal/household-parts/declareClayWorkpiecePart";
 
 /**
  * Declares a piece of wet clay at one stage of throwing, or worked through several.
@@ -195,4 +197,38 @@ export namespace AutoMovieArchetypeClayWorkpiece {
       vessel: true,
     }),
   } as const;
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What a clay workpiece is made of as a part. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** Which stage of {@link REFERENCE} it starts at; `mound` when absent. */
+    readonly kind?: Kind;
+
+    /** Mass of the clay, kilograms. Absent, that of {@link REFERENCE} or by wet clay density. */
+    readonly kg?: number;
+
+    /** What the wall is drawn to, over the stage's {@link PROFILES}. */
+    readonly profile?: Partial<IProfile>;
+
+    /** Colour of the clay, as `#rrggbb`. */
+    readonly color?: string;
+
+    /** Subsequent stages worked into via control `worked`. */
+    readonly later?: readonly IStage[];
+  }
+
+  /**
+   * Declare wet clay at a throwing stage standing on the origin along `+Y`.
+   *
+   * It exposes `mount`, `leftOuterWall`, `rightOuterWall`, `inside`, `innerEdge` and `rimTop`,
+   * plus the forming control `worked` when `later` is supplied.
+   *
+   * @param params The stage and what differs from its {@link REFERENCE}.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareClayWorkpiecePart(params, REFERENCE);
+  }
 }

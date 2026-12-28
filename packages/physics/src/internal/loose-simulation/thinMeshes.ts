@@ -66,7 +66,7 @@ export function thinMeshes(
     report.tell("conflict", [second, depth], "parts that are apart by their thickness at the begin", `${nameBoth(cross)} overlap by ${depth} metres at second ${second}. They begin so and count as thinner there until they part.`, "Lay them apart, or state that they pass each other.");
   /** At how many places edges go through triangles, for each two parts that may meet. */
   const pierced: Map<ILooseCross, number> = new Map();
-  for (const { cross } of listPierced(one, meshes.crosses, places)) {
+  for (const { cross } of listPierced(one, meshes.crosses, places, meshes.piercedCache)) {
     if (
       freshMatters &&
       !freshMatters.has(cross.first) &&

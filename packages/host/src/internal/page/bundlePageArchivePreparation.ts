@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import * as path from "node:path";
 
 import { createBundleInputPlugin } from "./createBundleInputPlugin";
+import { prepareSplitDigests } from "./prepareSplitDigests";
 
 /**
  * Bundle a preparation entry, which exports `prepareArchive`, into the script of
@@ -220,14 +221,14 @@ export async function bundlePageArchivePreparation(
     throw new Error("preparation bundle produced no harness output");
 
   const programs: Record<string, string> = {};
+  const digestOf: (entry: string) => string | null = prepareSplitDigests(
+    outputs,
+    textByOutput,
+  );
   for (const name of stages) {
     const entryOut: string | undefined = outputByStage.get(name);
     if (entryOut === undefined) continue;
-    const digest: string | null = digestSplitOutput(
-      entryOut,
-      outputs,
-      textByOutput,
-    );
+    const digest: string | null = digestOf(entryOut);
     // Fail closed: omit any stage whose emitted dependency closure is incomplete.
     if (digest !== null) programs[name] = digest;
   }
@@ -389,57 +390,6 @@ function normalizeSpecifierTarget(fromDir: string, specifier: string): string {
     .resolve(fromDir, specifier)
     .replace(/\.[cm]?[jt]sx?$/u, "");
   return process.platform === "win32" ? resolved.toLowerCase() : resolved;
-}
-
-/**
- * Hash a stage entry and its transitively imported ESM split chunks canonically.
- * Returns `null` (fail-closed) if any non-external output dependency is missing
- * from the snapshot.
- */
-function digestSplitOutput(
-  entryOut: string,
-  outputs: Readonly<Record<string, Esbuild.Metafile["outputs"][string]>>,
-  textByOutput: ReadonlyMap<string, string>,
-): string | null {
-  if (!textByOutput.has(entryOut) || !(entryOut in outputs)) return null;
-  const visited: Set<string> = new Set([entryOut]);
-  const order: string[] = [entryOut];
-  const chunkSlot: Map<string, number> = new Map();
-  const externals: string[] = [];
-  for (let head: number = 0; head < order.length; ++head) {
-    const current: string = order[head]!;
-    const record = outputs[current];
-    if (record === undefined) return null;
-    for (const imp of record.imports) {
-      if (imp.external) {
-        externals.push(imp.path);
-        continue;
-      }
-      if (!(imp.path in outputs) || !textByOutput.has(imp.path)) return null;
-      if (!visited.has(imp.path)) {
-        visited.add(imp.path);
-        chunkSlot.set(imp.path, chunkSlot.size);
-        order.push(imp.path);
-      }
-    }
-  }
-  const hash = createHash("sha256");
-  for (const ext of externals) hash.update(`ext:${ext}\0`);
-  for (const outKey of order) {
-    let text: string | undefined = textByOutput.get(outKey);
-    if (text === undefined) return null;
-    const outDir: string = path.posix.dirname(outKey);
-    // Normalize relative chunk specifiers by deterministic traversal slot so
-    // unrelated chunk filename hash changes never perturb this stage's digest.
-    for (const [chunkKey, slot] of chunkSlot) {
-      let rel: string = path.posix.relative(outDir, chunkKey);
-      if (!rel.startsWith(".")) rel = `./${rel}`;
-      text = text.split(rel).join(`./__automovie_chunk_${slot}__.js`);
-    }
-    hash.update(text);
-    hash.update("\0");
-  }
-  return hash.digest("hex");
 }
 
 /**

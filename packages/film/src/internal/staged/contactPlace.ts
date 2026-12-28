@@ -6,9 +6,7 @@ import type {
   IAutoMovieStagedSample,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { sidePlace } from "./sidePlace";
-import { sideVelocity } from "./sideVelocity";
+import { AutoMovieKinematicsStagedSampling } from "@automovie/kinematics";
 
 /**
  * Where a contact happens and how fast its two sides close there.
@@ -27,7 +25,7 @@ export function contactPlace(
   motion: Pick<IAutoMovieStagedMotion, "bodies" | "relations">,
   sample: Pick<IAutoMovieStagedSample, "bodies">,
   event: IAutoMovieStagedEvent,
-  search?: Parameters<typeof sideVelocity>[4],
+  search?: AutoMovieKinematicsStagedSampling.SolidSearch,
 ): { readonly point: IAutoMovieVector3; readonly speed: number } | null {
   const sides: readonly IAutoMovieResolvedFrame[] =
     event.relation === -1
@@ -37,18 +35,20 @@ export function contactPlace(
           motion.relations[event.relation]!.b,
         ];
   let point: IAutoMovieVector3 | null = event.point;
-  for (const side of sides) point ??= sidePlace(motion, sample, side);
+  for (const side of sides)
+    point ??= AutoMovieKinematicsStagedSampling.sidePlace(motion, sample, side);
   if (!point) return null;
   if (event.speed !== null) return { point, speed: event.speed };
   const velocities: IAutoMovieVector3[] = [];
   for (const side of sides) {
-    const velocity: IAutoMovieVector3 | null = sideVelocity(
-      motion,
-      sample,
-      side,
-      point,
-      search,
-    );
+    const velocity: IAutoMovieVector3 | null =
+      AutoMovieKinematicsStagedSampling.sideVelocity(
+        motion,
+        sample,
+        side,
+        point,
+        search,
+      );
     if (!velocity) return null;
     velocities.push(velocity);
   }

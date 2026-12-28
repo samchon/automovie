@@ -1,3 +1,4 @@
+import { AutoMovieFilmSound } from "@automovie/film";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieControlRecordCamera,
@@ -21,7 +22,7 @@ import type { IAutoMovieRenderFrameSequence } from "../../capture/IAutoMovieRend
 import type { IAutoMovieRenderDrawnVideoProps } from "../../draw/IAutoMovieRenderDrawnVideoProps";
 import { describeFrames } from "../capture-guides/describeFrames";
 import { framePath } from "../capture-guides/framePath";
-import { statelessFilm } from "../compiler-services/statelessFilm";
+import { statelessFilmClock } from "../compiler-services/statelessFilmClock";
 import type { IControlChannelWriter } from "../delivery-verification/IControlChannelWriter";
 import type { IControlDepth } from "../delivery-verification/IControlDepth";
 import type { IFlowChannelWriter } from "../delivery-verification/IFlowChannelWriter";
@@ -35,7 +36,6 @@ import { recordControlTracks } from "../delivery-verification/recordControlTrack
 import { writeControlChannelFrame } from "../delivery-verification/writeControlChannelFrame";
 import { writeFlowChannelFrame } from "../delivery-verification/writeFlowChannelFrame";
 import { reduceInspectionEpisodes } from "../diagnostic-overlays/reduceInspectionEpisodes";
-import { measureDialogueLipSync } from "../dialogue-audio/measureDialogueLipSync";
 import { mixFilmSound } from "../dialogue-audio/mixFilmSound";
 import { DRAW_AHEAD_BYTES } from "../draw-session/DRAW_AHEAD_BYTES";
 import type { IDrawAhead } from "../draw-session/IDrawAhead";
@@ -142,7 +142,7 @@ export async function renderDrawnVideo(
   let durationSeconds: number = subject.durationSeconds;
   if (schedule !== undefined) {
     const end: ReturnType<IAutoMovieFilmFrameClock["seconds"]> =
-      statelessFilm().clock.seconds(schedule.frames.length, schedule.rate);
+      statelessFilmClock().seconds(schedule.frames.length, schedule.rate);
     if (!end.success)
       return refuseVideoEncoding(
         "clock", "$input.subject.schedule", schedule.rate,
@@ -663,7 +663,7 @@ export async function renderDrawnVideo(
           ),
           analysis: mixed.analysis,
           loudness: mixed.loudness,
-          lipSync: measureDialogueLipSync({
+          lipSync: AutoMovieFilmSound.measureDialogueLipSync({
             lines: mixed.lines,
             speakers: filmSound.speakers,
             plan: mixed.plan,

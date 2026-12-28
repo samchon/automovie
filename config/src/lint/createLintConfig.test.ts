@@ -6,9 +6,9 @@ import * as ts from "typescript/ast";
 import { API } from "typescript/sync";
 import { onTestFinished, test, vi } from "vitest";
 
-import { buildLintConfig } from "../internal/lint/buildLintConfig";
+import { buildLintConfig } from "../internal/lint/buildLintConfig.ts";
 import type { IWorkspaceMember } from "../internal/workspace/IWorkspaceMember";
-import { createLintConfig } from "./createLintConfig";
+import { createLintConfig } from "./createLintConfig.ts";
 
 const CONFIG: string = path.join(__dirname, "../..");
 
@@ -25,6 +25,7 @@ test("import restrictions distinguish private paths from public or similarly nam
     "../../../test/src/internal/skin/farthestOnGpu",
     "../../website/src",
     "../geometry/lib/index",
+    "../../geometry/src/index",
     "@automovie/geometry/src",
     "automovie/lib/internal",
   ])
@@ -35,6 +36,8 @@ test("import restrictions distinguish private paths from public or similarly nam
     "../geometry/library",
     "./src/local",
     "../src/internal/photo-training/trainFaceFit",
+    "../../src/internal/photo-runtime/face-fit/FACE_FIT_PIN",
+    "../../../src/internal/foo",
     "@automovie/website",
     "@automovie/website/checks",
     "@automovie/website/compute",
@@ -109,7 +112,7 @@ test("a member's folder decides its rules in whatever folder the lint tool works
     (): unknown => createLintConfig(elsewhere),
     /No pnpm-workspace\.yaml lies at or above/u,
   );
-  const own: ReturnType<typeof createLintConfig> = (await import("../../lint.config")).default;
+  const own: ReturnType<typeof createLintConfig> = (await import("../../lint.config.ts")).default;
   assert.ok(restrictions(own)("../../website/scripts"));
 });
 
@@ -178,6 +181,23 @@ test("deterministicPow restricts **= as an AssignmentExpression", (): void => {
   } finally {
     api.close();
   }
+});
+
+test("deterministicPow restricts numeric ** including squaring while allowing bigint literals", (): void => {
+  const rules: NonNullable<ReturnType<typeof createLintConfig>["rules"]> =
+    createLintConfig(CONFIG, { deterministicPow: true }).rules!;
+  const [, ...entries]: [string, ...ISyntaxRestriction[]] =
+    rules["no-restricted-syntax"] as [string, ...ISyntaxRestriction[]];
+  const binary: ISyntaxRestriction | undefined = entries.find(
+    (entry: ISyntaxRestriction): boolean =>
+      entry.selector.startsWith('BinaryExpression[operator="**"]'),
+  );
+  assert.ok(binary !== undefined);
+  assert.equal(
+    binary.selector,
+    'BinaryExpression[operator="**"]:not([right.type="BigIntLiteral"]):not([left.type="BigIntLiteral"])',
+  );
+  assert.match(binary.message, /AutoMovieGeometryMath\.pow/u);
 });
 
 /** Whether the config's import patterns refuse a specifier. */

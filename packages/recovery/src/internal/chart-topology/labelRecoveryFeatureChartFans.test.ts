@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieRecoveryIndexedCrease, IAutoMovieRecoveryObservedMeshTopology } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryIndexedCrease,
+  IAutoMovieRecoveryObservedMeshTopology,
+} from "../contracts";
 
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import { labelRecoveryFeatureChartFans } from "./labelRecoveryFeatureChartFans";

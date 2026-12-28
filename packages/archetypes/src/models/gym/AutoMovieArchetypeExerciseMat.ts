@@ -3,9 +3,13 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSqueeze,
+  IAutoMoviePartAssembly,
+  IAutoMovieRigMaterial,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareExerciseMatPart } from "../../internal/gym-parts/declareExerciseMatPart";
 import { EXERCISE_MAT_SIZES } from "../../internal/training-apparatus/EXERCISE_MAT_SIZES";
 import { EXERCISE_MAT_UNITS } from "../../internal/training-apparatus/EXERCISE_MAT_UNITS";
 import { TRAINING_DRESSES } from "../../internal/training-apparatus/TRAINING_DRESSES";
@@ -158,4 +162,64 @@ export namespace AutoMovieArchetypeExerciseMat {
   export const CHOICES = {
     kind: ["yoga", "gym"] as readonly Kind[],
   } as const;
+
+  /** A mat that is one part, of a kind that was read or of its author's own sizes. */
+  export type IPartParams = IPartGymMat | IPartYogaMat;
+
+  /** A thicker gym mat, which a mat of no stated kind is. */
+  export interface IPartGymMat extends IPartMat {
+    readonly kind?: "gym";
+
+    /** The mat that was read; `74in` when absent. */
+    readonly size?: IKindSizes["gym"];
+  }
+
+  /** A thin yoga mat. */
+  export interface IPartYogaMat extends IPartMat {
+    readonly kind: "yoga";
+
+    /** The mat that was read; `71in` when absent. */
+    readonly size?: IKindSizes["yoga"];
+  }
+
+  /** The mat's own measures, each that of the mat that was read when absent. */
+  export interface IPartMat
+    extends
+      Readonly<Partial<Record<"length" | "width" | "thickness", PartMeasure>>> {
+    /** The whole mat, kilograms. */
+    readonly massKg?: PartMeasure;
+
+    /** The mat rolled up as it is carried; laid out when absent. */
+    readonly rolled?: IPartRoll;
+
+    /** How deep the mat gives under a measured load; rigid when absent. */
+    readonly pressed?: IAutoMovieRigMaterial.IPressed;
+
+    /** Matter of the mat; `foam` when absent. */
+    readonly material?: string;
+
+    /** `#rrggbb`; violet for a yoga mat and dark grey otherwise when absent. */
+    readonly color?: string;
+  }
+
+  /** A mat rolled up along its length, metres. */
+  export interface IPartRoll {
+    /** Outer diameter of the roll. */
+    readonly diameter: PartMeasure;
+
+    /** Diameter of the hole through its middle; rolled tight when absent. */
+    readonly core?: PartMeasure;
+  }
+
+  /**
+   * Declare a mat as one part that lies on the floor over `base`.
+   *
+   * Laid out it runs along `Z` and has the site `top`; rolled up it lies along `X` and has the
+   * site `roll`.
+   *
+   * @param params The mat and any measure of its author's in place of its own.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareExerciseMatPart(params);
+  }
 }

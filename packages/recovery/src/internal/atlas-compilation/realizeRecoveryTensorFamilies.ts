@@ -2,9 +2,11 @@ import { AutoMovieGeometryBicubicAtlasOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCubicBezierCurve64,
   IAutoMovieModel,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryTensorFamiliesInput,
   IAutoMovieRecoveryTensorRealization,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { checkRecoveryTensorFamily } from "./checkRecoveryTensorFamily";
 

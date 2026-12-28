@@ -54,7 +54,95 @@ export function collectSurfaceFrontier(
   // three transverse edge normals to reject triangles inside its box.
   const axes: Float64Array = new Float64Array(20);
   writeFacetAxes(corners, axes);
-  const root: number | null = visit(0);
+  // Iterative post-order traversal matching recursive branch/lower emission order exactly.
+  const nodeStack: number[] = [0];
+  const phaseStack: number[] = [0];
+  const leftStack: number[] = [-1];
+  let lastResult: number = -1;
+  while (nodeStack.length > 0) {
+    const top: number = nodeStack.length - 1;
+    const node: number = nodeStack[top]!;
+    const phase: number = phaseStack[top]!;
+    const at: number = SURFACE_TREE_HEADER + 8 * node;
+    if (phase === 0) {
+      if (
+        tree[at]! > bounds[3]! ||
+        tree[at + 3]! < bounds[0]! ||
+        tree[at + 1]! > bounds[4]! ||
+        tree[at + 4]! < bounds[1]! ||
+        tree[at + 2]! > bounds[5]! ||
+        tree[at + 5]! < bounds[2]!
+      ) {
+        nodeStack.pop();
+        phaseStack.pop();
+        leftStack.pop();
+        lastResult = -1;
+        continue;
+      }
+      const count: number = tree[at + 7]!;
+      if (count > 0) {
+        // Axis components have magnitude at most one. Each dot costs three
+        // products and two sums, normalization a norm and division. Include both
+        // dots and the interval endpoints even when cancellation is complete.
+        let scale: number = limit;
+        for (let k: number = 0; k < 6; ++k)
+          scale = Math.max(scale, Math.abs(tree[at + k]!), Math.abs(bounds[k]!));
+        const error: number = 32 * (Number.EPSILON * scale + Number.MIN_VALUE);
+        const first: number = vertices + 9 * tree[at + 6]!;
+        const offset: number = lower.length;
+        let mask: number = 0;
+        for (let i: number = 0; i < count; ++i) {
+          const gap: number = facetAxisGap(
+            axes,
+            tree,
+            first + 9 * i,
+            limit,
+            error,
+          );
+          lower.push(gap);
+          if (gap <= limit) mask |= 1 << i;
+        }
+        nodeStack.pop();
+        phaseStack.pop();
+        leftStack.pop();
+        if (mask === 0) {
+          lower.length = offset;
+          lastResult = -1;
+        } else {
+          const index: number = branches.length;
+          branches.push(~node, mask, offset);
+          lastResult = index;
+        }
+        continue;
+      }
+      phaseStack[top] = 1;
+      nodeStack.push(node + 1);
+      phaseStack.push(0);
+      leftStack.push(-1);
+      continue;
+    }
+    if (phase === 1) {
+      leftStack[top] = lastResult;
+      phaseStack[top] = 2;
+      nodeStack.push(tree[at + 6]!);
+      phaseStack.push(0);
+      leftStack.push(-1);
+      continue;
+    }
+    const left: number = leftStack[top]!;
+    const right: number = lastResult;
+    nodeStack.pop();
+    phaseStack.pop();
+    leftStack.pop();
+    if (left < 0) lastResult = right;
+    else if (right < 0) lastResult = left;
+    else {
+      const index: number = branches.length;
+      branches.push(node, left, right);
+      lastResult = index;
+    }
+  }
+  const root: number | null = lastResult < 0 ? null : lastResult;
   return {
     tree,
     reference,
@@ -63,56 +151,4 @@ export function collectSurfaceFrontier(
     lower: Float64Array.from(lower),
     travel: 0,
   };
-
-  function visit(node: number): number | null {
-    const at: number = SURFACE_TREE_HEADER + 8 * node;
-    for (let axis: number = 0; axis < 3; ++axis)
-      if (
-        tree[at +
-        axis]! > bounds[axis +
-        3]! ||
-        tree[at +
-        axis +
-        3]! < bounds[axis]!
-      )
-        return null;
-    const count: number = tree[at + 7]!;
-    if (count > 0) {
-      // Axis components have magnitude at most one. Each dot costs three
-      // products and two sums, normalization a norm and division. Include both
-      // dots and the interval endpoints even when cancellation is complete.
-      let scale: number = limit;
-      for (let k: number = 0; k < 6; ++k)
-        scale = Math.max(scale, Math.abs(tree[at + k]!), Math.abs(bounds[k]!));
-      const error: number = 32 * (Number.EPSILON * scale + Number.MIN_VALUE);
-      const first: number = vertices + 9 * tree[at + 6]!;
-      const offset: number = lower.length;
-      let mask: number = 0;
-      for (let i: number = 0; i < count; ++i) {
-        const gap: number = facetAxisGap(
-          axes,
-          tree,
-          first + 9 * i,
-          limit,
-          error,
-        );
-        lower.push(gap);
-        if (!(gap > limit)) mask |= 1 << i;
-      }
-      if (mask === 0) {
-        lower.length = offset;
-        return null;
-      }
-      const index: number = branches.length;
-      branches.push(~node, mask, offset);
-      return index;
-    }
-    const left: number | null = visit(node + 1);
-    const right: number | null = visit(tree[at + 6]!);
-    if (left === null) return right;
-    if (right === null) return left;
-    const index: number = branches.length;
-    branches.push(node, left, right);
-    return index;
-  }
 }

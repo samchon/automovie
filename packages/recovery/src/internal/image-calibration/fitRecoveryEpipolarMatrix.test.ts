@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieRecoveryEpipolarMatrixFitting } from "@automovie/interface";
+import type { IAutoMovieRecoveryEpipolarMatrixFitting } from "../contracts";
 
 import { requireRecoveryValue } from "../test/requireRecoveryValue";
 import { fitRecoveryEpipolarMatrix } from "./fitRecoveryEpipolarMatrix";

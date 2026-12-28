@@ -41,70 +41,143 @@ export function readSpanReach(
   }
   for (const number of span.statements) addStatement(number);
 
-  const hasSolids = (body: number): boolean =>
-    staging.bodies[body]?.rig.rig.links.some((link) => link.solids.length > 0) ??
-    false;
+  const solidByBody: Map<number, boolean> = new Map();
+  const hasSolids = (body: number): boolean => {
+    let solid: boolean | undefined = solidByBody.get(body);
+    if (solid === undefined) {
+      solid = staging.bodies[body]?.rig.rig.links.some((link) => link.solids.length > 0) ?? false;
+      solidByBody.set(body, solid);
+    }
+    return solid;
+  };
 
   // Expand transitively through global clearance margins, kept gaps, holders, movement-coupling
   // statements (relations, couplings, bases, paths, additions, meetings), masses, and loose runs
   // so the reach is closed under every dependency read by playMovement and solveSpan.
   let isWide: boolean = staging.staging.clearance === null;
-  const meetings: Map<number, number[]> = new Map();
-  for (const [number, { statement }] of staging.statements.entries()) {
-    const read = reads.statements[number];
-    if (statement.type !== "meeting" || read === undefined) continue;
-    for (
-      const body of
-      new Set([...read.unknowns, ...read.ends].map((one) => one.body))
-    ) {
-      const own: number[] | undefined = meetings.get(body);
-      if (own === undefined) meetings.set(body, [number]);
-      else own.push(number);
+  if (bodies.size > 0) {
+    const meetings: Map<number, number[]> = new Map();
+    for (const [number, { statement }] of staging.statements.entries()) {
+      const read = reads.statements[number];
+      if (statement.type !== "meeting" || read === undefined) continue;
+      for (
+        const body of
+        new Set([...read.unknowns, ...read.ends].map((one) => one.body))
+      ) {
+        const own: number[] | undefined = meetings.get(body);
+        if (own === undefined) meetings.set(body, [number]);
+        else own.push(number);
+      }
     }
-  }
-  const isCouplingStatement = (number: number): boolean => {
-    const type = staging.statements[number]?.statement.type;
-    return (
-      type === "relation" ||
-      type === "coupling" ||
-      type === "base" ||
-      type === "path" ||
-      type === "addition" ||
-      type === "meeting"
-    );
-  };
-  // A set is read on while it grows, so each body is expanded once and the walk ends where nothing new joins.
-  for (const body of bodies) {
-    if (!isWide && hasSolids(body)) {
-      isWide = true;
-      for (const other of staging.bodies.keys())
-        if (hasSolids(other)) bodies.add(other);
-    }
+    const gapsByBody: Map<number, number[]> = new Map();
     for (const { a, b } of gaps) {
-      if (a.body !== body && b.body !== body) continue;
-      if (a.body >= 0) bodies.add(a.body);
-      if (b.body >= 0) bodies.add(b.body);
+      if (a.body < 0 || b.body < 0) continue;
+      let listA: number[] | undefined = gapsByBody.get(a.body);
+      if (listA === undefined) {
+        listA = [];
+        gapsByBody.set(a.body, listA);
+      }
+      listA.push(b.body);
+      if (b.body !== a.body) {
+        let listB: number[] | undefined = gapsByBody.get(b.body);
+        if (listB === undefined) {
+          listB = [];
+          gapsByBody.set(b.body, listB);
+        }
+        listB.push(a.body);
+      }
     }
-    const bodyReads = reads.bodies[body];
-    if (bodyReads !== undefined) {
-      for (const number of bodyReads.root)
-        if (isCouplingStatement(number)) addStatement(number);
-      for (const list of bodyReads.coordinates)
-        for (const number of list)
+    const massesByBody: Map<number, number[]> = new Map();
+    for (let i: number = 0; i < masses.length; ++i) {
+      const mass = masses[i]!;
+      for (const member of mass.bodies) {
+        let list: number[] | undefined = massesByBody.get(member);
+        if (list === undefined) {
+          list = [];
+          massesByBody.set(member, list);
+        }
+        list.push(i);
+      }
+    }
+    const seenMasses: Uint8Array = new Uint8Array(masses.length);
+    const runsByBody: Map<number, number[]> = new Map();
+    for (let i: number = 0; i < runs.length; ++i) {
+      const { pieces } = runs[i]!.run;
+      const seenInRun: Set<number> = new Set();
+      for (const piece of pieces) {
+        if (seenInRun.has(piece.body)) continue;
+        seenInRun.add(piece.body);
+        let list: number[] | undefined = runsByBody.get(piece.body);
+        if (list === undefined) {
+          list = [];
+          runsByBody.set(piece.body, list);
+        }
+        list.push(i);
+      }
+    }
+    const seenRuns: Uint8Array = new Uint8Array(runs.length);
+    const holdersByBody: Map<number, Int32Array[]> = new Map();
+    for (const held of holders) {
+      let list: Int32Array[] | undefined = holdersByBody.get(held.body);
+      if (list === undefined) {
+        list = [];
+        holdersByBody.set(held.body, list);
+      }
+      list.push(held.relations);
+    }
+    const isCouplingStatement = (number: number): boolean => {
+      const type = staging.statements[number]?.statement.type;
+      return (
+        type === "relation" ||
+        type === "coupling" ||
+        type === "base" ||
+        type === "path" ||
+        type === "addition" ||
+        type === "meeting"
+      );
+    };
+    // A set is read on while it grows, so each body is expanded once and the walk ends where nothing new joins.
+    for (const body of bodies) {
+      if (!isWide && hasSolids(body)) {
+        isWide = true;
+        for (const other of staging.bodies.keys())
+          if (hasSolids(other)) bodies.add(other);
+      }
+      const gapPeers: readonly number[] | undefined = gapsByBody.get(body);
+      if (gapPeers !== undefined)
+        for (const peer of gapPeers) bodies.add(peer);
+      const bodyReads = reads.bodies[body];
+      if (bodyReads !== undefined) {
+        for (const number of bodyReads.root)
           if (isCouplingStatement(number)) addStatement(number);
+        for (const list of bodyReads.coordinates)
+          for (const number of list)
+            if (isCouplingStatement(number)) addStatement(number);
+      }
+      const massIndices: readonly number[] | undefined = massesByBody.get(body);
+      if (massIndices !== undefined) {
+        for (const idx of massIndices) {
+          if (seenMasses[idx] !== 0) continue;
+          seenMasses[idx] = 1;
+          for (const member of masses[idx]!.bodies) bodies.add(member);
+        }
+      }
+      const runIndices: readonly number[] | undefined = runsByBody.get(body);
+      if (runIndices !== undefined) {
+        for (const idx of runIndices) {
+          if (seenRuns[idx] !== 0) continue;
+          seenRuns[idx] = 1;
+          for (const piece of runs[idx]!.run.pieces) bodies.add(piece.body);
+        }
+      }
+      const bodyHolders: readonly Int32Array[] | undefined = holdersByBody.get(body);
+      if (bodyHolders !== undefined)
+        for (const relations of bodyHolders)
+          for (const relation of relations) addStatement(relation);
+      const bodyMeetings: readonly number[] | undefined = meetings.get(body);
+      if (bodyMeetings !== undefined)
+        for (const number of bodyMeetings) addStatement(number);
     }
-    for (const mass of masses) {
-      if (!mass.bodies.includes(body)) continue;
-      for (const member of mass.bodies) bodies.add(member);
-    }
-    for (const { run } of runs) {
-      if (!run.pieces.some((piece) => piece.body === body)) continue;
-      for (const piece of run.pieces) bodies.add(piece.body);
-    }
-    for (const held of holders)
-      if (held.body === body)
-        for (const relation of held.relations) addStatement(relation);
-    for (const number of meetings.get(body) ?? []) addStatement(number);
   }
 
   let end: number = Math.max(span.interval.end, span.violated.end);

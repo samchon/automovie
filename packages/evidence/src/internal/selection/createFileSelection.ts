@@ -54,12 +54,12 @@ function compilePattern(raw: string): ICompiledPattern {
   const parts: string[] = value.split("/");
   if (parts.includes("") || parts.includes(".."))
     throw new Error(`Glob '${raw}' contains an empty segment or escapes its root.`);
-  return {
-    exclude,
-    segments: parts.map((segment: string): RegExp | null =>
-      segment === "**" ? null : compileSegment(segment),
-    ),
-  };
+  const segments: (RegExp | null)[] = [];
+  for (const segment of parts)
+    if (segment === "**") {
+      if (segments.at(-1) !== null) segments.push(null);
+    } else segments.push(compileSegment(segment));
+  return { exclude, segments };
 }
 
 /** Split a candidate path into portable relative segments. */
@@ -87,28 +87,27 @@ function match(
   names: readonly string[],
   folder: boolean,
 ): boolean {
-  const stride: number = names.length + 1;
-  const memo: Map<number, boolean> = new Map();
-  function visit(patternIndex: number, pathIndex: number): boolean {
-    const key: number = patternIndex * stride + pathIndex;
-    const cached: boolean | undefined = memo.get(key);
-    if (cached !== undefined) return cached;
-    const segment: RegExp | null | undefined = segments[patternIndex];
-    let result: boolean;
-    if (folder && pathIndex === names.length)
-      result = patternIndex < segments.length;
-    else if (segment === undefined) result = pathIndex === names.length;
-    else if (segment === null)
-      result =
-        visit(patternIndex + 1, pathIndex) ||
-        (pathIndex < names.length && visit(patternIndex, pathIndex + 1));
-    else
-      result =
-        pathIndex < names.length &&
-        segment.test(names[pathIndex]!) &&
-        visit(patternIndex + 1, pathIndex + 1);
-    memo.set(key, result);
-    return result;
+  let patternIndex: number = 0;
+  let pathIndex: number = 0;
+  let starPattern: number = -1;
+  let starPath: number = 0;
+  while (pathIndex < names.length) {
+    if (patternIndex < segments.length && segments[patternIndex] === null) {
+      starPattern = patternIndex++;
+      starPath = pathIndex;
+    } else if (
+      patternIndex < segments.length &&
+      segments[patternIndex]!.test(names[pathIndex]!)
+    ) {
+      ++patternIndex;
+      ++pathIndex;
+    } else if (starPattern !== -1) {
+      patternIndex = starPattern + 1;
+      pathIndex = ++starPath;
+    } else return false;
   }
-  return visit(0, 0);
+  if (folder) return patternIndex < segments.length || starPattern !== -1;
+  while (patternIndex < segments.length && segments[patternIndex] === null)
+    ++patternIndex;
+  return patternIndex === segments.length;
 }

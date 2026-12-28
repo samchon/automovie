@@ -62,6 +62,8 @@ export function drawCartoonLines(
   const restore: Array<() => void> = [];
   let slot: number = 1;
   let widest: number = line.x;
+  /** Whether the palette differs from the one that the last picture left. */
+  let inked: boolean = false;
   try {
     for (const { id, form, pieces } of units)
       if (form.form !== "ink" && form.form !== "omit")
@@ -78,7 +80,7 @@ export function drawCartoonLines(
 
           function body(source: THREE.Material): THREE.Material {
         if (ink !== null) {
-          const width: number = writeInk(
+          const { width, changed } = writeInk(
             ink,
             slot++,
             id,
@@ -87,6 +89,7 @@ export function drawCartoonLines(
             line.x,
           );
           widest = Math.max(widest, width);
+          inked ||= changed;
         }
         if (source.transparent || !source.visible) return stage.hidden;
         return prepareCartoonBodyMaterial(
@@ -105,7 +108,7 @@ export function drawCartoonLines(
     });
     scene.background = null;
     if (stage.ink !== null) {
-      stage.ink.needsUpdate = true;
+      if (inked || stage.ink.version === 0) stage.ink.needsUpdate = true;
       // With the usual less-or-equal depth test, a tie belongs to the last
       // primitive in scene and group order, independent of program reuse.
       renderer.sortObjects = false;
@@ -187,6 +190,8 @@ export function drawCartoonLines(
  * Record a slot's physical body, switches, screen width and multiplier.
  * The maximum share is the one in the public line contract. Each pair is
  * indexed from one so that the cleared background needs no palette entry.
+ *
+ * @returns The slot's width, and whether the palette held anything else there.
  */
 function writeInk(
   target: THREE.DataTexture,
@@ -195,19 +200,27 @@ function writeInk(
   ink: IAutoMovieRenderStyleInk | undefined,
   style: IAutoMovieRenderStyleLine,
   width: number,
-): number {
+): { width: number; changed: boolean } {
   const scaled: number = width *
     Math.min(ink?.widthScale ?? 1, 0.02 / style.width);
   const { r, g, b } = ink?.color ?? style.color;
   const data: Float32Array = target.image.data as Float32Array;
   const offset: number = 8 * (slot - 1);
-  data[offset] = id;
-  data[offset + 1] = Number(ink?.silhouette !== false);
-  data[offset + 2] = Number(ink?.depth !== false);
-  data[offset + 3] = Number(ink?.crease !== false);
-  data[offset + 4] = r;
-  data[offset + 5] = g;
-  data[offset + 6] = b;
-  data[offset + 7] = scaled;
-  return scaled;
+  let changed: boolean = false;
+  for (const [index, value] of [
+    id,
+    Number(ink?.silhouette !== false),
+    Number(ink?.depth !== false),
+    Number(ink?.crease !== false),
+    r,
+    g,
+    b,
+    scaled,
+  ].entries()) {
+    const single: number = Math.fround(value);
+    if (data[offset + index] === single) continue;
+    data[offset + index] = single;
+    changed = true;
+  }
+  return { width: scaled, changed };
 }

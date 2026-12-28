@@ -4,8 +4,12 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import { declareCanePart } from "../../../internal/aid-parts/declareCanePart";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { CANE_BANDS } from "../../../internal/mobility-aid-geometry/CANE_BANDS";
 import { CANE_COLORS } from "../../../internal/mobility-aid-geometry/CANE_COLORS";
@@ -39,6 +43,40 @@ export namespace AutoMovieArchetypeCane {
       detail,
       MOBILITY_AID_DRESSES.cane,
     );
+  }
+
+  /**
+   * The cane as a composable part, at the sizes of {@link REFERENCE} and the middle of
+   * {@link BANDS} where the author states no other.
+   *
+   * It stands as {@link create} stands it and has the same places. The reference mass holds
+   * for the reference sizes, and any other cane weighs by its matter unless `kg` states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareCanePart(params, REFERENCE);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from the published cane, metres. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<
+        Record<"height" | "diameter" | "handleLength" | "handleDiameter", PartMeasure>
+      >
+    > {
+    /** Wall of the shaft's tube; an estimate when absent. */
+    readonly tubeWall?: PartMeasure;
+
+    /**
+     * Another handle with a site `grip`. Its port `base` comes to the back of the shaft's
+     * head, `+Y` forward.
+     */
+    readonly handle?: IAutoMoviePart | IAutoMoviePartUse;
+
+    /** Mass of the whole cane, kilograms. */
+    readonly kg?: number;
   }
 
   /**

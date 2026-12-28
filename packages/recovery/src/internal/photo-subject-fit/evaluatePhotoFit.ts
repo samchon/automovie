@@ -4,7 +4,6 @@ import type { AutoMovieVector2Tuple } from "@automovie/interface";
 import type { IPhotoSubjectModel } from "../../photo/IPhotoSubjectModel";
 import type { IPhotoSubjectView } from "../../photo/IPhotoSubjectView";
 import { measureRecoverySoftLoss } from "../least-squares/measureRecoverySoftLoss";
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import type { IPhotoFitEvaluation } from "./IPhotoFitEvaluation";
 import type { IPhotoFitProblem } from "./IPhotoFitProblem";
 import type { IPhotoFitState } from "./IPhotoFitState";
@@ -28,7 +27,7 @@ export function evaluatePhotoFit(
   const weights: number[] = [];
   let cost: number = 0;
   function put(parts: readonly number[], outlier: number): void {
-    const norm: number = recoveryNorm(parts);
+    const norm: number = AutoMovieGeometryMath.norm(parts);
     const loss: { cost: number; weight: number } = outlier === Infinity
       ? { cost: (norm * norm) / 2, weight: 1 }
       : measureRecoverySoftLoss(norm, outlier);

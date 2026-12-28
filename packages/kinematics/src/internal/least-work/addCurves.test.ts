@@ -133,3 +133,49 @@ test("the same two slides distinguish a real velocity jump from endpoint roundin
     }
   }
 });
+
+test("same-instant knots differing by rounding merge without sliver pieces and in linear piece reads", (): void => {
+  // Reproduces Carrying "carry covers stated arrival": 1.3 vs 1.3000000000000003 s.
+  const drift: number = 1.3000000000000003;
+  assert.ok(drift > 1.3);
+  const a: IAutoMovieStagedCurve = {
+    kind: "scalar", width: 1,
+    times: Float64Array.of(0, 1.3, 2),
+    coefficients: Float64Array.of(0, 1, 0, 0, 1.3, -1, 0, 0),
+  };
+  const b: IAutoMovieStagedCurve = {
+    kind: "scalar", width: 1,
+    times: Float64Array.of(0, drift, 2),
+    coefficients: Float64Array.of(0, 2, 0, 0, 2 * drift, 0.5, 0, 0),
+  };
+  const sum = addCurves(a, b);
+  // Must unify 1.3 and 1.3000000000000003 into a single knot 1.3 with 2 pieces, not 3!
+  assert.equal(sum.times.length, 3, `expected 3 knots (no sliver), got ${[...sum.times]}`);
+  assert.equal(sum.times[1], 1.3);
+  // Piece 1 starts at 1.3 with sum of both outgoing rates (-1 + 0.5 = -0.5).
+  assert.ok(Math.abs(Cubic.cubicRate(sum.coefficients, 4, 0) - (-0.5)) < 1e-12);
+
+  // Linear merge work-count guard on 32 aligned pieces.
+  const pieces = 32;
+  const rawTimes = Float64Array.from({ length: pieces + 1 }, (_, i) => i);
+  let timeReads = 0;
+  const watchedTimes = new Proxy(rawTimes, {
+    get(target, key) {
+      if (typeof key === "string" && /^[0-9]+$/.test(key)) ++timeReads;
+      const value = Reflect.get(target, key, target);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+  const longA: IAutoMovieStagedCurve = {
+    kind: "scalar", width: 1, times: watchedTimes,
+    coefficients: Float64Array.from({ length: 4 * pieces }, (_, i) => (i % 4 === 1 ? 1 : 0)),
+  };
+  const longB: IAutoMovieStagedCurve = {
+    kind: "scalar", width: 1, times: rawTimes,
+    coefficients: Float64Array.from({ length: 4 * pieces }, (_, i) => (i % 4 === 1 ? 2 : 0)),
+  };
+  const merged = addCurves(longA, longB);
+  assert.equal(merged.times.length, pieces + 1);
+  // Linear cursor reads each knot O(1) times (<= 6 * pieces); per-piece binary search reads > 12 * pieces.
+  assert.ok(timeReads <= 6 * pieces, `expected <= ${6 * pieces} time reads for linear merge, got ${timeReads}`);
+});

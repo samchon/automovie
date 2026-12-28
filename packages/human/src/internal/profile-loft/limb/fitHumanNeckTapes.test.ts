@@ -43,3 +43,17 @@ test("a widening base crossing both tapes recovers from a step that overshoots b
   assert.ok(Math.abs(fit.drawn.wide - 78) < 1e-8);
   assert.ok(fit.trials <= 13);
 });
+
+test("uniform trust-region scaling preserves the Newton descent direction on a strongly coupled neck", () => {
+  const wanted = { neckCircumference: 463, neckBaseCircumference: 519 };
+  // Weak response of neck girth to upper-neck radius beside a strong response to base breadth:
+  // independent coordinate clamping rotates the step out of the descent cone.
+  const fit = fitHumanNeckTapes((size, wide) => ({
+    size, wide, end: 0 as const,
+    girth: 463 + 0.8 * (size - 60) + 5 * (wide - 101),
+    base: 519 + 0.2 * (size - 60) + 4.5 * (wide - 101),
+  }), wanted, 73.7, [72.3, 99.1], 0.25, 12);
+  assert.equal(fit.stop, "met");
+  assert.ok(Math.abs(fit.drawn.girth! - wanted.neckCircumference) <= 0.25);
+  assert.ok(Math.abs(fit.drawn.base! - wanted.neckBaseCircumference) <= 0.25);
+});

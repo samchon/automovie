@@ -87,6 +87,45 @@ test("two answers that hold one large list are charged for it together, and a fr
   }
 });
 
+test("a part that was measured once is not walked again, and its bytes stay what they were", (): void => {
+  const db = createDatabase();
+  try {
+    const { store } = db;
+    for (const count of [20, 40, 1000]) {
+      let reads: number = 0;
+      const watch = <ItemT extends object>(item: ItemT): ItemT => new Proxy(Object.freeze(item), {
+        get(target, name, receiver) {
+          if (name !== Symbol.toStringTag) ++reads;
+          return Reflect.get(target, name, receiver);
+        },
+      });
+      const corners = watch(Array.from({ length: count }, (_, x) => watch({ x, y: 1 })));
+      const heights = watch(Array.from({ length: count }, (_, i) => i));
+      const mesh = Object.freeze({ corners, heights });
+      const ask = (name: string, detach: boolean = false) => {
+        reads = 0;
+        const { value, bytes, owners } = measureValue(store, { name, mesh }, { snapshot: true, detach });
+        assert.equal((value as { readonly mesh: unknown }).mesh, mesh);
+        return { reads, bytes, owners: [...owners] };
+      };
+      const first = ask("a");
+      assert.ok(first.reads >= 4 * count);
+      // The lists have three references and one number for each corner. A long one is charged by itself.
+      const sizes = [[corners, 24 * count], [heights, 8 * count]] as const;
+      const long = sizes.filter(([, size]) => size > 4096);
+      const short = sizes.reduce((sum, [, size]) => sum + (size > 4096 ? 0 : size), 0);
+      // The outer record, its name, the mesh and the references to both lists.
+      assert.deepEqual([first.bytes, first.owners], [8 + 10 + 8 + 16 + short, long]);
+      assert.deepEqual(ask("b"), { ...first, reads: 0 });
+      // Whoever takes a copy has to look for what is not frozen.
+      assert.deepEqual(ask("c", true), { ...first, reads: ask("d", true).reads });
+      assert.ok(ask("e", true).reads > 0);
+    }
+  } finally {
+    db.close();
+  }
+});
+
 test("data that holds itself is refused at every depth, and a part that two hold is not", (): void => {
   const db = createDatabase();
   try {

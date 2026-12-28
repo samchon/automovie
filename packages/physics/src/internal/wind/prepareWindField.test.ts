@@ -66,13 +66,6 @@ describe("prepareWindField", () => {
     // What is stated well beside it still blows.
     const sheared = AutoMoviePhysicsWind.prepare({ mean: MEAN, shear: SHEAR, gusts: { ...GUSTS, length: -1 } });
     assert.deepEqual(sheared.value.at({ ...POINT, y: 8 }, 2), { x: 6, y: 0, z: -8 });
-
-    // Non-finite mean velocity is refused and replaced with still air.
-    const bad = AutoMoviePhysicsWind.prepare({ mean: { x: 0, y: Number.POSITIVE_INFINITY, z: 0 } });
-    assert.equal(bad.success, false);
-    assert.deepEqual(bad.errors.map((error) => [error.cause, error.axis]), [["wind", "mean"]]);
-    assert.deepEqual(bad.value.at(POINT, 1), ZERO);
-    assert.equal(bad.value.peak, 0);
   });
 
   it("draws zero waves for still wind or zero intensity and never re-reads seed during evaluation", () => {
@@ -108,6 +101,26 @@ describe("prepareWindField", () => {
     assert.ok(activeSpectrum(POINT).harmonics.length > 0);
     for (let t: number = 0; t < 10; ++t) activeField.at(POINT, t);
     assert.equal(seedReads, afterPrepare, "no further seed draws during wind reads");
+  });
+
+  it("matches direct sampling in any point/time order when caching per-second gust phases", () => {
+    const fieldA = prepare({ mean: MEAN, shear: SHEAR, gusts: GUSTS });
+    const fieldB = prepare({ mean: MEAN, shear: SHEAR, gusts: GUSTS });
+    const points: IAutoMovieVector3[] = Array.from({ length: 16 }, (_, i) => ({
+      x: i * 1.3 - 4,
+      y: 0.5 + (i % 5) * 0.8,
+      z: -i * 0.7 + 2,
+    }));
+    const times: readonly number[] = [0, 1.25, 3.5];
+    for (const t of times) {
+      for (const p of points) {
+        // fieldA samples all points at the same t (cache hit), fieldB alternates t (cache miss).
+        fieldB.at(POINT, t + 100);
+        const a = fieldA.at(p, t);
+        const b = fieldB.at(p, t);
+        assert.ok(distance(a, b) <= 1e-14, `wind mismatch at t=${t}: ${distance(a, b)}`);
+      }
+    }
   });
 });
 

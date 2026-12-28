@@ -1,6 +1,10 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type {
+  IAutoMoviePlaneFrame,
+  IAutoMovieResult,
+} from "@automovie/interface";
 import type {
   AutoMovieRecoveryBudgetCallback,
-  IAutoMoviePlaneFrame,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryMeshIncidencePreparation,
   IAutoMovieRecoveryOptions,
@@ -9,8 +13,7 @@ import type {
   IAutoMovieRecoverySlabObservation,
   IAutoMovieRecoverySlabs,
   IAutoMovieRecoverySlabsInput,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
@@ -18,7 +21,6 @@ import { recoveryCancellation } from "../cancellation/recoveryCancellation";
 import {
   prepareRecoveryMeshIncidence,
 } from "../chart-topology/prepareRecoveryMeshIncidence";
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { createRecoveryPlaneFrame } from "../mesh-measurement/createRecoveryPlaneFrame";
 import { measureRecoveryHeights } from "../mesh-measurement/measureRecoveryHeights";
 import { completeRecovery } from "../operation-results/completeRecovery";
@@ -99,7 +101,7 @@ export function observeRecoverySlabs(
     const frame: IAutoMoviePlaneFrame = registered.value;
     if (
       ![frame.n, frame.u, frame.v].every(
-        (axis: [number, number, number]): boolean => recoveryNorm(axis) > 0,
+        (axis: [number, number, number]): boolean => AutoMovieGeometryMath.norm(axis) > 0,
       )
     )
       return terminateRecovery(operator, "refused", ["Source slab frame is unresolved"]);

@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { UNLIKE_PEOPLE } from "../../../internal/test/people/UNLIKE_PEOPLE";
+import { misnamed } from "../../../internal/test/staging/misnamed";
+import { stageMoments } from "../../../internal/test/staging/stageMoments";
 import { statesOutcome } from "../../../internal/test/staging/statesOutcome";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { withStageCompiler } from "../../../internal/test/staging/withStageCompiler";
@@ -28,9 +30,12 @@ describe("Uses of the acts", async (): Promise<void> => {
     assert.deepEqual(repeated, []);
   });
 
-  test.each(families)("every case of the family %s states a contact, a goal, a way or a condition", (family): void => {
-    const unfinished: readonly IStagedCase[] = withStageCompiler(inspected, () =>
-      cases.get(family)!.filter((one) => !statesOutcome(one.stage(UNLIKE_PEOPLE[0]).statements)));
-    assert.deepEqual(unfinished.map(({ name }) => name), []);
+  test.each(families)("every case of the family %s states a contact, a goal, a way or a condition, and names what is in reach", (family): void => {
+    const read = withStageCompiler(inspected, () => cases.get(family)!.map(({ name, stage }) => {
+      const { statements, seconds } = stage(UNLIKE_PEOPLE[0]);
+      return { name, finished: statesOutcome(statements), faults: [...new Set(misnamed([...stageMoments(seconds), ...statements]))] };
+    }));
+    assert.deepEqual(read.filter(({ finished }) => !finished).map(({ name }) => name), []);
+    assert.deepEqual(read.filter(({ faults }) => faults.length > 0).map(({ name, faults }) => [name, faults]), []);
   });
 });

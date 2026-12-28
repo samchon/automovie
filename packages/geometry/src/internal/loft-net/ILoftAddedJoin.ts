@@ -17,6 +17,16 @@ export interface ILoftAddedJoin {
   /** Open search radius including the three allowances, and distance to the triangle. */
   readonly reach: number;
   readonly distance: number;
+  /**
+   * For a reported pair, the face that comes within the three allowances of the other part. It has its offset in the
+   * indices, a place on it in the cutting frame, the triangle nearest to that place and the distance between them.
+   */
+  readonly face?: {
+    readonly offset: number;
+    readonly at: readonly [number, number, number];
+    readonly triangle: number;
+    readonly distance: number;
+  };
   /** The vertex knew this part, and the pair had a crossing anywhere, respectively. */
   readonly near: boolean;
   readonly joined: boolean;

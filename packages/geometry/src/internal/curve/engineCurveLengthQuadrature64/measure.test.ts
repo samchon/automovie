@@ -83,4 +83,28 @@ describe("measure", () => {
     );
     assert.equal(result.collapsedNode, true);
   });
+
+  test("hoists piece domain reads instead of re-reading domain on every adaptive subdivision (NM15)", () => {
+    let domainReads: number = 0;
+    const domain = {
+      get start(): number {
+        domainReads += 1;
+        return 0;
+      },
+      get end(): number {
+        domainReads += 1;
+        return 1;
+      },
+    };
+    const result = measure(
+      [{ domain, derivative: (t) => [t - 1 / 3, 0, 0] }],
+      1e-6,
+      false,
+    );
+    assert.ok(Math.abs(result.lengthMm - 5 / 18) <= 1e-6);
+    assert.ok(
+      domainReads <= 4,
+      `expected <= 4 domain property reads across adaptive quadrature, got ${domainReads}`,
+    );
+  });
 });

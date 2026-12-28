@@ -5,7 +5,7 @@ import type {
   IAutoMovieVideoSoundTrack,
 } from "@automovie/interface";
 
-import { statelessFilm } from "../compiler-services/statelessFilm";
+import { statelessFilmClock } from "../compiler-services/statelessFilmClock";
 import { writeFrameRate } from "../encoded-timing/writeFrameRate";
 import { COLOR_NAMES } from "./COLOR_NAMES";
 import type { IVideoArguments } from "./IVideoArguments";
@@ -40,7 +40,7 @@ export function writeVideoArguments({
   const { fps, width, height }: IAutoMovieRenderSpec["frameFormat"] =
     spec.frameFormat;
   const exact: IAutoMovieProductionFrameRate | null =
-    statelessFilm().clock.rate(fps).value;
+    statelessFilmClock().rate(fps).value;
   if (exact === null) throw new RangeError(`Invalid frame rate ${fps}`);
   const rate: string = writeFrameRate(exact);
   const { container, video, audio }: IAutoMovieDeliveryFormat =

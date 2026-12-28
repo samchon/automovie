@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieFilmFrameClock,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionRequest,
   IAutoMovieInspectionTrail,
@@ -10,8 +11,8 @@ import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawS
 import type { IAutoMovieRenderMotionTrailSource } from "../../draw/IAutoMovieRenderMotionTrailSource";
 import type { IAutoMovieRenderTrailChannel } from "../../draw/IAutoMovieRenderTrailChannel";
 import { prepareCameraCopy } from "../camera-inspection/prepareCameraCopy";
-import type { IStatelessCompilerFilm } from "../compiler-services/IStatelessCompilerFilm";
 import { statelessFilm } from "../compiler-services/statelessFilm";
+import { statelessFilmClock } from "../compiler-services/statelessFilmClock";
 import type { IKeptTrailMoments } from "../diagnostic-overlays/IKeptTrailMoments";
 import { sampleInspectionTrails } from "../diagnostic-overlays/sampleInspectionTrails";
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
@@ -80,24 +81,28 @@ export function preparePlayedTrails(
       }
       return channels;
     }
-    const film: IStatelessCompilerFilm = statelessFilm();
-    const interrupted =
+    const frameClock: IAutoMovieFilmFrameClock = statelessFilmClock();
+    const boundary =
       production === undefined ||
       trailDiscontinuities === undefined ||
       trailDiscontinuities.length === 0
         ? undefined
+        : statelessFilm().boundary;
+    const interrupted =
+      boundary === undefined || production === undefined || trailDiscontinuities === undefined
+        ? undefined
         : (before: number, after: number): boolean => {
-            const relation = film.boundary({
+            const relation = boundary({
               production,
               before,
               after,
               discontinuities: trailDiscontinuities,
             });
-            const boundary = relation.value?.boundary;
-            return boundary !== "continuous";
+            const kind = relation.value?.boundary;
+            return kind !== "continuous";
           };
     const rate: IAutoMovieProductionFrameRate | null =
-      production?.rate ?? film.clock.rate(scene.fps).value;
+      production?.rate ?? frameClock.rate(scene.fps).value;
     if (!rate) throw new RangeError("Invalid presentation rate");
     const clock: IAutoMovieProductionFrameRate = rate;
     let time: IAutoMovieInspectionDiagnostics.ITime = { filmTime: seconds };
@@ -111,7 +116,7 @@ export function preparePlayedTrails(
       entryIndex = plan.placed?.entry ?? null;
       const entry = plan.placed;
       const index: number | null =
-        at === 0 ? 0 : film.clock.frameCount(at, clock, "exact").value;
+        at === 0 ? 0 : frameClock.frameCount(at, clock, "exact").value;
       time = {
         filmTime: at,
         ...(index !== null && at < scene.durationSeconds

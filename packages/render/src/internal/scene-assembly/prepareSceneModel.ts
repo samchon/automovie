@@ -11,10 +11,10 @@ import type { AutoMovieRenderTextureResolver } from "../../scene/material/AutoMo
 import type { IAutoMovieRenderBody } from "../../scene/mesh/IAutoMovieRenderBody";
 import type { IAutoMovieRenderBodyBinding } from "../../scene/mesh/IAutoMovieRenderBodyBinding";
 import type { IAutoMovieRenderBodyPlayer } from "../../scene/mesh/IAutoMovieRenderBodyPlayer";
-import type { IAutoMovieRenderLeavesObject } from "../../scene/mesh/IAutoMovieRenderLeavesObject";
 import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
+import type { IAutoMovieRenderWindBendObject } from "../../scene/mesh/IAutoMovieRenderWindBendObject";
 import type { IAutoMovieRenderMorphUploadStats } from "../../scene/skeletal/IAutoMovieRenderMorphUploadStats";
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
@@ -32,8 +32,8 @@ import { constructOwnedSceneResources } from "./constructOwnedSceneResources";
 import { freezeStaticSceneTransforms } from "./freezeStaticSceneTransforms";
 import { measureDetachedGpuBytes } from "./measureDetachedGpuBytes";
 import { measureMorphUploadStats } from "./measureMorphUploadStats";
-import { mountModelLeaves } from "./mountModelLeaves";
 import { mountModelTemplate } from "./mountModelTemplate";
+import { mountModelWindBend } from "./mountModelWindBend";
 import { prepareApplyShape } from "./prepareApplyShape";
 import { prepareModelRest } from "./prepareModelRest";
 
@@ -165,7 +165,7 @@ export function prepareSceneModel(
         );
 
       let instanceDisposed: boolean = false;
-      const ownedLeaves: Set<IAutoMovieRenderLeavesObject> = new Set();
+      const ownedWindBends: Set<IAutoMovieRenderWindBendObject> = new Set();
       const instance: IAutoMovieRenderModelInstance = {
         get model(): IAutoMovieRenderModelObject {
           if (instanceDisposed)
@@ -248,24 +248,24 @@ export function prepareSceneModel(
             throw new Error("IAutoMovieRenderModelInstance has been disposed");
           shapeFn(shape);
         },
-        leaves(wind: IAutoMovieWind): IAutoMovieRenderLeavesObject {
+        windBend(wind: IAutoMovieWind): IAutoMovieRenderWindBendObject {
           if (instanceDisposed)
             throw new Error("IAutoMovieRenderModelInstance has been disposed");
-          const mounted: IAutoMovieRenderLeavesObject = mountModelLeaves({
+          const mounted: IAutoMovieRenderWindBendObject = mountModelWindBend({
             model: model.id,
             object: group,
             stems: model.stems ?? {},
             parts,
             wind,
           });
-          const handle: IAutoMovieRenderLeavesObject = {
+          const handle: IAutoMovieRenderWindBendObject = {
             apply: mounted.apply,
             dispose: (): void => {
-              ownedLeaves.delete(handle);
+              ownedWindBends.delete(handle);
               mounted.dispose();
             },
           };
-          ownedLeaves.add(handle);
+          ownedWindBends.add(handle);
           return handle;
         },
         dispose(): void {
@@ -276,7 +276,7 @@ export function prepareSceneModel(
           restoreRenderModeState([
             (): void => void group.removeFromParent(),
             ...[
-              ...ownedLeaves,
+              ...ownedWindBends,
               ...ownedMorphLayouts,
               ...ownedContactGeometries,
               ...owned,

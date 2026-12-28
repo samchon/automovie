@@ -1,10 +1,7 @@
-import { AutoMovieFilmFrameClock } from "@automovie/film";
+import { AutoMovieCompilerPresentation } from "@automovie/compiler";
 import type {
-  IAutoMovieDeliveryContentAudit,
-  IAutoMovieFilmFrameClock,
   IAutoMovieInspectionPick,
   IAutoMovieInspectionPickPoint,
-  IAutoMovieProductionFrameRate,
 } from "@automovie/interface";
 import type * as Render from "@automovie/render";
 import { randomUUID } from "node:crypto";
@@ -13,12 +10,14 @@ import * as path from "node:path";
 
 import type { AutoMovieHostReview } from "../../review/AutoMovieHostReview";
 import type { IAutoMovieHostReviewObservation } from "../../review/IAutoMovieHostReviewObservation";
+import { checkInterruption } from "../command/checkInterruption";
 import { resolveFfmpeg } from "../ffmpeg/resolveFfmpeg";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
+import { stopFfmpegOnAbort } from "../ffmpeg/stopFfmpegOnAbort";
 import type { InstalledFileHash } from "../file/InstalledFileHash";
 import { createInstalledFileHash } from "../file/createInstalledFileHash";
-import { hashFile } from "../file/hashFile";
 import { hashPresent } from "../file/hashPresent";
+import { hashText } from "../file/hashText";
 import { readErrorCode } from "../file/readErrorCode";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import { PRODUCTION_FILES } from "../production/layout/PRODUCTION_FILES";
@@ -87,12 +86,17 @@ export async function reviewPublishedFile(
       `Review rebind needs the same subject, ${previous.subject}, but this delivery reports ${report.subject}`,
     );
 
-  const clock: IAutoMovieReviewClock | null = await readClock(
-    report.delivery,
-    sha256,
-  );
-  const observed: IAutoMovieHostReviewObservation["observed"] =
-    clock === null ? null : windowAt(clock, options.requested);
+  const placed: ReturnType<typeof AutoMovieCompilerPresentation.place> =
+    AutoMovieCompilerPresentation.place({
+      audit: report.delivery,
+      sha256,
+      cut: report.cut,
+      requested: options.requested,
+    });
+  if (!placed.success)
+    throw new Error(placed.errors.map(({ reason }): string => reason).join("\n"));
+  const { observed, second, cut }: AutoMovieCompilerPresentation.IPlacement =
+    placed.value;
   const mark: IAutoMovieHostReviewObservation = {
     version: 1,
     subject: report.subject,
@@ -108,7 +112,7 @@ export async function reviewPublishedFile(
       observed === null
         ? "The published report does not establish a continuous native video grid"
         : null,
-    cut: resolveCut(report.cut, clock, observed),
+    cut,
     previous:
       options.type === "rebind"
         ? relative(root, path.resolve(root, options.mark))
@@ -121,17 +125,15 @@ export async function reviewPublishedFile(
       root,
       subject: report.subject,
       // The first decoded frame the mark observes, or the asked second.
-      seconds:
-        observed === null
-          ? options.requested.from
-          : timestampSeconds(observed.start),
+      seconds: second,
       out: path.join(out, "pick"),
-      capture: props.capture ?? captureReviewPick(root, props.env),
+      capture: props.capture ?? captureReviewPick(root, props.env, props.signal),
     });
     if ("reason" in picks) undrawn = picks.reason;
     else mark.picks = picks;
   }
   readReviewObservation(mark);
+  await checkInterruption(props.signal);
   await fs.mkdir(out, { recursive: true });
   const receipt: string = path.join(out, "review.json");
   const handle: fs.FileHandle = await fs.open(receipt, "wx");
@@ -261,7 +263,7 @@ async function drawPicks(
     module: pick.module,
     props: pick.props,
     record: relative(root, captured.file),
-    sha256: await hashFile(captured.file),
+    sha256: hashText(captured.text),
     results,
   };
 }
@@ -339,15 +341,6 @@ async function hashReviewFile(
 }
 
 /**
- * Native clock terms verified by the successful delivery's continuous decode.
- */
-interface IAutoMovieReviewClock {
-  frameCount: number;
-  timeBase: IAutoMovieDeliveryContentAudit.Ratio;
-  ticksPerFrame: number;
-}
-
-/**
  * Verifies the render report corresponds to the current file.
  */
 async function readPublishedReview(
@@ -376,212 +369,6 @@ async function readPublishedReview(
     delivery: report.delivery,
     cut: report.cut,
   };
-}
-
-/**
- * Reads the complete native grid already established on the same encoded bytes.
- */
-async function readClock(
-  delivery: IRenderReport["delivery"],
-  sha256: string,
-): Promise<IAutoMovieReviewClock | null> {
-  if (
-    delivery === null ||
-    delivery.source.sha256 !== sha256 ||
-    delivery.expected.frameCount === 0
-  )
-    return null;
-  const { video }: typeof delivery.streams = delivery.streams;
-  if (
-    !video.success ||
-    !video.continuous ||
-    video.start.ticks !== 0 ||
-    video.end.ticks <= 0 ||
-    video.end.timeBase[0] !== video.start.timeBase[0] ||
-    video.end.timeBase[1] !== video.start.timeBase[1]
-  )
-    return null;
-  const count: number = delivery.expected.frameCount;
-  const timeBase: IAutoMovieDeliveryContentAudit.Ratio = video.start.timeBase;
-  const clock: IAutoMovieFilmFrameClock = new AutoMovieFilmFrameClock();
-  const rate: IAutoMovieProductionFrameRate | null = clock.rate(
-    delivery.expected.frameRate,
-  ).value;
-  const ticksPerFrame: number | null = rate &&
-    clock.ticksPerFrame(timeBase, rate).value;
-  if (
-    ticksPerFrame === null ||
-    clock.boundary(count, ticksPerFrame).value !== video.end.ticks
-  )
-    return null;
-  return { frameCount: count, timeBase, ticksPerFrame };
-}
-
-/**
- * Resolves a point or interval to the decoded frames intersecting its scope.
- */
-function windowAt(
-  clock: IAutoMovieReviewClock,
-  requested: IAutoMovieHostReviewObservation["requested"],
-): NonNullable<IAutoMovieHostReviewObservation["observed"]> {
-  const end: number = reviewFileImplementationSeconds(clock, clock.frameCount);
-  if (requested.from >= end || (requested.to !== null && requested.to > end))
-    throw new Error(
-      `Review position lies outside the published film's 0–${end} s`,
-    );
-  const firstBoundary: number = firstBoundaryAtOrAfter(clock, requested.from);
-  const firstFrame: number =
-    reviewFileImplementationSeconds(clock, firstBoundary) === requested.from
-      ? firstBoundary
-      : firstBoundary - 1;
-  const endFrame: number =
-    requested.to === null
-      ? firstFrame + 1
-      : firstBoundaryAtOrAfter(clock, requested.to);
-  return {
-    firstFrame,
-    endFrame,
-    frameCount: clock.frameCount,
-    start: {
-      ticks: firstFrame * clock.ticksPerFrame,
-      timeBase: clock.timeBase,
-    },
-    end: { ticks: endFrame * clock.ticksPerFrame, timeBase: clock.timeBase },
-  };
-}
-
-/**
- * Finds the first native clock boundary at or above a film second.
- */
-function firstBoundaryAtOrAfter(
-  clock: IAutoMovieReviewClock,
-  time: number,
-): number {
-  let first: number = 0;
-  let last: number = clock.frameCount;
-  while (first < last) {
-    const middle: number = first + Math.floor((last - first) / 2);
-    if (reviewFileImplementationSeconds(clock, middle) < time)
-      first = middle + 1;
-    else last = middle;
-  }
-  return first;
-}
-
-/**
- * Seconds relative to the published presentation zero, derived from native
- * ticks.
- */
-function reviewFileImplementationSeconds(
-  clock: IAutoMovieReviewClock,
-  frame: number,
-): number {
-  return timestampSeconds({
-    ticks: frame * clock.ticksPerFrame,
-    timeBase: clock.timeBase,
-  });
-}
-
-/**
- * Seconds represented by an exact timestamp, for display and request lookup.
- */
-function timestampSeconds(
-  time: IAutoMovieDeliveryContentAudit.ITimestamp,
-): number {
-  return (time.ticks * time.timeBase[0]) / time.timeBase[1];
-}
-
-/**
- * Identifies the one authored occurrence or exposes a cut boundary or overlap.
- */
-function resolveCut(
-  cut: unknown,
-  clock: IAutoMovieReviewClock | null,
-  observed: IAutoMovieHostReviewObservation["observed"],
-): IAutoMovieHostReviewObservation["cut"] {
-  if (
-    !Array.isArray(cut) ||
-    cut.length === 0 ||
-    clock === null ||
-    observed === null
-  )
-    return {
-      success: false,
-      type: "unavailable",
-      reason: "No verified cut for this review window",
-    };
-  const start: number = reviewFileImplementationSeconds(
-    clock,
-    observed.firstFrame,
-  );
-  const end: number = reviewFileImplementationSeconds(clock, observed.endFrame);
-  let selected: IResolveCutSelected | null = null;
-  let nextFrame: number = 0;
-  let touching: number = 0;
-  for (const [index, entry] of (cut as unknown[]).entries()) {
-    if (
-      !record(entry) ||
-      typeof entry.entryId !== "string" ||
-      entry.entryId.trim() === "" ||
-      !nonnegative(entry.start) ||
-      !nonnegative(entry.end) ||
-      !nonnegative(entry.activeStart) ||
-      !nonnegative(entry.activeEnd) ||
-      entry.activeStart > entry.start ||
-      entry.end < entry.start ||
-      entry.end > entry.activeEnd ||
-      (entry.type === "gap"
-        ? entry.play !== null
-        : entry.type !== "play" ||
-          !record(entry.play) ||
-          typeof entry.play.shotId !== "string" ||
-          entry.play.shotId.trim() === "") ||
-      !Array.isArray(entry.liveFrames) ||
-      entry.liveFrames.length !== 2 ||
-      !whole(entry.liveFrames[0]) ||
-      !whole(entry.liveFrames[1]) ||
-      entry.liveFrames[0] !== nextFrame ||
-      entry.liveFrames[1] < nextFrame
-    )
-      return {
-        success: false,
-        type: "unavailable",
-        reason: "The published cut is incomplete",
-      };
-    nextFrame = entry.liveFrames[1];
-    // Compare plain edit boundaries on exact integer frames so rational frame
-    // rates (such as 24000/1001) cannot bleed 1 ULP into an adjacent cut entry,
-    // while keeping seconds comparison whenever a transition extends activeStart
-    // or activeEnd past the entry's own edit span.
-    const startsBeforeEnd: boolean =
-      entry.activeStart === entry.start
-        ? entry.liveFrames[0] < observed.endFrame
-        : entry.activeStart < end;
-    const endsAfterStart: boolean =
-      entry.activeEnd === entry.end
-        ? observed.firstFrame < entry.liveFrames[1]
-        : start < entry.activeEnd;
-    if (startsBeforeEnd && endsAfterStart) touching++;
-    if (
-      record(entry.play) && typeof entry.play.shotId === "string" &&
-      entry.liveFrames[0] <= observed.firstFrame &&
-      observed.endFrame <= entry.liveFrames[1]
-    )
-      selected = { entry: index, shot: entry.play.shotId };
-  }
-  if (nextFrame !== clock.frameCount)
-    return {
-      success: false,
-      type: "unavailable",
-      reason: "The published cut does not cover the decoded frames",
-    };
-  return selected === null || touching !== 1
-    ? {
-        success: false,
-        type: "ambiguous",
-        reason: "The marked window crosses an edit or transition",
-      }
-    : { success: true, ...selected };
 }
 
 /**
@@ -625,7 +412,7 @@ async function replay(props: IReplayProps): Promise<void> {
         frames,
         directory,
       });
-    await runFfmpeg(ffmpeg, plan.arguments);
+    await stopFfmpegOnAbort(runFfmpeg, props.signal)(ffmpeg, plan.arguments);
     if ((await hashPresent(hash, file)) !== sha256)
       throw new Error("The reviewed file changed during capture");
     const stills: readonly (readonly [number, string])[] = [
@@ -717,29 +504,10 @@ function relative(root: string, file: string): string {
   return path.relative(root, file).split(path.sep).join("/");
 }
 
-/**
- * A nonnegative safe integer frame or occurrence index.
- */
-function whole(value: unknown): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
-}
-
-/**
- * A nonnegative film second.
- */
-function nonnegative(value: unknown): value is number {
-  return typeof value === "number" && value >= 0;
-}
-
 interface IReadPublishedReviewResult {
   subject: string;
   delivery: IRenderReport["delivery"];
   cut: IRenderReport["cut"];
-}
-
-interface IResolveCutSelected {
-  entry: number;
-  shot: string;
 }
 
 interface IReplayProps {
@@ -754,6 +522,7 @@ interface IReplayProps {
   /** Reads the file again only when it has changed. */
   hash: InstalledFileHash;
   mark: IAutoMovieHostReviewObservation;
+  signal?: AbortSignal;
 }
 
 interface IOriginalAddressReplacement {

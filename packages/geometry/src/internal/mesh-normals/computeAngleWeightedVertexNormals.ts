@@ -97,17 +97,45 @@ export function computeAngleWeightedVertexNormals(
     const fny: number = ny * invN;
     const fnz: number = nz * invN;
 
-    // Corner 0: angle between u01 and u02.
-    const c0: number = hypotBinary64(u01x - u02x, u01y - u02y, u01z - u02z);
-    const a0: number = 2 * asinBinary64(Math.min(1, 0.5 * c0));
+    // Compute only the two smaller corner angles via chord-arcsin and derive the
+    // largest angle as PI - a_min1 - a_min2, cutting asinBinary64 from 3*F to 2*F.
+    const d0x: number = u01x - u02x;
+    const d0y: number = u01y - u02y;
+    const d0z: number = u01z - u02z;
+    const c0sq: number = d0x * d0x + d0y * d0y + d0z * d0z;
 
-    // Corner 1: angle between -u01 and u12.
-    const c1: number = hypotBinary64(-u01x - u12x, -u01y - u12y, -u01z - u12z);
-    const a1: number = 2 * asinBinary64(Math.min(1, 0.5 * c1));
+    const d1x: number = -u01x - u12x;
+    const d1y: number = -u01y - u12y;
+    const d1z: number = -u01z - u12z;
+    const c1sq: number = d1x * d1x + d1y * d1y + d1z * d1z;
 
-    // Corner 2: angle between -u02 and -u12.
-    const c2: number = hypotBinary64(-u02x + u12x, -u02y + u12y, -u02z + u12z);
-    const a2: number = 2 * asinBinary64(Math.min(1, 0.5 * c2));
+    const d2x: number = -u02x + u12x;
+    const d2y: number = -u02y + u12y;
+    const d2z: number = -u02z + u12z;
+    const c2sq: number = d2x * d2x + d2y * d2y + d2z * d2z;
+
+    let a0: number;
+    let a1: number;
+    let a2: number;
+    if (c0sq >= c1sq && c0sq >= c2sq) {
+      const c1: number = c1sq > 1e-260 ? Math.sqrt(c1sq) : hypotBinary64(d1x, d1y, d1z);
+      const c2: number = c2sq > 1e-260 ? Math.sqrt(c2sq) : hypotBinary64(d2x, d2y, d2z);
+      a1 = 2 * asinBinary64(Math.min(1, 0.5 * c1));
+      a2 = 2 * asinBinary64(Math.min(1, 0.5 * c2));
+      a0 = Math.max(0, Math.PI - a1 - a2);
+    } else if (c1sq >= c2sq) {
+      const c0: number = c0sq > 1e-260 ? Math.sqrt(c0sq) : hypotBinary64(d0x, d0y, d0z);
+      const c2: number = c2sq > 1e-260 ? Math.sqrt(c2sq) : hypotBinary64(d2x, d2y, d2z);
+      a0 = 2 * asinBinary64(Math.min(1, 0.5 * c0));
+      a2 = 2 * asinBinary64(Math.min(1, 0.5 * c2));
+      a1 = Math.max(0, Math.PI - a0 - a2);
+    } else {
+      const c0: number = c0sq > 1e-260 ? Math.sqrt(c0sq) : hypotBinary64(d0x, d0y, d0z);
+      const c1: number = c1sq > 1e-260 ? Math.sqrt(c1sq) : hypotBinary64(d1x, d1y, d1z);
+      a0 = 2 * asinBinary64(Math.min(1, 0.5 * c0));
+      a1 = 2 * asinBinary64(Math.min(1, 0.5 * c1));
+      a2 = Math.max(0, Math.PI - a0 - a1);
+    }
 
     angles[i0]! += a0;
     angles[i1]! += a1;

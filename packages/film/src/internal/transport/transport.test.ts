@@ -1,9 +1,10 @@
-import type { IAutoMovieCompilerFilm } from "@automovie/interface";
+import type { IAutoMovieCompilerFilm, IAutoMovieLoudnessMeter } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { audioStarts } from "./audioStarts";
-import { playback } from "./playback";
+import { filmTransport } from "./filmTransport";
+import { playback, preparePlayback } from "./playback";
 
 const clock: IAutoMovieCompilerFilm.ITransport = {
   clock: "production", interval: [0, 4], second: 0.25, rate: 1, playing: true, mode: "once",
@@ -17,10 +18,30 @@ test("keeps an off-grid origin, wraps and stops exactly at the closing limit", (
   assert.ok(held.success);
   assert.equal(playback(held.value.next, 0.01).value?.second, 0.25);
   assert.equal(playback(clock, 0.05).value?.second, 0.3);
-  assert.equal(playback({ ...clock, mode: "loop" }, 4).value?.second, 0.2);
-  assert.deepEqual(playback(clock, 4).value, {
-    second: 4, side: "left", next: { ...clock, second: 4, playing: false },
+  const loop: IAutoMovieCompilerFilm.ITransport = { ...clock, mode: "loop" };
+  assert.deepEqual(playback(loop, 3.7).value, {
+    second: 3.9, wrapped: false, next: { ...loop, second: 3.95, placed: 3.9 },
   });
+  assert.deepEqual(playback(loop, 4).value, {
+    second: 0.2, wrapped: true, next: { ...loop, second: 0.25, placed: 0.2 },
+  });
+  assert.deepEqual(playback(clock, 4).value, {
+    second: 4, wrapped: false, side: "left", next: { ...clock, second: 4, playing: false },
+  });
+});
+
+test("offers the loudness meter and the lip-sync limits of the film", (): void => {
+  const { createLoudnessMeter, lipSyncLimits } = filmTransport();
+  assert.deepEqual(lipSyncLimits, { leadMilliseconds: -45, lagMilliseconds: 125 });
+  assert.ok(createLoudnessMeter !== undefined);
+  // EBU Tech 3341 case 1: a tone of 1 kHz with peaks at -23 dBFS on two channels reads -23 LUFS.
+  const rate: number = 48_000;
+  const peak: number = 0.0707945784;
+  const tone: Float32Array = Float32Array.from({ length: 2 * rate }, (_, index: number): number =>
+    peak * Math.sin(2 * Math.PI * 1_000 * Math.floor(index / 2) / rate));
+  const meter: IAutoMovieLoudnessMeter = createLoudnessMeter(2, rate);
+  meter.push(tone);
+  assert.ok(Math.abs(meter.measure().integratedLufs! + 23) <= 0.1);
 });
 
 test("uses source seconds and wall delay independently for every cue", (): void => {
@@ -74,4 +95,44 @@ test("audioStarts refuses a cue timing and an asset that no sound can be played 
   assert.ok(badAsset.success);
   assert.equal(badAsset.value[0]?.success, false);
   assert.equal(badAsset.value[0]?.errors[0]?.producer, "film.audio");
+});
+
+test("preparePlayback builds the frame clock once across repeated advances with bit-for-bit parity", (): void => {
+  let rateNumeratorReads: number = 0;
+  const trackedClock: IAutoMovieCompilerFilm.ITransport = {
+    ...clock,
+    grid: {
+      origin: 0,
+      rate: {
+        get numerator(): number {
+          ++rateNumeratorReads;
+          return 24_000;
+        },
+        denominator: 1001,
+      },
+    },
+  };
+  const step = preparePlayback(trackedClock);
+  const afterPrep: number = rateNumeratorReads;
+  assert.ok(afterPrep >= 1);
+
+  const plainClock: IAutoMovieCompilerFilm.ITransport = {
+    ...clock,
+    grid: { origin: 0, rate: { numerator: 24_000, denominator: 1001 } },
+  };
+  for (let i: number = 1; i <= 50; ++i) {
+    const dt: number = i * 0.016;
+    const fast = step(dt);
+    const direct = playback(plainClock, dt);
+    assert.ok(fast.success && direct.success);
+    assert.ok(Object.is(fast.value.second, direct.value.second));
+    assert.equal(fast.value.wrapped, direct.value.wrapped);
+    assert.ok(Object.is(fast.value.next.second, direct.value.next.second));
+  }
+  assert.equal(rateNumeratorReads, afterPrep);
+
+  // Positive control: a larger elapsed time advances the placed second.
+  const early = step(0.01);
+  const later = step(0.5);
+  assert.ok(early.success && later.success && later.value.second > early.value.second);
 });

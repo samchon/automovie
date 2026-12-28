@@ -1,10 +1,12 @@
 import { AutoMovieArchetypeHorse } from "@automovie/archetypes";
-import type { IAutoMovieGarmentCut, IAutoMovieGarmentDeclaration, IAutoMovieResolvedRig, IAutoMovieStagingBody } from "@automovie/interface";
-import { AutoMovieKinematicsReach, AutoMovieKinematicsRigAsking } from "@automovie/kinematics";
+import { AutoMovieGeometrySurfaceGapOperations } from "@automovie/geometry";
+import type { IAutoMovieGarmentCut, IAutoMovieGarmentDeclaration, IAutoMovieResolvedRig, IAutoMovieRigLink, IAutoMovieRigSolid, IAutoMovieRigidTransform, IAutoMovieStagingBody } from "@automovie/interface";
+import { AutoMovieKinematicsReach, AutoMovieKinematicsTreeSweep } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
 import { AutoMovieMotionAnimal } from "../../../templates/locomotion/walking/AutoMovieMotionAnimal";
+import { LEVEL } from "../../statement/LEVEL";
 import { ORIGIN } from "../../statement/ORIGIN";
 import { onPart } from "../../statement/onPart";
 import { GROUND } from "../staging/GROUND";
@@ -154,13 +156,81 @@ describe("What a limb is asked for lies inside its rig", (): void => {
 
   test.each(performers)("at rest the parts of %s keep the distances that its rig states", (performer): void => {
     const { rig } = readPerformer(performer);
-    const within = rig.coordinates.map(({ rest }, coordinate) => ({ coordinate, range: { least: rest, most: rest } }));
-    const answers = AutoMovieKinematicsRigAsking.ask({ rig, within, most: 1 }).value;
-    const near = answers.flatMap(({ relation, worst }) => {
-      const stated = rig.rig.relations?.find(({ id }) => id === relation);
-      return worst !== null && stated?.type === "apart" && worst.distance < stated.gap - 0.001
-        ? [`${worst.a} and ${worst.b}: ${worst.distance} m of ${stated.gap}`] : [];
+    const swept = AutoMovieKinematicsTreeSweep.sweep({
+      rig,
+      pose: {
+        body: 0,
+        root: { position: ORIGIN, rotation: LEVEL },
+        values: Float64Array.from(rig.coordinates, ({ rest }) => rest),
+        velocity: null,
+        rates: null,
+      },
+      want: {},
     });
+    assert.ok(swept.success);
+    const { frames } = swept.value;
+    const frameOf = (link: number): IAutoMovieRigidTransform => ({
+      position: { x: frames[7 * link]!, y: frames[7 * link + 1]!, z: frames[7 * link + 2]! },
+      rotation: { x: frames[7 * link + 3]!, y: frames[7 * link + 4]!, z: frames[7 * link + 5]!, w: frames[7 * link + 6]! },
+    });
+    const links: ReadonlyMap<string, IAutoMovieRigLink> = new Map(rig.rig.links.map((link) => [link.id, link]));
+    const pieces: Map<string, { readonly name: string; readonly link: number; readonly solids: readonly IAutoMovieRigSolid[]; readonly drawn: number }> = new Map();
+    for (const [link, { id }] of rig.links.entries()) {
+      const { solids, drawn = 0 } = links.get(id)!;
+      pieces.set(id, { name: id, link, solids, drawn });
+    }
+    for (const { link, solids, drawn } of [...pieces.values()])
+      for (const solid of solids)
+        pieces.set(solid.id, { name: solid.id, link, solids: [solid], drawn });
+    const prepared = new Map<IAutoMovieRigSolid, AutoMovieGeometrySurfaceGapOperations.ISurfaceGapBody | null>();
+    const bodyOf = (solid: IAutoMovieRigSolid) => {
+      let body = prepared.get(solid);
+      if (body === undefined) {
+        body = AutoMovieGeometrySurfaceGapOperations.prepareSurfaceGap(solid).value;
+        prepared.set(solid, body);
+      }
+      return body;
+    };
+    const gap = AutoMovieGeometrySurfaceGapOperations.createSurfaceGap();
+    const near: string[] = [];
+    for (const stated of rig.rig.relations ?? []) {
+      if (stated.type !== "apart") continue;
+      for (const nameA of stated.a) {
+        const pieceA = pieces.get(nameA);
+        if (pieceA === undefined) continue;
+        for (const nameB of stated.b) {
+          const pieceB = pieces.get(nameB);
+          if (pieceB === undefined) continue;
+          const drawn = pieceA.drawn + pieceB.drawn;
+          let worst = Infinity;
+          for (const solidA of pieceA.solids) {
+            const bodyA = bodyOf(solidA);
+            if (bodyA === null) continue;
+            for (const solidB of pieceB.solids) {
+              const bodyB = bodyOf(solidB);
+              if (bodyB === null) continue;
+              const work = AutoMovieGeometrySurfaceGapOperations.createSurfaceGapWorkspace([bodyA, bodyB]);
+              if (
+                !AutoMovieGeometrySurfaceGapOperations.readSurfaceGap(
+                  bodyA,
+                  frameOf(pieceA.link),
+                  bodyB,
+                  frameOf(pieceB.link),
+                  stated.gap + drawn,
+                  work,
+                  gap,
+                )
+              )
+                continue;
+              const distance = gap.distance - drawn;
+              if (distance < worst) worst = distance;
+            }
+          }
+          if (worst < stated.gap - 0.001)
+            near.push(`${pieceA.name} and ${pieceB.name}: ${worst} m of ${stated.gap}`);
+        }
+      }
+    }
     assert.deepEqual(near, []);
   });
 

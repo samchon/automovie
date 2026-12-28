@@ -4,18 +4,19 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryMapPose,
   IAutoMovieRecoveryResectionDesign,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import type { AutoMovieRecoveryPhotoCalibration as Calibration } from "../../photo/AutoMovieRecoveryPhotoCalibration";
 import { transformRecoveryMapPoint } from "../camera-calibration/transformRecoveryMapPoint";
 import { createRecoveryPixelRay } from "../camera-pose-estimation/createRecoveryPixelRay";
 import { solveRecoveryPointPose } from "../camera-pose-estimation/solveRecoveryPointPose";
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import type { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
@@ -138,7 +139,7 @@ export function locatePhotoCamera(
     looseness = null;
   }
   const weighed: boolean = looseness !== null || stated.length > 0;
-  if (weighed && !(common !== null && common > 0))
+  if (weighed && (common === null || common === 0))
     for (const [i, { uncertaintyPx }] of anchors.entries())
       if (uncertaintyPx === undefined)
         tell(`$input.anchors[${i}].uncertaintyPx`,
@@ -236,7 +237,7 @@ export function locatePhotoCamera(
     for (const { pose, designRatio } of starts) {
       const fit: IRecoveryPhotoPoseFit = refineRecoveryPhotoPose(pose, problem);
       const known: boolean = found.some((other: ICandidate): boolean =>
-        recoveryNorm(other.fit.pose.rotation.map((
+        AutoMovieGeometryMath.norm(other.fit.pose.rotation.map((
           value: number,
           i: number,
         ): number => value - fit.pose.rotation[i]!)) <= SAME_POSE);
@@ -368,10 +369,10 @@ function measureSpread(
       value: number,
       k: number,
     ): number => value - first[k]!))
-    .filter((offset: number[]): boolean => recoveryNorm(offset) > 0);
+    .filter((offset: number[]): boolean => AutoMovieGeometryMath.norm(offset) > 0);
   const axis: number[] = direct(
     offsets.reduce(
-      (a: number[], b: number[]): number[] => (recoveryNorm(b) > recoveryNorm(a)
+      (a: number[], b: number[]): number[] => (AutoMovieGeometryMath.norm(b) > AutoMovieGeometryMath.norm(a)
         ? b
         : a),
     ),
@@ -387,7 +388,7 @@ function measureSpread(
 }
 
 function direct(vector: readonly number[]): number[] {
-  const length: number = recoveryNorm(vector);
+  const length: number = AutoMovieGeometryMath.norm(vector);
   return vector.map((value: number): number => value / length);
 }
 

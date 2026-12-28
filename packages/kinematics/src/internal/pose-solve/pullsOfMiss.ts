@@ -22,36 +22,56 @@ export function pullsOfMiss(
   rank: number,
 ): ReadonlyMap<IPoseRow, number> {
   const pulls: Map<IPoseRow, number> = new Map();
-  const force: Float64Array = new Float64Array(freedoms.length);
-  for (const [index, row] of rows[rank]!.entries()) {
-    const pull: number = row.weight * missed[rank + 1]![index]!;
+  const count: number = freedoms.length;
+  const force: Float64Array = new Float64Array(count);
+  const ownRows: readonly IPoseRow[] = rows[rank]!;
+  const ownMissed: Float64Array = missed[rank + 1]!;
+  for (let index: number = 0; index < ownRows.length; ++index) {
+    const row: IPoseRow = ownRows[index]!;
+    const pull: number = row.weight * ownMissed[index]!;
     if (pull === 0) continue;
     pulls.set(row, pull);
-    for (let unknown: number = 0; unknown < force.length; ++unknown)
-      force[unknown] = force[unknown]! + pull * row.change[unknown]!;
+    const { change } = row;
+    for (let unknown: number = 0; unknown < count; ++unknown)
+      force[unknown] = force[unknown]! + pull * change[unknown]!;
   }
-  const free: Uint8Array = new Uint8Array(freedoms.length).fill(1);
-  for (const unknown of active[0]!)
+  if (pulls.size === 0 || rank === 0) return pulls;
+  const holding: IPoseRow[] = [];
+  const changes: Float64Array[] = [];
+  for (let stronger: number = 0; stronger < rank; ++stronger) {
+    const own: readonly IPoseRow[] = rows[stronger]!;
+    const indices: Int32Array = active[stronger + 1]!;
+    for (let i: number = 0; i < indices.length; ++i) {
+      const row: IPoseRow | undefined = own[indices[i]!];
+      if (row !== undefined) {
+        holding.push(row);
+        changes.push(row.change);
+      }
+    }
+  }
+  if (holding.length === 0) return pulls;
+  const free: Uint8Array = new Uint8Array(count).fill(1);
+  const activeBox: Int32Array = active[0]!;
+  for (let i: number = 0; i < activeBox.length; ++i) {
+    const unknown: number = activeBox[i]!;
     if (
-      unknown < free.length &&
-      (step[unknown]! < 0 ? box.least[unknown]! > -freedoms[unknown]!.step : box.most[unknown]! < freedoms[unknown]!.step)
+      unknown < count &&
+      (step[unknown]! < 0
+        ? box.least[unknown]! > -freedoms[unknown]!.step
+        : box.most[unknown]! < freedoms[unknown]!.step)
     )
       free[unknown] = 0;
-  const holding: readonly IPoseRow[] = rows.slice(0, rank).flatMap(
-    (own, stronger) =>
-      Array.from(active[stronger + 1]!).flatMap((index) => own[index] ?? []),
-  );
-  const loads: Float64Array = prepareBalance(holding.map(({ change }) => change), weights, free).load(
-    Float64Array.from(holding, ({ change }): number =>
-      change.reduce(
-        (sum: number, slope: number, unknown: number): number => (free[unknown] === 0
-          ? sum
-          : sum + (slope * force[unknown]!) / weights[unknown]!),
-        0,
-      ),
-    ),
-  );
-  for (const [index, row] of holding.entries())
-    if (loads[index] !== 0) pulls.set(row, -loads[index]!);
+  }
+  const rhs: Float64Array = new Float64Array(holding.length);
+  for (let index: number = 0; index < holding.length; ++index) {
+    const change: Float64Array = changes[index]!;
+    let sum: number = 0;
+    for (let unknown: number = 0; unknown < count; ++unknown)
+      if (free[unknown] !== 0) sum += (change[unknown]! * force[unknown]!) / weights[unknown]!;
+    rhs[index] = sum;
+  }
+  const loads: Float64Array = prepareBalance(changes, weights, free).load(rhs);
+  for (let index: number = 0; index < holding.length; ++index)
+    if (loads[index] !== 0) pulls.set(holding[index]!, -loads[index]!);
   return pulls;
 }

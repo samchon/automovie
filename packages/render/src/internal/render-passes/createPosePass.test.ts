@@ -7,7 +7,7 @@ import type {
 import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import type { IAutoMovieRenderLandmarkSupply } from "../../scene/viewer/IAutoMovieRenderLandmarkSupply";
 import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
@@ -475,5 +475,39 @@ describe("createPosePass", (): void => {
       /needs a size above 0 of the line at "poll" to "ear", not 0/u,
     );
     assert.throws(make({ height: 0 }), /needs a picture height above 0, not 0/u);
+  });
+
+  test("packs skeleton bone segments into one LineSegments draw call and skips unused crowd boundingSphere", (): void => {
+    const root: THREE.Bone = new THREE.Bone();
+    let parent: THREE.Bone = root;
+    for (let i: number = 0; i < 10; ++i) {
+      const child: THREE.Bone = new THREE.Bone();
+      child.position.set(0, 0.2, 0);
+      parent.add(child);
+      parent = child;
+    }
+    const scene: THREE.Scene = new THREE.Scene();
+    scene.add(root);
+    scene.updateMatrixWorld(true);
+
+    const sphereSpy = vi.spyOn(THREE.BufferGeometry.prototype, "computeBoundingSphere");
+    try {
+      const handle: IAutoMovieRenderModeHandle = POSE_PASS.apply(scene, { keypoints: "bone-segments" });
+      try {
+        const overlay: THREE.Object3D | undefined = scene.getObjectByName(POSE_OVERLAY_NAME);
+        assert.ok(overlay !== undefined);
+        assert.equal(overlay.children.length, 1);
+        const lines = overlay.children[0];
+        assert.ok(lines instanceof THREE.LineSegments);
+        assert.equal(lines.geometry.drawRange.count, 20);
+        const pos = lines.geometry.getAttribute("position") as THREE.BufferAttribute;
+        assert.deepEqual(pos.updateRanges, [{ start: 0, count: 60 }]);
+        assert.equal(sphereSpy.mock.calls.length, 0);
+      } finally {
+        handle.restore();
+      }
+    } finally {
+      sphereSpy.mockRestore();
+    }
   });
 });

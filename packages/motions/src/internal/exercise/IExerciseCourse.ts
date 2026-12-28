@@ -78,7 +78,7 @@ export namespace IExerciseCourse {
     readonly part: string;
 
     /** Position of the way in, or `begin`, at which it first does, and from which it sets out. */
-    readonly since: string;
+    readonly since: AutoMovieMotionPassage.ICourse.IMoment;
     readonly sets: string | null;
 
     /** Its contact over a time. It lies where it came down at `lay`, or where it lay first when that is absent. */
@@ -120,7 +120,7 @@ export namespace IExerciseCourse {
     /** The joints of its arm, which the place leaves unread. */
     readonly arm?: IArm;
 
-    /** Its fingers, which stay so until another position changes them. */
+    /** Its fingers. Absent, this position says nothing of them. */
     readonly fingers?: IFingers;
   }
 }

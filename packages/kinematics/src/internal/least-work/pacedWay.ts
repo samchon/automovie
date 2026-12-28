@@ -47,5 +47,5 @@ export function pacedWay(
       ? easedWay(track.kind, keys, pace, start, findings)
       : timedWay(track, { name, keys }, pace, start, findings);
   return paced ?? keyedWay(track.kind, keys, start, curves,
-    curves && JSON.stringify([track.name, name, track.kind]));
+    curves && `${track.name ?? ""}\0${name}\0${track.kind}`);
 }

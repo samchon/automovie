@@ -26,7 +26,7 @@ const LID: IDetailForm.Meridian = [...BOWL].reverse().map(
 
 /** Two vanes and more are cut alike: high behind, low where they leave the shaft. */
 const FEATHER: IDetailForm.Row = [
-  /^vane$/,
+  /^vane\d*$/,
   slabForm(
     "x",
     [

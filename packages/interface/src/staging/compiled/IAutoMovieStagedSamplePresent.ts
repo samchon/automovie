@@ -1,3 +1,5 @@
+import type { IAutoMovieStagedLooseMemory } from "./IAutoMovieStagedLooseMemory";
+
 /** The state of a body that exists. */
 export interface IAutoMovieStagedSamplePresent {
   /** The variant. */
@@ -45,12 +47,12 @@ export interface IAutoMovieStagedSamplePresent {
   readonly rest?: readonly (Float64Array | null)[];
 
   /**
-   * What the simulation of each loose part keeps beside places, speeds and rest shape, such as
-   * its turn about itself and the holds that let go. `null` for a part without any. Only the simulation knows what the numbers mean, and whoever goes on from
-   * this sample hands them back unchanged. Absent, nothing was kept, and a run that begins
-   * here starts from the rest shape and the holds of the rig.
+   * Opaque simulation resume handles kept for each loose part beside places, speeds
+   * and rest shape. `null` for a part without any. Callers that continue from this
+   * sample hand each handle back unchanged. Absent, nothing was kept, and a run that
+   * begins here starts from the rest shape and the holds of the rig.
    */
-  readonly memory?: readonly (Float64Array | null)[];
+  readonly memory?: readonly (IAutoMovieStagedLooseMemory | null)[];
 
   /**
    * Numbers of the links that have come off for good. Such a link stands in the world by its

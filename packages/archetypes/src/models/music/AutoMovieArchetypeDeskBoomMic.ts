@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { BOOM_MIC_BUILD } from "../../internal/desk-boom-mic/BOOM_MIC_BUILD";
@@ -12,6 +13,7 @@ import { BOOM_MIC_DRESS } from "../../internal/desk-boom-mic/BOOM_MIC_DRESS";
 import { BOOM_MIC_UNITS } from "../../internal/desk-boom-mic/BOOM_MIC_UNITS";
 import { createDeskBoomMicArchetype } from "../../internal/desk-boom-mic/createDeskBoomMicArchetype";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareDeskBoomMicPart } from "../../internal/stand-forms/declareDeskBoomMicPart";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Declares a desk-clamped spring boom microphone with a pop filter. */
@@ -35,6 +37,30 @@ export namespace AutoMovieArchetypeDeskBoomMic {
       BOOM_MIC_DRESS,
       () => BOOM_MIC_DRAWINGS,
     );
+  }
+
+  /**
+   * A boom arm as a composable part, at the sizes of {@link REFERENCE} where the author states
+   * no other.
+   *
+   * Its port `base` lies on the desk's back edge as the origin of {@link create} does, and its
+   * places have the names of {@link Affordance}. The reference mass holds for the reference
+   * sizes, and any other arm weighs by its matter unless `kg` states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareDeskBoomMicPart(params, REFERENCE);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from {@link REFERENCE} and {@link BUILD}. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** Mass of the whole arm, kilograms. */
+    readonly kg?: number;
   }
 
   /**

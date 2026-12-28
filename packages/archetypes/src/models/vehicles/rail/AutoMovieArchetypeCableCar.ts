@@ -2,6 +2,8 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { CABLE_CAR_BUILD } from "../../../internal/cable-car/CABLE_CAR_BUILD";
@@ -10,6 +12,7 @@ import { CABLE_CAR_REFERENCE } from "../../../internal/cable-car/CABLE_CAR_REFER
 import { CABLE_CAR_UNITS } from "../../../internal/cable-car/CABLE_CAR_UNITS";
 import { createCableCarArchetype } from "../../../internal/cable-car/createCableCarArchetype";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareCableCarPart } from "../../../internal/part-templates/rail/declareCableCarPart";
 import { CABLE_CAR_DRESS } from "../../../internal/vehicle-detail/CABLE_CAR_DRESS";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
@@ -151,4 +154,26 @@ export namespace AutoMovieArchetypeCableCar {
   /** One layout to pass to {@link create}; its sizes are estimates. */
   export const REFERENCE: Readonly<Record<Dimension, number>> =
     CABLE_CAR_REFERENCE;
+
+  /** Sizes that differ from {@link REFERENCE}, each a number or a relation of drawn sizes. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** What the car is made to, over {@link BUILD}, of which a part reads `swing` and `grip`. */
+    readonly build?: Partial<IBuild>;
+
+    /** High-detail forms in the frames of the solids, by `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * The same gondola as a part, whose port `base` is the cable's centre in the grip.
+   *
+   * It has the places and controls of {@link Affordance}, and the ports `frontDoorMark` and
+   * `rearDoorMark` in the middle of the edge at which the leaves of its door meet.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareCableCarPart(params);
+  }
 }

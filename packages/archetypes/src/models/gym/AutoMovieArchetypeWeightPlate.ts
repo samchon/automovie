@@ -2,14 +2,18 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareWeightPlatePart } from "../../internal/gym-parts/declareWeightPlatePart";
 import { STRENGTH_DRESSES } from "../../internal/strength-equipment/STRENGTH_DRESSES";
 import { WEIGHT_PLATE_COLOR } from "../../internal/strength-equipment/WEIGHT_PLATE_COLOR";
 import { WEIGHT_PLATE_UNITS } from "../../internal/strength-equipment/WEIGHT_PLATE_UNITS";
 import { createWeightPlate } from "../../internal/strength-equipment/createWeightPlate";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeSleeve } from "./AutoMovieArchetypeSleeve";
 
 /** A loose weight plate, for a bar's sleeve or for the hands. */
 export namespace AutoMovieArchetypeWeightPlate {
@@ -136,4 +140,39 @@ export namespace AutoMovieArchetypeWeightPlate {
     material: "rubber",
     color: "#b3262e",
   } as const;
+
+  /** A plate that is one part, metres, degrees and kilograms. */
+  export interface IPartParams extends AutoMovieArchetypeSleeve.IFitting {
+    /** Across the rim. */
+    readonly diameter?: PartMeasure;
+
+    /** Between the two faces. */
+    readonly thickness?: PartMeasure;
+
+    /** Across the hole. */
+    readonly bore?: PartMeasure;
+
+    /** Across the sleeve that it goes on, which the next plate meets too; 50 mm when absent. */
+    readonly sleeveDiameter?: PartMeasure;
+    readonly massKg?: PartMeasure;
+    readonly material?: string;
+
+    /** `#rrggbb`; {@link COLOR} when absent. */
+    readonly color?: string;
+
+    /** Two openings for the fingers; none when absent. */
+    readonly openings?: Readonly<Record<keyof IOpenings, PartMeasure>>;
+  }
+
+  /**
+   * Declare a plate as one part that stands on its rim at `base`, its axis along `Z`.
+   *
+   * The sites are those of the plate that {@link create} makes. A plate on a sleeve is
+   * installed by its port `bore`, and leaves `next` for the one after it.
+   *
+   * @param params The sizes and the weight; those of {@link REFERENCE} when absent.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareWeightPlatePart(params);
+  }
 }

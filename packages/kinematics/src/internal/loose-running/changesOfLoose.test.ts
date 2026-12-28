@@ -171,4 +171,37 @@ describe("Changes of a loose part", (): void => {
     assert.deepEqual(changes.map((one) => [one.type, one.statement]), [["shape", 5], ["shape", 7]]);
     assert.deepEqual(findings.map(({ kind, segments }) => [kind, segments]), [["conflict", ["statements", 6, "during"]]]);
   });
+
+  test("C105: changesOfLoose skips unasked bodies before inspecting their rig loose parts", (): void => {
+    const timed = timeStaging({
+      ...TRIAL_SETTING, id: "unasked-cuts", end: atMoment("4"),
+      bodies: [placeBody("loom", LOOM, {}, true), placeBody("knife", BLADE)],
+      statements: [
+        ...[0, 1, 2, 3, 4].map((second) => momentAt(`${second}`, second)),
+        cut({ type: "line", places: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }] }),
+      ],
+    });
+    let looseReads: number = 0;
+    const instrumented = {
+      ...timed,
+      staging: {
+        ...timed.staging,
+        bodies: timed.staging.bodies.map((body, idx) => idx !== 0 ? body : {
+          ...body,
+          rig: {
+            ...body.rig,
+            rig: new Proxy(body.rig.rig, {
+              get(target, prop, receiver) {
+                if (prop === "loose") ++looseReads;
+                return Reflect.get(target, prop, receiver);
+              },
+            }),
+          },
+        }),
+      },
+    };
+    const result = changesOfLoose(instrumented, [], [{ body: 1, loose: [0] }]);
+    assert.deepEqual(result, { changes: [], findings: [] });
+    assert.equal(looseReads, 0);
+  });
 });

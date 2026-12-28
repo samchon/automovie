@@ -35,7 +35,8 @@ export function joinFreeRates(
         !statement.follows && statement.ramp === 0;
     })) continue;
     const { speed, acceleration } = statedRates(rig, index);
-    if (!acceleration || !Number.isFinite(acceleration)) continue;
+    // Without a limit no time is too short, so nothing tells how long the bridge has to be.
+    if (!acceleration || acceleration === Infinity) continue;
     const tolerance = staging.staging.tolerance;
     const room = (axis.unit === "deg" ? tolerance.angle : tolerance.distance) * (1 - ADDITION_SHARE);
     const { times, coefficients } = curve;

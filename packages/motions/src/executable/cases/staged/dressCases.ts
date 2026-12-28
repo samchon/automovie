@@ -27,6 +27,7 @@ import { handAt } from "./handAt";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { outAt } from "./outAt";
+import { partModel } from "./partModel";
 import { propAct } from "./propAct";
 import { workBench } from "./workBench";
 import { wornOn } from "./wornOn";
@@ -48,7 +49,7 @@ function brimmed(): IAutoMovieMotionJoin {
 }
 
 function felt() {
-  return AutoMovieArchetypeHat.create({ location: here(), id: "hat", style: "brimHat", width: 0.32, height: 0.11, depth: 0.176, thickness: 0.003, mass: 0.14 }, 1);
+  return partModel("hat", AutoMovieArchetypeHat.part({ style: "brimHat", width: 0.32, height: 0.11, depth: 0.176, thickness: 0.003, kg: 0.14 }));
 }
 
 /** An end of the left hand that touches a site of the head. */
@@ -92,7 +93,7 @@ function tipsHat(): IStagedCase {
 
 /** By the right temple from the bench to the nose, while the left index lies at the ear. */
 function glasses(): IStagedCase {
-  const thing = () => inHand.lying(AutoMovieArchetypeSpectacles.create({ location: here(), id: "glasses", ...AutoMovieArchetypeSpectacles.REFERENCE }, 1), { at: workBench.place(-0.2, 0.42) });
+  const thing = () => inHand.lying(partModel("glasses", AutoMovieArchetypeSpectacles.part()), { at: workBench.place(-0.2, 0.42) });
   return companyCase("dress-glasses", {
     seconds: 4.2, things: () => [thing()], tables: [workBench()],
     does: () => [
@@ -120,7 +121,7 @@ function presents(): IStagedCase {
 
 /** Both palms lie on the sides of the shell, lift it over the crown, lower it and press it down for half a second. */
 function helmet(): IStagedCase {
-  const thing = () => inHand.lying(AutoMovieArchetypeCyclingHelmet.create({ location: here(), id: "helmet", width: 0.21, height: 0.16, depth: 0.29, mass: 0.3, thickness: 0.025, holdShare: 0.4 }), { at: workBench.place(0, 0.42) });
+  const thing = () => inHand.lying(partModel("helmet", AutoMovieArchetypeCyclingHelmet.part({ width: 0.21, height: 0.16, depth: 0.29, kg: 0.3, thickness: 0.025, holdShare: 0.4 })), { at: workBench.place(0, 0.42) });
   // The length of both places runs up the wall to the dome.
   const palmed = (side: AutoMovieBodySide): IAutoMovieMotionJoin => gripOf({ side, on: onPart("helmet", side === "right" ? "grip" : "supportGrip"), fingers: AXES.left, before: { y: 0 }, hold: propAct.within(15) });
   return companyCase("helmet-put-on", {
@@ -138,7 +139,7 @@ function helmet(): IStagedCase {
 
 /** Held by its wire it comes over the mouth, while the left index lies at the ear. */
 function mask(): IStagedCase {
-  const thing = () => inHand.loose(AutoMovieArchetypeFaceMask.create({ location: here(), id: "mask", kind: "pleatedSurgical", ...AutoMovieArchetypeFaceMask.REFERENCE.pleatedSurgical }));
+  const thing = () => inHand.loose(partModel("mask", AutoMovieArchetypeFaceMask.part({ kind: "pleatedSurgical" })));
   const mouth = onPart("a", "mouth");
   return companyCase("dressing-face-mask", {
     seconds: 3, things: () => [thing()],
@@ -174,7 +175,7 @@ function partnerHat(): IStagedCase {
 /** Both hands lead the ribbon over the head of somebody who bows, and lay it round the neck. */
 function medal(): IStagedCase {
   const [length, breadth, middle] = [0.9, 0.21, 0.177];
-  const thing = () => inHand.loose(AutoMovieArchetypeNecklace.create({ location: here(), kind: "ribbon", id: "medal", length, breadth }, 1));
+  const thing = () => inHand.loose(partModel("medal", AutoMovieArchetypeNecklace.part({ kind: "ribbon", length, breadth })));
   // The disc looks away from who wears it, so the left side of the loop is in the right hand.
   const pinched = (side: AutoMovieBodySide): gripOf.IHand =>
     ({ side, on: onPart("medal"), at: { x: side === "right" ? breadth / 2 : -breadth / 2, y: 0, z: middle }, out: AXES[otherOf(side)], fingers: AXES.back });
@@ -202,7 +203,7 @@ function ring(): IStagedCase {
   const palm = onPart("b", "leftPalm");
   return companyCase("dress-slip-ring", {
     seconds: 4.2, persons: [{ id: "a" }, { id: "b", at: { x: 0, y: 0, z: 0.6 }, facing: 180 }],
-    things: () => [inHand.loose(AutoMovieArchetypeFingerRing.create({ location: here(), id: "ring", circumference: 0.058, wire: 0.002, mass: 0.004 }))],
+    things: () => [inHand.loose(partModel("ring", AutoMovieArchetypeFingerRing.part({ circumference: 0.058, wire: 0.002, kg: 0.004 })))],
     does: () => [
       propAct.keeps("presents", BEGIN, propAct.comes(palm, outAt({ x: 0, y: 1.05, z: 0.3 }, AXES.down, AXES.back), 0.45, propAct.within(10))),
       // The length of the place on the band runs along the finger, away from the person.
@@ -220,9 +221,9 @@ function ring(): IStagedCase {
  * The single strand of a cuff swings round by itself as it strikes the wrist.
  */
 function cuffs(): IStagedCase {
-  const thing = () => inHand.loose(AutoMovieArchetypeHandcuffs.create({
-    location: here(), id: "cuffs", model: "700C", perimeter: 0.18, chain: 0.048, strand: 0.0035, boxHeight: 0.012, boxWidth: 0.028, boxLength: 0.015, link: 0.003,
-  }), [{ of: "swing", value: 110 }, { of: "linkedSwing", value: 110 }]);
+  const thing = () => inHand.loose(partModel("cuffs", AutoMovieArchetypeHandcuffs.part({
+    model: "700C", perimeter: 0.18, chain: 0.048, strand: 0.0035, boxHeight: 0.012, boxWidth: 0.028, boxLength: 0.015, link: 0.003,
+  })), [{ of: "swing", value: 110 }, { of: "linkedSwing", value: 110 }]);
   // The arm goes through the ring along the last axis of the place in it.
   const wrist = (side: AutoMovieBodySide): IAutoMovieFrameOffset => shifted(onPart("b", `${side}Wrist`), undefined, turnedBy("y", 90));
   const behind = (side: AutoMovieBodySide) => propAct.comes(onPart("b", `${side}HandBack`), facing(shifted(onPart("b", "lowerBack"), limbs.arms({ x: 0.09 * outOf(side) }))), 1.2, propAct.nearly(60));

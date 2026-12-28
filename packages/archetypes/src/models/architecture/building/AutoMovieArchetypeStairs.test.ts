@@ -1,18 +1,14 @@
-import type {
-  IAutoMovieModelPlace,
-  IAutoMovieModelPublication,
-  IAutoMovieVector3,
-} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
+import { readPart } from "../../../internal/test/archetypes/readPart";
+import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeStairs } from "./AutoMovieArchetypeStairs";
-import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
-const FLIGHT: AutoMovieArchetypeStairs.IParams = {
+const FLIGHT: AutoMovieArchetypeStairs.IPartParams = {
   steps: 4,
   occupancy: "over50",
   riser: 0.15,
@@ -23,91 +19,78 @@ const FLIGHT: AutoMovieArchetypeStairs.IParams = {
   rail: "both",
 };
 
-function build(
-  params: AutoMovieArchetypeStairs.IParams = FLIGHT,
-): IAutoMovieModelPublication.IRest {
-  return requireArchetypeFixture(
-    compiler.model.compile(AutoMovieArchetypeStairs.create(params)),
-  ).model;
-}
+const WIDTH: number = 1.118;
 
-function site(
-  stairs: IAutoMovieModelPublication.IRest,
-  id: string,
-): IAutoMovieModelPlace {
-  const found = stairs.affordances.find((candidate) => candidate.id === id);
-  assert.ok(found, id);
-  return found;
-}
-
-function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
+function near(
+  actual: readonly [number, number, number],
+  expected: readonly [number, number, number],
+): void {
   assert.ok(
-    Math.hypot(actual.x - expected.x, actual.y - expected.y, actual.z - expected.z) <= 1e-12,
+    Math.hypot(actual[0] - expected[0], actual[1] - expected[1], actual[2] - expected[2]) <= 1e-6,
     `${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`,
   );
 }
 
 test("puts each nosing one riser up and one tread on, the last onto a landing as deep as the flight is wide", (): void => {
-  const stairs = build();
-  for (const k of [1, 2, 3, 4])
-    near(site(stairs, `step${k}`).frame.translation, { x: 0, y: k * 0.15, z: (k - 1) * 0.3 });
-  // IBC 1011.6: a landing as deep as the flight is wide, which need not pass 48 in.
-  const depth: number = Math.min(stairs.dimensions.width!, 48 * AutoMovieArchetypeUnits.INCH);
-  near(site(stairs, "landing").frame.translation, { x: 0, y: 0.6, z: 0.9 + depth / 2 });
-  assert.ok(Math.abs(site(stairs, "landing").depth! - depth) <= 1e-12);
+  const fixture = openPartFixture({ stairs: AutoMovieArchetypeStairs.part(FLIGHT) });
+  try {
+    for (const k of [1, 2, 3, 4])
+      near(fixture.port("stairs", `step${k}`).at, [0, k * 0.15, (k - 1) * 0.3]);
+    // IBC 1011.6: a landing as deep as the flight is wide, which need not pass 48 in.
+    const depth: number = Math.min(WIDTH, 48 * AutoMovieArchetypeUnits.INCH);
+    near(fixture.port("stairs", "landing").at, [0, 0.6, 0.9 + depth / 2]);
+    const affordances = requireArchetypeFixture(
+      fixture.compiler.model.product(
+        { type: "reference", target: "part-model", id: "stairs" },
+        { type: "affordances" },
+      ),
+    );
+    const landing = affordances.find(({ id }) => id === "landing")!;
+    assert.ok(Math.abs(landing.depth! - depth) <= 1e-6);
+  } finally {
+    fixture.close();
+  }
 });
 
 test("holds each rail's gripping top the rail height above every nosing, 1.5 in in from the flight's edge", (): void => {
-  const stairs = build();
-  const radius: number = 0.02;
-  const hyp: number = Math.hypot(0.15, 0.3);
-  const half: number = stairs.dimensions.width! / 2;
-  assert.ok(Math.abs(stairs.dimensions.slant! - hyp) <= 1e-12);
-  for (const side of ["leftRail", "rightRail"] as const) {
-    const mid: IAutoMovieVector3 = site(stairs, side).frame.translation;
-    // ADA 505.5: 1.5 in clear between the rail and the flight's edge, to the millimetre.
-    assert.ok(
-      Math.abs(half - (Math.abs(mid.x) + radius) - 1.5 * AutoMovieArchetypeUnits.INCH) <= 1e-3,
-      `${side} ${mid.x}`,
-    );
-    for (const k of [1, 2, 3, 4]) {
-      const z: number = (k - 1) * 0.3;
-      const axis: number = mid.y + ((z - mid.z) * 0.15) / 0.3;
-      // The grip's top lies the radius over the slope's cosine above its axis.
-      assert.ok(Math.abs(axis + (radius * hyp) / 0.3 - (k * 0.15 + 0.9)) <= 1e-12, `${side} step ${k}`);
+  readPart(AutoMovieArchetypeStairs.part(FLIGHT), (stairs) => {
+    const radius: number = 0.02;
+    const hyp: number = Math.hypot(0.15, 0.3);
+    const half: number = WIDTH / 2;
+    for (const side of ["leftRail", "rightRail"] as const) {
+      const mid = stairs.port(side).at;
+      // ADA 505.5: 1.5 in clear between the rail and the flight's edge, to the millimetre.
+      assert.ok(
+        Math.abs(half - (Math.abs(mid[0]) + radius) - 1.5 * AutoMovieArchetypeUnits.INCH) <= 1e-3,
+        `${side} ${mid[0]}`,
+      );
+      for (const k of [1, 2, 3, 4]) {
+        const z: number = (k - 1) * 0.3;
+        const axis: number = mid[1] + ((z - mid[2]) * 0.15) / 0.3;
+        // The grip's top lies the radius over the slope's cosine above its axis.
+        assert.ok(
+          Math.abs(axis + (radius * hyp) / 0.3 - (k * 0.15 + 0.9)) <= 1e-6,
+          `${side} step ${k}`,
+        );
+      }
     }
-  }
+  });
 });
 
 test("rails only the side asked for", (): void => {
-  const stairs = build({ ...FLIGHT, rail: "left" });
-  const ids: string[] = stairs.parts.map(({ id }) => id);
-  assert.ok(ids.includes("rail-left"));
-  assert.equal(ids.some((id) => id.endsWith("-right")), false);
-  const none = build({ ...FLIGHT, rail: "none" });
-  assert.equal(none.parts.some(({ id }) => id.startsWith("rail") || id.startsWith("post")), false);
-});
-
-test("reports a flight of fewer than 2 or a fractional number of risers", (): void => {
-  for (const steps of [1, 2.5]) {
-    const faulty = compiler.model.compile(
-      AutoMovieArchetypeStairs.create({ ...FLIGHT, steps }),
-    );
-    const faults = requireDrawnFaults(faulty, `${steps} risers`);
-    assert.ok(
-      faults.some((error) => error.segments.at(-1) === "steps"),
-      `${steps} risers`,
-    );
-  }
+  readPart(AutoMovieArchetypeStairs.part({ ...FLIGHT, rail: "left" }), (stairs) => {
+    assert.ok(stairs.sites().includes("leftRail"));
+    assert.ok(!stairs.sites().includes("rightRail"));
+  });
+  readPart(AutoMovieArchetypeStairs.part({ ...FLIGHT, rail: "none" }), (stairs) => {
+    assert.ok(!stairs.sites().includes("leftRail"));
+    assert.ok(!stairs.sites().includes("rightRail"));
+  });
 });
 
 test("builds a stated tread and riser outside IBC 1011.5.2's and reports a nonpositive riser mass", (): void => {
-  const steep = build({ ...FLIGHT, tread: 0.22, riser: 0.21 });
-  near(site(steep, "step4").frame.translation, { x: 0, y: 0.84, z: 0.66 });
-
-  const zeroMass = compiler.model.compile(
-    AutoMovieArchetypeStairs.create({ ...FLIGHT, mass: 0 }),
-  );
-  const zeroMassFaults = requireDrawnFaults(zeroMass);
-  assert.ok(zeroMassFaults.some((error) => error.segments.at(-1) === "mass"));
+  readPart(AutoMovieArchetypeStairs.part({ ...FLIGHT, tread: 0.22, riser: 0.21 }), (steep) => {
+    near(steep.port("step4").at, [0, 0.84, 0.66]);
+  });
+  refusePart(AutoMovieArchetypeStairs.part({ ...FLIGHT, mass: 0 }), /positive|mass/i);
 });

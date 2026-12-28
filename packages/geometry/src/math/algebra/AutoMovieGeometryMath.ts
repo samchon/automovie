@@ -5,7 +5,7 @@ import {
   type IAutoMovieClosestSegmentPoints,
   type IAutoMovieColor,
   type IAutoMovieCreateQuadraticFactor,
-  type IAutoMovieError,
+  type IAutoMovieErrorBase,
   type IAutoMovieFitRigidMeshTransform,
   type IAutoMovieGeometryError,
   type IAutoMovieJacobianCofactor,
@@ -40,7 +40,9 @@ import {
   expBinary64 as expBinary64Implementation,
   fitsBinary64Product as fitsBinary64ProductImplementation,
   hypotBinary64 as hypotBinary64Implementation,
+  log1pBinary64 as log1pBinary64Implementation,
   logBinary64 as logBinary64Implementation,
+  normBinary64 as normBinary64Implementation,
   powBinary64 as powBinary64Implementation,
   sinBinary64 as sinBinary64Implementation,
   tanBinary64 as tanBinary64Implementation,
@@ -412,7 +414,7 @@ export namespace AutoMovieGeometryMath {
    * Narrow a threshold crossing as in {@link bracketedCrossing} with a checked
    * reading. Preserve findings in probe order and stop at the first refusal.
    */
-  export function checkedCrossing<ErrorT extends IAutoMovieError>(
+  export function checkedCrossing<ErrorT extends IAutoMovieErrorBase>(
     props: ICheckedCrossingProps<ErrorT>,
   ): IAutoMovieResult<IBracketedCrossingResult, ErrorT, null> {
     return searchBracketedCrossing(props);
@@ -937,7 +939,7 @@ export namespace AutoMovieGeometryMath {
    * A work observer receives each charge and its return value is ignored. A
    * checked charge can stop the solver before that work and return its findings.
    */
-  export function minimizeSimplexQuadratic<ErrorT extends IAutoMovieError = IAutoMovieError>(
+  export function minimizeSimplexQuadratic<ErrorT extends IAutoMovieErrorBase = IAutoMovieErrorBase>(
     width: number,
     atoms: readonly IAutoMovieSimplexAtom[],
     tolerance: number,
@@ -954,7 +956,7 @@ export namespace AutoMovieGeometryMath {
   }
 
   /** A caller's budget check before the solver performs a block of work. */
-  export interface ISimplexCharge<ErrorT extends IAutoMovieError> {
+  export interface ISimplexCharge<ErrorT extends IAutoMovieErrorBase> {
     /** Admit or refuse the upcoming work, with earlier charges still spent. */
     charge(work: number): IAutoMovieResult<null, ErrorT> | undefined;
   }
@@ -2104,6 +2106,17 @@ export namespace AutoMovieGeometryMath {
   }
 
   /**
+   * Evaluate `log(1 + x)` identically on every IEEE 754 binary64 host via Kahan's
+   * identity without calling host `Math.log1p`.
+   *
+   * @param value Real argument (`value > -1` yields finite values; `-1` yields `-Infinity`).
+   * @returns `log(1 + value)`.
+   */
+  export function log1p(value: number): number {
+    return log1pBinary64Implementation(value);
+  }
+
+  /**
    * Measure the length of two to four components identically on every IEEE 754 binary64
    * host.
    *
@@ -2116,6 +2129,17 @@ export namespace AutoMovieGeometryMath {
    */
   export function hypot(x: number, y: number, z?: number, w?: number): number {
     return hypotBinary64Implementation(x, y, z, w);
+  }
+
+  /**
+   * Compute the Euclidean norm of an arbitrary-length sequence identically on every
+   * IEEE 754 binary64 host using max-magnitude scaling and Kahan summation in O(1) space.
+   *
+   * @param values Real components in a common unit.
+   * @returns Nonnegative Euclidean norm (`0` for empty input; `Infinity` on overflow).
+   */
+  export function norm(values: ArrayLike<number>): number {
+    return normBinary64Implementation(values);
   }
 
   /**
@@ -2161,7 +2185,7 @@ export namespace AutoMovieGeometryMath {
 
   /** Threshold search with a checked reading at each probe. */
   export interface ICheckedCrossingProps<
-    ErrorT extends IAutoMovieError,
+    ErrorT extends IAutoMovieErrorBase,
   > extends Omit<IBracketedCrossingProps, "f"> {
     f(x: number): IAutoMovieResult<number, ErrorT, null>;
   }

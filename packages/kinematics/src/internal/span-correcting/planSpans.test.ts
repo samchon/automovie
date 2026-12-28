@@ -5,10 +5,11 @@ import type {
   IAutoMovieResolvedViolation,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { foldMotion } from "../least-work/foldMotion";
+import { watchHost } from "../test/watchHost";
 import type { ISpanWork } from "./ISpanWork";
 import { planSpans } from "./planSpans";
 import { uniteSpans } from "./uniteSpans";
@@ -24,18 +25,13 @@ describe("Choosing the next solves of one step", (): void => {
       const seen: number[] = [];
       // Only violation indices use this range. Rebuilding a set from its
       // predecessors visits every earlier index once per later span.
-      const visits: number[] = [];
-      const add = vi.spyOn(Set.prototype, "add");
-      try {
+      const { calls } = watchHost(Set.prototype, "add", () =>
         planSpans([known], spans, checked, true, IDS, [], [], undefined, (_statement, _gap, worst) => {
           seen.push(worst);
           return [];
-        });
-        for (const [index] of add.mock.calls)
-          if (typeof index === "number" && index >= count && index < 2 * count) visits.push(index);
-      } finally {
-        add.mockRestore();
-      }
+        }));
+      const visits = calls.map(([index]) => index).filter((index) =>
+        typeof index === "number" && index >= count && index < 2 * count);
       assert.deepEqual(visits, indices.flatMap((index) => [index, index]));
       assert.deepEqual(seen, indices.map((index) => checked.violations[index]!.worst));
       assert.deepEqual(known.between, []);
@@ -96,6 +92,74 @@ describe("Choosing the next solves of one step", (): void => {
         assert.equal(value[0], axis === 2 ? 0.75 : 1.75);
       }
     }
+  });
+
+  test("seconds of two spans that name one instant are one solve, and a second that is already solved is not asked beside itself", (): void => {
+    // 0.1 * 3.5 rounds to one step below 0.35.
+    const below: number = 0.35 - Number.EPSILON / 4;
+    const at = (...seconds: readonly number[]): IAutoMovieResolvedSpan => ({ ...spanAt(0, 1, 0), seconds: Float64Array.from(seconds) });
+    const secondsOf = (...spans: readonly IAutoMovieResolvedSpan[]): readonly number[] => [...uniteSpans(spans)[0]!.seconds];
+    assert.deepEqual(secondsOf(at(0, 0.35, 1), at(below, 1)), [0, 0.35, 1]);
+    assert.deepEqual(secondsOf(at(0, 0.35, 1), at(0.349, 1)), [0, 0.349, 0.35, 1]);
+
+    const known: ISpanWork = solvedOf(at(0, 0.35, 1));
+    const plan = (...seconds: readonly number[]) => planSpans([known], [at(...seconds)], checkedAt(0.35), true, IDS);
+    assert.equal(plan(0, below, 1).works, null);
+    assert.deepEqual([...plan(0, 0.349, 1).works![0]!.span.seconds], [0, 0.349, 0.35, 1]);
+  });
+
+  test("a newly required boundary drops generated interior seconds within time tolerance while keeping declared discontinuities distinct", (): void => {
+    const baseSpan: IAutoMovieResolvedSpan = spanAt(0, 1);
+    const known: ISpanWork = {
+      ...solvedOf(baseSpan),
+      between: [0.25, 0.502],
+      knots: [0, 0.25, 0.502, 1].map((second) => ({ second, pose: { bodies: [] }, asked: [], parts: [] })),
+    };
+    const found: IAutoMovieResolvedSpan = {
+      ...spanAt(0, 1, 0),
+      seconds: Float64Array.of(0.5, 0.501),
+    };
+    const targets = [
+      { second: 0.5, statements: [0] },
+      { second: 0.501, statements: [0] },
+    ];
+    const pruned = planSpans(
+      [known],
+      [found],
+      checkedAt(0.5),
+      true,
+      IDS,
+      [],
+      targets,
+      { distance: 0.001, angle: 1, time: 0.01 },
+    );
+    assert.ok(pruned.works);
+    assert.deepEqual([...pruned.works[0]!.span.seconds], [0, 0.5, 0.501, 1]);
+    assert.deepEqual(pruned.works[0]!.between, [0.25]);
+    // Positive control: under a finer time tolerance the generated second stays.
+    const kept = planSpans(
+      [known],
+      [found],
+      checkedAt(0.5),
+      true,
+      IDS,
+      [],
+      targets,
+      { distance: 0.001, angle: 1, time: 0.0001 },
+    );
+    assert.ok(kept.works);
+    assert.deepEqual([...kept.works[0]!.span.seconds], [0, 0.5, 0.501, 1]);
+    assert.deepEqual(kept.works[0]!.between, [0.25, 0.502]);
+  });
+
+  test("each known span is divided by the least time that its own freedoms tell apart", (): void => {
+    const known: ISpanWork = solvedOf(spanAt(0, 1));
+    const plan = (apart: number) => planSpans([known], [spanAt(0, 1, 0)], checkedAt(0.1), true, IDS, [], [], undefined, undefined, undefined,
+      (span) => (span === known.span ? apart : assert.fail("another span")));
+    assert.deepEqual(plan(0).works![0]!.between, [0.25]);
+    assert.deepEqual(plan(0.4).works![0]!.between, [0.4]);
+    const none = plan(0.6);
+    assert.deepEqual([none.works, none.ended.length], [null, 1]);
   });
 
   test("independent spans need only one reading of each list of unknowns", (): void => {

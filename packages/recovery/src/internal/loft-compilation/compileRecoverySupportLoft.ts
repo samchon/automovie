@@ -5,15 +5,16 @@ import {
 import type {
   IAutoMovieConvexSupportLoft,
   IAutoMoviePhysicalYInterval,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryResult,
   IAutoMovieRecoverySupportLoft,
   IAutoMovieRecoverySupportLoftBudget,
   IAutoMovieRecoverySupportRealization,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { recoveredModel } from "../artifact-reconstruction/recoveredModel";
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import type { IRecoveryCaptureName } from "../operation-results/IRecoveryCaptureName";
 import { completeRecovery } from "../operation-results/completeRecovery";
 import { interruptedRecovery } from "../operation-results/interruptedRecovery";
@@ -63,7 +64,7 @@ export function compileRecoverySupportLoft(
         "invalid-support-recipe: support spans, independent scales and a plane budget required",
       );
     if (
-      recipe.loft.planes.some(({ normal }): boolean => recoveryNorm(normal) === 0)
+      recipe.loft.planes.some(({ normal }): boolean => AutoMovieGeometryMath.norm(normal) === 0)
     )
       throw new Error("invalid-support-recipe: a plane without a normal has no direction");
     const named: IRecoveryCaptureName = nameRecoveryCapture(

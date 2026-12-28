@@ -24,7 +24,7 @@ import { turnOutline } from "./turnOutline";
 
 const PRODUCER = "AutoMovieKinematicsContactPlacing.place";
 
-/** Share of the longest missing reach to which the missing one is told. */
+/** Share of the longest missing reach by which the chain is taken longer than what it misses, so that rounding keeps the place. */
 const TOLD = 1e-9;
 
 const ORIGIN: IPlanePoint = { x: 0, z: 0 };
@@ -189,10 +189,8 @@ export function choosePlace(
   const missing: number = leastMissing({
     spots,
     most: reach.most,
-    told: TOLD * longest,
     by,
-    nearest: (to, on) => find("origin", [...allowed, ...on], [], to),
-    serves: (grown) => find("origin", reached(grown)) !== null,
+    nearest: (to, within) => find("origin", [...allowed, ...within], [], to),
   });
   tell({
     kind: "missed",

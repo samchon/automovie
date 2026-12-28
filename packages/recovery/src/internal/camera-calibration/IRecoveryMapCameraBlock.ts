@@ -1,4 +1,4 @@
-import type { AutoMovieRecoveryMapCameraFreedom } from "@automovie/interface";
+import type { AutoMovieRecoveryMapCameraFreedom } from "../contracts";
 
 /** Place of one camera among the unknowns of a map. */
 export interface IRecoveryMapCameraBlock {

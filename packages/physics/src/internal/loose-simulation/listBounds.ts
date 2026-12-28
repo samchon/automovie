@@ -67,7 +67,8 @@ export function listBounds(
       value,
       values[other],
     );
-    if (!(share > 1)) continue;
+    const beyond: boolean = share > 1;
+    if (!beyond) continue;
     const lines: readonly (readonly ILooseRelation.ISlope[])[] = slopes.map(
       ({ x, y }) => [
         { coordinate, slope: (x * angle) / share },

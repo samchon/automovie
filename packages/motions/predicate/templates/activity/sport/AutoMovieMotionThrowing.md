@@ -10,11 +10,13 @@
 
 The turning point, times, guides, returns and way are the author's.
 
+`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionThrowing.test.ts` plays `throwObject` with `leaves` of type `place` and `speed`, `opens: null` and stated `opens`, guides, `goes` course beats, and returns through the SDK.
+`AutoMovieMotionThrowing.test.ts` plays `throwObject` with `leaves` of type `place` and `speed`, `opens: null` and stated `opens`, guides, `goes` course beats, and returns through the SDK. `AutoMovieMotionFlying.manner.test.ts` plays `throwObject` under a manner with two seeds, two skill table values, outside-id preservation, and arrival/return checks.
 
 - satisfied: true
 
@@ -30,10 +32,12 @@ The turning point, times, guides, returns and way are the author's.
 
 Holds, times, give and stance are inputs, and where the thing flies is left to what sent it.
 
+`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionThrowing.test.ts` plays `catchObject` with `goes: null` and a `goes` course, `lasts: null` and finite `lasts`, `closes: null` and closing members, `gives` and `gives: null`, and stated stance through the SDK.
+`AutoMovieMotionThrowing.test.ts` plays `catchObject` with `goes: null` and a `goes` course, `lasts: null` and finite `lasts`, `closes: null` and closing members, `gives` and `gives: null`, and stated stance through the SDK. `AutoMovieMotionFlying.manner.test.ts` plays `catchObject` under a manner with two seeds, two skill table values, outside-id preservation, and contact/hold checks.
 
 - satisfied: true

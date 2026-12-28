@@ -22,11 +22,12 @@ import { comesTo } from "./comesTo";
 import { companyCase } from "./companyCase";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
+import { partModel } from "./partModel";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { withJoints } from "./withJoints";
 
-const { REFERENCE, create } = AutoMovieArchetypeAccessHardware;
+const { REFERENCE, part } = AutoMovieArchetypeAccessHardware;
 
 /**
  * A door that is unlocked by a key, a card and a code, knocked on and rung at.
@@ -111,7 +112,7 @@ function knock(): IStagedCase {
 function ring(): IStagedCase {
   const { travel } = REFERENCE.doorbell;
   return companyCase("access-doorbell", {
-    seconds: 2.8, things: () => [placeModel({ declaration: create({ location: here(), id: "bell", kind: "doorbell", ...REFERENCE.doorbell }), at: { x: -0.15, y: 1.2, z: 0.5 }, facing: 180, fixed: true })],
+    seconds: 2.8, things: () => [placeModel({ declaration: partModel("bell", part({ kind: "doorbell" })), at: { x: -0.15, y: 1.2, z: 0.5 }, facing: 180, fixed: true })],
     does: () => [
       points(),
       propAct.drives({
@@ -126,20 +127,20 @@ function ring(): IStagedCase {
 /** A shut door whose outside and lock look at the person. */
 function door(values: NonNullable<Parameters<typeof companyCase>[1]["persons"]>[number]["values"] = []): IPlacedModel {
   return withJoints(placeModel({
-    declaration: AutoMovieArchetypeDoor.create({
-      location: here(), kind: "hinged", hinge: "right", id: "door", hardware: "lever",
+    declaration: partModel("door", AutoMovieArchetypeDoor.part({
+      kind: "hinged", hinge: "right", hardware: "lever",
       deadbolt: { rise: 0.08, cylinderDiameter: 0.022, cylinderProjection: 0.008, thumbturnLength: 0.045, turn: 90 },
-    }, 31), at: { x: -0.55, y: 0, z: 0.55 }, facing: 180, fixed: true,
+    })), at: { x: -0.55, y: 0, z: 0.55 }, facing: 180, fixed: true,
   }), values);
 }
 
 /** A reader with its keys, on the wall before the right shoulder. */
 function pad(): IPlacedModel {
-  return placeModel({ declaration: create({ location: here(), id: "pad", kind: "accessKeypad", ...REFERENCE.accessKeypad }), at: { x: -0.12, y: 1.25, z: 0.48 }, facing: 180, fixed: true });
+  return placeModel({ declaration: partModel("pad", part({ kind: "accessKeypad" })), at: { x: -0.12, y: 1.25, z: 0.48 }, facing: 180, fixed: true });
 }
 
 function hardware(kind: "key" | "keycard", id: string = kind): IPlacedModel {
-  return placeModel({ declaration: kind === "key" ? create({ location: here(), id, kind, ...REFERENCE.key }) : create({ location: here(), id, kind, ...REFERENCE.keycard }), at: ORIGIN });
+  return placeModel({ declaration: partModel(id, part({ kind })), at: ORIGIN });
 }
 
 /** The index points out of the hand. */

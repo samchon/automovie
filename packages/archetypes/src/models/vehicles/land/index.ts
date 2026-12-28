@@ -18,6 +18,7 @@ export * from "./AutoMovieArchetypeTransitBus";
 export * from "./AutoMovieArchetypeWagon";
 export * from "./AutoMovieArchetypeWheelFastener";
 export * from "./AutoMovieArchetypeWheelHub";
+export * from "./AutoMovieArchetypeWheelModule";
 export * from "./AutoMovieArchetypeWheelService";
 export * from "./AutoMovieArchetypeWheelbarrow";
 export * from "./AutoMovieArchetypeWheelchair";

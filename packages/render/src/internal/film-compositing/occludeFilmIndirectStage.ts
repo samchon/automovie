@@ -2,9 +2,11 @@ import type { IAutoMovieFilmShading } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderFilmIndirectRenderer } from "../../scene/lighting/IAutoMovieRenderFilmIndirectRenderer";
+import { withoutShadowMaps } from "../environment-lighting/withoutShadowMaps";
 import type { IMaterialSwap } from "../render-modes/IMaterialSwap";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
+import { isMesh } from "../three-kinds/isMesh";
 import type { IVertexDeformation } from "../vertex-deformation/IVertexDeformation";
 import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
 import { FILM_OCCLUSION_DEFAULTS } from "./FILM_OCCLUSION_DEFAULTS";
@@ -22,7 +24,7 @@ import { restoreFilmDestination } from "./restoreFilmDestination";
 /**
  * Measure the occlusion visibility of this draw into the visibility target:
  * a depth and view-space normal prepass at the beauty raster with the
- * background and display overlays off, the horizon search, then its blur. The
+ * background, the display overlays and the shadow maps off, the horizon search, then its blur. The
  * search runs once for each output pixel, and the blur carries it to every
  * pixel of the raster.
  *
@@ -69,12 +71,15 @@ export function occludeFilmIndirectStage(
     // 4. Depth and view-space normals at the beauty raster.
     for (const object of overlays.keys()) object.layers.mask = 0;
     scene.background = null;
-    const meshes: THREE.Mesh[] = collectSceneMeshes(scene);
+    const meshes: THREE.Mesh[] =
+      shown === undefined
+        ? collectSceneMeshes(scene)
+        : collectShownMeshes(shown);
     const patched: (THREE.Material | THREE.Material[])[] = [];
     const live: Set<THREE.MeshNormalMaterial> = new Set();
     const masks: FilmMaskSlots = new Map();
     let repeatedSample: boolean = props.sample > 0;
-    let omitted: THREE.Material | undefined;
+    let hasOmitted: boolean = false;
     for (let i: number = 0; i < meshes.length; ++i) {
       const mesh: THREE.Mesh = meshes[i]!;
       const deformations: readonly IVertexDeformation[] =
@@ -82,8 +87,10 @@ export function occludeFilmIndirectStage(
       function project(source: THREE.Material): THREE.Material {
         if (!source.visible) return source;
         if (source.transparent && !source.depthWrite) {
-          omitted ??= new THREE.MeshNormalMaterial({ visible: false });
-          return omitted;
+          hasOmitted = true;
+          return (stage.omitted ??= new THREE.MeshNormalMaterial({
+            visible: false,
+          }));
         }
         const normal: THREE.MeshNormalMaterial = resolveFilmOcclusionMaterial(
           stage,
@@ -115,7 +122,7 @@ export function occludeFilmIndirectStage(
       stage.lastNormalVariants = live;
     }
     prepared = true;
-    if (live.size !== 0 || omitted !== undefined) {
+    if (live.size !== 0 || hasOmitted) {
       scene.overrideMaterial = null;
       for (let i: number = 0; i < meshes.length; ++i) {
         const mesh: THREE.Mesh = meshes[i]!;
@@ -127,7 +134,7 @@ export function occludeFilmIndirectStage(
     }
     renderer.autoClear = true;
     renderer.setRenderTarget(targets.normal);
-    renderer.render(scene, camera);
+    withoutShadowMaps(renderer, (): void => renderer.render(scene, camera));
     for (const swap of swaps) swap.mesh.material = swap.material;
     swaps.length = 0;
     scene.overrideMaterial = override;
@@ -199,4 +206,14 @@ export function occludeFilmIndirectStage(
     restoreRenderModeState(cleanup, { error });
   }
   restoreFilmDestination(renderer, priorTarget, priorClear);
+}
+
+/** Collect visible meshes from an already-traversed visible object list. */
+function collectShownMeshes(shown: readonly THREE.Object3D[]): THREE.Mesh[] {
+  const meshes: THREE.Mesh[] = [];
+  for (let i: number = 0; i < shown.length; ++i) {
+    const object: THREE.Object3D = shown[i]!;
+    if (isMesh(object)) meshes.push(object);
+  }
+  return meshes;
 }

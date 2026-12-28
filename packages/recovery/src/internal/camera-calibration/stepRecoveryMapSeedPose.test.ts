@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieRecoveryMapPose } from "@automovie/interface";
+import type { IAutoMovieRecoveryMapPose } from "../contracts";
 
 import { stepRecoveryMapSeedPose } from "./stepRecoveryMapSeedPose";
 

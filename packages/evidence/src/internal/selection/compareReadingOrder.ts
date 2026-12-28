@@ -17,9 +17,11 @@ export function compareReadingOrder(left: string, right: string): number {
 
 /** The order number a name starts with, as in `010-open.md`. */
 function leadingNumber(name: string): number {
-  const digits: string | undefined = /^(\d+)-/u.exec(name)?.[1];
+  const digits: string | undefined = LEADING_NUMBER.exec(name)?.[1];
   return digits === undefined ? Number.POSITIVE_INFINITY : Number(digits);
 }
+
+const LEADING_NUMBER: RegExp = /^(\d+)-/u;
 
 /** Compare two numbers or two texts, texts by code units. */
 function compare<T extends number | string>(left: T, right: T): number {

@@ -3,6 +3,7 @@ import type {
   IAutoMovieMesh,
   IAutoMovieMeshSweep,
   IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
@@ -13,6 +14,7 @@ import { canonicalRegion } from "../planar-region/canonicalRegion";
 import { trianglesOf } from "../planar-region/trianglesOf";
 import type { ISweepMeshCap } from "./ISweepMeshCap";
 import type { ISweepMeshRing } from "./ISweepMeshRing";
+import type { ISweepRow } from "./ISweepRow";
 import { closesSweep } from "./closesSweep";
 import { divideSweepRows } from "./divideSweepRows";
 import { emitSweepMesh } from "./emitSweepMesh";
@@ -32,8 +34,10 @@ export function meshSweep(
   const prepared = prepareSweep({ ...props, deviation });
   if (!prepared.success) return prepared;
   const sweep = prepared.value;
-  const rows: readonly number[] = props.rows ??
-    divideSweepRows(sweep, deviation);
+  const divided: readonly ISweepRow[] | null = props.rows
+    ? null
+    : divideSweepRows(sweep, deviation);
+  const rows: readonly number[] = props.rows ?? divided!.map(({ at }) => at);
   if (rows.length < 2 || rows[0] !== 0 || rows.at(-1) !== 1)
     return refuseGeometry("mesh", "sweep mesh rows must run from 0 to 1 with at least two rings", { path: "$input.rows", value: rows });
   const rings: ISweepMeshRing[] = [];
@@ -41,7 +45,7 @@ export function meshSweep(
     const path: string = `$input.rows[${r}]`;
     if (r > 0 && at <= rows[r - 1]!)
       return refuseGeometry("mesh", `sweep mesh row ${r} must follow row ${r - 1}`, { path, value: at });
-    const { frame, loops, lift } = sweep.place(at);
+    const { frame, loops, lift } = divided ? divided[r]!.place : sweep.place(at);
     const region = canonicalRegion(
       loops[0]!,
       loops.slice(1),
@@ -59,12 +63,15 @@ export function meshSweep(
     );
     if (turned >= 0)
       return refuseGeometry("mesh", `sweep mesh ring ${r} loop ${turned} winds the other way from ring 0`, { path, value: at });
+    const drawn: readonly IAutoMovieVector3[] | null = divided ? divided[r]!.loops.flat() : null;
     rings.push({
       frame,
       along: at * sweep.length,
       winding,
       plan: region.value,
-      points: region.value.points.map(lift),
+      points: drawn
+        ? region.value.sourceIndices.map((source) => drawn[source]!)
+        : region.value.points.map(lift),
     });
   }
   const closed: boolean = closesSweep(rings);

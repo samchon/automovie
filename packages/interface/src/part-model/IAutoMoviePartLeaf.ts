@@ -1,9 +1,13 @@
+import type { IAutoMovieColor } from "../color/IAutoMovieColor";
 import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovieModelDeclaration";
 import type { IAutoMovieModelDrawing } from "../model/declaration/IAutoMovieModelDrawing";
 import type { IAutoMovieModelElement } from "../model/declaration/IAutoMovieModelElement";
+import type { IAutoMovieModelPhysics } from "../model/declaration/IAutoMovieModelPhysics";
 import type { IAutoMoviePartBoundary } from "./IAutoMoviePartBoundary";
+import type { IAutoMoviePartForm } from "./IAutoMoviePartForm";
 import type { IAutoMoviePartPort } from "./IAutoMoviePartPort";
 import type { IAutoMoviePartSurface } from "./IAutoMoviePartSurface";
+import type { IAutoMoviePartYield } from "./IAutoMoviePartYield";
 
 /**
  * Single-solid or drawn-only primitive part with local ports and optional high-detail drawing.
@@ -29,13 +33,40 @@ export interface IAutoMoviePartLeaf {
 
   /** Optional exportable visual boundaries on this leaf's support loft. Absent exposes no boundaries. */
   readonly boundaries?: Readonly<Record<string, IAutoMovieModelDeclaration.IBind<IAutoMoviePartBoundary, string>>>;
+
+  /**
+   * How the leaf gives way under load. Absent, it is rigid. A drawn-only leaf cannot give way,
+   * and a cord or a sheet has no `form`.
+   */
+  readonly yields?: IAutoMovieModelDeclaration.IBind<IAutoMoviePartYield, string>;
+
+  /** Shapes between which a control of the leaf takes it. Absent, it keeps its own. */
+  readonly form?: IAutoMovieModelDeclaration.IBind<IAutoMoviePartForm, string>;
+
+  /**
+   * How the thing flies, rebounds and ends a flight, measured as a whole. It counts for the
+   * part that is the root of a model. A part that another one uses does not fly alone, and
+   * its statement is not read there. Absent, each is unknown.
+   */
+  readonly flight?: IAutoMovieModelDeclaration.IBind<
+    Pick<IAutoMovieModelPhysics, "drag" | "restitution" | "outcome">,
+    string
+  >;
 }
 
 export namespace IAutoMoviePartLeaf {
-  /** Supported primitive solid shapes for a leaf part. */
+  /**
+   * Solid shapes of a leaf part. A `from`, `to` or point of a shape is a place in the
+   * leaf's own frame, `{ part: null }`, and never names another part.
+   */
   export type Shape = Extract<
     IAutoMovieModelElement["shape"],
-    { readonly type: "box" | "sphere" | "ring" | "tube" }
+    {
+      readonly type:
+        | "bar" | "box" | "capsule" | "cone" | "convex" | "cylinder" | "dome" | "ellipsoid"
+        | "extrusion" | "loft" | "oval" | "path" | "plate" | "ring" | "sphere" | "stone"
+        | "strut" | "torus" | "tube";
+    }
   >;
 
   /** Measured mass in kilograms. */
@@ -62,16 +93,30 @@ export namespace IAutoMoviePartLeaf {
     readonly kgPerM3: number;
   }
 
-  /** Relative weight share within an enclosing assembly's explicit total mass budget. */
+  /** Part of what an enclosing assembly's `totalKg` leaves, by a stated share or by volume. */
   export interface IAllocatedWeight {
     readonly type: "allocated";
 
     /**
-     * Positive relative share of the enclosing assembly's unassigned mass residual.
+     * Relative share of the mass that is left, independent of volume. Mutually exclusive
+     * with {@link density}. Absent beside absent `density`, the measured volume with relative
+     * density 1 decides: volume-weighted parts of the assembly count as one share of 1
+     * together beside any parts that state `share`. A part whose wall is too thin for a
+     * volume states `share`.
      *
      * @exclusiveMinimum 0
      */
-    readonly share: number;
+    readonly share?: number;
+
+    /**
+     * Dimensionless relative density multiplying the part's measured volume among the
+     * volume-weighted allocated parts of its enclosing assembly; 1 when neither `share` nor
+     * `density` is stated. Zero gives a weightless part that still has a collider. Mutually
+     * exclusive with {@link share}.
+     *
+     * @minimum 0
+     */
+    readonly density?: number;
   }
 
   /** Drawn-only leaf contributing neither mass nor collision solid. */
@@ -90,6 +135,50 @@ export namespace IAutoMoviePartLeaf {
   export interface IElement {
     readonly shape: Shape;
     readonly material?: string;
+
+    /**
+     * Flat sRGB swatch; that of its `material` when absent. When that states none, the part
+     * is a grey that a warning names.
+     *
+     * @pattern ^#[0-9A-Fa-f]{6}$
+     */
+    readonly color?: IAutoMovieModelElement["color"];
+
+    /**
+     * Opacity; opaque when absent. Zero keeps the part's mass and collider without drawing it.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    readonly opacity?: IAutoMovieModelElement["opacity"];
+
+    /**
+     * Microfacet roughness of the surface; that of its `material` when absent. When that
+     * states none, a warning names the part and the value that it is drawn with.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    readonly roughness?: IAutoMovieModelElement["roughness"];
+
+    /**
+     * Linear emissive RGB multiplier adding surface radiance without creating a scene light,
+     * as on `IAutoMovieMaterial.emissive`. Absent, non-emitting.
+     */
+    readonly emissive?: IAutoMovieColor;
+
+    /**
+     * Marks a flush coat or graphic layer depth-biased toward the camera over its carrier,
+     * as on `IAutoMovieMaterial.decal`. Absent, ordinary surface depth.
+     */
+    readonly decal?: true;
     readonly weight: Weight;
+
+    /**
+     * The part is a closed shell, as `IAutoMovieModelElement.hollow` says: `true` for a wall
+     * too thin to count, or the wall's thickness in metres. Its weight is that of the wall.
+     * Absent, the mass fills the shape.
+     */
+    readonly hollow?: IAutoMovieModelElement["hollow"];
   }
 }

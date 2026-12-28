@@ -29,7 +29,11 @@ import { readRunOut } from "./readRunOut";
 import { readSpeed } from "./readSpeed";
 import { squared } from "./squared";
 import { staysSliding } from "./staysSliding";
-import { yieldOfRigid } from "./yieldOfRigid";
+import {
+  type IPreparedRigidYield,
+  prepareRigidYield,
+  yieldFromPrepared,
+} from "./yieldOfRigid";
 
 /** A cord does not rebound from what is firm, so nothing of its speed is left there. */
 const FIRM: Pick<ILooseRule, "sides" | "ratio"> = {
@@ -90,6 +94,7 @@ export function writeTouches(
   const weight: number = Math.sqrt(
     gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z,
   );
+  const yieldCache: Map<number, IPreparedRigidYield> = new Map();
   const depths: Map<number, number> = new Map();
   /** Place of each point with a solid in the list of pairs. */
   const listed: Map<number, number> = new Map();
@@ -265,10 +270,22 @@ export function writeTouches(
       slides =
         !middle && countsSliding(rule, mark === 0 ? null : mark === 5, slip, up, 2 * weight * RISES * tolerance);
       const friction: number = slides ? rule.sliding : rule.friction;
-      const { rigid: own } = solids[solid];
-      const mass: number = rule.still === 0
-        ? 1 / yieldOfRigid(rigids[own], states.subarray(STATE * own, STATE * (own + 1)), second, at, up)
-        : points.reduce((sum, point, k) => sum + shares[k] * masses[point], 0);
+      const { rigid: own } = solids[solid]!;
+      let mass: number;
+      if (rule.still === 0) {
+        let prepared: IPreparedRigidYield | undefined = yieldCache.get(own);
+        if (prepared === undefined) {
+          prepared = prepareRigidYield(
+            rigids[own]!,
+            states.subarray(STATE * own, STATE * (own + 1)),
+            second,
+          );
+          yieldCache.set(own, prepared);
+        }
+        mass = 1 / yieldFromPrepared(prepared, at, up);
+      } else {
+        mass = points.reduce((sum, point, k) => sum + shares[k]! * masses[point]!, 0);
+      }
       const late: number = middle
         ? 0
         : readRunOut(

@@ -4,9 +4,12 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
   IAutoMovieModelYieldSheet,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { declareFieldGoalPart } from "../../../internal/sport-parts/declareFieldGoalPart";
 import { FIELD_GOAL_BANDS } from "../../../internal/field-and-court/FIELD_GOAL_BANDS";
 import { FIELD_GOAL_UNITS } from "../../../internal/field-and-court/FIELD_GOAL_UNITS";
 import { createFieldGoalArchetype } from "../../../internal/field-and-court/createFieldGoalArchetype";
@@ -199,4 +202,24 @@ export namespace AutoMovieArchetypeFieldGoal {
     lacrosseGoal: { mass: 20 },
     handballGoal: { mass: 30 },
   } as const;
+
+  /** A rectangular field goal as one part, metres and kilograms. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "lean" | "slope" | "mass">, PartMeasure>>> {
+    readonly kind?: Kind;
+    readonly section?: IFrame["section"];
+    readonly massKg?: PartMeasure;
+    readonly pocket?: Partial<IPocket> | null;
+    readonly hemEdges?: boolean;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a rectangular field, court or ice goal as one part in the XY plane facing `+Z`.
+   *
+   * Exposes `mouth`, `crossbar`, `leftPost`, `rightPost` and optional hem edge sites.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareFieldGoalPart(params);
+  }
 }

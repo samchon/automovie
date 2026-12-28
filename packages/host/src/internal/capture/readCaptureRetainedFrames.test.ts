@@ -281,6 +281,50 @@ describe("readCaptureRetainedFrames", () => {
     });
   });
 
+  test("makes the projection key of a camera once, however many stills it drew", async () => {
+    await withRoot(async (root: string): Promise<void> => {
+      // The camera moves at frame 10, and comes back at frame 20.
+      const cameras: readonly string[] = Array.from({ length: 30 }, (_: unknown, frame: number): string =>
+        frame >= 10 && frame < 20 ? "far" : "near");
+      const asked: (string | null)[] = [];
+      const request = AutoMovieRenderCapture.formatPlanRequest(
+        AutoMovieRenderCapture.parsePlanRequest(new URLSearchParams("subject=hero")),
+      );
+      const recordSha256: string = await write(root, {
+        state: "complete",
+        subject: { name: "hero" },
+        request,
+        rows: cameras.map((camera: string, frame: number): object =>
+          row({ frame, file: "frame-3.png", fileSha256: hash(still), camera, view: "film" })),
+      });
+      const found = await readCaptureRetainedFrames({
+        root,
+        record: "record.json",
+        recordSha256,
+        subject: "hero",
+        source: { type: "drawn", projectionKey: "key of near" },
+        view: "film",
+        pass: "beauty",
+        fromFrame: 0,
+        endFrame: cameras.length,
+        render: {
+          AutoMovieRenderCapture,
+          AutoMovieRenderInspectionCamera: {
+            recordedProjectionKey: (camera: string | null): string => {
+              asked.push(camera);
+              return `key of ${camera}`;
+            },
+          },
+        },
+      });
+      assert.deepEqual(asked, ["near", "far"]);
+      assert.deepEqual(
+        found.map(({ success }): boolean => success),
+        cameras.map((camera: string): boolean => camera === "near"),
+      );
+    });
+  });
+
   test("selects drawn stills by projection key and names the inspection that changed their pixels", async () => {
     await withRoot(async (root: string): Promise<void> => {
       const render: AutoMovieHostCapture.IRetainedRender = {

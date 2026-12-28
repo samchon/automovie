@@ -5,6 +5,8 @@ import type { ILoftPlace } from "./ILoftPlace";
 import { readLoftSide } from "./readLoftSide";
 import { standOnLoft } from "./standOnLoft";
 
+const walkShared: Float64Array = new Float64Array(3);
+
 /**
  * Find the closest place of a loft from a cell near it, going on to the cells beside
  * while one of them is closer.
@@ -26,7 +28,6 @@ export function walkOnLoft(
   const rows: number = faces.length / 2 / across;
   const coeffs: Float64Array = solid.triangleCoeffs ??
     prepareLoftTriangleCoeffs(solid.positions, solid.triangles);
-  const shared: Float64Array = new Float64Array(3);
   let best: number = Infinity;
   let nearest: number = -1;
   let s: number = 0;
@@ -34,8 +35,9 @@ export function walkOnLoft(
   let cell: number = start;
   const look = (at: number): boolean => {
     let closer: boolean = false;
+    const base: number = 2 * at;
     for (let half: number = 0; half < 2; ++half) {
-      const face: number = faces[2 * at + half]!;
+      const face: number = faces[base + half]!;
       if (face < 0) continue;
       const d: number = projectLoftTriangle(
         solid,
@@ -46,40 +48,39 @@ export function walkOnLoft(
         z,
         Infinity,
         best,
-        shared,
+        walkShared,
       );
       if (!(d < best)) continue;
-      [best, nearest, s, t] = [d, face, shared[1]!, shared[2]!];
+      best = d;
+      nearest = face;
+      s = walkShared[1]!;
+      t = walkShared[2]!;
       closer = true;
     }
     return closer;
   };
-  /** Cells that touch one, itself among them. */
-  const around = (from: number): number[] => {
-    const cells: number[] = [];
-    const row: number = Math.floor(from / across);
-    const column: number = from - row * across;
-    for (let r: number = row - 1; r <= row + 1; ++r) {
-      if (!solid.period && (r < 0 || r >= rows)) continue;
-      // All cells round a tip lie beside each other, so the way over it is open.
-      const isRound: boolean = !solid.period &&
-        r === row &&
-        (r === 0 ||
-        r === rows - 1);
-      const [first, last]: [number, number] = isRound
-        ? [0, across - 1]
-        : [column - 1, column + 1];
-      for (let c: number = first; c <= last; ++c)
-        cells.push(((r + rows) % rows) * across + (c + across) % across);
-    }
-    return cells;
-  };
+  const periodic: boolean = solid.period !== 0;
   look(cell);
   for (let from: number = -1; from !== cell;) {
     // Inside a triangle no neighbour of a smooth sheet is closer.
     if (nearest >= 0 && s > 0 && t > 0 && s + t < 1) break;
     from = cell;
-    for (const at of around(from)) if (at !== from && look(at)) cell = at;
+    const row: number = Math.floor(from / across);
+    const column: number = from - row * across;
+    for (let r: number = row - 1; r <= row + 1; ++r) {
+      if (!periodic && (r < 0 || r >= rows)) continue;
+      // All cells round a tip lie beside each other, so the way over it is open.
+      const isRound: boolean = !periodic &&
+        r === row &&
+        (r === 0 || r === rows - 1);
+      const first: number = isRound ? 0 : column - 1;
+      const last: number = isRound ? across - 1 : column + 1;
+      const rowBase: number = ((r + rows) % rows) * across;
+      for (let c: number = first; c <= last; ++c) {
+        const at: number = rowBase + (c + across) % across;
+        if (at !== from && look(at)) cell = at;
+      }
+    }
   }
   const { triangles } = solid;
   const shares: readonly [number, number, number] = [1 - s - t, s, t];
@@ -97,11 +98,25 @@ export function walkOnLoft(
   const outside: boolean = readLoftSide(solid, {
     nearest,
     shares,
-    beside: () =>
-      around(cell).flatMap((other) => [
-        faces[2 * other]!,
-        faces[2 * other + 1]!,
-      ]),
+    beside: () => {
+      const list: number[] = [];
+      const row: number = Math.floor(cell / across);
+      const column: number = cell - row * across;
+      for (let r: number = row - 1; r <= row + 1; ++r) {
+        if (!periodic && (r < 0 || r >= rows)) continue;
+        const isRound: boolean = !periodic &&
+          r === row &&
+          (r === 0 || r === rows - 1);
+        const first: number = isRound ? 0 : column - 1;
+        const last: number = isRound ? across - 1 : column + 1;
+        const rowBase: number = ((r + rows) % rows) * across;
+        for (let c: number = first; c <= last; ++c) {
+          const other: number = rowBase + (c + across) % across;
+          list.push(faces[2 * other]!, faces[2 * other + 1]!);
+        }
+      }
+      return list;
+    },
     way: [
       x - at[0] + rise * normal[0],
       y - at[1] + rise * normal[1],

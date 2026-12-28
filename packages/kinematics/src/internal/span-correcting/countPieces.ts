@@ -13,7 +13,8 @@ import type {
  * share `sqrt(1 - 1 / sqrt(r))` of the time, around its middle. A miss that covers less or lies aside is a
  * narrow one, which other pieces do not have, and one second where it lies is enough.
  *
- * @returns At least 2 for a miss that spreads like the error of a cubic, and 1 for any other.
+ * @returns `0` when a statement residual is already within tolerance, at least `2` for a miss that
+ *   spreads like the error of a cubic, and `1` for any other.
  */
 export function countPieces(
   { of, interval, remains: { value, unit } }: Pick<IAutoMovieResolvedViolation, "of" | "interval" | "remains">,
@@ -21,14 +22,15 @@ export function countPieces(
   { distance, angle }: Pick<IAutoMovieTolerance, "distance" | "angle">,
 ): number {
   if (of.type !== "statement" || (unit !== "m" && unit !== "deg")) return 1;
-  const root: number = Math.sqrt(
-    Math.abs(value) / (unit === "m" ? distance : angle),
-  );
+  const limit: number = unit === "m" ? distance : angle;
+  const excess: number = Math.abs(value);
+  if (excess <= limit) return 0;
+  const root: number = Math.sqrt(excess / limit);
   const middle: number = (start + end) / 2;
-  if (root <= 1 || middle <= interval.start || interval.end <= middle) return 1;
+  if (middle <= interval.start || interval.end <= middle) return 1;
   const missed: number = Math.min(interval.end, end) -
     Math.max(interval.start, start);
   return missed >= Math.sqrt(1 - 1 / root) * (end - start)
-    ? Math.max(2, Math.ceil(Math.sqrt(root)))
+    ? Math.ceil(Math.sqrt(root))
     : 1;
 }

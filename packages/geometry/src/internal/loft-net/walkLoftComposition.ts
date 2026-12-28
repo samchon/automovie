@@ -1,7 +1,9 @@
 import type { ILoftComposition } from "../loft-solid/ILoftComposition";
+import type { ILoftGapSkin } from "../loft-solid/ILoftGapSkin";
 import { blendLoftReadings } from "../loft-solid/blendLoftReadings";
 import { cutLoftReading } from "../loft-solid/cutLoftReading";
 import { measureLoftGap } from "../loft-solid/measureLoftGap";
+import { prepareLoftGapSkin } from "../loft-solid/prepareLoftGapSkin";
 import type { ILoftPlace } from "./ILoftPlace";
 import type { ILoftSkinNet } from "./ILoftSkinNet";
 import type { ILoftStand } from "./ILoftStand";
@@ -48,12 +50,17 @@ export function walkLoftComposition(
       result = cutLoftReading(result, read(i), radius);
     return result;
   }
-  const joined: ILoftComposition.IReading[] = [result];
+  let whole: ILoftGapSkin = prepareLoftGapSkin(result);
+  const joined: ILoftGapSkin[] = [whole];
+  let nearest: number = result.distance;
   for (let i = 1; i < children.length; ++i) {
     const other = read(i);
-    result =
-      blendLoftReadings(result, other, radius, true, measureLoftGap(joined, other));
-    joined.push(other);
+    const skin = prepareLoftGapSkin(other);
+    nearest = Math.min(nearest, other.distance);
+    result = blendLoftReadings(result, other, radius, true, whole, skin, measureLoftGap(joined, skin, true, nearest));
+    if (result !== whole.reading)
+      whole = result === other ? skin : { reading: result, cell: Math.min(whole.cell, skin.cell), slope: null };
+    joined.push(skin);
   }
   return result;
 }

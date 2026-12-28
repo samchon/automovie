@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -12,7 +13,10 @@ import type { CamelCohortsName } from "../../../internal/quadruped-anatomy/Camel
 import { createCamel } from "../../../internal/quadruped-anatomy/createCamel";
 import type { CreateCohortQuadrupedAffordance } from "../../../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
 import type { ICreateCohortQuadrupedParams as IcreateCohortQuadrupedParams } from "../../../internal/quadruped-placement/ICreateCohortQuadrupedParams";
+import { declareCamelPart } from "../../../internal/animal-parts/declareCamelPart";
+import type { AutoMovieArchetypeQuadrupedBody } from "../domestic/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedEquipment } from "../domestic/AutoMovieArchetypeQuadrupedEquipment";
+import type { AutoMovieArchetypeQuadrupedLead } from "../domestic/AutoMovieArchetypeQuadrupedLead";
 
 /** A camel, by default a dromedary, with an optional pack and lead. */
 export namespace AutoMovieArchetypeCamel {
@@ -116,4 +120,30 @@ export namespace AutoMovieArchetypeCamel {
   export const CHOICES = {
     cohort: kindsOf<CamelCohortsName>(CAMEL_COHORTS_MEASURES),
   } as const;
+
+  /** What an author may state of a camel that is one part. */
+  export interface IPartParams
+    extends AutoMovieArchetypeQuadrupedBody.IAnimalPartParams {
+    /** The measured group whose mean it is; that of {@link REFERENCE} when absent. */
+    readonly cohort?: CamelCohortsName;
+
+    /** The humps along the back, {@link HUMPS} when absent. */
+    readonly humps?: readonly Readonly<IHump>[];
+
+    /** A side pack, whose crossbars pass over every hump. */
+    readonly equipment?: Pick<AutoMovieArchetypeQuadrupedEquipment.IParams, "pack" | "colors">;
+
+    /** Its collar and lead, which is stiff. */
+    readonly lead?: Omit<AutoMovieArchetypeQuadrupedLead.IParams, "leadCord">;
+  }
+
+  /**
+   * Declare a camel as one part that stands on its `base`, with the bones of
+   * `AutoMovieArchetypeQuadrupedBody.part`.
+   *
+   * It weighs the 450 kg of {@link REFERENCE} unless `massKg` states it.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareCamelPart(params);
+  }
 }

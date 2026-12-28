@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type {
-  IAutoMovieRecoveryChartFitRows,
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryChartFitRows,
+  IAutoMovieRecoveryError,
+} from "../contracts";
 
 import { requireRecoveryValue } from "../test/requireRecoveryValue";
 import { streamRecoveryChartFitRows } from "./streamRecoveryChartFitRows";

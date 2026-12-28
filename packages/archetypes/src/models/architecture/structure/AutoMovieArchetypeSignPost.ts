@@ -4,8 +4,10 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelOption,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import { declareSignPostPart } from "../../../internal/architecture-parts/declareSignPostPart";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
@@ -145,4 +147,30 @@ export namespace AutoMovieArchetypeSignPost {
 
   /** Reference sign blank thickness and mass in metres and kilograms. */
   export const REFERENCE = { blankThickness: 0.003, mass: 12 } as const;
+
+  /** Parameters for declaring a sign post as a reusable part. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** MUTCD STOP sign class; defaults to the middle class when omitted. */
+    readonly model?: Model;
+
+    /** `"published"` (default) uses a road class; `"specimen"` takes authored measures. */
+    readonly source?: "published" | "specimen";
+
+    /** Custom sign blank outline in shares of `head`; omitted uses the STOP octagon. */
+    readonly outline?: Outline;
+
+    /** Colors in place of the authored ones, by part. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare an upright sign post as a reusable part exposing `post` and `face` sites.
+   * Supports `detail: "low"` and `detail: "high"` (tubular post and bevelled sign plate) on its use.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareSignPostPart(params);
+  }
 }

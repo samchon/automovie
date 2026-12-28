@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -13,6 +14,7 @@ import { STAGE_BLADE_PROFILES } from "../../../internal/stage-prop-geometry/STAG
 import { STAGE_FENCING_PROP_SABRE_EDGE } from "../../../internal/stage-prop-geometry/STAGE_FENCING_PROP_SABRE_EDGE";
 import { STAGE_PRACTICE_SWORD_PROP_EDGE } from "../../../internal/stage-prop-geometry/STAGE_PRACTICE_SWORD_PROP_EDGE";
 import { createStageBladePropArchetype } from "../../../internal/stage-prop-geometry/createStageBladePropArchetype";
+import { declareStageBladePropPart } from "../../../internal/stage-prop-parts/declareStageBladePropPart";
 import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
@@ -189,4 +191,28 @@ export namespace AutoMovieArchetypeStageBladeProp {
     shinai: { length: STAGE_BLADE_LENGTHS.shinai, mass: 0.2 },
     longsword: { length: STAGE_BLADE_LENGTHS.longsword, mass: 0.2 },
   };
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What a padded stage blade is made of as a part. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** Which padded silhouette; `foil` when absent. */
+    readonly kind?: Kind;
+
+    /** What differs from {@link FORMS}. */
+    readonly form?: Readonly<Partial<IForm>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Mass of the complete prop, kilograms; 0.2 when absent. */
+    readonly kg?: number;
+  }
+
+  /** Declare a padded stage blade standing along `+Y` with `grip`, `tip` and optional `edge`. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareStageBladePropPart(params);
+  }
 }

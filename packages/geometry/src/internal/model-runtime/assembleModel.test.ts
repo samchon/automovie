@@ -1,7 +1,24 @@
 import { nclose, ulps, vclose } from "@automovie/config";
-import type { IAutoMovieModelCavityRequest, IAutoMovieModelCoupling, IAutoMovieModelProducts, IAutoMovieModelReader, IAutoMovieModelRig, IAutoMovieModelShape, IAutoMovieModelSubstance, IAutoMovieRigCouplingSum, IAutoMovieRigJointMotion, IAutoMovieSuppliedEntity } from "@automovie/interface";
+import type {
+  IAutoMovieModelCavityRequest,
+  IAutoMovieModelCoupling,
+  IAutoMovieModelProducts,
+  IAutoMovieModelReader,
+  IAutoMovieModelRig,
+  IAutoMovieModelShape,
+  IAutoMovieModelSubstance,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
+  IAutoMoviePartPort,
+  IAutoMovieRigCouplingSum,
+  IAutoMovieRigJointMotion,
+  IAutoMovieSuppliedEntity,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
+
+import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
 
 import { modelForms } from "../model-form/modelForms";
 import { identity } from "../rigid-transforms/transform/identity";
@@ -1234,6 +1251,20 @@ test("a light rides the joint of its part and shines along its anchor, also in a
   }
 });
 
+test("a loose part of a nested model names the parts that it is and carries as they are named there", (): void => {
+  const child = compile({ ...panel, joints: [], sites: [],
+    rig: { loose: [{ type: "cord", id: "rope", closed: false, radius: 0.01, density: 0.1, stretch: null, bend: 0, twist: 0, material: "hemp",
+      rest: new Float64Array([0, 0, 0, 1, 0, 0]), fixed: [], parts: ["leaf"], carries: [{ part: "leaf", points: [{ index: 1, weight: 1 }] }] }] } });
+  const parent = compile({ ...panel, joints: [], sites: [], assemblies: { 0: child },
+    physics: { material: "wood" },
+    parts: [{ id: "unit", shape: { type: "assembly", model: { type: "reference", target: "model", id: "panel" } } }],
+    connections: [{ parent: { part: null }, child: { part: "unit" } }] });
+  const [rope] = parent.statedRig!.loose!;
+  assert.ok(rope!.type === "cord");
+  const leaf: string = JSON.stringify(["unit", "leaf"]);
+  assert.deepEqual([rope.parts, rope.carries!.map(({ part }) => part)], [[leaf], [leaf]]);
+});
+
 test("a fit reaches the scene by part id, also from a nested model, and a lost name is told", (): void => {
   const fitted: IModelInput = { ...panel, joints: [], sites: [],
     parts: [...panel.parts, { id: "pin", shape: { type: "sphere", radius: 0.1 } }],
@@ -2187,4 +2218,644 @@ test("assembleModel preserves lights, outputs, and finding parity", (): void => 
   assert.ok(result.success);
   assert.equal(result.value.scene.lights?.length, 1);
   assert.equal(result.value.scene.outputs?.length, 1);
+});
+
+function partPort(
+  x: number,
+  y: number,
+  z: number,
+  accepts: IAutoMoviePartPort["accepts"] = "both",
+  xyzw: readonly [number, number, number, number] = [0, 0, 0, 1],
+  fit?: IAutoMoviePartPort.IFit,
+): IAutoMoviePartPort {
+  return {
+    frame: { xyz: [x, y, z], xyzw },
+    accepts,
+    ...(fit !== undefined ? { fit } : {}),
+  };
+}
+
+function densityBlock(
+  width: number,
+  height: number,
+  depth: number,
+  ports: Readonly<Record<string, IAutoMoviePartPort>>,
+  kgPerM3: number = 500,
+): IAutoMoviePartLeaf {
+  return {
+    type: "leaf",
+    element: {
+      shape: { type: "box", width, height, depth },
+      weight: { type: "density", kgPerM3 },
+    },
+    ports,
+  };
+}
+
+test("preserves empty pivots and transforms each mass once", (): void => {
+  // 1. Parallel-axis mass & inertia aggregation: 6 kg center + two 2 kg spheres at +-1 m.
+  const tinyRadius: number = 1e-3;
+  const centerSphere: IAutoMoviePartLeaf = {
+    type: "leaf",
+    element: {
+      shape: { type: "sphere", radius: tinyRadius },
+      weight: { type: "measured", kg: 6 },
+    },
+    ports: {
+      west: partPort(-1, 0, 0),
+      east: partPort(1, 0, 0),
+    },
+  };
+  const sideSphere: IAutoMoviePartLeaf = {
+    type: "leaf",
+    element: {
+      shape: { type: "sphere", radius: tinyRadius },
+      weight: { type: "measured", kg: 2 },
+    },
+    ports: { mount: partPort(0, 0, 0) },
+  };
+  const threeMasses: IAutoMoviePartAssembly = {
+    type: "assembly",
+    base: "center",
+    uses: {
+      center: { part: centerSphere },
+      left: { part: sideSphere },
+      right: { part: sideSphere },
+    },
+    joins: {
+      w: { type: "fixed", from: { use: "center", name: "west" }, to: { use: "left", name: "mount" } },
+      e: { type: "fixed", from: { use: "center", name: "east" }, to: { use: "right", name: "mount" } },
+    },
+  };
+  const fullMass = AutoMovieGeometryModel.assemblePart({
+    id: "dumbbell",
+    root: { part: threeMasses },
+  });
+  assert.ok(fullMass.success);
+  const fullProps = fullMass.value.model.properties!;
+  const selfIThree: number = 0.4 * 10 * tinyRadius * tinyRadius;
+  assert.ok(nclose(fullProps.mass, 10, 1e-12));
+  assert.ok(vclose(fullProps.centerOfMass, { x: 0, y: 0, z: 0 }, 1e-12));
+  assert.ok(nclose(fullProps.inertia.xx - selfIThree, 0, 1e-12));
+  assert.ok(nclose(fullProps.inertia.yy - selfIThree, 4, 1e-12));
+  assert.ok(nclose(fullProps.inertia.zz - selfIThree, 4, 1e-12));
+
+  // Remove the west 2 kg sphere -> 8 kg total, COM at +0.25 m, perpendicular offset inertia 1.5 kg*m^2.
+  const twoMasses = AutoMovieGeometryModel.assemblePart({
+    id: "dumbbell-one",
+    root: {
+      part: {
+        type: "assembly",
+        base: "center",
+        uses: { center: { part: centerSphere }, right: { part: sideSphere } },
+        joins: {
+          e: { type: "fixed", from: { use: "center", name: "east" }, to: { use: "right", name: "mount" } },
+        },
+      },
+    },
+  });
+  assert.ok(twoMasses.success);
+  const twoProps = twoMasses.value.model.properties!;
+  const selfITwo: number = 0.4 * 8 * tinyRadius * tinyRadius;
+  assert.ok(nclose(twoProps.mass, 8, 1e-12));
+  assert.ok(vclose(twoProps.centerOfMass, { x: 0.25, y: 0, z: 0 }, 1e-12));
+  assert.ok(nclose(twoProps.inertia.yy - selfITwo, 1.5, 1e-12));
+  assert.ok(nclose(twoProps.inertia.zz - selfITwo, 1.5, 1e-12));
+
+  // 2. Empty moving pivot (zero geometry) carrying a lifting lever (mixer topology).
+  const qPlusZ90: readonly [number, number, number, number] = [0, 0, Math.SQRT1_2, Math.SQRT1_2];
+  const mixerBase: IAutoMoviePartLeaf = densityBlock(0.1, 0.1, 0.1, {
+    pivot: partPort(0, 0.05, 0),
+  });
+  const emptyTurnFrame: IAutoMoviePart = {
+    type: "frame",
+    ports: {
+      in: partPort(0, 0, 0),
+      liftPivot: partPort(0, 0.02, 0, "both", qPlusZ90),
+    },
+  };
+  const lever: IAutoMoviePartLeaf = {
+    type: "leaf",
+    element: {
+      shape: { type: "box", width: 0.02, height: 0.02, depth: 0.2 },
+      weight: { type: "measured", kg: 0.5 },
+    },
+    ports: {
+      mount: partPort(0, 0, -0.1, "both", qPlusZ90),
+      tip: partPort(0, 0, 0.1),
+    },
+  };
+  const mixer: IAutoMoviePartAssembly = {
+    type: "assembly",
+    base: "body",
+    // Intentionally author joins & uses out of topological order.
+    uses: {
+      lever: { part: lever },
+      pivot: { part: emptyTurnFrame },
+      body: { part: mixerBase },
+    },
+    joins: {
+      lift: { type: "hinge", from: { use: "pivot", name: "liftPivot" }, to: { use: "lever", name: "mount" }, range: [0, 90] },
+      turn: { type: "hinge", from: { use: "body", name: "pivot" }, to: { use: "pivot", name: "in" }, range: [-90, 90] },
+    },
+    ports: { tip: { use: "lever", name: "tip" } },
+    controls: { turn: { joint: "turn" }, lift: { joint: "lift" } },
+  };
+  const mixerCompiled = AutoMovieGeometryModel.assemblePart({
+    id: "mixer",
+    root: { part: mixer },
+  });
+  assert.ok(mixerCompiled.success);
+  assert.equal(mixerCompiled.value.joints.length, 2);
+  const mixerReader = AutoMovieGeometryModel.preparePart(mixerCompiled.value, {
+    ports: ["tip"],
+    controls: ["turn", "lift"],
+  });
+  assert.ok(mixerReader.success);
+  const mixerRest = mixerReader.value.pose({});
+  assert.ok(mixerRest.success);
+  assert.ok(nclose(mixerRest.value.ports.tip!.xyz[0], 0, 1e-12));
+  assert.ok(nclose(mixerRest.value.ports.tip!.xyz[1], 0.07, 1e-12));
+  assert.ok(nclose(mixerRest.value.ports.tip!.xyz[2], 0.2, 1e-12));
+  const mixerTurned = mixerReader.value.pose({ turn: 90, lift: 0 });
+  assert.ok(mixerTurned.success);
+  assert.ok(nclose(mixerTurned.value.ports.tip!.xyz[0], 0.2, 1e-12));
+  assert.ok(nclose(mixerTurned.value.ports.tip!.xyz[1], 0.07, 1e-12));
+  assert.ok(nclose(mixerTurned.value.ports.tip!.xyz[2], 0, 1e-12));
+  const mixerLifted = mixerReader.value.pose({ turn: 90, lift: 90 });
+  assert.ok(mixerLifted.success);
+  assert.ok(nclose(mixerLifted.value.ports.tip!.xyz[0], 0, 1e-12));
+  assert.ok(nclose(mixerLifted.value.ports.tip!.xyz[1], 0.27, 1e-12));
+  assert.ok(nclose(mixerLifted.value.ports.tip!.xyz[2], 0, 1e-12));
+  const turnLoad = mixerReader.value.driveInertia("turn");
+  assert.ok(turnLoad.success);
+  assert.ok(nclose(turnLoad.value.mass, 0.5, 1e-12));
+
+  // 3. Sibling wheel mounted on rotating hub flange, paired axles rotating only the left wheel 90 deg,
+  //    plus coaxial second-bearing guide validation and rolling band transform.
+  const hubBase = densityBlock(0.4, 0.02, 0.4, {
+    bearing: partPort(0, 0.01, 0),
+    guide: partPort(0, -0.01, 0),
+    foot: partPort(0, -0.01, 0),
+  });
+  const flange = densityBlock(0.1, 0.02, 0.1, {
+    pivot: partPort(0, -0.01, 0),
+    tail: partPort(0, -0.03, 0),
+    face: partPort(0, 0.01, 0),
+  });
+  const hub: IAutoMoviePartAssembly = {
+    type: "assembly",
+    base: "base",
+    uses: { base: { part: hubBase }, flange: { part: flange } },
+    joins: {
+      spin: { type: "hinge", from: { use: "base", name: "bearing" }, to: { use: "flange", name: "pivot" }, range: "endless" },
+    },
+    guides: [{ a: { use: "base", name: "guide" }, b: { use: "flange", name: "tail" }, gap: 0.001 }],
+    ports: { mount: { use: "flange", name: "face" }, base: { use: "base", name: "foot" } },
+    controls: { spin: { joint: "spin" } },
+  };
+  const wheel: IAutoMoviePartLeaf = {
+    type: "leaf",
+    element: {
+      shape: {
+        type: "tube",
+        stations: [
+          { y: 0, outer: 0.3, inner: 0.02 },
+          { y: 0.2, outer: 0.3, inner: 0.02 },
+        ],
+      },
+      material: "rubber",
+      weight: { type: "measured", kg: 2 },
+    },
+    ports: { seat: partPort(0, 0, 0), tread: partPort(0, 0, 0), mark: partPort(0.3, 0.1, 0) },
+  };
+  const axle: IAutoMoviePartAssembly = {
+    type: "assembly",
+    base: "hub",
+    uses: { wheel: { part: wheel, detail: "low" }, hub: { part: hub } },
+    joins: {
+      mount: { type: "fixed", from: { use: "hub", name: "mount" }, to: { use: "wheel", name: "seat" } },
+    },
+    controls: { spin: { use: "hub", name: "spin" } },
+    ports: { mark: { use: "wheel", name: "mark" }, base: { use: "hub", name: "base" } },
+    bands: {
+      road: {
+        at: { use: "wheel", name: "tread" },
+        axis: { use: "hub", name: "spin" },
+        coaxialGap: 0,
+        coaxialAngle: 0,
+        radius: 0.3,
+        interval: [0.02, 0.18],
+        material: "rubber",
+      },
+    },
+  };
+  const axleCompiled = AutoMovieGeometryModel.assemblePart({
+    id: "axle",
+    root: { part: axle },
+  });
+  assert.ok(axleCompiled.success);
+  assert.equal(axleCompiled.value.joints.length, 1);
+  assert.ok(nclose(axleCompiled.value.bands.road!.centerOffset, 0.1, 1e-12));
+  assert.ok(nclose(axleCompiled.value.bands.road!.width, 0.16, 1e-12));
+  const axleReader = AutoMovieGeometryModel.preparePart(axleCompiled.value, {
+    ports: ["mark"],
+    controls: ["spin"],
+  });
+  assert.ok(axleReader.success);
+  const axleTurned = axleReader.value.pose({ spin: 90 });
+  assert.ok(axleTurned.success);
+  assert.ok(nclose(axleTurned.value.ports.mark!.xyz[0], 0, 1e-12));
+  assert.ok(nclose(axleTurned.value.ports.mark!.xyz[1], 0.13, 1e-12));
+  assert.ok(nclose(axleTurned.value.ports.mark!.xyz[2], -0.3, 1e-12));
+
+  const carrier = densityBlock(2, 0.02, 0.6, {
+    west: partPort(-0.5, 0.01, 0),
+    east: partPort(0.5, 0.01, 0),
+  });
+  const pairedAxles: IAutoMoviePartAssembly = {
+    type: "assembly",
+    base: "carrier",
+    uses: { carrier: { part: carrier }, left: { part: axle }, right: { part: axle } },
+    joins: {
+      west: { type: "fixed", from: { use: "carrier", name: "west" }, to: { use: "left", name: "base" } },
+      east: { type: "fixed", from: { use: "carrier", name: "east" }, to: { use: "right", name: "base" } },
+    },
+    ports: { leftMark: { use: "left", name: "mark" }, rightMark: { use: "right", name: "mark" } },
+    controls: { leftSpin: { use: "left", name: "spin" }, rightSpin: { use: "right", name: "spin" } },
+    bands: { leftRoad: { use: "left", name: "road" }, rightRoad: { use: "right", name: "road" } },
+  };
+  const pairedCompiled = AutoMovieGeometryModel.assemblePart({
+    id: "pair",
+    root: { part: pairedAxles },
+  });
+  assert.ok(pairedCompiled.success);
+  assert.equal(pairedCompiled.value.joints.length, 2);
+  const pairedReader = AutoMovieGeometryModel.preparePart(pairedCompiled.value, {
+    ports: ["leftMark", "rightMark"],
+    controls: ["leftSpin", "rightSpin"],
+  });
+  assert.ok(pairedReader.success);
+  const leftOnly = pairedReader.value.pose({ leftSpin: 90 });
+  assert.ok(leftOnly.success);
+  assert.ok(nclose(leftOnly.value.ports.leftMark!.xyz[0], -0.5, 1e-12));
+  assert.ok(nclose(leftOnly.value.ports.leftMark!.xyz[1], 0.15, 1e-12));
+  assert.ok(nclose(leftOnly.value.ports.leftMark!.xyz[2], -0.3, 1e-12));
+  assert.ok(nclose(leftOnly.value.ports.rightMark!.xyz[0], 0.8, 1e-12));
+  assert.ok(nclose(leftOnly.value.ports.rightMark!.xyz[1], 0.15, 1e-12));
+  assert.ok(nclose(leftOnly.value.ports.rightMark!.xyz[2], 0, 1e-12));
+
+  // A second hinge on the same flange is rejected as a conflicting parent / loop.
+  const doubleHinge = AutoMovieGeometryModel.assemblePart({
+    id: "double-hinge",
+    root: {
+      part: {
+        ...hub,
+        joins: {
+          spin: { type: "hinge", from: { use: "base", name: "bearing" }, to: { use: "flange", name: "pivot" }, range: "endless" },
+          extraSpin: { type: "hinge", from: { use: "base", name: "guide" }, to: { use: "flange", name: "tail" }, range: "endless" },
+        },
+      },
+    },
+  });
+  assert.ok(!doubleHinge.success);
+  assert.ok(doubleHinge.errors.some((e) => e.kind === "conflict"));
+
+  // 4. Two-dial instrument: authoring-order independence, exact 1.992 kg mass and quarter turn.
+  const plate = densityBlock(0.16, 0.02, 0.16, { foot: partPort(0, -0.01, 0), seat: partPort(0, 0.01, 0) });
+  const pin = densityBlock(0.02, 0.04, 0.02, { foot: partPort(0, -0.02, 0), tip: partPort(0, 0.02, 0) });
+  const stand: IAutoMoviePartAssembly = {
+    type: "assembly",
+    base: "plate",
+    uses: { pin: { part: pin }, plate: { part: plate } },
+    joins: { stem: { type: "fixed", from: { use: "plate", name: "seat" }, to: { use: "pin", name: "foot" } } },
+    ports: { foot: { use: "plate", name: "foot" }, axle: { use: "pin", name: "tip" } },
+  };
+  const dialFace = densityBlock(0.12, 0.01, 0.02, { hub: partPort(0, -0.005, 0), mark: partPort(0.05, 0.005, 0) });
+  const dial: IAutoMoviePartAssembly = {
+    type: "assembly",
+    base: "stand",
+    uses: { stand: { part: stand }, face: { part: dialFace } },
+    joins: { turn: { type: "hinge", from: { use: "stand", name: "axle" }, to: { use: "face", name: "hub" }, range: [-120, 120] } },
+    ports: { base: { use: "stand", name: "foot" }, mark: { use: "face", name: "mark" } },
+    controls: { turn: { joint: "turn" }, brake: { channel: "brake" } },
+    rig: {
+      channels: [{ id: "brake", unit: "share", range: { least: 0, most: 1 }, rest: 0 }],
+      couplings: [{ type: "latch", id: "lock", locked: { of: "turn" }, by: { of: "brake" }, free: { least: 0, most: 0.5 } }],
+    },
+  };
+  const instPanel = densityBlock(0.6, 0.02, 0.24, { left: partPort(-0.15, 0.01, 0), right: partPort(0.15, 0.01, 0) });
+  const makeInstrument = (reverseOrder: boolean): IAutoMoviePartAssembly => ({
+    type: "assembly",
+    base: "panel",
+    uses: reverseOrder
+      ? { right: { part: dial }, left: { part: dial }, panel: { part: instPanel } }
+      : { panel: { part: instPanel }, left: { part: dial }, right: { part: dial } },
+    joins: reverseOrder
+      ? {
+          r: { type: "fixed", from: { use: "panel", name: "right" }, to: { use: "right", name: "base" } },
+          l: { type: "fixed", from: { use: "panel", name: "left" }, to: { use: "left", name: "base" } },
+        }
+      : {
+          l: { type: "fixed", from: { use: "panel", name: "left" }, to: { use: "left", name: "base" } },
+          r: { type: "fixed", from: { use: "panel", name: "right" }, to: { use: "right", name: "base" } },
+        },
+    controls: {
+      lhs: { use: "left", name: "turn" },
+      lhsBrake: { use: "left", name: "brake" },
+      rhs: { use: "right", name: "turn" },
+    },
+    ports: { leftMark: { use: "left", name: "mark" }, rightMark: { use: "right", name: "mark" } },
+  });
+  const instA = AutoMovieGeometryModel.assemblePart({ id: "instrument", root: { part: makeInstrument(false) } });
+  const instB = AutoMovieGeometryModel.assemblePart({ id: "instrument", root: { part: makeInstrument(true) } });
+  assert.ok(instA.success && instB.success);
+  assert.ok(nclose(instA.value.model.properties!.mass, 1.992, 1e-12));
+  assert.deepEqual(instA.value.model.properties, instB.value.model.properties);
+  assert.equal(Object.keys(instA.value.solids).length, 7);
+  const instReader = AutoMovieGeometryModel.preparePart(instA.value, {
+    ports: ["leftMark", "rightMark"],
+    controls: ["lhs", "lhsBrake", "rhs"],
+  });
+  assert.ok(instReader.success);
+  // A brake that stays engaged (1 > 0.5) keeps lhs where the move finds it.
+  const locked = instReader.value.pose({ lhs: 90, lhsBrake: 1 }, { lhsBrake: 1 });
+  assert.ok(!locked.success && locked.value !== null);
+  assert.equal(locked.value.values.lhs, 0);
+  // Releasing brake (brake = 0) allows lhs = 90 to move leftMark to (-0.15, 0.08, -0.05).
+  const released = instReader.value.pose({ lhs: 90, lhsBrake: 0 });
+  assert.ok(released.success);
+  assert.ok(nclose(released.value.ports.leftMark!.xyz[0], -0.15, 1e-12));
+  assert.ok(nclose(released.value.ports.leftMark!.xyz[1], 0.08, 1e-12));
+  assert.ok(nclose(released.value.ports.leftMark!.xyz[2], -0.05, 1e-12));
+  assert.ok(nclose(released.value.ports.rightMark!.xyz[0], 0.2, 1e-12));
+  assert.ok(nclose(released.value.ports.rightMark!.xyz[1], 0.08, 1e-12));
+  assert.ok(nclose(released.value.ports.rightMark!.xyz[2], 0, 1e-12));
+
+  // 5. Follower cycle and two conflicting drivers.
+  const arm = densityBlock(0.1, 0.01, 0.02, { hub: partPort(0, -0.005, 0) });
+  const twinBase = densityBlock(0.3, 0.02, 0.1, {
+    a: partPort(-0.08, 0.01, 0),
+    b: partPort(0.08, 0.01, 0),
+  });
+  const cyclic = AutoMovieGeometryModel.assemblePart({
+    id: "cycle",
+    root: {
+      part: {
+        type: "assembly",
+        base: "base",
+        uses: { base: { part: twinBase }, x: { part: arm }, y: { part: arm } },
+        joins: {
+          ja: { type: "hinge", from: { use: "base", name: "a" }, to: { use: "x", name: "hub" }, range: [-90, 90], drive: "follower" },
+          jb: { type: "hinge", from: { use: "base", name: "b" }, to: { use: "y", name: "hub" }, range: [-90, 90], drive: "follower" },
+        },
+        controls: { ja: { joint: "ja" }, jb: { joint: "jb" } },
+        rig: {
+          couplings: [
+            { type: "sum", id: "ab", terms: [{ coordinate: { of: "ja" }, factor: 1 }, { coordinate: { of: "jb" }, factor: -1 }], range: { least: 0, most: 0 } },
+            { type: "sum", id: "ba", terms: [{ coordinate: { of: "jb" }, factor: 1 }, { coordinate: { of: "ja" }, factor: -1 }], range: { least: 0, most: 0 } },
+          ],
+        },
+      },
+    },
+  });
+  assert.ok(!cyclic.success);
+  assert.ok(cyclic.errors.some((e) => e.kind === "cycle"));
+
+  const conflictingDrive = AutoMovieGeometryModel.assemblePart({
+    id: "conflict-driver",
+    root: {
+      part: {
+        type: "assembly",
+        base: "base",
+        uses: { base: { part: twinBase }, x: { part: arm }, y: { part: arm } },
+        joins: {
+          lead: { type: "hinge", from: { use: "base", name: "a" }, to: { use: "x", name: "hub" }, range: [-90, 90], drive: "independent" },
+          follow: { type: "hinge", from: { use: "base", name: "b" }, to: { use: "y", name: "hub" }, range: [-90, 90], drive: "independent" },
+        },
+        controls: { lead: { joint: "lead" }, follow: { joint: "follow" } },
+        rig: {
+          couplings: [
+            { type: "sum", id: "mirror", terms: [{ coordinate: { of: "follow" }, factor: 1 }, { coordinate: { of: "lead" }, factor: 1 }], range: { least: 0, most: 0 } },
+          ],
+        },
+      },
+    },
+  });
+  assert.ok(!conflictingDrive.success);
+  assert.ok(conflictingDrive.errors.some((e) => e.kind === "conflict"));
+});
+
+test("enforces mass allocation budgets, radial fits, rolling bands, reversals, and precompiled reuse", (): void => {
+  // 1. Assembly totalKg residual allocation vs oversubscription vs replacement wheel weight increase.
+  const chassis: IAutoMoviePartLeaf = {
+    type: "leaf",
+    element: { shape: { type: "box", width: 1, height: 0.1, depth: 0.5 }, weight: { type: "measured", kg: 4 } },
+    ports: { mount: partPort(0, 0.05, 0), trim: partPort(0, -0.05, 0) },
+  };
+  const allocatedShell: IAutoMoviePartLeaf = {
+    type: "leaf",
+    element: { shape: { type: "box", width: 0.5, height: 0.1, depth: 0.5 }, weight: { type: "allocated", share: 1 } },
+    ports: { base: partPort(0, -0.05, 0) },
+  };
+  const badge: IAutoMoviePartLeaf = {
+    type: "leaf",
+    element: { shape: { type: "sphere", radius: 0.05 }, weight: { type: "drawing" } },
+    ports: { base: partPort(0, 0.05, 0) },
+  };
+  const budgeted = AutoMovieGeometryModel.assemblePart({
+    id: "budgeted",
+    root: {
+      part: {
+        type: "assembly",
+        base: "chassis",
+        uses: { chassis: { part: chassis }, shell: { part: allocatedShell }, badge: { part: badge } },
+        joins: {
+          s: { type: "fixed", from: { use: "chassis", name: "mount" }, to: { use: "shell", name: "base" } },
+          b: { type: "fixed", from: { use: "chassis", name: "trim" }, to: { use: "badge", name: "base" } },
+        },
+        totalKg: 7,
+      },
+    },
+  });
+  assert.ok(budgeted.success);
+  assert.ok(nclose(budgeted.value.model.properties!.mass, 7, 1e-12));
+  // Drawn-only badge contributes zero mass and zero collider.
+  assert.equal(Object.keys(budgeted.value.solids).length, 2);
+  assert.equal(budgeted.value.unweighed.length, 1);
+
+  // Oversubscribed totalKg (known 4 kg > totalKg 3 kg) is refused.
+  const oversubscribed = AutoMovieGeometryModel.assemblePart({
+    id: "oversubscribed",
+    root: {
+      part: {
+        type: "assembly",
+        base: "chassis",
+        uses: { chassis: { part: chassis }, shell: { part: allocatedShell } },
+        joins: { s: { type: "fixed", from: { use: "chassis", name: "mount" }, to: { use: "shell", name: "base" } } },
+        totalKg: 3,
+      },
+    },
+  });
+  assert.ok(!oversubscribed.success);
+  assert.ok(oversubscribed.errors.some((e) => e.producer === "model.mass" && e.kind === "range"));
+
+  // Nonzero residual with no allocated recipient is refused.
+  const noRecipient = AutoMovieGeometryModel.assemblePart({
+    id: "no-recipient",
+    root: {
+      part: {
+        type: "assembly",
+        base: "chassis",
+        uses: { chassis: { part: chassis } },
+        joins: {},
+        totalKg: 10,
+      },
+    },
+  });
+  assert.ok(!noRecipient.success);
+  assert.ok(noRecipient.errors.some((e) => e.producer === "model.mass" && e.kind === "range"));
+
+  // 2. Radial fit clearance validation (admissible vs out-of-band vs mismatched spec).
+  const pilotLeaf: IAutoMoviePartLeaf = {
+    type: "leaf",
+    element: { shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 }, weight: { type: "measured", kg: 1 } },
+    ports: {
+      out: partPort(0, 0.05, 0, "support", [0, 0, 0, 1], { spec: "iso-h7", radius: 0.01, clearance: [0, 0.0005] }),
+    },
+  };
+  const boreLeaf = (radius: number, spec: string = "iso-h7"): IAutoMoviePartLeaf => ({
+    type: "leaf",
+    element: { shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 }, weight: { type: "measured", kg: 1 } },
+    ports: {
+      in: partPort(0, -0.05, 0, "base", [0, 0, 0, 1], { spec, radius, clearance: [0, 0.0004] }),
+    },
+  });
+  const fitOk = AutoMovieGeometryModel.assemblePart({
+    id: "fit-ok",
+    root: {
+      part: {
+        type: "assembly",
+        base: "pilot",
+        uses: { pilot: { part: pilotLeaf }, bore: { part: boreLeaf(0.0102) } },
+        joins: { m: { type: "fixed", from: { use: "pilot", name: "out" }, to: { use: "bore", name: "in" } } },
+      },
+    },
+  });
+  assert.ok(fitOk.success);
+  const fitTight = AutoMovieGeometryModel.assemblePart({
+    id: "fit-tight",
+    root: {
+      part: {
+        type: "assembly",
+        base: "pilot",
+        uses: { pilot: { part: pilotLeaf }, bore: { part: boreLeaf(0.0106) } },
+        joins: { m: { type: "fixed", from: { use: "pilot", name: "out" }, to: { use: "bore", name: "in" } } },
+      },
+    },
+  });
+  assert.ok(!fitTight.success);
+  const fitMismatch = AutoMovieGeometryModel.assemblePart({
+    id: "fit-mismatch",
+    root: {
+      part: {
+        type: "assembly",
+        base: "pilot",
+        uses: { pilot: { part: pilotLeaf }, bore: { part: boreLeaf(0.0102, "din-other") } },
+        joins: { m: { type: "fixed", from: { use: "pilot", name: "out" }, to: { use: "bore", name: "in" } } },
+      },
+    },
+  });
+  assert.ok(!fitMismatch.success);
+
+  // 3. Incoming mount on a moving jaw is rejected as an unapproved reversal.
+  const jawAssembly: IAutoMoviePartAssembly = {
+    type: "assembly",
+    base: "body",
+    uses: {
+      body: { part: densityBlock(0.2, 0.04, 0.2, { hinge: partPort(0, 0.02, 0, "support") }) },
+      jaw: { part: densityBlock(0.15, 0.02, 0.08, { pin: partPort(0, -0.01, 0, "base"), gripBase: partPort(0, 0.01, 0, "base") }) },
+    },
+    joins: { clamp: { type: "hinge", from: { use: "body", name: "hinge" }, to: { use: "jaw", name: "pin" }, range: [0, 45] } },
+    ports: { base: { use: "jaw", name: "gripBase" } },
+  };
+  const reversedMount = AutoMovieGeometryModel.assemblePart({
+    id: "reversed-jaw",
+    root: {
+      part: {
+        type: "assembly",
+        base: "mount",
+        uses: {
+          mount: { part: densityBlock(0.2, 0.02, 0.2, { seat: partPort(0, 0.01, 0, "support") }) },
+          gripper: { part: jawAssembly },
+        },
+        joins: { m: { type: "fixed", from: { use: "mount", name: "seat" }, to: { use: "gripper", name: "base" } } },
+      },
+    },
+  });
+  assert.ok(!reversedMount.success);
+  assert.ok(reversedMount.errors.some((e) => e.kind === "unsupported"));
+
+  // 4. Endless slide and empty rolling band interval are rejected.
+  const badSlide = AutoMovieGeometryModel.assemblePart({
+    id: "bad-slide",
+    root: {
+      part: {
+        type: "assembly",
+        base: "a",
+        uses: {
+          a: { part: densityBlock(0.1, 0.1, 0.1, { out: partPort(0, 0.05, 0) }) },
+          b: { part: densityBlock(0.1, 0.1, 0.1, { in: partPort(0, -0.05, 0) }) },
+        },
+        joins: { s: { type: "slide", from: { use: "a", name: "out" }, to: { use: "b", name: "in" }, range: "endless" } },
+      },
+    },
+  });
+  assert.ok(!badSlide.success);
+
+  // 5. Precompiled child reuse via resolveCompiled shares geometry without rebuilding.
+  const wheelCompiled = AutoMovieGeometryModel.assemblePart({
+    id: "shared-wheel",
+    root: {
+      part: {
+        type: "leaf",
+        element: { shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 }, weight: { type: "measured", kg: 2 } },
+        ports: { seat: partPort(0, -0.1, 0) },
+      },
+    },
+  });
+  assert.ok(wheelCompiled.success);
+  let resolveCount: number = 0;
+  const cart = AutoMovieGeometryModel.assemblePart({
+    id: "cart",
+    root: {
+      part: {
+        type: "assembly",
+        base: "deck",
+        uses: {
+          deck: { part: densityBlock(1, 0.05, 0.5, { w: partPort(-0.4, 0.025, 0), e: partPort(0.4, 0.025, 0) }) },
+          left: { part: { type: "reference", target: "part-model", id: "shared-wheel" } },
+          right: { part: { type: "reference", target: "part-model", id: "shared-wheel" } },
+        },
+        joins: {
+          w: { type: "fixed", from: { use: "deck", name: "w" }, to: { use: "left", name: "seat" } },
+          e: { type: "fixed", from: { use: "deck", name: "e" }, to: { use: "right", name: "seat" } },
+        },
+      },
+    },
+    resolveCompiled: (id: string) => {
+      if (id === "shared-wheel") {
+        resolveCount += 1;
+        return wheelCompiled.value;
+      }
+      return null;
+    },
+  });
+  assert.ok(cart.success);
+  assert.equal(resolveCount, 2);
+  // Both wheel occurrences share the exact immutable geometry reference from the precompiled wheel.
+  const wheelParts = cart.value.model.parts.filter(
+    (part) => part.geometry === wheelCompiled.value.model.parts[0]!.geometry,
+  );
+  assert.equal(wheelParts.length, 2);
 });

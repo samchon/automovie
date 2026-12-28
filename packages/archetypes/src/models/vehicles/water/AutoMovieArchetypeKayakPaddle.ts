@@ -4,8 +4,11 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
+import { declareKayakPaddlePart } from "../../../internal/part-templates/water/declareKayakPaddlePart";
 import type { IPaddleBlade } from "../../../internal/watercraft-geometry/IPaddleBlade";
 import { KAYAK_PADDLE_BANDS } from "../../../internal/watercraft-geometry/KAYAK_PADDLE_BANDS";
 import { KAYAK_PADDLE_BUILD } from "../../../internal/watercraft-geometry/KAYAK_PADDLE_BUILD";
@@ -139,4 +142,22 @@ export namespace AutoMovieArchetypeKayakPaddle {
   /** The read paddle's length, which its maker sells in a range, and its blade and mass. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> =
     KAYAK_PADDLE_BANDS;
+
+  /** The sizes that differ from {@link REFERENCE} and the middle of {@link BANDS}. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>> {
+    /** How it is made, over {@link BUILD}. */
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** High-detail forms in the frames of their solids, by `<body or feather>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * The paddle of {@link create} as a part, whose port `base` is the middle of its left half's
+   * sleeve and whose control `feather` turns the right half.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareKayakPaddlePart(params);
+  }
 }

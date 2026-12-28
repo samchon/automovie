@@ -2,8 +2,11 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSheet,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
+import { declareScenicShipPart } from "../../../internal/part-templates/water/declareScenicShipPart";
 import type { ISpokedWheelBuild } from "../../../internal/vehicle-structures/ISpokedWheelBuild";
 import type { IShipForm } from "../../../internal/watercraft-geometry/IShipForm";
 import { SCENIC_SHIP_BUILD } from "../../../internal/watercraft-geometry/SCENIC_SHIP_BUILD";
@@ -446,4 +449,84 @@ export namespace AutoMovieArchetypeScenicShip {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /**
+   * The sizes that a ship as a part takes as plain numbers: the posts of its rail are counted by the
+   * lengths, and the rudder follows the wheel by a table of both turns.
+   */
+  export type PlainDimension =
+    | "length"
+    | "straight"
+    | "gate"
+    | "postSpacing"
+    | "wheelTurn"
+    | "rudderTurn";
+
+  /** The parameters of a ship as a part, of a named kind or of the author's own form. */
+  export type IPartParams = INamedPartParams | IOwnPartParams;
+
+  /** A ship of a named kind as a part. */
+  export interface INamedPartParams extends ISharedPartParams {
+    /** Which kind. */
+    readonly kind: Kind;
+  }
+
+  /** A ship of no named kind as a part. */
+  export interface IOwnPartParams extends ISharedPartParams {
+    /** Selects the author's own form. */
+    readonly kind: "own";
+
+    /** What the ship has. */
+    readonly form: IForm;
+
+    /** The hull's length over all, metres, by which the rest is laid out. */
+    readonly length: number;
+  }
+
+  /**
+   * The sizes that differ from {@link REFERENCE}, by the names of {@link Dimension}. The other sizes
+   * follow the hull, and the width of its bottom follows from its mass where that is stated.
+   */
+  export interface ISharedPartParams
+    extends
+      Readonly<
+        Partial<
+          Record<
+            Exclude<Dimension, PlainDimension | "keelWidth">,
+            IAutoMovieModelDeclaration.IBind<number, string>
+          >
+        >
+      >,
+      Readonly<Partial<Record<PlainDimension, number>>> {
+    /**
+     * How many benches a rowed ship has along each side, the aft half of them astern of the
+     * boarding gap.
+     *
+     * @type uint32
+     * @minimum 1
+     * @default 4
+     */
+    readonly benches?: number;
+
+    /** The masts of a ship with sails from aft to fore; those of the build when absent. */
+    readonly masts?: readonly IMast[];
+
+    /** How it is built, over {@link BUILD}. */
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** High-detail forms in the frames of their solids, by `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * The ship of {@link create} as a part, with the sites and controls of {@link Affordance}; a
+   * square-rigged ship when no kind is stated. Its port `base` is amidships on the waterline.
+   *
+   * `helmWheel` and `rudder` are its controls, and the rudder follows the wheel. A hand holds the
+   * wheel at the site `helmRim`, and the port `rudderEdge` lies on the trailing edge of the rudder's
+   * blade. Each sail keeps the shape that `sailBelly` states.
+   */
+  export function part(params: IPartParams = { kind: "squareSail" }): IAutoMoviePartAssembly {
+    return declareScenicShipPart(params);
+  }
 }

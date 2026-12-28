@@ -4,6 +4,8 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelShapePattern,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { TREE_BANDS } from "../../internal/vegetation-geometry/TREE_BANDS";
@@ -13,7 +15,9 @@ import { TREE_JENKINS } from "../../internal/vegetation-geometry/TREE_JENKINS";
 import { TREE_KINDS } from "../../internal/vegetation-geometry/TREE_KINDS";
 import { TREE_UNITS } from "../../internal/vegetation-geometry/TREE_UNITS";
 import { createTreeArchetype } from "../../internal/vegetation-geometry/createTreeArchetype";
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
+import { declareTreePart } from "../../internal/nature-parts/declareTreePart";
 
 /** A standing tree with a crown of drawn leaves, on request with branches to climb. */
 export namespace AutoMovieArchetypeTree {
@@ -285,4 +289,69 @@ export namespace AutoMovieArchetypeTree {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** The sizes of a tree that is one part; the units are those of {@link UNITS}. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<TreeDimension, PartMeasure>>> {
+    /** `whiteOak` when absent. */
+    readonly kind?: Kind;
+
+    /**
+     * Green mass above the ground without the lower branches, kilograms; by
+     * {@link JENKINS} when absent.
+     */
+    readonly massKg?: PartMeasure;
+
+    /**
+     * Whole count of lower branches; none when absent.
+     *
+     * @type uint32
+     */
+    readonly branches?: number;
+
+    /** Estimated 2.2 when absent. */
+    readonly branchHeight?: PartMeasure;
+
+    /** Estimated 0.6 when absent. */
+    readonly branchGap?: PartMeasure;
+
+    /** Estimated 2.4 when absent. */
+    readonly branchLength?: PartMeasure;
+
+    /** Estimated 0.14 when absent. */
+    readonly branchDiameter?: PartMeasure;
+
+    /** Degrees that a branch gives up or down where it leaves the trunk, estimated 18 when absent. */
+    readonly branchBend?: PartMeasure;
+
+    /** Turn from each branch to the next, degrees; the golden angle, 137.5, when absent. */
+    readonly divergence?: number;
+
+    /** Seat centre from the trunk surface, metres; estimated 0.5 when absent. */
+    readonly seatOut?: PartMeasure;
+
+    /** Material of the trunk and the branches. */
+    readonly material?: string;
+
+    /** What differs from the colors of its kind in {@link FORMS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Surface of the trunk in high detail. */
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /**
+   * Declare a tree as one part that stands on its `base`.
+   *
+   * A size without a figure is the middle of its band. The trunk, the ball of the crown, their
+   * masses and the sites are as in {@link create}, which also draws the limbs and the leaves.
+   * The lower branches weigh what their green wood does, over `massKg`. Each gives on its hinge
+   * `branch<k>Bend`, positive down, and the first of them points toward `+Z`. The port
+   * `branch<k>Tip` is its end and `crownTop` the tree's.
+   *
+   * @param params The kind, the branches and the sizes.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareTreePart(params);
+  }
 }

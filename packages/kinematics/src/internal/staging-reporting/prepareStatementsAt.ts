@@ -29,30 +29,44 @@ export function prepareStatementsAt(
       return interval === null ? [] : [{ number, resolved, interval }];
     }).sort((a, b) => a.interval.start - b.interval.start);
     const last = new Float64Array(all.length);
-    function build(begin: number, end: number): number {
-      if (begin === end) return -Infinity;
-      const middle = (begin + end) >>> 1;
-      const latest = Math.max(
-        all[middle]!.interval.end,
-        build(begin, middle),
-        build(middle + 1, end),
-      );
-      last[middle] = latest;
-      return latest;
+    if (all.length > 0) {
+      const buildStack: { readonly begin: number; readonly end: number; expanded: boolean }[] = [
+        { begin: 0, end: all.length, expanded: false },
+      ];
+      while (buildStack.length > 0) {
+        const frame = buildStack[buildStack.length - 1]!;
+        const middle: number = (frame.begin + frame.end) >>> 1;
+        if (!frame.expanded) {
+          frame.expanded = true;
+          if (middle + 1 < frame.end)
+            buildStack.push({ begin: middle + 1, end: frame.end, expanded: false });
+          if (frame.begin < middle)
+            buildStack.push({ begin: frame.begin, end: middle, expanded: false });
+        } else {
+          buildStack.pop();
+          const leftMax: number =
+            frame.begin < middle ? last[(frame.begin + middle) >>> 1]! : -Infinity;
+          const rightMax: number =
+            middle + 1 < frame.end ? last[(middle + 1 + frame.end) >>> 1]! : -Infinity;
+          last[middle] = Math.max(all[middle]!.interval.end, leftMax, rightMax);
+        }
+      }
     }
-    build(0, all.length);
     return (at) => {
       const found: IStatementTime[] = [];
-      function visit(begin: number, end: number): void {
-        if (begin === end || all[begin]!.interval.start > at) return;
-        const middle = (begin + end) >>> 1;
-        if (last[middle]! < at) return;
-        visit(begin, middle);
+      if (all.length === 0) return found;
+      const stack: number[] = [0, all.length];
+      while (stack.length > 0) {
+        const end: number = stack.pop()!;
+        const begin: number = stack.pop()!;
+        if (begin >= end || all[begin]!.interval.start > at) continue;
+        const middle: number = (begin + end) >>> 1;
+        if (last[middle]! < at) continue;
         const one = all[middle]!;
         if (one.interval.start <= at && at <= one.interval.end) found.push(one);
-        visit(middle + 1, end);
+        if (middle + 1 < end) stack.push(middle + 1, end);
+        if (begin < middle) stack.push(begin, middle);
       }
-      visit(0, all.length);
       return found.sort((a, b) => a.number - b.number);
     };
   }

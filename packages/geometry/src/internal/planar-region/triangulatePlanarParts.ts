@@ -5,8 +5,9 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
+import type { IRegionCorner } from "./IRegionCorner";
 import { partPlanarRegion } from "./partPlanarRegion";
-import { triangulateRegion } from "./triangulateRegion";
+import { triangulateAdmittedRegion, triangulateRegion } from "./triangulateRegion";
 
 /**
  * Cut a region into triangles, and one whose rings cross into those of each part that they bound.
@@ -29,20 +30,25 @@ export function triangulatePlanarParts(
     label,
   );
   if (whole.success) return { success: true, value: [whole.value] };
+  const admittedParts: IRegionCorner[][][] = [];
   const parted: ReturnType<typeof partPlanarRegion> = partPlanarRegion(
     { outer, holes },
     label,
+    whole,
+    admittedParts,
   );
   return {
     success: false,
-    value: parted.value.flatMap((part): IAutoMovieRegionTriangulation[] => {
-      const cut: ReturnType<typeof triangulateRegion> = triangulateRegion(
-        part.outer,
-        part.holes ?? [],
-        label,
-      );
-      return cut.success ? [cut.value] : [];
-    }),
+    value: admittedParts.length === parted.value.length
+      ? admittedParts.map((rings) => triangulateAdmittedRegion(rings))
+      : parted.value.flatMap((part): IAutoMovieRegionTriangulation[] => {
+          const cut: ReturnType<typeof triangulateRegion> = triangulateRegion(
+            part.outer,
+            part.holes ?? [],
+            label,
+          );
+          return cut.success ? [cut.value] : [];
+        }),
     errors: parted.success ? whole.errors : parted.errors,
   };
 }

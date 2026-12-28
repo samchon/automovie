@@ -35,7 +35,7 @@ export function measureContinuity(
         input.observation.kind === "missing" ||
         !valid(input.observation.transform)
       )
-        violations.push(placementError(path, null, "a present, finite and invertible transform"));
+        violations.push(placementError(path, null, "a present and invertible transform"));
       break;
     case "step": {
       if (input.boundary === "cut" || input.boundary === "discontinuity")
@@ -61,8 +61,8 @@ export function measureContinuity(
   return { success: true, value: { type: "checked", violations } };
 }
 
-function valid(frame: IAutoMovieTransform): boolean {
-  const { rotation: q, translation: p, scale: s } = frame;
-  return [q.x, q.y, q.z, q.w, p.x, p.y, p.z, s.x, s.y, s.z].every(Number.isFinite) &&
-    AutoMovieGeometryMath.hypot(q.x, q.y, q.z, q.w) > 0 && s.x !== 0 && s.y !== 0 && s.z !== 0;
+/** Whether a transform has an attitude and flattens no axis. */
+function valid({ rotation: q, scale: s }: IAutoMovieTransform): boolean {
+  return AutoMovieGeometryMath.hypot(q.x, q.y, q.z, q.w) > 0 &&
+    s.x !== 0 && s.y !== 0 && s.z !== 0;
 }

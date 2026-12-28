@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelLine,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -11,6 +12,7 @@ import { SCUBA_SET_COLORS } from "../../../internal/wearable-geometry/SCUBA_SET_
 import { SCUBA_SET_REFERENCE } from "../../../internal/wearable-geometry/SCUBA_SET_REFERENCE";
 import { SCUBA_SET_UNITS } from "../../../internal/wearable-geometry/SCUBA_SET_UNITS";
 import { createScubaSetArchetype } from "../../../internal/wearable-geometry/createScubaSetArchetype";
+import { declareScubaSetPart } from "../../../internal/wearable-geometry/declareScubaSetPart";
 import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a scuba cylinder on a jacket, with its valve, hose and second stage. */
@@ -143,4 +145,25 @@ export namespace AutoMovieArchetypeScubaSet {
   /** Units of each dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     SCUBA_SET_UNITS;
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What a scuba set is made of as a part. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Measured hose stiffness; stiff when absent. */
+    readonly hose?: IAutoMovieModelLine.IMatter;
+
+    /** Mass of the scuba set, kilograms. */
+    readonly kg?: number;
+  }
+
+  /** Declare a scuba cylinder, buoyancy jacket and regulator with `wear`, `regulator` and `hosePort`. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareScubaSetPart(params, REFERENCE);
+  }
 }

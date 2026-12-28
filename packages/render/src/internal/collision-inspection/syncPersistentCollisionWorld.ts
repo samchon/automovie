@@ -5,7 +5,6 @@ import { ASSEMBLY } from "./ASSEMBLY";
 import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
 import type { ICollisionPartLayer } from "./ICollisionPartLayer";
 import type { ICollisionPartRead } from "./ICollisionPartRead";
-import type { IDynamicAabbNode } from "./IDynamicAabbNode";
 import type { IPersistentAssemblyEntry } from "./IPersistentAssemblyEntry";
 import type { IPersistentBodyProxy } from "./IPersistentBodyProxy";
 import type { IPersistentBroadphasePair } from "./IPersistentBroadphasePair";
@@ -13,17 +12,13 @@ import type { IPersistentCollisionWorld } from "./IPersistentCollisionWorld";
 import type { IPersistentSceneNode } from "./IPersistentSceneNode";
 import { JOINTED } from "./JOINTED";
 import { areProxyBoxesOverlapping } from "./areProxyBoxesOverlapping";
-import { insertDynamicAabbLeaf } from "./insertDynamicAabbLeaf";
 import { listProxyCoverage } from "./listProxyCoverage";
 import { pairCollisionProxies } from "./pairCollisionProxies";
 import { placeCollectedProxy } from "./placeCollectedProxy";
-import { placeMovingProxyLeaf } from "./placeMovingProxyLeaf";
 import { placePersistentProxyGeometry } from "./placePersistentProxyGeometry";
-import { queryDynamicAabbTree } from "./queryDynamicAabbTree";
 import { readBoundCollisionCapsules } from "./readBoundCollisionCapsules";
 import { readCollisionAssemblyGroups } from "./readCollisionAssemblyGroups";
 import { readCollisionIntangible } from "./readCollisionIntangible";
-import { removeDynamicAabbLeaf } from "./removeDynamicAabbLeaf";
 import { renewSkinPlacement } from "./renewSkinPlacement";
 import { sameMatrix16 } from "./sameMatrix16";
 import { syncCollisionBatch } from "./syncCollisionBatch";
@@ -33,19 +28,10 @@ import { writeAssemblyPlacement } from "./writeAssemblyPlacement";
  * Incrementally synchronize a persistent collision world with the currently
  * placed scene graph.
  *
- * Verifies scene topology in a flat zero-allocation loop, promotes stationary
- * proxies from `DYNAMIC_SET` to `FIXED_SET` (Bullet3 `btDbvtBroadphase::collide`,
- * `d3afe76132fc`, `btDbvtBroadphase.cpp:539-566`, zlib), migrates moved fixed
- * proxies back to `DYNAMIC_SET` (`btDbvtBroadphase::setAabb`, lines 324-329),
- * and queries only dirty active proxies against `fixedTree` and `dynamicTree`
- * (JoltPhysics `BroadPhaseQuadTree::FindCollidingPairs`, `7f019b736a52`,
- * `BroadPhaseQuadTree.cpp:563-600`, MIT). Static-vs-static pairs are never
- * re-tested.
+ * Verifies scene topology in a flat zero-allocation loop, places the proxies
+ * that changed anew and looks for the partners of these alone. A pair of two
+ * parts at rest is never tested again.
  *
- * @reference [Bullet](https://github.com/bulletphysics/bullet3): the change between the
- * moving and the resting set
- * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): the query of active
- * bodies alone
  * @returns `true` when incremental synchronization succeeded; `false` when
  *   scene structure or rigid-assembly grouping changed and the world must be
  *   rebuilt from scratch.
@@ -89,7 +75,7 @@ export function syncPersistentCollisionWorld(
   for (const entry of world.assemblies)
     if (!keepsAssemblyGroups(entry)) return false;
 
-  // 3. Detect dirty proxies and migrate between `DYNAMIC_SET` and `FIXED_SET`.
+  // 3. Place the proxies that changed anew.
   const proxies: readonly IPersistentBodyProxy[] = world.proxies;
   const dirtyProxies: number[] = world.dirtyProxies;
   dirtyProxies.length = 0;
@@ -97,8 +83,6 @@ export function syncPersistentCollisionWorld(
   const dirtyPairs: Set<IPersistentBroadphasePair> = world.dirtyPairs;
   const readings: ICollisionGeometryReadings = world.readings;
   let boundedChanged: boolean = false;
-  // Padded bounds of the proxy in hand before it is placed anew.
-  const previousBounds: Float64Array = new Float64Array(6);
 
   for (let i: number = 0; i < proxies.length; ++i) {
     const p: IPersistentBodyProxy = proxies[i]!;
@@ -124,64 +108,21 @@ export function syncPersistentCollisionWorld(
             (readings.readRigid === undefined ||
               readings.readRigid(mesh.geometry) !== p.rigid));
 
-    if (!changed) {
-      if (p.bounded && p.stage < STAGE_FIXED) {
-        ++p.stage;
-        if (p.stage === STAGE_FIXED && p.leaf !== null) {
-          removeDynamicAabbLeaf(world.dynamicTree, p.leaf);
-          p.leaf = insertDynamicAabbLeaf(
-            world.fixedTree,
-            p.padMinX,
-            p.padMinY,
-            p.padMinZ,
-            p.padMaxX,
-            p.padMaxY,
-            p.padMaxZ,
-            i,
-          );
-        }
-      }
-      continue;
-    }
+    if (!changed) continue;
 
     const wasBounded: boolean = p.bounded;
-    previousBounds[0] = p.padMinX;
-    previousBounds[1] = p.padMinY;
-    previousBounds[2] = p.padMinZ;
-    previousBounds[3] = p.padMaxX;
-    previousBounds[4] = p.padMaxY;
-    previousBounds[5] = p.padMaxZ;
     if (read !== undefined) placeCollectedProxy(p, read);
     else placePersistentProxyGeometry(p, readings);
     if (wasBounded !== p.bounded) boundedChanged = true;
-
-    if (p.bounded) {
-      if (p.stage === STAGE_FIXED && p.leaf !== null) {
-        // Fixed -> dynamic promotion (Bullet3 `btDbvtBroadphase::setAabb`).
-        removeDynamicAabbLeaf(world.fixedTree, p.leaf);
-        p.leaf = null;
-      }
-      placeMovingProxyLeaf(
-        world.dynamicTree,
-        p,
-        wasBounded ? previousBounds : null,
-      );
-      p.stage = 0;
-    } else if (p.leaf !== null) {
-      removeDynamicAabbLeaf(
-        p.stage === STAGE_FIXED ? world.fixedTree : world.dynamicTree,
-        p.leaf,
-      );
-      p.leaf = null;
-      p.stage = 0;
-    }
+    if (p.bounded) world.tree.put(i, p.bounds);
+    else world.tree.drop(i);
     dirtyProxies.push(i);
   }
 
   if (boundedChanged) Object.assign(world, listProxyCoverage(proxies));
 
   // 4. Revalidate existing pairs touching any dirty proxy (prune separated,
-  // mark surviving overlaps dirty). Static-vs-static pairs are untouched.
+  // mark surviving overlaps dirty). Pairs of two parts at rest are untouched.
   const pairCache: Map<string, IPersistentBroadphasePair> = world.pairCache;
   for (let d: number = 0; d < dirtyProxies.length; ++d) {
     const p: IPersistentBodyProxy = proxies[dirtyProxies[d]!]!;
@@ -200,52 +141,18 @@ export function syncPersistentCollisionWorld(
     }
   }
 
-  // 5. Query `fixedTree` (DYNAMIC vs FIXED) and `dynamicTree` (DYNAMIC vs
-  // DYNAMIC) for every dirty bounded proxy.
-  const stack: IDynamicAabbNode[] = world.queryStack;
-  // The dirty proxy being queried; one overlap visitor serves every query.
-  let queried: IPersistentBodyProxy;
-  function onOverlap(otherIdx: number): void {
-    const p: IPersistentBodyProxy = queried;
-    // A surviving pair was revalidated above; only a new overlap names its key.
-    if (otherIdx === p.index || p.pairs.has(otherIdx)) return;
-    const other: IPersistentBodyProxy = proxies[otherIdx]!;
-    if (!other.bounded) return;
-    pairCollisionProxies(world, p, other);
-  }
-
+  // 5. Look for the new partners of every dirty bounded proxy.
   for (let d: number = 0; d < dirtyProxies.length; ++d) {
     const p: IPersistentBodyProxy = proxies[dirtyProxies[d]!]!;
     if (!p.bounded) continue;
-    queried = p;
-    queryDynamicAabbTree(
-      world.fixedTree,
-      p.padMinX,
-      p.padMinY,
-      p.padMinZ,
-      p.padMaxX,
-      p.padMaxY,
-      p.padMaxZ,
-      stack,
-      onOverlap,
-    );
-    queryDynamicAabbTree(
-      world.dynamicTree,
-      p.padMinX,
-      p.padMinY,
-      p.padMinZ,
-      p.padMaxX,
-      p.padMaxY,
-      p.padMaxZ,
-      stack,
-      onOverlap,
-    );
+    world.tree.visit(p.bounds, (other: number): void => {
+      // A surviving pair was revalidated above; only a new overlap names its key.
+      if (other !== p.index && !p.pairs.has(other)) pairCollisionProxies(world, p, proxies[other]!);
+    });
   }
 
   return true;
 }
-
-const STAGE_FIXED: number = 2;
 
 /**
  * Whether the parts of a built model form the groups that the world was built with.

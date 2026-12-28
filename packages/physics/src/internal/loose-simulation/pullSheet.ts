@@ -51,6 +51,7 @@ export function pullSheet(
   evens: readonly (Float64Array | null)[] = own.fabrics.map((fabric, cell) =>
     readSheetGives(fabric, shape.areas[cell]!),
   ),
+  outMiss?: { value: number },
 ): ILooseStrain {
   const { first, areas, slopes, mesh: { cells: corners } } = shape;
   const { cells, threads } = orders[own.matter]!;
@@ -149,12 +150,32 @@ export function pullSheet(
     // Adjacent triangles can undo a stiff sheet's first projection. Stop at
     // the requested distance, or once a correction no longer improves it.
     let miss: number = residual();
-    if (miss <= distance) return out;
+    if (miss <= distance) {
+      if (outMiss !== undefined) outMiss.value = miss;
+      return out;
+    }
     const at: number = 3 * first;
     const end: number = at + 3 * shape.count;
-    const places: Float64Array = new Float64Array(end - at);
-    const forces: Float64Array = new Float64Array(end - at);
-    const pulls: Float64Array = new Float64Array(out.cells.length);
+    const spanLen: number = end - at;
+    const pullLen: number = out.cells.length;
+    let places: Float64Array;
+    let forces: Float64Array;
+    let pulls: Float64Array;
+    if (sheetScratch) {
+      if (!sheetScratch.backupPlaces || sheetScratch.backupPlaces.length < spanLen)
+        sheetScratch.backupPlaces = new Float64Array(spanLen);
+      if (!sheetScratch.backupForces || sheetScratch.backupForces.length < spanLen)
+        sheetScratch.backupForces = new Float64Array(spanLen);
+      if (!sheetScratch.backupPulls || sheetScratch.backupPulls.length < pullLen)
+        sheetScratch.backupPulls = new Float64Array(pullLen);
+      places = sheetScratch.backupPlaces.subarray(0, spanLen);
+      forces = sheetScratch.backupForces.subarray(0, spanLen);
+      pulls = sheetScratch.backupPulls.subarray(0, pullLen);
+    } else {
+      places = new Float64Array(spanLen);
+      forces = new Float64Array(spanLen);
+      pulls = new Float64Array(pullLen);
+    }
     for (
       let pass: number = 1;
       miss > distance && pass < cells.length && budget.left > 0;
@@ -175,6 +196,7 @@ export function pullSheet(
       }
       miss = next;
     }
+    if (outMiss !== undefined) outMiss.value = miss;
     return out;
   }
   for (let passAcross: number = 0; passAcross < 2; ++passAcross) {

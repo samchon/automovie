@@ -4,8 +4,11 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import { declareRollatorPart } from "../../../internal/aid-parts/declareRollatorPart";
+import { declareWalkingFramePart } from "../../../internal/aid-parts/declareWalkingFramePart";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import type { IMobilityAidInputs } from "../../../internal/mobility-aid-geometry/IMobilityAidInputs";
@@ -73,6 +76,68 @@ export namespace AutoMovieArchetypeWalker {
           detail,
           MOBILITY_AID_DRESSES.walker,
         );
+  }
+
+  /**
+   * The walking frame, or with `variant: "rollator"` the rollator, as a composable part. Its
+   * sizes are those of {@link REFERENCE}, and of {@link BANDS} and the middle of
+   * {@link HANDLE_HEIGHTS} for a frame, where the author states no other.
+   *
+   * It stands as {@link create} stands it, with the same places and controls. A frame also
+   * bears on `leftFoot` and `rightFoot`, and each wheel rolls on a band that is named after it.
+   * A reference mass holds for the reference sizes, and any other walker weighs by its matter
+   * unless `kg` states it.
+   */
+  export function part(params: IFramePartParams | IRollatorPartParams = {}): IAutoMoviePartAssembly {
+    return params.variant === "rollator"
+      ? declareRollatorPart(params, ROLLATOR_REFERENCE)
+      : declareWalkingFramePart(params, REFERENCE.standard);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What both walkers take beside their sizes. */
+  export interface IWalkerPartParams {
+    /** Wall of the tubes, metres; an estimate when absent. */
+    readonly tubeWall?: PartMeasure;
+
+    /** Mass of the whole walker, kilograms. */
+    readonly kg?: number;
+  }
+
+  /** What differs from the published walking frame, metres. */
+  export interface IFramePartParams
+    extends
+      IWalkerPartParams,
+      Readonly<
+        Partial<
+          Record<
+            "height" | "width" | "depth" | "diameter" | "wheelWidth" | "wheelDiameter",
+            PartMeasure
+          >
+        >
+      > {
+    /** The frame, which is also what an absent one means. */
+    readonly variant?: "standard";
+
+    /** The maker's frame that gives the handle height and the mass; `adult` when absent. */
+    readonly model?: Model;
+    readonly build?: Readonly<Partial<IFrameBuild>>;
+  }
+
+  /** What differs from {@link ROLLATOR_REFERENCE}, metres and degrees. */
+  export interface IRollatorPartParams
+    extends
+      IWalkerPartParams,
+      Readonly<
+        Partial<Record<Exclude<RollatorDimension, "mass" | "brakeTravel">, PartMeasure>>
+      > {
+    readonly variant: "rollator";
+
+    /** The lever's squeeze, degrees, by which its brake is told and so a plain number. */
+    readonly brakeTravel?: number;
+    readonly build?: Readonly<Partial<IRollatorBuild>>;
   }
 
   /**

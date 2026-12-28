@@ -1,14 +1,10 @@
-import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
-  AutoMovieGeometryMath as M,
-} from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
 import type {
   IAutoMovieClipContactFound,
   IAutoMovieMotionInterval,
 } from "@automovie/interface";
 
 import type { IClipFrame } from "./IClipFrame";
-import type { IClipNeighbour } from "./IClipNeighbour";
 import { findClipNeighbours } from "./findClipNeighbours";
 import { measureClipRate } from "./measureClipRate";
 
@@ -38,38 +34,50 @@ export function findContactSpans(
   read: ((second: number) => Float64Array) | null,
   undecided: (before: number, after: number) => void,
 ): readonly IAutoMovieMotionInterval[] {
+  const speedSq: number = speed * speed;
   function close(height: number): boolean {
     return Math.abs(height) <= distance;
   }
-  function slow(rate: Float64Array): boolean {
-    return M.hypot(rate[0]!, rate[1]!, rate[2]!) <= speed;
+  function slowComponents(vx: number, vy: number, vz: number): boolean {
+    return (
+      Math.abs(vx) <= speed &&
+      Math.abs(vy) <= speed &&
+      Math.abs(vz) <= speed &&
+      vx * vx + vy * vy + vz * vz <= speedSq
+    );
   }
+  function slow(rate: Float64Array): boolean {
+    return slowComponents(rate[0]!, rate[1]!, rate[2]!);
+  }
+  const firstTime: number = frames[0]!.time;
+  const lastTime: number = frames[frames.length - 1]!.time;
   function recorded(second: number, centre: Float64Array): boolean {
     if (!close(centre[1]!)) return false;
     const step: number = time / 2;
     // At an end of the recording both neighbours lie inside it.
-    const beside: readonly number[] = second - step < frames[0]!.time
-      ? [step, 2 * step]
-      : second + step > frames.at(-1)!.time
-        ? [-step, -2 * step]
-        : [-step, step];
-    const rows: readonly Float64Array[] = [
-      centre,
-      ...beside.map((seconds: number): Float64Array => read!(second + seconds)),
-    ];
-    return slow(
-      measureClipRate(
-        (at: number): Float64Array => rows[at]!,
-        3,
-        beside.map(
-          (seconds: number, order: number): IClipNeighbour => ({
-            index: order + 1,
-            from: 0,
-            seconds,
-          }),
-        ),
-      ),
-    );
+    let s0: number;
+    let s1: number;
+    if (second - step < firstTime) {
+      s0 = step;
+      s1 = 2 * step;
+    } else if (second + step > lastTime) {
+      s0 = -step;
+      s1 = -2 * step;
+    } else {
+      s0 = -step;
+      s1 = step;
+    }
+    const r0: Float64Array = read!(second + s0);
+    const r1: Float64Array = read!(second + s1);
+    const w0: number = -s1 / (s0 * (s1 - s0));
+    const w1: number = -s0 / (s1 * (s0 - s1));
+    const c0: number = centre[0]!;
+    const c1: number = centre[1]!;
+    const c2: number = centre[2]!;
+    const vx: number = w0 * (r0[0]! - c0) + w1 * (r1[0]! - c0);
+    const vy: number = w0 * (r0[1]! - c1) + w1 * (r1[1]! - c1);
+    const vz: number = w0 * (r0[2]! - c2) + w1 * (r1[2]! - c2);
+    return slowComponents(vx, vy, vz);
   }
   // Only the fitted pieces need rates at both ends, including the end far from the support.
   const rates: readonly Float64Array[] | null = read
@@ -111,11 +119,11 @@ export function findContactSpans(
       const inside: boolean = read
         ? recorded(second, read(second))
         : close(Cubic.cubicValue(pieces!, 4, middle)) &&
-          M.hypot(
+          slowComponents(
             Cubic.cubicRate(pieces!, 0, middle),
             Cubic.cubicRate(pieces!, 4, middle),
             Cubic.cubicRate(pieces!, 8, middle),
-          ) <= speed;
+          );
       if (inside === near[index]) left = middle;
       else right = middle;
     }

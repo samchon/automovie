@@ -1,18 +1,8 @@
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
-import { polynomialUnitRoots } from "./polynomialUnitRoots";
+import { describe, test } from "vitest";
 
-/** Evaluations of a polynomial, by its degree. */
-const READS: number[] = vi.hoisted(() => []);
-vi.mock(import("./horner"), async (load) => {
-  const { horner } = await load();
-  return {
-    horner(coefficients: readonly number[], degree: number, x: number): number {
-      READS[degree] = (READS[degree] ?? 0) + 1;
-      return horner(coefficients, degree, x);
-    },
-  };
-});
+import { watchMath } from "../test/watchMath";
+import { polynomialUnitRoots } from "./polynomialUnitRoots";
 
 const near = (actual: readonly number[], expected: readonly number[], error: number = 1e-15): void => {
   assert.equal(actual.length, expected.length, `${actual}`);
@@ -95,15 +85,14 @@ describe("polynomialUnitRoots", () => {
     // The slope at a root is at least 1/125 of the greatest coefficient, so the rounding of
     // Horner's rule, at most 90 units of 2^-52 of it, moves a root by less than 3e-12.
     const error: number = 3e-12;
-    READS.length = 0;
-    near(polynomialUnitRoots(cubic), [0.2, 0.4, 0.8], error);
-    // The steps toward a root of the cubic read its derivative. Nothing reads the second one.
-    assert.equal(READS[1], undefined);
-    assert.ok(READS[2]! < READS[3]!);
-    READS.length = 0;
-    // The same cubic times (5x - 3).
-    near(polynomialUnitRoots([24, -250, 875, -1250, 625]), [0.2, 0.4, 0.6, 0.8], error);
-    assert.equal(READS[1], undefined);
+    // An iteration first takes the greatest of its coefficients, one after another from zero up.
+    const taken = (coefficients: readonly number[], expected: readonly number[]): number =>
+      watchMath("max", () => near(polynomialUnitRoots(coefficients), expected, error))
+        .filter(([greatest, , third]) => greatest! >= 0 && third === undefined).length;
+    // The four of the cubic, and none of its derivative.
+    assert.equal(taken(cubic, [0.2, 0.4, 0.8]), 4);
+    // The same cubic times (5x - 3): its five and the four of its derivative.
+    assert.equal(taken([24, -250, 875, -1250, 625], [0.2, 0.4, 0.6, 0.8]), 5 + 4);
   });
 
   test("ignores trailing zero coefficients", () => {

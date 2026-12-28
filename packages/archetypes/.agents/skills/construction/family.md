@@ -8,9 +8,9 @@ Declare [dimensions](#dimensions), parts, connections, joints with limits and co
 
 - Give total mass and each part's share only for uses that read them, such as carrying, impact, falling, balancing or pressing on a yielding surface.
 - State friction, restitution, damping and stiffness with sources only for materials that slide, bounce or bend in use. Leave unsourced values unknown.
-
-- For repeated parts, joints or sites, declare one copy and its course in `repeats`. Specify the required count, spacing or positions. Identify each occurrence in connections and couplings.
-- Declare each connection once by part occurrence, authored edge and oriented span in the part's frame. A turn in the model's frame becomes wrong when the part turns.
+- Compose a thing with `AutoMovieArchetypePart` from solids, frames, supplied models and other parts. Publish on each assembly the ports, controls and sites its users need. Name only what a child publishes, never what it holds inside.
+- Declare each connection once, between two named ports in the frames of their own parts. A hinge turns about the port's `+Y`, and a slide runs along it. A turn in the model's frame becomes wrong when the part turns.
+- For a repeated part, declare one use and its copies with `AutoMovieArchetypePart.repeat`. Specify the required count, spacing or positions. Give each copy a key, and name the copy by it in connections and couplings.
 - When a variant lacks an optional part, remove or redeclare its mass, constraints and usable sites together.
 - State a facet count only where the thing has that many sides or pieces. Leave the facets of a round shape to the compiler.
 
@@ -25,12 +25,13 @@ Define each measure by its landmarks, path, units and reference pose, with expli
 
 ## Visual detail
 
-Expose `detail` on the family and default to `"low"`. Keep its dimensions, physical cells, joint axes, contact sites, masses and inertia identical in both modes.
+State the physical shape of each solid as its `element`, and its high-detail form as its `drawing` in the same local frame. A solid without a `drawing` shows its physical shape in both modes. Keep dimensions, physical cells, ports, joint axes, contact sites, masses and inertia identical in both modes.
 
-- In `"low"`, return the original part surfaces before constructing any drawings.
-- In `"high"`, target each replacement at a rigid part or feature in its local frame. Supply the complete list to `AutoMovieArchetypeDetail.apply(model, { detail, drawings })`. An empty list selects the original surfaces even in high detail.
+- State `detail` on the use of a part or on one of its copies, never inside the family. Omission follows the enclosing use and ends at `"low"`.
+- Join two drawn surfaces with `AutoMovieArchetypePart.seam`. It shows only where both ends are in `"high"` detail, and it never holds the parts together.
+- For a declaration of a whole model, expose `detail` on the family and default to `"low"`. In `"low"`, return the original surfaces before constructing any drawings. In `"high"`, supply the complete list of replacements to `AutoMovieArchetypeDetail.apply(model, { detail, drawings })`. An empty list selects the original surfaces.
 
-For a smooth surface, sketch 2D profiles with `AutoMovieArchetypeSketch.section` at successive positions along the part. Bind the profiles to the dimensions that locate the part's joints and contacts. Declare the loft with `AutoMovieArchetypeSketch.loft`. Leave curve interpolation and mesh generation to the compiler.
+For a smooth surface, sketch 2D profiles with `AutoMovieArchetypeSketch.section` at successive positions along the solid. Bind the profiles to the dimensions that locate its joints and contacts. Declare the drawing with `AutoMovieArchetypeSketch.loft`. Leave curve interpolation and mesh generation to the compiler.
 
 ## Contact sites
 
@@ -40,7 +41,7 @@ A body-specific position, such as where to kneel or grip, is optional. Offer it 
 
 ### Site names and frames
 
-Name each site as `<side><Part><Role>` in camelCase, such as `leftGrip`, `doorGrip` or `frontLeftWheelRest`. When a model has one site of a role, name the role alone. Name a joint after what it moves, such as `door`, `lid` or `trigger`, with no role.
+Name each site as `<side><Part><Role>` in camelCase, such as `leftGrip`, `doorGrip` or `frontLeftWheelRest`. When a model has one site of a role, name the role alone. Name a joint and the control that publishes it after what they move, such as `door`, `lid` or `trigger`, with no role.
 
 | Role | Meaning | `+Y` |
 | --- | --- | --- |
@@ -61,11 +62,13 @@ Name each site as `<side><Part><Role>` in camelCase, such as `leftGrip`, `doorGr
 - For `seat`, place the site origin at the midpoint of the top front edge. Center the bearing surface half its depth behind that origin along local `-Z`.
 - For other sites, place the origin in the middle of the bearing surface. Give an edge its own site instead of offsetting the surface's origin.
 - Place `left` on the model's own left when looking along `+Z` (`+X`). On a model without a front, put the axis before the side.
-- Declare every mirrored pair of joints, sites and ends explicitly in `rig.symmetries`. Never infer the opposite side from a site or joint name.
+- Declare every mirrored pair of joints, sites and ends explicitly in `rig.symmetries`. On an assembly, name them by control or public site, never by port. Never infer the opposite side from a site or joint name.
 
 ## Spaces
 
 Start with the action. Name its supports, openings and destinations and the state in which each passage must remain usable. Frame width alone cannot tell whether one person can carry a tray through a doorway while another opens the door.
+
+Compose the space with `AutoMovieArchetypeSpace`. Place each part by a named use, install a door or window as a part in its wall opening, and nest named child spaces, so that the same room can stand twice in one building.
 
 ## Place the files
 

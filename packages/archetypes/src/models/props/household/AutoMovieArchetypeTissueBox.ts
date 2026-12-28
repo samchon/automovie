@@ -4,9 +4,11 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSheet,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { declareTissueBoxPart } from "../../../internal/household-parts/declareTissueBoxPart";
 import { TISSUE_BOX_COLORS } from "../../../internal/tissue-box/TISSUE_BOX_COLORS";
 import { TISSUE_BOX_REFERENCE } from "../../../internal/tissue-box/TISSUE_BOX_REFERENCE";
 import { TISSUE_BOX_UNITS } from "../../../internal/tissue-box/TISSUE_BOX_UNITS";
@@ -196,4 +198,56 @@ export namespace AutoMovieArchetypeTissueBox {
       cube: true,
     }),
   } as const;
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** The sizes, colors and mass that either kind of part has. */
+  export interface ISharedPartParams
+    extends Readonly<
+      Partial<Record<Exclude<SharedDimension, "mass"> | Lesser, PartMeasure>>
+    > {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Mass of the filled box, kilograms. Absent, the box of {@link REFERENCE} has its own and any other one weighs by its materials. */
+    readonly kg?: number;
+  }
+
+  /** A long box as a part. */
+  export interface IRectangularPartParams extends ISharedPartParams {
+    /** Selects the long box, also when absent. */
+    readonly kind?: "rectangular";
+
+    /** Size along `X`, metres. */
+    readonly length?: PartMeasure;
+
+    /** Size along `Z`, metres. */
+    readonly width?: PartMeasure;
+  }
+
+  /** A cube as a part. */
+  export interface ICubePartParams extends ISharedPartParams {
+    /** Selects the cube. */
+    readonly kind: "cube";
+
+    /** Size along `X` and `Z`, metres. */
+    readonly side?: PartMeasure;
+  }
+
+  /** What either kind is made of as a part. */
+  export type IPartParams = IRectangularPartParams | ICubePartParams;
+
+  /**
+   * Declare a tissue box on the origin, its long side along `X`.
+   *
+   * It has `rest`, `leftGrip`, `rightGrip` and `mouth`, the slot, which looks out of the box.
+   * `tissuePull` draws the standing tissue with its `pullTip` up until its lower edge leaves the
+   * slot. The tissue is stiff, and the next one stays on the stack.
+   *
+   * @param params The kind and what differs from {@link REFERENCE}.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareTissueBoxPart(params, REFERENCE);
+  }
 }

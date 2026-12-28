@@ -242,17 +242,35 @@ describe("the skin of a trunk", (): void => {
     }
   });
 
-  test("has the breadth and the depth over the breasts beside the tapes", (): void => {
+  // ANSUR 1988 (32) leaves out breast tissue that extends beyond the rib cage, and its chest depth (36) goes over the breasts.
+  test("has the breadth of the ribs and the depth over the breasts beside the tapes", (): void => {
     const own: IHumanLimbSkin = fit().skin;
-    const [breadth, depth]: [number, number] = [spanHumanSkin(at(own, 2), 0), spanHumanSkin(at(own, 2), 90)];
+    const [breadth, depth]: [number, number] = [own.ribs!(2), spanHumanSkin(at(own, 2), 90)];
     for (const share of [0.98, 1, 1.01]) {
       const { skin, told } = fit({ chest: [breadth * share, depth * share] });
       assert.deepEqual(told, []);
-      near(spanHumanSkin(at(skin, 2), 0), breadth * share, 0.1);
+      near(skin.ribs!(2), breadth * share, 0.1);
       near(spanHumanSkin(at(skin, 2), 90), depth * share, 0.1);
       near(tapeHumanSkin(at(skin, 2)), 840, 0.01);
     }
   });
+
+  // A muscle of 13 mm on the side of the chest: with the calliper over it, the ribs would lie 26 mm too narrow and the tape in their corners.
+  test.each([[undefined, 13], [undefined, 0], [{ width: 185, girth: 907 }, 13]] as const)(
+    "has the stated breadth on its ribs and its muscles outside them, with %j and a muscle of %s", (breast, latissimus): void => {
+      const { skin, told } = fit({
+        girths: [900, 672, breast ? 797 : 907], swellings: { latissimus },
+        ...(breast ? { sections: undefined, chest: [280, 239] as const, breast } : { sections: { 2: [280, 239] }, breast: undefined }),
+      }, {
+        ...FORM, swellings: { latissimus: { place: 2, direction: 0, height: 0, above: 0.5, below: 0.3, width: 32, paired: true, besideRibs: true } },
+      });
+      assert.deepEqual(told, []);
+      near(skin.ribs!(2), 280, 0.1);
+      const beyond: number = spanHumanSkin(at(skin, 2), 0) - 280;
+      assert.ok(latissimus ? beyond > latissimus : Math.abs(beyond) <= 0.1, `${beyond} beyond the ribs`);
+      near(spanHumanSkin(at(skin, 2), 90), 239, 0.1);
+      near(tapeHumanSkin(at(skin, 2)), 907, 0.01);
+    });
 
   // The arc of the back lies 143 mm behind the middle of the average man's chest and 96 behind that of the average woman's.
   test.each([
@@ -317,8 +335,13 @@ describe("the skin of a trunk", (): void => {
 
   test("tells of a chest that is too large for the tape over the bust, and keeps that tape", (): void => {
     const { skin, told } = fit({ chest: [320, 260] });
-    assert.deepEqual(told.map(([measure]) => measure), ["chestBreadth", "chestDepth"]);
-    near(spanHumanSkin(at(skin, 2), 90) / spanHumanSkin(at(skin, 2), 0), 260 / 320, 1e-4);
+    assert.deepEqual(told.map(([measure]) => measure), ["chestBreadth", "chestDepth"], JSON.stringify(told));
+    // The foremost point of a breast lies between two whole degrees, where a reading at those alone is 0.07 mm short.
+    const depth: number = [90, 270].reduce((sum, middle) => sum + Math.max(...Array.from({ length: 9001 }, (_, i) => {
+      const turn: number = middle - 90 + i / 50;
+      return Math.abs(skin.radius(2, turn) * AutoMovieGeometryMath.sin(turn * Math.PI / 180));
+    })), 0);
+    near(depth / skin.ribs!(2), 260 / 320, 1e-4);
     for (const [, , , , fit] of told) assert.match(fit!, /short tape/u);
     for (const [, , asked, drawn] of told) assert.ok(drawn < asked && drawn > 0.85 * asked, `${drawn} for ${asked}`);
     near(tapeHumanSkin(at(skin, 2)), 840, 0.01);
@@ -346,6 +369,42 @@ describe("the skin of a trunk", (): void => {
     let rounds: number = 0;
     fit({ ...more, owns: { get 0(): string { ++rounds; return "base"; } } });
     assert.ok(rounds > 0 && rounds <= most, `${rounds} rounds`);
+  });
+
+  // The bust lies between two stations, so the ribs under it and the chest answer one another. A rib whose corners and radius each
+  // followed a round later swung for all sixty rounds on the average woman and ended with its tape off.
+  test("rests within a few rounds where the ribs under a bust beside its station carry their tape in the corners", (): void => {
+    let rounds: number = 0;
+    const { skin, told } = fit({
+      girths: [900, 672, 820, 797, 740], swellings: { muscle: 0 }, chest: [265, 225], breast: { width: 160, girth: 850 },
+      owns: { get 0(): string { ++rounds; return "base"; } },
+    }, {
+      ...FORM, breast: { ...FORM.breast!, place: 2.1 }, reach: { ...FORM.reach, to: 2.8 },
+      stations: [...FORM.stations.slice(0, 2), station(1.7, { median: { front: null, behind: -96 } }), FORM.stations[2]!, station(2.7)],
+    });
+    assert.deepEqual(told, []);
+    near(tapeHumanSkin(at(skin, 1.7)), 820, 0.01);
+    // The rib stands on the straight line from the waist to the chest, and its tape is longer than a round one there.
+    const [low, wide, high]: number[] = [1, 1.7, 2].map((place) => skin.ribs!(place));
+    near(wide!, low! + (high! - low!) * 0.7, 0.1);
+    assert.ok(rounds > 0 && rounds <= 12, `${rounds} rounds`);
+  });
+
+  // The trunk is fitted once for each level of the bust, and only the first fit has to look for its chest.
+  test("a fit that starts where that of nearly the same form rested has the same skin in fewer trials", (): void => {
+    const measures: IHumanLimbMeasures = { ...MEASURES, chest: [265, 215] };
+    const higher: IHumanLimbForm = { ...FORM, breast: { ...FORM.breast!, place: 2.02 } };
+    const { rest } = fitHumanLimb(FORM, measures);
+    const [cold, warm] = [undefined, rest].map((earlier) => fitHumanLimb(higher, measures, undefined, earlier));
+    for (const place of [0, 0.5, 1, 1.5, 2, 2.02]) for (let turn: number = 0; turn < 360; turn += 15)
+      near(warm!.radius(place, turn), cold!.radius(place, turn), 0.05);
+    near(tapeHumanSkin(at(warm!, 2.02)), 840, 0.01);
+    assert.ok(warm!.rest!.trials < 0.8 * cold!.rest!.trials, `${warm!.rest!.trials} for ${cold!.rest!.trials} trials`);
+    assert.ok(warm!.rest!.rounds < cold!.rest!.rounds, `${warm!.rest!.rounds} for ${cold!.rest!.rounds} rounds`);
+    // Other stations have nowhere to take it up.
+    const more: IHumanLimbForm = { ...FORM, stations: [...FORM.stations, station(2.05)] };
+    const four: IHumanLimbMeasures = { ...measures, girths: [...measures.girths, 750] };
+    assert.deepEqual(fitHumanLimb(more, four, undefined, rest).rest, fitHumanLimb(more, four).rest);
   });
 
   test("a larger chest with the same proportions fits the same corners and projection", () => {
@@ -418,5 +477,54 @@ describe("the skin of a trunk", (): void => {
     // The reach object's wall is read once per round (cut) plus setup and final return, never duplicated for whole.
     assert.ok(wallReads <= 20, `wall reads ${wallReads}`);
     near(tapeHumanSkin(at(skin, 1)), 640, 0.01);
+  });
+
+  test("chest and under-breast trials sample only their own station without rebuilding splines over untouched stations", (): void => {
+    const run = (breastPlace: number, cornerAt?: number): { readonly skin: IHumanLimbSkin; readonly ratioReads: number; readonly told: Told[] } => {
+      let ratioReads: number = 0;
+      const hipStation: IHumanLimbForm.IStation = {
+        ...station(0),
+        get ratio(): number {
+          ++ratioReads;
+          return 0.8;
+        },
+      };
+      const form: IHumanLimbForm = {
+        ...FORM,
+        breast: { ...FORM.breast!, place: breastPlace, fold: 0.25 },
+        reach: { ...FORM.reach, to: 2.8 },
+        stations: [
+          hipStation,
+          FORM.stations[1]!,
+          station(1.7, { median: { front: null, behind: -96 } }),
+          FORM.stations[2]!,
+          station(cornerAt ?? 2.7, cornerAt !== undefined ? { corner: "front" } : {}),
+        ],
+      };
+      const { skin, told } = fit({
+        girths: [900, 672, 820, 797, 740],
+        swellings: { muscle: 0 },
+        chest: [265, 225],
+        breast: { width: 160, girth: 850 },
+      }, form);
+      return { skin, ratioReads, told };
+    };
+    const direct = run(2);
+    const beside = run(2.05);
+    const fullSpline = run(2.05, 2.25);
+    assert.deepEqual(direct.told, []);
+    assert.deepEqual(beside.told, []);
+    assert.deepEqual(fullSpline.told, []);
+    near(tapeHumanSkin(at(direct.skin, 1.7)), 820, 0.01);
+    near(tapeHumanSkin(at(direct.skin, 2)), 850, 0.01);
+    near(direct.skin.ribs!(2), 265, 0.1);
+    near(spanHumanSkin(at(direct.skin, 2), 90), 225, 0.1);
+    near(tapeHumanSkin(at(beside.skin, 2.05)), 850, 0.01);
+    near(beside.skin.ribs!(2.05), 265, 0.1);
+    // Both direct knot sampling and beside-knot local spline updates avoid re-reading untouched station 0 inside missesOf.
+    assert.ok(direct.ratioReads <= 15, `direct ratioReads=${direct.ratioReads}`);
+    assert.ok(beside.ratioReads <= 20, `beside ratioReads=${beside.ratioReads}`);
+    // Positive control: placing a front corner within HUMAN_MEDIAN_CORNER.way forces full spline rebuilds over all stations.
+    assert.ok(fullSpline.ratioReads >= 2.5 * beside.ratioReads, `fullSpline ratioReads=${fullSpline.ratioReads} vs beside=${beside.ratioReads}`);
   });
 });

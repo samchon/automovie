@@ -7,14 +7,14 @@ import type { IInspectorDiagnosticEpisode } from "./IInspectorDiagnosticEpisode"
  */
 export function completeInspectorDiagnosticEpisode(
   report: Pick<IAutoMovieViewerInspectorScene.IReport, "diagnosticIncident">,
-  episode: IInspectorDiagnosticEpisode,
+  { episode, basis, firstSample, fresh }: IInspectorDiagnosticEpisode,
 ): void {
-  if (episode.samples <= 1 || !episode.fresh) return;
-  const { scope, first, worst, last, samples, basis } = episode;
+  if (episode.samples <= 1 || !fresh) return;
+  const { scope, first, worst, last, samples } = episode;
   report.diagnosticIncident?.({
     kind: "episode",
     basis,
     episode: { scope, first, worst, last, samples },
-    firstSample: episode.firstSample,
+    firstSample,
   });
 }

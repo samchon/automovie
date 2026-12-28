@@ -1,4 +1,7 @@
-import { AutoMovieArchetypeScarf } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypePart,
+  AutoMovieArchetypeScarf,
+} from "@automovie/archetypes";
 import { AutoMovieMotionContact, AutoMovieMotionPosture } from "@automovie/motions";
 
 import { FREE, type ISceneRecipe, START, frame, mark, stand } from "../catalog/stage";
@@ -12,13 +15,18 @@ export function scarfTurn(): ISceneRecipe {
   return {
     actors: [{ id: "wearer", x: 0, z: 0, facing: 0 }],
     props: [{
-      model: AutoMovieArchetypeScarf.create({
-        ...AutoMovieArchetypeScarf.REFERENCE.singleLoop, id: "scarf",
-        sheet: {
-          fabric: { bending: 0.00002, warp: 4000, weft: 3000 },
-          source: "Authored cloth for the turn.",
-        },
-      }),
+      model: AutoMovieArchetypePart.model(
+        "scarf",
+        AutoMovieArchetypePart.use(
+          AutoMovieArchetypeScarf.part({
+            ...AutoMovieArchetypeScarf.REFERENCE.singleLoop,
+            sheet: {
+              fabric: { bending: 0.00002, warp: 4000, weft: 3000 },
+              source: "Authored cloth for the turn.",
+            },
+          }),
+        ),
+      ),
     }],
     statements: [
       stand("wearer"),

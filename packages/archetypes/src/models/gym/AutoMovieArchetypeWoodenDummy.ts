@@ -2,9 +2,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareWoodenDummyPart } from "../../internal/gym-parts/declareWoodenDummyPart";
 import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
 import { TRAINING_DRESSES } from "../../internal/training-apparatus/TRAINING_DRESSES";
 import { WOODEN_DUMMY_UNITS } from "../../internal/training-apparatus/WOODEN_DUMMY_UNITS";
@@ -189,4 +192,43 @@ export namespace AutoMovieArchetypeWoodenDummy {
     },
     play: 3,
   } as const;
+
+  /** A Wing Chun wooden dummy as one part, metres, degrees and kilograms. */
+  export interface IPartParams {
+    readonly height?: PartMeasure;
+    readonly diameter?: PartMeasure;
+    readonly arm?: PartMeasure;
+    readonly leg?: PartMeasure;
+    readonly shoulder?: PartMeasure;
+    readonly upperDrop?: PartMeasure;
+    readonly lowerDrop?: PartMeasure;
+    readonly armRadius?: PartMeasure;
+    readonly legRadius?: PartMeasure;
+    readonly root?: PartMeasure;
+    readonly tip?: PartMeasure;
+    readonly kneeReach?: PartMeasure;
+    readonly below?: PartMeasure;
+    readonly massKg?: PartMeasure;
+    readonly play?: PartMeasure;
+    readonly mount?: Readonly<{
+      readonly span: PartMeasure;
+      readonly upper: PartMeasure;
+      readonly lower: PartMeasure;
+      readonly slat: PartMeasure;
+      readonly slatDepth: PartMeasure;
+      readonly post: PartMeasure;
+      readonly give?: PartMeasure;
+    }>;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a Wing Chun wooden dummy as one part standing on the floor with limbs toward `+Z`.
+   *
+   * Exposes `trunk`, `leftArm`, `rightArm`, `armMiddle`, `leg`, plus optional `trunkGive`
+   * and arm mortise play hinges.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareWoodenDummyPart(params);
+  }
 }

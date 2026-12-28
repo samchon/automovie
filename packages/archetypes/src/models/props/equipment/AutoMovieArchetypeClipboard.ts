@@ -2,10 +2,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareClipboardPart } from "../../../internal/hand-prop-parts/declareClipboardPart";
 import { CLIPBOARD_COLORS } from "../../../internal/handheld-accessories/CLIPBOARD_COLORS";
 import { CLIPBOARD_DRESS } from "../../../internal/handheld-accessories/CLIPBOARD_DRESS";
 import { STATIONERY_DRAW_MODELS } from "../../../internal/handheld-accessories/STATIONERY_DRAW_MODELS";
@@ -53,7 +55,30 @@ export namespace AutoMovieArchetypeClipboard {
     );
   }
 
-  /* The contacts and dimensions of {@link AutoMovieArchetypeClipboard}. */
+  /**
+   * The clipboard as a composable part, Esselte's `56055` where the author states no other.
+   *
+   * It lies as {@link create} lays it and has the same places and control. A catalogue mass
+   * holds for the catalogue sizes, and any other clipboard weighs by its matter unless `kg`
+   * states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareClipboardPart(params);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from the chosen catalogue entry, metres. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** The catalogue entry; `56055` when absent. */
+    readonly model?: StationeryDrawModel;
+
+    /** Mass of board and clip together, kilograms. */
+    readonly kg?: number;
+  }
+
   /** What of a clipboard has a colour of its own. */
   export type Colored = keyof typeof CLIPBOARD_COLORS;
 

@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
@@ -13,6 +14,7 @@ import type { ClubDimension } from "../../internal/stage-prop-geometry/ClubDimen
 import { PRACTICE_BATON_COLORS } from "../../internal/stage-prop-geometry/PRACTICE_BATON_COLORS";
 import { createPracticeBatonArchetype } from "../../internal/stage-prop-geometry/createPracticeBatonArchetype";
 import { drawPracticeBaton } from "../../internal/stage-prop-geometry/drawPracticeBaton";
+import { declarePracticeBatonPart } from "../../internal/striking-parts/declarePracticeBatonPart";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A straight practice baton. */
@@ -143,4 +145,29 @@ export namespace AutoMovieArchetypePracticeBaton {
   export const CHOICES = {
     model: kindsOf<Model>(CLUB_BUILD_MODELS.baton),
   } as const;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from the recorded baton, metres. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Shape | Followed | "length", PartMeasure>>> {
+    /** The recorded baton that gives the length; `mp24` when absent. */
+    readonly model?: Model;
+
+    /**
+     * Its mass, kilograms. Absent, the MP24 at the sizes of {@link REFERENCE} has its mass and
+     * any other baton weighs by its matter.
+     */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare a baton up `+Y` from its butt at the origin, with every place of {@link Affordance}.
+   *
+   * @param params What differs from the recorded baton.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declarePracticeBatonPart(params, REFERENCE);
+  }
 }

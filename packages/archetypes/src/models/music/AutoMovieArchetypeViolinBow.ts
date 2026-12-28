@@ -1,9 +1,11 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareViolinBowPart } from "../../internal/string-forms/declareViolinBowPart";
 import { VIOLIN_BOW_COLORS } from "../../internal/stringed-instruments/VIOLIN_BOW_COLORS";
 import { VIOLIN_BOW_DRESS } from "../../internal/stringed-instruments/VIOLIN_BOW_DRESS";
 import { createViolinBow } from "../../internal/stringed-instruments/createViolinBow";
@@ -88,6 +90,30 @@ export namespace AutoMovieArchetypeViolinBow {
   ): IAutoMovieModelDeclaration<Affordance, never> {
     const { detail, ...bow } = params;
     return dressModel(createViolinBow(bow), detail, VIOLIN_BOW_DRESS);
+  }
+
+  /**
+   * The bow as a composable part, at the sizes of {@link REFERENCE} and of the catalogue's bow
+   * where the author states no other.
+   *
+   * It lies as {@link create} lays it, with the places of {@link Affordance}. Its stick is stiff.
+   * The catalogue's mass holds for these sizes, and any other bow weighs by its matter unless `kg`
+   * states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareViolinBowPart(params, REFERENCE);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from {@link REFERENCE} and the catalogue's bow, as {@link IParams} says it. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<keyof typeof REFERENCE | "length" | "hair" | "head", PartMeasure>>
+    > {
+    /** Mass of the whole bow, kilograms. */
+    readonly kg?: number;
   }
 
   /** Reference measurements in metres. */

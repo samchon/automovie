@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { difference } from "../authored-measures/difference";
+import { larger } from "../authored-measures/larger";
 import { PRESSED } from "../contact-surfaces/PRESSED";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
@@ -143,7 +144,7 @@ export function declareCarCabin(
         ? [
             {
               parts: ["parking-lever", "parking-grip"],
-              depth: Math.max(parking.radius, parking.sleeve),
+              depth: larger(parking.radius, parking.sleeve),
             },
             {
               parts: ["parking-lever", "console"],

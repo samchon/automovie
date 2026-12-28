@@ -3,10 +3,12 @@ import { describe, test } from "vitest";
 import type {
   IAutoMovieBicubicAtlasGeometry,
   IAutoMovieCubicBezierCurve64,
-  IAutoMovieRecoveryAnalyticDomain,
-  IAutoMovieRecoveryAnalyticRealizationInput,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryAnalyticDomain,
+  IAutoMovieRecoveryAnalyticRealizationInput,
+} from "../contracts";
 
 import { recoveryPrismOracle as prism } from "../test/recovery/recoveryPrismOracle";
 import { realizeRecoveryAnalyticDomains } from "./realizeRecoveryAnalyticDomains";

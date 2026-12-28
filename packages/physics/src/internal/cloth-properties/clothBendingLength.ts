@@ -43,6 +43,9 @@ export function clothBendingLength(
         Math.max(density, gravity, bending) <= DIRECT_LIMIT
       )
         return AutoMovieGeometryMath.pow(bending / (density * gravity), 1 / 3);
+      // An unbounded factor has no significand. The law gives its limit, which lies outside the range.
+      if (Math.max(density, gravity) === Infinity) return 0;
+      if (bending === Infinity) return Infinity;
 
       const d: IAutoMovieBinary64Dyadic = AutoMovieGeometryMath.decomposeFiniteBinary64(density);
       const g: IAutoMovieBinary64Dyadic = AutoMovieGeometryMath.decomposeFiniteBinary64(gravity);

@@ -379,6 +379,7 @@ export function environmentBuilding(
       const from = level.id + "/" + opening.wall.from;
       const spaceId = qualify([id, level.id, opening.wall.from]);
       publish(path, base);
+      pathNode(state.hosts, path).value = wall.thickness;
       if (model) {
         const staged = model.poses?.get(name) ?? model;
         builder.sites(path, base, staged);

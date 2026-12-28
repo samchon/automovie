@@ -3,6 +3,8 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { ACCESS_BUILD } from "../../../internal/access-hardware/ACCESS_BUILD";
@@ -12,6 +14,7 @@ import { createAccessHardwareArchetype } from "../../../internal/access-hardware
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
+import { declareAccessHardwarePart } from "../../../internal/part-templates/interior/declareAccessHardwarePart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares the hardware that opens a door: key, card, keypad or bell. */
@@ -251,4 +254,89 @@ export namespace AutoMovieArchetypeAccessHardware {
       doorbell: true,
     }),
   } as const;
+
+  /** What a part of access hardware is made to. */
+  export type IPartParams =
+    | IKeyPartParams
+    | IKeycardPartParams
+    | IKeypadPartParams
+    | IDoorbellPartParams;
+
+  /** What a key part is made to: any size over {@link REFERENCE}. */
+  export interface IKeyPartParams
+    extends IPartOptions<"bowHole" | "bowHolePlace" | "gripPlace" | "blade">,
+      Readonly<
+        Partial<
+          Record<
+            Exclude<keyof typeof REFERENCE.key, "mass">,
+            IAutoMovieModelDeclaration.IBind<number, string>
+          >
+        >
+      > {
+    readonly kind: "key";
+  }
+
+  /** What a keycard part is made to: any size over {@link REFERENCE}. */
+  export interface IKeycardPartParams
+    extends IPartOptions<"cardPinch" | "cardTap">,
+      Readonly<
+        Partial<
+          Record<
+            Exclude<keyof typeof REFERENCE.keycard, "mass">,
+            IAutoMovieModelDeclaration.IBind<number, string>
+          >
+        >
+      > {
+    readonly kind: "keycard";
+  }
+
+  /** What a keypad part is made to: any size over {@link REFERENCE}. */
+  export interface IKeypadPartParams
+    extends IPartOptions<"keyHeight" | "readerWidth" | "readerHeight">,
+      Readonly<
+        Partial<
+          Record<
+            Exclude<keyof typeof REFERENCE.accessKeypad, "mass">,
+            IAutoMovieModelDeclaration.IBind<number, string>
+          >
+        >
+      > {
+    readonly kind: "accessKeypad";
+  }
+
+  /** What a doorbell part is made to: any size over {@link REFERENCE}. */
+  export interface IDoorbellPartParams
+    extends IPartOptions<"collarOuter" | "collarInner" | "collarHeight">,
+      Readonly<
+        Partial<
+          Record<
+            Exclude<keyof typeof REFERENCE.doorbell, "mass">,
+            IAutoMovieModelDeclaration.IBind<number, string>
+          >
+        >
+      > {
+    readonly kind: "doorbell";
+  }
+
+  /** What every part of access hardware shares. */
+  export interface IPartOptions<Built extends keyof IBuild> {
+    /** Its mass, kilograms. */
+    readonly mass?: number;
+
+    /** What differs from {@link BUILD}. */
+    readonly build?: Readonly<Partial<Pick<IBuild, Built>>>;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare access hardware as a part whose controls, ports and sites carry the names of
+   * {@link Affordance}. Each key of a keypad and the button of a bell has the site `<name>Face`
+   * besides. The `base` port is under the middle of a key's bow or of a card, or on the wall
+   * behind the middle of the plate.
+   */
+  export function part(params: IPartParams): IAutoMoviePartAssembly {
+    return declareAccessHardwarePart(params);
+  }
 }

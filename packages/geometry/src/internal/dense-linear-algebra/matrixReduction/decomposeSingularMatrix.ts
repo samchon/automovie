@@ -66,6 +66,18 @@ export function decomposeSingularMatrix(
 
   const nullCutoff: number = 8 * Number.EPSILON * Math.max(height, width);
   const tol: number = Math.max(64, height) * Number.EPSILON;
+  const colNormSq: Float64Array = new Float64Array(width);
+  const colNorm: Float64Array = new Float64Array(width);
+  for (let c: number = 0; c < width; c++) {
+    const colOff: number = c * height;
+    let squared: number = 0;
+    for (let r: number = 0; r < height; r++) {
+      const v: number = colData[colOff + r]!;
+      squared += v * v;
+    }
+    colNormSq[c] = squared;
+    colNorm[c] = Math.sqrt(squared);
+  }
   let sweeps: number = 0;
   let maximumCorrelation: number = 0;
   let converged: boolean = scale === 0 || width === 1;
@@ -73,35 +85,26 @@ export function decomposeSingularMatrix(
     maximumCorrelation = 0;
     let largestSquaredNorm: number = 0;
     for (let c: number = 0; c < width; c++) {
-      const colOff: number = c * height;
-      let squared: number = 0;
-      for (let r: number = 0; r < height; r++) {
-        const v: number = colData[colOff + r]!;
-        squared += v * v;
-      }
+      const squared: number = colNormSq[c]!;
       if (squared > largestSquaredNorm) largestSquaredNorm = squared;
     }
     const inactiveSquared: number =
       largestSquaredNorm * nullCutoff * nullCutoff;
     let rotated: boolean = false;
     for (let first: number = 0; first < width; first++) {
+      let aa: number = colNormSq[first]!;
+      if (aa <= inactiveSquared) continue;
+      let normA: number = colNorm[first]!;
       const aOff: number = first * height;
       const raOff: number = first * width;
       for (let second: number = first + 1; second < width; second++) {
+        const bb: number = colNormSq[second]!;
+        if (bb <= inactiveSquared) continue;
         const bOff: number = second * height;
-        let aa: number = 0;
-        let bb: number = 0;
         let ab: number = 0;
-        for (let r: number = 0; r < height; r++) {
-          const av: number = colData[aOff + r]!;
-          const bv: number = colData[bOff + r]!;
-          aa += av * av;
-          bb += bv * bv;
-          ab += av * bv;
-        }
-        if (aa <= inactiveSquared || bb <= inactiveSquared) continue;
-        const correlation: number =
-          Math.abs(ab) / Math.sqrt(aa) / Math.sqrt(bb);
+        for (let r: number = 0; r < height; r++)
+          ab += colData[aOff + r]! * colData[bOff + r]!;
+        const correlation: number = Math.abs(ab) / normA / colNorm[second]!;
         if (correlation > maximumCorrelation) maximumCorrelation = correlation;
         if (correlation <= tol) continue;
         const difference: number = bb - aa;
@@ -115,12 +118,24 @@ export function decomposeSingularMatrix(
           denominator === 0 ? 1 : twoAb / denominator;
         const cosine: number = 1 / hypotBinary64(1, tangent);
         const sine: number = cosine * tangent;
+        let newAA: number = 0;
+        let newBB: number = 0;
         for (let r: number = 0; r < height; r++) {
           const x: number = colData[aOff + r]!;
           const y: number = colData[bOff + r]!;
-          colData[aOff + r] = cosine * x - sine * y;
-          colData[bOff + r] = sine * x + cosine * y;
+          const nx: number = cosine * x - sine * y;
+          const ny: number = sine * x + cosine * y;
+          colData[aOff + r] = nx;
+          colData[bOff + r] = ny;
+          newAA += nx * nx;
+          newBB += ny * ny;
         }
+        aa = newAA;
+        normA = Math.sqrt(newAA);
+        colNormSq[first] = newAA;
+        colNorm[first] = normA;
+        colNormSq[second] = newBB;
+        colNorm[second] = Math.sqrt(newBB);
         const rbOff: number = second * width;
         for (let r: number = 0; r < width; r++) {
           const x: number = rightData[raOff + r]!;
@@ -129,6 +144,7 @@ export function decomposeSingularMatrix(
           rightData[rbOff + r] = sine * x + cosine * y;
         }
         rotated = true;
+        if (aa <= inactiveSquared) break;
       }
     }
     converged = !rotated;
@@ -206,8 +222,10 @@ export function decomposeSingularMatrix(
     leftColumns[idx] = leftCol;
   }
 
-  let errorNorm: number = 0;
-  let originalNorm: number = 0;
+  let errSq: number = 0;
+  let origSq: number = 0;
+  let errMax: number = 0;
+  let origMax: number = 0;
   for (let row: number = 0; row < height; row++) {
     const lOff: number = row * width;
     const srcRow: readonly number[] = rows[row]!;
@@ -220,8 +238,44 @@ export function decomposeSingularMatrix(
           index]! * orderedRight[rOff +
           index]!;
       const original: number = scale === 0 ? 0 : srcRow[column]! / scale;
-      errorNorm = hypotBinary64(errorNorm, reconstructed - original);
-      originalNorm = hypotBinary64(originalNorm, original);
+      const diff: number = reconstructed - original;
+      const absDiff: number = diff < 0 ? -diff : diff;
+      const absOrig: number = original < 0 ? -original : original;
+      if (absDiff > errMax) errMax = absDiff;
+      if (absOrig > origMax) origMax = absOrig;
+      errSq += diff * diff;
+      origSq += original * original;
+    }
+  }
+  let errorNorm: number;
+  if (errMax === 0) errorNorm = 0;
+  else if (errSq > 1e-260 && errSq < 1e260) errorNorm = Math.sqrt(errSq);
+  else {
+    errorNorm = 0;
+    for (let row: number = 0; row < height; row++) {
+      const lOff: number = row * width;
+      const srcRow: readonly number[] = rows[row]!;
+      for (let column: number = 0; column < width; column++) {
+        const rOff: number = column * width;
+        let reconstructed: number = 0;
+        for (let index: number = 0; index < width; index++)
+          reconstructed += scaledLeft[lOff + index]! * orderedRight[rOff + index]!;
+        const original: number = scale === 0 ? 0 : srcRow[column]! / scale;
+        errorNorm = hypotBinary64(errorNorm, reconstructed - original);
+      }
+    }
+  }
+  let originalNorm: number;
+  if (origMax === 0) originalNorm = 0;
+  else if (origSq > 1e-260 && origSq < 1e260) originalNorm = Math.sqrt(origSq);
+  else {
+    originalNorm = 0;
+    for (let row: number = 0; row < height; row++) {
+      const srcRow: readonly number[] = rows[row]!;
+      for (let column: number = 0; column < width; column++) {
+        const original: number = scale === 0 ? 0 : srcRow[column]! / scale;
+        originalNorm = hypotBinary64(originalNorm, original);
+      }
     }
   }
   const relativeResidual: number =

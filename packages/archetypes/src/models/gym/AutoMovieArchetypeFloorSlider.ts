@@ -4,9 +4,13 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelFriction,
+  IAutoMoviePartAssembly,
+  IAutoMovieRigMaterial,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareFloorSliderPart } from "../../internal/gym-parts/declareFloorSliderPart";
 import { FLOOR_SLIDER_UNITS } from "../../internal/strength-equipment/FLOOR_SLIDER_UNITS";
 import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
 import { STRENGTH_DRESSES } from "../../internal/strength-equipment/STRENGTH_DRESSES";
@@ -108,4 +112,35 @@ export namespace AutoMovieArchetypeFloorSlider {
     underside: "plastic",
     topside: "foam",
   } as const;
+
+  /** A slider that is one part, each size as {@link IParams} describes it. */
+  export interface IPartParams
+    extends
+      Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** One slider, kilograms. */
+    readonly massKg?: PartMeasure;
+
+    /** What slides on the floor; `plastic` when absent. */
+    readonly underside?: string;
+
+    /** What the foot or the hand presses on; `foam` when absent. */
+    readonly topside?: string;
+
+    /** Measured friction of the underside on the floors it is used on. */
+    readonly friction?: readonly IAutoMovieRigMaterial.IPair[];
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare one slider as a part that lies on the floor over `base`, its pad at the site
+   * `tread`.
+   *
+   * @param params The sizes, the weight and the two faces; those of {@link REFERENCE} when
+   *   absent.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareFloorSliderPart(params);
+  }
 }

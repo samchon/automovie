@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieMesh,
-  IAutoMovieRecoveryReconstruction,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryReconstruction } from "../contracts";
 
 import { recoveryPrismOracle as prism } from "../test/recovery/recoveryPrismOracle";
 import { reconstructRecovery } from "./reconstructRecovery";

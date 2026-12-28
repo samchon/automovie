@@ -118,17 +118,13 @@ export function simulateLoose(
   const moved: IAutoMovieResolvedPieces[] = [];
   const stored: Map<number, IAutoMovieStagedLoose[]> = new Map();
   const simulated: ILooseRun.ISimulated[] = [];
-  let run: ILooseRun = {
-    interval,
-    pieces: moved,
-    loose: [],
-    loads: [],
-    events: [],
-    end: before?.end ?? [],
-    fits: before?.fits ?? "",
-    parted: before?.parted ?? [],
-    kept: before?.kept ?? [],
-  };
+  const allLoads: ILooseRun["loads"][number][] = [];
+  const allEvents: ILooseRun["events"][number][] = [];
+  const allOpened: NonNullable<ILooseRun["opened"]>[number][] = [];
+  const allParted: Set<string> = new Set(before?.parted ?? []);
+  let endStates: ILooseRun["end"] = before?.end ?? [];
+  let fits: string = before?.fits ?? "";
+  let kept: ILooseRun["kept"] = before?.kept ?? [];
   const borders: readonly number[] = isStill
     ? [life.start, life.end]
     : secondsWithin(life, [
@@ -163,16 +159,16 @@ export function simulateLoose(
         };
 
     const moves: (part: IPart) => boolean = movesIn(staging, members);
-    const free: readonly number[] = members.filter(({ part }) => part.loose === null).map(
-      ({ part }) => part.body,
-    );
+    const freeSet: Set<number> = new Set();
+    for (const { part } of members)
+      if (part.loose === null) freeSet.add(part.body);
     const own: readonly number[] = [...new Set(members.map(({ part }) => part.body))].sort(
       (a, b) => a - b,
     );
     const leaders: readonly number[] = [...new Set([...request.leaders, ...request.members.map((
       { part },
     ) => part.body)])]
-      .filter((body) => !free.includes(body))
+      .filter((body) => !freeSet.has(body))
       .sort((a, b) => a - b);
     const leading: ReturnType<typeof ledOfLoose> = ledOfLoose({
       timed: heard,
@@ -182,10 +178,19 @@ export function simulateLoose(
       moves,
       tell,
     });
+    const ledByBody: Map<number, Set<number>> = new Map();
+    for (const one of leading.led) {
+      let links = ledByBody.get(one.body);
+      if (links === undefined) {
+        links = new Set();
+        ledByBody.set(one.body, links);
+      }
+      links.add(one.link);
+    }
     const bodies: readonly AutoMoviePhysicsLooseSimulation.IBody[] = own.flatMap((
       body,
     ) => {
-      const isFree: boolean = free.includes(body);
+      const isFree: boolean = freeSet.has(body);
       const led: IAutoMovieResolvedPieces | undefined = leading.pieces.get(body);
       // The curves of its body could not be read, which is told.
       if (!isFree && led === undefined) return [];
@@ -198,7 +203,7 @@ export function simulateLoose(
     });
     if (bodies.length === 0) continue;
 
-    const known: readonly IState[] = run.end.filter(({ part }) =>
+    const known: readonly IState[] = endStates.filter(({ part }) =>
       members.some(
         (one) =>
           one.part.body === part.body &&
@@ -207,6 +212,7 @@ export function simulateLoose(
           (one.joints === undefined || seconds[one.from]! < asked.start),
       ),
     );
+    const knownSet: ReadonlySet<IState> = new Set(known);
     const begun: readonly IState[] = beginStates({
       timed: heard,
       // What begins behind an earlier part of this run begins where that has left its body.
@@ -219,6 +225,7 @@ export function simulateLoose(
       known,
       tell,
     });
+    const begunSet: ReadonlySet<IState> = new Set(begun);
     /** Whether nothing went before a part made of points, so that its rig lays it. */
     const isLaid = (part: IPart): boolean =>
       part.loose !== null && rigs[part.body]!.rig.rig.loose![part.loose]!.type !== "joints" &&
@@ -231,7 +238,7 @@ export function simulateLoose(
         );
     const settles: boolean = settling.length > 0 &&
       known.length === 0 &&
-      free.length === 0 &&
+      freeSet.size === 0 &&
       !startsMoved(timed, members);
     if (!settles)
       for (const body of settling)
@@ -254,8 +261,7 @@ export function simulateLoose(
       interval: stage,
       begin: asked.start,
       moves,
-      leads: (body, link) =>
-        leading.led.some((one) => one.body === body && one.link === link),
+      leads: (body, link) => ledByBody.get(body)?.has(link) ?? false,
       tell,
     });
     const held: ReturnType<typeof holdsOfLoose> = holdsOfLoose({
@@ -263,7 +269,7 @@ export function simulateLoose(
       interval: stage,
       moves,
       place: placeBegun(heard, pieces, begun, asked.start),
-      kept: run.kept,
+      kept,
       ends,
     });
     const strands: ReturnType<typeof strandsOfLoose> = strandsOfLoose({
@@ -289,18 +295,19 @@ export function simulateLoose(
       { ...names, holds } satisfies IFits,
     );
     // A memory knows itself which of its holds have let go. Without it they are left out.
-    const knows: readonly string[] = run.fits === ""
-      ? []
-      : (JSON.parse(run.fits) as IFits).holds;
+    const knowsSet: ReadonlySet<string> = new Set(
+      fits === "" ? [] : (JSON.parse(fits) as IFits).holds,
+    );
     const same: readonly string[] = holding.filter(
-      (key) => !run.parted.includes(key) || knows.includes(key),
+      (key) => !allParted.has(key) || knowsSet.has(key),
     );
     const goesOn: boolean = known.length === members.length &&
-      fitsOf(same) === run.fits &&
-      known.every((state) => begun.includes(state));
+      fitsOf(same) === fits &&
+      known.every((state) => begunSet.has(state));
     const holds: readonly string[] = goesOn
       ? same
-      : holding.filter((key) => !run.parted.includes(key));
+      : holding.filter((key) => !allParted.has(key));
+    const holdsSet: ReadonlySet<string> = new Set(holds);
 
     const changes: ReturnType<typeof changesOfLoose> = changesOfLoose(
       heard,
@@ -345,7 +352,7 @@ export function simulateLoose(
       start: settles || (lags && given.length === 0)
         ? "settled" as const
         : given.map((state) => {
-            if (goesOn || !known.includes(state)) return state;
+            if (goesOn || !knownSet.has(state)) return state;
             const handed: IAutoMovieStagingResult<IState, IState> = AutoMoviePhysicsLooseHanding.hand({ state, continues: true });
             for (const finding of findingsOf(handed))
               tell({ ...finding, segments: ["bodies", state.part.body] });
@@ -370,10 +377,10 @@ export function simulateLoose(
       : heard.passes.simulateLoose(name, {
           ...common,
           bodies,
-          holds: held.holds.flatMap(({ key, hold }) => (holds.includes(key)
+          holds: held.holds.flatMap(({ key, hold }) => (holdsSet.has(key)
             ? [{ ...hold, during: last(hold.during) }]
             : [])),
-          strands: strands.flatMap(({ key, strand }) => (holds.includes(key)
+          strands: strands.flatMap(({ key, strand }) => (holdsSet.has(key)
             ? [{ ...strand, during: last(strand.during) }]
             : [])),
           changes: changes.changes.map((one) => (one.type === "edge"
@@ -404,10 +411,18 @@ export function simulateLoose(
       }
     for (const [at, { body }] of bodies.entries()) {
       const parts: readonly IAutoMovieStagedLoose[] = value.loose[at] ?? [];
-      if (parts.length > 0)
-        stored.set(body, [...(stored.get(body) ?? []), ...(isStill ? parts.filter((
-        one,
-      ) => one.interval.start === asked.start).map(stopPart) : parts)]);
+      if (parts.length === 0) continue;
+      let list = stored.get(body);
+      if (list === undefined) {
+        list = [];
+        stored.set(body, list);
+      }
+      if (isStill) {
+        for (const one of parts)
+          if (one.interval.start === asked.start) list.push(stopPart(one));
+      } else {
+        list.push(...parts);
+      }
     }
     moved.push(
       ...value.pieces
@@ -416,48 +431,55 @@ export function simulateLoose(
         ) => curve !== null))
         .map((one) => (isStill ? stopPieces(one, life) : one)),
     );
-    const parted: readonly string[] = value.events.flatMap(
-      ({ kind, statement }) => {
-        const resolved = statement === -1
-          ? undefined
-          : staging.statements[statement];
-        if (kind !== "parted" || resolved === undefined) return [];
-        const { address, statement: { type } } = resolved;
-        return type === "relation" || strands.some(({ strand }) => strand.statement === statement)
-          ? [addressKey(address)]
-          : [];
-      },
+    const strandStatements: ReadonlySet<number> = new Set(
+      strands.map(({ strand }) => strand.statement),
     );
+    for (const { kind, statement } of value.events) {
+      const resolved = statement === -1
+        ? undefined
+        : staging.statements[statement];
+      if (kind !== "parted" || resolved === undefined) continue;
+      const { address, statement: { type } } = resolved;
+      if (type === "relation" || strandStatements.has(statement))
+        allParted.add(addressKey(address));
+    }
     // The simulation shares a pull among all that bears it. What stands for a finished movement bears nothing.
-    const loads = isStill
-      ? []
-      : value.loads.filter(({ body }) => !isMade(body));
-    const nameOf = (part: IPart): IPart => (isMade(part.body)
-      ? { ...part, body: -1 }
-      : part);
-    const opened: NonNullable<ILooseRun["opened"]> = isStill
-      ? []
-      : loopsOpened(staging, value, begun, asked.end);
-    run = {
-      ...run,
-      ...(opened.length === 0 ? {} : { opened: [...(run.opened ?? []), ...opened] }),
-      loads: [...run.loads, ...loads],
-      events: [...run.events, ...(isStill ? [] : value.events.map((event) => ({ ...event, a: nameOf(event.a), b: event.b && nameOf(event.b) })))],
-      end: value.end,
-      fits: fitsOf(holds),
-      parted: [...new Set([...run.parted, ...parted])],
-      kept: held.kept,
-    };
+    if (!isStill) {
+      for (const load of value.loads)
+        if (!isMade(load.body)) allLoads.push(load);
+      const nameOf = (part: IPart): IPart => (isMade(part.body)
+        ? { ...part, body: -1 }
+        : part);
+      for (const event of value.events)
+        allEvents.push({ ...event, a: nameOf(event.a), b: event.b && nameOf(event.b) });
+      const opened: NonNullable<ILooseRun["opened"]> = loopsOpened(
+        staging,
+        value,
+        begun,
+        asked.end,
+      );
+      if (opened.length > 0) allOpened.push(...opened);
+    }
+    endStates = value.end;
+    fits = fitsOf(holds);
+    kept = held.kept;
   }
   return answerWith(
     {
-      ...run,
+      interval,
       pieces: expressRunRoots({ ...timed, passes }, pieces, moved),
       ...(simulated.length === 0 ? {} : { simulated }),
+      ...(allOpened.length === 0 ? {} : { opened: allOpened }),
       loose: [...stored].sort(([a], [b]) => a - b).map(([body, parts]) => ({
         body,
         parts,
       })),
+      loads: allLoads,
+      events: allEvents,
+      end: endStates,
+      fits,
+      parted: [...allParted],
+      kept,
     },
     findings,
   );

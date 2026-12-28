@@ -22,7 +22,8 @@ const DATA_VIEW_BUFFER: (() => ArrayBufferLike) | undefined =
  * @reference [ECMA-262](https://tc39.es/ecma262/multipage/structured-data.html#sec-arraybuffer.isview): views reference a backing buffer.
  */
 export function inspectOpaque(
-  store: Pick<IStore, "handles" | "kept">,
+  store: Pick<IStore, "handles" | "kept"> &
+    Partial<Pick<IStore, "immutable" | "charges" | "verifiedPlain">>,
   root: unknown,
   retain: (item: object, bytes?: number) => void,
 ): number {
@@ -64,6 +65,20 @@ export function inspectOpaque(
     if (kept !== undefined) {
       for (const [owner, size] of kept.owners) retain(owner, size);
       continue;
+    }
+    // Deeply frozen plain lists/subtrees already verified by the store hold no handles,
+    // buffers or maps, so they reuse their existing charge or flat byte count in O(1).
+    if (store.immutable?.has(obj)) {
+      const charged = store.charges?.get(obj);
+      if (charged !== undefined) {
+        retain(obj, charged.bytes);
+        continue;
+      }
+      const measured: number | undefined = store.verifiedPlain?.get(obj);
+      if (measured !== undefined && measured > 0) {
+        bytes += measured;
+        continue;
+      }
     }
     const view: ArrayBufferView | null = ArrayBuffer.isView(obj) ? obj : null;
     const array: boolean = Array.isArray(obj);

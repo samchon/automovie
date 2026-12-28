@@ -1,7 +1,16 @@
-import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
-import type { IAutoMovieResolvedPose } from "@automovie/interface";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRigRoomOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieResolvedPose,
+  IAutoMovieResolvedRig,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
+import { isCoupled } from "../joint-keeping/isCoupled";
 import { coordinateFreedomOf } from "../motion-measuring/coordinateFreedomOf";
 import type { IPoseProblem } from "./IPoseProblem";
 import { prepareComfort } from "./prepareComfort";
@@ -29,11 +38,22 @@ export function listFreedoms(
     (most: number, one: number): number => Math.max(most, one),
     0,
   );
+  const nearByBody: Map<number, IAutoMovieResolvedPose.IBody> = new Map(
+    near.bodies.map((one) => [one.body, one]),
+  );
+  const travelActive: boolean = Boolean(time?.jointsOnly || time?.other !== undefined);
+  const travelNeighbours = time && travelActive
+    ? (time.other ? [time, time.other] : [time])
+        .filter(({ over }) => over > 0)
+        .map(({ from, over, direction }) => ({
+          byBody: new Map(from.bodies.map((one) => [one.body, one])),
+          over,
+          direction,
+        }))
+    : [];
   for (const [index, { body, root, coordinates }] of part.unknowns.entries()) {
     const { rig } = staging.bodies[body]!;
-    const start: IAutoMovieResolvedPose.IBody = near.bodies.find(
-      (one) => one.body === body,
-    )!;
+    const start: IAutoMovieResolvedPose.IBody = nearByBody.get(body)!;
     const reach: number = reaches[index]!;
     // A rigid body's world translation is linear; when coupled with a larger bearer in one part,
     // scale its trust-region shift step to the part's reach so it does not throttle its bearer.
@@ -57,15 +77,14 @@ export function listFreedoms(
           ? { kind: "shift", axis, coordinate: -1, scale: 1, width: 2 * reach, step: SHIFT * shiftReach, comfort: null }
           : { kind: "spin", axis: axis - 3, coordinate: -1, scale: DEGREE, width: 2 * Math.PI, step: TURN, comfort: null });
     const columns: Int32Array = new Int32Array(rig.coordinates.length).fill(-1);
-    const travel = time?.jointsOnly || time?.other !== undefined
+    const travel = travelActive
       ? new Map<number, IPoseProblem.ITravel>()
       : undefined;
-    const neighbours = time && travel ? (time.other ? [time, time.other] : [time])
-      .filter(({ over }) => over > 0)
-      .map(({ from, over, direction }) => ({
-        pose: from.bodies.find((one) => one.body === body), over, direction,
-      }))
-      : [];
+    const neighbours = travelNeighbours.map(({ byBody, over, direction }) => ({
+      pose: byBody.get(body),
+      over,
+      direction,
+    }));
     for (const coordinate of coordinates) {
       const { unit, least, most } = rig.coordinates[coordinate]!;
       const turns: boolean = unit === "deg";
@@ -78,6 +97,8 @@ export function listFreedoms(
           let upper = Infinity;
           let slowest = -Infinity;
           let fastest = Infinity;
+          let lowest = Infinity;
+          let highest = -Infinity;
           for (const { pose, over, direction } of neighbours) {
             const at = pose?.values[coordinate];
             if (at === undefined) continue;
@@ -91,9 +112,13 @@ export function listFreedoms(
             const room = 0.5 * acceleration * over * over;
             slowest = Math.max(slowest, tangent - room);
             fastest = Math.min(fastest, tangent + room);
+            lowest = Math.min(lowest, tangent - room);
+            highest = Math.max(highest, tangent + room);
           }
-          // Incompatible tangents need another join or a new clock. Keep
-          // the speed interval available for an improving correction.
+          // Where two tangents exclude each other, no value keeps the limit on both sides.
+          // From one interval to the other each side is missed for the sake of the other one.
+          // Beyond both of them each side only misses more.
+          if (slowest > fastest) [slowest, fastest] = [lowest, highest];
           if (acceleration !== undefined && (slowest > lower || fastest < upper) &&
               Math.max(least, lower, slowest) <= Math.min(most, upper, fastest)) {
             travel.set(coordinate, {
@@ -130,6 +155,21 @@ export function listFreedoms(
       inside[coordinate] =
         Math.min(Math.max(inside[coordinate]!, range.least), range.most);
     }
+    const linkOf: Int32Array = new Int32Array(rig.coordinates.length).fill(-1);
+    const mirrors: IPoseProblem.IMirror[] = [];
+    for (let linkIndex: number = 0; linkIndex < rig.links.length; ++linkIndex) {
+      const { first: linkFirst, count, joint } = rig.links[linkIndex]!;
+      for (let offset: number = 0; offset < count; ++offset)
+        linkOf[linkFirst + offset] = linkIndex;
+      if (count !== 3) continue;
+      const u0: number = columns[linkFirst]!;
+      const u1: number = columns[linkFirst + 1]!;
+      const u2: number = columns[linkFirst + 2]!;
+      if (u0 < 0 || u1 < 0 || u2 < 0) continue;
+      const middleSum: number | null = mirrorMiddleSum(rig, joint, linkFirst);
+      if (middleSum !== null)
+        mirrors.push({ first: linkFirst, unknowns: [u0, u1, u2], middleSum });
+    }
     bodies.push({
       body,
       rig,
@@ -139,10 +179,47 @@ export function listFreedoms(
       reach,
       near: inside,
       travel,
+      linkOf,
+      mirrors,
     });
   }
   const bodyIndex: Map<number, IPoseProblem.IBody> = new Map(
     bodies.map((one) => [one.body, one]),
   );
   return { bodies, bodyIndex, freedoms };
+}
+
+/** Cosine below which two axes are square to each other. */
+const SQUARE: number = 1e-9;
+
+/** Twice the angle in degrees between the outer axes about the middle axis, or `null` if ineligible. */
+function mirrorMiddleSum(
+  rig: IAutoMovieResolvedRig,
+  joint: number,
+  first: number,
+): number | null {
+  const { motion } = rig.rig.joints![joint]!;
+  if (
+    motion.type !== "axes" ||
+    motion.axes.some((axis) => axis.motion !== "turn")
+  )
+    return null;
+  for (let offset: number = 0; offset < 3; ++offset) {
+    if (rig.coordinates[first + offset]!.by !== null || isCoupled(rig, first + offset))
+      return null;
+  }
+  const [a, b, c] = motion.axes.map(({ direction }) => direction) as [
+    IAutoMovieVector3,
+    IAutoMovieVector3,
+    IAutoMovieVector3,
+  ];
+  if (
+    Math.abs(AutoMovieGeometryVector3.dot(a, b)) > SQUARE ||
+    Math.abs(AutoMovieGeometryVector3.dot(b, c)) > SQUARE
+  )
+    return null;
+  return 2 * AutoMovieGeometryMath.atan2(
+    AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.cross(c, a), b),
+    AutoMovieGeometryVector3.dot(c, a),
+  ) * DEGREE;
 }

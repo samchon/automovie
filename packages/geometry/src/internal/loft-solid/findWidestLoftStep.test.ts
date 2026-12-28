@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { findWidestLoftStep } from "./findWidestLoftStep";
 
 /** The step of a vertex at a place of the plane z = 5 within a rim that turns to the left as seen from above. */
@@ -64,4 +65,47 @@ test("without a place inside every side the worst one is missed by the least", (
     sides: [[1, 2], [3, 4]],
   });
   assert.ok(found && Math.abs(found[0] + 4) < 1e-6, JSON.stringify(found));
+});
+
+test("zero-quality rings bypass the generic quadratic solver while positive-quality rings retain it", () => {
+  let qpCalls: number = 0;
+  const countingSolve: typeof AutoMovieGeometryMath.solveQuadraticProgram = (input) => {
+    ++qpCalls;
+    return AutoMovieGeometryMath.solveQuadraticProgram(input);
+  };
+  // Zero-quality cases (undefined, 0, and negative form) must perform 0 QP calls.
+  const linearFound = findWidestLoftStep({
+    positions: [7, 7, 5, 0, 0, 5, 4, 0, 5, 0, 3, 5],
+    normals: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1],
+    vertex: 0,
+    sides: [[1, 2], [2, 3], [3, 1]],
+    form: 0,
+    solve: countingSolve,
+  });
+  assert.ok(linearFound);
+  near(linearFound, [-6, -6, 0]);
+  const negFound = findWidestLoftStep({
+    positions: [0, 3, 5, -3, 0, 5, 3, 0, 5, 3, 6, 5, 0, 3, 5, -3, 6, 5],
+    normals: Array.from({ length: 6 }, () => [0, 0, 1]).flat(),
+    vertex: 0,
+    sides: [[1, 2], [2, 3], [3, 4], [4, 5], [5, 1]],
+    form: -0.2,
+    solve: countingSolve,
+  });
+  assert.ok(negFound);
+  near(negFound, [0, 3 / (1 + Math.SQRT2) - 3, 0]);
+  assert.equal(qpCalls, 0, `expected 0 quadratic solves for q === 0, got ${qpCalls}`);
+
+  // Positive control: q > 0 still routes through the quadratic solver.
+  const quadFound = findWidestLoftStep({
+    positions: [2, 0, 0, -3, -1, 0, 3, -1, 0, 3, 1, 0, -3, 1, 0],
+    normals: Array.from({ length: 5 }, () => [0, 0, 1]).flat(),
+    vertex: 0,
+    sides: [[1, 2], [2, 3], [3, 4], [4, 1]],
+    form: 12 * Math.sqrt(3) / 64,
+    solve: countingSolve,
+  });
+  assert.ok(quadFound);
+  near(quadFound, [-2, 0, 0]);
+  assert.equal(qpCalls, 1, `expected 1 quadratic solve for q > 0, got ${qpCalls}`);
 });

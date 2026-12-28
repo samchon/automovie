@@ -54,11 +54,14 @@ export function listRigOverlaps(
     model.rig,
   );
   const { links, coordinates, couplings } = poser.rig;
+  const linkIndexById: Map<string, number> = new Map();
+  for (let i: number = 0; i < links.length; ++i)
+    if (!linkIndexById.has(links[i]!.id)) linkIndexById.set(links[i]!.id, i);
   // A part that no link carries stands on the model, which no joint moves.
   const parts = new Map(
     drawn.map(({ id, bone, mesh }) => [
       mesh.uuid,
-      { id, mesh, link: links.findIndex((link) => link.id === bone) },
+      { id, mesh, link: bone === null ? -1 : (linkIndexById.get(bone) ?? -1) },
     ]),
   );
   const { frames: rest, values } = poser.rest;

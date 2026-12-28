@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryError } from "../../errors/IAutoMovieRecoveryError";
+import type { IAutoMovieErrorBase } from "../../errors/IAutoMovieErrorBase";
 
 /** Contracts for bounding one affine row over an independent-control box. */
 export namespace IAutoMovieAffineBoxBound {
@@ -45,6 +45,12 @@ export namespace IAutoMovieAffineBoxBound {
     weight: number;
   }
 
+  /** Admission finding reporting a setting without meaning and the assumed value used in its place. */
+  export interface IFinding extends IAutoMovieErrorBase<string, "admission"> {
+    /** Offending input setting value or observed measurement. */
+    readonly value: unknown;
+  }
+
   /** Numeric views of the single row's exact image and its distance decision. */
   export interface IResult {
     /** Outward-rounded lower endpoints in millimetres. */
@@ -72,6 +78,6 @@ export namespace IAutoMovieAffineBoxBound {
     diagnostic: string;
 
     /** Settings that had no meaning, each with the value assumed for it. Absent when all had one. */
-    findings?: readonly IAutoMovieRecoveryError.IAdmission[];
+    findings?: readonly IFinding[];
   }
 }

@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryCameraPairEstimate } from "@automovie/interface";
+import type { IAutoMovieRecoveryCameraPairEstimate } from "../contracts";
 
 /** A view pair from which a scene can start, with its measured relative pose. */
 export interface IRecoverySceneSeed {

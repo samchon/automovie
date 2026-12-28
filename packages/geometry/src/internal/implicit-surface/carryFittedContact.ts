@@ -33,14 +33,24 @@ export function carryFittedContact(
     readonly rest: readonly IAutoMovieResolvedBone[];
   },
 ): Pick<IFittedContact, "contact" | "index"> {
+  const beforeByBone: Map<string, IAutoMovieResolvedBone> = new Map();
+  for (const item of rest) {
+    const key: string = item.bone;
+    if (!beforeByBone.has(key)) beforeByBone.set(key, item);
+  }
+  const afterByBone: Map<string, IAutoMovieResolvedBone> = new Map();
+  for (const item of to.rest) {
+    const key: string = item.bone;
+    if (!afterByBone.has(key)) afterByBone.set(key, item);
+  }
   const ways: readonly (IWay | null)[] = contact.regions.map((
     _,
     region,
   ): IWay | null => {
     const members: Int32Array = index.membersOf!(region);
-    const same = ({ bone }: IAutoMovieResolvedBone): boolean => bone === contact.carriers[region];
-    const before: IAutoMovieResolvedBone = rest.find(same)!;
-    const after: IAutoMovieResolvedBone = to.rest.find(same)!;
+    const carrier: string = contact.carriers[region]!;
+    const before: IAutoMovieResolvedBone = beforeByBone.get(carrier)!;
+    const after: IAutoMovieResolvedBone = afterByBone.get(carrier)!;
     return wayBetween(
       boxOf(positions, members, before),
       boxOf(to.mesh.positions, members, after),

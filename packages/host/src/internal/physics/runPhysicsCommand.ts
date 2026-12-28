@@ -4,6 +4,7 @@ import { PHYSICS_FORM } from "./PHYSICS_FORM";
 export async function runPhysicsCommand(
   root: string,
   args: readonly string[],
+  signal?: AbortSignal,
 ): Promise<AutoMovieHostPhysics.IResult> {
   const [file, destination, limit, ...extra]: readonly string[] = args;
   if (!file || !destination || extra.length !== 0)
@@ -22,5 +23,6 @@ export async function runPhysicsCommand(
     file,
     destination,
     ...(limit === undefined ? {} : { maximumBytes: Number(limit) }),
+    signal,
   });
 }

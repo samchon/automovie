@@ -54,6 +54,41 @@ describe("preparePlateSway", () => {
     assert.equal(beam.value.slope, 0);
     assert.equal(beam.value.peak(Infinity), 0);
   });
+
+  it("shares one prepared wind field across multiple beams without redrawing gusts", () => {
+    let seedReads: number = 0;
+    const trackedWind: IAutoMovieWind = {
+      mean: GUSTY.mean,
+      shear: GUSTY.shear!,
+      gusts: {
+        intensity: GUSTY.gusts!.intensity,
+        length: GUSTY.gusts!.length,
+        get seed(): string {
+          ++seedReads;
+          return GUSTY.gusts!.seed;
+        },
+      },
+    };
+    const field = AutoMoviePhysicsWind.prepare(trackedWind);
+    assert.ok(field.success);
+    const afterPrepare: number = seedReads;
+    assert.equal(afterPrepare, 1);
+
+    for (const scale of [0.8, 1.0, 1.25, 1.5, 2.0]) {
+      const scaledBeam: AutoMoviePhysicsWind.IBeam = {
+        ...BEAM,
+        length: BEAM.length * scale,
+        area: BEAM.area * scale,
+      };
+      const shared = AutoMoviePhysicsWind.plates(scaledBeam, field.value);
+      const raw = AutoMoviePhysicsWind.plates(scaledBeam, GUSTY);
+      assert.ok(shared.success && raw.success);
+      assert.deepEqual(shared.value.harmonics, raw.value.harmonics);
+      assert.equal(shared.value.slope, raw.value.slope);
+      assert.equal(shared.value.peak(4), raw.value.peak(4));
+    }
+    assert.equal(seedReads, afterPrepare, "reusing a prepared wind field must draw gusts once");
+  });
 });
 
 /** Four centimetres of beam that bear a plate of 30 cm². */

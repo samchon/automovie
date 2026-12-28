@@ -85,11 +85,9 @@ export function placeLooseSites(
     const held: Map<number, IAutoMovieVector3> = new Map<number, IAutoMovieVector3>();
     let shift: IAutoMovieVector3 = STILL.position;
     for (const { link, points, at: places } of part.fixed) {
+      const linkIndex: number = layout.places[layout.names.frames.get(link)!.index]!;
       const stand: (local: IAutoMovieVector3) => IAutoMovieVector3 = Rigid.preparePoint(
-        linkFrame(
-          frames,
-          rig.links.findIndex(({ id }): boolean => id === link),
-        ),
+        linkFrame(frames, linkIndex),
       );
       points.forEach((point: number, number: number): void => {
         const rest: IAutoMovieVector3 = at(part.rest, point);

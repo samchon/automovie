@@ -11,15 +11,15 @@ import type {
   Vitest,
 } from "vitest/node";
 
-import { FILE_LIMIT_MS } from "./FILE_LIMIT_MS";
-import { HANG_LIMIT_MS } from "./HANG_LIMIT_MS";
+import { FILE_LIMIT_MS } from "./FILE_LIMIT_MS.ts";
+import { HANG_LIMIT_MS } from "./HANG_LIMIT_MS.ts";
 import type { IHeapUse } from "./IHeapUse";
 import type { IUnitRow } from "./IUnitRow";
-import { appendJsonLine } from "./appendJsonLine";
-import { createTestRow } from "./createTestRow";
-import { createUnitLedger } from "./createUnitLedger";
-import { readHeapUse } from "./readHeapUse";
-import { readJsonLines } from "./readJsonLines";
+import { appendJsonLine } from "./appendJsonLine.ts";
+import { createTestRow } from "./createTestRow.ts";
+import { createUnitLedger } from "./createUnitLedger.ts";
+import { readHeapUse } from "./readHeapUse.ts";
+import { readJsonLines } from "./readJsonLines.ts";
 
 const MIB: number = 1024 * 1024;
 

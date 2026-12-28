@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import { larger } from "../authored-measures/larger";
 import { sitting } from "../contact-surfaces/sitting";
 import { declareBars } from "../vehicle-structures/declareBars";
 import type { ITackForm } from "./ITackForm";
@@ -72,7 +73,7 @@ export function declareSideSaddle(
         { parts: ["saddle", "fixed-head"], depth: fixed },
         {
           parts: ["saddle", "leaping-head"],
-          depth: bow + Math.max(0, -leapingFrom.y, -leapingTo.y),
+          depth: larger(bow, larger(bow - leapingFrom.y, bow - leapingTo.y)),
         },
       ],
       sites: [

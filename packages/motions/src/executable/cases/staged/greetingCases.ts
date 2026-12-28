@@ -64,8 +64,13 @@ function bows(): readonly IStagedCase[] {
   ];
 }
 
-/** How deep a bow is, and when. */
-type IBow = Pick<AutoMovieMotionBow.IBow, "degrees" | "lowers" | "stays" | "rises">;
+/** How deep a bow is, and when, in seconds. */
+interface IBow {
+  readonly degrees: number;
+  readonly lowers: number;
+  readonly stays: number;
+  readonly rises: number;
+}
 
 /** The act `bow`, whose trunk is down from `low` to `left`. */
 function bowed(bow: IBow): Required<Pick<handCase.IShown, "stands" | "also">> {

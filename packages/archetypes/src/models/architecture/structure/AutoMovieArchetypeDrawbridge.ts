@@ -3,7 +3,13 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieEnvironmentWay,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
+
+import {
+  type IDeclareDrawbridgePartParams,
+  declareDrawbridgePart,
+} from "../../../internal/architecture-parts/declareDrawbridgePart";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { DRAWBRIDGE_BUILD } from "../../../internal/drawbridge/DRAWBRIDGE_BUILD";
@@ -163,4 +169,18 @@ export namespace AutoMovieArchetypeDrawbridge {
   /** Units recorded in the model's draw provenance. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     DRAWBRIDGE_UNITS;
+
+  /** Parameters for declaring a timber drawbridge as a reusable part. */
+  export type IPartParams = IDeclareDrawbridgePartParams;
+
+  /**
+   * Declare a hinged timber drawbridge as a composable part with heel `leaf`
+   * hinge, `top`, `heel`, `toe`, `leftCorner` and `rightCorner` sites. Pass
+   * `detail: "high"` on `AutoMovieArchetypePart.use(...)` for chamfered timbers and pin.
+   */
+  export function part(
+    params: IPartParams = {},
+  ): IAutoMoviePartAssembly {
+    return declareDrawbridgePart(params);
+  }
 }

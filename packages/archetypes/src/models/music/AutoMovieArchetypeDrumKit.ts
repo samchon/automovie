@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../internal/detail-forms/dressModel";
@@ -13,6 +14,7 @@ import { DRUM_UNITS } from "../../internal/drum-kit/DRUM_UNITS";
 import { FOOTBOARD_DRAWINGS } from "../../internal/drum-kit/FOOTBOARD_DRAWINGS";
 import { createDrumKitArchetype } from "../../internal/drum-kit/createDrumKitArchetype";
 import { drumKitDress } from "../../internal/drum-kit/drumKitDress";
+import { declareDrumKitPart } from "../../internal/percussion-forms/declareDrumKitPart";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Declares the seated drum kit of a band. */
@@ -36,6 +38,31 @@ export namespace AutoMovieArchetypeDrumKit {
       drumKitDress(kit.build),
       () => FOOTBOARD_DRAWINGS,
     );
+  }
+
+  /**
+   * A seated kit as a composable part, at the sizes of {@link REFERENCE} where the author states
+   * no other.
+   *
+   * It stands as {@link create} stands it, on rubber feet, and its places have the names of
+   * {@link Affordance}. `beaterFace` beside them is the beater's front, which meets `bassDrum`
+   * where the pedal is down. The reference mass holds for the reference sizes, and any other kit
+   * weighs by its matter unless `kg` states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareDrumKitPart(params, REFERENCE);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from {@link REFERENCE} and {@link BUILD}. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** Mass of the whole kit, kilograms. */
+    readonly kg?: number;
   }
 
   /**

@@ -1,4 +1,4 @@
-/** Whether two scalars differ by no more than the tolerance. */
+/** Whether two scalars differ by no more than a finite non-negative tolerance. */
 export function isWithinTolerance(a: number, b: number, eps: number): boolean {
-  return Math.abs(a - b) <= eps;
+  return Number.isFinite(eps) && eps >= 0 && Math.abs(a - b) <= eps;
 }

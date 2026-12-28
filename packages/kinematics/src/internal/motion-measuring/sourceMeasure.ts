@@ -8,6 +8,7 @@ import type { IMeasureQuestion } from "./IMeasureQuestion";
 import type { IMeasureReader } from "./IMeasureReader";
 import type { IMeasureSource } from "./IMeasureSource";
 import { measureUnit } from "./measureUnit";
+import { prepareBearingMeasure } from "./prepareBearingMeasure";
 import { prepareTrack } from "./prepareTrack";
 import { sourceComfort } from "./sourceComfort";
 import { sourceCoordinate } from "./sourceCoordinate";
@@ -15,6 +16,7 @@ import { sourceCover } from "./sourceCover";
 import { sourceEffort } from "./sourceEffort";
 import { sourceLoad } from "./sourceLoad";
 import { sourceOpen } from "./sourceOpen";
+import { sourceParts } from "./sourceParts";
 import { sourcePower } from "./sourcePower";
 import { sourceSlip } from "./sourceSlip";
 import { sourceSolids } from "./sourceSolids";
@@ -88,15 +90,8 @@ export function sourceMeasure(
       return sourceCoordinate(context.motion, inner.use, interval, order, unit, context.ranges);
     case "slip":
       if (order === 2) return sourceOpen(unit, "a second rate of a slip");
-      return sourceSlip(
-        context,
-        inner.relation,
-        order,
-        unit,
-        interval,
-        resolution,
-        shortest,
-      );
+      return sourceParts(context, inner.relation, unit, interval, (part) =>
+        sourceSlip(context, part, order, unit, interval, resolution, shortest));
     case "travel":
       if (order === 2)
         return sourceOpen(unit, "a second rate of the way covered");
@@ -119,8 +114,12 @@ export function sourceMeasure(
       return order === 0
         ? sourceSupport(context, inner.bodies, interval, resolution, question)
         : sourceOpen(unit, "a rate of the support");
-    case "load":
-      return sourceLoad(context, inner.relation, inner.part, interval);
+    case "load": {
+      const { relation, part: along } = inner;
+      const bearing: ReturnType<typeof prepareBearingMeasure> = prepareBearingMeasure(context);
+      return sourceParts(context, relation, "N", interval, (part) =>
+        sourceLoad(context, part, along, interval, bearing));
+    }
     case "cover":
       return sourceCover(context, inner.of, inner.on, interval);
     case "volume":

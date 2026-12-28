@@ -18,7 +18,14 @@ export function encloseCylinder(
   { transform, radius, halfLength }: IAutoMovieRigSolidCylinder,
   sides: number,
 ): Separation.ISeparationCore {
-  const outer: number = radius / AutoMovieGeometryMath.cos(Math.PI / sides);
+  const cosine: number = AutoMovieGeometryMath.adjacentFloat64(
+    AutoMovieGeometryMath.cos(Math.PI / sides),
+    false,
+  );
+  const outer: number =
+    radius === 0
+      ? 0
+      : AutoMovieGeometryMath.adjacentFloat64(radius / cosine, true);
   const corners: IAutoMovieVector3[] = [];
   const normals: IAutoMovieVector3[] = [];
   const loops: number[][] = [];

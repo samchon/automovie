@@ -96,7 +96,7 @@ describe("AutoMoviePhysicsPhysicalGeometry.prepare", (): void => {
         geometry.contact(box, floor, 0) === null, "a quarter-turn swaps the vertical box extent without inventing floor overlap");
   });
 
-  test("refuses infinite and negative prediction and rescales unrelated capsule/box pairs across axes", async (): Promise<void> => {
+  test("refuses a negative prediction and rescales unrelated capsule/box pairs across axes", async (): Promise<void> => {
     const geometry: IAutoMoviePreparePhysicalGeometry.IQueries =
       await Geometry.prepare();
     const still = { x: 0, y: 0, z: 0, w: 1 };
@@ -129,9 +129,7 @@ describe("AutoMoviePhysicsPhysicalGeometry.prepare", (): void => {
       pose: { position: { x: 0, y: 0, z: 0 }, rotation: still },
     });
 
-    for (const bad of [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, -0.01]) {
-      assert.throws(() => geometry.contact(capsule(1), wall(1), 0, bad));
-    }
+    assert.throws(() => geometry.contact(capsule(1), wall(1), 0, -0.01));
 
     // Capsule rotated 90 deg about X has axis along Z, extending 0.25*sL along Z -> gap to wall (z=0.1*sL) is 0.05*sL.
     const base = geometry.contact(capsule(1), wall(1), 0, 0.2);

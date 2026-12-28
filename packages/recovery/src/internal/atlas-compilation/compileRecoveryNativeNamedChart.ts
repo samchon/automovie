@@ -3,6 +3,8 @@ import type {
   AutoMovieCubicBezierControls3,
   AutoMovieVector3Tuple,
   IAutoMovieBicubicAtlasGeometry,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryChartPatchBudgetFailure,
   IAutoMovieRecoveryEndpointControlOwner,
   IAutoMovieRecoveryEventChartInput,
@@ -12,7 +14,7 @@ import type {
   IAutoMovieRecoveryNativeChartCompilation,
   IAutoMovieRecoveryNativeCurveOwner,
   IAutoMovieRecoveryNativeEndpoint,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { metresOfRecoveryPoint } from "../curve-conversion/metresOfRecoveryPoint";
 import {

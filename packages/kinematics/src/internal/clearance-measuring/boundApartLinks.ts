@@ -25,14 +25,19 @@ export function boundApartLinks(
     },
     true,
   );
-  const boxes: Map<string, IAutoMovieStagedBound> = new Map();
+  const boxes: Map<number, Map<number, IAutoMovieStagedBound>> = new Map();
   for (let i: number = 0; i < bounds.value.length; ++i) {
     const bound: IAutoMovieStagedBound = bounds.value[i]!;
-    boxes.set(`${bound.body}.${bound.link}`, bound);
+    let byLink = boxes.get(bound.body);
+    if (byLink === undefined) {
+      byLink = new Map();
+      boxes.set(bound.body, byLink);
+    }
+    byLink.set(bound.link, bound);
   }
   return (a: number, linkA: number, b: number, linkB: number): number => {
-    const one: IAutoMovieStagedBound | undefined = boxes.get(`${a}.${linkA}`);
-    const other: IAutoMovieStagedBound | undefined = boxes.get(`${b}.${linkB}`);
+    const one: IAutoMovieStagedBound | undefined = boxes.get(a)?.get(linkA);
+    const other: IAutoMovieStagedBound | undefined = boxes.get(b)?.get(linkB);
     if (one === undefined || other === undefined) return 0;
     const gx: number = Math.max(
       0,

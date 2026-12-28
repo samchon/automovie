@@ -73,3 +73,40 @@ test("a free root uses the nearby slope and reads just the pulling wish", () => 
   const row = full.rows.flat().find((one) => one.part === "y" && !one.implied)!;
   assert.deepEqual(here, row.change.map((v) => v * row.tolerance));
 });
+
+test("fixedBends indexes links in O(1) per coordinate instead of scanning rig.links", (): void => {
+  const countScans = (length: number): { readonly indexed: number; readonly fallback: number } => {
+    const rig = drawChain("chain", Array.from({ length }, () => ({ length: 1 / length })));
+    const problem = stateProblem(askPose(stateBodies({
+      bodies: [{ rig, fixed: true }],
+      statements: [wishFrame({ id: "bend", of: onBody("chain", "tip"), hold: { y: 0.8 } })],
+    })));
+    const state = readState(problem, problem.props.near);
+    const y = state.rows.flat().find((row) => row.part === "y" && !row.implied)!;
+    const pulls = new Map([[y, y.tolerance]]);
+    const steps = new Float64Array(problem.freedoms.length).fill(1);
+    const measure = (withIndex: boolean): number => {
+      let accesses: number = 0;
+      const body = problem.bodies[0]!;
+      const links = new Proxy(body.rig.links, {
+        get(target, prop, receiver) {
+          if (typeof prop === "string" && /^\d+$/u.test(prop)) ++accesses;
+          return Reflect.get(target, prop, receiver);
+        },
+      });
+      const watched = {
+        ...problem,
+        bodies: [{ ...body, linkOf: withIndex ? body.linkOf : undefined, rig: { ...body.rig, links } }],
+      };
+      const result = fixedBends(watched, state, pulls, steps);
+      assert.ok(result !== null);
+      return accesses;
+    };
+    return { indexed: measure(true), fallback: measure(false) };
+  };
+  const four = countScans(4);
+  const eight = countScans(8);
+  assert.equal(four.indexed, 4, "one link lookup per turn coordinate for 4 links");
+  assert.equal(eight.indexed, 8, "one link lookup per turn coordinate for 8 links");
+  assert.ok(eight.fallback > eight.indexed * 2, "unindexed scan grows quadratically");
+});

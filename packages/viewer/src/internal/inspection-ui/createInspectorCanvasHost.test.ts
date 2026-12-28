@@ -44,3 +44,54 @@ test("draws every mount of a page on one canvas until the host is released", ():
   assert.throws((): unknown => host.createRenderer(), /WebGL/u);
   assert.deepEqual(made, [{ lost: 1 }, { lost: 0 }]);
 });
+
+test("caches canvas size and style between resize observer notifications", (): void => {
+  let width: number = 640;
+  let height: number = 360;
+  let styleReads: number = 0;
+  let resizeCallback: (() => void) | undefined;
+  let disconnected: number = 0;
+  class FakeResizeObserver {
+    public constructor(callback: () => void) {
+      resizeCallback = callback;
+    }
+    public observe(): void {}
+    public disconnect(): void {
+      ++disconnected;
+    }
+  }
+  const view = {
+    devicePixelRatio: 2,
+    ResizeObserver: FakeResizeObserver,
+    addEventListener: (): void => {},
+    removeEventListener: (): void => {},
+    getComputedStyle: (): { lineHeight: string } => {
+      ++styleReads;
+      return { lineHeight: "16px" };
+    },
+  };
+  const canvas = {
+    get clientWidth(): number {
+      return width;
+    },
+    get clientHeight(): number {
+      return height;
+    },
+    ownerDocument: { defaultView: view },
+  } as unknown as HTMLCanvasElement;
+  const host = createInspectorCanvasHost(canvas);
+  const first = host.size();
+  assert.deepEqual(first, { width: 640, height: 360, pixelRatio: 2, caption: 16 });
+  for (let i: number = 0; i < 20; ++i) assert.equal(host.size(), first);
+  assert.equal(styleReads, 1);
+
+  // Positive control: ResizeObserver firing invalidates the cache and reads the new size.
+  width = 800;
+  height = 450;
+  resizeCallback!();
+  assert.deepEqual(host.size(), { width: 800, height: 450, pixelRatio: 2, caption: 16 });
+  assert.equal(styleReads, 2);
+
+  host.dispose!();
+  assert.equal(disconnected, 1);
+});

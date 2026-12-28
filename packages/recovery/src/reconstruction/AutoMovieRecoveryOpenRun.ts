@@ -1,12 +1,14 @@
 import type {
   IAutoMovieCubicBezierCurve64,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryAnalyticRealization,
   IAutoMovieRecoveryLocalContinuationPreparation,
   IAutoMovieRecoveryMeshSections,
   IAutoMovieRecoveryOpenContinuation,
   IAutoMovieRecoveryOpenReconstruction,
   IAutoMovieRecoveryOpenRunDescription,
-} from "@automovie/interface";
+} from "../internal/contracts";
 
 import {
   reconstructRecoveryOpenRun,

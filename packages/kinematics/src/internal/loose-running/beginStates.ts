@@ -16,6 +16,7 @@ import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { handedState } from "../staging-opening/handedState";
 import type { IStrike } from "../strike-resolving/IStrike";
+import { impactGroup } from "../strike-resolving/impactGroup";
 import { placeImpact } from "../strike-resolving/placeImpact";
 import { strikesAt } from "../strike-resolving/strikesAt";
 import { writeImpact } from "../strike-resolving/writeImpact";
@@ -45,68 +46,116 @@ export function beginStates(props: {
   readonly tell: IPasses["tell"];
 }): readonly IState[] {
   const { timed, pieces, members, second, known } = props;
+  const knownByPart: Map<number, Map<number | null, IState>> = new Map();
+  for (let i: number = 0; i < known.length; ++i) {
+    const one: IState = known[i]!;
+    let byLoose: Map<number | null, IState> | undefined = knownByPart.get(one.part.body);
+    if (byLoose === undefined) {
+      byLoose = new Map();
+      knownByPart.set(one.part.body, byLoose);
+    }
+    if (!byLoose.has(one.part.loose)) byLoose.set(one.part.loose, one);
+  }
+  // Compute handedState once per member so free bodies are not read twice.
+  const handedByMember: (ReturnType<typeof handedState> | undefined)[] = Array.from(
+    { length: members.length },
+    (): undefined => undefined,
+  );
+  const freeBodies: Set<number> = new Set();
+  for (let i: number = 0; i < members.length; ++i) {
+    const { part } = members[i]!;
+    if (part.loose !== null) continue;
+    const before: IState | undefined = knownByPart.get(part.body)?.get(null);
+    if (before !== undefined) {
+      freeBodies.add(part.body);
+      continue;
+    }
+    const handed: ReturnType<typeof handedState> = handedState(timed, part, second);
+    handedByMember[i] = handed;
+    if (handed === null) freeBodies.add(part.body);
+  }
   const partedVelocities: ReadonlyMap<number, NonNullable<IAutoMovieResolvedPose.IBody["velocity"]>> =
-    resolvePartingVelocities(props);
-  return members.flatMap(({ part }): readonly IState[] => {
-    const before: IState | undefined = known.find((one) => one.part.body === part.body && one.part.loose === part.loose);
+    resolvePartingVelocities(props, freeBodies);
+  const poseCache: Map<number, IAutoMovieStagingResult<IAutoMovieResolvedPose.IBody | null>> = new Map();
+  const sweepCache: Map<number, IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep>> = new Map();
+  const results: IState[] = [];
+  for (let i: number = 0; i < members.length; ++i) {
+    const { part } = members[i]!;
+    const before: IState | undefined = knownByPart.get(part.body)?.get(part.loose);
     if (before !== undefined) {
       const parted = part.loose === null ? partedVelocities.get(part.body) : undefined;
-      if (parted === undefined) return [before];
-      return [
-        {
-          ...before,
-          speeds: Float64Array.of(
-            parted.linear.x,
-            parted.linear.y,
-            parted.linear.z,
-            parted.angular.x,
-            parted.angular.y,
-            parted.angular.z,
-          ),
-          memory: new Float64Array(0),
-        },
-      ];
+      if (parted === undefined) {
+        results.push(before);
+        continue;
+      }
+      results.push({
+        ...before,
+        speeds: Float64Array.of(
+          parted.linear.x,
+          parted.linear.y,
+          parted.linear.z,
+          parted.angular.x,
+          parted.angular.y,
+          parted.angular.z,
+        ),
+        memory: new Float64Array(0),
+      });
+      continue;
     }
     const tell: IPasses["tell"] = tellAt(props, ["bodies", part.body]);
-    const handed: ReturnType<typeof handedState> = handedState(timed, part, second);
+    const handed: ReturnType<typeof handedState> = handedByMember[i] !== undefined
+      ? handedByMember[i]!
+      : handedState(timed, part, second);
     if (handed !== null) {
       findingsOf(handed).forEach(tell);
-      return [handed.value];
+      results.push(handed.value);
+      continue;
     }
-    const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose.IBody | null> = poseBegun(timed, pieces, part.body, second);
-    if (!pose.success) pose.errors.forEach(tell);
+    let pose: IAutoMovieStagingResult<IAutoMovieResolvedPose.IBody | null> | undefined =
+      poseCache.get(part.body);
+    if (pose === undefined) {
+      pose = poseBegun(timed, pieces, part.body, second);
+      poseCache.set(part.body, pose);
+      if (!pose.success) pose.errors.forEach(tell);
+    }
     // The simulation lays what comes without a state, and tells it.
-    if (!pose.success || pose.value === null) return [];
+    if (!pose.success || pose.value === null) continue;
     const parted = part.loose === null ? partedVelocities.get(part.body) : undefined;
     const root: IState = stateOfRoot(
       parted === undefined ? pose.value : { ...pose.value, velocity: parted },
     );
-    if (part.loose === null) return [root];
+    if (part.loose === null) {
+      results.push(root);
+      continue;
+    }
 
     const { rig } = timed.staging.bodies[part.body]!;
     const loose = rig.rig.loose![part.loose]!;
     if (loose.type === "joints") {
-      const swept: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> = timed.passes.sweepTree({ rig, pose: pose.value, want: { velocities: true } });
-      if (!swept.success) {
-        swept.errors.forEach(tell);
-        return [];
+      let swept: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> | undefined =
+        sweepCache.get(part.body);
+      if (swept === undefined) {
+        swept = timed.passes.sweepTree({ rig, pose: pose.value, want: { velocities: true } });
+        sweepCache.set(part.body, swept);
+        if (!swept.success) swept.errors.forEach(tell);
       }
+      if (!swept.success) continue;
       const { frames, velocities } = swept.value;
       const links: readonly number[] = looseLinks(rig, part.loose);
       const opened: readonly number[] = timed.staging.bodies[part.body]!.start?.loose?.opened ?? [];
-      return [
-        {
-          ...root,
-          part,
-          places: Float64Array.from(links.flatMap((link) => [...frames.subarray(7 * link, 7 * link + 7)])),
-          speeds: Float64Array.from(links.flatMap((link) => [...velocities!.subarray(6 * link, 6 * link + 6)])),
-          ...partedOf(pose.value, links),
-          ...(opened.length === 0 ? {} : { opened }),
-        },
-      ];
+      results.push({
+        ...root,
+        part,
+        places: Float64Array.from(links.flatMap((link) => [...frames.subarray(7 * link, 7 * link + 7)])),
+        speeds: Float64Array.from(links.flatMap((link) => [...velocities!.subarray(6 * link, 6 * link + 6)])),
+        ...partedOf(pose.value, links),
+        ...(opened.length === 0 ? {} : { opened }),
+      });
+      continue;
     }
-    return [{ ...root, part, ...restOnRoot(loose, pose.value) }];
-  });
+    results.push({ ...root, part, ...restOnRoot(loose, pose.value) });
+  }
+  return results;
 
   function partedOf(
     { body, values, parted = [] }: IAutoMovieResolvedPose.IBody,
@@ -129,27 +178,23 @@ type IState = AutoMoviePhysicsLooseSimulation.IState;
  * Resolve any declared relation parting (`end.speed > 0`) at `second` for newly-starting free
  * bodies, so they begin their loose run with the momentum-conserving parting velocity.
  */
-function resolvePartingVelocities({
-  timed,
-  pieces,
-  members,
-  second,
-  known,
-  tell,
-}: {
-  readonly timed: ITimed;
-  readonly pieces: readonly IAutoMovieResolvedPieces[];
-  readonly members: readonly ILooseRequest.IMember[];
-  readonly second: number;
-  readonly known: readonly IState[];
-  readonly tell: IPasses["tell"];
-}): ReadonlyMap<number, NonNullable<IAutoMovieResolvedPose.IBody["velocity"]>> {
-  const freeBodies: Set<number> = new Set();
-  for (const { part } of members) {
-    if (part.loose !== null) continue;
-    if (handedState(timed, part, second) !== null) continue;
-    freeBodies.add(part.body);
-  }
+function resolvePartingVelocities(
+  {
+    timed,
+    pieces,
+    second,
+    known,
+    tell,
+  }: {
+    readonly timed: ITimed;
+    readonly pieces: readonly IAutoMovieResolvedPieces[];
+    readonly members: readonly ILooseRequest.IMember[];
+    readonly second: number;
+    readonly known: readonly IState[];
+    readonly tell: IPasses["tell"];
+  },
+  freeBodies: ReadonlySet<number>,
+): ReadonlyMap<number, NonNullable<IAutoMovieResolvedPose.IBody["velocity"]>> {
   if (freeBodies.size === 0) return new Map();
   const atSecond: readonly IStrike[] = strikesAt(timed).get(second) ?? [];
   const parting: readonly IStrike[] = atSecond.filter(
@@ -159,18 +204,19 @@ function resolvePartingVelocities({
   );
   if (parting.length === 0) return new Map();
   const { passes, staging } = timed;
+  const group: ReturnType<typeof impactGroup> = impactGroup(timed, parting);
+  const reached: readonly number[] = [...group.reached];
   const left: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
     passes,
     staging,
     pieces,
-    bodies: staging.bodies.keys(),
+    bodies: reached,
     second,
     side: "left",
   });
   if (!left.success) return new Map();
-  const others: readonly number[] = [...staging.bodies.keys()].filter(
-    (body) => !left.value.bodies.some((one) => one.body === body),
-  );
+  const leftSet: Set<number> = new Set(left.value.bodies.map((one) => one.body));
+  const others: readonly number[] = reached.filter((body) => !leftSet.has(body));
   const right: IAutoMovieStagingResult<IAutoMovieResolvedPose> =
     others.length === 0
       ? { success: true, value: { bodies: [] } }
@@ -215,6 +261,7 @@ function resolvePartingVelocities({
     pose,
     parting,
     parting.map(() => null),
+    group,
   );
   if (!written.success) return new Map();
   const impact = AutoMoviePhysicsImpact.resolve(written.value.request);

@@ -6,6 +6,8 @@ import type {
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { AutoMovieKinematicsMotionWriting } from "../../services/AutoMovieKinematicsMotionWriting";
+import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
+import { createContext } from "../motion-measuring/createContext";
 import type { IFaults } from "./IFaults";
 import type { IFindings } from "./IFindings";
 import type { IPreparedCheck } from "./IPreparedCheck";
@@ -49,6 +51,14 @@ export function findRequirements(
       events: [],
     }).value;
     return drafted;
+  };
+  let measureContext: IMeasureContext | undefined;
+  const context = (): IMeasureContext => {
+    measureContext ??= createContext(
+      { staging, schedule, motion: draft(), tracks: props.tracks ?? [] },
+      null,
+    );
+    return measureContext;
   };
   let byBody: IAutoMovieResolvedPieces[][] | undefined;
   const piecesOf = (body: number): readonly IAutoMovieResolvedPieces[] => {
@@ -103,7 +113,7 @@ export function findRequirements(
     },
     (number: number): readonly IFindings[] => {
       const prepared = statements[number];
-      return prepared === undefined || prepared === null ? [] : statementRequirements(props, number, prepared, held, draft, wantedOf).map(
+      return prepared === undefined || prepared === null ? [] : statementRequirements(props, number, prepared, held, draft, wantedOf, context).map(
         (one: IRequirement): IFindings => answer(nameOf(one), one, one.test),
       );
     },

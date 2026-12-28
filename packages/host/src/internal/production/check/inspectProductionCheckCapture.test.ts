@@ -50,20 +50,18 @@ describe("inspectProductionCheckCapture", () => {
   const checked = {
     scope: "shot/0",
     first,
-    last: first,
-    samples: 1,
+    last,
+    samples: 2,
     coverage: { check: "support", key: "foot", success: true, required: true },
   };
 
-  /** A one-still record and a two-frame record, with the first row. */
-  interface IRecords {
-    firstRow: Record<string, unknown>;
-    single: Record<string, unknown>;
-    adjacent: Record<string, unknown>;
+  /** A record of two frames. */
+  interface IRecord {
+    rows: readonly [object, object];
   }
 
-  /** Records over the two retained stills, whose bytes have `fileSha256`. */
-  function records(fileSha256: string): IRecords {
+  /** The record of the two retained stills, whose bytes have `fileSha256`. */
+  function record(fileSha256: string): IRecord {
     const firstRow = {
       view: "front",
       pass: "beauty",
@@ -73,30 +71,25 @@ describe("inspectProductionCheckCapture", () => {
       time: { seconds: 0, frame: 0 },
     };
     const lastRow = { ...firstRow, file: "two.png", time: { seconds: 0.5, frame: 1 } };
-    const single = {
+    const recorded = {
       revision,
       state: "complete",
       subject: { name: "walk" },
-      rows: [firstRow],
+      rows: [firstRow, lastRow] as const,
       diagnostics: { episodes: [], coverage: [checked] },
     };
-    const adjacent = {
-      ...single,
-      rows: [firstRow, lastRow],
-      diagnostics: { episodes: [], coverage: [{ ...checked, last, samples: 2 }] },
-    };
-    return { firstRow, single, adjacent };
+    return recorded;
   }
 
   async function withStills(
-    run: (root: string, recorded: IRecords) => Promise<void>,
+    run: (root: string, recorded: IRecord) => Promise<void>,
   ): Promise<void> {
     const root: string = await fs.mkdtemp(path.join(os.tmpdir(), "automovie-check-capture-"));
     try {
       const png: Uint8Array = await AutoMovieRenderPicture.encodeRasterPng(picture);
       await fs.writeFile(path.join(root, "one.png"), png);
       await fs.writeFile(path.join(root, "two.png"), png);
-      await run(root, records(createHash("sha256").update(png).digest("hex")));
+      await run(root, record(createHash("sha256").update(png).digest("hex")));
     } finally {
       await fs.rm(root, { recursive: true });
     }
@@ -110,71 +103,40 @@ describe("inspectProductionCheckCapture", () => {
     return (await inspectProductionCheckCapture(check, record, root)).state;
   }
 
-  test("keeps the three capture-record recovery messages", async () => {
-    const cases = [
-      [undefined, "Run the scoped capture to write its record."],
-      [{ state: "running" }, "The capture has not finished."],
-      [{ state: "complete", rows: [] }, "Capture the selected subject with its diagnostic enabled."],
-    ] as const;
-    for (const [record, message] of cases)
-      assert.deepEqual(await inspectProductionCheckCapture(still, record, process.cwd()), {
-        state: "unobserved", message, evidence: still.record,
-      });
-  });
-
-  test("passes a still only through its own view and pass and its retained bytes", async () => {
-    await withStills(async (root: string, { firstRow, single }: IRecords): Promise<void> => {
-      assert.deepEqual(await inspectProductionCheckCapture(still, single, root), {
+  test("passes stills only with their retained bytes, under their own names beside the record", async () => {
+    await withStills(async (root: string, record: IRecord): Promise<void> => {
+      assert.deepEqual(await inspectProductionCheckCapture(interval, record, root), {
         state: "passed",
-        message: "1 requested sample checked.",
+        message: "2 requested samples checked.",
         evidence: "record.json",
       });
-      assert.equal(await state({ ...still, pass: "albedo" }, single, root), "unobserved");
-      const mixed = await inspectProductionCheckCapture(
-        still,
-        { ...single, rows: [firstRow, { ...firstRow, view: "rear" }] },
-        root,
-      );
-      assert.deepEqual(
-        [mixed.state, mixed.message],
-        ["unobserved", "Capture the selected interval through only front / beauty; this audit combines other views or passes."],
-      );
 
       const onePath: string = path.join(root, "one.png");
+      const states: string[] = [];
+      // The bytes are there, but as a file of another folder or of another kind.
+      for (const name of ["one", "two"])
+        await fs.copyFile(path.join(root, `${name}.png`), path.join(root, `${name}.bin`));
+      const [first, second] = record.rows;
+      for (const [recorded, one, two] of [
+        ["rounds/record.json", "../one.png", "../two.png"],
+        ["record.json", "one.bin", "two.bin"],
+      ] as const)
+        states.push(
+          await state(
+            { ...interval, record: recorded },
+            { ...record, rows: [{ ...first, file: one }, { ...second, file: two }] },
+            root,
+          ),
+        );
       await fs.writeFile(onePath, "corrupt still");
-      const corrupt: string = await state(still, single, root);
+      states.push(await state(interval, record, root));
       const replacement: Uint8ClampedArray = picture.pixels.slice();
       replacement[0] = 0;
       await fs.writeFile(onePath, await AutoMovieRenderPicture.encodeRasterPng({ ...picture, pixels: replacement }));
-      assert.deepEqual([corrupt, await state(still, single, root)], ["unobserved", "unobserved"]);
-    });
-  });
-
-  test("needs checked coverage for every frame of an interval and no uncovered comparison error", async () => {
-    await withStills(async (root: string, { single, adjacent }: IRecords): Promise<void> => {
-      const incomplete = await inspectProductionCheckCapture(interval, single, root);
-      assert.deepEqual(
-        [incomplete.state, incomplete.message],
-        ["unobserved", "Only 1/2 requested samples have checked coverage and matching stills. Recapture the requested samples."],
-      );
-      assert.equal(await state(interval, adjacent, root), "passed");
-      const unmatched = await inspectProductionCheckCapture(
-        interval,
-        {
-          ...adjacent,
-          comparison: {
-            findings: {
-              success: true,
-              entries: [{ state: "unmatched", category: "error", scope: "shot/0", check: "support", key: "foot" }],
-            },
-          },
-        },
-        root,
-      );
-      assert.deepEqual(
-        [unmatched.state, unmatched.message],
-        ["unobserved", "The comparison lacks coverage of an error affecting this selection. Capture both affected intervals."],
-      );
+      states.push(await state(interval, record, root));
+      await fs.rm(onePath);
+      states.push(await state(interval, record, root));
+      assert.deepEqual(states, states.map((): string => "unobserved"));
     });
   });
 

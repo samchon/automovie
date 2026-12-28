@@ -1,8 +1,10 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import { declareBayonetPart } from "../../internal/blade-parts/declareBayonetPart";
 import { STAGE_BAYONET_COLORS } from "../../internal/stage-prop-geometry/STAGE_BAYONET_COLORS";
 import { STAGE_BAYONET_SIZES } from "../../internal/stage-prop-geometry/STAGE_BAYONET_SIZES";
 import { createStageBayonetArchetype } from "../../internal/stage-prop-geometry/createStageBayonetArchetype";
@@ -125,4 +127,37 @@ export namespace AutoMovieArchetypeStageBayonet {
 
   /** The bayonet's measures where its author gives none, estimates. */
   export const BUILD: Readonly<IBuild> = STAGE_BAYONET_SIZES;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from {@link BUILD}, metres. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<keyof IBuild, "mass">, PartMeasure>>> {
+    /**
+     * Outside radius of the barrel its socket slides over, metres;
+     * `AutoMovieArchetypeLongGun.BUILD.barrelRadius` when absent.
+     */
+    readonly barrelRadius?: PartMeasure;
+
+    /**
+     * Its mass, kilograms. Absent, the bayonet of {@link BUILD} has its own mass and any other
+     * one weighs by its matter.
+     */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare an inert socket bayonet that stands on the muzzle it is fixed to.
+   *
+   * The socket's front end is at the origin on the tube's axis, and the blade runs up `+Y` one
+   * crank off toward `+Z`. The incoming port `base` joins the musket's port `bayonet`, which
+   * slides the tube over the muzzle, takes the stud into the slot and hangs the blade below the
+   * barrel. It carries every place of {@link Affordance}.
+   *
+   * @param params What differs from the bayonet of {@link BUILD}.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareBayonetPart(params);
+  }
 }

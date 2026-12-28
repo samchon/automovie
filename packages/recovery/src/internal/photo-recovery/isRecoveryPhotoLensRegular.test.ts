@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IRecoveryPhotoLens } from "./IRecoveryPhotoLens";
+import { FISHEYE_PHOTO_LENS_MODEL } from "./FISHEYE_PHOTO_LENS_MODEL";
 import { isRecoveryPhotoLensRegular } from "./isRecoveryPhotoLensRegular";
 
 test("refuses to certify a radial fold or strong tangential warp", (): void => {
@@ -31,4 +32,15 @@ test("covers the fourth-power radial slope and both tangential axes", (): void =
     // unresolved once the interval operations are rounded outward.
     assert.ok(!isRecoveryPhotoLensRegular({ matrix, distortion }, 0.125 - 2 ** -56));
   }
+});
+
+test("caps Bernstein subdivision depth on a tangential zero-slope fisheye polynomial", (): void => {
+  // Radius 1 -> edgeAngle = pi/4, end = (pi/4)^2.
+  // Polynomial (1 - 2u)^2 = 1 - 4u + 4u^2 vanishes tangentially at u = 0.5 with positive endpoints!
+  const end: number = (Math.PI / 4) * (Math.PI / 4);
+  const k1: number = -4 / (3 * end);
+  const k2: number = 4 / (5 * end * end);
+  assert.equal(FISHEYE_PHOTO_LENS_MODEL.slope(1, [k1, k2, 0, 0]), 0);
+  // Positive control: strictly monotone fisheye lens keeps a positive certified slope bound.
+  assert.ok(FISHEYE_PHOTO_LENS_MODEL.slope(1, [0.05, 0.01, 0, 0]) > 0.4);
 });

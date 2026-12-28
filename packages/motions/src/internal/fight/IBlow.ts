@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import type { AutoMovieMotionWhen } from "../../primitives/act/AutoMovieMotionWhen";
 import type { FINGERS } from "../whole-body/FINGERS";
 
 /**
@@ -30,8 +31,8 @@ export interface IBlow {
   /** The way it comes, of any length. */
   readonly along: IAutoMovieVector3;
 
-  /** Seconds from the turning point to the contact. */
-  readonly drives: number;
+  /** When the blow lands, counted from the turning point. */
+  readonly drives: AutoMovieMotionWhen;
 
   /** Degrees by which the chest is turned to the left at the turning point and at the contact. Absent, the hand stays in the guard and another end strikes. */
   readonly chest?: readonly [winds: number, drives: number];

@@ -1,17 +1,21 @@
-import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMatrix3,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieResult,
+  IAutoMovieSingularDecomposition,
+} from "@automovie/interface";
 import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryHomographyFitting,
   IAutoMovieRecoveryImagePointsNormalization,
-  IAutoMovieResult,
-  IAutoMovieSingularDecomposition,
-} from "@automovie/interface";
+} from "../contracts";
 
 import {
   normalizeRecoveryImagePoints,
 } from "../camera-calibration/normalizeRecoveryImagePoints";
 import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 
 /**
@@ -84,7 +88,7 @@ export function fitRecoveryHomography(
     inverseTransform,
     AutoMovieGeometryMatrix3.multiply(factors.rightColumns[8]!, a.transform),
   );
-  const norm: number = recoveryNorm(raw);
+  const norm: number = AutoMovieGeometryMath.norm(raw);
   if (norm <= 0 || norm === Infinity)
     return refuse(norm, "camera-homography: nonrepresentable map");
   const matrix: number[] = raw.map((value: number): number => value / norm);

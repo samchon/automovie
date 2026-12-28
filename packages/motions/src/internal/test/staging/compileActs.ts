@@ -2,8 +2,8 @@ import { type AutoMovieCompiler, AutoMovieCompilerStaging } from "@automovie/com
 import type { IAutoMovieDeclaration, IAutoMovieStaging, IAutoMovieStagingBody, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { STAGE_GRAVITY } from "./STAGE_GRAVITY";
-import { STAGE_START } from "./STAGE_START";
 import { assure } from "./assure";
+import { stageMoments } from "./stageMoments";
 import { withStageCompiler } from "./withStageCompiler";
 
 /**
@@ -32,11 +32,7 @@ export function compileActs(props: {
   const staging: IAutoMovieStaging = {
     type: "staging", id: "acts", tolerance: { distance: 0.001, angle: 0.5, time: 0.001 },
     gravity: { x: 0, y: -gravity, z: 0 }, clearance: null, ...(seconds === undefined ? {} : { end: { type: "instant", id: "close" } }), report, bodies,
-    statements: [
-      { type: "instant", id: STAGE_START.id, at: { type: "second", second: 0 } },
-      ...(seconds === undefined ? [] : [{ type: "instant" as const, id: "close", at: { type: "second" as const, second: seconds } }]),
-      ...statements,
-    ],
+    statements: [...stageMoments(seconds), ...statements],
   };
   const owned: AutoMovieCompiler | undefined = compiler ?? withStageCompiler.current();
   const session: AutoMovieCompilerStaging = owned === undefined ? new AutoMovieCompilerStaging() : owned.staging;

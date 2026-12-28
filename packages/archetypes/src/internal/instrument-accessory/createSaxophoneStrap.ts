@@ -1,7 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeInstrumentAccessory } from "../../models/music/AutoMovieArchetypeInstrumentAccessory";
+import { larger } from "../authored-measures/larger";
 import { scaled } from "../authored-measures/scaled";
+import { smaller } from "../authored-measures/smaller";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { cordOf } from "../yielding-parts/cordOf";
@@ -120,7 +122,13 @@ export function createSaxophoneStrap(
     fits: [
       {
         parts: ["loop", "lead", "adjuster"],
-        depth: scaled(0.5 * Math.max(1, Math.min(adjuster.width, adjuster.height, adjuster.depth)), thick),
+        depth: larger(
+          scaled(0.5, thick),
+          smaller(
+            scaled(0.5 * adjuster.width, thick),
+            smaller(scaled(0.5 * adjuster.height, thick), scaled(0.5 * adjuster.depth, thick)),
+          ),
+        ),
       },
       { parts: ["lead", "hook"], depth: scaled(hookWire, cord) },
     ],

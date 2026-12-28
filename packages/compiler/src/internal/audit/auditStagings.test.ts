@@ -5,6 +5,7 @@ import type {
   IAutoMovieStagingCompilation,
   IAutoMovieStagingOutcome,
   IAutoMovieStagingReport,
+  IAutoMovieStagingReportRound,
   IAutoMovieStagingReportStatement,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -109,6 +110,84 @@ describe("auditStagings", () => {
     const found: IAutoMovieStagingAudit = auditStagings([held, slid]);
     assert.equal(found.state, "failed");
     assert.deepEqual(found.items.map(({ state }) => state), ["passed", "failed"]);
+  });
+
+  test("deduplicates exhausted rounds strictly by structured witness without prose scraping", () => {
+    const roundA: IAutoMovieStagingReportRound = {
+      work: "meeting",
+      bodies: ["horse", "cart"],
+      interval: { start: 0.2, end: 0.4 },
+      rounds: 4,
+      remains: { value: 0.02, unit: "m" },
+    };
+    const roundB: IAutoMovieStagingReportRound = {
+      work: "refinement",
+      bodies: ["cart"],
+      interval: { start: 0.5, end: 0.8 },
+      rounds: 3,
+      remains: { value: 0.05, unit: "m" },
+    };
+    const toldA = {
+      termination: "exhausted",
+      witness: { task: 'round:meeting:["horse","cart"]', measured: 0.02, unit: "m", interval: { start: 0.2, end: 0.4 } },
+      reason: "The meeting rounds for horse, cart stopped after 4 rounds from 0.2 s to 0.4 s with 0.02 m remaining in the last attempt.",
+    } as const;
+    const toldB = {
+      termination: "exhausted",
+      witness: { task: 'round:refinement:["cart"]', measured: 0.05, unit: "m", interval: { start: 0.5, end: 0.8 } },
+      reason: "The refinement rounds for cart stopped after 3 rounds from 0.5 s to 0.8 s with 0.05 m remaining in the last attempt.",
+    } as const;
+
+    // 1. A finding with structured termination + witness deduplicates one matching round without any prose tag.
+    const structuredRoundA: IAutoMovieCompilerFinding = {
+      ...finding(
+        "undecided",
+        ["bodies", 0],
+        [],
+        roundA.rounds,
+        "All meeting rounds settled within the round limit",
+        toldA.reason,
+        "Give the meeting bodies more room or time so contact rounds settle.",
+      ),
+      severity: "warning",
+      termination: toldA.termination,
+      witness: toldA.witness,
+    };
+    // 2. Prose containing a legacy bracket tag WITHOUT structured termination/witness must NOT suppress roundB.
+    const proseOnlyBracketTag: IAutoMovieCompilerFinding = {
+      ...finding(
+        "undecided",
+        ["statements", 0],
+        [],
+        roundB.rounds,
+        "A settled statement",
+        "Unrelated note mentioning [round:refinement:cart:0.5:0.8:3:0.05:m].",
+        "Inspect statement.",
+      ),
+      severity: "warning",
+    };
+
+    const found: IAutoMovieStagingAudit = auditStagings([
+      {
+        success: true,
+        value: compilation({ rounds: [roundA, roundA, roundB] }),
+        warnings: [structuredRoundA, proseOnlyBracketTag],
+      },
+    ]);
+    assert.equal(found.state, "unverified");
+    // Expected 4 items: structuredRoundA + proseOnlyBracketTag (from warnings),
+    // plus synthesized second roundA (1-for-1 dedup) and synthesized roundB (prose tag ignored).
+    assert.equal(found.items.length, 4);
+    const synthesized: readonly IAutoMovieCompilerFinding[] = found.items.slice(2).map(({ judged }) => {
+      assert.ok(judged.type === "finding");
+      return judged.entry;
+    });
+    assert.deepEqual(
+      synthesized.map(({ termination, witness, reason }) => ({ termination, witness, reason })),
+      [toldA, toldB],
+    );
+    for (const entry of synthesized)
+      assert.doesNotMatch(entry.reason, /\[round:/);
   });
 });
 

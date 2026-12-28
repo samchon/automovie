@@ -12,8 +12,14 @@ export function tableLine(
   value: number,
 ): ITableLine {
   const count: number = rows.length / width;
-  let row: number = 0;
-  while (row < count && rows[row * width]! <= value) ++row;
+  let lowIndex: number = 0;
+  let highIndex: number = count;
+  while (lowIndex < highIndex) {
+    const mid: number = (lowIndex + highIndex) >>> 1;
+    if (rows[mid * width]! <= value) lowIndex = mid + 1;
+    else highIndex = mid;
+  }
+  const row: number = lowIndex;
   const low: number = width * Math.max(row - 1, 0);
   const high: number = width * Math.min(row, count - 1);
   const rise: number = low === high

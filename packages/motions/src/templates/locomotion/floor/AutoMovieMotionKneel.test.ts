@@ -20,7 +20,7 @@ const placedOf = (one: IAutoMovieStagingStatement): string | undefined =>
   one.type === "goal" && one.aim.type === "frame" && one.aim.frame.type === "body" ? one.aim.frame.frame : undefined;
 
 test.each(["both", "heels"] as const)("plants the second foot before releasing the first knee from %s", (on): void => {
-  const { kneel } = kneelWays({ body: "a", stood: STAGE_START, act: "kneels", ground: onPart("ground", "top") });
+  const { kneel } = kneelWays({ body: "a", stood: STAGE_START, ground: onPart("ground", "top") });
   const { contacts, positions } = kneel({
     side: "right", on, rises: true,
     seconds: { step: 0.4, lower: 0.5, settle: 0.3, hold: 0 },
@@ -74,7 +74,7 @@ test("a lean on both knees bends the hips by as much as the trunk leans", (): vo
   const settled = readSupports(AutoMovieMotionKneel.kneel({
     ...WHO, id: "kneels", side: "right", on: "both", leans: 25, seconds: { step: 0.4, lower: 0.5, settle: 0.3, hold: 0 },
   }), "a").way.statements.flatMap((one) =>
-    one.type === "goal" && one.when.type === "moment" && JSON.stringify(one.when.at) === JSON.stringify(at("../settled")) && one.aim.type === "measure" && one.aim.measure.type === "coordinate"
+    one.type === "goal" && one.when.type === "moment" && JSON.stringify(one.when.at) === JSON.stringify(at("@Passage/settled")) && one.aim.type === "measure" && one.aim.measure.type === "coordinate"
       ? [[one.aim.measure.coordinate.of, one.aim.within]] : []);
   assert.deepEqual(settled.filter(([of]) => typeof of === "string" && of.endsWith("UpperLeg")), ["leftUpperLeg", "rightUpperLeg"].map((of) => [of, { least: 25, most: 25 }]));
 });

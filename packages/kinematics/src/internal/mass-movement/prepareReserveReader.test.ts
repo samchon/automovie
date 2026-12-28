@@ -282,6 +282,31 @@ describe("The support of a movement at single seconds", (): void => {
       assert.ok(Math.abs(acceptStaged(read(second, side)) - expected) <= 1e-10);
   });
 
+  test("a miss counts by its moment where the contacts press with less than the weight", (): void => {
+    const [mass, half, shift]: readonly [number, number, number] = [10, 0.2, 1e-3];
+    /** A block whose mass lies `beside` its sole, which presses with a part of its weight and turns faster by `turn` rad/s² about Z. */
+    const read = (beside: number, part: number, turn: number, allowed?: number): number => {
+      const one: IAutoMovieRigMass = { ...point(mass, { x: half + beside, y: 0, z: 0 }), moments: { x: 1, y: 1, z: 1 } };
+      const props: IAsked = stand(chain([{ mass: one }], half, 0.8), [], 1);
+      const fall: number = props.staging.staging.gravity.y * (1 - part);
+      const [bearer, own] = props.pieces;
+      const moving: IAutoMovieResolvedPieces = {
+        ...own!, place: curve("place", [[0], [0, 0, fall / 2], [0]], 1), attitude: curve("attitude", [[0], [0], [0, 0, turn / 4], [1]], 1),
+      };
+      return acceptStaged(prepare({ ...props, pieces: [bearer!, moving], ...(allowed !== undefined && { shift: allowed }) }).read(0, "right"));
+    };
+    const close = (value: number, expected: number): void => assert.ok(Math.abs(value - expected) < 1e-6, `${value} m for ${expected}`);
+    // With all of its weight on them the contacts miss the same either way.
+    for (const allowed of [undefined, shift]) close(read(0.01, 1, 0, allowed), -0.01);
+    close(read(0.01, 0.05, 0), -0.01);
+    close(read(0.01, 0.05, 0, shift), -0.0005);
+    close(read(0.1, 0.05, 0, shift), -0.005);
+    // Nothing presses, so no contact could give the least moment. 0.0981 N m is what the weight has over the shift.
+    assert.equal(read(-half, 0, 0.09), -Infinity);
+    assert.equal(read(-half, 0, 0.09, shift), 0);
+    assert.equal(read(-half, 0, 0.11, shift), -Infinity);
+  });
+
   test.each([
     ["a load that detaches", (): IAsked => ({ ...partedLoad(), bodies: Int32Array.of(1), phase: 0, applied: [], tolerance: 1e-4 })],
     ["a chain", (): IAsked => draw(1, 1)],

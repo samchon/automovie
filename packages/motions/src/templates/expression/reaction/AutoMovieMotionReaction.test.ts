@@ -51,21 +51,17 @@ describe("Reactions: give, stagger, and fall", (): void => {
       });
       const stands = moment(reaction, "way/goes/stands");
       assert.deepEqual(stands.bounds, duration === null
-        ? [{ after: at("leaves"), least: 0 }, { after: at("../../../cue"), least: 0, most: 0 }]
-        : [{ after: at("leaves"), least: 0, prefers: duration }]);
+        ? [{ after: at("@Passage/leaves"), least: 0 }, { after: at("cue"), least: 0, most: 0 }]
+        : [{ after: at("@Passage/leaves"), least: 0, prefers: duration }]);
       if (how === "pulled") {
         const way = reaction.statements.find(({ id }) => id === "way");
         assert.ok(way?.type === "group" && way.statements.every(({ id }) => id !== "hands"));
         return;
       }
-      for (const [path, recovery] of [
-        ["end", "../goes/stands"],
-        ["way/strokes/way/returns0/arrival", "../../../../../goes/stands"],
-        ["way/strokes/way/returns1/arrival", "../../../../../goes/stands"],
-      ] as const) {
+      for (const path of ["end", "way/strokes/way/returns0/arrival", "way/strokes/way/returns1/arrival"]) {
         const arrival = moment(reaction, `way/hands/${path}`);
         if (typeof duration === "number") assert.equal(arrival.bounds?.[0]?.prefers, duration, path);
-        else assert.deepEqual(arrival.bounds?.at(-1), { after: at(recovery), least: 0, most: 0 }, path);
+        else assert.deepEqual(arrival.bounds?.at(-1), { after: at("@Reaction/goes/stands"), least: 0, most: 0 }, path);
       }
     });
   }

@@ -40,10 +40,13 @@ export const FINGERS = {
   cupped: { Thumb: [10, 15, 15], Index: [20, 30, 20, 15], Middle: [22, 32, 20], Ring: [22, 32, 20, 6], Little: [20, 30, 20, 16] },
   rounded: { Thumb: [20, 25, 25], Index: [35, 50, 30], Middle: [35, 50, 30], Ring: [35, 50, 30], Little: [35, 50, 30] },
 
-  /** Closed on a bar at the roots of the fingers, of 1 to 2 cm, of 2 to 3 cm and of 3 to 4 cm. */
-  gripped: { Thumb: [0, 20, 15, 6], Index: [65, 85, 45], Middle: [65, 85, 45], Ring: [65, 85, 45], Little: [60, 80, 45] },
-  grippedThick: { Thumb: [0, 40, 40, 26], Index: [54, 74, 44], Middle: [55, 75, 45], Ring: [54, 74, 44], Little: [51, 65, 40] },
-  grippedWide: { Thumb: [10, 40, 40, 19], Index: [45, 60, 35], Middle: [48, 62, 38], Ring: [48, 62, 38], Little: [45, 60, 35] },
+  /**
+   * Closed on a bar at the roots of the fingers, of 1 to 2 cm, of 2 to 3 cm and of 3 to 4 cm. Chosen so that
+   * one shape lies on the bar in a small and in a large hand. The last joints bend little for it.
+   */
+  gripped: { Thumb: [0, 20, 15, 6], Index: [62, 90, 50], Middle: [65, 85, 45], Ring: [65, 85, 45], Little: [66, 80, 30] },
+  grippedThick: { Thumb: [0, 30, 30, 26], Index: [45, 79, 29], Middle: [52, 80, 25], Ring: [51, 79, 24], Little: [54, 70, 20] },
+  grippedWide: { Thumb: [6, 20, 10, 25], Index: [39, 65, 20], Middle: [45, 72, 18], Ring: [51, 62, 23], Little: [42, 65, 15] },
 
   /** The index and the middle finger side by side. */
   paired: { Thumb: TUCKED, Index: STRAIGHT, Middle: STRAIGHT, Ring: [75, 85, 60], Little: [75, 85, 60] },

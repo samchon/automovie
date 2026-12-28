@@ -5,6 +5,7 @@ import type {
   IAutoMovieStagingGroup,
 } from "@automovie/interface";
 
+import { EXERCISE } from "../../../internal/exercise/EXERCISE";
 import { FLOOR_EXERCISES } from "../../../internal/exercise/FLOOR_EXERCISES";
 import type { IExerciseCourse } from "../../../internal/exercise/IExerciseCourse";
 import { LEG_EXERCISES } from "../../../internal/exercise/LEG_EXERCISES";
@@ -17,9 +18,7 @@ import { exerciseSet } from "../../../internal/exercise/exerciseSet";
 import { repeatedExercise } from "../../../internal/exercise/repeatedExercise";
 import { grip } from "../../../internal/handling/grip";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
-import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
-import { at } from "../../../internal/statement/at";
 import { bodyOf } from "../../../internal/statement/bodyOf";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { beat } from "../../../internal/whole-body/beat";
@@ -32,6 +31,8 @@ import { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMot
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 import { AutoMovieMotionGesture } from "../../expression/expressive/AutoMovieMotionGesture";
+
+const { act, at } = EXERCISE;
 
 /**
  * Exercises by their names, from a person who stands: squats, lunges, push-ups, crunches, holds,
@@ -48,20 +49,46 @@ export namespace AutoMovieMotionExercise {
   /** Exercises on the ground alone. */
   export type Kind = keyof typeof ON_GROUND;
 
+  /** Ground exercises whose repetitions can alternate sides. */
+  export type AlternatingKind =
+    | "lunge"
+    | "twistedLunge"
+    | "reverseLunge"
+    | "shallowReverseLunge";
+
   /** Exercises on a wall, a bench or a box. */
   export type ThingKind = keyof typeof THING_EXERCISES;
 
-  /** An exercise on the ground alone. */
-  export interface IOnGround extends IWho {
-    readonly kind: Kind;
-    readonly on?: undefined;
-  }
+  /** Thing exercises whose repetitions can alternate sides. */
+  export type AlternatingThingKind = "stepUp";
 
-  /** An exercise on a thing. */
-  export interface IOnThing extends IWho {
-    readonly kind: ThingKind;
-    readonly on: IOn;
-  }
+  /** An exercise on the ground alone. Only unilateral stepping exercises accept `alternates`. */
+  export type IOnGround =
+    | (IWho & {
+        readonly kind: AlternatingKind;
+        readonly on?: undefined;
+        /** Whether the side changes from one repetition to the next. `false` when absent. */
+        readonly alternates?: boolean;
+      })
+    | (IWho & {
+        readonly kind: Exclude<Kind, AlternatingKind>;
+        readonly on?: undefined;
+        readonly alternates?: never;
+      });
+
+  /** An exercise on a thing. Only `stepUp` accepts `alternates`. */
+  export type IOnThing =
+    | (IWho & {
+        readonly kind: AlternatingThingKind;
+        readonly on: IOn;
+        /** Whether the side changes from one repetition to the next. `false` when absent. */
+        readonly alternates?: boolean;
+      })
+    | (IWho & {
+        readonly kind: Exclude<ThingKind, AlternatingThingKind>;
+        readonly on: IOn;
+        readonly alternates?: never;
+      });
 
   /** The place of a thing that bears the body. */
   export interface IOn {
@@ -80,13 +107,12 @@ export namespace AutoMovieMotionExercise {
   ): IAutoMovieStagingGroup {
     const { location } = props;
     return act(props, (
-      { body, kind, side, still, count, alternates = false, loads, stood = at("begin"), ground = underFeet(body, stood), on, seconds },
+      { body, kind, side, still, count, alternates = false, expanded = false, order, loads, stood = at("begin"), ground = underFeet(body, stood), on, seconds },
     ) => {
       const hands: Readonly<Partial<Record<AutoMovieBodySide, string>>> = loads?.hands ?? {};
       const does: (p: exerciseBody.IBody) => IExerciseCourse = KINDS[kind];
       const { goes, rests = [], set, closes } = does(exerciseBody({
-        body, stood, ground, act: "goes", side, count, alternates, on: { site: on?.site ?? ground },
-        seconds: Object.keys(seconds ?? {}),
+        body, stood, ground, act: at("goes").id, side, count, alternates, expanded, order, on: { site: on?.site ?? ground },
       }));
       const who = { body, stood };
       const weights: readonly string[] = [...new Set(SIDES.flatMap((hand) => hands[hand] ?? []))];
@@ -144,7 +170,7 @@ export namespace AutoMovieMotionExercise {
             parts: [{ id: "body", phase: 0, positions: cycle.positions, contacts: cycle.contacts, balanced: cycle.balanced, joints: [] }],
           })]),
           ...(leaves === undefined ? [] : [AutoMovieMotionPassage.course({ id: "closes", location, from: at("reps/end"), beats: [leaves, ...follow], ...spans(closes ?? {}) }), ...armsAt("closes", "begin", out, arms.slice(done))]),
-          ...(loads === undefined ? [] : SIDES.flatMap((hand) => (hands[hand] === undefined ? [] : [AutoMovieMotionClosing.close({ ...grip.closes({ body, side: hand, on: hands[hand] }), id: `${hand}Grips`, location, from: at("begin"), arrives: loads.arrives, closes: loads.closes, lasts: null })]))),
+          ...(loads === undefined ? [] : SIDES.flatMap((hand) => (hands[hand] === undefined ? [] : [AutoMovieMotionClosing.close({ ...grip.closes({ body, side: hand, on: hands[hand], depth: loads.depth, spread: loads.spread, parts: null }), id: `${hand}Grips`, location, from: at("begin"), arrives: loads.arrives, closes: loads.closes, lasts: null })]))),
         ],
       };
     });
@@ -157,32 +183,39 @@ export namespace AutoMovieMotionExercise {
     /** The side that works, or that begins where both take turns. The other one is its mirror image. */
     readonly side: AutoMovieBodySide;
 
-    /** Seconds of standing before the first position sets out. */
-    readonly still: number;
+    /** When standing ends and the first position sets out, counted from the begin. */
+    readonly still: AutoMovieMotionWhen;
 
     /**
-     * Repetitions. Those of the exercise, two or three, when absent. One that is held is done once.
+     * Repetitions, or pairs of them where the sides alternate. Those of the exercise when absent.
+     * One that is held is done once.
      *
      * @minimum 1
      * @multipleOf 1
      */
     readonly count?: number;
 
-    /** Whether the side changes from one repetition to the next where one side works. `false` when absent. */
-    readonly alternates?: boolean;
+    /** Whether each repetition is written out, so that `seconds` can time one of them alone. Equal ones are one pass that comes again when absent. */
+    readonly expanded?: boolean;
+
+    /** The sides of all repetitions in order, such as `["right", "left", "right"]`, instead of `count` and `alternates`. Each one is written out. */
+    readonly order?: readonly [AutoMovieBodySide, ...AutoMovieBodySide[]];
 
     /**
      * Ids of what each hand holds (the same one twice for a bar in both) together with the
      * authored grip arrival and closing durations. The digits close on it until they touch it, and
-     * its weight counts for the balance.
+     * its weight counts for the balance. They may press `depth` metres into it and count as closed
+     * within `spread` metres of it.
      */
     readonly loads?: {
       readonly hands: Readonly<Partial<Record<AutoMovieBodySide, string>>>;
       readonly arrives: AutoMovieMotionWhen;
       readonly closes: AutoMovieMotionWhen;
+      readonly depth: number;
+      readonly spread: number;
     };
 
-    /** Seconds from the position before to single ones, instead of those of the exercise: by the name of a position, such as `effort1`, or without its number for every repetition, such as `effort` and `back`. The way down to the ground has names of its own, such as `folds`. */
+    /** Seconds from the position before, instead of those of the exercise, by the name of a position: `effort` for every repetition, `effort1` for the first one alone where each is written out, and `folds` on the way down to the ground. */
     readonly seconds?: timed.ISeconds;
 
     /** When it stood where its places are counted from. The begin when absent. */

@@ -1,11 +1,13 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieCubicBezierCurve64,
+} from "@automovie/interface";
+import type {
   IAutoMovieMeshPlaneContour,
   IAutoMovieMeshPlaneIntersection,
-} from "@automovie/interface";
+} from "../contracts";
 
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 /**
  * Find the saved curve of every open contour of a cut.
  *
@@ -85,7 +87,7 @@ function distance(
           ),
         );
     nearest =
-      Math.min(nearest, recoveryNorm(to.map((
+      Math.min(nearest, AutoMovieGeometryMath.norm(to.map((
       x: number,
       axis: number,
     ): number => x - t * along[axis]!)));

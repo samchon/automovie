@@ -3,11 +3,13 @@ import type {
   IAutoMovieDirections,
   IAutoMovieFrameReference,
   IAutoMovieNumberSum,
+  IAutoMovieStagingNumber,
 } from "@automovie/interface";
 
+import type { AutoMovieMotionWhen } from "../../primitives/act/AutoMovieMotionWhen";
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
+import { PASSAGE } from "../statement/PASSAGE";
 import { ZERO } from "../statement/ZERO";
-import { at } from "../statement/at";
 import { bodyOf } from "../statement/bodyOf";
 import { bounded } from "../statement/bounded";
 import { facing } from "../statement/facing";
@@ -20,7 +22,6 @@ import { foothold } from "./foothold";
 import { limbsBent } from "./limbsBent";
 import { limbsOf } from "./limbsOf";
 import { otherOf } from "./otherOf";
-import type { sized } from "./sized";
 import { spreadsOf } from "./spreadsOf";
 import { standsOn } from "./standsOn";
 import { tilted } from "./tilted";
@@ -32,7 +33,7 @@ import { tilted } from "./tilted";
  * all of them chosen. A knee bends by about 140 degrees and an ankle up by little more than ten, so
  * who crouches low stands on the balls of the feet.
  */
-export function kneelWays({ body, stood, ground, act }: kneelWays.IWho) {
+export function kneelWays({ body, stood, ground }: kneelWays.IWho) {
   const { legs } = limbsOf(body);
   const { footing, footRaised } = standsOn({ body, stood });
   const spreads = spreadsOf(body);
@@ -48,7 +49,7 @@ export function kneelWays({ body, stood, ground, act }: kneelWays.IWho) {
   });
   const kept = (from: string) => ({
     type: "kept",
-    at: at(`${act}/${from}`),
+    at: PASSAGE.at(from),
   }) as const;
   const foot = (
     side: AutoMovieBodySide,
@@ -131,7 +132,7 @@ export function kneelWays({ body, stood, ground, act }: kneelWays.IWho) {
       feet: [footRaised(other, legs({ y: 0.16, z: HALF_BACK }))],
     };
     const { step, lower, settle, hold } = seconds;
-    const halfStep: IAutoMovieNumberSum = sum({ value: step, factor: 0.5 });
+    const halfStep: IAutoMovieNumberSum<IAutoMovieStagingNumber> = sum({ value: step, factor: 0.5 });
     const ends: string = hold === 0 ? "settled" : "kept";
     // Coming up from both knees reverses the transfer. Keep the first knee down
     // until the other foot is flat again, then rise as from a single knee.
@@ -188,14 +189,11 @@ export namespace kneelWays {
   export interface IWho extends standsOn.IStanding {
     /** The level ground under the body as it stands, with `+Y` up and `+Z` ahead of it. */
     readonly ground: IAutoMovieFrameReference;
-
-    /** Id of the act, whose moments have the names of the positions. */
-    readonly act: string;
   }
 
   /** A way down, and up again where it is asked for. */
   export interface IWay extends Pick<floorWays.IWay, "contacts" | "balanced"> {
-    readonly positions: readonly floorWays.IPosition<sized.IShare>[];
+    readonly positions: readonly floorWays.IPosition<AutoMovieMotionWhen>[];
   }
 
   /** A crouch. */
@@ -207,7 +205,11 @@ export namespace kneelWays {
     readonly braced?: boolean;
 
     /** Seconds down, of the rest and up again. `null`, the body stays down. */
-    readonly seconds: { readonly lowers: number; readonly holds: number; readonly rises: number | null };
+    readonly seconds: {
+      readonly lowers: AutoMovieMotionWhen;
+      readonly holds: AutoMovieMotionWhen;
+      readonly rises: AutoMovieMotionWhen | null;
+    };
   }
 
   /** A kneel. */
@@ -224,8 +226,12 @@ export namespace kneelWays {
     /** Whether the hands lie on the thighs. They do when absent, else they hang. */
     readonly braced?: boolean;
 
-    /** Seconds of the step back, down to the first knee, until the body has settled, and of the rest there. */
-    readonly seconds: Readonly<Record<"step" | "lower" | "settle" | "hold", number>>;
+    /**
+     * Seconds of the step back, down to the first knee, until the body has settled, and of the rest
+     * there. `step` and `lower` (when rising) are used on both halves, so a drawn number is drawn
+     * once `per: "body"`.
+     */
+    readonly seconds: Readonly<Record<"step" | "lower" | "settle" | "hold", IAutoMovieStagingNumber>>;
 
     /** Whether the body stands up again. It stays down when absent. */
     readonly rises?: boolean;

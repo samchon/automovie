@@ -4,7 +4,8 @@ import { existsSync } from "node:fs";
 import { isBuiltin } from "node:module";
 import path from "node:path";
 
-import { hashFile } from "../file/hashFile";
+import type { InstalledFileHash } from "../file/InstalledFileHash";
+import { createInstalledFileHash } from "../file/createInstalledFileHash";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import type { IMotionTakeGraph } from "./IMotionTakeGraph";
 import { resolveMotionTakePath } from "./resolveMotionTakePath";
@@ -13,10 +14,13 @@ import { resolveMotionTakePath } from "./resolveMotionTakePath";
  * Fingerprint the runtime source graph without executing it. Installed package
  * edges remain external and are returned by name for their identity. A dynamic
  * import with a computed name is refused with its file and line.
+ *
+ * @param hash Digests the files. Takes that share it read each file once.
  */
 export async function collectMotionTakeFiles(
   root: string,
   source: string,
+  hash: InstalledFileHash = createInstalledFileHash(),
 ): Promise<IMotionTakeGraph> {
   const module: string = await resolveMotionTakePath(root, source, "read");
   const esbuild: typeof Esbuild = loadProductionDependency(root, "esbuild");
@@ -40,18 +44,18 @@ export async function collectMotionTakeFiles(
   // The compiler options and path aliases of a TypeScript production.
   if (existsSync(path.join(root, "tsconfig.json")))
     references.add("tsconfig.json");
-  const packages: { name: string; issuer: string }[] = [];
+  // Files of one folder resolve a package alike, so each folder names it once.
+  const packages: Map<string, { name: string; issuer: string }> = new Map();
   for (const [file, input] of Object.entries(graph.metafile.inputs)) {
     references.add(file.split(path.sep).join("/"));
     for (const imported of input.imports) {
       if (!imported.external || isBuiltin(imported.path)) continue;
-      const segments: string[] = imported.path.split("/");
-      packages.push({
-        name: segments
-          .slice(0, imported.path.startsWith("@") ? 2 : 1)
-          .join("/"),
-        issuer: file,
-      });
+      const name: string = imported.path
+        .split("/")
+        .slice(0, imported.path.startsWith("@") ? 2 : 1)
+        .join("/");
+      const place: string = `${path.dirname(file)}\u0000${name}`;
+      if (!packages.has(place)) packages.set(place, { name, issuer: file });
     }
   }
 
@@ -66,7 +70,10 @@ export async function collectMotionTakeFiles(
       "read",
     );
     canonical.set(reference, location);
-    files.push({ path: reference, sha256: await hashFile(location) });
+    const sha256: string | null = await hash(location);
+    if (sha256 === null)
+      throw new Error(`take-provenance: ${reference} is not a file`);
+    files.push({ path: reference, sha256 });
   }
   // Use the measured graph's local edges at runtime. Native imports then read
   // the same files for extensionless spellings and project TypeScript aliases.
@@ -83,5 +90,5 @@ export async function collectMotionTakeFiles(
     }
     if (aliases.size !== 0) imports.set(location, aliases);
   }
-  return { files, packages, imports };
+  return { files, packages: [...packages.values()], imports };
 }

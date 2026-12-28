@@ -3,6 +3,7 @@ import type { IArchive } from "./IArchive";
 import type { IArchiveRow } from "./IArchiveRow";
 import type { IRecord } from "./IRecord";
 import type { IRequest } from "./IRequest";
+import type { IStore } from "./IStore";
 import { collectInputs } from "./collectInputs";
 import { rowKey } from "./rowKey";
 
@@ -12,11 +13,16 @@ import { rowKey } from "./rowKey";
  * What a plain computation asks on its way stands in its own answer already. A runtime
  * object cannot be stored, so in its place stand the answers that it is made from.
  */
-export function noteAsked({ store, running }: IRequest, record: IRecord): void {
-  if (!store.archive) return;
+export function noteAsked({ store, running, frame }: IRequest, record: IRecord): void {
+  const { archive }: IStore = store;
+  if (!archive) return;
   for (const name of running.values())
     if (!store.queries.get(name)?.opaque) return;
-  note(store.archive, record);
+  // Over other declarations a record may have read other places for an equal answer.
+  const stamp: number = frame!.forest.stamp;
+  if (archive.bases.stamp !== stamp)
+    archive.bases = { stamp, known: new Map() };
+  note(archive, record);
 }
 
 function note(archive: IArchive, record: IRecord): void {
@@ -28,7 +34,7 @@ function note(archive: IArchive, record: IRecord): void {
       if (edge.type === "record") note(archive, edge.record);
     return;
   }
-  const reads = collectInputs(record);
+  const reads = collectInputs(record, archive.bases.known);
   if (reads === null) return;
   const row: Omit<IArchiveRow, "answer"> & { readonly answer: IAnswer } = {
     name: query.name,

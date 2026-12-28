@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { read } from "../test/read";
+import { createDatabase } from "./createDatabase";
 import { inspectOpaque } from "./inspectOpaque";
 
 test("opaque buffer probes follow distinct storage even with multiple views and cycles", (): void => {
@@ -76,5 +78,88 @@ test("fields cannot hide a retained buffer or a query handle inside a collection
     assert.deepEqual(found, [storage]);
     assert.throws(() => account(hide(new Set([handle]))), /query handle escaped/u);
     assert.throws(() => account(hide(new Map([[handle, true]]))), /query handle escaped/u);
+  }
+});
+
+test("opaque inspection skips store-verified immutable lists and subtrees in O(1) while still catching unverified escapes (R-C7)", (): void => {
+  // Work-count guard on store.immutable + store.charges and store.verifiedPlain fast paths.
+  let listDescriptorReads: number = 0;
+  let plainDescriptorReads: number = 0;
+  const rawList: number[] = Array.from({ length: 2048 }, (_, i) => i);
+  Object.freeze(rawList);
+  const proxiedList = new Proxy(rawList, {
+    getOwnPropertyDescriptor(target, prop) {
+      ++listDescriptorReads;
+      return Reflect.getOwnPropertyDescriptor(target, prop);
+    },
+  });
+  const rawPlain = Object.freeze({ a: "alpha", b: "beta", c: 42 });
+  const proxiedPlain = new Proxy(rawPlain, {
+    getOwnPropertyDescriptor(target, prop) {
+      ++plainDescriptorReads;
+      return Reflect.getOwnPropertyDescriptor(target, prop);
+    },
+  });
+  const retained: [object, number | undefined][] = [];
+  const store = {
+    handles: new WeakSet<object>(),
+    kept: new Map(),
+    immutable: new WeakSet<object>([proxiedList, proxiedPlain]),
+    charges: new Map<object, { readonly bytes: number; references: number }>([
+      [proxiedList, { bytes: 2048 * 8, references: 1 }],
+    ]),
+    verifiedPlain: new WeakMap<object, number>([[proxiedPlain, 64]]),
+  };
+  const measured: number = inspectOpaque(
+    store,
+    { list: proxiedList, plain: proxiedPlain },
+    (item, bytes) => {
+      retained.push([item, bytes]);
+    },
+  );
+  assert.equal(listDescriptorReads, 0);
+  assert.equal(plainDescriptorReads, 0);
+  assert.deepEqual(retained, [[proxiedList, 2048 * 8]]);
+  assert.equal(measured, 8 + 8 + 8 + 64);
+
+  // Negative control: an unverified frozen object holding a query handle still walks and throws.
+  const handle = {};
+  store.handles.add(handle);
+  const unverified = Object.freeze({ [Symbol("leak")]: handle });
+  assert.throws(
+    () => inspectOpaque(store, { unverified }, () => {}),
+    /query handle escaped/u,
+  );
+
+  // End-to-end session check: an opaque query referencing a frozen query's long list shares its charge instead of double-counting.
+  const db = createDatabase();
+  try {
+    const plain = db.register<number, { readonly edit: number; readonly points: readonly number[] }, never>({
+      name: "plain.points",
+      frozen: true,
+      settled: true,
+      key: (n) => n,
+      execute: (_context, { input }) => ({
+        success: true,
+        value: { edit: input, points: new Array<number>(2048).fill(input) },
+      }),
+    });
+    const opaque = db.register<number, { readonly points: readonly number[]; readonly read: () => number }, never>({
+      name: "opaque.reader",
+      opaque: true,
+      key: (n) => n,
+      execute: (context, { input }) => {
+        const base = plain(context, { input });
+        assert.ok(base.success);
+        const { points } = base.value;
+        return { success: true, value: { points, read: () => points.length } };
+      },
+    });
+    const got = read(db, (context) => opaque(context, { input: 3 }));
+    assert.ok(got.success);
+    assert.equal(got.value.read(), 2048);
+    assert.equal(db.store.charges.get(got.value.points)?.references, 2);
+  } finally {
+    db.close();
   }
 });

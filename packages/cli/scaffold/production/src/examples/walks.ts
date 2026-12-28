@@ -1,16 +1,16 @@
 import type {
   AutoMovieBodySide,
-  IAutoMovieDirections,
   IAutoMovieInstantReference,
   IAutoMovieStagingGroup,
 } from "@automovie/interface";
 import {
+  AUTO_MOVIE_MOTION_UNSTATED,
   AutoMovieMotionContact,
+  AutoMovieMotionFrame,
   AutoMovieMotionWalk,
 } from "@automovie/motions";
 
-import { frame } from "./frame";
-import { FLOOR, START, UNSTATED } from "./stage";
+import { FLOOR, START } from "./stage";
 
 /**
  * A person walks through stated places and stands again.
@@ -30,15 +30,20 @@ export function walks(props: IWalk): IAutoMovieStagingGroup {
       ...place,
       side: (index % 2 === 0) === (first === "left") ? "left" : "right",
     })),
-    // The weight leaves the first foot at once, and at the end the person rises.
+    // Chosen for an easy walk on a level floor: the weight leaves the first foot at once,
+    // both feet bear for about a fifth of a step, and at the end the person rises.
     still: 0,
     loads: 0.35,
     settles: 0.3,
     shared: 0.22,
     lifts: 0.055,
     on: AutoMovieMotionWalk.ROLLS,
+    // Chosen: the hands pass clear of the hips, swing about a place a little ahead of them
+    // and go less far back than ahead.
     arms:
-      arms === null ? null : { swings: arms.swings, out: arms.out ?? 0.41 },
+      arms === null
+        ? null
+        : { swings: arms.swings, out: arms.out ?? 0.41, ahead: 0.07, back: 0.8 },
   });
 }
 
@@ -75,17 +80,6 @@ export interface IWalk {
   readonly arms: { readonly swings: number; readonly out?: number } | null;
 }
 
-/** Landings that share a straight way ahead evenly. */
-export function ahead(metres: number, count: number): IWalk["places"] {
-  const [first, ...others] = Array.from(
-    { length: count },
-    (_, index): AutoMovieMotionWalk.IPlace => ({
-      z: (metres * (index + 1)) / count,
-    }),
-  );
-  return [first!, ...others];
-}
-
 /** A person stands in balance on the places that both feet have. */
 export function stands(
   person: string,
@@ -93,8 +87,8 @@ export function stands(
 ): IAutoMovieStagingGroup {
   const bears = (site: string) => ({
     a: FLOOR,
-    b: frame(person, site),
-    hold: keptFrom(START),
+    b: AutoMovieMotionFrame.on(person, site),
+    hold: AutoMovieMotionFrame.kept(START),
   });
   return AutoMovieMotionContact.bear({
     id: `${person}Stands`,
@@ -102,12 +96,6 @@ export function stands(
     ends: [bears("leftSole"), bears("rightSole")],
     lasts: until,
     balanced: [person],
-    pose: UNSTATED,
+    pose: AUTO_MOVIE_MOTION_UNSTATED,
   });
-}
-
-/** Everything stays as it was at a moment. */
-function keptFrom(at: IAutoMovieInstantReference): IAutoMovieDirections {
-  const kept = { type: "kept", at } as const;
-  return { x: kept, y: kept, z: kept, turnX: kept, turnY: kept, turnZ: kept };
 }

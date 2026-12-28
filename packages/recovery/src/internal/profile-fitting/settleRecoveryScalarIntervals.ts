@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryScalarWindow,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { recoveryAdmissionFinding } from "../operation-results/recoveryAdmissionFinding";
 
@@ -62,7 +62,7 @@ export function settleRecoveryScalarIntervals(
     }
   }
   let settledWindow: Readonly<IAutoMovieRecoveryScalarWindow> | undefined = windowMm;
-  if (windowMm !== undefined && !(windowMm.lowerMm < windowMm.upperMm)) {
+  if (windowMm !== undefined && windowMm.lowerMm >= windowMm.upperMm) {
     const exchanged: boolean = windowMm.upperMm < windowMm.lowerMm;
     settledWindow =
       exchanged ? { lowerMm: windowMm.upperMm, upperMm: windowMm.lowerMm } : undefined;

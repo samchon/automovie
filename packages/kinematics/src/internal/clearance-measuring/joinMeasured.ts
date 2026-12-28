@@ -21,18 +21,7 @@ export function joinMeasured(
     )
   ) {
     const { away, clearance: { a, b, answer, gap, interval, missing, statement }, yields } = one;
-    const key: string = JSON.stringify([
-      a.body,
-      a.link,
-      b.body,
-      b.link,
-      statement,
-      Object.is(gap, -0) ? "-0" : gap,
-      away,
-      yields,
-      answer,
-      missing,
-    ]);
+    const key: string = `${a.body}\0${a.link}\0${b.body}\0${b.link}\0${statement}\0${Object.is(gap, -0) ? "-0" : gap}\0${away ? 1 : 0}\0${yields ? 1 : 0}\0${answer}\0${missing === null ? "\x01" : missing}`;
     const group: IMeasured[] = groups.get(key) ?? [];
     groups.set(key, group);
     const before: IMeasured | undefined = group.at(-1);

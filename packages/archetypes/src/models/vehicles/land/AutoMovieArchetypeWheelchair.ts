@@ -3,7 +3,11 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
+
+import { declareWheelchairPart } from "../../../internal/part-templates/land/declareWheelchairPart";
 
 import type { WHEELCHAIR_SHEET_ROWS } from "../../../internal/mobility-aid-geometry/WHEELCHAIR_SHEET_ROWS";
 import type { WheelchairSheetModel } from "../../../internal/mobility-aid-geometry/WheelchairSheetModel";
@@ -377,4 +381,34 @@ export namespace AutoMovieArchetypeWheelchair {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Parameters of a wheelchair's part: its kind, model, fittings, colors and stated sizes. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    readonly kind?: Kind;
+    readonly model?: Model | "specimen";
+    readonly handrims?: boolean;
+    readonly wheelLocks?: boolean;
+    readonly swingAwayFootplates?: boolean;
+    readonly removableArmrests?: boolean;
+    readonly wheelSpokes?: number;
+    readonly rimStays?: number;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a wheelchair as a part standing at `Y = 0` under its rear axle, facing `+Z`.
+   *
+   * Rear wheels roll on `leftSpin` and `rightSpin`, front casters trail on `leftCasterSwivel`,
+   * `leftCasterSpin`, `rightCasterSwivel` and `rightCasterSpin`, optional wheel locks brake their
+   * rear wheels without losing either spin coordinate, optional swing-away footplates hinge out on
+   * `footplateHingeLeft` and `footplateHingeRight`, and optional removable armrests slide out on
+   * `leftArmRelease` and `rightArmRelease`.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareWheelchairPart(params);
+  }
 }

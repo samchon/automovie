@@ -142,6 +142,12 @@ export namespace AutoMovieHostRender {
 
     /** Environment read for `CHROME_PATH` and `FFMPEG_PATH`. */
     env: Readonly<Record<string, string | undefined>>;
+
+    /**
+     * Stops the render until its film or draft takes its place, and keeps the
+     * former one. The frames of a checkpoint stay for the next attempt.
+     */
+    signal?: AbortSignal;
   }
 
   /** How one kind of delivery is drawn, encoded, named and checked. */
@@ -227,6 +233,11 @@ export namespace AutoMovieHostRender {
     observe?: (activity: IAutoMovieRenderDrawActivity) => void;
     /** Retain verified native draw data and reuse it on matching attempts. */
     checkpoint?: ICheckpoint;
+    /**
+     * Stops FFmpeg and refuses the publication. The attempt then ends as one
+     * that encoded no film. The owner of `host` closes the browser.
+     */
+    signal?: AbortSignal;
   }
 
   /** Identity and location of an opt-in render checkpoint. */
@@ -337,8 +348,8 @@ export namespace AutoMovieHostRender {
      */
     readonly AutoMovieRenderDelivery: IRenderVideoDelivery;
     /**
-     * Creates the delivery loudness meter. Defaults to
-     * `AutoMovieFilmSound.createLoudnessMeter`.
+     * Creates the delivery loudness meter. Defaults to the one of
+     * `AutoMovieCompiler.statelessFilm`.
      */
     createAutoMovieLoudnessMeter?: DeliveryLoudnessMeter;
   }

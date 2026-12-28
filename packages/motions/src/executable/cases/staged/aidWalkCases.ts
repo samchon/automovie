@@ -27,6 +27,7 @@ import { goesWay } from "./goesWay";
 import { inHand } from "./inHand";
 import { jointKept } from "./jointKept";
 import { limbs } from "./limbs";
+import { partModel } from "./partModel";
 import { rollsOn } from "./rollsOn";
 import { setCase } from "./setCase";
 import { stanceWay } from "./stanceWay";
@@ -59,7 +60,7 @@ function caned(): IStagedCase {
   const walk = { steps: paired(5, "left"), by: "scene", seconds: 0.65, still: aidWay.HELD, arms: null, carries: ["cane"] } as const;
   return wayCase("locomotion-aid-walk", {
     goes: wayCase.walks(walk),
-    things: () => [inHand.lying(AutoMovieArchetypeCane.create({ location: here(), id: "cane", sizes: "specimen", height: 0.86, diameter: 0.019, handleLength: 0.11, handleDiameter: 0.03, mass: 0.35 }, 1), { at: place(0) })],
+    things: () => [inHand.lying(partModel("cane", AutoMovieArchetypeCane.part({ height: 0.86, diameter: 0.019, handleLength: 0.11, handleDiameter: 0.03, kg: 0.35 })), { at: place(0) })],
     also: () => [
       aidWay.takes({ side: "right", thing: "cane", site: "grip", radius: 0.015 }, place(0)),
       aidWay.sets({ id: "sets", thing: "cane", walk, stops: ROUNDS.map((n) => [2 * n, place(n + 1)]), moves: 0.5, rest: 0.6 }),
@@ -75,7 +76,7 @@ function framed(): IStagedCase {
   const rounds: readonly number[] = ROUNDS.slice(0, 3);
   return wayCase("locomotion-aid-walk-frame", {
     goes: wayCase.walks(walk),
-    things: () => [inHand.lying(AutoMovieArchetypeWalker.create({ location: here(), id: "frame", variant: "standard", height: 0.86, diameter: 0.027, depth: 0.4572, wheelWidth: 0.024 }, 1), { at: place(0) })],
+    things: () => [inHand.lying(partModel("frame", AutoMovieArchetypeWalker.part({ variant: "standard", height: 0.86, diameter: 0.027, depth: 0.4572, wheelWidth: 0.024 })), { at: place(0) })],
     also: () => [
       aidWay.takes({ side: "left", thing: "frame", site: "leftGrip", radius: 0.0135 }, place(0)), ...aidWay.follows({ side: "right", thing: "frame", site: "rightGrip", radius: 0.0135 }, null),
       ...["leftFold", "rightFold"].map((joint) => jointKept("frame", joint, 0)),
@@ -142,7 +143,7 @@ function swings(mode: "swingTo" | "swingThrough", step: number, before: number):
 }
 
 function crutch(side: AutoMovieBodySide): IPlacedModel {
-  return inHand.lying(AutoMovieArchetypeCrutch.create({ location: here(), id: `${side}Crutch`, height: 0.8, shaft: 0.011, baseRadius: 0.023, baseHeight: 0.037, cuffSection: 0.007, topSetback: 0.06, handleDiameter: 0.038 }, 1), { at: crutchAt(side, 0.12) });
+  return inHand.lying(partModel(`${side}Crutch`, AutoMovieArchetypeCrutch.part({ height: 0.8, shaft: 0.011, baseRadius: 0.023, baseHeight: 0.037, cuffSection: 0.007, topSetback: 0.06, handleDiameter: 0.038 })), { at: crutchAt(side, 0.12) });
 }
 
 function taken(side: AutoMovieBodySide): IAutoMovieStagingStatement {
@@ -165,7 +166,7 @@ function rolled(sits: boolean): IStagedCase {
   const hips = ({ x, y, z }: IAutoMovieVector3): IAutoMovieMotionPlacing => ({ ...walked.hips(0), place: { x, y, z } });
   return companyCase(sits ? "locomotion-rollator-seat" : "locomotion-rollator", {
     seconds, persons: [{ id: "a", moves: true }],
-    things: () => [inHand.lying(AutoMovieArchetypeWalker.create({ location: here(), id: "rollator", variant: "rollator", ...AutoMovieArchetypeWalker.ROLLATOR_REFERENCE }, 1), { at: { x: 0, y: 0, z: BEFORE } })],
+    things: () => [inHand.lying(partModel("rollator", AutoMovieArchetypeWalker.part({ variant: "rollator" })), { at: { x: 0, y: 0, z: BEFORE } })],
     does: () => [
       goesWay("rollator", { type: "world" }, [mark(0, 0, 0), mark(begins + 0.3, 0, 0), mark((begins + 0.3 + ends) / 2, WAY / 2), mark(ends, WAY, 0), mark(seconds, WAY, 0)]),
       ...rollsOn("rollator", ["frontLeftWheelSpin", "rearLeftWheelSpin", "frontRightWheelSpin", "rearRightWheelSpin"]), ...["frontLeftSwivel", "frontRightSwivel", "seatFold"].map((joint) => jointKept("rollator", joint, 0)),

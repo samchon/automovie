@@ -11,6 +11,7 @@ import { describe, test } from "vitest";
 
 import { meetRound } from "../internal/surface-touch/meetRound";
 import { pairSurfaces } from "../internal/surface-touch/pairSurfaces";
+import { prepareTouchSide } from "../internal/surface-touch/prepareTouchSide";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { drawWheel } from "../internal/test/drawWheel";
 import { AutoMovieKinematicsFrameReading } from "./AutoMovieKinematicsFrameReading";
@@ -250,5 +251,113 @@ describe("The solids of a rig that its reader holds", (): void => {
       assert.equal(AutoMovieKinematicsSurfacePreparing.lines(admitted.value).length, 0);
       assert.equal(AutoMovieKinematicsSurfacePreparing.gaps(admitted.value).size, 0);
     }
+  });
+
+  test("point, patch and line link sites stay out of IGaps and match uncached meetRound", (): void => {
+    const surfaceRig: IAutoMovieRig = {
+      type: "rig",
+      id: "link-sites",
+      materials: [{ id: "skin", friction: 0.7, restitution: 0, compliance: 0, damping: 0 }],
+      links: [{ id: "hand", mass: null, solids: [] }],
+      sites: [
+        {
+          id: "tip",
+          on: { type: "link", id: "hand", frame: { ...still, position: { x: 0.02, y: -0.01, z: 0 } } },
+          surface: { type: "point" },
+        },
+        {
+          id: "sole",
+          on: { type: "link", id: "hand", frame: still },
+          surface: {
+            type: "patch",
+            outline: [
+              { x: -0.05, z: -0.1 },
+              { x: 0.05, z: -0.1 },
+              { x: 0.05, z: 0.1 },
+              { x: -0.05, z: 0.1 },
+            ],
+          },
+        },
+        {
+          id: "wire",
+          on: { type: "link", id: "hand", frame: still },
+          surface: {
+            type: "line",
+            points: [{ x: -0.1, y: 0, z: 0 }, { x: 0.1, y: 0, z: 0 }],
+            closed: false,
+            radius: 0.01,
+          },
+        },
+      ],
+    };
+    const resolved = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: surfaceRig }));
+    const siteGaps = AutoMovieKinematicsSurfacePreparing.gaps(resolved);
+    const wheelGaps = AutoMovieKinematicsSurfacePreparing.gaps(rigs[1]!);
+
+    const tilted = AutoMovieGeometryQuaternion.fromAxisAngleVector({ x: 0.2, y: -0.35, z: 0.15 });
+    const pose: IAutoMovieRigidTransform = { position: { x: 0.05, y: 0.52, z: -0.03 }, rotation: tilted };
+    assert.equal(siteGaps.size, 0, "non-solid sites do not pollute IGaps solid keys");
+    for (const [siteIndex, label] of [[0, "point"], [1, "patch"], [2, "line"]] as const) {
+      const on = resolved.rig.sites![siteIndex]!.on;
+      assert.ok(on.type === "link");
+      const siteFrame: IAutoMovieResolvedFrameFixed = { type: "fixed", body: 1, link: 0, site: siteIndex, transform: on.frame };
+      const wheelFrame: IAutoMovieResolvedFrameFixed = { ...treadOf(1), body: 0 };
+      const heldPair = pairSurfaces(
+        { bodies: [{ rig: rigs[1]!, fixed: true, gaps: () => wheelGaps }, { rig: resolved, fixed: false, gaps: () => siteGaps }] },
+        wheelFrame,
+        siteFrame,
+      );
+      const plainPair = pairSurfaces(
+        { bodies: [{ rig: rigs[1]!, fixed: true }, { rig: resolved, fixed: false }] },
+        wheelFrame,
+        siteFrame,
+      );
+      assert.equal(heldPair.type, "round", `${label}: expected round pair`);
+      assert.equal(plainPair.type, "round", `${label}: expected plain round pair`);
+      if (heldPair.touch !== null && plainPair.touch !== null) {
+        assert.equal(heldPair.touch.under.body, wheelGaps.get("tyre"), `${label}: solid side reuses held IGaps body`);
+        assert.deepEqual(meetRound(heldPair.touch, heldPair.over, pose), meetRound(plainPair.touch, plainPair.over, pose));
+      }
+    }
+  });
+
+  test("terrain solid site keeps world-frame touch side (at === null) when served from gaps", (): void => {
+    const terrainRig: IAutoMovieRig = {
+      type: "rig",
+      id: "terrain-held",
+      materials: [{ id: "soil", friction: 0.7, restitution: 0, compliance: 0, damping: 0 }],
+      links: [{
+        id: "ground",
+        mass: null,
+        solids: [{
+          id: "slope",
+          kind: "terrain",
+          material: "soil",
+          ground: {
+            kind: "ground",
+            spaceId: "space",
+            surfaceId: "ground",
+            key: "slope",
+            boundary: [{ x: -2, z: -2 }, { x: 2, z: -2 }, { x: 2, z: 2 }, { x: -2, z: 2 }],
+            holes: [],
+            rule: { kind: "constant", value: 0 },
+          },
+        }],
+      }],
+      sites: [{
+        id: "top",
+        on: { type: "link", id: "ground", frame: still },
+        surface: { type: "solid", solid: "slope" },
+      }],
+    };
+    const resolved = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: terrainRig }));
+    const gaps = AutoMovieKinematicsSurfacePreparing.gaps(resolved);
+    const frame: IAutoMovieResolvedFrameFixed = { type: "fixed", body: 0, link: 0, site: 0, transform: { ...still, position: { x: 0, y: 1, z: 0 } } };
+    const cached = prepareTouchSide({ rig: resolved, gaps: () => gaps }, frame);
+    const plain = prepareTouchSide({ rig: resolved }, frame);
+    assert.ok(cached !== null && plain !== null);
+    assert.equal(cached.at, null);
+    assert.equal(plain.at, null);
+    assert.equal(cached.body, gaps.get("slope"));
   });
 });

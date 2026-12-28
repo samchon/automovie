@@ -9,6 +9,7 @@ import type {
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeKayak } from "../../models/vehicles/water/AutoMovieArchetypeKayak";
 import { difference } from "../authored-measures/difference";
+import { larger } from "../authored-measures/larger";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -244,7 +245,7 @@ export function createKayakArchetype(
         { parts: ["side", `${side}Foot-rail`], depth: brace.rail / 2 },
         {
           parts: [`${side}Foot-arm`, `${side}Foot-plate`, `${side}Foot-rail`],
-          depth: Math.max(0.5 * brace.thick, brace.rail / 2),
+          depth: larger(0.5 * brace.thick, brace.rail / 2),
         },
       ]),
     ],

@@ -3,10 +3,12 @@ import {
   AutoMovieGeometryMatrix3,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieRecoveryCameraChartCreation,
-  IAutoMovieRecoveryCameraPointTriangulation,
   IAutoMovieSingularDecomposition,
 } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryCameraChartCreation,
+  IAutoMovieRecoveryCameraPointTriangulation,
+} from "../contracts";
 
 import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
 import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";

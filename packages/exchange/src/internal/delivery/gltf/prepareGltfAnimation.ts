@@ -24,7 +24,7 @@ import { setGltfPath } from "./setGltfPath";
 /**
  * Bind a held pose or named local animations to the same prepared hierarchy.
  *
- * A track that the film compiler left out of its plan, which it tells, is not written.
+ * A track that the film compiler left out of its capture, which it tells, is not written.
  * A clip without any track then has no animation, which glTF does not allow empty.
  */
 export function prepareGltfAnimation(
@@ -81,7 +81,7 @@ export function prepareGltfAnimation(
         const path: string[] = [entryId, ...channel.source, property];
         return {
           sampled: !snapshot && channel.interpolation === "sampled",
-          // The film compiler plans the other outputs of a coupled value itself.
+          // The packing of a coupled value adds its other outputs.
           binding: isGltfNodePath(property)
             ? { type: "node", entryId, path, node, property }
             : { type: "pointer", entryId, path, pointer: outputs[0]!.address },

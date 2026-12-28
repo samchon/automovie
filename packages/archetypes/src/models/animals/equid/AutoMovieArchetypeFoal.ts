@@ -1,9 +1,13 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+} from "@automovie/interface";
 
 import { FOAL_MEASURES } from "../../../internal/equid-body/FOAL_MEASURES";
 import { HORSE_BODY } from "../../../internal/quadruped-anatomy/HORSE_BODY";
 import { createFoalArchetype } from "../../../internal/tack/createFoalArchetype";
 import type { AutoMovieArchetypeEquid } from "./AutoMovieArchetypeEquid";
+import { declareEquidPart } from "../../../internal/animal-parts/declareEquidPart";
 
 /** A foal of a measured age, or the author's own at its stated sizes. */
 export namespace AutoMovieArchetypeFoal {
@@ -69,4 +73,16 @@ export namespace AutoMovieArchetypeFoal {
     mass: 34.31,
     saddleBehind: 0.45,
   } as const;
+
+  /** What an author may state of a foal that is one part. */
+  export type IPartParams = AutoMovieArchetypeEquid.IPartParams;
+
+  /**
+   * Declare a foal as one part, as `AutoMovieArchetypeEquid.part` does, at a newborn's sizes
+   * where its author states none. For another age state the sizes of that row of
+   * {@link MEASURES}, or the foal's own.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareEquidPart(params, REFERENCE);
+  }
 }

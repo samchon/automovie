@@ -5,8 +5,8 @@ import type { ISurfaceGapTriangle } from "./ISurfaceGapTriangle";
 /** Buffers that readings of gaps share one after another. */
 export interface ISurfaceGapWorkspace {
   readonly separation: ISeparationWorkspace;
-  /** A triangle of each side as a convex solid. */
-  readonly triangles: readonly [ISurfaceGapTriangle, ISurfaceGapTriangle];
+  /** Triangles as convex solids: one of A, then all of one leaf of B. */
+  readonly triangles: readonly ISurfaceGapTriangle[];
   /** Place and unit quaternion of A, then those of B. */
   readonly placed: Float64Array;
   /** The rotation by rows and the translation that carry B's frame into A's. */
@@ -14,11 +14,20 @@ export interface ISurfaceGapWorkspace {
   /** Height at which the walls of a ground end for this question, for each side. */
   readonly floors: [number, number];
   /** What a walk through both trees does with each pair of parts. */
-  mode: "nearest" | "gather" | "exits";
+  mode: "nearest" | "gather" | "exits" | "advance";
   /** The walk leaves out what is not nearer than this. */
   limit: number;
   /** A search for the nearest pair ends once it has one that is this near. */
   enough: number;
+  /** Unit direction in the common frame along which A advances. */
+  readonly course: Float64Array;
+  /** Metres that the pairs keep while A advances. */
+  clear: number;
+  /** Metres that A may advance as far as the pairs read by now tell, and by which that may be too short. */
+  ahead: number;
+  still: number;
+  /** Places as `placed` holds them, with A on its way. */
+  readonly carried: Float64Array;
   /** The pair of parts that was read last. */
   readonly trial: ISeparation;
   /** The nearest pair, and then the middle of all that are as near. */

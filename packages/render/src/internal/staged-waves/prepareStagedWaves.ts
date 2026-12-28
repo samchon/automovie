@@ -269,17 +269,47 @@ function waveShape(
   geometry.boundingSphere!.radius += crest;
   show(geometry);
 
+  const positionAttr = position as THREE.BufferAttribute;
+  const normalAttr = normal as THREE.BufferAttribute;
+  let positionFullPending: boolean = true;
+  let normalFullPending: boolean = true;
+  positionAttr.onUpload((): void => {
+    positionAttr.clearUpdateRanges();
+    positionFullPending = false;
+  });
+  normalAttr.onUpload((): void => {
+    normalAttr.clearUpdateRanges();
+    normalFullPending = false;
+  });
+  const allMovedCorners: number[] = [
+    ...new Set(moved.flatMap(({ corners }: IMoved): readonly number[] => corners)),
+  ].sort((a: number, b: number): number => a - b);
+  const moveRanges: { start: number; count: number }[] = [];
+  for (const corner of allMovedCorners) {
+    const start: number = corner * 3;
+    const last = moveRanges.at(-1);
+    if (last !== undefined && last.start + last.count === start)
+      last.count += 3;
+    else moveRanges.push({ start, count: 3 });
+  }
   const at: THREE.Vector3 = new THREE.Vector3();
   const samplePos: Float64Array = new Float64Array(3);
   const sampleNorm: Float64Array = new Float64Array(3);
-  const posArray: Float32Array = position!.array as Float32Array;
-  const normArray: Float32Array = normal!.array as Float32Array;
+  const posArray: Float32Array = positionAttr.array as Float32Array;
+  const normArray: Float32Array = normalAttr.array as Float32Array;
   let drawn: number | null = null;
   return (second): void => {
     if (second === drawn) return;
     drawn = second;
-    posArray.set(places);
-    normArray.set(ways);
+    for (let i: number = 0; i < allMovedCorners.length; ++i) {
+      const base: number = allMovedCorners[i]! * 3;
+      posArray[base] = places[base]!;
+      posArray[base + 1] = places[base + 1]!;
+      posArray[base + 2] = places[base + 2]!;
+      normArray[base] = ways[base]!;
+      normArray[base + 1] = ways[base + 1]!;
+      normArray[base + 2] = ways[base + 2]!;
+    }
     for (const [i, { interval }] of waves.entries()) {
       if (second === null || second < interval.start || second > interval.end)
         continue;
@@ -302,8 +332,20 @@ function waveShape(
             .toArray(normArray, 3 * corner);
       }
     }
-    position!.needsUpdate = true;
-    normal!.needsUpdate = true;
+    if (moveRanges.length > 0) {
+      if (!positionFullPending) {
+        positionAttr.clearUpdateRanges();
+        for (const { start, count } of moveRanges)
+          positionAttr.addUpdateRange(start, count);
+      }
+      positionAttr.needsUpdate = true;
+      if (!normalFullPending) {
+        normalAttr.clearUpdateRanges();
+        for (const { start, count } of moveRanges)
+          normalAttr.addUpdateRange(start, count);
+      }
+      normalAttr.needsUpdate = true;
+    }
   };
 }
 

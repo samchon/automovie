@@ -10,8 +10,10 @@ import type {
 
 import type { IHumanHeadLandmarks } from "../../head/IHumanHeadLandmarks";
 import type { IHumanSkeletonLaw } from "../../head/IHumanSkeletonLaw";
+import type { IHumanHeadMidline } from "../../head/head-landmarks/IHumanHeadMidline";
 import { humanHeadJointsOf } from "../../head/head-joints/humanHeadJointsOf";
 import { humanHeadLandmarksOf } from "../../head/head-landmarks/humanHeadLandmarksOf";
+import { humanHeadMidlineOf } from "../../head/head-landmarks/humanHeadMidlineOf";
 import type { IHumanChinFloor } from "./IHumanChinFloor";
 
 /**
@@ -22,28 +24,28 @@ import type { IHumanChinFloor } from "./IHumanChinFloor";
  */
 export function floorHumanChin(
   eye: AutoMovieVector3Tuple, measures: IAutoMovieHumanBodyMeasures, head: IAutoMovieHumanHeadIdentity,
-  skeleton: IHumanSkeletonLaw.IHead = humanHeadJointsOf(
-    measures,
-    head,
-  ), points: IHumanHeadLandmarks = humanHeadLandmarksOf(
-    measures,
-    head,
-    skeleton,
-  ),
+  skeleton?: IHumanSkeletonLaw.IHead, points?: IHumanHeadLandmarks,
 ): IHumanChinFloor {
-  const { eyes: { left: { centre } } } = skeleton;
+  const midline: IHumanHeadMidline | undefined = !skeleton || !points
+    ? humanHeadMidlineOf(measures, head)
+    : undefined;
+  const resolvedSkeleton: IHumanSkeletonLaw.IHead = skeleton ??
+    humanHeadJointsOf(measures, head, midline);
+  const resolvedPoints: IHumanHeadLandmarks = points ??
+    humanHeadLandmarksOf(measures, head, resolvedSkeleton, midline);
+  const { eyes: { left: { centre } } } = resolvedSkeleton;
   const fall: number = (head.submentalInclination ?? SUBMENTAL) * Math.PI / 180;
   const menton: AutoMovieVector3Tuple = [
     0,
-    eye[1] + points.menton[1] - centre[1],
-    eye[2] + points.menton[0] - centre[0],
+    eye[1] + resolvedPoints.menton[1] - centre[1],
+    eye[2] + resolvedPoints.menton[0] - centre[0],
   ];
   const way: AutoMovieVector3Tuple = [
     0,
     -AutoMovieGeometryMath.sin(fall),
     -AutoMovieGeometryMath.cos(fall),
   ];
-  const shortest: number = SHORTEST * (points.menton[0] - points.tragion[0]);
+  const shortest: number = SHORTEST * (resolvedPoints.menton[0] - resolvedPoints.tragion[0]);
   return { menton, way, shortest, end: V.add(menton, V.scale(way, shortest)) };
 }
 /**

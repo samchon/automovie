@@ -35,3 +35,39 @@ test.each([16, 32])("one straight piece has one boundary search for %d cells", (
   assert.deepEqual(result, { success: true, value: law });
   assert.equal(visits, 1);
 });
+
+test("solves linear and monotone cubic length cuts directly without 44-step 1e-13 bisections", (): void => {
+  const cuts = knotSeconds({
+    lengths: [0, 0.25, 0.75, 1],
+    places: [0, 0.25, 0.75, 1],
+    pieces: [0, 1, 2],
+  });
+  let reads: number = 0;
+  const watchLaw = (raw: Float64Array) => new Proxy(raw, {
+    get(target, key) {
+      if (typeof key === "string" && /^[0-9]+$/.test(key)) ++reads;
+      const value = Reflect.get(target, key, target);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+
+  // Linear law L(t) = t over [0, 1] with 2 interior cuts: closed form reads <= 20 coefficients
+  // (44-step bisection reads > 300).
+  reads = 0;
+  const lin = cuts(watchLaw(Float64Array.of(0, 1, 0, 0)), 1);
+  assert.deepEqual(lin, [0, 0.25, 0.75, 1]);
+  assert.ok(reads <= 30, `expected <= 30 law reads for linear cuts, got ${reads}`);
+
+  // Monotone cubic law L(t) = 0.2*t + 0.3*t^2 + 0.5*t^3 over [0, 1]: Newton reads <= 80 coefficients
+  // (44-step bisection reads > 350).
+  reads = 0;
+  const cubLaw = Float64Array.of(0, 0.2, 0.3, 0.5);
+  const cub = cuts(watchLaw(cubLaw), 1);
+  assert.equal(cub.length, 4);
+  for (const [idx, target] of [[1, 0.25], [2, 0.75]] as const) {
+    const t = cub[idx]!;
+    const val = t * (0.2 + t * (0.3 + t * 0.5));
+    assert.ok(Math.abs(val - target) < 1e-6, `cut ${idx}: ${val} vs ${target}`);
+  }
+  assert.ok(reads <= 90, `expected <= 90 law reads for cubic cuts, got ${reads}`);
+});

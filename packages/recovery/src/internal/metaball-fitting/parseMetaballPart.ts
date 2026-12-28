@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieRecoveryMetaball as Artifact,
   IAutoMovieMetaball,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryMetaball as Artifact } from "../contracts";
 
 /**
  * Decode one saved part. Its field is read independently of its fit record, so

@@ -22,6 +22,7 @@ import { gripOf } from "./gripOf";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { outAt } from "./outAt";
+import { partModel } from "./partModel";
 import { propAct } from "./propAct";
 import { tableAt } from "./tableAt";
 import { vesselOf } from "./vesselOf";
@@ -55,7 +56,7 @@ const onTable = ({ x, z }: Pick<IAutoMovieVector3, "x" | "z">): IAutoMovieFrameR
 
 /** A carton whose flaps are shut or turned open by some degrees. */
 function carton(open: number): IPlacedModel {
-  return lying(AutoMovieArchetypeBox.create({ location: here(), id: "box", width: 2 * HALF, height: HEIGHT, depth: 0.26, mass: 0.35, flaps: { board: 0.004, minorReach: 0.12 } }), {
+  return lying(partModel("box", AutoMovieArchetypeBox.part({ width: 2 * HALF, height: HEIGHT, depth: 0.26, kg: 0.35, board: 0.004, minorReach: 0.12 })), {
     at: { x: 0, y: TABLE, z: Z }, fixed: true, values: Object.values(FLAPS).flatMap(({ left, right }) => [left, right]).map((of) => ({ of, value: open })),
   });
 }
@@ -80,7 +81,6 @@ function folds(fold: IFold, from: IAutoMovieInstantReference, value: number): re
 
 /** The blade goes along the seam, the flaps are turned out, and a mug comes out of the carton. */
 function unpacks(): IStagedCase {
-  const { REFERENCE, create } = AutoMovieArchetypePackingTools;
   const [rest, inside, out] = [{ x: -0.36, z: 0.42 }, { x: 0, z: Z }, { x: -0.42, z: 0.55 }];
   const tip = onPart("cutter", "tip");
   const slide = (id: string, from: IAutoMovieInstantReference, value: number, stays: IAutoMovieInstantReference | number) => propAct.drives({
@@ -91,7 +91,7 @@ function unpacks(): IStagedCase {
   return companyCase("logistics-unbox", {
     seconds: 13.2, tables: [table()],
     things: () => [
-      carton(0), lying(create({ location: here(), id: "cutter", kind: "boxCutter", ...REFERENCE.boxCutter }), { at: { ...rest, y: TABLE } }),
+      carton(0), lying(partModel("cutter", AutoMovieArchetypePackingTools.part({ kind: "boxCutter" })), { at: { ...rest, y: TABLE } }),
       lying(vesselOf("mug"), { at: { ...inside, y: TABLE + 0.004 } }),
     ],
     does: () => [
@@ -115,7 +115,6 @@ const ROLLER: number = 0.0102;
 
 /** The flaps are shut, tape is laid over the seam from one wall to the other, and the palm rubs it down. */
 function packs(): IStagedCase {
-  const { REFERENCE, create } = AutoMovieArchetypePackingTools;
   const rest = { x: -0.42, z: 0.45 } as const;
   const roller = onPart("dispenser", "roller");
   // The axle lies along the depth of the box, and the handle goes ahead of the roller.
@@ -128,7 +127,7 @@ function packs(): IStagedCase {
   const [first, ...others] = laid.map(([target, seconds]): propAct.IStop => [target, seconds]);
   const [turn, ...turns] = laid.map(([, when, value]) => ({ when, values: [{ of: "roller", value }] as const }));
   return companyCase("logistics-pack-and-tape", {
-    seconds: 12, tables: [table()], things: () => [carton(160), lying(create({ location: here(), id: "dispenser", kind: "packingTapeDispenser", ...REFERENCE.packingTapeDispenser }), { at: { ...rest, y: TABLE } })],
+    seconds: 12, tables: [table()], things: () => [carton(160), lying(partModel("dispenser", AutoMovieArchetypePackingTools.part({ kind: "packingTapeDispenser" })), { at: { ...rest, y: TABLE } })],
     does: () => [
       ...folds("minors", BEGIN, 0), ...folds("majors", at("right minors/end"), 0),
       propAct.takes({ id: "takes", from: at("right majors/end"), thing: "dispenser", grip: barGrip.join("right", { on: onPart("dispenser", "grip"), radius: 0.017, hold: "firm" }), lies: onTable(rest), arrives: 0.7, closes: { ...propAct.WHOLE_HAND, radius: 0.017 }, holds: at("puts/leaves") }),

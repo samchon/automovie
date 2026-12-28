@@ -29,6 +29,7 @@ import type { IPreparedShapePart } from "./IPreparedShapePart";
 import type { IPreparedShapePiece } from "./IPreparedShapePiece";
 import { attachMorphRegionMesh } from "./attachMorphRegionMesh";
 import { bindModelAssembly } from "./bindModelAssembly";
+import { bindModelBody } from "./bindModelBody";
 import { bindPartSkins } from "./bindPartSkins";
 import { bindSparseMorphTargets } from "./bindSparseMorphTargets";
 import { buildSkinSkeleton } from "./buildSkinSkeleton";
@@ -273,10 +274,12 @@ export function mountModelTemplate(
     });
 
   // Without a rig every part is fixed to the root: one rigid assembly
-  // for placed collision checks while its parts keep their built placement.
-  if (template.rest === null)
+  // for placed collision checks while its parts keep their built placement. With
+  // one, its links and fits say which of its parts may lie in one another.
+  if (template.body === undefined)
     template.assembly =
       bindModelAssembly(model, group, parts, template.assembly);
+  else bindModelBody(template.body, group, parts);
   for (const fault of template.overlaps) setDrawFault(group, fault);
   group.userData.automovieMorphBytes = template.morphBytes;
 

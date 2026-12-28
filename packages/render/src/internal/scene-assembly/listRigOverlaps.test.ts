@@ -1,6 +1,6 @@
 import type { IAutoMovieModel, IAutoMovieRig, IAutoMovieRigRange } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { createModel } from "../test/engine/createModel";
@@ -8,6 +8,7 @@ import { primitivePart } from "../test/engine/primitivePart";
 import type { IModelTemplate } from "./IModelTemplate";
 import type { IOwnedResource } from "./IOwnedResource";
 import { buildModelTemplate } from "./buildModelTemplate";
+import { listRigOverlaps } from "./listRigOverlaps";
 import { mountModelTemplate } from "./mountModelTemplate";
 
 const EVEN = { x: 0, y: 0, z: 0, w: 1 } as const;
@@ -97,4 +98,36 @@ test("parts that overlap as built are told once, and not again at the ends", ():
   const [one, ...none] = told(model);
   assert.match(one!, /^parts-overlap: The parts "car" and "post"/);
   assert.deepEqual(none, []);
+});
+
+test("indexes rig links by id in listRigOverlaps without per-part links.findIndex scans", (): void => {
+  const base: IAutoMovieModel = slider({ least: -1, most: 1.9 });
+  const many: IAutoMovieModel = {
+    ...base,
+    parts: [
+      ...base.parts,
+      ...Array.from({ length: 12 }, (_, index) => ({
+        ...primitivePart(`extra-${index}`, cube, at(10 + index * 3)),
+        attachedBone: "car",
+      })),
+    ],
+  };
+  const countFindIndex = (model: IAutoMovieModel): number => {
+    const owned: IOwnedResource[] = [];
+    const own = <Resource extends IOwnedResource>(resource: Resource): Resource => {
+      owned.push(resource);
+      return resource;
+    };
+    const template: IModelTemplate = buildModelTemplate(model, undefined, own);
+    const findIndexSpy = vi.spyOn(Array.prototype, "findIndex");
+    try {
+      assert.deepEqual(listRigOverlaps(model, template.parts), []);
+      return findIndexSpy.mock.calls.length;
+    } finally {
+      findIndexSpy.mockRestore();
+      for (const resource of owned) resource.dispose();
+    }
+  };
+  // Old code called `links.findIndex` once per attached part (+12 calls for `many`).
+  assert.equal(countFindIndex(many), countFindIndex(base));
 });

@@ -3,6 +3,9 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -14,6 +17,7 @@ import { TAKEAWAY_CUP_COLORS } from "../../../internal/beverage-single-use/TAKEA
 import { createBeverageCan } from "../../../internal/beverage-single-use/createBeverageCan";
 import { createTakeawayCup } from "../../../internal/beverage-single-use/createTakeawayCup";
 import { createTakeawayLid } from "../../../internal/beverage-single-use/createTakeawayLid";
+import { declareBeverageSingleUsePart } from "../../../internal/container-parts/declareBeverageSingleUsePart";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
@@ -406,4 +410,51 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
       beverageCan: true,
     }),
   } as const;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /**
+   * Kind, sizes, lid and mass of a container. Of the sizes, each kind reads its own in
+   * {@link IReference}, which also gives those its author leaves out.
+   */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<CupDimension | LidDimension | CanDimension, "mass">, PartMeasure>>
+    > {
+    /** The kind; a can when absent. */
+    readonly kind?: Kind;
+
+    /**
+     * What a cup wears: its own lid when absent or `true`, none where `false`, or another part
+     * whose port `base` comes to the middle of the rim and which has the sites `lip` and
+     * `lidEdge`.
+     */
+    readonly lid?: boolean | IAutoMoviePart | IAutoMoviePartUse;
+
+    /** Stands a straw in a cup. Absent, it has none. */
+    readonly straw?: Readonly<IStraw>;
+
+    /**
+     * Mass of the empty container, kilograms. Absent, the reference one has its own mass and
+     * any other one weighs by its walls.
+     */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare an empty container standing on the origin.
+   *
+   * - A cup has `rest`, `inside`, `mouth`, `edge`, `leftGrip`, `rightGrip`, `body` and `lip`,
+   *   with a lid `lidEdge` and with a straw `strawTip`.
+   * - A lid alone has `body`, `lip` and `lidEdge`, its seat on the origin.
+   * - A can has `rest`, `body`, `mouth`, `lip`, `lidEdge` and `tabEdge`, and the controls
+   *   `pullTab` and `mouthFlap`. The flap stays open when the tab comes back, so the two move
+   *   by themselves.
+   *
+   * @param params What differs from the reference container.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareBeverageSingleUsePart(params);
+  }
 }

@@ -21,6 +21,7 @@ export function readMended<Text extends object, Value>(
 ): IMended<Value> {
   const found: Map<string, Reading.IReadingFinding> = new Map<string, Reading.IReadingFinding>();
   const leftOut: Reading.ReadingPath[] = [];
+  let locate: (segments: Reading.ReadingPath) => Reading.ReadingPath = (segments) => segments;
   const lost: Map<string, Reading.IReadingFinding> = new Map<string, Reading.IReadingFinding>();
   const done: Set<string> = new Set<string>();
   let text: Text = declared;
@@ -47,8 +48,9 @@ export function readMended<Text extends object, Value>(
       (inner): boolean =>
         asked.every((outer): boolean => isInside(inner.at, outer.at) === false),
     );
+    const remedySet: ReadonlySet<Reading.IReadingRemedy> = new Set(remedies);
     for (const [finding, asks] of faults) {
-      const remedy: Reading.IReadingRemedy | undefined = asks !== undefined && remedies.includes(asks)
+      const remedy: Reading.IReadingRemedy | undefined = asks !== undefined && remedySet.has(asks)
         ? asks
         : undefined;
       const told: Reading.IReadingFinding = {
@@ -71,7 +73,7 @@ export function readMended<Text extends object, Value>(
     const gone: readonly Reading.ReadingPath[] = remedies.flatMap(
       (one): readonly Reading.ReadingPath[] => ("to" in one
         ? []
-        : [locateDeclared(leftOut, one.at)]),
+        : [locate(one.at)]),
     );
     remedies.forEach(
       (one: Reading.IReadingRemedy): void => void done.add(keyOf(one)),
@@ -87,8 +89,11 @@ export function readMended<Text extends object, Value>(
       }
     }
     text = mendText(text, remedies);
-    for (let i: number = 0; i < uniqueGone.length; ++i)
-      leftOut.push(uniqueGone[i]!);
+    if (uniqueGone.length > 0) {
+      for (let i: number = 0; i < uniqueGone.length; ++i)
+        leftOut.push(uniqueGone[i]!);
+      locate = locateDeclared.prepare(leftOut);
+    }
     if (isLeft(text) === false) return close(null, report);
   }
 
@@ -123,12 +128,12 @@ export function readMended<Text extends object, Value>(
   function place(finding: Reading.IReadingFinding): Reading.IReadingFinding {
     return leftOut.length === 0
       ? finding
-      : { ...finding, segments: locateDeclared(leftOut, finding.segments) };
+      : { ...finding, segments: locate(finding.segments) };
   }
 
   /** The same place can be left out once and written once. */
   function keyOf(remedy: Reading.IReadingRemedy): string {
-    return `${"to" in remedy ? "1" : "0"}|${pathKey(locateDeclared(leftOut, remedy.at))}`;
+    return `${"to" in remedy ? "1" : "0"}|${pathKey(locate(remedy.at))}`;
   }
 
   /** What was left out before and is named here. */

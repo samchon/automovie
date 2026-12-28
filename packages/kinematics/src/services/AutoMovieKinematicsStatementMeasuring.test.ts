@@ -35,7 +35,8 @@ import { prepareSolids } from "../internal/test/prepareSolids";
 import { readStaged } from "../internal/test/readStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
 import { stateBodies } from "../internal/test/stateBodies";
-import { AutoMovieKinematicsMotionMeasuring } from "./AutoMovieKinematicsMotionMeasuring";
+import { measureMotion } from "../internal/motion-measuring/measureMotion";
+import type { AutoMovieKinematicsMotionMeasuring } from "./AutoMovieKinematicsMotionMeasuring";
 import { AutoMovieKinematicsMotionWriting } from "./AutoMovieKinematicsMotionWriting";
 import { AutoMovieKinematicsPhaseCut } from "./AutoMovieKinematicsPhaseCut";
 import { AutoMovieKinematicsStatementMeasuring } from "./AutoMovieKinematicsStatementMeasuring";
@@ -733,7 +734,7 @@ describe("A statement on a pose", (): void => {
         const second: number = index / 100;
         const now: IAutoMovieResolvedPose = { bodies: pose.bodies.map((one) => ({ ...one, values: one.values.map((value, coordinate) => value + second * rates[one.body]![coordinate]!) })) };
         for (const { part, value, unit } of acceptStaged(ask({ staging, pose, seconds, numbers, unknowns: [] }, { pose: now, second: 0 })).rows) {
-          const { spans: [span] } = acceptStaged(AutoMovieKinematicsMotionMeasuring.measure({
+          const { spans: [span] } = acceptStaged(measureMotion({
             staging, schedule, motion, statement, measure: (part ?? 0) as AutoMovieKinematicsMotionMeasuring.IProps["measure"], interval: { start: second, end: second }, side: index < 100 ? "right" : "left", question: null, resolution: 1,
           }));
           assert.ok(span?.type === "known");

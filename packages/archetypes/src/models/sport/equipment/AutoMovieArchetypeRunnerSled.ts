@@ -2,9 +2,11 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { RUNNER_SLED_MODELS } from "../../../internal/sport-implements/RUNNER_SLED_MODELS";
 import { RUNNER_SLED_REFERENCE } from "../../../internal/sport-implements/RUNNER_SLED_REFERENCE";
@@ -12,6 +14,7 @@ import { RUNNER_SLED_UNITS } from "../../../internal/sport-implements/RUNNER_SLE
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
 import { createRunnerSledArchetype } from "../../../internal/sport-implements/createRunnerSledArchetype";
+import { declareRunnerSledPart } from "../../../internal/sport-parts/declareRunnerSledPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A snow sled on two steel runners that a seated rider steers. */
@@ -179,4 +182,21 @@ export namespace AutoMovieArchetypeRunnerSled {
   export const CHOICES = {
     model: kindsOf<Model>(RUNNER_SLED_MODELS),
   } as const;
+
+  /** A runner sled as one part, metres, degrees and kilograms. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    readonly model?: Model;
+    readonly massKg?: PartMeasure;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a steel-runner snow sled as one part standing on its runners at `base`, facing `+Z`.
+   *
+   * Exposes `top`, `leftRail`, `rightRail`, `leftFoot`, `rightFoot` and `steering`.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareRunnerSledPart(params);
+  }
 }

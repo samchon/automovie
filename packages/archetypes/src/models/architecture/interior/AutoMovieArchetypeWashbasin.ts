@@ -4,10 +4,13 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
+import { declareWashbasinPart } from "../../../internal/part-templates/interior/declareWashbasinPart";
 import { SANITARY_BANDS } from "../../../internal/plumbing-fixtures/SANITARY_BANDS";
 import { SANITARY_COLORS } from "../../../internal/plumbing-fixtures/SANITARY_COLORS";
 import { SANITARY_UNITS } from "../../../internal/plumbing-fixtures/SANITARY_UNITS";
@@ -15,6 +18,7 @@ import type { SanitaryDimension } from "../../../internal/plumbing-fixtures/Sani
 import { createWashbasinArchetype } from "../../../internal/plumbing-fixtures/createWashbasinArchetype";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypePourVessel } from "../../props/container/AutoMovieArchetypePourVessel";
+import type { AutoMovieArchetypeMixer } from "./AutoMovieArchetypeMixer";
 
 /** A washbasin on a wall with a mixer tap. */
 export namespace AutoMovieArchetypeWashbasin {
@@ -156,4 +160,28 @@ export namespace AutoMovieArchetypeWashbasin {
     leverHeight: 0.012,
     leverDepth: 0.09,
   } as const;
+
+  /** What a washbasin part is made to: any size over {@link REFERENCE} and {@link BANDS}. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<Dimension, "mass">, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** Its mass when empty, kilograms. */
+    readonly mass?: number;
+
+    /** The water that leaves the spout. Absent, nothing pours and there is no `pouring`. */
+    readonly stream?: AutoMovieArchetypeMixer.IStream;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a washbasin as a part whose controls, ports and sites carry the names of
+   * {@link Affordance}, with the site `leverGrip` on the lever. Its `base` port is on the wall at
+   * the height of the floor.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareWashbasinPart(params);
+  }
 }

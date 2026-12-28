@@ -6,7 +6,6 @@ import type {
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
 import { OPEN_TURNS } from "../statement/OPEN_TURNS";
 import { ZERO } from "../statement/ZERO";
-import { at } from "../statement/at";
 import { bounded } from "../statement/bounded";
 import { shifted } from "../statement/shifted";
 import { sum } from "../statement/sum";
@@ -17,6 +16,7 @@ import { SIDES } from "../whole-body/SIDES";
 import { limbsBent } from "../whole-body/limbsBent";
 import { otherOf } from "../whole-body/otherOf";
 import { tilted } from "../whole-body/tilted";
+import { EXERCISE } from "./EXERCISE";
 import type { IExerciseCourse } from "./IExerciseCourse";
 import { SET_END } from "./SET_END";
 import { STANDS } from "./STANDS";
@@ -44,7 +44,7 @@ export const THING_EXERCISES = {
   }),
   // The feet are on it, and come straight down onto it.
   declinePushUp: (p) => pushUp(p, {
-    lift: null, toes: (side, span) => ({ a: shifted(p.on.site, p.legs({ x: p.aside(side, 0.096) })), b: p.part(`${side}ToePads`), hold: PLACED, begin: CLEARED, ...span }),
+    lift: null, toes: (side, span) => ({ a: shifted(p.on.site, p.legs({ x: p.aside(side, 0.096) })), b: p.part(`${side}ToePads`), hold: PLACED, begin: cleared(p), ...span }),
   }),
   benchDip: (p) => benchDip(p, 90),
   shallowBenchDip: (p) => benchDip(p, 40),
@@ -58,7 +58,7 @@ function wallSit(p: IBody): IExerciseCourse {
     bends: limbsBent({ hip: 90, knee: 90 }),
     arms: [15, 20],
   };
-  const kept = { type: "kept", at: at("goes/seated") } as const;
+  const kept = { type: "kept", at: EXERCISE.at("goes/seated") } as const;
   return { goes: {
     positions: [{ ...low, name: "seated", arrives: 1.2 }, { ...low, name: "release", arrives: 2 }, { hips: null, leans: 40, bends: limbsBent({ knee: 75 }), arms: [40, 10], name: "leaves", arrives: 0.6 }, { ...STANDS, name: "stood", arrives: 0.6 }],
     contacts: [
@@ -100,8 +100,8 @@ function bulgarianSplitSquat(p: IBody): IExerciseCourse {
           a: p.on.site,
           b: p.part(`${p.other}FootTop`),
           hold: along(p),
-          begin: CLEARED,
-          end: CLEARED,
+          begin: cleared(p),
+          end: cleared(p),
           from: "on",
           to: SET_END,
           sets: null,
@@ -143,15 +143,15 @@ function stepUp(p: IBody): IExerciseCourse {
   const onBox = (foot: AutoMovieBodySide, from: string, to: string) => ({
     a: shifted(site, p.legs({ x: p.aside(foot, 0.096) })),
     b: p.part(`${foot}Sole`),
-    begin: CLEARED,
-    end: CLEARED,
+    begin: cleared(p),
+    end: cleared(p),
     from,
     to,
     sets: null,
   });
   return {
     goes: { positions: [], balanced: [{ from: "begin", to: "still" }] }, rests: p.feet(),
-    set: p.set(p.turns(2), (lead) => {
+    set: p.set(p.turns(2, p.pairs(1)), (lead) => {
       const follows: AutoMovieBodySide = otherOf(lead);
       const [up, low, toes] = [`${lead}Sole`, `${follows}Sole`, `${follows}ToePads`];
       /** One foot on the box and the other one on the ground. */
@@ -238,8 +238,10 @@ function benchDip(p: IBody, elbow: number): IExerciseCourse {
   };
 }
 
-/** A foot comes straight down onto a thing from over its edge, and leaves it the same way: metres. */
-const CLEARED = { over: 0, clear: 0.12 } as const;
+/** A foot comes straight down onto a thing from over its edge, and leaves it the same way: share of a leg. */
+function cleared(p: IBody) {
+  return { over: 0, clear: p.leg(0.129) } as const;
+}
 
 /** Legs ahead to the heels of a bench dip. */
 const HEELS: number = 0.667;

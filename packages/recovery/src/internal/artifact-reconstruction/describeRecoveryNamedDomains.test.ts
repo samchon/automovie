@@ -5,7 +5,7 @@ import type {
   IAutoMovieRecoveryReconstruction,
   IAutoMovieRecoveryTensorFamily,
   IAutoMovieRecoveryTensorReport,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { recoveryPrismOracle as prism } from "../test/recovery/recoveryPrismOracle";
 import { describeRecoveryNamedDomains } from "./describeRecoveryNamedDomains";

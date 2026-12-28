@@ -2,11 +2,10 @@ import type {
   IAutoMovieModelProducts,
   IAutoMovieModelRig,
   IAutoMovieRigCoordinate,
-  IAutoMovieRigCoupling,
-  IAutoMovieRigCouplingTie,
   IAutoMovieRigLoose,
   IAutoMovieRigLooseMatter,
   IAutoMovieRigRelation,
+  IAutoMovieRigSymmetry,
   IAutoMovieRigSymmetryMap,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -17,6 +16,7 @@ import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { rotateVector } from "../rotation/quaternion";
 import type { INestedRig } from "./INestedRig";
 import { carryEnd } from "./carryEnd";
+import { renameCoupling } from "./renameCoupling";
 
 /**
  * Give what a nested model states for its rig to the model that holds it.
@@ -32,12 +32,12 @@ import { carryEnd } from "./carryEnd";
  * @param root Its root link in the frame of the outer root, at rest.
  */
 export function nestStatedRig(
-  nested: INestedRig,
+  nested: Pick<INestedRig, "stated" | "rename" | "root">,
   carrier: string,
   link: IAutoMovieRigidTransform,
   root: IAutoMovieRigidTransform,
 ): Stated {
-  const { stated, names } = nested;
+  const { stated, rename } = nested;
   const onLink: (frame: IAutoMovieRigidTransform) => IAutoMovieRigidTransform =
     prepareCompose(link);
   const pointOnLink: (point: IAutoMovieVector3) => IAutoMovieVector3 =
@@ -62,7 +62,11 @@ export function nestStatedRig(
   } = stated;
   return {
     ...kept,
-    ...(couplings && { couplings: couplings.map(coupling) }),
+    ...(couplings && {
+      couplings: couplings.map((row) =>
+        renameCoupling(row, name, rename(row.id, "row")),
+      ),
+    }),
     ...(shares && {
       shares: shares.map(({ id, parts }) => ({
         id: name(id),
@@ -82,28 +86,12 @@ export function nestStatedRig(
       carriers: carriers.map((row) => ({
         ...row,
         link: name(row.link),
-        ends: row.ends.map(name),
+        ends: row.ends.map(endName),
       })),
     }),
-    ...(symmetries && {
-      symmetries: symmetries.map((symmetry) => ({
-        ...symmetry,
-        id: name(symmetry.id),
-        map: map(symmetry.map),
-        parts: symmetry.parts.map((part) => ({
-          ...part,
-          from: name(part.from),
-          to: name(part.to),
-        })),
-        values: symmetry.values.map((value) => ({
-          ...value,
-          coordinate: at(value.coordinate),
-        })),
-        ...(symmetry.preferred && { preferred: symmetry.preferred.map(name) }),
-      })),
-    }),
+    ...(symmetries && { symmetries: symmetries.map(symmetry) }),
     ...(habits && {
-      habits: habits.map((habit) => ({ ...habit, id: name(habit.id) })),
+      habits: habits.map((habit) => ({ ...habit, id: rename(habit.id, "row") })),
     }),
     ...(loose && { loose: loose.map(part) }),
     ...(relations && { relations: relations.map(relation) }),
@@ -138,7 +126,40 @@ export function nestStatedRig(
   };
 
   function name(id: string): string {
-    return id === nested.root ? carrier : (names.get(id) ?? id);
+    return id === nested.root ? carrier : rename(id, "member");
+  }
+
+  function endName(id: string): string {
+    return rename(id, "end");
+  }
+
+  function symmetry(row: IAutoMovieRigSymmetry): IAutoMovieRigSymmetry {
+    const image = ({ of }: IAutoMovieRigSymmetry.IPart): (id: string) => string =>
+      of === "end" ? endName : name;
+    return {
+      ...row,
+      id: rename(row.id, "row"),
+      map: map(row.map),
+      parts: row.parts.map((part) => ({
+        ...part,
+        from: image(part)(part.from),
+        to: image(part)(part.to),
+      })),
+      values: row.values.map((value) => ({
+        ...value,
+        coordinate: at(value.coordinate),
+      })),
+      // A preferred id stands for whatever the pairs with it name.
+      ...(row.preferred && {
+        preferred: row.preferred.flatMap((id) => {
+          const pairs: readonly IAutoMovieRigSymmetry.IPart[] =
+            row.parts.filter(({ from, to }) => from === id || to === id);
+          return pairs.length === 0
+            ? [name(id)]
+            : [...new Set(pairs.map((part) => image(part)(id)))];
+        }),
+      }),
+    };
   }
 
   function at(coordinate: IAutoMovieRigCoordinate): IAutoMovieRigCoordinate {
@@ -157,67 +178,8 @@ export function nestStatedRig(
     };
   }
 
-  function coupling(row: IAutoMovieRigCoupling): IAutoMovieRigCoupling {
-    const id: string = name(row.id);
-    switch (row.type) {
-      case "sum":
-        return {
-          ...row,
-          ...tie(row),
-          id,
-          terms: row.terms.map((term) => ({
-            ...term,
-            coordinate: at(term.coordinate),
-            ...(term.times && { times: at(term.times) }),
-          })),
-          ...(row.holds && { holds: at(row.holds) }),
-        };
-      case "table":
-        return {
-          ...row,
-          ...tie(row),
-          id,
-          leader: at(row.leader),
-          follower: at(row.follower),
-        };
-      case "rod":
-        return {
-          ...row,
-          ...tie(row),
-          id,
-          leader: at(row.leader),
-          follower: at(row.follower),
-        };
-      case "swing":
-        return {
-          ...row,
-          ...tie(row),
-          id,
-          ball: name(row.ball),
-          follower: at(row.follower),
-        };
-      case "loop":
-        return { ...row, id, a: name(row.a), b: name(row.b) };
-      case "latch":
-        return { ...row, id, locked: at(row.locked), by: at(row.by) };
-    }
-  }
-
-  function tie(
-    row: IAutoMovieRigCouplingTie,
-  ): Pick<IAutoMovieRigCouplingTie, "while"> {
-    return row.while
-      ? {
-          while: row.while.map((condition) => ({
-            ...condition,
-            coordinate: at(condition.coordinate),
-          })),
-        }
-      : {};
-  }
-
   function relation(row: IAutoMovieRigRelation): IAutoMovieRigRelation {
-    const id: string = name(row.id);
+    const id: string = rename(row.id, "row");
     switch (row.type) {
       case "apart":
         return { ...row, id, a: row.a.map(name), b: row.b.map(name) };
@@ -260,7 +222,7 @@ export function nestStatedRig(
       row.from === nested.root ? carryEnd(row, link) : row;
     return {
       ...own,
-      id: name(row.id),
+      id: endName(row.id),
       from: name(row.from),
       site: name(row.site),
       ...(own.bend && { bend: { ...own.bend, joint: name(own.bend.joint) } }),
@@ -277,8 +239,18 @@ export function nestStatedRig(
   function part(row: IAutoMovieRigLoose): IAutoMovieRigLoose {
     if (row.type === "joints")
       return { ...row, id: name(row.id), joints: row.joints.map(name) };
-    const own: Pick<IAutoMovieRigLooseMatter, "id" | "rest" | "begin" | "fixed"> = {
+    const own: Pick<
+      IAutoMovieRigLooseMatter,
+      "id" | "rest" | "begin" | "fixed" | "parts" | "carries"
+    > = {
       id: name(row.id),
+      ...(row.parts && { parts: row.parts.map((id) => rename(id, "part")) }),
+      ...(row.carries && {
+        carries: row.carries.map((one) => ({
+          ...one,
+          part: rename(one.part, "part"),
+        })),
+      }),
       rest: each(row.rest, pointInRoot),
       ...(row.begin && { begin: each(row.begin, pointInRoot) }),
       fixed: row.fixed.map((fixed) => ({

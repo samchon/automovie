@@ -88,5 +88,8 @@ export function seatHumanInstep(foot: IHumanLimbTube, joint: AutoMovieVector3Tup
   };
 }
 
-/** Residual on the original section, in millimetres. */
-const ON: number = 1e-9;
+/**
+ * Residual on the original section, in millimetres: a tenth of
+ * `HUMAN_SKIN_ACCURACY` (0.1 mm), matching the other seam solvers.
+ */
+const ON: number = 0.01;

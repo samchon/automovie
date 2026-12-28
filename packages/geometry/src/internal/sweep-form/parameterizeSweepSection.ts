@@ -3,9 +3,7 @@ import type {
   IAutoMovieSweepSection,
 } from "@automovie/interface";
 
-import { powBinary64 } from "../binary64/binary64Operations";
-import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
-import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
+import { powBinary64, writeSineCosine } from "../binary64/binary64Operations";
 import { outlinePoints } from "../model-form/outlinePoints";
 import { periodicBSplineWeights } from "../periodic-bspline/periodicBSplineWeights";
 import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
@@ -19,10 +17,7 @@ export function parameterizeSweepSection(
     const prepared = prepareSketchSection(section);
     return {
       segments: prepared.segments,
-      point: (t: number): IAutoMovieSweepSection.IPoint => {
-        const sample = prepared.sample(t);
-        return { x: sample.x, y: sample.y };
-      },
+      point: (t: number): IAutoMovieSweepSection.IPoint => prepared.point(t),
     };
   }
   if (section.type === "superellipse") {
@@ -47,14 +42,16 @@ export function parameterizeSweepSection(
     });
     const cx: number = section.centre?.x ?? 0;
     const cy: number = section.centre?.y ?? 0;
+    const trig: Float64Array = new Float64Array(2);
     return {
       segments: 4,
       point: (t: number): IAutoMovieSweepSection.IPoint => {
         const p: number = 2 * Math.PI * (t - Math.floor(t));
         const q: number = Math.min(3, Math.floor(p / (Math.PI / 2)));
         const power: number = powers[q]!;
-        const c: number = cosBinary64(p);
-        const s: number = sinBinary64(p);
+        writeSineCosine(p, trig, 0);
+        const s: number = trig[0]!;
+        const c: number = trig[1]!;
         const a: number = c >= 0 ? section.right : section.left;
         const b: number = s >= 0 ? section.up : section.down;
         return {
@@ -95,21 +92,17 @@ export function parameterizeSweepSection(
         const x: number = (t - Math.floor(t)) * m;
         const i: number = Math.min(m - 1, Math.floor(x));
         const w: number[] = periodicBSplineWeights(x - i);
-        const p: IAutoMovieSweepSection.IPoint[] = [
-          at(i - 1),
-          at(i),
-          at(i + 1),
-          at(i + 2),
-        ];
+        const p0: IAutoMovieSweepSection.IPoint = at(i - 1);
+        const p1: IAutoMovieSweepSection.IPoint = at(i);
+        const p2: IAutoMovieSweepSection.IPoint = at(i + 1);
+        const p3: IAutoMovieSweepSection.IPoint = at(i + 2);
+        const w0: number = w[0]!;
+        const w1: number = w[1]!;
+        const w2: number = w[2]!;
+        const w3: number = w[3]!;
         return {
-          x: w.reduce(
-            (sum: number, wk: number, k: number): number => sum + wk * p[k]!.x,
-            0,
-          ),
-          y: w.reduce(
-            (sum: number, wk: number, k: number): number => sum + wk * p[k]!.y,
-            0,
-          ),
+          x: w0 * p0.x + w1 * p1.x + w2 * p2.x + w3 * p3.x,
+          y: w0 * p0.y + w1 * p1.y + w2 * p2.y + w3 * p3.y,
         };
       },
     };
@@ -124,22 +117,17 @@ export function parameterizeSweepSection(
       const i: number = Math.min(segments - 1, Math.floor(x));
       const s: number = x - i;
       const r: number = 1 - s;
-      const w: number[] = [r * r * r, 3 * r * r * s, 3 * r * s * s, s * s * s];
-      const p: IAutoMovieSweepSection.IPoint[] = [
-        at(3 * i),
-        at(3 * i + 1),
-        at(3 * i + 2),
-        at(3 * i + 3),
-      ];
+      const w0: number = r * r * r;
+      const w1: number = 3 * r * r * s;
+      const w2: number = 3 * r * s * s;
+      const w3: number = s * s * s;
+      const p0: IAutoMovieSweepSection.IPoint = at(3 * i);
+      const p1: IAutoMovieSweepSection.IPoint = at(3 * i + 1);
+      const p2: IAutoMovieSweepSection.IPoint = at(3 * i + 2);
+      const p3: IAutoMovieSweepSection.IPoint = at(3 * i + 3);
       return {
-        x: w.reduce(
-          (sum: number, wk: number, k: number): number => sum + wk * p[k]!.x,
-          0,
-        ),
-        y: w.reduce(
-          (sum: number, wk: number, k: number): number => sum + wk * p[k]!.y,
-          0,
-        ),
+        x: w0 * p0.x + w1 * p1.x + w2 * p2.x + w3 * p3.x,
+        y: w0 * p0.y + w1 * p1.y + w2 * p2.y + w3 * p3.y,
       };
     },
   };

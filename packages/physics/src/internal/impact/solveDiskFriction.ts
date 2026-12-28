@@ -23,7 +23,7 @@ export function solveDiskFriction(
   speeds: readonly [number, number],
   radius: number,
 ): IDiskFriction {
-  if (!(radius > 0)) return { push: [0, 0], slip: 0 };
+  if (radius <= 0) return { push: [0, 0], slip: 0 };
   const [x, y] = [0, 1].map((side) => (values[side] > 0
     ? -speeds[side] / values[side]
     : 0));
@@ -56,7 +56,8 @@ export function solveDiskFriction(
       slip);
     const next: number = slip +
       (length * length * (length - radius)) / (radius * fall);
-    if (!(next > slip)) break;
+    const grows: boolean = next > slip;
+    if (!grows) break;
     const settled: boolean = next <= slip * (1 + STILL);
     slip = next;
     if (settled) break;

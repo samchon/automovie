@@ -29,6 +29,7 @@ import { goesWay } from "./goesWay";
 import { graspOf } from "./graspOf";
 import { jointKept } from "./jointKept";
 import { limbs } from "./limbs";
+import { partModel } from "./partModel";
 import { propAct } from "./propAct";
 import { rollsOn } from "./rollsOn";
 import { standsUntil } from "./standsUntil";
@@ -113,7 +114,7 @@ function hoisted(): IStagedCase {
     seconds: 5.6, persons: [{ id: "a", moves: true }],
     things: () => [
       suitcase({ x: 0, y: 0, z: 0.42 }, 0),
-      withJoints(placeModel({ declaration: AutoMovieArchetypeOverheadBin.create({ location: here(), id: "bin", ...BIN }), at: { x: 0, y: 0, z: BIN_AT }, facing: 180, fixed: true }), [{ of: "doorHinge", value: BIN.doorTravel }]),
+      withJoints(placeModel({ declaration: partModel("bin", AutoMovieArchetypeOverheadBin.part({ ...BIN })), at: { x: 0, y: 0, z: BIN_AT }, facing: 180, fixed: true }), [{ of: "doorHinge", value: BIN.doorTravel }]),
     ],
     does: () => [
       standsUntil("a", at("steps in/begin")), jointKept("bin", "doorHinge", BIN.doorTravel), jointKept("suitcase", "telescope", 0),
@@ -147,9 +148,9 @@ function takesBar(turn: number, arrives: number = 0.9): IAutoMovieStagingGroup {
 function suitcase(place: IAutoMovieVector3, turned: number): IPlacedModel {
   return placeModel({
     at: place, facing: turned,
-    declaration: AutoMovieArchetypeBag.create({
-      location: here(), id: "suitcase", kind: "suitcase", model: "lufthansa", pull: "pull100", load: 6, mass: 2.5, handleDiameter: 2 * BAR, hoist: true, wheels: { diameter: 2 * WHEEL.radius, width: 0.02 },
-    }, 1),
+    declaration: partModel("suitcase", AutoMovieArchetypeBag.part({
+      kind: "suitcase", model: "lufthansa", pull: "pull100", kg: 8.5, handleDiameter: 2 * BAR, hoist: true, wheels: { diameter: 2 * WHEEL.radius, width: 0.02 },
+    })),
   });
 }
 

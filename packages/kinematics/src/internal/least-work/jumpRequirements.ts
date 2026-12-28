@@ -36,14 +36,29 @@ export function jumpRequirements(
   const { id, rig, fixed } = staging.bodies[body]!;
   const { tolerance } = staging.staging;
   const swings: ReadonlySet<number> = looseCoordinates(staging.bodies[body]!);
+  let lastLoose: AutoMovieKinematicsBaseChecking.IProps["loose"] | undefined;
+  let looseIntervals: readonly IAutoMovieMotionInterval[] = [];
   const isFree = (
     loose: AutoMovieKinematicsBaseChecking.IProps["loose"],
     second: number,
-  ): boolean =>
-    (loose ?? []).some(({ bodies, phase }): boolean => {
-      const { start, end }: IAutoMovieMotionInterval = schedule.phases[phase]!.interval;
-      return start <= second && second <= end && bodies.includes(body);
-    });
+  ): boolean => {
+    if (loose === undefined || loose.length === 0) return false;
+    if (loose !== lastLoose) {
+      lastLoose = loose;
+      const own: IAutoMovieMotionInterval[] = [];
+      for (let i: number = 0; i < loose.length; ++i) {
+        const entry = loose[i]!;
+        if (entry.bodies.includes(body))
+          own.push(schedule.phases[entry.phase]!.interval);
+      }
+      looseIntervals = own;
+    }
+    for (let i: number = 0; i < looseIntervals.length; ++i) {
+      const { start, end }: IAutoMovieMotionInterval = looseIntervals[i]!;
+      if (start <= second && second <= end) return true;
+    }
+    return false;
+  };
   const ask = (
     part: string, reads: Omit<IAutoMovieResolvedPart.IUnknown, "body">, near: number, unit: AutoMovieStagingUnit, read: Parameters<typeof jumpFaults>[1]["read"],
   ): IRigRequirement => ({

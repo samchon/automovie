@@ -12,15 +12,26 @@ import { pointOnSegment } from "./pointOnSegment";
 export function placeInRing(
   point: PlanarPoint, ring: readonly PlanarPoint[], rounding: number = 0,
 ): -1 | 0 | 1 {
-  const [x, y] = [planarCoordinate(point, 0), planarCoordinate(point, 1)];
+  const n: number = ring.length;
+  if (n === 0) return -1;
+  const x: number = planarCoordinate(point, 0);
+  const y: number = planarCoordinate(point, 1);
   let inside: boolean = false;
-  for (const [index, from] of ring.entries()) {
-    const to: PlanarPoint = ring[(index + 1) % ring.length]!;
+  let from: PlanarPoint = ring[0]!;
+  let fromX: number = planarCoordinate(from, 0);
+  let fromY: number = planarCoordinate(from, 1);
+  const firstX: number = fromX;
+  const firstY: number = fromY;
+  for (let index: number = 0; index < n; ++index) {
+    const nextIdx: number = index + 1 === n ? 0 : index + 1;
+    const to: PlanarPoint = ring[nextIdx]!;
+    const toX: number = nextIdx === 0 ? firstX : planarCoordinate(to, 0);
+    const toY: number = nextIdx === 0 ? firstY : planarCoordinate(to, 1);
     if (pointOnSegment(point, from, to, rounding)) return 0;
-    if (edgeCrossesRay(
-      planarCoordinate(from, 0), planarCoordinate(from, 1), planarCoordinate(to, 0), planarCoordinate(to, 1), x, y,
-    ))
-      inside = !inside;
+    if (edgeCrossesRay(fromX, fromY, toX, toY, x, y)) inside = !inside;
+    from = to;
+    fromX = toX;
+    fromY = toY;
   }
   return inside ? 1 : -1;
 }

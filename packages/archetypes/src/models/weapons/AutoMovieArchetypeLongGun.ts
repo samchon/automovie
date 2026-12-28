@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { LONG_GUN_BANDS } from "../../internal/firearm-geometry/LONG_GUN_BANDS";
@@ -11,6 +12,7 @@ import { LONG_GUN_CALIBRES } from "../../internal/firearm-geometry/LONG_GUN_CALI
 import { LONG_GUN_COLORS } from "../../internal/firearm-geometry/LONG_GUN_COLORS";
 import { LONG_GUN_FORMS } from "../../internal/firearm-geometry/LONG_GUN_FORMS";
 import { LONG_GUN_MODELS } from "../../internal/firearm-geometry/LONG_GUN_MODELS";
+import { declareLongGunPart } from "../../internal/firearm-parts/declareLongGunPart";
 import type { ILongGunLockSizes } from "../../internal/stage-mechanisms/ILongGunLockSizes";
 import { LONG_GUN_KINDS } from "../../internal/stage-mechanisms/LONG_GUN_KINDS";
 import { LONG_GUN_LOCK_SIZES } from "../../internal/stage-mechanisms/LONG_GUN_LOCK_SIZES";
@@ -417,9 +419,10 @@ export namespace AutoMovieArchetypeLongGun {
 
   /** Reference measurements for each kind, in metres and kilograms. */
   export const REFERENCE = {
-    carbine: { lengthOfPull: 0.28, sightHeight: 0.06604 },
+    carbine: { model: "r0977hb", lengthOfPull: 0.28, sightHeight: 0.06604 },
     shotgun: { travel: 0.09, sightHeight: 0.02, mass: 3.18 },
     musket: {
+      model: "shortLand",
       lengthOfPull: 0.34,
       sightHeight: 0.02,
       mass: 4.54,
@@ -428,4 +431,67 @@ export namespace AutoMovieArchetypeLongGun {
     rifle: { model: "kar98k", lengthOfPull: 0.33, sightHeight: 0.02 },
     leverAction: { sightHeight: 0.02 },
   } as const;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** The measures of the build that a part reads. It weighs by matter, so it takes no densities. */
+  export type IPartBuild = Readonly<
+    Omit<IBuild, "stockDensity" | "foreEndDensity" | "wristEnd">
+  >;
+
+  /** One kind's gun as a part, with only the models that this kind reads. */
+  export interface IKindPartParams<K extends Kind>
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass" | "travel" | "ball">, PartMeasure>>> {
+    /**
+     * The read gun that gives the sizes its author leaves out; that of {@link REFERENCE} when
+     * absent. What its own record leaves out is that of the reference.
+     */
+    readonly model?: IKindModels[K];
+
+    /**
+     * Its mass, kilograms. Absent, an unchanged model has its own mass and any other gun weighs
+     * by its matter.
+     */
+    readonly kg?: number;
+
+    /** Measures of the build that differ from {@link BUILD}. */
+    readonly build?: Readonly<Partial<IPartBuild>>;
+
+    /** Sizes of the mechanisms that differ from {@link LOCK}. */
+    readonly lock?: { readonly [M in keyof ILock]?: Partial<ILock[M]> };
+  }
+
+  /** How far a stock or a pump slides, metres. */
+  export interface IPartTravel {
+    readonly travel?: PartMeasure;
+  }
+
+  /** The ball's diameter, metres, which gives the bore where the build states no calibre. */
+  export interface IPartBall {
+    readonly ball?: PartMeasure;
+  }
+
+  /** The kind, its read gun and what differs from it; a carbine when absent. */
+  export type IPartParams =
+    | ({ readonly kind?: "carbine" } & IKindPartParams<"carbine"> & IPartTravel)
+    | ({ readonly kind: "shotgun" } & IKindPartParams<"shotgun"> & IPartTravel)
+    | ({ readonly kind: "musket" } & IKindPartParams<"musket"> & IPartBall)
+    | ({ readonly kind: "rifle" } & IKindPartParams<"rifle">)
+    | ({ readonly kind: "leverAction" } & IKindPartParams<"leverAction">);
+
+  /**
+   * Declare a long gun along `+Z` from its butt plate, its barrel's line through the origin.
+   *
+   * It carries every place of {@link Affordance} that its kind has, and its moves have the names
+   * that they have there. The channel `stockRelease` lets a carbine's stock slide. A pump and a
+   * lever draw the breech block, and a cocked hammer or cock waits for the trigger. A musket is
+   * aimed over the stud that its bayonet's slot takes, and its port `bayonet` holds the bayonet
+   * at the muzzle.
+   *
+   * @param params What differs from the read gun.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareLongGunPart(params, REFERENCE);
+  }
 }

@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryPhotoSubject } from "@automovie/interface";
+import type { IAutoMovieRecoveryPhotoSubject } from "../contracts";
 
 /** Known lengths by name. A bare number is the subject's preferred scale measure. */
 export function readPhotoKnown<Field extends string>(

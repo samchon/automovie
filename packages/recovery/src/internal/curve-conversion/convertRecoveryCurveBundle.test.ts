@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  AutoMovieRecoveryCurveData,
   IAutoMovieCubicBezierCurve64,
   IAutoMoviePolylineFit,
-  IAutoMovieRecoveryCurveBundle,
 } from "@automovie/interface";
+import type {
+  AutoMovieRecoveryCurveData,
+  IAutoMovieRecoveryCurveBundle,
+} from "../contracts";
 
 import { convertRecoveryCurveBundle } from "./convertRecoveryCurveBundle";
 

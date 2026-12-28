@@ -5,6 +5,7 @@ import { LEVEL } from "../../../internal/statement/LEVEL";
 import { OPEN } from "../../../internal/statement/OPEN";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { bounded } from "../../../internal/statement/bounded";
+import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
@@ -16,9 +17,11 @@ import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovie
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { beat } from "../../../internal/whole-body/beat";
 import { SIDES } from "../../../internal/whole-body/SIDES";
+import { foothold } from "../../../internal/whole-body/foothold";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { GROUND_TOP } from "./GROUND_TOP";
+import { footing } from "./footing";
 import { limbs } from "./limbs";
 import type { sized } from "../../../internal/whole-body/sized";
 import { secondsOf } from "./secondsOf";
@@ -67,8 +70,17 @@ export namespace tumbleWay {
     /** Where it ends, in legs, and where the body looks, in degrees to the left. */
     readonly ends: Pick<IStart, "x" | "z"> & { readonly turn: number };
 
-    /** A foot at the end, until a beat or to the end of the staging. */
-    readonly stands: (side: AutoMovieBodySide, to: string | null) => IContact;
+    /** A foot at the end, until its heel comes up and it leaves, or to the end of the staging. */
+    readonly stands: (side: AutoMovieBodySide, until: Pick<ILanding, "rises" | "to">) => readonly IContact[];
+  }
+
+  /** When a foot that lands is down: from a beat on its toes, and from another one on its heel too. */
+  export interface ILanding extends ISpan {
+    /** The beat at which the heel is down. */
+    readonly down: string;
+
+    /** The beat at which the heel comes up again. `null`, it stays. */
+    readonly rises: string | null;
   }
 
   /** One skill after the other, and a quiet stand of `rests` seconds, which ends in the beat `stood`. */
@@ -80,8 +92,12 @@ export namespace tumbleWay {
       id: "tumbles", location: here(), from: STAGE_START,
       beats: [begin, ...beats, ...others.flatMap((skill) => skill.beats), beat("stood", rests, { root: standsOver(ends, 1, ends.turn) })],
       contacts: [
-        ...SIDES.map((side): IContact => ({ a: GROUND_TOP, b: onPart("a", `${side}Sole`), hold: { x: KEPT, y: ZERO, z: KEPT, turnX: bounded(40), turnY: bounded(20), turnZ: bounded(20) }, from: "begin", to: first.leaves[side], sets: null })),
-        ...skills.flatMap(({ contacts, stands }, index) => [...contacts, ...SIDES.map((side) => stands(side, skills[index + 1]?.leaves[side] ?? null))]),
+        // The heels come up as the skill begins, and each foot leaves from its toes.
+        ...SIDES.flatMap((side) => [footing(`${side}Heel`, {}, { from: "begin", to: begin.name, sets: null }), footing(`${side}ToePads`, {}, { from: "begin", to: first.leaves[side], sets: null })]),
+        ...skills.flatMap(({ contacts, stands }, index) => {
+          const next: ISkill | undefined = skills[index + 1];
+          return [...contacts, ...SIDES.flatMap((side) => stands(side, next === undefined ? { rises: null, to: null } : { rises: next.beats[0].name, to: next.leaves[side] }))];
+        }),
       ],
       balanced: [{ bodies: ["a"], from: "begin", to: begin.name }, { bodies: ["a"], from: "stood", to: null }],
     });
@@ -107,11 +123,11 @@ export namespace tumbleWay {
         over("firstHandUp", 0.18, 1.23, 1.02, 225, "inverted"), over("firstFootDown", 0.24, 1.48, 0.86, 285, "firstHandUp", [foot(lead, beside(2.1), limbs.leg(1.29))]), over("feetDown", 0.26, 1.74, 0.95, 345, "firstFootDown"),
       ],
       contacts: [
-        sole(lead, beside(0.52), 0, { from: `kick${tag}`, to: `handsDown${tag}`, sets: null }), palm(lead, beside(0.88), { from: `handsDown${tag}`, to: `firstHandUp${tag}`, sets: `steps${tag}` }),
+        part("ToePads", lead, beside(0.52), 0, { from: `kick${tag}`, to: `handsDown${tag}`, sets: null }), palm(lead, beside(0.88), { from: `handsDown${tag}`, to: `firstHandUp${tag}`, sets: `steps${tag}` }),
         palm(other, beside(1.29), { from: `inverted${tag}`, to: `firstFootDown${tag}`, sets: `kick${tag}` }),
       ],
       leaves: { left: lead === "left" ? `ready${tag}` : `kick${tag}`, right: lead === "right" ? `ready${tag}` : `kick${tag}` }, ends: { ...gone(ASIDE), turn: 0 },
-      stands: (side, to) => (side === lead ? sole(side, beside(ASIDE + 0.11), 0, { from: `feetDown${tag}`, to, sets: null }) : sole(side, beside(ASIDE - 0.11), 0, { from: `firstFootDown${tag}`, to, sets: null })),
+      stands: (side, until) => lands(side, beside(side === lead ? ASIDE + 0.11 : ASIDE - 0.11), 0, { from: side === lead ? `feetDown${tag}` : `firstFootDown${tag}`, down: `feetDown${tag}`, sets: null, ...until }),
     };
   }
 
@@ -139,12 +155,12 @@ export namespace tumbleWay {
         beat(`absorbed${tag}`, 0.25, { root: standsOver(gone(AHEAD + (turned ? 0.09 : -0.09)), 0.84, twist(180)), sets: `feetDown${tag}` }),
       ],
       contacts: [
-        sole(lead, ahead(0.56, 0.11 * outOf(lead)), 0, { from: `kick${tag}`, to: `handsDown${tag}`, sets: null }),
+        part("ToePads", lead, ahead(0.56, 0.11 * outOf(lead)), 0, { from: `kick${tag}`, to: `handsDown${tag}`, sets: null }),
         ...(turned ? [palm(lead, ahead(1.08, 0.055 * outOf(lead)), bears, twist(60)), palm(other, ahead(1.33, 0.055 * outOf(lead)), bears, twist(100))] : SIDES.map((side) => palm(side, ahead(1.2, 0.22 * outOf(side)), bears, 0))),
       ],
       leaves: { left: lead === "left" ? `ready${tag}` : `kick${tag}`, right: lead === "right" ? `ready${tag}` : `kick${tag}` }, ends: { ...gone(AHEAD), turn: twist(180) },
       // Who lands turned has the left foot where the right one would be.
-      stands: (side, to) => sole(side, ahead(AHEAD, (turned ? -0.11 : 0.11) * outOf(side)), twist(180), { from: `feetDown${tag}`, to, sets: `release${tag}` }),
+      stands: (side, until) => lands(side, ahead(AHEAD, (turned ? -0.11 : 0.11) * outOf(side)), twist(180), { from: `feetDown${tag}`, down: `absorbed${tag}`, sets: `release${tag}`, ...until }),
     };
   }
 
@@ -198,14 +214,28 @@ export namespace tumbleWay {
     return { a: shifted(on, { x, z }, turnedBy("y", turn ?? 0)), b: onPart("a", `${side}Palm`), hold: { ...PLACED, turnX: bounded(25), turnY: turn === undefined ? OPEN : bounded(35), turnZ: bounded(25) }, ...span };
   }
 
-  /** A sole on the ground, or on another level site, with the toes some degrees to the left of ahead. */
+  /** A whole sole flat on the ground, or on another level site, with the toes some degrees to the left of ahead. */
   export function sole(side: AutoMovieBodySide, { x, z }: IPlace, turn: number, span: ISpan, on: IAutoMovieFrameReference = GROUND_TOP): IContact {
-    return { a: shifted(on, { x, z }, turnedBy("y", turn)), b: onPart("a", `${side}Sole`), hold: { ...PLACED, turnX: bounded(30), turnY: bounded(35), turnZ: bounded(15) }, ...span };
+    return { a: shifted(on, { x, z }, turnedBy("y", turn)), b: onPart("a", `${side}Sole`), hold: { ...foothold.HOLDS.Sole, turnY: TOES }, ...span };
   }
 
+  /** The heel or the toes alone, where they are under a foot whose sole would lie flat at a place. The person stands flat at the begin. */
+  export function part(name: "Heel" | "ToePads", side: AutoMovieBodySide, { x, z }: IPlace, turn: number, span: ISpan, on: IAutoMovieFrameReference = GROUND_TOP): IContact {
+    const under = (end: foothold.End): IAutoMovieFrameReference => facing(held(onPart("a", `${side}${end}`), STAGE_START));
+    return {
+      a: { type: "carried", frame: under(name), from: under("Sole"), to: shifted(on, { x, z }, turnedBy("y", turn)) }, b: onPart("a", `${side}${name}`),
+      hold: { ...foothold.HOLDS[name], turnY: TOES }, ...span,
+    };
+  }
+
+  /** A foot that comes down on its toes and then on its heel, and leaves the other way round. */
+  export function lands(side: AutoMovieBodySide, place: IPlace, turn: number, { down, rises, ...span }: ILanding, on?: IAutoMovieFrameReference): readonly IContact[] {
+    return [part("ToePads", side, place, turn, span, on), part("Heel", side, place, turn, { from: down, to: rises, sets: null }, on)];
+  }
 }
 
-const KEPT = { type: "kept", at: STAGE_START } as const;
+/** Degrees by which the toes may point beside the stated way. */
+const TOES = bounded(35);
 const STOOD: IAutoMovieFrameReference = held(onPart("a"), STAGE_START);
 const PLACED: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO };
 

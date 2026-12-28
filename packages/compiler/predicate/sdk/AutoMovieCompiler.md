@@ -197,3 +197,43 @@ It builds only when the identity changed, digests only what was built, copies th
 `src/internal/bundle/refresh.ts` refuses both thrown build errors and empty 0-byte builds with a `storage` finding at `$.bundle` (`segments: ["bundle"]`), documented on `AutoMovieCompiler.refresh`. `src/AutoMovieCompilerFacade.test.ts` (10/10 PASS locally) and `src/internal/bundle/refresh.test.ts` (1/1 PASS locally) verify all reuse cases (initial isolated copy, unchanged identity skip, changed identity with equal bytes returning `bytes: null`, changed bytes reload), thrown build error finding kind/path, and empty-bundle refusal through `AutoMovieCompiler.refresh`.
 
 - satisfied: true
+
+# src/AutoMovieCompiler.ts#AutoMovieCompiler.statelessFilm
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+`statelessFilm` delegates directly to `AutoMovieFilmOperations.stateless()` (`src/internal/session/statelessFilm.ts`). It reads no declarations, opens no session, and names no subject.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#isolation-demand-and-boundaries
+
+The call constructs no compiler database, registers no queries, and retains no module-level cache. Domain clock, camera/inspection, lighting, buildup, attention, transport, retained-production `sound`/`schedule`/`events`, loudness and delivery planning belong to `@automovie/film`.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#honest-findings-and-public-verification
+
+`src/AutoMovieCompilerFacade.test.ts` verifies that `AutoMovieCompiler.statelessFilm()` exposes the complete stateless film surface (`clock`, `crop`, `pinhole`, `keypoints`, `occlusion`, `boundary`, `lighting`, `buildup`, `attention`, `playback`, `audioStarts`, `sound`, `schedule`, `events`, loudness and delivery planners) and matches the corresponding `compiler.film` members without opening a session.
+
+- satisfied: true
+
+# src/AutoMovieCompiler.ts#AutoMovieCompiler.statelessMotion
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+`statelessMotion` delegates directly to `installMotion()()` (`src/internal/session/statelessMotion.ts`, `src/internal/placed-continuity/installMotion.ts`), which reads no declarations and binds only kinematics motion readers, physics inspection and placed-continuity measurement.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#isolation-demand-and-boundaries
+
+The call constructs no compiler database, registers no queries, and returns one frozen `IAutoMovieCompilerMotion` family with no module-level cache. Domain motion and physics calculations belong to `@automovie/kinematics` and `@automovie/physics`.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#honest-findings-and-public-verification
+
+`src/AutoMovieCompilerFacade.test.ts` verifies that `AutoMovieCompiler.statelessMotion()` returns a frozen motion family exposing `audit.inspection.continuity` and matches `compiler.motion` results without opening a session.
+
+- satisfied: true

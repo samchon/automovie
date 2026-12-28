@@ -30,6 +30,7 @@ import { goesAlong } from "./goesAlong";
 import { goesHome } from "./goesHome";
 import { pair } from "../../../internal/expression/pair";
 import { limbs } from "./limbs";
+import { partModel } from "./partModel";
 import { pivotsTo } from "./pivotsTo";
 import { playRows } from "./playRows";
 import { pulsed } from "./pulsed";
@@ -180,7 +181,7 @@ function listens(): IStagedCase {
 }
 
 function partition(place: IAutoMovieVector3, facing: number = 0): IPlacedModel {
-  return placeModel({ declaration: AutoMovieArchetypeWall.create({ location: here(), id: "wall", kind: "full", height: 2.4, length: PARTITION, thickness: 0.12, mass: 160 }), at: place, facing, fixed: true });
+  return placeModel({ declaration: partModel("wall", AutoMovieArchetypeWall.part({ kind: "full", height: 2.4, length: PARTITION, thickness: 0.12, mass: 160 })), at: place, facing, fixed: true });
 }
 
 /** Metres of a partition along its face. */

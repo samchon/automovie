@@ -21,6 +21,7 @@ import { readMended } from "./readMended";
 import { readStatement } from "./readStatement";
 import { readWinding } from "./readWinding";
 import { recallDecisions } from "./recallDecisions";
+import { recallParts } from "./recallParts";
 
 /** Read one more statement with the names and the moments of a staging that was read. */
 export function resolveStatement(
@@ -59,6 +60,8 @@ function readAgainst(
   recall(staging, moments.length);
   moments.push(...staging.moments.slice(moments.length));
   reading.durations.push(...staging.durations);
+  recallParts(reading, staging);
+  reading.resolved = staging.statements;
   if (
     statement.type === "group" ||
     statement.type === "cycle" ||
@@ -72,6 +75,17 @@ function readAgainst(
       expected: "A single statement that lasts or happens at a known moment",
       reason: `A ${statement.type} makes moments that the staging does not have.`,
       fix: "State what it holds one by one.",
+    });
+    return { report, value: undefined as never };
+  }
+  if (statement.type === "relation" && statement.except !== undefined) {
+    Reading.addFinding(report, {
+      kind: "unsupported",
+      segments: [...segments, "except"],
+      expected: "A relation that holds in one time",
+      reason: "Each time that exclusions leave to a relation is a statement of its own, and one statement is asked here.",
+      fix: "Leave out the exclusions and state the one time that is asked.",
+      remedy: { at: [...segments, "except"] },
     });
     return { report, value: undefined as never };
   }

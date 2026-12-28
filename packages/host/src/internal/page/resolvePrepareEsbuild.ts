@@ -10,9 +10,9 @@ import { loadProductionEsbuild } from "./loadProductionEsbuild";
  * Resolve `esbuild` and the matching package build root for `entryFile`
  * without ever walking above `resolvedRoot`.
  *
- * When a subject inside a monorepo package (such as `packages/human`) is
- * served from the monorepo root, the owning package declares `vite` or
- * `esbuild` while the monorepo root may declare neither. Checking package
+ * When a subject inside a workspace member is served from the workspace root,
+ * the owning package declares `vite` or `esbuild` while the workspace root
+ * may declare neither. Checking package
  * directories from `path.dirname(entryFile)` up to `resolvedRoot` resolves
  * the owning package's `esbuild` and sets it as `absWorkingDir` while keeping
  * resolution strictly confined to `resolvedRoot`.

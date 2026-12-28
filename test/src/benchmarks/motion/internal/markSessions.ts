@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 
+import { callersOf } from "./callersOf.ts";
 import { SESSION_CHANNEL } from "./SESSION_CHANNEL.ts";
 
 /** Observe values at their existing calls. Both versions must expose each marked site exactly once. */
@@ -54,9 +55,10 @@ export function markSessions() {
     if (file === clearance + "sweptApart.ts" ||
         (file.startsWith(clearance) && contents.includes('from "./sweptApart"')))
       expected.set(clearance + "sweptApart.ts", 4);
-    if (file === compiler + "shareLists.ts" ||
-        (file.startsWith(compiler) && contents.includes('from "./shareLists"')))
-      expected.set(compiler + "shareLists.ts", 9);
+    if ((file === compiler + "shareLists.ts" ||
+        (file.startsWith(compiler) && contents.includes('from "./shareLists"'))) &&
+        !expected.has(compiler + "shareLists.ts"))
+      expected.set(compiler + "shareLists.ts", 8);
     if (file.startsWith(geometry) && contents.includes('/encloseCubicLevel"'))
       expected.set(geometry + "exact-polynomials/encloseCubicLevel.ts", 2);
     if (file === movement + "motion-measuring/readCubicEvidence.ts" ||
@@ -150,7 +152,11 @@ export function markSessions() {
           count("store.writeAttempts") + ";\nstore.shared[SHARED_STORE].write(");
         break;
       case compiler + "shareLists.ts": {
-        for (const args of ["item, 0", "next, key", "parent, key", "before, i", "after, i"]) {
+        const descriptors = source.includes("Object.getOwnPropertyDescriptor(before, i)")
+          ? ["item, 0", "next, key", "parent, key", "before, i", "after, i"]
+          : ["item, 0", "next, key", "parent, key", "after, i"];
+        expected.set(file, descriptors.length + 4);
+        for (const args of descriptors) {
           const call = "Object.getOwnPropertyDescriptor(" + args + ")";
           replace(call, "(" + count("ownership.descriptors") + ", " + call + ")");
         }
@@ -182,7 +188,8 @@ export function markSessions() {
       case compiler + "measureValue.ts":
         if (source.includes("options?.lists?.get(item)")) {
           expected.set(file, 6);
-          expected.set(compiler + "shareLists.ts", 9);
+          if (!expected.has(compiler + "shareLists.ts"))
+            expected.set(compiler + "shareLists.ts", 8);
           if (source.includes("function copyPrefix(") || source.includes("Reflect.ownKeys(item)")) {
             expected.set(file, 9);
             tally("const result = new Array<unknown>(item.length);", "ownership.prefixSlots", "end");
@@ -206,7 +213,10 @@ export function markSessions() {
         replace("owners.set(buffer, buffer.byteLength);",
           "if (!whole) { " + count("ownership.binaryCopies") + "; " +
           count("ownership.binaryBytes", "buffer.byteLength") + "; }\nowners.set(buffer, buffer.byteLength);");
-        tally("const next: unknown = visit(part);\n      if (own !== undefined) {", "ownership.listVisits");
+        // A number in a list may be charged without a visit. Both forms count each slot once.
+        tally(source.includes('const next: unknown =\n        typeof part === "number"')
+          ? 'const next: unknown =\n        typeof part === "number" ? count(part) : visit(part);\n      if (own !== undefined) {'
+          : "const next: unknown = visit(part);\n      if (own !== undefined) {", "ownership.listVisits");
         break;
       case compiler + "lendAnswer.ts":
         replace("lent.set(item, copy);",
@@ -330,7 +340,16 @@ export function markSessions() {
         break;
       case geometry + "exact-polynomials/encloseCubicLevel.ts":
         tally("const first: number = coefficients[offset + order]!;", "roots.level");
-        tally("const initial: IMotionKeyFraction = subtractMotionKeyFractions(", "roots.exact");
+        // Beside every exact isolation stands whether its question is the first of its kind in the run.
+        // A question asked again counts under its callers, which own the lost answer.
+        replace("const initial: IMotionKeyFraction = subtractMotionKeyFractions(",
+          count("roots.exact") + ";\nconst asked = JSON.stringify([" +
+          "[0, 1, 2, 3].map(power => coefficients[offset + power]), " +
+          "seconds, level, order, measureOrder, bound && Array.from(bound)]);\n" +
+          "if (!askedRoots.has(asked)) { askedRoots.add(asked); " + count("roots.first") + "; }\n" +
+          'else ownerProbe.publish({ name: "roots.again " + callersOf(new Error("asked again").stack), amount: 1, mode: "add" });\n' +
+          "const initial: IMotionKeyFraction = subtractMotionKeyFractions(");
+        source += "\nconst askedRoots = new Set<string>();\n" + callersOf.toString() + "\n";
         break;
       case geometry + "cubic-piece/cubicRange.ts":
         tally("const c1: number = coefficients[offset + 1]!;", "ranges.all");

@@ -21,18 +21,19 @@ test.each([19, 21])("the bracket about %i retains the accepted endpoint without 
   const mound = { ...BASE, direction, height };
   const full = CAGE.map((radius, turn) => raiseHumanBust(radius, mound, turn, 0));
   const girth = tapeHumanSkin(full);
-  // The direction search reads the median once per trial on this round cage.
-  let medians = 0;
-  const ribs: IHumanLimbSkin = {
-    ...RIBS,
-    radius: (place, turn) => {
-      if (turn === 90) ++medians;
-      return RIBS.radius(place, turn);
-    },
+  // Each section over both breasts is drawn from the cage once.
+  let sections = 0;
+  const cage: Float64Array = CAGE.slice();
+  cage.map = (...read) => {
+    ++sections;
+    return CAGE.map(...read);
   };
-  const filled = fillHumanBust(ribs, CAGE, BASE, { width, girth }, from);
-  assert.deepEqual(filled, { mound, full, ahead, slant });
-  assert.equal(medians, 2);
+  const filled = fillHumanBust(RIBS, cage, BASE, { width, girth }, from);
+  // The second direction is looked for beside the first one, so it is the same to the search's own length and not to the last digit.
+  assert.equal(filled.mound.height, mound.height);
+  assert.ok(Math.abs(filled.mound.direction - direction) < 1e-6 && Math.abs(filled.ahead - ahead) < 1e-6 && Math.abs(filled.slant - slant) < 1e-6);
+  assert.ok(filled.full.every((radius, turn) => Math.abs(radius - full[turn]!) < 1e-6));
+  assert.equal(sections, 2);
 });
 
 test.each([800, tapeHumanSkin(CAGE)])("an unfilled tape of %s returns the bare cage and its own direction", (girth) => {
@@ -62,7 +63,12 @@ test("the Illinois limit reports its last trial and a completed fit returns the 
   const accepted = AutoMovieGeometryIllinois.root(over, 0, end, 1e-6, 40);
   assert.ok(accepted !== null && accepted !== short.value.at);
   const filled = fillHumanBust(RIBS, CAGE, BASE, { width, girth }, 0);
-  assert.deepEqual(filled, draw(accepted));
+  // The section is that of its own breasts to the last digit. Both searches start elsewhere, so they agree to the length of a search.
+  assert.deepEqual(filled.full, CAGE.map((radius, degree) => raiseHumanBust(radius, filled.mound, degree, 0)));
+  const drawn = draw(accepted);
+  assert.ok(Math.abs(filled.mound.height - accepted) < 1e-6 && Math.abs(filled.mound.direction - drawn.mound.direction) < 1e-6);
+  assert.ok(Math.abs(filled.ahead - drawn.ahead) < 1e-6 && Math.abs(filled.slant - drawn.slant) < 1e-6);
+  assert.ok(Math.abs(accepted - Number(short.value.at)) > 1e-3);
 });
 
 test.each([850, 900, 950])("breasts fill a tape of %s", (girth): void => {

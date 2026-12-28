@@ -4,7 +4,7 @@ import type {
   IAutoMovieRecoveryFeatureChartCuts,
   IAutoMovieRecoveryFeatureChartPreparation,
   IAutoMovieRecoveryMultiBoundaryChart,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
 import { readRecoveryRefusal } from "../operation-results/readRecoveryRefusal";

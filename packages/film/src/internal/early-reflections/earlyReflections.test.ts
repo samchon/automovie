@@ -9,7 +9,10 @@ import { describe, test } from "vitest";
 
 import { AutoMovieFilmSoundRoom } from "../../sound/AutoMovieFilmSoundRoom";
 import { renderProductionSound } from "../sound-rendering/renderProductionSound";
+import { STEREO_STAGE } from "../spatial-sound/STEREO_STAGE";
+import { ECHO_OMISSION_PEAK_BOUND } from "./ECHO_OMISSION_PEAK_BOUND";
 import type { IRoomEchoes } from "./IRoomEchoes";
+import { mixEventEchoes } from "./mixEventEchoes";
 import { prepareRoomEchoes } from "./prepareRoomEchoes";
 
 const RATE: number = 48_000;
@@ -203,4 +206,70 @@ test("the faces of a building's room take their openings by what fills them", ()
   assert.ok(nclose(door!.absorption!.bands[1]!.absorption, 0.65, 1e-12));
   assert.ok(passage!.absorption!.bands.every(({ absorption }): boolean => absorption === 1));
   assert.equal(gate!.absorption, null);
+});
+
+test("omits echo paths only while their summed certified peak stays below half a 16-bit step", (): void => {
+  const signal = new Float64Array(64);
+  signal[0] = 1;
+  const event: IAutoMovieProductionSoundEvent = {
+    id: "loud", shot: "shot", event: "loud", kind: "contact", frame: 0, timeSeconds: 0,
+    emitter: p(0, 0, 1), listener: p(0, 0, 0), distanceMeters: 1,
+    memberCount: 1, spreadRadiusMeters: 0, densityGain: 1,
+    pan: 0, direction: p(0, 0, 1), attenuation: 1, seed: 1,
+  };
+  const loudPath: IRoomEchoes.IPath = {
+    image: p(0, 0, 2),
+    losses: [{ decibels: (): number => -6 }],
+  };
+  // 50 quiet paths each at ~2e-7 linear gain (sum ~1e-5 < 1/65536 = 1.5259e-5).
+  const quietPaths: IRoomEchoes.IPath[] = Array.from({ length: 50 }, (_, i): IRoomEchoes.IPath => ({
+    image: p(0, 0, 2 + (i + 1) * 0.01),
+    losses: [{ decibels: (): number => -128 }],
+  }));
+  const echoes: IRoomEchoes = {
+    paths: [loudPath, ...quietPaths],
+    order: 2,
+    speedOfSoundMetersPerSecond: SPEED_OF_SOUND,
+  };
+  const law = { kind: "inverse-distance-v1", referenceMeters: 1 } as const;
+  let placeCalls: number = 0;
+  const countedStage = {
+    ...STEREO_STAGE,
+    place(direction: IAutoMovieVector3, gains: Float64Array): void {
+      ++placeCalls;
+      STEREO_STAGE.place(direction, gains);
+    },
+  };
+  const out = new Float32Array(2048 * 2);
+  const report = mixEventEchoes(out, RATE, event, echoes, law, (): number => 0, countedStage, signal);
+  assert.equal(report.omittedPaths, 50);
+  assert.ok(report.omittedPeakBound < ECHO_OMISSION_PEAK_BOUND);
+  assert.equal(placeCalls, 1);
+
+  // Kept path alone produces exact bit-for-bit output of the omitted run.
+  const keptOnly = new Float32Array(2048 * 2);
+  mixEventEchoes(keptOnly, RATE, event, { ...echoes, paths: [loudPath] }, law, (): number => 0, STEREO_STAGE, signal);
+  for (let i: number = 0; i < out.length; ++i) assert.ok(Object.is(out[i], keptOnly[i]), `kept[${i}]`);
+
+  // Positive control: adding a louder path that pushes the sum above half a 16-bit step mixes it.
+  const audibleExtra: IRoomEchoes.IPath = {
+    image: p(0, 0, 2.5),
+    losses: [{ decibels: (): number => -80 }],
+  };
+  let controlCalls: number = 0;
+  const controlStage = {
+    ...STEREO_STAGE,
+    place(direction: IAutoMovieVector3, gains: Float64Array): void {
+      ++controlCalls;
+      STEREO_STAGE.place(direction, gains);
+    },
+  };
+  const controlOut = new Float32Array(2048 * 2);
+  const controlReport = mixEventEchoes(
+    controlOut, RATE, event, { ...echoes, paths: [loudPath, ...quietPaths, audibleExtra] },
+    law, (): number => 0, controlStage, signal,
+  );
+  assert.equal(controlCalls, 2);
+  assert.equal(controlReport.omittedPaths, 50);
+  assert.ok(controlOut.some((v, i): boolean => v !== out[i]));
 });

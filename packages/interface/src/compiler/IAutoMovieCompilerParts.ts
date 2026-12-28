@@ -6,10 +6,13 @@ import type { IAutoMoviePartPerformance } from "../part-model/IAutoMoviePartPerf
 import type { IAutoMoviePartPlay } from "../part-model/IAutoMoviePartPlay";
 import type { IAutoMoviePartPoseRequest } from "../part-model/IAutoMoviePartPoseRequest";
 import type { IAutoMoviePartReader } from "../part-model/IAutoMoviePartReader";
+import type { IAutoMoviePartScene } from "../part-model/IAutoMoviePartScene";
+import type { IAutoMoviePartSpace } from "../part-model/IAutoMoviePartSpace";
 
 /**
  * Compiler service managing registered part-model declarations, pose readers,
- * fixed-root staging playback and appearance projections within one session.
+ * fixed-root and scene playback, opening passages and appearance projections
+ * within one session.
  */
 export interface IAutoMovieCompilerParts {
   /**
@@ -50,6 +53,33 @@ export interface IAutoMovieCompilerParts {
   stage(
     input: IAutoMoviePartPerformance,
   ): IAutoMovieResult<IAutoMoviePartPlay, IAutoMovieError, null>;
+
+  /**
+   * Compile and prepare a scene playback handle over a composed space, fixed or moving
+   * bodies, space couplings, timed port attachments and staging groups.
+   *
+   * Returns `null` on failure without leaking live handles.
+   */
+  scene(
+    input: IAutoMoviePartScene,
+  ): IAutoMovieResult<IAutoMoviePartPlay, IAutoMovieError, null>;
+
+  /**
+   * Compute remaining passable polygons in wall-plane metres (`+X` across, `+Y` up)
+   * for one scoped opening path at the given control state.
+   *
+   * Outer contours are counterclockwise and holes are clockwise. A valid blocked
+   * opening returns an empty list; a missing opening or invalid state fails with `null`.
+   */
+  passage(
+    space: IAutoMoviePartSpace,
+    path: readonly string[],
+    state: Readonly<Record<string, number>>,
+  ): IAutoMovieResult<
+    readonly (readonly [number, number])[][],
+    IAutoMovieError,
+    null
+  >;
 
   /**
    * Produce the resolved display model for the named `"part-model"` honoring declared

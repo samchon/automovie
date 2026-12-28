@@ -33,6 +33,7 @@ import { limbs } from "./limbs";
 import { onHip } from "./onHip";
 import { outAt } from "./outAt";
 import { pair } from "../../../internal/expression/pair";
+import { partModel } from "./partModel";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
@@ -170,7 +171,7 @@ function beforeStand(): IStagedCase {
 }
 
 function phone(): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypePhone.create({ location: here(), id: "phone", model: "iphone16" }));
+  return inHand.loose(partModel("phone", AutoMovieArchetypePhone.part({ model: "iphone16" })));
 }
 
 /** The front of the phone looks at the face from a place, upright. */
@@ -200,7 +201,7 @@ function onStick(): IStagedCase {
   const screen = onPart("phone", "face");
   return companyCase("showcase-selfie-stick", {
     seconds: 4.1,
-    things: () => [inHand.loose(AutoMovieArchetypeSelfieStick.create({ location: here(), id: "stick", ...AutoMovieArchetypeSelfieStick.REFERENCE })), phone()],
+    things: () => [inHand.loose(partModel("stick", AutoMovieArchetypeSelfieStick.part())), phone()],
     does: () => [
       ...inHand.grips("left", "stick", "grip", 0.014, { turn: 180 }), jointKept("stick", "extension", 0.5), jointKept("stick", "clampPitch", 90),
       inHand.holds("phone", { a: onPart("phone"), b: shifted(onPart("stick", "phoneMount"), undefined, turnedBy("y", -90)) }),

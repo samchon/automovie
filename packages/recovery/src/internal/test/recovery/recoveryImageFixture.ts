@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryImageInput } from "@automovie/interface";
+import type { IAutoMovieRecoveryImageInput } from "../../contracts";
 
 /**
  * Rasterize analytic opaque sections independently of recovery and atlas code.

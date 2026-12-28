@@ -203,6 +203,53 @@ describe("trackSurfacePoints", (): void => {
     assert.deepEqual(pair(), ["occluded", "visible"]);
   });
 
+  test("reads the scene once for all points, also behind surfaces that the page cannot read", (): void => {
+    const wall: THREE.Mesh = mesh("wall", new THREE.PlaneGeometry(4, 4), -4);
+    const scene: THREE.Scene = new THREE.Scene().add(wall);
+    const camera: THREE.PerspectiveCamera = lens();
+    const points: IAutoMovieDrawnSurfacePoint[] = Array.from({ length: 10 }, (_, i: number) =>
+      seed(scene, camera, 0.32 + 0.04 * i, 0.5).surface,
+    );
+    let walks: number = 0;
+    scene.traverseVisible = (callback): void => {
+      ++walks;
+      THREE.Object3D.prototype.traverseVisible.call(scene, callback);
+    };
+    function ask(asked: readonly IAutoMovieDrawnSurfacePoint[]): string[] {
+      return trackSurfacePoints(scene, camera, WIDTH, HEIGHT, asked).map(({ state }) => state);
+    }
+    /** The states, and how often the scene was walked more than for one point. */
+    function compare(): string[] {
+      walks = 0;
+      const alone: string[] = points.map((point) => ask([point])[0]!);
+      const each: number = walks / points.length;
+      walks = 0;
+      assert.deepEqual(ask(points), alone);
+      assert.equal(walks, each);
+      return alone;
+    }
+    assert.deepEqual(compare(), points.map(() => "visible"));
+    // At half the way it covers the picture from 0.45 to 0.65, and nothing beside.
+    const card: THREE.Mesh = mesh(
+      "card",
+      new THREE.PlaneGeometry(0.2 * 2 * (WIDTH / FOCAL), 0.2),
+      -2,
+      new THREE.MeshStandardMaterial({
+        displacementMap: new THREE.DataTexture(new Uint8Array(4), 1, 1),
+        displacementScale: 0.001,
+      }),
+    );
+    card.position.x = 0.05 * 2 * (WIDTH / FOCAL);
+    scene.add(card);
+    assert.deepEqual(
+      compare(),
+      points.map((_, i: number) => (i >= 4 && i <= 8 ? "unresolved" : "visible")),
+    );
+    // No box holds what a shader of its own draws, so it may stand before every point.
+    card.material = new THREE.ShaderMaterial();
+    assert.deepEqual(compare(), points.map(() => "unresolved"));
+  });
+
   test("follows one copy of an instanced batch by its own address", (): void => {
     const runtime: IAutoMovieRenderPopulationObject =
       AutoMovieRenderPopulation.buildPopulation(createFormationShadowInputs(1, false));

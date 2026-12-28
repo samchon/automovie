@@ -3,7 +3,13 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
+
+import {
+  type IDeclareHatchPartParams,
+  declareHatchPart,
+} from "../../../internal/architecture-parts/declareHatchPart";
 
 import { HATCH_BANDS } from "../../../internal/building-openings/HATCH_BANDS";
 import { HATCH_DATA_HATCH } from "../../../internal/building-openings/HATCH_DATA_HATCH";
@@ -108,4 +114,18 @@ export namespace AutoMovieArchetypeHatch {
 
   /** Reference mass in kilograms. */
   export const REFERENCE = { mass: 66.5 } as const;
+
+  /** Parameters for declaring a steel roof hatch as a reusable part. */
+  export type IPartParams = IDeclareHatchPartParams;
+
+  /**
+   * Declare a steel roof hatch as a composable part with hinged cover, underside
+   * `push` site and fixed `mouth`. Pass `detail: "high"` on
+   * `AutoMovieArchetypePart.use(...)` for a framed cover and broken curb edges.
+   */
+  export function part(
+    params: IPartParams = {},
+  ): IAutoMoviePartAssembly {
+    return declareHatchPart(params);
+  }
 }

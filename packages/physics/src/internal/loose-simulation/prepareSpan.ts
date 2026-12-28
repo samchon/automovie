@@ -117,17 +117,26 @@ export function prepareSpan(
     })),
   };
   const system: ILooseSystem = prepareSystem(joined, strung, []);
-  let activeCouplings: readonly ILooseCoupling[] = [];
-  let activeSystem: ILooseSystem = system;
+  const arranged: {
+    readonly couplings: readonly ILooseCoupling[];
+    readonly system: ILooseSystem;
+  }[] = [];
   function arrange(couplings: readonly ILooseCoupling[]): ILooseSystem {
     if (couplings.length === 0) return system;
-    if (sameCouplings(activeCouplings, couplings)) return activeSystem;
-    activeCouplings = couplings.map(({ points, rigids }) => ({
-      points: points.slice(),
-      rigids: rigids.slice(),
-    }));
-    activeSystem = prepareSystem(joined, strung, couplings);
-    return activeSystem;
+    for (let i: number = arranged.length - 1; i >= 0; --i) {
+      if (sameCouplings(arranged[i]!.couplings, couplings))
+        return arranged[i]!.system;
+    }
+    const next: ILooseSystem = prepareSystem(joined, strung, couplings);
+    if (arranged.length >= 64) arranged.shift();
+    arranged.push({
+      couplings: couplings.map(({ points, rigids }) => ({
+        points: points.slice(),
+        rigids: rigids.slice(),
+      })),
+      system: next,
+    });
+    return next;
   }
   const outside = rigids.map((rigid) =>
     gone.reduce(

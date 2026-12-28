@@ -1,3 +1,10 @@
+import type {
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
+  IAutoMoviePartUse,
+} from "@automovie/interface";
+
 import { MODEL_MIRROR } from "../../../internal/entity-rigs/MODEL_MIRROR";
 import type { IQuadrupedJointAngles } from "../../../internal/quadruped-anatomy/IQuadrupedJointAngles";
 import type { IQuadrupedJointRanges } from "../../../internal/quadruped-anatomy/IQuadrupedJointRanges";
@@ -15,6 +22,10 @@ import type { IQuadrupedProportionsTail } from "../../../internal/quadruped-anat
 import type { QuadrupedProportion } from "../../../internal/quadruped-anatomy/QuadrupedProportion";
 import type { QuadrupedScapulaBone } from "../../../internal/quadruped-anatomy/QuadrupedScapulaBone";
 import type { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declareAnyQuadrupedPart } from "../../../internal/animal-parts/declareAnyQuadrupedPart";
+import { QUADRUPED_TAIL } from "../../../internal/quadruped-anatomy/QUADRUPED_TAIL";
+import type { AutoMovieArchetypeEquid } from "../equid/AutoMovieArchetypeEquid";
 
 /**
  * A four-legged animal's body as one bar per bone: the bone vocabulary every
@@ -87,11 +98,7 @@ export namespace AutoMovieArchetypeQuadrupedBody {
    * hanging from the one before; the first hangs from the hindquarters. They
    * are also the ids of the parts that draw them.
    */
-  export const TAIL: readonly ["tail", "tailMiddle", "tailTip"] = [
-    "tail",
-    "tailMiddle",
-    "tailTip",
-  ];
+  export const TAIL: readonly ["tail", "tailMiddle", "tailTip"] = QUADRUPED_TAIL;
 
   /**
    * The head's optional bars, each a bone hung from the head where the species
@@ -384,5 +391,70 @@ export namespace AutoMovieArchetypeQuadrupedBody {
      * width.
      */
     flank: number;
+  }
+
+  /** What an author may state of any four-legged animal that is one part. */
+  export interface IAnimalPartParams {
+    /** Metres; the whole animal grows with it. */
+    readonly withersHeight?: PartMeasure;
+
+    /** The heart girth, metres; its kind's share of the height when absent. */
+    readonly girth?: PartMeasure;
+
+    /** Kilograms of the whole animal with its tack and without what is attached. */
+    readonly massKg?: PartMeasure;
+
+    /** Another breed, age or individual: its proportions, joint angles and joint ranges. */
+    readonly build?: IBuild;
+
+    /** Tack made to this animal's own body. */
+    readonly tack?: AutoMovieArchetypeEquid.ITack;
+
+    /** What differs from the colors of its kind, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<IQuadrupedProportionsColors>>;
+
+    /** The saddle's middle behind the shoulder joints, metres; estimated when absent. */
+    readonly saddleBehind?: PartMeasure;
+
+    /** A part whose `base` stands on the back at `saddleMount`. */
+    readonly saddleAttachment?: IAutoMoviePart | IAutoMoviePartUse;
+
+    /** A part whose `base` lies at the poll, `+Y` along the head, at `headgearMount`. */
+    readonly headAttachment?: IAutoMoviePart | IAutoMoviePartUse;
+
+    /** A part whose `base` lies over the shoulder joints, `+Y` ahead, at `hitchMount`. */
+    readonly neckAttachment?: IAutoMoviePart | IAutoMoviePartUse;
+
+    /** Surface that takes the place of the barrel's middle bar in high detail. */
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /** What an author states of an animal of no particular kind. */
+  export interface IPartParams extends IAnimalPartParams {
+    readonly withersHeight: PartMeasure;
+    readonly girth: PartMeasure;
+    readonly massKg: PartMeasure;
+
+    /** Its proportions; a horse's when absent. */
+    readonly body?: Readonly<Omit<IBody, "mass" | "colors">>;
+
+    /** `skin` when absent. */
+    readonly material?: string;
+
+    /** Material of the feet; `hoof` when absent. */
+    readonly footMaterial?: string;
+  }
+
+  /**
+   * Declare a four-legged animal of its author's proportions as one part.
+   *
+   * It stands square on its `base` with the middle of its trunk over it, `+Z` ahead. Every bone
+   * is a port and a control of its own name in degrees, positive where the far end of a hanging
+   * bar swings back. A bone that also turns aside or about itself has the controls
+   * `<bone>Abduction` and `<bone>Twist`, which a pair takes alike in a mirrored pose. Its joints
+   * allow what a dog's do where `build` states nothing else.
+   */
+  export function part(params: IPartParams): IAutoMoviePartAssembly {
+    return declareAnyQuadrupedPart(params);
   }
 }

@@ -18,31 +18,56 @@ import { readEnd } from "./readEnd";
 export function solveCatenaryRest(
   one: ILooseCase,
   state: ILooseState,
+  status?: { exact: boolean },
 ): ILooseState {
-  const { cords, meshes, rigids, solids, holds, bends, curls, laws, pieces, lengths, ties, props: { gravity, interval } } = one;
-  if (
-    cords.length === 0 ||
-    meshes !== null ||
-    rigids.length > 0 ||
-    bends.length > 0 ||
-    curls.length > 0 ||
-    laws.length > 0
-  )
-    return state;
-  const solidBoxes: Float64Array | null =
-    solids.length > 0
-      ? boundLooseLinks(one, state.places, state.rigids, interval.start)
-      : null;
+  if (status) status.exact = false;
+  const { cords, strung, solids, holds, bends, curls, laws, pushes, pieces, lengths, ties, props: { gravity, interval } } = one;
+  if (cords.length === 0) return state;
   const gMag: number = Math3.hypot(gravity.x, gravity.y, gravity.z);
   if (gMag === 0) return state;
   const dx: number = gravity.x / gMag;
   const dy: number = gravity.y / gMag;
   const dz: number = gravity.z / gMag;
+
+  // Decide eligibility per cord/strand instead of bailing globally when unrelated
+  // rigids, sheets, laws, bends, curls, or non-cord holds share the same scene.
+  const blockedMatters: Set<number> = new Set();
+  for (const law of laws)
+    for (const matter of law.matters) blockedMatters.add(matter);
+
+  const blockedPoints: Set<number> = new Set();
+  for (const [a, b, c] of bends) {
+    blockedPoints.add(a);
+    blockedPoints.add(b);
+    blockedPoints.add(c);
+  }
+  for (const { points } of curls) {
+    blockedPoints.add(points[0]);
+    blockedPoints.add(points[1]);
+    blockedPoints.add(points[2]);
+  }
+  for (const { at } of pushes)
+    for (const pt of at.points) if (pt < strung) blockedPoints.add(pt);
+
   const tiedSet: Set<number> = new Set(ties.map(({ point }) => point));
   const heldTargets: Map<number, { readonly place: readonly [number, number, number]; readonly arm: number }> = new Map();
   if (holds.length > 0) {
     const second: number = interval.start;
     for (const hold of holds) {
+      const aCord: boolean = hold.a.points.some((pt) => pt < strung);
+      const bCord: boolean = hold.b.points.some((pt) => pt < strung);
+      const overCord: boolean =
+        hold.over?.some((end) => end.points.some((pt) => pt < strung)) ?? false;
+      if (!aCord && !bCord && !overCord) continue;
+
+      const blockAllCordPoints = (): void => {
+        for (const pt of hold.a.points) if (pt < strung) blockedPoints.add(pt);
+        for (const pt of hold.b.points) if (pt < strung) blockedPoints.add(pt);
+        if (hold.over)
+          for (const end of hold.over)
+            for (const pt of end.points) if (pt < strung) blockedPoints.add(pt);
+      };
+
       if (
         hold.over !== undefined ||
         hold.turns ||
@@ -51,8 +76,10 @@ export function solveCatenaryRest(
         second < hold.during.start ||
         second >= hold.during.end ||
         (hold.closes ?? 0) > 0
-      )
-        return state;
+      ) {
+        blockAllCordPoints();
+        continue;
+      }
       const [looseEnd, firmEnd] = hold.a.points.length > 0
         ? [hold.a, hold.b]
         : [hold.b, hold.a];
@@ -61,8 +88,10 @@ export function solveCatenaryRest(
         firmEnd.rigid >= 0 ||
         looseEnd.points.length !== 1 ||
         looseEnd.along !== undefined
-      )
-        return state;
+      ) {
+        blockAllCordPoints();
+        continue;
+      }
       const point: number = looseEnd.points[0]!;
       const { place } = readEnd(
         one,
@@ -84,15 +113,36 @@ export function solveCatenaryRest(
   }
   if (tiedSet.size === 0) return state;
 
+  const solidBoxes: Float64Array | null =
+    solids.length > 0
+      ? boundLooseLinks(one, state.places, state.rigids, interval.start)
+      : null;
+
   let places: Float64Array | null = null;
-  for (const cord of cords) {
-    if (cord.cord.closed) continue;
+  let totalStrands: number = 0;
+  let solvedStrands: number = 0;
+  let exactDiscrete: boolean =
+    one.meshes === null &&
+    one.rigids.length === 0 &&
+    solids.length === 0 &&
+    bends.length === 0 &&
+    curls.length === 0 &&
+    laws.length === 0 &&
+    pushes.length === 0 &&
+    blockedMatters.size === 0 &&
+    blockedPoints.size === 0 &&
+    one.loads.every((load) => load === 0);
+  for (let cordIndex: number = 0; cordIndex < cords.length; ++cordIndex) {
+    const cord = cords[cordIndex]!;
+    totalStrands += cord.strands.length;
+    if (cord.cord.stretch !== null || cord.cord.closed) exactDiscrete = false;
+    if (cord.cord.closed || blockedMatters.has(cordIndex)) continue;
     // Build strand adjacency from piece edges.
     const adj: Map<number, { readonly to: number; readonly len: number }[]> = new Map();
     for (let p: number = cord.start; p < cord.start + cord.pieces; ++p) {
       const a: number = pieces[2 * p]!;
       const b: number = pieces[2 * p + 1]!;
-      const len: number = state.lengths[p] ?? lengths[p];
+      const len: number = state.lengths[p] ?? lengths[p]!;
       if (!adj.has(a)) adj.set(a, []);
       if (!adj.has(b)) adj.set(b, []);
       adj.get(a)!.push({ to: b, len });
@@ -100,6 +150,7 @@ export function solveCatenaryRest(
     }
     for (const strand of cord.strands) {
       if (strand.length < 2) continue;
+      if (strand.some((pt) => blockedPoints.has(pt))) continue;
       // Verify simple open chain: every vertex has degree <= 2, exactly two degree-1 endpoints.
       const endpoints: number[] = [];
       let simple: boolean = true;
@@ -168,6 +219,7 @@ export function solveCatenaryRest(
           places[3 * pt + 1] = y0 + cum * dy;
           places[3 * pt + 2] = z0 + cum * dz;
         }
+        ++solvedStrands;
         continue;
       }
 
@@ -182,7 +234,9 @@ export function solveCatenaryRest(
       let totalLen: number = 0;
       for (let i: number = 0; i < segLengths.length; ++i)
         totalLen += segLengths[i]!;
-      if (totalLen <= spanDist + 1e-9) continue;
+      // Derive slack and vertical-alignment floors from the caller's distance tolerance.
+      const slackFloor: number = Math.min(1e-6, 1e-3 * one.distance);
+      if (totalLen <= spanDist + slackFloor) continue;
 
       // Vertical displacement along `up = -down`.
       const upX: number = -dx;
@@ -193,7 +247,7 @@ export function solveCatenaryRest(
       const hy: number = ry - deltaY * upY;
       const hz: number = rz - deltaY * upZ;
       const dh: number = Math3.hypot(hx, hy, hz);
-      if (dh <= 1e-9) {
+      if (dh <= Math.min(1e-9, 1e-6 * one.distance)) {
         // Vertically aligned pins: hangs straight down then straight up.
         const downDist: number = 0.5 * (totalLen - deltaY);
         let cum: number = 0;
@@ -214,7 +268,11 @@ export function solveCatenaryRest(
       const rad: number = Math.sqrt(Math.max(0, square - deltaY * deltaY));
       const targetRatio: number = rad / dh;
       if (targetRatio <= 1 + 1e-12) continue;
-      // Solve sinh(z) / z = targetRatio via safeguarded Newton iterations.
+      // Solve sinh(z) / z = targetRatio via safeguarded Newton to within the caller's distance tolerance.
+      const relativeTol: number = Math.max(
+        1e-9,
+        Math.min(1e-6, (0.01 * one.distance) / Math.max(totalLen, one.distance)),
+      );
       let z: number =
         targetRatio < 3
           ? Math.sqrt(6 * (targetRatio - 1))
@@ -224,7 +282,7 @@ export function solveCatenaryRest(
       while (sinhOf(high) < targetRatio * high && high < 700) high *= 2;
       for (let iter: number = 0; iter < 12; ++iter) {
         const f: number = sinhOf(z) - targetRatio * z;
-        if (Math.abs(f) <= 1e-13 * targetRatio * z) break;
+        if (Math.abs(f) <= relativeTol * targetRatio * z) break;
         if (f < 0) low = z;
         else high = z;
         const df: number = coshOf(z) - targetRatio;
@@ -238,7 +296,14 @@ export function solveCatenaryRest(
       const xm: number = 0.5 * dh - aParam * tParam;
       // Scaling the horizontal offset can overflow near a vertical span.
       if (Math3.overflowsBinary64(xm)) continue;
-      const s0: number = aParam * sinhOf(-xm / aParam);
+      const sinhZ: number = sinhOf(z);
+      const coshZ: number = coshOf(z);
+      // Analytic identity `a * sinh(t - z) = 0.5 * (deltaY * coth(z) - totalLen)` keeps symmetric pins exact.
+      const s0: number = deltaY === 0
+        ? -0.5 * totalLen
+        : sinhZ > 0
+          ? 0.5 * ((deltaY * coshZ) / sinhZ - totalLen)
+          : aParam * sinhOf(-xm / aParam);
       const cosh0: number = coshOf(-xm / aParam);
       // The hyperbolic functions can overflow before the heights are subtracted.
       if (Math3.overflowsBinary64(s0) || cosh0 === Infinity) continue;
@@ -289,6 +354,25 @@ export function solveCatenaryRest(
         places[3 * pt + 1] = nextCoords[slot + 1]!;
         places[3 * pt + 2] = nextCoords[slot + 2]!;
       }
+      // Verify discrete chord lengths match rest segment lengths within tolerance/4
+      // before certifying a 2-pin catenary as exact discrete equilibrium.
+      if (exactDiscrete) {
+        const tol: number = one.distance / 4;
+        for (let i: number = 0; i < chain.length - 1; ++i) {
+          const p0: number = 3 * chain[i]!;
+          const p1: number = 3 * chain[i + 1]!;
+          const chord: number = Math3.hypot(
+            places[p1]! - places[p0]!,
+            places[p1 + 1]! - places[p0 + 1]!,
+            places[p1 + 2]! - places[p0 + 2]!,
+          );
+          if (Math.abs(chord - segLengths[i]!) > tol) {
+            exactDiscrete = false;
+            break;
+          }
+        }
+      }
+      ++solvedStrands;
     }
   }
   if (!places) return state;
@@ -300,7 +384,8 @@ export function solveCatenaryRest(
     let maxX: number = -Infinity;
     let maxY: number = -Infinity;
     let maxZ: number = -Infinity;
-    for (let k: number = 0; k < places.length; k += 3) {
+    const cordCoords: number = 3 * strung;
+    for (let k: number = 0; k < cordCoords; k += 3) {
       const px: number = places[k]!;
       const py: number = places[k + 1]!;
       const pz: number = places[k + 2]!;
@@ -350,6 +435,8 @@ export function solveCatenaryRest(
       }
     }
   }
+  if (status && exactDiscrete && totalStrands > 0 && solvedStrands === totalStrands)
+    status.exact = true;
   return { ...state, places, before: places, rest: places };
 }
 

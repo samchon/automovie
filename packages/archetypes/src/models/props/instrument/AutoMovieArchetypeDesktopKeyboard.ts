@@ -3,10 +3,12 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareDesktopKeyboardPart } from "../../../internal/device-forms/declareDesktopKeyboardPart";
 import { DESKTOP_KEYBOARD_BUILD } from "../../../internal/handheld-electronics/DESKTOP_KEYBOARD_BUILD";
 import { DESKTOP_KEYBOARD_COLORS } from "../../../internal/handheld-electronics/DESKTOP_KEYBOARD_COLORS";
 import { DESKTOP_KEYBOARD_MODELS } from "../../../internal/handheld-electronics/DESKTOP_KEYBOARD_MODELS";
@@ -46,6 +48,45 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
       detail,
       PROP_DETAILS.keyboard,
     );
+  }
+
+  /**
+   * A desktop keyboard as a composable part, at the sizes and the mass of a catalogue model
+   * where the author states no other.
+   *
+   * Every key is a control of its own, by the names of {@link Press}, and its site goes down
+   * with it. A keyboard of the author's own sizes weighs by its matter unless `kg` states its
+   * mass.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareDesktopKeyboardPart(
+      { margin: REFERENCE.margin, blocks: BLOCKS.main, ...params },
+      MODELS,
+      { ...BUILD, ...params.build },
+    );
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from a catalogue model, from {@link REFERENCE} and from {@link BUILD}. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<"width" | "depth" | "height" | "margin", PartMeasure>>
+    > {
+    /** The catalogue model; `numericKeypad` when absent. */
+    readonly model?: Model;
+
+    /**
+     * Its key blocks; `BLOCKS.main` when absent.
+     *
+     * @minItems 1
+     */
+    readonly blocks?: readonly IKeyBlock[];
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** Mass of the whole keyboard, kilograms. */
+    readonly kg?: number;
   }
 
   /* The parameters and contact identifiers of {@link AutoMovieArchetypeDesktopKeyboard}. */

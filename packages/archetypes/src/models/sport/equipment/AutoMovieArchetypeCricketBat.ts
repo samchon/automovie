@@ -2,14 +2,17 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import{ CRICKET_BAT_REFERENCE } from "../../../internal/sport-implements/CRICKET_BAT_REFERENCE";
 import { CRICKET_BAT_UNITS } from "../../../internal/sport-implements/CRICKET_BAT_UNITS";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
 import { createCricketBatArchetype } from "../../../internal/sport-implements/createCricketBatArchetype";
+import { declareCricketBatPart } from "../../../internal/sport-parts/declareCricketBatPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a cricket bat. */
@@ -130,4 +133,26 @@ export namespace AutoMovieArchetypeCricketBat {
     mass: 1.1,
     handleDiameter: 0.035,
   };
+
+  /** A bat that is one part, each size as {@link Dimension} describes it. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** The bat, kilograms; 1.1 when absent. */
+    readonly massKg?: PartMeasure;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a cricket bat as one part that stands on its toe over `base`, its face toward `+Z`.
+   *
+   * Its sites are those of {@link Affordance}.
+   *
+   * @param params The sizes; those of {@link REFERENCE} and the shares of {@link IParams} when
+   *   absent.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareCricketBatPart(params);
+  }
 }

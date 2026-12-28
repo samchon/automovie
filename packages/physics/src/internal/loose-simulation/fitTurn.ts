@@ -56,7 +56,7 @@ export function fitTurn(
       miss[2] += x * v - y * u;
     }
     const size: number = Math.abs(fits);
-    if (!(size > 0)) break;
+    if (size === 0) break;
     const [x, y, z]: readonly number[] = miss.map((value) => value / size);
     found = multiplyTurns(turnAbout(x, y, z), found);
     if (x * x + y * y + z * z <= FITS * FITS) break;

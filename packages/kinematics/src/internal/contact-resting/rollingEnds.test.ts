@@ -11,7 +11,7 @@ import { momentAt } from "../test/trial/momentAt";
 import { placeBody } from "../test/trial/placeBody";
 import { timeStaging } from "../test/trial/timeStaging";
 import type { IRollingPlan } from "./IRollingPlan";
-import { isRolled } from "./isRolled";
+import { buildRollingIndex, isRolled } from "./isRolled";
 import { rollingEnds } from "./rollingEnds";
 
 const CART: number = 0;
@@ -56,5 +56,33 @@ describe("The end of what rolls", (): void => {
 
   test("nobody takes over at the last second of the body", (): void => {
     assert.equal(isRolled(roll([times(1, 4)]), CART, 0, 4), true);
+  });
+
+  test("indexed and unindexed rolling queries match across multiple layers, coordinates and empty plans", (): void => {
+    const base: ITimed = roll([times(1, 2)]);
+    assert.equal(isRolled({ ...base, rolling: { layers: [], written: [], led: [] } }, CART, 0, 1.5), false);
+    const layers = Array.from({ length: 12 }, (_, i) => ({
+      body: CART,
+      leads: [{ interval: times(0.5, 3.5), shifts: false, turns: false, coordinates: [i] }],
+    })) as unknown as IRollingPlan["layers"];
+    const written = Array.from({ length: 12 }, (_, i) => ({
+      body: CART,
+      coordinate: i,
+      interval: times(i % 2 === 0 ? 1 : 2, i % 2 === 0 ? 2 : 3),
+    }));
+    const plain: ITimed = { ...base, rolling: { layers, written, led: [] } };
+    const indexed: ITimed = {
+      ...base,
+      rolling: { layers, written, led: [], index: buildRollingIndex(layers, written) },
+    };
+    for (const plan of [plain, indexed]) {
+      for (let i = 0; i < 12; ++i) {
+        assert.equal(isRolled(plan, CART, i, 1.5), i % 2 === 0, `coord ${i} at 1.5 s`);
+        assert.equal(isRolled(plan, CART, i, 2.5), i % 2 === 1, `coord ${i} at 2.5 s`);
+        assert.equal(isRolled(plan, CART, i, 1), false, `coord ${i} at start border`);
+      }
+      assert.equal(isRolled(plan, CART, 99, 1.5), false);
+      assert.equal(isRolled(plan, 1, 0, 1.5), false);
+    }
   });
 });

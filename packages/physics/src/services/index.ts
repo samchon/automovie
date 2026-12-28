@@ -1,5 +1,7 @@
+export * from "./AutoMoviePhysicsBallSweep";
 export * from "./AutoMoviePhysicsBeamMechanics";
 export * from "./AutoMoviePhysicsBodyParting";
+export * from "./AutoMoviePhysicsBoxTree";
 export * from "./AutoMoviePhysicsClearance";
 export * from "./AutoMoviePhysicsClearancePreparing";
 export * from "./AutoMoviePhysicsClearanceProof";
@@ -22,4 +24,6 @@ export * from "./AutoMoviePhysicsMassAssuming";
 export * from "./AutoMoviePhysicsPressing";
 export * from "./AutoMoviePhysicsRollingResistance";
 export * from "./AutoMoviePhysicsSheetMechanics";
+export * from "./AutoMoviePhysicsSurfaceCrossing";
+export * from "./AutoMoviePhysicsSurfaceGap";
 export * from "./AutoMoviePhysicsWaySearch";

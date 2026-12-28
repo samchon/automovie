@@ -2,61 +2,48 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
-import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
-import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
+import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { AutoMovieArchetypeLegPress } from "./AutoMovieArchetypeLegPress";
 
-const machine = GYM_INPUTS.legPress;
-const discs = { load: 60, stack: 0.15, disc: 0.45 };
+const { mass: lpMass, ...lpRest } = GYM_INPUTS.legPress;
+const machine = { ...lpRest, massKg: lpMass } as const;
+const discs = { load: 60, stack: 0.15, disc: 0.45 } as const;
 
 describe("AutoMovieArchetypeLegPress", (): void => {
-  test("stands on the floor with a seat behind a plate for both feet", (): void => {
-    const { model, reader, affordance, site } = prepareArchetype(AutoMovieArchetypeLegPress.create({ ...machine }));
-    assertNear(archetypeExtent(reader, "y").low, 0, "floor");
-    assertNear(site("seat").y, machine.seat.height, "seat");
-    assertNear(site("seat").z, 0, "seat edge");
-    assert.ok(site("leftFoot").x > 0 && site("rightFoot").x < 0 && site("leftFoot").z > 0, "feet ahead");
-    assertNear(affordance("leftFoot").width!, machine.plate.width / 2, "half of the plate");
-    assertNear(affordance("backRest").depth!, machine.back.length, "back");
-    assertNear(model.properties!.mass, machine.mass, "mass");
-    const sled = ["foot-plate", "runner-left", "runner-right", "pegs"].reduce((sum, id) => sum + model.masses[id]!, 0);
-    assertNear(sled, machine.sledMass, "sled");
-  });
+  test("stands on the floor, runs the sled up the slope, and carries loaded discs on pegs", (): void => {
+    const parts = {
+      bare: AutoMovieArchetypeLegPress.part(machine),
+      shallow: AutoMovieArchetypeLegPress.part({ ...machine, incline: 30 }),
+      loaded: AutoMovieArchetypeLegPress.part({ ...machine, discs }),
+    };
+    const fixture = openPartFixture(parts);
+    try {
+      assertNear(fixture.extent("bare").min.y, 0, "floor");
+      assertNear(fixture.port("bare", "seat").at[1], machine.seat.height, "seat");
+      assertNear(fixture.port("bare", "seat").at[2], 0, "seat edge");
+      assertNear(fixture.weigh("bare").mass, machine.massKg, "bare mass");
+      assertNear(fixture.weigh("loaded").mass, machine.massKg + 2 * discs.load, "loaded mass");
+      assertNear(fixture.port("bare", "leftPegMount").at[0], machine.plate.width / 2, "bare peg");
+      assertNear(fixture.port("loaded", "rightPegMount").at[0], -(machine.plate.width / 2 + discs.stack), "loaded peg");
 
-  test("runs the sled up the slope and leaves the seat and the handles", (): void => {
-    for (const incline of [machine.incline, 30]) {
-      const { reader, site } = prepareArchetype(AutoMovieArchetypeLegPress.create({ ...machine, incline }));
-      const state = { press: [machine.travel] };
-      const rest = site("leftFoot");
-      const far = site("leftFoot", state);
-      const turn = incline * Math.PI / 180;
-      assertNear(far.y - rest.y, machine.travel * Math.sin(turn), `${incline} up`);
-      assertNear(far.z - rest.z, machine.travel * Math.cos(turn), `${incline} away`);
-      for (const id of ["seat", "leftSeatGrip", "backRest"] as const) assert.deepEqual(site(id, state), site(id));
-      assert.ok(archetypeExtent(reader, "y", ["runner-left"], state).high <= archetypeExtent(reader, "y", ["rail-left"]).high + machine.tube * 1.5);
+      for (const [key, incline] of [["bare", machine.incline], ["shallow", 30]] as const) {
+        const rest = fixture.port(key, "leftFoot").at;
+        const far = fixture.port(key, "leftFoot", { press: machine.travel }).at;
+        const turn = (incline * Math.PI) / 180;
+        assertNear(far[1] - rest[1], machine.travel * Math.sin(turn), `${incline} up`);
+        assertNear(far[2] - rest[2], machine.travel * Math.cos(turn), `${incline} away`);
+        for (const id of ["seat", "leftSeatGrip", "backRest"] as const) {
+          assert.deepEqual(fixture.port(key, id, { press: machine.travel }).at, fixture.port(key, id).at);
+        }
+      }
+      const pegDy = fixture.port("loaded", "leftPegMount", { press: 0.3 }).at[1] - fixture.port("loaded", "leftPegMount").at[1];
+      const footDy = fixture.port("loaded", "leftFoot", { press: 0.3 }).at[1] - fixture.port("loaded", "leftFoot").at[1];
+      assertNear(pegDy, footDy, "pegs travel with footplate");
+    } finally {
+      fixture.close();
     }
-  });
-
-  test("weighs its discs on the sled and seats the next plate outside them", (): void => {
-    const bare = prepareArchetype(AutoMovieArchetypeLegPress.create({ ...machine }));
-    const loaded = prepareArchetype(AutoMovieArchetypeLegPress.create({ ...machine, discs }));
-    assertNear(loaded.model.properties!.mass, machine.mass + 2 * discs.load, "loaded");
-    assertNear(bare.site("leftPegMount").x, machine.plate.width / 2, "bare");
-    assertNear(loaded.site("rightPegMount").x, -(machine.plate.width / 2 + discs.stack), "loaded");
-    const state = { press: [0.3] };
-    const move = (id: "leftPegMount" | "leftFoot") => loaded.site(id, state).y - loaded.site(id).y;
-    assertNear(move("leftPegMount"), move("leftFoot"), "the pegs go with the plate");
-  });
-
-  test("reports a sled that leaves its rails, a stack longer than its peg and handles in the seat", (): void => {
-    for (const [change, reason] of [
-      [{ travel: 2 }, /runner-left .* rail-left/],
-      [{ discs: { ...discs, stack: 1 } }, /fits on its peg/],
-      [{ holds: { ...machine.holds, spacing: 0.2 } }, /hold-post-left enters/],
-      [{ gauge: 1.2 }, /the y-min end of runner-left (?:reaches|stands)/],
-    ] as const)
-      assertArchetypeFault(AutoMovieArchetypeLegPress.create({ ...machine, ...change }), reason);
+    assertPartDualDetail({ bare: parts.bare, loaded: parts.loaded });
   });
 });

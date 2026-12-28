@@ -71,8 +71,9 @@ describe("Cord catenary curvature bounds, bending length, and chord deviation", 
     assert.match(assumed.warnings![0]!.reason, /Y/);
     assert.equal(assumed.value, acceptedProperty(AutoMoviePhysicsCordMechanics.catenaryCurvature({ ...span, gravity: vertical })));
     refused(AutoMoviePhysicsCordMechanics.catenaryCurvature({ ...span, length: -1, gravity: from }), -1, 0);
-    refused(AutoMoviePhysicsCordMechanics.catenaryCurvature({ ...span, gravity: { ...from, y: Infinity } }), Infinity);
-    refused(AutoMoviePhysicsCordMechanics.catenaryCurvature({ ...span, length: Infinity }), Infinity);
+    // An unbounded pull or length is a stated input, and the bound that it gives lies outside the range.
+    refused(AutoMoviePhysicsCordMechanics.catenaryCurvature({ ...span, gravity: { ...from, y: Infinity } }), null);
+    refused(AutoMoviePhysicsCordMechanics.catenaryCurvature({ ...span, length: Infinity, gravity: vertical }), null);
     for (const length of [0, 0.5]) {
       const short = AutoMoviePhysicsCordMechanics.catenaryCurvature({ ...span, length, gravity: vertical });
       assert.equal(short.success, false);
@@ -123,7 +124,7 @@ describe("Cord catenary curvature bounds, bending length, and chord deviation", 
     }
     assert.equal(acceptedProperty(transfer({ bend: 0, ratio: 3 })), 0);
     refused(transfer({ bend: -1, ratio: 0 }), -1, 0);
-    refused(transfer({ bend: 1, ratio: Infinity }), Infinity);
+    refused(transfer({ bend: 1, ratio: Infinity }), null);
     refused(transfer({ bend: Number.MAX_VALUE, ratio: 2 }), null);
     refused(transfer({ bend: Number.MIN_VALUE, ratio: 0.1 }), null);
   });
@@ -239,6 +240,10 @@ describe("Cord catenary curvature bounds, bending length, and chord deviation", 
         curvature: 0,
         deviation: 0.001,
       })),
+      Infinity,
+    );
+    assert.equal(
+      acceptedProperty(AutoMoviePhysicsCordMechanics.pieceLengthForDeviation({ curvature: 0, deviation: Infinity })),
       Infinity,
     );
   });

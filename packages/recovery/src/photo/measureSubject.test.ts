@@ -2,9 +2,11 @@ import { nclose } from "@automovie/config";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryPhotoEstimate,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryPhotoMeasurement,
   IAutoMovieRecoveryPhotoSubject,
-} from "@automovie/interface";
+} from "../internal/contracts";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 

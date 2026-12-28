@@ -11,6 +11,7 @@ export function inspectRegionContactFace(
   topology: IRegionContactTopology,
   positions: ArrayLike<number>,
   triangle: number,
+  edgeCache?: Map<number, Int32Array>,
 ): IRegionContactFaceEvidence {
   const { indices, representatives, offsets, corners } = topology;
   if (
@@ -19,36 +20,55 @@ export function inspectRegionContactFace(
     triangle >= indices.length / 3
   )
     throw new Error("Missing contact triangle.");
+  let edgeInfo: Int32Array | undefined = edgeCache?.get(triangle);
+  if (edgeInfo === undefined) {
+    // Packed as 3 pairs of `[neighbours, opposite]` where `neighbours = -1` marks a collapsed edge.
+    edgeInfo = new Int32Array(6);
+    for (let edge: number = 0; edge < 3; ++edge) {
+      const start: number = indices[3 * triangle + edge]!;
+      const end: number = indices[3 * triangle + (edge + 1) % 3]!;
+      const a: number = representatives[start]!;
+      const b: number = representatives[end]!;
+      if (a === b) {
+        edgeInfo[2 * edge] = -1;
+        edgeInfo[2 * edge + 1] = -1;
+        continue;
+      }
+      let neighbours: number = 0;
+      let opposite: number = -1;
+      for (let i: number = offsets[a]!; i < offsets[a + 1]!; ++i) {
+        const corner: number = corners[i]!;
+        const face: number = Math.floor(corner / 3);
+        if (face === triangle) continue;
+        const next: number = indices[3 * face + (corner + 1) % 3]!;
+        const previous: number = indices[3 * face + (corner + 2) % 3]!;
+        if (representatives[previous] === b) {
+          ++neighbours;
+          opposite = next;
+        }
+        if (representatives[next] === b) ++neighbours;
+      }
+      edgeInfo[2 * edge] = neighbours;
+      edgeInfo[2 * edge + 1] = opposite;
+    }
+    edgeCache?.set(triangle, edgeInfo);
+  }
   let openEdges: number = 0;
   let invalidEdges: number = 0;
   let folds: number = 0;
   let collapsed: boolean = false;
   for (let edge: number = 0; edge < 3; ++edge) {
-    const start: number = indices[3 * triangle + edge]!;
-    const end: number = indices[3 * triangle + (edge + 1) % 3]!;
-    const a: number = representatives[start]!;
-    const b: number = representatives[end]!;
-    if (a === b) {
+    const neighbours: number = edgeInfo[2 * edge]!;
+    const opposite: number = edgeInfo[2 * edge + 1]!;
+    if (neighbours < 0) {
       collapsed = true;
       ++invalidEdges;
       continue;
     }
-    let neighbours: number = 0;
-    let opposite: number = -1;
-    for (let i: number = offsets[a]!; i < offsets[a + 1]!; ++i) {
-      const corner: number = corners[i]!;
-      const face: number = Math.floor(corner / 3);
-      if (face === triangle) continue;
-      const next: number = indices[3 * face + (corner + 1) % 3]!;
-      const previous: number = indices[3 * face + (corner + 2) % 3]!;
-      if (representatives[previous] === b) {
-        ++neighbours;
-        opposite = next;
-      }
-      if (representatives[next] === b) ++neighbours;
-    }
     if (neighbours === 0) ++openEdges;
     else if (neighbours > 1 || opposite === -1) ++invalidEdges;
+    const start: number = indices[3 * triangle + edge]!;
+    const end: number = indices[3 * triangle + (edge + 1) % 3]!;
     const third: number = indices[3 * triangle + (edge + 2) % 3]!;
     const x: number = positions[3 * start]!;
     const y: number = positions[3 * start + 1]!;

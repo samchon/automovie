@@ -1,6 +1,7 @@
 import type {
   AutoMovieBodySide,
   IAutoMovieStagingGroup,
+  IAutoMovieStagingNumber,
 } from "@automovie/interface";
 
 import { UP } from "../../../internal/statement/UP";
@@ -17,6 +18,7 @@ import { limbsBent } from "../../../internal/whole-body/limbsBent";
 import { limbsOf } from "../../../internal/whole-body/limbsOf";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { standsOn } from "../../../internal/whole-body/standsOn";
+import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
@@ -30,15 +32,28 @@ export namespace AutoMovieMotionJump {
     readonly chest: { readonly z: number };
   }
 
+  /** Authored step before a one-foot jump, with its beat durations, passing foot height and airborne free-leg bends. */
+  export interface IStep {
+    readonly free: AutoMovieBodySide;
+    readonly z: number;
+    readonly loads: AutoMovieMotionWhen;
+    readonly passes: AutoMovieMotionWhen;
+    readonly plants: AutoMovieMotionWhen;
+    /** Legs by which the swinging foot rises as it passes. */
+    readonly lift: number;
+    /** Hip and knee flexion in degrees for the free leg at `air`. */
+    readonly airBends: { readonly hip: number; readonly knee: number };
+  }
+
   /** A jump. All ways are legs of whoever jumps. */
   export interface IJump
     extends IAutoMovieMotionStart, Partial<AutoMovieMotionWalk.IStood> {
     readonly body: IAutoMovieMotionBody;
 
-    /** Seconds of standing, of sinking and of the push. */
-    readonly still: number;
-    readonly sinks: number;
-    readonly pushes: number;
+    /** Durations of standing, of sinking and of the push, each counted from the beat before. */
+    readonly still: AutoMovieMotionWhen;
+    readonly sinks: AutoMovieMotionWhen;
+    readonly pushes: AutoMovieMotionWhen;
 
     /** Hips and chest places at the crouch before takeoff, in legs relative to the takeoff footfall. */
     readonly low: IPose;
@@ -46,15 +61,22 @@ export namespace AutoMovieMotionJump {
     /** Hips and chest places at the landing absorption, in legs relative to the landing footfall. */
     readonly absorbed: IPose;
 
-    /** Seconds in the air, which say how high it goes, and legs that it goes ahead. */
-    readonly flight: number;
+    /** Durations of landing absorption and returning to a stand, each counted from the beat before. */
+    readonly absorbs: AutoMovieMotionWhen;
+    readonly stands: AutoMovieMotionWhen;
+
+    /**
+     * Seconds in the air, which say how high it goes, and legs that it goes ahead. Both halves of the
+     * flight take them, so a drawn number is drawn once `per: "body"`.
+     */
+    readonly flight: IAutoMovieStagingNumber;
     readonly ahead?: number;
 
     /** Whole turns in the air to the left, negative to the right. None when absent. */
     readonly turns?: number;
 
     /** A step of the other foot, off which it jumps, and the legs of it. Off both feet when absent. */
-    readonly step?: { readonly free: AutoMovieBodySide; readonly z: number };
+    readonly step?: IStep;
 
     /** A foot that another act leads until `air`. */
     readonly kicks?: AutoMovieBodySide;
@@ -67,7 +89,7 @@ export namespace AutoMovieMotionJump {
    *   flight, `land`, `absorbed`, `stood` and `end`. A step has `loads`, `passes` and `plants` before `low`.
    */
   export function jump(
-    { body, id, location, from, until, stood = from, still, sinks, pushes, low, absorbed, flight, ahead = 0, turns, step, kicks }: IJump,
+    { body, id, location, from, until, stood = from, still, sinks, pushes, low, absorbed, absorbs, stands: standsUp, flight, ahead = 0, turns, step, kicks }: IJump,
   ): IAutoMovieStagingGroup {
     const { legs } = limbsOf(body);
     const { hipsAt, massOver, chestAt, footRaised, footing } = standsOn({
@@ -81,15 +103,15 @@ export namespace AutoMovieMotionJump {
     const [first, ...others] = [
       beat("still", still),
       ...(step === undefined ? [] : [
-        beat("loads", 0.35, { root: hipsAt({ x: null, y: null, z: null }), named: [massOver({ [`${step.free}Sole`]: 1 })], sets: "still" }),
-        beat("passes", 0.18, { named: [footRaised(otherOf(step.free), legs({ y: 0.11, z: sum({ value: start, factor: 0.5 }) }))] }),
-        beat("plants", 0.17, { root: hipsAt({ x: null, y: null, z: null }), named: [massOver({ [`${step.free}ToePads`]: 0.55, [`${bears[0]!}Sole`]: 0.45 })] }),
+        beat("loads", step.loads, { root: hipsAt({ x: null, y: null, z: null }), named: [massOver({ [`${step.free}Sole`]: 1 })], sets: "still" }),
+        beat("passes", step.passes, { named: [footRaised(otherOf(step.free), legs({ y: step.lift, z: sum({ value: start, factor: 0.5 }) }))] }),
+        beat("plants", step.plants, { root: hipsAt({ x: null, y: null, z: null }), named: [massOver({ [`${step.free}ToePads`]: 0.55, [`${bears[0]!}Sole`]: 0.45 })] }),
       ]),
       beat("low", sinks, { root: hipsAt(legs({ y: low.hips.y, z: sum(start, low.hips.z) })), named: [chestAt(legs({ z: sum(start, low.chest.z) }))], sets: step === undefined ? "still" : null }),
       beat("takeoff", pushes),
       // The knee of the free leg drives up against the hips, so it flies with the body.
-      beat("air", half, step === undefined ? {} : { bends: bendsOf(body, limbsBent({ hip: 90, knee: 90 }, [step.free])) }), beat("land", half, turns === undefined ? {} : { turns: { from: "takeoff", frame: onPart(body), in: { type: "world" }, axis: UP, count: turns, hold: { turnX: bounded(12), turnY: bounded(12), turnZ: bounded(12) } } }),
-      beat("absorbed", 0.3, { root: hipsAt(legs({ y: absorbed.hips.y, z: sum(start, ahead, absorbed.hips.z) })), named: [chestAt(legs({ z: sum(start, ahead, absorbed.chest.z) }))], sets: "land" }), beat("stood", 0.5, { root: hipsAt(legs({ z: lands })) }),
+      beat("air", half, step === undefined ? {} : { bends: bendsOf(body, limbsBent(step.airBends, [step.free])) }), beat("land", half, turns === undefined ? {} : { turns: { from: "takeoff", frame: onPart(body), in: { type: "world" }, axis: UP, count: turns, hold: { turnX: bounded(12), turnY: bounded(12), turnZ: bounded(12) } } }),
+      beat("absorbed", absorbs, { root: hipsAt(legs({ y: absorbed.hips.y, z: sum(start, ahead, absorbed.hips.z) })), named: [chestAt(legs({ z: sum(start, ahead, absorbed.chest.z) }))], sets: "land" }), beat("stood", standsUp, { root: hipsAt(legs({ z: lands })) }),
     ];
     const who = bodyOf.id(body);
     const stands: string = step === undefined ? "begin" : "plants";

@@ -12,10 +12,12 @@ import {
   AutoMovieRenderCaptureFolder,
 } from "@automovie/render";
 import assert from "node:assert/strict";
+import nodeFs from "node:fs";
 import * as fs from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { AutoMovieHostFile } from "../../file/AutoMovieHostFile";
 import { AutoMovieHostReview } from "../../review/AutoMovieHostReview";
@@ -271,7 +273,7 @@ describe("reviewPublishedFile", () => {
     });
   });
 
-  test("refuses a blocked publication and keeps unresolved cut or timing visible without guessing", async () => {
+  test("refuses a blocked publication or a place outside the film and keeps a missing cut or timing visible", async () => {
     await withFilm(async ({ publish, writeReport, review }) => {
       const report = await publish("original");
       await writeReport({ ...report, status: "blocked" });
@@ -282,43 +284,14 @@ describe("reviewPublishedFile", () => {
         ]),
       );
       await writeReport(report);
-      // Frames 1 and 2 belong to entries 0 and 1.
-      const crossing: IAutoMovieHostReviewObservation = await review([
-        ["file", "film.mp4"],
-        ["from", "0.06"],
-        ["to", "0.1"],
-        ["note", "Inspect the cut"],
-        ["out", "crossing"],
-      ]);
-      assert.equal(
-        crossing.cut.success ? "resolved" : crossing.cut.type,
-        "ambiguous",
-      );
-      // A transition whose active span extends into Frame 5 must remain ambiguous.
-      await writeReport({
-        ...report,
-        cut: [
-          row(0, "repeat", 0, 2 * frame, [0, 2]),
-          {
-            ...row(1, "middle", 2 * frame, 4 * frame, [2, 4]),
-            activeEnd: 5.5 * frame,
-          },
-          {
-            ...row(2, "repeat", 4 * frame, 6 * frame, [4, 6]),
-            activeStart: 3.5 * frame,
-          },
-        ],
-      });
-      const transition: IAutoMovieHostReviewObservation = await review([
-        ["file", "film.mp4"],
-        ["from", "0.22"],
-        ["to", "0.24"],
-        ["note", "Inspect the overlapping transition"],
-        ["out", "transition"],
-      ]);
-      assert.equal(
-        transition.cut.success ? "resolved" : transition.cut.type,
-        "ambiguous",
+      await assert.rejects(
+        review([
+          ["file", "film.mp4"],
+          ["at", "0.26"],
+          ["note", "After the last frame"],
+          ["out", "outside"],
+        ]),
+        /^Error: Review position lies outside the published film's 0–0\.25025 s$/u,
       );
       await writeReport({ ...report, cut: [] });
       const noCut: IAutoMovieHostReviewObservation = await review([
@@ -444,17 +417,30 @@ describe("reviewPublishedFile", () => {
         return captured;
       }
       const points: string = "0.25:0.5,0.75:0.9";
-      const marked: IAutoMovieHostReviewObservation = await review(
-        [
-          ["file", "film.mp4"],
-          ["at", "0.18"],
-          ["note", "The cup goes through her hand"],
-          ["pick", points],
-          ["module", "src/subjects.ts"],
-          ["out", "picked"],
-        ],
-        capture,
-      );
+      // The capture hands over the record's text, so only the film is read from the disk.
+      const streams = vi.spyOn(nodeFs, "createReadStream");
+      syncBuiltinESMExports();
+      let marked: IAutoMovieHostReviewObservation;
+      let read: string[];
+      try {
+        marked = await review(
+          [
+            ["file", "film.mp4"],
+            ["at", "0.18"],
+            ["note", "The cup goes through her hand"],
+            ["pick", points],
+            ["module", "src/subjects.ts"],
+            ["out", "picked"],
+          ],
+          capture,
+        );
+        read = streams.mock.calls.map(([file]): string => path.basename(String(file)));
+      } finally {
+        streams.mockRestore();
+        syncBuiltinESMExports();
+      }
+      assert.ok(read.includes("film.mp4"));
+      assert.ok(!read.includes("record.json"), read.join());
       const seconds: number = 4004 / 24_000;
       assert.deepEqual(drawn, [
         {

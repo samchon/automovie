@@ -4,15 +4,20 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { FIELD_GUN_SHARES } from "../../internal/firearm-geometry/FIELD_GUN_SHARES";
+import { declareCannonPart } from "../../internal/gun-carriage-parts/declareCannonPart";
 import { CANNON_BANDS } from "../../internal/stage-mechanisms/CANNON_BANDS";
 import { CANNON_COLORS } from "../../internal/stage-mechanisms/CANNON_COLORS";
 import { CANNON_MODELS } from "../../internal/stage-mechanisms/CANNON_MODELS";
 import { CANNON_PIECES_SIZES } from "../../internal/stage-mechanisms/CANNON_PIECES_SIZES";
 import { CANNON_UNITS } from "../../internal/stage-mechanisms/CANNON_UNITS";
+import { NAVAL_GUN_SIZES } from "../../internal/stage-mechanisms/NAVAL_GUN_SIZES";
 import { createCannonArchetype } from "../../internal/stage-mechanisms/createCannonArchetype";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
@@ -495,7 +500,7 @@ export namespace AutoMovieArchetypeCannon {
   /** The stock builds: all of them are estimates but the 6-pdr's measures. */
   export const BUILDS: Readonly<{ [K in Kind]: Readonly<IKindBuilds[K]> }> = {
     fieldGun: FIELD_GUN_SHARES,
-    navalGun: CANNON_PIECES_SIZES,
+    navalGun: NAVAL_GUN_SIZES,
     mortar: CANNON_PIECES_SIZES,
     swivelGun: CANNON_PIECES_SIZES,
   };
@@ -519,4 +524,117 @@ export namespace AutoMovieArchetypeCannon {
     mortar: {},
     swivelGun: { length: 1, mass: 45 },
   } as const;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What the part of each kind takes beside its sizes. */
+  export interface IPartOptions<K extends Kind> {
+    /** Sizes in place of the kind's in {@link BUILDS}. */
+    readonly build?: IOwnBuild<K>;
+
+    /** What differs from the kind's in {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /**
+     * Mass of the gun with its carriage, kilograms. Absent, the read gun has the read mass, and
+     * a gun of other sizes weighs by its matter.
+     */
+    readonly kg?: number;
+  }
+
+  /** A field gun, the 6-pdr where its author states nothing else; metres. */
+  export interface IFieldGunPartParams extends IPartOptions<"fieldGun"> {
+    readonly kind?: "fieldGun";
+
+    /** The tube's whole length and its bore's diameter. */
+    readonly length?: PartMeasure;
+    readonly bore?: PartMeasure;
+
+    /** The trunnions' axis above the ground. */
+    readonly trunnionHeight?: PartMeasure;
+
+    /** The wheels' height, and how far apart their middles are. */
+    readonly wheelDiameter?: PartMeasure;
+    readonly track?: PartMeasure;
+
+    /** How far the gun runs back; 1.6 m when absent. */
+    readonly recoil?: PartMeasure;
+
+    /**
+     * Wheels in place of its own, each a part of its own mass whose port `base` is its middle
+     * with its axle along `+Y`, and which has the site `rim`. The gun then has no read mass.
+     */
+    readonly leftWheel?: IAutoMoviePart | IAutoMoviePartUse;
+    readonly rightWheel?: IAutoMoviePart | IAutoMoviePartUse;
+
+    /**
+     * False leaves off what the crew serves it with: the handspike behind the trail, and the
+     * lanyard drawn straight from the primer. Neither weighs anything.
+     */
+    readonly served?: false;
+  }
+
+  /** A naval gun, the 32-pounder where its author states nothing else; metres. */
+  export interface INavalGunPartParams extends IPartOptions<"navalGun"> {
+    readonly kind: "navalGun";
+
+    /** The tube's whole length and its bore's diameter. */
+    readonly length?: PartMeasure;
+    readonly bore?: PartMeasure;
+
+    /** Diameters of the fore and the hind trucks. */
+    readonly frontWheelDiameter?: PartMeasure;
+    readonly wheelDiameter?: PartMeasure;
+
+    /** How far the gun runs back; 9 ft when absent. */
+    readonly recoil?: PartMeasure;
+  }
+
+  /** A mortar on its bed; metres. */
+  export interface IMortarPartParams extends IPartOptions<"mortar"> {
+    readonly kind: "mortar";
+
+    /** Which read mortar; the 10-inch siege mortar when absent. */
+    readonly model?: IKindModels["mortar"];
+
+    /** The tube's whole length and its bore's diameter. */
+    readonly length?: PartMeasure;
+    readonly bore?: PartMeasure;
+
+    /** The bed's length and its width over its bolts. */
+    readonly bedLength?: PartMeasure;
+    readonly bedWidth?: PartMeasure;
+  }
+
+  /** A swivel gun in its socket; metres. */
+  export interface ISwivelGunPartParams extends IPartOptions<"swivelGun"> {
+    readonly kind: "swivelGun";
+
+    /** The tube's whole length and its bore's diameter. */
+    readonly length?: PartMeasure;
+    readonly bore?: PartMeasure;
+  }
+
+  /** The parameters of {@link part}: the kind, a field gun when absent, and its own sizes. */
+  export type IPartParams =
+    | IFieldGunPartParams
+    | INavalGunPartParams
+    | IMortarPartParams
+    | ISwivelGunPartParams;
+
+  /**
+   * Declare a cannon on level ground or a deck, its muzzle toward `+Z`.
+   *
+   * Every kind has the openings `mouth` and `vent`. A field gun has its axle over the origin and
+   * the places and controls that {@link Affordance} names. Its `screw` leads `screwRise` and
+   * `elevation`, and its wheels are parts that can be replaced. A naval gun stands under the
+   * middle of its carriage and rolls on four trucks by its `recoil`. A mortar is fixed on its
+   * bed, and a swivel gun turns by its `tiller` on a pin in a socket at the origin.
+   *
+   * @param params The kind and what differs from the read gun.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareCannonPart(params, REFERENCE);
+  }
 }

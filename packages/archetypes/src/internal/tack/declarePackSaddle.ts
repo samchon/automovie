@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import { larger } from "../authored-measures/larger";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
@@ -162,7 +163,7 @@ export function declarePackSaddle(
           "breast-left",
           "breast-right",
         ],
-        depth: Math.max(radius, thickness),
+        depth: larger(radius, thickness),
       },
       { parts: ["breeching", "hip-left", "hip-right"], depth: radius },
     ],

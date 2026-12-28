@@ -8,7 +8,7 @@ import type { IFindingReport } from "../findings/IFindingReport";
 import { WATER } from "../influence/WATER";
 
 /**
- * Give matter whose density is no number above 0 that of water, which is told.
+ * Give matter whose density is not above 0 that of water, which is told.
  *
  * Without a mass nothing could be moved, and with one it falls and answers as other matter does.
  *
@@ -30,7 +30,7 @@ export function fillDensity(
     return taken;
   }
   function fill(stated: number, water: number): number {
-    return stated > 0 && stated < Infinity ? stated : tell(stated, water);
+    return stated > 0 ? stated : tell(stated, water);
   }
   if (matter.type === "cord")
     return { ...matter, density: fill(matter.density, WATER * Math.PI * matter.radius * matter.radius) };

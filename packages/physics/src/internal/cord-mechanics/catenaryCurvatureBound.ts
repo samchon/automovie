@@ -44,7 +44,7 @@ export function catenaryCurvatureBound(
   const errors: IFinding[] = [];
   const warnings: IFinding[] = [];
   // Subtracting opposite anchor coordinates can overflow.
-  if (distance >= 0 && distance < Infinity) {
+  if (distance < Infinity) {
     if (length >= 0 && length < distance)
       errors.push(createFinding(
         producer, "conflict", length, `at least ${distance} m between anchors`,
@@ -57,19 +57,17 @@ export function catenaryCurvatureBound(
       "The anchor distance exceeds the range of the catenary calculation.",
       "Check both anchor positions and their units.",
     ));
-  const validLength: boolean = length >= 0 && length < Infinity;
-  if (!validLength)
+  if (length < 0)
     errors.push(createFinding(
       producer, "range", length, "a nonnegative length in m",
       `The cord length is ${length} m.`, "Supply a nonnegative cord length.",
     ));
-  const directed: boolean = scale > 0 && scale < Infinity;
   if (gravity === undefined)
     warnings.push(createFinding(
       producer, "missing", null, "a gravity direction",
       "The catenary assumes the Y axis is vertical.", "Supply the gravity vector.",
     ));
-  else if (!directed)
+  else if (scale === 0)
     errors.push(createFinding(
       producer, "range", scale, "a nonzero gravity vector",
       `A maximum gravity component of ${scale} m/s² gives no vertical direction.`,

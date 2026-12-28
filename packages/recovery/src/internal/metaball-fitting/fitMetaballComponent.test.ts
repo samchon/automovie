@@ -4,8 +4,8 @@ import type {
   AutoMovieVector3Tuple as Point,
   IAutoMovieMesh,
   IAutoMovieMetaball,
-  IAutoMovieRecoveryMetaball as Artifact,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryMetaball as Artifact } from "../contracts";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 

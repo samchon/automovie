@@ -3,7 +3,7 @@ import { test } from "vitest";
 import type {
   IAutoMovieRecoveryChartFit,
   IAutoMovieRecoveryChartFitPrepare,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { createRecoveryChartFitSystem } from "./createRecoveryChartFitSystem";
 

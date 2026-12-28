@@ -1,0 +1,85 @@
+import type {
+  IAutoMoviePartAssembly,
+  IAutoMoviePartFixed,
+  IAutoMoviePartRef,
+  IAutoMoviePartUse,
+} from "@automovie/interface";
+
+import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeSleeve } from "../../models/gym/AutoMovieArchetypeSleeve";
+import { MEASURE as M } from "../authored-measures/MEASURE";
+import { STOCK_ROUGHNESS } from "../authored-measures/STOCK_ROUGHNESS";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
+import { LOAD_COLORS } from "../load-models/LOAD_COLORS";
+import type { IStandingBodies } from "../part-templates/IStandingBodies";
+import { asPartUse } from "../part-templates/asPartUse";
+import { placedPort } from "../part-templates/placedPort";
+import { roundRod } from "../part-templates/roundRod";
+import { sleeveFit } from "./sleeveFit";
+
+/**
+ * A sleeve that turns about its own `+Y` on a bearing at `base`, with the plates installed on
+ * it one after another.
+ *
+ * The first plate goes on against the collar, and each further one at the `next` of the one
+ * before it, so `mount` is always where another plate goes on. `end` stays with the bearing.
+ */
+export function declareSleevePart(
+  params: AutoMovieArchetypeSleeve.ISleeveParams,
+): IAutoMoviePartAssembly {
+  const { length, diameter, collarWidth, kg } = params;
+  const radius: IStandingBodies.Measure = M.times(0.5, diameter);
+  const round = { type: "round", radius } as const;
+  const [collar, far] = [
+    placedPort({ at: [0, collarWidth, 0], fit: sleeveFit(diameter, params) }),
+    placedPort({ at: [0, length, 0] }),
+  ];
+  const uses: Record<string, IAutoMoviePartUse> = {
+    bearing: A.use(
+      A.frame(
+        {
+          base: placedPort({ accepts: "both" }),
+          axle: placedPort({}),
+          end: far,
+        },
+        { end: { frame: far.frame, surface: round } },
+      ),
+    ),
+    body: A.use(
+      A.leaf({
+        element: {
+          shape: roundRod(length, radius),
+          material: params.material ?? "steel",
+          color: params.color ?? LOAD_COLORS.barbell.sleeves,
+          roughness: STOCK_ROUGHNESS,
+          weight: { type: "measured", kg },
+        },
+        ports: { pivot: placedPort({ accepts: "base" }), mount: collar },
+        sites: { mount: { frame: collar.frame, surface: round } },
+        drawing: params.drawing ?? APPARATUS_DRESSES.barSleeve,
+      }),
+    ),
+  };
+  const joins: Record<string, IAutoMoviePartFixed> = {};
+  let mount: IAutoMoviePartRef = A.ref("body", "mount");
+  for (const { key, part, port = "base" } of params.plates ?? []) {
+    uses[key] = asPartUse(part);
+    joins[`install/${key}`] = A.fixed(mount, A.ref(key, port));
+    mount = A.ref(key, "next");
+  }
+  return A.assemble({
+    base: "bearing",
+    uses,
+    joins: {
+      ...joins,
+      spin: A.hinge(
+        A.ref("bearing", "axle"),
+        A.ref("body", "pivot"),
+        params.spinRange ?? "endless",
+      ),
+    },
+    ports: { base: A.ref("bearing", "base"), mount, end: A.ref("bearing", "end") },
+    sites: { mount, end: A.ref("bearing", "end") },
+    controls: { spin: { joint: "spin" } },
+  });
+}

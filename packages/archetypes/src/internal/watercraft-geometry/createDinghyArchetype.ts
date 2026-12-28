@@ -9,6 +9,7 @@ import type {
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeDinghy } from "../../models/vehicles/water/AutoMovieArchetypeDinghy";
 import { difference } from "../authored-measures/difference";
+import { larger } from "../authored-measures/larger";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -326,19 +327,15 @@ export function createDinghyArchetype(
           "rudder-head",
           ...rudder.pins.map((_, order) => `rudder-pin-${order}`),
         ],
-        depth: Math.max(rudder.lap, rudder.pin / 2),
+        depth: larger(rudder.lap, rudder.pin / 2),
       },
       {
         parts: ["rudder-head", "tiller"],
-        depth: Math.max(helm.lap, helm.thick / 2),
+        depth: larger(helm.lap, helm.thick / 2),
       },
       {
         parts: ["tiller", "tiller-extension"],
-        depth: {
-          operator: "max",
-          left: helm.thick / 2,
-          right: scaled(0.5, own("gripDiameter")),
-        },
+        depth: larger(helm.thick / 2, scaled(0.5, own("gripDiameter"))),
       },
       {
         parts: [
@@ -350,11 +347,10 @@ export function createDinghyArchetype(
           "shroud-left",
           "shroud-right",
         ],
-        depth: {
-          operator: "max",
-          left: scaled(0.5, own("mastDiameter")),
-          right: scaled(0.5, own("boomDiameter")),
-        },
+        depth: larger(
+          scaled(0.5, own("mastDiameter")),
+          scaled(0.5, own("boomDiameter")),
+        ),
       },
       {
         parts: [
@@ -371,13 +367,13 @@ export function createDinghyArchetype(
         ? [
             {
               parts: ["forestay", "jib"],
-              depth: Math.max(rig.stay, rig.cloth) / 2,
+              depth: larger(rig.stay / 2, rig.cloth / 2),
             },
           ]
         : []),
       {
         parts: ["sheet-post", "sheet-block"],
-        depth: Math.max(sheet.block, sheet.post) / 2,
+        depth: larger(sheet.block / 2, sheet.post / 2),
       },
     ],
     connections: [

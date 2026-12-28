@@ -5,8 +5,10 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelOption,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import { declareHandholdPart } from "../../../internal/architecture-parts/declareHandholdPart";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { HANDHOLD_BANDS } from "../../../internal/building-access/HANDHOLD_BANDS";
 import { HANDHOLD_BUILD } from "../../../internal/building-access/HANDHOLD_BUILD";
@@ -206,4 +208,33 @@ export namespace AutoMovieArchetypeHandhold {
     pole: { mass: 3 },
     strap: { run: 0.4, tape: 0.02 },
   } as const;
+
+  /** Parameters for declaring a transit grab pole or hanging strap as a reusable part. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** Handhold kind (`"pole"` or `"strap"`). Defaults to `"pole"`. */
+    readonly kind?: Kind;
+
+    /** Published strap catalogue option when `kind === "strap"`. */
+    readonly strap?: Strap;
+
+    /** `"published"` (default) uses catalogue/band figures; `"specimen"` takes authored measures. */
+    readonly sizes?: "published" | "specimen";
+
+    /** Strap geometry overrides over {@link BUILD}. */
+    readonly build?: Partial<IBuild>;
+
+    /** Colors in place of the authored ones, by part. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a transit grab pole (`pole` site) or hanging strap (`rail`/`strap` sites and `swing` control).
+   * Supports `detail: "low"` and `detail: "high"` (flanged pole, eased clamp and pulled rail/grip) on its use.
+   */
+  export function part(params: IPartParams = { kind: "pole" }): IAutoMoviePartAssembly {
+    return declareHandholdPart(params);
+  }
 }

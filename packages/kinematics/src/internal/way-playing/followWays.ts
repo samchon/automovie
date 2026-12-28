@@ -17,9 +17,9 @@ import { carryMotion } from "../frame-moving/carryMotion";
 import { frameMotion } from "../frame-moving/frameMotion";
 import { relativeMotion } from "../frame-moving/relativeMotion";
 import { standingFrame } from "../frame-moving/standingFrame";
-import { bendsOf } from "../frame-owners/bendsOf";
 import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import { bodiesRead } from "../frame-owners/bodiesRead";
+import { frameBends } from "../frame-owners/frameBends";
 import { lateBends } from "../frame-owners/lateBends";
 import { prepareUnmoved } from "../frame-owners/prepareUnmoved";
 import type { IPasses } from "../leg-solving/IPasses";
@@ -150,24 +150,36 @@ function moveWay(
     };
   };
   // The frame may be made of held things, so every second counts at which a relation begins or ends.
-  const named: readonly number[] = bodiesOfFrame(way.in);
-  const borders: readonly number[] = staging.statements.flatMap((
-    { frames },
-    number,
-  ) => {
-    if (
-      !frames.some((frame) => bodiesOfFrame(frame).some((body) => named.includes(body)))
-    )
-      return [];
-    const held = statementInterval(staging, schedule.seconds, number);
-    return [held.start, held.end];
-  });
+  const named: ReadonlySet<number> = new Set(bodiesOfFrame(way.in));
+  const borders: number[] = [];
+  if (named.size > 0) {
+    for (let number: number = 0; number < staging.statements.length; ++number) {
+      const { frames } = staging.statements[number]!;
+      let touches: boolean = false;
+      for (let i: number = 0; i < frames.length; ++i) {
+        const bodies = bodiesOfFrame(frames[i]!);
+        for (let j: number = 0; j < bodies.length; ++j)
+          if (named.has(bodies[j]!)) {
+            touches = true;
+            break;
+          }
+        if (touches) break;
+      }
+      if (!touches) continue;
+      const held = statementInterval(staging, schedule.seconds, number);
+      borders.push(held.start, held.end);
+    }
+  }
   const wanted: ReturnType<typeof fitMotion> = fitMotion({
     interval,
-    bends: [
-      ...bends,
-      ...lateBends([...borders, ...bendsOf(staging, pieces, bodiesRead(staging, way.in))], [way.in]),
-    ],
+    bends: frameBends(
+      staging,
+      schedule.seconds,
+      pieces,
+      [way.in],
+      interval,
+      [...bends, ...lateBends(borders, [way.in])],
+    ),
     read,
     tolerance: staging.staging.tolerance,
     name: "The frame of a way",

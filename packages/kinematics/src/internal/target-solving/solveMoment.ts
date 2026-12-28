@@ -29,6 +29,7 @@ import { goAlong } from "./goAlong";
 import { indexPairs } from "./indexPairs";
 import { narrowPose } from "./narrowPose";
 import { solidsOf } from "./solidsOf";
+import { standFolded } from "./standFolded";
 import { weighUnknowns } from "./weighUnknowns";
 
 /**
@@ -176,7 +177,11 @@ export function solveMoment(
     pose = props.hung === undefined || masses.length > 0
       ? before.value
       : goAlong(staging, passes.sweepTree, before.value, part.unknowns, props.hung);
-    const again: AutoMovieKinematicsPoseSolve.ISolved | null = masses.length > 0 || props.rates !== undefined ||
+    const folded: IAutoMovieResolvedPose | null = props.guess !== null || props.stood === undefined
+      ? null
+      : standFolded(staging, passes.sweepTree, pose, part, props.stood);
+    // An answer from before a chain was bent to its present side can stand on the other one.
+    const again: AutoMovieKinematicsPoseSolve.ISolved | null = masses.length > 0 || props.rates !== undefined || folded !== null ||
       props.reach !== undefined || props.guess !== null || props.former !== undefined || props.repeats === undefined
       ? null
       : props.repeats(
@@ -198,7 +203,7 @@ export function solveMoment(
       seconds: props.seconds,
       near: pose,
       ...weights,
-      guess: props.guess,
+      guess: props.guess ?? folded,
       ...(props.former === undefined ? {} : { former: props.former }),
       kept,
       ways: props.ways.filter((way) => part.statements.includes(way.statement)),
@@ -288,6 +293,8 @@ interface IMomentRequest {
   /** Every body, from which the answer departs as little as it can. */
   readonly near: IAutoMovieResolvedPose;
   readonly guess: IAutoMovieResolvedPose | null;
+  /** Where joints that start at their rest were solved last, for a chain that shows no side in its start. Absent, none was. */
+  readonly stood?: ReadonlyMap<number, ReadonlyMap<number, number>>;
   /** The answer that the same statements had here before, from which each part goes on. Absent for a new question. */
   readonly former?: IAutoMovieResolvedPose;
   /** Neighbouring poses that bound the travel of the joints. */

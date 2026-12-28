@@ -2,8 +2,11 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
+import { declareSafePart } from "../../internal/part-templates/furniture/declareSafePart";
 import { SAFE_BUILD } from "../../internal/storage-mechanisms/SAFE_BUILD";
 import { SAFE_COLORS } from "../../internal/storage-mechanisms/SAFE_COLORS";
 import { SAFE_REFERENCE } from "../../internal/storage-mechanisms/SAFE_REFERENCE";
@@ -169,4 +172,42 @@ export namespace AutoMovieArchetypeSafe {
    * opening, door and weight, and estimates for the rest.
    */
   export const REFERENCE: Readonly<Record<Dimension, number>> = SAFE_REFERENCE;
+
+  /** What a safe part is made to: its hinge side and any size over those of {@link REFERENCE}. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<
+        Record<
+          Exclude<Dimension, "mass" | "handleTurn">,
+          IAutoMovieModelDeclaration.IBind<number, string>
+        >
+      >
+    > {
+    /** `left` places the hinge on `-X` and `right` on `+X`. Default `left`. */
+    readonly hinge?: "left" | "right";
+
+    /** Shelves inside, which share the height evenly. Default 0. */
+    readonly shelves?: number;
+
+    /** How far the lever goes down, degrees. */
+    readonly handleTurn?: number;
+
+    /** How its lock is made; what is absent is as in {@link BUILD}. */
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** Mass of the empty safe, kilograms. */
+    readonly mass?: number;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a safe as a part whose controls, ports and sites carry the names of
+   * {@link Affordance}. `handleGrip` and `dialFace` are where a hand takes the lever and the dial.
+   * Its `base` port is on the floor under the middle of its back.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareSafePart(params);
+  }
 }

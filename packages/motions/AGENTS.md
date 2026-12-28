@@ -6,7 +6,7 @@ A simple animation is enough. First declare a path, a cycle, a constraint or a b
 
 | Task | Skill |
 | --- | --- |
-| Write or change a primitive or a template, or combine movements and partners | [Action design](.agents/skills/action-design/SKILL.md) |
+| Write or change a primitive or a template, combine movements and partners, or vary a performance | [Action design](.agents/skills/action-design/SKILL.md) |
 | Test the promise of a motion primitive or template | [Motion contracts](.agents/skills/contracts/SKILL.md) |
 | Check a declaration or a displayed performance | [Verification](.agents/skills/verification/SKILL.md) |
 

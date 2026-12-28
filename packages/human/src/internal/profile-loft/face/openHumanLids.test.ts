@@ -25,11 +25,13 @@ function open(eye: Partial<IAutoMovieHumanEye> = {}, sex: "female" | "male" = "f
 /** Forward place of the skin over the middle of the eye at each of its heights over the margin, on a flat face 12 mm before the eye. */
 function skin(eye: Partial<IAutoMovieHumanEye>, plain: boolean): readonly (readonly [over: number, ahead: number])[] {
   const opening = open(eye);
-  // Compare the same locations on the same support, removing just the fold.
+  // Compare the same locations on the same support, removing just the fold. A lid
+  // without any crease has its points elsewhere, so a millionth of a millimetre stays.
   const { rows } = drawHumanLids(FLAT, plain
-    ? { ...opening, crease: { ...opening.crease, depth: 0 } }
+    ? { ...opening, crease: { ...opening.crease, depth: 1e-6 } }
     : opening);
-  const row: readonly AutoMovieVector3Tuple[] = rows[33]!;
+  // The section through the pupil is the middle one of the upper lid, which is the second half of the ring.
+  const row: readonly AutoMovieVector3Tuple[] = rows[3 * rows.length / 4]!;
   return row.slice(2, 14).map(([, up, forward]) => [up - row[2]![1], forward]);
 }
 
@@ -37,8 +39,7 @@ function skin(eye: Partial<IAutoMovieHumanEye>, plain: boolean): readonly (reado
 function dent(eye: Partial<IAutoMovieHumanEye>): (over: number) => number {
   const [creased, plain] = [skin(eye, false), skin(eye, true)];
   return (over) => {
-    // The uncreased surface has its own sampling. Compare the two
-    // polylines at the same physical height above the measured edge.
+    // Compare the two polylines at the same physical height above the measured edge.
     const at = (row: typeof plain): number => {
       const i = row.findIndex(([height]) => height >= over);
       if (i < 0) return row.at(-1)![1];
@@ -55,7 +56,7 @@ describe("openHumanLids", () => {
   test("both caruncle limits leave continuous wall sections between the sampled margins", () => {
     // At the first limit the turn exhausts its breadth before the
     // corneal dome. At the second the globe already reaches the corner.
-    for (const [low, high, width] of [[23, 24, true], [38, 55, false]] as const) {
+    for (const [low, high, width] of [[24, 25, true], [32, 50, false]] as const) {
       const at = (input: number) => {
         const length = width ? input : 18;
         const eye = {
@@ -63,12 +64,16 @@ describe("openHumanLids", () => {
           palpebralFissureHeight: width ? 9 : 6,
           canthalTilt: width ? 0 : input,
         };
-        return openHumanLids([width ? 16 + length / 2 : 25, 1600, 80], "male", {
+        // The back edge of the second corner lies 7.4 mm beside the pupil, where the globe reaches it at some tilt.
+        return openHumanLids([width ? 16 + length / 2 : 25.2 + 0.0385 * length, 1600, 80], "male", {
           face: { intercanthalWidth: 32, eyePair: { left: eye, right: eye } },
         });
       };
       // Locate each switch independently by testing the corresponding
       // point on the back margin against the ellipsoid of the cutter.
+      // The wall ends 0.06 of the globe's radius inside the cutter, so it
+      // has room before the cornea only where it met the cutter that much
+      // farther out than the cornea's edge.
       const beyond = (input: number): boolean => {
         const lid = at(input);
         const [x, y, z] = lid.inner(0, "upper");
@@ -76,10 +81,10 @@ describe("openHumanLids", () => {
         const a = lid.axial + 0.2;
         const depth = 0.035 * (width ? input : 18);
         return AutoMovieGeometryMath.hypot(
-          (width ? resolveHumanEyeGlobe().cornealRadius + 0.2 : x) / r, y / r, (z - depth) / a,
+          (width ? resolveHumanEyeGlobe().cornealRadius + 0.2 + 0.06 * lid.radius : x) / r, y / r, (z - depth) / a,
         ) > 1;
       };
-      assert.ok(beyond(low) && !beyond(high));
+      assert.ok(beyond(low) && !beyond(high), JSON.stringify({ width, low, high }));
       const limit = AutoMovieGeometryMath.bracketedBisection(beyond, low, high, 1e-10);
       const section = (input: number) => {
         const lid = at(input);
@@ -361,8 +366,20 @@ describe("openHumanLids", () => {
     for (const creaseHeight of [3.2, 7, 11]) {
       const at = dent({ creaseHeight, creaseDepth: 1.5 });
       const deep: number = at(creaseHeight);
-      assert.ok(deep > 0.7 && deep < 1.6, `${creaseHeight}: ${deep}`);
+      assert.ok(Math.abs(deep - 1.5) < 0.01, `${creaseHeight}: ${deep}`);
       assert.ok(Math.abs(at(creaseHeight + 6)) < 0.2, `${creaseHeight}`);
+    }
+  });
+
+  test("the skin over the crease rises out of it once, without a ridge or a second hollow", () => {
+    for (const creaseHeight of [3.2, 5, 7]) {
+      const at = dent({ creaseHeight, creaseDepth: 1.5 });
+      let previous: number = at(creaseHeight);
+      for (let over = 0.25; over <= 8; over += 0.25) {
+        const deep: number = at(creaseHeight + over);
+        assert.ok(deep <= previous + 1e-6 && deep > -1e-6, `${creaseHeight} + ${over}: ${deep} after ${previous}`);
+        previous = deep;
+      }
     }
   });
 
@@ -429,7 +446,7 @@ describe("openHumanLids", () => {
   });
 
   test("widens the lid for a crease that would lie under the skin of the head", () => {
-    // The head's skin covers the lid from 10 mm over the margin on, 0.62 of 16.1, and 3.2 mm of the lid show over a crease. So 6.7 has its place.
+    // The head's skin covers the lid from 10.8 mm over the margin on, 0.67 of 16.1, and 3.2 mm of the lid show over a crease. So 6.7 has its place.
     assert.equal(open({ creaseHeight: 6.7 }).breadth(0, 1), open().breadth(0, 1));
     const high: IHumanLidOpening = open({ creaseHeight: 15 });
     assert.ok(high.lap * high.breadth(0, 1) > 15);

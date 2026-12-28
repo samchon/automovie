@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -14,6 +15,8 @@ import { FRYING_PAN_DRESS } from "../../../internal/frying-pan/FRYING_PAN_DRESS"
 import { FRYING_PAN_REFERENCE } from "../../../internal/frying-pan/FRYING_PAN_REFERENCE";
 import { FRYING_PAN_UNITS } from "../../../internal/frying-pan/FRYING_PAN_UNITS";
 import { createFryingPanArchetype } from "../../../internal/frying-pan/createFryingPanArchetype";
+import { declareFryingPanPart } from "../../../internal/household-parts/declareFryingPanPart";
+import type { IObjectPart } from "../../../internal/object-parts/IObjectPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a sloped skillet with a long handle and an optional helper loop. */
@@ -204,4 +207,35 @@ export namespace AutoMovieArchetypeFryingPan {
 
   /** The colors where the author states none; all of them are authored. */
   export const COLORS: Readonly<Record<Colored, string>> = FRYING_PAN_COLORS;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Sizes, helper handle, matter and mass of a skillet. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<PrimaryDimension, "mass">, PartMeasure>>> {
+    /** Adds the short loop opposite the long handle. Absent, none. */
+    readonly helperHandle?: Readonly<Record<keyof IHelperHandle, PartMeasure>>;
+
+    /** What the pan is made of; aluminium when absent. */
+    readonly matter?: IObjectPart.Matter;
+
+    /** Mass, kilograms. Absent, the {@link REFERENCE} has its own and any other pan weighs by its matter. */
+    readonly kg?: number;
+
+    /** The colors that differ from those of its matters, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a skillet standing on the origin, its long handle rising toward `+Z`.
+   *
+   * It has `rest`, `inside`, `mouth`, `edge`, `grip` along the handle and, on a helper handle,
+   * `helperGrip`.
+   *
+   * @param params What differs from the reference.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareFryingPanPart(params, REFERENCE, BUILD);
+  }
 }

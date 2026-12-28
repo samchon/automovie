@@ -1,16 +1,13 @@
-import type { INodeZlib } from "./INodeZlib";
+import type { IAutoMovieRenderRasterHost } from "../../picture/IAutoMovieRenderRasterHost";
 import { SIGNATURE } from "./SIGNATURE";
-import { readNodeZlib } from "./readNodeZlib";
 import { writePngChunk } from "./writePngChunk";
 
 /**
  * Write a PNG file, not interlaced, from rows that already carry their filter
  * bytes.
  *
- * The rows become one RFC 1950 zlib stream: `zlib.deflateSync` at level 1
- * through `process.getBuiltinModule("node:zlib")` on Node, and
- * `CompressionStream("deflate")` in a page, so the module imports no Node
- * built-in and the encoding is asynchronous.
+ * The rows become one RFC 1950 zlib stream via the injected host `deflate` when
+ * supplied, or the standard web `CompressionStream("deflate")` otherwise.
  *
  * @param depth Bits of a sample.
  * @param colour The number of the colour type.
@@ -25,11 +22,11 @@ export async function writePngFile(
   }: { width: number; height: number; depth: 8 | 16; colour: 0 | 2 | 4 | 6 },
   notes: readonly Uint8Array[],
   rows: Uint8Array<ArrayBuffer>,
+  host?: Pick<IAutoMovieRenderRasterHost, "deflate" | "crc32">,
 ): Promise<Uint8Array> {
-  const zlib: INodeZlib | undefined = readNodeZlib();
   const compressed: Uint8Array =
-    zlib !== undefined
-      ? zlib.deflateSync(rows, { level: 1 })
+    host?.deflate !== undefined
+      ? await host.deflate(rows)
       : new Uint8Array(
           await new Response(
             new Blob([rows])
@@ -46,10 +43,10 @@ export async function writePngFile(
 
   const parts: Uint8Array[] = [
     Uint8Array.from(SIGNATURE),
-    writePngChunk("IHDR", header),
+    writePngChunk("IHDR", header, host),
     ...notes,
-    writePngChunk("IDAT", compressed),
-    writePngChunk("IEND", new Uint8Array(0)),
+    writePngChunk("IDAT", compressed, host),
+    writePngChunk("IEND", new Uint8Array(0), host),
   ];
   const file: Uint8Array = new Uint8Array(
     parts.reduce(

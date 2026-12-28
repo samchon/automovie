@@ -1,11 +1,12 @@
 import {
   acosBinary64,
-  cosBinary64,
   hypotBinary64,
-  sinBinary64,
+  writeSineCosine,
 } from "../binary64/binary64Operations";
 import type { IGarmentDrawing } from "./IGarmentDrawing";
 import { garmentLineKey } from "./garmentLineKey";
+
+const SIN_COS: Float64Array = new Float64Array(2);
 
 /**
  * Give every free edge of a drawn cloth a round lip.
@@ -31,45 +32,58 @@ export function prepareGarmentLips(
   // A free line belongs to one face, and keeps the cloth on its left.
   const lines: Map<string, [number, number] | null> = new Map();
   for (let i: number = 0; i < inner.length; ++i) {
-    const [a, b]: [number, number] = [
-      inner[i]!,
-      inner[i % 3 === 2 ? i - 2 : i + 1]!,
-    ];
+    const a: number = inner[i]!;
+    const b: number = inner[i % 3 === 2 ? i - 2 : i + 1]!;
     const key: string = garmentLineKey(points[a]!, points[b]!);
     lines.set(key, lines.has(key) ? null : [a, b]);
   }
-  const free: [number, number][] = [...lines.values()].filter(
-    (line) => line !== null,
-  );
+  const free: [number, number][] = [];
+  for (const line of lines.values()) if (line !== null) free.push(line);
   /** Radius of the round at a point, from the middle of the outermost cloth to the inner face. */
   const radius = (point: number): number => ((stacks.get(point) ??
     1) -
     1 / 2) * thickness /
     2;
   // A chord over the angle a leaves r (1 - cos(a / 2)) of an arc of radius r uncovered.
-  const widest: number = free.reduce(
-    (most, [a]) => Math.max(most, radius(points[a]!)),
-    0,
-  );
+  let widest: number = 0;
+  for (const [a, b] of free) {
+    const ra: number = radius(points[a]!);
+    const rb: number = radius(points[b]!);
+    if (ra > widest) widest = ra;
+    if (rb > widest) widest = rb;
+  }
   const turns: number = tolerance < widest
     ? Math.ceil(Math.PI / 2 / acosBinary64(1 - tolerance / widest))
     : 1;
-  const round = Array.from({ length: turns }, (_, i) => {
+  const roundAngle: Float64Array = new Float64Array(turns);
+  const roundOut: Float64Array = new Float64Array(turns);
+  const roundDown: Float64Array = new Float64Array(turns);
+  for (let i: number = 0; i < turns; ++i) {
     const angle: number = (i + 1) / turns * Math.PI;
-    return { angle, out: sinBinary64(angle), down: 1 - cosBinary64(angle) };
-  });
+    writeSineCosine(angle, SIN_COS, 0);
+    roundAngle[i] = angle;
+    roundOut[i] = SIN_COS[0]!;
+    roundDown[i] = 1 - SIN_COS[1]!;
+  }
   // In the flat chart the right of a free line leads out of its panel.
   const outward: Map<number, [number, number]> = new Map();
   for (const [a, b] of free) {
     const x: number = flat[2 * b + 1]! - flat[2 * a + 1]!;
     const y: number = flat[2 * a]! - flat[2 * b]!;
     const length: number = hypotBinary64(x, y);
-    for (const vertex of [a, b]) {
-      const sum: [number, number] = outward.get(vertex) ?? [0, 0];
-      sum[0] += x / length;
-      sum[1] += y / length;
-      outward.set(vertex, sum);
-    }
+    const inv: number = 1 / length;
+    const ox: number = x * inv;
+    const oy: number = y * inv;
+    const sumA: [number, number] | undefined = outward.get(a);
+    if (sumA) {
+      sumA[0] += ox;
+      sumA[1] += oy;
+    } else outward.set(a, [ox, oy]);
+    const sumB: [number, number] | undefined = outward.get(b);
+    if (sumB) {
+      sumB[0] += ox;
+      sumB[1] += oy;
+    } else outward.set(b, [ox, oy]);
   }
   // UVs follow each panel. Position and shading follow the sewn point.
   const particles: number[] = [...points];
@@ -88,70 +102,175 @@ export function prepareGarmentLips(
     if (shared === undefined) lips.set(point, first);
     else copies.push([shared, first]);
     const length: number = hypotBinary64(x, y);
-    for (const [i, { angle }] of round.entries()) {
+    const ux: number = x / length;
+    const uy: number = y / length;
+    const r: number = radius(point);
+    const fx: number = flat[2 * vertex]!;
+    const fy: number = flat[2 * vertex + 1]!;
+    for (let i: number = 0; i < turns; ++i) {
       particles.push(start + i);
-      const arc: number = radius(point) * angle;
-      uvs.push(
-        flat[2 * vertex]! + arc * (x / length),
-        flat[2 * vertex + 1]! + arc * (y / length),
-      );
+      const arc: number = r * roundAngle[i]!;
+      uvs.push(fx + arc * ux, fy + arc * uy);
     }
   }
   for (const [a, b] of free) {
-    let [left, right]: [number, number] = [a, b];
-    const [from, to]: [number, number] = [charts.get(a)!, charts.get(b)!];
+    let left: number = a;
+    let right: number = b;
+    const from: number = charts.get(a)!;
+    const to: number = charts.get(b)!;
     for (let i: number = 0; i < turns; ++i) {
       faces.push(right, left, from + i, right, from + i, to + i);
-      [left, right] = [from + i, to + i];
+      left = from + i;
+      right = to + i;
     }
   }
 
-  return { indices: faces, uvs, particles, place: (xyz) => {
-    const positions: Float64Array = new Float64Array(3 * particles.length);
-    for (let v: number = 0; v < drawn; ++v)
-      for (let axis: number = 0; axis < 3; ++axis)
-        positions[3 * v + axis] = xyz[3 * points[v]! + axis]!;
-
-    if (!lips.size) return positions;
-    const normals: Float64Array = new Float64Array(3 * count);
-    const tangents: Float64Array = new Float64Array(3 * count);
-    for (let i: number = 0; i < inner.length; i += 3) {
-      const [a, b, c]: [number, number, number] = [3 * points[inner[i]!]!, 3 * points[inner[i + 1]!]!, 3 * points[inner[i + 2]!]!];
-      if (![a, b, c].some((p) => lips.has(p / 3))) continue;
-      const [ux, uy, uz]: [number, number, number] = [xyz[b]! - xyz[a]!, xyz[b + 1]! - xyz[a + 1]!, xyz[b + 2]! - xyz[a + 2]!];
-      const [wx, wy, wz]: [number, number, number] = [xyz[c]! - xyz[a]!, xyz[c + 1]! - xyz[a + 1]!, xyz[c + 2]! - xyz[a + 2]!];
-      for (const p of [a, b, c]) {
-        normals[p]! += uy * wz - uz * wy;
-        normals[p + 1]! += uz * wx - ux * wz;
-        normals[p + 2]! += ux * wy - uy * wx;
-      }
-    }
-    for (const [a, b] of free) {
-      const [p, q]: [number, number] = [3 * points[a]!, 3 * points[b]!];
-      for (let axis: number = 0; axis < 3; ++axis) {
-        const way: number = xyz[q + axis]! - xyz[p + axis]!;
-        tangents[p + axis]! += way;
-        tangents[q + axis]! += way;
-      }
-    }
+  // Precompute flat typed tables so per-frame place avoids rescanning interior faces and stacks.
+  const drawnPoints: Int32Array = new Int32Array(drawn);
+  for (let v: number = 0; v < drawn; ++v) drawnPoints[v] = 3 * points[v]!;
+  const totalPositions: number = 3 * particles.length;
+  const lipCount: number = lips.size;
+  const lipOrder: Map<number, number> = new Map();
+  const lipPoints: Int32Array = new Int32Array(lipCount);
+  const lipFirst: Int32Array = new Int32Array(lipCount);
+  const lipRadius: Float64Array = new Float64Array(lipCount);
+  {
+    let idx: number = 0;
     for (const [point, first] of lips) {
-      const p: number = 3 * point;
-      const n: [number, number, number] = unit(normals[p]!, normals[p + 1]!, normals[p + 2]!);
-      const t: [number, number, number] = [tangents[p]!, tangents[p + 1]!, tangents[p + 2]!];
-      const out: [number, number, number] = unit(t[1] * n[2] - t[2] * n[1], t[2] * n[0] - t[0] * n[2], t[0] * n[1] - t[1] * n[0]);
-      for (const [i, step] of round.entries())
-        for (let axis: number = 0; axis < 3; ++axis)
-          positions[3 * (first + i) + axis] = xyz[p + axis]! + radius(point) * (
-            step.out * out[axis]! - step.down * n[axis]!);
+      lipOrder.set(point, 3 * idx);
+      lipPoints[idx] = 3 * point;
+      lipFirst[idx] = 3 * first;
+      lipRadius[idx] = radius(point);
+      ++idx;
     }
-    for (const [from, to] of copies)
-      positions.copyWithin(3 * to, 3 * from, 3 * (from + turns));
+  }
+  const lipFaceList: number[] = [];
+  if (lipCount > 0) {
+    for (let i: number = 0; i < inner.length; i += 3) {
+      const pa: number = points[inner[i]!]!;
+      const pb: number = points[inner[i + 1]!]!;
+      const pc: number = points[inner[i + 2]!]!;
+      const la: number = lipOrder.get(pa) ?? -1;
+      const lb: number = lipOrder.get(pb) ?? -1;
+      const lc: number = lipOrder.get(pc) ?? -1;
+      if (la < 0 && lb < 0 && lc < 0) continue;
+      lipFaceList.push(3 * pa, 3 * pb, 3 * pc, la, lb, lc);
+    }
+  }
+  const lipFaces: Int32Array = Int32Array.from(lipFaceList);
+  const freePairs: Int32Array = new Int32Array(4 * free.length);
+  for (let i: number = 0; i < free.length; ++i) {
+    const [a, b] = free[i]!;
+    const pa: number = points[a]!;
+    const pb: number = points[b]!;
+    freePairs[4 * i] = 3 * pa;
+    freePairs[4 * i + 1] = 3 * pb;
+    freePairs[4 * i + 2] = lipOrder.get(pa)!;
+    freePairs[4 * i + 3] = lipOrder.get(pb)!;
+  }
+  const copyPairs: Int32Array = new Int32Array(2 * copies.length);
+  for (let i: number = 0; i < copies.length; ++i) {
+    copyPairs[2 * i] = 3 * copies[i]![0];
+    copyPairs[2 * i + 1] = 3 * copies[i]![1];
+  }
+  const copySpan: number = 3 * turns;
+
+  return { indices: faces, uvs, particles, place: (xyz) => {
+    const positions: Float64Array = new Float64Array(totalPositions);
+    for (let v: number = 0; v < drawn; ++v) {
+      const dst: number = 3 * v;
+      const src: number = drawnPoints[v]!;
+      positions[dst] = xyz[src]!;
+      positions[dst + 1] = xyz[src + 1]!;
+      positions[dst + 2] = xyz[src + 2]!;
+    }
+
+    if (lipCount === 0) return positions;
+    const normals: Float64Array = new Float64Array(3 * lipCount);
+    const tangents: Float64Array = new Float64Array(3 * lipCount);
+    for (let i: number = 0; i < lipFaces.length; i += 6) {
+      const a: number = lipFaces[i]!;
+      const b: number = lipFaces[i + 1]!;
+      const c: number = lipFaces[i + 2]!;
+      const ux: number = xyz[b]! - xyz[a]!;
+      const uy: number = xyz[b + 1]! - xyz[a + 1]!;
+      const uz: number = xyz[b + 2]! - xyz[a + 2]!;
+      const wx: number = xyz[c]! - xyz[a]!;
+      const wy: number = xyz[c + 1]! - xyz[a + 1]!;
+      const wz: number = xyz[c + 2]! - xyz[a + 2]!;
+      const nx: number = uy * wz - uz * wy;
+      const ny: number = uz * wx - ux * wz;
+      const nz: number = ux * wy - uy * wx;
+      const la: number = lipFaces[i + 3]!;
+      if (la >= 0) {
+        normals[la]! += nx;
+        normals[la + 1]! += ny;
+        normals[la + 2]! += nz;
+      }
+      const lb: number = lipFaces[i + 4]!;
+      if (lb >= 0) {
+        normals[lb]! += nx;
+        normals[lb + 1]! += ny;
+        normals[lb + 2]! += nz;
+      }
+      const lc: number = lipFaces[i + 5]!;
+      if (lc >= 0) {
+        normals[lc]! += nx;
+        normals[lc + 1]! += ny;
+        normals[lc + 2]! += nz;
+      }
+    }
+    for (let i: number = 0; i < freePairs.length; i += 4) {
+      const p: number = freePairs[i]!;
+      const q: number = freePairs[i + 1]!;
+      const lp: number = freePairs[i + 2]!;
+      const lq: number = freePairs[i + 3]!;
+      const dx: number = xyz[q]! - xyz[p]!;
+      const dy: number = xyz[q + 1]! - xyz[p + 1]!;
+      const dz: number = xyz[q + 2]! - xyz[p + 2]!;
+      tangents[lp]! += dx;
+      tangents[lp + 1]! += dy;
+      tangents[lp + 2]! += dz;
+      tangents[lq]! += dx;
+      tangents[lq + 1]! += dy;
+      tangents[lq + 2]! += dz;
+    }
+    for (let idx: number = 0; idx < lipCount; ++idx) {
+      const p: number = lipPoints[idx]!;
+      const first: number = lipFirst[idx]!;
+      const r: number = lipRadius[idx]!;
+      const lo: number = 3 * idx;
+      const nLen: number = hypotBinary64(normals[lo]!, normals[lo + 1]!, normals[lo + 2]!);
+      const nx: number = nLen > 0 ? normals[lo]! / nLen : 0;
+      const ny: number = nLen > 0 ? normals[lo + 1]! / nLen : 0;
+      const nz: number = nLen > 0 ? normals[lo + 2]! / nLen : 0;
+      const tx: number = tangents[lo]!;
+      const ty: number = tangents[lo + 1]!;
+      const tz: number = tangents[lo + 2]!;
+      const cx: number = ty * nz - tz * ny;
+      const cy: number = tz * nx - tx * nz;
+      const cz: number = tx * ny - ty * nx;
+      const oLen: number = hypotBinary64(cx, cy, cz);
+      const ox: number = oLen > 0 ? cx / oLen : 0;
+      const oy: number = oLen > 0 ? cy / oLen : 0;
+      const oz: number = oLen > 0 ? cz / oLen : 0;
+      const px: number = xyz[p]!;
+      const py: number = xyz[p + 1]!;
+      const pz: number = xyz[p + 2]!;
+      for (let i: number = 0; i < turns; ++i) {
+        const dst: number = first + 3 * i;
+        const outStep: number = roundOut[i]!;
+        const downStep: number = roundDown[i]!;
+        positions[dst] = px + r * (outStep * ox - downStep * nx);
+        positions[dst + 1] = py + r * (outStep * oy - downStep * ny);
+        positions[dst + 2] = pz + r * (outStep * oz - downStep * nz);
+      }
+    }
+    for (let i: number = 0; i < copyPairs.length; i += 2) {
+      const from: number = copyPairs[i]!;
+      const to: number = copyPairs[i + 1]!;
+      positions.copyWithin(to, from, from + copySpan);
+    }
     return positions;
   } };
-}
-
-/** The direction of a way, or none where there is no way. */
-function unit(x: number, y: number, z: number): [number, number, number] {
-  const length: number = hypotBinary64(x, y, z);
-  return length > 0 ? [x / length, y / length, z / length] : [0, 0, 0];
 }

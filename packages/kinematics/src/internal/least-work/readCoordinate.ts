@@ -18,13 +18,37 @@ export function readCoordinate(
   { body, coordinates }: Pick<IAutoMovieResolvedCoordinateUse, "body" | "coordinates">,
   second: number,
   side: AutoMovieCompilerSide,
+  byBody?: ReadonlyMap<number, readonly IAutoMovieResolvedPieces[]>,
 ): { readonly value: number; readonly rate: number } {
-  const covering: readonly IAutoMovieResolvedPieces[] = pieces.filter(
-    (one: IAutoMovieResolvedPieces): boolean => one.body === body && one.interval.start <= second && second <= one.interval.end,
-  );
-  const own: IAutoMovieResolvedPieces | undefined = side === "left"
-    ? covering[0]
-    : covering.at(-1);
+  const list: readonly IAutoMovieResolvedPieces[] = byBody !== undefined
+    ? (byBody.get(body) ?? [])
+    : pieces;
+  let own: IAutoMovieResolvedPieces | undefined;
+  if (side === "left") {
+    for (let i: number = 0; i < list.length; ++i) {
+      const one: IAutoMovieResolvedPieces = list[i]!;
+      if (
+        (byBody !== undefined || one.body === body) &&
+        one.interval.start <= second &&
+        second <= one.interval.end
+      ) {
+        own = one;
+        break;
+      }
+    }
+  } else {
+    for (let i: number = list.length - 1; i >= 0; --i) {
+      const one: IAutoMovieResolvedPieces = list[i]!;
+      if (
+        (byBody !== undefined || one.body === body) &&
+        one.interval.start <= second &&
+        second <= one.interval.end
+      ) {
+        own = one;
+        break;
+      }
+    }
+  }
   const { rig, start } = bodies[body]!;
   const value: Float64Array = new Float64Array(1);
   const rate: Float64Array = new Float64Array(1);

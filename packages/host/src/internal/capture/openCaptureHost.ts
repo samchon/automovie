@@ -4,6 +4,7 @@ import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
 import type { AutoMovieHostCaptureSession } from "../../capture/AutoMovieHostCaptureSession";
 import type { IAutoMovieHostChromium } from "../../capture/IAutoMovieHostChromium";
 import type { AutoMovieHostPage } from "../../page/AutoMovieHostPage";
+import { closeOnAbort } from "../command/closeOnAbort";
 import type { IFrameBufferSlot } from "../page/IFrameBufferSlot";
 import { PAGE_TIMEOUT_DEFAULT } from "../page/PAGE_TIMEOUT_DEFAULT";
 import { serveProductionDrawPage } from "../page/serveProductionDrawPage";
@@ -18,7 +19,7 @@ export async function openCaptureHost(
   props: AutoMovieHostCaptureSession.IOpenProps,
   slot?: IFrameBufferSlot,
 ): Promise<IOpenedCaptureHost> {
-  const { observe }: AutoMovieHostCaptureSession.IOpenProps = props;
+  const { observe, signal }: AutoMovieHostCaptureSession.IOpenProps = props;
   const timeout: number = props.timeout ?? PAGE_TIMEOUT_DEFAULT;
 
   const render: AutoMovieHostCaptureSession.IRender =
@@ -39,18 +40,32 @@ export async function openCaptureHost(
     ...(observe === undefined
       ? {}
       : { begin: beginCaptureStage.bind(undefined, observe) }),
+    ...(signal === undefined ? {} : { signal }),
   }, slot);
-  let launched: AutoMovieHostCapture.IChromiumLaunch | undefined;
+  let browser: IAutoMovieHostChromium.IBrowser | undefined;
   try {
+    signal?.throwIfAborted();
     const launchedChromium: (() => void) | undefined = beginCaptureStage(
       observe,
       "chromium-launch",
     );
-    launched = await launchCaptureChromium({
-      chromium,
-      backend: props.backend,
-      env: props.env,
-    });
+    const launched: AutoMovieHostCapture.IChromiumLaunch =
+      await launchCaptureChromium({
+        chromium,
+        backend: props.backend,
+        env: props.env,
+        ...(signal === undefined ? {} : { signal }),
+      });
+    browser = {
+      version: (): string => launched.browser.version(),
+      newPage: (): ReturnType<IAutoMovieHostChromium.IBrowser["newPage"]> =>
+        launched.browser.newPage(),
+      close: closeOnAbort(
+        (): Promise<void> => launched.browser.close(),
+        signal,
+      ),
+    };
+    signal?.throwIfAborted();
     launchedChromium?.();
     return {
       render,
@@ -62,13 +77,13 @@ export async function openCaptureHost(
       ...(props.supersample === undefined ? {} : { supersample: props.supersample }),
       root: props.root,
       timeout,
-      browser: launched.browser,
+      browser,
       page,
       observe,
     };
   } catch (error) {
-    return launched
-      ? closeAfterCaptureFailure(error, launched.browser, page)
-      : closeAfterCaptureFailure(error, page);
+    return browser === undefined
+      ? closeAfterCaptureFailure(error, page)
+      : closeAfterCaptureFailure(error, browser, page);
   }
 }

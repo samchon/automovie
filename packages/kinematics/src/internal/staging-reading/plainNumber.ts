@@ -4,6 +4,7 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieNumberSum,
   IAutoMovieNumberTable,
   IAutoMovieResolvedCoordinate,
   IAutoMovieResolvedCoordinateUse,
@@ -13,13 +14,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IDrawOrigin } from "./IDrawOrigin";
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import { admitManner } from "./admitManner";
 import { drawNumber } from "./drawNumber";
 import { entryFrameNames } from "./entryFrameNames";
+import { evaluateSum } from "./evaluateSum";
 import { findManners } from "./findManners";
-import { readSum } from "./readSum";
 import { resolveBodyFrame } from "./resolveBodyFrame";
 import { resolveCoordinate } from "./resolveCoordinate";
 import { restFrame } from "./restFrame";
@@ -27,17 +29,31 @@ import { restFrame } from "./restFrame";
 /**
  * Compute a number from what it depends on: a range, a length, the weight, a value of a
  * manner or a draw. `null` with the fault in the report.
+ *
+ * @param origin The moment in which it is written. Absent, it stands in none.
  */
 export function plainNumber(
   reading: IReading,
   entry: IReadingEntry,
   segments: Reading.ReadingPath,
   value: Exclude<IAutoMovieStagingNumber, number>,
+  origin?: IDrawOrigin,
 ): number | null {
   const { report, staging } = reading;
+  const resolveOperand = (
+    operand: IAutoMovieStagingNumber,
+    path: Reading.ReadingPath,
+  ): number | null =>
+    typeof operand === "number"
+      ? operand
+      : plainNumber(reading, entry, path, operand, origin);
   switch (value.type) {
     case "sum":
-      return readSum(value);
+      return evaluateSum(
+        value as IAutoMovieNumberSum<IAutoMovieStagingNumber>,
+        resolveOperand,
+        segments,
+      );
     case "range": {
       const use: IAutoMovieResolvedCoordinateUse | null = resolveCoordinate(
         reading,
@@ -45,6 +61,11 @@ export function plainNumber(
         value.coordinate,
       );
       if (use === null) return null;
+      const share: number | null = resolveOperand(
+        value.share as IAutoMovieStagingNumber,
+        [...segments, "share"],
+      );
+      if (share === null) return null;
       const parts: readonly IAutoMovieResolvedCoordinate[] = Array.from(
         use.coordinates,
         (one: number) => reading.rigs[use.body]!.coordinates[one]!,
@@ -59,7 +80,7 @@ export function plainNumber(
       );
       if (least > -Infinity && most < Infinity)
         return least +
-        value.share * (most -
+        share * (most -
         least);
       refuse(
         "range",
@@ -85,9 +106,15 @@ export function plainNumber(
         value.to,
       );
       if (from === null || to === null) return null;
-      if (from.type === "fixed" && to.type === "fixed" && from.body === to.body)
-        return readSum(value.share) *
-        V.distance(restPlace(from), restPlace(to));
+      if (from.type === "fixed" && to.type === "fixed" && from.body === to.body) {
+        const share: number | null = resolveOperand(
+          value.share as IAutoMovieStagingNumber,
+          [...segments, "share"],
+        );
+        return share === null
+          ? null
+          : share * V.distance(restPlace(from), restPlace(to));
+      }
       refuse(
         "unsupported",
         "to",
@@ -98,18 +125,25 @@ export function plainNumber(
       return null;
     }
     case "pendulum": {
-      const length: number | null = typeof value.length === "number"
-        ? value.length
-        : plainNumber(reading, entry, [...segments, "length"], value.length);
+      const length: number | null = resolveOperand(
+        value.length,
+        [...segments, "length"],
+      );
       const fall: number = V.length(staging.gravity);
       if (
         length === null ||
         Reading.checkNumber(report, [...segments, "length"], length, { above: 0, unit: "m" }) === false
       )
         return null;
-      if (fall > 0)
-        return value.share *
-        Math.sqrt(value.as === "time" ? length / fall : length * fall);
+      if (fall > 0) {
+        const share: number | null = resolveOperand(
+          value.share as IAutoMovieStagingNumber,
+          [...segments, "share"],
+        );
+        return share === null
+          ? null
+          : share * Math.sqrt(value.as === "time" ? length / fall : length * fall);
+      }
       refuse(
         "range",
         "as",
@@ -122,7 +156,7 @@ export function plainNumber(
     case "table":
       return readTable(value);
     case "drawn":
-      return drawNumber(reading, entry, segments, value);
+      return drawNumber(reading, entry, segments, value, origin);
   }
 
   function restPlace(

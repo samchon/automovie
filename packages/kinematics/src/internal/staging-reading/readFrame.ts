@@ -4,10 +4,10 @@ import type { IAutoMovieFrameReference } from "@automovie/interface";
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { PlainFrame } from "./PlainFrame";
+import { filledReader } from "./filledReader";
 import { orientOffset } from "./orientOffset";
 import { readMoment } from "./readMoment";
 import { readShift } from "./readShift";
-import { readSum } from "./readSum";
 
 /** Write a declared frame with plain numbers. */
 export function readFrame(
@@ -22,7 +22,12 @@ export function readFrame(
       const plain: PlainFrame = {
         ...rest,
         from: inner("from", from),
-        by: orientOffset(reading.report, segments, by),
+        by: orientOffset(
+          reading.report,
+          segments,
+          by,
+          filledReader(reading, entry),
+        ),
       };
       return shift === undefined
         ? plain
@@ -44,12 +49,13 @@ export function readFrame(
         place: inner("place", frame.place),
         attitude: inner("attitude", frame.attitude),
       };
-    case "between":
+    case "between": {
+      const read = filledReader(reading, entry);
       return {
         ...frame,
         members: frame.members.map(
           ({ frame: one, weight }, member: number) => ({
-            weight: readSum(weight),
+            weight: read(weight, [...segments, "members", member, "weight"]),
             frame: readFrame(
               reading,
               entry,
@@ -59,6 +65,7 @@ export function readFrame(
           }),
         ),
       };
+    }
     case "aimed":
       return {
         ...frame,
@@ -71,10 +78,21 @@ export function readFrame(
       return {
         ...frame,
         frame: inner("frame", frame.frame),
-        at: readMoment(frame.at),
+        at: readMoment(
+          frame.at,
+          [...segments, "at"],
+          filledReader(reading, entry),
+        )!,
       };
     case "delayed":
-      return { ...frame, frame: inner("frame", frame.frame) };
+      return {
+        ...frame,
+        frame: inner("frame", frame.frame),
+        seconds: filledReader(reading, entry)(frame.seconds, [
+          ...segments,
+          "seconds",
+        ]),
+      };
     case "base":
     case "body":
     case "mass":

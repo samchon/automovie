@@ -25,6 +25,7 @@ export function shoulderBall(
   side: "left" | "right",
   { twist, stated }: Pick<IHumanJointLimits, "twist" | "stated">,
   girdle: IGirdleLaw | null,
+  border?: IAutoMovieRigJointBall.IBorder,
 ): IAutoMovieRigJointBall {
   const { axis, side: across } = armBall(side);
   const { flexion, abduction } = stated ?? {};
@@ -55,7 +56,7 @@ export function shoulderBall(
       rest: 0,
     },
     twist: { range: sided(twist!), rest: 0 },
-    border: shoulderBorder(side, girdle),
+    border: border ?? shoulderBorder(side, girdle),
   };
 }
 

@@ -739,12 +739,76 @@ describe("cues of a population", (): void => {
         assert.equal(hits[0]?.instanceId, 1);
         assert.ok(mesh.boundingSphere!.containsPoint(new THREE.Vector3(3, 0, 0)));
       }
+      // The next arrangement stands along z, so the old sphere is given up.
+      const moved: THREE.Sphere | null = near.boundingSphere;
       draw(4.5);
-      assert.equal(near.boundingSphere, null);
-      assert.equal(far.boundingSphere, null);
+      for (const mesh of [near, far]) {
+        assert.notEqual(mesh.boundingSphere, moved);
+        assert.equal(mesh.boundingBox, null);
+        assertEnclosed(mesh);
+      }
     } finally {
       runtime.dispose();
     }
+  });
+
+  test("shared population edit of one member reads no other instance to bound, sort and pick the batch", (): void => {
+    function editOne(count: number): void {
+      const model = createModel(null);
+      const population = AutoMovieGeometryPopulationRuntime.materializeCompiledPopulation({
+        projectionRadii: new Map([[model.id, 2]]),
+        population: {
+          id: "row", model: model.id, count, facingDeg: 0, seed: 7,
+          anchor: { x: 0, y: 0, z: 0 },
+          // Every other member is mirrored and twice as wide.
+          layout: { kind: "explicit", transforms: Array.from({ length: count }, (_, slot) => ({
+            id: `one-${slot}`, translation: { x: slot / 4, y: 0, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: slot % 2 ? -2 : 1, y: 1, z: 1 },
+          })) },
+        },
+      });
+      const built = AutoMovieRenderPopulation.preparePopulation({
+        population, models: new Map([[population.lod[0]!.runtimeModel, model]]),
+        slotMotions: [{
+          id: "aside", formation: population.id, slots: [0, 1], start: 0, end: 1, easing: "linear",
+          from: { present: true, offset: { x: 0, y: 0, z: 0 }, facingOffsetDeg: 0 },
+          to: { present: true, offset: { x: 0, y: 0, z: 40 }, facingOffsetDeg: 90 },
+        }],
+      });
+      const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(60, 1, 0.1, 500);
+      camera.position.z = 100;
+      const ray: THREE.Raycaster = new THREE.Raycaster();
+      try {
+        assert.ok(built.success);
+        const meshes = built.value.object.children.map((child): THREE.InstancedMesh => {
+          assert.ok(child instanceof THREE.InstancedMesh);
+          return child;
+        });
+        // One batch as stated and one mirrored, whatever the count.
+        assert.equal(meshes.length, 2);
+        let reads: number = 0;
+        for (const second of [0, 0.25, 1, 0.5]) {
+          for (const mesh of meshes)
+            mesh.getMatrixAt = function (index: number, matrix: THREE.Matrix4): ReturnType<THREE.InstancedMesh["getMatrixAt"]> {
+              ++reads;
+              return THREE.InstancedMesh.prototype.getMatrixAt.call(this, index, matrix);
+            };
+          built.value.update(camera, 720, second);
+          // The renderer asks for the sphere of every draw that it sorts.
+          for (const mesh of meshes) if (mesh.boundingSphere === null) mesh.computeBoundingSphere();
+          assert.equal(reads, 0, `${reads} instances of ${count} were read`);
+          for (const [slot, mesh] of meshes.entries()) {
+            Reflect.deleteProperty(mesh, "getMatrixAt");
+            assertEnclosed(mesh);
+            ray.set(new THREE.Vector3(slot / 4, 40 * second, 40 * second + 10), new THREE.Vector3(0, -40 * second, -10).normalize());
+            assert.ok(ray.intersectObject(mesh).some(({ instanceId }) => instanceId === 0));
+          }
+        }
+      } finally {
+        built.value.dispose();
+      }
+    }
+    for (const count of [8, 16]) editOne(count);
   });
 
   test("shared population edit snapshots a held tilt even when its source is edited in place", (): void => {
@@ -1080,6 +1144,17 @@ interface IPopulationFixture {
   draw: (seconds: number, distance?: number, lookAtZ?: number) => void;
 }
 
+/** Hold the sphere of a batch against the transformed sphere of each of its instances. */
+function assertEnclosed(mesh: THREE.InstancedMesh): void {
+  const { center, radius }: THREE.Sphere = mesh.boundingSphere!;
+  const matrix: THREE.Matrix4 = new THREE.Matrix4();
+  for (let index: number = 0; index < mesh.count; ++index) {
+    mesh.getMatrixAt(index, matrix);
+    const one: THREE.Sphere = mesh.geometry.boundingSphere!.clone().applyMatrix4(matrix);
+    assert.ok(center.distanceTo(one.center) + one.radius <= radius);
+  }
+}
+
 function prepareFixture(tilt?: IAutoMovieFormationSlotState["tilt"]): IPopulationFixture {
   const input: IAutoMovieRenderBuildPopulationProps = createFormationShadowInputs(
     4,
@@ -1334,7 +1409,7 @@ describe("members as bodies of their own", (): void => {
           geometry,
           collisions: createFilmProductionCollisionCache(),
           fps: 8,
-          now: (): number => 0,
+          inspectionBudget: Number.MAX_SAFE_INTEGER,
           sample: {
             scene,
             camera,

@@ -1,11 +1,7 @@
 import type { IAutoMovieStaging, IAutoMovieStagingGoal } from "@automovie/interface";
-import { AutoMovieKinematicsPoseSolve } from "@automovie/kinematics";
 import assert from "node:assert/strict";
-import { test, vi } from "vitest";
+import { test } from "vitest";
 
-import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
-import { AutoMovieCompilerStagingCompilation } from "../../services/AutoMovieCompilerStagingCompilation";
-import { createDatabase } from "../records/createDatabase";
 import { read } from "../test/read";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
@@ -14,6 +10,7 @@ import { createBlockRig } from "../test/trial/createBlockRig";
 import { momentAt } from "../test/trial/momentAt";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
+import { watchStaging } from "../test/watchStaging";
 
 function blocks(count: number, first: number): IAutoMovieStaging {
   const bodies = Array.from({ length: count }, (_, index) => {
@@ -44,89 +41,81 @@ function blocks(count: number, first: number): IAutoMovieStaging {
 
 function session() {
   const units: string[] = [];
-  const db = createDatabase();
-  const records = AutoMovieCompilerRecording.create({ registry: db });
-  const compile = AutoMovieCompilerStagingCompilation.install({
-    records: {
-      record: (definition) => {
-        const call = records.record(definition);
-        return (context, input) => {
-          if (definition.name === "stagingCompilation.pose")
-            units.push(definition.identity!(input));
-          return call(context, input);
-        };
-      },
+  const calls: { body: string; rounds: number; x: number }[] = [];
+  let executed = 0;
+  let seen = 0;
+  const { compile, database } = watchStaging({
+    asked: (name, unit) => {
+      if (name === "stagingCompilation.pose") units.push(unit);
     },
-    rig: () => assert.fail("All rigs are inline."),
+    // A record that answers from the cache executes nothing, so an
+    // answer without an execution cannot count as a solve.
+    observe: ({ type, name }) => {
+      if (type === "execute" && name === "stagingCompilation.pose") ++executed;
+    },
+    watch: ({ solvePose }) => ({
+      solvePose: (unit, props) => {
+        const before = executed;
+        const result = solvePose(unit, props);
+        if (executed === before) return result;
+        assert.equal(executed, before + 1);
+        ++seen;
+        assert.ok(result.success);
+        assert.equal(props.part.unknowns.length, 1);
+        assert.equal(props.costs.length, 6);
+        const body = props.staging.bodies[props.part.unknowns[0]!.body]!.id;
+        assert.equal(result.value.pose.bodies.length, 1);
+        assert.ok(result.value.answers.length > 0);
+        assert.ok(result.value.answers.every(({ outcome }) => outcome.type === "met"));
+        calls.push({ body, rounds: result.value.rounds, x: result.value.pose.bodies[0]!.root.position.x });
+        return result;
+      },
+    }),
   });
   return {
     units,
+    calls,
     compile(staging: IAutoMovieStaging) {
       units.length = 0;
-      const result = read(db, (context) => compile(context, { staging }));
+      calls.length = 0;
+      const result = read(database, (context) => compile(context, { staging }));
       assert.ok(result.success && result.value);
+      assert.equal(executed, seen, "no pose is solved behind the back of the play");
       return result;
     },
-    close: () => db.close(),
+    close: () => database.close(),
   };
 }
 
 test("independent pose questions reach only the edited root and stop at a settled target", () => {
-  const bind = AutoMovieKinematicsPoseSolve.bind;
-  const calls: { body: string; rounds: number; x: number }[] = [];
-  // Observe the solver after both recording and surface preparation. A
-  // cache hit or an unanswered request cannot count as a solve.
-  const spy = vi.spyOn(AutoMovieKinematicsPoseSolve, "bind").mockImplementation((options) => {
-    const solve = bind(options);
-    return (props) => {
-      const result = solve(props);
-      assert.ok(result.success);
-      assert.equal(props.part.unknowns.length, 1);
-      assert.equal(props.costs.length, 6);
-      const body = props.staging.bodies[props.part.unknowns[0]!.body]!.id;
-      assert.equal(result.value.pose.bodies.length, 1);
-      assert.ok(result.value.answers.length > 0);
-      assert.ok(result.value.answers.every(({ outcome }) => outcome.type === "met"));
-      calls.push({ body, rounds: result.value.rounds, x: result.value.pose.bodies[0]!.root.position.x });
-      return result;
-    };
-  });
-  try {
-    for (const count of [2, 4]) {
-      const live = session();
-      const fresh = session();
-      try {
-        const first = blocks(count, 1);
-        const edit = blocks(count, 1e-8);
-        calls.length = 0;
-        const initial = live.compile(first);
-        const names = first.bodies.map(({ id }) => id);
-        assert.deepEqual(calls.map(({ body }) => body).sort(), names);
-        assert.deepEqual(live.units.map((unit) => unit.split("/").at(-1)).sort(), names);
-        assert.ok(calls.every(({ rounds }) => rounds > 0));
-        for (const { body, x } of calls)
-          assert.ok(Math.abs(x - (names.indexOf(body) + 1)) <= first.tolerance.distance);
-        calls.length = 0;
-        assert.deepEqual(live.compile(structuredClone(first)), initial);
-        assert.deepEqual([live.units, calls], [[], []]);
-        const changed = live.compile(edit);
-        assert.notDeepEqual(changed, initial);
-        assert.deepEqual(live.units.map((unit) => unit.split("/").at(-1)), ["block0"]);
-        assert.deepEqual(calls, [{ body: "block0", rounds: 0, x: 0 }]);
-        calls.length = 0;
-        assert.deepEqual(fresh.compile(edit), changed);
-        assert.deepEqual(calls.map(({ body }) => body).sort(), names);
-        assert.deepEqual(calls.filter(({ rounds }) => rounds === 0).map(({ body }) => body), ["block0"]);
-        calls.length = 0;
-        assert.deepEqual(live.compile(first), initial);
-        assert.ok(live.units.length <= 1 && live.units.every((unit) => unit.endsWith("/block0")));
-        assert.ok(calls.length <= 1 && calls.every(({ body }) => body === "block0"));
-      } finally {
-        fresh.close();
-        live.close();
-      }
+  for (const count of [2, 4]) {
+    const live = session();
+    const fresh = session();
+    try {
+      const first = blocks(count, 1);
+      const edit = blocks(count, 1e-8);
+      const initial = live.compile(first);
+      const names = first.bodies.map(({ id }) => id);
+      assert.deepEqual(live.calls.map(({ body }) => body).sort(), names);
+      assert.deepEqual(live.units.map((unit) => unit.split("/").at(-1)).sort(), names);
+      assert.ok(live.calls.every(({ rounds }) => rounds > 0));
+      for (const { body, x } of live.calls)
+        assert.ok(Math.abs(x - (names.indexOf(body) + 1)) <= first.tolerance.distance);
+      assert.deepEqual(live.compile(structuredClone(first)), initial);
+      assert.deepEqual([live.units, live.calls], [[], []]);
+      const changed = live.compile(edit);
+      assert.notDeepEqual(changed, initial);
+      assert.deepEqual(live.units.map((unit) => unit.split("/").at(-1)), ["block0"]);
+      assert.deepEqual(live.calls, [{ body: "block0", rounds: 0, x: 0 }]);
+      assert.deepEqual(fresh.compile(edit), changed);
+      assert.deepEqual(fresh.calls.map(({ body }) => body).sort(), names);
+      assert.deepEqual(fresh.calls.filter(({ rounds }) => rounds === 0).map(({ body }) => body), ["block0"]);
+      assert.deepEqual(live.compile(first), initial);
+      assert.ok(live.units.length <= 1 && live.units.every((unit) => unit.endsWith("/block0")));
+      assert.ok(live.calls.length <= 1 && live.calls.every(({ body }) => body === "block0"));
+    } finally {
+      fresh.close();
+      live.close();
     }
-  } finally {
-    spy.mockRestore();
   }
 });

@@ -2,8 +2,10 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import { declareCrowdBarrierPart } from "../../../internal/architecture-parts/declareCrowdBarrierPart";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import type { ObstacleDimension } from "../../../internal/mounted-fixtures/ObstacleDimension";
 import { fixtureDrawObstacle } from "../../../internal/mounted-fixtures/fixtureDrawObstacle";
@@ -81,4 +83,21 @@ export namespace AutoMovieArchetypeCrowdBarrier {
     picket: 0.016,
     mass: 13,
   } as const;
+
+  /** Parameters for declaring a steel crowd barrier as a reusable part. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** Colors in place of the authored ones, by part. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a steel crowd barrier as a reusable part exposing the `rail` grip site.
+   * Supports `detail: "low"` and `detail: "high"` (capped posts, beaded rails and sleeved feet) on its use.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareCrowdBarrierPart(params);
+  }
 }

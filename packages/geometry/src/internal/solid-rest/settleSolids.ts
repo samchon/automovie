@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieGeometryRest } from "../../space/AutoMovieGeometryRest";
+import { representableBinary64 } from "../binary64/representableBinary64";
 import { prepareVertices } from "../convex-hull/planarHull/prepareVertices";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { modelSolidCore } from "../model-runtime/modelSolidCore";
@@ -53,9 +54,8 @@ export function settleSolids({
       finding("error", "missing", "$input.solids", solids, "At least one solid.",
         "Nothing of the thing can touch the ground.", "Give its solids."),
     );
-  if (
-    ![reach, rotation.x, rotation.y, rotation.z, rotation.w].every(Number.isFinite)
-  )
+  // Detects arithmetic overflow in solid offsets or bounding reach.
+  if (!representableBinary64(reach))
     errors.push(
       finding("error", "range", "$input", { centerOfMass, rotation: start }, "Finite numbers.",
         "A place that is no number touches nothing.", "State finite solids, centre and rotation."),
@@ -81,8 +81,7 @@ export function settleSolids({
     const tip: IRestTip | null = findRestTip(support, tolerance);
     // Below the rounding of its height, or at the deterministic step budget, stop cleanly.
     const stalled: boolean = tip !== null &&
-      (!(height <
-      last) ||
+      (height >= last ||
       step === maxSteps - 1);
     if (stalled)
       warnings.push(

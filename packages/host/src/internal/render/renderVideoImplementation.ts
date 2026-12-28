@@ -1,6 +1,7 @@
-import { AutoMovieFilmLipSync, AutoMovieFilmSound } from "@automovie/film";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieCaptureSubject,
+  IAutoMovieCompilerFilm,
   IAutoMovieControlRecord,
   IAutoMovieDeliveryContentAudit,
   IAutoMovieDeliveryDecodeError,
@@ -21,6 +22,8 @@ import * as path from "node:path";
 
 import type { AutoMovieHostFfmpeg } from "../../ffmpeg/AutoMovieHostFfmpeg";
 import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
+import { checkInterruption } from "../command/checkInterruption";
+import { describeInterruption } from "../command/describeInterruption";
 import { DELIVERY_THRESHOLDS } from "../delivery/DELIVERY_THRESHOLDS";
 import type { DeliveryLoudnessMeter } from "../delivery/DeliveryLoudnessMeter";
 import type { IDeliveryProfileFinding } from "../delivery/IDeliveryProfileFinding";
@@ -41,6 +44,7 @@ import type { IFfmpegPipe } from "../ffmpeg/IFfmpegPipe";
 import { findFfmpegLog } from "../ffmpeg/findFfmpegLog";
 import { openFfmpegPipe } from "../ffmpeg/openFfmpegPipe";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
+import { stopFfmpegOnAbort } from "../ffmpeg/stopFfmpegOnAbort";
 import { hashBytes } from "../file/hashBytes";
 import { hashFile } from "../file/hashFile";
 import { readErrorCode } from "../file/readErrorCode";
@@ -48,6 +52,9 @@ import type { IFrameBufferSlot } from "../page/IFrameBufferSlot";
 import { PRODUCTION_FILES } from "../production/layout/PRODUCTION_FILES";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
 import { readProductionRevision } from "../production/readProductionRevision";
+import type { IPublicationGuard } from "../publication/IPublicationGuard";
+import { assertUnlinkedDirectory } from "../publication/assertUnlinkedDirectory";
+import { preparePublicationGuard } from "../publication/preparePublicationGuard";
 import { DELIVERY_PROFILES } from "./DELIVERY_PROFILES";
 import type { IOpenRenderCheckpointResult } from "./IOpenRenderCheckpointResult";
 import type { IRenderReport } from "./IRenderReport";
@@ -79,8 +86,10 @@ import { writeRenderReportJson } from "./writeRenderReportJson";
  * field that differs. An audit that cannot finish is a finding too.
  *
  * An attempt that encodes no film keeps the former one, and its report has the
- * frames and scene inspection already drawn. If publication fails, the host
- * restores the prior delivery or reports where its originals remain.
+ * frames and scene inspection already drawn. An attempt that is aborted before
+ * its publication ends the same way, and its report names the interruption. If
+ * publication fails, the host restores the prior delivery or reports where its
+ * originals remain.
  *
  * With `passes`, every frame is also drawn in those guide passes and written
  * under `<out>/controls/` with `record.json`, with the forward optical flow
@@ -100,7 +109,7 @@ import { writeRenderReportJson } from "./writeRenderReportJson";
  */
 export async function renderVideoImplementation(
   props: AutoMovieHostRender.IRenderVideoInput,
-  run: AutoMovieHostFfmpeg.IRun = runFfmpeg,
+  execute: AutoMovieHostFfmpeg.IRun = runFfmpeg,
   slot?: IFrameBufferSlot,
 ): Promise<
   IAutoMovieResult<
@@ -110,6 +119,10 @@ export async function renderVideoImplementation(
   >
 > {
   const started: number = performance.now();
+  const run: AutoMovieHostFfmpeg.IRun = stopFfmpegOnAbort(
+    execute,
+    props.signal,
+  );
   const delivery: AutoMovieHostRender.IDeliveryProfile =
     props.delivery ??
     (props.background === "transparent"
@@ -276,9 +289,22 @@ export async function renderVideoImplementation(
       AutoMovieHostRender.IRenderFailureOutput | null
     >
   > {
-    await fs.mkdir(out, { recursive: true });
+    await assertUnlinkedDirectory(out, { root: props.root, create: true });
     staging = await fs.mkdtemp(path.join(out, ".render-"));
     reservationTicket = await reserveRenderOutput(staging, reservation, out);
+    const controlsDestination: string | null =
+      (props.passes ?? []).length === 0
+        ? null
+        : path.join(out, PRODUCTION_FILES.controls);
+    const publicationGuard: IPublicationGuard = await preparePublicationGuard({
+      root: props.root,
+      parent: out,
+      targets: [
+        video,
+        report,
+        ...(controlsDestination === null ? [] : [controlsDestination]),
+      ],
+    });
     const candidate: string = path.join(staging, file);
     const pendingReport: string = path.join(staging, PRODUCTION_FILES.report);
     const attempt: IRenderReport = {
@@ -348,6 +374,7 @@ export async function renderVideoImplementation(
       let targetReport: string = report;
       try {
         await writeReport();
+        await assertUnlinkedDirectory(out, { root: props.root });
         // The prior film may still be in recovery, even on a later retry.
         if (await hasReport(report)) targetReport = failedReport;
         await fs.rename(pendingReport, targetReport);
@@ -561,6 +588,8 @@ export async function renderVideoImplementation(
         },
         streamEncode,
       });
+      // Its findings would tell only of the browser and encoder that it lost.
+      props.signal?.throwIfAborted();
 
       const redrawn: readonly IAutoMovieVideoEncodingError[] = (
         checkpoint?.receipt.redrawn ?? []
@@ -643,7 +672,7 @@ export async function renderVideoImplementation(
         };
         const createLoudnessMeter: DeliveryLoudnessMeter =
           props.host.render.createAutoMovieLoudnessMeter ??
-          AutoMovieFilmSound.createLoudnessMeter;
+          AutoMovieCompiler.statelessFilm().createLoudnessMeter;
 
         async function decodeReferencePicture(): Promise<IAutoMovieDeliveryContentAudit.IStream> {
           return referenceVideo.success
@@ -782,6 +811,9 @@ export async function renderVideoImplementation(
         unfinished =
           `unfinished-audit: ${cause instanceof Error ? cause.message : String(cause)}`;
       }
+      // The mix judged each line by these limits.
+      const { leadMilliseconds, lagMilliseconds }: IAutoMovieCompilerFilm.ILipSyncLimits =
+        AutoMovieCompiler.statelessFilm().lipSyncLimits;
       const found: readonly string[] = [
         ...(unfinished === null ? [] : [unfinished]),
         ...listReleaseFindings(
@@ -796,12 +828,11 @@ export async function renderVideoImplementation(
             `unsupported-${finding.media}-profile.${finding.field}: expected ${finding.expected}, observed ${finding.observed}`,
         ),
         // Unmeasured and inconclusive lines stand in the sound record alone.
-        // `film` judged the entry by these limits.
         ...(attempt.sound?.lipSync ?? []).flatMap(
           (entry: IAutoMovieDialogueLipSync): string[] =>
             entry.status === "measured" && entry.verdict === "fail"
               ? [
-                  `lip-sync ${entry.line}: the sound is ${Math.abs(entry.lagMilliseconds).toFixed(1)} ms ${entry.lagMilliseconds < 0 ? "before" : "after"} the picture; at most ${-AutoMovieFilmLipSync.leadMilliseconds} ms before and ${AutoMovieFilmLipSync.lagMilliseconds} ms after are accepted`,
+                  `lip-sync ${entry.line}: the sound is ${Math.abs(entry.lagMilliseconds).toFixed(1)} ms ${entry.lagMilliseconds < 0 ? "before" : "after"} the picture; at most ${-leadMilliseconds} ms before and ${lagMilliseconds} ms after are accepted`,
                 ]
               : [],
         ),
@@ -850,6 +881,7 @@ export async function renderVideoImplementation(
           flow: result.flow ?? null,
           channels: result.controls ?? [],
         });
+      await checkInterruption(props.signal);
       await publishRenderAttempt({
         candidate,
         video,
@@ -865,7 +897,7 @@ export async function renderVideoImplementation(
                 previous: path.join(staging, "previous-controls"),
               },
             }),
-      }, retained);
+      }, retained, publicationGuard);
       return {
         success: true,
         ...(drawWarnings === undefined && findings.length === 0
@@ -879,8 +911,9 @@ export async function renderVideoImplementation(
           backend: session.backend,
         },
       };
-    } catch (cause) {
-      if (recordingRefusal) throw cause;
+    } catch (failure) {
+      if (recordingRefusal) throw failure;
+      const cause: unknown = describeInterruption(failure, props.signal);
       const finding: IAutoMovieVideoEncodingError = renderDeliveryFailure(
         phase,
         cause,

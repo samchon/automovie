@@ -3,34 +3,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, it, vi } from "vitest";
+import { describe, it } from "vitest";
 
 import { rotateVector } from "../rotation/quaternion/rotateVector";
+import { watchMath } from "../test/watchMath";
 import { planRoute } from "./planRoute";
 import { prepareRouteBody } from "./prepareRouteBody";
 import { prepareRouteGround } from "./prepareRouteGround";
 import { prepareRouteLegs } from "./prepareRouteLegs";
 import { prepareRouteRoom } from "./prepareRouteRoom";
-
-/** The trials of both searches, by the place and the piece of each. */
-const TRIALS = vi.hoisted(() => ({ strict: new Map<string, boolean>(), open: [] as string[] }));
-vi.mock(import("./prepareRouteLegs"), async (load) => {
-  const { prepareRouteLegs } = await load();
-  return {
-    prepareRouteLegs: (...setting: Parameters<typeof prepareRouteLegs>): ReturnType<typeof prepareRouteLegs> => {
-      const legs = prepareRouteLegs(...setting);
-      return (from, piece, most, swift, floor) => {
-        const leg = legs(from, piece, most, swift, floor);
-        const key: string = [from.pose.x, from.pose.z, from.pose.heading, piece.course, piece.length, piece.turn].join();
-        if (swift !== false) {
-          if (most === undefined) TRIALS.strict.set(key, leg !== null);
-          else TRIALS.open.push(key);
-        }
-        return leg;
-      };
-    },
-  };
-});
 
 type Shape = IAutoMovieEnvironmentCollisionShape;
 type Range = readonly [number, number];
@@ -133,11 +114,24 @@ describe("planRoute", () => {
   });
 
   it("asks what a closed door lacks without going again where no limit stopped it", () => {
-    TRIALS.strict.clear();
-    TRIALS.open.length = 0;
-    refused(through(0.55));
-    assert.ok(TRIALS.strict.size > 0 && TRIALS.open.length > 0);
-    assert.equal(TRIALS.open.filter((key) => TRIALS.strict.get(key) === true).length, 0);
+    // The trial of a move counts once how many readings, half a spacing apart, its way takes.
+    const trials = (most: number, kind: IAutoMovieRouteError["kind"]): number =>
+      watchMath("ceil", () => assert.equal(refused({ ...through(0.55), most }).kind, kind))
+        .filter(([readings]) => [2, 2 * Math.SQRT2].some((move) => Math.abs(readings! - move) < 1e-9)).length;
+    // The body stands at 60 by 27 places before the wall, at x = -2.98 to 2.92 and z = -3 to -0.4, and at
+    // x = 0.02 and x = -0.08 in the mouth of the door. One place less ends the first search, and no second follows.
+    const places: number = 60 * 27 + 2;
+    // Of the eight moves from each place of a rectangle 6 * (60 + 27) - 4 leave it. The two places in the mouth
+    // take up six of these and have four each that leave them as well.
+    const stopped: number = 6 * (60 + 27) - 4 - 6 + 8;
+    // The last place is a corner of the floor. One of its eight moves goes along the edge to a place that is
+    // closed, which needs no trial. The other two of these begin on the edge itself, where the ground may break off.
+    const last: number = 8 - 1;
+    const first: number = trials(places - 1, "unfinished");
+    // The second search tries what a limit stopped, each move once, before it comes to another place.
+    assert.equal(trials(places, "blocked") - first, last + stopped);
+    // Two places have one way between them. It is tried from the one that is closed first, and from an edge again.
+    assert.ok(first <= 4 * places + stopped + 3 * 60, `${first} trials for ${places} places`);
   });
 
   it("goes through a door that is open at the second it leaves", () => {

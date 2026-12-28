@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeUmbrella } from "../../models/props/household/Au
 import { SURFACE_ROUGHNESS } from "../authored-measures/SURFACE_ROUGHNESS";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { inclined } from "../authored-measures/inclined";
+import { larger } from "../authored-measures/larger";
 import { modelChoice } from "../authored-measures/modelChoice";
 import { touching } from "../contact-surfaces/touching";
 import { UMBRELLA_BUILD } from "./UMBRELLA_BUILD";
@@ -329,7 +330,7 @@ export function createUmbrellaArchetype(
       { parts: ["shaft", "runner"], depth: build.shaftRadius },
       {
         parts: ["socket", "shaft", ...(build.ferrule > 0 ? ["ferrule"] : [])],
-        depth: Math.max(build.shaftRadius, thickness / 2),
+        depth: larger(build.shaftRadius, thickness / 2),
       },
       { parts: ["runner", "lug"], depth: thickness / 2 },
       { parts: ["socket", "rib"], depth: thickness / 2 },

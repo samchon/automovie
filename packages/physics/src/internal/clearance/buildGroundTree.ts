@@ -93,12 +93,51 @@ export function buildGroundTree(
   function foot(height: number): number {
     return depth === undefined ? floor : height - depth;
   }
-  const rims: readonly (readonly [IAutoMovieEnvironmentPlanPoint, IAutoMovieEnvironmentPlanPoint])[] =
-    [boundary, ...holes].flatMap((ring) =>
-      ring.map(
-        (from, corner) => [from, ring[(corner + 1) % ring.length]!] as const,
-      ),
-    );
+  const near: number = RIM * size;
+  interface IRimSegment {
+    readonly fromX: number;
+    readonly fromZ: number;
+    readonly ex: number;
+    readonly ez: number;
+    readonly length: number;
+    readonly minX: number;
+    readonly maxX: number;
+    readonly minZ: number;
+    readonly maxZ: number;
+  }
+  const rims: IRimSegment[] = [];
+  for (const ring of [boundary, ...holes]) {
+    for (let corner: number = 0; corner < ring.length; ++corner) {
+      const from: IAutoMovieEnvironmentPlanPoint = ring[corner]!;
+      const to: IAutoMovieEnvironmentPlanPoint = ring[(corner + 1) % ring.length]!;
+      const fromX: number = from.x;
+      const fromZ: number = from.z;
+      const toX: number = to.x;
+      const toZ: number = to.z;
+      const ex: number = toX - fromX;
+      const ez: number = toZ - fromZ;
+      const length: number = AutoMovieGeometryMath.hypot(ex, ez);
+      if (length <= near) continue;
+      rims.push({
+        fromX,
+        fromZ,
+        ex,
+        ez,
+        length,
+        minX: Math.min(fromX, toX),
+        maxX: Math.max(fromX, toX),
+        minZ: Math.min(fromZ, toZ),
+        maxZ: Math.max(fromZ, toZ),
+      });
+    }
+  }
+  rims.sort((a, b) => a.minX - b.minX);
+  const rimPrefixMaxX: Float64Array = new Float64Array(rims.length);
+  let runningMaxX: number = -Infinity;
+  for (let i: number = 0; i < rims.length; ++i) {
+    if (rims[i]!.maxX > runningMaxX) runningMaxX = rims[i]!.maxX;
+    rimPrefixMaxX[i] = runningMaxX;
+  }
   const face: number = corners.length;
   // Between two triangles the face goes on, so only a side of a single one can lie on the rim.
   const firsts: Int32Array = firstCorners(Float64Array.from(corners));
@@ -122,7 +161,25 @@ export function buildGroundTree(
       const from: number = triangle + 3 * side;
       const to: number = nextOf(from);
       if (!single.get(sideOf(from, to))) continue;
-      for (const rim of rims) {
+      const fx: number = corners[from]!;
+      const fz: number = corners[from + 2]!;
+      const tx: number = corners[to]!;
+      const tz: number = corners[to + 2]!;
+      const eMinX: number = Math.min(fx, tx) - near;
+      const eMaxX: number = Math.max(fx, tx) + near;
+      const eMinZ: number = Math.min(fz, tz) - near;
+      const eMaxZ: number = Math.max(fz, tz) + near;
+      // Binary search the last rim whose minX <= eMaxX, then walk down while prefixMaxX >= eMinX.
+      let lo: number = 0;
+      let hi: number = rims.length;
+      while (lo < hi) {
+        const mid: number = (lo + hi) >>> 1;
+        if (rims[mid]!.minX <= eMaxX) lo = mid + 1;
+        else hi = mid;
+      }
+      for (let r: number = lo - 1; r >= 0 && rimPrefixMaxX[r]! >= eMinX; --r) {
+        const rim: IRimSegment = rims[r]!;
+        if (rim.maxX < eMinX || rim.maxZ < eMinZ || rim.minZ > eMaxZ) continue;
         const shares: readonly [number, number] | null = along(from, to, rim);
         if (shares === null) continue;
         const [px, py, pz]: readonly [number, number, number] = between(
@@ -185,23 +242,16 @@ export function buildGroundTree(
   function along(
     first: number,
     last: number,
-    [from, to]: readonly [IAutoMovieEnvironmentPlanPoint, IAutoMovieEnvironmentPlanPoint],
+    { fromX, fromZ, ex, ez, length }: IRimSegment,
   ): readonly [number, number] | null {
-    const [ex, ez]: readonly [number, number] = [to.x - from.x, to.z - from.z];
-    const length: number = AutoMovieGeometryMath.hypot(ex, ez);
-    const near: number = RIM * size;
-    if (length <= near) return null;
-    /** Metres along the edge from its begin, for each end of the side. */
-    const ways: number[] = [];
-    for (const corner of [first, last]) {
-      const [x, z]: readonly [number, number] = [
-        corners[corner]! - from.x,
-        corners[corner + 2]! - from.z,
-      ];
-      if (Math.abs(x * ez - z * ex) > near * length) return null;
-      ways.push((x * ex + z * ez) / length);
-    }
-    const [begin, end] = ways as [number, number];
+    const x0: number = corners[first]! - fromX;
+    const z0: number = corners[first + 2]! - fromZ;
+    if (Math.abs(x0 * ez - z0 * ex) > near * length) return null;
+    const x1: number = corners[last]! - fromX;
+    const z1: number = corners[last + 2]! - fromZ;
+    if (Math.abs(x1 * ez - z1 * ex) > near * length) return null;
+    const begin: number = (x0 * ex + z0 * ez) / length;
+    const end: number = (x1 * ex + z1 * ez) / length;
     if (Math.abs(end - begin) <= near) return null;
     const shares: readonly [number, number] = [shareOf(begin), shareOf(end)];
     return Math.abs(shares[1] - shares[0]) * Math.abs(end - begin) <= near

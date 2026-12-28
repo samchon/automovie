@@ -10,6 +10,7 @@ import type { IHumanoidSurfaceProfile } from "./IHumanoidSurfaceProfile";
 import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
 import type { IHumanoidSurfaceSegment } from "./IHumanoidSurfaceSegment";
 import { humanoidDigitBones } from "./humanoidDigitBones";
+import { resolveHumanoidSurfaceMirrored } from "./resolveHumanoidSurfaceMirrored";
 
 const cross = AutoMovieGeometryVector3.cross;
 const dot = AutoMovieGeometryVector3.dot;
@@ -30,6 +31,7 @@ export function humanoidDigitSurfaces(
   rays: Pick<IHumanoidSurfaceRayTools, "at" | "local" | "surface">,
   profile: IHumanoidSurfaceProfile,
   missing?: (region: string, error: unknown) => void,
+  mirrored?: ReadonlySet<string>,
 ): Partial<
   Record<string, IHumanoidSurfaceFrame>
 > {
@@ -37,6 +39,33 @@ export function humanoidDigitSurfaces(
     Record<string, IHumanoidSurfaceFrame>
   > = {};
   const down: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
+  const segmentBones: ReadonlySet<string> = new Set(
+    profile.segments.map((x: IHumanoidSurfaceSegment): string => x.bone),
+  );
+  const palmarByDigit: Map<string, IAutoMovieVector3> = new Map();
+  const palmarOf = (
+    distal: string,
+    along: IAutoMovieVector3,
+  ): IAutoMovieVector3 => {
+    const unit: IAutoMovieVector3 = normalize(along);
+    const hinge: IAutoMovieVector3 | undefined = profile.closing?.get(distal);
+    const closing: IAutoMovieVector3 | undefined =
+      hinge &&
+      cross(
+        AutoMovieGeometryQuaternion.rotateVector(
+          rays.at(distal).rotation,
+          hinge,
+        ),
+        unit,
+      );
+    return normalize(
+      closing !== undefined && length(closing) > 0
+        ? closing
+        : subtract(down, scale(unit, dot(down, unit))),
+    );
+  };
+  // Trace the left side first (preserving call order) so symmetric right digits mirror it
+  // directly without building right-hand convex hulls or repeating surface raycasts.
   for (const [side, Side] of [
     ["left", "Left"],
     ["right", "Right"],
@@ -55,14 +84,36 @@ export function humanoidDigitSurfaces(
 
         // The phalanx's own colliders, or the hand's when the profile gives
         // the phalanx none.
-        const phalanx: string = profile.segments.some(
-          (x: IHumanoidSurfaceSegment): boolean => x.bone === distal,
-        )
+        const phalanx: string = segmentBones.has(distal)
           ? distal
           : `${side}Hand`;
         // A returned frame also needs its own carrier bounds to measure its extent.
         if (missing && phalanx !== distal)
           throw new Error(`Missing surface bounds on ${distal}.`);
+        const palmar: IAutoMovieVector3 = palmarOf(distal, along);
+        if (side === "left") {
+          palmarByDigit.set(digit, palmar);
+        } else if (
+          mirrored?.has(before) &&
+          mirrored.has(distal) &&
+          mirrored.has(phalanx)
+        ) {
+          const leftTip = out[`${name}TipLeft`];
+          const leftPad = out[`${name}PadLeft`];
+          const leftPalmar = palmarByDigit.get(digit);
+          if (
+            leftTip !== undefined &&
+            leftPad !== undefined &&
+            leftPalmar !== undefined &&
+            Math.abs(palmar.x + leftPalmar.x) <= 1e-6 &&
+            Math.abs(palmar.y - leftPalmar.y) <= 1e-6 &&
+            Math.abs(palmar.z - leftPalmar.z) <= 1e-6
+          ) {
+            out[tipName] = resolveHumanoidSurfaceMirrored(leftTip);
+            out[padName] = resolveHumanoidSurfaceMirrored(leftPad);
+            continue;
+          }
+        }
         const tip: IHumanoidSurfaceRayTools.ISurfacePoint = rays.surface(
           phalanx,
           joint,
@@ -75,24 +126,6 @@ export function humanoidDigitSurfaces(
         );
 
         // The pad: from the phalanx's middle toward the side it closes to.
-        const unit: IAutoMovieVector3 = normalize(along);
-        const hinge: IAutoMovieVector3 | undefined = profile.closing?.get(
-          distal,
-        );
-        const closing: IAutoMovieVector3 | undefined =
-          hinge &&
-          cross(
-            AutoMovieGeometryQuaternion.rotateVector(
-              rays.at(distal).rotation,
-              hinge,
-            ),
-            unit,
-          );
-        const palmar: IAutoMovieVector3 = normalize(
-          closing !== undefined && length(closing) > 0
-            ? closing
-            : subtract(down, scale(unit, dot(down, unit))),
-        );
         const pad: IHumanoidSurfaceRayTools.ISurfacePoint = rays.surface(
           phalanx,
           prepareLerp(joint, tip.point)(0.5),

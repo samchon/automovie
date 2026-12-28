@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryMath,
-  AutoMovieGeometryQuaternion,
-} from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieQuaternion,
@@ -17,6 +14,7 @@ import type { IBodyImage } from "./IBodyImage";
 import type { IRootMap } from "./IRootMap";
 import { REFLECTION } from "./REFLECTION";
 import { carryingFrame } from "./carryingFrame";
+import { indexPiecesByBody } from "./indexPiecesByBody";
 import { mapRootCurve } from "./mapRootCurve";
 import { prepareImages } from "./prepareImages";
 import { refuseLeastWork } from "./refuseLeastWork";
@@ -57,13 +55,25 @@ export function carrySolution(
   const world: IAutoMovieQuaternion = hand > 0
     ? copy.by.rotation
     : multiply(copy.by.rotation, REFLECTION);
+  const bodyMap: Map<number, AutoMovieKinematicsWorkSharing.IImage> = new Map(
+    copy.bodies.map((entry) => [entry.of, entry]),
+  );
+  const piecesByBody: ReadonlyMap<number, readonly IAutoMovieResolvedPieces[]> =
+    indexPiecesByBody(pieces);
+  const invPace: number = 1 / copy.pace;
+  const paceScales: readonly [number, number, number, number] = [
+    1,
+    invPace,
+    invPace * invPace,
+    invPace * invPace * invPace,
+  ];
 
   const carried: IAutoMovieResolvedPieces[] = [];
   for (
     const { body, interval, holder, place, attitude, coordinates, still } of
     corrections
   ) {
-    const named = copy.bodies.find(({ of }): boolean => of === body);
+    const named = bodyMap.get(body);
     const image: IBodyImage | null = images.get(body) ?? null;
     if (named === undefined || image === null) return refuse(body);
     const count: number = staging.bodies[named.body]!.rig.coordinates.length;
@@ -126,7 +136,7 @@ export function carrySolution(
       width,
       times: times.map(secondOf),
       coefficients: coefficients.map(
-        (one: number, slot: number): number => one / AutoMovieGeometryMath.pow(copy.pace, slot % 4),
+        (one: number, slot: number): number => one * paceScales[slot & 3]!,
       ),
     };
   }
@@ -147,8 +157,15 @@ export function carrySolution(
     body: number,
     { start, end }: IAutoMovieMotionInterval,
   ): number {
-    return pieces.find((one): boolean => one.body === body && one.interval.start < end && one.interval.end > start && one.holder >= 0)?.holder ??
-      -1;
+    const list: readonly IAutoMovieResolvedPieces[] | undefined =
+      piecesByBody.get(body);
+    if (list === undefined) return -1;
+    for (let i: number = 0; i < list.length; ++i) {
+      const one: IAutoMovieResolvedPieces = list[i]!;
+      if (one.interval.start < end && one.interval.end > start && one.holder >= 0)
+        return one.holder;
+    }
+    return -1;
   }
 
   function refuse(body: number): IAutoMovieStagingResult<never> {

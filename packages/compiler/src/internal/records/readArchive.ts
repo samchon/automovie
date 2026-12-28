@@ -7,22 +7,34 @@ import { readDigest } from "../motion-archive/readDigest";
 import type { IArchiveRow } from "./IArchiveRow";
 import type { IRead } from "./IRead";
 
-/** Read the object of `writeArchive`. Damaged or malformed bytes hold no rows. */
-export function readArchive(bytes: Uint8Array): readonly IArchiveRow[] {
-  if (bytes.length < 32) return [];
+/** Read the object of `writeArchive`. Damaged or malformed bytes hold no rows and report why when `onRefuse` is given. */
+export function readArchive(
+  bytes: Uint8Array,
+  onRefuse?: (reason: string) => void,
+): readonly IArchiveRow[] {
+  if (bytes.length < 32) {
+    onRefuse?.(`Refused stored archive of ${bytes.length} bytes: shorter than the 32-byte digest header.`);
+    return [];
+  }
   const rows: Uint8Array = bytes.subarray(32);
   if (
     AutoMovieGeometryPicture.digestAutoMovieBytes(rows) !==
     readDigest(bytes, 0)
-  )
+  ) {
+    onRefuse?.(`Refused stored archive of ${bytes.length} bytes: checksum mismatch.`);
     return [];
+  }
   let decoded: unknown;
   try {
     decoded = Plain.decodePlainContent(rows);
-  } catch {
+  } catch (error) {
+    onRefuse?.(`Refused stored archive of ${bytes.length} bytes: ${String(error)}.`);
     return [];
   }
-  if (!Array.isArray(decoded) || !everyDense(decoded, isArchiveRow)) return [];
+  if (!Array.isArray(decoded) || !everyDense(decoded, isArchiveRow)) {
+    onRefuse?.(`Refused stored archive of ${bytes.length} bytes: malformed archive row table.`);
+    return [];
+  }
   return decoded;
 }
 

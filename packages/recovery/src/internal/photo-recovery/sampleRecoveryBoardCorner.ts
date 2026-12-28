@@ -1,7 +1,7 @@
 import type {
   AutoMovieVector2Tuple,
-  IAutoMovieRecoveryMapPose,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryMapPose } from "../contracts";
 
 import { transformRecoveryMapPoint } from "../camera-calibration/transformRecoveryMapPoint";
 import type { IRecoveryPhotoBoardRay } from "./IRecoveryPhotoBoardRay";

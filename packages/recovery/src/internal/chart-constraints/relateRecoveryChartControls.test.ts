@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieRecoveryChartControlRelations } from "@automovie/interface";
+import type { IAutoMovieRecoveryChartControlRelations } from "../contracts";
 import { relateRecoveryChartControls } from "./relateRecoveryChartControls";
 
 type Relations = IAutoMovieRecoveryChartControlRelations.IInput;

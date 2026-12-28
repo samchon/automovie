@@ -1,12 +1,14 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryChartAreaObservations,
   IAutoMovieRecoveryChartFit,
   IAutoMovieRecoveryChartPhysicalJet,
   IAutoMovieRecoveryError,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { relocateRecoveryPath } from "../operation-results/relocateRecoveryPath";

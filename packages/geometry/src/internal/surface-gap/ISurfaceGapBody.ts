@@ -8,6 +8,8 @@ export interface ISurfaceGapBody {
    * child and 0. The first child follows its parent.
    */
   readonly nodes: Float64Array;
+  /** For each node the one that follows after all below it, or the number of nodes after the last. */
+  readonly skips: Int32Array;
   /** The convex parts in the order of the leaves, or `null` where they are triangles. */
   readonly cores: readonly ISeparationCore[] | null;
   /** The corners of the triangles in that order, nine numbers each. */

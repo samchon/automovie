@@ -2,7 +2,13 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
+
+import {
+  type IDeclareBellFramePartParams,
+  declareBellFramePart,
+} from "../../../internal/architecture-parts/declareBellFramePart";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { BELL_FRAME_UNITS } from "../../../internal/mounted-fixtures/BELL_FRAME_UNITS";
@@ -166,4 +172,18 @@ export namespace AutoMovieArchetypeBellFrame {
     clapperTravel: 28,
     mass: 155,
   } as const;
+
+  /** Parameters for declaring a swinging civic bell frame as a reusable part. */
+  export type IPartParams = IDeclareBellFramePartParams;
+
+  /**
+   * Declare a civic bell in an open timber frame as a composable part with nested
+   * `bell` and `clapper` hinges, `step` and `lip` sites. Pass `detail: "high"` on
+   * `AutoMovieArchetypePart.use(...)` for chamfered timbers, axle sleeves and bell lip.
+   */
+  export function part(
+    params: IPartParams = {},
+  ): IAutoMoviePartAssembly {
+    return declareBellFramePart(params);
+  }
 }

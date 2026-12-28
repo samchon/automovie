@@ -12,6 +12,7 @@ import type { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoM
 import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { difference } from "../authored-measures/difference";
+import { larger } from "../authored-measures/larger";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { ILeggedContact } from "../entity-rigs/ILeggedContact";
@@ -397,18 +398,14 @@ export function declareBird(
       { parts: ["head", "neck"], depth: head },
       {
         parts: ["head", "bill"],
-        depth: lengthOf(
-          Math.max(
-            build.billRadius,
-            (1 - build.billRoot) * build.headRadius + build.billRadius,
-          ),
+        depth: larger(
+          lengthOf(build.billRadius),
+          lengthOf((1 - build.billRoot) * build.headRadius + build.billRadius),
         ),
       },
       {
         parts: ["rump", "tail"],
-        depth: lengthOf(
-          Math.max(build.wingThickness, (1 - build.tailRoot) * build.trunkRadius),
-        ),
+        depth: larger(thickness, lengthOf((1 - build.tailRoot) * build.trunkRadius)),
       },
       ...SIDES.flatMap(([side]) => [
         {
@@ -427,11 +424,9 @@ export function declareBird(
         },
         {
           parts: ["trunk", "breast", `${side}-arm-wing`],
-          depth: lengthOf(
-            Math.max(
-              build.wingThickness,
-              (1 - build.shoulderInset) * build.trunkRadius,
-            ),
+          depth: larger(
+            thickness,
+            lengthOf((1 - build.shoulderInset) * build.trunkRadius),
           ),
         },
       ]),

@@ -30,6 +30,7 @@ import type { handAt } from "./handAt";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
+import { partModel } from "./partModel";
 import { satCase } from "./satCase";
 import { seatWay } from "./seatWay";
 import { setCase } from "./setCase";
@@ -75,10 +76,10 @@ function cycling(): IStagedCase {
     ],
     balanced: [], fingers: FINGERS.eased,
     beside: () => [withJoints(placeModel({
-      declaration: AutoMovieArchetypeExerciseBike.create({
-        location: here(), id: "machine", saddleHeight: 0.8, handlebarWidth: 0.48, crank: CRANK, handlebarHeight: 1.075, saddleWidth: 0.16, bracket: 0.3, reach: 0.45, setback: 0.2, stance: 0.16, grip: 0.03, hand: 0.12,
+      declaration: partModel("machine", AutoMovieArchetypeExerciseBike.part({
+        saddleHeight: 0.8, handlebarWidth: 0.48, crank: CRANK, handlebarHeight: 1.075, saddleWidth: 0.16, bracket: 0.3, reach: 0.45, setback: 0.2, stance: 0.16, grip: 0.03, hand: 0.12,
         pedalWidth: 0.09, pedalDepth: 0.08, pedalThickness: 0.02, saddleDepth: 0.26, saddleThickness: 0.03, baseHeight: 0.06, tube: 0.025, crankRadius: 0.01,
-      }, 1), at: ORIGIN, fixed: true,
+      })), at: ORIGIN, fixed: true,
     }), [{ of: "crank", value: 90 }])],
     also: [
       // Both arms of the crank lie level as the feet come to them.
@@ -114,10 +115,10 @@ function rowing(): IStagedCase {
     ],
     balanced: [], fingers: FINGERS.eased,
     beside: () => [withJoints(placeModel({
-      declaration: AutoMovieArchetypeRowingMachine.create({
-        location: here(), id: "machine", legs: "standard", handleWidth: 0.5, rail: 0.08, seatWidth: 0.3, seatDepth: 0.25, seatThickness: 0.05, reach: 0.8, plateWidth: 0.12, plateHeight: 0.28, plateThickness: 0.02, tilt: 40, grip: 0.032, footDepth: 0.06,
+      declaration: partModel("machine", AutoMovieArchetypeRowingMachine.part({
+        legs: "standard", handleWidth: 0.5, rail: 0.08, seatWidth: 0.3, seatDepth: 0.25, seatThickness: 0.05, reach: 0.8, plateWidth: 0.12, plateHeight: 0.28, plateThickness: 0.02, tilt: 40, grip: 0.032, footDepth: 0.06,
         caseWidth: 0.5, caseHeight: 0.5, caseDepth: 0.3, handleRise: 0.35, handleInset: 0.32, plateInset: 0.55, plateGap: 0.04, seatTravel: 0.8, handleTravel: 1.1,
-      }, 1), at: ORIGIN, fixed: true,
+      })), at: ORIGIN, fixed: true,
     }), [{ of: "seatTravel", value: 0.2 }])],
     also: [
       ...along("hips", "catch1", "legsEnd1", 0.4, 0.6), ...along("hips", "legsEnd1", "finish1", 0, 0.08), ...along(handle, "catch1", "legsEnd1", 0.4, 0.6), ...along(handle, "legsEnd1", "finish1", 0.2, 0.4), ...along(handle, "finish1", "handsAway1", 0.2, 0.4),
@@ -149,7 +150,7 @@ function jumpRope(): IStagedCase {
       barGrip.touch("right", { on: onPart("rope", "rightGrip"), radius: 0.01, hold: "firm" }, { from: "takes", to: null, sets: "still" }),
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "low1" }, { bodies: ["a"], from: "stood", to: null }], fingers: FINGERS.gripped,
-    beside: () => [inHand.loose(AutoMovieArchetypeJumpRope.create({ location: here(), id: "rope", mass: 0.15, gripDiameter: 0.02, cable: "10ft", handle: "SR-1", swing: { separation: 0.6, reach: 0.95 } }, 1))],
+    beside: () => [inHand.loose(partModel("rope", AutoMovieArchetypeJumpRope.part({ massKg: 0.15, gripDiameter: 0.02, cable: "10ft", handle: "SR-1", swing: { separation: 0.6, reach: 0.95 } })))],
     also: [
       inHand.round("left", "rope", "leftGrip", 0.01),
       // Behind the heels at first, then over the head and down before the feet.

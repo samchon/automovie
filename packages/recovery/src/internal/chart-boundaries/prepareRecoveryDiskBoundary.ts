@@ -4,14 +4,15 @@ import {
   AutoMovieGeometryText,
 } from "@automovie/geometry";
 import type {
-  AutoMovieRecoveryRefusalCode,
   AutoMovieVector3Tuple,
   IAutoMovieBinary64Dyadic,
+} from "@automovie/interface";
+import type {
+  AutoMovieRecoveryRefusalCode,
   IAutoMovieRecoveryDiskBoundaryPreparation,
   IAutoMovieRecoveryDiskChart,
-} from "@automovie/interface";
+} from "../contracts";
 
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 /**
  * Choose a stable starting occurrence on an oriented private disk boundary
  * and measure its physical length exactly.
@@ -116,7 +117,7 @@ export function prepareRecoveryDiskBoundary(
       input.boundaryCycle[(anchor + i) % input.boundaryCycle.length]!,
   );
   const lengths: number[] = cycle.map((id: number, i: number): number =>
-    recoveryNorm(
+    AutoMovieGeometryMath.norm(
       input.verticesMm[id]!.map(
         (x: number, k: number): number =>
           input.verticesMm[cycle[(i + 1) % cycle.length]!]![k]! - x,

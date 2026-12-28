@@ -3,10 +3,13 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareServingTrayPart } from "../../../internal/household-parts/declareServingTrayPart";
+import type { IObjectPart } from "../../../internal/object-parts/IObjectPart";
 import { TRAY_COLOR } from "../../../internal/tableware-geometry/TRAY_COLOR";
 import { TRAY_DRESS } from "../../../internal/tableware-geometry/TRAY_DRESS";
 import { TRAY_MODELS } from "../../../internal/tableware-geometry/TRAY_MODELS";
@@ -129,4 +132,35 @@ export namespace AutoMovieArchetypeServingTray {
     mass: 0.7,
     wall: 0.012,
   };
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Model, sizes, matter and mass of a tray. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** The read tray that gives the sizes and the matter its author leaves out; `smorling` when absent. */
+    readonly model?: Exclude<Model, "specimen">;
+
+    /** What it is made of; that of the read tray when absent. */
+    readonly matter?: IObjectPart.Matter;
+
+    /** Mass, kilograms. Absent, a read tray has the {@link REFERENCE} mass and any other one weighs by its matter. */
+    readonly kg?: number;
+
+    /** Its color, as `#rrggbb`; that of its matter when absent. */
+    readonly color?: string;
+  }
+
+  /**
+   * Declare a serving tray lying on the origin, its width along `X`.
+   *
+   * It has `inside`, `mouth`, `rest` for a glass at the middle, `push`, the underside on a
+   * flat hand, and `leftGrip` and `rightGrip` on its end walls.
+   *
+   * @param params What differs from the read tray.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareServingTrayPart(params, MODELS, REFERENCE);
+  }
 }

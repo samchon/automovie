@@ -2,7 +2,7 @@ import type {
   IAutoMovieRecoverySavedSectionCutsBinding,
   IAutoMovieRecoverySlabs,
   IAutoMovieRecoverySourceLineage,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { recoveryFinding } from "../operation-results/recoveryFinding";
 import { collectRecoveryContourFaceSupport } from "./collectRecoveryContourFaceSupport";

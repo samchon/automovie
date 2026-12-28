@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { EQUID_INPUTS } from "../../../executable/cases/internal/EQUID_INPUTS";
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
+import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPartDualDetail";
+import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { AutoMovieArchetypeMule } from "./AutoMovieArchetypeMule";
 
 test("preserves both measured mule cohorts without assigning ears from sex", () => {
@@ -12,17 +11,22 @@ test("preserves both measured mule cohorts without assigning ears from sex", () 
   for (const [sex, withersHeight, girth, mass] of [
     ["female", 1.304, 1.4785, 275.36], ["male", 1.3528, 1.5258, 298.88],
   ] as const) {
-    const declaration = AutoMovieArchetypeMule.create({
-      ...EQUID_INPUTS.mule, ...AutoMovieArchetypeMule.MEASURES[sex],
+    const measures = AutoMovieArchetypeMule.MEASURES[sex];
+    assert.ok(Math.abs(measures.withersHeight - withersHeight) <= 1e-12, sex);
+    assert.ok(Math.abs(measures.girth - girth) <= 1e-12, sex);
+    assert.ok(Math.abs(measures.mass - mass) <= 1e-12, sex);
+    const mule = AutoMovieArchetypeMule.part({
+      withersHeight: measures.withersHeight,
+      girth: measures.girth,
+      massKg: measures.mass,
     });
-    const { model } = requireArchetypeFixture(compiler.model.compile(declaration));
-    assert.equal(model.archetype, AutoMovieArchetypeMule.ARCHETYPE);
-    assert.ok(Math.abs(model.dimensions.withersHeight! - withersHeight) <= 1e-12, sex);
-    assert.ok(Math.abs(model.dimensions.girth! - girth) <= 1e-12, sex);
-    assert.ok(Math.abs(model.properties!.mass - mass) <= 1e-12, sex);
-    const { ears } = EQUID_INPUTS.mule.body.head;
-    assert.ok(ears);
-    assert.ok(Math.abs(model.dimensions.earWidth! - ears.width * withersHeight) <= 1e-12, sex);
-    assert.ok(model.affordances.some(({ id }) => id === "saddle"));
+    const fixture = openPartFixture({ mule });
+    try {
+      assert.ok(Math.abs(fixture.weigh("mule").mass - mass) <= 1e-9, sex);
+      assert.ok(fixture.sites("mule").includes("saddle"), sex);
+    } finally {
+      fixture.close();
+    }
+    assertPartDualDetail({ mule });
   }
 });

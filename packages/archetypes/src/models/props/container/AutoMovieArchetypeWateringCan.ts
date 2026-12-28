@@ -3,9 +3,12 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import { declareWateringCanPart } from "../../../internal/container-parts/declareWateringCanPart";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import type { IObjectPart } from "../../../internal/object-parts/IObjectPart";
 import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
 import { WATERING_CAN_BUILD } from "../../../internal/watering-can/WATERING_CAN_BUILD";
 import { WATERING_CAN_COLORS } from "../../../internal/watering-can/WATERING_CAN_COLORS";
@@ -192,5 +195,40 @@ export namespace AutoMovieArchetypeWateringCan {
 
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Sizes, matter and mass of a can. Absent sizes are those of {@link REFERENCE}. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<AuthoredDimension, HandDimension | "mass">, PartMeasure>>
+    > {
+    /** Matter of the whole can; plastic when absent. */
+    readonly matter?: IObjectPart.Matter;
+
+    /** How the rose is pierced, over {@link BUILD}. */
+    readonly build?: Partial<IBuild>;
+
+    /** The water that leaves the rose by the channel `pouring`. Absent, nothing pours. */
+    readonly stream?: IStream;
+
+    /**
+     * Mass of the empty can, kilograms. Absent, the default can has the mass of
+     * {@link REFERENCE} and any other one weighs by its walls.
+     */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare an empty can standing on the origin, its spout toward `+Z`.
+   *
+   * It has `rest`, `inside` and the places of {@link Affordance}.
+   *
+   * @param params What differs from the default can.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareWateringCanPart(params);
   }
 }

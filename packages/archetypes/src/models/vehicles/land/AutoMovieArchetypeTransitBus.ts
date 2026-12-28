@@ -1,7 +1,11 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
+
+import { declareTransitBusPart } from "../../../internal/part-templates/land/declareTransitBusPart";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { TRANSIT_BUS } from "../../../internal/road-vehicle-geometry/TRANSIT_BUS";
@@ -457,4 +461,26 @@ export namespace AutoMovieArchetypeTransitBus {
     | `${DoorwayId}${"Door" | "DoorFollower" | "Doorway" | "Threshold" | "GrabRail"}`
     | "aisle"
     | "seat";
+
+  /** Parameters of a transit bus's part: its aisle width, fittings, cab, build, colors and drawings. */
+  export interface IPartParams {
+    readonly aisleWidth?: IAutoMovieModelDeclaration.IBind<number, string>;
+    readonly standingFittings?: IStandingFittings;
+    readonly fareReader?: boolean;
+    readonly cab?: Readonly<Partial<ICab>>;
+    readonly build?: Readonly<Partial<IBuild>>;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a low-floor transit bus as a part standing at `Y = 0` under its centre, facing `+Z`.
+   *
+   * Its curbside doorways slide both leaves together, its front wheels follow the steering wheel
+   * `wheel`, all four road wheels roll endlessly, and optional standing fittings and fare reader
+   * expose their published sites and controls.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareTransitBusPart(params);
+  }
 }

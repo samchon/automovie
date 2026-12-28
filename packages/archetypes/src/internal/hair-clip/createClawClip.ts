@@ -9,6 +9,7 @@ import type {
 import type { AutoMovieArchetypeHairClip } from "../../models/props/equipment/AutoMovieArchetypeHairClip";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
+import { larger } from "../authored-measures/larger";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -197,7 +198,7 @@ export function createClawClip(
           ...build.leftTeeth.map((_, i) => `toothLeft${i}`),
           ...build.rightTeeth.map((_, i) => `toothRight${i}`),
         ],
-        depth: scaled(0.5 * Math.max(1, build.barrel), thickness),
+        depth: larger(scaled(0.5, thickness), scaled(0.5 * build.barrel, thickness)),
       },
       {
         parts: ["beamLeft", ...build.leftTeeth.map((_, i) => `toothLeft${i}`)],

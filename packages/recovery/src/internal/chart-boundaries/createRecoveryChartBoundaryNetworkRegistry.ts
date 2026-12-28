@@ -1,14 +1,18 @@
-import { AutoMovieGeometryText } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryText,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryBoundaryCut,
   IAutoMovieRecoveryChartBoundaryNetwork,
   IAutoMovieRecoveryChartBoundaryNetworkRegistry,
   IAutoMovieRecoveryError,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 
 /** Create the registry for one selected boundary network. */
@@ -240,7 +244,7 @@ export function createRecoveryChartBoundaryNetworkRegistry(
         if (old)
           maximumPointChange = Math.max(
             maximumPointChange,
-            recoveryNorm(
+            AutoMovieGeometryMath.norm(
               old.map((v: number, k: number): number => v - point[k]!),
             ),
           );
@@ -277,7 +281,7 @@ export function createRecoveryChartBoundaryNetworkRegistry(
         );
       maximumPointChange = Math.max(
         maximumPointChange,
-        recoveryNorm(
+        AutoMovieGeometryMath.norm(
           cut.pointMm.map(
             (v: number, k: number): number => v - canonical[k]!,
           ),

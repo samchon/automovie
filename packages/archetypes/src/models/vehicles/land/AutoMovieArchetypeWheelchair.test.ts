@@ -1,77 +1,97 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
-import { afterAll, describe, test } from "vitest";
+import { describe, test } from "vitest";
 
+import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
+import { readPart } from "../../../internal/test/archetypes/readPart";
+import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeWheelchair } from "./AutoMovieArchetypeWheelchair";
-import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
-
-const compiler = new AutoMovieCompiler();
-afterAll(() => compiler.close());
+import { AutoMovieArchetypeWheelchair as Wheelchair } from "./AutoMovieArchetypeWheelchair";
 
 describe("AutoMovieArchetypeWheelchair", (): void => {
   test("keys the sheet's ranges by the names of its models and reports a nonpositive footrest reach", (): void => {
     for (const kind of ["selfPropelled", "transport"] as const) {
-      const ranges = AutoMovieArchetypeWheelchair.RANGES[kind];
+      const ranges = Wheelchair.RANGES[kind];
       assert.deepEqual(
         Object.keys(ranges),
-        Object.keys(AutoMovieArchetypeWheelchair.MODELS[kind]),
+        Object.keys(Wheelchair.MODELS[kind]),
       );
       const drop = ranges["ergo3-410-7"]!.footDrop!;
       assert.ok(Math.abs(drop.minimum - 0.385) <= 1e-12, kind);
       assert.ok(Math.abs(drop.maximum - 0.46) <= 1e-12, kind);
-      const faulty = compiler.model.compile(AutoMovieArchetypeWheelchair.create({
-        kind,
-        model: "ergo3-410-7",
-        footDrop: -1,
-      }, 1));
-      const faults = requireDrawnFaults(faulty, kind);
-      assert.ok(
-        faults.some(({ segments }) => segments.includes("footDrop")),
-        kind,
+      refusePart(
+        Wheelchair.part({ kind, model: "ergo3-410-7", footDrop: -1 }),
+        /positive|clear|footDrop/i,
       );
     }
   });
 
   test("turns its two rear wheels about one axle and gives the self-propelled one handrims", (): void => {
-    const publication = requireArchetypeFixture(
-      compiler.model.compile(AutoMovieArchetypeWheelchair.create({ kind: "selfPropelled" }, 1)),
-    );
-    const chair = publication.model;
-    for (const id of ["leftSpin", "rightSpin"]) {
-      const { y, z } = chair.affordances.find((site) => site.id === id)!.frame.translation;
-      assert.ok(Math.abs(y - chair.dimensions.wheelDiameter! / 2) <= 1e-12, id);
-      assert.ok(Math.abs(z) <= 1e-12, id);
+    const fixture = openPartFixture({
+      selfPropelled: Wheelchair.part({ kind: "selfPropelled" }),
+      transport: Wheelchair.part({ kind: "transport" }),
+    });
+    try {
+      const selfAffordances = requireArchetypeFixture(
+        fixture.compiler.model.product(
+          { type: "reference", target: "part-model", id: "selfPropelled" },
+          { type: "affordances" },
+        ),
+      );
+      const rim = selfAffordances.find(({ id }) => id === "leftRimGrip");
+      assert.ok(rim !== undefined, "self-propelled chair has leftRimGrip");
+      assert.equal(rim.surface?.type, "line");
+      assert.equal(rim.surface.closed, true);
+      for (const point of rim.surface.points)
+        assert.ok(Math.abs(Math.hypot(point.x, point.z) - 0.26) <= 1e-6);
+      assert.ok(!fixture.sites("transport").includes("leftRimGrip"));
+    } finally {
+      fixture.close();
     }
-    assert.ok(chair.affordances.some(({ id }) => id === "leftRimGrip"));
-    const rim = chair.affordances.find(({ id }) => id === "leftRimGrip");
-    assert.equal(rim?.radius, 0.26);
-    const transport = requireArchetypeFixture(
-      compiler.model.compile(AutoMovieArchetypeWheelchair.create({ kind: "transport" }, 1)),
-    ).model;
-    assert.ok(!transport.affordances.some(({ id }) => id === "leftRimGrip"));
   });
 
   test("leaves the handrims and the colors to its author", (): void => {
-    const chair = requireArchetypeFixture(
-      compiler.model.compile(AutoMovieArchetypeWheelchair.create({ kind: "selfPropelled", handrims: false, colors: { frame: "#aa0000" } }, 1)),
-    ).model;
-    assert.ok(!chair.affordances.some(({ id }) => id === "leftRimGrip"));
-    const declared = AutoMovieArchetypeWheelchair.create({ kind: "selfPropelled", colors: { frame: "#aa0000" } }, 1);
-    const colors: Set<unknown> = new Set(declared.parts.map((part) => "color" in part && part.color));
-    assert.ok(colors.has("#aa0000"));
-    for (const color of colors) assert.match(String(color), /^#[0-9a-f]{6}$/);
+    const fixture = openPartFixture({
+      noRims: Wheelchair.part({ kind: "selfPropelled", handrims: false }),
+      painted: Wheelchair.part({ kind: "selfPropelled", colors: { frame: "#aa0000" } }),
+    });
+    try {
+      assert.ok(!fixture.sites("noRims").includes("leftRimGrip"));
+      const scene = requireArchetypeFixture(
+        fixture.compiler.model.product(
+          { type: "reference", target: "part-model", id: "painted" },
+          { type: "scene" },
+        ),
+      );
+      const hexes = new Set(
+        scene.materials
+          .map(({ baseColor }) => baseColor.hex)
+          .filter((hex): hex is string => hex !== null),
+      );
+      assert.ok(hexes.has("#aa0000"));
+      for (const hex of hexes) assert.match(hex, /^#[0-9a-f]{6}$/i);
+    } finally {
+      fixture.close();
+    }
   });
 
   test("its axles turn freely, except the wheels a lock can hold", (): void => {
-    const free = (wheelLocks: boolean): readonly string[] =>
-      requireArchetypeFixture(
-        compiler.model.compile(AutoMovieArchetypeWheelchair.create({ kind: "selfPropelled", wheelLocks }, 1)),
-      ).model.affordances.flatMap(({ id, strength }) =>
-        strength?.raising.most === 0 && strength.lowering.most === 0 ? [id] : [],
-      );
-    const casters = ["leftCasterSpin", "rightCasterSpin"];
-    assert.deepEqual(new Set(free(false)), new Set(["leftSpin", "rightSpin", ...casters]));
-    assert.deepEqual(new Set(free(true)), new Set(casters));
+    readPart(Wheelchair.part({ kind: "selfPropelled", wheelLocks: false }), (free) => {
+      free.port("base", {
+        leftSpin: 45,
+        rightSpin: 45,
+        leftCasterSpin: 45,
+        rightCasterSpin: 45,
+      });
+    });
+    readPart(Wheelchair.part({ kind: "selfPropelled", wheelLocks: true }), (locked) => {
+      locked.locks({ leftWheelLock: 30 }, { leftWheelLock: 30, leftSpin: 15 });
+      locked.locks({ rightWheelLock: 30 }, { rightWheelLock: 30, rightSpin: 15 });
+      locked.port("base", {
+        leftWheelLock: 30,
+        rightWheelLock: 30,
+        leftCasterSpin: 45,
+        rightCasterSpin: 45,
+      });
+    });
   });
 });

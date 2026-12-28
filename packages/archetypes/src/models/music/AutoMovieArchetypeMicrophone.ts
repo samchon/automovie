@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelLine,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
@@ -12,10 +13,16 @@ import { dressModel } from "../../internal/detail-forms/dressModel";
 import { MICROPHONE_BANDS } from "../../internal/instrument-construction/MICROPHONE_BANDS";
 import { MICROPHONE_UNITS } from "../../internal/instrument-construction/MICROPHONE_UNITS";
 import { createMicrophoneArchetype } from "../../internal/instrument-construction/createMicrophoneArchetype";
+import { declareDeskStandPart } from "../../internal/microphone-forms/declareDeskStandPart";
+import { declareHandheldPart } from "../../internal/microphone-forms/declareHandheldPart";
+import { declareLavalierPart } from "../../internal/microphone-forms/declareLavalierPart";
+import { declareStandPart } from "../../internal/microphone-forms/declareStandPart";
 import { MICROPHONE_BUILDS } from "../../internal/microphone/MICROPHONE_BUILDS";
 import { MICROPHONE_COLORS } from "../../internal/microphone/MICROPHONE_COLORS";
 import { MICROPHONE_DRESS } from "../../internal/microphone/MICROPHONE_DRESS";
+import { MICROPHONE_PARTS } from "../../internal/microphone/MICROPHONE_PARTS";
 import { MICROPHONE_REFERENCE } from "../../internal/microphone/MICROPHONE_REFERENCE";
+import { STAND_REFERENCES } from "../../internal/microphone/STAND_REFERENCES";
 import { drawMicrophone } from "../../internal/microphone/drawMicrophone";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
@@ -63,6 +70,69 @@ export namespace AutoMovieArchetypeMicrophone {
       MICROPHONE_DRESS[own.kind],
       () => drawMicrophone(own.kind),
     );
+  }
+
+  /**
+   * A microphone or a stand as a composable part, at the sizes of {@link PART_REFERENCE} where the
+   * author states no other.
+   *
+   * It lies and stands as {@link create} lays it, and its places and its controls have the names of
+   * {@link Affordance}. `height`, `heightClutch`, `tilt`, `tiltKnob`, `jaw` and `muteButton` are
+   * controls, the lengths in metres and the turns in degrees. The clutch and the knob free what
+   * they hold only at the end of their turn. A desk stand's `neck` counts the turn of one link of
+   * its gooseneck, and the others follow. A lavalier also shows the `lever` that opens its jaw and
+   * the `cableEnd`, and its cable is stiff. The reference mass holds for the reference sizes and
+   * form, and any other one weighs by its matter unless `kg` states it.
+   */
+  export function part(params: IPartParams): IAutoMoviePartAssembly {
+    switch (params.kind) {
+      case "handheld":
+        return declareHandheldPart(params, PART_REFERENCE.handheld);
+      case "boomStand":
+      case "straightStand":
+        return declareStandPart(params, PART_REFERENCE[params.kind]);
+      case "lavalier":
+        return declareLavalierPart(params, PART_REFERENCE.lavalier);
+      case "deskStand":
+        return declareDeskStandPart(params, PART_REFERENCE.deskStand);
+    }
+  }
+
+  /** Every size and the mass of one microphone or stand of each kind, metres, degrees and kilograms. */
+  export const PART_REFERENCE = MICROPHONE_PARTS;
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** The kind and what of it differs from its {@link PART_REFERENCE} and its {@link BUILDS}. */
+  export type IPartParams<Own extends Kind = Kind> = {
+    readonly [K in Own]: Readonly<
+      Partial<Record<Exclude<keyof (typeof PART_REFERENCE)[K], "mass">, PartMeasure>>
+    > &
+      IPartForms[K] & {
+        readonly kind: K;
+
+        /** Mass of the whole, kilograms. */
+        readonly kg?: number;
+      };
+  }[Own];
+
+  /** What the author chooses of each kind beside its sizes. */
+  export interface IPartForms {
+    /** A microphone in the hand has no choice. */
+    readonly handheld: object;
+
+    /** A boom stand, whose top and foot may be a straight stand's. */
+    readonly boomStand: Partial<IStandForm> & { readonly build?: Partial<IStandBuild> };
+
+    /** A straight stand, whose top and foot may be a boom stand's. */
+    readonly straightStand: Partial<IStandForm> & { readonly build?: Partial<IStandBuild> };
+
+    /** A lavalier. */
+    readonly lavalier: { readonly build?: Partial<ILavalierBuild> };
+
+    /** A desk stand. */
+    readonly deskStand: { readonly build?: Partial<IDeskBuild> };
   }
 
   /**
@@ -238,24 +308,7 @@ export namespace AutoMovieArchetypeMicrophone {
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   > = {
     ...MICROPHONE_REFERENCE,
-    boomStand: {
-      lower: 0.025,
-      upper: 0.019,
-      leg: 0.016,
-      hub: 0.25,
-      overlap: 0.1,
-      clip: 0.04,
-      clipWidth: 0.03,
-      tilt: 60,
-    },
-    straightStand: {
-      lower: 0.025,
-      upper: 0.019,
-      overlap: 0.08,
-      baseHeight: 0.03,
-      clip: 0.04,
-      clipWidth: 0.03,
-    },
+    ...STAND_REFERENCES.estimates,
   };
 
   /**

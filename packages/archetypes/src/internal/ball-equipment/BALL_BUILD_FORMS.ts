@@ -13,7 +13,7 @@ const INFLATED = { shape: "sphere", hollow: true } as const;
 const FELTED = { ...INFLATED, color: "#d4e157" } as const;
 
 /**
- * What each ball is made of.
+ * What each ball is made of, its matter always a known one by name.
  *
  * The walls are estimates, since no source for a wall was read. An oval ball's
  * panels, lining and bladder take 4 mm together; between 2 and 6 mm a ball of
@@ -27,7 +27,13 @@ const FELTED = { ...INFLATED, color: "#d4e157" } as const;
  * Mater. Sci. Eng. 36 012038, table 3).
  */
 export const BALL_BUILD_FORMS: Readonly<
-  Record<AutoMovieArchetypeBall.Kind, AutoMovieArchetypeBall.IForm>
+  Record<
+    AutoMovieArchetypeBall.Kind,
+    AutoMovieArchetypeBall.IForm & {
+      readonly material?: string;
+      readonly rests?: string;
+    }
+  >
 > = {
   football: { ...INFLATED, color: "#f2f2f2" },
   futsal: { ...INFLATED, color: "#f0e7ce" },

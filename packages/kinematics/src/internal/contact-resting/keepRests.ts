@@ -23,20 +23,29 @@ export function keepRests(
   if (rests === undefined || rests.size === 0) return timed;
   const { staging, schedule } = timed;
   const second: number = schedule.seconds[timed.begin]!;
+  let next: IAutoMovieResolvedStatement[] | null = null;
+  for (let i = 0; i < staging.statements.length; ++i) {
+    const one = staging.statements[i]!;
+    if (one.statement.type !== "relation") continue;
+    const rest: IRest | undefined = rests.get(addressKey(one.address));
+    if (rest === undefined) continue;
+    const stands: boolean =
+      schedule.seconds[one.from]! < second ||
+      !one.frames.slice(0, 2).flatMap(bodiesOfFrame).some((body) => bodies.has(body));
+    if (!stands) continue;
+    const turned: IAutoMovieResolvedStatement = keepTurns(one, rest);
+    const updated: IAutoMovieResolvedStatement =
+      rest.values === null ? turned : holdRest(turned, rest.values);
+    if (updated === one) continue;
+    if (next === null) next = staging.statements.slice();
+    next[i] = updated;
+  }
+  if (next === null) return timed;
   return {
     ...timed,
     staging: {
       ...staging,
-      statements: staging.statements.map((one) => {
-        const rest: IRest | undefined = rests.get(addressKey(one.address));
-        if (rest === undefined) return one;
-        const stands: boolean = schedule.seconds[one.from]! < second || !one.frames.slice(0, 2).flatMap(bodiesOfFrame).some((
-          body,
-        ) => bodies.has(body));
-        if (!stands) return one;
-        const turned: IAutoMovieResolvedStatement = keepTurns(one, rest);
-        return rest.values === null ? turned : holdRest(turned, rest.values);
-      }),
+      statements: next,
     },
   };
 }

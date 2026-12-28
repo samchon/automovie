@@ -7,6 +7,7 @@ import type {
   IAutoMovieStagingCycle,
   IAutoMovieStagingGroup,
   IAutoMovieStagingKeys,
+  IAutoMovieStagingNumber,
   IAutoMovieStagingPace,
   IAutoMovieStagingTolerance,
   IAutoMovieStagingValue,
@@ -14,22 +15,19 @@ import type {
 
 import type { IActParts } from "../../internal/statement/IActParts";
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
-import { act } from "../../internal/statement/act";
 import { after } from "../../internal/statement/after";
-import { at } from "../../internal/statement/at";
 import { comes } from "../../internal/statement/comes";
 import { during } from "../../internal/statement/during";
-import { edge } from "../../internal/statement/edge";
-import { keeping } from "../../internal/statement/keeping";
-import { lasts } from "../../internal/statement/lasts";
+import { labelled } from "../../internal/statement/labelled";
 import { located } from "../../internal/statement/located";
-import { meets } from "../../internal/statement/meets";
-import { shareOf } from "../../internal/statement/shareOf";
 import { stated } from "../../internal/statement/stated";
 import { valued } from "../../internal/statement/valued";
 import type { AutoMovieMotionWhen } from "../act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionBend } from "../act/IAutoMovieMotionBend";
 import type { IAutoMovieMotionStart } from "../act/IAutoMovieMotionStart";
+
+const { act, at, edge, keeping, label, lasts, meets, shareOf } =
+  labelled("Posture");
 
 /**
  * Values of joints that are themselves the act: a sign, a mask, a figure of a dance, a
@@ -187,7 +185,7 @@ export namespace AutoMovieMotionPosture {
        *
        * @minimum 0
        */
-      readonly ramp?: number;
+      readonly ramp?: IAutoMovieStagingNumber;
     }
 
     /** Values at a share of the pass. */
@@ -234,6 +232,7 @@ export namespace AutoMovieMotionPosture {
         {
           type: "cycle",
           id: "pass",
+          label,
           from: at("begin"),
           until: { type: "passes", count },
           period,

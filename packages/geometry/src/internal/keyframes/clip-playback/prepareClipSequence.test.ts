@@ -60,4 +60,37 @@ describe("prepareClipSequence", () => {
   test("refuses a malformed track in any clip at preparation", () => {
     assert.throws(() => prepareClipSequence([clips[0]!, clip("bad", [{ ...translation("cart", [0, 1]), values: [0] }])]));
   });
+
+  test("deduplicates many distinct clip sequence clocks in linear work (NM68)", () => {
+    const run = (count: number): number => {
+      let elementReads: number = 0;
+      const many: IAutoMovieClip[] = Array.from(
+        { length: count },
+        (_: unknown, i: number): IAutoMovieClip => {
+          const raw: number[] = [0, 0.5 + (i + 1) / (count + 2), 2, 4];
+          const tracked: number[] = new Proxy(raw, {
+            get(target, prop, receiver) {
+              if (typeof prop === "string" && /^\d+$/.test(prop))
+                elementReads += 1;
+              return Reflect.get(target, prop, receiver);
+            },
+          });
+          return clip(`c${i}`, [translation(`n${i}`, tracked)]);
+        },
+      );
+      const prepared = prepareClipSequence(many);
+      assert.equal(prepared.clocks.length, count);
+      return elementReads;
+    };
+    const reads80: number = run(80);
+    const reads160: number = run(160);
+    assert.ok(
+      reads160 <= 25 * 160,
+      `expected <= 4000 key-time reads for 160 clips, got ${reads160} (80 clips: ${reads80})`,
+    );
+    assert.ok(
+      reads160 <= reads80 * 2.5,
+      `expected linear scaling, got ${reads80} -> ${reads160}`,
+    );
+  });
 });

@@ -13,7 +13,7 @@ export function keepValue(
   owners: ReadonlyMap<object, number>,
 ): IKept {
   const id: number = ++store.keptIds;
-  let digest: string | null | undefined;
+  let named: Pick<IKept, "digest" | "bytes" | "named"> | undefined;
   let version: string | undefined;
   let contentDigest: string | undefined;
   let encodedSize: number | undefined;
@@ -22,20 +22,33 @@ export function keepValue(
     encodedSize = encoded.length;
     contentDigest = AutoMovieGeometryPicture.digestAutoMovieBytes(encoded);
   }
+  /** Write the value once as it stands in another one. */
+  function name(): Pick<IKept, "digest" | "bytes" | "named"> {
+    if (named !== undefined) return named;
+    const { bytes, parts } = Plain.encodePlainContent(value, undefined, {
+      get: (item) => store.kept.get(item) ?? store.partDigests.get(item),
+    });
+    named = bytes.length < Plain.PLAIN_LARGE
+      ? { digest: null, bytes: bytes.slice(), named: parts }
+      : { digest: AutoMovieGeometryPicture.digestAutoMovieBytes(bytes), bytes: undefined, named: [] };
+    return named;
+  }
   const kept: IKept = {
     id,
     owners,
     get digest(): string | null {
-      if (digest === undefined)
-        digest = Plain.digestPlainPart(value, store.kept);
-      return digest;
+      return name().digest;
+    },
+    get bytes(): Uint8Array | undefined {
+      return name().bytes;
+    },
+    get named(): readonly Plain.IPart[] {
+      return name().named;
     },
     get version(): string {
       if (version === undefined) {
-        const part: string | null = kept.digest;
-        version = `content:${part ?? AutoMovieGeometryPicture.digestAutoMovieBytes(
-          Plain.encodePlainContent(value, undefined, store.kept).bytes,
-        )}`;
+        const { digest, bytes } = name();
+        version = `content:${digest ?? AutoMovieGeometryPicture.digestAutoMovieBytes(bytes!)}`;
       }
       return version;
     },

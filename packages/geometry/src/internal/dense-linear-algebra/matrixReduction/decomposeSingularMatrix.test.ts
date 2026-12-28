@@ -109,4 +109,35 @@ describe("decomposeSingularMatrix", () => {
     for (let i: number = 1; i < width; ++i)
       assert.ok(found.singularValues[i - 1]! >= found.singularValues[i]!);
   });
+
+  test("tracks column norms across sweeps and avoids per-entry reconstruction hypot sqrts", () => {
+    const height: number = 120;
+    const width: number = 24;
+    const rows: number[][] = Array.from({ length: height }, (_: unknown, r: number): number[] =>
+      Array.from({ length: width }, (__: unknown, c: number): number =>
+        Math.sin((r + 1) * 0.13 + (c + 1) * 0.29) + 0.25 * Math.cos((r - c) * 0.07),
+      ),
+    );
+    const origSqrt = Math.sqrt;
+    let sqrtCalls: number = 0;
+    Math.sqrt = ((x: number): number => {
+      ++sqrtCalls;
+      return origSqrt(x);
+    }) as typeof Math.sqrt;
+    let found!: ReturnType<typeof decomposeSingularMatrix>;
+    try {
+      found = decomposeSingularMatrix(rows, {
+        maxEntries: height * width,
+        maxSweeps: 30,
+      });
+    } finally {
+      Math.sqrt = origSqrt;
+    }
+    assert.ok(
+      sqrtCalls <= 3500,
+      `expected <= 3500 Math.sqrt calls on 120x24 SVD, got ${sqrtCalls}`,
+    );
+    assert.ok(found.relativeReconstructionResidual <= 8e-12);
+    assert.ok(found.maximumActiveColumnCorrelation <= found.orthogonalityTolerance);
+  });
 });

@@ -12,6 +12,7 @@ import {
   realpath,
   rm,
   stat,
+  writeFile,
   type FileHandle,
 } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
@@ -20,6 +21,7 @@ import { pipeline } from "node:stream/promises";
 
 import { createProductionSdkReader } from "../production/imports/createProductionSdkReader";
 import { isProductionCheckPathWithin } from "../production/imports/isProductionCheckPathWithin";
+import type { IProductionLayout } from "../production/layout/IProductionLayout";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
 import type { IBundleStore } from "./IBundleStore";
 import type { IPageArchiveFailure } from "./IPageArchiveFailure";
@@ -27,6 +29,7 @@ import type { IPageArchiveHolds } from "./IPageArchiveHolds";
 import type { IPageArchiveOutcome } from "./IPageArchiveOutcome";
 import type { IPageArchivePlugin } from "./IPageArchivePlugin";
 import type { IPageArchivePluginOptions } from "./IPageArchivePluginOptions";
+import type { IPageArchivePreparationProps } from "./IPageArchivePreparationProps";
 import type { IPageArchiveProgram } from "./IPageArchiveProgram";
 import type { IPageArchiveRequest } from "./IPageArchiveRequest";
 import type { IPageArchiveServer } from "./IPageArchiveServer";
@@ -35,6 +38,7 @@ import type { IPageArchiveTrimmer } from "./IPageArchiveTrimmer";
 import { PAGE_ARCHIVE_BYTES } from "./PAGE_ARCHIVE_BYTES";
 import { RESOLVED_ARCHIVE_ENTRY } from "./RESOLVED_ARCHIVE_ENTRY";
 import { acceptablePageArchiveSize } from "./acceptablePageArchiveSize";
+import { abortedPageArchivePreparation } from "./abortedPageArchivePreparation";
 import { createBundleStore } from "./createBundleStore";
 import { createCompilerStorage } from "./createCompilerStorage";
 import { createPageArchiveHolds } from "./createPageArchiveHolds";
@@ -49,6 +53,7 @@ import { readPageArchiveProgram } from "./readPageArchiveProgram";
 import { resolvePageArchive } from "./resolvePageArchive";
 import { runPageArchivePreparation } from "./runPageArchivePreparation";
 import { runResolvedArchive } from "./runResolvedArchive";
+import { trimCacheFolder } from "./trimCacheFolder";
 import { verifyPageArchive } from "./verifyPageArchive";
 
 /**
@@ -90,32 +95,74 @@ export function createPageArchivePlugin(
   const sdkIdentity = options?.sdkIdentity ??
     createProductionSdkReader(resolvedRoot, "process");
   const modulePath: string | undefined = options?.modulePath;
-  const bundles: IBundleStore = createBundleStore();
+  const bundles: IBundleStore<IPageArchiveProgram> = createBundleStore();
   // A lookup names no entry, so the entry comes from the request that prepared the input.
   const entries: Map<string, string> = new Map();
-  const stagesDirectory: string =
-    readProductionLayout(resolvedRoot).cache("archive-stages");
+  const layout: IProductionLayout = readProductionLayout(resolvedRoot);
+  const store: string = layout.cache("archive");
+  const programsFolder: string = layout.cache("archive-programs");
+  const scriptFiles: Map<string, Promise<string>> = new Map();
+  const writtenScripts: Set<string> = new Set();
+  const stagesFolder: string = layout.cache("archive-stages");
+  const stageTrimmer: IPageArchiveTrimmer = createPageArchiveTrimmer(
+    resolvedRoot,
+    { maximumBytes: STAGE_BYTES, maximumDays: null },
+    async (): Promise<{ readonly kept: number }> => ({
+      kept: await trimCacheFolder(stagesFolder, STAGE_BYTES),
+    }),
+  );
+  const stages: IPageArchivePreparationProps["stages"] = {
+    folder: stagesFolder,
+    wrote: (bytes: number): void => void stageTrimmer.stored(bytes),
+  };
   const shutdown: AbortController = new AbortController();
   const signal: AbortSignal = shutdown.signal;
   const stderr: ((chunk: string) => void) | undefined = options?.stderr;
   const onPrepare: ((request: IPageArchiveRequest) => void) | undefined =
     options?.onPrepare;
   const timeoutMs: number = options?.prepareTimeoutMs ?? PREPARE_TIMEOUT_MS;
+
+  /** Write a bundled child script once per program digest for the life of this server. */
+  function prepareScriptFile(identity: string, script: string): Promise<string> {
+    const existing: Promise<string> | undefined = scriptFiles.get(identity);
+    if (existing !== undefined) return existing;
+    const file: string = path.join(
+      programsFolder,
+      `prepare-${process.pid}-${randomUUID()}.cjs`,
+    );
+    const pending: Promise<string> = mkdir(programsFolder, { recursive: true })
+      .then(async (): Promise<string> => {
+        await writeFile(file, script);
+        writtenScripts.add(file);
+        return file;
+      })
+      .catch(async (error: unknown): Promise<never> => {
+        scriptFiles.delete(identity);
+        await rm(file, { force: true }).catch((): void => {});
+        throw error;
+      });
+    scriptFiles.set(identity, pending);
+    return pending;
+  }
+
   const prepareRunner = async (
     request: IPageArchiveRequest,
-    { bundle }: IPageArchiveProgram,
+    { identity, bundle }: IPageArchiveProgram,
   ): Promise<IPageArchiveOutcome> => {
     if (options?.prepare !== undefined) return options.prepare(request);
     if (!bundle.success) return bundle;
+    if (signal.aborted) return abortedPageArchivePreparation();
+    const scriptFile: string = await prepareScriptFile(identity, bundle.script);
     return runPageArchivePreparation({
       root: bundle.root,
       entry: request.entry,
       spec: request.spec,
       output: request.output,
       onStage: request.onStage,
-      stages: stagesDirectory,
+      stages,
       esbuild: bundle.esbuild,
       script: bundle.script,
+      scriptFile,
       timeoutMs,
       signal,
       ...(stderr === undefined ? {} : { stderr }),
@@ -206,7 +253,15 @@ export function createPageArchivePlugin(
     compiler?.close();
     for (const req of active.keys()) if (!req.complete) req.destroy();
     await Promise.all(active.values());
-    await trimmer.close();
+    await Promise.all([
+      trimmer.close(),
+      stageTrimmer.close(),
+      ...[...writtenScripts].map(
+        (file: string): Promise<void> => rm(file, { force: true }),
+      ),
+    ]);
+    writtenScripts.clear();
+    scriptFiles.clear();
     try {
       await holds.release();
     } finally {
@@ -234,7 +289,7 @@ export function createPageArchivePlugin(
     }
     const source: string | undefined = entries.get(`${producer}/${match[1]}`);
     const { folder, file } = resolvePageArchive(
-      resolvedRoot,
+      store,
       producer,
       match[1]!,
       source === undefined
@@ -392,19 +447,17 @@ export function createPageArchivePlugin(
           storage,
           verify: (bytes: Uint8Array): Promise<string | null> =>
             refusalOf(producer, bytes, input),
-          run: (cancellation: AbortSignal) =>
-            runResolvedArchive(
-              resolvedRoot,
-              producer,
-              record.preparation,
-              cancellation,
+          run: async (cancellation: AbortSignal) =>
+            runResolvedArchive(bundle, producer, record.preparation, {
+              output: layout.cache(randomUUID()),
+              ...(bundle.success
+                ? { scriptFile: await prepareScriptFile(program, bundle.script) }
+                : {}),
+              signal: cancellation,
+              stages,
               timeoutMs,
-              stderr,
-              {
-                stages: stagesDirectory,
-                ...(bundle.success ? { script: bundle.script } : {}),
-              },
-            ),
+              ...(stderr === undefined ? {} : { stderr }),
+            }),
         });
       signal.throwIfAborted();
       if (!result.success) {
@@ -447,7 +500,7 @@ export function createPageArchivePlugin(
     const hash: string = identity.slice("sha256:".length);
     const program: IPageArchiveProgram = await programOf(entryFile, replace);
     const { folder, file } = resolvePageArchive(
-      resolvedRoot,
+      store,
       producer,
       hash,
       program.identity,
@@ -652,6 +705,9 @@ export function createPageArchivePlugin(
     configurePreviewServer: configure,
   };
 }
+
+/** Bytes of the stage results that preparations keep. */
+const STAGE_BYTES: number = 1024 * 1024 * 1024;
 
 /** The default preparation child budget: half an hour. */
 const PREPARE_TIMEOUT_MS: number = 30 * 60_000;

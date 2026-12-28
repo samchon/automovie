@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+import { AutoMovieRenderInspectionMarks } from "@automovie/render";
 
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
 import type { IInspectorDiagnosticLog } from "./IInspectorDiagnosticLog";
@@ -108,12 +109,44 @@ describe("observeInspectorDiagnostics", (): void => {
     assert.equal(log.active.size, 0);
   });
 
+  test("tells the worst witness of a span as a capture of the same samples does", (): void => {
+    const { log, incidents } = logged();
+    // Both samples find one instant between them, and only the second can place it.
+    const time = { filmTime: 1.01 };
+    const point = { x: 1, y: 2, z: 3 };
+    const samples: IAutoMovieInspectionDiagnostics[] = [
+      packet({ filmTime: 1, outputFrame: 30 }, [finding(5, { witness: { rank: 5, time } })]),
+      packet({ filmTime: 31 / 30, outputFrame: 31 }, [finding(5, { witness: { rank: 5, time, point } })]),
+      packet({ filmTime: 32 / 30, outputFrame: 32 }, []),
+    ];
+    for (const sample of samples) observeInspectorDiagnostics(log, sample, still);
+    const told = incidents[1]!;
+    assert.ok(told.kind === "episode");
+    assert.deepEqual(told.episode.worst.finding.witness, { rank: 5, time, point });
+    const [captured] = AutoMovieRenderInspectionMarks.reduceEpisodes(samples).episodes;
+    assert.deepEqual([told.episode.first, told.episode.worst], [captured!.first, captured!.worst]);
+  });
+
+  test("ends a span where playback stops, and goes on by frames from there", (): void => {
+    const { log, incidents } = logged();
+    const playing = { playing: true, jump: 1 };
+    observeInspectorDiagnostics(log, packet({ filmTime: 29 / 30, outputFrame: 29 }, [finding(1)]), playing);
+    observeInspectorDiagnostics(log, packet({ filmTime: 1, outputFrame: 30 }, [finding(1)]), playing);
+    observeInspectorDiagnostics(log, packet({ filmTime: 31 / 30, outputFrame: 31 }, [finding(1)]), { playing: false, jump: 1 });
+    observeInspectorDiagnostics(log, packet({ filmTime: 32 / 30, outputFrame: 32 }, [finding(1)]), { playing: false, jump: 1 });
+    observeInspectorDiagnostics(log, packet({ filmTime: 33 / 30, outputFrame: 33 }, []), { playing: false, jump: 1 });
+    assert.deepEqual(
+      incidents.map((incident) => incident.kind === "episode" ? [incident.basis, incident.episode.samples] : incident.kind),
+      ["first", ["playback", 2], ["frames", 2]],
+    );
+  });
+
   test("restarts an unchecked run without reporting it again", (): void => {
     const { log, incidents } = logged();
     observeInspectorDiagnostics(log, packet({ filmTime: 1, outputFrame: 30 }, [finding(1)], false), still);
     observeInspectorDiagnostics(log, packet({ filmTime: 31 / 30, outputFrame: 31 }, [finding(1)], false), still);
     assert.equal(incidents.length, 1);
-    assert.equal([...log.active.values()][0]!.samples, 1);
+    assert.equal([...log.active.values()][0]!.episode.samples, 1);
   });
 
   test("reports a finding again on an unlinked paused visit but not on replay", (): void => {
@@ -174,5 +207,28 @@ describe("observeInspectorDiagnostics", (): void => {
       observeInspectorDiagnostics(log, packet({ filmTime: seconds }, [finding(1)]), { playing: true, jump: 2 });
     observeInspectorDiagnostics(log, packet({ filmTime: 2.2 }, []), { playing: true, jump: 2 });
     assert.equal(incidents.length, reported);
+  });
+
+  test("splits consecutive frames across a shot cut into separate episodes matching reduceEpisodes", (): void => {
+    const { log, incidents } = logged();
+    const samples: IAutoMovieInspectionDiagnostics[] = [
+      packet({ filmTime: 1, outputFrame: 30, shot: { path: "shotA", time: 0 } }, [finding(1)]),
+      packet({ filmTime: 31 / 30, outputFrame: 31, shot: { path: "shotA", time: 1 / 30 } }, [finding(4)]),
+      packet({ filmTime: 32 / 30, outputFrame: 32, shot: { path: "shotB", time: 0 } }, [finding(2)]),
+      packet({ filmTime: 33 / 30, outputFrame: 33, shot: { path: "shotB", time: 1 / 30 } }, [finding(6)]),
+      packet({ filmTime: 34 / 30, outputFrame: 34, shot: { path: "shotB", time: 2 / 30 } }, []),
+    ];
+    for (const sample of samples)
+      observeInspectorDiagnostics(log, sample, still);
+    const episodes = incidents.filter(
+      (incident): incident is Extract<IAutoMovieViewerInspectorScene.IIncident, { kind: "episode" }> =>
+        incident.kind === "episode",
+    );
+    assert.equal(episodes.length, 2);
+    assert.equal(episodes[0]!.episode.samples, 2);
+    assert.equal(episodes[0]!.episode.last.outputFrame, 31);
+    assert.equal(episodes[1]!.episode.samples, 2);
+    assert.equal(episodes[1]!.episode.first.time.outputFrame, 32);
+    assert.equal(episodes[1]!.episode.last.outputFrame, 33);
   });
 });

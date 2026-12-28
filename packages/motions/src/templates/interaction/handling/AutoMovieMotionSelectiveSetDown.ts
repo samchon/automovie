@@ -1,12 +1,13 @@
 import type { IAutoMovieStagingGroup } from "@automovie/interface";
 
-import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
-import { at } from "../../../internal/statement/at";
+import { labelled } from "../../../internal/statement/labelled";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionFingerActs } from "./AutoMovieMotionFingerActs";
 import { AutoMovieMotionHandling } from "./AutoMovieMotionHandling";
+
+const { act, at } = labelled("SelectiveSetDown");
 
 /** One holder that keeps one thing while it works with another one. */
 export namespace AutoMovieMotionSelectiveSetDown {

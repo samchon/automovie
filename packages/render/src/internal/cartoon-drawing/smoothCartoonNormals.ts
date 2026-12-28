@@ -30,44 +30,90 @@ export function smoothCartoonNormals(
   pieces: readonly ISmoothCartoonNormalsPiece[],
   radius: number,
 ): Float32Array[] {
-  const places: Map<string, number> = new Map();
-  const points: number[] = [];
-  const pointsOf: Uint32Array[] = pieces.map(
-    ({ positions }: ISmoothCartoonNormalsPiece): Uint32Array => {
-      const own: Uint32Array = new Uint32Array(positions.length / 3);
-      for (let i: number = 0; i < own.length; ++i) {
-        const x: number = positions[3 * i]!;
-        const y: number = positions[3 * i + 1]!;
-        const z: number = positions[3 * i + 2]!;
-        const key: string = `${Math.round(x / WELD)},${Math.round(y / WELD)},${Math.round(z / WELD)}`;
-        let point: number | undefined = places.get(key);
-        if (point === undefined) {
-          point = places.size;
-          places.set(key, point);
-          points.push(x, y, z);
+  let totalVertices: number = 0;
+  for (let p: number = 0; p < pieces.length; ++p)
+    totalVertices += pieces[p]!.positions.length / 3;
+  let capacity: number = 16;
+  while (capacity < totalVertices * 2) capacity <<= 1;
+  const mask: number = capacity - 1;
+  const buckets: Int32Array = new Int32Array(capacity).fill(-1);
+  const nextWeld: Int32Array = new Int32Array(totalVertices).fill(-1);
+  const gridX: Int32Array = new Int32Array(totalVertices);
+  const gridY: Int32Array = new Int32Array(totalVertices);
+  const gridZ: Int32Array = new Int32Array(totalVertices);
+  const points: Float64Array = new Float64Array(totalVertices * 3);
+  let count: number = 0;
+
+  const pointsOf: Uint32Array[] = new Array<Uint32Array>(pieces.length);
+  for (let p: number = 0; p < pieces.length; ++p) {
+    const positions: ArrayLike<number> = pieces[p]!.positions;
+    const vCount: number = positions.length / 3;
+    const own: Uint32Array = new Uint32Array(vCount);
+    for (let i: number = 0; i < vCount; ++i) {
+      const x: number = positions[3 * i]!;
+      const y: number = positions[3 * i + 1]!;
+      const z: number = positions[3 * i + 2]!;
+      const gx: number = Math.round(x / WELD) | 0;
+      const gy: number = Math.round(y / WELD) | 0;
+      const gz: number = Math.round(z / WELD) | 0;
+      const slot: number =
+        (Math.imul(gx, 73856093) ^
+          Math.imul(gy, 19349663) ^
+          Math.imul(gz, 83492791)) &
+        mask;
+      let point: number = -1;
+      for (
+        let probe: number = buckets[slot]!;
+        probe !== -1;
+        probe = nextWeld[probe]!
+      ) {
+        if (
+          gridX[probe] === gx &&
+          gridY[probe] === gy &&
+          gridZ[probe] === gz
+        ) {
+          point = probe;
+          break;
         }
-        own[i] = point;
       }
-      return own;
-    },
-  );
-  const count: number = places.size;
+      if (point === -1) {
+        point = count++;
+        gridX[point] = gx;
+        gridY[point] = gy;
+        gridZ[point] = gz;
+        points[3 * point] = x;
+        points[3 * point + 1] = y;
+        points[3 * point + 2] = z;
+        nextWeld[point] = buckets[slot]!;
+        buckets[slot] = point;
+      }
+      own[i] = point;
+    }
+    pointsOf[p] = own;
+  }
+
   const start: Float32Array = new Float32Array(3 * count);
   const list: number[] = [];
-  pieces.forEach((piece: ISmoothCartoonNormalsPiece, index: number): void => {
+  for (let index: number = 0; index < pieces.length; ++index) {
+    const piece: ISmoothCartoonNormalsPiece = pieces[index]!;
     const own: Uint32Array = pointsOf[index]!;
-    for (let i: number = 0; i < own.length; ++i)
-      for (let c: number = 0; c < 3; ++c)
-        start[3 * own[i]! + c]! += piece.normals[3 * i + c]!;
-    const corners: number = piece.indices?.length ?? own.length;
-    for (let i: number = 0; i < corners; i += 3)
-      for (let c: number = 0; c < 3; ++c)
-        list.push(point(i + c), point(i + ((c + 1) % 3)));
-
-    function point(corner: number): number {
-      return own[piece.indices === null ? corner : piece.indices[corner]!]!;
+    const normals: ArrayLike<number> = piece.normals;
+    for (let i: number = 0; i < own.length; ++i) {
+      const dst: number = 3 * own[i]!;
+      const src: number = 3 * i;
+      start[dst] = start[dst]! + normals[src]!;
+      start[dst + 1] = start[dst + 1]! + normals[src + 1]!;
+      start[dst + 2] = start[dst + 2]! + normals[src + 2]!;
     }
-  });
+    const indices: ArrayLike<number> | null = piece.indices;
+    const corners: number = indices === null ? own.length : indices.length;
+    for (let i: number = 0; i < corners; i += 3) {
+      const p0: number = own[indices === null ? i : indices[i]!]!;
+      const p1: number = own[indices === null ? i + 1 : indices[i + 1]!]!;
+      const p2: number = own[indices === null ? i + 2 : indices[i + 2]!]!;
+      list.push(p0, p1, p1, p2, p2, p0);
+    }
+  }
   normalize(start);
   const edges: Uint32Array = Uint32Array.from(list);
 
@@ -76,26 +122,28 @@ export function smoothCartoonNormals(
   for (let e: number = 0; e < edges.length; e += 2) {
     const a: number = edges[e]!;
     const b: number = edges[e + 1]!;
-    let length: number = 0;
-    for (let c: number = 0; c < 3; ++c) {
-      const step: number = points[3 * a + c]! - points[3 * b + c]!;
-      length += step * step;
-    }
-    degree[a]! += 1;
-    degree[b]! += 1;
-    square[a]! += length;
-    square[b]! += length;
+    const dx: number = points[3 * a]! - points[3 * b]!;
+    const dy: number = points[3 * a + 1]! - points[3 * b + 1]!;
+    const dz: number = points[3 * a + 2]! - points[3 * b + 2]!;
+    const length: number = dx * dx + dy * dy + dz * dz;
+    degree[a] = degree[a]! + 1;
+    degree[b] = degree[b]! + 1;
+    square[a] = square[a]! + length;
+    square[b] = square[b]! + length;
   }
   // A point without an edge of any length has no neighbourhood and keeps its rate of zero.
   const rates: Float32Array = new Float32Array(count);
+  const invDegree: Float32Array = new Float32Array(count);
   let highest: number = 0;
   for (let v: number = 0; v < count; ++v) {
     if (square[v] === 0) continue;
-    rates[v] = Math.min(
+    const r: number = Math.min(
       (2 * radius * radius * degree[v]!) / (square[v]! * STEPS),
       (MOST * MOST + MOST) / 4,
     );
-    highest = Math.max(highest, rates[v]!);
+    rates[v] = r;
+    invDegree[v] = 1 / degree[v]!;
+    if (r > highest) highest = r;
   }
   const stages: number = Math.min(
     MOST,
@@ -103,46 +151,75 @@ export function smoothCartoonNormals(
   );
 
   let now: Float32Array = start;
-  for (let step: number = 0; step < STEPS && stages > 0; ++step) {
-    let before: Float32Array = now;
-    now = now.slice();
-    flow(now, before, 2 / (stages * stages + stages));
-    for (let j: number = 2; j <= stages; ++j) {
-      const share: number = (2 * j - 1) / j;
-      const next: Float32Array = new Float32Array(now.length);
-      for (let at: number = 0; at < next.length; ++at)
-        next[at] = share * now[at]! + (1 - share) * before[at]!;
-      flow(next, now, (2 * share) / (stages * stages + stages));
-      before = now;
-      now = next;
+  if (stages > 0) {
+    const len: number = 3 * count;
+    let spareA: Float32Array = new Float32Array(len);
+    let spareB: Float32Array = new Float32Array(len);
+    const sums: Float32Array = new Float32Array(len);
+    const baseShare: number = 2 / (stages * stages + stages);
+    for (let step: number = 0; step < STEPS; ++step) {
+      let before: Float32Array = now;
+      now = spareA;
+      now.set(before);
+      flow(now, before, baseShare, sums);
+      let next: Float32Array = spareB;
+      for (let j: number = 2; j <= stages; ++j) {
+        const share: number = (2 * j - 1) / j;
+        const oneMinusShare: number = 1 - share;
+        for (let at: number = 0; at < len; ++at)
+          next[at] = share * now[at]! + oneMinusShare * before[at]!;
+        flow(next, now, share * baseShare, sums);
+        const recycled: Float32Array = before;
+        before = now;
+        now = next;
+        next = recycled;
+      }
+      spareA = before;
+      spareB = next;
     }
   }
   normalize(now);
   return pointsOf.map((own: Uint32Array): Float32Array => {
     const out: Float32Array = new Float32Array(3 * own.length);
-    for (let i: number = 0; i < own.length; ++i)
-      for (let c: number = 0; c < 3; ++c)
-        out[3 * i + c] = now[3 * own[i]! + c]!;
+    for (let i: number = 0; i < own.length; ++i) {
+      const src: number = 3 * own[i]!;
+      const dst: number = 3 * i;
+      out[dst] = now[src]!;
+      out[dst + 1] = now[src + 1]!;
+      out[dst + 2] = now[src + 2]!;
+    }
     return out;
   });
 
-  /** Add a share of the flow that `from` has at each point. */
-  function flow(to: Float32Array, from: Float32Array, share: number): void {
-    const sums: Float32Array = new Float32Array(3 * count);
+  /** Add a share of the flow that `from` has at each point using the reusable `sums` buffer. */
+  function flow(
+    to: Float32Array,
+    from: Float32Array,
+    share: number,
+    sums: Float32Array,
+  ): void {
+    sums.fill(0);
     for (let e: number = 0; e < edges.length; e += 2) {
       const a: number = 3 * edges[e]!;
       const b: number = 3 * edges[e + 1]!;
-      for (let c: number = 0; c < 3; ++c) {
-        sums[a + c]! += from[b + c]!;
-        sums[b + c]! += from[a + c]!;
-      }
+      sums[a] = sums[a]! + from[b]!;
+      sums[a + 1] = sums[a + 1]! + from[b + 1]!;
+      sums[a + 2] = sums[a + 2]! + from[b + 2]!;
+      sums[b] = sums[b]! + from[a]!;
+      sums[b + 1] = sums[b + 1]! + from[a + 1]!;
+      sums[b + 2] = sums[b + 2]! + from[a + 2]!;
     }
     for (let v: number = 0; v < count; ++v) {
-      if (rates[v] === 0) continue;
-      for (let c: number = 0; c < 3; ++c) {
-        const at: number = 3 * v + c;
-        to[at]! += share * rates[v]! * (sums[at]! / degree[v]! - from[at]!);
-      }
+      const r: number = rates[v]!;
+      if (r === 0) continue;
+      const factor: number = share * r;
+      const invD: number = invDegree[v]!;
+      const at: number = 3 * v;
+      to[at] = to[at]! + factor * (sums[at]! * invD - from[at]!);
+      to[at + 1] =
+        to[at + 1]! + factor * (sums[at + 1]! * invD - from[at + 1]!);
+      to[at + 2] =
+        to[at + 2]! + factor * (sums[at + 2]! * invD - from[at + 2]!);
     }
   }
 }

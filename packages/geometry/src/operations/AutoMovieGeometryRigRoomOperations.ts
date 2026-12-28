@@ -14,6 +14,7 @@ export type { IRigFollowBounds } from "../internal/rig-room/IRigFollowBounds";
 export type { IRigRoom } from "../internal/rig-room/IRigRoom";
 export type { ISwingBounds } from "../internal/rig-room/ISwingBounds";
 export type { ISwingShare } from "../internal/rig-room/ISwingShare";
+export type { ITieMovement } from "../internal/rig-room/ITieMovement";
 export type { ITieState } from "../internal/rig-room/ITieState";
 export type { ITwistRoom } from "../internal/rig-room/ITwistRoom";
 export type { RigCoupling } from "../internal/rig-room/RigCoupling";

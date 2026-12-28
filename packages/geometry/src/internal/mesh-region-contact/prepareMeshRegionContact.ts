@@ -155,6 +155,7 @@ export function prepareMeshRegionContact(
   };
   const bindDepth: ReturnType<typeof prepareRegionContactDepth> =
     prepareRegionContactDepth(topology);
+  const inspectedFaces: Map<number, Int32Array> = new Map();
 
   function measureFace(
     positions: ArrayLike<number>,
@@ -244,11 +245,6 @@ export function prepareMeshRegionContact(
         }
         return value;
       }
-      function sum(triangles: Iterable<number>): number {
-        let total: number = 0;
-        for (const t of triangles) total += face(t).twiceArea;
-        return total / 2;
-      }
       const depthOf: ReturnType<typeof bindDepth> = bindDepth(positions, face);
       const measured: IRegionContactPair[] = [...pairs.values()]
         .sort(
@@ -260,19 +256,43 @@ export function prepareMeshRegionContact(
         )
         .map(
           (pair: IRegionContactAccumulator): IRegionContactPair => {
-            const triangles: number[] = [...pair.crossing].sort((
+            const touching: number[] = [...pair.touching].sort((
               x: number,
               y: number,
             ): number => x - y);
+            let touchingTwice: number = 0;
+            let triangles: number[];
+            let crossingArea: number;
+            if (pair.crossing.size === 0) {
+              for (let i: number = 0; i < touching.length; ++i)
+                touchingTwice += face(touching[i]!).twiceArea;
+              triangles = [];
+              crossingArea = 0;
+            } else if (pair.crossing.size === touching.length) {
+              for (let i: number = 0; i < touching.length; ++i)
+                touchingTwice += face(touching[i]!).twiceArea;
+              triangles = touching;
+              crossingArea = touchingTwice / 2;
+            } else {
+              let crossingTwice: number = 0;
+              triangles = [];
+              for (let i: number = 0; i < touching.length; ++i) {
+                const t: number = touching[i]!;
+                const twice: number = face(t).twiceArea;
+                touchingTwice += twice;
+                if (pair.crossing.has(t)) {
+                  triangles.push(t);
+                  crossingTwice += twice;
+                }
+              }
+              crossingArea = crossingTwice / 2;
+            }
             return {
               regions: [regions[pair.low]!, regions[pair.high]!],
               crossings: pair.crossings.length / 2,
-              crossingArea: sum(triangles),
+              crossingArea,
               ...depthOf(pair.low, pair.high, pair.crossings),
-              contactArea: sum([...pair.touching].sort((
-                x: number,
-                y: number,
-              ): number => x - y)) / 2,
+              contactArea: (touchingTwice / 2) / 2,
               triangles,
               witness: pair.witness!,
             };
@@ -281,7 +301,7 @@ export function prepareMeshRegionContact(
       return {
         pairs: measured,
         inspect: (triangle: number): IRegionContactFaceEvidence =>
-          inspectRegionContactFace(topology, positions, triangle),
+          inspectRegionContactFace(topology, positions, triangle, inspectedFaces),
       };
     },
   };

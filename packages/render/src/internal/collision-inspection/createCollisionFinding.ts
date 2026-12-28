@@ -16,7 +16,7 @@ import type {
  * @param point World witness point, when measured.
  * @param time The witness clock and, for a motion cell, its interval.
  * @param permitted The displayed contact is inside its authored allowance.
- * @param cut Metres of line along which the surfaces cross, when one is open.
+ * @param cut Metres of line along which the surfaces cross, when measured.
  * @returns A finding with its measured depth and release category.
  */
 export function createCollisionFinding(

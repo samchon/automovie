@@ -16,8 +16,8 @@ import { visitInstancePickSurfaces } from "./visitInstancePickSurfaces";
  *
  * `hidden` holds the blocked ones. `doubtful` holds the others that meet a
  * cutout card, whose holes only the GPU samples, or a mesh the page cannot read
- * on the CPU. All rays share one snapshot. Only when that snapshot skipped a
- * mesh is each open ray asked alone, because the list names no ray.
+ * on the CPU. All rays share one snapshot. A mesh that it skipped makes the rays
+ * through its box doubtful, and all of them where no box is sure to hold it.
  */
 export function hideTrackRays(
   scene: THREE.Scene,
@@ -78,15 +78,12 @@ export function hideTrackRays(
   // An unbounded budget never refuses.
   if (snapshot.success) {
     for (const surface of snapshot.value.surfaces) collect(surface);
-    if (snapshot.value.skipped.length !== 0)
-      for (const ray of rays) {
-        if (hidden.has(ray.index)) continue;
-        if (
-          rays.length === 1 ||
-          hideTrackRays(scene, camera, [ray]).doubtful.has(ray.index)
-        )
-          doubtful.add(ray.index);
-      }
+    for (const box of snapshot.value.skippedBoxes) {
+      box?.min.toArray(low);
+      box?.max.toArray(high);
+      for (const ray of rays)
+        if (box === null || ray.meets(low, high)) doubtful.add(ray.index);
+    }
   }
   for (const index of hidden) doubtful.delete(index);
   return { hidden, doubtful };

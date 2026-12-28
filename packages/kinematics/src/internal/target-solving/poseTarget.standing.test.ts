@@ -125,7 +125,7 @@ test.each(["fixed", "kept", "partial"] as const)(
   },
 );
 
-test("a standing trial that misses support balance falls back to a full root-and-joint solve instead of locking the limb", () => {
+test("a standing trial that misses support balance opens the root and does not lock the limb", () => {
   const arm = createReachRig("arm", ["y"], 1, 0);
   const weight = createBlockRig({ id: "weight", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 2, sites: [] });
   const rig: IAutoMovieRig = {
@@ -170,9 +170,10 @@ test("a standing trial that misses support balance falls back to a full root-and
       open: [{ body: 0, root: true, coordinates: Int32Array.of(0) }],
     }, [], [], [support]));
     assert.ok(answer);
-    // Must fall back to solve(free, null), NOT solveOn(..., ".../root", ...).
-    assert.ok(!units.some((unit) => unit.includes("/root/")), JSON.stringify(units));
+    assert.equal(units.length, 2, `the root is held in one question and open in one: ${JSON.stringify(units)}`);
     const pose = answer.knot.pose.bodies[0]!;
+    // The root comes nearer to the mark, so a hinge that stayed at 90 degrees would pass it.
+    assert.ok(Math.abs(pose.values[0]! - 90) > TRIAL_SETTING.tolerance.angle, `the hinge stays at ${pose.values[0]}`);
     assert.ok(pose.root.position.x >= 0.4 - TRIAL_SETTING.tolerance.distance, `root.x ${pose.root.position.x} must enter support`);
     assert.ok(answer.knot.parts.every(({ answers }) => answers.every(({ outcome }) => outcome.type === "met")));
   });

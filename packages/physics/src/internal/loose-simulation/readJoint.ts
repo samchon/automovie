@@ -54,60 +54,95 @@ export function readJoint(
     : last;
   let pose: IJointPose = poseJoint(motion, values);
   let missed: readonly number[] = missOf(place, turn, pose, lever);
+  let solvedShares: readonly (readonly number[])[] | null = null;
   for (
     let round: number = 0;
     motion.type === "axes" && values.length > 0 && round < ROUNDS;
     ++round
   ) {
-    const steps: readonly number[] = share(pose.moves, lever).map((row) =>
-      dot(row, missed),
-    );
-    values = values.map((value, k) => value + steps[k]);
+    const currentShares: readonly (readonly number[])[] = share(pose.moves, lever);
+    let maxStep: number = 0;
+    const nextValues: number[] = new Array<number>(values.length);
+    for (let k: number = 0; k < values.length; ++k) {
+      const step: number = dot(currentShares[k]!, missed);
+      const absStep: number = Math.abs(step);
+      if (absStep > maxStep) maxStep = absStep;
+      nextValues[k] = values[k]! + step;
+    }
+    values = nextValues;
+    if (maxStep === 0) {
+      solvedShares = currentShares;
+      break;
+    }
     pose = poseJoint(motion, values);
     missed = missOf(place, turn, pose, lever);
-    if (Math.max(...steps.map(Math.abs)) <= FITS) break;
+    if (maxStep <= FITS) break;
   }
 
   // An even set of directions that is square to all movements of the joint.
-  const taken: number[][] = [];
-  function rest(direction: readonly number[]): number[] {
-    let left: number[] = [...direction];
+  const taken: Float64Array[] = [];
+  const restInto = (direction: ArrayLike<number>, out: Float64Array): void => {
+    for (let k: number = 0; k < 6; ++k) out[k] = direction[k]!;
     // Twice, so that rounding leaves nothing of the first ones.
-    for (const one of [...taken, ...taken]) {
-      const along: number = dot(left, one);
-      left = left.map((value, k) => value - along * one[k]);
-    }
-    return left;
-  }
-  function take(direction: readonly number[]): void {
-    const left: number[] = rest(direction);
+    for (let pass: number = 0; pass < 2; ++pass)
+      for (let t: number = 0; t < taken.length; ++t) {
+        const one: Float64Array = taken[t]!;
+        let along: number = 0;
+        for (let k: number = 0; k < 6; ++k) along += out[k]! * one[k]!;
+        for (let k: number = 0; k < 6; ++k) out[k] -= along * one[k]!;
+      }
+  };
+  const take = (direction: readonly number[]): void => {
+    const left: Float64Array = new Float64Array(6);
+    restInto(direction, left);
     const size: number = Math.sqrt(dot(left, left));
-    if (size > LEFT * Math.sqrt(dot(direction, direction)))
-      taken.push(left.map((
-      value,
-    ) => value / size));
-  }
+    if (size > LEFT * Math.sqrt(dot(direction, direction))) {
+      for (let k: number = 0; k < 6; ++k) left[k] /= size;
+      taken.push(left);
+    }
+  };
   for (const move of pose.moves) take(weigh(move, lever));
   const open: number = taken.length;
   // The direction of which most is left goes first, so no small rest is blown up.
+  const candidate: Float64Array = new Float64Array(6);
+  const best: Float64Array = new Float64Array(6);
   while (taken.length < 6) {
-    const units: readonly number[][] = Array.from({ length: 6 }, (_, k) =>
-      Array.from({ length: 6 }, (_value, other) => (k === other ? 1 : 0)),
-    );
-    const lefts: readonly (readonly number[])[] = units.map(rest);
-    const sizes: readonly number[] = lefts.map((left) => dot(left, left));
-    const most: number = Math.max(...sizes);
+    let most: number = -1;
+    for (let k: number = 0; k < 6; ++k) {
+      restInto(UNITS[k]!, candidate);
+      const sizeSq: number = dot(candidate, candidate);
+      if (sizeSq > most) {
+        most = sizeSq;
+        best.set(candidate);
+      }
+    }
     const size: number = Math.sqrt(most);
-    taken.push(lefts[sizes.indexOf(most)].map((value) => value / size));
+    const unit: Float64Array = new Float64Array(6);
+    for (let k: number = 0; k < 6; ++k) unit[k] = best[k]! / size;
+    taken.push(unit);
   }
-  const closed: readonly (readonly number[])[] = taken.slice(open);
+  const finalShares: readonly (readonly number[])[] =
+    solvedShares ?? share(pose.moves, lever);
+  const closed: readonly (readonly number[])[] = taken
+    .slice(open)
+    .map((row) => [row[0]!, row[1]!, row[2]!, row[3]!, row[4]!, row[5]!]);
   return {
     values,
-    shares: share(pose.moves, lever).map((row) => weigh(row, lever)),
+    shares: finalShares.map((row) => weigh(row, lever)),
     closed: closed.map((row) => weigh(row, lever)),
     misses: closed.map((row) => dot(row, missed)),
   };
 }
+
+/** Immutable 6D canonical basis vectors for Gram-Schmidt orthogonal complement completion. */
+const UNITS: readonly Float64Array[] = [
+  Float64Array.of(1, 0, 0, 0, 0, 0),
+  Float64Array.of(0, 1, 0, 0, 0, 0),
+  Float64Array.of(0, 0, 1, 0, 0, 0),
+  Float64Array.of(0, 0, 0, 1, 0, 0),
+  Float64Array.of(0, 0, 0, 0, 1, 0),
+  Float64Array.of(0, 0, 0, 0, 0, 1),
+];
 
 function dot(a: ArrayLike<number>, b: ArrayLike<number>): number {
   let sum: number = 0;

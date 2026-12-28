@@ -1,5 +1,6 @@
 import type {
   AutoMovieCompilerSide,
+  IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
   IAutoMovieResolvedReads,
 } from "@automovie/interface";
@@ -7,6 +8,7 @@ import type {
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import { coordinatesOnWay } from "./coordinatesOnWay";
+import { indexPiecesByBody } from "./indexPiecesByBody";
 import { poseBody } from "./poseBody";
 import { statementMoments } from "./statementMoments";
 
@@ -34,14 +36,19 @@ export function prepareStatementPose(
         ): number => body), ...loose, ...masses, ...carried]),
       ].filter((body: number): boolean => body >= 0),
       coordinates: coordinatesOnWay(staging, pieces, unknowns, new Set([...loose, ...masses, ...carried])),
+      byBody: indexPiecesByBody(pieces),
     };
   };
   let asked: IAsked | undefined;
+  const cached: Map<number, { left?: IAutoMovieResolvedPose | string; right?: IAutoMovieResolvedPose | string }> = new Map();
   const poseAt = (
     at: number,
     side: AutoMovieCompilerSide,
   ): IAutoMovieResolvedPose | string => {
+    let entry = cached.get(at);
+    if (entry !== undefined && entry[side] !== undefined) return entry[side]!;
     const seen: Map<number, IAutoMovieResolvedPose.IBody> = new Map();
+    const sweeps: Map<number, Map<number, never>> = new Map();
     asked ??= listAsked();
     for (const body of asked.bodies) {
       const read = poseBody(
@@ -52,12 +59,27 @@ export function prepareStatementPose(
         side,
         seen,
         asked.coordinates,
+        asked.byBody,
+        sweeps,
       );
-      if (typeof read === "string") return read;
+      if (typeof read === "string") {
+        if (entry === undefined) {
+          entry = {};
+          cached.set(at, entry);
+        }
+        entry[side] = read;
+        return read;
+      }
     }
-    return {
+    const result: IAutoMovieResolvedPose = {
       bodies: [...seen.values()].sort((a, b): number => a.body - b.body),
     };
+    if (entry === undefined) {
+      entry = {};
+      cached.set(at, entry);
+    }
+    entry[side] = result;
+    return result;
   };
   const readKept = (): readonly AutoMovieKinematicsStatementMeasuring.IKept[] | string => {
     const one = staging.statements[number]!;
@@ -85,4 +107,5 @@ export function prepareStatementPose(
 interface IAsked {
   readonly bodies: readonly number[];
   readonly coordinates: ReturnType<typeof coordinatesOnWay>;
+  readonly byBody: ReadonlyMap<number, readonly IAutoMovieResolvedPieces[]>;
 }

@@ -97,4 +97,107 @@ describe("AutoMovieHostBuild.build", () => {
       await fs.rm(root, { recursive: true, force: true });
     }
   });
+
+  test("an interruption during the Vite build keeps the published build and leaves nothing else", async () => {
+    const root: string = await fs.mkdtemp(
+      path.join(os.tmpdir(), "automovie-host-build-interrupted-"),
+    );
+    try {
+      await fs.mkdir(path.join(root, "dist"));
+      await fs.writeFile(path.join(root, "dist", "index.html"), "published");
+      const controller: AbortController = new AbortController();
+      const reason: Error = new Error("Interrupted by SIGINT.");
+      await assert.rejects(
+        AutoMovieHostBuild.build({
+          root,
+          signal: controller.signal,
+          vite: {
+            loadConfigFromFile: async () => null,
+            build: async (config: { build: { outDir: string } }): Promise<void> => {
+              await fs.mkdir(config.build.outDir, { recursive: true });
+              await fs.writeFile(path.join(config.build.outDir, "index.html"), "staged");
+              controller.abort(reason);
+            },
+          },
+        }),
+        (error: unknown): boolean => error === reason,
+      );
+      assert.equal(
+        await fs.readFile(path.join(root, "dist", "index.html"), "utf8"),
+        "published",
+      );
+      assert.deepEqual(await fs.readdir(root), ["dist"]);
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
+
+  test("refuses a linked build parent and a destination replaced during staging", async () => {
+    const root: string = await fs.mkdtemp(
+      path.join(os.tmpdir(), "automovie-host-build-guard-"),
+    );
+    const outside: string = path.join(root, "outside");
+    const production: string = path.join(root, "production");
+    const redirect: string = path.join(production, "redirect");
+    try {
+      await fs.mkdir(outside, { recursive: true });
+      await fs.mkdir(production, { recursive: true });
+      await fs.symlink(outside, redirect, "junction");
+      try {
+        await assert.rejects(
+          AutoMovieHostBuild.build({
+            root: production,
+            vite: {
+              loadConfigFromFile: async () => ({
+                config: { build: { outDir: "redirect/dist" } },
+              }),
+              build: async (): Promise<void> => {
+                assert.fail("Vite build must not run inside a linked parent");
+              },
+            },
+          }),
+          /linked or is not a directory/u,
+        );
+        assert.deepEqual(await fs.readdir(outside), []);
+      } finally {
+        await fs.unlink(redirect);
+      }
+
+      // A destination created concurrently during vite.build is refused and left intact.
+      await assert.rejects(
+        AutoMovieHostBuild.build({
+          root: production,
+          vite: {
+            loadConfigFromFile: async () => null,
+            build: async (config: { build: { outDir: string } }): Promise<void> => {
+              await fs.mkdir(config.build.outDir, { recursive: true });
+              await fs.writeFile(
+                path.join(config.build.outDir, "index.html"),
+                "staged-build",
+              );
+              await fs.mkdir(path.join(production, "dist"), { recursive: true });
+              await fs.writeFile(
+                path.join(production, "dist", "index.html"),
+                "external-build",
+              );
+            },
+          },
+        }),
+        /changed since staging/u,
+      );
+      assert.equal(
+        await fs.readFile(path.join(production, "dist", "index.html"), "utf8"),
+        "external-build",
+      );
+      const entries: string[] = await fs.readdir(production);
+      assert.equal(
+        entries.some(
+          (name) => name.startsWith(".build-") || name.endsWith(".build-publish"),
+        ),
+        false,
+      );
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
 });

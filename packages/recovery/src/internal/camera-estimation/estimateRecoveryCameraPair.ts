@@ -1,4 +1,7 @@
 import type {
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   AutoMovieRecoveryBudgetCallback,
   IAutoMovieRecoveryCameraPairAdmission,
   IAutoMovieRecoveryCameraPairEstimate,
@@ -7,8 +10,7 @@ import type {
   IAutoMovieRecoveryImageFeaturesExtraction,
   IAutoMovieRecoveryOptions,
   IAutoMovieRecoveryResult,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { matchRecoveryImageFeatures } from "../camera-tracks/matchRecoveryImageFeatures";
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";

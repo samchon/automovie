@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompilerInspection,
   IAutoMovieInspectionDiagnostics,
 } from "@automovie/interface";
+import { AutoMoviePhysicsSurfaceGap } from "@automovie/physics";
 
 import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
@@ -11,9 +12,9 @@ import { collectCollisionParts } from "../collision-inspection/collectCollisionP
 import { createCollisionFinding } from "../collision-inspection/createCollisionFinding";
 import { createVersionedGeometryReadings } from "../collision-inspection/createVersionedGeometryReadings";
 import { inspectPlacement } from "../collision-inspection/inspectPlacement";
-import { isDeformingPairSeparatedOverSpan } from "../collision-inspection/isDeformingPairSeparatedOverSpan";
-import { isRigidPairSeparatedOverSpan } from "../collision-inspection/isRigidPairSeparatedOverSpan";
+import { placeRigidSurface } from "../collision-inspection/placeRigidSurface";
 import { readCollisionInstances } from "../collision-inspection/readCollisionInstances";
+import { readWholeSurface } from "../collision-inspection/readWholeSurface";
 import { spendCollisionWork } from "../collision-inspection/spendCollisionWork";
 import { writeSpentCollisionWork } from "../collision-inspection/writeSpentCollisionWork";
 import type { IAtOutcome } from "./IAtOutcome";
@@ -21,26 +22,31 @@ import type { ICollisionMotionInstant } from "./ICollisionMotionInstant";
 import type { ICollisionMotionReuse } from "./ICollisionMotionReuse";
 import type { IHeldMotionStart } from "./IHeldMotionStart";
 import type { ILayerState } from "./ILayerState";
+import type { IOpenPair } from "./IOpenPair";
 import type { IOutcome } from "./IOutcome";
+import type { MotionWayReader } from "./MotionWayReader";
 import { admitHeldMotionStart } from "./admitHeldMotionStart";
-import { bisectCollisionMotion } from "./bisectCollisionMotion";
 import { candidates } from "./candidates";
 import { findMotionCandidatePairs } from "./findMotionCandidatePairs";
 import { isPosedAt } from "./isPosedAt";
+import { prepareMotionWayReader } from "./prepareMotionWayReader";
 import { readInstant } from "./readInstant";
+import { readPairTravel } from "./readPairTravel";
+import { searchPairMeeting } from "./searchPairMeeting";
 import { witnessAt } from "./witnessAt";
 
 /**
  * Check the motion between the preceding output instant and the placed one
- * for crossings that neither placed frame shows, by bounded subdivision.
+ * for crossings that neither placed frame shows.
  *
  * Both endpoints are placed through the subject's own synchronous placement.
  * A pair is examined when it is external, neither endpoint confirms it, a
  * part of it moves, and its conservative swept bounds overlap: each endpoint
  * box enlarged by half of the part's largest displacement, which covers a
- * rotation of up to half a turn. The interval is bisected at placed instants
- * until a midpoint confirms the pair, every remaining span is proven free of
- * a crossing, or a work limit is reached. What a limit leaves unproven is
+ * rotation of up to half a turn. Physics bounds the time in which the pair can
+ * meet, and the scene is placed within that time alone, until an instant
+ * confirms the pair, every remaining span is proven free of a crossing, or a
+ * work limit is reached. What a limit leaves unproven is
  * reported as not checked. The comparison budget covers broad pair visits as
  * well as their contact and witness queries.
  * No interval crossing a cut or a declared break is examined. The drawn
@@ -58,8 +64,7 @@ import { witnessAt } from "./witnessAt";
  */
 export function observePlacedSceneCollisionMotion(
   props: AutoMovieRenderInspection.IPlacedSceneCollisionMotionProps,
-  collectEnd: typeof AutoMovieRenderInspectionGeometry.collectCollisionParts =
-    collectCollisionParts,
+  collectEnd?: typeof AutoMovieRenderInspectionGeometry.collectCollisionParts,
   reuse?: ICollisionMotionReuse,
 ): AutoMovieRenderInspection.IPlacedSceneCollisionResult {
   return inspectPlacement((inspection) =>
@@ -70,8 +75,7 @@ export function observePlacedSceneCollisionMotion(
 function readPlacedSceneCollisionMotion(
   inspection: IAutoMovieCompilerInspection,
   props: AutoMovieRenderInspection.IPlacedSceneCollisionMotionProps,
-  collectEnd: typeof AutoMovieRenderInspectionGeometry.collectCollisionParts =
-    collectCollisionParts,
+  collectEnd?: typeof AutoMovieRenderInspectionGeometry.collectCollisionParts,
   reuse?: ICollisionMotionReuse,
 ): AutoMovieRenderInspection.IPlacedSceneCollisionResult {
   const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
@@ -149,6 +153,7 @@ function readPlacedSceneCollisionMotion(
         unboundedParts ? collectActiveIds : undefined,
       );
   const instants: Map<number, ICollisionMotionInstant> = new Map();
+  const wayOf: MotionWayReader = prepareMotionWayReader();
   let placed: ICollisionMotionInstant;
   let placedDirty: boolean = false;
   // The first pair of a frame that stands still is examined whatever it takes,
@@ -291,29 +296,37 @@ function readPlacedSceneCollisionMotion(
       outcomes.set(keyOf(a, b), outcome);
       open.delete(keyOf(a, b));
     }
-    const surfaces = (
-      id: string,
-    ): readonly [ICollisionPartSurface | undefined, ICollisionPartSurface | undefined] =>
-      [first.collected.surfaces.get(id), last.collected.surfaces.get(id)];
-    const waiting = (
-      way: "deforming" | "between",
-    ): (readonly [string, string])[] =>
-      pairs.filter(([a, b]) => open.get(keyOf(a, b)) === way);
+    /** The time in which a pair may meet, `null` when it never does and `undefined` when unknown. */
+    const boundMeeting = (
+      pair: readonly [string, string],
+      read: typeof readWholeSurface,
+    ): AutoMoviePhysicsSurfaceGap.IMeeting | null | undefined => {
+      const travel: AutoMoviePhysicsSurfaceGap.ITravel | null =
+        readPairTravel(first, last, pair, read, wayOf);
+      return travel === null ? undefined : AutoMoviePhysicsSurfaceGap.boundMeeting(travel);
+    };
+    const between = (
+      meeting: AutoMoviePhysicsSurfaceGap.IMeeting | undefined,
+    ): IOpenPair => ({ next: "between", ...(meeting === undefined ? {} : { meeting }) });
+    const isWhole = (id: string): boolean =>
+      [first, last].every(({ collected }: ILayerState): boolean => {
+        const surface: ICollisionPartSurface | undefined = collected.surfaces.get(id);
+        return surface !== undefined && surface.owns === undefined;
+      });
+    const isRigid = (id: string): boolean =>
+      first.collected.surfaces.get(id)?.rigidSnapshot !== undefined;
+    const waiting = (way: IOpenPair["next"]): (readonly [string, string])[] =>
+      pairs.filter(([a, b]) => open.get(keyOf(a, b))?.next === way);
     try {
       for (const [a, b] of pairs) {
         if (outcomes.has(keyOf(a, b)) || open.has(keyOf(a, b))) continue;
         if (!next()) return false;
-        const [a0, a1] = surfaces(a);
-        const [b0, b1] = surfaces(b);
-        if (isRigidPairSeparatedOverSpan(a0, a1, b0, b1, true))
-          outcomes.set(keyOf(a, b), { kind: "clear" });
-        else if (
-          a0 !== undefined && a1 !== undefined && b0 !== undefined && b1 !== undefined &&
-          a0.owns === undefined && b0.owns === undefined &&
-          (a0.rigidSnapshot === undefined || b0.rigidSnapshot === undefined)
-        )
-          open.set(keyOf(a, b), "deforming");
-        else open.set(keyOf(a, b), "between");
+        const meeting: AutoMoviePhysicsSurfaceGap.IMeeting | null | undefined =
+          boundMeeting([a, b], placeRigidSurface);
+        if (meeting === null) outcomes.set(keyOf(a, b), { kind: "clear" });
+        else if (isWhole(a) && isWhole(b) && !(isRigid(a) && isRigid(b)))
+          open.set(keyOf(a, b), { next: "deforming" });
+        else open.set(keyOf(a, b), between(meeting));
       }
       const deforming: (readonly [string, string])[] = waiting("deforming");
       // With no clock one visit to each end serves every deforming pair.
@@ -329,19 +342,18 @@ function readPlacedSceneCollisionMotion(
         if (timedOut) return false;
         for (const pair of visit) {
           const [a, b] = pair;
-          const [a0, a1] = surfaces(a);
-          const [b0, b1] = surfaces(b);
-          if (ready && isDeformingPairSeparatedOverSpan(a0, a1, b0, b1, 0))
-            decide(a, b, { kind: "clear" });
-          else open.set(keyOf(a, b), "between");
+          const meeting: AutoMoviePhysicsSurfaceGap.IMeeting | null | undefined =
+            ready ? boundMeeting(pair, readWholeSurface) : undefined;
+          if (meeting === null) decide(a, b, { kind: "clear" });
+          else open.set(keyOf(a, b), between(meeting));
         }
       }
-      const between: (readonly [string, string])[] = waiting("between");
-      if (between.length > 0) activeMidpointIds ??= new Set();
-      for (const id of between.flat()) activeMidpointIds!.add(id);
-      for (const [a, b] of between) {
+      const rest: (readonly [string, string])[] = waiting("between");
+      if (rest.length > 0) activeMidpointIds ??= new Set();
+      for (const id of rest.flat()) activeMidpointIds!.add(id);
+      for (const [a, b] of rest) {
         if (!next()) return false;
-        const outcome: IOutcome = examine(first, last, a, b);
+        const outcome: IOutcome = examine(first, last, a, b, open.get(keyOf(a, b))?.meeting);
         if (timedOut) return false;
         decide(a, b, outcome);
       }
@@ -357,6 +369,7 @@ function readPlacedSceneCollisionMotion(
     last: ILayerState,
     a: string,
     b: string,
+    meeting?: AutoMoviePhysicsSurfaceGap.IMeeting,
   ): IOutcome {
     // Read each end while the scene stands there, for the proofs between them.
     if (unboundedBudget) pose(first, a, b);
@@ -375,21 +388,22 @@ function readPlacedSceneCollisionMotion(
     if (finish.kind === "witness") return { kind: "clear" };
     if (beginning.kind === "limit") return beginning;
     if (finish.kind === "limit") return finish;
-    return bisectCollisionMotion(
+    return searchPairMeeting(
       {
         id: first.layerId,
         a,
         b,
         at,
         exact,
+        way: wayOf,
+        meeting,
         budget,
         depth: props.limits.depth,
         pose: (state: ILayerState): void => {
           if (unboundedBudget) pose(state, a, b);
         },
       },
-      from,
-      to,
+      { from, to },
       inspection,
     );
   }
@@ -401,7 +415,9 @@ function readPlacedSceneCollisionMotion(
       budget,
       props.geometry,
       true,
-      collectEnd,
+      // Without a reader of its own the end shares the readings of the other instants, so
+      // physics knows a surface at both ends by its one shape.
+      collectEnd ?? collectPlaced,
       reuse?.settledEnd,
       undefined,
       reuse?.previousInstant ?? reuse?.poses,

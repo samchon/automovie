@@ -1,9 +1,11 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { clinicalTurn } from "../figure-rig/clinicalTurn";
+import { HUMANOID_JOINT_AXES } from "./HUMANOID_JOINT_AXES";
 import { HUMAN_JOINT_LIMITS } from "./HUMAN_JOINT_LIMITS";
+import { measureShoulderBorder } from "./measureShoulderBorder";
 import { prepareLimbReach } from "./prepareLimbReach";
 
 type Arm = "leftUpperArm" | "rightUpperArm";
@@ -44,4 +46,27 @@ describe("measureShoulderBorder", (): void => {
         assert.ok(past(bone, 0, abduction) > least, `abduction ${abduction} is ${past(bone, 0, abduction)} past`);
     });
   }
+
+  test("converges across all 360 rays in far fewer evaluations than bisection", (): void => {
+    let evaluations: number = 0;
+    const border = measureShoulderBorder(HUMANOID_JOINT_AXES.leftUpperArm!, () => {
+      ++evaluations;
+    });
+    assert.equal(border.left.length, 360);
+    // Illinois stops at 1e-6 deg in ~7-8 evaluations per ray (~2,600 total) vs 29 per ray (10,440) for bisection.
+    assert.ok(evaluations <= 3400, `expected <= 3400 evaluations, got ${evaluations}`);
+    // Positive control: bisecting [0, 180] to the old 0.5 / 2^20 deg resolution took 29 evaluations per ray (10,440 total).
+    let bisectionSteps: number = 0;
+    AutoMovieGeometryMath.bracketedBisection(
+      (deg: number) => {
+        ++bisectionSteps;
+        return deg <= border.left[0]!;
+      },
+      0,
+      180,
+      0.5 / AutoMovieGeometryMath.pow(2, 20),
+      "lower",
+    );
+    assert.ok(360 * bisectionSteps > 10_000, `bisection positive control: ${360 * bisectionSteps}`);
+  });
 });

@@ -27,13 +27,14 @@ import { gripOf } from "./gripOf";
 import { knelt } from "./knelt";
 import { letsOut } from "./letsOut";
 import { limbs } from "./limbs";
+import { partModel } from "./partModel";
 import { propAct } from "./propAct";
 import { runsOut } from "./runsOut";
 import { seated } from "./seated";
 import { secondsOf } from "./secondsOf";
 import { tableAt } from "./tableAt";
 
-const { REFERENCE, create } = AutoMovieArchetypePetBowl;
+const { REFERENCE, part } = AutoMovieArchetypePetBowl;
 
 /**
  * A bowl that is filled at a bench and set down on the floor, and a dog that is stroked and
@@ -91,7 +92,7 @@ function poursAndServes(): IStagedCase {
   const times = { approach: 0.8, tip: 0.6, flow: 1.4, right: 0.6 } as const;
   const poured: number = 0.3 + 0.7 + 0.15 + 0.3 + times.approach + times.tip + times.flow + times.right + 0.8 + 0.4;
   return serving("animal-care-pour-and-serve", poured, {
-    things: () => [bowl(0), placeModel({ declaration: create({ location: here(), id: "bag", kind: "foodBag", ...REFERENCE.foodBag, stream: { flow: letsOut.flow(share * bagWidth * bagDepth * bagHeight, times.flow), speed: 0.3, falls: gap } }), at: place })],
+    things: () => [bowl(0), placeModel({ declaration: partModel("bag", part({ kind: "foodBag", stream: { flow: letsOut.flow(share * bagWidth * bagDepth * bagHeight, times.flow), speed: 0.3, falls: gap } })), at: place })],
     does: () => [
       propAct.shapes("spreads", BEGIN, "left", FINGERS.cupped, 0.5, at("puts bag/leaves")),
       propAct.takes({
@@ -126,8 +127,8 @@ function scoopsAndServes(): IStagedCase {
   return serving("animal-care-scoop-and-serve", emptied, {
     things: () => [
       bowl(0.16),
-      placeModel({ declaration: create({ location: here(), id: "sack", kind: "foodBag", bagWidth: 0.26, bagDepth: 0.2, bagHeight: 0.38, wallThickness: 0.001, fill: 0.34, mass: 0.1 }), at: { x: -0.25, y: TOP, z: 0.62 }, fixed: true }),
-      placeModel({ declaration: create({ location: here(), id: "scoop", kind: "foodScoop", ...REFERENCE.foodScoop }), at: lies, facing: 180 }),
+      placeModel({ declaration: partModel("sack", part({ kind: "foodBag", bagWidth: 0.26, bagDepth: 0.2, bagHeight: 0.38, wallThickness: 0.001, filled: 0.34 / 0.38, kg: 0.1 })), at: { x: -0.25, y: TOP, z: 0.62 }, fixed: true }),
+      placeModel({ declaration: partModel("scoop", part({ kind: "foodScoop" })), at: lies, facing: 180 }),
     ],
     does: () => [
       propAct.takes({
@@ -204,12 +205,12 @@ function scratches(): IStagedCase {
 }
 
 function bowl(x: number): IPlacedModel {
-  return placeModel({ declaration: create({ location: here(), id: "bowl", kind: "bowl", ...REFERENCE.bowl }), at: { x, y: TOP, z: 0.5 }, facing: 180 });
+  return placeModel({ declaration: partModel("bowl", part({ kind: "bowl" })), at: { x, y: TOP, z: 0.5 }, facing: 180 });
 }
 
 /** A husky that stands across before the person, its head to their right. */
 function dog(x: number, z: number): IPlacedModel {
-  return placeModel({ declaration: AutoMovieArchetypeDog.create({ location: here(), id: "dog", cohort: "pet", mass: AutoMovieArchetypeDog.REFERENCE.mass }), at: { x, y: 0, z }, facing: -90, fixed: true });
+  return placeModel({ declaration: partModel("dog", AutoMovieArchetypeDog.part({ cohort: "pet", massKg: AutoMovieArchetypeDog.REFERENCE.mass })), at: { x, y: 0, z }, facing: -90, fixed: true });
 }
 
 /** Metres from the ground to the back of that dog between the withers and the loin. */

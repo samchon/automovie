@@ -1,4 +1,5 @@
 import type { IAutoMovieStagingBody, IAutoMovieStagingCondition, IAutoMovieStagingMeasure } from "@automovie/interface";
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { IAutoMovieMotionBody } from "../../templates/IAutoMovieMotionBody";
@@ -37,6 +38,17 @@ function goes(placed: IAutoMovieStagingBody, body: IAutoMovieMotionBody): void {
     ],
   });
 }
+
+test("a sole that bears as a whole lies flat, and a heel that comes up leaves the toes down", (): void => {
+  const zero = { type: "held", value: 0 } as const;
+  const holdOf = (part: string) => foothold({ body: "a", stood: STAGE_START, part, span: { from: "begin", to: null, sets: null } }).hold;
+  const sole = holdOf("leftSole");
+  for (const axis of ["x", "y", "z", "turnX", "turnZ"] as const) assert.deepEqual(sole?.[axis], zero, axis);
+  // Each end keeps its place, so both together leave no tilt either.
+  for (const part of ["leftHeel", "leftToePads"]) for (const axis of ["x", "y", "z"] as const) assert.deepEqual(holdOf(part)?.[axis], zero, `${part} ${axis}`);
+  assert.deepEqual(holdOf("leftHeel")?.turnX, { type: "open" });
+  assert.equal(holdOf("leftToePads")?.turnX?.type, "bounded");
+});
 
 describe("A foothold is counted in the axes of the body", (): void => {
   // The shank leans by acos(0.52 / 0.6), which is 29.9 degrees. Along its own axes 0.16 m ahead would be 0.08 m into the ground.

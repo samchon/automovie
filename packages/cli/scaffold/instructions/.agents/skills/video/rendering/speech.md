@@ -1,6 +1,6 @@
 # Direct film speech
 
-<!-- @reference `IAutoMovieRig.sounds`, `IAutoMovieDialogueSpeakerBinding` and `IAutoMovieDialogueLipSync` in `@automovie/interface`; `AutoMovieMotionSignal` in `@automovie/motions`; `AutoMovieRenderAudio.measureDialogueLipSync` in `@automovie/render`. -->
+<!-- @reference `IAutoMovieRig.sounds`, `IAutoMovieDialogueSpeakerBinding` and `IAutoMovieDialogueLipSync` in `@automovie/interface`; `AutoMovieMotionSignal` in `@automovie/motions`; `AutoMovieFilmSound.measureDialogueLipSync` in `@automovie/film`. -->
 
 Stage each line as an act of its speaker with `AutoMovieMotionSignal.speak` (see `src/examples/speaks.ts`). Time each line by phoneme chunks or a named forced alignment of the [adopted audio](../../audio/acquisition.md#take-adoption), including live recordings and finished mixes.
 

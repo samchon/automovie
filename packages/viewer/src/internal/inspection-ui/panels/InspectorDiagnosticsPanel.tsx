@@ -8,6 +8,7 @@ import { INSPECTOR_REPORTS } from "../../inspection/INSPECTOR_REPORTS";
 import { describeFindingSubjects } from "../../inspection/describeFindingSubjects";
 import { describeInspectorTime } from "../../inspection/describeInspectorTime";
 import { groupInspectorIncidents } from "../../inspection/groupInspectorIncidents";
+import { prepareInspectorSecond } from "../../inspection/prepareInspectorSecond";
 import { showInspectorFinding } from "../../inspection/showInspectorFinding";
 import { InspectorRows } from "../InspectorRows";
 import { useInspectorReport } from "../useInspectorReport";
@@ -40,6 +41,10 @@ export function InspectorDiagnosticsPanel(
     witnesses,
     showWitnesses,
   }: typeof props.context = props.context;
+  const formatSecond: (seconds: number) => string = useMemo(
+    (): ((seconds: number) => string) => prepareInspectorSecond(fps),
+    [fps],
+  );
   const incidents: readonly IAutoMovieViewerInspectorScene.IIncident[] =
     useInspectorReport(reports, INSPECTOR_REPORTS.incidents);
   const rows: IRow[] = useMemo(
@@ -90,7 +95,12 @@ export function InspectorDiagnosticsPanel(
                   : ` · ${row.group.visits.length} times`}
               </div>
             ) : (
-              <Visit visit={row.visit} fps={fps} show={show} />
+              <Visit
+                visit={row.visit}
+                fps={fps}
+                formatSecond={formatSecond}
+                show={show}
+              />
             )
           }
         </InspectorRows>
@@ -102,15 +112,15 @@ export function InspectorDiagnosticsPanel(
 /** When one incident was seen, and the buttons that show it. */
 function Visit(props: IVisitProps): JSX.Element {
   const { incident }: IInspectorIncidentGroup.IVisit = props.visit;
-  const { fps, show }: typeof props = props;
+  const { fps, formatSecond, show }: typeof props = props;
   const witness: IAutoMovieInspectionDiagnostics.IObservation =
     incident.kind === "first" ? incident.observation : incident.episode.worst;
   return (
     <div className="am-entry">
       <div className="am-muted">
         {incident.kind === "first"
-          ? `first seen at ${describeInspectorTime(witness.time, fps)}`
-          : `${incident.episode.samples} ${incident.basis === "frames" ? "consecutive frames" : "painted samples in playback"} from ${describeInspectorTime(incident.firstSample, fps)} to ${describeInspectorTime(incident.episode.last, fps)}`}
+          ? `first seen at ${describeInspectorTime(witness.time, fps, formatSecond)}`
+          : `${incident.episode.samples} ${incident.basis === "frames" ? "consecutive frames" : "painted samples in playback"} from ${describeInspectorTime(incident.firstSample, fps, formatSecond)} to ${describeInspectorTime(incident.episode.last, fps, formatSecond)}`}
       </div>
       {incident.kind === "first" ? (
         <button type="button" onClick={(): void => show(witness)}>
@@ -152,6 +162,9 @@ interface IVisitProps {
 
   /** The subject's frames per second, or null before a subject is ready. */
   fps: number | null;
+
+  /** Prepared second formatter held by the panel for `fps`. */
+  formatSecond: (seconds: number) => string;
 
   /** Show one observation's evidence on the picture. */
   show: (observation: IAutoMovieInspectionDiagnostics.IObservation) => void;

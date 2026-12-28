@@ -1,8 +1,3 @@
-import type {
-  IAutoMovieModelDeclaration,
-  IAutoMovieModelElement,
-} from "@automovie/interface";
-
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { piecedForm } from "../detail-forms/piecedForm";
 import { plateForm } from "../detail-forms/plateForm";
@@ -54,20 +49,19 @@ const PIN: IDetailForm.Dress = piecedForm({
   at: [-0.15, 0.42, 0],
 });
 
-/** A guitar's bridge glued to its top, with a pin at the end of each string. */
+/**
+ * A guitar's bridge glued to its top, with a pin at the end of each string.
+ *
+ * @param ends How far each string's end lies from the middle of the bridge along `Z`, metres.
+ */
 export function drawPinnedBridge<D extends string>(
-  parts: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D>[],
+  ends: readonly IDetailForm.Length<D>[],
 ): IDetailForm.Form<D> {
   return {
     type: "finish",
     bodies: [
       { form: BRIDGE },
-      ...parts.flatMap(({ id, shape }) => {
-        if (shape.type !== "strut" || !/^string\dTail$/.test(id)) return [];
-        const across = shape.from.offset?.z;
-        // Metres from the middle of the bridge, where no unit is stated.
-        return across === undefined ? [] : [{ form: PIN, at: { z: [0, across] as const } }];
-      }),
+      ...ends.map((across) => ({ form: PIN, at: { z: [0, across] as const } })),
     ],
   };
 }

@@ -59,6 +59,11 @@ describe("General cloth flexural rigidity and thickness properties", (): void =>
       law.flexuralRigidity(huge),
       law.bendingLength({ ...light, bending: binary(924) }),
       law.bendingLength({ ...light, bending: AutoMovieGeometryMath.adjacentFloat64(binary(924), false) }),
+      // An unbounded measurement gives the limit of the law, never a number made of its bits.
+      law.flexuralRigidity({ ...light, bendingLength: Infinity }),
+      law.flexuralRigidity({ ...tiny, density: Infinity }),
+      law.bendingLength({ density: 1, gravity: 1, bending: Infinity }),
+      law.bendingLength({ density: 1, gravity: Infinity, bending: 1 }),
     ]) {
       assert.equal(result.success, false);
       assert.equal(result.value, null);
@@ -80,7 +85,7 @@ describe("General cloth flexural rigidity and thickness properties", (): void =>
     const weight = { density: 0.3, gravity: 1.62 };
     assert.equal(accepted(law.flexuralRigidity({ ...weight, bendingLength: 0 })), 0);
     assert.equal(accepted(law.bendingLength({ ...weight, bending: 0 })), 0);
-    for (const bad of [-1, Number.NaN, Infinity]) {
+    for (const bad of [-1, -Number.MIN_VALUE]) {
       for (const result of [
         law.flexuralRigidity({ density: 0, gravity: 0, bendingLength: bad }),
         law.bendingLength({ density: 0, gravity: 0, bending: bad }),
@@ -203,7 +208,7 @@ describe("General cloth flexural rigidity and thickness properties", (): void =>
     const badBendingLen = AutoMoviePhysicsClothProperties.prepare({
       density: 0.3,
       thickness: 0.001,
-      bendingLength: Number.NaN,
+      bendingLength: -0.02,
       gravity: 9.80665,
     });
     assert.equal(badBendingLen.success, false);

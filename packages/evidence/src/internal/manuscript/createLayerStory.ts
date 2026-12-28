@@ -34,6 +34,14 @@ export function createLayerStory(
         throw new Error(
           `The layer ${layer.name} cites ${JSON.stringify(cited)}, which is no other listed layer.`,
         );
+  const realizedLayers: readonly IAutoMovieEvidenceLayer[] = layers.filter(
+    (layer: IAutoMovieEvidenceLayer): boolean => layer.realized === true,
+  );
+  if (realizedLayers.length > 1)
+    throw new Error(
+      `At most one layer may be marked realized, received ${realizedLayers.map(({ name }: IAutoMovieEvidenceLayer): string => JSON.stringify(name)).join(", ")}.`,
+    );
+  const hasExplicitRealized: boolean = realizedLayers.length === 1;
 
   return {
     ...contracts,
@@ -50,6 +58,12 @@ export function createLayerStory(
         duties: createDuties(layer),
         instructions: layer.instructions,
         outline: layer.outline,
+        realized:
+          layer.realized !== undefined
+            ? layer.realized
+            : !hasExplicitRealized && layer.name === "screenplay"
+              ? true
+              : undefined,
       };
     }),
   };

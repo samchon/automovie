@@ -9,6 +9,7 @@ import type {
 
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import type { IMassLoad } from "./IMassLoad";
+import { clearTwist } from "./clearTwist";
 import { exceedsTwist } from "./exceedsTwist";
 import { widestPair } from "./widestPair";
 
@@ -25,7 +26,7 @@ import { widestPair } from "./widestPair";
  *   several directions, because no single number says there what is missing.
  */
 export function limitsOfLoad(
-  { force, moment }: IMassLoad,
+  { force, moment, rounding }: IMassLoad,
   centre: Vector,
   contacts: readonly AutoMovieKinematicsMassSupport.IContact[],
   { body, part }: Pick<IAutoMovieStagingOpponentLimit, "body" | "part">,
@@ -89,9 +90,11 @@ export function limitsOfLoad(
     exceedsTwist({ force, moment }, centre, contacts, normal, corners, friction, wide === 0);
   if (!wide) {
     const arm = V.subtract(corners[0]!, centre);
-    const twist = Math.abs(
+    const twist = Math.abs(clearTwist(
       V.dot(normal, V.subtract(moment, V.cross(arm, force))),
-    );
+      rounding,
+      V.length(arm),
+    ));
     return twist > 0 && separated() ? limit("moment", 0, twist, "N*m") : [];
   }
   // The centre of pressure need not be inside the hull under tension.

@@ -118,4 +118,25 @@ describe("segmentPiercesTriangle", () => {
       );
     }
   });
+
+  test("rejects on-plane endpoints before running the three edge orient3dFilter checks", () => {
+    // origin lies on the z = 0 triangle plane, so originSide is 0 (unsettled);
+    // old code ran all 3 orient3dFilter checks reading target before certifying from === 0.
+    let targetReads: number = 0;
+    const trackedTarget: readonly number[] = new Proxy([0.25, 0.25, 1], {
+      get(target, prop, receiver) {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) ++targetReads;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    assert.equal(
+      segmentPiercesTriangle([0.25, 0.25, 0], trackedTarget, FLOOR, 0, undefined, 0, 1),
+      false,
+    );
+    assert.equal(
+      targetReads,
+      0,
+      `expected 0 target coordinate reads when origin lies on plane, got ${targetReads}`,
+    );
+  });
 });

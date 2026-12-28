@@ -160,7 +160,7 @@ export function prepareGltfAsset(
         scene,
         outcomes,
         errors,
-        catalog.compiler().film,
+        catalog.compiler.film,
       );
       for (const node of scene.nodes) {
         const model: IAutoMovieModel | undefined = models.get(node.model);
@@ -213,7 +213,11 @@ export function prepareGltfAsset(
             indices,
             weights,
             positions: geometry.positions,
-            targets: geometry.source.targets,
+            // A target that the file could not take stays in its place and moves nothing.
+            targets: geometry.source.targets?.map((target, slot): typeof target =>
+              geometry.morphs?.lost.has(slot)
+                ? { ...target, indices: [], positions: [] }
+                : target),
           },
           evidence,
         });
@@ -803,7 +807,7 @@ export function prepareGltfAsset(
         "Increase the limit or narrow the selection.",
       );
     const result: ReturnType<IAutoMovieCompilerModel["tangents"]> =
-      catalog.compiler().model.tangents({
+      catalog.compiler.model.tangents({
         positions: streams.positions,
         normals: streams.normals,
         uvs: map ? Float32Array.from(mapGltfUvs(source, map)) : packed,

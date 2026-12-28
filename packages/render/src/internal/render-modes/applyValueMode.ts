@@ -33,6 +33,7 @@ export function applyValueMode(
     scene,
     mode,
     make,
+    { reuse: true },
   );
   scene.background = new THREE.Color(0x000000);
   return {

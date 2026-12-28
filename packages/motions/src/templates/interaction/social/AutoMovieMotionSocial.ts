@@ -5,14 +5,12 @@ import type {
 
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
-import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
-import { at } from "../../../internal/statement/at";
-import { borne } from "../../../internal/statement/borne";
 import { brought } from "../../../internal/statement/brought";
 import { comes } from "../../../internal/statement/comes";
 import { comesLast } from "../../../internal/statement/comesLast";
 import { follows } from "../../../internal/statement/follows";
+import { labelled } from "../../../internal/statement/labelled";
 import { returned } from "../../../internal/statement/returned";
 import { standing } from "../../../internal/statement/standing";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
@@ -27,6 +25,9 @@ import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotion
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionGrappling } from "../grappling/AutoMovieMotionGrappling";
 import { AutoMovieMotionExchange } from "../handling/AutoMovieMotionExchange";
+
+const own = labelled("Social");
+const { act, at, borne } = own;
 
 /**
  * What bodies do with each other in company: greet, play for a moment, make way and attend to
@@ -145,7 +146,7 @@ export namespace AutoMovieMotionSocial {
     return act(props, (
       { pumps, places, signs, opens, stays, returns, stance },
     ) => {
-      const back = returned(location, at("leaves"), returns);
+      const back = returned(location, at("leaves"), returns, own);
       return {
         moments: [after("thrown", at("way/pumps/end"), 0), comes("shown", at("thrown"), opens), follows("leaves", at("shown"), stays), back.end],
         lasting: borne(stance, at("end")),
@@ -221,7 +222,7 @@ export namespace AutoMovieMotionSocial {
     return act(props, ({ beats, returns, stance }) => {
       const before = (index: number): IAutoMovieInstantReference => at(index === 0 ? "begin" : `leaves${index - 1}`);
       const last: IAutoMovieInstantReference = at(`leaves${beats.length - 1}`);
-      const back = returned(location, last, returns);
+      const back = returned(location, last, returns, own);
       return {
         moments: [
           ...beats.flatMap((
@@ -541,7 +542,7 @@ export namespace AutoMovieMotionSocial {
   export function peek(props: IPeek): IAutoMovieStagingGroup {
     const { location } = props;
     return act(props, ({ leans, looks, rests, stays, returns, stance }) => {
-      const back = returned(location, at("leaves"), returns);
+      const back = returned(location, at("leaves"), returns, own);
       return {
         moments: [comes("out", at("begin"), leans.arrives), follows("leaves", at("out"), stays), back.end],
         lasting: borne(stance, at("end")),

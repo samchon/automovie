@@ -30,6 +30,11 @@ export function inspectSdk(
     rootExports: 0,
   };
   const shipped: (file: string) => boolean = prepareSdkShipped(files);
+  const entrySet: ReadonlySet<string> = new Set(entries);
+  const binSet: ReadonlySet<string> = new Set(bins);
+  const hasExcludedSource: boolean = files.some(
+    (pattern: string): boolean => pattern.startsWith("!src/"),
+  );
   const checker: Checker = project.checker;
   const reachable: Set<number> = new Set();
   const publicFiles: ts.SourceFile[] = [];
@@ -55,7 +60,7 @@ export function inspectSdk(
       if (relative.startsWith("../")) continue;
       if (
         classifySource(prefix + relative) !== "source" ||
-        bins.includes(relative) ||
+        binSet.has(relative) ||
         !shipped(prefix + relative)
       )
         result.errors.push(`${relative} exposes ${symbol.name} through the SDK`);
@@ -68,8 +73,7 @@ export function inspectSdk(
 
   /** Whether a declaration stands in a published entry that is no index. */
   function isProgram(relative: string): boolean {
-    return entries.includes(relative) &&
-      !/^index\.(?:d\.)?[cm]?tsx?$/u.test(path.posix.basename(relative));
+    return entrySet.has(relative) && !INDEX_MODULE.test(path.posix.basename(relative));
   }
 
   for (const entry of new Set([root, ...entries])) {
@@ -79,7 +83,7 @@ export function inspectSdk(
     if (
       ["test", "fixture"].includes(classifySource(prefix + entry)) ||
       entry.startsWith("internal/") ||
-      bins.includes(entry)
+      binSet.has(entry)
     )
       result.errors.push(`Invalid SDK entry ${entry}`);
     const source: ts.SourceFile | undefined = project.program.getSourceFile(
@@ -105,9 +109,9 @@ export function inspectSdk(
     if (!shipped(prefix + relative)) continue;
     if (
       classifySource(prefix + relative) !== "source" ||
-      bins.includes(relative)
+      binSet.has(relative)
     ) {
-      if (declarations && !entries.includes(relative))
+      if (declarations && !entrySet.has(relative))
         result.errors.push(`Unexpected declaration ${relative}`);
       continue;
     }
@@ -118,7 +122,7 @@ export function inspectSdk(
       if (
         ts.isStringLiteralLikeNode(reference) &&
         reference.text.startsWith(".") &&
-        (declarations || files.some((pattern: string): boolean => pattern.startsWith("!src/")) ||
+        (declarations || hasExcludedSource ||
           ts.isExportDeclaration(reference.parent))
       )
         references.push(reference);
@@ -137,8 +141,9 @@ export function inspectSdk(
       result.errors.push(`${sdkSourceLocation(directory, reference)} cannot resolve ${reference.text}`);
   }
   result.publicFiles = publicFiles.length;
-  for (const symbol of checker.getSymbolAtLocation(publicFiles)) {
+  for (const [fileIndex, symbol] of checker.getSymbolAtLocation(publicFiles).entries()) {
     if (!symbol) continue;
+    const fileName: string = publicFiles[fileIndex]!.fileName;
     for (const member of checker.getExportsOfModule(symbol)) {
       const target: ExportedSymbol = resolve(member);
       if (checker.isUnknownSymbol(target)) {
@@ -157,7 +162,7 @@ export function inspectSdk(
       const module: string | undefined = symbol.declarations[0]?.path;
       if (
         module !== undefined &&
-        isProgram(sdkRelativePath(directory, module)) &&
+        isProgram(sdkRelativePath(directory, fileName)) &&
         target.declarations.every(({ path: file }): boolean => file === module)
       )
         continue;
@@ -192,3 +197,5 @@ export function inspectSdk(
   }
   return result;
 }
+
+const INDEX_MODULE: RegExp = /^index\.(?:d\.)?[cm]?tsx?$/u;

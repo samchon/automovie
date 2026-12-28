@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -14,6 +15,8 @@ import { HAND_FAN_UNITS } from "../../../internal/hand-fan/HAND_FAN_UNITS";
 import { createFoldingFan } from "../../../internal/hand-fan/createFoldingFan";
 import { createPaddleFan } from "../../../internal/hand-fan/createPaddleFan";
 import { drawFanBlades } from "../../../internal/hand-fan/drawFanBlades";
+import { declareFoldingFanPart } from "../../../internal/hand-prop-parts/declareFoldingFanPart";
+import { declarePaddleFanPart } from "../../../internal/hand-prop-parts/declarePaddleFanPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a folding fan and a rigid paddle fan. */
@@ -46,6 +49,71 @@ export namespace AutoMovieArchetypeHandFan {
           drawFanBlades(own),
         )
       : dressModel(createPaddleFan(own, seed), detail, HAND_FAN_DRESS);
+  }
+
+  /**
+   * A fan as a composable part, the folding one of {@link REFERENCE} where the author states
+   * no other.
+   *
+   * It stands as {@link create} stands it and has the same places and controls. The reference
+   * mass holds for the reference sizes, and any other fan weighs by its matter unless `kg`
+   * states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return params.kind === "paddle"
+      ? declarePaddleFanPart(params, REFERENCE.paddle)
+      : declareFoldingFanPart(params, REFERENCE.folding);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from the reference fan of either kind. */
+  export type IPartParams = IFoldingPartParams | IPaddlePartParams;
+
+  /** What differs from the reference folding fan, metres and degrees. */
+  export interface IFoldingPartParams
+    extends Readonly<
+      Partial<
+        Record<
+          "radius" | "ribWidth" | "leafWidth" | "thickness" | "openAngle" | "stickLength",
+          PartMeasure
+        >
+      >
+    > {
+    /** Selects the folding fan. */
+    readonly kind?: "folding";
+
+    /**
+     * Number of blades, the two guards included.
+     *
+     * @type uint32
+     * @minimum 2
+     */
+    readonly ribs?: number;
+
+    /** What the fan is made to, over {@link BUILDS}. */
+    readonly build?: Readonly<Partial<IFoldingBuild>>;
+
+    /** Mass of the whole fan, kilograms. */
+    readonly kg?: number;
+  }
+
+  /** What differs from the reference paddle fan, metres. */
+  export interface IPaddlePartParams
+    extends Readonly<
+      Partial<
+        Record<"handleLength" | "handleDiameter" | "bladeRadius" | "thickness", PartMeasure>
+      >
+    > {
+    /** Selects the paddle fan. */
+    readonly kind: "paddle";
+
+    /** What the fan is made to, over {@link BUILDS}. */
+    readonly build?: Readonly<Partial<IPaddleBuild>>;
+
+    /** Mass of the whole fan, kilograms. */
+    readonly kg?: number;
   }
 
   /** The two forms of a fan. */

@@ -84,10 +84,10 @@ export function meetPieces(
     const free: number = separatePieces(pa, pb, pc, pd) - near;
     if (free < 0 || (share > 0 && free < TOUCHES * near)) return share;
     if (free >= (1 - share) * way) return null;
-    if (!(way > 0)) return share;
+    if (way === 0) return share;
     const step: number = Math.max(free, TOUCHES * near) / way;
     const next: number = share + step;
-    if (!(next > share)) return share;
+    if (next <= share) return share;
     share = next;
     if (share >= 1) return null;
   }

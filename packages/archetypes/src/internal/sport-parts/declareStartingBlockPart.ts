@@ -1,0 +1,159 @@
+import type { IAutoMoviePartAssembly } from "@automovie/interface";
+
+import type { AutoMovieArchetypeStartingBlock } from "../../models/sport/field/AutoMovieArchetypeStartingBlock";
+import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { IStandingBodies } from "../part-templates/IStandingBodies";
+import { PART_FRAMES } from "../part-templates/PART_FRAMES";
+import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { roundRod } from "../part-templates/roundRod";
+import { turnedFrame } from "../part-templates/turnedFrame";
+import { STARTING_BLOCK_MODELS } from "../track-apparatus/STARTING_BLOCK_MODELS";
+import { STARTING_BLOCK_REFERENCE } from "../track-apparatus/STARTING_BLOCK_REFERENCE";
+import { TRACK_COLORS } from "../track-apparatus/TRACK_COLORS";
+import { TRACK_DRESSES } from "../track-apparatus/TRACK_DRESSES";
+import { dressOf } from "./dressOf";
+
+type Measure = IStandingBodies.Measure;
+
+/** What the maker builds the rail and the plates of. */
+const MATTER = { "PBS-01": "steel", "PBS15-02-W": "aluminium" } as const;
+
+/**
+ * A rail back from the origin, pinned to the track, and on it two clamps that slide.
+ *
+ * Each holds a covered plate at its side, which leans back with its face forward and up.
+ *
+ * @reference [World Athletics Competition and Technical Rules (2020)](https://athletics.lv/file/download/61151):
+ *   Technical Rule 15.2, two sloped foot plates on a rigid frame adjustable
+ *   forward and backward and held by clamps, with a cover for spikes and pins.
+ */
+export function declareStartingBlockPart(
+  input: AutoMovieArchetypeStartingBlock.IPartParams = {},
+): IAutoMoviePartAssembly {
+  const { model = "PBS-01", frontFoot = "right", spikes = 5 } = input;
+  const {
+    rail,
+    railLength,
+    plateWidth,
+    plateHeight,
+    setback = 0.1,
+    spacing = 0.25,
+    angle = 25,
+    rearAngle = angle,
+    railHeight = M.times(0.5, rail),
+    plateThickness = 0.02,
+    coverThickness,
+    clampLength,
+    clampHeight,
+    spikeLength,
+    spikeDiameter,
+    massKg = STARTING_BLOCK_MODELS[model].mass,
+  } = { ...STARTING_BLOCK_MODELS[model], ...STARTING_BLOCK_REFERENCE, ...input };
+  const colors = { ...TRACK_COLORS.startingBlock, ...input.colors };
+  const metal = { material: MATTER[model], weight: { type: "allocated" } } as const;
+  const dress = (piece: string) => dressOf(TRACK_DRESSES.startingBlock, piece);
+  const solids: Record<string, IStandingBodies.Solid> = {
+    rail: {
+      ...metal,
+      color: colors.rail,
+      shape: { type: "box", width: rail, height: railHeight, depth: railLength },
+      at: [0, M.times(0.5, railHeight), M.times(-0.5, railLength)],
+      drawing: dress("rail"),
+    },
+  };
+  for (let k = 0; k < spikes; ++k)
+    solids[`spike${k}`] = {
+      ...metal,
+      color: colors.fitting,
+      shape: roundRod(spikeLength, M.times(0.5, spikeDiameter)),
+      at: [0, 0, M.times(-(k + 0.5) / spikes, railLength)],
+      turn: PART_FRAMES.Y_TO_NEG_Y,
+      drawing: dress("spike"),
+    };
+  const bodies: Record<string, IStandingBodies.IBody> = { block: { solids } };
+  const joints: Record<string, IStandingBodies.IJoint> = {};
+  // Half of the free rail between the clamps belongs to each.
+  const between: Measure = M.times(0.5, M.less(spacing, clampLength));
+  const behind: Measure = M.plus(setback, spacing);
+  const deep: Measure = M.plus(plateThickness, coverThickness);
+  // The runner faces `+Z`, so the left foot is the one toward `+X`.
+  const ahead: 1 | -1 = frontFoot === "left" ? 1 : -1;
+  for (const { name, side, back, lean, range } of [
+    {
+      name: "front", side: ahead, back: setback, lean: angle,
+      range: [M.times(-1, between), setback] as const,
+    },
+    {
+      name: "rear", side: -ahead, back: behind, lean: rearAngle,
+      range: [M.less(M.plus(behind, clampLength), railLength), between] as const,
+    },
+  ]) {
+    const x: Measure = M.times(0.5 * side, M.plus(rail, plateWidth));
+    const turn: IStandingBodies.Turn = turnedFrame("x", M.times(-1, lean));
+    // Its back edge lies at the top of the rail and the foot of its face the setting back.
+    const edge: IStandingBodies.Point = [
+      x, railHeight, M.less(M.times(-1, back), M.times(deep, M.cosine(lean))),
+    ];
+    const half: Measure = M.times(0.5, plateHeight);
+    const clampAt: IStandingBodies.Point = [
+      0,
+      M.plus(railHeight, M.times(0.5, clampHeight)),
+      M.less(M.times(-0.5, clampLength), back),
+    ];
+    bodies[`${name}Clamp`] = {
+      solids: {
+        clamp: {
+          ...metal,
+          color: colors.fitting,
+          shape: { type: "box", width: rail, height: clampHeight, depth: clampLength },
+          at: clampAt,
+          drawing: dress(`${name}Clamp`),
+        },
+        plate: {
+          ...metal,
+          color: colors.plate,
+          shape: { type: "box", width: plateWidth, height: plateHeight, depth: plateThickness },
+          at: edge,
+          turn,
+          origin: [0, M.times(-1, half), M.times(-0.5, plateThickness)],
+          drawing: dress(`${name}Plate`),
+        },
+        cover: {
+          material: "rubber",
+          weight: { type: "allocated" },
+          color: colors.cover,
+          shape: { type: "box", width: plateWidth, height: plateHeight, depth: coverThickness },
+          at: edge,
+          turn,
+          origin: [
+            0,
+            M.times(-1, half),
+            M.less(M.times(-1, plateThickness), M.times(0.5, coverThickness)),
+          ],
+          drawing: dress(`${name}Cover`),
+        },
+      },
+      sites: {
+        [name]: {
+          at: [
+            x,
+            M.plus(railHeight, M.times(half, M.cosine(lean)), M.times(deep, M.sine(lean))),
+            M.less(M.times(-1, back), M.times(half, M.sine(lean))),
+          ],
+          turn: turnedFrame("x", M.less(90, lean)),
+          surface: { type: "rectangle", width: plateWidth, depth: plateHeight },
+          material: "rubber",
+        },
+      },
+    };
+    joints[`${name}Slide`] = {
+      type: "slide",
+      parent: "block",
+      child: `${name}Clamp`,
+      at: clampAt,
+      turn: PART_FRAMES.Y_TO_POS_Z,
+      range,
+    };
+  }
+  return declareStandingBodies({ base: "block", bodies, joints, totalKg: massKg });
+}

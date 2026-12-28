@@ -4,8 +4,10 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelFriction,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import { declareFloorHazardPatchPart } from "../../../internal/architecture-parts/declareFloorHazardPatchPart";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { FLOOR_HAZARD_REFERENCE } from "../../../internal/floor-hazard-patch/FLOOR_HAZARD_REFERENCE";
 import { FLOOR_HAZARD_UNITS } from "../../../internal/floor-hazard-patch/FLOOR_HAZARD_UNITS";
@@ -221,4 +223,38 @@ export namespace AutoMovieArchetypeFloorHazardPatch {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Parameters for declaring a water hazard patch as a reusable part. */
+  export interface IWaterPartParams {
+    readonly kind: Water;
+    readonly footprint?: readonly IPoint[];
+    readonly thickness?: IAutoMovieModelDeclaration.IBind<number, string>;
+    readonly look?: Partial<IWaterLook>;
+  }
+
+  /** Parameters for declaring a folding wet floor sign as a reusable part. */
+  export interface ISignPartParams
+    extends Readonly<
+      Partial<Record<keyof ISign, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    readonly kind: "wetFloorSign";
+    readonly build?: Partial<ISignBuild>;
+    readonly colors?: Readonly<Partial<Record<SignColored, string>>>;
+  }
+
+  /** Parameters for declaring a floor hazard patch or wet floor sign as a reusable part. */
+  export type IPartParams = IWaterPartParams | ISignPartParams;
+
+  /**
+   * Declare a puddle, wet floor patch or folding wet floor sign as a reusable part.
+   *
+   * Water patches expose `perimeter` and `center` sites and have nothing further to show in high
+   * detail. Wet floor signs expose `signGrip` and coupled `frontFold` / `backFold` controls, with
+   * moulded panels, cap and carrying bar in `detail: "high"`.
+   */
+  export function part(
+    params: IPartParams = { kind: "puddle" },
+  ): IAutoMoviePartAssembly {
+    return declareFloorHazardPatchPart(params);
+  }
 }

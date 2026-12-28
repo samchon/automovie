@@ -22,6 +22,34 @@ test("keeps the principal point of the applied shifted perspective", (): void =>
   assert.equal(pinhole({ ...input, viewToClip: input.worldToView }).success, false);
   assert.equal(pinhole({ ...input, worldToView: [2, ...input.worldToView.slice(1)] }).success, false);
   assert.equal(pinhole({ ...input, worldToView: [1, 1, ...input.worldToView.slice(2)] }).success, false);
+
+  // Valid binary32 (WebGL Float32Array) 30-degree Y-rotation has |axis|^2 - 1 ~= -2.72e-8,
+  // which falls inside UNIT_TOLERANCE (1e-6) but fails the old 1e-12 check.
+  const c: number = Math.fround(Math.cos(Math.PI / 6));
+  const s: number = Math.fround(Math.sin(Math.PI / 6));
+  const float32Rotated: IAutoMovieInspectionCamera.IProjectionIdentity = {
+    ...input,
+    worldToView: [
+      c, 0, -s, 0,
+      0, 1, 0, 0,
+      s, 0, c, 0,
+      0, 0, -4, 1,
+    ],
+  };
+  const rotatedResult = pinhole(float32Rotated);
+  assert.equal(rotatedResult.success, true);
+
+  // Positive control: basis error beyond UNIT_TOLERANCE (1e-6) is still rejected.
+  const sheared: IAutoMovieInspectionCamera.IProjectionIdentity = {
+    ...input,
+    worldToView: [
+      1 + 1e-5, 0, 0, 0,
+      0, 1, 0, 0,
+      0, 0, 1, 0,
+      -2, -3, -4, 1,
+    ],
+  };
+  assert.equal(pinhole(sheared).success, false);
 });
 
 test("grades the blocked fraction inclusively and rejects invalid evidence", (): void => {

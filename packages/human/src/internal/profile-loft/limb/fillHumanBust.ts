@@ -21,8 +21,12 @@ export function fillHumanBust(
   ribs: IHumanLimbSkin, cage: Float64Array, base: IHumanBreastBase & { readonly place: number },
   { width, girth }: { readonly width: number; readonly girth: number }, height: number,
 ): IFilled {
+  let near: number | undefined;
+  let nearOff: number | undefined;
   const fill = (out: number): IFilled => {
-    const { direction, ahead, slant } = aimHumanBreast(ribs, base, width, out);
+    const { direction, point, ahead, slant } = aimHumanBreast(ribs, base, width, out, near, nearOff);
+    near = point;
+    nearOff = point - direction;
     const mound: IHumanMound = { ...base, height: out, direction };
     return {
       mound,
@@ -52,8 +56,8 @@ export function fillHumanBust(
     return fill(chosen);
   };
   if (height > NEAR) {
-    const near = search(height - NEAR, height + NEAR);
-    if (near) return near;
+    const beside = search(height - NEAR, height + NEAR);
+    if (beside) return beside;
   }
   // Starting at zero always returns a section, even for a short tape.
   return search(0, girth / (2 * Math.PI))!;

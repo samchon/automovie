@@ -3,12 +3,14 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSheet,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { GROOMING_PROP_DRAW_UNITS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_UNITS";
 import type { GroomingPropDrawDimension } from "../../../internal/handheld-accessories/GroomingPropDrawDimension";
 import { TISSUE_COLORS } from "../../../internal/handheld-accessories/TISSUE_COLORS";
 import { createTissueArchetype } from "../../../internal/handheld-accessories/createTissueArchetype";
+import { declareTissuePart } from "../../../internal/household-parts/declareTissuePart";
 
 /** Constructs a flat tissue with a centred pinch and upward wiping surface. */
 export namespace AutoMovieArchetypeTissue {
@@ -77,4 +79,32 @@ export namespace AutoMovieArchetypeTissue {
     thickness: 0.0005,
     mass: 0.0016,
   };
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What a tissue is made of as a part. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** Its mass, kilograms. Absent, that of {@link REFERENCE}, or of its area where a size differs. */
+    readonly kg?: number;
+
+    /** What was measured of the paper, its warp along the length; absent, the tissue lies stiff. */
+    readonly sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a tissue that lies flat on the origin, its width along `X` and its length along `Z`.
+   *
+   * It has `grip`, the pinch in its middle, and `face`, all of its upper side. Each of the two is
+   * also a port at which another object holds it.
+   *
+   * @param params What differs from {@link REFERENCE}.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareTissuePart(params, REFERENCE);
+  }
 }

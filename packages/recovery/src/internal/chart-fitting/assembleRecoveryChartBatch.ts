@@ -3,7 +3,7 @@ import type {
   IAutoMovieRecoveryChartBoundaryChordsRefinement,
   IAutoMovieRecoveryChartBoundaryNetwork,
   IAutoMovieRecoveryError,
-} from "@automovie/interface";
+} from "../contracts";
 
 import {
   reconcileRecoveryChartBoundaryNetwork,

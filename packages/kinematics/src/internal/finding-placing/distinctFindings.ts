@@ -12,13 +12,7 @@ export function distinctFindings(
   const found = new Map<string, StagedFinding | Set<string>>();
   const unique: StagedFinding[] = [];
   for (const finding of findings) {
-    const place: string = JSON.stringify([
-      finding.producer,
-      finding.severity,
-      finding.kind,
-      finding.segments,
-      finding.reason,
-    ]);
+    const place: string = placeKey(finding);
     const prior = found.get(place);
     if (prior === finding) continue;
     if (prior === undefined) found.set(place, finding);
@@ -34,4 +28,21 @@ export function distinctFindings(
     unique.push(finding);
   }
   return unique;
+}
+
+/** Injective key for the identity fields that group findings before full digest comparison. */
+function placeKey({
+  producer,
+  severity,
+  kind,
+  segments,
+  reason,
+}: StagedFinding): string {
+  let key: string = `${producer.length}:${producer}${severity.length}:${severity}${kind.length}:${kind}${segments.length}:`;
+  for (let i: number = 0; i < segments.length; ++i) {
+    const seg: string | number = segments[i]!;
+    if (typeof seg === "number") key += `n${seg},`;
+    else key += `s${seg.length}:${seg}`;
+  }
+  return `${key}${reason.length}:${reason}`;
 }

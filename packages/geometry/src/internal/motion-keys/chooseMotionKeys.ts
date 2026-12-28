@@ -64,9 +64,11 @@ export function* chooseMotionKeys<T>(
   const leaps: Map<number, readonly [to: number, distance: number]> = new Map();
   /** The starts of the gaps whose poses never change. */
   const held: Set<number> = new Set();
+  /** Cached stillness per integer pose index (0 unknown, 1 moving, 2 still). */
+  const stillness: Uint8Array = new Uint8Array(poses.length);
   let split: boolean = false;
   /** The spans still to be judged, the earliest last. */
-  const open: [number, number][] = last === 0 ? [] : [[0, last]];
+  const open: IOpenSpan[] = last === 0 ? [] : [{ from: 0, to: last }];
   /** The ends of the settled spans that no key is decided at yet, increasing. */
   const settled: number[] = [];
   /** The last key. */
@@ -75,8 +77,8 @@ export function* chooseMotionKeys<T>(
   give(0);
   yield* look(last);
   for (let span = open.at(-1); span !== undefined; span = open.at(-1)) {
-    const [from, to] = span;
-    const at: number | null = yield* settle(from, to);
+    const { from, to } = span;
+    const at: number | null = yield* settle(span);
     open.pop();
     if (at === null) {
       settled.push(to);
@@ -84,7 +86,7 @@ export function* chooseMotionKeys<T>(
       continue;
     }
     split = true;
-    open.push([at, to], [from, at]);
+    open.push({ from: at, to }, { from, to: at });
   }
   if (last !== 0) give(last);
 
@@ -92,10 +94,8 @@ export function* chooseMotionKeys<T>(
     key = pose;
     found({ pose, value: values.get(pose)! });
     // Nothing looks behind the key but its own bend, which needs one value more.
-    for (
-      const passed of
-      solved.splice(0, Math.max(0, solved.indexOf(pose) - 1))
-    )
+    const index: number = lowerBound(solved, pose);
+    for (const passed of solved.splice(0, Math.max(0, index - 1)))
       values.delete(passed);
   }
 
@@ -112,20 +112,25 @@ export function* chooseMotionKeys<T>(
 
   /** Solve what a span's line needs, and find the pose that splits the span. */
   function* settle(
-    from: number,
-    to: number,
+    span: IOpenSpan,
   ): Generator<IMotionKeyAsk, number | null, T> {
-    const first: readonly number[] | null = firstLooks(from, to);
+    const first: readonly number[] | null = firstOf(span);
     if (first === null) {
-      held.add(from);
+      held.add(span.from);
       return null;
     }
     for (const pose of first) yield* look(pose);
     for (;;) {
-      const at: number | null = judge(from, to);
+      const at: number | null = judge(span.from, span.to);
       if (at === null || values.has(at)) return at;
       yield* look(at);
     }
+  }
+
+  /** Cached initial looks for one open span so ahead() and settle() scan poses once. */
+  function firstOf(span: IOpenSpan): readonly number[] | null {
+    if (span.first === undefined) span.first = firstLooks(span.from, span.to);
+    return span.first;
   }
 
   /** The poses that a span's line needs first, null if the span is held. */
@@ -151,24 +156,33 @@ export function* chooseMotionKeys<T>(
   function* ahead(): Generator<number, void> {
     if (!values.has(last)) yield last;
     for (let i: number = open.length - 1; i >= 0; --i)
-      for (const pose of firstLooks(...open[i]!) ?? [])
+      for (const pose of firstOf(open[i]!) ?? [])
         if (!values.has(pose)) yield pose;
     if (!split) return;
     for (let i: number = open.length - 1; i >= 0; --i) {
-      const [from, to] = open[i]!;
-      if (firstLooks(from, to) === null) continue;
-      for (let pose: number = Math.floor(from) + 1; pose < to; ++pose)
+      const span: IOpenSpan = open[i]!;
+      if (firstOf(span) === null) continue;
+      for (let pose: number = Math.floor(span.from) + 1; pose < span.to; ++pose)
         if (!values.has(pose) && !still(pose)) yield pose;
     }
   }
 
   /** Whether the motion holds a pose before and after it. */
   function still(at: number): boolean {
+    const cached: number = stillness[at]!;
+    if (cached !== 0) return cached === 2;
     const pose: Float64Array = poses[at]!;
-    return [poses[at - 1]!, poses[at + 1]!].every(
-      (other: Float64Array): boolean =>
-        other.every((x: number, i: number): boolean => x === pose[i]),
-    );
+    const prev: Float64Array = poses[at - 1]!;
+    const next: Float64Array = poses[at + 1]!;
+    let same: boolean = true;
+    for (let i: number = 0; i < pose.length; ++i) {
+      if (prev[i] !== pose[i] || next[i] !== pose[i]) {
+        same = false;
+        break;
+      }
+    }
+    stillness[at] = same ? 2 : 1;
+    return same;
   }
 
   /**
@@ -178,8 +192,8 @@ export function* chooseMotionKeys<T>(
    * splits the span, or the unsolved one that decides.
    */
   function judge(from: number, to: number): number | null {
-    const low: number = solved.indexOf(from);
-    const high: number = solved.indexOf(to);
+    const low: number = lowerBound(solved, from);
+    const high: number = lowerBound(solved, to);
     if (line === undefined || line.from !== from || line.to !== to)
       line = { from, to, misses: new Map([[from, 0], [to, 0]]) };
     const known: Map<number, number> = line.misses;
@@ -252,8 +266,7 @@ export function* chooseMotionKeys<T>(
   function* look(pose: number): Generator<IMotionKeyAsk, void, T> {
     if (values.has(pose)) return;
     values.set(pose, yield { pose, ahead });
-    const next: number = solved.findIndex((one: number): boolean => one > pose);
-    solved.splice(next === -1 ? solved.length : next, 0, pose);
+    solved.splice(upperBound(solved, pose), 0, pose);
   }
 
   /** The pose farthest from the line between two others, null if all are equal. */
@@ -279,4 +292,32 @@ export function* chooseMotionKeys<T>(
     }
     return equal && most === 0 ? null : found;
   }
+}
+
+interface IOpenSpan {
+  readonly from: number;
+  readonly to: number;
+  first?: readonly number[] | null;
+}
+
+function lowerBound(values: readonly number[], target: number): number {
+  let lo: number = 0;
+  let hi: number = values.length;
+  while (lo < hi) {
+    const mid: number = (lo + hi) >>> 1;
+    if (values[mid]! < target) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+function upperBound(values: readonly number[], target: number): number {
+  let lo: number = 0;
+  let hi: number = values.length;
+  while (lo < hi) {
+    const mid: number = (lo + hi) >>> 1;
+    if (values[mid]! <= target) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
 }

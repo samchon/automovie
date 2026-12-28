@@ -1,8 +1,8 @@
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
-  IAutoMovieRecoveryMapPose,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryMapPose } from "../contracts";
 
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 

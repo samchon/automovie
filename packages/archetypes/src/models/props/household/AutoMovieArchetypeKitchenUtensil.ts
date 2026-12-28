@@ -3,10 +3,17 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareGraterPart } from "../../../internal/household-parts/declareGraterPart";
+import { declarePeelerPart } from "../../../internal/household-parts/declarePeelerPart";
+import { declareRollingPinPart } from "../../../internal/household-parts/declareRollingPinPart";
+import { declareSpatulaPart } from "../../../internal/household-parts/declareSpatulaPart";
+import { declareTongsPart } from "../../../internal/household-parts/declareTongsPart";
+import { declareWhiskPart } from "../../../internal/household-parts/declareWhiskPart";
 import { KITCHEN_UTENSIL_COLORS } from "../../../internal/kitchen-utensil/KITCHEN_UTENSIL_COLORS";
 import { KITCHEN_UTENSIL_DRESSES } from "../../../internal/kitchen-utensil/KITCHEN_UTENSIL_DRESSES";
 import { KITCHEN_UTENSIL_REFERENCE } from "../../../internal/kitchen-utensil/KITCHEN_UTENSIL_REFERENCE";
@@ -465,4 +472,169 @@ export namespace AutoMovieArchetypeKitchenUtensil {
       tongs: true,
     }),
   } as const;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Colors and mass of any kind. */
+  export interface ISharedPartParams {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Mass, kilograms. Absent, the utensil of {@link REFERENCE} has its own and any other one weighs by its materials. */
+    readonly kg?: number;
+  }
+
+  /** What differs from the peeler of {@link REFERENCE}. */
+  export interface IPeelerPartParams
+    extends
+      ISharedPartParams,
+      Readonly<
+        Partial<
+          Record<Exclude<PeelerDimension | PeelerOpenDimension, "mass" | "swivel">, PartMeasure>
+        >
+      > {
+    /** Selects the peeler, also when absent. */
+    readonly kind?: "peeler";
+
+    /** How far the blade turns to either side about its length, degrees. Absent, it is fixed. */
+    readonly swivel?: number;
+  }
+
+  /** What differs from the grater of {@link REFERENCE}. */
+  export interface IGraterPartParams
+    extends
+      ISharedPartParams,
+      Readonly<
+        Partial<Record<Exclude<GraterDimension, "mass"> | "toothRise" | "toothWidth", PartMeasure>>
+      > {
+    /** Selects the grater. */
+    readonly kind: "grater";
+
+    /**
+     * Columns of openings across the face; 3 when absent.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    readonly columns?: number;
+
+    /**
+     * Openings in each column; 5 when absent.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    readonly rows?: number;
+  }
+
+  /** What differs from the rolling pin of {@link REFERENCE}. */
+  export interface IRollingPinPartParams
+    extends
+      ISharedPartParams,
+      Readonly<
+        Partial<
+          Record<Exclude<RollingPinDimension, "mass"> | RollingPinOpenDimension, PartMeasure>
+        >
+      > {
+    /** Selects the rolling pin. */
+    readonly kind: "rollingPin";
+
+    /**
+     * Each handle's turned outline from the barrel to its end. Absent, it narrows to 0.6 of its
+     * width at both ends.
+     */
+    readonly handle?: readonly [ITurning, ITurning, ...ITurning[]];
+  }
+
+  /** What differs from the spatula of {@link REFERENCE}. */
+  export interface ISpatulaPartParams
+    extends
+      ISharedPartParams,
+      Readonly<
+        Partial<Record<Exclude<SpatulaDimension, "mass"> | SpatulaOpenDimension, PartMeasure>>
+      > {
+    /** Selects the spatula. */
+    readonly kind: "spatula";
+
+    /**
+     * Slots through the blade; 3 when absent.
+     *
+     * @type uint32
+     */
+    readonly slots?: number;
+  }
+
+  /** What differs from the whisk of {@link REFERENCE}. */
+  export interface IWhiskPartParams
+    extends
+      ISharedPartParams,
+      Readonly<
+        Partial<Record<Exclude<WhiskDimension, "mass"> | WhiskOpenDimension, PartMeasure>>
+      > {
+    /** Selects the whisk. */
+    readonly kind: "whisk";
+
+    /**
+     * Wire loops of the head; 6 when absent.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    readonly loops?: number;
+  }
+
+  /** What differs from the tongs of {@link REFERENCE}. */
+  export interface ITongsPartParams
+    extends
+      ISharedPartParams,
+      Readonly<
+        Partial<Record<Exclude<TongsDimension, "mass"> | TongsOpenDimension, PartMeasure>>
+      > {
+    /** Selects the tongs. */
+    readonly kind: "tongs";
+  }
+
+  /** What any kind is made of as a part. */
+  export type IPartParams =
+    | IPeelerPartParams
+    | IGraterPartParams
+    | IRollingPinPartParams
+    | ISpatulaPartParams
+    | IWhiskPartParams
+    | ITongsPartParams;
+
+  /**
+   * Declare a utensil that rests on the origin.
+   *
+   * Peeler, spatula, whisk and tongs lie along `+Z` from the end that a hand holds, the rolling
+   * pin lies along `X` with its left handle toward `+X`, and the grater stands.
+   *
+   * - `peeler`: `grip` and `bladeEdge`, which turns with the control `swivel` where it is stated.
+   * - `grater`: `grip`, `grateFace` and `rest`.
+   * - `rollingPin`: `leftGrip`, `rightGrip` and `barrel`, whose turn is `roll`. It rolls on the
+   *   band `barrel`.
+   * - `spatula`, `whisk`: `grip` and `workingFace`.
+   * - `tongs`: `grip`, `leftTip`, `rightTip` and `tips`, the way between them. `leftArm` closes
+   *   until the tips meet, and `rightArm` follows.
+   *
+   * @param params The kind and what differs from {@link REFERENCE}.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    switch (params.kind) {
+      case undefined:
+      case "peeler":
+        return declarePeelerPart(params, REFERENCE.peeler);
+      case "grater":
+        return declareGraterPart(params, REFERENCE.grater);
+      case "rollingPin":
+        return declareRollingPinPart(params, REFERENCE.rollingPin);
+      case "spatula":
+        return declareSpatulaPart(params, REFERENCE.spatula);
+      case "whisk":
+        return declareWhiskPart(params, REFERENCE.whisk);
+      case "tongs":
+        return declareTongsPart(params, REFERENCE.tongs);
+    }
+  }
 }

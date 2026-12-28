@@ -27,29 +27,31 @@ import { subtractBed } from "./subtractBed";
 export function boundGroundTriangle(
   ground: IGradedGround,
   corners: readonly number[],
+  clip: number = groundClipDistance(ground.extent),
 ): number {
   const x: number = (corners[0]! + corners[2]!) / 2;
   const z: number = (corners[1]! + corners[3]!) / 2;
   const radius: number = hypotBinary64(corners[0]! - x, corners[1]! - z);
-  const relief: IGroundSlope = ground.relief.at(x, z);
   const bend: number = ground.relief.curvature * radius;
   if (ground.beds.length === 0) return (bend * radius) / 2;
 
+  const relief: IGroundSlope = ground.relief.at(x, z);
   // Heights each piece can take in the triangle, from its climb.
   const rise: number = (hypotBinary64(relief.x, relief.z) + bend / 2) * radius;
   const lowest: number = relief.value - rise;
   const highest: number = relief.value + rise;
-  const beds: readonly IGroundBed[] = ground.beds.filter(
-    ({ reach, margin, cut, fill }: IGroundBed): boolean => {
-      const away: number =
-        hypotBinary64(x - reach.x, z - reach.z) - reach.radius - radius - margin;
-      return (
-        away <= 0 ||
-        reach.lowest + cut.rate * away <= highest ||
-        reach.highest - fill.rate * away >= lowest
-      );
-    },
-  );
+  const beds: IGroundBed[] = [];
+  for (const bed of ground.beds) {
+    const { reach, margin, cut, fill } = bed;
+    const away: number =
+      hypotBinary64(x - reach.x, z - reach.z) - reach.radius - radius - margin;
+    if (
+      away <= 0 ||
+      reach.lowest + cut.rate * away <= highest ||
+      reach.highest - fill.rate * away >= lowest
+    )
+      beds.push(bed);
+  }
   if (beds.length === 0) return (bend * radius) / 2;
   let open: readonly (readonly IAutoMovieHeightRule.IBedCorner[])[] = [
     [
@@ -58,63 +60,71 @@ export function boundGroundTriangle(
       { x: corners[4]!, z: corners[5]! },
     ],
   ];
-  const clip: number = groundClipDistance(ground.extent);
-  for (const bed of beds)
-    if (bed.distance(x, z) < radius)
+  const distances: number[] = new Array<number>(beds.length);
+  for (let i: number = 0; i < beds.length; ++i) {
+    const bed: IGroundBed = beds[i]!;
+    const dist: number = bed.distance(x, z);
+    distances[i] = dist;
+    if (dist < radius)
       open = open.flatMap(
         (
           part: readonly IAutoMovieHeightRule.IBedCorner[],
         ): readonly (readonly IAutoMovieHeightRule.IBedCorner[])[] =>
-          subtractBed(part, bed.polygon, clip).outside,
+          subtractBed(part, bed.polygon, clip, bed.edges).outside,
       );
+  }
   if (open.length === 0) return 0;
 
-  const cuts: readonly number[] = beds.map(
-    ({ cut }: IGroundBed): number => cut.at(x, z).value,
-  );
-  const fills: readonly number[] = beds.map(
-    ({ fill }: IGroundBed): number => fill.at(x, z).value,
-  );
-  const cutUnder: number = Math.min(
-    ...beds.map(
-      ({ cut }: IGroundBed, i: number): number => cuts[i]! + cut.rate * radius,
-    ),
-  );
-  const fillOver: number = Math.max(
-    ...beds.map(
-      ({ fill }: IGroundBed, i: number): number =>
-        fills[i]! - fill.rate * radius,
-    ),
-  );
+  const cuts: IGroundSlope[] = new Array<IGroundSlope>(beds.length);
+  const fills: IGroundSlope[] = new Array<IGroundSlope>(beds.length);
+  let cutUnder: number = Infinity;
+  let fillOver: number = -Infinity;
+  for (let i: number = 0; i < beds.length; ++i) {
+    const bed: IGroundBed = beds[i]!;
+    const cutSlope: IGroundSlope = bed.cut.at(x, z);
+    const fillSlope: IGroundSlope = bed.fill.at(x, z);
+    cuts[i] = cutSlope;
+    fills[i] = fillSlope;
+    cutUnder = Math.min(cutUnder, cutSlope.value + bed.cut.rate * radius);
+    fillOver = Math.max(fillOver, fillSlope.value - bed.fill.rate * radius);
+  }
   const pieces: IGroundPiece[] = [];
   if (lowest <= cutUnder && highest >= fillOver)
     pieces.push({ x: relief.x, z: relief.z, spread: bend, smooth: true });
-  beds.forEach((bed: IGroundBed, i: number): void => {
-    if (cuts[i]! - bed.cut.rate * radius <= Math.min(cutUnder, highest))
-      pieces.push(readPiece(bed, bed.cut, corners, x, z, radius));
-    if (fills[i]! + bed.fill.rate * radius >= Math.max(fillOver, lowest))
-      pieces.push(readPiece(bed, bed.fill, corners, x, z, radius));
-  });
+  const cutCap: number = Math.min(cutUnder, highest);
+  const fillFloor: number = Math.max(fillOver, lowest);
+  for (let i: number = 0; i < beds.length; ++i) {
+    const bed: IGroundBed = beds[i]!;
+    const dist: number = distances[i]!;
+    if (cuts[i]!.value - bed.cut.rate * radius <= cutCap)
+      pieces.push(readPiece(bed, bed.cut, corners, radius, dist, cuts[i]!));
+    if (fills[i]!.value + bed.fill.rate * radius >= fillFloor)
+      pieces.push(readPiece(bed, bed.fill, corners, radius, dist, fills[i]!));
+  }
   if (pieces.length === 1) {
     const { spread, smooth }: IGroundPiece = pieces[0]!;
     return smooth ? (spread * radius) / 2 : spread * radius;
   }
   // The middle of the box about all climbs serves as the one climb.
-  const middleX: number = middle(
-    pieces.map((piece: IGroundPiece): number => piece.x),
-  );
-  const middleZ: number = middle(
-    pieces.map((piece: IGroundPiece): number => piece.z),
-  );
-  return (
-    radius *
-    Math.max(
-      ...pieces.map(
-        (piece: IGroundPiece): number =>
-          hypotBinary64(piece.x - middleX, piece.z - middleZ) + piece.spread,
-      ),
-    )
-  );
+  let minPX: number = Infinity;
+  let maxPX: number = -Infinity;
+  let minPZ: number = Infinity;
+  let maxPZ: number = -Infinity;
+  for (const piece of pieces) {
+    minPX = Math.min(minPX, piece.x);
+    maxPX = Math.max(maxPX, piece.x);
+    minPZ = Math.min(minPZ, piece.z);
+    maxPZ = Math.max(maxPZ, piece.z);
+  }
+  const middleX: number = (minPX + maxPX) / 2;
+  const middleZ: number = (minPZ + maxPZ) / 2;
+  let worst: number = -Infinity;
+  for (const piece of pieces)
+    worst = Math.max(
+      worst,
+      hypotBinary64(piece.x - middleX, piece.z - middleZ) + piece.spread,
+    );
+  return radius * worst;
 }
 type IBedVerge = AutoMovieGeometryGradedGroundOperations.IBedVerge;
 type IGradedGround = AutoMovieGeometryGradedGroundOperations.IGradedGround;
@@ -144,27 +154,21 @@ function readPiece(
   bed: IGroundBed,
   verge: IBedVerge,
   corners: readonly number[],
-  x: number,
-  z: number,
   radius: number,
+  distance: number,
+  slope: IGroundSlope,
 ): IGroundPiece {
   const flat: IGroundSlope | null = verge.plane(corners);
   if (flat !== null) return { x: flat.x, z: flat.z, spread: 0, smooth: true };
-  const distance: number = bed.distance(x, z);
   if (distance + radius <= bed.margin)
     return { x: 0, z: 0, spread: 0, smooth: true };
   const near: number = distance - radius;
   if (near <= bed.margin || radius >= near)
     return { x: 0, z: 0, spread: verge.rate, smooth: false };
-  const slope: IGroundSlope = verge.at(x, z);
   return {
     x: slope.x,
     z: slope.z,
     spread: (verge.rate * radius) / near,
     smooth: true,
   };
-}
-
-function middle(values: readonly number[]): number {
-  return (Math.min(...values) + Math.max(...values)) / 2;
 }

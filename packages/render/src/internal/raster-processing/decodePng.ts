@@ -1,3 +1,4 @@
+import type { IAutoMovieRenderRasterHost } from "../../picture/IAutoMovieRenderRasterHost";
 import type { IPngChunkWalk } from "./IPngChunkWalk";
 import type { IPngColourType } from "./IPngColourType";
 import type { IPngHeader } from "./IPngHeader";
@@ -28,7 +29,15 @@ import { walkPngChunks } from "./walkPngChunks";
  */
 export async function decodePng(
   bytes: Uint8Array,
-  { checksums, transparency }: { checksums: boolean; transparency: boolean },
+  {
+    checksums,
+    transparency,
+    host,
+  }: {
+    checksums: boolean;
+    transparency: boolean;
+    host?: Pick<IAutoMovieRenderRasterHost, "inflate" | "crc32">;
+  },
 ): Promise<IPngTexels> {
   if (
     bytes.length < 8 ||
@@ -47,7 +56,7 @@ export async function decodePng(
   for (const chunk of walk.chunks) {
     if (chunk.crc === null || chunk.data.length !== chunk.length)
       throw new Error("A PNG chunk is truncated");
-    if (checksums && crcPngChunk(chunk.checked) !== chunk.crc)
+    if (checksums && crcPngChunk(chunk.checked, host) !== chunk.crc)
       throw new Error(`The PNG chunk ${chunk.type} fails its CRC`);
     if (chunk.type === "IHDR") header = chunk.data;
     else if (chunk.type === "PLTE") palette = chunk.data;
@@ -86,7 +95,7 @@ export async function decodePng(
           },
         ];
   });
-  const raw: Uint8Array = await inflatePngData(data);
+  const raw: Uint8Array = await inflatePngData(data, host);
   const expected: number = passes.reduce(
     (sum: number, pass: IPass): number => sum + pass.rows * (pass.stride + 1),
     0,

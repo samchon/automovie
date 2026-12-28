@@ -10,15 +10,20 @@ export function measureContactPair(
   there: IPlacedContactPart,
   contact: number,
 ): IAutoMovieModelContact {
-  const overlap: boolean = [0, 1, 2].every(
-    (axis: number): boolean =>
-      here.low[axis]! <= there.high[axis]! &&
-      there.low[axis]! <= here.high[axis]!,
-  );
+  const overlap: boolean =
+    here.low[0]! <= there.high[0]! &&
+    there.low[0]! <= here.high[0]! &&
+    here.low[1]! <= there.high[1]! &&
+    there.low[1]! <= here.high[1]! &&
+    here.low[2]! <= there.high[2]! &&
+    there.low[2]! <= here.high[2]!;
+  // Both piercing and coplanar overlap predicates are symmetric in the pair;
+  // traverse the smaller triangle list against the larger hierarchy once.
   const crossing: boolean =
     overlap &&
-    (there.crossing().crosses(here.crossing()) ||
-      here.crossing().crosses(there.crossing()));
+    (here.areas.length <= there.areas.length
+      ? there.crossing().crosses(here.crossing())
+      : here.crossing().crosses(there.crossing()));
   const gap: number = crossing
     ? 0
     : measureMeshGap(here.surface, there.surface);

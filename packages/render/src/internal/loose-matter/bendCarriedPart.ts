@@ -58,6 +58,22 @@ export function bendCarriedPart(
     : null;
 
   let bent: THREE.BufferGeometry | null = null;
+  const scratchAt: THREE.Vector3 = new THREE.Vector3();
+  const scratchOne: THREE.Vector3 = new THREE.Vector3();
+  const scratchRestAxis: THREE.Vector3 = new THREE.Vector3();
+  const scratchTurn: THREE.Quaternion = new THREE.Quaternion();
+  const scratchStill: THREE.Quaternion = new THREE.Quaternion();
+  const scratchBack: THREE.Matrix3 = new THREE.Matrix3();
+  const readScratch: IReadScratch = {
+    lead: new THREE.Vector3(),
+    side: new THREE.Vector3(),
+    third: new THREE.Vector3(),
+    one: new THREE.Vector3(),
+    basis: new THREE.Matrix4(),
+    dirFrom: new THREE.Vector3(),
+    dirTo: new THREE.Vector3(),
+    leads: new Float32Array(0),
+  };
 
   /** Hold each vertex at its nearest place on some cells. */
   function hold(cells: Uint32Array | null, places: Float32Array): IHold | null {
@@ -123,6 +139,7 @@ export function bendCarriedPart(
       loose.type,
       held,
       places,
+      readScratch,
     );
     const turn: THREE.Quaternion = new THREE.Quaternion();
     for (const [i, vertex] of vertices.entries()) {
@@ -172,42 +189,46 @@ export function bendCarriedPart(
     bent ??= copyOf(straight);
     mesh.geometry = bent;
     const toMesh: THREE.Matrix4 = matrixIn(object, mesh);
-    const back: THREE.Matrix3 = new THREE.Matrix3().setFromMatrix4(toMesh).transpose();
+    scratchBack.setFromMatrix4(toMesh).transpose();
     toMesh.invert();
     const read: ReturnType<typeof prepareRead> = prepareRead(
       loose.type,
       held,
       points,
+      readScratch,
       across,
     );
     const { position, normal, tangent }: THREE.BufferGeometry["attributes"] = bent.attributes;
-    const at: THREE.Vector3 = new THREE.Vector3();
-    const one: THREE.Vector3 = new THREE.Vector3();
-    const turn: THREE.Quaternion = new THREE.Quaternion();
-    const still: THREE.Quaternion = new THREE.Quaternion();
     for (let i: number = 0; i < count; ++i) {
-      read(i, at, turn);
+      read(i, scratchAt, scratchTurn);
       if (loose.type === "cord") {
         // Only the direction of a cord is known, so the frame is one of its lengthwise axis.
-        one.set(1, 0, 0).applyQuaternion(turn);
-        turn.setFromUnitVectors(
-          new THREE.Vector3(1, 0, 0).applyQuaternion(
-            still.fromArray(held.frames, 4 * i),
-          ),
-          one,
-        );
-      } else turn.multiply(still.fromArray(held.frames, 4 * i).conjugate());
-      one.fromArray(held.offsets, 3 * i).applyQuaternion(turn).add(at).applyMatrix4(
-        toMesh,
-      );
-      position!.setXYZ(i, one.x, one.y, one.z);
+        scratchOne.set(1, 0, 0).applyQuaternion(scratchTurn);
+        scratchRestAxis
+          .set(1, 0, 0)
+          .applyQuaternion(scratchStill.fromArray(held.frames, 4 * i));
+        scratchTurn.setFromUnitVectors(scratchRestAxis, scratchOne);
+      } else scratchTurn.multiply(scratchStill.fromArray(held.frames, 4 * i).conjugate());
+      scratchOne
+        .fromArray(held.offsets, 3 * i)
+        .applyQuaternion(scratchTurn)
+        .add(scratchAt)
+        .applyMatrix4(toMesh);
+      position!.setXYZ(i, scratchOne.x, scratchOne.y, scratchOne.z);
       if (normals) {
-        one.copy(normals[i]!).applyQuaternion(turn).applyMatrix3(back).normalize();
-        normal!.setXYZ(i, one.x, one.y, one.z);
+        scratchOne
+          .copy(normals[i]!)
+          .applyQuaternion(scratchTurn)
+          .applyMatrix3(scratchBack)
+          .normalize();
+        normal!.setXYZ(i, scratchOne.x, scratchOne.y, scratchOne.z);
       }
       if (tangents) {
-        one.copy(tangents[i]!).applyQuaternion(turn).transformDirection(toMesh);
-        tangent!.setXYZ(i, one.x, one.y, one.z);
+        scratchOne
+          .copy(tangents[i]!)
+          .applyQuaternion(scratchTurn)
+          .transformDirection(toMesh);
+        tangent!.setXYZ(i, scratchOne.x, scratchOne.y, scratchOne.z);
       }
     }
     for (const attribute of [position, normal, tangent])
@@ -237,6 +258,17 @@ interface IHold {
   readonly offsets: Float64Array;
 }
 
+interface IReadScratch {
+  readonly lead: THREE.Vector3;
+  readonly side: THREE.Vector3;
+  readonly third: THREE.Vector3;
+  readonly one: THREE.Vector3;
+  readonly basis: THREE.Matrix4;
+  readonly dirFrom: THREE.Vector3;
+  readonly dirTo: THREE.Vector3;
+  leads: Float32Array;
+}
+
 /**
  * Read the place on the matter that holds a vertex, and the attitude of the matter there.
  *
@@ -246,55 +278,66 @@ function prepareRead(
   type: "sheet" | "cord" | "volume",
   { triangles, corners, shares }: IHold,
   points: Float32Array,
+  scratch: IReadScratch,
   across?: Float32Array,
 ): (vertex: number, at: THREE.Vector3, turn: THREE.Quaternion) => void {
   // What leads the frame at each point: the normal of a surface, the direction of a cord.
   const leads: Float32Array =
     type === "cord"
-      ? directions(points, triangles)
+      ? directionsInto(points, triangles, scratch)
       : (across ?? pointNormals(points, triangles));
-  const [lead, side, third, one]: readonly THREE.Vector3[] =
-    Array.from({ length: 4 }, (): THREE.Vector3 => new THREE.Vector3());
-  const basis: THREE.Matrix4 = new THREE.Matrix4();
+  const { lead, side, third, one, basis } = scratch;
   return (vertex: number, at: THREE.Vector3, turn: THREE.Quaternion): void => {
     at.set(0, 0, 0);
-    lead!.set(0, 0, 0);
+    lead.set(0, 0, 0);
     for (let corner: number = 0; corner < 3; ++corner) {
       const point: number = 3 * corners[3 * vertex + corner]!;
       const share: number = shares[3 * vertex + corner]!;
-      at.addScaledVector(one!.fromArray(points, point), share);
-      lead!.addScaledVector(one!.fromArray(leads, point), share);
+      at.addScaledVector(one.fromArray(points, point), share);
+      lead.addScaledVector(one.fromArray(leads, point), share);
     }
-    if (lead!.lengthSq() === 0) lead!.set(1, 0, 0);
-    lead!.normalize();
+    if (lead.lengthSq() === 0) lead.set(1, 0, 0);
+    lead.normalize();
     if (type === "cord") {
-      turn.setFromUnitVectors(side!.set(1, 0, 0), lead!);
+      turn.setFromUnitVectors(side.set(1, 0, 0), lead);
       return;
     }
-    side!.fromArray(points, 3 * corners[3 * vertex + 1]!)
-      .sub(one!.fromArray(points, 3 * corners[3 * vertex]!));
-    side!.addScaledVector(lead!, -side!.dot(lead!));
+    side.fromArray(points, 3 * corners[3 * vertex + 1]!)
+      .sub(one.fromArray(points, 3 * corners[3 * vertex]!));
+    side.addScaledVector(lead, -side.dot(lead));
     // A side that stands along the normal of a crushed triangle gives no attitude of its own.
-    if (side!.lengthSq() === 0)
-      side!.set(0, 0, 0).setComponent(Math.abs(lead!.x) < 0.5 ? 0 : 1, 1).cross(lead!);
-    side!.normalize();
-    third!.crossVectors(lead!, side!);
-    turn.setFromRotationMatrix(basis.makeBasis(side!, third!, lead!));
+    if (side.lengthSq() === 0)
+      side.set(0, 0, 0).setComponent(Math.abs(lead.x) < 0.5 ? 0 : 1, 1).cross(lead);
+    side.normalize();
+    third.crossVectors(lead, side);
+    turn.setFromRotationMatrix(basis.makeBasis(side, third, lead));
   };
 }
 
 /** The direction of a cord at each of its points, along the pieces beside it. */
-function directions(points: Float32Array, pieces: Uint32Array): Float32Array {
-  const sums: Float32Array = new Float32Array(points.length);
-  const [from, to]: readonly THREE.Vector3[] = [
-    new THREE.Vector3(),
-    new THREE.Vector3(),
-  ];
+function directionsInto(
+  points: Float32Array,
+  pieces: Uint32Array,
+  scratch: IReadScratch,
+): Float32Array {
+  if (scratch.leads.length < points.length)
+    scratch.leads = new Float32Array(points.length);
+  const sums: Float32Array =
+    scratch.leads.length === points.length
+      ? scratch.leads
+      : scratch.leads.subarray(0, points.length);
+  sums.fill(0);
+  const { dirFrom: from, dirTo: to } = scratch;
   for (let first: number = 0; first < pieces.length; first += 3) {
-    const ends: readonly number[] = [pieces[first]!, pieces[first + 1]!];
-    to!.fromArray(points, 3 * ends[1]!).sub(from!.fromArray(points, 3 * ends[0]!)).normalize();
-    for (const end of ends)
-      from!.fromArray(sums, 3 * end).add(to!).toArray(sums, 3 * end);
+    const a: number = pieces[first]!;
+    const b: number = pieces[first + 1]!;
+    to.fromArray(points, 3 * b).sub(from.fromArray(points, 3 * a)).normalize();
+    sums[3 * a] = sums[3 * a]! + to.x;
+    sums[3 * a + 1] = sums[3 * a + 1]! + to.y;
+    sums[3 * a + 2] = sums[3 * a + 2]! + to.z;
+    sums[3 * b] = sums[3 * b]! + to.x;
+    sums[3 * b + 1] = sums[3 * b + 1]! + to.y;
+    sums[3 * b + 2] = sums[3 * b + 2]! + to.z;
   }
   return sums;
 }

@@ -12,6 +12,7 @@ import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { smaller } from "../authored-measures/smaller";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
@@ -372,7 +373,7 @@ export function declareGuitar(
         { parts: [`${id}Peg`, `${id}Gear`, `${id}PegHead`], depth: scaled(build.pegRadius, nut) },
         {
           parts: [`${id}Peg`, `${id}Post`],
-          depth: scaled(Math.min(build.pegRadius, build.postRadius), nut),
+          depth: smaller(scaled(build.pegRadius, nut), scaled(build.postRadius, nut)),
         },
         { parts: [`${id}Tail`, "bridge"], depth: radius },
         { parts: [id, `${id}Tail`, "saddle"], depth: radius },

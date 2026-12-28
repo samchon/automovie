@@ -1,7 +1,12 @@
-import type { IStatelessCompilerFilm } from "./IStatelessCompilerFilm";
-import { statelessCompiler } from "./statelessCompiler";
+import { AutoMovieCompiler } from "@automovie/compiler";
 
-/** Reuse pure stateless film operations without per-call compiler setup. */
+import type { IStatelessCompilerFilm } from "./IStatelessCompilerFilm";
+
+const FILM: IStatelessCompilerFilm = Object.freeze(
+  AutoMovieCompiler.statelessFilm(),
+);
+
+/** Reuse pure stateless film operations without opening a compiler session. */
 export function statelessFilm(): IStatelessCompilerFilm {
-  return statelessCompiler().film;
+  return FILM;
 }

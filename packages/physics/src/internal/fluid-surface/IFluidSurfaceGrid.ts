@@ -4,6 +4,8 @@ import type { IFluidSurfaceCell } from "./IFluidSurfaceCell";
 export interface IFluidSurfaceGrid {
   readonly domain: string;
   readonly originY: number;
+  readonly cellX: number;
+  readonly cellZ: number;
   readonly bed: readonly number[];
   readonly dry: number;
   readonly positions: readonly number[];

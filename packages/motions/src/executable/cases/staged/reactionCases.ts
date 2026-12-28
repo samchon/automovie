@@ -127,7 +127,7 @@ function falls(name: string, onto: "back" | "front", rises: boolean = false): IS
       ...SIDES.map((side) => seen.past(`${side}Palm`, GROUND_TOP, AXES.up, "falls/kneels", { least: limbs.arm(0.087) })), seen.past("sternum", GROUND_TOP, AXES.up, "falls/braced", { least: limbs.leg(0.108) }),
       seen.past("head", "hips", AXES.ahead, "falls/prone", { least: limbs.leg(0.431) }), seen.past("headBack", "noseBridge", AXES.up, "falls/prone", { least: 0 }),
     ]),
-    ...(rises ? [AutoMovieMotionFloor.up({ ...START, id: "rises", from: gone, off: "back" }), ...["hips", "neck"].map((part) => seen.moved(part, STAGE_START.id, "rises/stands", { most: 0.05 }))] : []),
+    ...(rises ? [AutoMovieMotionFloor.up({ ...START, id: "rises", from: gone, off: "back", still: 0.3 }), ...["hips", "neck"].map((part) => seen.moved(part, STAGE_START.id, "rises/stands", { most: 0.05 }))] : []),
   ]);
 }
 

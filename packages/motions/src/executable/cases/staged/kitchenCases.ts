@@ -28,6 +28,7 @@ import { companyCase } from "./companyCase";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { outAt } from "./outAt";
+import { partModel } from "./partModel";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { pulsed } from "./pulsed";
@@ -50,15 +51,15 @@ export function kitchenCases(): readonly IStagedCase[] {
 }
 
 const { TOP } = workBench;
-const { REFERENCE, create } = AutoMovieArchetypeKitchenUtensil;
+const { part } = AutoMovieArchetypeKitchenUtensil;
 const { loose, lying } = inHand;
 const { ANYHOW, nearly, rounds, steadies } = propAct;
 
 const EICHENLAUB = { model: "eichenlaub", gripDiameter: 0.0095 } as const;
-const LONG_KNIFE = { length: 0.32, blade: 0.2, bladeWidth: 0.045, bladeThickness: 0.0025, gripDiameter: 0.0095, mass: 0.18 } as const;
+const LONG_KNIFE = { length: 0.32, blade: 0.2, bladeWidth: 0.045, bladeThickness: 0.0025, gripDiameter: 0.0095, kg: 0.18 } as const;
 
 function knife(sizes: typeof EICHENLAUB | typeof LONG_KNIFE): IPlacedModel {
-  return loose(AutoMovieArchetypeTableKnife.create({ location: here(), id: "knife", ...sizes }, 1));
+  return loose(partModel("knife", AutoMovieArchetypeTableKnife.part(sizes)));
 }
 
 /** A tool in the right hand from the first second on, by a handle of the stated radius. */
@@ -120,7 +121,7 @@ function rocks(name: string, sizes: typeof EICHENLAUB | typeof LONG_KNIFE, arm: 
 }
 
 function apple(): IPlacedModel {
-  return loose(AutoMovieArchetypeFood.create({ location: here(), id: "apple", kind: "apple", model: "medium" }, 1));
+  return loose(partModel("apple", AutoMovieArchetypeFood.part({ kind: "apple", model: "medium" })));
 }
 
 /** The blade goes down over the skin and back over it, and the other hand turns the apple between. */
@@ -133,7 +134,7 @@ function peels(): IStagedCase {
     id, from: at(from), end: blade, count: 3, seconds: 0.6, hold: nearly(35), places: [[over(0, 0), 0.25], [over(-0.005, 0.02), 0.45], [over(0.02, 0.02), 0.6], [over(0.02, -0.02), 0.85], [over(-0.005, -0.02), 1]],
   });
   return companyCase("kitchen-peel", {
-    seconds: 6.2, things: () => [loose(create({ location: here(), id: "peeler", kind: "peeler", ...REFERENCE.peeler }, 1)), apple()],
+    seconds: 6.2, things: () => [loose(partModel("peeler", part({ kind: "peeler" }))), apple()],
     does: () => [
       ...wields("peeler", 0.009), inHand.round("left", "apple", "grip", 0.035), propAct.shapes("holds round", STAGE_START, "left", FINGERS.rounded, 0.2, null),
       propAct.brings("shows", BEGIN, [propAct.comes(skin, shown(0), 0.7, nearly(15))], at("peels/end")), propAct.leads("comes", BEGIN, blade, [[over(-0.005, -0.02), 0.8]], nearly(35)),
@@ -147,7 +148,7 @@ function peels(): IStagedCase {
 function grates(): IStagedCase {
   const [face, bite, half] = [onPart("grater", "grateFace"), onPart("apple", "bite"), 0.3];
   return companyCase("kitchen-grate", {
-    seconds: 5, tables: [workBench()], things: () => [lying(create({ location: here(), id: "grater", kind: "grater", ...REFERENCE.grater }, 1), { at: workBench.place(0.02, 0.5), facing: -90 }), apple()],
+    seconds: 5, tables: [workBench()], things: () => [lying(partModel("grater", part({ kind: "grater" })), { at: workBench.place(0.02, 0.5), facing: -90 }), apple()],
     does: () => [
       inHand.round("right", "apple", "grip", 0.035), propAct.shapes("holds round", STAGE_START, "right", FINGERS.rounded, 0.2, null),
       ...steadies("steadies", "left", BEGIN, barGrip.join("left", { on: onPart("grater", "grip"), radius: 0.008 }), 0.7, "grates/end"), propAct.shapes("grips", BEGIN, "left", FINGERS.gripped, 0.7, at("grates/end")),
@@ -203,7 +204,7 @@ function rollsDough(): IStagedCase {
   const grip = (side: AutoMovieBodySide) => barGrip.join(side, { on: onPart("pin", `${side}Grip`), radius: 0.0125 });
   return companyCase("kitchen-roll-dough", {
     seconds: 4, tables: [workBench()], boxes: [dough(0.52, { form: { width: 0.2, height: thick, depth: 0.24 }, sites: { middle: [2, 2] } })],
-    things: () => [lying(create({ location: here(), id: "pin", kind: "rollingPin", ...REFERENCE.rollingPin }, 1), { at: workBench.place(0, 0.46, thick) })],
+    things: () => [lying(partModel("pin", part({ kind: "rollingPin" })), { at: workBench.place(0, 0.46, thick) })],
     does: () => [
       ...SIDES.flatMap((side) => [propAct.shapes(`${side} grips`, BEGIN, side, FINGERS.grippedThick, 0.8, null), ...steadies(`${side} holds`, side, BEGIN, grip(side), 0.8, null)]),
       propAct.leads("rolls", at("left holds/contact"), pin, [[on(far), 0.6], [on(near), 0.5], [on(far), 0.6], [on(near), 0.5]]), playRows("leans", 1.1, pulsed(still(leans), [leans], { count: 2, seconds: 1.1, rise: 0.6 })),
@@ -217,7 +218,7 @@ function rollsDough(): IStagedCase {
 }
 
 function pan(place: inHand.ILies): IPlacedModel {
-  return lying(AutoMovieArchetypeFryingPan.create({ location: here(), id: "pan", ...AutoMovieArchetypeFryingPan.REFERENCE }, 1), place);
+  return lying(partModel("pan", AutoMovieArchetypeFryingPan.part()), place);
 }
 
 /** Metres from the middle line of the handle of a pan to its skin. */
@@ -229,7 +230,7 @@ function stirs(): IStagedCase {
   const place = (on: IAutoMovieFrameReference): IAutoMovieFrameReference => outAt(ORIGIN, { x: 0, y: 0.714, z: 0.7 }, { x: 0, y: -0.7, z: 0.714 }, on);
   return companyCase("kitchen-stir", {
     // The handle of the pan points to the left hand.
-    seconds: 4.2, tables: [workBench()], things: () => [pan({ at: workBench.place(middle.x, middle.z), facing: 135 }), loose(create({ location: here(), id: "spatula", kind: "spatula", ...REFERENCE.spatula }, 1))],
+    seconds: 4.2, tables: [workBench()], things: () => [pan({ at: workBench.place(middle.x, middle.z), facing: 135 }), loose(partModel("spatula", part({ kind: "spatula" })))],
     does: () => [
       ...wields("spatula", 0.01), propAct.shapes("grips too", BEGIN, "left", barGrip.closed(HANDLE), 0.8, at("stirs/end")),
       ...steadies("steadies", "left", BEGIN, barGrip.join("left", { on: onPart("pan", "grip"), radius: HANDLE }), 0.8, "stirs/end"),
@@ -278,7 +279,7 @@ function flips(): IStagedCase {
     propAct.joins("lies", STAGE_START, lies, first), propAct.joins("lies turned", at("lands"), over, second), propAct.joins("lies back", at("lands again"), lies, null),
     seen.moved(onPart("food"), "tosses/arrival2", "peaks", { least: THROWN / 2 }, AXES.up),
     propAct.leads("tosses", from, thing, [[place(0, 0.07, 0), 0.5], ...toss, ...toss]),
-  ], "tosses/arrival6", [loose(AutoMovieArchetypeFoodPortion.create({ location: here(), id: "food", kind: "steak", fixed: { width: 0.1, height: 0.012, depth: 0.1, mass: 0.12 } }))]);
+  ], "tosses/arrival6", [loose(partModel("food", AutoMovieArchetypeFoodPortion.part({ kind: "steak", width: 0.1, height: 0.012, depth: 0.1, kg: 0.12 })))]);
 }
 
 /** Metres that the slice is thrown up from where it would land at the height of its throw. */
@@ -293,7 +294,7 @@ function tastes(): IStagedCase {
   const blows = FACES.blowing;
   const judges = { "head.flexion": 12, mouthPucker: 0.15 };
   return companyCase("kitchen-taste", {
-    seconds: 7, tables: [workBench()], things: () => [pan({ at: workBench.place(-0.1, 0.7), fixed: true }), loose(AutoMovieArchetypeSpoon.create({ location: here(), id: "spoon", length: 0.15, bowl: 0.04, gripDiameter: 0.0095, mass: 0.04 }))],
+    seconds: 7, tables: [workBench()], things: () => [pan({ at: workBench.place(-0.1, 0.7), fixed: true }), loose(partModel("spoon", AutoMovieArchetypeSpoon.part({ length: 0.15, bowl: 0.04, gripDiameter: 0.0095, kg: 0.04 })))],
     does: () => [
       inHand.pinched("spoon", { site: "grip" }), propAct.shapes("pinches", STAGE_START, "right", FINGERS.pinched, 0.2, null),
       propAct.leads("raises", BEGIN, bowl, [[outAt({ x: -0.1, y: TOP + 0.02, z: 0.62 }, AXES.up, { x: -0.7, y: 0, z: -0.7 }), 0.8], [outAt({ x: -0.04, y: 1.25, z: 0.36 }, AXES.up, toHand), 0.8]], nearly(20)),
@@ -315,8 +316,8 @@ function plates(): IStagedCase {
   return companyCase("kitchen-plate-and-garnish", {
     seconds: 6, tables: [workBench()],
     things: () => [
-      lying(AutoMovieArchetypeTableware.create({ location: here(), id: "plate", kind: "plate", model: "dinnerPlate" }, 1), { at: workBench.place(spot.x, spot.z) }), loose(create({ location: here(), id: "spatula", kind: "spatula", ...REFERENCE.spatula }, 1)),
-      loose(AutoMovieArchetypeFoodPortion.create({ location: here(), id: "piece", kind: "piece" })),
+      lying(partModel("plate", AutoMovieArchetypeTableware.part({ kind: "plate", model: "dinnerPlate" })), { at: workBench.place(spot.x, spot.z) }), loose(partModel("spatula", part({ kind: "spatula" }))),
+      loose(partModel("piece", AutoMovieArchetypeFoodPortion.part({ kind: "piece" }))),
     ],
     does: () => [
       ...wields("spatula", 0.01), inHand.holds("piece", { a: onPart("piece", "rest"), b: blade }, at("lays/leaves")), propAct.leads("comes", BEGIN, blade, [[over(0.14, 0), 0.9]], nearly(8)),

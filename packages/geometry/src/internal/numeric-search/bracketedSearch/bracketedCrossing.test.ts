@@ -56,6 +56,26 @@ describe("bracketedCrossing", () => {
     assert.ok(reads < 43, `${reads}`);
   });
 
+  test("looks beside an end that reads exactly zero instead of halving toward it", () => {
+    const run = (f: (x: number) => number, takes: (value: number) => boolean): { low: number; high: number; reads: number } => {
+      let reads: number = 0;
+      const found = bracketedCrossing({ f: (x: number): number => (++reads, f(x)), past: takes, low: 0, high: 1, tolerance: 1e-9 });
+      assert.ok(!takes(f(found.low)) && takes(f(found.high)) && found.high - found.low <= 1e-9);
+      return { ...found, reads };
+    };
+    // Halving needs 30 readings and the two ends.
+    const first = run((x) => x, past);
+    assert.deepEqual([first.low, first.reads], [0, 3]);
+    const last = run((x) => x - 1, (value) => value >= 0);
+    assert.deepEqual([last.high, last.reads], [1, 3]);
+    // The end is zero, but the reading dips and crosses at 0.6.
+    const later = run((x) => x * (x - 0.6), past);
+    assert.ok(Math.abs(later.low - 0.6) <= 1e-9 && later.reads <= 14, `${later.low} in ${later.reads}`);
+    // Where the reading stays zero beside the end, only halving finds the way out.
+    const flat = run((x) => Math.max(0, x - 0.7), past);
+    assert.ok(Math.abs(flat.low - 0.7) <= 1e-9 && flat.reads <= 34, `${flat.low} in ${flat.reads}`);
+  });
+
   test("closes both sides of a located root down to neighbouring numbers without bisecting the whole bracket", () => {
     // The chord meets the first root exactly and the others but for rounding, and the far end has not moved then.
     for (const root of [3, 1 / 3, Math.PI, 7.1])

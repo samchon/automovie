@@ -34,6 +34,7 @@ import { graspOf } from "./graspOf";
 import { gripOf } from "./gripOf";
 import { jointKept } from "./jointKept";
 import { limbs } from "./limbs";
+import { partModel } from "./partModel";
 import { propAct } from "./propAct";
 import { standsUntil } from "./standsUntil";
 import { tableAt } from "./tableAt";
@@ -142,7 +143,7 @@ function needles(): IStagedCase {
   };
   return companyCase("handling-bring-needle-tips", {
     seconds: 3.6,
-    things: () => SIDES.map((side) => placeModel({ declaration: AutoMovieArchetypeCraftTool.create({ location: here(), id: `${side} needle`, kind: "knittingNeedle" }), at: NEEDLE[side] })),
+    things: () => SIDES.map((side) => placeModel({ declaration: partModel(`${side} needle`, AutoMovieArchetypeCraftTool.part({ kind: "knittingNeedle" })), at: NEEDLE[side] })),
     does: () => [
       takesUp("left", BEGIN), takesUp("right", at("takes left/end")),
       propAct.brings("brings", at("takes right/end"), [comesTo(onPart("left needle", "tip"), crossing("left"), 0.45), comesTo(onPart("right needle", "tip"), crossing("right"), 0.45)], 0.5),
@@ -181,7 +182,7 @@ function lever(): IStagedCase {
   const drawn = 0.04;
   return companyCase("handling-work-held-lever", {
     seconds: 4.6, tables: [tableAt(place, { x: 0.12, z: 0.12, kind: "counter" })],
-    things: () => [placeModel({ declaration: AutoMovieArchetypeFireExtinguisher.create({ location: here(), id: "extinguisher" }), at: place })],
+    things: () => [placeModel({ declaration: partModel("extinguisher", AutoMovieArchetypeFireExtinguisher.part()), at: place })],
     does: () => [
       propAct.takes({
         id: "picks", from: BEGIN, thing: "extinguisher", lies: tableAt.spot(), clear: 0.05,
@@ -212,8 +213,8 @@ function writes(): IStagedCase {
   return companyCase("handling-write-stroke", {
     seconds: 3.4, tables: [tableAt({ x: 0, y: 0.95, z: 0.45 })],
     things: () => [
-      placeModel({ declaration: AutoMovieArchetypePaper.create({ location: here(), id: "paper", format: "sheet", width: 0.21, length: 0.297, thickness: 0.0001, mass: 0.005 }), at: sheet!, fixed: true }),
-      placeModel({ declaration: AutoMovieArchetypePen.create({ location: here(), id: "pen", length: 0.147, thickness: 0.009, mass: 0.007 }, 1), at: pen! }),
+      placeModel({ declaration: partModel("paper", AutoMovieArchetypePaper.part({ format: "sheet", width: 0.21, length: 0.297, thickness: 0.0001, kg: 0.005 })), at: sheet!, fixed: true }),
+      placeModel({ declaration: partModel("pen", AutoMovieArchetypePen.part({ length: 0.147, thickness: 0.009, kg: 0.007 })), at: pen! }),
     ],
     does: () => [
       propAct.takes({
@@ -232,7 +233,7 @@ function writes(): IStagedCase {
 
 /** An empty carton with a bar at each side, on the middle of the table. */
 function carton(): IPlacedModel {
-  return placeModel({ declaration: AutoMovieArchetypeBox.create({ location: here(), id: "load", width: 0.3, depth: 0.28, height: 0.2, mass: 0.6, sideHandles: true }, 1), at: PLACE });
+  return placeModel({ declaration: partModel("load", AutoMovieArchetypeBox.part({ width: 0.3, depth: 0.28, height: 0.2, kg: 0.6, sideHandles: true })), at: PLACE });
 }
 
 /** The fingers go down round the bar at that side of the carton. */

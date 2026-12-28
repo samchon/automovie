@@ -176,14 +176,26 @@ export function fitRates(
     0;
   const summed: readonly IArrival[] = arrivals.map((one): IArrival => {
     const { body, freedom, way, most } = one;
-    if (most === null || freedom === "root") return one;
-    return { ...one, most: most + Math.sign(way[0]!) * addedAt(body, freedom) };
+    if (freedom === "root") return one;
+    const { id, rig } = staging.bodies[body]!;
+    const speed: number | undefined = hasStatedSpeed
+      ? coordinateLimits(id, rig, freedom).speed?.limit.value
+      : undefined;
+    const withAdded: number | null =
+      most === null ? null : most + Math.sign(way[0]!) * addedAt(body, freedom);
+    const capped: number | null =
+      speed === undefined
+        ? withAdded
+        : withAdded === null
+          ? speed
+          : Math.min(withAdded, speed);
+    return capped === most ? one : { ...one, most: capped };
   });
   const isOver = (pose: IAutoMovieResolvedPose, one: IArrival): boolean => one.most !== null &&
     rateAlong(pose, one) > one.most;
   const bounded: IAutoMovieStagingResult<ISolvedKnot> = solve(
     timed,
-    boundOf(timed, summed, addedAt, knot.pose),
+    boundOf(timed, summed, addedAt, knot.pose, hasStatedSpeed),
   );
   if (!bounded.success) return bounded;
   let answer: ISolvedKnot = bounded.value;
@@ -357,6 +369,7 @@ function boundOf(
   arrivals: readonly IArrival[],
   addedAt: (body: number, freedom: number) => number,
   pose: IAutoMovieResolvedPose,
+  hasStatedSpeed: boolean,
 ): IRateBound | null {
   const bounds = arrivals.flatMap((
     { body, freedom, way: [whole], seconds, most, paced, keyed },
@@ -365,6 +378,16 @@ function boundOf(
     const ends: [least: number, most: number] = [-Infinity, Infinity];
     if (most !== null) ends[whole! > 0 ? 1 : 0] = whole! > 0 ? most : -most;
     const { id, rig } = staging.bodies[body]!;
+    const limits = coordinateLimits(id, rig, freedom);
+    if (hasStatedSpeed && limits.speed != null) {
+      const speed: number = limits.speed.limit.value;
+      const lower: number = Math.max(ends[0], -speed);
+      const upper: number = Math.min(ends[1], speed);
+      if (lower <= upper) {
+        ends[0] = lower;
+        ends[1] = upper;
+      }
+    }
     if (paced === null) {
       const { values } = pose.bodies.find((one) => one.body === body)!;
       // Only the outer range bounds the whole way. A dependent border may itself be moving.
@@ -378,7 +401,7 @@ function boundOf(
     }
     // A ramp or a damped pace need not follow the cubic through its ends.
     const rates = paced !== null && !keyed ? null : arrivalRates(whole!, seconds, paced,
-      coordinateLimits(id, rig, freedom).acceleration?.limit.value ?? Infinity);
+      limits.acceleration?.limit.value ?? Infinity);
     if (rates !== null) {
       const added: number = addedAt(body, freedom);
       const lower = Math.max(ends[0], added + rates[0]);

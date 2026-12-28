@@ -1,0 +1,502 @@
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieRig,
+  IAutoMovieStagedCurve,
+  IAutoMovieStaging,
+  IAutoMovieStagingPath,
+  IAutoMovieStagingStatement,
+} from "@automovie/interface";
+import {
+  AutoMovieKinematicsBaseChecking as Checking,
+  AutoMovieKinematicsMotionPlaying,
+} from "@automovie/kinematics";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { AutoMovieCompiler } from "../../AutoMovieCompiler";
+import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
+import { AutoMovieCompilerStagingCompilation } from "../../services/AutoMovieCompilerStagingCompilation";
+import { createDatabase } from "../records/createDatabase";
+import { read } from "../test/read";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
+import { atMoment } from "../test/trial/atMoment";
+import { createBlockRig } from "../test/trial/createBlockRig";
+import { createReachRig } from "../test/trial/createReachRig";
+import { createRowRig } from "../test/trial/createRowRig";
+import { goalOnPlace } from "../test/trial/goalOnPlace";
+import { momentAt } from "../test/trial/momentAt";
+import { near } from "../test/trial/near";
+import { onBody } from "../test/trial/onBody";
+import { placeBody } from "../test/trial/placeBody";
+import { spanOf } from "../test/trial/spanOf";
+import { stageLimbWalk } from "../test/trial/stageLimbWalk";
+import { timeStaging } from "../test/trial/timeStaging";
+import { watchStaging } from "../test/watchStaging";
+import { registerPasses } from "./registerPasses";
+
+function swing(displacement: number, eased: boolean): IAutoMovieStaging {
+  const keys = ["start", "end"].map((at, i) => ({
+    at: atMoment(at), values: [{ of: "bend", axis: "turn", value: i ? displacement : 0, rate: 0 }],
+  }));
+  // An eased wish prescribes the whole path. For a free interior, ask
+  // for the same positions and rates separately over an editable base.
+  const turns: IAutoMovieStagingStatement[] = eased
+    ? [{ type: "keys", id: "turn", body: "arm", pace: { type: "eased" }, keys }]
+    : [
+        {
+          type: "base", id: "turn", body: "arm", during: spanOf(atMoment("start"), atMoment("end")),
+          pace: { type: "keyed" }, keys,
+        },
+        ...keys.map((key, i): IAutoMovieStagingStatement => ({
+          type: "keys", id: "pin" + i, body: "arm", pace: { type: "keyed" }, keys: [key],
+        })),
+      ];
+  return {
+    ...TRIAL_SETTING, id: "swing", end: atMoment("end"),
+    bodies: [placeBody("arm", createRowRig("arm", ["bend"], { acceleration: 32 }), {}, true)],
+    statements: [momentAt("start", 0), momentAt("end", 1), ...turns],
+  };
+}
+
+test("the public compiler retains the acceleration failure of a prescribed eased swing", () => {
+  // A continuous acceleration starting and ending at zero cannot
+  // attain 8 degrees in 1 second at the triangular profile's limit.
+  const compiler = new AutoMovieCompiler();
+  try {
+    const staging = swing(8, true);
+    assert.ok(compiler.replace([staging]).success);
+    const result = compiler.staging.compile({ staging: staging.id });
+    assert.ok(!result.success && result.value);
+    const misses = result.value.report.limits.filter(({ limit, answer }) =>
+      limit.field === "acceleration" && limit.limit.value === 32 && answer.outcome.type !== "met");
+    assert.ok(misses.length > 0);
+    assert.deepEqual(compiler.staging.compile({ staging: staging.id }), result);
+  } finally {
+    compiler.close();
+  }
+});
+
+test("a compilation joins the failed endpoints once before the first split", () => {
+  // A single rest-to-rest cubic reaches 48 deg/s². Two parabolas meet
+  // the same keys at 32 deg/s², with speed 16 deg/s at their join.
+  const open = () => {
+    const joins: number[][] = [];
+    const { compile, database } = watchStaging({
+      watch: ({ joinPoses }) => ({
+        joinPoses: (request) => {
+          joins.push(request.knots.map(({ second }) => second));
+          return joinPoses(request);
+        },
+      }),
+    });
+    return { joins, compile, database };
+  };
+  const live = open();
+  const compile = (session: ReturnType<typeof open>, displacement: number) => {
+    const staging = swing(displacement, false);
+    const result = read(session.database, (context) => session.compile(context, { staging }));
+    const calls = session.joins.splice(0);
+    assert.ok(result.success && result.value, JSON.stringify({ calls, errors: result.success ? [] : result.errors }));
+    const reader = AutoMovieKinematicsMotionPlaying.prepare({ motion: result.value.motion }).value;
+    const sample = (second: number, side: "left" | "right") => {
+      const body = reader.read({ second, side, rates: true }).bodies[0]!;
+      assert.equal(body.type, "present");
+      return [body.values[0], body.rates![0]];
+    };
+    assert.deepEqual(sample(0, "right"), [0, 0]);
+    for (const side of ["left", "right"] as const)
+      assert.deepEqual(sample(0.5, side), [displacement / 2, 2 * displacement]);
+    assert.deepEqual(sample(1, "left"), [displacement, 0]);
+    return { result, calls };
+  };
+  try {
+    for (const [i, displacement] of [8, -8, 8].entries()) {
+      const fresh = open();
+      const compiler = new AutoMovieCompiler();
+      try {
+        const cold = compile(fresh, displacement);
+        assert.deepEqual(cold.calls, [[0, 1], [0, 0.5, 1]]);
+        const current = compile(live, displacement);
+        assert.deepEqual(current.result, cold.result);
+        assert.deepEqual(current.calls, i === 2 ? [] : cold.calls);
+        assert.deepEqual(compile(live, displacement), { result: cold.result, calls: [] });
+        // The compiler that everybody uses gives the watched motion.
+        const staging = swing(displacement, false);
+        assert.ok(compiler.replace([staging]).success);
+        const common = compiler.staging.compile({ staging: staging.id });
+        assert.ok(common.success);
+        assert.deepEqual(common.value.motion, cold.result.value.motion);
+      } finally {
+        fresh.database.close();
+        compiler.close();
+      }
+    }
+  } finally {
+    live.database.close();
+  }
+});
+
+test.each([4, 8])("a late piece edit through the compiler rechecks one of %d prescribed tracks", (count) => {
+  const ids = Array.from({ length: count }, (_, i) => "track" + i);
+  const end = count * 2;
+  const { staging, reads, schedule } = timeStaging({
+    ...TRIAL_SETTING, id: "routes", end: atMoment("end"),
+    bodies: ids.map((id) => placeBody(id, createBlockRig({
+      id, mass: 1, half: { x: 0.1, y: 0.1, z: 0.1 }, sites: [],
+    }))),
+    statements: [
+      momentAt("start", 0), momentAt("end", end),
+      ...ids.map((id): IAutoMovieStagingPath => ({
+        type: "path", id: id + "Path", during: spanOf(atMoment("start"), atMoment("end")), pace: { type: "eased" },
+        course: {
+          type: "points", in: TRIAL_WORLD, frame: onBody(id), attitude: { type: "free" },
+          points: [{ place: { x: 0, y: 0, z: 0 } }, { place: { x: 0, y: 0, z: 1 } }],
+        },
+      })),
+    ],
+  });
+  const place = (body: number, start: number, until: number, speed = 0): IAutoMovieStagedCurve => ({
+    kind: "place", width: 3, times: Float64Array.of(start, until),
+    coefficients: Float64Array.of(body, 0, 0, 0, 0, 0, 0, 0, 0, speed, 0, 0),
+  });
+  const pieces = ids.flatMap((_, body) =>
+    Array.from({ length: end }, (__, start): IAutoMovieResolvedPieces => ({
+      body, interval: { start, end: start + 1 }, holder: -1, coordinates: [], still: new Float64Array(),
+      place: place(body, start, start + 1),
+      attitude: {
+        kind: "attitude", width: 4, times: Float64Array.of(start, start + 1),
+        coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0),
+      },
+    })));
+  const changed = pieces.map((piece) => piece.body === 0 && piece.interval.end === end
+    ? { ...piece, place: place(0, end - 1, end, 1) } : piece);
+  const bodies: number[] = [];
+  const statements: number[] = [];
+  const origins: number[] = [];
+  let inParts = false;
+  let slots = 0;
+  // A value or a range reads c0 and c1 once each. A derivative reads
+  // only c1 of those two, so their difference counts actual rate reads
+  // even when the checker also bounds the curve without sampling it.
+  // Every sample of a way reads its rate once, so this counts samples.
+  const rates = ids.map(() => 0);
+  const sampled = () => rates.splice(0, rates.length, ...ids.map(() => 0));
+  const track = (body: number): IAutoMovieStagedCurve => {
+    const curve = place(body, 0, end);
+    const coefficients = new Proxy(curve.coefficients, {
+      get(target, key) {
+        if (inParts && (key === "1" || key === "0"))
+          rates[body] = rates[body]! + (key === "1" ? 1 : -1);
+        return Reflect.get(target, key, target);
+      },
+    });
+    return { ...curve, get coefficients() { return inParts ? coefficients : curve.coefficients; } };
+  };
+  // Count accesses to the input list during the actual requirement walk.
+  // The same offers and frames already have a prepared index.
+  const wanted = new Proxy(ids.map((_, body) => ({
+    statement: body + 2, target: 0, place: track(body), attitude: null,
+  })), {
+    get(target, name, receiver) {
+      if (inParts && typeof name === "string" && /^\d+$/.test(name)) ++slots;
+      return Reflect.get(target, name, receiver);
+    },
+  });
+  const input: Checking.IProps = {
+    staging, reads, schedule, wanted, interval: { start: 0, end }, pieces,
+    clearances: [], masses: [], last: null,
+  };
+  const prepare = (): Checking.IPrepared => {
+    const base = Checking.prepare(input);
+    return {
+      ...base,
+      parts: (props, rig, statement) => {
+        inParts = true;
+        try {
+          const wantedOf = Object.assign(
+            (number: number, slot: number) => props.wantedOf(number, slot),
+            {
+              selected: props.wantedOf.selected,
+              origin(number: number, slot: number) {
+                origins.push(number);
+                return props.wantedOf.origin(number, slot);
+              },
+            },
+          );
+          return base.parts({ ...props, wantedOf },
+            (i) => { bodies.push(i); return rig(i); },
+            (i) => { statements.push(i); return statement(i); });
+        } finally {
+          inParts = false;
+        }
+      },
+    };
+  };
+  const prepared = prepare();
+  /** How often a first look at a movement samples each body, and what it finds. */
+  const lookFirst = (current: typeof pieces) => {
+    const result = Checking.check({ ...input, pieces: current, prepared: prepare() });
+    for (const trace of [bodies, statements, origins]) trace.length = 0;
+    slots = 0;
+    return { result, samples: sampled() };
+  };
+  const calls: string[] = [];
+  const db = createDatabase({ observe: ({ type, name }) => {
+    if (type === "service" && name === "stagingCompilation.check") calls.push(name);
+  } });
+  const register = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
+  try {
+    read(db, (context) => {
+      const passes = register(context);
+      let last: Checking.ILast | null = null;
+      for (const [step, current] of [pieces, changed, changed, pieces].entries()) {
+        const now = { ...input, pieces: current };
+        const first = lookFirst(current);
+        // A sound piece is read at its two ends and nowhere else. The
+        // search for the miss reads more, on its own piece alone.
+        const others = 2 * (end - 1);
+        assert.deepEqual(first.samples.slice(1), ids.slice(1).map(() => 2 * end));
+        assert.ok(current === changed ? first.samples[0]! > others + 2 : first.samples[0] === others + 2);
+        const result: ReturnType<typeof passes.checkBase> = passes.checkBase("routes", { ...now, last, prepared });
+        assert.ok(result.success);
+        const samples = sampled();
+        assert.deepEqual(samples, step === 0 ? first.samples : ids.map((_, body) =>
+          step === 2 || body !== 0 ? 0 : first.samples[0]! - others));
+        assert.deepEqual(result, first.result);
+        assert.equal(calls.length, step + 1);
+        assert.deepEqual(bodies.splice(0), step === 0 ? [...ids.keys()] : step === 2 ? [] : [0]);
+        assert.deepEqual(statements.splice(0), step === 0 ? [...staging.statements.keys()] : step === 2 ? [] : [2]);
+        const kept = step === 0 ? [] : ids.flatMap((_, body) =>
+          body === 0 && step !== 2 ? [] : [body + 2]);
+        assert.deepEqual(origins.splice(0).sort((a, b) => a - b), kept);
+        assert.equal(slots, 0);
+        // Which piece was sampled shows in the answers that are new.
+        const rebuilt: [number, number][] = [];
+        for (const body of ids.keys()) {
+          const parts = (checked: Checking.IChecked) =>
+            checked.answers.requirements.find((row) => row.asked?.name === `${body + 2}/0/`)!.parts!;
+          const currentParts = parts(result.value);
+          assert.equal(currentParts.length, end);
+          if (last) {
+            const old = parts(last.checked);
+            for (const [i, part] of currentParts.entries())
+              if (part !== old[i]) rebuilt.push([body, part.start]);
+          }
+          assert.equal(currentParts.at(-1)!.faults.length > 0, body === 0 && current === changed);
+        }
+        assert.deepEqual(rebuilt, step === 1 || step === 3 ? [[0, end - 1]] : []);
+        last = { ...now, checked: result.value };
+      }
+    });
+  } finally {
+    db.close();
+  }
+});
+
+/** Either the pin holds the block until the cut or a field pushes it as it falls. */
+function falling(held: boolean): IAutoMovieStaging {
+  const rig = createBlockRig({ id: "block", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 2, sites: [] });
+  const pin = { ...rig, id: "support", links: rig.links.map((link) => ({ ...link, solids: [] })) };
+  const place = { position: { x: 0, y: 5, z: 0 }, rotation: TRIAL_ORIGIN.rotation };
+  const when = spanOf(atMoment("begin"), atMoment("end"));
+  return {
+    ...TRIAL_SETTING, id: held ? "release" : "fall", end: atMoment("end"),
+    bodies: [placeBody("stone", rig, { place }), placeBody("pin", pin, { place }, true)],
+    statements: [
+      momentAt("begin", 0), momentAt("cut", 0.5), momentAt("end", 1),
+      {
+        type: "group", id: "first", until: atMoment("cut"),
+        statements: [held
+          ? { type: "relation", id: "held", during: when, a: onBody("pin"), b: onBody("stone"), meet: "frames" }
+          : {
+              type: "influence", id: "push", when,
+              law: { type: "field", on: { bodies: ["stone"] }, in: TRIAL_WORLD, even: { x: 0.1, y: 0, z: 0 } },
+            }],
+      },
+    ],
+  };
+}
+
+test("both fresh and continued runs agree across compile, motion, report and loads", (): void => {
+  for (const held of [true, false]) {
+    const compiler = new AutoMovieCompiler();
+    try {
+      const declared = falling(held);
+      const request = { staging: declared.id };
+      assert.ok(compiler.replace([declared]).success);
+      const compiled = compiler.staging.compile(request);
+      const played = compiler.staging.motion(request);
+      const report = compiler.staging.report(request);
+      const prepared = compiler.staging.prepareLoads(request);
+      assert.ok(compiled.success && played.success && report.success && prepared.success);
+      for (const answer of [compiled, played, report, prepared]) assert.deepEqual(answer.warnings ?? [], []);
+      assert.deepEqual(compiled.value.motion, played.value);
+      assert.deepEqual(compiled.value.report, report.value);
+      assert.equal(report.value.motion, played.value.digest);
+      const { gravity, tolerance } = declared;
+      for (const [second, side] of [[0.5, "left"], [0.5, "right"], [1, "left"]] as const) {
+        const loads = compiler.staging.loads({ ...request, second, side });
+        assert.ok(loads.success);
+        assert.deepEqual(loads.warnings ?? [], []);
+        assert.deepEqual(loads.value, prepared.value.read({ second, side }));
+        const state = AutoMovieKinematicsMotionPlaying.state({ motion: played.value, second, side });
+        assert.ok(state.success);
+        const { sample } = state.value.bodies[0]!;
+        assert.ok(sample.type === "present" && sample.velocities !== null);
+        const elapsed = held ? second - 0.5 : second;
+        near(sample.frames[1]!, 5 + gravity.y * elapsed * elapsed / 2, tolerance.distance, "height after release");
+        const duration = played.value.interval.end - played.value.interval.start;
+        near(sample.velocities[1]!, gravity.y * elapsed, tolerance.distance / duration, "vertical speed over the fall");
+      }
+    } finally {
+      compiler.close();
+    }
+  }
+});
+
+test("independent wanted edit in the last second of a ten second walk matches fresh sessions through undo", () => {
+  const walk = stageLimbWalk("flat", "walk");
+  const group = walk.statements[2]!;
+  assert.ok(group.type === "group");
+  const times = new Map<string, number>([
+    ["start", 0.4], ["off1", 0.6], ["high1", 2.1], ["land1", 3.6],
+    ["off2", 3.8], ["high2", 5.5], ["land2", 7.2],
+    ["off3", 8.4], ["high3", 9.2], ["land3", 10],
+  ] as const);
+  const atHeight = (height: number): IAutoMovieStaging => ({
+    ...walk,
+    statements: [momentAt("begin", 0), momentAt("last", 10), {
+      ...group,
+      statements: group.statements.map((one) => {
+        if (one.type === "instant") {
+          const second = times.get(one.id);
+          assert.notEqual(second, undefined);
+          return momentAt(one.id, second!);
+        }
+        if (one.type !== "goal" || one.id !== "swing3") return one;
+        return goalOnPlace("swing3", atMoment("high3"), onBody("a", "leftFoot"), { x: 2.1, y: height, z: 0.45 });
+      }),
+    }],
+  });
+  const request = { staging: walk.id };
+  const capture = (session: AutoMovieCompiler) => {
+    const compiled = session.staging.compile(request);
+    assert.ok(compiled.value);
+    const { motion, report } = compiled.value;
+    assert.deepEqual(motion.interval, { start: 0, end: 10 });
+    const swung = report.statements.find((one) => one.statement.path.join("/") === "walk/swing3");
+    assert.ok(swung && swung.answers.length > 0);
+    for (const answer of swung.answers) assert.deepEqual(answer.interval, { start: 9.2, end: 9.2 });
+    const playback = AutoMovieKinematicsMotionPlaying.prepare({ motion });
+    const loads = session.staging.prepareLoads(request);
+    assert.ok(playback.success && loads.value);
+    const reader = loads.value;
+    const cuts = new Set<number>([0, ...times.values()]);
+    for (const { second } of [...motion.events, ...motion.instants])
+      if (second !== null) cuts.add(second);
+    for (const curve of motion.curves)
+      for (const second of curve.times)
+        if (second >= 0 && second <= 10) cuts.add(second);
+    for (const { interval } of [...motion.orders, ...motion.relations]) {
+      cuts.add(interval.start);
+      cuts.add(interval.end);
+    }
+    const sample = () => [...cuts].sort((a, b) => a - b).flatMap((second) =>
+      (["left", "right"] as const).map((side) => {
+        const props = { second, side, rates: true } as const;
+        // A reader can lend a view until its next call.
+        return structuredClone({ motion: playback.value.read(props), loads: reader.read(props) });
+      }));
+    return {
+      compiled, preparation: [{ ...playback, value: null }, { ...loads, value: null }],
+      samples: sample(), sample,
+    };
+  };
+  const session = new AutoMovieCompiler();
+  const history: ReturnType<typeof capture>[] = [];
+  try {
+    for (const height of [0.14, 0.17, 0.14]) {
+      const declaration = atHeight(height);
+      const published = history.length ? session.update(declaration) : session.add(declaration);
+      assert.ok(published.success);
+      const current = capture(session);
+      const fresh = new AutoMovieCompiler();
+      try {
+        assert.ok(fresh.add(structuredClone(declaration)).success);
+        const expected = capture(fresh);
+        assert.deepEqual(current.compiled, expected.compiled);
+        assert.deepEqual(current.preparation, expected.preparation);
+        assert.deepEqual(current.samples, expected.samples);
+      } finally {
+        fresh.close();
+      }
+      for (const prior of history) assert.deepEqual(prior.sample(), prior.samples);
+      history.push(current);
+    }
+    assert.notDeepEqual(history[0]!.samples, history[1]!.samples);
+    assert.deepEqual(history[0]!.samples, history[2]!.samples);
+  } finally {
+    session.close();
+  }
+  for (const prior of history) assert.deepEqual(prior.sample(), prior.samples);
+});
+
+/**
+ * Three arms that each reach for a place, one after the other. Each has one second for it, and the
+ * second arm may turn too slowly for that.
+ */
+const relayStaging = (speed: number | null): IAutoMovieStaging => {
+  const reaches: readonly { readonly id: string; readonly after: string; readonly x: number }[] = [
+    { id: "a", after: "begin", x: 0.3 },
+    { id: "b", after: "a", x: -0.3 },
+    { id: "c", after: "b", x: 0.2 },
+  ];
+  return {
+    ...TRIAL_SETTING,
+    id: "relay",
+    end: atMoment("end"),
+    bodies: reaches.map(({ id }) => {
+      const rig: IAutoMovieRig = createReachRig(id, ["y", "y"], 0.3, 30);
+      return placeBody(id, id !== "b" || speed === null ? rig : {
+        ...rig,
+        joints: rig.joints!.map((joint) => joint.motion.type !== "axes" ? joint : {
+          ...joint, motion: { ...joint.motion, axes: joint.motion.axes.map((axis) => ({ ...axis, speed })) },
+        }),
+      }, {}, true);
+    }),
+    statements: [
+      momentAt("begin", 0),
+      ...reaches.map(({ id, after }): IAutoMovieStaging["statements"][number] => ({
+        type: "instant", id, bounds: [{ after: atMoment(after), least: 1, most: 10 }],
+      })),
+      momentAt("end", 20),
+      ...reaches.map(({ id, x }) => goalOnPlace(`${id} reaches`, atMoment(id), onBody(id, "tip"), { x, y: 0, z: 0.4 })),
+    ],
+  };
+};
+
+test("a step before the one that asks for more time solves its pose once", (): void => {
+  const count = (speed: number | null): readonly (number | undefined)[] => {
+    const counts: Record<string, number> = {};
+    const db = createDatabase({
+      observe: ({ type, name }): void => {
+        if (type === "execute" || type === "service") counts[name] = (counts[name] ?? 0) + 1;
+      },
+    });
+    const operations = AutoMovieCompilerStagingCompilation.open({
+      records: AutoMovieCompilerRecording.create({ registry: db }), rig: () => assert.fail("Every rig is stated in place."),
+    });
+    try {
+      assert.ok(read(db, (context) => operations.motion(context, { staging: relayStaging(speed), demand: { report: false } })).value);
+      return ["pose", "times", "base", "approach", "check"].map((name) => counts[`stagingCompilation.${name}`]);
+    } finally {
+      db.close();
+    }
+  };
+  assert.deepEqual(count(null), [3, 1, 1, 3, 4]);
+  // Set the times and lay the base once more, lead the slow arm to its goal at the new second, and look
+  // once more at the first arm, whose answers stand.
+  assert.deepEqual(count(30), [3, 2, 2, 4, 5]);
+});

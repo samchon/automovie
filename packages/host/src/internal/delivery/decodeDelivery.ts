@@ -1,20 +1,24 @@
 import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 
+import type { ILineReader } from "../ffmpeg/ILineReader";
+import { createLineReader } from "../ffmpeg/createLineReader";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import type { DeliveryLoudnessMeter } from "./DeliveryLoudnessMeter";
 import type { IDeliveryDecode } from "./IDeliveryDecode";
+import type { IDeliveryVideoLog } from "./IDeliveryVideoLog";
 import { PendingAudioBudget } from "./PendingAudioBudget";
+import { createDeliveryVideoLog } from "./createDeliveryVideoLog";
 import { createUnlistedAudio } from "./createUnlistedAudio";
 import type { IMp4File } from "./mp4/IMp4File";
 import { planDeliveryDecode } from "./planDeliveryDecode";
 import { prepareDeliveryAudioTracks } from "./prepareDeliveryAudioTracks";
-import { readDeliveryDecode } from "./readDeliveryDecode";
 import { runDeliveryAudioDecode } from "./runDeliveryAudioDecode";
 
 /**
  * Decode the picture and every sound track of a delivery into stream audit evidence.
+ * Each log is read line by line as it arrives, however long the film is.
  *
- * @param heard Takes the log of the picture's decode, which begins with the listing of all streams.
+ * @param heard Takes the listing of all streams that opens the log of the picture's decode.
  * @param boxes Gives the boxes of the file, which its other checks share.
  */
 export async function decodeDelivery(
@@ -31,12 +35,17 @@ export async function decodeDelivery(
   boxes?: () => Promise<IMp4File>,
 ): Promise<IAutoMovieDeliveryContentAudit.IProps["streams"]> {
   try {
-    const log: string = await run(
+    const log: IDeliveryVideoLog = createDeliveryVideoLog();
+    const lines: ILineReader = createLineReader(log.push);
+    await run(
       binary,
       planDeliveryDecode(artifact, expected.frameRate, thresholds),
+      undefined,
+      { stderr: lines.push },
     );
-    heard?.(log);
-    const decoded: IDeliveryDecode = await readDeliveryDecode(log, expected);
+    lines.finish();
+    heard?.(log.listing());
+    const decoded: IDeliveryDecode = await log.finish(expected);
     if (decoded.audioIndices.length === 0)
       return { video: decoded.video, audio: decoded.audio };
 

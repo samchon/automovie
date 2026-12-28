@@ -85,6 +85,9 @@ export namespace AutoMovieHostCandidate {
   export interface IRunProps {
     readonly root: string;
     readonly operation: IOperation;
+
+    /** Stops the operation before the record is replaced. */
+    readonly signal?: AbortSignal;
   }
 
   /** Stored record and its resulting status. */

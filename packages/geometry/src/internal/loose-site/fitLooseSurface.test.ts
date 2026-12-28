@@ -24,7 +24,8 @@ test("a fit prepares the inverse turn on the first speed and shares it with poin
       // Unit x speed of the lower left corner contributes 1 of the 8
       // equal terms in the spin. All coordinates and ratios are dyadic.
       assert.equal(spin.z, single ? 0.125 : 1);
-      assert.equal(reads - before, index === 0 ? 4 : 3);
+      // Precomputed 3x3 rotation matrix reads rotation.w once on first use and 0 times thereafter.
+      assert.equal(reads - before, index === 0 ? 1 : 0);
     }
   }
 });

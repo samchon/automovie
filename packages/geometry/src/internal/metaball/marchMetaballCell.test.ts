@@ -5,7 +5,7 @@ import type { IMetaballCorner } from "./IMetaballCorner";
 import { marchMetaballCell } from "./marchMetaballCell";
 
 describe("marchMetaballCell", (): void => {
-  test("reads each sign once and preserves ordered cuts across all cube masks", (): void => {
+  test("reads no level again and preserves ordered cuts across all cube masks", (): void => {
     for (let mask: number = 0; mask < 256; ++mask) {
       let reads: number = 0;
       const corners: IMetaballCorner[] = Array.from(
@@ -43,17 +43,17 @@ describe("marchMetaballCell", (): void => {
           }
         }
       const actual: number[][] = [];
-      assert.ok(marchMetaballCell(corners,
+      assert.ok(marchMetaballCell(corners, mask,
         (a: IMetaballCorner, b: IMetaballCorner): number => 8 * a.id + b.id,
         (a: number, b: number, c: number, from: IMetaballCorner, to: IMetaballCorner): void => {
           actual.push([a, b, c, from.id, to.id]);
         },
       ));
-      assert.equal(reads, 8);
+      assert.equal(reads, 0);
       assert.deepEqual(actual, expected);
       if (expected.length) {
         let calls: number = 0;
-        assert.equal(marchMetaballCell(corners, (): null => {
+        assert.equal(marchMetaballCell(corners, mask, (): null => {
           ++calls;
           return null;
         }, (): never => assert.fail("Incomplete face")), false);

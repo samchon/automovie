@@ -43,7 +43,7 @@ describe("Parts that move by their own mechanics", (): void => {
   const last = (simulated: AutoMoviePhysicsLooseSimulation.ISimulated): readonly number[] => [...simulated.loose[0]?.[0]?.places.slice(-3) ?? []];
 
   test("a cord hangs straight down at its length", (): void => {
-    const [x = NaN, y = NaN] = last(simulate({ bodies: [cord(0)] }));
+    const [x, y] = last(simulate({ bodies: [cord(0)] }));
     assert.ok(Math.abs(x) < 0.005 && Math.abs(Math.abs(y - (simulate({ bodies: [cord(0)] }).loose[0]?.[0]?.places[1] ?? 0)) - 1) < 0.005);
   });
 
@@ -76,7 +76,7 @@ describe("Parts that move by their own mechanics", (): void => {
     assert.ok(made.points > 4 && made.cells.length > 6);
     assert.ok(made.cells.every((point) => point < made.points));
     assert.equal(made.from.points.length, 3 * made.points);
-    const heights = Array.from({ length: block.points }, (_, point) => block.places[block.places.length - 3 * block.points + 3 * point + 1] ?? NaN);
+    const heights = Array.from({ length: block.points }, (_, point) => block.places[block.places.length - 3 * block.points + 3 * point + 1]);
     assert.ok(Math.max(...heights) - Math.min(...heights) > 2);
   });
 
@@ -216,8 +216,8 @@ describe("Parts that move by their own mechanics", (): void => {
       const [sy0 = 0, sy1 = 0, sy2 = 0, sy3 = 0] = strandPlace.coefficients.subarray(4 * (3 * sLast + 1), 4 * (3 * sLast + 1) + 4);
       return {
         rigidY: rigidY / sL,
-        cordY: (cordEnd[1] ?? NaN) / sL,
-        sheetY: (sheetEnd[1] ?? NaN) / sL,
+        cordY: cordEnd[1] / sL,
+        sheetY: sheetEnd[1] / sL,
         strandX: (sx0 + sDt * (sx1 + sDt * (sx2 + sDt * sx3))) / sL,
         strandY: (sy0 + sDt * (sy1 + sDt * (sy2 + sDt * sy3))) / sL,
       };

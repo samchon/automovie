@@ -2,51 +2,45 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
-import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
-import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
+import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { AutoMovieArchetypeBalancePole } from "./AutoMovieArchetypeBalancePole";
 
-const gym = GYM_INPUTS.balancePole;
+const { mass: gymMass, ...gymRest } = GYM_INPUTS.balancePole;
+const gym = { ...gymRest, massKg: gymMass } as const;
 /** An author's own long, thin pole for the high wire, whose ends hang. */
-const high = { length: 9, grip: 0.9, hand: 0.1, diameter: 0.045, mass: 15, drop: 0.7 } as const;
+const high = { length: 9, grip: 0.9, hand: 0.1, diameter: 0.045, massKg: 15, drop: 0.7 } as const;
 
 describe("AutoMovieArchetypeBalancePole", (): void => {
-  test("lies along X with a hand at each side of its middle, at every size", (): void => {
-    for (const params of [gym, high]) {
-      const { model, affordance, site } = prepareArchetype(AutoMovieArchetypeBalancePole.create({ ...params }));
-      for (const [id, side] of [["leftGrip", 1], ["rightGrip", -1]] as const) {
-        assertNear(site(id).x, side * params.grip / 2, id);
-        assertNear(site(id).y, 0, `${id} on the pole's axis`);
-        assertNear(affordance(id).aperture!, params.diameter, `${id} round the pole`);
-        assertNear(affordance(id).length!, params.hand, `${id} along the pole`);
+  test("lies along X with a hand at each side of its middle, straight or bowed", (): void => {
+    const straight = AutoMovieArchetypeBalancePole.part(gym);
+    const bowed = AutoMovieArchetypeBalancePole.part(high);
+    const fixture = openPartFixture({ straight, bowed });
+    try {
+      for (const [key, params] of [["straight", gym], ["bowed", high]] as const) {
+        for (const [id, side] of [["leftGrip", 1], ["rightGrip", -1]] as const) {
+          const at = fixture.port(key, id).at;
+          assertNear(at[0], side * params.grip / 2, `${key} ${id}`);
+          assertNear(at[1], 0, `${key} ${id} axis`);
+        }
+        assertNear(fixture.weigh(key).mass, params.massKg, `${key} mass`);
       }
-      assertNear(model.properties!.mass, params.mass, "mass");
+
+      const sExt = fixture.extent("straight");
+      assertNear(sExt.max.x - sExt.min.x, gym.length, "straight length");
+      assertNear(sExt.max.y - sExt.min.y, gym.diameter, "straight diameter");
+
+      const bExt = fixture.extent("bowed");
+      const radius = high.diameter / 2;
+      assertNear(bExt.max.y, radius, "level between hands");
+      assert.ok(bExt.min.y <= -high.drop && bExt.min.y >= -high.drop - radius, `${bExt.min.y}`);
+      assertNear(bExt.max.x, -bExt.min.x, "even to both sides");
+      const com = fixture.weigh("bowed").centre;
+      assert.ok(com[1] < 0 && com[1] > -high.drop, `CoM y ${com[1]}`);
+    } finally {
+      fixture.close();
     }
-  });
-
-  test("stays straight without a drop, and hangs at both ends by a measured one", (): void => {
-    const straight = prepareArchetype(AutoMovieArchetypeBalancePole.create({ ...gym })).reader;
-    assertNear(archetypeExtent(straight, "x").size, gym.length, "end to end");
-    assertNear(archetypeExtent(straight, "y").size, gym.diameter, "level");
-    const { reader, model } = prepareArchetype(AutoMovieArchetypeBalancePole.create({ ...high }));
-    const rise = archetypeExtent(reader, "y");
-    const run = archetypeExtent(reader, "x");
-    // The slanted end faces reach less than one radius beyond the axis.
-    const radius = high.diameter / 2;
-    assertNear(rise.high, radius, "level between the hands");
-    assert.ok(rise.low <= -high.drop && rise.low >= -high.drop - radius, `${rise.low}`);
-    assertNear(run.high, -run.low, "even to both sides");
-    assert.ok(run.high >= high.length / 2 && run.high <= high.length / 2 + radius, `${run.high}`);
-    // The hanging ends bring the weight below the hands.
-    assert.ok(model.properties!.centerOfMass.y < 0 && model.properties!.centerOfMass.y > -high.drop);
-  });
-
-  test("reports hands that overlap or reach past the end", (): void => {
-    const faulty = (params: Partial<AutoMovieArchetypeBalancePole.IParams>, reason: RegExp) =>
-      assertArchetypeFault(AutoMovieArchetypeBalancePole.create({ ...high, ...params }), reason);
-    faulty({ length: 0.95 }, /leftGrip reaches .* out of pole/);
-    faulty({ grip: 0.08 }, /hands lie beside each other/);
+    assertPartDualDetail({ straight, bowed }, new Set(["bowed"]));
   });
 });

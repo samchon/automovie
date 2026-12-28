@@ -33,6 +33,7 @@ export function lengthRun(
   along: readonly AutoMovieKinematicsPathTiming.ITrack[],
   tracks: readonly ITimingTrack[],
   { from, to, start, end }: ITimingStretch,
+  tolerance: number = 1e-6,
 ): IAutoMovieStagingResult<ITimingRun> {
   // A number that falls has the length of the one that rises as much.
   const given: ITimingTrack = tracks[0]!;
@@ -41,14 +42,18 @@ export function lengthRun(
   const track: ITimingTrack = falls
     ? { ...given, cubics: given.cubics.map((one: number): number => -one) }
     : given;
-  const table: ILengthTable = lengthTable(track, from, to);
-  const last: number = table.lengths.length - 1;
-  const begins: number = start * firstSlope(track, table.pieces[0], from);
-  const ends: number = end * firstSlope(track, table.pieces[last - 1], to);
   const stated: IStraightLimits = straightLimits(
     tracks,
     tracks.map(() => 1),
   );
+  const tableTolerance: number | undefined =
+    stated.speed < Infinity && tolerance > 0
+      ? 0.05 * tolerance * stated.speed
+      : undefined;
+  const table: ILengthTable = lengthTable(track, from, to, tableTolerance);
+  const last: number = table.lengths.length - 1;
+  const begins: number = start * firstSlope(track, table.pieces[0], from);
+  const ends: number = end * firstSlope(track, table.pieces[last - 1], to);
   const room: number = 1 + 2 * LENGTH_CLOSENESS;
   const limits: IStraightLimits = {
     ...stated,
@@ -85,7 +90,7 @@ export function lengthRun(
   const write = (
     pieces: ITimingPieces,
   ): ReturnType<typeof lengthPieces> => {
-    const drawn = lengthPieces(track, table, stated, pieces);
+    const drawn = lengthPieces(track, table, stated, pieces, tolerance);
     if (
       !drawn.success ||
       given.along ||
@@ -121,7 +126,7 @@ export function lengthRun(
     };
   };
   if (stated.jerk < Infinity)
-    return bound(jerkRun(along, limits, stretch, write));
+    return bound(jerkRun(along, limits, stretch, write, tolerance));
   return bound(
     straightRun(
       along,
@@ -129,6 +134,7 @@ export function lengthRun(
       stretch,
       (profile: ITimingProfile): IAutoMovieStagingResult<ITimingPieces> =>
         write(profilePieces(profile)),
+      tolerance,
     ),
   );
 }

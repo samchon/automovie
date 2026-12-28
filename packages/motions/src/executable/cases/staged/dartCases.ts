@@ -26,6 +26,7 @@ import { digitBends } from "./digitBends";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { metBy } from "./metBy";
+import { partModel } from "./partModel";
 import { propAct } from "./propAct";
 
 /**
@@ -61,9 +62,9 @@ function dart(name: string, side: AutoMovieBodySide, { windup, shows }: { readon
   const out: number = outOf(side);
   return companyCase(`darts-throw-${name}`, {
     seconds: 2.6, things: () => [
-      inHand.loose(AutoMovieArchetypeDart.create({ location: here(), id: "dart" })),
+      inHand.loose(partModel("dart", AutoMovieArchetypeDart.part())),
       // The back of the board is at its origin, and its face looks at the thrower.
-      placeModel({ declaration: AutoMovieArchetypeTarget.create({ location: here(), id: "board", kind: "dartboard", middle: BULL.y }), at: { x: BULL.x, y: 0, z: BULL.z + depth! + layer! }, facing: 180, fixed: true }),
+      placeModel({ declaration: partModel("board", AutoMovieArchetypeTarget.part({ kind: "dartboard", middle: BULL.y })), at: { x: BULL.x, y: 0, z: BULL.z + depth! + layer! }, facing: 180, fixed: true }),
     ],
     does: () => [
       // The thumb lies on one side of the dart, which looks ahead out of the hand.

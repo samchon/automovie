@@ -1,12 +1,20 @@
 import { test } from "vitest";
 
-import { assertDetailSelection } from "../../../internal/test/archetypes/assertDetailSelection";
+import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDetail";
+import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPartDualDetail";
 import { AutoMovieArchetypeSpider as Spider } from "./AutoMovieArchetypeSpider";
 
 test("Spider selects a detailed abdomen without changing physical parts", () => {
-  assertDetailSelection(
-    (options) => Spider.create({ ...Spider.REFERENCE, length: 0.06, ...options }, 1),
-    "abdomen",
-    [{ abdomenJoint1: [20, 0, 0] }, { abdomenJoint1: [-20, 0, 0] }],
-  );
+  const spider = Spider.part({ length: 0.06, massKg: Spider.REFERENCE.mass });
+  assertPartDualDetail({ spider });
+  assertPartDetail(spider, {
+    ports: ["base"],
+    state: { abdomenJoint1: 20 },
+    label: "Spider(+20)",
+  });
+  assertPartDetail(spider, {
+    ports: ["base"],
+    state: { abdomenJoint1: -20 },
+    label: "Spider(-20)",
+  });
 });

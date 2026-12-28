@@ -7,22 +7,24 @@ import type {
   AutoMovieRecoveryHumanPhotoField,
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
+  IAutoMovieAdmissionError,
   IAutoMovieConstructionRealization,
   IAutoMovieHumanAppearance,
   IAutoMovieHumanBodyMeasures,
-  IAutoMovieHumanError,
   IAutoMovieHumanHeadIdentity,
   IAutoMovieHumanParameters,
   IAutoMovieHumanSurveyPrior,
-  IAutoMovieRecoveryCameraCalibration,
-  IAutoMovieRecoveryError,
-  IAutoMovieRecoveryHumanPhotoInput,
   IAutoMovieRecoveryHumanPhotoMeasurement,
-  IAutoMovieRecoveryMapPose,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryCameraCalibration,
+  IAutoMovieRecoveryError,
+  IAutoMovieRecoveryHumanPhotoInput,
+  IAutoMovieRecoveryMapPose,
+} from "../internal/contracts";
 
 import type { ILandmarkWeightNormalizationInput } from "../internal/human-photo/ILandmarkWeightNormalizationInput";
 import type { ILandmarkWeightNormalizationResult } from "../internal/human-photo/ILandmarkWeightNormalizationResult";
@@ -326,16 +328,28 @@ export namespace AutoMovieRecoveryHumanPhoto {
     AutoMovieHumanParameters: {
       admit(
         input: IAutoMovieHumanParameters,
-      ): IAutoMovieResult<IAdmission, IAutoMovieHumanError, IAdmission | null>;
+      ): IAutoMovieResult<
+        IAdmission,
+        IAutoMovieAdmissionError<"human">,
+        IAdmission | null
+      >;
       decode(
         text: string,
         format?: "auto",
-      ): IAutoMovieResult<IAdmission, IAutoMovieHumanError, IAdmission | null>;
+      ): IAutoMovieResult<
+        IAdmission,
+        IAutoMovieAdmissionError<"human">,
+        IAdmission | null
+      >;
       /** Preserve author identity when resolving the full neutral record. */
       resolve(
         parameters: IAutoMovieHumanParameters,
         prior: IAutoMovieHumanSurveyPrior,
-      ): IAutoMovieResult<IPreview<Estimate>, IAutoMovieHumanError, IPreview<Estimate> | null>;
+      ): IAutoMovieResult<
+        IPreview<Estimate>,
+        IAutoMovieAdmissionError<"human">,
+        IPreview<Estimate> | null
+      >;
     };
     AutoMovieHumanBodyAnatomy: {
       resolve(input: IAutoMovieHumanParameters): IAutoMovieHumanBodyMeasures;
@@ -362,7 +376,11 @@ export namespace AutoMovieRecoveryHumanPhoto {
   export function resolve<Estimate>(
     input: IResolution | string,
     human: IHuman<Estimate>,
-  ): IAutoMovieResult<IPreview<Estimate>, IAutoMovieHumanError, IPreview<Estimate> | null> {
+  ): IAutoMovieResult<
+    IPreview<Estimate>,
+    IAutoMovieAdmissionError<"human">,
+    IPreview<Estimate> | null
+  > {
     return resolvePhotoParameters(input, human);
   }
 }

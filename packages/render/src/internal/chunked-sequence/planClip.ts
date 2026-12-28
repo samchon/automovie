@@ -11,7 +11,7 @@ import type { IAutoMovieRenderFrameSequence } from "../../capture/IAutoMovieRend
 import { describeFrames } from "../capture-guides/describeFrames";
 import { framePath } from "../capture-guides/framePath";
 import { framePattern } from "../capture-guides/framePattern";
-import { statelessFilm } from "../compiler-services/statelessFilm";
+import { statelessFilmClock } from "../compiler-services/statelessFilmClock";
 import { writeVideoArguments } from "../encoded-media/writeVideoArguments";
 import { refuseVideoEncoding } from "../video-rendering/refuseVideoEncoding";
 
@@ -27,7 +27,7 @@ export function planClip(
 ): IAutoMovieResult<IAutoMovieSequenceRenderPlan, IAutoMovieVideoEncodingError, null> {
   const { spec, durationSeconds, frameDir, outputPath } = props;
   const fps: number = spec.frameFormat.fps;
-  const clock: IAutoMovieFilmFrameClock = statelessFilm().clock;
+  const clock: IAutoMovieFilmFrameClock = statelessFilmClock();
   const rate = clock.rate(fps).value;
   const count: number | null = !rate || durationSeconds <= 0
     ? 0

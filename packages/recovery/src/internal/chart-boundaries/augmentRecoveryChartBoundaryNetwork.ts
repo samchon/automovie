@@ -1,13 +1,15 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryBoundaryCut,
   IAutoMovieRecoveryChartBoundaryNetwork,
   IAutoMovieRecoveryChartBoundaryNetworkRegistry,
   IAutoMovieRecoveryError,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import { readRecoveryMeshEdge } from "../mesh-topology/readRecoveryMeshEdge";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
@@ -47,8 +49,8 @@ export function augmentRecoveryChartBoundaryNetwork(
     n: Readonly<AutoMovieVector3Tuple>,
     before: Readonly<AutoMovieVector3Tuple>,
   ): boolean {
-    const a: number = recoveryNorm(n),
-      b: number = recoveryNorm(before);
+    const a: number = AutoMovieGeometryMath.norm(n),
+      b: number = AutoMovieGeometryMath.norm(before);
     // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
     return (
       a > 0 &&
@@ -99,7 +101,7 @@ export function augmentRecoveryChartBoundaryNetwork(
         source.verticesMm[t[2]]!,
       );
       originalNormals.push(n);
-      const area: number = recoveryNorm(n) / 2;
+      const area: number = AutoMovieGeometryMath.norm(n) / 2;
       if (area <= 0 || area === Infinity)
         return refuse(
           `${path}.triangles[${face}]`, { triangle: t, areaMm2: area },
@@ -129,7 +131,7 @@ export function augmentRecoveryChartBoundaryNetwork(
           );
         maximumPointChange = Math.max(
           maximumPointChange,
-          recoveryNorm(
+          AutoMovieGeometryMath.norm(
             point.map((v: number, k: number): number => v - cut.point[k]!),
           ),
         );
@@ -233,7 +235,7 @@ export function augmentRecoveryChartBoundaryNetwork(
             );
             maximumPointChange = Math.max(
               maximumPointChange,
-              recoveryNorm(
+              AutoMovieGeometryMath.norm(
                 prior.map(
                   (v: number, k: number): number => v - cut.point[k]!,
                 ),
@@ -296,7 +298,7 @@ export function augmentRecoveryChartBoundaryNetwork(
           "Private triangle boundary is missing from the four sides or nonmanifold",
         );
     for (const [triangle, direction] of originalNormals.entries()) {
-      const area: number = recoveryNorm(direction) / 2;
+      const area: number = AutoMovieGeometryMath.norm(direction) / 2;
       if (area <= 0 || area === Infinity)
         return refuse(`${path}.triangles`, { triangle, areaMm2: area }, "Augmented private triangle area is unrepresentable");
       finalArea += area;

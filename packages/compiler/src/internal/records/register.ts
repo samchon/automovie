@@ -74,6 +74,7 @@ function enter<Key, Value, Kind extends string, Fallback>(
     definition,
     opaque: definition.opaque ?? false,
     frozen: definition.frozen ?? false,
+    settled: definition.settled ?? false,
     shareable: definition.shareable ?? false,
     ...(definition.key && { key: definition.key as IQuery["key"] }),
     ...(definition.identity && { identity: definition.identity as IQuery["identity"] }),

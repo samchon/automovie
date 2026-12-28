@@ -1,9 +1,10 @@
 import type { IAutoMovieFluidWavesGerstner } from "../../fluid/IAutoMovieFluidWavesGerstner";
 import type { IAutoMovieFluidWavesSea } from "../../fluid/IAutoMovieFluidWavesSea";
-import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieStagingNumber } from "../number/IAutoMovieStagingNumber";
 import type { IAutoMovieBodySet } from "../term/IAutoMovieBodySet";
 import type { IAutoMovieFrameReference } from "../term/IAutoMovieFrameReference";
 import type { IAutoMovieStagingScalar } from "../term/IAutoMovieStagingScalar";
+import type { IAutoMovieStagingVector3 } from "../term/IAutoMovieStagingVector3";
 
 /**
  * A fluid that surrounds bodies: it bears them by the volume below its surface
@@ -37,17 +38,17 @@ export interface IAutoMovieStagingInfluenceFluid {
    *
    * @exclusiveMinimum 0
    */
-  readonly density: number;
+  readonly density: IAutoMovieStagingNumber;
 
   /**
    * Viscosity, pascal seconds.
    *
    * @minimum 0
    */
-  readonly viscosity: number;
+  readonly viscosity: IAutoMovieStagingNumber;
 
   /** Its flow in the axes of `surface`, metres per second. */
-  readonly flow: IAutoMovieVector3;
+  readonly flow: IAutoMovieStagingVector3;
 
   /** How the flow grows with the height above `surface`. Absent, it is even. */
   readonly shear?: IAutoMovieStagingInfluenceFluid.IShear;
@@ -66,14 +67,14 @@ export namespace IAutoMovieStagingInfluenceFluid {
      *
      * @exclusiveMinimum 0
      */
-    readonly reference: number;
+    readonly reference: IAutoMovieStagingNumber;
 
     /**
      * The exponent.
      *
      * @minimum 0
      */
-    readonly exponent: number;
+    readonly exponent: IAutoMovieStagingNumber;
   }
 
   /** Changes that follow from a seed alone and are a function of time and place. */
@@ -83,14 +84,14 @@ export namespace IAutoMovieStagingInfluenceFluid {
      *
      * @minimum 0
      */
-    readonly intensity: number;
+    readonly intensity: IAutoMovieStagingNumber;
 
     /**
      * Metres over which the flow changes.
      *
      * @exclusiveMinimum 0
      */
-    readonly length: number;
+    readonly length: IAutoMovieStagingNumber;
 
     /** The seed. */
     readonly seed: string;

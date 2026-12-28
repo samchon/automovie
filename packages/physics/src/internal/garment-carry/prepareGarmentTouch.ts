@@ -36,11 +36,14 @@ export function prepareGarmentTouch(
   if (offsets) for (const offset of offsets) extra = Math.max(extra, offset);
   let boxes: IAutoMovieMeshQueryHierarchy<boxGarmentSheet.IEntry> | undefined;
   let positions: ArrayLike<number> = neutral;
+  let snapshot: Float64Array | undefined;
   const normals: Float64Array = new Float64Array(neutral.length);
   const shares: Float64Array = new Float64Array(3);
   const marks: Uint32Array = new Uint32Array(indices.length / 3);
   let stamp: number = 0;
   pose(neutral);
+  // `root` was built from `neutral`, so reuse it directly until the pose changes.
+  boxes = root;
   const climb: IGarmentRise = prepareGarmentRise(sheet, offsets);
   return {
     pose,
@@ -65,34 +68,49 @@ export function prepareGarmentTouch(
   }
 
   function pose(next: ArrayLike<number>): void {
+    if (snapshot !== undefined && snapshot.length === next.length) {
+      let same: boolean = true;
+      for (let k: number = 0; k < next.length; ++k) {
+        if (!Object.is(snapshot[k], next[k])) {
+          same = false;
+          break;
+        }
+      }
+      if (same) {
+        positions = next;
+        return;
+      }
+    }
+    if (snapshot === undefined || snapshot.length !== next.length)
+      snapshot = Float64Array.from(next);
+    else snapshot.set(next);
     [positions, boxes] = [next, undefined];
     normals.fill(0);
     for (let i: number = 0; i < indices.length; i += 3) {
-      const [a, b, c] = [
-        3 * indices[i]!,
-        3 * indices[i + 1]!,
-        3 * indices[i + 2]!,
-      ];
-      const [ux, uy, uz] = [
-        next[b]! - next[a]!,
-        next[b + 1]! - next[a + 1]!,
-        next[b + 2]! - next[a + 2]!,
-      ];
-      const [vx, vy, vz] = [
-        next[c]! - next[a]!,
-        next[c + 1]! - next[a + 1]!,
-        next[c + 2]! - next[a + 2]!,
-      ];
-      const [x, y, z] = [
-        uy * vz - uz * vy,
-        uz * vx - ux * vz,
-        ux * vy - uy * vx,
-      ];
-      for (const at of [a, b, c]) {
-        normals[at]! += x;
-        normals[at + 1]! += y;
-        normals[at + 2]! += z;
-      }
+      const a: number = 3 * indices[i]!;
+      const b: number = 3 * indices[i + 1]!;
+      const c: number = 3 * indices[i + 2]!;
+      const ax: number = next[a]!;
+      const ay: number = next[a + 1]!;
+      const az: number = next[a + 2]!;
+      const ux: number = next[b]! - ax;
+      const uy: number = next[b + 1]! - ay;
+      const uz: number = next[b + 2]! - az;
+      const vx: number = next[c]! - ax;
+      const vy: number = next[c + 1]! - ay;
+      const vz: number = next[c + 2]! - az;
+      const x: number = uy * vz - uz * vy;
+      const y: number = uz * vx - ux * vz;
+      const z: number = ux * vy - uy * vx;
+      normals[a]! += x;
+      normals[a + 1]! += y;
+      normals[a + 2]! += z;
+      normals[b]! += x;
+      normals[b + 1]! += y;
+      normals[b + 2]! += z;
+      normals[c]! += x;
+      normals[c + 1]! += y;
+      normals[c + 2]! += z;
     }
   }
 
@@ -120,7 +138,11 @@ export function prepareGarmentTouch(
       measureGarmentFace(indices, positions, from, x, y, z, shares),
     ];
     let [a, b, c] = [shares[0]!, shares[1]!, shares[2]!];
-    marks[from] = ++stamp;
+    if (++stamp > 0xffffffff) {
+      marks.fill(0);
+      stamp = 1;
+    }
+    marks[from] = stamp;
     for (let last: number = -1; last !== face;) {
       last = face;
       for (let corner: number = 0; corner < 3; ++corner) {

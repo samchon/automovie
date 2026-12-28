@@ -7,6 +7,7 @@ import type { IAutoMovieRenderObservePlacedSceneCheck } from "../../scene/inspec
 import type { IAutoMovieRenderSelectPlacedChecksContinuity } from "../../scene/inspection/IAutoMovieRenderSelectPlacedChecksContinuity";
 import type { IAutoMovieRenderSelectPlacedChecksProps } from "../../scene/inspection/IAutoMovieRenderSelectPlacedChecksProps";
 import type { IAutoMovieRenderSelectPlacedChecksTrack } from "../../scene/inspection/IAutoMovieRenderSelectPlacedChecksTrack";
+import { statelessFilm } from "../compiler-services/statelessFilm";
 import { withFrameGrid } from "../encoded-timing/withFrameGrid";
 import type { IEnvelope } from "./IEnvelope";
 import type { IObservation } from "./IObservation";
@@ -26,7 +27,7 @@ export function trackChecks(
   if (continuity.tracks.length === 0) return [];
   const after: number = props.time.filmTime;
   const frame: number | undefined = props.time.outputFrame;
-  return withFrameGrid(continuity.production.rate, (grid, film) => {
+  return withFrameGrid(continuity.production.rate, (grid) => {
     const before: number = frame === undefined || frame === 0
       ? after - grid.seconds(1)
       : grid.seconds(frame - 1);
@@ -39,6 +40,7 @@ export function trackChecks(
         : { discontinuities: continuity.discontinuities }),
     };
     // Current placement and continuity are independent observations across gaps.
+    const film = statelessFilm();
     const live = film.boundary({ ...selection, before: after }).value;
     const edge = before < 0 ? null : film.boundary(selection).value;
     return continuity.tracks.flatMap((track) =>

@@ -4,9 +4,12 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSqueeze,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareBenchPart } from "../../internal/gym-parts/declareBenchPart";
 import { BENCH_BANDS } from "../../internal/load-models/BENCH_BANDS";
 import { BENCH_UNITS } from "../../internal/load-models/BENCH_UNITS";
 import { LOAD_COLORS } from "../../internal/load-models/LOAD_COLORS";
@@ -235,4 +238,82 @@ export namespace AutoMovieArchetypeBench {
     inset: 0.15,
     seat: 0.3,
   } as const;
+
+  /** What both benches state as a part, metres, degrees and kilograms. */
+  export interface ICommonPartParams {
+    /** Matter of the pads' cover; `leather` when absent. */
+    readonly padMaterial?: string;
+
+    /** Matter of the legs or of the base; `steel` when absent. */
+    readonly frameMaterial?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /** A flat bench. An absent size is that of {@link REFERENCE} or the middle of its band. */
+  export interface IFlatPartParams
+    extends
+      ICommonPartParams,
+      Readonly<
+        Partial<
+          Record<
+            "length" | "width" | "height" | "pad" | "leg" | "inset" | "seat",
+            PartMeasure
+          >
+        >
+      > {
+    /** The whole bench. */
+    readonly massKg?: PartMeasure;
+  }
+
+  /** An adjustable bench, each size as {@link IAdjustableParams} describes it. */
+  export interface IAdjustablePartParams
+    extends
+      ICommonPartParams,
+      Readonly<
+        Record<
+          | "back" | "seat" | "gap" | "width" | "height" | "pad"
+          | "incline" | "decline" | "tilt" | "backInset" | "seatInset"
+          | "axle" | "tube" | "front" | "rear" | "frontFoot" | "rearFoot",
+          PartMeasure
+        >
+      > {
+    /** The whole bench. */
+    readonly massKg: PartMeasure;
+
+    /** Both pads together, each by its length. */
+    readonly padKg: PartMeasure;
+
+    /** A padded roller for the shins; none when absent. */
+    readonly roller?: ILegRoller;
+  }
+
+  /** The padded roller ahead of a seat. */
+  export interface ILegRoller {
+    readonly length: PartMeasure;
+    readonly diameter: PartMeasure;
+
+    /** From the floor to its axis. */
+    readonly height: PartMeasure;
+
+    /** From the seat's front edge to its axis. */
+    readonly reach: PartMeasure;
+  }
+
+  /** The parameters of either bench; one with a `back` is adjustable. */
+  export type PartParams = IFlatPartParams | IAdjustablePartParams;
+
+  /**
+   * Declare a weight bench as one part that stands on the floor at `base`, its length along `Z`.
+   *
+   * The sites and the two hinges are those of the bench that {@link create} makes; `seat`
+   * begins at the middle of its front edge, and `edge` looks out toward `+X`. The supports that
+   * telescope under the pads are not declared, and the pads do not give.
+   *
+   * @param params The sizes; a flat bench of {@link REFERENCE} when absent.
+   */
+  export function part(params?: PartParams): IAutoMoviePartAssembly {
+    return declareBenchPart(params);
+  }
 }

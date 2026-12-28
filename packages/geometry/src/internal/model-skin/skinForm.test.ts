@@ -16,6 +16,7 @@ import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose, identity } from "../rigid-transforms/transform";
 import { assembleTestModel } from "../test/model/assembleTestModel";
 import { addScaled } from "../vectors/vector3";
+import { skinForm } from "./skinForm";
 
 function bar(id: string, from: Partial<IAutoMovieVector3>, to: Partial<IAutoMovieVector3>): IAutoMovieModelElement {
   return { id, shape: { type: "strut", radius: 0.1,
@@ -144,6 +145,21 @@ test("a coat moves with its parts where the model stands on the floor about its 
     assert.ok(nclose(moved.positions[i + 1]!, still.positions[i + 1]! - low, 1e-12));
     assert.ok(nclose(moved.positions[i + 2]!, still.positions[i + 2]! + 1, 1e-12));
   }
+  sameFrame(moved.skin.binds[0]!, record.model.parts.find(({ id }) => id === "limb")!.transform!);
+});
+
+test("a coat goes below the floor where the model stands on a part inside it", (): void => {
+  const tubes: IAutoMovieModelShapeSkin["tubes"] = [{
+    type: "chain", sides: 8, bars: [{ part: "limb", across: 0.5, along: 0.25 }],
+  }];
+  const parts = [bar("limb", { y: 1 }, { y: 1, z: 2 })];
+  const still = drawing(build(tubes, parts).model.parts);
+  const record = build(tubes, parts, [], { stands: ["limb"] });
+  const moved = drawing(record.model.parts);
+  // The bar of 0.1 m radius lies at a height of 1, so all goes down by 0.9.
+  for (let i: number = 1; i < still.positions.length; i += 3)
+    assert.ok(nclose(moved.positions[i]!, still.positions[i]! - 0.9, 1e-3));
+  assert.ok(moved.positions.some((y, i) => i % 3 === 1 && y < -0.1));
   sameFrame(moved.skin.binds[0]!, record.model.parts.find(({ id }) => id === "limb")!.transform!);
 });
 
@@ -378,4 +394,101 @@ test("accepts multi-cell rigid parts sharing one frame as skin joints and binds 
   assert.deepEqual(rest.skin.joints, [JSON.stringify(["cuff", 0]), JSON.stringify(["palm", 0])]);
   sameFrame(rest.skin.binds[0]!, record.scene.parts.find((p) => p.id === rest.skin.joints[0])!.transform!);
   sameFrame(rest.skin.binds[1]!, record.scene.parts.find((p) => p.id === rest.skin.joints[1])!.transform!);
+});
+
+test("skinForm cover binds shared bone slots once instead of per hull vertex", (): void => {
+  const boneCount: number = 8;
+  const boneIds: string[] = Array.from({ length: boneCount }, (_, i) => `b${i}`);
+  const boxParts: IModelInput["parts"] = Array.from({ length: 6 }, (_, i) => ({
+    id: `p${i}`,
+    shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 },
+  }));
+  const boneParts: IModelInput["parts"] = boneIds.map((id, i) =>
+    bar(id, { x: (i - 3.5) * 0.12, y: 0, z: 0 }, { x: (i - 3.5) * 0.12, y: 0.4, z: 0 }),
+  );
+  const record: IModelRecord = assembleTestModel({
+    id: "cover-test",
+    family: "case",
+    name: "cover-test",
+    stands: false,
+    dimensions: {},
+    provenance: { models: {}, bands: {}, figures: {}, units: {} },
+    parts: [...boxParts, ...boneParts],
+    connections: boxParts.map(({ id }, i) => ({
+      parent: {
+        part: null,
+        offset: {
+          x: Math.cos((i * Math.PI) / 3) * 0.4,
+          y: (i % 2) * 0.3,
+          z: Math.sin((i * Math.PI) / 3) * 0.4,
+        },
+        turn: { y: i * 17, x: i * 11 },
+      },
+      child: { part: id },
+    })),
+    sites: [],
+    joints: [],
+    materials: [],
+    images: [],
+    fragments: [],
+    lines: [],
+    physics: null,
+  });
+  const placements = new Map(
+    record.scene.parts.map((p) => [
+      p.id,
+      {
+        element: {
+          id: p.id,
+          shape: p.id.startsWith("b")
+            ? { type: "strut" as const, radius: 0.1, from: { part: null }, to: { part: null, offset: { y: 0.4 } } }
+            : { type: "box" as const, width: 0.2, height: 0.2, depth: 0.2 },
+        },
+        forms: [{
+          geometry: p.geometry,
+          frame: identity(),
+          solid: {
+            kind: "box" as const,
+            id: p.id,
+            material: "wood",
+            halfExtents: { x: 0.1, y: 0.1, z: 0.1 },
+            transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          },
+          volume: 0.008,
+          centroid: { x: 0, y: 0, z: 0 },
+          unit: { x: 0.0066, y: 0.0066, z: 0.0066 },
+          inertiaRotation: { x: 0, y: 0, z: 0, w: 1 },
+        }],
+        frame: p.transform!,
+      },
+    ]),
+  );
+  let boneReads: number = 0;
+  const trackedBones: string[] = [];
+  for (let i: number = 0; i < boneCount; ++i) {
+    const id: string = boneIds[i]!;
+    Object.defineProperty(trackedBones, i, {
+      enumerable: true,
+      get(): string {
+        ++boneReads;
+        return id;
+      },
+    });
+  }
+  const built = skinForm(
+    {
+      type: "skin",
+      tubes: [{ type: "cover", parts: boxParts.map(({ id }) => id), bones: trackedBones }],
+    },
+    (id) => placements.get(id)!,
+  );
+  assert.equal(built.geometry.type, "mesh");
+  const mesh = built.geometry.mesh;
+  assert.ok(mesh.skin);
+  const vertexCount: number = mesh.positions.length / 3;
+  assert.ok(vertexCount >= 20, `expected >= 20 hull vertices, got ${vertexCount}`);
+  assert.equal(mesh.skin.joints.length, boneCount);
+  // Old skinCover mapped bones for every hull vertex ((V + 2) * B >= 176 reads);
+  // resolving shared bone slots once reads bones <= 3 * B = 24 times.
+  assert.ok(boneReads <= 3 * boneCount, `expected <= ${3 * boneCount} bone reads, got ${boneReads}`);
 });

@@ -19,6 +19,7 @@ import type { IMassTrack } from "./IMassTrack";
 import type { IMassWant } from "./IMassWant";
 import type { IMassWorld } from "./IMassWorld";
 import type { IMovingContact } from "./IMovingContact";
+import { breakFall } from "./breakFall";
 import { clampMassPlace } from "./clampMassPlace";
 import { easeMassKeys } from "./easeMassKeys";
 import { foldedHeight } from "./foldedHeight";
@@ -513,12 +514,17 @@ export function layMassTrack(
     1]! -
     seconds[key]!,
   ): number {
+    return (time * time * greatestFall(key)) / 6;
+  }
+
+  /** The downward acceleration behind a key by what the mass leaves of its weight and what pulls it. */
+  function greatestFall(key: number): number {
     const { holders, source: { contacts, mass } } = stretches[inside[key]!]!;
     const pull: number = contacts.reduce(
       (sum, { at }) => sum + (at.normal === null ? Infinity : (at.pull ?? 0)),
       holders.length > 0 ? Infinity : 0,
     );
-    return (time * time * (fall * (1 - BORNE) + pull / mass)) / 6;
+    return fall * (1 - BORNE) + pull / mass;
   }
 
   /** The way on which the mass balances in the time behind a key. */
@@ -1115,7 +1121,7 @@ export function layMassTrack(
         setsIn(last) ? followLeads(last, "right", { place: comes[last]!, rate }).rate : rate;
       leaves[last] = leaveWith(last, arrives[last]!);
     }
-    const keys = easeMassKeys(
+    const eased = easeMassKeys(
       own,
       leaves[first] ? V.subtract(leaves[first]!, ahead) : null,
       arrives[last] ? V.subtract(arrives[last]!, ends) : null,
@@ -1155,6 +1161,17 @@ export function layMassTrack(
       },
       level !== null && !base,
     );
+    // No cubic lets the mass fall away from its contacts where the way fits without that. It is braked no harder than a landing.
+    const hardest: number = (2 * fall * (1 - BORNE)) / HARD;
+    const keys = !level || base || !(fall > 0) ? eased : eased.flatMap((key, index) => {
+      const before = eased[index - 1];
+      if (!before) return [key];
+      const most: number = greatestFall(keyAt((before.second + key.second) / 2));
+      const broken = most < Infinity ? breakFall(before, key, most, hardest) : null;
+      return broken && broken.second - before.second > near && key.second - broken.second > near
+        ? [broken, key]
+        : [key];
+    });
     return keys.slice(1).map((key, index): IPiece => {
       const before = keys[index]!;
       const length: number = key.second - before.second;

@@ -2,15 +2,15 @@ import type {
   IAutoMovieInspectionTrailChannel,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { JSX } from "react";
+import { useMemo, type JSX } from "react";
 
 import type { IAutoMovieViewerInspectorPanel } from "../../../inspector/IAutoMovieViewerInspectorPanel";
 import type { IAutoMovieViewerInspectorReports } from "../../../inspector/IAutoMovieViewerInspectorReports";
 import { INSPECTOR_REPORTS } from "../../inspection/INSPECTOR_REPORTS";
 import { describeInspectorTime } from "../../inspection/describeInspectorTime";
 import { describeTrailChannel } from "../../inspection/describeTrailChannel";
-import { formatInspectorSecond } from "../../inspection/formatInspectorSecond";
-import { formatQuantity } from "../../inspection/formatQuantity";
+import { prepareInspectorSecond } from "../../inspection/prepareInspectorSecond";
+import { prepareQuantityFormat } from "../../inspection/prepareQuantityFormat";
 import { useInspectorReport } from "../useInspectorReport";
 
 /**
@@ -23,6 +23,18 @@ export function InspectorMotionTrailPanel(
   const { reports, fps }: typeof props.context = props.context;
   const drawn: IAutoMovieViewerInspectorReports.ITrails | null =
     useInspectorReport(reports, INSPECTOR_REPORTS.trails);
+  const formatSecond: (seconds: number) => string = useMemo(
+    (): ((seconds: number) => string) => prepareInspectorSecond(fps),
+    [fps],
+  );
+  const formatMeters: (value: number) => string = useMemo(
+    (): ((value: number) => string) => prepareQuantityFormat({ unit: "m" }),
+    [],
+  );
+  const formatUnitless: (value: number) => string = useMemo(
+    (): ((value: number) => string) => prepareQuantityFormat({ unit: "" }),
+    [],
+  );
   const rows: JSX.Element[] = [];
   for (const trail of drawn?.trails ?? []) {
     const at: number = trail.times.indexOf(drawn!.seconds);
@@ -38,20 +50,20 @@ export function InspectorMotionTrailPanel(
       <li key={trail.path}>
         <strong>{trail.path || "Scene root"}</strong>
         <div>
-          Film {describeInspectorTime(time, fps)}
+          Film {describeInspectorTime(time, fps, formatSecond)}
           {time.shot === undefined
             ? ""
-            : ` · ${time.shot.path} at ${formatInspectorSecond(time.shot.time, fps)} s`}
+            : ` · ${time.shot.path} at ${formatSecond(time.shot.time)} s`}
           {entry === null ? "" : `, entry ${entry}`}
         </div>
         <div>
-          World origin {vector(origin, "m")} ·{" "}
+          World origin {formatVector(origin, formatMeters)} ·{" "}
           {trail.stationary ? "sampled stationary" : "moved across samples"}
         </div>
         <div>
           Delivery projection {projection.status}
           {"ndc" in projection
-            ? ` · NDC ${vector(projection.ndc, "")}`
+            ? ` · NDC ${formatVector(projection.ndc, formatUnitless)}`
             : ""}
         </div>
         {trail.channels.map(
@@ -71,8 +83,11 @@ export function InspectorMotionTrailPanel(
   );
 }
 
-function vector({ x, y, z }: IAutoMovieVector3, unit: string): string {
-  return `(${[x, y, z].map((part: number): string => formatQuantity(part, { unit })).join(", ")})`;
+function formatVector(
+  { x, y, z }: IAutoMovieVector3,
+  format: (value: number) => string,
+): string {
+  return `(${format(x)}, ${format(y)}, ${format(z)})`;
 }
 
 interface IInspectorMotionTrailPanelProps {

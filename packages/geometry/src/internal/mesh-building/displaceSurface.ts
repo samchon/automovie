@@ -71,6 +71,8 @@ export function displaceSurface(
   const positions: number[] = surface.positions.slice();
   // Vertices whose normals add up to nothing, so no direction is outward.
   const still: number[] = [];
+  const movedFlag: Uint8Array = new Uint8Array(vertices);
+  let anyMoved: boolean = false;
   for (let v: number = 0; v < vertices; ++v) {
     const h: number = heights[v] ?? 0;
     if (h === 0) continue;
@@ -82,12 +84,35 @@ export function displaceSurface(
       still.push(v);
       continue;
     }
+    movedFlag[v] = 1;
+    anyMoved = true;
     const scale: number = h / long;
-    for (let a: number = 0; a < 3; ++a) {
-      const step: number = direction[3 * v + a]! * scale;
-      limitPositions[3 * v + a]! += step;
-      positions[3 * v + a]! += step;
-    }
+    limitPositions[3 * v]! += x * scale;
+    limitPositions[3 * v + 1]! += y * scale;
+    limitPositions[3 * v + 2]! += z * scale;
+    positions[3 * v]! += x * scale;
+    positions[3 * v + 1]! += y * scale;
+    positions[3 * v + 2]! += z * scale;
+  }
+  if (still.length !== 0)
+    errors.push(
+      missGeometry(
+        "surface",
+        `the normals at ${still.length} vertices, the first of them ${still[0]}, cancel out; these vertices stay in place`,
+        { path: "$input.surface.normals", value: still },
+      ),
+    );
+  const normals: number[] = surface.normals.slice();
+  if (!anyMoved) {
+    const value: IAutoMovieSubdivisionSurface = {
+      ...surface,
+      positions,
+      limitPositions,
+      normals,
+    };
+    return errors.length === 0
+      ? { success: true, value }
+      : { success: false, value, errors };
   }
   // area vectors of the quads around each normal, before and after
   const before: Float64Array = new Float64Array(3 * normalCount);
@@ -113,29 +138,49 @@ export function displaceSurface(
     out[2] = ax * by - ay * bx;
   }
   for (let f: number = 0; f < surface.faces.length; f += 4) {
-    const p0: number = 3 * surface.faces[f]!;
-    const p1: number = 3 * surface.faces[f + 1]!;
-    const p2: number = 3 * surface.faces[f + 2]!;
-    const p3: number = 3 * surface.faces[f + 3]!;
+    const v0: number = surface.faces[f]!;
+    const v1: number = surface.faces[f + 1]!;
+    const v2: number = surface.faces[f + 2]!;
+    const v3: number = surface.faces[f + 3]!;
+    const p0: number = 3 * v0;
+    const p1: number = 3 * v1;
+    const p2: number = 3 * v2;
+    const p3: number = 3 * v3;
+    const quadMoved: boolean =
+      movedFlag[v0] === 1 ||
+      movedFlag[v1] === 1 ||
+      movedFlag[v2] === 1 ||
+      movedFlag[v3] === 1;
     area(surface.limitPositions, p0, p1, p2, p3, initial);
+    const ix: number = initial[0]!;
+    const iy: number = initial[1]!;
+    const iz: number = initial[2]!;
+    if (!quadMoved) {
+      for (let k: number = 0; k < 4; ++k) {
+        const n: number = 3 * surface.normalFaces[f + k]!;
+        before[n]! += ix;
+        before[n + 1]! += iy;
+        before[n + 2]! += iz;
+        after[n]! += ix;
+        after[n + 1]! += iy;
+        after[n + 2]! += iz;
+      }
+      continue;
+    }
     area(limitPositions, p0, p1, p2, p3, displaced);
+    const dx0: number = displaced[0]!;
+    const dy0: number = displaced[1]!;
+    const dz0: number = displaced[2]!;
     for (let k: number = 0; k < 4; ++k) {
       const n: number = 3 * surface.normalFaces[f + k]!;
-      for (let axis: number = 0; axis < 3; ++axis)
-        before[n + axis]! += initial[axis]!;
-      for (let axis: number = 0; axis < 3; ++axis)
-        after[n + axis]! += displaced[axis]!;
+      before[n]! += ix;
+      before[n + 1]! += iy;
+      before[n + 2]! += iz;
+      after[n]! += dx0;
+      after[n + 1]! += dy0;
+      after[n + 2]! += dz0;
     }
   }
-  if (still.length !== 0)
-    errors.push(
-      missGeometry(
-        "surface",
-        `the normals at ${still.length} vertices, the first of them ${still[0]}, cancel out; these vertices stay in place`,
-        { path: "$input.surface.normals", value: still },
-      ),
-    );
-  const normals: number[] = surface.normals.slice();
   // Normals whose quads the displacement turns over or presses flat.
   const turned: number[] = [];
   for (let n: number = 0; n < normalCount; ++n) {

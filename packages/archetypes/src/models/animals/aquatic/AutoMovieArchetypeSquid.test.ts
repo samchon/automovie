@@ -1,12 +1,15 @@
 import { test } from "vitest";
 
-import { assertDetailSelection } from "../../../internal/test/archetypes/assertDetailSelection";
+import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDetail";
+import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPartDualDetail";
 import { AutoMovieArchetypeSquid as Squid } from "./AutoMovieArchetypeSquid";
 
-test("Squid selects a detailed head without changing physical parts", () => {
-  assertDetailSelection(
-    (options) => Squid.create({ ...Squid.REFERENCE, mantleDiameter: 0.07, ...options }, 1),
-    "head",
-    [{ leftFin: [-45] }, { contraction: [1], rightFin: [45] }],
-  );
+test("Squid selects a detailed mantle without changing physical parts", () => {
+  const squid = Squid.part({ mantleDiameter: 0.07, finBeat: 45 });
+  assertPartDualDetail({ squid });
+  assertPartDetail(squid, {
+    ports: ["base"],
+    state: { leftFin: -45, contraction: 1, rightFin: 45 },
+    label: "Squid",
+  });
 });

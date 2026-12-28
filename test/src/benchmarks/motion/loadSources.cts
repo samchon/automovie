@@ -30,7 +30,7 @@ interface IBuild {
   ): void;
   onLoad(
     options: { filter: RegExp },
-    load: (asked: IAsked) => { contents: string; loader: "ts" | "tsx" },
+    load: (asked: IAsked) => { contents: string; loader: "ts" | "tsx"; resolveDir?: string },
   ): void;
 }
 
@@ -253,7 +253,15 @@ async function loadSources(
         const name = path.relative(root, file).split(path.sep).join("/");
         if (name.startsWith("packages/")) contents = instrument(name, contents);
       }
-      return { contents, loader: loaderOf(file) };
+      // Historical trees can hold directories deleted on HEAD; esbuild rejects
+      // bare external imports when onLoad leaves resolveDir on a missing path.
+      let resolveDir: string = path.dirname(file);
+      while (!fs.existsSync(resolveDir)) {
+        const parent: string = path.dirname(resolveDir);
+        if (parent === resolveDir) break;
+        resolveDir = parent;
+      }
+      return { contents, loader: loaderOf(file), resolveDir };
     });
   }
 

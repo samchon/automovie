@@ -260,7 +260,7 @@ export function prepareInfluences(
       const readers: readonly IFrameReader[] | null = readFrames(law, frames);
       if (!readers) continue;
       const shortest: number = readLeast(law.length);
-      if (!(shortest > 0)) {
+      if (shortest <= 0) {
         told.push(
           createFinding(
             producer,

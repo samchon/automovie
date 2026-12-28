@@ -656,20 +656,20 @@ describe("A free body", (): void => {
     assert.deepEqual(first, second);
   });
 
-  test("refuses a start without an end to its distance with a range finding", (): void => {
-    const badStart = AutoMoviePhysicsFlight.fly({
-      body: ball(0.1, 1, 0.4),
-      gravity: vector(0, -9.81, 0),
-      tolerance,
-      interval: { start: 0, end: 1 },
-      start: closed(vector(Number.POSITIVE_INFINITY, 1), vector(1, 0, 0), zero),
-      wishes: [],
-      outside: null,
-      solids: [],
-    });
-    assert.equal(badStart.success, false);
-    assert.ok(badStart.errors.some(({ kind }) => kind === "range"));
+  test("a start attitude of length 0 is told, and the body flies from the attitude of its rest", (): void => {
+    const start = closed(vector(0, 1), vector(1, 0, 0.3), vector(20, 40, 60));
+    const { flight, kinds } = tell({ start: { ...start, attitude: { x: 0, y: 0, z: 0, w: 0 } } });
+    assert.deepEqual(kinds, ["range"]);
+    assert.deepEqual(flight, fly({ start }));
+  });
 
+  test("an interval whose length overflows is told, and the body stands at its begin", (): void => {
+    const { flight, kinds } = tell({ start: closed(vector(0, 1), zero), interval: { start: -1e308, end: 1e308 } });
+    assert.deepEqual(kinds, ["range"]);
+    assert.deepEqual(flight.pieces.interval, { start: -1e308, end: -1e308 });
+  });
+
+  test("a force too stiff for the least step is told as undecided", (): void => {
     // A violently stiff spatially varying force hits the minimum flight step floor and reports an undecided finding.
     const stiffOutside = {
       jumps: [] as readonly number[],

@@ -30,6 +30,7 @@ import { inHand } from "./inHand";
 import { jointKept } from "./jointKept";
 import { limbs } from "./limbs";
 import { outAt } from "./outAt";
+import { partModel } from "./partModel";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { stick } from "./stick";
@@ -64,7 +65,7 @@ const before = (x: number, y: number, z: number): IAutoMovieFrameReference => sh
 function snips(): IStagedCase {
   const [finger, thumb] = [onPart("scissors", "fingerRing"), onPart("scissors", "thumbRing")];
   return companyCase("utensil-snip", {
-    seconds: 2.2, things: () => [inHand.loose(AutoMovieArchetypeScissors.create({ location: here(), id: "scissors" }))],
+    seconds: 2.2, things: () => [inHand.loose(partModel("scissors", AutoMovieArchetypeScissors.part()))],
     does: () => [
       // The fingers go through the ring from the side of the palm.
       inHand.pinched("scissors", { site: "fingerRing", out: AXES.down, fingers: AXES.left, before: { y: 0.04, z: 0.07 } }),
@@ -81,7 +82,7 @@ function snips(): IStagedCase {
 function pinches(): IStagedCase {
   const [index, closed] = [onPart("chopsticks", "index"), 12];
   return companyCase("utensil-chopsticks", {
-    seconds: 2.6, things: () => [inHand.loose(AutoMovieArchetypeChopsticks.create({ location: here(), id: "chopsticks" }), [{ of: "pinch", value: 0 }])],
+    seconds: 2.6, things: () => [inHand.loose(partModel("chopsticks", AutoMovieArchetypeChopsticks.part()), [{ of: "pinch", value: 0 }])],
     does: () => [
       inHand.pinched("chopsticks", { site: "grip", fingers: AXES.left }), propAct.shapes("holds", STAGE_START, "right", { Thumb: FINGERS.pinched.Thumb, Middle: FINGERS.rounded.Middle, Ring: FINGERS.pinched.Ring, Little: FINGERS.pinched.Little }, 0.2, null),
       propAct.keeps("comes", BEGIN, propAct.comes(onPart("chopsticks"), outAt({ x: -0.14, y: -0.2, z: 0.25 }, AXES.down, { x: 0.3, y: -0.4, z: 0.85 }, CHEST_START), 0.7, within(15))),
@@ -99,8 +100,8 @@ function cuts(): IStagedCase {
   return companyCase("utensil-cutlery", {
     seconds: 2.4, tables: [workBench()],
     things: () => [
-      inHand.loose(AutoMovieArchetypeTableKnife.create({ location: here(), id: "knife", model: "eichenlaub", gripDiameter: 0.0095 }, 1)),
-      inHand.loose(AutoMovieArchetypeFork.create({ location: here(), id: "fork", blade: 0.045, bladeWidth: 0.025, gripDiameter: 0.0095 }, 1)),
+      inHand.loose(partModel("knife", AutoMovieArchetypeTableKnife.part({ model: "eichenlaub", gripDiameter: 0.0095 }))),
+      inHand.loose(partModel("fork", AutoMovieArchetypeFork.part({ blade: 0.045, bladeWidth: 0.025, gripDiameter: 0.0095 }))),
     ],
     does: () => [
       ...inHand.grips("right", "knife", "grip", 0.00475), ...inHand.grips("left", "fork", "grip", 0.00475, { turn: 180 }),
@@ -117,7 +118,7 @@ function scoops(): IStagedCase {
   const place = (y: number, z: number, tipped: number): IAutoMovieFrameReference => outAt({ x: crumb.x, y: workBench.TOP + y, z: crumb.z + z }, inclined(AXES.ahead, AXES.down, tipped), inclined(AXES.up, AXES.ahead, tipped));
   return companyCase("utensil-scoop", {
     seconds: 2.7, tables: [workBench()], boxes: [placeBox({ id: "crumb", half: { x: half, y: half, z: half }, mass: 0.005, at: workBench.place(crumb.x, crumb.z, half) })],
-    things: () => [inHand.loose(AutoMovieArchetypeSpoon.create({ location: here(), id: "spoon", length: 0.15, bowl: 0.04, gripDiameter: 0.0095, mass: 0.04 }))],
+    things: () => [inHand.loose(partModel("spoon", AutoMovieArchetypeSpoon.part({ length: 0.15, bowl: 0.04, gripDiameter: 0.0095, kg: 0.04 })))],
     does: () => [
       ...inHand.grips("right", "spoon", "grip", 0.00475), thingStays("crumb", at("scoops/arrival1")),
       propAct.leads("scoops", BEGIN, bowl, [[place(0.012, -0.03, 12), 0.8], [place(0.008, 0, 12), 0.5], [place(0.09, 0, 0), 0.4]], within(8)),
@@ -178,8 +179,8 @@ function turnsFastener(name: string, degrees: number, seconds: number, throws: 1
   return companyCase(name, {
     seconds: 0.3 + 0.7 + throws * (0.3 + seconds) + (throws - 1) * 0.8 + 0.3 + 0.3,
     things: () => [
-      inHand.lying(AutoMovieArchetypeWheelService.createFastener({ location: here(), id: "nut", mass: 0.1 }), { at: { x: -0.05, y: 1.05, z: 0.7 }, facing: 90, fixed: true, values: [{ of: "turn", value: 0 }] }),
-      inHand.loose(AutoMovieArchetypeWheelService.createWrench({ location: here(), id: "wrench", mass: 0.9 })),
+      inHand.lying(partModel("nut", AutoMovieArchetypeWheelService.partFastener({ mass: 0.1 })), { at: { x: -0.05, y: 1.05, z: 0.7 }, facing: 90, fixed: true, values: [{ of: "turn", value: 0 }] }),
+      inHand.loose(partModel("wrench", AutoMovieArchetypeWheelService.partWrench({ mass: 0.9 }))),
     ],
     does: () => [
       ...inHand.grips("right", "wrench", "grip", REFERENCE.barRadius),
@@ -203,7 +204,7 @@ function cranksJack(): IStagedCase {
   const [turned, place] = [150, { x: -0.2, y: 0.85, z: 0.45 }];
   const rises: number = (REFERENCE.jackRise * turned) / 360;
   return companyCase("utensil-crank-jack", {
-    seconds: 2.9, tables: [tableAt(place)], things: () => [inHand.lying(AutoMovieArchetypeWheelService.createJack({ location: here(), id: "jack", mass: 4.8 }), { at: place, facing: 180, fixed: true, values: [{ of: "turn", value: 0 }] })],
+    seconds: 2.9, tables: [tableAt(place)], things: () => [inHand.lying(partModel("jack", AutoMovieArchetypeWheelService.partJack({ mass: 4.8 })), { at: place, facing: 180, fixed: true, values: [{ of: "turn", value: 0 }] })],
     does: () => [
       jointKept("jack", "turn", 0, { until: at("cranks/contact") }), propAct.shapes("grips", BEGIN, "right", barGrip.closed(REFERENCE.crankGripRadius), 0.7, at("cranks/end")),
       propAct.drives({ id: "cranks", from: BEGIN, join: barGrip.join("right", { on: onPart("jack", "grip"), radius: REFERENCE.crankGripRadius, turn: 180 }), joint: ["jack", "turn"], arrives: 0.7, values: [[turned, 0.9]], lasts: 0.1 }),
@@ -220,8 +221,8 @@ function reseatsWheel(): IStagedCase {
   return companyCase("utensil-reseat-wheel", {
     seconds: 0.3 + 0.6 + 0.2 + 0.7 + 0.35 + 0.7 + 0.2 + 0.7,
     things: () => [
-      inHand.lying(AutoMovieArchetypeWheelService.createHub({ location: here(), id: "hub", mass: 5 }), { at: place, facing: 90, fixed: true }),
-      inHand.lying(AutoMovieArchetypeWheelService.createWheel({ location: here(), id: "wheel", mass: 12 }), { at: place, facing: 90 }),
+      inHand.lying(partModel("hub", AutoMovieArchetypeWheelService.partHub({ mass: 5 })), { at: place, facing: 90, fixed: true }),
+      inHand.lying(partModel("wheel", AutoMovieArchetypeWheelService.partWheel({ mass: 12 })), { at: place, facing: 90 }),
     ],
     does: () => [
       // The fingers go ahead over the tread, whose upright is the length of the site.

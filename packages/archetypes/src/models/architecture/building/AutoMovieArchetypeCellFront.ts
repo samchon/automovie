@@ -3,7 +3,13 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
+
+import {
+  type IDeclareCellFrontPartParams,
+  declareCellFrontPart,
+} from "../../../internal/architecture-parts/declareCellFrontPart";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
@@ -137,4 +143,18 @@ export namespace AutoMovieArchetypeCellFront {
   export const BANDS: Readonly<
     Partial<Record<Dimension, IAutoMovieModelValue>>
   > = CELL_FRONT_BANDS;
+
+  /** Parameters for declaring a prison cell front as a reusable part. */
+  export type IPartParams = IDeclareCellFrontPartParams;
+
+  /**
+   * Declare a barred prison cell front as a composable part with `bar1..barN`
+   * round grip sites and horizontal braces. Pass `detail: "high"` on
+   * `AutoMovieArchetypePart.use(...)` for chamfered bars and flat braces.
+   */
+  export function part(
+    params: IPartParams = {},
+  ): IAutoMoviePartAssembly {
+    return declareCellFrontPart(params);
+  }
 }

@@ -23,7 +23,7 @@ test("session accounting instruments the complete physical owner set before acce
   include("compiler/src/internal/records", {
     runRecord: 5, workOf: 1, register: 1, keepAnswer: 1, testRecord: 2, inputHolds: 3,
     measureValue: 9, ownInput: 1, charge: 2, createSharedStore: 2, createDatabase: 2,
-    lendAnswer: 1, shareLists: 9,
+    lendAnswer: 1, shareLists: 8,
   });
   include("compiler/src/internal/staging-compilation", { registerPasses: 3 });
   include("kinematics/src/internal", {
@@ -49,6 +49,13 @@ test("session accounting instruments the complete physical owner set before acce
   }
   const { sites } = markers.finish();
   assert.deepEqual(sites, expected);
+  const shareFile = "packages/compiler/src/internal/records/shareLists.ts";
+  const legacyShare = source(shareFile).replace(
+    "const left: unknown = before[i];",
+    "const left: unknown = Object.getOwnPropertyDescriptor(before, i)?.value;",
+  );
+  const legacyMarked = markSessions().instrument(shareFile, legacyShare);
+  assert.equal(legacyMarked.split('name: "ownership.descriptors"').length, 6);
 });
 
 test("session accounting counts hidden field scans only on retained data and charges prefix copies at the loop", () => {

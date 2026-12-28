@@ -11,7 +11,7 @@ A clock selects the second to show. Never change the motion of that second, for 
 - Without a loop, show the exact interval end and pause. Clamp seeks to the nearest endpoint when out of range. Keep playing through speed, interval and mode changes.
 - Allow one pending asynchronous placement on the inspector playhead. Then place the newest second. Draw and report the placed second, never the playhead's current one. Count every seek, restart and loop in `jump` to avoid reporting unplayed frames.
 - Advance the canvas mount's completed second only when the producer finishes a frame. Exclude time spent holding a transferred or frozen frame from playback. If restoring a transferred frame fails, restore the camera and second it replaced.
-- Pass each planned audio delay, offset, duration and rate to Web Audio unchanged. Report a cue whose asset has no decoded length, and still play the others.
+- Pass each planned audio delay, offset, duration and rate to Web Audio unchanged. Derive native loop eligibility and offsets from the compiler's playback plan, never by recomputing cue coverage locally. Report a cue whose asset has no decoded length, and still play the others.
 - When placement or drawing fails, keep the previous second, pause and report the error.
 - Attempt every cleanup step on [release](../contracts/clauses.md#release-and-isolation) even when an earlier one throws, and dispose of a subject that arrives after its mount was released.
 

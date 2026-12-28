@@ -8,7 +8,9 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`notices`, `share`, `chestAngle`, and `side` are required authored inputs of `IGive` (`AutoMovieMotionReaction.ts:62-97`); no default notice delay, share, chest spread, or hand-sign side remain.
+`notices`, `share`, `chestAngle`, and `side` are required authored inputs of `IGive`; no default notice delay, share, chest spread, or hand-sign side remain.
+
+`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
 
 - satisfied: true
 
@@ -28,9 +30,9 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`notices`, `steps`, `tips`, `swings`, `settles`, `tipShare`, and `lift` are required authored inputs of `IStagger` (`AutoMovieMotionReaction.ts:141-190`); no default step list, durations, tip share, or foot lift remain.
+`notices`, `steps`, `tips`, `swings`, `settles`, `tipShare`, and `lift` are required authored inputs of `IStagger`; no default step list, durations, tip share, or foot lift remain. Broken: the builder searches the steps backward for where a foot last came down, and forward for the step with which it leaves (`AutoMovieMotionReaction.ts:192-215`). Repair: a general relation that holds a foot until it leaves again.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
@@ -48,7 +50,9 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`notices` and every beat duration, lean, joint bend, and knee/palm placement are required authored inputs of `IBackFall` / `IFrontFall` (`AutoMovieMotionReaction.ts:196-254`); no hardcoded fall timings, leans, bends, or contact places remain.
+`notices` and every beat duration, lean, joint bend, and knee/palm placement are required authored inputs of `IBackFall` / `IFrontFall`; no hardcoded fall timings, leans, bends, or contact places remain.
+
+`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
 
 - satisfied: true
 

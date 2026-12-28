@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieRenderExport } from "../../delivery/AutoMovieRenderExport";
-import { statelessFilm } from "../compiler-services/statelessFilm";
+import { statelessFilmClock } from "../compiler-services/statelessFilmClock";
 import { appendExportTrackLosses } from "./appendExportTrackLosses";
 
 /** Carry continuity through omitted prefixes, never evaluating an omitted suffix. */
@@ -73,7 +73,7 @@ export function captureExportProduction<State>(
           if (stage.omitted)
             appendExportTrackLosses(
               stage.omitted, entry, begin, stop,
-              statelessFilm().clock, frameRate, outcomes,
+              statelessFilmClock(), frameRate, outcomes,
             );
           for (const outcome of stage.outcomes)
             outcomes.push({ ...outcome, source: ["shot", String(entry.origin), ...outcome.source] });

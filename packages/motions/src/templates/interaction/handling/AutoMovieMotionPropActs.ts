@@ -1,12 +1,10 @@
 import type { IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
-import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
-import { at } from "../../../internal/statement/at";
-import { borne } from "../../../internal/statement/borne";
 import { during } from "../../../internal/statement/during";
 import { follows } from "../../../internal/statement/follows";
+import { labelled } from "../../../internal/statement/labelled";
 import { returned } from "../../../internal/statement/returned";
 import { stood } from "../../../internal/statement/stood";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
@@ -18,6 +16,9 @@ import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMot
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+
+const own = labelled("PropActs");
+const { act, at, borne } = own;
 
 /** Let a thing go, move a load, or press against it. */
 export namespace AutoMovieMotionPropActs {
@@ -139,7 +140,7 @@ export namespace AutoMovieMotionPropActs {
           carrier: work.type === "travels" ? work.load : null, lasts: work.type === "travels" ? at("walks/end") : work.lasts,
         }),
         ...(work.type === "travels" ? [AutoMovieMotionPassage.steps({ ...work.steps, id: "walks", location, from: at("works/contact") })] : []),
-        ...returned(location, at("works/end"), returns).way,
+        ...returned(location, at("works/end"), returns, own).way,
       ],
     }));
   }

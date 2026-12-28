@@ -1,10 +1,10 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
-  IAutoMovieConicApproximation,
   IAutoMoviePlanarCurveSource,
   IAutoMovieRegisteredConicArc,
 } from "@automovie/interface";
+import type { IAutoMovieConicApproximation } from "../contracts";
 
 import { balanceRecoveryGhoshApproximation } from "./balanceRecoveryGhoshApproximation";
 import { crossRecoveryConicDirections } from "./crossRecoveryConicDirections";
@@ -216,10 +216,10 @@ export function approximateRecoveryConicsGhosh(
       const projection: number = v[0] * direction[0] + v[1] * direction[1];
       maximum =
         Math.max(maximum, Math.abs(crossRecoveryConicDirections(direction, v)));
-      if (!(projection >= previous && projection <= length &&
-            maximum <= roundoff * length && maximum <= options.toleranceMm) ||
-          !forward(t, t === a ? "right" : t === b ? "left" : undefined))
-        return undefined;
+      const straight: boolean = projection >= previous && projection <= length &&
+        maximum <= roundoff * length && maximum <= options.toleranceMm &&
+        forward(t, t === a ? "right" : t === b ? "left" : undefined);
+      if (!straight) return undefined;
       previous = projection;
     }
     diagnostics.add(
@@ -336,6 +336,7 @@ export function approximateRecoveryConicsGhosh(
       { lower: left, upper: right },
       options.maximumDepth,
       uncertainty,
+      options.toleranceMm,
     );
     if (refined === undefined) return undefined;
     const rho: number = refined.rho;
@@ -343,17 +344,21 @@ export function approximateRecoveryConicsGhosh(
     if (rho === 1 || weight <= 0) return undefined;
     let maximum: number = refined.maximumSampleErrorMm;
 
-    // These half-shifted nodes never participate in fitting the weight.
-    for (let i: number = 0; i < 64; ++i) {
-      const coordinate: Coordinate | undefined = sample(
-        a + ((b - a) * (i + 0.5)) / 64,
-      );
-      const d: number | undefined =
-        coordinate === undefined
-          ? undefined
-          : displaceRecoveryGhoshApproximation(coordinate, rho);
-      if (d === undefined) return undefined;
-      maximum = Math.max(maximum, Math.abs(d));
+    // Skip held-out verification when the balanced peak already exceeds tolerance
+    // and stop early once any held-out node exceeds tolerance; rejected candidates are subdivided.
+    if (maximum <= options.toleranceMm) {
+      for (let i: number = 0; i < 64; ++i) {
+        const coordinate: Coordinate | undefined = sample(
+          a + ((b - a) * (i + 0.5)) / 64,
+        );
+        const d: number | undefined =
+          coordinate === undefined
+            ? undefined
+            : displaceRecoveryGhoshApproximation(coordinate, rho);
+        if (d === undefined) return undefined;
+        maximum = Math.max(maximum, Math.abs(d));
+        if (maximum > options.toleranceMm) break;
+      }
     }
     return {
       domain: [a, b],

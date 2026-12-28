@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryUnitStepOperations as U,
   AutoMovieGeometrySolidVector as V,
 } from "@automovie/geometry";
@@ -8,6 +9,7 @@ import { HUMAN_WALL_CORNER } from "./HUMAN_WALL_CORNER";
 import type { IHumanFold } from "./IHumanFold";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { bendHumanThigh } from "./bendHumanThigh";
+import { doubleHumanRing } from "./doubleHumanRing";
 import { prepareHumanRing } from "./prepareHumanRing";
 import { reachHumanHalf } from "./reachHumanHalf";
 import { roundHumanLess } from "./roundHumanLess";
@@ -17,8 +19,11 @@ import { runHumanFold } from "./runHumanFold";
 const NEAR: number = 1e-3;
 /** Directions round the thigh, in degrees, in which its way past the plane is read. */
 const ROUND: readonly number[] = Array.from({ length: 24 }, (_, i) => 15 * i);
-/** Directions of the points that stand for the outline of the fold. Its chords lie within a tenth of a millimetre of a thigh that is 300 mm deep, also at the corner beside the other one. */
-const RING: readonly number[] = Array.from({ length: 360 }, (_, i) => i);
+/**
+ * Directions in which the outline of the fold is read. Every second one is a point that sized the fold (`shapeHumanFold`), and between
+ * them `doubleHumanRing` leads a cubic, which reads the fold again only at the corner beside the other thigh.
+ */
+const RING: readonly number[] = Array.from({ length: 84 }, (_, i) => 360 * i / 84);
 
 /**
  * Lay the skin of the thigh on the hip, whose sections both share.
@@ -71,7 +76,14 @@ export function layHumanThigh(
     );
     return V.add(
       origin,
-      V.scale(out, roundHumanLess(skin, wall, HUMAN_WALL_CORNER * thigh.girdle)),
+      V.scale(
+        out,
+        roundHumanLess(
+          skin,
+          wall,
+          HIP_CORNER * thigh.girdle,
+        ),
+      ),
     );
   };
   const samples = new Map<number, AutoMovieVector3Tuple>();
@@ -156,13 +168,16 @@ export function layHumanThigh(
   // Only a point between the seat and the free thigh needs the outline.
   // The floor of the trunk uses the fitted clearance without any such point.
   const prepare = (): void => {
-    meet =
-      prepareHumanRing(RING.map((turn) => fold.at(turn)), [atTape(90)[0], atTape(90)[1], atTape(0)[2]]);
-    let least: number = Infinity;
-    for (const turn of RING) {
-      const x: number = moreAt(turn)[0] + atTape(turn)[0];
-      if (x < least) [least, inmost] = [x, turn];
-    }
+    const known = RING.map((turn) => fold.at(turn));
+    const ring = [2, 4].reduce(
+      (own, times) => doubleHumanRing(own, (index) => fold.at(360 * index / (times * RING.length))),
+      known as ReturnType<typeof doubleHumanRing>,
+    );
+    const [left, height]: AutoMovieVector3Tuple = atTape(90);
+    const ahead: number = atTape(0)[2];
+    meet = prepareHumanRing(ring, [left, height, ahead]);
+    const [x, z] = ring.reduce((least, point) => (point[0] < least[0] ? point : least));
+    inmost = (AutoMovieGeometryMath.atan2(z - ahead, left - x) * 180 / Math.PI + 360) % 360;
   };
   const below = (place: number, turn: number): AutoMovieVector3Tuple => {
     const point: AutoMovieVector3Tuple = between(place, turn);
@@ -189,7 +204,7 @@ export function layHumanThigh(
       Math.min(excess, HUMAN_WALL_CORNER * thigh.girdle),
     );
     return [
-      bone - led - U.smoothstepBetween(0, LED, excess) * (cut - led),
+      bone - led - U.smoothstepBetween(0, LED * thigh.girdle, excess) * (cut - led),
       point[1],
       point[2],
     ];
@@ -255,8 +270,22 @@ export function layHumanThigh(
   };
 }
 
-/** Way past the plane in millimetres from which the thigh is cut off there. Own: less than this is no breadth that a tape reads. */
-const LED: number = 1;
+/**
+ * At the seat the half of the hip passes this round, as a share of the thigh's mean radius, into the plane beside the other thigh.
+ *
+ * The trunk covers that corner at the seat and leaves it on the way to the crotch, where the inside of a thigh is an oval. With
+ * `HUMAN_WALL_CORNER` the inner side came out of the trunk as a flat wall with an upright edge in front and behind. Each buttock belongs to
+ * its own thigh, though, and the cleft between them runs down to the gap between the legs. At 1.2 the floor of the trunk lay open there and
+ * before the pubis, as level fields some 70 and 50 mm wide. ESTIMATE for adults and minors of both sexes.
+ */
+const HIP_CORNER: number = 0.5;
+
+/**
+ * Way past the plane from which the thigh is wholly cut off there, as a share of its mean radius. ESTIMATE for adults and minors of both
+ * sexes: the inside of a thigh that would pass the plane by less, 7.5 mm on an average man, goes in as a whole and stays an oval. Cut off
+ * from 1 mm on, his thigh ran 44 mm along the plane below the fold of the buttock, where an oval of its size runs 29.
+ */
+const LED: number = 0.08;
 
 /** The ends of both thighs lie side by side inside the trunk, where the plane between them runs together. They keep this share of the way at the tape. ESTIMATE */
 const APART: number = 0.25;

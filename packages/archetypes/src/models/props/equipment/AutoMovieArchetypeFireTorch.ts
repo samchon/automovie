@@ -1,9 +1,11 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareFireTorchPart } from "../../../internal/hand-prop-parts/declareFireTorchPart";
 import { HAND_LIGHT_DRESSES } from "../../../internal/practical-lighting/HAND_LIGHT_DRESSES";
 import { LIGHT_COLORS } from "../../../internal/practical-lighting/LIGHT_COLORS";
 import { createFireTorchArchetype } from "../../../internal/practical-lighting/createFireTorchArchetype";
@@ -94,4 +96,30 @@ export namespace AutoMovieArchetypeFireTorch {
     headDiameter: 0.065,
     mass: 0.235,
   };
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from {@link REFERENCE}, metres. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<"length" | "diameter" | "headDiameter" | "headLength", PartMeasure>>
+    > {
+    /** Mass of the torch, kilograms. Absent, that of {@link REFERENCE} or by its materials. */
+    readonly kg?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a period torch standing upright on the origin along `+Y`.
+   *
+   * It has a shaft `grip` facing `-Z` and an upward `light` socket at the top of its head.
+   *
+   * @param params What differs from {@link REFERENCE}.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareFireTorchPart(params, REFERENCE);
+  }
 }

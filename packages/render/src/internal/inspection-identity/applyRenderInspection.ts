@@ -292,12 +292,13 @@ export function applyRenderInspection(
     group.traverse((object: THREE.Object3D): void => void added.add(object));
     return markSectionLayers({
       section,
-      layers: readSectionLayers(scene, layers, (
-        path,
-        identity,
-        object,
-      ): boolean =>
-        added.has(object) || hiddenAt(path, identity)),
+      layers: readSectionLayers(
+        scene,
+        layers,
+        (path, identity, object): boolean =>
+          added.has(object) || hiddenAt(path, identity),
+        section,
+      ),
     }).filter(({ path }: IAutoMovieMark): boolean => !hidden(path));
   }
   let cut: IAutoMovieMark[] = readCut();

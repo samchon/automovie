@@ -6,6 +6,7 @@ import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieV
 import { AudioRecording } from "../test/playback/AudioRecording";
 import type { IInspectorSound } from "./IInspectorSound";
 import { createInspectorSound } from "./createInspectorSound";
+import { mixInspectorSound } from "./mixInspectorSound";
 
 describe("createInspectorSound", (): void => {
   afterEach((): void => {
@@ -21,11 +22,16 @@ describe("createInspectorSound", (): void => {
 
   /** A ten second subject whose soundtrack decodes to ten seconds. */
   function mount(
-    mix: () => Promise<{
-      wav: Uint8Array;
-      sha256: string;
-      notice: string | null;
-    }> = () =>
+    mix: () => Promise<
+      | { wav: Uint8Array; sha256: string; notice: string | null }
+      | {
+          pcm: Float32Array;
+          sampleRate: number;
+          channels: number;
+          sha256: string;
+          notice: string | null;
+        }
+    > = () =>
       Promise.resolve({
         wav: new Uint8Array(10),
         sha256: "sha256:one",
@@ -233,5 +239,93 @@ describe("createInspectorSound", (): void => {
     device.close = (): Promise<void> => closing;
     sound.dispose();
     assert.equal(heard, 1);
+  });
+
+  test("fills AudioBuffer directly from float PCM without decodeAudioData or 16-bit rounding", async (): Promise<void> => {
+    const pcm: Float32Array = Float32Array.of(0.1234567, -0.2345678, 0.3456789, -0.4567891);
+    let decodes: number = 0;
+    const { device, playhead, sound, states } = mount(async () => ({
+      pcm,
+      sampleRate: 2,
+      channels: 2,
+      sha256: "sha256:pcm",
+      notice: null,
+    }));
+    device.decodeAudioData = async (): Promise<AudioBuffer> => {
+      ++decodes;
+      return AudioRecording.buffer(1);
+    };
+    sound.turn(true);
+    await settle();
+    assert.equal(decodes, 0);
+    assert.equal(states.at(-1)?.status, "on");
+    playhead.play();
+    sound.advance(0);
+    await settle();
+    const played: AudioBuffer | null = device.sources[0]?.buffer ?? null;
+    assert.ok(played !== null);
+    assert.equal(played.numberOfChannels, 2);
+    assert.equal(played.duration, 1);
+    assert.deepEqual(Array.from(played.getChannelData(0)), [pcm[0], pcm[2]]);
+    assert.deepEqual(Array.from(played.getChannelData(1)), [pcm[1], pcm[3]]);
+    sound.dispose();
+  });
+
+  test("mixInspectorSound returns direct float32 PCM without WAVE encoding and plays with zero decodeAudioData calls", async (): Promise<void> => {
+    const result = await mixInspectorSound({
+      instance: {
+        fps: 24,
+        durationSeconds: 0.25,
+        sound: { lines: [], cues: [], speakers: [] },
+      },
+    });
+    assert.equal("pcm" in result, true);
+    assert.equal("wav" in result, false);
+    assert.ok(result.pcm instanceof Float32Array);
+    assert.equal(result.sampleRate, 48_000);
+    assert.equal(result.channels, 2);
+    assert.equal(result.pcm.length, 48_000 * 0.25 * 2);
+    assert.equal(result.notice, null);
+
+    let decodes: number = 0;
+    const { device, sound, states } = mount(() => Promise.resolve(result));
+    device.decodeAudioData = async (): Promise<AudioBuffer> => {
+      ++decodes;
+      return AudioRecording.buffer(1);
+    };
+    sound.turn(true);
+    await settle();
+    assert.equal(decodes, 0);
+    assert.equal(states.at(-1)?.status, "on");
+    sound.dispose();
+
+    // Positive control: a missing recording reports a notice alongside the fallback mix.
+    const missing = await mixInspectorSound({
+      instance: {
+        fps: 24,
+        durationSeconds: 0.25,
+        sound: {
+          lines: [],
+          cues: [
+            {
+              id: "effect",
+              asset: "missing.wav",
+              sourceDurationFrames: 6,
+              sourceOffsetFrame: 0,
+              startFrame: 0,
+              durationFrames: 6,
+              gain: 1,
+              fadeInFrames: 0,
+              fadeOutFrames: 0,
+              bus: "effects",
+            },
+          ],
+          speakers: [],
+        },
+      },
+    });
+    assert.equal(typeof missing.notice, "string");
+    assert.ok(missing.notice!.includes("missing.wav"));
+    assert.ok(missing.pcm instanceof Float32Array);
   });
 });

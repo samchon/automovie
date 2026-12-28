@@ -8,6 +8,7 @@ import type { ILooseRule } from "./ILooseRule";
 import type { ILooseSide } from "./ILooseSide";
 import { namesPart } from "./namesPart";
 import { prepareLayers } from "./prepareLayers";
+import { prepareSides } from "./prepareSides";
 import { readDampingRatio } from "./readDampingRatio";
 import { readMaterialPair } from "./readMaterialPair";
 import { readSlidingPair } from "./readSlidingPair";
@@ -52,15 +53,26 @@ export function readLooseRule(
   second: IAutoMovieRigMaterial | null,
   at: number,
 ): ILooseRule {
-  const named: AutoMoviePhysicsLooseSimulation.IContact | undefined = [...contacts].reverse().find((
-    one,
-  ) =>
-    at >= one.during.start && at < one.during.end
-    && ((namesPart(one.a, a) && namesPart(one.b, b)) || (namesPart(one.a, b) && namesPart(one.b, a))));
+  let named: AutoMoviePhysicsLooseSimulation.IContact | undefined;
+  let matchedForward: boolean = false;
+  for (let i: number = contacts.length - 1; i >= 0; --i) {
+    const one: AutoMoviePhysicsLooseSimulation.IContact = contacts[i]!;
+    if (at < one.during.start || at >= one.during.end) continue;
+    if (namesPart(one.a, a) && namesPart(one.b, b)) {
+      named = one;
+      matchedForward = true;
+      break;
+    }
+    if (namesPart(one.a, b) && namesPart(one.b, a)) {
+      named = one;
+      matchedForward = false;
+      break;
+    }
+  }
   /** Which side goes on as it did, seen from the order in which the statement names both. */
   const still: ILooseRule["still"] = named?.moves === undefined
     ? null
-    : (named.moves === "a") === (namesPart(named.a, a) && namesPart(named.b, b))
+    : (named.moves === "a") === matchedForward
       ? 1
       : 0;
   const rolling: number = (first?.rolling ?? 0) + (second?.rolling ?? 0);
@@ -97,7 +109,11 @@ export function readLooseRule(
         stated,
         ratio: readDampingRatio(restitution),
         ...soft,
-        ...(soft.layers.length > 0 ? { preparedLayers: prepareLayers(soft.layers) } : {}),
+        ...(soft.layers.length > 0
+          ? { preparedLayers: prepareLayers(soft.layers) }
+          : soft.give !== null && soft.sides !== null
+            ? { preparedSides: prepareSides(soft.sides) }
+            : {}),
         rolling,
         still,
         resists: 0,
@@ -172,7 +188,11 @@ export function readLooseRule(
     stated,
     ratio: readDampingRatio(restitution),
     ...soft,
-    ...(soft.layers.length > 0 ? { preparedLayers: prepareLayers(soft.layers) } : {}),
+    ...(soft.layers.length > 0
+      ? { preparedLayers: prepareLayers(soft.layers) }
+      : soft.give !== null && soft.sides !== null
+        ? { preparedSides: prepareSides(soft.sides) }
+        : {}),
     // The time in which a compression runs out does not know of the work that stays in it.
     ...(returned !== null && soft.sides
       ? { sides: [{ ...soft.sides[0], damping: null }, { ...soft.sides[1], damping: null }] as const }

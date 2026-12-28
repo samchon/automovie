@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IFontFace } from "./IFontFace";
-import { breakTextLines } from "./breakTextLines";
+import { cutTextPieces, trimTextLine } from "./breakTextLines";
 import { codePointName } from "./codePointName";
 import { composeMarks } from "./composeMarks";
 import { fontFaces } from "./fontFaces";
@@ -20,6 +20,7 @@ import { needsShaping } from "./needsShaping";
  */
 export function layoutText(
   props: IAutoMovieLayoutText.IProps,
+  preparedFaces?: readonly IFontFace[],
 ): IAutoMovieResult<
   IAutoMovieLayoutText.IResult,
   IAutoMovieConstraintError,
@@ -71,22 +72,183 @@ export function layoutText(
       "The text has letters that join, run from right to left or carry separate marks; each is set as its own glyph from left to right",
       "Draw this text as a layer of a surface graphic, where the browser shapes it in the same font, or write it in another script.",
     ));
-  const faces: IFontFace[] = fontFaces(props);
-  const lines: ISetLine[] = breakTextLines(
-    composeMarks(props.text),
-    ({ text }: IAutoMovieLayoutText.ITextLine): boolean =>
-      fits(setLine(text, faces), box.width),
-  ).map(({ text }: IAutoMovieLayoutText.ITextLine): ISetLine => {
-    const line: ISetLine = setLine(text, faces);
-    const word: ISetLine = setLine(text.trimEnd(), faces);
-    if (!fits(word, box.width))
-      errors.push(finding("range", "text", { word: text, width: word.width },
+  const faces: readonly IFontFace[] = preparedFaces ?? fontFaces(props);
+  const lines: ISetLine[] = [];
+  const composed: string = composeMarks(props.text);
+  const paragraphs: string[] = composed.split(
+    /\r\n|[\n\r\v\f\u0085\u2028\u2029]/u,
+  );
+  for (let p: number = 0; p < paragraphs.length; ++p) {
+    const pieces: string[] = cutTextPieces(paragraphs[p]!);
+    let raw: string = "";
+    let full: ISetLine = { glyphs: [], width: 0, missing: [] };
+    let trimmedGlyphCount: number = 0;
+    let trimmedWidth: number = 0;
+    let trimmedMissingCount: number = 0;
+    let endsSoftHyphen: boolean = false;
+
+    const appendFreshPiece = (
+      target: ISetLine,
+      body: string,
+      tail: string,
+    ): {
+      readonly glyphCount: number;
+      readonly width: number;
+      readonly missingCount: number;
+    } => {
+      if (body !== "") appendText(target, body, faces);
+      const snap = {
+        glyphCount: target.glyphs.length,
+        width: target.width,
+        missingCount: target.missing.length,
+      };
+      if (tail !== "") appendText(target, tail, faces);
+      return snap;
+    };
+
+    const emitBrokenLine = (): void => {
+      const brokenText: string = trimTextLine(raw);
+      const emitted: ISetLine = {
+        glyphs: full.glyphs.slice(0, trimmedGlyphCount),
+        width: trimmedWidth,
+        missing: full.missing.slice(0, trimmedMissingCount),
+      };
+      if (endsSoftHyphen) appendText(emitted, "\u2010", faces);
+      if (!fitsCounts(emitted.glyphs.length, emitted.width, box.width))
+        errors.push(finding("range", "text", { word: brokenText, width: emitted.width },
+          `A word at most ${box.width} m wide`,
+          `The word "${brokenText.trimEnd()}" is wider than the ${box.width} m box and is set past it`,
+          "Use a wider box, a smaller font size or a shorter word.",
+        ));
+      lines.push(emitted);
+    };
+
+    for (let i: number = 0; i < pieces.length; ++i) {
+      const piece: string = pieces[i]!;
+      const body: string = piece.replace(/[ \t\u200B]+$/u, "");
+      const tail: string = piece.slice(body.length);
+      const pieceSoftHyphen: boolean = body.endsWith("\u00AD");
+
+      if (raw === "") {
+        raw = piece;
+        const snap = appendFreshPiece(full, body, tail);
+        trimmedGlyphCount = snap.glyphCount;
+        trimmedWidth = snap.width;
+        trimmedMissingCount = snap.missingCount;
+        endsSoftHyphen = pieceSoftHyphen;
+        continue;
+      }
+
+      if (body === "") {
+        // Pure trailing spaces/ZWSP leave trimTextLine(raw + piece) identical to trimTextLine(raw).
+        let checkCount: number = trimmedGlyphCount;
+        let checkWidth: number = trimmedWidth;
+        if (endsSoftHyphen) {
+          const probe: ISetLine = {
+            glyphs: full.glyphs.slice(0, trimmedGlyphCount),
+            width: trimmedWidth,
+            missing: [],
+          };
+          appendText(probe, "\u2010", faces);
+          checkCount = probe.glyphs.length;
+          checkWidth = probe.width;
+        }
+        if (!fitsCounts(checkCount, checkWidth, box.width)) {
+          emitBrokenLine();
+          raw = piece;
+          full = { glyphs: [], width: 0, missing: [] };
+          const snap = appendFreshPiece(full, body, tail);
+          trimmedGlyphCount = snap.glyphCount;
+          trimmedWidth = snap.width;
+          trimmedMissingCount = snap.missingCount;
+          endsSoftHyphen = false;
+        } else {
+          raw += piece;
+          if (tail !== "") appendText(full, tail, faces);
+        }
+        continue;
+      }
+
+      // Measure only the new piece's non-trailing-space body on top of `full` (which holds interior spaces + kerning context).
+      const prevGlyphCount: number = full.glyphs.length;
+      const prevWidth: number = full.width;
+      const prevMissingCount: number = full.missing.length;
+      if (pieceSoftHyphen) {
+        // Soft hyphen at end of candidate becomes U+2010 for the fit test, but stays ignored inside `full` if accepted.
+        const bodyWithoutSoft: string = body.slice(0, -1);
+        appendText(full, bodyWithoutSoft, faces);
+        const bodyGlyphCount: number = full.glyphs.length;
+        const bodyWidth: number = full.width;
+        const bodyMissingCount: number = full.missing.length;
+        appendText(full, "\u2010", faces);
+        const ok: boolean = fitsCounts(full.glyphs.length, full.width, box.width);
+        if (ok) {
+          full.glyphs.length = bodyGlyphCount;
+          full.width = bodyWidth;
+          full.missing.length = bodyMissingCount;
+          trimmedGlyphCount = bodyGlyphCount;
+          trimmedWidth = bodyWidth;
+          trimmedMissingCount = bodyMissingCount;
+          endsSoftHyphen = true;
+          raw += piece;
+          if (tail !== "") appendText(full, tail, faces);
+        } else {
+          full.glyphs.length = prevGlyphCount;
+          full.width = prevWidth;
+          full.missing.length = prevMissingCount;
+          emitBrokenLine();
+          raw = piece;
+          full = { glyphs: [], width: 0, missing: [] };
+          const snap = appendFreshPiece(full, body, tail);
+          trimmedGlyphCount = snap.glyphCount;
+          trimmedWidth = snap.width;
+          trimmedMissingCount = snap.missingCount;
+          endsSoftHyphen = true;
+        }
+      } else {
+        appendText(full, body, faces);
+        if (fitsCounts(full.glyphs.length, full.width, box.width)) {
+          trimmedGlyphCount = full.glyphs.length;
+          trimmedWidth = full.width;
+          trimmedMissingCount = full.missing.length;
+          endsSoftHyphen = false;
+          raw += piece;
+          if (tail !== "") appendText(full, tail, faces);
+        } else {
+          full.glyphs.length = prevGlyphCount;
+          full.width = prevWidth;
+          full.missing.length = prevMissingCount;
+          emitBrokenLine();
+          raw = piece;
+          full = { glyphs: [], width: 0, missing: [] };
+          const snap = appendFreshPiece(full, body, tail);
+          trimmedGlyphCount = snap.glyphCount;
+          trimmedWidth = snap.width;
+          trimmedMissingCount = snap.missingCount;
+          endsSoftHyphen = false;
+        }
+      }
+    }
+
+    // Final line of paragraph keeps trailing spaces in layout, while overflow checks text.trimEnd().
+    const finalText: string = raw.replace(/\u200B/gu, "");
+    const trimmedFinal: string = finalText.trimEnd();
+    let checkCount: number = trimmedGlyphCount;
+    let checkWidth: number = trimmedWidth;
+    if (trimmedFinal !== raw.replace(/[ \t\u200B]+$/u, "").replace(/\u200B/gu, "")) {
+      const word: ISetLine = { glyphs: [], width: 0, missing: [] };
+      appendText(word, trimmedFinal, faces);
+      checkCount = word.glyphs.length;
+      checkWidth = word.width;
+    }
+    if (!fitsCounts(checkCount, checkWidth, box.width))
+      errors.push(finding("range", "text", { word: finalText, width: checkWidth },
         `A word at most ${box.width} m wide`,
-        `The word "${text.trimEnd()}" is wider than the ${box.width} m box and is set past it`,
+        `The word "${trimmedFinal}" is wider than the ${box.width} m box and is set past it`,
         "Use a wider box, a smaller font size or a shorter word.",
       ));
-    return line;
-  });
+    lines.push(full);
+  }
   for (const codePoint of new Set(
     lines.flatMap(({ missing }: ISetLine): readonly number[] => missing),
   ))
@@ -148,32 +310,42 @@ interface ISetLine {
 }
 
 /** Whether a line is no wider than the box but for the rounding of its sum. */
-function fits({ glyphs, width }: ISetLine, room: number): boolean {
+function fitsCounts(glyphCount: number, width: number, room: number): boolean {
   // Every advance and every kerning is scaled and added.
-  return width <= room * (1 + 4 * (glyphs.length + 1) * Number.EPSILON);
+  return width <= room * (1 + 4 * (glyphCount + 1) * Number.EPSILON);
 }
 
-/** Set code points side by side, each from the first font that maps it. */
-function setLine(text: string, faces: readonly IFontFace[]): ISetLine {
-  const line: ISetLine = { glyphs: [], width: 0, missing: [] };
+/** Append code points side by side onto `line`, each from the first font that maps it. */
+function appendText(
+  line: ISetLine,
+  text: string,
+  faces: readonly IFontFace[],
+): void {
   for (const character of text) {
     // A joiner, a soft hyphen or a variation selector has no picture of its own.
-    if (/\p{Default_Ignorable_Code_Point}/u.test(character)) continue;
+    if (DEFAULT_IGNORABLE.test(character)) continue;
     const codePoint: number = character.codePointAt(0)!;
-    const font: number = faces.findIndex(({ glyphs }: IFontFace): boolean =>
-      glyphs.has(codePoint),
-    );
+    let font: number = -1;
+    for (let f: number = 0; f < faces.length; ++f) {
+      if (faces[f]!.glyphs.has(codePoint)) {
+        font = f;
+        break;
+      }
+    }
     if (font === -1) {
       line.missing.push(codePoint);
       continue;
     }
     const { glyphs, kerning, scale }: IFontFace = faces[font]!;
-    const before: ISetLine["glyphs"][number] | undefined = line.glyphs.at(-1);
-    if (before?.font === font)
-      line.width +=
-        (kerning.get(`${before.codePoint},${codePoint}`) ?? 0) * scale;
+    const before: ISetLine["glyphs"][number] | undefined =
+      line.glyphs.length > 0 ? line.glyphs[line.glyphs.length - 1] : undefined;
+    if (before !== undefined && before.font === font) {
+      const kern: number | undefined = kerning.get(`${before.codePoint},${codePoint}`);
+      if (kern !== undefined) line.width += kern * scale;
+    }
     line.glyphs.push({ codePoint, font, x: line.width });
     line.width += glyphs.get(codePoint)!.glyph.advance * scale;
   }
-  return line;
 }
+
+const DEFAULT_IGNORABLE: RegExp = /\p{Default_Ignorable_Code_Point}/u;

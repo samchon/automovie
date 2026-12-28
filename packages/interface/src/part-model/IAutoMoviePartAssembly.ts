@@ -1,13 +1,17 @@
-import type { IAutoMovieModelOutput } from "../model/IAutoMovieModelOutput";
 import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovieModelDeclaration";
+import type { IAutoMovieModelPhysics } from "../model/declaration/IAutoMovieModelPhysics";
 import type { IAutoMovieModelRig } from "../model/declaration/IAutoMovieModelRig";
 import type { IAutoMoviePartAxis } from "./IAutoMoviePartAxis";
 import type { IAutoMoviePartBand } from "./IAutoMoviePartBand";
 import type { IAutoMoviePartFixed } from "./IAutoMoviePartFixed";
 import type { IAutoMoviePartGuide } from "./IAutoMoviePartGuide";
+import type { IAutoMoviePartLight } from "./IAutoMoviePartLight";
+import type { IAutoMoviePartLine } from "./IAutoMoviePartLine";
+import type { IAutoMoviePartOutput } from "./IAutoMoviePartOutput";
 import type { IAutoMoviePartRef } from "./IAutoMoviePartRef";
 import type { IAutoMoviePartSeam } from "./IAutoMoviePartSeam";
 import type { IAutoMoviePartUse } from "./IAutoMoviePartUse";
+import type { IAutoMoviePartWeb } from "./IAutoMoviePartWeb";
 
 /**
  * Reusable assembly joining named child part occurrences and exposing explicit public maps.
@@ -43,6 +47,30 @@ export interface IAutoMoviePartAssembly {
   readonly seams?: readonly IAutoMoviePartSeam[];
 
   /**
+   * Drawn surfaces that span children which move against each other, by a name that no use
+   * has. Absent, none.
+   */
+  readonly webs?: Readonly<
+    Record<string, IAutoMovieModelDeclaration.IBind<IAutoMoviePartWeb, string>>
+  >;
+
+  /**
+   * Round or flat lines routed between child occurrence ports that can move against each
+   * other, by a local name that no use has. Absent, none.
+   */
+  readonly lines?: Readonly<
+    Record<string, IAutoMovieModelDeclaration.IBind<IAutoMoviePartLine, string>>
+  >;
+
+  /**
+   * Lights mounted on child occurrence ports, by a local light id referenced by `outputs`.
+   * Absent, none.
+   */
+  readonly lights?: Readonly<
+    Record<string, IAutoMovieModelDeclaration.IBind<IAutoMoviePartLight, string>>
+  >;
+
+  /**
    * Surfaces that can roll, by public name: a forwarded band of a direct child, which keeps
    * its source, axis and material, or one stated here. Absent, nothing here can roll.
    */
@@ -56,11 +84,28 @@ export interface IAutoMoviePartAssembly {
   /**
    * Mass of the whole assembly in kilograms. What its measured and dense parts leave of it
    * goes to the `allocated` ones by their shares. Absent, the parts alone give the mass, and
-   * an `allocated` part has nothing to take from.
+   * an `allocated` part has nothing to take from. It may name a drawn quantity in kilograms.
    *
    * @exclusiveMinimum 0
    */
-  readonly totalKg?: number;
+  readonly totalKg?: IAutoMovieModelDeclaration.IExpression<string>;
+
+  /**
+   * A measured point of balance. It divides what `totalKg` leaves to the `allocated` parts
+   * between two groups of uses, by the law of the lever. Absent, their shares and volumes
+   * alone divide it.
+   */
+  readonly balance?: IAutoMoviePartAssembly.IBalance;
+
+  /**
+   * How the thing flies, rebounds and ends a flight, measured as a whole. It counts for the
+   * part that is the root of a model. A part that another one uses does not fly alone, and
+   * its statement is not read there. Absent, each is unknown.
+   */
+  readonly flight?: IAutoMovieModelDeclaration.IBind<
+    Pick<IAutoMovieModelPhysics, "drag" | "restitution" | "outcome">,
+    string
+  >;
 
   /** Pairs of ports that the joints must keep together. Absent, none is checked. */
   readonly guides?: readonly IAutoMoviePartGuide[];
@@ -71,14 +116,35 @@ export interface IAutoMoviePartAssembly {
    *
    * A coupling gives the law of a joint whose `drive` is `"follower"`. A brake is a coupling
    * that holds a joint while a channel lies in a range, and the joint keeps its coordinate.
+   * Its numbers may name drawn quantities.
    */
-  readonly rig?: IAutoMovieModelRig;
+  readonly rig?: IAutoMovieModelDeclaration.IBind<IAutoMovieModelRig, string>;
 
-  /** What local channels move in the picture. Absent, a channel moves only its own morphs. */
-  readonly outputs?: readonly IAutoMovieModelOutput.IDeclared[];
+  /** What local channels move in the picture, including part-level look channels. Absent, a channel moves only its own morphs. */
+  readonly outputs?: readonly IAutoMoviePartOutput[];
 }
 
 export namespace IAutoMoviePartAssembly {
+  /**
+   * A measured plane that the centre of mass of the whole assembly lies in, with its joints
+   * at rest. Within a group the mass goes by `share` or by volume. Where no split brings the
+   * centre there, the nearest one is taken, with a finding.
+   */
+  export interface IBalance {
+    /** A port of a child. The plane stands square to its `+Y`. */
+    readonly at: IAutoMoviePartRef;
+
+    /** How far from the port the plane lies toward that `+Y`, metres. Absent, at the port. */
+    readonly offset?: IAutoMovieModelDeclaration.IExpression<string>;
+
+    /**
+     * Keys in `uses` of one group. All others form the second.
+     *
+     * @minItems 1
+     */
+    readonly against: readonly string[];
+  }
+
   /** Local joint exported as a public control. */
   export interface IJointControl {
     readonly joint: string;

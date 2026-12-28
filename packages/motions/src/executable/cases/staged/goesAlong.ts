@@ -1,10 +1,9 @@
 import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
-import { walkHelpers } from "../../../internal/locomotion/walkHelpers";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { walkSteps } from "../../../internal/test/walkSteps";
 import { AutoMovieMotionWalk } from "../../../templates/locomotion/walking/AutoMovieMotionWalk";
-import { gaitOf } from "./gaitOf";
 
 /**
  * A person who stands walks some steps of the scene and stands again, whatever the hands do
@@ -17,7 +16,7 @@ import { gaitOf } from "./gaitOf";
 export function goesAlong({ person = "a", id, from, seconds, carries = [], ...way }: goesAlong.IWalk): IAutoMovieStagingGroup {
   return AutoMovieMotionWalk.walk({
     id, location: here(), from, stood: STAGE_START, body: person, by: "scene", steps: stepsOf({ ...way, seconds }), seconds,
-    still: 0, loads: walkHelpers.LOAD, shared: walkHelpers.SHARED, lifts: 0.055, on: AutoMovieMotionWalk.ROLLS, arms: null, carries, hold: gaitOf.LEVEL,
+    loads: walkSteps.LOAD, shared: walkSteps.SHARED, lifts: 0.055, on: AutoMovieMotionWalk.ROLLS, arms: null, carries,
   });
 }
 export namespace goesAlong {
@@ -72,7 +71,7 @@ export namespace goesAlong {
 
   /** Seconds that a walk takes. */
   export function lasts({ steps, seconds, paces = [] }: Pick<IWalk, "steps" | "seconds" | "paces">): number {
-    const { LOAD, SHARED } = walkHelpers;
+    const { LOAD, SHARED } = walkSteps;
     return Array.from({ length: steps }, (_, index) => (paces[index] ?? seconds) * (index === 0 ? 1 - SHARED : 1)).reduce((sum, own) => sum + own, LOAD);
   }
 }

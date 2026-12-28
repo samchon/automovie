@@ -145,7 +145,12 @@ describe("Things that are taken, used and put down", (): void => {
         AutoMovieMotionPosture.play({ id: "lifts", from: STAGE_START, body: "arm", pace: { type: "keyed" }, keys: [lifted(0, 40), lifted(0.5, 40), lifted(1, 50), lifted(1, 60)] }),
         AutoMovieMotionHandling.feed({
           id: "feeds", from: STAGE_START, thing: onPart("cube"), rest: worldAt(LIES), into: worldAt(into), by: { type: "coordinate", coordinate: { body: "arm", of: "lift" } },
-          way: [{ at: 40, place: { x: 0.3, y: 0, z: -0.05 } }, { at: 50, place: { x: 0.15, y: 0.1 } }, { at: 60, place: { x: 0, y: 0, z: 0 } }],
+          hold: { x: { type: "open" }, y: { type: "open" }, z: { type: "open" } },
+          tracks: {
+            x: [{ at: 40, value: 0.3 }, { at: 50, value: 0.15 }, { at: 60, value: 0 }],
+            y: [{ at: 40, value: 0 }, { at: 50, value: 0.1 }, { at: 60, value: 0 }],
+            z: [{ at: 40, value: -0.05 }, { at: 60, value: 0 }],
+          },
           takes: { type: "instant", id: "lifts/key1" }, arrives: { type: "instant", id: "lifts/key3" }, lasts: 0.4,
         }),
       ],
@@ -175,7 +180,8 @@ describe("Things that are taken, used and put down", (): void => {
         AutoMovieMotionHandling.feed({
           id: "feed", from: STAGE_START, rest: worldAt(initial), into: worldAt(into), thing: onPart("cube"),
           by: { type: "coordinate", coordinate: { body: "arm", of: "lift" } },
-          way: [{ at: 40, place: { x: 0, y: 0.02 } }, { at: 60, place: { x: 0.04 } }],
+          hold: { x: { type: "open" }, y: { type: "held", value: 0.02 } },
+          tracks: { x: [{ at: 40, value: 0 }, { at: 60, value: 0.04 }] },
           takes: 0.5, arrives: 0.5, lasts,
         }),
       ],
@@ -220,7 +226,7 @@ describe("Things that are taken, used and put down", (): void => {
       statements: [AutoMovieMotionHandling.ram({
         id: "rams", from: STAGE_START, guide: { a: worldAt(mouth), b: tip, hold: open }, arrives: 0.8, stance: UNSTATED,
         home: { end: tip, target: worldAt(along(0.8)), arrives: 0.6, stance: UNSTATED }, dwell: 0.2, out: { end: tip, target: worldAt(mouth), arrives: 0.5, stance: UNSTATED },
-        pushes: { guide: { a: worldAt(mouth), b: onPart("cube", "middle"), hold: {} }, along: "z", meets: { tool: 0.06, thing: 0.1 }, left: { tool: 0.3, thing: 0.34 }, holds: null },
+        pushes: { guide: { a: worldAt(mouth), b: onPart("cube", "middle"), hold: {} }, along: "z", waits: 0.1, stays: 0.34, rows: [{ tool: 0.06, thing: 0.1 }, { tool: 0.3, thing: 0.34 }], holds: null },
       })],
     });
     readHeldKnots(played, "arm", "tip", ["rams/contact", "rams/home", "rams/leaves", "rams/end", "close"]);
@@ -431,7 +437,7 @@ describe("Things that are taken, used and put down", (): void => {
         id: "rams", from: STAGE_START, guide: { a: worldAt(mouth), b: tip, hold: open }, arrives: 0.6, stance: UNSTATED,
         home: { end: tip, target: worldAt(along(0.8)), arrives: 0.5, stance: UNSTATED }, dwell: 0.2,
         out: { end: tip, target: worldAt(mouth), arrives: 0.4, stance: UNSTATED },
-        pushes: { guide: { a: worldAt(mouth), b: onPart("cube", "middle"), hold: {} }, along: "z", meets: { tool: 0.06, thing: 0.1 }, left: { tool: 0.3, thing: 0.34 }, holds: { type: "instant", id: "rams/end" } },
+        pushes: { guide: { a: worldAt(mouth), b: onPart("cube", "middle"), hold: {} }, along: "z", waits: 0.1, stays: 0.34, rows: [{ tool: 0.06, thing: 0.1 }, { tool: 0.3, thing: 0.34 }], holds: { type: "instant", id: "rams/end" } },
       })],
     });
     for (const second of [1.5, 1.7]) assertNear(played.frame("cube", null, second).position.z, 0.84, `it stays at ${second}`);
@@ -450,7 +456,8 @@ describe("Things that are taken, used and put down", (): void => {
         AutoMovieMotionHandling.feed({
           id: "feeds", from: STAGE_START, thing: onPart("cube"), rest: null, into: worldAt(into),
           by: { type: "coordinate", coordinate: { body: "arm", of: "lift" } },
-          way: [{ at: 40, place: { x: 0.3, y: 0, z: -0.05 } }, { at: 60, place: { x: 0, y: 0, z: 0 } }],
+          hold: { x: { type: "open" }, y: { type: "open" }, z: { type: "open" } },
+          tracks: { x: [{ at: 40, value: 0.3 }, { at: 60, value: 0 }], y: [{ at: 40, value: 0 }, { at: 60, value: 0 }], z: [{ at: 40, value: -0.05 }, { at: 60, value: 0 }] },
           takes: { type: "instant", id: "lifts/key1" }, arrives: { type: "instant", id: "lifts/key2" }, lasts,
         }),
       ],

@@ -1,0 +1,316 @@
+import type { IAutoMoviePartAssembly } from "@automovie/interface";
+
+import { AutoMovieArchetypeMotorcycle as Motorcycle } from "../../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
+import { quotient } from "../../authored-measures/quotient";
+import { MOTORCYCLE_FEET } from "../../vehicle-structures/MOTORCYCLE_FEET";
+import { MOTORCYCLE_MODELS } from "../../vehicle-structures/MOTORCYCLE_MODELS";
+import { MOTORCYCLE_REFERENCE } from "../../vehicle-structures/MOTORCYCLE_REFERENCE";
+import { BY_VOLUME } from "../mechanism/BY_VOLUME";
+import type { IPartContact } from "../mechanism/IPartContact";
+import type { IPartSolid } from "../mechanism/IPartSolid";
+import type { PartMeasure } from "../mechanism/PartMeasure";
+import type { PartPoint } from "../mechanism/PartPoint";
+import { barSolid } from "../mechanism/barSolid";
+import { blockSolid } from "../mechanism/blockSolid";
+import { boxSolid } from "../mechanism/boxSolid";
+import { catalogued } from "../mechanism/catalogued";
+import { declareMechanismPart } from "../mechanism/declareMechanismPart";
+import { facing } from "../mechanism/facing";
+import { gripContact } from "../mechanism/gripContact";
+import { heft } from "../mechanism/heft";
+import { minus } from "../mechanism/minus";
+import { padContact } from "../mechanism/padContact";
+import { plus } from "../mechanism/plus";
+import { pointContact } from "../mechanism/pointContact";
+import { product } from "../mechanism/product";
+import { rollingWheel } from "../mechanism/rollingWheel";
+import { seatContact } from "../mechanism/seatContact";
+import { sized } from "../mechanism/sized";
+import { tilted } from "../mechanism/tilted";
+import { times } from "../mechanism/times";
+import { tubeSolid } from "../mechanism/tubeSolid";
+import { motorcycleLamps } from "./motorcycleLamps";
+
+/**
+ * The published mass by estimated weights. The body stands for the engine, the tank and the frame
+ * under their covers, and a tyre is hollow. All else together has the weight 1.
+ */
+const BODY = heft(6);
+const FRONT_TYRE = heft(0.2);
+const REAR_TYRE = heft(0.25);
+
+/** Both sides of the machine, `+X` its left. */
+const SIDES = [["left", 1], ["right", -1]] as const;
+
+/**
+ * Declare a motorcycle or a scooter on its wheels with its front toward `+Z` and the middle of its
+ * wheelbase over the origin.
+ */
+export function declareMotorcyclePart(params: Motorcycle.IPartParams): IAutoMoviePartAssembly {
+  const { kind, model, feet = MOTORCYCLE_FEET[kind], build, spokes = 10, drawings, ...stated } = params;
+  const form: Motorcycle.IBuild = { ...Motorcycle.BUILD, ...build };
+  const board: boolean = feet === "board";
+  const size = sized<Motorcycle.Dimension>(
+    {
+      ...MOTORCYCLE_REFERENCE.both,
+      ...MOTORCYCLE_REFERENCE[feet],
+      ...Motorcycle.REFERENCE.motorcycle,
+      footrestHeight: Motorcycle.REFERENCE[kind].footrestHeight,
+      ...catalogued<Partial<Record<Motorcycle.Dimension, number>>>(MOTORCYCLE_MODELS[kind], model),
+    },
+    stated,
+  );
+  const { trail, rake, seatHeight, seatWidth, seatDepth, seatThickness, tyreGap } = size;
+  const { bodyWidth, footrestHeight, gripLength, stemShown } = size;
+  const frontRadius: PartMeasure = times(0.5, size.frontWheelDiameter);
+  const rearRadius: PartMeasure = times(0.5, size.wheelDiameter);
+  const stay: PartMeasure = times(0.5, size.forkTube);
+  const tube: PartMeasure = times(0.5, size.frameTube);
+  const spindle: PartMeasure = times(0.5, size.axleDiameter);
+  const grip: PartMeasure = times(0.5, size.gripDiameter);
+  const seated: PartMeasure = times(-1, size.seatBack);
+  const front: PartMeasure = times(0.5, size.wheelbase);
+  const rear: PartMeasure = times(-0.5, size.wheelbase);
+  const aside = (at: PartPoint, x: PartMeasure): PartPoint => [plus(at[0], x), at[1], at[2]];
+
+  // The steering axis leans back from the ground, the trail ahead of the front tyre's contact.
+  const rise: PartMeasure = { function: "cos", of: rake };
+  const run: PartMeasure = { function: "sin", of: rake };
+  const upAlong = (from: PartPoint, distance: PartMeasure): PartPoint => [
+    from[0],
+    plus(from[1], product(distance, rise)),
+    minus(from[2], product(distance, run)),
+  ];
+  const ground: PartPoint = [0, 0, plus(front, trail)];
+  /** A place on the steering axis, so far from the ground. */
+  const steerer = (distance: PartMeasure): PartPoint => upAlong(ground, distance);
+  const bars: PartPoint = [0, plus(seatHeight, size.forkRise), minus(front, size.forkBack)];
+  // Where the plane of the handlebar and the front axle, both square to the axis, meet it.
+  const top: PartMeasure = plus(product(bars[1], rise), product(plus(size.forkBack, trail), run));
+  const low: PartMeasure = plus(product(frontRadius, rise), product(trail, run));
+
+  const frontAxle: PartPoint = [0, frontRadius, front];
+  const rearAxle: PartPoint = [0, rearRadius, rear];
+  // The body ends the gap off either tyre, and a floorboard before a shield.
+  const rearEnd: PartMeasure = plus(rear, rearRadius, tyreGap);
+  const frontEnd: PartMeasure = minus(front, frontRadius, tyreGap);
+  const bodyFront: PartMeasure = board ? plus(seated, size.pedestal) : frontEnd;
+  const bodyTop: PartMeasure = minus(seatHeight, seatThickness);
+  const shieldBack: PartMeasure = minus(frontEnd, size.shieldThickness);
+  const boardUnder: PartMeasure = minus(footrestHeight, size.boardThickness);
+  // The legs of a fork end over the tyre where a shield stands behind it.
+  const leg: PartMeasure = board ? plus(frontRadius, tyreGap, stay) : minus(top, low);
+  const crown: PartPoint = upAlong(frontAxle, leg);
+  // The head tube begins where the axis comes free of the shield.
+  const throat: PartMeasure = board
+    ? product(minus(plus(trail, frontRadius, tyreGap), size.shieldGap), quotient(1, run))
+    : minus(top, stemShown, size.headTube);
+  const collar: PartMeasure = minus(top, stemShown);
+  const headFoot: PartPoint = steerer(throat);
+  const headMiddle: PartPoint = steerer(times(0.5, plus(throat, collar)));
+  const shieldStation: PartMeasure = minus(frontEnd, times(0.5, size.shieldThickness));
+
+  const rod = (
+    material: IPartSolid["material"],
+    radius: PartMeasure,
+    from: PartPoint,
+    to: PartPoint,
+  ): IPartSolid => barSolid(material, [radius, 0], from, to, BY_VOLUME);
+  /** A bar across the machine, as far to either side. */
+  const crossing = (
+    material: IPartSolid["material"],
+    radius: PartMeasure,
+    at: PartPoint,
+    half: PartMeasure,
+  ): IPartSolid =>
+    tubeSolid(material, [radius, 0], times(2, half), aside(at, times(-1, half)), {
+      turn: facing("+x"),
+      ...BY_VOLUME,
+    });
+  /** How far the middle of a leg stands beside that of its tyre. */
+  const beside = (width: PartMeasure): PartMeasure => plus(times(0.5, width), tyreGap, stay);
+  const frontLeg: PartMeasure = beside(size.frontTyreWidth);
+  const rearLeg: PartMeasure = beside(size.tyreWidth);
+  const wheel = (
+    centre: PartPoint,
+    radius: PartMeasure,
+    width: PartMeasure,
+    rim: PartMeasure,
+    tyre: typeof BODY,
+  ) => ({
+    centre,
+    radius,
+    build: {
+      width,
+      tyre: minus(radius, times(0.5, rim)),
+      rim: size.rimDepth,
+      hub: times(0.5, size.hubDiameter),
+      hubLength: width,
+      axle: spindle,
+      spoke: times(0.5, size.spokeDiameter),
+      spokes,
+    },
+    materials: { tyre: "rubber", rim: "aluminium", spoke: "aluminium" } as const,
+    weights: { tyre: tyre.weight, rim: BY_VOLUME.weight, spoke: BY_VOLUME.weight },
+  });
+
+  const lamps = motorcycleLamps(
+    form.lamps,
+    board
+      ? [0, minus(headFoot[1], form.lamps.underShield), frontEnd]
+      : [0, minus(bars[1], form.lamps.underBar), plus(bars[2], grip)],
+    [0, minus(seatHeight, times(0.5, seatThickness)), minus(seated, times(0.5, seatDepth))],
+    board ? "body" : "steering",
+  );
+  const upward = facing("+y");
+  const solids: Record<string, IPartSolid> = {
+    body: blockSolid(
+      "steel",
+      [times(-0.5, bodyWidth), size.groundClearance, rearEnd],
+      [times(0.5, bodyWidth), bodyTop, bodyFront],
+      BODY,
+    ),
+    seat: boxSolid(
+      "foamRubber",
+      [seatWidth, seatThickness, seatDepth],
+      [0, minus(seatHeight, times(0.5, seatThickness)), seated],
+      BY_VOLUME,
+    ),
+    rearAxle: crossing("aluminium", spindle, rearAxle, plus(rearLeg, stay)),
+    headTube: rod("steel", tube, headFoot, steerer(collar)),
+    // Out of the body under the seat, or out of the shield.
+    neck: board
+      ? rod("steel", tube, [0, headFoot[1], shieldStation], headMiddle)
+      : rod("steel", tube, [0, minus(bodyTop, tube), minus(bodyFront, tube)], headFoot),
+    ...lamps.rear,
+  };
+  const sites: Record<string, IPartContact> = {
+    seat: seatContact([seatWidth, seatDepth], [0, seatHeight, plus(seated, times(0.5, seatDepth))]),
+  };
+  const steered: Record<string, IPartSolid> = {
+    frontAxle: crossing("aluminium", spindle, frontAxle, plus(frontLeg, stay)),
+    yoke: crossing("steel", stay, crown, frontLeg),
+    yokeStem: rod(
+      "steel",
+      spindle,
+      crown,
+      steerer(board ? plus(low, leg, stay) : minus(top, times(0.5, stemShown))),
+    ),
+    stem: rod("steel", spindle, headMiddle, steerer(top)),
+    riser: rod("steel", spindle, steerer(minus(top, times(0.5, stemShown))), bars),
+    handlebar: crossing("steel", grip, bars, times(0.5, size.width)),
+  };
+  const grips: Record<string, IPartContact> = {};
+  for (const [side, sign] of SIDES) {
+    solids[`${side}Swingarm`] = rod(
+      "aluminium",
+      stay,
+      aside(rearAxle, times(sign, rearLeg)),
+      [times(sign, rearLeg), times(0.5, plus(size.groundClearance, bodyTop)), rearEnd],
+    );
+    steered[`${side}Fork`] = rod(
+      "aluminium",
+      stay,
+      aside(frontAxle, times(sign, frontLeg)),
+      aside(crown, times(sign, frontLeg)),
+    );
+    grips[`${side}Grip`] = gripContact(
+      gripLength,
+      grip,
+      aside(bars, times(0.5 * sign, minus(size.width, gripLength))),
+      facing("+y", sign > 0 ? "+x" : "-x"),
+    );
+  }
+
+  if (board) {
+    const { boardWidth } = size;
+    const across: PartMeasure = times(0.5, boardWidth);
+    const depth: PartMeasure = minus(shieldBack, bodyFront);
+    solids.floorboard = blockSolid(
+      "abs",
+      [times(-1, across), boardUnder, bodyFront],
+      [across, footrestHeight, shieldBack],
+      BY_VOLUME,
+    );
+    solids.shield = blockSolid(
+      "abs",
+      [times(-1, across), boardUnder, shieldBack],
+      [across, headFoot[1], frontEnd],
+      BY_VOLUME,
+    );
+    Object.assign(solids, lamps.front);
+    // From the crown of the fork up into the head tube.
+    steered.lowerStem = rod("steel", spindle, steerer(plus(low, leg)), headMiddle);
+    const middle: PartPoint = [0, footrestHeight, times(0.5, plus(bodyFront, shieldBack))];
+    sites.floorboard = padContact([boardWidth, depth], middle, upward);
+    for (const [side, sign] of SIDES)
+      sites[`${side}Floorboard`] = pointContact(aside(middle, times(0.25 * sign, boardWidth)), upward);
+  } else {
+    const { pegRadius, pegLength } = size;
+    const { clear, depth } = form.footrest;
+    Object.assign(steered, lamps.front);
+    for (const [side, sign] of SIDES) {
+      const root: PartPoint = [
+        times(0.5 * sign, bodyWidth),
+        minus(footrestHeight, pegRadius),
+        plus(seated, size.pegAhead),
+      ];
+      solids[`${side}Peg`] = rod("steel", pegRadius, root, aside(root, times(sign, pegLength)));
+      sites[`${side}Footrest`] = padContact(
+        [minus(pegLength, 2 * clear), depth],
+        [
+          plus(root[0], times(sign, plus(times(0.5, pegLength), clear))),
+          footrestHeight,
+          root[2],
+        ],
+        upward,
+      );
+      sites[`${side}Flank`] = pointContact(
+        [times(0.5 * sign, seatWidth), minus(seatHeight, times(0.5, seatThickness)), seated],
+        facing(sign > 0 ? "+x" : "-x", "+z"),
+      );
+    }
+  }
+
+  const lock: PartMeasure = size.steeringLock;
+  return declareMechanismPart({
+    members: {
+      body: { solids, sites },
+      // The fork in the head tube of the frame, to the left with a positive turn.
+      steering: {
+        joint: {
+          type: "hinge",
+          at: steerer(top),
+          turn: tilted("x", times(-1, rake)),
+          range: [times(-1, lock), lock],
+          home: 0,
+        },
+        solids: steered,
+        sites: grips,
+      },
+      ...rollingWheel(
+        "frontSpin",
+        wheel(frontAxle, frontRadius, size.frontTyreWidth, size.frontRimDiameter, FRONT_TYRE),
+        "steering",
+      ),
+      ...rollingWheel(
+        "rearSpin",
+        wheel(rearAxle, rearRadius, size.tyreWidth, size.rimDiameter, REAR_TYRE),
+      ),
+    },
+    channels: lamps.channels,
+    lights: lamps.lights,
+    outputs: lamps.outputs,
+    pairs: [
+      ["leftGrip", "rightGrip"],
+      ...(board
+        ? ([["leftFloorboard", "rightFloorboard"]] as const)
+        : ([
+            ["leftFootrest", "rightFootrest"],
+            ["leftFlank", "rightFlank"],
+          ] as const)),
+    ],
+    totalKg: size.mass,
+    drawings,
+  });
+}

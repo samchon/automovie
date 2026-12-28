@@ -1,4 +1,3 @@
-import type { AutoMovieHumanModel } from "@automovie/human";
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -14,7 +13,6 @@ import { readCollisionAssembly } from "../../internal/collision-inspection/readC
 import { readCollisionAssemblyContacts } from "../../internal/collision-inspection/readCollisionAssemblyContacts";
 import { readCollisionAssemblyGroups } from "../../internal/collision-inspection/readCollisionAssemblyGroups";
 import { readCollisionJointedBody } from "../../internal/collision-inspection/readCollisionJointedBody";
-import { declareHumanPolygonBody } from "../../internal/polygon-body/declareHumanPolygonBody";
 
 /**
  * Collision identities that a scene generator attaches to the native objects it
@@ -213,23 +211,27 @@ export namespace AutoMovieRenderCollisionSource {
     readonly exclusions: readonly (readonly [THREE.Object3D, THREE.Object3D])[];
 
     /**
+     * Pairs with a depth of their own, metres, to which one part may pass into the
+     * other, instead of `give`.
+     */
+    readonly depths?: readonly (readonly [
+      THREE.Object3D,
+      THREE.Object3D,
+      number,
+    ])[];
+
+    /**
+     * Parts that one link carries. They stand still to one another, so how they
+     * lie is told where the body is built, and no placed scene compares them.
+     */
+    readonly links?: readonly (readonly THREE.Object3D[])[];
+
+    /**
      * How far, metres, two other parts of the body may pass into each other and
      * still rest in contact, as soft tissue presses; deeper is an error. Zero
      * for a body with no give.
      */
     readonly give: number;
-  }
-
-  /**
-   * Bind the result of `AutoMovieHumanModel.polygonContacts` to a drawn polygon.
-   * Reuse the same result for instances with the same profile and part ids.
-   */
-  export function bindPolygonBody(
-    root: THREE.Object3D,
-    parts: ReadonlyMap<string, THREE.Object3D>,
-    contacts: AutoMovieHumanModel.IPolygonContacts,
-  ): void {
-    declareHumanPolygonBody(root, parts, contacts);
   }
 
   /**

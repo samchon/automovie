@@ -21,13 +21,17 @@ export function locateCurvePiece(
   side: AutoMovieCompilerSide,
   passes: number = 1,
 ): ICurveSpot {
-  const pass = locateCurvePass(times, second, side, passes);
+  if (passes !== 1 && (!Number.isSafeInteger(passes) || passes < 1))
+    throw new RangeError(
+      "A curve needs a positive safe integer number of passes.",
+    );
   const last: number = times.length - 1;
   const isLeft: boolean = side === "left";
   const firstTime: number = times[0]!;
   if (isLeft ? !(firstTime < second) : !(firstTime <= second))
     return { piece: 0, pass: 0, seconds: 0, outside: true };
-  const lastTime: number = curveKnotSecond(times, last, passes - 1);
+  const lastTime: number =
+    passes === 1 ? times[last]! : curveKnotSecond(times, last, passes - 1);
   if (isLeft ? lastTime < second : lastTime <= second)
     return {
       piece: last - 1,
@@ -36,6 +40,7 @@ export function locateCurvePiece(
       outside: true,
     };
 
+  const pass: number = locateCurvePass(times, second, side, passes);
   let low: number = 0;
   let high: number = last;
   while (high - low > 1) {

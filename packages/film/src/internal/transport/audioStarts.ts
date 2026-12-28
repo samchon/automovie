@@ -7,15 +7,15 @@ import type {
 
 import { filmFinding } from "../diagnostics/filmFinding";
 import { refuse } from "../diagnostics/refuse";
-import { playback } from "./playback";
+import { validateTransportClock } from "./playback";
 
 export function audioStarts(
   clock: IAutoMovieCompilerFilm.ITransport,
   cues: readonly IAutoMovieCompilerFilm.ICue[],
   assets: readonly IAutoMovieCompilerFilm.IAsset[],
 ): ReturnType<IAutoMovieCompilerFilm["audioStarts"]> {
-  const valid: ReturnType<typeof playback> = playback(clock, 0);
-  if (!valid.success) return valid;
+  const invalid = validateTransportClock(clock);
+  if (invalid !== null) return invalid;
   const decoded: Map<string, IAutoMovieCompilerFilm.IAsset | null> = new Map();
   for (const asset of assets)
     decoded.set(asset.asset, decoded.has(asset.asset) ? null : asset);

@@ -54,6 +54,7 @@ export function createContent(
       })
       .sort((a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0));
   const content: IContent = {
+    step,
     text: (...some): void => {
       for (const word of some) words.push(String(word));
     },
@@ -79,17 +80,22 @@ export function createContent(
       words.push(`[${inOrder(parts).join(";")}]`);
     },
     least: (ways): void => {
-      words.push(`[${inOrder(ways)[0]!}]`);
+      let best: string | undefined;
+      for (let i: number = 0; i < ways.length; ++i) {
+        const part: IContent = createContent(reach, interval);
+        ways[i]!(part);
+        const text: string = part.read();
+        if (best === undefined || text < best) best = text;
+      }
+      words.push(`[${best!}]`);
     },
     lasts: (): void => {
       timed = true;
     },
-    read: (): string => {
-      const seconds: readonly string[] = timed
-        ? ["lasts", String(Math.round((end - start) / RATIO))]
-        : [];
-      return [...words, ...seconds].join(" ");
-    },
+    read: (): string =>
+      timed
+        ? `${words.join(" ")} lasts ${Math.round((end - start) / RATIO)}`
+        : words.join(" "),
   };
   words.push(String(step));
   return content;

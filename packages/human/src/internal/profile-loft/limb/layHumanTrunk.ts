@@ -15,7 +15,9 @@ import type { IHumanHipHeights } from "./IHumanHipHeights";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import type { IHumanTrunk } from "./IHumanTrunk";
+import { frameHumanLimb } from "./frameHumanLimb";
 import { humanHipHeightsOf } from "./humanHipHeightsOf";
+import { layHumanBack } from "./layHumanBack";
 import { layHumanBust } from "./layHumanBust";
 import { layHumanHipLevels } from "./layHumanHipLevels";
 import { layHumanNeckBase } from "./layHumanNeckBase";
@@ -52,10 +54,17 @@ export function layHumanTrunk(
     humanHipHeightsOf(foot[1], body),
     notes,
   );
+  const waistStation = hip.stations.find(({ section }) => section === "waist")?.place;
+  const backArc: layHumanBack.IArc | undefined = waistStation !== undefined
+    ? layHumanBack.solve(frameHumanLimb(way, AHEAD)(waistStation).origin[1], [0, body.cervicaleHeight, body.cervicaleForward], body)
+    : undefined;
   const joint: number = way.length - 2;
   let busted: IHumanLimbForm = hip;
   let earlier: IHumanLimbForm | undefined;
-  let read: ReturnType<typeof layHumanBust>;
+  const reads: NonNullable<ReturnType<typeof layHumanBust>>[] = [];
+  let nearest: IRound | undefined;
+  let rest: IHumanLimbTube["rest"];
+  const effort = { fits: 0, rounds: 0, trials: 0 };
   for (let round: number = 1;; ++round) {
     const told: IAutoMovieConstructionDiagnostic[] = [];
     const miss: HumanGirthMiss = noteHumanGirths(told, "trunk");
@@ -68,7 +77,9 @@ export function layHumanTrunk(
       miss,
       floor,
       earlier,
+      backArc,
     );
+    // Another level of the bust hardly moves the other sections, so each fit starts where the last one rested.
     const tube: IHumanLimbTube = prepareHumanLimbTube(
       laid,
       way,
@@ -77,20 +88,35 @@ export function layHumanTrunk(
       miss,
       undefined,
       true,
+      0,
+      rest,
+      backArc,
     );
+    rest = tube.rest;
+    effort.fits += 1;
+    effort.rounds += rest?.rounds ?? 0;
+    effort.trials += rest?.trials ?? 0;
     const bust: ReturnType<typeof layHumanBust> = layHumanBust(
       busted,
       way,
       { form: laid, tube },
       body,
-      read,
+      reads,
       miss.missing,
     );
+    // A search that ends at its last round has not come nearest in it by itself.
+    const off: number = bust ? Math.abs(bust.drawn - body.sideNeckToBustPoint!) : 0;
+    if (!nearest || off < nearest.off) nearest = { off, laid, tube, bust, told, miss };
     if (bust?.next && round < ROUNDS) {
-      [busted, earlier, read] = [bust.next, laid, bust];
+      reads.push(bust);
+      [busted, earlier] = [bust.next, laid];
       continue;
     }
-    if (bust && Math.abs(bust.drawn - body.sideNeckToBustPoint!) > BUST)
+    return finish(nearest);
+  }
+
+  function finish({ off, laid, tube, bust, told, miss }: IRound): IHumanTrunk {
+    if (bust && off > BUST)
       miss("sideNeckToBustPoint", bust.place, body.sideNeckToBustPoint!, bust.drawn);
     notes.push(...told);
     return {
@@ -98,9 +124,20 @@ export function layHumanTrunk(
       way,
       neck: { at: (place, direction) => tube.at(joint + place, direction) },
       tube,
+      effort,
       ...(bust && { bust: { turn: bust.turn, side: { place: bust.side.place, turn: bust.side.turn } } }),
     };
   }
+}
+
+/** One laid trunk, and how far its tape down to the bust is off, in millimetres. */
+interface IRound {
+  readonly off: number;
+  readonly laid: IHumanLimbForm;
+  readonly tube: IHumanLimbTube;
+  readonly bust: ReturnType<typeof layHumanBust>;
+  readonly told: readonly IAutoMovieConstructionDiagnostic[];
+  readonly miss: HumanGirthMiss;
 }
 /** A tape down to the bust that is farther off than this, in millimetres, is told. */
 const BUST: number = 1;

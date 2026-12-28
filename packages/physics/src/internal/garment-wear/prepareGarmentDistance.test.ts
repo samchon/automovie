@@ -1,4 +1,5 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
+import type { IAutoMovieMesh } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -81,6 +82,77 @@ describe("prepareGarmentDistance closed/open surface queries, touch threshold, a
     assert.equal(nearest([0, 0, 0.5]).gap, -0.5);
     assert.equal(nearest([0, 0, 2]).gap, 1);
     assert.equal(reads, afterWinding);
+  });
+
+  test("the side of a closed surface is told without the sums of its solid angles, which an open one needs", (): void => {
+    /** A drum of 64 sides, more triangles than are summed one by one. An open one has no lid. */
+    const drum = (isOpen: boolean): { positions: number[]; indices: number[] } => {
+      const sides: number = 64;
+      const positions: number[] = [0, -1, 0, 0, 1, 0];
+      const indices: number[] = [];
+      for (let side: number = 0; side < sides; ++side) {
+        const angle: number = (2 * Math.PI * side) / sides;
+        const [x, z] = [AutoMovieGeometryMath.cos(angle), AutoMovieGeometryMath.sin(angle)];
+        positions.push(x, -1, z, x, 1, z);
+        const [low, next] = [2 + 2 * side, 2 + 2 * ((side + 1) % sides)];
+        indices.push(low, low + 1, next, next, low + 1, next + 1, 0, low, next);
+        if (!isOpen) indices.push(1, next + 1, low + 1);
+      }
+      return { positions, indices };
+    };
+    /** Count reads of vertex coordinates directly on a plain positions array. */
+    const withReadCounter = (
+      raw: readonly number[],
+    ): { readonly positions: number[]; readonly count: () => number; readonly reset: () => void } => {
+      let reads: number = 0;
+      const positions: number[] = new Array<number>(raw.length);
+      for (let i: number = 0; i < raw.length; ++i) {
+        const value: number = raw[i]!;
+        Object.defineProperty(positions, i, {
+          enumerable: true,
+          get: () => {
+            ++reads;
+            return value;
+          },
+        });
+      }
+      return {
+        positions,
+        count: () => reads,
+        reset: () => {
+          reads = 0;
+        },
+      };
+    };
+    const probes: readonly (readonly [number, number, number])[] = [[0, 0, 0.9], [0.3, -0.8, 0.2], [0, 1.2, 0], [1.1, 0, 0.2], [0, 0.5, -0.5]];
+    for (const isOpen of [false, true]) {
+      const surface = drum(isOpen);
+      const { createMeshWindingQuery } = AutoMovieGeometryMeshInspectionOperations;
+      const counter = withReadCounter(surface.positions);
+      const mesh = {
+        positions: counter.positions, indices: Uint32Array.from(surface.indices), normals: null, uvs: null, skin: null,
+      } as unknown as IAutoMovieMesh;
+      counter.reset();
+      createMeshWindingQuery(mesh, true);
+      const classifyReads: number = counter.count();
+      counter.reset();
+      const sums = createMeshWindingQuery(mesh);
+      const fullReads: number = counter.count();
+      if (isOpen) assert.equal(classifyReads, fullReads);
+      else assert.ok(classifyReads < fullReads, `${classifyReads} reads instead of ${fullReads}`);
+
+      const tracked = withReadCounter(surface.positions);
+      const read = prepareGarmentDistance({ positions: tracked.positions, indices: surface.indices }, isOpen)[garmentProbe]!;
+      const inward = probes.map((probe) => read(probe)).find(({ signedDistance }) => signedDistance < 0)!;
+      tracked.reset();
+      inward.resolveGap();
+      const resolveReads: number = tracked.count();
+      assert.equal(resolveReads, classifyReads, `resolveGap reads ${resolveReads} must match classify-only winding ${classifyReads}`);
+      for (const probe of probes) {
+        const at = read(probe);
+        assert.equal(at.resolveGap() < 0, at.signedDistance < 0 && sums(probe).inside);
+      }
+    }
   });
 
   test("returns exact signed gaps (-0.1, 0, +0.1), unit outward +Z, at + gap*out === point above TOUCH, and finite normal at/below 1e-6", (): void => {

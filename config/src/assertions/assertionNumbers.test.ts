@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { API, type RetainedSourceFile } from "typescript/sync";
 import { afterAll, describe, it } from "vitest";
 
-import { assertionNumbers } from "./assertionNumbers";
+import { assertionNumbers } from "./assertionNumbers.ts";
 
 const api: API = new API({ cwd: process.cwd() });
 afterAll((): void => api.close());

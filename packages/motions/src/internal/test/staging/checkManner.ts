@@ -1,0 +1,91 @@
+import type { IAutoMovieNumberDrawn, IAutoMovieStagingBody, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
+import assert from "node:assert/strict";
+
+import { AutoMovieMotionVariation } from "../../../primitives/variation/AutoMovieMotionVariation";
+import { during } from "../../statement/during";
+import type { IPlayedActs } from "./IPlayedActs";
+import { STAGE_START } from "./STAGE_START";
+import { assertNear } from "./assertNear";
+import { playActs } from "./playActs";
+
+/**
+ * Two bodies do the same act with drawn numbers, and a manner names the act of the first one alone.
+ *
+ * One seed repeats every number and another seed draws other ones, each within its spread. The act
+ * that the manner does not name has the means, and what both must do holds under every seed.
+ */
+export function checkManner<Name extends string>({ seconds, gravity, props = [], body, act, drawn, read, holds }: checkManner.IProps<Name>): void {
+  const names: Name[] = [];
+  for (const name in drawn) names.push(name);
+  const drawnNumber = (name: Name): IAutoMovieNumberDrawn => {
+    const { mean, spread, per = "occurrence" } = drawn[name];
+    return { type: "drawn", law: "even", mean, deviation: spread, per, key: name };
+  };
+  const numbers = Object.fromEntries(names.map((name) => [name, drawnNumber(name)])) as Readonly<Record<Name, IAutoMovieNumberDrawn>>;
+  const measure = (seed: number) => {
+    const played = playActs({
+      seconds, ...(gravity === undefined ? {} : { gravity }), bodies: [...props, ...PAIR.map(body)],
+      statements: [
+        ...PAIR.flatMap((id) => act(id, numbers)),
+        AutoMovieMotionVariation.manner({ id: "mood", body: "named", during: during(STAGE_START, null), of: [act("named", numbers)[0].id], seed }),
+      ],
+    });
+    return PAIR.map((id) => {
+      holds(played, id);
+      return read(played, id);
+    }) as [Readonly<Record<Name, number>>, Readonly<Record<Name, number>>];
+  };
+  const [first, again, other] = [measure(7), measure(7), measure(19)] as const;
+  assert.deepEqual(again, first, "one seed repeats every number");
+  for (const name of names) {
+    const { mean, spread, error } = drawn[name];
+    for (const [named, beside] of [first, other]) {
+      assertNear(beside[name], mean, `${name} of an act that the manner does not name`, error);
+      assert.ok(Math.abs(named[name] - mean) <= spread + error, `${name} is ${named[name]}, beyond its spread`);
+    }
+    assert.ok(Math.abs(first[0][name] - other[0][name]) > 2 * error, `both seeds draw ${first[0][name]} and ${other[0][name]} for ${name}`);
+  }
+}
+export namespace checkManner {
+  /** Who does it: the one whose act the manner names, or the one beside it. */
+  export type Who = (typeof PAIR)[number];
+
+  /** A number that is drawn evenly about its mean. */
+  export interface IDrawn {
+    readonly mean: number;
+
+    /** Greatest distance from the mean. */
+    readonly spread: number;
+
+    /** Greatest error of its reading. */
+    readonly error: number;
+
+    /** Whether the number is drawn once per body or once per statement. `"occurrence"` when absent. */
+    readonly per?: "body" | "occurrence";
+  }
+
+  export interface IProps<Name extends string> {
+    readonly seconds: number;
+    readonly gravity?: number;
+
+    /** What both have about them. */
+    readonly props?: readonly IAutoMovieStagingBody[];
+
+    /** The body with this id, apart from the other one. */
+    readonly body: (id: Who) => IAutoMovieStagingBody;
+
+    /** The act of one of them, with ids of its own, and then what else it needs. */
+    readonly act: (who: Who, numbers: Readonly<Record<Name, IAutoMovieNumberDrawn>>) => readonly [IAutoMovieStagingGroup, ...IAutoMovieStagingStatement[]];
+
+    /** The numbers that are drawn. */
+    readonly drawn: Readonly<Record<Name, IDrawn>>;
+
+    /** Reads each of them in what is played. */
+    readonly read: (played: Required<IPlayedActs>, who: Who) => Readonly<Record<Name, number>>;
+
+    /** Checks what the act must do whatever is drawn. */
+    readonly holds: (played: Required<IPlayedActs>, who: Who) => void;
+  }
+}
+
+const PAIR = ["named", "beside"] as const;

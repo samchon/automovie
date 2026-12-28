@@ -4,6 +4,8 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { APPLIANCE_BANDS } from "../../../internal/cabinet-and-appliance/APPLIANCE_BANDS";
@@ -14,6 +16,7 @@ import { WASHER_COLORS } from "../../../internal/cabinet-and-appliance/WASHER_CO
 import { createWashingMachineArchetype } from "../../../internal/cabinet-and-appliance/createWashingMachineArchetype";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
+import { declareWashingMachinePart } from "../../../internal/part-templates/interior/declareWashingMachinePart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A front-loading washing machine, whose drum turns behind a round door. */
@@ -191,4 +194,28 @@ export namespace AutoMovieArchetypeWashingMachine {
 
   /** The colors where the author states none; all of them are authored. */
   export const COLORS: Readonly<Record<Colored, string>> = WASHER_COLORS;
+
+  /** What a washing machine part is made to: any size over the published one in {@link BANDS}. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<Dimension, "mass">, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** Its mass when empty, kilograms. */
+    readonly mass?: number;
+
+    /** What differs from {@link BUILD}. */
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a washing machine as a part whose controls, ports and sites carry the names of
+   * {@link Affordance}. Fingers turn the dial by its `dialFace`. Its `base` port is on the floor
+   * in the middle of its back edge.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareWashingMachinePart(params);
+  }
 }

@@ -1,22 +1,22 @@
 import {
+  AutoMovieRenderDrawFilm,
   AutoMovieRenderFilmDisplay,
-  AutoMovieRenderFilmIndirectStage,
-  AutoMovieRenderFilmResponseStage,
   AutoMovieRenderInspection,
 } from "@automovie/render";
-import * as THREE from "three";
+import type * as THREE from "three";
 
 import type { IInspectorStages } from "./IInspectorStages";
 
 /**
- * Create the stages the inspector's pictures are drawn through.
+ * Create the stages the inspector's pictures are drawn through on its renderer,
+ * or null when that is not a WebGL one.
  */
-export function createInspectorStages(): IInspectorStages {
+export function createInspectorStages(
+  compositor: THREE.WebGLRenderer | null,
+): IInspectorStages {
   return {
-    response: new AutoMovieRenderFilmResponseStage(),
+    film: compositor && AutoMovieRenderDrawFilm.openStages(compositor),
     display: new AutoMovieRenderFilmDisplay(),
-    lens: new THREE.PerspectiveCamera(),
-    indirect: new AutoMovieRenderFilmIndirectStage(),
     shade: AutoMovieRenderInspection.prepareShadeDraw(),
   };
 }

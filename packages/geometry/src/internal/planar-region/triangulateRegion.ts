@@ -5,8 +5,17 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
-import { canonicalRegion } from "./canonicalRegion";
+import type { IRegionCorner } from "./IRegionCorner";
+import { canonicalRegion, layoutAdmittedRegion } from "./canonicalRegion";
 import { trianglesOf } from "./trianglesOf";
+
+/** Cut already-admitted region rings into triangles without re-running ring admission. */
+export function triangulateAdmittedRegion(
+  admittedRings: IRegionCorner[][],
+): IAutoMovieRegionTriangulation {
+  const region = layoutAdmittedRegion(admittedRings);
+  return { ...region, triangles: trianglesOf(region.points, region.rings) };
+}
 
 /**
  * Validate one planar region, wind it canonically and cut it into triangles, naming

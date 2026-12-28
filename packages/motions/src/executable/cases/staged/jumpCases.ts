@@ -23,6 +23,7 @@ import { GROUND } from "./GROUND";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { limbs } from "./limbs";
+import { partModel } from "./partModel";
 import { promised } from "./promised";
 import { bodySeen as seen } from "./bodySeen";
 import { staysOn } from "./staysOn";
@@ -43,7 +44,7 @@ function leap(name: string, { foot, box }: { readonly foot: "left" | "right"; re
     stage: (person) => {
       const placed: IPlacedModel = placePerson({ id: "a", person, at: ORIGIN });
       const target: IPlacedModel | null = box ? placeModel({
-        declaration: AutoMovieArchetypePlyoBox.create({ location: here(), id: "box", height: BOX, width: 0.7, depth: 0.55, mass: 19 }),
+        declaration: partModel("box", AutoMovieArchetypePlyoBox.part({ height: BOX, width: 0.7, depth: 0.55, massKg: 19 })),
         at: MARK, fixed: true,
       }) : null;
       const ground: number = box ? BOX : 0;

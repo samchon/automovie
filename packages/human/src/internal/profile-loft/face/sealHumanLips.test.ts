@@ -58,6 +58,17 @@ describe("sealHumanLips", () => {
     }
   });
 
+  test("the round edges of the slit close with its walls, up to its ends", () => {
+    // The mesh rounds the edge at which a wall goes over into the front of the lip. A row of its points that stays
+    // behind stands along the line as teeth, and an end that stays open turns the corner of the mouth down in a hook.
+    for (const side of [0, 12, 20, 23]) for (const off of [0.9, 1.1, 1.25]) {
+      const left: number = sealed(off, 0, side);
+      assert.ok(left > 0 && left < 0.01, JSON.stringify({ side, off, left }));
+    }
+    // Past the slit the skin of the corner stays as it is.
+    assert.ok(sealed(0.9, 0, 24.9) > 0.85);
+  });
+
   test("keeps points that stood within the slit on their own sides", () => {
     for (const off of [0.1, 0.3, 0.6]) {
       assert.ok(sealed(off) > 0, `${off}`);

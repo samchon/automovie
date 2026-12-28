@@ -1,9 +1,18 @@
 import type {
   IAutoMovieCompilerLocation,
+  IAutoMovieCompilerReference,
+  IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentFinish,
   IAutoMovieEnvironmentModelSource,
   IAutoMovieModelDeclaration,
   IAutoMovieMotionSpatialPath,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartFrame,
+  IAutoMoviePartOpening,
+  IAutoMoviePartPlacement,
+  IAutoMoviePartSpace,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { RIDE_PLATFORM } from "../internal/environment-declaration/RIDE_PLATFORM";
@@ -12,6 +21,8 @@ import { declareEnvironmentRide } from "../internal/environment-declaration/decl
 import { COASTER_CAR_BUILD } from "../internal/ride-vehicles/COASTER_CAR_BUILD";
 import { COASTER_CAR_COLORS } from "../internal/ride-vehicles/COASTER_CAR_COLORS";
 import { coasterCarEnvironmentRideArchetype } from "../internal/ride-vehicles/coasterCarEnvironmentRideArchetype";
+import { declareCoasterCarPart } from "../internal/space-templates/declareCoasterCarPart";
+import { declareTrackedRideSpace } from "../internal/space-templates/declareTrackedRideSpace";
 
 /** An amusement ride on a banked track: its cars, rails and waiting platforms. */
 export namespace AutoMovieArchetypeEnvironmentRide {
@@ -275,6 +286,94 @@ export namespace AutoMovieArchetypeEnvironmentRide {
   /** The authored colors of a car whose author states none. */
   export const CAR_COLORS: Readonly<Record<CarColored, string>> = COASTER_CAR_COLORS;
 
+  /** A replaceable part, registered `part-model` reference, or explicit use in a ride assembly. */
+  export type IRidePartSlot =
+    | IAutoMoviePart
+    | IAutoMovieCompilerReference<"part-model">
+    | IAutoMoviePartUse;
+
+  /** Parameters declaring a single-seat coaster car as a composable `IAutoMoviePartAssembly`. */
+  export interface ICarPartParams extends ICar {
+    /** Replaceable wheel part exposing `hub` (incoming) and `tread` ports. */
+    readonly wheel?: IRidePartSlot;
+
+    /** Replaceable seat part exposing `mount` (incoming) port and `seat` site. */
+    readonly seat?: IAutoMoviePart;
+
+    /** Replaceable lap-bar restraint part exposing `pivot` (incoming) port and `grip` site. */
+    readonly restraintPart?: IAutoMoviePart;
+  }
+
+  /** One ride car positioned along a tracked ride space. */
+  export interface IRideCarPlacement {
+    /** Literal occurrence identifier unique among ride cars (referenced by `IAutoMovieStagingBody.replaces`). */
+    readonly id: string;
+
+    /** Replaceable car part or `part-model` reference; defaults to `coasterCarPart()`. */
+    readonly part?: IRidePartSlot;
+
+    /** Rest pose frame of this car in the ride space's local frame. */
+    readonly frame: IAutoMoviePartFrame;
+
+    /**
+     * Rest distance along the ride's spatial path in metres.
+     *
+     * @minimum 0
+     */
+    readonly rest: number;
+
+    /** Authored source location carried for diagnostics. */
+    readonly location?: IAutoMovieCompilerLocation;
+  }
+
+  /** One waiting platform station positioned in a tracked ride space. */
+  export interface IRideStationPlacement {
+    /** Literal station identifier, placed under `stops/<id>`. */
+    readonly id: string;
+
+    /** Platform center frame in the ride space's local frame. */
+    readonly frame: IAutoMoviePartFrame;
+
+    /** Authored source location carried for diagnostics. */
+    readonly location?: IAutoMovieCompilerLocation;
+  }
+
+  /** Input composing a tracked amusement ride as a reusable `IAutoMoviePartSpace`. */
+  export interface ITrackedRideSpaceProps {
+    /** Literal identifier of the ride space declaration. */
+    readonly id: string;
+
+    /** Banked spatial path describing the ride route. */
+    readonly path: IAutoMovieMotionSpatialPath;
+
+    /** Rail cross-section and gauge parameters. */
+    readonly rail: IRail;
+
+    /** Waiting platform dimensions and finish. */
+    readonly platform: IPlatform;
+
+    /** Named ride cars placed once each in `places` for single-ownership staging replacement. */
+    readonly cars: readonly IRideCarPlacement[];
+
+    /** Optional waiting station platforms placed under `stops/<id>`. */
+    readonly stations?: readonly IRideStationPlacement[];
+
+    /** Optional base environment layout (such as terrain or a station building). */
+    readonly layout?: IAutoMovieEnvironmentDeclaration;
+
+    /** Additional placements in the ride space. */
+    readonly places?: readonly IAutoMoviePartPlacement[];
+
+    /** Optional opening installations consuming bare openings in `layout`. */
+    readonly openings?: readonly IAutoMoviePartOpening[];
+
+    /** Optional nested child spaces (such as station interiors). */
+    readonly children?: readonly IAutoMoviePartSpace.IChild[];
+
+    /** Authored source location carried for diagnostics. */
+    readonly location?: IAutoMovieCompilerLocation;
+  }
+
   /**
    * Make a single-seat amusement ride car with a level side threshold.
    *
@@ -314,5 +413,30 @@ export namespace AutoMovieArchetypeEnvironmentRide {
     input: ITrack,
   ): ReturnType<typeof declareEnvironmentRide> {
     return declareEnvironmentRide(input);
+  }
+
+  /**
+   * Declare a single-seat amusement coaster car as a composable `IAutoMoviePartAssembly`.
+   *
+   * Exposes `base` at track height (`y = 0`), `seat` (+Z) and `boarding` (+X) sites,
+   * four independent wheel hinges with declared rail contact bands, and an optional
+   * latched `restraint` lap bar with `restraintRelease` channel and `restraintBar` grip.
+   */
+  export function coasterCarPart(
+    params?: ICarPartParams,
+  ): IAutoMoviePartAssembly {
+    return declareCoasterCarPart(params);
+  }
+
+  /**
+   * Compose a tracked amusement ride as a reusable `IAutoMoviePartSpace`.
+   *
+   * Places each ride car once by literal `id` so a staged body targeting that
+   * occurrence via `replaces` suppresses its static obstacle cleanly.
+   */
+  export function trackedRideSpace(
+    input: ITrackedRideSpaceProps,
+  ): IAutoMoviePartSpace {
+    return declareTrackedRideSpace(input);
   }
 }

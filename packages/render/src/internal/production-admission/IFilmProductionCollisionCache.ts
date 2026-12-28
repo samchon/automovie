@@ -14,9 +14,8 @@ import type { IInspectionCosts } from "./IInspectionCosts";
 
 /**
  * Collision state that one film mount owns and passes to each inspection. It
- * holds version-validated rigid geometry readings, the persistent layered
- * broadphase world (`FIXED_SET` / `DYNAMIC_SET` + `OverlappingPairCache`),
- * the last settled snapshotted instant for
+ * holds version-validated rigid geometry readings, the persistent collision
+ * world of each layer, the last settled snapshotted instant for
  * sequential motion reuse, the film frame that the viewer's latest motion
  * check began at and what the viewer's checks cost on this machine.
  */

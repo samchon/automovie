@@ -6,7 +6,9 @@ import type { IGltfStructure } from "../../gltf/IGltfStructure";
 import { decodeDataUri } from "../../gltf/container/decodeDataUri";
 import { readGltfContainer } from "../../gltf/container/readGltfContainer";
 import { readJointMappings } from "../../gltf/mapping/readJointMappings";
+import { decodeGltfMaterials } from "../../gltf/material/decodeGltfMaterials";
 import { readGltfStructure } from "../../gltf/readGltfStructure";
+import { reportGltfRequirements } from "../../gltf/reportGltfRequirements";
 import { readGltfNodes } from "../../gltf/scene/readGltfNodes";
 import { turnVrm0Model } from "../../gltf/scene/turnVrm0Model";
 import { readGltfSkins } from "../../gltf/skin/readGltfSkins";
@@ -58,7 +60,17 @@ export function readExternalAsset(
     resolveCompanion,
     findings,
   );
-  return { structure, nodes, skins, mappings, images, findings };
+  reportGltfRequirements(structure, findings);
+  return {
+    structure,
+    nodes,
+    skins,
+    mappings,
+    images,
+    materials: decodeGltfMaterials(structure, findings),
+    primitives: new Map(),
+    findings,
+  };
 }
 
 function decodeImages(

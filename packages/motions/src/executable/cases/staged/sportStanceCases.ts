@@ -1,9 +1,8 @@
 import { AutoMovieArchetypeBaseballBat, AutoMovieArchetypeRacket } from "@automovie/archetypes";
-import type { IAutoMovieModelDeclaration, IAutoMovieQuaternion, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMoviePartModel, IAutoMovieQuaternion, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { outOf } from "../../../internal/whole-body/outOf";
 import { at } from "../../../internal/statement/at";
-import { here } from "../../../internal/test/here";
 import { onPart } from "../../../internal/statement/onPart";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { v } from "../../../internal/statement/v";
@@ -19,6 +18,7 @@ import { footing } from "./footing";
 import { hitAct } from "./hitAct";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
+import { partModel } from "./partModel";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
 import { stanceWay } from "./stanceWay";
@@ -32,7 +32,7 @@ export function sportStanceCases(): readonly IStagedCase[] {
 /** The bat stands over the right shoulder, and the feet are half a metre apart. */
 function batting(): IStagedCase {
   return addressed("sport-baseball-battingStance", {
-    model: AutoMovieArchetypeBaseballBat.create({ location: here(), id: "bat", model: "s154", diameter: 0.064, handleDiameter: 0.025 }, 1), grip: "primaryGrip", other: "supportGrip", radii: [0.0125, 0.0125], width: 0.5, sinks: 0.07,
+    model: partModel("bat", AutoMovieArchetypeBaseballBat.part({ model: "s154", diameter: 0.064, handleDiameter: 0.025 })), grip: "primaryGrip", other: "supportGrip", radii: [0.0125, 0.0125], width: 0.5, sinks: 0.07,
     place: v(-0.08, 1.3, 0.3), turn: hitAct.gripTurn(v(0.9, 0.25, 0.1), v(-0.2, 0.9, -0.3)), chest: -15,
     shows: [seen.leans(onPart("bat", "primaryGrip"), onPart("bat", "face"), AXES.up, READY, { most: 45 }), seen.past(onPart("bat", "primaryGrip"), "rightUpperArm", AXES.ahead, READY, { least: limbs.metre(0.05) })],
   });
@@ -41,7 +41,7 @@ function batting(): IStagedCase {
 /** The racket waits before the waist, and the left hand holds it at the throat. */
 function waiting(): IStagedCase {
   return addressed("sport-racket-readyPosition", {
-    model: AutoMovieArchetypeRacket.create({ location: here(), id: "racket", kind: "tennis", thickness: 0.024, handleLength: 0.185, neckRadius: 0.009, rimWidth: 0.011 }, 1), grip: "grip", other: "throat", radii: [0.016, 0.006], width: 0.6, sinks: 0.1,
+    model: partModel("racket", AutoMovieArchetypeRacket.part({ kind: "tennis", thickness: 0.024, handleLength: 0.185, neckRadius: 0.009, rimWidth: 0.011 })), grip: "grip", other: "throat", radii: [0.016, 0.006], width: 0.6, sinks: 0.1,
     place: v(0.14, 0.98, 0.3), turn: hitAct.gripTurn(v(0.94, 0, -0.33), v(0.3, 0.45, 0.85)), chest: 0,
     shows: [seen.past(onPart("racket", "face"), "chest", AXES.ahead, READY, { least: limbs.metre(0.2) })],
   });
@@ -49,7 +49,7 @@ function waiting(): IStagedCase {
 
 /** A stance with a tool that both hands hold. */
 interface IAddress {
-  readonly model: IAutoMovieModelDeclaration;
+  readonly model: IAutoMoviePartModel;
 
   /** The site of the right hand and that of the left one, and metres from the middle line there to the palm. */
   readonly grip: string;

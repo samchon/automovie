@@ -1,6 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import { hypotBinary64 } from "../binary64/binary64Operations";
 import { searchSorted } from "../sorted-search/searchSorted";
 import type { ICordCourse } from "./ICordCourse";
@@ -17,44 +16,58 @@ import type { ICordWay } from "./ICordWay";
 export function cordWay(
   { corners, closed }: Pick<ICordCourse, "corners" | "closed">,
 ): ICordWay {
-  const sides: readonly ISide[] = corners
-    .slice(closed ? 0 : 1)
-    .map((corner: IAutoMovieVector3, index: number): ISide => {
-      const from: IAutoMovieVector3 = closed ? corner : corners[index]!;
-      const to: IAutoMovieVector3 = closed
-        ? corners[(index + 1) % corners.length]!
-        : corner;
-      return {
-        index,
-        from,
-        to,
-        length: AutoMovieGeometryVector3.distance(from, to),
-      };
-    })
-    .filter(({ length }: ISide): boolean => length > 0);
-  const starts: number[] = [0];
-  for (const { length } of sides)
-    starts.push(starts[starts.length - 1]! + length);
+  const segmentCount: number = closed ? corners.length : Math.max(0, corners.length - 1);
+  const sides: ISide[] = [];
+  for (let index: number = 0; index < segmentCount; ++index) {
+    const from: IAutoMovieVector3 = corners[index]!;
+    const to: IAutoMovieVector3 = corners[index + 1 === corners.length ? 0 : index + 1]!;
+    const fx: number = from.x;
+    const fy: number = from.y;
+    const fz: number = from.z;
+    const alongX: number = to.x - fx;
+    const alongY: number = to.y - fy;
+    const alongZ: number = to.z - fz;
+    const length: number = hypotBinary64(alongX, alongY, alongZ);
+    if (length > 0)
+      sides.push({ index, fx, fy, fz, alongX, alongY, alongZ, length });
+  }
+  const starts: number[] = new Array<number>(sides.length + 1);
+  starts[0] = 0;
+  for (let i: number = 0; i < sides.length; ++i)
+    starts[i + 1] = starts[i]! + sides[i]!.length;
   const whole: number = starts[sides.length]!;
   let bend: number = 0;
-  for (const [index, side] of sides.entries()) {
-    const next: ISide | undefined =
-      sides[closed ? (index + 1) % sides.length : index + 1];
-    if (next === undefined) continue;
-    const one: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
-      AutoMovieGeometryVector3.subtract(side.to, side.from),
-      1 / side.length,
-    );
-    const other: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
-      AutoMovieGeometryVector3.subtract(next.to, next.from),
-      1 / next.length,
-    );
-    const half: number =
-      AutoMovieGeometryVector3.length(
-        AutoMovieGeometryVector3.subtract(other, one),
-      ) /
-      AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.add(other, one));
-    bend = Math.max(bend, (4 * half) / (side.length + next.length));
+  if (sides.length > 0) {
+    const first: ISide = sides[0]!;
+    const firstX: number = first.alongX / first.length;
+    const firstY: number = first.alongY / first.length;
+    const firstZ: number = first.alongZ / first.length;
+    let prevX: number = firstX;
+    let prevY: number = firstY;
+    let prevZ: number = firstZ;
+    let prevLen: number = first.length;
+    for (let i: number = 1; i < sides.length; ++i) {
+      const next: ISide = sides[i]!;
+      const curX: number = next.alongX / next.length;
+      const curY: number = next.alongY / next.length;
+      const curZ: number = next.alongZ / next.length;
+      const half: number =
+        hypotBinary64(curX - prevX, curY - prevY, curZ - prevZ) /
+        hypotBinary64(curX + prevX, curY + prevY, curZ + prevZ);
+      const kappa: number = (4 * half) / (prevLen + next.length);
+      if (kappa > bend) bend = kappa;
+      prevX = curX;
+      prevY = curY;
+      prevZ = curZ;
+      prevLen = next.length;
+    }
+    if (closed) {
+      const half: number =
+        hypotBinary64(firstX - prevX, firstY - prevY, firstZ - prevZ) /
+        hypotBinary64(firstX + prevX, firstY + prevY, firstZ + prevZ);
+      const kappa: number = (4 * half) / (prevLen + first.length);
+      if (kappa > bend) bend = kappa;
+    }
   }
   const on = (way: number): number =>
     Math.min(
@@ -67,36 +80,35 @@ export function cordWay(
     side: (way: number): number => sides[on(way)]!.index,
     at: (way: number): IAutoMovieVector3 => {
       const index: number = on(way);
-      const { from, to, length }: ISide = sides[index]!;
-      return AutoMovieGeometryVector3.addScaled(
-        from,
-        AutoMovieGeometryVector3.subtract(to, from),
-        Math.min(1, (way - starts[index]!) / length),
-      );
+      const { fx, fy, fz, alongX, alongY, alongZ, length }: ISide = sides[index]!;
+      const share: number = Math.min(1, (way - starts[index]!) / length);
+      return {
+        x: fx + alongX * share,
+        y: fy + alongY * share,
+        z: fz + alongZ * share,
+      };
     },
     nearest: (place: IAutoMovieVector3): number => {
+      const px: number = place.x;
+      const py: number = place.y;
+      const pz: number = place.z;
       let best: number = 0;
       let least: number = Infinity;
       // Square of `least`, or infinite where that square leaves the range.
       let leastSquare: number = Infinity;
       for (let index: number = 0; index < sides.length; ++index) {
-        const { from, to, length }: ISide = sides[index]!;
-        const alongX: number = to.x - from.x;
-        const alongY: number = to.y - from.y;
-        const alongZ: number = to.z - from.z;
+        const { fx, fy, fz, alongX, alongY, alongZ, length }: ISide = sides[index]!;
         const share: number = Math.min(
           1,
           Math.max(
             0,
-            ((place.x - from.x) * alongX +
-              (place.y - from.y) * alongY +
-              (place.z - from.z) * alongZ) /
+            ((px - fx) * alongX + (py - fy) * alongY + (pz - fz) * alongZ) /
               (length * length),
           ),
         );
-        const x: number = place.x - (from.x + alongX * share);
-        const y: number = place.y - (from.y + alongY * share);
-        const z: number = place.z - (from.z + alongZ * share);
+        const x: number = px - (fx + alongX * share);
+        const y: number = py - (fy + alongY * share);
+        const z: number = pz - (fz + alongZ * share);
         const square: number = x * x + y * y + z * z;
         const kept: boolean = square > LEAST_SQUARE && square < MOST_SQUARE;
         if (kept && square >= leastSquare) continue;
@@ -122,7 +134,11 @@ const MOST_SQUARE: number = 1e300;
 
 interface ISide {
   readonly index: number;
-  readonly from: IAutoMovieVector3;
-  readonly to: IAutoMovieVector3;
+  readonly fx: number;
+  readonly fy: number;
+  readonly fz: number;
+  readonly alongX: number;
+  readonly alongY: number;
+  readonly alongZ: number;
   readonly length: number;
 }

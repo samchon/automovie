@@ -73,9 +73,9 @@ export function crossSheet(
         const rate: number = second[k] - value;
         if (rate > 0) from = Math.max(from, -value / rate);
         else if (rate < 0) to = Math.min(to, -value / rate);
-        else if (!(value >= 0)) to = -Infinity;
+        else if (value < 0) to = -Infinity;
       }
-      if (!(to - from > NONE)) continue;
+      if (to - from <= NONE) continue;
       const corners: readonly number[] = cornersOf(cell);
       const [middle, places]: readonly [number, readonly (readonly number[])[]] = [
         (from + to) / 2,

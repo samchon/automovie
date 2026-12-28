@@ -1,3 +1,4 @@
+import type { IAutoMovieStagingNumber } from "../number/IAutoMovieStagingNumber";
 import type { IAutoMovieCoordinateReference } from "../term/IAutoMovieCoordinateReference";
 
 /**
@@ -16,5 +17,5 @@ export interface IAutoMovieStagingAdditionLag {
    *
    * @minimum 0
    */
-  readonly delay: number;
+  readonly delay: IAutoMovieStagingNumber;
 }

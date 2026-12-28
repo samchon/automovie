@@ -1,8 +1,10 @@
 import type {
-  IAutoMovieRecoveryCameraMapBudget,
-  IAutoMovieRecoveryMapJointStep,
   IAutoMovieSingularDecomposition,
 } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryCameraMapBudget,
+  IAutoMovieRecoveryMapJointStep,
+} from "../contracts";
 
 import type { IRecoveryDesignStep } from "../least-squares/IRecoveryDesignStep";
 import type { IRecoveryLeastSquaresStep } from "../least-squares/IRecoveryLeastSquaresStep";

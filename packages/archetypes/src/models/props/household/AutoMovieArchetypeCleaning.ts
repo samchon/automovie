@@ -7,6 +7,7 @@ import type {
   IAutoMovieModelValue,
   IAutoMovieModelYieldSheet,
   IAutoMovieModelYieldSqueeze,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -14,6 +15,8 @@ import { CLEANING_BANDS } from "../../../internal/handheld-accessories/CLEANING_
 import { CLEANING_FORMS } from "../../../internal/handheld-accessories/CLEANING_FORMS";
 import { CLEANING_UNITS } from "../../../internal/handheld-accessories/CLEANING_UNITS";
 import { createCleaningArchetype } from "../../../internal/handheld-accessories/createCleaningArchetype";
+import { declareCleaningPart } from "../../../internal/household-parts/declareCleaningPart";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 /** A thing a hand wipes or scrubs with: a cloth folded flat or a sponge. */
 export namespace AutoMovieArchetypeCleaning {
@@ -144,4 +147,53 @@ export namespace AutoMovieArchetypeCleaning {
     cloth: {},
     sponge: { mass: 0.012 },
   };
+
+  /**
+   * The sizes and the mass of each kind where a part's author states none, metres and
+   * kilograms: out of the ranges in {@link BANDS}, and the {@link REFERENCE} mass.
+   */
+  export const SIZES: Readonly<Record<Kind, Readonly<Record<Dimension, number>>>> = {
+    cloth: { width: 0.16, length: 0.16, thickness: 0.012, mass: 0.019 },
+    sponge: {
+      width: 2.6 * AutoMovieArchetypeUnits.INCH,
+      length: 4.4 * AutoMovieArchetypeUnits.INCH,
+      thickness: 0.65 * AutoMovieArchetypeUnits.INCH,
+      mass: 0.012,
+    },
+  };
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Kind, sizes and mass of a thing that wipes. */
+  export interface IPartParams {
+    /** A folded cloth when absent. */
+    readonly kind?: Kind;
+
+    /** Its size along `X`, metres. */
+    readonly width?: PartMeasure;
+
+    /** Its size along `Z`, metres. */
+    readonly length?: PartMeasure;
+
+    /** Its height as it lies, metres. */
+    readonly thickness?: PartMeasure;
+
+    /** Mass, kilograms. Absent, the sizes of {@link SIZES} have their own and any others weigh by their matter. */
+    readonly kg?: number;
+
+    /** Its color, as `#rrggbb`; that of its matter when absent. */
+    readonly color?: string;
+  }
+
+  /**
+   * Declare a folded cloth or a sponge lying on the origin.
+   *
+   * It has `grip` on its upper side and `face`, its underside, which wipes.
+   *
+   * @param params What differs from the kind's sizes.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareCleaningPart(params, SIZES);
+  }
 }

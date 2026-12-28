@@ -5,6 +5,8 @@ import {
 import type {
   IAutoMovieConvexSupportLoft,
   IAutoMovieCreateSupportSectionQuery,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryImageObservation,
   IAutoMovieRecoveryImageProfileSample,
@@ -15,7 +17,7 @@ import type {
   IAutoMovieRecoveryScalarProfilesFitting,
   IAutoMovieRecoverySupportFit,
   IAutoMovieRecoverySupportFitPolicy,
-} from "@automovie/interface";
+} from "../contracts";
 
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";

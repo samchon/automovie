@@ -13,4 +13,5 @@ export class AutoMovieFilmFrameClock implements IAutoMovieFilmFrameClock {
   public readonly ticksPerFrame: IAutoMovieFilmFrameClock["ticksPerFrame"] = this.operations.ticksPerFrame;
   public readonly gridTick: IAutoMovieFilmFrameClock["gridTick"] = this.operations.gridTick;
   public readonly frameCount: IAutoMovieFilmFrameClock["frameCount"] = this.operations.frameCount;
+  public readonly step: IAutoMovieFilmFrameClock["step"] = this.operations.step;
 }

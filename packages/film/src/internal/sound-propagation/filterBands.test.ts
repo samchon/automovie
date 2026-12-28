@@ -143,3 +143,63 @@ test("prepareSoundAbsorption reuses exact-match band kernels and rebuilds on 1-U
     assert.ok(Object.is(outMut[i], freshMut[i]), `mut[${i}]`);
   }
 });
+
+test("prepareSoundAbsorption scales one minimum-phase spectrum across proportional distances", (): void => {
+  const base: IFourier = prepareFourier(2 * MINIMUM_PHASE_RING);
+  let fftCalls: number = 0;
+  const counted: IFourier = {
+    size: base.size,
+    forward(re: Float64Array, im: Float64Array): void {
+      ++fftCalls;
+      base.forward(re, im);
+    },
+    inverse(re: Float64Array, im: Float64Array): void {
+      ++fftCalls;
+      base.inverse(re, im);
+    },
+  };
+  const absorb = prepareSoundAbsorption(counted);
+  const signal: Float64Array = Float64Array.of(1, -0.5, 0.25, 0.125);
+  const baseProp: IAutoMovieProductionSoundEvent.IPropagation = {
+    profile: "outdoors",
+    arrivalFrame: 0,
+    arrivalTimeSeconds: 0,
+    distanceGain: 1,
+    highFrequencyGain: null,
+    boundary: "carried-across-cut",
+  };
+  const dbPerMetre: readonly (readonly [hz: number, db: number])[] = [
+    [250, -0.02],
+    [1000, -0.08],
+    [4000, -0.4],
+    [8000, -1.2],
+  ];
+  const bandsAt = (metres: number) =>
+    dbPerMetre.map(([hz, db]) => ({ hz, gain: 10 ** ((db * metres) / 20) }));
+
+  // First distance prepares spectrum (2 FFTs) + finalizes (2 FFTs) + applies (2 FFTs) = 6.
+  const out5 = absorb(signal, { ...baseProp, bandGains: bandsAt(5) }, RATE);
+  assert.equal(fftCalls, 6);
+
+  // Subsequent unclamped proportional distances skip the first 2 FFTs (+4 each instead of +6).
+  const out10 = absorb(signal, { ...baseProp, bandGains: bandsAt(10) }, RATE);
+  assert.equal(fftCalls, 10);
+  const out20 = absorb(signal, { ...baseProp, bandGains: bandsAt(20) }, RATE);
+  assert.equal(fftCalls, 14);
+
+  for (const [metres, actual] of [[5, out5], [10, out10], [20, out20]] as const) {
+    const fresh = absorbSound(signal, { ...baseProp, bandGains: bandsAt(metres) }, RATE, base);
+    let worst: number = 0;
+    for (let i: number = 0; i < actual.length; ++i)
+      worst = Math.max(worst, Math.abs(actual[i]! - fresh[i]!));
+    assert.ok(worst < 1e-12, `${metres} m worst=${worst}`);
+  }
+
+  // Positive control: a band clamped at -200 dB falls back to full 4-FFT build (+6 total).
+  const clamped = bandsAt(500);
+  const outClamped = absorb(signal, { ...baseProp, bandGains: clamped }, RATE);
+  assert.equal(fftCalls, 20);
+  const freshClamped = absorbSound(signal, { ...baseProp, bandGains: clamped }, RATE, base);
+  for (let i: number = 0; i < outClamped.length; ++i)
+    assert.ok(Object.is(outClamped[i], freshClamped[i]), `clamped[${i}]`);
+});

@@ -1,0 +1,151 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import type { IClosure } from "./IClosure";
+import { closureRows } from "./closureRows";
+
+const RADIAN: number = Math.PI / 180;
+
+/** A crank on the origin whose rod keeps a slider, with the slider's travel toward the crank. */
+function crankAndSlider(crank: number, rod: number, travel: number): IClosure & { readonly count: () => number } {
+  let readings: number = 0;
+  return {
+    miss: (angle, slide) => {
+      ++readings;
+      return Math.hypot(crank * Math.cos(angle * RADIAN) - (crank + rod - slide), crank * Math.sin(angle * RADIAN)) - rod;
+    },
+    ends: [0, travel],
+    within: 1e-6,
+    met: 1e-12 * (crank + rod),
+    most: Infinity,
+    probe: 1e-5,
+    count: () => readings,
+  };
+}
+
+/** Check that the loop is closed at the rows and stays within its opening between them. */
+function assertClosed({ miss, within, met }: IClosure, rows: readonly IClosure.Row[]): void {
+  for (const [index, [to, end]] of rows.entries()) {
+    assert.ok(Math.abs(miss(to, end)) <= met, `${miss(to, end)} m open at ${to}`);
+    if (index === 0) continue;
+    const [from, start] = rows[index - 1]!;
+    assert.ok(to > from);
+    for (let part: number = 0.1; part < 1; part += 0.1)
+      assert.ok(Math.abs(miss(from + part * (to - from), start + part * (end - start))) <= 1.1 * within);
+  }
+}
+
+describe("The rows of a closed loop", () => {
+  test("a loop without a dead centre is followed to its end with a few readings for each row", () => {
+    const loop = crankAndSlider(0.05, 0.15, 90);
+    const { rows, stops } = closureRows(loop);
+    const readings: number = loop.count();
+    assert.deepEqual(stops, []);
+    assert.equal(rows.at(-1)![0], 90);
+    assert.ok(Math.abs(rows.at(-1)![1] - (0.2 - Math.sqrt(0.15 ** 2 - 0.05 ** 2))) < 1e-12);
+    assertClosed(loop, rows);
+    // Halving read the slope at every step of the search and threw every step away that it halved.
+    assert.ok(readings <= 10 * rows.length, `${readings} readings for ${rows.length} rows`);
+  });
+
+  test("a dead centre is the last row, found without closing in on it row by row", () => {
+    const loop = crankAndSlider(0.15, 0.05, 90);
+    const { rows, stops } = closureRows(loop);
+    const readings: number = loop.count();
+    // The rod stands square to the slider's way there.
+    const dead: number = Math.asin(1 / 3) / RADIAN;
+    assert.equal(stops.length, 1);
+    assert.ok(Math.abs(stops[0]! - dead) < 1e-9, `${stops[0]} beside ${dead}`);
+    assert.equal(rows.at(-1)![0], stops[0]);
+    assert.ok(Math.abs(rows.at(-1)![1] - (0.2 - 0.15 * Math.cos(dead * RADIAN))) < 1e-6);
+    assertClosed(loop, rows);
+    // Forty halvings toward it left forty steps that no two drawings of the loop can tell apart.
+    const near: number = rows.filter(([at]) => dead - at < 1e-6).length;
+    assert.equal(near, 1);
+    assert.ok(readings <= 20 * rows.length, `${readings} readings for ${rows.length} rows`);
+  });
+
+  test("both sides of rest are followed, and a loop at a dead centre has rest alone", () => {
+    const loop = crankAndSlider(0.05, 0.15, 90);
+    // The crank rests 30 degrees up, so it can go back by 30 and on by 60.
+    const slide = 0.2 - 0.05 * Math.cos(30 * RADIAN) - Math.sqrt(0.15 ** 2 - 0.025 ** 2);
+    const turned: IClosure = {
+      ...loop,
+      miss: (angle, way) => loop.miss(angle + 30, way + slide),
+      ends: [-30, 60],
+    };
+    const { rows, stops } = closureRows(turned);
+    assert.deepEqual(stops, []);
+    assert.deepEqual([rows[0]![0], rows.at(-1)![0]], [-30, 60]);
+    assert.ok(rows.some(([at, followed]) => at === 0 && followed === 0));
+    assertClosed(turned, rows);
+    const swapped: IClosure = { ...loop, miss: (way, angle) => loop.miss(angle, way), ends: [0, 0.05], most: 5 };
+    assert.deepEqual(closureRows(swapped), { rows: [[0, 0]], stops: [0] });
+  });
+
+  test("a subnormal travel terminates in bounded probes without duplicating zero", () => {
+    let calls: number = 0;
+    const subnormal: IClosure = {
+      miss: (a, b) => {
+        if (++calls > 200) throw new Error(`closureRows did not terminate (${calls} probes)`);
+        return b - a;
+      },
+      ends: [0, Number.MIN_VALUE],
+      within: 0.001,
+      met: 1e-12,
+      most: Infinity,
+      probe: 1e-5,
+    };
+    const { rows, stops } = closureRows(subnormal);
+    assert.deepEqual(stops, []);
+    assert.equal(rows.length, 2);
+    assert.deepEqual(rows[0], [0, 0]);
+    assert.equal(rows[1]![0], Number.MIN_VALUE);
+    assert.ok(Math.abs(rows[1]![1] - Number.MIN_VALUE) <= subnormal.met);
+    assert.ok(calls <= 20, `${calls} probes`);
+    // Positive control: ordinary travel still follows to end = 1.
+    const ordinary = closureRows({ ...subnormal, miss: (a, b) => b - a, ends: [0, 1] });
+    assert.equal(ordinary.rows.at(-1)![0], 1);
+  });
+
+  test("closureRows reuses rest-slope probes instead of sampling (0, ±probe) twice", () => {
+    const probe: number = 1e-5;
+    let restFollowProbes: number = 0;
+    const loop: IClosure = {
+      miss: (a, b) => {
+        if (a === 0 && Math.abs(b) === probe) ++restFollowProbes;
+        return b - 0.5 * a;
+      },
+      ends: [0, 0.2],
+      within: 1e-3,
+      met: 1e-12,
+      most: Infinity,
+      probe,
+    };
+    const { rows, stops } = closureRows(loop);
+    assert.deepEqual(stops, []);
+    assert.ok(Math.abs(rows.at(-1)![1] - 0.1) <= 1e-12);
+    // Old closureRows called restsDead (2 probes) then slopeAt(0, 0) (2 more probes) = 4;
+    // reusing the central difference probes (0, ±probe) only twice.
+    assert.ok(restFollowProbes <= 2, `expected <= 2 rest follower probes, got ${restFollowProbes}`);
+  });
+
+  test("preserves coarse dyadic stations as exact settled knots under adaptive subdivision", () => {
+    // 2 * sin(theta) over [0, 30 deg] triggers adaptive subdivision past small angles while
+    // retaining exact knots at end / 2 = 15 deg (settled within met = 1e-12).
+    const loop: IClosure = {
+      miss: (angle, rise) => 2 * Math.sin(angle * RADIAN) - rise,
+      ends: [0, 30],
+      within: 1e-6,
+      met: 2e-12,
+      most: Infinity,
+      probe: 1e-5,
+    };
+    const { rows, stops } = closureRows(loop);
+    assert.deepEqual(stops, []);
+    const half = rows.find(([at]) => at === 15);
+    assert.ok(half !== undefined, "expected exact knot at end / 2 = 15 deg");
+    assert.ok(Math.abs(half[1] - 2 * Math.sin(15 * RADIAN)) <= loop.met);
+    assertClosed(loop, rows);
+  });
+});

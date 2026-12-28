@@ -2,7 +2,13 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
+
+import {
+  type IDeclareSectionalDoorPartParams,
+  declareSectionalDoorPart,
+} from "../../../internal/architecture-parts/declareSectionalDoorPart";
 
 import { SECTIONAL_DOOR_BUILD } from "../../../internal/building-openings/SECTIONAL_DOOR_BUILD";
 import { SECTIONAL_DOOR_COLORS } from "../../../internal/building-openings/SECTIONAL_DOOR_COLORS";
@@ -134,4 +140,18 @@ export namespace AutoMovieArchetypeSectionalDoor {
   /** One door for a car; its sizes are estimates. */
   export const REFERENCE: Readonly<Record<Dimension, number>> =
     SECTIONAL_DOOR_REFERENCE;
+
+  /** Parameters for declaring a sectional door as a reusable part. */
+  export type IPartParams = IDeclareSectionalDoorPartParams;
+
+  /**
+   * Declare a multi-panel sectional door as a composable part with `lift` travel,
+   * `panel0..N`, `grip0` and `passage`. Pass `detail: "high"` on
+   * `AutoMovieArchetypePart.use(...)` for ribbed panels and profiled handle.
+   */
+  export function part(
+    params: IPartParams = {},
+  ): IAutoMoviePartAssembly {
+    return declareSectionalDoorPart(params);
+  }
 }

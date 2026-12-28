@@ -3,6 +3,8 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { BED_BANDS } from "../../internal/bed-geometry/BED_BANDS";
@@ -11,6 +13,7 @@ import { BED_COLORS } from "../../internal/bed-geometry/BED_COLORS";
 import { BED_UNITS } from "../../internal/bed-geometry/BED_UNITS";
 import type { IBedInputs } from "../../internal/bed-geometry/IBedInputs";
 import { createBunkBedArchetype } from "../../internal/bed-geometry/createBunkBedArchetype";
+import { declareBunkBedPart } from "../../internal/part-templates/furniture/declareBunkBedPart";
 
 /** Constructs two stacked mattress surfaces with upper guards and a ladder. */
 export namespace AutoMovieArchetypeBunkBed {
@@ -139,4 +142,30 @@ export namespace AutoMovieArchetypeBunkBed {
 
   /** Reference measurements in metres and kilograms. */
   export const REFERENCE = { mass: 55, thickness: 0.15 } as const;
+
+  /** What a bunk bed part is made to: any size over that of {@link BANDS} or {@link REFERENCE}. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<Dimension, "mass">, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** Rungs of the ladder, evenly spaced up to the upper mattress. Default 4. */
+    readonly rungs?: number;
+
+    /** Mass of the empty bed with its mattresses, kilograms. */
+    readonly mass?: number;
+
+    /** What differs from {@link BUILD}. */
+    readonly build?: Readonly<Partial<Omit<IBuild, "rungSpacing" | "mattressDensity">>>;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a bunk bed as a part whose ports and sites carry the names of {@link Affordance}.
+   * Its `base` port is on the floor under its middle.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareBunkBedPart(params);
+  }
 }

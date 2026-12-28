@@ -50,7 +50,7 @@ test("the front runs down from the kneecap over the tuberosity and never comes f
 test("a heavier calf stands farther behind the shin and not before it", (): void => {
   const [usual, heavy]: IHumanLimbForm.IStation[][] = [WOMAN, { ...WOMAN, calfCircumference: 420 }].map(stationsOf);
   const calves: number[][] = [usual!, heavy!].map((stations) => stations.flatMap(({ girth, median }) => (girth.calfCircumference === undefined ? [] : [median!.front!])));
-  assert.equal(calves[0]!.length, 4);
+  assert.equal(calves[0]!.length, 5);
   assert.deepEqual(calves[1], calves[0]);
 });
 

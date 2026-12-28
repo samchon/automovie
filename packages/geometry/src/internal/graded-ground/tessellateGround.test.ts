@@ -217,6 +217,39 @@ describe("tessellateGround", (): void => {
     assert.equal(mesh!.positions.length, 12);
   });
 
+  test("bounds each triangle and turns each lattice point once when it runs out of room", (): void => {
+    const [x, along] = [-10, { x: 0.6, z: 0.8 }];
+    const tight: IGradedGround = prepareGradedGround({
+      ...rule, extent: { x, z: 5, width: 40, depth: 40, along }, tolerance: 1e-9,
+    });
+    // A bound asks the relief at the middle of the triangle's long side (when beds exist), and a turn starts at the extent's corner.
+    const bounds: Map<string, number> = new Map();
+    let turns: number = 0;
+    const { corners, cell, miss } = divideGround({
+      ...tight,
+      relief: { ...tight.relief, at: (x, z) => {
+        const key: string = `${x.toFixed(6)}/${z.toFixed(6)}`;
+        bounds.set(key, (bounds.get(key) ?? 0) + 1);
+        return tight.relief.at(x, z);
+      } },
+      extent: { z: 5, width: 40, depth: 40, along, get x() { ++turns; return x; } },
+    }, 1_000);
+    assert.deepEqual({ corners, cell, miss }, divideGround(tight, 1_000));
+
+    // Two triangles at most share a long side. A drawn one that the division never reached is bounded as well.
+    assert.equal(Math.max(...bounds.values()), 2);
+    const points: Set<string> = new Set();
+    for (let i: number = 0; i < corners.length; i += 6) {
+      const [ax, az, bx, bz, cx, cz] = corners.slice(i, i + 6) as [number, number, number, number, number, number];
+      for (const point of [[ax, az], [bx, bz], [cx, cz]]) points.add(point.join("/"));
+      const [u, v] = [(ax + bx) / 2 * cell, (az + bz) / 2 * cell];
+      const key: string = `${(x + along.x * u - along.z * v).toFixed(6)}/${(5 + along.z * u + along.x * v).toFixed(6)}`;
+      assert.ok(bounds.has(key), `${key} is drawn without a bound`);
+    }
+    // Four parcel-corner turns occur once up front to hoist groundClipDistance across all triangles.
+    assert.equal(turns, points.size + 4);
+  });
+
   test("draws the ground as fine as there is room for and tells by how much it misses", (): void => {
     const tight: IGradedGround = prepareGradedGround({ ...rule, beds: [], tolerance: 1e-9 });
     const few: IGroundTriangles = divideGround(tight, 1_000);
@@ -236,5 +269,58 @@ describe("tessellateGround", (): void => {
       assert.ok(Math.abs(tight.at(px!, pz!).value - py!) <= few.miss! + 1e-12);
     });
     assert.ok(Math.abs(area - rule.extent.width * rule.extent.depth) < 1e-6);
+  });
+
+  test("indexes beds and faces without per-vertex bed indexOf scans and preserves face precedence (MX43)", (): void => {
+    const manyBeds: IAutoMovieHeightRule.IBed[] = Array.from({ length: 16 }, (_, i) => {
+      const col: number = i % 4;
+      const row: number = Math.floor(i / 4);
+      return {
+        polygon: square(col * 10 + 1, row * 10 + 1, 3, 3),
+        height: { kind: "plane" as const, originHeight: 1, slopeX: 0, slopeZ: 0 },
+        margin: 0,
+        cut: 0.5,
+        fill: 0.5,
+      };
+    });
+    const base: IGradedGround = prepareGradedGround({
+      kind: "graded",
+      extent: { x: 0, z: 0, width: 40, depth: 40 },
+      relief: { kind: "plane", originHeight: 0, slopeX: 0, slopeZ: 0 },
+      beds: manyBeds,
+      tolerance: 0.05,
+    });
+    const divided: IGroundTriangles = divideGround(base);
+    let bedIndexOfCalls: number = 0;
+    const proxiedBeds = new Proxy(base.beds, {
+      get(target, prop, receiver) {
+        if (prop === "indexOf") {
+          return (...args: Parameters<typeof target.indexOf>) => {
+            ++bedIndexOfCalls;
+            return target.indexOf(...args);
+          };
+        }
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const faces = [
+      { pieces: [square(1, 1, 6, 6)], drawn: true },
+      { pieces: [square(4, 1, 6, 6)], drawn: true },
+    ];
+    const refMeshes = tessellateGround(base, divided, faces);
+    const fastMeshes = tessellateGround({ ...base, beds: proxiedBeds }, divided, faces);
+    assert.deepEqual(fastMeshes, refMeshes);
+    assert.equal(bedIndexOfCalls, 0);
+    // Control: earlier overlapping face owns the shared 3x6 strip (area 36 vs 18).
+    const areaOf = (mesh: IAutoMovieTessellation | null): number => {
+      let sum: number = 0;
+      if (mesh !== null)
+        eachTriangle(mesh, ([a, b, c]) => {
+          sum += Math.abs((b![2]! - a![2]!) * (c![0]! - a![0]!) - (b![0]! - a![0]!) * (c![2]! - a![2]!)) / 2;
+        });
+      return sum;
+    };
+    assert.ok(Math.abs(areaOf(fastMeshes[0]!) - 36) < 1e-6);
+    assert.ok(Math.abs(areaOf(fastMeshes[1]!) - 18) < 1e-6);
   });
 });

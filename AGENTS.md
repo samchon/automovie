@@ -78,7 +78,7 @@ Each workspace member's `AGENTS.md` defines what it owns and routes its local sk
 | [film](packages/film/AGENTS.md) | Compile film, place cameras or admit takes |
 | [geometry](packages/geometry/AGENTS.md) | Change shared math, shapes or model and environment queries |
 | [host](packages/host/AGENTS.md) | Change production commands, processes or file publication |
-| [human](packages/human/AGENTS.md) | Generate, parameterize, rig, research or audit the realistic human figure |
+| [human](packages/human/AGENTS.md) | Generate, parameterize, rig, research or audit the human figure, realistic or as the polygon man |
 | [interface](packages/interface/AGENTS.md) | Decide whether a type may exist, or change the authoring AST, shared data contracts or shared query registration and read types |
 | [kinematics](packages/kinematics/AGENTS.md) | Compile declared motion for any rig, solve poses, schedule clocks, fit paths or audit the compiled motion |
 | [motions](packages/motions/AGENTS.md) | Author or verify motion primitives, templates and declaration builders |

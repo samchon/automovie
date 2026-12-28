@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieRecoveryMetaball as Artifact,
   AutoMovieVector3Tuple as Point,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryMetaball as Artifact } from "../contracts";
 
 import { MILLIMETRES_PER_METRE } from "../units/MILLIMETRES_PER_METRE";
 import type { IMetaballFace } from "./IMetaballFace";

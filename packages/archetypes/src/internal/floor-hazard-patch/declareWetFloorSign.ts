@@ -8,6 +8,7 @@ import type {
 import type { AutoMovieArchetypeFloorHazardPatch } from "../../models/architecture/structure/AutoMovieArchetypeFloorHazardPatch";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
+import { larger } from "../authored-measures/larger";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -216,7 +217,7 @@ export function declareWetFloorSign(
       // Both handle posts root at the cap's centre and meet the carrying bar's axis.
       {
         parts: ["cap", "handle-post-left", "handle-post-right"],
-        depth: Math.max(0.5 * cap, rod),
+        depth: larger(0.5 * cap, rod),
       },
       {
         parts: ["handle", "handle-post-left", "handle-post-right"],

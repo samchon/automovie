@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieRecoveryFeatureChartPreparation } from "@automovie/interface";
+import type { IAutoMovieRecoveryFeatureChartPreparation } from "../contracts";
 
 import { prepareRecoveryFeatureChart } from "./prepareRecoveryFeatureChart";
 

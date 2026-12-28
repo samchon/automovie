@@ -3,10 +3,11 @@ import { describe, test } from "vitest";
 import type { IAutoMovieViewerInspectorSceneHost } from "../../inspector/IAutoMovieViewerInspectorSceneHost";
 
 import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
+import type { AutoMovieRenderDrawFilm } from "@automovie/render";
 import type { AutoMovieViewerDisplay } from "../../display/AutoMovieViewerDisplay";
 import { DrawingContextDouble } from "../test/viewer/DrawingContextDouble";
-import type { IInspectorCell } from "./IInspectorCell";
 import type { IInspectorLive } from "./IInspectorLive";
+import type { IInspectorStages } from "./IInspectorStages";
 import { followInspectorSize } from "./followInspectorSize";
 import { nameInspectorPictures } from "./nameInspectorPictures";
 import { readInspectorAddress } from "./readInspectorAddress";
@@ -26,6 +27,7 @@ describe("followInspectorSize", (): void => {
     drawing: AutoMovieViewerDisplay.IDrawingSize | undefined;
     raster: IInspectorLive["raster"];
     dirty: boolean;
+    stages: Pick<IInspectorStages, "film">;
   }
 
   function mount(
@@ -52,6 +54,7 @@ describe("followInspectorSize", (): void => {
       sheet: undefined,
       page: { open: (): void => {}, place: (): void => {} },
       instance: { width: 1920, height: 1080 },
+      stages: { film: null },
     };
   }
 
@@ -71,7 +74,24 @@ describe("followInspectorSize", (): void => {
 
   test("gives each view and pass of a request a picture of its own on one sheet", (): void => {
     const calls: string[] = [];
-    const now: IMount = mount(calls, undefined);
+    const released: number[] = [];
+    let opened: number = 0;
+    const now: IMount = {
+      ...mount(calls, undefined),
+      stages: {
+        film: {
+          open: (): AutoMovieRenderDrawFilm.IHeldBeauty => {
+            const order: number = opened++;
+            return {
+              dispose: (): void => {
+                released.push(order);
+              },
+            } as unknown as AutoMovieRenderDrawFilm.IHeldBeauty;
+          },
+          dispose: (): void => {},
+        },
+      },
+    };
     const size: IAutoMovieViewerInspectorSceneHost.ISize = {
       ...{ width: 640, height: 360, pixelRatio: 2, caption: 20 },
     };
@@ -79,12 +99,14 @@ describe("followInspectorSize", (): void => {
       "views=front;left;top&passes=beauty,depth",
     );
     assert.equal(followInspectorSize(now, size, one), true);
-    const { transition }: IInspectorCell = now.cells[0]!;
+    assert.deepEqual([opened, released], [1, []]);
     calls.length = 0;
     now.dirty = false;
     assert.equal(followInspectorSize(now, size, six), true);
     assert.equal(now.dirty, true);
-    assert.equal(transition.disposed, true);
+    // Each picture holds layers of its own, and the replaced one's are released.
+    assert.deepEqual([opened, released], [7, [0]]);
+    assert.equal(new Set(now.cells.map(({ picture }) => picture.beauty)).size, 6);
     // Three rows leave 358 / 3 - 20 = 99.3 px, so a picture is 176 x 99.
     assert.deepEqual(calls, ["ratio 2", "size 176x99 false"]);
     assert.deepEqual(now.sheet, { width: 1280, height: 720 });
@@ -178,5 +200,31 @@ describe("followInspectorSize", (): void => {
       /pixel ratio .* got 0\./u,
     );
     assert.deepEqual(calls, []);
+  });
+
+  test("skips picture serialization when the same request object and size repeat", (): void => {
+    const calls: string[] = [];
+    const size: IAutoMovieViewerInspectorSceneHost.ISize = { width: 640, height: 360, pixelRatio: 1 };
+    let viewReads: number = 0;
+    const base: IAutoMovieCapturePlanRequest = readInspectorAddress("");
+    const watched: IAutoMovieCapturePlanRequest = {
+      ...base,
+      get views(): string[] {
+        ++viewReads;
+        return base.views;
+      },
+    };
+    const now: IMount = mount(calls, undefined);
+    assert.equal(followInspectorSize(now, size, watched), true);
+    const firstReads: number = viewReads;
+    assert.ok(firstReads > 0);
+    for (let i: number = 0; i < 10; ++i)
+      assert.equal(followInspectorSize(now, size, watched), true);
+    assert.equal(viewReads, firstReads);
+
+    // Positive control: a new request object reads views again and lays out when pictures change.
+    const changed: IAutoMovieCapturePlanRequest = readInspectorAddress("views=front;left");
+    assert.equal(followInspectorSize(now, size, changed), true);
+    assert.equal(now.cells.length, 2);
   });
 });

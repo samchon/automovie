@@ -2,6 +2,8 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { SQUID_BUILD } from "../../../internal/squid-geometry/SQUID_BUILD";
@@ -10,6 +12,8 @@ import { SQUID_REFERENCE } from "../../../internal/squid-geometry/SQUID_REFERENC
 import { SQUID_UNITS } from "../../../internal/squid-geometry/SQUID_UNITS";
 import { createSquidArchetype } from "../../../internal/squid-geometry/createSquidArchetype";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declareSquidPart } from "../../../internal/animal-parts/declareSquidPart";
 
 /** Declares a squid swimming tail first. */
 export namespace AutoMovieArchetypeSquid {
@@ -223,4 +227,23 @@ export namespace AutoMovieArchetypeSquid {
   /** One layout to pass to {@link create}; its sizes are estimates. */
   export const REFERENCE: Readonly<Record<Dimension, number>> =
     SQUID_REFERENCE;
+
+  /** Parameters for the pure declarative squid part template. */
+  export interface IPartParams {
+    readonly mantleLength?: PartMeasure;
+    readonly mantleDiameter?: PartMeasure;
+    readonly finSpan?: PartMeasure;
+    readonly armLength?: PartMeasure;
+    readonly tentacleLength?: PartMeasure;
+    readonly arms?: number;
+    readonly finBeat?: PartMeasure;
+    readonly massKg?: number;
+    readonly material?: string;
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /** Declare a pure composable squid part assembly with mantle, fins, head, arms and tentacles. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareSquidPart(params);
+  }
 }

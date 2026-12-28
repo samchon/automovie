@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieConicApproximation,
   IAutoMoviePlanarCurveSource,
 } from "@automovie/interface";
+import type { IAutoMovieConicApproximation } from "../contracts";
 
 /**
  * Checks the increasing source chart and the requested work policy before

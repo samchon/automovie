@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   AutoMovieVector2Tuple,
-  IAutoMovieConicApproximation,
   IAutoMoviePlanarCurveSource,
   IAutoMovieRegisteredConicArc,
 } from "@automovie/interface";
+import type { IAutoMovieConicApproximation } from "../contracts";
 
 import { approximateRecoveryConicsGhosh } from "./approximateRecoveryConicsGhosh";
 
@@ -148,5 +148,27 @@ describe("approximateRecoveryConicsGhosh", (): void => {
       partial.value.arcs.length === 1 && nclose(partial.value.arcs[0]!.domain[0], 0, 1e-6) && nclose(partial.value.arcs[0]!.domain[1], 1, 1e-6),
       "partial fit retains only the moving interval",
     );
+  });
+
+  test("prunes rejected held-out sweeps and refines peaks cheaply on non-conic exponential arcs", (): void => {
+    const exponential: IAutoMoviePlanarCurveSource = {
+      domain: { start: 0, end: 1.5 },
+      breaks: [],
+      closed: false,
+      evaluate: (t: number): Readonly<AutoMovieVector2Tuple> => [t, Math.exp(t)],
+      derivative: (t: number, order: 1 | 2 | 3 | 4 | 5): Readonly<AutoMovieVector2Tuple> => [
+        order === 1 ? 1 : 0,
+        Math.exp(t),
+      ],
+    };
+    const fit: IAutoMovieConicApproximation.IResult = approximateRecoveryConicsGhosh(exponential, options);
+    assert.ok(fit.success && fit.value.coverage === "complete", "exponential complete");
+    assert.ok(fit.value.arcs.length >= 2, "subdivided into multiple arcs");
+    for (const arc of fit.value.arcs) {
+      assert.ok(arc.maximumSampleErrorMm <= options.toleranceMm, `arc err=${arc.maximumSampleErrorMm}`);
+    }
+    // With Brent peak search and early held-out rejection on failing intervals, total
+    // callback queries stay well below the old golden-section + 64-node full-sweep cost (> 2400).
+    assert.ok(fit.value.queries < 1600, `expected < 1600 queries, got ${fit.value.queries}`);
   });
 });

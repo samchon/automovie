@@ -32,15 +32,24 @@ export function findTipped(
 ): ITipped {
   const { staging, schedule, steps } = timed;
   let open: readonly IMovement.ILed[] | undefined;
-  const now: readonly (IAutoMovieMotionInterval & { readonly body: number })[] = steps[step]!.stretches.map(
-    ({ body, from, to }) => ({
-      body,
+  const nowByBody: Map<number, IAutoMovieMotionInterval[]> = new Map();
+  for (const { body, from, to } of steps[step]!.stretches) {
+    const entry: IAutoMovieMotionInterval = {
       start: schedule.seconds[from]!,
       end: schedule.seconds[to]!,
-    }),
-  );
+    };
+    let list: IAutoMovieMotionInterval[] | undefined = nowByBody.get(body);
+    if (list === undefined) {
+      list = [];
+      nowByBody.set(body, list);
+    }
+    list.push(entry);
+  }
   const found: readonly IAutoMovieResolvedViolation[] = violations.filter(
-    (one) => isUnborne(one) && now.some((own) => one.bodies.includes(own.body) && own.start <= one.worst && one.worst <= own.end),
+    (one) => isUnborne(one) && one.bodies.some((body) => {
+      const intervals: readonly IAutoMovieMotionInterval[] | undefined = nowByBody.get(body);
+      return intervals !== undefined && intervals.some((own) => own.start <= one.worst && one.worst <= own.end);
+    }),
   );
   const led: IMassAsked[] = before.filter(({ isLed }) => isLed);
   const times: Map<number, IAutoMovieMotionInterval> = new Map(
@@ -51,8 +60,8 @@ export function findTipped(
   );
   for (const { bodies, interval } of found)
     for (const body of bodies) {
-      const own: readonly IAutoMovieMotionInterval[] = now.filter(
-        (one) => one.body === body && overlapInTime(one, interval),
+      const own: readonly IAutoMovieMotionInterval[] = (nowByBody.get(body) ?? []).filter(
+        (one) => overlapInTime(one, interval),
       );
       if (own.length === 0) continue;
       open ??= findOpenRoots(timed);

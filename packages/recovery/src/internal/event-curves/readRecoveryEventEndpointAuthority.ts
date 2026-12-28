@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryEventCurvePiece } from "@automovie/interface";
+import type { IAutoMovieRecoveryEventCurvePiece } from "../contracts";
 
 import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
 import { readRecoveryEventCurveControls } from "./readRecoveryEventCurveControls";

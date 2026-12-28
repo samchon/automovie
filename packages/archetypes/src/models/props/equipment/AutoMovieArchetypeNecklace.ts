@@ -6,6 +6,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelLine,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -17,6 +18,7 @@ import { NECKLACE_FORMS } from "../../../internal/handheld-accessories/NECKLACE_
 import { NECKLACE_SIZES } from "../../../internal/handheld-accessories/NECKLACE_SIZES";
 import { NECKLACE_UNITS } from "../../../internal/handheld-accessories/NECKLACE_UNITS";
 import { createNecklaceArchetype } from "../../../internal/handheld-accessories/createNecklaceArchetype";
+import { declareNecklacePart } from "../../../internal/handheld-accessories/declareNecklacePart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
@@ -195,4 +197,24 @@ export namespace AutoMovieArchetypeNecklace {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** A size of a part in metres or degrees, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What a necklace is made of as a part. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<Dimension, "mass" | "semiBreadth" | "semiDepth">, PartMeasure>>
+    > {
+    readonly kind?: Kind;
+    readonly form?: Readonly<Partial<IForm>>;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+    readonly matter?: IAutoMovieModelLine.IMatter;
+    readonly kg?: number;
+  }
+
+  /** Declare a chain or ribbon necklace lying in XZ with clasp, pendant and grip sites. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareNecklacePart(params, BANDS);
+  }
 }

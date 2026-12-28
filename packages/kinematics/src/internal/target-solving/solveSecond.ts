@@ -50,6 +50,7 @@ import type { RepeatsAnswer } from "./RepeatsAnswer";
 import { approachOf } from "./approachOf";
 import { clearEntry } from "./clearEntry";
 import { followBearers } from "./followBearers";
+import { joinEnding } from "./joinEnding";
 import { listHung } from "./listHung";
 import { openOwnMoment } from "./openOwnMoment";
 import { partLeaders } from "./partLeaders";
@@ -96,6 +97,8 @@ export function solveSecond(
     readonly guess?: IAutoMovieResolvedPose;
     /** Whether `guess` is the settled answer to the same statements at this second, so that every freedom begins there. */
     readonly isAnswer?: boolean;
+    /** Where joints that start at their rest were solved last, by body. A chain that is straight there keeps its side. */
+    readonly stood?: ReadonlyMap<number, ReadonlyMap<number, number>>;
     /** The solved neighbours of an interior knot, for the speeds of its joints. */
     readonly reach?: AutoMovieKinematicsPoseSolve.IReach;
     readonly masses?: readonly AutoMovieKinematicsPoseSolve.IMassPlace[];
@@ -132,7 +135,11 @@ export function solveSecond(
         return timed.passes.solvePose(unit, { ...request, rounds: 0 });
       if (props.rated === "both")
         return timed.passes.solvePose(unit, { ...request, passing: passingOf(request), rounds: 0 });
-      const asked = approachContact(request);
+      const approached = approachContact(request);
+      // An approach that starts at its opening has its side from there, not from where the chain stood last.
+      const asked = approached === request || props.guess !== undefined
+        ? approached
+        : { ...approached, guess: null };
       if (props.needed !== undefined) proveTargets(timed, asked, second);
       // A constant measure can ask the same question at both ends of a hold.
       // Keep the named moments in order and all input poses, including the
@@ -157,7 +164,7 @@ export function solveSecond(
         !solved.success || solved.warnings?.length || solved.value.rounds === 0) return solved;
       const entry = clearEntry(timed, second, asked, solved.value.pose);
       if (entry === null) return solved;
-      const retry = timed.passes.solvePose(`${unit}/entry`, { ...asked, near: entry, passing });
+      const retry = timed.passes.solvePose(`${unit}/entry`, { ...asked, near: entry, guess: null, passing });
       return retry.success && !retry.warnings?.length &&
         retry.value.answers.every(({ outcome }) => outcome.type === "met") ? retry : solved;
     },
@@ -241,7 +248,7 @@ export function solveSecond(
       if (incoming && !arrival) {
         if (props.rated !== undefined) arrival = props.near ?? left;
         else {
-          const { guess: _guess, isAnswer: _answer, repeats: _repeats, ...rest } = props;
+          const { guess: _guess, isAnswer: _answer, repeats: _repeats, stood: _stood, ...rest } = props;
           const earlier = solveSecond(timed, {
             ...rest,
             unit: `${props.unit}/incoming`,
@@ -337,9 +344,14 @@ export function solveSecond(
   );
   const guessPose: IAutoMovieResolvedPose | null =
     props.guess === undefined ? null : standLocked(props.guess, locked);
-  const solids: IPoseSolids | null = (
-    props.solids ?? solidsAt(timed, pieces, [])
-  )(second, side, openForOrder, carriedHolders.size ? new Set(carriedHolders.keys()) : undefined, passes.tell);
+  const solidsOf: ReturnType<typeof solidsAt> = props.solids ?? solidsAt(timed, pieces, []);
+  const solids: IPoseSolids | null = (rated === undefined ? joinEnding(timed, solidsOf) : solidsOf)(
+    second,
+    side,
+    openForOrder,
+    carriedHolders.size ? new Set(carriedHolders.keys()) : undefined,
+    passes.tell,
+  );
   const joinedMasses = props.masses?.filter(({ centre, edges }) =>
     edges.length > 0 || centre.some((value) => value !== null),
   ) ?? [];
@@ -431,6 +443,7 @@ export function solveSecond(
         hung: listHung(timed, second, begun, props.needed === undefined ? [] : props.solved),
       }),
       guess: guessPose,
+      ...(props.stood === undefined ? {} : { stood: props.stood }),
       ...(props.reach === undefined ? {} : { reach: props.reach }),
       ...(guessPose === null || props.isAnswer !== true ? {} : { former: guessPose }),
       kept,

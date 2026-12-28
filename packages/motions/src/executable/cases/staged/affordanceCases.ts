@@ -18,6 +18,7 @@ import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { gripOf } from "./gripOf";
+import { partModel } from "./partModel";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
 
@@ -39,7 +40,7 @@ function opened(): IStagedCase {
   const angle: number = (swing * Math.PI) / 180;
   return companyCase("affordance-door-lever", {
     seconds: 4,
-    things: () => [doorOf(AutoMovieArchetypeDoor.create({ location: here(), id: "door", kind: "hinged", hinge: "right", hardware: "lever", hardwareHeight: 1, latchTurn: down }, 31))],
+    things: () => [doorOf(partModel("door", AutoMovieArchetypeDoor.part({ kind: "hinged", hinge: "right", hardware: "lever", hardwareHeight: 1, latchTurn: down })))],
     does: () => [
       propAct.shapes("closes", BEGIN, "right", barGrip.closed(RADIUS), 0.7, at("presses/end")),
       propAct.drives({
@@ -61,7 +62,7 @@ function slid(): IStagedCase {
   const far = 0.35;
   return companyCase("affordance-door-slide", {
     seconds: 3.4,
-    things: () => [doorOf(AutoMovieArchetypeDoor.create({ location: here(), id: "door", kind: "sliding", hinge: "right", hardwareHeight: 1.05, latchBackset: "2-3/4in" }, 31))],
+    things: () => [doorOf(partModel("door", AutoMovieArchetypeDoor.part({ kind: "sliding", hinge: "right", hardwareHeight: 1.05, latchBackset: "2-3/4in" })))],
     does: () => [
       propAct.shapes("closes", BEGIN, "right", barGrip.closed(RADIUS), 0.7, at("slides/end")),
       propAct.drives({ id: "slides", from: BEGIN, join: barGrip.join("right", { on: onPart("door", "pull"), radius: RADIUS }), joint: ["door", "slide"], arrives: 0.8, values: [[far, 1]], lasts: 0.2 }),
@@ -81,16 +82,16 @@ function turned(): IStagedCase {
   }, { least: degrees - 24, most: degrees + 24 });
   return companyCase("affordance-dial", {
     seconds: 4,
-    things: () => [placeModel({ declaration: AutoMovieArchetypeControl.create({ location: here(), id: "dial", kind: "dial", height: 1.2 }), at: { x: -0.2, y: 0, z: 0.48 }, facing: 180, fixed: true })],
+    things: () => [placeModel({ declaration: partModel("dial", AutoMovieArchetypeControl.part({ kind: "dial", height: 1.2 })), at: { x: -0.2, y: 0, z: 0.48 }, facing: 180, fixed: true })],
     does: () => [
       propAct.shapes("pinches", BEGIN, "right", FINGERS.pinched, 0.6, at("turns/end")),
-      propAct.drives({ id: "turns", from: BEGIN, join: propAct.worked(gripOf({ on: onPart("dial", "dial#contact"), hold })), joint: ["dial", "dial"], arrives: 0.8, values: [[turn, 0.5], [-turn, 0.8], [0, 0.5]], lasts: 0.1 }),
+      propAct.drives({ id: "turns", from: BEGIN, join: propAct.worked(gripOf({ on: onPart("dial", "dialFace"), hold })), joint: ["dial", "dial"], arrives: 0.8, values: [[turn, 0.5], [-turn, 0.8], [0, 0.5]], lasts: 0.1 }),
       propAct.home(at("turns/end"), "right", 0.6), goneBy("value0", turn), goneBy("value1", turn), goneBy("value2", 0),
     ],
   });
 }
 
 /** Shut, with its handle before the right shoulder and its hinges to the right. */
-function doorOf(declaration: ReturnType<typeof AutoMovieArchetypeDoor.create>): IPlacedModel {
+function doorOf(declaration: ReturnType<typeof partModel>): IPlacedModel {
   return placeModel({ declaration, at: { x: -0.55, y: 0, z: 0.6 }, facing: 180, fixed: true });
 }

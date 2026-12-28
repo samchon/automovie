@@ -37,10 +37,30 @@ export function clampMassPlace(
     : listRegionCorners(sides, near);
   if (!corners.length && regions.length > 1) {
     const each: readonly ILevelPoint[] = regions.map((region) =>
-      clampMassPlace(place, [region], rule, near),
+      clampOne(place, region, rule, near),
     );
     return meanOf(each);
   }
+  return clampRegion(place, { sides, corners }, rule, habit, near);
+}
+
+function clampOne(
+  place: ILevelPoint,
+  { whole, habit: own }: IKept,
+  rule: "wished" | "kept" | "inner",
+  near: number,
+): ILevelPoint {
+  const habit: boolean = rule !== "wished" && own !== null;
+  return clampRegion(place, habit ? own! : whole, rule, habit, near);
+}
+
+function clampRegion(
+  place: ILevelPoint,
+  { sides, corners }: ILevelRegion,
+  rule: "wished" | "kept" | "inner",
+  habit: boolean,
+  near: number,
+): ILevelPoint {
   if (!corners.length) return nearest(place, { sides, corners }, near);
   if (
     rule === "wished" ||

@@ -4,11 +4,15 @@ import { AutoMovieGeometryMath as M, AutoMovieGeometrySolidVector as V } from "@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { test } from "vitest";
 
+import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
 import { HUMAN_HEAD_SITES } from "../limb/HUMAN_HEAD_SITES";
 import { reflectHumanPoint } from "../reflectHumanPoint";
 import type { IHumanHeadBack } from "./IHumanHeadBack";
 import { borderHumanJaw } from "./borderHumanJaw";
 import { closeHumanHead } from "./closeHumanHead";
+
+/** Millimetres by which the skin may miss a place without being seen. */
+const SEEN: number = 1000 * HUMAN_SKIN_ACCURACY;
 
 /** A round neck. The sections tilt progressively toward the front,
  * so the height between the root and the hollow is not affine. */
@@ -55,11 +59,13 @@ test("the median floor meets the actual throat once and stays on its line", () =
   let last = -Infinity;
   for (let i = 0; i <= 40; ++i) {
     const point = at(start.place + (end.place - start.place) * i / 40, 90);
-    assert.ok(V.norm(V.cross(V.sub(point, cervical), line)) < 1e-9);
+    // Both ends are measured on the skin, and no round may cut them. Half a pixel in the closest view of a face is a tenth of a
+    // millimetre (`HUMAN_SKIN_ACCURACY`). Rounds of 10 and 12 mm across the median missed the line by 1.7.
+    assert.ok(V.norm(V.cross(V.sub(point, cervical), V.unit(line)!)) < SEEN);
     assert.ok(point[2] > last);
     last = point[2];
-    if (i === 0) assert.ok(V.norm(V.sub(point, cervical)) < 1e-10);
-    if (i === 40) assert.ok(V.norm(V.sub(point, menton)) < 1e-10);
+    if (i === 0) assert.ok(V.norm(V.sub(point, cervical)) < SEEN);
+    if (i === 40) assert.ok(V.norm(V.sub(point, menton)) < SEEN);
   }
   // Each query places the throat once. Only its endpoint also reads
   // the rising neck. No inverse search per sample or projected midline.
@@ -107,7 +113,9 @@ test.each([50, 65])("the jaw joins a neck of half width %i and the skull with th
     const b = V.sub(skin(station + 1e-6, -45), here);
     assert.ok(V.norm(V.sub(V.unit(a)!, V.unit(b)!)) < 1e-3, String(station));
     if (station === 1.42) {
-      const expected = radius > 60 ? 0.1 * Math.SQRT1_2 : 0;
+      // A broader neck goes on with its own lean. A clear jaw leans out along its chord to the skull, 10 mm over 48.
+      // Arriving level there, it would stand out round the neck as a ring.
+      const expected = (radius > 60 ? 0.1 : 10 / 48) * Math.SQRT1_2;
       assert.ok(Math.abs(b[0] / b[1] - expected) < 1e-4);
     }
   }
@@ -283,4 +291,48 @@ test("a curved neck and cheek meet their rounds tangentially on each fitted meri
     const b = V.unit(V.sub(skin(at + 1e-6, 45), here))!;
     assert.ok(V.norm(V.sub(a, b)) < 0.001);
   }
+});
+
+test("closeHumanHead reuses row side samples and rear meridian anchors instead of rereading them", () => {
+  let sideReads = 0;
+  let leaveReads = 0;
+  let hollowReads = 0;
+  let tiltedNeckReads = 0;
+  const hollowPlace = 1.25 * 125 / neck(1.25, -45)[1];
+  const back: IHumanHeadBack = {
+    up: 210, middle: 0, square: 0, hollow: { place: 1.25, up: 125 },
+    nape: (place, turn) => {
+      if (turn === -45 && Math.abs(place - hollowPlace) < 1e-9) ++hollowReads;
+      if (turn === 45) ++tiltedNeckReads;
+      return neck(place, turn);
+    },
+    line: () => -50, breadth: () => 50, lean: 0, close: (point) => point,
+  };
+  const leavePlace = 0.72 * HUMAN_HEAD_SITES.landmarks.gonion.place;
+  const cervical = neck(1, 90);
+  const closed = closeHumanHead((place, turn) => {
+    if (turn === 0 && Math.abs(place - 1.8) < 1e-9) ++sideReads;
+    if (turn === -45 && Math.abs(place - leavePlace) < 1e-9) ++leaveReads;
+    const [x, , z] = neck(place, turn);
+    return [x, 100 * place, z * 84 / 50];
+  }, back, { tragion: [50, 190, 0], gonion: [50, 142, 0], menton: [0, 129, 84], cervical, throatPlace: 1 });
+  const skin = closed((point) => point);
+
+  // Querying a row of 20 directions at place = 1.8 reads skin(1.8, 0) once, not 20+ times.
+  for (let i = 0; i < 20; ++i) skin(1.8, i * 2);
+  assert.equal(sideReads, 1);
+
+  // Querying 16 heights on meridian -45 above and below the hollow caches both anchors once
+  // (plus one initial slope sample at the hollow on the first height above it, vs 17+ without caching).
+  hollowReads = 0;
+  leaveReads = 0;
+  for (let i = 1; i <= 16; ++i) skin(1.25 + i * 0.03, -45);
+  for (let i = 1; i <= 16; ++i) skin(1.0 + i * 0.01, -45);
+  assert.ok(hollowReads <= 2, `expected <= 2 hollowReads, got ${hollowReads}`);
+  assert.equal(leaveReads, 1);
+
+  // Preparing a tilted-neck floor at 0.01 mm tolerance bounds neck root-search reads.
+  tiltedNeckReads = 0;
+  skin(1.3, 45);
+  assert.ok(tiltedNeckReads <= 16, `expected <= 16 tilted-neck reads, got ${tiltedNeckReads}`);
 });

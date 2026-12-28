@@ -113,6 +113,30 @@ describe("Closed-form cubic followLoose and stationary span skipping", (): void 
     );
   });
 
+  // Halving the steps, with each step reading its own seconds, takes 142, 194 and 476 readings.
+  test.each([[1e-2, 120], [1e-3, 150], [1e-4, 400]] as const)("a cord on a turning hand is followed to %d m with at most %d readings of the hand", (distance, most): void => {
+    const follow = (tolerance: number) => {
+      let reads: number = 0;
+      const props = makeProps([[0, 0, 0.6, -0.2], [0, 0.3, -0.1], [0, 0, 0.2]], { lag: 0.4 });
+      const place = curve("place", [[0, 0, 0.6, -0.2], [0, 0.3, -0.1], [0, 0, 0.2]]);
+      const { coefficients } = place;
+      const counted: IAutoMovieStagedCurve = Object.defineProperty({ ...place }, "coefficients", { get: () => { ++reads; return coefficients; } });
+      const [body] = props.bodies;
+      const result = AutoMoviePhysicsLooseFollowing.follow({
+        ...props,
+        interval: { start: 0, end: 2 },
+        tolerance: { distance: tolerance, angle: 0.1, time: 0.0001 },
+        bodies: [{ ...body!, pieces: { ...body!.pieces!, interval: { start: 0, end: 2 }, place: counted, attitude: curve("attitude", [[0, 0.3], [0], [0, 0.9, -0.3], [1]]) } }],
+      });
+      assert.ok(result.success, JSON.stringify(!result.success && result.errors));
+      return { reads, places: result.value.end[0]!.places };
+    };
+    const [found, exact] = [follow(distance), follow(1e-6)];
+    const off: number = Math.max(...found.places.map((value, k) => Math.abs(value - exact.places[k]!)));
+    assert.ok(off <= distance, `${off} m off`);
+    assert.ok(found.reads <= most, `${found.reads} readings`);
+  });
+
   test("does not skip a multi-piece curve whose endpoints and thirds return to zero", (): void => {
     // Piece 0 ([0, 1]): moves from 0 to 1 and back; Piece 1 ([1, 2]): stays at 0.
     // Even if sampled coarsely at [0, 2], piece knots split at t = 1 and isQuiet returns false.

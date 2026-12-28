@@ -21,7 +21,9 @@ import { holdsRootWhole } from "../solve-order/holdsRootWhole";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import { isMovedAnew } from "../span-correcting/isMovedAnew";
 import { blowsAt } from "../strike-resolving/blowsAt";
+import { impactsAt } from "../strike-resolving/impactsAt";
 import { strikeBodies } from "../strike-resolving/strikeBodies";
+import { strikesAt } from "../strike-resolving/strikesAt";
 import { waysOfRoot } from "../way-playing/waysOfRoot";
 import { beforeLaunch } from "./beforeLaunch";
 import { solidsAt } from "./solidsAt";
@@ -37,6 +39,8 @@ import { withoutBlows } from "./withoutBlows";
  * There each side is asked by itself, and the rate goes from the common one no farther than that
  * side needs: a blow arrives with its stated speed and stands behind it. One whose speed nobody states
  * comes with that of the movement below, because the thing that it strikes stops nothing before the touch.
+ * Each struck body goes on with that arrival and the change that the impact makes of it. A joint of a fixed body is struck
+ * as fast as the correction brings it there. What the masses gain was found before the correction.
  *
  * A contact that states the speed of its touch or of its release has it on its outer side alone.
  *
@@ -199,8 +203,12 @@ export function rateSides(
       beforeLaunch(timed, props.pieces, active, second, knot.pose, blows),
     );
     if (!comes.success) return comes;
+    // What leaves is what came and what the blow changes. The movement below was struck at its own speed, or not at all.
+    const { changed } = impactsAt(timed, props.pieces, strikesAt(timed).get(second)!, comes.value).value;
     const goes: IAutoMovieStagingResult<IAutoMovieResolvedPose> = rate(
-      knot.pose,
+      props.replay?.rated === "right"
+        ? knot.pose
+        : takeRates(knot.pose, setRates(addJump(comes.value, behind.value, below.value, changesHolder), changed), met),
       "right",
       met,
     );
@@ -398,6 +406,22 @@ function addJump(
     };
   });
   return jumps ? { bodies } : pose;
+}
+
+/** A pose with other rates of some coordinates, by body and coordinate. */
+function setRates(
+  pose: IAutoMovieResolvedPose,
+  changed: ReadonlyMap<number, ReadonlyMap<number, number>>,
+): IAutoMovieResolvedPose {
+  if (changed.size === 0) return pose;
+  return {
+    bodies: pose.bodies.map((one): IAutoMovieResolvedPose.IBody => {
+      const own: ReadonlyMap<number, number> | undefined = changed.get(one.body);
+      return own === undefined || one.rates === null
+        ? one
+        : { ...one, rates: one.rates.map((rate, coordinate) => own.get(coordinate) ?? rate) };
+    }),
+  };
 }
 
 /** The same places with the rates that some bodies have in another pose. */

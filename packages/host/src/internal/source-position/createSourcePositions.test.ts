@@ -15,6 +15,12 @@ const SOURCE: string = 'export const walk = f({ id: "a" });';
 const WRITTEN: string =
   'export const walk = f({location:{file:"src/beat.ts",line:1,column:23}, id: "a" });';
 
+declare global {
+  /** Every text that the stand-in Vite of a test parsed. */
+  // eslint-disable-next-line no-var
+  var automovieParsed: string[] | undefined;
+}
+
 describe("createSourcePositions", () => {
   test("names each source of the production from its root", () => {
     withProduction(true, (root: string): void => {
@@ -50,6 +56,46 @@ describe("createSourcePositions", () => {
         createSourcePositions(root)(file, (): string => assert.fail(file)),
         undefined,
       );
+    });
+  });
+
+  test("parses a file once for a page and all its bundles, until its text changes", () => {
+    withProduction(false, (root: string): void => {
+      const vite: string = path.join(root, "node_modules", "vite");
+      fs.mkdirSync(vite);
+      fs.writeFileSync(path.join(vite, "package.json"), '{"name":"vite","main":"index.js"}');
+      // The production's Vite, which tells each text that it parses.
+      const real: string = path.dirname(createRequire(__filename).resolve("vite/package.json"));
+      fs.writeFileSync(path.join(vite, "index.js"), [
+        `const { parseAst } = require(${JSON.stringify(real)});`,
+        "exports.parseAst = (code) => { globalThis.automovieParsed.push(code); return parseAst(code); };",
+      ].join("\n"));
+      const parsed: string[] = (globalThis.automovieParsed = []);
+      try {
+        const positions: ISourcePositions = createSourcePositions(root);
+        const file: string = path.join(root, "src", "beat.ts");
+        fs.writeFileSync(file, SOURCE);
+        const loads: ((args: { path: string }) => unknown)[] = [];
+        for (let bundle: number = 0; bundle < 3; ++bundle)
+          void createPositionBundlePlugin(positions).setup({
+            onLoad: (_: OnLoadOptions, load: (args: { path: string }) => unknown) => loads.push(load),
+          } as unknown as PluginBuild);
+        const page = createPositionPagePlugin(root, positions);
+        for (const load of loads) assert.deepEqual(load({ path: file }), { contents: WRITTEN, loader: "ts" });
+        assert.deepEqual(page.transform(SOURCE, file), { code: WRITTEN, map: null });
+        assert.equal(parsed.length, 1);
+        // Another text has other lines, and a text that takes no position is kept as well.
+        const moved: string = `\n${SOURCE}`;
+        const written: string = `\n${WRITTEN.replace("line:1", "line:2")}`;
+        for (let time: number = 0; time < 2; ++time)
+          assert.deepEqual(page.transform(moved, file), { code: written, map: null });
+        const bare: string = path.join(root, "src", "id.ts");
+        for (let time: number = 0; time < 2; ++time)
+          assert.equal(page.transform("export const id = 1;", bare), undefined);
+        assert.equal(parsed.length, 3);
+      } finally {
+        globalThis.automovieParsed = undefined;
+      }
     });
   });
 

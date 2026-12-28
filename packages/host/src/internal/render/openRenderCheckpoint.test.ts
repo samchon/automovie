@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 import { openRenderCheckpoint } from "./openRenderCheckpoint";
@@ -35,7 +35,17 @@ describe("openRenderCheckpoint", () => {
       assert.deepEqual(opened.receipt.retainedFrames, [1]);
 
       const second = drawSession();
-      const reopened = await open(root, "1", second.open);
+      const matched = vi.spyOn(RegExp.prototype, "exec");
+      let names: string[];
+      let reopened: Awaited<ReturnType<typeof open>>;
+      try {
+        reopened = await open(root, "1", second.open);
+        names = matched.mock.calls.map(([name]): string => name);
+      } finally {
+        matched.mockRestore();
+      }
+      // Each stored name is matched once, whichever kind of file it is.
+      assert.equal(names.filter((name: string): boolean => name === "frame-1.bin").length, 1);
       const replayed: IAutoMovieDrawnPass[] = await reopened.session.frame(
         0.25,
         ["beauty"],

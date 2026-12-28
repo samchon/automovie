@@ -23,13 +23,18 @@ export function checkIntervals(
   { staging, bodies, statements }: IAutoMovieResolvedStaging,
   groups: IMomentGroups,
   seconds: Float64Array,
+  bodySpans?: readonly (IGroupSpan | null)[],
+  statementSpans?: readonly (IGroupSpan | null)[],
 ): readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] {
   const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
   const check = (
     name: string,
     interval: { readonly from: number; readonly to: number },
+    known?: IGroupSpan | null,
   ): void => {
-    const span: IGroupSpan | null = groupSpan(groups, interval);
+    const span: IGroupSpan | null = known !== undefined
+      ? known
+      : groupSpan(groups, interval);
     if (span === null || !isWithoutLength(groups, span)) return;
     const [from, to]: readonly number[] = [
       seconds[interval.from],
@@ -45,11 +50,11 @@ export function checkIntervals(
       fix: "Bring both moments into order, or state a bound between them.",
     }));
   };
-  bodies.forEach((body: IAutoMovieResolvedBody): void =>
-    check(`The time in which body "${body.id}" exists`, body),
+  bodies.forEach((body: IAutoMovieResolvedBody, index: number): void =>
+    check(`The time in which body "${body.id}" exists`, body, bodySpans?.[index]),
   );
-  statements.forEach((statement: IAutoMovieResolvedStatement): void =>
-    check(sayAddress(statement.address), statement),
+  statements.forEach((statement: IAutoMovieResolvedStatement, index: number): void =>
+    check(sayAddress(statement.address), statement, statementSpans?.[index]),
   );
   return errors;
 }

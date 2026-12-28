@@ -14,7 +14,7 @@ import type {
   IAutoMovieResult,
   IAutoMovieSequenceDisplayPlay,
 } from "@automovie/interface";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { run } from "../../commandLine/run";
 import { exportRequest, exportSource } from "../test/export";
@@ -64,8 +64,18 @@ describe("export through the production executable", (): void => {
         'export const exportRequest = { ...base, required: [...base.required, "skin"] };',
       ].join("\n"));
       const args: string[] = ["--module", "finding.mjs", "--report", "audit.json", "--out"];
-      const output: IExportCommandOutput = await runExportCommand(root, [...args, "delivery"]);
+      const texts = vi.spyOn(JSON, "stringify");
+      let output: IExportCommandOutput;
+      let written: number;
+      try {
+        output = await runExportCommand(root, [...args, "delivery"]);
+        written = texts.mock.results.filter(({ value }): boolean => value === output.line).length;
+      } finally {
+        texts.mockRestore();
+      }
       assert.equal(output.exitCode, 0, output.line);
+      // The size check, the file and the answer share one text of the report.
+      assert.equal(written, 1);
       const told: IAutoMovieExportError[] = JSON.parse(output.line).findings;
       assert.deepEqual(told.map(({ kind, path: at, value }: IAutoMovieExportError): unknown[] => [kind, at, value]), [["loss", "required", "skin"]]);
       assert.equal(await fs.readFile(path.join(root, "delivery", "audit.json"), "utf8"), output.line);

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import * as path from "node:path";
 import { test } from "vitest";
 
 import { isPageArchiveProducer } from "./isPageArchiveProducer";
@@ -13,7 +14,7 @@ test("takes any well-formed name", () => {
 
 test("addresses an archive by its producer, identity and program", () => {
   const find = (producer: string, hash: string, program: string): string =>
-    resolvePageArchive(__dirname, producer, hash, program).file;
+    resolvePageArchive(path.join(__dirname, "archive"), producer, hash, program).file;
   const files: string[] = [
     find("cloth-bake", "a", "b"),
     find("horse-skin", "a", "b"),

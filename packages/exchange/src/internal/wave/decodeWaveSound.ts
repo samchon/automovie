@@ -23,9 +23,10 @@ import { resampleProductionChannels } from "./resampleProductionChannels";
  */
 export function decodeWaveSound(
   props: AutoMovieIngestAudio.ISoundProps,
+  parsed?: IWaveSource,
 ): AutoMovieIngestAudio.ISound {
   const { path, bytes }: AutoMovieIngestAudio.ISoundProps = props;
-  const source: IWaveSource = readWave(path, bytes);
+  const source: IWaveSource = parsed ?? readWave(path, bytes);
   const findings: IAutoMovieGltfInspection.IFinding[] = [...source.findings];
   const { sampleRate: from, channels: count }: IWaveSource["format"] =
     source.format;

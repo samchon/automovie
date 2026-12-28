@@ -4,7 +4,13 @@ import type {
   IAutoMovieEnvironmentWay,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
+
+import {
+  type IDeclareEscalatorPartParams,
+  declareEscalatorPart,
+} from "../../../internal/architecture-parts/declareEscalatorPart";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
@@ -351,4 +357,18 @@ export namespace AutoMovieArchetypeEscalator {
     railOffset: 0.1,
     railDiameter: 0.08,
   } as const;
+
+  /** Parameters for declaring an escalator as a reusable part. */
+  export type IPartParams = IDeclareEscalatorPartParams;
+
+  /**
+   * Declare an escalator between two floors as a composable part with stepped
+   * band, balustrades, handrails, ground/curve sites and `run` channel. Pass
+   * `detail: "high"` on `AutoMovieArchetypePart.use(...)` for dressed landings and rails.
+   */
+  export function part(
+    params: IPartParams = {},
+  ): IAutoMoviePartAssembly {
+    return declareEscalatorPart(params);
+  }
 }

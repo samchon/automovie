@@ -9,15 +9,13 @@ import type {
 
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
-import { act } from "../../internal/statement/act";
 import { approached } from "../../internal/statement/approached";
-import { at } from "../../internal/statement/at";
-import { borne } from "../../internal/statement/borne";
 import { brought } from "../../internal/statement/brought";
 import { comes } from "../../internal/statement/comes";
 import { during } from "../../internal/statement/during";
 import { follows } from "../../internal/statement/follows";
 import { joined } from "../../internal/statement/joined";
+import { labelled } from "../../internal/statement/labelled";
 import { presented } from "../../internal/statement/presented";
 import { returned } from "../../internal/statement/returned";
 import { stated } from "../../internal/statement/stated";
@@ -35,6 +33,9 @@ import { AutoMovieMotionReach } from "../../primitives/target/AutoMovieMotionRea
 import { AutoMovieMotionStrike } from "../../primitives/target/AutoMovieMotionStrike";
 import type { AutoMovieMotionFace } from "../everyday/tasks/AutoMovieMotionFace";
 
+const own = labelled("Shooting");
+const { act, at, borne } = own;
+
 /**
  * Weapons and engines that send something off, whether a string or a charge drives it.
  *
@@ -51,7 +52,7 @@ export namespace AutoMovieMotionShooting {
      *
      * @minItems 1
      */
-    readonly draws: readonly [IAutoMovieMotionJoin, ...IAutoMovieMotionJoin[]];
+    readonly draws: readonly [IDrawBow.IDraw, ...IDrawBow.IDraw[]];
 
     /** When they have the string, counted from the begin. */
     readonly meets: AutoMovieMotionWhen;
@@ -83,6 +84,13 @@ export namespace AutoMovieMotionShooting {
     /** How the body stands at the full draw. */
     readonly stance: IAutoMovieMotionStance;
   }
+  export namespace IDrawBow {
+    /** One drawing join, with an optional hold that applies from `contact` onward while drawing. */
+    export interface IDraw extends IAutoMovieMotionJoin {
+      /** Hold directions applied to the drawing relation from `contact` onward. `hold` when absent. */
+      readonly drawn?: IAutoMovieDirections;
+    }
+  }
 
   /**
    * Take a string and draw it to its place, while the weapon points at the mark.
@@ -103,7 +111,7 @@ export namespace AutoMovieMotionShooting {
       moments: [comes("contact", at("begin"), meets), comes("drawn", at("contact"), pulls), comes("end", at("drawn"), lasts)],
       lasting: [
         ...draws.map((
-          { a, b, ...join }: IAutoMovieMotionJoin,
+          { a, b, drawn, ...join }: IDrawBow.IDraw,
           index: number,
         ): StatementDraft =>
           joined(
@@ -113,7 +121,7 @@ export namespace AutoMovieMotionShooting {
             b,
             join.lead === 0
               ? { ...join, begin: approached(join.begin, at("begin")) }
-              : { ...join, hold: heldAtContact(join.hold), begin: undefined },
+              : { ...join, ...(drawn === undefined ? {} : { hold: drawn }), begin: undefined },
           )),
         ...borne(stance, at("end")),
       ],
@@ -265,7 +273,7 @@ export namespace AutoMovieMotionShooting {
     return act(props, (
       { keeps, trigger, breaks, lock, drives, shots, kicks, springs, recovers, stance },
     ) => {
-      const back = returned(location, at("launch"), recovers);
+      const back = returned(location, at("launch"), recovers, own);
       return {
         moments: [comes("break", at("begin"), breaks), follows("launch", at("break"), lock), back.end],
         lasting: borne(stance, at("end")),
@@ -305,22 +313,4 @@ export namespace AutoMovieMotionShooting {
       };
     });
   }
-}
-
-const DIRECTIONS = ["x", "y", "z", "turnX", "turnY", "turnZ"] as const;
-
-/** Keep every held direction of a draw join at its `contact` pose so `draws` begins as `meets` left it. */
-function heldAtContact(
-  hold: IAutoMovieDirections | undefined,
-): IAutoMovieDirections {
-  const kept = { type: "kept" as const, at: at("contact") };
-  return Object.fromEntries(
-    DIRECTIONS.map((name) => {
-      const direction = hold?.[name];
-      return [
-        name,
-        direction === undefined || direction.type === "held" ? kept : direction,
-      ];
-    }),
-  );
 }

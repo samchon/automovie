@@ -4,8 +4,10 @@ import { test } from "vitest";
 import { at } from "./at";
 import { based } from "./based";
 import { during } from "./during";
-import { shareOf } from "./shareOf";
+import { labelled } from "./labelled";
 import { sum } from "./sum";
+
+const { shareOf } = labelled("Walk");
 
 test("a contact can cross a pass while a limb key stays in its own pass", (): void => {
   const share = sum(1, 0.25);
@@ -27,7 +29,7 @@ test("a share states the total of which it is a part", (): void => {
   const middle = shareOf("step", 1, undefined, 2);
   assert.ok(middle.type === "between");
   assert.deepEqual([middle.share, middle.of], [1, 2]);
-  assert.deepEqual(shareOf("step", 1), { type: "edge", statement: "step", side: "end" });
+  assert.deepEqual(shareOf("step", 1), { type: "edge", statement: "@Walk/step", side: "end" });
 });
 
 test("a joint key preserves the offset of the meeting it precedes", (): void => {
@@ -41,6 +43,6 @@ test("a joint key preserves the offset of the meeting it precedes", (): void => 
   }], "Hand");
   assert.ok(base?.type === "base");
   assert.deepEqual(base.keys.map(({ at: moment }) => moment), [
-    at("meets"), at("meets", sum(0.25, { value: 0.125, factor: -1 })),
+    at("meets", sum(0.25, { value: 0.25, factor: -1 })), at("meets", sum(0.25, { value: 0.125, factor: -1 })),
   ]);
 });

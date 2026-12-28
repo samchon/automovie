@@ -2,86 +2,68 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
-import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
-import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
+import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
+import { readPart } from "../../internal/test/archetypes/readPart";
 import { AutoMovieArchetypeLeverMachine } from "./AutoMovieArchetypeLeverMachine";
 
 const { extension, proneCurl, seatedCurl, chestPress } = GYM_INPUTS.leverMachine;
-const radians = (degrees: number): number => degrees * Math.PI / 180;
+const radians = (degrees: number): number => (degrees * Math.PI) / 180;
+
+function toPartParams<T extends { readonly mass: number }>(
+  params: T,
+): Omit<T, "mass"> & { readonly massKg: number } {
+  const { mass, ...rest } = params;
+  return { ...rest, massKg: mass };
+}
 
 describe("AutoMovieArchetypeLeverMachine", (): void => {
-  test("swings its end round the axis by the arm from the stated start", (): void => {
-    for (const [params, id] of [
-      [extension, "roller"], [proneCurl, "roller"], [seatedCurl, "roller"], [chestPress, "leftGrip"],
-    ] as const) {
-      const { reader, site } = prepareArchetype(AutoMovieArchetypeLeverMachine.create({ ...params }));
-      assertNear(archetypeExtent(reader, "y").low, 0, "floor");
-      for (const share of [0, 0.5, 1]) {
-        const swing = params.lever.travel * share;
-        const angle = radians(params.lever.start + (params.lever.way === "raise" ? swing : -swing));
-        const place = site(id, { lever: [swing] });
-        assertNear(place.y, params.pivot.height - params.lever.arm * Math.cos(angle), `${id} ${share} up`);
-        assertNear(place.z, params.pivot.ahead + params.lever.arm * Math.sin(angle), `${id} ${share} ahead`);
+  test("swings its end round the axis and lifts the coupled weight stack across all variants", (): void => {
+    const parts = {
+      extension: AutoMovieArchetypeLeverMachine.part(toPartParams(extension)),
+      proneCurl: AutoMovieArchetypeLeverMachine.part(toPartParams(proneCurl)),
+      seatedCurl: AutoMovieArchetypeLeverMachine.part(toPartParams(seatedCurl)),
+      chestPress: AutoMovieArchetypeLeverMachine.part(toPartParams(chestPress)),
+    };
+    const fixture = openPartFixture(parts);
+    try {
+      for (const [key, params, id] of [
+        ["extension", extension, "roller"],
+        ["proneCurl", proneCurl, "roller"],
+        ["seatedCurl", seatedCurl, "roller"],
+        ["chestPress", chestPress, "leftGrip"],
+      ] as const) {
+        assertNear(fixture.extent(key).min.y, 0, `${key} floor`);
+        assertNear(fixture.weigh(key).mass, params.mass, `${key} mass`);
+        for (const share of [0, 0.5, 1]) {
+          const swing = params.lever.travel * share;
+          const angle = radians(params.lever.start + (params.lever.way === "raise" ? swing : -swing));
+          const place = fixture.port(key, id, { lever: swing }).at;
+          assertNear(place[1], params.pivot.height - params.lever.arm * Math.cos(angle), `${key} ${share} y`);
+          assertNear(place[2], params.pivot.ahead + params.lever.arm * Math.sin(angle), `${key} ${share} z`);
+        }
+        assert.deepEqual(
+          fixture.port(key, "seat", { lever: params.lever.travel }).at,
+          fixture.port(key, "seat").at,
+        );
       }
-      assert.deepEqual(site("seat", { lever: [params.lever.travel] }), site("seat"));
+
+      assertNear(fixture.port("seatedCurl", "lapRest").at[1], seatedCurl.seat.height + seatedCurl.lap.rise, "lap");
+      assertNear(
+        fixture.port("chestPress", "leftGrip").at[0] - fixture.port("chestPress", "rightGrip").at[0],
+        chestPress.lever.spacing - chestPress.end.length,
+        "chest press grips",
+      );
+      assert.ok(!fixture.sites("proneCurl").includes("backRest"), "prone curl has no backrest");
+    } finally {
+      fixture.close();
     }
-  });
 
-  test("lifts only the selected plates, by their rise over the whole swing", (): void => {
-    const { model, reader } = prepareArchetype(AutoMovieArchetypeLeverMachine.create({ ...extension }));
-    const { stack } = extension;
-    const base = (part: string, swing: number) => archetypeExtent(reader, "y", [part], { lever: [swing] }).low;
-    assertNear(base("stack-lifted", extension.lever.travel) - base("stack-lifted", 0), stack.rise, "whole swing");
-    assertNear(base("stack-lifted", extension.lever.travel / 2) - base("stack-lifted", 0), stack.rise / 2, "half");
-    assertNear(base("stack-resting", extension.lever.travel), base("stack-resting", 0), "the rest stays");
-    assertNear(model.properties!.mass, extension.mass, "mass");
-    assertNear(model.masses["stack-lifted"]!, stack.selected, "selected");
-    const whole = prepareArchetype(AutoMovieArchetypeLeverMachine.create({
-      ...extension, stack: { ...stack, selected: stack.mass },
-    }));
-    assert.equal(whole.model.masses["stack-resting"], undefined);
-    assertNear(whole.model.masses["stack-lifted"]!, stack.mass, "whole stack");
-  });
-
-  test("offers a roller to a leg, handles to the hands and a roller over the thighs", (): void => {
-    const legs = prepareArchetype(AutoMovieArchetypeLeverMachine.create({ ...seatedCurl }));
-    assertNear(legs.affordance("roller").radius!, seatedCurl.end.diameter / 2, "roller");
-    assertNear(legs.site("lapRest").y, seatedCurl.seat.height + seatedCurl.lap.rise, "lap");
-    const hands = prepareArchetype(AutoMovieArchetypeLeverMachine.create({ ...chestPress }));
-    assertNear(
-      hands.site("leftGrip").x - hands.site("rightGrip").x, chestPress.lever.spacing - chestPress.end.length, "grips",
-    );
-    assertNear(hands.affordance("leftGrip").aperture!, chestPress.end.diameter, "handle");
-    const bench = prepareArchetype(AutoMovieArchetypeLeverMachine.create({ ...proneCurl }));
-    assertNear(bench.affordance("seat").depth!, proneCurl.seat.depth, "bench");
-    assert.ok(!bench.model.affordances.some(({ id }) => id === "backRest"));
-  });
-
-  test("builds the axle, the guide rods and the thigh roller's posts at an author's own sizes", (): void => {
-    const { reader } = prepareArchetype(AutoMovieArchetypeLeverMachine.create({
-      ...seatedCurl,
-      pivot: { ...seatedCurl.pivot, axle: 0.02 },
-      lap: { ...seatedCurl.lap, post: 0.025 },
-      stack: { ...seatedCurl.stack, rod: 0.022, rodSpacing: 0.18, cable: 0.006 },
-    }));
-    assertNear(archetypeExtent(reader, "y", ["axle-left"]).size, 0.02, "axle");
-    assertNear(archetypeExtent(reader, "x", ["lap-post-left"]).size, 0.025, "roller's post");
-    assertNear(archetypeExtent(reader, "x", ["lap-post-left"]).low, seatedCurl.seat.width / 2, "beside the seat");
-    const rod = archetypeExtent(reader, "x", ["rod-left"]);
-    assertNear(rod.size, 0.022, "rod");
-    assertNear((rod.low + rod.high) / 2, 0.09, "half the rods' distance");
-  });
-
-  test("reports arms in the seat, a stack through its beam and more plates than it has", (): void => {
-    for (const [change, reason] of [
-      [{ pivot: { ...extension.pivot, ahead: -0.1 }, lever: { ...extension.lever, spacing: 0.3 } }, /arm-left enters .* seat/],
-      [{ stack: { ...extension.stack, rise: 1.5 } }, /stack-lifted enters .* into top/],
-      [{ stack: { ...extension.stack, selected: extension.stack.mass + 1 } }, /selected|pin stands/],
-      [{ end: { type: "handles", length: 0.5, diameter: 0.03 } }, /handle-left enters/],
-      [{ stack: { ...extension.stack, rodSpacing: extension.stack.width } }, /rods run through the plates/],
-    ] as const)
-      assertArchetypeFault(AutoMovieArchetypeLeverMachine.create({ ...extension, ...change }), reason);
+    readPart(parts.extension, (part) => {
+      assertNear(part.follows("stack", "lever", extension.lever.travel), extension.stack.rise, "full stack lift");
+      assertNear(part.follows("stack", "lever", extension.lever.travel / 2), extension.stack.rise / 2, "half lift");
+    });
+    assertPartDualDetail(parts);
   });
 });

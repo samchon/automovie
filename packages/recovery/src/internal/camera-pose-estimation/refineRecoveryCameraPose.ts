@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraPoseRefinement,
@@ -5,7 +6,7 @@ import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryPoseModelCreation,
   IAutoMovieRecoveryPoseResidualsLinearize,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { createRecoveryPoseModel } from "../camera-calibration/createRecoveryPoseModel";
 import { stepRecoveryRelativePose } from "../camera-calibration/stepRecoveryRelativePose";
@@ -21,7 +22,6 @@ import type { IRecoveryLeastSquaresRules } from "../least-squares/IRecoveryLeast
 import { RECOVERY_LEAST_SQUARES_RULES } from "../least-squares/RECOVERY_LEAST_SQUARES_RULES";
 import { factorRecoveryDesignStep } from "../least-squares/factorRecoveryDesignStep";
 import { measureRecoverySoftLoss } from "../least-squares/measureRecoverySoftLoss";
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { refineRecoveryLeastSquares } from "../least-squares/refineRecoveryLeastSquares";
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import { noteRecoverySettings } from "../operation-settings/noteRecoverySettings";
@@ -71,7 +71,7 @@ export function refineRecoveryCameraPose(
     return { model, cost };
   }
   // Two views fix the direction of the translation alone, so its length is one.
-  const length: number = recoveryNorm(initial.translation);
+  const length: number = AutoMovieGeometryMath.norm(initial.translation);
   const pose: IPose = {
     rotation: initial.rotation.slice(),
     translation: [

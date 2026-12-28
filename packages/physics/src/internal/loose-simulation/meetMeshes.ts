@@ -35,27 +35,41 @@ export function meetMeshes(
     const { points, shares, own, up, gap, need, still, cross: whole } of
     close
   ) {
-    const cross: ILooseCross = crossOf(one, whole, points, shares, own);
-    const { rule, first } = cross;
-    function read(all: Float64Array): readonly number[] {
-      return [0, 1, 2].map((axis) =>
-        points.reduce(
-          (sum, point, k) => sum + shares[k] * all[3 * point + axis],
-          0,
-        ),
-      );
+    let nx: number = 0;
+    let ny: number = 0;
+    let nz: number = 0;
+    for (let k: number = 0; k < points.length; ++k) {
+      const s: number = shares[k]!;
+      const p3: number = 3 * points[k]!;
+      nx += s * places[p3]!;
+      ny += s * places[p3 + 1]!;
+      nz += s * places[p3 + 2]!;
     }
-    const now: readonly number[] = read(places);
-    const depth: number = need -
-      (up[0] * now[0] +
-      up[1] * now[1] +
-      up[2] * now[2]);
+    const depth: number = need - (up[0]! * nx + up[1]! * ny + up[2]! * nz);
+    const presses: boolean = depth > 0;
+    const cross: ILooseCross | null =
+      presses || (depth === 0 && gap > need && nx * nx + ny * ny + nz * nz === need * need)
+        ? crossOf(one, whole, points, shares, own)
+        : null;
+    if (cross === null) continue;
+    const { rule, first } = cross;
     // Ends pulled exactly to contact have a witness but no normal force.
     // Test the full separation too, as a tangential move can leave a gap.
-    const arrives: boolean = depth === 0 && gap > need && rule.kind === "meets" &&
-      now[0] * now[0] + now[1] * now[1] + now[2] * now[2] === need * need;
-    const presses: boolean = depth > 0;
+    const arrives: boolean = !presses && rule.kind === "meets";
     if (!presses && !arrives) continue;
+    function read(all: Float64Array): readonly number[] {
+      let rx: number = 0;
+      let ry: number = 0;
+      let rz: number = 0;
+      for (let k: number = 0; k < points.length; ++k) {
+        const s: number = shares[k]!;
+        const p3: number = 3 * points[k]!;
+        rx += s * all[p3]!;
+        ry += s * all[p3 + 1]!;
+        rz += s * all[p3 + 2]!;
+      }
+      return [rx, ry, rz];
+    }
     // The sum is that of the second matter. Within one matter both sides count alike.
     const turned: boolean = owners[points[0]] !== first;
     const sign: number = turned ? 1 : -1;

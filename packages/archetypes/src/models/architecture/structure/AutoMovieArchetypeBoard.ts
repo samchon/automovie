@@ -3,8 +3,10 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import { declareBoardPart } from "../../../internal/architecture-parts/declareBoardPart";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
@@ -226,4 +228,33 @@ export namespace AutoMovieArchetypeBoard {
     blackboard: { mount: 0.8, mass: 24 },
     noticeBoard: { mount: 1.2, mass: 8 },
   } as const;
+
+  /** Parameters for declaring a wall board as a reusable part. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** Board kind (`"whiteboard"`, `"blackboard"`, or `"noticeBoard"`). Defaults to `"whiteboard"`. */
+    readonly kind?: Kind;
+
+    /** Custom board traits in place of a named `kind`. */
+    readonly form?: IForm;
+
+    /** `"published"` (default) uses catalogue sizes; `"specimen"` takes authored dimensions. */
+    readonly source?: Source;
+
+    /** Catalogue size label for the selected kind. */
+    readonly size?: Size;
+
+    /** Colors in place of the authored ones, by part. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a wall-mounted board as a reusable part exposing `face` (and `top` when a tray is present).
+   * Supports `detail: "low"` and `detail: "high"` (framed board and profiled pen ledge) on its use.
+   */
+  export function part(params: IPartParams = { kind: "whiteboard" }): IAutoMoviePartAssembly {
+    return declareBoardPart(params);
+  }
 }

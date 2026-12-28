@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -15,6 +16,7 @@ import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDeta
 import type { AutoMovieArchetypeEquid } from "../equid/AutoMovieArchetypeEquid";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedLead } from "./AutoMovieArchetypeQuadrupedLead";
+import { declareDogPart } from "../../../internal/animal-parts/declareDogPart";
 
 /** Creates Husky stock bodies from Pet, Show and Sled cohort measurements. */
 export namespace AutoMovieArchetypeDog {
@@ -122,4 +124,25 @@ export namespace AutoMovieArchetypeDog {
   export const CHOICES = {
     cohort: kindsOf<DogCohort>(DOG_RECIPE_MODELS),
   } as const;
+
+  /** What an author may state of a dog that is one part. */
+  export interface IPartParams
+    extends AutoMovieArchetypeQuadrupedBody.IAnimalPartParams {
+    /** The measured Huskies whose mean it is; `sled` when absent. */
+    readonly cohort?: DogCohort;
+
+    /** Its collar and lead, which is stiff; a bare dog when absent. */
+    readonly collar?: Omit<ICollar, "leadCord">;
+  }
+
+  /**
+   * Declare a dog as one part that stands on its `base`, with the bones of
+   * `AutoMovieArchetypeQuadrupedBody.part`.
+   *
+   * It weighs 22 kg, an estimate, unless `massKg` states it. A collar adds the site `lead` on
+   * the middle of the lead and `leadRing` where that leaves the collar.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareDogPart(params);
+  }
 }

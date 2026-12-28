@@ -1,14 +1,16 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryChartControlRelations,
   IAutoMovieRecoveryChartFit,
   IAutoMovieRecoveryChartFitPrepare,
   IAutoMovieRecoveryChartFitSolve,
   IAutoMovieRecoveryChartFitSystem,
   IAutoMovieRecoveryError,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { computeReachableRecoveryChartBox } from "../chart-constraints/computeReachableRecoveryChartBox";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
@@ -32,7 +34,10 @@ export function createRecoveryChartFitReport(
         !Number.isSafeInteger(sample.patch) ||
         sample.patch < 0 ||
         sample.patch >= input.patches.length ||
-        !(sample.u >= 0 && sample.u <= 1 && sample.v >= 0 && sample.v <= 1)
+        sample.u < 0 ||
+        sample.u > 1 ||
+        sample.v < 0 ||
+        sample.v > 1
       )
         return refuseRecoveryAdmission(
           `$input.${source}[${index}]`,

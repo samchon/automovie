@@ -1910,6 +1910,197 @@ describe("deriveHumanLidRig", (): void => {
       `expected half-blink opening in (35%, 75%) of rest (${restOpen}), got ${halfOpen}`,
     );
   });
+
+  test("bounds chord clearance bisection at the minimization tolerance instead of recursing to float64 ULP", (): void => {
+    const r: number = RADIUS;
+    const gap: number = 0.0002;
+    const targetR: number = r + gap;
+    // Chord of length ~0.2 mm tangent to the clearance sphere at its midpoint, with a
+    // conservative bound slightly looser than the exact sphere so `clears` must bisect.
+    const halfAngle: number = 0.008;
+    const restA: AutoMovieVector3Tuple = [
+      targetR * AutoMovieGeometryMath.cos(halfAngle),
+      targetR * AutoMovieGeometryMath.sin(halfAngle),
+      0,
+    ];
+    const restB: AutoMovieVector3Tuple = [
+      targetR * AutoMovieGeometryMath.cos(halfAngle),
+      -targetR * AutoMovieGeometryMath.sin(halfAngle),
+      0,
+    ];
+    const restC: AutoMovieVector3Tuple = [targetR + 0.005, 0, 0.005];
+    let surfaceCalls: number = 0;
+    const radius: IHumanGlobeRadius = Object.assign(
+      (x: number, y: number, z: number): number => {
+        ++surfaceCalls;
+        return r + 0 * (x + y + z);
+      },
+      {
+        bound: {
+          maxRadius: r + 0.0005,
+          maxAlongSegment: (): number => r + 0.0001,
+        },
+      },
+    );
+    const points: Map<number, IHumanLidPoint> = new Map();
+    const samples: Map<number, IHumanLidSample> = new Map();
+    [restA, restB, restC].forEach((p, v): void => {
+      const g: number = AutoMovieGeometryMath.hypot(...p) - r;
+      points.set(v, { rest: p, gap: g, turn: [0, 0, 0], lift: 0 });
+      samples.set(v, { point: [...p], posed: [...p], gap: g, upper: 0, lower: 0, conform: 1 });
+    });
+    const project = prepareHumanLidChords(points, [0, 1, 2], new Set([0, 2]), radius);
+    const restCalls: number = surfaceCalls;
+    surfaceCalls = 0;
+    project(samples, radius);
+    const projectCalls: number = surfaceCalls;
+    assert.ok(restCalls < 50, `rest clearance calls blew up: ${restCalls}`);
+    assert.ok(projectCalls < 50, `project clearance calls blew up: ${projectCalls}`);
+
+    // Positive control: unbounded ULP bisection on the same chord descends all
+    // 53 binary64 mantissa bits (`>= 50` midpoints) before even reaching Brent's `nearest`.
+    let ulpCalls: number = 0;
+    const cap: number = 2_000;
+    function unboundedClears(
+      ax: number, ay: number, az: number, bx: number, by: number, bz: number, floor: number,
+    ): boolean {
+      if (ulpCalls >= cap) return false;
+      const dx: number = bx - ax;
+      const dy: number = by - ay;
+      const dz: number = bz - az;
+      const len2: number = dx * dx + dy * dy + dz * dz;
+      const raw: number = len2 > 0 ? -(ax * dx + ay * dy + az * dz) / len2 : 0;
+      const t: number = raw <= 0 ? 0 : raw >= 1 ? 1 : raw;
+      const nearestR: number = AutoMovieGeometryMath.hypot(ax + t * dx, ay + t * dy, az + t * dz);
+      if (nearestR - (r + 0.0001) >= floor) return true;
+      const x: number = 0.5 * (ax + bx);
+      const y: number = 0.5 * (ay + by);
+      const z: number = 0.5 * (az + bz);
+      if ((x === ax && y === ay && z === az) || (x === bx && y === by && z === bz)) return false;
+      ++ulpCalls;
+      if (AutoMovieGeometryMath.hypot(x, y, z) - r < floor) return false;
+      return unboundedClears(ax, ay, az, x, y, z, floor) && unboundedClears(x, y, z, bx, by, bz, floor);
+    }
+    const chordMin: number = AutoMovieGeometryMath.hypot(restA[0], 0, 0) - r;
+    unboundedClears(restA[0], restA[1], restA[2], restB[0], restB[1], restB[2], chordMin - 1e-9);
+    assert.ok(ulpCalls >= 50 && projectCalls < ulpCalls, `expected ULP depth >= 50 (${ulpCalls}) > projectCalls (${projectCalls})`);
+  });
+
+  test("resolves interior chord clearance at micrometre tolerance with fewer Brent evaluations than nanometre tolerance", (): void => {
+    const r: number = RADIUS;
+    const gap: number = 0.0006;
+    const targetR: number = r + gap;
+    // Asymmetric 4 mm chord crossing a realistic corneal limbus bend where
+    // the cornea rises past the sclera (non-quadratic C0 slope kink).
+    const restA: AutoMovieVector3Tuple = [targetR, 0.0022, 0];
+    const restB: AutoMovieVector3Tuple = [targetR, -0.0018, 0];
+    const restC: AutoMovieVector3Tuple = [targetR + 0.005, 0, 0.005];
+    const corneaAt = (x: number, y: number, z: number): number => {
+      const len: number = AutoMovieGeometryMath.hypot(x, y, z);
+      const bulge: number = 0.0003 * Math.max(0, 1 - Math.abs(y / len) / 0.08);
+      return r + bulge;
+    };
+    let fastCalls: number = 0;
+    const radius: IHumanGlobeRadius = (x: number, y: number, z: number): number => {
+      ++fastCalls;
+      return corneaAt(x, y, z);
+    };
+    const points: Map<number, IHumanLidPoint> = new Map();
+    const samples: Map<number, IHumanLidSample> = new Map();
+    [restA, restB, restC].forEach((p, v): void => {
+      const g: number = AutoMovieGeometryMath.hypot(...p) - corneaAt(...p);
+      points.set(v, { rest: p, gap: g, turn: [0, 0, 0], lift: 0 });
+      samples.set(v, { point: [...p], posed: [...p], gap: g, upper: 0, lower: 0, conform: 1 });
+    });
+    const project = prepareHumanLidChords(points, [0, 1, 2], new Set([0, 2]), radius);
+    // Push the free vertex inward so projection must solve the interior minimum over the limbus.
+    samples.get(1)!.point[0] = r - 0.0005;
+    fastCalls = 0;
+    project(samples, radius);
+    const projected: AutoMovieVector3Tuple = samples.get(1)!.point;
+    const length: number = AutoMovieGeometryMath.hypot(
+      restA[0] - projected[0], restA[1] - projected[1], restA[2] - projected[2],
+    );
+    // Positive control: old nanometre tolerance (4.7e-6 / length) requires more Brent evaluations
+    // across the limbus bend while agreeing well within `HUMAN_SKIN_ACCURACY / 10`.
+    let oldCalls: number = 0;
+    const oldMin = AutoMovieGeometryMath.bracketedMinimum(
+      (t: number): number => {
+        ++oldCalls;
+        const u: number = 1 - t;
+        const x: number = u * restA[0] + t * projected[0];
+        const y: number = u * restA[1] + t * projected[1];
+        const z: number = u * restA[2] + t * projected[2];
+        return AutoMovieGeometryMath.hypot(x, y, z) - corneaAt(x, y, z);
+      },
+      0,
+      1,
+      4.7e-6 / length,
+    );
+    let newCalls: number = 0;
+    const newMin = AutoMovieGeometryMath.bracketedMinimum(
+      (t: number): number => {
+        ++newCalls;
+        const u: number = 1 - t;
+        const x: number = u * restA[0] + t * projected[0];
+        const y: number = u * restA[1] + t * projected[1];
+        const z: number = u * restA[2] + t * projected[2];
+        return AutoMovieGeometryMath.hypot(x, y, z) - corneaAt(x, y, z);
+      },
+      0,
+      1,
+      1.5e-4 / length,
+    );
+    assert.ok(newCalls < oldCalls, `expected fewer Brent calls at 1.5e-4 m (${newCalls}) than 4.7e-6 m (${oldCalls})`);
+    // Error stays more than 10x finer than `HUMAN_SKIN_ACCURACY` (0.1 mm) and strictly outside the globe.
+    assert.ok(
+      Math.abs(newMin.value - oldMin.value) < HUMAN_SKIN_ACCURACY / 10,
+      `clearance diff ${Math.abs(newMin.value - oldMin.value)}`,
+    );
+    assert.ok(oldMin.value > 0, `projected chord entered globe: ${oldMin.value}`);
+    assert.ok(fastCalls < 60, `projection took ${fastCalls} surface calls`);
+  });
+
+  test("scans full-body positions once across both eyes instead of once per eye", (): void => {
+    const { input, lids: baseline } = syntheticLids();
+    const lidVertexCount: number = input.positions.length / 3;
+    const distantCount: number = 2_000;
+    const paddedPositions: number[] = Array.from(input.positions);
+    for (let i: number = 0; i < distantCount; ++i)
+      paddedPositions.push(-0.5, 0.5, i % 2 === 0 ? 0.25 : -0.25);
+    const paddedUpper: Float64Array = new Float64Array(lidVertexCount + distantCount);
+    paddedUpper.set(input.upper);
+    const paddedLower: Float64Array = new Float64Array(lidVertexCount + distantCount);
+    paddedLower.set(input.lower);
+
+    let distantReads: number = 0;
+    const distantStart: number = 3 * lidVertexCount;
+    const proxiedPositions: number[] = new Proxy(paddedPositions, {
+      get(target, prop, receiver) {
+        if (typeof prop === "string") {
+          const idx: number = Number(prop);
+          if (idx >= distantStart) ++distantReads;
+        }
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const derived = deriveHumanLidRig({
+      ...input,
+      positions: proxiedPositions,
+      upper: paddedUpper,
+      lower: paddedLower,
+    });
+    assert.ok(derived !== null);
+    assert.equal(derived.sides.length, baseline.sides.length);
+    for (let s: number = 0; s < baseline.sides.length; ++s) {
+      assert.deepEqual(derived.sides[s]!.vertices, baseline.sides[s]!.vertices);
+      assert.equal(derived.sides[s]!.contact, baseline.sides[s]!.contact);
+    }
+    // Single pass reads only the z coordinate of each distant body vertex once across both eyes.
+    assert.equal(distantReads, distantCount);
+    // Positive control: a per-eye body scan reads every distant vertex once per eye (2x).
+    assert.ok(distantReads < input.eyes.length * distantCount);
+  });
 });
 
 function rotate(q: IAutoMovieQuaternion, p: IAutoMovieVector3): IAutoMovieVector3 {

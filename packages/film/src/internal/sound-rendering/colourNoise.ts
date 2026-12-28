@@ -33,11 +33,45 @@ export function colourNoise(
     width += hz;
   }
   const gain: number = Math.sqrt(width / whole);
-  for (const [order, { b0, b1, a1 }] of slope.entries()) {
-    const scale: number = order === 0 ? gain : 1;
+  const total: number = samples.length;
+  const sectionCount: number = slope.length;
+  let sectionIndex: number = 0;
+  // Fuse up to 4 register-held first-order IIR sections per pass (exact same
+  // recurrence order as sequential passes, cutting memory passes ~4x).
+  while (sectionIndex + 4 <= sectionCount) {
+    const s0: IRoomToneSlope = slope[sectionIndex]!;
+    const s1: IRoomToneSlope = slope[sectionIndex + 1]!;
+    const s2: IRoomToneSlope = slope[sectionIndex + 2]!;
+    const s3: IRoomToneSlope = slope[sectionIndex + 3]!;
+    const scale: number = sectionIndex === 0 ? gain : 1;
+    const b00: number = s0.b0, b10: number = s0.b1, a10: number = s0.a1;
+    const b01: number = s1.b0, b11: number = s1.b1, a11: number = s1.a1;
+    const b02: number = s2.b0, b12: number = s2.b1, a12: number = s2.a1;
+    const b03: number = s3.b0, b13: number = s3.b1, a13: number = s3.a1;
+    let x0: number = 0, y0: number = 0;
+    let x1: number = 0, y1: number = 0;
+    let x2: number = 0, y2: number = 0;
+    let x3: number = 0, y3: number = 0;
+    for (let index: number = 0; index < total; ++index) {
+      const n: number = samples[index]! * scale;
+      y0 = b00 * n + b10 * x0 - a10 * y0;
+      x0 = n;
+      y1 = b01 * y0 + b11 * x1 - a11 * y1;
+      x1 = y0;
+      y2 = b02 * y1 + b12 * x2 - a12 * y2;
+      x2 = y1;
+      y3 = b03 * y2 + b13 * x3 - a13 * y3;
+      x3 = y2;
+      samples[index] = y3;
+    }
+    sectionIndex += 4;
+  }
+  for (; sectionIndex < sectionCount; ++sectionIndex) {
+    const { b0, b1, a1 } = slope[sectionIndex]!;
+    const scale: number = sectionIndex === 0 ? gain : 1;
     let x: number = 0;
     let y: number = 0;
-    for (let index: number = 0; index < samples.length; ++index) {
+    for (let index: number = 0; index < total; ++index) {
       const next: number = samples[index]! * scale;
       y = b0 * next + b1 * x - a1 * y;
       x = next;

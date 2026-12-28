@@ -1,6 +1,9 @@
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
-import { AutoMovieKinematicsRankedProgram } from "../../services/AutoMovieKinematicsRankedProgram";
+import type { AutoMovieKinematicsRankedProgram } from "../../services/AutoMovieKinematicsRankedProgram";
+import type { IStructuredRank } from "../ranked-program/IStructuredRank";
+import { checkStructuredRanks } from "../ranked-program/checkStructuredRanks";
+import { solveStructuredRanks } from "../ranked-program/solveStructuredRanks";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
@@ -34,48 +37,50 @@ export function pressWish(
   const ask = (
     asked: readonly IPoseRow[],
     keeps: boolean,
-  ): AutoMovieKinematicsRankedProgram.IRank => {
-    const matrix: Float64Array = new Float64Array(size * asked.length);
-    asked.forEach(({ change }: IPoseRow, index: number): void =>
-      matrix.set(change, size * index),
-    );
-    return {
-      matrix,
-      weights: Float64Array.from(asked, ({ weight }): number => weight),
-      lower: Float64Array.from(asked, ({ lower }): number => (keeps
-        ? Math.min(lower, 0)
-        : lower)),
-      upper: Float64Array.from(asked, ({ upper }): number => (keeps
-        ? Math.max(upper, 0)
-        : upper)),
-    };
-  };
-  const room: AutoMovieKinematicsRankedProgram.IRank = roomRank(
+  ): Extract<IStructuredRank, { readonly kind: "rows" }> => ({
+    kind: "rows",
+    rows: asked.map(({ change }: IPoseRow): Float64Array => change),
+    weights: Float64Array.from(asked, ({ weight }): number => weight),
+    lower: Float64Array.from(asked, ({ lower }): number => (keeps
+      ? Math.min(lower, 0)
+      : lower)),
+    upper: Float64Array.from(asked, ({ upper }): number => (keeps
+      ? Math.max(upper, 0)
+      : upper)),
+  });
+  const room: Extract<IStructuredRank, { readonly kind: "room" }> = roomRank(
     freedoms,
     box,
     1,
     new Float64Array(size),
   );
-  const program = AutoMovieKinematicsRankedProgram.solve({
+  const structuredRanks: readonly IStructuredRank[] = [
+    room,
+    ...stronger.map((asked) => ask(asked, true)),
+    ask(wish, false),
+  ];
+  const invalid = checkStructuredRanks({
+    size,
+    ranks: structuredRanks,
+    weights: ease.bends,
+  });
+  if (invalid !== null) return invalid;
+  const totalRows: number = rows.reduce((sum: number, own): number => sum + own.length, 0);
+  const program: AutoMovieKinematicsRankedProgram.IStep = solveStructuredRanks({
     size,
     weights: ease.bends,
-    start: null,
-    rounds: Math.max(200, 10 * (size + rows.flat().length)),
-    ranks: [
-      room,
-      ...stronger.map((asked) => ask(asked, true)),
-      ask(wish, false),
-    ],
+    rounds: Math.max(200, 10 * (size + totalRows)),
+    // Matches stepRanks: relative to the unknowns on one linearized pose step.
+    tolerance: 1e-4,
+    ranks: structuredRanks,
   });
-  return program.success
-    ? { success: true, value: { room, stronger, program: program.value } }
-    : program;
+  return { success: true, value: { room, stronger, program } };
 }
 
 /** A wish that was asked alone. */
 interface IPressedWish {
   /** The first rank of the program: what the ranges and one step leave. */
-  readonly room: AutoMovieKinematicsRankedProgram.IRank;
+  readonly room: Extract<IStructuredRank, { readonly kind: "room" }>;
 
   /** The rows of the ranks between the room and the wish, in their order. */
   readonly stronger: readonly (readonly IPoseRow[])[];

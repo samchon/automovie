@@ -1,3 +1,4 @@
+import type { IAutoMovieStagingNumber } from "../number/IAutoMovieStagingNumber";
 import type { IAutoMovieFrameReference } from "./IAutoMovieFrameReference";
 
 /**
@@ -15,5 +16,5 @@ export interface IAutoMovieFrameDelayed {
   readonly frame: IAutoMovieFrameReference;
 
   /** How long ago it is read, seconds, at least 0. */
-  readonly seconds: number;
+  readonly seconds: IAutoMovieStagingNumber;
 }

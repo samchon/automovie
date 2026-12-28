@@ -20,8 +20,8 @@ import { readReviewOptions } from "./readReviewOptions";
  * prints the video and the number of errors. File mode creates, rebinds or
  * replays a mark with `reviewPublishedFile`.
  *
- * @param props The production folder, the command's arguments and the
- *   environment.
+ * @param props The production folder, the command's arguments, the environment
+ *   and the signal that stops it before it writes.
  * @returns 1 when the recorded page reported a script error, else 0; a file
  *   mark or replay resolves to 0 once it succeeds.
  */
@@ -37,17 +37,21 @@ export async function runReviewCommand(props: IReviewCommand): Promise<number> {
     case "create":
     case "rebind":
     case "replay":
-      await AutoMovieHostReview.reviewFile({ options, root, env: props.env });
+      await AutoMovieHostReview.reviewFile({
+        options,
+        root,
+        env: props.env,
+        signal: props.signal,
+      });
       return 0;
     case "inspector":
-      return reviewInspector(options, root, props.env);
+      return reviewInspector(options, props);
   }
 }
 
 async function reviewInspector(
   options: AutoMovieHostReview.IInspectorOperation,
-  root: string,
-  env: IReviewCommand["env"],
+  { root, env, signal }: IReviewCommand,
 ): Promise<number> {
   const out: string = path.resolve(
     root,
@@ -63,6 +67,7 @@ async function reviewInspector(
       ...(options.timeout === undefined ? {} : { timeout: options.timeout }),
       out,
       env,
+      signal,
     });
   await fs.writeFile(
     path.join(out, "playback.json"),
@@ -78,4 +83,5 @@ interface IReviewCommand {
   root: string;
   args: readonly string[];
   env: Readonly<Record<string, string | undefined>>;
+  signal?: AbortSignal;
 }

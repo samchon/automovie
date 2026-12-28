@@ -8,13 +8,15 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Anchors, times, raises, aims and the holding moment are the author's; the string's travel is left to the compiler.
+Anchors, times, raises, aims and the holding moment are the author's; the string's travel is left to the compiler. The hold of the drawn string is the authored `drawn`, and no authored direction is rewritten.
+
+`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionShooting.test.ts` plays `drawBow` with `placed` and `laid` anchors, `aims`, finite `holds` and `holds: null`, and stated `stance` through the SDK.
+`AutoMovieMotionShooting.test.ts` plays `drawBow` with `placed` and `laid` anchors, `aims`, finite `holds` and `holds: null`, and stated `stance` through the SDK. `AutoMovieMotionShooting.manner.test.ts` plays `drawBow` under a manner with two seeds, two skill table values, outside-id preservation, and anchor/nock checks.
 
 - satisfied: true
 
@@ -30,10 +32,12 @@ Anchors, times, raises, aims and the holding moment are the author's; the string
 
 Trigger, times, drives, shots, kicks, springs and recovers are inputs.
 
+`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionShooting.test.ts` plays `shoot` with `keeps`, `leaves` of type `speed`, `place`, and `null`, `grip` and `grip: null`, trigger, kicks, springs, recovers, and stated `stance` through the SDK.
+`AutoMovieMotionShooting.test.ts` plays `shoot` with `keeps`, `leaves` of type `speed`, `place`, and `null`, `grip` and `grip: null`, trigger, kicks, springs, recovers, and stated `stance` through the SDK. `AutoMovieMotionShooting.manner.test.ts` plays `shoot` under a manner with two seeds, two skill table values, outside-id preservation, and launch/flight checks.
 
 - satisfied: true

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieClip,
   IAutoMovieExportAdmission,
@@ -204,6 +205,21 @@ describe("local glTF animation channels", (): void => {
     });
     assert.ok(plan.success, JSON.stringify(plan));
     plan.value.dispose();
+  });
+  test("accepts the normalized chord that playback takes for a two-degree turn", async (): Promise<void> => {
+    const half: number = Math.PI / 180;
+    const turn: ReturnType<typeof AutoMovieGeometryQuaternion.prepareSlerp> = AutoMovieGeometryQuaternion.prepareSlerp(
+      AutoMovieGeometryQuaternion.identity(), AutoMovieGeometryQuaternion.create(0, 0, Math.sin(half), Math.cos(half)));
+    const plan: Awaited<ReturnType<typeof prepare>> = await prepare({
+      id: "move", duration: 1, channels: [root, { ...root, path: "rotation", times: [0, 1] }],
+      sample(t: number): number[][] {
+        const { x, y, z, w }: ReturnType<typeof turn> = turn(t);
+        return [[t, 0, 0], [x, y, z, w]];
+      },
+    }, { ...request, allow: [...request.allow, { feature: "animation", loss: "approximated", source: null }] });
+    assert.ok(plan.success, JSON.stringify(plan));
+    plan.value.dispose();
+    assert.deepEqual(told(plan), []);
   });
   test.each(["LINEAR", "CUBICSPLINE", "STEP"] as const)("retains a contradictory %s observation supplied for another channel", async (law: "LINEAR" | "CUBICSPLINE" | "STEP"): Promise<void> => {
     const seen: Set<string> = new Set();

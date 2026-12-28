@@ -6,10 +6,12 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import type { IObjectPart } from "../../internal/object-parts/IObjectPart";
 import { PROJECTILE_BALLS } from "../../internal/projectile-geometry/PROJECTILE_BALLS";
 import { PROJECTILE_BANDS } from "../../internal/projectile-geometry/PROJECTILE_BANDS";
 import { PROJECTILE_COLORS } from "../../internal/projectile-geometry/PROJECTILE_COLORS";
@@ -17,6 +19,7 @@ import { PROJECTILE_DRESS } from "../../internal/projectile-geometry/PROJECTILE_
 import { PROJECTILE_SHAFTS } from "../../internal/projectile-geometry/PROJECTILE_SHAFTS";
 import { createProjectileArchetype } from "../../internal/projectile-geometry/createProjectileArchetype";
 import { drawProjectileHead } from "../../internal/projectile-geometry/drawProjectileHead";
+import { declareProjectilePart } from "../../internal/projectile-parts/declareProjectilePart";
 import { PROJECTILE_FLIGHT } from "../../internal/stage-prop-geometry/PROJECTILE_FLIGHT";
 import { PROJECTILE_MODELS } from "../../internal/stage-prop-geometry/PROJECTILE_MODELS";
 import { PROJECTILE_UNITS } from "../../internal/stage-prop-geometry/PROJECTILE_UNITS";
@@ -392,4 +395,133 @@ export namespace AutoMovieArchetypeProjectile {
     cartridge: { diameter: 0.0165 },
     stone: {},
   } as const;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** The balls that are cast or made to a size. */
+  export type CastKind = Exclude<BallKind, "stone">;
+
+  /** A musket's ball, a gun's shot or a grenade as a part. */
+  export interface IBallPartParams<K extends CastKind> {
+    /** Which ball. */
+    readonly kind: K;
+
+    /**
+     * The read shot that gives what its author leaves out: the first of its kind in
+     * {@link MODELS} when absent.
+     */
+    readonly model?: IKindModels[K];
+
+    /** Diameter of the ball, metres. */
+    readonly diameter?: PartMeasure;
+
+    /** Radius of a fuze on its top, metres. A ball with this and `length` has one. */
+    readonly fuzeRadius?: PartMeasure;
+
+    /** Length of the ball and its fuze together, metres. */
+    readonly length?: PartMeasure;
+
+    /** What it is made of; its kind's own matter when absent. */
+    readonly matter?: IObjectPart.Matter;
+
+    /**
+     * Its mass, kilograms. Absent, an unchanged projectile has its record's and any other one
+     * weighs by its matter.
+     */
+    readonly kg?: number;
+  }
+
+  /** A stone to throw as a part. Its mass gives its size unless `diameter` is stated. */
+  export interface IStonePartParams {
+    /** A stone. */
+    readonly kind: "stone";
+
+    /** Its mass, kilograms; the middle of {@link BANDS} when absent. */
+    readonly kg?: number;
+
+    /** Specific gravity of its rock; granite's when absent. */
+    readonly gravity?: number;
+
+    /** Its own diameter, metres, by which it weighs where `kg` is absent. */
+    readonly diameter?: PartMeasure;
+  }
+
+  /** An arrow or a crossbow bolt as a part. */
+  export interface IShaftPartParams<K extends ShaftKind> {
+    /** Which shaft. */
+    readonly kind?: K;
+
+    /**
+     * The read object that gives what its author leaves out: the first of its kind in
+     * {@link MODELS} when absent.
+     */
+    readonly model?: IKindModels[K];
+
+    /** From the nock to the point, metres. */
+    readonly length?: PartMeasure;
+
+    /** Diameter of the shaft, metres. */
+    readonly diameter?: PartMeasure;
+
+    /** How far ahead of the nock the fingers pinch it, metres. */
+    readonly pinch?: PartMeasure;
+
+    /** Length of its head, metres. An arrow with this and `headWidth` has one. */
+    readonly head?: PartMeasure;
+
+    /** Width of its head from corner to corner, metres. */
+    readonly headWidth?: PartMeasure;
+
+    /** Mass of its head, kilograms; that of steel when absent. */
+    readonly headKg?: PartMeasure;
+
+    /** Its feathers; none when absent. */
+    readonly fletching?: Readonly<IFletching>;
+
+    /** What the shaft is made of; ash when absent. */
+    readonly matter?: IObjectPart.Matter;
+
+    /**
+     * Its whole mass, kilograms. Absent, an unchanged projectile has its record's and any
+     * other one weighs by its matter.
+     */
+    readonly kg?: number;
+  }
+
+  /** A paper cartridge as a part. */
+  export interface ICartridgePartParams {
+    /** A cartridge. */
+    readonly kind: "cartridge";
+
+    /** Its diameter, metres. */
+    readonly diameter?: PartMeasure;
+
+    /** Its length, metres. */
+    readonly length?: PartMeasure;
+
+    /**
+     * Its mass, kilograms. Absent, an unchanged cartridge has its record's and any other one
+     * weighs by its filling.
+     */
+    readonly kg?: number;
+  }
+
+  /** The projectile and what differs from its record; an arrow when absent. */
+  export type IPartParams =
+    | { [K in CastKind]: IBallPartParams<K> }[CastKind]
+    | IStonePartParams
+    | IShaftPartParams<"arrow">
+    | (IShaftPartParams<"bolt"> & { readonly kind: "bolt" })
+    | ICartridgePartParams;
+
+  /**
+   * Declare a projectile, a ball at rest on the origin and any other one up `+Y` from it, with
+   * every place of {@link Affordance} that its kind has.
+   *
+   * @param params What differs from the read projectile.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareProjectilePart(params, REFERENCE);
+  }
 }

@@ -1,6 +1,6 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
-import type { IAutoMovieModelDeclaration, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartModel, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IPlacedModel } from "./IPlacedModel";
 import { assure } from "./assure";
@@ -16,14 +16,14 @@ import { withStageCompiler } from "./withStageCompiler";
  * @param props.compiler Owned compiler session to reuse. Absent, uses the active scoped session or opens a standalone one.
  */
 export function placeModel(props: {
-  readonly declaration: IAutoMovieModelDeclaration;
+  readonly declaration: IAutoMovieModelDeclaration | IAutoMoviePartModel;
   readonly at: IAutoMovieVector3;
   readonly facing?: number;
   readonly fixed?: boolean;
   readonly compiler?: AutoMovieCompiler;
 }): IPlacedModel {
   const { declaration, at, facing = 0, fixed = false, compiler } = props;
-  const { id } = declaration;
+  const { id, type } = declaration;
   const owned: AutoMovieCompiler | undefined = compiler ?? withStageCompiler.current();
   const session: AutoMovieCompiler = owned ?? new AutoMovieCompiler();
   let root: IAutoMovieRigidTransform;
@@ -39,7 +39,7 @@ export function placeModel(props: {
   return {
     declaration, height: root.position.y,
     body: {
-      id, rig: { type: "reference", target: "model", id },
+      id, rig: { type: "reference", target: type, id },
       start: { in: { type: "world" }, place: AutoMovieGeometryRigidTransform.prepareCompose({ position: at, rotation: rotatedBy("y", facing) })(root) },
       ...(fixed ? { fixed } : {}),
     },

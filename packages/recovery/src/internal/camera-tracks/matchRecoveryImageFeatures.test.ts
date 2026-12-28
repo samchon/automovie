@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieRecoveryImageFeaturesExtraction, IAutoMovieRecoveryImageFeaturesMatching } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryImageFeaturesExtraction,
+  IAutoMovieRecoveryImageFeaturesMatching,
+} from "../contracts";
 
 import { matchRecoveryImageFeatures } from "./matchRecoveryImageFeatures";
 import { requireRecoveryValue } from "../test/requireRecoveryValue";

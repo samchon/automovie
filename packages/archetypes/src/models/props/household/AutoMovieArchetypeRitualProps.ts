@@ -4,10 +4,15 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSqueeze,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareIncenseBurnerPart } from "../../../internal/household-parts/declareIncenseBurnerPart";
+import { declareIncenseStickPart } from "../../../internal/household-parts/declareIncenseStickPart";
+import { declareMeditationCushionPart } from "../../../internal/household-parts/declareMeditationCushionPart";
+import { declarePrayerMatPart } from "../../../internal/household-parts/declarePrayerMatPart";
 import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
 import { RITUAL_PROPS_BANDS } from "../../../internal/ritual-props/RITUAL_PROPS_BANDS";
 import { RITUAL_PROPS_BUILDS } from "../../../internal/ritual-props/RITUAL_PROPS_BUILDS";
@@ -362,4 +367,104 @@ export namespace AutoMovieArchetypeRitualProps {
       incenseBurner: true,
     }),
   } as const;
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Sizes, making, colors and mass of a cushion. */
+  export interface IMeditationCushionPartParams
+    extends Readonly<Partial<Record<Exclude<MeditationCushionDimension, "mass">, PartMeasure>>> {
+    /** Selects the cushion, also when absent. */
+    readonly kind?: "meditationCushion";
+
+    /** How it is sewn, over {@link BUILDS}. */
+    readonly build?: Readonly<Partial<ICushionBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Mass, kilograms. Absent, the cushion of {@link REFERENCE} has its own and any other one weighs by its materials. */
+    readonly kg?: number;
+  }
+
+  /** Sizes, weave, colors and mass of a mat, and how far from its near end the places on it lie. */
+  export interface IPrayerMatPartParams
+    extends Readonly<Partial<Record<Exclude<PrayerMatDimension, "mass">, PartMeasure>>> {
+    /** Selects the mat. */
+    readonly kind: "prayerMat";
+
+    /** What is woven into it, over {@link BUILDS}. */
+    readonly build?: Readonly<Partial<IMatBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Mass, kilograms. Absent, the mat of {@link REFERENCE} has its own and any other one weighs by its materials. */
+    readonly kg?: number;
+  }
+
+  /** Sizes, colors and mass of a stick. */
+  export interface IIncenseStickPartParams
+    extends Readonly<Partial<Record<Exclude<IncenseStickDimension, "mass">, PartMeasure>>> {
+    /** Selects the stick. */
+    readonly kind: "incenseStick";
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Mass, kilograms. Absent, the stick of {@link REFERENCE} has its own and any other one weighs by its materials. */
+    readonly kg?: number;
+  }
+
+  /** Sizes, casting, colors and mass of a burner. */
+  export interface IIncenseBurnerPartParams
+    extends Readonly<Partial<Record<Exclude<IncenseBurnerDimension, "mass">, PartMeasure>>> {
+    /** Selects the burner. */
+    readonly kind: "incenseBurner";
+
+    /** How it is cast, over {@link BUILDS}. */
+    readonly build?: Readonly<Partial<IBurnerBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Mass, kilograms. Absent, the burner of {@link REFERENCE} has its own and any other one weighs by its materials. */
+    readonly kg?: number;
+  }
+
+  /** What any of the props is made of as a part. */
+  export type IPartParams =
+    | IMeditationCushionPartParams
+    | IPrayerMatPartParams
+    | IIncenseStickPartParams
+    | IIncenseBurnerPartParams;
+
+  /**
+   * Declare a prop of contemplative practice on the origin.
+   *
+   * - `meditationCushion` has its `seat` on top, whose front edge faces `+Z`.
+   * - `prayerMat` lies along `+Z` with its whole `top`, and on it `kneeZone`, `palmZone` and
+   *   `foreheadZone` from its near end on.
+   * - `incenseStick` stands along `+Y` with its `grip` at the bare end and its glowing `tip`.
+   * - `incenseBurner` stands on three feet. A stick is planted at its `ashMount` as deep as the ash.
+   *
+   * @param params The kind and what differs from {@link REFERENCE} and {@link BUILDS}.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    switch (params.kind) {
+      case undefined:
+      case "meditationCushion":
+        return declareMeditationCushionPart(
+          params,
+          REFERENCE.meditationCushion,
+          BUILDS.meditationCushion,
+        );
+      case "prayerMat":
+        return declarePrayerMatPart(params, REFERENCE.prayerMat, BUILDS.prayerMat);
+      case "incenseStick":
+        return declareIncenseStickPart(params, REFERENCE.incenseStick);
+      case "incenseBurner":
+        return declareIncenseBurnerPart(params, REFERENCE.incenseBurner, BUILDS.incenseBurner);
+    }
+  }
 }

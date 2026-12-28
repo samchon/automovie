@@ -5,14 +5,16 @@ import {
 import type {
   AutoMovieVector3Tuple,
   IAutoMoviePolylineFit,
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryChartAreaObservations,
   IAutoMovieRecoveryChartCollar,
   IAutoMovieRecoveryChartFit,
   IAutoMovieRecoveryChartLeafControls,
   IAutoMovieRecoveryChartLeafFit,
   IAutoMovieRecoveryError,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import {
   prepareRecoveryChartLeafBoundary,
@@ -109,10 +111,10 @@ function fit(
     if (
       u === undefined ||
       v === undefined ||
-      !(u >= 0 &&
-      u <= 1 &&
-      v >= 0 &&
-      v <= 1)
+      u < 0 ||
+      u > 1 ||
+      v < 0 ||
+      v > 1
     )
       return refuseRecoveryAdmission(
         `$input.parameters[${index}]`,

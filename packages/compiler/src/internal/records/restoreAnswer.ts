@@ -36,12 +36,18 @@ export function restoreAnswer(
     let decoded: unknown;
     try {
       decoded = Plain.decodePlainContent(row.answer);
-    } catch {
+    } catch (error) {
+      request.store.archive?.refused.push(
+        `Refused stored answer row "${query.name}" (${row.answer.byteLength} bytes): ${String(error)}.`,
+      );
       bucket.splice(i, 1);
       --i;
       continue;
     }
     if (!isArchiveAnswer(decoded)) {
+      request.store.archive?.refused.push(
+        `Refused stored answer row "${query.name}" (${row.answer.byteLength} bytes): malformed answer payload.`,
+      );
       bucket.splice(i, 1);
       --i;
       continue;

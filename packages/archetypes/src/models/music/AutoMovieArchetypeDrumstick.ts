@@ -1,9 +1,11 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareDrumstickPart } from "../../internal/percussion-forms/declareDrumstickPart";
 import { DRUMSTICK_COLOR } from "../../internal/percussion-geometry/DRUMSTICK_COLOR";
 import { createDrumstick } from "../../internal/percussion-geometry/createDrumstick";
 import { drumstickDress } from "../../internal/percussion-geometry/drumstickDress";
@@ -71,6 +73,33 @@ export namespace AutoMovieArchetypeDrumstick {
       detail,
       drumstickDress(stick.neckRatio),
     );
+  }
+
+  /**
+   * A drumstick as a composable part, the 5A with the sizes of {@link REFERENCE} where the author
+   * states no other.
+   *
+   * It lies in the coordinates of {@link create}, its butt at the port `base`, and its places have
+   * the names of {@link Affordance}. The reference mass holds for the reference sizes, and any
+   * other stick weighs by its matter unless `kg` states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareDrumstickPart(params, REFERENCE);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from the reference stick. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<"length" | "diameter" | "bead" | "grip" | "shaftFraction", PartMeasure>>
+    > {
+    /** The shoulder's narrow end at the bead over the shaft's diameter. */
+    readonly neckRatio?: number;
+
+    /** Mass of the whole stick, kilograms. */
+    readonly kg?: number;
   }
 
   /** Reference measurements in metres and kilograms. */

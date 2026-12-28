@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { difference } from "../authored-measures/difference";
+import { larger } from "../authored-measures/larger";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { PRESSED } from "../contact-surfaces/PRESSED";
@@ -136,7 +137,7 @@ export function declareCarBelts(l: ICarLayout): ICarGroup {
         ? [
             {
               parts: ["belt-stalk-rear-left", "belt-stalk-rear-right", "cushion-rear"],
-              depth: Math.max(held.rear.sunk, held.stalk),
+              depth: larger(held.rear.sunk, held.stalk),
             },
           ]
         : []),

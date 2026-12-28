@@ -2,7 +2,7 @@
 
 Follow user orders, your brief and applicable instructions. Decide what they leave open. Agents neither seek nor grant one another approval for plans, steps, commits or stopping.
 
-Every subagent, including each worker, is a direct child of the main supervisor. Only the supervisor starts, pauses, resumes, stops or replaces subagents.
+Every subagent, including each worker, is a direct child of the main supervisor. Only the supervisor starts, pauses, resumes, stops or replaces subagents. The user may explicitly authorize another lead for researchers.
 
 Replace a subagent only if the user orders it, it cannot continue or it repeats a corrected violation.
 

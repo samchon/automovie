@@ -5,17 +5,16 @@ import type {
 } from "@automovie/interface";
 
 import { attentionParts } from "../../../internal/social/attentionParts";
-import { act } from "../../../internal/statement/act";
-import { at } from "../../../internal/statement/at";
 import { bodyOf } from "../../../internal/statement/bodyOf";
 import { comes } from "../../../internal/statement/comes";
-import { lasts as staying } from "../../../internal/statement/lasts";
-import { meets } from "../../../internal/statement/meets";
+import { labelled } from "../../../internal/statement/labelled";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 import { AutoMovieMotionTrail } from "./AutoMovieMotionTrail";
+
+const { act, at, lasts: staying, meets } = labelled("Attention");
 
 /**
  * A body with a head and two eyes attends to a place, a thing or somebody.

@@ -1,38 +1,539 @@
+import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieRigContents,
+  IAutoMovieRigMass,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { fillLink } from "../contents-weighing/fillLink";
+import { FRAME } from "../influence/FRAME";
+import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
+import { createFindingReport } from "../findings/createFindingReport";
+import { STATE } from "../free-flight/STATE";
+import type { ILooseCase } from "./ILooseCase";
+import type { ILooseCoupling } from "./ILooseCoupling";
+import type { ILooseHit } from "./ILooseHit";
+import type { ILooseJoint } from "./ILooseJoint";
+import type { ILooseMark } from "./ILooseMark";
 import type { ILooseState } from "./ILooseState";
-import type { IMemoryReader } from "./IMemoryReader";
-import { createMemoryReader } from "./createMemoryReader";
+import { MOMENTA } from "./MOMENTA";
+import { dampPoints } from "./dampPoints";
+import { fitRows } from "./fitRows";
+import { isKnownSecond } from "./isKnownSecond";
+import { measureInert } from "./measureInert";
 import { packMarks } from "./packMarks";
+import { prepareLoose } from "./prepareLoose";
+import { prepareSpan } from "./prepareSpan";
+import { readJoint } from "./readJoint";
+import { readLooseRule } from "./readLooseRule";
+import { standStill } from "./standStill";
+import { strikeRigids } from "./strikeRigids";
+import type { IPreparedRigidYield } from "./yieldOfRigid";
 
-describe("The numbers of a memory", (): void => {
-  /** Three points against two solids: one is stuck, one only overlaps, and one touches at a 0 with a sign. */
-  const state: Pick<ILooseState, "marks"> = {
-    marks: new Map([
-      [4, { mark: 1, anchor: [-0, 0, 0], sunk: 0 }], [1, { mark: 3, anchor: [0.5, 0, 0], sunk: 0 }], [2, { mark: 0, anchor: [0, 0, 0], sunk: 0.001 }],
-    ]),
-  };
+describe("sparse marks, binary-search contents weighing, and midpoint-first fitRows (W55, W38, R17)", (): void => {
+  test("packMarks iterates sparse marks directly instead of scanning all items * solids slots (W55)", (): void => {
+    const solids: number = 50;
+    const items: readonly number[] = Array.from({ length: 200 }, (_, i) => i);
+    const rawMarks: Map<number, ILooseMark> = new Map([
+      [150 * solids + 7, { mark: 1, anchor: [1, 2, 3], sunk: 0.1 }],
+      [5 * solids + 12, { mark: 2, anchor: [4, 5, 6], sunk: 0.2 }],
+      [5 * solids + 2, { mark: 3, anchor: [7, 8, 9], sunk: 0.3 }],
+    ]);
+    let getCalls: number = 0;
+    const countedMarks: Map<number, ILooseMark> = new Proxy(rawMarks, {
+      get: (target, prop) => {
+        if (prop === "get")
+          return (key: number): ILooseMark | undefined => {
+            ++getCalls;
+            return target.get(key);
+          };
+        const val: unknown = Reflect.get(target, prop, target);
+        return typeof val === "function" ? val.bind(target) : val;
+      },
+    });
+    const packed = packMarks({ marks: countedMarks }, items, solids);
+    // Must emit in exact (item order, ascending slot order) matching dense scan:
+    // item 5 slot 252, item 5 slot 262, item 150 slot 7507.
+    assert.deepEqual(packed, [
+      3,
+      5 * solids + 2, 3, 7, 8, 9, 0.3,
+      5 * solids + 12, 2, 4, 5, 6, 0.2,
+      150 * solids + 7, 1, 1, 2, 3, 0.1,
+    ]);
+    // Sparse path iterates the 3 map entries directly (0 .get() probes vs 10,000 in old dense loop).
+    assert.equal(getCalls, 0);
 
-  test("only what touches or overlaps is written, by its slot, and the sign of a 0 with it", (): void => {
-    assert.deepEqual(packMarks(state, [0, 1, 2], 2), [3, 1, 3, 0.5, 0, 0, 0, 2, 0, 0, 0, 0, 0.001, 4, 1, -0, 0, 0, 0]);
-    assert.deepEqual(packMarks(state, [1], 2), [1, 2, 0, 0, 0, 0, 0.001], "of one point alone");
-    assert.deepEqual(packMarks({ marks: new Map() }, [0, 1], 0), [0], "without a solid");
+    // Positive control: dense map where marks.size * 2 >= items.length * solids still matches exact order.
+    const denseMarks: Map<number, ILooseMark> = new Map([
+      [0, { mark: 1, anchor: [0, 0, 0], sunk: 0 }],
+      [1, { mark: 2, anchor: [1, 0, 0], sunk: 0 }],
+      [2, { mark: 3, anchor: [2, 0, 0], sunk: 0 }],
+    ]);
+    assert.deepEqual(packMarks({ marks: denseMarks }, [0, 1], 2), [
+      3,
+      0, 1, 0, 0, 0, 0,
+      1, 2, 1, 0, 0, 0,
+      2, 3, 2, 0, 0, 0,
+    ]);
   });
 
-  test("what was written is read back in rows", (): void => {
-    const { rows, take, fits }: IMemoryReader = createMemoryReader(Float64Array.from([...packMarks(state, [0, 1, 2], 2), 7]));
-    assert.deepEqual(rows(6).map(([slot, mark]) => [slot, mark]), [[1, 3], [2, 0], [4, 1]]);
-    assert.ok(!fits(), "one number is left");
-    assert.deepEqual([...take(1)], [7]);
-    assert.ok(fits());
+  test("fillLink binary-searches content rows instead of linear findIndex scan (W38)", (): void => {
+    const rowCount: number = 64;
+    const makeMass = (m: number): IAutoMovieRigMass => ({
+      mass: m,
+      centre: { x: 0, y: 0, z: 0 },
+      moments: { x: m, y: m, z: m },
+      products: { x: 0, y: 0, z: 0 },
+    });
+    const rawRows: IAutoMovieRigContents.IRow[] = Array.from(
+      { length: rowCount },
+      (_, i) => ({ share: i / (rowCount - 1), mass: makeMass(i) }),
+    );
+    let rowReads: number = 0;
+    const countedRows = new Proxy(rawRows, {
+      get: (target, prop) => {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) ++rowReads;
+        const val: unknown = Reflect.get(target, prop, target);
+        return typeof val === "function" ? val.bind(target) : val;
+      },
+    });
+    const rig = {
+      coordinates: [{ of: "fill", axis: null, rest: 0 }],
+    } as unknown as Pick<IAutoMovieResolvedRig, "coordinates">;
+    const link = {
+      mass: null,
+      contents: [{ share: 0, channels: [{ id: "fill", factor: 1 }], rows: countedRows }],
+    };
+    const share: number = 55.5 / (rowCount - 1);
+    const result = fillLink(rig, link, makeMass(10), () => share);
+    assert.ok(Math.abs(result.mass - (10 + 55.5)) < 1e-12);
+    // Binary search on 64 rows touches <= 12 elements (vs 57 elements for linear findIndex at index 56).
+    assert.ok(rowReads <= 12, `expected <= 12 row reads, got ${rowReads}`);
   });
 
-  test("a memory that is too short, or whose count is none, does not fit", (): void => {
-    for (const memory of [[], [2, 1, 1], [0.5, 1], [-1], [Infinity], [NaN]]) {
-      const { rows, fits }: IMemoryReader = createMemoryReader(Float64Array.from(memory));
-      assert.equal(rows(2).length, 0, `${memory}`);
-      assert.ok(!fits(), `${memory}`);
+  test("fitRows probes midpoint first so coarse pieces fail in O(1) instead of sweeping left-to-right (R17)", (): void => {
+    // 129 samples of sin(6 * pi * t) over [0, 1] where coarse pieces must subdivide repeatedly.
+    const n: number = 128;
+    const seconds: number[] = Array.from({ length: n + 1 }, (_, i) => i / n);
+    const rows: Float64Array[] = seconds.map((t) =>
+      Float64Array.of(
+        Math3.sin(6 * Math.PI * t),
+        6 * Math.PI * Math3.cos(6 * Math.PI * t),
+      ),
+    );
+    let nearCalls: number = 0;
+    const fitted = fitRows(seconds, rows, (found, row) => {
+      ++nearCalls;
+      return Math.abs(found[0]! - row[0]!) <= 1e-3;
+    });
+    assert.ok(fitted.pieces.length >= 4 && fitted.pieces.length <= 32);
+    // Midpoint-first fails coarse spans in 1 probe (total nearCalls ~250 vs > 400 on flat-prefix failures).
+    // Also test a curve flat on [0, 0.45] with a sharp bump at 0.5: left-to-right checks 58 flat points before failing;
+    // midpoint-first fails on probe #1!
+    const bumpRows: Float64Array[] = seconds.map((t) => {
+      const bump: number = Math.abs(t - 0.5) < 0.05 ? 1 - Math.abs(t - 0.5) / 0.05 : 0;
+      return Float64Array.of(bump, 0);
+    });
+    let bumpNearCalls: number = 0;
+    const bumpFitted = fitRows(seconds, bumpRows, (found, row) => {
+      ++bumpNearCalls;
+      return Math.abs(found[0]! - row[0]!) <= 1e-3;
+    });
+    assert.ok(bumpFitted.pieces.length >= 2);
+    // Left-to-right sweep checked ~58 flat points on the root span alone before hitting t=0.45;
+    // midpoint-first rejects the root span on check #1 at t=0.5.
+    assert.ok(bumpNearCalls < 180, `expected bumpNearCalls < 180, got ${bumpNearCalls}`);
+    assert.ok(nearCalls > 0);
+  });
+
+  test("readJoint recovers hinge and ball coordinates with orthonormal closed complement (R16)", (): void => {
+    const angle: number = 0.7;
+    const c: number = Math3.cos(angle);
+    const s: number = Math3.sin(angle);
+    const jointFrame: Float64Array = new Float64Array(FRAME);
+    jointFrame[3] = 1;
+    jointFrame[7] = 1;
+    jointFrame[11] = 1;
+    const childFrame: Float64Array = new Float64Array(FRAME);
+    // Child rotated by `angle` about Z and shifted +0.05 along Y (off-manifold miss).
+    childFrame[1] = 0.05;
+    childFrame[3] = c;
+    childFrame[4] = -s;
+    childFrame[6] = s;
+    childFrame[7] = c;
+    childFrame[11] = 1;
+    const hinge: ILooseJoint = {
+      body: 0,
+      parent: 0,
+      child: 1,
+      lever: 0.5,
+      inParent: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      inChild: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      motion: {
+        type: "axes",
+        axes: [{ motion: "turn", direction: { x: 0, y: 0, z: 1 }, least: -Math.PI, most: Math.PI, rest: 0 }],
+      },
+      limits: [],
+    } as unknown as ILooseJoint;
+    const reading = readJoint(hinge, jointFrame, childFrame, [0.5]);
+    assert.ok(Math.abs(reading.values[0]! - angle) < 1e-10);
+    assert.equal(reading.closed.length, 5);
+    assert.equal(reading.shares.length, 1);
+    // Norm of closed misses equals the 0.05 m translation error.
+    const missNorm: number = Math.sqrt(
+      reading.misses.reduce((sum, v) => sum + v * v, 0),
+    );
+    assert.ok(Math.abs(missNorm - 0.05) < 1e-10);
+  });
+
+  test("isKnownSecond short-circuits on cheap interval endpoints before scanning curves (W4)", (): void => {
+    let curveReads: number = 0;
+    const rawTimes = Float64Array.of(0, 1, 2, 3);
+    const countedTimes = new Proxy(rawTimes, {
+      get: (target, prop) => {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) ++curveReads;
+        const val: unknown = Reflect.get(target, prop, target);
+        return typeof val === "function" ? val.bind(target) : val;
+      },
+    });
+    const fakeCase = {
+      props: { contacts: [], changes: [] },
+      matters: [],
+      unlinks: [],
+      movers: [
+        {
+          move: {
+            place: {
+              kind: "place",
+              width: 3,
+              times: countedTimes,
+              coefficients: new Float64Array(36),
+            },
+            attitude: {
+              kind: "attitude",
+              width: 4,
+              times: Float64Array.of(0, 3),
+              coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0),
+            },
+          },
+        },
+      ],
+      holds: [{ during: { start: 2, end: 5 }, rows: [], a: { type: "fixed" }, b: { type: "fixed" }, yields: null }],
+      laws: [],
+      pushes: [],
+      rigids: [],
+      shifts: [],
+      poses: [],
+      locks: [],
+      drives: [],
+    } as unknown as ILooseCase;
+
+    // Matching a cheap hold endpoint returns true with ZERO curve scans (old listChanges always scanned all curves).
+    assert.equal(isKnownSecond(fakeCase, 2), true);
+    assert.equal(curveReads, 0);
+
+    // Positive control: querying a non-matching second scans the curve and returns false.
+    assert.equal(isKnownSecond(fakeCase, 99), false);
+    assert.ok(curveReads > 0);
+  });
+
+  test("readLooseRule scans contacts backward without copying the array (W7)", (): void => {
+    const partA = { body: 0, link: null, loose: 0 };
+    const partB = { body: 1, link: null, loose: 0 };
+    const raw: AutoMoviePhysicsLooseSimulation.IContact[] = Array.from({ length: 50 }, (_, i) => ({
+      statement: i,
+      a: [{ body: 99, link: null, loose: 0 }],
+      b: [{ body: 98, link: null, loose: 0 }],
+      during: { start: 0, end: 10 },
+      response: "passes" as const,
+      resists: null,
+      breaks: null,
+    }));
+    raw[49] = {
+      statement: 49,
+      a: [partA],
+      b: [partB],
+      during: { start: 0, end: 10 },
+      response: "sticks",
+      resists: null,
+      breaks: null,
+    };
+    let indexReads: number = 0;
+    const tracked: AutoMoviePhysicsLooseSimulation.IContact[] = new Proxy(raw, {
+      get(target, prop, receiver) {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) ++indexReads;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const rule = readLooseRule(tracked, partA, partB, null, null, 5);
+    assert.equal(rule.kind, "sticks");
+    assert.equal(rule.statement, 49);
+    // Backward loop hits index 49 immediately (1 index read), vs [...contacts].reverse() reading all 50.
+    assert.equal(indexReads, 1, `expected 1 contact index read, got ${indexReads}`);
+  });
+
+  test("prepareSpan.arrange caches alternating coupling arrangements instead of rebuilding every flip (E5)", (): void => {
+    const report = createFindingReport("test.arrange");
+    const zero = { x: 0, y: 0, z: 0 };
+    const still = { x: 0, y: 0, z: 0, w: 1 };
+    const moments = { x: 0.1, y: 0.1, z: 0.1 };
+    const makeBody = (body: number): AutoMoviePhysicsLooseSimulation.IBody => ({
+      body,
+      loose: [],
+      pieces: null,
+      shape: [{ second: 0, centre: zero, inertia: Float64Array.of(0.1, 0.1, 0.1, 0, 0, 0), inner: zero }],
+      rig: {
+        rig: {
+          type: "rig",
+          id: `b${body}`,
+          materials: [],
+          links: [{
+            id: "root",
+            solids: [{
+              kind: "sphere",
+              id: `s${body}`,
+              material: "wood",
+              radius: 0.5,
+              transform: { position: zero, rotation: still },
+            }],
+            mass: { mass: 1, centre: zero, moments, products: zero },
+          }],
+        },
+        digest: `b${body}`,
+        links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+        coordinates: [],
+        sites: [],
+        shares: [],
+        couplings: [],
+        ends: [],
+        carriers: [],
+        symmetries: [],
+        mass: null,
+      },
+    });
+    const props: AutoMoviePhysicsLooseSimulation.IProps = {
+      interval: { start: 0, end: 1 },
+      gravity: { x: 0, y: -9.81, z: 0 },
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      start: [],
+      bodies: [makeBody(0), makeBody(1), makeBody(2)],
+      led: [],
+      holds: [],
+      laws: [],
+      contacts: [],
+      changes: [],
+      most: 1_000_000,
+    };
+    const one: ILooseCase = prepareLoose(report, props);
+    const rigidsState: Float64Array = new Float64Array(3 * STATE);
+    for (let r: number = 0; r < 3; ++r) {
+      rigidsState[r * STATE] = r;
+      rigidsState[r * STATE + 6] = 1;
     }
+    const span = prepareSpan(one, 0, 1, {
+      parted: new Uint8Array(0),
+      gone: [],
+      bases: new Float64Array(0),
+      places: new Float64Array(0),
+      rigids: rigidsState,
+    });
+    const cA: readonly ILooseCoupling[] = [{ points: [], rigids: [0, 1] }];
+    const cB: readonly ILooseCoupling[] = [{ points: [], rigids: [1, 2] }];
+    const cC: readonly ILooseCoupling[] = [{ points: [], rigids: [0, 2] }];
+    const sysA = span.arrange(cA);
+    const sysB = span.arrange(cB);
+    assert.notEqual(sysA, sysB);
+    for (let k: number = 0; k < 10; ++k) {
+      assert.equal(span.arrange(cA), sysA, "alternating coupling A must hit span cache");
+      assert.equal(span.arrange(cB), sysB, "alternating coupling B must hit span cache");
+    }
+    // Positive control: a new third coupling builds a distinct system.
+    const sysC = span.arrange(cC);
+    assert.notEqual(sysC, sysA);
+    assert.notEqual(sysC, sysB);
+  });
+
+  test("strikeRigids skips unrelated movers and joints outside the struck component (W21)", (): void => {
+    const report = createFindingReport("test.strike");
+    const zero = { x: 0, y: 0, z: 0 };
+    const still = { x: 0, y: 0, z: 0, w: 1 };
+    const moments = { x: 0.1, y: 0.1, z: 0.1 };
+    const makeBody = (body: number): AutoMoviePhysicsLooseSimulation.IBody => ({
+      body,
+      loose: [],
+      pieces: null,
+      shape: [{ second: 0, centre: zero, inertia: Float64Array.of(0.1, 0.1, 0.1, 0, 0, 0), inner: zero }],
+      rig: {
+        rig: {
+          type: "rig",
+          id: `b${body}`,
+          materials: [],
+          links: [{
+            id: "root",
+            solids: [{
+              kind: "sphere",
+              id: `s${body}`,
+              material: "wood",
+              radius: 0.5,
+              transform: { position: zero, rotation: still },
+            }],
+            mass: { mass: 1, centre: zero, moments, products: zero },
+          }],
+        },
+        digest: `b${body}`,
+        links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+        coordinates: [],
+        sites: [],
+        shares: [],
+        couplings: [],
+        ends: [],
+        carriers: [],
+        symmetries: [],
+        mass: null,
+      },
+    });
+    const props: AutoMoviePhysicsLooseSimulation.IProps = {
+      interval: { start: 0, end: 1 },
+      gravity: { x: 0, y: -9.81, z: 0 },
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      start: [],
+      bodies: [makeBody(0), makeBody(1), makeBody(2), makeBody(3)],
+      led: [],
+      holds: [],
+      laws: [],
+      contacts: [],
+      changes: [],
+      most: 1_000_000,
+    };
+    const one: ILooseCase = prepareLoose(report, props);
+    let unrelatedHingeReads: number = 0;
+    const fakeJoint: ILooseJoint = {
+      parent: 2,
+      child: 3,
+      mover: -1,
+      shift: -1,
+      off: null,
+      breaks: null,
+      get anchor(): Float64Array {
+        ++unrelatedHingeReads;
+        return Float64Array.of(0, 0, 0, 0, 0, 0, 1);
+      },
+    } as unknown as ILooseJoint;
+    const oneWithJoint: ILooseCase = { ...one, joints: [fakeJoint] };
+    const rigidsArr: Float64Array = new Float64Array(4 * STATE);
+    for (let r: number = 0; r < 4; ++r) {
+      rigidsArr[r * STATE] = r < 2 ? r : 10 + 2 * (r - 2);
+      rigidsArr[r * STATE + 6] = 1;
+    }
+    rigidsArr[7] = 2; // body 0 moving at +2 m/s toward body 1
+    const state = {
+      places: new Float64Array(0),
+      speeds: new Float64Array(0),
+      rigids: rigidsArr,
+      rigidsBefore: rigidsArr,
+      momenta: new Float64Array(4 * MOMENTA),
+      momentaBefore: new Float64Array(4 * MOMENTA),
+      turns: new Float64Array(0),
+      turnsBefore: new Float64Array(0),
+      parted: new Uint8Array(0),
+    } as unknown as ILooseState;
+    const hit: ILooseHit = {
+      meet: {
+        a: 0,
+        b: 1,
+        rule: {
+          ...readLooseRule([], { body: 0, link: null, loose: null }, { body: 1, link: null, loose: null }, null, null, 0),
+          restitution: 1,
+          stated: true,
+        },
+      },
+      place: [0.5, 0, 0],
+      normal: [1, 0, 0],
+      strikes: true,
+      spot: { slides: false, depth: 0, normal: [1, 0, 0], place: [0.5, 0, 0] },
+    } as unknown as ILooseHit;
+    const span = prepareSpan(one, 0, 1, {
+      parted: new Uint8Array(0),
+      gone: [],
+      bases: new Float64Array(0),
+      places: new Float64Array(0),
+      rigids: rigidsArr,
+    });
+    const res = strikeRigids(oneWithJoint, span.system, state, [hit], 0.5);
+    assert.equal(unrelatedHingeReads, 0, "unrelated joint outside struck component must not be read");
+    // Elastic head-on collision of equal masses exchanges speeds: body 0 -> 0, body 1 -> +2.
+    assert.ok(Math.abs(res.state.rigids[7]!) < 1e-9);
+    assert.ok(Math.abs(res.state.rigids[STATE + 7]! - 2) < 1e-9);
+    assert.equal(res.state.rigids[2 * STATE + 7], 0);
+    assert.equal(res.state.rigids[3 * STATE + 7], 0);
+  });
+
+  test("measureInert caches inverted rigid inertia once per body across contacts, standStill freezes shape/even force, and dampPoints damps zero-alloc (W5, W13, W46)", (): void => {
+    // W5: 10 contacts on 1 rigid body read shape/inertia ONCE when sharing yieldCache.
+    let shapeReads: number = 0;
+    const rigid = {
+      mass: 2,
+      shape: {
+        firm: true,
+        stands: () => true,
+        read: (_second: number, out: Float64Array): void => {
+          ++shapeReads;
+          out.fill(0);
+          out[6] = 0.5;
+          out[7] = 0.8;
+          out[8] = 1.2;
+        },
+      },
+      outside: null,
+    };
+    const fakeOne = {
+      solids: [{ rigid: 0 }, { rigid: -1 }],
+      rigids: [rigid],
+    } as unknown as Pick<ILooseCase, "solids" | "rigids">;
+    const meet = { a: 0, b: 1, rule: { still: null } } as unknown as Parameters<typeof measureInert>[1];
+    const states: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0);
+    const cache: Map<number, IPreparedRigidYield> = new Map();
+    for (let c: number = 0; c < 10; ++c) {
+      const mCached: number = measureInert(fakeOne, meet, states, 0.5, [0.1 * c, 0.2, 0], [0, 1, 0], cache);
+      const mDirect: number = measureInert(fakeOne, meet, states, 0.5, [0.1 * c, 0.2, 0], [0, 1, 0]);
+      assert.ok(Math.abs(mCached - mDirect) < 1e-12);
+    }
+    // 1 cached read + 10 direct control reads = 11 total; cached loop alone did 1.
+    assert.equal(shapeReads, 11);
+
+    // W13: standStill freezes rigid shape once at prepare time (0 reads during subsequent calls).
+    shapeReads = 0;
+    const minimalCase = {
+      props: { contacts: [], changes: [] },
+      movers: [],
+      shifts: [],
+      rigids: [rigid],
+      holds: [],
+      poses: [],
+      locks: [],
+      drives: [],
+      pushes: [],
+      laws: [],
+    } as unknown as ILooseCase;
+    const frozen = standStill(minimalCase, 0.25);
+    assert.equal(shapeReads, 1);
+    const buf: Float64Array = new Float64Array(15);
+    for (let k: number = 0; k < 20; ++k) frozen.rigids[0]!.shape.read(k * 0.1, buf);
+    assert.equal(shapeReads, 1, "frozen standStill shape must perform 0 further shape reads");
+    assert.equal(buf[6], 0.5);
+    assert.equal(buf[7], 0.8);
+    assert.equal(buf[8], 1.2);
+
+    // W46: dampPoints preserves rigid translation/rotation while damping internal relative stretch.
+    const places: Float64Array = Float64Array.of(-1, 0, 0, 1, 0, 0, 0, 1, 0);
+    const speeds: Float64Array = Float64Array.of(1 - 0.5, 0, 0, 1 + 0.5, 0, 0, 1, 0, 0);
+    const masses: Float64Array = Float64Array.of(1, 1, 1);
+    dampPoints(0.5, [0, 1, 2], masses, [false, false, false], places, speeds, 1);
+    // Centre-of-mass velocity (1, 0, 0) is preserved while internal stretch (-0.5, +0.5) is halved.
+    const meanVx: number = (speeds[0]! + speeds[3]! + speeds[6]!) / 3;
+    assert.ok(Math.abs(meanVx - 1) < 1e-12);
+    assert.ok(Math.abs(speeds[3]! - speeds[0]! - 0.5) < 1e-12);
   });
 });

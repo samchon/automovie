@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryImageObservation,
-} from "@automovie/interface";
+} from "../contracts";
 
 /** The usable views of an observation and what was wrong with it. */
 export interface IRecoveryImageViewSelection {

@@ -11,7 +11,7 @@ import {
   AutoMovieArchetypeWallClock,
 } from "@automovie/archetypes";
 import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieFrameReference, IAutoMovieModelDeclaration, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieFrameReference, IAutoMovieModelDeclaration, IAutoMoviePartModel, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
@@ -27,6 +27,7 @@ import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
 import { levelOf } from "./levelOf";
 import { movedCase } from "./movedCase";
+import { partModel } from "./partModel";
 import { promised } from "./promised";
 import { thingMoves } from "./thingMoves";
 
@@ -93,11 +94,11 @@ function landingsFollow(): IStagedCase {
   };
 }
 
-function placed(declaration: IAutoMovieModelDeclaration, y: number = 0): IPlacedModel {
+function placed(declaration: IAutoMovieModelDeclaration | IAutoMoviePartModel, y: number = 0): IPlacedModel {
   return placeModel({ declaration, at: { x: 0, y, z: 0 } });
 }
 
-function standing(declaration: IAutoMovieModelDeclaration): IPlacedModel {
+function standing(declaration: IAutoMovieModelDeclaration | IAutoMoviePartModel): IPlacedModel {
   return placeModel({ declaration, at: ORIGIN, fixed: true });
 }
 
@@ -117,9 +118,9 @@ function dying(degrees: number, period: number, swings: number, keeps: number, f
 }
 
 const AXLES: readonly string[] = ["frontTruckFrontAxle", "frontTruckRearAxle", "rearTruckFrontAxle", "rearTruckRearAxle"];
-const carriage = () => placed(AutoMovieArchetypeRailCarriage.create({ id: "carriage", seatHeight: 0.45 }));
-const lift = () => placed(AutoMovieArchetypeElevator.create({ id: "lift", mass: 750, wall: 0.05, leaf: 0.03 }, 1), 0.05);
-const cabin = () => placed(AutoMovieArchetypeCableCar.create({ id: "cabin", ...AutoMovieArchetypeCableCar.REFERENCE }), 4);
+const carriage = () => placed(partModel("carriage", AutoMovieArchetypeRailCarriage.part({ seatHeight: 0.45 })));
+const lift = () => placed(partModel("lift", AutoMovieArchetypeElevator.part({ mass: 750, wall: 0.05, leaf: 0.03 })), 0.05);
+const cabin = () => placed(partModel("cabin", AutoMovieArchetypeCableCar.part()), 4);
 
 /** Chosen sizes of a playground, metres and kilograms. */
 const SWING = {
@@ -138,14 +139,14 @@ const MOVES: Readonly<Record<string, movedCase.IRow>> = {
   "train-passes": { make: carriage, marks: [{ at: 0 }, { at: 4, z: 80 }], rolls: AXLES },
   // The cabin hangs behind as the rope starts and swings out while it goes on.
   "cable-car": { make: cabin, marks: [{ at: 0 }, { at: 2, y: 0.8, z: 4 }, { at: 8, y: 8, z: 40 }], keys: { hanger: [[0, 0], [1, 5], [3, -4], [5, 2], [7, -1], [8, 0]] } },
-  "hammock-swings": { make: () => standing(AutoMovieArchetypeHammock.create({ id: "hammock", ...AutoMovieArchetypeHammock.REFERENCE })), marks: [{ at: 0 }], lasts: 8, keys: { hanger: dying(25, 2, 4, 0.7) } },
+  "hammock-swings": { make: () => standing(partModel("hammock", AutoMovieArchetypeHammock.part())), marks: [{ at: 0 }], lasts: 8, keys: { hanger: dying(25, 2, 4, 0.7) } },
   "pogo-stick": {
-    make: () => placed(AutoMovieArchetypePogoStick.create({ id: "pogo", ...AutoMovieArchetypePogoStick.REFERENCE })),
+    make: () => placed(partModel("pogo", AutoMovieArchetypePogoStick.part())),
     marks: [0, 1, 2, 3].flatMap((hop) => [{ at: hop }, { at: hop + 0.25, y: -0.08 }, { at: hop + 0.4 }, { at: hop + 0.7, y: 0.25 }]).concat({ at: 4 }),
     keys: { tip: [0, 1, 2, 3].flatMap((hop): readonly (readonly [number, number])[] => [[hop, 0], [hop + 0.25, 0.08], [hop + 0.4, 0]]) },
   },
-  swing: { make: () => standing(AutoMovieArchetypeSwing.create({ ...SWING })), marks: [{ at: 0 }], lasts: 11.6, keys: { swing: swinging(40, 2.9, 4, 0.9) } },
-  seesaw: { make: () => standing(AutoMovieArchetypeSeesaw.create({ ...SEESAW })), marks: [{ at: 0 }], lasts: 7.2, keys: { beam: swinging(14, 2.4, 3, 1) } },
-  roundabout: { make: () => standing(AutoMovieArchetypeRoundabout.create({ ...ROUNDABOUT })), marks: [{ at: 0 }], lasts: 9, keys: { disc: ending(540, 9, 24) } },
-  "clock-runs": { make: () => standing(AutoMovieArchetypeWallClock.create({ id: "clock", ...AutoMovieArchetypeWallClock.REFERENCE })), marks: [{ at: 0 }], lasts: 5, turns: { secondHand: 6 } },
+  swing: { make: () => standing(partModel("swing", AutoMovieArchetypeSwing.part({ ...SWING }))), marks: [{ at: 0 }], lasts: 11.6, keys: { swing: swinging(40, 2.9, 4, 0.9) } },
+  seesaw: { make: () => standing(partModel("seesaw", AutoMovieArchetypeSeesaw.part({ ...SEESAW }))), marks: [{ at: 0 }], lasts: 7.2, keys: { beam: swinging(14, 2.4, 3, 1) } },
+  roundabout: { make: () => standing(partModel("roundabout", AutoMovieArchetypeRoundabout.part({ ...ROUNDABOUT }))), marks: [{ at: 0 }], lasts: 9, keys: { disc: ending(540, 9, 24) } },
+  "clock-runs": { make: () => standing(partModel("clock", AutoMovieArchetypeWallClock.part())), marks: [{ at: 0 }], lasts: 5, turns: { secondHand: 6 } },
 };

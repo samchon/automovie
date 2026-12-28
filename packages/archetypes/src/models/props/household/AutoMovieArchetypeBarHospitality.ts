@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -17,6 +18,10 @@ import { createShakerCap } from "../../../internal/bar-hospitality/createShakerC
 import { createTamper } from "../../../internal/bar-hospitality/createTamper";
 import { detailBarHospitality } from "../../../internal/bar-hospitality/detailBarHospitality";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareCocktailShakerPart } from "../../../internal/household-parts/declareCocktailShakerPart";
+import { declareEspressoMachinePart } from "../../../internal/household-parts/declareEspressoMachinePart";
+import { declareShakerCapPart } from "../../../internal/household-parts/declareShakerCapPart";
+import { declareTamperPart } from "../../../internal/household-parts/declareTamperPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypePourVessel } from "../container/AutoMovieArchetypePourVessel";
 
@@ -495,4 +500,79 @@ export namespace AutoMovieArchetypeBarHospitality {
       tamper: true,
     }),
   } as const;
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Sizes that differ from {@link REFERENCE}, metres, and the mass. */
+  export type IPartSizes<Name extends string> = Readonly<
+    Partial<Record<Exclude<Name, "mass">, PartMeasure>>
+  > & {
+    /** Mass of the whole object, kilograms. Absent, that of {@link REFERENCE} has its own and any other one weighs by its materials. */
+    readonly kg?: number;
+  };
+
+  /** A shaker as a part. */
+  export type IShakerPartParams = IPartSizes<ShakerDimension> &
+    Readonly<Pick<IShakerParams, "build" | "color" | "stream">> & {
+      /** Selects the shaker, also when absent. */
+      readonly kind?: "cocktailShaker";
+    };
+
+  /** The cap of a shaker as a part. */
+  export type IShakerCapPartParams = IPartSizes<ShakerCapDimension> &
+    Readonly<Pick<IShakerCapParams, "build" | "color">> & {
+      /** Selects the cap. */
+      readonly kind: "shakerCap";
+    };
+
+  /** An espresso machine as a part. */
+  export type IEspressoPartParams = IPartSizes<EspressoDimension> &
+    Readonly<Pick<IEspressoParams, "build" | "colors" | "stream">> & {
+      /** Selects the machine. */
+      readonly kind: "espressoMachine";
+
+      /** `false` leaves out the tamper on the machine. */
+      readonly tamper?: false;
+    };
+
+  /** A loose tamper as a part. */
+  export type ITamperPartParams = IPartSizes<TamperDimension> &
+    Readonly<Pick<ITamperParams, "build" | "colors">> & {
+      /** Selects the tamper. */
+      readonly kind: "tamper";
+    };
+
+  /** What any kind is made of as a part. */
+  export type IPartParams =
+    | IShakerPartParams
+    | IShakerCapPartParams
+    | IEspressoPartParams
+    | ITamperPartParams;
+
+  /**
+   * Declare a shaker, its cap, an espresso machine or a tamper on the origin.
+   *
+   * Their places and controls are those of {@link Affordance}. The `seat` of a cap or a tamper
+   * looks down, so a cap is on when its `seat` meets the shaker's `capSeat`. The portafilter's
+   * handle turns by `portafilter`, `steamWand` lifts the wand to the front, `brewButton` goes in
+   * and `tamperLift` takes the tamper off the machine. With a `stream`, the channel `pouring`
+   * from 0 to 1 lets the coffee fall from both spouts, or the drink over the shaker's rim at
+   * `+Z`.
+   *
+   * @param params The kind and what differs from {@link REFERENCE} and {@link BUILD}.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    switch (params.kind) {
+      case undefined:
+      case "cocktailShaker":
+        return declareCocktailShakerPart(params, REFERENCE.cocktailShaker, BUILD.cocktailShaker);
+      case "shakerCap":
+        return declareShakerCapPart(params, REFERENCE.shakerCap, BUILD.shakerCap);
+      case "espressoMachine":
+        return declareEspressoMachinePart(params, REFERENCE.espressoMachine, BUILD.espressoMachine);
+      case "tamper":
+        return declareTamperPart(params, REFERENCE.tamper, BUILD.tamper);
+    }
+  }
 }

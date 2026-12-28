@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryCameraMapInput } from "@automovie/interface";
+import type { IAutoMovieRecoveryCameraMapInput } from "../../contracts";
 
 /** Build three calibrated blank input views with fixed numerical fit policies. */
 export function createRecoveryMapInput(

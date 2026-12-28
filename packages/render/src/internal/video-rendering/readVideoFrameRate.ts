@@ -5,7 +5,7 @@ import type {
   IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
 
-import { statelessFilm } from "../compiler-services/statelessFilm";
+import { statelessFilmClock } from "../compiler-services/statelessFilmClock";
 import { refuseVideoEncoding } from "./refuseVideoEncoding";
 
 /** Return FFmpeg's exact rational presentation rate for a numeric frame rate. */
@@ -14,7 +14,7 @@ export function readVideoFrameRate(
   path: string = "$input.fps",
 ): IAutoMovieResult<IAutoMovieProductionFrameRate, IAutoMovieVideoEncodingError, null> {
   const admitted: ReturnType<IAutoMovieFilmFrameClock["rate"]> =
-    statelessFilm().clock.rate(fps);
+    statelessFilmClock().rate(fps);
   if (admitted.success) return { success: true, value: admitted.value };
   return refuseVideoEncoding(
     "frame-rate",

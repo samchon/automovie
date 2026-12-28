@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryRegistration,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
 import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";

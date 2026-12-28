@@ -35,3 +35,38 @@ test("what all passes find is told once", (): void => {
   const one: Reading.IReadingFinding = found(["statements", 1]);
   assert.deepEqual(orderFindings([one, { ...one }, found(["statements", 1], "other")], {}, FIRST).map(({ reason }) => reason), ["wrong", "other"]);
 });
+
+test("RD13: orderFindings caches field order per object instead of calling Object.keys per finding", (): void => {
+  let innerOwnKeys: number = 0;
+  let rootOwnKeys: number = 0;
+  const rawRow: Record<string, number> = { alpha: 1, beta: 2, gamma: 3, delta: 4 };
+  const row: object = new Proxy(rawRow, {
+    ownKeys(target) {
+      ++innerOwnKeys;
+      return Reflect.ownKeys(target);
+    },
+  });
+  const rawDeclared: Record<string, unknown> = { end: 0, statements: [row], bodies: [] };
+  const declared: object = new Proxy(rawDeclared, {
+    ownKeys(target) {
+      ++rootOwnKeys;
+      return Reflect.ownKeys(target);
+    },
+  });
+  const keys: readonly string[] = ["delta", "gamma", "beta", "alpha"];
+  const findings: readonly Reading.IReadingFinding[] = Array.from({ length: 32 }, (_, i) =>
+    found(["statements", 0, keys[i % keys.length]!], `r${i}`),
+  );
+  const ordered = orderFindings(findings, declared, FIRST);
+  assert.equal(ordered.length, 32);
+  assert.deepEqual(
+    ordered.slice(0, 8).map(({ segments }) => segments[2]),
+    Array(8).fill("alpha"),
+  );
+  assert.deepEqual(
+    ordered.slice(24, 32).map(({ segments }) => segments[2]),
+    Array(8).fill("delta"),
+  );
+  assert.equal(rootOwnKeys, 1);
+  assert.equal(innerOwnKeys, 1);
+});

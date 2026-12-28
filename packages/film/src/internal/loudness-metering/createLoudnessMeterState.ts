@@ -24,6 +24,7 @@ export function createLoudnessMeterState(
     cursor: new Int32Array(trackPeak ? channels : 0),
     quiet: new Int32Array(channels).fill(TRUE_PEAK_TAP_COUNT),
     subBlocks: [],
+    nextSubBlockFrame: Math.round(sampleRate / 10),
     subBlockEnergy: 0,
     subBlockFrames: 0,
     totalEnergy: 0,

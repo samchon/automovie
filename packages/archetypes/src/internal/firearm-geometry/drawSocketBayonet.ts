@@ -5,6 +5,7 @@ import type {
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeStageBayonet } from "../../models/weapons/AutoMovieArchetypeStageBayonet";
+import { SOCKET_BAYONET_FORM } from "./SOCKET_BAYONET_FORM";
 
 type Dimension = AutoMovieArchetypeStageBayonet.Dimension;
 type Drawing = IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, Dimension>;
@@ -24,20 +25,7 @@ const QUARTER: readonly Point[] = [
   ...EIGHTH,
 ];
 
-/** The socket's lengths from its lower end, and how far a collar stands out there, a share of the wall. */
-const COLLAR = [
-  [0, 0.8],
-  [0.07, 0.8],
-  [0.09, 0],
-  [1, 0],
-] as const;
-
-/** A side of the blade from its edge to its ridge: shares of the way, and what is left of the triangle. */
-const HOLLOW = [
-  [0.2, 0.86],
-  [0.5, 0.7],
-  [0.8, 0.86],
-] as const;
+const { collar: COLLAR, hollow: HOLLOW, taper: TAPER } = SOCKET_BAYONET_FORM;
 
 /** The round slotted socket and the hollow three-edged blade of a socket bayonet for the stage. */
 export function drawSocketBayonet(
@@ -155,11 +143,11 @@ export function drawSocketBayonet(
           ],
           normal: { x: 0, y: 0, z: 1 },
         },
-        stations: [[0, 1], [0.98, 0.02], [1, 0.004]].map(([at, left]) => ({
-          at: at!,
+        stations: TAPER.map(([at, left]) => ({
+          at,
           section: {
             type: "polygon",
-            points: section.map(([z, x]) => ({ x: left! * z, y: left! * x })),
+            points: section.map(([z, x]) => ({ x: left * z, y: left * x })),
           },
         })),
       }),

@@ -2,16 +2,13 @@ import type { IAutoMovieStagingGroup } from "@automovie/interface";
 
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
-import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
-import { at } from "../../../internal/statement/at";
-import { borne } from "../../../internal/statement/borne";
 import { brought } from "../../../internal/statement/brought";
 import { comes } from "../../../internal/statement/comes";
 import { comesLast } from "../../../internal/statement/comesLast";
 import { facing } from "../../../internal/statement/facing";
 import { follows } from "../../../internal/statement/follows";
-import { leading } from "../../../internal/statement/leading";
+import { labelled } from "../../../internal/statement/labelled";
 import { returned } from "../../../internal/statement/returned";
 import { standing } from "../../../internal/statement/standing";
 import { stood } from "../../../internal/statement/stood";
@@ -22,6 +19,9 @@ import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMo
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+
+const own = labelled("Touch");
+const { act, at, borne, leading } = own;
 
 /**
  * Ends that touch a body, a partner or a thing and leave it again.
@@ -186,7 +186,7 @@ export namespace AutoMovieMotionTouch {
   export function highFive(props: IHighFive): IAutoMovieStagingGroup {
     const { location } = props;
     return act(props, ({ meets, offers, arrives, dwell, returns, stance }) => {
-      const back = returned(location, at("leaves"), returns);
+      const back = returned(location, at("leaves"), returns, own);
       return {
         moments: [comes("contact", at("begin"), arrives), follows("leaves", at("contact"), dwell), back.end],
         lasting: borne(stance, at("end")),

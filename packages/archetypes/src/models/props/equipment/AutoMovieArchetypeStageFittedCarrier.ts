@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -8,6 +9,7 @@ import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import { STAGE_FITTED_CARRIER_COLORS } from "../../../internal/stage-prop-geometry/STAGE_FITTED_CARRIER_COLORS";
 import { STAGE_FITTED_CARRIER_REFERENCE } from "../../../internal/stage-prop-geometry/STAGE_FITTED_CARRIER_REFERENCE";
 import { createStageFittedCarrierArchetype } from "../../../internal/stage-prop-geometry/createStageFittedCarrierArchetype";
+import { declareStageFittedCarrierPart } from "../../../internal/stage-prop-geometry/declareStageFittedCarrierPart";
 import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A carrier fitted to the padded two-handed sword. */
@@ -116,4 +118,19 @@ export namespace AutoMovieArchetypeStageFittedCarrier {
 
   /** The authored colours of a fitted display carrier whose author states none. */
   export const COLORS: Readonly<Record<Colored, string>> = STAGE_FITTED_CARRIER_COLORS;
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What a fitted stage sword carrier is made of as a part. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+    readonly kg?: number;
+  }
+
+  /** Declare a fitted stage carrier standing on its base with `mouth`, `seated`, `opening` and `belt`. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareStageFittedCarrierPart(params);
+  }
 }

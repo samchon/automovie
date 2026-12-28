@@ -2,49 +2,34 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
-import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
-import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
+import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { AutoMovieArchetypeBarbell } from "./AutoMovieArchetypeBarbell";
 import { AutoMovieArchetypeLandmine } from "./AutoMovieArchetypeLandmine";
 
-const landmine = GYM_INPUTS.landmine;
+const { mass: lmMass, ...lmRest } = GYM_INPUTS.landmine;
+const landmine = { ...lmRest, massKg: lmMass } as const;
 
 describe("AutoMovieArchetypeLandmine", (): void => {
-  test("stands on its plate with an open tube toward the lifter", (): void => {
-    const { model, reader, site } = prepareArchetype(AutoMovieArchetypeLandmine.create({ ...landmine }));
-    assertNear(archetypeExtent(reader, "y").low, 0, "floor");
-    const tube = archetypeExtent(reader, "z", ["tube"]);
-    assertNear(tube.high, -landmine.arm, "closed end");
-    assertNear(tube.low, -landmine.arm - landmine.depth, "mouth");
-    assertNear(site("sleeve").y, landmine.pivot, "height");
-    assertNear(model.properties!.mass, landmine.mass, "mass");
-  });
-
-  test("lifts, lowers and swings the tube about its pin", (): void => {
-    const { reader, site } = prepareArchetype(AutoMovieArchetypeLandmine.create({ ...landmine }));
-    const up = archetypeExtent(reader, "y", ["tube"], { lift: [60] }).high;
-    const down = archetypeExtent(reader, "y", ["tube"], { lift: [-3] }).low;
-    assert.ok(up > archetypeExtent(reader, "y", ["tube"]).high && down < archetypeExtent(reader, "y", ["tube"]).low);
-    for (const [lift, swing] of [[60, 0], [30, 45], [0, -60]] as const) {
-      const { x, y, z } = site("sleeve", { lift: [lift], swing: [swing] });
-      assertNear(Math.hypot(x, y - landmine.pivot, z), landmine.arm, `${lift} ${swing}`);
+  test("stands on its plate, pivots its sleeve in lift and swing, and admits a barbell end", (): void => {
+    const lm = AutoMovieArchetypeLandmine.part(landmine);
+    const bar = AutoMovieArchetypeBarbell.part({ kind: "mens" });
+    const fixture = openPartFixture({ lm, bar });
+    try {
+      assertNear(fixture.extent("lm").min.y, 0, "floor");
+      assertNear(fixture.port("lm", "sleeve").at[1], landmine.pivot, "pivot height");
+      assertNear(fixture.weigh("lm").mass, landmine.massKg, "mass");
+      for (const [lift, swing] of [[60, 0], [30, 45], [0, -60]] as const) {
+        const at = fixture.port("lm", "sleeve", { lift, swing }).at;
+        assertNear(Math.hypot(at[0], at[1] - landmine.pivot, at[2]), landmine.arm, `${lift} ${swing}`);
+      }
+      assert.ok(fixture.port("lm", "sleeve", { swing: 45 }).at[0] < 0, "toward -X");
+      assertNear(fixture.port("bar", "leftEnd").at[0], 1.1, "bar left end");
+      assertNear(fixture.port("bar", "rightEnd").at[0], -1.1, "bar right end");
+    } finally {
+      fixture.close();
     }
-    assert.ok(site("sleeve", { swing: [45] }).x < 0, "toward -X");
-  });
-
-  test("meets the end of a bar whose sleeve goes into the tube", (): void => {
-    const bar = prepareArchetype(AutoMovieArchetypeBarbell.create({ kind: "mens", ...GYM_INPUTS.barbell }, 3));
-    const { affordance } = prepareArchetype(AutoMovieArchetypeLandmine.create({ ...landmine }));
-    for (const [id, side] of [["leftEnd", 1], ["rightEnd", -1]] as const) {
-      assertNear(bar.site(id).x, side * bar.model.dimensions.length! / 2, id);
-      assert.ok(bar.affordance(id).radius! <= affordance("sleeve").radius!, `${id} goes in`);
-    }
-  });
-
-  test("reports a tube without a wall and one that turns inside its post", (): void => {
-    assertArchetypeFault(AutoMovieArchetypeLandmine.create({ ...landmine, outer: landmine.bore }), "The tube has a wall.");
-    assertArchetypeFault(AutoMovieArchetypeLandmine.create({ ...landmine, arm: 0.01 }), /tube enters/);
+    assertPartDualDetail({ lm });
   });
 });

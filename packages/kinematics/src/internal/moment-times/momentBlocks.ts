@@ -26,7 +26,7 @@ export function momentBlocks(
   const blocks: IMomentBlock[] = [];
   let next: number = 0;
   for (let start: number = 0; start < count; ++start) {
-    if (order[start] !== -1) continue;
+    if (order[start] !== -1 || near[start]!.length === 0) continue;
     order[start] = next;
     low[start] = next++;
     const way: number[] = [start];

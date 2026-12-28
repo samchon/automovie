@@ -5,9 +5,11 @@ import type {
   IAutoMovieInstantReference,
 } from "@automovie/interface";
 
+import type { AutoMovieMotionWhen } from "../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionPlacing } from "../../primitives/act/IAutoMovieMotionPlacing";
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
 import type { IShown } from "../expression/IShown";
+import { PASSAGE } from "../statement/PASSAGE";
 import { ZERO } from "../statement/ZERO";
 import { at } from "../statement/at";
 import { bodyOf } from "../statement/bodyOf";
@@ -15,6 +17,7 @@ import { bounded } from "../statement/bounded";
 import { onPart } from "../statement/onPart";
 import { shifted } from "../statement/shifted";
 import { sum } from "../statement/sum";
+import { FEET } from "./FEET";
 import { HANGING } from "./HANGING";
 import type { IArm } from "./IArm";
 import { SIDES } from "./SIDES";
@@ -73,7 +76,7 @@ export function floorWays(
   ): Pick<IAutoMovieDirections, "x" | "y" | "z"> => {
     const there = {
       type: "kept",
-      at: lay ?? (from === "begin" ? stood : at(`${act}/${from}`)),
+      at: lay ?? (typeof from !== "string" ? from : from === "begin" ? stood : act === undefined ? PASSAGE.at(from) : at(`${act}/${from}`)),
     } as const;
     return { x: there, y: ZERO, z: there };
   };
@@ -331,16 +334,150 @@ export function floorWays(
     };
   };
 
+  /** Stand up from `seated` in declared beat order. */
+  const seatedUp = (): floorWays.IUpWay => ({
+    start: "seated",
+    positions: [
+      { name: "props", arrives: 0.4, hips: { ...legs({ z: -0.43 }), y: null }, leans: -40, arms: HANGING, hands: FREE, bends: limbsBent({ elbow: ARM }) },
+      { name: "crouches", arrives: 0.4, hips: { ...legs({ z: -0.215 }), y: null }, leans: 45, arms: [30, 5], bends: limbsBent({ knee: 120 }) },
+      { name: "stands", arrives: 0.7, hips: {} },
+    ],
+    contacts: [
+      ...SIDES.flatMap((side) => [
+        footing(`${side}Heel`, {}, { from: "stands", to: null, sets: "crouches" }),
+        palm(side, legs({ x: 0.24, z: sum(SEAT, -0.215) }), { from: "seated", to: "props", sets: "begin" }),
+      ]),
+      lain("seat", { from: "begin", to: "seated", sets: null }),
+      ...FEET.map((part) => part.endsWith("Heel")
+        ? footing(part, {}, { from: "begin", to: "seated", sets: null })
+        : footing(part, {}, { from: "begin", to: null, sets: null })),
+    ],
+    balanced: [{ bodies: [bodyOf.id(body)], from: "stands", to: null }],
+  });
+
+  /** Stand up from `supine` in declared beat order. */
+  const supineUp = (): floorWays.IUpWay => {
+    const upSeat: floorWays.IUpWay = seatedUp();
+    return {
+      start: "supine",
+      positions: [
+        { name: "rolls", arrives: 0.6, hips: seat, leans: -45, arms: [30, 5] },
+        { ...sitting(), name: "seated", arrives: 0.6 },
+        ...upSeat.positions,
+      ],
+      contacts: [
+        ...SIDES.flatMap((side) => [
+          footing(`${side}Heel`, {}, { from: "stands", to: null, sets: "crouches" }),
+          palm(side, legs({ x: 0.24, z: sum(SEAT, -0.215) }), { from: "seated", to: "props", sets: "rolls" }),
+        ]),
+        lain("seat", { from: "begin", to: "seated", sets: null }),
+        lain("lowerBack", { from: "begin", to: "rolls", sets: null }),
+        ...BACKS.map((part) => lain(part, { from: "begin", to: "supine", sets: null })),
+        ...FEET.map((part) => part.endsWith("Heel")
+          ? footing(part, {}, { from: "begin", to: "seated", sets: null })
+          : footing(part, {}, { from: "begin", to: null, sets: null })),
+      ],
+      balanced: upSeat.balanced,
+    };
+  };
+
+  /** Stand up from `plank` in declared beat order. */
+  const plankUp = (): floorWays.IUpWay => {
+    const back = leg(BACK);
+    const lift = leg(0.085);
+    const stepping: floorWays.IPose = { ...PASSES, hands: FREE };
+    const swung = (side: AutoMovieBodySide): Pick<floorWays.IPose, "feet"> => ({
+      feet: [footRaised(side, { y: lift, z: sized.times(back, 0.5) })],
+    });
+    return {
+      start: "plank",
+      positions: [
+        { ...stepping, ...swung(second), name: "follows", arrives: 0.3 },
+        { ...stepping, name: "stepped", arrives: 0.3 },
+        { hips: null, arms: HANGING, hands: FREE, ...swung(first), name: "steps", arrives: 0.3 },
+        { ...FOLDS, arrives: 0.3 },
+        { name: "stands", arrives: 0.8, hips: {} },
+      ],
+      contacts: [
+        ...SIDES.map((side) => footing(`${side}Heel`, {}, { from: "stands", to: null, sets: "folds" })),
+        footing(`${first}ToePads`, {}, { from: "folds", to: null, sets: null }),
+        footing(`${second}ToePads`, {}, { from: "stepped", to: null, sets: null }),
+        ...SIDES.map((side) => palm(side, legs({ x: PALMS, z: REACH }), { from: "begin", to: "folds", sets: null })),
+        tucked(first, back, { from: "begin", to: "stepped", sets: null }),
+        tucked(second, back, { from: "begin", to: "plank", sets: null }),
+      ],
+      balanced: [{ bodies: [bodyOf.id(body)], from: "folds", to: null }],
+    };
+  };
+
+  /** Stand up from `prone` in declared beat order. */
+  const proneUp = (): floorWays.IUpWay => {
+    const back = leg(BACK);
+    const upPlank: floorWays.IUpWay = plankUp();
+    return {
+      start: "prone",
+      positions: [{ ...front(), name: "plank", arrives: 0.9 }, ...upPlank.positions],
+      contacts: [
+        ...SIDES.map((side) => footing(`${side}Heel`, {}, { from: "stands", to: null, sets: "folds" })),
+        footing(`${first}ToePads`, {}, { from: "folds", to: null, sets: null }),
+        footing(`${second}ToePads`, {}, { from: "stepped", to: null, sets: null }),
+        ...SIDES.map((side) => palm(side, legs({ x: PALMS, z: REACH }), { from: "prone", to: "folds", sets: "begin" })),
+        ...FRONTS.map((part) => lain(part, { from: "begin", to: "prone", sets: null })),
+        tucked(first, back, { from: "begin", to: "stepped", sets: null }),
+        tucked(second, back, { from: "begin", to: "plank", sets: null }),
+      ],
+      balanced: upPlank.balanced,
+    };
+  };
+
+  /** Stand up from `fours` in declared beat order. */
+  const foursUp = (): floorWays.IUpWay => {
+    const passes: floorWays.IPose = {
+      hips: null,
+      arms: HANGING,
+      hands: FREE,
+      bends: limbsBent({ elbow: ARM }),
+    };
+    const half = legs({ y: 0.055, z: sum({ value: SHANK, factor: 0.5 }) });
+    return {
+      start: "fours",
+      positions: [
+        { ...passes, name: "follows", arrives: 0.3, feet: [footRaised(second, half)] },
+        { ...passes, name: "stepped", arrives: 0.3 },
+        { ...passes, name: "steps", arrives: 0.3, feet: [footRaised(first, half)] },
+        { ...passes, name: "tips", arrives: 0.3 },
+        { ...FOLDS, arrives: 0.4 },
+        { name: "stands", arrives: 0.8, hips: {} },
+      ],
+      contacts: [
+        ...SIDES.map((side) => footing(`${side}Heel`, {}, { from: "stands", to: null, sets: "folds" })),
+        footing(`${first}ToePads`, {}, { from: "tips", to: null, sets: null }),
+        footing(`${second}ToePads`, {}, { from: "stepped", to: null, sets: null }),
+        ...SIDES.map((side) => palm(side, legs({ x: 0.19, z: REACH }), { from: "begin", to: "folds", sets: null })),
+        knee(first, null, { from: "begin", to: "stepped", sets: null }),
+        knee(second, null, { from: "begin", to: "fours", sets: null }),
+        tucked(first, leg(SHANK), { from: "begin", to: "stepped", sets: null }),
+        tucked(second, leg(SHANK), { from: "begin", to: "fours", sets: null }),
+      ],
+      balanced: [{ bodies: [bodyOf.id(body)], from: "folds", to: null }],
+    };
+  };
+
   return {
     plank,
+    plankUp,
     front,
     fours,
+    foursUp,
     allFours,
     seated,
+    seatedUp,
     sitting,
     supine,
+    supineUp,
     lying,
     prone,
+    proneUp,
     flat,
     chestUp,
     raised,
@@ -353,8 +490,8 @@ export function floorWays(
 export namespace floorWays {
   /** Who goes down, and where. */
   export interface IWho extends standsOn.IStanding {
-    /** Id of the act, whose moments have the names of the positions. */
-    readonly act: string;
+    /** Path to the course whose beats have the names of the positions, where what is stated here also stands outside it. That course when absent. */
+    readonly act?: string;
 
     /** The level ground under the body as it stands, with `+Y` up and `+Z` ahead of it. */
     readonly ground: IAutoMovieFrameReference;
@@ -367,7 +504,7 @@ export namespace floorWays {
   }
 
   /** How the body is at a moment. Places are counted from where the same part was when it stood. */
-  export interface IPosition<Duration extends sized.IShare = number> {
+  export interface IPosition<Duration extends AutoMovieMotionWhen = number> {
     readonly name: string;
 
     /** Seconds since the position before. */
@@ -417,6 +554,21 @@ export namespace floorWays {
     readonly on: (part: string, to: string | null) => IContact;
 
     /** Where the weight is kept on the way. */
+    readonly balanced: AutoMovieMotionPassage.ICourse["balanced"];
+  }
+
+  /** A declared way up from a floor posture to standing. */
+  export interface IUpWay {
+    /** Name of the opening beat on the floor. */
+    readonly start: string;
+
+    /** Positions in declared ascending order up to `stands`. */
+    readonly positions: readonly (Omit<IPosition, "arms"> & { readonly arms?: IArm })[];
+
+    /** Contacts across the way up. */
+    readonly contacts: readonly IContact[];
+
+    /** Where the weight is kept on the way up. */
     readonly balanced: AutoMovieMotionPassage.ICourse["balanced"];
   }
 

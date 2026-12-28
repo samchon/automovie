@@ -1,6 +1,9 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieBicubicAtlasGeometry,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryAtlasObservation,
   IAutoMovieRecoveryAtlasObservationInput,
   IAutoMovieRecoveryAtlasObservationPublish,
@@ -11,12 +14,11 @@ import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryPendingChartObservation,
   IAutoMovieRecoveryScalarIntervalsSelection,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { assembleRecoveryChart } from "../chart-fitting/assembleRecoveryChart";
 import { assembleRecoveryChartBatch } from "../chart-fitting/assembleRecoveryChartBatch";
 import { metresOfRecoveryPoint } from "../curve-conversion/metresOfRecoveryPoint";
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
 import type { IRecoveryPreparedChartBatchItem } from "./IRecoveryPreparedChartBatchItem";
 
@@ -65,8 +67,8 @@ export function publishRecoveryAtlasObservation(
     fittedCharts: IAutoMovieRecoveryChartAssembly.ICharts[number][];
     controls: IAutoMovieBicubicAtlasGeometry["controls"];
     patches: IAutoMovieBicubicAtlasGeometry["patches"];
-    charts: object[];
-    privateLedger: object[];
+    charts: IAutoMovieRecoveryAtlasObservation.IChartReport[];
+    privateLedger: IAutoMovieRecoveryAtlasObservation.ILedgerEntry[];
     representedFaces: Set<number>;
     encounteredFaces: Set<number>;
     failedSelectedComponents: Set<string>;
@@ -208,7 +210,10 @@ export function publishRecoveryAtlasObservation(
       physicalGradientLengthMm: input.physicalGradientLengthMm ?? 0,
       externalBoundaryAuthorityQualified,
       boundary: fit.boundary.map(
-        (boundary: (typeof fit.boundary)[number], side: number): object => ({
+        (
+          boundary: (typeof fit.boundary)[number],
+          side: number,
+        ): IAutoMovieRecoveryAtlasObservation.IChartBoundaryReport => ({
           authorityId: chart.boundaries[side]!.id,
           reversed: chart.boundaries[side]!.reversed,
           cornerIds: chart.boundaries[side]!.corners,
@@ -293,7 +298,7 @@ export function publishRecoveryAtlasObservation(
   const assemblyQualified: boolean =
     assembled !== undefined && assembled.unmatchedBoundarySpans === 0;
   const sourceAreaMm2: number = sourceNormals.reduce(
-    (sum: number, normal: number[]): number => sum + recoveryNorm(normal) / 2,
+    (sum: number, normal: number[]): number => sum + AutoMovieGeometryMath.norm(normal) / 2,
     0,
   );
   return {

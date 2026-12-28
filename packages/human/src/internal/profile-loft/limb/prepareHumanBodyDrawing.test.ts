@@ -34,15 +34,30 @@ function fixture() {
 
 test("swapping the two clearances reflects the floor and leaves the central seam and all upper rows alone", (): void => {
   const { draw, trunk, tube, reads } = fixture();
-  const left = { tube, clear: 5, tapes: [] };
-  const right = { tube, clear: 12, tapes: [] };
+  // A round thigh of 35 mm that touches the trunk at its side.
+  const thigh: IHumanLimbTube = {
+    ...tube, girdle: 35,
+    frame: (p) => ({ ...tube.frame(p), origin: [15, 100 * p, 0] }),
+    at: (p, turn) => {
+      const angle: number = turn * Math.PI / 180;
+      return [15 - 35 * AutoMovieGeometryMath.cos(angle), 100 * p, 35 * AutoMovieGeometryMath.sin(angle)];
+    },
+  };
+  const left = { tube: thigh, clear: 5, tapes: [] };
+  const right = { tube: thigh, clear: 12, tapes: [] };
   const a = draw.torso(trunk, left, right);
   const count = reads.length;
   const b = draw.torso(trunk, right, left);
   assert.equal(reads.length, 2 * count);
   assert.equal(reads.filter((p) => p === 0).length, 2 * 37);
-  assert.ok(Math.abs(a.rows[0]![18]![0] - 14.18) < 1e-10);
-  assert.ok(Math.abs(a.rows[0]![54]![0] + 21.18) < 1e-10);
+  // 20 mm below the seat the side lies 2.2 joins of 0.1836 thigh radii under the skin of either thigh.
+  const side: number = 50 - 2.2 * 0.1836 * 35;
+  assert.ok(Math.abs(a.rows[0]![18]![0] - side) < 1e-10);
+  assert.ok(Math.abs(a.rows[0]![54]![0] + side) < 1e-10);
+  // The floor is 11.4 mm wide on the left and 18.4 on the right, and between them only the left thigh takes the skin in.
+  assert.deepEqual(a.rows[0]![34], tube.at(-0.2, 80));
+  assert.ok(a.rows[0]![32]![2] < tube.at(-0.2, 70)[2] - 0.1);
+  assert.deepEqual(a.rows[0]![72 - 32]!.slice(1), tube.at(-0.2, 70).slice(1));
   for (const [i, row] of a.rows.entries()) {
     for (const [k, [x, y, z]] of row.entries()) {
       const [u, v, w]: AutoMovieVector3Tuple = b.rows[i]![(row.length - k) % row.length]!;

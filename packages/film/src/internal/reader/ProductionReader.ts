@@ -267,7 +267,16 @@ export class ProductionReader implements IAutoMovieProductionReader {
       at.value.play.camera(at.value.filmSecond, at.value.side),
     );
     return placed.success
-      ? { ...placed, value: structuredClone(placed.value) }
+      ? {
+          ...placed,
+          value: {
+            camera: {
+              position: { ...placed.value.camera.position },
+              rotation: { ...placed.value.camera.rotation },
+            },
+            projection: { ...placed.value.projection },
+          },
+        }
       : placed;
   }
 

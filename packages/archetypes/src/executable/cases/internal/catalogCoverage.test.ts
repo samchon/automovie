@@ -72,6 +72,7 @@ describe("archetype catalog migration coverage", (): void => {
         baseline,
         inventory,
         destinations,
+        fixtures: archetypeMigrationFixtures,
       });
     assert.deepEqual(intact.findings, []);
 
@@ -105,6 +106,7 @@ describe("archetype catalog migration coverage", (): void => {
         baseline,
         inventory: omittedGroupedInventory,
         destinations: reducedDestinations,
+        fixtures: archetypeMigrationFixtures,
       });
 
     assert.deepEqual(report.findings, [
@@ -181,6 +183,7 @@ describe("archetype catalog migration coverage", (): void => {
         baseline,
         inventory,
         destinations,
+        fixtures: archetypeMigrationFixtures,
       });
     assert.deepEqual(report.findings, []);
     assert.ok(
@@ -255,6 +258,7 @@ describe("archetype catalog migration coverage", (): void => {
         baseline,
         inventory: unsharedInventory,
         destinations,
+        fixtures: archetypeMigrationFixtures,
       });
     assert.deepEqual(report.findings, [
       {
@@ -284,9 +288,147 @@ describe("archetype catalog migration coverage", (): void => {
         baseline,
         inventory,
         destinations,
+        fixtures: archetypeMigrationFixtures,
       });
     assert.deepEqual(report.findings, []);
     assert.deepEqual(report.removed, [registryKey, WHEEL_HUB_KEY].sort(order));
+  });
+
+  test("removes a call only after its destination carries every name and variant", (): void => {
+    const module: string = "models/weapons/AutoMovieArchetypeHandgun.ts";
+    const exportName: string = "AutoMovieArchetypeHandgun";
+    const target: string = "AC38:Handgun";
+    const facts = {
+      module,
+      exportName,
+      parameters: [],
+      units: [],
+      seedLaw: null,
+      detailBehavior: "none",
+      internalCallPaths: [],
+      uses: {},
+      sharedBuilder: null,
+      expectedBehavior: "",
+    } as const;
+    const variants: readonly string[] = ["frame=flintlock", "frame=revolver"];
+    const created: IArchetypeMigrationEntry = {
+      ...facts,
+      method: "create",
+      variants,
+      contactNames: ["chamber1", "grip"],
+      controlNames: ["gate"],
+      specialMotion: [],
+      owner: "AC38",
+      classification: "consolidated",
+      target,
+      reason: "",
+    };
+    const published = (
+      method: string,
+      offered: readonly string[],
+      affordances: readonly string[],
+    ): IArchetypePublishedExport => ({
+      ...facts,
+      method,
+      variants: offered,
+      affordances,
+      exportKind: "namespace",
+      subpaths: ["."],
+      bridges: [],
+      aliases: [],
+    });
+    const create: IArchetypePublishedExport = published("create", variants, [
+      "chamber1",
+      "gate",
+      "grip",
+    ]);
+    type Fixture = Parameters<
+      typeof compareArchetypeCatalogCoverage
+    >[0]["fixtures"][number];
+    const fixture = (
+      method: string,
+      expectedAffordances: readonly string[],
+    ): Fixture => ({ module, exportName, method, target, expectedAffordances });
+    const compare = (
+      entries: readonly IArchetypePublishedExport[],
+      fixtures: readonly Fixture[],
+    ): IArchetypeCatalogCoverageReport["findings"] =>
+      compareArchetypeCatalogCoverage({
+        graph: { entries },
+        baseline: {
+          commit: "",
+          calls: [{ module, exportName, method: "create", variants }],
+        },
+        inventory: [
+          created,
+          { ...created, method: "part", contactNames: [], controlNames: [] },
+        ],
+        destinations: [{ target, owner: "AC38", variants, uses: [] }],
+        fixtures,
+      }).findings;
+
+    // The old call still serves every name, whatever its replacement lacks.
+    assert.deepEqual(
+      compare([create, published("part", ["frame=revolver"], [])], []),
+      [],
+    );
+
+    // One preset shows two of three names, and its type takes one of two frames.
+    assert.deepEqual(
+      compare(
+        [published("part", ["frame=revolver"], [])],
+        [fixture("part", ["base", "grip"]), fixture("part", ["gate"])],
+      ),
+      [
+        { kind: "lost-affordance", subject: target, detail: "chamber1" },
+        { kind: "lost-variant", subject: target, detail: "frame=flintlock" },
+      ],
+    );
+
+    // A fixture of the removed call itself proves nothing.
+    assert.deepEqual(
+      compare(
+        [published("part", variants, [])],
+        [fixture("create", ["chamber1", "gate", "grip"])],
+      ).map(({ kind, detail }) => [kind, detail]),
+      [
+        ["lost-affordance", "chamber1"],
+        ["lost-affordance", "gate"],
+        ["lost-affordance", "grip"],
+      ],
+    );
+
+    assert.deepEqual(
+      compare(
+        [published("part", variants, [])],
+        [fixture("part", ["chamber1", "gate", "grip"])],
+      ),
+      [],
+    );
+  });
+
+  test("still counts an export as published once it gains its first call", (): void => {
+    const module: string = "models/animals/domestic/AutoMovieArchetypeQuadrupedEars.ts";
+    const exportName: string = "AutoMovieArchetypeQuadrupedEars";
+    const { graph } = getPublishedGraph();
+    const calls = [{ module, exportName, method: null, variants: ["default"] }];
+    const removed = (
+      entries: readonly IArchetypePublishedExport[],
+    ): readonly string[] =>
+      compareArchetypeCatalogCoverage({
+        graph: { entries },
+        baseline: { commit: "", calls },
+        inventory: [],
+        destinations: [],
+        fixtures: [],
+      }).removed;
+    const own: readonly IArchetypePublishedExport[] = graph.entries.filter(
+      (entry) => entry.module === module,
+    );
+
+    assert.deepEqual(own.map(({ method }) => method), ["part"]);
+    assert.deepEqual(removed(own), []);
+    assert.deepEqual(removed([]), [`${module}#${exportName}`]);
   });
 
   test("reports every bidirectional inventory and destination discrepancy", (): void => {
@@ -373,6 +515,7 @@ describe("archetype catalog migration coverage", (): void => {
         baseline,
         inventory: mutatedInventory,
         destinations: mutatedDestinations,
+        fixtures: archetypeMigrationFixtures,
       });
 
     const kinds: Set<string> = new Set(
@@ -416,17 +559,46 @@ describe("archetype catalog migration coverage", (): void => {
       assert.ok(produced !== null);
       const record = produced as {
         readonly type?: string;
-        readonly sites?: readonly { readonly id: string }[];
+        readonly sites?:
+          | readonly { readonly id: string }[]
+          | Readonly<Record<string, unknown>>;
         readonly joints?: readonly { readonly id: string }[];
         readonly ports?: Readonly<Record<string, unknown>>;
+        readonly controls?: Readonly<Record<string, unknown>>;
+        readonly bands?: Readonly<Record<string, unknown>>;
+        readonly places?: readonly { readonly name: string }[];
+        readonly children?: readonly { readonly name: string }[];
       };
       const actualIds: string[] =
         record.type === "leaf"
-          ? Object.keys(record.ports ?? {}).sort(order)
-          : [
-              ...(record.sites ?? []).map((site): string => site.id),
-              ...(record.joints ?? []).map((joint): string => joint.id),
-            ].sort(order);
+          ? [
+              ...Object.keys(record.ports ?? {}),
+              ...(Array.isArray(record.sites)
+                ? []
+                : Object.keys(record.sites ?? {})),
+            ].sort(order)
+          : record.type === "assembly"
+            ? [
+                ...Object.keys(record.ports ?? {}),
+                ...(Array.isArray(record.sites)
+                  ? []
+                  : Object.keys(record.sites ?? {})),
+                ...Object.keys(record.controls ?? {}),
+                ...Object.keys(record.bands ?? {}),
+              ]
+                .filter((id, index, all) => all.indexOf(id) === index)
+                .sort(order)
+            : record.type === "space"
+              ? [
+                  ...(record.places ?? []).map((place): string => place.name),
+                  ...(record.children ?? []).map((child): string => child.name),
+                ].sort(order)
+              : [
+                  ...(Array.isArray(record.sites)
+                    ? record.sites.map((site): string => site.id)
+                    : []),
+                  ...(record.joints ?? []).map((joint): string => joint.id),
+                ].sort(order);
       assert.deepEqual(
         actualIds,
         [...fixture.expectedAffordances].sort(order),

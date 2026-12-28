@@ -3,10 +3,13 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareParallelBarsPart } from "../../internal/gym-parts/declareParallelBarsPart";
 import { PARALLEL_BARS_BANDS } from "../../internal/suspended-apparatus/PARALLEL_BARS_BANDS";
 import { PARALLEL_BARS_UNITS } from "../../internal/suspended-apparatus/PARALLEL_BARS_UNITS";
 import { SUSPENDED_COLORS } from "../../internal/suspended-apparatus/SUSPENDED_COLORS";
@@ -153,4 +156,41 @@ export namespace AutoMovieArchetypeParallelBars {
       posts: 0.4,
     },
   } as const;
+
+  /**
+   * Bars that are one part, each size as {@link Dimension} describes it.
+   *
+   * With a `rise` the rails are oval, and round without. The `height` of their axes counts
+   * before the upper edge at `top`. With a `foot` each upright has a foot outward and the way in
+   * is open; without one crossbars join the girders. A dip station has feet when none is stated.
+   */
+  export interface IPartParams
+    extends
+      Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** Which bars; `dipStation` when absent. */
+    readonly kind?: Kind;
+
+    /** The whole apparatus, kilograms. */
+    readonly massKg?: PartMeasure;
+
+    /** Matter of the rails; `steel` for a dip station and `wood` for parallel bars when absent. */
+    readonly material?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare two level bars as one part that stands on the floor over `base`, the bars along `Z`
+   * and the sites `leftGrip` at `+X` and `rightGrip` at `-X` on their axes.
+   *
+   * The controls `barLeftSag` and `barRightSag` of bars that give say how many metres the
+   * middle of each lies under its place at rest, and its site goes along.
+   *
+   * @param params The kind and any size in place of the middle of its norm or of
+   *   {@link REFERENCE}.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareParallelBarsPart(params);
+  }
 }

@@ -1,20 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test, vi } from "vitest";
+import { test } from "vitest";
 
 import type { ISpan } from "./ISpan";
 import { prepareCorners } from "./prepareCorners";
-
-const ASKED: { count: number } = vi.hoisted(() => ({ count: 0 }));
-vi.mock(import("./holdsPoint"), async (load) => {
-  const { holdsPoint } = await load();
-  return {
-    holdsPoint: (...args: Parameters<typeof holdsPoint>): boolean => {
-      ++ASKED.count;
-      return holdsPoint(...args);
-    },
-  };
-});
 
 /** Corners of a flat square, a tenth of a metre apart, 30 by 30 of them. */
 const FLAT: Float64Array = Float64Array.from({ length: 2700 }, (_, i) => {
@@ -35,11 +24,25 @@ function list(positions: Float64Array, span: ISpan, reach: number): number[] {
 }
 
 test("a box finds the corners in it and within its reach, and asks few others", (): void => {
-  ASKED.count = 0;
+  // The choice of the cells reads the least x once, and then every corner that is asked reads it.
+  const asked = (x: number, span: ISpan, reach: number, expected: readonly number[]): number => {
+    let reads: number = 0;
+    const least: number[] = [...span.least];
+    Object.defineProperty(least, 0, {
+      get(): number {
+        ++reads;
+        return x;
+      },
+    });
+    assert.deepEqual(list(FLAT, { ...span, least }, reach), expected);
+    return reads - 1;
+  };
   // From 0.95 to 1.25 with the reach, which holds 1, 1.1 and 1.2 along both axes.
-  assert.deepEqual(list(FLAT, { least: [1, 0, 1], most: [1.2, 1, 1.2] }, 0.05), [310, 311, 312, 340, 341, 342, 370, 371, 372]);
+  const count: number =
+    asked(1, { least: [1, 0, 1], most: [1.2, 1, 1.2] }, 0.05, [310, 311, 312, 340, 341, 342, 370, 371, 372]);
   // Four corners fill a cell, so cells are 0.2 wide and at most three of them stand along each side.
-  assert.ok(ASKED.count <= 9 * 9, `${ASKED.count} corners`);
+  assert.ok(count >= 9 && count <= 9 * 9, `${count} corners`);
+  assert.equal(asked(-1, { least: [-1, -1, -1], most: [9, 1, 9] }, 0, Array.from({ length: 900 }, (_, i) => i)), 900);
 });
 
 test("a box beyond the surface finds none, and one around it finds all", (): void => {

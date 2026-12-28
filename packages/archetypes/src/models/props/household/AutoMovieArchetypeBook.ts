@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -9,6 +10,7 @@ import { BOOK_COLORS } from "../../../internal/handheld-accessories/BOOK_COLORS"
 import { STATIONERY_DRAW_UNITS } from "../../../internal/handheld-accessories/STATIONERY_DRAW_UNITS";
 import type { StationeryDrawDimension } from "../../../internal/handheld-accessories/StationeryDrawDimension";
 import { createBookArchetype } from "../../../internal/handheld-accessories/createBookArchetype";
+import { declareBookPart } from "../../../internal/household-parts/declareBookPart";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
@@ -96,4 +98,30 @@ export namespace AutoMovieArchetypeBook {
   /** The unit of each dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     STATIONERY_DRAW_UNITS;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Sizes and mass of a book. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass"> | "cover", PartMeasure>>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Mass, kilograms. Absent, the book of {@link REFERENCE} has its own and any other one weighs as much for its size. */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare a closed book on its back about the origin, its spine at `-X`.
+   *
+   * Each of its three hinges along the spine opens by 180 degrees: `hinge` the front pages
+   * with their `edge` and the front cover, `cover` that cover alone with its `face` and its
+   * `cover-edge`, and `page` one leaf with its `page-edge`. The `grip` stays at the spine.
+   *
+   * @param params What differs from {@link REFERENCE}; a `cover` is 0.3 mm thick when absent.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareBookPart(params, REFERENCE);
+  }
 }

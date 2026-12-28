@@ -44,6 +44,16 @@ export function easeHeldRates(
   const shaped = new Set(
     rig.couplings.flatMap((one) => couplingCoordinates(rig, one)),
   );
+  const edgeWindows = new Map<number, { readonly start: number; readonly end: number }[]>();
+  const addEdgeWindow = (axis: number, start: number, end: number): void => {
+    if (!(start < end)) return;
+    let list = edgeWindows.get(axis);
+    if (list === undefined) {
+      list = [];
+      edgeWindows.set(axis, list);
+    }
+    list.push({ start, end });
+  };
   for (const [axis, { by }] of rig.coordinates.entries())
     if (by !== null) {
       shaped.add(axis);
@@ -75,12 +85,27 @@ export function easeHeldRates(
       if (one.statement.type === "meeting" || one.statement.type === "relation") {
         cuts.add(time.start);
         cuts.add(time.end);
-        if (
-          one.statement.type === "relation" &&
-          (one.statement.begin ||
-          one.statement.end)
-        )
-          shaped.add(axis);
+        if (one.statement.type === "relation") {
+          const { begin, end } = one.statement;
+          if (begin) {
+            const over: number = typeof begin.over === "number" ? begin.over : 0;
+            if (over > 0) {
+              cuts.add(time.start + over);
+              addEdgeWindow(axis, time.start - over, time.start + over);
+            }
+            if (begin.clear !== undefined || begin.approach !== undefined)
+              addEdgeWindow(axis, -Infinity, time.start);
+          }
+          if (end) {
+            const over: number = typeof end.over === "number" ? end.over : 0;
+            if (over > 0) {
+              cuts.add(time.end - over);
+              addEdgeWindow(axis, time.end - over, time.end + over);
+            }
+            if (end.clear !== undefined)
+              addEdgeWindow(axis, time.end, Infinity);
+          }
+        }
       } else if (
         overlaps(time) &&
         (time.start !== time.end ||
@@ -101,8 +126,11 @@ export function easeHeldRates(
     const left = knots[i - 1]!.second;
     const right = knots[i + 1]!.second;
     while (at < borders.length && borders[at]! <= left) ++at;
+    const isFixedAt = (axis: number): boolean =>
+      shaped.has(axis) ||
+      (edgeWindows.get(axis)?.some((w) => w.start < right && left < w.end) ?? false);
     const group = left < knot.second && knot.second < right && (borders[at] ?? Infinity) >= right
-      ? groupAt(knot, body, shaped)
+      ? groupAt(knot, body, isFixedAt)
       : null;
     if (
       !group ||
@@ -180,12 +208,7 @@ export function easeHeldRates(
         coefficients,
       });
       const result = addCurves(under, change);
-      if (
-        countPassed(result, limits, tolerance) !== 0 ||
-        !(peak(result) <=
-        peak(sum))
-      )
-        return;
+      if (countPassed(result, limits, tolerance) !== 0) return;
       changes.push(change);
     }
     coordinates ??= [...part.coordinates];
@@ -200,7 +223,11 @@ export function easeHeldRates(
  * Rows constrain changes in rate. Fixed joints contribute zero change to
  * every row, including a row shared with joints that may still turn.
  */
-function groupAt(knot: ISolvedKnot, body: number, fixed: ReadonlySet<number>) {
+function groupAt(
+  knot: ISolvedKnot,
+  body: number,
+  isFixed: (axis: number) => boolean,
+) {
   if (knot.before || knot.yields?.length || knot.carried?.length) return null;
   const index = knot.asked.findIndex((part) =>
     part.unknowns.some((one) => one.body === body),
@@ -218,7 +245,7 @@ function groupAt(knot: ISolvedKnot, body: number, fixed: ReadonlySet<number>) {
         part.rateTies.flatMap((row) => row.map(([column]) => column)),
       );
       const columns = Array.from(unknown.coordinates.keys()).filter((j) =>
-        used.has(offset + j) && !fixed.has(unknown.coordinates[j]!),
+        used.has(offset + j) && !isFixed(unknown.coordinates[j]!),
       );
       if (columns.length < 2) return null;
       const axes = columns.map((j) => unknown.coordinates[j]!);
@@ -240,15 +267,4 @@ function groupAt(knot: ISolvedKnot, body: number, fixed: ReadonlySet<number>) {
     offset += unknown.coordinates.length;
   }
   return null;
-}
-
-/** The acceleration of a cubic is linear between its ends. */
-function peak({ times, coefficients }: IAutoMovieStagedCurve): number {
-  let highest = 0;
-  for (let i = 1; i < times.length; ++i) {
-    const at = 4 * (i - 1);
-    highest = Math.max(highest, Math.abs(Cubic.cubicAcceleration(coefficients, at, 0)),
-      Math.abs(Cubic.cubicAcceleration(coefficients, at, times[i]! - times[i - 1]!)));
-  }
-  return highest;
 }

@@ -12,9 +12,8 @@ import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { ISectionPlace } from "../loft/ISectionPlace";
 import { placeSectionPoint } from "../loft/placeSectionPoint";
 import { placeSectionSpans } from "../loft/placeSectionSpans";
-import type { ICircleArc } from "./ICircleArc";
-import { circleArc } from "./circleArc";
 import { circleControls } from "./circleControls";
+import { selectCircleArc } from "./selectCircleArc";
 
 /**
  * Ring every control row with the controls of as many circular cubics as the
@@ -81,16 +80,18 @@ export function createEllipticLoftAtlas(
     input.frames,
   );
   if (!placed.success) return placed;
-  const extent: number =
-    maximumRadius * Math.max(...placed.value.map((span) => span.stretch));
+  let maxStretch: number = 0;
+  for (let i: number = 0; i < placed.value.length; ++i) {
+    const stretch: number = placed.value[i]!.stretch;
+    if (stretch > maxStretch) maxStretch = stretch;
+  }
+  const extent: number = maximumRadius * maxStretch;
   // Arcs that miss by less than the rounding of a coordinate gain nothing.
   const permitted: number = Math.max(
     input.tolerance / extent,
     Number.EPSILON / 2,
   );
-  let arcs: number = 1;
-  let arc: ICircleArc = circleArc(arcs);
-  while (arc.miss > permitted) arc = circleArc(++arcs);
+  const { arcs, arc } = selectCircleArc(permitted);
   const circle: readonly [number, number][] = circleControls(arcs, arc.handle);
   const controls: IAutoMovieVector3[] = [];
   const patches: IAutoMovieBicubicAtlasGeometry["patches"] = [];
@@ -147,21 +148,25 @@ export function createEllipticLoftAtlas(
     [12, 13, 14, 15],
     [0, 4, 8, 12],
   ];
-  for (const patch of patches)
+  for (const patch of patches) {
+    const patchIds: readonly number[] = patch.controlIds;
     for (let side: number = 0; side < 4; side++) {
-      const ids: number[] = sides[side].map(
-        (slot: number): number => patch.controlIds[slot],
-      );
-      const reversed: boolean = ids[0] > ids[3];
-      const canonical: [number, number, number, number] = (
-        reversed ? [...ids].reverse() : ids
-      ) as [number, number, number, number];
-      const key: string = canonical.join(":");
+      const slots: readonly number[] = sides[side]!;
+      const c0: number = patchIds[slots[0]!]!;
+      const c1: number = patchIds[slots[1]!]!;
+      const c2: number = patchIds[slots[2]!]!;
+      const c3: number = patchIds[slots[3]!]!;
+      const reversed: boolean = c0 > c3;
+      const a0: number = reversed ? c3 : c0;
+      const a1: number = reversed ? c2 : c1;
+      const a2: number = reversed ? c1 : c2;
+      const a3: number = reversed ? c0 : c3;
+      const key: string = `${a0}:${a1}:${a2}:${a3}`;
       let authority: string | undefined = authorities.get(key);
       if (authority === undefined) {
         authority = `edge.${authorities.size}`;
         authorities.set(key, authority);
-        boundaryAuthorities.push({ id: authority, controlIds: canonical });
+        boundaryAuthorities.push({ id: authority, controlIds: [a0, a1, a2, a3] });
       }
       boundaryBindings.push({
         patch: patch.id,
@@ -172,6 +177,7 @@ export function createEllipticLoftAtlas(
         normalFan: patch.id,
       });
     }
+  }
   return {
     success: true,
     value: {

@@ -11,10 +11,13 @@ import type { IDrawFilm } from "../internal/draw-session/IDrawFilm";
 import { clearFiller as clearFilmFiller } from "../internal/draw-session/clearFiller";
 import { createDrawFilm } from "../internal/draw-session/createDrawFilm";
 import { prepareDrawFilm } from "../internal/draw-session/prepareDrawFilm";
+import { shareDrawFilms } from "../internal/draw-session/shareDrawFilms";
 import type { IDrawBeautyLayer } from "../internal/film-compositing/IDrawBeautyLayer";
 import type { IDrawBeautyPlateProps } from "../internal/film-compositing/IDrawBeautyPlateProps";
 import type { IDrawBeautyProps } from "../internal/film-compositing/IDrawBeautyProps";
 import { accumulateFilmSamples } from "../internal/film-compositing/accumulateFilmSamples";
+import { admitSampleDrawCamera } from "../internal/film-compositing/admitSampleDrawCamera";
+import { openFilmStages } from "../internal/film-compositing/openFilmStages";
 import type { AutoMovieRenderTransitionDisplays } from "../scene/animation/AutoMovieRenderTransitionDisplays";
 import type { AutoMovieRenderFilmAlpha } from "../scene/lighting/AutoMovieRenderFilmAlpha";
 import type { IAutoMovieRenderFilmResponseRenderer } from "../scene/lighting/IAutoMovieRenderFilmResponseRenderer";
@@ -57,7 +60,8 @@ import type { IAutoMovieRenderDrawScene } from "./IAutoMovieRenderDrawScene";
  * and composites the held layers onto the canvas, toward alpha 0 for a
  * transparent picture; a picture none of whose layers has weight, a fade's
  * midpoint, is the cleared canvas, black or transparent. Any other picture is
- * drawn as one placement.
+ * drawn as one placement. A page that shows several pictures of one second opens
+ * the stages by `openStages` and prepares the pictures together by `share`.
  */
 export class AutoMovieRenderDrawFilm<
   TRenderer extends AutoMovieRenderDrawFilm.IRenderer = THREE.WebGLRenderer,
@@ -77,12 +81,48 @@ export class AutoMovieRenderDrawFilm<
   /** The planned picture this class draws. */
   private readonly film_: IDrawFilm<TRenderer>;
 
-  /** Plan the picture at the drawn second; a refused plan throws. */
-  public constructor(props: AutoMovieRenderDrawFilm.IProps<TRenderer>) {
-    this.film_ = createDrawFilm(props);
+  /**
+   * Plan the picture at the drawn second; a refused plan throws.
+   *
+   * @param picture The second as `AutoMovieRenderDraw.preparePicture` planned
+   *   it, which pictures drawn together share; absent plans it here.
+   */
+  public constructor(
+    props: AutoMovieRenderDrawFilm.IProps<TRenderer>,
+    picture?: AutoMovieRenderDraw.IPreparedPicture,
+  ) {
+    this.film_ = createDrawFilm(props, picture);
     this.layers = this.film_.layers;
     this.placed = this.film_.placed;
     this.byShot = this.film_.byShot;
+  }
+
+  /**
+   * Open the stages that the pictures of one renderer are drawn through, for a
+   * page that shows several pictures.
+   */
+  public static openStages(
+    renderer: THREE.WebGLRenderer,
+  ): AutoMovieRenderDrawFilm.IStages {
+    return openFilmStages(renderer);
+  }
+
+  /**
+   * Prepare several pictures of one prepared second in place of `prepare`, each
+   * layer as one sample.
+   *
+   * Every layer before the shown one is placed once, by the placement the first
+   * composited picture was created with, then drawn and held in each picture that
+   * composites. A picture that cannot draw a layer has its error in its place, and
+   * the others go on. Rejects when a placement fails.
+   *
+   * @param pictures The pictures, created with one `picture`.
+   * @returns For each picture, in order, its draw operation or its error.
+   */
+  public static share<TRenderer extends AutoMovieRenderDrawFilm.IRenderer>(
+    pictures: readonly AutoMovieRenderDrawFilm<TRenderer>[],
+  ): Promise<AutoMovieRenderDrawFilm.Shared[]> {
+    return shareDrawFilms(pictures.map(({ film_ }) => film_));
   }
 
   /**
@@ -93,6 +133,20 @@ export class AutoMovieRenderDrawFilm<
     props: IAutoMovieRenderAccumulateFilmSamplesProps,
   ): Promise<IAutoMoviePlanFilmSamples.ISample[]> {
     return accumulateFilmSamples(props);
+  }
+
+  /**
+   * Admit a camera for multi-sample shutter/lens accumulation.
+   *
+   * Clears any prior `panorama-one-sample` fault on `camera`, records the
+   * warning fault and returns `false` when `sampled` is true and `camera` is a
+   * panorama camera, and returns `true` otherwise.
+   */
+  public static admitSampleCamera(
+    camera: THREE.Camera,
+    sampled: boolean = true,
+  ): boolean {
+    return admitSampleDrawCamera(camera, sampled);
   }
 
   /** Whether the picture composites a transition's layers. */
@@ -154,6 +208,46 @@ export namespace AutoMovieRenderDrawFilm {
       layers: readonly (AutoMovieRenderTransitionDisplays.IHeldLayer | IAutoMovieFilmColorLayer)[],
       transparent: boolean,
     ): void;
+  }
+
+  /** The beauty stages with the held layers of one picture. */
+  export interface IHeldBeauty extends IBeauty {
+    /** The scene `over` draws over the composite, such as its witness cubes. */
+    readonly overlay: THREE.Scene;
+
+    /** Draw `overlay` over the canvas through `camera`, without clearing. */
+    over(camera: THREE.Camera): void;
+
+    /** Release the held layers, not the stages. */
+    dispose(): void;
+  }
+
+  /** The beauty stages of one renderer. */
+  export interface IStages {
+    /** Give one picture the stages with held layers of its own. */
+    open(): IHeldBeauty;
+
+    /** Release the stages and what they keep for the renderer. */
+    dispose(): void;
+  }
+
+  /** One picture of several prepared together. */
+  export type Shared = IShared | IUnshared;
+
+  /** A picture whose layers before the shown one are held. */
+  export interface IShared {
+    readonly success: true;
+
+    /** Draw the picture once the shown layer is placed. */
+    readonly draw: (camera: THREE.Camera) => void;
+  }
+
+  /** A picture that could not draw one of its layers. */
+  export interface IUnshared {
+    readonly success: false;
+
+    /** What the drawing threw. */
+    readonly error: unknown;
   }
 
   /** What one draw call's picture is drawn with. */
@@ -220,6 +314,12 @@ export namespace AutoMovieRenderDrawFilm {
      * order, before the next placement moves that camera.
      */
     held?: (camera: THREE.Camera) => void;
+
+    /**
+     * Told after each shutter or lens sample how many of a layer's are drawn, of
+     * how many.
+     */
+    taken?: (drawn: number, of: number) => void;
 
     /** Size the canvas to the drawn raster and set its clear alpha. */
     configureRaster: () => void;

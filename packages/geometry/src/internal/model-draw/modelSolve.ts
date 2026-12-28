@@ -27,16 +27,57 @@ export function modelSolve(
   open: { readonly name: string; readonly unit: AutoMovieModelUnit; readonly limit?: IAutoMovieModelLimit },
   read: (quantity: Quantity) => IModelMeasure,
 ): IModelMeasure {
-  const target: IModelMeasure = modelArithmetic(law.value, read);
+  const cachedReads: Map<string, IModelMeasure> = new Map();
+  const readCached = (quantity: Quantity): IModelMeasure => {
+    if (quantity.model) return read(quantity);
+    const dim: string = quantity.dimension;
+    const known: IModelMeasure | undefined = cachedReads.get(dim);
+    if (known !== undefined) return known;
+    const measured: IModelMeasure = read(quantity);
+    cachedReads.set(dim, measured);
+    return measured;
+  };
+  const target: IModelMeasure = modelArithmetic(law.value, readCached);
   const low: number = end("minimum");
   const high: number = end("maximum");
   if (low > high)
     throw new RangeError(`${open.name} cannot lie between ${low} and ${high}`);
   let failure: unknown;
-  const step: number = (high - low) / STATIONS;
+  const fixedOutline: readonly (IAutoMovieVector2 | IAutoMovieModelSolve.IArc | null)[] | null =
+    typeof law.measure === "object" && "outline" in law.measure
+      ? law.measure.outline.map((entry) =>
+          outlineEntryMentions(entry, open.name) ? null : evaluateOutlineEntry(entry, readCached),
+        )
+      : null;
+  const foldedMeasure: FoldedExpr | null =
+    fixedOutline === null ? foldExpression(law.measure as Expression, open.name, readCached) : null;
+  if (low === high) {
+    const only: IStation | undefined = station(low);
+    if (only === undefined) throw failure;
+    const accuracy: number =
+      ACCURACY * Math.max(Math.abs(target.value), Math.abs(only.value));
+    return resultWith(only, accuracy);
+  }
+  if (foldedMeasure !== null) {
+    const linear = tryAffineSolve(foldedMeasure);
+    if (linear !== undefined) return linear;
+  }
+  const span: number = high - low;
+  // Wide opposite-sign finite brackets can overflow high - low to Infinity.
+  const step: number =
+    span === Infinity ? high / STATIONS - low / STATIONS : span / STATIONS;
   const stations: (IStation | undefined)[] = Array.from(
     { length: STATIONS + 1 },
-    (_, k: number) => station(k === STATIONS ? high : low + step * k),
+    (_, k: number) =>
+      station(
+        k === 0
+          ? low
+          : k === STATIONS
+            ? high
+            : span === Infinity
+              ? ((STATIONS - k) / STATIONS) * low + (k / STATIONS) * high
+              : low + step * k,
+      ),
   );
   const known: IStation[] = stations.filter((here) => here !== undefined);
   if (!known.length) throw failure;
@@ -44,23 +85,77 @@ export function modelSolve(
     Math.max(Math.abs(target.value), ...known.map(({ value }) => Math.abs(value)));
   for (const [k, here] of stations.entries()) {
     if (here === undefined) continue;
-    if (here.miss === 0) return result(here);
+    if (here.miss === 0) return resultWith(here, accuracy);
     const next: IStation | undefined = stations[k + 1];
     if (next === undefined || here.miss > 0 === next.miss > 0) continue;
     const found: IStation | undefined = close(here, next);
     if (found !== undefined && Math.abs(found.miss) <= accuracy)
-      return result(found);
+      return resultWith(found, accuracy);
   }
   const nearest: IStation = known.reduce(closer);
-  if (step <= 0) return result(nearest);
+  if (step <= 0) return resultWith(nearest, accuracy);
+  let lastMin: IStation | undefined;
   const { at } = bracketedMinimum(
-    (x: number): number => Math.abs(station(x)?.miss ?? Infinity),
+    (x: number): number => {
+      const s = station(x);
+      if (s !== undefined) lastMin = s;
+      return Math.abs(s?.miss ?? Infinity);
+    },
     Math.max(low, nearest.at - step),
     Math.min(high, nearest.at + step),
     minimumWidth(low, high),
     MAX_MINIMUM_ITERATIONS,
   );
-  return result(closer(nearest, station(at) ?? nearest));
+  const atMin: IStation | undefined =
+    lastMin?.at === at ? lastMin : station(at);
+  return resultWith(closer(nearest, atMin ?? nearest), accuracy);
+
+  function tryAffineSolve(folded: FoldedExpr): IModelMeasure | undefined {
+    if (!folded.affine) return undefined;
+    if (!folded.dependent) {
+      const only: IStation | undefined = station(low);
+      if (only === undefined) return undefined;
+      const limit: number =
+        ACCURACY * Math.max(Math.abs(target.value), Math.abs(only.value));
+      return resultWith(only, limit);
+    }
+    const spanWide: boolean = high - low === Infinity;
+    const x0: number = spanWide ? (low <= 0 && high >= 0 ? 0 : low) : low;
+    const x1: number = spanWide
+      ? (x0 === 0 ? (high >= 1 ? 1 : high) : 0)
+      : high;
+    const s0: IStation | undefined = station(x0);
+    const s1: IStation | undefined = station(x1);
+    if (s0 === undefined || s1 === undefined) return undefined;
+    const limit: number =
+      ACCURACY * Math.max(Math.abs(target.value), Math.abs(s0.value), Math.abs(s1.value));
+    if (s0.miss === 0 && x0 >= low && x0 <= high) return resultWith(s0, limit);
+    if (s1.miss === 0 && x1 >= low && x1 <= high) return resultWith(s1, limit);
+    const dx: number = x1 - x0;
+    const dy: number = s1.value - s0.value;
+    if (dx === 0 || Math.abs(dx) === Infinity || Math.abs(dy) === Infinity)
+      return undefined;
+    const slope: number = dy / dx;
+    if (slope === 0 || Math.abs(slope) === Infinity) {
+      const endLow: IStation = x0 === low ? s0 : (station(low) ?? s0);
+      return resultWith(endLow, limit);
+    }
+    const guess: number = Math.max(low, Math.min(high, x0 - s0.miss / slope));
+    const sGuess: IStation | undefined =
+      guess === x0 ? s0 : guess === x1 ? s1 : station(guess);
+    if (sGuess === undefined) return undefined;
+    let best: IStation = closer(
+      closer(x0 === low ? s0 : sGuess, x1 === high ? s1 : sGuess),
+      sGuess,
+    );
+    if (Math.abs(best.miss) <= limit) return resultWith(best, limit);
+    const refined: number = Math.max(low, Math.min(high, guess - sGuess.miss / slope));
+    if (refined !== guess && refined !== x0 && refined !== x1) {
+      const sRefined: IStation | undefined = station(refined);
+      if (sRefined !== undefined) best = closer(best, sRefined);
+    }
+    return resultWith(best, limit);
+  }
 
   /** The measure at one size, or nothing where it has none. */
   function station(at: number): IStation | undefined {
@@ -83,38 +178,20 @@ export function modelSolve(
   }
 
   function taken(at: number): IModelMeasure {
+    if (foldedMeasure !== null) {
+      return evaluateFolded(foldedMeasure, { value: at, unit: open.unit });
+    }
     const { measure } = law;
     const own = (quantity: Quantity): IModelMeasure =>
       !quantity.model && quantity.dimension === open.name
         ? { value: at, unit: open.unit }
-        : read(quantity);
-    if (typeof measure === "number" || !("outline" in measure))
-      return modelArithmetic(measure, own);
-    const number = (input: Expression, unit: AutoMovieModelUnit): number => {
-      const size: IModelMeasure = modelArithmetic(input, own);
-      if (size.unit !== undefined && size.unit !== unit)
-        throw new RangeError(`An outline reads ${unit}, not ${size.unit || "a ratio"}`);
-      return size.value;
-    };
-    const point = (
-      { x, y }: { readonly x: Expression; readonly y: Expression },
-    ): IAutoMovieVector2 => ({
-      x: number(x, "m"),
-      y: number(y, "m"),
-    });
+        : readCached(quantity);
     return {
       unit: "m",
       value: outlineLength(
-        measure.outline.map(
-          (entry): IAutoMovieVector2 | IAutoMovieModelSolve.IArc =>
-            "center" in entry
-              ? {
-                  center: point(entry.center),
-                  radii: point(entry.radii),
-                  from: number(entry.from, "degrees"),
-                  to: number(entry.to, "degrees"),
-                }
-              : point(entry),
+        (measure as Exclude<Solve["measure"], Expression>).outline.map(
+          (entry, i): IAutoMovieVector2 | IAutoMovieModelSolve.IArc =>
+            fixedOutline![i] ?? evaluateOutlineEntry(entry, own),
         ),
       ),
     };
@@ -127,9 +204,9 @@ export function modelSolve(
     if (stated === undefined && own === null)
       throw new RangeError(`State the ${side} of ${open.name}, where the search for it ends`);
     const { value, unit }: IModelMeasure = stated !== undefined
-      ? modelArithmetic(stated, read)
+      ? modelArithmetic(stated, readCached)
       : typeof own === "string"
-        ? read({ dimension: own })
+        ? readCached({ dimension: own })
         : { value: own! };
     if (unit !== undefined && unit !== open.unit)
       throw new RangeError(`The ${side} of ${open.name} is in ${unit || "no unit"}, not in ${open.unit || "no unit"}`);
@@ -138,24 +215,182 @@ export function modelSolve(
 
   /** The size between two stations at which the miss changes its sign. */
   function close(a: IStation, b: IStation): IStation | undefined {
+    let lastEval: IStation | undefined;
     const search = bracketedRootSearch(
-      (x: number): number | null => station(x)?.miss ?? null,
+      (x: number): number | null => {
+        if (x === a.at) return a.miss;
+        if (x === b.at) return b.miss;
+        const s: IStation | undefined = station(x);
+        if (s !== undefined) lastEval = s;
+        return s?.miss ?? null;
+      },
       a.at,
       b.at,
       rootWidth(a.at, b.at),
       MAX_ROOT_ITERATIONS,
     );
-    return station(search.success ? search.value : search.value.at);
+    const at: number = search.success ? search.value : search.value.at;
+    if (at === a.at) return a;
+    if (at === b.at) return b;
+    if (lastEval?.at === at) return lastEval;
+    return station(at);
   }
 
-  function result({ at: size, value, miss }: IStation): IModelMeasure {
+  function resultWith(
+    { at: size, value, miss }: IStation,
+    limit: number,
+  ): IModelMeasure {
     return {
       value: size,
       unit: open.unit,
-      ...(Math.abs(miss) <= accuracy ? {} : {
+      ...(Math.abs(miss) <= limit ? {} : {
         missed: `No ${open.name} from ${low} to ${high} gives the measure ${target.value}; the nearest gives ${value}`,
       }),
     };
+  }
+}
+
+type OutlineEntry = Exclude<Solve["measure"], Expression>["outline"][number];
+
+function evaluateOutlineEntry(
+  entry: OutlineEntry,
+  own: (quantity: Quantity) => IModelMeasure,
+): IAutoMovieVector2 | IAutoMovieModelSolve.IArc {
+  const number = (input: Expression, unit: AutoMovieModelUnit): number => {
+    const size: IModelMeasure = modelArithmetic(input, own);
+    if (size.unit !== undefined && size.unit !== unit)
+      throw new RangeError(`An outline reads ${unit}, not ${size.unit || "a ratio"}`);
+    return size.value;
+  };
+  const point = (
+    { x, y }: { readonly x: Expression; readonly y: Expression },
+  ): IAutoMovieVector2 => ({
+    x: number(x, "m"),
+    y: number(y, "m"),
+  });
+  return "center" in entry
+    ? {
+        center: point(entry.center),
+        radii: point(entry.radii),
+        from: number(entry.from, "degrees"),
+        to: number(entry.to, "degrees"),
+      }
+    : point(entry);
+}
+
+function expressionMentions(expr: Expression, name: string): boolean {
+  if (typeof expr === "number") return false;
+  if ("dimension" in expr) return !expr.model && expr.dimension === name;
+  if ("function" in expr) return expressionMentions(expr.of, name);
+  return expressionMentions(expr.left, name) || expressionMentions(expr.right, name);
+}
+
+function outlineEntryMentions(
+  entry: OutlineEntry,
+  name: string,
+): boolean {
+  if ("center" in entry) {
+    return (
+      expressionMentions(entry.center.x, name) ||
+      expressionMentions(entry.center.y, name) ||
+      expressionMentions(entry.radii.x, name) ||
+      expressionMentions(entry.radii.y, name) ||
+      expressionMentions(entry.from, name) ||
+      expressionMentions(entry.to, name)
+    );
+  }
+  return expressionMentions(entry.x, name) || expressionMentions(entry.y, name);
+}
+
+type FoldedExpr =
+  | { readonly kind: "const"; readonly measure: IModelMeasure; readonly dependent: false; readonly affine: true }
+  | { readonly kind: "open"; readonly dependent: true; readonly affine: true }
+  | {
+      readonly kind: "unary";
+      readonly fn: IAutoMovieModelDeclaration.IFunction<string>["function"];
+      readonly of: FoldedExpr;
+      readonly dependent: true;
+      readonly affine: false;
+    }
+  | {
+      readonly kind: "binary";
+      readonly operator: IAutoMovieModelDeclaration.IArithmetic<string>["operator"];
+      readonly left: FoldedExpr;
+      readonly right: FoldedExpr;
+      readonly dependent: true;
+      readonly affine: boolean;
+    };
+
+const OPEN_TOKEN: string = "\0open";
+
+function foldExpression(
+  expr: Expression,
+  openName: string,
+  readOther: (quantity: Quantity) => IModelMeasure,
+): FoldedExpr {
+  if (typeof expr === "number")
+    return { kind: "const", measure: { value: expr }, dependent: false, affine: true };
+  if ("dimension" in expr) {
+    const dim: string = expr.dimension;
+    if (!expr.model && dim === openName)
+      return { kind: "open", dependent: true, affine: true };
+    const measure: IModelMeasure = readOther(
+      expr.model ? { model: expr.model, dimension: dim } : { dimension: dim },
+    );
+    return { kind: "const", measure, dependent: false, affine: true };
+  }
+  if ("function" in expr) {
+    const inner: FoldedExpr = foldExpression(expr.of, openName, readOther);
+    if (!inner.dependent) {
+      const measure: IModelMeasure = modelArithmetic(
+        { function: expr.function, of: { dimension: OPEN_TOKEN } },
+        () => inner.measure,
+      );
+      return { kind: "const", measure, dependent: false, affine: true };
+    }
+    return { kind: "unary", fn: expr.function, of: inner, dependent: true, affine: false };
+  }
+  const left: FoldedExpr = foldExpression(expr.left, openName, readOther);
+  const right: FoldedExpr = foldExpression(expr.right, openName, readOther);
+  if (!left.dependent && !right.dependent) {
+    const measure: IModelMeasure = modelArithmetic(
+      { operator: expr.operator, left: { dimension: "l" }, right: { dimension: "r" } },
+      (q) => (q.dimension === "l" ? left.measure : right.measure),
+    );
+    return { kind: "const", measure, dependent: false, affine: true };
+  }
+  const affine: boolean =
+    expr.operator === "+" || expr.operator === "-"
+      ? left.affine && right.affine
+      : expr.operator === "*"
+        ? left.affine && right.affine && !(left.dependent && right.dependent)
+        : expr.operator === "/"
+          ? left.affine && !right.dependent
+          : false;
+  return { kind: "binary", operator: expr.operator, left, right, dependent: true, affine };
+}
+
+function evaluateFolded(node: FoldedExpr, openMeasure: IModelMeasure): IModelMeasure {
+  switch (node.kind) {
+    case "const":
+      return node.measure;
+    case "open":
+      return openMeasure;
+    case "unary": {
+      const inner: IModelMeasure = evaluateFolded(node.of, openMeasure);
+      return modelArithmetic(
+        { function: node.fn, of: { dimension: OPEN_TOKEN } },
+        () => inner,
+      );
+    }
+    case "binary": {
+      const left: IModelMeasure = evaluateFolded(node.left, openMeasure);
+      const right: IModelMeasure = evaluateFolded(node.right, openMeasure);
+      return modelArithmetic(
+        { operator: node.operator, left: { dimension: "l" }, right: { dimension: "r" } },
+        (q) => (q.dimension === "l" ? left : right),
+      );
+    }
   }
 }
 

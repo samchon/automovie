@@ -2,7 +2,6 @@ import { AutoMovieArchetypePlyoBox } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { shifted } from "../../../internal/statement/shifted";
-import { here } from "../../../internal/test/here";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { otherOf } from "../../../internal/whole-body/otherOf";
@@ -16,6 +15,7 @@ import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { legSeen } from "./legSeen";
 import { limbs } from "./limbs";
+import { partModel } from "./partModel";
 
 /**
  * Jumps off both feet: on the spot, to a mark, out of a deep dip, with and without the arms, onto
@@ -85,7 +85,7 @@ function boards(): IStagedCase {
   const flight: airWay.IFlight = { apex: box + 0.2, ahead: SPOT, up: box, on: (side) => shifted(surface, { x: limbs.stance(0.5 * outOf(side)) }) };
   return companyCase("aerial-land-on-box", {
     seconds: airWay.lasts(flight), persons: [{ id: "a", moves: true }],
-    things: () => [placeModel({ declaration: AutoMovieArchetypePlyoBox.create({ location: here(), id: "box", height: box, width: 0.7, depth: 0.55, mass: 19 }), at: { x: 0, y: 0, z: SPOT + 0.04 }, fixed: true })],
+    things: () => [placeModel({ declaration: partModel("box", AutoMovieArchetypePlyoBox.part({ height: box, width: 0.7, depth: 0.55, massKg: 19 })), at: { x: 0, y: 0, z: SPOT + 0.04 }, fixed: true })],
     does: () => [...airWay.goes(flight), ...SIDES.map((side) => seen.past(`${side}Sole`, surface, AXES.up, ["goes/land", "goes/stood"], { least: -0.01, most: 0.01 }))],
   });
 }

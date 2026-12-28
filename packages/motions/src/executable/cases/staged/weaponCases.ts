@@ -20,6 +20,7 @@ import { companyCase } from "./companyCase";
 import { goesAlong } from "./goesAlong";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
+import { partModel } from "./partModel";
 import { propAct } from "./propAct";
 import { standsUntil } from "./standsUntil";
 
@@ -109,7 +110,7 @@ function inRightHand(lasts: null) {
 }
 
 function sword(): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeSword.create({ location: here(), kind: "armingSword", id: "sword" }, 1));
+  return inHand.loose(partModel("sword", AutoMovieArchetypeSword.part({ kind: "armingSword" })));
 }
 
 /** The sword itself, whose origin lies in its guard and whose `+Y` runs along the blade. */

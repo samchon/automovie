@@ -9,11 +9,13 @@ import type {
   IAutoMovieCubicBezierCurve64,
   IAutoMovieCubicCriticalParameters,
   IAutoMoviePiecewisePlanarCurveSource,
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryCurveBundle,
   IAutoMovieRecoveryError,
   IAutoMovieRecoverySections,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { convertRecoveryCurve } from "../curve-conversion/convertRecoveryCurve";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";

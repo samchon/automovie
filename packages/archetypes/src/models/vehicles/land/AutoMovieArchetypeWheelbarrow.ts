@@ -1,4 +1,10 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
+} from "@automovie/interface";
+
+import { declareWheelbarrowPart } from "../../../internal/part-templates/land/declareWheelbarrowPart";
 
 import { createWheelbarrowArchetype } from "../../../internal/wheeled-carriages/createWheelbarrowArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
@@ -78,4 +84,16 @@ export namespace AutoMovieArchetypeWheelbarrow {
     handleSpacing: 0.59,
     gripDiameter: 0.038,
   } as const;
+
+  /** Parameters of a wheelbarrow's part: its colors, drawings and stated sizes. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>> {
+    readonly colors?: Readonly<Partial<Record<AutoMovieArchetypeCart.Colored, string>>>;
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /** Declare a wheelbarrow as a part with one front rolling wheel, two grips and a tray floor. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareWheelbarrowPart(params);
+  }
 }

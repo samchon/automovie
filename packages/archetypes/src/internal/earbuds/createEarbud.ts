@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEarbuds } from "../../models/props/instrument/AutoMovieArchetypeEarbuds";
+import { larger } from "../authored-measures/larger";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -83,7 +84,7 @@ export function createEarbud(
     // The stem ends inside the head, and the tip is seated on it.
     fits: [
       { parts: ["stem", "head"], depth: scaled(build.neck, head) },
-      { parts: ["head", "tip"], depth: scaled(Math.max(0, build.tip.depth - build.tip.seat), tip) },
+      { parts: ["head", "tip"], depth: larger(0, scaled(build.tip.depth - build.tip.seat, tip)) },
     ],
     connections: [
       {

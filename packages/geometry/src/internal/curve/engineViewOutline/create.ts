@@ -28,43 +28,43 @@ export function create(
   ends: Readonly<IAutoMovieViewOutline.IEnds> = {},
 ): IAutoMovieViewOutline.IResult {
   const warnings: IAutoMovieViewOutline.IError[] = [];
-  const knots: IAutoMovieViewPart.IKnot[] = outline.knots.map(
-    (k: IAutoMovieViewPart.IKnot): IAutoMovieViewPart.IKnot => ({
-      ...k,
-      ...(k.jet === undefined ? {} : { jet: { ...k.jet } }),
-    }),
-  );
-  const xs: number[] = [];
-  for (const knot of knots) xs.push(knot.station);
+  const count: number = outline.knots.length;
+  const knots: IAutoMovieViewPart.IKnot[] = new Array(count);
+  const xs: number[] = new Array<number>(count);
+  const ys: number[] = new Array<number>(count);
+  let maxAbsValue: number = 0;
+  let hasJet: boolean = false;
+  for (let i: number = 0; i < count; ++i) {
+    const k: IAutoMovieViewPart.IKnot = outline.knots[i]!;
+    const copied: IAutoMovieViewPart.IKnot =
+      k.jet === undefined ? { ...k } : { ...k, jet: { ...k.jet } };
+    knots[i] = copied;
+    xs[i] = copied.station;
+    ys[i] = copied.value;
+    const absVal: number = Math.abs(copied.value);
+    if (absVal > maxAbsValue) maxAbsValue = absVal;
+    if (copied.jet !== undefined) hasJet = true;
+  }
   const gap: number = AutoMovieGeometryLoftContract.splineGap(xs);
-  if (
-    knots.length < 2 ||
-    !knots.every(
-      (k: IAutoMovieViewPart.IKnot, i: number): boolean =>
-        i === 0 || (k.station > xs[i - 1]! && k.station - xs[i - 1]! >= gap),
-    )
-  )
+  let stationsValid: boolean = count >= 2;
+  for (let i: number = 1; stationsValid && i < count; ++i)
+    if (!(xs[i]! > xs[i - 1]! && xs[i]! - xs[i - 1]! >= gap))
+      stationsValid = false;
+  if (!stationsValid)
     return refuse("outline", "$input.knots", knots,
       `knots ${knots.map((k: IAutoMovieViewPart.IKnot): string => `${k.site}@${k.station}=${k.value}`).join(", ")} are not at least two values by strictly increasing station`,
     );
   const poleErrors: IAutoMovieViewOutline.IError[] = [];
+  const poleLimit: number =
+    AutoMovieGeometryConstructionRelativeTolerance * maxAbsValue;
   for (const end of ["bottom", "top"] as const) {
     const tip: number | undefined = ends[end];
     if (tip === undefined) continue;
     const knot: IAutoMovieViewPart.IKnot =
-      end === "bottom" ? knots[0]! : knots[knots.length - 1]!;
-    if (
-      knot.station !== tip ||
-      Math.abs(knot.value) >
-        AutoMovieGeometryConstructionRelativeTolerance *
-          Math.max(
-            ...knots.map((k: IAutoMovieViewPart.IKnot): number =>
-              Math.abs(k.value),
-            ),
-          )
-    )
+      end === "bottom" ? knots[0]! : knots[count - 1]!;
+    if (knot.station !== tip || Math.abs(knot.value) > poleLimit)
       poleErrors.push(readViewOutlineError(
-        "pole knot", `$input.knots[${end === "bottom" ? 0 : knots.length - 1}]`, knot,
+        "pole knot", `$input.knots[${end === "bottom" ? 0 : count - 1}]`, knot,
         `its ${end} knot ${knot.site}@${knot.station}=${knot.value} is not 0 at the pole station ${tip}`,
       ));
   }
@@ -107,26 +107,21 @@ export function create(
         "the explicit source parameter does not match the closing part's pole parameter",
       );
   }
-  // A knot outside the parameter's domain has no source parameter.
-  if (
-    !xs.every((s: number): boolean =>
-      containsViewParameter(chosen, s),
-    )
-  )
-    return refuse("outline", "$input.knots", knots, "source parameters do not increase through the source knots");
-  const parameters: number[] = xs.map((s: number): number =>
-    atViewParameter(chosen, s),
-  );
-  if (
-    !parameters.every(
-      (s: number, i: number): boolean => i === 0 || s > parameters[i - 1]!,
-    )
-  )
-    return refuse("outline", "$input.knots", knots, "source parameters do not increase through the source knots");
+  const parameters: number[] = new Array<number>(count);
+  for (let i: number = 0; i < count; ++i) {
+    const s: number = xs[i]!;
+    // A knot outside the parameter's domain has no source parameter.
+    if (!containsViewParameter(chosen, s))
+      return refuse("outline", "$input.knots", knots, "source parameters do not increase through the source knots");
+    const param: number = atViewParameter(chosen, s);
+    if (i > 0 && !(param > parameters[i - 1]!))
+      return refuse("outline", "$input.knots", knots, "source parameters do not increase through the source knots");
+    parameters[i] = param;
+  }
   // The slope of each interval is the operation that can overflow binary64.
-  for (let i: number = 0; i + 1 < parameters.length; i++) {
+  for (let i: number = 0; i + 1 < count; i++) {
     const h: number = parameters[i + 1]! - parameters[i]!;
-    const rise: number = knots[i + 1]!.value - knots[i]!.value;
+    const rise: number = ys[i + 1]! - ys[i]!;
     if (
       AutoMovieGeometryMath.overflowsBinary64(h) ||
       AutoMovieGeometryMath.overflowsBinary64(rise) ||
@@ -137,17 +132,12 @@ export function create(
       );
   }
   const spline: IAutoMovieNaturalCubicSpline =
-    AutoMovieGeometryNaturalSpline.create(
-      parameters,
-      knots.map((k: IAutoMovieViewPart.IKnot): number => k.value),
-    );
+    AutoMovieGeometryNaturalSpline.create(parameters, ys);
 
   // Detects overflow of this code's own spline solve, not an invalid input.
   if (spline.curvatures.some(AutoMovieGeometryMath.overflowsBinary64))
     return refuse("outline", "$input.knots", knots, "source has unrepresentable natural cubic coefficients");
-  const requested: boolean =
-    outline.range !== undefined ||
-    knots.some((k: IAutoMovieViewPart.IKnot): boolean => k.jet !== undefined);
+  const requested: boolean = outline.range !== undefined || hasJet;
   const hermite: IAutoMovieResult<IAutoMovieViewHermite.ICurve, IAutoMovieGeometryError, null> | undefined =
     requested ? createViewHermite(spline, knots, outline.range) : undefined;
   // An outline without declared jets or range has no Hermite curve to refuse.
@@ -158,7 +148,7 @@ export function create(
     ...(warnings.length === 0 ? {} : { warnings }),
     value: {
       knots,
-      domain: [xs[0]!, xs[xs.length - 1]!],
+      domain: [xs[0]!, xs[count - 1]!],
       ends: { ...ends },
       parameter: chosen,
       spline,

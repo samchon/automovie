@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -10,6 +11,7 @@ import { LACE_UP_SHOE_COLORS } from "../../../internal/wearable-geometry/LACE_UP
 import { LACE_UP_SHOE_REFERENCE } from "../../../internal/wearable-geometry/LACE_UP_SHOE_REFERENCE";
 import { LACE_UP_SHOE_UNITS } from "../../../internal/wearable-geometry/LACE_UP_SHOE_UNITS";
 import { createLaceUpShoeArchetype } from "../../../internal/wearable-geometry/createLaceUpShoeArchetype";
+import { declareLaceUpShoePart } from "../../../internal/wearable-geometry/declareLaceUpShoePart";
 import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A shoe with open eyelets for a separately authored lace. */
@@ -173,5 +175,22 @@ export namespace AutoMovieArchetypeLaceUpShoe {
      * @minimum 1
      */
     readonly rows?: number;
+  }
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What a lace-up shoe is made of as a part. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+    readonly toeBend?: number;
+    readonly rows?: number;
+    readonly kg?: number;
+  }
+
+  /** Declare a lace-up shoe standing on its sole with `toes` hinge and eyelet sites. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareLaceUpShoePart(params, REFERENCE);
   }
 }

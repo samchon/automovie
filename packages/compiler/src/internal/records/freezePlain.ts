@@ -4,7 +4,9 @@
  *
  * @param into `pure` takes every object or array whose entire subtree contains no
  *   `Map`, `ArrayBuffer`, or `ArrayBufferView`, so callers can return it directly without
- *   cloning. `spine` takes the others, which lead to something mutable.
+ *   cloning. `spine` takes the others, which lead to something mutable. `seen` tells of each object
+ *   that an earlier call went through whether it is immutable, and is filled further. A caller that
+ *   hands it in for a value around an earlier one has only the rest walked.
  * @returns Whether the whole value is immutable now.
  */
 export function freezePlain(
@@ -12,14 +14,12 @@ export function freezePlain(
   into: {
     readonly pure?: Set<object>;
     readonly spine?: Set<object>;
-    /** Frozen numeric lists whose complete contents were just compared. */
-    readonly immutable?: ReadonlySet<object> | undefined;
+    readonly seen?: Map<object, boolean>;
   } = {},
 ): boolean {
-  const seen: Map<object, boolean> = new Map();
+  const seen: Map<object, boolean> = into.seen ?? new Map();
   function walk(item: unknown): boolean {
     if (item === null || typeof item !== "object") return true;
-    if (into.immutable?.has(item)) return true;
     if (item instanceof ArrayBuffer || ArrayBuffer.isView(item)) return false;
     const cached: boolean | undefined = seen.get(item);
     if (cached !== undefined) return cached;

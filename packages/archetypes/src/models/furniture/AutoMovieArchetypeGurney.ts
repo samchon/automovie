@@ -3,6 +3,8 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { BED_BANDS } from "../../internal/bed-geometry/BED_BANDS";
@@ -11,6 +13,7 @@ import { BED_COLORS } from "../../internal/bed-geometry/BED_COLORS";
 import { BED_UNITS } from "../../internal/bed-geometry/BED_UNITS";
 import type { IBedInputs } from "../../internal/bed-geometry/IBedInputs";
 import { createGurneyArchetype } from "../../internal/bed-geometry/createGurneyArchetype";
+import { declareGurneyPart } from "../../internal/part-templates/furniture/declareGurneyPart";
 
 /** Constructs a stretcher that rolls and lifts, with long-edge seat frames. */
 export namespace AutoMovieArchetypeGurney {
@@ -129,4 +132,28 @@ export namespace AutoMovieArchetypeGurney {
 
   /** Reference empty mass in kilograms. */
   export const REFERENCE = { mass: 100 } as const;
+
+  /** What a stretcher part is made to: any size over the middle of its band in {@link BANDS}. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<Dimension, "mass">, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** Mass of the empty stretcher with its mattress, kilograms. */
+    readonly mass?: number;
+
+    /** What differs from {@link BUILD}. */
+    readonly build?: Readonly<Partial<Omit<IBuild, "mattressDensity">>>;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a stretcher as a part whose controls, ports and sites carry the names of
+   * {@link Affordance}, beside the channels `brake`, `leftRailRelease` and `rightRailRelease`.
+   * Its `base` port is on the floor under its middle.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareGurneyPart(params);
+  }
 }

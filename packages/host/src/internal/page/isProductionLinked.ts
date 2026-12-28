@@ -1,10 +1,14 @@
+import type { IProductionPackage } from "../production/imports/IProductionPackage";
 import { isLinkedPackage } from "../production/imports/isLinkedPackage";
-import { listProductionPackages } from "../production/imports/listProductionPackages";
 
 /**
  * Whether a page of the production loads any package from a linked source
  * folder. One is enough: Vite would serve that package file by file.
+ *
+ * @param packages What the production has installed.
  */
-export function isProductionLinked(root: string): boolean {
-  return listProductionPackages(root).some(isLinkedPackage);
+export function isProductionLinked(
+  packages: readonly IProductionPackage[],
+): boolean {
+  return packages.some(isLinkedPackage);
 }

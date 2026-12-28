@@ -3,8 +3,11 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 /** A second with the value that was read there. */
 type Reading = readonly [second: number, value: number];
 
-/** Greatest time between both sides, `2^-30` seconds. No force moves anything by a visible way in it. */
-const WIDTH: number = 1 / 1_073_741_824;
+/**
+ * Default time resolution (`2^-20` s ≈ 0.95 microseconds) when no caller time tolerance is passed.
+ * Even at 100 m/s, displacement over `2^-20` s is `< 0.1 mm` (10x below a 1 mm tolerance).
+ */
+const DEFAULT_WIDTH: number = 1 / 1_048_576;
 
 /**
  * Find where a value changes between above 0 and not above it.
@@ -15,15 +18,19 @@ const WIDTH: number = 1 / 1_073_741_824;
  *
  * @param from A reading on one side.
  * @param to A later one on the other side.
+ * @param width Allowed time bracket in seconds (defaults to {@link DEFAULT_WIDTH}).
  * @returns The last second that was read on the first side and the first one that was read on the other.
  */
 export function findCrossing(
   value: (second: number) => number,
   from: Reading,
   to: Reading,
+  width: number = DEFAULT_WIDTH,
 ): readonly [before: number, after: number] {
   let [before]: Reading = from;
   let [after]: Reading = to;
+  const limit: number = width > 0 ? width : DEFAULT_WIDTH;
+  if (after - before <= limit) return [before, after];
   const above: boolean = to[1] > 0;
   const read = (second: number): number => {
     const found: number = second === from[0]
@@ -40,10 +47,10 @@ export function findCrossing(
     read,
     from[0],
     to[0],
-    WIDTH,
+    limit,
     SECANTS,
   );
-  while (after - before > WIDTH) {
+  for (let round: number = 0; round < MAX_BISECTIONS && after - before > limit; ++round) {
     const middle: number = (before + after) / 2;
     if (middle <= before || middle >= after) break;
     read(middle);
@@ -51,8 +58,8 @@ export function findCrossing(
   return [before, after];
 }
 
-/**
- * Secants after which the rest is halved. They close in faster than halves beside a zero that is passed at
- * a slope, and a jump gives them nothing to go by. Halving a second takes 30 readings to the width.
- */
-const SECANTS: number = 32;
+/** Secants before bounded bisection fallback on discontinuous jumps. */
+const SECANTS: number = 24;
+
+/** Maximum fallback bisection rounds so discontinuous brackets always terminate. */
+const MAX_BISECTIONS: number = 32;

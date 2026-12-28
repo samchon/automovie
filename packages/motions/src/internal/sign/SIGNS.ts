@@ -108,9 +108,14 @@ function joined(
   return {
     lead: { fingers },
     other: { fingers, at },
-    meets: [{ end: "leadPalm", on: "otherPalm", hold: FLAT }],
+    meets: palmed(),
     bends,
   };
+}
+
+/** The leading palm lies flat on the other one, or slides along it by lengths of the arm. */
+function palmed(up?: number): ISign.IPose["meets"] & object {
+  return [{ end: "leadPalm", on: "otherPalm", ...(up === undefined ? {} : { up }), hold: FLAT }];
 }
 
 /** A site of the hand rests at a place of the body, or goes to another one and back. */
@@ -430,23 +435,14 @@ const WATCHED: ISign.IPlace = {
   palm: { x: 0, y: -1, z: 0.25 },
 };
 
-/** One palm slides along the other one. */
-function rubbedPalms(up: number): ISign.IPose {
-  return {
-    lead: { fingers: FINGERS.flat },
-    other: {
-      fingers: FINGERS.flat,
-      at: {
-        out: 0.01,
-        up: 0,
-        ahead: 0.38,
-        fingers: { x: -0.25, y: 0.5, z: 1 },
-        palm: INWARD,
-      },
-    },
-    meets: [{ end: "leadPalm", on: "otherPalm", up, hold: FLAT }],
-  };
-}
+/** The palm on which the other one is rubbed. */
+const RUBBED: ISign.IPlace = {
+  out: 0.01,
+  up: 0,
+  ahead: 0.38,
+  fingers: { x: -0.25, y: 0.5, z: 1 },
+  palm: INWARD,
+};
 const LEANS = { bends: { "head.abduction": -6 } } as const;
 const NODS = { bends: { "head.flexion": 6 }, face: FACES.smile } as const;
 
@@ -652,7 +648,7 @@ export const SIGNS = {
   joinPalmsAtBrow: { near: joined(FINGERS.flat, { ...UPRIGHT, from: "head", out: 0, up: 0.09, ahead: 0.29 }, { "spine.flexion": 20, "head.flexion": 20 }), times: { arrives: 0.6, lasts: 1.4 } },
   pray: { near: joined(FINGERS.clasped, { ...UPRIGHT, out: 0, up: 0.09, ahead: 0.43 }, { "head.flexion": 18 }), times: { arrives: 0.6, lasts: 1.4 }, face: FACES.serene },
   plead: {
-    near: joined(FINGERS.clasped, { ...UPRIGHT, out: 0, up: 0.26, ahead: 0.57 }, PLEADING), far: joined(FINGERS.clasped, { ...UPRIGHT, out: 0, up: 0.16, ahead: 0.59 }, { ...PLEADING, "chest.flexion": 3 }),
+    near: joined(FINGERS.clasped, { ...UPRIGHT, out: 0, up: 0.26, ahead: 0.57 }, PLEADING), far: { other: { at: { ...UPRIGHT, out: 0, up: 0.16, ahead: 0.59 } }, meets: palmed(), bends: { "chest.flexion": 3 } },
     times: { arrives: 0.4, passes: 3, cycle: 0.45, lasts: 0.4 }, face: FACES.imploring,
   },
 
@@ -715,7 +711,7 @@ export const SIGNS = {
   },
   rubNeck: rubbed("leadPalm", FINGERS.eased, { on: "nape" }, { on: "leadNeck" }, { arrives: 0.6, passes: 2, cycle: 0.7, lasts: 0 }, { bends: { "head.flexion": 8, "head.abduction": -6, ...shoulders({ up: 8 }) }, face: FACES.sheepish }),
   rubHands: {
-    near: rubbedPalms(0.06), far: rubbedPalms(-0.06), times: { arrives: 0.4, passes: 4, cycle: 0.45, lasts: 0 }, face: FACES.grin,
+    near: { lead: { fingers: FINGERS.flat }, other: { fingers: FINGERS.flat, at: RUBBED }, meets: palmed(0.06) }, far: { other: { at: RUBBED }, meets: palmed(-0.06) }, times: { arrives: 0.4, passes: 4, cycle: 0.45, lasts: 0 }, face: FACES.grin,
   },
   scratchHead: rubbed("leadIndexTip", FINGERS.one, { on: "leadTemple" }, { on: "leadTemple", up: -0.05 }, { arrives: 0.35, passes: 2, cycle: 0.45, lasts: 0.35, back: 0.35 }),
   pushGlasses: rubbed("leadIndexTip", FINGERS.one, { on: "noseBridge", up: -0.02 }, { on: "noseBridge" }, { arrives: 0.35, ends: "far", cycle: 0.45, lasts: 0.35, back: 0.35 }),

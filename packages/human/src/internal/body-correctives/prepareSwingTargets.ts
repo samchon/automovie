@@ -2,6 +2,7 @@ import {
   AutoMovieGeometryMath,
   AutoMovieGeometrySkinning,
   AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigPoseOperations as RigPose,
   AutoMovieGeometryUnitStepOperations as U,
 } from "@automovie/geometry";
 import type {
@@ -19,10 +20,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanSkinPoser } from "../skin-rig/IHumanSkinPoser";
 import { leastHumanShift } from "../skin-rig/leastHumanShift";
 import { prepareHumanTargetShape } from "../skin-rig/prepareHumanTargetShape";
+import { reflectHumanShape } from "../skin-rig/reflectHumanShape";
 import { listSwingVertices } from "./listSwingVertices";
+import {
+  hasMirroredCouplings,
+  isFullMirror,
+  isMirroredSkinWeights,
+  isSagittalMirrorQuat,
+  isSagittalMirrorVec,
+  mirrorBoneName,
+} from "./mirrorBodyTarget";
 import { prepareBodyTargetPoser } from "./prepareBodyTargetPoser";
 import { rampSkinSamples } from "./rampSkinSamples";
 import { restoreSkinShift } from "./restoreSkinShift";
@@ -57,6 +66,7 @@ export function prepareSwingTargets(
   accuracy: number,
   reader?: ReturnType<typeof prepareHumanTargetShape>,
   prepared?: ReturnType<typeof prepareBodyTargetPoser>,
+  partners?: Int32Array,
 ): IAutoMovieMeshMorphTarget[] {
   const { skin, positions, normals, indices } = mesh;
   const balls: readonly (IAutoMovieRigJoint & { readonly motion: IAutoMovieRigJointBall })[] =
@@ -72,6 +82,7 @@ export function prepareSwingTargets(
   const meshIndices: ArrayLike<number> = indices;
   const { poser, rest, place, blend } = prepared ??
     prepareBodyTargetPoser(mesh, rig);
+  const numberOf = RigPose.prepareRigNumbers(poser.rig.coordinates);
   const hold: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinHold> =
     AutoMovieGeometrySkinning.prepareSkinHold(mesh, lines, rest);
   const folds: readonly IAutoMovieMeshSkinCorrectives.IFold[] = skin.correctives.folds;
@@ -114,9 +125,63 @@ export function prepareSwingTargets(
   const wideScratch: Float64Array = hasFolds
     ? new Float64Array(positions.length)
     : new Float64Array(0);
+  // Reuse one shift buffer per sample step across every ball, axis and direction.
+  const shiftBuffers: readonly Float64Array[] = Array.from(
+    { length: STEPS },
+    () => new Float64Array(positions.length),
+  );
 
-  return balls.flatMap(({ id: of, motion }) =>
-    (["x", "y"] as const).flatMap((axis) => {
+  // Check once whether the entire mesh, skin weights, bone lines and fold topology are
+  // exact sagittal mirrors so right-side ball swings can reflect solved left-side targets.
+  const fullPartners: Int32Array | undefined = isFullMirror(partners) ? partners : undefined;
+  const restByBone: ReadonlyMap<string, IAutoMovieResolvedBone> = new Map(
+    rest.map((one): [string, IAutoMovieResolvedBone] => [one.bone, one]),
+  );
+  const canMirrorMesh: boolean = fullPartners !== undefined &&
+    mirroredLines(lines) &&
+    mirroredFolds(folds, restByBone) &&
+    isMirroredSkinWeights(meshSkin, fullPartners, support);
+  const ballById: ReadonlyMap<string, IAutoMovieRigJoint & { readonly motion: IAutoMovieRigJointBall }> =
+    new Map(balls.map((ball) => [ball.id, ball]));
+  const solved: Map<string, {
+    readonly start: number;
+    readonly end: number;
+    readonly targets: readonly IAutoMovieMeshMorphTarget[];
+  }> = new Map();
+  const dirKey = (of: string, axis: "x" | "y", sign: -1 | 1): string =>
+    `${of}:${axis}:${sign}`;
+
+  return balls.flatMap(({ id: of, child, parent, motion }) => {
+    const mirrorId: string | undefined = canMirrorMesh ? mirrorBoneName(of) : undefined;
+    const mirrorBall = mirrorId === undefined ? undefined : ballById.get(mirrorId);
+    const ballMirrorFlips: { readonly x: -1 | 1; readonly y: -1 | 1 } | null = (() => {
+      if (mirrorBall === undefined) return null;
+      const bA = restByBone.get(mirrorBall.child);
+      const bB = restByBone.get(child);
+      const pA = restByBone.get(mirrorBall.parent);
+      const pB = restByBone.get(parent);
+      if (!bA || !bB || !pA || !pB) return null;
+      if (
+        !isSagittalMirrorVec(bA.worldPosition, bB.worldPosition) ||
+        !isSagittalMirrorQuat(bA.worldRotation, bB.worldRotation) ||
+        !isSagittalMirrorVec(pA.worldPosition, pB.worldPosition) ||
+        !isSagittalMirrorQuat(pA.worldRotation, pB.worldRotation) ||
+        !hasMirroredCouplings(rig, mirrorId!, of)
+      )
+        return null;
+      // Compare the world-space ball axis and side under sagittal reflection to derive exact sign flips.
+      const axisA: IAutoMovieVector3 = Q.rotateVector(bA.worldRotation, mirrorBall.motion.axis);
+      const axisB: IAutoMovieVector3 = Q.rotateVector(bB.worldRotation, motion.axis);
+      if (!isSagittalMirrorVec(axisA, axisB)) return null;
+      const sideA: IAutoMovieVector3 = Q.rotateVector(bA.worldRotation, mirrorBall.motion.side);
+      const sideB: IAutoMovieVector3 = Q.rotateVector(bB.worldRotation, motion.side);
+      const negSideB: IAutoMovieVector3 = { x: -sideB.x, y: -sideB.y, z: -sideB.z };
+      if (isSagittalMirrorVec(sideA, negSideB)) return { x: 1, y: -1 };
+      if (isSagittalMirrorVec(sideA, sideB)) return { x: -1, y: 1 };
+      return null;
+    })();
+
+    return (["x", "y"] as const).flatMap((axis) => {
       const coordinate: IAutoMovieRigCoordinate = { of, axis };
       const freedom: IAutoMovieRigFreedom = motion[axis];
       const valueOf = poser.valueOf(coordinate)!;
@@ -125,26 +190,63 @@ export function prepareSwingTargets(
         const end: number = resolveEnd(
           coordinate,
           freedom,
-          valueOf,
           start,
           sign,
         );
-        if (Math.abs(end - start) <= 1e-9) return [];
+        if (Math.abs(end - start) <= NEAR) {
+          if (canMirrorMesh) solved.set(dirKey(of, axis, sign), { start, end, targets: [] });
+          return [];
+        }
+        if (ballMirrorFlips !== null && fullPartners !== undefined) {
+          const flip: -1 | 1 = ballMirrorFlips[axis];
+          const prior = solved.get(dirKey(mirrorId!, axis, (sign * flip) as -1 | 1));
+          if (
+            prior !== undefined &&
+            Math.abs(start - flip * prior.start) <= 1e-6 &&
+            Math.abs((end - start) - flip * (prior.end - prior.start)) <= 1e-5
+          ) {
+            if (prior.targets.length === 0) return [];
+            const reflected: (IAutoMovieMeshMorphTarget | undefined)[] = prior.targets.map(
+              (target, i): IAutoMovieMeshMorphTarget | undefined => {
+                const shapeMirrored = reflectHumanShape(target, fullPartners);
+                if (shapeMirrored === undefined) return undefined;
+                const priorPoints = target.weight!.factors[0]!.curve.points;
+                const points = flip < 0
+                  ? priorPoints
+                      .map(({ source, output }) => ({ source: source === 0 ? 0 : -source, output }))
+                      .reverse()
+                  : priorPoints;
+                return {
+                  name: `${of}_swing_${axis}${sign < 0 ? "Low" : "High"}${i + 1}`,
+                  ...shapeMirrored,
+                  weight: {
+                    factors: [{ coordinate, curve: { points } }],
+                  },
+                };
+              },
+            );
+            if (reflected.every((t): t is IAutoMovieMeshMorphTarget => t !== undefined))
+              return reflected;
+          }
+        }
         const samples: readonly ISample[] = Array.from(
           { length: STEPS },
           (_, i): ISample => {
             const { posed, bones } = place([
               { coordinate, value: start + ((end - start) * (i + 1)) / STEPS },
             ]);
-            return { value: valueOf(posed), ...bend(bones) };
+            return { value: valueOf(posed), ...bend(bones, shiftBuffers[i]!) };
           },
         );
-        if (samples.every(({ seen }) => !seen)) return [];
+        if (samples.every(({ seen }) => !seen)) {
+          if (canMirrorMesh) solved.set(dirKey(of, axis, sign), { start, end, targets: [] });
+          return [];
+        }
         const curves: ReturnType<typeof rampSkinSamples> = rampSkinSamples(
           start,
           samples.map(({ value }) => value),
         );
-        return samples.map(({ shift }, i): IAutoMovieMeshMorphTarget => {
+        const targets: IAutoMovieMeshMorphTarget[] = samples.map(({ shift }, i): IAutoMovieMeshMorphTarget => {
           const moved: number[] = [];
           for (let k: number = 0; k < support.length; ++k) {
             const v: number = support[k]!;
@@ -158,19 +260,19 @@ export function prepareSwingTargets(
             },
           };
         });
+        if (canMirrorMesh) solved.set(dirKey(of, axis, sign), { start, end, targets });
+        return targets;
       });
-    }),
-  );
+    });
+  });
 
   /**
-   * Read the farthest angle admitted along one side of a ball axis directly from
-   * `freedom.range`, verifying once against `poser.pose` in case a ball cone or
-   * coupled sum narrows the box.
+   * Read the farthest angle admitted along one side of a ball axis from the
+   * rig's own coordinate-settling law without posing the skeleton.
    */
   function resolveEnd(
     coordinate: IAutoMovieRigCoordinate,
     freedom: IAutoMovieRigFreedom,
-    valueOf: (posed: ReturnType<IHumanSkinPoser["poser"]["pose"]>) => number,
     start: number,
     sign: -1 | 1,
   ): number {
@@ -179,18 +281,24 @@ export function prepareSwingTargets(
       : sign < 0
         ? Math.max(start - 180, freedom.range.least)
         : Math.min(start + 180, freedom.range.most);
-    if ((bound - start) * sign <= 1e-9) return start;
+    if ((bound - start) * sign <= NEAR) return start;
+    const index: number = numberOf(coordinate);
+    if (index < 0) return start;
     const admit = (value: number): number =>
-      valueOf(poser.pose({ root: null, values: [{ coordinate, value }] }));
+      RigPose.settleRigValues(
+        poser.rig,
+        { values: [{ coordinate, value }] },
+        numberOf,
+      )[index]!;
     const taken: number = admit(bound);
-    if (Math.abs(taken - bound) <= 1e-9) return bound;
-    if ((taken - start) * sign > 1e-9 && Math.abs(admit(taken) - taken) <= 1e-9)
+    if (Math.abs(taken - bound) <= NEAR) return bound;
+    if ((taken - start) * sign > NEAR && Math.abs(admit(taken) - taken) <= NEAR)
       return taken;
     let lo: number = start;
     let hi: number = bound;
     while (Math.abs(hi - lo) > NEAR) {
       const mid: number = (lo + hi) / 2;
-      if (Math.abs(admit(mid) - mid) <= 1e-9) lo = mid;
+      if (Math.abs(admit(mid) - mid) <= NEAR) lo = mid;
       else hi = mid;
     }
     return lo;
@@ -199,8 +307,9 @@ export function prepareSwingTargets(
   /** What one pose needs beside the blend and the folds that every pose has. */
   function bend(
     bones: readonly IAutoMovieResolvedBone[],
+    shift: Float64Array,
   ): Omit<ISample, "value"> {
-    const shift: Float64Array = new Float64Array(positions.length);
+    shift.fill(0);
     hold(bones, shift);
     const seen: boolean = support.some((v: number): boolean =>
       reaches(shift, v, SEEN),
@@ -222,6 +331,78 @@ export function prepareSwingTargets(
     }
     return { seen, shift };
   }
+}
+
+/** Whether every bone line has an exact sagittal mirror on its opposite side. */
+function mirroredLines(
+  lines: readonly AutoMovieGeometrySkinning.ISkinBone[],
+): boolean {
+  const byJoint: ReadonlyMap<string, AutoMovieGeometrySkinning.ISkinBone> = new Map(
+    lines.map((line) => [line.joint, line]),
+  );
+  for (const { joint, pieces } of lines) {
+    const mirror: string | undefined = mirrorBoneName(joint);
+    if (mirror === undefined) continue;
+    const other = byJoint.get(mirror);
+    if (other === undefined || other.pieces.length !== pieces.length)
+      return false;
+    for (let i: number = 0; i < pieces.length; ++i)
+      if (
+        !isSagittalMirrorVec(pieces[i]!.from, other.pieces[i]!.from) ||
+        !isSagittalMirrorVec(pieces[i]!.to, other.pieces[i]!.to)
+      )
+        return false;
+  }
+  return true;
+}
+
+/** Whether the skin fold patches and their driving swings are exact sagittal mirrors. */
+function mirroredFolds(
+  folds: readonly IAutoMovieMeshSkinCorrectives.IFold[],
+  restByBone: ReadonlyMap<string, IAutoMovieResolvedBone>,
+): boolean {
+  if (folds.length === 0) return true;
+  const swap = (name: string): string => mirrorBoneName(name) ?? name;
+  const tol: number = 1e-5;
+  const matchSwing = (
+    a: IAutoMovieMeshSkinCorrectives.ISwing,
+    b: IAutoMovieMeshSkinCorrectives.ISwing,
+  ): boolean => {
+    if (swap(a.bone) !== b.bone || swap(a.parent) !== b.parent) return false;
+    const boneA = restByBone.get(a.bone);
+    const boneB = restByBone.get(b.bone);
+    const parentA = restByBone.get(a.parent);
+    const parentB = restByBone.get(b.parent);
+    if (!boneA || !boneB || !parentA || !parentB) return false;
+    return (
+      isSagittalMirrorVec(
+        Q.rotateVector(boneA.worldRotation, a.axis),
+        Q.rotateVector(boneB.worldRotation, b.axis),
+        tol,
+      ) &&
+      isSagittalMirrorVec(
+        Q.rotateVector(parentA.worldRotation, a.toward),
+        Q.rotateVector(parentB.worldRotation, b.toward),
+        tol,
+      )
+    );
+  };
+  const matchFold = (
+    a: IAutoMovieMeshSkinCorrectives.IFold,
+    b: IAutoMovieMeshSkinCorrectives.IFold,
+  ): boolean =>
+    a.passes === b.passes &&
+    Math.abs(a.plateau - b.plateau) <= tol &&
+    Math.abs(a.share - b.share) <= tol &&
+    Math.abs(a.from - b.from) <= tol &&
+    Math.abs(a.to - b.to) <= tol &&
+    Math.abs(a.radius.x - b.radius.x) <= tol &&
+    Math.abs(a.radius.y - b.radius.y) <= tol &&
+    Math.abs(a.radius.z - b.radius.z) <= tol &&
+    isSagittalMirrorVec(a.center, b.center, tol) &&
+    a.swings.length === b.swings.length &&
+    a.swings.every((sa) => b.swings.some((sb) => matchSwing(sa, sb)));
+  return folds.every((fold) => folds.some((other) => matchFold(fold, other)));
 }
 
 function reaches(shift: Float64Array, v: number, threshold: number): boolean {

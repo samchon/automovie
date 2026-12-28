@@ -20,6 +20,7 @@ import { placeFrame } from "../frame-reading/placeFrame";
 import type { IMeasuringScene } from "../statement-measuring/IMeasuringScene";
 import { sweepScene } from "../statement-measuring/sweepScene";
 import type { IPoseProblem } from "./IPoseProblem";
+import { SMALL } from "./SMALL";
 import { hingeTurn } from "./hingeTurn";
 import { holdTarget } from "./holdTarget";
 import { movePose } from "./movePose";
@@ -203,8 +204,7 @@ export function warmPose(
     const shift = rootShifts.get(index);
     if (hands.size < 2 || !shift || added.has(index) ||
         problem.speeds.length > 0 || problem.masses.length > 0) continue;
-    const distance = V.length(shift);
-    if (!Number.isFinite(distance) || distance === 0) continue;
+    if (V.length(shift) === 0) continue;
     const { first } = bodies[index]!;
     if (freedoms[first]!.habit && freedoms[first + 1]!.habit && freedoms[first + 2]!.habit)
       targetsByBody.set(index, []);
@@ -459,34 +459,39 @@ function solveTwoLinkChain(
   if (!declared && !stretched && !isBent) return false;
 
   // A joint can have several intrinsic axes. Each earlier turn carries the next axis.
-  const turnOf = (link: number, parallel: Vector | null): ITurn | null => {
+  const turnsOf = (link: number): readonly ITurn[] => {
     const info = rig.links[link]!;
-    if (info.joint < 0) return null;
+    if (info.joint < 0) return [];
     const joint: IAutoMovieRigJoint = rig.rig.joints![info.joint]!;
-    if (joint.motion.type !== "axes") return null;
+    if (joint.motion.type !== "axes") return [];
     let rotation: IAutoMovieQuaternion = Q.multiply(
       frameOfLink(frames, info.parent).rotation,
       joint.frame.rotation,
     );
-    let best: ITurn | null = null;
-    let leverage: number = 0;
+    const turns: ITurn[] = [];
     for (const [index, axis] of joint.motion.axes.entries()) {
       if (axis.motion !== "turn") continue;
       const coord: number = info.first + index;
       const unknown: number = columns[coord]!;
-      if (unknown >= 0 && (stretched || isBent || freedoms[unknown]!.habit)) {
-        const direction: Vector = Q.rotateVector(rotation, axis.direction);
-        const arm: number = parallel === null
-          ? V.length(V.cross(direction, lowerVec))
-          : Math.abs(V.dot(direction, parallel));
-        if (arm > leverage && (parallel === null || arm >= PARALLEL_DOT)) {
-          best = { coord, unknown, direction };
-          leverage = arm;
-        }
-      }
+      if (unknown >= 0 && (stretched || isBent || freedoms[unknown]!.habit))
+        turns.push({ coord, unknown, direction: Q.rotateVector(rotation, axis.direction) });
       rotation = Q.multiply(rotation, Q.fromAxisAngleVector(
         V.scale(axis.direction, values[coord]! * RAD_PER_DEG),
       ));
+    }
+    return turns;
+  };
+  const turnOf = (link: number, parallel: Vector | null): ITurn | null => {
+    let best: ITurn | null = null;
+    let leverage: number = 0;
+    for (const one of turnsOf(link)) {
+      const arm: number = parallel === null
+        ? V.length(V.cross(one.direction, lowerVec))
+        : Math.abs(V.dot(one.direction, parallel));
+      if (arm > leverage && (parallel === null || arm >= PARALLEL_DOT)) {
+        best = one;
+        leverage = arm;
+      }
     }
     return best;
   };
@@ -506,7 +511,14 @@ function solveTwoLinkChain(
       V.subtract(wanted, sitePos),
       upper.direction,
     );
-    if (Math.abs(outOfPlane) > tolerance) return false;
+    // A swing out of the plane changes no length. So a stretched chain folds as well where another turn of its
+    // first joint takes the end there within a radian, and that turn is left to the search.
+    if (
+      Math.abs(outOfPlane) > tolerance &&
+      !(stretched && turnsOf(upperLink).some(({ direction }) =>
+        Math.abs(V.dot(V.cross(direction, V.subtract(sitePos, upperWorld.position)), upper.direction)) >= Math.abs(outOfPlane)))
+    )
+      return false;
     // Away from extension the bend already has leverage. Let the ranked solve
     // choose the distal attitude instead of imposing a translation on the chain.
     if (counter !== null && !stretched && !isBent) return false;
@@ -550,22 +562,26 @@ function solveTwoLinkChain(
     appliedHingeRad =
       hingeTurn(upperVec, lowerVec, hingeAxisWorld, l1, l2, targetDist, least, most, tolerance, isBent);
     // A chain that begins at a stated posture is folded only where its range or its own bend leaves it one side.
-    const straight: number = posed && !isBent
-      ? hingeTurn(
-          upperVec,
-          lowerVec,
-          hingeAxisWorld,
-          l1,
-          l2,
-          maxReach,
-          -Math.PI,
-          Math.PI,
-          0,
-        )
-      : 0;
-    const other: number = 2 * straight - appliedHingeRad;
-    if (posed && !isBent && other >= least && other <= most)
-      return false;
+    if (posed && !isBent) {
+      const straight: number = hingeTurn(
+        upperVec,
+        lowerVec,
+        hingeAxisWorld,
+        l1,
+        l2,
+        maxReach,
+        -Math.PI,
+        Math.PI,
+        0,
+      );
+      // Within the tolerance of its full length a chain can be bent by several degrees, and that tells its side too.
+      const kept: number = Math.abs(straight) > SMALL
+        ? hingeTurn(upperVec, lowerVec, hingeAxisWorld, l1, l2, targetDist, least, most, tolerance, true)
+        : 0;
+      const other: number = 2 * straight - appliedHingeRad;
+      if (kept !== 0) appliedHingeRad = kept;
+      else if (other >= least && other <= most) return false;
+    }
   } else {
     // Start a compound chain with its local change in interior angle. A turn
     // about a nearly axial joint can sweep a full circle for negligible gain.

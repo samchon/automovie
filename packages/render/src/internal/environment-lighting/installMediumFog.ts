@@ -1,5 +1,7 @@
 import * as THREE from "three";
 
+import { patchThreeShaderChunks } from "../shader-program/patchThreeShaderChunks";
+
 /**
  * Let the shaders of three.js draw an even medium along the ray.
  *
@@ -8,6 +10,9 @@ import * as THREE from "three";
  * fog of a scene states a negative one. The place in front of the camera is
  * interpolated and its length taken in each pixel, since a length is not linear
  * over a large face.
+ *
+ * Patched chunks are owned by `THREE_SHADER_PATCHES` and restored via
+ * `restoreThreeShaderPatches`.
  */
 export function installMediumFog(): void {
   const chunks: typeof THREE.ShaderChunk = THREE.ShaderChunk;
@@ -19,7 +24,7 @@ export function installMediumFog(): void {
       throw new Error(`three.js no longer states "${from}" where the medium of a scene is added.`);
     edits.push([chunk, chunks[chunk].replace(from, to)]);
   }
-  for (const [chunk, source] of edits) chunks[chunk] = source;
+  patchThreeShaderChunks(edits);
 }
 
 /** What marks a chunk that is already changed. */

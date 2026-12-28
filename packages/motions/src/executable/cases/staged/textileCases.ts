@@ -5,7 +5,6 @@ import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
 import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
-import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { worldAt } from "../../../internal/test/staging/worldAt";
@@ -20,6 +19,7 @@ import { companyCase } from "./companyCase";
 import { hungLine } from "./hungLine";
 import { inHand } from "./inHand";
 import { outAt } from "./outAt";
+import { partModel } from "./partModel";
 import { propAct } from "./propAct";
 import { softThing } from "./softThing";
 import { stick } from "./stick";
@@ -127,7 +127,7 @@ function drawsRope(): IStagedCase {
   return companyCase("textile-pull-rope", {
     seconds: 0.3 + REACHES + CLOSES + 1.5 + 0.5,
     tables: [workBench()],
-    things: () => [hungLine({ id: "rope", matter: "rope", begins: "tail", stretches: [{ to: "near" }, { to: "far" }, { to: "end" }] }), inHand.lying(AutoMovieArchetypeBox.create({ location: here(), id: "box", ...size, mass: 0.05, load: 1.45 }, 1), { at: { x: 0, y: TOP, z: end + size.depth / 2 } })],
+    things: () => [hungLine({ id: "rope", matter: "rope", begins: "tail", stretches: [{ to: "near" }, { to: "far" }, { to: "end" }] }), inHand.lying(partModel("box", AutoMovieArchetypeBox.part({ ...size, kg: 1.5 })), { at: { x: 0, y: TOP, z: end + size.depth / 2 } })],
     does: () => [
       propAct.joins("rope is tied", STAGE_START, { a: onPart("rope", "end"), b: shifted(box, { y: up, z: -size.depth / 2 }), hold: propAct.ANYHOW }, null),
       lies("tail", tail), lies("near", near), lies("far", far), thingStays("box", taken),

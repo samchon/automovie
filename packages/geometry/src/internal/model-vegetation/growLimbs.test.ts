@@ -97,3 +97,26 @@ test("a share of the limbs grows and a pull turns them toward its direction", ()
     pull: { direction: { x: 0, y: -1, z: 0 }, strength } }).wood[0]!.rows.at(-1)!.translation.y;
   assert.ok(lean(0.5) < -0.1 && near(lean(0), 0) && lean(-0.5) > 0.1);
 });
+
+test("hoists limb twist once per limb instead of recomputing yaw every section", (): void => {
+  let twistReads: number = 0;
+  const stem: IAutoMovieModelShapePattern.ILimb = {
+    length: 3,
+    taper: 0.4,
+    gnarl: 2,
+    get twist(): number {
+      ++twistReads;
+      return 15;
+    },
+    sections: 12,
+  };
+  const grown = grow({
+    rounds: 1,
+    first: [{ limb: "stem", angle: 45 }],
+    limbs: { stem },
+    pull: { direction: { x: 0, y: -1, z: 0 }, strength: 0.4 },
+  });
+  assert.equal(grown.wood.length, 1);
+  assert.equal(grown.wood[0]!.rows.length, 13);
+  assert.ok(twistReads <= 1, `expected twist read once per limb, got ${twistReads}`);
+});

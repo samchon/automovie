@@ -53,20 +53,64 @@ export function coverRow(
       Math.min(tolerance / 8, miss / 4),
       Math.sqrt(Number.EPSILON) * Math.max(arm, Math.abs(at[0]!), Math.abs(at[1]!), Math.abs(at[2]!)),
     );
-    for (let i = 0; i < (active?.length ?? change.length); ++i) {
+    const count: number = active?.length ?? change.length;
+    const used: Uint8Array = new Uint8Array(6);
+    let usedAxes: number = 0;
+    for (let i = 0; i < count; ++i) {
       const column = active ? active[i]! : i;
-      const length = AutoMovieGeometryMath.hypot(axes[0]![column]!, axes[1]![column]!, axes[2]![column]!) +
-        arm * RADIAN * AutoMovieGeometryMath.hypot(axes[3]![column]!, axes[4]![column]!, axes[5]![column]!);
-      if (length === 0) continue;
-      const step = span / length;
-      for (let k = 0; k < 6; ++k) at[k] = value[k]! - step * axes[k]![column]!;
-      const before = distance(at);
-      for (let k = 0; k < 6; ++k) at[k] = value[k]! + step * axes[k]![column]!;
-      const after = distance(at);
-      // On the axis of a round side both directions can reduce penetration.
-      change[column] = before < miss && after < miss
-        ? (miss - after) / step
-        : (before - after) / (2 * step);
+      for (let k = 0; k < 6; ++k) {
+        if (used[k] === 0 && axes[k]![column] !== 0) {
+          used[k] = 1;
+          ++usedAxes;
+        }
+      }
+      if (usedAxes === 6) break;
+    }
+    let chained: boolean = count > usedAxes && usedAxes > 0;
+    const grad: Float64Array = new Float64Array(6);
+    if (chained) {
+      for (let k = 0; k < 6; ++k) {
+        if (used[k] === 0) continue;
+        const scale: number = k < 3 ? 1 : arm * RADIAN;
+        if (scale === 0) continue;
+        const step: number = span / scale;
+        const base: number = value[k]!;
+        at[k] = base - step;
+        const before = distance(at);
+        at[k] = base + step;
+        const after = distance(at);
+        at[k] = base;
+        // On a ridge/kink (both sides lower than miss) directional derivatives are non-linear; fall back to columns.
+        if (before < miss && after < miss) {
+          chained = false;
+          break;
+        }
+        grad[k] = (before - after) / (2 * step);
+      }
+    }
+    if (chained) {
+      for (let i = 0; i < count; ++i) {
+        const column = active ? active[i]! : i;
+        let slope: number = 0;
+        for (let k = 0; k < 6; ++k) slope += grad[k]! * axes[k]![column]!;
+        change[column] = slope;
+      }
+    } else {
+      for (let i = 0; i < count; ++i) {
+        const column = active ? active[i]! : i;
+        const length = AutoMovieGeometryMath.hypot(axes[0]![column]!, axes[1]![column]!, axes[2]![column]!) +
+          arm * RADIAN * AutoMovieGeometryMath.hypot(axes[3]![column]!, axes[4]![column]!, axes[5]![column]!);
+        if (length === 0) continue;
+        const step = span / length;
+        for (let k = 0; k < 6; ++k) at[k] = value[k]! - step * axes[k]![column]!;
+        const before = distance(at);
+        for (let k = 0; k < 6; ++k) at[k] = value[k]! + step * axes[k]![column]!;
+        const after = distance(at);
+        // On the axis of a round side both directions can reduce penetration.
+        change[column] = before < miss && after < miss
+          ? (miss - after) / step
+          : (before - after) / (2 * step);
+      }
     }
   }
   return {

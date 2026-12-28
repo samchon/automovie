@@ -55,7 +55,7 @@ export function bounceMeshes(
       if (moves) light += value * own[k];
       goes -= own[k] * states[STATE * rigid + 7 + k];
     }
-    if (!(goes < 0) || !(light > 0)) continue;
+    if (goes >= 0 || light <= 0) continue;
     const push: number = -goes / light;
     bounced = true;
     for (const [k, point] of points.entries())

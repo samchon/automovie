@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryImageProfileSample } from "@automovie/interface";
+import type { IAutoMovieRecoveryImageProfileSample } from "../contracts";
 
 /**
  * Give two or three samples the four heights that one cubic span needs. The new

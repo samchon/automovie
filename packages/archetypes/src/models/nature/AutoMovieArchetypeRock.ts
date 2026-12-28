@@ -4,6 +4,8 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
@@ -11,7 +13,9 @@ import { ROCK_BANDS } from "../../internal/rock-geometry/ROCK_BANDS";
 import { ROCK_COLOR } from "../../internal/rock-geometry/ROCK_COLOR";
 import { ROCK_UNITS } from "../../internal/rock-geometry/ROCK_UNITS";
 import { createRockArchetype } from "../../internal/rock-geometry/createRockArchetype";
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
+import { declareRockPart } from "../../internal/nature-parts/declareRockPart";
 
 /** A cobble that one hand holds, or a boulder to sit on and hide behind. */
 export namespace AutoMovieArchetypeRock {
@@ -155,4 +159,49 @@ export namespace AutoMovieArchetypeRock {
     form: "irregular",
     outline: "0000000000000001",
   } as const;
+
+  /** The sizes of a stone that is one part, metres. */
+  export interface IPartParams {
+    /** `cobble` when absent. */
+    readonly kind?: Kind;
+
+    /** `irregular` when absent. */
+    readonly form?: Form;
+
+    /** Sixteen hexadecimal digits that draw a seeded irregular convex stone; when absent, uses a slab or 8-sided stone. */
+    readonly outline?: string;
+
+    /** How many corners a seeded irregular stone has, 4 or more; eleven when absent. */
+    readonly corners?: number;
+    readonly diameter?: PartMeasure;
+
+    /** From its base to its top; 0.7 of the diameter when absent. A ball has none. */
+    readonly height?: PartMeasure;
+
+    /** Along `Z`, which makes the stone a slab. A ball has none. */
+    readonly breadth?: PartMeasure;
+
+    /** Kilograms per cubic metre; the middle of the gravity band when absent. */
+    readonly densityKgPerM3?: PartMeasure;
+    readonly material?: string;
+
+    /** `#rrggbb`; {@link COLOR} when absent. */
+    readonly color?: string;
+
+    /** Surface in high detail. */
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /**
+   * Declare a stone as one part that stands on its `base`.
+   *
+   * A size without a figure is the middle of its band. The stone is a ball, a slab with a
+   * `breadth`, or a round one of eight flat sides that widens to its middle. Its volume at its
+   * density gives its mass. {@link create} draws a seeded outline instead.
+   *
+   * @param params The kind, the form and the sizes.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareRockPart(params);
+  }
 }

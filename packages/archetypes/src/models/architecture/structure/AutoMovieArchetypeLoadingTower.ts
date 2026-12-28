@@ -2,7 +2,13 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
+
+import {
+  type IDeclareLoadingTowerPartParams,
+  declareLoadingTowerPart,
+} from "../../../internal/architecture-parts/declareLoadingTowerPart";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { LOADING_TOWER_UNITS } from "../../../internal/mounted-fixtures/LOADING_TOWER_UNITS";
@@ -132,4 +138,18 @@ export namespace AutoMovieArchetypeLoadingTower {
     wheelWidth: 0.16,
     mass: 200,
   } as const;
+
+  /** Parameters for declaring a wheeled loading tower as a reusable part. */
+  export type IPartParams = IDeclareLoadingTowerPartParams;
+
+  /**
+   * Declare a wheeled timber loading tower as a composable part with rolling wheel
+   * bands, `boarding`, `platform`, `gangway` and `door` sites. Pass `detail: "high"`
+   * on `AutoMovieArchetypePart.use(...)` for treaded decks, moulded jambs and wheels.
+   */
+  export function part(
+    params: IPartParams = {},
+  ): IAutoMoviePartAssembly {
+    return declareLoadingTowerPart(params);
+  }
 }

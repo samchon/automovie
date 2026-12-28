@@ -52,8 +52,16 @@ export function markShape(
   show(geometry);
 
   const { position, normal }: THREE.NormalBufferAttributes = geometry.attributes;
-  const places: Float32Array = Float32Array.from(position!.array);
-  const ways: Float32Array = Float32Array.from(normal!.array);
+  const positionAttr = position as THREE.BufferAttribute;
+  const normalAttr = normal as THREE.BufferAttribute;
+  positionAttr.onUpload((): void => {
+    positionAttr.clearUpdateRanges();
+  });
+  normalAttr.onUpload((): void => {
+    normalAttr.clearUpdateRanges();
+  });
+  const places: Float32Array = Float32Array.from(positionAttr.array);
+  const ways: Float32Array = Float32Array.from(normalAttr.array);
   /** The corners of the triangles that a dent bends. Only their normals change. */
   const deep: ReadonlySet<number> = new Set(moved);
   const bent: Set<number> = new Set();
@@ -66,6 +74,8 @@ export function markShape(
     if (corners.some((corner): boolean => deep.has(corner)))
       for (const corner of corners) bent.add(corner);
   }
+  const positionRanges: readonly IUploadSpan[] = mergeVertexRanges(moved, 3);
+  const normalRanges: readonly IUploadSpan[] = mergeVertexRanges(bent, 3);
   /** The corners of all triangles that meet at a bent corner, three to a triangle. */
   const near: number[] = [];
   for (let first: number = 0; first < indices.length; first += 3)
@@ -84,17 +94,49 @@ export function markShape(
         return;
       drawn = depths;
       for (const [i, corner] of moved.entries())
-        position!.setXYZ(
+        positionAttr.setXYZ(
           corner,
           places[3 * corner]! - depths[i]! * ways[3 * corner]!,
           places[3 * corner + 1]! - depths[i]! * ways[3 * corner + 1]!,
           places[3 * corner + 2]! - depths[i]! * ways[3 * corner + 2]!,
         );
-      shadeCorners(position!, normal!, bent, near);
-      position!.needsUpdate = true;
-      normal!.needsUpdate = true;
+      shadeCorners(positionAttr, normalAttr, bent, near);
+      if (positionRanges.length > 0) {
+        positionAttr.clearUpdateRanges();
+        for (const { start, count: span } of positionRanges)
+          positionAttr.addUpdateRange(start, span);
+        positionAttr.needsUpdate = true;
+      }
+      if (normalRanges.length > 0) {
+        normalAttr.clearUpdateRanges();
+        for (const { start, count: span } of normalRanges)
+          normalAttr.addUpdateRange(start, span);
+        normalAttr.needsUpdate = true;
+      }
     },
   };
+}
+
+interface IUploadSpan {
+  readonly start: number;
+  readonly count: number;
+}
+
+/** Merge vertex indices into sorted contiguous float upload ranges. */
+function mergeVertexRanges(
+  corners: Iterable<number>,
+  itemSize: number,
+): readonly IUploadSpan[] {
+  const sorted: number[] = [...new Set(corners)].sort((a, b): number => a - b);
+  const spans: IUploadSpan[] = [];
+  for (const corner of sorted) {
+    const start: number = corner * itemSize;
+    const last: IUploadSpan | undefined = spans.at(-1);
+    if (last !== undefined && last.start + last.count === start)
+      spans[spans.length - 1] = { start: last.start, count: last.count + itemSize };
+    else spans.push({ start, count: itemSize });
+  }
+  return spans;
 }
 
 /**

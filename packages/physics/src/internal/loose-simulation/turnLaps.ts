@@ -77,19 +77,84 @@ export function turnLaps(
   const over: readonly ILooseLapPair[] = near.filter(
     ({ a, b, cross }) => a >= masses.length && readFoot(one, a, b, places).length < cross.near,
   );
-  function isBeside(a: number, b: number): boolean {
-    return [a, befores[a], behinds[a]].some(
-      (own) => own >= 0 && [b, befores[b], behinds[b]].some((other) => other >= 0 && loosed.has(keyOf(own, other))),
-    );
+  // Index overlapping piece pairs by each incident piece so spreading visits each pair at most once.
+  const overByPiece: Map<number, number[]> = new Map();
+  for (let index: number = 0; index < over.length; ++index) {
+    const pair: ILooseLapPair = over[index]!;
+    const a: number = pair.a - masses.length;
+    const b: number = pair.b;
+    let listA: number[] | undefined = overByPiece.get(a);
+    if (!listA) {
+      listA = [];
+      overByPiece.set(a, listA);
+    }
+    listA.push(index);
+    if (b !== a) {
+      let listB: number[] | undefined = overByPiece.get(b);
+      if (!listB) {
+        listB = [];
+        overByPiece.set(b, listB);
+      }
+      listB.push(index);
+    }
+  }
+  const overVisited: Uint8Array = new Uint8Array(over.length);
+  const queue: number[] = [];
+  /** Enqueue any overlapping pair whose pieces share or adjoin `(p, q)`. */
+  function enqueueFrom(p: number, q: number): void {
+    const pa: readonly number[] = [p, befores[p]!, behinds[p]!];
+    const qb: readonly number[] = [q, befores[q]!, behinds[q]!];
+    for (const own of pa) {
+      if (own < 0) continue;
+      const incident: readonly number[] | undefined = overByPiece.get(own);
+      if (!incident) continue;
+      for (const index of incident) {
+        if (overVisited[index]) continue;
+        const pair: ILooseLapPair = over[index]!;
+        const x: number = pair.a - masses.length;
+        const y: number = pair.b;
+        const other: number = x === own ? y : x;
+        if (other === qb[0] || other === qb[1] || other === qb[2]) {
+          overVisited[index] = 1;
+          queue.push(index);
+        }
+      }
+    }
+    if (q !== p) {
+      for (const own of qb) {
+        if (own < 0) continue;
+        const incident: readonly number[] | undefined = overByPiece.get(own);
+        if (!incident) continue;
+        for (const index of incident) {
+          if (overVisited[index]) continue;
+          const pair: ILooseLapPair = over[index]!;
+          const x: number = pair.a - masses.length;
+          const y: number = pair.b;
+          const other: number = x === own ? y : x;
+          if (other === pa[0] || other === pa[1] || other === pa[2]) {
+            overVisited[index] = 1;
+            queue.push(index);
+          }
+        }
+      }
+    }
   }
   /** What was not let go touches at once, and what lies beside it and overlaps was let go too. */
   function spread(): void {
-    for (let size: number = -1; size !== loosed.size;) {
-      size = loosed.size;
-      for (const { a, b } of over)
-        if (isBeside(a - masses.length, b))
-        loosed.add(keyOf(a - masses.length, b));
+    for (const key of loosed) {
+      const p: number = Math.floor(key / count);
+      const q: number = key - p * count;
+      enqueueFrom(p, q);
     }
+    for (let head: number = 0; head < queue.length; ++head) {
+      const pair: ILooseLapPair = over[queue[head]!]!;
+      const x: number = pair.a - masses.length;
+      const y: number = pair.b;
+      const key: number = keyOf(x, y);
+      if (!loosed.has(key)) loosed.add(key);
+      enqueueFrom(x, y);
+    }
+    queue.length = 0;
   }
   spread();
   const laps: ILooseLap[] = [];

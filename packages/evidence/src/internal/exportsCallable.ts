@@ -4,6 +4,10 @@ import fs from "node:fs";
 /**
  * Tell whether a module can export something callable, without running it.
  *
+ * Kept beside `@wrtnlabs/evidence` because a `symbol: "function"` claim over
+ * files with no callable export selects an empty host population and passes
+ * vacuously, and creating the configuration must not load the checker.
+ *
  * An export counts unless its own source proves that it is no function: a type,
  * an enum, a literal, or an object or class with nothing callable in it. The
  * result of a call, an import and a re-export are unknown here and count. A

@@ -1,3 +1,4 @@
+import type { DeclarationKinds } from "./DeclarationKinds";
 import type { IRoot } from "./IRoot";
 import { durabilityOf } from "./durabilityOf";
 
@@ -13,13 +14,14 @@ export function advanceDurability(
   previous: readonly [number, number, number],
   changed: Iterable<IRoot>,
   stamp: number,
+  kinds: DeclarationKinds,
 ): readonly [number, number, number] {
   let highest: -1 | 0 | 1 | 2 = -1;
   for (const root of changed) {
-    const own: 0 | 1 | 2 = durabilityOf(root.node.type);
+    const own: 0 | 1 | 2 = durabilityOf(root.node.type, kinds);
     if (own > highest) highest = own;
     for (const child of root.children) {
-      const nested: 0 | 1 | 2 = durabilityOf(child.type);
+      const nested: 0 | 1 | 2 = durabilityOf(child.type, kinds);
       if (nested > highest) highest = nested;
     }
     if (highest === 2) break;

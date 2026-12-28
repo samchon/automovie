@@ -2,7 +2,7 @@ import type {
   IAutoMovieRecoveryCameraPairInput,
   IAutoMovieRecoveryCameraView,
   IAutoMovieRecoveryError,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { createRecoveryCameraChart } from "../camera-calibration/createRecoveryCameraChart";
 import { nameRecoveryMembers } from "../operation-results/nameRecoveryMembers";

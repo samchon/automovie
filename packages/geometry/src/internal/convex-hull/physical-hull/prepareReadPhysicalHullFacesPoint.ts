@@ -4,6 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
 import { segmentShare } from "../../segment-geometry/segmentShare";
 import { physicalHullFlat } from "./physicalHullFlat";
 import { physicalHullFlatEdgeStride } from "./physicalHullFlatEdgeStride";
@@ -78,14 +79,16 @@ function prepareNearest(
         }
         if (depth <= 0) return depth;
         let least: number = Infinity;
+        let leastDist: number = Infinity;
         // Test the deepest exterior face first: when the orthogonal projection
         // lands inside it, no other face needs to be visited; otherwise its
-        // edges establish a tight upper bound that prunes faces with d^2 >= least.
+        // edges establish a tight upper bound that prunes faces with d >= leastDist
+        // without squaring overflow above 1e154.
         for (let pass: number = -1; pass < count; ++pass) {
           const f: number = pass < 0 ? deepest : pass;
           if (pass === deepest) continue;
           const d: number = distances[f]!;
-          if (d <= 0 || d * d >= least) continue;
+          if (d <= 0 || d >= leastDist) continue;
           let within: boolean = true;
           const end: number = starts[f + 1]!;
           for (
@@ -118,11 +121,18 @@ function prepareNearest(
             const dy: number = py - (fy + ey * along);
             const dz: number = pz - (fz + ez * along);
             const gap: number = dx * dx + dy * dy + dz * dz;
-            if (gap < least) least = gap;
+            // Squaring differences above ~1e154 overflows `gap` to Infinity.
+            if (gap < least) {
+              least = gap;
+              leastDist = Math.sqrt(gap);
+            } else if (gap === Infinity) {
+              const dist: number = hypotBinary64(dx, dy, dz);
+              if (dist < leastDist) leastDist = dist;
+            }
           }
           if (within) return d;
         }
-        return Math.sqrt(least);
+        return leastDist;
       } finally {
         if (borrowed !== undefined)
           sharedDistances =
@@ -170,6 +180,7 @@ function prepareNearest(
         };
       }
       let least: number = Infinity;
+      let leastDist: number = Infinity;
       let bx: number = 0;
       let by: number = 0;
       let bz: number = 0;
@@ -177,7 +188,7 @@ function prepareNearest(
         const f: number = pass < 0 ? deepest : pass;
         if (pass === deepest) continue;
         const d: number = distances[f]!;
-        if (d <= 0 || d * d >= least) continue;
+        if (d <= 0 || d >= leastDist) continue;
         let within: boolean = true;
         const end: number = starts[f + 1]!;
         for (
@@ -213,11 +224,21 @@ function prepareNearest(
           const dy: number = py - cy;
           const dz: number = pz - cz;
           const gap: number = dx * dx + dy * dy + dz * dz;
+          // Squaring differences above ~1e154 overflows `gap` to Infinity.
           if (gap < least) {
             least = gap;
+            leastDist = Math.sqrt(gap);
             bx = cx;
             by = cy;
             bz = cz;
+          } else if (gap === Infinity) {
+            const dist: number = hypotBinary64(dx, dy, dz);
+            if (dist < leastDist) {
+              leastDist = dist;
+              bx = cx;
+              by = cy;
+              bz = cz;
+            }
           }
         }
         if (within) {
@@ -229,7 +250,7 @@ function prepareNearest(
           };
         }
       }
-      const best: number = Math.sqrt(least);
+      const best: number = leastDist;
       return {
         distance: best,
         point: { x: bx, y: by, z: bz },

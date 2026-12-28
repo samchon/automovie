@@ -125,8 +125,13 @@ export function listPairs(
 }
 
 /**
- * How often one pair may be asked for in one time, the first time included. ASSUMED: each time adds what was
- * missing before, and what is still too near is told.
+ * Iteration cap on clearance-enlargement rounds per overlapping link pair within one step
+ * (dimensionless count, valid across all rig scales).
+ *
+ * Round 1 plans a waypoint at the declared clearance margin; rounds 2 and 3 add any residual
+ * spline-sag shortfall plus half the clearance tolerance. Capping at 3 guarantees termination
+ * on geometrically pinched pairs; any remaining breach after round 3 is kept and reported as
+ * a clearance finding.
  */
 const MOST: number = 3;
 

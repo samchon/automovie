@@ -6,6 +6,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlight";
+import type { IClearanceReader } from "../clearance/IClearanceReader";
+import { prepareClearanceReader } from "../clearance/prepareClearanceReader";
 import type { IFindingReport } from "../findings/IFindingReport";
 import { assumeMass } from "../influence/assumeMass";
 import { readInner } from "../loose-simulation/readInner";
@@ -42,29 +44,10 @@ export function prepareFlightCase(
   from: number,
   to: number,
 ): IFlightCase {
-  const near: number = Number.isFinite(tolerance.distance) && tolerance.distance > 0
-    ? tolerance.distance
-    : NEAR;
-  const degrees: number = Number.isFinite(tolerance.angle) && tolerance.angle > 0
-    ? tolerance.angle
-    : CLOSE;
+  const near: number = tolerance.distance > 0 ? tolerance.distance : NEAR;
+  const degrees: number = tolerance.angle > 0 ? tolerance.angle : CLOSE;
   if (near !== tolerance.distance || degrees !== tolerance.angle)
-    report.tell("range", [tolerance.distance, tolerance.angle], "finite tolerances above 0", `Without an error that counts as met no search ends. ${near} metres and ${degrees} degrees are taken.`, "Give a finite distance and angle above 0.");
-  const gravityFinite: boolean =
-    Number.isFinite(gravity.x) &&
-    Number.isFinite(gravity.y) &&
-    Number.isFinite(gravity.z);
-  const safeGravity: IAutoMovieVector3 = gravityFinite
-    ? gravity
-    : { x: 0, y: 0, z: 0 };
-  if (!gravityFinite)
-    report.tell(
-      "range",
-      null,
-      "a finite gravity vector in m/s²",
-      `Body ${given.body} received a non-finite gravity vector. Zero gravity is taken.`,
-      "Give finite gravity components.",
-    );
+    report.tell("range", [tolerance.distance, tolerance.angle], "tolerances above 0", `Without an error that counts as met no search ends. ${near} metres and ${degrees} degrees are taken.`, "Give a distance and an angle above 0.");
 
   const solids: readonly AutoMoviePhysicsFlight.ISolid[] = declared.map(
     (one, solid) => {
@@ -97,7 +80,7 @@ export function prepareFlightCase(
   };
 
   const body: IFlightBody = prepareFlightBody({ shape });
-  let weight: IAutoMovieVector3 = safeGravity;
+  let weight: IAutoMovieVector3 = gravity;
   let reader: IFlightCase["outside"] = outside;
   if (outside) need("mass");
   if (
@@ -113,7 +96,7 @@ export function prepareFlightCase(
     state[6] = 1;
     outside.read(from, state, force);
     weight =
-      Vector.addScaled(safeGravity, { x: force[0], y: force[1], z: force[2] }, 1 / mass);
+      Vector.addScaled(gravity, { x: force[0], y: force[1], z: force[2] }, 1 / mass);
     reader = null;
   }
 
@@ -124,6 +107,14 @@ export function prepareFlightCase(
     && Vector.distance(only.transform.position, centre) <= ROUNDING * only.radius;
   const greatest: number = Math.max(xx, yy, zz);
   const { links, read } = prepareLinks(report, given, solids);
+  const gapReader: IClearanceReader | null =
+    links !== null ? prepareClearanceReader(links) : null;
+  let gapPlaces: Float64Array | null = null;
+  if (links !== null) {
+    gapPlaces = new Float64Array(7 * (solids.length + 1));
+    for (let link: number = 0; link <= solids.length; ++link)
+      gapPlaces[7 * link + 6] = 1;
+  }
   return {
     report,
     number: given.body,
@@ -134,6 +125,8 @@ export function prepareFlightCase(
     outside: reader,
     solids,
     links,
+    gapReader,
+    gapPlaces,
     meets: [...solids.keys()].filter(
       (solid) => read[solid] && (solids[solid].response !== null || solids[solid].resists !== null),
     ),

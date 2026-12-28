@@ -2,11 +2,13 @@ import { AutoMovieGeometryBicubicAtlasOperations } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieContourLoft64,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryAnalyticRealization,
   IAutoMovieRecoveryAnalyticRealizationInput,
   IAutoMovieRecoveryOpenContinuation,
   IAutoMovieRecoveryRefusal,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { matchesRecoveryPoint } from "../curve-conversion/matchesRecoveryPoint";
 import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";

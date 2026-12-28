@@ -1,4 +1,6 @@
 import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryIllinois,
   AutoMovieGeometryMath,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -12,8 +14,13 @@ const { addScaled, dot, normalize, scale } = AutoMovieGeometryVector3;
 /** Number of values around the border, one for each degree. */
 const RAYS: number = 360;
 
-/** Width at which the search for the border ends: half a degree, halved 20 times. */
-const RESOLUTION: number = 0.5 / AutoMovieGeometryMath.pow(2, 20);
+/**
+ * Cosine-margin tolerance at which Illinois root finding stops on each ray.
+ * Because `d(cos)/d(deg) ~ 0.015`, `1e-8` in cosine space gives `< 1e-6` degree accuracy,
+ * ten times tighter than the `1e-5` degree analytical reference check in `HUMAN_JOINT_LIMITS.test.ts`.
+ */
+const RESOLUTION: number = 1e-8;
+const ROUNDS: number = 24;
 
 /**
  * The shoulder's measured envelope of humeral directions.
@@ -40,10 +47,12 @@ const RESOLUTION: number = 0.5 / AutoMovieGeometryMath.pow(2, 20);
  * https://etd.ohiolink.edu/acprod/odb_etd/etd/r/1501/10?clear=10&p10_accession_num=osu1487266691095932
  *
  * @param axes The clinical axes that both arms share.
+ * @param observe Optional counter invoked once per boundary evaluation.
  * @returns The outer swing angle on each ray from the rest direction, for each arm.
  */
 export function measureShoulderBorder(
   axes: IHumanJointAxes,
+  observe?: () => void,
 ): Readonly<Record<"left" | "right", number[]>> {
   const means: readonly number[] = [
     1.49896, -0.09266, -0.24693, -0.29213, 0.18903, 0.58438, 0.45450, 0.00604,
@@ -55,10 +64,13 @@ export function measureShoulderBorder(
   ];
   const phi: number = 59.29 * Math.PI / 180;
   const theta: number = 79.08 * Math.PI / 180;
-  const sinTheta: number = AutoMovieGeometryMath.sin(theta);
-  const cosTheta: number = AutoMovieGeometryMath.cos(theta);
-  const sinPhi: number = AutoMovieGeometryMath.sin(phi);
-  const cosPhi: number = AutoMovieGeometryMath.cos(phi);
+  const trig: Float64Array = new Float64Array(2);
+  AutoMovieGeometryBinary64Operations.writeSineCosine(theta, trig, 0);
+  const sinTheta: number = trig[0]!;
+  const cosTheta: number = trig[1]!;
+  AutoMovieGeometryBinary64Operations.writeSineCosine(phi, trig, 0);
+  const sinPhi: number = trig[0]!;
+  const cosPhi: number = trig[1]!;
   const pole: IAutoMovieVector3 = {
     x: sinTheta * cosPhi,
     y: sinTheta * sinPhi,
@@ -79,19 +91,20 @@ export function measureShoulderBorder(
   const table: number[] = [];
   for (let ray: number = 0; ray < RAYS; ++ray) {
     const turn: number = AutoMovieGeometryMath.radians((360 / RAYS) * ray);
+    AutoMovieGeometryBinary64Operations.writeSineCosine(turn, trig, 0);
     const outward: IAutoMovieVector3 = addScaled(
-      scale(from, AutoMovieGeometryMath.cos(turn)),
+      scale(from, trig[1]!),
       across,
-      AutoMovieGeometryMath.sin(turn),
+      trig[0]!,
     );
-    table[ray] = AutoMovieGeometryMath.bracketedBisection((
-      degrees: number,
-    ): boolean => {
+    const margin = (degrees: number): number => {
+      observe?.();
       const swing: number = AutoMovieGeometryMath.radians(degrees);
+      AutoMovieGeometryBinary64Operations.writeSineCosine(swing, trig, 0);
       const humerus: IAutoMovieVector3 = addScaled(
-        scale(along, AutoMovieGeometryMath.cos(swing)),
+        scale(along, trig[1]!),
         outward,
-        AutoMovieGeometryMath.sin(swing),
+        trig[0]!,
       );
       const measured: IAutoMovieVector3 = {
         x: dot(humerus, aside),
@@ -113,8 +126,9 @@ export function measureShoulderBorder(
         mean = means[n]! + sine * means[n + 1]! + cosine * mean;
         variance = variances[n]! + sine2 * variances[n + 1]! + cosine2 * variance;
       }
-      return dot(measured, pole) >= AutoMovieGeometryMath.cos(mean + Math.sqrt(variance));
-    }, 0, 180, RESOLUTION, "lower");
+      return dot(measured, pole) - AutoMovieGeometryMath.cos(mean + Math.sqrt(variance));
+    };
+    table[ray] = AutoMovieGeometryIllinois.root(margin, 0, 180, RESOLUTION, ROUNDS) ?? 180;
   }
   return {
     left: table,

@@ -1,4 +1,8 @@
 export interface ISeparateMeshSequenceInterval {
-  minimum: number;
-  maximum: number;
+  readonly uMin: number;
+  readonly uMax: number;
+  readonly vMin: number;
+  readonly vMax: number;
+  readonly minimum: number;
+  readonly maximum: number;
 }

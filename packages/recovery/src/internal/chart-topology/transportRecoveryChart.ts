@@ -1,5 +1,8 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryObservationAnchor,
   IAutoMovieRecoveryObservationChart,
   IAutoMovieRecoveryObservationChartSeed,
@@ -7,9 +10,8 @@ import type {
   IAutoMovieRecoveryObservationProvenance,
   IAutoMovieRecoveryObservationTangents,
   IAutoMovieRecoveryObservationTransport,
-} from "@automovie/interface";
+} from "../contracts";
 
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
 
 /**
@@ -53,7 +55,7 @@ export function transportRecoveryChart(
     return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
   }
   function norm(a: Readonly<AutoMovieVector3Tuple>): number {
-    return recoveryNorm(a);
+    return AutoMovieGeometryMath.norm(a);
   }
   function unit(
     a: Readonly<AutoMovieVector3Tuple>,
@@ -220,11 +222,11 @@ export function transportRecoveryChart(
         );
     }
     unwrapped.push(phases.at(-1)!);
-    return unwrapped.some(
-      (u: number, i: number): boolean => i > 0 && !(u > unwrapped[i - 1]!),
+    return unwrapped.every(
+      (u: number, i: number): boolean => i === 0 || u > unwrapped[i - 1]!,
     )
-      ? undefined
-      : { direction, indices, unwrapped };
+      ? { direction, indices, unwrapped }
+      : undefined;
   }
   /** Summed squared distance to the previous contour at equal phase. */
   function departure(laying: ILaying): number {

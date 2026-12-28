@@ -49,9 +49,9 @@ export function evaluateSkinPose(
   const version: number = readSkinAttributeVersion(position);
   const sparseLayout: ISparseMorphLayout | undefined =
     readSparseMorphLayout(geometry);
-  const targets: SkinPoseAttribute[] =
+  const targets: readonly SkinPoseAttribute[] =
     geometry.morphAttributes.position ?? EMPTY_SKIN_MORPH_TARGETS;
-  const influences: number[] =
+  const influences: readonly number[] =
     mesh.morphTargetInfluences ?? EMPTY_SKIN_MORPH_INFLUENCES;
   const hasInfluence: boolean = influences.some(isNonzeroInfluence);
   const sparseMorphing: boolean = sparseLayout !== undefined && hasInfluence;

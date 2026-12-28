@@ -1,5 +1,5 @@
 /**
- * Turn the model-space normal and tangent with their leaf: a normal through the
+ * Turn the model-space normal and tangent with their piece: a normal through the
  * placement's inverse transpose, a tangent through the placement itself.
  */
 export const WIND_BEND_NORMAL: string = `

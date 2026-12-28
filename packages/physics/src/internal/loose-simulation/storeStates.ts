@@ -227,15 +227,28 @@ function readKnot(
   const { states, start, end } = track;
   if (share === Math.floor(share)) return states[0];
   const second: number = start + (end - start) * (share - Math.floor(share));
+  // Binary search for the last non-degenerate interval `[states[k], states[k+1]]` with `states[k].second <= second + SAME`.
   let piece: number = 0;
-  // An impact leaves two states of one second, and nothing lies between them.
-  for (let k: number = 0; k + 1 < states.length; ++k)
-    if (
-    states[k +
-    1].second > states[k].second &&
-    states[k].second <= second + SAME
-  )
-    piece = k;
+  if (states.length > 2) {
+    let lo: number = 0;
+    let hi: number = states.length - 2;
+    const cutoff: number = second + SAME;
+    while (lo < hi) {
+      const mid: number = (lo + hi + 1) >> 1;
+      if (states[mid]!.second <= cutoff) lo = mid;
+      else hi = mid - 1;
+    }
+    // Step back past any zero-length impact duplicate at `lo`.
+    while (lo > 0 && states[lo + 1]!.second <= states[lo]!.second) --lo;
+    if (states[lo + 1]!.second > states[lo]!.second && states[lo]!.second <= cutoff)
+      piece = lo;
+  } else if (
+    states.length === 2 &&
+    states[1]!.second > states[0]!.second &&
+    states[0]!.second <= second + SAME
+  ) {
+    piece = 0;
+  }
   const [from, to]: readonly ILooseTrack["states"][number][] = [
     states[piece],
     states[piece + 1],
@@ -247,34 +260,37 @@ function readKnot(
   if (u >= 1 - SAME) return to;
   const places: Float64Array = new Float64Array(from.places.length);
   const speeds: Float64Array = new Float64Array(from.places.length);
-  for (let k: number = 0; k < places.length; ++k)
-    [places[k], speeds[k]] = readCubic(from, to, k, length, u);
+  for (let k: number = 0; k < places.length; ++k) {
+    const a: number = from.places[k]!;
+    const v: number = from.speeds[k]!;
+    const b: number = to.places[k]!;
+    const w: number = to.speeds[k]!;
+    const rise: number = b - a;
+    const turn: number = length * (v + w);
+    const square: number = 3 * rise - length * (2 * v + w);
+    const cube: number = turn - 2 * rise;
+    places[k] = a + u * (length * v + u * (square + u * cube));
+    speeds[k] = (length * v + u * (2 * square + 3 * u * cube)) / length;
+  }
   return { places, speeds };
 }
 
-/** Read one number and its rate at a share of the cubic through two states. */
-function readCubic(
+/** Read one scalar position at a share of the cubic through two states (no tuple allocation or derivative). */
+function cubicPosition(
   from: IKnot,
   to: IKnot,
   k: number,
   length: number,
   u: number,
-): readonly [number, number] {
-  const [a, v, b, w]: readonly number[] = [
-    from.places[k],
-    from.speeds[k],
-    to.places[k],
-    to.speeds[k],
-  ];
-  const [rise, turn]: [number, number] = [b - a, length * (v + w)];
-  const [square, cube]: [number, number] = [
-    3 * rise - length * (2 * v + w),
-    turn - 2 * rise,
-  ];
-  return [
-    a + u * (length * v + u * (square + u * cube)),
-    (length * v + u * (2 * square + 3 * u * cube)) / length,
-  ];
+): number {
+  const a: number = from.places[k]!;
+  const v: number = from.speeds[k]!;
+  const b: number = to.places[k]!;
+  const w: number = to.speeds[k]!;
+  const rise: number = b - a;
+  const square: number = 3 * rise - length * (2 * v + w);
+  const cube: number = length * (v + w) - 2 * rise;
+  return a + u * (length * v + u * (square + u * cube));
 }
 
 /**
@@ -296,7 +312,8 @@ function measureMiss(
     { length: pieces + 1 },
     (_, knot) => readKnot(tracks, pieces, knot),
   );
-  let most: number = 0;
+  const allowedSq: number = allowed * allowed;
+  let mostSq: number = 0;
   for (const { states } of tracks)
     for (const { second, places } of states) {
       const piece: number = Math.min(
@@ -305,14 +322,18 @@ function measureMiss(
       );
       const u: number = (second - start) / length - piece;
       if (Math.abs(u) <= SAME || Math.abs(1 - u) <= SAME) continue;
+      const knotA: IKnot = knots[piece]!;
+      const knotB: IKnot = knots[piece + 1]!;
       for (let at: number = 0; at < places.length; at += 3) {
-        let square: number = 0;
-        for (let k: number = at; k < at + 3; ++k)
-          square +=
-            squared(readCubic(knots[piece], knots[piece + 1], k, length, u)[0] - places[k]);
-        most = Math.max(most, Math.sqrt(square));
+        const dx: number = cubicPosition(knotA, knotB, at, length, u) - places[at]!;
+        const dy: number = cubicPosition(knotA, knotB, at + 1, length, u) - places[at + 1]!;
+        const dz: number = cubicPosition(knotA, knotB, at + 2, length, u) - places[at + 2]!;
+        const square: number = dx * dx + dy * dy + dz * dz;
+        if (square > mostSq) {
+          if (square > allowedSq) return null;
+          mostSq = square;
+        }
       }
-      if (most > allowed) return null;
     }
-  return most;
+  return Math.sqrt(mostSq);
 }

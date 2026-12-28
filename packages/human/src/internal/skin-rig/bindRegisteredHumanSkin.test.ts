@@ -7,6 +7,7 @@ import {
   AutoMovieGeometryRigidTransform as R,
 } from "@automovie/geometry";
 import type {
+  AutoMovieVector3Tuple,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSharedSkeleton,
   IAutoMovieHumanSkinInstance,
@@ -24,8 +25,11 @@ import { beforeAll, describe, test } from "vitest";
 import { AutoMovieHumanPreparedSkin as Skin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import { humanSkinIdentity } from "../model/humanSkinIdentity";
 import { prepareHumanSkinSurface } from "../model/prepareHumanSkinSurface";
+import { readHumanSkinJoints } from "../model/readHumanSkinJoints";
+import { drawHumanArms } from "../profile-loft/limb/drawHumanArms";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
+import { assertSameData } from "../test/skin-rig/assertSameData";
 import { createHumanTubeConstruction } from "../test/skin-rig/createHumanTubeConstruction";
 import { stateHumanValues } from "../test/skin-rig/stateHumanValues";
 import type { IHumanFaceSkin } from "./IHumanFaceSkin";
@@ -256,6 +260,8 @@ test("the registered tube carries every raw face row to its own compact cell", (
 // Her sides are no reflections of each other, so both halves of her skin are drawn and meet in the middle.
 describe("a registered woman with unequal sides, with material coordinates and no self-contact", () => {
   const counts: Skin.ISubStageProfile[] = [];
+  const drawings: Parameters<typeof drawHumanArms>[0][] = [];
+  const survey: IAutoMovieModelProducts.ISkinPreparation = createRegisteredHumanSurvey(HUMAN_TEST_PEOPLE.unequalWoman);
   let identity: string;
   let surface: IRegisteredHumanConstruction.IPacked;
   let bound: IRegisteredHumanSkin;
@@ -263,33 +269,11 @@ describe("a registered woman with unequal sides, with material coordinates and n
   let bytes: Uint8Array;
 
   beforeAll((): void => {
-    const start = performance.now();
-    const survey = createRegisteredHumanSurvey(HUMAN_TEST_PEOPLE.unequalWoman);
-    const surveyed = performance.now();
     identity = humanSkinIdentity({ digest: AutoMovieGeometryPlainContentOperations.digestPlainContent }, survey);
-    const identified = performance.now();
-    const reads: number[] = [];
-    // On this tusk-free input each consumer takes the stated precision once:
-    // sketch, face registration, oral lining before contouring, surface registration.
-    const result = prepareHumanSkinSurface({
-      ...survey, identity,
-      construction: {
-        ...survey.construction,
-        get accuracy() {
-          reads.push(performance.now() - start);
-          return survey.construction.accuracy;
-        },
-      },
+    const result = prepareHumanSkinSurface({ ...survey, identity }, undefined, (request) => {
+      drawings.push(request);
+      return drawHumanArms(request);
     });
-    const elapsed = performance.now() - start;
-    console.log("Unequal skin preparation", JSON.stringify({
-      elapsedMs: { surveyed: surveyed - start, identified: identified - start, precisionReads: reads, finished: elapsed },
-      paths: survey.bind!.length, bones: survey.skeleton.bones.length,
-      ...(result.success && {
-        vertices: result.value.mesh.positions.length / 3, indices: result.value.mesh.indices.length,
-        frames: result.value.frames.size, leftFrames: result.value.leftFrames.size,
-      }),
-    }));
     if (!result.success) assert.fail(JSON.stringify(result.errors));
     surface = result.value;
   }, 120_000);
@@ -309,6 +293,26 @@ describe("a registered woman with unequal sides, with material coordinates and n
     bytes = Skin.encode(bound.prepared, identity, HUMAN_SKIN_ARCHIVE_LIMIT);
     restored = Skin.decode(bytes, identity, bytes.length);
   }, 120_000);
+
+  test("the surface takes both shoulders from the native bind at the declared accuracy", (): void => {
+    const native = readHumanSkinJoints(survey.bind!, "human.skin");
+    assert.ok(native.success);
+    assert.equal(drawings.length, 1);
+    const drawing = drawings[0]!;
+    assert.ok(drawing.ridge?.depths?.length);
+    assert.deepEqual(drawing.hands[0]!.own.leftUpperArm, native.value.leftUpperArm);
+    assert.deepEqual(drawing.hands[0]!.own.leftHand, native.value.leftHand);
+    assert.equal(drawing.hands.length, 2);
+    for (const [left, right] of [["leftUpperArm", "rightUpperArm"], ["leftHand", "rightHand"]] as const) {
+      const [x, y, z]: AutoMovieVector3Tuple = native.value[right]!;
+      assert.deepEqual(drawing.hands[1]!.own[left], [0 - x, y, z]);
+    }
+    assert.deepEqual(surface.bind, survey.bind);
+    assert.equal(surface.options.accuracy, survey.construction.accuracy);
+    assert.equal(surface.options.revision, identity);
+    assert.ok(surface.options.diagnostics);
+    assert.ok(surface.mesh.indices.length > 0);
+  });
 
   test("a single heat and triangle fan serve the face, both calves, hinges and swings", (): void => {
     const { bodyMesh, stages } = bound.prepared;
@@ -344,20 +348,20 @@ describe("a registered woman with unequal sides, with material coordinates and n
   test("the archived skin preserves channel order, pivot weights, findings and every stored byte", (): void => {
     const { prepared, skin } = bound;
     assert.deepEqual(restored.stages, []);
-    assert.deepEqual(restored.coordinates, prepared.coordinates);
+    assertSameData(restored.coordinates, prepared.coordinates, "coordinates");
     assert.deepEqual(restored.restBones, prepared.restBones);
     assert.deepEqual(restored.model.rig, prepared.model.rig);
-    assert.deepEqual(restored.bodyMesh, prepared.bodyMesh);
-    assert.deepEqual(restored.eyeMeshes, prepared.eyeMeshes);
-    assert.deepEqual(restored.mouthMeshes, prepared.mouthMeshes);
+    assertSameData(restored.bodyMesh, prepared.bodyMesh, "bodyMesh");
+    assertSameData(restored.eyeMeshes, prepared.eyeMeshes, "eyeMeshes");
+    assertSameData(restored.mouthMeshes, prepared.mouthMeshes, "mouthMeshes");
     assert.deepEqual(restored.constructionDiagnostics, prepared.constructionDiagnostics);
     assert.deepEqual(restored.pieceDiagnostics, prepared.pieceDiagnostics);
-    assert.deepEqual(Skin.encode(restored, identity, bytes.length), bytes);
+    assertSameData(Skin.encode(restored, identity, bytes.length), bytes, "archive");
     const registered: IAutoMovieMeshSkin = skin.bodyMesh.skin!;
     const drawing: IAutoMovieMeshSkin = restored.bodyMesh.skin!;
     assert.deepEqual(skin.meshes[0]!.corrections, restored.bodyMesh.targets!.map(({ name }) => name));
     assert.deepEqual(skin.joints.map(({ joint }) => joint), registered.joints);
-    assert.deepEqual(registered.weights, drawing.weights);
+    assertSameData(registered.weights, drawing.weights, "weights");
     const stride: number = drawing.influences!;
     assert.equal(stride, 8);
     assert.equal(drawing.weights.length, stride * restored.bodyMesh.positions.length / 3);
@@ -407,7 +411,7 @@ describe("a registered woman with unequal sides, with material coordinates and n
         const result = replay.applyPose(poses[i]!);
         assert.ok(result.success);
         assert.deepEqual(result.warnings ?? [], []);
-        assert.deepEqual(replay.positions(), samples[i]);
+        assertSameData(replay.positions(), samples[i], `pose[${i}]`);
         assert.deepEqual(replay.missed(), []);
       }
     } finally {
@@ -425,14 +429,14 @@ describe("a registered woman with unequal sides, with material coordinates and n
     const first = apply(bound.prepared, 0.1);
     const second = apply(bound.prepared, 0.5);
     const copy = apply(restored, 0.1);
-    assert.deepEqual(copy, first);
+    assertSameData(copy, first, "dressed");
     const a = first.model.parts[0]!.geometry;
     const b = second.model.parts[0]!.geometry;
     assert.ok(a.type === "mesh" && b.type === "mesh");
     assert.notDeepEqual(a.mesh.colors, b.mesh.colors);
-    assert.deepEqual(a.mesh.positions, b.mesh.positions);
-    assert.deepEqual(a.mesh.skin, b.mesh.skin);
-    assert.deepEqual(a.mesh.targets, b.mesh.targets);
+    assertSameData(a.mesh.positions, b.mesh.positions, "positions");
+    assertSameData(a.mesh.skin, b.mesh.skin, "skin");
+    assertSameData(a.mesh.targets, b.mesh.targets, "targets");
     assert.equal(counts.length, before);
   });
 });

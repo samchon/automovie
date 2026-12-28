@@ -3,13 +3,14 @@ import type {
   IAutoMovieFrameReference,
 } from "@automovie/interface";
 
+import type { AutoMovieMotionWhen } from "../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionPlacing } from "../../primitives/act/IAutoMovieMotionPlacing";
 import type { IAutoMovieMotionStart } from "../../primitives/act/IAutoMovieMotionStart";
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
 import { OPEN } from "../statement/OPEN";
+import { PASSAGE } from "../statement/PASSAGE";
 import { UP } from "../statement/UP";
 import { ZERO } from "../statement/ZERO";
-import { at } from "../statement/at";
 import { bodyOf } from "../statement/bodyOf";
 import { facing } from "../statement/facing";
 import { held } from "../statement/held";
@@ -30,8 +31,7 @@ import type { IBlow } from "./IBlow";
 
 /**
  * A body steps out of standing into a fighting stance and, where a blow is stated, strikes out of
- * it, while the blow itself says what the striking end does. It is the way of a course with the id
- * `goes`.
+ * it, while the blow itself says what the striking end does. It is the way of a course.
  *
  * Its beats are `still`, `loads`, `passes` and `guard`, where the stance is taken. A blow adds
  * `winds`, `drives`, where it lands, and `settles`. With a kick the foot leaves at `bears`, which
@@ -89,7 +89,7 @@ export function fightCourse(
     a: ground,
     b: onPart(body, `${side}ToePads`),
     hold: {
-      ...keptFrom(from === "begin" ? stood : at(`goes/${from}`)),
+      ...keptFrom(from === "begin" ? stood : PASSAGE.at(from)),
       turnX: OPEN,
       turnY: OPEN,
     },
@@ -202,12 +202,12 @@ export namespace fightCourse {
     readonly blow?: IStruck | null;
   }
 
-  /** Authored stance step durations and leg-share offsets. */
+  /** Authored stance step timings and leg-share offsets. */
   export interface IStance {
-    readonly still: number;
-    readonly loads: number;
-    readonly passes: number;
-    readonly guard: number;
+    readonly still: AutoMovieMotionWhen;
+    readonly loads: AutoMovieMotionWhen;
+    readonly passes: AutoMovieMotionWhen;
+    readonly guard: AutoMovieMotionWhen;
     readonly length: number;
     readonly passLift: number;
     readonly hipsDrop: number;
@@ -227,19 +227,19 @@ export namespace fightCourse {
     /** The foot that strikes. `null` or absent where another end does, and both feet stay on the ground. */
     readonly kicks?: AutoMovieBodySide | null;
 
-    /** Seconds until the blow turns. */
-    readonly winds: number;
+    /** When the blow turns. */
+    readonly winds: AutoMovieMotionWhen;
 
     /** Legs by which the hips are down through a change of the feet and where a blow lands that is no kick. */
     readonly lowers: number;
 
-    /** Seconds to settle after a punch or knee. */
-    readonly settles: number;
+    /** When the body settles after a punch or knee. */
+    readonly settles: AutoMovieMotionWhen;
 
-    /** Switch-step durations. */
-    readonly hopTimes: { readonly hops: number; readonly swapped: number };
+    /** Switch-step timings. */
+    readonly hopTimes: { readonly hops: AutoMovieMotionWhen; readonly swapped: AutoMovieMotionWhen };
 
-    /** Kick beat durations and draw lift. */
-    readonly kickTimes: { readonly bears: number; readonly draws: number; readonly lands: number; readonly stands: number; readonly drawLift: number };
+    /** Kick beat timings and draw lift. */
+    readonly kickTimes: { readonly bears: AutoMovieMotionWhen; readonly draws: AutoMovieMotionWhen; readonly lands: AutoMovieMotionWhen; readonly stands: AutoMovieMotionWhen; readonly drawLift: number };
   }
 }

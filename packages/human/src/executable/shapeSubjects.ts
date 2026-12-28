@@ -29,6 +29,7 @@ import { HUMAN_SHAPE_REGIONS } from "./capture/HUMAN_SHAPE_REGIONS";
 import { bareHumanParameters } from "./capture/bareHumanParameters";
 import { describeHumanShape } from "./capture/describeHumanShape";
 import { markHumanShape } from "./capture/markHumanShape";
+import { ownHumanShapeFace } from "./capture/ownHumanShapeFace";
 import { HUMAN_CAST } from "./capture/people/HUMAN_CAST";
 import { selectHumanShape } from "./capture/selectHumanShape";
 import { tellHumanSkinStage } from "./capture/tellHumanSkinStage";
@@ -151,13 +152,13 @@ function drawShape(id: string, selection: typeof HUMAN_SHAPE_REGIONS[string], { 
   };
 }
 
-/** One object per part, which holds the faces whose first corner the part shapes. */
+/** One object per part, which holds the faces whose symmetric majority owner is that part. */
 function modelOf(id: string, { positions, normals, indices, owners, parts }: IHumanSurface): IAutoMovieModel {
   const drawn: IAutoMovieModelPart[] = parts.flatMap((name, owner) => {
     const places: Map<number, number> = new Map();
     const own: number[] = [];
     for (let t = 0; t < indices.length; t += 3)
-      if (owners[indices[t]!] === owner)
+      if (ownHumanShapeFace(owners, indices, parts, t) === owner)
         for (const v of indices.subarray(t, t + 3)) {
           if (!places.has(v)) places.set(v, places.size);
           own.push(places.get(v)!);

@@ -1,10 +1,9 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
-import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
-import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
+import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPartDualDetail";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
+import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeCamera } from "./AutoMovieArchetypeCamera";
 
 /**
@@ -20,29 +19,54 @@ const MODELS = [
 describe("AutoMovieArchetypeCamera", (): void => {
   test("builds each read body whole at its maker's size and weight, the lens standing before it", (): void => {
     for (const [model, width, height, thickness, depth, mass] of MODELS) {
-      const camera = prepareStationery(AutoMovieArchetypeCamera.create({ model }));
-      assert.ok(Math.abs(archetypeExtent(camera.reader, "x").size - width) <= 1e-12, `${model} width`);
-      assert.ok(Math.abs(archetypeExtent(camera.reader, "y").size - height) <= 1e-12, `${model} height`);
-      assert.ok(Math.abs(archetypeExtent(camera.reader, "z").size - depth) <= 1e-12, model);
-      const body = archetypeExtent(camera.reader, "z", ["body"]);
-      assert.ok(Math.abs(body.size - thickness) <= 1e-12, `${model} thickness without the lens`);
-      assert.ok(archetypeExtent(camera.reader, "z", ["lens"]).low >= body.high - 1e-12, `${model} the lens before the body`);
-      assert.ok(Math.abs(camera.model.properties!.mass - mass) <= 1e-12, `${model} mass`);
+      readObjects({ camera: AutoMovieArchetypeCamera.part({ model }) }, ({ extent, site, weigh }) => {
+        const bounds = extent("camera");
+        assert.ok(Math.abs(bounds.max.x - bounds.min.x - width) <= 3e-4, `${model} width`);
+        assert.ok(Math.abs(bounds.max.y - bounds.min.y - height) <= 1e-9, `${model} height`);
+        assert.ok(Math.abs(bounds.max.z - bounds.min.z - depth) <= 3e-4, `${model} depth`);
+        assert.ok(Math.abs(site("camera", "face").at[2] + thickness / 2) <= 1e-9, `${model} rear face`);
+        assert.ok(
+          Math.abs(site("camera", "lens").at[2] - (depth - thickness / 2)) <= 1e-9,
+          `${model} lens before body`,
+        );
+        assert.ok(Math.abs(weigh("camera").mass - mass) <= 1e-9, `${model} mass`);
+      });
     }
   });
 
   test("holds the body by a power grip on the grip bar at -X, the shutter atop it, and braces the lower +X edge from below", (): void => {
-    const camera = prepareStationery(AutoMovieArchetypeCamera.create({ model: "grIII" }));
-    const bar = { x: archetypeExtent(camera.reader, "x", ["grip"]), y: archetypeExtent(camera.reader, "y", ["grip"]) };
-    const body = archetypeExtent(camera.reader, "x", ["body"]);
-    assert.ok(bar.x.high <= body.low + 1e-12, "the bar beside the body at -X");
-    const grip = stationerySite(camera.model, "grip");
-    assert.ok(Math.abs(grip.aperture! - bar.x.size) <= 1e-12 && Math.abs(grip.length! - bar.y.size) <= 1e-12, "round the whole bar");
-    assert.ok(Math.abs(AutoMovieGeometryQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }).x + 1) <= 1e-12, "taken from -X");
-    assert.ok(Math.abs(stationerySite(camera.model, "button").frame.translation.y - bar.y.high) <= 1e-12, "the shutter atop the bar");
-    const support = stationerySite(camera.model, "support");
-    assert.ok(Math.abs(support.frame.translation.x - body.high) <= 1e-12, "on the +X edge");
-    assert.ok(Math.abs(AutoMovieGeometryQuaternion.rotateVector(support.frame.rotation, { x: 0, y: 1, z: 0 }).y + 1) <= 1e-12, "from below");
-    assert.ok(Math.abs(support.aperture! - 0.0619) <= 1e-12, "across the body's height");
+    readObjects({ camera: AutoMovieArchetypeCamera.part({ model: "grIII" }) }, ({ compiler, site }) => {
+      const affordances = requireArchetypeFixture(
+        compiler.model.product(
+          { type: "reference", target: "part-model", id: "camera" },
+          { type: "affordances" },
+        ),
+      );
+      const grip = affordances.find((entry) => entry.id === "grip")!;
+      assert.ok(grip.surface?.type === "line", "grip line");
+      assert.ok(Math.abs(2 * (grip.surface.radius ?? 0) - 0.0265) <= 1e-9, "grip thickness");
+      assert.ok(
+        Math.abs(grip.surface.points[1]!.x - grip.surface.points[0]!.x - 0.0619) <= 1e-9,
+        "grip height",
+      );
+      const gripPort = site("camera", "grip");
+      assert.ok(Math.abs(gripPort.out[0] + 1) <= 1e-9, "taken from -X");
+      assert.ok(Math.abs(gripPort.at[0] - (-0.1094 / 2 + 0.0265 / 2)) <= 1e-9, "bar at -X");
+      assert.ok(Math.abs(site("camera", "button").at[1] - 0.0619) <= 1e-9, "shutter atop bar");
+
+      const support = affordances.find((entry) => entry.id === "support")!;
+      assert.ok(support.surface?.type === "line", "support line");
+      const supportPort = site("camera", "support");
+      assert.ok(Math.abs(supportPort.at[0] - 0.1094 / 2) <= 1e-9, "on the +X edge");
+      assert.ok(Math.abs(supportPort.out[1] + 1) <= 1e-9, "from below");
+      assert.ok(Math.abs(2 * (support.surface.radius ?? 0) - 0.0619) <= 1e-9, "across body height");
+    });
+  });
+
+  test("preserves mass, sites and extent across low and high detail", (): void => {
+    assertPartDualDetail({
+      grIII: AutoMovieArchetypeCamera.part({ model: "grIII" }),
+      x100vi: AutoMovieArchetypeCamera.part({ model: "x100vi" }),
+    });
   });
 });

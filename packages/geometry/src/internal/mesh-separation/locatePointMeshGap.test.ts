@@ -270,8 +270,25 @@ describe("locatePointMeshGap", () => {
       assert.equal(probe.best, initialBest);
       assert.equal(probe.scratch, initialScratch);
     }
-    // Every triangle check reads corners once in visitMeshGap (plus once in locateMeshGapPair),
-    // so total reads stay well below an unpruned scan of all 36 triangles across 64 points.
+    // Every triangle check reads corners once in visitMeshGap (and materializes
+    // witness coordinates directly without rereading corners), so total reads stay
+    // well below an unpruned scan of all 36 triangles across 64 points.
     assert.ok(totalProbeReads < 64 * 36);
+  });
+
+  test("locates a point whose squared distance to a surface overflows binary64", () => {
+    const low: IMeshGapSurface = prepareMeshGapSurface(
+      mesh([0, 0, 0, 1, 0, 0, 0, 1, 0]),
+      "Low",
+    );
+    const probe: IPointMeshGapProbe = createPointMeshGapProbe();
+    const control = locatePointMeshGap([0, 0, 1], low, probe);
+    assert.deepEqual(control, { distance: 1, first: [0, 0, 1], second: [0, 0, 0] });
+
+    const far = locatePointMeshGap([0, 0, 1e200], low, probe);
+    assert.deepEqual(far, { distance: 1e200, first: [0, 0, 1e200], second: [0, 0, 0] });
+
+    const freshFar = locatePointMeshGap([0, 0, 1e200], low);
+    assert.deepEqual(freshFar, far);
   });
 });

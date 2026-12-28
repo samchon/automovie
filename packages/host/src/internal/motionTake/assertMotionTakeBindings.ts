@@ -1,4 +1,5 @@
 import type { IMotionTakeBindings } from "./IMotionTakeBindings";
+
 /**
  * Reject callable data in an owner input that has no explicit named binding.
  */
@@ -13,12 +14,14 @@ export function assertMotionTakeBindings(source: IMotionTakeBindings): void {
     bound.add(binding.value);
   }
   const visited: Set<unknown> = new Set();
+  // Only a refusal names its field, so the way there is kept as bare keys.
+  const way: (PropertyKey | null)[] = [];
   /** Traverse runtime owner data without evaluating property getters. */
-  function visit(value: unknown, field: string): void {
+  function visit(value: unknown, key: PropertyKey | null): void {
     if (typeof value === "function") {
-      if (!bound.has(value))
-        throw new Error(`take-provider: opaque provider at ${field}`);
-      return;
+      if (bound.has(value)) return;
+      way.push(key);
+      throw new Error(`take-provider: opaque provider at ${nameField(way)}`);
     }
     if (
       typeof value !== "object" ||
@@ -28,22 +31,34 @@ export function assertMotionTakeBindings(source: IMotionTakeBindings): void {
     )
       return;
     visited.add(value);
-    if (value instanceof Map || value instanceof Set) {
-      for (const item of value) visit(item, `${field}[]`);
-      return;
-    }
-    for (const key of Reflect.ownKeys(value)) {
-      const descriptor: PropertyDescriptor = Object.getOwnPropertyDescriptor(
-        value,
-        key,
-      )!;
-      if (descriptor.get || descriptor.set)
-        throw new Error(
-          `take-provider: opaque accessor at ${field}.${String(key)}`,
-        );
-      visit(descriptor.value, `${field}.${String(key)}`);
-    }
+    way.push(key);
+    if (value instanceof Map || value instanceof Set)
+      for (const item of value) visit(item, null);
+    else
+      for (const name of Reflect.ownKeys(value)) {
+        const descriptor: PropertyDescriptor = Object.getOwnPropertyDescriptor(
+          value,
+          name,
+        )!;
+        if (descriptor.get || descriptor.set) {
+          way.push(name);
+          throw new Error(
+            `take-provider: opaque accessor at ${nameField(way)}`,
+          );
+        }
+        visit(descriptor.value, name);
+      }
+    way.pop();
   }
   visit(source.declarations, "declarations");
   visit(source.branch, "branch");
+}
+
+/** Write the keys from an owner input down to a field, null for a member of a collection. */
+function nameField(way: readonly (PropertyKey | null)[]): string {
+  return way
+    .map((key: PropertyKey | null, index: number): string =>
+      key === null ? "[]" : `${index === 0 ? "" : "."}${String(key)}`,
+    )
+    .join("");
 }

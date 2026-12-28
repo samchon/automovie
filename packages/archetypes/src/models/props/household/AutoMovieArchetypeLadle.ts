@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -13,6 +14,7 @@ import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/I
 import { LADLE_COLORS } from "../../../internal/hand-tool-geometry/LADLE_COLORS";
 import { TOOL_BANDS } from "../../../internal/hand-tool-geometry/TOOL_BANDS";
 import { createLadleArchetype } from "../../../internal/hand-tool-geometry/createLadleArchetype";
+import { declareLadlePart } from "../../../internal/household-parts/declareLadlePart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a steel hook ladle with a pinch grip and a hollow bowl. */
@@ -89,4 +91,31 @@ export namespace AutoMovieArchetypeLadle {
   export const REFERENCE: Readonly<Record<"gripDiameter", number>> = {
     gripDiameter: 0.0095,
   };
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Sizes and mass of a ladle. Its bowl is round. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<Dimension, "mass" | "bowlWidth">, PartMeasure>>
+    > {
+    /** Mass, kilograms. Absent, the ladle of {@link BANDS} has its own and any other one weighs by its steel. */
+    readonly kg?: number;
+
+    /** The colors that differ from bare steel, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a ladle standing on its hook, its bowl toward `+Y`.
+   *
+   * It has `face`, the opening of the bowl toward `+Z`, `grip` below the bowl and `hook`,
+   * the inside on which it hangs.
+   *
+   * @param params What differs from the published ladle.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareLadlePart(params, REFERENCE);
+  }
 }

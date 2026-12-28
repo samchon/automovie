@@ -51,10 +51,10 @@ export function shapeText<Form>(
         },
       ],
     };
-  const layout: ReturnType<typeof layoutText> = layoutText(props);
+  const faces: readonly IFontFace[] = fontFaces(props);
+  const layout: ReturnType<typeof layoutText> = layoutText(props, faces);
   const errors: (IAutoMovieConstraintError | IAutoMovieGeometryError)[] =
     layout.success ? [] : [...layout.errors];
-  const faces: readonly IFontFace[] = fontFaces(props);
   const known: Map<string, readonly Form[]> = new Map();
   const placed: { x: number; y: number; forms: readonly Form[] }[] = [];
   for (const { font, codePoint, x, y } of layout.value?.glyphs ?? []) {

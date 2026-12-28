@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSheet,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -11,6 +12,7 @@ import { SWIM_FIN_COLORS } from "../../../internal/wearable-geometry/SWIM_FIN_CO
 import { SWIM_FIN_REFERENCE } from "../../../internal/wearable-geometry/SWIM_FIN_REFERENCE";
 import { SWIM_FIN_UNITS } from "../../../internal/wearable-geometry/SWIM_FIN_UNITS";
 import { createSwimFinArchetype } from "../../../internal/wearable-geometry/createSwimFinArchetype";
+import { declareSwimFinPart } from "../../../internal/wearable-geometry/declareSwimFinPart";
 import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a rubber swimming fin that holds the whole foot. */
@@ -138,4 +140,25 @@ export namespace AutoMovieArchetypeSwimFin {
   /** Units of each dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     SWIM_FIN_UNITS;
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What a swimming fin is made of as a part. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Measured blade rubber bending; stiff when absent. */
+    readonly sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+
+    /** Mass of one fin, kilograms. */
+    readonly kg?: number;
+  }
+
+  /** Declare a full-foot rubber swimming fin standing on `y = 0` with `wear`, `blade`, `mouth` and `root`. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareSwimFinPart(params, REFERENCE);
+  }
 }

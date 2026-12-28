@@ -34,8 +34,8 @@ const hull: (points: readonly Vector[]) => Vector[] = AutoMovieGeometryMath.prep
  * hollow is cut into triangles before. The hull of all shares is the area, because the whole
  * force can lie anywhere between two places that press.
  *
- * A frame without a site and a solid states a plane without a border. A flat side presses on it with its
- * whole outline wherever that side lies, as one frame bears both feet.
+ * A frame without a site and a solid states its XZ plane, without a border and without a side. A flat
+ * side presses on it wherever that side lies, as one frame bears both feet, and with what lies lowest over it.
  *
  * @param tolerance Metres up to which two heights count as one.
  */
@@ -70,8 +70,22 @@ export function outlineContactArea(
   const other: ISitePlace = flat === bearer ? borne : bearer;
   const surface = flat.site!.surface;
   const normal: Vector = Rigid.prepareDirection(flat.at)(UP);
-  if (surface.type === "patch" && !bearer.site && !bearer.solid)
-    return giveArea(surface.outline.map(({ x, z }) => ({ x, y: 0, z })), flat.at, V.scale(normal, -1), bearer, borne);
+  if (surface.type === "patch" && !bearer.site && !bearer.solid) {
+    const own: Vector = Rigid.prepareDirection(bearer.at)(UP);
+    const up: Vector = V.dot(own, normal) > 0 ? V.scale(own, -1) : own;
+    const rotation = turnUpTo(up);
+    const places: readonly Vector[] = surface.outline.map(({ x, z }) => ({ x, y: 0, z }))
+      .map(Rigid.preparePoint(flat.at))
+      .map(Rigid.prepareLocalPoint({ position: bearer.at.position, rotation }));
+    const height: number = Math.min(...places.map(({ y }) => y));
+    return giveArea(
+      places.filter(({ y }) => y <= height + tolerance),
+      { position: V.addScaled(bearer.at.position, up, height), rotation },
+      up,
+      bearer,
+      borne,
+    );
+  }
   const parts: readonly (readonly Vector[])[] = surface.type === "patch"
     ? cutConvex(surface.outline)
     : [];

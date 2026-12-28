@@ -1,10 +1,21 @@
+import type { IAutoMovieCompilerRegistry } from "@automovie/interface";
+
 import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import type { IDatabase } from "../records/IDatabase";
+import type { IPartModelQueries } from "./part-model/IPartModelQueries";
 
 /** What a session lends to the installer of a family beside its registry. */
 export interface IServiceHost {
-  readonly database: Pick<IDatabase, "seen" | "store">;
+  readonly database: IDatabase;
   readonly identity: AutoMovieCompiler.IProps["identity"];
   readonly generators: NonNullable<AutoMovieCompiler.IProps["generators"]>;
   readonly modelFactories?: AutoMovieCompiler.IProps["modelFactories"];
+
+  /** Lazily register and return the session's shared `"part-model"` incremental queries. */
+  readonly openPartModelQueries: (
+    registry: IAutoMovieCompilerRegistry,
+  ) => IPartModelQueries;
+
+  /** Whether any installed model provider or generator declares `product` for `target`. */
+  readonly hasModelProduct: (target: string, product: string) => boolean;
 }

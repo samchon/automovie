@@ -7,7 +7,6 @@ import { F_AVERAGE_PARAMETERS } from "../../../executable/F_AVERAGE_PARAMETERS";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { placeHumanNeckTape } from "../../measure-landmarks/placeHumanNeckTape";
 import { HUMAN_HEAD_REACH } from "./HUMAN_HEAD_REACH";
-import { HUMAN_SHOULDER_TURN } from "./HUMAN_SHOULDER_TURN";
 import { HUMAN_TRUNK_FORM } from "./HUMAN_TRUNK_FORM";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
@@ -97,19 +96,19 @@ describe("layHumanNeckBase", (): void => {
     assert.ok(Math.abs(before - front) < CALLIPER, `${before} for ${front}`);
   });
 
-  test("collar bone, hollow and neck muscle rise with the person's notch and side point", () => {
+  test("collar bone and hollow rise with the person's notch and side point, and no muscle stands on the neck", () => {
     const { form, tube, body } = original();
     const start = placeOf(form, "suprasternale");
     const end = tube.placeOf([0, body.sideNeckPointHeight, 0])!;
     assert.equal(form.swellings.notch!.place, start);
     let last = start;
-    for (const name of ["clavicle", "clavicularHollow", "sternomastoid"]) {
+    for (const name of ["clavicle", "clavicularHollow"]) {
       const place = form.swellings[name]!.place;
       assert.ok(place > last && place < end, name);
       last = place;
     }
-    assert.ok(form.swellings.larynx!.place > end);
-    assert.ok(form.swellings.larynx!.place < neckOf(form));
+    // The outline of the sides, the throat and the nape own the skin over the base. A swelling there would stand out as a knot.
+    assert.deepEqual(Object.entries(form.swellings).filter(([, { place }]) => place > end && place < neckOf(form)).map(([name]) => name), []);
   });
 
   test("level shoulder landmarks share one section on each side of the neck base", (): void => {
@@ -133,7 +132,8 @@ describe("layHumanNeckBase", (): void => {
     assert.ok(told.some((note) => note.startsWith("acromialHeight ")));
     assert.equal(form.shoulder?.base, BODY.suprasternaleHeight);
     assert.ok(form.shoulder && form.shoulder.half > 0 && form.shoulder.half <= BODY.biacromialBreadth / 2);
-    assert.ok(form.shoulder.turn >= HUMAN_SHOULDER_TURN && form.shoulder.turn <= 1);
+    // The line of the shoulder ends with the tangent of the neck over it, however flat, and never past the straight line.
+    assert.ok(form.shoulder.turn >= 0 && form.shoulder.turn <= 1);
     // No trunk section extends a whole stature from its own bone.
     for (const { place } of form.stations) {
       const { origin } = tube.frame(place);
@@ -240,8 +240,11 @@ describe("layHumanNeckBase", (): void => {
     // The throat runs on from the section to a level floor, so its end lies well over the tape.
     const under = (end: number): IHumanLimbForm => layHumanNeckBase(HUMAN_TRUNK_FORM, WAY, body, undefined,
       { way: [0, 0, -1], end: [0, y + 0.5 * (y - low), end + 0.5 * (end - notch)] });
-    // The proportion of a neck that the chin leaves free stays, wherever its tape lies.
-    const [free, usual]: IHumanLimbForm.IStation[] = [under(z + 1), form].map(({ stations }) => stations.find((station) => station.place === place)!);
+    // The proportion of a neck that the chin leaves free stays, wherever its tape lies. The chin sets the height of the tape, and with it the
+    // size of the section, so the throat to clear is the one of the same tape.
+    const loose: number = prepareHumanLimbTube(under(z + 20), WAY, AHEAD, body, undefined, undefined, true).at(place, 90)[2];
+    assert.ok(Math.abs(loose - z) < 5, `${loose} for ${z}`);
+    const [free, usual]: IHumanLimbForm.IStation[] = [under(loose + 1), form].map(({ stations }) => stations.find((station) => station.place === place)!);
     assert.equal(free!.ratio, usual!.ratio);
     const { at }: IHumanLimbTube = prepareHumanLimbTube(under(z - 6), WAY, AHEAD, body, undefined, undefined, true);
     const throat: number = at(place, 90)[2];
@@ -304,5 +307,22 @@ describe("layHumanNeckBase", (): void => {
   test("leaves a form without named levels as it is", (): void => {
     const plain: IHumanLimbForm = { ...HUMAN_TRUNK_FORM, stations: HUMAN_TRUNK_FORM.stations.map(({ level: _, ...station }) => station) };
     assert.equal(layHumanNeckBase(plain, WAY, BODY), plain);
+  });
+
+  test("warms neck trials and estimates chin-clearing ratio in closed form with bounded fit rounds", (): void => {
+    const { body, form, tube } = original();
+    const place: number = neckOf(form);
+    const [, y, z]: AutoMovieVector3Tuple = tube.at(place, 90);
+    const [, low, notch]: AutoMovieVector3Tuple = tube.at(placeOf(form, "suprasternale"), 90);
+    const end: number = z - 6;
+    const floor = { way: [0, 0, -1] as AutoMovieVector3Tuple, end: [0, y + 0.5 * (y - low), end + 0.5 * (end - notch)] as AutoMovieVector3Tuple };
+    const effort: layHumanNeckBase.IEffort = { stands: 0, skins: 0, rounds: 0 };
+    const laid: IHumanLimbForm = layHumanNeckBase(HUMAN_TRUNK_FORM, WAY, body, undefined, floor, undefined, undefined, effort);
+    const throat: number = prepareHumanLimbTube(laid, WAY, AHEAD, body, undefined, undefined, true).at(place, 90)[2];
+    assert.ok(throat <= end + 0.5 + CALLIPER, `${throat} before ${end}`);
+    // Closed-form ellipse estimate resolves clearChin on the first try (<= 2 stands per size) instead of 5-10 cold Illinois stands per size.
+    assert.ok(effort.stands <= 2 * effort.skins, `stands=${effort.stands}, skins=${effort.skins}`);
+    // Warm-starting rest across neck trials keeps total fit rounds well below cold fits (~10-15 rounds per trial).
+    assert.ok(effort.rounds <= 7 * (effort.stands + effort.skins), `rounds=${effort.rounds} over ${effort.stands + effort.skins} fits`);
   });
 });

@@ -10,6 +10,10 @@ import { modelForms } from "../model-form/modelForms";
 import type { IModelInput } from "../model-runtime/IModelInput";
 import { modelResult } from "../model-runtime/modelResult";
 import { placeModel } from "../model-runtime/placeModel";
+import { identity } from "../rigid-transforms/transform";
+import { clearanceReach } from "./clearanceReach";
+import { clearanceSolid } from "./clearanceSolid";
+import { convexClearance } from "./convexClearance";
 
 type Layout = ReturnType<typeof placeModel>;
 const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
@@ -183,4 +187,57 @@ test("invalid clearance and unresolved travel retain their causes", (): void => 
     assert.deepEqual(result.errors[0]!.segments, ["connections", 0, "clear"]);
     assert.match(result.errors[0]!.reason, reason);
   }
+});
+
+test("WR-R3/G16: convexClearance honors caller distance tolerance with bounded steps", (): void => {
+  // Two rounded cylinders grazing near tangent (offset X = 1.9999 for unit radius):
+  // Newton at 64*EPS takes many extra iterations, while tolerance=1e-4 stops early within 1e-4 m.
+  const cylA = clearanceSolid("a", identity(), {
+    frame: identity(),
+    solid: {
+      id: "a",
+      kind: "capsule",
+      radius: 1,
+      halfLength: 0.5,
+      material: "wood",
+      transform: { position: { x: 1.9999, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    },
+  });
+  const cylB = clearanceSolid("b", identity(), {
+    frame: identity(),
+    solid: {
+      id: "b",
+      kind: "capsule",
+      radius: 1,
+      halfLength: 0.5,
+      material: "wood",
+      transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    },
+  });
+  const reach = clearanceReach(cylA, cylB, up, 0);
+  assert.ok(reach !== null);
+  let vertexReads: number = 0;
+  const countedCore = {
+    ...cylA.core,
+    get vertices() {
+      ++vertexReads;
+      return cylA.core.vertices;
+    },
+  };
+  const countedA = { ...cylA, core: countedCore };
+  const exact = convexClearance(cylA, cylB, up, 0, reach);
+  assert.ok(exact !== null);
+  vertexReads = 0;
+  const coarse = convexClearance(countedA, cylB, up, 0, reach, 1e-4);
+  assert.ok(coarse !== null);
+  assert.ok(Math.abs(coarse - exact) <= 2e-3, `coarse=${coarse} vs exact=${exact}`);
+  // At 64*EPS grazing curvature needs ~14+ separateCores calls (many vertex reads); tolerance=1e-4 stops in <= 6 steps.
+  const coarseReads: number = vertexReads;
+  vertexReads = 0;
+  convexClearance(countedA, cylB, up, 0, reach, 64 * Number.EPSILON);
+  const tightReads: number = vertexReads;
+  assert.ok(
+    coarseReads < tightReads,
+    `WR-R3/G16: caller tolerance 1e-4 must use fewer core evaluations (${coarseReads}) than 64*EPS (${tightReads})`,
+  );
 });

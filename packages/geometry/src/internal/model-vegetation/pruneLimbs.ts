@@ -27,14 +27,15 @@ export function pruneLimbs(
       limb.at > reaches[limb.parent]!))
       continue;
     let rows: readonly IGrownLimb.IRow[] = limb.rows;
+    if (rows.length < 2) continue;
     let reach: number = rows.length - 1;
+    let prevWorld: IAutoMovieVector3 = metres(limb.rows[0]!.translation);
     for (let i: number = 0; i < limb.rows.length - 1; ++i) {
       const a: IGrownLimb.IRow = limb.rows[i]!;
       const b: IGrownLimb.IRow = limb.rows[i + 1]!;
-      const share: number | null = envelope.exit(
-        metres(a.translation),
-        metres(b.translation),
-      );
+      const nextWorld: IAutoMovieVector3 = metres(b.translation);
+      const share: number | null = envelope.exit(prevWorld, nextWorld);
+      prevWorld = nextWorld;
       if (share === null) continue;
       reach = i + share;
       rows = share === 0

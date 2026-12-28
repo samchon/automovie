@@ -203,4 +203,24 @@ describe("loosenRows priority for yielded limits and round-found bounds", (): vo
     );
     near(clean.seconds[2]!, 5, "unyielded preference");
   });
+
+  test("a yielded found bound takes all available slack without competing against an unyielded rig limit", (): void => {
+    const { value } = missStaged(
+      AutoMovieKinematicsMomentTimes.solve({
+        moments: [moment(0), moment(1), moment()],
+        durations: [
+          bound(0, 2, 0, 1),
+          limited(0, 2, 0.4),
+          limited(0, 2, 2),
+        ],
+        declared: 2,
+        tolerance: 1e-3,
+        events: [],
+        wanted: [],
+        cuts: [],
+      }),
+    );
+    near(value.seconds[2]!, 1, "yielded found bound uses full available slack");
+    assert.deepEqual([...value.unmet], [2]);
+  });
 });

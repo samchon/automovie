@@ -24,6 +24,7 @@ import { loadProductionDependency } from "../production/imports/loadProductionDe
 export function captureReviewPick(
   root: string,
   env: Readonly<Record<string, string | undefined>>,
+  signal?: AbortSignal,
 ): AutoMovieHostReview.IPickCapture {
   return async (
     input: AutoMovieHostReview.IPickCaptureInput,
@@ -61,6 +62,7 @@ export function captureReviewPick(
       recorded: (file: string, text: string): void => {
         written = { file, text };
       },
+      signal,
     });
     if (!result.success)
       return {

@@ -10,9 +10,9 @@ export const PHYSICS_COMMAND: IHostCommand = {
   summary: "Precompute a simulation's playback archive from an input module.",
   forms: [PHYSICS_FORM],
   options: [],
-  async run({ root, args }: IHostCommandContext): Promise<number> {
+  async run({ root, args, signal }: IHostCommandContext): Promise<number> {
     const { runPhysicsCommand } = await import("./runPhysicsCommand");
-    const result: AutoMovieHostPhysics.IResult = await runPhysicsCommand(root, args);
+    const result: AutoMovieHostPhysics.IResult = await runPhysicsCommand(root, args, signal);
     for (const warning of result.warnings ?? [])
       console.error(JSON.stringify(warning));
     if (result.success) {

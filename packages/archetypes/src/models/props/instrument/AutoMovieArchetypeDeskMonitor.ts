@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -11,6 +12,7 @@ import { MONITOR_COLORS } from "../../../internal/desk-monitor/MONITOR_COLORS";
 import { MONITOR_UNITS } from "../../../internal/desk-monitor/MONITOR_UNITS";
 import { createDeskMonitorArchetype } from "../../../internal/desk-monitor/createDeskMonitorArchetype";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareDeskMonitorPart } from "../../../internal/device-forms/declareDeskMonitorPart";
 import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
@@ -34,6 +36,41 @@ export namespace AutoMovieArchetypeDeskMonitor {
       detail,
       PROP_DETAILS.monitor,
     );
+  }
+
+  /**
+   * A monitor on its stand as a composable part, at the sizes of {@link REFERENCE} where the
+   * author states no other.
+   *
+   * The column, the nod and every power button are controls of their own, by the names of
+   * {@link Affordance}. Each `powerInlet` is also a port to which the end of a cord is fixed.
+   * The reference mass holds for the reference monitor, and any other weighs by its matter
+   * unless `kg` states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareDeskMonitorPart(params, REFERENCE, { ...BUILD, ...params.build });
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from {@link REFERENCE} and {@link BUILD}. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** `single` when absent. */
+    readonly kind?: Kind;
+
+    /**
+     * How many panels stand side by side; the kind's one or two when absent.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    readonly panels?: number;
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** Mass of the whole monitor, kilograms. */
+    readonly kg?: number;
   }
 
   /** One panel, or two panels on one crossbar, unless `panels` counts them. */

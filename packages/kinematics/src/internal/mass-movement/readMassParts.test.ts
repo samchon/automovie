@@ -230,6 +230,27 @@ describe("Post-V8 Rank #5 readMassParts and readMassLoad guards", (): void => {
     }
   });
 
+  test("rounding beside a real force and a real moment is none, and its bound is told", (): void => {
+    const part: IMassPart = {
+      body: 0, link: 0, mass: 20, spread: { x: 0.1, y: 0.2, z: 0.3 },
+      at: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    };
+    const step: number = 1 / 64;
+    // It gets faster along X by 2 m/s² and turns faster about X by 5 rad/s². Its rates along Z and about Y err by a digit.
+    const sample = (second: number, off: number): IMassReading => ({
+      values: Float64Array.of(second * second, 1, off, 1, 0, 0, 0, 1, 0, 0, 0, 1),
+      rates: Float64Array.of(2 * second, 0, off, 0, 0, -off, 0, 0, 5 * second, 0, -5 * second, 0),
+    });
+    const { force, moment, rounding } = readMassLoad(
+      [part], { x: 0, y: -9.81, z: 0 }, sample(0, 0), { ...sample(step, Number.EPSILON), values: sample(0, 0).values }, step, false,
+      { share: 0.5, rates: sample(step / 2, 0).rates },
+    );
+    assert.ok(Math.abs(moment.x) > 0.1, `${moment.x} N m`);
+    assert.ok(Math.abs(force.y) > 100, `${force.y} N`);
+    assert.deepEqual([moment.y, force.z], [0, 0]);
+    assert.ok(rounding!.force > 0 && rounding!.force < 1e-6 && rounding!.moment > 0 && rounding!.moment < 1e-6);
+  });
+
   // A knot of the body beside a frame of the forces on it cuts a movement into such a part.
   test.each([1e-12, 1e-9])("places that round apart add no force to an even motion of %d seconds", (duration): void => {
     const zero = { x: 0, y: 0, z: 0 };

@@ -14,5 +14,7 @@ export interface IWaySearch {
   readonly slack: number;
   /** Seven numbers for each link at the pose that was placed last. */
   readonly places: Float64Array;
+  /** Cached declared poses (`7 * links.length` floats per entry of `seconds`). */
+  readonly declaredPlaces: Float64Array;
   readonly work: IClearanceWorkspace;
 }

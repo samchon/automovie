@@ -582,7 +582,7 @@ function layOnce(
         changedTime = true;
       }
       if (changedTime) group = group.map((plan) => adjusted!.get(plan) ?? plan);
-      const leading: IApproachPlan = root ?? group[0]!;
+      const leading: IApproachPlan = root === undefined ? group[0]! : root;
       const final = meets.at(-1)!.target;
       const there = valueAt(final);
       const prior = meets.at(-2);

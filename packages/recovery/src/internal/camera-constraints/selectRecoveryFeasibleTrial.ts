@@ -1,4 +1,7 @@
 import type {
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   AutoMovieRecoveryBudgetCallback,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryFeasibleCandidate,
@@ -6,8 +9,7 @@ import type {
   IAutoMovieRecoveryFeasibleTrialSelection,
   IAutoMovieRecoveryFeasibleTrials,
   IAutoMovieRecoverySqpArc,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 /** Select a qualified trial from one unchanged optimization base. */
 export function selectRecoveryFeasibleTrial<State>(

@@ -1,4 +1,4 @@
-import type { AutoMovieRecoveryMapCameraFreedom } from "@automovie/interface";
+import type { AutoMovieRecoveryMapCameraFreedom } from "../contracts";
 
 /**
  * Number of unknowns of a camera: a turn has three, a position three and a

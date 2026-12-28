@@ -5,7 +5,6 @@ import { outOf } from "../../../internal/whole-body/outOf";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
 import { shifted } from "../../../internal/statement/shifted";
-import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
@@ -28,6 +27,7 @@ import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import { pair } from "../../../internal/expression/pair";
+import { partModel } from "./partModel";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { pulsed } from "./pulsed";
@@ -106,12 +106,11 @@ function ties(): readonly IStagedCase[] {
       back: 0.6, also: [seen.moved("leftPalm", "gesture/stroke9", "gesture/stroke10", { least: limbs.arm(0.052) }, AXES.left)],
     });
   };
-  const { create, REFERENCE } = AutoMovieArchetypeHairTie;
   const lies = { x: -0.2, y: 0.92, z: 0.45 } as const;
   const palm = (side: AutoMovieBodySide, place: handAt.IPlace, arrives: number) => comesTo(onPart("a", `${side}Palm`), handAt(side, place), arrives);
   const [first, ...others] = wound("mid", 3).map(([place, arrives], index) => palm("right", place, index === 0 ? 0.5 : arrives));
   return [mimed("low"), mimed("high"), companyCase("habit-tie-hair", {
-    seconds: 6.3, tables: [tableAt({ x: -0.2, y: lies.y, z: 0.5 })], things: () => [placeModel({ declaration: create({ location: here(), id: "tie", kind: "scrunchie", ...REFERENCE.scrunchie }), at: lies })],
+    seconds: 6.3, tables: [tableAt({ x: -0.2, y: lies.y, z: 0.5 })], things: () => [placeModel({ declaration: partModel("tie", AutoMovieArchetypeHairTie.part({ kind: "scrunchie" })), at: lies })],
     does: () => [
       propAct.shapes("gathers", STAGE_START, "left", GATHERING, 0.8, at("draws/end")),
       propAct.brings("holds the tail", BEGIN, [palm("left", placed("mid", 0.09), 0.8)], at("draws/begin")),
@@ -151,9 +150,8 @@ function collars(): readonly IStagedCase[] {
 
 /** An end goes over the other shoulder, and a tight one is drawn down. */
 function scarves(): readonly IStagedCase[] {
-  const { create, REFERENCE } = AutoMovieArchetypeScarf;
   const [scarf, wear, neck] = [
-    () => inHand.loose(create({ ...REFERENCE.singleLoop, location: here(), id: "scarf", sheet: { fabric: { bending: 5e-5, warp: 4000, weft: 3000 }, source: "Chosen for a scarf of woven wool" } })),
+    () => inHand.loose(partModel("scarf", AutoMovieArchetypeScarf.part({ drape: "singleLoop", sheet: { fabric: { bending: 5e-5, warp: 4000, weft: 3000 }, source: "Chosen for a scarf of woven wool" } }))),
     onPart("scarf", "wear"), (y: number, z: number) => shifted(onPart("a", "neck"), limbs.arms({ y, z })),
   ];
   const worn = (until: IAutoMovieInstantReference | null) => propAct.joins("scarf is worn", STAGE_START, { a: wear, b: neck(0.1, 0) }, until);
@@ -295,7 +293,7 @@ function wipes(): readonly IStagedCase[] {
     const dab = facing(onPart("cloth", "centerDab"));
     const [first, ...others] = stops.map(([site, off, arrives]) => propAct.comes(dab, shifted(onPart("a", site), { y: off }), arrives, tilted(60)));
     return companyCase(name, {
-      seconds: 0.3 + seconds + 0.8, things: () => [inHand.loose(AutoMovieArchetypeHandkerchief.create({ location: here(), id: "cloth", ...AutoMovieArchetypeHandkerchief.REFERENCE }, 1))],
+      seconds: 0.3 + seconds + 0.8, things: () => [inHand.loose(partModel("cloth", AutoMovieArchetypeHandkerchief.part()))],
       does: () => [
         // The face of the cloth that dabs looks away from the palm.
         inHand.pinched("cloth", { site: "grip", out: AXES.down, fingers: AXES.back }), propAct.shapes("pinches", STAGE_START, "right", FINGERS.pinched, 0.3, null),

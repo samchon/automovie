@@ -1,9 +1,11 @@
 import type {
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryImageObservation,
   IAutoMovieRecoveryImageSupportsPreparation,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
 import type { IRecoveryImageViewSelection } from "./IRecoveryImageViewSelection";

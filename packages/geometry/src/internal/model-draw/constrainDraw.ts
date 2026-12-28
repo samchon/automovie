@@ -14,18 +14,38 @@ export function constrainDraw(
 ): [number, number] {
   let { minimum, maximum } = band;
   for (const row of rows) {
-    const coefficient: number | undefined = row.terms[name];
+    let coefficient: number | undefined;
+    if (row.entries) {
+      for (let i: number = 0; i < row.entries.length; ++i) {
+        if (row.entries[i]![0] === name) {
+          coefficient = row.entries[i]![1];
+          break;
+        }
+      }
+    } else coefficient = row.terms[name];
     if (!coefficient) continue;
     let low: number = 0;
     let high: number = 0;
-    for (const other of Object.keys(row.terms).sort(compareCodeUnits)) {
-      const factor: number | undefined = row.terms[other];
-      if (other === name || !factor) continue;
-      const fixed: number | undefined = selected.get(other);
-      const a: number = factor * (fixed ?? active.get(other)!.minimum);
-      const b: number = factor * (fixed ?? active.get(other)!.maximum);
-      low += Math.min(a, b);
-      high += Math.max(a, b);
+    if (row.entries) {
+      for (let i: number = 0; i < row.entries.length; ++i) {
+        const [other, factor] = row.entries[i]!;
+        if (other === name) continue;
+        const fixed: number | undefined = selected.get(other);
+        const a: number = factor * (fixed ?? active.get(other)!.minimum);
+        const b: number = factor * (fixed ?? active.get(other)!.maximum);
+        low += a < b ? a : b;
+        high += a > b ? a : b;
+      }
+    } else {
+      for (const other of Object.keys(row.terms).sort(compareCodeUnits)) {
+        const factor: number | undefined = row.terms[other];
+        if (other === name || !factor) continue;
+        const fixed: number | undefined = selected.get(other);
+        const a: number = factor * (fixed ?? active.get(other)!.minimum);
+        const b: number = factor * (fixed ?? active.get(other)!.maximum);
+        low += a < b ? a : b;
+        high += a > b ? a : b;
+      }
     }
     const lower: number = ((row.minimum ?? -Infinity) - high) / coefficient;
     const upper: number = ((row.maximum ?? Infinity) - low) / coefficient;

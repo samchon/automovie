@@ -1,11 +1,13 @@
 import type {
   IAutoMovieRealizeBicubicAtlas64,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryDomainAddress,
   IAutoMovieRecoveryDomainLedger,
   IAutoMovieRecoveryNamedDomainsDescription,
   IAutoMovieRecoveryReconstruction,
   IAutoMovieRecoveryTensorFamiliesInput,
-} from "@automovie/interface";
+} from "../contracts";
 
 /** Map planned named domains to unique actual reports with the same name. */
 export function describeRecoveryNamedDomains(

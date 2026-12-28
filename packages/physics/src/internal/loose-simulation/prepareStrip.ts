@@ -1,7 +1,10 @@
+import { AutoMovieGeometryVectorsOperations } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import type { ILooseStrip } from "./ILooseStrip";
+
+const { dot } = AutoMovieGeometryVectorsOperations;
 
 /** Share of the size of the mesh and of a stretch that is rounding and no distance. */
 const NONE: number = 1 / 1_073_741_824;
@@ -23,7 +26,7 @@ export function prepareStrip(
 ): ILooseStrip | null {
   const way: readonly number[] = [into.x, into.y, into.z];
   const deep: number = Math.sqrt(dot(way, way));
-  if (!(deep > 0)) return null;
+  if (deep === 0) return null;
   const { x: right, y: up }: IPlane = squareTo(
     way.map((value) => value / deep),
   );
@@ -143,7 +146,8 @@ export function prepareStrip(
         const share: number = (x * own.y - y * own.x) / turn;
         const along: number = (x * v - y * u) / turn;
         if (
-          !(share > 0 && share < 1) ||
+          share <= 0 ||
+          share >= 1 ||
           along < own.least - NONE ||
           along > own.most + NONE
         )
@@ -210,10 +214,6 @@ interface INearest {
   /** The way from there to the place. */
   readonly x: number;
   readonly y: number;
-}
-
-function dot(a: readonly number[], b: readonly number[]): number {
-  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 }
 
 function lengthOf(x: number, y: number): number {

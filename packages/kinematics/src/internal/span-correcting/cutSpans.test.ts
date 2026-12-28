@@ -102,6 +102,29 @@ describe("A correction shared by successive contacts", (): void => {
     });
   });
 
+  test("a second that names the instant of a decision or of a lock is solved once, at the stated one", () => {
+    withTimed(stage("start", "end"), (timed) => {
+      const early = timed.staging.statements.find((one) => one.address.path.at(-1) === "early")!;
+      const statement = timed.staging.statements.findIndex((one) => one.address.path.at(-1) === "next");
+      const steps: Order.IStep[] = [{ stretches: [{ body: 1, from: early.from, to: 1 }], runs: [], after: new Int32Array() }];
+      const solve = (found: number, cut: number | null, lock?: number) => [...cutSpans({ ...timed, steps, cut }, 0, {
+        spans: [{
+          interval: during, violated: during, worst: 0.5, seconds: Float64Array.of(0, found, 2),
+          violations: Int32Array.of(0), statements: Int32Array.of(statement),
+          unknowns: [{ body: 1, root: false, coordinates: Int32Array.of(0) }],
+        }], violations: [{ ...miss(1), statement, interval: { start: 0, end: 1.5 } }],
+        untested: [], answers: { requirements: [], supports: [], clearances: [] },
+      }, lock === undefined ? [] : [
+        { statement, body: 1, coordinate: 0, interval: { start: lock, end: 1.75 }, value: 0, rate: 0 },
+      ])[0]!.seconds];
+      const beside: number = 1 - Number.EPSILON;
+      assert.deepEqual(solve(beside, early.to), [0, 1, 2]);
+      assert.deepEqual(solve(1, null, beside), [0, 1, 2]);
+      assert.deepEqual(solve(0.999, early.to), [0, 0.999, 1, 2]);
+      assert.deepEqual(solve(1, null, 0.999), [0, 0.999, 1, 2]);
+    });
+  });
+
   test("the following contact cannot hold up an earlier pair", (): void => {
     withTimed(stage("cut", "end"), (timed: ITimed): void => {
       const [first]: readonly IAutoMovieResolvedSpan[] = select(timed, [0, 1], [miss(0), miss(2)]);
@@ -131,6 +154,57 @@ describe("A correction shared by successive contacts", (): void => {
       assert.deepEqual(select(timed, [0, 1], [miss(0)]), []);
       const [whole]: readonly IAutoMovieResolvedSpan[] = select(timed, [0, 1, 2], [miss(0)]);
       assert.deepEqual(Array.from(whole!.violations), [0]);
+    });
+  });
+
+  test("indexes locked coordinates once across many spans instead of rescanning per coordinate", (): void => {
+    withTimed(stage("start", "end"), (timed: ITimed): void => {
+      const early = timed.staging.statements.find((one) => one.address.path.at(-1) === "early")!;
+      const statement = timed.staging.statements.findIndex((one) => one.address.path.at(-1) === "next");
+      const steps: Order.IStep[] = [{
+        stretches: [{ body: 0, from: early.from, to: 1 }, { body: 1, from: early.from, to: 1 }],
+        runs: [], after: new Int32Array(),
+      }];
+      const spanCount: number = 30;
+      const spans: IAutoMovieResolvedSpan[] = Array.from({ length: spanCount }, (): IAutoMovieResolvedSpan => ({
+        interval: during, violated: during, worst: 0.5, seconds: Float64Array.of(0, 2),
+        violations: Int32Array.of(0), statements: Int32Array.of(statement),
+        unknowns: [
+          { body: 0, root: false, coordinates: Int32Array.of(0) },
+          { body: 1, root: false, coordinates: Int32Array.of(0) },
+        ],
+      }));
+      const lockCount: number = 40;
+      const rawLocks = Array.from({ length: lockCount }, (_, i) => ({
+        statement,
+        body: i === 0 ? 1 : 2,
+        coordinate: 0,
+        interval: { start: i === 0 ? 0.6 : 0.2, end: i === 0 ? 1.5 : 1.8 },
+        value: 0,
+        rate: 0,
+      }));
+      let lockReads: number = 0;
+      const countedLocks = new Proxy(rawLocks, {
+        get(target, prop, receiver) {
+          if (typeof prop === "string" && /^\d+$/.test(prop)) ++lockReads;
+          return Reflect.get(target, prop, receiver);
+        },
+      });
+      const cut = cutSpans(
+        { ...timed, steps },
+        0,
+        {
+          spans,
+          violations: [{ ...miss(1), statement, interval: { start: 0, end: 1.5 } }],
+          untested: [],
+          answers: { requirements: [], supports: [], clearances: [] },
+        },
+        countedLocks,
+      );
+      assert.equal(cut.length, spanCount);
+      for (const one of cut) assert.deepEqual([...one.seconds], [0, 0.6, 2]);
+      // Indexed once in O(|locked|); per-coordinate rescans read locked O(spans * coords * |locked|) > 2400 times.
+      assert.equal(lockReads, lockCount);
     });
   });
 });

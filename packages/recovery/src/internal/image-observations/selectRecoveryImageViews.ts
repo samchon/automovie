@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryImageObservation,
-} from "@automovie/interface";
+} from "../contracts";
 
 import type { IRecoveryCaptureName } from "../operation-results/IRecoveryCaptureName";
 import { nameRecoveryCapture } from "../operation-results/nameRecoveryCapture";

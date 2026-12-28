@@ -1,11 +1,13 @@
 import type {
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryInput,
   IAutoMovieRecoveryMeshSections,
   IAutoMovieRecoveryOpenContinuation,
   IAutoMovieRecoveryOpenSlabGraph,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../internal/contracts";
 
 import {
   AutoMovieRecoveryOpenSlabGraph,

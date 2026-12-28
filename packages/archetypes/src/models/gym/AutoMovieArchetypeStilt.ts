@@ -2,13 +2,16 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { BALANCE_COLORS } from "../../internal/balance-apparatus/BALANCE_COLORS";
 import { BALANCE_DRESSES } from "../../internal/balance-apparatus/BALANCE_DRESSES";
 import { STILT_UNITS } from "../../internal/balance-apparatus/STILT_UNITS";
 import { createStilt } from "../../internal/balance-apparatus/createStilt";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareStiltPart } from "../../internal/gym-parts/declareStiltPart";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** One walking stilt, strapped to the leg of a stilt walker. */
@@ -150,4 +153,39 @@ export namespace AutoMovieArchetypeStilt {
       wall: 0.004,
     },
   } as const;
+
+  /** A stilt that is one part, each size as {@link Dimension} describes it. */
+  export interface IPartParams
+    extends
+      Readonly<
+        Partial<
+          Record<"height" | "length" | "width" | "platform" | "poleDiameter", PartMeasure>
+        >
+      > {
+    /** What differs from the strap of {@link REFERENCE}; `false` leaves none. */
+    readonly strap?: Readonly<Partial<Record<keyof IStrap, PartMeasure>>> | false;
+
+    /** What differs from the brace of {@link REFERENCE}; `false` leaves none. */
+    readonly brace?: Readonly<Partial<Record<keyof IBrace, PartMeasure>>> | false;
+
+    /** One stilt, kilograms. */
+    readonly massKg?: PartMeasure;
+
+    /** Matter of the pole and the platform; `wood` when absent. */
+    readonly material?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare one stilt as a part that stands on its tip at `base`.
+   *
+   * It has the sites `foot`, `tip` and, with a brace, `calf`.
+   *
+   * @param params The sizes and the weight; those of {@link REFERENCE} when absent.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareStiltPart(params);
+  }
 }

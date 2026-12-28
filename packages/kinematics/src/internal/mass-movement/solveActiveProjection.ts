@@ -108,8 +108,8 @@ export function solveActiveProjection(
     let squared: number = 0;
     for (let j: number = first; j < end; ++j)
       squared += state.prevX[j]! * state.prevX[j]!;
-    // Squared force below the interior-point noise level of 1e-6.
-    if (squared <= 1e-12) {
+    // Squared normalized force below Clarabel's interior-point zero-force noise band.
+    if (squared <= UNLOADED_CORNER_SQUARED_FLOOR) {
       fixed.fill(1, first, end);
       ++frozen;
     }
@@ -117,7 +117,11 @@ export function solveActiveProjection(
 
   let base: Float64Array = state.prevX;
   let full: { readonly x: Float64Array; readonly ax: Float64Array } | null = null;
-  for (let pass: number = 0; pass < 6 && frozen < system.corners.length; ++pass) {
+  for (
+    let pass: number = 0;
+    pass < MAX_CORNER_FREEZE_PASSES && frozen < system.corners.length;
+    ++pass
+  ) {
     const { x, ax, hit } = attempt(base, fixed);
     if (hit) return hit;
     if (frozen === 0) full = { x, ax };
@@ -131,10 +135,10 @@ export function solveActiveProjection(
         const lo: number = system.lower[r]!;
         const hi: number = system.upper[r]!;
         if (lo === hi) continue;
-        // Ignore rounding noise when deciding whether to drop a corner.
+        // Ignore binary64 rounding noise when deciding whether to drop a corner.
         if (
-          ax[r]! < lo - 1e-12 * Math.max(1, Math.abs(lo)) ||
-          ax[r]! > hi + 1e-12 * Math.max(1, Math.abs(hi))
+          ax[r]! < lo - CORNER_DROP_NOISE * Math.max(1, Math.abs(lo)) ||
+          ax[r]! > hi + CORNER_DROP_NOISE * Math.max(1, Math.abs(hi))
         ) {
           fixed.fill(1, first, end);
           ++frozen;
@@ -159,8 +163,8 @@ export function solveActiveProjection(
     const hi: number = system.upper[r]!;
     if (lo === hi) continue;
     const v: number = full.ax[r]!;
-    if (v < lo && lo - v <= 1e-6 * Math.max(1, Math.abs(lo))) active[r] = -1;
-    if (v > hi && v - hi <= 1e-6 * Math.max(1, Math.abs(hi))) active[r] = 1;
+    if (v < lo && lo - v <= POLISH_BAND * Math.max(1, Math.abs(lo))) active[r] = -1;
+    if (v > hi && v - hi <= POLISH_BAND * Math.max(1, Math.abs(hi))) active[r] = 1;
     if (active[r]) polish = true;
   }
   return polish ? attempt(full.x, fixed).hit : null;
@@ -249,16 +253,13 @@ function verifyFiveChecks(
       hi < Infinity ? Math.abs(hi) : 0,
     );
     if (mVal === 0) {
-      // Dimensionless binary64 zero-row feasibility floor (~50 * EPSILON) on scaled bounds.
-      if (lo <= 1e-14 && hi >= -1e-14) continue;
+      if (lo <= ZERO_ROW_FLOOR && hi >= -ZERO_ROW_FLOOR) continue;
       return null;
     }
-    // IEEE 754 binary64 subnormal safety floor (`1e-290`) preventing underflow in `rowNorm`.
-    if (mVal < 1e-290) return null;
+    if (mVal < ROW_NORM_UNDERFLOW_FLOOR) return null;
     const rowNorm: number = sizes.length[r]!;
     const geomScale: number = Math.max(rowNorm, boundScale);
-    // Dimensionless binary64 active-set primal feasibility ceiling (1e-9 of scaled row/bound norm).
-    const tol: number = 1e-9 * geomScale;
+    const tol: number = PRIMAL_FEASIBILITY_TOL * geomScale;
     // A large correction can overflow a row even opposite an open bound.
     if (AutoMovieGeometryMath.overflowsBinary64(v) || tol === Infinity)
       return null;
@@ -303,8 +304,7 @@ function verifyFiveChecks(
     Math.abs(targetZ),
     maxAbsY,
   );
-  // Dimensionless binary64 dual sign feasibility tolerance (1e-9 of scaled dual norm).
-  const dualSignTol: number = 1e-9 * dualScale;
+  const dualSignTol: number = DUAL_SIGN_TOL * dualScale;
   const yDual: Float64Array = new Float64Array(k);
   const byRow: Float64Array = new Float64Array(m);
   for (let i: number = 0; i < k; ++i) {
@@ -343,8 +343,8 @@ function verifyFiveChecks(
     if (j === 0) w0 = cj + aty;
     else if (j === 1) w1 = cj + aty;
     const resid: number = Math.abs(hjx + cj + aty);
-    // Dimensionless binary64 KKT stationarity tolerance (1e-8 on position cols, 1e-9 on force cols).
-    const colTol: number = (j < 2 ? 1e-8 : 1e-9) * statScale;
+    const colTol: number =
+      (j < 2 ? STATIONARITY_PLACE_TOL : STATIONARITY_FORCE_TOL) * statScale;
     if (resid <= colTol) continue;
     return null;
   }
@@ -358,10 +358,9 @@ function verifyFiveChecks(
     const bound: number = basisBounds[i]!;
     const gap: number = ax[r]! - bound;
     const rowScale: number = Math.max(1, Math.abs(bound));
-    // Dimensionless active-row gap (1e-7) and complementarity product (1e-8) ceilings relative to row/objective scale.
     if (
-      Math.abs(gap) <= 1e-7 * rowScale &&
-      Math.abs(yDual[i]! * gap) <= 1e-8 * objScale
+      Math.abs(gap) <= COMPLEMENTARITY_GAP_TOL * rowScale &&
+      Math.abs(yDual[i]! * gap) <= COMPLEMENTARITY_PRODUCT_TOL * objScale
     )
       continue;
     return null;
@@ -375,11 +374,10 @@ function verifyFiveChecks(
   let linearDual: number = 0;
   for (let i: number = 0; i < k; ++i) linearDual += yDual[i]! * basisBounds[i]!;
   const dualObj: number = -0.5 * (w0 * w0 + w1 * w1) - linearDual;
-  // Dimensionless 1e-7 relative primal-dual objective gap ceiling certifying strong duality.
   // Squaring a large position can overflow either objective.
   if (AutoMovieGeometryMath.overflowsBinary64(primalObj) ||
     AutoMovieGeometryMath.overflowsBinary64(dualObj)) return null;
-  const agree = Math.abs(primalObj - dualObj) <= 1e-7 * objScale;
+  const agree = Math.abs(primalObj - dualObj) <= DUALITY_GAP_TOL * objScale;
   if (!agree) return null;
 
   const dx: number = px - (line.x - about.x);
@@ -397,7 +395,10 @@ function verifyFiveChecks(
   // Strictly preserve `question.near` AND bound induced positional error `posErr`
   // in metres so large-coordinate moment residuals (e.g. `x = ±65536`, `target = 2^-15`,
   // `near = 1e-6`) never falsely certify `0` or an inaccurate distance.
-  const distTol: number = Math.max(question.near, 1e-6 * dHigh);
+  const distTol: number = Math.max(
+    question.near,
+    DISTANCE_ENCLOSURE_SHARE * dHigh,
+  );
   const close = Math.abs(dHigh - dLow) <= distTol;
   if (!close) return null;
 
@@ -406,15 +407,111 @@ function verifyFiveChecks(
       ? { type: "certified", reserve: 0 }
       : null;
   }
-  // Certify negative reserve only when outside max(near, 1e-5 * scale) (dimensionless separation
-  // margin) and induced positional error is <= 1e-4 of `dHigh` (0.01% relative).
-  const clearOutside: number = Math.max(question.near, 1e-5 * scale);
+  const clearOutside: number = Math.max(
+    question.near,
+    CLEAR_OUTSIDE_SHARE * scale,
+  );
   if (
     dLow > clearOutside &&
     dHigh > clearOutside &&
-    posErr <= 1e-4 * dHigh &&
+    posErr <= INDUCED_ERROR_SHARE * dHigh &&
     dHigh - posErr > question.near
   )
     return { type: "certified", reserve: -dHigh };
   return null;
 }
+
+/**
+ * Dimensionless squared normalized force threshold `(1e-6)²` below Clarabel's interior-point
+ * zero-force noise floor (total wrench scale = 1, valid across all body masses and rig scales).
+ * Failing to freeze only falls through to unfreezed projection or Clarabel.
+ */
+const UNLOADED_CORNER_SQUARED_FLOOR: number = 1e-12;
+
+/**
+ * Iteration cap on optional-corner freezing passes for interior warm-starts (dimensionless count,
+ * valid across all rig scales). Upon reaching the cap, the solver attempts an unfreezed polish
+ * and then falls back deterministically to Clarabel.
+ */
+const MAX_CORNER_FREEZE_PASSES: number = 6;
+
+/**
+ * Dimensionless normalized constraint rounding noise floor (`~4500 * Number.EPSILON`) used to
+ * ignore floating-point drift when testing whether an optional corner breaches an inequality.
+ */
+const CORNER_DROP_NOISE: number = 1e-12;
+
+/**
+ * Dimensionless Clarabel interior-point inequality polish band in normalized constraint units,
+ * selecting nearly active facets for active-set polishing before falling back to Clarabel.
+ */
+const POLISH_BAND: number = 1e-6;
+
+/**
+ * Dimensionless binary64 rounding floor (`50 * Number.EPSILON`) on scaled bounds of an identically
+ * zero constraint row (valid across all rig scales since system bounds are normalized by total load).
+ */
+const ZERO_ROW_FLOOR: number = 50 * Number.EPSILON;
+
+/**
+ * Dimensionless IEEE-754 binary64 normal-number floor above `Number.MIN_VALUE` (~2.225e-308) with
+ * ~18 decades of headroom so `rowNorm` and `viol / rowNorm` stay normal without underflow/overflow.
+ */
+const ROW_NORM_UNDERFLOW_FLOOR: number = 1e-290;
+
+/**
+ * Dimensionless relative primal feasibility ceiling for KKT Check 1a against `max(rowNorm, boundScale)`.
+ * Tighter than Clarabel's ~1e-7 stopping tolerance; any miss returns `null` to fall back to Clarabel.
+ */
+const PRIMAL_FEASIBILITY_TOL: number = 1e-9;
+
+/**
+ * Dimensionless relative dual sign noise ceiling for KKT Check 2 against `dualScale`; multipliers
+ * within this noise band on the wrong side of zero are clamped to exact `0` before Check 3.
+ */
+const DUAL_SIGN_TOL: number = 1e-9;
+
+/**
+ * Dimensionless relative KKT stationarity ceiling (`H x + c + A_B^T y = 0`) on the two normalized
+ * position columns (Check 3), valid across all rig scales because positions are normalized by `length`.
+ */
+const STATIONARITY_PLACE_TOL: number = 1e-8;
+
+/**
+ * Dimensionless relative KKT stationarity ceiling on normalized contact-force columns (Check 3).
+ */
+const STATIONARITY_FORCE_TOL: number = 1e-9;
+
+/**
+ * Dimensionless relative active-inequality gap ceiling for KKT Check 4 against `max(1, |bound|)`.
+ */
+const COMPLEMENTARITY_GAP_TOL: number = 1e-7;
+
+/**
+ * Dimensionless relative complementarity product `|y_i * gap_i|` ceiling for KKT Check 4 against `objScale`.
+ */
+const COMPLEMENTARITY_PRODUCT_TOL: number = 1e-8;
+
+/**
+ * Dimensionless relative primal-dual objective gap ceiling certifying strong duality in KKT Check 5.
+ */
+const DUALITY_GAP_TOL: number = 1e-7;
+
+/**
+ * Dimensionless relative upper/lower distance enclosure share (`1 ppm` of `dHigh`) paired with
+ * declared `question.near` in metres; preserves `question.near` while tolerating binary64 rounding
+ * on large distances.
+ */
+const DISTANCE_ENCLOSURE_SHARE: number = 1e-6;
+
+/**
+ * Dimensionless separation share of `scale = max(length, |target - about|)` paired with declared
+ * `question.near`, matching `prepareBoundedSupportSolver` so borderline points defer to Clarabel.
+ */
+const CLEAR_OUTSIDE_SHARE: number = 1e-5;
+
+/**
+ * Dimensionless relative ceiling (`0.01%` of `dHigh`) on wrench-induced positional error `posErr`
+ * required to certify a negative reserve without falling back to Clarabel.
+ */
+const INDUCED_ERROR_SHARE: number = 1e-4;

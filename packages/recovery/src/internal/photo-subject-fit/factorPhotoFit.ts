@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieQrDesignReduction,
   IAutoMovieSingularDecomposition,
@@ -6,7 +7,6 @@ import type {
 import type { IRecoveryDesignDirection } from "../least-squares/IRecoveryDesignDirection";
 import type { IRecoveryLeastSquaresStep } from "../least-squares/IRecoveryLeastSquaresStep";
 import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { reduceRecoveryDesign } from "../least-squares/reduceRecoveryDesign";
 import { solveRecoveryDampedStep } from "../least-squares/solveRecoveryDampedStep";
 import type { IPhotoFitDesign } from "./IPhotoFitDesign";
@@ -38,7 +38,7 @@ export function factorPhotoFit(
     for (const [i, weight] of weights.entries())
       column[i] =
       column[i]! * weight;
-    const scale: number = recoveryNorm(column);
+    const scale: number = AutoMovieGeometryMath.norm(column);
     const slope: number = scale > 0
       ? column.reduce(
           (sum: number, value: number, i: number): number => sum + (value / scale) * residuals[i]! * weights[i]!,

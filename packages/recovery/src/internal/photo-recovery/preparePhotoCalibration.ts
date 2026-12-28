@@ -1,9 +1,9 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryError } from "../contracts";
 
 import type { AutoMovieRecoveryPhotoCalibration as Calibration } from "../../photo/AutoMovieRecoveryPhotoCalibration";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
@@ -108,7 +108,7 @@ export function preparePhotoCalibration(
         const origin: number = k[2]! + k[1]! * y;
         for (let column: number = 0; column < width; ++column) {
           const x: number = (column - origin) / k[0]!;
-          if (!(AutoMovieGeometryMath.hypot(x, y) <= radius)) continue;
+          if (AutoMovieGeometryMath.hypot(x, y) > radius) continue;
           const { pixel } = sampleRecoveryPhotoLens(x, y, lens, scratch);
           if (!inside(pixel)) continue;
           const label: number = labels[Math.round(pixel[1]) * width + Math.round(pixel[0])]!;

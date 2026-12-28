@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryPicture,
-  AutoMovieGeometryPlainContentOperations as Plain,
-} from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
 import type {
   AutoMovieCompilerFindingKind,
   IAutoMovieCompilerFinding,
@@ -11,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { finding } from "../../diagnostics/finding";
+import { comparePairs } from "../comparePairs";
 import { freezePlain } from "../freezePlain";
 import type { DeclarationKinds } from "./DeclarationKinds";
 import type { ICollection } from "./ICollection";
@@ -19,6 +17,7 @@ import type { IMember } from "./IMember";
 import type { IRoot } from "./IRoot";
 import { choiceOf } from "./choiceOf";
 import { collectionKey } from "./collectionKey";
+import { digestPositions } from "./digestPositions";
 import { excludes } from "./excludes";
 import { isArrayBuffer } from "./isArrayBuffer";
 import { isDetached } from "./isDetached";
@@ -29,11 +28,6 @@ import { ownerOf } from "./ownerOf";
 import { readView } from "./readView";
 import { reviseFields } from "./reviseFields";
 import { rootKey } from "./rootKey";
-
-/** Precomputed digest of an empty source-positions list (`[]`). */
-const EMPTY_POSITIONS: string = AutoMovieGeometryPicture.digestAutoMovieBytes(
-  Plain.encodePlainContent([]).bytes,
-);
 
 /**
  * Copy one declaration, take its source positions apart from its content, and find
@@ -62,7 +56,11 @@ export function snapshotRoot(
   const locations: Map<object, IAutoMovieCompilerLocation> = new Map();
   const scopes: Map<object, readonly IAutoMovieCompilerOwner[]> = new Map();
   const children: IMember[] = [];
-  const positions: unknown[] = [];
+  /** What is frozen so far. A declaration around another one takes over what that one looked through. */
+  const frozen: Map<object, boolean> = new Map();
+  const immutable: Set<object> = new Set();
+  /** What was compared with the previous version so far, for the declarations around it likewise. */
+  const equal: ReturnType<typeof comparePairs> = comparePairs();
   const seen: Map<string, Place> = new Map();
   const active: Set<object> = new Set();
   /** The one copy of each object that may stand at several places. */
@@ -264,12 +262,8 @@ export function snapshotRoot(
     // identity cannot reach the comparator. Findings keep the author's order.
     const entries: [unknown, unknown][] = [];
     const order: number[] = [];
-    const mapDepth: number = path.length;
-    const posStart: number = positions.length;
-    const posSpans: [number, number][] = [];
     const before: number = errors.length;
     for (const [key, item] of MAP_ENTRIES.call(value)) {
-      const entryPosStart: number = positions.length;
       path.push(entries.length);
       const count: number = errors.length;
       const copy: unknown = visit(key);
@@ -279,7 +273,6 @@ export function snapshotRoot(
       if (count === errors.length) order.push(entries.length);
       entries.push([copy, visit(item)]);
       path.pop();
-      posSpans.push([entryPosStart, positions.length]);
     }
     order.sort((left, right) =>
       Plain.comparePlainKeys(entries[left]![0], entries[right]![0]),
@@ -305,29 +298,6 @@ export function snapshotRoot(
         ...errors.splice(before).sort((a, b) => Plain.comparePlainKeys(a.segments[index], b.segments[index])),
       );
       return undefined;
-    }
-    // Canonicalize map-entry source positions by sorted key slot so swapping
-    // `[a@1, b@2]` to `[b@1, a@2]` never aliases identical position digests.
-    if (positions.length > posStart) {
-      const sortedPositions: unknown[] = [];
-      for (
-        let sortedIndex: number = 0;
-        sortedIndex < order.length;
-        ++sortedIndex
-      ) {
-        const [from, to] = posSpans[order[sortedIndex]!]!;
-        for (let p: number = from; p < to; ++p) {
-          const [locPath, loc] = positions[p] as [readonly (string | number)[], IAutoMovieCompilerLocation];
-          const nextPath: (string | number)[] = [...locPath];
-          nextPath[mapDepth] = sortedIndex;
-          sortedPositions.push([nextPath, loc]);
-        }
-      }
-      positions.splice(
-        posStart,
-        positions.length - posStart,
-        ...sortedPositions,
-      );
     }
     return new Map(order.map((i): [unknown, unknown] => entries[i]!));
   }
@@ -363,7 +333,7 @@ export function snapshotRoot(
           "A file with one-based integer line and column", "The source position is invalid, so it is left out.",
           "Use the declaration's file and its one-based position, or state none."));
       else {
-        positions.push([[...path], location]);
+        bytes += 8 * 3 + 2 * file.length;
         locations.set(data, location);
         sources.push(location);
       }
@@ -476,8 +446,7 @@ export function snapshotRoot(
       return;
     }
     seen.set(address, here);
-    const immutable: Set<object> = new Set();
-    freezePlain(data, { pure: immutable });
+    freezePlain(data, { pure: immutable, seen: frozen });
     const member: IMember = {
       type: owner.type,
       id: owner.id,
@@ -487,6 +456,7 @@ export function snapshotRoot(
       fields: reviseFields(
         previous.get(collection)?.members.get(owner.id),
         data,
+        equal,
       ),
       immutable,
     };
@@ -500,13 +470,8 @@ export function snapshotRoot(
   visit(node);
   // `content` below lives as long as the root and would keep the author's objects.
   copies.clear();
-  const metadata: Plain.IEncoding | null = positions.length === 0
-    ? null
-    : Plain.encodePlainContent(positions);
-  const metadataBytes: number = metadata === null ? 0 : metadata.bytes.length;
-  const written: string = metadata === null
-    ? EMPTY_POSITIONS
-    : AutoMovieGeometryPicture.digestAutoMovieBytes(metadata.bytes);
+  frozen.clear();
+  let written: string | undefined;
   const clean: boolean =
     errors.length === beforeErrors && told.length === beforeTold;
   let content: string | undefined;
@@ -516,8 +481,11 @@ export function snapshotRoot(
     children,
     locations,
     scopes,
-    bytes: bytes + metadataBytes,
-    positions: written,
+    bytes,
+    get positions(): string {
+      written ??= digestPositions(root!.data, locations);
+      return written;
+    },
     clean,
     reorderedMap,
     get content(): string {
@@ -525,7 +493,7 @@ export function snapshotRoot(
         content = Plain.digestPlainContent([
           rootType,
           rootId,
-          written,
+          this.positions,
           [...root!.fields].map(([name, field]) => [name, field.digest]),
         ]);
       return content;

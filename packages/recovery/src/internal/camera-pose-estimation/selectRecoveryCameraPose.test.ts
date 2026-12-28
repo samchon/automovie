@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieRecoveryCameraPoseSelection } from "@automovie/interface";
+import type { IAutoMovieRecoveryCameraPoseSelection } from "../contracts";
 
 import { recoveryStereoChart as chart } from "../test/recovery/recoveryStereoChart";
 import { selectRecoveryCameraPose } from "./selectRecoveryCameraPose";

@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryRegistration } from "@automovie/interface";
+import type { IAutoMovieRecoveryRegistration } from "../contracts";
 
 /** A source registration whose every name is present and unique. */
 export interface IMetaballRegistration {

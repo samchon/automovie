@@ -2,6 +2,8 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { FROG_BUILD } from "../../../internal/frog-geometry/FROG_BUILD";
@@ -11,6 +13,8 @@ import { FROG_UNITS } from "../../../internal/frog-geometry/FROG_UNITS";
 import { createFrogArchetype } from "../../../internal/frog-geometry/createFrogArchetype";
 import type { IJointedBuild } from "../../../internal/jointed-legs/IJointedBuild";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declareFrogPart } from "../../../internal/animal-parts/declareFrogPart";
 
 /** Declares a sitting frog with folded hind legs. */
 export namespace AutoMovieArchetypeFrog {
@@ -107,4 +111,17 @@ export namespace AutoMovieArchetypeFrog {
   /** One layout to pass to {@link create}; its sizes are estimates. */
   export const REFERENCE: Readonly<Record<Dimension, number>> =
     FROG_REFERENCE;
+
+  /** Parameters for the pure declarative frog part template. */
+  export interface IPartParams {
+    readonly length?: PartMeasure;
+    readonly massKg?: number;
+    readonly material?: string;
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /** Declare a pure composable frog part assembly with articulated fore and hind legs. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareFrogPart(params);
+  }
 }

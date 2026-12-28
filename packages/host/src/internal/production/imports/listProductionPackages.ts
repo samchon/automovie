@@ -2,6 +2,7 @@ import { existsSync, readdirSync } from "node:fs";
 import * as path from "node:path";
 
 import type { IProductionPackage } from "./IProductionPackage";
+import { createPackageLocator } from "./createPackageLocator";
 import { followProductionPackages } from "./followProductionPackages";
 import { listPackageFolders } from "./listPackageFolders";
 import { listRuntimeDependencies } from "./listRuntimeDependencies";
@@ -39,7 +40,10 @@ export function listProductionPackages(
       ? listPackageFolders(root, scope).flatMap(listSdk)
       : []),
   ];
-  return followProductionPackages([{ from: root, names }], scope);
+  return followProductionPackages(
+    [{ from: root, names }],
+    createPackageLocator(scope),
+  );
 }
 
 /** The scope this SDK is published under. */

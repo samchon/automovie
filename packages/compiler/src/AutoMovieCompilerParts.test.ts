@@ -1,0 +1,1139 @@
+import { nclose } from "@automovie/config";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartAttachment,
+  IAutoMoviePartModel,
+  IAutoMoviePartPort,
+  IAutoMoviePartRef,
+  IAutoMoviePartSpace,
+  IAutoMoviePartUse,
+  IAutoMovieStaging,
+  IAutoMovieStagingGroup,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMovieCompiler } from "./AutoMovieCompiler";
+import type { IAutoMovieCompilerGenerator } from "./session";
+import { box } from "./internal/test/box";
+
+/** Sine and cosine of 1 rad, half of a turn by 2 rad. */
+const SIN_1: number = 0.8414709848078965;
+const COS_1: number = 0.5403023058681398;
+
+function port(
+  x: number,
+  y: number,
+  z: number,
+  accepts: IAutoMoviePartPort["accepts"] = "both",
+  fit?: IAutoMoviePartPort.IFit,
+): IAutoMoviePartPort {
+  return {
+    frame: { xyz: [x, y, z], xyzw: [0, 0, 0, 1] },
+    accepts,
+    ...(fit === undefined ? {} : { fit }),
+  };
+}
+
+function block(
+  width: number,
+  height: number,
+  depth: number,
+  ports: Readonly<Record<string, IAutoMoviePartPort>>,
+  kgPerM3: number = 500,
+): IAutoMoviePart {
+  return {
+    type: "leaf",
+    element: {
+      shape: { type: "box", width, height, depth },
+      weight: { type: "density", kgPerM3 },
+    },
+    ports,
+  };
+}
+
+function ref(use: string, name: string, key?: string): IAutoMoviePartRef {
+  return key === undefined ? { use, name } : { use, name, key };
+}
+
+function makeIndicatorPanel(): IAutoMoviePartModel {
+  const plate: IAutoMoviePart = block(0.16, 0.02, 0.16, {
+    foot: port(0, -0.01, 0),
+    seat: port(0, 0.01, 0),
+  });
+  const pin: IAutoMoviePart = block(0.02, 0.04, 0.02, {
+    foot: port(0, -0.02, 0),
+    tip: port(0, 0.02, 0),
+  });
+  const stand: IAutoMoviePartAssembly = {
+    type: "assembly",
+    base: "plate",
+    uses: { plate: { part: plate }, pin: { part: pin } },
+    joins: {
+      stem: {
+        type: "fixed",
+        from: ref("plate", "seat"),
+        to: ref("pin", "foot"),
+      },
+    },
+    ports: { foot: ref("plate", "foot"), axle: ref("pin", "tip") },
+  };
+  const face: IAutoMoviePart = block(0.12, 0.01, 0.02, {
+    hub: port(0, -0.005, 0),
+    mark: port(0.05, 0.005, 0),
+  });
+  const dial: IAutoMoviePartAssembly = {
+    type: "assembly",
+    base: "stand",
+    uses: { stand: { part: stand }, face: { part: face } },
+    joins: {
+      turn: {
+        type: "hinge",
+        from: ref("stand", "axle"),
+        to: ref("face", "hub"),
+        range: [-120, 120],
+      },
+    },
+    ports: { base: ref("stand", "foot"), mark: ref("face", "mark") },
+    controls: { turn: { joint: "turn" } },
+  };
+  const panel: IAutoMoviePart = block(0.6, 0.02, 0.24, {
+    left: port(-0.15, 0.01, 0),
+    right: port(0.15, 0.01, 0),
+  });
+  const pair: IAutoMoviePartAssembly = {
+    type: "assembly",
+    base: "panel",
+    uses: {
+      panel: { part: panel },
+      left: { part: dial },
+      right: { part: dial },
+    },
+    joins: {
+      l: {
+        type: "fixed",
+        from: ref("panel", "left"),
+        to: ref("left", "base"),
+      },
+      r: {
+        type: "fixed",
+        from: ref("panel", "right"),
+        to: ref("right", "base"),
+      },
+    },
+    controls: { lhs: ref("left", "turn"), rhs: ref("right", "turn") },
+    ports: { leftMark: ref("left", "mark"), rightMark: ref("right", "mark") },
+  };
+  return {
+    type: "part-model",
+    id: "instrument",
+    root: { part: pair },
+  };
+}
+
+function makeGripHandle(
+  id: string,
+  boreRadius: number,
+  includeGrip: boolean,
+): IAutoMoviePartModel {
+  const leaf: IAutoMoviePart = {
+    type: "leaf",
+    element: {
+      shape: { type: "box", width: 0.1, height: 0.04, depth: 0.04 },
+      weight: { type: "measured", kg: 0.2 },
+    },
+    ports: {
+      mount: port(0, -0.02, 0, "base", {
+        spec: "bore-m10",
+        radius: { dimension: "bore" } as unknown as number,
+        clearance: [0, 0.002],
+      }),
+      ...(includeGrip ? { grip: port(0.05, 0, 0, "both") } : {}),
+    },
+  };
+  return {
+    type: "part-model",
+    id,
+    root: {
+      part: leaf,
+      values: { bore: boreRadius },
+    },
+  };
+}
+
+function makeDualGripAssembly(
+  leftRefId: string,
+  rightRefId: string,
+  rightBoreOverride?: number,
+): IAutoMoviePartModel {
+  const bar: IAutoMoviePart = {
+    type: "leaf",
+    element: {
+      shape: { type: "box", width: 0.4, height: 0.04, depth: 0.04 },
+      weight: { type: "measured", kg: 1 },
+    },
+    ports: {
+      leftSeat: port(-0.15, 0.02, 0, "support", {
+        spec: "bore-m10",
+        radius: 0.005,
+        clearance: [0, 0.002],
+      }),
+      rightSeat: port(0.15, 0.02, 0, "support", {
+        spec: "bore-m10",
+        radius: 0.005,
+        clearance: [0, 0.002],
+      }),
+      // Parent also exposes a port named `grip` so child failure must never fall back to parent `grip`.
+      grip: port(0, -0.02, 0, "both"),
+    },
+  };
+  const assembly: IAutoMoviePartAssembly = {
+    type: "assembly",
+    base: "bar",
+    uses: {
+      bar: { part: bar },
+      left: {
+        part: { type: "reference", target: "part-model", id: leftRefId },
+      },
+      right: {
+        part: { type: "reference", target: "part-model", id: rightRefId },
+        ...(rightBoreOverride === undefined
+          ? {}
+          : { values: { bore: rightBoreOverride } }),
+      },
+    },
+    joins: {
+      l: {
+        type: "fixed",
+        from: ref("bar", "leftSeat"),
+        to: ref("left", "mount"),
+      },
+      r: {
+        type: "fixed",
+        from: ref("bar", "rightSeat"),
+        to: ref("right", "mount"),
+      },
+    },
+    ports: {
+      parentGrip: ref("bar", "grip"),
+      leftGrip: ref("left", "grip"),
+      rightGrip: ref("right", "grip"),
+    },
+  };
+  return {
+    type: "part-model",
+    id: "yoke",
+    root: { part: assembly },
+  };
+}
+
+describe("compiler.parts AC21 binding, scoping, publication and session isolation", (): void => {
+  test("isolates a failed occurrence binding and recovers on edit", (): void => {
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    const fresh: AutoMovieCompiler = new AutoMovieCompiler({ capacity: 0 });
+    try {
+      const handleOk: IAutoMoviePartModel = makeGripHandle("handle-ok", 0.006, true);
+      const handleBroken: IAutoMoviePartModel = makeGripHandle("handle-broken", 0.006, false);
+      const yokeBroken: IAutoMoviePartModel = makeDualGripAssembly(
+        "handle-ok",
+        "handle-broken",
+        0.02, // exceeds [0, 0.002] bore clearance on right occurrence only
+      );
+
+      const r1 = compiler.parts.replace([handleOk, handleBroken, yokeBroken]);
+      assert.ok(r1.success);
+      assert.equal(r1.value, 1);
+
+      // Preparing yoke fails because right occurrence has out-of-band bore fit and missing `grip` port;
+      // parent's own `grip` port must NOT satisfy `ref("right", "grip")`, and left occurrence remains sound.
+      const failed = compiler.parts.prepare("yoke", {
+        ports: ["parentGrip", "leftGrip", "rightGrip"],
+        controls: [],
+      });
+      assert.ok(!failed.success);
+      assert.equal(failed.value, null);
+      assert.ok(failed.errors.length >= 2);
+      // Verify errors report the right occurrence / rightGrip port without blaming `left`.
+      const errorText: string = failed.errors.map((e) => e.reason).join("\n");
+      assert.ok(errorText.includes("grip") || errorText.includes("rightGrip"));
+      assert.ok(!errorText.includes("leftGrip"));
+
+      // Repair right handle (restore `grip` port) and restore valid bore on right occurrence;
+      // verify exact parity with a fresh `capacity: 0` compiler.
+      const handleRepaired: IAutoMoviePartModel = makeGripHandle("handle-broken", 0.006, true);
+      const yokeRepaired: IAutoMoviePartModel = makeDualGripAssembly(
+        "handle-ok",
+        "handle-broken",
+        0.006,
+      );
+      const r2 = compiler.parts.update(handleRepaired);
+      assert.ok(r2.success);
+      assert.equal(r2.value, 2);
+      const r3 = compiler.parts.update(yokeRepaired);
+      assert.ok(r3.success);
+      assert.equal(r3.value, 3);
+
+      assert.ok(fresh.parts.replace([handleOk, handleRepaired, yokeRepaired]).success);
+      const req = { ports: ["parentGrip", "leftGrip", "rightGrip"], controls: [] };
+      const recovered = compiler.parts.prepare("yoke", req);
+      const freshPrepared = fresh.parts.prepare("yoke", req);
+      assert.ok(recovered.success && freshPrepared.success);
+      assert.equal(recovered.value.revision, 3);
+      try {
+        const poseA = recovered.value.pose({});
+        const poseB = freshPrepared.value.pose({});
+        assert.ok(poseA.success && poseB.success);
+        assert.deepEqual(poseA.value, poseB.value);
+        assert.ok(nclose(poseA.value.ports.leftGrip!.xyz[0], -0.1, 1e-9));
+        assert.ok(nclose(poseA.value.ports.rightGrip!.xyz[0], 0.2, 1e-9));
+        assert.ok(nclose(poseA.value.ports.parentGrip!.xyz[0], 0, 1e-9));
+      } finally {
+        recovered.value.close();
+        freshPrepared.value.close();
+      }
+    } finally {
+      compiler.close();
+      fresh.close();
+    }
+  });
+
+  test("indicator panel evaluates analytic 90-degree pose, mass and reader isolation across edit, eviction and close", (): void => {
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler({ capacity: 0 });
+    try {
+      const instrument: IAutoMoviePartModel = makeIndicatorPanel();
+      const rev1 = compiler.parts.replace([instrument]);
+      assert.ok(rev1.success);
+      assert.equal(rev1.value, 1);
+
+      // Identical replace preserves revision.
+      const revSame = compiler.parts.replace([makeIndicatorPanel()]);
+      assert.ok(revSame.success);
+      assert.equal(revSame.value, 1);
+
+      // Verify total mass through unified compiler.model product path: 1.44 + 2*(0.256+0.008+0.012) = 1.992 kg.
+      const massProps = compiler.model.product(
+        { type: "reference", target: "part-model", id: "instrument" },
+        { type: "properties" },
+      );
+      assert.ok(massProps.success && massProps.value !== null);
+      assert.ok(nclose(massProps.value.mass, 1.992, 1e-9));
+
+      const request = {
+        ports: ["leftMark", "rightMark"],
+        controls: ["lhs", "rhs"],
+      };
+      const prepared = compiler.parts.prepare("instrument", request);
+      assert.ok(prepared.success);
+      const reader = prepared.value;
+      assert.equal(reader.revision, 1);
+
+      // At rest: leftMark at (-0.10, 0.08, 0), rightMark at (0.20, 0.08, 0).
+      const rest = reader.pose({});
+      assert.ok(rest.success);
+      assert.ok(nclose(rest.value.ports.leftMark!.xyz[0], -0.1, 1e-9));
+      assert.ok(nclose(rest.value.ports.leftMark!.xyz[1], 0.08, 1e-9));
+      assert.ok(nclose(rest.value.ports.leftMark!.xyz[2], 0, 1e-9));
+      assert.ok(nclose(rest.value.ports.rightMark!.xyz[0], 0.2, 1e-9));
+
+      // Quarter turn of lhs (+90 deg about +Y): leftMark -> (-0.15, 0.08, -0.05), rightMark unchanged.
+      const turned = reader.pose({ lhs: 90 });
+      assert.ok(turned.success);
+      assert.ok(nclose(turned.value.ports.leftMark!.xyz[0], -0.15, 1e-9));
+      assert.ok(nclose(turned.value.ports.leftMark!.xyz[1], 0.08, 1e-9));
+      assert.ok(nclose(turned.value.ports.leftMark!.xyz[2], -0.05, 1e-9));
+      assert.ok(nclose(turned.value.ports.rightMark!.xyz[0], 0.2, 1e-9));
+      assert.ok(nclose(turned.value.ports.rightMark!.xyz[1], 0.08, 1e-9));
+      assert.ok(nclose(turned.value.ports.rightMark!.xyz[2], 0, 1e-9));
+
+      // Reject unknown control write while keeping partial pose.
+      const unknown = reader.pose({ nonexistent: 15 });
+      assert.ok(!unknown.success);
+      assert.equal(unknown.errors[0]?.kind, "reference");
+
+      // Unrequested control write is rejected.
+      const onlyLhs = compiler.parts.prepare("instrument", {
+        ports: ["leftMark"],
+        controls: ["lhs"],
+      });
+      assert.ok(onlyLhs.success);
+      try {
+        const unreq = onlyLhs.value.pose({ rhs: 45 });
+        assert.ok(!unreq.success);
+        assert.equal(unreq.errors[0]?.kind, "reference");
+      } finally {
+        onlyLhs.value.close();
+      }
+
+      // Edit model, evict (capacity: 0) and close session: retained reader still answers identically.
+      assert.ok(compiler.parts.replace([]).success);
+      compiler.close();
+      const retained = reader.pose({ lhs: 90 });
+      assert.ok(retained.success);
+      assert.deepEqual(retained.value, turned.value);
+
+      // Closing the reader returns stale on subsequent pose calls.
+      reader.close();
+      const afterClose = reader.pose({ lhs: 90 });
+      assert.ok(!afterClose.success);
+      assert.equal(afterClose.value, null);
+      assert.equal(afterClose.errors[0]?.kind, "stale");
+    } finally {
+      compiler.close();
+    }
+  });
+
+  test("replace isolates part-model subset, diagnoses duplicates with both locations and preserves unrelated families", (): void => {
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    try {
+      // Seed an unrelated legacy model.
+      assert.ok(compiler.add(box(4)).success);
+
+      const locA: IAutoMovieCompilerLocation = { file: "parts.ts", line: 10, column: 1 };
+      const locB: IAutoMovieCompilerLocation = { file: "parts.ts", line: 22, column: 1 };
+      const first: IAutoMoviePartModel = {
+        type: "part-model",
+        id: "dup",
+        location: locA,
+        root: { part: block(1, 1, 1, { p: port(0, 0, 0) }) },
+      };
+      const second: IAutoMoviePartModel = {
+        type: "part-model",
+        id: "dup",
+        location: locB,
+        root: { part: block(5, 1, 1, { p: port(0, 0, 0) }) },
+      };
+
+      const dupResult = compiler.parts.replace([first, second]);
+      assert.ok(!dupResult.success);
+      assert.equal(typeof dupResult.value, "number");
+      assert.equal(dupResult.errors[0]?.kind, "duplicate");
+      assert.deepEqual(dupResult.errors[0]?.sources, [locA, locB]);
+
+      // First admissible definition stands (width 1 -> mass 1*1*1*500 = 500 kg).
+      const props = compiler.model.product(
+        { type: "reference", target: "part-model", id: "dup" },
+        { type: "properties" },
+      );
+      assert.ok(props.success && props.value !== null);
+      assert.ok(nclose(props.value.mass, 500, 1e-9));
+
+      // Unrelated legacy model survived `parts.replace`.
+      const legacy = compiler.model.product("box", { type: "restExtent" });
+      assert.ok(legacy.success && legacy.value !== null);
+      assert.ok(nclose(legacy.value.max.x - legacy.value.min.x, 4, 1e-9));
+
+      // Unknown update target is refused without altering accepted definitions.
+      const missingUpdate = compiler.parts.update({
+        type: "part-model",
+        id: "unknown-id",
+        root: { part: block(2, 2, 2, { p: port(0, 0, 0) }) },
+      });
+      assert.ok(!missingUpdate.success);
+      assert.equal(missingUpdate.errors[0]?.kind, "reference");
+      assert.equal(missingUpdate.value, dupResult.value);
+
+      // Invalid root (contains a symbol) retains its previously accepted definition.
+      const invalidUpdate = compiler.parts.update({
+        ...first,
+        root: {
+          part: block(9, 1, 1, { p: port(0, 0, 0) }),
+          extra: Symbol("bad"),
+        } as unknown as IAutoMoviePartUse,
+      });
+      assert.ok(!invalidUpdate.success);
+      const stillFirst = compiler.model.product(
+        { type: "reference", target: "part-model", id: "dup" },
+        { type: "properties" },
+      );
+      assert.ok(stillFirst.success && stillFirst.value !== null);
+      assert.ok(nclose(stillFirst.value.mass, 500, 1e-9));
+    } finally {
+      compiler.close();
+    }
+  });
+
+  test("reordering repeated copies preserves sampled sizes, distinguishes cycles from sibling reuse and recovers missing refs", (): void => {
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    try {
+      const makeSeededCopies = (keys: readonly string[]): IAutoMoviePartModel => ({
+        type: "part-model",
+        id: "array",
+        root: {
+          seed: 42,
+          part: {
+            type: "assembly",
+            base: "rail",
+            uses: {
+              rail: { part: block(2, 0.1, 0.1, { anchor: port(0, 0, 0) }) },
+              posts: {
+                draw: {
+                  family: "post",
+                  units: { h: "m" },
+                  bands: {
+                    h: {
+                      minimum: 0.2,
+                      maximum: 1.0,
+                      unit: "m",
+                      source: { type: "estimate", reason: "test fixture" },
+                    },
+                  },
+                },
+                part: {
+                  type: "leaf",
+                  element: {
+                    shape: {
+                      type: "box",
+                      width: 0.05,
+                      height: { dimension: "h" },
+                      depth: 0.05,
+                    },
+                    weight: { type: "density", kgPerM3: 500 },
+                  },
+                  ports: {
+                    top: {
+                      frame: { xyz: [0, { dimension: "h" }, 0], xyzw: [0, 0, 0, 1] },
+                      accepts: "both",
+                    },
+                  },
+                },
+                copies: keys.map((key, index) => ({
+                  key,
+                  frame: { xyz: [key === "alpha" ? -0.5 : 0.5, 0, 0], xyzw: [0, 0, 0, 1] },
+                  // Distinct order index must not alter key-based stream seed.
+                  ...(index >= 0 ? {} : {}),
+                })),
+              },
+            },
+            joins: {},
+            ports: {
+              alphaTop: ref("posts", "top", "alpha"),
+              betaTop: ref("posts", "top", "beta"),
+            },
+          },
+        },
+      });
+
+      assert.ok(compiler.parts.replace([makeSeededCopies(["alpha", "beta"])]).success);
+      const rAB = compiler.parts.prepare("array", { ports: ["alphaTop", "betaTop"], controls: [] });
+      assert.ok(rAB.success);
+      const poseAB = rAB.value.pose({});
+      rAB.value.close();
+      assert.ok(poseAB.success);
+
+      assert.ok(compiler.parts.replace([makeSeededCopies(["beta", "alpha"])]).success);
+      const rBA = compiler.parts.prepare("array", { ports: ["alphaTop", "betaTop"], controls: [] });
+      assert.ok(rBA.success);
+      const poseBA = rBA.value.pose({});
+      rBA.value.close();
+      assert.ok(poseBA.success);
+
+      const alphaY: number = poseAB.value.ports.alphaTop!.xyz[1];
+      const betaY: number = poseAB.value.ports.betaTop!.xyz[1];
+      assert.ok(alphaY >= 0.2 && alphaY <= 1.0);
+      assert.ok(betaY >= 0.2 && betaY <= 1.0);
+      assert.equal(alphaY, poseBA.value.ports.alphaTop!.xyz[1]);
+      assert.equal(betaY, poseBA.value.ports.betaTop!.xyz[1]);
+      assert.notEqual(alphaY, betaY);
+
+      // Unseeded draw without midpoint policy emits missing-seed warning; midpoint policy stays silent.
+      const unseededModel = (unseeded?: "midpoint"): IAutoMoviePartModel => ({
+        type: "part-model",
+        id: "unseeded",
+        root: {
+          draw: {
+            family: "knob",
+            units: { d: "m" },
+            ...(unseeded === undefined ? {} : { unseeded }),
+            bands: {
+              d: {
+                minimum: 0.2,
+                maximum: 0.6,
+                unit: "m",
+                source: { type: "estimate", reason: "test fixture" },
+              },
+            },
+          },
+          part: {
+            type: "leaf",
+            element: {
+              shape: { type: "box", width: { dimension: "d" }, height: 0.1, depth: 0.1 },
+              weight: { type: "measured", kg: 0.5 },
+              color: "#808080",
+              roughness: 0.5,
+            },
+            ports: { top: { frame: { xyz: [{ dimension: "d" }, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" } },
+          },
+        },
+      });
+      assert.ok(compiler.parts.replace([unseededModel()]).success);
+      const warnPrep = compiler.parts.prepare("unseeded", { ports: ["top"], controls: [] });
+      assert.ok(warnPrep.success);
+      assert.ok((warnPrep.warnings?.length ?? 0) >= 1);
+      assert.equal(warnPrep.warnings![0]!.kind, "missing");
+      const warnPose = warnPrep.value.pose({});
+      warnPrep.value.close();
+      assert.ok(warnPose.success && nclose(warnPose.value.ports.top!.xyz[0], 0.4, 1e-9));
+
+      assert.ok(compiler.parts.replace([unseededModel("midpoint")]).success);
+      const quietPrep = compiler.parts.prepare("unseeded", { ports: ["top"], controls: [] });
+      assert.ok(quietPrep.success);
+      assert.deepEqual(quietPrep.warnings ?? [], []);
+      quietPrep.value.close();
+
+      // Cycle detection vs missing-reference recovery.
+      const cycA: IAutoMoviePartModel = {
+        type: "part-model",
+        id: "cyc-a",
+        root: { part: { type: "reference", target: "part-model", id: "cyc-b" } },
+      };
+      const cycB: IAutoMoviePartModel = {
+        type: "part-model",
+        id: "cyc-b",
+        root: { part: { type: "reference", target: "part-model", id: "cyc-a" } },
+      };
+      const parentMissing: IAutoMoviePartModel = {
+        type: "part-model",
+        id: "parent-miss",
+        root: { part: { type: "reference", target: "part-model", id: "child-miss" } },
+      };
+      assert.ok(compiler.parts.replace([cycA, cycB, parentMissing]).success);
+
+      const cycleRead = compiler.parts.prepare("cyc-a", { ports: [], controls: [] });
+      assert.ok(!cycleRead.success);
+      assert.ok(cycleRead.errors.some((e) => e.kind === "cycle"));
+
+      const missRead = compiler.parts.prepare("parent-miss", { ports: [], controls: [] });
+      assert.ok(!missRead.success);
+      assert.ok(missRead.errors.some((e) => e.kind === "reference"));
+
+      // Re-inserting missing child recovers `parent-miss` without removing it.
+      const childMiss: IAutoMoviePartModel = {
+        type: "part-model",
+        id: "child-miss",
+        root: { part: block(0.5, 0.5, 0.5, { p: port(0, 0, 0) }) },
+      };
+      assert.ok(compiler.parts.replace([cycA, cycB, parentMissing, childMiss]).success);
+      const recovered = compiler.parts.prepare("parent-miss", { ports: ["p"], controls: [] });
+      assert.ok(recovered.success);
+      recovered.value.close();
+    } finally {
+      compiler.close();
+    }
+  });
+
+  test("wires part-model into staging rig reading with bands and rejects non-rig generators without figure fallback", (): void => {
+    const noRigGenerator: IAutoMovieCompilerGenerator = {
+      products: { orchard: ["restExtent"] } as IAutoMovieCompilerGenerator["products"],
+      install: () => () => ({
+        product: (() => ({ success: true, value: null })) as never,
+      }),
+    };
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler({
+      generators: [noRigGenerator],
+    });
+    try {
+      const instrument: IAutoMoviePartModel = makeIndicatorPanel();
+      assert.ok(compiler.parts.replace([instrument]).success);
+      assert.ok(compiler.add({ type: "orchard", id: "plums" } as never).success);
+
+      // Staging referencing a `"part-model"` compiles cleanly through `createPartModelRigReader`.
+      const partStaging: IAutoMovieStaging = {
+        type: "staging",
+        id: "part-stage",
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        gravity: { x: 0, y: -9.81, z: 0 },
+        clearance: null,
+        bodies: [
+          {
+            id: "panel",
+            rig: { type: "reference", target: "part-model", id: "instrument" },
+            fixed: true,
+            start: {
+              in: { type: "world" },
+              place: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+            },
+          },
+        ],
+        statements: [
+          { type: "instant", id: "done", at: { type: "second", second: 1 } },
+        ],
+        end: { type: "instant", id: "done" },
+      };
+      const compiledPart = compiler.staging.compile({ staging: partStaging });
+      assert.ok(compiledPart.success);
+
+      // Staging referencing a custom generator without a `"rig"` product returns `unsupported` (never read as a figure!).
+      const badStaging: IAutoMovieStaging = {
+        ...partStaging,
+        id: "orchard-stage",
+        bodies: [
+          {
+            ...partStaging.bodies[0]!,
+            id: "tree",
+            rig: { type: "reference", target: "orchard", id: "plums" } as never,
+          },
+        ],
+      };
+      const compiledBad = compiler.staging.compile({ staging: badStaging });
+      assert.ok(!compiledBad.success);
+      assert.ok(compiledBad.errors.some((e) => e.kind === "unsupported"));
+
+      // Appearance query returns display model through `realizePartAppearance`.
+      const app = compiler.parts.appearance("instrument");
+      assert.ok(app.success);
+      assert.equal(app.value.id, "instrument");
+      assert.ok(app.value.parts.length > 0);
+
+      // Unified compiler.model.product supports restExtent on part-model via AutoMovieGeometryModel.restExtent.
+      const extent = compiler.model.product(
+        { type: "reference", target: "part-model", id: "instrument" },
+        { type: "restExtent" },
+      );
+      assert.ok(extent.success && extent.value !== null);
+      assert.ok(nclose(extent.value.max.x - extent.value.min.x, 0.6, 1e-6));
+    } finally {
+      compiler.close();
+    }
+  });
+});
+
+function turnControlGroup(input: {
+  readonly id: string;
+  readonly body: string;
+  readonly control: string;
+  readonly from: number;
+  readonly to: number;
+  readonly start: number | { readonly type: "instant"; readonly id: string };
+  readonly duration: number;
+}): IAutoMovieStagingGroup {
+  return {
+    type: "group",
+    id: input.id,
+    statements: [
+      {
+        type: "instant",
+        id: "begin",
+        ...(typeof input.start === "number"
+          ? { at: { type: "second", second: input.start } }
+          : { bounds: [{ after: input.start, least: 0, most: 0 }] }),
+      },
+      {
+        type: "instant",
+        id: "end",
+        bounds: [
+          {
+            after: { type: "instant", id: "begin" },
+            least: input.duration,
+            most: input.duration,
+          },
+        ],
+      },
+      {
+        type: "keys",
+        id: "turn",
+        body: input.body,
+        pace: { type: "keyed" },
+        keys: [
+          {
+            at: { type: "instant", id: "begin" },
+            values: [{ of: input.control, value: input.from }],
+          },
+          {
+            at: { type: "instant", id: "end" },
+            values: [{ of: input.control, value: input.to }],
+          },
+        ],
+      },
+    ],
+  };
+}
+
+describe("compiler.parts AC24 staged playback, exposed controls and timed attachments", (): void => {
+  test("stages exposed control turn with analytic 90-degree sample, zero-solve shuffled replay and handle retention", (): void => {
+    const executes: string[] = [];
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler({
+      capacity: 0,
+      observe(event) {
+        if (event.type === "execute") executes.push(event.name);
+      },
+    });
+    try {
+      assert.ok(compiler.parts.replace([makeIndicatorPanel()]).success);
+      const request = {
+        ports: ["leftMark", "rightMark"],
+        controls: ["lhs", "rhs"],
+      };
+      const turn: IAutoMovieStagingGroup = turnControlGroup({
+        id: "read",
+        body: "panel",
+        control: "lhs",
+        from: 0,
+        to: 90,
+        start: 0,
+        duration: 1,
+      });
+      const staged = compiler.parts.stage({
+        bodies: { panel: "instrument" },
+        statements: [turn],
+        body: "panel",
+        seconds: 1,
+        request,
+      });
+      assert.ok(staged.success, JSON.stringify(staged.success ? null : staged.errors));
+      const play = staged.value;
+      assert.equal(play.revision, 1);
+
+      // Work-count guard: repeated, late-first and out-of-order samples perform ZERO compiler executions.
+      executes.length = 0;
+      const atEnd = play.sample(1);
+      const atStart = play.sample(0);
+      const atMid = play.sample(0.5);
+      const atEndAgain = play.sample(1);
+      assert.deepEqual(executes, []);
+
+      assert.ok(atStart.success && atMid.success && atEnd.success && atEndAgain.success);
+      assert.deepEqual(atEnd.value, atEndAgain.value);
+      assert.ok(nclose(atStart.value.values.lhs!, 0, 1e-6));
+      assert.ok(nclose(atStart.value.values.rhs!, 0, 1e-6));
+      assert.ok(nclose(atEnd.value.values.lhs!, 90, 1e-6));
+      assert.ok(nclose(atEnd.value.values.rhs!, 0, 1e-6));
+      assert.ok(nclose(atEnd.value.ports.leftMark!.xyz[0], -0.15, 1e-6));
+      assert.ok(nclose(atEnd.value.ports.leftMark!.xyz[1], 0.08, 1e-6));
+      assert.ok(nclose(atEnd.value.ports.leftMark!.xyz[2], -0.05, 1e-6));
+      assert.ok(nclose(atEnd.value.ports.rightMark!.xyz[0], 0.2, 1e-6));
+      assert.ok(nclose(atEnd.value.ports.rightMark!.xyz[1], 0.08, 1e-6));
+      assert.ok(nclose(atEnd.value.ports.rightMark!.xyz[2], 0, 1e-6));
+
+      // Out-of-range sample is rejected cleanly.
+      const outLow = play.sample(-0.1);
+      const outHigh = play.sample(1.5);
+      assert.ok(!outLow.success && outLow.errors[0]?.kind === "range");
+      assert.ok(!outHigh.success && outHigh.errors[0]?.kind === "range");
+
+      // World pose for fixed root stays at identity with zero velocity and no support.
+      const worldMid = play.world("panel", 0.5);
+      assert.ok(worldMid.success);
+      assert.deepEqual(worldMid.value.frame.xyz, [0, 0, 0]);
+      assert.deepEqual(worldMid.value.metresPerSecond, [0, 0, 0]);
+      assert.deepEqual(worldMid.value.radiansPerSecond, [0, 0, 0]);
+      assert.equal(worldMid.value.support, undefined);
+
+      // Unknown public control fails stage() cleanly without returning a live handle.
+      const badControl = compiler.parts.stage({
+        bodies: { panel: "instrument" },
+        statements: [
+          turnControlGroup({
+            id: "bad",
+            body: "panel",
+            control: "unknownAxis",
+            from: 0,
+            to: 45,
+            start: 0,
+            duration: 1,
+          }),
+        ],
+        body: "panel",
+        seconds: 1,
+        request,
+      });
+      assert.ok(!badControl.success && badControl.value === null);
+      assert.equal(badControl.errors[0]?.kind, "reference");
+
+      // Handle survives edit, capacity: 0 eviction and compiler.close(), then reports stale after close().
+      assert.ok(compiler.parts.replace([]).success);
+      compiler.close();
+      const retained = play.sample(1);
+      assert.ok(retained.success);
+      assert.deepEqual(retained.value, atEnd.value);
+      play.close();
+      const afterClose = play.sample(1);
+      assert.ok(!afterClose.success && afterClose.value === null);
+      assert.equal(afterClose.errors[0]?.kind, "stale");
+    } finally {
+      compiler.close();
+    }
+  });
+
+  test("a control that rests elsewhere than at zero keeps its declared numbers, with its follower and a channel", (): void => {
+    const lamp: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "lamp",
+      root: {
+        part: {
+          type: "assembly",
+          base: "foot",
+          uses: {
+            foot: {
+              part: block(0.4, 0.1, 0.2, {
+                near: port(-0.1, 0.05, 0),
+                far: port(0.1, 0.05, 0),
+              }),
+            },
+            arm: { part: block(0.1, 0.02, 0.02, { hub: port(0, 0, 0), tip: port(0.05, 0, 0) }) },
+            echo: { part: block(0.1, 0.02, 0.02, { hub: port(0, 0, 0), tip: port(0.05, 0, 0) }) },
+          },
+          joins: {
+            lift: {
+              type: "hinge",
+              from: ref("foot", "near"),
+              to: ref("arm", "hub"),
+              range: [10, 80],
+              home: 30,
+            },
+            follow: {
+              type: "hinge",
+              from: ref("foot", "far"),
+              to: ref("echo", "hub"),
+              range: [5, 40],
+              home: 15,
+              drive: "follower",
+            },
+          },
+          ports: { armTip: ref("arm", "tip"), echoTip: ref("echo", "tip") },
+          controls: {
+            raise: { joint: "lift" },
+            echo: { joint: "follow" },
+            glow: { channel: "glow" },
+          },
+          rig: {
+            channels: [{ id: "glow", unit: "share", range: { least: 0, most: 1 }, rest: 0.2 }],
+            couplings: [
+              {
+                type: "table",
+                id: "half",
+                leader: { of: "lift" },
+                follower: { of: "follow" },
+                rows: [{ leader: 0, follower: 0 }, { leader: 80, follower: 40 }],
+              },
+            ],
+          },
+        },
+      },
+    };
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    try {
+      assert.ok(compiler.parts.replace([lamp]).success);
+      const request = { ports: ["armTip", "echoTip"], controls: ["raise", "echo", "glow"] };
+      const turn = (control: string, from: number, to: number): IAutoMovieStagingGroup =>
+        turnControlGroup({ id: control, body: "lamp", control, from, to, start: 0, duration: 1 });
+      const stage = (statements: readonly IAutoMovieStagingGroup[]) =>
+        compiler.parts.stage({ bodies: { lamp: "lamp" }, statements, body: "lamp", seconds: 1, request });
+
+      const staged = stage([turn("raise", 30, 70), turn("glow", 0.2, 0.9)]);
+      assert.ok(staged.success, JSON.stringify(staged.success ? null : staged.errors));
+      const reader = compiler.parts.prepare("lamp", request);
+      assert.ok(reader.success);
+      for (const [second, raise, echo, glow] of [[0, 30, 15, 0.2], [1, 70, 35, 0.9]] as const) {
+        const read = staged.value.sample(second);
+        assert.ok(read.success);
+        const { values, ports } = read.value;
+        assert.ok(nclose(values.raise!, raise, 1e-3), JSON.stringify(values));
+        assert.ok(nclose(values.echo!, echo, 1e-3), JSON.stringify(values));
+        assert.ok(nclose(values.glow!, glow, 1e-3), JSON.stringify(values));
+        // The pose reader of the declaration is the other way to the same places.
+        const posed = reader.value.pose({ raise, glow });
+        assert.ok(posed.success);
+        for (const name of request.ports)
+          for (const i of [0, 1, 2] as const)
+            assert.ok(nclose(ports[name]!.xyz[i], posed.value.ports[name]!.xyz[i], 1e-5), `${name} at ${second} s`);
+      }
+
+      // A follower takes no value of its own.
+      const told = stage([turn("echo", 15, 20)]);
+      assert.ok(!told.success);
+      assert.deepEqual([...new Set(told.errors.map(({ kind }) => kind))], ["unsupported"]);
+      staged.value.close();
+      reader.value.close();
+    } finally {
+      compiler.close();
+    }
+  });
+
+  test("a prepared reader refuses a move against a shut latch only where it is told the pose that the move leaves", (): void => {
+    const gate: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "gate",
+      root: {
+        part: {
+          type: "assembly",
+          base: "post",
+          uses: {
+            post: { part: block(0.1, 1, 0.1, { pin: port(0, 0, 0) }) },
+            leaf: { part: block(0.8, 0.8, 0.05, { pin: port(-0.4, 0, 0) }) },
+          },
+          joins: { swing: { type: "hinge", from: ref("post", "pin"), to: ref("leaf", "pin"), range: [0, 90] } },
+          ports: {},
+          controls: { swing: { joint: "swing" }, brake: { channel: "brake" } },
+          rig: {
+            channels: [{ id: "brake", unit: "share", range: { least: 0, most: 1 }, rest: 0 }],
+            couplings: [{ type: "latch", id: "hold", locked: { of: "swing" }, by: { of: "brake" }, free: { least: 0, most: 0.5 } }],
+          },
+        },
+      },
+    };
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    try {
+      assert.ok(compiler.parts.replace([gate]).success);
+      const reader = compiler.parts.prepare("gate", { ports: [], controls: ["swing", "brake"] });
+      assert.ok(reader.success, JSON.stringify(reader.success ? null : reader.errors));
+      const [shut, moved] = [{ swing: 60, brake: 1 }, { swing: 20, brake: 1 }];
+      const read = (from?: Readonly<Record<string, number>>) => {
+        const posed = reader.value.pose(moved, from);
+        return [posed.value?.values.swing, posed.success ? [] : posed.errors.map(({ kind }) => kind)];
+      };
+      assert.deepEqual(read(), [20, []]);
+      assert.deepEqual(read(shut), [60, ["conflict"]]);
+      assert.deepEqual(read({ swing: 60, brake: 0 }), [20, []]);
+      reader.value.close();
+    } finally {
+      compiler.close();
+    }
+  });
+
+  test("scene stages space replacement and timed detachable attachment releasing with linear and angular momentum", (): void => {
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    try {
+      const carrierModel: IAutoMoviePartModel = {
+        type: "part-model",
+        id: "carrier",
+        root: {
+          part: block(0.4, 0.1, 0.4, {
+            hub: port(0, 0, 0.5, "support"),
+            base: port(0, -0.05, 0, "base"),
+          }),
+        },
+      };
+      const wheelModel: IAutoMoviePartModel = {
+        type: "part-model",
+        id: "wheel",
+        root: {
+          part: block(0.2, 0.2, 0.2, {
+            mount: port(0, 0, 0, "base"),
+            rim: port(0.1, 0, 0, "both"),
+          }),
+        },
+      };
+      assert.ok(compiler.parts.replace([carrierModel, wheelModel]).success);
+
+      const room: IAutoMoviePartSpace = {
+        type: "space",
+        id: "room",
+        places: [
+          {
+            name: "carrierPlace",
+            // Turned by -2 rad about +Y, half of which stands in the quaternion.
+            frame: { xyz: [0, 2, 0], xyzw: [0, -SIN_1, 0, COS_1] },
+            use: { part: { type: "reference", target: "part-model", id: "carrier" } },
+          },
+        ],
+      };
+
+      // The carrier goes at v = (1, 0, 0) m/s and turns at w = (0, 2, 0) rad/s. It holds the wheel at r = (0, 0, 0.5)
+      // in its own axes over [0, 1) and stands unturned at the release, where v + w x r = (2, 0, 0) m/s.
+      const attachment: IAutoMoviePartAttachment = {
+        during: {
+          type: "interval",
+          from: { type: "instant", id: "drive/begin" },
+          to: { type: "instant", id: "drive/release" },
+        },
+        support: { body: "carrier", port: "hub" },
+        base: { body: "wheel", port: "mount" },
+      };
+
+      const driveGroup: IAutoMovieStagingGroup = {
+        type: "group",
+        id: "drive",
+        statements: [
+          { type: "instant", id: "begin", at: { type: "second", second: 0 } },
+          { type: "instant", id: "release", at: { type: "second", second: 1 } },
+          { type: "instant", id: "finish", at: { type: "second", second: 2 } },
+          {
+            type: "path",
+            id: "glide",
+            during: {
+              type: "interval",
+              from: { type: "instant", id: "begin" },
+              to: { type: "instant", id: "finish" },
+            },
+            pace: { type: "keyed" },
+            course: {
+              type: "points",
+              in: { type: "world" },
+              frame: { type: "body", body: "carrier" },
+              attitude: {
+                type: "keyed",
+                keys: (
+                  [["begin", -SIN_1, COS_1], ["release", 0, 1], ["finish", SIN_1, COS_1]] as const
+                ).map(([id, y, w]) => ({
+                  at: { type: "instant", id },
+                  rotation: { x: 0, y, z: 0, w },
+                  rate: { x: 0, y: 360 / Math.PI, z: 0 },
+                })),
+              },
+              points: (["begin", "release", "finish"] as const).map((id, x) => ({
+                at: { type: "instant", id },
+                place: { x, y: 2, z: 0 },
+                velocity: { x: 1, y: 0, z: 0 },
+              })),
+            },
+          },
+        ],
+      };
+
+      const played = compiler.parts.scene({
+        space: room,
+        bodies: [
+          {
+            id: "carrier",
+            fixed: true,
+            rig: { type: "reference", target: "part-model", id: "carrier" },
+            replaces: { path: ["carrierPlace"], iterations: [] },
+          },
+          {
+            id: "wheel",
+            fixed: false,
+            rig: { type: "reference", target: "part-model", id: "wheel" },
+          },
+        ],
+        bindings: [],
+        attachments: [attachment],
+        statements: [driveGroup],
+        seconds: 2,
+        body: "wheel",
+        request: { ports: ["rim"], controls: [] },
+      });
+      assert.ok(played.success, JSON.stringify(played.success ? null : played.errors));
+      const play = played.value;
+      try {
+        const near = (actual: readonly number[], expected: readonly number[], tolerance: number): void => {
+          for (const [i, one] of expected.entries())
+            assert.ok(nclose(actual[i]!, one, tolerance), JSON.stringify({ actual, expected }));
+        };
+
+        // Both sides of the release have one place and one motion, and only the left one has a support.
+        for (const [side, support] of [["left", "carrier"], ["right", undefined]] as const) {
+          const read = play.world("wheel", 1, side);
+          assert.ok(read.success);
+          assert.equal(read.value.support, support);
+          near(read.value.frame.xyz, [1, 2, 0.5], 1e-3);
+          near(read.value.metresPerSecond, [2, 0, 0], 1e-2);
+          near(read.value.radiansPerSecond, [0, 2, 0], 1e-2);
+        }
+
+        // Free for half a second: 2 m/s ahead, a fall of 9.81 * 0.5^2 / 2 m, and the turning goes on.
+        const afterRelease = play.world("wheel", 1.5);
+        assert.ok(afterRelease.success);
+        assert.equal(afterRelease.value.support, undefined);
+        near(afterRelease.value.frame.xyz, [2, 2 - 9.81 / 8, 0.5], 1e-2);
+        near(afterRelease.value.metresPerSecond, [2, -9.81 / 2, 0], 1e-2);
+        near(afterRelease.value.radiansPerSecond, [0, 2, 0], 1e-2);
+      } finally {
+        play.close();
+      }
+    } finally {
+      compiler.close();
+    }
+  });
+});

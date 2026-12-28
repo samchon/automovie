@@ -24,6 +24,9 @@ export interface IRecord {
   /** Owned non-kept input objects still tracked for newly-kept overlap on revalidation. */
   inputObjects?: ReadonlySet<object>;
 
+  /** `IStore.keptIds` when `inputObjects` was last looked through. Until it grows, none of them became kept. */
+  inputScanned?: number;
+
   /** What was read, in order. Empty: right for every state of the declarations. */
   edges: readonly IEdge[];
 

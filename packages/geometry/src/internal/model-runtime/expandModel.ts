@@ -279,6 +279,7 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
   return {
     model: {
       ...rest,
+      ...(typeof input.stands !== "boolean" && { stands: input.stands.flatMap(copiesOf) }),
       parts: made.flat(),
       ...(mirrors && { mirrors }),
       partIndices: made.flatMap((copies, i) => copies.map(() => indexOfPart(i))),
@@ -304,6 +305,18 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
     },
     path,
   };
+
+  /** A repeated part by all its copies, and any other name as it is. */
+  function copiesOf(name: string): readonly string[] {
+    const row: Row | undefined = owners.get(name);
+    if (!row) return [name];
+    const copies: string[] = [];
+    for (let k: number = 0; k < row.course.count; ++k) {
+      const id: string = partName(row, name, k);
+      if (!skipped.has(id)) copies.push(id);
+    }
+    return copies;
+  }
 
   function indexOfPart(i: number): number {
     return input.partIndices?.[i] ?? i;

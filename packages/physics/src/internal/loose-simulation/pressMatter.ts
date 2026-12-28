@@ -1,6 +1,7 @@
 import type { ILooseContact } from "./ILooseContact";
 import type { ILooseRule } from "./ILooseRule";
 import { prepareLayers } from "./prepareLayers";
+import { prepareSides } from "./prepareSides";
 
 /**
  * Find with which force two things push each other that overlap by a depth.
@@ -24,9 +25,9 @@ import { prepareLayers } from "./prepareLayers";
  *   depth between opposing surfaces according to their relative compliance
  */
 export function pressMatter(
-  { give, layers, sides, preparedLayers }: Pick<
+  { give, layers, sides, preparedLayers, preparedSides }: Pick<
     ILooseRule,
-    "give" | "layers" | "sides" | "preparedLayers"
+    "give" | "layers" | "sides" | "preparedLayers" | "preparedSides"
   >,
   firm: number,
   { area, part }: Pick<ILooseContact, "area" | "part">,
@@ -34,48 +35,61 @@ export function pressMatter(
   prepared?: ReturnType<typeof prepareLayers>,
 ): IPress {
   if (layers.length === 0) {
-    if (give === null || !sides)
+    if (give === null || (!preparedSides && !sides))
       return { force: depth / (give ?? firm), give: give ?? firm, first: depth / 2 };
-    const ends: readonly number[] = sides.flatMap(({ compliance, most }) => (compliance > 0 && most < Infinity ? [most / compliance] : [])).sort(
-      (a, b) => a - b,
-    );
-    let [from, low]: [number, number] = [0, 0];
-    for (const end of [...ends, Infinity]) {
+    const { ends, compliances, firstCompliance, firstMost } =
+      preparedSides ?? prepareSides(sides!);
+    let from: number = 0;
+    let low: number = 0;
+    for (let i: number = 0; i < ends.length; ++i) {
+      const end: number = ends[i]!;
       // What still gives way under more than this force.
-      const own: number = sides.reduce((sum, { compliance, most }) => sum + (compliance > 0 && most / compliance > from ? compliance : 0), 0) ||
-        firm;
-      if (depth <= low + own * (end - from)) {
+      const own: number = compliances[i]! || firm;
+      const nextLow: number = low + own * (end - from);
+      if (depth <= nextLow) {
         const force: number = from + (depth - low) / own;
         return {
           force,
           give: own,
-          first: Math.min(sides[0].compliance * force, sides[0].most),
+          first: Math.min(firstCompliance * force, firstMost),
         };
       }
-      [from, low] = [end, low + own * (end - from)];
+      from = end;
+      low = nextLow;
     }
   }
+  if (area <= 0)
+    return { force: 0, give: Infinity, first: depth / 2 };
   const own: number = (((give ?? 0) + firm) * area) / part;
   /** Metres that the first side gives beside its layer for each pascal. */
   const lean: number = ((sides?.[0].compliance ?? 0) * area) / part;
   const { pressures, leastFirst, leastSum, mostFirst, mostSum } = prepared ?? preparedLayers ?? prepareLayers(layers);
-  let from: number = 0;
-  let low: number = 0;
-  let beforeFirst: number = 0;
-  for (let i: number = 0; i < pressures.length; ++i) {
-    const pressure: number = pressures[i]!;
-    const near: number = leastSum[i]! + own * pressure;
-    const far: number = mostSum[i]! + own * pressure;
-    const l0: number = leastFirst[i]!;
-    const m0: number = mostFirst[i]!;
+  const count: number = pressures.length;
+  // Binary search for the first knot whose upper depth `mostSum[i] + own * pressures[i]` reaches `depth`.
+  let lo: number = 0;
+  let hi: number = count;
+  while (lo < hi) {
+    const mid: number = (lo + hi) >> 1;
+    if (mostSum[mid]! + own * pressures[mid]! >= depth) hi = mid;
+    else lo = mid + 1;
+  }
+  if (lo < count) {
+    const pressure: number = pressures[lo]!;
+    const near: number = leastSum[lo]! + own * pressure;
+    const far: number = mostSum[lo]! + own * pressure;
+    const l0: number = leastFirst[lo]!;
+    const m0: number = mostFirst[lo]!;
     // A layer may give way at one pressure from one depth to another.
-    if (depth <= far && depth > near)
+    if (depth > near)
       return {
         force: pressure * area,
         give: depth / (pressure * area),
         first: lean * pressure + l0 + ((m0 - l0) * (depth - near)) / (far - near),
       };
-    if (depth <= near && near > low) {
+    const from: number = lo === 0 ? 0 : pressures[lo - 1]!;
+    const low: number = lo === 0 ? 0 : mostSum[lo - 1]! + own * from;
+    const beforeFirst: number = lo === 0 ? 0 : mostFirst[lo - 1]!;
+    if (near > low) {
       const share: number = (depth - low) / (near - low);
       const now: number = from + share * (pressure - from);
       return {
@@ -84,10 +98,10 @@ export function pressMatter(
         first: lean * now + beforeFirst + share * (l0 - beforeFirst),
       };
     }
-    from = pressure;
-    low = far;
-    beforeFirst = m0;
   }
+  const from: number = count === 0 ? 0 : pressures[count - 1]!;
+  const low: number = count === 0 ? 0 : mostSum[count - 1]! + own * from;
+  const beforeFirst: number = count === 0 ? 0 : mostFirst[count - 1]!;
   const now: number = from + (depth - low) / own;
   return { force: now * area, give: own / area, first: lean * now + beforeFirst };
 }

@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
@@ -12,6 +13,8 @@ import { CELLO_BUILD } from "../../internal/cello/CELLO_BUILD";
 import { CELLO_COLORS } from "../../internal/cello/CELLO_COLORS";
 import { CELLO_REFERENCE } from "../../internal/cello/CELLO_REFERENCE";
 import { CELLO_UNITS } from "../../internal/cello/CELLO_UNITS";
+import { declareCelloBowPart } from "../../internal/string-forms/declareCelloBowPart";
+import { declareCelloPart } from "../../internal/string-forms/declareCelloPart";
 import { createCelloArchetype } from "../../internal/stringed-instruments/createCelloArchetype";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
@@ -31,6 +34,50 @@ export namespace AutoMovieArchetypeCello {
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
     return createCelloArchetype(params, seed);
+  }
+
+  /**
+   * A cello or its bow as a composable part, at the sizes of {@link REFERENCE} where the author
+   * states no other.
+   *
+   * Either lies as {@link create} lays it, with the places and controls of {@link Affordance}.
+   * The reference mass holds for the reference sizes with {@link BUILD} or {@link BOW_BUILD}.
+   * Any other one weighs by its matter unless `kg` states it.
+   */
+  export function part(params: IPartParams): IAutoMoviePartAssembly {
+    return params.kind === "cello"
+      ? declareCelloPart(params, REFERENCE.cello)
+      : declareCelloBowPart(params, REFERENCE.bow);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** The kind and what differs from its {@link REFERENCE} and build. */
+  export type IPartParams = ICelloPartParams | IBowPartParams;
+
+  /** What differs from the reference cello and {@link BUILD}. */
+  export interface ICelloPartParams
+    extends Readonly<
+      Partial<Record<Exclude<keyof typeof CELLO_REFERENCE.cello, "mass">, PartMeasure>>
+    > {
+    readonly kind: "cello";
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** Mass of the whole cello, kilograms. */
+    readonly kg?: number;
+  }
+
+  /** What differs from the reference bow and {@link BOW_BUILD}. */
+  export interface IBowPartParams
+    extends Readonly<
+      Partial<Record<Exclude<keyof typeof CELLO_REFERENCE.bow, "mass">, PartMeasure>>
+    > {
+    readonly kind: "bow";
+    readonly build?: Readonly<Partial<IBowBuild>>;
+
+    /** Mass of the whole bow, kilograms. */
+    readonly kg?: number;
   }
 
   /** The cello or its bow. */

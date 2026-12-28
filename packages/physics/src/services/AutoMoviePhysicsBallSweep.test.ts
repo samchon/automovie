@@ -1,0 +1,451 @@
+import type { IAutoMovieRigLoose, IAutoMovieRigSolid } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { AutoMoviePhysicsBallSweep } from "./AutoMoviePhysicsBallSweep";
+import { AutoMoviePhysicsClearance } from "./AutoMoviePhysicsClearance";
+import { AutoMoviePhysicsClearancePreparing } from "./AutoMoviePhysicsClearancePreparing";
+import { prepareLooseSweepObstacles } from "../internal/clearance/prepareLooseSweepObstacles";
+
+function boxSolid(id: string, half: number): IAutoMovieRigSolid {
+  return {
+    id,
+    kind: "box",
+    material: "stone",
+    halfExtents: { x: half, y: half, z: half },
+    transform: {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    },
+  };
+}
+
+function sphereSolid(id: string, radius: number): IAutoMovieRigSolid {
+  return {
+    id,
+    kind: "sphere",
+    material: "probe",
+    radius,
+    transform: {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    },
+  };
+}
+
+test("swept ball reports clear, initial-overlap, and hit against rigid solids, respects exclusions, and preserves caller places", (): void => {
+  const slack: number = 0.005;
+  const ballRadius: number = 0.1;
+  const probeRadius: number = ballRadius + slack;
+  const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+    links: [
+      { parent: -1, line: null, solids: [sphereSolid("probe", probeRadius)] },
+      { parent: -1, line: null, solids: [boxSolid("block", 0.25)] },
+      { parent: -1, line: null, solids: [boxSolid("distant", 0.25)] },
+    ],
+  });
+  assert.equal(prepared.success, true);
+
+  let queriedPairs: number[][] = [];
+  const rawReader = AutoMoviePhysicsClearance.prepare({
+    bodies: prepared.value,
+    pairs: [
+      { type: "apart", a: 0, b: 1, gap: 0 },
+      { type: "apart", a: 0, b: 2, gap: 0 },
+    ],
+  });
+  const countedReader: AutoMoviePhysicsClearance.Reader = (places, near, selection) => {
+    queriedPairs.push(selection ? [...selection] : [0, 1]);
+    return rawReader(places, near, selection);
+  };
+
+  // Link 0: probe at origin; Link 1: dynamic body 0 at x=1; Link 2: static obstacle at x=50.
+  const places: Float64Array = Float64Array.of(
+    0, 0, 0, 0, 0, 0, 1,
+    1, 0, 0, 0, 0, 0, 1,
+    50, 0, 0, 0, 0, 0, 1,
+  );
+  const originalPlaces: Float64Array = places.slice();
+
+  const sweep = AutoMoviePhysicsBallSweep.prepare({
+    slack,
+    distances: countedReader,
+    places,
+    solids: [
+      { id: "body0/block", body: 0, active: true },
+      {
+        id: "env/distant",
+        bounds: {
+          min: { x: 49.75, y: -0.25, z: -0.25 },
+          max: { x: 50.25, y: 0.25, z: 0.25 },
+        },
+      },
+    ],
+    loose: [],
+  });
+  const probe: AutoMoviePhysicsBallSweep.IProbe = {
+    link: 0,
+    pairOffset: 0,
+    radius: probeRadius,
+  };
+
+  // 1. Mid-sweep hit against block at x=1 (surface at x=0.75; inflated probe hits at x=0.75 - 0.105 = 0.645).
+  queriedPairs = [];
+  const hit = sweep({
+    from: { x: 0, y: 0, z: 0 },
+    to: { x: 2, y: 0, z: 0 },
+    probe,
+  });
+  assert.equal(hit.type, "hit");
+  assert.equal(hit.obstacle, "body0/block");
+  assert.ok(hit.safeFraction > 0 && hit.safeFraction < hit.unsafeFraction);
+  assert.ok(Math.abs(hit.unsafeFraction * 2 - (0.75 - probeRadius)) <= slack + 1e-6);
+  // Deterministic work-count guard: distant static obstacle pruned by AABB is never queried.
+  assert.ok(queriedPairs.length > 0);
+  assert.ok(queriedPairs.every((sel) => sel.length === 1 && sel[0] === 0));
+
+  // 2. Positive control: sweeping into the static obstacle at x=50 queries pair 1 and hits it.
+  queriedPairs = [];
+  const staticHit = sweep({
+    from: { x: 48, y: 0, z: 0 },
+    to: { x: 52, y: 0, z: 0 },
+    probe,
+    excluded: new Set([0]),
+  });
+  assert.equal(staticHit.type, "hit");
+  assert.equal(staticHit.obstacle, "env/distant");
+  assert.ok(queriedPairs.some((sel) => sel.includes(1)));
+
+  // 3. Initial overlap at from = (1, 0, 0).
+  const overlap = sweep({
+    from: { x: 1, y: 0, z: 0 },
+    to: { x: 2, y: 0, z: 0 },
+    probe,
+  });
+  assert.deepEqual(overlap, { type: "initial-overlap", obstacle: "body0/block" });
+
+  // 4. Clear when body 0 is excluded or obstacle id is allowed.
+  assert.deepEqual(
+    sweep({
+      from: { x: 0, y: 0, z: 0 },
+      to: { x: 2, y: 0, z: 0 },
+      probe,
+      excluded: new Set([0]),
+    }),
+    { type: "clear" },
+  );
+  assert.deepEqual(
+    sweep({
+      from: { x: 0, y: 0, z: 0 },
+      to: { x: 2, y: 0, z: 0 },
+      probe,
+      allowed: new Set(["body0/block"]),
+    }),
+    { type: "clear" },
+  );
+
+  // 5. Caller's places buffer must not be mutated by any sweep.
+  assert.deepEqual(places, originalPlaces);
+});
+
+test("swept ball detects cord, sheet, and volume loose parts, ignores endpoint support touch, and rescales across length units", (): void => {
+  const cordDecl: IAutoMovieRigLoose = {
+    type: "cord",
+    id: "rope",
+    material: "fiber",
+    radius: 0.02,
+    closed: false,
+    rest: Float64Array.of(0, 0, 0, 0, 1, 0),
+    fixed: [],
+    density: 1,
+    stretch: 1e4,
+    bend: 1,
+    twist: 1,
+  };
+  const sheetDecl: IAutoMovieRigLoose = {
+    type: "sheet",
+    id: "panel",
+    material: "cloth",
+    thickness: 0.02,
+    rest: Float64Array.of(0, 0, 0, 0, 1, 0, 0, 0, 1),
+    fixed: [],
+    triangles: Uint32Array.of(0, 1, 2),
+    density: 1,
+    stretch: 1e4,
+    shear: 1e3,
+    bend: 1,
+  };
+  const volumeDecl: IAutoMovieRigLoose = {
+    type: "volume",
+    id: "pad",
+    material: "foam",
+    rest: Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1),
+    fixed: [],
+    tetrahedra: Uint32Array.of(0, 1, 2, 3),
+    density: 1,
+    stiffness: 1e4,
+    contraction: 0.3,
+  };
+  const cordCells = AutoMoviePhysicsBallSweep.readLooseCells(cordDecl);
+  const sheetCells = AutoMoviePhysicsBallSweep.readLooseCells(sheetDecl);
+  const volumeCells = AutoMoviePhysicsBallSweep.readLooseCells(volumeDecl);
+  assert.ok(cordCells !== null && cordCells.corners === 2 && cordCells.radius === 0.02);
+  assert.ok(sheetCells !== null && sheetCells.corners === 3 && sheetCells.radius === 0.01);
+  assert.ok(volumeCells !== null && volumeCells.corners === 4 && volumeCells.radius === 0);
+
+  // Check dimensional length-unit rescaling across 1/16, 1, and 16.
+  const fractions: [number, number][] = [];
+  for (const scale of [1 / 16, 1, 16]) {
+    const slack: number = 0.005 * scale;
+    const probeRadius: number = 0.05 * scale + slack;
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [{ parent: -1, line: null, solids: [sphereSolid("probe", probeRadius)] }],
+    });
+    assert.equal(prepared.success, true);
+    const reader = AutoMoviePhysicsClearance.prepare({
+      bodies: prepared.value,
+      pairs: [],
+    });
+    const sweep = AutoMoviePhysicsBallSweep.prepare({
+      slack,
+      distances: reader,
+      places: Float64Array.of(0, 0, 0, 0, 0, 0, 1),
+      solids: [],
+      loose: [
+        {
+          id: "body0/rope",
+          body: 0,
+          corners: cordCells.corners,
+          cells: cordCells.cells,
+          radius: cordCells.radius * scale,
+          points: Float32Array.of(
+            1 * scale, -1 * scale, 0,
+            1 * scale, 1 * scale, 0,
+          ),
+        },
+        {
+          id: "body1/panel",
+          body: 1,
+          corners: sheetCells.corners,
+          cells: sheetCells.cells,
+          radius: sheetCells.radius * scale,
+          points: Float32Array.of(
+            2 * scale, -1 * scale, -1 * scale,
+            2 * scale, 2 * scale, -1 * scale,
+            2 * scale, -1 * scale, 2 * scale,
+          ),
+        },
+        {
+          id: "body2/pad",
+          body: 2,
+          corners: volumeCells.corners,
+          cells: volumeCells.cells,
+          radius: 0,
+          points: Float32Array.of(
+            3 * scale, -1 * scale, -1 * scale,
+            4 * scale, -1 * scale, -1 * scale,
+            3 * scale, 2 * scale, -1 * scale,
+            3 * scale, -1 * scale, 2 * scale,
+          ),
+        },
+      ],
+    });
+    const probe: AutoMoviePhysicsBallSweep.IProbe = {
+      link: 0,
+      pairOffset: 0,
+      radius: probeRadius,
+    };
+
+    // Hits cord at x = 1 * scale.
+    const ropeHit = sweep({
+      from: { x: 0, y: 0, z: 0 },
+      to: { x: 4 * scale, y: 0, z: 0 },
+      probe,
+    });
+    assert.equal(ropeHit.type, "hit");
+    assert.equal(ropeHit.obstacle, "body0/rope");
+    fractions.push([ropeHit.safeFraction, ropeHit.unsafeFraction]);
+
+    // Excluding body 0 hits sheet at x = 2 * scale.
+    const sheetHit = sweep({
+      from: { x: 0, y: 0, z: 0 },
+      to: { x: 4 * scale, y: 0, z: 0 },
+      probe,
+      excluded: new Set([0]),
+    });
+    assert.equal(sheetHit.type, "hit");
+    assert.equal(sheetHit.obstacle, "body1/panel");
+
+    // Excluding bodies 0 and 1 hits volume at x = 3 * scale.
+    const volHit = sweep({
+      from: { x: 0, y: 0, z: 0 },
+      to: { x: 4 * scale, y: 0, z: 0 },
+      probe,
+      excluded: new Set([0, 1]),
+    });
+    assert.equal(volHit.type, "hit");
+    assert.equal(volHit.obstacle, "body2/pad");
+
+    // Sight-style ignoreEndTouch: sweeping to a point on the sheet surface (x = 2*scale - 0.01*scale)
+    // with radius = slack touches within (-2*slack, 0) at `to`, so ignoreEndTouch clears it.
+    const endTouchLine: AutoMoviePhysicsBallSweep.ILine = {
+      from: { x: 0, y: 0, z: 0 },
+      to: { x: (2 - 0.01) * scale, y: 0, z: 0 },
+      probe: { link: 0, pairOffset: 0, radius: slack },
+      excluded: new Set([0, 2]),
+    };
+    assert.equal(sweep(endTouchLine).type, "hit");
+    assert.deepEqual(sweep({ ...endTouchLine, ignoreEndTouch: true }), {
+      type: "clear",
+    });
+  }
+  // Dimensionless hit fractions must rescale invariantly across 1/16, 1, and 16.
+  for (let i: number = 1; i < fractions.length; ++i) {
+    assert.ok(Math.abs(fractions[i]![0] - fractions[0]![0]) <= 1e-6);
+    assert.ok(Math.abs(fractions[i]![1] - fractions[0]![1]) <= 1e-6);
+  }
+});
+
+test("ball sweep prunes non-grazing dynamic solids via 1-Lipschitz safeUntil bounds (C2)", (): void => {
+  const slack: number = 0.01;
+  const ballRadius: number = 0.1;
+  const probeRadius: number = ballRadius + slack;
+  const farCount: number = 8;
+  // Link 0: probe; Link 1: long grazing wall along X at y = 0.25 + probeRadius + 0.004; Links 2..9: dynamic boxes at y = 2.5.
+  const wall: IAutoMovieRigSolid = {
+    id: "wall",
+    kind: "box",
+    material: "stone",
+    halfExtents: { x: 4, y: 0.25, z: 0.5 },
+    transform: {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    },
+  };
+  const links = [
+    { parent: -1, line: null, solids: [sphereSolid("probe", probeRadius)] },
+    { parent: -1, line: null, solids: [wall] },
+    ...Array.from({ length: farCount }, (_, i) => ({
+      parent: -1,
+      line: null,
+      solids: [boxSolid(`dyn${i}`, 0.25)],
+    })),
+  ];
+  const prepared = AutoMoviePhysicsClearancePreparing.prepare({ links });
+  assert.equal(prepared.success, true);
+  const pairs = Array.from({ length: farCount + 1 }, (_, i) => ({
+    type: "apart" as const,
+    a: 0,
+    b: i + 1,
+    gap: 0,
+  }));
+  const rawReader = AutoMoviePhysicsClearance.prepare({
+    bodies: prepared.value,
+    pairs,
+  });
+  const queryCounts: number[] = new Array<number>(farCount + 1).fill(0);
+  const countedReader: AutoMoviePhysicsClearance.Reader = (places, near, selection) => {
+    const active = selection ?? pairs.map((_, i) => i);
+    for (const pairIdx of active) queryCounts[pairIdx] = (queryCounts[pairIdx] ?? 0) + 1;
+    return rawReader(places, near, selection);
+  };
+  const places: Float64Array = new Float64Array(7 * (farCount + 2));
+  places[6] = 1;
+  // Wall at y = 0.25 + probeRadius + 0.004 -> gap = 0.004 < slack along entire sweep [0, 3].
+  places[7 + 0] = 1.5;
+  places[7 + 1] = 0.25 + probeRadius + 0.004;
+  places[7 + 6] = 1;
+  for (let i: number = 0; i < farCount; ++i) {
+    const base: number = 7 * (i + 2);
+    places[base] = 0.3 * i;
+    places[base + 1] = 2.5;
+    places[base + 6] = 1;
+  }
+  const solids: AutoMoviePhysicsBallSweep.ISolidObstacle[] = [
+    { id: "wall", body: 0, active: true },
+    ...Array.from({ length: farCount }, (_, i) => ({
+      id: `dyn${i}`,
+      body: i + 1,
+      active: true,
+    })),
+  ];
+  const sweep = AutoMoviePhysicsBallSweep.prepare({
+    slack,
+    distances: countedReader,
+    places,
+    solids,
+    loose: [],
+  });
+  const probe: AutoMoviePhysicsBallSweep.IProbe = {
+    link: 0,
+    pairOffset: 0,
+    radius: probeRadius,
+  };
+  const res = sweep({ from: { x: 0, y: 0, z: 0 }, to: { x: 3, y: 0, z: 0 }, probe });
+  assert.deepEqual(res, { type: "clear" });
+  // Grazing wall takes ~300 conservative steps; non-grazing dynamic solids at y=2.5 (dist >= 2.14 m)
+  // are queried at most 2 times each instead of 300 times.
+  assert.ok(queryCounts[0]! > 200, `expected grazing wall queries > 200, got ${queryCounts[0]}`);
+  for (let i: number = 1; i <= farCount; ++i) {
+    assert.ok(
+      queryCounts[i]! <= 3,
+      `expected far dynamic solid ${i} queries <= 3, got ${queryCounts[i]}`,
+    );
+  }
+
+  // Positive control: placing dynamic solid 3 on the sweep axis at (1.5, 0, 0) must still detect the hit.
+  const hitPlaces: Float64Array = places.slice();
+  hitPlaces[7 * (3 + 2) + 0] = 1.5;
+  hitPlaces[7 * (3 + 2) + 1] = 0;
+  const hitSweep = AutoMoviePhysicsBallSweep.prepare({
+    slack,
+    distances: rawReader,
+    places: hitPlaces,
+    solids,
+    loose: [],
+  });
+  const hitRes = hitSweep({ from: { x: 0, y: 0, z: 0 }, to: { x: 3, y: 0, z: 0 }, probe });
+  assert.equal(hitRes.type, "hit");
+  assert.equal(hitRes.obstacle, "dyn3");
+});
+
+test("prepareLooseSweepObstacles prunes distant triangles via BVH and matches exact closest distance", (): void => {
+  const cols: number = 20;
+  const rows: number = 20;
+  const rawPoints: number[] = [];
+  for (let r: number = 0; r <= rows; ++r)
+    for (let c: number = 0; c <= cols; ++c)
+      rawPoints.push(c, 0, r);
+  const cells: number[] = [];
+  const stride: number = cols + 1;
+  for (let r: number = 0; r < rows; ++r)
+    for (let c: number = 0; c < cols; ++c) {
+      const sw: number = r * stride + c;
+      cells.push(sw, sw + 1, sw + stride, sw + 1, sw + stride + 1, sw + stride);
+    }
+  let pointReads: number = 0;
+  const trackedPoints: Float32Array = new Proxy(Float32Array.from(rawPoints), {
+    get(target, prop) {
+      if (typeof prop === "string" && /^\d+$/.test(prop)) ++pointReads;
+      const val: unknown = Reflect.get(target, prop, target);
+      return typeof val === "function" ? val.bind(target) : val;
+    },
+  });
+  const obstacles = prepareLooseSweepObstacles(
+    [{
+      id: "sheet",
+      corners: 3,
+      cells: Uint32Array.from(cells),
+      radius: 0.05,
+      points: trackedPoints,
+    }],
+    { from: { x: 0, y: 0.1, z: 0 }, to: { x: 20, y: 0.1, z: 20 }, ball: 0.1 },
+  );
+  assert.equal(obstacles.length, 1);
+  pointReads = 0;
+  const dist: number = obstacles[0]!.distance({ x: 10.25, y: 0.35, z: 10.25 });
+  // Exact distance to y=0 plane minus (ball 0.1 + radius 0.05) = 0.20.
+  assert.ok(Math.abs(dist - 0.2) < 1e-6, `expected 0.2, got ${dist}`);
+  // 800 triangles would need 800 * 9 = 7,200 point reads under a linear scan; BVH prunes > 85%.
+  assert.ok(pointReads < 800, `expected < 800 point reads with BVH, got ${pointReads}`);
+});

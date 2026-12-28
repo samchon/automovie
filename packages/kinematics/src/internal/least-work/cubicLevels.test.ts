@@ -342,6 +342,32 @@ test("projected cubic swing peaks choose an actual violating endpoint before giv
   }
 });
 
+test("a miss that is greatest at the end of a piece is told at that knot and never one step of the clock before", () => {
+  const bounds = { least: -1, most: 1, tolerance: 0, scale: 1, unit: "deg/s2" as const };
+  // The first of four equal parts of 0.35 s. The rest of it is rounded to less than what is left.
+  const start = 0.0875;
+  const end = 0.35;
+  const seconds = end - start;
+  assert.equal(start + seconds, end);
+  for (const sign of [-1, 1]) {
+    const ask = (rate: number, bend: number) =>
+      cubicFaults(Float64Array.of(2 * sign, sign * rate, sign * bend, 0), start, seconds, bounds);
+    // One step of the clock is less than the rounding of this value.
+    for (const [rate, bend] of [[0.25, 0], [1, 0], [0, 1]] as const) {
+      const [miss, ...others] = ask(rate, bend);
+      assert.deepEqual(others, []);
+      assert.equal(miss!.worst, end);
+      assert.deepEqual(miss!.interval, { start, end });
+    }
+    // The earlier one of two equal ends is told, as the only value of a constant is.
+    assert.equal(ask(0, 0)[0]!.worst, start);
+    assert.equal(ask(-1, 0)[0]!.worst, start);
+    // One inside is still told between both ends.
+    const inner = ask(1, -4)[0]!.worst!;
+    assert.ok(nclose(inner, start + 0.125, 0));
+  }
+});
+
 test("projected cubic collinear rows do not introduce an isolated chord speed", () => {
   const leader = {
     kind: "scalar" as const, width: 1 as const, times: Float64Array.of(0, 1),

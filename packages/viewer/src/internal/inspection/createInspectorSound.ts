@@ -51,9 +51,10 @@ export function createInspectorSound(
       context ??= props.open();
       const mixed: IInspectorSoundtrack = await props.mix();
       if (disposed) return;
-      const buffer: AudioBuffer = await context.decodeAudioData(
-        mixed.wav.slice().buffer,
-      );
+      const buffer: AudioBuffer =
+        "pcm" in mixed
+          ? fillAudioBuffer(context, mixed.pcm, mixed.channels, mixed.sampleRate)
+          : await context.decodeAudioData(mixed.wav.slice().buffer);
       if (disposed) return;
       notice = mixed.notice;
       source = createAudioSource({
@@ -171,13 +172,47 @@ function moves(
   );
 }
 
-/** A mixed soundtrack and what the mix left out, if anything. */
-interface IInspectorSoundtrack extends Pick<
-  IAutoMovieMixFilmSound.IResult,
-  "wav" | "sha256"
-> {
-  readonly notice: string | null;
+/**
+ * Fill a Web Audio buffer directly from interleaved float32 PCM without
+ * encoding, hashing, copying or decoding a 16-bit WAVE stream.
+ */
+function fillAudioBuffer(
+  context: AudioContext,
+  pcm: Float32Array,
+  channels: number,
+  sampleRate: number,
+): AudioBuffer {
+  const frames: number = Math.floor(pcm.length / channels);
+  const buffer: AudioBuffer = context.createBuffer(channels, frames, sampleRate);
+  if (channels === 1) {
+    buffer.getChannelData(0).set(pcm.subarray(0, frames));
+    return buffer;
+  }
+  for (let c: number = 0; c < channels; ++c) {
+    const channel: Float32Array = buffer.getChannelData(c);
+    for (let f: number = 0; f < frames; ++f)
+      channel[f] = pcm[f * channels + c]!;
+  }
+  return buffer;
 }
+
+/** A mixed soundtrack and what the mix left out, if anything. */
+type IInspectorSoundtrack =
+  | (Pick<IAutoMovieMixFilmSound.IResult, "wav" | "sha256"> & {
+      readonly notice: string | null;
+    })
+  | {
+      /** Interleaved float32 PCM mix, played directly without 16-bit rounding. */
+      readonly pcm: Float32Array;
+      /** Samples per second. */
+      readonly sampleRate: number;
+      /** Channel count of `pcm`. */
+      readonly channels: number;
+      /** Digest identifying the soundtrack cue. */
+      readonly sha256: string;
+      /** Missing-sound notice, or null. */
+      readonly notice: string | null;
+    };
 
 interface ICreateInspectorSoundProps {
   /** The playhead moved. */

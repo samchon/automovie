@@ -20,4 +20,13 @@ export interface IVesselSweep {
 
   /** Changes of the four coefficients of the volume at each level, one row after the other. */
   readonly changes: Float64Array;
+
+  /** Running normalized-height cubic coefficients `(a0, a1, a2, a3)` per slab written by `sweepVessel`. */
+  readonly cubics?: Float64Array;
+
+  /** Lowest height used for the last `sweepVessel` pass, metres. */
+  low?: number;
+
+  /** Reciprocal height span `1 / span` used for the last `sweepVessel` pass, 1/metres. */
+  invSpan?: number;
 }

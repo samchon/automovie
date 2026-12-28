@@ -2,7 +2,7 @@ import type {
   IAutoMovieRecoveryMapLandmark,
   IAutoMovieRecoverySceneCandidate,
   IAutoMovieRecoveryTrackLinkage,
-} from "@automovie/interface";
+} from "../contracts";
 
 /**
  * Group current landmark support by target view for one accepted scene

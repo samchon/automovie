@@ -3,10 +3,11 @@ import type {
   IAutoMovieCompilerFinding, IAutoMovieCompilerStaging, IAutoMovieStaging,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import * as path from "node:path";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import type { IMotionArchive } from "./IMotionArchive";
 import { createCompilerStorage } from "./createCompilerStorage";
@@ -165,6 +166,40 @@ test("a storage that fails costs a line and never the result", async (): Promise
     assert.deepEqual(AutoMovieCompiler.decode(new Uint8Array(archive.bytes)), [1, 2]);
     assert.equal(lines.length, 1);
     assert.match(lines[0]!, /disk full/u);
+  }
+});
+
+test("the text of a bundle is digested once, and the compiler gets that digest", async (): Promise<void> => {
+  const update = vi.spyOn(crypto.Hash.prototype, "update");
+  const storage: IAutoMovieCompilerStorage = {
+    read: () => Promise.resolve(null),
+    store: () => assert.fail("The compiler never came."),
+  };
+  /** The digest that the compiler is asked with, and how often the bundle's text was digested. */
+  async function ask(entry: string, name: string, program: string): Promise<readonly [string, number]> {
+    const bundle: string = `/* ${name} */ exports.default = { declarations: [], staging: "flight" };`;
+    let given: string | undefined;
+    update.mockClear();
+    await assert.rejects(loadMotionArchive({
+      load: async (digest: string): Promise<never> => {
+        given = digest;
+        throw new Error("no compiler");
+      },
+      program, storage, entry: path.resolve(entry), bundle, write: (line: string): never => assert.fail(line),
+    }), /no compiler/u);
+    assert.ok(given !== undefined);
+    return [given, update.mock.calls.filter(([data]: readonly unknown[]): boolean =>
+      Buffer.from(data as Uint8Array).includes(`/* ${name} */`)).length];
+  }
+  try {
+    const [first, times] = await ask("ball.ts", "ball", "one");
+    assert.equal(times, 1);
+    // The program is no part of it, the text and the entry are.
+    assert.equal((await ask("ball.ts", "ball", "two"))[0], first);
+    assert.notEqual((await ask("ball.ts", "bell", "one"))[0], first);
+    assert.notEqual((await ask("bell.ts", "ball", "one"))[0], first);
+  } finally {
+    update.mockRestore();
   }
 });
 

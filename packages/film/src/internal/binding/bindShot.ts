@@ -130,17 +130,19 @@ export function bindShot(
   if (ordered && reach && (a < reach.start ||
     b > reach.end)) fault(["source"], staging.selection.id,
     `The shot runs from ${a} s to ${b} s, and the staging from ${reach.start} s to ${reach.end} s. ${taken}`);
-  if (reach && (!ordered ||
-    apart ||
-    a < reach.start))
+  let clamped: boolean = false;
+  if (reach && (!ordered || apart || a < reach.start)) {
     start = exactSeconds(reach.start);
-  if (reach && (!ordered ||
-    apart ||
-    b > reach.end))
+    clamped = true;
+  }
+  if (reach && (!ordered || apart || b > reach.end)) {
     end = exactSeconds(reach.end);
-  else if (!ordered) return conclude<IBinding | null>(null, found);
-  a = displayTime(start);
-  b = displayTime(end);
+    clamped = true;
+  } else if (!ordered) return conclude<IBinding | null>(null, found);
+  if (clamped) {
+    a = displayTime(start);
+    b = displayTime(end);
+  }
   const bodies: Map<string, IAutoMovieStagedBody> = new Map();
   if (framed.size) for (const body of compiled.motion.bodies) {
     if (framed.has(body.id) && !bodies.has(body.id)) bodies.set(body.id, body);
@@ -176,6 +178,7 @@ export function bindShot(
     clearance = { type: "refuse", radius: 0 };
   }
 
+  const duration: number = displayTime(subtractTime(end, start));
   const events: ISourceEvent[] = [];
   const ids: Set<string> = new Set();
   for (const [i, event] of (shot.events ?? []).entries()) {
@@ -210,15 +213,13 @@ export function bindShot(
     const second: IRatio = subtractTime(at, start);
     if (event.window) {
       const eventSecond: number = displayTime(second);
-      const shotDuration: number = displayTime(subtractTime(end, start));
       if (event.window.from < 0 || event.window.from > eventSecond ||
-        eventSecond > event.window.to || event.window.to > shotDuration)
+        eventSecond > event.window.to || event.window.to > duration)
         fault(["events", i, "window"], event.window, "The event falls outside its required window.");
     }
     events.push({ id: event.id, second });
   }
   const markerIds: Set<string> = new Set();
-  const duration: number = displayTime(subtractTime(end, start));
   const markers: NonNullable<typeof shot.editorialMarkers> = (shot.editorialMarkers ?? []).filter((
     marker,
     i,

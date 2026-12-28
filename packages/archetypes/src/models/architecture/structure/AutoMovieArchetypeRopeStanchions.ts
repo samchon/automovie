@@ -3,8 +3,10 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelLine,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import { declareRopeStanchionsPart } from "../../../internal/architecture-parts/declareRopeStanchionsPart";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import type { ObstacleDimension } from "../../../internal/mounted-fixtures/ObstacleDimension";
 import { createRopeStanchionsArchetype } from "../../../internal/mounted-fixtures/createRopeStanchionsArchetype";
@@ -114,4 +116,22 @@ export namespace AutoMovieArchetypeRopeStanchions {
     plate: 0.03,
     mass: 20,
   } as const;
+
+  /** Parameters for declaring two rope stanchions as a reusable part. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** Colors in place of the authored ones, by part. */
+    readonly colors?: Readonly<Partial<Record<"base" | "post" | "rope", string>>>;
+  }
+
+  /**
+   * Declare two freestanding rope stanchions as a reusable part exposing `leftPost`, `rightPost`,
+   * `leftEnd`, `rightEnd` and `rope` sites.
+   * Supports `detail: "low"` and `detail: "high"` (moulded column bases and capped posts) on its use.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareRopeStanchionsPart(params);
+  }
 }

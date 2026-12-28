@@ -5,7 +5,6 @@ import { outOf } from "../../../internal/whole-body/outOf";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { bounded } from "../../../internal/statement/bounded";
-import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
@@ -24,6 +23,7 @@ import { footing } from "./footing";
 import { gripWay } from "./gripWay";
 import { limbs } from "./limbs";
 import { outAt } from "./outAt";
+import { partModel } from "./partModel";
 import { propAct } from "./propAct";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { tumbleWay } from "./tumbleWay";
@@ -49,7 +49,7 @@ const ROUND: number = 0.015;
 const AWAY: number = 0.35;
 
 function ladder(rungs: number): IPlacedModel {
-  return placeModel({ declaration: AutoMovieArchetypeLadder.create({ location: here(), id: "ladder", kind: "fixed", rungs, spacing: SPACING, width: 0.41, rungDiameter: 2 * ROUND, mass: 1.5 }, 1), at: ORIGIN, fixed: true });
+  return placeModel({ declaration: partModel("ladder", AutoMovieArchetypeLadder.part({ kind: "fixed", rungs, spacing: SPACING, width: 0.41, rungDiameter: 2 * ROUND, mass: 1.5 })), at: ORIGIN, fixed: true });
 }
 
 /** Whoever faces the ladder has the own left at `-X`. */
@@ -128,7 +128,7 @@ const DECK = { thick: 0.2, deep: 1, behind: 0.02, top: 4 * SPACING } as const;
 const LANDS: number = -0.24;
 
 function deck(): IPlacedModel {
-  return placeModel({ declaration: AutoMovieArchetypePlyoBox.create({ location: here(), id: "deck", height: DECK.thick, width: 1, depth: DECK.deep, mass: 60 }), at: { x: 0, y: DECK.top - DECK.thick, z: -DECK.behind - DECK.deep / 2 }, fixed: true });
+  return placeModel({ declaration: partModel("deck", AutoMovieArchetypePlyoBox.part({ height: DECK.thick, width: 1, depth: DECK.deep, massKg: 60 })), at: { x: 0, y: DECK.top - DECK.thick, z: -DECK.behind - DECK.deep / 2 }, fixed: true });
 }
 
 function landed(side: AutoMovieBodySide): gripWay.IHold {
@@ -163,9 +163,9 @@ const TOP: number = TREE.branch + TREE.half;
 
 function tree(): IPlacedModel {
   return placeModel({
-    declaration: AutoMovieArchetypeTree.create({
-      location: here(), id: "tree", kind: "whiteOak", dbh: 2 * TREE.trunk, branches: 2, branchHeight: TREE.branch, branchGap: TREE.gap, branchLength: TREE.long, branchDiameter: 2 * TREE.half, divergence: 137.5, seatOut: 0.45, rupture: 57e6,
-    }, 1), at: ORIGIN, fixed: true,
+    declaration: partModel("tree", AutoMovieArchetypeTree.part({
+      kind: "whiteOak", dbh: 2 * TREE.trunk, branches: 2, branchHeight: TREE.branch, branchGap: TREE.gap, branchLength: TREE.long, branchDiameter: 2 * TREE.half, divergence: 137.5, seatOut: 0.45,
+    })), at: ORIGIN, fixed: true,
   });
 }
 

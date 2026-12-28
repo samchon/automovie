@@ -61,11 +61,10 @@ export function prepareBeamSway(
     ),
   );
   const checkRatio = (ratio: number): number => {
-    if (!Number.isFinite(ratio) || ratio < 0 || ratio > 1)
-      throw new RangeError(
-        `Beam length ratio must lie in [0, 1], received ${ratio}.`,
-      );
-    return ratio;
+    if (ratio >= 0 && ratio <= 1) return ratio;
+    throw new RangeError(
+      `Beam length ratio must lie in [0, 1], received ${ratio}.`,
+    );
   };
   const bend = (
     across: IAutoMovieVector3,

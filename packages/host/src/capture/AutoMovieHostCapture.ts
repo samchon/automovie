@@ -59,6 +59,11 @@ export namespace AutoMovieHostCapture {
     expectedRecord?: string;
     /** Observe the exact record bytes published by this call. */
     recorded?: (file: string, text: string) => void;
+    /**
+     * Stops the capture before its record is complete. The stills drawn until
+     * then stay, so that a resumed capture reuses them.
+     */
+    signal?: AbortSignal;
   }
 
   /** A stable role and the inspection path of the root it names in this take. */
@@ -87,6 +92,12 @@ export namespace AutoMovieHostCapture {
 
     /** The environment, read for `CHROME_PATH`. */
     env: Readonly<Record<string, string | undefined>>;
+
+    /**
+     * Says that the caller closes the browser when this aborts, so Playwright
+     * leaves SIGINT and SIGTERM to the caller.
+     */
+    signal?: AbortSignal;
   }
 
   /** Browser settings selected for a capture backend. */

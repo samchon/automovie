@@ -1,7 +1,6 @@
 import { AutoMovieArchetypeKettlebell } from "@automovie/archetypes";
 import type { AutoMovieBodySide } from "@automovie/interface";
 
-import { here } from "../../../internal/test/here";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
@@ -20,6 +19,7 @@ import { bodySeen as seen } from "./bodySeen";
 import { floorWay } from "./floorWay";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
+import { partModel } from "./partModel";
 import { setCase } from "./setCase";
 import { stanceWay } from "./stanceWay";
 import { weightHeld as weight } from "./weightHeld";
@@ -166,7 +166,8 @@ function bell(name: string, { way, handles, high }: { readonly way: stanceWay.IW
       ...SIDES.map((side, index) => barGrip.touch(side, { on: onPart("weight", handles[index]!), radius: HANDLE / 2, turn: handles[0] === "leftHornGrip" && side === "right" ? 180 : 0 }, { from: "bends", to: null, sets: "stance" })),
     ],
     balanced: [...way.balanced, { bodies: ["a"], from: "stance", to: "grips" }, { bodies: ["a", "weight"], from: "grips", to: null }],
-    beside: () => [placeModel({ declaration: AutoMovieArchetypeKettlebell.create({ location: here(), id: "weight", diameter: 0.21, window: 0.2, handleDiameter: HANDLE }, 1), at: { x: 0, y: 0, z: 0.1 } })],
+    // The horns rise from the body, so it is wider than the handle with room for both hands.
+    beside: () => [placeModel({ declaration: partModel("weight", AutoMovieArchetypeKettlebell.part({ diameter: 0.24, window: 0.2, handleDiameter: HANDLE })), at: { x: 0, y: 0, z: 0.1 } })],
     also,
   });
 }

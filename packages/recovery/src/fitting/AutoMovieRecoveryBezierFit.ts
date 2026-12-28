@@ -1,9 +1,9 @@
 import type {
   IAutoMoviePolylineFit,
   IAutoMoviePolylineFitInput,
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryError } from "../internal/contracts";
 
 import { fitRecoveryBezierPolyline } from "../internal/polyline-fitting/fitRecoveryBezierPolyline";
 

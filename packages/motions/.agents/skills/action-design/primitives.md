@@ -3,6 +3,7 @@
 Declare one outcome shared by multiple actions through goals and contacts. Name no action. Reuse an existing primitive if only the target, side or instant differs.
 
 - Accept the body, the moving side or surface, the target, the instants and every choice the outcome leaves to the author. Take a target as a reference, never as a copied position.
+- Type every quantity a performer may vary, such as a duration, offset, stride or strike height, as `AutoMovieMotionWhen` or `IAutoMovieStagingNumber`, never `number`.
 - For each contact, declare which surface meets which target, its support, instants, allowed turns and slides, and tolerance. State what to stay clear of, which body parts may help and each change of prop holder.
 - Leave open every choice the outcome does not fix. A part held at zero is a constraint, and can exclude the only feasible motion.
 - Write for a body you do not know. Take every place on it from its sites, joints and measures, and let a prop keep its real size.

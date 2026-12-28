@@ -16,7 +16,7 @@ export interface IRoot {
   readonly locations: ReadonlyMap<object, IAutoMovieCompilerLocation>;
   readonly scopes: ReadonlyMap<object, readonly IAutoMovieCompilerOwner[]>;
 
-  /** Digest of all source positions. */
+  /** Digest of all source positions, made when it is first asked for. */
   readonly positions: string;
 
   /** Digest of its kind, its id, its fields and their positions. */

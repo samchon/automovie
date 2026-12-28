@@ -1,7 +1,8 @@
 import { AutoMovieGeometryOutwardIntervalOperations as Interval } from "@automovie/geometry";
-import type { IAutoMovieResolvedSpan } from "@automovie/interface";
+import type { IAutoMovieMotionInterval, IAutoMovieResolvedSpan } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
+import { accelerationConflict } from "../frame-adding/accelerationConflict";
 import { coordinateLimits } from "../joint-keeping/coordinateLimits";
 import { coordinateName } from "../least-work/coordinateName";
 import { rateAllowance } from "../least-work/rateAllowance";
@@ -53,10 +54,24 @@ export function prepareJointReach(timed: ITimed, span: IAutoMovieResolvedSpan) {
   for (const number of statements)
     for (const { second, a, b } of strikesOf(timed, number))
       if (bodies.has(a.body) || bodies.has(b.body)) cuts.add(second);
+  const sortedCuts: Float64Array = Float64Array.from(cuts).sort();
   const cut = (start: number, end: number): boolean => {
-    for (const second of cuts)
-      if (start <= second && second <= end) return true;
-    return false;
+    if (sortedCuts.length === 0) return false;
+    let low: number = 0;
+    let high: number = sortedCuts.length;
+    while (low < high) {
+      const mid: number = (low + high) >>> 1;
+      if (sortedCuts[mid]! < start) low = mid + 1;
+      else high = mid;
+    }
+    return low < sortedCuts.length && sortedCuts[low]! <= end;
+  };
+  const bodyValues = (
+    pose: ISolvedKnot["pose"],
+  ): ReadonlyMap<number, ISolvedKnot["pose"]["bodies"][number]> => {
+    const map: Map<number, ISolvedKnot["pose"]["bodies"][number]> = new Map();
+    for (const one of pose.bodies) map.set(one.body, one);
+    return map;
   };
 
   /** Where the two speed intervals cannot meet at any intermediate second. */
@@ -71,14 +86,14 @@ export function prepareJointReach(timed: ITimed, span: IAutoMovieResolvedSpan) {
       const end = right.second;
       if (end <= start || cut(start, end)) continue;
       let phases: ITimed["schedule"]["phases"] | undefined;
+      let leftBodies: ReadonlyMap<number, ISolvedKnot["pose"]["bodies"][number]> | undefined;
+      let rightBodies: ReadonlyMap<number, ISolvedKnot["pose"]["bodies"][number]> | undefined;
       for (const { body, coordinate, speed, part, ambiguous } of joints) {
         if (speed === undefined) continue;
-        const a = left.pose.bodies.find(
-          (one) => one.body === body,
-        )?.values[coordinate];
-        const b = (right.before ?? right.pose).bodies.find(
-          (one) => one.body === body,
-        )?.values[coordinate];
+        leftBodies ??= bodyValues(left.pose);
+        rightBodies ??= bodyValues(right.before ?? right.pose);
+        const a = leftBodies.get(body)?.values[coordinate];
+        const b = rightBodies.get(body)?.values[coordinate];
         if (a === undefined || b === undefined) continue;
         if (Math.abs(a - b) <= speed * (end - start)) continue;
         // Only a phase spanning the whole gap imposes its time allowance
@@ -94,6 +109,90 @@ export function prepareJointReach(timed: ITimed, span: IAutoMovieResolvedSpan) {
       }
     }
     return missed;
+  };
+
+  /**
+   * The gaps over which no acceleration within its limit leads a joint from one knot to the next.
+   *
+   * Both rates belong to the proof. Another solve of the two knots can find others, so no gap is
+   * told to be impossible here.
+   */
+  const strained = (
+    knots: readonly ISolvedKnot[],
+  ): readonly IAutoMovieMotionInterval[] => {
+    if (!rated) return [];
+    const { schedule: { phases }, staging: { staging: { tolerance } } } = timed;
+    return knots.slice(1).flatMap((right, index): readonly IAutoMovieMotionInterval[] => {
+      const left = knots[index]!;
+      const gap = { start: left.second, end: right.second };
+      if (gap.end <= gap.start || cut(gap.start, gap.end)) return [];
+      // As for a speed, only a phase over all of the gap has one allowance for each part of it.
+      const whole = phases.filter(({ interval }) => interval.start <= gap.start && gap.end <= interval.end);
+      if (whole.length === 0) return [];
+      const leftBodies = bodyValues(left.pose);
+      const rightBodies = bodyValues(right.before ?? right.pose);
+      const isStrained = joints.some(({ body, coordinate, acceleration }) => {
+        if (acceleration === undefined) return false;
+        const read = (
+          second: number,
+          map: ReadonlyMap<number, ISolvedKnot["pose"]["bodies"][number]>,
+        ) => {
+          const one = map.get(body);
+          const rate = one?.rates?.[coordinate];
+          return one === undefined || rate === undefined
+            ? null
+            : { second, time: 0, value: one.values[coordinate]!, tolerance: 0, rate };
+        };
+        const [from, to] = [read(left.second, leftBodies), read(right.second, rightBodies)];
+        return from !== null && to !== null && accelerationConflict(
+          from, to, acceleration + rateAllowance(whole, gap, acceleration, 2, tolerance.time),
+        ) !== null;
+      });
+      return isStrained ? [gap] : [];
+    });
+  };
+
+  /**
+   * The knots that miss a place because a joint reaches a neighbour only at its full speed.
+   *
+   * Of both neighbours the one counts to which such a joint uses the greater share of its way, and both where the joint
+   * goes from one to the other at its full speed. Adjacent knots that are held by the same neighbour belong to one run.
+   *
+   * @param isFree Whether another pose may be found at a second without the neighbour.
+   */
+  const pressed = (
+    knots: readonly ISolvedKnot[],
+    isFree: (second: number) => boolean,
+  ): readonly IPressed[] => {
+    const toward: readonly (readonly number[])[] = knots.map((knot, index) => {
+      if (!isFree(knot.second)) return [];
+      const held = joints.filter(({ body, part, speed }) => speed !== undefined &&
+        knot.parts.some(({ answers }) => answers.some(({ outcome }) =>
+          (outcome.type === "nearest" || outcome.type === "impossible") && outcome.against.some((one) =>
+            one.type === "limit" && one.field === "speed" && one.part === part &&
+            one.body === timed.staging.bodies[body]!.id))));
+      const shares: readonly number[] = SIDES.map((side) => {
+        const other = knots[index + side];
+        if (other === undefined) return 0;
+        const [left, right] = side > 0 ? [knot, other] : [other, knot];
+        if (right.second <= left.second || cut(left.second, right.second)) return 0;
+        return held.reduce((most, { body, coordinate, speed }) => {
+          const [a, b] = [left.pose, right.before ?? right.pose].map(({ bodies }) =>
+            bodies.find((one) => one.body === body)?.values[coordinate]);
+          return a === undefined || b === undefined
+            ? most
+            : Math.max(most, Math.round((SHARES * Math.abs(a - b)) / (speed! * (right.second - left.second))));
+        }, 0);
+      });
+      const greatest: number = Math.max(...shares);
+      return SIDES.filter((_, at) => greatest > 0 && shares[at] === greatest);
+    });
+    return knots.flatMap(({ second }, index): readonly IPressed[] => SIDES.flatMap((side) => {
+      if (toward[index]!.includes(side)) return [];
+      const run: number[] = [];
+      for (let at: number = index - side; toward[at]?.includes(side); at -= side) run.unshift(knots[at]!.second);
+      return run.length === 0 ? [] : [{ by: second, run }];
+    }));
   };
 
   /** A new knot can approach a neighbour on either side, but never across a blow. */
@@ -120,7 +219,22 @@ export function prepareJointReach(timed: ITimed, span: IAutoMovieResolvedSpan) {
       ? undefined
       : { ...first, jointsOnly: true, ...(other && { other }) };
   };
-  return { between, unreachable };
+  return { between, pressed, strained, unreachable };
+}
+
+/** The neighbour behind a knot and the one before it. */
+const SIDES: readonly number[] = [1, -1];
+
+/** Parts into which the way of a joint at its full speed is counted, so that rounding tells no two shares apart. */
+const SHARES: number = 1e6;
+
+/** Knots that miss a place because one neighbour holds a joint back. */
+interface IPressed {
+  /** Second of the neighbour. */
+  readonly by: number;
+
+  /** Seconds of the knots, the farthest from the neighbour first. */
+  readonly run: readonly number[];
 }
 
 /** A speed or an elapsed time rounded up cannot exclude a reachable endpoint. */

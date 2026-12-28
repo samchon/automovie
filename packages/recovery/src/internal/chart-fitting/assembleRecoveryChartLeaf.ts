@@ -5,10 +5,12 @@ import {
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieBicubicAtlasGeometry,
-  IAutoMovieRecoveryChartLeafAssembly,
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryChartLeafAssembly,
+  IAutoMovieRecoveryError,
+} from "../contracts";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { RecoveryTensorSide } from "../tensor-sides/RecoveryTensorSide";
@@ -157,12 +159,7 @@ export function assembleRecoveryChartLeaf(
           else low = mid + 1;
         }
         const span: number = low < canonicalKnots.length ? low - 1 : -1;
-        if (
-          span < 0 ||
-          !(upper > lower &&
-          upper <= boundary.canonicalKnots[span +
-          1]!)
-        )
+        if (span < 0 || upper <= lower || upper > canonicalKnots[span + 1]!)
           return refuse(
             edgePath,
             { edge, boundary: boundary.id, start: a, end: b },

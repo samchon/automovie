@@ -17,20 +17,29 @@ import { writeSourcePositions } from "./writeSourcePositions";
  * the production's Vite; without one every source stays as it is, for a
  * declaration is valid without its position.
  *
+ * The bundles and pages of one command share what this returns. Many of them
+ * hold the same file, which is parsed once for as long as its text stays.
+ *
  * @param root The production's folder.
  */
 export function createSourcePositions(root: string): ISourcePositions {
   const parse: IParse | undefined = findParser(root);
   if (parse === undefined) return (): undefined => undefined;
 
-  // Vite and esbuild may name a file through a link, Node by its real path.
+  // Vite and esbuild may name a file through a link. Node names its real path,
+  // in which its loader keeps a short Windows name that the system would expand.
   const folders: readonly string[] = [
-    path.resolve(root),
-    realpathSync.native(root),
+    ...new Set([
+      path.resolve(root),
+      realpathSync(root),
+      realpathSync.native(root),
+    ]),
   ];
   const caches: readonly string[] = folders.map((folder: string): string =>
     readProductionLayout(folder).cache(""),
   );
+  // One text for each file, which its next text replaces.
+  const texts: Map<string, IWritten> = new Map();
   return (file: string, read: () => string): string | undefined => {
     if (!/\.[cm]?[jt]s$/u.test(file) || !path.isAbsolute(file))
       return undefined;
@@ -44,14 +53,23 @@ export function createSourcePositions(root: string): ISourcePositions {
       return undefined;
     const steps: string[] = path.relative(folder, file).split(path.sep);
     if (steps.includes("node_modules")) return undefined;
+    const name: string = steps.join("/");
     const source: string = read();
-    const written: string = writeSourcePositions(
-      source,
-      steps.join("/"),
-      parse,
-    );
-    return written === source ? undefined : written;
+    const last: IWritten | undefined = texts.get(name);
+    if (last?.source === source) return last.written;
+    const text: string = writeSourcePositions(source, name, parse);
+    const written: string | undefined = text === source ? undefined : text;
+    texts.set(name, { source, written });
+    return written;
   };
+}
+
+/** What the present text of one file became. */
+interface IWritten {
+  readonly source: string;
+
+  /** The text with its positions, or undefined when it took none. */
+  readonly written: string | undefined;
 }
 
 /** Take the parser that the production's Vite exports, if it has one. */

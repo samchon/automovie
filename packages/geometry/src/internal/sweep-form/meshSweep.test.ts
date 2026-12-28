@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { meshSweep } from "./meshSweep";
+import { prepareSweepSpine } from "./prepareSweepSpine";
 
 /** A 2 m square section in metres. */
 const square = [{ x: -1, y: -1 }, { x: 1, y: -1 }, { x: 1, y: 1 }, { x: -1, y: 1 }];
@@ -187,5 +188,26 @@ describe("meshSweep", () => {
       assert.equal(result.errors[0]!.path, path);
       assert.match(result.errors[0]!.reason, reason);
     }
+  });
+
+  test("prepareSweepSpine builds a mitred spine in one mitreRings pass and locates next via binary search", () => {
+    const raw: IAutoMovieVector3[] = Array.from({ length: 64 }, (_, k) =>
+      place(k * 0.5, (k % 2) * 0.2, 0),
+    );
+    let pointReads: number = 0;
+    const points: IAutoMovieVector3[] = new Proxy(raw, {
+      get: (target, key) => {
+        if (typeof key === "string" && key !== "length" && /^\d+$/.test(key)) ++pointReads;
+        return Reflect.get(target, key, target) as unknown;
+      },
+    });
+    const prepared = prepareSweepSpine({ points, normal: place(0, 0, 1), corners: "mitred" });
+    assert.ok(prepared.success);
+    assert.equal(prepared.value.points.length, 64);
+    assert.ok(prepared.value.next(prepared.value.points[32]!) !== null);
+    assert.equal(prepared.value.next(prepared.value.points[0]!), null);
+    assert.equal(prepared.value.next(prepared.value.points[63]!), null);
+    // Pre-fix ran mitreRings twice over all 64 points (1012 element reads).
+    assert.ok(pointReads <= 600, `expected <= 600 spine.points reads in single mitreRings pass, got ${pointReads}`);
   });
 });

@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryMapPose,
-} from "@automovie/interface";
+} from "../../contracts";
 
 import type { AutoMovieRecoveryCameraGeometry } from "../../..";
 

@@ -5,6 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IPopulationPreparedLayouts } from "./IPopulationPreparedLayouts";
 import type { PopulationPointReader } from "./PopulationPointReader";
 import { assertFormationSlot } from "./assertFormationSlot";
 import { prepareDesignedPoint } from "./prepareDesignedPoint";
@@ -18,11 +19,15 @@ import { prepareLocalPopulationPoint } from "./prepareLocalPopulationPoint";
 export function prepareFormationPlacement(
   population: IAutoMoviePopulationPlacement,
   world: (point: IAutoMovieVector3) => IAutoMovieVector3,
+  prepared?: IPopulationPreparedLayouts,
 ): (
   slot: number,
   reform?: IAutoMovieFormationReform | null,
 ) => IAutoMovieVector3 {
-  const designed: PopulationPointReader = prepareDesignedPoint(population);
+  const designed: PopulationPointReader = prepareDesignedPoint(
+    population,
+    prepared,
+  );
   const layouts: Map<IAutoMoviePopulationLayout, PopulationPointReader> =
     new Map();
   function layoutPoint(

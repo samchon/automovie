@@ -40,6 +40,14 @@ export interface IAutoMovieStagingCycle extends IAutoMovieCompilerNode {
    * the same place.
    */
   readonly shift?: IAutoMovieStagingCycle.IShift;
+
+  /**
+   * Label of its passes, by which alone a reference inside one finds the ids of the pass, as
+   * that of a group does. Absent, a reference finds them by their plain names.
+   *
+   * @minLength 1
+   */
+  readonly label?: string;
 }
 export namespace IAutoMovieStagingCycle {
   /** One group with its place in the pass. */
@@ -59,8 +67,31 @@ export namespace IAutoMovieStagingCycle {
      */
     readonly statements: readonly IAutoMovieStagingStatement[];
 
-    /** Symmetries through which the group is read, by the body they belong to. */
+    /**
+     * Symmetries through which the group is read, with its `before` and its `after`, by the
+     * body they belong to.
+     */
     readonly symmetries?: readonly IAutoMovieStagingCycle.ISymmetry[];
+
+    /**
+     * Statements for the time from the begin of the cycle to the first pass of this
+     * member, such as the stand of a foot that swings later than others. An edge on the
+     * id of this cycle is the begin or the end of that time, and a place lies where `shift`
+     * has it for the first pass. All `before` of a cycle are one scope with its `label`,
+     * whose ids no pass and nothing outside can name. Without a `phase` there is no such
+     * time, and they do not happen. Absent, nothing is stated for it.
+     */
+    readonly before?: readonly IAutoMovieStagingStatement[];
+
+    /**
+     * Statements for the time from the end of this member's last pass to the end of the
+     * cycle. An edge on the id of this cycle is the begin or the end of that time, and a
+     * place lies where `shift` has it for the last pass. All `after` of a cycle are one
+     * scope with its `label`, whose ids no pass and nothing outside can name. Where the
+     * member ends with the cycle there is no such time, and they do not happen. Absent,
+     * nothing is stated for it.
+     */
+    readonly after?: readonly IAutoMovieStagingStatement[];
   }
 
   /** A symmetry of one body's rig. */

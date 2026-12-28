@@ -1,9 +1,9 @@
 import { vclose } from "@automovie/config";
 import type { IAutoMovieFilmView, IAutoMovieStagedMotion } from "@automovie/interface";
+import { AutoMovieKinematicsStagedSampling } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { linkFrame } from "../staged/linkFrame";
 import { postMotion } from "../test/staged/postMotion";
 import { prepareTestScene } from "../test/staged/prepareTestScene";
 import type { ISceneReader } from "./ISceneReader";
@@ -35,7 +35,7 @@ test("a view of a staged scene has its bodies where they are at that second", ()
   // The post has gone from -4 m to -2 m.
   const [post] = shown.staged!.sample.bodies;
   assert.ok(post?.type === "present");
-  assert.ok(vclose(linkFrame(post, 0).position, { x: -2, y: 0, z: 0 }, 1e-12));
+  assert.ok(vclose(AutoMovieKinematicsStagedSampling.linkFrame(post, 0).position, { x: -2, y: 0, z: 0 }, 1e-12));
   assert.equal(shown.staged!.motion, motion);
   assert.equal(reader.read(4.1), null);
 });

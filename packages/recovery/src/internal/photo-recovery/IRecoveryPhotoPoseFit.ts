@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryMapPose } from "@automovie/interface";
+import type { IAutoMovieRecoveryMapPose } from "../contracts";
 
 /** A camera pose fitted to known points, with what the points say of it. */
 export interface IRecoveryPhotoPoseFit {

@@ -3,6 +3,9 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -13,7 +16,11 @@ import { VESSEL_COLORS } from "../../../internal/container-geometry/VESSEL_COLOR
 import { VESSEL_UNITS } from "../../../internal/container-geometry/VESSEL_UNITS";
 import { createCookingPotArchetype } from "../../../internal/container-geometry/createCookingPotArchetype";
 import { createCookingPotLid } from "../../../internal/container-geometry/createCookingPotLid";
+import { declareCookingPotPart } from "../../../internal/household-parts/declareCookingPotPart";
+import { declarePotLidPart } from "../../../internal/household-parts/declarePotLidPart";
+import type { IObjectPart } from "../../../internal/object-parts/IObjectPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 /** Constructs a steel saucepan or stockpot, open or lidded, with its handles. */
 export namespace AutoMovieArchetypeCookingPot {
@@ -166,4 +173,107 @@ export namespace AutoMovieArchetypeCookingPot {
     saucepan: { mass: 1.1 },
     stockpot: { mass: 2.4 },
   };
+
+  /** The published sizes and the {@link REFERENCE} mass of each open pot, metres and kilograms. */
+  export const SIZES: Readonly<Record<Kind, Readonly<Record<Dimension, number>>>> = {
+    saucepan: { diameter: 0.17, height: 0.1, mass: 1.1 },
+    stockpot: {
+      diameter: 9 * AutoMovieArchetypeUnits.INCH,
+      height: 6 * AutoMovieArchetypeUnits.INCH,
+      mass: 2.4,
+    },
+  };
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Kind, sizes, lid, matter and mass of a pot. */
+  export interface IPartParams {
+    /** A saucepan with one long handle when absent. */
+    readonly kind?: Kind;
+
+    /** Outside diameter, metres. */
+    readonly diameter?: PartMeasure;
+
+    /** Height of the rim, metres. */
+    readonly height?: PartMeasure;
+
+    /** Thickness of the wall, metres; an estimated 0.0015 when absent. */
+    readonly wall?: PartMeasure;
+
+    /** Length of the long handle beyond the wall, or of either side bar, metres. */
+    readonly handleLength?: PartMeasure;
+
+    /** Diameter of the handle's tube or of the bars, metres. */
+    readonly handleDiameter?: PartMeasure;
+
+    /**
+     * Closes the pot with its own lid, or with a part that has the port `base` at the foot of
+     * its lip and the site `lidGrip`, such as {@link lid}. Absent, the pot is open.
+     */
+    readonly lid?: boolean | IAutoMoviePart | IAutoMoviePartUse;
+
+    /** How far the lid lifts, metres; that of {@link BUILDS} when absent. */
+    readonly lift?: PartMeasure;
+
+    /** What the vessel is made of; steel when absent. */
+    readonly matter?: IObjectPart.Matter;
+
+    /**
+     * Mass with its lid, kilograms. Absent, a pot of {@link SIZES} has its own mass, to which
+     * the lid adds its own, and any other pot weighs by its sheets.
+     */
+    readonly kg?: number;
+
+    /** The colors that differ from those of its matters, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<IColors>>;
+  }
+
+  /** Sizes, matter and mass of a lid. */
+  export interface ILidPartParams {
+    /** The outside diameter of the pot it closes, metres. */
+    readonly diameter: PartMeasure;
+
+    /** Thickness of that pot's wall, metres; an estimated 0.0015 when absent. */
+    readonly wall?: PartMeasure;
+
+    /** How deep its lip hangs inside the pot, metres; that of {@link BUILDS} when absent. */
+    readonly lip?: PartMeasure;
+
+    /** Thickness of its plate and its lip, metres; an estimated 0.0015 when absent. */
+    readonly plate?: PartMeasure;
+
+    /** What the plate is made of; steel when absent. The knob is of plastic. */
+    readonly matter?: IObjectPart.Matter;
+
+    /** Mass, kilograms. Absent, it weighs by its matter. */
+    readonly kg?: number;
+
+    /** The colors that differ from those of its matters, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Pick<IColors, "lid" | "knob">>>;
+  }
+
+  /**
+   * Declare a pot standing on the origin.
+   *
+   * It has `rest`, `inside`, `mouth` and `edge`, and a saucepan has `grip` along `+X`, a
+   * stockpot `leftGrip` and `rightGrip`. The control `lid` lifts a lid off with `lidGrip` on it.
+   *
+   * @param params What differs from the published saucepan.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareCookingPotPart(params, SIZES, BUILDS);
+  }
+
+  /**
+   * Declare the lid of a pot standing on its lip.
+   *
+   * It has `lidGrip` round its knob and `seat`, the underside of the plate, which lies on the
+   * pot's `edge`.
+   *
+   * @param params The pot's diameter and what differs from an ordinary lid.
+   */
+  export function lid(params: ILidPartParams): IAutoMoviePartAssembly {
+    return declarePotLidPart(params, BUILDS.saucepan.lid);
+  }
 }

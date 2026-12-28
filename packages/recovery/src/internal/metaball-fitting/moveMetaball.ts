@@ -38,11 +38,10 @@ export function moveMetaball(
     ball.radius *
     metaballSizeRatio(ball.strength) *
     AutoMovieGeometryMath.exp(step[3]!);
-  if (!(hardness > 1 &&
-    hardness < Infinity &&
-    size > 0 &&
-    size < Infinity))
-    return null;
+  // An increment whose exponential overflows or vanishes fails the acceptance.
+  const representable: boolean =
+    hardness > 1 && hardness < Infinity && size > 0 && size < Infinity;
+  if (!representable) return null;
   if (
     V.norm(shift) > surface.distance(ball.center) &&
     surface.inside(ball.center) &&

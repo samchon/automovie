@@ -1,5 +1,6 @@
 import type { IAutoMovieRasterImage } from "@automovie/interface";
 
+import type { IAutoMovieRenderRasterHost } from "../../picture/IAutoMovieRenderRasterHost";
 import { PNG_COLOUR_CHUNKS } from "./PNG_COLOUR_CHUNKS";
 import { writePngChunk } from "./writePngChunk";
 import { writePngFile } from "./writePngFile";
@@ -15,7 +16,10 @@ import { writePngFile } from "./writePngFile";
 export async function encodeDeepPng(
   raster: IAutoMovieRasterImage,
   encoding: "srgb" | "pq" | "hlg",
-  options?: { readonly alpha?: boolean },
+  options?: {
+    readonly alpha?: boolean;
+    readonly host?: Pick<IAutoMovieRenderRasterHost, "deflate" | "crc32">;
+  },
 ): Promise<Uint8Array> {
   const { width, height, pixels } = raster;
   if (width <= 0 || height <= 0)
@@ -49,17 +53,19 @@ export async function encodeDeepPng(
     encoding === "srgb"
       ? PNG_COLOUR_CHUNKS.srgb.map(
           ([type, data]: readonly [string, readonly number[]]): Uint8Array =>
-            writePngChunk(type, Uint8Array.from(data)),
+            writePngChunk(type, Uint8Array.from(data), options?.host),
         )
       : [
           writePngChunk(
             "cICP",
             Uint8Array.from([1, encoding === "pq" ? 16 : 18, 0, 1]),
+            options?.host,
           ),
         ];
   return writePngFile(
     { width, height, depth: 16, colour: alpha ? 6 : 2 },
     chunks,
     rows,
+    options?.host,
   );
 }

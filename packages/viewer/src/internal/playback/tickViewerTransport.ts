@@ -1,4 +1,5 @@
-import type { IViewerClockStep } from "./IViewerClockStep";
+import type { IAutoMovieCompilerFilm } from "@automovie/interface";
+
 import type { IViewerTransportState } from "./IViewerTransportState";
 import { failViewerTransport } from "./failViewerTransport";
 import { placeViewerTransport } from "./placeViewerTransport";
@@ -24,7 +25,7 @@ export function tickViewerTransport(state: IViewerTransportState): boolean {
   // A master sound may be scheduled to start a little later.
   if (now < state.anchor) return false;
   try {
-    const step: IViewerClockStep = readViewerClock(
+    const step: IAutoMovieCompilerFilm.IPlayback = readViewerClock(
       clock,
       (now - state.anchor) / 1000,
     );

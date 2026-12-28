@@ -4,12 +4,12 @@ import type {
 } from "@automovie/interface";
 
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
-import { act } from "../../../internal/statement/act";
-import { at } from "../../../internal/statement/at";
-import { lasts } from "../../../internal/statement/lasts";
+import { labelled } from "../../../internal/statement/labelled";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
+
+const { act, at, lasts } = labelled("Trail");
 
 /**
  * Follow-through along any ordered chain of coordinates, so each link trails the one ahead of it.
@@ -77,23 +77,19 @@ export namespace AutoMovieMotionTrail {
       props,
       ({ chain, delay, factor = 1, ramp = 0, lasts: stays }) => {
         const { moments, end } = lasts("begin", stays);
-        const [leader, ...followers] = chain;
-        let ahead: IAutoMovieCoordinateReference = leader;
+        const links: readonly ILink[] = chain.map((entry): ILink => ("coordinate" in entry
+          ? entry
+          : { coordinate: entry }));
         return {
           moments,
-          way: followers.map((entry, index): StatementDraft => {
-            const link: ILink = "coordinate" in entry
-              ? entry
-              : { coordinate: entry };
-            const led: IAutoMovieCoordinateReference = ahead;
-            ahead = link.coordinate;
+          way: links.slice(1).map((link, index): StatementDraft => {
             return AutoMovieMotionPosture.layOver({
               id: `lag${index}`,
               location,
               from: at("begin"),
               lasts: end,
               ramp,
-              law: { type: "lag", of: led, delay: link.delay ?? delay },
+              law: { type: "lag", of: links[index]!.coordinate, delay: link.delay ?? delay },
               on: [
                 {
                   type: "coordinate",

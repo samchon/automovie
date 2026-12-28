@@ -1,6 +1,6 @@
 # Compiler
 
-`@automovie/compiler` is the executable SDK. It owns declaration sessions, the incremental dependency-tracked database, lazy family registration, stores, archive integrity, staging and model compilation orchestration, and the binding of prepared readers to revisions. Domain algorithms belong to the implementation packages, and the authoring AST and shared data contracts to `@automovie/interface`.
+`@automovie/compiler` is the executable SDK. It owns declaration sessions, the incremental dependency-tracked database, lazy family registration, stores, archive integrity, query wiring and demand gating, and the binding of prepared readers to revisions. Domain algorithms, including rig construction, forward kinematics, cord and sheet mechanics, and staging play-loop and edit-reuse algorithms, belong to the implementation packages, and the authoring AST and shared data contracts to `@automovie/interface`.
 
 The compiler, in the rules of every package, is this package together with the implementation packages whose queries it installs. It owns every domain algorithm, physical calculation, selection, solve and check. Judge an expression by what it decides: even a single multiplication belongs here when it derives a physical result, such as mass from density and volume.
 
@@ -21,10 +21,10 @@ When a correct declaration does not play, find the general law it lacks and add 
 
 ## The SDK
 
-Say in the result what was not calculated, never as zero or as success.
+Say in the result what was not calculated, never as zero or as success. Propagate upstream errors and warnings across composed queries, and report damaged or refused stored entries as storage findings instead of rebuilding in silence.
 
-- Let each owner register its queries, bodies and products under their names, and look them up. Never list them in code.
+- Let each owner register its declaration kinds, durability, readers, carrier relations, queries, bodies and products under their names, and look them up. Never list them in a switch or table in code, and never default an unknown kind to one generator's reader.
 - Expose the entire public SDK through `src/index.ts`. Never export a package subpath.
 - Install a family's queries and initialize its tables on its first request, never on import.
-- Import implementation packages statically and only through their public roots. They never import this package. From highest to lowest they are `film`, `kinematics`, `physics`, `geometry`, then `interface`, and each may import lower ones. None of these imports `human`. This package imports `human` only to install its queries, and calculates nothing with a person.
-- Import no `node:` module in shipped source, so that the SDK runs in a browser.
+- Import implementation packages statically and only through their public roots. They never import this package. From highest to lowest they are `film`, `kinematics`, `physics`, `geometry`, then `interface`, and each may import lower ones. None of these imports `human`. This package imports `human` only to install its queries, and holds no branch or rule naming a person, skin, wearer or dressing.
+- Import no `node:` module in shipped source, so that the SDK runs in a browser, and [reach no Node built-in by another way](../../.agents/skills/development/implementation.md#determinism).

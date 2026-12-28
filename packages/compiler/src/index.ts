@@ -13,6 +13,7 @@ export type {
   IAutoMovieCompilerFilmTerminal,
   IAutoMovieCompilerModel,
   IAutoMovieCompilerMotion,
+  IAutoMovieCompilerParts,
   IAutoMovieCompilerSampled,
   IAutoMovieCompilerSharedStore,
   IAutoMovieCompilerStaging,

@@ -217,3 +217,27 @@ test("the texture ends with each joint as a dual quaternion that moves a point a
     sample.dispose();
   }
 });
+
+test("skips bone texture re-upload when bone matrices are unchanged and uploads when a bone moves", (): void => {
+  const sample: IFixture = fixture("dual-quaternion");
+  try {
+    const skeleton: Skeleton = sample.drawn.skeleton;
+    assert.ok(skeleton instanceof DualQuaternionSkeleton);
+    sample.pose(TILTED);
+    skeleton.update();
+    skeleton.computeBoneTexture();
+    const versionAfterFirst: number = skeleton.boneTexture!.version;
+    // Second and third updates at the same pose must not upload again.
+    skeleton.update();
+    skeleton.update();
+    assert.equal(skeleton.boneTexture!.version, versionAfterFirst);
+    // Positive control: a pose change uploads once.
+    sample.pose(TURNED);
+    skeleton.update();
+    assert.equal(skeleton.boneTexture!.version, versionAfterFirst + 1);
+    skeleton.update();
+    assert.equal(skeleton.boneTexture!.version, versionAfterFirst + 1);
+  } finally {
+    sample.dispose();
+  }
+});

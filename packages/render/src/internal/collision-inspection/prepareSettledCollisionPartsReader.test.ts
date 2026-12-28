@@ -163,7 +163,7 @@ describe("settled collision parts", (): void => {
           geometry,
           collisions: createFilmProductionCollisionCache(),
           fps: 8,
-          now: (): number => 0,
+          inspectionBudget: Number.MAX_SAFE_INTEGER,
           sample: {
             scene: root,
             camera,

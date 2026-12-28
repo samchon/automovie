@@ -2,9 +2,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { declareConsolePart } from "../../internal/part-templates/furniture/declareConsolePart";
 import { CONSOLE_COLORS } from "../../internal/table-geometry/CONSOLE_COLORS";
 import { CONSOLE_REFERENCE } from "../../internal/table-geometry/CONSOLE_REFERENCE";
 import { CONSOLE_SIZES } from "../../internal/table-geometry/CONSOLE_SIZES";
@@ -137,4 +140,27 @@ export namespace AutoMovieArchetypeConsole {
       "72in": true,
     }),
   } as const;
+
+  /** What a console part is made to: a listed width and any size over those of {@link REFERENCE}. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<Dimension, "mass">, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** The listed width. Default `60in`. */
+    readonly size?: Exclude<Size, "specimen">;
+
+    /** Mass of the empty console, kilograms. */
+    readonly mass?: number;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a console as a part whose sites and ports carry the names of {@link Affordance}. Its
+   * `base` port is on the floor under the middle of its back.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareConsolePart(params);
+  }
 }

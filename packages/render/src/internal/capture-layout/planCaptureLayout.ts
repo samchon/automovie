@@ -168,22 +168,52 @@ export function planCaptureLayout(
     let rasterWidth: number = Math.min(cellWidth(cell), columnWidth);
     let caption: ICaptureLayoutStrip = strip(cell, rasterWidth);
     let font: number = readRasterSheetScale(cell, props.labelFont);
-    const exceeds = (): boolean =>
-      cell + caption.height > rowHeight ||
-      columns * rasterWidth * rows * (cell + caption.height) > budget.pixels;
-    while (rasterWidth > 0 && exceeds()) {
+    const exceedsAt = (c: number, rw: number, ch: number): boolean =>
+      c + ch > rowHeight ||
+      columns * rw * rows * (c + ch) > budget.pixels;
+    while (rasterWidth > 0 && exceedsAt(cell, rasterWidth, caption.height)) {
       if (cell > 1) {
-        --cell;
+        // Within a constant font-scale band [bandLow, cell], caption height is
+        // non-decreasing as cell narrows, so binary-search or skip the whole band.
+        const scaleStep: number = Math.max(1, Math.round(cell / 90));
+        const bandLow: number = scaleStep <= 1 ? 1 : scaleStep * 90 - 45;
+        const lowWidth: number = Math.min(cellWidth(bandLow), columnWidth);
+        if (exceedsAt(bandLow, lowWidth, caption.height)) {
+          if (bandLow > 1) {
+            cell = bandLow - 1;
+            rasterWidth = Math.min(cellWidth(cell), columnWidth);
+            font = readRasterSheetScale(cell, props.labelFont);
+            caption = strip(cell, rasterWidth);
+          } else {
+            cell = 1;
+            rasterWidth = lowWidth;
+            const nextFont: number = readRasterSheetScale(cell, props.labelFont);
+            if (nextFont !== font) {
+              font = nextFont;
+              caption = strip(cell, rasterWidth);
+            }
+          }
+          continue;
+        }
+        // Largest c in [bandLow, cell - 1] that fits with the current caption height.
+        let lo: number = bandLow;
+        let hi: number = cell - 1;
+        while (lo < hi) {
+          const mid: number = (lo + hi + 1) >>> 1;
+          const midW: number = Math.min(cellWidth(mid), columnWidth);
+          if (exceedsAt(mid, midW, caption.height)) hi = mid - 1;
+          else lo = mid;
+        }
+        cell = lo;
         rasterWidth = Math.min(cellWidth(cell), columnWidth);
-        // Letters of one size never wrap to fewer lines in a narrower cell. A cell
-        // that exceeds the bounds with the lines of a wider one needs no count of its own.
-        const next: number = readRasterSheetScale(cell, props.labelFont);
-        if (next === font && exceeds()) continue;
-        font = next;
+        font = readRasterSheetScale(cell, props.labelFont);
+        caption = strip(cell, rasterWidth);
       } else if (cell + caption.height > rowHeight) rasterWidth = 0;
-      else rasterWidth =
-        Math.floor(budget.pixels / (columns * rows * (cell + caption.height)));
-      if (rasterWidth !== 0) caption = strip(cell, rasterWidth);
+      else {
+        rasterWidth =
+          Math.floor(budget.pixels / (columns * rows * (cell + caption.height)));
+        if (rasterWidth !== 0) caption = strip(cell, rasterWidth);
+      }
     }
     if (rasterWidth === 0) continue;
     const scale: number = cell / height;

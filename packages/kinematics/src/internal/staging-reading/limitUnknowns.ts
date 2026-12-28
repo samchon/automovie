@@ -25,14 +25,26 @@ export function limitUnknowns(
     statement.roots === undefined)
   )
     return may;
-  const named: Set<number> = new Set<number>(atoms.flatMap((
-    atom,
-  ): readonly number[] => {
-    if (atom.type === "coordinate" && atom.path[0] === "by")
-      return coordinateUnknowns(staging, roots, atom.use);
-    return atom.type === "body" && atom.path[0] === "roots" ? [roots[atom.body]!] : [];
-  }));
-  const isRoot = (unknown: number): boolean => roots.includes(unknown);
-  return new Set<number>(Array.from(may).filter((unknown: number): boolean =>
-    named.has(unknown) || (isRoot(unknown) ? statement.roots : statement.by) === undefined));
+  const named: Set<number> = new Set<number>();
+  for (let i: number = 0; i < atoms.length; ++i) {
+    const atom: ResolvedAtom = atoms[i]!;
+    if (atom.type === "coordinate" && atom.path[0] === "by") {
+      const list: readonly number[] = coordinateUnknowns(staging, roots, atom.use);
+      for (let j: number = 0; j < list.length; ++j) named.add(list[j]!);
+    } else if (atom.type === "body" && atom.path[0] === "roots") {
+      named.add(roots[atom.body]!);
+    }
+  }
+  const kept: Set<number> = new Set<number>();
+  if (statement.by !== undefined && statement.roots !== undefined) {
+    for (const unknown of may)
+      if (named.has(unknown)) kept.add(unknown);
+    return kept;
+  }
+  const rootSet: ReadonlySet<number> = new Set<number>(roots);
+  const keepUnlistedRoots: boolean = statement.roots === undefined;
+  for (const unknown of may)
+    if (named.has(unknown) || (rootSet.has(unknown) === keepUnlistedRoots))
+      kept.add(unknown);
+  return kept;
 }

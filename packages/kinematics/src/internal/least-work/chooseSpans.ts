@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { distinctSeconds } from "../curve-writing/distinctSeconds";
 import { unknownNumbers } from "../solve-order/unknownNumbers";
 import { listUnknowns } from "../staging-reading/listUnknowns";
 import type { IFinding } from "./IFinding";
@@ -252,9 +253,7 @@ export function chooseSpans(
       violations: Int32Array.from(own),
       statements,
       worst,
-      seconds: Float64Array.from(targets.length === 0 ? [worst] : new Set(targets)).sort(
-        rising,
-      ),
+      seconds: Float64Array.from(targets.length === 0 ? [worst] : distinctSeconds(targets)),
       ...(bends.length === 0 ? {} : { bends }),
       unknowns,
     });

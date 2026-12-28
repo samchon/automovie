@@ -18,12 +18,13 @@ import type { IDrawnLoop } from "./IDrawnLoop";
  */
 export function prepareDrawnLoop(
   loop: IAutoMovieConstructionLoft.ILoop,
+  preRead?: ILoftLoop,
 ): IDrawnLoop | string {
-  const read: ILoftLoop | string = readLoftLoop(loop);
+  const read: ILoftLoop | string = preRead ?? readLoftLoop(loop);
   if (typeof read === "string") return read;
   const { stations, outlines, knots } = read;
   const marks: readonly number[] = [...new Set([
-    ...loop.sections.map(({ station }) => station),
+    ...stations.map((station) => station / 1000),
     ...(loop.guides ?? []).flatMap(({ points }) => points.map(({ station }) => station)),
   ])].sort((a, b) => a - b);
   const plain = (phase: number): readonly AutoMovieVector2Tuple[] =>

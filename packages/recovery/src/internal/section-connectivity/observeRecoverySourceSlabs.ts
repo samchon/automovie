@@ -1,4 +1,7 @@
 import type {
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   AutoMovieRecoveryBudgetCallback,
   IAutoMovieMeshCriticalVertex,
   IAutoMovieRecoveryCriticalBracketsPreparation,
@@ -7,8 +10,7 @@ import type {
   IAutoMovieRecoverySlabObservation,
   IAutoMovieRecoverySourceLineage,
   IAutoMovieRecoverySourceSlabsObservation,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { createRecoveryEventRegion } from "../event-regions/createRecoveryEventRegion";
 import {
@@ -76,7 +78,7 @@ export function observeRecoverySourceSlabs(
     pair: (typeof input.pairs)[number],
     pairIndex: number,
   ): IAutoMovieRecoveryError.IAdmission | null {
-    if (!(pair.beforeMm < pair.afterMm))
+    if (pair.beforeMm >= pair.afterMm)
       return recoveryAdmissionFinding(`$input.pairs[${pairIndex}].afterMm`, pair,
         "A strictly increasing pair of observed section coordinates.", "Source slab bounds must be increasing",
         "Name the lower and upper observations in physical order.");

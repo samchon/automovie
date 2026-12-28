@@ -307,6 +307,13 @@ describe("drawCartoonScene", (): void => {
     near(bounds(), [0, 0, 0, 2, 1, 1]);
     set.crown.geometry.translate(0, 3, 0);
     near(bounds(), [0, 3, 0, 2, 1, 1]);
+    // A tuft of moss is shaded by its own bounds as a tree is.
+    set.crown.geometry.translate(0, -3, 0).scale(1e-4, 1e-4, 1e-4);
+    near(bounds(), [0, 0, 0, 2e-4, 1e-4, 1e-4]);
+    // A shape without a depth still has one to divide by, thin beside its breadth.
+    set.crown.geometry.scale(1, 1, 0);
+    const flat: number = bounds()[5]!;
+    assert.ok(flat > 0 && flat < 2e-6, String(flat));
     set.untouched();
   });
 
@@ -389,6 +396,25 @@ describe("drawCartoonScene", (): void => {
     drawBeautyScene(set.gl, set.scene, set.camera);
     assert.equal(released, 1);
     assert.equal(CARTOON_STAGES.has(set.gl), false);
+  });
+
+  test("uploads the ink palette again only when an ink or the line has changed", (): void => {
+    const set = harness();
+    const { userData } = set.body.material as THREE.Material;
+    userData.automovieCartoonInk = { widthScale: 0.3 };
+    AutoMovieRenderStyle.bind(set.scene, STYLE);
+    /** Uploads that the palette has asked for after one more picture. */
+    function uploads(): number {
+      drawBeautyScene(set.gl, set.scene, set.camera);
+      return CARTOON_STAGES.get(set.gl)!.ink!.version;
+    }
+    assert.deepEqual([uploads(), uploads(), uploads()], [1, 1, 1]);
+    userData.automovieCartoonInk = { widthScale: 0.7 };
+    assert.deepEqual([uploads(), uploads()], [2, 2]);
+    AutoMovieRenderStyle.bind(set.scene, { ...STYLE, line: { ...STYLE.line!, width: 0.003 } });
+    assert.deepEqual([uploads(), uploads()], [3, 3]);
+    set.untouched();
+    disposeCartoonStage(set.gl);
   });
 
   test("standalone style draw retains the host policy across override, edits and removal", (): void => {

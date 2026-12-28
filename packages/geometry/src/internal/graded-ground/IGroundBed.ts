@@ -35,4 +35,17 @@ export interface IGroundBed {
 
   /** Where the relief is lower. */
   readonly fill: IBedVerge;
+
+  /**
+   * Read membership, cut and fill in one shared oriented edge pass.
+   */
+  readonly sample?: (
+    x: number,
+    z: number,
+    outer: boolean,
+  ) => {
+    readonly inside: boolean;
+    readonly cut: IGroundSlope;
+    readonly fill: IGroundSlope;
+  };
 }

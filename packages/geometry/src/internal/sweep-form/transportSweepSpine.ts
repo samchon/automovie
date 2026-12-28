@@ -274,10 +274,10 @@ export function transportSweepSpine(
       });
     length = total;
     for (let k: number = 0; k < m; ++k) knots[k] = knots[k]! / total;
+    let b0: number = spacing(-1);
+    let span: number = spacing(0);
     for (let k: number = 0; k + 1 < m; ++k) {
-      const span: number = spacing(k);
       const g: number = 12 * k;
-      const b0: number = spacing(k - 1);
       const b1: number = spacing(k + 1);
       for (let a: number = 0; a < 3; ++a) {
         segments[g + a] = at(k, a);
@@ -285,6 +285,8 @@ export function transportSweepSpine(
         segments[g + 6 + a] = slope(k, a, b0, span) * span;
         segments[g + 9 + a] = slope(k + 1, a, span, b1) * span;
       }
+      b0 = span;
+      span = b1;
     }
     steer(6, start);
     steer(12 * (m - 2) + 9, end);

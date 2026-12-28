@@ -2,11 +2,13 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFrame } from "./ILooseFrame";
+import type { ILooseHung } from "./ILooseHung";
 import type { ILooseLag } from "./ILooseLag";
 import type { ILoosePair } from "./ILoosePair";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
 import { courseOfLag } from "./courseOfLag";
+import { hangThirds } from "./hangThirds";
 import { keepOut } from "./keepOut";
 import { keepWays } from "./keepWays";
 import { readTies } from "./readTies";
@@ -20,6 +22,7 @@ import { sampleState } from "./sampleState";
  * next one on the way to what holds it, and out of the solids.
  *
  * @param pairs The points with the solids that they meet.
+ * @param hung Where all points would hang at the begin, the thirds and the end, where it is read already.
  * @reference [three-vrm](https://github.com/pixiv/three-vrm): the spring bone, one pass from the root outwards that turns
  *   each bone toward its rest, keeps its length and pushes it out of colliders
  */
@@ -31,9 +34,10 @@ export function lagFrame(
   from: ILooseState,
   start: number,
   end: number,
+  hung: readonly [ILooseHung, ILooseHung, ILooseHung, ILooseHung] = hangThirds(one, lag, span.base, start, end),
 ): ILooseFrame {
   const length: number = end - start;
-  const course = courseOfLag(one, lag, span.base, start, end);
+  const course = courseOfLag(length, hung);
   const begun: ILooseState = {
     ...from,
     places: from.places.slice(),

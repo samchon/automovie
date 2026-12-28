@@ -1,10 +1,10 @@
 import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
-import { walkHelpers } from "../../../internal/locomotion/walkHelpers";
 import { limbsOf } from "../../../internal/whole-body/limbsOf";
 import type { sized } from "../../../internal/whole-body/sized";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { walkSteps } from "../../../internal/test/walkSteps";
 import { AutoMovieMotionWalk } from "../../../templates/locomotion/walking/AutoMovieMotionWalk";
 import { GROUND_TOP } from "./GROUND_TOP";
 
@@ -13,7 +13,7 @@ export function stepsTo({ steps, ground = GROUND_TOP, ...way }: stepsTo.IWay): I
   const defaultLift = limbsOf("a").leg(0.055);
   const [first, ...rest] = steps.map(({ lift = defaultLift, ...step }): AutoMovieMotionWalk.IMark => ({ ...step, lift }));
   return AutoMovieMotionWalk.onMarks({
-    ...way, marks: [first!, ...rest], shared: walkHelpers.SHARED, loads: walkHelpers.LOAD, ground, location: here(), body: "a", stood: STAGE_START,
+    ...way, marks: [first!, ...rest], shared: walkSteps.SHARED, loads: walkSteps.LOAD, ground, location: here(), body: "a", stood: STAGE_START,
   });
 }
 export namespace stepsTo {
@@ -41,11 +41,11 @@ export namespace stepsTo {
     /** Where each sole is at the begin, on something that moves. Where it was in the world when absent. */
     readonly rests?: AutoMovieMotionWalk.IMarks["rests"];
   }
-  export type IStep = Omit<AutoMovieMotionWalk.IMark, "lift"> & { readonly lift?: sized.ILength };
+  export type IStep = Omit<AutoMovieMotionWalk.IMark, "lift" | "waits"> & { readonly lift?: sized.ILength; readonly waits?: number };
 
   /** Seconds from the begin to the last landing. */
   export function lasts({ steps, seconds }: Pick<IWay, "steps" | "seconds">): number {
-    const { LOAD, SHARED } = walkHelpers;
+    const { LOAD, SHARED } = walkSteps;
     return steps.reduce((sum, { waits }, index) => sum + (waits ?? (index === 0 ? LOAD : SHARED * seconds)) + (1 - SHARED) * seconds, 0);
   }
 }

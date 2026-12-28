@@ -3,10 +3,12 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareHeadphonesPart } from "../../../internal/device-forms/declareHeadphonesPart";
 import { HEADPHONES_BUILD } from "../../../internal/headphones/HEADPHONES_BUILD";
 import { HEADPHONES_COLORS } from "../../../internal/headphones/HEADPHONES_COLORS";
 import { HEADPHONES_UNITS } from "../../../internal/headphones/HEADPHONES_UNITS";
@@ -38,6 +40,41 @@ export namespace AutoMovieArchetypeHeadphones {
       detail,
       PROP_DETAILS.headphones,
     );
+  }
+
+  /**
+   * Headphones as a composable part, at the sizes of {@link REFERENCE} where the author states
+   * no other.
+   *
+   * They stand as {@link create} stands them, and their places have the names of
+   * {@link Affordance}. A reference mass holds for the reference sizes and pads, and any other
+   * pair weighs by its matter unless `kg` states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareHeadphonesPart(params, REFERENCE);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from {@link REFERENCE} and {@link BUILD}. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** `overEar` when absent. */
+    readonly kind?: Kind;
+
+    /** The form of the pads, that of the kind when absent. */
+    readonly pads?: "ring" | "flat";
+
+    /**
+     * How far each cup goes outward at the most, metres. The control `spread` then turns each
+     * link of the band from 0 until both cups are there; stiff when absent.
+     */
+    readonly spread?: PartMeasure;
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** Mass of the whole pair, kilograms. */
+    readonly kg?: number;
   }
 
   /** Circumaural cups with ring cushions, or supra-aural flat pads. */

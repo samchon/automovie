@@ -10,7 +10,7 @@ export interface IOpeningLeaf {
   readonly origin: IAutoMovieVector3;
   readonly width: number;
   readonly height: number;
-  /** The range of the joint, in degrees where it turns and in metres where it slides. */
+  /** The range of the joint counted from its rest, in degrees where it turns and in metres where it slides. */
   readonly range: readonly [number, number];
   readonly axis: IAutoMovieVector3;
   /** Where its hinge stands from {@link origin}, or `null` for one that slides. */

@@ -4,4 +4,7 @@ export interface IKeptStages {
 
   /** The digest of each stage's own program text, by the name of the stage. */
   readonly programs: Readonly<Record<string, string>>;
+
+  /** Hears the size of each entry that is written. */
+  readonly wrote?: (bytes: number) => void;
 }

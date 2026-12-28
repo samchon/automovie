@@ -13,11 +13,16 @@ export function prepareStandSearch(
   z: number,
   limit?: number,
 ) => ILoftPlace | null {
-  const { part, chart: { faces } } = stand;
-  const cells: Int32Array = new Int32Array(part.solid.triangles.length / 3);
-  faces.forEach((face, at) => {
-    if (face >= 0) cells[face] = at >> 1;
-  });
+  const { part } = stand;
+  let cells: Int32Array | undefined = stand.faceCells;
+  if (!cells) {
+    const { faces } = stand.chart;
+    cells = new Int32Array(part.solid.triangles.length / 3);
+    for (let at: number = 0; at < faces.length; ++at) {
+      const face: number = faces[at]!;
+      if (face >= 0) cells[face] = at >> 1;
+    }
+  }
   const hit: Float64Array = new Float64Array(3);
   return (x, y, z, limit = Infinity) => {
     const nearest: number = nearestLoftTriangle(

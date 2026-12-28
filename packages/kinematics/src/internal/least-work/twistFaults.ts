@@ -1,4 +1,8 @@
-import { AutoMovieGeometryExactPolynomialsOperations as Polynomial } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryExactPolynomialsOperations as Polynomial,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   IAutoMovieRigJointBall,
   IAutoMovieRigRange,
@@ -31,8 +35,44 @@ export function twistFaults(
   return ({ start, seconds, curves: [across, along, twist] }, of, bounds) => {
     borders ??= twistBorders(samples);
     const swings: readonly Float64Array[] = [across!, along!];
-    const roots = borders.flatMap(({ weights, value }) =>
-      Polynomial.encloseCubicLevel(sumCubics(swings, weights, 0), seconds, value).interior);
+    const x0: number = across![0]!;
+    const y0: number = along![0]!;
+    const xHull = Cubic.cubicHullBounds(
+      Float64Array.of(0, across![1]!, across![2]!, across![3]!),
+      0,
+      seconds,
+    );
+    const yHull = Cubic.cubicHullBounds(
+      Float64Array.of(0, along![1]!, along![2]!, along![3]!),
+      0,
+      seconds,
+    );
+    const roots: Polynomial.IGridRoot[] = [];
+    for (const { weights, value } of borders) {
+      const wx: number = weights[0]!;
+      const wy: number = weights[1]!;
+      const loSum: number =
+        (wx >= 0 ? wx * xHull.min : wx * xHull.max) +
+        (wy >= 0 ? wy * yHull.min : wy * yHull.max);
+      const hiSum: number =
+        (wx >= 0 ? wx * xHull.max : wx * xHull.min) +
+        (wy >= 0 ? wy * yHull.max : wy * yHull.min);
+      const diff: number = value - (wx * x0 + wy * y0);
+      if (
+        diff < AutoMovieGeometryMath.adjacentFloat64(loSum, false) ||
+        diff > AutoMovieGeometryMath.adjacentFloat64(hiSum, true)
+      )
+        continue;
+      const combined = sumCubics(swings, weights, 0);
+      const cHull = Cubic.cubicHullBounds(
+        Float64Array.of(0, combined[1]!, combined[2]!, combined[3]!),
+        0,
+        seconds,
+      );
+      const cDiff: number = value - combined[0]!;
+      if (cDiff < cHull.min || cDiff > cHull.max) continue;
+      roots.push(...Polynomial.encloseCubicLevel(combined, seconds, value).interior);
+    }
     return planeFaults(start, seconds, roots, (from, at) => {
       const local = swings.map((curve) => restartCubic(curve, from));
       const [x, y] = local.map((one) => one.reduceRight((sum, term) => sum * at + term, 0));

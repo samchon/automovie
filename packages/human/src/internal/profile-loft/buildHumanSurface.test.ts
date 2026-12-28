@@ -108,6 +108,23 @@ test("separate arms both appear for inspection and only the larger sheet survive
   assert.ok(loose.detail.startsWith(`A loose piece of ${right} triangles`));
 });
 
+test("a cavity too narrow for the mesh is named although it gets no faces", (): void => {
+  const drill = (radius: number): IHumanSurface => buildHumanSurface(
+    { type: "difference", radius: 0, children: ["trunk", "drill"] },
+    { trunk: { ...rod(1, 8, 24), detail: 2 }, drill: { ...rod(1, radius, 12), detail: 2 } },
+  );
+  // The wall round the wide one is two cells thick. The mesh drops a wall thinner than the diagonal of one.
+  const [narrow, wide]: IHumanSurface[] = [drill(1.1), drill(4)];
+  assert.deepEqual(narrow!.notes.map(({ node, contract }) => [node, contract]), [["skin", "one piece of skin"]]);
+  const [count, x, y, z]: number[] = narrow!.notes[0]!.detail.match(/-?\d+(?:\.\d+)?/gu)!.map(Number);
+  assert.equal(count, 1);
+  // The place is on the wall of the drill, in millimetres.
+  assert.ok(Math.abs(Math.sqrt(x! * x! + z! * z!) - 1.1) < 0.3 && Math.abs(y!) < 13);
+  // One that the mesh resolves is told once, by the piece that is left out.
+  assert.equal(wide!.notes.length, 1);
+  assert.match(wide!.notes[0]!.detail, /^A cavity of/u);
+});
+
 test("a part that the assembly does not name is named", (): void => {
   const notes = (sketches: ReturnType<typeof cross>): string[] => buildHumanSurface(joined(1), sketches).notes.map(({ node }) => node);
   assert.deepEqual(notes(cross(1)), []);

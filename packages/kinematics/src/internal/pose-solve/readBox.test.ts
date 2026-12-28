@@ -106,6 +106,31 @@ test("joint acceleration confines a short passage to its two tangents and keeps 
   assert.equal(beginPose(reopened).bodies[0]!.values[0], 0.5);
 });
 
+test("two tangents that exclude each other leave the values between them and none that misses both by more", () => {
+  const rig = drawChain("bar", [{ length: 1, freedom: { acceleration: 8, speed: 100 } }]);
+  const stated = stateBodies({ bodies: [{ rig, fixed: true }], statements: [] });
+  const zero = { x: 0, y: 0, z: 0 };
+  const at = (angle: number, rate: number): IAutoMovieResolvedPose => ({
+    bodies: [{ ...stated.pose.bodies[0]!, values: Float64Array.of(angle),
+      velocity: { linear: zero, angular: zero }, rates: Float64Array.of(rate) }],
+  });
+  // The left one allows -0.0625 to 0.0625 degrees, the right one 0.6875 to 0.8125.
+  const reach = {
+    from: at(0, 0), over: 0.125, direction: 1, jointsOnly: true,
+    other: { from: at(1, 2), over: 0.125, direction: -1 },
+  } as const;
+  for (const [asked, found] of [[-9, -0.0625], [-0.05, -0.05], [0.4, 0.4], [0.8, 0.8], [9, 0.8125]] as const) {
+    const problem = stateProblem(askPose(stated, { reach, near: at(asked, 0) }));
+    assert.ok(Math.abs(beginPose(problem).bodies[0]!.values[0]! - found) < 1e-12);
+  }
+  // The speed still holds where the tangents leave more than it.
+  const quick = { ...reach, other: { ...reach.other, from: at(20, 2) } };
+  for (const [asked, found] of [[0, 7.5], [9, 9], [30, 12.5]] as const) {
+    const problem = stateProblem(askPose(stated, { reach: quick, near: at(asked, 0) }));
+    assert.equal(beginPose(problem).bodies[0]!.values[0], found);
+  }
+});
+
 test("the two Hermite accelerations agree on a free tangent without changing the caller's rates", () => {
   const rig = drawChain("slide", [{ length: 1, freedom: { acceleration: 4, speed: 3 } }]);
   const stated = stateBodies({ bodies: [{ rig, fixed: true }], statements: [] });
@@ -133,7 +158,8 @@ test("the two Hermite accelerations agree on a free tangent without changing the
     }
     const back = { ...reach, other: { ...reach.other, from: at(0) } };
     const conflict = stateProblem(askPose(stated, { near, reach: back, rates: bounds }));
-    assert.equal(ratesInReach(conflict, state), bounds);
+    // One gap asks for 2 and the other one for -2. A rate beyond either misses both by more.
+    assert.deepEqual(ratesInReach(conflict, state), { least: Float64Array.of(-2), most: Float64Array.of(2) });
     const fixed = { least: Float64Array.of(0), most: Float64Array.of(0) };
     assert.equal(ratesInReach(stateProblem(askPose(stated, { near, reach, rates: fixed })), state), fixed);
     assert.deepEqual(bounds, { least: Float64Array.of(-3), most: Float64Array.of(3) });

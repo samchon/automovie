@@ -1,8 +1,15 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
+import { declareServiceFastenerPart } from "../../../internal/part-templates/wheel-service/declareServiceFastenerPart";
+import { declareServiceHubPart } from "../../../internal/part-templates/wheel-service/declareServiceHubPart";
+import { declareServiceJackPart } from "../../../internal/part-templates/wheel-service/declareServiceJackPart";
+import { declareServiceWheelPart } from "../../../internal/part-templates/wheel-service/declareServiceWheelPart";
+import { declareServiceWrenchPart } from "../../../internal/part-templates/wheel-service/declareServiceWrenchPart";
 import type { IWheelServiceDimensions } from "../../../internal/wheel-service/IWheelServiceDimensions";
 import { WHEEL_SERVICE_COLORS } from "../../../internal/wheel-service/WHEEL_SERVICE_COLORS";
 import { WHEEL_SERVICE_SIZE } from "../../../internal/wheel-service/WHEEL_SERVICE_SIZE";
@@ -173,5 +180,59 @@ export namespace AutoMovieArchetypeWheelService {
     params: IParams,
   ): IAutoMovieModelDeclaration<JackAffordance, Dimension> {
     return createWheelServiceJack(params);
+  }
+
+  /**
+   * The sizes that differ from {@link REFERENCE}, each a number or a relation of drawn sizes.
+   * Hand the same object to every part of one wheel change, so that they fit.
+   */
+  export interface IPartParams
+    extends Readonly<
+      Partial<
+        Record<
+          Exclude<keyof ISizes, "jackRise">,
+          IAutoMovieModelDeclaration.IBind<number, string>
+        >
+      >
+    > {
+    /** Rise of the jack's saddle in one turn of its crank, metres. */
+    readonly jackRise?: number;
+
+    /** Mass of the part in kilograms. Absent, that of its own family's `REFERENCE`. */
+    readonly mass?: IAutoMovieModelDeclaration.IBind<number, string>;
+
+    /** High-detail forms in the frames of the solids, by `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * The hub of {@link createHub} as a part. The wheel's `mount` joins the port `mount`, whose
+   * pilot must fit its bore, and the fastener's joins `fastenerMount`.
+   */
+  export function partHub(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareServiceHubPart(params);
+  }
+
+  /**
+   * The wheel of {@link createWheel} as a part. It stands on its port `base`, seats on a hub by
+   * its port `mount` and takes a fastener's clamp at its port `fastenerSeat`.
+   */
+  export function partWheel(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareServiceWheelPart(params);
+  }
+
+  /** The fastener of {@link createFastener} as a part, joined by its port `mount`. */
+  export function partFastener(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareServiceFastenerPart(params);
+  }
+
+  /** The wrench of {@link createWrench} as a part, whose port `drive` joins a fastener's. */
+  export function partWrench(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareServiceWrenchPart(params);
+  }
+
+  /** The jack of {@link createJack} as a part, which stands on its port `base`. */
+  export function partJack(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareServiceJackPart(params);
   }
 }

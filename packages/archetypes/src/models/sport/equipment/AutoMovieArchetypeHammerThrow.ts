@@ -3,8 +3,11 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { HAMMER_THROW_BANDS } from "../../../internal/sport-implements/HAMMER_THROW_BANDS";
@@ -13,6 +16,7 @@ import { HAMMER_THROW_UNITS } from "../../../internal/sport-implements/HAMMER_TH
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
 import { createHammerThrowArchetype } from "../../../internal/sport-implements/createHammerThrowArchetype";
+import { declareHammerThrowPart } from "../../../internal/sport-parts/declareHammerThrowPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares the hammer of the hammer throw, a metal head on a wire. */
@@ -147,6 +151,39 @@ export namespace AutoMovieArchetypeHammerThrow {
       detail,
       SPORT_DRESSES.hammerThrow,
     );
+  }
+
+  /** A hammer that is one part, its sizes in metres. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** Whose rules it keeps; `men` when absent. */
+    readonly kind?: Kind;
+
+    /** The whole hammer, kilograms, of which the steel wire and handle take their own weight. */
+    readonly massKg?: PartMeasure;
+
+    /** What the head is made of. */
+    readonly material?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Surface of the head in high detail. */
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /**
+   * Declare a throwing hammer as one part that stands with its head on `base`, the wire
+   * straight up.
+   *
+   * Both hands close on `grip` along `X`. `head` is the ball's centre and `tip` its far end,
+   * each `+Y` out along the wire's line away from the handle.
+   *
+   * @param params The category and the sizes; those of {@link REFERENCE} when absent, and the
+   *   middle of the rule for the head.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareHammerThrowPart(params);
   }
 
   /** The names a caller may choose from, by the parameter that takes them. */

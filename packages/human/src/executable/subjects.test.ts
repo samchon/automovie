@@ -16,8 +16,10 @@ function commission(name: string, ageYears?: number): { readonly human: IAutoMov
 }
 
 test("a commission that states no adult age is refused before any subject is offered", (): void => {
-  for (const age of [undefined, 8, 17, 17.9])
+  for (const age of [undefined, 0, 8, 17])
     assert.throws(() => subjects(commission("f-average", age)), /state an adult age/u, String(age));
+  // ageYears is an int64 in completed years, so fractional minor ages are refused at decode before offering subjects.
+  assert.throws(() => subjects(commission("f-average", 17.9)), /Invalid capture parameters/u, "17.9");
   assert.ok(Object.hasOwn(subjects(commission("f-average", 18)), "human.shape@mannequin"));
 });
 

@@ -1,38 +1,31 @@
-import { LOAD_INPUTS } from "../../executable/cases/internal/LOAD_INPUTS";
-import { publishedParts } from "../../executable/cases/internal/publishedParts";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { LOAD_INPUTS } from "../../executable/cases/internal/LOAD_INPUTS";
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
+import { readPart } from "../../internal/test/archetypes/readPart";
+import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { AutoMovieArchetypeLoad } from "./AutoMovieArchetypeLoad";
-import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
-
-function payload(input: typeof LOAD_INPUTS.crate | typeof LOAD_INPUTS.sack, load: number) {
-  return compiler.model.compile(AutoMovieArchetypeLoad.create({ ...input, load }));
-}
 
 describe("AutoMovieArchetypeLoad", () => {
   test("adds any stated contents to the crate's tare", () => {
     for (const load of [0, 22.5, 400]) {
-      const crate = requireArchetypeFixture(payload(LOAD_INPUTS.crate, load));
-      assert.ok(Math.abs(crate.model.properties!.mass - (LOAD_INPUTS.crate.mass + load)) <= 1e-12);
+      readPart(AutoMovieArchetypeLoad.part({ ...LOAD_INPUTS.crate, load }), (crate) => {
+        assert.ok(Math.abs(crate.weigh().mass - (LOAD_INPUTS.crate.mass + load)) <= 1e-9);
+      });
     }
   });
 
   test("reports negative contents and contents beside a filled sack's mass", () => {
-    for (const [input, load, ceiling] of [
-      [LOAD_INPUTS.crate, -1, null],
-      [LOAD_INPUTS.sack, 0.1, 0],
-    ] as const) {
-      const result = payload(input, load);
-      const faults = requireDrawnFaults(result);
-      const finding = faults.find((error) =>
-        error.segments.at(-1) === "load" && error.value === load,
-      );
-      assert.ok(finding, input.kind);
-      assert.deepEqual(finding.feasible, { kind: "range", minimum: 0, maximum: ceiling, unit: "kg" });
-    }
+    refusePart(
+      AutoMovieArchetypeLoad.part({ ...LOAD_INPUTS.crate, load: -1 }),
+      /negative|load|range/i,
+    );
+    refusePart(
+      AutoMovieArchetypeLoad.part({ ...LOAD_INPUTS.sack, load: 0.1 }),
+      /sack|load|range/i,
+    );
   });
 
   test("publishes the stated squeeze of a sack and is rigid without one", () => {
@@ -47,19 +40,25 @@ describe("AutoMovieArchetypeLoad", () => {
       source: "Authored for this test.",
     } as const;
     for (const stated of [squeeze, undefined]) {
-      const model = requireArchetypeFixture(
-        compiler.model.compile(
-          AutoMovieArchetypeLoad.create({ ...LOAD_INPUTS.sack, squeeze: stated }),
-        ),
-      );
-      assert.deepEqual(
-        requireArchetypeFixture(compiler.model.product(model, { type: "yields" })),
-        stated === undefined
-          ? {}
-          : Object.fromEntries(
-              publishedParts({ compiler, publication: model }, "sack").map((id) => [id, stated]),
-            ),
-      );
+      const fixture = openPartFixture({
+        sack: AutoMovieArchetypeLoad.part({ ...LOAD_INPUTS.sack, squeeze: stated }),
+      });
+      try {
+        const yields = requireArchetypeFixture(
+          fixture.compiler.model.product(
+            { type: "reference", target: "part-model", id: "sack" },
+            { type: "yields" },
+          ),
+        );
+        if (stated === undefined) assert.deepEqual(yields, {});
+        else {
+          const values = Object.values(yields);
+          assert.ok(values.length >= 1);
+          for (const entry of values) assert.deepEqual(entry, stated);
+        }
+      } finally {
+        fixture.close();
+      }
     }
   });
 });

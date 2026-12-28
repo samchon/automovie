@@ -1,8 +1,73 @@
+import { listJumps } from "../influence/listJumps";
 import type { ILooseCase } from "./ILooseCase";
 import { SAME } from "./SAME";
-import { listChanges } from "./listChanges";
+import { leavesOf } from "./leavesOf";
+import { listPassed } from "./listPassed";
 
 /** Whether something that is known begins, ends or jumps at a second. */
 export function isKnownSecond(one: ILooseCase, second: number): boolean {
-  return listChanges(one).some((change) => Math.abs(change - second) <= SAME);
+  const hits = (value: number): boolean => Math.abs(value - second) <= SAME;
+  const hitsList = (values: readonly number[]): boolean => {
+    for (let i: number = 0; i < values.length; ++i)
+      if (hits(values[i]!)) return true;
+    return false;
+  };
+  const {
+    props: { contacts, changes },
+    matters,
+    unlinks,
+    movers,
+    holds,
+    laws,
+    pushes,
+    rigids,
+    shifts,
+    poses,
+    locks,
+    drives,
+  } = one;
+
+  // Check cheap O(1) interval endpoints and timestamps first before scanning curves.
+  for (const { during } of holds)
+    if (hits(during.start) || hits(during.end)) return true;
+  for (const { during } of locks)
+    if (hits(during.start) || hits(during.end)) return true;
+  for (const { during } of drives)
+    if (hits(during.start) || hits(during.end)) return true;
+  for (const { during } of contacts)
+    if (hits(during.start) || hits(during.end)) return true;
+  for (const change of changes)
+    if (change.type !== "cut" && (hits(change.during.start) || hits(change.during.end)))
+      return true;
+  for (const { law: { during } } of laws)
+    if (hits(during.start) || hits(during.end)) return true;
+  for (const { law: { type, during } } of pushes)
+    if (hits(during.start) || (type !== "impulse" && hits(during.end)))
+      return true;
+  for (const { mesh: { sides } } of matters)
+    for (const { second: s } of sides) if (hits(s)) return true;
+  for (const { second: s } of unlinks) if (hits(s)) return true;
+  for (const { outside } of rigids)
+    if (outside && hitsList(outside.jumps)) return true;
+
+  // Curve jump and cord-crossing checks run only when no cheap endpoint matched.
+  for (const { move } of movers) if (hitsList(listJumps(move))) return true;
+  for (const { move } of shifts) if (hitsList(listJumps(move))) return true;
+  for (const { rows } of holds)
+    for (const { least, most } of rows)
+      if (hitsList(listJumps(least)) || hitsList(listJumps(most))) return true;
+  for (const { yields } of holds)
+    if (yields && hitsList(listJumps(yields.size))) return true;
+  for (const { law } of laws) if (hitsList(listJumps(law.size))) return true;
+  for (const { law } of pushes) if (hitsList(listJumps(law.size))) return true;
+  for (const { led } of poses)
+    for (const { curve } of led) if (hitsList(listJumps(curve))) return true;
+  for (const { wanted } of drives) if (hitsList(listJumps(wanted))) return true;
+  for (const { a, b, over } of holds) {
+    for (const end of [a, ...(over ?? []), b])
+      for (const { along } of leavesOf(end))
+        if (along && (hitsList(listJumps(along.at)) || hitsList(listPassed(along))))
+          return true;
+  }
+  return false;
 }

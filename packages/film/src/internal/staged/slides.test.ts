@@ -1,7 +1,7 @@
 import type { IAutoMovieRigMaterial, IAutoMovieStagedMotion, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieKinematicsMotionPlaying, AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
+import { AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
 import assert from "node:assert/strict";
-import { test, vi } from "vitest";
+import { test } from "vitest";
 
 import { pairMotion } from "../test/staged/pairMotion";
 import { postMotion } from "../test/staged/postMotion";
@@ -35,27 +35,75 @@ test("what slides is heard with its speed, as long as it slides in the shot", ()
   for (const { value } of slide.speeds) assert.ok(Math.abs(value - 2) < 1e-9);
 });
 
+/** The same motion, which notes the body each time that its coordinates are laid out for reading. */
+function noted(motion: IAutoMovieStagedMotion): { readonly motion: IAutoMovieStagedMotion; readonly read: readonly string[] } {
+  const read: string[] = [];
+  return { read, motion: { ...motion, bodies: motion.bodies.map((body) => ({ ...body, get coordinates(): Int32Array {
+    read.push(body.id);
+    return body.coordinates;
+  } })) } };
+}
+
 test("only the bodies that slide on each other are read", (): void => {
   const motion: IAutoMovieStagedMotion = pass(2, { scraping: -1 });
-  const [, wall] = motion.bodies;
-  const beside: IAutoMovieStagedMotion = { ...motion, bodies: [...motion.bodies, { ...wall!, id: "beside" }],
-    orders: motion.orders.map((order) => ({ ...order, bodies: Int32Array.of(0, 1, 2) })) };
-  const prepare = vi.spyOn(AutoMovieKinematicsMotionPlaying, "prepare");
-  try {
-    const alone: ReturnType<typeof heard> = heard(motion);
-    prepare.mockClear();
-    const [slide] = heard(beside);
-    assert.deepEqual(slide, alone[0]);
-    assert.deepEqual(prepare.mock.calls.map(([props]) => props.bodies), [Int32Array.of(0, 1)]);
-    prepare.mockClear();
-    assert.deepEqual(heard(pass(2, {})), []);
-    assert.equal(prepare.mock.calls.length, 0);
-  } finally {
-    prepare.mockRestore();
-  }
+  const [post, wall] = motion.bodies;
+  const beside: ReturnType<typeof noted> = noted({ ...motion, bodies: [...motion.bodies, { ...wall!, id: "beside" }],
+    orders: motion.orders.map((order) => ({ ...order, bodies: Int32Array.of(0, 1, 2) })) });
+  assert.deepEqual(heard(beside.motion), heard(motion));
+  assert.deepEqual(beside.read, [post!.id, wall!.id]);
+});
+
+test("a slide that nothing can hear reads no body", (): void => {
+  const silent: ReturnType<typeof noted> = noted(pass(2, {}));
+  assert.deepEqual(heard(silent.motion), []);
+  assert.deepEqual(silent.read, []);
 });
 
 test("what rests, and matter that does not say how it scrapes, is silent", (): void => {
   assert.deepEqual(heard(pass(0, { scraping: -1 })), []);
   assert.deepEqual(heard(pass(2, {})), []);
+});
+
+test("shares one player and one sample series across repeated scraping relations of the same bodies", (): void => {
+  const base: IAutoMovieStagedMotion = pass(2, { scraping: -1 });
+  const rel = base.relations[0]!;
+  const four: IAutoMovieStagedMotion = {
+    ...base,
+    relations: [0, 1, 2, 3].map((i) => ({
+      ...rel,
+      statement: { path: [`scrape-${i}`], passes: [] },
+    })),
+  };
+  const tracked = noted(four);
+  const result = heard(tracked.motion);
+  assert.equal(result.length, 4);
+  // Four identical-body relations prepare only ONE player (2 body reads, not 8).
+  assert.deepEqual(tracked.read, [base.bodies[0]!.id, base.bodies[1]!.id]);
+
+  // Positive control: adding a relation on a distinct body prepares a second player.
+  const thirdBody = { ...base.bodies[1]!, id: "curb" };
+  const withThird: IAutoMovieStagedMotion = {
+    ...four,
+    bodies: [...base.bodies, thirdBody],
+    orders: base.orders.map((order) => ({ ...order, bodies: Int32Array.of(0, 1, 2) })),
+    relations: [
+      ...four.relations,
+      {
+        ...rel,
+        statement: { path: ["scrape-curb"], passes: [] },
+        b: {
+          type: "fixed",
+          body: 2,
+          link: 0,
+          site: -1,
+          transform: { position: ORIGIN, rotation: { ...ORIGIN, w: 1 } },
+        },
+      },
+    ],
+  };
+  const trackedThird = noted(withThird);
+  const thirdResult = heard(trackedThird.motion);
+  assert.equal(thirdResult.length, 5);
+  assert.ok(trackedThird.read.includes("curb"));
+  assert.equal(trackedThird.read.length, 4);
 });

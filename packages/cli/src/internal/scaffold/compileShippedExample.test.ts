@@ -1,17 +1,20 @@
 import {
   AutoMovieArchetypeDrinkware,
+  AutoMovieArchetypePart,
   AutoMovieArchetypePhone,
 } from "@automovie/archetypes";
 import type {
-  IAutoMovieModelDeclaration,
+  IAutoMoviePartModel,
   IAutoMovieStagingBody,
 } from "@automovie/interface";
+import { AutoMovieMotionFrame } from "@automovie/motions";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { frame, moment } from "../../../scaffold/production/src/examples/frame";
 import { type IStaged, stage } from "../../../scaffold/production/src/examples/stage";
 import { compileShippedExample } from "../test/scaffold/compileShippedExample";
+
+const { moment, on } = AutoMovieMotionFrame;
 
 function compile(made: IStaged): void {
   const name: string = made.staging.id;
@@ -19,7 +22,7 @@ function compile(made: IStaged): void {
 }
 
 /** Keep one opening placement on the same model and site as the example. */
-function place(name: string, model: IAutoMovieModelDeclaration, site: string): void {
+function place(name: string, model: IAutoMoviePartModel, site: string): void {
   const { declarations, staging } = stage({
     id: name,
     people: [],
@@ -62,21 +65,26 @@ describe("what the example compiler rejects", (): void => {
   });
 
   test("livingBeat requires the face of the phone", (): void => {
-    const phone = AutoMovieArchetypePhone.create({ id: "phone", model: "iphone16" }, 1);
+    const phone = AutoMovieArchetypePart.model(
+      "phone",
+      AutoMovieArchetypePart.use(AutoMovieArchetypePhone.part({ model: "iphone16" })),
+    );
     place("livingBeat", phone, "face");
     assert.throws((): void => place("livingBeat", phone, "missingFace"), /missingFace.*names no such part/u);
   });
 
   test("mugBeat requires the lip of the mug", (): void => {
-    const mug = AutoMovieArchetypeDrinkware.create({
-      id: "mug",
-      kind: "mug",
-      wall: 0.004,
-      handleLoop: 0.052,
-      handleOpening: 0.03,
-      handleDiameter: 0.012,
-      mass: 0.31,
-    }, 1);
+    const mug = AutoMovieArchetypePart.model(
+      "mug",
+      AutoMovieArchetypePart.use(AutoMovieArchetypeDrinkware.part({
+        kind: "mug",
+        wall: 0.004,
+        handleLoop: 0.052,
+        handleOpening: 0.03,
+        handleDiameter: 0.012,
+        kg: 0.31,
+      })),
+    );
     place("mugBeat", mug, "lip");
     assert.throws((): void => place("mugBeat", mug, "missingLip"), /missingLip.*names no such part/u);
   });
@@ -104,7 +112,7 @@ describe("what the example compiler rejects", (): void => {
           id: "ana",
           rig: { type: "rig", id: "ana", materials: [], links: [{ id: "rightPalm", mass: null, solids: [] }] },
           fixed: true,
-          start: { in: frame(partner, "leftPalm"), frame: "rightPalm", place },
+          start: { in: on(partner, "leftPalm"), frame: "rightPalm", place },
         },
       ];
       compile({ declarations, staging: { ...staging, bodies } });

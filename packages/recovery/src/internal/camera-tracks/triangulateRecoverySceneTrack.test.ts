@@ -6,7 +6,7 @@ import type {
   IAutoMovieRecoveryCameraMapPolicy,
   IAutoMovieRecoveryMapObservation,
   IAutoMovieRecoveryMapPose,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { recoveryStereoChart as chart } from "../test/recovery/recoveryStereoChart";
 import { triangulateRecoverySceneTrack } from "./triangulateRecoverySceneTrack";

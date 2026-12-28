@@ -12,26 +12,14 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { MAGAZINE_BUILD } from "./MAGAZINE_BUILD";
+import { MAGAZINE_FOLDS } from "./MAGAZINE_FOLDS";
+import { magazineRoundForm } from "./magazineRoundForm";
 
 type Dimension = AutoMovieArchetypeMagazine.Dimension;
 type Drawing = IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, Dimension>;
 type Length = IDetailForm.Length<Dimension>;
 
-/** Grooves pressed in either side: where each begins and ends, shares of the half depth. */
-const GROOVES = [
-  [-0.62, -0.34],
-  [-0.06, 0.22],
-  [0.5, 0.72],
-] as const;
-
-/** Corners that a fold rounds: what is left of its radius toward either side. */
-const FOLD = [
-  [0, 1],
-  [0.076, 0.617],
-  [0.293, 0.293],
-  [0.617, 0.076],
-  [1, 0],
-] as const;
+const { grooves: GROOVES, corner: FOLD } = MAGAZINE_FOLDS;
 
 /** The folded and grooved box of a magazine and the inert round on top of a full one. */
 export function drawMagazine(
@@ -137,37 +125,16 @@ export function drawMagazine(
     }),
   };
   if (!params.loaded) return [body];
-  const { nose: ogive } = { ...MAGAZINE_BUILD, ...params.build };
-  const radius = scaled(0.5, quantity<Dimension>("roundDiameter"));
-  const tip = scaled(0.5, quantity<Dimension>("tipDiameter"));
-  const whole = quantity<Dimension>("roundLength");
-  const nose = quantity<Dimension>("noseLength");
-  const mouth = difference(whole, nose);
-  const between = (closed: number) => sum(
-    scaled(closed, tip),
-    scaled(1 - closed, radius),
-  );
-  const { along, closed } = ogive;
   return [body, {
     part: "round",
-    // A plain foot with a groove over it, the case up to its mouth and the pointed end.
-    form: Sketch.revolve<Dimension>([
-      { x: 0, y: 0 },
-      { x: scaled(0.92, radius), y: 0 },
-      { x: radius, y: scaled(0.08, radius) },
-      { x: radius, y: scaled(0.24, radius) },
-      { x: scaled(0.86, radius), y: scaled(0.32, radius) },
-      { x: scaled(0.86, radius), y: scaled(0.5, radius) },
-      { x: radius, y: scaled(0.7, radius) },
-      { x: radius, y: scaled(0.97, mouth) },
-      { x: radius, y: mouth },
-      { x: between(0.06), y: mouth },
-      { x: between(0.45 * closed), y: sum(mouth, scaled(0.5 * along, nose)) },
-      { x: between(closed), y: sum(mouth, scaled(along, nose)) },
-      { x: between(0.5 + 0.5 * closed), y: sum(mouth, scaled(0.5 + 0.5 * along, nose)) },
-      { x: tip, y: difference(whole, scaled(0.2, tip)) },
-      { x: scaled(0.7, tip), y: whole },
-      { x: 0, y: whole },
-    ]),
+    form: magazineRoundForm<Dimension>(
+      {
+        radius: scaled(0.5, quantity<Dimension>("roundDiameter")),
+        tip: scaled(0.5, quantity<Dimension>("tipDiameter")),
+        length: quantity<Dimension>("roundLength"),
+        nose: quantity<Dimension>("noseLength"),
+      },
+      { ...MAGAZINE_BUILD, ...params.build }.nose,
+    ),
   }];
 }

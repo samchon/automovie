@@ -241,7 +241,7 @@ function andersonExtrapolate(
   }
   let trace: number = 0;
   for (let i: number = 0; i < m; ++i) trace += ata[i * m + i]!;
-  if (!(trace > 0)) return null;
+  if (trace <= 0) return null;
   const reg: number = 1e-6 * (trace / m);
   for (let i: number = 0; i < m; ++i) ata[i * m + i]! += reg;
   // Cholesky solve on tiny m x m SPD system (m <= 5).
@@ -260,7 +260,9 @@ function andersonExtrapolate(
       diag -= lower[i * m +
       k]! * lower[i * m +
       k]!;
-    if (!(diag > 0)) return null;
+    // Sums of squared moves can overflow, and an overflowed pivot solves nothing.
+    const firm: boolean = diag > 0;
+    if (!firm) return null;
     lower[i * m + i] = Math.sqrt(diag);
   }
   const gamma: Float64Array = new Float64Array(m);

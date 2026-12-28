@@ -27,6 +27,8 @@ const PLATES: readonly IAutoMovieHumanEarPlate[] = [
 
 // Subtracting metre-scale positions and projecting back onto millimetre axes.
 const ROUND_OFF_MM: number = 1e-9;
+// The root meets the head to a thousandth of the finest cell of the skin, which is a millimetre.
+const MET_MM: number = 1e-3;
 
 test.each(["smallWoman", "largeMan"] as const)("ear plate keeps the tragion and couples the shell and hollow on %s", (name) => {
   const { params } = HUMAN_TEST_PEOPLE[name];
@@ -60,7 +62,7 @@ test.each(["smallWoman", "largeMan"] as const)("ear plate keeps the tragion and 
     const out = shaped.head(back, up);
     const join = shaped.place([back, up, out]);
     const apart = join[0] - head.side(join[1], join[2]);
-    if (Math.abs(apart) >= ROUND_OFF_MM) {
+    if (Math.abs(apart) >= MET_MM) {
       const samples: number[][] = [];
       const best = ear.head(back, up, (point) => {
         const placed = shaped.place(point);
@@ -70,7 +72,6 @@ test.each(["smallWoman", "largeMan"] as const)("ear plate keeps the tragion and 
       assert.equal(best, out);
       assert.fail(JSON.stringify({ plate, join, apart, samples }));
     }
-    assert.ok(Math.abs(apart) < ROUND_OFF_MM, `${apart}`);
     // Both the hollow and the shell stay on their own side and within one head of the ear.
     for (const { rows } of Object.values(drawHumanEar(shaped)))
       for (const row of rows)
@@ -85,12 +86,20 @@ test("a plate meets the inclined side of the head at the root", (): void => {
   const { params } = HUMAN_TEST_PEOPLE.smallWoman;
   const measurements = humanHeadAnatomyResolve(params).earPair.left;
   for (const slope of [0, 0.14, -0.06]) {
-    const side = (height: number, ahead: number): number => 65 + slope * (height - 1500) + 0.001 * ahead * ahead;
+    let reads: number = 0;
+    const side = (height: number, ahead: number): number => {
+      ++reads;
+      return 65 + slope * (height - 1500) + 0.001 * ahead * ahead;
+    };
     const ear = shapeHumanEar({ tragion: [65, 1500, 0], side }, measurements);
     const shaped = applyHumanEarPlate(ear, PLATES[1]!);
     const [back, up] = ear.middle;
-    const [x, y, z] = shaped.place([back, up, shaped.head(back, up)]);
-    assert.ok(Math.abs(x - side(y, z)) < ROUND_OFF_MM, `${slope}: ${x - side(y, z)}`);
+    reads = 0;
+    const out = shaped.head(back, up);
+    // The way along the angle of the plate and two secants. A search to a billionth of a millimetre reads the head once more.
+    assert.ok(reads <= 4, `${slope}: ${reads} reads`);
+    const [x, y, z] = shaped.place([back, up, out]);
+    assert.ok(Math.abs(x - side(y, z)) < MET_MM, `${slope}: ${x - side(y, z)}`);
   }
 });
 
@@ -101,8 +110,8 @@ test("the projection tests the last correction at a tangency", () => {
     undefined, undefined, 0, (note) => notes.push(note));
   // The first step halves the remaining distance. For a quadratic
   // gap the next fractions are 1/3, 1/5, ... 1/89 and 1/144. Only
-  // the last one brings this gap below a billionth of a millimetre.
-  const gap = 12000 * ROUND_OFF_MM;
+  // the last one brings this gap below the one at which the plate meets the head.
+  const gap = 12000 * MET_MM;
   const reach = 2 * gap * measurements.breadth / ear.wide;
   let reads = 0;
   const out = ear.head(0, 10, ([, up, out]) => {

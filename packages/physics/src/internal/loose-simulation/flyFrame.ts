@@ -5,7 +5,7 @@ import { STATE } from "../free-flight/STATE";
 import { cutWay } from "../free-flight/cutWay";
 import { fallFreely } from "../free-flight/fallFreely";
 import { readWays } from "../free-flight/readWays";
-import { writeRoot } from "../free-flight/writeRoot";
+import { writeRootInto } from "../free-flight/writeRoot";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFrame } from "./ILooseFrame";
 import type { ILooseSpan } from "./ILooseSpan";
@@ -95,6 +95,13 @@ export function flyFrame(
   );
   const endStop: number = Math3.adjacentFloat64(end, false);
   const probe: Float64Array = new Float64Array(STATE);
+  const turnBuf: Float64Array = new Float64Array(9);
+  const rootBuf: Float64Array = new Float64Array(STATE);
+  const activeParts: {
+    readonly number: number;
+    readonly shapeBuf: Float64Array;
+    readonly limits: readonly NonNullable<(typeof span.outside)[number]>["limits"][number][];
+  }[] = [];
   for (let number: number = 0; number < rigids.length; ++number) {
     const limits = span.outside[number]?.limits;
     if (!limits || limits.length === 0) continue;
@@ -103,43 +110,52 @@ export function flyFrame(
     );
     if (activeLimits.length === 0) continue;
     const { shape } = rigids[number]!;
+    // turnsEvenly certified shape.stands(start, end), so the body shape is constant across [start, end].
+    const shapeBuf: Float64Array = new Float64Array(15);
+    shape.read(start, shapeBuf);
     const flown = ways[number]!;
     for (let turn: number = 1; turn <= checkSteps; ++turn) {
       const sampleAt: number =
         turn === checkSteps ? end : start + (dt * turn) / checkSteps;
       const evalAt: number = turn === checkSteps ? endStop : sampleAt;
       readWays(flown, sampleAt, probe);
-      const root = writeRoot(shape, evalAt, probe, 1);
+      writeRootInto(shape, evalAt, probe, 1, shapeBuf, turnBuf, rootBuf, false);
       for (const { over } of activeLimits)
-        if (over(evalAt, root) > 0) return null;
+        if (over(evalAt, rootBuf) > 0) return null;
     }
+    activeParts.push({ number, shapeBuf, limits: activeLimits });
   }
   const marks: readonly number[] = [...seconds].sort((a, b) => a - b);
 
   const states: ILooseState[] = [];
   for (const second of marks) {
     const now: Float64Array = new Float64Array(from.rigids.length);
-    for (const [number, flown] of ways.entries()) {
-      const own: Float64Array = new Float64Array(STATE);
-      readWays(flown, second, own);
-      now.set(own, STATE * number);
-    }
+    for (let number: number = 0; number < ways.length; ++number)
+      readWays(
+        ways[number]!,
+        second,
+        now.subarray(STATE * number, STATE * (number + 1)),
+      );
     // A force that jumps at the end belongs to what comes behind it.
-    const stop: number = second === end
-      ? Math3.adjacentFloat64(end, false)
-      : second;
-    for (const [number, { shape }] of rigids.entries())
-      for (
-        const { type, statement, over } of
-        span.outside[number]?.limits ??
-        []
-      )
-        if (
-          type === "parts" &&
-          !from.gone.includes(statement) &&
-          over(stop, writeRoot(shape, stop, now.subarray(STATE * number, STATE * (number + 1)), 1)) > 0
-        )
-          return null;
+    const stop: number = second === end ? endStop : second;
+    // second === end was already checked at evalAt === endStop in the checkSteps loop above.
+    if (activeParts.length > 0 && second !== end) {
+      for (const { number, shapeBuf, limits } of activeParts) {
+        const { shape } = rigids[number]!;
+        writeRootInto(
+          shape,
+          stop,
+          now.subarray(STATE * number, STATE * (number + 1)),
+          1,
+          shapeBuf,
+          turnBuf,
+          rootBuf,
+          false,
+        );
+        for (const { over } of limits)
+          if (over(stop, rootBuf) > 0) return null;
+      }
+    }
     const momenta: Float64Array = readMomenta(rigids, now, stop);
     states.push({
       ...from,

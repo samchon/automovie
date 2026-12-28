@@ -42,8 +42,10 @@ import type { IModelInput } from "./IModelInput";
 import type { IModelMount } from "./IModelMount";
 import type { IModelRecord } from "./IModelRecord";
 import type { IModelSlot } from "./IModelSlot";
+import type { IModelTables } from "./IModelTables";
 import { LENT_PRODUCT } from "./LENT_PRODUCT";
 import { MODEL_CONTENTS } from "./MODEL_CONTENTS";
+import { MODEL_TABLES } from "./MODEL_TABLES";
 import { admitModelAsset } from "./admitModelAsset";
 import { assembleModel } from "./assembleModel";
 import { bindModel } from "./bindModel";
@@ -53,6 +55,8 @@ import { detachParts } from "./detachParts";
 import { freezeDrawings } from "./freezeDrawings";
 import { indexProviders } from "./indexProviders";
 import { isContentDemand } from "./isContentDemand";
+import { joinFindings } from "./joinFindings";
+import { layModelTables } from "./layModelTables";
 import { modelAttempt } from "./modelAttempt";
 import { modelKey } from "./modelKey";
 import { modelProduct } from "./modelProduct";
@@ -60,9 +64,9 @@ import { modelReader } from "./modelReader";
 import { modelResult } from "./modelResult";
 import { modelState } from "./modelState";
 import { modelSurface } from "./modelSurface";
-import { mountFrame } from "./mountFrame";
 import { mountModel } from "./mountModel";
 import { planMount } from "./planMount";
+import { prepareMountFrame } from "./prepareMountFrame";
 import { suppliedModel } from "./suppliedModel";
 
 /**
@@ -79,7 +83,7 @@ export function installModel(
   type Told = IAutoMovieCompilerFinding<Finding | "stale">;
   type Result<Value> = IAutoMovieResult<Value, Told, Value | null>;
   type Relative<Value> = IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Finding>, Value | null>;
-  type Asset = { scene: IAutoMovieModel; asset?: boolean };
+  type Asset = { scene: IAutoMovieModel; asset?: boolean; tables?: IModelTables };
   type Bound = IModelInput | Asset;
   // Only the request can ask another family to place a model. The tracked
   // query returns that plan instead of building a model without its wearer.
@@ -123,6 +127,7 @@ export function installModel(
     { record: IModelRecord; type: ContentDemand["type"] }, IModelContents[ContentDemand["type"]], Finding
   >({
     name: "model.content",
+    settled: true,
     execute: (_context, { input: { record, type } }) => ({
       success: true,
       value: MODEL_CONTENTS[type](record),
@@ -134,6 +139,7 @@ export function installModel(
     Initial<Projection> | null
   >({
     name: "model.product",
+    settled: true,
     execute: (context, { input: { target, demand } }) =>
       load<Projection>(context, target, (result) => {
         if (result.value === null) return unanswered(result);
@@ -184,6 +190,7 @@ export function installModel(
     draw: IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDraw>; measured?: IModelMount["measured"];
   }, IModelDraw, Finding, IModelDraw | null>({
     name: "model.draw",
+    settled: true,
     execute: (context, key) =>
       context.service(
         "model.draw",
@@ -195,6 +202,7 @@ export function installModel(
     Parameters<typeof modelForms>[0], readonly IModelForm[], Finding, readonly IModelForm[] | null
   >({
     name: "model.form",
+    settled: true,
     execute: (context, key) =>
       context.service("model.form", modelForms, key.input),
   });
@@ -217,15 +225,18 @@ export function installModel(
   const supplied = registry.register<Asset, IModelRecord, Finding, IModelRecord | null>(
     {
       name: "model.supplied",
+      settled: true,
       execute: (_context, { input }) =>
         modelResult("model.supplied", (issues) => {
           if (input.asset) admitModelAsset(input.scene, issues);
-          return suppliedModel(input.scene, !input.asset, issues);
+          const record: IModelRecord = suppliedModel(input.scene, !input.asset, issues);
+          return input.tables ? layModelTables(record, input.tables) : record;
         }),
     },
   );
   const assembly = registry.register<IModelInput, IModelRecord, Finding, IModelRecord | null>({
     name: "model.assembly",
+    settled: true,
     execute(context, { input }): Relative<IModelRecord> {
       return modelResult("model.assembly", (issues): IModelRecord => {
         for (const { part, cause } of input.left ?? [])
@@ -267,6 +278,7 @@ export function installModel(
   // resolved, so the built meshes are stored once, as the assembly's own answer.
   const binding = registry.register<Lookup, Bound | IModelMount.IPlan, Finding, Bound | null>({
     name: "model.bind",
+    settled: true,
     execute(context, { input }) {
       const { tag, id, scope, fallback, mount, seed } = input;
       // A nested assembly has neither its own mount nor a fallback. A successful
@@ -693,13 +705,24 @@ export function installModel(
           familyFinding("model.source", "unsupported", [], id, `A ${tag} has no drawing of its own.`,
             `Ask it for ${slot.products.join(" or ")}.`),
         ] }));
-        const scene = slot.view(request).product(source as Source, {
+        const provider = slot.view(request);
+        const scene = provider.product(source as Source, {
           type: "scene",
         });
         if (scene.value === null) return unanswered(scene);
-        const supplied: Asset = { scene: scene.value };
+        // A scene names no joint of its own, so what the provider calculates beside it is laid over its record.
+        const tables: { -readonly [Name in keyof IModelTables]: IModelTables[Name] } = {};
+        let drawing: Result<unknown> = scene;
+        const lay = <Name extends keyof IModelTables>(type: Name): void => {
+          const asked = [source, { type }] as unknown as Product;
+          const table = provider.product(...asked) as unknown as Result<IModelTables[Name]>;
+          if (table.value !== null) tables[type] = table.value;
+          drawing = joinFindings(drawing, table);
+        };
+        for (const type of MODEL_TABLES) if (slot.products.includes(type)) lay(type);
+        const supplied: Asset = { scene: scene.value, ...(Object.keys(tables).length > 0 && { tables }) };
         return beside<Value, Told>(
-          scene,
+          drawing,
           request.run<Value, Finding, Value | null>(site, (context) =>
             complete(context, { supplied }),
           ),
@@ -771,11 +794,12 @@ export function installModel(
             // What could not be read has been told, and the model stands in its own frame.
             if (bones === null || (asked !== null && surface === null))
               return { success: true, value: { measured } };
-            return stand(measured, (frame) => mountFrame({ ...plan, frame }, bones, [], surface ?? undefined),
+            const resolveFrame = prepareMountFrame(bones, []);
+            return stand(measured, (frame) => resolveFrame({ ...plan, frame }, surface ?? undefined),
               // The solids of a joint are given in its own frame.
               solids && ((id) => (solids[id] ?? []).map((shape) => {
-                const { translation: position, rotation } = mountFrame(
-                  { id, target: "joint", frame: of(shape.transform.position, shape.transform.rotation) }, bones, []);
+                const { translation: position, rotation } = resolveFrame(
+                  { id, target: "joint", frame: of(shape.transform.position, shape.transform.rotation) });
                 return { ...shape, transform: { position, rotation } };
               })));
           }));
@@ -798,13 +822,22 @@ export function installModel(
             if (value !== undefined && unit !== undefined)
               measured[name] = { value, unit };
           }
-          return stand(measured, (frame) => mountFrame({ ...plan, frame }, bones, model.affordances), (
+          const resolveFrame = prepareMountFrame(bones, model.affordances);
+          let featurePartsByRoot: Map<string, string[]> | undefined;
+          return stand(measured, (frame) => resolveFrame({ ...plan, frame }), (
             part,
           ) => {
-            const ids: ReadonlySet<string> = new Set([part, ...features.flatMap((
-              { partId, source },
-            ) =>
-              source.path[0] === part ? [partId] : [])]);
+            if (featurePartsByRoot === undefined) {
+              featurePartsByRoot = new Map();
+              for (const { partId, source } of features) {
+                const rootId: string | undefined = source.path[0];
+                if (rootId === undefined) continue;
+                let list: string[] | undefined = featurePartsByRoot.get(rootId);
+                if (!list) featurePartsByRoot.set(rootId, list = []);
+                list.push(partId);
+              }
+            }
+            const ids: ReadonlySet<string> = new Set([part, ...(featurePartsByRoot.get(part) ?? [])]);
             return [...ids].flatMap((id) => Object.hasOwn(solids, id) ? solids[id]! : []);
           });
         }));

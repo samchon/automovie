@@ -5,7 +5,7 @@ import type {
   IAutoMovieRecoveryEventRegionSource,
   IAutoMovieRecoveryEventRegionTopology,
   IAutoMovieRecoverySourceHalfedge,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { classifyRecoveryVertexLink } from "../mesh-topology/classifyRecoveryVertexLink";
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";

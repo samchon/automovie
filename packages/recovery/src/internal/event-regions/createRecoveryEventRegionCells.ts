@@ -4,7 +4,7 @@ import type {
   IAutoMovieRecoveryEventRegionCells,
   IAutoMovieRecoveryEventRegionSource,
   IAutoMovieRecoverySourceCellNode,
-} from "@automovie/interface";
+} from "../contracts";
 
 import type { IRecoveryEventRegionCell } from "./IRecoveryEventRegionCell";
 import type { IRecoveryEventRegionTriangle } from "./IRecoveryEventRegionTriangle";

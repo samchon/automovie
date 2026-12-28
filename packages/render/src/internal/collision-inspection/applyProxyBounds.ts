@@ -9,30 +9,21 @@ import type { IPersistentBodyProxy } from "./IPersistentBodyProxy";
  */
 export function applyProxyBounds(
   proxy: IPersistentBodyProxy,
-  bounds: IAutoMovieSubjectBox,
+  { min, max }: IAutoMovieSubjectBox,
 ): void {
-  if (
-    bounds.min.x > bounds.max.x ||
-    bounds.min.y > bounds.max.y ||
-    bounds.min.z > bounds.max.z
-  ) {
+  if (min.x > max.x || min.y > max.y || min.z > max.z) {
     proxy.bounded = false;
     return;
   }
-  const margin: number = AutoMovieGeometrySingleRounding.reach(
-    bounds.min.x,
-    bounds.min.y,
-    bounds.min.z,
-    bounds.max.x,
-    bounds.max.y,
-    bounds.max.z,
-  );
-  proxy.margin = margin;
-  proxy.padMinX = bounds.min.x - margin;
-  proxy.padMinY = bounds.min.y - margin;
-  proxy.padMinZ = bounds.min.z - margin;
-  proxy.padMaxX = bounds.max.x + margin;
-  proxy.padMaxY = bounds.max.y + margin;
-  proxy.padMaxZ = bounds.max.z + margin;
+  const margin: number =
+    AutoMovieGeometrySingleRounding.reach(min.x, min.y, min.z, max.x, max.y, max.z);
+  proxy.bounds.set([
+    min.x - margin,
+    min.y - margin,
+    min.z - margin,
+    max.x + margin,
+    max.y + margin,
+    max.z + margin,
+  ]);
   proxy.bounded = true;
 }

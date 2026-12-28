@@ -3,6 +3,8 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -14,6 +16,7 @@ import { CONTROL_SELECTOR } from "../../../internal/mounted-fixtures/CONTROL_SEL
 import { CONTROL_UNITS } from "../../../internal/mounted-fixtures/CONTROL_UNITS";
 import { DIAL_BUILD } from "../../../internal/mounted-fixtures/DIAL_BUILD";
 import { createControlArchetype } from "../../../internal/mounted-fixtures/createControlArchetype";
+import { declareControlPart } from "../../../internal/part-templates/interior/declareControlPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a control on a panel that a hand turns or tilts, a dial or a lever. */
@@ -237,4 +240,59 @@ export namespace AutoMovieArchetypeControl {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** What a control part is made to. */
+  export type IPartParams = ILeverPartParams | IDialPartParams;
+
+  /** What a lever part is made to: any size over those of its model in {@link LEVERS}. */
+  export interface ILeverPartParams
+    extends IPartOptions,
+      Readonly<
+        Partial<
+          Record<
+            "height" | "rise" | "turn" | "reverse" | Exclude<LeverDimension, "mass">,
+            IAutoMovieModelDeclaration.IBind<number, string>
+          >
+        >
+      > {
+    readonly kind: "lever";
+
+    /** The maker's lever. Absent, the middle one of those read. */
+    readonly lever?: Lever;
+  }
+
+  /** What a dial part is made to: any size over {@link SELECTOR}. */
+  export interface IDialPartParams
+    extends IPartOptions,
+      Readonly<
+        Partial<
+          Record<
+            "height" | "head" | "proud" | "turn" | "reverse",
+            IAutoMovieModelDeclaration.IBind<number, string>
+          >
+        >
+      > {
+    readonly kind: "dial";
+
+    /** What differs from {@link DIAL}. */
+    readonly build?: Readonly<Partial<IDialBuild>>;
+  }
+
+  /** What both kinds of control part share. */
+  export interface IPartOptions {
+    /** Its mass, kilograms. */
+    readonly mass?: number;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a control as a part whose controls, ports and sites carry the names of
+   * {@link Affordance}. A dial also has the site `dialFace`. Its `base` port is on the panel at
+   * the height of the floor.
+   */
+  export function part(params: IPartParams): IAutoMoviePartAssembly {
+    return declareControlPart(params);
+  }
 }

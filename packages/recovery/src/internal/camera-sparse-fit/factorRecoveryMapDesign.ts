@@ -1,10 +1,12 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieQrDesignReduction,
-  IAutoMovieRecoveryCameraMapBudget,
-  IAutoMovieRecoveryMapDesignFactor,
   IAutoMovieSingularDecomposition,
 } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryCameraMapBudget,
+  IAutoMovieRecoveryMapDesignFactor,
+} from "../contracts";
 
 import type { IRecoveryDesignBlocks } from "../least-squares/IRecoveryDesignBlocks";
 import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";

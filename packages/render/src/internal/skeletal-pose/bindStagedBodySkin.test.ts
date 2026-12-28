@@ -15,6 +15,8 @@ import { bendTube } from "../test/render/bendTube";
 import { createSkinnedTubeModel } from "../test/render/createSkinnedTubeModel";
 import { foldStagedTube } from "../test/render/foldStagedTube";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
+import type { IModelSkinDrawing } from "./IModelSkinDrawing";
+import { MODEL_SKINS } from "./MODEL_SKINS";
 
 const { model, staged, motion } = foldStagedTube();
 const { read } = motion;
@@ -187,6 +189,57 @@ describe("the skin of a staged body", (): void => {
         const [bone, other] = [bound!, posed!].map(({ model: { bones } }): number[] => bones.get("spine")!.quaternion.toArray());
         for (const [i, value] of bone!.entries()) assert.ok(Math.abs(value - other![i]!) <= 1e-12);
       }
+    } finally {
+      prepared.dispose(true);
+    }
+  });
+
+  test("skips re-solving the skin rig when playing a solved skin interval and solves outside it", (): void => {
+    const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    try {
+      const played: IAutoMovieRenderModelInstance = prepared.instantiate();
+      const holder = played.model.object as THREE.Object3D & {
+        [MODEL_SKINS]?: IModelSkinDrawing;
+      };
+      const original: IModelSkinDrawing | undefined = holder[MODEL_SKINS];
+      assert.ok(original !== undefined);
+      let solvesReads: number = 0;
+      let poseCalls: number = 0;
+      let playCalls: number = 0;
+      Object.defineProperty(holder, MODEL_SKINS, {
+        configurable: true,
+        value: {
+          ...original,
+          get solves(): boolean {
+            ++solvesReads;
+            return original.solves;
+          },
+          pose: (shown: Parameters<IModelSkinDrawing["pose"]>[0]): void => {
+            ++poseCalls;
+            original.pose(shown);
+          },
+          play: (
+            tracks: Parameters<IModelSkinDrawing["play"]>[0],
+            second: number,
+            side: Parameters<IModelSkinDrawing["play"]>[2],
+          ): void => {
+            ++playCalls;
+            original.play(tracks, second, side);
+          },
+        } satisfies IModelSkinDrawing,
+      });
+      const { write, take } = played.bindBody(staged).prepare(motion);
+      take(solve(model, { start: 0, end: 1 }), { start: 0, end: 1 });
+      for (const second of [0, 0.25, 0.5, 0.75, 1]) write(sample(second), second);
+      // Old code evaluated `if (drawn && skins?.solves)` on every write (5 reads inside [0, 1]).
+      assert.equal(solvesReads, 0);
+      assert.equal(poseCalls, 0);
+      assert.equal(playCalls, 5);
+      // Positive control: outside the solved interval the skin solves live.
+      write(sample(1.5), 1.5);
+      assert.equal(solvesReads, 1);
+      assert.equal(poseCalls, 1);
+      assert.equal(playCalls, 5);
     } finally {
       prepared.dispose(true);
     }

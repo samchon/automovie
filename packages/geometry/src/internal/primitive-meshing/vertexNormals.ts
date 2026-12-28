@@ -25,11 +25,15 @@ export function vertexNormals(
     const nx: number = aby * acz - abz * acy;
     const ny: number = abz * acx - abx * acz;
     const nz: number = abx * acy - aby * acx;
-    for (const offset of [a, b, c]) {
-      normals[offset] += nx;
-      normals[offset + 1] += ny;
-      normals[offset + 2] += nz;
-    }
+    normals[a] += nx;
+    normals[a + 1] += ny;
+    normals[a + 2] += nz;
+    normals[b] += nx;
+    normals[b + 1] += ny;
+    normals[b + 2] += nz;
+    normals[c] += nx;
+    normals[c + 1] += ny;
+    normals[c + 2] += nz;
   }
   for (let index: number = 0; index < normals.length; index += 3) {
     const length: number = hypotBinary64(

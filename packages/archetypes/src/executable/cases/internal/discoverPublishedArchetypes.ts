@@ -9,6 +9,7 @@ import { createSourceTypes } from "./createSourceTypes";
 import { declaredNames } from "./declaredNames";
 import { describeArchetypeCall } from "./describeArchetypeCall";
 import { findSourceName } from "./findSourceName";
+import { indexArchetypeReaders } from "./indexArchetypeReaders";
 import { resolveSourcePath } from "./resolveSourcePath";
 
 /**
@@ -45,6 +46,10 @@ export function discoverPublishedArchetypes(
   for (const { place, names } of found.values())
     for (const name of names) collectAliases(name, place);
 
+  const readersOf = indexArchetypeReaders(
+    sources.readers,
+    new Set([...found.values()].flatMap(({ names }) => [...names])),
+  );
   const entries: IArchetypePublishedExport[] = [];
   const garments: Set<string> = new Set();
   for (const [key, each] of found) {
@@ -75,7 +80,7 @@ export function discoverPublishedArchetypes(
         ...describeArchetypeCall({
           load,
           types,
-          readers: sources.readers,
+          readersOf,
           module,
           exportName,
           owner: each.place,

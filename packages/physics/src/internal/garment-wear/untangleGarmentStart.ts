@@ -2,6 +2,7 @@ import {
   AutoMovieGeometryMath,
   AutoMovieGeometryMeshInspectionOperations,
   AutoMovieGeometryTriangleGeometryOperations,
+  AutoMovieGeometryVectorsOperations as Vec,
 } from "@automovie/geometry";
 
 import type { IBoxTree } from "../loose-simulation/IBoxTree";
@@ -45,19 +46,24 @@ export function untangleGarmentStart(props: {
   const { points, faces, thickness, clear } = props;
   const count: number = points.length / 3;
   const triangles: (readonly number[])[] = [];
-  /** The edges of each face, by their place in `edges`. */
-  const sides: string[][] = [];
-  const edges: Map<string, IEdge> = new Map();
+  /** The edges of each face, by their packed numeric key in `edges`. */
+  const sides: number[][] = [];
+  const edges: Map<number, IEdge> = new Map();
   for (let f: number = 0; f < faces.length; f += 3) {
     const face: readonly number[] = faces.slice(f, f + 3);
     triangles.push(face);
-    const own: string[] = [];
+    const own: number[] = [];
     sides.push(own);
-    for (const [k, a] of face.entries()) {
+    for (let k: number = 0; k < 3; ++k) {
+      const a: number = face[k]!;
       const b: number = face[(k + 1) % 3]!;
-      const key: string = a < b ? `${a}:${b}` : `${b}:${a}`;
-      if (!edges.has(key)) edges.set(key, { ends: [a, b], wings: [] });
-      edges.get(key)!.wings.push(face[(k + 2) % 3]!);
+      const key: number = a < b ? a * count + b : b * count + a;
+      let edge: IEdge | undefined = edges.get(key);
+      if (edge === undefined) {
+        edge = { ends: [a, b], wings: [] };
+        edges.set(key, edge);
+      }
+      edge.wings.push(face[(k + 2) % 3]!);
       own.push(key);
     }
   }
@@ -164,7 +170,7 @@ export function untangleGarmentStart(props: {
     if (all) return found;
     for (const face of triangles)
       if (face.some((i) => fresh[i])) {
-        const met: Set<string> = new Set();
+        const met: Set<number> = new Set();
         near(face, 0, (slot): void => {
           for (const key of sides[slot]!) met.add(key);
         });
@@ -192,25 +198,30 @@ export function untangleGarmentStart(props: {
       found.push([a, b, ...face]);
       for (const i of [a, b, ...face]) torn[i] = true;
       const { point: hit, shares: weights } = piercing;
-      const normal: number[] | null = unit(cross(minus(y, x), minus(z, x)));
-      const along: number[] | null = unit(minus(p, q));
+      const normal: number[] | null = unit(
+        Vec.cross(Vec.subtract(y, x), Vec.subtract(z, x)),
+      );
+      const along: number[] | null = unit(Vec.subtract(p, q));
       if (!normal || !along) return;
-      const slope: number = dot(along, normal);
+      const slope: number = Vec.dot(along, normal);
       if (!slope) return;
       const way: number[] = [0, 0, 0];
       for (const wing of wings) {
-        const off: number[] = minus(read(wing), hit);
-        const own: number[] | null = unit(
-          cross(minus(q, p), minus(read(wing), p)),
+        const off: readonly [number, number, number] = Vec.subtract(
+          read(wing),
+          hit,
         );
-        let line: number[] | null = own && unit(cross(normal, own));
+        const own: number[] | null = unit(
+          Vec.cross(Vec.subtract(q, p), Vec.subtract(read(wing), p)),
+        );
+        let line: number[] | null = own && unit(Vec.cross(normal, own));
         if (!line) continue;
         // The crossing runs from the edge into the face that hangs on it.
-        if (dot(cross(along, line), cross(along, off)) < 0)
+        if (Vec.dot(Vec.cross(along, line), Vec.cross(along, off)) < 0)
           line = line.map((
           v,
         ) => -v);
-        const turn: number = 2 * dot(along, line) / slope;
+        const turn: number = (2 * Vec.dot(along, line)) / slope;
         for (let k: number = 0; k < 3; ++k)
           way[k]! += line[k]! - turn * normal[k]!;
       }
@@ -245,14 +256,12 @@ export function untangleGarmentStart(props: {
     for (const [key, edge] of edges) {
       if (!isFresh(edge)) continue;
       const { ends: [a, b] } = edge;
-      const met: Set<string> = new Set();
+      const met: Set<number> = new Set();
       near([a, b], wide, (slot): void => {
         // Of two edges that moved the one with the later key asks.
         for (const other of sides[slot]!)
-          if (
-          other < key || !isFresh(edges.get(other)!)
-        )
-          met.add(other);
+          if (other < key || !isFresh(edges.get(other)!))
+            met.add(other);
       });
       for (const other of met) {
         const [c, d] = edges.get(other)!.ends;
@@ -345,24 +354,11 @@ interface IEdge {
   readonly wings: number[];
 }
 
-function minus(a: readonly number[], b: readonly number[]): number[] {
-  return a.map((v, k) => v - b[k]!);
-}
-function dot(a: readonly number[], b: readonly number[]): number {
-  return a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
-}
-function cross(a: readonly number[], b: readonly number[]): number[] {
-  return [
-    a[1]! * b[2]! - a[2]! * b[1]!,
-    a[2]! * b[0]! - a[0]! * b[2]!,
-    a[0]! * b[1]! - a[1]! * b[0]!,
-  ];
-}
 /**
  * The direction of a vector, or null for one too short to have any: at coordinates of metres a
  * difference below 1e-12 holds hardly more than their rounding.
  */
-function unit(a: readonly number[]): number[] | null {
+function unit(a: ArrayLike<number>): number[] | null {
   const length: number = AutoMovieGeometryMath.hypot(a[0]!, a[1]!, a[2]!);
-  return length < 1e-12 ? null : a.map((v) => v / length);
+  return length < 1e-12 ? null : [a[0]! / length, a[1]! / length, a[2]! / length];
 }

@@ -26,14 +26,16 @@ export function readLayers(
   const { report } = reading;
   const layout: Reading.IRigLayout | null = bodyLayout(reading, body);
   if (layout === null) return [];
+  const seenIds: Set<string> = new Set<string>();
   return layers.flatMap((layer, number): readonly IAutoMovieResolvedLayer[] => {
     const segments: Reading.ReadingPath = [...reader.segments, "layers", number];
     const { id, on, parts, material, repose, patches = [], lays = [], by } = layer;
-    if (layers.findIndex((one): boolean => one.id === id) < number)
+    if (seenIds.has(id))
       Reading.addFinding(report, {
         kind: "duplicate", segments: [...segments, "id"], value: id, expected: "An id of its own",
         reason: `Two layers are called "${id}".`, fix: "Rename one of them.",
       });
+    seenIds.add(id);
     Reading.checkNumber(report, [...segments, "repose"], repose, { above: 0, most: 180, unit: "deg" });
     const bearer: IAutoMovieResolvedRig.IFixed | null = Reading.readRigFrame(
       layout,

@@ -8,18 +8,15 @@ import type {
 import { AutoMovieKinematicsReportLocating } from "@automovie/kinematics";
 
 import type { IPlace } from "../records/IPlace";
-import type { IMember } from "../records/inputs/IMember";
-import type { IRoot } from "../records/inputs/IRoot";
-import { collectionKey } from "../records/inputs/collectionKey";
-import { rootKey } from "../records/inputs/rootKey";
 import type { ICompilationInput } from "./ICompilationInput";
+import { findStagingRoot } from "./findStagingRoot";
 
 /**
  * Put the present source places of statements into a standalone staging report.
  */
 export function locateReport(
   seen: IPlace,
-  { id, scope }: Pick<ICompilationInput, "id" | "scope">,
+  input: Pick<ICompilationInput, "id" | "scope">,
   answer: IAutoMovieStagingResult<
     IAutoMovieStagingReport,
     IAutoMovieStagingReport | null
@@ -29,15 +26,10 @@ export function locateReport(
   IAutoMovieStagingReport | null
 > {
   if (answer.value === null) return answer;
-  const member: IMember | undefined = seen.forest.collections
-    .get(collectionKey("staging", scope))
-    ?.members.get(id);
-  const root: IRoot | undefined = member &&
-    seen.forest.roots.get(
-      rootKey(seen.forest.kinds, member.scope[0] ?? member),
-    );
-  if (!member || !root)
-    throw new Error("A compiled staging is not declared: " + id);
+  const found: ReturnType<typeof findStagingRoot> = findStagingRoot(seen, input);
+  if (!found)
+    throw new Error("A compiled staging is not declared: " + input.id);
+  const { member, root } = found;
   const report: IAutoMovieStagingResult<
     IAutoMovieStagingReport,
     IAutoMovieStagingReport

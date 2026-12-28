@@ -1,6 +1,6 @@
-import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieFrameReference } from "../term/IAutoMovieFrameReference";
 import type { IAutoMovieStagingScalar } from "../term/IAutoMovieStagingScalar";
+import type { IAutoMovieStagingVector3 } from "../term/IAutoMovieStagingVector3";
 
 /** A force and a moment at one frame. */
 export interface IAutoMovieStagingInfluenceForce {
@@ -14,10 +14,10 @@ export interface IAutoMovieStagingInfluenceForce {
   readonly in: IAutoMovieFrameReference;
 
   /** Newtons at a size of 1. */
-  readonly force: IAutoMovieVector3;
+  readonly force: IAutoMovieStagingVector3;
 
   /** Newton metres at a size of 1. Absent, none. */
-  readonly moment?: IAutoMovieVector3;
+  readonly moment?: IAutoMovieStagingVector3;
 
   /** Its size over time. Absent, 1. */
   readonly size?: IAutoMovieStagingScalar;

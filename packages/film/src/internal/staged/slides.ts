@@ -31,6 +31,53 @@ export function slides(
   period: number,
 ): readonly ISlide[] {
   const found: ISlide[] = [];
+  const players: Map<
+    string,
+    ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare>["value"]["read"]
+  > = new Map();
+  const sampleSeries: Map<string, readonly IAutoMovieStagedSample[]> =
+    new Map();
+
+  function playerFor(
+    sides: readonly IAutoMovieResolvedFrame[],
+  ): {
+    readonly key: string;
+    readonly read: ReturnType<
+      typeof AutoMovieKinematicsMotionPlaying.prepare
+    >["value"]["read"];
+  } {
+    const hasDerived: boolean = sides.some(
+      ({ type }): boolean => type === "derived",
+    );
+    let key: string;
+    let bodies: Int32Array | undefined;
+    if (hasDerived) {
+      key = "*";
+    } else {
+      const unique: number[] = [];
+      for (const side of sides) {
+        if (
+          side.type !== "derived" &&
+          side.body !== -1 &&
+          !unique.includes(side.body)
+        )
+          unique.push(side.body);
+      }
+      unique.sort((a: number, b: number): number => a - b);
+      key = unique.join(",");
+      bodies = Int32Array.from(unique);
+    }
+    let read = players.get(key);
+    if (read === undefined) {
+      read = AutoMovieKinematicsMotionPlaying.prepare({
+        motion,
+        ...(bodies === undefined ? {} : { bodies }),
+      }).value.read;
+      players.set(key, read);
+    }
+    return { key, read };
+  }
+
   for (const relation of motion.relations) {
     const sides: readonly IAutoMovieResolvedFrame[] = [relation.a, relation.b];
     const from: number = Math.max(start, relation.interval.start);
@@ -48,25 +95,30 @@ export function slides(
         still: tolerance.distance / period,
       },
     );
-    // The rest of the stage is not heard here. A derived side may stand between any bodies.
-    const { value: { read } }: ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare> = AutoMovieKinematicsMotionPlaying.prepare({
-      motion,
-      ...(sides.some(({ type }): boolean => type === "derived") ? {} : {
-        bodies: Int32Array.from(new Set(sides.flatMap((side): number[] =>
-          side.type === "derived" || side.body === -1 ? [] : [side.body]))),
-      }),
-    });
+    const { key: bodyKey, read } = playerFor(sides);
+    const count: number = Math.max(1, Math.ceil((to - from) / period - 1e-6));
+    const seriesKey: string = `${bodyKey}|${from}|${to}|${count}`;
+    let samples: readonly IAutoMovieStagedSample[] | undefined =
+      sampleSeries.get(seriesKey);
+    if (samples === undefined) {
+      const built: IAutoMovieStagedSample[] = new Array(count + 1);
+      for (let i: number = 0; i <= count; ++i) {
+        const at: number = ((to - from) * i) / count;
+        built[i] = read(
+          i === count
+            ? { second: to, side: "left", rates: true }
+            : { second: from + at, rates: true },
+        );
+      }
+      samples = built;
+      sampleSeries.set(seriesKey, samples);
+    }
     const speeds: IAutoMovieSoundKey[] = [];
     let loudest: { readonly slip: number; readonly point: IAutoMovieVector3; readonly sample: IAutoMovieStagedSample } | null = null;
     let unread: string | null = null;
-    const count: number = Math.max(1, Math.ceil((to - from) / period - 1e-6));
     for (let i: number = 0; i <= count && unread === null; ++i) {
       const at: number = (to - from) * i / count;
-      const sample: IAutoMovieStagedSample = read(
-        i === count
-          ? { second: to, side: "left", rates: true }
-          : { second: from + at, rates: true },
-      );
+      const sample: IAutoMovieStagedSample = samples[i]!;
       const touch: IAutoMovieStagingResult<AutoMovieKinematicsSurfaceRolling.ITouching, null> = touchAt(
         sample,
       );

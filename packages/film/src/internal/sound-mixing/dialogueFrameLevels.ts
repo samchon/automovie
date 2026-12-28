@@ -1,6 +1,6 @@
-import type { AutoMovieFilmSound } from "../../sound/AutoMovieFilmSound";
-import { productionFrameBoundaryToGridTick } from "../production-clock/productionFrameBoundaryToGridTick";
-import { resolveProductionFrameRate } from "../production-clock/resolveProductionFrameRate";
+import { prepareSoundSampleClock } from "../sound-rendering/prepareSoundSampleClock";
+import type { ISoundFrameClock } from "./ISoundFrameClock";
+import type { ISoundLineFrames } from "./ISoundLineFrames";
 
 /**
  * Read each boundary once. Binary32 samples can safely be squared and
@@ -11,28 +11,19 @@ import { resolveProductionFrameRate } from "../production-clock/resolveProductio
  *   scaled sum of squares.
  */
 export function dialogueFrameLevels(
-  clock: AutoMovieFilmSound.IFrameClock,
-  line: AutoMovieFilmSound.ILineFrames,
+  clock: ISoundFrameClock,
+  line: ISoundLineFrames,
   samples: ArrayLike<number>,
 ): Float64Array {
-  const frameRate = resolveProductionFrameRate(clock);
-  const ticksPerSecond = clock.sampleRate;
-  function tick(frame: number): number {
-    return productionFrameBoundaryToGridTick({
-      frame,
-      frameRate,
-      ticksPerSecond,
-      rounding: "nearest",
-    });
-  }
-  const origin: number = tick(line.startFrame);
+  const sampleClock = prepareSoundSampleClock(clock);
+  const origin: number = sampleClock.at(line.startFrame);
   const levels: Float64Array = new Float64Array(
     Math.max(0, line.endFrame - line.startFrame),
   );
   let from = 0;
   const narrow = samples instanceof Float32Array;
   for (let index: number = 0; index < levels.length; ++index) {
-    const to: number = tick(line.startFrame + index + 1) - origin;
+    const to: number = sampleClock.at(line.startFrame + index + 1) - origin;
     const end = Math.min(to, samples.length);
     let energy: number = 0;
     let scale = narrow ? 1 : 0;

@@ -25,17 +25,21 @@ import { settleExportRequest } from "./settleExportRequest";
  * What the delivery goes on without is told in the warnings. It fails where no file
  * can come of the request: a limit of the request, another revision, or nothing left
  * to write.
+ *
+ * @param compiler Session that the delivery owns. It is closed once, after the release of the
+ *   generation.
  */
 export function admitExport(
   props: AutoMovieExport.IProps,
+  compiler: AutoMovieCompiler = new AutoMovieCompiler(),
 ): IAutoMovieResult<IAutoMovieExportAdmission, IAutoMovieExportError, IAutoMovieExportReport> {
   const errors: IAutoMovieExportError[] = [];
-  const request: IAutoMovieExportRequest = structuredClone(props.request);
-  let compiler: AutoMovieCompiler | undefined = new AutoMovieCompiler();
   const told: Set<string> = new Set();
   let held: IAutoMovieExportSource.IGeneration | null = null;
   let transferred: boolean = false;
+  let ended: boolean = false;
   try {
+    const request: IAutoMovieExportRequest = structuredClone(props.request);
     const precheck = compiler.film.admitDelivery({
       request,
       capture: null,
@@ -87,7 +91,7 @@ export function admitExport(
     const outcomes: IAutoMovieExportOutcome[] = [];
     let resources: IAutoMovieExportResource[] = [];
     const catalog: IExportCatalog = {
-      compiler: (): AutoMovieCompiler => (compiler ??= new AutoMovieCompiler()),
+      compiler,
       models: new Map(),
       scenes: new Map(),
       clips: new Map(),
@@ -194,14 +198,13 @@ export function admitExport(
   }
 
   function dispose(): void {
-    const release: IAutoMovieExportSource.IGeneration | null = held;
-    held = null;
+    if (ended) return;
+    ended = true;
     try {
-      release?.release();
+      held?.release();
     } finally {
-      const session: AutoMovieCompiler | undefined = compiler;
-      compiler = undefined;
-      session?.close();
+      held = null;
+      compiler.close();
     }
   }
 }

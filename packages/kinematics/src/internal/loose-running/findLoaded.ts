@@ -48,6 +48,28 @@ export function findLoaded(
   const { distance } = staging.staging.tolerance;
   let joined: ReturnType<typeof joinBodies> | null = null;
   let found: ILoaded | null = null;
+  const forcesByOutside: Map<IOutside, Map<number, IForce[]>> = new Map();
+  const forcesOf = (outside: IOutside, body: number): readonly IForce[] => {
+    let byBody: Map<number, IForce[]> | undefined = forcesByOutside.get(outside);
+    if (byBody === undefined) {
+      byBody = new Map();
+      const { loads } = outside;
+      for (let i: number = 0; i < loads.length; ++i) {
+        const { forces } = loads[i]!;
+        for (let j: number = 0; j < forces.length; ++j) {
+          const force: IForce = forces[j]!;
+          let list: IForce[] | undefined = byBody.get(force.body);
+          if (list === undefined) {
+            list = [];
+            byBody.set(force.body, list);
+          }
+          list.push(force);
+        }
+      }
+      forcesByOutside.set(outside, byBody);
+    }
+    return byBody.get(body) ?? [];
+  };
   for (const [step, outside] of known.entries()) {
     if (outside === undefined || outside.loads === now.loads) continue;
     const stretches: readonly ILasting[] = steps[step]!.stretches.map(
@@ -59,24 +81,38 @@ export function findLoaded(
     );
     if (stretches.length === 0 || !readsForces(step, stretches)) continue;
     joined ??= joinBodies(staging);
-    const hanging: readonly number[] = [...new Set(stretches.flatMap((
-      { body },
-    ) => joined![body]!))]
-      .filter((body) => !stretches.some((one) => one.body === body));
-    const whole: IAutoMovieMotionInterval = {
-      start: Math.min(...stretches.map(({ start }) => start)),
-      end: Math.max(...stretches.map(({ end }) => end)),
-    };
-    for (
-      const { body, ...time } of
-      [...stretches, ...hanging.map((body): ILasting => ({ body, ...whole }))]
-    ) {
+    const stretchBodies: Set<number> = new Set();
+    let wholeStart: number = Infinity;
+    let wholeEnd: number = -Infinity;
+    for (let i: number = 0; i < stretches.length; ++i) {
+      const s: ILasting = stretches[i]!;
+      stretchBodies.add(s.body);
+      if (s.start < wholeStart) wholeStart = s.start;
+      if (s.end > wholeEnd) wholeEnd = s.end;
+    }
+    const hangingSet: Set<number> = new Set();
+    for (const body of stretchBodies) {
+      for (const other of joined[body]!)
+        if (!stretchBodies.has(other)) hangingSet.add(other);
+    }
+    const targets: ILasting[] = [...stretches];
+    for (const body of hangingSet)
+      targets.push({ body, start: wholeStart, end: wholeEnd });
+    for (let t: number = 0; t < targets.length; ++t) {
+      const { body, start: timeStart, end: timeEnd } = targets[t]!;
+      const time: IAutoMovieMotionInterval = { start: timeStart, end: timeEnd };
       const { fixed, rig } = staging.bodies[body]!;
       if (fixed) continue;
-      const own = ({ loads }: IOutside): readonly IForce[] =>
-        loads.flatMap(({ forces }) => forces).filter(
-          (one) => one.body === body && overlapInTime(spanOf(one.force), time),
-        );
+      const own = (source: IOutside): readonly IForce[] => {
+        const list: readonly IForce[] = forcesOf(source, body);
+        if (list.length === 0) return list;
+        const matched: IForce[] = [];
+        for (let i: number = 0; i < list.length; ++i) {
+          const one: IForce = list[i]!;
+          if (overlapInTime(spanOf(one.force), time)) matched.push(one);
+        }
+        return matched;
+      };
       const [before, after]: readonly [readonly IForce[], readonly IForce[]] = [
         own(outside),
         own(now),
@@ -86,24 +122,42 @@ export function findLoaded(
         AutoMovieGeometryGravity.STANDARD;
       const reach: number = reachOf(passes, rig);
       if (!(weight > 0)) continue;
-      const borders: readonly number[] = [...new Set([time.start, time.end, ...[...before, ...after].flatMap(
-        ({ force, moment, at }) => [force, moment, at].flatMap((curve) =>
-          curve ? listCurveKnots(curve, time.start, time.end) : []),
-      )])]
-        .filter((second) => time.start <= second && second <= time.end)
-        .sort((a, b) => a - b);
+      const borderSet: Set<number> = new Set([time.start, time.end]);
+      for (const list of [before, after]) {
+        for (let i: number = 0; i < list.length; ++i) {
+          const { force, moment, at } = list[i]!;
+          for (const curve of [force, moment, at]) {
+            if (!curve) continue;
+            for (const second of listCurveKnots(curve, time.start, time.end))
+              if (time.start <= second && second <= time.end) borderSet.add(second);
+          }
+        }
+      }
+      const borders: readonly number[] = [...borderSet].sort((a, b) => a - b);
       // What acts alike in both changes nothing between them.
-      const [parted, joined]: readonly [IActing, IActing] = [
-        followForces(before.filter((one) => !after.includes(one))),
-        followForces(after.filter((one) => !before.includes(one))),
+      const beforeSet: Set<IForce> = new Set(before);
+      const afterSet: Set<IForce> = new Set(after);
+      const [parted, joinedForces]: readonly [IActing, IActing] = [
+        followForces(before.filter((one) => !afterSet.has(one))),
+        followForces(after.filter((one) => !beforeSet.has(one))),
       ];
-      const middle: IAutoMovieStagedCurve | undefined = [...after, ...before].find(
-        ({ at }) => at !== undefined,
-      )?.at;
-      for (const [index, end] of borders.slice(1).entries()) {
+      let middle: IAutoMovieStagedCurve | undefined;
+      for (let i: number = 0; i < after.length; ++i)
+        if (after[i]!.at !== undefined) {
+          middle = after[i]!.at;
+          break;
+        }
+      if (middle === undefined)
+        for (let i: number = 0; i < before.length; ++i)
+          if (before[i]!.at !== undefined) {
+            middle = before[i]!.at;
+            break;
+          }
+      for (let index: number = 0; index + 1 < borders.length; ++index) {
         const start: number = borders[index]!;
+        const end: number = borders[index + 1]!;
         const gone = parted(start);
-        const come = joined(start);
+        const come = joinedForces(start);
         if (!gone.length && !come.length) continue;
         const span = { begin: start, end };
         const old = appliedTerms(gone, middle, span);

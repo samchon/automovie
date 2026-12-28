@@ -79,7 +79,17 @@ const STAMPS: Readonly<Record<string, (
     const template = render.AutoMovieRenderPreparedModel.prepare(model);
     return (): IFigure => {
       const drawing = template.instantiate();
-      render.AutoMovieRenderCollisionSource.bindPolygonBody(drawing.model.object, drawing.model.parts, contacts);
+      render.AutoMovieRenderCollisionSource.bindJointedBody(drawing.model.object, {
+        parts: [...drawing.model.parts.values()],
+        exclusions: contacts.exclusions.map(([a, b]): [THREE.Object3D, THREE.Object3D] => {
+          const first: THREE.Object3D | undefined = drawing.model.parts.get(a);
+          const second: THREE.Object3D | undefined = drawing.model.parts.get(b);
+          assert.ok(first !== undefined, `Missing polygon contact part "${a}"`);
+          assert.ok(second !== undefined, `Missing polygon contact part "${b}"`);
+          return [first, second];
+        }),
+        give: contacts.give,
+      });
       return { object: drawing.model.object, dispose: (): void => drawing.dispose() };
     };
   },

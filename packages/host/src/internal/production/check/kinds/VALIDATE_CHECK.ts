@@ -1,6 +1,7 @@
 import type { IAutoMovieProductionCheckValidation } from "@automovie/interface";
 
 import type { AutoMovieHostProduction } from "../../../../production/AutoMovieHostProduction";
+import { awaitProductionLoad } from "../../imports/awaitProductionLoad";
 import { describeProductionValidation } from "../describeProductionValidation";
 
 /**
@@ -25,7 +26,11 @@ export const VALIDATE_CHECK: AutoMovieHostProduction.ICheckKind<IAutoMovieProduc
       ],
       execute: async (check, context) => {
         const validation: IAutoMovieProductionCheckValidation.IResult =
-          await check.validate(context.root);
+          await awaitProductionLoad(
+            context.signal,
+            async (): Promise<IAutoMovieProductionCheckValidation.IResult> =>
+              check.validate(context.root),
+          );
         return {
           outcome: {
             state: validation.success ? "passed" : "failed",

@@ -33,15 +33,15 @@ const HEAD: Pick<IHumanHead, "tube" | "at" | "steep" | "landmarks"> = {
 };
 
 /** A mouth 50 mm wide on a level line of the post, with 8 mm of red over and under it. */
-const MOUTH: Pick<IHumanMouth, "half" | "under" | "beside" | "middle" | "contact"> = {
-  half: 25, under: 4,
+const MOUTH: Pick<IHumanMouth, "half" | "lap" | "under" | "beside" | "middle" | "contact"> = {
+  half: 25, lap: 6, under: 4,
   beside: (left, height) => Math.max(0, M.hypot(Math.max(0, Math.abs(left) - 25), height - 1500) - 8),
   middle: () => 1500,
   contact: (side) => [1500, AXIS + Math.sqrt(RADIUS * RADIUS - 625 * side * side)],
 };
 
 /** Lids so far away that the skin of this head never meets them. */
-const LID: Pick<IHumanLidOpening, "eye" | "radius" | "beside" | "under"> = { eye: [30, 1560, 120], radius: 12, beside: () => 2, under: 0.5 };
+const LID: Pick<IHumanLidOpening, "eye" | "radius" | "beside" | "lap" | "under"> = { eye: [30, 1560, 120], radius: 12, beside: () => 2, lap: 0.7, under: 0.5 };
 
 function draw(mouth: typeof MOUTH = MOUTH): AutoMovieVector3Tuple[] {
   return drawHumanHead(HEAD as IHumanHead, [LID as IHumanLidOpening], mouth as IHumanMouth).rows.flat() as AutoMovieVector3Tuple[];
@@ -49,7 +49,7 @@ function draw(mouth: typeof MOUTH = MOUTH): AutoMovieVector3Tuple[] {
 
 /** Whether a point lies before the axis and so near to the red that it goes under the lips. */
 function near([left, height, ahead]: AutoMovieVector3Tuple): boolean {
-  return ahead > AXIS && MOUTH.beside(left, height) < MOUTH.under;
+  return ahead > AXIS && MOUTH.beside(left, height) < MOUTH.lap;
 }
 
 test("separate rows follow the throat and the jaw without a turn back on any meridian", () => {
@@ -125,6 +125,13 @@ describe("drawHumanHead", () => {
       assert.ok(ahead < MOUTH.contact(Math.abs(left) / MOUTH.half)[1], `${left}, ${height}: ${ahead}`);
     for (const point of points) if (!near(point))
       assert.ok(Math.abs(M.hypot(point[0], point[2] - AXIS) - RADIUS) < 1e-9, point.join(","));
+  });
+
+  test("parts from the skin of the lips where that one goes under it, and falls to their floor only nearer to the red", () => {
+    const strip: number[] = draw().filter((point) => near(point) && MOUTH.beside(point[0], point[1]) >= MOUTH.under)
+      .map(([left, , ahead]) => AXIS + Math.sqrt(RADIUS * RADIUS - left * left) - ahead);
+    // ESTIMATE: two skins closer than a tenth of a millimetre show through each other. The lap itself is less than half a millimetre.
+    assert.ok(Math.max(...strip) > 0.1 && strip.every((deep) => deep > -1e-9 && deep < 0.5), strip.map((deep) => deep.toFixed(3)).join(" "));
   });
 
   test("asks for the depth of the lips only where their skin reaches", () => {

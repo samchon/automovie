@@ -28,6 +28,12 @@ export namespace AutoMovieHostInspect {
      * inspector's name for it; POSIX by default.
      */
     captureShell?: "posix" | "fish" | "powershell" | "cmd";
+
+    /**
+     * Says that the caller closes the page when this aborts, so Vite leaves
+     * SIGTERM to the caller.
+     */
+    signal?: AbortSignal;
   }
 
   /** A running inspector page and its cleanup operation. */

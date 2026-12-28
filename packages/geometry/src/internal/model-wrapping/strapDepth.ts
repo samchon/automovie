@@ -21,12 +21,11 @@ export function strapDepth(
   if (!bodies.length) return 0;
   const here = { position: { x: 0, y: 0, z: 0 }, rotation: identity() };
   const found: ISurfaceGap = createSurfaceGap();
-  let depth: number = 0;
-  for (const { frame, geometry } of bars) {
+  const flat: ISurfaceGapBody[] = bars.flatMap(({ frame, geometry }) => {
     if (geometry.type !== "primitive" || geometry.shape.type !== "box")
-      continue;
+      return [];
     const x: number = geometry.shape.width / 2;
-    const bar: ISurfaceGapBody = prepareSurfaceGap({
+    return prepareSurfaceGap({
       kind: "points",
       radius: 0,
       disc: null,
@@ -36,11 +35,14 @@ export function strapDepth(
         ),
       ],
     }).value!;
-    const work = createSurfaceGapWorkspace([...bodies, bar]);
+  });
+  if (!flat.length) return 0;
+  const work = createSurfaceGapWorkspace([...bodies, ...flat]);
+  let depth: number = 0;
+  for (const bar of flat)
     for (const body of bodies)
       if (readSurfaceGap(body, here, bar, here, gap, work, found))
         depth = Math.max(depth, gap - found.distance);
-  }
   return depth;
 
   function place(

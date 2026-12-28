@@ -2,7 +2,6 @@ import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovi
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { CART_LENGTH_LIMIT } from "./CART_LENGTH_LIMIT";
-import { CART_ROUNDING } from "./CART_ROUNDING";
 import type { ICartBuild } from "./ICartBuild";
 import { readCartAnimal } from "./readCartAnimal";
 
@@ -33,8 +32,8 @@ export function fitCartPole(
     constraints: [
       {
         terms: { yokeGap: 1 },
-        minimum: -CART_ROUNDING,
-        maximum: CART_ROUNDING,
+        minimum: 0,
+        maximum: 0,
         reason: "The pole ends at the yoke on the animals' withers.",
       },
     ],

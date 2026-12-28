@@ -9,6 +9,7 @@ import type {
   AutoMovieRenderInspectionCamera,
   IAutoMovieRenderDrawScene,
   IAutoMovieRenderInspectionHandle,
+  IAutoMovieRenderPass,
 } from "@automovie/render";
 import type * as THREE from "three";
 
@@ -54,6 +55,18 @@ export interface IInspectorLive {
 
   /** The views and passes `cells` were laid out for, as text. */
   asked: string | undefined;
+
+  /** The last request identity laid out for `cells`. */
+  askedRequest?: IAutoMovieCapturePlanRequest | undefined;
+
+  /** Prepared pass table for `instance`, indexed once at mount. */
+  passes?: ReadonlyMap<string, IAutoMovieRenderPass>;
+
+  /** Fallback pass for `instance`, read once at mount. */
+  defaultPass?: IAutoMovieRenderPass;
+
+  /** Serialized inspection settings of `applied`, cached until `applied` changes. */
+  appliedInspection?: string | undefined;
 
   /** How many pictures of the request the canvas has no room for. */
   missing: number;

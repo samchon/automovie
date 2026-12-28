@@ -37,7 +37,7 @@ export function handedState(
       places: Float64Array.from(places),
       speeds: Float64Array.from(looseSpeeds?.[part.loose] ?? new Float32Array(places.length)),
       rest: rest?.[part.loose] ?? null,
-      memory: memory?.[part.loose] ?? new Float64Array(0),
+      memory: memory?.[part.loose]?.data ?? new Float64Array(0),
     },
   });
 }

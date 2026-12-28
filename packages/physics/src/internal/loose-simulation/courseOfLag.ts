@@ -1,39 +1,16 @@
-import type { ILooseCase } from "./ILooseCase";
-import type { ILooseLag } from "./ILooseLag";
-import { hangPoints } from "./hangPoints";
+import type { ILooseHung } from "./ILooseHung";
 
 /**
- * Read how the places at which points would hang go on over a span, as the
+ * Tell how the places at which points would hang go on over a span, as the
  * cubic polynomial through its begin, thirds, and end (`0, 1/3, 2/3, 1`).
  *
- * @param base Rest places of all points at a second.
+ * @param length Seconds of the span.
+ * @param hung Where they would hang at these four seconds.
  */
 export function courseOfLag(
-  one: ILooseCase,
-  lag: ILooseLag,
-  base: (second: number) => Float64Array,
-  start: number,
-  end: number,
+  length: number,
+  [{ places: y0 }, { places: y1, rates }, { places: y2 }, { places: y3 }]: readonly [ILooseHung, ILooseHung, ILooseHung, ILooseHung],
 ): ICourse {
-  const length: number = end - start;
-  const third: number = start + length / 3;
-  const twoThirds: number = start + (2 * length) / 3;
-  const { places: y0 } = hangPoints(one, lag, base(start), start, "right");
-  const { places: y1, rates } = hangPoints(
-    one,
-    lag,
-    base(third),
-    third,
-    "left",
-  );
-  const { places: y2 } = hangPoints(
-    one,
-    lag,
-    base(twoThirds),
-    twoThirds,
-    "left",
-  );
-  const { places: y3 } = hangPoints(one, lag, base(end), end, "left");
   const count: number = y0.length;
   const speeds: Float64Array = new Float64Array(count);
   const gains: Float64Array = new Float64Array(count);

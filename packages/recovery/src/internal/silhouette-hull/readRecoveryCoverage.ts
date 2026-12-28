@@ -1,7 +1,7 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieRecoveryHullView,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryHullView } from "../contracts";
 
 /**
  * The coverage a view shows at a point, read between the centers of its pixels,
@@ -18,7 +18,7 @@ export function readRecoveryCoverage(
   if (w <= 0) return null;
   const u: number = (p[0]! * x + p[1]! * y + p[2]! * z + p[3]!) / w;
   const v: number = (p[4]! * x + p[5]! * y + p[6]! * z + p[7]!) / w;
-  if (!(u >= 0 && u <= width && v >= 0 && v <= height)) return null;
+  if (u < 0 || u > width || v < 0 || v > height) return null;
   const column: number = Math.min(Math.max(u - 0.5, 0), width - 1);
   const row: number = Math.min(Math.max(v - 0.5, 0), height - 1);
   const left: number = Math.floor(column);

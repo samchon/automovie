@@ -21,15 +21,24 @@ import type { IOpenedCaptureHost } from "../capture/IOpenedCaptureHost";
 import { closeCaptureHost } from "../capture/closeCaptureHost";
 import { openCaptureHost } from "../capture/openCaptureHost";
 import { openCaptureSession } from "../capture/openCaptureSession";
+import { checkInterruption } from "../command/checkInterruption";
 import { FFMPEG_LOG_OPTIONS } from "../ffmpeg/FFMPEG_LOG_OPTIONS";
 import type { IFfmpegPipe } from "../ffmpeg/IFfmpegPipe";
 import { openFfmpegPipe } from "../ffmpeg/openFfmpegPipe";
+import { runFfmpeg } from "../ffmpeg/runFfmpeg";
+import { stopFfmpegOnAbort } from "../ffmpeg/stopFfmpegOnAbort";
 import type { IFrameBufferSlot } from "../page/IFrameBufferSlot";
 import { createFrameBufferSlot } from "../page/createFrameBufferSlot";
 import { createCaptureSdkReader } from "../production/imports/createCaptureSdkReader";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
+import type { IPublicationGuard } from "../publication/IPublicationGuard";
+import { assertUnlinkedDirectory } from "../publication/assertUnlinkedDirectory";
+import { preparePublicationGuard } from "../publication/preparePublicationGuard";
+import { verifyPublicationGuard } from "../publication/verifyPublicationGuard";
 import { DELIVERY_PROFILES } from "./DELIVERY_PROFILES";
 import { finishRender } from "./finishRender";
+import { releaseRenderOutput } from "./releaseRenderOutput";
+import { reserveRenderOutput } from "./reserveRenderOutput";
 
 /** Stream a bounded review clip to its own file and release the draw host. */
 export async function runRenderDraft(
@@ -41,7 +50,7 @@ export async function runRenderDraft(
     null
   >
 > {
-  const { root, env, options, request }: IRunRenderDraftProps = props;
+  const { root, env, options, request, signal }: IRunRenderDraftProps = props;
   const sampling: typeof request.sampling = request.sampling;
   if (sampling.kind !== "even" || request.views.length !== 1)
     return {
@@ -73,8 +82,11 @@ export async function runRenderDraft(
       ...(options.supersample === undefined
         ? {}
         : { supersample: options.supersample }),
+      signal,
     }, slot);
   let stage: string | undefined;
+  let reservation: string | undefined;
+  let ticket: string | undefined;
   let opened: AutoMovieRenderDrawSession | undefined;
   return finishRender(() => draft(sampling), [
     {
@@ -88,6 +100,13 @@ export async function runRenderDraft(
       release: async (): Promise<void> => {
         if (stage !== undefined)
           await fs.rm(stage, { recursive: true, force: true });
+      },
+    },
+    {
+      path: "$input.reservation",
+      release: async (): Promise<void> => {
+        if (reservation !== undefined && ticket !== undefined)
+          await releaseRenderOutput(reservation, ticket);
       },
     },
     {
@@ -118,10 +137,18 @@ export async function runRenderDraft(
       options.out ??
         readProductionLayout(root).film(session.subject.name, "previews"),
     );
-    await fs.mkdir(folder, { recursive: true });
+    await assertUnlinkedDirectory(folder, { root, create: true });
     const directory: string = await fs.mkdtemp(path.join(folder, ".draft-"));
     stage = directory;
+    reservation = path.join(folder, ".draft-publish");
+    ticket = await reserveRenderOutput(directory, reservation, folder);
     const filename: string = "draft.mp4";
+    const output: string = path.join(folder, filename);
+    const publicationGuard: IPublicationGuard = await preparePublicationGuard({
+      root,
+      parent: folder,
+      targets: [output],
+    });
     const outputPath: string = path.join(directory, filename);
     const { from, to }: IAutoMovieCaptureSamplingEven = interval;
     const { size, fps, slowMotion, overlay }: AutoMovieHostRender.IDraftRequest =
@@ -170,10 +197,12 @@ export async function runRenderDraft(
         begin: async (
           args: readonly string[],
         ): Promise<IAutoMovieRenderDrawnVideoProps.IStreamEncoderSession> => {
-          const encoder: IFfmpegPipe = openFfmpegPipe(props.ffmpeg, [
-            ...FFMPEG_LOG_OPTIONS,
-            ...args,
-          ]);
+          const encoder: IFfmpegPipe = openFfmpegPipe(
+            props.ffmpeg,
+            [...FFMPEG_LOG_OPTIONS, ...args],
+            undefined,
+            stopFfmpegOnAbort(runFfmpeg, signal),
+          );
           return {
             writeFrame: async ({
               rgba,
@@ -189,8 +218,10 @@ export async function runRenderDraft(
         },
       },
     });
+    // Its findings would tell only of the browser and encoder that it lost.
+    await checkInterruption(signal);
     if (!rendered.success) return rendered;
-    const output: string = path.join(folder, filename);
+    await verifyPublicationGuard(publicationGuard);
     await fs.rename(outputPath, output);
     return {
       ...rendered,
@@ -213,4 +244,7 @@ interface IRunRenderDraftProps {
   data: unknown;
   ffmpeg: string;
   render: typeof AutoMovieRenderVideo.renderPreview;
+
+  /** Stops the draft until it takes its place, and keeps the former one. */
+  signal?: AbortSignal;
 }

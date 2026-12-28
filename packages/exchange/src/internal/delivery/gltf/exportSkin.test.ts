@@ -88,7 +88,11 @@ async function read(model: IAutoMovieModel, format: "glb" | "gltf"): Promise<Doc
   assert.ok(prepared.success, JSON.stringify(prepared));
   const delivery: ReturnType<typeof prepared.value.write> = prepared.value.write();
   assert.ok(delivery.success);
-  const files: readonly IAutoMovieExportFile[] = delivery.value.files;
+  return open(delivery.value.files, format);
+}
+
+/** The document of files that the reference validator passes. */
+async function open(files: readonly IAutoMovieExportFile[], format: "glb" | "gltf"): Promise<Document> {
   await checkGltfFiles(files);
   const io: WebIO = new WebIO();
   return format === "glb" ? io.readBinary(files[0]!.bytes) : io.readJSON({
@@ -231,6 +235,51 @@ describe("joint hierarchy and inverse binds", (): void => {
       assert.equal(spatial.bound, null);
     }
   });
+  test("measures a reduction beside vertices that name no joint, and of more slots than the skin states", async (): Promise<void> => {
+    const model: IAutoMovieModel = createExportModel();
+    const mesh: IAutoMovieMesh = triangle(model);
+    const names: string[] = ["hips", "spine", "chest", "neck", "head", "leftEye", "rightEye", "jaw"];
+    model.rig = createSkinRig(names.map((name) => [name, name === "hips" ? null : "hips", 0]));
+    const row: number[] = [3 / 16, 3 / 32, 3 / 32, 1 / 16, 3 / 8, 1 / 16, 1 / 16, 1 / 16];
+    mesh.skin = {
+      joints: names,
+      boneIndices: [0, 1, 2].flatMap((): number[] => [0, 1, 2, 3, 4, 5, 6, 7]),
+      // The second vertex has no weight at all and follows the first joint.
+      weights: [...row, ...row.map((): number => 0), ...row],
+    };
+    const admitted: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({
+      request: {
+        type: "model", model: model.id, revision: "r",
+        evaluation: { type: "clips", clips: [{ id: "move", start: 0, end: 1 }] },
+        target: { format: "glb", extensions: [], influences: 4, recipient: "four slots" },
+        limits: { outputBytes: 65536, captureBytes: 4096, samples: 5 }, required: ["skin"],
+        allow: [{ source: null, feature: "influences", loss: "approximated" }],
+        budgets: [{ feature: "influences", metric: "position-m", maximum: 0.125, coverage: "sampled" }],
+      },
+      source: { acquire: (): IAutoMovieExportSource.IGeneration => ({
+        revision: "r", basis: "right-handed-y-up", metersPerUnit: 1, captureBytes: 0,
+        models: [model], scenes: [], production: null, resources: [], outcomes: [], release(): void {},
+        clips: [{
+          id: "move", duration: 1, channels: [{
+            source: ["model", model.id, "joint", "head"], path: "translation", interpolation: "LINEAR", times: [0, 1],
+          }],
+          sample: (t: number): number[][] => [[t, 0, 0]],
+        }],
+      }) },
+    });
+    assert.ok(admitted.success, JSON.stringify(admitted));
+    const plan: Awaited<ReturnType<typeof admitted.value.prepare>> = await admitted.value.prepare();
+    assert.ok(plan.success, JSON.stringify(plan));
+    plan.value.dispose();
+    // The empty vertex is told, and so is its way beyond the budget. The others move by an eighth of a metre.
+    assert.deepEqual(plan.warnings?.map(({ kind, value }: IAutoMovieExportError): unknown[] => [kind, value]), [["binding", 1], ["loss", 4]]);
+    const spatial = plan.value.report.outcomes.find(({ feature }): boolean => feature === "influences")!
+      .evidence.find(({ metric }): boolean => metric === "position-m");
+    // Weights of zero blend to the origin. The file gives the vertex to the hips, at 1 m in a part 3 m along X.
+    assert.ok(spatial?.type === "measured");
+    assert.equal(spatial.maximum, 4);
+    assert.deepEqual(spatial.witness.slice(-2), ["vertex", "1"]);
+  });
   test("leaves out a scale on a joint, which would stretch what hangs from it", async (): Promise<void> => {
     const model: IAutoMovieModel = createExportModel();
     const mesh: IAutoMovieMesh = triangle(model);
@@ -336,6 +385,41 @@ describe("joint hierarchy and inverse binds", (): void => {
       return (plan.warnings ?? []).filter((error: IAutoMovieExportError): boolean => error.kind === "binding")
         .map((error: IAutoMovieExportError): string => error.path);
     }
+  });
+
+  test.each(["glb", "gltf"] as const)("hangs a part from its joint, and delivers one whose joint, material or palette is missing in %s", async (format: "glb" | "gltf"): Promise<void> => {
+    const model: IAutoMovieModel = createExportModel();
+    const [hung]: IAutoMovieModel["parts"] = model.parts;
+    const mesh: IAutoMovieMesh = triangle(model);
+    model.rig = createSkinRig([["mast", null, 1], ["boom", "mast", 2]]);
+    hung!.attachedBone = "boom";
+    model.parts.push(
+      { ...hung!, id: "loose", attachedBone: "jib", material: "paint" },
+      { ...hung!, id: "sail", attachedBone: null, geometry: { type: "mesh", mesh: { ...mesh, skin: {
+        joints: ["mast", "jib"], boneIndices: Array(12).fill(0), weights: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+      } } } },
+    );
+    const plan: Awaited<ReturnType<typeof prepare>> = await prepare(model, format, 8, true);
+    assert.ok(plan.success, JSON.stringify(plan));
+    assert.deepEqual(
+      plan.warnings!.filter(({ kind }: IAutoMovieExportError): boolean => kind === "binding")
+        .map(({ path, value }: IAutoMovieExportError): unknown[] => [path, value]),
+      [
+        ['["model","model-1","part","loose"]', null],
+        ['["model","model-1","part","sail"]', "jib"],
+      ],
+    );
+    const written: ReturnType<typeof plan.value.write> = plan.value.write();
+    assert.ok(written.success);
+    const doc: Document = await open(written.value.files, format);
+    const [first, second, third]: Node[] = doc.getRoot().listNodes().filter((node: Node): boolean => node.getMesh() !== null);
+    const boom: Node = first!.getParentNode()!;
+    assert.deepEqual([boom.getTranslation(), boom.getParentNode()!.getTranslation()], [[2, 0, 0], [1, 0, 0]]);
+    // The part stands 3 from its joint, or from the placement without one.
+    assert.deepEqual([first, second, third].map((node): number => node!.getWorldTranslation()[0]), [6, 3, 3]);
+    assert.equal(third!.getSkin(), null);
+    assert.deepEqual(third!.getMesh()!.listPrimitives()[0]!.listSemantics().filter((name: string): boolean => /^(?:JOINTS|WEIGHTS)_/u.test(name)), []);
+    assert.notEqual(second!.getMesh()!.listPrimitives()[0]!.getMaterial(), first!.getMesh()!.listPrimitives()[0]!.getMaterial());
   });
 
   test("matches a CPU bend dominated by slot five and reports unlicensed reduction", async (): Promise<void> => {

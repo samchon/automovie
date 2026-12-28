@@ -38,14 +38,24 @@ export function weighHumanSkinFlush(
     positions,
     normals,
   );
-  const plates: readonly number[] = Array.from(
-    parts.nail.vertices,
-    (v: number): number => 3 * v,
-  );
+  // Bin nail vertices into a 2.8 mm spatial grid matching weighHumanNailFold's exact support cutoff.
+  const nailCells: Map<number, number[]> = new Map();
+  for (const v of parts.nail.vertices) {
+    const at: number = 3 * v;
+    const key: number = packNailCell(
+      Math.floor(positions[at]! / NAIL_REACH),
+      Math.floor(positions[at + 1]! / NAIL_REACH),
+      Math.floor(positions[at + 2]! / NAIL_REACH),
+    );
+    const cell: number[] | undefined = nailCells.get(key);
+    if (cell === undefined) nailCells.set(key, [at]);
+    else cell.push(at);
+  }
   const lining: Uint8Array = new Uint8Array(count);
   for (const v of parts.lining) lining[v] = 1;
   const facial: [number, number] = [0, 0];
   const out: Float32Array = new Float32Array(count);
+  const nailReachSq: number = NAIL_REACH * NAIL_REACH;
   for (let v: number = 0; v < count; ++v) {
     if (lining[v] === 1) continue;
     const [x, y, z]: [number, number, number] = [
@@ -56,15 +66,26 @@ export function weighHumanSkinFlush(
     weighHumanFaceTone(face, x, y, z, normals[3 * v]!, facial);
     let fold: number = 0;
     // The last joint of a finger lies within three of its reaches from the nail.
-    if (joints[v]! > 1e-4) {
-      let square: number = Infinity;
-      for (const at of plates) {
-        const dx: number = x - positions[at]!;
-        const dy: number = y - positions[at + 1]!;
-        const dz: number = z - positions[at + 2]!;
-        square = Math.min(square, dx * dx + dy * dy + dz * dz);
-      }
-      fold = weighHumanNailFold(Math.sqrt(square));
+    if (joints[v]! > 1e-4 && nailCells.size > 0) {
+      const ci: number = Math.floor(x / NAIL_REACH);
+      const cj: number = Math.floor(y / NAIL_REACH);
+      const ck: number = Math.floor(z / NAIL_REACH);
+      let square: number = nailReachSq;
+      for (let dk: number = -1; dk <= 1; ++dk)
+        for (let dj: number = -1; dj <= 1; ++dj)
+          for (let di: number = -1; di <= 1; ++di) {
+            const cell: number[] | undefined = nailCells.get(packNailCell(ci + di, cj + dj, ck + dk));
+            if (cell === undefined) continue;
+            for (let k: number = 0; k < cell.length; ++k) {
+              const at: number = cell[k]!;
+              const dx: number = x - positions[at]!;
+              const dy: number = y - positions[at + 1]!;
+              const dz: number = z - positions[at + 2]!;
+              const dSq: number = dx * dx + dy * dy + dz * dz;
+              if (dSq < square) square = dSq;
+            }
+          }
+      if (square < nailReachSq) fold = weighHumanNailFold(Math.sqrt(square));
     }
     const red: number = Math.max(
       facial[0] + free[v]! * (EAR - facial[0]),
@@ -97,3 +118,14 @@ const KNUCKLE: number = 0.0125;
 
 /** ESTIMATE: spread of the blood between its patches, over the full flush. */
 const BLOOD: number = 0.5;
+
+/** Exact outer support distance of weighHumanNailFold, metres. */
+const NAIL_REACH: number = 0.0028;
+
+/** Pack signed nail-grid cell coordinates into one exact IEEE-754 integer key. */
+function packNailCell(i: number, j: number, k: number): number {
+  return ((i + NAIL_CELL_BIAS) * NAIL_CELL_STRIDE + (j + NAIL_CELL_BIAS)) * NAIL_CELL_STRIDE + (k + NAIL_CELL_BIAS);
+}
+
+const NAIL_CELL_BIAS: number = 16384;
+const NAIL_CELL_STRIDE: number = 32768;

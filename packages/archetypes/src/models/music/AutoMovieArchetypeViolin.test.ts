@@ -1,19 +1,38 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { INSTRUMENT_INPUTS } from "../../executable/cases/internal/INSTRUMENT_INPUTS";
-import { assertArchetypeDetail } from "../../internal/test/archetypes/assertArchetypeDetail";
+import { assertPartDetail } from "../../internal/test/archetypes/assertPartDetail";
+import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeViolin } from "./AutoMovieArchetypeViolin";
 
 test("the shaped neck is as long as the plain one while the pegs turn", () => {
-  const params = { ...INSTRUMENT_INPUTS.violin, size: "4/4" } as const;
-  const low = AutoMovieArchetypeViolin.create({ ...params, detail: "low" }, 13);
-  assert.deepEqual(low, AutoMovieArchetypeViolin.create(params, 13));
-  const high = AutoMovieArchetypeViolin.create({ ...params, detail: "high" }, 13);
-  const { detailed } = assertArchetypeDetail(low, high, [{ string1Peg: [90], string4Peg: [-180] }]);
-  const geometry = detailed.find(({ id }) => id === "neck")!.geometry;
-  assert.ok(geometry.type === "mesh");
-  const values = Array.from(geometry.mesh.positions).filter((_, i) => i % 3 === 1);
-  // The published neck of a full-size violin.
-  assert.ok(Math.abs(Math.max(...values) - Math.min(...values) - 0.138) <= 1e-12);
+  const violin = AutoMovieArchetypeViolin.part({ size: "4/4" });
+  assertPartDualDetail({ violin });
+  assertPartDetail(violin, {
+    ports: ["base"],
+    state: { string1Peg: 90, string4Peg: -180 },
+    label: "Violin",
+  });
+  const fixture = openPartFixture({ high: A.use(violin, { detail: "high" }) });
+  try {
+    const scene = requireArchetypeFixture(
+      fixture.compiler.model.product(
+        { type: "reference", target: "part-model", id: "high" },
+        { type: "scene" },
+      ),
+    );
+    const neck = scene.parts.find(
+      ({ id, name }) =>
+        name === "neck" || id === "neck" || id === "neck:neck" || id.startsWith('["neck:neck",'),
+    );
+    assert.ok(neck !== undefined && neck.geometry.type === "mesh");
+    const values = Array.from(neck.geometry.mesh.positions).filter((_, i) => i % 3 === 1);
+    // The published neck of a full-size violin.
+    assert.ok(Math.abs(Math.max(...values) - Math.min(...values) - 0.138) <= 1e-12);
+  } finally {
+    fixture.close();
+  }
 });

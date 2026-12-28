@@ -31,6 +31,7 @@ import { handHangs } from "./handHangs";
 import { inHand } from "./inHand";
 import { jointKept } from "./jointKept";
 import { limbs } from "./limbs";
+import { partModel } from "./partModel";
 import { propAct } from "./propAct";
 import { standsUntil } from "./standsUntil";
 import { stepsTo } from "./stepsTo";
@@ -84,8 +85,8 @@ function train(): IStagedCase {
   const shown: IStagedCase = companyCase("transit-board-train", {
     seconds: 0.3 + stepsTo.lasts(way) + 0.5, persons: [{ id: "a", moves: true }],
     things: () => [
-      withJoints(placeModel({ declaration: AutoMovieArchetypeRailCarriage.create({ location: here(), id: "carriage", seatHeight: 0.45 }), ...place }), [{ of: "door", value: 0.6 }]),
-      placeModel({ declaration: AutoMovieArchetypeRailCarriage.createPlatform({ location: here(), id: "platform" }), ...place }),
+      withJoints(placeModel({ declaration: partModel("carriage", AutoMovieArchetypeRailCarriage.part({ seatHeight: 0.45 })), ...place }), [{ of: "door", value: 0.6 }]),
+      placeModel({ declaration: partModel("platform", AutoMovieArchetypeRailCarriage.partPlatform()), ...place }),
     ],
     does: () => [
       stepsTo({ id: "boards", from: BEGIN, ...way }), jointKept("carriage", "door", 0.6),
@@ -128,10 +129,10 @@ function lift(): IStagedCase {
     seconds: 4.2 + stepsTo.lasts(way) + 2.2, persons: [{ id: "a", moves: true }],
     things: () => [placeModel({
       at: { x: 0, y: 0, z: 0.7 }, facing: 180, fixed: true,
-      declaration: AutoMovieArchetypeElevator.create({
-        location: here(), id: "lift", wall: 0.05, leaf: 0.03, mass: 900, door: 1.05, callHeight: 1.05,
+      declaration: partModel("lift", AutoMovieArchetypeElevator.part({
+        wall: 0.05, leaf: 0.03, mass: 900, door: 1.05, callHeight: 1.05,
         car: "2200", doorway: "2100", panel: { floors: 5, lowest: 1, pitch: 0.07, button: 0.035, travel: 0.003 },
-      }),
+      })),
     })],
     does: () => [
       standsUntil("a", at("enters/begin")), ...pressed("calls", BEGIN, "right", "call"), stepsTo({ id: "enters", from: at("doors/key2"), ...way }),
@@ -183,7 +184,7 @@ function movingFloor(): IStagedCase {
   return companyCase("transit-step-onto-moving-walkway", {
     seconds, persons: [{ id: "a", at: { x: 0, y: 0, z: -0.15 }, moves: true }],
     things: () => [withJoints(placeModel({
-      declaration: AutoMovieArchetypeMovingWalkway.create({ location: here(), id: "walkway", length: 10, width: 1, handrail: 0.9, plate: 0.05, landing: 1, railDiameter: 0.08, railOffset: 0.1, mass: 2500 }), at: ORIGIN, fixed: true,
+      declaration: partModel("walkway", AutoMovieArchetypeMovingWalkway.part({ length: 10, width: 1, handrail: 0.9, plate: 0.05, landing: 1, railDiameter: 0.08, railOffset: 0.1, mass: 2500 })), at: ORIGIN, fixed: true,
     }), [{ of: "run", value: run(0)[0].value }])],
     does: () => [
       standsUntil("a", at("steps on/begin")), stepsTo({ id: "steps on", from: BEGIN, seconds: 0.5, steps: [{ side: "right", to: pallet(-0.1), lift: 0.08 }, { side: "left", to: pallet(0.1), lift: 0.08 }] }),
@@ -194,7 +195,7 @@ function movingFloor(): IStagedCase {
 }
 
 function transitBus() {
-  return AutoMovieArchetypeTransitBus.create({ location: here(), id: "bus", aisleWidth: 0.86, fareReader: true, standingFittings: { straps: STRAPS } });
+  return partModel("bus", AutoMovieArchetypeTransitBus.part({ aisleWidth: 0.86, fareReader: true, standingFittings: { straps: STRAPS } }));
 }
 
 /** A place on the floor of the bus, with the toes so many degrees from its front, positive toward its left. */

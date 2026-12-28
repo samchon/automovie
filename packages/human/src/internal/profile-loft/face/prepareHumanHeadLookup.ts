@@ -22,7 +22,10 @@ const BESIDE: INet = {
  */
 export function prepareHumanHeadLookup(
   skin: IHumanHead["at"], view: "front" | "side",
-): (first: number, second: number) => number {
+): {
+  readonly at: (first: number, second: number) => number;
+  readonly slope: (first: number, second: number) => readonly [number, number];
+} {
   const net = view === "front" ? NET : BESIDE;
   const [a, b, along] = view === "front"
     ? [0, 1, 2] as const
@@ -48,7 +51,17 @@ export function prepareHumanHeadLookup(
     return (first, second) => grid[find(first, second)]!;
   }
   let find: ReturnType<typeof sample> | undefined;
-  return (first, second) => {
+  const search = (
+    first: number,
+    second: number,
+  ): {
+    readonly nearest: INode;
+    readonly nearestAway: number;
+    readonly slopes: ISlopes;
+    readonly fresh: boolean;
+    readonly slopesAt: (node: INode) => ISlopes;
+    readonly wayFrom: (node: INode, tangent: ISlopes) => readonly [number, number] | undefined;
+  } => {
     find ??= sample();
     const away = (at: AutoMovieVector3Tuple): number => {
       const [x, y]: [number, number] = [at[a] - first, at[b] - second];
@@ -105,30 +118,64 @@ export function prepareHumanHeadLookup(
       const now: number = away(next.at);
       if (now < nearestAway) {
         last = V.norm(moved);
-        // A step of the net is one unit along either way.
+        // A step of the net is one unit along either way. Skip Broyden's rank-1
+        // update once steps drop below 1e-5 of a cell so float64 cancellation in
+        // `next.at - nearest.at` is never amplified by dividing by `p² + t²`.
         const [p, t]: [number, number] = [up / net.step, over / net.turn];
-        const missed: AutoMovieVector3Tuple = V.scale(
-          V.sub(
-            moved,
-            V.combine([
-              [up, slopes.byPlace],
-              [over, slopes.byTurn],
-            ]),
-          ),
-          1 / (p * p + t * t),
-        );
-        slopes =
-          { byPlace: V.add(slopes.byPlace, V.scale(missed, p / net.step)), byTurn: V.add(slopes.byTurn, V.scale(missed, t / net.turn)) };
+        const norm2: number = p * p + t * t;
+        if (norm2 > 1e-10) {
+          const missed: AutoMovieVector3Tuple = V.scale(
+            V.sub(
+              moved,
+              V.combine([
+                [up, slopes.byPlace],
+                [over, slopes.byTurn],
+              ]),
+            ),
+            1 / norm2,
+          );
+          slopes = {
+            byPlace: V.add(slopes.byPlace, V.scale(missed, p / net.step)),
+            byTurn: V.add(slopes.byTurn, V.scale(missed, t / net.turn)),
+          };
+        }
         [nearest, nearestAway, fresh, share] = [next, now, false, 1];
       } else if (fresh) share /= 4;
       else [slopes, fresh] = [slopesAt(nearest), true];
     }
-    // The short way that is left goes along the slope of the skin.
-    const rest: readonly [number, number] | undefined = nearestAway < TANGENT_SQUARED
-      ? wayFrom(nearest, slopes)
-      : undefined;
-    return nearest.at[along] +
-      (rest ? rest[0] * slopes.byPlace[along] + rest[1] * slopes.byTurn[along] : 0);
+    return { nearest, nearestAway, slopes, fresh, slopesAt, wayFrom };
+  };
+  return {
+    at: (first, second) => {
+      const { nearest, nearestAway, slopes, wayFrom } = search(first, second);
+      // The short way that is left goes along the slope of the skin.
+      const rest: readonly [number, number] | undefined = nearestAway < TANGENT_SQUARED
+        ? wayFrom(nearest, slopes)
+        : undefined;
+      return nearest.at[along] +
+        (rest ? rest[0] * slopes.byPlace[along] + rest[1] * slopes.byTurn[along] : 0);
+    },
+    slope: (first, second) => {
+      const { nearest, slopes, fresh, slopesAt } = search(first, second);
+      // Broyden keeps secant slopes from the step; refresh the local tangent at
+      // the converged point (one sample on the mirror plane, two elsewhere).
+      const local: ISlopes = fresh
+        ? slopes
+        : view === "front" && first === 0
+          ? {
+              byPlace: V.scale(V.sub(skin(nearest.place + 1e-4, nearest.turn), nearest.at), 1e4),
+              byTurn: slopes.byTurn,
+            }
+          : slopesAt(nearest);
+      const { byPlace, byTurn } = local;
+      const area: number = byPlace[a] * byTurn[b] - byPlace[b] * byTurn[a];
+      return Math.abs(area) < 1e-9
+        ? [0, 0]
+        : [
+            (byPlace[along] * byTurn[b] - byTurn[along] * byPlace[b]) / area,
+            (byTurn[along] * byPlace[a] - byPlace[along] * byTurn[a]) / area,
+          ];
+    },
   };
 }
 interface INet {
@@ -138,8 +185,13 @@ interface INet {
   readonly turns: readonly [number, number];
   readonly turn: number;
 }
-/** Most rounds of a look, and the way in millimetres to which it is exact, a hundredth of what the eye sees on a face. */
-const ROUNDS: number = 12;
+/**
+ * Most rounds of a look, and the way in millimetres to which it comes near its place.
+ *
+ * Derived: the closest reader is the plate of the ear, which is seated to a thousandth of a millimetre, a hundredth of what is seen of
+ * the skin (`HUMAN_SKIN_ACCURACY`). The way that is left follows the slope of the skin, so its own error is a share of that thousandth.
+ */
+const ROUNDS: number = 16;
 const CLOSE: number = 1e-3;
 
 /** Squared millimetres within which the last step may follow the tangent of the skin. */

@@ -47,4 +47,9 @@ export interface IDrawBeautyLayer {
    * How the picture's alpha is kept; absent draws it opaque.
    */
   alpha?: AutoMovieRenderFilmAlpha;
+
+  /**
+   * Told after each accumulated sample how many are drawn, of how many.
+   */
+  taken?: (drawn: number, of: number) => void;
 }

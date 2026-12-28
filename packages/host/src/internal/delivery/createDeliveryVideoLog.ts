@@ -1,4 +1,4 @@
-import { AutoMovieFilmFrameClock } from "@automovie/film";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieDeliveryContentAudit,
   IAutoMovieFilmFrameClock,
@@ -36,6 +36,7 @@ export function createDeliveryVideoLog(
   }
   let videoIndex: number | undefined;
   const audioIndices: number[] = [];
+  const listing: string[] = [];
   let listingInput: boolean = false;
   let inputListed: boolean = false;
   let timeBase: IAutoMovieDeliveryContentAudit.Ratio | undefined;
@@ -54,6 +55,7 @@ export function createDeliveryVideoLog(
     const line: string = readFfmpegText(text);
     if (line.startsWith("Input #0,")) listingInput = true;
     if (listingInput) {
+      listing.push(line);
       if (line === "Stream mapping:") {
         listingInput = false;
         inputListed = true;
@@ -152,7 +154,7 @@ export function createDeliveryVideoLog(
       };
 
     const clock: IAutoMovieFilmFrameClock =
-      sharedClock ?? new AutoMovieFilmFrameClock();
+      sharedClock ?? AutoMovieCompiler.statelessFilm().clock;
     const rate: IAutoMovieProductionFrameRate | null = clock.rate(
       expected.frameRate,
     ).value;
@@ -195,7 +197,7 @@ export function createDeliveryVideoLog(
     };
   }
 
-  return { push, finish };
+  return { push, listing: (): string => listing.join("\n"), finish };
 }
 const STREAM_LINE_RE: RegExp =
   /^\s+Stream #0:(\d+)(?:\[[^\]]*\])?(?:\([^)]*\))?: (Video|Audio):/u;

@@ -3,30 +3,45 @@ import type {
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
 import {
+  AUTO_MOVIE_MOTION_UNSTATED,
   type AutoMovieMotionClosing,
   AutoMovieMotionContact,
+  AutoMovieMotionExpression,
+  AutoMovieMotionFrame,
   AutoMovieMotionGrappling,
   AutoMovieMotionTouch,
 } from "@automovie/motions";
 
 import { adult, MAN, WOMAN } from "./adult";
-import { beside, facing, frame, moment, stood } from "./frame";
-import { LAID } from "./grasps";
-import { type IWears, lives, passing, shows } from "./shows";
-import { type IStaged, stage, START, UNSTATED } from "./stage";
-import { ahead, type IWalk, stands, walks } from "./walks";
+import { LAID } from "./holds";
+import { lives } from "./lives";
+import { type IShown, passing, rest } from "./postures";
+import { type IStaged, stage, START } from "./stage";
+import { type IWalk, stands, walks } from "./walks";
 
-/** Metres along the walk: where Ben waits, where Ana stops, where both go. */
+const { beside, facing, held, moment, on } = AutoMovieMotionFrame;
+
+/** Metres along the walk at which Ben waits, and that stay between them when Ana stops before him. */
 const WAIT: number = 2.4;
-const MEET: number = WAIT - 0.42;
-const LEAVE: number = 4.6;
+const BETWEEN: number = 0.42;
 
-/** Metres a second of two people who stroll and talk, and their steps. */
-const STROLL: number = 0.9;
-const STEPS: number = 5;
+/**
+ * Where Ana's feet land as she comes, and the seconds of each step. The last landing is
+ * `BETWEEN` short of Ben. Chosen: she walks up to him faster than both stroll on.
+ */
+const COMES = {
+  places: [{ z: 0.495 }, { z: 0.99 }, { z: 1.485 }, { z: 1.98 }],
+  seconds: 0.55,
+} as const;
 
-/** Seconds of each step with which Ana comes. Chosen: she walks up to him faster than both stroll on. */
-const COMES: number = 0.55;
+/**
+ * Where the feet of both land as they stroll on, and the seconds of each step. Chosen: two
+ * people who talk go 0.9 metres a second.
+ */
+const STROLLS = {
+  places: [{ z: 0.524 }, { z: 1.048 }, { z: 1.572 }, { z: 2.096 }, { z: 2.62 }],
+  seconds: 0.582,
+} as const;
 
 /**
  * Seconds in which the arms close, take hold and stay round each other.
@@ -42,9 +57,9 @@ const EMBRACE = { arrives: 0.7, loads: 0.2, lasts: 2.2 } as const;
 const ROUND: IWalk["places"] = [
   { x: 0.3, z: 0.05, turn: 45 },
   { x: 0.55, z: 0.3, turn: 70 },
-  { x: 0.5, z: WAIT - MEET, turn: 110 },
-  { x: 0.5, z: WAIT - MEET, turn: 150 },
-  { x: 0.5, z: WAIT - MEET, turn: 180 },
+  { x: 0.5, z: BETWEEN, turn: 110 },
+  { x: 0.5, z: BETWEEN, turn: 150 },
+  { x: 0.5, z: BETWEEN, turn: 180 },
 ];
 
 /**
@@ -62,8 +77,7 @@ export function socialDuet(): IStaged {
       person,
       from: moment("hands/contact"),
       stood: moment(stands),
-      places: ahead(LEAVE - MEET, STEPS),
-      seconds: (LEAVE - MEET) / STEPS / STROLL,
+      ...STROLLS,
       first: "left",
       arms: null,
     });
@@ -82,8 +96,7 @@ export function socialDuet(): IStaged {
         person: "ana",
         from: START,
         until: moment("anaStrolls/begin"),
-        places: ahead(MEET, 4),
-        seconds: COMES,
+        ...COMES,
         first: "left",
         arms: { swings: 0.31 },
       }),
@@ -100,12 +113,12 @@ export function socialDuet(): IStaged {
         ],
         ...EMBRACE,
         stance: {
-          ...UNSTATED,
+          ...AUTO_MOVIE_MOTION_UNSTATED,
           // Four centimetres stay between both chests.
           named: [
             {
-              frame: frame("ana", "sternum"),
-              in: frame("ben", "sternum"),
+              frame: on("ana", "sternum"),
+              in: on("ben", "sternum"),
               place: { y: 0.04 },
               spread: { distance: 0.03, angle: 30 },
             },
@@ -126,33 +139,34 @@ export function socialDuet(): IStaged {
           {
             type: "misses",
             place: {
-              end: frame("ana", "mouth"),
-              target: facing(frame("ben", "leftEar", { y: 0.03 })),
+              end: on("ana", "mouth"),
+              target: facing(beside(on("ben", "leftEar"), { y: 0.03 })),
               hold: {
                 turnX: { type: "bounded", least: -45, most: 45 },
                 turnZ: { type: "bounded", least: -45, most: 45 },
               },
-              stance: UNSTATED,
+              stance: AUTO_MOVIE_MOTION_UNSTATED,
             },
             shape: null,
             returns: {
-              end: frame("ana", "head"),
-              target: stood(frame("ana", "head"), moment("comes/end")),
+              end: on("ana", "head"),
+              target: held(on("ana", "head"), moment("comes/end")),
               arrives: 0.6,
-              stance: UNSTATED,
+              stance: AUTO_MOVIE_MOTION_UNSTATED,
             },
           },
         ],
         arrives: 0.8,
         lasts: 1.4,
-        stance: UNSTATED,
+        stance: AUTO_MOVIE_MOTION_UNSTATED,
       }),
       // Ben lays his head over to listen.
-      shows({
+      AutoMovieMotionExpression.play({
         id: "listens",
-        person: "ben",
+        body: "ben",
         from: moment("whispers/begin"),
-        rows: passing({ "head.abduction": 8 }, [0.8, 1.4, 0.6]),
+        pace: { type: "keyed" },
+        keys: passing({ "head.abduction": 8 }, [0.8, 1.4, 0.6]),
       }),
       walks({
         id: "joins",
@@ -168,21 +182,22 @@ export function socialDuet(): IStaged {
       AutoMovieMotionContact.rest({
         id: "hands",
         from: moment("joins/end"),
-        a: frame("ana", "rightPalm"),
-        b: frame("ben", "leftPalm"),
+        a: on("ana", "rightPalm"),
+        b: on("ben", "leftPalm"),
         hold: LAID,
         arrives: 0.7,
         lasts: null,
-        stance: UNSTATED,
+        stance: AUTO_MOVIE_MOTION_UNSTATED,
       }),
       ...HOLDERS.map(([person, side]) =>
-        shows({
+        AutoMovieMotionExpression.play({
           id: `${person}Closes`,
-          person,
+          body: person,
           from: moment("hands/begin"),
-          rows: [
-            { after: 0, wears: {} },
-            { after: moment("hands/contact", 0.2), wears: curled(side) },
+          pace: { type: "keyed" },
+          keys: [
+            { when: 0, shows: rest(curled(side)) },
+            { when: moment("hands/contact", 0.2), shows: curled(side) },
           ],
         }),
       ),
@@ -211,8 +226,8 @@ function palmOn(
 ): AutoMovieMotionClosing.IGrip {
   return {
     grip: {
-      a: frame(person, `${side}Palm`),
-      b: facing(beside(frame(partner, site), { z: above })),
+      a: on(person, `${side}Palm`),
+      b: facing(beside(on(partner, site), { z: above })),
       hold: LAID,
     },
     closes: null,
@@ -221,17 +236,17 @@ function palmOn(
 
 /** A hand goes back to where it hung before the embrace. */
 function goesHome(person: string, side: AutoMovieBodySide) {
-  const palm = frame(person, `${side}Palm`);
+  const palm = on(person, `${side}Palm`);
   return {
     end: palm,
-    target: stood(palm, moment("hugs/begin")),
+    target: held(palm, moment("hugs/begin")),
     arrives: 0.6,
-    stance: UNSTATED,
+    stance: AUTO_MOVIE_MOTION_UNSTATED,
   };
 }
 
 /** Fingers that lie round the hand of the other one. */
-function curled(side: AutoMovieBodySide): IWears {
+function curled(side: AutoMovieBodySide): IShown {
   return Object.fromEntries(
     ["Index", "Middle", "Ring", "Little"].flatMap((digit) => [
       [`${side}${digit}Proximal.flexion`, 35],

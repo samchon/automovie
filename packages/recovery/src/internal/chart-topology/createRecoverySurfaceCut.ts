@@ -5,7 +5,7 @@ import {
 import type {
   IAutoMovieRecoveryDirectedEdgeIncidence,
   IAutoMovieRecoveryMultiBoundarySurfaceAnalysis,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import { createRecoveryChartDistanceHeap } from "./createRecoveryChartDistanceHeap";

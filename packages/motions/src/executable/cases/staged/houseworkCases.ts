@@ -38,6 +38,7 @@ import { jointKept } from "./jointKept";
 import { letsOut } from "./letsOut";
 import { limbs } from "./limbs";
 import { outAt } from "./outAt";
+import { partModel } from "./partModel";
 import { propAct } from "./propAct";
 import { softThing } from "./softThing";
 import { stageJacket } from "./stageJacket";
@@ -91,7 +92,7 @@ function dishInHands(until: { readonly plate?: string; readonly sponge?: string 
   ];
 }
 const dish = (): readonly IPlacedModel[] => [
-  loose(AutoMovieArchetypeTableware.create({ location: here(), id: "plate", kind: "plate", model: "dinnerPlate" }, 1)), loose(AutoMovieArchetypeCleaning.create({ location: here(), id: "sponge", kind: "sponge", mass: 0.02 }, 1)),
+  loose(partModel("plate", AutoMovieArchetypeTableware.part({ kind: "plate", model: "dinnerPlate" }))), loose(partModel("sponge", AutoMovieArchetypeCleaning.part({ kind: "sponge", kg: 0.02 }))),
 ];
 
 /** The sponge comes to a face of the plate and goes round on it. */
@@ -154,8 +155,8 @@ function makesBed(): IStagedCase {
     seconds: 0.3 + 0.9 + 0.2 + 0.7 + 0.5 + 1.4 + 0.8 + 0.2 + 0.7 + 1 + 0.8 + 0.8,
     boxes: [softThing.cloth({ id: "cover", width: 0.7, length: 0.7, matter: "blanket", at: { x: 0, y: BED + 0.001, z: 0.9 }, sites: { leftHem: [7, 0], rightHem: [1, 0], middle: [4, 4] } })],
     things: () => [
-      lying(AutoMovieArchetypePlatformBed.create({ location: here(), id: "bed", kind: "single", height: BED, thickness: 0.2, mass: 45, squeeze: GIVES.mattress }, 1), { at: { x: 0, y: 0, z: 0.82 }, facing: 90, fixed: true }),
-      lying(AutoMovieArchetypePillow.create({ location: here(), id: "pillow", kind: "bed", ...AutoMovieArchetypePillow.REFERENCE.bed, squeeze: GIVES.pillow }), { at: { x: 0, y: BED + 0.002, z: 0.8 }, facing: 180 }),
+      lying(partModel("bed", AutoMovieArchetypePlatformBed.part({ kind: "single", height: BED, thickness: 0.2, mass: 45, squeeze: GIVES.mattress })), { at: { x: 0, y: 0, z: 0.82 }, facing: 90, fixed: true }),
+      lying(partModel("pillow", AutoMovieArchetypePillow.part({ kind: "bed", squeeze: GIVES.pillow })), { at: { x: 0, y: BED + 0.002, z: 0.8 }, facing: 180 }),
     ],
     does: () => [
       thingStays("pillow", at("shakes/begin")),
@@ -208,7 +209,7 @@ function tucksCorner(): IStagedCase {
 
 /** The bar of a hanger goes into a jacket, which hangs from it then, and the hook goes over a rail. */
 function hangsGarment(): IStagedCase {
-  const { clothesHanger, garmentRack } = AutoMovieArchetypeGarmentStorage.REFERENCE;
+  const { garmentRack } = AutoMovieArchetypeGarmentStorage.REFERENCE;
   const rail: number = garmentRack.height - 0.5 * garmentRack.postDiameter + 0.5 * garmentRack.railDiameter;
   const [bar, wear, hook] = [onPart("hanger", "trouserBar"), onPart("jacket", "wear"), onPart("hanger", "hook")];
   // The hook goes over the rail with the hanger square to it.
@@ -216,8 +217,8 @@ function hangsGarment(): IStagedCase {
   return companyCase("housework-hang", {
     seconds: 0.3 + 1.4 + 0.6 + 1.2 + 0.2 + 0.7 + 0.3,
     things: () => [
-      lying(AutoMovieArchetypeGarmentStorage.create({ location: here(), id: "rack", kind: "garmentRack", ...garmentRack }), { at: { x: 0, y: 0, z: 0.5 }, fixed: true }),
-      loose(AutoMovieArchetypeGarmentStorage.create({ location: here(), id: "hanger", kind: "clothesHanger", ...clothesHanger })),
+      lying(partModel("rack", AutoMovieArchetypeGarmentStorage.part({ kind: "garmentRack" })), { at: { x: 0, y: 0, z: 0.5 }, fixed: true }),
+      loose(partModel("hanger", AutoMovieArchetypeGarmentStorage.part({ kind: "clothesHanger" }))),
       loose(stageJacket({ width: 0.42, depth: 0.32, sleeveWidth: 0.2, length: 0.55 })),
     ],
     does: () => [
@@ -247,8 +248,8 @@ function irons(): IStagedCase {
     seconds: 0.3 + 0.9 + 0.15 + 0.8 + 2.1 + 0.9 + 0.2 + 0.6 + 0.2, boxes: [softThing.cloth({ id: "linen", width: 0.56, length: 0.4, matter: "linen", at: { x: 0.21, y: board + 0.001, z: 0.45 } })],
     things: () => [
       // The rest for the iron is at the right hand and the nose of the board at the left one.
-      lying(AutoMovieArchetypeIroningSet.create({ location: here(), id: "board", kind: "ironingBoard", ...ironingBoard }), { at: { x: 0.3, y: 0, z }, facing: 90, fixed: true }),
-      loose(AutoMovieArchetypeIroningSet.create({ location: here(), id: "iron", kind: "clothesIron", ...clothesIron })),
+      lying(partModel("board", AutoMovieArchetypeIroningSet.part({ kind: "ironingBoard" })), { at: { x: 0.3, y: 0, z }, facing: 90, fixed: true }),
+      loose(partModel("iron", AutoMovieArchetypeIroningSet.part({ kind: "clothesIron" }))),
     ],
     does: () => [
       propAct.takes({
@@ -297,7 +298,7 @@ function poured(id: string, from: IAutoMovieInstantReference, stops: readonly [I
   });
   return [...letsOut("can", from, [[0, 0], ...water]), propAct.leads(id, from, onPart("can", "roseHead"), [rose(first), ...others.map(rose)], ANYHOW), propAct.leads(`${id} tips`, from, onPart("can"), [tipped(first), ...others.map(tipped)], { ...within(4), ...OPEN_PLACE })];
 }
-const can = () => AutoMovieArchetypeWateringCan.create({ location: here(), id: "can", ...AutoMovieArchetypeWateringCan.REFERENCE, stream: { flow: 0.0001, speed: 0.5, falls: GAP, color: letsOut.WATER } });
+const can = () => partModel("can", AutoMovieArchetypeWateringCan.part({ stream: { flow: 0.0001, speed: 0.5, falls: GAP, color: letsOut.WATER } }));
 
 /** Two plants are watered one after the other, and the can goes back to its place. */
 function watersPlants(): IStagedCase {
@@ -326,11 +327,8 @@ function watersWithBoth(): IStagedCase {
   });
 }
 
-const { REFERENCE: COVERING, create: createCovering } = AutoMovieArchetypeWindowCovering;
-const covering = (kind: "curtain" | "blinds", x: number, joint: string): IPlacedModel => {
-  const params = { location: here(), id: kind };
-  return lying(kind === "curtain" ? createCovering({ ...params, kind, ...COVERING.curtain }) : createCovering({ ...params, kind, ...COVERING.blinds }), { at: { x, y: 0, z: 0.5 }, facing: 180, fixed: true, values: [{ of: joint, value: 0 }] });
-};
+const covering = (kind: "curtain" | "blinds", x: number, joint: string): IPlacedModel =>
+  lying(partModel(kind, AutoMovieArchetypeWindowCovering.part({ kind })), { at: { x, y: 0, z: 0.5 }, facing: 180, fixed: true, values: [{ of: joint, value: 0 }] });
 
 /** One hand takes a part of a thing that stands in the room, moves its joint through values after a fifth of a second, lets go and goes home. */
 function operates(name: string, { side = "right", join, joint: [thing, of], values, things, also = [], sees = [] }: {
@@ -396,14 +394,14 @@ function raisesSash(): IStagedCase {
   const [way, handle] = [0.35, onPart("window", "grip")];
   return operates("housework-window", {
     join: barGrip.join("right", { on: handle, radius: 0.01, turn: 180 }), joint: ["window", "sash"], values: [[way, 1.3]],
-    things: () => [lying(AutoMovieArchetypeWindow.create({ location: here(), id: "window", kind: "hung", width: 0.9, height: 1.05, sillHeight: 0.914, mass: 40, travel: 0.4 }, 1), { at: { x: 0, y: 0, z: 0.55 }, facing: 180, fixed: true, values: [{ of: "sash", value: 0 }] })],
+    things: () => [lying(partModel("window", AutoMovieArchetypeWindow.part({ kind: "hung", width: 0.9, height: 1.05, sillHeight: 0.914, mass: 40, travel: 0.4 })), { at: { x: 0, y: 0, z: 0.55 }, facing: 180, fixed: true, values: [{ of: "sash", value: 0 }] })],
     // The rail is two centimetres behind the handle.
     also: steadies("left pushes", "left", BEGIN, { a: shifted(handle, { x: -0.2, y: -0.02 }), b: facing(onPart("a", "leftPalm")), hold: nearly(40) }, 0.8, "moves/end"),
   });
 }
 
 /** A wall mirror before the person. */
-const mirror = (bottom: number, z: number): IPlacedModel => lying(AutoMovieArchetypeMirror.create({ location: here(), id: "mirror", kind: "wall", size: "24x36", bottom, mass: 9 }), { at: { x: 0, y: 0, z }, facing: 180, fixed: true });
+const mirror = (bottom: number, z: number): IPlacedModel => lying(partModel("mirror", AutoMovieArchetypeMirror.part({ kind: "wall", size: "24x36", bottom, mass: 9 })), { at: { x: 0, y: 0, z }, facing: 180, fixed: true });
 const GLASS: IAutoMovieFrameReference = onPart("mirror", "face");
 
 /** Metres to the left of the person and up from the middle of the glass, whose own axes run right and down. */
@@ -481,7 +479,7 @@ function vacuumsWay(): IStagedCase {
   const [far, head] = [0.5 * STEP, onPart("cleaner", "floorHead")];
   return companyCase("housework-vacuum-way", {
     seconds: 0.3 + 0.8 + 2 * (out + back) + 0.4, persons: [{ id: "a", moves: true }],
-    things: () => [lying(AutoMovieArchetypeVacuumCleaner.create({ location: here(), id: "cleaner", ...REFERENCE }, 1), { at: { x: across, y: 0, z: near }, values: [{ of: "neckHinge", value: 40 }] })],
+    things: () => [lying(partModel("cleaner", AutoMovieArchetypeVacuumCleaner.part()), { at: { x: across, y: 0, z: near }, values: [{ of: "neckHinge", value: 40 }] })],
     does: () => [
       inHand.round("right", "cleaner", "grip", REFERENCE.handleDiameter / 2), grips("right", STAGE_START, null, barGrip.closed(REFERENCE.handleDiameter / 2)),
       propAct.slides({ id: "cleans", from: BEGIN, on: shifted(GROUND_TOP, { x: across, z: near }), end: head, arrives: 0.8, tilt: 3, points: [[0, 0], [0, STROKE, out], [0, far, back], [0, far + STROKE, out], [0, far, back]] }),

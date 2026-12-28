@@ -54,6 +54,14 @@ export function readHumanSkinMeasures(input: {
     readonly coordinates: ArrayLike<number>;
     readonly owners: readonly string[];
   };
+  /**
+   * How far the breasts and the latissimus reach beyond the ribs at a height, both sides together, as `flankHumanRibs` tells. Without it the
+   * breadth of the chest is that of the whole skin.
+   *
+   * @reference ANSUR 1988 (NATICK/TR-89/044), chest breadth (32): "Breast tissue and latissimus dorsi muscle tissue are NOT included in this
+   *   measurement if they extend beyond the rib cage."
+   */
+  readonly flanks?: (height: number) => number;
   /** Only the independently triangulated torso carries a chest tape. */
   readonly separateTrunk?: boolean;
   readonly onBust?: (height: number, face: number, owner: string | undefined, length: number) => void;
@@ -375,7 +383,7 @@ export function readHumanSkinMeasures(input: {
   const readings = {
     ...independent,
     chestCircumference: chest?.girth,
-    chestBreadth: chest && span(chest, "x"),
+    chestBreadth: chest && span(chest, "x") - (input.flanks?.(bust!) ?? 0),
     chestDepth: chest && span(chest, "z"),
     bustPointWidth: chest && read("bustPointWidth", () => readHumanBustPointWidth(chest, stated.sex, NO_MARK)),
     waistCircumference: middle?.girth,

@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryPhotoView,
-} from "@automovie/interface";
+} from "../contracts";
 
 import type { IPhotoMarks } from "../../photo/IPhotoMarks";
 import { refusePhotoInput } from "./refusePhotoInput";

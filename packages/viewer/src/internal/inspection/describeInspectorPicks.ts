@@ -6,6 +6,7 @@ import type {
 
 import type { IInspectorPickEntry } from "./IInspectorPickEntry";
 import { formatQuantity } from "./formatQuantity";
+import { prepareQuantityFormat } from "./prepareQuantityFormat";
 
 /**
  * Describe the points a request picks for the inspector, with the hits listed
@@ -62,9 +63,10 @@ function describeHit(
   pixel: number | undefined,
 ): string[] {
   const { x, y, z }: IAutoMovieInspectionPickHit["point"] = hit.point;
-  function place(value: number): string {
-    return formatQuantity(value, { unit: "m", resolution: pixel });
-  }
+  const place: (value: number) => string = prepareQuantityFormat({
+    unit: "m",
+    resolution: pixel,
+  });
   return [
     ...hit.attributes.map(
       ({
@@ -83,6 +85,6 @@ function describeHit(
     ),
     hit.opaque ? "opaque" : "see-through",
     `depth ${place(hit.depth)}`,
-    `at (${[x, y, z].map(place).join(", ")})`,
+    `at (${place(x)}, ${place(y)}, ${place(z)})`,
   ];
 }

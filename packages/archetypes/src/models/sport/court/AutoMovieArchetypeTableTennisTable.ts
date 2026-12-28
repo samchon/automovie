@@ -2,9 +2,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareTableTennisTablePart } from "../../../internal/sport-parts/declareTableTennisTablePart";
 import { RACQUET_DRESSES } from "../../../internal/racquet-geometry/RACQUET_DRESSES";
 import{ TABLE_TENNIS_TABLE_REFERENCE } from "../../../internal/racquet-geometry/TABLE_TENNIS_TABLE_REFERENCE";
 import { TABLE_TENNIS_TABLE_UNITS } from "../../../internal/racquet-geometry/TABLE_TENNIS_TABLE_UNITS";
@@ -119,5 +122,20 @@ export namespace AutoMovieArchetypeTableTennisTable {
 
     /** The model's id, unique in a scene; `tableTennisTable` when absent. */
     id?: string;
+  }
+
+  /** A table tennis table as one part, metres and kilograms. */
+  export interface IPartParams extends Readonly<Partial<Record<Shape, PartMeasure>>> {
+    readonly massKg?: PartMeasure;
+    readonly colors?: Readonly<Partial<Record<"top" | "net" | "band" | "stand", string>>>;
+  }
+
+  /**
+   * Declare a regulation table tennis table as one part standing on four legs over the origin.
+   *
+   * Exposes `top`, `net`, `end` and `far`.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareTableTennisTablePart(params);
   }
 }

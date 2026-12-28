@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeCandle, AutoMovieArchetypeLighter, AutoMovieArchetypeRitualProps, AutoMovieArchetypeTabletopSocialProps } from "@automovie/archetypes";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieModelDeclaration, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMoviePartModel, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { OPEN_TURNS } from "../../../internal/statement/OPEN_TURNS";
 import { ZERO } from "../../../internal/statement/ZERO";
@@ -46,6 +46,7 @@ import { knelt } from "./knelt";
 import { legSeen } from "./legSeen";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
+import { partModel } from "./partModel";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { seated } from "./seated";
@@ -214,7 +215,7 @@ function folds(kind: "childs-pose" | "prostration-mat"): IStagedCase {
   return knelt(`ritual-${kind}`, "both", {
     seconds: 5.4, does,
     // Its top is level with the ground, so that the person kneels down on both alike.
-    ...(mat ? { things: () => [placeModel({ declaration: AutoMovieArchetypeRitualProps.create({ location: here(), id: "mat", kind: "prayerMat", ...prayerMat }), at: { x: 0, y: -prayerMat.thickness, z: -0.21 }, fixed: true })] } : {}),
+    ...(mat ? { things: () => [placeModel({ declaration: partModel("mat", AutoMovieArchetypeRitualProps.part({ kind: "prayerMat" })), at: { x: 0, y: -prayerMat.thickness, z: -0.21 }, fixed: true })] } : {}),
   });
 }
 
@@ -274,16 +275,16 @@ function prayer(hands: "sternum" | "claspedChin"): IStagedCase {
 const STAND = { x: -0.1, y: 0.9, z: 0.5 } as const;
 
 /** A thing in the hand from the first second on. */
-function carried(declaration: IAutoMovieModelDeclaration) {
+function carried(declaration: IAutoMoviePartModel) {
   return inHand.loose(declaration);
 }
 
 /** A burning place goes to the wick of a candle, stays there and leaves it. */
-function kindles(name: string, thing: "match" | "lighter", site: string, declaration: () => IAutoMovieModelDeclaration, hold: Parameters<typeof inHand.pinched>[1], shake: number): IStagedCase {
+function kindles(name: string, thing: "match" | "lighter", site: string, declaration: () => IAutoMoviePartModel, hold: Parameters<typeof inHand.pinched>[1], shake: number): IStagedCase {
   const [fire, wick] = [onPart(thing, site), onPart("candle", "light")];
   return companyCase(name, {
     seconds: 2.7 + (shake === 0 ? 0 : shake + 0.4), tables: [tableAt(STAND)],
-    things: () => [carried(declaration()), placeModel({ declaration: AutoMovieArchetypeCandle.create({ location: here(), id: "candle", length: 0.15, diameter: 0.022, mass: 0.05 }), at: STAND, fixed: true })],
+    things: () => [carried(declaration()), placeModel({ declaration: partModel("candle", AutoMovieArchetypeCandle.part({ length: 0.15, diameter: 0.022, kg: 0.05 })), at: STAND, fixed: true })],
     does: () => [
       inHand.pinched(thing, hold), propAct.shapes("pinches", STAGE_START, "right", FINGERS.pinched, 0.2, null),
       // A centimetre over the wick.
@@ -300,21 +301,20 @@ function kindles(name: string, thing: "match" | "lighter", site: string, declara
 }
 
 function match(): IStagedCase {
-  const { create, REFERENCE } = AutoMovieArchetypeTabletopSocialProps;
-  return kindles("ritual-light-match", "match", "head", () => create({ location: here(), id: "match", kind: "matchStick", ...REFERENCE.matchStick }), { site: "grip", fingers: AXES.left }, 0.5);
+  return kindles("ritual-light-match", "match", "head", () => partModel("match", AutoMovieArchetypeTabletopSocialProps.part({ kind: "matchStick" })), { site: "grip", fingers: AXES.left }, 0.5);
 }
 
 function lighter(): IStagedCase {
-  return kindles("ritual-light-lighter", "lighter", "flame", () => AutoMovieArchetypeLighter.create({ location: here(), id: "lighter", model: "J26" }), { site: "grip", fingers: AXES.ahead, before: { y: 0.02, z: 0.04 } }, 0);
+  return kindles("ritual-light-lighter", "lighter", "flame", () => partModel("lighter", AutoMovieArchetypeLighter.part({ model: "J26" })), { site: "grip", fingers: AXES.ahead, before: { y: 0.02, z: 0.04 } }, 0);
 }
 
 /** The bare end of a stick goes two centimetres into the ash and stays upright. */
 function incense(): IStagedCase {
-  const { create, REFERENCE } = AutoMovieArchetypeRitualProps;
+  const { part } = AutoMovieArchetypeRitualProps;
   const [ash, tip] = [onPart("burner", "ashMount"), onPart("incense", "tip")];
   return companyCase("ritual-plant-incense", {
     seconds: 3.1, tables: [tableAt(STAND)],
-    things: () => [carried(create({ location: here(), id: "incense", kind: "incenseStick", ...REFERENCE.incenseStick })), placeModel({ declaration: create({ location: here(), id: "burner", kind: "incenseBurner", ...REFERENCE.incenseBurner }), at: STAND, fixed: true })],
+    things: () => [carried(partModel("incense", part({ kind: "incenseStick" }))), placeModel({ declaration: partModel("burner", part({ kind: "incenseBurner" })), at: STAND, fixed: true })],
     does: () => [
       inHand.pinched("incense", { site: "grip", at: { x: 0.04, y: 0, z: 0 }, fingers: AXES.ahead }, at("plants/leaves")), propAct.shapes("pinches", STAGE_START, "right", FINGERS.pinched, 0.2, at("plants/leaves")),
       propAct.puts({ id: "plants", from: BEGIN, thing: "incense", on: shifted(ash, { y: -0.02 }), arrives: 0.5, returns: { arrives: 0.7 }, clear: 0.02, through: [propAct.comes(onPart("incense"), shifted(ash, { y: 0.08 }), 0.9, tilted(10))] }),

@@ -3,9 +3,11 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareGamepadPart } from "../../../internal/device-forms/declareGamepadPart";
 import { GAMEPAD_BUILD } from "../../../internal/gamepad/GAMEPAD_BUILD";
 import { GAMEPAD_COLORS } from "../../../internal/gamepad/GAMEPAD_COLORS";
 import { GAMEPAD_UNITS } from "../../../internal/gamepad/GAMEPAD_UNITS";
@@ -33,6 +35,31 @@ export namespace AutoMovieArchetypeGamepad {
       detail,
       PROP_DETAILS.gamepad,
     );
+  }
+
+  /**
+   * A controller as a composable part, at the sizes of {@link REFERENCE} where the author
+   * states no other.
+   *
+   * Every arm of the cross and every face button is a control and a site by its name of
+   * {@link Affordance}. Each stick pitches and rolls by itself, and so does each trigger.
+   * The reference mass holds for the reference sizes, and any other controller weighs by its
+   * matter unless `kg` states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareGamepadPart(params, REFERENCE, { ...BUILD, ...params.build });
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from {@link REFERENCE} and {@link BUILD}. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** Mass of the whole controller, kilograms. */
+    readonly kg?: number;
   }
 
   /**

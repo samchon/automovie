@@ -44,67 +44,70 @@ export function weighHumanSkinPlaces(
   const held: Float64Array = new Float64Array(PARTS.length + 1);
   for (let v: number = 0; v < count; ++v) {
     held.fill(0);
-    for (
-      let s: number = influences *
-      v;
-      s < Math.min(influences * (v + 1), boneIndices.length);
-      ++s
-    )
+    const stop: number = Math.min(influences * (v + 1), boneIndices.length);
+    for (let s: number = influences * v; s < stop; ++s)
       held[parts[boneIndices[s]!]!]! += boneWeights[s]!;
+    const other: number = held[0]!;
+    const head: number = held[1]!;
+    const neck: number = held[2]!;
+    const chest: number = held[3]!;
+    const waist: number = held[4]!;
+    const arm: number = held[5]!;
+    const hand: number = held[6]!;
+    const leg: number = held[7]!;
+    const foot: number = held[8]!;
     const v3: number = 3 * v;
     const x: number = positions[v3]!;
     const up: number = 1000 * positions[v3 + 1]!;
     const front: number = U.smoothstepBetween(-0.2, 0.2, normals[v3]!);
     const facial: number = face === null ? 0 : sites.face[v]!;
+    // The face takes the head's skin first and then the neck's under the chin.
+    const top: number = head + neck;
+    const shown: number = Math.min(top, facial * top);
+    const behind: number = head - Math.min(head, shown);
+    const below: number = neck - (shown - Math.min(head, shown));
     let forehead: number = 0;
     let nose: number = 0;
     let perioral: number = 0;
     let throat: number = 0;
     if (face !== null) {
-      const across: number = Math.abs(
-        unwrapHumanFacePoint(face, x, positions[v3 + 2]!),
-      );
-      forehead =
-        U.smoothstepBetween(face.browPeak[1] - 4, face.browPeak[1] + 4, up);
-      const wing: number = face.noseWing[0];
-      const slope: number = Math.max(
-        0,
-        Math.min(1, (up - face.noseBase) / (face.noseRoot[1] - face.noseBase)),
-      );
-      // The nose narrows from its wings to its root.
-      const half: number = wing * (1.15 - 0.55 * slope);
-      nose = (1 - forehead) *
-        U.smoothstepBetween(half + 2, half - 2, across) *
-        U.smoothstepBetween(face.noseBase - 2, face.noseBase + 2, up);
-      const mouth: number = face.mouthCorner[0] + 6;
-      perioral = (1 - forehead - nose) *
-        U.smoothstepBetween(mouth + 4, mouth - 4, across) *
-        U.smoothstepBetween(face.noseBase + 3, face.noseBase - 3, up);
-      throat = U.smoothstepBetween(face.mouthLine, face.menton, up);
+      if (shown > 0) {
+        const across: number = Math.abs(
+          unwrapHumanFacePoint(face, x, positions[v3 + 2]!),
+        );
+        forehead =
+          U.smoothstepBetween(face.browPeak[1] - 4, face.browPeak[1] + 4, up);
+        const wing: number = face.noseWing[0];
+        const slope: number = Math.max(
+          0,
+          Math.min(1, (up - face.noseBase) / (face.noseRoot[1] - face.noseBase)),
+        );
+        // The nose narrows from its wings to its root.
+        const half: number = wing * (1.15 - 0.55 * slope);
+        nose = (1 - forehead) *
+          U.smoothstepBetween(half + 2, half - 2, across) *
+          U.smoothstepBetween(face.noseBase - 2, face.noseBase + 2, up);
+        const mouth: number = face.mouthCorner[0] + 6;
+        perioral = (1 - forehead - nose) *
+          U.smoothstepBetween(mouth + 4, mouth - 4, across) *
+          U.smoothstepBetween(face.noseBase + 3, face.noseBase - 3, up);
+      }
+      if (behind > 0)
+        throat = U.smoothstepBetween(face.mouthLine, face.menton, up);
     }
-    const [other, head, neck, chest, waist, arm, hand, leg, foot]: Float64Array = held;
-    // The face takes the head's skin first and then the neck's under the chin.
-    const top: number = head! + neck!;
-    const shown: number = Math.min(top, facial * top);
-    const behind: number = head! - Math.min(head!, shown);
-    const below: number = neck! - (shown - Math.min(head!, shown));
-    const values: Record<keyof IAutoMovieHumanSkinSites, number> = {
-      forehead: shown * forehead,
-      nose: shown * nose,
-      cheeks: shown * (1 - forehead - nose - perioral),
-      perioral: shown * perioral,
-      scalp: behind * (1 - throat),
-      neck: below + behind * throat,
-      chest: (chest! + other!) * front,
-      back: (chest! + waist! + other!) * (1 - front),
-      abdomen: waist! * front,
-      arms: arm!,
-      hands: hand!,
-      legs: leg!,
-      feet: foot!,
-    };
-    for (let p: number = 0; p < PLACES.length; ++p)
-      columns[p * count + v] = values[PLACES[p]!];
+    columns[v] = shown * forehead;
+    columns[count + v] = shown * nose;
+    columns[2 * count + v] = shown * (1 - forehead - nose - perioral);
+    columns[3 * count + v] = shown * perioral;
+    columns[4 * count + v] = behind * (1 - throat);
+    columns[5 * count + v] = below + behind * throat;
+    columns[6 * count + v] = (chest + other) * front;
+    columns[7 * count + v] = (chest + waist + other) * (1 - front);
+    columns[8 * count + v] = waist * front;
+    columns[9 * count + v] = arm;
+    columns[10 * count + v] = hand;
+    columns[11 * count + v] = leg;
+    columns[12 * count + v] = foot;
   }
 
   return (shares: IAutoMovieHumanSkinSites): Float32Array => {

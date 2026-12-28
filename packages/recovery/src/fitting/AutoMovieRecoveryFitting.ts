@@ -8,7 +8,7 @@ import type {
   IAutoMovieRecoveryResult,
   IAutoMovieRecoverySupportFit,
   IAutoMovieRecoverySupportFitPolicy,
-} from "@automovie/interface";
+} from "../internal/contracts";
 
 import {
   fitRecoveryImageLoft,

@@ -37,24 +37,51 @@ export function checkSheetMatter(
     });
   }
   if (pressure === undefined || pressure === 0) return;
-  const edges: Map<string, number> = new Map<string, number>();
+  const stride: number = Math.max(1, Math.floor(rest.length / 3));
+  const useNumericKey: boolean = stride <= 0x3ffffff;
+  const edges: Map<number, number> | null = useNumericKey ? new Map<number, number>() : null;
+  const fallback: Map<string, number> | null = useNumericKey ? null : new Map<string, number>();
   let volume: number = 0;
   for (let first: number = 0; first < triangles.length; first += 3) {
-    const [a, b, c] = [
-      triangles[first]!,
-      triangles[first + 1]!,
-      triangles[first + 2]!,
-    ];
-    for (const [from, to] of [[a, b], [b, c], [c, a]] as const)
-      edges.set(`${from} ${to}`, (edges.get(`${from} ${to}`) ?? 0) + 1);
+    const a: number = triangles[first]!;
+    const b: number = triangles[first + 1]!;
+    const c: number = triangles[first + 2]!;
+    if (edges !== null) {
+      const ab: number = a * stride + b;
+      const bc: number = b * stride + c;
+      const ca: number = c * stride + a;
+      edges.set(ab, (edges.get(ab) ?? 0) + 1);
+      edges.set(bc, (edges.get(bc) ?? 0) + 1);
+      edges.set(ca, (edges.get(ca) ?? 0) + 1);
+    } else {
+      const ab: string = `${a} ${b}`;
+      const bc: string = `${b} ${c}`;
+      const ca: string = `${c} ${a}`;
+      fallback!.set(ab, (fallback!.get(ab) ?? 0) + 1);
+      fallback!.set(bc, (fallback!.get(bc) ?? 0) + 1);
+      fallback!.set(ca, (fallback!.get(ca) ?? 0) + 1);
+    }
     volume += V.dot(pointAt(a), V.cross(pointAt(b), pointAt(c))) / 6;
   }
-  const open: string | undefined = Array.from(edges.keys()).find(
-    (edge: string): boolean => {
+  let open: string | undefined;
+  if (edges !== null) {
+    for (const [edge, count] of edges) {
+      const from: number = Math.floor(edge / stride);
+      const to: number = edge - from * stride;
+      if (count !== 1 || edges.get(to * stride + from) !== 1) {
+        open = `${from} ${to}`;
+        break;
+      }
+    }
+  } else {
+    for (const [edge, count] of fallback!) {
       const [from, to] = edge.split(" ");
-      return edges.get(edge) !== 1 || edges.get(`${to} ${from}`) !== 1;
-    },
-  );
+      if (count !== 1 || fallback!.get(`${to} ${from}`) !== 1) {
+        open = edge;
+        break;
+      }
+    }
+  }
   if (open !== undefined)
     refuse(["pressure"], pressure, "No pressure, because the sheet is open", `The edge ${open.replace(" ", " to ")} of "${id}" does not lie between two triangles that run around alike, so nothing holds the pressure.`, "Close the sheet, or leave the pressure out.");
   else if (volume <= 0)

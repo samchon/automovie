@@ -1,6 +1,7 @@
 import {
   useEffect,
   useLayoutEffect,
+  useMemo,
   useReducer,
   useRef,
   useState,
@@ -9,7 +10,8 @@ import {
   type RefObject,
 } from "react";
 
-import { planInspectorRows } from "./planInspectorRows";
+import { prepareInspectorRowOffsets } from "./prepareInspectorRowOffsets";
+import { selectInspectorRows } from "./selectInspectorRows";
 
 /**
  * A list of any length of which only the rows near the view are in the page.
@@ -27,7 +29,10 @@ export function InspectorRows<T>(props: IInspectorRowsProps<T>): JSX.Element {
     (): Map<string, number> => new Map(),
   );
   const [area, setArea] = useState<IArea>({ top: 0, view: 0 });
-  const [, measured] = useReducer((count: number): number => count + 1, 0);
+  const [measureVersion, measured] = useReducer(
+    (count: number): number => count + 1,
+    0,
+  );
   // The row at the top of the view, by name, since rows before it may be added.
   const anchor: RefObject<IHeld | null> = useRef<IHeld | null>(null);
 
@@ -63,15 +68,26 @@ export function InspectorRows<T>(props: IInspectorRowsProps<T>): JSX.Element {
     };
   }, []);
 
-  const names: string[] = rows.map(id);
+  const names: string[] = useMemo(
+    (): string[] => rows.map(id),
+    [rows, id],
+  );
+  const offsets: Float64Array = useMemo(
+    (): Float64Array =>
+      prepareInspectorRowOffsets(
+        names.map((name: string): number | undefined => heights.get(name)),
+        area.view,
+      ),
+    [names, heights, measureVersion, area.view],
+  );
   const held: number =
     anchor.current === null ? -1 : names.indexOf(anchor.current.name);
-  const plan: ReturnType<typeof planInspectorRows> = planInspectorRows({
-    heights: names.map((name: string): number | undefined => heights.get(name)),
-    ...area,
-    anchor:
-      held === -1 ? null : { index: held, within: anchor.current!.within },
-  });
+  const plan: ReturnType<typeof selectInspectorRows> = selectInspectorRows(
+    offsets,
+    area.top,
+    area.view,
+    held === -1 ? null : { index: held, within: anchor.current!.within },
+  );
 
   useLayoutEffect((): void => {
     const element: HTMLDivElement | null = list.current;

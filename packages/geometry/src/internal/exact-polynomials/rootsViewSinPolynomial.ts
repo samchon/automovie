@@ -4,15 +4,15 @@ import type {
 } from "@automovie/interface";
 
 import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
-import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
+import { bracketedNewton } from "../numeric-search/bracketedSearch/bracketedNewton";
+import { STATION_RESOLUTION } from "./STATION_RESOLUTION";
 import { rootsViewPolynomial } from "./rootsViewPolynomial";
 
 /**
  * Zero candidates of `P(t) + amplitude sin(offset + span t)` inside a closed
- * subinterval of [0, 1], for any degree, angle and turning direction.
+ * subinterval of [0, 1], for any degree and turning direction, to `STATION_RESOLUTION`.
  *
  * The derivatives are taken until only the sine is left. Its zeros lie half a
  * turn apart, and each derivative's roots cut the brackets of the one before. A
@@ -51,6 +51,9 @@ export function rootsViewSinPolynomial(
         (root: number): boolean => root > interval[0] && root < interval[1],
       ),
     };
+  // One radian is the spacing of angles this large, so the zeros of the sine are no longer known.
+  if ((Math.abs(offset) + span) * Number.EPSILON >= 1)
+    return refuseGeometry("surface", "affine source angle is too large to tell the zeros of its sine apart");
   const magnitude: number = Math.max(
     Math.abs(amplitude),
     ...coefficients.map(Math.abs),
@@ -91,23 +94,26 @@ export function rootsViewSinPolynomial(
       : cosBinary64(angle);
     return result + (order % 4 < 2 ? 1 : -1) * amplitudes[order]! * wave;
   }
-  function roots(order: number): number[] {
-    if (order === polynomial.length) {
-      const angle: number = order % 2 === 0 ? 0 : Math.PI / 2;
-      const found: number[] = [];
-      for (
-        let turn: number = Math.floor(
-          (offset + span * interval[0] - angle) / Math.PI,
-        );
-        ;
-        turn++
-      ) {
-        const root: number = (angle + turn * Math.PI - offset) / span;
-        if (root >= interval[1]) return found;
-        if (root > interval[0]) found.push(root);
-      }
+  /** The zeros of the sine that the last derivative leaves. */
+  function sineRoots(): number[] {
+    const angle: number = polynomial.length % 2 === 0 ? 0 : Math.PI / 2;
+    const found: number[] = [];
+    for (
+      let turn: number = Math.floor(
+        (offset + span * interval[0] - angle) / Math.PI,
+      );
+      ;
+      turn++
+    ) {
+      const root: number = (angle + turn * Math.PI - offset) / span;
+      if (root >= interval[1]) return found;
+      if (root > interval[0]) found.push(root);
     }
-    const cuts: number[] = [interval[0], ...roots(order + 1), interval[1]];
+  }
+  /** The roots of a derivative between those of the next one. */
+  function rootsOf(order: number, critical: readonly number[]): number[] {
+    const cuts: number[] = [interval[0], ...critical, interval[1]];
+    const values: number[] = cuts.map((t: number): number => value(order, t));
     const tolerance: number =
       Math.max(64, 2 * rows[order]!.length) *
       Number.EPSILON *
@@ -118,28 +124,30 @@ export function rootsViewSinPolynomial(
       ) +
         Math.abs(amplitudes[order]!) *
           Math.max(1, (Math.abs(offset) + span) / Math.PI));
-    const found: number[] = cuts.filter(
-      (t: number): boolean =>
-        t > interval[0] &&
-        t < interval[1] &&
-        Math.abs(value(order, t)) <= tolerance,
+    const found: number[] = critical.filter(
+      (_, i: number): boolean => Math.abs(values[i + 1]!) <= tolerance,
     );
     for (let i: number = 0; i + 1 < cuts.length; i++) {
-      const lo: number = cuts[i]!;
-      const hi: number = cuts[i + 1]!;
-      const sign: number = Math.sign(value(order, lo));
-      const lastSign: number = Math.sign(value(order, hi));
-      if (sign === 0 || lastSign === 0 || sign === lastSign) continue;
-      const root: number = bracketedBisection(
-        (t: number): boolean => Math.sign(value(order, t)) === sign,
-        lo,
-        hi,
-        (hi - lo) * powBinary64(2, -63.5),
-        "middle",
+      if (values[i] === 0 || values[i + 1] === 0 || values[i]! > 0 === values[i + 1]! > 0)
+        continue;
+      const root: number = bracketedNewton(
+        (t: number) => ({
+          value: value(order, t),
+          slope: value(order + 1, t),
+          noise: tolerance / 16,
+        }),
+        cuts[i]!,
+        cuts[i + 1]!,
+        values[i]! < 0,
+        // Whether a value at a cut is zero decides how many roots there are, so a cut keeps its rounding.
+        order === 0 ? STATION_RESOLUTION : 0,
       );
       if (root > interval[0] && root < interval[1]) found.push(root);
     }
     return [...new Set(found)].sort((a: number, b: number): number => a - b);
   }
-  return { success: true, value: roots(0) };
+  let roots: number[] = sineRoots();
+  for (let order: number = polynomial.length - 1; order >= 0; --order)
+    roots = rootsOf(order, roots);
+  return { success: true, value: roots };
 }

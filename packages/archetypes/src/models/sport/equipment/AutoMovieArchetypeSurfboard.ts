@@ -2,11 +2,14 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import { declareSurfboardPart } from "../../../internal/sport-parts/declareSurfboardPart";
 import { SURFBOARD_COLORS } from "../../../internal/wearable-geometry/SURFBOARD_COLORS";
 import { SURFBOARD_MODELS } from "../../../internal/wearable-geometry/SURFBOARD_MODELS";
 import { SURFBOARD_REFERENCE } from "../../../internal/wearable-geometry/SURFBOARD_REFERENCE";
@@ -260,4 +263,22 @@ export namespace AutoMovieArchetypeSurfboard {
       "6'2": true,
     }),
   } as const;
+
+  /** A surfboard as one part, metres and kilograms. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    readonly model?: Model;
+    readonly fins?: Fins;
+    readonly massKg?: PartMeasure;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a surfboard as one part lying along `Z` with its nose toward `-Z`.
+   *
+   * Exposes `top`, `rail`, `leftRail`, `rightRail` and optional rider sites.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareSurfboardPart(params);
+  }
 }

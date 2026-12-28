@@ -3,6 +3,7 @@ import type {
   IAutoMovieResolvedDuration,
   IAutoMovieResolvedMoment,
   IAutoMovieResolvedRig,
+  IAutoMovieResolvedStatement,
   IAutoMovieStaging,
   IAutoMovieStagingAddress,
 } from "@automovie/interface";
@@ -87,9 +88,18 @@ export interface IReading {
   /** The order of the moments that the text alone tells, once it was asked for. */
   order: IReadingOrder | null;
 
+  /** Whether only numbers that the text writes out have a value, as for that order. */
+  readonly textual?: true;
+
+  /** What the numbers inside moments, frames and rotations gave, by their occurrence and place. */
+  operands?: Map<string, number>;
+
   /** The edges whose moments are being looked for, to see one that needs itself. */
   readonly open: string[];
 
   /** Whether the staging was read before, so that no new moment can be made. */
   readonly closed: boolean;
+
+  /** What that reading found for each of the numbered statements. Absent, nothing was read before. */
+  resolved?: readonly IAutoMovieResolvedStatement[];
 }

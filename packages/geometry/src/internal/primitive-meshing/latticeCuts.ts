@@ -10,16 +10,46 @@ export function latticeCuts(
   origin: number,
   spacing: number,
   count: number,
+  observe?: () => void,
 ): number[] {
-  const values: number[] = [min, max];
+  const lowEnd: number = min <= max ? min : max;
+  const highEnd: number = min <= max ? max : min;
+  if (lowEnd === highEnd) return [lowEnd];
   const rounding: number = nestedCoordinateRounding(
     Math.max(Math.abs(min), Math.abs(max), Math.abs(origin)),
   );
-  for (let index: number = 0; index < count; ++index) {
-    const value: number = origin + index * spacing;
-    if (value > min + rounding && value < max - rounding) values.push(value);
+  const lo: number = lowEnd + rounding;
+  const hi: number = highEnd - rounding;
+  if (spacing === 0 || count <= 0 || !(lo < hi)) return [lowEnd, highEnd];
+  const values: number[] = [lowEnd];
+  let prev: number = lowEnd;
+  if (spacing > 0) {
+    let first: number = Math.max(0, Math.floor((lo - origin) / spacing) - 1);
+    while (first < count && origin + first * spacing <= lo) ++first;
+    let last: number = Math.min(count - 1, Math.ceil((hi - origin) / spacing) + 1);
+    while (last >= first && origin + last * spacing >= hi) --last;
+    for (let index: number = first; index <= last; ++index) {
+      observe?.();
+      const value: number = origin + index * spacing;
+      if (value > lo && value < hi && value > prev) {
+        values.push(value);
+        prev = value;
+      }
+    }
+  } else {
+    let first: number = Math.max(0, Math.floor((hi - origin) / spacing) - 1);
+    while (first < count && origin + first * spacing >= hi) ++first;
+    let last: number = Math.min(count - 1, Math.ceil((lo - origin) / spacing) + 1);
+    while (last >= first && origin + last * spacing <= lo) --last;
+    for (let index: number = last; index >= first; --index) {
+      observe?.();
+      const value: number = origin + index * spacing;
+      if (value > lo && value < hi && value > prev) {
+        values.push(value);
+        prev = value;
+      }
+    }
   }
-  return [...new Set(values)].sort(
-    (left: number, right: number): number => left - right,
-  );
+  values.push(highEnd);
+  return values;
 }

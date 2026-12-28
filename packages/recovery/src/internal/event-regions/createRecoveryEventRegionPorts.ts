@@ -3,7 +3,7 @@ import type {
   IAutoMovieRecoveryEventRegionCells,
   IAutoMovieRecoveryEventRegionSource,
   IAutoMovieRecoveryEventRegionTopology,
-} from "@automovie/interface";
+} from "../contracts";
 
 import type { IRecoveryEventRegionNode } from "./IRecoveryEventRegionNode";
 
@@ -62,10 +62,9 @@ export function createRecoveryEventRegionPorts(
       reference.kind === "boundary"
         ? !reference.name
         : reference.section < 0 ||
-          !(reference.kind === "contact"
-            ? reference.observation >= 0
-            : (reference.kind === "closed" || reference.kind === "open") &&
-              reference.curve >= 0)
+          (reference.kind === "contact"
+            ? reference.observation
+            : reference.curve) < 0
     )
       throw new Error("A port requires a typed source-free reference");
     portIds.add(port.id);

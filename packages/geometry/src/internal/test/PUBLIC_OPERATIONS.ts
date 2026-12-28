@@ -219,6 +219,7 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
   AutoMovieGeometryPlainContentOperations: [
     "PLAIN_BUFFERS",
     "PLAIN_KINDS",
+    "PLAIN_LARGE",
     "comparePlainKeys",
     "decodePlainContent",
     "digestPlainContent",
@@ -416,6 +417,14 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
   AutoMovieGeometrySurfaceLineOperations: [
     "meetSurfaceLine",
     "prepareSurfaceLine",
+  ],
+  AutoMovieGeometrySurfaceTreeOperations: [
+    "countSurfaceTurns",
+    "crossTriangles",
+    "poseRayHierarchy",
+    "prepareNearestSurfaceSearch",
+    "visitRayHierarchyPairs",
+    "visitSurfaceWithin",
   ],
   AutoMovieGeometryTextureAdmissionOperations: [
     "PNG_SIGNATURE",

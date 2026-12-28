@@ -1,24 +1,24 @@
+import { AutoMovieGeometryAnimationChannelsOperations } from "@automovie/geometry";
 import type {
   IAutoMovieExportError,
   IAutoMovieExportOptions,
-  IAutoMovieExportSource,
+  IAutoMovieFilmDeliveryCapture,
   IAutoMovieFilmDeliveryPlan,
 } from "@automovie/interface";
 
 import { DELIVERY_PROPERTIES } from "./DELIVERY_PROPERTIES";
-import type { IDeliveryCapture } from "./IDeliveryCapture";
 import type { IDeliveryLoss } from "./IDeliveryLoss";
 import type { IDeliveryObserver } from "./IDeliveryObserver";
 import type { IDeliverySpan } from "./IDeliverySpan";
 import type { IDeliveryTarget } from "./IDeliveryTarget";
 import type { IDeliveryTrack } from "./IDeliveryTrack";
-import { packDeliveryTrack } from "./packDeliveryTrack";
 import { refineDelivery } from "./refineDelivery";
-import { trackResidual } from "./trackResidual";
+
+const { measureChannelDifference } = AutoMovieGeometryAnimationChannelsOperations;
 
 /**
- * Capture and pack the given channels of one span. The answer is a loss when
- * one of them, or the clip, has no value to write.
+ * Capture the given channels of one span and let the writer pack them. The
+ * answer is a loss when one of them, or the clip, has no value to write.
  *
  * @reference [glTF](https://github.com/KhronosGroup/glTF): animation sampler key rules
  * @reference [glTF-Validator](https://github.com/KhronosGroup/glTF-Validator): animation channel validation
@@ -28,25 +28,22 @@ export function captureDeliveryTracks(
   targets: readonly IDeliveryTarget[],
   options: Omit<IAutoMovieExportOptions, "revision">,
   spatial: boolean,
+  writer: Pick<IAutoMovieFilmDeliveryCapture.IWriter, "packTrack">,
   source: IDeliveryObserver,
-): IDeliveryCapture | IDeliveryLoss {
+): IAutoMovieFilmDeliveryCapture.ITake | IDeliveryLoss {
   const { clip, entryId, output, origin, localStart, localEnd } = span;
   const probes: IAutoMovieFilmDeliveryPlan.IProbe[] = [];
   const rows: Float64Array[][] = [];
-  const channels: IAutoMovieFilmDeliveryPlan.IChannel[] = [];
+  const tracks: IAutoMovieFilmDeliveryCapture.ITrack[] = [];
   const instants: number[] = [];
-  const laws: IAutoMovieExportSource.IChannel[] = [];
   const paths: string[][] = targets.map(({ path }): string[] => path);
   const snapshot: boolean = localStart === localEnd;
-  function result(): IDeliveryCapture {
+  function result(): IAutoMovieFilmDeliveryCapture.ITake {
     return {
       segment: { entryId, output, source: span.source, origin, probes },
-      channels,
+      tracks,
       rows,
-      samples: 0,
-      metrics: targets.map(({ metric }) => metric),
       instants,
-      laws,
       snapshot,
       start: localStart,
       prefix: span.source
@@ -59,10 +56,11 @@ export function captureDeliveryTracks(
   const cuts: Set<number> = new Set([localStart, localEnd]);
   const knots: Set<number>[] = [];
   const active: IDeliveryTrack[] = [];
-  for (const { channel, metric, path } of targets) {
+  for (const { channel, metric, measure, path } of targets) {
     const track: IDeliveryTrack = {
       channel,
       metric,
+      measure,
       keys: new Map(),
       width: 0,
     };
@@ -151,22 +149,22 @@ export function captureDeliveryTracks(
       if (t === (side === "before" ? localStart : localEnd)) continue;
       const limit: readonly Float64Array[] | null = sample(t, side);
       if (!limit) return loss!;
-      for (const [i, { channel, path }] of targets.entries()) {
+      for (const [i, { channel, measure, path }] of targets.entries()) {
         const reference: readonly Float64Array[] = side === "before" && channel.interpolation === "STEP"
           ? previous!
           : actual;
-        if (trackResidual(channel.path, limit[i]!, reference[i]!) !== 0)
+        if (measureChannelDifference(measure, limit[i]!, reference[i]!) !== 0)
           source.tell("One-sided limits contradict the channel law. The declared law is written.", path, "interval", t);
       }
     }
-    for (const [i, { channel, path }] of targets.entries()) {
+    for (const [i, { channel, measure, path }] of targets.entries()) {
       const tuple: Float64Array = actual[i]!;
       if (t === localStart) active[i] = { ...active[i]!, width: tuple.length };
       if (t === localStart || t === localEnd || knots[i]!.has(t))
         active[i]!.keys.set(t, Array.from(tuple));
       else if (
         channel.interpolation === "STEP" &&
-        trackResidual(channel.path, tuple, previous![i]!) !== 0
+        measureChannelDifference(measure, tuple, previous![i]!) !== 0
       )
         source.tell("An undeclared step was observed. The declared steps are written.", path, "binding", t);
     }
@@ -181,25 +179,38 @@ export function captureDeliveryTracks(
   ): void =>
     source.tell(error, [error.path]))) return loss!;
 
+  const droppedSlots: Set<number> = new Set();
   for (const [i, target] of targets.entries()) {
-    const { channel } = target;
-    const keys: number[] = [...active[i]!.keys.keys()].sort(
-      (a: number, b: number): number => a - b,
-    );
-    const packed: ReturnType<typeof packDeliveryTrack> = packDeliveryTrack(
-      target,
-      keys,
-      (time: number): Float64Array => observations.get(time)![i]!,
-      source,
-      span.source !== null,
-    );
-    if ("problem" in packed) return packed;
-    channels.push(...packed.channels);
-    laws.push({
-      path: channel.path,
-      source: [...channel.source],
-      interpolation: channel.interpolation,
-      times: packed.keys,
+    const { channel, binding, metric, measure, path } = target;
+    const packed: IAutoMovieFilmDeliveryCapture.Packing = writer.packTrack({
+      channel,
+      binding,
+      keys: [...active[i]!.keys.keys()].sort(
+        (a: number, b: number): number => a - b,
+      ),
+      read: (time: number): Float64Array => observations.get(time)![i]!,
+      rate: (time, side): ReturnType<IDeliveryObserver["rate"]> =>
+        source.rate(target, time, side),
+      tell: (finding: IAutoMovieExportError): void => source.tell(finding, path),
+      editorial: span.source !== null,
+    });
+    if (packed.type === "loss") {
+      source.tell(packed.finding, path);
+      droppedSlots.add(i);
+      continue;
+    }
+    if (packed.type !== "packed")
+      return { target: null, problem: [packed.finding, path] };
+    tracks.push({
+      law: {
+        path: channel.path,
+        source: [...channel.source],
+        interpolation: channel.interpolation,
+        times: packed.keys,
+      },
+      metric,
+      measure,
+      channels: packed.channels,
     });
     if (channel.interpolation !== "sampled") continue;
     for (const time of packed.keys) {
@@ -212,6 +223,21 @@ export function captureDeliveryTracks(
       )
         return loss!;
     }
+  }
+  if (droppedSlots.size > 0) {
+    if (droppedSlots.size === targets.length) {
+      probes.length = 0;
+      rows.length = 0;
+      instants.length = 0;
+      return result();
+    }
+    const keptPaths: string[][] = paths.filter(
+      (_, index): boolean => !droppedSlots.has(index),
+    );
+    for (let p: number = 0; p < probes.length; ++p)
+      probes[p] = { ...probes[p]!, channels: keptPaths };
+    for (let r: number = 0; r < rows.length; ++r)
+      rows[r] = rows[r]!.filter((_, index): boolean => !droppedSlots.has(index));
   }
   return result();
 }

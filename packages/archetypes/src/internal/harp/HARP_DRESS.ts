@@ -6,7 +6,7 @@ import { piecedForm } from "../detail-forms/piecedForm";
 import { ribbedForm } from "../detail-forms/ribbedForm";
 import { roundedBox } from "../detail-forms/roundedBox";
 import { turnedForm } from "../detail-forms/turnedForm";
-import { workedEdge } from "../detail-forms/workedEdge";
+import { HARP_NECK } from "./HARP_NECK";
 
 /** Sixteen hollow flutes between narrow lands. */
 const SHAFT: IDetailForm.Dress = ribbedForm(
@@ -59,8 +59,7 @@ const CAPITAL: IDetailForm.Dress = turnedForm([
 
 /** What high detail shows of a harp. */
 export const HARP_DRESS: readonly IDetailForm.Row[] = [
-  // The curved neck with its bends smoothed and its edges rounded over.
-  [/^neck$/, workedEdge("z", [[0, 0.16], [0.05, 0.07], [0.16, 0], [0.84, 0], [0.95, 0.07], [1, 0.16]], 0.3)],
+  [/^neck$/, HARP_NECK],
   // A plinth with a stepped and hollowed upper edge.
   [/^foot$/, edgedForm("y", "y", 0.12, [
     [0, 0.02], [0.04, 0], [0.42, 0], [0.44, 0.08], [0.54, 0.09], [0.62, 0.14], [0.7, 0.24], [0.78, 0.26], [0.8, 0.3],

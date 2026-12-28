@@ -80,6 +80,8 @@ export async function readCaptureRetainedFrames(
     render === null ? "" : recordedInspection(render, value, recordFile);
   const byFrame: Map<number, AutoMovieGeometryCaptureRecord.IRetainedStill[]> =
     new Map();
+  // Stills that one camera drew record it in one text, whose key is made once.
+  const projections: Map<string | null, string | null> = new Map();
   for (const row of stored.stills) {
     const index: number | null = row.time.frame;
     if (
@@ -90,12 +92,15 @@ export async function readCaptureRetainedFrames(
       row.pass !== props.pass
     )
       continue;
-    if (
-      source.type === "drawn" &&
-      (cameras === null ||
-        cameras.recordedProjectionKey(row.camera) !== source.projectionKey)
-    )
-      continue;
+    if (source.type === "drawn") {
+      if (cameras === null) continue;
+      let projection: string | null | undefined = projections.get(row.camera);
+      if (projection === undefined) {
+        projection = cameras.recordedProjectionKey(row.camera);
+        projections.set(row.camera, projection);
+      }
+      if (projection !== source.projectionKey) continue;
+    }
     const rows: AutoMovieGeometryCaptureRecord.IRetainedStill[] =
       byFrame.get(index) ?? [];
     rows.push(row);

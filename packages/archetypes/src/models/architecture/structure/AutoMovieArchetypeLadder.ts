@@ -3,7 +3,13 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
+
+import {
+  type IDeclareLadderPartParams,
+  declareLadderPart,
+} from "../../../internal/architecture-parts/declareLadderPart";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { LADDER_BANDS } from "../../../internal/building-access/LADDER_BANDS";
@@ -150,4 +156,18 @@ export namespace AutoMovieArchetypeLadder {
     fixed: { rungs: 8, width: 0.41, rungDiameter: 0.03, mass: 1.5 },
     leaning: { rungs: 8, width: 0.35, rungDiameter: 0.03, mass: 1 },
   } as const;
+
+  /** Parameters for declaring a fixed or leaning ladder as a reusable part. */
+  export type IPartParams = IDeclareLadderPartParams;
+
+  /**
+   * Declare a fixed or leaning ladder as a composable part with numbered rung
+   * grips and side rails. Pass `detail: "high"` on
+   * `AutoMovieArchetypePart.use(...)` for ribbed rungs and tubular rails.
+   */
+  export function part(
+    params: IPartParams = {},
+  ): IAutoMoviePartAssembly {
+    return declareLadderPart(params);
+  }
 }

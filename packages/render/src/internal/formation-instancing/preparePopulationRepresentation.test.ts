@@ -485,4 +485,52 @@ describe("preparePopulationRepresentation", (): void => {
       drivenMat.dispose();
     }
   });
+
+  test("clones a shared material of a loaded model once across its parts", (): void => {
+    const shared: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({ color: 0x336699 });
+    const other: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({ color: 0x993333 });
+    const makeLoaded = (mats: readonly THREE.Material[]): IAutoMovieRenderModelObject => {
+      const root: THREE.Group = new THREE.Group();
+      const parts: Map<string, THREE.Object3D> = new Map();
+      for (const [index, mat] of mats.entries()) {
+        const mesh: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat);
+        mesh.position.x = index * 2;
+        root.add(mesh);
+        parts.set(`part-${index}`, mesh);
+      }
+      return { object: root, bones: new Map(), parts };
+    };
+    const oneMatLoaded: IAutoMovieRenderModelObject = makeLoaded([shared, shared, shared]);
+    const twoMatLoaded: IAutoMovieRenderModelObject = makeLoaded([shared, other, shared]);
+    const builtOne = preparePopulationRepresentation(
+      { population, models, prototypeObjects: new Map([[runtimeModel, oneMatLoaded]]) },
+      base,
+      0,
+      new Map(),
+    );
+    const builtTwo = preparePopulationRepresentation(
+      { population, models, prototypeObjects: new Map([[runtimeModel, twoMatLoaded]]) },
+      base,
+      0,
+      new Map(),
+    );
+    assert.ok(builtOne.success && builtTwo.success);
+    try {
+      const matsOne: readonly THREE.Material[] = builtOne.value.get("full")!.materials;
+      assert.equal(new Set(matsOne).size, 1);
+      assert.notEqual(matsOne[0], shared);
+      // Positive control: two distinct source materials produce two distinct clones.
+      const matsTwo: readonly THREE.Material[] = builtTwo.value.get("full")!.materials;
+      assert.equal(new Set(matsTwo).size, 2);
+      assert.strictEqual(matsTwo[0], matsTwo[2]);
+      assert.notStrictEqual(matsTwo[0], matsTwo[1]);
+    } finally {
+      disposeFormationRepresentations(builtOne.value.values());
+      disposeFormationRepresentations(builtTwo.value.values());
+      for (const loaded of [oneMatLoaded, twoMatLoaded])
+        for (const part of loaded.parts.values()) (part as THREE.Mesh).geometry.dispose();
+      shared.dispose();
+      other.dispose();
+    }
+  });
 });

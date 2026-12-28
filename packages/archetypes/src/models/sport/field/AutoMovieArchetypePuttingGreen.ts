@@ -1,9 +1,12 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declarePuttingGreenPart } from "../../../internal/sport-parts/declarePuttingGreenPart";
 import { COURT_DRESSES } from "../../../internal/field-and-court/COURT_DRESSES";
 import{ createPuttingGreenArchetype } from "../../../internal/field-and-court/createPuttingGreenArchetype";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
@@ -72,4 +75,25 @@ export namespace AutoMovieArchetypePuttingGreen {
 
   /** Reference dimensions and mass in metres and kilograms. */
   export const REFERENCE = { side: 6, mass: 1000 } as const;
+
+  /** A square putting green as one part, metres and kilograms. */
+  export interface IPartParams {
+    readonly side?: PartMeasure;
+    readonly massKg?: PartMeasure;
+    readonly hole?: Readonly<{
+      readonly diameter?: PartMeasure;
+      readonly depth?: PartMeasure;
+      readonly floor?: PartMeasure;
+    }>;
+    readonly colors?: Readonly<Partial<Record<"turf" | "cup", string>>>;
+  }
+
+  /**
+   * Declare a square putting green with its sunken golf cup at the centre.
+   *
+   * Exposes `green` and `cup`.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declarePuttingGreenPart(params);
+  }
 }

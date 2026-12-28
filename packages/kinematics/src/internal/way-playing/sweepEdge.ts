@@ -60,40 +60,58 @@ export function sweepEdge(
   const into: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(to, from);
   const long: number = AutoMovieGeometryVector3.length(into);
   if (long <= near) return { success: true, value: null };
+  const unitInto: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(into, 1 / long);
   /** How far each end has come from its begin, square to the edge. */
-  const waysOf = (which: 0 | 1): readonly number[] =>
-    places.map((both) =>
+  const waysOf = (which: 0 | 1): readonly number[] => {
+    const startPlace: IAutoMovieVector3 = places[0]![which];
+    return places.map((both) =>
       AutoMovieGeometryVector3.length(
         AutoMovieGeometryVector3.cross(
-          AutoMovieGeometryVector3.subtract(both[which], places[0]![which]),
-          AutoMovieGeometryVector3.scale(into, 1 / long),
+          AutoMovieGeometryVector3.subtract(both[which], startPlace),
+          unitInto,
         ),
       ),
     );
-  const ways: readonly number[] = waysOf(0);
-  const [far, other]: readonly [number, number] = [
-    Math.max(...ways),
-    Math.max(...waysOf(1)),
-  ];
+  };
+  const ways0: readonly number[] = waysOf(0);
+  const ways1: readonly number[] = waysOf(1);
+  const far: number = Math.max(...ways0);
+  const other: number = Math.max(...ways1);
   if (Math.max(far, other) <= near) return { success: true, value: null };
-  if (other > far)
-    return sweepEdge(timed, pieces, body, [ends[1], ends[0]], { start, end });
-  const count: number = ways.indexOf(far) + 1;
-  const passed = places.slice(0, count);
+  // Reuse the sampled places when the second end travels farther instead of re-evaluating frameMotion.
+  const swapped: boolean = other > far;
+  const lead: 0 | 1 = swapped ? 1 : 0;
+  const follow: 0 | 1 = swapped ? 0 : 1;
+  const chosenWays: readonly number[] = swapped ? ways1 : ways0;
+  const chosenFar: number = swapped ? other : far;
+  const chosenInto: IAutoMovieVector3 = swapped
+    ? AutoMovieGeometryVector3.subtract(from, to)
+    : into;
+  const count: number = chosenWays.indexOf(chosenFar) + 1;
+  const path: Float64Array = new Float64Array(3 * count);
+  const outSeconds: Float64Array = new Float64Array(count);
+  let off: number = 0;
+  for (let i: number = 0; i < count; ++i) {
+    const pair = places[i]!;
+    const a: IAutoMovieVector3 = pair[lead];
+    const b: IAutoMovieVector3 = pair[follow];
+    path[3 * i] = a.x;
+    path[3 * i + 1] = a.y;
+    path[3 * i + 2] = a.z;
+    outSeconds[i] = seconds[i]!;
+    const d: number = AutoMovieGeometryVector3.distance(
+      b,
+      AutoMovieGeometryVector3.add(a, chosenInto),
+    );
+    if (d > off) off = d;
+  }
   return {
     success: true,
     value: {
-      path: Float64Array.from(passed.flatMap(([{ x, y, z }]) => [x, y, z])),
-      seconds: Float64Array.from(seconds.slice(0, count)),
-      into,
-      off: Math.max(
-        ...passed.map(([a, b]) =>
-          AutoMovieGeometryVector3.distance(
-            b,
-            AutoMovieGeometryVector3.add(a, into),
-          ),
-        ),
-      ),
+      path,
+      seconds: outSeconds,
+      into: chosenInto,
+      off,
     },
   };
 }

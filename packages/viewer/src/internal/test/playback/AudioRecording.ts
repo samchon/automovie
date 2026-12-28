@@ -79,6 +79,25 @@ export namespace AudioRecording {
       return Promise.resolve(buffer(data.byteLength));
     }
 
+    /** Create an in-memory PCM AudioBuffer with Float32Array channel planes. */
+    public createBuffer(
+      numberOfChannels: number,
+      length: number,
+      sampleRate: number,
+    ): AudioBuffer {
+      const planes: Float32Array[] = Array.from(
+        { length: numberOfChannels },
+        (): Float32Array => new Float32Array(length),
+      );
+      return {
+        duration: length / sampleRate,
+        length,
+        sampleRate,
+        numberOfChannels,
+        getChannelData: (channel: number): Float32Array => planes[channel]!,
+      } as unknown as AudioBuffer;
+    }
+
     /** Give the pass as a buffer. */
     public startRendering(): Promise<AudioBuffer> {
       return Promise.resolve(buffer(this.length / this.sampleRate));

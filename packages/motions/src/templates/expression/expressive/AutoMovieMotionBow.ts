@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { LEVEL } from "../../../internal/statement/LEVEL";
+import { PASSAGE } from "../../../internal/statement/PASSAGE";
 import { UP } from "../../../internal/statement/UP";
-import { at } from "../../../internal/statement/at";
 import { bodyOf } from "../../../internal/statement/bodyOf";
 import { during } from "../../../internal/statement/during";
 import { held } from "../../../internal/statement/held";
@@ -24,6 +24,7 @@ import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { spreadsOf } from "../../../internal/whole-body/spreadsOf";
 import { standsOn } from "../../../internal/whole-body/standsOn";
+import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
@@ -37,13 +38,13 @@ export namespace AutoMovieMotionBow {
     extends IAutoMovieMotionStart, Partial<AutoMovieMotionWalk.IStood> {
     readonly body: IAutoMovieMotionBody;
 
-    /** Seconds of standing before. */
-    readonly still: number;
+    /** When standing before ends, counted from the begin. */
+    readonly still: AutoMovieMotionWhen;
 
-    /** Seconds down, there and up. */
-    readonly lowers: number;
-    readonly stays: number;
-    readonly rises: number;
+    /** Durations down, there and up, each counted from the beat before. */
+    readonly lowers: AutoMovieMotionWhen;
+    readonly stays: AutoMovieMotionWhen;
+    readonly rises: AutoMovieMotionWhen;
   }
 
   /** A trunk that leans over the hips. */
@@ -83,11 +84,11 @@ export namespace AutoMovieMotionBow {
     };
     /** The line from the hips to the chest leans, wherever the hips are. */
     const leans: IAutoMovieStagingGoal = {
-      ...measured("leans", during(at(`${start.id}/low`), at(`${start.id}/left`)), {
+      ...measured("leans", during(PASSAGE.at("low"), PASSAGE.at("left")), {
         type: "angle", a: shifted(held(onPart(body), from), undefined, { ...LEVEL, turns: [{ axis: "x", degrees }] }), axisA: UP,
         b: { type: "aimed", from: onPart(body), axis: UP, toward: onPart(body, "chest") }, axisB: UP,
       }, { least: 0, most: tolerance }),
-      ...(start.location === undefined ? {} : { location: start.location }), approach: { from: at(`${start.id}/still`) },
+      ...(start.location === undefined ? {} : { location: start.location }), approach: { from: PASSAGE.at("still") },
     };
     return AutoMovieMotionPassage.course({
       ...start, balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: null }],
@@ -105,15 +106,15 @@ export namespace AutoMovieMotionBow {
     /** Legs by which the hips sink. */
     readonly sinks: number;
 
-    /** Seconds of the step behind, and of the one back. */
-    readonly steps: number;
+    /** Duration of the step behind, and of the one back. */
+    readonly steps: AutoMovieMotionWhen;
 
     /** Legs by which the foot goes back, and over to the other side. */
     readonly back: number;
     readonly across: number;
 
-    /** Seconds of settling after the foot comes home. */
-    readonly settles: number;
+    /** Duration of settling after the foot comes home. */
+    readonly settles: AutoMovieMotionWhen;
   }
 
   /**

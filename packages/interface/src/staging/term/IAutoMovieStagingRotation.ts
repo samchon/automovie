@@ -1,6 +1,6 @@
 import type { IAutoMovieQuaternion } from "../../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
-import type { IAutoMovieNumberSum } from "../number/IAutoMovieNumberSum";
+import type { IAutoMovieStagingNumber } from "../number/IAutoMovieStagingNumber";
 
 /**
  * A fixed orientation declared in local axes.
@@ -39,6 +39,6 @@ export namespace IAutoMovieStagingRotation {
     readonly axis: "x" | "y" | "z";
 
     /** Signed angle in degrees. */
-    readonly degrees: number | IAutoMovieNumberSum;
+    readonly degrees: IAutoMovieStagingNumber;
   }
 }

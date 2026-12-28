@@ -270,6 +270,8 @@ function continuousMaximum(
   let leaves: number = 0;
   let value: number | undefined;
   let rate: number | undefined;
+  let valueBound: number = 0;
+  let rateBound: number = 0;
   const at: Float64Array = new Float64Array(4);
   for (let index: number = first; index < stretches.length; ++index) {
     const row: ICubicEvidence = stretches[index]!;
@@ -285,11 +287,24 @@ function continuousMaximum(
       if (!matches(left, at)) return null;
       fromValue = at[0]!;
       leaves = at[1]!;
-    } else if (value !== at[0] || rate !== at[1]) return null;
+    } else if (
+      Math.abs(value - at[0]!) > Math.max(valueBound, 16 * Number.EPSILON * Math.abs(at[0]!)) ||
+      Math.abs(rate! - at[1]!) > Math.max(rateBound, 16 * Number.EPSILON * Math.abs(at[1]!))
+    )
+      return null;
     next = Math.min(end, right.second);
-    Cubic.restartCubicPiece(at, 0, coefficients, 0, next - start);
+    const h: number = next - start;
+    Cubic.restartCubicPiece(at, 0, coefficients, 0, h);
     value = at[0]!;
     rate = at[1]!;
+    const c0: number = Math.abs(coefficients[0]!);
+    const c1: number = Math.abs(coefficients[1]!);
+    const c2: number = Math.abs(coefficients[2]!);
+    const c3: number = Math.abs(coefficients[3]!);
+    const h2: number = h * h;
+    // Bound binary64 Horner evaluation rounding error of restartCubicPiece at h (Higham Ch. 5).
+    valueBound = 16 * Number.EPSILON * (c0 + c1 * h + c2 * h2 + c3 * h2 * h);
+    rateBound = 16 * Number.EPSILON * (c1 + 2 * c2 * h + 3 * c3 * h2);
     maximum = Math.max(maximum, polynomial.maximum);
     if (next === right.second) {
       if (!matches(right, at)) return null;

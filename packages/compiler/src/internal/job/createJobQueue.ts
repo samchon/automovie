@@ -1,3 +1,5 @@
+import type { IAutoMovieCompilerFinding } from "@automovie/interface";
+
 import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import type {
   IAutoMovieCompilerJobRequest,
@@ -23,6 +25,26 @@ export function createJobQueue(
   ): ReturnType<AutoMovieCompiler["runJob"]> {
     const { name, identity, storage, maximumBytes, replace }: IAutoMovieCompilerJobRequest = request;
     const signal: AbortSignal = database.signal;
+    const warnings: IAutoMovieCompilerFinding<IAutoMovieCompilerJobRequest.FindingKind>[] = [];
+    function warnStorage(reason: string): void {
+      warnings.push({
+        ...finding(
+          "storage",
+          [name],
+          [],
+          identity,
+          `A verified stored result of ${name} for this identity`,
+          reason,
+          "Inspect or replace the stored entry if refusals repeat.",
+        ),
+        severity: "warning",
+      });
+    }
+    function beside(): {
+      readonly warnings?: readonly IAutoMovieCompilerFinding<IAutoMovieCompilerJobRequest.FindingKind>[];
+    } {
+      return warnings.length > 0 ? { warnings: [...warnings] } : {};
+    }
     function failure(
       kind: IAutoMovieCompilerJobRequest.FindingKind,
       reason: string,
@@ -43,6 +65,7 @@ export function createJobQueue(
               : "Correct the request or its job before asking again.",
           ),
         ],
+        ...beside(),
       };
     }
     function stale(): boolean {
@@ -59,17 +82,23 @@ export function createJobQueue(
       }
       if (stale())
         return failure("stale", "The session closed during the read of the store.");
-      if (
-        !replace &&
-        stored &&
-        stored.size === stored.bytes.length &&
-        stored.size <= maximumBytes
-      )
-        return decide({
-          product: { identity, bytes: stored.bytes },
-          source: "stored",
-          generation: stored.generation,
-        }, "stored");
+      if (!replace && stored) {
+        if (stored.size !== stored.bytes.length) {
+          warnStorage(
+            `The stored result at ${address} reports ${stored.size} bytes, but ${stored.bytes.length} bytes were read; rebuilding.`,
+          );
+        } else if (stored.size > maximumBytes) {
+          warnStorage(
+            `The stored result at ${address} holds ${stored.size} bytes, exceeding the ${maximumBytes}-byte limit; rebuilding.`,
+          );
+        } else {
+          return decide({
+            product: { identity, bytes: stored.bytes },
+            source: "stored",
+            generation: stored.generation,
+          }, "stored");
+        }
+      }
       return build(stored?.generation ?? null);
     }
     async function build(
@@ -117,11 +146,14 @@ export function createJobQueue(
       }
       if (refused !== null) {
         if (candidate.source !== "stored") return failure("result", refused);
+        warnStorage(
+          `The stored result at ${address} was refused by verification: ${refused}`,
+        );
         offered = undefined;
         return build(candidate.generation);
       }
       if (candidate.source !== "fresh")
-        return { success: true, value: product };
+        return { success: true, value: product, ...beside() };
       // A failed conditional write ends this offer for every waiting caller.
       offered = undefined;
       try {
@@ -137,7 +169,7 @@ export function createJobQueue(
         return failure(stale() ? "stale" : "storage", String(error));
       }
       offered = { ...candidate, source: "published" };
-      return { success: true, value: product };
+      return { success: true, value: product, ...beside() };
     }
 
     if (stale()) return failure("stale", "The session is closed.");
@@ -192,6 +224,10 @@ function handOut(
   result: Awaited<ReturnType<AutoMovieCompiler["runJob"]>>,
 ): Awaited<ReturnType<AutoMovieCompiler["runJob"]>> {
   if (!result.success) return structuredClone(result);
-  const { value } = result;
-  return { ...result, value: { ...value, bytes: new Uint8Array(value.bytes) } };
+  const { value, warnings } = result;
+  return {
+    ...result,
+    value: { ...value, bytes: new Uint8Array(value.bytes) },
+    ...(warnings ? { warnings: structuredClone(warnings) } : {}),
+  };
 }

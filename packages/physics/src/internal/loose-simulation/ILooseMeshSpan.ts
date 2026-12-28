@@ -8,6 +8,8 @@ import type { ILoosePair } from "./ILoosePair";
 import type { ILooseSheet } from "./ILooseSheet";
 import type { ILooseWall } from "./ILooseWall";
 import type { IPreparedSheetMatter } from "./IPreparedSheetMatter";
+import type { IPiercedCache } from "./listPierced";
+import type { ISunkenCache } from "./listSunken";
 
 /** What holds for sheets and volumes between two known seconds. */
 export interface ILooseMeshSpan {
@@ -65,13 +67,22 @@ export interface ILooseMeshSpan {
   /** Persistent refittable solid AABB tree reused across substeps. */
   readonly solidTreeCache: { tree: IBoxTree | null };
 
-  /** Persistent refittable mesh AABB trees and box buffers reused across Verlet rebuilds. */
+  /** Persistent refittable per-matter mesh AABB trees and box buffers reused across Verlet rebuilds. */
   readonly searchCache: {
     facetTree: IBoxTree | null;
     edgeTree: IBoxTree | null;
     facetBoxes: Float64Array;
     edgeBoxes: Float64Array;
     pointBoxes: Float64Array;
+    matterCount: number;
+    matterFacetIds: (Uint32Array | null)[];
+    matterFacetTrees: (IBoxTree | null)[];
+    matterFacetBoxes: (Float64Array | null)[];
+    matterFacetWide: (Float64Array | null)[];
+    matterEdgeIds: (Uint32Array | null)[];
+    matterEdgeTrees: (IBoxTree | null)[];
+    matterEdgeBoxes: (Float64Array | null)[];
+    matterEdgeLong: (Float64Array | null)[];
   };
 
   /** Per-sheet prepared thread stiffness/retardation and single-cell masks cached per rest shape. */
@@ -79,6 +90,10 @@ export interface ILooseMeshSpan {
     shape: ILooseSheet;
     prepared: IPreparedSheetMatter;
   } | null)[];
+
+  /** Span-scoped reusable refittable trees for `listPierced` and `listSunken`. */
+  readonly piercedCache?: IPiercedCache;
+  readonly sunkenCache?: ISunkenCache;
 }
 export namespace ILooseMeshSpan {
   /** A point that goes with something that leads. */

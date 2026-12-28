@@ -11,37 +11,49 @@ export function measureUnit(
   staging: IAutoMovieResolvedStaging,
   reader: IMeasureReader,
 ): AutoMovieStagingUnit | null {
-  switch (reader.type) {
+  let inner: IMeasureReader = reader;
+  let order: number = 0;
+  while (inner.type === "rate") {
+    inner = inner.of;
+    ++order;
+  }
+  let unit: AutoMovieStagingUnit;
+  switch (inner.type) {
     case "angle":
-      return "deg";
+      unit = "deg";
+      break;
     case "direction":
-      return reader.direction.startsWith("turn") ? "deg" : "m";
+      unit = inner.direction.startsWith("turn") ? "deg" : "m";
+      break;
     case "speed":
-      return reader.turning ? "deg/s" : "m/s";
+      unit = inner.turning ? "deg/s" : "m/s";
+      break;
     case "coordinate":
-      return staging.bodies[reader.use.body]!.rig.coordinates[reader.use.coordinates[0]!]!.unit;
+      unit = staging.bodies[inner.use.body]!.rig.coordinates[inner.use.coordinates[0]!]!.unit;
+      break;
     case "load":
-      return "N";
+      unit = "N";
+      break;
     case "cover":
     case "effort":
-      return "share";
+      unit = "share";
+      break;
     case "volume":
-      return "m3";
+      unit = "m3";
+      break;
     case "comfort":
-      return "1";
+      unit = "1";
+      break;
     case "power":
-      return "W";
-    case "rate": {
-      let [inner, order]: [IMeasureReader, number] = [reader.of, 1];
-      for (; inner.type === "rate"; ++order) inner = inner.of;
-      const unit: AutoMovieStagingUnit | null = measureUnit(staging, inner);
-      return unit && rateUnit(unit, order);
-    }
+      unit = "W";
+      break;
     case "distance":
     case "slip":
     case "travel":
     case "solids":
     case "support":
-      return "m";
+      unit = "m";
+      break;
   }
+  return order === 0 ? unit : rateUnit(unit, order);
 }

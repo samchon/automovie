@@ -22,11 +22,19 @@ import { trackSegments } from "./trackSegments";
 export function pathCourse(table: ISpatialPathTable): ICourseLine {
   const { cells, ends, length, closed } = table;
   const starts: readonly number[] = [0, ...ends.slice(0, -1)];
+  const firstByStart: Map<number, (typeof cells)[number]> = new Map();
+  const firstByEnd: Map<number, (typeof cells)[number]> = new Map();
+  for (let i: number = 0; i < cells.length; ++i) {
+    const cell = cells[i]!;
+    if (!firstByStart.has(cell.start)) firstByStart.set(cell.start, cell);
+    if (!firstByEnd.has(cell.end)) firstByEnd.set(cell.end, cell);
+  }
   /** The direction in which a span starts or ends. */
   const heading = (span: number, share: 0 | 1): IAutoMovieVector3 => {
-    const cell = share === 0
-      ? cells.find(({ start }) => start === starts[span])
-      : cells.find(({ end }) => end === ends[span]);
+    const cell =
+      share === 0
+        ? firstByStart.get(starts[span]!)
+        : firstByEnd.get(ends[span]!);
     return spanHeading(cell!.span, share);
   };
   /** How the path turns behind each span, or null where it ends there. */

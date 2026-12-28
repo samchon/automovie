@@ -4,8 +4,8 @@ import type {
   AutoMovieCubicBezierControls3,
   IAutoMovieBicubicAtlasGeometry,
   IAutoMovieCubicBezierCurve64,
-  IAutoMovieRecoveryCurveBundle,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryCurveBundle } from "../contracts";
 
 import { rebindRecoveryCurveAuthorities } from "./rebindRecoveryCurveAuthorities";
 

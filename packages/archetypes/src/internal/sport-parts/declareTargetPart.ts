@@ -1,0 +1,199 @@
+import type { IAutoMoviePartAssembly } from "@automovie/interface";
+
+import type { AutoMovieArchetypeTarget } from "../../models/sport/field/AutoMovieArchetypeTarget";
+import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { IStandingBodies } from "../part-templates/IStandingBodies";
+import { PART_FRAMES } from "../part-templates/PART_FRAMES";
+import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { roundRod } from "../part-templates/roundRod";
+import { strutBetween } from "../part-templates/strutBetween";
+import { TARGET_COLORS } from "../shooting-target/TARGET_COLORS";
+import { TARGET_DRESSES } from "../shooting-target/TARGET_DRESSES";
+import { TARGET_FORMS } from "../shooting-target/TARGET_FORMS";
+import { TARGET_REFERENCE } from "../shooting-target/TARGET_REFERENCE";
+import { dressOf } from "./dressOf";
+
+type Measure = IStandingBodies.Measure;
+
+/**
+ * A shooting target (`dartboard` or `archery` butt on a stand) facing `+Z` with its back at
+ * `z = 0` and its scoring bull at `middle` above the floor.
+ */
+export function declareTargetPart(
+  input: AutoMovieArchetypeTarget.IPartParams = {},
+): IAutoMoviePartAssembly {
+  const kind: AutoMovieArchetypeTarget.Kind = input.kind ?? "dartboard";
+  const form = { ...TARGET_FORMS[kind], ...input.form };
+  const ref = TARGET_REFERENCE[kind];
+  const face: Measure = input.face ?? ref.face!;
+  const width: Measure = input.width ?? ref.width!;
+  const height: Measure = input.height ?? ref.height ?? width;
+  const depth: Measure = input.depth ?? ref.depth!;
+  const layer: Measure = input.layer ?? ref.layer!;
+  const middle: Measure = input.middle ?? ref.middle!;
+  const massKg: Measure = input.massKg ?? ref.mass ?? 20;
+  const colors = { ...TARGET_COLORS, ...input.colors };
+  const dressRows = TARGET_DRESSES[form.round ? "round" : "square"];
+  const dress = (piece: string) => dressOf(dressRows, piece);
+
+  const faceR: Measure = M.times(0.5, face);
+  const halfW: Measure = M.times(0.5, width);
+  const halfH: Measure = M.times(0.5, height);
+  const halfLayer: Measure = M.times(0.5, layer);
+  const layerCenterZ: Measure = M.plus(depth, halfLayer);
+  const material: string | undefined =
+    typeof form.material === "string" ? form.material : undefined;
+
+  const solids: Record<string, IStandingBodies.Solid> = {
+    body: form.round
+      ? {
+          material,
+          color: colors.body,
+          weight: { type: "allocated" },
+          shape: roundRod(depth, halfW),
+          at: [0, middle, 0],
+          turn: PART_FRAMES.Y_TO_POS_Z,
+          drawing: dress("body"),
+        }
+      : {
+          material,
+          color: colors.body,
+          weight: { type: "allocated" },
+          shape: { type: "box", width, height, depth },
+          at: [0, middle, M.times(0.5, depth)],
+          drawing: dress("body"),
+        },
+  };
+
+  const step: number = 360 / form.sectors;
+  form.rings.forEach(({ to, colors: painted }, index) => {
+    const outer: Measure = M.times(to, faceR);
+    const inner: Measure | undefined =
+      index === 0 ? undefined : M.times(form.rings[index - 1]!.to, faceR);
+    if (painted.length === 1 || inner === undefined) {
+      solids[`ring${index + 1}`] = {
+        material,
+        color: colors[painted[0]],
+        weight: { type: "allocated" },
+        shape:
+          inner === undefined
+            ? roundRod(layer, outer)
+            : {
+                type: "tube",
+                stations: [
+                  { y: 0, inner, outer },
+                  { y: layer, inner, outer },
+                ],
+              },
+        at: [0, middle, depth],
+        turn: PART_FRAMES.Y_TO_POS_Z,
+      };
+      return;
+    }
+
+    for (let s: number = 0; s < form.sectors; s += 1) {
+      const color = painted[s % 2]!;
+      const from: number = 90 + (s - 0.5) * step;
+      solids[`ring${index + 1}s${s}`] = {
+        material,
+        color: colors[color],
+        weight: { type: "allocated" },
+        shape: {
+          type: "extrusion",
+          outer: [
+            { center: { x: 0, y: 0 }, radii: { x: outer, y: outer }, from, to: from + step },
+            { center: { x: 0, y: 0 }, radii: { x: inner, y: inner }, from: from + step, to: from },
+          ],
+          depth: layer,
+        },
+        at: [0, middle, layerCenterZ],
+      };
+    }
+  });
+
+  if (form.surround) {
+    solids["surround"] = {
+      material,
+      color: colors.surround,
+      weight: { type: "allocated" },
+      shape: {
+        type: "tube",
+        stations: [
+          { y: 0, inner: faceR, outer: halfW },
+          { y: layer, inner: faceR, outer: halfW },
+        ],
+      },
+      at: [0, middle, depth],
+      turn: PART_FRAMES.Y_TO_POS_Z,
+    };
+  }
+
+  if (form.stand !== null) {
+    const stand = form.stand;
+    const thick: Measure = M.times(0.5 * stand.thick, width);
+    const footZ: Measure = M.times(-1, thick);
+    const lowY: Measure = M.less(middle, halfH);
+    const topY: Measure = M.plus(middle, halfH);
+    const ledgeH: Measure = M.times(stand.ledge, width);
+    const legX: Measure = M.times(0.5 * stand.apart, width);
+
+    solids["legLeft"] = {
+      material: "wood",
+      color: colors.stand,
+      weight: { type: "allocated" },
+      shape: roundRod(topY, thick),
+      at: [legX, 0, footZ],
+      drawing: dress("legLeft"),
+    };
+    solids["legRight"] = {
+      material: "wood",
+      color: colors.stand,
+      weight: { type: "allocated" },
+      shape: roundRod(topY, thick),
+      at: [M.times(-1, legX), 0, footZ],
+      drawing: dress("legRight"),
+    };
+    solids["crossbar"] = {
+      material: "wood",
+      color: colors.stand,
+      weight: { type: "allocated" },
+      ...strutBetween([M.times(-1, legX), middle, footZ], [legX, middle, footZ], thick),
+      drawing: dress("crossbar"),
+    };
+    solids["legBack"] = {
+      material: "wood",
+      color: colors.stand,
+      weight: { type: "allocated" },
+      ...strutBetween(
+        [0, middle, footZ],
+        [0, thick, M.less(footZ, M.times(stand.back, middle))],
+        thick,
+      ),
+    };
+    solids["ledge"] = {
+      material: "wood",
+      color: colors.stand,
+      weight: { type: "allocated" },
+      shape: { type: "box", width, height: ledgeH, depth },
+      at: [0, M.less(lowY, M.times(0.5, ledgeH)), M.times(0.5, depth)],
+      drawing: dress("ledge"),
+    };
+  }
+
+  return declareStandingBodies({
+    base: "target",
+    bodies: {
+      target: {
+        solids,
+        sites: {
+          face: {
+            at: [0, middle, M.plus(depth, layer)],
+            turn: PART_FRAMES.Y_TO_POS_Z,
+            surface: { type: "round", radius: faceR },
+          },
+        },
+      },
+    },
+    totalKg: massKg,
+  });
+}

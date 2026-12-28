@@ -127,13 +127,9 @@ function isSameOrder(
 
 /** The fields of a root hold everything inside it, and equal fields are one object. */
 function unchanged(existing: IRoot, next: IRoot): boolean {
-  if (
-    existing.node.type !== next.node.type ||
-    existing.positions !== next.positions
-  )
-    return false;
+  if (existing.node.type !== next.node.type) return false;
   if (existing.node.fields.size !== next.node.fields.size) return false;
   for (const [name, field] of next.node.fields)
     if (existing.node.fields.get(name) !== field) return false;
-  return true;
+  return existing.positions === next.positions;
 }

@@ -447,6 +447,13 @@ export namespace IAutoMovieRenderDrawScene {
      * absent in the Viewer. Restore renderer and scene state before returning.
      */
     readonly auditRaster?: IPlacedSampleAuditRaster;
+
+    /**
+     * Optional deterministic comparison-unit budget for interactive viewer
+     * inspection samples, replacing wall-clock limits. Ignored in capture and
+     * delivery modes, which run to completion.
+     */
+    readonly inspectionBudget?: number;
   }
 
   /** The auditRaster object of {@link IPlacedSample}. */

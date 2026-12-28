@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieRecoverySlabGraph } from "@automovie/interface";
+import type { IAutoMovieRecoverySlabGraph } from "../contracts";
 
 import { requireRecoveryValue } from "../test/requireRecoveryValue";
 import { prepareRecoverySlabGraph } from "./prepareRecoverySlabGraph";

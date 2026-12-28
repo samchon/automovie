@@ -1,8 +1,8 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryError } from "../contracts";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import type { IRecoveryPathCorners } from "../polyline-fitting/IRecoveryPathCorners";

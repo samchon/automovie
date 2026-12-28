@@ -2,25 +2,25 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { constants, gzipSync } from "node:zlib";
 
+import { FACE_FIT_FILE } from "../src/internal/photo-runtime/face-fit/FACE_FIT_FILE";
+import { decodeFaceFit } from "../src/internal/photo-runtime/face-fit/faceModel";
 import { BODY_FIT_DESCRIPTION } from "../src/internal/photo-runtime/photo-fit/BODY_FIT_DESCRIPTION";
 import type { IPhotoFit } from "../src/internal/photo-runtime/photo-fit/IPhotoFit";
 import { PHOTO_FIT_LEVELS } from "../src/internal/photo-runtime/photo-fit/PHOTO_FIT_LEVELS";
 import { PHOTO_FIT_VERSION } from "../src/internal/photo-runtime/photo-fit/PHOTO_FIT_VERSION";
-import { decodeFaceFit } from "../src/internal/photo-runtime/face-fit/faceModel";
-import { FACE_FIT_FILE } from "../src/internal/photo-runtime/face-fit/FACE_FIT_FILE";
-import { BODY_CONTROL_DESIGN } from "../src/internal/photo-training/BODY_CONTROL_DESIGN";
-import { HM08_FACE_DESIGN } from "../src/internal/photo-training/HM08_FACE_DESIGN";
-import type { IFaceSample } from "../src/internal/photo-training/IFaceSample";
-import { prepareFaceSampler } from "../src/internal/photo-training/prepareFaceSampler";
-import { evaluateFaceFit } from "../src/internal/photo-training/evaluateFaceFit";
-import { trainFaceFit } from "../src/internal/photo-training/trainFaceFit";
 import { decodePhotoFit } from "../src/internal/photo-runtime/photo-fit/decodePhotoFit";
 import { predictPhotoModel, trainPhotoModel } from "../src/internal/photo-runtime/photo-fit/tensor";
 import { preparePhotoPredictor } from "../src/internal/photo-runtime/photo-fit/tensor/preparePhotoPredictor";
-import { HM08_BODY_DESIGN } from "../src/internal/photo-training/mpfb/HM08_BODY_DESIGN";
-import { loadMpfb } from "../src/internal/photo-training/mpfb/loadMpfb";
-import { measureMpfb } from "../src/internal/photo-training/measureMpfb";
-import { samplePhotoControls } from "../src/internal/photo-training/samplePhotoControls";
+import { BODY_CONTROL_DESIGN } from "./photo-training/BODY_CONTROL_DESIGN";
+import { HM08_FACE_DESIGN } from "./photo-training/HM08_FACE_DESIGN";
+import type { IFaceSample } from "./photo-training/IFaceSample";
+import { evaluateFaceFit } from "./photo-training/evaluateFaceFit";
+import { measureMpfb } from "./photo-training/measureMpfb";
+import { HM08_BODY_DESIGN } from "./photo-training/mpfb/HM08_BODY_DESIGN";
+import { loadMpfb } from "./photo-training/mpfb/loadMpfb";
+import { prepareFaceSampler } from "./photo-training/prepareFaceSampler";
+import { samplePhotoControls } from "./photo-training/samplePhotoControls";
+import { trainFaceFit } from "./photo-training/trainFaceFit";
 
 async function main(): Promise<void> {
   const [root, output, stage] = process.argv.slice(2);
@@ -104,7 +104,7 @@ async function main(): Promise<void> {
   console.log("Face synthetic MAE in mm", JSON.stringify({
     axes: face.axes, enabled: face.model.enabled, ...face.report,
   }, null, 2));
-  if (!(heldOut.fitted.reduce(sum) < heldOut.projected.reduce(sum)) ||
+  if (heldOut.fitted.reduce(sum) >= heldOut.projected.reduce(sum) ||
       !heldOut.fitted.every((error: number, axis: number): boolean =>
       !face.model.enabled[axis] || (heldOut.applied[axis] > 0 && error < heldOut.projected[axis])))
     throw new Error("Each enabled face correction must improve on projection on the reserved synthetic faces.");
@@ -126,7 +126,7 @@ function sum(a: number, b: number): number {
 function mae(targets: number[][], predicted: (number[] | null)[]): number[] {
   return targets[0].map((_, axis) => targets.reduce((total, row, i) => {
     const value = predicted[i]?.[axis];
-    if (value === undefined || !(value >= 0 && value <= 1))
+    if (value === undefined || value < 0 || value > 1)
       throw new Error(`Invalid synthetic prediction at row ${i}, axis ${axis}.`);
     return total + Math.abs(value - row[axis]);
   }, 0) / targets.length);

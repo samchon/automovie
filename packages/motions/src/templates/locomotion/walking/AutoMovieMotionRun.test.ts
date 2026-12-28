@@ -8,18 +8,21 @@ import { GROUND } from "../../../internal/test/staging/GROUND";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
+import { numberOf } from "../../../internal/test/staging/numberOf";
 import { placeStrider } from "../../../internal/test/staging/placeStrider";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { readSupports } from "../../../internal/test/staging/readSupports";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { AutoMovieMotionRun } from "./AutoMovieMotionRun";
 
-const START = { from: STAGE_START, body: "a", by: "leg", leans: 0.35 } as const;
+const FORM = { ...AutoMovieMotionRun.FORM, first: "right" } as const;
+const START = { ...FORM, from: STAGE_START, body: "a", by: "leg", leans: 0.35 } as const;
+const { HALT } = AutoMovieMotionRun;
 const FEET = ["leftHeel", "leftToePads", "rightHeel", "rightToePads"];
-const STEPS: readonly [AutoMovieMotionRun.IStep, ...AutoMovieMotionRun.IStep[]] = [
+const STEPS = [
   { z: 0.9, stands: 0.22, flies: 0.12 },
   { z: 1.8, stands: 0.22, flies: 0.12 },
-];
+] as const satisfies readonly AutoMovieMotionRun.IStep[];
 
 describe("Running and running to a stop", (): void => {
   test("a sprint starts from whole feet and then stands on the pads of one foot at a time and on neither in the air", (): void => {
@@ -39,18 +42,59 @@ describe("Running and running to a stop", (): void => {
   });
 
   test.each([["left", "right"], ["right", "left"]] as const)("a stop after a landing on the %s foot brings the %s one beside it within the stated second", (first, other): void => {
-    const { beats, sites, delay } = readSupports(AutoMovieMotionRun.runAndStop({ ...START, id: "halts", steps: [STEPS[0]], first }), "a");
+    const { beats, sites, delay } = readSupports(AutoMovieMotionRun.runAndStop({ ...START, id: "halts", steps: [STEPS[0]], first, halt: { slows: 0.3, closes: 0.4, stands: 0.6, up: -0.01 } }), "a");
     assert.deepEqual(beats, ["begin", "leans", "leaves1", "land1", "slows", "closes", "stands", "end"]);
     const landed = [`${first}Heel`, `${first}ToePads`];
     assert.deepEqual(beats.map(sites), [FEET, [`${other}ToePads`], [], landed, landed, FEET, FEET, FEET]);
-    const halts = ["slows", "closes", "stands"].map(delay);
-    assert.equal(halts.reduce<number>((all, one) => (assert.ok(typeof one === "number"), all + one), 0), AutoMovieMotionRun.HALT);
+    assert.deepEqual(["slows", "closes", "stands"].map(delay), [0.3, 0.4, 0.6]);
+  });
+
+  test("each time of a run and of its stop may differ by the performer", (): void => {
+    const tabled = (slow: number, fast: number) => ({ type: "table" as const, by: "skill", rows: [{ at: 0, value: slow }, { at: 1, value: fast }] });
+    const [leans, stands, flies, slows, closes, still] = [tabled(0.5, 0.3), tabled(0.3, 0.2), tabled(0.08, 0.14), tabled(0.4, 0.2), tabled(0.5, 0.3), tabled(0.8, 0.4)];
+    const { beats, delay } = readSupports(AutoMovieMotionRun.runAndStop({
+      ...START, id: "halts", leans, steps: [{ z: 0.9, stands, flies }], heels: false, halt: { slows, closes, stands: still, up: -0.01 },
+    }), "a");
+    assert.deepEqual(beats, ["begin", "leans", "leaves1", "air1", "land1", "slows", "closes", "stands", "end"]);
+    const half = sum({ value: flies, factor: 0.5 });
+    assert.deepEqual(beats.slice(1, -1).map(delay), [leans, stands, half, half, slows, closes, still]);
+  });
+
+  test("the hips, the swinging foot and the arms go as far as the stated form", (): void => {
+    const form: AutoMovieMotionRun.IForm = {
+      leans: 0.5, hips: { leans: { up: -0.03, ahead: 0.08 }, stands: -0.04 }, lifts: 0.2, passes: -0.1, arms: { ahead: [30, 80, 4], back: [-20, 70, 3] },
+    };
+    const { beats, halted } = runHelpers.parts({ ...form, first: "right", body: "a", stood: STAGE_START, by: "leg", steps: STEPS });
+    const beat = (name: string) => [...beats, ...halted({ slows: 0.1, closes: 0.2, stands: 0.3, up: -0.01 }).beats].find((one) => one.name === name) ?? assert.fail(name);
+    const share = (length: unknown): unknown => typeof length === "object" && length !== null && "share" in length ? length.share : length;
+    assert.equal(beat("leans").arrives, 0.5);
+    const { in: lean } = beat("leans").root!;
+    assert.ok(lean.type === "aligned" && lean.place.type === "offset");
+    assert.deepEqual([share(lean.place.shift?.y), share(lean.place.shift?.z)], [-0.03, 0.08]);
+    for (const name of ["mid1", "slows"]) {
+      assert.equal(share(beat(name).root?.place?.y), -0.04);
+      const { place } = beat(name).named[0]!;
+      assert.deepEqual([share(place?.y), share(place?.z)], [0.2, -0.1]);
+    }
+    assert.equal(share(beat("closes").root?.place?.y), -0.01);
+    // As the right foot is about to land first, the left one pushes and its arm swings ahead.
+    const elbows = Object.fromEntries((beat("leaves1").bends ?? []).flatMap(({ coordinate: { of, axis }, value }) => axis === "flexion" ? [[of, value]] : []));
+    assert.deepEqual(elbows, { leftLowerArm: 80, rightLowerArm: 70 });
+  });
+
+  test.each([[null, 0], [{ pelvis: 5, chest: 12 }, 1]] as const)("a stop brings the chest over the hips, whether or not a step has turned it: %j", (trunk, turned): void => {
+    const steps = [{ z: 0.9, turn: 10, stands: 0.22, flies: 0.12 }, { z: 1.8, turn: 20, stands: 0.22, flies: 0.12, trunk }] as const;
+    const { beats, halted } = runHelpers.parts({ ...FORM, body: "a", stood: STAGE_START, by: "leg", steps });
+    const facings = [...beats, ...halted(HALT).beats].flatMap(({ name, named }) => named.flatMap(({ frame, facing }) =>
+      frame.type === "body" && frame.frame === "chest" ? [[name, numberOf(facing!)] as const] : []));
+    assert.equal(facings.length, turned + 1);
+    assert.deepEqual(facings.at(-1), ["stands", 20]);
   });
 
   test("runHelpers declares a forefoot flight without adding time to the stride", (): void => {
     for (const heels of [false, true]) for (const flies of [0, 0.17]) {
       const { beats } = runHelpers.parts({
-        body: "a", stood: STAGE_START, by: "scene", heels, first: "right",
+        ...FORM, body: "a", stood: STAGE_START, by: "scene", heels, first: "right",
         steps: [{ x: 0.4, z: 0.6, stands: 0.2, flies }],
       });
       const air = beats.find(({ name }) => name === "air1");
@@ -70,12 +114,12 @@ describe("Running and running to a stop", (): void => {
   });
 
   test("runHelpers declares first-stride lean via aimed/aligned frame for sideward and zero-displacement strides", (): void => {
-    const sideward = runHelpers.parts({ body: "a", stood: STAGE_START, by: "leg", steps: [{ x: 0.9, z: 0, stands: 0.22, flies: 0.12 }] });
+    const sideward = runHelpers.parts({ ...FORM, body: "a", stood: STAGE_START, by: "leg", steps: [{ x: 0.9, z: 0, stands: 0.22, flies: 0.12 }] });
     const sideLean = sideward.beats[0]!.root!;
     assert.equal(sideLean.in.type, "aligned");
     assert.equal(sideLean.in.place.type, "offset");
     assert.equal(sideLean.in.place.from.type, "aimed");
-    const zero = runHelpers.parts({ body: "a", stood: STAGE_START, by: "leg", steps: [{ x: 0, z: 0, stands: 0.22, flies: 0.12 }] });
+    const zero = runHelpers.parts({ ...FORM, body: "a", stood: STAGE_START, by: "leg", steps: [{ x: 0, z: 0, stands: 0.22, flies: 0.12 }] });
     const zeroLean = zero.beats[0]!.root!;
     assert.equal(zeroLean.in.type, "held");
     assert.equal(zeroLean.place?.x, 0);
@@ -149,10 +193,10 @@ describe("What a body on two legs does of it", (): void => {
     const [step, ...others] = THREE.slice(0, count);
     const played = playActs({
       bodies: ground ? [GROUND, strider] : [strider],
-      statements: [AutoMovieMotionRun.runAndStop({ ...START, id: "halts", steps: [step!, ...others], first, lifts: 0.12, heels: true })],
+      statements: [AutoMovieMotionRun.runAndStop({ ...START, id: "halts", steps: [step!, ...others], first, lifts: 0.12, heels: true, halt: HALT })],
     });
     const [land, stands] = [played.second(`halts/land${count}`), played.second("halts/stands")];
-    assertNear(stands - land, count === 1 ? 1 : AutoMovieMotionRun.HALT, "stop duration", 0.05);
+    assertNear(stands - land, 1, "stop duration", 0.05);
     assertNear(played.second("halts/end"), stands, "ends standing");
     assertNear(distanceOf(played.frame("a", null, land, "left").position, played.frame("a", null, land).position), 0, "continuity from last landing into stop", 0.005);
     for (const part of PARTS)

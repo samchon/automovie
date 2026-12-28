@@ -4,18 +4,15 @@ import type {
   IAutoMovieDirections,
   IAutoMovieFrameReference,
   IAutoMovieStagingGroup,
+  IAutoMovieStagingNumber,
 } from "@automovie/interface";
 
 import { OPEN_TURNS } from "../../internal/statement/OPEN_TURNS";
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
-import { act } from "../../internal/statement/act";
-import { at } from "../../internal/statement/at";
 import { comes } from "../../internal/statement/comes";
 import { during } from "../../internal/statement/during";
-import { keeping } from "../../internal/statement/keeping";
-import { lasts } from "../../internal/statement/lasts";
+import { labelled } from "../../internal/statement/labelled";
 import { measured } from "../../internal/statement/measured";
-import { meets } from "../../internal/statement/meets";
 import { sum } from "../../internal/statement/sum";
 import { valued } from "../../internal/statement/valued";
 import { windowOf } from "../../internal/statement/windowOf";
@@ -23,6 +20,8 @@ import type { AutoMovieMotionWhen } from "../act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionBend } from "../act/IAutoMovieMotionBend";
 import type { IAutoMovieMotionJoin } from "../act/IAutoMovieMotionJoin";
 import type { IAutoMovieMotionStart } from "../act/IAutoMovieMotionStart";
+
+const { act, at, keeping, lasts, meets } = labelled("Closing");
 
 /** Members that open, close until they touch, or stand between others. */
 export namespace AutoMovieMotionClosing {
@@ -62,7 +61,7 @@ export namespace AutoMovieMotionClosing {
      *
      * @minimum 0
      */
-    readonly depth: number;
+    readonly depth: IAutoMovieStagingNumber;
 
     /** How long the hold lasts for which they close. `null`, to the end of the staging. */
     readonly lasts: AutoMovieMotionWhen | null;
@@ -123,7 +122,7 @@ export namespace AutoMovieMotionClosing {
        *
        * @exclusiveMinimum 0
        */
-      readonly spread: number;
+      readonly spread: IAutoMovieStagingNumber;
     }
   }
 
@@ -146,9 +145,9 @@ export namespace AutoMovieMotionClosing {
       const opening: ReturnType<typeof at> | null = parts === null ? null : at("end", sum({ value: parts.begins, factor: -1 }));
       const held = opening === null ? keeping("closed", stays, end) : during(at("closed"), opening);
       const solids: IAutoMovieBodySet = {
-        bodies: Array.from(new Set(members.map((
+        bodies: members.map((
           { solid }: IClose.IMember,
-        ): string => solid.body))),
+        ): string => solid.body),
         only: members.map((
           { solid }: IClose.IMember,
         ): IAutoMovieBodySet.IPart => solid),

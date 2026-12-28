@@ -32,36 +32,100 @@ export function turnNearer(
       if (own === undefined) return one;
       const from: Float64Array = near.bodies.find(({ body }) => body === one.body)!.values;
       let values: Float64Array | undefined;
-      for (const link of own.rig.links) {
-        if (link.count !== 3) continue;
-        const unknowns: readonly number[] = [0, 1, 2].map((index) => own.columns[link.first + index]!);
-        if (unknowns.some((unknown) => unknown < 0)) continue;
-        const other: readonly number[] | null = otherAnswer(own.rig, link, one.values, from);
-        if (other === null) continue;
-        if (own.travel && other.some((value, index) => {
-          const bound = own.travel!.get(link.first + index);
-          return bound !== undefined && (value < bound.least || value > bound.most);
-        })) continue;
-        const cost = (at: (index: number) => number): number => unknowns.reduce((
-          sum,
-          unknown,
-          index,
-        ) => {
-          const away: number = at(index) - from[link.first + index]!;
-          return sum + freedoms[unknown]!.cost * away * away;
-        }, 0);
-        if (
-          cost((index) => other[index]!) >= cost((index) => one.values[link.first + index]!)
-        )
-          continue;
-        values ??= one.values.slice();
-        values.set(other, link.first);
-        isTurned = true;
+      if (own.mirrors !== undefined) {
+        for (const { first, unknowns, middleSum } of own.mirrors) {
+          const other: readonly number[] | null = mirrorAnswer(
+            own.rig,
+            first,
+            middleSum,
+            one.values,
+            from,
+          );
+          if (other === null) continue;
+          if (own.travel && other.some((value, index) => {
+            const bound = own.travel!.get(first + index);
+            return bound !== undefined && (value < bound.least || value > bound.most);
+          })) continue;
+          const cost = (at: (index: number) => number): number => unknowns.reduce((
+            sum,
+            unknown,
+            index,
+          ) => {
+            const away: number = at(index) - from[first + index]!;
+            return sum + freedoms[unknown]!.cost * away * away;
+          }, 0);
+          if (
+            cost((index) => other[index]!) >= cost((index) => one.values[first + index]!)
+          )
+            continue;
+          values ??= one.values.slice();
+          values.set(other, first);
+          isTurned = true;
+        }
+      } else {
+        for (const link of own.rig.links) {
+          if (link.count !== 3) continue;
+          const unknowns: readonly number[] = [0, 1, 2].map((index) => own.columns[link.first + index]!);
+          if (unknowns.some((unknown) => unknown < 0)) continue;
+          const other: readonly number[] | null = otherAnswer(own.rig, link, one.values, from);
+          if (other === null) continue;
+          if (own.travel && other.some((value, index) => {
+            const bound = own.travel!.get(link.first + index);
+            return bound !== undefined && (value < bound.least || value > bound.most);
+          })) continue;
+          const cost = (at: (index: number) => number): number => unknowns.reduce((
+            sum,
+            unknown,
+            index,
+          ) => {
+            const away: number = at(index) - from[link.first + index]!;
+            return sum + freedoms[unknown]!.cost * away * away;
+          }, 0);
+          if (
+            cost((index) => other[index]!) >= cost((index) => one.values[link.first + index]!)
+          )
+            continue;
+          values ??= one.values.slice();
+          values.set(other, link.first);
+          isTurned = true;
+        }
       }
       return values === undefined ? one : { ...one, values };
     }),
   };
   return isTurned ? turned : pose;
+}
+
+/** The alternate Euler triple from a precomputed mirror sum, or `null` if out of range. */
+function mirrorAnswer(
+  rig: IAutoMovieResolvedRig,
+  first: number,
+  middleSum: number,
+  values: Float64Array,
+  from: Float64Array,
+): readonly number[] | null {
+  const v0: number = AutoMovieGeometryScalarArithmeticOperations.nearestCycle(
+    values[first]! + 180,
+    from[first]!,
+    360,
+  );
+  const c0 = rig.coordinates[first]!;
+  if (v0 < c0.least || v0 > c0.most) return null;
+  const v1: number = AutoMovieGeometryScalarArithmeticOperations.nearestCycle(
+    middleSum - values[first + 1]!,
+    from[first + 1]!,
+    360,
+  );
+  const c1 = rig.coordinates[first + 1]!;
+  if (v1 < c1.least || v1 > c1.most) return null;
+  const v2: number = AutoMovieGeometryScalarArithmeticOperations.nearestCycle(
+    values[first + 2]! + 180,
+    from[first + 2]!,
+    360,
+  );
+  const c2 = rig.coordinates[first + 2]!;
+  if (v2 < c2.least || v2 > c2.most) return null;
+  return [v0, v1, v2];
 }
 
 /** The other values of a joint with the same attitude, or `null` where it has none in its ranges. */

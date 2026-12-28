@@ -15,11 +15,21 @@ test("a bend supplies the tangent of every vertex with the bent position", () =>
       const cos = cosBinary64(turn);
       const value = bendAlong(point, 10, arc);
       assert.equal(value.x, point.x);
-      assert.equal(value.y, turn ? i * (sin / turn) + sin * point.z : point.y);
-      assert.equal(value.z, turn ? -i * (2 * (half * half) / turn) + cos * point.z : point.z);
-      if ("sin" in value && "cos" in value) {
+      if (!turn) {
+        assert.equal(value.y, point.y);
+        assert.equal(value.z, point.z);
         assert.ok(Object.is(value.sin, sin));
         assert.ok(Object.is(value.cos, cos));
+        ++supplied;
+      } else {
+        const expectedY: number = i * (sin / turn) + sin * point.z;
+        const expectedZ: number = -i * (2 * (half * half) / turn) + cos * point.z;
+        const scale: number = Math.abs(i) + Math.abs(point.z);
+        // Double-angle sin(turn)=2*sin(turn/2)*cos(turn/2), cos(turn)=1-2*sin^2(turn/2) stays within 4 ULP.
+        assert.ok(Math.abs(value.y - expectedY) <= 4 * Number.EPSILON * scale);
+        assert.ok(Math.abs(value.z - expectedZ) <= 4 * Number.EPSILON * scale);
+        assert.ok(Math.abs(value.sin - sin) <= 4 * Number.EPSILON);
+        assert.ok(Math.abs(value.cos - cos) <= 4 * Number.EPSILON);
         ++supplied;
       }
     }
