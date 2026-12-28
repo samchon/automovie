@@ -33,16 +33,39 @@ export function composeImpactSystem(
       const a = entries[i]!;
       const readA: Float64Array = a.share.read;
       const movedA: Float64Array | null = a.share.moved;
+      const halfA: Float64Array | null = a.share.half ?? null;
+      const answersA: boolean = a.share.answers ?? movedA !== null;
       const len: number = readA.length;
-      if (movedA) {
+      if (answersA) {
         let diag: number = 0;
-        for (let at: number = 0; at < len; ++at) diag += readA[at]! * movedA[at]!;
+        if (halfA) {
+          for (let at: number = 0; at < len; ++at) {
+            const h: number = halfA[at]!;
+            diag += h * h;
+          }
+        } else if (movedA) {
+          for (let at: number = 0; at < len; ++at) diag += readA[at]! * movedA[at]!;
+        }
         inverse[a.row * size + a.row] += diag;
       }
       for (let j: number = i + 1; j < count; ++j) {
         const b = entries[j]!;
         const movedB: Float64Array | null = b.share.moved;
-        if (movedA && movedB) {
+        const halfB: Float64Array | null = b.share.half ?? null;
+        const answersB: boolean = b.share.answers ?? movedB !== null;
+        if (!answersA && !answersB) continue;
+        if (halfA && halfB) {
+          let dot: number = 0;
+          for (let at: number = 0; at < len; ++at) dot += halfA[at]! * halfB[at]!;
+          if (answersA && answersB) {
+            inverse[a.row * size + b.row] += dot;
+            inverse[b.row * size + a.row] += dot;
+          } else if (answersB) {
+            inverse[a.row * size + b.row] += dot;
+          } else {
+            inverse[b.row * size + a.row] += dot;
+          }
+        } else if (movedA && movedB) {
           // Both rows answer on this body: `readA^T M^{-1} readB === readB^T M^{-1} readA`.
           let dot: number = 0;
           for (let at: number = 0; at < len; ++at) dot += readA[at]! * movedB[at]!;

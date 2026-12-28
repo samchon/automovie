@@ -11,4 +11,10 @@ export interface ISymmetricFactor {
 
   /** First row whose pivot is no more than rounding, or -1. The factor ends there. */
   readonly broken: number;
+
+  /**
+   * Parent row index for each movement when factored in branch-induced `S Lᵀ D L S` form
+   * (`-1` at a tree root), or omitted for dense `S L D Lᵀ S`.
+   */
+  readonly parents?: Int32Array;
 }

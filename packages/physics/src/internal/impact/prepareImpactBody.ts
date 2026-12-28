@@ -69,6 +69,7 @@ export function prepareImpactBody(
   const factored = factorSymmetric(
     composeMass(weighed.links, movements, origin),
     movements.length,
+    buildMovementParents(movements),
   );
   const held: Set<number> = new Set();
   for (const row of factored.dropped) held.add(movements[row]!.link);
@@ -100,3 +101,32 @@ export function prepareImpactBody(
  * is independent of mass.
  */
 const UNKNOWN: number = 1;
+
+/**
+ * Build the branch-induced ancestor parent array when `movements` form nested
+ * top-down link subtrees; returns `undefined` if any overlapping pair is not nested.
+ */
+function buildMovementParents(
+  movements: readonly IImpactMovement[],
+): Int32Array | undefined {
+  const count: number = movements.length;
+  if (count === 0) return undefined;
+  const parents: Int32Array = new Int32Array(count).fill(-1);
+  for (let i: number = 0; i < count; ++i) {
+    const mi: IImpactMovement = movements[i]!;
+    if (mi.link > mi.last) return undefined;
+    for (let p: number = i - 1; p >= 0; --p) {
+      const mp: IImpactMovement = movements[p]!;
+      if (mp.link <= mi.link && mi.last <= mp.last) {
+        parents[i] = p;
+        break;
+      }
+    }
+    for (let j: number = i - 1; j >= 0; --j) {
+      const mj: IImpactMovement = movements[j]!;
+      if (mj.last < mi.link || mi.last < mj.link) continue;
+      if (mj.link > mi.link || mj.last < mi.last) return undefined;
+    }
+  }
+  return parents;
+}

@@ -31,6 +31,7 @@ import { pushImpactRow } from "./pushImpactRow";
 import { readImpactAfter } from "./readImpactAfter";
 import { readImpactTouch } from "./readImpactTouch";
 import { resolveRounds } from "./resolveRounds";
+import { solveSymmetric } from "./solveSymmetric";
 import { spanTouch } from "./spanTouch";
 import { tellImpact } from "./tellImpact";
 import { writeImpactRows } from "./writeImpactRows";
@@ -248,6 +249,17 @@ export function resolveImpact(
   for (const [row, amount] of amounts.entries())
     work +=
     pushImpactRow(prepared, rows[row]!, amount);
+  // Solve M * change = push once per affected body after accumulating all row pushes.
+  for (const one of prepared) {
+    if (!one) continue;
+    let nonzero: boolean = false;
+    for (let at: number = 0; at < one.push.length; ++at)
+      if (one.push[at] !== 0) {
+        nonzero = true;
+        break;
+      }
+    if (nonzero) one.change.set(solveSymmetric(one.mass, one.push));
+  }
   if (loosened >= 0)
     told.push(tellImpact(
       ["joins", joinOf[loosened]!], "conflict", statements[loosened], "A join that both sides can keep",

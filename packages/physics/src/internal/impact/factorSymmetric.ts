@@ -4,16 +4,27 @@ import type { ISymmetricFactor } from "./ISymmetricFactor";
  * Factor a symmetric positive-semidefinite matrix in a single pass, skipping any zero-diagonal
  * or linearly dependent rows instead of restarting factorization for each dropped row.
  *
+ * When `parents` describes a branch-induced tree sparsity pattern (each non-root row `i`
+ * has `0 <= parents[i] < i` and off-diagonals vanish outside ancestor chains), factors in
+ * Featherstone's reverse leaf-to-root `S Lᵀ D L S` order with zero fill-in, falling back to
+ * dense single-pass `S L D Lᵀ S` if any row is massless or linearly dependent.
+ *
  * The rows are scaled to a diagonal of 1 first, so masses of a gram and of a ton in one
  * matrix keep the same share of their digits. A pivot below `activeCount * Number.EPSILON`
  * marks a dependent or massless row, which is excluded and reported in `dropped`.
  *
  * @param matrix Row by row. Only its lower half is read.
+ * @param parents Optional ancestor parent index per row (`-1` for roots).
  */
 export function factorSymmetric(
   matrix: Float64Array,
   size: number,
+  parents?: Int32Array,
 ): ISymmetricFactor & { readonly kept: readonly number[]; readonly dropped: readonly number[] } {
+  if (parents && size > 0) {
+    const sparse = factorBranchInduced(matrix, size, parents);
+    if (sparse) return sparse;
+  }
   const fullScale: Float64Array = new Float64Array(size);
   const fullLower: Float64Array = new Float64Array(size * size);
   const kept: number[] = [];
@@ -59,4 +70,40 @@ export function factorSymmetric(
       lower[i * keptSize + j] = fullLower[r * size + kept[j]!]!;
   }
   return { size: keptSize, lower, scale, broken: -1, kept, dropped };
+}
+
+function factorBranchInduced(
+  matrix: Float64Array,
+  size: number,
+  parents: Int32Array,
+): (ISymmetricFactor & { readonly kept: readonly number[]; readonly dropped: readonly number[] }) | null {
+  const scale: Float64Array = new Float64Array(size);
+  for (let row: number = 0; row < size; ++row) {
+    const own: number = matrix[row * size + row]!;
+    if (own <= 0) return null;
+    scale[row] = Math.sqrt(own);
+  }
+  const work: Float64Array = new Float64Array(size * size);
+  for (let i: number = 0; i < size; ++i) {
+    work[i * size + i] = 1;
+    const si: number = scale[i]!;
+    for (let j: number = parents[i]!; j >= 0; j = parents[j]!)
+      work[i * size + j] = matrix[i * size + j]! / (si * scale[j]!);
+  }
+  const lower: Float64Array = new Float64Array(size * size);
+  const limit: number = size * Number.EPSILON;
+  for (let k: number = size - 1; k >= 0; --k) {
+    const pivot: number = work[k * size + k]!;
+    const firm: boolean = pivot > limit;
+    if (!firm) return null;
+    lower[k * size + k] = pivot;
+    for (let i: number = parents[k]!; i >= 0; i = parents[i]!) {
+      const lki: number = work[k * size + i]! / pivot;
+      lower[k * size + i] = lki;
+      for (let j: number = i; j >= 0; j = parents[j]!)
+        work[i * size + j] -= lki * work[k * size + j]!;
+    }
+  }
+  const kept: number[] = Array.from({ length: size }, (_, i) => i);
+  return { size, lower, scale, broken: -1, parents, kept, dropped: [] };
 }

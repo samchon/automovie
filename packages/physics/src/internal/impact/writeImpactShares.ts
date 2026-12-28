@@ -7,7 +7,7 @@ import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 import type { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpact";
 import type { IImpactBody } from "./IImpactBody";
 import type { IImpactShare } from "./IImpactShare";
-import { solveSymmetric } from "./solveSymmetric";
+import { solveHalfSymmetric } from "./solveHalfSymmetric";
 
 /**
  * Write what the sides of one row do to their bodies.
@@ -43,7 +43,9 @@ export function writeImpactShares(
         body,
         read,
         speed: sign * (V.dot(turn, spin) + V.dot(way, base)),
-        moved: answers && one ? solveSymmetric(one.mass, read) : null,
+        moved: null,
+        half: one ? solveHalfSymmetric(one.mass, read) : null,
+        answers: answers && one !== null,
       };
     },
   );

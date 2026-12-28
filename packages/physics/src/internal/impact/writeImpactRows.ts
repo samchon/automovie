@@ -5,7 +5,7 @@ import type { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpa
 import type { IImpactBody } from "./IImpactBody";
 import type { IImpactShare } from "./IImpactShare";
 import type { IImpactTouch } from "./IImpactTouch";
-import { solveSymmetric } from "./solveSymmetric";
+import { solveHalfSymmetric } from "./solveHalfSymmetric";
 import { writeImpactShares } from "./writeImpactShares";
 
 /**
@@ -60,7 +60,9 @@ export function writeImpactRows(
           body,
           speed: sign * one.rates[freedom],
           read,
-          moved: solveSymmetric(one.mass, read),
+          moved: null,
+          half: solveHalfSymmetric(one.mass, read),
+          answers: true,
         },
       ]);
     }

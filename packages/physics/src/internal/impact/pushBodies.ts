@@ -6,6 +6,7 @@ import type { IImpactBody } from "./IImpactBody";
 import type { IImpactShare } from "./IImpactShare";
 import type { IImpactSystem } from "./IImpactSystem";
 import { pushImpactRow } from "./pushImpactRow";
+import { solveSymmetric } from "./solveSymmetric";
 import { writeImpactShares } from "./writeImpactShares";
 
 /**
@@ -45,15 +46,17 @@ export function pushBodies(
       origin,
     );
     work += pushImpactRow(prepared, sides, 1);
-    for (const { body, moved } of sides) {
-      if (!moved) continue;
+    for (const { body, read: pushRead, moved, answers } of sides) {
+      const one: IImpactBody | null = prepared[body];
+      if (!one || !(answers ?? moved !== null)) continue;
+      const delta: Float64Array = moved ?? solveSymmetric(one.mass, pushRead);
       for (
         const { system: { speeds, scales }, row, read } of
         affected.get(body) ??
         []
       )
         for (let at: number = 0; at < read.length; ++at) {
-          const term: number = read[at] * moved[at];
+          const term: number = read[at]! * delta[at]!;
           speeds[row] += term;
           scales[row] = Math.max(scales[row], Math.abs(term));
         }
