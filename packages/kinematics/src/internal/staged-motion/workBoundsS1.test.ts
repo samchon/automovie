@@ -10,11 +10,45 @@ import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinemat
 import { AutoMovieKinematicsStatementResolving } from "../../services/AutoMovieKinematicsStatementResolving";
 import { acceptStaged } from "../test/acceptStaged";
 import { drawRig } from "../test/drawRig";
+import { playStated } from "../test/playStated";
 import { readStaged } from "../test/readStaged";
 import { stageSixLegged } from "../test/stageSixLegged";
 import { atMoment } from "../test/trial/atMoment";
 import { momentAt } from "../test/trial/momentAt";
 import { spanOf } from "../test/trial/spanOf";
+import { playMoment } from "./playMoment";
+import { prepareStagedMotion } from "./prepareStagedMotion";
+
+test.each([8, 16])("work bounds S1 skips all %i terminal writes before the first cut", (count) => {
+  const { motion } = playStated({
+    end: 2, statements: [],
+    bodies: Array.from({ length: count }, (_, i) => ({ id: "b" + i, rig: drawRig([-1]) })),
+  });
+  const curves = motion.curves.slice();
+  for (const [i, body] of motion.bodies.entries()) {
+    const place = body.placements[0]!.place;
+    curves[place] = { ...curves[place]!, times: Float64Array.of(0, 1), terminal: Float64Array.of(i + 1, 0, 0) };
+  }
+  const plan = prepareStagedMotion({ ...motion, curves }, motion.bodies.map(() => true));
+  let checks = 0;
+  let writes = 0;
+  const terminals = plan.terminals.map((cut) => ({
+    ...cut,
+    get second() { ++checks; return cut.second; },
+    get values() { ++writes; return cut.values; },
+  }));
+  const sample = (second: number, side: "left" | "right") => {
+    const { bodies } = playMoment({ ...plan, terminals }, second, side, false);
+    assert.deepEqual([...bodies.values()].map(({ links }) => links.frames[0]),
+      motion.bodies.map((_, i) => second === 1 && side === "right" ? i + 1 : 0));
+  };
+  for (let i = 0; i < count; ++i) sample(i / count, "right");
+  sample(1, "left");
+  const before = { checks, writes };
+  sample(1, "right");
+  assert.equal(writes, count);
+  assert.deepEqual(before, { checks: 0, writes: 0 });
+});
 
 test.each([8, 16])("work bounds S1 copies no remedy for %i sound anchors", (count) => {
   const points = Uint32Array.from({ length: count }, (_, i) => i);

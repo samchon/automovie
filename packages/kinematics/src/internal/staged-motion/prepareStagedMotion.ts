@@ -23,14 +23,15 @@ import { spanLoose } from "./spanLoose";
  * @param wants What is read of a body, by its number. Where it names links, only the curves
  *   on the way to them are read, and the links that hold others must be named. Absent, the
  *   whole body is read.
- * @param only The only moment that is read, or `null` for any. Nothing else is laid then.
+ * @param demand One moment, held frames with their startup checks, or any moment.
  */
 export function prepareStagedMotion(
   motion: IAutoMovieStagedMotion,
   asked: readonly boolean[],
   wants: ReadonlyMap<number, AutoMovieKinematicsTreeSweep.IWant> = new Map(),
-  only: ReturnType<typeof momentWithin> | null = null,
+  demand: ReturnType<typeof momentWithin> | "held" | null = null,
 ): IPlayback {
+  const only = demand === "held" ? null : demand;
   const computed: boolean[] = [...asked];
   if (!only) {
     const open = asked.flatMap((one, number) => one ? [number] : []);
@@ -55,6 +56,7 @@ export function prepareStagedMotion(
 
   const curves: Int32Array = new Int32Array(motion.curves.length).fill(-1);
   const terminals: IPlayback["terminals"][number][] = [];
+  let firstTerminal = Infinity;
   let size: number = 0;
   const lay = (curve: number): number => {
     if (curves[curve]! < 0) {
@@ -62,8 +64,10 @@ export function prepareStagedMotion(
       const { width, times, terminal, repeats } = motion.curves[curve]!;
       if (terminal) {
         const pass = (repeats?.count ?? 1) - 1;
+        const second = AutoMovieGeometryCubicPieceOperations.curveKnotSecond(times, times.length - 1, pass);
+        firstTerminal = Math.min(firstTerminal, second);
         terminals.push({
-          second: AutoMovieGeometryCubicPieceOperations.curveKnotSecond(times, times.length - 1, pass),
+          second,
           slot: size,
           values: repeats ? terminal.map((value, i) => value + pass * repeats.rise[i]!) : terminal,
         });
@@ -105,7 +109,7 @@ export function prepareStagedMotion(
   );
   const still: Float64Array = new Float64Array(size);
   for (const [slot, value] of numbers) still[slot] = value;
-  const groups: IPlayback["groups"] = groupCurves(
+  const groups: IPlayback["groups"] = demand === "held" ? [] : groupCurves(
     motion.curves,
     curves,
     still,
@@ -120,6 +124,8 @@ export function prepareStagedMotion(
     motion,
     asked,
     groups,
+    ...(demand === "held" && { selectedPieces: true }),
+    firstTerminal,
     terminals,
     still,
     curves,

@@ -10,6 +10,7 @@ import type { IPlayback } from "./IPlayback";
 import type { IPlayedMoment } from "./IPlayedMoment";
 import type { ISection } from "./ISection";
 import { evaluateGroups } from "./evaluateGroups";
+import { groupCurves } from "./groupCurves";
 import { locatePiece } from "./locatePiece";
 import { momentWithin } from "./momentWithin";
 import { placeRoot } from "./placeRoot";
@@ -52,14 +53,18 @@ export function playMoment(
       } else r.fill(0);
       rates = r;
     }
-    evaluateGroups(playback.groups, second, side, values, rates, cursor);
+    const groups = playback.selectedPieces
+      ? groupCurves(motion.curves, curves, values, { second, side })
+      : playback.groups;
+    evaluateGroups(groups, second, side, values, rates, cursor);
     // Existence and ordinary rates keep the inward side at the motion end.
     // Only a curve with an explicit final value can change there.
-    for (const cut of playback.terminals)
-      if (second > cut.second || (second === cut.second && facing === "right")) {
-        values.set(cut.values, cut.slot);
-        rates?.fill(0, cut.slot, cut.slot + cut.values.length);
-      }
+    if (second > playback.firstTerminal || (second === playback.firstTerminal && facing === "right"))
+      for (const cut of playback.terminals)
+        if (second > cut.second || (second === cut.second && facing === "right")) {
+          values.set(cut.values, cut.slot);
+          rates?.fill(0, cut.slot, cut.slot + cut.values.length);
+        }
 
     const bodies: Map<number, IPlacedBody> = new Map();
     for (let o: number = 0; o < section.order.length; ++o) {

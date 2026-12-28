@@ -21,6 +21,12 @@ export interface IPlayback {
   /** The moving curves of the computed bodies. */
   readonly groups: readonly ITimeGroup[];
 
+  /** A held frame selects just the startup and held pieces during preparation. */
+  readonly selectedPieces?: boolean;
+
+  /** No held component can override a cubic before this second. */
+  readonly firstTerminal: number;
+
   /** Held components at final cuts, including the rise of the last pass. */
   readonly terminals: readonly {
     readonly second: number;

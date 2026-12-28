@@ -6,6 +6,8 @@ import { test } from "vitest";
 import { AutoMovieKinematicsFramePlaying } from "../../services/AutoMovieKinematicsFramePlaying";
 import { AutoMovieKinematicsMovementWriting } from "../../services/AutoMovieKinematicsMovementWriting";
 import { acceptStaged } from "../test/acceptStaged";
+import { drawRig } from "../test/drawRig";
+import { playStated } from "../test/playStated";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
@@ -19,6 +21,49 @@ import { spanOf } from "../test/trial/spanOf";
 
 /** Metres by which the way rises, and by which it goes ahead. */
 const FAR: number = 1;
+
+test.each([32, 64])("a held frame on %i cubics needs only the startup and held pieces", (count) => {
+  const { motion } = playStated({
+    end: count, instants: { pick: count / 2 },
+    bodies: [{ id: "arm", rig: drawRig([-1]) }], statements: [],
+  });
+  const curves = motion.curves.slice();
+  const root = motion.bodies[0]!.placements[0]!.place;
+  const times = Float64Array.from({ length: count + 1 }, (_, i) => i);
+  const coefficients = new Float64Array(count * 12);
+  for (let i = 0; i < count; ++i) coefficients.set([i, 1], i * 12);
+  let copied = 0;
+  const viewed: number[] = [];
+  Object.defineProperty(coefficients, "slice", { value() {
+    copied += coefficients.length;
+    return Float64Array.prototype.slice.call(coefficients);
+  } });
+  Object.defineProperty(coefficients, "subarray", { value(from: number, end: number) {
+    viewed.push(from / 12);
+    return Float64Array.prototype.subarray.call(coefficients, from, end);
+  } });
+  curves[root] = { ...curves[root]!, times, coefficients };
+  const live = onBody("arm");
+  const held: IAutoMovieFrameReference = { type: "held", frame: live, at: atMoment("pick") };
+  const follow = (...frames: IAutoMovieFrameReference[]) => acceptStaged(
+    AutoMovieKinematicsFramePlaying.prepare({ motion: { ...motion, curves }, frames, tolerance: 0.001 }),
+  );
+  const single = follow(held);
+  const upfront = { copied, viewed: [...viewed] };
+  for (const second of [0, count, count / 2, 0]) {
+    const [at] = single.read({ second });
+    assert.equal(at?.at.position.x, count / 2);
+    assert.equal(at?.velocity.linear.x, 0);
+  }
+  assert.deepEqual({ copied, viewed }, upfront);
+  const mixed = follow(held, live);
+  const [stored, moving] = mixed.read({ second: 1.25 });
+  assert.equal(stored?.at.position.x, count / 2);
+  assert.equal(moving?.at.position.x, 1.25);
+  assert.equal(moving?.velocity.linear.x, 1);
+  assert.equal(copied - upfront.copied, count * 12);
+  assert.deepEqual(upfront, { copied: 0, viewed: [0, count / 2 - 1] });
+});
 
 test("a frame held at the begin stays the stated start for whoever reads the finished movement", (): void => {
   const flyer: IAutoMovieFrameReference = onBody("flyer");

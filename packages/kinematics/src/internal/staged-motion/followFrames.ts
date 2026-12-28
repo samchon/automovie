@@ -72,14 +72,18 @@ export function followFrames(
       const key = JSON.stringify(
         [...wants].map(([body, want]) => [body, want.mass, want.links]),
       );
-      playback = plans.get(key);
+      // A live plan already has every piece. Otherwise a held frame reads
+      // the startup pose and the held instant, with both sides at entry.
+      const own = stated ? "held " + key : key;
+      playback = plans.get(key) ?? (stated ? plans.get(own) : undefined);
       if (!playback) {
         playback = prepareStagedMotion(
           motion,
           motion.bodies.map((_, number) => wants.has(number)),
           wants,
+          stated ? "held" : null,
         );
-        plans.set(key, playback);
+        plans.set(own, playback);
       }
       told.push(...playback.findings);
     }
