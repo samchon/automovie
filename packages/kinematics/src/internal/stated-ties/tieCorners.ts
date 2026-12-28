@@ -33,12 +33,14 @@ import { tieTolerance } from "./tieTolerance";
  * @param number Number of the statement. One that is no coupling has no corners.
  * @param within The time. Its ends are not listed.
  * @param worst A second within it at which most is missed.
+ * @param apart Least spacing between solved seconds in the span.
  */
 export function tieCorners(
   props: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule" | "reads" | "pieces" | "tracks">,
   number: number,
   { start, end }: IAutoMovieMotionInterval,
   worst: number,
+  apart: number = 0,
 ): readonly number[] {
   const { staging, schedule: { seconds }, tracks = [] } = props;
   const prepared: ITieGround | null = prepareTieGround(staging, number);
@@ -104,12 +106,15 @@ export function tieCorners(
           !straysAcross({ rate: jump, acceleration: 0 }, end - start, (second - start) / (end - start))
         )
           continue;
-        for (const one of [second - 2 / jump, second + 2 / jump])
-          if (
-          start < one &&
-          one < end
-        )
-          found.add(one);
+        // Keep the row in the middle if the two solves would be too close.
+        // Dropping just the outgoing one leaves an entire uncut cubic past
+        // the row with the incoming rate. Guard subtraction at large times.
+        const radius = Math.max(2 / jump, apart / 2);
+        const padding = second + radius - (second - radius) < apart
+          ? Number.EPSILON * Math.max(1, Math.abs(second), radius)
+          : 0;
+        for (const one of [second - (radius + padding), second + (radius + padding)])
+          if (start < one && one < end) found.add(one);
       }
   }
   // What stands at a row at an end of the time may have the rate of the other side of it there.

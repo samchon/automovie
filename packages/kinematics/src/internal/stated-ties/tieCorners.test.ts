@@ -17,7 +17,7 @@ const table = (corner: number): IAutoMovieStagingCoupling["tie"] =>
   ({ type: "table", leader: drive, follower: driven, rows: [{ leader: -10, follower: 0 }, { leader: corner, follower: 0 }, { leader: corner + 100, follower: 100 }] });
 
 /** The seconds around the corners of a tie whose leader turns as a polynomial of the time tells, between 0 and 2 s. */
-const cornersOf = (tie: IAutoMovieStagingCoupling["tie"], turns: readonly number[], worst: number = 1.2): readonly number[] => {
+const cornersOf = (tie: IAutoMovieStagingCoupling["tie"], turns: readonly number[], worst: number = 1.2, apart = 0): readonly number[] => {
   const { staging, schedule, motion, numberOf } = playStated({
     end: 2,
     bodies: [{ id: "drive", rig: wheel, fixed: true, values: { "joint-1": turns } }, { id: "driven", rig: wheel, fixed: true }],
@@ -25,7 +25,7 @@ const cornersOf = (tie: IAutoMovieStagingCoupling["tie"], turns: readonly number
   });
   return tieCorners({
     staging, schedule, reads: acceptStaged(AutoMovieKinematicsStatementReads.find({ staging })), pieces: createContext({ staging, schedule, motion }, null).pieces,
-  }, numberOf("tied"), { start: 0, end: 2 }, worst);
+  }, numberOf("tied"), { start: 0, end: 2 }, worst, apart);
 };
 const assertSeconds = (seen: readonly number[], wanted: readonly number[]): void => {
   assert.equal(seen.length, wanted.length, seen.join(", "));
@@ -44,6 +44,21 @@ test("what follows a table goes around its corner where the leader passes it", (
     type: "sum", range: { least: 0, most: 0 },
     terms: [{ coordinate: drive, factor: 1, table: { rows: [{ at: -10, value: 0 }, { at: 40, value: 0 }, { at: 140, value: 100 }] } }, { coordinate: driven, factor: -1 }],
   }, [0, 40]), around);
+});
+
+test("a clamped row keeps both sides when a span needs more space between solves", () => {
+  const clamped = {
+    type: "table", leader: drive, follower: driven,
+    rows: [{ leader: 40, follower: 0 }, { leader: 140, follower: 100 }],
+  } as const;
+  // At 40 deg/s a symmetric interval of 0.016 s misses by 0.08 degrees.
+  // Keeping just one side would leave the turn in a much longer cubic.
+  for (const path of [[0, 40], [80, -40]]) {
+    const pair = cornersOf(clamped, path, 1.1, 0.016);
+    assertSeconds(pair, [0.992, 1.008]);
+    assert.ok(pair[1]! - pair[0]! >= 0.016);
+    assertSeconds(cornersOf(clamped, path, 1.1, 0.002), [0.995, 1.005]);
+  }
 });
 
 test("what stands at a corner at an end of the time with the rate of its other side turns into its own beside it", (): void => {

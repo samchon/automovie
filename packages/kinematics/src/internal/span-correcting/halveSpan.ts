@@ -79,6 +79,7 @@ export function halveSpan(
     statement: number,
     within: IAutoMovieMotionInterval,
     worst: number,
+    apart?: number,
   ) => readonly number[],
   splits?: ReadonlyMap<IViolation, IAutoMovieMotionInterval>,
   apart: number = 0,
@@ -191,7 +192,9 @@ export function halveSpan(
     );
     const corners: readonly number[] = bend === null && stretched === null && !beside && violation.statement >= 0
       ? spaceSeconds(
-          (cornersOf?.(violation.statement, gap, violation.worst) ?? [])
+          ((minApart > 0
+            ? cornersOf?.(violation.statement, gap, violation.worst, minApart)
+            : cornersOf?.(violation.statement, gap, violation.worst)) ?? [])
             .filter((at) => at - start >= minApart && end - at >= minApart),
           minApart,
         )

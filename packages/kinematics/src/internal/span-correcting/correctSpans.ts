@@ -128,12 +128,13 @@ export function correctSpans(
       known,
       targets,
       timed.staging.staging.tolerance,
-      (statement, within, worst) =>
+      (statement, within, worst, apart) =>
         tieCorners(
           { ...timed, pieces: look.pieces, tracks: look.tracks },
           statement,
           within,
           worst,
+          apart,
         ),
       look.timing.splits,
       ({ unknowns }) => leastApart(timed.staging, unknowns),

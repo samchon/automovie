@@ -174,6 +174,16 @@ describe("Dividing the time between solved seconds", (): void => {
     );
   });
 
+  test("a moving corner gets the spacing of the current solve before either side is discarded", () => {
+    const corners = (_statement: number, _time: unknown, worst: number, apart = 0) => {
+      const radius = Math.max(1 / 64, apart / 2);
+      return [worst - radius, worst + radius];
+    };
+    const split = halveSpan(spanOf([0, 1]), [missOf(0, 1, 0.002)], IDS,
+      { distance: 0.001, angle: 1 }, corners, undefined, 1 / 16);
+    assert.deepEqual(split.work.between, [0.46875, 0.53125]);
+  });
+
   test("only a joint restriction changes the reference of later splits", (): void => {
     const work = spanOf([0, 1]);
     const miss = missOf(0, 1, 1);
