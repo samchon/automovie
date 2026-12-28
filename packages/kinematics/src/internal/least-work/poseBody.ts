@@ -120,6 +120,12 @@ function findCoveringPiece(
   const index = byBody && "ordered" in byBody ? byBody : undefined;
   const map = byBody && "byBody" in byBody ? byBody.byBody : byBody;
   const list = map === undefined ? pieces : map.get(body) ?? [];
+  // A laid base has just one piece per body. Both sides see the same
+  // closed interval, so repeated frame samples need no ordering lookup.
+  if (map && list.length === 1) {
+    const only = list[0]!;
+    return only.interval.start <= second && second <= only.interval.end ? only : undefined;
+  }
   // With both borders rising, the first ending or last beginning decides the side,
   // even where several pieces cover the same second. Check the other border for gaps.
   if (index?.ordered.has(body)) {
