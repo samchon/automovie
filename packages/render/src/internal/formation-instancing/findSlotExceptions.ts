@@ -10,27 +10,38 @@ export function findSlotExceptions(
   cues: readonly IAutoMovieFormationSlotMotion[],
   population: string,
 ): ISlotException[] {
-  const named: ReadonlySet<number> = new Set(
-    cues.flatMap(({ formation, slots }): number[] =>
-      formation === population ? slots : [],
-    ),
-  );
-  const found = [...named].flatMap(
-    (slot): Omit<ISlotException, "sample" | "placement">[] => {
-      const chunk: IPopulationChunk | undefined = chunks.find(
-        ({ runtime: { start, count } }): boolean =>
-          slot >= start && slot < start + count,
-      );
-      for (const batch of chunk?.batches ?? []) {
-        const index: number = batch.members.findIndex(
-          (member): boolean => member.slot.slot === slot,
-        );
-        if (index !== -1)
-          return [{ chunk: chunk!, batch, index, member: batch.members[index]! }];
+  const named: Set<number> = new Set();
+  let minSlot: number = Infinity;
+  let maxSlot: number = -Infinity;
+  for (const { formation, slots } of cues) {
+    if (formation !== population) continue;
+    for (const slot of slots) {
+      named.add(slot);
+      if (slot < minSlot) minSlot = slot;
+      if (slot > maxSlot) maxSlot = slot;
+    }
+  }
+  if (named.size === 0) return [];
+  const bySlot: Map<number, Omit<ISlotException, "sample" | "placement">> =
+    new Map();
+  for (const chunk of chunks) {
+    const { start, count } = chunk.runtime;
+    if (start > maxSlot || start + count - 1 < minSlot) continue;
+    for (const batch of chunk.batches) {
+      const members = batch.members;
+      for (let index: number = 0; index < members.length; ++index) {
+        const member = members[index]!;
+        const slot: number = member.slot.slot;
+        if (named.has(slot) && !bySlot.has(slot))
+          bySlot.set(slot, { chunk, batch, index, member });
       }
-      return [];
-    },
-  );
+    }
+  }
+  const found: Omit<ISlotException, "sample" | "placement">[] = [];
+  for (const slot of named) {
+    const entry = bySlot.get(slot);
+    if (entry !== undefined) found.push(entry);
+  }
   const sample =
     AutoMovieGeometryPopulationFormation.prepareSampleFormationSlotMotions(
       cues,

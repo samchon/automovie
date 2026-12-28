@@ -11,6 +11,7 @@ import type { ISkinPose } from "./ISkinPose";
 import type { ISkinPoseSkin } from "./ISkinPoseSkin";
 import type { ISkinQueryWorkspace } from "./ISkinQueryWorkspace";
 import type { ISkinnedVertexRead } from "./ISkinnedVertexRead";
+import { SKIN_IDENTITY_MATRIX } from "./SKIN_IDENTITY_MATRIX";
 import { SKIN_JOINT_STRIDE } from "./SKIN_JOINT_STRIDE";
 import { SKIN_STOCK_GEOMETRY_ATTRIBUTE } from "./SKIN_STOCK_GEOMETRY_ATTRIBUTE";
 import { blendSkinVertex } from "./blendSkinVertex";
@@ -144,23 +145,83 @@ export class PosedSkinnedMesh<
   }
 
   /**
-   * Update world matrices as Three does. A part skin then marks its pose
-   * possibly changed: its joints are sibling parts, which a transform writer
-   * moves without knowing the skin.
+   * Update world matrices as Three does. A part skin then invalidates only if
+   * its bind, joint part transforms or followed morph weights actually changed.
    */
   public override updateMatrixWorld(force?: boolean): void {
     super.updateMatrixWorld(force);
-    if (readPartSkin(this)) this.invalidatePose();
+    if (readPartSkin(this)) this.invalidatePartSkinIfChanged();
   }
 
-  /** Update world matrices as Three does, marking a part skin as above. */
+  /** Update world matrices as Three does, checking a part skin as above. */
   public override updateWorldMatrix(
     updateParents: boolean,
     updateChildren: boolean,
     force?: boolean,
   ): void {
     super.updateWorldMatrix(updateParents, updateChildren, force);
-    if (readPartSkin(this)) this.invalidatePose();
+    if (readPartSkin(this)) this.invalidatePartSkinIfChanged();
+  }
+
+  private invalidatePartSkinIfChanged(): void {
+    let morphChanged: boolean = false;
+    for (const { from, at, to } of FOLLOWED_MORPH_WEIGHTS.get(this) ?? []) {
+      const next: number = from[at]!;
+      if (!Object.is(this.morphTargetInfluences![to], next)) {
+        this.morphTargetInfluences![to] = next;
+        morphChanged = true;
+      }
+    }
+    const bounds: INullableSkinnedBounds = this;
+    if (
+      !morphChanged &&
+      this.cpu.palettePending &&
+      bounds.boundingBox === null &&
+      bounds.boundingSphere === null
+    )
+      return;
+    if (morphChanged || this.partSkinMatricesChanged()) {
+      this.cpu.palettePending = true;
+      PosedSkinnedMesh.clearBounds(this);
+    }
+  }
+
+  private partSkinMatricesChanged(): boolean {
+    const { cpu } = this;
+    if (
+      cpu.skin === null ||
+      cpu.paletteSkeleton !== this.skeleton ||
+      cpu.paletteMethod !== this.method
+    )
+      return true;
+    const used: Int32Array = cpu.skin.used;
+    const matrices: Float64Array = cpu.matrices;
+    if (matrices.length !== (2 + 2 * used.length) * 16) return true;
+    if (!sameElements(matrices, 0, this.bindMatrix.elements)) return true;
+    if (!sameElements(matrices, 16, this.bindMatrixInverse.elements))
+      return true;
+    const skeleton: THREE.Skeleton = this.skeleton;
+    for (let i: number = 0; i < used.length; ++i) {
+      const slot: number = used[i]!;
+      const at: number = 32 + i * 32;
+      if (
+        !sameElements(
+          matrices,
+          at,
+          (skeleton.bones[slot]?.matrixWorld ?? SKIN_IDENTITY_MATRIX).elements,
+        )
+      )
+        return true;
+      if (
+        !sameElements(
+          matrices,
+          at + 16,
+          (skeleton.boneInverses[slot] ?? SKIN_IDENTITY_MATRIX).elements,
+        )
+      )
+        return true;
+    }
+    return false;
   }
 
   /**
@@ -380,3 +441,13 @@ const STOCK_VERTEX_POSITION: PosedSkinnedMesh["getVertexPosition"] =
   PosedSkinnedMesh.prototype.getVertexPosition;
 const STOCK_TOLERANCE: PosedSkinnedMesh["tolerance"] =
   PosedSkinnedMesh.prototype.tolerance;
+
+function sameElements(
+  saved: Float64Array,
+  offset: number,
+  elements: readonly number[],
+): boolean {
+  for (let i: number = 0; i < 16; ++i)
+    if (!Object.is(saved[offset + i], elements[i])) return false;
+  return true;
+}

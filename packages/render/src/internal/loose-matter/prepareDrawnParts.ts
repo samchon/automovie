@@ -50,8 +50,17 @@ export function prepareDrawnParts(
     const vertices: number = attributes.position?.count ?? 0;
     const count: number = index?.count ?? vertices;
     const defaultSlot: number = registerSlot(mesh, 0);
-    if (Array.isArray(mesh.material))
-      for (const group of groups) registerSlot(mesh, group.materialIndex ?? 0);
+    const hasGroups: boolean = Array.isArray(mesh.material) && groups.length > 0;
+    const sortedGroups: { readonly start: number; readonly end: number; readonly slot: number }[] =
+      hasGroups
+        ? groups
+            .map((group: THREE.GeometryGroup) => ({
+              start: group.start,
+              end: group.start + group.count,
+              slot: registerSlot(mesh, group.materialIndex ?? 0),
+            }))
+            .sort((a, b): number => a.start - b.start)
+        : [];
 
     for (let vertex: number = 0; vertex < vertices; ++vertex) {
       owners.push(spans.length);
@@ -60,6 +69,7 @@ export function prepareDrawnParts(
       );
     }
     const triangleCount: number = Math.floor(count / 3);
+    let groupCursor: number = 0;
     for (let t: number = 0; t < triangleCount; ++t) {
       const at: number = 3 * t;
       corners.push(
@@ -67,13 +77,16 @@ export function prepareDrawnParts(
         first + (index?.getX(at + 1) ?? at + 1),
         first + (index?.getX(at + 2) ?? at + 2),
       );
-      if (Array.isArray(mesh.material) && groups.length > 0) {
-        const group: THREE.GeometryGroup | undefined = groups.find(
-          (entry: THREE.GeometryGroup): boolean => at >= entry.start && at < entry.start + entry.count,
-        );
+      if (hasGroups) {
+        while (
+          groupCursor < sortedGroups.length &&
+          sortedGroups[groupCursor]!.end <= at
+        )
+          ++groupCursor;
+        const current = sortedGroups[groupCursor];
         triangleSlots.push(
-          group !== undefined
-            ? registerSlot(mesh, group.materialIndex ?? 0)
+          current !== undefined && at >= current.start && at < current.end
+            ? current.slot
             : defaultSlot,
         );
       } else {

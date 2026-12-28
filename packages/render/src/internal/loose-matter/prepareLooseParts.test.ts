@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
-import type { IAutoMovieResolvedRig, IAutoMovieRigLoose, IAutoMovieStagedLoose } from "@automovie/interface";
+import type { IAutoMovieResolvedRig, IAutoMovieRigLoose, IAutoMovieRigLooseCord, IAutoMovieStagedLoose } from "@automovie/interface";
 import * as THREE from "three";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { readBoundCollisionCapsules } from "../collision-inspection/readBoundCollisionCapsules";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import type { ILooseParts } from "./ILooseParts";
+import { bendCarriedPart } from "./bendCarriedPart";
 import { moveCarriedPart } from "./moveCarriedPart";
+import { prepareDrawnParts } from "./prepareDrawnParts";
 import { prepareLooseParts } from "./prepareLooseParts";
 
 /** A square sheet of two triangles between x and y of 0 and 1. */
@@ -551,5 +553,68 @@ test("a motion distributes each block once across all the sheets", () => {
     write({ loose: sheets.map(() => places), cells: sheets.map(() => null) }, 0, "right");
     assert.equal(reads, count);
     for (const { id } of sheets) assert.ok(matterOf(object, id).visible);
+  }
+});
+
+test("assigns triangle material slots in prepareDrawnParts with a linear cursor instead of per-triangle groups.find", (): void => {
+  const groupCount: number = 50;
+  const trisPerGroup: number = 10;
+  const triCount: number = groupCount * trisPerGroup;
+  const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
+  geometry.setAttribute(
+    "position",
+    new THREE.BufferAttribute(new Float32Array(triCount * 9), 3),
+  );
+  const materials: THREE.Material[] = Array.from(
+    { length: groupCount },
+    (): THREE.Material => new THREE.MeshBasicMaterial(),
+  );
+  for (let g: number = 0; g < groupCount; ++g)
+    geometry.addGroup(g * trisPerGroup * 3, trisPerGroup * 3, g);
+  let groupReads: number = 0;
+  geometry.groups = new Proxy(geometry.groups, {
+    get(target, prop, receiver): unknown {
+      if (typeof prop === "string" && /^\d+$/u.test(prop)) ++groupReads;
+      return Reflect.get(target, prop, receiver);
+    },
+  });
+  const mesh: THREE.Mesh = new THREE.Mesh(geometry, materials);
+  const drawn = prepareDrawnParts([{ mesh, toBody: new THREE.Matrix4() }]);
+  assert.equal(drawn.triangleSlots.length, triCount);
+  for (let t: number = 0; t < triCount; ++t)
+    assert.equal(drawn.triangleSlots[t], Math.floor(t / trisPerGroup));
+  // Linear cursor reads <= 250 group entries, not ~12,500+ from per-triangle groups.find.
+  assert.ok(groupReads <= 250, `expected <= 250 group reads, got ${groupReads}`);
+  geometry.dispose();
+  for (const m of materials) m.dispose();
+});
+
+test("updates bendCarriedPart across frames without per-frame Array.from scratch allocations", (): void => {
+  const cordLoose: IAutoMovieRigLooseCord = {
+    type: "cord",
+    id: "rope",
+    rest: Float64Array.of(0, 0, 0, 1, 0, 0, 2, 0, 0),
+    radius: 0.05,
+    ends: "flat",
+  } as unknown as IAutoMovieRigLooseCord;
+  const object: THREE.Group = new THREE.Group();
+  const tape: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2));
+  tape.position.set(1, 0, 0);
+  object.add(tape);
+  object.updateMatrixWorld(true);
+  const carried = bendCarriedPart(cordLoose, object, tape, Float32Array.from(cordLoose.rest));
+  const write = carried.learn([]);
+  try {
+    write(Float32Array.of(0, 0, 0, 1, 0.1, 0, 2, 0, 0), null);
+    const arrayFromSpy = vi.spyOn(Array, "from");
+    try {
+      for (let i: number = 1; i <= 5; ++i)
+        write(Float32Array.of(0, 0, 0, 1, 0.1 * (i + 1), 0, 2, 0, 0), null);
+      assert.equal(arrayFromSpy.mock.calls.length, 0);
+    } finally {
+      arrayFromSpy.mockRestore();
+    }
+  } finally {
+    carried.dispose();
   }
 });

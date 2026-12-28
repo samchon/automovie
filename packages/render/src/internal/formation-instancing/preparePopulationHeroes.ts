@@ -39,21 +39,58 @@ export function preparePopulationHeroes({
                 anchor,
                 facingDeg,
               ),
+            hasLast: false,
+            tx: 0,
+            ty: 0,
+            tz: 0,
+            rx: 0,
+            ry: 0,
+            rz: 0,
+            rw: 1,
+            sx: 1,
+            sy: 1,
+            sz: 1,
           },
         ];
   });
   const sphere: THREE.Sphere = new THREE.Sphere();
   return (motion, frustum, sources): number => {
     let shown: number = 0;
-    for (const { actor, object, visual, source, place } of placed) {
+    for (const entry of placed) {
+      const { actor, object, visual, source, place } = entry;
       const { translation, rotation, scale }: IAutoMovieTransform = place(
         sources?.get(actor) ?? source,
         motion,
       );
-      object.position.copy(translation);
-      object.quaternion.copy(rotation);
-      object.scale.copy(scale);
-      object.updateMatrixWorld(true);
+      if (
+        !entry.hasLast ||
+        !Object.is(entry.tx, translation.x) ||
+        !Object.is(entry.ty, translation.y) ||
+        !Object.is(entry.tz, translation.z) ||
+        !Object.is(entry.rx, rotation.x) ||
+        !Object.is(entry.ry, rotation.y) ||
+        !Object.is(entry.rz, rotation.z) ||
+        !Object.is(entry.rw, rotation.w) ||
+        !Object.is(entry.sx, scale.x) ||
+        !Object.is(entry.sy, scale.y) ||
+        !Object.is(entry.sz, scale.z)
+      ) {
+        entry.hasLast = true;
+        entry.tx = translation.x;
+        entry.ty = translation.y;
+        entry.tz = translation.z;
+        entry.rx = rotation.x;
+        entry.ry = rotation.y;
+        entry.rz = rotation.z;
+        entry.rw = rotation.w;
+        entry.sx = scale.x;
+        entry.sy = scale.y;
+        entry.sz = scale.z;
+        object.position.copy(translation);
+        object.quaternion.copy(rotation);
+        object.scale.copy(scale);
+        object.updateMatrixWorld(true);
+      }
       visual.getWorldPosition(sphere.center);
       sphere.radius = projectionRadius * populationStretch(visual.matrixWorld.elements);
       object.visible = frustum.intersectsSphere(sphere);

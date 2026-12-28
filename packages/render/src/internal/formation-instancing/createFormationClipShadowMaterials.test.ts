@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 import { AutoMovieRenderFormationClip } from "../../index";
 import * as THREE from "three";
 
@@ -54,6 +54,16 @@ test("creates shadow materials that follow the formation cycle", (): void => {
   assert.deepEqual([...keys(), shadows.depth.version],
     [first, first, tested + 1],
   );
+  const reflectSpy = vi.spyOn(Reflect, "get");
+  const mapSpy = vi.spyOn(Array.prototype, "map");
+  try {
+    for (let i: number = 0; i < 6; ++i) shadows.beforeDraw(shadows.depth, a);
+    assert.equal(reflectSpy.mock.calls.length, 0);
+    assert.equal(mapSpy.mock.calls.length, 0);
+  } finally {
+    reflectSpy.mockRestore();
+    mapSpy.mockRestore();
+  }
   shadows.dispose();
   a.dispose();
   b.dispose();
