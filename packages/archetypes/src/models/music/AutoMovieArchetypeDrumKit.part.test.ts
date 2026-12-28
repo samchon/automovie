@@ -2,8 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
+import { readPart } from "../../internal/test/archetypes/readPart";
+import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
+import { portSites } from "../../internal/test/parts/portSites";
 import { readObjects } from "../../internal/test/parts/readObjects";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeDrumKit as Kit } from "./AutoMovieArchetypeDrumKit";
 
 // From the ride's edge at -0.85 m it goes to the foot of the hi-hat's stand at 0.8084 m, and from
@@ -60,6 +65,33 @@ test("shuts the hi-hat of the drum kit by the other pedal and leaves the beater"
     for (const name of ["beaterFace", "kickPlate", "crashCymbal"])
       assertTriple(site("kit", name, down).at, site("kit", name).at, `${name} stays`);
   }));
+
+test("draws the hi-hat's gap and the pedals' way of the drum kit and refuses a gap in degrees", () => {
+  const source = { type: "estimate", reason: "a stage of the test" } as const;
+  const drawn = (unit: "m" | "degrees") =>
+    A.use(
+      portSites(Kit.part({ hiHatGap: { dimension: "gap" }, pedalTravel: { dimension: "press" } })),
+      {
+        draw: {
+          family: "stage",
+          units: { gap: unit, press: "degrees" },
+          bands: {
+            gap: AutoMovieArchetypeBand.value(unit, 0.04, source),
+            press: AutoMovieArchetypeBand.value("degrees", 16, source),
+          },
+        },
+      },
+    );
+  readPart(drawn("m"), (kit) => {
+    kit.shifts("site:hiHat", { hiHatPedal: 16 }, [0, -0.04, 0]);
+    kit.shifts("site:hiHat", { hiHatPedal: 4 }, [0, -0.01, 0]);
+    kit.shifts("site:hiHat", { kickPedal: 16 }, [0, 0, 0]);
+    const struck = kit.port("site:beaterFace", { kickPedal: 16 });
+    assertTriple(struck.at, [0, 0.290576, 0], "beater struck");
+    kit.refuses({ hiHatPedal: 16.1 }, { kickPedal: 16.1 });
+  });
+  refusePart(drawn("degrees"), /unit m, received degrees/);
+});
 
 test("tips each hung cymbal of the drum kit on its own felt", () =>
   readObjects({ kit: Kit.part() }, ({ site }) => {

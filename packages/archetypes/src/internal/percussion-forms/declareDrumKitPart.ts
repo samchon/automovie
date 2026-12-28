@@ -56,10 +56,13 @@ export function declareDrumKitPart(
   const { snareDiameter, tomDiameter, floorTomDiameter } = size;
   const { hiHatDiameter, hiHatHeight, cymbalDiameter, standDiameter, standSpread } = size;
   const { pedalLength, pedalHeight } = size;
-  const travel: number = params.pedalTravel ?? reference.pedalTravel;
+  const { pedalTravel: travel, hiHatGap } = size;
   /** Way of the upper hi-hat for one degree of its pedal, so that the whole press shuts it. */
-  const press: number = (params.hiHatGap ?? reference.hiHatGap) / travel;
-  const gap: number = press * travel;
+  const press: Measure =
+    typeof hiHatGap === "number" && typeof travel === "number"
+      ? hiHatGap / travel
+      : { operator: "/", left: hiHatGap, right: travel };
+  const gap: Measure = times(press, travel);
 
   const pole: Measure = times(0.5, standDiameter);
   const spike: Measure = times(stand.spike, pole);
@@ -368,7 +371,7 @@ export function declareDrumKitPart(
     surface: { type: "round", radius: times(0.5, diameter) },
     matter: "plastic",
   });
-  const swing: number = beater.gearing * travel;
+  const swing: Measure = times(beater.gearing, travel);
   return declareObjectPart({
     kg,
     pieces: dressPieces(

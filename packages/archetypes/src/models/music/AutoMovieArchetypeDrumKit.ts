@@ -58,14 +58,7 @@ export namespace AutoMovieArchetypeDrumKit {
 
   /** What differs from {@link REFERENCE} and {@link BUILD}. */
   export interface IPartParams
-    extends Readonly<
-      Partial<Record<Exclude<Dimension, "hiHatGap" | "mass" | "pedalTravel">, PartMeasure>>
-    > {
-    /** Distance between the open hi-hats, which a whole press of their pedal shuts, metres. */
-    readonly hiHatGap?: number;
-
-    /** How far either pedal goes down, degrees. */
-    readonly pedalTravel?: number;
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
     readonly build?: Readonly<Partial<IBuild>>;
 
     /** Mass of the whole kit, kilograms. */
