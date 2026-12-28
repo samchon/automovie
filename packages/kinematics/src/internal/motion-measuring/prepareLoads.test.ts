@@ -16,6 +16,7 @@ import type { IBearing } from "./IBearing";
 import { createContext } from "./createContext";
 import { prepareBearingMeasure } from "./prepareBearingMeasure";
 import { prepareLoads } from "./prepareLoads";
+import { standingLoads } from "./standingLoads";
 
 function createManyContacts(count: number): {
   readonly context: ReturnType<typeof createContext>;
@@ -136,5 +137,72 @@ describe("prepareLoads O(1) relation indexing and single-body cache", (): void =
     const other = read(secondRelation);
     assert.ok(other !== null && !("type" in other));
     assert.equal(bearingCalls, 2);
+  });
+
+  test("O3: standingLoads evaluates each resting phase lazily on first query", (): void => {
+    const ground = createBlockRig({
+      id: "ground",
+      mass: 10,
+      half: { x: 5, y: 0.5, z: 5 },
+      sites: [{ id: "top", frame: { ...TRIAL_ORIGIN, position: { x: 0, y: 0.5, z: 0 } } }],
+    });
+    const block = createBlockRig({
+      id: "box",
+      mass: 2,
+      half: { x: 0.2, y: 0.2, z: 0.2 },
+      sites: [{ id: "base", frame: { position: { x: 0, y: -0.2, z: 0 }, rotation: { x: 1, y: 0, z: 0, w: 0 } } }],
+    });
+    const played = playStated({
+      end: 3,
+      instants: { p1: 1, p2: 2 },
+      bodies: [
+        { id: "ground", fixed: true, rig: ground, place: [0, -0.5, 0] },
+        { id: "box", rig: block, by: { body: "ground", relation: "base-contact" }, place: [0, 0.2, 0] },
+      ],
+      statements: [
+        {
+          type: "relation",
+          id: "base-contact",
+          meet: "surfaces",
+          during: spanOf(atMoment("start")),
+          a: onBody("ground", "top"),
+          b: onBody("box", "base"),
+        },
+        {
+          type: "relation",
+          id: "mid-contact",
+          meet: "surfaces",
+          during: spanOf(atMoment("p1"), atMoment("p2")),
+          a: onBody("ground", "top"),
+          b: onBody("box", "base"),
+        },
+      ],
+    });
+    const context = createContext(played, null);
+    assert.equal(context.schedule.phases.length, 3);
+    let readCalls: number = 0;
+    const reader = standingLoads(context, (second) => {
+      ++readCalls;
+      return [{
+        type: "loaded",
+        force: { x: 0, y: 10 + second, z: 0 },
+        point: { x: second, y: 0, z: 0 },
+        moment: { x: 0, y: 0, z: 0 },
+      }];
+    });
+    assert.ok(reader !== null);
+    // Constructing the standing reader evaluates zero phases upfront (old eager code evaluated all 3).
+    assert.equal(readCalls, 0);
+    const first = reader.read(0.5, "right");
+    assert.equal(readCalls, 1);
+    const repeat = reader.read(0.75, "left");
+    assert.equal(readCalls, 1);
+    assert.deepEqual(repeat, first);
+    assert.notEqual(repeat[0], first[0]);
+    // Positive control: querying a second phase evaluates that phase once.
+    const secondPhase = reader.read(1.5, "right");
+    assert.equal(readCalls, 2);
+    assert.ok(secondPhase[0] !== null && secondPhase[0]!.type === "loaded");
+    assert.equal(secondPhase[0]!.force.y, 11);
   });
 });

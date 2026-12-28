@@ -14,7 +14,8 @@ export function standingLoads(
 ): AutoMovieKinematicsLoadReading.IReader | null {
   if (!hasStandingLoads(context)) return null;
   const { phases } = context.schedule;
-  const answers = phases.map(({ interval: { start } }) => read(start, "right"));
+  const answers: (ReturnType<AutoMovieKinematicsLoadReading.IReader["read"]> | undefined)[] =
+    Array.from({ length: phases.length }, (): undefined => undefined);
   return {
     read: (second, side) => {
       let low: number = 0;
@@ -22,8 +23,13 @@ export function standingLoads(
       while (low <= high) {
         const middle: number = (low + high) >> 1;
         const interval = phases[middle]!.interval;
-        if (holdsAt(interval, second, side))
-          return answers[middle]!.map((answer) =>
+        if (holdsAt(interval, second, side)) {
+          let cached = answers[middle];
+          if (cached === undefined) {
+            cached = read(interval.start, "right");
+            answers[middle] = cached;
+          }
+          return cached.map((answer) =>
             answer === null ? null
               : answer.type === "unknown" ? { ...answer }
                 : {
@@ -32,6 +38,7 @@ export function standingLoads(
                     point: { ...answer.point },
                     moment: { ...answer.moment },
                   });
+        }
         if (
           second < interval.start || (second === interval.start && side === "left")
         )
