@@ -152,9 +152,13 @@ export function reachMass(
     if (!middle.success) return middle;
     if (open) continue;
     const folded: number = reach.value.least - added;
+    const bars = base === support && over && support.separation !== null
+      ? rigidBars(staging.bodies[body]!.rig, chain)
+      : null;
     reaches.push({
       middle: middle.value,
       span: reach.value.most + added,
+      ...(bars ? { bars } : {}),
       ...(over && folded > 0 ? { folded } : {}),
       fixed: support.separation !== null,
     });
@@ -263,6 +267,21 @@ export function reachMass(
       },
     };
   }
+}
+
+/** Measure the two sides of a hinge directly. A span alone need not belong to two bars. */
+function rigidBars(
+  rig: IAutoMovieResolvedRig,
+  { from, to }: IChain,
+): readonly [number, number] | null {
+  const hinge = rig.links[from.link]!;
+  if (to.link <= 0 || hinge.parent !== to.link || hinge.count !== 1 || rig.couplings.length)
+    return null;
+  const turn = rig.coordinates[hinge.first]!;
+  if (turn.motion !== "turn" || turn.by || turn.least >= turn.most) return null;
+  const upper = AutoMovieGeometryVector3.length(rig.rig.joints![hinge.joint]!.frame.position);
+  const lower = AutoMovieGeometryVector3.length(from.transform.position);
+  return upper > 0 && lower > 0 ? [upper, lower] : null;
 }
 
 /** The part of a body whose length keeps its mass near a contact. */

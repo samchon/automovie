@@ -646,7 +646,7 @@ const BAND_HALF_WIDTH: number = 3;
 const BAND_STRIDE: number = BAND_HALF_WIDTH + 1;
 
 /** Minimum `sin(theta)` floor used to regularize the 2-link Jacobian near full extension. */
-const SIN_FLOOR: number = 0.05;
+export const SIN_FLOOR: number = 0.05;
 
 /** Numerical tolerance on squared reach comparison (m²). */
 const REACH_EPS: number = 1e-12;
