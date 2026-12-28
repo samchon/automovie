@@ -213,11 +213,17 @@ export function markSessions() {
         tally("store.bytes -= held.bytes;", "store.removedBytes", "held.bytes");
         tally("store.bytes += bytes;", "store.chargedBytes", "bytes");
         break;
-      case compiler + "createSharedStore.ts":
-        tally("return entries.get(compositeKey(name, codeVersion, inputVersion));", "store.readAttempts");
+      case compiler + "createSharedStore.ts": {
+        // Older stores key only by query and versions. A partitioned store
+        // must include its installation in the one lookup we charge.
+        assert.equal(code.find("entries.get(").length, 1, "Unexpected shared store lookup count");
+        const read = "return entries.get(compositeKey(name, codeVersion, inputVersion" +
+          (code.has("installation") ? ", installation)" : ")");
+        tally(read + (code.has(read + ",);") ? ",);" : ");"), "store.readAttempts");
         replace("entries.set(key, answer);",
           count("store.insertions") + "; " + count("store.insertedBytes", "added") + ";\nentries.set(key, answer);");
         break;
+      }
       case compiler + "measureValue.ts":
         if (code.has("options?.lists?.get(item)")) {
           expected.set(file, 6);

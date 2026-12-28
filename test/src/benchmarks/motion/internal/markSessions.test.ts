@@ -65,6 +65,32 @@ test("session accounting instruments the complete physical owner set before acce
   assert.equal(legacyMarked.split('name: "ownership.descriptors"').length, 6);
 });
 
+test("session accounting counts the shared read once and preserves each revision's key", () => {
+  const file = "packages/compiler/src/internal/records/createSharedStore.ts";
+  const mark = (text: string) => markSessions().instrument(file, text);
+  const old = "return entries.get(compositeKey(name, codeVersion, inputVersion));";
+  const current = "return entries.get(compositeKey(name, codeVersion, inputVersion, installation),);";
+  const insert = "entries.set(key, answer);";
+  const live = source(file);
+  for (const site of [old, current, current.replace("),);", "));")]) {
+    const text = site.replace("entries.get(", "entries.get(\n  /* store key */ ") + "\n" + insert;
+    const marked = mark(text);
+    assert.equal(marked.split('name: "store.readAttempts"').length, 2);
+    assert.ok(marked.replaceAll(/\s/gu, "").includes(
+      'name:"store.readAttempts",amount:1,mode:"add"});' + site.replaceAll(/\s/gu, ""),
+    ));
+    assert.match(marked, /"store\.insertions".*"store\.insertedBytes", amount: added,.*\nentries\.set\(key, answer\);/u);
+    for (const extra of [old, current])
+      assert.throws(() => mark(text + "\n" + extra), /Unexpected/u);
+  }
+  for (const invalid of [
+    live.replace("return entries.get(", "return other.get("),
+    live.replace("inputVersion, installation)", "installation, inputVersion)"),
+    live.replace("inputVersion, installation)", "inputVersion)"),
+    "// " + old + "\n" + insert,
+  ]) assert.throws(() => mark(invalid), /Unexpected/u);
+});
+
 test("session accounting observes the left mass target once for a filtered or indexed way", () => {
   const file = "packages/kinematics/src/internal/mass-movement/leanMass.ts";
   const indexed = 'const there = readWay(way, second, "left", firstPiece, afterPiece).place;';
