@@ -21,7 +21,7 @@ export function frameInputs(
 ): {
   readonly paths: ReadonlyMap<object, ReturnType<typeof rail>>;
   readonly regions: ReadonlyMap<string, readonly IAutoMovieFrameReference[]>;
-  readonly environmentTargets: ReadonlyMap<
+  readonly environmentTargets?: ReadonlyMap<
     string,
     readonly IAutoMovieShotRegion.IEnvironmentTarget[]
   >;

@@ -1,6 +1,7 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
-  IAutoMovieFinding,
+  AutoMovieFilmFindingKind,
+  IAutoMovieCompilerFinding,
   IAutoMovieVector3,
   IAutoMovieWorldBounds,
 } from "@automovie/interface";
@@ -29,7 +30,7 @@ export function checkShotBackdropDistance(
   }
 
   const breaches: checkShotBackdropDistance.IBreach[] = [];
-  const findings: IAutoMovieFinding[] = [];
+  const findings: IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>[] = [];
   let distanceEvaluations: number = 0;
 
   for (const backdrop of backdrops) {
@@ -135,14 +136,14 @@ export namespace checkShotBackdropDistance {
   export interface IResult {
     readonly ok: boolean;
     readonly breaches: readonly IBreach[];
-    readonly findings: readonly IAutoMovieFinding[];
+    readonly findings: readonly IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>[];
     readonly distanceEvaluations: number;
   }
 }
 
 function pushBreach(
   breaches: checkShotBackdropDistance.IBreach[],
-  findings: IAutoMovieFinding[],
+  findings: IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>[],
   backdropId: string,
   start: number,
   end: number,
