@@ -6,6 +6,9 @@ import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { IRONING_SET_COLORS } from "../ironing-set/IRONING_SET_COLORS";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
+import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { boxPiece } from "../object-parts/boxPiece";
@@ -14,6 +17,7 @@ import { ownSizes } from "../object-parts/ownSizes";
 import { product } from "../object-parts/product";
 import { rodBetween } from "../object-parts/rodBetween";
 import { rodPiece } from "../object-parts/rodPiece";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
@@ -91,52 +95,59 @@ export function declareIroningBoardPart(
 
   return declareObjectPart({
     kg,
-    pieces: {
-      top: {
-        matter: "fabric",
-        color: colors.cloth,
-        kgPerM3: MAKE.top,
-        on: "boardHeight",
-        at: [0, difference<string>(height, scaled<string>(0.5, thickness)), 0],
-        // It lies on its back, so the nose is at the lower end of its own plane.
-        turn: OBJECT_TURNS.Y_TO_NEG_Z,
-        shape: {
-          type: "extrusion",
-          outer: [
-            { x: scaled<string>(-1, side), y: half },
-            { x: side, y: half },
-            { x: side, y: shoulder },
-            { x: tip, y: scaled<string>(-1, half) },
-            { x: scaled<string>(-1, tip), y: scaled<string>(-1, half) },
-            { x: scaled<string>(-1, side), y: shoulder },
-          ],
-          depth: thickness,
-        },
-        volume: product<string>(
-          thickness,
-          sum<string>(
-            product<string>(width, difference<string>(length, nose)),
-            product<string>(scaled<string>(0.5, sum<string>(width, noseWidth)), nose),
+    pieces: dressPieces(
+      {
+        top: {
+          matter: "fabric",
+          color: colors.cloth,
+          kgPerM3: MAKE.top,
+          on: "boardHeight",
+          at: [0, difference<string>(height, scaled<string>(0.5, thickness)), 0],
+          // It lies on its back, so the nose is at the lower end of its own plane.
+          turn: OBJECT_TURNS.Y_TO_NEG_Z,
+          shape: {
+            type: "extrusion",
+            outer: [
+              { x: scaled<string>(-1, side), y: half },
+              { x: side, y: half },
+              { x: side, y: shoulder },
+              { x: tip, y: scaled<string>(-1, half) },
+              { x: scaled<string>(-1, tip), y: scaled<string>(-1, half) },
+              { x: scaled<string>(-1, side), y: shoulder },
+            ],
+            depth: thickness,
+          },
+          volume: product<string>(
+            thickness,
+            sum<string>(
+              product<string>(width, difference<string>(length, nose)),
+              product<string>(scaled<string>(0.5, sum<string>(width, noseWidth)), nose),
+            ),
           ),
-        ),
+        },
+        restPlate: boxPiece([restWidth, restHeight, rest], {
+          ...steel,
+          on: "boardHeight",
+          at: [
+            0,
+            sum<string>(under, scaled<string>(0.5, restHeight)),
+            scaled<string>(-1, sum<string>(half, scaled<string>(0.5, rest))),
+          ],
+        }),
+        ...legs("outerLeg", outer, rear, front, "outerFrame"),
+        outerTop: bar(outer, bearing, front, { ...tube, on: "outerFrame" }),
+        outerFoot: bar(width, radius, rear, { ...rubber, on: "outerFrame" }),
+        crossPin: bar(outer, pin, middle, { ...steel, on: "outerFrame" }),
+        ...legs("innerLeg", inner, front, rear, "innerFrame"),
+        innerTop: bar(inner, bearing, rear, { ...tube, on: "innerFrame" }),
+        innerFoot: bar(width, radius, front, { ...rubber, on: "innerFrame" }),
       },
-      restPlate: boxPiece([restWidth, restHeight, rest], {
-        ...steel,
-        on: "boardHeight",
-        at: [
-          0,
-          sum<string>(under, scaled<string>(0.5, restHeight)),
-          scaled<string>(-1, sum<string>(half, scaled<string>(0.5, rest))),
-        ],
-      }),
-      ...legs("outerLeg", outer, rear, front, "outerFrame"),
-      outerTop: bar(outer, bearing, front, { ...tube, on: "outerFrame" }),
-      outerFoot: bar(width, radius, rear, { ...rubber, on: "outerFrame" }),
-      crossPin: bar(outer, pin, middle, { ...steel, on: "outerFrame" }),
-      ...legs("innerLeg", inner, front, rear, "innerFrame"),
-      innerTop: bar(inner, bearing, rear, { ...tube, on: "innerFrame" }),
-      innerFoot: bar(width, radius, front, { ...rubber, on: "innerFrame" }),
-    },
+      [
+        [/^restPlate$/, JOINERY_DRESSES.board],
+        [/Foot$/, APPARATUS_DRESSES.grip],
+        [/^(?:outer|inner)(?:Leg|Top)|^crossPin$/, ROUND_DRESSES.bar],
+      ],
+    ),
     moves: {
       boardHeight: {
         type: "slide",

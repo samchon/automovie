@@ -11,6 +11,8 @@ import { bodyGrip } from "../object-parts/bodyGrip";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
+import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
@@ -65,13 +67,16 @@ export function declareBookPart(
     });
   return declareObjectPart({
     kg,
-    pieces: {
-      backCover: sheet("cover", cover, difference<string>(half, outer)),
-      back: sheet("pages", pages, difference<string>(half, middle)),
-      leaf: sheet("pages", leaf, half, "page"),
-      front: sheet("pages", pages, sum<string>(half, middle), "hinge"),
-      frontCover: sheet("cover", cover, sum<string>(half, outer), "cover"),
-    },
+    pieces: dressPieces(
+      {
+        backCover: sheet("cover", cover, difference<string>(half, outer)),
+        back: sheet("pages", pages, difference<string>(half, middle)),
+        leaf: sheet("pages", leaf, half, "page"),
+        front: sheet("pages", pages, sum<string>(half, middle), "hinge"),
+        frontCover: sheet("cover", cover, sum<string>(half, outer), "cover"),
+      },
+      FITTING_DETAILS.book,
+    ),
     moves: {
       hinge: opening(half),
       cover: { ...opening(lid), on: "hinge" },

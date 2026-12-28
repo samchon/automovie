@@ -6,12 +6,14 @@ import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { DESK_TOOLS_COLORS } from "../desk-tools/DESK_TOOLS_COLORS";
+import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { product } from "../object-parts/product";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
@@ -82,67 +84,70 @@ export function declareStaplerPart(
   const on = "pressTop";
   return declareObjectPart({
     kg,
-    pieces: {
-      base: shell(scaled<string>(0.5, base), base, colors.body),
-      pedestal: boxPiece([scaled<string>(build.pedestal, width), throat, post], {
-        matter: "steel",
-        color: colors.body,
-        kgPerM3: PRESSED,
-        at: [
-          0,
-          sum<string>(base, scaled<string>(0.5, throat)),
-          sum<string>(back, scaled<string>(0.5, post)),
-        ],
-      }),
-      anvil: boxPiece([scaled<string>(2, outer), anvil, anvilDepth], {
-        ...steel,
-        at: [
-          0,
-          sum<string>(base, scaled<string>(0.5, anvil)),
-          difference<string>(front, scaled<string>(0.5, anvilDepth)),
-        ],
-      }),
-      // A channel, open to the cap over it.
-      channel: {
-        ...steel,
-        on,
-        at: [0, open, 0],
-        shape: {
-          type: "extrusion",
-          outer: [
-            { x: scaled<string>(-1, outer), y: 0 },
-            { x: outer, y: 0 },
-            { x: outer, y: deep },
-            { x: inner, y: deep },
-            { x: inner, y: wall },
-            { x: scaled<string>(-1, inner), y: wall },
-            { x: scaled<string>(-1, inner), y: deep },
-            { x: scaled<string>(-1, outer), y: deep },
+    pieces: dressPieces(
+      {
+        base: shell(scaled<string>(0.5, base), base, colors.body),
+        pedestal: boxPiece([scaled<string>(build.pedestal, width), throat, post], {
+          matter: "steel",
+          color: colors.body,
+          kgPerM3: PRESSED,
+          at: [
+            0,
+            sum<string>(base, scaled<string>(0.5, throat)),
+            sum<string>(back, scaled<string>(0.5, post)),
           ],
-          depth: long,
+        }),
+        anvil: boxPiece([scaled<string>(2, outer), anvil, anvilDepth], {
+          ...steel,
+          at: [
+            0,
+            sum<string>(base, scaled<string>(0.5, anvil)),
+            difference<string>(front, scaled<string>(0.5, anvilDepth)),
+          ],
+        }),
+        // A channel, open to the cap over it.
+        channel: {
+          ...steel,
+          on,
+          at: [0, open, 0],
+          shape: {
+            type: "extrusion",
+            outer: [
+              { x: scaled<string>(-1, outer), y: 0 },
+              { x: outer, y: 0 },
+              { x: outer, y: deep },
+              { x: inner, y: deep },
+              { x: inner, y: wall },
+              { x: scaled<string>(-1, inner), y: wall },
+              { x: scaled<string>(-1, inner), y: deep },
+              { x: scaled<string>(-1, outer), y: deep },
+            ],
+            depth: long,
+          },
+          volume: product<string>(
+            scaled<string>(2, long),
+            wall,
+            sum<string>(outer, difference<string>(deep, wall)),
+          ),
         },
-        volume: product<string>(
-          scaled<string>(2, long),
-          wall,
-          sum<string>(outer, difference<string>(deep, wall)),
+        staples: boxPiece([scaled<string>(2 * build.strip.width, inner), strip, staples], {
+          ...steel,
+          on,
+          at: [
+            0,
+            sum<string>(sum<string>(open, wall), scaled<string>(0.5, strip)),
+            difference<string>(front, scaled<string>(0.5, staples)),
+          ],
+        }),
+        cap: shell(
+          sum<string>(sum<string>(open, deep), scaled<string>(0.5, lid)),
+          lid,
+          colors.cap,
+          "capLift",
         ),
       },
-      staples: boxPiece([scaled<string>(2 * build.strip.width, inner), strip, staples], {
-        ...steel,
-        on,
-        at: [
-          0,
-          sum<string>(sum<string>(open, wall), scaled<string>(0.5, strip)),
-          difference<string>(front, scaled<string>(0.5, staples)),
-        ],
-      }),
-      cap: shell(
-        sum<string>(sum<string>(open, deep), scaled<string>(0.5, lid)),
-        lid,
-        colors.cap,
-        "capLift",
-      ),
-    },
+      [[/^(?:pedestal|anvil|staples)$/, JOINERY_DRESSES.board]],
+    ),
     moves: {
       // The front of the magazine comes down to the anvil.
       pressTop: {

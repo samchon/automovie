@@ -4,6 +4,8 @@ import type { AutoMovieArchetypePendantLamp } from "../../models/props/household
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
+import { FIXTURE_DRESSES } from "../fixture-detail/FIXTURE_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
@@ -43,6 +45,7 @@ export function declarePendantLampPart(
         color: colors.cord,
         on,
         at: [0, scaled<string>(-0.5, cord), 0],
+        drawing: ROUND_DRESSES.bar,
       }),
       shade: rodPiece(shade, height, {
         matter: "aluminium",
@@ -50,12 +53,14 @@ export function declarePendantLampPart(
         bore: inside,
         on,
         at: [0, scaled<string>(-1, sum<string>(cord, scaled<string>(0.5, height))), 0],
+        drawing: ROUND_DRESSES.easedRing,
       }),
       lid: rodPiece(inside, wall, {
         matter: "aluminium",
         color: colors.shade,
         on,
         at: [0, scaled<string>(-1, sum<string>(cord, scaled<string>(0.5, wall))), 0],
+        drawing: FIXTURE_DRESSES.disc,
       }),
     },
     moves: {

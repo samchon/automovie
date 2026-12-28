@@ -1,15 +1,19 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRitualProps } from "../../models/props/household/AutoMovieArchetypeRitualProps";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { FIXTURE_DRESSES } from "../fixture-detail/FIXTURE_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
 import { turnedPiece } from "../object-parts/turnedPiece";
+import { PROP_DETAILS } from "../prop-detail/PROP_DETAILS";
 import { RITUAL_PROPS_COLORS } from "../ritual-props/RITUAL_PROPS_COLORS";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
@@ -50,31 +54,34 @@ export function declareIncenseBurnerPart(
   const ring: Measure = scaled<string>(form.feet, radius);
   return declareObjectPart({
     kg,
-    pieces: {
-      floor: rodPiece(foot, size.floorThickness, {
-        ...bronze,
-        at: [0, scaled<string>(0.5, sum<string>(footHeight, floorTop)), 0],
-      }),
-      wall: turnedPiece([first!, second!, ...others], bronze),
-      ash: turnedPiece([low!, next!, ...rest], {
-        matter: "stone",
-        kgPerM3: form.ash * BRONZE,
-        color: colors.ash,
-      }),
-      ...Object.fromEntries(
-        Object.entries(FEET).map(([name, bearing]) => [
-          name,
-          rodPiece(scaled<string>(0.5, size.footDiameter), footHeight, {
-            ...bronze,
-            at: [
-              scaled<string>(Math.cos((bearing * Math.PI) / 180), ring),
-              scaled<string>(0.5, footHeight),
-              scaled<string>(-Math.sin((bearing * Math.PI) / 180), ring),
-            ],
-          }),
-        ]),
-      ),
-    },
+    pieces: dressPieces(
+      {
+        floor: rodPiece(foot, size.floorThickness, {
+          ...bronze,
+          at: [0, scaled<string>(0.5, sum<string>(footHeight, floorTop)), 0],
+        }),
+        wall: turnedPiece([first!, second!, ...others], bronze),
+        ash: turnedPiece([low!, next!, ...rest], {
+          matter: "stone",
+          kgPerM3: form.ash * BRONZE,
+          color: colors.ash,
+        }),
+        ...Object.fromEntries(
+          Object.entries(FEET).map(([name, bearing]) => [
+            name,
+            rodPiece(scaled<string>(0.5, size.footDiameter), footHeight, {
+              ...bronze,
+              at: [
+                MEASURE.times(MEASURE.cosine(bearing), ring),
+                scaled<string>(0.5, footHeight),
+                MEASURE.times(scaled<string>(-1, MEASURE.sine(bearing)), ring),
+              ],
+            }),
+          ]),
+        ),
+      },
+      [PROP_DETAILS.incenseBurner[1]!, [/^floor$/, FIXTURE_DRESSES.disc]],
+    ),
     sites: {
       ashMount: {
         at: [0, ashTop, 0],

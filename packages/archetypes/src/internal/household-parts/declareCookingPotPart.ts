@@ -4,6 +4,8 @@ import type { AutoMovieArchetypeCookingPot } from "../../models/props/household/
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
+import { turnedWall } from "../detail-forms/turnedWall";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
@@ -15,6 +17,7 @@ import { rodPiece } from "../object-parts/rodPiece";
 import { roundVessel } from "../object-parts/roundVessel";
 import { splitMass } from "../object-parts/splitMass";
 import { wallBar } from "../object-parts/wallBar";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { POT_WALL } from "./POT_WALL";
 import { declarePotLidPart } from "./declarePotLidPart";
 
@@ -53,7 +56,20 @@ export function declareCookingPotPart(
     matter,
   });
   const body = {
-    pieces: painted(vessel.pieces, params.colors?.body),
+    pieces: painted(
+      {
+        body: {
+          ...vessel.pieces.body,
+          drawing: turnedWall<string>({
+            foot: radius,
+            rim: radius,
+            wall,
+            height: size.height,
+          }),
+        },
+      },
+      params.colors?.body,
+    ),
     sites: {
       rest: vessel.sites.rest,
       inside: vessel.sites.inside,
@@ -80,7 +96,10 @@ export function declareCookingPotPart(
       : longHandle(params.handleLength ?? LONG, radius, level, handleRadius, wall, matter);
   const pot = joinObjects(body, {
     ...held,
-    pieces: painted(held.pieces, params.colors?.handle),
+    pieces: dressPieces(painted(held.pieces, params.colors?.handle), [
+      [/^(?:handle|.*Bar)$/, ROUND_DRESSES.contouredGrip],
+      [/Post[AB]$/, ROUND_DRESSES.bar],
+    ]),
   });
   if (params.lid === undefined || params.lid === false)
     return declareObjectPart({ kg, pieces: pot.pieces, sites: pot.sites });

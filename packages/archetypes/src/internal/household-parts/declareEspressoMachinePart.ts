@@ -1,10 +1,13 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBarHospitality } from "../../models/props/household/AutoMovieArchetypeBarHospitality";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { BAR_HOSPITALITY_COLORS } from "../bar-hospitality/BAR_HOSPITALITY_COLORS";
+import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { ballPiece } from "../object-parts/ballPiece";
@@ -16,6 +19,7 @@ import { pouredStreams } from "../object-parts/pouredStreams";
 import { product } from "../object-parts/product";
 import { rodPiece } from "../object-parts/rodPiece";
 import { turnedPiece } from "../object-parts/turnedPiece";
+import { PROP_DRESSES } from "../prop-detail/PROP_DRESSES";
 import { tamperPieces } from "./tamperPieces";
 
 type Measure = IObjectPart.Measure;
@@ -133,15 +137,18 @@ export function declareEspressoMachinePart(
         ],
       }),
       head: boxPiece([width, head, depth], { ...housing, at: [0, panel, 0] }),
-      tray: boxPiece([tray, difference<string>(trayHeight, grid), trayDepth], {
-        ...steel(colors.dark),
-        kgPerM3: HOLLOW.tray,
-        at: [
-          0,
-          sum<string>(plinth, scaled<string>(0.5, difference<string>(trayHeight, grid))),
-          trayAt,
-        ],
-      }),
+      tray: {
+        ...boxPiece([tray, difference<string>(trayHeight, grid), trayDepth], {
+          ...steel(colors.dark),
+          kgPerM3: HOLLOW.tray,
+          at: [
+            0,
+            sum<string>(plinth, scaled<string>(0.5, difference<string>(trayHeight, grid))),
+            trayAt,
+          ],
+        }),
+        drawing: JOINERY_DRESSES.board,
+      },
       trayGrid: {
         ...steel(colors.bright),
         kgPerM3: HOLLOW.grid,
@@ -158,6 +165,7 @@ export function declareEspressoMachinePart(
       group: rodPiece(group, size.groupDrop, {
         ...steel(colors.dark),
         at: [0, difference<string>(under, scaled<string>(0.5, size.groupDrop)), spout],
+        drawing: ROUND_DRESSES.bar,
       }),
       basketFoot: turnedPiece(
         [
@@ -170,6 +178,7 @@ export function declareEspressoMachinePart(
         ...locked,
         bore: scaled<string>(build.cupInner, group),
         at: [0, difference<string>(seat, scaled<string>(0.5, difference<string>(deep, foot))), spout],
+        drawing: ROUND_DRESSES.easedRing,
       }),
       spoutBar: rodPiece(pipe, scaled<string>(2, beside), {
         ...locked,
@@ -225,7 +234,10 @@ export function declareEspressoMachinePart(
           ],
         },
         volume: product<string>(
-          Math.PI * (0.5 + Math.hypot(0.5, build.wandBend)),
+          MEASURE.times(
+            Math.PI,
+            MEASURE.plus(0.5, { function: "sqrt", of: 0.25 + build.wandBend * build.wandBend }),
+          ),
           wand,
           wand,
           wandLength,
@@ -237,6 +249,7 @@ export function declareEspressoMachinePart(
         on: "brewButton",
         at: [0, panel, sum<string>(half, scaled<string>(0.5, stand))],
         turn: OBJECT_TURNS.Y_TO_POS_Z,
+        drawing: PROP_DRESSES.button,
       }),
       ...tamper?.pieces,
       ...coffee?.pieces,

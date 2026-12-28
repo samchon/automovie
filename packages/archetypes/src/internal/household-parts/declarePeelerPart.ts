@@ -5,6 +5,7 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { KITCHEN_UTENSIL_COLORS } from "../kitchen-utensil/KITCHEN_UTENSIL_COLORS";
+import { carvedForm } from "../detail-forms/carvedForm";
 import { BAR_LAYS } from "../object-parts/BAR_LAYS";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
@@ -78,6 +79,13 @@ export function declarePeelerPart(
           end: params.endLength ?? scaled<string>(0.25, handleDiameter),
         },
         volume: product<string>(Math.PI, radius, radius, handleLength),
+        drawing: carvedForm("z", [
+          [0, 0.72, 0.72],
+          [0.08, 0.96, 0.96],
+          [0.5, 1, 1],
+          [0.92, 0.96, 0.96],
+          [1, 0.8, 0.8],
+        ]),
       },
       armLeft: side(1),
       armRight: side(-1),

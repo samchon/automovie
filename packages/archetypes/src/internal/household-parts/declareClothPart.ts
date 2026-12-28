@@ -3,6 +3,8 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import type { AutoMovieArchetypeCloth } from "../../models/props/household/AutoMovieArchetypeCloth";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
@@ -43,6 +45,7 @@ export function declareClothPart(
     ...flatPanel([width, thickness, length], params.arealMass ?? own.arealMass),
     ...limpSheet(params.sheet),
     color: params.color ?? CLOTH_COLORS[model],
+    drawing: APPARATUS_DRESSES.matY,
     sites: {
       frontLeftCorner: corner(1, 1),
       frontRightCorner: corner(-1, 1),
@@ -87,12 +90,14 @@ function flag(
         kg,
         color: colors.staff,
         at: [0, scaled<string>(0.5, tall), 0],
+        drawing: ROUND_DRESSES.bar,
       }),
       panel: {
         ...boxPiece([hoist, thickness, fly], { matter: "fabric" }),
         ...limpSheet(params.sheet),
         kg: product<string>(params.arealMass ?? reference.arealMass, hoist, fly),
         color: colors.cloth,
+        ...(params.sheet === undefined ? { drawing: APPARATUS_DRESSES.matY } : {}),
         at: middle.at,
         mount: middle.own,
         turn: OBJECT_TURNS.UPRIGHT_FACING_POS_Z,

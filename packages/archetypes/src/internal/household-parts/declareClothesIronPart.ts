@@ -5,6 +5,8 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { IRONING_SET_COLORS } from "../ironing-set/IRONING_SET_COLORS";
+import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
@@ -13,6 +15,7 @@ import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { product } from "../object-parts/product";
 import { rodPiece } from "../object-parts/rodPiece";
+import { PROP_DRESSES } from "../prop-detail/PROP_DRESSES";
 
 type Measure = IObjectPart.Measure;
 
@@ -158,30 +161,35 @@ export function declareClothesIronPart(
         color: colors.button,
         on: "steamButton",
         at: [0, sum<string>(bar, scaled<string>(0.5, buttonHeight)), buttonAt],
+        drawing: PROP_DRESSES.button,
       }),
       dialKnob: rodPiece(scaled<string>(0.5, dial), dialHeight, {
         matter: "plastic",
         color: colors.dial,
         on: "dial",
         at: [0, sum<string>(shoulder, scaled<string>(0.5, dialHeight)), dialAt],
+        drawing: ROUND_DRESSES.knurled,
       }),
-      dialMark: boxPiece(
-        [
-          scaled<string>(form.mark.wide, dial),
-          scaled<string>(form.mark.high, dial),
-          scaled<string>(form.mark.long, dial),
-        ],
-        {
-          matter: "plastic",
-          color: colors.mark,
-          on: "dial",
-          at: [
-            0,
-            sum<string>(shoulder, scaled<string>(form.dial + 0.5 * form.mark.high, dial)),
-            sum<string>(dialAt, scaled<string>(0.5 * form.mark.long, dial)),
+      dialMark: {
+        ...boxPiece(
+          [
+            scaled<string>(form.mark.wide, dial),
+            scaled<string>(form.mark.high, dial),
+            scaled<string>(form.mark.long, dial),
           ],
-        },
-      ),
+          {
+            matter: "plastic",
+            color: colors.mark,
+            on: "dial",
+            at: [
+              0,
+              sum<string>(shoulder, scaled<string>(form.dial + 0.5 * form.mark.high, dial)),
+              sum<string>(dialAt, scaled<string>(0.5 * form.mark.long, dial)),
+            ],
+          },
+        ),
+        drawing: JOINERY_DRESSES.board,
+      },
     },
     moves: {
       steamButton: {

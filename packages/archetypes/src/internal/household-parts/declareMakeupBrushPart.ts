@@ -2,6 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeMakeupItem } from "../../models/props/household/AutoMovieArchetypeMakeupItem";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -58,14 +59,11 @@ export function declareMakeupBrushPart(
   const dome = (degrees: number): { readonly y: Measure; readonly radius: Measure } => ({
     y: sum<string>(
       belly,
-      scaled<string>(
-        Math.sin((degrees * Math.PI) / 180),
-        difference<string>(bristleLength, belly),
-      ),
+      MEASURE.times(MEASURE.sine(degrees), difference<string>(bristleLength, belly)),
     ),
     radius: sum<string>(
       tip,
-      scaled<string>(Math.cos((degrees * Math.PI) / 180), difference<string>(head, tip)),
+      MEASURE.times(MEASURE.cosine(degrees), difference<string>(head, tip)),
     ),
   });
   return declareObjectPart({

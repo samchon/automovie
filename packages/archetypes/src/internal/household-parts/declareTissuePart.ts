@@ -2,6 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTissue } from "../../models/props/household/AutoMovieArchetypeTissue";
 import { scaled } from "../authored-measures/scaled";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { TISSUE_COLORS } from "../handheld-accessories/TISSUE_COLORS";
 import { declareLoosePart } from "../object-parts/declareLoosePart";
 import { ownSizes } from "../object-parts/ownSizes";
@@ -25,6 +26,7 @@ export function declareTissuePart(
     ...(kg !== undefined ? { kg } : {}),
     matter: "paper",
     color: params.colors?.sheet ?? TISSUE_COLORS.sheet,
+    drawing: APPARATUS_DRESSES.matY,
     sites: {
       grip: {
         ...clothPinch([0, scaled<string>(0.5, thickness), 0], thickness),

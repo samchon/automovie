@@ -2,6 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRitualProps } from "../../models/props/household/AutoMovieArchetypeRitualProps";
 import { scaled } from "../authored-measures/scaled";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
@@ -37,7 +38,12 @@ export function declareMeditationCushionPart(
   };
   // The cord sewn round the edge of a panel.
   const piping = (rings: readonly Ring[]): IObjectPart.IPiece =>
-    turnedPiece(outline(rings, edge), { matter: "fabric", color: colors.piping, drawn: true });
+    turnedPiece(outline(rings, edge), {
+      matter: "fabric",
+      color: colors.piping,
+      drawn: true,
+      drawing: ROUND_DRESSES.easedRing,
+    });
   // The largest square whose corners lie on the round face.
   const seat: Measure = scaled<string>(Math.SQRT1_2 * form.panel[0]!.radius, diameter);
   return declareObjectPart({

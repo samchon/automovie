@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeDeskTools } from "../../models/props/household/A
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { DESK_TOOLS_COLORS } from "../desk-tools/DESK_TOOLS_COLORS";
+import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
@@ -32,11 +33,14 @@ export function declareRubberStampPart(
   return declareObjectPart({
     kg,
     pieces: {
-      die: boxPiece([width, scaled<string>(build.die, base), depth], {
-        matter: "rubber",
-        color: colors.die,
-        at: [0, scaled<string>(0.5 * build.die, base), 0],
-      }),
+      die: {
+        ...boxPiece([width, scaled<string>(build.die, base), depth], {
+          matter: "rubber",
+          color: colors.die,
+          at: [0, scaled<string>(0.5 * build.die, base), 0],
+        }),
+        drawing: JOINERY_DRESSES.board,
+      },
       mount: boxPiece([width, scaled<string>(1 - build.die, base), depth], {
         matter: "wood",
         color: colors.mount,

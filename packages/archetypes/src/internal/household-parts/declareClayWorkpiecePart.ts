@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeClayWorkpiece } from "../../models/props/househo
 import { MEASURE } from "../authored-measures/MEASURE";
 import { CLAY_COLOR } from "../clay-workpiece/CLAY_COLOR";
 import { CLAY_WORKPIECE_PROFILES } from "../clay-workpiece/CLAY_WORKPIECE_PROFILES";
+import { FIXTURE_DRESSES } from "../fixture-detail/FIXTURE_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
@@ -65,6 +66,7 @@ export function declareClayWorkpiecePart(
         kgPerM3: WET_CLAY,
         volume: floorVolume,
         color,
+        ...(later.length === 0 ? { drawing: FIXTURE_DRESSES.disc } : {}),
         sites: {
           mount: {
             at: [0, 0, 0],

@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeLadle } from "../../models/props/household/AutoM
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
@@ -69,6 +70,7 @@ export function declareLadlePart(
           handle: rodPiece(wire, shaft, {
             matter: "steel",
             at: [0, sum<string>(start, scaled<string>(0.5, shaft)), 0],
+            drawing: ROUND_DRESSES.contouredGrip,
           }),
           // Half a turn from the handle's end round to behind it.
           hook: turnedPiece(

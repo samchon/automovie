@@ -5,6 +5,7 @@ import { SURFACE_ROUGHNESS } from "../authored-measures/SURFACE_ROUGHNESS";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
 import { BAR_LAYS } from "../object-parts/BAR_LAYS";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
@@ -54,17 +55,19 @@ export function declareMatchboxPart(
     { x: side, y: high },
     { x: scaled<string>(-1, side), y: high },
   ];
-  const end = (side: 1 | -1): IObjectPart.IPiece =>
-    boxPiece([scaled<string>(2, outer), deep, wall], {
+  const end = (side: 1 | -1): IObjectPart.IPiece => ({
+    ...boxPiece([scaled<string>(2, outer), deep, wall], {
       ...card,
       at: [
         0,
         sum<string>(wall, scaled<string>(0.5, deep)),
         scaled<string>(0.5 * side, difference<string>(length, wall)),
       ],
-    });
-  const strike = (side: 1 | -1): IObjectPart.IPiece =>
-    boxPiece([strikeThickness, strip, strikeLength], {
+    }),
+    drawing: JOINERY_DRESSES.board,
+  });
+  const strike = (side: 1 | -1): IObjectPart.IPiece => ({
+    ...boxPiece([strikeThickness, strip, strikeLength], {
       matter: "paper",
       color: colors.strike,
       roughness: SURFACE_ROUGHNESS.strikingSurface,
@@ -73,7 +76,9 @@ export function declareMatchboxPart(
         middle,
         0,
       ],
-    });
+    }),
+    drawing: JOINERY_DRESSES.board,
+  });
   return declareObjectPart({
     kg,
     pieces: {

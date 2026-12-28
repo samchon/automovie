@@ -3,6 +3,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import type { AutoMovieArchetypeRitualProps } from "../../models/props/household/AutoMovieArchetypeRitualProps";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { boxPiece } from "../object-parts/boxPiece";
@@ -119,11 +120,14 @@ export function declarePrayerMatPart(
   return declareObjectPart({
     kg,
     pieces: {
-      mat: boxPiece([width, thickness, length], {
-        ...pile,
-        color: colors.mat,
-        at: [0, scaled<string>(0.5, thickness), 0],
-      }),
+      mat: {
+        ...boxPiece([width, thickness, length], {
+          ...pile,
+          color: colors.mat,
+          at: [0, scaled<string>(0.5, thickness), 0],
+        }),
+        drawing: APPARATUS_DRESSES.matY,
+      },
       border: figure(inset(border.from), colors.border, [inset(border.to)]),
       arch: figure(
         arch

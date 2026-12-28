@@ -14,6 +14,8 @@ import { ownSizes } from "../object-parts/ownSizes";
 import { product } from "../object-parts/product";
 import { rodPiece } from "../object-parts/rodPiece";
 import { tilted } from "../object-parts/tilted";
+import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
@@ -56,7 +58,12 @@ export function declareChopsticksPart(
       },
     },
   };
-  if (!pair) return declareObjectPart({ kg, ...lower });
+  if (!pair)
+    return declareObjectPart({
+      kg,
+      ...lower,
+      pieces: dressPieces(lower.pieces, FITTING_DETAILS.chopsticks),
+    });
 
   // Closed, the upper stick leads from the hold down to the tips; at rest it leads up as far.
   const spread: Measure = params.spread ?? reference.spread;
@@ -75,16 +82,19 @@ export function declareChopsticksPart(
   ];
   return declareObjectPart({
     kg,
-    pieces: {
-      ...lower.pieces,
-      upper: rodPiece(radius, length, {
-        matter: "wood",
-        color,
-        on: "pinch",
-        at: along(difference<string>(scaled<string>(0.5, length), hold), diameter),
-        turn: tilted("x", difference<string>(90, lean)),
-      }),
-    },
+    pieces: dressPieces(
+      {
+        ...lower.pieces,
+        upper: rodPiece(radius, length, {
+          matter: "wood",
+          color,
+          on: "pinch",
+          at: along(difference<string>(scaled<string>(0.5, length), hold), diameter),
+          turn: tilted("x", difference<string>(90, lean)),
+        }),
+      },
+      FITTING_DETAILS.chopsticks,
+    ),
     moves: {
       pinch: {
         type: "hinge",

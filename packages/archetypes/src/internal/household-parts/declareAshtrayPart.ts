@@ -1,8 +1,10 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeAshtray } from "../../models/props/household/AutoMovieArchetypeAshtray";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { turnedWall } from "../detail-forms/turnedWall";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
@@ -53,6 +55,7 @@ export function declareAshtrayPart(
   const rests: Record<string, IObjectPart.ISite> = {};
   const middle: Measure = difference<string>(radius, scaled<string>(0.5, wall));
   for (let index: number = 0; index < count; ++index) {
+    const arc = { from: index * pitch - half, to: index * pitch + half };
     pieces[`rim${index}`] = turnedPiece(
       [
         { y: 0, radius, bore },
@@ -61,19 +64,29 @@ export function declareAshtrayPart(
       {
         matter,
         at: [0, bottom, 0],
-        arc: { from: index * pitch - half, to: index * pitch + half },
+        arc,
+        drawing: turnedWall<string>({
+          foot: radius,
+          rim: radius,
+          wall,
+          height: cut,
+          arc,
+        }),
       },
     );
     const bearing: number = (index + 0.5) * pitch;
-    const angle: number = (bearing * Math.PI) / 180;
     rests[`rest-${index}`] = {
-      at: [scaled<string>(Math.cos(angle), middle), bottom, scaled<string>(Math.sin(angle), middle)],
+      at: [
+        MEASURE.times(MEASURE.cosine(bearing), middle),
+        bottom,
+        MEASURE.times(MEASURE.sine(bearing), middle),
+      ],
       turn: tilted("y", -bearing),
       surface: {
         type: "rectangle",
         width: wall,
         // The chord across the notch.
-        depth: scaled<string>(2 * Math.sin((turn * Math.PI) / 360), radius),
+        depth: MEASURE.times(2, MEASURE.times(MEASURE.sine(0.5 * turn), radius)),
       },
       matter,
     };

@@ -3,6 +3,7 @@ import type { IAutoMovieModelCoupling, IAutoMoviePartAssembly } from "@automovie
 import type { AutoMovieArchetypeHandkerchief } from "../../models/props/household/AutoMovieArchetypeHandkerchief";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { HANDKERCHIEF_COLOR } from "../handkerchief/HANDKERCHIEF_COLOR";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { boxPiece } from "../object-parts/boxPiece";
@@ -11,6 +12,7 @@ import { declareLoosePart } from "../object-parts/declareLoosePart";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { product } from "../object-parts/product";
 import { tilted } from "../object-parts/tilted";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { clothPinch } from "./clothPinch";
 import { flatPanel } from "./flatPanel";
 import { limpSheet } from "./limpSheet";
@@ -53,6 +55,7 @@ export function declareHandkerchiefPart(
       ...flatPanel([side, thickness, side], arealMass),
       ...limpSheet(params.sheet),
       color,
+      drawing: APPARATUS_DRESSES.matY,
       sites: {
         centerDab: {
           at: [0, thickness, 0],
@@ -124,7 +127,7 @@ export function declareHandkerchiefPart(
     });
   }
   return declareObjectPart({
-    pieces,
+    pieces: dressPieces(pieces, [[/./, APPARATUS_DRESSES.sheetY]]),
     moves,
     sites: {
       centerDab: {

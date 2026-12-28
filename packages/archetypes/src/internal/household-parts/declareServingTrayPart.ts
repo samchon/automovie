@@ -2,6 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeServingTray } from "../../models/props/household/AutoMovieArchetypeServingTray";
 import { scaled } from "../authored-measures/scaled";
+import { roundedBox } from "../detail-forms/roundedBox";
 import { BAR_LAYS } from "../object-parts/BAR_LAYS";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { boxSites } from "../object-parts/boxSites";
@@ -9,6 +10,7 @@ import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { openBoxPieces } from "../object-parts/openBoxPieces";
 import { ownSizes } from "../object-parts/ownSizes";
 import { painted } from "../object-parts/painted";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 /** What each recorded tray is made of. */
 const MATTERS = {
@@ -42,7 +44,10 @@ export function declareServingTrayPart(
   });
   return declareObjectPart({
     kg,
-    pieces: painted(openBoxPieces(size, { matter }), params.color),
+    pieces: dressPieces(painted(openBoxPieces(size, { matter }), params.color), [
+      [/^floor$/, roundedBox(0.3)],
+      [/^(?:front|back|left|right)$/, roundedBox(0.4)],
+    ]),
     sites: {
       inside,
       mouth,

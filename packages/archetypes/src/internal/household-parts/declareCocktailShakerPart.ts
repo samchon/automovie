@@ -5,6 +5,8 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { SHAKER_COLOR } from "../bar-hospitality/SHAKER_COLOR";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
+import { turnedWall } from "../detail-forms/turnedWall";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
@@ -57,7 +59,10 @@ export function declareCocktailShakerPart(
   return declareObjectPart({
     kg,
     pieces: {
-      tin: vesselPiece([{ y: 0, radius: base }, { y: height, radius: tin }], wall, wall, steel),
+      tin: {
+        ...vesselPiece([{ y: 0, radius: base }, { y: height, radius: tin }], wall, wall, steel),
+        drawing: turnedWall<string>({ foot: base, rim: tin, wall, height }),
+      },
       strainer: turnedPiece(
         [
           station(0, tin),
@@ -90,6 +95,7 @@ export function declareCocktailShakerPart(
         ...steel,
         bore: mouth,
         at: [0, sum<string>(top, scaled<string>(0.5, neckHeight)), 0],
+        drawing: ROUND_DRESSES.easedRing,
       }),
       ...drink?.pieces,
     },

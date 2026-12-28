@@ -6,6 +6,7 @@ import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { KITCHEN_UTENSIL_COLORS } from "../kitchen-utensil/KITCHEN_UTENSIL_COLORS";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { BAR_LAYS } from "../object-parts/BAR_LAYS";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { composedTurn } from "../object-parts/composedTurn";
@@ -69,6 +70,7 @@ export function declareWhiskPart(
           butt,
           sum<string>(straight, scaled<string>(4 / 3, butt)),
         ),
+        drawing: ROUND_DRESSES.contouredGrip,
       },
       // The first loop stands upright, so its lower wire touches the ground at any count.
       ...Object.fromEntries(

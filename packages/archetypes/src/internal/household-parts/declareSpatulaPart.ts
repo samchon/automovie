@@ -5,6 +5,7 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { KITCHEN_UTENSIL_COLORS } from "../kitchen-utensil/KITCHEN_UTENSIL_COLORS";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
@@ -77,7 +78,7 @@ export function declareSpatulaPart(
         neck,
         [0, sum<string>(level, neck), sum<string>(start, scaled<string>(2, neck))],
         [0, axis, handleLength],
-        steel,
+        { ...steel, drawing: ROUND_DRESSES.bar },
       ),
       blade: {
         ...steel,

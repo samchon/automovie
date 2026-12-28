@@ -7,6 +7,7 @@ import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { KITCHEN_UTENSIL_COLORS } from "../kitchen-utensil/KITCHEN_UTENSIL_COLORS";
+import { turnedWall } from "../detail-forms/turnedWall";
 import { BAR_LAYS } from "../object-parts/BAR_LAYS";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
@@ -62,6 +63,13 @@ export function declareTongsPart(
         ...steel,
         at: [0, difference<string>(y, scaled<string>(0.5, armWidth)), 0],
         arc: { from: 180, to: 360 },
+        drawing: turnedWall<string>({
+          foot: bend,
+          rim: bend,
+          wall: thin,
+          height: armWidth,
+          arc: { from: 180, to: 360 },
+        }),
       },
     ),
   };

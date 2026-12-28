@@ -5,6 +5,8 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { FOOD_COLORS } from "../handheld-accessories/FOOD_COLORS";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { ballPiece } from "../object-parts/ballPiece";
@@ -14,6 +16,9 @@ import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
 import { turnedPiece } from "../object-parts/turnedPiece";
+import { PROP_DETAILS } from "../prop-detail/PROP_DETAILS";
+import { PROP_DRESSES } from "../prop-detail/PROP_DRESSES";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 type Sizes = Readonly<Record<AutoMovieArchetypeFood.Dimension, Measure>>;
@@ -80,7 +85,9 @@ const FORMS: Readonly<
       ...(on !== undefined ? { on } : {}),
     });
     return {
-      pieces: { half: loaf(-1), torn: loaf(1, "tear") },
+      pieces: dressPieces({ half: loaf(-1), torn: loaf(1, "tear") }, [
+        [/./, APPARATUS_DRESSES.cushionY],
+      ]),
       moves: {
         tear: {
           type: "slide",
@@ -100,18 +107,21 @@ const FORMS: Readonly<
   apple: ({ diameter, stalkLength, stalkDiameter }, colors) => {
     const radius: Measure = scaled<string>(0.5, diameter);
     return {
-      pieces: {
-        flesh: ballPiece(radius, {
-          matter: "food",
-          color: colors.apple,
-          at: [0, radius, 0],
-        }),
-        stalk: rodPiece(scaled<string>(0.5, stalkDiameter), stalkLength, {
-          matter: "wood",
-          color: colors.stalk,
-          at: [0, sum<string>(diameter, scaled<string>(0.5, stalkLength)), 0],
-        }),
-      },
+      pieces: dressPieces(
+        {
+          flesh: ballPiece(radius, {
+            matter: "food",
+            color: colors.apple,
+            at: [0, radius, 0],
+          }),
+          stalk: rodPiece(scaled<string>(0.5, stalkDiameter), stalkLength, {
+            matter: "wood",
+            color: colors.stalk,
+            at: [0, sum<string>(diameter, scaled<string>(0.5, stalkLength)), 0],
+          }),
+        },
+        [...PROP_DETAILS.food, [/^stalk$/, ROUND_DRESSES.bar]],
+      ),
       sites: {
         grip: bodyGrip([0, radius, 0], "y-x", radius, radius, { matter: "food" }),
         bite: {
@@ -135,30 +145,33 @@ const FORMS: Readonly<
       radius: scaled<string>(across, radius),
     });
     return {
-      pieces: {
-        // Thickest a third along and drawn in toward the bone.
-        meat: turnedPiece(
-          [
-            station(0, 0.5),
-            station(0.12, 0.86),
-            station(0.33, 1),
-            station(0.65, 0.84),
-            { y: meat, radius: bone },
-          ],
-          {
+      pieces: dressPieces(
+        {
+          // Thickest a third along and drawn in toward the bone.
+          meat: turnedPiece(
+            [
+              station(0, 0.5),
+              station(0.12, 0.86),
+              station(0.33, 1),
+              station(0.65, 0.84),
+              { y: meat, radius: bone },
+            ],
+            {
+              matter: "food",
+              color: colors.drumstick,
+              at: [end, radius, 0],
+              turn: OBJECT_TURNS.Y_TO_POS_X_ROLL,
+            },
+          ),
+          knuckle: rodPiece(bone, knuckleLength, {
             matter: "food",
-            color: colors.drumstick,
-            at: [end, radius, 0],
+            color: colors.knuckle,
+            at: [middle, radius, 0],
             turn: OBJECT_TURNS.Y_TO_POS_X_ROLL,
-          },
-        ),
-        knuckle: rodPiece(bone, knuckleLength, {
-          matter: "food",
-          color: colors.knuckle,
-          at: [middle, radius, 0],
-          turn: OBJECT_TURNS.Y_TO_POS_X_ROLL,
-        }),
-      },
+          }),
+        },
+        [...PROP_DETAILS.food, [/^knuckle$/, PROP_DRESSES.ballEnded]],
+      ),
       sites: {
         grip: bodyGrip([middle, radius, 0], "x+y", knuckleLength, bone, { matter: "food" }),
         bite: biteAt(end, radius),

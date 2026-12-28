@@ -1,9 +1,13 @@
 import type { IAutoMovieModelCoupling, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWallClock } from "../../models/props/household/AutoMovieArchetypeWallClock";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
+import { FIXTURE_DRESSES } from "../fixture-detail/FIXTURE_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { boxPiece } from "../object-parts/boxPiece";
@@ -11,6 +15,8 @@ import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
 import { tilted } from "../object-parts/tilted";
+import { PROP_DRESSES } from "../prop-detail/PROP_DRESSES";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { WALL_CLOCK_COLORS } from "../wall-clock/WALL_CLOCK_COLORS";
 
 type Measure = IObjectPart.Measure;
@@ -96,17 +102,17 @@ export function declareWallClockPart(
     }),
   };
   for (let hour = 0; hour < 12; ++hour) {
-    const angle: number = (hour * Math.PI) / 6;
+    const degrees: number = 30 * hour;
     pieces[`mark${hour}`] = boxPiece([share("markWidth"), markLength, handThickness], {
       matter: "plastic",
       color: colors.marks,
       drawn: true,
       at: [
-        scaled<string>(Math.sin(angle), markAt),
-        scaled<string>(Math.cos(angle), markAt),
+        MEASURE.times(MEASURE.sine(degrees), markAt),
+        MEASURE.times(MEASURE.cosine(degrees), markAt),
         sum<string>(dial, scaled<string>(0.5, handThickness)),
       ],
-      turn: tilted("z", -30 * hour),
+      turn: tilted("z", -degrees),
     });
   }
   const moves: Record<string, IObjectPart.IMove> = {};
@@ -145,7 +151,12 @@ export function declareWallClockPart(
   }
   return declareObjectPart({
     kg,
-    pieces,
+    pieces: dressPieces(pieces, [
+      [/^case$/, ROUND_DRESSES.ring],
+      [/^arbor$/, PROP_DRESSES.button],
+      [/^mark\d+$/, FIXTURE_DRESSES.keyFront],
+      [/Pointer$/, JOINERY_DRESSES.board],
+    ]),
     moves,
     sites: {
       wall: {

@@ -2,6 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHairCare } from "../../models/props/household/AutoMovieArchetypeHairCare";
 import { chamferedSection } from "../authored-measures/chamferedSection";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -114,17 +115,13 @@ export function declareHairdryerPart(
       ...Object.fromEntries(
         Array.from({ length: form.spokes }, (_, index) => {
           const bearing: number = (360 * index) / form.spokes;
-          const [sine, cosine]: readonly [number, number] = [
-            Math.sin((bearing * Math.PI) / 180),
-            Math.cos((bearing * Math.PI) / 180),
-          ];
           return [
             `grilleSpoke${index + 1}`,
             rodPiece(scaled<string>(form.spokeWire, body), spoke, {
               ...steel,
               at: [
-                scaled<string>(-0.5 * sine, spoke),
-                sum<string>(axis, scaled<string>(0.5 * cosine, spoke)),
+                MEASURE.times(-0.5, MEASURE.times(MEASURE.sine(bearing), spoke)),
+                sum<string>(axis, MEASURE.times(0.5, MEASURE.times(MEASURE.cosine(bearing), spoke))),
                 grille,
               ],
               turn: tilted("z", bearing),

@@ -2,6 +2,7 @@ import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/h
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { cutCorners } from "../object-parts/cutCorners";
@@ -67,7 +68,10 @@ export function cardPieces(
     ),
   });
   return {
-    [`card${number}`]: plate(0, level, thickness, painted.face),
+    [`card${number}`]: {
+      ...plate(0, level, thickness, painted.face),
+      drawing: APPARATUS_DRESSES.sheetZ,
+    },
     [`back${number}`]: {
       ...plate(margin, sum<string>(level, thickness), print, painted.back),
       drawn: true,

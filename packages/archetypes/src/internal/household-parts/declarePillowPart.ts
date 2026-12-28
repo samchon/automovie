@@ -3,6 +3,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import type { AutoMovieArchetypePillow } from "../../models/props/household/AutoMovieArchetypePillow";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { composedTurn } from "../object-parts/composedTurn";
@@ -60,6 +61,7 @@ export function declarePillowPart(
     ...(kg !== undefined ? { kg } : {}),
     ...(params.squeeze !== undefined ? { yields: params.squeeze } : {}),
     color: params.color ?? PILLOW_LOOKS[kind].color,
+    drawing: APPARATUS_DRESSES.cushionY,
     sites: {
       restFace: face(1),
       centerHug: face(-1),

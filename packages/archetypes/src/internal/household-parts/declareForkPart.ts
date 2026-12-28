@@ -4,11 +4,14 @@ import type { AutoMovieArchetypeFork } from "../../models/props/household/AutoMo
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { painted } from "../object-parts/painted";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { buttHandle } from "../tool-parts/buttHandle";
 
 type Measure = IObjectPart.Measure;
@@ -58,19 +61,25 @@ export function declareForkPart(
   });
   return declareObjectPart({
     kg,
-    pieces: {
-      ...painted(
-        {
-          bridge: boxPiece([bladeWidth, bridge, sheet], {
-            matter: "steel",
-            at: [0, sum<string>(foot, scaled<string>(0.5, bridge)), 0],
-          }),
-          ...tines,
-        },
-        params.colors?.tines,
-      ),
-      ...painted(handle.pieces, params.colors?.handle),
-    },
+    pieces: dressPieces(
+      {
+        ...painted(
+          {
+            bridge: boxPiece([bladeWidth, bridge, sheet], {
+              matter: "steel",
+              at: [0, sum<string>(foot, scaled<string>(0.5, bridge)), 0],
+            }),
+            ...tines,
+          },
+          params.colors?.tines,
+        ),
+        ...painted(handle.pieces, params.colors?.handle),
+      },
+      [
+        [/^handle$/, ROUND_DRESSES.contouredGrip],
+        [/./, JOINERY_DRESSES.board],
+      ],
+    ),
     components: handle.components,
     sites: {
       face: {

@@ -9,7 +9,9 @@ import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
+import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
 import { SCULPTING_STAND_COLORS } from "../sculpting-stand/SCULPTING_STAND_COLORS";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
@@ -43,30 +45,33 @@ export function declareSculptingStandPart(
   const middle: Measure = difference<string>(height, scaled<string>(0.5, discThickness));
   return declareObjectPart({
     kg,
-    pieces: {
-      base: rodPiece(scaled<string>(0.5, size.baseDiameter), baseThickness, {
-        matter: "iron",
-        color: colors.base,
-        kgPerM3: RIBBED,
-        at: [0, scaled<string>(0.5, baseThickness), 0],
-      }),
-      column: rodPiece(
-        scaled<string>(0.5, columnDiameter),
-        difference<string>(under, baseThickness),
-        {
-          matter: "steel",
-          color: colors.column,
-          bore: scaled<string>(0.5 * SHARES.bore, columnDiameter),
-          at: [0, scaled<string>(0.5, sum<string>(under, baseThickness)), 0],
-        },
-      ),
-      disc: rodPiece(radius, discThickness, {
-        matter: "wood",
-        color: colors.disc,
-        on: "turn",
-        at: [0, middle, 0],
-      }),
-    },
+    pieces: dressPieces(
+      {
+        base: rodPiece(scaled<string>(0.5, size.baseDiameter), baseThickness, {
+          matter: "iron",
+          color: colors.base,
+          kgPerM3: RIBBED,
+          at: [0, scaled<string>(0.5, baseThickness), 0],
+        }),
+        column: rodPiece(
+          scaled<string>(0.5, columnDiameter),
+          difference<string>(under, baseThickness),
+          {
+            matter: "steel",
+            color: colors.column,
+            bore: scaled<string>(0.5 * SHARES.bore, columnDiameter),
+            at: [0, scaled<string>(0.5, sum<string>(under, baseThickness)), 0],
+          },
+        ),
+        disc: rodPiece(radius, discThickness, {
+          matter: "wood",
+          color: colors.disc,
+          on: "turn",
+          at: [0, middle, 0],
+        }),
+      },
+      FITTING_DETAILS.sculptingStand,
+    ),
     moves: { turn: { type: "hinge", range: "endless", at: [0, under, 0] } },
     sites: {
       top: {

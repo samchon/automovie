@@ -4,6 +4,7 @@ import type { AutoMovieArchetypePetBowl } from "../../models/props/household/Aut
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { FIXTURE_DRESSES } from "../fixture-detail/FIXTURE_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
@@ -48,6 +49,7 @@ export function declarePetBowlPart(
         ...shell,
         kgPerM3: DOUBLE,
         at: [0, sum<string>(ring, scaled<string>(0.5, floor)), 0],
+        drawing: FIXTURE_DRESSES.disc,
       }),
       wall: turnedPiece(
         [

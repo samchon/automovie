@@ -5,6 +5,7 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { KITCHEN_UTENSIL_COLORS } from "../kitchen-utensil/KITCHEN_UTENSIL_COLORS";
+import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
 import { BAR_LAYS } from "../object-parts/BAR_LAYS";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
@@ -13,6 +14,7 @@ import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { product } from "../object-parts/product";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
@@ -57,90 +59,93 @@ export function declareGraterPart(
   }));
   return declareObjectPart({
     kg,
-    pieces: {
-      grateFace: {
-        ...steel,
-        at: [0, 0, face],
-        shape: {
-          type: "extrusion",
-          outer: [
-            { x: scaled<string>(-1, halfWidth), y: 0 },
-            { x: halfWidth, y: 0 },
-            { x: halfWidth, y: height },
-            { x: scaled<string>(-1, halfWidth), y: height },
-          ],
-          holes: openings.map(({ x, y }) => [
-            { x: difference<string>(x, reachX), y: difference<string>(y, reachY) },
-            { x: sum<string>(x, reachX), y: difference<string>(y, reachY) },
-            { x: sum<string>(x, reachX), y: sum<string>(y, reachY) },
-            { x: difference<string>(x, reachX), y: sum<string>(y, reachY) },
-          ]),
-          depth: wall,
-        },
-        volume: product<string>(
-          wall,
-          difference<string>(
-            product<string>(width, height),
-            product<string>(openings.length, holeWidth, holeHeight),
-          ),
-        ),
-      },
-      // Each tooth leans out from the lower edge of its opening.
-      ...Object.fromEntries(
-        openings.map(({ name, x, y }): readonly [string, IObjectPart.IPiece] => [
-          name,
-          {
-            ...steel,
-            at: [x, difference<string>(y, reachY), face],
-            shape: {
-              type: "plate",
-              width: toothWidth,
-              thickness: wall,
-              from: { part: null },
-              to: { part: null, offset: { y: reachY, z: toothRise } },
-              lies: "above",
-            },
-            volume: product<string>(toothWidth, wall, sum<string>(reachY, scaled<string>(0.5, toothRise))),
+    pieces: dressPieces(
+      {
+        grateFace: {
+          ...steel,
+          at: [0, 0, face],
+          shape: {
+            type: "extrusion",
+            outer: [
+              { x: scaled<string>(-1, halfWidth), y: 0 },
+              { x: halfWidth, y: 0 },
+              { x: halfWidth, y: height },
+              { x: scaled<string>(-1, halfWidth), y: height },
+            ],
+            holes: openings.map(({ x, y }) => [
+              { x: difference<string>(x, reachX), y: difference<string>(y, reachY) },
+              { x: sum<string>(x, reachX), y: difference<string>(y, reachY) },
+              { x: sum<string>(x, reachX), y: sum<string>(y, reachY) },
+              { x: difference<string>(x, reachX), y: sum<string>(y, reachY) },
+            ]),
+            depth: wall,
           },
-        ]),
-      ),
-      back: boxPiece([width, height, wall], {
-        ...steel,
-        at: [0, middle, scaled<string>(-1, face)],
-      }),
-      sideLeft: boxPiece([wall, height, within(depth)], { ...steel, at: [side, middle, 0] }),
-      sideRight: boxPiece([wall, height, within(depth)], {
-        ...steel,
-        at: [scaled<string>(-1, side), middle, 0],
-      }),
-      top: boxPiece([within(width), wall, within(depth)], {
-        ...steel,
-        at: [0, difference<string>(height, scaled<string>(0.5, wall)), 0],
-      }),
-      topGrip: {
-        matter: "plastic",
-        color: colors.handle,
-        shape: {
-          type: "path",
-          radius,
-          round: true,
-          points: [
-            { x: post, y: height, z: 0 },
-            { x: post, y: difference<string>(arch, radius), z: 0 },
-            { x: straight, y: arch, z: 0 },
-            { x: scaled<string>(-1, straight), y: arch, z: 0 },
-            { x: scaled<string>(-1, post), y: difference<string>(arch, radius), z: 0 },
-            { x: scaled<string>(-1, post), y: height, z: 0 },
-          ],
+          volume: product<string>(
+            wall,
+            difference<string>(
+              product<string>(width, height),
+              product<string>(openings.length, holeWidth, holeHeight),
+            ),
+          ),
         },
-        volume: product<string>(
-          2 * Math.PI,
-          radius,
-          radius,
-          sum<string>(handleRise, sum<string>(straight, radius)),
+        // Each tooth leans out from the lower edge of its opening.
+        ...Object.fromEntries(
+          openings.map(({ name, x, y }): readonly [string, IObjectPart.IPiece] => [
+            name,
+            {
+              ...steel,
+              at: [x, difference<string>(y, reachY), face],
+              shape: {
+                type: "plate",
+                width: toothWidth,
+                thickness: wall,
+                from: { part: null },
+                to: { part: null, offset: { y: reachY, z: toothRise } },
+                lies: "above",
+              },
+              volume: product<string>(toothWidth, wall, sum<string>(reachY, scaled<string>(0.5, toothRise))),
+            },
+          ]),
         ),
+        back: boxPiece([width, height, wall], {
+          ...steel,
+          at: [0, middle, scaled<string>(-1, face)],
+        }),
+        sideLeft: boxPiece([wall, height, within(depth)], { ...steel, at: [side, middle, 0] }),
+        sideRight: boxPiece([wall, height, within(depth)], {
+          ...steel,
+          at: [scaled<string>(-1, side), middle, 0],
+        }),
+        top: boxPiece([within(width), wall, within(depth)], {
+          ...steel,
+          at: [0, difference<string>(height, scaled<string>(0.5, wall)), 0],
+        }),
+        topGrip: {
+          matter: "plastic",
+          color: colors.handle,
+          shape: {
+            type: "path",
+            radius,
+            round: true,
+            points: [
+              { x: post, y: height, z: 0 },
+              { x: post, y: difference<string>(arch, radius), z: 0 },
+              { x: straight, y: arch, z: 0 },
+              { x: scaled<string>(-1, straight), y: arch, z: 0 },
+              { x: scaled<string>(-1, post), y: difference<string>(arch, radius), z: 0 },
+              { x: scaled<string>(-1, post), y: height, z: 0 },
+            ],
+          },
+          volume: product<string>(
+            2 * Math.PI,
+            radius,
+            radius,
+            sum<string>(handleRise, sum<string>(straight, radius)),
+          ),
+        },
       },
-    },
+      [[/^(?:back|sideLeft|sideRight|top)$/, JOINERY_DRESSES.board]],
+    ),
     sites: {
       grip: bodyGrip([0, arch, 0], "x+y", scaled<string>(2, straight), radius, {
         matter: "plastic",

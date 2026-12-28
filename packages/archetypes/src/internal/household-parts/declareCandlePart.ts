@@ -3,6 +3,8 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import type { AutoMovieArchetypeCandle } from "../../models/props/household/AutoMovieArchetypeCandle";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
+import { turnedForm } from "../detail-forms/turnedForm";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { bodyGrip } from "../object-parts/bodyGrip";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
@@ -40,11 +42,21 @@ export function declareCandlePart(
         matter: "wax",
         color: colors.wax,
         at: [0, scaled<string>(0.5, wax), 0],
+        drawing: turnedForm([
+          [0.94, 0],
+          [1, 0.02],
+          [1, 0.96],
+          [0.95, 0.99],
+          [0.82, 1],
+          [0.4, 0.98],
+          [0, 0.97],
+        ]),
       }),
       wick: rodPiece(scaled<string>(0.5, size.wire), wick, {
         matter: "fabric",
         color: colors.wick,
         at: [0, difference<string>(length, scaled<string>(0.5, wick)), 0],
+        drawing: ROUND_DRESSES.bar,
       }),
     },
     sites: {

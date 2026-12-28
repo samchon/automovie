@@ -3,10 +3,12 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import type { AutoMovieArchetypeSpoon } from "../../models/props/household/AutoMovieArchetypeSpoon";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { painted } from "../object-parts/painted";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { buttHandle } from "../tool-parts/buttHandle";
 import { cutleryBowl } from "./cutleryBowl";
 
@@ -33,10 +35,13 @@ export function declareSpoonPart(
   });
   return declareObjectPart({
     kg,
-    pieces: {
-      ...painted({ bowl: bowl.piece }, params.colors?.bowl),
-      ...painted(handle.pieces, params.colors?.handle),
-    },
+    pieces: dressPieces(
+      {
+        ...painted({ bowl: bowl.piece }, params.colors?.bowl),
+        ...painted(handle.pieces, params.colors?.handle),
+      },
+      [[/^handle$/, ROUND_DRESSES.contouredGrip]],
+    ),
     components: handle.components,
     sites: { face: bowl.face, ...handle.sites },
   });

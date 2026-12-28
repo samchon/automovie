@@ -6,6 +6,7 @@ import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { FOLDER_COLOR } from "../desk-tools/FOLDER_COLOR";
+import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
 import { BAR_LAYS } from "../object-parts/BAR_LAYS";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
@@ -13,6 +14,7 @@ import { bodyGrip } from "../object-parts/bodyGrip";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
@@ -32,19 +34,22 @@ export function declareFileFolderPart(
   const tab: Measure = sum<string>(right, scaled<string>(0.5, tabWidth));
   return declareObjectPart({
     kg,
-    pieces: {
-      backCover: boxPiece([width, cover, depth], { ...card, at: [0, thin, 0] }),
-      spine: boxPiece([cover, difference<string>(spine, scaled<string>(2, cover)), depth], {
-        ...card,
-        at: [sum<string>(left, thin), middle, 0],
-      }),
-      frontCover: boxPiece([width, cover, depth], {
-        ...card,
-        on: "frontCover",
-        at: [0, front, 0],
-      }),
-      tab: boxPiece([tabWidth, cover, tabLength], { ...card, at: [tab, thin, 0] }),
-    },
+    pieces: dressPieces(
+      {
+        backCover: boxPiece([width, cover, depth], { ...card, at: [0, thin, 0] }),
+        spine: boxPiece([cover, difference<string>(spine, scaled<string>(2, cover)), depth], {
+          ...card,
+          at: [sum<string>(left, thin), middle, 0],
+        }),
+        frontCover: boxPiece([width, cover, depth], {
+          ...card,
+          on: "frontCover",
+          at: [0, front, 0],
+        }),
+        tab: boxPiece([tabWidth, cover, tabLength], { ...card, at: [tab, thin, 0] }),
+      },
+      [[/./, JOINERY_DRESSES.board]],
+    ),
     moves: {
       // It opens over the spine until its edge lies on the ground.
       frontCover: {

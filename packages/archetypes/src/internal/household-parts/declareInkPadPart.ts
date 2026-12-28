@@ -5,6 +5,8 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { DESK_TOOLS_COLORS } from "../desk-tools/DESK_TOOLS_COLORS";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
+import { FIXTURE_DRESSES } from "../fixture-detail/FIXTURE_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
@@ -12,6 +14,7 @@ import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { product } from "../object-parts/product";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
@@ -63,24 +66,30 @@ export function declareInkPadPart(
   });
   return declareObjectPart({
     kg,
-    pieces: {
-      trayFloor: boxPiece([width, floor, depth], {
-        ...plastic,
-        at: [0, scaled<string>(0.5, floor), 0],
-      }),
-      trayRim: rim(floor, difference<string>(tray, floor)),
-      pad: boxPiece([inner, difference<string>(face, floor), reach], {
-        matter: "fabric",
-        color: colors.pad,
-        at: [0, scaled<string>(0.5, sum<string>(face, floor)), 0],
-      }),
-      lidRim: rim(tray, lip, "lid"),
-      lidTop: boxPiece([width, roof, depth], {
-        ...plastic,
-        on: "lid",
-        at: [0, sum<string>(sum<string>(tray, lip), scaled<string>(0.5, roof)), 0],
-      }),
-    },
+    pieces: dressPieces(
+      {
+        trayFloor: boxPiece([width, floor, depth], {
+          ...plastic,
+          at: [0, scaled<string>(0.5, floor), 0],
+        }),
+        trayRim: rim(floor, difference<string>(tray, floor)),
+        pad: boxPiece([inner, difference<string>(face, floor), reach], {
+          matter: "fabric",
+          color: colors.pad,
+          at: [0, scaled<string>(0.5, sum<string>(face, floor)), 0],
+        }),
+        lidRim: rim(tray, lip, "lid"),
+        lidTop: boxPiece([width, roof, depth], {
+          ...plastic,
+          on: "lid",
+          at: [0, sum<string>(sum<string>(tray, lip), scaled<string>(0.5, roof)), 0],
+        }),
+      },
+      [
+        [/^(?:trayFloor|lidTop)$/, FIXTURE_DRESSES.housing],
+        [/^pad$/, APPARATUS_DRESSES.cushionY],
+      ],
+    ),
     moves: {
       lid: {
         type: "hinge",

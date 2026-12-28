@@ -5,6 +5,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { KITCHEN_UTENSIL_COLORS } from "../kitchen-utensil/KITCHEN_UTENSIL_COLORS";
 import { ROLLING_PIN_HANDLE } from "../kitchen-utensil/ROLLING_PIN_HANDLE";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
@@ -55,11 +56,13 @@ export function declareRollingPinPart(
         on: "roll",
         at: [0, radius, 0],
         turn: OBJECT_TURNS.Y_TO_POS_X_ROLL,
+        drawing: ROUND_DRESSES.easedRing,
       }),
       rod: rodPiece(rod, barrelLength, {
         ...wood,
         at: [0, radius, 0],
         turn: OBJECT_TURNS.Y_TO_POS_X_ROLL,
+        drawing: ROUND_DRESSES.bar,
       }),
       leftHandle: handle(1),
       rightHandle: handle(-1),

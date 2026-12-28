@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeRitualProps } from "../../models/props/household
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { bodyGrip } from "../object-parts/bodyGrip";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
@@ -37,12 +38,14 @@ export function declareIncenseStickPart(
         matter: "wood",
         color: colors.splint,
         at: [0, scaled<string>(0.5, length), 0],
+        drawing: ROUND_DRESSES.bar,
       }),
       coating: rodPiece(coated, difference<string>(length, bare), {
         ...paste,
         color: colors.coating,
         bore: core,
         at: [0, scaled<string>(0.5, sum<string>(bare, length)), 0],
+        drawing: ROUND_DRESSES.easedRing,
       }),
       ember: turnedPiece(
         [

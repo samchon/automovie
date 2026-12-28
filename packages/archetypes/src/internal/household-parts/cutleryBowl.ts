@@ -1,3 +1,4 @@
+import { MEASURE } from "../authored-measures/MEASURE";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import type { IObjectPart } from "../object-parts/IObjectPart";
@@ -24,14 +25,14 @@ export function cutleryBowl(
   const hollow: Measure = difference<string>(depth, sheet);
   const arc = (across: Measure, down: Measure): { readonly x: Measure; readonly y: Measure }[] =>
     Array.from({ length: STEPS + 1 }, (_, step) => {
-      const angle: number = (step * Math.PI) / (2 * STEPS);
+      const degrees: number = (90 * step) / STEPS;
       return step === 0
         ? { x: 0, y: scaled<string>(-1, down) }
         : step === STEPS
           ? { x: across, y: 0 }
           : {
-              x: scaled<string>(Math.sin(angle), across),
-              y: scaled<string>(-Math.cos(angle), down),
+              x: MEASURE.times(MEASURE.sine(degrees), across),
+              y: MEASURE.times(scaled<string>(-1, MEASURE.cosine(degrees)), down),
             };
     });
   const dome = (across: Measure, down: Measure): Measure =>

@@ -6,6 +6,7 @@ import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { boxPiece } from "../object-parts/boxPiece";
 import { turnedPiece } from "../object-parts/turnedPiece";
+import { PROP_DRESSES } from "../prop-detail/PROP_DRESSES";
 import { TABLETOP_SOCIAL_PROPS_COLORS } from "../tabletop-social-props/TABLETOP_SOCIAL_PROPS_COLORS";
 
 type Measure = IObjectPart.Measure;
@@ -40,13 +41,16 @@ export function matchPieces(
     radius: scaled<string>(0.5 * out, headDiameter),
   }));
   return {
-    stick: boxPiece([stickWidth, stickWidth, difference<string>(stickLength, headLength)], {
-      ...carried,
-      kgPerM3: DENSITY.stick,
-      color: painted.stick,
-      roughness: SURFACE_ROUGHNESS.sawnWood,
-      at: [x, y, scaled<string>(-0.5, headLength)],
-    }),
+    stick: {
+      ...boxPiece([stickWidth, stickWidth, difference<string>(stickLength, headLength)], {
+        ...carried,
+        kgPerM3: DENSITY.stick,
+        color: painted.stick,
+        roughness: SURFACE_ROUGHNESS.sawnWood,
+        at: [x, y, scaled<string>(-0.5, headLength)],
+      }),
+      drawing: PROP_DRESSES.timberZ,
+    },
     head: turnedPiece([first!, second!, ...rest], {
       ...carried,
       kgPerM3: DENSITY.head,

@@ -4,6 +4,8 @@ import type { AutoMovieArchetypeTissueBox } from "../../models/props/household/A
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
+import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { boxPiece } from "../object-parts/boxPiece";
@@ -11,6 +13,7 @@ import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { openBoxPieces } from "../object-parts/openBoxPieces";
 import { ownSizes } from "../object-parts/ownSizes";
 import { product } from "../object-parts/product";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { TISSUE_BOX_COLORS } from "../tissue-box/TISSUE_BOX_COLORS";
 
 type Measure = IObjectPart.Measure;
@@ -95,73 +98,79 @@ function carton(
   });
   return declareObjectPart({
     kg,
-    pieces: {
-      ...Object.fromEntries(
-        Object.entries(boards).map(([name, piece]) => [name, { ...piece, color: colors.carton }]),
-      ),
-      top: {
-        ...board,
-        color: colors.carton,
-        at: [0, sum<string>(lid, scaled<string>(0.5, wall)), 0],
-        turn: OBJECT_TURNS.Y_TO_POS_Z,
-        shape: {
-          type: "extrusion",
-          outer: [
-            { x: scaled<string>(-1, halfLength), y: scaled<string>(-1, halfWidth) },
-            { x: halfLength, y: scaled<string>(-1, halfWidth) },
-            { x: halfLength, y: halfWidth },
-            { x: scaled<string>(-1, halfLength), y: halfWidth },
-          ],
-          holes: [
-            [
-              {
-                center: { x: 0, y: 0 },
-                radii: { x: scaled<string>(0.5, slotLength), y: scaled<string>(0.5, slotWidth) },
-                from: 0,
-                to: 360,
-              },
-            ],
-          ],
-          depth: wall,
-        },
-        volume: product<string>(
-          wall,
-          difference<string>(
-            product<string>(length, width),
-            product<string>(Math.PI / 4, slotLength, slotWidth),
-          ),
+    pieces: dressPieces(
+      {
+        ...Object.fromEntries(
+          Object.entries(boards).map(([name, piece]) => [name, { ...piece, color: colors.carton }]),
         ),
-      },
-      tissueStack: boxPiece(heap, {
-        ...tissue,
-        at: [0, sum<string>(wall, scaled<string>(0.5, stack)), 0],
-      }),
-      // The next one lies on the stack, round the one that stands on it.
-      nextTissue: boxPiece([fanned, thin, heap[2]], {
-        ...tissue,
-        drawn: true,
-        at: [0, sum<string>(stackTop, scaled<string>(0.5, thin)), 0],
-      }),
-      tissueTip: {
-        ...tissue,
-        on: "tissuePull",
-        shape: {
-          type: "loft",
-          outer: [
-            fold(stackTop, fanned, 0),
-            fold(lid, gathered, 0),
-            fold(height, gathered, 0),
-            fold(
-              sum<string>(height, params.fanHeight ?? scaled<string>(0.5, tipHeight)),
-              fanned,
-              params.fanSway ?? scaled<string>(0.25, slotWidth),
+        top: {
+          ...board,
+          color: colors.carton,
+          at: [0, sum<string>(lid, scaled<string>(0.5, wall)), 0],
+          turn: OBJECT_TURNS.Y_TO_POS_Z,
+          shape: {
+            type: "extrusion",
+            outer: [
+              { x: scaled<string>(-1, halfLength), y: scaled<string>(-1, halfWidth) },
+              { x: halfLength, y: scaled<string>(-1, halfWidth) },
+              { x: halfLength, y: halfWidth },
+              { x: scaled<string>(-1, halfLength), y: halfWidth },
+            ],
+            holes: [
+              [
+                {
+                  center: { x: 0, y: 0 },
+                  radii: { x: scaled<string>(0.5, slotLength), y: scaled<string>(0.5, slotWidth) },
+                  from: 0,
+                  to: 360,
+                },
+              ],
+            ],
+            depth: wall,
+          },
+          volume: product<string>(
+            wall,
+            difference<string>(
+              product<string>(length, width),
+              product<string>(Math.PI / 4, slotLength, slotWidth),
             ),
-            fold(tip, tipWidth, tipSway),
-          ],
+          ),
         },
-        volume: product<string>(thin, gathered, difference<string>(tip, stackTop)),
+        tissueStack: boxPiece(heap, {
+          ...tissue,
+          at: [0, sum<string>(wall, scaled<string>(0.5, stack)), 0],
+        }),
+        // The next one lies on the stack, round the one that stands on it.
+        nextTissue: boxPiece([fanned, thin, heap[2]], {
+          ...tissue,
+          drawn: true,
+          at: [0, sum<string>(stackTop, scaled<string>(0.5, thin)), 0],
+        }),
+        tissueTip: {
+          ...tissue,
+          on: "tissuePull",
+          shape: {
+            type: "loft",
+            outer: [
+              fold(stackTop, fanned, 0),
+              fold(lid, gathered, 0),
+              fold(height, gathered, 0),
+              fold(
+                sum<string>(height, params.fanHeight ?? scaled<string>(0.5, tipHeight)),
+                fanned,
+                params.fanSway ?? scaled<string>(0.25, slotWidth),
+              ),
+              fold(tip, tipWidth, tipSway),
+            ],
+          },
+          volume: product<string>(thin, gathered, difference<string>(tip, stackTop)),
+        },
       },
-    },
+      [
+        [/^(?:floor|front|back|left|right)$/, JOINERY_DRESSES.board],
+        [/^tissueStack$/, APPARATUS_DRESSES.sheetY],
+      ],
+    ),
     moves: {
       // At the end its lower edge leaves the slot.
       tissuePull: {

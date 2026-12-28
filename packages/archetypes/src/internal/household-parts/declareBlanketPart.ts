@@ -3,6 +3,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import type { AutoMovieArchetypeBlanket } from "../../models/props/household/AutoMovieArchetypeBlanket";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { declareLoosePart } from "../object-parts/declareLoosePart";
 import { clothPinch } from "./clothPinch";
@@ -40,6 +41,7 @@ export function declareBlanketPart(
     ]),
     ...limpSheet(params.sheet),
     color: params.color ?? colors[kind],
+    drawing: APPARATUS_DRESSES.matY,
     sites: {
       leftTopEdge: pinch(1, -1),
       topEdge: pinch(0, -1),
