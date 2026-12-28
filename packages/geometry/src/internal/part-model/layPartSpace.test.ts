@@ -139,4 +139,50 @@ describe("layPartSpace", () => {
     assert.equal(lay({ entries, place: { on: ["annex"] } }).openings.size, 1);
     assert.ok(reads > 0);
   });
+
+  it("skips environment layout when no cuts or no matching walls exist", () => {
+    let choiceReads: number = 0;
+    const { layout, openings } = saloonSpace("plan");
+    const countedLayout = {
+      ...layout!,
+      get choices() {
+        ++choiceReads;
+        return {};
+      },
+    };
+    const empty = layPartSpace(countedLayout, openings!, new Map());
+    assert.equal(empty.layout, countedLayout);
+    assert.equal(empty.openings.size, 0);
+    assert.deepEqual(empty.faults, []);
+    assert.equal(choiceReads, 0);
+
+    // A cut whose opening does not exist reports its reference fault without calling environmentLayout.
+    let seedReads: number = 0;
+    const missing = saloonSpace("plan", { opening: { id: "gate" } });
+    const watched = {
+      ...missing.layout!,
+      get seed() {
+        ++seedReads;
+        return missing.layout!.seed;
+      },
+    };
+    const missed = layPartSpace(watched, missing.openings!, new Map([[0, CUT]]));
+    assert.equal(missed.openings.size, 0);
+    assert.deepEqual(missed.faults.map(({ kind }) => kind), ["reference"]);
+    assert.equal(seedReads, 0);
+
+    // Control: when an opening matches, environmentLayout runs and reads layout.seed once.
+    const matched = saloonSpace("plan");
+    let matchedSeedReads: number = 0;
+    const watchedMatched = {
+      ...matched.layout!,
+      get seed() {
+        ++matchedSeedReads;
+        return matched.layout!.seed;
+      },
+    };
+    const laid = layPartSpace(watchedMatched, matched.openings!, new Map([[0, CUT]]));
+    assert.equal(laid.openings.size, 1);
+    assert.ok(matchedSeedReads > 0);
+  });
 });

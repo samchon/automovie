@@ -61,28 +61,27 @@ export function evaluatePartOpeningPassage(
   if (!solids.success)
     return { success: false, value: null, errors: solids.errors };
 
+  const base: readonly IAutoMovieVector2[] = opening.basePassage.map(point);
+  const { left, right, bottom, top } = bounds2D(base);
   const modelToWall = invertFrame(opening.mountFrameInModel);
   const own: readonly IProjectedPhysicalShape[] = solids.value.map((shape) =>
-    projectPhysicalShapeToXY(shape, modelToWall),
+    projectPhysicalShapeToXY(shape, modelToWall, { left, right, bottom, top }),
   );
   const half: number = opening.wallThickness / 2;
   const near: number = own.reduce((least, shape) => Math.min(least, shape.near), -half);
   const far: number = own.reduce((most, shape) => Math.max(most, shape.far), half);
   const worldToWall = invertFrame(opening.worldFrame);
+  const extraWindow = { near, far, left, right, bottom, top };
   const carried: readonly IProjectedPhysicalShape[] = extraBlockers
-    .map((shape) => projectPhysicalShapeToXY(shape, worldToWall))
-    .filter((shape) => shape.near < far && shape.far > near);
+    .map((shape) => projectPhysicalShapeToXY(shape, worldToWall, extraWindow))
+    .filter((shape) => shape.ring.length >= 3 && shape.near < far && shape.far > near);
 
-  const base: readonly IAutoMovieVector2[] = opening.basePassage.map(point);
-  const [left, right] = span(base, "x");
-  const [bottom, top] = span(base, "y");
   const blockers: readonly IAutoMoviePlanarRegion[] = [...own, ...carried]
     .filter(({ ring }) => {
       // A solid beside the passage takes part in no polygon clip.
       if (ring.length < 3) return false;
-      const [x0, x1] = span(ring, "x");
-      const [y0, y1] = span(ring, "y");
-      return x0 < right && x1 > left && y0 < top && y1 > bottom;
+      const box = bounds2D(ring);
+      return box.left < right && box.right > left && box.bottom < top && box.top > bottom;
     })
     .map(({ ring }) => ({ outer: ring }));
 
@@ -119,12 +118,21 @@ function point([x, y]: readonly [number, number]): IAutoMovieVector2 {
   return { x, y };
 }
 
-function span(
+function bounds2D(
   ring: readonly IAutoMovieVector2[],
-  axis: "x" | "y",
-): readonly [number, number] {
-  const values: readonly number[] = ring.map((corner) => corner[axis]);
-  return [Math.min(...values), Math.max(...values)];
+): { readonly left: number; readonly right: number; readonly bottom: number; readonly top: number } {
+  let left: number = Infinity;
+  let right: number = -Infinity;
+  let bottom: number = Infinity;
+  let top: number = -Infinity;
+  for (let i: number = 0; i < ring.length; ++i) {
+    const { x, y } = ring[i]!;
+    if (x < left) left = x;
+    if (x > right) right = x;
+    if (y < bottom) bottom = y;
+    if (y > top) top = y;
+  }
+  return { left, right, bottom, top };
 }
 
 /** The ring against the clock for a positive `sign`, and with it for a negative one. */

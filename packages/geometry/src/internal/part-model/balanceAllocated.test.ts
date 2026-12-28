@@ -103,3 +103,42 @@ test("a balance that nothing can meet is told and leaves the nearest whole", ():
   assert.ok(!free.success);
   assert.deepEqual(free.errors.map(({ kind, segments }) => [kind, ...segments.slice(1)]), [["reference", "balance"]]);
 });
+
+test("balanceAllocated splits once and divides each group once", async (): Promise<void> => {
+  const { balanceAllocated } = await import("./balanceAllocated");
+  let firstReads: number = 0;
+  let shareReads: number = 0;
+  let volumeReads: number = 0;
+  const spec = [
+    { share: null, volume: 0.2, arm: -0.3, first: true },
+    { share: 1, volume: 0.1, arm: -0.1, first: true },
+    { share: null, volume: 0.3, arm: 0.2, first: false },
+    { share: 2, volume: 0.4, arm: 0.5, first: false },
+  ] as const;
+  const parts = spec.map((row) => ({
+    get share() {
+      ++shareReads;
+      return row.share;
+    },
+    get volume() {
+      ++volumeReads;
+      return row.volume;
+    },
+    arm: row.arm,
+    get first() {
+      ++firstReads;
+      return row.first;
+    },
+  }));
+  const balanced = balanceAllocated(parts, 10, { kilograms: 2, moment: -0.2 });
+  assert.equal(balanced.off, null);
+  const total: number = balanced.masses.reduce((s, m) => s + m, 0);
+  const moment: number = balanced.masses.reduce((s, m, i) => s + m * spec[i]!.arm, -0.2);
+  assert.ok(nclose(total, 10, 1e-12));
+  assert.ok(nclose(moment, 0, 1e-12));
+  // Single partition pass reads `first` once per part (old code scanned 4 times = 16 reads).
+  assert.equal(firstReads, spec.length);
+  // Single divideAllocated per group reads `volume` once per part and `share` at most 3 times per part (old code: 2x).
+  assert.ok(volumeReads <= spec.length * 2, `volumeReads=${volumeReads}`);
+  assert.ok(shareReads <= spec.length * 3, `shareReads=${shareReads}`);
+});

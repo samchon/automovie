@@ -87,4 +87,45 @@ describe("evaluatePartOpeningPassage", () => {
       assert.deepEqual(result.errors.map((error) => error.kind), [kind]);
     }
   });
+
+  it("skips round polygon hulls for blockers outside depth or plan bounds", async () => {
+    const { projectPhysicalShapeToXY } = await import("./projectPhysicalShapeToXY");
+    const { identity } = await import("../rigid-transforms/transform/identity");
+    const window = { near: -0.2, far: 0.2, left: -0.5, right: 0.5, bottom: 0, top: 2 };
+    // Distant in Z -> empty ring, exact Z depth preserved, zero hull built.
+    const farBall: IAutoMoviePhysicalShape = {
+      id: "far-ball",
+      kind: "sphere",
+      material: "wood",
+      radius: 0.25,
+      transform: { position: { x: 0, y: 1, z: 5 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    };
+    const skippedZ = projectPhysicalShapeToXY(farBall, identity(), window);
+    assert.deepEqual(skippedZ.ring, []);
+    near(skippedZ.near, 4.75);
+    near(skippedZ.far, 5.25);
+
+    // Distant in X -> empty ring, zero hull built.
+    const farSide: IAutoMoviePhysicalShape = {
+      ...farBall,
+      id: "far-side",
+      transform: { position: { x: 3, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    };
+    assert.deepEqual(projectPhysicalShapeToXY(farSide, identity(), window).ring, []);
+
+    // Near capsule overlapping both depth and plan -> full 24-sided hull built.
+    const nearCapsule: IAutoMoviePhysicalShape = {
+      id: "near-cap",
+      kind: "capsule",
+      material: "wood",
+      radius: 0.1,
+      halfLength: 0.3,
+      transform: { position: { x: 0, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    };
+    const hit = projectPhysicalShapeToXY(nearCapsule, identity(), window);
+    assert.ok(hit.ring.length >= 24);
+    const opening = install();
+    const whole: number = 0.86 * 1.2;
+    near(free(opening, OPEN, [farBall, farSide]), whole);
+  });
 });

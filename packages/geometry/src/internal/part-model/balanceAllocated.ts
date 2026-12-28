@@ -25,28 +25,37 @@ export function balanceAllocated(
   kilograms: number,
   fixed: { readonly kilograms: number; readonly moment: number },
 ): { readonly masses: readonly number[]; readonly off: number | null } {
-  const reaches: readonly number[] = [true, false].map((first): number => {
-    const group = parts.filter((part) => part.first === first);
-    const weights: readonly number[] = divideAllocated(group, 1);
-    return group.reduce((sum, { arm }, i) => sum + weights[i]! * arm, 0);
-  });
-  const [a, b] = [reaches[0]!, reaches[1]!];
+  type Item = (typeof parts)[number];
+  const firstPlaces: number[] = [];
+  const firstGroup: Item[] = [];
+  const secondPlaces: number[] = [];
+  const secondGroup: Item[] = [];
+  for (let i: number = 0; i < parts.length; ++i) {
+    const part: Item = parts[i]!;
+    if (part.first) {
+      firstPlaces.push(i);
+      firstGroup.push(part);
+    } else {
+      secondPlaces.push(i);
+      secondGroup.push(part);
+    }
+  }
+  const weightsA: readonly number[] = divideAllocated(firstGroup, 1);
+  const weightsB: readonly number[] = divideAllocated(secondGroup, 1);
+  const a: number = firstGroup.reduce((sum, { arm }, i) => sum + weightsA[i]! * arm, 0);
+  const b: number = secondGroup.reduce((sum, { arm }, i) => sum + weightsB[i]! * arm, 0);
   // The moments of both groups and of what is fixed add up to none.
   const exact: number = a === b
     ? 0.5
     : (-fixed.moment / kilograms - b) / (a - b);
   const split: number = Math.max(0, Math.min(1, exact));
-  const masses: number[] = parts.map(() => 0);
-  for (const first of [true, false]) {
-    const places: readonly number[] = parts.flatMap((part, i) =>
-      part.first === first ? [i] : [],
-    );
-    const own: readonly number[] = divideAllocated(
-      places.map((i) => parts[i]!),
-      kilograms * (first ? split : 1 - split),
-    );
-    for (const [k, i] of places.entries()) masses[i] = own[k]!;
-  }
+  const masses: number[] = new Array<number>(parts.length).fill(0);
+  const firstKg: number = kilograms * split;
+  const secondKg: number = kilograms * (1 - split);
+  for (let k: number = 0; k < firstPlaces.length; ++k)
+    masses[firstPlaces[k]!] = firstKg * weightsA[k]!;
+  for (let k: number = 0; k < secondPlaces.length; ++k)
+    masses[secondPlaces[k]!] = secondKg * weightsB[k]!;
   return {
     masses,
     off: a !== b && exact > 0 && exact < 1

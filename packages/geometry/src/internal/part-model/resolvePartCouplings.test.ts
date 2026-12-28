@@ -253,3 +253,88 @@ test("a channel that a coupling sets takes no value of its own", (): void => {
   assert.deepEqual([read.key, told], [0.5, []]);
   assert.deepEqual(pose(gauge, { left: 45, key: 1 })[1], ["unsupported"]);
 });
+
+test("resolvePartCouplings preserves shared-chain bounds, repeated bounds, cycle rejection and loop follower order", async (): Promise<void> => {
+  const { resolvePartCouplings } = await import("./resolvePartCouplings");
+  const { ModelIssues } = await import("../model-runtime/ModelIssues");
+  const drives = new Map<string, "independent" | "follower" | "passive">([
+    ["root", "independent"],
+    ["a", "independent"],
+    ["b", "independent"],
+    ["target", "independent"],
+  ]);
+  for (let i: number = 0; i < 8; ++i) drives.set(`c${i}`, "follower");
+  const couplings: { readonly row: IAutoMovieModelCoupling; readonly path: readonly (string | number)[] }[] = [
+    { row: { type: "sum", id: "e0", terms: [{ coordinate: { of: "c0" }, factor: 1 }, { coordinate: { of: "root" }, factor: -1 }], range: zero }, path: ["c", 0] },
+    ...Array.from({ length: 7 }, (_, i) => ({
+      row: {
+        type: "sum" as const,
+        id: `e${i + 1}`,
+        terms: [{ coordinate: { of: `c${i + 1}` }, factor: 1 }, { coordinate: { of: `c${i}` }, factor: -1 }],
+        range: zero,
+      },
+      path: ["c", i + 1],
+    })),
+    // Two bounds on `target` whose leaders both read the shared chain `c7 -> ... -> root`.
+    {
+      row: {
+        type: "sum",
+        id: "b1",
+        terms: [
+          { coordinate: { of: "target" }, factor: 1 },
+          { coordinate: { of: "c7" }, factor: -1 },
+          { coordinate: { of: "c6" }, factor: -1 },
+        ],
+        range: { least: -5, most: 5 },
+      },
+      path: ["c", 8],
+    },
+    {
+      row: {
+        type: "sum",
+        id: "b2",
+        terms: [
+          { coordinate: { of: "target" }, factor: 1 },
+          { coordinate: { of: "c5" }, factor: -1 },
+        ],
+        range: { least: -2, most: 2 },
+      },
+      path: ["c", 9],
+    },
+    // Back-edge bound creating a cycle through the newly added bound on `target`.
+    {
+      row: {
+        type: "sum",
+        id: "back",
+        terms: [
+          { coordinate: { of: "root" }, factor: 1 },
+          { coordinate: { of: "target" }, factor: -1 },
+        ],
+        range: { least: -1, most: 1 },
+      },
+      path: ["c", 10],
+    },
+    // Loop coupling whose follower chain marks `a` and `b` as moved without double-counting `root`.
+    {
+      row: { type: "loop", id: "loop1", a: "a", b: "b", hold: {} },
+      path: ["c", 11],
+    },
+  ];
+  const issues = new ModelIssues();
+  const res = resolvePartCouplings(
+    couplings as Parameters<typeof resolvePartCouplings>[0],
+    drives,
+    new Map(),
+    new Map(),
+    new Map(),
+    (id) => (id === "a" || id === "b" ? "root" : null),
+    issues,
+  );
+  assert.equal(issues.errors.length, 0);
+  // `loop1` is kept in the rig during coupling scan, then `back` during bound checking.
+  assert.deepEqual(issues.warnings.map(({ value }) => value), ["loop1", "back"]);
+  // `target` received both bounds in declared order after the 8 exact laws.
+  const targetLaws = res.laws.filter(({ id }) => id === "target");
+  assert.equal(targetLaws.length, 2);
+  assert.deepEqual(targetLaws.map(({ slack }) => slack), [[-5, 5], [-2, 2]]);
+});

@@ -16,7 +16,19 @@ export function bindPartPayload<T>(
   function visit(node: unknown): unknown {
     if (node === null || typeof node !== "object") return node;
     if (ArrayBuffer.isView(node)) return node;
-    if (Array.isArray(node)) return node.map((item: unknown): unknown => visit(item));
+    if (Array.isArray(node)) {
+      let out: unknown[] | undefined;
+      for (let i: number = 0; i < node.length; ++i) {
+        const item: unknown = node[i];
+        const mapped: unknown = visit(item);
+        if (out !== undefined) out[i] = mapped;
+        else if (!Object.is(mapped, item)) {
+          out = node.slice(0, i);
+          out[i] = mapped;
+        }
+      }
+      return out ?? node;
+    }
     const record: Readonly<Record<string, unknown>> = node as Readonly<Record<string, unknown>>;
     if (isExpressionObject(record)) {
       return evaluatePartExpression(
@@ -31,15 +43,22 @@ export function bindPartPayload<T>(
       (record.type === "mesh" && record.mesh !== undefined && typeof record.mesh === "object")
     )
       return node;
-    const out: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(record)) {
-      if (key === "location") {
-        out[key] = value;
-        continue;
+    let out: Record<string, unknown> | undefined;
+    const entries: readonly (readonly [string, unknown])[] = Object.entries(record);
+    for (let i: number = 0; i < entries.length; ++i) {
+      const [key, value] = entries[i]!;
+      const mapped: unknown = key === "location" ? value : visit(value);
+      if (out !== undefined) out[key] = mapped;
+      else if (!Object.is(mapped, value)) {
+        out = {};
+        for (let j: number = 0; j < i; ++j) {
+          const [prevKey, prevVal] = entries[j]!;
+          out[prevKey] = prevVal;
+        }
+        out[key] = mapped;
       }
-      out[key] = visit(value);
     }
-    return out;
+    return out ?? node;
   }
 }
 

@@ -17,17 +17,39 @@ import type { IProjectedPhysicalShape } from "./IProjectedPhysicalShape";
 /** Sides of the polygon about a circle. It passes the circle by at most 0.87 % of the radius. */
 const CIRCLE_SIDES: number = 24;
 
+/** Unit circumscribed polygon directions (`[cos, sin] / cos(pi / CIRCLE_SIDES)`). */
+const ROUND_UNIT_RING: readonly (readonly [number, number])[] = (() => {
+  const scale: number = 1 / cosBinary64(Math.PI / CIRCLE_SIDES);
+  const turn: Float64Array = new Float64Array(2);
+  const ring: (readonly [number, number])[] = [];
+  for (let i: number = 0; i < CIRCLE_SIDES; ++i) {
+    writeSineCosine((2 * Math.PI * i) / CIRCLE_SIDES, turn, 0);
+    ring.push([scale * turn[1]!, scale * turn[0]!]);
+  }
+  return ring;
+})();
+
 /**
  * Project a placed solid along `+Z` of a frame onto its XY plane, with its extent along `Z`.
  *
  * Boxes and hulls project exactly. A round silhouette becomes the polygon about it, so that
- * a passage beside it is never stated wider than it is.
+ * a passage beside it is never stated wider than it is. When `window` is supplied and the
+ * solid's outward bounds miss the depth or plan window, an empty ring is returned with the
+ * exact Z extent and no planar hull is built.
  *
  * @param toFrame The space in which the shape stands to the frame of the plane.
  */
 export function projectPhysicalShapeToXY(
   shape: IAutoMoviePhysicalShape,
   toFrame: IAutoMovieTransform,
+  window?: {
+    readonly near?: number;
+    readonly far?: number;
+    readonly left: number;
+    readonly right: number;
+    readonly bottom: number;
+    readonly top: number;
+  },
 ): IProjectedPhysicalShape {
   const { translation, rotation }: IAutoMovieTransform = compose(
     toFrame,
@@ -35,24 +57,55 @@ export function projectPhysicalShapeToXY(
   );
   const reach: number =
     shape.kind === "sphere" || shape.kind === "capsule" ? shape.radius : 0;
-  const centers: readonly IAutoMovieVector3[] = corners(shape).map((corner) =>
-    add(translation, rotateVector(rotation, corner)),
-  );
-  const depths: readonly number[] = centers.map(({ z }) => z);
+  const rawCorners: readonly IAutoMovieVector3[] = corners(shape);
+  const centers: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(rawCorners.length);
+  let minX: number = Infinity;
+  let maxX: number = -Infinity;
+  let minY: number = Infinity;
+  let maxY: number = -Infinity;
+  let minZ: number = Infinity;
+  let maxZ: number = -Infinity;
+  for (let i: number = 0; i < rawCorners.length; ++i) {
+    const pt: IAutoMovieVector3 = add(translation, rotateVector(rotation, rawCorners[i]!));
+    centers[i] = pt;
+    if (pt.x < minX) minX = pt.x;
+    if (pt.x > maxX) maxX = pt.x;
+    if (pt.y < minY) minY = pt.y;
+    if (pt.y > maxY) maxY = pt.y;
+    if (pt.z < minZ) minZ = pt.z;
+    if (pt.z > maxZ) maxZ = pt.z;
+  }
+  const near: number = minZ - reach;
+  const far: number = maxZ + reach;
+  if (window !== undefined) {
+    if (
+      (window.far !== undefined && near >= window.far) ||
+      (window.near !== undefined && far <= window.near)
+    )
+      return { ring: [], near, far };
+    const pad: number = reach === 0 ? 0 : reach / cosBinary64(Math.PI / CIRCLE_SIDES);
+    if (
+      maxX + pad <= window.left ||
+      minX - pad >= window.right ||
+      maxY + pad <= window.bottom ||
+      minY - pad >= window.top
+    )
+      return { ring: [], near, far };
+  }
   return {
     ring: prepareVertices("x", "y")(reach === 0 ? centers.map(flat) : round()),
-    near: Math.min(...depths) - reach,
-    far: Math.max(...depths) + reach,
+    near,
+    far,
   };
 
   function round(): IAutoMovieVector2[] {
-    const outer: number = reach / cosBinary64(Math.PI / CIRCLE_SIDES);
-    const turn: Float64Array = new Float64Array(2);
     const points: IAutoMovieVector2[] = [];
-    for (let i: number = 0; i < CIRCLE_SIDES; ++i) {
-      writeSineCosine((2 * Math.PI * i) / CIRCLE_SIDES, turn, 0);
+    for (let i: number = 0; i < ROUND_UNIT_RING.length; ++i) {
+      const [ux, uy] = ROUND_UNIT_RING[i]!;
+      const dx: number = reach * ux;
+      const dy: number = reach * uy;
       for (const { x, y } of centers)
-        points.push({ x: x + outer * turn[1]!, y: y + outer * turn[0]! });
+        points.push({ x: x + dx, y: y + dy });
     }
     return points;
   }

@@ -33,6 +33,7 @@ export function layPartSpace(
   cuts: ReadonlyMap<number, readonly IAutoMovieVector2[]>,
 ): ILaidPartSpace {
   const faults: ILaidPartSpace.IFault[] = [];
+  if (cuts.size === 0) return { layout, openings: new Map(), faults };
   const asked: IPathTree<string, number> = { next: new Map() };
   for (const index of cuts.keys())
     pathNode(asked, openings[index]!.path).value = index;
@@ -74,6 +75,8 @@ export function layPartSpace(
       value: path.join("/"),
     });
   }
+  if (walls.size === 0)
+    return { layout, openings: new Map(), faults };
 
   // A set visits what is added while it is read, so this follows every support to its end.
   for (const id of needed) {

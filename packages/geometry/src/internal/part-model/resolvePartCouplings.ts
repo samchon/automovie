@@ -117,10 +117,16 @@ export function resolvePartCouplings(
 
   for (const id of listCyclic()) laws.delete(id);
   // Two bounds may name each other, as those of two leaves that overlap do. A pose reads the first.
-  for (const { law, row, path } of bounds)
-    if (lawLeaders(law).some((leader) => follows(leader, law.id)))
+  for (const { law, row, path } of bounds) {
+    const seen: Set<string> = new Set();
+    if (lawLeaders(law).some((leader) => follows(leader, law.id, seen)))
       keepInRig(row, path);
-    else laws.set(law.id, [...(laws.get(law.id) ?? []), law]);
+    else {
+      const list: Law[] | undefined = laws.get(law.id);
+      if (list) list.push(law);
+      else laws.set(law.id, [law]);
+    }
+  }
 
   const ordered: Law[] = [];
   const done: Set<string> = new Set();
@@ -166,7 +172,9 @@ export function resolvePartCouplings(
         return [row.follower.of];
       case "loop": {
         const [a, b] = [carriers(row.a), carriers(row.b)];
-        return [...a.filter((id) => !b.includes(id)), ...b.filter((id) => !a.includes(id))];
+        const setA: ReadonlySet<string> = new Set(a);
+        const setB: ReadonlySet<string> = new Set(b);
+        return [...a.filter((id) => !setB.has(id)), ...b.filter((id) => !setA.has(id))];
       }
       case "latch":
         return [];
