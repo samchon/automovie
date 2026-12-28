@@ -1,8 +1,11 @@
+import { AutoMovieRenderPreparedModel, AutoMovieRenderSemanticMask } from "@automovie/render";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
+import { bindHumanTube } from "../internal/test/skin-rig/bindHumanTube";
 import type { IHumanMatrixStage } from "./IHumanMatrixStage";
+import { buildExplicitModelScene } from "./buildExplicitModelScene";
 import { createHumanMatrixStage } from "./createHumanMatrixStage";
 
 test("a picture of the form is lit from above the camera, alike on both sides and without a shadow", (): void => {
@@ -51,3 +54,60 @@ function lampsOf(scene: THREE.Scene): THREE.DirectionalLight[] {
   });
   return found;
 }
+
+for (const count of [16, 32])
+  test(`Release every explicit scene acquisition after stage mask or cleanup failure on ${count} models`, (): void => {
+    const { model } = bindHumanTube(false).skin;
+    const prepare = AutoMovieRenderPreparedModel.prepare;
+    const mask = AutoMovieRenderSemanticMask.attach;
+    const rejected = new Error("Rejected mask.");
+    const cleanup = new Error("Failed instance cleanup.");
+    const released: string[] = [];
+    let fail: boolean = false;
+    const factory = vi.spyOn(AutoMovieRenderPreparedModel, "prepare").mockImplementation((...args) => {
+      const template = prepare(...args);
+      const instantiate = template.instantiate.bind(template);
+      const release = template.dispose.bind(template);
+      vi.spyOn(template, "dispose").mockImplementation(() => {
+        released.push("template");
+        release();
+      });
+      vi.spyOn(template, "instantiate").mockImplementation((...options) => {
+        const instance = instantiate(...options);
+        const dispose = instance.dispose.bind(instance);
+        vi.spyOn(instance, "dispose").mockImplementation(() => {
+          released.push("instance");
+          dispose();
+          if (fail) throw cleanup;
+        });
+        return instance;
+      });
+      return template;
+    });
+    const masks = vi.spyOn(AutoMovieRenderSemanticMask, "attach").mockImplementation((...args) => {
+      if (fail) throw rejected;
+      return mask(...args);
+    });
+    try {
+      const errors: unknown[] = [];
+      for (let i: number = 0; i < count; ++i) {
+        fail = true;
+        try {
+          buildExplicitModelScene(model).dispose();
+        } catch (error) {
+          errors.push(error instanceof AggregateError ? error.errors : error);
+        }
+        fail = false;
+        const scene = buildExplicitModelScene(model);
+        fail = true;
+        assert.throws(() => scene.dispose(), (error: unknown) => error === cleanup);
+        fail = false;
+        buildExplicitModelScene(model).dispose();
+      }
+      assert.deepEqual(released, Array.from({ length: 3 * count }, () => ["instance", "template"]).flat());
+      assert.deepEqual(errors, Array.from({ length: count }, () => [rejected, cleanup]));
+    } finally {
+      masks.mockRestore();
+      factory.mockRestore();
+    }
+  });
