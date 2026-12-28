@@ -5,7 +5,7 @@ import type { IFullFrame } from "../raster-processing/IFullFrame";
 import { createFullFrame } from "../raster-processing/createFullFrame";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import type { PanoramaCamera } from "../scene-assembly/PanoramaCamera";
-import { collectPopulationVisibilityOverrides } from "../visibility/collectPopulationVisibilityOverrides";
+import { collectSceneVisibilityOverrides } from "../visibility/collectSceneVisibilityOverrides";
 import { withScopedVisibility } from "../visibility/withScopedVisibility";
 import { FILM_RESPONSE_SHADERS } from "./FILM_RESPONSE_SHADERS";
 import type { IPanoramaFrame } from "./IPanoramaFrame";
@@ -66,7 +66,7 @@ export function drawPanorama(
       renderer.autoClear = autoClear;
     },
   ];
-  const panoramaOverrides = collectPopulationVisibilityOverrides(
+  const panoramaOverrides = collectSceneVisibilityOverrides(
     scene,
     camera,
     "beauty",

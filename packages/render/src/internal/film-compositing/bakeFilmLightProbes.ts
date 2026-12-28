@@ -15,7 +15,7 @@ import { setDrawFault } from "../draw-faults/setDrawFault";
 import { keepShadows } from "../environment-lighting/keepShadows";
 import { withoutShadowMaps } from "../environment-lighting/withoutShadowMaps";
 import { withSceneLightPatterns } from "../light-kinds/withSceneLightPatterns";
-import { collectPopulationVisibilityOverrides } from "../visibility/collectPopulationVisibilityOverrides";
+import { collectSceneVisibilityOverrides } from "../visibility/collectSceneVisibilityOverrides";
 import { withScopedVisibility } from "../visibility/withScopedVisibility";
 import { FACES } from "./FACES";
 import type { IBakeFilmProbesImplementationPrior } from "./IBakeFilmProbesImplementationPrior";
@@ -201,9 +201,9 @@ export function bakeFilmLightProbes(
     let cachedFaces: IAutoMovieProjectIrradianceProbe.IFace[] | undefined;
     withSceneLightPatterns(scene, (): void => {
       // Restore one deterministic tier for any population batch hidden by a
-      // prior view frustum cull so probes capture off-camera bounce light,
-      // then restore exact prior visibility when the probe bake ends (#8762).
-      const probeOverrides = collectPopulationVisibilityOverrides(
+      // prior view frustum cull and preserve all ordinary occurrences for probe
+      // bounce light, then restore exact prior visibility afterward (#8762).
+      const probeOverrides = collectSceneVisibilityOverrides(
         scene,
         camera,
         "probe",

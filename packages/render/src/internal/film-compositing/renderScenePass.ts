@@ -16,7 +16,7 @@ import { PanoramaCamera } from "../scene-assembly/PanoramaCamera";
 import { collectImageProxyOverrides } from "../image-proxy/collectImageProxyOverrides";
 import { collectModelLodOverrides } from "../model-lod/collectModelLodOverrides";
 import { withScopedGeometry } from "../model-lod/withScopedGeometry";
-import { collectPopulationVisibilityOverrides } from "../visibility/collectPopulationVisibilityOverrides";
+import { collectSceneVisibilityOverrides } from "../visibility/collectSceneVisibilityOverrides";
 import { withScopedVisibility } from "../visibility/withScopedVisibility";
 import { readSceneMedia } from "../volumetric-lighting/readSceneMedia";
 import type { IRenderScenePassImplementationPriorShadows } from "./IRenderScenePassImplementationPriorShadows";
@@ -98,9 +98,10 @@ export function renderScenePass(
     // and full-resolution geometry unconditionally on return or throw.
     const viewport: { readonly width: number; readonly height: number } | null =
       readPassViewport(renderer);
+    const passKind: "beauty" | "structural" | "reflection" =
+      pass === "reflection" ? "reflection" : lit ? "beauty" : "structural";
     function draw(view: THREE.Camera): void {
-      const passKind: "beauty" | "structural" = lit ? "beauty" : "structural";
-      const popOverrides = collectPopulationVisibilityOverrides(
+      const visibilityOverrides = collectSceneVisibilityOverrides(
         scene,
         view,
         passKind,
@@ -116,7 +117,7 @@ export function renderScenePass(
         viewport,
         passKind,
       );
-      withScopedVisibility([...popOverrides, ...proxyOverrides], (): void => {
+      withScopedVisibility([...visibilityOverrides, ...proxyOverrides], (): void => {
         withScopedGeometry(lodSelection.overrides, (): void => {
           if (!lit) drawStructuralScene(renderer, scene, view, pass, passes);
           else if (readSceneMedia(scene).length !== 0)

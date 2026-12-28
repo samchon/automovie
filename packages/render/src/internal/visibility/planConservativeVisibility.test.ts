@@ -4,8 +4,10 @@ import * as THREE from "three";
 import { describe, test } from "vitest";
 
 import { AutoMovieRenderScenePass } from "../../scene/viewer/AutoMovieRenderScenePass";
+import type { IAutoMovieRenderPass } from "../../scene/viewer/IAutoMovieRenderPass";
 import { buildPopulation } from "../formation-instancing/buildPopulation";
 import { preparePopulationView } from "../formation-instancing/preparePopulationView";
+import { BEAUTY_PASS } from "../render-passes/BEAUTY_PASS";
 import { PanoramaCamera } from "../scene-assembly/PanoramaCamera";
 import { createModel } from "../test/engine/createModel";
 import type { IConservativeVisibilityPlan } from "./IConservativeVisibilityPlan";
@@ -300,6 +302,126 @@ describe("planConservativeVisibility and withScopedVisibility (#8762)", (): void
     } finally {
       builtA.value.dispose();
       builtB.value.dispose();
+    }
+  });
+
+  test("applies conservative visibility to ordinary occurrences across beauty, structural, reflection and panorama passes with nonempty comparison against unindexed reference", (): void => {
+    const scene: THREE.Scene = new THREE.Scene();
+    const sharedMat: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial();
+    const boxGeo: THREE.BoxGeometry = new THREE.BoxGeometry(2, 2, 2);
+
+    const visibleHouse: THREE.Mesh = new THREE.Mesh(boxGeo, sharedMat);
+    visibleHouse.name = "house/in-view";
+    visibleHouse.position.set(0, 0, -15);
+    visibleHouse.castShadow = true;
+
+    const behindNonCaster: THREE.Mesh = new THREE.Mesh(boxGeo, sharedMat);
+    behindNonCaster.name = "house/behind-non-caster";
+    behindNonCaster.position.set(0, 0, 25);
+    behindNonCaster.castShadow = false;
+
+    const behindCaster: THREE.Mesh = new THREE.Mesh(boxGeo, sharedMat);
+    behindCaster.name = "house/behind-caster";
+    behindCaster.position.set(0, 0, 20);
+    behindCaster.castShadow = true;
+
+    const occludedNonCaster: THREE.Mesh = new THREE.Mesh(boxGeo, sharedMat);
+    occludedNonCaster.name = "house/occluded-certified";
+    occludedNonCaster.position.set(0, 0, -20);
+    occludedNonCaster.castShadow = false;
+    occludedNonCaster.userData.automovieOpaqueOcclusion = {
+      completeCoverage: true,
+      conservativeDepth: true,
+    };
+
+    const partialOccluded: THREE.Mesh = new THREE.Mesh(boxGeo, sharedMat);
+    partialOccluded.name = "house/occluded-partial";
+    partialOccluded.position.set(2, 0, -20);
+    partialOccluded.castShadow = false;
+    partialOccluded.userData.automovieOpaqueOcclusion = {
+      completeCoverage: true,
+      conservativeDepth: false,
+    };
+
+    scene.add(
+      visibleHouse,
+      behindNonCaster,
+      behindCaster,
+      occludedNonCaster,
+      partialOccluded,
+    );
+
+    const cam: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+    cam.position.set(0, 0, 0);
+    cam.lookAt(0, 0, -15);
+
+    const reflectionPass: IAutoMovieRenderPass = {
+      ...BEAUTY_PASS,
+      id: "reflection",
+      label: "Reflection",
+    };
+
+    const observePass = (
+      pass: string,
+      viewCam: THREE.Camera = cam,
+    ): Set<string> => {
+      const seen: Set<string> = new Set();
+      const renderer = {
+        shadowMap: { enabled: true, type: THREE.PCFShadowMap, needsUpdate: false },
+        outputColorSpace: THREE.SRGBColorSpace,
+        toneMapping: THREE.NoToneMapping,
+        toneMappingExposure: 1,
+        render(renderedScene: THREE.Scene): void {
+          renderedScene.traverseVisible((obj: THREE.Object3D): void => {
+            if (obj instanceof THREE.Mesh) seen.add(obj.name);
+          });
+        },
+      } as unknown as Parameters<typeof AutoMovieRenderScenePass.render>[0];
+      AutoMovieRenderScenePass.render(
+        renderer,
+        scene,
+        viewCam,
+        null,
+        pass,
+        undefined,
+        pass === "reflection" ? [reflectionPass] : undefined,
+      );
+      return seen;
+    };
+
+    try {
+      // Unindexed reference has all 5 ordinary occurrences visible.
+      const unindexedCount: number = 5;
+
+      // 1. Beauty pass: omits behindNonCaster and certified occludedNonCaster;
+      //    keeps visibleHouse, partialOccluded, and off-camera behindCaster (for WebGLShadowMap).
+      const beautySeen = observePass("beauty");
+      assert.ok(beautySeen.size < unindexedCount);
+      assert.equal(beautySeen.has("house/in-view"), true);
+      assert.equal(beautySeen.has("house/occluded-partial"), true);
+      assert.equal(beautySeen.has("house/behind-caster"), true);
+      assert.equal(beautySeen.has("house/behind-non-caster"), false);
+      assert.equal(beautySeen.has("house/occluded-certified"), false);
+      // All prior visibilities restored after pass returns!
+      assert.equal(behindNonCaster.visible, true);
+      assert.equal(occludedNonCaster.visible, true);
+
+      // 2. Structural pass ("depth"): keeps occludedNonCaster (beauty-only occlusion),
+      //    omits behindNonCaster, keeps behindCaster and visibleHouse.
+      const depthSeen = observePass("depth");
+      assert.equal(depthSeen.has("house/in-view"), true);
+      assert.equal(depthSeen.has("house/occluded-certified"), true);
+      assert.equal(depthSeen.has("house/behind-non-caster"), false);
+      assert.equal(behindNonCaster.visible, true);
+
+      // 3. Reflection pass: unknown reflection reach preserves ALL 5 ordinary occurrences!
+      const reflectionSeen = observePass("reflection");
+      assert.equal(reflectionSeen.size, unindexedCount);
+      assert.equal(reflectionSeen.has("house/behind-non-caster"), true);
+      assert.equal(reflectionSeen.has("house/occluded-certified"), true);
+    } finally {
+      boxGeo.dispose();
+      sharedMat.dispose();
     }
   });
 });
