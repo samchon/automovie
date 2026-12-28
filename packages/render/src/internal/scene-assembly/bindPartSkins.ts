@@ -36,7 +36,7 @@ export function bindPartSkins(
 ): void {
   if (skins.length === 0) return;
   group.updateMatrixWorld(true);
-  const proxies: Map<string, THREE.Bone> = new Map();
+  const proxies: Map<string, PartSkinBone> = new Map();
   const skeletons: {
     readonly joints: readonly string[];
     readonly binds: readonly IAutoMovieTransform[];
@@ -63,10 +63,10 @@ export function bindPartSkins(
     if (skeleton === undefined) {
       const bones: THREE.Bone[] = skin.joints.map(
         (joint: string, j: number): THREE.Bone => {
-          let bone: THREE.Bone | undefined = proxies.get(joint);
+          let bone: PartSkinBone | undefined = proxies.get(joint);
           if (bone !== undefined) return bone;
           const carrier: THREE.Object3D | undefined = parts.get(joint);
-          bone = new THREE.Bone();
+          bone = new PartSkinBone();
           bone.name = joint;
           if (carrier === undefined)
             applySceneObjectTransform(bone, skin.binds[j]!);
@@ -112,6 +112,34 @@ export function bindPartSkins(
     }
     mesh.bind(skeleton, mesh.matrixWorld);
     mesh.userData.automoviePartSkin = true;
+    for (const bone of skeleton.bones)
+      if (bone instanceof PartSkinBone) bone.dependents.add(mesh);
+  }
+}
+
+/** A joint part can update after a skin that already checked its palette. */
+class PartSkinBone extends THREE.Bone {
+  public readonly dependents: Set<PosedSkinnedMesh> = new Set();
+  private readonly lastWorld: THREE.Matrix4 = new THREE.Matrix4();
+
+  public override updateMatrixWorld(force?: boolean): void {
+    super.updateMatrixWorld(force);
+    this.notifyIfMoved();
+  }
+
+  public override updateWorldMatrix(
+    updateParents: boolean,
+    updateChildren: boolean,
+    force?: boolean,
+  ): void {
+    super.updateWorldMatrix(updateParents, updateChildren, force);
+    this.notifyIfMoved();
+  }
+
+  private notifyIfMoved(): void {
+    if (this.lastWorld.equals(this.matrixWorld)) return;
+    this.lastWorld.copy(this.matrixWorld);
+    for (const mesh of this.dependents) mesh.invalidatePose();
   }
 }
 
