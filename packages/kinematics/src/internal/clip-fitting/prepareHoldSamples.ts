@@ -39,7 +39,6 @@ export function prepareHoldSamples(
   scale: number,
   uncertain?: (contact: number) => void,
   carrier?: ReturnType<typeof readCarrierTravel>,
-  incoming?: (contact: number, index: number) => Pose,
 ): (contact: number, index: number, a: Pose, b: Pose, emit: Emit) => void {
   const moving = prepareMovingHold(clip, links, scale);
   // Endpoint agreement cannot exclude a whole turn between the keys.
@@ -59,8 +58,7 @@ export function prepareHoldSamples(
     const right = poses[index + 1]!;
     const l = rates[index]!;
     const r = rates[index + 1]!;
-    if (stands && jump && incoming) b = incoming(contact, index);
-    if (stands && rigid && (!jump || incoming) && left.root.every((v, i) => i < 3 || v === right.root[i]) &&
+    if (stands && rigid && !jump && left.root.every((v, i) => i < 3 || v === right.root[i]) &&
         l.turning.every((v) => v === 0) && r.turning.every((v) => v === 0) &&
         left.values.every((v, i) => rig.coordinates[i]!.axis === null ||
           (v === right.values[i] && l.values[i] === 0 && r.values[i] === 0))) {

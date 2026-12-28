@@ -7,7 +7,6 @@ import type { IAutoMovieClipMap } from "@automovie/interface";
 
 import type { IClipLink } from "./IClipLink";
 import { constantClipTrack } from "./constantClipTrack";
-import { findClipLink } from "./findClipLink";
 import { listTouchLinks } from "./listTouchLinks";
 import { prepareTouchMotion } from "./prepareTouchMotion";
 
@@ -26,7 +25,7 @@ export function readCarrierTravel(
   scale: number,
   distance: number,
 ) {
-  const index = map.carrier === undefined ? 0 : findClipLink(links, map.carrier);
+  const index = map.carrier === undefined ? 0 : links.findIndex(({ id }) => id === map.carrier);
   const link = links[index]!;
   const at = { position: V.create(0, 0, 0), rotation: Q.identity() };
   const touch = { point: { link: index, at }, support: { link: -1, at } };

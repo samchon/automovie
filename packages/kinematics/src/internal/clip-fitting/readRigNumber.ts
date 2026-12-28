@@ -24,10 +24,10 @@ export function readRigNumber(
   rig: IAutoMovieResolvedRig,
   body: string,
   value: IAutoMovieStagingNumber,
-  restCache?: { frames?: Float64Array },
+  restCache?: { frames?: Float64Array; resolve?: ReturnType<typeof findRigCoordinates> },
 ): number | null {
   if (typeof value === "number") return value;
-  const cache: { frames?: Float64Array } = restCache ?? {};
+  const cache: { frames?: Float64Array; resolve?: ReturnType<typeof findRigCoordinates> } = restCache ?? {};
   switch (value.type) {
     case "sum":
       return evaluateSum(
@@ -35,8 +35,8 @@ export function readRigNumber(
         (operand) => readRigNumber(rig, body, operand, cache),
       );
     case "range": {
-      const found: ReturnType<typeof findRigCoordinates> = value.coordinate.body === body
-        ? findRigCoordinates(rig, value.coordinate)
+      const found = value.coordinate.body === body
+        ? (cache.resolve ??= findRigCoordinates(rig))(value.coordinate)
         : null;
       if (!found) return null;
       const share: number | null = readRigNumber(

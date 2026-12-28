@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { ClipFrameReader } from "./ClipFrameReader";
+import type { ClipReflections } from "./ClipReflections";
 import type { IClipLink } from "./IClipLink";
 import type { IClipNumber } from "./IClipNumber";
 import { sweepClipLinks } from "./sweepClipLinks";
@@ -26,6 +27,7 @@ export function prepareClipFrames(
   links: readonly IClipLink[],
   numbers: readonly IClipNumber[],
   readers?: Map<IAutoMovieTrack, (time: number) => IAutoMovieSampledChannel>,
+  reflections?: ClipReflections,
 ): ClipFrameReader {
   const tracks: readonly IAutoMovieTrack[] = [
     ...new Set([
@@ -92,12 +94,20 @@ export function prepareClipFrames(
       for (let i = 0; i < tracks.length; ++i)
         if (tracks[i]!.interpolation === "step") found[i] = before[i]!;
     }
+    const signs = reflections?.get(time);
     const vector = (
       trackIdx: number,
       rest: IAutoMovieVector3,
     ): IAutoMovieVector3 => {
       if (trackIdx < 0) return rest;
       const row = found[trackIdx]!.value;
+      if (signs) {
+        const values = [row[0]!, row[1]!, row[2]!];
+        for (const event of signs)
+          if (event.track === tracks[trackIdx])
+            values[event.axis] = (jumps ? event.before : event.after) ? -Number.MIN_VALUE : 0;
+        return { x: values[0]!, y: values[1]!, z: values[2]! };
+      }
       return { x: row[0]!, y: row[1]!, z: row[2]! };
     };
     const turn = (
@@ -111,7 +121,8 @@ export function prepareClipFrames(
     const outNumbers: Float64Array = new Float64Array(numberIndices.length);
     for (let i: number = 0; i < numberIndices.length; ++i) {
       const { track, component } = numberIndices[i]!;
-      outNumbers[i] = found[track]!.value[component]!;
+      const value = found[track]!.value[component]!;
+      outNumbers[i] = jumps && numbers[i]!.inverted?.has(time) ? -value : value;
     }
     return {
       time,

@@ -23,6 +23,7 @@ import type { IClipKeys } from "./IClipKeys";
 import type { IClipSpan } from "./IClipSpan";
 import type { IClipTouch } from "./IClipTouch";
 import type { IClipWay } from "./IClipWay";
+import type { checkClipClock } from "./checkClipClock";
 import { nameRigCoordinate } from "./nameRigCoordinate";
 import { restClipHold } from "./restClipHold";
 
@@ -47,6 +48,7 @@ export function writeClipStatements(
   moved: readonly number[],
   pace: number,
   coordinateName = nameRigCoordinate(rig),
+  inserts?: ReturnType<typeof checkClipClock>["inserts"],
 ): readonly IAutoMovieStagingStatement[] {
   const { location } = rig.rig;
   const baseOffset: number | null = from.offset === undefined
@@ -107,6 +109,23 @@ export function writeClipStatements(
     },
   );
 
+  // Both limits are firm samples. Keep a single instant, with an
+  // incoming field only on channels that change value or rate.
+  const outgoing = kept.filter((i) => !frames[i]!.jumps);
+  const event = (i: number) => frames[i - 1]?.jumps === true;
+  const point = (i: number) => ({
+    place: vectorAt(poses[i]!.root, 0),
+    velocity: V.scale(vectorAt(rates[i]!.travel, 0), 1 / pace),
+  });
+  const attitude = (i: number) => ({
+    rotation: quaternionAt(poses[i]!.root, 3),
+    rate: V.scale(vectorAt(rates[i]!.turning, 0), M.degrees(1) / pace),
+  });
+  const movedAt = (i: number) => event(i) && rates[i]!.travel.some((v, axis) =>
+    v !== rates[i - 1]!.travel[axis] || poses[i]!.root[axis] !== poses[i - 1]!.root[axis]);
+  const turnedAt = (i: number) => event(i) && (
+    rates[i]!.turning.some((v, axis) => v !== rates[i - 1]!.turning[axis]) ||
+    poses[i]!.root.subarray(3).some((v, axis) => v !== poses[i - 1]!.root[axis + 3]));
   const root: IAutoMovieStagingPath = {
     type: "path",
     location,
@@ -118,20 +137,23 @@ export function writeClipStatements(
       type: "points",
       frame: { type: "body", body },
       in: map.place.in,
-      points: kept.map((index) => ({
-        at: instant(frames[index]!.time),
-        place: vectorAt(poses[index]!.root, 0),
-        velocity: V.scale(vectorAt(rates[index]!.travel, 0), 1 / pace),
-      })),
+      points: outgoing.flatMap((index) => {
+        const before = inserts?.get(event(index) ? index - 1 : index);
+        const key = {
+          at: instant(frames[index]!.time),
+          ...point(index),
+          ...(movedAt(index) && { incoming: point(index - 1) }),
+        };
+        return before ? [...before.map(({ offset, place, velocity }) => ({
+          at: { ...from, offset }, place, velocity,
+        })), key] : [key];
+      }),
       attitude: {
         type: "keyed",
-        keys: kept.map((index) => ({
+        keys: outgoing.map((index) => ({
           at: instant(frames[index]!.time),
-          rotation: quaternionAt(poses[index]!.root, 3),
-          rate: V.scale(
-            vectorAt(rates[index]!.turning, 0),
-            M.degrees(1) / pace,
-          ),
+          ...attitude(index),
+          ...(turnedAt(index) && { incoming: attitude(index - 1) }),
         })),
       },
     },
@@ -149,20 +171,26 @@ export function writeClipStatements(
         type: "points",
         frame,
         in: { type: "body", body, frame: link },
-        points: keys.map(({ time, place, velocity }) => ({
-          at: instant(time),
-          place,
-          velocity: V.scale(velocity, 1 / pace),
-        })),
+        points: keys.flatMap(({ time, place, velocity }, i) => {
+          if (keys[i + 1]?.time === time) return [];
+          const prior = keys[i - 1];
+          return [{
+            at: instant(time), place, velocity: V.scale(velocity, 1 / pace),
+            ...(prior?.time === time && (V.distance(place, prior.place) || V.distance(velocity, prior.velocity))
+              ? { incoming: { place: prior.place, velocity: V.scale(prior.velocity, 1 / pace) } } : {}),
+          }];
+        }),
         attitude: { type: "free" },
       },
     }),
   );
 
-  // One key is enough for a coordinate that only rounding moves.
+  // A mapped curve can return to its initial value with nonzero tangents.
+  const driven = new Set(map.channels.map(({ to }) => to));
   const live: readonly number[] = moved.filter((coordinate) =>
     poses.some(
-      ({ values }) => Math.abs(values[coordinate]! - poses[0]!.values[coordinate]!) > CLIP_DEGENERATE,
+      ({ values }, i) => Math.abs(values[coordinate]! - poses[0]!.values[coordinate]!) > CLIP_DEGENERATE ||
+        (driven.size > 0 && rates[i]!.values[coordinate] !== 0 && driven.has(coordinateName(coordinate).of)),
     ),
   );
   const active = new Set(live);
@@ -173,7 +201,7 @@ export function writeClipStatements(
     body,
     during,
     pace: { type: "keyed" },
-    keys: kept.flatMap((index, order) => {
+    keys: outgoing.flatMap((index, order) => {
       const named: readonly number[] = order === 0 ? moved : live;
       return named.length === 0
         ? []
@@ -182,6 +210,13 @@ export function writeClipStatements(
               at: instant(frames[index]!.time),
               values: named.map((coordinate) => ({
                 ...coordinateName(coordinate),
+                ...(event(index) && (poses[index - 1]!.values[coordinate] !== poses[index]!.values[coordinate] ||
+                    rates[index - 1]!.values[coordinate] !== rates[index]!.values[coordinate]) && {
+                  incoming: {
+                    value: poses[index - 1]!.values[coordinate]!,
+                    rate: rates[index - 1]!.values[coordinate]! / pace,
+                  },
+                }),
                 value: poses[index]!.values[coordinate]!,
                 rate: active.has(coordinate)
                   ? rates[index]!.values[coordinate]! / pace

@@ -1,8 +1,10 @@
 /**
  * The samples that are kept as keys so that every other one lies within the errors.
  *
- * Between two keys the sample with the greatest error becomes a key, and both sides are
- * read again, until none is above 1. It ends, because each round makes a sample a key.
+ * Visit samples from both ends and stop at the first miss. Each split
+ * costs at most twice the size of its smaller child. An index can be
+ * on that side only logarithmically often. Accepted intervals read all
+ * their samples once.
  *
  * @reference [ozz-animation](https://github.com/guillaumeblanc/ozz-animation): recursive Ramer-Douglas-Peucker keyframe decimation.
  * @param firm Samples that are keys in any case, rising, with both ends.
@@ -18,13 +20,12 @@ export function reduceClipKeys(
   );
   for (let pair = open.pop(); pair; pair = open.pop()) {
     const [from, to] = pair;
-    let greatest: number = 1;
-    let split: number = -1;
-    for (let at: number = from + 1; at < to; ++at) {
-      const found: number = error(from, to, at);
-      if (found <= greatest) continue;
-      greatest = found;
+    let split = -1;
+    for (let offset = 0; offset < to - from - 1; ++offset) {
+      const at = offset % 2 ? to - (offset + 1) / 2 : from + 1 + offset / 2;
+      if (error(from, to, at) <= 1) continue;
       split = at;
+      break;
     }
     if (split < 0) continue;
     kept.add(split);

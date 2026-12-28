@@ -18,6 +18,7 @@ import { readWritten } from "../staging-reading/readWritten";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
 import type { ClipFrameReader } from "./ClipFrameReader";
+import type { ClipReflections } from "./ClipReflections";
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipHold } from "./IClipHold";
 import type { IClipKeys } from "./IClipKeys";
@@ -30,6 +31,7 @@ import type { IClipTransfer } from "./IClipTransfer";
 import type { IClipWay } from "./IClipWay";
 import { addClipSeconds } from "./addClipSeconds";
 import { carryClipEnds } from "./carryClipEnds";
+import { checkClipClock } from "./checkClipClock";
 import { clipFinding } from "./clipFinding";
 import { compareClipPoses } from "./compareClipPoses";
 import { compareClipSizes } from "./compareClipSizes";
@@ -103,7 +105,7 @@ export function fitClip(
     }));
   };
 
-  const links: readonly IClipLink[] = prepareClipLinks(props);
+  const links: readonly IClipLink[] = prepareClipLinks(props, settled.lookup);
   const compared: IClipFrame = {
     time: 0,
     jumps: false,
@@ -166,22 +168,34 @@ export function fitClip(
   const { map } = props;
 
   // What the sampling may miss counts in the lengths of the rig, and no factor is above the greatest one.
-  const size: number = compareClipSizes(map, rig, links, compared, rested);
+  const size: number = map.scale ?? compareClipSizes(map, rig, links, compared, rested);
   const greatest: number = map.scale ??
     touches.reduce((most, { ratio }) => Math.max(most, ratio), size);
   const numbers: readonly IClipNumber[] = map.channels.map(
     ({ node, path, component, factor, error }) => {
-      const track = clip.tracks.find(({ channel }) => channel.kind === "node" && channel.node === node && channel.path === path)!;
+      const track = settled.lookup(node, path)!;
+      // Slerp chooses a hemisphere for the whole arc, but a scalar
+      // mapped from a quaternion sees the stored sign at the next key.
+      const inverted = new Set<number>();
+      if (path === "rotation" && track.interpolation === "linear") {
+        const { times, values } = track;
+        for (let k = 1; k < times.length; ++k) {
+          let dot = 0;
+          for (let c = 0; c < 4; ++c) dot += values[4 * k + c]! * values[4 * (k - 1) + c]!;
+          if (dot < 0 && values[4 * k + component] !== 0) inverted.add(times[k]!);
+        }
+      }
       return {
         track,
+        ...(inverted.size && { inverted }),
         component,
         width: track.values.length / track.times.length / (track.interpolation === "cubicspline" ? 3 : 1),
         error: error / Math.abs(factor),
       };
     },
   );
-  const readFrame: ClipFrameReader = prepareClipFrames(clip, links, numbers);
-  const reflections = new Set<number>();
+  const reflections: ClipReflections = new Map();
+  const readFrame: ClipFrameReader = prepareClipFrames(clip, links, numbers, undefined, reflections);
   let uncertainScale = false;
   const sourceSeconds = listClipSeconds(props, links, numbers, reflections, () => { uncertainScale = true; });
   const first: readonly IClipFrame[] = sampleClip(
@@ -196,26 +210,31 @@ export function fitClip(
     { used, translation, rotation: turned, scale: sized },
   ) =>
     !used || [translation, turned, sized].every((track) => !track || track.times.length === 1 || track.interpolation === "cubicspline"));
-  // Keep the first sample strictly within half the time tolerance of the edge.
-  const snap = (second: number): number => {
-    const half: number = tolerance.time / 2;
-    let lo: number = 0;
-    let hi: number = first.length;
-    while (lo < hi) {
-      const mid: number = Math.floor((lo + hi) / 2);
-      if (second - first[mid]!.time >= half) lo = mid + 1;
-      else hi = mid;
-    }
-    const frame: IClipFrame | undefined = first[lo];
-    return frame && frame.time - second < half ? frame.time : second;
-  };
   const inferred: IClipSpan[][] = [];
+  const arrivals = new Map<number, Map<number, number>>();
   const warnings: StagedFinding[][] = [];
   const searches = new Map<string, number>();
   visitTouchPlans(links, touches, (plan, contact) => {
     const touch = touches[contact]!;
     const { when } = touch.entry;
-    if (when.type !== "found") return;
+    if (when.type === "stated") {
+      // Select the incoming derivative from the original support-relative
+      // polynomial. A scalar key cannot change which velocity arrived.
+      const speeds = new Map<number, number>();
+      arrivals.set(contact, speeds);
+      const ordered = [...when.spans].sort((a, b) => a.start - b.start);
+      let i = 0;
+      for (const piece of prepareTouchMotion(plan, touch, clip.duration)) {
+        while (i < ordered.length && ordered[i]!.start <= piece.end) {
+          const { start } = ordered[i++]!;
+          if (start <= piece.start) continue;
+          const normal = piece.read(start, start)?.[2];
+          if (normal) speeds.set(start, Math.max(0, -(normal[0] / 2 + normal[1] / 2)));
+        }
+        if (i === ordered.length) break;
+      }
+      return;
+    }
     if (plan.curves) {
       const query = JSON.stringify([touch.point, touch.support, when.speed, when.distance, when.gap, when.least]);
       const earlier = searches.get(query);
@@ -258,17 +277,9 @@ export function fitClip(
       return inferred[contact]!;
     }
     const intervals: readonly IAutoMovieMotionInterval[] = when.spans;
-    const least: number = tolerance.time;
-    return intervals.map((during, index): IClipSpan => {
-      const { start, end } = during;
-      // Two edges closer than the clock can share a sample. Keep them distinct,
-      // including the edges on opposite sides of a short gap.
-      if (end - start < tolerance.time) return { contact, during };
-      const before = intervals[index - 1];
-      const after = intervals[index + 1];
-      const from = before && start - before.end < tolerance.time ? start : snap(start);
-      const to = after && after.start - end < tolerance.time ? end : snap(end);
-      return { contact, during: to > from && to - from >= least ? { start: from, end: to } : during };
+    return intervals.map((during) => {
+      const arrives = arrivals.get(contact)?.get(during.start);
+      return { contact, during, ...(arrives !== undefined && { arrives }) };
     });
   });
   const borne: number | null = map.scale ?? measureClipScale(touches, spans);
@@ -285,7 +296,7 @@ export function fitClip(
   for (const t of carrier?.firm ?? []) edges.add(t);
   const { frames, fits, unresolved } = guardClipTurns(
     addClipSeconds(readFrame, first, [...edges]), readFrame, joints.find(({ link }) => link === 0)!,
-    links, compared, map.place.turn, clip.loop === "repeat", tolerance.angle, reflections,
+    links, compared, map.place.turn, clip.loop === "repeat", tolerance.angle,
   );
   if (unresolved || uncertainScale) tell([clipFinding("warning", {
     kind: "undecided", segments: ["clip"], value: clip.duration,
@@ -303,11 +314,12 @@ export function fitClip(
     values,
     scale,
   );
+  const resolve = findRigCoordinates(rig);
   const channels: readonly number[] = map.channels.map(
-    ({ to }) => findRigCoordinates(rig, { of: to })!.coordinates[0]!,
+    ({ to }) => resolve({ of: to })!.coordinates[0]!,
   );
   const cut: Map<number, IClipTransfer.ICut> = new Map(transfer.cut);
-  const applyChannels = (pose: IClipPose, frame: IClipFrame, report: boolean): void => map.channels.forEach((
+  const applyChannels = (pose: IClipPose, frame: IClipFrame): void => map.channels.forEach((
     { factor, offset },
     index,
   ) => {
@@ -316,18 +328,19 @@ export function fitClip(
     const value: number = frame.numbers[index]! * factor + offset;
     const kept: number = Math.min(most, Math.max(least, value));
     pose.values[coordinate] = kept;
-    if (report && Math.abs(value - kept) > (cut.get(coordinate)?.most ?? 0))
+    if (Math.abs(value - kept) > (cut.get(coordinate)?.most ?? 0))
       cut.set(coordinate, { most: Math.abs(value - kept), at: frame.time });
   });
-  transfer.poses.forEach((pose, second) => applyChannels(pose, frames[second]!, true));
+  transfer.poses.forEach((pose, second) => applyChannels(pose, frames[second]!));
 
   const bodies: readonly Float64Array[] = transfer.poses.map(sweep);
   const holding: readonly IAutoMovieDirections[] = touches.map(
     ({ entry, site }) => entry.hold ?? rig.rig.sites!.find(({ id }) => id === site)!.holds ?? {},
   );
-  const travel = carrier && frames.map(({ time }) => carrier.read(time));
+  const travel = carrier && frames.map(({ time, jumps }, i) =>
+    carrier.read(time, jumps ? -1 : frames[i - 1]?.jumps ? 1 : undefined));
   const firm: readonly number[] = frames.flatMap(({ time, jumps }, index) =>
-    index === 0 || index === frames.length - 1 || edges.has(time) || jumps || frames[index - 1]!.jumps
+    index === 0 || index === frames.length - 1 || edges.has(time) || jumps || frames[index - 1]!.jumps || frames[index + 1]?.jumps
       ? [index]
       : [],
   );
@@ -336,8 +349,9 @@ export function fitClip(
   const timeToFrame: Map<number, number> = new Map(
     frames.map(({ time }, index) => [time, index]),
   );
+  const endOf = findRigEnd(rig);
   const touchCoords: readonly (readonly number[])[] = touches.map((touch) => {
-    const end: number = findRigEnd(rig, touch.entry.chain);
+    const end: number = endOf(touch.entry.chain);
     if (end < 0) return [];
     const coords: number[] = [];
     for (const link of listRigChain(rig, end)) {
@@ -368,7 +382,8 @@ export function fitClip(
     byContact[contact]!.push(index);
     const coords: readonly number[] = touchCoords[contact]!;
     markSide(timeToFrame.get(start), coords, 1);
-    markSide(timeToFrame.get(end), coords, -1);
+    const finish = timeToFrame.get(end)!;
+    markSide(frames[finish - 1]?.jumps ? finish - 1 : finish, coords, -1);
   }
   const keyTimes: ReadonlySet<number> | undefined = rated
     ? undefined
@@ -384,19 +399,11 @@ export function fitClip(
     keyTimes,
     travel,
     fits,
+    numbers,
   );
   const offset = props.from.offset === undefined ? 0 : readWritten(props.from.offset);
-  const instant = (index: number) => (offset ?? 0) + pace * frames[index]!.time;
-  let drift = 0;
-  let misplaced = false;
-  for (const i of keys.kept) {
-    const error = Math.abs((instant(i) - (offset ?? 0)) - pace * frames[i]!.time);
-    drift = Math.max(drift, error);
-    const rate = keys.rates[i]!;
-    if (error > tolerance.time || error * M.norm(rate.travel) > pace * tolerance.distance ||
-        error * M.norm(rate.turning) > pace * M.radians(tolerance.angle)) misplaced = true;
-  }
-  if (carrier?.unresolved || misplaced || keys.kept.some((i, k) => k > 0 && instant(i) <= instant(keys.kept[k - 1]!)))
+  const clock = checkClipClock(frames, keys, offset ?? 0, pace, tolerance);
+  if (carrier?.unresolved || clock.unresolved)
     tell([clipFinding("warning", {
       kind: "undecided", segments: ["clip"], value: clip.duration,
       expected: "Distinct instants within the requested time and motion tolerances",
@@ -406,28 +413,11 @@ export function fitClip(
   const estimated = new Set<number>();
   const seen = (contact: number, index: number) =>
     seeRigTouch(touches[contact]!, frames[index]!, bodies[index]!, scale);
-  // Evaluate each cut once, holding STEP channels on the incoming side
-  // and reading continuous channels at the actual end of the interval.
-  const limits = new Map<number, { frame: IClipFrame; body?: Float64Array }>();
-  const incoming = (contact: number, index: number) => {
-    const touch = touches[contact]!;
-    let limit = limits.get(index);
-    if (!limit) {
-      limit = { frame: readFrame(frames[index + 1]!.time, false, frames[index]!.time) };
-      limits.set(index, limit);
-    }
-    if (touch.entry.stands && !limit.body) {
-      const pose = transferAttitudes(props, links, joints, compared, [limit.frame], values, scale).poses[0]!;
-      applyChannels(pose, limit.frame, false);
-      limit.body = sweep(pose);
-    }
-    return seeRigTouch(touch, limit.frame, limit.body ?? bodies[index]!, scale);
-  };
   const separated = spans.map((span) => {
     const { contact, during } = span;
     const i = timeToFrame.get(during.end)!;
     if (!frames[i - 1]?.jumps || touches[contact]!.entry.when.type !== "stated") return span;
-    const before = incoming(contact, i - 1);
+    const before = seen(contact, i - 1);
     const after = seen(contact, i);
     const a = before.position;
     const b = after.position;
@@ -437,7 +427,7 @@ export function fitClip(
   const holds: readonly IClipHold[] = fitContactPlaces(
     touches, separated, frames, seen,
     holding,
-    prepareHoldSamples(props, links, touches, frames, keys, scale, (contact) => estimated.add(contact), carrier, incoming),
+    prepareHoldSamples(props, links, touches, frames, keys, scale, (contact) => estimated.add(contact), carrier),
     (first, contact) => { if (estimated.has(first)) estimated.add(contact); },
   );
   const conflicts = new Set<number>();
@@ -486,6 +476,7 @@ export function fitClip(
     moved,
     pace,
     coordinateName,
+    clock.inserts,
   );
   const names: Set<string> = new Set();
   const statements: IAutoMovieStagingStatement[] = [];
@@ -514,8 +505,8 @@ export function fitClip(
     scale,
     pace,
     gravity: scale / (pace * pace),
-    error: { distance: keys.distance, angle: keys.angle, time: drift },
-    keys: keys.kept.length,
+    error: { distance: keys.distance, angle: keys.angle, time: clock.drift },
+    keys: keys.kept.reduce((count, i) => count + (frames[i]!.jumps ? 0 : 1) + (clock.inserts.get(i)?.length ?? 0), 0),
     omitted: listClipOmissions(props, links, transfer.lost),
     clipped: [...cut].sort(([one], [other]) => one - other).map(
       ([coordinate, { most, at }]) => ({
@@ -548,7 +539,8 @@ export function fitClip(
         slide = Math.max(slide, holds[index]!.slide);
         lift = Math.max(lift, holds[index]!.lift);
         const start = timeToFrame.get(spans[index]!.during.start)!;
-        arrives = Math.max(arrives, factor * (spans[index]!.arrives ?? measureClipArrival(frames, height, start)));
+        arrives = Math.max(arrives, factor * (frames[start - 1]?.jumps && height(start - 1) !== height(start) ? 0 :
+          spans[index]!.arrives ?? measureClipArrival(frames, height, start)));
       }
       return {
         id: touch.entry.id,

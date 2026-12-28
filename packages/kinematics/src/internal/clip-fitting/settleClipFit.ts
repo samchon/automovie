@@ -8,6 +8,7 @@ import { CLIP_FITTING } from "./CLIP_FITTING";
 import type { ClipFindingReport } from "./ClipFindingReport";
 import type { IClipOrigins } from "./IClipOrigins";
 import { clipFinding } from "./clipFinding";
+import { indexClipTracks } from "./indexClipTracks";
 import type { nameRigCoordinate } from "./nameRigCoordinate";
 import { settleClipLinks } from "./settleClipLinks";
 import { settleClipMap } from "./settleClipMap";
@@ -25,7 +26,7 @@ export function settleClipFit(
   props: AutoMovieKinematicsClipFitting.IProps,
   findings: StagedFinding[],
   coordinateName: ReturnType<typeof nameRigCoordinate>,
-): { readonly props: AutoMovieKinematicsClipFitting.IProps; readonly origins: IClipOrigins } {
+): { readonly props: AutoMovieKinematicsClipFitting.IProps; readonly origins: IClipOrigins; readonly lookup: ReturnType<typeof indexClipTracks> } {
   const tell: ClipFindingReport = (finding, severity = "error") => {
     findings.push(clipFinding(severity, finding));
   };
@@ -50,6 +51,7 @@ export function settleClipFit(
     });
     tolerance = { ...tolerance, time: ASSUMED_TOLERANCE.time };
   }
+  const lookup = indexClipTracks(clip);
   const { map, origins } = settleClipMap(
     props.map,
     links,
@@ -59,6 +61,7 @@ export function settleClipFit(
     tolerance,
     tell,
     coordinateName,
+    lookup,
   );
-  return { props: { ...props, clip, links, tolerance, map }, origins };
+  return { props: { ...props, clip, links, tolerance, map }, origins, lookup };
 }

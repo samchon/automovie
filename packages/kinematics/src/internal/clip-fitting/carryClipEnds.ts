@@ -52,12 +52,14 @@ export function carryClipEnds(
   firm: readonly number[],
   findings: StagedFinding[],
 ): readonly IClipWay[] {
+  const endOf = findRigEnd(rig);
+  const linkOf = findClipLink(links);
   return map.ends.flatMap(({ end, carrier, tip }): readonly IClipWay[] => {
-    const number: number = findRigEnd(rig, end);
+    const number: number = endOf(end);
     const { from, site } = rig.ends[number]!;
     const { link, transform } = fixRigSite(rig, site);
-    const base: number = findClipLink(links, carrier);
-    const spot: IClipSpot = { link: findClipLink(links, tip.link), at: tip.at };
+    const base: number = linkOf(carrier);
+    const spot: IClipSpot = { link: linkOf(tip.link), at: tip.at };
     const { length, first } = measureSourceChain(links, compared, base, spot);
     const ratio = clipChainRatio(measureRigChain(rig, rested, number), length);
     if (typeof ratio === "string") {

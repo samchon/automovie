@@ -12,7 +12,7 @@ export function visitTouchPlans(
 ): void {
   const groups = new Map<string, number[]>();
   touches.forEach(({ entry, point, support }, contact) => {
-    if (entry.when.type !== "found") return;
+    if (entry.when.type === "stated" && !entry.when.spans.some(({ start }) => start > 0)) return;
     const key = `${point.link}/${support.link}`;
     const known = groups.get(key);
     if (known) known.push(contact);

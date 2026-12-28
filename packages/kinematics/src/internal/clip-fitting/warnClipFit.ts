@@ -40,7 +40,7 @@ export function warnClipFit(
     const { distance, angle, time } = jump as { readonly distance: number; readonly angle: number; readonly time: number };
     findings.push(clipFinding("warning", {
       kind: "conflict", segments: ["clip"], value: [distance, angle], expected: "A recording that moves without a jump",
-      reason: `At ${time} s the recording jumps by ${distance} m and ${angle} degrees, which is played within the tolerance of time.`,
+      reason: `At ${time} s the recording jumps by ${distance} m and ${angle} degrees, with distinct incoming and outgoing states.`,
       fix: "Use linear or cubic keys, or cut the recording there.",
     }));
   }

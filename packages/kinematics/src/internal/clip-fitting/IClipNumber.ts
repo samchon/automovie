@@ -11,6 +11,9 @@ export interface IClipNumber {
   /** Which of them. */
   readonly component: number;
 
+  /** Shortest arcs which approach a key through its opposite quaternion. */
+  readonly inverted?: ReadonlySet<number>;
+
   /** Greatest error, in the unit of the track. */
   readonly error: number;
 }

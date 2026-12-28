@@ -45,6 +45,27 @@ function request(motion: IAutoMovieRigJointMotion, track: IAutoMovieTrack): Auto
   };
 }
 
+test.each([32, 64])("sample refinement visits each stationary tail interval locally at %i keys", (count) => {
+  const times = Array.from({ length: count + 1 }, (_, i) => i / count);
+  const props = request(ball(90), {
+    channel: { kind: "node", node: "root", path: "rotation" }, interpolation: "cubicspline", times,
+    values: times.flatMap((_, i) => [
+      0, 0, i === 1 ? -8 * count : 0, 0, 0, 0, 0, 1, 0, 0, i === 0 ? 8 * count : 0, 0,
+    ]),
+  });
+  const links = prepareClipLinks(props);
+  const read = prepareClipFrames(props.clip, links, []);
+  let visits = 0;
+  const result = sampleClip((t, jumps) => {
+    const frame = read(t, jumps);
+    return { ...frame, get jumps() { if (t > 0.5) ++visits; return frame.jumps; } };
+  }, links, [], listClipSeconds(props, links, []), props.tolerance);
+  const measured = visits;
+  assert.ok(result.length > times.length);
+  assert.deepEqual(result.slice(-count / 2).map(({ time }) => time), times.slice(-count / 2));
+  assert.ok(measured > 0 && measured <= 5 * count, String(measured));
+});
+
 test.each([16, 32])("turn refinement leaves the distant tail of %i intervals alone", (count) => {
   const times = Array.from({ length: count + 1 }, (_, i) => i / count);
   const props = request(ball(90), {
@@ -93,6 +114,39 @@ test.each([16, 32])("redundant constant source keys need only the two ends at %i
   });
   assert.deepEqual(listClipSeconds(props, prepareClipLinks(props), []),
     [{ time: 0, jumps: false }, { time: 1, jumps: false }]);
+});
+
+test.each([32, 64])("coordinate naming reads channels and their tracks once per fit at %i entries", (count) => {
+  const ids = Array.from({ length: count }, (_, i) => `glow-${i}`);
+  const props = request(ball(90), {
+    channel: { kind: "node", node: "hand", path: "rotation" },
+    interpolation: "linear", times: [0, 1], values: [0, 0, 0, 1, 0, 0, 0, 1],
+  });
+  const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: {
+    ...createChain([1], () => ball(90)),
+    channels: ids.map((id) => ({ id, unit: "1", range: null, rest: 0 })),
+  } }));
+  let names = 0;
+  let nodes = 0;
+  const tracks: IAutoMovieTrack[] = ids.map((id, i) => ({
+    channel: { kind: "node", get node() { ++nodes; return id; }, path: "weights" },
+    interpolation: "linear", times: [0, 1], values: [i, i + 1],
+  }));
+  const answer = acceptStaged(AutoMovieKinematicsClipFitting.fit({
+    ...props, clip: { ...props.clip, tracks },
+    rig: { ...rig, coordinates: rig.coordinates.map((one) => ({
+      ...one, get of() { ++names; return one.of; },
+    })) },
+    map: {
+      ...props.map, channels: ids.map((id) => ({
+        node: id, path: "weights", component: 0, to: id, factor: 1, offset: 0, error: 0.001,
+      })),
+    },
+  }));
+  const base = answer.statements.find((s) => s.type === "base");
+  assert.ok(base?.type === "base");
+  assert.deepEqual(base.keys.at(-1)!.values.map(({ of, value }) => [of, value]), ids.map((id, i) => [id, i + 1]));
+  assert.ok(names <= 16 * count && nodes <= 16 * count, JSON.stringify({ count, names, nodes }));
 });
 
 test("coordinate naming visits the rig once for both eight and sixteen emitted keys", () => {

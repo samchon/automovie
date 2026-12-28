@@ -12,6 +12,7 @@ import type { ILedCoordinate } from "../rig-asking/ILedCoordinate";
 import type { IClipBody } from "./IClipBody";
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipKeys } from "./IClipKeys";
+import type { IClipNumber } from "./IClipNumber";
 import type { IClipPose } from "./IClipPose";
 import type { IClipPoseRate } from "./IClipPoseRate";
 import { compareClipPoses } from "./compareClipPoses";
@@ -46,12 +47,34 @@ export function keyClipPoses(
   keyTimes?: ReadonlySet<number>,
   travel?: readonly Float64Array[],
   fits?: (from: number, to: number, piece: number) => boolean,
+  numbers?: readonly IClipNumber[],
 ): IClipKeys {
+  // A stated edge may differ from a native key only by the rounding
+  // of a sum (for instance a phase added to a period). Preserve both
+  // instants, but never extrapolate the difference of two such poses
+  // into the entire next interval. Share only their velocity stencil.
+  const aliases = new Map<number, number>();
+  if (keyTimes && contactSides?.size) {
+    for (const i of contactSides.keys()) {
+      const frame = frames[i]!;
+      if (keyTimes.has(frame.time) || frame.jumps || frames[i - 1]?.jumps) continue;
+      for (const j of [i - 1, i + 1]) {
+        const key = frames[j];
+        if (!key || !keyTimes.has(key.time) || key.jumps || frames[j - 1]?.jumps) continue;
+        if (Math.abs(frame.time - key.time) < tolerance.time / 2 &&
+            clip.duration + frame.time === clip.duration + key.time) aliases.set(i, j);
+      }
+    }
+  }
+  const order = aliases.size ? frames.flatMap((_, i) => aliases.has(i) ? [] : [i]) : undefined;
+  const samples = order ? order.map((i) => frames[i]!) : frames;
+  const targets = order ? order.map((i) => poses[i]!) : poses;
+  const indexOf = order && new Map(order.map((i, k) => [i, k]));
   const rates: readonly IClipPoseRate[] = frames.map((_, index) => {
     const rate = measurePoseRate(
-      frames,
-      poses,
-      index,
+      samples,
+      targets,
+      indexOf ? indexOf.get(aliases.get(index) ?? index)! : index,
       clip.loop === "repeat",
       contactSides?.get(index),
       keyTimes,
@@ -59,10 +82,39 @@ export function keyClipPoses(
     if (!travel) return rate;
     return { ...rate, travel: travel[index]! };
   });
+  const resolve = findRigCoordinates(rig);
   const channels = map.channels.map(({ to, error }) => ({
-    coordinate: findRigCoordinates(rig, { of: to })!.coordinates[0]!,
+    coordinate: resolve({ of: to })!.coordinates[0]!,
     error,
   }));
+  // Scalar Hermite tracks already supply their rates. Even a piece too
+  // short to split can have equal values and a substantial excursion.
+  numbers?.forEach(({ track, width, component }, channel) => {
+    if (track.interpolation !== "cubicspline" || track.times.length < 2 ||
+        (track.channel.kind === "node" && track.channel.path === "rotation")) return;
+    const { coordinate } = channels[channel]!;
+    const { factor, offset } = map.channels[channel]!;
+    const { least, most } = rig.coordinates[coordinate]!;
+    const { times, values } = track;
+    let key = 1;
+    for (const [i, frame] of frames.entries()) {
+      const { time, jumps } = frame;
+      while (key < times.length - 1 && (times[key]! < time || (times[key] === time && !jumps))) ++key;
+      const a = 3 * width * (key - 1) + width + component;
+      const b = a + 3 * width;
+      const h = times[key]! - times[key - 1]!;
+      const u = (time - times[key - 1]!) / h;
+      const v = values[a + width]!;
+      const w = values[b - width]!;
+      const held = (jumps && time === times[0]) ||
+        (time === times.at(-1) && time < clip.duration && !jumps);
+      const slope = held || u < 0 || u > 1 ? 0 : u === 0 ? v : u === 1 ? w :
+        6 * u * (1 - u) * (values[b]! - values[a]!) / h +
+        (1 - u) * (1 - 3 * u) * v + u * (3 * u - 2) * w;
+      const value = frame.numbers[channel]! * factor + offset;
+      rates[i]!.values[coordinate] = value < least || value > most ? 0 : slope * factor;
+    }
+  });
   // Precompute downstream lever-arm upper bounds per link so smooth spans skip full FK sweeps.
   // Returns `null` when non-link site offsets or unbounded prismatic slides cannot be bounded statically.
   const reachFromLink: Float64Array | null = computeDownstreamReach(rig);
@@ -129,8 +181,13 @@ export function keyClipPoses(
     }
     for (let i: number = 0; i < channels.length; ++i) {
       const { coordinate, error } = channels[i]!;
-      const err: number = Math.abs(pose.values[coordinate]! - ref.values[coordinate]!) /
-        error;
+      const span = frames[to]!.time - start;
+      const u = (frames[at]!.time - start) / span;
+      const width = Math.max(frames[at + 1]!.time - frames[at]!.time, frames[at]!.time - frames[at - 1]!.time);
+      const slope = 6 * u * (1 - u) * (poses[to]!.values[coordinate]! - poses[from]!.values[coordinate]!) / span +
+        (1 - u) * (1 - 3 * u) * rates[from]!.values[coordinate]! + u * (3 * u - 2) * rates[to]!.values[coordinate]!;
+      const err = (Math.abs(pose.values[coordinate]! - ref.values[coordinate]!) +
+        width * Math.abs(slope - rates[at]!.values[coordinate]!) / 3) / error;
       if (err > channel) channel = err;
     }
     if (reachFromLink !== null) {

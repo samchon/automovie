@@ -65,7 +65,8 @@ export function fitContactPlaces(
         if (frames[mid]!.time < start) low = mid + 1;
         else high = mid;
       }
-      const first: number = low;
+      // A contact starts on the outgoing side of an event.
+      const first = frames[low]?.jumps && frames[low + 1]?.time === start ? low + 1 : low;
       let last: number = first;
       while (last < frameCount && frames[last]!.time <= end) ++last;
       // The incoming side owns the final duration of a STEP. The sample
@@ -85,7 +86,7 @@ export function fitContactPlaces(
           weight: (integrate ? 0 : (frames[nextFrame]!.time - frames[prevFrame]!.time) / 2) +
             (frame + 1 === last ? end - frames[frame]!.time : 0),
         };
-        if (integrate && frame > first) {
+        if (integrate && frame > first && frames[frame]!.time > frames[prevFrame]!.time) {
           const previous = ownList.at(-1)!;
           interior!(contact, prevFrame, previous, sample, (pose, weight) => {
             const item: ISample = { position: pose.position, rotation: pose.rotation, weight: weight * ratio };

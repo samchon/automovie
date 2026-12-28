@@ -8,13 +8,13 @@ import type { IAutoMovieTrack } from "@automovie/interface";
 /**
  * Scales change the rigid frame when their sign changes. Partition at
  * every root of the component, even if both keys have the same sign.
- * A zero itself belongs to the nonnegative branch.
+ * Emit the one-sided signs at the event, never a finite transition.
  */
 export function visitClipReflections(
   { times, values, interpolation }: IAutoMovieTrack,
   duration: number,
   tolerance: number,
-  visit: (before: number, after: number) => void,
+  visit: (time: number, axis: number, before: boolean, after: boolean) => void,
   uncertain?: () => void,
 ): void {
   const cubic = interpolation === "cubicspline";
@@ -30,9 +30,14 @@ export function visitClipReflections(
       const b = values[i + stride]!;
       const left = cubic ? values[i + 3]! : 0;
       const right = cubic ? values[i + 6]! : 0;
-      // All four Bernstein controls are on the same side.
-      if ((a >= 0 && b >= 0 && left >= 0 && right <= 0) ||
-          (a < 0 && b < 0 && left <= 0 && right >= 0)) continue;
+      // Clear the denominator of each inner Bernstein control and
+      // compare before rounding the duration or subtracting the keys.
+      const sign = Binary.binary64SumProductsSign;
+      const first = sign([[3, a], [end, left], [-start, left]]);
+      const last = sign([[3, b], [start, right], [-end, right]]);
+      if (first !== undefined && last !== undefined &&
+          ((a >= 0 && b >= 0 && first >= 0 && last >= 0) ||
+           (a < 0 && b < 0 && first <= 0 && last <= 0))) continue;
       const d = b - a;
       const l = h * left;
       const r = h * right;
@@ -49,42 +54,33 @@ export function visitClipReflections(
       }
       // Sturm counts certify the supplied coefficients. Report any
       // rounding in their conversion from the native Hermite data.
-      const sign = Binary.binary64SumProductsSign;
       if (sign([[b], [-a], [-d]]) !== 0 || (cubic && (
         sign([[end], [-start], [-h]]) !== 0 || sign([[h, left], [-l]]) !== 0 ||
         sign([[h, right], [-r]]) !== 0 || sign([[3, d], [-2, l], [-r], [-c[2]!]]) !== 0 ||
         sign([[-2, d], [l], [r], [-c[3]!]]) !== 0))) uncertain?.();
       const roots = Exact.encloseCubicLevel(c, 1, 0);
       const at = (u: number) => u === 0 ? start : u === 1 ? end : start + h * u;
-      const cut = (lo: number, hi: number) => {
-        if (hi < 0 || lo > duration) return;
-        const before = Math.max(0, lo);
-        const after = Math.min(duration, hi);
-        if (after <= before || after - before > tolerance) uncertain?.();
-        if (after > before) visit(before, after);
+      const cut = (time: number, before: boolean, after: boolean) => {
+        if (time < 0 || time > duration || before === after) return;
+        visit(time, axis, before, after);
       };
-      let previous = start;
       let negative = roots.afterStart < 0;
-      const width = tolerance / 4;
-      if (negative !== (a < 0))
-        cut(start, start + Math.min(width, (at(roots.interior[0]?.start ?? 1) - start) / 4));
-      for (const [j, root] of roots.interior.entries()) {
+      cut(start, a < 0, negative);
+      for (const root of roots.interior) {
         const lo = at(root.start);
         const hi = at(root.end);
-        const next = at(roots.interior[j + 1]?.start ?? 1);
-        const before = lo - Math.min(width, (lo - previous) / 4);
-        const after = hi + Math.min(width, (next - hi) / 4);
-        if (root.count > 1) uncertain?.();
-        if (negative !== (root.after < 0)) cut(before, after);
-        else if (negative) {
-          if (lo !== hi) uncertain?.();
-          cut(before, lo);
-          cut(lo, after);
+        const after = root.after < 0;
+        if (root.count > 1 || hi - lo > tolerance) uncertain?.();
+        // A single isolated nonnegative value between two negative
+        // limits has no representation as a pair of one-sided values.
+        if (negative && after) {
+          uncertain?.();
+          if (hi >= 0 && hi <= duration) visit(hi, axis, true, true);
         }
-        negative = root.after < 0;
-        previous = hi;
+        cut(hi, negative, after);
+        negative = after;
       }
-      if (negative !== (b < 0)) cut(end - Math.min(width, (end - previous) / 4), end);
+      cut(end, negative, b < 0);
     }
   }
 }

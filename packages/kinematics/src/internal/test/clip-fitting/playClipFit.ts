@@ -31,7 +31,9 @@ export function playClipFit(fit: IAutoMovieClipFit, rig: IAutoMovieResolvedRig):
   const coordinates = rig.coordinates.map((one) => {
     const keys: readonly IRow[] = base.flatMap(({ at, values: stated }) => {
       const value: IAutoMovieStagingValue | undefined = stated.find((key) => names(key, one));
-      return value ? [{ time: offset(at), row: [Number(value.value)], rate: [Number(value.rate)] }] : [];
+      if (!value) return [];
+      const limits = value.incoming ? [value.incoming, value] : [value];
+      return limits.map((limit) => ({ time: offset(at), row: [Number(limit.value)], rate: [Number(limit.rate)] }));
     });
     return keys.length ? keys : Number(fit.start.values?.find((value) => names(value, one))?.value ?? one.rest);
   });
@@ -39,13 +41,21 @@ export function playClipFit(fit: IAutoMovieClipFit, rig: IAutoMovieResolvedRig):
   const courses = fit.statements.flatMap((statement) => (statement.type === "path" && statement.course.type === "points" ? [statement.course] : []));
   const way = courses.find(({ attitude }) => attitude.type === "keyed");
   if (way?.attitude.type !== "keyed") throw new Error("The fit has no way for its root.");
-  const travel = way.points.map(({ at, place, velocity }) => ({ time: offset(at!), row: numbers(vector(place)), rate: numbers(vector(velocity!)) }));
+  const travel = way.points.flatMap((point) => {
+    const limits = point.incoming ? [point.incoming, point] : [point];
+    return limits.map(({ place, velocity }) => ({
+      time: offset(point.at!), row: numbers(vector(place)), rate: numbers(vector(velocity!)),
+    }));
+  });
   let last: IAutoMovieQuaternion = way.attitude.keys[0]!.rotation;
   const turns: IRow[] = [];
-  for (const { at, rotation, rate } of way.attitude.keys) {
-    last = Q.dot(last, rotation) < 0 ? { x: -rotation.x, y: -rotation.y, z: -rotation.z, w: -rotation.w } : rotation;
-    const speed: IAutoMovieQuaternion = Q.multiply({ ...V.scale(vector(rate!), M.radians(0.5)), w: 0 }, last);
-    turns.push({ time: offset(at), row: [...numbers(last), last.w], rate: [...numbers(speed), speed.w] });
+  for (const key of way.attitude.keys) {
+    const limits = key.incoming ? [key.incoming, key] : [key];
+    for (const { rotation, rate } of limits) {
+      last = Q.dot(last, rotation) < 0 ? { x: -rotation.x, y: -rotation.y, z: -rotation.z, w: -rotation.w } : rotation;
+      const speed: IAutoMovieQuaternion = Q.multiply({ ...V.scale(vector(rate!), M.radians(0.5)), w: 0 }, last);
+      turns.push({ time: offset(key.at), row: [...numbers(last), last.w], rate: [...numbers(speed), speed.w] });
+    }
   }
   return (second) => {
     const values = Float64Array.from(coordinates, (keys) => typeof keys === "number" ? keys : join(keys, second)[0]!);

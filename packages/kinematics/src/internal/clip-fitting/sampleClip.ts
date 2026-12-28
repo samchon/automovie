@@ -36,9 +36,16 @@ export function sampleClip(
   seconds: readonly IClipSecond[],
   error: IAutoMovieTolerance,
 ): readonly IClipFrame[] {
+  // Store the two limits at one instant. Every interval of positive
+  // duration has its own continuous endpoints, even at another track's cut.
+  const samples: IClipFrame[] = [];
+  for (const [i, second] of seconds.entries()) {
+    samples.push(read(second.time, false));
+    if (second.jumps) samples.push(read(seconds[i + 1]!.time, true, second.time));
+  }
   if (numbers.length === 0 && links.every(({ used, translation, rotation, scale }) =>
     !used || [translation, rotation, scale].every((track) => !track || constantClipTrack(track))))
-    return seconds.map(({ time, jumps }) => read(time, jumps));
+    return samples;
   const cubic = (track: IClipLink["translation"]): boolean =>
     track?.interpolation === "cubicspline" && track.times.length > 1;
   const curved: boolean = numbers.some(({ track }) => cubic(track)) ||
@@ -53,71 +60,73 @@ export function sampleClip(
   // the angular excursion within a short continuous piece is small.
   const turns = links.some(({ used, rotation }) => used && rotation &&
     rotation.interpolation !== "step" && !constantClipTrack(rotation));
-  let stretches: readonly IStretch[] = seconds.map(({ time, jumps }) => ({
-    frame: read(time, jumps),
-    middle: null,
-    left: null,
-    right: null,
-    dirty: true,
-  }));
-  for (;;) {
-    const frames: readonly IClipFrame[] = stretches.map(({ frame }) => frame);
-    const rates: (IClipRate | undefined)[] = [];
-    const rate = (index: number): IClipRate => {
-      const known: IClipRate = rates[index] ??
-        measureFrameRate(links, frames, index);
-      rates[index] = known;
-      return known;
-    };
-    const next: IStretch[] = [];
-    // Track which indices in `next` had a neighbouring split so only split-adjacent stretches re-test.
-    let splitPrev: boolean = false;
-    stretches.forEach((stretch, index) => {
-      const { frame } = stretch;
-      const to: IClipFrame | undefined = frames[index + 1];
-      const half: number = to ? (to.time - frame.time) / 2 : 0;
-      const middle: number = frame.time + half;
-      if (
-        !to || frame.jumps || (!turns && half < error.time) || middle <= frame.time || middle >= to.time
-      ) {
-        stretch.dirty = false;
-        next.push(stretch);
-        splitPrev = false;
-        return;
-      }
-      const misses = (sample: IClipFrame): boolean =>
-        differs(links, numbers, frame, rate(index), sample, to, rate(index + 1), error);
-      if (!stretch.dirty || !(
-        misses(stretch.middle ??= read(middle, false)) ||
-        (curved && (
-          misses(stretch.left ??= read(frame.time + (middle - frame.time) / 2, false)) ||
-          misses(stretch.right ??= read(middle + (to.time - middle) / 2, false))
-        ))
-      )) {
-        stretch.dirty = splitPrev;
-        next.push(stretch);
-        splitPrev = false;
-        return;
-      }
-      if (next.length > 0) next[next.length - 1]!.dirty = true;
-      next.push(
-        { frame, middle: stretch.left, left: null, right: null, dirty: true },
-        { frame: stretch.middle, middle: stretch.right, left: null, right: null, dirty: true },
-      );
-      splitPrev = true;
-    });
-    if (next.length === stretches.length) return frames;
-    stretches = next;
+  const stretch = (frame: IClipFrame, middle?: IClipFrame): IStretch => ({
+    frame, middle, left: undefined, right: undefined, before: undefined, after: undefined, rate: undefined,
+  });
+  const initial = samples.map((frame) => stretch(frame));
+  for (const [i, node] of initial.entries()) {
+    node.before = initial[i - 1];
+    node.after = initial[i + 1];
   }
+  const rate = (node: IStretch): IClipRate => {
+    if (node.rate) return node.rate;
+    const local = [node.before?.before, node.before, node, node.after, node.after?.after]
+      .filter((item) => item !== undefined);
+    node.rate = measureFrameRate(links, local.map((item) => item.frame), local.indexOf(node));
+    return node.rate;
+  };
+  let dirty = new Set(initial.slice(0, -1));
+  while (dirty.size) {
+    const split: IStretch[] = [];
+    for (const node of dirty) {
+      const { frame } = node;
+      const next = node.after!;
+      const to = next.frame;
+      const half = (to.time - frame.time) / 2;
+      const middle = frame.time + half;
+      if (frame.jumps || (!turns && half < error.time) || middle <= frame.time || middle >= to.time)
+        continue;
+      const misses = (sample: IClipFrame): boolean =>
+        differs(links, numbers, frame, rate(node), sample, to, rate(next), error);
+      if (misses(node.middle ??= read(middle, false)) || (curved && (
+        misses(node.left ??= read(frame.time + (middle - frame.time) / 2, false)) ||
+        misses(node.right ??= read(middle + (to.time - middle) / 2, false))
+      ))) split.push(node);
+    }
+    dirty = new Set();
+    for (const node of split) {
+      const next = node.after!;
+      const middle = stretch(node.middle!, node.right);
+      node.middle = node.left;
+      node.left = undefined;
+      node.right = undefined;
+      middle.before = node;
+      middle.after = next;
+      node.after = middle;
+      next.before = middle;
+      // Only two neighbours in either direction can supply a rate.
+      for (const item of [node.before, node, middle, next, next.after]) {
+        if (!item) continue;
+        item.rate = undefined;
+        if (item.before) dirty.add(item.before);
+        if (item.after) dirty.add(item);
+      }
+    }
+  }
+  samples.length = 0;
+  for (let node: IStretch | undefined = initial[0]; node; node = node.after) samples.push(node.frame);
+  return samples;
 }
 
 /** An interval of the recording that begins at `frame`. */
 interface IStretch {
   readonly frame: IClipFrame;
-  middle: IClipFrame | null;
-  left: IClipFrame | null;
-  right: IClipFrame | null;
-  dirty: boolean;
+  before: IStretch | undefined;
+  after: IStretch | undefined;
+  middle: IClipFrame | undefined;
+  left: IClipFrame | undefined;
+  right: IClipFrame | undefined;
+  rate: IClipRate | undefined;
 }
 
 /** Whether the cubics between two samples miss a reading between them. */

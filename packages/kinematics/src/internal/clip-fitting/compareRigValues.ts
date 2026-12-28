@@ -21,9 +21,9 @@ export function compareRigValues(
     rig.coordinates,
     ({ rest }) => rest,
   );
+  const resolve = findRigCoordinates(rig);
   for (const { of, axis, value } of stated) {
-    const { coordinates } = findRigCoordinates(
-      rig,
+    const { coordinates } = resolve(
       axis === undefined ? { of } : { of, axis },
     )!;
     values[coordinates[0]!] = value as number;

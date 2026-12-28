@@ -8,7 +8,6 @@ import { vectorAt } from "../frame-reading/vectorAt";
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipLink } from "./IClipLink";
 import { clipChainRatio } from "./clipChainRatio";
-import { findClipLink } from "./findClipLink";
 
 /**
  * The size of a rig over that of the recorded body where no touch tells it.
@@ -34,7 +33,7 @@ export function compareClipSizes(
     clipLinks.set(links[i]!.id, i);
   const both = [...pairs, ...chains.flatMap(({ from, to }) => [{ from: from[0], to: to[0] }, { from: from[1], to: to[1] }])].map(
     ({ from, to }) => ({
-      source: vectorAt(compared.places, 3 * (clipLinks.get(from) ?? findClipLink(links, from))),
+      source: vectorAt(compared.places, 3 * (clipLinks.get(from) ?? -1)),
       target: vectorAt(rested, 7 * (rigLinks.get(to) ?? -1)),
     }),
   );

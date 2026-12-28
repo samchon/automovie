@@ -35,8 +35,9 @@ export function prepareTipFinder(
     ...map.pairs.map(({ from, to }) => ({ source: sources.get(from)!, target: named(to) })),
     ...map.chains.map(({ from, to }) => ({ source: sources.get(from[0])!, target: named(to[0]) })),
   ];
+  const endOf = findRigEnd(rig);
   const point = (end: string, { link, at }: IAutoMovieClipPoint) => {
-    const { site } = rig.ends[findRigEnd(rig, end)]!;
+    const { site } = rig.ends[endOf(end)]!;
     const source: number = link === null ? -1 : (sources.get(link) ?? -1);
     return {
       source,

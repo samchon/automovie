@@ -44,6 +44,7 @@ import { recordChain } from "../internal/test/clip-fitting/recordChain";
 import { recordWalk } from "../internal/test/clip-fitting/recordWalk";
 import { readStaged } from "../internal/test/readStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
+import { withTimed } from "../internal/test/trial/withTimed";
 import { AutoMovieKinematicsClipFitting } from "./AutoMovieKinematicsClipFitting";
 import { AutoMovieKinematicsPathLaying } from "./AutoMovieKinematicsPathLaying";
 import { AutoMovieKinematicsPathPlaying } from "./AutoMovieKinematicsPathPlaying";
@@ -202,7 +203,7 @@ describe("A walk by formulas on rigs with legs", (): void => {
       assert.ok(farthest(walk, fitted, parts, size) < size * TOLERANCE.distance);
       assert.ok(Math.abs(report.scale / size - 1) < 1e-12 && Math.abs(report.gravity - 1) < 1e-12);
       // Between two frames the recording turns evenly and the formula does not.
-      assert.ok(report.contacts.every(({ slide }) => slide < 1e-4 * size));
+      assert.ok(report.contacts.every(({ slide }) => slide < 1e-4 * size), JSON.stringify([size, report.contacts]));
     }
   });
 
@@ -851,6 +852,208 @@ describe("A recorded chain on a chain", (): void => {
     const linear = (heights: number[]): IAutoMovieClip["tracks"][number] => ({
       ...source.clip.tracks[0]!, values: heights.flatMap((h) => [0, h + 1, 0]),
     });
+    // Exercise scheduling, keyed progress, path laying and path playing together.
+    const staged = (answer: IAutoMovieClipFit) => {
+      const path = answer.statements.find((s) => s.type === "path");
+      assert.ok(path?.type === "path" && path.during.to);
+      const way = withTimed({
+        type: "staging", id: "fitted", gravity: V.create(0, -9.81, 0), clearance: null,
+        tolerance: TOLERANCE, end: path.during.to,
+        bodies: [{ id: "chain", rig: createChain([1]), start: answer.start }],
+        statements: [{ type: "instant", id: "start", at: { type: "second", second: 0 } }, path],
+      }, ({ ways, schedule: { seconds } }) => {
+        const clock = [...seconds];
+        assert.ok(ways[0], JSON.stringify(clock.slice(0, 10)));
+        const result = ways[0];
+        assert.ok(path.course.type === "points");
+        const moments = new Set(clock);
+        for (const { at } of path.course.points) {
+          assert.ok(at?.type === "instant" && typeof at.offset === "number");
+          assert.ok(moments.has(at.offset), JSON.stringify({
+            wanted: at.offset, schedule: clock.slice(0, 10), phase: [...result.place.times.slice(0, 10)],
+          }));
+        }
+        return result;
+      });
+      return (t: number, side: "left" | "right" = "right") => {
+        const p = new Float64Array(3);
+        const q = new Float64Array(4);
+        Cubic.readStagedCurve(way.place, t, side, p);
+        Cubic.readStagedCurve(way.attitude!, t, side, q);
+        return { x: p[0]!, turn: Q.normalize({ x: q[0]!, y: q[1]!, z: q[2]!, w: q[3]! }) };
+      };
+    };
+    const recording = (tracks: IAutoMovieClip["tracks"], duration: number, offset = 0, time: number = TOLERANCE.time) =>
+      AutoMovieKinematicsClipFitting.fit({
+        clip: { ...source.clip, duration, tracks }, links: source.links, rig, body: "chain",
+        from: { type: "instant", id: "start", offset }, tolerance: { ...TOLERANCE, time },
+        map: mapOf([1], { carrier: "root" }),
+      });
+    test.each([[1, 2], [3, 10], [2, 2]])("a staged event at %s of %s owns two limits", (event, duration) => {
+      const times = event === duration ? [0, event] : [0, event, duration];
+      const answer = acceptStaged(recording([
+        { ...step, times, values: step.values.slice(0, times.length * 3) },
+        { ...sign, channel: { kind: "node", node: "root", path: "rotation" },
+          times, values: times.flatMap((t) => t ? [0, 0, 1, 0] : [0, 0, 0, 1]) },
+      ], duration));
+      const play = staged(answer);
+      const direct = playClipFit(answer, rig);
+      for (const t of [event - TOLERANCE.time / 2, M.adjacentFloat64(event, false), event]) {
+        if (t < event) assert.ok(Math.abs(direct(t)("base").position.x) <= TOLERANCE.distance);
+        const before = play(t, t === event ? "left" : "right");
+        assert.ok(Math.abs(before.x) <= TOLERANCE.distance, String(before.x));
+        assert.ok(apart(before.turn, STILL) <= TOLERANCE.angle);
+      }
+      assert.equal(play(event).x, 1);
+      assert.ok(apart(play(event).turn, { ...STILL, w: 0, z: 1 }) <= TOLERANCE.angle);
+    });
+    test("a staged event does not hide a continuous half-turn on another track", () => {
+      const times = [0.5 - 1 / 4096, 0.5 + 1 / 4096];
+      const result = recording([
+        { ...step, times: [0, 1], interpolation: "linear", channel: { kind: "node", node: "root", path: "scale" },
+          values: [1, 1, 1, -1, 1, 1] },
+        { ...sign, times, interpolation: "cubicspline", channel: { kind: "node", node: "root", path: "rotation" },
+          values: [8192, -8192].flatMap((v) => [0, 0, v, -v, 0, 0, 0, 1, 0, 0, v, -v]) },
+      ], 1, 0, 1 / 1024);
+      const play = staged(acceptStaged(result));
+      for (const u of [0.5, 0.25, 0.125, 0.75, 0.875]) {
+        const z = 4 * u * (1 - u);
+        const miss = apart(play(times[0]! + u / 2048).turn, Q.normalize({ ...STILL, z, w: 1 - z }));
+        assert.ok(miss <= TOLERANCE.angle, String(miss));
+      }
+    });
+    test("the event clock keeps motion inside a span whose endpoint rates vanish", () => {
+      const start = 4398046511104;
+      const h = 3 / 2048;
+      const result = recording(curve((t) => [t ? 1 : 0, 0, 0, 0], [0, h]), h, start);
+      const play = staged(acceptStaged(result));
+      const x = play(start + 1 / 1024).x;
+      assert.ok(Math.abs(x - 20 / 27) <= TOLERANCE.distance, String(x));
+    });
+    test("a mapped cut leaves the incoming speed of a stated contact intact", () => {
+      const result = AutoMovieKinematicsClipFitting.fit({
+        clip: { ...source.clip, tracks: [linear([1, 0, 0]), sign] }, links: source.links,
+        rig: admit({ ...createChain([1]), channels: [{ id: "glow", unit: "1", range: { least: 0, most: 10 }, rest: 1 }] }),
+        body: "chain", from: { type: "instant", id: "start" }, tolerance: TOLERANCE,
+        map: mapOf([1], { carrier: "root", contacts: [{ ...ground,
+          when: { type: "stated", spans: [{ start: 1, end: 2 }] } }], channels: [
+          { node: "link-0", path: "rotation", component: 3, to: "glow", factor: 1, offset: 1, error: 0.01 },
+        ] }),
+      });
+      assert.equal(acceptStaged(result).report.contacts[0]!.arrives, 1);
+    });
+    test.each([16, 32])("end lookup visits each declaration a bounded number of times for %i contacts", (count) => {
+      const body = createChain([1]);
+      const ends = Array.from({ length: count }, (_, i) => ({ ...body.ends![0]!, id: `chain-${i}` }));
+      const resolved = admit({ ...body, ends });
+      let visits = 0;
+      const answer = acceptStaged(AutoMovieKinematicsClipFitting.fit({
+        clip: source.clip, links: source.links, body: "chain", from: { type: "instant", id: "start" }, tolerance: TOLERANCE,
+        rig: { ...resolved, rig: { ...resolved.rig, ends: ends.map((end) => ({
+          ...end, get id() { ++visits; return end.id; },
+        })) } },
+        map: mapOf([1], { contacts: ends.map(({ id }) => ({
+          ...ground, id, chain: id, when: { type: "stated", spans: [{ start: 0, end: 1 }] },
+        })) }),
+      }));
+      assert.equal(answer.report.contacts.length, count);
+      assert.ok(visits <= 8 * count, String(visits));
+    });
+    test("positive scale controls need no uncertain rotation", () => {
+      const result = recording([{ ...step, times: [0, 1], interpolation: "cubicspline",
+        channel: { kind: "node", node: "root", path: "scale" },
+        values: [0.1, 1].flatMap((y) => [0, 0.5, 0, 1, y, 1, 0, 0.5, 0]) }], 1);
+      assert.ok(result.success);
+      assert.ok(!result.warnings?.some(({ kind }) => kind === "undecided"));
+    });
+    test.each(["linear", "step"] as const)("an antipodal %s key keeps its incoming mapped value", (interpolation) => {
+      const answer = acceptStaged(AutoMovieKinematicsClipFitting.fit({
+        clip: { ...source.clip, tracks: [{ ...sign, interpolation }] }, links: source.links,
+        rig: admit({ ...createChain([1]), channels: [{ id: "glow", unit: "1", range: { least: 0, most: 10 }, rest: 1 }] }),
+        body: "chain", from: { type: "instant", id: "start" }, tolerance: TOLERANCE,
+        map: mapOf([1], { channels: [
+          { node: "link-0", path: "rotation", component: 3, to: "glow", factor: 1, offset: 1, error: 0.01 },
+        ] }),
+      }));
+      const key = baseOf(answer).keys.find(({ at }) => at.type === "instant" && at.offset === 1);
+      const value = key?.values.find(({ of }) => of === "glow");
+      assert.deepEqual(value?.incoming, { value: 2, rate: 0 });
+      assert.equal(value?.value, 0);
+      assert.equal(value?.rate, 0);
+    });
+    test("a short mapped cubic has its two rates even with equal values", () => {
+      const h = 1 / 2048;
+      const answer = acceptStaged(AutoMovieKinematicsClipFitting.fit({
+        clip: { ...source.clip, duration: h, tracks: [{
+          channel: { kind: "node", node: "root", path: "weights" }, times: [0, h],
+          interpolation: "cubicspline", values: [0, 0, 4 / h, -4 / h, 0, 0],
+        }] }, links: source.links,
+        rig: admit({ ...createChain([1]), channels: [{ id: "glow", unit: "1", range: { least: 0, most: 10 }, rest: 1 }] }),
+        body: "chain", from: { type: "instant", id: "start" }, tolerance: TOLERANCE,
+        map: mapOf([1], { channels: [
+          { node: "root", path: "weights", component: 0, to: "glow", factor: 1, offset: 0, error: 0.01 },
+        ] }),
+      }));
+      const keys = baseOf(answer).keys;
+      assert.deepEqual([keys[0], keys.at(-1)].map((k) => k?.values.find(({ of }) => of === "glow")?.rate),
+        [4 / h, -4 / h]);
+    });
+    test("two short mapped cubics meet with independent incoming and outgoing rates", () => {
+      const h = 1 / 2048;
+      const answer = acceptStaged(AutoMovieKinematicsClipFitting.fit({
+        clip: { ...source.clip, duration: h * 2, tracks: [{
+          channel: { kind: "node", node: "root", path: "weights" }, times: [0, h, h * 2],
+          interpolation: "cubicspline", values: [0, 0, 4 / h, -4 / h, 0, 8 / h, -8 / h, 0, 0],
+        }] }, links: source.links,
+        rig: admit({ ...createChain([1]), channels: [{ id: "glow", unit: "1", range: { least: 0, most: 10 }, rest: 1 }] }),
+        body: "chain", from: { type: "instant", id: "start" }, tolerance: TOLERANCE,
+        map: mapOf([1], { channels: [
+          { node: "root", path: "weights", component: 0, to: "glow", factor: 1, offset: 0, error: 0.01 },
+        ] }),
+      }));
+      const key = baseOf(answer).keys.find(({ at }) => at.type === "instant" && at.offset === h);
+      const value = key?.values.find(({ of }) => of === "glow");
+      assert.deepEqual(value?.incoming, { value: 0, rate: -4 / h });
+      assert.equal(value?.rate, 8 / h);
+    });
+    test("a staged event preserves a velocity cut even where the carrier place agrees", () => {
+      const links = [deck.at(-1)!, { ...source.links[0]!, parent: "deck" }, source.links[1]!];
+      const result = AutoMovieKinematicsClipFitting.fit({
+        clip: { ...source.clip, tracks: [
+          { ...step, channel: { kind: "node", node: "deck", path: "scale" }, values: [1, 1, 1, 2, 1, 1, 2, 1, 1] },
+          { ...linear([]), times: [0, 2], values: [-1, 1, 0, 1, 1, 0] },
+        ] }, links, rig, body: "chain", from: { type: "instant", id: "start" }, tolerance: TOLERANCE,
+        map: mapOf([1], { carrier: "root" }),
+      });
+      const path = acceptStaged(result).statements.find(({ type }) => type === "path");
+      assert.ok(path?.type === "path" && path.course.type === "points");
+      const key = path.course.points.find(({ at }) => at?.type === "instant" && at.offset === 1);
+      assert.equal(key?.incoming?.velocity.x, 1);
+      assert.equal(key?.velocity?.x, 2);
+      assert.deepEqual(key?.incoming?.place, key?.place);
+    });
+    test.each([128, 256])("key reduction bounds site placements for %i alternating intervals", (n) => {
+      const model = createChain([1]);
+      const site = model.sites![0]!;
+      const { on } = site;
+      assert.ok(on.type === "link");
+      let placements = 0;
+      const target = admit({ ...model, sites: [{ ...site, on: { ...on, frame: {
+        ...on.frame, get position() { ++placements; return on.frame.position; },
+      } } }] });
+      const times = Array.from({ length: n + 1 }, (_, i) => i / 1024);
+      const answer = AutoMovieKinematicsClipFitting.fit({
+        clip: { ...source.clip, duration: n / 1024, tracks: curve((t) => [(t * 1024) % 2, 0, 0, 0], times) },
+        links: source.links, rig: target, body: "chain", from: { type: "instant", id: "start" },
+        tolerance: TOLERANCE, map: mapOf([1], { carrier: "root" }),
+      });
+      assert.ok(answer.success);
+      assert.deepEqual(answer.warnings ?? [], []);
+      assert.equal(answer.value.report.keys, times.length);
+      assert.ok(placements > 0 && placements <= n * (2 + 2 * Math.ceil(M.log(n) / Math.LN2)), String(placements));
+      const play = staged(answer.value);
+      for (const t of times) assert.equal(play(t).x, (t * 1024) % 2);
+    });
     test.each([1e-6, 1 / 8192, 1 / 2048])("short cubic clocks preserve both sides of a hold at %s", (width) => {
       for (const tail of [false, true]) {
         const edge = tail ? 2 - width : width;
@@ -974,9 +1177,11 @@ describe("A recorded chain on a chain", (): void => {
           from: { type: "instant", id: "start" }, tolerance: TOLERANCE, map: mapOf([1], { carrier: "root", pace: 2 }),
         }));
         const read = laid(answer);
+        const play = staged(answer);
         for (const u of [1.5, 0.5, 1 / 3, 1, 1.25]) {
           const x = read(2 * h * u).x;
           assert.ok(Math.abs(x - width * Math.min(u, 1)) < TOLERANCE.distance, String(x));
+          assert.ok(Math.abs(play(2 * h * u).x - width * Math.min(u, 1)) < TOLERANCE.distance);
         }
       }
     });
@@ -1013,9 +1218,12 @@ describe("A recorded chain on a chain", (): void => {
         map: mapOf([1], { carrier: "root" }),
       }));
       const read = laid(answer);
+      const play = staged(answer);
       for (const t of [1 / 8, 0.126, 0.124, 0.1251]) {
         const raw = Q.normalize({ x: 0, y: 0, z: t * (1 - t) / 4096, w: (1 - 8 * t) ** 2 * (1 - 48 * t / 49) });
-        const miss = apart(read(t).turn, Q.multiply(Q.multiply(q, raw), Q.inverse(q)));
+        const expected = Q.multiply(Q.multiply(q, raw), Q.inverse(q));
+        assert.ok(apart(play(t).turn, expected) <= TOLERANCE.angle);
+        const miss = apart(read(t).turn, expected);
         assert.ok(miss <= TOLERANCE.angle, String(miss));
       }
     });
@@ -1117,6 +1325,7 @@ describe("A recorded chain on a chain", (): void => {
       assert.ok(result.success);
       assert.ok(result.warnings?.some(({ kind }) => kind === "undecided"));
       assert.ok(result.value.report.error.time >= 0.5);
+      assert.ok(Math.abs(staged(result.value)(begin + 1).x - 2 / 3) <= TOLERANCE.distance);
     });
     test("a sign partition keeps the native affine speed", () => {
       const track = { ...step, times: [0, 2], interpolation: "linear" as const, values: [0, 1, 0, 1, 1, 0] };
@@ -1282,14 +1491,17 @@ describe("A recorded chain on a chain", (): void => {
       assert.ok(result.success);
       const read = laid(result.value);
       const play = laid(result.value, true);
+      const timed = staged(result.value);
       for (const u of [0.125, 0.375, 0.5, 0.875, 1]) {
         const x = read(width * u).x;
         assert.ok(Math.abs(x - u * u * (3 - 2 * u)) <= TOLERANCE.distance, String(x));
+        assert.ok(Math.abs(timed(width * u).x - u * u * (3 - 2 * u)) <= TOLERANCE.distance);
         const y = play(width * u).x;
         assert.ok(Math.abs(y - u * u * (3 - 2 * u)) <= TOLERANCE.distance, String(y));
       }
       assert.equal(read(1).x, 1);
       assert.equal(play(1).x, 1);
+      assert.equal(timed(1).x, 1);
     });
     test("a bounded cubic with a tiny first interval preserves the following hold", () => {
       const tracks = curve((t) => [t === 0 ? 0 : 1, 0, 0, 0], [0, 1e-110, 2]);

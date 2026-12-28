@@ -19,16 +19,10 @@ import { wantClipAttitudes } from "./wantClipAttitudes";
 export function guardClipTurns(
   initial: readonly IClipFrame[], read: ClipFrameReader, joint: IClipJoint, links: readonly IClipLink[],
   compared: IClipFrame, axes: IAutoMovieQuaternion, repeat: boolean, angle: number,
-  reflections?: ReadonlySet<number>,
 ) {
   const path: IClipLink[] = [];
-  const cuts = new Set<number>();
   for (let i = joint.sources[1]; i >= 0; i = links[i]!.parent) {
     const link = links[i]!;
-    for (const track of [link.rotation, link.scale]) {
-      if (track?.interpolation !== "step") continue;
-      for (const t of track.times) cuts.add(t);
-    }
     if (link.rotation && !constantClipTrack(link.rotation)) path.push(link);
   }
   if (!path.some(({ rotation }) => rotation?.interpolation !== "step"))
@@ -65,14 +59,7 @@ export function guardClipTurns(
   const build = (current: INode) => {
     const next = current.after!;
     const end = next.frame.time;
-    if (current.frame.jumps) {
-      if (reflections?.has(end)) return null;
-      if (cuts.has(end)) {
-        const incoming = read(end, false, current.frame.time);
-        const turn = wantClipAttitudes(joint, [incoming], compared, axes)[0]!;
-        if (Q.angle(turn, next.turn) > 0) return null;
-      }
-    }
+    if (current.frame.jumps) return null;
     return boundClipTurns(path, axes, current.frame, end, current.turn);
   };
   const accepts = (from: INode, to: INode, current: INode): boolean => {
