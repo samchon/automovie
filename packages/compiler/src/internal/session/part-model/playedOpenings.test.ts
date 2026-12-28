@@ -337,11 +337,11 @@ describe("playedOpenings and lazy clearance setup (C-G)", (): void => {
     using compiler = new AutoMovieCompiler();
     assert.ok(compiler.parts.replace([saloonModel(), cubeModel("crate", 0.2)]).success);
     const space = saloonRooms();
-    const makeBodies = (): IAutoMovieStagingBody[] => [
+    const makeBodies = (doorPath: [string, ...string[]]): IAutoMovieStagingBody[] => [
       {
         id: "door",
         rig: { type: "reference", target: "part-model", id: "saloon" },
-        replaces: { path: ["r1", ...SALOON], iterations: [] },
+        replaces: { path: doorPath, iterations: [] },
         fixed: true,
       },
       {
@@ -351,28 +351,34 @@ describe("playedOpenings and lazy clearance setup (C-G)", (): void => {
         start: { in: { type: "world" }, place: { position: { x: 16, y: 1, z: 2 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
       },
     ];
-    const openDoorStatements = [
-      { type: "instant" as const, id: "begin", at: { type: "second" as const, second: 0 } },
-      { type: "instant" as const, id: "open", at: { type: "second" as const, second: 0.2 } },
-      { type: "instant" as const, id: "done", at: { type: "second" as const, second: 1 } },
+    const openDoorGroups = [
       {
-        type: "keys" as const,
-        id: "open-left",
-        body: "door",
-        pace: { type: "keyed" as const },
-        keys: [
-          { at: { type: "instant" as const, id: "begin" }, values: [{ of: "left", value: 90 }] },
-          { at: { type: "instant" as const, id: "done" }, values: [{ of: "left", value: 90 }] },
-        ],
-      },
-      {
-        type: "keys" as const,
-        id: "open-right",
-        body: "door",
-        pace: { type: "keyed" as const },
-        keys: [
-          { at: { type: "instant" as const, id: "begin" }, values: [{ of: "right", value: -90 }] },
-          { at: { type: "instant" as const, id: "done" }, values: [{ of: "right", value: -90 }] },
+        type: "group" as const,
+        id: "open-door",
+        statements: [
+          { type: "instant" as const, id: "begin", at: { type: "second" as const, second: 0 } },
+          { type: "instant" as const, id: "open", at: { type: "second" as const, second: 0.2 } },
+          { type: "instant" as const, id: "done", at: { type: "second" as const, second: 1 } },
+          {
+            type: "keys" as const,
+            id: "open-left",
+            body: "door",
+            pace: { type: "keyed" as const },
+            keys: [
+              { at: { type: "instant" as const, id: "begin" }, values: [{ of: "left", value: 90 }] },
+              { at: { type: "instant" as const, id: "done" }, values: [{ of: "left", value: 90 }] },
+            ],
+          },
+          {
+            type: "keys" as const,
+            id: "open-right",
+            body: "door",
+            pace: { type: "keyed" as const },
+            keys: [
+              { at: { type: "instant" as const, id: "begin" }, values: [{ of: "right", value: -90 }] },
+              { at: { type: "instant" as const, id: "done" }, values: [{ of: "right", value: -90 }] },
+            ],
+          },
         ],
       },
     ];
@@ -381,11 +387,11 @@ describe("playedOpenings and lazy clearance setup (C-G)", (): void => {
     // Control play queried before any mutation.
     const cleanPlay = compiler.parts.scene({
       space,
-      bodies: makeBodies(),
+      bodies: makeBodies(["r1", ...SALOON]),
       body: "crate",
       seconds: 1,
       request: { ports: ["middle"], controls: [] },
-      statements: openDoorStatements,
+      statements: openDoorGroups,
       bindings: [],
       attachments: [],
     });
@@ -395,19 +401,20 @@ describe("playedOpenings and lazy clearance setup (C-G)", (): void => {
     cleanPlay.value.close();
 
     // Mutate caller's `bodies` array AND `replaces.path` AFTER staging but BEFORE first `clearance()`.
-    const mutableBodies = makeBodies();
+    const mutableDoorPath: [string, ...string[]] = ["r1", ...SALOON];
+    const mutableBodies = makeBodies(mutableDoorPath);
     const mutatedPlay = compiler.parts.scene({
       space,
       bodies: mutableBodies,
       body: "crate",
       seconds: 1,
       request: { ports: ["middle"], controls: [] },
-      statements: openDoorStatements,
+      statements: openDoorGroups,
       bindings: [],
       attachments: [],
     });
     assert.ok(mutatedPlay.success);
-    (mutableBodies[0]!.replaces!.path as string[]).splice(0, 1, "r0");
+    mutableDoorPath[0] = "r0";
     mutableBodies.length = 0;
     try {
       const afterMutation = mutatedPlay.value.clearance(query);

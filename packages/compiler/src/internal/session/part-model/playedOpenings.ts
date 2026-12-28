@@ -37,7 +37,7 @@ export function playedOpenings(
   const openingByKey: Map<string, IAutoMovieGeometryPartSpaceCompiled.IOpening> = new Map();
   for (const opening of openings) openingByKey.set(JSON.stringify(opening.path), opening);
   const standsFor: ReadonlyMap<string, string> =
-    bodies instanceof Map
+    "get" in bodies
       ? bodies
       : new Map(
           bodies.flatMap(({ id, replaces }) =>
