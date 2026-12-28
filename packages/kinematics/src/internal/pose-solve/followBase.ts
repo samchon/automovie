@@ -190,7 +190,7 @@ export function followBase(
   // Retry the direct solve only after a direct step succeeded. Otherwise
   // the same conflicting wishes can consume every round before ranks count.
   if (followed) {
-    const { state: met, nearest, fixed, rounds: more } = tryDirect(
+    const { state: settled, met, nearest, fixed, rounds: more } = tryDirect(
       asked,
       last,
       limit - rounds,
@@ -199,8 +199,12 @@ export function followBase(
     const shared: Pick<ISolvedSteps, "shared"> = asked === problem
       ? {}
       : { shared: asked };
-    if (met !== null)
-      return { state: met, rounds, stopped: "settled", eased: true, ...shared };
+    if (settled !== null)
+      return { state: settled, rounds, stopped: "settled", eased: true, ...shared };
+    if (met !== undefined) {
+      const eased: ISolvedSteps = solveSteps(asked, met, limit - rounds);
+      return { ...shared, ...eased, rounds: rounds + eased.rounds };
+    }
     if (nearest !== undefined)
       return { state: nearest, rounds, stopped: "rounds", eased: false, contradicts: true, ...(fixed && { fixed }), ...shared };
   }

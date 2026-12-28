@@ -32,6 +32,37 @@ test("the steps to a pose far from its begin fall by squares and do not swing ab
   assert.ok(Math.abs(lift! - nearest.lift) <= 0.1 && Math.abs(bend! - nearest.bend) <= 0.1, `${lift} and ${bend} for ${JSON.stringify(nearest)}`);
 });
 
+// The tip begins at a height of -0.61 m and 0.65 m ahead. The far place is reached in parts of the way and the near one at once.
+test.each([
+  ["near", -0.3, 1],
+  ["lower", -0.9, 0.5],
+  ["far", 0.3, 1.35],
+] as const)("a search toward a %s place never loses with more rounds a pose that fewer rounds had met", (_, height, ahead): void => {
+  // Four bars have two joints more than the place of their tip asks for, so what the tip leaves open is eased after it is met.
+  const stated: stateBodies.IStated = stateBodies({
+    bodies: [{
+      rig: drawChain("arm", [40, 80, -70, 60].map((rest) => ({ length: 0.4, freedom: { range: { least: -150, most: 150 }, rest } }))), fixed: true,
+      values: [35, 110, -20, 75].map((value, index) => ({ of: `joint-${index + 1}`, value })),
+    }],
+    statements: [wishFrame({ id: "ahead", of: onBody("arm", "tip"), hold: { y: height, z: ahead } })],
+  });
+  const searched = Array.from({ length: 20 }, (_, index) =>
+    searchPose(stateProblem(askPose(stated, { rounds: index + 1 }))));
+  const told: string = searched.map(({ state, rounds, stopped }, index) =>
+    `${index + 1}: ${stopped} after ${rounds}, misses ${Math.max(...state.misses.map(({ most }) => most)).toFixed(4)}, costs ${state.ease.cost.toFixed(6)}`).join("\n");
+  const isMet = (index: number): boolean => searched[index]!.state.misses.every(({ most }) => most <= 0.1);
+  const first: number = searched.findIndex((_, index) => isMet(index));
+  assert.ok(first >= 0, told);
+  assert.equal(searched[first]!.stopped, "rounds", `the pose is met before it is settled\n${told}`);
+  assert.equal(searched.at(-1)!.stopped, "settled", told);
+  for (const [index, { rounds, state }] of searched.entries()) {
+    assert.ok(rounds <= index + 1, told);
+    if (index <= first) continue;
+    assert.ok(isMet(index), `${index + 1} rounds lose the pose\n${told}`);
+    assert.ok(state.ease.cost <= searched[index - 1]!.state.ease.cost * (1 + 1e-3), `${index + 1} rounds depart further\n${told}`);
+  }
+});
+
 test("a chain that is a hair too short ends at its full length and does not swing about it", (): void => {
   // The place lies 0.3 mm beyond the 0.9 m of both bars, so within the 1 mm that are allowed.
   const [ahead, height]: readonly [number, number] = [0.54018, 0.72024];
