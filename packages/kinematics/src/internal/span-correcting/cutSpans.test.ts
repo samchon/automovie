@@ -102,6 +102,29 @@ describe("A correction shared by successive contacts", (): void => {
     });
   });
 
+  test("a second that names the instant of a decision or of a lock is solved once, at the stated one", () => {
+    withTimed(stage("start", "end"), (timed) => {
+      const early = timed.staging.statements.find((one) => one.address.path.at(-1) === "early")!;
+      const statement = timed.staging.statements.findIndex((one) => one.address.path.at(-1) === "next");
+      const steps: Order.IStep[] = [{ stretches: [{ body: 1, from: early.from, to: 1 }], runs: [], after: new Int32Array() }];
+      const solve = (found: number, cut: number | null, lock?: number) => [...cutSpans({ ...timed, steps, cut }, 0, {
+        spans: [{
+          interval: during, violated: during, worst: 0.5, seconds: Float64Array.of(0, found, 2),
+          violations: Int32Array.of(0), statements: Int32Array.of(statement),
+          unknowns: [{ body: 1, root: false, coordinates: Int32Array.of(0) }],
+        }], violations: [{ ...miss(1), statement, interval: { start: 0, end: 1.5 } }],
+        untested: [], answers: { requirements: [], supports: [], clearances: [] },
+      }, lock === undefined ? [] : [
+        { statement, body: 1, coordinate: 0, interval: { start: lock, end: 1.75 }, value: 0, rate: 0 },
+      ])[0]!.seconds];
+      const beside: number = 1 - Number.EPSILON;
+      assert.deepEqual(solve(beside, early.to), [0, 1, 2]);
+      assert.deepEqual(solve(1, null, beside), [0, 1, 2]);
+      assert.deepEqual(solve(0.999, early.to), [0, 0.999, 1, 2]);
+      assert.deepEqual(solve(1, null, 0.999), [0, 0.999, 1, 2]);
+    });
+  });
+
   test("the following contact cannot hold up an earlier pair", (): void => {
     withTimed(stage("cut", "end"), (timed: ITimed): void => {
       const [first]: readonly IAutoMovieResolvedSpan[] = select(timed, [0, 1], [miss(0), miss(2)]);

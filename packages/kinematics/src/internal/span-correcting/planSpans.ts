@@ -5,6 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { distinctSeconds } from "../curve-writing/distinctSeconds";
+import { isOneSecond } from "../curve-writing/isOneSecond";
 import type { ITarget } from "../target-solving/ITarget";
 import type { ISpanWork } from "./ISpanWork";
 import { SPAN_GROWTHS } from "./SPAN_GROWTHS";
@@ -33,6 +35,7 @@ import { uniteSpans } from "./uniteSpans";
  * @param targets Declared poses that can coincide with a worst second.
  * @param tolerance What a place and a turn may miss, which tells how finely a time is divided.
  * @param cornersOf Seconds within a time that go around the corners of what a missed statement ties.
+ * @param apartOf The least time between two solved seconds of a span. Absent, there is none.
  */
 export function planSpans(
   works: readonly ISpanWork[],
@@ -45,6 +48,7 @@ export function planSpans(
   tolerance?: Pick<IAutoMovieTolerance, "distance" | "angle">,
   cornersOf?: Parameters<typeof halveSpan>[4],
   splits?: Parameters<typeof halveSpan>[5],
+  apartOf?: (span: IAutoMovieResolvedSpan) => number,
 ): IPlan {
   const older: readonly IAutoMovieResolvedSpan[] = works.map(
     ({ span }) => span,
@@ -63,7 +67,8 @@ export function planSpans(
       // now enters the violated interval. Keep that second exactly. A lone
       // worst second without a target moves as the correction improves.
       for (const second of isUnstated(span, targets) ? [] : span.seconds) {
-        if (held.span.seconds.includes(second) || held.between.includes(second))
+        const isKnown = (one: number): boolean => isOneSecond(one, second);
+        if (held.span.seconds.some(isKnown) || held.between.some(isKnown))
           continue;
         const required = missing.get(held.span) ?? new Set<number>();
         required.add(second);
@@ -121,6 +126,7 @@ export function planSpans(
           tolerance,
           cornersOf,
           splits,
+          apartOf?.(work.span),
         ),
       );
       continue;
@@ -129,7 +135,7 @@ export function planSpans(
     // Earlier subdivisions and their budget belong to this same span.
     const span = {
       ...work.span,
-      seconds: Float64Array.from([...work.span.seconds, ...required]).sort(),
+      seconds: Float64Array.from(distinctSeconds([...work.span.seconds, ...required])),
     };
     prepared.set(span, { work: { ...work, span, under: null }, ended: [] });
   }

@@ -3,6 +3,7 @@ import type {
   IAutoMovieResolvedSpan,
 } from "@automovie/interface";
 
+import { distinctSeconds } from "../curve-writing/distinctSeconds";
 import { uniteUnknowns } from "./uniteUnknowns";
 
 /**
@@ -12,7 +13,7 @@ import { uniteUnknowns } from "./uniteUnknowns";
  * would start from an answer in place of the base. Two that share nothing stay two, so
  * each keeps an answer of its own when the other one changes.
  *
- * All solved seconds stay, also the worst one of an older span that nothing states. The correction
+ * All solved seconds stay, one for each instant, also the worst one of an older span that nothing states. The correction
  * that follows is made anew, so without a pose there the older miss would come back.
  *
  * @param spans New spans, then older ones. The numbers of violations belong to one check,
@@ -100,7 +101,6 @@ function unite(
     return { start, end };
   };
   const bends = new Map<number, IAutoMovieResolvedSpan.IBend>();
-  const seconds = new Set<number>();
   const violations = new Set<number>();
   const statements = new Set<number>();
   for (const span of spans) {
@@ -118,7 +118,6 @@ function unite(
         });
       }
     }
-    for (const second of span.seconds) seconds.add(second);
     for (const index of span.violations) violations.add(index);
     for (const index of span.statements) statements.add(index);
   }
@@ -129,7 +128,7 @@ function unite(
     violations: Int32Array.from(violations).sort(),
     statements: Int32Array.from(statements).sort(),
     worst: first.worst,
-    seconds: Float64Array.from(seconds).sort(),
+    seconds: Float64Array.from(distinctSeconds(spans.flatMap((span) => [...span.seconds]))),
     unknowns: uniteUnknowns(spans.flatMap((span) => span.unknowns)),
   };
 }

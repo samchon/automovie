@@ -94,6 +94,30 @@ describe("Choosing the next solves of one step", (): void => {
     }
   });
 
+  test("seconds of two spans that name one instant are one solve, and a second that is already solved is not asked beside itself", (): void => {
+    // 0.1 * 3.5 rounds to one step below 0.35.
+    const below: number = 0.35 - Number.EPSILON / 4;
+    const at = (...seconds: readonly number[]): IAutoMovieResolvedSpan => ({ ...spanAt(0, 1, 0), seconds: Float64Array.from(seconds) });
+    const secondsOf = (...spans: readonly IAutoMovieResolvedSpan[]): readonly number[] => [...uniteSpans(spans)[0]!.seconds];
+    assert.deepEqual(secondsOf(at(0, 0.35, 1), at(below, 1)), [0, 0.35, 1]);
+    assert.deepEqual(secondsOf(at(0, 0.35, 1), at(0.349, 1)), [0, 0.349, 0.35, 1]);
+
+    const known: ISpanWork = solvedOf(at(0, 0.35, 1));
+    const plan = (...seconds: readonly number[]) => planSpans([known], [at(...seconds)], checkedAt(0.35), true, IDS);
+    assert.equal(plan(0, below, 1).works, null);
+    assert.deepEqual([...plan(0, 0.349, 1).works![0]!.span.seconds], [0, 0.349, 0.35, 1]);
+  });
+
+  test("each known span is divided by the least time that its own freedoms tell apart", (): void => {
+    const known: ISpanWork = solvedOf(spanAt(0, 1));
+    const plan = (apart: number) => planSpans([known], [spanAt(0, 1, 0)], checkedAt(0.1), true, IDS, [], [], undefined, undefined, undefined,
+      (span) => (span === known.span ? apart : assert.fail("another span")));
+    assert.deepEqual(plan(0).works![0]!.between, [0.25]);
+    assert.deepEqual(plan(0.4).works![0]!.between, [0.4]);
+    const none = plan(0.6);
+    assert.deepEqual([none.works, none.ended.length], [null, 1]);
+  });
+
   test("independent spans need only one reading of each list of unknowns", (): void => {
     for (const size of [32, 64]) {
       let reads = 0;

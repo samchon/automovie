@@ -6,6 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { distinctSeconds } from "../curve-writing/distinctSeconds";
+import { isOneSecond } from "../curve-writing/isOneSecond";
 import type { ILocked } from "../joint-keeping/ILocked";
 import { statementInterval } from "../least-work/statementInterval";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -117,7 +119,8 @@ export function cutSpans(
       .filter(({ root, coordinates }) => root || coordinates.length > 0);
     if (unknowns.length === 0) return [];
     const isBegun: boolean = own.every(({ body }) => schedule.seconds[staging.bodies[body]!.from]! < start);
-    const isAfter = (second: number): boolean => (isBegun && start > span.interval.start ? second > start : second >= start);
+    const isAfter = (second: number): boolean =>
+      (isBegun && start > span.interval.start ? second > start && !isOneSecond(second, start) : second >= start);
     // A decision inside a missed hold hands the actual incoming pose and
     // velocity to the next leg. Solving at a later planned release alone
     // leaves that handover on an interpolant which may still penetrate.
@@ -130,11 +133,12 @@ export function cutSpans(
       const held = statementInterval(relation, schedule);
       return held !== null && held.start < decision && decision <= held.end;
     });
-    const seconds: ReadonlySet<number> = new Set([
-      ...span.seconds.filter((second) => isAfter(second) && second <= cut),
-      ...(passesHold ? [decision] : []),
+    // What names one instant with a stated second is solved at that one.
+    const seconds: readonly number[] = distinctSeconds([
       // What another body reads at the cut is a solved second and never one of a cubic.
       ...(cut < span.interval.end ? [cut] : []),
+      ...(passesHold ? [decision] : []),
+      ...span.seconds.filter((second) => isAfter(second) && second <= cut),
       ...locked
         .filter((one) => unknowns.some(({ body, coordinates }) => body === one.body && coordinates.includes(one.coordinate)))
         .map((one) => one.interval.start)
@@ -146,7 +150,7 @@ export function cutSpans(
         interval: { start, end: span.interval.end },
         violated: { start: Math.max(start, span.violated.start), end: Math.min(cut, span.violated.end) },
         violations: mended,
-        seconds: seconds.size === 0 ? Float64Array.of(violations[mended[0]!]!.worst) : Float64Array.from(seconds).sort(),
+        seconds: seconds.length === 0 ? Float64Array.of(violations[mended[0]!]!.worst) : Float64Array.from(seconds),
         unknowns,
       },
     ];

@@ -60,19 +60,81 @@ describe("Dividing the time between solved seconds", (): void => {
     }
   });
 
-  test("a rate miss at a solved end needs a representable second before another solve", (): void => {
+  test("two solved seconds that name one instant leave no time to divide, and a short time between two instants does", (): void => {
     const start = 1;
-    for (const steps of [1, 2]) {
+    for (const steps of [1, 2, 1000]) {
       const end = start + steps * Number.EPSILON;
       const work = spanOf([start, end]);
-      const result = halveSpan(work, [rateOf("acceleration", start, end, start, 0)], IDS);
-      if (steps === 1) {
-        assert.equal(result.work, work);
-        assert.deepEqual(result.ended.map(({ interval }) => interval), [{ start, end }]);
-      } else {
-        assert.deepEqual(result.work.between, [start + Number.EPSILON]);
-        assert.deepEqual(result.ended, []);
+      assert.equal(halveSpan(work, [rateOf("acceleration", start, end, start, 0)], IDS).work, work);
+    }
+    const end = start + 2 ** -20;
+    const apart = halveSpan(spanOf([start, end]), [rateOf("acceleration", start, end, start, 0)], IDS);
+    assert.deepEqual([apart.work.between, apart.ended], [[start + 2 ** -22], []]);
+  });
+
+  test("a bend that names one instant with a solved second gives no second beside it, and a real event does", (): void => {
+    // 0.1 * 3.5 rounds to one step below 0.35.
+    const below: number = 0.35 - Number.EPSILON / 4;
+    const work = (second: number): ISpanWork => {
+      const plain: ISpanWork = spanOf([0, 0.35, 1]);
+      return { ...plain, span: { ...plain.span, bends: [{ second, rate: 1e9, acceleration: 0 }] } };
+    };
+    const wide = { ...missOf(0, 0.35, 1), worst: 0.2 };
+    assert.deepEqual(halveSpan(work(below), [wide], IDS).work.between, [0.2]);
+    assert.deepEqual(halveSpan(work(0.34), [wide], IDS).work.between, [0.34]);
+    // What is most missed one step beside a solved second is missed at it.
+    const missed = missOf(0, 0.35, 1);
+    assert.deepEqual(halveSpan(work(2), [{ ...missed, worst: below }], IDS).work.between, []);
+  });
+
+  test("no second is solved nearer to another one than a solve can tell apart, whatever is missed", (): void => {
+    const divide = (start: ISpanWork, apart: number): { readonly solves: number; readonly nearest: number; readonly told: number } => {
+      let work: ISpanWork = start;
+      for (;;) {
+        const { knots } = work;
+        const violations = knots.slice(1).map(({ second }, index) => rateOf("acceleration", knots[index]!.second, second, second, 0));
+        const next = halveSpan(work, violations, IDS, undefined, undefined, undefined, apart);
+        if (next.work === work) {
+          const seconds: readonly number[] = knots.map(({ second }) => second);
+          return {
+            solves: work.between.length, told: next.ended.length,
+            nearest: Math.min(...seconds.slice(1).map((second, index) => second - seconds[index]!)),
+          };
+        }
+        work = {
+          ...next.work,
+          knots: [...work.span.seconds, ...next.work.between].sort((a, b) => a - b).map((second) => knotAt(second)),
+        };
       }
+    };
+    // An acceleration that stays beside a pose is followed down to a 64th of the time by quarters alone.
+    const free = divide(spanOf([0, 1]), 0);
+    assert.ok(free.nearest < 1 / 16 && free.solves === 7);
+    const held = divide(spanOf([0, 1]), 1 / 8);
+    assert.ok(held.nearest >= 1 / 8 && held.solves < free.solves, JSON.stringify(held));
+    assert.ok(held.told > 0);
+    // Without room for two parts nothing is solved, and it is told. With just enough the middle is.
+    const short = halveSpan(spanOf([0, 0.24]), [missOf(0, 0.24, 1)], IDS, undefined, undefined, undefined, 1 / 8);
+    assert.deepEqual([short.work.between, short.ended.length], [[], 1]);
+    assert.deepEqual(halveSpan(spanOf([0, 0.25]), [{ ...missOf(0, 0.25, 1), worst: 0.01 }], IDS, undefined, undefined, undefined, 1 / 8).work.between, [0.125]);
+    // The error of a cubic over a long time is still divided as often as its size asks for.
+    const allowed = { distance: 0.001, angle: 1 };
+    assert.equal(halveSpan(spanOf([0, 1]), [missOf(0, 1, 1)], IDS, allowed, undefined, undefined, 0.01).work.between.length, 5);
+    assert.equal(halveSpan(spanOf([0, 1]), [missOf(0, 1, 1)], IDS, allowed, undefined, undefined, 0.3).work.between.length, 2);
+  });
+
+  test("a bend nearer than that is taken at the least distance, unless no cubic up to there could follow it", (): void => {
+    const chosen = (second: number, rate: number, asked: number = 1): readonly number[] => {
+      const plain: ISpanWork = spanOf([0, 1]);
+      return halveSpan({ ...plain, span: { ...plain.span, bends: [{ second, rate, acceleration: 0 }] } },
+        [missOf(0, 1, asked)], IDS, { distance: 0.001, angle: 1 }, undefined, undefined, 1 / 8).work.between;
+    };
+    // A cubic over 1/8 s follows a jump of up to 27 / 4 * 8 = 54 tolerances for each second.
+    for (const asked of [0.002, 1]) {
+      assert.deepEqual(chosen(0.01, 50, asked), [0.125]);
+      assert.deepEqual(chosen(0.99, 50, asked), [0.875]);
+      assert.deepEqual(chosen(0.01, 60, asked), [0.01]);
+      assert.deepEqual(chosen(0.4, 50, asked), [0.4]);
     }
   });
 

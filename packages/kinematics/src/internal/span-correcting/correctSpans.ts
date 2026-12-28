@@ -24,6 +24,7 @@ import type { ISpanWork } from "./ISpanWork";
 import { askBefore } from "./askBefore";
 import { coversSpan } from "./coversSpan";
 import { cutSpans } from "./cutSpans";
+import { leastApart } from "./leastApart";
 import { lookUntil } from "./lookUntil";
 import { mendableSpans } from "./mendableSpans";
 import { planSpans } from "./planSpans";
@@ -135,6 +136,7 @@ export function correctSpans(
           worst,
         ),
       look.timing.splits,
+      ({ unknowns }) => leastApart(timed.staging, unknowns),
     );
     if (checked.untested.length || !checked.violations.length) best = undefined;
     else if (works.length && (best || (plan.works && works.some(({ span }) =>
