@@ -754,61 +754,114 @@ describe("the drawn matter over a link", (): void => {
       assert.equal(attr.updateRanges.length, count + 1);
       assert.equal(adds, count + 1);
       assert.equal(clears, 0);
+
+      // Appending N disjoint descending ranges also does O(N) appends and zero clears/resorts.
+      const descAttr = new THREE.BufferAttribute(new Float32Array((count + 2) * 30), 3);
+      let descAdds: number = 0;
+      let descClears: number = 0;
+      const origDescAdd = descAttr.addUpdateRange.bind(descAttr);
+      const origDescClear = descAttr.clearUpdateRanges.bind(descAttr);
+      descAttr.addUpdateRange = (start: number, len: number): void => {
+        ++descAdds;
+        origDescAdd(start, len);
+      };
+      descAttr.clearUpdateRanges = (): void => {
+        ++descClears;
+        origDescClear();
+      };
+      for (let i: number = count; i >= 1; --i)
+        mergeAttributeUpdateRanges(descAttr, [{ start: i * 24, count: 6 }]);
+      assert.equal(descAttr.updateRanges.length, count);
+      assert.equal(descAdds, count);
+      assert.equal(descClears, 0);
+      // Repeating an already-contained descending range does zero work.
+      mergeAttributeUpdateRanges(descAttr, [{ start: 24, count: 6 }]);
+      assert.equal(descAdds, count);
+      assert.equal(descClears, 0);
+      // Overlapping bridge merges descending ranges into strictly disjoint ascending ranges.
+      mergeAttributeUpdateRanges(descAttr, [{ start: 24, count: 30 }]);
+      assert.equal(descClears, 1);
+      assert.equal(descAttr.updateRanges.length, count - 1);
     }
   });
 
   test("updates interior layer bounding spheres in O(k) without full-vertex scans and falls back on boundary changes", (): void => {
-    const geometry: THREE.BufferGeometry = new THREE.PlaneGeometry(4, 4, 16, 16).rotateX(-Math.PI / 2);
-    const position = geometry.getAttribute("position") as THREE.BufferAttribute;
-    const indices = geometry.getIndex()!.array;
-    const posArray = position.array as Float32Array;
-    const updater = prepareLayerGeometryUpdater(geometry, position, indices, position.count);
-    const all: number[] = Array.from({ length: position.count }, (_, i): number => i);
-    updater.commit(all, true);
+    for (const segs of [8, 16]) {
+      const geometry: THREE.BufferGeometry = new THREE.PlaneGeometry(4, 4, segs, segs).rotateX(-Math.PI / 2);
+      const rawPos = geometry.getAttribute("position") as THREE.BufferAttribute;
+      const rawArray = rawPos.array as Float32Array;
+      let posReads: number = 0;
+      const trackedArray = new Proxy(rawArray, {
+        get(target, prop) {
+          if (typeof prop === "string" && /^\d+$/u.test(prop)) ++posReads;
+          const v = Reflect.get(target, prop, target);
+          return typeof v === "function" ? v.bind(target) : v;
+        },
+      });
+      const position = new THREE.BufferAttribute(trackedArray, 3);
+      geometry.setAttribute("position", position);
+      const indices = geometry.getIndex()!.array;
+      const updater = prepareLayerGeometryUpdater(geometry, position, indices, position.count);
+      const all: number[] = Array.from({ length: position.count }, (_, i): number => i);
 
-    let sphereCalls: number = 0;
-    const origSphere = geometry.computeBoundingSphere.bind(geometry);
-    geometry.computeBoundingSphere = (): void => {
-      ++sphereCalls;
-      origSphere();
-    };
+      let sphereCalls: number = 0;
+      const origSphere = geometry.computeBoundingSphere.bind(geometry);
+      geometry.computeBoundingSphere = (): void => {
+        ++sphereCalls;
+        origSphere();
+      };
 
-    // First expand Y bounds with vertex 0 so interior edits stay strictly inside [minY, maxY].
-    const before0 = Float32Array.of(posArray[0]!, posArray[1]!, posArray[2]!);
-    posArray[1] = 0.5;
-    updater.commit([0], false, before0);
-    assert.equal(sphereCalls, 1);
+      // Full commit computes exact sphere in 2V bounds reads (zero extra Three sphere walks).
+      posReads = 0;
+      updater.commit(all, true);
+      assert.equal(sphereCalls, 0);
+      const fullRef = geometry.clone();
+      fullRef.computeBoundingSphere();
+      assert.ok(Object.is(geometry.boundingSphere!.radius, fullRef.boundingSphere!.radius));
+      fullRef.dispose();
 
-    // Interior partial edits within the box must skip computeBoundingSphere completely
-    // while matching clone().computeBoundingSphere() bit-for-bit.
-    const centerVert: number = 8 * 17 + 8;
-    for (const dy of [0.1, 0.25, 0.05]) {
-      const before = Float32Array.of(
-        posArray[centerVert * 3]!,
-        posArray[centerVert * 3 + 1]!,
-        posArray[centerVert * 3 + 2]!,
-      );
-      posArray[centerVert * 3 + 1] = dy;
-      updater.commit([centerVert], false, before);
-      assert.equal(sphereCalls, 1);
-      const ref = geometry.clone();
-      ref.computeBoundingSphere();
-      assert.ok(Object.is(geometry.boundingSphere!.radius, ref.boundingSphere!.radius));
-      assert.deepEqual(geometry.boundingSphere!.center.toArray(), ref.boundingSphere!.center.toArray());
-      ref.dispose();
+      // Expand Y bounds with vertex 0 (triggers fallback recompute in 2V bounds reads).
+      const before0 = Float32Array.of(rawArray[0]!, rawArray[1]!, rawArray[2]!);
+      rawArray[1] = 0.5;
+      posReads = 0;
+      updater.commit([0], false, before0);
+      const fallbackReads: number = posReads;
+      assert.ok(fallbackReads >= position.count * 6, `fallbackReads=${fallbackReads}`);
+
+      // Interior partial edit stays O(k) (independent of grid size V) and matches clone() bit-for-bit.
+      const centerVert: number = Math.floor(segs / 2) * (segs + 1) + Math.floor(segs / 2);
+      for (const dy of [0.1, 0.25, 0.05]) {
+        const before = Float32Array.of(
+          rawArray[centerVert * 3]!,
+          rawArray[centerVert * 3 + 1]!,
+          rawArray[centerVert * 3 + 2]!,
+        );
+        rawArray[centerVert * 3 + 1] = dy;
+        posReads = 0;
+        updater.commit([centerVert], false, before);
+        assert.equal(sphereCalls, 0);
+        // 1 interior vertex touches at most ~18 incident triangles (<= 220 float reads), independent of V.
+        assert.ok(posReads < 250, `interior posReads=${posReads} for segs=${segs}`);
+        const ref = geometry.clone();
+        ref.computeBoundingSphere();
+        assert.ok(Object.is(geometry.boundingSphere!.radius, ref.boundingSphere!.radius));
+        assert.deepEqual(geometry.boundingSphere!.center.toArray(), ref.boundingSphere!.center.toArray());
+        ref.dispose();
+      }
+
+      // Positive control: retracting the sole max-Y vertex triggers fallback recomputation.
+      const beforeRetract = Float32Array.of(rawArray[0]!, rawArray[1]!, rawArray[2]!);
+      rawArray[1] = 0;
+      posReads = 0;
+      updater.commit([0], false, beforeRetract);
+      assert.ok(posReads >= position.count * 6, `retract fallback reads=${posReads}`);
+      const refAfter = geometry.clone();
+      refAfter.computeBoundingSphere();
+      assert.ok(Object.is(geometry.boundingSphere!.radius, refAfter.boundingSphere!.radius));
+      assert.deepEqual(geometry.boundingSphere!.center.toArray(), refAfter.boundingSphere!.center.toArray());
+      refAfter.dispose();
+      geometry.dispose();
     }
-
-    // Positive control: retracting the sole max-Y vertex triggers fallback recomputation.
-    const beforeRetract = Float32Array.of(posArray[0]!, posArray[1]!, posArray[2]!);
-    posArray[1] = 0;
-    updater.commit([0], false, beforeRetract);
-    assert.equal(sphereCalls, 2);
-    const refAfter = geometry.clone();
-    refAfter.computeBoundingSphere();
-    assert.ok(Object.is(geometry.boundingSphere!.radius, refAfter.boundingSphere!.radius));
-    assert.deepEqual(geometry.boundingSphere!.center.toArray(), refAfter.boundingSphere!.center.toArray());
-    refAfter.dispose();
-    geometry.dispose();
   });
 
   test("draws identical interpolated layer geometry, visibility, normals and bounds across direct, sequential and reverse seeks on rigid and skinned carriers", (): void => {

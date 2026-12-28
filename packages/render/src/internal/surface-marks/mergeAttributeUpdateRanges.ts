@@ -13,7 +13,10 @@ export function mergeAttributeUpdateRanges(
   const existing: readonly { start: number; count: number }[] =
     attribute.updateRanges;
 
-  // Fast path: single addition against empty or already-sorted disjoint pending ranges.
+  const descending: boolean =
+    existing.length >= 2 && existing[0]!.start > existing[existing.length - 1]!.start;
+
+  // Fast path: single addition against empty or monotonic (ascending or descending) disjoint ranges.
   if (additions.length === 1) {
     const add = additions[0]!;
     if (add.count <= 0) return;
@@ -24,21 +27,47 @@ export function mergeAttributeUpdateRanges(
       return;
     }
     const last = existing[existing.length - 1]!;
-    if (addStart > last.start + last.count) {
-      attribute.addUpdateRange(addStart, add.count);
-      return;
-    }
-    // Check containment in O(log E) so repeated edits on an already-pending range do zero work.
-    let lo: number = 0;
-    let hi: number = existing.length;
-    while (lo < hi) {
-      const mid: number = (lo + hi) >> 1;
-      if (existing[mid]!.start <= addStart) lo = mid + 1;
-      else hi = mid;
-    }
-    if (lo > 0) {
-      const covering = existing[lo - 1]!;
-      if (covering.start + covering.count >= addEnd) return;
+    if (existing.length === 1) {
+      if (addStart > last.start + last.count || addEnd < last.start) {
+        attribute.addUpdateRange(addStart, add.count);
+        return;
+      }
+      if (last.start <= addStart && last.start + last.count >= addEnd) return;
+    } else if (descending) {
+      if (addEnd < last.start) {
+        attribute.addUpdateRange(addStart, add.count);
+        return;
+      }
+      // Binary search containment in O(log E) over descending starts.
+      let lo: number = 0;
+      let hi: number = existing.length;
+      while (lo < hi) {
+        const mid: number = (lo + hi) >> 1;
+        if (existing[mid]!.start > addStart) lo = mid + 1;
+        else hi = mid;
+      }
+      if (lo < existing.length) {
+        const covering = existing[lo]!;
+        if (covering.start <= addStart && covering.start + covering.count >= addEnd)
+          return;
+      }
+    } else {
+      if (addStart > last.start + last.count) {
+        attribute.addUpdateRange(addStart, add.count);
+        return;
+      }
+      // Check containment in O(log E) so repeated edits on an already-pending range do zero work.
+      let lo: number = 0;
+      let hi: number = existing.length;
+      while (lo < hi) {
+        const mid: number = (lo + hi) >> 1;
+        if (existing[mid]!.start <= addStart) lo = mid + 1;
+        else hi = mid;
+      }
+      if (lo > 0) {
+        const covering = existing[lo - 1]!;
+        if (covering.start + covering.count >= addEnd) return;
+      }
     }
   }
 
@@ -76,10 +105,17 @@ export function mergeAttributeUpdateRanges(
     return;
   }
 
-  // Append directly if all coalesced additions lie strictly past the existing tail.
+  // Append directly if all coalesced additions extend the current monotonic tail without overlap.
   const existingLast = existing[existing.length - 1]!;
-  if (mergedAdds[0]!.start > existingLast.start + existingLast.count) {
+  if (!descending && mergedAdds[0]!.start > existingLast.start + existingLast.count) {
     for (let i: number = 0; i < mergedAdds.length; ++i) {
+      const range = mergedAdds[i]!;
+      attribute.addUpdateRange(range.start, range.end - range.start);
+    }
+    return;
+  }
+  if (descending && mergedAdds[mergedAdds.length - 1]!.end < existingLast.start) {
+    for (let i: number = mergedAdds.length - 1; i >= 0; --i) {
       const range = mergedAdds[i]!;
       attribute.addUpdateRange(range.start, range.end - range.start);
     }
@@ -87,17 +123,21 @@ export function mergeAttributeUpdateRanges(
   }
 
   // Linear merge of two sorted disjoint lists without re-sorting existing ranges.
+  const orderedExisting: readonly { start: number; count: number }[] = descending
+    ? existing.slice().reverse()
+    : existing;
   const output: { start: number; end: number }[] = [];
   let ei: number = 0;
   let ai: number = 0;
-  while (ei < existing.length || ai < mergedAdds.length) {
+  while (ei < orderedExisting.length || ai < mergedAdds.length) {
     let nextStart: number;
     let nextEnd: number;
     if (
       ai >= mergedAdds.length ||
-      (ei < existing.length && existing[ei]!.start <= mergedAdds[ai]!.start)
+      (ei < orderedExisting.length &&
+        orderedExisting[ei]!.start <= mergedAdds[ai]!.start)
     ) {
-      const e = existing[ei++]!;
+      const e = orderedExisting[ei++]!;
       nextStart = e.start;
       nextEnd = e.start + e.count;
     } else {

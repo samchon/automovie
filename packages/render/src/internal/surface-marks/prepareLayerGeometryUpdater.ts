@@ -89,13 +89,14 @@ export function prepareLayerGeometryUpdater(
   let maxRadiusCount: number = 0;
 
   function recomputeBounds(): void {
-    geometry.boundingBox = null;
-    geometry.computeBoundingSphere();
-    const sphere: THREE.Sphere | null = geometry.boundingSphere;
-    if (sphere === null || vertexCount === 0) {
+    if (vertexCount === 0) {
+      geometry.boundingBox = null;
+      geometry.computeBoundingSphere();
       hasBounds = false;
       return;
     }
+    // Single box pass + single fused witness & radius pass (2V total reads, matching
+    // Three's computeBoundingSphere work with zero extra walks and bit-exact radius).
     minX = Infinity;
     maxX = -Infinity;
     minY = Infinity;
@@ -114,15 +115,25 @@ export function prepareLayerGeometryUpdater(
       if (z < minZ) minZ = z;
       if (z > maxZ) maxZ = z;
     }
+    if (
+      minX !== minX || maxX !== maxX ||
+      minY !== minY || maxY !== maxY ||
+      minZ !== minZ || maxZ !== maxZ
+    ) {
+      geometry.boundingBox = null;
+      geometry.computeBoundingSphere();
+      hasBounds = false;
+      return;
+    }
+    centerX = (minX + maxX) * 0.5;
+    centerY = (minY + maxY) * 0.5;
+    centerZ = (minZ + maxZ) * 0.5;
     minXC = 0;
     maxXC = 0;
     minYC = 0;
     maxYC = 0;
     minZC = 0;
     maxZC = 0;
-    centerX = sphere.center.x;
-    centerY = sphere.center.y;
-    centerZ = sphere.center.z;
     maxRadiusSq = 0;
     maxRadiusCount = 0;
     for (let v: number = 0; v < vertexCount; ++v) {
@@ -136,9 +147,9 @@ export function prepareLayerGeometryUpdater(
       if (y === maxY) ++maxYC;
       if (z === minZ) ++minZC;
       if (z === maxZ) ++maxZC;
-      const dx: number = x - centerX;
-      const dy: number = y - centerY;
-      const dz: number = z - centerZ;
+      const dx: number = centerX - x;
+      const dy: number = centerY - y;
+      const dz: number = centerZ - z;
       const dSq: number = dx * dx + dy * dy + dz * dz;
       if (dSq > maxRadiusSq) {
         maxRadiusSq = dSq;
@@ -147,6 +158,11 @@ export function prepareLayerGeometryUpdater(
         ++maxRadiusCount;
       }
     }
+    geometry.boundingBox = null;
+    if (geometry.boundingSphere === null)
+      geometry.boundingSphere = new THREE.Sphere();
+    geometry.boundingSphere.center.set(centerX, centerY, centerZ);
+    geometry.boundingSphere.radius = Math.sqrt(maxRadiusSq);
     hasBounds = true;
   }
 
