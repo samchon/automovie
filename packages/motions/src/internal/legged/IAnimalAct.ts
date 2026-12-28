@@ -1,4 +1,7 @@
-import type { IAutoMovieFrameReference } from "@automovie/interface";
+import type {
+  IAutoMovieFrameReference,
+  IAutoMovieStagingNumber,
+} from "@automovie/interface";
 
 import type { leaning } from "../statement/leaning";
 
@@ -28,7 +31,7 @@ export namespace IAnimalAct {
     readonly name: string;
 
     /** Seconds since the beat before. */
-    readonly arrives: number;
+    readonly arrives: IAutoMovieStagingNumber;
 
     /** Where the trunk is then, counted from the begin. Two equal ones hold it between them. */
     readonly trunk?: ITrunk;
@@ -66,10 +69,10 @@ export namespace IAnimalAct {
     readonly joints: Readonly<Record<string, number>>;
 
     /** Seconds of one swing to both sides. */
-    readonly period: number;
+    readonly period: IAutoMovieStagingNumber;
 
     /** Seconds in which it grows from rest and dies away. */
-    readonly ramp: number;
+    readonly ramp: IAutoMovieStagingNumber;
   }
 
   /** A foot that stands between two beats. */
