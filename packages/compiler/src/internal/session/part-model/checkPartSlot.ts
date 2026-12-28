@@ -202,14 +202,15 @@ export function checkPartSlot(
           continue;
         }
         const site = compiled.sites[targetName]!;
-        if (req.surface !== undefined && site.surface.type !== req.surface) {
+        const actualSurface = site.surface?.type;
+        if (req.surface !== undefined && actualSurface !== req.surface) {
           errors.push(
             slotFinding(
               "conflict",
               [...at, "slot", "demand", "sites", role, "surface"],
-              site.surface.type,
+              actualSurface ?? null,
               `A site with surface "${req.surface}"`,
-              `Slot site "${role}" (mapped to "${targetName}") requires surface "${req.surface}", but filling site has "${site.surface.type}".`,
+              `Slot site "${role}" (mapped to "${targetName}") requires surface "${req.surface}", but filling site has "${actualSurface ?? "none"}".`,
               `Supply a filling whose site "${targetName}" has surface "${req.surface}".`,
             ),
           );
@@ -522,7 +523,10 @@ function slotFinding(
     producer: "partModel.slot",
     kind,
     severity: "error",
+    path: "",
     segments,
+    sources: [],
+    iterations: [],
     value,
     expected,
     reason,
