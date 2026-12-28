@@ -37,19 +37,19 @@ export const LECTERN_DRAW: IAutoMovieModelDraw<Dimension> = {
       terms: { height: 1, rise: -1, seat: -1, panel: -2 },
       minimum: 0,
       open: "minimum",
-      reason: "The cabinet needs positive clear height under the lower edge.",
+      reason: "The cabinet is hollow at its lower front. Leave positive clear height below the reading board.",
     },
     {
       terms: { run: 1, panel: -2 },
       minimum: 0,
       open: "minimum",
-      reason: "The cabinet needs positive clear depth between its front and back.",
+      reason: "The cabinet is hollow from front to back. Leave positive clear depth between the panels.",
     },
     {
       terms: { width: 1, panel: -2 },
       minimum: 0,
       open: "minimum",
-      reason: "The cabinet needs positive clear width between its sides.",
+      reason: "The cabinet is hollow between its sides. Leave positive clear width between the panels.",
     },
   ],
 };
