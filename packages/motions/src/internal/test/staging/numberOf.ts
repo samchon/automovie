@@ -9,9 +9,10 @@ export function numberOf(value: unknown): number {
   return by.reduce((product, group) => product * groupOf(group), groupOf(own));
 }
 
-function groupOf({ terms, factor, wrap }: IAutoMovieNumberSum.IGroup): number {
+function groupOf({ terms, factor, power = 1, wrap }: IAutoMovieNumberSum.IGroup): number {
   assert.equal(wrap, undefined, "a heading is not read");
-  return terms.reduce((all, { value, factor: scale }) => all + scaled(typeof value === "number" ? value : endpointOf(value), scale), 0) * scaled(1, factor);
+  const value = terms.reduce((all, { value, factor: scale }) => all + scaled(typeof value === "number" ? value : endpointOf(value), scale), 0);
+  return (value * scaled(1, factor)) ** power;
 }
 
 function endpointOf({ type, terms }: IAutoMovieNumberSum.IExtremum): number {

@@ -8,6 +8,7 @@ import { facing } from "../../../internal/statement/facing";
 import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { findStatement } from "../../../internal/test/staging/findStatement";
+import { numberOf } from "../../../internal/test/staging/numberOf";
 import { secondsOf } from "../../../internal/test/staging/secondsOf";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionSign } from "./AutoMovieMotionSign";
@@ -109,9 +110,9 @@ describe("Signs by their names", (): void => {
       0,
       { type: "sum", terms: [{ value: 10, factor: [-1] }] },
       { type: "sum", terms: [{ value: -10, factor: [-1] }] },
-      { type: "sum", terms: [{ value: 10, factor: [0.8, -1] }] },
-      { type: "sum", terms: [{ value: -10, factor: [0.8, -1] }] },
-      { type: "sum", terms: [{ value: 10, factor: [0.8, 0.8, -1] }] },
+      { type: "sum", terms: [{ value: 10, factor: [-1] }], by: [{ terms: [{ value: 0.8 }], power: 1 }] },
+      { type: "sum", terms: [{ value: -10, factor: [-1] }], by: [{ terms: [{ value: 0.8 }], power: 1 }] },
+      { type: "sum", terms: [{ value: 10, factor: [-1] }], by: [{ terms: [{ value: 0.8 }], power: 2 }] },
       0,
     ]);
   });
@@ -279,6 +280,29 @@ describe("Signs by their names", (): void => {
         assert.equal(second(`way/${id}/end`), second("end"));
       }
     }
+  });
+
+  test.each([16, 32])("a damped nod keeps one attenuation per key for %i passes", (passes): void => {
+    const sign: AutoMovieMotionSign.ISign = {
+      near: { bends: { "head.flexion": 5 } }, far: { bends: { "head.flexion": -5 } },
+      times: { arrives: 0.25, passes, cycle: 0.5, keep: 0.7, lasts: 0.25, back: 0.25 },
+    };
+    const act = AutoMovieMotionSign.give({ ...START, id: "nods", sign, times: timesOf(sign) });
+    const { keys } = findStatement(act, "way/shows/way/plays", "keys");
+    assert.equal(keys.length, 2 * passes + 4);
+    let factors = 0;
+    for (const [index, { values }] of keys.slice(1, -1).entries()) {
+      const value = values.find(({ of }) => of === "head")!.value;
+      const visit = Math.min(index, 2 * passes);
+      const expected = (visit % 2 === 0 ? 5 : -5) * 0.7 ** Math.floor(visit / 2);
+      assert.ok(Math.abs(numberOf(value) - expected) < 1e-12, `nod at key ${index}`);
+      JSON.stringify(value, (_, field) => {
+        if (field === 0.7) ++factors;
+        return field;
+      });
+    }
+    assert.equal(factors, 2 * passes);
+    assert.equal(secondsOf(act)("end"), 0.75 + passes * 0.5);
   });
 
   test("a counted nod reads the two authored bends independently of its pass count", (): void => {

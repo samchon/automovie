@@ -672,7 +672,7 @@ function sideOf(role: Role, side: AutoMovieBodySide): AutoMovieBodySide {
 function bent(
   { location, body, side, said, back, shows, left }: IBent,
 ): readonly StatementDraft[] {
-  const shownAt = ({ face }: ISaid, pose: Sign.IPose, kept: readonly number[]): IWorn => ({
+  const shownAt = ({ face }: ISaid, pose: Sign.IPose, kept: readonly IAutoMovieNumberSum.IGroup[]): IWorn => ({
     ...face,
     ...bends(pose.bends ?? {}, side, kept),
   });
@@ -780,9 +780,13 @@ function bent(
       key(0, none),
       ...said.flatMap((one, index) => {
         const { keep, cycle, lasts } = one.times;
-        let kept: readonly number[] = [];
+        let returns = 0;
+        let kept: readonly IAutoMovieNumberSum.IGroup[] = [];
         const visits = strokesOf(one).map((pose, order) => {
-          if (order > 0 && pose === one.near && keep !== 1) kept = [...kept, keep];
+          if (order > 0 && pose === one.near) {
+            ++returns;
+            kept = [{ terms: [{ value: keep }], power: returns }];
+          }
           return shownAt(one, pose, kept);
         });
         return [
@@ -808,14 +812,17 @@ interface IBent extends Pick<IAutoMovieMotionStart, "location"> {
 function bends(
   shows: IShown,
   side: AutoMovieBodySide,
-  kept: readonly number[],
+  kept: readonly IAutoMovieNumberSum.IGroup[],
 ): IWorn {
   return Object.fromEntries(
     Object.entries(shows).map(([key, degrees]) => {
       const sided: boolean = /^(lead|other)[A-Z]/.test(key) || !/\.(twist|abduction)$/.test(key);
       return [
         Sign.named(key, side),
-        sum({ value: degrees, factor: sided ? kept : [...kept, outOf(side)] }),
+        {
+          ...sum({ value: degrees, factor: sided ? [] : [outOf(side)] }),
+          ...(kept.length === 0 ? {} : { by: kept }),
+        },
       ];
     }),
   );
