@@ -627,5 +627,80 @@ describe("openingFill", () => {
       kind: "alternatives",
       values: ["hinge", "drawn:hinge"],
     });
+
+    // Invalid-target public control `x -> missing` shadows private joint `x` across
+    // fill, couplings, ways, and alternatives (none accept or advertise `x`).
+    const shadowedDoor: IEnvironmentInput.IModel = {
+      ...drawnDoor,
+      joints: [
+        drawnDoor.joints[0]!,
+        { ...drawnDoor.joints[0]!, id: "x" },
+      ],
+      controls: Object.assign(Object.create(null) as Record<string, string>, {
+        hinge: "drawn:hinge",
+        x: "missing",
+      }),
+    };
+    const fillShadowFaults: string[] = [];
+    openingFill(
+      { ...placing(shadowedDoor), report: (f) => { fillShadowFaults.push(f.message); } },
+      "house",
+      { type: "model", model: DOOR, aperture: "way", joints: ["x"] },
+      [],
+    );
+    assert.deepEqual(fillShadowFaults, ["Missing panel joint"]);
+
+    const shadowModels: IEnvironmentInput["models"] = { next: new Map() };
+    for (const owner of ["gateA", "gateB"]) {
+      pathNode(shadowModels, placedModelPath(owner, DOOR)).value = shadowedDoor;
+    }
+    const shadowFaults: { readonly segments: readonly (string | number)[]; readonly feasible?: unknown }[] = [];
+    environmentLayout(
+      {
+        scope: [],
+        models: shadowModels,
+        source: {
+          type: "environment",
+          id: "hall",
+          entries: [
+            {
+              type: "place",
+              id: "gateA",
+              content: {
+                type: "object",
+                model: DOOR,
+                grounds: ["deck"],
+                ways: [{
+                  id: "pass",
+                  from: ["gateA", "deck"],
+                  to: ["gateA", "end"],
+                  points: ["deck", "end"],
+                  width: 0.9,
+                  joints: ["x"],
+                }],
+              },
+            },
+            { type: "place", id: "gateB", content: { type: "object", model: DOOR } },
+          ],
+          couplings: [{
+            type: "sum",
+            range: { least: 0, most: 0 },
+            terms: [
+              { coordinate: { thing: ["gateB"], joint: "x" }, factor: 1 },
+              { coordinate: { thing: ["gateA"], joint: "hinge" }, factor: -1 },
+            ],
+          }],
+        },
+      },
+      digestTestContent,
+      (f) => { shadowFaults.push(f); },
+    );
+    assert.equal(shadowFaults.length, 2);
+    for (const fault of shadowFaults) {
+      assert.deepEqual(fault.feasible, {
+        kind: "alternatives",
+        values: ["hinge", "drawn:hinge"],
+      });
+    }
   });
 });

@@ -13,7 +13,8 @@ import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import { environmentFrame } from "./environmentFrame";
-import { resolveModelControl } from "./resolveModelControl";
+import { modelControlNames } from "./modelControlNames";
+import { resolveModelControls } from "./resolveModelControls";
 import { routeLink } from "./routeLink";
 import { wayWidth } from "./wayWidth";
 
@@ -109,10 +110,10 @@ export function environmentWay(
       ),
     };
   };
-  const { jointIds, missing } = resolveModelControl.resolveList(model, way.joints);
+  const { jointIds, missing } = resolveModelControls(model, way.joints);
   for (const { index, name } of missing)
     report(new EnvironmentFault([...at, "joints", index], "Missing joint " + name,
-      { kind: "alternatives", values: resolveModelControl.names(model) }));
+      { kind: "alternatives", values: modelControlNames(model) }));
   if (jointIds.length) pathNode(state.fixtures, [entry, way.id]).value =
     { id: key, entryId: qualify([entry]), frame, jointIds, stops: null };
   routeLink(

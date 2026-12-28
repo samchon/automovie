@@ -43,7 +43,7 @@ import { openingFill } from "./openingFill";
 import { placedJoints } from "./placedJoints";
 import { readCarrier } from "./readCarrier";
 import { renameCoupling } from "./renameCoupling";
-import { resolveModelControl } from "./resolveModelControl";
+import { resolveModelControls } from "./resolveModelControls";
 import { routeLink } from "./routeLink";
 import { uprightFrame } from "./uprightFrame";
 
@@ -641,7 +641,7 @@ export function environmentCarrier(
       id: qualify(key),
       entryId: qualify(key),
       frame: pose,
-      jointIds: resolveModelControl.resolveList(car.model, car.car.joints).jointIds,
+      jointIds: resolveModelControls(car.model, car.car.joints).jointIds,
       stops: stands.filter((stand) => portals.has(stand) && rows.some((row) => serves(stand, row.car.id))).map((
         stand,
       ) => {

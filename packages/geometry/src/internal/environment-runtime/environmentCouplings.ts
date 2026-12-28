@@ -11,6 +11,7 @@ import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
+import { modelControlNames } from "./modelControlNames";
 import { placedJoints } from "./placedJoints";
 import { resolveModelControl } from "./resolveModelControl";
 
@@ -63,15 +64,16 @@ export function environmentCouplings(
       for (const law of placed.model.laws)
         laws.push(renameLaw(law, (id) => qualify([...path, id]))!);
     }
-    const targetJoint: string = placed
-      ? (resolveModelControl(placed.model, asked.joint) ?? asked.joint)
+    const targetJoint: string | undefined = placed
+      ? resolveModelControl(placed.model, asked.joint)
       : asked.joint;
-    const joint: IEnvironmentState.IJoint | undefined = known.get(
-      qualify([...path, targetJoint]),
-    );
+    const joint: IEnvironmentState.IJoint | undefined =
+      targetJoint !== undefined
+        ? known.get(qualify([...path, targetJoint]))
+        : undefined;
     if (joint) return joint;
     const values: string[] = placed
-      ? resolveModelControl.names(placed.model)
+      ? modelControlNames(placed.model)
       : joints.filter((one) => qualify(one.thing) === thing).map(
           (one) => one.joint,
         );
