@@ -280,6 +280,36 @@ describe("Signs by their names", (): void => {
     assert.deepEqual([ids.includes("aims1"), ids.includes("returns0")], [by === "palm", false]);
   });
 
+  test("passes=0 without ends emits no far-only shape or dangling stroke1 reference", (): void => {
+    let reads = 0;
+    const place = { out: 0.2, up: 0.1, ahead: 0.4, fingers: { x: 0, y: 1, z: 0 }, palm: { x: 0, y: 0, z: 1 } } as const;
+    const withFar: AutoMovieMotionSign.ISign = {
+      near: { lead: { at: place } },
+      get far(): AutoMovieMotionSign.ISign.IPose {
+        ++reads;
+        return { lead: { fingers: { Index: [70, 70, 40] }, at: { ...place, out: 0.4 } } };
+      },
+      times: { arrives: 0.3, passes: 0, cycle: 0.4, lasts: 0.2, back: 0.3 },
+    };
+    const withoutFar: AutoMovieMotionSign.ISign = {
+      near: { lead: { at: place } },
+      times: { arrives: 0.3, passes: 0, cycle: 0.4, lasts: 0.2, back: 0.3 },
+    };
+    const actWithFar = AutoMovieMotionSign.give({ ...START, id: "once", sign: withFar, times: timesOf(withFar) });
+    assert.equal(reads, 0, "the unused pose is never read");
+    const actWithoutFar = AutoMovieMotionSign.give({ ...START, id: "once", sign: withoutFar, times: timesOf(withoutFar) });
+    assert.deepEqual(actWithFar, actWithoutFar);
+    assert.equal(idsOf(findStatement(actWithFar, "way", "group")).includes("leadShape"), false);
+    // Positive controls: ends="far" and passes=1 do visit stroke1 and shape the hand there.
+    const endsFar = AutoMovieMotionSign.give({ ...START, id: "farEnd", sign: withFar, times: timesOf(withFar, { ends: "far" }) });
+    assert.equal(reads, 1);
+    assert.equal(idsOf(findStatement(endsFar, "way", "group")).includes("leadShape"), false);
+    assert.ok(idsOf(findStatement(endsFar, "way/strokes/way", "group")).includes("shape1"));
+    const onePass = AutoMovieMotionSign.give({ ...START, id: "onePass", sign: withFar, times: timesOf(withFar, { passes: 1 }) });
+    assert.equal(reads, 2);
+    assert.deepEqual(findStatement(onePass, "way/leadShape/arrival", "instant").bounds?.at(-1)?.after, at("@Sign/strokes/stroke1"));
+  });
+
   test("a size is half of its metres to each side of the chest, and passes to the next one without a rest", (): void => {
     const size = AutoMovieMotionSign.size({
       ...START, id: "measures", metres: 0.25, to: { metres: 0.45, arrives: 0.5 }, fingers: "flat", place: { up: 0.1, ahead: 0.45 }, arrives: 0.5, lasts: 0.4, back: 0.4,

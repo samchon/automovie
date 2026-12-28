@@ -553,31 +553,35 @@ function posed(
   const mirrored = (pose: Sign.IPose): Sign.IPose => ((both ?? given.both) && pose.lead !== undefined && pose.other === undefined
     ? { ...pose, other: pose.lead }
     : pose);
-  const [near, far] = [
-    mirrored(given.near),
-    given.far === undefined ? null : mirrored(given.far),
-  ];
+  const { passes, ends, keep } = times;
+  const near: Sign.IPose = mirrored(given.near);
+  const visited = passes === 0 && ends === undefined ? undefined : given.far;
+  const far: Sign.IPose | null = visited === undefined ? null : mirrored(visited);
   const over: Sign.IPose | null = far === null
     ? null
     : { ...far, bends: { ...near.bends, ...far.bends } };
-  const { passes, ends, keep } = times;
-  // Each time that it comes back, one more share is left of the bends.
-  const kept: readonly number[] = Array.from(
-    { length: over === null ? 0 : passes },
-    () => keep,
-  );
-  const rides = kept.map((_, pass): readonly number[] => kept.slice(0, pass));
+  // Each return and the following outward stroke share the same declared factors.
+  const poses: [Sign.IPose, ...Sign.IPose[]] = [near];
+  const kept: (readonly number[])[] = [[]];
+  if (over !== null) {
+    for (let pass = 0; pass < passes; ++pass) {
+      const before = kept.at(-1)!;
+      poses.push(over, near);
+      kept.push(before, keep === 1 ? before : [...before, keep]);
+    }
+    if (ends === "far") {
+      poses.push(over);
+      kept.push(kept.at(-1)!);
+    }
+  }
   return {
     times,
     near,
     far,
     looks: given.looks,
     face: face === undefined ? (given.face ?? {}) : (face ?? {}),
-    poses: [
-      near,
-      ...(over === null ? [] : [...rides.flatMap(() => [over, near]), ...(ends === "far" ? [over] : [])]),
-    ],
-    kept: [[], ...rides.flatMap((before) => [before, [...before, keep]]), kept],
+    poses,
+    kept,
   };
 }
 
@@ -594,7 +598,7 @@ function keptShapes(
     const alone = second === undefined
       ? { order: 0, fingers: first }
       : { order: 1, fingers: first === undefined ? second : undefined };
-    return alone.fingers === undefined || alone.order === poses.length - 1
+    return alone.fingers === undefined || alone.order >= poses.length - 1
       ? []
       : [{ role, order: alone.order, fingers: alone.fingers }];
   });
