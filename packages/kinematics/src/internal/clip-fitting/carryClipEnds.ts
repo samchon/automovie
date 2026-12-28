@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath as M,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
@@ -128,7 +129,22 @@ export function carryClipEnds(
       const dx: number = h00 * f[0]! + h10 * fr[0]! + h01 * t[0]! + h11 * tr[0]! - target[0]!;
       const dy: number = h00 * f[1]! + h10 * fr[1]! + h01 * t[1]! + h11 * tr[1]! - target[1]!;
       const dz: number = h00 * f[2]! + h10 * fr[2]! + h01 * t[2]! + h11 * tr[2]! - target[2]!;
-      return Math.sqrt(dx * dx + dy * dy + dz * dz) / tolerance.distance;
+      const distance: number = M.hypot(dx, dy, dz);
+      if (seconds === 0) return distance / tolerance.distance;
+      // Bound the continuous cubic difference on both incident subintervals via the
+      // inner Bernstein control: sample error plus one third of the width times rate error.
+      const chordBasis: number = (6 * u * (1 - u)) / seconds;
+      const fromBasis: number = (1 - u) * (1 - 3 * u);
+      const toBasis: number = u * (3 * u - 2);
+      const atRate = rates[at]!;
+      const dvx: number = chordBasis * (t[0]! - f[0]!) + fromBasis * fr[0]! + toBasis * tr[0]! - atRate[0]!;
+      const dvy: number = chordBasis * (t[1]! - f[1]!) + fromBasis * fr[1]! + toBasis * tr[1]! - atRate[1]!;
+      const dvz: number = chordBasis * (t[2]! - f[2]!) + fromBasis * fr[2]! + toBasis * tr[2]! - atRate[2]!;
+      const width: number = Math.max(
+        frames[at + 1]!.time - frames[at]!.time,
+        frames[at]!.time - frames[at - 1]!.time,
+      );
+      return (distance + (width * M.hypot(dvx, dvy, dvz)) / 3) / tolerance.distance;
     });
     return [
       {

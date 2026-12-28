@@ -10,10 +10,12 @@ import { playClipFit } from "../test/clip-fitting/playClipFit";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { atMoment } from "../test/trial/atMoment";
 import { declaredTravel } from "./declaredTravel";
+import { carryClipEnds } from "./carryClipEnds";
 import { fitClip } from "./fitClip";
 import { keyClipPoses } from "./keyClipPoses";
 import { prepareClipLinks } from "./prepareClipLinks";
 import { sweepClipLinks } from "./sweepClipLinks";
+import { sweepClipPose } from "./sweepClipPose";
 import { transferAttitudes } from "./transferAttitudes";
 
 const REST = {
@@ -335,5 +337,143 @@ describe("Direct carrier translation compact frame storage (#8530)", (): void =>
     );
     assert.equal(firstFail.sweeps, 0);
     assert.equal(lastFail.sweeps, 0);
+  });
+
+  test("keyClipPoses and carryClipEnds enforce continuous derivative feasibility when interior samples fit exactly (#8487)", (): void => {
+    // Seven samples t = 0..6 with firm keys [0, 1, 5, 6].
+    // Values [-48.75, 0, 11.25, 0, -11.25, 0, 48.75] give 3-point Lagrange endpoint slopes r[1]=r[5]=30
+    // so the [1, 5] Hermite cubic H(u) = 120 * u * (u - 1) * (2u - 1) hits samples 2, 3, 4 with zero
+    // sample error, while differing from the unreduced [2, 3] cubic by 0.3515625 > 0.25 at t = 2.25.
+    const values = [-48.75, 0, 11.25, 0, -11.25, 0, 48.75];
+    const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: makeRig() }));
+    const links = [{ id: "root", parent: null, rest: REST }];
+    const clip: IAutoMovieClip = { id: "deriv", name: null, duration: 6, loop: "none", tracks: [] };
+    const map = {
+      place: { in: { type: "world" as const }, root: TRIAL_ORIGIN, turn: Q.identity() },
+      pairs: [],
+      chains: [],
+      slides: [],
+      channels: [],
+      ends: [],
+      contacts: [],
+      scale: 1,
+      pace: 1,
+    };
+    const frames = values.map((_, time) => ({
+      time,
+      jumps: false,
+      places: new Float64Array(3),
+      turns: Float64Array.of(0, 0, 0, 1),
+      mirrors: new Float64Array(1),
+      numbers: new Float64Array(),
+    }));
+    const poses = values.map((deg) => ({
+      root: Float64Array.of(0, 0, 0, 0, 0, 0, 1),
+      values: Float64Array.of(deg),
+    }));
+    const jointResult = keyClipPoses(
+      { body: "deriv", from: atMoment("start"), rig, links, clip, map, tolerance: { distance: 0.05, angle: 0.25, time: 0.001 } },
+      frames,
+      poses,
+      (i) => sweepClipPose(rig, poses[i]!),
+      (pose) => sweepClipPose(rig, pose),
+      [0, 1, 5, 6],
+    );
+    assert.ok(
+      jointResult.kept.length > 4,
+      `expected continuous derivative check to retain interior joint keys, got ${jointResult.kept.join(",")}`,
+    );
+
+    // Positive control: a true constant-rate linear motion on [1, 5] matches both samples and derivatives,
+    // so keyClipPoses drops all interior keys [2, 3, 4] and keeps only firm [0, 1, 5, 6].
+    const linearPoses = values.map((_, t) => ({
+      root: Float64Array.of(0, 0, 0, 0, 0, 0, 1),
+      values: Float64Array.of(2 * t),
+    }));
+    const linearResult = keyClipPoses(
+      { body: "deriv", from: atMoment("start"), rig, links, clip, map, tolerance: { distance: 0.05, angle: 0.25, time: 0.001 } },
+      frames,
+      linearPoses,
+      (i) => sweepClipPose(rig, linearPoses[i]!),
+      (pose) => sweepClipPose(rig, pose),
+      [0, 1, 5, 6],
+    );
+    assert.deepEqual(linearResult.kept, [0, 1, 5, 6]);
+
+    // Same continuous derivative witness through carryClipEnds (x-position in metres, tolerance.distance = 0.25).
+    const endRig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: createChain([1]) }));
+    const endProps = {
+      body: "end-deriv",
+      from: atMoment("start"),
+      rig: endRig,
+      links: [
+        { id: "root", parent: null, rest: REST },
+        { id: "link-0", parent: "root", rest: REST },
+        { id: "link-1", parent: "link-0", rest: { ...REST, translation: { x: 0, y: -1, z: 0 } } },
+      ],
+      clip,
+      map: {
+        ...map,
+        ends: [{ end: "chain", carrier: "root", tip: { link: "link-1", at: TRIAL_ORIGIN } }],
+      },
+      tolerance: { distance: 0.25, angle: 0.25, time: 0.001 },
+    };
+    const endLinks = prepareClipLinks(endProps);
+    const comparedEnd = {
+      time: 0,
+      jumps: false,
+      numbers: new Float64Array(),
+      ...sweepClipLinks(endLinks, ({ rest, compare }) => ({ ...rest, rotation: compare })),
+    };
+    const restedEnd = sweepClipPose(endRig, {
+      root: Float64Array.of(0, 0, 0, 0, 0, 0, 1),
+      values: new Float64Array(endRig.coordinates.length),
+    });
+    const endFrames = values.map((x, time) => ({
+      time,
+      jumps: false,
+      places: Float64Array.of(0, 0, 0, 0, 0, 0, x, -1, 0),
+      turns: Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1),
+      mirrors: Float64Array.of(1, 1, 1),
+      numbers: new Float64Array(),
+    }));
+    const endFindings: Parameters<typeof carryClipEnds>[6] = [];
+    const endWays = carryClipEnds(
+      endProps,
+      endLinks,
+      comparedEnd,
+      endFrames,
+      restedEnd,
+      [0, 1, 5, 6],
+      endFindings,
+    );
+    assert.deepEqual(endFindings, []);
+    assert.equal(endWays.length, 1);
+    assert.ok(
+      endWays[0]!.keys.length > 4,
+      `expected carryClipEnds continuous derivative check to retain interior keys, got ${endWays[0]!.keys.length}`,
+    );
+
+    // Positive control for carryClipEnds: linear motion matches both sample positions and velocities,
+    // so carryClipEnds drops all interior keys [2, 3, 4] and keeps only firm [0, 1, 5, 6].
+    const linearEndFrames = values.map((_, time) => ({
+      time,
+      jumps: false,
+      places: Float64Array.of(0, 0, 0, 0, 0, 0, 0.2 * time, -1, 0),
+      turns: Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1),
+      mirrors: Float64Array.of(1, 1, 1),
+      numbers: new Float64Array(),
+    }));
+    const linearEndWays = carryClipEnds(
+      endProps,
+      endLinks,
+      comparedEnd,
+      linearEndFrames,
+      restedEnd,
+      [0, 1, 5, 6],
+      [],
+    );
+    assert.equal(linearEndWays.length, 1);
+    assert.deepEqual(linearEndWays[0]!.keys.map(({ time }) => time), [0, 1, 5, 6]);
   });
 });

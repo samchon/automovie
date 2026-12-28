@@ -182,4 +182,79 @@ describe("Clip key reduction optimality, local irreducibility and work bounds", 
     const backward = reduceClipKeys([0, 3], (from, to) => (from === 1 && to === 3 ? 0 / 0 : 2));
     assert.deepEqual(backward, [0, 1, 2, 3]);
   });
+
+  test("merges nonzero equal-half-error witness when combined span improves error and rejects incompatible center derivatives (#8487)", (): void => {
+    // Issue #8487 comment 8159345916 witness: integer times 0..8, zero slopes, fixed endpoints [0, 8],
+    // tolerance 0.25, values [10, 5, 0, 0.3125, 1, 1.6875, 2, 6, 10].
+    // Spans [2, 4] and [4, 6] each miss by 0.1875 (ratio 0.75 <= 1), while [2, 6] fits samples 3, 4, 5 exactly.
+    const values = [10, 5, 0, 0.3125, 1, 1.6875, 2, 6, 10];
+    const tolerance = 0.25;
+    const sampleError = (from: number, to: number, at: number): number =>
+      Math.abs(hermite(values[from]!, values[to]!, (at - from) / (to - from)) - values[at]!) / tolerance;
+    assert.equal(sampleError(2, 4, 3), 0.75);
+    assert.equal(sampleError(4, 6, 5), 0.75);
+    assert.equal(sampleError(2, 6, 3), 0);
+    assert.equal(sampleError(2, 6, 4), 0);
+    assert.equal(sampleError(2, 6, 5), 0);
+
+    let witnessCalls = 0;
+    const witnessKept = reduceClipKeys([0, 8], (from, to, at) => {
+      ++witnessCalls;
+      return sampleError(from, to, at);
+    });
+    const witnessOptimal = optimalKeyCount([0, 8], sampleError);
+    assert.equal(witnessOptimal, 4);
+    assert.deepEqual(witnessKept, [0, 2, 6, 8]);
+    assert.equal(witnessKept.length, witnessOptimal);
+    // Record retained keys and callback work separately against zero-error control.
+    const zeroControlValues = [0, 0.3125, 1, 1.6875, 2];
+    let zeroControlCalls = 0;
+    const zeroControlKept = reduceClipKeys([0, 4], (from, to, at) => {
+      ++zeroControlCalls;
+      return Math.abs(hermite(zeroControlValues[from]!, zeroControlValues[to]!, (at - from) / (to - from)) - zeroControlValues[at]!) / tolerance;
+    });
+    assert.deepEqual(zeroControlKept, [0, 4]);
+    assert.equal(zeroControlCalls, 3);
+    assert.ok(witnessCalls <= 16, `expected <= 16 probes on 9-sample witness, got ${witnessCalls}`);
+
+    // Fixed-key control: pinning key 4 prevents dropping it.
+    assert.deepEqual(reduceClipKeys([0, 4, 8], sampleError), [0, 2, 4, 6, 8]);
+
+    // Continuous derivative contract control: on [2, 6] the cubic slope at t = 4 is 0.75, while an
+    // explicit zero slope at t = 4 gives Bernstein inner control error 1 * 0.75 / 3 = 0.25 > 0.125 (half tol).
+    // A sample fit alone must not drop key 4 when the continuous derivative error exceeds the contract.
+    const halfTolerance = tolerance / 2;
+    const continuousError = (from: number, to: number, at: number): number => {
+      const span = to - from;
+      const u = (at - from) / span;
+      const sampleMiss = Math.abs(hermite(values[from]!, values[to]!, u) - values[at]!);
+      const cubicSlope = (6 * u * (1 - u) * (values[to]! - values[from]!)) / span;
+      const continuousMiss = sampleMiss + Math.abs(cubicSlope) / 3;
+      return Math.max(sampleMiss / tolerance, continuousMiss / halfTolerance);
+    };
+    const continuousKept = reduceClipKeys([0, 8], continuousError);
+    assert.ok(continuousKept.includes(4), `expected continuous contract to retain key 4, got ${continuousKept.join(",")}`);
+
+    // Below-ceiling smooth quartic (0.9x) probes only the (count / 8 - 1) unfailed equal-gap
+    // midpoints once each (center-first) and retains exact keys.
+    for (const count of [16, 32]) {
+      let scaledCalls = 0;
+      const scaledKeys = reduceClipKeys([0, count], (a, b, i) => {
+        ++scaledCalls;
+        const left = i - a;
+        const right = b - i;
+        return 0.9 * (left * left * right * right) / 16;
+      });
+      assert.deepEqual(scaledKeys, Array.from({ length: count / 4 + 1 }, (_, i) => 4 * i));
+      assert.equal(scaledCalls, count - 1 + (count / 8 - 1));
+    }
+
+    // Documented boundary: when both equal-gap leaves saturate the tolerance ceiling (worst === 1),
+    // equal-gap merge is skipped to preserve the exact count - 1 lower bound on t^4 (transferAttitudes.test.ts).
+    const tightError = (from: number, to: number, at: number): number =>
+      Math.abs(hermite(values[from]!, values[to]!, (at - from) / (to - from)) - values[at]!) / 0.1875;
+    assert.equal(tightError(2, 4, 3), 1);
+    assert.equal(tightError(4, 6, 5), 1);
+    assert.deepEqual(reduceClipKeys([0, 8], tightError), [0, 2, 4, 6, 8]);
+  });
 });

@@ -17,12 +17,12 @@ export function reduceClipKeys(
 ): readonly number[] {
   const required = new Set(firm);
   const kept = new Set(firm);
-  // Record pairs already proved infeasible and whether an accepted leaf had any nonzero
-  // interior error. Equal-gap merging only tests adjacent zero-error spans (such as flat
-  // holds or unit steps) once in the forward pass, preserving exact probe counts on smooth
-  // equal-gap subdivisions while eliminating redundant plateau splits.
+  // Record pairs already proved infeasible and accepted leaves whose worst error hit the
+  // tolerance ceiling (1). Equal-gap merges probe adjacent spans whenever at least one
+  // leaf has slack (< 1), allowing nonzero equal-half-error merges while preserving the
+  // exact count - 1 probe lower bound on saturated equal-gap subdivisions (such as t^4).
   const failed = new Map<number, Set<number>>();
-  const nonzeroLeaf = new Map<number, Set<number>>();
+  const saturatedLeaf = new Map<number, Set<number>>();
   const markPair = (table: Map<number, Set<number>>, a: number, b: number): void => {
     let ends = table.get(a);
     if (ends === undefined) table.set(a, (ends = new Set()));
@@ -55,7 +55,7 @@ export function reduceClipKeys(
       break;
     }
     if (split < 0) {
-      if (worst > 0) markPair(nonzeroLeaf, from, to);
+      if (worst >= 1) markPair(saturatedLeaf, from, to);
       continue;
     }
     markPair(failed, from, to);
@@ -65,9 +65,10 @@ export function reduceClipKeys(
   if (kept.size === firm.length) return firm;
   const order = [...kept].sort((a, b) => a - b);
   // A split can become redundant when a shorter child finds a corner
-  // next to a long hold, or between adjacent zero-error equal spans.
-  // Charge each proposal to a disjoint right-hand (or left-hand) gap
-  // and skip pairs already known to fail, so either pass costs at most 2N.
+  // next to a long hold, or between adjacent equal-gap spans where a single
+  // span fits better than the two halves. Charge each proposal to a disjoint
+  // right-hand (or left-hand) gap, probe the dropped key first for fast
+  // rejection, and skip pairs already proved infeasible.
   const join = (direction: -1 | 1): void => {
     let prior = direction === 1 ? 0 : order.length - 1;
     for (let i = prior + direction; i > 0 && i + 1 < order.length; i += direction) {
@@ -80,24 +81,28 @@ export function reduceClipKeys(
       const leftGap = Math.abs(current - a);
       const rightGap = Math.abs(b - current);
       const eligible = leftGap < rightGap || (
-        leftGap === rightGap &&
-        !hasPair(nonzeroLeaf, Math.min(a, current), Math.max(a, current)) &&
-        !hasPair(nonzeroLeaf, Math.min(current, b), Math.max(current, b))
+        leftGap === rightGap && !(
+          hasPair(saturatedLeaf, Math.min(a, current), Math.max(a, current)) &&
+          hasPair(saturatedLeaf, Math.min(current, b), Math.max(current, b))
+        )
       );
       if (!required.has(current) && eligible) {
         const start = Math.min(a, b);
         const end = Math.max(a, b);
         if (!hasPair(failed, start, end)) {
-          let at = start + 1;
-          let worst = 0;
-          while (at < end) {
+          let worst = error(start, end, current);
+          let ok = worst <= 1;
+          for (let at = start + 1; ok && at < end; ++at) {
+            if (at === current) continue;
             const measured = error(start, end, at);
-            if (!(measured <= 1)) break;
+            if (!(measured <= 1)) {
+              ok = false;
+              break;
+            }
             if (measured > worst) worst = measured;
-            ++at;
           }
-          if (at === end) {
-            if (worst > 0) markPair(nonzeroLeaf, start, end);
+          if (ok) {
+            if (worst >= 1) markPair(saturatedLeaf, start, end);
             kept.delete(current);
             continue;
           }

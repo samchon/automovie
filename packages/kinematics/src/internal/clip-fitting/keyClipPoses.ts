@@ -17,6 +17,7 @@ import type { IClipPose } from "./IClipPose";
 import type { IClipPoseRate } from "./IClipPoseRate";
 import { compareClipPoses } from "./compareClipPoses";
 import { findRigCoordinates } from "./findRigCoordinates";
+import { followClipLeaders } from "./followClipLeaders";
 import { joinClipPoses } from "./joinClipPoses";
 import { measurePoseRate } from "./measurePoseRate";
 import { orderClipLeaders } from "./orderClipLeaders";
@@ -145,9 +146,14 @@ export function keyClipPoses(
   const coordCount: number = translationOnly ? 0 : rig.coordinates.length;
   const coordLever: Float64Array = new Float64Array(coordCount);
   const coordIsTurn: Uint8Array = new Uint8Array(coordCount);
-  if (reachFromLink !== null) {
-    for (let c: number = 0; c < coordCount; ++c) {
-      const info = rig.coordinates[c]!;
+  const coordHasLink: Uint8Array = new Uint8Array(coordCount);
+  let linkedCoordCount: number = 0;
+  for (let c: number = 0; c < coordCount; ++c) {
+    const info = rig.coordinates[c]!;
+    if (info.link < 0) continue;
+    coordHasLink[c] = 1;
+    ++linkedCoordCount;
+    if (reachFromLink !== null) {
       if (info.unit === "deg") {
         coordIsTurn[c] = 1;
         coordLever[c] = reachFromLink[info.link]! * RAD_PER_DEG;
@@ -157,6 +163,8 @@ export function keyClipPoses(
       }
     }
   }
+  const rateDelta: Float64Array = new Float64Array(coordCount);
+  const ctrlValues: Float64Array = new Float64Array(coordCount);
   /** The samples that were compared with joined poses, each with its sites. */
   const placed: Map<number, IClipBody> = new Map();
   const sampled = (at: number): IClipBody => {
@@ -214,14 +222,16 @@ export function keyClipPoses(
       root,
     );
     const ref: IClipPose = poses[at]!;
+    const span: number = frames[to]!.time - start;
+    const leftWidth: number = frames[at]!.time - frames[at - 1]!.time;
+    const rightWidth: number = frames[at + 1]!.time - frames[at]!.time;
+    const width: number = Math.max(leftWidth, rightWidth);
+    const u: number = span === 0 ? 0 : (frames[at]!.time - start) / span;
+    const chordBasis: number = 6 * u * (1 - u);
+    const fromBasis: number = (1 - u) * (1 - 3 * u);
+    const toBasis: number = u * (3 * u - 2);
     let channel: number = 0;
     if (travel || channels.length > 0) {
-      const span = frames[to]!.time - start;
-      const u = (frames[at]!.time - start) / span;
-      const width = Math.max(frames[at + 1]!.time - frames[at]!.time, frames[at]!.time - frames[at - 1]!.time);
-      const chordBasis = 6 * u * (1 - u);
-      const fromBasis = (1 - u) * (1 - 3 * u);
-      const toBasis = u * (3 * u - 2);
       if (travel) {
         // On either incident subinterval the difference of the two root
         // cubics is a cubic. Its inner Bernstein control is the endpoint
@@ -245,7 +255,8 @@ export function keyClipPoses(
       }
     }
     if (reachFromLink !== null) {
-      // Cheap sound Lipschitz upper bound before full FK sweep.
+      // Cheap sound Lipschitz upper bound for both discrete samples and continuous
+      // between-sample Bernstein control points before running full FK sweeps.
       const rootDist: number = V.distance(
         vectorAt(pose.root, 0),
         vectorAt(ref.root, 0),
@@ -254,24 +265,68 @@ export function keyClipPoses(
         quaternionAt(pose.root, 3),
         quaternionAt(ref.root, 3),
       );
-      let boundAngleDeg: number = M.degrees(rootAngleRad);
-      let boundDist: number = rootDist + rootAngleRad * rootReach;
-      if (boundDist <= halfDistTol && boundAngleDeg <= halfAngleTol) {
+      let sampleAngleDeg: number = M.degrees(rootAngleRad);
+      let sampleDist: number = rootDist + rootAngleRad * rootReach;
+      let contAngleDeg: number = sampleAngleDeg;
+      let contDist: number = sampleDist;
+      if (contDist <= halfDistTol && contAngleDeg <= halfAngleTol) {
         for (let c: number = 0; c < coordCount; ++c) {
+          if (coordHasLink[c] === 0) continue;
           const diff: number = Math.abs(pose.values[c]! - ref.values[c]!);
-          if (diff === 0) continue;
-          boundDist += diff * coordLever[c]!;
-          if (coordIsTurn[c] === 1) boundAngleDeg += diff;
-          if (boundDist > halfDistTol || boundAngleDeg > halfAngleTol) break;
+          let contDiff: number = diff;
+          if (span > 0) {
+            const slope: number =
+              chordBasis * (poses[to]!.values[c]! - poses[from]!.values[c]!) / span +
+              fromBasis * rates[from]!.values[c]! +
+              toBasis * rates[to]!.values[c]!;
+            contDiff += (width * Math.abs(slope - rates[at]!.values[c]!)) / 3;
+          }
+          if (contDiff === 0) continue;
+          sampleDist += diff * coordLever[c]!;
+          contDist += contDiff * coordLever[c]!;
+          if (coordIsTurn[c] === 1) {
+            sampleAngleDeg += diff;
+            contAngleDeg += contDiff;
+          }
+          if (contDist > halfDistTol || contAngleDeg > halfAngleTol) break;
         }
-        if (boundDist <= halfDistTol && boundAngleDeg <= halfAngleTol)
-          return { distance: boundDist, angle: boundAngleDeg, channel };
+        if (contDist <= halfDistTol && contAngleDeg <= halfAngleTol)
+          return { distance: sampleDist, angle: sampleAngleDeg, channel };
       }
     }
-    return {
-      ...compareClipPoses(place(sweep(pose)), sampled(at)),
-      channel,
-    };
+    const sample = compareClipPoses(place(sweep(pose)), sampled(at));
+    if (sample.distance > tolerance.distance || sample.angle > tolerance.angle)
+      return { ...sample, channel };
+    if (linkedCoordCount > 0 && span > 0) {
+      let anyRateDelta: boolean = false;
+      for (let c: number = 0; c < coordCount; ++c) {
+        if (coordHasLink[c] === 0) continue;
+        const slope: number =
+          chordBasis * (poses[to]!.values[c]! - poses[from]!.values[c]!) / span +
+          fromBasis * rates[from]!.values[c]! +
+          toBasis * rates[to]!.values[c]!;
+        const delta: number = slope - rates[at]!.values[c]!;
+        rateDelta[c] = delta;
+        if (delta !== 0) anyRateDelta = true;
+      }
+      if (anyRateDelta) {
+        const refBody = sampled(at);
+        for (const signedStep of [rightWidth / 3, -leftWidth / 3]) {
+          if (signedStep === 0) continue;
+          for (let c: number = 0; c < coordCount; ++c)
+            ctrlValues[c] = pose.values[c]! + (coordHasLink[c] === 1 ? signedStep * rateDelta[c]! : 0);
+          followClipLeaders(rig, led, ctrlValues);
+          const ctrl = compareClipPoses(place(sweep({ root: pose.root, values: ctrlValues })), refBody);
+          if (ctrl.distance > tolerance.distance || ctrl.angle > tolerance.angle)
+            return {
+              distance: Math.max(sample.distance, ctrl.distance),
+              angle: Math.max(sample.angle, ctrl.angle),
+              channel,
+            };
+        }
+      }
+    }
+    return { ...sample, channel };
   };
   // The last reading of a key goes to the next key that is kept, so it is the error between both.
   const errors: Map<number, { readonly to: number; distance: number; angle: number }> = new Map();
@@ -285,7 +340,7 @@ export function keyClipPoses(
   const kept: readonly number[] = reduceClipKeys(firm, (from, to, at) => {
     const { distance, angle, channel } = measure(from, to, at);
     const miss = Math.max(distance / tolerance.distance, angle / tolerance.angle, channel);
-    if (miss > 1) return miss;
+    if (!(miss <= 1)) return miss;
     if (fits && (!fits(from, to, at - 1) || (at === to - 1 && !fits(from, to, at)))) return 2;
     if (left !== from || right !== to) {
       left = from;
