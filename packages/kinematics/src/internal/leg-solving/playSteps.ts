@@ -416,6 +416,7 @@ export function playSteps(
       timed = rested;
 
       const stood: ITimed = timed;
+      const standingInput = inputs[step]!;
       const toldBefore: number = told.length;
       /** Lead the step through its targets and move its masses over that way. */
       const lead = (
@@ -432,7 +433,7 @@ export function playSteps(
         );
         const { targets, plans } = led;
         ({ timed } = led);
-        tellUnplaced(timed, step, targets, inputs[step]!);
+        tellUnplaced(timed, step, targets, standingInput);
         const bounds: readonly IAskedDuration[] = madeOr(
           step,
           boundApproaches(timed, led.movement, targets, plans),
