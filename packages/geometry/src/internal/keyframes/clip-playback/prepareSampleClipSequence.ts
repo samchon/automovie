@@ -33,36 +33,109 @@ export function prepareSampleClipSequence(
     select,
     shared,
   }: IPreparedClipSequence = prepareClipSequence(clips);
+  const clipCount: number = prepared.length;
+  let clockCount: number = 0;
+  for (let i: number = 0; i < clocks.length; ++i) {
+    const row = clocks[i]!;
+    for (let j: number = 0; j < row.length; ++j) {
+      const place: number = row[j]!;
+      if (place + 1 > clockCount) clockCount = place + 1;
+    }
+  }
+  const selectCount: number = select.length;
+  const scratchTimes: Float64Array = new Float64Array(clipCount);
+  const scratchTimeStamp: Int32Array = new Int32Array(clipCount);
+  const scratchSearched: Float64Array = new Float64Array(clockCount);
+  const scratchSearchedStamp: Int32Array = new Int32Array(clockCount);
+  const scratchSegments: Int32Array = new Int32Array(clockCount);
+  const scratchOrdinals: number[] | undefined = shared ? [] : undefined;
+  let stamp: number = 0;
+  let inUse: boolean = false;
+
   return {
     keys,
     sample: (t: number): (IAutoMovieSampledChannel | undefined)[] => {
-      const times: number[] = [];
-      // By sequence clock, the folded time last searched and its segment.
-      const searched: number[] = [];
-      const segments: number[] = [];
-      const ordinals: number[] | undefined = shared ? [] : undefined;
-      return select.map(
-        (
-          choose: IPreparedClipSequence["select"][number],
-        ): IAutoMovieSampledChannel | undefined => {
-          const winner: IClipSequenceCandidate | undefined = choose(t, ordinals);
-          if (winner === undefined) return undefined;
-          const clip: IPreparedTracks = prepared[winner.clip]!;
-          const time: number = (times[winner.clip] ??= clip.normalize(t));
+      const reused: boolean = !inUse;
+      let times: Float64Array;
+      let timeStamp: Int32Array;
+      let searched: Float64Array;
+      let searchedStamp: Int32Array;
+      let segments: Int32Array;
+      let ordinals: number[] | undefined;
+      let currentStamp: number;
+      if (reused) {
+        inUse = true;
+        if (stamp === 0x7fffffff) {
+          scratchTimeStamp.fill(0);
+          scratchSearchedStamp.fill(0);
+          stamp = 0;
+        }
+        currentStamp = ++stamp;
+        times = scratchTimes;
+        timeStamp = scratchTimeStamp;
+        searched = scratchSearched;
+        searchedStamp = scratchSearchedStamp;
+        segments = scratchSegments;
+        ordinals = scratchOrdinals;
+        if (ordinals !== undefined) ordinals.length = 0;
+      } else {
+        currentStamp = 1;
+        times = new Float64Array(clipCount);
+        timeStamp = new Int32Array(clipCount);
+        searched = new Float64Array(clockCount);
+        searchedStamp = new Int32Array(clockCount);
+        segments = new Int32Array(clockCount);
+        ordinals = shared ? [] : undefined;
+      }
+      try {
+        const out: (IAutoMovieSampledChannel | undefined)[] = new Array(
+          selectCount,
+        );
+        for (let i: number = 0; i < selectCount; ++i) {
+          const winner: IClipSequenceCandidate | undefined = select[i]!(
+            t,
+            ordinals,
+          );
+          if (winner === undefined) {
+            out[i] = undefined;
+            continue;
+          }
+          const clipIndex: number = winner.clip;
+          const clip: IPreparedTracks = prepared[clipIndex]!;
+          let time: number;
+          if (timeStamp[clipIndex] === currentStamp) {
+            time = times[clipIndex]!;
+          } else {
+            time = clip.normalize(t);
+            times[clipIndex] = time;
+            timeStamp[clipIndex] = currentStamp;
+          }
           const { channel, clock, read } = winner.track;
-          if (clock < 0)
-            return { channel: { ...channel }, value: read(time, 0) };
-          const place: number = clocks[winner.clip]![clock]!;
-          if (searched[place] !== time) {
+          if (clock < 0) {
+            out[i] = { channel: { ...channel }, value: read(time, 0) };
+            continue;
+          }
+          const place: number = clocks[clipIndex]![clock]!;
+          if (
+            searchedStamp[place] !== currentStamp ||
+            searched[place] !== time
+          ) {
+            searchedStamp[place] = currentStamp;
             searched[place] = time;
             segments[place] = clip.clocks[clock]!(time);
           }
-          return {
+          out[i] = {
             channel: { ...channel },
             value: read(time, segments[place]!),
           };
-        },
-      );
+        }
+        return out;
+      } finally {
+        if (reused) {
+          if (scratchOrdinals !== undefined) scratchOrdinals.length = 0;
+          inUse = false;
+        }
+      }
     },
   };
 }

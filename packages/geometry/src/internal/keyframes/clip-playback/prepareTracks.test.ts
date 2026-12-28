@@ -134,4 +134,48 @@ describe("prepareTracks", () => {
       /^Error: track "node:a:translation" /,
     );
   });
+
+  test("deduplicates many distinct track clocks in linear work instead of quadratic scans (NM68)", () => {
+    const run = (count: number): number => {
+      let elementReads: number = 0;
+      const tracks: IAutoMovieTrack[] = Array.from(
+        { length: count },
+        (_: unknown, i: number): IAutoMovieTrack => {
+          const raw: number[] = [0, 0.5 + (i + 1) / (count + 2), 2, 4];
+          const tracked: number[] = new Proxy(raw, {
+            get(target, prop, receiver) {
+              if (typeof prop === "string" && /^\d+$/.test(prop))
+                elementReads += 1;
+              return Reflect.get(target, prop, receiver);
+            },
+          });
+          return track(
+            `n${i}`,
+            tracked,
+            [0, 0, 0, 1, 0, 0, 2, 0, 0, 4, 0, 0],
+          );
+        },
+      );
+      const prepared = prepareTracks({
+        id: "many",
+        name: null,
+        duration: 4,
+        loop: "none",
+        tracks,
+      });
+      assert.equal(prepared.clocks.length, count);
+      return elementReads;
+    };
+    const reads100: number = run(100);
+    const reads200: number = run(200);
+    // Linear validation + O(1) trie lookup stays <= 20 reads/track; quadratic scan exceeds 40,000 for 200.
+    assert.ok(
+      reads200 <= 20 * 200,
+      `expected <= 4000 key-time reads for 200 tracks, got ${reads200} (100 tracks: ${reads100})`,
+    );
+    assert.ok(
+      reads200 <= reads100 * 2.5,
+      `expected linear scaling, got ${reads100} -> ${reads200}`,
+    );
+  });
 });

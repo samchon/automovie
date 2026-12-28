@@ -7,7 +7,6 @@ import {
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
 import {
   hypotBinary64,
-  powBinary64,
   writeSineCosine,
 } from "../../binary64/binary64Operations";
 import type { ISectionPlace } from "../../loft/ISectionPlace";
@@ -80,7 +79,8 @@ export function generateSupportCurve64(
           ),
         );
   const width: number = (2 * Math.PI) / spanCount;
-  const error: number = fourth * ((Math.SQRT2 * powBinary64(width, 4)) / 384);
+  const width2: number = width * width;
+  const error: number = fourth * ((Math.SQRT2 * (width2 * width2)) / 384);
   // Detects overflow of this code's own qualification sums, not an invalid
   // input.
   if (perimeter === Infinity || error === Infinity)
@@ -91,27 +91,37 @@ export function generateSupportCurve64(
     u: [1, 0, 0],
     v: [0, 0, 1],
   };
-  const points: Readonly<AutoMovieVector3Tuple>[] = [];
-  const tangents: Readonly<AutoMovieVector3Tuple>[] = [];
-  const turned: Float64Array = new Float64Array(2);
+  const tangentPlace: ISectionPlace = {
+    origin: [0, 0, 0],
+    u: place.u,
+    v: place.v,
+  };
+  // All harmonic angles n * width * i fall on the same spanCount-point ring:
+  // width * ((n * i) mod spanCount). Compute sin/cos once per grid point.
+  const ringTrig: Float64Array = new Float64Array(2 * spanCount);
+  for (let k: number = 0; k < spanCount; ++k)
+    writeSineCosine(width * k, ringTrig, 2 * k);
+
+  const points: Readonly<AutoMovieVector3Tuple>[] = new Array(spanCount);
+  const tangents: Readonly<AutoMovieVector3Tuple>[] = new Array(spanCount);
+  const h0: number = coefficients[0]!.cosine;
+  const harmonicCount: number = coefficients.length;
   for (let i: number = 0; i < spanCount; ++i) {
-    const angle: number = width * i;
-    writeSineCosine(angle, turned, 0);
-    const s: number = turned[0]!;
-    const c: number = turned[1]!;
-    let h: number = coefficients[0]!.cosine;
+    const s: number = ringTrig[2 * i]!;
+    const c: number = ringTrig[2 * i + 1]!;
+    let h: number = h0;
     let derivative: number = 0;
-    let radius: number = h;
-    for (let n: number = 1; n < coefficients.length; ++n) {
-      // The first harmonic turns with the normal itself.
-      if (n > 1) writeSineCosine(n * angle, turned, 0);
-      const sine: number = turned[0]!;
-      const cosine: number = turned[1]!;
-      const value: number =
-        coefficients[n]!.cosine * cosine + coefficients[n]!.sine * sine;
+    let radius: number = h0;
+    let idx: number = i;
+    for (let n: number = 1; n < harmonicCount; ++n) {
+      const sine: number = ringTrig[2 * idx]!;
+      const cosine: number = ringTrig[2 * idx + 1]!;
+      idx += i;
+      if (idx >= spanCount) idx -= spanCount;
+      const coeff = coefficients[n]!;
+      const value: number = coeff.cosine * cosine + coeff.sine * sine;
       h += value;
-      derivative +=
-        n * (-coefficients[n]!.cosine * sine + coefficients[n]!.sine * cosine);
+      derivative += n * (-coeff.cosine * sine + coeff.sine * cosine);
       radius += (1 - n * n) * value;
       // Detects overflow of this code's own Fourier sums, not an invalid
       // input, before opposite infinities can meet.
@@ -122,52 +132,45 @@ export function generateSupportCurve64(
       )
         throw new Error("Support curve controls must remain finite");
     }
-    points.push(
-      placeSectionPoint(place, h * c - derivative * s, h * s + derivative * c),
+    points[i] = placeSectionPoint(
+      place,
+      h * c - derivative * s,
+      h * s + derivative * c,
     );
-    tangents.push(
-      placeSectionPoint(
-        { ...place, origin: [0, 0, 0] },
-        -radius * s,
-        radius * c,
-      ),
-    );
+    tangents[i] = placeSectionPoint(tangentPlace, -radius * s, radius * c);
   }
   const handleScale: number = width / 3;
-  const spans: AutoMovieCubicBezierControls3[] = points.map(
-    (
-      a: Readonly<AutoMovieVector3Tuple>,
-      i: number,
-    ): AutoMovieCubicBezierControls3 => {
-      const next: number = (i + 1) % spanCount;
-      const b: Readonly<AutoMovieVector3Tuple> = points[next]!;
-      const da: Readonly<AutoMovieVector3Tuple> = tangents[i]!;
-      const db: Readonly<AutoMovieVector3Tuple> = tangents[next]!;
-      const controls: AutoMovieCubicBezierControls3 = [
-        a,
-        [
-          a[0] + handleScale * da[0],
-          a[1] + handleScale * da[1],
-          a[2] + handleScale * da[2],
-        ],
-        [
-          b[0] - handleScale * db[0],
-          b[1] - handleScale * db[1],
-          b[2] - handleScale * db[2],
-        ],
-        b,
-      ];
-      // Detects overflow of this code's own handle arithmetic, not an invalid
-      // input.
-      if (
-        controls.some((point: Readonly<AutoMovieVector3Tuple>): boolean =>
-          point.some(AutoMovieGeometryMath.overflowsBinary64),
-        )
+  const spans: AutoMovieCubicBezierControls3[] = new Array(spanCount);
+  for (let i: number = 0; i < spanCount; ++i) {
+    const a: Readonly<AutoMovieVector3Tuple> = points[i]!;
+    const next: number = i + 1 === spanCount ? 0 : i + 1;
+    const b: Readonly<AutoMovieVector3Tuple> = points[next]!;
+    const da: Readonly<AutoMovieVector3Tuple> = tangents[i]!;
+    const db: Readonly<AutoMovieVector3Tuple> = tangents[next]!;
+    const controls: AutoMovieCubicBezierControls3 = [
+      a,
+      [
+        a[0] + handleScale * da[0],
+        a[1] + handleScale * da[1],
+        a[2] + handleScale * da[2],
+      ],
+      [
+        b[0] - handleScale * db[0],
+        b[1] - handleScale * db[1],
+        b[2] - handleScale * db[2],
+      ],
+      b,
+    ];
+    // Detects overflow of this code's own handle arithmetic, not an invalid
+    // input.
+    if (
+      controls.some((point: Readonly<AutoMovieVector3Tuple>): boolean =>
+        point.some(AutoMovieGeometryMath.overflowsBinary64),
       )
-        throw new Error("Support curve controls must remain finite");
-      return controls;
-    },
-  );
+    )
+      throw new Error("Support curve controls must remain finite");
+    spans[i] = controls;
+  }
   return {
     curve: {
       type: "cubicBezier",

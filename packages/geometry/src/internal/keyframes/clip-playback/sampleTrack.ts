@@ -11,7 +11,7 @@ import type { IPreparedTrack } from "./IPreparedTrack";
 export function sampleTrack(
   track: IPreparedTrack,
   time: number,
-  segments: readonly number[],
+  segments: ArrayLike<number>,
 ): IAutoMovieSampledChannel {
   return {
     channel: { ...track.channel },

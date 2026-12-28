@@ -3,7 +3,6 @@ import type {
   IAutoMovieSampledChannel,
 } from "@automovie/interface";
 
-import type { IPreparedTrack } from "./IPreparedTrack";
 import type { IPreparedTracks } from "./IPreparedTracks";
 import type { ISampleClip } from "./ISampleClip";
 import { prepareTracks } from "./prepareTracks";
@@ -28,18 +27,32 @@ export function prepareSampleClip(
   clip: IAutoMovieClip,
   path?: string,
 ): ISampleClip {
-  const tracks: IPreparedTracks = prepareTracks(clip, path);
+  const prepared: IPreparedTracks = prepareTracks(clip, path);
+  const clockList = prepared.clocks;
+  const trackList = prepared.tracks;
+  const clockCount: number = clockList.length;
+  const trackCount: number = trackList.length;
+  const scratchSegments: Int32Array = new Int32Array(clockCount);
+  let inUse: boolean = false;
   return {
-    keys: tracks.keys,
+    keys: prepared.keys,
     sample: (t: number): IAutoMovieSampledChannel[] => {
-      const time: number = tracks.normalize(t);
-      const segments: number[] = tracks.clocks.map(
-        (segmentAt: (time: number) => number): number => segmentAt(time),
-      );
-      return tracks.tracks.map(
-        (track: IPreparedTrack): IAutoMovieSampledChannel =>
-          sampleTrack(track, time, segments),
-      );
+      const reused: boolean = !inUse;
+      const segments: Int32Array = reused
+        ? scratchSegments
+        : new Int32Array(clockCount);
+      if (reused) inUse = true;
+      try {
+        const time: number = prepared.normalize(t);
+        for (let i: number = 0; i < clockCount; ++i)
+          segments[i] = clockList[i]!(time);
+        const out: IAutoMovieSampledChannel[] = new Array(trackCount);
+        for (let i: number = 0; i < trackCount; ++i)
+          out[i] = sampleTrack(trackList[i]!, time, segments);
+        return out;
+      } finally {
+        if (reused) inUse = false;
+      }
     },
   };
 }

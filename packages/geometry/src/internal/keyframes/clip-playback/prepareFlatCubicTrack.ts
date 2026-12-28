@@ -1,4 +1,3 @@
-import { cubicHermiteValue } from "../../interpolation/interpolation/cubicHermiteValue";
 import { normalizeTrackQuaternion } from "./normalizeTrackQuaternion";
 
 /**
@@ -23,20 +22,27 @@ export function prepareFlatCubicTrack(
   rotation: boolean,
 ): (u: number, lo: number) => number[] {
   const stride: number = 3 * width;
+  const twoWidth: number = 2 * width;
   return (u: number, lo: number): number[] => {
     const span: number = spans[lo]!;
+    const u2: number = u * u;
+    const u3: number = u2 * u;
+    const h00: number = 2 * u3 - 3 * u2 + 1;
+    const h10: number = (u3 - 2 * u2 + u) * span;
+    const h01: number = -2 * u3 + 3 * u2;
+    const h11: number = (u3 - u2) * span;
     const left: number = lo * stride;
     const right: number = left + stride;
+    const leftVal: number = left + width;
+    const leftOut: number = left + twoWidth;
+    const rightVal: number = right + width;
     const value: number[] = new Array(width);
     for (let c: number = 0; c < width; ++c)
-      value[c] = cubicHermiteValue(
-        owned[left + width + c]!,
-        owned[left + 2 * width + c]!,
-        owned[right + width + c]!,
-        owned[right + c]!,
-        span,
-        u,
-      );
+      value[c] =
+        h00 * owned[leftVal + c]! +
+        h10 * owned[leftOut + c]! +
+        h01 * owned[rightVal + c]! +
+        h11 * owned[right + c]!;
     return rotation ? normalizeTrackQuaternion(value) : value;
   };
 }

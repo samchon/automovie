@@ -2,6 +2,8 @@ import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { cubicRange } from "./cubicRange";
+import { cubicTravel } from "./cubicTravel";
 import { locateCurvePass } from "./locateCurvePass";
 import { locateCurvePiece } from "./locateCurvePiece";
 import { readStagedCurve } from "./readStagedCurve";
@@ -23,6 +25,43 @@ test("the two sides of a repeated knot use their own polynomial, rise and rate",
       assert.deepEqual([values[0], rates[0]], [value, side === "left" ? left : right]);
     }
   }
+});
+
+test("locateCurvePiece rejects out-of-range queries before searching passes (NM18)", () => {
+  const raw = Float64Array.of(1, 2, 4);
+  let indexReads: number = 0;
+  const times = new Proxy(raw, {
+    get(target, prop) {
+      if (typeof prop === "string" && /^\d+$/.test(prop)) indexReads += 1;
+      return Reflect.get(target, prop, target);
+    },
+  });
+  const before = locateCurvePiece(times, 0, "left", 1000);
+  assert.deepEqual(before, { piece: 0, pass: 0, seconds: 0, outside: true });
+  // Only needs times[0] before returning outside=true; never calls locateCurvePass.
+  assert.ok(indexReads <= 1, `expected <= 1 index read before firstTime, got ${indexReads}`);
+
+  indexReads = 0;
+  const after = locateCurvePiece(times, 1e6, "right", 1000);
+  assert.deepEqual(after, { piece: 1, pass: 999, seconds: 2, outside: true });
+  // Needs times[0], curveKnotSecond(last) (3 reads), and times[last]/times[last-1] (2 reads), no pass search (11+ before).
+  assert.ok(indexReads <= 6, `expected <= 6 index reads after lastTime, got ${indexReads}`);
+});
+
+test("cubicTravel reads each coefficient once and matches cubicRange extrema", () => {
+  const raw = Float64Array.of(0, -3, 0, 1);
+  let reads: number = 0;
+  const coeffs = new Proxy(raw, {
+    get(target, prop) {
+      if (typeof prop === "string" && /^\d+$/.test(prop)) reads += 1;
+      return Reflect.get(target, prop, target);
+    },
+  });
+  const travel: number = cubicTravel(coeffs, 0, -2, 2);
+  assert.ok(Math.abs(travel - 12) <= 1e-12);
+  assert.ok(reads <= 4, `expected <= 4 coefficient reads in cubicTravel, got ${reads}`);
+  const range = cubicRange(raw, 0, -1.5, 1.5, 0);
+  assert.ok(Math.abs(range.least - -2) <= 1e-12 && Math.abs(range.greatest - 2) <= 1e-12);
 });
 
 test("a pass number advances at either side of the last safe boundary", () => {

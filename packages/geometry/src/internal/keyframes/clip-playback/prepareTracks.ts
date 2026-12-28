@@ -6,10 +6,10 @@ import { ClipPlaybackInputError } from "./ClipPlaybackInputError";
 import type { IPreparedTrack } from "./IPreparedTrack";
 import type { IPreparedTrackClock } from "./IPreparedTrackClock";
 import type { IPreparedTracks } from "./IPreparedTracks";
+import { createTrackTimeTable } from "./createTrackTimeTable";
 import { holdTrack } from "./holdTrack";
 import { prepareTrack } from "./prepareTrack";
 import { prepareTrackClock } from "./prepareTrackClock";
-import { sameTrackTimes } from "./sameTrackTimes";
 import { validateClipDuration } from "./validateClipDuration";
 import { validateTrackShape } from "./validateTrackShape";
 
@@ -34,6 +34,7 @@ export function prepareTracks(
   const keys: string[] = [];
   const seen: Set<string> = new Set();
   const clocks: IPreparedTrackClock[] = [];
+  const clockTable = createTrackTimeTable();
   const tracks: IPreparedTrack[] = clip.tracks.map(
     (track: IAutoMovieTrack, index: number): IPreparedTrack => {
       const key: string = channelKey(track.channel);
@@ -74,10 +75,9 @@ export function prepareTracks(
   // One or two keys need no segment search.
   function clockOf(times: readonly number[]): number {
     if (times.length < 3) return -1;
-    const found: number = clocks.findIndex(
-      (clock: IPreparedTrackClock): boolean =>
-        sameTrackTimes(clock.times, times),
+    return clockTable.intern(
+      times,
+      (): number => clocks.push(prepareTrackClock(times)) - 1,
     );
-    return found !== -1 ? found : clocks.push(prepareTrackClock(times)) - 1;
   }
 }

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { cubicHermiteValue } from "../../interpolation/interpolation/cubicHermiteValue";
 import { prepareFlatCubicTrack } from "./prepareFlatCubicTrack";
 
 describe("prepareFlatCubicTrack", () => {
@@ -25,5 +26,32 @@ describe("prepareFlatCubicTrack", () => {
       true,
     )(0.5, 0);
     assert.ok(Math.abs(Math.hypot(...q) - 1) < 1e-15);
+  });
+
+  test("matches cubicHermiteValue bit-for-bit across wide tracks with hoisted basis (NM68)", () => {
+    const width: number = 16;
+    const owned: number[] = Array.from(
+      { length: 2 * 3 * width },
+      (_: unknown, i: number) => ((i * 37) % 19) * 0.125 - 1.1,
+    );
+    const span: number = 1.75;
+    const read = prepareFlatCubicTrack(owned, [span], width, false);
+    for (const u of [0, 0.25, 0.37, 0.73, 1]) {
+      const actual: number[] = read(u, 0);
+      for (let c: number = 0; c < width; ++c) {
+        const expected: number = cubicHermiteValue(
+          owned[width + c]!,
+          owned[2 * width + c]!,
+          owned[3 * width + width + c]!,
+          owned[3 * width + c]!,
+          span,
+          u,
+        );
+        assert.ok(
+          Object.is(actual[c], expected),
+          `bit mismatch at u=${u}, c=${c}: ${actual[c]} vs ${expected}`,
+        );
+      }
+    }
   });
 });

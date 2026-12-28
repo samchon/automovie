@@ -127,4 +127,61 @@ describe("generateSupportCurve64", () => {
       /qualifications must remain finite/,
     );
   });
+
+  test("matches multi-harmonic Fourier points and tangents without per-span frame cloning (NM16)", () => {
+    const spanCount: number = 64;
+    const harmonics: IAutoMovieGenerateSupportCurve64.IHarmonic[] = Array.from(
+      { length: 24 },
+      (_: unknown, n: number) => ({
+        cosine: n === 0 ? 50 : n === 1 ? 2 : 0.01 / (n * n),
+        sine: n === 0 ? 0 : n === 1 ? -1.5 : -0.005 / (n * n),
+      }),
+    );
+    let ownKeyCalls: number = 0;
+    const rawFrame: NonNullable<IAutoMovieGenerateSupportCurve64.IProps["frame"]> = {
+      origin: [3, -2, 5],
+      n: [0, 1, 0],
+      u: [1, 0, 0],
+      v: [0, 0, 1],
+    };
+    const trackedFrame = new Proxy(rawFrame, {
+      ownKeys(target) {
+        ownKeyCalls += 1;
+        return Reflect.ownKeys(target);
+      },
+    });
+    const fit = generateSupportCurve64({
+      name: "multi-harmonic",
+      harmonics,
+      spans: spanCount,
+      frame: trackedFrame,
+    });
+    assert.equal(fit.curve.spans.length, spanCount);
+    // Check knot positions against direct Fourier evaluation at each grid angle.
+    const width: number = (2 * Math.PI) / spanCount;
+    for (let i: number = 0; i < spanCount; ++i) {
+      const theta: number = width * i;
+      const c: number = Math.cos(theta);
+      const s: number = Math.sin(theta);
+      let h: number = harmonics[0]!.cosine;
+      let hp: number = 0;
+      for (let n: number = 1; n < harmonics.length; ++n) {
+        const cn: number = Math.cos(n * theta);
+        const sn: number = Math.sin(n * theta);
+        h += harmonics[n]!.cosine * cn + harmonics[n]!.sine * sn;
+        hp += n * (-harmonics[n]!.cosine * sn + harmonics[n]!.sine * cn);
+      }
+      const x: number = rawFrame.origin[0] + (h * c - hp * s);
+      const y: number = rawFrame.origin[1];
+      const z: number = rawFrame.origin[2] + (h * s + hp * c);
+      const knot = fit.curve.spans[i]![0];
+      assert.ok(Math.abs(knot[0] - x) <= 1e-11, `x mismatch at ${i}: ${knot[0]} vs ${x}`);
+      assert.ok(Math.abs(knot[1] - y) <= 1e-11, `y mismatch at ${i}: ${knot[1]} vs ${y}`);
+      assert.ok(Math.abs(knot[2] - z) <= 1e-11, `z mismatch at ${i}: ${knot[2]} vs ${z}`);
+    }
+    assert.ok(
+      ownKeyCalls <= 1,
+      `expected frame to be cloned at most once, got ${ownKeyCalls} ownKeys calls`,
+    );
+  });
 });
