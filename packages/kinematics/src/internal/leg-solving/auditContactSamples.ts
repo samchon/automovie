@@ -39,7 +39,7 @@ export function auditContactSamples(
   const b = anchorFrame(relation.b);
   if (!a || !b || (declared.meet === "surfaces" && a.site < 0 && b.site < 0))
     return invalid("No material coordinates on the declared contact.");
-  let start = Math.max(first, relation.interval.start);
+  const start = Math.max(first, relation.interval.start);
   const finish = Math.min(last, relation.interval.end);
   if (finish > start) {
     const unreadReason = "Contact motion is unavailable for part of this interval.";
