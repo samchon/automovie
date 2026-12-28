@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedStaging,
@@ -52,7 +53,8 @@ export function keepSums(
     }
     if (curves.length === 0) continue;
     const curve = followSum(curves, weights, constant);
-    if (!curve.coefficients.every(Number.isFinite)) continue;
+    // A large ratio may overflow an otherwise representable driving curve.
+    if (curve.coefficients.some(AutoMovieGeometryMath.overflowsBinary64)) continue;
     const before = joints.coordinates[follower];
     const value = before ? readKnot(before, interval.start, "right").value[0]! : joints.still[follower]!;
     const first = readKnot(curve, interval.start, "right");
