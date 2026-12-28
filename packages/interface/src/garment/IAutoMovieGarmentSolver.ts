@@ -111,10 +111,26 @@ export namespace IAutoMovieGarmentSolver {
     readonly extension: number;
   }
 
+  /**
+   * Callable garment binding returned by {@link ICarrier.bind} that maps a posed skin
+   * and lower garment layers to settled garment vertex positions in XYZ metres.
+   */
+  export type IBound = (
+    skin: ArrayLike<number>,
+    under: readonly ArrayLike<number>[],
+    unturned?: (face: number) => void,
+    pierced?: (face: number, other: number) => void,
+    unresolved?: (movement: number, tolerance: number) => void,
+  ) => Float64Array;
+
   /** A skin with the garments that it carries. */
   export interface ICarrier {
     /**
      * Bind a garment as it is worn on the neutral skin.
+     *
+     * When skin support succeeds but recoverable sheet errors occur, returns a failed
+     * result carrying the usable fallback {@link IBound} beside those diagnostics. Returns
+     * `value: null` when the skin cannot support the garment.
      *
      * @returns Reads the garment on the supplied skin pose in XYZ metres, in neutral vertex
      *   order, over the garments beneath it in the order of `under`.
@@ -129,15 +145,9 @@ export namespace IAutoMovieGarmentSolver {
     readonly bind: (
       cloth: IAutoMovieGarmentSolver.ICarried,
     ) => IAutoMovieResult<
-      (
-        skin: ArrayLike<number>,
-        under: readonly ArrayLike<number>[],
-        unturned?: (face: number) => void,
-        pierced?: (face: number, other: number) => void,
-        unresolved?: (movement: number, tolerance: number) => void,
-      ) => Float64Array,
+      IAutoMovieGarmentSolver.IBound,
       IAutoMovieGeometryError,
-      null
+      IAutoMovieGarmentSolver.IBound | null
     >;
   }
 

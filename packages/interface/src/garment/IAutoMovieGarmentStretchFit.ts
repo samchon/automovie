@@ -67,6 +67,9 @@ export namespace IAutoMovieGarmentStretchFit {
     /** Physical or binding failures, independent of the covered area. */
     readonly findings?: readonly string[];
 
+    /** Non-fatal binding or settling diagnostics preserved without failing admission. */
+    readonly warnings?: readonly string[];
+
     readonly regions: readonly IRegion[];
 
     /**
