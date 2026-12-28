@@ -247,7 +247,7 @@ describe("boundMoments open-cycle trie complexity guard", (): void => {
       closed: false,
     };
     const bodies: readonly IAutoMovieResolvedBody[] = [
-      { id: "mover", from: 0 } as unknown as IAutoMovieResolvedBody,
+      { id: "mover", from: 0, to: 1 } as unknown as IAutoMovieResolvedBody,
     ];
     const statements: readonly IAutoMovieResolvedStatement[] = [
       { from: 3, to: 4 } as unknown as IAutoMovieResolvedStatement,
@@ -258,6 +258,10 @@ describe("boundMoments open-cycle trie complexity guard", (): void => {
       (d) => d.from === 0 && d.to === 3 && d.least > 0,
     );
     assert.equal(arrivalGaps.length, 0);
+    const untied: IReading = { ...reading, durations: [] };
+    boundMoments(untied, bodies, statements, 1);
+    assert.deepEqual(untied.durations.filter(({ from, to, least }) =>
+      from === 0 && to === 3 && least > 0).map(({ least }) => least), [1e-3]);
   });
 
   test("RD13: boundMoments indexes limited bodies by id instead of scanning all limited bodies per entry", (): void => {

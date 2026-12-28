@@ -48,19 +48,33 @@ describe("AutoMovieKinematicsStagingOpening", (): void => {
       );
       assert.equal(same.staging, opened.staging);
       if (opened.staging.statements.length > 2) {
+        let reads = 0;
         const silent = AutoMovieKinematicsStagingOpening.silence(
-          PASSES,
+          { ...PASSES, findReads: (id, props) => {
+            ++reads;
+            return PASSES.findReads(id, props);
+          } },
           { staging: opened.staging, reads: opened.reads },
           new Set<number>([opened.staging.statements.length - 1]),
         );
         assert.equal(silent.staging.statements.length, opened.staging.statements.length);
+        assert.equal(reads, 1);
+        const muted = silent.staging.statements.at(-1)!;
+        assert.equal(muted.statement.type, "instant");
+        assert.equal(muted.statement.id, opened.staging.statements.at(-1)!.statement.id);
+        assert.deepEqual(muted.frames, []);
+        assert.equal(muted.bodies.length, 0);
       }
 
       // declareRigs returns the same staging when rigs is undefined and substitutes declared rigs otherwise.
       assert.equal(AutoMovieKinematicsStagingOpening.declareRigs({ staging: opened.staging }), opened.staging);
-      const declaredRigs: readonly IAutoMovieResolvedRig[] = opened.staging.bodies.map((b) => b.rig);
+      const declaredRigs: readonly IAutoMovieResolvedRig[] = opened.staging.bodies.map((b) => ({ ...b.rig }));
       const replaced = AutoMovieKinematicsStagingOpening.declareRigs({ staging: opened.staging, rigs: declaredRigs });
       assert.equal(replaced.bodies.length, declaredRigs.length);
+      for (const [i, body] of replaced.bodies.entries()) {
+        assert.equal(body.rig, declaredRigs[i]);
+        assert.notEqual(body.rig, opened.staging.bodies[i]!.rig);
+      }
     }
 
     // Custom rig with follower pruning across scales & orientations testing adopt, goOn, and start.
@@ -167,6 +181,9 @@ describe("AutoMovieKinematicsStagingOpening", (): void => {
       const started = AutoMovieKinematicsStagingOpening.start(adoptedBot);
       assert.ok(started !== null);
       assert.ok(Math.abs(started.place.position.x - 2 * scale) < 1e-9 * scale);
+      assert.deepEqual(started.place.position, rootPlace.position);
+      const { x, y, z, w } = started.place.rotation;
+      assert.ok(Math.abs(Math.abs(x * rot.x + y * rot.y + z * rot.z + w * rot.w) - 1) < 1e-12);
       assert.equal(AutoMovieKinematicsStagingOpening.start(adopted.bodies[1]!), null);
 
       // read with continues accepts a body without a declared start.

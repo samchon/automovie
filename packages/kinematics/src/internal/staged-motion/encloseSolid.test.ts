@@ -52,5 +52,35 @@ describe("encloseSolid and mapLink slab/boxesOnly parity", (): void => {
     assert.deepEqual([...onlyBox.most], [...fullBox.most]);
     assert.ok(fullBox.speed > 0 && fullBox.turn > 0 && fullBox.acceleration > 0 && fullBox.spin > 0);
     assert.equal(onlyBox.speed, 0);
+    assert.deepEqual([onlyBox.turn, onlyBox.acceleration, onlyBox.spin], [0, 0, 0]);
+  });
+
+  test("a sphere on x = 4t(1-t) stays inside both boxes including at the reversal", () => {
+    const at = (speed: number): AutoMovieKinematicsTreeSweep.ISweep => ({
+      frames: Float64Array.of(0, 0, 0, 0, 0, 0, 1),
+      velocities: Float64Array.of(speed, 0, 0, 0, 0, 0),
+      mass: null, derivatives: null,
+    });
+    const size: ISolidSize = {
+      points: Float64Array.of(0, 0, 0), radius: 0.25, disc: null, lever: 0.25, arm: 0,
+    };
+    const rates: ILinkRates = {
+      place: Float64Array.of(0, 4, 8, 0, 0), turn: new Float64Array(5), spin: 0,
+    };
+    for (const only of [false, true]) {
+      const box = new MotionBox();
+      encloseSolid(size, mapLink(at(4), at(-4), 0, 1, only), rates, box, only);
+      for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+        for (const [axis, centre] of [4 * t * (1 - t), 0, 0].entries()) {
+          assert.ok(box.least[axis]! <= centre - size.radius);
+          assert.ok(box.most[axis]! >= centre + size.radius);
+        }
+      }
+      assert.ok(box.most[0]! <= 1.25 + 1e-10);
+      if (!only) {
+        assert.ok(box.speed >= 4 && box.speed < 4 + 1e-10);
+        assert.ok(box.acceleration >= 8 && box.acceleration < 8 + 1e-10);
+      }
+    }
   });
 });

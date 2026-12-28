@@ -80,6 +80,12 @@ describe("AutoMovieKinematicsTieCarrying", (): void => {
       assert.equal(state1.length, 1);
       const state2 = AutoMovieKinematicsTieCarrying.carry({ rig: resolved }, state1, Float64Array.of(12, 15, scale), tolerance);
       assert.equal(state2.length, 1);
+      // The follower is now 3 degrees ahead. Crossing the first 5-degree tooth
+      // and then backing up must retain that tooth, never the earlier one.
+      const passed = AutoMovieKinematicsTieCarrying.carry({ rig: resolved }, state2, Float64Array.of(9, 15, scale), tolerance);
+      const backed = AutoMovieKinematicsTieCarrying.carry({ rig: resolved }, passed, Float64Array.of(10, 15, scale), tolerance);
+      assert.deepEqual([state0, state1, state2, passed, backed].map(([state]) => state),
+        [0, 0, 0, 5, 5].map((caught) => ({ engaged: true, at: 0, caught })));
 
       // valuesAt reads coordinate curves and still fallback values from both sides.
       const motion: Pick<IAutoMovieStagedMotion, "bodies" | "curves"> = {
@@ -104,6 +110,12 @@ describe("AutoMovieKinematicsTieCarrying", (): void => {
       assert.ok(Math.abs(atMid[0]! - 10) < 1e-9);
       assert.ok(Math.abs(atMid[1]! - 7) < 1e-9);
       assert.ok(Math.abs(atMid[2]! - 2 * scale) < 1e-9 * scale);
+      const split = { ...motion, curves: [{
+        ...motion.curves[0]!, times: Float64Array.of(0, 1, 2),
+        coefficients: Float64Array.of(0, 10, 0, 0, 16, -4, 0, 0),
+      }] };
+      assert.deepEqual(AutoMovieKinematicsTieCarrying.valuesAt(split, 0, 1, "left"), atMid);
+      assert.deepEqual(AutoMovieKinematicsTieCarrying.valuesAt(split, 0, 1, "right"), Float64Array.of(16, 7, 2 * scale));
     }
   });
 });

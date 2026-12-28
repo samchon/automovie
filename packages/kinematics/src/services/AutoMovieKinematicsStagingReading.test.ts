@@ -113,6 +113,7 @@ describe("Reading of a staging", (): void => {
     const reasons: readonly string[] = refuseStaged(readStaged({ ...EXCAVATOR_DIGS_STAGING, statements })).map((error) => error.reason);
     assert.equal(reasons.length, 3);
     assert.match(reasons[0] ?? "", /no-site/);
+    assert.match(reasons[1] ?? "", /no-site/);
     assert.match(reasons[2] ?? "", /nobody/);
   });
 
@@ -142,6 +143,8 @@ describe("Reading of a staging", (): void => {
     const swept = AutoMovieKinematicsTreeSweep.sweep({ rig, pose: { body: index, root: start.place, values: start.values, velocity: null, rates: null }, want: {} });
     assert.ok(swept.success);
     near([...swept.value.frames.subarray(7 * link, 7 * link + 3)], [1, 2, 3], 1e-12);
+    const rotation = swept.value.frames.subarray(7 * link + 3, 7 * link + 7);
+    near([rotation[0]!, Math.abs(rotation[1]!), rotation[2]!, rotation[3]!], [0, 1, 0, 0], 1e-12);
     assert.notDeepEqual(start.place, begin({ place: at, values }).bodies[index]!.start!.place);
     assert.ok(refuseStaged(readStaged({
       ...staging,
@@ -392,7 +395,10 @@ describe("Reading of a staging", (): void => {
       type: "goal", id: "follows", when: { type: "moment", at: at("start") },
       aim: { type: "frame", frame: { type: "body", body: "walker", frame: "tip-2" }, in: { type: "delayed", frame: { type: "body", body: "walker", frame: "hub" }, seconds } },
     }]));
-    const errors = refuseStaged(read(-0.5));
+    const refused = read(-0.5);
+    const errors = refuseStaged(refused);
+    assert.ok(refused.value);
+    assert.deepEqual(refused.value.statements.at(-1)!.frames, acceptStaged(read(0)).statements.at(-1)!.frames);
     assert.deepEqual(errors.map(({ kind, segments }) => [kind, segments.at(-1)]), [["range", "seconds"]]);
     const [frame] = acceptStaged(read(0.5)).statements.at(-1)!.frames.filter((one) => one.type === "derived");
     assert.ok(frame?.rule.type === "delayed" && frame.rule.seconds === 0.5 && frame.of[0]?.type === "fixed");
@@ -607,6 +613,11 @@ describe("Reading of a staging", (): void => {
       return statement.aim.tolerance?.distance ?? NaN;
     };
     assert.ok(errorOf(0.01) > 0 && Math.abs(errorOf(0.02) - 2 * errorOf(0.01)) < 1e-12);
+    // The hip is 0.4 m from the hub. The two segments incline by -20 and 50 degrees.
+    const angle = Math.PI / 180;
+    const radial = 0.4 + 0.5 * Math.cos(20 * angle) + 0.6 * Math.cos(50 * angle);
+    const drop = 0.6 * Math.sin(50 * angle) - 0.5 * Math.sin(20 * angle);
+    near([errorOf(0.01)], [0.01 * Math.sqrt(radial * radial + drop * drop)], 1e-12);
     assert.ok(refuseStaged(read(0)).some(({ segments }) => segments.includes("tolerance")));
   });
 
@@ -670,6 +681,7 @@ describe("Reading of a staging", (): void => {
       statements: PERSON_LIFTS_STAGING.statements.filter(({ id }) => id === "start" || id.endsWith("stands")),
     }));
     assert.ok(read.durations.every(({ least }) => least <= 0));
+    assert.ok(read.durations.some(({ from, to, least }) => from === 0 && to === 1 && least === 0));
   });
 
   test("wishes without a rank follow the text", (): void => {

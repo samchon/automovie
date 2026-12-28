@@ -116,9 +116,16 @@ describe("What a motion shows of its staging", (): void => {
   };
 
   test("a range that is left between two knots stands in it", (): void => {
-    const found = report(50).limits.find(({ limit }) => limit.body === "excavator" && limit.part === "boom");
+    const boom = report(50).limits.filter(({ limit }) => limit.body === "excavator" && limit.part === "boom");
+    const found = boom.find(({ limit }) => limit.field === "range");
     assert.ok(found);
+    assert.ok(boom.some(({ limit, answer }) => limit.field === "speed" && answer.outcome.type === "nearest"));
     assert.notEqual(found.answer.outcome.type, "met");
+    const { outcome } = found.answer;
+    assert.equal(found.limit.field, "range");
+    assert.ok(outcome.type === "nearest");
+    // The parabola reaches 50 degrees at 3 s. The boom stops at 45 degrees.
+    assert.ok(Math.abs(outcome.remains.value - 5) < 1e-10, JSON.stringify(outcome));
   });
 
   test("a motion inside every range has no limit to report", (): void => {

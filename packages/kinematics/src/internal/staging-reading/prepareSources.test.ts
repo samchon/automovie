@@ -42,9 +42,8 @@ test("moments that wait for each other are listed without an end", (): void => {
   assert.deepEqual([...sourcesOf(1)], [1, 0]);
 });
 
-test("the bounds are looked through once for all moments, and a moment is listed once", (): void => {
+test.each([30, 60])("the bounds are looked through once for all moments, and a moment is listed once with %i moments", (count): void => {
   let looked: number = 0;
-  const count: number = 30;
   const chain: readonly IAutoMovieResolvedDuration[] = Array.from({ length: count - 1 }, (_, index) => {
     const own: IAutoMovieResolvedDuration = after(index, index + 1, `${index + 1}`);
     return { ...own, get to(): number {
@@ -56,6 +55,7 @@ test("the bounds are looked through once for all moments, and a moment is listed
     moments: Array.from({ length: count }, (_, index) => momentOf(`${index}`)), durations: [...chain], bases: new Map(), named: new Map(),
   }));
   const once: number = looked;
+  assert.ok(once > 0 && once <= chain.length, String(once));
   for (let moment: number = 0; moment < count; ++moment) assert.equal(sourcesOf(moment).size, moment + 1);
   assert.equal(looked, once);
   assert.equal(sourcesOf(7), sourcesOf(7));

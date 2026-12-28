@@ -15,6 +15,16 @@ import { timeStaging } from "../internal/test/trial/timeStaging";
 import { AutoMovieKinematicsStagingNaming } from "./AutoMovieKinematicsStagingNaming";
 
 describe("AutoMovieKinematicsStagingNaming", (): void => {
+  test("a relation names the cart and its crate in body order even with the crate first", () => {
+    const { staging } = timeStaging(createDrive([{
+      type: "relation", id: "rides", meet: "frames",
+      during: { type: "interval", from: atMoment("begin"), to: atMoment("end") },
+      a: onBody("crate", "under"), b: onBody("cart", "top"), hold: {},
+    }]));
+    const relation = staging.statements.find(({ statement }) => statement.id === "rides")!;
+    assert.deepEqual(AutoMovieKinematicsStagingNaming.bodiesOfStatement(staging.statements, relation), [0, 1]);
+  });
+
   test("names addresses, moments, durations, loose requests, statement bodies, and cycles deterministically across unrelated stagings", (): void => {
     for (const declared of [PERSON_LIFTS_STAGING, EXCAVATOR_DIGS_STAGING]) {
       const staging = acceptStaged(readStaged(declared));
