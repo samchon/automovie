@@ -52,4 +52,39 @@ describe("prepareSheetFall", (): void => {
     const tied = prepareSheetFall(both, eight, new Float64Array(8).fill(0.1), [{ a: 1, b: 4, long: 19 }], [0, -9.81, 0]);
     assert.equal(tied(both.rest, new Float64Array(24), cube(10, -10, 0), 0), false);
   });
+
+  test("measures disconnected components via Dijkstra without re-scanning all edges per component", (): void => {
+    const components: number = 25;
+    const nodesPerComp: number = 4;
+    const totalNodes: number = components * nodesPerComp;
+    const triangles: number[] = [];
+    const rest: number[] = [];
+    const flatArr: number[] = [];
+    for (let c: number = 0; c < components; ++c) {
+      const base: number = c * nodesPerComp;
+      const ox: number = c * 10;
+      triangles.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+      rest.push(ox, 0, 0, ox + 1, 0, 0, ox, 0, 1, ox + 1, 0, 1);
+      flatArr.push(...flat);
+    }
+    let linkReads: number = 0;
+    const link: { readonly a: number; readonly b: number; readonly long: number } = {
+      get a(): number {
+        ++linkReads;
+        return 0;
+      },
+      b: 3,
+      long: 1.5,
+    };
+    const fall = prepareSheetFall(
+      { triangles: Uint32Array.from(triangles), rest: Float64Array.from(rest), flat: Float64Array.from(flatArr) },
+      Int32Array.from({ length: totalNodes }, (_, i) => i),
+      new Float64Array(totalNodes).fill(0.1),
+      [link],
+      [0, -9.81, 0],
+    );
+    // Bellman-Ford per component read every link at least 2*components = 50 times; building adjacency reads `link.a` once.
+    assert.equal(linkReads, 1, `expected 1 link read during preparation, got ${linkReads}`);
+    assert.equal(fall(Float64Array.from(rest), new Float64Array(3 * totalNodes), new Float64Array(0), 0), true);
+  });
 });

@@ -129,6 +129,33 @@ export function partBody(
   return answerWith({ pieces: moved, mass, momentum, moment }, report.findings);
 }
 
+/**
+ * Exact real-arithmetic check of `u + v >= m` for `0 <= u <= v <= m` using Dekker/Knuth FastTwoSum
+ * without BigInt allocation.
+ */
+function exactSumAtLeast(u: number, v: number, m: number): boolean {
+  const sum: number = u + v;
+  if (sum > m) return true;
+  if (sum < m) return false;
+  // FastTwoSum (`v >= u >= 0`): `sum + err = u + v` exactly.
+  const err: number = u - (sum - v);
+  return err >= 0;
+}
+
+/**
+ * Exact check for a 2x2 symmetric block `[[p, r], [r, q]]` when the third axis has zero off-diagonals.
+ * Returns `1` (certified PSD), `-1` (certified non-PSD), or `0` (ambiguous near zero minor).
+ */
+function classify2x2BlockPsd(p: number, q: number, r: number, err: number): -1 | 0 | 1 {
+  if (p < -err || q < -err) return -1;
+  if (r === 0) return p >= 0 && q >= 0 ? 1 : -1;
+  if (p <= 0 || q <= 0) return -1;
+  const minor: number = p * q - r * r;
+  if (minor < -err) return -1;
+  if (minor > err) return 1;
+  return 0;
+}
+
 function classifySymmetricPsdFast(
   a: number,
   b: number,
@@ -137,11 +164,18 @@ function classifySymmetricPsdFast(
   e: number,
   f: number,
   err: number,
+  exact: boolean,
 ): -1 | 0 | 1 {
   if (a < -err || b < -err || c < -err) return -1;
-  if (a === 0 && (f !== 0 || e !== 0)) return -1;
-  if (b === 0 && (f !== 0 || d !== 0)) return -1;
-  if (c === 0 && (e !== 0 || d !== 0)) return -1;
+  if (exact) {
+    if (a === 0 && (f !== 0 || e !== 0)) return -1;
+    if (b === 0 && (f !== 0 || d !== 0)) return -1;
+    if (c === 0 && (e !== 0 || d !== 0)) return -1;
+  }
+  // Zero-coupled axis reduces 3x3 PSD to an exact 2x2 block (handles rods and axis-aligned plates without BigInt).
+  if (e === 0 && f === 0) return a < -err ? -1 : a > err || (exact && a >= 0) ? classify2x2BlockPsd(b, c, d, err) : 0;
+  if (d === 0 && f === 0) return b < -err ? -1 : b > err || (exact && b >= 0) ? classify2x2BlockPsd(a, c, e, err) : 0;
+  if (d === 0 && e === 0) return c < -err ? -1 : c > err || (exact && c >= 0) ? classify2x2BlockPsd(a, b, f, err) : 0;
   const mXy: number = a * b - f * f;
   const mYz: number = b * c - d * d;
   const mZx: number = c * a - e * e;
@@ -180,21 +214,14 @@ function isExactBigIntPsd(
   return det >= 0n;
 }
 
-function isExactInertiaPsdAndTriangle(
-  xx: number,
-  yy: number,
-  zz: number,
-  yz: number,
-  zx: number,
-  xy: number,
-): boolean {
+function isExactInertiaPsdAndTriangle(inertia: Float64Array): boolean {
   const parts = [
-    Math3.decomposeFiniteBinary64(xx),
-    Math3.decomposeFiniteBinary64(yy),
-    Math3.decomposeFiniteBinary64(zz),
-    Math3.decomposeFiniteBinary64(yz),
-    Math3.decomposeFiniteBinary64(zx),
-    Math3.decomposeFiniteBinary64(xy),
+    Math3.decomposeFiniteBinary64(inertia[0]!),
+    Math3.decomposeFiniteBinary64(inertia[1]!),
+    Math3.decomposeFiniteBinary64(inertia[2]!),
+    Math3.decomposeFiniteBinary64(inertia[3]!),
+    Math3.decomposeFiniteBinary64(inertia[4]!),
+    Math3.decomposeFiniteBinary64(inertia[5]!),
   ] as const;
   let minExp: number = Infinity;
   for (const part of parts)
@@ -236,6 +263,12 @@ function isValidInertia(inertia: Float64Array): boolean {
   if (xx < 0 || yy < 0 || zz < 0) return false;
   const scale: number = Math.max(xx, yy, zz);
   if (scale === 0) return yz === 0 && zx === 0 && xy === 0;
+  // Diagonal inertia (rods, plates, boxes): PSD is exact and triangle inequality is exact via FastTwoSum.
+  if (yz === 0 && zx === 0 && xy === 0) {
+    if (xx >= yy && xx >= zz) return exactSumAtLeast(Math.min(yy, zz), Math.max(yy, zz), xx);
+    if (yy >= xx && yy >= zz) return exactSumAtLeast(Math.min(xx, zz), Math.max(xx, zz), yy);
+    return exactSumAtLeast(Math.min(xx, yy), Math.max(xx, yy), zz);
+  }
   // Divide directly by `scale` so subnormals (e.g. `Number.MIN_VALUE`) never
   // overflow an intermediate reciprocal `1 / scale`.
   const a: number = xx / scale;
@@ -246,9 +279,18 @@ function isValidInertia(inertia: Float64Array): boolean {
   const f: number = xy / scale;
   if (Math.abs(d) > 1 || Math.abs(e) > 1 || Math.abs(f) > 1) return false;
   const err: number = 16 * Number.EPSILON;
-  const psdFast: -1 | 0 | 1 = classifySymmetricPsdFast(a, b, c, d, e, f, err);
+  const psdFast: -1 | 0 | 1 = classifySymmetricPsdFast(a, b, c, d, e, f, err, true);
   if (psdFast < 0) return false;
   const halfTrace: number = 0.5 * (a + b + c);
+  // Single-plane plate (`I_a + I_b >= I_c` exact via FastTwoSum when the third axis has zero off-diagonals).
+  if (psdFast > 0) {
+    if (d === 0 && e === 0 && exactSumAtLeast(Math.min(xx, yy), Math.max(xx, yy), zz) && classify2x2BlockPsd(halfTrace - a, halfTrace - b, -f, err) > 0)
+      return true;
+    if (d === 0 && f === 0 && exactSumAtLeast(Math.min(xx, zz), Math.max(xx, zz), yy) && classify2x2BlockPsd(halfTrace - a, halfTrace - c, -e, err) > 0)
+      return true;
+    if (e === 0 && f === 0 && exactSumAtLeast(Math.min(yy, zz), Math.max(yy, zz), xx) && classify2x2BlockPsd(halfTrace - b, halfTrace - c, -d, err) > 0)
+      return true;
+  }
   const triFast: -1 | 0 | 1 = classifySymmetricPsdFast(
     halfTrace - a,
     halfTrace - b,
@@ -257,11 +299,12 @@ function isValidInertia(inertia: Float64Array): boolean {
     -e,
     -f,
     err,
+    false,
   );
   if (triFast < 0) return false;
   if (psdFast > 0 && triFast > 0) return true;
   // Ambiguous boundary or tiny minor: decide with exact binary64 dyadic arithmetic.
-  return isExactInertiaPsdAndTriangle(xx, yy, zz, yz, zx, xy);
+  return isExactInertiaPsdAndTriangle(inertia);
 }
 
 /** Multiply an inertia by a turning speed in radians per second. */

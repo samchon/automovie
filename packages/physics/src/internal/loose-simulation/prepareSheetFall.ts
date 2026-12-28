@@ -1,3 +1,4 @@
+import { AutoMovieGeometryPriorityQueueOperations as Queue } from "@automovie/geometry";
 import type { IAutoMovieRigLooseSheet } from "@automovie/interface";
 
 /**
@@ -43,31 +44,49 @@ export function prepareSheetFall(
     }),
     ...links,
   ];
+  const nodeCount: number = weights.length;
+  const neighborLists: number[][] = Array.from({ length: nodeCount }, () => []);
+  const lengthLists: number[][] = Array.from({ length: nodeCount }, () => []);
+  for (const { a, b, long } of sides) {
+    if (a === b) continue;
+    neighborLists[a]!.push(b);
+    lengthLists[a]!.push(long);
+    neighborLists[b]!.push(a);
+    lengthLists[b]!.push(long);
+  }
   /** The places of each part, and the longest way between two of them. */
   const parts: { readonly own: readonly number[]; readonly reach: number }[] = [];
-  const ways: Float64Array = new Float64Array(weights.length).fill(Infinity);
-  const known: Uint8Array = new Uint8Array(weights.length);
-  for (let first: number = 0; first < weights.length; ++first) {
+  const ways: Float64Array = new Float64Array(nodeCount).fill(Infinity);
+  const known: Uint8Array = new Uint8Array(nodeCount);
+  const heap = Queue.createBinaryMinHeap<{ readonly node: number; readonly distance: number }>(
+    (a, b) => a.distance < b.distance || (a.distance === b.distance && a.node < b.node),
+  );
+  for (let first: number = 0; first < nodeCount; ++first) {
     if (known[first]) continue;
     ways[first] = 0;
-    for (let shorter: boolean = true; shorter; ) {
-      shorter = false;
-      for (const { a, b, long } of sides) {
-        if (ways[a]! + long < ways[b]!)
-          [ways[b], shorter] = [ways[a]! + long, true];
-        else if (ways[b]! + long < ways[a]!)
-          [ways[a], shorter] = [ways[b]! + long, true];
-      }
-    }
+    heap.push({ node: first, distance: 0 });
     const own: number[] = [];
     let reach: number = 0;
-    for (let node: number = first; node < weights.length; ++node) {
-      if (known[node] || ways[node] === Infinity) continue;
+    while (heap.size() > 0) {
+      const { node, distance } = heap.pop();
+      if (known[node]) continue;
       known[node] = 1;
       own.push(node);
       // From one place over the first to another.
-      reach = Math.max(reach, 2 * ways[node]!);
+      reach = Math.max(reach, 2 * distance);
+      const neighbors: readonly number[] = neighborLists[node]!;
+      const edgeLens: readonly number[] = lengthLists[node]!;
+      for (let i: number = 0; i < neighbors.length; ++i) {
+        const target: number = neighbors[i]!;
+        if (known[target]) continue;
+        const cand: number = distance + edgeLens[i]!;
+        if (cand < ways[target]!) {
+          ways[target] = cand;
+          heap.push({ node: target, distance: cand });
+        }
+      }
     }
+    own.sort((a, b) => a - b);
     parts.push({ own, reach });
   }
   const held: boolean = weights.some((weight) => weight === 0);

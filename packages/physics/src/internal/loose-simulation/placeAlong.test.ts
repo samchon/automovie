@@ -40,9 +40,23 @@ test("a place that comes back passes the same point twice", (): void => {
   // 2 u - u^2 rises to 1 at 1 and falls again, so the point at 1 is only touched there.
   const touched: readonly number[] = listPassed(end(curve(0, 2, -1, 0)).along);
   assert.ok(touched.every((second) => Math.abs(second - 1) < 1e-6));
-  const passed: readonly number[] = listPassed(end(curve(0, 4, -2, 0)).along);
+  // Count coefficient reads through a proxy array: safeguarded Newton reads each piece's coefficients once, not 52 halvings.
+  let coeffReads: number = 0;
+  const rawCoeffs: readonly number[] = [0, 4, -2, 0];
+  const countedCoeffs: Float64Array = new Proxy(Float64Array.from(rawCoeffs), {
+    get: (target, prop, _receiver) => {
+      if (typeof prop === "string" && /^\d+$/.test(prop)) ++coeffReads;
+      const val: unknown = Reflect.get(target, prop, target);
+      return typeof val === "function" ? val.bind(target) : val;
+    },
+  });
+  const passed: readonly number[] = listPassed(
+    end({ kind: "scalar", width: 1, times: Float64Array.of(0, 2), coefficients: countedCoeffs }).along,
+  );
   assert.equal(passed.length, 2);
-  assert.ok(Math.abs(passed[0] + passed[1] - 2) < 1e-12);
+  assert.ok(Math.abs(passed[0]! + passed[1]! - 2) < 1e-12);
+  // Old 52-halving loop called cubicValue 52*2 = 104 times (~416 coefficient reads); reading once per piece takes <= 16.
+  assert.ok(coeffReads <= 16, `expected <= 16 coefficient reads, got ${coeffReads}`);
 });
 
 test("a place along a bent cord points as the cord does there, and turns evenly where it passes a point", (): void => {
