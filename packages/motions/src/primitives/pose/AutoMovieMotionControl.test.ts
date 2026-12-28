@@ -16,6 +16,7 @@ import { during } from "../../internal/statement/during";
 import { onPart } from "../../internal/statement/onPart";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
+import { checkVaried } from "../../internal/test/staging/checkVaried";
 import { compileActs } from "../../internal/test/staging/compileActs";
 import { drawActs } from "../../internal/test/staging/drawActs";
 import { placeBox } from "../../internal/test/staging/placeBox";
@@ -143,6 +144,85 @@ function hubAndWheel(): readonly [IAutoMovieStagingBody, IAutoMovieStagingBody] 
 }
 
 describe("AutoMovieMotionControl", (): void => {
+  test("a seeded start and duration move the named turn and wheel release together", (): void => {
+    const [hub, wheel] = hubAndWheel();
+    const copy = (who: checkVaried.Who, body: IAutoMovieStagingBody, id: string) => {
+      assert.ok(body.rig.type === "rig");
+      return checkVaried.aside(who, { ...body, id, rig: { ...body.rig, id } });
+    };
+    checkVaried({
+      seconds: 1.5, gravity: 9.80665,
+      props: (["named", "beside"] as const).map((who) => copy(who, wheel, who + " wheel")),
+      body: (who) => copy(who, hub, who),
+      act: (who, { start, duration }) => {
+        const id = checkVaried.actOf(who);
+        const attachment = AutoMovieMotionControl.attach({
+          support: { body: who, port: "mount" },
+          base: { body: who + " wheel", port: "seat" },
+          from: STAGE_START, to: at(id + "/end"),
+        });
+        return [
+          AutoMovieMotionControl.turn({
+            id, body: who, control: "spin", from: 0, to: 90, start, duration, ramp: 0.1,
+          }),
+          {
+            type: "relation", id: who + " holds", during: attachment.during,
+            a: onPart(attachment.support.body, attachment.support.port),
+            b: onPart(attachment.base.body, attachment.base.port),
+            meet: "frames", lead: 1,
+          },
+        ];
+      },
+      numbers: {
+        start: { mean: 0.15, spread: 0.05, error: 1e-6, per: "body", read: (play, who) => checkVaried.secondOf(play, who, "begin") },
+        duration: {
+          mean: 1, spread: 0.1, error: 1e-6, per: "body",
+          read: (play, who) => checkVaried.secondOf(play, who, "end") - checkVaried.secondOf(play, who, "begin"),
+        },
+      },
+      holds: (play, who) => {
+        const begin = checkVaried.secondOf(play, who, "begin");
+        const end = checkVaried.secondOf(play, who, "end");
+        const mid = (begin + end) / 2;
+        assertNear(play.value(who, "spin", mid), 45, "half turn", 0.001);
+        const seat = play.frame(who + " wheel", "seat", mid).position;
+        const mount = play.frame(who, "mount", mid).position;
+        assert.ok(Math.hypot(seat.x - mount.x, seat.y - mount.y, seat.z - mount.z) <= 0.001);
+        const after = play.frame(who + " wheel", "seat", 1.5).position;
+        assertNear(after.y, mount.y - 9.80665 * (1.5 - end) ** 2 / 2, "drop from release", 0.002);
+      },
+    });
+  });
+
+  test("a fixed wheel cannot follow its mount and the nearest frames retain the miss", (): void => {
+    const [hub, wheel] = hubAndWheel();
+    const attached = AutoMovieMotionControl.attach({
+      support: { body: hub.id, port: "mount" }, base: { body: wheel.id, port: "seat" },
+      from: STAGE_START, to: null,
+    });
+    // The two fixed axes differ in height. No amount of hub rotation closes that gap.
+    const start = wheel.start!;
+    const raised = { ...start, place: { ...start.place, position: { ...start.place.position, y: 0.64 } } };
+    const { played, errors } = drawActs({
+      seconds: 1, gravity: 0, bodies: [hub, { ...wheel, start: raised, fixed: true }],
+      statements: [
+        AutoMovieMotionControl.turn({ id: "spin", body: hub.id, control: "spin", from: 0, to: 90, start: 0, duration: 1 }),
+        {
+          type: "relation", id: "blocked", during: attached.during,
+          a: onPart(attached.support.body, attached.support.port), b: onPart(attached.base.body, attached.base.port),
+          meet: "frames", lead: 1,
+        },
+      ],
+    });
+    assert.ok(errors.some(({ reason }) => reason.includes("blocked")), JSON.stringify(errors));
+    const mount = played.frame("hub", "mount", 1).position;
+    const seat = played.frame("wheel", "seat", 1).position;
+    assertNear(seat.x, 0.05, "fixed seat", 0.001);
+    assertNear(mount.y, 0.54, "fixed height of the rotating mount", 0.001);
+    assertNear(seat.y - mount.y, 0.1, "unavoidable vertical gap", 0.001);
+    assertNear(Math.hypot(mount.x, mount.z), 0.05, "mount radius", 0.001);
+  });
+
   test.each([0, 1])("a manner varies a short straight turn by level %i across its full duration", (level): void => {
     const table = (low: number, high: number) => ({
       type: "table" as const, by: "skill", rows: [{ at: 0, value: low }, { at: 1, value: high }],

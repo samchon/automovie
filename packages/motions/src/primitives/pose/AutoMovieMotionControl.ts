@@ -38,7 +38,7 @@ export namespace AutoMovieMotionControl {
     readonly to: IAutoMovieStagingNumber;
 
     /** Start time in seconds from staging start, or an instant reference such as `{ type: "instant", id: "read/end" }`. */
-    readonly start: number | IAutoMovieInstantReference;
+    readonly start: IAutoMovieStagingNumber | IAutoMovieInstantReference;
 
     /**
      * Turn duration in seconds.
