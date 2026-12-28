@@ -1,28 +1,12 @@
 import assert from "node:assert/strict";
-import { afterAll, describe, test } from "vitest";
+import { describe, test } from "vitest";
 
-import { AutoMovieCompiler } from "@automovie/compiler";
-
-import { CONTAINER_INPUTS } from "../../../executable/cases/internal/CONTAINER_INPUTS";
+import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPartDualDetail";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeBag } from "./AutoMovieArchetypeBag";
-import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 type Kind = "suitcase" | "briefcase" | "toolbox" | "handbag" | "duffel";
-
-const compiler = new AutoMovieCompiler({ capacity: 32 * 1024 * 1024 });
-afterAll(() => compiler.close());
-
-function bag(kind: Kind) {
-  const publication = requireArchetypeFixture(
-    compiler.model.compile(AutoMovieArchetypeBag.create({ ...CONTAINER_INPUTS.bag[kind] }, 1)),
-  );
-  const reader = requireArchetypeFixture(
-    compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
-  );
-  return { publication, reader };
-}
 
 describe("AutoMovieArchetypeBag", (): void => {
   // Stanley STST1-75520 and Longchamp Le Pliage M, metres.
@@ -30,36 +14,74 @@ describe("AutoMovieArchetypeBag", (): void => {
     ["toolbox", 0.482, 0.25, 0.254],
     ["handbag", 0.3, 0.28, 0.2],
   ] as const)("has its maker's sizes: %s", (kind, width, height, depth): void => {
-    const { reader } = bag(kind);
-    for (const [axis, figure] of [["x", width], ["y", height], ["z", depth]] as const) {
-      const { size } = archetypeExtent(reader, axis, ["body"]);
-      assert.ok(Math.abs(size - figure) <= 1e-9, `${axis}: ${size} is not ${figure}`);
-    }
+    readObjects({ bag: AutoMovieArchetypeBag.part({ kind }) }, ({ extent, site }) => {
+      const bounds = extent("bag");
+      assert.ok(Math.abs(bounds.max.x - bounds.min.x - width) <= 1e-9, `x: ${bounds.max.x - bounds.min.x}`);
+      assert.ok(Math.abs(bounds.max.z - bounds.min.z - depth) <= 1e-9, `z: ${bounds.max.z - bounds.min.z}`);
+      assert.ok(Math.abs(bounds.min.y) <= 1e-9, `base: ${bounds.min.y}`);
+      const top = site("bag", "leftHandleFoot").at[1];
+      assert.ok(Math.abs(top - height) <= 1e-9, `y: ${top} is not ${height}`);
+    });
   });
 
-  test("reports bags missing required authored dimensions or mass", (): void => {
-    const missing = compiler.model.compile(
-      AutoMovieArchetypeBag.create({ kind: "suitcase" }, 1),
+  test("rejects bags with impossible dimensions or negative mass", (): void => {
+    assert.throws(() =>
+      readObjects({ bag: AutoMovieArchetypeBag.part({ kind: "suitcase", width: -0.1 }) }, ({ weigh }) =>
+        weigh("bag"),
+      ),
     );
-    requireDrawnFaults(missing);
+    assert.throws(() =>
+      readObjects({ bag: AutoMovieArchetypeBag.part({ kind: "suitcase", kg: -1 }) }, ({ weigh }) =>
+        weigh("bag"),
+      ),
+    );
   });
 
-  test.each(["suitcase", "briefcase", "toolbox", "duffel"] as const)("raises the 11.5 cm handle 5 cm over the body, framed at the bar: %s", (kind): void => {
-    const made = bag(kind);
-    const handle = made.publication.model.affordances.find((site) => site.id === "grip")!;
-    assert.ok(Math.abs(handle.length! - 0.115) <= 1e-9, "length");
-    const radius = handle.aperture! / 2;
-    const middle = handle.frame.translation.y;
-    assert.ok(Math.abs(middle - radius - archetypeExtent(made.reader, "y", ["body"]).high - 0.05) <= 1e-9, "clearance");
-    assert.ok(Math.abs(middle + radius - archetypeExtent(made.reader, "y", ["handle"]).high) <= 1e-9, "frame");
-  });
+  test.each(["suitcase", "briefcase", "toolbox", "duffel"] as const)(
+    "raises the 11.5 cm handle 5 cm over the body, framed at the bar: %s",
+    (kind: Kind): void => {
+      readObjects({ bag: AutoMovieArchetypeBag.part({ kind }) }, ({ compiler, extent, site }) => {
+        const affordances = requireArchetypeFixture(
+          compiler.model.product(
+            { type: "reference", target: "part-model", id: "bag" },
+            { type: "affordances" },
+          ),
+        );
+        const handle = affordances.find((entry) => entry.id === "grip")!;
+        assert.ok(handle.surface?.type === "line", "span line surface");
+        const diameter = AutoMovieArchetypeBag.REFERENCE[kind].handleDiameter!;
+        const feetSpan =
+          site("bag", "leftHandleFoot").at[0] - site("bag", "rightHandleFoot").at[0];
+        assert.ok(Math.abs(feetSpan - 0.115) <= 1e-9, "foot span");
+        const clearLength = handle.surface.points[1]!.x - handle.surface.points[0]!.x;
+        assert.ok(Math.abs(clearLength - (0.115 - diameter)) <= 1e-9, "clear length");
+        const radius = handle.surface.radius ?? 0;
+        assert.ok(Math.abs(2 * radius - diameter) <= 1e-9, "bar diameter");
+        const middle = handle.frame.translation.y;
+        const bodyTop = site("bag", "leftHandleFoot").at[1];
+        assert.ok(Math.abs(middle - radius - bodyTop - 0.05) <= 1e-9, "clearance");
+        assert.ok(Math.abs(middle + radius - extent("bag").max.y) <= 1e-9, "frame");
+      });
+    },
+  );
 
   test("tops a handbag's 11.5 cm handle at its authored drop", (): void => {
-    const made = bag("handbag");
-    const handle = made.publication.model.affordances.find((site) => site.id === "grip")!;
-    assert.ok(Math.abs(handle.length! - 0.115) <= 1e-9, "length");
-    const drop: number =
-      archetypeExtent(made.reader, "y", ["handle"]).high - archetypeExtent(made.reader, "y", ["body"]).high;
-    assert.ok(Math.abs(drop - CONTAINER_INPUTS.bag.handbag.handleDrop) <= 1e-9, "drop");
+    readObjects({ bag: AutoMovieArchetypeBag.part({ kind: "handbag" }) }, ({ extent, site }) => {
+      const feetSpan =
+        site("bag", "leftHandleFoot").at[0] - site("bag", "rightHandleFoot").at[0];
+      assert.ok(Math.abs(feetSpan - 0.115) <= 1e-9, "length");
+      const drop: number = extent("bag").max.y - site("bag", "leftHandleFoot").at[1];
+      assert.ok(
+        Math.abs(drop - AutoMovieArchetypeBag.REFERENCE.handbag.handleDrop!) <= 1e-9,
+        "drop",
+      );
+    });
+  });
+
+  test("keeps mass, sites and extent across low and high detail with richer geometry", (): void => {
+    assertPartDualDetail({
+      suitcase: AutoMovieArchetypeBag.part({ kind: "suitcase" }),
+      handbag: AutoMovieArchetypeBag.part({ kind: "handbag" }),
+    });
   });
 });

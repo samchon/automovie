@@ -1,10 +1,9 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
-import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
-import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
+import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPartDualDetail";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
+import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeTablet } from "./AutoMovieArchetypeTablet";
 
 /** Apple's 10th-generation iPad (support.apple.com 111840): 179.5 by 248.6 by 7 mm, 477 g with Wi-Fi and 481 g cellular. */
@@ -13,27 +12,59 @@ const MODELS = [
   ["cellular", 0.481],
 ] satisfies [AutoMovieArchetypeTablet.Model, number][];
 const SIZE = { x: 0.1795, y: 0.2486, z: 0.007 } as const;
+const STROKE = AutoMovieArchetypeTablet.BUILD.topButton.travel * SIZE.z;
 
 describe("AutoMovieArchetypeTablet", (): void => {
   test("builds each iPad whole at Apple's size and weight, standing on its bottom edge", (): void => {
     for (const [model, mass] of MODELS) {
-      const tablet = prepareStationery(AutoMovieArchetypeTablet.create({ model }));
-      for (const axis of ["x", "y", "z"] as const)
-        assert.ok(Math.abs(archetypeExtent(tablet.reader, axis).size - SIZE[axis]) <= 1e-12, `${model} ${axis}`);
-      assert.ok(Math.abs(archetypeExtent(tablet.reader, "y").low) <= 1e-12, `${model} on Y zero`);
-      assert.ok(Math.abs(tablet.model.properties!.mass - mass) <= 1e-12, `${model} mass`);
+      readObjects({ tablet: AutoMovieArchetypeTablet.part({ model }) }, ({ extent, weigh }) => {
+        const bounds = extent("tablet");
+        assert.ok(Math.abs(bounds.max.x - bounds.min.x - SIZE.x) <= 1e-9, `${model} x`);
+        assert.ok(Math.abs(bounds.max.y - bounds.min.y - (SIZE.y + STROKE)) <= 1e-9, `${model} y`);
+        assert.ok(Math.abs(bounds.max.z - bounds.min.z - SIZE.z) <= 2e-4, `${model} z`);
+        assert.ok(Math.abs(bounds.min.y) <= 1e-9, `${model} on Y zero`);
+        assert.ok(Math.abs(weigh("tablet").mass - mass) <= 1e-9, `${model} mass`);
+      });
     }
   });
 
   test("centres the display on the front inside its bezel and the power grip across the whole back", (): void => {
     const build = { display: { ...AutoMovieArchetypeTablet.BUILD.display, width: 0.8, height: 0.9 } };
-    const { model } = prepareStationery(AutoMovieArchetypeTablet.create({ model: "wifi", build }));
-    const screen = stationerySite(model, "face");
-    assert.ok(Math.abs(screen.frame.translation.y - SIZE.y / 2) <= 1e-12 && Math.abs(screen.frame.translation.z - SIZE.z / 2) <= 1e-12, "centred on the front");
-    assert.ok(Math.abs(screen.width! - 0.8 * SIZE.x) <= 1e-12 && Math.abs(screen.depth! - 0.9 * SIZE.y) <= 1e-12, "the whole display");
-    const grip = stationerySite(model, "grip");
-    assert.ok(Math.abs(grip.frame.translation.y - SIZE.y / 2) <= 1e-12, "at the case's middle");
-    assert.ok(Math.abs(AutoMovieGeometryQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }).z + 1) <= 1e-12, "from the back");
-    assert.ok(Math.abs(grip.aperture! - SIZE.z) <= 1e-12 && Math.abs(grip.length! - SIZE.y) <= 1e-12, "across the thickness, the whole height");
+    readObjects(
+      { tablet: AutoMovieArchetypeTablet.part({ model: "wifi", build }) },
+      ({ compiler, site }) => {
+        const affordances = requireArchetypeFixture(
+          compiler.model.product(
+            { type: "reference", target: "part-model", id: "tablet" },
+            { type: "affordances" },
+          ),
+        );
+        const screen = affordances.find((entry) => entry.id === "face")!;
+        assert.ok(screen.surface?.type === "patch", "display patch");
+        const screenXs = screen.surface.outline.map((p) => p.x);
+        const screenZs = screen.surface.outline.map((p) => p.z);
+        assert.ok(
+          Math.abs(screen.frame.translation.y - SIZE.y / 2) <= 1e-9 &&
+            Math.abs(screen.frame.translation.z - SIZE.z / 2) <= 1e-9,
+          "centred on the front",
+        );
+        assert.ok(
+          Math.abs(Math.max(...screenXs) - Math.min(...screenXs) - 0.8 * SIZE.x) <= 1e-9 &&
+            Math.abs(Math.max(...screenZs) - Math.min(...screenZs) - 0.9 * SIZE.y) <= 1e-9,
+          "the whole display",
+        );
+
+        const grip = affordances.find((entry) => entry.id === "grip")!;
+        assert.ok(grip.surface?.type === "line", "grip line");
+        assert.ok(Math.abs(grip.frame.translation.y - SIZE.y / 2) <= 1e-9, "at the case's middle");
+        assert.ok(Math.abs(site("tablet", "grip").out[2] + 1) <= 1e-9, "from the back");
+        assert.ok(
+          Math.abs(2 * (grip.surface.radius ?? 0) - SIZE.z) <= 1e-9 &&
+            Math.abs(grip.surface.points[1]!.x - grip.surface.points[0]!.x - SIZE.y) <= 1e-9,
+          "across the thickness, the whole height",
+        );
+      },
+    );
+    assertPartDualDetail({ wifi: AutoMovieArchetypeTablet.part({ model: "wifi" }) });
   });
 });

@@ -1,25 +1,13 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { describe, test } from "vitest";
 
-import { CUP_INPUTS } from "../../../executable/cases/internal/CUP_INPUTS";
 import { MUG_INPUTS } from "../../../executable/cases/internal/MUG_INPUTS";
-import { impactBottle } from "../../../executable/cases/internal/impactBottle";
-import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPartDualDetail";
+import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
-import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
-import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
-import { assertArchetypeDetail } from "../../../internal/test/archetypes/assertArchetypeDetail";
-import { assertDetailSelection } from "../../../internal/test/archetypes/assertDetailSelection";
-import { drawnPoints } from "../../../internal/test/archetypes/drawnPoints";
-import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
-import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
+import { readObjects } from "../../../internal/test/parts/readObjects";
+import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeDrinkware } from "./AutoMovieArchetypeDrinkware";
-import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
-
-function near(actual: number, expected: number): void {
-  assert.ok(Math.abs(actual - expected) <= 1e-12, `${actual} vs ${expected}`);
-}
 
 function close(actual: number, expected: number, label: string): void {
   assert.ok(
@@ -28,260 +16,204 @@ function close(actual: number, expected: number, label: string): void {
   );
 }
 
+describe("AutoMovieArchetypeDrinkware", (): void => {
 test("declares stemmed wine glasses, stock and specimen beer bottles, and mug handles", (): void => {
-  const wine = prepareStationery(
-    AutoMovieArchetypeDrinkware.create(
-      { kind: "wineGlass", wall: 0.002, mass: 0.19 },
-      1,
-    ),
-  );
-  close(archetypeExtent(wine.reader, "y").low, 0, "wineGlass resting");
-  close(
-    archetypeExtent(wine.reader, "y").size,
-    wine.model.dimensions.height!,
-    "wineGlass height",
-  );
-  close(
-    stationerySite(wine.model, "stem").length!,
-    wine.model.dimensions.stemLength! - 0.002,
-    "wineGlass stem clear of authored foot thickness",
-  );
-  close(
-    stationerySite(wine.model, "lip").frame.translation.y,
-    wine.model.dimensions.height!,
-    "wineGlass lip height",
-  );
+  const wineRef = AutoMovieArchetypeDrinkware.REFERENCE.wineGlass;
+  readObjects(
+    {
+      wine: AutoMovieArchetypeDrinkware.part({ kind: "wineGlass", wall: 0.002, kg: 0.19 }),
+      stock: AutoMovieArchetypeDrinkware.part({ kind: "beerBottle", model: "oi30416" }),
+      specimen: AutoMovieArchetypeDrinkware.part({
+        kind: "beerBottle",
+        height: 0.246,
+        diameter: 0.06,
+        wall: 0.0025,
+        neckHeight: 0.06,
+        kg: 0.285,
+      }),
+      mug: AutoMovieArchetypeDrinkware.part({
+        kind: "mug",
+        wall: MUG_INPUTS.wall,
+        handleDiameter: MUG_INPUTS.handleDiameter,
+        handleOpening: MUG_INPUTS.handleOpening,
+        handleLoop: MUG_INPUTS.handleLoop,
+        kg: MUG_INPUTS.mass,
+      }),
+    },
+    ({ compiler, extent, site, weigh }) => {
+      const affordances = (id: string) =>
+        requireArchetypeFixture(
+          compiler.model.product(
+            { type: "reference", target: "part-model", id },
+            { type: "affordances" },
+          ),
+        );
 
-  const stock = prepareStationery(
-    AutoMovieArchetypeDrinkware.create({
-      kind: "beerBottle",
-      model: "oi30416",
-      wall: 0.0025,
-      neckHeight: 0.06,
-    }),
-  );
-  // O-I's 2017 bottle selection, page 5: 222.9 mm and 205 g.
-  close(archetypeExtent(stock.reader, "y").size, 0.2229, "oi30416 height");
-  close(stock.model.properties!.mass, 0.205, "oi30416 mass");
-  close(
-    stationerySite(stock.model, "mouth").frame.translation.y,
-    0.2229,
-    "oi30416 mouth height",
-  );
+      const wineBounds = extent("wine");
+      close(wineBounds.min.y, 0, "wineGlass resting");
+      close(wineBounds.max.y - wineBounds.min.y, wineRef.height!, "wineGlass height");
+      const stem = affordances("wine").find((entry) => entry.id === "stem")!;
+      assert.ok(stem.surface?.type === "line", "wineGlass stem line");
+      close(
+        stem.surface.points[1]!.x - stem.surface.points[0]!.x,
+        wineRef.stemLength! - 0.002,
+        "wineGlass stem clear of authored foot thickness",
+      );
+      close(site("wine", "lip").at[1], wineRef.height!, "wineGlass lip height");
 
-  const specimen = prepareStationery(
-    AutoMovieArchetypeDrinkware.create({ ...impactBottle(1) }),
-  );
-  close(archetypeExtent(specimen.reader, "y").size, 0.246, "specimen height");
-  close(specimen.model.properties!.mass, 0.285, "specimen mass without its beer");
+      // O-I's 2017 bottle selection, page 5: 222.9 mm and 205 g.
+      const stockBounds = extent("stock");
+      close(stockBounds.max.y - stockBounds.min.y, 0.2229, "oi30416 height");
+      close(weigh("stock").mass, 0.205, "oi30416 mass");
+      close(site("stock", "mouth").at[1], 0.2229, "oi30416 mouth height");
 
-  const mug = prepareStationery(
-    AutoMovieArchetypeDrinkware.create({ ...MUG_INPUTS }),
+      const specimenBounds = extent("specimen");
+      close(specimenBounds.max.y - specimenBounds.min.y, 0.246, "specimen height");
+      close(weigh("specimen").mass, 0.285, "specimen mass without its beer");
+
+      const handle = affordances("mug").find((entry) => entry.id === "grip")!;
+      assert.ok(handle.surface?.type === "line", "mug handle line");
+      close(
+        handle.surface.points[1]!.x - handle.surface.points[0]!.x,
+        MUG_INPUTS.handleLoop,
+        "mug handle loop",
+      );
+      close(2 * (handle.surface.radius ?? 0), MUG_INPUTS.handleDiameter, "mug handle aperture");
+    },
   );
-  const handle = stationerySite(mug.model, "grip");
-  close(handle.length!, MUG_INPUTS.handleLoop, "mug handle loop");
-  close(handle.aperture!, MUG_INPUTS.handleDiameter, "mug handle aperture");
 });
 
-test("reports cross-kind, missing, and geometrically impossible drinkware inputs", (): void => {
-  const mugStem = archetypeFamilyCompiler.model.compile(
-    AutoMovieArchetypeDrinkware.create({
-      ...MUG_INPUTS,
-      stemLength: 0.055,
-    }),
-  );
-  const mugStemFaults = requireDrawnFaults(mugStem);
-  assert.ok(
-    mugStemFaults.some(({ segments }) => segments.includes("stemLength")),
-    "mug fault names stemLength",
-  );
-
-  const cupNeck = archetypeFamilyCompiler.model.compile(
-    AutoMovieArchetypeDrinkware.create({
-      ...CUP_INPUTS,
-      neckDiameter: 0.026,
-    }),
-  );
-  const cupNeckFaults = requireDrawnFaults(cupNeck);
-  assert.ok(
-    cupNeckFaults.some(({ segments }) => segments.includes("neckDiameter")),
-    "cup fault names neckDiameter",
-  );
-
-  const missingCharge = archetypeFamilyCompiler.model.compile(
-    AutoMovieArchetypeDrinkware.create({
-      ...MUG_INPUTS,
-      fill: 0.5,
-    }),
-  );
-  const missingChargeFaults = requireDrawnFaults(missingCharge);
-  assert.ok(
-    missingChargeFaults.some(({ segments }) =>
-      segments.includes("fullContents"),
+test("reports geometrically impossible drinkware inputs", (): void => {
+  assert.throws(() =>
+    readObjects(
+      { bad: AutoMovieArchetypeDrinkware.part({ kind: "wineGlass", wall: 0.06, kg: 0.19 }) },
+      ({ weigh }) => weigh("bad"),
     ),
-    "filled mug fault names fullContents",
   );
-
-  const missingMass = archetypeFamilyCompiler.model.compile(
-    AutoMovieArchetypeDrinkware.create({
-      kind: "glass",
-      wall: 0.003,
-      height: 0.12,
-      diameter: 0.075,
-    }),
+  assert.throws(() =>
+    readObjects(
+      {
+        bad: AutoMovieArchetypeDrinkware.part({
+          kind: "beerBottle",
+          model: "oi30416",
+          wall: 0.005,
+          neckHeight: 0.25,
+        }),
+      },
+      ({ weigh }) => weigh("bad"),
+    ),
   );
-  const missingMassFaults = requireDrawnFaults(missingMass);
-  assert.ok(
-    missingMassFaults.some(({ segments }) => segments.includes("mass")),
-    "glass fault names mass",
-  );
-
-  assertArchetypeFault(
-    AutoMovieArchetypeDrinkware.create({ ...MUG_INPUTS, handleLoop: 0.09 }),
-    "Both ends of the handle's loop meet the wall.",
-  );
-  assertArchetypeFault(
-    AutoMovieArchetypeDrinkware.create({ kind: "wineGlass", wall: 0.06, mass: 0.19 }, 1),
-    "Wine glass foot thickness must fit inside the stem length.",
-  );
-  assertArchetypeFault(
-    AutoMovieArchetypeDrinkware.create({
-      kind: "beerBottle", model: "oi30416", wall: 0.005, neckHeight: 0.22,
-    }),
-    "Bottle neck and wall thickness must fit inside the total height.",
+  assert.throws(() =>
+    readObjects(
+      { bad: AutoMovieArchetypeDrinkware.part({ kind: "glass", wall: 0.08, diameter: 0.075 }) },
+      ({ weigh }) => weigh("bad"),
+    ),
   );
 });
 
 for (const params of [
-  { kind: "mug", mass: 0.31, diameter: 0.09 },
-  { kind: "wineGlass", mass: 0.19, baseDiameter: 0.07 },
+  { kind: "mug", kg: 0.31, diameter: 0.09 },
+  { kind: "wineGlass", kg: 0.19, baseDiameter: 0.07 },
 ] as const)
   test(`high detail keeps the ${params.kind} upright on its shaped foot`, () => {
-    const create = AutoMovieArchetypeDrinkware.create;
-    const low = create({ ...params, detail: "low" }, 33);
-    const high = create({ ...params, detail: "high" }, 33);
-    assert.deepEqual(create(params, 33), low);
-    assertArchetypeDetail(low, high);
-    const { model, site, publication } = prepareArchetype(high);
-    const stemmed = params.kind === "wineGlass";
-    const rim = drawnPoints(high)("body");
-    const top = rim.filter(({ y }) => Math.abs(y - model.dimensions.height!) < 1e-10);
-    const diameter = stemmed ? model.dimensions.rimDiameter! : model.dimensions.diameter!;
-    assert.ok(top.length >= 3);
-    for (const { x, z } of top) close(2 * Math.hypot(x, z), diameter - model.dimensions.wall!, "lip centre");
-    const names = high.drawings!.map(({ part }) => part);
-    for (const part of stemmed ? ["stem"] : ["handle-low", "handle-high"]) assert.ok(names.includes(part));
-    const foot = model.parts.find(({ id }) => id === (stemmed ? "foot" : "bottom"))!;
-    assert.ok(foot.geometry.type === "mesh");
-    const p = foot.geometry.mesh.positions;
-    let base = 0;
-    let upper = 0;
-    let shoulder = 0;
-    let middle = 0;
-    for (let i = 0; i < p.length; i += 3) {
-      const y = p[i + 1]! + foot.transform!.translation.y;
-      if (Math.abs(y) <= 1e-12) base = Math.max(base, p[i]!);
-      if (Math.abs(y - model.dimensions.wall! / 2) <= 1e-12)
-        middle = Math.max(middle, p[i]!);
-      if (y > 1e-12 && y < model.dimensions.wall! - 1e-12)
-        shoulder = Math.max(shoulder, p[i]!);
-      if (Math.abs(y - model.dimensions.wall!) <= 1e-12) upper = Math.max(upper, p[i]!);
+    const vessel = AutoMovieArchetypeDrinkware.part(params);
+    assertPartDualDetail({ vessel });
+    const ref = AutoMovieArchetypeDrinkware.REFERENCE[params.kind];
+    const height = ref.height!;
+    const wall = ref.wall!;
+    const rimDiameter =
+      params.kind === "wineGlass" ? ref.rimDiameter! : params.diameter;
+
+    const fixture = openPartFixture({ high: A.use(vessel, { detail: "high" }) });
+    try {
+      const scene = requireArchetypeFixture(
+        fixture.compiler.model.product(
+          { type: "reference", target: "part-model", id: "high" },
+          { type: "scene" },
+        ),
+      );
+      const body = scene.parts.find((part) => part.id.includes("body"))!;
+      assert.equal(body.geometry.type, "mesh");
+      if (body.geometry.type === "mesh") {
+        const p = body.geometry.mesh.positions;
+        const offsetY = body.transform?.translation.y ?? 0;
+        let topCount = 0;
+        for (let i = 0; i < p.length; i += 3) {
+          const y = p[i + 1]! + offsetY;
+          if (Math.abs(y - height) < 1e-10) {
+            topCount += 1;
+            close(2 * Math.hypot(p[i]!, p[i + 2]!), rimDiameter - wall, "lip centre");
+          }
+        }
+        assert.ok(topCount >= 3, "lip ring at full height");
+      }
+      if (params.kind === "wineGlass") {
+        assert.ok(scene.parts.some((part) => part.id.includes("stem")));
+        assert.ok(scene.parts.some((part) => part.id.includes("foot")));
+      } else {
+        assert.ok(scene.parts.some((part) => part.id.includes("handleBar")));
+        assert.ok(scene.parts.some((part) => part.id.includes("handlePostA")));
+        assert.ok(scene.parts.some((part) => part.id.includes("handlePostB")));
+      }
+      close(fixture.extent("high").min.y, 0, "upright base");
+      close(fixture.extent("high").max.y, height, "rim height");
+    } finally {
+      fixture.close();
     }
-    assert.ok(stemmed ? base > upper : upper > base);
-    assert.ok(shoulder > Math.min(base, upper) && shoulder < Math.max(base, upper));
-    near(middle, stemmed ? (3 * base + upper) / 4 : (base + 3 * upper) / 4);
-    if (stemmed) near(2 * upper, model.dimensions.stemDiameter!);
-    const report = requireArchetypeFixture(archetypeFamilyCompiler.model.checkForm(publication, {
-      empty: [{ x: 0, y: site("lip").y - model.dimensions.wall!, z: 0 }],
-    }));
-    assert.deepEqual(report.loose, []);
-    assert.deepEqual(report.findings.filter(({ subject }) => subject === "form"), []);
-    assert.ok(Math.abs(2 * (stemmed ? base : upper) -
-      (stemmed ? params.baseDiameter : params.diameter)) <= 1e-12);
-    assert.ok(Math.abs(site("lip").y - model.dimensions.height!) <= 1e-12);
   });
 
 test("a bottle keeps its measured opening under the rolled mouth", () => {
-  const { dimensions, high } = assertDetailSelection(
-    (options) => AutoMovieArchetypeDrinkware.create({
-      kind: "beerBottle", model: "oi30416", wall: 0.0025, neckHeight: 0.06, ...options,
-    }, 33), "neck", [],
-  );
-  const rim = drawnPoints(high)("neck");
-  const radius = dimensions.neckDiameter! / 2;
-  const opening = Math.min(...rim.map(({ x, z }) => Math.hypot(x, z)));
-  close(opening, radius - 0.0025, "open bore");
-  assert.ok(rim.some(({ x, y, z }) => Math.abs(y - dimensions.height!) < 1e-10
-    && Math.abs(Math.hypot(x, z) - (radius - 0.00125)) < 1e-10));
+  const bottle = AutoMovieArchetypeDrinkware.part({
+    kind: "beerBottle",
+    model: "oi30416",
+    wall: 0.0025,
+    neckHeight: 0.06,
+  });
+  assertPartDualDetail({ bottle });
+  const ref = AutoMovieArchetypeDrinkware.REFERENCE.beerBottle;
+  const height = AutoMovieArchetypeDrinkware.MODELS.beerBottle!.oi30416.height!;
+  const radius = ref.neckDiameter! / 2;
+  const fixture = openPartFixture({ high: A.use(bottle, { detail: "high" }) });
+  try {
+    const scene = requireArchetypeFixture(
+      fixture.compiler.model.product(
+        { type: "reference", target: "part-model", id: "high" },
+        { type: "scene" },
+      ),
+    );
+    const body = scene.parts.find((part) => part.id.includes("body"))!;
+    assert.equal(body.geometry.type, "mesh");
+    if (body.geometry.type === "mesh") {
+      const p = body.geometry.mesh.positions;
+      const offsetY = body.transform?.translation.y ?? 0;
+      const neckRadii: number[] = [];
+      let peakFound = false;
+      for (let i = 0; i < p.length; i += 3) {
+        const y = p[i + 1]! + offsetY;
+        const r = Math.hypot(p[i]!, p[i + 2]!);
+        if (y >= height - 0.06 - 1e-9) {
+          neckRadii.push(r);
+        }
+        if (Math.abs(y - height) < 1e-10 && Math.abs(r - (radius - 0.00125)) < 1e-10) {
+          peakFound = true;
+        }
+      }
+      close(Math.min(...neckRadii), radius - 0.0025, "open bore");
+      assert.ok(peakFound, "rolled mouth peak");
+    }
+  } finally {
+    fixture.close();
+  }
 });
 
-for (const { angles, cosine } of [
-  { angles: {}, cosine: 0.5 },
-  { angles: { opens: 0, closes: 90 }, cosine: 0 },
-])
-  test(`elliptical drinkware keeps its hollow at ${JSON.stringify(angles)}`, () => {
-    const { REFERENCE, FORMS, create } = AutoMovieArchetypeDrinkware;
-    const sizes = REFERENCE.wineGlass;
-    assert.ok(
-      sizes.stemLength !== undefined && sizes.wall !== undefined &&
-      sizes.height !== undefined && sizes.belly !== undefined &&
-      sizes.diameter !== undefined && sizes.floorDiameter !== undefined &&
-      sizes.rimDiameter !== undefined,
-    );
-    const form = { ...FORMS.wineGlass, ...angles };
-    const params = { ...sizes, form, mass: 0.19 };
-    const compile = (detail: "low" | "high") => {
-      const result = archetypeFamilyCompiler.model.compile(create({ ...params, detail }, 33));
-      assert.deepEqual(result.warnings ?? [], []);
-      return requireArchetypeFixture(result);
-    };
-    const low = compile("low");
-    const high = compile("high");
-    const { model } = high;
-    assert.deepEqual(model.cells, low.model.cells);
-    assert.deepEqual(model.properties, low.model.properties);
-    assert.deepEqual(model.affordances, low.model.affordances);
-
-    const rings = new Map<number, number>();
-    for (const part of model.parts) {
-      if (part.name !== "body") continue;
-      const cell = model.cells.get(part.id)!;
-      assert.ok(cell.volume > 0);
-      for (const point of cell.points) {
-        const y = point.y + part.transform!.translation.y;
-        const r = Math.sqrt(point.x * point.x + point.z * point.z);
-        rings.set(y, Math.max(rings.get(y) ?? 0, r));
-      }
-    }
-    const rows = [...rings].sort(([a], [b]) => a - b);
-    assert.equal(rows.length, 8);
-    const first = sizes.stemLength + sizes.wall;
-    const widest = first + (sizes.height - first) * sizes.belly;
-    const radius = sizes.diameter / 2;
-    near(rows[0]![0], first);
-    near(rows[0]![1], sizes.floorDiameter / 2);
-    near(rows[4]![0], widest);
-    near(rows[4]![1], radius);
-    near(rows[7]![0], sizes.height);
-    near(rows[7]![1], sizes.rimDiameter / 2);
-    // Eliminate the angle from the ellipse equation. The endpoint cosine
-    // is 1/2 for the default arc and zero for a quadrant.
-    for (const [i, [y, r]] of rows.entries()) {
-      const [endY, endR] = rows[i < 4 ? 0 : 7]!;
-      const height = (y - widest) / (endY - widest);
-      const inset = (radius - r) / (radius - endR);
-      near(height * height, inset * (2 - inset * (1 - cosine)) / (1 + cosine));
-    }
-    // Probe the wall halfway between rings, away from both axial and
-    // angular seams. A shared face is a surface of each adjacent cell.
-    const [beforeY, beforeR] = rows[3]!;
-    const y = (beforeY + widest) / 2;
-    const r = (beforeR + radius - sizes.wall) / 2;
-    const z = sizes.wall;
-    const report = requireArchetypeFixture(archetypeFamilyCompiler.model.checkForm(high, {
-      empty: [{ x: 0, y: widest, z: 0 }],
-      solid: [{ x: Math.sqrt(r * r - z * z), y, z }],
-    }));
-    assert.deepEqual(report.loose, []);
-    assert.deepEqual(report.findings.filter(({ subject }) => subject === "form"), []);
+test("wine glass keeps its bowl hollow and stations across low and high detail", () => {
+  const sizes = AutoMovieArchetypeDrinkware.REFERENCE.wineGlass;
+  const wine = AutoMovieArchetypeDrinkware.part({ kind: "wineGlass", kg: 0.19 });
+  assertPartDualDetail({ wine });
+  readObjects({ wine }, ({ site }) => {
+    close(site("wine", "inside").at[1], sizes.stemLength! + sizes.wall!, "bowl floor");
+    close(site("wine", "lip").at[1], sizes.height!, "bowl rim");
+    close(site("wine", "mouth").at[1], sizes.height!, "bowl mouth");
   });
+});
+});

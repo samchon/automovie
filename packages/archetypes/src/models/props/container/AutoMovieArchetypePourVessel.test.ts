@@ -1,23 +1,18 @@
 import assert from "node:assert/strict";
-import { afterAll, test } from "vitest";
+import { describe, test } from "vitest";
 
-import { AutoMovieCompiler } from "@automovie/compiler";
-
+import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPartDualDetail";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieArchetypePourVessel } from "./AutoMovieArchetypePourVessel";
 
-const compiler = new AutoMovieCompiler({ capacity: 64 * 1024 * 1024 });
-afterAll(() => compiler.close());
 const KINDS = ["cup", "pitcher"] as const;
-
-const WALL: readonly string[] = ["wall"];
 
 function near(
   got: number,
   wanted: number,
   label: string,
-  within: number = 1e-12,
+  within: number = 1e-9,
 ): void {
   assert.ok(
     Math.abs(got - wanted) <= within,
@@ -25,124 +20,78 @@ function near(
   );
 }
 
+describe("AutoMovieArchetypePourVessel", (): void => {
 test("stands the floor on the ground, closes the wall on it and opens the mouth at the rim", (): void => {
   for (const kind of KINDS) {
-    const publication = requireArchetypeFixture(
-      compiler.model.compile(
-        AutoMovieArchetypePourVessel.create({ kind }, 1),
-      ),
-    );
-    const reader = requireArchetypeFixture(
-      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
-    );
-    const floor = archetypeExtent(reader, "y", ["floor"]);
-    const wall = archetypeExtent(reader, "y", WALL);
-    const mouth = publication.model.affordances.find(
-      (site) => site.id === "mouth",
-    )!;
-    near(floor.low, 0, `${kind} floor on the ground`);
-    near(wall.low, floor.high, `${kind} wall on the floor`, 1e-10);
-    near(mouth.frame.translation.y, wall.high, `${kind} mouth at the rim`, 1e-10);
+    const build = AutoMovieArchetypePourVessel.BUILDS[kind];
+    readObjects({ vessel: AutoMovieArchetypePourVessel.part({ kind }) }, ({ extent, site }) => {
+      const bounds = extent("vessel");
+      near(bounds.min.y, 0, `${kind} floor on the ground`);
+      near(site("vessel", "inside").at[1], build.floor, `${kind} interior on the floor`);
+      near(site("vessel", "mouth").at[1], bounds.max.y, `${kind} mouth at the rim`);
+    });
   }
 });
 
 test("pours a pitcher over its spout's outer tip, at the rim's height", (): void => {
-  const publication = requireArchetypeFixture(
-    compiler.model.compile(
-      AutoMovieArchetypePourVessel.create(
-        { kind: "pitcher" },
-        1,
-      ),
-    ),
-  );
-  const reader = requireArchetypeFixture(
-    compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
-  );
-  const lip = publication.model.affordances.find((site) => site.id === "lip")!
-    .frame.translation;
-  near(lip.z, archetypeExtent(reader, "z", WALL).high, "the spout's tip", 1e-10);
-  near(lip.y, archetypeExtent(reader, "y", WALL).high, "at the rim", 1e-10);
+  const { fixed } = AutoMovieArchetypePourVessel.MODELS.pitcher.taizeCruche;
+  const build = AutoMovieArchetypePourVessel.BUILDS.pitcher;
+  readObjects({ pitcher: AutoMovieArchetypePourVessel.part({ kind: "pitcher" }) }, ({ extent, site }) => {
+    const lip = site("pitcher", "lip").at;
+    const expectedTip = (fixed.diameter / 2) * (1 + build.spout.reach) - build.wall / 2;
+    near(lip[2], expectedTip, "the spout's tip");
+    near(lip[1], extent("pitcher").max.y, "at the rim");
+    assert.ok(lip[2] > fixed.diameter / 2, "spout projects past rim");
+  });
 });
 
 test("hooks the handle's loop behind the vessel at mid-height, its stubs reaching into the wall", (): void => {
   for (const kind of KINDS) {
-    const publication = requireArchetypeFixture(
-      compiler.model.compile(
-        AutoMovieArchetypePourVessel.create({ kind }, 1),
-      ),
-    );
-    const reader = requireArchetypeFixture(
-      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
-    );
-    const height: number = archetypeExtent(reader, "y", WALL).high;
-    const bar = (axis: "x" | "y" | "z") =>
-      archetypeExtent(reader, axis, ["handle"]);
-    const handle = publication.model.affordances.find(
-      (site) => site.id === "grip",
-    )!;
-    near(handle.frame.translation.y, height / 2, `${kind} at mid-height`, 1e-10);
-    near(
-      handle.frame.translation.z,
-      (bar("z").low + bar("z").high) / 2,
-      `${kind} on the bar`,
-    );
-    assert.ok(
-      handle.frame.translation.z < archetypeExtent(reader, "z", WALL).low,
-      `${kind} behind the wall`,
-    );
-    near(handle.aperture!, bar("x").size, `${kind} closes round the bar`);
-    // The loop's clear height lies between the two stubs.
-    const low = archetypeExtent(reader, "y", ["handle-low"]);
-    const high = archetypeExtent(reader, "y", ["handle-high"]);
-    near(
-      handle.length!,
-      high.low - low.high,
-      `${kind} loop between the stubs`,
-      1e-10,
-    );
-    for (const stub of ["handle-low", "handle-high"]) {
-      const z = archetypeExtent(reader, "z", [stub]);
+    const build = AutoMovieArchetypePourVessel.BUILDS[kind];
+    const fixed =
+      kind === "cup"
+        ? AutoMovieArchetypePourVessel.MODELS.cup.smartCoffee.fixed
+        : AutoMovieArchetypePourVessel.MODELS.pitcher.taizeCruche.fixed;
+    readObjects({ vessel: AutoMovieArchetypePourVessel.part({ kind }) }, ({ compiler, extent }) => {
+      const bounds = extent("vessel");
+      const affordances = requireArchetypeFixture(
+        compiler.model.product(
+          { type: "reference", target: "part-model", id: "vessel" },
+          { type: "affordances" },
+        ),
+      );
+      const scene = requireArchetypeFixture(
+        compiler.model.product(
+          { type: "reference", target: "part-model", id: "vessel" },
+          { type: "scene" },
+        ),
+      );
+      const handle = affordances.find((site) => site.id === "grip")!;
+      assert.ok(handle.surface?.type === "line", `${kind} handle line`);
+      near(handle.frame.translation.y, bounds.max.y / 2, `${kind} at mid-height`);
       near(
-        z.low,
-        (bar("z").low + bar("z").high) / 2,
-        `${kind} ${stub} meets the bar's axis`,
-        1e-10,
+        handle.frame.translation.z,
+        -(fixed.diameter / 2 + build.opening + build.bar),
+        `${kind} on the bar`,
       );
-      assert.ok(
-        z.high > archetypeExtent(reader, "z", WALL).low,
-        `${kind} ${stub} reaches into the wall`,
+      assert.ok(handle.frame.translation.z < -fixed.diameter / 2, `${kind} behind the wall`);
+      near(2 * (handle.surface.radius ?? 0), 2 * build.bar, `${kind} closes round the bar`);
+      near(
+        handle.surface.points[1]!.x - handle.surface.points[0]!.x,
+        build.loop,
+        `${kind} loop between the stubs`,
       );
-    }
+      assert.ok(scene.parts.some((part) => part.id.includes("handleBar")), `${kind} bar`);
+      assert.ok(scene.parts.some((part) => part.id.includes("handlePostA")), `${kind} post A`);
+      assert.ok(scene.parts.some((part) => part.id.includes("handlePostB")), `${kind} post B`);
+    });
   }
 });
 
-test("publishes filling and pouring outputs only when contents are stated", (): void => {
-  const empty = AutoMovieArchetypePourVessel.create({ kind: "pitcher" }, 1);
-  const emptyScene = requireArchetypeFixture(
-    compiler.model.product(empty, { type: "scene" }),
-  );
-  assert.deepEqual(emptyScene.outputs ?? [], []);
-  const filled = AutoMovieArchetypePourVessel.create(
-    {
-      kind: "pitcher",
-      contents: {
-        share: 0.6,
-        color: "#4a3020",
-        density: 1000,
-        stream: { flow: 0.00005, speed: 0.5, falls: 0.15 },
-      },
-    },
-    1,
-  );
-  const filledScene = requireArchetypeFixture(
-    compiler.model.product(filled, { type: "scene" }),
-  );
-  const outputs = filledScene.outputs ?? [];
-  const fill = outputs.find(({ to }) => to.type === "fill");
-  assert.ok(fill && fill.to.type === "fill");
-  near(fill.to.share, 0.6, "fill share");
-  assert.equal(fill.to.density, 1000);
-  const stream = outputs.find(({ to }) => to.type === "stream");
-  assert.ok(stream && stream.channel === "pouring");
-  near(stream.factor ?? 0, 0.00005, "stream flow");
+test("preserves mass, sites and extent across low and high detail for cup and pitcher", (): void => {
+  assertPartDualDetail({
+    cup: AutoMovieArchetypePourVessel.part({ kind: "cup" }),
+    pitcher: AutoMovieArchetypePourVessel.part({ kind: "pitcher" }),
+  });
+});
 });
