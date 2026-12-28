@@ -56,8 +56,11 @@ export function proveHeights(
     const rotation = multiply(base.place.turned!, inverse(base.b.transform.rotation));
     // Alternating series on [0, pi/2]. Stop below cosine and above sine.
     const t = tilt * tilt;
-    const low = 1 - t / 2 + t ** 2 / 24 - t ** 3 / 720 + t ** 4 / 40320 - t ** 5 / 3628800;
-    const high = tilt * (1 - t / 6 + t ** 2 / 120 - t ** 3 / 5040 + t ** 4 / 362880);
+    const t2 = t * t;
+    const t3 = t2 * t;
+    const t4 = t2 * t2;
+    const low = 1 - t / 2 + t2 / 24 - t3 / 720 + t4 / 40320 - t4 * t / 3628800;
+    const high = tilt * (1 - t / 6 + t2 / 120 - t3 / 5040 + t4 / 362880);
     for (const other of sites) {
       if (base === other || (!misses(base.y) && !misses(other.y))) continue;
       const from = base.b.transform.position;
