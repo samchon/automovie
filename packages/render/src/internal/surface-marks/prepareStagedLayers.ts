@@ -224,7 +224,18 @@ export function prepareStagedLayers(
       indices.length > 0 &&
       surface.triangles.some(({ mesh }): boolean => isSkinnedMesh(mesh));
     if (!hasSkin)
-      return [buildRigidLayer(id, link, material, positions, normals, indices, read)];
+      return [
+        buildRigidLayer(
+          id,
+          link,
+          material,
+          positions,
+          normals,
+          indices,
+          read,
+          seconds,
+        ),
+      ];
 
     // Assign each output triangle to its carrier using its interior centroid so
     // welded seam vertices shared by two meshes never misassign a triangle.
@@ -281,8 +292,6 @@ export function prepareStagedLayers(
         indices,
         rigidTriangles,
       );
-      const rigidCount: number = compact.sourceVertices.length;
-      const rigidDepths: Float32Array = new Float32Array(rigidCount);
       result.push(
         buildRigidLayer(
           id,
@@ -291,12 +300,9 @@ export function prepareStagedLayers(
           compact.positions,
           compact.normals,
           compact.indices,
-          (second: number): Float32Array => {
-            const full: Float32Array = read(second);
-            for (let v: number = 0; v < rigidCount; ++v)
-              rigidDepths[v] = full[compact.sourceVertices[v]!]!;
-            return rigidDepths;
-          },
+          read,
+          seconds,
+          compact.sourceVertices,
         ),
       );
     }
@@ -366,7 +372,10 @@ export function prepareStagedLayers(
       object.add(mesh);
       const shown: Float32Array = new Float32Array(count);
       let hasShown: boolean = false;
+      let lastRow: number = -2;
+      let visibleCount: number = 0;
       const places: Float32Array = position.array as Float32Array;
+      const beforeBuf: Float32Array = new Float32Array(count * 3);
       const sourceVertices: readonly number[] = compact.sourceVertices;
       const updater: ReturnType<typeof prepareLayerGeometryUpdater> =
         prepareLayerGeometryUpdater(
@@ -380,29 +389,34 @@ export function prepareStagedLayers(
         mesh,
         rigid: false,
         draw: (second): void => {
+          const row: number = layerRowAt(seconds, second);
+          if (hasShown && row === lastRow) return;
+          lastRow = row;
           const full: Float32Array = read(second);
-          let visible: boolean = false;
           const changed: number[] = [];
           for (let v: number = 0; v < count; ++v) {
             const depth: number = full[sourceVertices[v]!]!;
-            if (depth > 0) visible = true;
-            if (!hasShown || depth !== shown[v]) changed.push(v);
-          }
-          if (changed.length === 0) return;
-          const initial: boolean = !hasShown;
-          hasShown = true;
-          mesh.visible = visible;
-          for (let i: number = 0; i < changed.length; ++i) {
-            const v: number = changed[i]!;
-            const depth: number = full[sourceVertices[v]!]!;
+            const prev: number = shown[v]!;
+            if (hasShown && depth === prev) continue;
+            const bi: number = changed.length * 3;
+            const at: number = v * 3;
+            beforeBuf[bi] = places[at]!;
+            beforeBuf[bi + 1] = places[at + 1]!;
+            beforeBuf[bi + 2] = places[at + 2]!;
+            changed.push(v);
+            if (hasShown && prev > 0) --visibleCount;
+            if (depth > 0) ++visibleCount;
             shown[v] = depth;
             const lift: number = depth > 0 ? depth : -SUNK;
-            const at: number = v * 3;
             places[at] = basePos[at]! + lift * baseOffset[at]!;
             places[at + 1] = basePos[at + 1]! + lift * baseOffset[at + 1]!;
             places[at + 2] = basePos[at + 2]! + lift * baseOffset[at + 2]!;
           }
-          updater.commit(changed, initial);
+          if (changed.length === 0) return;
+          const initial: boolean = !hasShown;
+          hasShown = true;
+          mesh.visible = visibleCount > 0;
+          updater.commit(changed, initial, beforeBuf.subarray(0, changed.length * 3));
           if (isAutoMovieSkinnedMesh(mesh)) mesh.invalidatePose();
         },
       });
@@ -418,6 +432,8 @@ export function prepareStagedLayers(
     normals: Float64Array,
     indices: Uint32Array,
     read: (second: number) => Float32Array,
+    seconds: readonly number[],
+    sourceVertices?: readonly number[],
   ): IDrawn {
     const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
     const position: THREE.BufferAttribute = new THREE.BufferAttribute(
@@ -442,7 +458,10 @@ export function prepareStagedLayers(
     const vertexCount: number = positions.length / 3;
     const shown: Float32Array = new Float32Array(vertexCount);
     let hasShown: boolean = false;
+    let lastRow: number = -2;
+    let visibleCount: number = 0;
     const places: Float32Array = position.array as Float32Array;
+    const beforeBuf: Float32Array = new Float32Array(vertexCount * 3);
     const updater: ReturnType<typeof prepareLayerGeometryUpdater> =
       prepareLayerGeometryUpdater(
         geometry,
@@ -455,29 +474,35 @@ export function prepareStagedLayers(
       mesh,
       rigid: true,
       draw: (second): void => {
+        const row: number = layerRowAt(seconds, second);
+        if (hasShown && row === lastRow) return;
+        lastRow = row;
         const depths: Float32Array = read(second);
-        let visible: boolean = false;
         const changed: number[] = [];
         for (let v: number = 0; v < vertexCount; ++v) {
-          const depth: number = depths[v]!;
-          if (depth > 0) visible = true;
-          if (!hasShown || depth !== shown[v]) changed.push(v);
-        }
-        if (changed.length === 0) return;
-        const initial: boolean = !hasShown;
-        hasShown = true;
-        mesh.visible = visible;
-        for (let i: number = 0; i < changed.length; ++i) {
-          const v: number = changed[i]!;
-          const depth: number = depths[v]!;
+          const depth: number =
+            sourceVertices === undefined ? depths[v]! : depths[sourceVertices[v]!]!;
+          const prev: number = shown[v]!;
+          if (hasShown && depth === prev) continue;
+          const bi: number = changed.length * 3;
+          const at: number = v * 3;
+          beforeBuf[bi] = places[at]!;
+          beforeBuf[bi + 1] = places[at + 1]!;
+          beforeBuf[bi + 2] = places[at + 2]!;
+          changed.push(v);
+          if (hasShown && prev > 0) --visibleCount;
+          if (depth > 0) ++visibleCount;
           shown[v] = depth;
           const lift: number = depth > 0 ? depth : -SUNK;
-          const at: number = v * 3;
           places[at] = positions[at]! + lift * normals[at]!;
           places[at + 1] = positions[at + 1]! + lift * normals[at + 1]!;
           places[at + 2] = positions[at + 2]! + lift * normals[at + 2]!;
         }
-        updater.commit(changed, initial);
+        if (changed.length === 0) return;
+        const initial: boolean = !hasShown;
+        hasShown = true;
+        mesh.visible = visibleCount > 0;
+        updater.commit(changed, initial, beforeBuf.subarray(0, changed.length * 3));
       },
     };
   }
@@ -506,6 +531,18 @@ export function prepareStagedLayers(
 
 /** How far a corner without matter lies below its surface, so that the surface hides it, metres. */
 const SUNK: number = 1e-3;
+
+/** Step-function row index matching `AutoMovieGeometrySurfaceLayer.prepare`'s `upperBound(seconds, second)`. */
+function layerRowAt(seconds: readonly number[], second: number): number {
+  let lo: number = 0;
+  let hi: number = seconds.length;
+  while (lo < hi) {
+    const mid: number = (lo + hi) >>> 1;
+    if (seconds[mid]! <= second) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
 
 /** Share by which what is taken off a layer may differ from what is stated as taken from it. */
 const UNEVEN: number = 0.1;

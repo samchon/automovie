@@ -18,7 +18,11 @@ export function prepareLayerGeometryUpdater(
   indices: ArrayLike<number>,
   vertexCount: number,
 ): {
-  readonly commit: (changed: readonly number[], initial: boolean) => void;
+  readonly commit: (
+    changed: readonly number[],
+    initial: boolean,
+    before?: Float32Array,
+  ) => void;
 } {
   const triCount: number = (indices.length / 3) | 0;
   const counts: Int32Array = new Int32Array(vertexCount);
@@ -63,8 +67,95 @@ export function prepareLayerGeometryUpdater(
   const b: THREE.Vector3 = new THREE.Vector3();
   const c: THREE.Vector3 = new THREE.Vector3();
 
+  // Exact incremental bounding-box and bounding-sphere witness counts so interior
+  // partial edits update `geometry.boundingSphere` in O(k) without scanning all V vertices.
+  let hasBounds: boolean = false;
+  let minX: number = Infinity;
+  let maxX: number = -Infinity;
+  let minY: number = Infinity;
+  let maxY: number = -Infinity;
+  let minZ: number = Infinity;
+  let maxZ: number = -Infinity;
+  let minXC: number = 0;
+  let maxXC: number = 0;
+  let minYC: number = 0;
+  let maxYC: number = 0;
+  let minZC: number = 0;
+  let maxZC: number = 0;
+  let centerX: number = 0;
+  let centerY: number = 0;
+  let centerZ: number = 0;
+  let maxRadiusSq: number = 0;
+  let maxRadiusCount: number = 0;
+
+  function recomputeBounds(): void {
+    geometry.boundingBox = null;
+    geometry.computeBoundingSphere();
+    const sphere: THREE.Sphere | null = geometry.boundingSphere;
+    if (sphere === null || vertexCount === 0) {
+      hasBounds = false;
+      return;
+    }
+    minX = Infinity;
+    maxX = -Infinity;
+    minY = Infinity;
+    maxY = -Infinity;
+    minZ = Infinity;
+    maxZ = -Infinity;
+    for (let v: number = 0; v < vertexCount; ++v) {
+      const o: number = v * 3;
+      const x: number = posArray[o]!;
+      const y: number = posArray[o + 1]!;
+      const z: number = posArray[o + 2]!;
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+      if (z < minZ) minZ = z;
+      if (z > maxZ) maxZ = z;
+    }
+    minXC = 0;
+    maxXC = 0;
+    minYC = 0;
+    maxYC = 0;
+    minZC = 0;
+    maxZC = 0;
+    centerX = sphere.center.x;
+    centerY = sphere.center.y;
+    centerZ = sphere.center.z;
+    maxRadiusSq = 0;
+    maxRadiusCount = 0;
+    for (let v: number = 0; v < vertexCount; ++v) {
+      const o: number = v * 3;
+      const x: number = posArray[o]!;
+      const y: number = posArray[o + 1]!;
+      const z: number = posArray[o + 2]!;
+      if (x === minX) ++minXC;
+      if (x === maxX) ++maxXC;
+      if (y === minY) ++minYC;
+      if (y === maxY) ++maxYC;
+      if (z === minZ) ++minZC;
+      if (z === maxZ) ++maxZC;
+      const dx: number = x - centerX;
+      const dy: number = y - centerY;
+      const dz: number = z - centerZ;
+      const dSq: number = dx * dx + dy * dy + dz * dz;
+      if (dSq > maxRadiusSq) {
+        maxRadiusSq = dSq;
+        maxRadiusCount = 1;
+      } else if (dSq === maxRadiusSq) {
+        ++maxRadiusCount;
+      }
+    }
+    hasBounds = true;
+  }
+
   return {
-    commit: (changed: readonly number[], initial: boolean): void => {
+    commit: (
+      changed: readonly number[],
+      initial: boolean,
+      before?: Float32Array,
+    ): void => {
       const full: boolean =
         initial ||
         changed.length >= vertexCount ||
@@ -79,8 +170,7 @@ export function prepareLayerGeometryUpdater(
         normal.clearUpdateRanges();
         normalFullPending = true;
         normal.needsUpdate = true;
-        geometry.boundingBox = null;
-        geometry.computeBoundingSphere();
+        recomputeBounds();
         return;
       }
 
@@ -177,7 +267,92 @@ export function prepareLayerGeometryUpdater(
       }
       normal.needsUpdate = true;
       geometry.boundingBox = null;
-      geometry.computeBoundingSphere();
+      if (
+        hasBounds &&
+        geometry.boundingSphere !== null &&
+        before !== undefined &&
+        before.length === changed.length * 3
+      ) {
+        let boxChanged: boolean = false;
+        let nextMinXC: number = minXC;
+        let nextMaxXC: number = maxXC;
+        let nextMinYC: number = minYC;
+        let nextMaxYC: number = maxYC;
+        let nextMinZC: number = minZC;
+        let nextMaxZC: number = maxZC;
+        for (let i: number = 0; i < changed.length; ++i) {
+          const o: number = changed[i]! * 3;
+          const bo: number = i * 3;
+          const ox: number = before[bo]!;
+          const oy: number = before[bo + 1]!;
+          const oz: number = before[bo + 2]!;
+          const nx: number = posArray[o]!;
+          const ny: number = posArray[o + 1]!;
+          const nz: number = posArray[o + 2]!;
+          if (
+            nx !== nx || nx < minX || nx > maxX ||
+            ny !== ny || ny < minY || ny > maxY ||
+            nz !== nz || nz < minZ || nz > maxZ
+          ) {
+            boxChanged = true;
+            break;
+          }
+          if (ox === minX && nx > minX) --nextMinXC;
+          else if (ox > minX && nx === minX) ++nextMinXC;
+          if (ox === maxX && nx < maxX) --nextMaxXC;
+          else if (ox < maxX && nx === maxX) ++nextMaxXC;
+          if (oy === minY && ny > minY) --nextMinYC;
+          else if (oy > minY && ny === minY) ++nextMinYC;
+          if (oy === maxY && ny < maxY) --nextMaxYC;
+          else if (oy < maxY && ny === maxY) ++nextMaxYC;
+          if (oz === minZ && nz > minZ) --nextMinZC;
+          else if (oz > minZ && nz === minZ) ++nextMinZC;
+          if (oz === maxZ && nz < maxZ) --nextMaxZC;
+          else if (oz < maxZ && nz === maxZ) ++nextMaxZC;
+        }
+        if (
+          !boxChanged &&
+          nextMinXC > 0 && nextMaxXC > 0 &&
+          nextMinYC > 0 && nextMaxYC > 0 &&
+          nextMinZC > 0 && nextMaxZC > 0
+        ) {
+          let nextRadSq: number = maxRadiusSq;
+          let nextRadCount: number = maxRadiusCount;
+          for (let i: number = 0; i < changed.length; ++i) {
+            const o: number = changed[i]! * 3;
+            const bo: number = i * 3;
+            const odx: number = before[bo]! - centerX;
+            const ody: number = before[bo + 1]! - centerY;
+            const odz: number = before[bo + 2]! - centerZ;
+            const oldSq: number = odx * odx + ody * ody + odz * odz;
+            const ndx: number = posArray[o]! - centerX;
+            const ndy: number = posArray[o + 1]! - centerY;
+            const ndz: number = posArray[o + 2]! - centerZ;
+            const newSq: number = ndx * ndx + ndy * ndy + ndz * ndz;
+            if (newSq > nextRadSq) {
+              nextRadSq = newSq;
+              nextRadCount = 1;
+            } else if (newSq === nextRadSq) {
+              if (oldSq !== nextRadSq) ++nextRadCount;
+            } else if (oldSq === nextRadSq) {
+              --nextRadCount;
+            }
+          }
+          if (nextRadCount > 0) {
+            minXC = nextMinXC;
+            maxXC = nextMaxXC;
+            minYC = nextMinYC;
+            maxYC = nextMaxYC;
+            minZC = nextMinZC;
+            maxZC = nextMaxZC;
+            maxRadiusSq = nextRadSq;
+            maxRadiusCount = nextRadCount;
+            geometry.boundingSphere.radius = Math.sqrt(maxRadiusSq);
+            return;
+          }
+        }
+      }
+      recomputeBounds();
     },
   };
 }

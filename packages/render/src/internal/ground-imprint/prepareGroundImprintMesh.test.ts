@@ -372,3 +372,78 @@ test("coalesces overlapping normal halos of adjacent ground prints in the first 
     material.dispose();
   }
 });
+
+test("skips full-grid bounding recomputation on interior ground prints and falls back when extrema change", () => {
+  const material = new THREE.MeshBasicMaterial();
+  const bounds = { minX: 0, maxX: 16, minZ: 0, maxZ: 16 };
+  // Contact 0 at t=1 sinks (4,4) by 0.5 (establishes minY=-0.5);
+  // Contact 1 at t=2 sinks (10,10) by 0.2 (strictly within [-0.5, 0] -> 0 full scans);
+  // Contact 2 at t=3 sinks (12,12) by 0.8 (new minY=-0.8 -> fallback recompute).
+  const imprint: AutoMovieGeometryGroundImprint.IPrepared = {
+    prints: [
+      { contact: 0, time: 1, depth: 0.5 },
+      { contact: 1, time: 2, depth: 0.2 },
+      { contact: 2, time: 3, depth: 0.8 },
+    ],
+    affected: {
+      spacing: 1,
+      bounds: [
+        { minX: 4, maxX: 4, minZ: 4, maxZ: 4 },
+        { minX: 10, maxX: 10, minZ: 10, maxZ: 10 },
+        { minX: 12, maxX: 12, minZ: 12, maxZ: 12 },
+      ],
+    },
+    sunk: () => () => 0,
+    at: (time) => ({
+      height: (x, z) => {
+        if (time >= 3 && x === 12 && z === 12) return -0.8;
+        if (time >= 2 && x === 10 && z === 10) return -0.2;
+        if (time >= 1 && x === 4 && z === 4) return -0.5;
+        return 0;
+      },
+    }),
+  };
+  const mesh = AutoMovieRenderGroundImprint.prepare({ imprint, material, spacing: 1, bounds });
+  try {
+    const geo = mesh.mesh.geometry;
+    let boxCalls: number = 0;
+    let sphereCalls: number = 0;
+    const origBox = geo.computeBoundingBox.bind(geo);
+    const origSphere = geo.computeBoundingSphere.bind(geo);
+    geo.computeBoundingBox = (): void => {
+      ++boxCalls;
+      origBox();
+    };
+    geo.computeBoundingSphere = (): void => {
+      ++sphereCalls;
+      origSphere();
+    };
+
+    mesh.apply(0);
+    assert.deepEqual([boxCalls, sphereCalls], [1, 1]);
+    mesh.apply(1);
+    assert.deepEqual([boxCalls, sphereCalls], [2, 2]);
+    // Interior shallower print at t=2: zero full-grid box or sphere scans, exact match with full clone.
+    mesh.apply(2);
+    assert.deepEqual([boxCalls, sphereCalls], [2, 2]);
+    const ref2 = geo.clone();
+    ref2.computeBoundingBox();
+    ref2.computeBoundingSphere();
+    assert.deepEqual(geo.boundingBox, ref2.boundingBox);
+    assert.deepEqual(geo.boundingSphere, ref2.boundingSphere);
+    ref2.dispose();
+
+    // Positive control: deeper print at t=3 moves minY -> falls back to full recomputation.
+    mesh.apply(3);
+    assert.deepEqual([boxCalls, sphereCalls], [3, 3]);
+    const ref3 = geo.clone();
+    ref3.computeBoundingBox();
+    ref3.computeBoundingSphere();
+    assert.deepEqual(geo.boundingBox, ref3.boundingBox);
+    assert.deepEqual(geo.boundingSphere, ref3.boundingSphere);
+    ref3.dispose();
+  } finally {
+    mesh.dispose();
+    material.dispose();
+  }
+});

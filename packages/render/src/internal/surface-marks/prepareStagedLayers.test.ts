@@ -751,4 +751,80 @@ describe("the drawn matter over a link", (): void => {
       assert.equal(clears, 0);
     }
   });
+
+  test("updates interior layer bounding spheres in O(k) without full-vertex scans and falls back on boundary changes", (): void => {
+    const geometry: THREE.BufferGeometry = new THREE.PlaneGeometry(4, 4, 16, 16).rotateX(-Math.PI / 2);
+    const position = geometry.getAttribute("position") as THREE.BufferAttribute;
+    const indices = geometry.getIndex()!.array;
+    const posArray = position.array as Float32Array;
+    const updater = prepareLayerGeometryUpdater(geometry, position, indices, position.count);
+    const all: number[] = Array.from({ length: position.count }, (_, i): number => i);
+    updater.commit(all, true);
+
+    let sphereCalls: number = 0;
+    const origSphere = geometry.computeBoundingSphere.bind(geometry);
+    geometry.computeBoundingSphere = (): void => {
+      ++sphereCalls;
+      origSphere();
+    };
+
+    // First expand Y bounds with vertex 0 so interior edits stay strictly inside [minY, maxY].
+    const before0 = Float32Array.of(posArray[0]!, posArray[1]!, posArray[2]!);
+    posArray[1] = 0.5;
+    updater.commit([0], false, before0);
+    assert.equal(sphereCalls, 1);
+
+    // Interior partial edits within the box must skip computeBoundingSphere completely
+    // while matching clone().computeBoundingSphere() bit-for-bit.
+    const centerVert: number = 8 * 17 + 8;
+    for (const dy of [0.1, 0.25, 0.05]) {
+      const before = Float32Array.of(
+        posArray[centerVert * 3]!,
+        posArray[centerVert * 3 + 1]!,
+        posArray[centerVert * 3 + 2]!,
+      );
+      posArray[centerVert * 3 + 1] = dy;
+      updater.commit([centerVert], false, before);
+      assert.equal(sphereCalls, 1);
+      const ref = geometry.clone();
+      ref.computeBoundingSphere();
+      assert.ok(Object.is(geometry.boundingSphere!.radius, ref.boundingSphere!.radius));
+      assert.deepEqual(geometry.boundingSphere!.center.toArray(), ref.boundingSphere!.center.toArray());
+      ref.dispose();
+    }
+
+    // Positive control: retracting the sole max-Y vertex triggers fallback recomputation.
+    const beforeRetract = Float32Array.of(posArray[0]!, posArray[1]!, posArray[2]!);
+    posArray[1] = 0;
+    updater.commit([0], false, beforeRetract);
+    assert.equal(sphereCalls, 2);
+    const refAfter = geometry.clone();
+    refAfter.computeBoundingSphere();
+    assert.ok(Object.is(geometry.boundingSphere!.radius, refAfter.boundingSphere!.radius));
+    assert.deepEqual(geometry.boundingSphere!.center.toArray(), refAfter.boundingSphere!.center.toArray());
+    refAfter.dispose();
+    geometry.dispose();
+  });
+
+  test("skips redundant layer updates on repeated draws within the same history interval", (): void => {
+    const { current, before, target, rig, still } = floor();
+    const bind = prepareStagedLayers(target, rig, still, new Map());
+    const draw = bind({
+      motion: { ...current, history: { motion: before, bodies: [1], second: 0.75 } },
+      body: 0,
+      interval: current.interval,
+      read: () => ({ type: "absent" }),
+    });
+    assert.ok(draw !== null);
+    const shown = target.object.children.find(
+      (one): one is THREE.Mesh => one.userData[SURFACE_LAYER] === true,
+    );
+    assert.ok(shown !== undefined);
+    const position = shown.geometry.getAttribute("position") as THREE.BufferAttribute;
+
+    draw(0, still);
+    const versionAfterFirst: number = position.version;
+    for (const repeat of [0, 0.1, 0.25, 0.4]) draw(repeat, still);
+    assert.equal(position.version, versionAfterFirst);
+  });
 });

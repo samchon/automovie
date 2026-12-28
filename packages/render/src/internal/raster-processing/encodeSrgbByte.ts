@@ -16,13 +16,6 @@ export function encodeSrgbByte(light: number): number {
 /** Parts of the root of light. The curve rises by less than 1.5 against the root, so 0.4 of a byte in each. */
 const SHARES: number = 1_024;
 
-/** The byte at the start of each share. */
-const STARTS: ArrayLike<number> = Uint8Array.from(
-  { length: SHARES + 1 },
-  (_: unknown, share: number): number =>
-    round((share / SHARES) * (share / SHARES)),
-);
-
 /** The least light that rounds to more than each byte. */
 const STEPS: ArrayLike<number> = Float64Array.from(
   { length: 256 },
@@ -30,6 +23,19 @@ const STEPS: ArrayLike<number> = Float64Array.from(
     ? Infinity
     : stepAbove(byte)),
 );
+
+/** The byte at the start of each share, derived monotonically from {@link STEPS}. */
+const STARTS: ArrayLike<number> = ((): Uint8Array => {
+  const starts: Uint8Array = new Uint8Array(SHARES + 1);
+  let byte: number = 0;
+  for (let share: number = 0; share <= SHARES; ++share) {
+    const root: number = share / SHARES;
+    const light: number = root * root;
+    while (light >= STEPS[byte]!) ++byte;
+    starts[share] = byte;
+  }
+  return starts;
+})();
 
 function round(light: number): number {
   return Math.round(255 * encodeSrgb(light));
