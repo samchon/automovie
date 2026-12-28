@@ -244,4 +244,91 @@ describe("Forces along a known movement", (): void => {
     assert.ok(Math.abs((scaled.value.applied[0]?.force.coefficients[4] ?? 0) / 10 - sF) < 1e-9);
     assert.ok(Math.abs((scaled.value.applied[0]?.moment.coefficients[8] ?? 0) / 5 - sF * sL) < 1e-9);
   });
+
+  test("reads resolved fluid density, viscosity, flow, shear, and gusts only during preparation without per-sample getter re-reads", (): void => {
+    const counts: Record<string, number> = {
+      density: 0,
+      viscosity: 0,
+      flowX: 0,
+      shearRef: 0,
+      shearExp: 0,
+      gustInt: 0,
+      gustLen: 0,
+    };
+    const trackedFlow = {
+      get x(): number {
+        ++counts.flowX!;
+        return 4;
+      },
+      y: 0,
+      z: 0,
+    };
+    const trackedShear = {
+      get reference(): number {
+        ++counts.shearRef!;
+        return 2;
+      },
+      get exponent(): number {
+        ++counts.shearExp!;
+        return 0.2;
+      },
+    };
+    const trackedGusts = {
+      get intensity(): number {
+        ++counts.gustInt!;
+        return 0.15;
+      },
+      get length(): number {
+        ++counts.gustLen!;
+        return 12;
+      },
+      seed: "fixed-seed",
+    };
+    const fluid: AutoMoviePhysicsInfluencePreparing.ILaw.IFluid = {
+      ...base,
+      type: "fluid",
+      on: [0],
+      surface: world,
+      bounded: false,
+      get density(): number {
+        ++counts.density!;
+        return 1.225;
+      },
+      get viscosity(): number {
+        ++counts.viscosity!;
+        return 0.000018;
+      },
+      flow: trackedFlow,
+      shear: trackedShear,
+      gusts: trackedGusts,
+    };
+    const link: AutoMoviePhysicsInfluencePreparing.ILink = {
+      mass: 2,
+      centre: zero,
+      flow: { drag: 0.8 },
+      moves: null,
+      solids: [{ kind: "sphere", id: "ball", material: "wood", radius: 0.1, transform: { position: { x: 0, y: 1, z: 0 }, rotation: still } }],
+    };
+    const prepared = AutoMoviePhysicsInfluencePreparing.prepare({
+      body: { body: 0, links: [link] },
+      laws: [fluid],
+      gravity: zero,
+      interval,
+      tolerance: 0.001,
+    });
+    assert.ok(prepared.success);
+    const afterPrep = { ...counts };
+    assert.ok(afterPrep.density! >= 1 && afterPrep.density! <= 2);
+    assert.ok(afterPrep.viscosity! >= 1 && afterPrep.viscosity! <= 2);
+    assert.ok(afterPrep.shearRef! >= 1 && afterPrep.shearRef! <= 2);
+    assert.ok(afterPrep.shearExp! >= 1 && afterPrep.shearExp! <= 2);
+    assert.ok(afterPrep.gustInt! >= 1 && afterPrep.gustInt! <= 2);
+    assert.ok(afterPrep.gustLen! >= 1 && afterPrep.gustLen! <= 2);
+
+    const out: Float64Array = new Float64Array(6);
+    const pose: Float64Array = Float64Array.of(0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0);
+    for (let k: number = 0; k < 20; ++k)
+      prepared.value.read(k * 0.1, pose, out);
+    assert.deepEqual(counts, afterPrep, "sampling prepared fluid law must not re-read resolved fluid properties");
+  });
 });

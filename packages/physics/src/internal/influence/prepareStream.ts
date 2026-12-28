@@ -27,14 +27,17 @@ export function prepareStream(
   if (!grows && !swells) return null;
 
   const waves: readonly IGustWave[] = swells ? drawGusts(gusts!) : [];
+  const reference: number = grows ? shear!.reference : 1;
+  const exponent: number = grows ? shear!.exponent : 0;
+  const gustLength: number = swells ? gusts!.length : 1;
   return (along, height, second): number => {
     const growth: number = !grows
       ? 1
       : height <= 0
         ? 0
-        : Math3.pow(height / shear!.reference, shear!.exponent);
+        : Math3.pow(height / reference, exponent);
     if (growth === 0 || waves.length === 0) return growth;
-    const way: number = (along - speed * second) / gusts!.length;
+    const way: number = (along - speed * second) / gustLength;
     let swell: number = 1;
     for (const { amplitude, number, phase } of waves)
       swell += amplitude * Math3.cos(number * way + phase);

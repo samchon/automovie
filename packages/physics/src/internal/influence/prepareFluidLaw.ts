@@ -48,9 +48,14 @@ export function prepareFluidLaw(
   width: number,
 ): IInfluenceLaw {
   const { statement, during, size, flow, density, viscosity, bounded } = law;
-  const vary = prepareStream(law);
+  const meanFlow = { x: flow.x, y: flow.y, z: flow.z };
+  const vary = prepareStream({
+    flow: meanFlow,
+    shear: law.shear,
+    gusts: law.gusts,
+  });
   const length: number = Math.sqrt(
-    flow.x * flow.x + flow.y * flow.y + flow.z * flow.z,
+    meanFlow.x * meanFlow.x + meanFlow.y * meanFlow.y + meanFlow.z * meanFlow.z,
   );
   const carrier: Float64Array = new Float64Array(FRAME);
   const other: Float64Array = new Float64Array(FRAME);
@@ -106,7 +111,7 @@ export function prepareFluidLaw(
     const [dx, dy, dz]: readonly number[] = [0, 1, 2].map(
       (axis) => place[axis] - carrier[axis],
     );
-    const [ex, ey, ez] = turnVector(carrier, flow, 1 / length);
+    const [ex, ey, ez] = turnVector(carrier, meanFlow, 1 / length);
     const share: number = readSize(size, second) *
       (vary?.(
         dx * ex + dy * ey + dz * ez,
