@@ -365,7 +365,8 @@ describe("relations of a changed place", (): void => {
       [],
     );
 
-    assert.deepEqual(broken(turnPlace(office(PROPS), 37, { x: 12, y: 1, z: -5 })), []);
+    // A turn of 36.9 degrees.
+    assert.deepEqual(broken(turnPlace(office(PROPS), 1 / 3, { x: 12, y: 1, z: -5 })), []);
     assert.deepEqual(broken(office({ ...PROPS, at: { x: 1, z: -0.5 } })), []);
 
     const leant = leanPlace(office(PROPS));
@@ -426,9 +427,10 @@ describe("relations of a changed place", (): void => {
       ["house", "ground", "west", "tip"],
       ["house", "ground", "west"],
     );
-    for (const degrees of [90, 200])
+    // Turns of 90 and 198.9 degrees.
+    for (const halfTangent of [1, -6])
       assert.deepEqual(
-        listBrokenRelations(plain, stand(turnPlace(office(PROPS), degrees)), [tip]),
+        listBrokenRelations(plain, stand(turnPlace(office(PROPS), halfTangent)), [tip]),
         [],
       );
   });
@@ -564,7 +566,7 @@ describe("controls of the relation kit", (): void => {
     assert.deepEqual(listBrokenRelations(plain, stand(office(moved)), relations), []);
     // The chair ends 2.05 m beside the desk and stays 0.5 m before it.
     assert.deepEqual(listBrokenRelations(plain, stand(wrong(moved)), relations), [
-      `distance of suite/chair from suite/desk: 0.5 became ${Number(Math.hypot(2.05, 0.5).toFixed(6))}`,
+      `distance of suite/chair from suite/desk: 0.5 became ${Number(Math.sqrt(2.05 * 2.05 + 0.5 * 0.5).toFixed(6))}`,
     ]);
   });
 

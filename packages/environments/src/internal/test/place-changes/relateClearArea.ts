@@ -37,5 +37,5 @@ function areaOf(ring: readonly IAutoMovieVector3[]): number {
     y += (a.z - b.z) * (a.x + b.x);
     z += (a.x - b.x) * (a.y + b.y);
   }
-  return Math.hypot(x, y, z) / 2;
+  return Math.sqrt(x * x + y * y + z * z) / 2;
 }

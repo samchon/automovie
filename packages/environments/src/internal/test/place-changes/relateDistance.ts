@@ -36,7 +36,8 @@ export function relateDistance(
           met.min[axis] - Math.max(...along),
         );
       };
-      return [{ value: Math.hypot(gap("x"), gap("y"), gap("z")), power: 1 }];
+      const [x, y, z] = [gap("x"), gap("y"), gap("z")];
+      return [{ value: Math.sqrt(x * x + y * y + z * z), power: 1 }];
     },
   };
 }

@@ -47,11 +47,12 @@ export function listPlaceDifferences(
     }
     const reach: number = policy ? policy.maxRelativePosition * a.extent : 0;
     const [p, q] = [a.frame.position, b.frame.position];
-    const moved: number = Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z);
+    const [x, y, z] = [q.x - p.x, q.y - p.y, q.z - p.z];
+    const moved: number = Math.sqrt(x * x + y * y + z * z);
     if (moved > reach + ROUNDING) lines.push(`${name}: moved by ${round(moved)} m`);
-    const turned: number = angleBetween(a.frame.rotation, b.frame.rotation);
+    const turned: number = turnBetween(a.frame.rotation, b.frame.rotation);
     if (turned > (policy?.maxRotationDegrees ?? 0) + ROUNDING)
-      lines.push(`${name}: turned by ${round(turned)} degrees`);
+      lines.push(`${name}: turned by ${Number(turned.toFixed(3))} degrees`);
     for (const axis of ["x", "y", "z"] as const) {
       const [from, to] = [a.size?.[axis], b.size?.[axis]];
       if (from === undefined && to === undefined) continue;
@@ -112,11 +113,18 @@ function standsOf(place: IPlaceReading): ReadonlyMap<string, IStand> {
   return stands;
 }
 
-/** The shortest turn from one to the other, degrees, of which a chord keeps small ones exact. */
-function angleBetween(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number {
-  const chord = (sign: number): number =>
-    Math.hypot(a.x - sign * b.x, a.y - sign * b.y, a.z - sign * b.z, a.w - sign * b.w);
-  return (4 * Math.asin(Math.min(1, Math.min(chord(1), chord(-1)) / 2)) * 180) / Math.PI;
+/**
+ * The shortest turn from one to the other, degrees, by its chord. The chord of the half
+ * degree that a policy admits is short of the arc by less than a millionth part, and that
+ * of half a turn reads 162.
+ */
+function turnBetween(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number {
+  const chord = (sign: number): number => {
+    const [x, y] = [a.x - sign * b.x, a.y - sign * b.y];
+    const [z, w] = [a.z - sign * b.z, a.w - sign * b.w];
+    return Math.sqrt(x * x + y * y + z * z + w * w);
+  };
+  return (2 * Math.min(chord(1), chord(-1)) * 180) / Math.PI;
 }
 
 function round(value: number | undefined): number | "nothing" {

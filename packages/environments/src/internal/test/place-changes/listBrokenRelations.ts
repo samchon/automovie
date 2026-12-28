@@ -21,7 +21,7 @@ export function listBrokenRelations(
 ): string[] {
   return relations.flatMap(({ name, read }, i): string[] => {
     const expected: number[] | undefined = read(before)?.map(
-      ({ value, power }) => value * scale ** power,
+      ({ value, power }) => value * [1, scale, scale * scale][power]!,
     );
     const actual: number[] | undefined = kept[i]!.read(after)?.map(({ value }) => value);
     if (
