@@ -1,3 +1,5 @@
+import type { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+
 /** What is known of a value that was answered and is therefore never changed. */
 export interface IKept {
   /** Session-local monotonic handle id for O(1) identity tracking. */
@@ -5,6 +7,12 @@ export interface IKept {
 
   /** Digest that stands for it in another value, made when it is first asked for. Null: it is written in full. */
   readonly digest: string | null;
+
+  /** The bytes by which it is written in full in another value, made with the digest. Undefined where the digest stands. */
+  readonly bytes: Uint8Array | undefined;
+
+  /** The parts that these bytes name, and the objects around them. */
+  readonly named: readonly Plain.IPart[];
 
   /** Cached `content:<sha256>` version string for O(1) repeat keying of both small and large kept values. */
   readonly version: string;

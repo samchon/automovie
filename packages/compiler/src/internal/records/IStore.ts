@@ -1,5 +1,6 @@
 import type { IAutoMovieCompilerExecution } from "../../session";
 import type { IArchive } from "./IArchive";
+import type { IIndexedPart } from "./IIndexedPart";
 import type { IKept } from "./IKept";
 import type { IQuery } from "./IQuery";
 import type { IRecord } from "./IRecord";
@@ -47,8 +48,8 @@ export interface IStore {
   /** Plain answers indexed until their last charged owner is released. */
   readonly kept: Map<object, IKept>;
 
-  /** Cached maximal sub-object part digests for live retained `kept` answers, ref-counted by owner lifetime. */
-  readonly partDigests: Map<object, { readonly digest: string | null; references: number }>;
+  /** Named parts of the kept answers that were used in another value, until the last of these is released. */
+  readonly partDigests: Map<object, IIndexedPart>;
 
   /** Monotonic id generator for kept answers owned by this store. */
   keptIds: number;

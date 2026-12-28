@@ -3,6 +3,7 @@ import { digestSha256Bytes } from "../picture-encoding/digestSha256Bytes";
 import type { IKnownPart } from "./IKnownPart";
 import type { IPlainBufferKind } from "./IPlainBufferKind";
 import type { IPlainEncoding } from "./IPlainEncoding";
+import type { IPlainPart } from "./IPlainPart";
 import { PLAIN_BUFFERS } from "./PLAIN_BUFFERS";
 import { PLAIN_KINDS } from "./PLAIN_KINDS";
 import { PLAIN_LARGE } from "./PLAIN_LARGE";
@@ -25,7 +26,8 @@ import { settlePlainDoubles } from "./settlePlainDoubles";
  * written in full, and each object in it that is large by its own bytes as the digest of
  * them. So the content alone decides the form, and what is known of a part by `kept` only
  * saves writing it. A `null` there says that the part is not large. With the bytes of such
- * a part beside it, the part is not read again.
+ * a part beside it, the part is not read again. A large object that stands at several places of
+ * the value is read at the first of them alone, with or without `kept`.
  *
  * @reference [LLVM](https://github.com/llvm/llvm-project): data of variable length is
  *   framed before it is joined.
@@ -42,6 +44,10 @@ export function encodePlainContent(
   let offset: number = 0;
   const owners: Map<object, number> = new Map();
   const active: Set<object> = new Set();
+  const parts: IPlainPart[] = [];
+  /** Large objects of this value that were written before, by their digest or by the place of their bytes. */
+  const digests: Map<object, string> = new Map();
+  const repeats: Map<object, IWritten> = new Map();
 
   /** Make room for a number of bytes and give the place where they begin. */
   function reserve(count: number): number {
@@ -195,23 +201,47 @@ export function encodePlainContent(
     const known: IKnownPart | undefined = active.size > 0
       ? kept?.get(item)
       : undefined;
-    if (known?.digest) return name(known.digest);
+    const start: number = offset;
+    const first: number = parts.length;
+    const digest: string | undefined = known?.digest ?? digests.get(item);
+    if (digest !== undefined) return name(item, digest, start, first);
     if (known?.bytes) {
       const at: number = reserve(known.bytes.length);
       bytes.set(known.bytes, at);
+      return note(item, null, start, first);
+    }
+    const written: IWritten | undefined = repeats.get(item);
+    if (written !== undefined) {
+      const at: number = reserve(written.end - written.start);
+      bytes.copyWithin(at, written.start, written.end);
       return;
     }
-    const start: number = offset;
     content(item);
-    if (!kept || active.size === 0 || offset - start < PLAIN_LARGE) return;
-    const digest: string = digestSha256Bytes(bytes.subarray(start, offset));
+    if (active.size === 0) return;
+    if (offset - start < PLAIN_LARGE) {
+      if (parts.length > first) note(item, null, start, first);
+      return;
+    }
+    if (!kept) {
+      repeats.set(item, { start, end: offset });
+      return;
+    }
+    const made: string = digestSha256Bytes(bytes.subarray(start, offset));
+    digests.set(item, made);
     offset = start;
-    name(digest);
+    // Whoever knows this part asks for nothing in it.
+    parts.length = first;
+    name(item, made, start, first);
   }
 
-  function name(digest: string): void {
+  function name(item: object, digest: string, start: number, first: number): void {
     tag(PLAIN_KINDS.digested);
     string(digest);
+    note(item, digest, start, first);
+  }
+
+  function note(item: object, digest: string | null, start: number, first: number): void {
+    parts.push({ item, digest, start, end: offset, first });
   }
 
   function content(item: object): void {
@@ -228,7 +258,13 @@ export function encodePlainContent(
   }
 
   write(value);
-  return { bytes: bytes.subarray(0, offset), owners };
+  return { bytes: bytes.subarray(0, offset), owners, parts };
+}
+
+/** Where the bytes of an object stand. */
+interface IWritten {
+  readonly start: number;
+  readonly end: number;
 }
 
 /** Whole numbers below 2^28 take at most four bytes, and a greater one is written as any other number. */
