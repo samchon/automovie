@@ -1,5 +1,7 @@
 import type {
   IAutoMovieEnvironmentOpeningFill,
+  IAutoMovieModelPart,
+  IAutoMovieModelProducts,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -14,6 +16,7 @@ import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IOpeningLeaf } from "./IOpeningLeaf";
+import { aroundBoxes } from "./aroundBoxes";
 import { carrierEdge } from "./carrierEdge";
 import { leafCovers } from "./leafCovers";
 import { openPassage } from "./openPassage";
@@ -66,31 +69,48 @@ export function openingFill(
   const joints: ReadonlyMap<string, Joint> = new Map(
     model.joints.map((joint) => [joint.id, joint]),
   );
-  const riding = (joint: Joint): string[] => model.joints.flatMap((other) => {
-    for (let at: Joint | undefined = other; at; at = above(at))
-      if (at === joint) return [...other.parts];
-    return [];
-  });
+  /** The joints that carry a part, themselves or by one that hangs from them. */
+  const laden = new Set<Joint>();
+  for (const joint of model.joints) if (joint.parts.length)
+    for (let at: Joint | undefined = joint; at && !laden.has(at); at = above(at))
+      laden.add(at);
   const selected = new Set<string>();
   for (const joint of model.joints) {
     if (!named.delete(joint.id)) continue;
     if (joint.axes.length !== 1)
       tell(`Panel ${joint.id} needs one axis; a leaf with more hangs from one joint for each`);
-    else if (!riding(joint).length) tell(`Panel ${joint.id} moves no part`);
+    else if (!laden.has(joint)) tell(`Panel ${joint.id} moves no part`);
     else selected.add(joint.id);
   }
   if (named.size) tell("Missing panel joint");
-  /** The joint of the leaf that carries a part. */
+  /** The nearest named joint that carries what a joint carries. A joint comes after its parent. */
+  const leafOf: Map<string, string> = new Map();
   const members: Map<string, string> = new Map();
-  for (const joint of model.joints) {
-    const leaf: Joint | undefined = leafOf(joint);
-    if (leaf) for (const part of joint.parts) members.set(part, leaf.id);
+  for (const { id, parent, parts } of model.joints) {
+    const leaf: string | undefined = selected.has(id)
+      ? id
+      : parent === null
+        ? undefined
+        : leafOf.get(parent);
+    if (leaf === undefined) continue;
+    leafOf.set(id, leaf);
+    for (const part of parts) members.set(part, leaf);
   }
-  const frameParts = model.scene.parts.filter((p) => !members.has(p.id));
-  const boundedParts = frameParts.length ? frameParts : model.scene.parts;
-  const bounds = boundedParts.length
-    ? restExtent(boundedParts)
-    : { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } };
+  /** The parts that each leaf carries itself, and those of the frame under `null`. */
+  const owned: Map<string | null, IAutoMovieModelPart[]> = new Map();
+  for (const part of model.scene.parts) {
+    const leaf: string | null = members.get(part.id) ?? null;
+    const row = owned.get(leaf);
+    if (row) row.push(part);
+    else owned.set(leaf, [part]);
+  }
+  const { boxOf } = builder;
+  const boundedParts = owned.get(null) ?? model.scene.parts;
+  const bounds = !boundedParts.length
+    ? { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } }
+    : boundedParts.length === model.scene.parts.length
+      ? builder.extent(model)
+      : aroundBoxes(boundedParts.map(boxOf));
   const aperture = fill.aperture === undefined
     ? null
     : carrierEdge(model, fill.aperture, bounds);
@@ -108,9 +128,20 @@ export function openingFill(
   if (!selected.size)
     return { width, height, clear, model, leaves: [], passage: clear };
   const leaves: IOpeningLeaf[] = [];
-  const covers: ReturnType<typeof leafCovers> = [];
-  const closed: ReturnType<typeof leafCovers> = [];
-  const values: Map<string, number> = new Map();
+  const covers: IAutoMovieModelProducts.IExtent[] = [];
+  const closed: IAutoMovieModelProducts.IExtent[] = [];
+  /** Where the leaves and what they hang from stand at rest in the frame of the model. */
+  const stands: Map<Joint, IAutoMovieTransform> = new Map();
+  const chain = new Set<Joint>();
+  for (const id of selected)
+    for (let at = joints.get(id); at && !chain.has(at); at = above(at))
+      chain.add(at);
+  for (const joint of model.joints) if (chain.has(joint)) {
+    const parent: Joint | undefined = above(joint);
+    stands.set(joint, parent ? compose(stands.get(parent)!, joint.rest) : joint.rest);
+  }
+  /** How each leaf has moved from its rest, with every leaf that carries it. */
+  const moved: Map<string, IAutoMovieTransform> = new Map();
   for (const joint of model.joints) {
     if (!selected.has(joint.id)) continue;
     const channel = joint.axes[0]!;
@@ -124,22 +155,17 @@ export function openingFill(
       fill.values?.[joint.id];
     // A leaf is drawn at rest, so how far it has moved counts from its home.
     const home: number = channel.home ?? 0;
-    values.set(joint.id, stop(asked ?? home) - home);
-    const own = model.scene.parts.filter(
-      (part) => members.get(part.id) === joint.id,
-    );
-    const carried = riding(joint);
-    const leaf = restExtent(
-      own.length
-        ? own
-        : model.scene.parts.filter((part) => carried.includes(part.id)),
-    );
-    const { axis, translation } = hinge(joint);
+    const own = owned.get(joint.id);
+    const leaf = aroundBoxes((own ?? carriedBy(joint)).map(boxOf));
+    const { translation, rotation } = stands.get(joint)!;
+    const axis: IAutoMovieVector3 = rotateVector(rotation, channel.direction);
     const origin = { ...leaf.min, z: (leaf.min.z + leaf.max.z) / 2 };
-    const carrier: Joint | undefined = above(joint) && leafOf(above(joint)!);
+    const carrier: string | undefined = joint.parent === null
+      ? undefined
+      : leafOf.get(joint.parent);
     leaves.push({
       id: joint.id,
-      carrier: carrier?.id ?? null,
+      carrier: carrier ?? null,
       origin,
       width: leaf.max.x - leaf.min.x,
       height: leaf.max.y - leaf.min.y,
@@ -147,14 +173,23 @@ export function openingFill(
       axis,
       pivot: channel.unit === "deg" ? subtract(translation, origin) : null,
     });
-  }
-  if (clear) for (const id of selected) {
-    const parts = model.scene.parts.filter(
-      (part) => members.get(part.id) === id,
-    );
-    if (!parts.length) continue;
-    covers.push(...leafCovers(parts, moved(joints.get(id)!)));
-    closed.push(...leafCovers(parts, identity()));
+    if (!clear) continue;
+    const move: IAutoMovieTransform = moveOf(channel, stop(asked ?? home) - home, translation, axis);
+    const whole: IAutoMovieTransform = carrier === undefined
+      ? move
+      : compose(moved.get(carrier)!, move);
+    moved.set(joint.id, whole);
+    for (const part of leafCovers(own ?? [], boxOf)) {
+      closed.push(boxOf(part));
+      covers.push(
+        restExtent([
+          {
+            geometry: part.geometry,
+            transform: compose(whole, part.transform ?? identity()),
+          },
+        ]),
+      );
+    }
   }
 
   return {
@@ -170,39 +205,27 @@ export function openingFill(
     return joint.parent === null ? undefined : joints.get(joint.parent);
   }
 
-  /** The nearest named joint that carries what a joint carries. */
-  function leafOf(joint: Joint): Joint | undefined {
-    for (let at: Joint | undefined = joint; at; at = above(at))
-      if (selected.has(at.id)) return at;
-    return undefined;
+  /** The parts that hang from a joint, for a leaf that carries none but by other leaves. */
+  function carriedBy(joint: Joint): readonly IAutoMovieModelPart[] {
+    const under = new Set<string>([joint.id]);
+    const parts = new Set<string>();
+    for (const other of model.joints) {
+      if (other.parent !== null && under.has(other.parent)) under.add(other.id);
+      if (under.has(other.id)) for (const part of other.parts) parts.add(part);
+    }
+    return model.scene.parts.filter(({ id }) => parts.has(id));
   }
 
-  /** Where a joint stands at rest in the frame of the model, with its axis there. */
-  function hinge(
-    joint: Joint,
-  ): { translation: IAutoMovieVector3; axis: IAutoMovieVector3 } {
-    let rest: IAutoMovieTransform = joint.rest;
-    for (let at = above(joint); at; at = above(at))
-      rest = compose(at.rest, rest);
-    return {
-      translation: rest.translation,
-      axis: rotateVector(rest.rotation, joint.axes[0]!.direction),
-    };
-  }
-
-  /** How a leaf has moved from its rest, with every leaf that carries it. */
-  function moved(joint: Joint): IAutoMovieTransform {
-    const { translation, axis } = hinge(joint);
+  /** How an axis moves what hangs from it, by a value counted from its rest. */
+  function moveOf(
+    { unit }: Joint["axes"][number], value: number, translation: IAutoMovieVector3, axis: IAutoMovieVector3,
+  ): IAutoMovieTransform {
     const { rotation } = identity();
-    const value: number = values.get(joint.id)!;
-    const own: IAutoMovieTransform = joint.axes[0]!.unit === "m"
+    return unit === "m"
       ? of(scale(axis, value), rotation)
       : compose(
           of(translation, prepareAxisAngle(axis)(value)),
           of(scale(translation, -1), rotation),
         );
-    const next: Joint | undefined = above(joint);
-    const carrier: Joint | undefined = next && leafOf(next);
-    return carrier ? compose(moved(carrier), own) : own;
   }
 }

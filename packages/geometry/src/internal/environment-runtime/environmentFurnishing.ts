@@ -13,7 +13,6 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { placedExtent } from "../family/placedExtent";
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { partSolids } from "../model-relation/partSolids";
-import { restExtent } from "../model-runtime/restExtent";
 import { prepareClipConvexPlan } from "../primitive-meshing/prepareClipConvexPlan";
 import {
   prepareCompose,
@@ -98,7 +97,6 @@ export function environmentFurnishing(
   const clips = planPieces(outline).map(prepareClipConvexPlan);
   const zones: IZone[] = [];
   const placed: IItem[] = [];
-  const extents = new Map<IEnvironmentInput.IModel, Box>();
   const cores = new Map<IEnvironmentInput.IModel, readonly ISeparationCore[]>();
   const pairs = new Map<string, readonly [IStandingBody, IStandingBody]>();
   const world = prepareCompose(frame);
@@ -234,12 +232,7 @@ export function environmentFurnishing(
   }
 
   function extent(piece: Piece): Box {
-    const model = builder.lookup(entry, piece.model);
-    const known = extents.get(model);
-    if (known) return known;
-    const box = restExtent(model.scene.parts);
-    extents.set(model, box);
-    return box;
+    return builder.extent(builder.lookup(entry, piece.model));
   }
 
   /** How deep two pieces stand in each other, metres. */

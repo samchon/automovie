@@ -14,8 +14,9 @@ import type {
 import type { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
+import type { IModelBoxes } from "./IModelBoxes";
 
-export interface IEnvironmentBuilder {
+export interface IEnvironmentBuilder extends IModelBoxes {
   readonly state: IEnvironmentState;
   /** What the draws of the environment start from. */
   readonly seed: number | undefined;

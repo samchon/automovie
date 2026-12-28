@@ -66,14 +66,25 @@ export function installEnvironment(
   type Key = IAutoMovieCompilerEnvironment.IKey;
   type Told = IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">;
   type Result<T> = IAutoMovieResult<T, Told, T | null>;
-  /** A layout as the session keeps it, which every compiled snapshot of an equal place reads. */
+  /** A layout as the session keeps it, which every question about an equal place reads. */
   interface IPlace {
     readonly state: IEnvironmentState;
+    /** Its solids near a box, indexed at the first question for them. */
     readonly within: ReturnType<typeof collisionIndex<IEnvironmentState["collisions"][number]>>;
+    /** The ground of one of its layers, prepared at the first question for it. */
+    readonly groundOf: (spaceId: string) => ReturnType<typeof environmentGround>;
   }
   interface IRetained extends IPlace {
-    readonly instances: readonly IAutoMovieCompilerEnvironment.IInstances[];
-    readonly placements: IAutoMovieCompiledEnvironment["placements"];
+    /**
+     * The compiler's own publication, which can be asked for more, in place of the copy
+     * that the kept layout holds.
+     */
+    readonly modelOf: (kept: IAutoMovieModelPublication) => IAutoMovieModelPublication;
+  }
+  /** A placement that a route may move, with the grounds that move with it. */
+  interface IStanding {
+    readonly placement: IAutoMovieCompiledEnvironment["placements"][number];
+    readonly grounds: readonly IEnvironmentState.IGround[];
   }
   /** An input of a layout behind the digest of its key, so that no record holds the models. */
   interface IAsked {
@@ -111,9 +122,18 @@ export function installEnvironment(
       execute(context, key) {
         const laid = layout(context, key);
         if (laid.value === null) return unanswered(laid);
+        const state: IEnvironmentState = laid.value;
+        let solids: IPlace["within"] | undefined;
+        const grounds: Map<string, ReturnType<IPlace["groundOf"]>> = new Map();
         const value: IPlace = {
-          state: laid.value,
-          within: collisionIndex(laid.value.collisions),
+          state,
+          within: (bound) => (solids ??= collisionIndex(state.collisions))(bound),
+          groundOf: (spaceId) => {
+            let known = grounds.get(spaceId);
+            if (!known)
+              grounds.set(spaceId, known = environmentGround(state.patches, new Set([spaceId])));
+            return known;
+          },
         };
         return laid.success ? { ...laid, value } : { ...laid, value };
       },
@@ -204,11 +224,11 @@ export function installEnvironment(
       anchor: ({ environment, path }) => read(environment, (state) => find(state.anchors, path)),
       anchors: (key) => read(key, (state) => state.anchors),
       spaceLayers: (key) => read(key, (state) => state.layers),
-      instances: (key) => ask(key, ({ instances }) => environmentAttempt("environment.instances", () =>
-        instances.map(({ prototypes, ...set }) =>
+      instances: (key) => ask(key, ({ state, modelOf }) => environmentAttempt("environment.instances", () =>
+        state.instances.map(({ prototypes, ...set }) =>
           ({ ...copyPlainContent(set), prototypes: prototypes.map((
             { id, model },
-          ) => ({ id, model })) })))),
+          ) => ({ id, model: modelOf(model) })) })))),
       props: (key) => read(key, (state) => state.props),
       mounts: (key) => read(key, (state) => state.mounts),
       display: (key) => ask(key, (
@@ -250,11 +270,11 @@ export function installEnvironment(
       ) => view.within(bound)),
       ground: ({ environment, ...point }) => read(environment, (
         state,
-        _,
+        { groundOf },
         tell,
       ) => {
         layer(state, point.spaceId);
-        return environmentGround(state.patches, new Set([point.spaceId]))(point, tell);
+        return groundOf(point.spaceId)(point, tell);
       }),
       supports: ({ environment, spaceId, kind }) => read(environment, (
         state,
@@ -291,27 +311,37 @@ export function installEnvironment(
       route({ environment, at = 0, states = [], ...asked }) {
         const result = resolve(environment);
         if (result.value === null) return unanswered(result);
-        const { state, placements } = result.value;
+        const { state, modelOf } = result.value;
         const errors: Told[] = result.success ? [] : [...result.errors];
         const selected: Result<ReturnType<typeof mechanismMoves>> = environmentAttempt("environment.route", (
           tell,
         ) => {
-          const held = environmentStates([...placements, ...state.mechanism.ways], states, at);
-          return mechanismMoves(state.mechanism, [...held].map((
+          const held = states.length
+            ? [...environmentStates([...state.layout.placements, ...state.mechanism.ways], states, at)]
+            : [];
+          return mechanismMoves(state.mechanism, held.map((
             [{ path }, joints],
           ) => ({ path, state: joints })), tell);
         });
         if (!selected.success) errors.push(...selected.errors);
         const moved = new Map<string, readonly IAutoMovieEnvironmentCollisionShape[]>();
         // A mechanism whose state cannot be read stands as it is declared.
-        for (const { path, state: joints, frame } of selected.value ?? []) {
-          const placement = placements.find((one) => one.path.length === path.length && one.path.every((
-            name,
-            i,
-          ) => name === path[i]))!;
-          const shapes = stand({ ...placement, ...(frame && { frame }) }, joints, state.grounds.filter((
-            { entryId },
-          ) => entryId === placement.id));
+        const moves = selected.value ?? [];
+        const standing: IPathTree<string, IStanding> = { next: new Map() };
+        if (moves.length) {
+          const grounds: Map<string, IEnvironmentState.IGround[]> = new Map();
+          for (const ground of state.grounds) {
+            const row = grounds.get(ground.entryId);
+            if (row) row.push(ground);
+            else grounds.set(ground.entryId, [ground]);
+          }
+          for (const placement of state.layout.placements)
+            pathNode(standing, placement.path).value ??= { placement, grounds: grounds.get(placement.id) ?? [] };
+        }
+        for (const { path, state: joints, frame } of moves) {
+          const { placement, grounds } = pathValue(standing, path)!;
+          const model = placement.model && modelOf(placement.model);
+          const shapes = stand({ ...placement, model, ...(frame && { frame }) }, joints, grounds);
           if (!shapes.success) errors.push(...shapes.errors);
           if (shapes.value !== null) moved.set(placement.id, shapes.value);
         }
@@ -339,24 +369,50 @@ export function installEnvironment(
         environmentAttempt("environment.prepare", (tell) => environmentReader(state, input, tell))),
     };
 
-    /** Compile within one request, so that the store gives up no model before the layout has read it. */
+    /** Copy a kept layout into a snapshot, which finds the kept one again when a question names it. */
     function compile(
       key: string | IAutoMovieEnvironmentDeclaration | IAutoMovieCompilerSelection<"environment">,
     ): Result<IAutoMovieCompiledEnvironment> {
-      const compiled: { answer?: Result<IAutoMovieCompiledEnvironment> } = {};
+      const kept: Result<IRetained> = retain(key);
+      if (kept.value === null) return unanswered(kept);
+      const { state: { layout }, modelOf } = kept.value;
+      const snapshot: IAutoMovieCompiledEnvironment = {
+        id: layout.id,
+        scope: copyPlainContent(layout.scope),
+        spaces: copyPlainContent(layout.spaces),
+        key: layout.key,
+        placements: layout.placements.map(({ model, ...rest }) => ({
+          ...copyPlainContent(rest),
+          model: model && modelOf(model),
+        })),
+      };
+      Object.defineProperty(snapshot, retainedSlot, {
+        value: kept.value,
+        enumerable: false,
+        configurable: false,
+        writable: false,
+      });
+      return { ...kept, value: snapshot };
+    }
+
+    /** Lay out within one request, so that the store gives up no model before the layout has read it. */
+    function retain(
+      key: string | IAutoMovieEnvironmentDeclaration | IAutoMovieCompilerSelection<"environment">,
+    ): Result<IRetained> {
+      const laid: { answer?: Result<IRetained> } = {};
       const asked = request.run<null, AutoMovieEnvironmentFindingKind>(
         {},
         () => {
-          compiled.answer = assemble(key);
+          laid.answer = assemble(key);
           return { success: true, value: null };
         },
       );
-      return compiled.answer ?? unanswered(asked);
+      return laid.answer ?? unanswered(asked);
     }
 
     function assemble(
       key: string | IAutoMovieEnvironmentDeclaration | IAutoMovieCompilerSelection<"environment">,
-    ): Result<IAutoMovieCompiledEnvironment> {
+    ): Result<IRetained> {
       const local = typeof key === "object" && "type" in key ? key : undefined;
       const bound = local ? request.with(local) : request;
       const selection: IAutoMovieCompilerSelection<"environment"> = typeof key === "string"
@@ -378,45 +434,23 @@ export function installEnvironment(
         ...result.success ? [] : result.errors,
       ];
       if (result.value === null) return { success: false, value: null, errors };
-      const { state } = result.value;
-      // The kept layout holds copies of the publications. Put the compiler's own ones, which
-      // can be asked for more, into the rows that are handed out.
-      const models: IPathTree<string, IAutoMovieModelPublication> = {
-        next: new Map(),
+      // Few questions hand a model out, so the first of them finds the publications.
+      let models: IPathTree<string, IAutoMovieModelPublication> | undefined;
+      const value: IRetained = {
+        ...result.value,
+        modelOf: (kept) => {
+          if (!models) {
+            models = { next: new Map() };
+            for (const { publication } of pathValues(input.models))
+              pathNode(models, handleOf(publication)).value = publication;
+          }
+          return pathValue(models, handleOf(kept))!;
+        },
       };
-      for (const { publication } of pathValues(input.models))
-        pathNode(models, handleOf(publication)).value = publication;
-      const snapshot: IAutoMovieCompiledEnvironment = {
-        id: state.layout.id,
-        scope: copyPlainContent(state.layout.scope),
-        spaces: copyPlainContent(state.layout.spaces),
-        key: state.layout.key,
-        placements: state.layout.placements.map((placement) => {
-          const { model, ...rest } = placement;
-          return {
-            ...copyPlainContent(rest),
-            model: model ? pathValue(models, handleOf(model))! : null,
-          };
-        }),
-      };
-      const instances = state.instances.map(({ prototypes, ...set }) => ({ ...set, prototypes: prototypes.map((
-        { id, model },
-      ) =>
-        ({ id, model: pathValue(models, handleOf(model))! })) }));
-      Object.defineProperty(snapshot, retainedSlot, {
-        value: {
-          ...result.value,
-          instances,
-          placements: snapshot.placements,
-        } satisfies IRetained,
-        enumerable: false,
-        configurable: false,
-        writable: false,
-      });
       const heard = result.warnings && { warnings: result.warnings };
       return errors.length
-        ? { success: false, value: snapshot, errors, ...heard }
-        : { success: true, value: snapshot, ...heard };
+        ? { success: false, value, errors, ...heard }
+        : { success: true, value, ...heard };
     }
 
     /** Place the solids and the grounds of a placed model with its joints at a state. */
@@ -439,16 +473,19 @@ export function installEnvironment(
       const shapes: IAutoMovieEnvironmentCollisionShape[] = [];
       // Every part is asked at one state, so what is wrong with the state comes with each.
       const errors: Map<string, IAutoMovieCompilerFinding> = new Map();
-      for (const part of Object.keys(rest.value)) {
-        const read = reader.value.read({
-          type: "solids",
-          state,
-          parts: [part],
-        });
+      // One batch poses the model once for all of them and for the sites of the grounds.
+      const parts: readonly string[] = Object.keys(rest.value);
+      const reads: readonly IAutoMovieResult<IAutoMovieModelReader.ISample, IAutoMovieCompilerFinding, IAutoMovieModelReader.ISample | null>[] = reader.value.batch([
+        ...parts.map((part) => ({ type: "solids" as const, state, parts: [part] })),
+        ...(grounds.length ? [{ type: "pose" as const, state }] : []),
+      ]);
+      for (const [i, part] of parts.entries()) {
+        const read = reads[i]!;
         if (!read.success)
           for (const error of read.errors)
           errors.set(JSON.stringify([error.segments, error.reason]), error);
-        for (const [index, shape] of read.value?.solids.entries() ?? [])
+        const drawn = read.value?.type === "solids" ? read.value.solids : [];
+        for (const [index, shape] of drawn.entries())
           shapes.push(environmentShape(id, part, index, frame, shape, anchoredParts.includes(part), surfaces[part] ?? material, substances));
       }
       const solids: Result<readonly IAutoMovieEnvironmentCollisionShape[]> = errors.size
@@ -456,8 +493,8 @@ export function installEnvironment(
         : { success: true, value: shapes };
       if (!grounds.length) return solids;
       // What is wrong with the state stands with the solids already.
-      const sites = reader.value.read({ type: "pose", state }).value?.affordances ??
-        [];
+      const posed = reads[parts.length]!.value;
+      const sites = posed?.type === "pose" ? posed.affordances : [];
       return beside<readonly IAutoMovieEnvironmentCollisionShape[], Told>(
         solids,
         request.run({}, (context) => {
@@ -489,18 +526,12 @@ export function installEnvironment(
     }
 
     function resolve(key: Key): Result<IRetained> {
-      const snapshot: Result<IAutoMovieCompiledEnvironment> = typeof key === "object" && "key" in key
-        ? { success: true, value: key }
-        : compile(key);
-      if (snapshot.value === null) return unanswered(snapshot);
-      const entry: IRetained | undefined = Object.hasOwn(
-        snapshot.value,
-        retainedSlot,
-      )
-        ? (Reflect.get(snapshot.value, retainedSlot) as IRetained)
+      if (typeof key === "string" || !("key" in key)) return retain(key);
+      const entry: IRetained | undefined = Object.hasOwn(key, retainedSlot)
+        ? (Reflect.get(key, retainedSlot) as IRetained)
         : undefined;
-      if (entry && snapshot.value.key === entry.state.layout.key)
-        return beside<IRetained, Told>(snapshot, { success: true, value: entry });
+      if (entry && key.key === entry.state.layout.key)
+        return { success: true, value: entry };
       return {
         success: false,
         value: null,

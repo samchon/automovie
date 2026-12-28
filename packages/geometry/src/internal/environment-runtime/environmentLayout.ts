@@ -31,6 +31,7 @@ import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
+import type { IModelBoxes } from "./IModelBoxes";
 import { environmentCouplings } from "./environmentCouplings";
 import { environmentFaults } from "./environmentFaults";
 import { environmentFrame } from "./environmentFrame";
@@ -41,6 +42,7 @@ import { environmentShape } from "./environmentShape";
 import { groundShape } from "./groundShape";
 import { layPassage } from "./layPassage";
 import { placedModelPath } from "./placedModelPath";
+import { prepareModelBoxes } from "./prepareModelBoxes";
 
 // SDFormat eb8f9aad src/FrameSemantics.cc:1745-1783, test/integration/frame.cc:504-528.
 // Resolve dependencies first, then
@@ -103,7 +105,9 @@ export function environmentLayout(
     "rotation",
   ]);
   const siteFrames = new Map<IEnvironmentInput.IModel, Map<string, Frame>>();
+  const boxes: IModelBoxes = prepareModelBoxes();
   const builder: IEnvironmentBuilder = {
+    ...boxes,
     state,
     seed: source.seed,
     unit,
@@ -425,9 +429,7 @@ export function environmentLayout(
     const anchored: boolean = !prop && !moving;
     const fixed: readonly string[] = anchored ? model.fixed : [];
     const transform: IAutoMovieTransform = of(frame.position, frame.rotation);
-    const extent = model.scene.parts.length
-      ? restExtent(model.scene.parts)
-      : null;
+    const extent = model.scene.parts.length ? boxes.extent(model) : null;
     const bounds: IAutoMovieWorldBounds | null = extent
       ? placedExtent(extent, transform)
       : null;

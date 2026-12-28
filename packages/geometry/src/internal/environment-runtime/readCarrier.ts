@@ -6,7 +6,6 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { restExtent } from "../model-runtime/restExtent";
 import { inverse, prepareCompose } from "../rigid-transforms/rigidTransform";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { ICarrier } from "./ICarrier";
@@ -14,6 +13,7 @@ import type { ICarrierCourse } from "./ICarrierCourse";
 import type { ICarrierEdge } from "./ICarrierEdge";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
+import { aroundBoxes } from "./aroundBoxes";
 import { carrierCourse } from "./carrierCourse";
 import { carrierEdge } from "./carrierEdge";
 import { environmentFrame } from "./environmentFrame";
@@ -27,7 +27,7 @@ import { environmentFrame } from "./environmentFrame";
 export function readCarrier(
   builder: IEnvironmentBuilder, id: string, body: IAutoMovieEnvironmentCarrier,
 ): ICarrier {
-  const { attempt, report, lookup, modelSites } = builder;
+  const { attempt, report, lookup, modelSites, extent } = builder;
   const field = ["entries", id, "content"];
   const course: ICarrierCourse | null = carrierCourse(body);
   if (!course)
@@ -56,30 +56,14 @@ export function readCarrier(
       report(new EnvironmentFault([...field, "cars", car.id, "runs"], "Missing site, so the origin of the model runs on the way"));
     const opened: IEnvironmentInput.IModel = model.poses?.get("cars/" + car.id) ??
       model;
-    const closed: IAutoMovieModelProducts.IExtent = restExtent(
-      model.scene.parts,
-    );
-    const wide: IAutoMovieModelProducts.IExtent = restExtent(
-      opened.scene.parts,
-    );
+    const closed: IAutoMovieModelProducts.IExtent = extent(model);
     return {
       car,
       model,
       opened,
       offset: runs ? inverse(runs) : environmentFrame(),
       closed,
-      box: {
-        min: {
-          x: Math.min(closed.min.x, wide.min.x),
-          y: Math.min(closed.min.y, wide.min.y),
-          z: Math.min(closed.min.z, wide.min.z),
-        },
-        max: {
-          x: Math.max(closed.max.x, wide.max.x),
-          y: Math.max(closed.max.y, wide.max.y),
-          z: Math.max(closed.max.z, wide.max.z),
-        },
-      },
+      box: opened === model ? closed : aroundBoxes([closed, extent(opened)]),
     };
   }
 

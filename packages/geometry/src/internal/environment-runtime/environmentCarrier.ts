@@ -14,7 +14,6 @@ import { placedExtent } from "../family/placedExtent";
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import type { IModelForm } from "../model-form/IModelForm";
-import { restExtent } from "../model-runtime/restExtent";
 import type { IPathTree } from "../path-tree/IPathTree";
 import { pathNode } from "../path-tree/pathNode";
 import {
@@ -302,9 +301,8 @@ export function environmentCarrier(
     if (!fill.clear)
       fail([...where, "doors", "fill", "aperture"], "Nothing passes these doors");
     const opened = model.poses?.get([...where, "doors"].join("/")) ?? model;
-    const boxes: readonly Extent[] = [model, opened].map(({ scene }) =>
-      restExtent(scene.parts),
-    );
+    const boxes: readonly Extent[] = (opened === model ? [model] : [model, opened])
+      .map(builder.extent);
     return {
       fill,
       model,

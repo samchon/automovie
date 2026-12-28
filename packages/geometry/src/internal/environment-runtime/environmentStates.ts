@@ -4,6 +4,10 @@ import type {
   IAutoMovieModelReader,
 } from "@automovie/interface";
 
+import type { IPathTree } from "../path-tree/IPathTree";
+import { pathNode } from "../path-tree/pathNode";
+import { pathValue } from "../path-tree/pathValue";
+
 /**
  * Select the joint state that holds for each moved placement, or carrier, at a second.
  *
@@ -17,9 +21,12 @@ export function environmentStates<Placement extends IStated>(
 ): ReadonlyMap<Placement, IAutoMovieModelReader.IState> {
   const held: Map<Placement, IAutoMovieModelReader.IState> = new Map();
   const since: Map<Placement, number> = new Map();
+  const named: IPathTree<string, Placement> = { next: new Map() };
+  if (states.length)
+    for (const placement of placements)
+      pathNode(named, placement.path).value ??= placement;
   for (const { path, state, from = -Infinity } of states) {
-    const placement: Placement | undefined = placements.find((candidate) =>
-      candidate.path.length === path.length && candidate.path.every((name, i) => name === path[i]));
+    const placement: Placement | undefined = pathValue(named, path);
     if (placement === undefined)
       throw new RangeError(`Unknown placement ${path.join("/")}`);
     if (placement.model === null)

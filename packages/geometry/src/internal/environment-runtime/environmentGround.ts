@@ -1,6 +1,7 @@
 import type {
   IAutoMovieEnvironmentGround,
   IAutoMovieHeightRule,
+  IAutoMovieWorldBounds,
 } from "@automovie/interface";
 
 import { canonicalize } from "../canonical-json/canonicalize";
@@ -12,6 +13,8 @@ import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
 import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurfaceContainsPoint";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentState } from "./IEnvironmentState";
+import { collisionIndex } from "./collisionIndex";
+import { planBounds } from "./planBounds";
 
 /**
  * Prepare the ground under a point of the given layers.
@@ -33,17 +36,32 @@ export function environmentGround(
   tell?: (fault: EnvironmentFault) => void,
 ) => IAutoMovieEnvironmentGround | null {
   const grades = new Map<IAutoMovieHeightRule.IGraded, ReturnType<typeof prepareGradedGround>>();
-  const readers = patches.filter((patch) => spaces.has(patch.support.spaceId)).map((
-    patch,
-  ) => {
+  type Row = ReturnType<typeof prepare>;
+  interface ILayer {
+    readonly surfaces: ReadonlySet<string>;
+    /** Its patches whose plan box meets another one. */
+    readonly near: (plan: IAutoMovieWorldBounds) => readonly Row[];
+  }
+  const rows: Map<string, Row[]> = new Map([...spaces].map((id) => [id, []]));
+  for (const patch of patches)
+    rows.get(patch.support.spaceId)?.push(prepare(patch));
+  const layers: ReadonlyMap<string, ILayer> = new Map([...rows].map(([id, own]) => [id, {
+    surfaces: new Set(own.map(({ support }) => support.surfaceId)),
+    near: collisionIndex(own),
+  }]));
+
+  function prepare(patch: IEnvironmentState.IPatch) {
     if (patch.rule.kind === "graded" && !grades.has(patch.rule))
       grades.set(patch.rule, prepareGradedGround(patch.rule));
+    const { boundary, holes } = patch.support;
     return {
-      ...patch, contains: prepareSurfaceContainsPoint(patch.support.boundary),
-      holes: patch.support.holes.map((ring) => prepareSurfaceContainsPoint(ring, false)),
+      ...patch, contains: prepareSurfaceContainsPoint(boundary),
+      // A point within the weld of a border is on the patch.
+      bounds: planBounds(boundary, placeWeldDistance(boundary)),
+      holes: holes.map((ring) => prepareSurfaceContainsPoint(ring, false)),
       ground: patch.rule.kind === "graded" ? undefined : prepareGroundRule(patch.rule),
     };
-  });
+  }
   return (
     point,
     tell = (fault) => {
@@ -51,23 +69,19 @@ export function environmentGround(
   },
   ): IAutoMovieEnvironmentGround | null => {
     const { spaceId, surfaceId, x, z, below } = point;
-    if (!spaces.has(spaceId))
+    const layer: ILayer | undefined = layers.get(spaceId);
+    if (!layer)
       throw new RangeError("Select a prepared space and a finite world point");
-    let known: boolean = surfaceId === undefined;
+    if (surfaceId !== undefined && !layer.surfaces.has(surfaceId))
+      throw new RangeError(`Unknown surface ${surfaceId}`);
     let highest: number = -Infinity;
-    const under: { row: (typeof readers)[number]; height: number }[] = [];
+    const under: { row: Row; height: number }[] = [];
     // Grading yields height and slope together. Ground and finish patches
     // over the same parcel use one sample, local to this read.
     let samples: Map<IAutoMovieHeightRule.IGraded, IGroundSlope> | undefined;
-    for (const row of readers) {
-      const support = row.support;
-      if (
-        support.spaceId !== spaceId ||
-        (surfaceId !== undefined &&
-        surfaceId !== support.surfaceId)
-      )
+    for (const row of layer.near(planBounds([{ x, y: 0, z }], placeWeldDistance([point])))) {
+      if (surfaceId !== undefined && surfaceId !== row.support.surfaceId)
         continue;
-      known = true;
       if (!row.contains(point) || row.holes.some((hole) => hole(point)))
         continue;
       let height: number;
@@ -90,7 +104,6 @@ export function environmentGround(
       highest = Math.max(highest, height);
       under.push({ row, height });
     }
-    if (!known) throw new RangeError(`Unknown surface ${surfaceId}`);
     if (!under.length) return null;
     // Two frames give one height with different rounding, so the surfaces that share it are level.
     const level: number = placeWeldDistance([{ x, y: highest, z }]);
