@@ -149,3 +149,37 @@ test("static feature preparation skips PDE baking even when maxSteps is huge", (
   assert.equal(frame.state.step, 0);
   assert.deepEqual(frame.state.depth, [1, 0]);
 });
+
+test("keeps each drop launch depth from its birth step and caches frozen drops per frame", () => {
+  const read = prepareFluidFeature({ feature: feature("simulated"), domain: dam });
+  const step0 = read(0);
+  const step2 = read(0.2);
+  const birth0 = step2.drops.particles.find((p) => p.index === 0)!;
+  const birth2 = step2.drops.particles.find((p) => p.index === 2)!;
+  assert.ok(step2.state.depth[0]! < step0.state.depth[0]! - 0.1);
+  // Drop 0 was born at t = 0 with depth 1.0 (age 0.2, v0 = 1, g = 10 => y = 1 + 0.2 - 0.2 = 1.0).
+  assert.ok(Math.abs(birth0.position.y - 1.0) <= 1e-12, `got ${birth0.position.y}`);
+  // Positive control: drop 2 born at t = 0.2 launches from step 2's lower depth.
+  assert.ok(Math.abs(birth2.position.y - step2.state.depth[0]!) <= 1e-12, `got ${birth2.position.y}`);
+  assert.deepEqual(AutoMoviePhysicsFluid.prepareDrops(dam)(0.2).value, step2.drops);
+
+  for (const mode of ["static", "simulated"] as const) {
+    const counts: number[] = [];
+    for (const repeats of [8, 16]) {
+      const f = prepareFluidFeature({
+        feature: feature(mode),
+        domain: {
+          ...dam,
+          emitters: [{ ...dam.emitters[0]!, spread: 0.25 }],
+        },
+      });
+      const first = f(0.1);
+      let reused = 0;
+      for (let i = 0; i < repeats; ++i)
+        if (f(0.1).drops === first.drops) ++reused;
+      counts.push(reused);
+      if (mode === "simulated") assert.notEqual(f(0.2).drops, first.drops);
+    }
+    assert.deepEqual(counts, [8, 16]);
+  }
+});

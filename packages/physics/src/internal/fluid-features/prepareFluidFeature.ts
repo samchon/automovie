@@ -47,19 +47,19 @@ export function prepareFluidFeature(
     );
   const surface: (state: IAutoMovieFluidState) => IAutoMovieFluidSurface =
     prepareFluidSurfaceGeometry(domain);
-  const drops: (state: IAutoMovieFluidState) => IAutoMovieFluidDrops =
-    prepareFluidDrops(domain);
   if (feature.mode === "static") {
+    const drops: (state: IAutoMovieFluidState) => IAutoMovieFluidDrops =
+      prepareFluidDrops(domain);
     // Avoid pre-baking maxSteps PDE steps for static features that only ever read step 0.
     const state: IAutoMovieFluidState = prepareFluidDomainReplay(domain, { steps: 0 })(
       0,
     );
-    const baked = freezeFrame(state, surface(state));
+    const baked = freezeFrame(state, surface(state), drops(state));
     return (): IAutoMovieFluidFeatureFrame => ({
       feature: feature.id,
       state: baked.state,
       surface: baked.surface,
-      drops: drops(baked.state),
+      drops: baked.drops,
     });
   }
   const replay: (step: number) => IAutoMovieFluidState =
@@ -74,9 +74,22 @@ export function prepareFluidFeature(
   const keepsAll: boolean = !customHistory &&
     (domain.solver.maxSteps +
     1) * frameBytes <= STEP_HISTORY_BYTES;
-  type IKept = Pick<IAutoMovieFluidFeatureFrame, "state" | "surface">;
+  type IKept = Pick<IAutoMovieFluidFeatureFrame, "state" | "surface" | "drops">;
   /** The frames that were read, by their step. Alone the last one where not all fit. */
   const kept: Map<number, IKept> = new Map();
+  let lastBirthStep: number = -1;
+  let lastBirthDepths: readonly number[] | null = null;
+  const drops: (state: IAutoMovieFluidState) => IAutoMovieFluidDrops =
+    prepareFluidDrops(domain, (cell, birthTime) => {
+      const birthStep: number = fluidDomainStep(domain, birthTime);
+      const cached: IKept | undefined = kept.get(birthStep);
+      if (cached !== undefined) return cached.state.depth[cell]!;
+      if (birthStep !== lastBirthStep || lastBirthDepths === null) {
+        lastBirthDepths = replay(birthStep).depth;
+        lastBirthStep = birthStep;
+      }
+      return lastBirthDepths[cell]!;
+    });
   /** The step that was asked last, and its frame. */
   let asked: number | undefined;
   let held: IKept | undefined;
@@ -86,7 +99,7 @@ export function prepareFluidFeature(
     if (!frame) {
       const state: IAutoMovieFluidState = replay(step);
       // Every step behind the last one that can be reached has the same state.
-      frame = kept.get(state.step) ?? freezeFrame(state, surface(state));
+      frame = kept.get(state.step) ?? freezeFrame(state, surface(state), drops(state));
       if (!keepsAll) kept.clear();
       kept.set(state.step, frame);
     }
@@ -96,16 +109,17 @@ export function prepareFluidFeature(
       feature: feature.id,
       state: frame.state,
       surface: frame.surface,
-      drops: drops(frame.state),
+      drops: frame.drops,
     };
   };
 }
 
-/** Freeze a solved state and its triangulated surface for immutable shared reads. */
+/** Freeze a solved state, its triangulated surface and its drops for immutable shared reads. */
 function freezeFrame(
   state: IAutoMovieFluidState,
   fluid: IAutoMovieFluidSurface,
-): Pick<IAutoMovieFluidFeatureFrame, "state" | "surface"> {
+  drops: IAutoMovieFluidDrops,
+): Pick<IAutoMovieFluidFeatureFrame, "state" | "surface" | "drops"> {
   Object.freeze(state.depth);
   Object.freeze(state.velocityX);
   Object.freeze(state.velocityZ);
@@ -120,5 +134,10 @@ function freezeFrame(
     Object.freeze(fluid.bounds.max);
     Object.freeze(fluid.bounds);
   }
-  return { state: Object.freeze(state), surface: Object.freeze(fluid) };
+  for (const particle of drops.particles) {
+    Object.freeze(particle.position);
+    Object.freeze(particle);
+  }
+  Object.freeze(drops.particles);
+  return { state: Object.freeze(state), surface: Object.freeze(fluid), drops: Object.freeze(drops) };
 }

@@ -1,3 +1,6 @@
+import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import type { IAutoMovieStagedCurve } from "@automovie/interface";
+
 import type { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpact";
 import { isFixedCurve } from "../influence/isFixedCurve";
 import { writeAttitude } from "../influence/writeAttitude";
@@ -37,8 +40,20 @@ export function rollOnLevel(
   const floor = given.solids[solid]!;
   const box = floor.solid;
   if (box.kind !== "box" || given.outside || given.sway?.some((rate) => rate !== 0) ||
-    !given.equal ||
-    !isFixedCurve(floor.place) || !isFixedCurve(floor.attitude)) return null;
+    !given.equal || !isFixedCurve(floor.attitude)) return null;
+  const fixedPlace: boolean = isFixedCurve(floor.place);
+  let beltVx: number = 0;
+  let beltVy: number = 0;
+  let beltVz: number = 0;
+  let pieceEnd: number = end;
+  if (!fixedPlace) {
+    const linear = readConstantVelocity(floor.place, start, end);
+    if (!linear) return null;
+    ({ vx: beltVx, vy: beltVy, vz: beltVz, until: pieceEnd } = linear);
+    if (beltVy !== 0) return null;
+  }
+  const horizon: number = Math.min(end, pieceEnd);
+  if (horizon - start <= PICTURE) return null;
   // walkFlight sweeps the resulting arc against every other candidate
   // and ends it at the first meeting.
   const frame = new Float64Array(7);
@@ -48,27 +63,27 @@ export function rollOnLevel(
   const { halfExtents } = box;
   const share = inertia / (mass * radius * radius);
 
-  // Fast exact path for an axis-aligned level face under vertical gravity.
+  // Fast exact path for an axis-aligned level face (stationary or uniformly translating) under vertical gravity.
   const isAxisAligned: boolean =
     frame[3] === 0 && frame[4] === 0 && frame[5] === 0 &&
     rotation.x === 0 && rotation.y === 0 && rotation.z === 0;
   if (isAxisAligned && gravity.x === 0 && gravity.z === 0) {
     if (state[8] !== 0 || state[11] !== 0) return null;
-    const onFace = (at: Float64Array): boolean =>
-      Math.abs(at[0]! - frame[0]! - position.x) + distance < halfExtents.x &&
-      Math.abs(at[2]! - frame[2]! - position.z) + distance < halfExtents.z &&
+    const onFace = (at: Float64Array, elapsed: number): boolean =>
+      Math.abs(at[0]! - (frame[0]! + beltVx * elapsed) - position.x) + distance < halfExtents.x &&
+      Math.abs(at[2]! - (frame[2]! + beltVz * elapsed) - position.z) + distance < halfExtents.z &&
       Math.abs(at[1]! - frame[1]! - position.y - halfExtents.y - radius) <= distance;
-    const vx = state[7]!;
-    const vz = state[9]!;
+    const vx = state[7]! - beltVx;
+    const vz = state[9]! - beltVz;
     const speed = Math.sqrt(vx * vx + vz * vz);
-    const supported = speed > still && gravity.y < 0 && onFace(state);
+    const supported = speed > still && gravity.y < 0 && onFace(state, 0);
     if (!supported) return null;
     const slides = state[10] === 0 && state[12] === 0;
     if (!slides) {
       const sx = vx + radius * state[12]!;
       const sz = vz - radius * state[10]!;
       const slip = Math.sqrt(sx * sx + sz * sz);
-      const rolls = slip <= still && slip * (end - start) <= radius * angle &&
+      const rolls = slip <= still && slip * (horizon - start) <= radius * angle &&
         vx * state[10]! + vz * state[12]! === 0;
       if (!rolls) return null;
     }
@@ -76,9 +91,9 @@ export function rollOnLevel(
       (slides ? sliding : floor.rolling / (radius * (1 + share)));
     const rate = slides ? loss * (1 + 1 / share) : loss;
     const duration = rate === 0
-      ? end - start
-      : Math.min(end - start, speed / rate);
-    const to = duration === end - start ? end : Math.min(start + duration, end);
+      ? horizon - start
+      : Math.min(horizon - start, speed / rate);
+    const to = duration === horizon - start ? horizon : Math.min(start + duration, horizon);
     const long = to - start > PICTURE;
     if (!long) return null;
     const ax = -loss * (vx / speed);
@@ -93,7 +108,7 @@ export function rollOnLevel(
     });
     const last = new Float64Array(STATE);
     way.read(to, last);
-    if (!onFace(last)) return null;
+    if (!onFace(last, to - start)) return null;
     const touch = readGap(
       given,
       writeRoot(body, to, last, 1),
@@ -109,6 +124,7 @@ export function rollOnLevel(
       };
     return null;
   }
+  if (!fixedPlace) return null;
 
   // General stationary flat box face (tilted ramp or arbitrary constant gravity direction).
   const frameRot = new Float64Array(9);
@@ -312,4 +328,31 @@ export function rollOnLevel(
       way: alphaMag === 0 ? way : { ...way, step: PICTURE },
     };
   return null;
+}
+
+/** Read constant linear velocity over the active piece starting at `start`, or `null` if accelerating. */
+function readConstantVelocity(
+  curve: IAutoMovieStagedCurve,
+  start: number,
+  end: number,
+): { readonly vx: number; readonly vy: number; readonly vz: number; readonly until: number } | null {
+  if (curve.width !== 3) return null;
+  const located = Cubic.locateCurvePiece(curve.times, start, "right", curve.repeats?.count);
+  if (located.outside) {
+    if (start < curve.times[0]!) return { vx: 0, vy: 0, vz: 0, until: Math.min(end, curve.times[0]!) };
+    return { vx: 0, vy: 0, vz: 0, until: end };
+  }
+  const { piece, pass } = located;
+  const until: number = Math.min(end, Cubic.curveKnotSecond(curve.times, piece + 1, pass));
+  const { coefficients } = curve;
+  for (let axis: number = 0; axis < 3; ++axis) {
+    const base: number = 4 * (3 * piece + axis);
+    if (coefficients[base + 2] !== 0 || coefficients[base + 3] !== 0) return null;
+  }
+  return {
+    vx: coefficients[4 * (3 * piece) + 1]!,
+    vy: coefficients[4 * (3 * piece + 1) + 1]!,
+    vz: coefficients[4 * (3 * piece + 2) + 1]!,
+    until,
+  };
 }

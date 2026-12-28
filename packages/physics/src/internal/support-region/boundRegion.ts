@@ -94,15 +94,25 @@ export function boundRegion(
     return sides;
   }
 
-  sides.sort(
-    (a, b) => AutoMovieGeometryMath.atan2(a.z, a.x) - AutoMovieGeometryMath.atan2(b.z, b.x),
-  );
+  if (open.length === 0 && sides.length > 1) {
+    // `outlineRegion` emits vertices counter-clockwise, so edge normals are already cyclically ordered.
+    let first: number = 0;
+    for (let i: number = 1; i < sides.length; ++i)
+      if (compareDirection(sides[i]!, sides[first]!) < 0) first = i;
+    if (first > 0) {
+      const head: IRegionSide[] = sides.splice(0, first);
+      for (let i: number = 0; i < head.length; ++i) sides.push(head[i]!);
+    }
+  } else if (sides.length > 1) {
+    sides.sort(compareDirection);
+  }
   // Where two sides turn back on each other, the region ends between them unless
   // it is open. Sides that lean in from the two rims of one direction meet at last.
   const back: number = open.some(({ curved }) => curved)
     ? 2 * lean
     : SUPPORT_RESOLUTION;
   const around: readonly IRegionSide[] = [...sides];
+  const beforeCount: number = sides.length;
   for (const [i, side] of around.entries()) {
     const next: IRegionSide = around[(i + 1) % around.length]!;
     if (side.x * next.z - side.z * next.x > back) continue;
@@ -112,7 +122,15 @@ export function boundRegion(
     )
       add(-side.z, side.x);
   }
-  return sides.sort(
-    (a, b) => AutoMovieGeometryMath.atan2(a.z, a.x) - AutoMovieGeometryMath.atan2(b.z, b.x),
-  );
+  if (sides.length > beforeCount) sides.sort(compareDirection);
+  return sides;
+}
+
+/** Counter-clockwise order matching `atan2(z, x)` on `(-π, π]` without trigonometry. */
+function compareDirection(a: IRegionSide, b: IRegionSide): number {
+  const halfA: number = a.z < 0 ? 0 : a.z === 0 && a.x < 0 ? 2 : 1;
+  const halfB: number = b.z < 0 ? 0 : b.z === 0 && b.x < 0 ? 2 : 1;
+  if (halfA !== halfB) return halfA - halfB;
+  const cross: number = b.x * a.z - b.z * a.x;
+  return cross !== 0 ? cross : 0;
 }

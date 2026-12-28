@@ -226,11 +226,10 @@ describe("A free body", (): void => {
       }
   });
 
-  test.each([2, 4])("a stationary face needs one reading of rolling resistance for %i seconds", (end) => {
+  test.each([2, 4])("a stationary or uniformly translating face needs one reading of rolling resistance for %i seconds", (end) => {
     const body = ball(0.1, 5, 0.4);
     const start = closed(vector(0, 0.1), vector(3));
-    for (const moving of [false, true]) {
-      const belt = moving ? 0.25 : 0;
+    for (const belt of [0, 0.25]) {
       let reads = 0;
       const ground = {
         ...floor({ place: line("place", [0, 0, 0], [belt]) }, 0.2),
@@ -244,8 +243,7 @@ describe("A free body", (): void => {
       const speed = belt + (3 - belt) / 1.4;
       assert.deepEqual(flown.stretches.map(({ kind }) => kind), ["slides", "rolls"]);
       near(flown.stretches[0]!.interval.end, change, tolerance.time);
-      if (moving) assert.ok(reads > 1);
-      else assert.equal(reads, 1);
+      assert.equal(reads, 1);
       for (const side of ["left", "right"] as const) {
         const joined = read(flown, flown.stretches[0]!.interval.end, side);
         near(joined.speed.x, speed, 1e-6);
@@ -256,6 +254,18 @@ describe("A free body", (): void => {
       near(last.place.y, 0.1, tolerance.distance);
       near(last.speed.x, speed, 1e-6);
     }
+    // Positive control: a non-uniformly accelerating face cannot use the inertial closed form.
+    let accelReads = 0;
+    const accelerating = {
+      ...floor({ place: { ...line("place", [0, 0, 0], [0.25]), coefficients: Float64Array.of(0, 0.25, 0.05, 0, 0, 0, 0, 0, 0, 0, 0, 0) } }, 0.2),
+      get rolling() {
+        ++accelReads;
+        return 0;
+      },
+    };
+    const flownAccel = fly({ body, interval: { start: 0, end }, start, solids: [accelerating] });
+    assert.ok(flownAccel.stretches.length > 0);
+    assert.ok(accelReads > 1);
   });
 
   test("a rolling ball comes to rest by its rolling friction and stays", (): void => {

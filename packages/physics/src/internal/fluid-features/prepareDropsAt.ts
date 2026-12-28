@@ -20,8 +20,19 @@ export function prepareDropsAt(
   const replay: (step: number) => IAutoMovieFluidState = prepareFluidDomainReplay(
     domain,
   );
+  let lastStep: number = -1;
+  let lastDepths: readonly number[] | null = null;
+  const depthAt = (cell: number, birthTime: number): number => {
+    const birthStep: number = fluidDomainStep(domain, birthTime);
+    if (birthStep !== lastStep || lastDepths === null) {
+      lastDepths = replay(birthStep).depth;
+      lastStep = birthStep;
+    }
+    return lastDepths[cell]!;
+  };
   const sample: (state: IAutoMovieFluidState) => IAutoMovieFluidDrops = prepareFluidDrops(
     domain,
+    depthAt,
   );
   return (elapsed) => {
     const asked: number = fluidDomainStep(domain, elapsed);

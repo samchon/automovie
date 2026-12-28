@@ -12,6 +12,7 @@ import { prepareFluidEmitter } from "./prepareFluidEmitter";
 /** Bind a domain's emitters once for repeated reads of its own solved states. */
 export function prepareFluidDrops(
   domain: IAutoMovieFluidDomain,
+  depthAt?: (cell: number, birthTime: number) => number,
 ): (state: IAutoMovieFluidState) => IAutoMovieFluidDrops {
   const id: string = domain.id;
   const emitters: ReturnType<typeof prepareFluidEmitter>[] =
@@ -21,7 +22,7 @@ export function prepareFluidDrops(
     const time: number = state.time;
     const particles: IAutoMovieFluidDrop[] = [];
     for (const emitter of emitters)
-      emitFluidDrops(emitter, state, time, particles);
+      emitFluidDrops(emitter, state, time, particles, depthAt);
     return { step: state.step, time, particles };
   };
 }

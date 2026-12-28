@@ -10,6 +10,8 @@ import { describe, test, vi } from "vitest";
 
 import { AutoMoviePhysicsBalance as Balance } from "../../operations/AutoMoviePhysicsBalance";
 import type { ILoadWarmBasis } from "./ILoadWarmBasis";
+import { boundRegion } from "./boundRegion";
+import { outlineRegion } from "./outlineRegion";
 import { prepareBearing } from "./prepareBearing";
 import { prepareLoadSearch } from "./prepareLoadSearch";
 import { prepareSupportSearch } from "./prepareSupportSearch";
@@ -737,5 +739,51 @@ describe("prepareSupportRegion", () => {
     const fresh: readonly (readonly number[])[] = loads.map((load) => probe(prepareSupportSearch({ contacts: LEANING }), load));
     assert.deepEqual(forward, fresh);
     assert.deepEqual(reverse, fresh);
+  });
+
+  test("boundRegion skips redundant side sorting on closed hulls and preserves counter-clockwise order on open regions", (): void => {
+    const sorts = vi.spyOn(Array.prototype, "sort");
+    try {
+      const counts: number[] = [];
+      for (const n of [8, 16]) {
+        const places = Array.from({ length: n }, (_, i) => {
+          const angle = (2 * Math.PI * i) / n;
+          return {
+            value: 0, open: false, x: Math3.cos(angle), z: Math3.sin(angle),
+            held: 1, excess: 0, moment: REST, force: REST, loads: null,
+          };
+        });
+        sorts.mockClear();
+        outlineRegion(places, 1e-6);
+        const outlineSorts = sorts.mock.calls.length;
+        sorts.mockClear();
+        const sides = boundRegion(places, [], 1e-6, 1e-4);
+        counts.push(sorts.mock.calls.length - outlineSorts);
+        assert.equal(sides.length, n);
+        // Verify counter-clockwise cyclic order of unit normals.
+        for (let i = 0; i < sides.length; ++i) {
+          const a = sides[i]!;
+          const b = sides[(i + 1) % sides.length]!;
+          assert.ok(a.x * b.z - a.z * b.x > 0, `not CCW at ${i}`);
+        }
+      }
+      // boundRegion performs 0 additional sorts beyond outlineRegion on closed hulls.
+      assert.deepEqual(counts, [0, 0]);
+      // Positive control: open directions require sorting the merged open and hull sides once.
+      const openPlaces = [
+        { value: 0, open: false, x: 0, z: 0, held: 1, excess: 0, moment: REST, force: REST, loads: null },
+        { value: 0, open: false, x: 1, z: 0, held: 1, excess: 0, moment: REST, force: REST, loads: null },
+        { value: 0, open: false, x: 0, z: 1, held: 1, excess: 0, moment: REST, force: REST, loads: null },
+      ];
+      const openSides = boundRegion(openPlaces, [{ x: -1, z: 0, curved: false }], 1e-6, 1e-4);
+      assert.ok(openSides.length >= 2);
+      for (let i = 0; i + 1 < openSides.length; ++i) {
+        const a = openSides[i]!;
+        const b = openSides[i + 1]!;
+        assert.ok(Math3.atan2(a.z, a.x) <= Math3.atan2(b.z, b.x) + 1e-12);
+      }
+    } finally {
+      sorts.mockRestore();
+    }
   });
 });

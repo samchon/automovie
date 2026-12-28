@@ -20,17 +20,23 @@ export function emitFluidDrops(
   state: IAutoMovieFluidState,
   time: number,
   particles: IAutoMovieFluidDrop[],
+  depthAt?: (cell: number, birthTime: number) => number,
 ): void {
   const { id, rate, lifetime, speed, size }: IAutoMovieFluidEmitter =
     emitter.declared;
-  const originY: number = emitter.bedY + state.depth[emitter.cell]!;
+  const fallbackOriginY: number = emitter.bedY + state.depth[emitter.cell]!;
   // The rounded window of births approximates birth <= time < birth + lifetime.
   const oldest: number = Math.max(0, Math.floor((time - lifetime) * rate) + 1);
   // Counted, since adding one to an index beyond the safe integers may not advance it.
   const living: number = Math.floor(time * rate) - oldest + 1;
   for (let at: number = 0; at < living; ++at) {
     const index: number = oldest + at;
-    const age: number = Math.max(0, time - index / rate);
+    const birthTime: number = index / rate;
+    const age: number = Math.max(0, time - birthTime);
+    const originY: number =
+      depthAt !== undefined
+        ? emitter.bedY + depthAt(emitter.cell, birthTime)
+        : fallbackOriginY;
     const direction: IAutoMovieVector3 = emitter.launch(index);
     particles.push({
       emitter: id,
