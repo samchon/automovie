@@ -6,6 +6,7 @@ import type { IImpactAim } from "./IImpactAim";
 import type { IImpactPush } from "./IImpactPush";
 import type { IImpactSystem } from "./IImpactSystem";
 import { composeImpactSystem } from "./composeImpactSystem";
+import { composeMass } from "./composeMass";
 import { factorSymmetric } from "./factorSymmetric";
 import { prepareContact } from "./prepareContact";
 import { prepareImpactBody } from "./prepareImpactBody";
@@ -206,29 +207,39 @@ describe("impact optimization guards (W16, R9)", (): void => {
           origin,
         ),
       );
-      // Sparse half-solve on 8 single-branch tip rows visits ONLY the active branch's ancestors
-      // (branchLen * (branchLen - 1) / 2 off-diagonals + branchLen diagonals per row), not all 4 branches.
-      const halfBound: number = 8 * ((branchLen * (branchLen - 1)) / 2 + branchLen);
-      assert.ok(shareReads <= halfBound, `IM1 shareReads=${shareReads} exceeded active-branch half-solve bound ${halfBound} for N=${size}`);
-
-      // Independent dense reference (without parents) for Delassus parity within 1e-12.
-      const denseMass = factorSymmetric(
-        (() => {
-          const dense = new Float64Array(size * size);
-          // Reconstruct full M from prepareImpactBody's dense fallback by reversing order or recomposing via dense solve.
-          for (let col: number = 0; col < size; ++col) {
-            const e: Float64Array = new Float64Array(size);
-            e[col] = 1;
-            const s: Float64Array = solveSymmetric(prepared.mass, e);
-            for (let r: number = 0; r < size; ++r) dense[r * size + col] = s[r]!;
-          }
-          return dense;
-        })(),
-        size,
+      // Sparse half-solve on 8 single-branch tip rows visits ONLY the active branch's strict ancestors
+      // (branchLen * (branchLen - 1) / 2 off-diagonals per row; 0 diagonal reads, 0 visits to the other 3 branches).
+      const exactActiveAncestorReads: number = 8 * ((branchLen * (branchLen - 1)) / 2);
+      assert.ok(shareReads > 0, "expected nonzero ancestor reads on active branch");
+      assert.equal(
+        shareReads,
+        exactActiveAncestorReads,
+        `IM1 shareReads=${shareReads} != exact active-branch ancestor count ${exactActiveAncestorReads} for N=${size}`,
       );
+
+      // Independent dense reference (recomposed from composeMass without parents) for Delassus parity within 1e-12.
+      const rawMass: Float64Array = composeMass(body.links, prepared.movements, origin);
+      const denseMass = factorSymmetric(rawMass, size);
+      // Positive control: dense solve without parents reads O(N^2) lower entries (> sparse solveReads).
+      let denseSolveReads: number = 0;
+      const countedDense = {
+        ...denseMass,
+        lower: new Proxy(denseMass.lower, {
+          get(target, prop) {
+            if (typeof prop === "string" && /^\d+$/.test(prop)) ++denseSolveReads;
+            const val: unknown = Reflect.get(target, prop, target);
+            return typeof val === "function" ? val.bind(target) : val;
+          },
+        }),
+      };
+      const denseSolved: Float64Array = solveSymmetric(countedDense, rhs);
+      assert.ok(denseSolveReads > solveReads, `expected dense reads ${denseSolveReads} > sparse reads ${solveReads}`);
+      for (let k: number = 0; k < size; ++k)
+        assert.ok(Math.abs(solved[k]! - denseSolved[k]!) < 1e-12, `solve(${k}): ${solved[k]} vs ${denseSolved[k]}`);
+
       const sys = composeImpactSystem(rows);
       for (let i: number = 0; i < 8; ++i) {
-        const refMoved = solveSymmetric(prepared.mass, rows[i]![0]!.read);
+        const refMoved = solveSymmetric(denseMass, rows[i]![0]!.read);
         for (let j: number = 0; j < 8; ++j) {
           let expected: number = 0;
           const rj = rows[j]![0]!.read;
@@ -239,7 +250,6 @@ describe("impact optimization guards (W16, R9)", (): void => {
           );
         }
       }
-      assert.equal(denseMass.size, size);
 
       // End-to-end positive control: resolveImpact with a real contact impulse matches full velocity change.
       const tip: number = branchLen;
@@ -408,5 +418,58 @@ describe("impact optimization guards (W16, R9)", (): void => {
     assert.equal(next[1], 0, `open contact got spurious tangential impulse ${next[1]}`);
     assert.equal(next[2], 0, `open contact got spurious tangential impulse ${next[2]}`);
     assert.ok(next[3]! > 0);
+  });
+
+  test("Finding 6b: coupled multi-corner frictional impact with 5-DOF tow join converges within STILL without undecided findings", (): void => {
+    const inertia: number = (1 * (0.2 * 0.2 + 0.2 * 0.2)) / 12;
+    const towed: AutoMoviePhysicsImpact.IBody = {
+      body: 0,
+      root: "answers",
+      links: [{
+        origin: { x: 0, y: 0.1, z: 0 },
+        centre: { x: 0, y: 0.1, z: 0 },
+        mass: 1,
+        inertia: Float64Array.of(inertia, inertia, inertia, 0, 0, 0),
+        linear: { x: 0.15, y: -0.05, z: 0.4 },
+        angular: { x: 0.2, y: 0.5, z: -0.1 },
+      }],
+      freedoms: [],
+    };
+    const corners: readonly (readonly [number, number])[] = [
+      [-0.1, -0.1],
+      [0.1, -0.1],
+      [-0.1, 0.1],
+      [0.1, 0.1],
+    ];
+    const touches: AutoMoviePhysicsImpact.ITouch[] = corners.map(([cx, cz], idx) => ({
+      statement: idx + 1,
+      a: { body: -1, link: 0, answers: false },
+      b: { body: 0, link: 0, answers: true },
+      point: { x: cx, y: 0, z: cz },
+      normal: { x: 0, y: 1, z: 0 },
+      response: { friction: 0.6, restitution: 0.1, compliance: 0, stated: true },
+    }));
+    // 5-DOF tow join fixing x, y, z, rx, rz (leaving turnY open) while tractor pulls along +z.
+    const join: AutoMoviePhysicsImpact.IJoin = {
+      statement: 10,
+      a: { body: -1, link: 0, answers: false },
+      b: { body: 0, link: 0, answers: true },
+      point: { x: 0, y: 0.1, z: 0 },
+      rows: Float64Array.of(
+        1, 0, 0, 0, 0, 0,
+        0, 0, 1, 0, 0, 0,
+        0, 0, 0, 1, 0, 0,
+        0, 0, 0, 0, 1, 0,
+        0, 0, 0, 0, 0, 1,
+      ),
+      speeds: Float64Array.of(0, 0, 0, 0, 0.4),
+    };
+    const res = resolveImpact({ bodies: [towed], touches, joins: [join], pushes: [] });
+    assert.equal(res.success, true);
+    assert.equal(
+      (res.warnings ?? []).filter((w) => w.kind === "undecided").length,
+      0,
+      `unexpected undecided warnings: ${JSON.stringify(res.warnings)}`,
+    );
   });
 });
