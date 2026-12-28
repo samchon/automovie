@@ -28,7 +28,10 @@ const SIDE: IHumanLidRig.ISide = {
 };
 
 /** The three vertices, whose free one takes the mean of its two neighbours, told of each solve of a motion. */
-function prepare(told: () => void = (): void => undefined): Exterior {
+function prepare(
+  told: () => void = (): void => undefined,
+  inner: AutoMovieVector3Tuple = INNER!,
+): Exterior {
   // Each answer lies in the same buffer, as a field may give it.
   const answer: Float64Array = new Float64Array(4);
   const field: AutoMovieGeometryHarmonicFieldOperations.IHarmonicField = {
@@ -51,7 +54,7 @@ function prepare(told: () => void = (): void => undefined): Exterior {
   };
   return prepareHumanLidExterior(
     SIDE, [...INNER!, ...FREE!, ...OUTER!],
-    new Map<number, IHumanLidPoint>([[0, { rest: INNER!, gap: 0.001, turn: [0, 0, 0], lift: 0 }]]),
+    new Map<number, IHumanLidPoint>([[0, { rest: inner, gap: 0.001, turn: [0, 0, 0], lift: 0 }]]),
     new Map<number, IHumanLidPoint>([[1, { rest: FREE!, gap: 0.001, turn: [0, 0, 0], lift: 0 }]]),
     field,
   );
@@ -65,6 +68,25 @@ function lay(exterior: Exterior, inner: AutoMovieVector3Tuple, outer: AutoMovieV
   exterior.project(samples, SIDE.radius, carried);
   return [...samples.get(1)!.point];
 }
+
+test.each([8, 16])("rests each border length once across %i pose changes", (count): void => {
+  let reads = 0;
+  const rest = new Proxy(INNER!, {
+    get(target, key) {
+      if (key === "0" || key === "1" || key === "2") ++reads;
+      return Reflect.get(target, key);
+    },
+  });
+  const exterior = prepare(() => {}, rest);
+  for (let j = 0; j < count; ++j) {
+    const start: AutoMovieVector3Tuple = [0.012, j % 2 ? 0.004 : -0.001, 0];
+    const end: AutoMovieVector3Tuple = [0.014, j % 3 ? 0.006 : 0.007, 0];
+    assert.deepEqual(lay(exterior, start, end), lay(prepare(), start, end));
+  }
+  // Three components for the resting norm, then six for each cross
+  // product and three for its dot product. The norm stays constant.
+  assert.ok(reads <= 3 + 9 * count, JSON.stringify({ count, reads }));
+});
 
 test("an edge that did not move is not solved again, and any change of it is", (): void => {
   let solves: number = 0;

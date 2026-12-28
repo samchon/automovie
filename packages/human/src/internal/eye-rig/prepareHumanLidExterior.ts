@@ -121,6 +121,12 @@ export function prepareHumanLidExterior(
     outEdgeWeightList.push(w);
   });
 
+  // Motion changes the new length, but each border keeps its own
+  // original distance from the globe throughout this prepared field.
+  const lengthOf = ([x, y, z]: AutoMovieVector3Tuple): number =>
+    AutoMovieGeometryMath.hypot(x, y, z);
+  const innerSize: Float64Array = Float64Array.from(innerRest, lengthOf);
+  const outerSize: Float64Array = Float64Array.from(outerRest, lengthOf);
   const innerCount: number = innerVertsList.length;
   const innerVerts: Int32Array = Int32Array.from(innerVertsList);
 
@@ -178,11 +184,12 @@ export function prepareHumanLidExterior(
     slot: number,
     place: AutoMovieVector3Tuple,
     rest: AutoMovieVector3Tuple,
+    size: number,
     out: Float64Array,
   ): void {
     out.set(measureHumanLidTurn(rest, place), 4 * slot);
     out[4 * slot + 3] =
-      hypot(place[0], place[1], place[2]) - hypot(rest[0], rest[1], rest[2]);
+      hypot(place[0], place[1], place[2]) - size;
   }
 
   /** Unit direction of a face vertex under a turn. */
@@ -262,6 +269,7 @@ export function prepareHumanLidExterior(
           start[2] + (shift?.[2] ?? 0),
         ],
         innerRest[s]!,
+        innerSize[s]!,
         innerDelta,
       );
     }
@@ -282,6 +290,7 @@ export function prepareHumanLidExterior(
         s,
         [sx + (shift?.[0] ?? 0), sy + (shift?.[1] ?? 0), sz + (shift?.[2] ?? 0)],
         outerRest[s]!,
+        outerSize[s]!,
         outerDelta,
       );
     }
@@ -331,6 +340,7 @@ export function prepareHumanLidExterior(
         s,
         [x + shift[0], y + shift[1], z + shift[2]],
         outerRest[s]!,
+        outerSize[s]!,
         outerDelta,
       );
     }

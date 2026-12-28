@@ -4,8 +4,39 @@ import assert from "node:assert";
 import { test } from "vitest";
 
 import type { IHumanLidPoint } from "./IHumanLidPoint";
+import { matchHumanLidArcs } from "./matchHumanLidArcs";
 import { prepareHumanLidSeam } from "./prepareHumanLidSeam";
 import { turnHumanLidRay } from "./turnHumanLidRay";
+
+test.each([8, 16])("reciprocal pairs preserve the first nearest sample on %i stations", (count): void => {
+  const even: number[] = Array.from({ length: count + 1 }, (_, i) => i / count);
+  const repeats: number[] = even.flatMap((place, i) => i % 2 ? [place, place] : [place]);
+  const uneven: number[] = [0, 1 / (2 * count), 3 / (2 * count), 0.5, 1];
+  const work: number[] = [];
+  for (const [a, b] of [[even, even], [repeats, uneven], [uneven, repeats], [repeats, repeats],
+    [even.map(() => 0), even], [even, [0, 1]]] as const) {
+    const nearest = (row: readonly number[], value: number): number => {
+      const gaps = row.map((point) => Math.abs(point - value));
+      return gaps.indexOf(Math.min(...gaps));
+    };
+    const expected: [number, number][] = [];
+    for (let i = 1; i + 1 < a.length; ++i) {
+      const j = nearest(b, a[i]!);
+      if (j > 0 && j + 1 < b.length && nearest(a, b[j]!) === i) expected.push([i, j]);
+    }
+    let reads = 0;
+    const measured = (row: readonly number[]) => new Proxy(row, {
+      get(target, key) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+        return Reflect.get(target, key);
+      },
+    });
+    assert.deepEqual(matchHumanLidArcs(measured(a), measured(b)), expected);
+    // A merge in each direction visits each position at most twice.
+    work.push(Math.max(0, reads - 2 * (a.length + b.length)));
+  }
+  assert.deepEqual(work, work.map(() => 0));
+});
 
 /** A resting sample, one clearance off a globe of twelve millimetres. */
 function sample(x: number, y: number, z: number): IHumanLidPoint {
