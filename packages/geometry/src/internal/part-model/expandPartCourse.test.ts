@@ -3,10 +3,42 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { ModelIssues } from "../model-runtime/ModelIssues";
+import { courseStations } from "../model-runtime/courseStations";
+import { coursePath } from "../model-runtime/coursePath";
+import { identity } from "../rigid-transforms/transform/identity";
 import { buildPartTravelChain } from "./buildPartTravelChain";
 import { expandPartCourse } from "./expandPartCourse";
 
 type Stations = Parameters<typeof buildPartTravelChain>[3];
+
+test("Define deterministic numeric course keys and reject sibling identity conflicts", () => {
+  for (const count of [8, 16]) {
+    for (const first of [0, 1, Number.MAX_SAFE_INTEGER - (count - 1)]) {
+      const issues = new ModelIssues();
+      const run = expandPartCourse({ shape: { type: "circle" }, first, count }, [], issues);
+      assert.ok(run);
+      assert.deepEqual(run.keys, Array.from({ length: count }, (_, i) => String(first + i)));
+      const explicit = expandPartCourse({ shape: { type: "circle" }, keys: run.keys, count }, [], issues);
+      assert.ok(explicit);
+      assert.deepEqual(run.frames, explicit.frames);
+      assert.deepEqual(run.stationsOf(0), []);
+      assert.deepEqual(issues.errors, []);
+    }
+    for (const first of [-1, 0.5, Number.MAX_SAFE_INTEGER, 1]) {
+      let frames = 0;
+      const issues = new ModelIssues();
+      const run = expandPartCourse({
+        shape: { type: "circle", get clockwise() { ++frames; return false; } }, first, count,
+        ...(first === 1 && { keys: Array.from({ length: count }, (_, i) => String(i)) }),
+      }, ["course"], issues);
+      assert.equal(frames, 0);
+      assert.equal(run, null);
+      assert.deepEqual(issues.errors.map(({ kind, segments }) => [kind, ...segments]), [
+        [first === 1 ? "conflict" : "range", "course", "first"],
+      ]);
+    }
+  }
+});
 
 test("invalid course counts are reported before generating or naming copies", () => {
   for (const count of [0, -1, 1.5, NaN, Infinity, 0x1_0000_0000]) {
@@ -56,6 +88,43 @@ test("an open uniform line needs only its ends and each copy's rest station", ()
       assert.deepEqual(issues.errors, []);
       assert.equal(rows, 3 * count - 2);
     }
+});
+
+test("Close travelling assemblies on an open course without losing the return station", () => {
+  for (const step of [1, -1, "distance"] as const) {
+    const issues = new ModelIssues();
+    const run = expandPartCourse({
+      shape: { type: "path", pieces: [{ length: 7 }] }, count: 2, spacing: 3,
+      travels: { by: "run", step, closed: true },
+    }, [], issues);
+    assert.ok(run && run.closed);
+    const places = [identity(), identity()];
+    places[1]!.translation.z = 3;
+    const explicit = courseStations({ places, linear: false, closed: true }, step === "distance");
+    for (const i of [0, 1]) {
+      const rows: Stations = run.stationsOf(i);
+      assert.deepEqual(rows, explicit(i));
+      assert.deepEqual(rows.map((row) => row.steps), step === "distance" ? [0, 3, 6] : [0, 1, 2]);
+      assert.deepEqual(rows.map((row) => row.frame.translation.z), i ? [3, 0, 3] : [0, 3, 0]);
+    }
+    assert.deepEqual(issues.errors, []);
+  }
+});
+
+test("path stations reuse every prepared copy frame and never mount an unused tail", () => {
+  const mounts = [8, 16].map((count) => {
+    const path = coursePath({ type: "path", pieces: Array.from({ length: count }, () => ({ length: 1 })) });
+    const frames = Array.from({ length: count }, (_, i) => path.at(i));
+    let calls = 0;
+    const course = {
+      path, spacing: 1, count, closed: true, copyFrame: (i: number) => frames[i]!,
+      frame: (at: number) => { ++calls; return path.at(at); },
+    };
+    const stations = courseStations(course, false);
+    for (let i = 0; i < count; ++i) stations(i);
+    return calls;
+  });
+  assert.deepEqual(mounts, [0, 0]);
 });
 
 test("a patterned line and a returning line retain their nonuniform travel", () => {

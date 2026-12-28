@@ -2241,6 +2241,7 @@ export function assemblePartModel(
           "Draw it as a part of its own on one of the parts, or take the model without it.",
         );
 
+      let numbered: Map<string, IChildEntry> | undefined;
       for (const [useName, rawUse] of Object.entries(assembly.uses)) {
         if (!useName) {
           issues.tell(
@@ -2352,10 +2353,8 @@ export function assemblePartModel(
               }
               for (let i: number = 0; i < expanded.count; ++i) {
                 const key: string = expanded.keys[i]!;
-                const childOccPath: readonly string[] = [
-                  ...occPath,
-                  `${useName}[${key}]`,
-                ];
+                const label = boundCourse.first === undefined ? `${useName}[${key}]` : useName + key;
+                const childOccPath: readonly string[] = [...occPath, label];
                 const sub: ISubtree = buildUse(
                   input.resolveCopy?.(childOccPath) ?? rawUse,
                   childOccPath,
@@ -2376,7 +2375,7 @@ export function assemblePartModel(
                 const entry: IChildEntry = {
                   useName,
                   copyKey: key,
-                  label: `${useName}[${key}]`,
+                  label,
                   sourcePath: coursePath,
                   subtree: sub,
                   courseFrame: expanded.frames[i]!,
@@ -2392,6 +2391,7 @@ export function assemblePartModel(
                       }
                     : {}),
                 };
+                if (boundCourse.first !== undefined) (numbered ??= new Map()).set(label, entry);
                 byKey.set(key, entry);
                 allChildren.push(entry);
               }
@@ -2423,6 +2423,19 @@ export function assemblePartModel(
           byKey.set(undefined, entry);
           allChildren.push(entry);
         }
+      }
+
+      if (numbered) {
+        let conflict = false;
+        for (const entry of allChildren) {
+          const owner = numbered.get(entry.label);
+          if (owner && owner !== entry) {
+            conflict = true;
+            issues.tell("model.assembly", "duplicate", [...owner.sourcePath, "first"],
+              `Numbered occurrence "${entry.label}" duplicates a sibling.`, entry.label);
+          }
+        }
+        if (conflict) return tree;
       }
 
       // Verify unambiguous single base occurrence.

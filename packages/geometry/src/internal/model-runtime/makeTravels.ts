@@ -37,7 +37,8 @@ export function makeTravels(making: IJointMaking): void {
       const { count, path: way } = copies;
       const closed: boolean = copies.closed || !!travels.closed;
       const stationsOf = courseStations(way
-        ? { path: way, spacing: copies.step, frame: (at) => copies.frameAt(at, layout.anchor) }
+        ? { path: way, closed, count, spacing: copies.step,
+            copyFrame: (i) => copies.frame(i, layout.anchor), frame: (at) => copies.frameAt(at, layout.anchor) }
         : {
             places: Array.from(
               { length: course.type === "places" ? course.places.length : count },

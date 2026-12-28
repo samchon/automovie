@@ -43,6 +43,19 @@ export function expandPartCourse(
   const closed: boolean = copies.closed || Boolean(spec.travels?.closed);
 
   const keys: string[] = [];
+  if (spec.first !== undefined) {
+    const conflict = spec.keys !== undefined;
+    if (conflict || !Number.isSafeInteger(spec.first) || spec.first < 0 ||
+        spec.first > Number.MAX_SAFE_INTEGER - (count - 1)) {
+      issues.tell(
+        "model.assembly", conflict ? "conflict" : "range", [...path, "first"],
+        conflict ? "A numbered course cannot also state copy keys." :
+          "Every course number from the first to the last must be a nonnegative safe integer.",
+        spec.first,
+      );
+      return null;
+    }
+  }
   if (spec.keys !== undefined) {
     if (spec.keys.length !== count) {
       issues.tell(
@@ -80,7 +93,8 @@ export function expandPartCourse(
       keys.push(key);
     }
   } else {
-    for (let i: number = 0; i < count; ++i) keys.push(String(i));
+    const first = spec.first ?? 0;
+    for (let i: number = 0; i < count; ++i) keys.push(String(first + i));
   }
 
   const resolve = (): IAutoMovieTransform => identity();
@@ -97,7 +111,8 @@ export function expandPartCourse(
 
   const stationsOf = spec.travels
     ? courseStations(way
-        ? { path: way, spacing: copies.step, frame: (at) => copies.frameAt(at, resolve) }
+        ? { path: way, closed, count, spacing: copies.step, copyFrame: (i) => frames[i]!,
+            frame: (at) => copies.frameAt(at, resolve) }
         : { places: frames, closed, linear: copies.linear }, spec.travels.step === "distance")
     : () => [];
 

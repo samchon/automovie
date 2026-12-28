@@ -3,6 +3,30 @@ import { test } from "vitest";
 
 import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
 
+test("Use one unitless floor expression for course count span and mass", () => {
+  const units = { width: "m", diameter: "m", pitch: "m", kg: "kg" };
+  const count = { operator: "+", right: 1, left: { function: "floor", of: {
+    operator: "/", left: { operator: "-", left: { dimension: "width" }, right: { dimension: "diameter" } },
+    right: { dimension: "pitch" },
+  } } } as const;
+  for (const [width, expected] of [[8.999999999999998, 8], [9, 9], [9.000000000000002, 9], [0.5, 0], [1, 1], [9, 9]] as const) {
+    const values = { width, diameter: 1, pitch: 1, kg: 2 };
+    for (const [expression, unit, answer] of [
+      [count, "", expected],
+      [{ operator: "*", left: count, right: { dimension: "kg" } }, "kg", expected * 2],
+      [{ operator: "*", left: { operator: "-", left: count, right: 1 }, right: { dimension: "pitch" } }, "m", expected - 1],
+    ] as const) {
+      const result = AutoMovieGeometryModel.evaluatePartExpression(expression, values, units, unit);
+      assert.ok(result.success);
+      assert.equal(result.value, answer);
+    }
+  }
+  for (const expression of [count, { function: "floor", of: { dimension: "width" } }] as const) {
+    const bad = AutoMovieGeometryModel.evaluatePartExpression(expression, { width: 5, diameter: 1, pitch: 0 }, units, "");
+    assert.ok(!bad.success && bad.errors[0]!.kind === "range");
+  }
+});
+
 test("evaluates an expression over bound values and tells what it cannot read", (): void => {
   const units = { width: "m", turn: "degrees" };
   const half = { operator: "*", left: { dimension: "width" }, right: 0.5 } as const;

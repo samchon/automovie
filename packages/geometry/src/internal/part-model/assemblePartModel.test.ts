@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
+import type { IAutoMovieGeometryPartPoseReader } from "../../model/IAutoMovieGeometryPartPoseReader";
 import { inspectMeshTopology } from "../mesh-inspection/inspectMeshTopology";
 import { modelReader } from "../model-runtime/modelReader";
 import { identity } from "../rigid-transforms/transform/identity";
@@ -2042,6 +2043,113 @@ test("advances by metres independently of copy pitch and keeps the landing stati
       const moved = at(run);
       assert.deepEqual(moved.landing, rest.landing);
       assert.ok(nclose(moved.hand0!.xyz[2] - rest.hand0!.xyz[2], run === 12 ? 0 : run, 1e-12));
+    }
+  }
+});
+
+test("Bind dependent counts after dimensions and reject invalid inputs explicitly", () => {
+  const expression = {
+    function: "floor", of: { operator: "/", left: { dimension: "width" }, right: { dimension: "pitch" } },
+  } as const;
+  const build = (width: number, symbolic: boolean, first?: number, collision?: "before" | "after") => {
+    const part: IAutoMoviePartAssembly = {
+      type: "assembly", base: "base", joins: {},
+      uses: {
+        base: { part: block({}) },
+        ...(collision === "before" && { bar1: { part: block({}) } }),
+        bar: { part: block({ pin: port(0, 0, 0) }), course: {
+          shape: { type: "line", along: "x", align: "min" }, spacing: 1,
+          count: symbolic ? expression : Math.floor(width), first,
+        } },
+        ...(collision === "after" && { bar1: { part: block({}) } }),
+      },
+      ports: { pin: { use: "bar", name: "pin", each: "copy" } },
+    };
+    return AutoMovieGeometryModel.assemblePart({
+      id: "rail", root: { part }, bindings: { width, pitch: 1 }, units: { width: "m", pitch: "m" },
+    });
+  };
+  for (const count of [8, 16, 8]) {
+    const direct = build(count + 0.25, false, 1);
+    const bound = build(count + 0.25, true, 1);
+    assert.ok(direct.success && bound.success, JSON.stringify(bound.success || bound.errors));
+    assert.deepEqual(Object.keys(bound.value.ports).sort(), Array.from({ length: count }, (_, i) => "pin" + (i + 1)).sort());
+    assert.deepEqual(bound.value.model.parts, direct.value.model.parts);
+    assert.deepEqual(bound.value.model.properties, direct.value.model.properties);
+    assert.equal(bound.value.model.properties!.mass, count + 1);
+    assert.ok(bound.value.model.parts.some(({ id }) => id === "bar1:bar1"));
+    assert.equal(bound.value.ports["pin1"]!.restFrame.translation.x, 0);
+  }
+  const normal = build(2, false);
+  assert.ok(normal.success && normal.value.model.parts.some(({ id }) => id === "bar[0]:bar[0]"));
+  for (const width of [-1, 0, 0.9999999999999999]) {
+    const bad = build(width, true, 1);
+    assert.ok(!bad.success && bad.errors.some(({ kind }) => kind === "range"));
+  }
+  for (const order of ["before", "after"] as const) {
+    const conflict = build(2, false, 1, order);
+    assert.ok(!conflict.success && conflict.errors.some(({ kind }) => kind === "duplicate"));
+  }
+});
+
+test("numbered courses retain nested references and copy addresses across edits", () => {
+  for (const count of [8, 16, 8]) {
+    const paths: string[] = [];
+    const rail: IAutoMoviePartAssembly = {
+      type: "assembly", base: "base", joins: {},
+      uses: {
+        base: { part: block({}) },
+        "picket-": { part: block({ pin: port(0, 0, 0) }), course: {
+          shape: { type: "line", along: "x", align: "min" }, spacing: 1, count, first: 0,
+        } },
+      },
+      ports: {
+        pins: { use: "picket-", name: "pin", each: "copy" },
+        last: { use: "picket-", name: "pin", key: String(count - 1) },
+      },
+    };
+    const made = AutoMovieGeometryModel.assemblePart({
+      id: "outer", root: { part: {
+        type: "assembly", base: "rail", uses: { rail: { part: rail } }, joins: {},
+        ports: { end: { use: "rail", name: "last" }, grips: { use: "rail", name: "pins", each: "copy" } },
+      } },
+      resolveCopy: (path) => {
+        paths.push(path.join("/"));
+        return null;
+      },
+    });
+    assert.ok(made.success);
+    assert.deepEqual(paths, Array.from({ length: count }, (_, i) => "outer/rail/picket-" + i));
+    assert.equal(made.value.ports.end!.restFrame.translation.x, count - 1);
+    for (let i = 0; i < count; ++i)
+      assert.equal(made.value.ports["grips" + i]!.restFrame.translation.x, i);
+  }
+});
+
+test("two travelling copies swap and return on an open path closed by the motion", () => {
+  for (const step of [1, -1, "distance"] as const) {
+    const part: IAutoMoviePartAssembly = {
+      type: "assembly", base: "rail", joins: {},
+      uses: {
+        rail: { part: block({}) },
+        tile: { part: block({ center: port(0, 0, 0) }), course: {
+          shape: { type: "path", pieces: [{ length: 3 }] },
+          count: 2, keys: ["a", "b"], travels: { by: "run", step, closed: true },
+        } },
+      },
+      rig: { channels: [{ id: "run", unit: "1", range: { least: -12, most: 12 }, rest: 0 }] },
+      controls: { run: { channel: "run" } },
+      ports: { tile: { use: "tile", name: "center", each: "copy" } },
+    };
+    const made = AutoMovieGeometryModel.assemblePart({ id: "pair", root: { part } });
+    assert.ok(made.success, JSON.stringify(made.success || made.errors));
+    const reader = AutoMovieGeometryModel.preparePart(made.value, { ports: ["tilea", "tileb"], controls: ["run"] });
+    assert.ok(reader.success);
+    for (const n of [0, 1, 2, -1, -2, 3, 0]) {
+      const pose: ReturnType<IAutoMovieGeometryPartPoseReader["pose"]> =
+        reader.value.pose({ run: n * (step === "distance" ? 3 : step) });
+      assert.ok(pose.success, JSON.stringify([step, n, pose.success || pose.errors]));
+      assert.deepEqual([pose.value.ports.tilea!.xyz[2], pose.value.ports.tileb!.xyz[2]], n % 2 ? [3, 0] : [0, 3]);
     }
   }
 });

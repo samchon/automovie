@@ -14,6 +14,9 @@ interface IStation {
 export function courseStations(
   course: {
     readonly path: ICoursePath;
+    readonly count: number;
+    readonly closed: boolean;
+    readonly copyFrame: (index: number) => IAutoMovieTransform;
     readonly spacing: number;
     readonly frame: (way: number) => IAutoMovieTransform;
   } | {
@@ -50,26 +53,50 @@ export function courseStations(
       });
     };
   }
-  const { path, spacing, frame } = course;
-  const unit: number = metres ? 1 : spacing;
-  const { length, closed } = path;
-  const turning: ReadonlyMap<number, IAutoMovieTransform> = new Map(
-    path.ways.map((way): [number, IAutoMovieTransform] => [way, frame(way)]),
-  );
-  // Two turning points nearer than this are one.
-  const same: number = weldDistance(length);
+  const { path, spacing, frame, closed, count, copyFrame } = course;
+  const unit = metres ? 1 : spacing;
+  // Travel can close an open path. Its last copy returns straight to the
+  // first, in one step or by the chord in metres. The unoccupied tail of
+  // the open path is then outside the trip.
+  const returns = closed && !path.closed;
+  const end = returns ? Math.min(path.length, (count - 1) * spacing) : path.length;
+  const length = returns ? end + (metres
+    ? distance(copyFrame(0).translation, copyFrame(count - 1).translation)
+    : spacing) : end;
+  const same = weldDistance(length);
+  const turning = new Map<number, IAutoMovieTransform>();
+  for (const way of path.ways) {
+    if (way > end || (path.closed && way === end)) break;
+    const index = Math.round(way / spacing);
+    turning.set(way, index < count && index * spacing === way ? copyFrame(index) : frame(way));
+  }
+  if (returns && !turning.has(end)) turning.set(end, copyFrame(count - 1));
   return (copy) => {
-    const own: number = Math.min(length, copy * spacing);
-    const rest: IAutoMovieTransform = turning.get(own) ?? frame(own);
-    const rows: IStation[] = [{ steps: 0, frame: rest }];
+    const own = Math.min(end, copy * spacing);
+    const rest = turning.get(own) ?? copyFrame(copy);
+    const rows: IStation[] = [];
+    const start = { steps: 0, frame: rest };
+    if (closed) rows.push(start);
+    let inserted = closed;
     for (const [way, place] of turning) {
-      // The end of a closed path is its start.
-      if (closed && way === length) continue;
-      const on: number = closed && way <= own + same ? way + length : way;
-      if (Math.abs(on - own) > same && !(closed && on > own + length - same))
-        rows.push({ steps: (on - own) / unit, frame: place });
+      if (closed && way <= own + same) continue;
+      if (!inserted && way > own) {
+        rows.push(start);
+        inserted = true;
+      }
+      if (Math.abs(way - own) > same && (!closed || way <= own + length - same))
+        rows.push({ steps: (way - own) / unit, frame: place });
     }
-    if (closed) rows.push({ steps: length / unit, frame: rest });
-    return rows.sort((a, b) => a.steps - b.steps);
+    if (!inserted) rows.push(start);
+    if (closed) {
+      // The portion before this copy follows the end in the same sorted order.
+      for (const [way, place] of turning) {
+        if (way >= own - same) break;
+        const on = way + length;
+        if (on - own > same) rows.push({ steps: (on - own) / unit, frame: place });
+      }
+      rows.push({ steps: length / unit, frame: rest });
+    }
+    return rows;
   };
 }

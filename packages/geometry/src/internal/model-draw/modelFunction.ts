@@ -18,6 +18,8 @@ export function modelFunction(
   { value, unit }: IModelMeasure,
 ): IModelMeasure {
   switch (name) {
+    case "floor":
+      return plain(Math.floor(value));
     case "sqrt":
       within(value >= 0);
       return root(Math.sqrt(value), 1 / 2);

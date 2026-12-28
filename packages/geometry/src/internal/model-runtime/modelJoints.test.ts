@@ -60,6 +60,32 @@ describe("modelJoints", (): void => {
     ]);
   });
 
+  test("a travel closing an open path swaps its two copies and returns for either sign", () => {
+    for (const step of [1, -1]) {
+      const record: IModelRecord = assembleTestModel({
+        ...PLAIN,
+        parts: [{ id: "step", shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 } }],
+        repeats: [{
+          parts: ["step"], count: 2,
+          course: { type: "path", pieces: [{ length: 3 }] },
+          travels: { id: "run", by: { of: "motor" }, step, closed: true },
+        }],
+      });
+      const rows = tables(record);
+      assert.equal(rows.length, 2);
+      for (const [i, table] of rows.entries()) {
+        assert.ok(table.repeats);
+        const expected = [
+          { leader: 0, follower: 0 }, { leader: step, follower: i ? -3 : 3 },
+          { leader: 2 * step, follower: 0 },
+        ];
+        assert.deepEqual(table.rows.map(({ leader, follower }) => ({
+          leader: leader || 0, follower: follower || 0,
+        })), step > 0 ? expected : expected.reverse());
+      }
+    }
+  });
+
   test("the links of a closed chain go round without end, each from its own place", (): void => {
     const corners = [[0, 0, 0], [1, 0, 90], [1, 1, 180], [0, 1, 270]] as const;
     const record: IModelRecord = assembleTestModel({
