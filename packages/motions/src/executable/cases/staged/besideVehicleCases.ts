@@ -71,10 +71,10 @@ function wheeled(): IStagedCase {
   const bicycle = (): IPlacedModel => placeModel({
     declaration: partModel("bicycle", AutoMovieArchetypeBicycle.part({ handlebarWidth: 0.42, gripDiameter: 2 * GRIP, mass: 11, gears: [{ chainring: 34, sprocket: 17 }] })), at: { x: -0.55, y: 0, z: -0.15 },
   });
-  return companyCase("beside-bicycle-wheeled", {
-    seconds: ends + 0.5, persons: [{ id: "a", moves: true }], things: () => [bicycle()],
+  return companyCase.using("beside-bicycle-wheeled", bicycle, (bike) => ({
+    seconds: ends + 0.5, persons: [{ id: "a", moves: true }], things: () => [bike],
     does: () => {
-      const { position, rotation }: IAutoMovieRigidTransform = bicycle().body.start!.place;
+      const { position, rotation }: IAutoMovieRigidTransform = bike.body.start!.place;
       const along = (seconds: number, z: number, speed: number): goesWay.IMark => ({ at: seconds, place: { ...position, z: position.z + z }, turned: rotation, speed });
       const pace: number = walk.step / walk.seconds;
       return [
@@ -87,7 +87,7 @@ function wheeled(): IStagedCase {
         seen.past(onPart("a"), onPart("bicycle", "seat"), AXES.left, ["holds the grip/contact", null], { least: limbs.metre(0.3) }),
       ];
     },
-  });
+  }));
 }
 
 /** One hand pulls the body along at a rail and lets go. The body goes on evenly until the same hand catches the next rail and stops it. */

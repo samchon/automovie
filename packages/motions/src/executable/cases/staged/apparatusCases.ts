@@ -130,12 +130,12 @@ function ropeSwing(): IStagedCase {
   const placed = (): IPlacedModel => withJoints(placeModel({
     declaration: partModel("rope", AutoMovieArchetypeClimbingRope.part({ ...rope, diameter: 0.038, massKg: 3.2 })), at: ORIGIN, fixed: true,
   }), [{ of: "swing", value: first }]);
-  return companyCase("rope-swing-and-land", {
+  return companyCase.using("rope-swing-and-land", placed, (lineModel) => ({
     seconds: 4.4, persons: [{ id: "a", at: { x: 0, y: high, z: stands }, moves: true }],
-    things: () => [placed(), placeModel({ declaration: partModel("platform", AutoMovieArchetypePlyoBox.part({ height: high, width: 1.2, depth: 1, massKg: 90 })), at: { x: 0, y: 0, z: stands - 0.3 }, fixed: true })],
+    things: () => [lineModel, placeModel({ declaration: partModel("platform", AutoMovieArchetypePlyoBox.part({ height: high, width: 1.2, depth: 1, massKg: 90 })), at: { x: 0, y: 0, z: stands - 0.3 }, fixed: true })],
     does: () => [
       // A pendulum that long takes about a second from its turn to its middle.
-      ...thingMoves({ thing: placed(), marks: [{ at: 0 }], lasts: 4.4, keys: { swing: [[0, first], [1.1, first], [2.05, 0], [2.53, last], [3, first * -0.95], [3.95, 0], [4.4, 24]] } }),
+      ...thingMoves({ thing: lineModel, marks: [{ at: 0 }], lasts: 4.4, keys: { swing: [[0, first], [1.1, first], [2.05, 0], [2.53, last], [3, first * -0.95], [3.95, 0], [4.4, 24]] } }),
       AutoMovieMotionPassage.course({
         id: "swings", location: here(), from: STAGE_START,
         beats: [
@@ -157,7 +157,7 @@ function ropeSwing(): IStagedCase {
       seen.moved("hips", "swings/leaves", "swings/middle", { least: limbs.leg(0.538) }, AXES.down), seen.moved("hips", "swings/middle", "swings/releases", { least: limbs.leg(0.162) }, AXES.up),
       seen.moved("hips", "swings/releases", "swings/lands", { least: limbs.leg(0.753) }, AXES.ahead), seen.leans("hips", "neck", AXES.up, "swings/stood", { most: 15 }),
     ],
-  });
+  }));
 }
 
 /** Along a bar overhead that runs ahead. Each hand passes the other one, and the body swings on under the hand that holds. */
@@ -219,11 +219,11 @@ function doubleScull(): IStagedCase {
   const keys = Object.fromEntries(STATIONS.flatMap(({ id }) => oar(id)));
   const boat = (): IPlacedModel => withJoints(placeModel({ declaration: partModel("boat", AutoMovieArchetypeDoubleScull.part()), at: { x: 0, y: water, z: 0 } }), Object.entries(keys).map(([of, rows]) => ({ of, value: rows[0]![1] })));
   const tip = (station: string) => onPart("boat", `${station}LeftTip`);
-  return companyCase("rowing-double-scull", {
+  return companyCase.using("rowing-double-scull", boat, (hull) => ({
     seconds: catches + 2 * stroke + 0.3, persons: [],
-    things: (person) => [boat(), ...STATIONS.map(({ id, z }) => placeSitter({ id, person, on: { x: 0, y: water + 0.16, z }, facing: 180, sole: water }))],
+    things: (person) => [hull, ...STATIONS.map(({ id, z }) => placeSitter({ id, person, on: { x: 0, y: water + 0.16, z }, facing: 180, sole: water }))],
     does: () => [
-      ...thingMoves({ thing: boat(), marks: [{ at: 0 }], lasts: catches + 2 * stroke + 0.3, keys }),
+      ...thingMoves({ thing: hull, marks: [{ at: 0 }], lasts: catches + 2 * stroke + 0.3, keys }),
       ...STATIONS.flatMap(({ id }) => [
         rows(id, { catches, drives, returns }),
         ...SIDES.map((side) => AutoMovieMotionPosture.show({ id: `${id} ${side} closes`, location: here(), from: at(`${id} rows/still`), bends: grip.shape({ body: id, side }, "grippedWide"), arrives: catches - 0.3, lasts: null })),
@@ -231,7 +231,7 @@ function doubleScull(): IStagedCase {
         seen.moved(onPart(id), `${id} rows/catch1`, `${id} rows/finish1`, { least: 0.4, most: 0.52 }, AXES.ahead),
       ]),
     ],
-  });
+  }));
 }
 
 /** The two stations, and metres from the middle of the boat to each seat at the catch. */

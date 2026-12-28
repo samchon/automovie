@@ -16,7 +16,7 @@ import { GROUND } from "./GROUND";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
-import { goesOn } from "./goesOn";
+import { companyCase } from "./companyCase";
 import { levelOf } from "./levelOf";
 import { movedCase } from "./movedCase";
 import { partModel } from "./partModel";
@@ -54,17 +54,18 @@ export function vehicleCases(): readonly IStagedCase[] {
 /** Only the way of the car ahead is stated. A stiff bar draws the other one, whose wheels roll along. */
 function towed(): IStagedCase {
   const [apart, far, lasts] = [8, 22, 8] as const;
-  const [tug, drawn] = [() => car("tug"), () => car("towed", 0, -apart)];
-  const alone: IStagedCase = movedCase("vehicle-towed", [{ make: tug, rolls: WHEELS, marks: [{ at: 0 }, { at: 1 }, { at: 4, z: 6 }, { at: lasts, z: far }] }]);
-  return goesOn(alone.name, alone, {
-    seconds: 0, things: () => [drawn()],
+  return companyCase.using("vehicle-towed", () => ({
+    tug: car("tug"), drawn: car("towed", 0, -apart),
+  }), ({ tug, drawn }) => ({
+    seconds: lasts + 0.2, persons: [], things: () => [tug, drawn],
     does: () => [
+      ...thingMoves({ thing: tug, rolls: WHEELS, marks: [{ at: 0 }, { at: 1 }, { at: 4, z: 6 }, { at: lasts, z: far }] }),
       AutoMovieMotionTravel.tow({
-        id: "bar draws", location: here(), from: STAGE_START, by: levelOf(tug(), { z: -apart }), at: levelOf(drawn()), rolls: { on: GROUND_TOP, treads: WHEELS.map((wheel) => onPart("towed", `${wheel}#tread`)) }, lasts: null,
+        id: "bar draws", location: here(), from: STAGE_START, by: levelOf(tug, { z: -apart }), at: levelOf(drawn), rolls: { on: GROUND_TOP, treads: WHEELS.map((wheel) => onPart("towed", `${wheel}#tread`)) }, lasts: null,
       }),
       seen.moved(onPart("towed"), STAGE_START.id, at(STAGE_START.id, lasts), { least: far - 0.1, most: far + 0.1 }, AXES.ahead),
     ],
-  });
+  }));
 }
 
 /** Degrees of the arm that is wound down to its catch, and of the windlass, which has turned fifteen times as far. */

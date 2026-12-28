@@ -192,13 +192,13 @@ function trotted(): IStagedCase {
       ],
     };
   };
-  return companyCase("riding-horse-trot", {
+  return companyCase.using("riding-horse-trot", () => placeModel({ declaration: horse(), at: ORIGIN }), (mount) => ({
     seconds, persons: [],
     things: (person) => [
-      inHand.loose(horse()), placeOnSeat({ person, seat, back: 0.22, sole: 0.68, values: ASTRIDE }),
+      inHand.placed(mount), placeOnSeat({ person, seat, back: 0.22, sole: 0.68, values: ASTRIDE }),
     ],
     does: () => {
-      const root: IAutoMovieRigidTransform = placeModel({ declaration: horse(), at: ORIGIN }).body.start!.place;
+      const root: IAutoMovieRigidTransform = mount.body.start!.place;
       return [
         goesWay("horse", { type: "world" }, [{ at: 0, place: { ...root.position, z: root.position.z - far / 2 }, turned: root.rotation, speed }, { at: seconds, place: { ...root.position, z: root.position.z + far / 2 }, turned: root.rotation, speed }]),
         AutoMovieMotionPassage.steps({
@@ -224,7 +224,7 @@ function trotted(): IStagedCase {
         }),
       ];
     },
-  });
+  }));
 }
 
 /** One hand holds on before the hips and the other one is free, while a steel drum that lies on its side pitches and heaves. */

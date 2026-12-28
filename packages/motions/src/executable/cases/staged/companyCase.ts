@@ -32,6 +32,11 @@ export function companyCase(name: string, { seconds, persons = [{ id: "a" }], th
   };
 }
 export namespace companyCase {
+  /** Build the shared models once per staging, before declaring their bodies and paths. */
+  export function using<T>(name: string, make: () => T, show: (models: T) => ICompany): IStagedCase {
+    return { name, stage: (person) => companyCase(name, show(make())).stage(person) };
+  }
+
   /** Who and what there is, and what happens. */
   export interface ICompany extends Pick<IStagedCase.IStage, "seconds"> {
     /** The persons. One, `a`, at the origin when absent. */
