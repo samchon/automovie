@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -50,10 +50,10 @@ test.each([
   // remainder bounds every point, including those between our samples.
   const w = id === "ball" ? 20 : (id === "coin" ? 1800 : 3200) * Q.DEG2RAD / 2;
   const a = id === "ball" ? 20 : 0;
-  const fourth = w ** 4 + 6 * w ** 2 * a + 3 * a ** 2;
+  const fourth = w * w * w * w + 6 * (w * w) * a + 3 * (a * a);
   // A ball of radius e around a unit quaternion subtends asin(e).
   // Rotations have twice that angle. Keep the signed branch below 180 degrees.
-  const spans = Math.ceil((fourth / (384 * Math.sin(0.25 * Q.DEG2RAD))) ** 0.25);
+  const spans = Math.ceil(Math.sqrt(Math.sqrt(fourth / (384 * AutoMovieGeometryMath.sin(0.25 * Q.DEG2RAD)))));
   assert.ok(2 * w / spans < Math.PI);
   assert.equal(attitude.keys.length, spans + 1);
   for (const [index, key] of attitude.keys.entries()) {

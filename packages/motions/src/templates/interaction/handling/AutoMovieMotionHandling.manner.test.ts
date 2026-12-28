@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieRig, IAutoMovieRigLink, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
@@ -202,7 +203,7 @@ describe("Handling under a manner", (): void => {
         const end: number = checkVaried.secondOf(played, who, "end");
         const mid = played.frame(`cube-${who}`, null, drawn / 2, "left").position;
         const origin = checkVaried.placed(who, { x: 0, y: 0, z: TIP.z });
-        assertNear(Math.hypot(mid.x - origin.x, mid.z - origin.z), 0, `${who} stays in guide`);
+        assertNear(AutoMovieGeometryMath.hypot(mid.x - origin.x, mid.z - origin.z), 0, `${who} stays in guide`);
         assertNear(distanceOf(played.frame(`cube-${who}`, "top", drawn, "left").position, checkVaried.placed(who, free)), 0, `${who} drawn`);
         assertNear(distanceOf(played.frame(`cube-${who}`, "top", end).position, checkVaried.placed(who, carried)), 0, `${who} carried`);
       },
@@ -237,7 +238,7 @@ describe("Handling under a manner", (): void => {
         const axis = checkVaried.placed(who, mouth);
         for (const second of [contact, (contact + home) / 2, home, leaves, (leaves + end) / 2, end]) {
           const { x, y } = played.frame(who, "tip", second, "left").position;
-          assertNear(Math.hypot(x - axis.x, y - axis.y), 0, `${who} stays in passage at ${second}`);
+          assertNear(AutoMovieGeometryMath.hypot(x - axis.x, y - axis.y), 0, `${who} stays in passage at ${second}`);
         }
         assertNear(distanceOf(played.frame(who, "tip", contact).position, axis), 0, `${who} at the mouth`);
         assertNear(distanceOf(played.frame(who, "tip", home, "left").position, checkVaried.placed(who, homePos)), 0, `${who} home`);
@@ -339,7 +340,7 @@ describe("Handling under a manner", (): void => {
         for (const [second, turn] of [[over, 0], [tipped, 70], [rights, 70], [end, 0]] as const) {
           const { position, rotation } = played.frame(who, "lip", second);
           assertNear(distanceOf(position, checkVaried.placed(who, { x: 0, y: 0.8, z: 0.65 })), 0, `${who} lip at ${second}`);
-          assertNear((2 * Math.atan2(rotation.x, rotation.w) * 180) / Math.PI, turn, `${who} turn at ${second}`, 0.6);
+          assertNear((2 * AutoMovieGeometryMath.atan2(rotation.x, rotation.w) * 180) / Math.PI, turn, `${who} turn at ${second}`, 0.6);
         }
       },
     });

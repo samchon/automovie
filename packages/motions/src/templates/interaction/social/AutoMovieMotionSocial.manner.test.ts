@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -32,7 +33,7 @@ function missOf(played: IPlayedActs, id: string, target: string, second: number)
   const { position, rotation: { x, y, z, w } } = played.frame(id, "tip", second);
   const { position: aim } = played.frame(target, "middle", second);
   const way = [aim.x - position.x, aim.y - position.y, aim.z - position.z] as const;
-  return (Math.acos((2 * (x * y - z * w) * way[0] + (1 - 2 * (x * x + z * z)) * way[1] + 2 * (y * z + x * w) * way[2]) / Math.hypot(...way)) * 180) / Math.PI;
+  return (AutoMovieGeometryMath.acos((2 * (x * y - z * w) * way[0] + (1 - 2 * (x * x + z * z)) * way[1] + 2 * (y * z + x * w) * way[2]) / AutoMovieGeometryMath.hypot(...way)) * 180) / Math.PI;
 }
 
 describe("Social under a manner", (): void => {

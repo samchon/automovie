@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -157,7 +158,7 @@ function missOf(played: IPlayedActs, id: string, target: string, second: number)
   const { position, rotation: { x, y, z, w } } = played.frame(id, "tip", second);
   const { position: aim } = played.frame(target, "middle", second);
   const way = [aim.x - position.x, aim.y - position.y, aim.z - position.z] as const;
-  return (Math.acos((2 * (x * y - z * w) * way[0] + (1 - 2 * (x * x + z * z)) * way[1] + 2 * (y * z + x * w) * way[2]) / Math.hypot(...way)) * 180) / Math.PI;
+  return (AutoMovieGeometryMath.acos((2 * (x * y - z * w) * way[0] + (1 - 2 * (x * x + z * z)) * way[1] + 2 * (y * z + x * w) * way[2]) / AutoMovieGeometryMath.hypot(...way)) * 180) / Math.PI;
 }
 
 const attends = (id: string, target: string) => ({ frame: tip(id), axis: { x: 0, y: 1, z: 0 }, toward: onPart(target, "middle"), within: 2 });
@@ -702,7 +703,7 @@ describe("What bodies do with each other in company", (): void => {
     });
     assertNear(played.second("turns/faced"), 1.0, "faced waits for pivot arrival");
     const { y, w } = played.frame("walker", null, 1.0, "left").rotation;
-    assertNear((2 * Math.atan2(y, w) * 180) / Math.PI, 12, "trunk pivoted to speaker", 0.6);
+    assertNear((2 * AutoMovieGeometryMath.atan2(y, w) * 180) / Math.PI, 12, "trunk pivoted to speaker", 0.6);
   });
 
   test("doubleTake covers several looks per take and unreachable look finding", (): void => {

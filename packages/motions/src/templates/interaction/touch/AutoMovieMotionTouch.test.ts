@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -61,7 +62,7 @@ describe("Ends that touch and leave again", (): void => {
     for (const [name, second] of [["contact", 1], ["leaves", 2], ["end", 2.5]] as const) assertNear(played.second(`touches/${name}`), second, name);
     for (const second of [1, 1.2, 1.5, 1.9]) {
       const { x, y } = played.frame("strokes", "tip", second).position;
-      assertNear(Math.hypot(x + 0.3, y - 0.6), 0, `it stays on the surface at ${second}`);
+      assertNear(AutoMovieGeometryMath.hypot(x + 0.3, y - 0.6), 0, `it stays on the surface at ${second}`);
       assertNear(distanceOf(played.frame("misses", "tip", second).position, beside), 0, `it misses at ${second}`);
       assertNear(played.value("member", "bend", second), -30, `the shape at ${second}`, 0.51);
     }

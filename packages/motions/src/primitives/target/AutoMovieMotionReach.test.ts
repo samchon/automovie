@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieInstantReference, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -63,7 +64,7 @@ describe("An end that comes to targets", (): void => {
     // Its base has the joint there before the others.
     if (kind === "the base") assertNear(played.value("arm", "turn", 0.6), turn, "turn at its own moment", 0.51);
     const { y, z } = played.frame("arm", "tip", 1).position;
-    assertNear(Math.hypot(y - meant.y, z - meant.z), 0, "target");
+    assertNear(AutoMovieGeometryMath.hypot(y - meant.y, z - meant.z), 0, "target");
   });
 
   // The feet stand in a square whose front edge is 0.25 m ahead. All mass is in the trunk.
@@ -197,7 +198,7 @@ describe("An end that comes to targets", (): void => {
       const { position: box } = played.frame("box", "middle", second);
       const axis = [2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w)] as const;
       const way = [box.x - position.x, box.y - position.y, box.z - position.z] as const;
-      const angle: number = (Math.acos((axis[0] * way[0] + axis[1] * way[1] + axis[2] * way[2]) / Math.hypot(...way)) * 180) / Math.PI;
+      const angle: number = (AutoMovieGeometryMath.acos((axis[0] * way[0] + axis[1] * way[1] + axis[2] * way[2]) / AutoMovieGeometryMath.hypot(...way)) * 180) / Math.PI;
       assert.ok(angle <= 2.5, `${angle} degrees at ${second}`);
     }
   });
@@ -220,7 +221,7 @@ describe("An end that comes to targets", (): void => {
     // The tip is the end of a bar of 2 cm radius, so its centre line keeps 3 + 2 cm less what the round end adds.
     for (let step = 0; step <= 200; step++) {
       const { x, y, z } = played.frame("arm", "tip", step / 100).position;
-      const gap: number = Math.hypot(Math.max(0, Math.abs(x) - 0.02), Math.max(0, y - 0.9), Math.max(0, Math.abs(z - 0.8) - 0.15));
+      const gap: number = AutoMovieGeometryMath.hypot(Math.max(0, Math.abs(x) - 0.02), Math.max(0, y - 0.9), Math.max(0, Math.abs(z - 0.8) - 0.15));
       assert.ok(gap >= 0.029, `${gap} m at ${step / 100}`);
     }
   });

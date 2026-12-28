@@ -34,7 +34,7 @@ describe("Declared supports during changes of stance", (): void => {
     // The chord between the two fixed sites must be horizontal.
     const roll = -M.degrees(M.atan2(back.y - seat.y, seat.z - back.z));
     const radial = Q.rotateVector(rest("seat").rotation, { ...ORIGIN, y: 1 });
-    const radius = Math.hypot(seat.y, seat.z);
+    const radius = M.hypot(seat.y, seat.z);
     assertNear(distanceOf(radial, { x: 0, y: seat.y / radius, z: seat.z / radius }), 0, "out from the hip", 1e-10);
     for (const tilt of [0, -13, -45, roll]) {
       const pose = read(tilt, -read(tilt, 0)("seat").position.y);

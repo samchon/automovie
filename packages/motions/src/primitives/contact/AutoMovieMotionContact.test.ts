@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieRig, IAutoMovieRigidTransform, IAutoMovieStagingBody, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -92,7 +92,7 @@ describe("Frames that meet and stay together", (): void => {
 
   function checkBase(kind: "hold" | "rest", turn: number): void {
     // The tip may touch anywhere across the table, 0.65 m ahead and as high as the post.
-    const lift: number = (Math.acos(0.65 / Math.cos((turn * Math.PI) / 180)) * 180) / Math.PI;
+    const lift: number = (AutoMovieGeometryMath.acos(0.65 / AutoMovieGeometryMath.cos((turn * Math.PI) / 180)) * 180) / Math.PI;
     const played = playActs({
       seconds: 1.5, bodies: [table, placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 0, z: 0 } })],
       statements: [AutoMovieMotionContact[kind]({
@@ -103,7 +103,7 @@ describe("Frames that meet and stay together", (): void => {
     for (const second of [1, 1.5]) {
       assertNear(played.value("arm", "turn", second), turn, `turn at ${second}`, 0.1);
       const { y, z } = played.frame("arm", "tip", second).position;
-      assertNear(Math.hypot(y - 0.6, z - 0.65), 0, `it touches at ${second}`);
+      assertNear(AutoMovieGeometryMath.hypot(y - 0.6, z - 0.65), 0, `it touches at ${second}`);
     }
   }
 
@@ -119,13 +119,13 @@ describe("Frames that meet and stay together", (): void => {
     // Nothing but its weight moves the cube, so it falls for 0.4 s and arrives with the speed of the fall.
     const [falls, gravity] = [0.4, 9.81];
     const played = playActs({
-      seconds: 1, gravity, bodies: [table, cube({ x: 0, y: 0.64 + (gravity * falls ** 2) / 2, z: 0.65 })],
+      seconds: 1, gravity, bodies: [table, cube({ x: 0, y: 0.64 + (gravity * (falls * falls)) / 2, z: 0.65 })],
       statements: [AutoMovieMotionContact.rest({
         id: "lands", from: STAGE_START, a: onPart("table", "top"), b: onPart("cube", "bottom"), lead: 1, arrives: falls, lasts: null, stance: UNSTATED,
         begin: { over: 0, speed: gravity * falls, speedTolerance: 0.01 },
       })],
     });
-    assertNear(played.frame("cube", null, 0.2).position.y, 0.64 + (gravity * (falls ** 2 - 0.2 ** 2)) / 2, "it falls");
+    assertNear(played.frame("cube", null, 0.2).position.y, 0.64 + (gravity * ((falls * falls) - (0.2 * 0.2))) / 2, "it falls");
     for (const second of [falls, 1]) {
       const { position, rotation } = played.frame("cube", null, second);
       assertNear(distanceOf(position, { x: 0, y: 0.64, z: 0.65 }), 0, `place at ${second}`);
@@ -527,7 +527,7 @@ describe("Frames that meet and stay together", (): void => {
       // The turned frame of the bottom leads, so the X axis of the bottom itself points back.
       const front: IAutoMovieVector3 = { x: 2 * (y * y + z * z) - 1, y: 0, z: 2 * (w * y - x * z) };
       const way: IAutoMovieVector3 = { x: after.x - before.x, y: 0, z: after.z - before.z };
-      const aside: number = Math.atan2(front.x * way.z - front.z * way.x, front.x * way.x + front.z * way.z);
+      const aside: number = AutoMovieGeometryMath.atan2(front.x * way.z - front.z * way.x, front.x * way.x + front.z * way.z);
       assertNear((aside * 180) / Math.PI, 0, `it looks along its way at ${second}`, 2.5);
     }
   });
@@ -544,7 +544,7 @@ describe("Frames that meet and stay together", (): void => {
     const { position, rotation } = slipping.frame("wheel", null, 1);
     assertNear(position.z, 0.7, "way");
     // It would turn by 1.5 radians if it rolled.
-    assert.ok(Math.abs(2 * Math.atan2(rotation.x, rotation.w)) < 1.5 - 0.1, "turn");
+    assert.ok(Math.abs(2 * AutoMovieGeometryMath.atan2(rotation.x, rotation.w)) < 1.5 - 0.1, "turn");
   });
 
   test("a way that leaves the surface on which a wheel rolls is told as missed", (): void => {

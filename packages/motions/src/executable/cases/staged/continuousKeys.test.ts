@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieStagingKeys } from "@automovie/interface";
 import { AutoMovieKinematicsEasedStep } from "@automovie/kinematics";
 import assert from "node:assert/strict";
@@ -210,7 +211,7 @@ test("the neck rolls twice through both sides without a pause", () => {
   for (let step = 1; step < 24; ++step) {
     const second = 0.4 + step / 10;
     const rates = neck.rates(second);
-    assert.ok(Math.hypot(rates[flexion]!, rates[abduction]!) > 0, `rest at ${second}`);
+    assert.ok(AutoMovieGeometryMath.hypot(rates[flexion]!, rates[abduction]!) > 0, `rest at ${second}`);
   }
   for (const second of [0.8, 1.2, 2, 2.4]) {
     assertNear(neck.value("neck", second, "flexion"), -8, "tilt", 0.01);

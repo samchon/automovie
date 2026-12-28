@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieRig, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -59,7 +60,7 @@ describe("Things that are brought before a face and worked there", (): void => {
       const { position: target } = played.frame("shows", "tip", second, "left");
       const axis = [2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w)] as const;
       const way = [target.x - position.x, target.y - position.y, target.z - position.z] as const;
-      const angle: number = (Math.acos((axis[0] * way[0] + axis[1] * way[1] + axis[2] * way[2]) / Math.hypot(...way)) * 180) / Math.PI;
+      const angle: number = (AutoMovieGeometryMath.acos((axis[0] * way[0] + axis[1] * way[1] + axis[2] * way[2]) / AutoMovieGeometryMath.hypot(...way)) * 180) / Math.PI;
       assert.ok(angle <= 2.5, `${angle} degrees at ${second}`);
     }
     for (const [second, x] of [[1.7, 0.1], [2.3, 0.2], [2.7, 0.3]] as const) {

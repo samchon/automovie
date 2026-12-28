@@ -52,7 +52,7 @@ describe("Things that are let go and loads that are worked against", (): void =>
     assertNear(played.second("lets/open"), 0.4, "open");
     assertNear(played.second("lets/end"), 0.7, "end");
     const { y } = played.frame("cube", "middle", 0.4).position;
-    for (const time of [0.1, 0.2, 0.3]) assertNear(played.frame("cube", "middle", 0.4 + time).position.y, y + speed * time - (9.81 * time ** 2) / 2, `height ${time} s later`, 0.004);
+    for (const time of [0.1, 0.2, 0.3]) assertNear(played.frame("cube", "middle", 0.4 + time).position.y, y + speed * time - (9.81 * (time * time)) / 2, `height ${time} s later`, 0.004);
   });
 
   test.each([false, true])("a load that stays is pressed for its time, and the end comes back, bearing %s", (bearing): void => {

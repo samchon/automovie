@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieNumberSum, IAutoMovieStagingGroup, IAutoMovieStagingNumber } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, expectTypeOf, test } from "vitest";
@@ -317,7 +318,7 @@ describe("Signs by their names", (): void => {
     for (const [index, { values }] of keys.slice(1, -1).entries()) {
       const value = values.find(({ of }) => of === "head")!.value;
       const visit = Math.min(index, 2 * passes);
-      const expected = (visit % 2 === 0 ? 5 : -5) * 0.7 ** Math.floor(visit / 2);
+      const expected = (visit % 2 === 0 ? 5 : -5) * AutoMovieGeometryMath.pow(0.7, Math.floor(visit / 2));
       assert.ok(Math.abs(numberOf(value) - expected) < 1e-12, `nod at key ${index}`);
       JSON.stringify(value, (_, field) => {
         if (field === 0.7) ++factors;

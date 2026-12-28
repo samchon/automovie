@@ -52,7 +52,7 @@ describe("Repetitions under a manner", (): void => {
         const height = (second: number): number => played.frame(`ball of ${who}`, "top", second).position.y;
         for (const second of [thrown / 2, thrown + period / 4, thrown + (5 * period) / 4, end]) assertNear(height(second), TIP.y - 0.02, `the ball of ${who} is held at ${second}`);
         // Weight alone: a flight between equal heights rises by g t² / 8.
-        for (const pass of [0, 1]) assertNear(height(thrown + (pass + 0.75) * period), TIP.y - 0.02 + (9.81 * (period / 2) ** 2) / 8, `the ball of ${who} flies in pass ${pass}`, 0.003);
+        for (const pass of [0, 1]) assertNear(height(thrown + (pass + 0.75) * period), TIP.y - 0.02 + (9.81 * ((period / 2) * (period / 2))) / 8, `the ball of ${who} flies in pass ${pass}`, 0.003);
       },
     });
   });

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieNumberSum } from "@automovie/interface";
 import assert from "node:assert/strict";
 
@@ -12,7 +13,7 @@ export function numberOf(value: unknown): number {
 function groupOf({ terms, factor, power = 1, wrap }: IAutoMovieNumberSum.IGroup): number {
   assert.equal(wrap, undefined, "a heading is not read");
   const value = terms.reduce((all, { value, factor: scale }) => all + scaled(typeof value === "number" ? value : endpointOf(value), scale), 0);
-  return (value * scaled(1, factor)) ** power;
+  return AutoMovieGeometryMath.pow(value * scaled(1, factor), power);
 }
 
 function endpointOf({ type, terms }: IAutoMovieNumberSum.IExtremum): number {

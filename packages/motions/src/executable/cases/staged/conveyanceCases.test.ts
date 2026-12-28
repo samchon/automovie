@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -55,7 +56,7 @@ test.each([
   for (let i = 0; i <= 2 * count; ++i) {
     const sign = i % 2 === 0 ? 1 : -1;
     const t = i * period / 2;
-    assertNear(motion.value(t), sign * degrees * keep ** (i / 2), "turn", 0.01);
+    assertNear(motion.value(t), sign * degrees * AutoMovieGeometryMath.pow(keep, i / 2), "turn", 0.01);
     assertNear(motion.rate(t), 0, "turning speed", 0.001);
     if (i < 2 * count)
       for (const fraction of [1, 2, 3]) {

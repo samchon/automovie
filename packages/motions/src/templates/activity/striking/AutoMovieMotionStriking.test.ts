@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -73,8 +74,8 @@ describe("Bodies that fight", (): void => {
       const { position, rotation } = played.frame("head", "middle", played.second("hits/contact"));
       assertNear(distanceOf(position, TARGET), 0, "same point of contact");
       const half = (yaw ?? 0) * Math.PI / 360;
-      const cosine = rotation.y * Math.sin(half) + rotation.w * Math.cos(half);
-      const error = 2 * Math.acos(Math.min(1, Math.abs(cosine))) * 180 / Math.PI;
+      const cosine = rotation.y * AutoMovieGeometryMath.sin(half) + rotation.w * AutoMovieGeometryMath.cos(half);
+      const error = 2 * AutoMovieGeometryMath.acos(Math.min(1, Math.abs(cosine))) * 180 / Math.PI;
       assertNear(error, 0, "held orientation " + (yaw ?? "free"), 0.5);
     }
   });
@@ -202,7 +203,7 @@ describe("Bodies that fight", (): void => {
 
   test("blow covers held implement grips/holds and body goes course", (): void => {
     const rad: number = (40 * Math.PI) / 180;
-    const clubAt: IAutoMovieVector3 = { x: START.x, y: START.y - 0.06 * Math.sin(rad), z: START.z + 0.06 * Math.cos(rad) };
+    const clubAt: IAutoMovieVector3 = { x: START.x, y: START.y - 0.06 * AutoMovieGeometryMath.sin(rad), z: START.z + 0.06 * AutoMovieGeometryMath.cos(rad) };
     const club = placeBox({ id: "club", half: SMALL, mass: 0.3, at: clubAt });
     const tipClear = shifted(onPart("arm", "tip"), { y: 0.06 });
     const beat = (name: string, arrives: number) => ({ name, arrives, sets: null, turns: null, root: null, named: [], joints: [], free: [] });

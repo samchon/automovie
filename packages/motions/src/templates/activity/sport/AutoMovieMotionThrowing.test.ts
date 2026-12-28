@@ -93,7 +93,7 @@ describe("A thing that is thrown and caught", (): void => {
     /** Where it flies, so that it comes to the place of the catch after 0.6 s. */
     const flies = (second: number): IAutoMovieVector3 => {
       const before: number = 0.6 - second;
-      return { x: 0, y: met.y - speed.y * before + (9.81 * (0.6 ** 2 - second ** 2)) / 2, z: met.z - speed.z * before };
+      return { x: 0, y: met.y - speed.y * before + (9.81 * ((0.6 * 0.6) - (second * second))) / 2, z: met.z - speed.z * before };
     };
     const played = playActs({
       seconds: 1.3, bodies: [placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 0, z: 0 } }), placeBox({ id: "ball", half: SMALL, mass: 0.2, at: flies(0), velocity: speed })],

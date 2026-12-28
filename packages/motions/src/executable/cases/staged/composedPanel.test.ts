@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import {
   AutoMovieArchetypeDoor,
   AutoMovieArchetypeMixer,
@@ -818,11 +819,11 @@ test("keeps fixed and released occurrences distinct", (): void => {
       assert.equal(released.support, undefined, "tyre released at t=1.5");
       for (const [sample, degrees] of [[attached, 22.5], [before, 45], [after, 45]] as const) {
         const [x, y, z] = sample.frame.xyz;
-        assert.ok(Math.hypot(x, y - 0.03, z) <= 0.001, JSON.stringify(sample));
+        assert.ok(AutoMovieGeometryMath.hypot(x, y - 0.03, z) <= 0.001, JSON.stringify(sample));
         const half = degrees * Math.PI / 360;
         const [qx, qy, qz, qw] = sample.frame.xyzw;
-        const dot = Math.abs(qy * Math.sin(half) + qw * Math.cos(half)) / Math.hypot(qx, qy, qz, qw);
-        assert.ok(dot >= Math.cos(0.5 * Math.PI / 360), JSON.stringify(sample));
+        const dot = Math.abs(qy * AutoMovieGeometryMath.sin(half) + qw * AutoMovieGeometryMath.cos(half)) / AutoMovieGeometryMath.hypot(qx, qy, qz, qw);
+        assert.ok(dot >= AutoMovieGeometryMath.cos(0.5 * Math.PI / 360), JSON.stringify(sample));
         assert.ok(Math.abs(sample.radiansPerSecond[1] - Math.PI / 4) <= 0.001, JSON.stringify(sample));
       }
       const hubMid = requireValue(play.sample(0.5));

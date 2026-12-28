@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieCompilerSide } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -62,8 +63,8 @@ test("read the three joints and frames from one sample per instant and side of e
     const { y, z } = initial("tip").position;
     const first = lift * Math.PI / 180;
     const last = (lift - 80) * Math.PI / 180;
-    assertNear(y, REACHER_HEIGHT + 0.25 * (Math.sin(first) + Math.sin(last)), "two bar height", 1e-10);
-    assertNear(z, 0.25 * (Math.cos(first) + Math.cos(last)), "two bar reach", 1e-10);
+    assertNear(y, REACHER_HEIGHT + 0.25 * (AutoMovieGeometryMath.sin(first) + AutoMovieGeometryMath.sin(last)), "two bar height", 1e-10);
+    assertNear(z, 0.25 * (AutoMovieGeometryMath.cos(first) + AutoMovieGeometryMath.cos(last)), "two bar reach", 1e-10);
     for (const part of [null, "near", "far", "tip"])
       assert.deepEqual(initial(part), source.frame("bar", part, 0));
     const requests: (readonly [number, AutoMovieCompilerSide])[] = [];

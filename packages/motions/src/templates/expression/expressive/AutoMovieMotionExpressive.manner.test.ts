@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -157,7 +158,7 @@ describe("Bodies that express something under a manner", (): void => {
           const goal = placed(who, target);
           const way = { x: goal.x - position.x, y: goal.y - position.y, z: goal.z - position.z };
           const along = 2 * (x * y - z * w) * way.x + (1 - 2 * (x * x + z * z)) * way.y + 2 * (y * z + x * w) * way.z;
-          const miss = (Math.acos(Math.min(1, along / Math.hypot(way.x, way.y, way.z))) * 180) / Math.PI;
+          const miss = (AutoMovieGeometryMath.acos(Math.min(1, along / AutoMovieGeometryMath.hypot(way.x, way.y, way.z))) * 180) / Math.PI;
           assert.ok(miss <= 4.5, `${who} points ${miss} degrees beside it at ${moment}`);
         }
       },

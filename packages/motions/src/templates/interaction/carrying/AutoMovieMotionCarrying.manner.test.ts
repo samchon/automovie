@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
@@ -99,8 +100,8 @@ describe("Carrying under a manner", (): void => {
         const end: number = checkVaried.secondOf(played, who, "end");
         const load = played.frame(`load-${who}`, null, end, "left");
         const trunk = played.frame(who, null, end, "left");
-        assertNear((2 * Math.atan2(load.rotation.y, load.rotation.w) * 180) / Math.PI, 12, `${who} facing`, 0.51);
-        assertNear(Math.hypot(load.position.x - trunk.position.x, load.position.z - trunk.position.z), 0.2, `${who} distance`);
+        assertNear((2 * AutoMovieGeometryMath.atan2(load.rotation.y, load.rotation.w) * 180) / Math.PI, 12, `${who} facing`, 0.51);
+        assertNear(AutoMovieGeometryMath.hypot(load.position.x - trunk.position.x, load.position.z - trunk.position.z), 0.2, `${who} distance`);
       },
     });
   });

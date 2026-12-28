@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieNumberDrawn, IAutoMovieRig } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -331,12 +331,12 @@ describe("Bodies that travel, follow and are towed", (): void => {
     for (const second of [0.25, 0.75, 1.25]) {
       const { position, rotation } = played.frame("craft", null, second);
       assertNear(distanceOf(position, { x: second * second * second / 2, y: 0, z: 2 * second }), 0, `on the way at ${second}`);
-      const press = Math.hypot(3 * second, STAGE_GRAVITY);
+      const press = AutoMovieGeometryMath.hypot(3 * second, STAGE_GRAVITY);
       const floor = AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 });
-      assertNear(distanceOf(floor, { x: 3 * second / press, y: STAGE_GRAVITY / press, z: 0 }), 0, `banked at ${second}`, Math.sin(Math.PI / 180));
+      assertNear(distanceOf(floor, { x: 3 * second / press, y: STAGE_GRAVITY / press, z: 0 }), 0, `banked at ${second}`, AutoMovieGeometryMath.sin(Math.PI / 180));
       // It leans by the least turn, so its nose leaves the way by no more than that lean.
       const ahead = AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
-      const speed = Math.hypot(1.5 * second * second, 2);
+      const speed = AutoMovieGeometryMath.hypot(1.5 * second * second, 2);
       assert.ok((ahead.x * 1.5 * second * second + ahead.z * 2) / speed >= STAGE_GRAVITY / press - 1e-3, `looks along the way at ${second}`);
     }
   });

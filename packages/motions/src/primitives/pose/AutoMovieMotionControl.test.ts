@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMoviePartAttachment,
   IAutoMovieRigAxis,
@@ -187,9 +188,9 @@ describe("AutoMovieMotionControl", (): void => {
         assertNear(play.value(who, "spin", mid), 45, "half turn", 0.001);
         const seat = play.frame(who + " wheel", "seat", mid).position;
         const mount = play.frame(who, "mount", mid).position;
-        assert.ok(Math.hypot(seat.x - mount.x, seat.y - mount.y, seat.z - mount.z) <= 0.001);
+        assert.ok(AutoMovieGeometryMath.hypot(seat.x - mount.x, seat.y - mount.y, seat.z - mount.z) <= 0.001);
         const after = play.frame(who + " wheel", "seat", 1.5).position;
-        assertNear(after.y, mount.y - 9.80665 * (1.5 - end) ** 2 / 2, "drop from release", 0.002);
+        assertNear(after.y, mount.y - 9.80665 * ((1.5 - end) * (1.5 - end)) / 2, "drop from release", 0.002);
       },
     });
   });
@@ -220,7 +221,7 @@ describe("AutoMovieMotionControl", (): void => {
     assertNear(seat.x, 0.05, "fixed seat", 0.001);
     assertNear(mount.y, 0.54, "fixed height of the rotating mount", 0.001);
     assertNear(seat.y - mount.y, 0.1, "unavoidable vertical gap", 0.001);
-    assertNear(Math.hypot(mount.x, mount.z), 0.05, "mount radius", 0.001);
+    assertNear(AutoMovieGeometryMath.hypot(mount.x, mount.z), 0.05, "mount radius", 0.001);
   });
 
   test.each([0, 1])("a manner varies a short straight turn by level %i across its full duration", (level): void => {

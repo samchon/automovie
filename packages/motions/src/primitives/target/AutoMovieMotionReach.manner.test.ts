@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -111,7 +112,7 @@ describe("AutoMovieMotionReach under a manner", (): void => {
           const { position: box } = played.frame(`mark of ${who}`, "middle", second);
           const axis = [2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w)] as const;
           const way = [box.x - position.x, box.y - position.y, box.z - position.z] as const;
-          const angle = (Math.acos((axis[0] * way[0] + axis[1] * way[1] + axis[2] * way[2]) / Math.hypot(...way)) * 180) / Math.PI;
+          const angle = (AutoMovieGeometryMath.acos((axis[0] * way[0] + axis[1] * way[1] + axis[2] * way[2]) / AutoMovieGeometryMath.hypot(...way)) * 180) / Math.PI;
           assert.ok(angle <= 2.5, `${who} misses by ${angle} deg at ${second}`);
         }
       },
@@ -139,7 +140,7 @@ describe("AutoMovieMotionReach under a manner", (): void => {
         assertNear(distanceOf(played.frame(who, "tip", 1.5).position, beside(who, goal)), 0, `${who} reaches target`);
         for (let step = 0; step <= 150; step += 5) {
           const { x, y, z } = played.frame(who, "tip", step / 100).position;
-          const gap = Math.hypot(Math.max(0, Math.abs(x - xOf(who)) - 0.02), Math.max(0, y - 0.9), Math.max(0, Math.abs(z - 0.8) - 0.15));
+          const gap = AutoMovieGeometryMath.hypot(Math.max(0, Math.abs(x - xOf(who)) - 0.02), Math.max(0, y - 0.9), Math.max(0, Math.abs(z - 0.8) - 0.15));
           assert.ok(gap >= 0.029, `${who} gap ${gap} m at ${step / 100}`);
         }
       },

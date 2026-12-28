@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieRig, IAutoMovieRigJoint, IAutoMovieRigLink, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -69,8 +70,8 @@ function missZ(played: IPlayedActs, body: string, part: string, target: string, 
   const zx = 2 * (x * z + y * w);
   const zy = 2 * (y * z - x * w);
   const zz = 1 - 2 * (x * x + y * y);
-  const cos = Math.max(-1, Math.min(1, (zx * dx + zy * dy + zz * dz) / Math.hypot(dx, dy, dz)));
-  return (Math.acos(cos) * 180) / Math.PI;
+  const cos = Math.max(-1, Math.min(1, (zx * dx + zy * dy + zz * dz) / AutoMovieGeometryMath.hypot(dx, dy, dz)));
+  return (AutoMovieGeometryMath.acos(cos) * 180) / Math.PI;
 }
 
 describe("Attention under a manner", (): void => {

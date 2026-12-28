@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieInstantNamed, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -143,8 +144,8 @@ describe("Loads that several holders move", (): void => {
     assertNear(played.second("turns/end"), 1, "end");
     const load = played.frame("load", null, 1, "left");
     const trunk = played.frame("walker", null, 1, "left");
-    assertNear((2 * Math.atan2(load.rotation.y, load.rotation.w) * 180) / Math.PI, 12, "facing of the load", 0.51);
-    assertNear(Math.hypot(load.position.x - trunk.position.x, load.position.z - trunk.position.z), 0.2, "distance from the trunk");
+    assertNear((2 * AutoMovieGeometryMath.atan2(load.rotation.y, load.rotation.w) * 180) / Math.PI, 12, "facing of the load", 0.51);
+    assertNear(AutoMovieGeometryMath.hypot(load.position.x - trunk.position.x, load.position.z - trunk.position.z), 0.2, "distance from the trunk");
   });
 
   test.each(["carry", "carryHang"] as const)("%s: a load that hangs from a walker goes along and stays level", (act): void => {
@@ -234,7 +235,7 @@ describe("Loads that several holders move", (): void => {
     });
     const yawAt = (played: typeof emptyGrips, second: number): number => {
       const { y, w } = played.frame("walker", null, second, "left").rotation;
-      return (2 * Math.atan2(y, w) * 180) / Math.PI;
+      return (2 * AutoMovieGeometryMath.atan2(y, w) * 180) / Math.PI;
     };
     assert.ok(yawAt(emptyGrips, 0.5) > 2 && yawAt(emptyGrips, 0.5) < 10, "walker turns smoothly in between");
     assertNear(yawAt(emptyGrips, 1), 12, "walker reaches target facing", 0.51);

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieRig, IAutoMovieRigLink, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -172,7 +173,7 @@ describe("Things that are taken, used and put down", (): void => {
     assertNear(played.second("draws/drawn"), 2, "drawn");
     for (const second of [1.4, 1.7, 2]) {
       const { x, z } = played.frame("cube", null, second, "left").position;
-      assertNear(Math.hypot(x - LIES.x, z - LIES.z), 0, `it stays in its guide at ${second}`);
+      assertNear(AutoMovieGeometryMath.hypot(x - LIES.x, z - LIES.z), 0, `it stays in its guide at ${second}`);
     }
     assertNear(distanceOf(played.frame("cube", "top", 2.7).position, CARRIED), 0, "carried");
   });
@@ -278,7 +279,7 @@ describe("Things that are taken, used and put down", (): void => {
     for (const [name, second] of [["contact", 0.8], ["home", 1.4], ["leaves", 1.6], ["end", 2.1]] as const) assertNear(played.second(`rams/${name}`), second, name);
     for (const second of [0.8, 1.1, 1.4, 1.6, 1.9, 2.1]) {
       const { x, y } = played.frame("arm", "tip", second, "left").position;
-      assertNear(Math.hypot(x - mouth.x, y - mouth.y), 0, `it stays in the passage at ${second}`);
+      assertNear(AutoMovieGeometryMath.hypot(x - mouth.x, y - mouth.y), 0, `it stays in the passage at ${second}`);
     }
     for (const second of [1.4, 1.6]) assertNear(distanceOf(played.frame("arm", "tip", second, "left").position, along(0.8)), 0, `it is home at ${second}`);
     assertNear(played.frame("cube", null, 0.7).position.z, 0.6, "it lies in the passage until it is met");
@@ -302,7 +303,7 @@ describe("Things that are taken, used and put down", (): void => {
     for (const [second, turn] of [[1, 0], [1.6, 70], [2, 70], [2.4, 70], [2.9, 0]] as const) {
       const { position, rotation } = played.frame("jug", "lip", second);
       assertNear(distanceOf(position, { x: 0, y: 0.8, z: 0.65 }), 0, `place at ${second}`);
-      assertNear((2 * Math.atan2(rotation.x, rotation.w) * 180) / Math.PI, turn, `turn at ${second}`, 0.6);
+      assertNear((2 * AutoMovieGeometryMath.atan2(rotation.x, rotation.w) * 180) / Math.PI, turn, `turn at ${second}`, 0.6);
     }
   });
 

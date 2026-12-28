@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -44,31 +44,31 @@ test.each([
   const { course } = findStatement(group, "way/goes", "path");
   assert.ok(course.type === "points");
   const radians = angle * Q.DEG2RAD;
-  const spans = Math.ceil(radians * (radius / (384 * 0.001)) ** 0.25);
+  const spans = Math.ceil(radians * Math.sqrt(Math.sqrt(radius / (384 * 0.001))));
   const h = radians / (2 * spans);
   // The positional Hermite remainder is bounded by R (2h)^4 / 384.
   // In axes at midspan the interpolant's second derivatives are
   // -sin(h)/h and -3u (sin(h)-h cos(h))/h^3, for angular offset |u| <= h.
   // The first differs from -cos(u) by at most h²/3. The second coefficient
   // is a weighted mean of sinc, so the sine error is at most h³/6.
-  const bend = h ** 2 / 3 + h ** 3 / 6;
+  const bend = h * h / 3 + h * h * h / 6;
   // Velocity is exact at the nearest end. Integrate the curvature error
   // over at most h, then bound the bank by the transverse acceleration error.
-  const heading = Math.asin(h * bend);
-  const acceleration = radius * (radians / seconds) ** 2;
+  const heading = AutoMovieGeometryMath.asin(h * bend);
+  const acceleration = radius * ((radians / seconds) * (radians / seconds));
   const bank = banks ? acceleration * (bend + heading) / STAGE_GRAVITY : 0;
   assert.ok(heading + bank < 0.5 * Q.DEG2RAD);
-  assert.ok(radius * (2 * h) ** 4 / 384 <= 0.001);
+  assert.ok(radius * AutoMovieGeometryMath.pow(2 * h, 4) / 384 <= 0.001);
   const played = playActs(stage);
-  const roll = banks ? -Math.atan(acceleration / STAGE_GRAVITY) / Q.DEG2RAD : 0;
+  const roll = banks ? -AutoMovieGeometryMath.atan2(acceleration, STAGE_GRAVITY) / Q.DEG2RAD : 0;
   for (let i = 0; i <= 8 * spans; ++i) {
     const share = i / (8 * spans);
     const t = share * seconds;
     const turn = Q.multiply(rotatedBy("y", angle * share), rotatedBy("z", roll));
     const expected = {
-      x: origin.position.x + radius * (1 - Math.cos(radians * share)),
+      x: origin.position.x + radius * (1 - AutoMovieGeometryMath.cos(radians * share)),
       y: origin.position.y,
-      z: origin.position.z + radius * Math.sin(radians * share),
+      z: origin.position.z + radius * AutoMovieGeometryMath.sin(radians * share),
     };
     for (const side of ["left", "right"] as const) {
       if ((i === 0 && side === "left") || (i === 8 * spans && side === "right")) continue;

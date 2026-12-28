@@ -43,7 +43,7 @@ describe("Prop acts under a manner", (): void => {
         const open: number = checkVaried.secondOf(played, who, "open");
         const { y } = played.frame(who, "middle", open).position;
         for (const time of [0.1, 0.2]) {
-          assertNear(played.frame(who, "middle", open + time).position.y, y - (9.81 * time ** 2) / 2, `${who} height ${time} s after release`, 0.004);
+          assertNear(played.frame(who, "middle", open + time).position.y, y - (9.81 * (time * time)) / 2, `${who} height ${time} s after release`, 0.004);
         }
       },
     });

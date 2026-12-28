@@ -49,7 +49,7 @@ describe("What acts on a body from outside", (): void => {
       statements: [AutoMovieMotionForce.pull({ id: "ties", from: STAGE_START, a: worldAt(hook), b: onPart("box", "middle"), length: 1, stretch: null, lasts: null })],
     });
     // It falls freely by 0.5 m, which takes sqrt(2 * 0.5 / g) = 0.319 s.
-    assertNear(played.frame("box", null, 0.3).position.y, 5 - (9.81 * 0.3 ** 2) / 2, "free fall");
+    assertNear(played.frame("box", null, 0.3).position.y, 5 - (9.81 * (0.3 * 0.3)) / 2, "free fall");
     for (const second of [0.5, 1, 1.5, 2]) assert.ok(distanceOf(played.frame("box", null, second).position, hook) <= 1.0011, `it is longer at ${second}`);
   });
 
@@ -139,7 +139,7 @@ describe("What acts on a body from outside", (): void => {
     assertNear(elastic.second("bungee/end"), 0.9, "finite lasts");
     // Elastic rope stretches beyond 0.5 m under gravity yet holds the box far above free-fall depth.
     const yAtEnd = elastic.frame("box", null, 0.9).position.y;
-    assert.ok(yAtEnd < 5 && yAtEnd > 5 - (9.81 * 0.9 ** 2) / 2 + 1, `elastic tie stretched and arrested fall: ${yAtEnd}`);
+    assert.ok(yAtEnd < 5 && yAtEnd > 5 - (9.81 * (0.9 * 0.9)) / 2 + 1, `elastic tie stretched and arrested fall: ${yAtEnd}`);
 
     const pulley = playActs({
       seconds: 1.2, gravity: 0,

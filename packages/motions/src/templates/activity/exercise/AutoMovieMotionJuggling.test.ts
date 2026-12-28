@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -25,7 +26,7 @@ const ballTop = { type: "offset" as const, from: onPart("ball", "top"), by: { po
 describe("Things that are thrown and caught", (): void => {
   test("a thing flies from end to end and back in every pass, as high as its time in the air asks for", (): void => {
     // Both bars of an arm rise and fall by 40 degrees, so its tip is as high as the joint that lifts it.
-    const place = (x: number): IAutoMovieVector3 => ({ x, y: REACHER_HEIGHT, z: Math.cos((40 * Math.PI) / 180) });
+    const place = (x: number): IAutoMovieVector3 => ({ x, y: REACHER_HEIGHT, z: AutoMovieGeometryMath.cos((40 * Math.PI) / 180) });
     const holds = (arm: string) => ({ a: onPart(arm, "tip"), b: ballTop, hold: OPEN, lead: 1 });
     const stays = (arm: string, x: number) => ({ end: onPart(arm, "tip"), target: worldAt(place(x)), share: 0, until: 1, sets: null });
     const played = playActs({
@@ -47,7 +48,7 @@ describe("Things that are thrown and caught", (): void => {
     const heldAt = (x: number): IAutoMovieVector3 => ({ ...place(x), y: REACHER_HEIGHT - 0.02 });
     for (const second of [0, 0.2, 2.9, 3.05]) assertNear(distanceOf(ball(second), heldAt(0.3)), 0, `it is held at ${second}`);
     // Weight alone: a flight of 0.3 s between equal heights rises by g t² / 8.
-    const rise: number = (9.81 * 0.3 ** 2) / 8;
+    const rise: number = (9.81 * (0.3 * 0.3)) / 8;
     for (const begin of [0.4, 1.6]) {
       for (const [later, x] of [[0.1, 0.3], [0.3, 0.3], [0.6, -0.3], [0.8, -0.3]] as const) assertNear(distanceOf(ball(begin + later), heldAt(x)), 0, `it is held at ${begin + later}`);
       for (const later of [0.45, 1.05]) assertNear(distanceOf(ball(begin + later), { ...place(0), y: REACHER_HEIGHT - 0.02 + rise }), 0, `it flies at ${begin + later}`, 0.003);
@@ -55,7 +56,7 @@ describe("Things that are thrown and caught", (): void => {
   });
 
   test("covers after: [], lasts: null, stated stance, and ends of two bodies", (): void => {
-    const place = (x: number): IAutoMovieVector3 => ({ x, y: REACHER_HEIGHT, z: Math.cos((40 * Math.PI) / 180) });
+    const place = (x: number): IAutoMovieVector3 => ({ x, y: REACHER_HEIGHT, z: AutoMovieGeometryMath.cos((40 * Math.PI) / 180) });
     const holds = (arm: string) => ({ a: onPart(arm, "tip"), b: ballTop, hold: OPEN, lead: 1 });
     const stays = (arm: string, x: number) => ({ end: onPart(arm, "tip"), target: worldAt(place(x)), share: 0, until: 1, sets: null });
     const played = playActs({

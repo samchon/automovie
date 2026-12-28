@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
@@ -63,7 +64,7 @@ describe("A set of repetitions", (): void => {
     }
     for (const second of [0, 0.3, 0.5, 1.2, 2.5, 3]) {
       const [flank, ...feet] = ["flank0", "foot0", "foot1"].map((site) => played.frame("body", site, second).position);
-      assertNear(Math.hypot(flank!.x - 0.1, flank!.z), 0, `the rail at ${second}`);
+      assertNear(AutoMovieGeometryMath.hypot(flank!.x - 0.1, flank!.z), 0, `the rail at ${second}`);
       feet.forEach((foot, index) => assertNear(distanceOf(foot, { x: index === 0 ? 0.1 : -0.1, y: 0, z: 0 }), 0, `foot ${index} at ${second}`));
     }
   });

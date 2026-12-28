@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -83,7 +84,7 @@ describe("Deviations of a body and of an occasion", (): void => {
     const pureChance = playWith("chance", { x: free, z: free });
     const c1 = pureChance.frame("arm", "tip", 0.8).position;
     const c2 = pureChance.frame("arm", "tip", 1.6).position;
-    assert.ok(Math.hypot(c1.x - c2.x, c1.z - c2.z) > 0.001, "chance varies across occurrences");
+    assert.ok(AutoMovieGeometryMath.hypot(c1.x - c2.x, c1.z - c2.z) > 0.001, "chance varies across occurrences");
   });
 
   test("offMoment plays its greatest miss, habit and chance through the public SDK", (): void => {

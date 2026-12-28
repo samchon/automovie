@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 
 import type { IPlayedActs } from "./IPlayedActs";
@@ -22,8 +23,8 @@ export function assertTipAim(
     const dy = target.y - position.y;
     const dz = target.z - position.z;
     const dot = 2 * (x * z + y * w) * dx + 2 * (y * z - x * w) * dy + (1 - 2 * (x * x + y * y)) * dz;
-    const cosine = dot / Math.hypot(dx, dy, dz);
+    const cosine = dot / AutoMovieGeometryMath.hypot(dx, dy, dz);
     const limit = 2;
-    assert.ok(cosine >= Math.cos(limit * Math.PI / 180), JSON.stringify({ pointer, mark, second, cosine, requested, limit }));
+    assert.ok(cosine >= AutoMovieGeometryMath.cos(limit * Math.PI / 180), JSON.stringify({ pointer, mark, second, cosine, requested, limit }));
   }
 }

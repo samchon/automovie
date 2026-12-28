@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieStagingManner, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
@@ -77,7 +78,7 @@ describe("Levels of one act", (): void => {
   test("no two repeats of a novice are alike, and all of a steady hand are", (): void => {
     const apart = (acts: IPlayedActs, one: number, other: number): number => {
       const [a, b] = [missedBy(acts, one), missedBy(acts, other)];
-      return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+      return AutoMovieGeometryMath.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
     };
     for (const index of REPEATS.slice(1)) {
       assert.ok(apart(novice, index - 1, index) > 2 * TOLERANCE, `${index}`);
