@@ -3,7 +3,7 @@ import { ANKLE_DORSIFLEXION } from "./ANKLE_DORSIFLEXION";
 import { END_JOINT } from "./END_JOINT";
 import { HIP_FLEXED_ABDUCTION } from "./HIP_FLEXED_ABDUCTION";
 import { HIP_FLEXED_EXTERNAL_ROTATION } from "./HIP_FLEXED_EXTERNAL_ROTATION";
-import { HUMANOID_JOINT_AXES } from "./HUMANOID_JOINT_AXES";
+import { HUMAN_SHOULDER_BORDER } from "./HUMAN_SHOULDER_BORDER";
 import type { IHumanJointLimits } from "./IHumanJointLimits";
 import { KNUCKLE } from "./KNUCKLE";
 import { MIDDLE_JOINT } from "./MIDDLE_JOINT";
@@ -13,7 +13,6 @@ import { THUMB_END } from "./THUMB_END";
 import { THUMB_MIDDLE } from "./THUMB_MIDDLE";
 import { ballConstraint } from "./ballConstraint";
 import { constraint } from "./constraint";
-import { measureShoulderBorder } from "./measureShoulderBorder";
 import { range } from "./range";
 import { stateGate } from "./stateGate";
 
@@ -24,10 +23,6 @@ const UPPER_ARM: IHumanJointLimits = ballConstraint(
   180,
   range(-110, 135),
 );
-
-/** How far each arm swings. Both share their clinical axes. */
-const SHOULDER_BORDER: ReturnType<typeof measureShoulderBorder> =
-  measureShoulderBorder(HUMANOID_JOINT_AXES.leftUpperArm!);
 
 /**
  * The girdle of a shoulder from where it hangs, whether the arm takes it along or not: 45 up and 10
@@ -139,12 +134,12 @@ export const HUMAN_JOINT_LIMITS: Partial<
   leftUpperArm: stateGate(
     "leftUpperArm",
     UPPER_ARM,
-    SHOULDER_BORDER.left,
+    HUMAN_SHOULDER_BORDER.left,
   ),
   rightUpperArm: stateGate(
     "rightUpperArm",
     UPPER_ARM,
-    SHOULDER_BORDER.right,
+    HUMAN_SHOULDER_BORDER.right,
   ),
   leftLowerArm: constraint(
     range(0, 150),

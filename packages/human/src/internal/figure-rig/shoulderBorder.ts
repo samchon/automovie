@@ -11,40 +11,12 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_JOINT_LIMITS } from "../humanoid-rom/HUMAN_JOINT_LIMITS";
-import type { ILimbReach } from "../humanoid-rom/ILimbReach";
-import { prepareLimbClearance } from "../humanoid-rom/prepareLimbClearance";
 import { prepareLimbReach } from "../humanoid-rom/prepareLimbReach";
 import type { IGirdleLaw } from "./IGirdleLaw";
 import { ROW_MISS } from "./ROW_MISS";
 import { armBall } from "./armBall";
 import { readSwingRows } from "./readSwingRows";
 import { sampleLaw } from "./sampleLaw";
-
-interface IPreparedSide {
-  readonly measured: ILimbReach;
-  readonly clearance: (direction: IAutoMovieVector3) => number;
-}
-
-/**
- * Measured Chen shoulder reach and spherical clearance table for each constant side.
- * Built lazily once per side instead of once per person.
- */
-const PREPARED_SIDES: Partial<Record<"left" | "right", IPreparedSide>> = {};
-
-function prepareSide(side: "left" | "right"): IPreparedSide {
-  let prepared = PREPARED_SIDES[side];
-  if (prepared === undefined) {
-    const { axes, border, reach: farthest } = HUMAN_JOINT_LIMITS[`${side}UpperArm`]!.swingTwist!;
-    const measured: ILimbReach = prepareLimbReach({
-      axes: axes!,
-      border: border!,
-      reach: farthest,
-    });
-    prepared = { measured, clearance: prepareLimbClearance(measured) };
-    PREPARED_SIDES[side] = prepared;
-  }
-  return prepared;
-}
 
 /**
  * The border of the directions of an upper arm beside its girdle.
@@ -55,14 +27,17 @@ function prepareSide(side: "left" | "right"): IPreparedSide {
  * counts from the side of the hanging arm. Along each azimuth the first end counts.
  *
  * @param girdle The girdle that carries the arm, or `null` for one on the chest.
+ * @throws RangeError With the failed root search as its cause when the law cannot define a ball.
  */
 export function shoulderBorder(
   side: "left" | "right",
   girdle: IGirdleLaw | null,
 ): IAutoMovieRigJointBall.IBorder {
   const { rotation, axis } = armBall(side);
-  const { measured, clearance } = prepareSide(side);
-  const { along, from: e1, across: e2, most, past } = measured;
+  const { axes, border, reach: farthest } = HUMAN_JOINT_LIMITS[`${side}UpperArm`]!.swingTwist!;
+  const { along, from: e1, across: e2, most, past } = prepareLimbReach({
+    axes: axes!, border: border!, reach: farthest,
+  });
   // The rays belong to the twist axis, against which one of both arms points.
   const way: number = V.dot(axis, along);
   const rows = girdle?.coupling.rows ?? [{ angle: 0, follower: 0 }];
@@ -78,7 +53,15 @@ export function shoulderBorder(
       : Math.max(most, Math.abs((follower - last.follower) / (angle - last.angle)));
   }, 0);
 
+  let band: number = 90;
+  let slope: number = 0;
   const pole: IAutoMovieVector3 = middle();
+  // Within 30 to 150 degrees of the twist axis, a degree of azimuth
+  // spans at least half a degree on the sphere. The polar miss therefore
+  // changes at most by hypot(1, 2 * slope) per degree of travel.
+  // A path leaving this band needs at least 'band' degrees to reach
+  // any border point again. Keep the original 0.01 degree rounding guard.
+  const rate: number = Math.sqrt(1 + 4 * slope * slope);
   const from: IAutoMovieVector3 = V.normalize(
     V.addScaled(axis, pole, -V.dot(axis, pole)),
   );
@@ -106,19 +89,28 @@ export function shoulderBorder(
         ),
       );
     for (let angle: number = LOOK; angle <= 180;) {
-      const humerus: IAutoMovieVector3 = placedAt(angle);
-      if (past(humerus) > 0)
-        return AutoMovieGeometryIllinois.root((a) => past(placedAt(a)), angle - LOOK, angle, ROW_MISS / 10, 12) ?? angle;
-      // No look is needed as long as the humerus cannot have come to the border.
-      angle +=
-        LOOK * Math.max(1, Math.floor(clearance(humerus) / (LOOK * pace)));
+      const miss: number = past(placedAt(angle));
+      if (miss > 0) {
+        const root = AutoMovieGeometryIllinois.search(
+          (a) => a === angle ? miss : past(placedAt(a)), angle - LOOK, angle, ROW_MISS / 10, 12,
+        );
+        if (!root.success)
+          throw new RangeError(
+            `${side} shoulder at ${azimuth} degrees: ${root.value.type} in [${angle - LOOK}, ${angle}].`,
+            { cause: root },
+          );
+        return root.value;
+      }
+      const clearance: number = Math.min(band, -miss / rate) - 0.01;
+      angle += LOOK * Math.max(1, Math.floor(clearance / (LOOK * pace)));
     }
     return 180;
   }
 
   /** Where the humerus points against the chest for a direction that is stated in the frame of its ball. */
   function placed(direction: IAutoMovieVector3): IAutoMovieVector3 {
-    const raise: number = between(girdle?.coupling.from ?? axis, direction);
+    if (!girdle) return V.scale(Q.rotateVector(rotation, direction), way);
+    const raise: number = between(girdle.coupling.from, direction);
     return V.scale(
       Q.rotateVector(Q.multiply(turned(follower(raise)), rotation), direction),
       way,
@@ -132,8 +124,13 @@ export function shoulderBorder(
   /** The mean of the allowed directions, in the frame of the ball. Any direction well inside serves. */
   function middle(): IAutoMovieVector3 {
     let sum: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    let previous: number = most(359);
     for (let azimuth: number = 0; azimuth < 360; ++azimuth) {
-      const end: number = M.radians(most(azimuth));
+      const limit: number = most(azimuth);
+      band = Math.min(band, limit - 30, 150 - limit);
+      slope = Math.max(slope, Math.abs(limit - previous));
+      previous = limit;
+      const end: number = M.radians(limit);
       const ray: IAutoMovieVector3 = V.addScaled(
         V.scale(e1, M.cos(M.radians(azimuth))),
         e2,

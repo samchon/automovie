@@ -16,8 +16,9 @@ const RAYS: number = 360;
 
 /**
  * Cosine-margin tolerance at which Illinois root finding stops on each ray.
- * Because `d(cos)/d(deg) ~ 0.015`, `1e-8` in cosine space gives `< 1e-6` degree accuracy,
- * ten times tighter than the `1e-5` degree analytical reference check in `HUMAN_JOINT_LIMITS.test.ts`.
+ * The measured pole and the azimuth both change along a ray. Bisection
+ * of the full residual on all 360 clinical rays puts the generated values
+ * within 0.000001 degrees, one tenth of the analytical check's budget.
  */
 const RESOLUTION: number = 1e-8;
 const ROUNDS: number = 24;
@@ -128,7 +129,10 @@ export function measureShoulderBorder(
       }
       return dot(measured, pole) - AutoMovieGeometryMath.cos(mean + Math.sqrt(variance));
     };
-    table[ray] = AutoMovieGeometryIllinois.root(margin, 0, 180, RESOLUTION, ROUNDS) ?? 180;
+    const root = AutoMovieGeometryIllinois.search(margin, 0, 180, RESOLUTION, ROUNDS);
+    if (!root.success)
+      throw new RangeError(`Shoulder measurement at ${ray} degrees: ${root.value.type} in [0, 180].`, { cause: root });
+    table[ray] = root.value;
   }
   return {
     left: table,

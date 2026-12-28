@@ -1,11 +1,12 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieRigJointBall } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import { HUMAN_JOINT_FOLLOWS } from "../humanoid-rom/HUMAN_JOINT_FOLLOWS";
 import { HUMAN_JOINT_LIMITS } from "../humanoid-rom/HUMAN_JOINT_LIMITS";
 import { ROW_MISS } from "./ROW_MISS";
+import { armBall } from "./armBall";
 import { girdleLaw } from "./girdleLaw";
 import { mirrorShoulderBorder } from "./mirrorShoulderBorder";
 import { shoulderBorder } from "./shoulderBorder";
@@ -25,6 +26,53 @@ function borderAt(border: IAutoMovieRigJointBall.IBorder, azimuth: number): numb
   }
   return rows[0]!.most;
 }
+
+test("Isolate shoulder border preparation and report failed angle brackets", () => {
+  const follow = HUMAN_JOINT_FOLLOWS.find(({ of }) => of === "leftUpperArm")!;
+  const active = girdleLaw(follow, "left", HUMAN_JOINT_LIMITS.leftShoulder!);
+  const arrays = vi.spyOn(Float64Array, "from");
+  const measured = (() => {
+    try {
+      const plain = shoulderBorder("left", null);
+      const raised = shoulderBorder("left", active);
+      assert.notDeepEqual(plain, raised);
+      const counts = [16, 32].map((n) => {
+        for (let i = 0; i < n; ++i) {
+          const changed = i % 3 === 1;
+          const value = shoulderBorder("left", changed ? active : null);
+          assert.deepEqual(value, changed ? raised : plain);
+          assert.notEqual(value.rows, (changed ? raised : plain).rows);
+        }
+        // The sampled clearance scan packed at least one xyz triple per degree.
+        return arrays.mock.results.filter((r) => r.type === "return" && r.value.length >= 360 * 3).length;
+      });
+      return { plain, counts };
+    } finally {
+      arrays.mockRestore();
+    }
+  })();
+  // The follower moves the seed to the antipode of the interior mean,
+  // then releases it. The first two looks lie outside on the same side.
+  const mean = Q.rotateVector(armBall("left").rotation, measured.plain.pole);
+  const direction = V.normalize(V.cross(mean, { x: 0, y: 0, z: 1 }));
+  const reversed = {
+    ...active,
+    axes: [{ ...active.axes[0]!, direction }, ...active.axes.slice(1)],
+    coupling: {
+      ...active.coupling,
+      from: measured.plain.pole,
+      rows: [{ angle: 0, follower: 180 }, { angle: 5, follower: 0 }, { angle: 180, follower: 0 }],
+    },
+  };
+  assert.throws(() => shoulderBorder("left", reversed), (error: unknown) => {
+    assert.ok(error instanceof RangeError);
+    assert.match(error.message, /left.*bracket/u);
+    assert.ok(error.cause && typeof error.cause === "object" && "success" in error.cause && !error.cause.success);
+    return true;
+  }, JSON.stringify(measured.counts));
+  assert.deepEqual(shoulderBorder("left", null), measured.plain);
+  assert.deepEqual(measured.counts, [0, 0]);
+});
 
 test("mirroring the left shoulder border matches the right shoulder border with and without a girdle", (): void => {
   const leftFollow = HUMAN_JOINT_FOLLOWS.find(({ of }) => of === "leftUpperArm")!;
