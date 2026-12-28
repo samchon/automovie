@@ -353,7 +353,8 @@ export function prepareHumanMixTargets(
         const len: number = driven[d]!.weight!.factors.length;
         let mask: number = 0;
         for (let k: number = 0; k < len; ++k, ++at) {
-          if (values[at]! !== 0) mask |= 1 << k;
+          const value: number = values[at]!;
+          if (value !== 0) mask |= 1 << k;
         }
         masks[d] = mask;
         if (mask !== 0 && mask !== fullMasks[d]!) partialList.push(d);

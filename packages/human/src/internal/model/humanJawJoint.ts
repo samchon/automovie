@@ -33,7 +33,7 @@ import { deriveHumanJawRig } from "../skin-rig/deriveHumanJawRig";
 import { humanJawConstraint } from "../skin-rig/humanJawConstraint";
 import type { IHumanJawJoint } from "./IHumanJawJoint";
 import { humanFinding } from "./humanFinding";
-import type { IHumanHeadLayout } from "./installHumanHeadLayout";
+import type { IHumanHeadLayout } from "./IHumanHeadLayout";
 import { readHumanSkinJoints } from "./readHumanSkinJoints";
 
 /**

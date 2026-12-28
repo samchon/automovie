@@ -14,11 +14,9 @@ import { sketchHumanSkin } from "../profile-loft/sketchHumanSkin";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
 import { humanJawJoint } from "./humanJawJoint";
-import {
-  type IHumanHeadLayout,
-  installHumanHeadLayout,
-  layHumanHeadLayout,
-} from "./installHumanHeadLayout";
+import type { IHumanHeadLayout } from "./IHumanHeadLayout";
+import { installHumanHeadLayout } from "./installHumanHeadLayout";
+import { layHumanHeadLayout } from "./layHumanHeadLayout";
 import { readHumanSkinJoints } from "./readHumanSkinJoints";
 
 const context: IAutoMovieCompilerQueryContext = {

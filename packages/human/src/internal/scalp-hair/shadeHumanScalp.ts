@@ -6,7 +6,7 @@ import type {
 
 import type { IHumanHairShade } from "./IHumanHairShade";
 import type { coverHumanScalp } from "./coverHumanScalp";
-import { fitHumanVertexFields } from "./fitHumanVertexField";
+import { fitHumanVertexFields } from "./fitHumanVertexFields";
 
 /**
  * Give the vertex colours of a skin under a cut its hair's colour and shade.

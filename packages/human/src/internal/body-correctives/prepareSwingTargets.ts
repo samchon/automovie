@@ -24,14 +24,12 @@ import { leastHumanShift } from "../skin-rig/leastHumanShift";
 import { prepareHumanTargetShape } from "../skin-rig/prepareHumanTargetShape";
 import { reflectHumanShape } from "../skin-rig/reflectHumanShape";
 import { listSwingVertices } from "./listSwingVertices";
-import {
-  hasMirroredCouplings,
-  isFullMirror,
-  isMirroredSkinWeights,
-  isSagittalMirrorQuat,
-  isSagittalMirrorVec,
-  mirrorBoneName,
-} from "./mirrorBodyTarget";
+import { hasMirroredCouplings } from "./hasMirroredCouplings";
+import { isFullMirror } from "./isFullMirror";
+import { isMirroredSkinWeights } from "./isMirroredSkinWeights";
+import { isSagittalMirrorQuat } from "./isSagittalMirrorQuat";
+import { isSagittalMirrorVec } from "./isSagittalMirrorVec";
+import { mirrorBoneName } from "./mirrorBoneName";
 import { prepareBodyTargetPoser } from "./prepareBodyTargetPoser";
 import { rampSkinSamples } from "./rampSkinSamples";
 import { restoreSkinShift } from "./restoreSkinShift";

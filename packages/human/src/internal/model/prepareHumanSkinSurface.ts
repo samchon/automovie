@@ -28,7 +28,7 @@ import { registerHumanSurface } from "../skin-rig/registerHumanSurface";
 import { humanSkinHolds } from "../skin-weights/humanSkinHolds";
 import { humanBindFindings } from "./humanBindFindings";
 import { humanFinding } from "./humanFinding";
-import type { IHumanHeadLayout } from "./installHumanHeadLayout";
+import type { IHumanHeadLayout } from "./IHumanHeadLayout";
 import { readHumanSkinJoints } from "./readHumanSkinJoints";
 
 /**

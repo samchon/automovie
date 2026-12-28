@@ -7,7 +7,8 @@ import { HUMAN_JOINT_FOLLOWS } from "../humanoid-rom/HUMAN_JOINT_FOLLOWS";
 import { HUMAN_JOINT_LIMITS } from "../humanoid-rom/HUMAN_JOINT_LIMITS";
 import { ROW_MISS } from "./ROW_MISS";
 import { girdleLaw } from "./girdleLaw";
-import { mirrorShoulderBorder, shoulderBorder } from "./shoulderBorder";
+import { mirrorShoulderBorder } from "./mirrorShoulderBorder";
+import { shoulderBorder } from "./shoulderBorder";
 
 /** Read the border angle interpolated at an azimuth in degrees. */
 function borderAt(border: IAutoMovieRigJointBall.IBorder, azimuth: number): number {

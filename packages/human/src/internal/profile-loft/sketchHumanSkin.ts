@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieHumanPartFactories } from "../../model";
-import type { IHumanHeadLayout } from "../model/installHumanHeadLayout";
+import type { IHumanHeadLayout } from "../model/IHumanHeadLayout";
 import { HUMAN_SKIN_ACCURACY } from "../skin-rig/HUMAN_SKIN_ACCURACY";
 import type { IHumanSkinForms } from "./IHumanSkinForms";
 import type { IHumanSkinSketch } from "./IHumanSkinSketch";

@@ -25,7 +25,8 @@ import { clinicalDirection } from "./clinicalDirection";
 import { clinicalOrder } from "./clinicalOrder";
 import { restTurn } from "./restTurn";
 import { shoulderBall } from "./shoulderBall";
-import { mirrorShoulderBorder, shoulderBorder } from "./shoulderBorder";
+import { mirrorShoulderBorder } from "./mirrorShoulderBorder";
+import { shoulderBorder } from "./shoulderBorder";
 
 /**
  * Join each rigid part to its parent, with clinical angles as coordinates.

@@ -19,13 +19,11 @@ import { leastHumanShift } from "../skin-rig/leastHumanShift";
 import { prepareHumanTargetShape } from "../skin-rig/prepareHumanTargetShape";
 import { reflectHumanShape } from "../skin-rig/reflectHumanShape";
 import { listHungVertices } from "./listHungVertices";
-import {
-  hasMirroredCouplings,
-  isFullMirror,
-  isMirroredSkinWeights,
-  isSagittalMirrorVec,
-  mirrorBoneName,
-} from "./mirrorBodyTarget";
+import { hasMirroredCouplings } from "./hasMirroredCouplings";
+import { isFullMirror } from "./isFullMirror";
+import { isMirroredSkinWeights } from "./isMirroredSkinWeights";
+import { isSagittalMirrorVec } from "./isSagittalMirrorVec";
+import { mirrorBoneName } from "./mirrorBoneName";
 import { prepareBodyTargetPoser } from "./prepareBodyTargetPoser";
 import { rampSkinSamples } from "./rampSkinSamples";
 import { restoreSkinShift } from "./restoreSkinShift";

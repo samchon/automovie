@@ -17,12 +17,10 @@ import { leastHumanShift } from "../skin-rig/leastHumanShift";
 import { prepareHumanTargetShape } from "../skin-rig/prepareHumanTargetShape";
 import { reflectHumanShape } from "../skin-rig/reflectHumanShape";
 import type { IBoneEnd } from "./IBoneEnd";
-import {
-  isFullMirror,
-  isSagittalMirrorDir,
-  isSagittalMirrorVec,
-  mirrorBoneName,
-} from "./mirrorBodyTarget";
+import { isFullMirror } from "./isFullMirror";
+import { isSagittalMirrorDir } from "./isSagittalMirrorDir";
+import { isSagittalMirrorVec } from "./isSagittalMirrorVec";
+import { mirrorBoneName } from "./mirrorBoneName";
 
 /**
  * Show the blunt end of a bone where a hinge bends far enough to bare it.
