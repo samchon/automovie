@@ -48,6 +48,12 @@ export function createUnitLedger(folder: string, output?: string): Reporter {
       for (const { moduleId, project } of specifications)
         record({ file: relativeFile(project.config.root, moduleId), state: "not run" });
     },
+    onTestModuleCollected(module: TestModule): void {
+      appendJsonLine(path.join(folder, "cases.jsonl"), {
+        file: relativeFile(module.project.config.root, module.moduleId),
+        cases: Array.from(module.children.allTests(), (test) => ({ id: test.id, test: test.fullName })),
+      });
+    },
     onTestCaseResult: (test: TestCase): void => record(createTestRow(test)),
     onTestModuleEnd: (module: TestModule): void => record(createModuleRow(module)),
     onTestRunEnd(modules, unhandled, reason): void {

@@ -6,11 +6,15 @@ on:
       - ".github/workflows/test-run.yml"
       - "config/**"
       - "packages/*/src/**"
+      - "packages/*/AGENTS.md"
+      - "packages/*/.agents/**"
+      - "packages/*/evidence.config.ts"
+      - "packages/*/predicate/**"
+      - "packages/*/scripts/**"
       - "packages/*/tsconfig*.json"
       - "packages/*/vitest*.config.ts"
       - "packages/*/package.json"
       - "packages/cli/scaffold/**"
-      - "packages/cli/scripts/**"
       - "test/**"
       - "package.json"
       - "pnpm-lock.yaml"
@@ -140,21 +144,19 @@ jobs:
         env:
           UNIT_LEDGER: ${{ runner.temp }}/unit-ledger
         run: |
-          # One package at a time, since each already takes a worker for all cores but one.
-          if ('${{ matrix.suite }}' -eq 'engine') {
-            pnpm --filter=@automovie/geometry --filter=@automovie/kinematics --filter=@automovie/physics `
-              -r --workspace-concurrency=1 --no-bail --no-sort --fail-if-no-match test
-          } elseif ('${{ matrix.suite }}' -eq 'rest') {
-            pnpm --filter=./config --filter=./packages/** --filter=./test `
-              '--filter=!@automovie/human' '--filter=!@automovie/motions' '--filter=!@automovie/archetypes' `
-              '--filter=!@automovie/geometry' '--filter=!@automovie/kinematics' '--filter=!@automovie/physics' '--filter=!@automovie/compiler' `
-              -r --workspace-concurrency=1 --no-bail --no-sort --fail-if-no-match test
-          } else {
-            if ('${{ matrix.suite }}' -eq 'motions') {
-              $env:MOTION_TEST_PROFILE = "${{ runner.temp }}/motion-tests.json"
-            }
-            pnpm --filter=@automovie/${{ matrix.suite }} --fail-if-no-match test
+          $env:UNIT_SUITE = '${{ matrix.suite }}'
+          if ($env:UNIT_SUITE -eq 'motions') {
+            $env:MOTION_TEST_PROFILE = "${{ runner.temp }}/motion-tests.json"
           }
+          [string[]]$filters = @'
+          import { unitLanes } from "./config/src/internal/workspace/unitLanes.ts";
+          import { readWorkspaceMembers } from "./config/src/internal/workspace/readWorkspaceMembers.ts";
+          const selected = unitLanes(readWorkspaceMembers(process.cwd()))[process.env.UNIT_SUITE];
+          for (const member of selected) console.log("--filter=" + member.name);
+          '@ | node --input-type=module
+          if ($LASTEXITCODE -ne 0 -or !$filters) { throw "Empty unit selection for $env:UNIT_SUITE" }
+          pnpm @filters -r --workspace-concurrency=1 --no-bail --no-sort --fail-if-no-match test
+          exit $LASTEXITCODE
       - if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -184,33 +186,37 @@ jobs:
           UNIT_RECAPS: ${{ toJSON(steps.suites.outputs) }}
           UNIT_LEDGER: ${{ runner.temp }}/unit-ledger
         run: |
-          $recaps = ConvertFrom-Json -InputObject $env:UNIT_RECAPS
-          $members = @()
-          if (Test-Path -LiteralPath $env:UNIT_LEDGER) {
-            $members = @(Get-ChildItem -LiteralPath $env:UNIT_LEDGER -Directory -Name)
+          $env:UNIT_SUITE = '${{ matrix.suite }}'
+          @'
+          import fs from "node:fs";
+          import path from "node:path";
+          import { execFileSync } from "node:child_process";
+          import { judgeUnitLane } from "./config/src/internal/ledger/judgeUnitLane.ts";
+          import { readJsonLines } from "./config/src/internal/ledger/readJsonLines.ts";
+          import { unitLanes } from "./config/src/internal/workspace/unitLanes.ts";
+          import { readWorkspaceMembers } from "./config/src/internal/workspace/readWorkspaceMembers.ts";
+          const { UNIT_LEDGER: directory, UNIT_SUITE: suite, UNIT_RECAPS } = process.env;
+          const recaps = JSON.parse(UNIT_RECAPS);
+          const selected = unitLanes(readWorkspaceMembers(process.cwd()))[suite] ?? [];
+          const expected = selected.map(member => {
+            const file = path.join(member.folder, "package.json");
+            const manifest = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {};
+            return { ...member, actual: manifest.name, script: manifest.scripts?.test };
+          });
+          const tracked = execFileSync("git", ["ls-files", "-z", "--", ...selected.map(m => m.folder)],
+            { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 }).split("\0");
+          const reports = new Map();
+          for (const member of fs.existsSync(directory) ? fs.readdirSync(directory) : []) {
+            const recap = recaps["unit_" + member];
+            console.log("Unit", member, "|", recap ?? "incomplete (no final ledger summary)");
+            const issues = recaps["issues_" + member];
+            if (issues) console.log("Unit", member, "issues |", issues);
+            reports.set(member, {
+              recap, rows: readJsonLines(path.join(directory, member, "units.jsonl")),
+              collected: readJsonLines(path.join(directory, member, "cases.jsonl")),
+            });
           }
-          # Show an interrupted member even if its reporter never started.
-          $suite = '${{ matrix.suite }}'
-          $expected = @()
-          if ($suite -eq 'engine') {
-            $expected = 'geometry', 'kinematics', 'physics'
-          } elseif ($suite -ne 'rest') {
-            $expected = @($suite)
-          }
-          # A combined pnpm filter can match even if one engine package is missing.
-          $counts = '\([1-9][0-9]* passed, 0 failed, 0 not finished, [0-9]+ skipped, 0 not run\)'
-          $complete = "^passed \| [1-9][0-9]* files $counts \| [1-9][0-9]* tests $counts \| 0 suite errors \| 0 unhandled errors$"
-          $invalid = @()
-          foreach ($member in (($members + $expected) | Sort-Object -Unique)) {
-            $recap = $recaps."unit_$member"
-            if (!$recap) { $recap = 'incomplete (no final ledger summary)' }
-            Write-Output "Unit $member | $recap"
-            $issues = $recaps."issues_$member"
-            if ($issues) { Write-Output "Unit $member issues | $issues" }
-            if ($suite -in 'compiler', 'engine' -and (
-              $member -notin $expected -or $member -notin $members -or $recap -cnotmatch $complete
-            )) {
-              $invalid += $member
-            }
-          }
-          if ($invalid.Count) { throw "Unexpected, empty or unsuccessful unit results for $($invalid -join ', ')" }
+          const errors = judgeUnitLane(suite, expected, tracked, reports);
+          for (const error of errors) console.error(error);
+          if (errors.length) process.exitCode = 1;
+          '@ | node --input-type=module

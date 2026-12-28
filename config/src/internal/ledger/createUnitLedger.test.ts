@@ -159,6 +159,10 @@ test("lists what passed, failed and never ran after a worker died, and what fill
     const died: TestModule = reported("died.test.ts", "pending", { starts: "passed", fills: "pending", follows: "pending" });
     const modules: TestModule[] = [done, died, reported("later.test.ts", "queued", {})];
     await ledger.onTestRunStart?.(modules as unknown as TestSpecification[]);
+    await ledger.onTestModuleCollected?.(done);
+    assert.deepEqual(readJsonLines(path.join(folder, "cases.jsonl")), [
+      { file: "src/done.test.ts", cases: [{ id: "0", test: "adds" }, { id: "1", test: "divides" }] },
+    ]);
     for (const module of [done, died])
       for (const one of module.children.allTests())
         if (one.result().state !== "pending")
