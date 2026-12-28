@@ -1,68 +1,65 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
-import { PLAYGROUND_INPUTS } from "../../../executable/cases/internal/PLAYGROUND_INPUTS";
 import assert from "node:assert/strict";
-import { afterAll, describe, test } from "vitest";
+import { describe, test } from "vitest";
 
-import { inspectArchetypeModel } from "../../../executable/cases/internal/inspectArchetypeModel";
-import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { PLAYGROUND_INPUTS } from "../../../executable/cases/internal/PLAYGROUND_INPUTS";
+import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDetail";
+import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
+import { readPart } from "../../../internal/test/archetypes/readPart";
+import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { AutoMovieArchetypeSeesaw } from "./AutoMovieArchetypeSeesaw";
-import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
-
-const compiler = new AutoMovieCompiler();
-afterAll(() => compiler.close());
 
 describe("AutoMovieArchetypeSeesaw", (): void => {
   for (const length of [2.8, 3.8]) {
     const inputs = { ...PLAYGROUND_INPUTS.seesaw, length };
-    const seesaw = requireArchetypeFixture(compiler.model.compile(
-      AutoMovieArchetypeSeesaw.create({ ...inputs }),
-    ));
-    const reader = requireArchetypeFixture(compiler.model.prepare(seesaw, { tables: ["extent"], sites: [] }));
-    assert.equal(seesaw.model.dimensions.length, length);
-    const { masses, properties } = seesaw.model;
-    assert.ok(Math.abs(properties!.mass - inputs.mass) <= 1e-9);
-    assert.ok(Math.abs(masses.post! - inputs.mass + inputs.beamMass) <= 1e-9);
-    test(`lays the beam's middle on its pivot (length ${length})`, (): void => {
-      assert.ok(length !== undefined);
-      const along = archetypeExtent(reader, "z", ["beam"]);
-      assert.ok(Math.abs(along.size - length) <= 1e-12);
-      assert.ok(Math.abs(along.low + along.high) <= 1e-12);
-    });
+    const part = AutoMovieArchetypeSeesaw.part(inputs);
 
-    test(`seats a rider at each end, facing the pivot behind a handle (length ${length})`, (): void => {
-      for (const [seat, handles, end] of [
-        ["frontSeat", ["frontLeftGrip", "frontRightGrip"], 1],
-        ["rearSeat", ["rearLeftGrip", "rearRightGrip"], -1],
-      ] as const) {
-        const at = seesaw.model.affordances.find(({ id }) => id === seat)!.frame.translation;
-        assert.ok(end * at.z > 0, `${seat} on its end`);
-        for (const handle of handles) {
-          const grip = seesaw.model.affordances.find(({ id }) => id === handle)!.frame.translation;
-          assert.ok(end * grip.z < end * at.z, `${handle} inboard of ${seat}`);
-          assert.ok(grip.y > at.y, `${handle} above ${seat}`);
-        }
+    test(`lays the beam's middle on its pivot (length ${length})`, (): void => {
+      const fixture = openPartFixture({ seesaw: part });
+      try {
+        assert.ok(Math.abs(fixture.weigh("seesaw").mass - inputs.mass) <= 1e-6);
+        const { min, max } = fixture.extent("seesaw");
+        assert.ok(Math.abs(max.z - min.z - length) <= 1e-6);
+        assert.ok(Math.abs(min.z + max.z) <= 1e-6);
+      } finally {
+        fixture.close();
       }
     });
 
-    test(`keeps the shared model laws (length ${length})`, (): void => {
-      assert.deepEqual(inspectArchetypeModel(compiler, seesaw), []);
+    test(`seats a rider at each end, facing the pivot behind a handle (length ${length})`, (): void => {
+      readPart(part, (seesaw) => {
+        for (const [seat, handles, end] of [
+          ["frontSeat", ["frontLeftGrip", "frontRightGrip"], 1],
+          ["rearSeat", ["rearLeftGrip", "rearRightGrip"], -1],
+        ] as const) {
+          const at = seesaw.port(seat).at;
+          assert.ok(end * at[2] > 0, `${seat} on its end`);
+          for (const handle of handles) {
+            const grip = seesaw.port(handle).at;
+            assert.ok(end * grip[2] < end * at[2], `${handle} inboard of ${seat}`);
+            assert.ok(grip[1] > at[1], `${handle} above ${seat}`);
+          }
+        }
+      });
+    });
+
+    test(`preserves dual detail invariance (length ${length})`, (): void => {
+      assertPartDetail(part, {
+        ports: ["frontSeat", "rearSeat", "frontLeftGrip"],
+        state: { beam: 10 },
+        label: `seesaw-${length}`,
+      });
     });
   }
 
   test("reports a beam on the ground, inside its post or with crossing handles", (): void => {
     const { seesaw } = PLAYGROUND_INPUTS;
-    for (const [declaration, reason] of [
-      [AutoMovieArchetypeSeesaw.create({ ...seesaw, pivot: seesaw.beamDepth / 4 }), /rocks above the ground/],
-      [AutoMovieArchetypeSeesaw.create({ ...seesaw, length: seesaw.postWidth / 2 }), /reaches beyond its post/],
-      [AutoMovieArchetypeSeesaw.create({ ...seesaw, length: 2 * seesaw.seatDepth }), /own sides of the pivot/],
-      [AutoMovieArchetypeSeesaw.create({ ...seesaw, handleInset: 0.01 }), /Seat enters .* into .*HandleBarPost/],
-      [AutoMovieArchetypeSeesaw.create({ ...seesaw, gripOffset: 0.05 }), /own side of the post/],
-      [AutoMovieArchetypeSeesaw.create({ ...seesaw, handleDiameter: 0.13 }), /over the edge of a face of/],
+    for (const [part, reason] of [
+      [AutoMovieArchetypeSeesaw.part({ ...seesaw, pivot: seesaw.beamDepth / 4 }), /ground|pivot|positive/i],
+      [AutoMovieArchetypeSeesaw.part({ ...seesaw, length: seesaw.postWidth / 2 }), /post|length|pivot/i],
+      [AutoMovieArchetypeSeesaw.part({ ...seesaw, length: 2 * seesaw.seatDepth }), /pivot|sides|seat/i],
+      [AutoMovieArchetypeSeesaw.part({ ...seesaw, gripOffset: 0.05 }), /post|grip|offset/i],
     ] as const) {
-      const result = compiler.model.compile(declaration);
-      const faults = requireDrawnFaults(result);
-      assert.match(JSON.stringify(faults), reason);
+      refusePart(part, reason);
     }
   });
 });

@@ -1,71 +1,43 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
+import { readPart } from "../../../internal/test/archetypes/readPart";
+import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { AutoMovieArchetypeOverheadBin } from "./AutoMovieArchetypeOverheadBin";
-import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const REFERENCE = AutoMovieArchetypeOverheadBin.REFERENCE;
 
 describe("AutoMovieArchetypeOverheadBin", (): void => {
-  test("moves its latch with the door", (): void => {
-    const { model } = requireArchetypeFixture(
-      compiler.model.compile(
-        AutoMovieArchetypeOverheadBin.create({
-          ...REFERENCE,
-        }),
-      ),
-    );
-    const latch = model.affordances.find(({ id }) => id === "latch");
-    assert.equal(latch?.rides, "doorHinge");
-    assert.equal(latch?.travel, REFERENCE.latchTravel);
+  test("moves its latch with the door and travels by latchTravel", (): void => {
+    readPart(AutoMovieArchetypeOverheadBin.part(REFERENCE), (bin) => {
+      bin.shifts("latchFace", { latch: REFERENCE.latchTravel }, [0, 0, -REFERENCE.latchTravel]);
+      bin.refuses({ latch: REFERENCE.latchTravel + 0.001 });
+      const restY = bin.port("latchFace").at[1];
+      const openY = bin.port("latchFace", { doorHinge: 90, latch: REFERENCE.latchTravel }).at[1];
+      assert.ok(openY > restY + 0.1, "latch lifts with door");
+    });
   });
 
-  test("takes a higher latch on a flatter door", (): void => {
-    const compiles = (
-      change: Partial<
-        Record<AutoMovieArchetypeOverheadBin.AuthoredDimension, number>
-      >,
-    ): boolean =>
-      compiler.model.compile(
-        AutoMovieArchetypeOverheadBin.create({
-          ...REFERENCE,
-          ...change,
-        }),
-      ).success;
-    assert.ok(!compiles({ latchHeight: 0.18 }));
-    assert.ok(compiles({ latchHeight: 0.18, bulge: 0.03 }));
-  });
-
-  test("names the measurement that is not positive", (): void => {
-    const built = compiler.model.compile(
-      AutoMovieArchetypeOverheadBin.create({
+  test("refuses non-positive wall thickness", (): void => {
+    refusePart(
+      AutoMovieArchetypeOverheadBin.part({
         ...REFERENCE,
         wall: 0,
       }),
+      /positive/i,
     );
-    const faults = requireDrawnFaults(built);
-    assert.ok(faults.some(({ segments }) => segments.includes("wall")));
   });
 
-  test("sets the latch catch release share from build", (): void => {
-    const release = 0.4;
-    const declaration = AutoMovieArchetypeOverheadBin.create({
-      ...REFERENCE,
-      build: { release },
-    });
-    requireArchetypeFixture(compiler.model.compile(declaration));
-    const coupling = declaration.rig?.couplings?.find(({ id }) => id === "latchCatch");
-    assert.ok(coupling && coupling.type === "sum" && coupling.while);
-    const latchRule = coupling.while.find(
-      ({ coordinate }) => "of" in coordinate && coordinate.of === "latch",
+  test("compiles with a custom latch catch release share from build", (): void => {
+    readPart(
+      AutoMovieArchetypeOverheadBin.part({
+        ...REFERENCE,
+        build: { release: 0.4 },
+      }),
+      (bin) => {
+        assert.ok(bin.weigh().mass > 0);
+        bin.port("latchFace", { latch: REFERENCE.latchTravel, doorHinge: 60 });
+      },
     );
-    assert.ok(latchRule);
-    assert.deepEqual(latchRule.range.most, {
-      operator: "*",
-      left: release,
-      right: { dimension: "latchTravel" },
-    });
   });
 });

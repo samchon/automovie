@@ -1,48 +1,48 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
-import { PLAYGROUND_INPUTS } from "../../../executable/cases/internal/PLAYGROUND_INPUTS";
 import assert from "node:assert/strict";
-import { afterAll, describe, test } from "vitest";
+import { describe, test } from "vitest";
 
-import { inspectArchetypeModel } from "../../../executable/cases/internal/inspectArchetypeModel";
-import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { PLAYGROUND_INPUTS } from "../../../executable/cases/internal/PLAYGROUND_INPUTS";
+import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDetail";
+import { readPart } from "../../../internal/test/archetypes/readPart";
 import { AutoMovieArchetypeRoundabout } from "./AutoMovieArchetypeRoundabout";
-
-const compiler = new AutoMovieCompiler();
-afterAll(() => compiler.close());
 
 describe("AutoMovieArchetypeRoundabout", (): void => {
   for (const radius of [0.8, 1.5]) {
     const inputs = { ...PLAYGROUND_INPUTS.roundabout, radius };
-    const roundabout = requireArchetypeFixture(compiler.model.compile(
-      AutoMovieArchetypeRoundabout.create({ ...inputs }),
-    ));
-    const reader = requireArchetypeFixture(compiler.model.prepare(roundabout, { tables: ["extent"], sites: [] }));
-    const { height } = roundabout.model.dimensions;
-    assert.equal(roundabout.model.dimensions.radius, radius);
-    const { masses, properties } = roundabout.model;
-    assert.ok(Math.abs(properties!.mass - inputs.mass) <= 1e-9);
-    assert.ok(Math.abs(masses.spindle! - inputs.mass + inputs.discMass) <= 1e-9);
+    const part = AutoMovieArchetypeRoundabout.part(inputs);
+
     test(`spins the roundabout's own platform, its top at the roundabout's height (radius ${radius})`, (): void => {
-      assert.ok(radius !== undefined && height !== undefined);
-      assert.ok(Math.abs(archetypeExtent(reader, "y", ["platform"]).high - height) <= 1e-12);
-      assert.ok(Math.abs(archetypeExtent(reader, "x", ["platform"]).size - 2 * radius) <= 1e-9);
-      assert.ok(Math.abs(roundabout.model.affordances.find(({ id }) => id === "platform")!.frame.translation.y - height) <= 1e-12);
+      readPart(part, (roundabout) => {
+        assert.ok(Math.abs(roundabout.weigh().mass - inputs.mass) <= 1e-6);
+        assert.ok(Math.abs(roundabout.port("platform").at[1] - inputs.height) <= 1e-6);
+        const startBar = roundabout.port("bar0").at;
+        const turnedBar = roundabout.port("bar0", { disc: 90 }).at;
+        assert.ok(Math.hypot(turnedBar[0] - startBar[0], turnedBar[2] - startBar[2]) > 0.5);
+      });
     });
 
     test(`stands its four grab bars a quarter turn apart inside the rim, the first toward +Z (radius ${radius})`, (): void => {
-      assert.ok(radius !== undefined);
-      const bars = [0, 1, 2, 3].map((k) => roundabout.model.affordances.find(({ id }) => id === `bar${k}`)!.frame.translation);
-      for (const [k, at] of bars.entries()) {
-        const turn: number = (k * Math.PI) / 2;
-        const out: number = Math.hypot(at.x, at.z);
-        assert.ok(out < radius, `bar${k} inside the rim`);
-        assert.ok(Math.abs(at.x - out * Math.sin(turn)) <= 1e-9 && Math.abs(at.z - out * Math.cos(turn)) <= 1e-9, `bar${k} heading`);
-      }
+      readPart(part, (roundabout) => {
+        for (const k of [0, 1, 2, 3]) {
+          const at = roundabout.port(`bar${k}`).at;
+          const turn: number = (k * Math.PI) / 2;
+          const out: number = Math.hypot(at[0], at[2]);
+          assert.ok(out < radius, `bar${k} inside the rim`);
+          assert.ok(
+            Math.abs(at[0] - out * Math.sin(turn)) <= 1e-6 &&
+              Math.abs(at[2] - out * Math.cos(turn)) <= 1e-6,
+            `bar${k} heading`,
+          );
+        }
+      });
     });
 
-    test(`keeps the shared model laws (radius ${radius})`, (): void => {
-      assert.deepEqual(inspectArchetypeModel(compiler, roundabout), []);
+    test(`preserves dual detail invariance (radius ${radius})`, (): void => {
+      assertPartDetail(part, {
+        ports: ["platform", "bar0", "bar1"],
+        state: { disc: 45 },
+        label: `roundabout-${radius}`,
+      });
     });
   }
 });

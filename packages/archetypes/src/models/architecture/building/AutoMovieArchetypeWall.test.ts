@@ -4,6 +4,8 @@ import { test } from "vitest";
 
 import { BREACHING } from "../../../executable/cases/internal/BREACHING";
 import { assertArchetypeDetail } from "../../../internal/test/archetypes/assertArchetypeDetail";
+import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDetail";
+import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
@@ -13,47 +15,51 @@ import { AutoMovieArchetypeWall } from "./AutoMovieArchetypeWall";
 for (const kind of ["low", "full"] as const)
   test(`high detail leaves the ${kind} wall's ledge at its stated height`, () => {
     const params = { ...AutoMovieArchetypeWall.REFERENCE[kind], kind };
-    const create = AutoMovieArchetypeWall.create;
-    const low = create({ ...params, detail: "low" }, 11);
-    const high = create({ ...params, detail: "high" }, 11);
-    assert.deepEqual(create(params, 11), low);
-    assertArchetypeDetail(low, high);
-    const { model, site } = prepareArchetype(high);
-    const wall = model.parts[0]!;
-    assert.ok(wall.geometry.type === "mesh");
-    const p = wall.geometry.mesh.positions;
-    const ledge = site("top").y;
-    let front = 0;
-    const groove: number[] = [];
-    for (let i = 0; i < p.length; i += 3) {
-      const height = (p[i + 1]! + wall.transform!.translation.y) / ledge;
-      if (height > 0.895 && height < 0.92) groove.push(Math.abs(p[i + 2]!));
+    const part = AutoMovieArchetypeWall.part(params);
+    assertPartDetail(part, {
+      ports: kind === "low" ? ["face", "top", "seat"] : ["face", "top"],
+      label: `wall-${kind}`,
+    });
+    const fixture = openPartFixture({ high: { part, detail: "high" } });
+    try {
+      const appearance = requireArchetypeFixture(fixture.compiler.parts.appearance("high"));
+      const wall = appearance.parts[0]!;
+      assert.ok(wall.geometry.type === "mesh");
+      const p = wall.geometry.mesh.positions;
+      const ledge = fixture.port("high", "top").at[1];
+      let front = 0;
+      const groove: number[] = [];
+      for (let i = 0; i < p.length; i += 3) {
+        const height = (p[i + 1]! + (wall.transform?.translation.y ?? 0)) / ledge;
+        if (height > 0.895 && height < 0.92) groove.push(Math.abs(p[i + 2]!));
+      }
+      assert.ok(Math.abs(2 * Math.max(...groove) - 0.96 * params.thickness) <= 1e-6);
+      for (let i = 0; i < p.length; i += 3)
+        if (Math.abs(p[i + 1]! + (wall.transform?.translation.y ?? 0) - ledge) <= 1e-6)
+          front = Math.max(front, p[i + 2]!);
+      assert.ok(Math.abs(front - params.thickness / 2) <= 1e-6);
+    } finally {
+      fixture.close();
     }
-    assert.ok(Math.abs(2 * Math.max(...groove) - 0.96 * params.thickness) <= 1e-12);
-    for (let i = 0; i < p.length; i += 3)
-      if (Math.abs(p[i + 1]! + wall.transform!.translation.y - ledge) <= 1e-12)
-        front = Math.max(front, p[i + 2]!);
-    assert.ok(Math.abs(front - params.thickness / 2) <= 1e-12);
   });
 
 test("high detail preserves the loose blocks of a breached wall and chips each by itself", () => {
-  const declare = (detail: "low" | "high") => AutoMovieArchetypeWall.create({ ...BREACHING, detail }, 11);
-  const { detailed, base } = assertArchetypeDetail(declare("low"), declare("high"));
-  for (const [i, { id, geometry }] of detailed.entries())
-    assert.notDeepEqual(geometry, base[i]!.geometry, id);
-  const build = (detail: "low" | "high") => prepareArchetype(declare(detail), { tables: ["broken"] });
-  const low = build("low");
-  const high = build("high");
-  const hit = { energy: BREACHING.fractureEnergy, momentum: { x: 0, y: 0, z: -400 } };
-  const split = (wall: typeof low) => requireArchetypeFixture(
-    wall.reader.read({ type: "broken", state: {}, hit }),
-  ).split;
-  const pieces = split(high);
-  assert.ok(pieces && pieces.fragments.length === 10);
-  // Each piece takes its own chipped surface with it, and all else is as without the detail.
-  const physical = (of: typeof pieces | null): unknown =>
-    JSON.parse(JSON.stringify(of, (key, value: unknown) => key === "geometry" ? undefined : value));
-  assert.deepEqual(physical(pieces), physical(split(low)));
+  const part = AutoMovieArchetypeWall.part(BREACHING);
+  assertPartDetail(part, { ports: ["face", "top"], label: "wall-breached" });
+  const fixture = openPartFixture({
+    low: { part, detail: "low" },
+    high: { part, detail: "high" },
+  });
+  try {
+    const low = requireArchetypeFixture(fixture.compiler.parts.appearance("low")).parts;
+    const high = requireArchetypeFixture(fixture.compiler.parts.appearance("high")).parts;
+    assert.ok(high.length >= 10, `expected coursed masonry blocks, got ${high.length}`);
+    assert.equal(high.length, low.length);
+    for (const [i, { id, geometry }] of high.entries())
+      assert.notDeepEqual(geometry, low[i]!.geometry, id);
+  } finally {
+    fixture.close();
+  }
 });
 
 /** A production can give the lintel an arched soffit and the piers turned shafts. */

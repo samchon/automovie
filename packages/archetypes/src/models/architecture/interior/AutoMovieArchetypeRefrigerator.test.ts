@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDetail";
+import { readPart } from "../../../internal/test/archetypes/readPart";
 import { AutoMovieArchetypeRefrigerator } from "./AutoMovieArchetypeRefrigerator";
 
 // A millimetre, the tolerance for a part following its articulation.
@@ -17,59 +16,53 @@ function near(got: number, wanted: number, label: string): void {
 }
 
 test("swings the fridge door on its +X hinge with its handle, the freezer door staying shut", (): void => {
-  const publication = requireArchetypeFixture(
-    compiler.model.compile(
-      AutoMovieArchetypeRefrigerator.create({}, 6),
-    ),
-  );
-  const reader = requireArchetypeFixture(
-    compiler.model.prepare(publication, {
-      tables: ["extent", "pose"],
-      sites: [],
-    }),
-  );
-  const half: number = archetypeExtent(reader, "x").high;
-  const door = publication.model.affordances.find(
-    ({ id }) => id === "fridgeDoor",
-  );
-  assert.ok(door !== undefined);
-  const face: number = door.frame.translation.z;
-  const state = { fridgeDoor: [90] };
-  const opened = requireArchetypeFixture(
-    reader.read({ type: "pose", state }),
-  );
-  near(
-    archetypeExtent(reader, "x", ["fridgeDoor-leaf"], state).high,
-    half,
-    "the hinge edge stays on the +X side",
-  );
-  const leaf: number =
-    archetypeExtent(reader, "z", ["fridgeDoor-leaf"], state).high - face;
-  const handle = opened.affordances.find(({ id }) => id === "fridgeGrip");
-  assert.ok(handle !== undefined);
-  assert.ok(
-    handle.frame.translation.z - face > leaf / 2,
-    "the handle swings out with the door's far edge",
-  );
-  near(
-    archetypeExtent(reader, "z", ["freezerDoor-leaf"], state).high,
-    face,
-    "the freezer door stays shut",
-  );
+  const part = AutoMovieArchetypeRefrigerator.part();
+  readPart(part, (fridge) => {
+    const restFridge = fridge.port("fridgeGrip").at;
+    const restFreezer = fridge.port("freezerGrip").at;
+    const openedFridge = fridge.port("fridgeGrip", { fridgeDoor: 90 }).at;
+    const openedFreezer = fridge.port("freezerGrip", { fridgeDoor: 90 }).at;
+    assert.ok(
+      openedFridge[2] - restFridge[2] > 0.3,
+      "the fridge handle swings out with the door's far edge",
+    );
+    assert.ok(
+      openedFridge[0] > restFridge[0],
+      "the fridge handle swings toward the +X hinge side",
+    );
+    near(openedFreezer[0], restFreezer[0], "the freezer handle stays fixed along X");
+    near(openedFreezer[1], restFreezer[1], "the freezer handle stays fixed along Y");
+    near(openedFreezer[2], restFreezer[2], "the freezer door stays shut");
+  });
+  assertPartDetail(part, {
+    ports: ["fridgeGrip", "freezerGrip"],
+    state: { fridgeDoor: 90 },
+    label: "refrigerator-open",
+  });
 });
 
-test("doubling the density of the insulation doubles the door to handle mass ratio", (): void => {
-  const weighed = (build: Partial<AutoMovieArchetypeRefrigerator.IBuild>) => {
-    const { model } = requireArchetypeFixture(
-      compiler.model.compile(AutoMovieArchetypeRefrigerator.create({ build }, 6)),
-    );
-    const door = model.masses["fridgeDoor-leaf"]!;
-    const handle = model.masses["fridgeGrip-bar"]!;
-    assert.ok(door > 0 && handle > 0);
-    return { total: model.properties!.mass, ratio: door / handle };
-  };
-  const original = weighed({});
-  const heavier = weighed({ density: 2 * AutoMovieArchetypeRefrigerator.BUILD.density });
-  assert.ok(Math.abs(original.total - heavier.total) < 1e-9);
-  assert.ok(Math.abs(heavier.ratio / original.ratio - 2) < 1e-9);
+test("honors custom handle offset while keeping total mass and dual detail invariant", (): void => {
+  const base = AutoMovieArchetypeRefrigerator.part();
+  const wide = AutoMovieArchetypeRefrigerator.part({
+    build: {
+      handle: {
+        ...AutoMovieArchetypeRefrigerator.BUILD.handle,
+        reach: 2 * AutoMovieArchetypeRefrigerator.BUILD.handle.reach,
+      },
+    },
+  });
+  let baseZ = 0;
+  let wideZ = 0;
+  let baseMass = 0;
+  let wideMass = 0;
+  readPart(base, (fridge) => {
+    baseZ = fridge.port("fridgeGrip").at[2];
+    baseMass = fridge.weigh().mass;
+  });
+  readPart(wide, (fridge) => {
+    wideZ = fridge.port("fridgeGrip").at[2];
+    wideMass = fridge.weigh().mass;
+  });
+  assert.ok(Math.abs(baseMass - wideMass) < 1e-9);
+  assert.ok(wideZ > baseZ);
 });

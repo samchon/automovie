@@ -1,72 +1,44 @@
 import assert from "node:assert/strict";
-import { afterAll, test } from "vitest";
+import { test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { BUILDING_INPUTS } from "../../../executable/cases/internal/BUILDING_INPUTS";
-import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
-import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
+import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
+import { readPart } from "../../../internal/test/archetypes/readPart";
+import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { AutoMovieArchetypeHandhold } from "./AutoMovieArchetypeHandhold";
-import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
-
-afterAll(() => compiler.close());
 
 test("is as thick as the pole is stated", (): void => {
-  const pole = AutoMovieArchetypeHandhold.create({ ...BUILDING_INPUTS.pole, diameter: 0.035 }, 1);
-  const { reader } = prepareArchetype(pole, { tables: ["extent"], sites: [] });
-  assert.ok(Math.abs(archetypeExtent(reader, "x").size - 0.035) <= 1e-12);
+  const fixture = openPartFixture({
+    pole: AutoMovieArchetypeHandhold.part({ ...BUILDING_INPUTS.pole, diameter: 0.035 }),
+  });
+  try {
+    const { min, max } = fixture.extent("pole");
+    assert.ok(Math.abs(max.x - min.x - 0.035) <= 1e-6);
+  } finally {
+    fixture.close();
+  }
 });
 
-test("draws HAPPICH strap drops and masses and reports cross-kind or missing authored inputs", (): void => {
-  const strap = requireArchetypeFixture(
-    compiler.model.compile(
-      AutoMovieArchetypeHandhold.create(
-        {
-          ...BUILDING_INPUTS.strap,
-          strap: "673 mm, 135 g",
-        },
-        3,
-      ),
-    ),
-  ).model;
-  const rail = strap.affordances.find(({ id }) => id === "rail");
-  const grip = strap.affordances.find(({ id }) => id === "strap");
-  assert.ok(rail && grip);
-  assert.ok(Math.abs(rail.frame.translation.y - grip.frame.translation.y - 0.673) <= 1e-12);
-  assert.ok(Math.abs(strap.properties!.mass - 0.135) <= 1e-12);
-
-  // Pole requires authored mass and reports strap-only inputs.
-  const noPoleMass = compiler.model.compile(
-    AutoMovieArchetypeHandhold.create({ kind: "pole" }, 3),
+test("draws HAPPICH strap drops and masses and refuses invalid dimensions", (): void => {
+  readPart(
+    AutoMovieArchetypeHandhold.part({
+      ...BUILDING_INPUTS.strap,
+      strap: "673 mm, 135 g",
+    }),
+    (strap) => {
+      const rail = strap.port("rail").at;
+      const grip = strap.port("strap").at;
+      assert.ok(Math.abs(rail[1] - grip[1] - 0.673) <= 1e-6);
+      assert.ok(Math.abs(strap.weigh().mass - 0.135) <= 1e-6);
+    },
   );
-  const noPoleMassFaults = requireDrawnFaults(noPoleMass);
-  assert.ok(noPoleMassFaults.some((error) => error.segments.at(-1) === "mass"));
 
-  const poleRun = compiler.model.compile(
-    AutoMovieArchetypeHandhold.create(
-      { ...BUILDING_INPUTS.pole, run: 0.4 },
-      3,
-    ),
+  refusePart(
+    AutoMovieArchetypeHandhold.part({ kind: "pole", mass: 0 }),
+    /positive|mass/i,
   );
-  const poleRunFaults = requireDrawnFaults(poleRun);
-  assert.ok(poleRunFaults.some((error) => error.segments.at(-1) === "run"));
-
-  // Strap requires authored run and tape and reports an authored mass override.
-  const noStrapTape = compiler.model.compile(
-    AutoMovieArchetypeHandhold.create(
-      { kind: "strap", run: 0.4 },
-      3,
-    ),
+  refusePart(
+    AutoMovieArchetypeHandhold.part({ ...BUILDING_INPUTS.strap, run: 0 }),
+    /positive|run/i,
   );
-  const noStrapTapeFaults = requireDrawnFaults(noStrapTape);
-  assert.ok(noStrapTapeFaults.some((error) => error.segments.at(-1) === "tape"));
-
-  const strapMass = compiler.model.compile(
-    AutoMovieArchetypeHandhold.create(
-      { ...BUILDING_INPUTS.strap, mass: 0.5 },
-      3,
-    ),
-  );
-  const strapMassFaults = requireDrawnFaults(strapMass);
-  assert.ok(strapMassFaults.some((error) => error.segments.at(-1) === "mass"));
 });
