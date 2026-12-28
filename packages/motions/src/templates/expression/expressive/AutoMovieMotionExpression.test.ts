@@ -81,6 +81,18 @@ describe("Faces and blinks", (): void => {
     assert.deepEqual(bounds(run, "key2")?.at(-1)?.after, at("turns/end"));
   });
 
+  test("posture symmetry, rank and joint tolerance belong to the played keys only when stated", (): void => {
+    const given = { symmetry: "mirror", rank: 1200, tolerance: { angle: 0.25 } };
+    const keys = (options: Partial<typeof given>) => findStatement(AutoMovieMotionExpression.play({
+      ...START, id: "turns", body: "dancer", ...options, pace: { type: "keyed" },
+      keys: [{ when: 0.4, shows: { "head.flexion": 12 } }],
+    }), "way/plays", "keys");
+    const { symmetry, rank, tolerance } = keys(given);
+    assert.deepEqual({ symmetry, rank, tolerance }, given);
+    const plain = keys({});
+    for (const property of Object.keys(given)) assert.equal(Object.hasOwn(plain, property), false, property);
+  });
+
   test("both lids close, stay shut and open once in a pass, whose rest is the gap to the next blink", (): void => {
     const blinks = AutoMovieMotionExpression.blink({ ...START, id: "blinks", blinks: { count: 2, gap: 0.2, close: 0.08, dwell: 0.04, open: 0.1 } });
     const cycle = findStatement(blinks, "way/pass", "cycle");

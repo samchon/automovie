@@ -6,6 +6,7 @@ import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { REACHER_HEIGHT } from "../../../internal/test/staging/REACHER_HEIGHT";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
+import { assertRootBearing } from "../../../internal/test/staging/assertRootBearing";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
@@ -74,6 +75,7 @@ describe("Things that are thrown and caught", (): void => {
         },
       })],
     });
+    assertRootBearing(played, "juggles", "one", 0.3);
     assertNear(played.second("juggles/thrown"), 0.3, "thrown");
     assertNear(played.second("juggles/caught"), 2.7, "caught");
     // Both distinct bodies catch and hold the ball during the pattern; after `caught`, `after: []` leaves the ball free.

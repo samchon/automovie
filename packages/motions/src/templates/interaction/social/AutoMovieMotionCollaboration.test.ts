@@ -11,6 +11,7 @@ import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotion
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
+import { assertRootBearing } from "../../../internal/test/staging/assertRootBearing";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { drawActs } from "../../../internal/test/staging/drawActs";
 import { onPart } from "../../../internal/statement/onPart";
@@ -253,6 +254,7 @@ describe("Work of several bodies", (): void => {
 
     test("covers a two-change relay line, bearings/balanced stance, carry, returns, and closing members", (): void => {
       const { played, detail } = two;
+    assertRootBearing(played, "relay", "one", 0);
       assertNear(distanceOf(played.frame("bucket", "middle", 4.3).position, { x: 0, y: 0.64, z: 1.75 }), 0, `bucket passed across 2 changes to goal, ${detail}`);
       assertNear(distanceOf(played.frame("one", "tip", 2.2).position, BACK1), 0, `first holder returned, ${detail}`);
       assertNear(distanceOf(played.frame("three", "tip", played.second("relay/end")).position, BACK3), 0, `last holder returned, ${detail}`);

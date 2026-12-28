@@ -5,6 +5,7 @@ import { describe, test } from "vitest";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
+import { assertRootBearing } from "../../../internal/test/staging/assertRootBearing";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
@@ -92,6 +93,7 @@ describe("Signs that a body gives in the air", (): void => {
         strokes: [{ arrives: 0.6, lasts: 0.3, places: [{ end: onPart("arm", "tip"), target: worldAt(target), stance: UNSTATED }], shape: [], shakes: [] }],
       })],
     });
+    assertRootBearing(played, "held", "arm", 0);
     assertNear(played.second("held/stroke0"), 0.6, "stroke0");
     assertNear(distanceOf(played.frame("arm", "tip", 0.75).position, target), 0, "target met with stated stance");
   });

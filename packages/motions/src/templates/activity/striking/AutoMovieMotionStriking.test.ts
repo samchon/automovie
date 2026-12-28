@@ -6,6 +6,7 @@ import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { shifted } from "../../../internal/statement/shifted";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
+import { assertRootBearing } from "../../../internal/test/staging/assertRootBearing";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
@@ -182,6 +183,7 @@ describe("Bodies that fight", (): void => {
         stance: { ...UNSTATED, bearings: [{ type: "stays", end: onPart("arm"), on: worldAt(ORIGIN) }] },
       })],
     });
+    assertRootBearing(played, "guards", "arm", 0);
     assertNear(played.second("guards/arrival"), 0.4, "arrival");
     assertNear(distanceOf(played.frame("arm", "tip", 1.4).position, { x: 0, y: 0.8, z: 0.6 }), 0, "lasts: null holds guard to end");
     assertNear(played.value("swayer", "turn", 0.6), 5, "sway peak at quarter period after arrival", 0.501);
@@ -205,6 +207,7 @@ describe("Bodies that fight", (): void => {
         }),
       ],
     });
+    assertRootBearing(played, "defends", "other", 1);
     assertNear(played.second("defends/goes/shifts"), 0.7, "goes beat");
     assertNear(played.second("defends/arrival"), 0.7, "arrival from goes");
     assertNear(distanceOf(played.frame("other", "tip", 1).position, UP), 0, "defence holds at contact");

@@ -5,6 +5,7 @@ import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { shifted } from "../../../internal/statement/shifted";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
+import { assertRootBearing } from "../../../internal/test/staging/assertRootBearing";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
@@ -154,6 +155,7 @@ describe("A thing that is thrown and caught", (): void => {
         gives: null,
       })],
     });
+    assertRootBearing(played, "catches", "arm", 0);
     assertNear(played.second("catches/contact"), 0.6, "contact driven by goes beat");
     assertNear(played.second("catches/closed"), 0.7, "closed");
     assertNear(played.second("catches/end"), 0.7, "end equals closed when gives is null");

@@ -7,6 +7,7 @@ import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { facing } from "../../../internal/statement/facing";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
+import { assertRootBearing } from "../../../internal/test/staging/assertRootBearing";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { drawActs } from "../../../internal/test/staging/drawActs";
 import { onPart } from "../../../internal/statement/onPart";
@@ -157,6 +158,7 @@ describe("Ends that touch and leave again", (): void => {
         ],
       })],
     });
+    assertRootBearing(played, "touches", "rests", -0.3);
     assertNear(distanceOf(played.frame("rests", "tip", 1.2).position, { x: -0.3, y: 0.6, z: 0.65 }), 0, "rests without strokes holds surface");
     assertNear(distanceOf(played.frame("taps", "tip", played.second("touches/end")).position, back), 0, "tap returns to back");
 
@@ -187,6 +189,7 @@ describe("Ends that touch and leave again", (): void => {
         offers: [], returns: [],
       })],
     });
+    assertRootBearing(played, "ten", "oneL", -0.2);
     assertNear(played.second("ten/contact"), 0.8, "contact");
     assertNear(played.second("ten/end"), 1.0, "empty returns ends at leaves");
     assertNear(distanceOf(played.frame("oneL", "tip", 0.9, "left").position, played.frame("twoL", "tip", 0.9, "left").position), 0, "left pair meets");
@@ -213,6 +216,7 @@ describe("Ends that touch and leave again", (): void => {
         stance: { ...UNSTATED, bearings: [{ type: "stays", end: onPart("arm"), on: worldAt(ORIGIN) }] },
       })],
     });
+    assertRootBearing(played, "sends", "arm", 0);
     assertNear(played.second("sends/sent"), 1.5, "sent");
     assertNear(played.second("sends/end"), 1.8, "returns: null ends after stays");
     assertNear(distanceOf(played.frame("arm", "tip", 1.7, "left").position, sent), 0, "kept at sent");

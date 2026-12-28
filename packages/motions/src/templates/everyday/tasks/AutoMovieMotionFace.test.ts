@@ -7,6 +7,7 @@ import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
+import { assertRootBearing } from "../../../internal/test/staging/assertRootBearing";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
@@ -150,6 +151,7 @@ describe("Things that are brought before a face and worked there", (): void => {
         ],
       })],
     });
+    assertRootBearing(played, "operates", "shows", -0.3);
     assertNear(played.second("operates/shown"), 0.5, "shown");
     assertNear(played.value("dial", "knob", 1.4), 0.12, "drives work moved slider", 0.005);
     assertNear(distanceOf(played.frame("works", "tip", 1.9).position, { x: 0.3, y: 0.85, z: 0.55 }), 0, "repeats work pass 0");
@@ -169,6 +171,7 @@ describe("Things that are brought before a face and worked there", (): void => {
         shakes: null, returns: [],
       })],
     });
+    assertRootBearing(played, "strikes", "arm", 0);
     assertNear(played.second("strikes/leaves"), 1.9, "leaves");
     assertNear(played.second("strikes/out"), 1.9, "shakes: null adds zero shake duration");
     assertNear(played.second("strikes/end"), 1.9, "end equals out without returns");

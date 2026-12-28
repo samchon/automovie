@@ -8,6 +8,7 @@ import { at } from "../../internal/statement/at";
 import { keptFrom } from "../../internal/statement/keptFrom";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
+import { assertRootBearing } from "../../internal/test/staging/assertRootBearing";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
 import { onPart } from "../../internal/statement/onPart";
 import { placeBox } from "../../internal/test/staging/placeBox";
@@ -162,6 +163,7 @@ describe("Things that are shot", (): void => {
         stance: { ...UNSTATED, bearings: [{ type: "stays", end: onPart("arm"), on: worldAt(ORIGIN) }] },
       })],
     });
+    assertRootBearing(played, "draws", "arm", 0);
     assertNear(played.second("draws/drawn"), 1.1, "drawn");
     assertNear(played.value("weapon", "drawn", 1.4), -0.25, "laid anchor draws string to cheek", 0.01);
     assertNear(distanceOf(played.frame("arm", "tip", 2.2).position, played.frame("weapon", "nock", 2.2).position), 0, "holds: null keeps string to staging end");
@@ -192,6 +194,7 @@ describe("Things that are shot", (): void => {
         }),
       ],
     });
+    assertRootBearing(played, "shoots", "arm", 0);
     assertNear(played.second("shoots/launch"), 0.55, "launch");
     assertNear(distanceOf(played.frame("arm", "tip", 0.5).position, keepAt), 0, "keeps frame held until launch");
     assertNear(distanceOf(played.frame("bolt", "middle", 0.95).position, landAt), 0, "place leaves reaches target", 0.03);

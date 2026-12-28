@@ -7,6 +7,7 @@ import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import type { IPlayedActs } from "../../../internal/test/staging/IPlayedActs";
 import { assertNear } from "../../../internal/test/staging/assertNear";
+import { assertRootBearing } from "../../../internal/test/staging/assertRootBearing";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { drawActs } from "../../../internal/test/staging/drawActs";
 import { onPart } from "../../../internal/statement/onPart";
@@ -432,6 +433,7 @@ describe("What bodies do with each other in company", (): void => {
         returns: [place("one", BACK, 0.4)],
       })],
     });
+    assertRootBearing(played, "promises", "one", 0);
     assertSeconds(played, "promises", { contact: 0.8, stamped: 1.6, leaves: 1.8, end: 2.2 });
     const shake = [0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.6, 1.8].map((second) => ({
       second,
@@ -471,6 +473,7 @@ describe("What bodies do with each other in company", (): void => {
       })],
     });
     assertSeconds(played, "plays", { thrown: 1, shown: 1.3, leaves: 1.7, end: 2.1 });
+    assertRootBearing(played, "plays", "one", 0.4);
     assertNear(played.value("member", "bend", 1.5), -25, "first unequal sign", 0.6);
     assertNear(played.value("signTwo", "bend", 1.5), -60, "second unequal sign", 0.6);
     assertAt(played, "one", { x: 0.4, y: 0.85, z: 0.45 }, [2.1]);
@@ -735,6 +738,7 @@ describe("What bodies do with each other in company", (): void => {
         stance: { bearings: [{ type: "stays", end: onPart("face"), on: worldAt({ x: 0, y: 0, z: 0 }) }], balanced: [] },
       })],
     });
+    assertRootBearing(played, "peeks", "face", 0);
     assertSeconds(played, "peeks", { out: 0.7, leaves: 1.2, end: 1.2 });
     assertAt(played, "face", MEETS, [0.7, 1.2]);
   });
