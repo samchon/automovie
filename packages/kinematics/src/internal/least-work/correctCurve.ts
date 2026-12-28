@@ -48,6 +48,7 @@ export function correctCurve(
         kind: curve.kind,
         width,
         times: times.subarray(leftPiece, rightPiece + 1),
+        ...(rightPiece === nPieces && curve.terminal && { terminal: curve.terminal }),
         coefficients: coefficients.subarray(stride * leftPiece, stride * rightPiece),
       };
       const added: IAutoMovieStagedCurve = addCurves(
@@ -109,7 +110,8 @@ export function correctCurve(
         outTimes.set(times.subarray(rightPiece, nPieces + 1), cursorPiece);
         outCoeffs.set(coefficients.subarray(stride * rightPiece), stride * cursorPiece);
       }
-      return { kind: curve.kind, width, times: outTimes, coefficients: outCoeffs };
+      const terminal = end === curveLast ? added.terminal : curve.terminal;
+      return { kind: curve.kind, width, times: outTimes, coefficients: outCoeffs, ...(terminal && { terminal }) };
     }
   }
 

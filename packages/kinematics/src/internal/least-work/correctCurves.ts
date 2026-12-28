@@ -49,7 +49,7 @@ export function correctCurves(
       rows.set(previous.coefficients);
     }
     if (join) knots[knots.length - 1] = end;
-    const changed = correctCurve({ kind, width, times: knots, coefficients: rows }, added, interval);
+    const changed = correctCurve({ ...base, times: knots, coefficients: rows }, added, interval);
     const last = changed.times.length - 1;
     if (changed.times[last]! < end) return serial();
     const split = changed.times[last]! > end;
@@ -78,6 +78,7 @@ export function correctCurves(
     return {
       kind, width,
       times: source.times.subarray(first, last + 1),
+      ...(last === source.times.length - 1 && source.terminal && { terminal: source.terminal }),
       coefficients: source.coefficients.subarray(stride * first, stride * last),
     };
   }
