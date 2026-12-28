@@ -16,9 +16,13 @@ import type {
 import type { IPartModelKey } from "./IPartModelKey";
 import type { IPartOpeningKey } from "./IPartOpeningKey";
 import type { IPartSpaceKey } from "./IPartSpaceKey";
+import type { openingBlockers } from "./openingBlockers";
 
 /** Registered incremental queries shared by `compiler.parts`, `model`, `environment` and `staging`. */
 export interface IPartModelQueries {
+  /** The passage reader prepared with the blockers of this opening. */
+  readonly preparePassage: ReturnType<typeof openingBlockers>["prepare"];
+
   readonly compile: (
     context: IAutoMovieCompilerQueryContext,
     key: IPartModelKey,

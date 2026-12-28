@@ -233,6 +233,7 @@ export function registerPartModelQueries(
     },
   });
 
+  const prepared = openingBlockers(registry);
   // Filter placed space solids once per opening by its wall-frame XY passage extent.
   const openingBlockersQuery = registry.register<
     IPartOpeningKey,
@@ -260,7 +261,7 @@ export function registerPartModelQueries(
       if (!placed.success || placed.value === null) return placed;
       return {
         success: true,
-        value: openingBlockers(compiled.value.openingsByPath[key]!, placed.value),
+        value: prepared.select(context, compiled.value.openingsByPath[key]!, placed.value),
         ...beside,
       };
     },
@@ -581,6 +582,7 @@ export function registerPartModelQueries(
     sites: (context, key) => sitesQuery(context, { input: key }),
     space: (context, key) => spaceQuery(context, { input: key }),
     openingBlockers: (context, key) => openingBlockersQuery(context, { input: key }),
+    preparePassage: prepared.prepare,
   };
 }
 

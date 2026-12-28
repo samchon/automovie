@@ -134,6 +134,36 @@ describe("parts.passage AC26", () => {
     }
   });
 
+  test("two openings share the bounds of a space and keep one passage reader apiece across states", () => {
+    const executed: string[] = [];
+    using compiler = new AutoMovieCompiler({
+      observe({ type, name }) {
+        if (type === "execute") executed.push(name);
+      },
+    });
+    using fresh = new AutoMovieCompiler({ capacity: 0 });
+    const counts = () => ["spaceSolids", "openingBounds", "openingBlockers", "openingPassage"]
+      .map((item) => executed.filter((name) => name === `partModel.${item}`).length);
+    const space = saloonRooms({ places: crateAt(4) });
+    const measured: number[][] = [];
+    for (const side of [0.2, 0.3]) {
+      for (const session of [compiler, fresh])
+        assert.ok(session.parts.replace([saloonModel(), cubeModel("crate", side)]).success);
+      for (const room of ["r0", "r1"]) {
+        const path = [room, ...SALOON];
+        for (const state of [{ left: 90, right: -90 }, { left: 0, right: 0 }, { left: 90, right: -90 }]) {
+          const result = compiler.parts.passage(space, path, state);
+          assert.deepEqual(result, fresh.parts.passage(space, path, state));
+          assert.ok(result.success);
+          const expected = state.left === 0 ? 0 : 0.86 * 1.2 - side * side;
+          assert.ok(nclose(area(result.value), expected, 1e-9));
+        }
+        measured.push(counts());
+      }
+    }
+    assert.deepEqual(measured, [[1, 1, 1, 1], [1, 1, 2, 2], [2, 2, 3, 3], [2, 2, 4, 4]]);
+  });
+
   test("places space solids and filters opening blockers once across states while keeping grazing spheres (C-H)", () => {
     const executed: string[] = [];
     const compiler: AutoMovieCompiler = new AutoMovieCompiler({

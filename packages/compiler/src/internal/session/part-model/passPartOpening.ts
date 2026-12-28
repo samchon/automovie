@@ -1,4 +1,3 @@
-import { AutoMovieGeometryModel } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerParts,
   IAutoMovieCompilerRequest,
@@ -61,11 +60,11 @@ export function passPartOpening(
           errors: blockers.success ? [] : blockers.errors,
           ...beside,
         };
-      const passed = AutoMovieGeometryModel.evaluatePartOpeningPassage(
+      const passed = queries.preparePassage(
+        context,
         value.openingsByPath[key]!,
-        state,
         blockers.value,
-      );
+      )(state);
       return passed.success
         ? { success: true, value: passed.value, ...beside }
         : {
