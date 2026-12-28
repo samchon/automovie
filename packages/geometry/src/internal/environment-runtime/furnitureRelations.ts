@@ -206,7 +206,7 @@ export function furnitureRelations(
       return [];
     });
   }
-  function fail(path: string[], reason: string): void {
+  function fail(path: readonly (string | number)[], reason: string): void {
     report(
       new EnvironmentFault(["entries", entry, "content", ...path], reason),
     );
