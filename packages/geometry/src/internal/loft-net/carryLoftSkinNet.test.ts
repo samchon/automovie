@@ -531,26 +531,44 @@ test("half of a body is carried, and its reflection stays exact", () => {
 });
 
 test("a symmetric net remembers the join on the half with no fitted crossings", () => {
+  let rightReads: number = 0;
   const side = ball(5, [6, 8, 0]);
-  const tree = union(1, part("body", ball(8, [0, 0, 0])), part("left", side), part("right", side, reflectLoftFrame(null)));
+  const countedSide: ILoftSolid = {
+    ...side,
+    get nodes(): Int32Array { ++rightReads; return side.nodes; },
+  };
+  const body = part("body", ball(8, [0, 0, 0]));
+  const tree = union(1, body, part("left", side), part("right", side, reflectLoftFrame(null)));
+  const countedTree = union(1, body, part("left", side), part("right", countedSide, reflectLoftFrame(null)));
   const mesh = contourLoftComposition(tree, true);
   const net = prepareLoftSkinNet(mesh, tree, true);
-  const pairs = new Set<string>();
-  for (let i = 0; i < mesh.indices.length; i += 3) {
-    const owners = new Set(Array.from(mesh.indices.subarray(i, i + 3), (v) => mesh.owners[v]!));
-    if (owners.size > 1)
-      pairs.add([...owners].sort((a, b) => a < b ? -1 : a > b ? 1 : 0).join(","));
-  }
-  assert.deepEqual(pairs, new Set(["0,1", "0,2"]));
+  const edgePairsOf = (surface: ILoftMesh): Set<string> => {
+    const out = new Set<string>();
+    for (let i = 0; i < surface.indices.length; i += 3) {
+      const owners = new Set(Array.from(surface.indices.subarray(i, i + 3), (v) => surface.owners[v]!));
+      if (owners.size > 1)
+        out.add([...owners].sort((a, b) => a < b ? -1 : a > b ? 1 : 0).join(","));
+    }
+    return out;
+  };
+  assert.deepEqual(edgePairsOf(mesh), new Set(["0,1", "0,2"]));
   assert.ok(net.crossings.length > 0 && net.crossings.every(({ on }) => on.every(({ part }) => part !== 2)));
-  // A different source measurement forces a fresh search even at the same positions.
-  // The separated flanks (apart by 2 > max(width=1, gap=sqrt(3))) stay certified separated,
-  // while body/right stays remembered from the full reflected mesh.
-  const separated = findAddedLoftJoins({ ...net, source: Float64Array.of(5) }, tree, mesh.positions, [5.001]);
+  // Same-source control: unchanged assembly skips saved neighbours on left/right and body/right.
+  rightReads = 0;
+  const unchangedResult = findAddedLoftJoins({ ...net, source: Float64Array.of(5) }, countedTree, mesh.positions, [5]);
+  assert.deepEqual(unchangedResult.added, []);
+  const sameSourceReads = rightReads;
+  // Changed-source control at the same separated positions: must actually inspect near faces on left/right
+  // (strictly more reads than same-source), certify them separated matching fresh topology, and still remember body/right.
+  rightReads = 0;
+  const separated = findAddedLoftJoins({ ...net, source: Float64Array.of(5) }, countedTree, mesh.positions, [5.001]);
   assert.deepEqual(separated.added, [], JSON.stringify(separated.addedWitnesses[0]));
-  // Moving the flanks within the gap-fill threshold creates a genuine new join while body/right stays remembered.
+  assert.ok(rightReads > sameSourceReads, `expected changed-source reads (${rightReads}) > same-source (${sameSourceReads})`);
+  // Moving the flanks within the gap-fill threshold creates a genuine new join in fresh contour topology
+  // while body/right stays remembered from the reflected cut.
   const closerSide = ball(5, [5.4, 8, 0]);
   const closerTree = union(1, part("body", ball(8, [0, 0, 0])), part("left", closerSide), part("right", closerSide, reflectLoftFrame(null)));
+  assert.ok(edgePairsOf(contourLoftComposition(closerTree, true)).has("1,2"));
   const closerCarried = carryLoftSkinNet(net, closerTree);
   const joined = findAddedLoftJoins({ ...net, source: Float64Array.of(5) }, closerTree, closerCarried.positions, [5.4]);
   assert.deepEqual(joined.added, [["left", "right"]]);
@@ -763,30 +781,36 @@ test("findAddedLoftJoins certifies previously close separated assemblies and kee
   const legCloseCarried = carryLoftSkinNet(legNet, legClose);
   assert.deepEqual(findAddedLoftJoins(legNet, legClose, legCloseCarried.positions).added, [["left", "right"]]);
 
-  // 2. Previously near uncrossed union within (width/3, width) stays separated; < width/3 bridges/refuses.
-  const fingerPair = (apart: number, r: number = 4): ILoftComposition =>
-    union(6, part("ring", fineBall(r, [0, 0, 0], 0.5)), part("pinky", fineBall(r, [2 * r + apart, 0, 0], 0.5)));
-  const fingerBefore = fingerPair(3.5);
+  // 2. Previously near uncrossed union within (width/3, width) stays separated;
+  // genuine smooth-union bridge (> pairGap, zero bare overlap) reports added join and matches fresh contour topology.
+  const hasCrossing = (surface: ILoftMesh): boolean => {
+    for (let f = 0; f < surface.indices.length; f += 3) {
+      const a = surface.owners[surface.indices[f]!]!;
+      const b = surface.owners[surface.indices[f + 1]!]!;
+      const c = surface.owners[surface.indices[f + 2]!]!;
+      if (a !== b || b !== c) return true;
+    }
+    return false;
+  };
+  const bridgePair = (apart: number, r: number = 1.5): ILoftComposition =>
+    union(12, part("ring", fineBall(r, [0, 0, 0], 0.35)), part("pinky", fineBall(r, [2 * r + apart, 0, 0], 0.35)));
+  const fingerBefore = bridgePair(4.8);
   const fingerMesh = contourLoftComposition(fingerBefore);
   const fingerNet = prepareLoftSkinNet(fingerMesh, fingerBefore);
   assert.equal(fingerNet.crossings.length, 0);
-  const fingerStillApart = fingerPair(3.0, 4.01);
-  const fingerStillFresh = contourLoftComposition(fingerStillApart);
-  // Independent contour confirms zero crossing edges between ring and pinky at apart = 3.0.
-  for (let f = 0; f < fingerStillFresh.indices.length; f += 3) {
-    const a = fingerStillFresh.owners[fingerStillFresh.indices[f]!]!;
-    const b = fingerStillFresh.owners[fingerStillFresh.indices[f + 1]!]!;
-    const c = fingerStillFresh.owners[fingerStillFresh.indices[f + 2]!]!;
-    assert.ok(a === b && b === c);
-  }
+  // At apart = 4.6 (> width/3 = 4.0, < width = 12): independently separated in fresh contour and certified separated.
+  const fingerStillApart = bridgePair(4.6, 1.51);
+  assert.equal(hasCrossing(contourLoftComposition(fingerStillApart)), false);
   assert.deepEqual(
     findAddedLoftJoins(fingerNet, fingerStillApart, carryLoftSkinNet(fingerNet, fingerStillApart).positions).added,
     [],
   );
-  // Positive control below width / 3 = 2.0: must fail closed / report added join.
-  const fingerTooClose = fingerPair(1.5, 4.01);
+  // True smooth-union bridge control: at apart = 0.85 (> pairGap = 0.606, zero bare overlap),
+  // fresh contour independently builds a real smooth-union bridge with crossing edges, and findAddedLoftJoins reports it.
+  const fingerTrueBridge = bridgePair(0.85, 1.51);
+  assert.equal(hasCrossing(contourLoftComposition(fingerTrueBridge)), true);
   assert.deepEqual(
-    findAddedLoftJoins(fingerNet, fingerTooClose, carryLoftSkinNet(fingerNet, fingerTooClose).positions).added,
+    findAddedLoftJoins(fingerNet, fingerTrueBridge, carryLoftSkinNet(fingerNet, fingerTrueBridge).positions).added,
     [["ring", "pinky"]],
   );
 
