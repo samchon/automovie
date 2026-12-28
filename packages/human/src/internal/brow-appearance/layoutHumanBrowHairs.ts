@@ -68,12 +68,7 @@ export function layoutHumanBrowHairs(
       },
     ),
   );
-  const span: number = 1000 * stations.reduce((
-    sum: number,
-    [lateral, height]: readonly [number, number],
-    i: number,
-  ): number =>
-    i === 0 ? 0 : sum + hypot(lateral - stations[i - 1]![0], height - stations[i - 1]![1]), 0);
+  const span: number = 1000 * guide.span;
   const guides: number = Math.max(1, Math.round(perMm * span));
 
   /** The middle line, straight on past either end. */

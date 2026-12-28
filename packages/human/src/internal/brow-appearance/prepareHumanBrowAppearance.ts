@@ -52,6 +52,8 @@ export function prepareHumanBrowAppearance(
   const revision: string = skin.revision;
   const bodyMesh: IAutoMovieMesh = skin.bodyMesh;
   let surface: IHumanBrowSurface | undefined;
+  const rows: { head?: number[] } = {};
+  let fitted = 0;
   let boundaries: IHumanLidBoundaries | undefined;
   const left: ReturnType<typeof prepare> = prepare("left");
   const right: ReturnType<typeof prepare> = prepare("right");
@@ -125,7 +127,8 @@ export function prepareHumanBrowAppearance(
         if (profile) ++profile.margins;
       }
       if (line === undefined) {
-        line = fitHumanBrowLine(skin, surface, boundaries, side);
+        line = fitHumanBrowLine(skin, surface, boundaries, side, rows);
+        if (++fitted === 2) delete rows.head;
         if (profile) ++profile.lines;
       }
       if (line === null) {
