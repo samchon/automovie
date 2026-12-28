@@ -252,6 +252,25 @@ test("the nape of a rounded section keeps its tangent between a sloping back and
   assert.ok(Math.abs(left) < 1e-5 && Math.abs(right) < 1e-5, JSON.stringify({ left, right }));
 });
 
+test.each([0, 5, 10])("a rising nape with %i mm initial offset advances no more than its height", (offset) => {
+  const root = TURNS.map((turn) => at(FIRST, turn));
+  // A parabola leaves the vertical neck with zero slope and reaches
+  // a unit slope at the atlas. Its skin advances at most 4 mm over
+  // any 4 mm rise. Seating must not turn that departure into a shelf.
+  const rise = NECK / 2;
+  const rows = Array.from({ length: rise + 1 }, (_, up) => TURNS.map((turn) => {
+    const place = TRUNK.reach.to - (rise - up) / BONE;
+    const point = at(place, turn);
+    const gap = offset + up * up / (2 * rise);
+    return V.add(point, V.scale(TRUNK.bearing(point, place).out, gap));
+  }));
+  const seated = seatHumanHead({ detail: 1, rows: [root, ...rows] }, TRUNK, NECK, NECK);
+  const back = seated.rows.slice(1).map((row) => row[0]![2]);
+  for (let i = 4; i < back.length; ++i)
+    assert.ok(Math.abs(back[i]! - back[i - 4]!) <= 4, JSON.stringify({ offset, i, back }));
+  assert.deepEqual(seated.rows.at(-1), rows.at(-1));
+});
+
 test.each([12, 24])("the nape of a parallel offset leaves the fitted section only over its round on %i columns", (count) => {
   // From rest at either end, a slope changing by at most 1/10
   // per mm can cover 1.6 mm in 8 mm only with a triangular

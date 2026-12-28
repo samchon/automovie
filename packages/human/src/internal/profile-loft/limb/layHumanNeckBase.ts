@@ -311,6 +311,13 @@ export function layHumanNeckBase(
     );
   }
   const rear: number = behind(stem.place);
+  // A receding nape widens both rear diagonals from cervicale
+  // onwards. ESTIMATE: take the setback in neck radii off the
+  // posterior fullness, up to the convex limit of the section.
+  // Fit the stem with that same outline before reading either tape.
+  const baseBack: number = behind(cervicale);
+  const posterior = (square: number, back: number): number =>
+    Math.max(HUMAN_SQUARE_LIMITS[0], square - Math.max(0, baseBack - back) / radius);
   // ESTIMATE: when the base tape leaves less than the usual flare,
   // carry more of the throat girth in depth. At equal girths allow
   // as much gain in proportion as the chin can take away. The chin
@@ -362,6 +369,8 @@ export function layHumanNeckBase(
     const share: number = size / radius;
     const sectionOf = (ratio: number): IHumanLimbForm.IStation => ({
       ...stem,
+      square: posterior(stem.square, rear),
+      squareAhead: stem.squareAhead ?? stem.square,
       girth: { neckCircumference: share },
       ratio,
       front: 2 * ratio / (1 + ratio) + rear / size,
@@ -552,9 +561,10 @@ export function layHumanNeckBase(
       place: number,
       breadth: number,
       square: number,
+      behindSquare: number = square,
     ): Pick<IHumanLimbForm.IStation, "square" | "squareAhead"> => {
       const part: number = Math.max(0, 1 - neck * neck / (breadth * breadth));
-      const back = square - part * SHOULDER.behind;
+      const back = behindSquare - part * SHOULDER.behind;
       const collar = full === 0 ? 0 : full *
         U.smoothstepBetween(suprasternale, bottom, place) * U.smoothstepBetween(stem.place, top, place);
       return {
@@ -569,6 +579,8 @@ export function layHumanNeckBase(
         const { place } = station;
         // The side neck points stand on the ridge to the last digit, however its place was found.
         const breadth: number = place === ridge ? wide : breadthOf(place);
+        const back = place < cervicale ? (spine(place) ?? null) : behind(place);
+        const square: number = place > cervicale && back !== null ? posterior(station.square, back) : station.square;
         const [front, middle]: [number, number] = [
           ahead(place),
           middleOf(place),
@@ -577,12 +589,12 @@ export function layHumanNeckBase(
           ...station,
           girth: { neckCircumference: share },
           ratio: 2 * size / breadth - 1,
-          ...hollowOut(place, breadth, station.square),
+          ...hollowOut(place, breadth, station.square, square),
           side: 0,
           median: {
             front,
             middle,
-            behind: place < cervicale ? (spine(place) ?? null) : behind(place),
+            behind: back,
           },
         };
       };

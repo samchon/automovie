@@ -92,8 +92,12 @@ export function seatHumanHead(
   // 4g/h² for the two parabolas. Reserve its full height when
   // the rear meridian travels a gap or more across the rise.
   const slant = gapAtAtlas > 0 ? U.smoothstepBetween(0, gapAtAtlas, rise * lean) : 0;
-  const nape = Math.min(rise, Math.max(room, 2 * gapAtAtlas, Math.sqrt((4 + 2 * slant) * ROUND * gapAtAtlas)));
+  // A steep occiput can stand more than a whole rise off the
+  // last section. Let the rear release start up to one contact
+  // width earlier, before the slope of the skull adds to its own.
+  const nape = Math.min(rise + room, Math.max(room, 2 * gapAtAtlas, Math.sqrt((4 + 2 * slant) * ROUND * gapAtAtlas)));
   const parallel = U.smoothstepBetween(rise, rise / 2, nape);
+  const steep = slant * (1 - parallel);
   // The join runs from the first ring to the trunk tip on each
   // meridian. Its quadratic departure already has zero slope there.
   // Leaving a level band below the tip exposes the rear of the head
@@ -147,7 +151,12 @@ export function seatHumanHead(
         const t = Math.min(1, distance / band);
         const smooth = U.smoothstep(t);
         const arc = t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t);
-        const contactShare = smooth + parallel * back * back * (arc - smooth);
+        // Where the occiput is already turning, let its curvature
+        // survive at the atlas too. The quartic t³(4 - 3t) has zero
+        // second derivative there and the same end tangents as the
+        // cubic. Their difference is -3t²(1 - t)².
+        const bend = t * (1 - t);
+        const contactShare = smooth + back * back * (parallel * (arc - smooth) - 3 * steep * bend * bend);
         const weight = (1 - floor) * contactShare * (1 - free);
         seated = weight === 1 ? skin : V.combine([[weight, skin], [1 - weight, point]]);
       }
