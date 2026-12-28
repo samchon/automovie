@@ -161,7 +161,9 @@ describe("parts.passage AC26", () => {
     const moved: IAutoMoviePartSpace = {
       ...space,
       children: space.children!.map((child, i) => i ? child : {
-        ...child, frame: { xyz: [-1, 0, 0], xyzw: [0, 0, 0, 1] },
+        name: child.name,
+        space: child.space,
+        frame: { xyz: [-1, 0, 0], xyzw: [0, 0, 0, 1] },
       }),
     };
     runs.length = 0;
