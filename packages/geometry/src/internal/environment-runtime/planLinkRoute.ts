@@ -1,5 +1,6 @@
 import type {
   IAutoMovieEnvironmentRouteGraph,
+  IAutoMovieErrorBase,
   IAutoMovieResult,
   IAutoMovieRouteManner,
   IAutoMovieRoutePlan,
@@ -53,23 +54,52 @@ export interface ILinkRoute {
   readonly length: number;
 }
 
+/** Category of physical limit or missing capability that blocked a graph route. */
+export type LinkRouteErrorKind =
+  | "missing-manner"
+  | "headroom"
+  | "width"
+  | "hold-reach"
+  | "unsupported-span"
+  | "depth"
+  | "missing-site"
+  | "disconnected";
+
 /** Physical limit or missing capability that blocked a graph route. */
-export interface ILinkRouteError {
-  readonly kind:
-    | "missing-manner"
-    | "headroom"
-    | "width"
-    | "hold-reach"
-    | "unsupported-span"
-    | "depth"
-    | "missing-site"
-    | "disconnected";
+export interface ILinkRouteError extends IAutoMovieErrorBase<"route", LinkRouteErrorKind> {
   readonly connectorId: string | null;
   readonly support: IAutoMovieRouteManner.Support | null;
   readonly manner: string | null;
   readonly measured: number | null;
   readonly bound: number | null;
-  readonly reason: string;
+}
+
+function linkError(
+  kind: LinkRouteErrorKind,
+  connectorId: string | null,
+  support: IAutoMovieRouteManner.Support | null,
+  manner: string | null,
+  measured: number | null,
+  bound: number | null,
+  expected: string,
+  reason: string,
+  fix: string,
+): ILinkRouteError {
+  return {
+    domain: "route",
+    kind,
+    severity: "error",
+    path: connectorId === null ? "$input.graph" : `$input.graph.links[${connectorId}]`,
+    value: measured,
+    expected,
+    reason,
+    fix,
+    connectorId,
+    support,
+    manner,
+    measured,
+    bound,
+  };
 }
 
 interface IBodyDimensions {
@@ -122,15 +152,17 @@ export function planLinkRoute(
     return {
       success: false,
       value: null,
-      errors: [{
-        kind: "disconnected",
-        connectorId: null,
-        support: null,
-        manner: null,
-        measured: null,
-        bound: null,
-        reason: `No route endpoint matched ${!startIds.length ? from : to}.`,
-      }],
+      errors: [linkError(
+        "disconnected",
+        null,
+        null,
+        null,
+        null,
+        null,
+        "A known portal or space endpoint",
+        `No route endpoint matched ${!startIds.length ? from : to}.`,
+        "Name an existing portal or space in the compiled route graph.",
+      )],
     };
   }
   for (const s of startIds) {
@@ -265,15 +297,17 @@ export function planLinkRoute(
       if (closed[u]) continue;
       closed[u] = 1;
       if (goalSet.has(u)) {
-        return worstError[u] ?? {
-          kind: "disconnected",
-          connectorId: null,
-          support: null,
-          manner: null,
-          measured: null,
-          bound: null,
-          reason: `No valid path connects ${from} to ${to}.`,
-        };
+        return worstError[u] ?? linkError(
+          "disconnected",
+          null,
+          null,
+          null,
+          null,
+          null,
+          "A traversable sequence of route links",
+          `No valid path connects ${from} to ${to}.`,
+          "Add a compatible route link or travel manner.",
+        );
       }
 
       const uExcess: number = bestExcess[u]!;
@@ -307,15 +341,17 @@ export function planLinkRoute(
       }
     }
 
-    return {
-      kind: "disconnected",
-      connectorId: null,
-      support: null,
-      manner: null,
-      measured: null,
-      bound: null,
-      reason: `No route connects ${from} to ${to}.`,
-    };
+    return linkError(
+      "disconnected",
+      null,
+      null,
+      null,
+      null,
+      null,
+      "A connected route graph between start and goal",
+      `No route connects ${from} to ${to}.`,
+      "Connect the spaces with a link or opening.",
+    );
   }
 
   function evaluateLink(link: IAutoMovieEnvironmentRouteGraph.ILink): ILinkTrial {
@@ -337,15 +373,17 @@ export function planLinkRoute(
             return {
               ok: false,
               excess: 1e3,
-              error: {
-                kind: "missing-site",
-                connectorId: link.connectorId,
-                support: sup,
-                manner: null,
-                measured: null,
-                bound: null,
-                reason: `Link ${link.connectorId} references unresolved site ${ref.thing.join("/")}/${ref.site}.`,
-              },
+              error: linkError(
+                "missing-site",
+                link.connectorId,
+                sup,
+                null,
+                null,
+                null,
+                `Resolved world position for site ${ref.thing.join("/")}/${ref.site}`,
+                `Link ${link.connectorId} references unresolved site ${ref.thing.join("/")}/${ref.site}.`,
+                "Provide a valid contact site on the placed part.",
+              ),
             };
           }
           pts.push(pos);
@@ -391,15 +429,17 @@ export function planLinkRoute(
         return {
           ok: false,
           excess: 1e4,
-          error: {
-            kind: "missing-manner",
-            connectorId: link.connectorId,
-            support: sup,
-            manner: null,
-            measured: null,
-            bound: null,
-            reason: `Body lacks a travel manner for support "${sup}" on link ${link.connectorId}.`,
-          },
+          error: linkError(
+            "missing-manner",
+            link.connectorId,
+            sup,
+            null,
+            null,
+            null,
+            `A travel manner supporting "${sup}"`,
+            `Body lacks a travel manner for support "${sup}" on link ${link.connectorId}.`,
+            `Add a "${sup}" travel manner to the body or route over floor links.`,
+          ),
         };
       }
 
@@ -466,30 +506,34 @@ function checkSection(
     const excess: number = dims.width - section.width;
     return {
       excess,
-      error: {
-        kind: "width",
-        connectorId: link.connectorId,
+      error: linkError(
+        "width",
+        link.connectorId,
         support,
-        manner: manner.id ?? null,
-        measured: section.width,
-        bound: dims.width,
-        reason: `Clear width ${section.width} m on link ${link.connectorId} is below body width ${dims.width} m.`,
-      },
+        manner.id ?? null,
+        section.width,
+        dims.width,
+        `At least ${dims.width} m of clear width`,
+        `Clear width ${section.width} m on link ${link.connectorId} is below body width ${dims.width} m.`,
+        "Widen the link or route a narrower body.",
+      ),
     };
   }
   if (section.height !== null && section.height + eps < manner.minHeadroom) {
     const excess: number = manner.minHeadroom - section.height;
     return {
       excess,
-      error: {
-        kind: "headroom",
-        connectorId: link.connectorId,
+      error: linkError(
+        "headroom",
+        link.connectorId,
         support,
-        manner: manner.id ?? null,
-        measured: section.height,
-        bound: manner.minHeadroom,
-        reason: `Clear height ${section.height} m on link ${link.connectorId} is below required headroom ${manner.minHeadroom} m.`,
-      },
+        manner.id ?? null,
+        section.height,
+        manner.minHeadroom,
+        `At least ${manner.minHeadroom} m of clear headroom`,
+        `Clear height ${section.height} m on link ${link.connectorId} is below required headroom ${manner.minHeadroom} m.`,
+        "Raise the opening or provide a travel manner with lower headroom.",
+      ),
     };
   }
   if (support === "holds" && manner.maxHoldReach !== undefined) {
@@ -501,15 +545,17 @@ function checkSection(
       const excess: number = maxStep - manner.maxHoldReach;
       return {
         excess,
-        error: {
-          kind: "hold-reach",
-          connectorId: link.connectorId,
+        error: linkError(
+          "hold-reach",
+          link.connectorId,
           support,
-          manner: manner.id ?? null,
-          measured: maxStep,
-          bound: manner.maxHoldReach,
-          reason: `Hold spacing ${maxStep} m on link ${link.connectorId} exceeds maximum reach ${manner.maxHoldReach} m.`,
-        },
+          manner.id ?? null,
+          maxStep,
+          manner.maxHoldReach,
+          `Hold spacing at most ${manner.maxHoldReach} m`,
+          `Hold spacing ${maxStep} m on link ${link.connectorId} exceeds maximum reach ${manner.maxHoldReach} m.`,
+          "Place holds closer together or route a body with greater hold reach.",
+        ),
       };
     }
   }
@@ -517,15 +563,17 @@ function checkSection(
     const excess: number = unsupportedSpan - manner.maxUnsupportedSpan;
     return {
       excess,
-      error: {
-        kind: "unsupported-span",
-        connectorId: link.connectorId,
+      error: linkError(
+        "unsupported-span",
+        link.connectorId,
         support,
-        manner: manner.id ?? null,
-        measured: unsupportedSpan,
-        bound: manner.maxUnsupportedSpan,
-        reason: `Unsupported span ${unsupportedSpan} m on link ${link.connectorId} exceeds maximum ${manner.maxUnsupportedSpan} m.`,
-      },
+        manner.id ?? null,
+        unsupportedSpan,
+        manner.maxUnsupportedSpan,
+        `Unsupported span at most ${manner.maxUnsupportedSpan} m`,
+        `Unsupported span ${unsupportedSpan} m on link ${link.connectorId} exceeds maximum ${manner.maxUnsupportedSpan} m.`,
+        "Shorten the unsupported span or add intermediate floor support.",
+      ),
     };
   }
   if (support === "fluid" && manner.maxDepth !== undefined && fluidDepth) {
@@ -534,15 +582,17 @@ function checkSection(
       const excess: number = depth - manner.maxDepth;
       return {
         excess,
-        error: {
-          kind: "depth",
-          connectorId: link.connectorId,
+        error: linkError(
+          "depth",
+          link.connectorId,
           support,
-          manner: manner.id ?? null,
-          measured: depth,
-          bound: manner.maxDepth,
-          reason: `Fluid depth ${depth} m on link ${link.connectorId} exceeds maximum tolerated depth ${manner.maxDepth} m.`,
-        },
+          manner.id ?? null,
+          depth,
+          manner.maxDepth,
+          `Fluid depth at most ${manner.maxDepth} m`,
+          `Fluid depth ${depth} m on link ${link.connectorId} exceeds maximum tolerated depth ${manner.maxDepth} m.`,
+          "Lower the fluid level or provide a travel manner tolerating greater depth.",
+        ),
       };
     }
   }
