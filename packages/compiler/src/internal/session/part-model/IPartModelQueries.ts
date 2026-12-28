@@ -26,7 +26,7 @@ export interface IPartModelQueries {
   readonly compile: (
     context: IAutoMovieCompilerQueryContext,
     key: IPartModelKey,
-    mass?: "omit",
+    mass?: "omit" | "body" | "model" | "full",
   ) => IAutoMovieResult<
     IAutoMovieGeometryPartCompiled,
     IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,

@@ -159,9 +159,27 @@ export function registerPartModelQueries(
     },
   });
 
-  // Keep geometry once. Only a reader of physical products finishes the
-  // validated contributions, including all children, in the root frame.
-  const massQuery = registry.register<
+  // Keep geometry once. Narrow deferred mass work to what each consumer reads:
+  // "body" computes only total mass and center of mass (`scene.body`, `dimensions.mass`),
+  // "model" computes model-level moments and properties without per-link inertia tables,
+  // and "full" computes per-link inertia tables for staging rig readers.
+  const bodyMassQuery = registry.register<
+    IPartModelKey,
+    IAutoMovieGeometryPartCompiled,
+    Finding,
+    IAutoMovieGeometryPartCompiled | null
+  >({
+    name: "partModel.bodyMass",
+    frozen: true,
+    settled: true,
+    execute(context, { input }) {
+      const compiled = compileQuery(context, { input });
+      if (!compiled.value?.deferredMass) return compiled;
+      return { ...compiled, value: AutoMovieGeometryModel.finishPartMass(compiled.value, "body") };
+    },
+  });
+
+  const modelMassQuery = registry.register<
     IPartModelKey,
     IAutoMovieGeometryPartCompiled,
     Finding,
@@ -173,7 +191,23 @@ export function registerPartModelQueries(
     execute(context, { input }) {
       const compiled = compileQuery(context, { input });
       if (!compiled.value?.deferredMass) return compiled;
-      return { ...compiled, value: AutoMovieGeometryModel.finishPartMass(compiled.value) };
+      return { ...compiled, value: AutoMovieGeometryModel.finishPartMass(compiled.value, "model") };
+    },
+  });
+
+  const fullMassQuery = registry.register<
+    IPartModelKey,
+    IAutoMovieGeometryPartCompiled,
+    Finding,
+    IAutoMovieGeometryPartCompiled | null
+  >({
+    name: "partModel.rigMass",
+    frozen: true,
+    settled: true,
+    execute(context, { input }) {
+      const compiled = compileQuery(context, { input });
+      if (!compiled.value?.deferredMass) return compiled;
+      return { ...compiled, value: AutoMovieGeometryModel.finishPartMass(compiled.value, "full") };
     },
   });
 
@@ -483,7 +517,7 @@ export function registerPartModelQueries(
     settled: true,
     identity: ({ id, scope }) => JSON.stringify([id, scope ?? []]),
     execute(context, { input }) {
-      const compiled = massQuery(context, { input });
+      const compiled = bodyMassQuery(context, { input });
       if (compiled.value === null)
         return {
           success: false,
@@ -704,7 +738,19 @@ export function registerPartModelQueries(
   });
 
   return {
-    compile: (context, key, mass) => (mass === "omit" ? compileQuery : massQuery)(context, { input: key }),
+    compile: (context, key, mass) => {
+      switch (mass) {
+        case "omit":
+          return compileQuery(context, { input: key });
+        case "body":
+          return bodyMassQuery(context, { input: key });
+        case "model":
+          return modelMassQuery(context, { input: key });
+        case "full":
+        case undefined:
+          return fullMassQuery(context, { input: key });
+      }
+    },
     appearance: (context, key) => appearanceQuery(context, { input: key }),
     fills: (context, key) => fillsQuery(context, { input: key }),
     restExtent: (context, key) => restExtentQuery(context, { input: key }),

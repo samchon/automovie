@@ -155,9 +155,13 @@ export function partModelProvider(
               IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
               unknown
             > => {
-              const weigh = demand.type === "properties" || demand.type === "dimensions" ||
-                demand.type === "masses" || demand.type === "moments";
-              const compiled = open().compile(context, key, weigh ? undefined : "omit");
+              const mass =
+                demand.type === "dimensions"
+                  ? "body"
+                  : demand.type === "properties" || demand.type === "masses" || demand.type === "moments"
+                    ? "model"
+                    : "omit";
+              const compiled = open().compile(context, key, mass);
               if (compiled.value === null) return compiled;
               const project = PRODUCT_PROJECTORS[demand.type];
               const projected: unknown =

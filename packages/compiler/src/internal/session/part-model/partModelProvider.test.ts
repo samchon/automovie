@@ -792,7 +792,9 @@ describe("partModelProvider fills, lines and beams", () => {
       assert.ok(compiler.parts.replace([makeAsymmetric(6), unrelated]).success);
       const first = readProduct(compiler);
       assert.ok(first.success, JSON.stringify(first.success ? [] : first.errors));
+      assert.equal(runs.filter((n) => n === "partModel.bodyMass").length, 0, label);
       assert.equal(runs.filter((n) => n === "partModel.mass").length, 0, label);
+      assert.equal(runs.filter((n) => n === "partModel.rigMass").length, 0, label);
       assert.equal(runs.filter((n) => n === "partModel.compile").length, 1, label);
 
       const before = runs.length;
@@ -833,6 +835,7 @@ describe("partModelProvider fills, lines and beams", () => {
 
     const runPhysical = <T,>(
       label: string,
+      expectedMassQuery: "partModel.bodyMass" | "partModel.mass" | "partModel.rigMass",
       readProduct: (compiler: AutoMovieCompiler) => T,
     ): T => {
       const runs: string[] = [];
@@ -843,11 +846,18 @@ describe("partModelProvider fills, lines and beams", () => {
       });
       assert.ok(compiler.parts.replace([makeAsymmetric(6)]).success);
       const answer = readProduct(compiler);
-      assert.equal(runs.filter((n) => n === "partModel.mass").length, 1, label);
+      for (const queryName of ["partModel.bodyMass", "partModel.mass", "partModel.rigMass"] as const) {
+        assert.equal(
+          runs.filter((n) => n === queryName).length,
+          queryName === expectedMassQuery ? 1 : 0,
+          `${label}: ${queryName}`,
+        );
+      }
       return answer;
     };
 
-    const propsAnswer = runPhysical("properties", (c) => c.model.product(ref, { type: "properties" }));
+    // Model-level physical products run `partModel.mass` ("model") and never compute per-link rig tensors.
+    const propsAnswer = runPhysical("properties", "partModel.mass", (c) => c.model.product(ref, { type: "properties" }));
     assert.ok(propsAnswer.success && propsAnswer.value !== null);
     assert.ok(nclose(propsAnswer.value.mass, expectedMass, 1e-12));
     assert.ok(nclose(propsAnswer.value.centerOfMass.y, expectedComY, 1e-12));
@@ -858,19 +868,45 @@ describe("partModelProvider fills, lines and beams", () => {
     assert.ok(nclose(propsAnswer.value.inertia.xz, 0, 1e-12));
     assert.ok(nclose(propsAnswer.value.inertia.yz, 0, 1e-12));
 
-    const massesAnswer = runPhysical("masses", (c) => c.model.product(ref, { type: "masses" }));
+    const massesAnswer = runPhysical("masses", "partModel.mass", (c) => c.model.product(ref, { type: "masses" }));
     assert.ok(massesAnswer.success);
     assert.equal(Object.values(massesAnswer.value).reduce((a, b) => a + b, 0), expectedMass);
 
-    const momentsAnswer = runPhysical("moments", (c) => c.model.product(ref, { type: "moments" }));
+    const momentsAnswer = runPhysical("moments", "partModel.mass", (c) => c.model.product(ref, { type: "moments" }));
     assert.ok(momentsAnswer.success);
     assert.equal(Object.keys(momentsAnswer.value).length, 2);
 
-    const sceneAnswer = runPhysical("scene", (c) => c.model.product(ref, { type: "scene" }));
+    // Body-only products (`scene`, `dimensions`, `parts.appearance`) run `partModel.bodyMass` ("body")
+    // without computing 3x3 inertia tensors (`partModel.mass`) or per-link inertia (`partModel.rigMass`).
+    const sceneAnswer = runPhysical("scene", "partModel.bodyMass", (c) => c.model.product(ref, { type: "scene" }));
     assert.ok(sceneAnswer.success && sceneAnswer.value.body !== null);
     assert.ok(nclose(sceneAnswer.value.body.mass, expectedMass, 1e-12));
     assert.ok(sceneAnswer.value.body.centerOfMass !== null);
     assert.ok(nclose(sceneAnswer.value.body.centerOfMass.y, expectedComY, 1e-12));
+
+    const dimensionsAnswer = runPhysical("dimensions", "partModel.bodyMass", (c) => c.model.product(ref, { type: "dimensions" }));
+    assert.ok(dimensionsAnswer.success);
+    assert.ok(nclose(dimensionsAnswer.value.mass ?? 0, expectedMass, 1e-12));
+
+    const appearanceAnswer = runPhysical("parts.appearance", "partModel.bodyMass", (c) => c.parts.appearance("tower"));
+    assert.ok(appearanceAnswer.success && appearanceAnswer.value.body !== null);
+    assert.deepEqual(appearanceAnswer.value.body, sceneAnswer.value.body);
+
+    // Rig reading needs per-link inertia and runs `partModel.rigMass` ("full") without redundant body/model passes.
+    const rigSession = openRig();
+    try {
+      assert.ok(rigSession.session.database.submit("", [makeAsymmetric(6)]).success);
+      const rigAnswer = rigSession.reader(rigSession.view, ref);
+      assert.ok(rigAnswer.success);
+      assert.equal(rigSession.count("partModel.rigMass"), 1);
+      assert.equal(rigSession.count("partModel.mass"), 0);
+      assert.equal(rigSession.count("partModel.bodyMass"), 0);
+      assert.ok(rigAnswer.value.links.every((link) => link.mass !== null));
+      const totalLinkMass = rigAnswer.value.links.reduce((sum, link) => sum + (link.mass?.mass ?? 0), 0);
+      assert.ok(nclose(totalLinkMass, expectedMass, 1e-12));
+    } finally {
+      rigSession.session.database.close();
+    }
 
     // 3. Edit + undo parity and invalid density finding preserved on both dry and physical reads.
     using live = new AutoMovieCompiler();
