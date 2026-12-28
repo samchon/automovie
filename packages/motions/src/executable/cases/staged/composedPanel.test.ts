@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryTolerance } from "@automovie/geometry";
 import {
   AutoMovieArchetypeDoor,
   AutoMovieArchetypeMixer,
@@ -315,6 +315,7 @@ test("binds a user supplied face twice", (): void => {
       ports: [],
       controls: [],
     });
+    refused.value?.close();
     assert.equal(refused.success, false);
     assert.ok(
       refused.errors.some(
@@ -453,18 +454,29 @@ test("plays both indicator roles through a registered model", (): void => {
       start: { type: "instant", id: "forward/end" },
       duration: 1,
     });
-    const replay = requireValue(
-      parts.scene({
-        space: campus,
-        bodies: [operatorPanel],
-        bindings: [],
-        attachments: [],
-        statements: [forward, back],
-        body: operatorPanel.id,
-        seconds: 2,
-        request,
-      }),
-    );
+    const scene: IAutoMoviePartScene = {
+      space: campus, bodies: [operatorPanel], bindings: [], attachments: [], statements: [forward, back],
+      body: operatorPanel.id, seconds: 2, request,
+    };
+    const partial = parts.scene({ ...scene, request: { ...request, ports: [...request.ports, "missingPort"] } });
+    if (partial.success) partial.value.close();
+    assert.ok(!partial.success && partial.motion);
+    assert.equal(partial.value, null);
+    assert.deepEqual(partial.errors.map(({ kind, value }) => [kind, value]), [["reference", "missingPort"]]);
+    const inspectable = requireValue(AutoMovieKinematicsMotionPlaying.prepare({ motion: partial.motion }));
+    const panel = partial.motion.bodies.findIndex(({ id }) => id === operatorPanel.id);
+    assert.ok(panel >= 0);
+    // A missing output port cannot prevent reading the independent pair of
+    // hinges in either direction, including both sides of the reversal.
+    for (const [second, angle] of [[1.5, 45], [1, 90], [0, 0]] as const) {
+      for (const side of ["left", "right"] as const) {
+        const state = inspectable.read({ second, side }).bodies[panel];
+        assert.ok(state?.type === "present");
+        assert.equal(state.values.length, 2);
+        assert.ok(nclose(state.values[0]!, angle, 0.001) && nclose(state.values[1]!, 0, 0.001), JSON.stringify(state.values));
+      }
+    }
+    const replay = requireValue(parts.scene(scene));
     try {
       const atPeak = requireValue(replay.sample(1));
       nearPoint(atPeak.ports.leftMark!.xyz, [-0.15, 0.08, -0.05], "scene t=1 leftMark");
@@ -505,6 +517,7 @@ test("plays both indicator roles through a registered model", (): void => {
     }
     const brokenRevision = requireValue(parts.update(broken));
     const missingBase = parts.prepare(model.id, request);
+    missingBase.value?.close();
     assert.equal(missingBase.success, false);
     assert.ok(missingBase.errors.some(({ value }) => value === "missingBase"), JSON.stringify(missingBase.errors));
 
@@ -823,8 +836,12 @@ test("keeps fixed and released occurrences distinct", (): void => {
         assert.ok(AutoMovieGeometryMath.hypot(x, y - 0.03, z) <= 0.001, JSON.stringify(sample));
         const half = degrees * Math.PI / 360;
         const [qx, qy, qz, qw] = sample.frame.xyzw;
-        const dot = Math.abs(qy * AutoMovieGeometryMath.sin(half) + qw * AutoMovieGeometryMath.cos(half)) / AutoMovieGeometryMath.hypot(qx, qy, qz, qw);
-        assert.ok(dot >= AutoMovieGeometryMath.cos(0.5 * Math.PI / 360), JSON.stringify(sample));
+        // The 0.3 m tyre keeps the tighter 1 mm seat constraint above.
+        assert.ok(AutoMovieGeometryTolerance.withinPosition({ x, y, z }, { x: 0, y: 0.03, z: 0 }, 0.3));
+        assert.ok(AutoMovieGeometryTolerance.withinRotation(
+          { x: qx, y: qy, z: qz, w: qw },
+          { x: 0, y: AutoMovieGeometryMath.sin(half), z: 0, w: AutoMovieGeometryMath.cos(half) },
+        ), JSON.stringify(sample));
         assert.ok(Math.abs(sample.radiansPerSecond[1] - Math.PI / 4) <= 0.001, JSON.stringify(sample));
       }
       const hubMid = requireValue(play.sample(0.5));

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryTolerance } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import type { IAutoMovieStagingStatement } from "@automovie/interface";
 import { test } from "vitest";
@@ -420,11 +420,15 @@ test("an act through a symmetry of the body goes to the other side with the othe
       })],
     });
     const { position, rotation } = played.frame("twin", null, 0.8);
-    return { position, turned: rotation.y / rotation.w, left: played.value("twin", "left", 0.8), right: played.value("twin", "right", 0.8) };
+    return { position, rotation, turned: rotation.y / rotation.w, left: played.value("twin", "left", 0.8), right: played.value("twin", "right", 0.8) };
   };
   // A turn by 30 degrees about +Y has the sine and the cosine of 15 degrees in its quaternion.
   const half = 2 - Math.sqrt(3);
   for (const [side, answer] of [[1, end()], [-1, end("mirror")]] as const) {
+    // The declared body length is 0.5 m. Measure the composed displacement
+    // and full turn as well as the two tighter coordinate constraints.
+    assert.ok(AutoMovieGeometryTolerance.withinPosition(answer.position, { x: side * 0.1, y: 0, z: 0.2 }, 0.5));
+    assert.ok(AutoMovieGeometryTolerance.withinRotation(answer.rotation, { x: 0, y: side * half, z: 0, w: 1 }));
     assertNear(answer.position.x, side * 0.1, `aside ${side}`);
     assertNear(answer.position.z, 0.2, `ahead ${side}`);
     assertNear(answer.turned, side * half, `turn ${side}`);

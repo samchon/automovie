@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryMath, AutoMovieGeometryTolerance } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieRig, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { inspect } from "node:util";
@@ -363,6 +363,16 @@ describe("A body that goes from place to place", (): void => {
     assert.equal(shift <= spread.distance, accepted);
     assert.equal(height - 3.125 <= spread.distance, accepted);
     assert.equal(angle <= spread.angle, accepted, JSON.stringify({ angle, yaw, rotation }));
+    // The local target is the origin, so the panel provides the scale.
+    // Keep the measured displacement, height and angle above independent
+    // of the shared policy used by consumers of the same pose.
+    const middle = frame("middle");
+    assert.equal(AutoMovieGeometryTolerance.withinPosition(position, middle.position, 0, 3.125), accepted);
+    assert.equal(AutoMovieGeometryTolerance.withinSize(height, 3.125), accepted);
+    assert.equal(AutoMovieGeometryTolerance.withinRotation(rotation, middle.rotation), accepted, JSON.stringify({ angle, yaw, rotation }));
+    assert.ok(AutoMovieGeometryTolerance.withinRotation(rotation, {
+      x: -rotation.x, y: -rotation.y, z: -rotation.z, w: -rotation.w,
+    }));
     for (const [name, unit] of [["position", "m"], ["yaw", "deg"], ["height", "m"]] as const) {
       const path = "check/way/" + name;
       if (!accepted) assertMissed(result, unit, path);
