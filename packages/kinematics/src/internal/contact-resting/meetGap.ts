@@ -83,7 +83,8 @@ export function meetGap(
     interval,
   );
   const origin = { x: 0, y: 0, z: 0 };
-  const findings: IPasses.IFinding[] = [];
+  const hardFindings: IPasses.IFinding[] = [];
+  const missedFindings: IPasses.IFinding[] = [];
   const questions: AutoMovieKinematicsMeetingTime.IProps[] = [];
   let last: { readonly second: number; readonly limit: Limits["limit"] } | null = null;
   for (const unit of ["m", "deg"] as const) {
@@ -146,34 +147,57 @@ export function meetGap(
     );
     if (last === null || met.second > last.second)
       last = { second: met.second, limit };
-    if (!found.success)
-      findings.push(...found.errors.map((error) =>
-        placeFinding(staging, statement, unit === "deg" && error.kind === "missed" ? missedTurn(met.second, typeof error.value === "number" ? error.value : null) : { ...error, segments: [] })));
+    if (!found.success) {
+      for (const error of found.errors) {
+        const placed = placeFinding(
+          staging,
+          statement,
+          unit === "deg" && error.kind === "missed"
+            ? missedTurn(met.second, typeof error.value === "number" ? error.value : null)
+            : { ...error, segments: [] },
+        );
+        if (error.kind === "missed") missedFindings.push(placed);
+        else hardFindings.push(placed);
+      }
+    }
   }
   if (last === null) return { success: true, value: null };
-  if (questions.length > 1 && findings.length === 0) {
-    const together = commonArrival(questions, last.second, seconds);
+  const findings: IPasses.IFinding[] = [...hardFindings];
+  if (hardFindings.length === 0 && (questions.length > 1 || (!gapAt.standing && missedFindings.length > 0))) {
+    const startAt = missedFindings.length > 0 ? interval.start : last.second;
+    const together = commonArrival(questions, startAt, seconds);
     if (!together.success) return together;
     if (together.value.type === "met")
       last = { ...last, second: together.value.second };
-    else if (together.value.type === "missed")
-      findings.push(placeFinding(staging, statement, stagingFinding({
-        kind: "missed",
-        segments: [],
-        value: last.second,
-        expected: "A single arrival satisfying both position and angle",
-        reason: "The separate arrivals do not coincide and both gaps cannot close together within this span.",
-        fix: "Allow more time for the two gaps to close together.",
-      })));
-    else
+    else if (together.value.type === "missed") {
+      if (missedFindings.length > 0) findings.push(...missedFindings);
+      else
+        findings.push(placeFinding(staging, statement, stagingFinding({
+          kind: "missed",
+          segments: [],
+          value: last.second,
+          expected: "A single arrival satisfying both position and angle",
+          reason: "The separate arrivals do not coincide and both gaps cannot close together within this span.",
+          fix: "Allow more time for the two gaps to close together.",
+        })));
+    } else {
       findings.push(placeFinding(staging, statement, stagingFinding({
         kind: "undecided",
         segments: [],
         value: last.second,
-        expected: "A single arrival satisfying both position and angle",
-        reason: "The separate arrivals do not coincide and no common reading was verified, while a moving target may meet between readings.",
-        fix: "Allow more time or add a key where both gaps close together.",
+        expected: questions.length > 1
+          ? "A single arrival satisfying both position and angle"
+          : `A meeting between ${interval.start} s and ${interval.end} s`,
+        reason: questions.length > 1
+          ? "The separate arrivals do not coincide and no common reading was verified, while a moving target may meet between readings."
+          : "No reading closed the moving gap, while the target may pass within reach between readings.",
+        fix: "Allow more time or add a key where the gap closes.",
       })));
+      // An unverified opaque sample supplies no proved lower bound for retiming.
+      return answerWith<IAskedDuration | null>(null, findings);
+    }
+  } else {
+    findings.push(...missedFindings);
   }
   return answerWith<IAskedDuration | null>(
     {

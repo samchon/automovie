@@ -5,10 +5,14 @@ import { joinCovers } from "../moment-times/joinCovers";
 import { readyMeeting } from "../moment-times/readyMeeting";
 
 /**
- * Verify both original gaps at the same second. Individual first arrivals
- * need not overlap. A moving, opaque gap can only supply a witness, never
- * a proof that there was no contact between readings; a standing gap with
- * zero recession is monotone in time and certifies exclusion at the end.
+ * Verify all original gaps at the same second. Individual first arrivals
+ * need not overlap.
+ *
+ * A moving, opaque gap can only supply a witness (proving feasibility on the
+ * interval, not that no narrower window existed earlier) and never certifies
+ * absence between readings. A standing gap with zero recession is piecewise
+ * monotone between goer departures and braking-readiness instants, so checking
+ * those breakpoints certifies exclusion in O(G) reads or brackets bisection.
  */
 export function commonArrival(
   questions: readonly Meeting.IProps[],
@@ -19,55 +23,125 @@ export function commonArrival(
   | { readonly type: "missed" }
   | { readonly type: "undecided" }
 > {
-  const { interval: { end }, step, tolerance } = questions[0]!;
-  const initial = inspect(first);
-  if (!initial.success) return initial;
-  if (initial.value.met) return { success: true, value: { type: "met", second: first } };
-  if (first >= end) return { success: true, value: { type: "missed" } };
-
-  // When every question is standing with zero recession, reach is monotonically
-  // non-decreasing in time: checking `end` either certifies impossibility in O(1)
-  // or brackets the exact first arrival for direct bisection without stepping.
-  const allStanding = questions.every(({ standing }) => standing === true) &&
-    initial.value.recedes.every((rate) => rate === 0);
+  const { interval: { start, end }, step, tolerance } = questions[0]!;
+  const allStanding = questions.every(({ standing }) => standing === true);
   if (allStanding) {
-    const finish = inspect(end);
-    if (!finish.success) return finish;
-    const constant = finish.value.recedes.every((rate) => rate === 0) &&
-      finish.value.gaps.every((gap, index) => gap === initial.value.gaps[index]);
-    if (constant) {
-      if (!finish.value.met) return { success: true, value: { type: "missed" } };
-      return bisect(first, end);
+    const initial = inspect(first);
+    if (!initial.success) return initial;
+    if (initial.value.met) return { success: true, value: { type: "met", second: first } };
+    if (first >= end) return { success: true, value: { type: "missed" } };
+    if (initial.value.recedes.every((rate) => rate === 0)) {
+      // Between goer departures and braking-readiness jumps, joinCovers(goers, t, 0)
+      // is monotonically non-decreasing up to each breakpoint inclusive (a bounded
+      // goer at t === leaves is skipped by joinCovers). Checking each breakpoint
+      // either finds the first feasible piece to bisect or certifies exclusion.
+      const breakpoints = standingBreakpoints(questions, first, end);
+      let prev = first;
+      let constant = true;
+      for (const bp of breakpoints) {
+        const at = inspect(bp);
+        if (!at.success) return at;
+        if (
+          !at.value.recedes.every((rate) => rate === 0) ||
+          !at.value.gaps.every((gap, index) => gap === initial.value.gaps[index])
+        ) {
+          constant = false;
+          break;
+        }
+        if (at.value.met) return bisect(prev, bp);
+        prev = bp;
+      }
+      if (constant) return { success: true, value: { type: "missed" } };
     }
   } else {
-    // Even if only one question is standing with zero recession, its failure at `end`
-    // certifies that the conjunction can never be met on [first, end].
-    for (let i = 0; i < questions.length; ++i) {
-      const question = questions[i]!;
-      if (question.standing !== true || initial.value.recedes[i] !== 0) continue;
-      const atEnd = inspectOne(question, end);
-      if (!atEnd.success) return atEnd;
-      if (atEnd.value.recedes === 0 && atEnd.value.gap === initial.value.gaps[i] && !atEnd.value.met)
-        return { success: true, value: { type: "missed" } };
+    // If any single standing question with zero recession is impossible across every
+    // piecewise-monotone breakpoint on [start, end], the conjunction cannot be met.
+    for (const question of questions) {
+      if (question.standing !== true) continue;
+      const atStart = inspectOne(question, start);
+      if (!atStart.success) return atStart;
+      if (atStart.value.met || atStart.value.recedes !== 0) continue;
+      if (start >= end) return { success: true, value: { type: "missed" } };
+      const breakpoints = standingBreakpoints([question], start, end);
+      let impossible = true;
+      for (const bp of breakpoints) {
+        const at = inspectOne(question, bp);
+        if (!at.success) return at;
+        if (at.value.recedes !== 0 || at.value.gap !== atStart.value.gap || at.value.met) {
+          impossible = false;
+          break;
+        }
+      }
+      if (impossible) return { success: true, value: { type: "missed" } };
     }
   }
 
-  const borders = [...new Set(cuts)]
-    .filter((at) => at > first && at < end)
+  // On opaque moving targets, individual searches do not inspect schedule cuts.
+  // Check any cuts inside [start, first) before inspecting `first` so an earlier
+  // feasible cut is never missed when individual interpolation lands later (even at `end`).
+  const allBorders = [...new Set(cuts)]
+    .filter((at) => at > start && at < end)
     .sort((a, b) => a - b);
   let cursor = 0;
-  let before = first;
-  let second = Math.min(first + step, borders[0] ?? end, initial.value.next);
-  while (second > before) {
-    const check = inspect(second);
+  let prevEarly = start;
+  let checkedPrevEarly = false;
+  while (cursor < allBorders.length && allBorders[cursor]! < first) {
+    const cut = allBorders[cursor++]!;
+    const check = inspect(cut);
     if (!check.success) return check;
-    if (check.value.met) return bisect(before, second);
-    if (second >= end) break;
-    while (cursor < borders.length && borders[cursor]! <= second) ++cursor;
-    before = second;
-    second = Math.min(second + step, borders[cursor] ?? end, check.value.next);
+    if (check.value.met) {
+      if (!checkedPrevEarly) {
+        const atPrev = inspect(prevEarly);
+        if (!atPrev.success) return atPrev;
+        if (atPrev.value.met) return { success: true, value: { type: "met", second: prevEarly } };
+      }
+      return bisect(prevEarly, cut);
+    }
+    prevEarly = cut;
+    checkedPrevEarly = true;
+  }
+
+  const atFirst = inspect(first);
+  if (!atFirst.success) return atFirst;
+  if (atFirst.value.met) return { success: true, value: { type: "met", second: first } };
+  if (start >= end) return { success: true, value: { type: "missed" } };
+
+  if (first < end) {
+    while (cursor < allBorders.length && allBorders[cursor]! <= first) ++cursor;
+    let before = first;
+    let second = Math.min(first + step, allBorders[cursor] ?? end, atFirst.value.next);
+    while (second > before) {
+      const check = inspect(second);
+      if (!check.success) return check;
+      if (check.value.met) return bisect(before, second);
+      if (second >= end) break;
+      while (cursor < allBorders.length && allBorders[cursor]! <= second) ++cursor;
+      before = second;
+      second = Math.min(second + step, allBorders[cursor] ?? end, check.value.next);
+    }
   }
   return { success: true, value: { type: "undecided" } };
+
+  function standingBreakpoints(
+    list: readonly Meeting.IProps[],
+    from: number,
+    to: number,
+  ): readonly number[] {
+    const points: number[] = [];
+    for (const { goers } of list) {
+      for (const goer of goers) {
+        if (goer.leaves > from && goer.leaves < to) points.push(goer.leaves);
+        for (const edge of readyMeeting(goer, 0))
+          if (edge > from && edge < to) points.push(edge);
+      }
+    }
+    points.sort((a, b) => a - b);
+    const unique: number[] = [];
+    for (const value of points)
+      if (unique.length === 0 || unique[unique.length - 1] !== value) unique.push(value);
+    unique.push(to);
+    return unique;
+  }
 
   function bisect(
     low: number,
