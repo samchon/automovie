@@ -8,6 +8,7 @@ import type {
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { frameOfLink } from "../frame-moving/frameOfLink";
 import { velocityOfLink } from "../frame-moving/velocityOfLink";
+import { sameRigStructure } from "./sameRigStructure";
 
 const { matchRigs, pickRows, prepareWholeRig } = AutoMovieGeometryRigPoseOperations;
 
@@ -33,9 +34,10 @@ export function adoptState(
     const rig: IAutoMovieResolvedRig | null | undefined = rigs[body.id];
     if (
       !rig ||
+      body.partial ||
       body.sample.type !== "present" ||
       rig.digest === body.rig.digest ||
-      structureOf(rig) !== structureOf(body.rig)
+      !sameRigStructure(rig, body.rig)
     )
       return body;
     return { ...body, rig, sample: renumber(body.rig, body.sample, rig) };
@@ -43,10 +45,6 @@ export function adoptState(
   return bodies.every((body, index) => body === state.bodies[index])
     ? state
     : { ...state, bodies };
-}
-
-function structureOf({ digest, whole, structure }: IAutoMovieResolvedRig): string {
-  return structure ?? whole?.digest ?? digest;
 }
 
 function renumber(

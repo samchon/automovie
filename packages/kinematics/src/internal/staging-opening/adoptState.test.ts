@@ -12,6 +12,7 @@ import { describe, test } from "vitest";
 import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { adoptState } from "./adoptState";
+import { goingOn } from "./goingOn";
 
 const UPRIGHT = { x: 0, y: 0, z: 0, w: 1 };
 const NOTHING: IAutoMovieRigMass = { mass: 0, centre: { x: 0, y: 0, z: 0 }, moments: { x: 0, y: 0, z: 0 }, products: { x: 0, y: 0, z: 0 } };
@@ -64,6 +65,41 @@ function near(state: IAutoMovieStagedState, expected: IAutoMovieStagedState): vo
 }
 
 describe("adoptState", (): void => {
+  for (const count of [16, 32]) {
+    test(`names ${count} continuing bodies before reading poses and never remaps a partial pose`, () => {
+      const before = stateOf(admit("hour"));
+      const body = before.bodies[0]!;
+      const sample = body.sample;
+      assert.ok(sample.type === "present");
+      const drawn = AutoMovieKinematicsRigAdmission.admit({
+        rig: { ...CLOCK, links: CLOCK.links.map((link) => ({ ...link, drawn: 0.01 })) },
+        keep: ["minute"],
+      });
+      assert.ok(drawn.success);
+      const rig = drawn.value;
+      let reads = 0;
+      const bodies = Array.from({ length: count }, (_, index) => ({
+        ...body,
+        id: "clock" + index,
+        sample: { ...sample, get values() { ++reads; return sample.values; } },
+      }));
+      const rigs = Object.fromEntries(bodies.map(({ id }) => [id, rig]));
+      const state = { ...before, bodies };
+      const partial = { ...state, bodies: bodies.map((one) => ({ ...one, partial: true as const })) };
+      assert.deepEqual(goingOn(rigs, partial), {});
+      const names = goingOn(rigs, state);
+      const ignored = adoptState(partial, rigs);
+      assert.equal(reads, 0, "reading eligibility and ignoring partial poses need no coordinates");
+      assert.equal(ignored, partial);
+      assert.deepEqual(names, { goesOn: bodies.map(({ id }) => id) });
+      const adopted = adoptState(state, rigs)!;
+      assert.deepEqual(goingOn(rigs, adopted), names);
+      assert.equal(adoptState(adopted, rigs), adopted);
+      for (const one of adopted.bodies) assert.equal(one.rig, rig);
+      assert.ok(reads > 0 && reads <= 3 * count);
+    });
+  }
+
   test("a drawing measurement changes the digest but keeps the moving clock", () => {
     const measured = AutoMovieKinematicsRigAdmission.admit({
       rig: {

@@ -15,7 +15,6 @@ import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinemat
 import { findingsOf } from "../finding-placing/findingsOf";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { IMadeRig } from "../rig-making/IMadeRig";
-import { adoptState } from "./adoptState";
 import { goingOn } from "./goingOn";
 
 /**
@@ -93,7 +92,7 @@ export function readDeclaration(props: {
     {
       staging: props.staging,
       rigs,
-      ...goingOn(rigs, adoptState(props.continues ?? null, rigs)),
+      ...goingOn(rigs, props.continues ?? null),
     },
   );
   findings.push(...findingsOf(staging));

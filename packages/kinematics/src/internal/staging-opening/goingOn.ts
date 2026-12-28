@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsStagingReading } from "../../services/AutoMovieKinematicsStagingReading";
+import { sameRigStructure } from "./sameRigStructure";
 
 /**
  * Name the bodies that can go on from an earlier motion, as the reading of a staging takes them.
@@ -18,8 +19,11 @@ export function goingOn(
   state: IAutoMovieStagedState | null,
 ): Pick<AutoMovieKinematicsStagingReading.IProps, "goesOn"> {
   const goesOn: readonly string[] = (state?.bodies ?? []).flatMap(
-    ({ id, rig, sample, partial }) =>
-      !partial && sample.type === "present" && rigs[id]?.digest === rig.digest ? [id] : [],
+    ({ id, rig, sample, partial }) => {
+      if (partial || sample.type !== "present") return [];
+      const after = rigs[id];
+      return after && sameRigStructure(rig, after) ? [id] : [];
+    },
   );
   return goesOn.length === 0 ? {} : { goesOn };
 }
