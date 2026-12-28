@@ -15,16 +15,15 @@ import { preparePivots } from "./preparePivots";
 export function orderSheet(rows: Int32Array, columns: Int32Array): Int32Array {
   const count: number = rows.length - 1;
   if (count <= 0) return new Int32Array(0);
-  const beside: Set<number>[] = Array.from({ length: count }, (_, node) => {
-    const own: Set<number> = new Set(
-      Array.from(
-        columns.subarray(rows[node]!, rows[node + 1]!),
-        (other) => other / 3,
-      ),
-    );
-    own.delete(node);
-    return own;
-  });
+  const beside: Set<number>[] = Array.from({ length: count }, () => new Set<number>());
+  for (let node: number = 0; node < count; ++node) {
+    for (let slot: number = rows[node]!; slot < rows[node + 1]!; ++slot) {
+      const other: number = columns[slot]! / 3;
+      if (other === node) continue;
+      beside[node]!.add(other);
+      beside[other]!.add(node);
+    }
+  }
   const leaves: number[] = new Array<number>(count).fill(0);
   const degrees: number[] = beside.map((own) => own.size);
   const pick: (changed: readonly number[]) => number = preparePivots(leaves, degrees);

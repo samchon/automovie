@@ -92,6 +92,44 @@ test("a sheet that hardly anything holds still goes as far as a whole as its hol
   for (let k: number = 0; k < ways.length; ++k) assert.ok(Math.abs(ways[k]! - (k % 3 === 1 ? 1 : 0)) < 1e-6);
 });
 
+test("#8358: upper-triangular symmetric factor matches full CSR lay/solve costs and solution on N=4 and 2N=8 grids", (): void => {
+  for (const wide of [4, 8]) {
+    const { count, rows, columns, blocks, ties } = tieGrid(wide, 10);
+    // Extract strict upper-triangular CSR (node <= other) from full symmetric CSR.
+    const upperRows: Int32Array = new Int32Array(count + 1);
+    const upperColsList: number[] = [];
+    const upperBlocksList: number[] = [];
+    for (let node: number = 0; node < count; ++node) {
+      for (let slot: number = rows[node]!; slot < rows[node + 1]!; ++slot) {
+        const col: number = columns[slot]!;
+        if (col < 3 * node) continue;
+        upperColsList.push(col);
+        for (let k: number = 0; k < 9; ++k) upperBlocksList.push(blocks[9 * slot + k]!);
+      }
+      upperRows[node + 1] = upperColsList.length;
+    }
+    const upperCols: Int32Array = Int32Array.from(upperColsList);
+    const upperBlocks: Float64Array = Float64Array.from(upperBlocksList);
+    // Upper triangle has strictly fewer entries: count + E vs count + 2E.
+    assert.equal(2 * upperCols.length - count, columns.length);
+
+    const fullFactor: ISheetFactor = prepareSheetFactor(rows, columns);
+    const upperFactor: ISheetFactor = prepareSheetFactor(upperRows, upperCols, undefined, true);
+    const wants: Float64Array = Float64Array.from({ length: 3 * count }, (_, k) => ((7 * k) % 11) - 5);
+    for (const activeTies of [ties, { ...ties, count: 0 }]) {
+      const fullLay: number = fullFactor.lay(blocks, activeTies);
+      const upperLay: number = upperFactor.lay(upperBlocks, activeTies);
+      assert.equal(upperLay, fullLay);
+      const fullWays: Float64Array = wants.slice();
+      const upperWays: Float64Array = wants.slice();
+      assert.equal(upperFactor.solve(upperWays), fullFactor.solve(fullWays));
+      for (let k: number = 0; k < fullWays.length; ++k)
+        assert.ok(Math.abs(upperWays[k]! - fullWays[k]!) < 1e-12, `wide=${wide} k=${k}: ${upperWays[k]} vs ${fullWays[k]}`);
+      checkForces(rows, columns, blocks, activeTies, upperWays, wants, 1);
+    }
+  }
+});
+
 /** Multiply the unfactored rows and both directions of each tie by the solved motion. */
 function checkForces(
   rows: Int32Array, columns: Int32Array, blocks: Float64Array, ties: ISheetFactor.ITies,

@@ -182,8 +182,8 @@ describe("prepareSheetRelaxing", (): void => {
         solver.pace(new Float64Array(places.length), seconds);
         const step = solver.descend(places, none());
         assert.ok(step.accepted);
-        // Connection, numeric elimination and both substitution permutations.
-        assert.equal(pivots, 5 * masses.length);
+        // Setup permutation and both substitution permutations (upper-triangular factor indexes slots by turn).
+        assert.equal(pivots, 3 * masses.length);
         assert.ok(step.turns <= 6);
         turns += step.turns;
         for (let k = 0; k < places.length; k += 3)
@@ -413,5 +413,85 @@ describe("prepareSheetRelaxing", (): void => {
     assert.equal(res.accepted, true);
     // 1 draw + 1 share + 1 stiffen + 1 weigh = 4 reads of slopes[0]; before LM3 stiffen alone read slopes[0] 4 times (7 total).
     assert.ok(slopeReads <= 4, `LM3 slopeReads=${slopeReads} exceeded single-read stiffen bound 4`);
+  });
+
+  test("#8358: upper-triangular sheet assembly writes 48 and 96 facet blocks (6/facet) and 10 bend blocks per 4-node stencil at N=8 and 2N=16", (): void => {
+    const facetBlockCounts: number[] = [];
+    const bendBlockCounts: number[] = [];
+    for (const rowsCount of [4, 8]) {
+      const total: number = 2 * rowsCount; // 8 and 16 facets
+      const count: number = 2 * (rowsCount + 1);
+      const slopes = Float64Array.from({ length: 6 * total }, (_, k) => [-1, -1, 1, 0, 0, 1, 0, -1, 1, 1, -1, 0][k % 12]!);
+      const fabric: ILooseFabric = { material: "cloth", retardation: 0, thickness: 0.001, density: 1, stretch: STRETCH, across: STRETCH, shear: STRETCH, bend: 1, contraction: null };
+      const fold: ILooseFold = { points: [1, 2, 0, 3], angle: 0 };
+      const layout = prepareSheetLayout(
+        {
+          areas: new Float64Array(total).fill(1 / 2),
+          slopes,
+          mesh: { cells: Uint32Array.from({ length: 3 * total }, (_, k) => 2 * Math.floor(k / 6) + [0, 1, 2, 1, 3, 2][k % 6]!) },
+          folds: [fold],
+          curvatures: Array.from({ length: total }, (_, cell) => cell < 2 ? [{ fold: 0, xx: 1, xy: 0, yy: 0 }] : []),
+        },
+        Array.from({ length: total }, () => fabric),
+        Int32Array.from({ length: count }, (_, point) => point),
+        count,
+      );
+      let facetSlotReads: number = 0;
+      let bendSlotReads: number = 0;
+      const watchedSlots: Int32Array = new Proxy(layout.slots, {
+        get(target, key) {
+          if (typeof key === "string" && /^\d+$/.test(key)) ++facetSlotReads;
+          return Reflect.get(target, key, target);
+        },
+      });
+      const watchedBent = layout.bent.map((entry) => ({
+        ...entry,
+        slots: new Proxy(entry.slots, {
+          get(target, key) {
+            if (typeof key === "string" && /^\d+$/.test(key)) ++bendSlotReads;
+            return Reflect.get(target, key, target);
+          },
+        }),
+      }));
+      const masses: Float64Array = Float64Array.from({ length: count }, (_, point) => point >= 2 * rowsCount ? 0 : 1 / 2);
+      const relaxing: ISheetRelaxing = prepareSheetRelaxing(
+        { ...layout, slots: watchedSlots, bent: watchedBent },
+        masses,
+        [0, -1, 0],
+      );
+      const places: Float64Array = Float64Array.from(
+        { length: 3 * count },
+        (_, k) => k % 3 === 0 ? Math.floor(k / 3) % 2 : k % 3 === 1 ? Math.floor(k / 6) : 0,
+      );
+      places[2] = 0.15;
+      const initialPlaces: Float64Array = places.slice();
+      relaxing.look(places, places);
+      relaxing.pace(new Float64Array(places.length), 1 / 2);
+      const gap: ISheetRelaxing.IGap = {
+        nodes: [0, 1],
+        shares: [1, -1],
+        up: [1, 0, 0],
+        need: 1.05,
+        even: false,
+        push: 0,
+      };
+      const res: ISheetRelaxing.IDescent = relaxing.descend(places, { levels: new Float64Array(4 * count), gaps: [gap] });
+      assert.equal(res.accepted, true);
+      facetBlockCounts.push(facetSlotReads);
+      bendBlockCounts.push(bendSlotReads);
+      // Verify upper-triangular CSR storage: no column below its row, and strictly V + E entries.
+      for (let node: number = 0; node < count; ++node)
+        for (let s: number = layout.rows[node]!; s < layout.rows[node + 1]!; ++s)
+          assert.ok(layout.columns[s]! >= 3 * node, `lower-triangle column ${layout.columns[s]!} in row ${3 * node}`);
+      // Retry parity: looking at unchanged pre-descent points skips bend reassembly; moved points recompute it.
+      relaxing.look(initialPlaces, initialPlaces);
+      assert.equal(bendSlotReads, 20, "retried look at identical points must skip bend reassembly");
+      relaxing.look(places, places);
+      assert.equal(bendSlotReads, 40, "look at moved points must recompute bend assembly");
+    }
+    // 6 upper-triangular blocks per facet (48 at 8 facets, 96 at 16 facets) vs 72 and 144 in full assembly.
+    assert.deepEqual(facetBlockCounts, [48, 96]);
+    // 2 bend stencils of 4 nodes each: 10 upper-triangular blocks per stencil (20 total) vs 16 per stencil (32 total).
+    assert.deepEqual(bendBlockCounts, [20, 20]);
   });
 });

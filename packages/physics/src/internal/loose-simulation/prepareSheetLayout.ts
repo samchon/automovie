@@ -46,14 +46,16 @@ export function prepareSheetLayout(
     });
 
   // Which places a triangle, a bend or a pair ties to each other never changes, so the stiffness between them has fixed slots.
+  // Store only upper-triangular slots (`node <= other`) since every stiffness block satisfies `A_ji = A_ij^T`.
   const bent = bends.map(({ bend: hardness, shares }) => {
     const own: readonly number[] = [
       ...new Set(shares.flatMap(({ fold }) => [...ends.subarray(4 * fold, 4 * fold + 4)])),
-    ];
+    ].sort((a, b) => a - b);
+    const size: number = own.length;
     return {
       hardness,
       own,
-      slots: new Int32Array(own.length * own.length),
+      slots: new Int32Array((size * (size + 1)) / 2),
       shares: shares.map((one) => ({
         ...one,
         at: [0, 1, 2, 3].map((corner) =>
@@ -67,44 +69,56 @@ export function prepareSheetLayout(
     (_, node) => new Set([3 * node]),
   );
   const join = (own: ArrayLike<number>): void => {
-    for (let i: number = 0; i < own.length; ++i)
-      for (
-      let j: number = 0;
-      j < own.length;
-      ++j
-    )
-      beside[own[i]! / 3]!.add(own[j]!);
+    for (let i: number = 0; i < own.length; ++i) {
+      const a: number = own[i]!;
+      for (let j: number = i; j < own.length; ++j) {
+        const b: number = own[j]!;
+        if (a <= b) beside[a / 3]!.add(b);
+        else beside[b / 3]!.add(a);
+      }
+    }
   };
   for (let cell: number = 0; cell < total; ++cell)
     join(corners.subarray(3 * cell, 3 * cell + 3));
   for (const { own } of bent) join(own);
   for (const [a, b] of pairs) join([3 * a, 3 * b]);
-  /** Where the slots of each place begin, and the other place of each slot. */
+  /** Where the slots of each place begin, and the other place of each slot (upper triangle: `other >= 3 * node`). */
   const rows: Int32Array = new Int32Array(count + 1);
   for (let node: number = 0; node < count; ++node)
-    rows[node +
-    1] = rows[node]! + beside[node]!.size;
+    rows[node + 1] = rows[node]! + beside[node]!.size;
   const columns: Int32Array = Int32Array.from(
     beside.flatMap((own) => [...own].sort((a, b) => a - b)),
   );
-  const slotOf = (a: number, b: number): number => columns.indexOf(
-    b,
-    rows[a / 3]!,
-  );
+  const slotOf = (a: number, b: number): number => {
+    const low: number = a <= b ? a : b;
+    const high: number = a <= b ? b : a;
+    return columns.indexOf(high, rows[low / 3]!);
+  };
   /** The slot of each place with itself. */
   const middles: Int32Array = Int32Array.from({ length: count }, (_, node) =>
     slotOf(3 * node, 3 * node),
   );
-  const slots: Int32Array = Int32Array.from({ length: 9 * total }, (_, k) => {
-    const cell: number = (k / 9) | 0;
-    return slotOf(
-      corners[3 * cell + (((k % 9) / 3) | 0)]!,
-      corners[3 * cell + (k % 3)]!,
-    );
-  });
-  for (const { own, slots: to } of bent)
-    for (let k: number = 0; k < to.length; ++k)
-      to[k] = slotOf(own[(k / own.length) | 0]!, own[k % own.length]!);
+  /** Six upper-triangular slots per triangle: diagonals (0,0),(1,1),(2,2) then off-diagonals (0,1),(0,2),(1,2). */
+  const slots: Int32Array = new Int32Array(6 * total);
+  for (let cell: number = 0; cell < total; ++cell) {
+    const c0: number = corners[3 * cell]!;
+    const c1: number = corners[3 * cell + 1]!;
+    const c2: number = corners[3 * cell + 2]!;
+    const base: number = 6 * cell;
+    slots[base] = slotOf(c0, c0);
+    slots[base + 1] = slotOf(c1, c1);
+    slots[base + 2] = slotOf(c2, c2);
+    slots[base + 3] = slotOf(c0, c1);
+    slots[base + 4] = slotOf(c0, c2);
+    slots[base + 5] = slotOf(c1, c2);
+  }
+  for (const { own, slots: to } of bent) {
+    const size: number = own.length;
+    let at: number = 0;
+    for (let i: number = 0; i < size; ++i)
+      for (let j: number = i; j < size; ++j)
+        to[at++] = slotOf(own[i]!, own[j]!);
+  }
   return {
     count, total, corners, ends, stiff, tight, bends, bent, slopes, folds,
     rows, columns, middles, slots, order: orderSheet(rows, columns),

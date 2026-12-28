@@ -122,7 +122,7 @@ export function prepareSheetRelaxing(
     nodes: new Int32Array(0),
     blocks: new Float64Array(0),
   };
-  const factor: ISheetFactor = prepareSheetFactor(rows, columns, order);
+  const factor: ISheetFactor = prepareSheetFactor(rows, columns, order, true);
   /** Blocks that were multiplied to take the equations apart the last time, and in all turns with them since. */
   let [laid, wasted]: [number, number] = [0, Infinity];
   /** Blocks that one turn with them multiplies, and how many distances began or ceased to act since they were taken apart. */
@@ -182,9 +182,10 @@ export function prepareSheetRelaxing(
             ways[from + 3]! += xy * turn;
             ways[from + 6]! += yy * turn;
           }
+      let at: number = 0;
       for (let i: number = 0; i < size; ++i) {
         const wi: number = 9 * i;
-        const diag: number = 9 * to[size * i + i]!;
+        const diag: number = 9 * to[at++]!;
         for (let a: number = 0; a < 3; ++a) {
           const ia0: number = ways[wi + a]!;
           const ia3: number = ways[wi + a + 3]!;
@@ -202,21 +203,17 @@ export function prepareSheetRelaxing(
         }
         for (let j: number = i + 1; j < size; ++j) {
           const wj: number = 9 * j;
-          const blockIJ: number = 9 * to[size * i + j]!;
-          const blockJI: number = 9 * to[size * j + i]!;
+          const blockIJ: number = 9 * to[at++]!;
           for (let a: number = 0; a < 3; ++a) {
             const ia0: number = ways[wi + a]!;
             const ia3: number = ways[wi + a + 3]!;
             const ia6: number = ways[wi + a + 6]!;
-            for (let b: number = 0; b < 3; ++b) {
-              const val: number = hardness * (
+            for (let b: number = 0; b < 3; ++b)
+              bendings[blockIJ + 3 * a + b]! += hardness * (
                 ia0 * ways[wj + b]! +
                 2 * ia3 * ways[wj + b + 3]! +
                 ia6 * ways[wj + b + 6]!
               );
-              bendings[blockIJ + 3 * a + b]! += val;
-              bendings[blockJI + 3 * b + a]! += val;
-            }
           }
         }
       }
@@ -394,7 +391,8 @@ export function prepareSheetRelaxing(
       }
     }
     // What the step at the end of the last contacts misses.
-    const product: number = columns.length + 2 * ties.count;
+    const fullSlots: number = 2 * columns.length - count;
+    const product: number = fullSlots + 2 * ties.count;
     let work: number = 0;
     let whole: number = 0;
     if (!first) {
@@ -451,7 +449,7 @@ export function prepareSheetRelaxing(
       // r' A^-1 r <= |r|² / least. Otherwise keep the full energy check.
       if (fresh && least > 0 && square / least <= SHARE * SHARE * whole) break;
     }
-    return Math.ceil(work / columns.length);
+    return Math.ceil(work / fullSlots);
   }
 
   /** Read into `asks` what a way of all places asks for with the distances that act. */
@@ -566,7 +564,7 @@ export function prepareSheetRelaxing(
     for (let gap: number = 0; gap < gaps.length; ++gap) {
       const { nodes: own, shares, up, need, even, push, rub }: ISheetRelaxing.IGap = gaps[gap]!;
       nests[gap] = nest;
-      nest += own.length * own.length;
+      nest += (own.length * (own.length + 1)) / 2;
       const x: number = up[0];
       const y: number = up[1];
       const z: number = up[2];
@@ -716,8 +714,17 @@ export function prepareSheetRelaxing(
       if (states[gap] === 0)
         states[gap] = locate(from, own, nests[gap]!) ? FOUND : BESIDE;
       if (states[gap] === FOUND) {
-        for (let k: number = 0; k < own * own; ++k)
-          put(joined, spots[nests[gap]! + k]!, leans[from + ((k / own) | 0)]! * leans[from + (k % own)]!);
+        let spotAt: number = nests[gap]!;
+        for (let i: number = 0; i < own; ++i) {
+          const ni: number = leaning[from + i]!;
+          const wi: number = leans[from + i]!;
+          put(joined, spots[spotAt++]!, wi * wi);
+          for (let j: number = i + 1; j < own; ++j) {
+            const nj: number = leaning[from + j]!;
+            const wj: number = leans[from + j]!;
+            put(joined, spots[spotAt++]!, ni === nj ? 2 * wi * wj : wi * wj);
+          }
+        }
         continue;
       }
       for (let i: number = 0; i < own; ++i) {
@@ -747,16 +754,19 @@ export function prepareSheetRelaxing(
       k]! += by * holds[k]!;
   }
 
-  /** Read into `spots` the slots of all pairs of some places, or tell that one pair has none. */
+  /** Read into `spots` the upper-triangular slots of all pairs of some places, or tell that one pair has none. */
   function locate(from: number, own: number, to: number): boolean {
+    let at: number = to;
     for (let i: number = 0; i < own; ++i) {
-      const node: number = leaning[from + i]! / 3;
-      for (let j: number = 0; j < own; ++j) {
-        const other: number = leaning[from + j]!;
+      const ni: number = leaning[from + i]!;
+      for (let j: number = i; j < own; ++j) {
+        const nj: number = leaning[from + j]!;
+        const node: number = (ni <= nj ? ni : nj) / 3;
+        const other: number = ni <= nj ? nj : ni;
         let slot: number = rows[node]!;
         while (slot < rows[node + 1]! && columns[slot] !== other) ++slot;
         if (slot === rows[node + 1]) return false;
-        spots[to + own * i + j] = slot;
+        spots[at++] = slot;
       }
     }
     return true;
@@ -959,12 +969,16 @@ export function prepareSheetRelaxing(
       const tArr: readonly [number, number, number] = [t0, t1, t2];
       const uArr: readonly [number, number, number] = [u0, u1, u2];
       const vArr: readonly [number, number, number] = [v0, v1, v2];
-      const cellSlots: number = 9 * cell;
+      const cellSlots: number = 6 * cell;
+      const c0: number = corners[3 * cell]!;
+      const c1: number = corners[3 * cell + 1]!;
+      const c2: number = corners[3 * cell + 2]!;
+      const cArr: readonly [number, number, number] = [c0, c1, c2];
       for (let i: number = 0; i < 3; ++i) {
         const si: number = sArr[i]!;
         const ti: number = tArr[i]!;
         // Diagonal 3x3 block (i, i) is symmetric.
-        const diag: number = 9 * slots[cellSlots + 4 * i]!;
+        const diag: number = 9 * slots[cellSlots + i]!;
         const dEven: number = baseEvenU * si * si + baseEvenV * ti * ti + slant * si * ti;
         const dUU: number = along * si * si + shear * ti * ti;
         const dVV: number = across * ti * ti + shear * si * si;
@@ -981,65 +995,95 @@ export function prepareSheetRelaxing(
             blocks[diag + 3 * b + a]! += val;
           }
         }
-        // Off-diagonal pairs (i, j) and (j, i) are transposes of each other.
-        for (let j: number = i + 1; j < 3; ++j) {
-          const blockIJ: number = 9 * slots[cellSlots + 3 * i + j]!;
-          const blockJI: number = 9 * slots[cellSlots + 3 * j + i]!;
-          const sj: number = sArr[j]!;
-          const tj: number = tArr[j]!;
-          const even: number = baseEvenU * si * sj + baseEvenV * ti * tj + halfSlant * (si * tj + ti * sj);
-          const uu: number = along * si * sj + shear * ti * tj;
-          const vv: number = across * ti * tj + shear * si * sj;
-          const uv: number = shear * ti * sj;
-          const vu: number = shear * si * tj;
+      }
+      // Three upper-triangular off-diagonal pairs (0, 1), (0, 2), (1, 2) written once each.
+      for (let p: number = 0; p < 3; ++p) {
+        const rawI: number = p === 2 ? 1 : 0;
+        const rawJ: number = p === 0 ? 1 : 2;
+        const ci: number = cArr[rawI]!;
+        const cj: number = cArr[rawJ]!;
+        const blockIJ: number = 9 * slots[cellSlots + 3 + p]!;
+        const row: number = ci <= cj ? rawI : rawJ;
+        const col: number = ci <= cj ? rawJ : rawI;
+        const si: number = sArr[row]!;
+        const ti: number = tArr[row]!;
+        const sj: number = sArr[col]!;
+        const tj: number = tArr[col]!;
+        const even: number = baseEvenU * si * sj + baseEvenV * ti * tj + halfSlant * (si * tj + ti * sj);
+        const uu: number = along * si * sj + shear * ti * tj;
+        const vv: number = across * ti * tj + shear * si * sj;
+        const uv: number = shear * ti * sj;
+        const vu: number = shear * si * tj;
+        if (ci === cj) {
+          for (let a: number = 0; a < 3; ++a) {
+            const ua: number = uArr[a]!;
+            const va: number = vArr[a]!;
+            const cu: number = uu * ua + vu * va;
+            const cv: number = uv * ua + vv * va;
+            blocks[blockIJ + 4 * a]! += 2 * even;
+            for (let b: number = 0; b < 3; ++b) {
+              const val: number = cu * uArr[b]! + cv * vArr[b]!;
+              blocks[blockIJ + 3 * a + b]! += val;
+              blocks[blockIJ + 3 * b + a]! += val;
+            }
+          }
+        } else {
           for (let a: number = 0; a < 3; ++a) {
             const ua: number = uArr[a]!;
             const va: number = vArr[a]!;
             const cu: number = uu * ua + vu * va;
             const cv: number = uv * ua + vv * va;
             blocks[blockIJ + 4 * a]! += even;
-            blocks[blockJI + 4 * a]! += even;
-            for (let b: number = 0; b < 3; ++b) {
-              const val: number = cu * uArr[b]! + cv * vArr[b]!;
-              blocks[blockIJ + 3 * a + b]! += val;
-              blocks[blockJI + 3 * b + a]! += val;
-            }
+            for (let b: number = 0; b < 3; ++b)
+              blocks[blockIJ + 3 * a + b]! += cu * uArr[b]! + cv * vArr[b]!;
           }
         }
       }
     }
   }
 
-  /** Read into `asks` what a stiffness in the slots asks for a way of all places. */
-  function act(goes: Float64Array, blocks: Float64Array): void {
+  /** Read into `asks` what a symmetric upper-triangular stiffness in the slots asks for a way of all places. */
+  function act(goes: Float64Array, values: Float64Array): void {
+    asks.fill(0);
     for (let node: number = 0; node < count; ++node) {
-      let x: number = 0;
-      let y: number = 0;
-      let z: number = 0;
+      const rowAt: number = 3 * node;
+      let x: number = asks[rowAt]!;
+      let y: number = asks[rowAt + 1]!;
+      let z: number = asks[rowAt + 2]!;
+      const gx: number = goes[rowAt]!;
+      const gy: number = goes[rowAt + 1]!;
+      const gz: number = goes[rowAt + 2]!;
       for (let slot: number = rows[node]!; slot < rows[node + 1]!; ++slot) {
         const other: number = columns[slot]!;
         const block: number = 9 * slot;
-        const a: number = goes[other]!;
-        const b: number = goes[other + 1]!;
-        const c: number = goes[other + 2]!;
-        x +=
-          blocks[block]! * a + blocks[block +
-          1]! * b + blocks[block +
-          2]! * c;
-        y +=
-          blocks[block +
-          3]! * a + blocks[block +
-          4]! * b + blocks[block +
-          5]! * c;
-        z +=
-          blocks[block +
-          6]! * a + blocks[block +
-          7]! * b + blocks[block +
-          8]! * c;
+        const b0: number = values[block]!;
+        const b1: number = values[block + 1]!;
+        const b2: number = values[block + 2]!;
+        const b3: number = values[block + 3]!;
+        const b4: number = values[block + 4]!;
+        const b5: number = values[block + 5]!;
+        const b6: number = values[block + 6]!;
+        const b7: number = values[block + 7]!;
+        const b8: number = values[block + 8]!;
+        if (other === rowAt) {
+          x += b0 * gx + b1 * gy + b2 * gz;
+          y += b3 * gx + b4 * gy + b5 * gz;
+          z += b6 * gx + b7 * gy + b8 * gz;
+        } else {
+          const ox: number = goes[other]!;
+          const oy: number = goes[other + 1]!;
+          const oz: number = goes[other + 2]!;
+          x += b0 * ox + b1 * oy + b2 * oz;
+          y += b3 * ox + b4 * oy + b5 * oz;
+          z += b6 * ox + b7 * oy + b8 * oz;
+          asks[other]! += b0 * gx + b3 * gy + b6 * gz;
+          asks[other + 1]! += b1 * gx + b4 * gy + b7 * gz;
+          asks[other + 2]! += b2 * gx + b5 * gy + b8 * gz;
+        }
       }
-      asks[3 * node] = x;
-      asks[3 * node + 1] = y;
-      asks[3 * node + 2] = z;
+      asks[rowAt] = x;
+      asks[rowAt + 1] = y;
+      asks[rowAt + 2] = z;
     }
   }
 

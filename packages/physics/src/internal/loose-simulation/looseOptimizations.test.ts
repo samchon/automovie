@@ -16,6 +16,7 @@ import { prepareSheetFall } from "./prepareSheetFall";
 import { readLooseRule } from "./readLooseRule";
 import { searchMeshes } from "./searchMeshes";
 import { startDivision } from "./startDivision";
+import { weighCell } from "./weighCell";
 
 function buildGridMesh(nx: number, ny: number): { readonly mesh: ILooseMesh; readonly rest: Float64Array } {
   const count: number = (nx + 1) * (ny + 1);
@@ -209,66 +210,154 @@ describe("loose-simulation optimization guards (LM4, LC5, LC10, LC11, LC14, LC19
     assert.ok(rotReads <= 60, `LC5 rotReads=${rotReads} exceeded local-transform bound 60`);
   });
 
-  test("LC10: placeCuts uses parent and vertex indices instead of scanning all cells", (): void => {
-    const { mesh, rest } = buildGridMesh(10, 10);
-    const division = startDivision(mesh, rest);
-    let fromReads: number = 0;
-    const watched = {
-      ...division,
-      from: new Proxy(division.from, {
+  test("LC10: placeCuts uses parent and vertex indices across N=8 and 2N=16 grids instead of scanning all cells", (): void => {
+    const counts: number[] = [];
+    for (const gridN of [8, 16]) {
+      const { mesh, rest } = buildGridMesh(gridN, gridN);
+      const division = startDivision(mesh, rest);
+      let fromReads: number = 0;
+      const watched = {
+        ...division,
+        from: new Proxy(division.from, {
+          get(target, prop) {
+            if (typeof prop === "string" && /^\d+$/.test(prop)) ++fromReads;
+            const val: unknown = Reflect.get(target, prop, target);
+            return typeof val === "function" ? val.bind(target) : val;
+          },
+        }),
+      };
+      const cuts = Array.from({ length: 6 }, (_, i) => {
+        const cell: number = 2 * i;
+        const x: number = i / gridN;
+        return {
+          from: { cell, place: [x + 0.2 / gridN, 0.1 / gridN, 0] as const },
+          to: { cell, place: [x + 0.8 / gridN, 0.4 / gridN, 0] as const },
+          second: 0.5,
+          statement: i + 1,
+        };
+      });
+      placeCuts(watched, cuts, []);
+      const finished = division.finish();
+      assert.equal(finished.mesh.sides.length, 6);
+      counts.push(fromReads);
+      assert.ok(fromReads <= 40, `LC10 gridN=${gridN} fromReads=${fromReads} exceeded indexed bound 40`);
+    }
+    // Indexed lookup work does not grow with total mesh cell count (128 vs 512 cells).
+    assert.equal(counts[0], counts[1]);
+  });
+
+  test("LC11: crossSheet prunes distant triangles across N=10 and 2N=20 grids and matches exhaustive cuts", (): void => {
+    const exhaustiveCrossSheet = (
+      mesh: ILooseMesh,
+      rest: Float64Array,
+      path: Float64Array,
+      seconds: Float64Array,
+      statement: number,
+    ) => {
+      const NONE: number = 1 / 1_073_741_824;
+      const cellCount: number = mesh.parents.length;
+      const cornersOf = (c: number) => [mesh.cells[3 * c]!, mesh.cells[3 * c + 1]!, mesh.cells[3 * c + 2]!] as const;
+      const mix = (a: readonly number[], b: readonly number[], s: number) => [a[0]! + s * (b[0]! - a[0]!), a[1]! + s * (b[1]! - a[1]!), a[2]! + s * (b[2]! - a[2]!)] as const;
+      const dist = (a: readonly number[], b: readonly number[]) => {
+        const dx: number = a[0]! - b[0]!, dy: number = a[1]! - b[1]!, dz: number = a[2]! - b[2]!;
+        return Math.sqrt(dx * dx + dy * dy + dz * dz);
+      };
+      const lay = (cs: readonly number[], ws: readonly number[]) => [0, 1, 2].map((ax) => cs.reduce((s, c, k) => s + ws[k]! * rest[3 * c + ax]!, 0));
+      const out: { readonly cell: number; readonly from: readonly number[]; readonly to: readonly number[]; readonly second: number; readonly statement: number }[] = [];
+      let last: { readonly cell: number; readonly corners: ReadonlySet<number>; readonly place: readonly number[] } | null = null;
+      for (let st: number = 0; st + 1 < seconds.length; ++st) {
+        const begin = [path[3 * st]!, path[3 * st + 1]!, path[3 * st + 2]!];
+        const end = [path[3 * st + 3]!, path[3 * st + 4]!, path[3 * st + 5]!];
+        const over: { readonly cell: number; from: number; to: number; readonly apart: number }[] = [];
+        for (let cell: number = 0; cell < cellCount; ++cell) {
+          const cs = cornersOf(cell);
+          const first = weighCell(rest, cs, begin);
+          const second = weighCell(rest, cs, end);
+          let from = 0, to = 1;
+          for (let k = 0; k < 3; ++k) {
+            const rate = second[k]! - first[k]!;
+            if (rate > 0) from = Math.max(from, -first[k]! / rate);
+            else if (rate < 0) to = Math.min(to, -first[k]! / rate);
+            else if (first[k]! < 0) to = -Infinity;
+          }
+          if (to - from <= NONE) continue;
+          const mid = (from + to) / 2;
+          const apart = dist(mix(begin, end, mid), lay(cs, weighCell(rest, cs, mix(begin, end, mid))));
+          const p0 = [rest[3 * cs[0]!]!, rest[3 * cs[0]! + 1]!, rest[3 * cs[0]! + 2]!];
+          const p1 = [rest[3 * cs[1]!]!, rest[3 * cs[1]! + 1]!, rest[3 * cs[1]! + 2]!];
+          const p2 = [rest[3 * cs[2]!]!, rest[3 * cs[2]! + 1]!, rest[3 * cs[2]! + 2]!];
+          const longest = Math.max(dist(p0, p1), dist(p1, p2), dist(p2, p0));
+          if (apart <= longest) over.push({ cell, from, to, apart });
+        }
+        const shares = [...new Set(over.flatMap((o) => [o.from, o.to]))].sort((a, b) => a - b);
+        const runs: typeof over = [];
+        for (let a = 0; a + 1 < shares.length; ++a) {
+          const from = shares[a]!, to = shares[a + 1]!;
+          if (to - from <= NONE) continue;
+          const own = over.filter((o) => o.from <= from + NONE && o.to >= to - NONE);
+          if (own.length === 0) continue;
+          const best = own.reduce((l, o) => (o.apart < l.apart ? o : l));
+          const before = runs[runs.length - 1];
+          if (before?.cell === best.cell && from - before.to <= NONE) before.to = to;
+          else runs.push({ ...best, from, to });
+        }
+        for (const { cell, from, to } of runs) {
+          const cs = cornersOf(cell);
+          const enters = weighCell(rest, cs, mix(begin, end, from));
+          const leaves = weighCell(rest, cs, mix(begin, end, to));
+          const goes = last !== null && (last.cell === cell || [...last.corners].every((c) => cs.includes(c))) && (from > NONE || st > 0);
+          const place = lay(cs, leaves);
+          out.push({ cell, from: goes ? last!.place : lay(cs, enters), to: place, statement, second: seconds[st]! + to * (seconds[st + 1]! - seconds[st]!) });
+          last = { cell, corners: new Set(cs.filter((_, k) => leaves[k]! > NONE)), place };
+        }
+      }
+      return out;
+    };
+
+    for (const [gridN, shift] of [[10, 0], [20, 1000]] as const) {
+      const { mesh, rest: baseRest } = buildGridMesh(gridN, gridN);
+      const rawRest = Float64Array.from(baseRest, (v, i) => (i % 3 < 2 ? v + shift : v));
+      let restReads: number = 0;
+      const rest: Float64Array = new Proxy(rawRest, {
         get(target, prop) {
-          if (typeof prop === "string" && /^\d+$/.test(prop)) ++fromReads;
+          if (typeof prop === "string" && /^\d+$/.test(prop)) ++restReads;
           const val: unknown = Reflect.get(target, prop, target);
           return typeof val === "function" ? val.bind(target) : val;
         },
-      }),
-    };
-    const cuts = Array.from({ length: 6 }, (_, i) => {
-      const cell: number = 2 * i;
-      const x: number = i / 10;
-      return {
-        from: { cell, place: [x + 0.02, 0.01, 0] as const },
-        to: { cell, place: [x + 0.08, 0.04, 0] as const },
-        second: 0.5,
-        statement: i + 1,
-      };
-    });
-    placeCuts(watched, cuts, []);
-    const finished = division.finish();
-    assert.equal(finished.mesh.sides.length, 6);
-    // With cellsOfParent indexing, placeCuts never scans all 200+ entries of division.from (0 scans vs > 2,400).
-    assert.ok(fromReads <= 40, `LC10 fromReads=${fromReads} exceeded indexed bound 40`);
-  });
-
-  test("LC11: crossSheet prunes distant triangles with a box tree and preserves exact cuts", (): void => {
-    const { mesh, rest: rawRest } = buildGridMesh(20, 20);
-    // 800 triangles; cut crosses only 3 columns along y = 0.025 in 3 stretches.
-    let restReads: number = 0;
-    const rest: Float64Array = new Proxy(rawRest, {
-      get(target, prop) {
-        if (typeof prop === "string" && /^\d+$/.test(prop)) ++restReads;
-        const val: unknown = Reflect.get(target, prop, target);
-        return typeof val === "function" ? val.bind(target) : val;
-      },
-    });
-    const cuts = crossSheet(mesh, rest, {
-      type: "cut",
-      statement: 7,
-      part: { body: 0, link: null, loose: 0 },
-      path: Float64Array.of(
-        0.01, 0.02, 0,
-        0.06, 0.02, 0,
-        0.11, 0.02, 0,
-        0.14, 0.02, 0,
-      ),
-      seconds: Float64Array.of(0, 1, 2, 3),
-    });
-    // Positive control: cut produces contiguous segments across the first 3 columns.
-    assert.ok(cuts.length >= 4);
-    assert.ok(cuts[0]!.second > 0 && cuts[cuts.length - 1]!.second <= 3);
-    // Tree build reads each triangle's 9 coords once (800 * 9 = 7,200); pruned queries touch <= 60 triangles (< 12,000 total).
-    // Without BVH pruning: 3 stretches * 800 triangles * 2 endpoints * 9+ coords > 43,200 reads.
-    assert.ok(restReads <= 15000, `LC11 restReads=${restReads} exceeded pruned bound 15000`);
+      });
+      const path = Float64Array.of(
+        shift + 0.01, shift + 0.02, 0,
+        shift + 0.06, shift + 0.02, 0,
+        shift + 0.11, shift + 0.02, 0,
+        shift + 0.14, shift + 0.02, 0,
+      );
+      const seconds = Float64Array.of(0, 1, 2, 3);
+      const cuts = crossSheet(mesh, rest, {
+        type: "cut",
+        statement: 7,
+        part: { body: 0, link: null, loose: 0 },
+        path,
+        seconds,
+      });
+      const expected = exhaustiveCrossSheet(mesh, rawRest, path, seconds, 7);
+      assert.equal(cuts.length, expected.length, `gridN=${gridN}: cut count mismatch`);
+      for (let i = 0; i < cuts.length; ++i) {
+        const fromSpot = cuts[i]!.from;
+        const toSpot = cuts[i]!.to;
+        assert.ok("cell" in fromSpot && "cell" in toSpot);
+        assert.equal(fromSpot.cell, expected[i]!.cell);
+        assert.equal(toSpot.cell, expected[i]!.cell);
+        assert.equal(cuts[i]!.statement, expected[i]!.statement);
+        assert.ok(Math.abs(cuts[i]!.second - expected[i]!.second) <= 1e-12);
+        for (let ax = 0; ax < 3; ++ax) {
+          assert.ok(Math.abs(fromSpot.place[ax]! - expected[i]!.from[ax]!) <= 1e-12);
+          assert.ok(Math.abs(toSpot.place[ax]! - expected[i]!.to[ax]!) <= 1e-12);
+        }
+      }
+      const triCount: number = 2 * gridN * gridN;
+      // Tree build reads each triangle's 9 coords once; pruned queries stay strictly below brute-force 3*triCount*18.
+      assert.ok(restReads <= triCount * 9 + 7500, `LC11 gridN=${gridN} restReads=${restReads} exceeded pruned bound`);
+    }
   });
 
   test("LC14: prepareSheetFall deduplicates undirected interior edges", (): void => {

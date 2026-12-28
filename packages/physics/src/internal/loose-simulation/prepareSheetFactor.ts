@@ -19,15 +19,63 @@ export function prepareSheetFactor(
   rows: Int32Array,
   columns: Int32Array,
   order: Int32Array = orderSheet(rows, columns),
+  symmetric: boolean = false,
 ): ISheetFactor {
   const count: number = rows.length - 1;
   const turns: Int32Array = new Int32Array(count);
   for (let turn: number = 0; turn < count; ++turn) turns[order[turn]!] = turn;
-  /** At which turn the other place of each slot is taken out. */
-  const befores: Int32Array = Int32Array.from(
-    columns,
-    (other) => turns[other / 3]!,
-  );
+  /** At which turn the other place of each slot is taken out (used for full symmetric CSR). */
+  const befores: Int32Array = symmetric
+    ? new Int32Array(0)
+    : Int32Array.from(columns, (other) => turns[other / 3]!);
+  // For upper-triangular CSR (`symmetric = true`), index each off-diagonal slot once under its later elimination turn.
+  const diagSlots: Int32Array = symmetric ? new Int32Array(count) : new Int32Array(0);
+  const inStarts: Int32Array = symmetric ? new Int32Array(count + 1) : new Int32Array(0);
+  let inFroms: Int32Array = new Int32Array(0);
+  let inSlots: Int32Array = new Int32Array(0);
+  let inTurned: Uint8Array = new Uint8Array(0);
+  if (symmetric) {
+    let offCount: number = 0;
+    for (let node: number = 0; node < count; ++node) {
+      const tu: number = turns[node]!;
+      for (let slot: number = rows[node]!; slot < rows[node + 1]!; ++slot) {
+        const other: number = columns[slot]! / 3;
+        if (other === node) {
+          diagSlots[tu] = slot;
+        } else {
+          const tv: number = turns[other]!;
+          const hi: number = tu > tv ? tu : tv;
+          ++inStarts[hi + 1]!;
+          ++offCount;
+        }
+      }
+    }
+    for (let turn: number = 0; turn < count; ++turn)
+      inStarts[turn + 1]! += inStarts[turn]!;
+    inFroms = new Int32Array(offCount);
+    inSlots = new Int32Array(offCount);
+    inTurned = new Uint8Array(offCount);
+    const cursor: Int32Array = inStarts.slice(0, count);
+    for (let node: number = 0; node < count; ++node) {
+      const tu: number = turns[node]!;
+      for (let slot: number = rows[node]!; slot < rows[node + 1]!; ++slot) {
+        const other: number = columns[slot]! / 3;
+        if (other === node) continue;
+        const tv: number = turns[other]!;
+        if (tv < tu) {
+          const pos: number = cursor[tu]++;
+          inFroms[pos] = tv;
+          inSlots[pos] = slot;
+          inTurned[pos] = 1;
+        } else {
+          const pos: number = cursor[tv]++;
+          inFroms[pos] = tu;
+          inSlots[pos] = slot;
+          inTurned[pos] = 0;
+        }
+      }
+    }
+  }
   const parents: Int32Array = new Int32Array(count);
   const marks: Int32Array = new Int32Array(count);
   const starts: Int32Array = new Int32Array(count + 1);
@@ -90,14 +138,15 @@ export function prepareSheetFactor(
     for (let turn: number = 0; turn < count; ++turn) {
       marks[turn] = turn;
       stops[turn + 1] = stops[turn]!;
-      const node: number = order[turn]!;
-      for (let slot: number = rows[node]!; slot < rows[node +
-        1]!; ++slot)
-        if (
-        befores[slot]! <
-        turn
-      )
-        climb(befores[slot]!, turn);
+      if (symmetric) {
+        for (let p: number = inStarts[turn]!; p < inStarts[turn + 1]!; ++p)
+          climb(inFroms[p]!, turn);
+      } else {
+        const node: number = order[turn]!;
+        for (let slot: number = rows[node]!; slot < rows[node + 1]!; ++slot)
+          if (befores[slot]! < turn)
+            climb(befores[slot]!, turn);
+      }
       for (let tie: number = firsts[turn]!; tie >= 0; tie = nexts[tie]!)
         climb(firstOf(ties, tie), turn);
     }
@@ -141,15 +190,21 @@ export function prepareSheetFactor(
     // Both lists change between two calls alone, and a loop reads a name of its own faster.
     const others: Int32Array = lower;
     const shares: Float64Array = values;
-    const node: number = order[turn]!;
     let done: number = 0;
     let own: number = 0;
-    for (let slot: number = rows[node]!; slot < rows[node + 1]!; ++slot) {
-      const from: number = befores[slot]!;
-      if (from === turn) own = 9 * slot;
-      if (from >= turn) continue;
-      // The slot tells what the other place asks for here, so its rows and columns change places.
-      add(from, blocks, 9 * slot, true);
+    if (symmetric) {
+      own = 9 * diagSlots[turn]!;
+      for (let p: number = inStarts[turn]!; p < inStarts[turn + 1]!; ++p)
+        add(inFroms[p]!, blocks, 9 * inSlots[p]!, inTurned[p] === 1);
+    } else {
+      const node: number = order[turn]!;
+      for (let slot: number = rows[node]!; slot < rows[node + 1]!; ++slot) {
+        const from: number = befores[slot]!;
+        if (from === turn) own = 9 * slot;
+        if (from >= turn) continue;
+        // The slot tells what the other place asks for here, so its rows and columns change places.
+        add(from, blocks, 9 * slot, true);
+      }
     }
     for (let tie: number = firsts[turn]!; tie >= 0; tie = nexts[tie]!) {
       const from: number = firstOf(ties, tie);
