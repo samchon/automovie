@@ -1,4 +1,7 @@
-import type { IAutoMovieEnvironmentBuilding } from "@automovie/interface";
+import type {
+  IAutoMovieEnvironmentBuilding,
+  IAutoMovieEnvironmentDeclaration,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
@@ -17,7 +20,7 @@ const CUT = [
 
 function lay(options: Parameters<typeof saloonSpace>[1]): ILaidPartSpace {
   const { layout, openings } = saloonSpace("plan", options);
-  return layPartSpace(layout!, openings!, new Map([[0, CUT]]));
+  return layPartSpace(layout as IAutoMovieEnvironmentDeclaration, openings!, new Map([[0, CUT]]));
 }
 
 function near(actual: number, expected: number): void {
@@ -143,8 +146,8 @@ describe("layPartSpace", () => {
   it("skips environment layout when no cuts or no matching walls exist", () => {
     let choiceReads: number = 0;
     const { layout, openings } = saloonSpace("plan");
-    const countedLayout = {
-      ...layout!,
+    const countedLayout: IAutoMovieEnvironmentDeclaration = {
+      ...(layout as IAutoMovieEnvironmentDeclaration),
       get choices() {
         ++choiceReads;
         return {};
@@ -159,8 +162,8 @@ describe("layPartSpace", () => {
     // A cut whose opening does not exist reports its reference fault without calling environmentLayout.
     let seedReads: number = 0;
     const missing = saloonSpace("plan", { opening: { id: "gate" } });
-    const watched = {
-      ...missing.layout!,
+    const watched: IAutoMovieEnvironmentDeclaration = {
+      ...(missing.layout as IAutoMovieEnvironmentDeclaration),
       get seed() {
         ++seedReads;
         return missing.layout!.seed;
@@ -174,8 +177,8 @@ describe("layPartSpace", () => {
     // Control: when an opening matches, environmentLayout runs and reads layout.seed once.
     const matched = saloonSpace("plan");
     let matchedSeedReads: number = 0;
-    const watchedMatched = {
-      ...matched.layout!,
+    const watchedMatched: IAutoMovieEnvironmentDeclaration = {
+      ...(matched.layout as IAutoMovieEnvironmentDeclaration),
       get seed() {
         ++matchedSeedReads;
         return matched.layout!.seed;

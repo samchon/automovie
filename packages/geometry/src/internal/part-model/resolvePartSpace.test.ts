@@ -1,4 +1,7 @@
-import type { IAutoMoviePartSpace } from "@automovie/interface";
+import type {
+  IAutoMoviePartDeclaredFrame,
+  IAutoMoviePartSpace,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
@@ -32,7 +35,7 @@ function near(actual: number, expected: number): void {
 describe("resolvePartSpace", () => {
   it("rejects ambiguous copy identities and missing mounts without dropping siblings", () => {
     const base = saloonSpace("one").places[0]!;
-    const frame = base.frame;
+    const frame = base.frame as IAutoMoviePartDeclaredFrame;
     const copies = [{ key: "a", frame }, { key: "a", frame }, { key: "b" }, { key: "", frame }, { key: "c", frame }];
     const result = resolvePartSpace({ space: {
       type: "space", id: "store",
@@ -212,7 +215,7 @@ describe("resolvePartSpace", () => {
         base: crate.use,
         item: {
           part: { type: "reference", target: "part-model", id: "crate" },
-          copies: [{ key: "one", frame: crate.frame }],
+          copies: [{ key: "one", frame: crate.frame as IAutoMoviePartDeclaredFrame }],
         },
       },
     } };
