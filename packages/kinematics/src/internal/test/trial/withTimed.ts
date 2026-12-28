@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieStagedState,
   IAutoMovieStaging,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
@@ -13,10 +14,16 @@ import { bindPasses } from "../bindPasses";
 
 /**
  * Work on a staging of the trial at its seconds, with its ways laid.
+ *
+ * @param continues The state of an earlier staging that this one goes on from.
  */
-export function withTimed<Value>(staging: IAutoMovieStaging, work: (timed: ITimed) => Value): Value {
+export function withTimed<Value>(
+  staging: IAutoMovieStaging,
+  work: (timed: ITimed) => Value,
+  continues?: IAutoMovieStagedState,
+): Value {
   const passes: IPasses = bindPasses();
-  const declared = valueOf(readDeclaration({ passes, staging, rig: () => { throw new Error("Every body states its rig in place."); } }));
+  const declared = valueOf(readDeclaration({ passes, staging, ...(continues && { continues }), rig: () => { throw new Error("Every body states its rig in place."); } }));
   const ways = valueOf(layWays({ passes, ...declared }));
   return work(valueOf(setTimes({ passes, ...declared, ways, state: { durations: [], limits: new Map(), wanted: [] } })));
 }

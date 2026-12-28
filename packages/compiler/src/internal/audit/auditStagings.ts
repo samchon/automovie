@@ -1,16 +1,16 @@
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieResult,
-  IAutoMovieSolverWitness,
   IAutoMovieStagingAudit,
   IAutoMovieStagingCompilation,
   IAutoMovieStagingReportRound,
 } from "@automovie/interface";
+import {
+  AutoMovieKinematicsStagingPlaying,
+  type AutoMovieKinematicsStepPlaying,
+} from "@automovie/kinematics";
 
-import { describeRound } from "../diagnostics/describeRound";
 import { finding } from "../diagnostics/finding";
-import { judgeAnswer } from "../diagnostics/judgeAnswer";
-import { roundWitness } from "../diagnostics/roundWitness";
 
 /**
  * Judge everything that some stagings declare by what their compilations tell.
@@ -43,13 +43,14 @@ export function auditStagings(
       // rounds are deduplicated strictly one-for-one without prose scraping.
       const matchedRounds: Map<string, number> = new Map();
       for (const entry of [...errors, ...openWarnings]) {
-        const id: string | null = findingRoundKey(entry);
+        const id: string | null = roundKey(entry);
         if (id !== null)
           matchedRounds.set(id, (matchedRounds.get(id) ?? 0) + 1);
       }
       const roundItems: IAutoMovieStagingAudit.IItem[] = [];
       for (const round of report?.rounds ?? []) {
-        const id: string = reportRoundKey(round);
+        const entry: IAutoMovieCompilerFinding = roundFinding(round);
+        const id: string = roundKey(entry)!;
         const remaining: number = matchedRounds.get(id) ?? 0;
         if (remaining > 0) {
           matchedRounds.set(id, remaining - 1);
@@ -58,7 +59,7 @@ export function auditStagings(
         roundItems.push({
           staging,
           state: "unverified" as const,
-          judged: { type: "finding" as const, entry: roundFinding(round) },
+          judged: { type: "finding" as const, entry },
         });
       }
       return [
@@ -76,7 +77,7 @@ export function auditStagings(
         ...roundItems,
         ...(report?.statements ?? []).flatMap((entry) => {
           const states: IAutoMovieStagingAudit.State[] = entry.answers.flatMap(
-            (answer) => judgeAnswer(answer, entry.wish === true) ?? [],
+            (answer) => AutoMovieKinematicsStagingPlaying.judge(answer, entry.wish === true) ?? [],
           );
           if (entry.unread.length > 0) states.push("unverified");
           return states.length === 0 ? [] : [{
@@ -89,7 +90,7 @@ export function auditStagings(
           ...(report?.limits ?? []).map((entry) => ({ type: "limit", entry } as const)),
           ...(report?.pairs ?? []).map((entry) => ({ type: "pair", entry } as const)),
         ].flatMap((judged): readonly IAutoMovieStagingAudit.IItem[] => {
-          const state: IAutoMovieStagingAudit.State | null = judgeAnswer(judged.entry.answer, false);
+          const state: IAutoMovieStagingAudit.State | null = AutoMovieKinematicsStagingPlaying.judge(judged.entry.answer, false);
           return state === null ? [] : [{ staging, state, judged }];
         }),
       ];
@@ -119,74 +120,40 @@ const OPEN: ReadonlySet<string> = new Set([
   "storage",
 ]);
 
-function findingRoundKey(entry: IAutoMovieCompilerFinding): string | null {
+/** What the finding of a round is recognized by, or `null` for any other finding. */
+function roundKey(
+  { kind, termination, witness, value }: IAutoMovieCompilerFinding,
+): string | null {
   if (
-    entry.kind !== "undecided" ||
-    entry.termination !== "exhausted" ||
-    entry.witness === undefined ||
-    entry.witness.interval === undefined ||
-    entry.witness.measured === undefined ||
-    entry.witness.unit === undefined ||
-    typeof entry.value !== "number"
+    kind !== "undecided" ||
+    termination !== "exhausted" ||
+    witness?.interval === undefined ||
+    witness.measured === undefined ||
+    witness.unit === undefined ||
+    typeof value !== "number"
   )
     return null;
-  return roundKey(
-    entry.witness.task,
-    entry.witness.interval.start,
-    entry.witness.interval.end,
-    entry.value,
-    entry.witness.measured,
-    entry.witness.unit,
-  );
-}
-
-function reportRoundKey(round: IAutoMovieStagingReportRound): string {
-  const witness: IAutoMovieSolverWitness = roundWitness(round);
-  return roundKey(
-    witness.task,
-    round.interval.start,
-    round.interval.end,
-    round.rounds,
-    round.remains.value,
-    round.remains.unit,
-  );
-}
-
-function roundKey(
-  task: string,
-  start: number,
-  end: number,
-  rounds: number,
-  measured: number,
-  unit: string,
-): string {
+  // JSON alone gives an infinite size the text of a missing one.
   return JSON.stringify([
-    task,
-    String(start),
-    String(end),
-    String(rounds),
-    String(measured),
-    unit,
+    witness.task,
+    String(witness.interval.start),
+    String(witness.interval.end),
+    String(value),
+    String(witness.measured),
+    witness.unit,
   ]);
 }
 
+/** The finding by which the compilation tells of a round, at the rounds of the report. */
 function roundFinding(
   round: IAutoMovieStagingReportRound,
-): IAutoMovieCompilerFinding<"undecided"> {
+): IAutoMovieCompilerFinding {
+  const told: AutoMovieKinematicsStepPlaying.IFinding =
+    AutoMovieKinematicsStagingPlaying.tellRounds(round, ["rounds"]);
   return {
-    ...finding(
-      "undecided",
-      ["rounds"],
-      [],
-      round.rounds,
-      `All ${round.work} rounds settled within the round limit`,
-      describeRound(round),
-      round.work === "meeting"
-        ? "Give the meeting bodies more room or time so contact rounds settle."
-        : "Check the selected movement and its answers before changing the constraints.",
-    ),
-    severity: "warning",
-    termination: "exhausted",
-    witness: roundWitness(round),
+    ...finding(told.kind, told.segments, [], told.value, told.expected, told.reason, told.fix),
+    severity: told.severity,
+    termination: told.termination,
+    witness: told.witness,
   };
 }

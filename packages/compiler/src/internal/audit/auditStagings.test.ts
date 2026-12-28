@@ -11,7 +11,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { describeRound, finding, roundWitness } from "../diagnostics";
+import { finding } from "../diagnostics";
 import { auditStagings } from "./auditStagings";
 
 const MET: IAutoMovieStagingOutcome =
@@ -127,6 +127,16 @@ describe("auditStagings", () => {
       rounds: 3,
       remains: { value: 0.05, unit: "m" },
     };
+    const toldA = {
+      termination: "exhausted",
+      witness: { task: 'round:meeting:["horse","cart"]', measured: 0.02, unit: "m", interval: { start: 0.2, end: 0.4 } },
+      reason: "The meeting rounds for horse, cart stopped after 4 rounds from 0.2 s to 0.4 s with 0.02 m remaining in the last attempt.",
+    } as const;
+    const toldB = {
+      termination: "exhausted",
+      witness: { task: 'round:refinement:["cart"]', measured: 0.05, unit: "m", interval: { start: 0.5, end: 0.8 } },
+      reason: "The refinement rounds for cart stopped after 3 rounds from 0.5 s to 0.8 s with 0.05 m remaining in the last attempt.",
+    } as const;
 
     // 1. A finding with structured termination + witness deduplicates one matching round without any prose tag.
     const structuredRoundA: IAutoMovieCompilerFinding = {
@@ -136,12 +146,12 @@ describe("auditStagings", () => {
         [],
         roundA.rounds,
         "All meeting rounds settled within the round limit",
-        describeRound(roundA),
+        toldA.reason,
         "Give the meeting bodies more room or time so contact rounds settle.",
       ),
       severity: "warning",
-      termination: "exhausted",
-      witness: roundWitness(roundA),
+      termination: toldA.termination,
+      witness: toldA.witness,
     };
     // 2. Prose containing a legacy bracket tag WITHOUT structured termination/witness must NOT suppress roundB.
     const proseOnlyBracketTag: IAutoMovieCompilerFinding = {
@@ -174,10 +184,7 @@ describe("auditStagings", () => {
     });
     assert.deepEqual(
       synthesized.map(({ termination, witness, reason }) => ({ termination, witness, reason })),
-      [
-        { termination: "exhausted", witness: roundWitness(roundA), reason: describeRound(roundA) },
-        { termination: "exhausted", witness: roundWitness(roundB), reason: describeRound(roundB) },
-      ],
+      [toldA, toldB],
     );
     for (const entry of synthesized)
       assert.doesNotMatch(entry.reason, /\[round:/);

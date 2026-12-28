@@ -9,14 +9,12 @@ import type {
 import {
   AutoMovieKinematicsFindingPlacing,
   AutoMovieKinematicsLoadReading,
+  AutoMovieKinematicsStagingPlaying,
   AutoMovieKinematicsStepPlaying,
 } from "@automovie/kinematics";
 
 import type { AutoMovieCompilerStagingCompilation as Compilation } from "../../services/AutoMovieCompilerStagingCompilation";
-import type { IPlayedStaging } from "./IPlayedStaging";
-import { compileStagingMotion } from "./compileStagingMotion";
 import { registerPasses } from "./registerPasses";
-import { reportPlayed } from "./reportPlayed";
 
 /** Register the common passes. Each caller binds its own compilation key. */
 export function registerStaging(
@@ -59,16 +57,16 @@ export function registerStaging(
   };
   const played = props.records.record<
     Compilation.IRequest,
-    IPlayedStaging,
+    AutoMovieKinematicsStagingPlaying.IPlayed,
     AutoMovieStagingFindingKind,
-    IPlayedStaging | null
+    AutoMovieKinematicsStagingPlaying.IPlayed | null
   >({
     name: "stagingCompilation.played",
     opaque: true,
     identity: ({ staging }) => staging.id,
     compute: (context, { staging, continues, demand }, before) =>
       AutoMovieKinematicsStepPlaying.tell(staging.id, "compile", null, () =>
-        compileStagingMotion({
+        AutoMovieKinematicsStagingPlaying.play({
           before,
           passes: passes(context),
           staging,
@@ -164,7 +162,7 @@ export function registerStaging(
         ? { ...drawn, value: compilation }
         : { ...drawn, value: compilation };
     }
-    const reportTarget: IPlayedStaging =
+    const reportTarget: AutoMovieKinematicsStagingPlaying.IPlayed =
       reportBasis.type === "played"
         ? {
             ...drawn.value,
@@ -186,7 +184,8 @@ export function registerStaging(
               staging: withAuthoredReport(reportBasis.staging, authoredReport),
             },
           };
-    const reported = reportPlayed(passes(context), reportTarget);
+    const reported: AutoMovieKinematicsStagingPlaying.IReported =
+      AutoMovieKinematicsStagingPlaying.report(passes(context), reportTarget);
     const all = AutoMovieKinematicsFindingPlacing.distinct([
       ...AutoMovieKinematicsFindingPlacing.read(drawn),
       ...reported.findings,

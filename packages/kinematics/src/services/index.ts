@@ -50,6 +50,7 @@ export * from "./AutoMovieKinematicsStagedNaming";
 export * from "./AutoMovieKinematicsStagedSampling";
 export * from "./AutoMovieKinematicsStagingNaming";
 export * from "./AutoMovieKinematicsStagingOpening";
+export * from "./AutoMovieKinematicsStagingPlaying";
 export * from "./AutoMovieKinematicsStagingReading";
 export * from "./AutoMovieKinematicsStagingReporting";
 export * from "./AutoMovieKinematicsStatementMeasuring";
