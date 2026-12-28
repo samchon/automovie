@@ -12,6 +12,9 @@ export interface IAutoMovieStagingAddress {
    */
   readonly path: readonly string[];
 
-  /** The pass in each enclosing cycle, outermost first. */
+  /**
+   * The pass in each enclosing cycle, outermost first, counted from 0. A statement of the
+   * `before` of a cycle has -1 there, and one of its `after` has -2.
+   */
   readonly passes: readonly number[];
 }

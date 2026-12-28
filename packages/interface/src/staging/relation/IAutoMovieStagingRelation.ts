@@ -115,8 +115,9 @@ export interface IAutoMovieStagingRelation
    * takes nothing away.
    *
    * An edge on the id of the relation stays that of `during`, a condition and a measure read
-   * it as not holding in an exclusion, and `closes` counts for its first part alone. Absent,
-   * it holds all through `during`.
+   * it as not holding in an exclusion, and `closes` counts for its first part alone. A slip
+   * counts from the begin of the part that holds at that second. Absent, it holds all
+   * through `during`.
    */
   readonly except?: readonly IAutoMovieStagingRelation.IExclusion[];
 }
