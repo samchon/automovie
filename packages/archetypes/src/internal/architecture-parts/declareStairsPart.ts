@@ -14,37 +14,16 @@ import { FIXTURE_DETAILS } from "../fixture-detail/FIXTURE_DETAILS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { composedTurn } from "../part-templates/composedTurn";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
-import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { facing } from "../part-templates/mechanism/facing";
 import { turnedFrame } from "../part-templates/turnedFrame";
 import { dressOf } from "../sport-parts/dressOf";
+import type { IDeclareStairsPartParams } from "./IDeclareStairsPartParams";
 import { edgeSite } from "./edgeSite";
 import { gripSite } from "./gripSite";
 import { padSite } from "./padSite";
 
 type Dimension = AutoMovieArchetypeStairs.Dimension;
-
-/** Parameters for declaring a straight stair flight with landing and handrails as a part. */
-export interface IDeclareStairsPartParams
-  extends Partial<Record<Exclude<Dimension, "slant">, PartMeasure>> {
-  /** Number of risers (including the final rise onto the landing, >= 2). Default `7`. */
-  readonly steps?: number;
-
-  /** Handrail sides while facing uphill along `+Z`. Default `"both"`. */
-  readonly rail?: AutoMovieArchetypeStairs.Rail;
-
-  /** Occupancy width class (`"under50"` or `"over50"`). Default `"over50"`. */
-  readonly occupancy?: AutoMovieArchetypeStairs.Occupancy;
-
-  /** Handrail clearance and top extension overrides over {@link STAIRS_BUILD}. */
-  readonly build?: Partial<AutoMovieArchetypeStairs.IBuild>;
-
-  /** Color overrides over {@link STAIRS_COLORS}. */
-  readonly colors?: Readonly<
-    Partial<Record<AutoMovieArchetypeStairs.Colored, string>>
-  >;
-}
 
 /**
  * Declare a straight flight of stairs rising along `+Z` with numbered nosings

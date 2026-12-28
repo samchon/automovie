@@ -6,11 +6,11 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { FIXTURE_COLORS } from "../mounted-fixtures/FIXTURE_COLORS";
 import { SWING_UNITS } from "../mounted-fixtures/SWING_UNITS";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
-import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { facing } from "../part-templates/mechanism/facing";
 import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
 import { dressOf } from "../sport-parts/dressOf";
+import type { IDeclareSwingPartParams } from "./IDeclareSwingPartParams";
 import { gripSite } from "./gripSite";
 
 type Dimension = AutoMovieArchetypeSwing.Dimension;
@@ -30,15 +30,6 @@ const REF = {
   chainDiameter: 0.02,
   gripLength: 0.2,
 } as const;
-
-/** Parameters for declaring a playground swing as a reusable part. */
-export interface IDeclareSwingPartParams
-  extends Partial<Record<Dimension, PartMeasure>> {
-  /** Color overrides over {@link FIXTURE_COLORS.swing}. */
-  readonly colors?: Readonly<
-    Partial<Record<"frame" | "seat" | "chain", string>>
-  >;
-}
 
 /**
  * Declare a playground swing on two chains with fixed frame posts and crossbeam,

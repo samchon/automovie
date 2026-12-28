@@ -5,10 +5,8 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import {
-  type IDeclareSwingPartParams,
-  declareSwingPart,
-} from "../../../internal/architecture-parts/declareSwingPart";
+import type { IDeclareSwingPartParams } from "../../../internal/architecture-parts/IDeclareSwingPartParams";
+import { declareSwingPart } from "../../../internal/architecture-parts/declareSwingPart";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { SWING_UNITS } from "../../../internal/mounted-fixtures/SWING_UNITS";

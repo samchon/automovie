@@ -19,46 +19,11 @@ import { ELEVATOR_UNITS } from "../passenger-conveyance/ELEVATOR_UNITS";
 import { elevatorLeaves } from "../passenger-conveyance/elevatorLeaves";
 import { rearElevatorLeaf } from "../passenger-conveyance/rearElevatorLeaf";
 import { dressOf } from "../sport-parts/dressOf";
+import type { IDeclareElevatorPartParams } from "./IDeclareElevatorPartParams";
 import { apertureSite } from "./apertureSite";
 import { padSite } from "./padSite";
 
 type Dimension = AutoMovieArchetypeElevator.Dimension;
-
-/** Parameters for declaring a passenger elevator car and landing doors as a part. */
-export interface IDeclareElevatorPartParams
-  extends Partial<Record<Exclude<Dimension, "height" | "doorHeight">, PartMeasure>> {
-  /** Wall, floor and roof thickness in metres. Default `0.05`. */
-  readonly wall?: number;
-
-  /** Door panel thickness in metres. Default `0.03`. */
-  readonly leaf?: number;
-
-  /** KONE nominal car height in mm (`"2100"`..`"2400"`). Default `"2200"`. */
-  readonly car?: keyof typeof ELEVATOR_CARS;
-
-  /** KONE nominal doorway height in mm (`"2000"`..`"2300"`). Default `"2100"`. */
-  readonly doorway?: keyof typeof ELEVATOR_DOORS;
-
-  /** Custom car and doorway clear heights in metres. */
-  readonly heights?: { readonly car: number; readonly door: number };
-
-  /** Door leaf arrangement from `-X` to `+X`. Default centre-opening pair. */
-  readonly leaves?: readonly AutoMovieArchetypeElevator.ILeaf[];
-
-  /** Lateral offset of the doorway centre toward `+X` in metres. Default `0`. */
-  readonly aside?: number;
-
-  /** Whether the car also has a matching rear door in place of the back wall. Default `false`. */
-  readonly rear?: boolean;
-
-  /** Optional interior riders' floor-button panel. */
-  readonly panel?: AutoMovieArchetypeElevator.IPanel;
-
-  /** Color overrides over {@link ELEVATOR_COLORS}. */
-  readonly colors?: Readonly<
-    Partial<Record<AutoMovieArchetypeElevator.Colored, string>>
-  >;
-}
 
 /**
  * Declare a passenger lift car at a landing with sliding front (and optional rear)
@@ -76,9 +41,9 @@ export function declareElevatorPart(
   const leafSpecs = elevatorLeaves(params.leaves);
   const layers: number = 1 + Math.max(...leafSpecs.map(({ layer }) => layer));
   const carHeight: number =
-    params.heights?.car ?? ELEVATOR_CARS[params.car ?? "2200"].height!;
+    params.heights?.car ?? ELEVATOR_CARS[params.car ?? "2200"].height;
   const doorHeightVal: number =
-    params.heights?.door ?? ELEVATOR_DOORS[params.doorway ?? "2100"].doorHeight!;
+    params.heights?.door ?? ELEVATOR_DOORS[params.doorway ?? "2100"].doorHeight;
 
   return declareDrawnPart<Dimension>(
     {

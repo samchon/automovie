@@ -14,26 +14,12 @@ import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { facing } from "../part-templates/mechanism/facing";
 import { dressOf } from "../sport-parts/dressOf";
+import type { IDeclareWindowPartParams } from "./IDeclareWindowPartParams";
 import { apertureSite } from "./apertureSite";
 import { edgeSite } from "./edgeSite";
 import { gripSite } from "./gripSite";
 
 type Dimension = AutoMovieArchetypeWindow.Dimension;
-
-/** Parameters for declaring a casement, hung or sliding window as a reusable part. */
-export interface IDeclareWindowPartParams
-  extends Partial<Record<Dimension, PartMeasure>> {
-  /** Sash kind (`"casement"`, `"hung"`, `"sliding"`). Default `"casement"`. */
-  readonly kind?: AutoMovieArchetypeWindow.Kind;
-
-  /** Build dimensions over {@link WINDOW_BUILD}. */
-  readonly build?: Partial<AutoMovieArchetypeWindow.IBuild>;
-
-  /** Color overrides over {@link WINDOW_COLORS}. */
-  readonly colors?: Readonly<
-    Partial<Record<AutoMovieArchetypeWindow.Colored, string>>
-  >;
-}
 
 /**
  * Declare a casement, hung or sliding window above its floor-level sill wall

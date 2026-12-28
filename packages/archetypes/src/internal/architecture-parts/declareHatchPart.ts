@@ -8,23 +8,13 @@ import { HATCH_UNITS } from "../building-openings/HATCH_UNITS";
 import { FIXTURE_DETAILS } from "../fixture-detail/FIXTURE_DETAILS";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { facing } from "../part-templates/mechanism/facing";
-import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { dressOf } from "../sport-parts/dressOf";
+import type { IDeclareHatchPartParams } from "./IDeclareHatchPartParams";
 import { apertureSite } from "./apertureSite";
 import { padSite } from "./padSite";
 
 type Dimension = AutoMovieArchetypeHatch.Dimension;
-
-/** Parameters for declaring a hinged steel roof hatch as a reusable part. */
-export interface IDeclareHatchPartParams
-  extends Partial<Record<Dimension, PartMeasure>> {
-  /** Custom hatch dimensions over {@link HATCH_DATA_HATCH}. */
-  readonly build?: Partial<AutoMovieArchetypeHatch.IBuild>;
-
-  /** Curb and cover color as `#rrggbb`. */
-  readonly color?: string;
-}
 
 /**
  * Declare a steel roof hatch with its four-wall curb at model `Y = 0`,

@@ -6,10 +6,8 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import {
-  type IDeclareCellFrontPartParams,
-  declareCellFrontPart,
-} from "../../../internal/architecture-parts/declareCellFrontPart";
+import type { IDeclareCellFrontPartParams } from "../../../internal/architecture-parts/IDeclareCellFrontPartParams";
+import { declareCellFrontPart } from "../../../internal/architecture-parts/declareCellFrontPart";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";

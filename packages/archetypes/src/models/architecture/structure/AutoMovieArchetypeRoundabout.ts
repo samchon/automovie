@@ -5,10 +5,8 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import {
-  type IDeclareRoundaboutPartParams,
-  declareRoundaboutPart,
-} from "../../../internal/architecture-parts/declareRoundaboutPart";
+import type { IDeclareRoundaboutPartParams } from "../../../internal/architecture-parts/IDeclareRoundaboutPartParams";
+import { declareRoundaboutPart } from "../../../internal/architecture-parts/declareRoundaboutPart";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { ROUNDABOUT_UNITS } from "../../../internal/mounted-fixtures/ROUNDABOUT_UNITS";

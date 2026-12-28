@@ -14,6 +14,7 @@ import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { facing } from "../part-templates/mechanism/facing";
 import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
 import { dressOf } from "../sport-parts/dressOf";
+import type { IDeclareBellFramePartParams } from "./IDeclareBellFramePartParams";
 import { padSite } from "./padSite";
 
 type Dimension = AutoMovieArchetypeBellFrame.Dimension;
@@ -34,18 +35,6 @@ const REF = {
   clapperTravel: 28,
   mass: 155,
 } as const;
-
-/** Parameters for declaring a swinging civic bell in an open timber frame as a part. */
-export interface IDeclareBellFramePartParams
-  extends Partial<Record<Exclude<Dimension, "clapperDrop">, PartMeasure>> {
-  /** Bell profile and ironwork proportion overrides over {@link BELL_PROFILE}. */
-  readonly bell?: Partial<AutoMovieArchetypeBellFrame.IBellForm>;
-
-  /** Color overrides over {@link FIXTURE_COLORS.bellFrame}. */
-  readonly colors?: Readonly<
-    Partial<Record<"plinth" | "timber" | "canopy" | "bell" | "lip" | "iron", string>>
-  >;
-}
 
 /**
  * Declare a swinging civic bell in an open timber frame on a stepped plinth,

@@ -9,18 +9,16 @@ import { BIN_UNITS } from "../mounted-fixtures/BIN_UNITS";
 import { FIXTURE_COLORS } from "../mounted-fixtures/FIXTURE_COLORS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
-import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { facing } from "../part-templates/mechanism/facing";
 import { turnedFrame } from "../part-templates/turnedFrame";
 import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
 import { dressOf } from "../sport-parts/dressOf";
 import { BIN_MODELS } from "../street-fixtures/BIN_MODELS";
+import type { IDeclareBinPartParams } from "./IDeclareBinPartParams";
 import { apertureSite } from "./apertureSite";
 import { gripSite } from "./gripSite";
 import { padSite } from "./padSite";
-
-type Dimension = AutoMovieArchetypeBin.Dimension;
 
 const WHEELIE_BUILD = {
   wall: 0.005,
@@ -36,19 +34,6 @@ const DUMPSTER_BUILD = {
   pocketWidth: 0.12,
   pocketHeight: 0.18,
 } as const;
-
-/** Parameters for declaring a wheeled bin or front-load dumpster as a reusable part. */
-export interface IDeclareBinPartParams
-  extends Partial<Record<Dimension, PartMeasure>> {
-  /** Container kind (`"wheelieBin"` or `"dumpster"`). Default `"wheelieBin"`. */
-  readonly kind?: AutoMovieArchetypeBin.Kind;
-
-  /** Published catalogue model (`"240L"`/`"360L"` or `"2yd"`/`"3yd"`). */
-  readonly model?: AutoMovieArchetypeBin.Model;
-
-  /** Color overrides for body, wheels or lid. */
-  readonly colors?: Readonly<Partial<Record<"body" | "wheel" | "lid", string>>>;
-}
 
 /**
  * Declare a two-wheeled bin (`lid`, rolling `wheel-left`/`wheel-right` with wheel bands,

@@ -5,7 +5,6 @@ import { MEASURE as M } from "../authored-measures/MEASURE";
 import { FIXTURE_DETAILS } from "../fixture-detail/FIXTURE_DETAILS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
-import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { facing } from "../part-templates/mechanism/facing";
 import { MOVING_WALKWAY_BANDS } from "../passenger-conveyance/MOVING_WALKWAY_BANDS";
@@ -14,37 +13,11 @@ import { MOVING_WALKWAY_COLORS } from "../passenger-conveyance/MOVING_WALKWAY_CO
 import { MOVING_WALKWAY_SIDES } from "../passenger-conveyance/MOVING_WALKWAY_SIDES";
 import { MOVING_WALKWAY_UNITS } from "../passenger-conveyance/MOVING_WALKWAY_UNITS";
 import { dressOf } from "../sport-parts/dressOf";
+import type { IDeclareMovingWalkwayPartParams } from "./IDeclareMovingWalkwayPartParams";
 import { gripSite } from "./gripSite";
 import { padSite } from "./padSite";
 
 type Dimension = AutoMovieArchetypeMovingWalkway.Dimension;
-
-/** Parameters for declaring a horizontal moving walkway as a reusable part. */
-export interface IDeclareMovingWalkwayPartParams
-  extends Partial<Record<Dimension, PartMeasure>> {
-  /** Landing plate thickness in metres. Default `0.05`. */
-  readonly plate?: number;
-
-  /** Entry/exit landing depth along Z in metres. Default `1`. */
-  readonly landing?: number;
-
-  /** Lateral offset from pallet edge to handrail centre in metres. Default `0.1`. */
-  readonly railOffset?: number;
-
-  /** Handrail diameter in metres. Default `0.08`. */
-  readonly railDiameter?: number;
-
-  /** Pallet pitch and return radius overrides over {@link MOVING_WALKWAY_BUILD}. */
-  readonly pallets?: Partial<AutoMovieArchetypeMovingWalkway.IPallets>;
-
-  /** Skirt and balustrade overrides over {@link MOVING_WALKWAY_SIDES}. */
-  readonly sides?: Partial<AutoMovieArchetypeMovingWalkway.ISides>;
-
-  /** Color overrides over {@link MOVING_WALKWAY_COLORS}. */
-  readonly colors?: Readonly<
-    Partial<Record<AutoMovieArchetypeMovingWalkway.Colored, string>>
-  >;
-}
 
 /**
  * Declare a horizontal moving walkway (autowalk) with entry/exit landings,

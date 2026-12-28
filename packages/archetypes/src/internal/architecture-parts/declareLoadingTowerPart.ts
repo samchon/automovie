@@ -8,11 +8,11 @@ import { FIXTURE_COLORS } from "../mounted-fixtures/FIXTURE_COLORS";
 import { LOADING_TOWER_UNITS } from "../mounted-fixtures/LOADING_TOWER_UNITS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
-import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { facing } from "../part-templates/mechanism/facing";
 import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
 import { dressOf } from "../sport-parts/dressOf";
+import type { IDeclareLoadingTowerPartParams } from "./IDeclareLoadingTowerPartParams";
 import { apertureSite } from "./apertureSite";
 import { padSite } from "./padSite";
 
@@ -33,15 +33,6 @@ const REF = {
   wheelWidth: 0.16,
   mass: 200,
 } as const;
-
-/** Parameters for declaring a wheeled timber loading tower as a reusable part. */
-export interface IDeclareLoadingTowerPartParams
-  extends Partial<Record<Dimension, PartMeasure>> {
-  /** Color overrides over {@link FIXTURE_COLORS.loadingTower}. */
-  readonly colors?: Readonly<
-    Partial<Record<"timber" | "floor" | "trim" | "hub", string>>
-  >;
-}
 
 /**
  * Declare a wheeled timber loading tower with rear boarding slab, upper platform,

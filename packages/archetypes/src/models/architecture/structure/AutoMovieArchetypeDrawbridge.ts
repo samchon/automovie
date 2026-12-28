@@ -6,10 +6,8 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import {
-  type IDeclareDrawbridgePartParams,
-  declareDrawbridgePart,
-} from "../../../internal/architecture-parts/declareDrawbridgePart";
+import type { IDeclareDrawbridgePartParams } from "../../../internal/architecture-parts/IDeclareDrawbridgePartParams";
+import { declareDrawbridgePart } from "../../../internal/architecture-parts/declareDrawbridgePart";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { DRAWBRIDGE_BUILD } from "../../../internal/drawbridge/DRAWBRIDGE_BUILD";

@@ -8,12 +8,12 @@ import { ROUNDABOUT_UNITS } from "../mounted-fixtures/ROUNDABOUT_UNITS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { composedTurn } from "../part-templates/composedTurn";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
-import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { facing } from "../part-templates/mechanism/facing";
 import { turnedFrame } from "../part-templates/turnedFrame";
 import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
 import { dressOf } from "../sport-parts/dressOf";
+import type { IDeclareRoundaboutPartParams } from "./IDeclareRoundaboutPartParams";
 import { gripSite } from "./gripSite";
 import { padSite } from "./padSite";
 
@@ -31,18 +31,6 @@ const REF = {
   barDiameter: 0.03,
   gripLength: 0.2,
 } as const;
-
-/** Parameters for declaring a playground roundabout as a reusable part. */
-export interface IDeclareRoundaboutPartParams
-  extends Partial<Record<Exclude<Dimension, "barReach">, PartMeasure>> {
-  /** Number of upright grab bars evenly spaced around the disc (>= 1). Default `4`. */
-  readonly bars?: number;
-
-  /** Color overrides over {@link FIXTURE_COLORS.roundabout}. */
-  readonly colors?: Readonly<
-    Partial<Record<"spindle" | "platform" | "bar", string>>
-  >;
-}
 
 /**
  * Declare a playground roundabout with fixed spindle, endless rotating `disc`

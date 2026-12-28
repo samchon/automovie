@@ -5,10 +5,8 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import {
-  type IDeclareBellFramePartParams,
-  declareBellFramePart,
-} from "../../../internal/architecture-parts/declareBellFramePart";
+import type { IDeclareBellFramePartParams } from "../../../internal/architecture-parts/IDeclareBellFramePartParams";
+import { declareBellFramePart } from "../../../internal/architecture-parts/declareBellFramePart";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { BELL_FRAME_UNITS } from "../../../internal/mounted-fixtures/BELL_FRAME_UNITS";

@@ -12,30 +12,14 @@ import { FIXTURE_DETAILS } from "../fixture-detail/FIXTURE_DETAILS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { composedTurn } from "../part-templates/composedTurn";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
-import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { facing } from "../part-templates/mechanism/facing";
 import { turnedFrame } from "../part-templates/turnedFrame";
 import { dressOf } from "../sport-parts/dressOf";
+import type { IDeclareLadderPartParams } from "./IDeclareLadderPartParams";
 import { gripSite } from "./gripSite";
 
 type Dimension = AutoMovieArchetypeLadder.Dimension;
-
-/** Parameters for declaring a fixed or leaning ladder as a reusable part. */
-export interface IDeclareLadderPartParams
-  extends Partial<Record<Dimension, PartMeasure>> {
-  /** Upright `"fixed"` or tilted `"leaning"` ladder. Default `"fixed"`. */
-  readonly kind?: AutoMovieArchetypeLadder.Kind;
-
-  /** Number of rungs (>= 1). Default `8`. */
-  readonly rungs?: number;
-
-  /** Horizontal wall offset as a share of working length in `[0, 1)`. */
-  readonly lean?: number;
-
-  /** Ladder color as `#rrggbb`. */
-  readonly color?: string;
-}
 
 /**
  * Declare an aluminium fixed or leaning ladder with feet at `Y = 0`,

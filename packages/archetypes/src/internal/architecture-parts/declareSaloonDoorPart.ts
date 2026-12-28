@@ -10,26 +10,13 @@ import { SALOON_DOOR_UNITS } from "../building-openings/SALOON_DOOR_UNITS";
 import { FIXTURE_DETAILS } from "../fixture-detail/FIXTURE_DETAILS";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { facing } from "../part-templates/mechanism/facing";
-import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { dressOf } from "../sport-parts/dressOf";
+import type { IDeclareSaloonDoorPartParams } from "./IDeclareSaloonDoorPartParams";
 import { apertureSite } from "./apertureSite";
 import { padSite } from "./padSite";
 
 type Dimension = AutoMovieArchetypeSaloonDoor.Dimension;
-
-/** Parameters for declaring paired swinging saloon doors as a reusable part. */
-export interface IDeclareSaloonDoorPartParams
-  extends Partial<Record<Dimension, PartMeasure>> {
-  /** Catalogue clear-width label (`"30in"`, `"32in"`, `"36in"`). Default `"32in"`. */
-  readonly size?: AutoMovieArchetypeSaloonDoor.Opening;
-
-  /** Build clearances, swing stop and spring hinge over {@link SALOON_DOOR_BUILD}. */
-  readonly build?: Partial<AutoMovieArchetypeSaloonDoor.IBuild>;
-
-  /** Color of the leaves as `#rrggbb`. */
-  readonly color?: string;
-}
 
 /**
  * Declare paired double-acting saloon door leaves across an installation opening.

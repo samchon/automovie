@@ -7,11 +7,11 @@ import { FIXTURE_COLORS } from "../mounted-fixtures/FIXTURE_COLORS";
 import { SEESAW_UNITS } from "../mounted-fixtures/SEESAW_UNITS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
-import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { facing } from "../part-templates/mechanism/facing";
 import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
 import { dressOf } from "../sport-parts/dressOf";
+import type { IDeclareSeesawPartParams } from "./IDeclareSeesawPartParams";
 import { gripSite } from "./gripSite";
 
 type Dimension = AutoMovieArchetypeSeesaw.Dimension;
@@ -50,15 +50,6 @@ const ENDS = [
     end: -1 as const,
   },
 ] as const;
-
-/** Parameters for declaring a playground seesaw as a reusable part. */
-export interface IDeclareSeesawPartParams
-  extends Partial<Record<Dimension, PartMeasure>> {
-  /** Color overrides over {@link FIXTURE_COLORS.seesaw}. */
-  readonly colors?: Readonly<
-    Partial<Record<"post" | "beam" | "seat" | "handle", string>>
-  >;
-}
 
 /**
  * Declare a playground seesaw with central pivot post, rocking `beam` hinge,

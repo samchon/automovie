@@ -6,10 +6,8 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import {
-  type IDeclareMovingWalkwayPartParams,
-  declareMovingWalkwayPart,
-} from "../../../internal/architecture-parts/declareMovingWalkwayPart";
+import type { IDeclareMovingWalkwayPartParams } from "../../../internal/architecture-parts/IDeclareMovingWalkwayPartParams";
+import { declareMovingWalkwayPart } from "../../../internal/architecture-parts/declareMovingWalkwayPart";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";

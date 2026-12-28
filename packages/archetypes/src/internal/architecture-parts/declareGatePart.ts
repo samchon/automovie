@@ -10,13 +10,13 @@ import { GATE_UNITS } from "../building-openings/GATE_UNITS";
 import { FIXTURE_DETAILS } from "../fixture-detail/FIXTURE_DETAILS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
-import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { facing } from "../part-templates/mechanism/facing";
 import { releaseChannel } from "../rig-ties/releaseChannel";
 import { shutUntilAny } from "../rig-ties/shutUntilAny";
 import { dressOf } from "../sport-parts/dressOf";
 import { tieTripodArms } from "../turnstile/tieTripodArms";
+import type { IDeclareGatePartParams } from "./IDeclareGatePartParams";
 import { apertureSite } from "./apertureSite";
 import { gripSite } from "./gripSite";
 import { padSite } from "./padSite";
@@ -43,27 +43,6 @@ const TRIPOD_ARMS = [
     dir: [0.25, -0.75, (-Math.SQRT1_2 * Math.sqrt(3)) / 2] as const,
   },
 ] as const;
-
-/** Parameters for declaring a turnstile or speed gate as a reusable part. */
-export interface IDeclareGatePartParams
-  extends Partial<Record<Dimension, PartMeasure>> {
-  /** Gate arrangement (`"turnstile"` or `"speedGate"`). Default `"turnstile"`. */
-  readonly kind?: AutoMovieArchetypeGate.Kind;
-
-  /** Catalogue nominal lane width in mm (`"457"`..`"559"` or `"615"`/`"915"`). */
-  readonly lane?: AutoMovieArchetypeGate.Passage;
-
-  /** Whether dimensions follow published specs or author specimen figures. Default `"published"`. */
-  readonly sizes?: "published" | "specimen";
-
-  /** Hub and wing build dimensions over {@link GATE_BUILD}. */
-  readonly build?: Partial<AutoMovieArchetypeGate.IBuild>;
-
-  /** Color overrides over {@link GATE_COLORS}. */
-  readonly colors?: Readonly<
-    Partial<Record<AutoMovieArchetypeGate.Colored, string>>
-  >;
-}
 
 /**
  * Declare a tripod turnstile (`barrierArm`, `armBar`, `release`) or a two-cabinet

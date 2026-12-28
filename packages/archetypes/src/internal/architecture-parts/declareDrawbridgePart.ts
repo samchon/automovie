@@ -10,27 +10,15 @@ import { DRAWBRIDGE_REFERENCE } from "../drawbridge/DRAWBRIDGE_REFERENCE";
 import { DRAWBRIDGE_UNITS } from "../drawbridge/DRAWBRIDGE_UNITS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
-import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { facing } from "../part-templates/mechanism/facing";
 import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
 import { dressOf } from "../sport-parts/dressOf";
+import type { IDeclareDrawbridgePartParams } from "./IDeclareDrawbridgePartParams";
 import { padSite } from "./padSite";
 import { pointSite } from "./pointSite";
 
 type Dimension = AutoMovieArchetypeDrawbridge.Dimension;
-
-/** Parameters for declaring a hinged timber drawbridge as a reusable part. */
-export interface IDeclareDrawbridgePartParams
-  extends Partial<Record<Dimension, PartMeasure>> {
-  /** Plank count, joint gap, gate sill and far ledge overrides over {@link DRAWBRIDGE_BUILD}. */
-  readonly build?: Partial<AutoMovieArchetypeDrawbridge.IBuild>;
-
-  /** Color overrides over {@link DRAWBRIDGE_COLORS}. */
-  readonly colors?: Readonly<
-    Partial<Record<AutoMovieArchetypeDrawbridge.Colored, string>>
-  >;
-}
 
 /**
  * Declare a timber drawbridge of cross planks on three beams hinged about a

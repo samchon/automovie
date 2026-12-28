@@ -12,31 +12,16 @@ import { FIXTURE_DETAILS } from "../fixture-detail/FIXTURE_DETAILS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { composedTurn } from "../part-templates/composedTurn";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
-import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { facing } from "../part-templates/mechanism/facing";
 import { turnedFrame } from "../part-templates/turnedFrame";
 import { dressOf } from "../sport-parts/dressOf";
+import type { IDeclareRampPartParams } from "./IDeclareRampPartParams";
 import { edgeSite } from "./edgeSite";
 import { gripSite } from "./gripSite";
 import { padSite } from "./padSite";
 
 type Dimension = AutoMovieArchetypeRamp.Dimension;
-
-/** Parameters for declaring an inclined ramp with top landing and handrails as a part. */
-export interface IDeclareRampPartParams
-  extends Partial<Record<Exclude<Dimension, "run" | "length">, PartMeasure>> {
-  /** Handrail sides while facing uphill along `+Z`. Default `"both"`. */
-  readonly rail?: AutoMovieArchetypeRamp.Rail;
-
-  /** Landing depth, handrail extension and post spacing over {@link RAMP_BUILD}. */
-  readonly build?: Partial<AutoMovieArchetypeRamp.IBuild>;
-
-  /** Color overrides over {@link RAMP_COLORS}. */
-  readonly colors?: Readonly<
-    Partial<Record<AutoMovieArchetypeRamp.Colored, string>>
-  >;
-}
 
 /**
  * Declare a straight inclined ramp rising along `+Z` with a level top landing,

@@ -7,10 +7,8 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import {
-  type IDeclareDoorPartParams,
-  declareDoorPart,
-} from "../../../internal/architecture-parts/declareDoorPart";
+import type { IDeclareDoorPartParams } from "../../../internal/architecture-parts/IDeclareDoorPartParams";
+import { declareDoorPart } from "../../../internal/architecture-parts/declareDoorPart";
 
 import { CREATE_DOOR_MEASURES_HARDWARE } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_HARDWARE";
 import { CREATE_DOOR_MEASURES_KINDS } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_KINDS";

@@ -6,10 +6,8 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import {
-  type IDeclareHatchPartParams,
-  declareHatchPart,
-} from "../../../internal/architecture-parts/declareHatchPart";
+import type { IDeclareHatchPartParams } from "../../../internal/architecture-parts/IDeclareHatchPartParams";
+import { declareHatchPart } from "../../../internal/architecture-parts/declareHatchPart";
 
 import { HATCH_BANDS } from "../../../internal/building-openings/HATCH_BANDS";
 import { HATCH_DATA_HATCH } from "../../../internal/building-openings/HATCH_DATA_HATCH";

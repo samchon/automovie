@@ -6,10 +6,8 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import {
-  type IDeclareLadderPartParams,
-  declareLadderPart,
-} from "../../../internal/architecture-parts/declareLadderPart";
+import type { IDeclareLadderPartParams } from "../../../internal/architecture-parts/IDeclareLadderPartParams";
+import { declareLadderPart } from "../../../internal/architecture-parts/declareLadderPart";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { LADDER_BANDS } from "../../../internal/building-access/LADDER_BANDS";

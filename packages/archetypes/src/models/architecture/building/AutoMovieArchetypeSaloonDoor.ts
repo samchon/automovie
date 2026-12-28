@@ -7,10 +7,8 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import {
-  type IDeclareSaloonDoorPartParams,
-  declareSaloonDoorPart,
-} from "../../../internal/architecture-parts/declareSaloonDoorPart";
+import type { IDeclareSaloonDoorPartParams } from "../../../internal/architecture-parts/IDeclareSaloonDoorPartParams";
+import { declareSaloonDoorPart } from "../../../internal/architecture-parts/declareSaloonDoorPart";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { SALOON_DOOR_BANDS } from "../../../internal/building-openings/SALOON_DOOR_BANDS";

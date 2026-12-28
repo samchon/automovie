@@ -11,8 +11,8 @@ import { WALL_UNITS } from "../mounted-fixtures/WALL_UNITS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { facing } from "../part-templates/mechanism/facing";
-import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
+import type { IDeclareWallPartParams } from "./IDeclareWallPartParams";
 import { edgeSite } from "./edgeSite";
 import { padSite } from "./padSite";
 
@@ -43,22 +43,6 @@ const COPING_REVEAL = slabForm(
     [1, 1, 1],
   ],
 );
-
-/** Parameters for declaring a full or low wall (intact or coursed masonry) as a reusable part. */
-export interface IDeclareWallPartParams
-  extends Partial<Record<Dimension, PartMeasure>> {
-  /** Named wall kind (`"full"` or `"low"`). Ignored when `form` is provided. Default `"full"`. */
-  readonly kind?: AutoMovieArchetypeWall.Kind;
-
-  /** Custom wall traits overriding `kind`. */
-  readonly form?: AutoMovieArchetypeWall.IForm;
-
-  /** Optional masonry breach zone; lays the wall in half-bond blocks with chipped corners in high detail. */
-  readonly breach?: AutoMovieArchetypeWall.IBreach;
-
-  /** Color overrides for the wall surface. */
-  readonly colors?: Readonly<Partial<Record<"wall", string>>>;
-}
 
 /**
  * Declare a full-height or low wall standing on `Y = 0` with `face`, `top`

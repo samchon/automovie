@@ -5,10 +5,8 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import {
-  type IDeclareLoadingTowerPartParams,
-  declareLoadingTowerPart,
-} from "../../../internal/architecture-parts/declareLoadingTowerPart";
+import type { IDeclareLoadingTowerPartParams } from "../../../internal/architecture-parts/IDeclareLoadingTowerPartParams";
+import { declareLoadingTowerPart } from "../../../internal/architecture-parts/declareLoadingTowerPart";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { LOADING_TOWER_UNITS } from "../../../internal/mounted-fixtures/LOADING_TOWER_UNITS";

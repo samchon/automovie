@@ -10,27 +10,15 @@ import { SECTIONAL_DOOR_UNITS } from "../building-openings/SECTIONAL_DOOR_UNITS"
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { facing } from "../part-templates/mechanism/facing";
-import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
 import { dressOf } from "../sport-parts/dressOf";
+import type { IDeclareSectionalDoorPartParams } from "./IDeclareSectionalDoorPartParams";
 import { apertureSite } from "./apertureSite";
 import { gripSite } from "./gripSite";
 import { padSite } from "./padSite";
 
 type Dimension = AutoMovieArchetypeSectionalDoor.Dimension;
-
-/** Parameters for declaring a multi-panel sectional door as a reusable part. */
-export interface IDeclareSectionalDoorPartParams
-  extends Partial<Record<Dimension, PartMeasure>> {
-  /** Panel count, track bend, side clearance and handle overrides over {@link SECTIONAL_DOOR_BUILD}. */
-  readonly build?: Partial<AutoMovieArchetypeSectionalDoor.IBuild>;
-
-  /** Color overrides over {@link SECTIONAL_DOOR_COLORS}. */
-  readonly colors?: Readonly<
-    Partial<Record<AutoMovieArchetypeSectionalDoor.Colored, string>>
-  >;
-}
 
 /**
  * Declare a sectional door with stacked ribbed panels, low exterior handle,

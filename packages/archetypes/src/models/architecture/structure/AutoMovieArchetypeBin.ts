@@ -5,10 +5,8 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import {
-  type IDeclareBinPartParams,
-  declareBinPart,
-} from "../../../internal/architecture-parts/declareBinPart";
+import type { IDeclareBinPartParams } from "../../../internal/architecture-parts/IDeclareBinPartParams";
+import { declareBinPart } from "../../../internal/architecture-parts/declareBinPart";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";

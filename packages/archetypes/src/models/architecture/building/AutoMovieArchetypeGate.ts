@@ -7,10 +7,8 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import {
-  type IDeclareGatePartParams,
-  declareGatePart,
-} from "../../../internal/architecture-parts/declareGatePart";
+import type { IDeclareGatePartParams } from "../../../internal/architecture-parts/IDeclareGatePartParams";
+import { declareGatePart } from "../../../internal/architecture-parts/declareGatePart";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { GATE_BANDS } from "../../../internal/building-openings/GATE_BANDS";

@@ -5,10 +5,8 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import {
-  type IDeclareSeesawPartParams,
-  declareSeesawPart,
-} from "../../../internal/architecture-parts/declareSeesawPart";
+import type { IDeclareSeesawPartParams } from "../../../internal/architecture-parts/IDeclareSeesawPartParams";
+import { declareSeesawPart } from "../../../internal/architecture-parts/declareSeesawPart";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { SEESAW_UNITS } from "../../../internal/mounted-fixtures/SEESAW_UNITS";

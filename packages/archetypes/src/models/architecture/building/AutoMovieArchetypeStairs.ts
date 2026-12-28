@@ -7,10 +7,8 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import {
-  type IDeclareStairsPartParams,
-  declareStairsPart,
-} from "../../../internal/architecture-parts/declareStairsPart";
+import type { IDeclareStairsPartParams } from "../../../internal/architecture-parts/IDeclareStairsPartParams";
+import { declareStairsPart } from "../../../internal/architecture-parts/declareStairsPart";
 
 import { STAIRS_BANDS } from "../../../internal/building-access/STAIRS_BANDS";
 import { STAIRS_BUILD } from "../../../internal/building-access/STAIRS_BUILD";

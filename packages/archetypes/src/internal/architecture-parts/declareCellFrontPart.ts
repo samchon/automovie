@@ -11,10 +11,10 @@ import { FIXTURE_COLORS } from "../mounted-fixtures/FIXTURE_COLORS";
 import { FIXTURE_SIZES } from "../mounted-fixtures/FIXTURE_SIZES";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
-import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { facing } from "../part-templates/mechanism/facing";
 import { dressOf } from "../sport-parts/dressOf";
+import type { IDeclareCellFrontPartParams } from "./IDeclareCellFrontPartParams";
 import { gripSite } from "./gripSite";
 
 type Dimension = AutoMovieArchetypeCellFront.Dimension;
@@ -25,16 +25,6 @@ const DEFAULT_HEIGHT: number = 8 * FOOT;
 const DEFAULT_DIAMETER: number = (7 / 8) * INCH;
 const DEFAULT_SPACING: number = 4 * INCH;
 const DEFAULT_BRACE: number = 12 * INCH;
-
-/** Parameters for declaring a barred prison cell front as a reusable part. */
-export interface IDeclareCellFrontPartParams
-  extends Partial<Record<Dimension, PartMeasure>> {
-  /** Whether dimensions follow published prison codes or author specimen values. Default `"published"`. */
-  readonly source?: AutoMovieArchetypeCellFront.Source;
-
-  /** Color overrides for the bars. */
-  readonly colors?: Readonly<Partial<Record<"bars", string>>>;
-}
 
 /**
  * Declare a barred prison cell front with upright round bars (`bar1..barN`)

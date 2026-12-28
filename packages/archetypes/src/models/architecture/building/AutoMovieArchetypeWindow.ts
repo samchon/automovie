@@ -6,10 +6,8 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import {
-  type IDeclareWindowPartParams,
-  declareWindowPart,
-} from "../../../internal/architecture-parts/declareWindowPart";
+import type { IDeclareWindowPartParams } from "../../../internal/architecture-parts/IDeclareWindowPartParams";
+import { declareWindowPart } from "../../../internal/architecture-parts/declareWindowPart";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { WINDOW_BANDS } from "../../../internal/building-openings/WINDOW_BANDS";

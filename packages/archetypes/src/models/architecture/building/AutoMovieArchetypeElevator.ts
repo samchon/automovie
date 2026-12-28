@@ -6,10 +6,8 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import {
-  type IDeclareElevatorPartParams,
-  declareElevatorPart,
-} from "../../../internal/architecture-parts/declareElevatorPart";
+import type { IDeclareElevatorPartParams } from "../../../internal/architecture-parts/IDeclareElevatorPartParams";
+import { declareElevatorPart } from "../../../internal/architecture-parts/declareElevatorPart";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";

@@ -5,10 +5,8 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import {
-  type IDeclareSectionalDoorPartParams,
-  declareSectionalDoorPart,
-} from "../../../internal/architecture-parts/declareSectionalDoorPart";
+import type { IDeclareSectionalDoorPartParams } from "../../../internal/architecture-parts/IDeclareSectionalDoorPartParams";
+import { declareSectionalDoorPart } from "../../../internal/architecture-parts/declareSectionalDoorPart";
 
 import { SECTIONAL_DOOR_BUILD } from "../../../internal/building-openings/SECTIONAL_DOOR_BUILD";
 import { SECTIONAL_DOOR_COLORS } from "../../../internal/building-openings/SECTIONAL_DOOR_COLORS";

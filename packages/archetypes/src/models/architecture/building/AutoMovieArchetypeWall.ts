@@ -5,10 +5,8 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import {
-  type IDeclareWallPartParams,
-  declareWallPart,
-} from "../../../internal/architecture-parts/declareWallPart";
+import type { IDeclareWallPartParams } from "../../../internal/architecture-parts/IDeclareWallPartParams";
+import { declareWallPart } from "../../../internal/architecture-parts/declareWallPart";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { WALL_FORMS } from "../../../internal/mounted-fixtures/WALL_FORMS";

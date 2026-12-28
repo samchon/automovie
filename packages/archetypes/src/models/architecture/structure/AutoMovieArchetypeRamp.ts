@@ -6,10 +6,8 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import {
-  type IDeclareRampPartParams,
-  declareRampPart,
-} from "../../../internal/architecture-parts/declareRampPart";
+import type { IDeclareRampPartParams } from "../../../internal/architecture-parts/IDeclareRampPartParams";
+import { declareRampPart } from "../../../internal/architecture-parts/declareRampPart";
 
 import { RAMP_BANDS } from "../../../internal/building-access/RAMP_BANDS";
 import { RAMP_BUILD } from "../../../internal/building-access/RAMP_BUILD";
