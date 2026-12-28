@@ -4,6 +4,35 @@ import { describe, test } from "vitest";
 import type { ILooseClose } from "./ILooseClose";
 import { limitMoves } from "./limitMoves";
 
+test("Stop mesh limiting when a pass changes no position", () => {
+  const visits: number[] = [];
+  for (const count of [8, 16]) {
+    const points = [0, 1];
+    let reads = 0;
+    const pair: ILooseClose = {
+      get points() { ++reads; return points; },
+      shares: [1, -1], own: 1, up: [0, 1, 0], gap: 20, need: 1, still: null, cross: null as never,
+    };
+    const close = Array<ILooseClose>(count).fill(pair);
+    const before = Float64Array.of(0, 20, 0, 0, 0, 0);
+    for (const [first, second, led, endA, endB, closes, cut] of [
+      [20, 0, 0, 20, 0, 0, 0],
+      [22, 2, 0, 22, 2, 0, 0],
+      [1, 0, 0, 2, -1, 17 / 20, 1],
+      [1, 0, 1, 1, -2, 17 / 20, 2],
+      [-2, 0, 2, -2, 0, 22 / 20, 0],
+    ] as const) {
+      reads = 0;
+      const places = Float64Array.of(1, first, 0, 2, second, 0);
+      const lightness = Float64Array.of(led ? 0 : 1, led === 2 ? 0 : 1);
+      assert.deepEqual(limitMoves({ places, before, lightness }, close), { closes, cut });
+      assert.deepEqual(places, Float64Array.of(1, endA, 0, 2, endB, 0));
+      visits.push(reads);
+    }
+  }
+  assert.deepEqual(visits, [8, 8, 16, 16, 8, 16, 16, 32, 32, 16]);
+});
+
 describe("limitMoves momentum, angular momentum, and passive non-pumping invariants", (): void => {
   test("conserves total linear momentum P, angular momentum L, and does not pump kinetic energy under common translation", (): void => {
     // 1 free point (0) at (0, 1, 0) vs 3 free triangle vertices (1, 2, 3) on y = 0 with centroid at (0, 0, 0).

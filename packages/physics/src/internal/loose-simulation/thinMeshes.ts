@@ -3,7 +3,7 @@ import type { ILooseCross } from "./ILooseCross";
 import type { ILooseMeshSpan } from "./ILooseMeshSpan";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseSwept } from "./ILooseSwept";
-import { listClose } from "./listClose";
+import { createCloseCollector } from "./createCloseCollector";
 import { listPierced } from "./listPierced";
 import { namePart } from "./namePart";
 import { searchMeshes } from "./searchMeshes";
@@ -24,7 +24,7 @@ export function thinMeshes(
   freshMatters?: ReadonlySet<number>,
 ): ILooseSwept {
   const { distance, matters, report } = one;
-  const close = listClose(
+  const collector = createCloseCollector(
     {
       one,
       meshes,
@@ -33,9 +33,10 @@ export function thinMeshes(
       radii: swept.radii,
       glues: swept.glues,
     },
-    searchMeshes(one, meshes, places, 0),
     0,
   );
+  searchMeshes(one, meshes, places, 0, collector);
+  const { close } = collector;
   const radii: Float64Array = swept.radii.slice();
   /** The deepest overlap of each two parts. */
   const deep: Map<ILooseCross, number> = new Map();

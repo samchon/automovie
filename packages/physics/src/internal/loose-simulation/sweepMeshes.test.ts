@@ -13,11 +13,13 @@ import { createCloseCollector } from "./createCloseCollector";
 import { createState } from "./createState";
 import { layStart } from "./layStart";
 import { listClose } from "./listClose";
+import { listPierced } from "./listPierced";
 import { meshSweepCost } from "./meshSweepCost";
 import { prepareLoose } from "./prepareLoose";
 import { prepareSpan } from "./prepareSpan";
 import { searchMeshes } from "./searchMeshes";
 import { sweepMeshes } from "./sweepMeshes";
+import { thinMeshes } from "./thinMeshes";
 
 describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
   const zero = { x: 0, y: 0, z: 0 };
@@ -547,7 +549,7 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
     assert.equal(sweptJumped.step.missed, sweptWeak.step.missed);
   });
 
-  test("Rank #6: fresh searchMeshes streams first close pass in N calls (not 2N), evaluates folded edges once, and reused watch recomputes", (): void => {
+  function foldedPair() {
     const makeSheet = (id: string, rest: Float64Array): IAutoMovieRigLooseSheet => ({
       type: "sheet",
       id,
@@ -619,6 +621,47 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
     places[3 * 5] = places[3 * 4]!;
     places[3 * 5 + 1] = places[3 * 4 + 1]!;
     places[3 * 5 + 2] = places[3 * 4 + 2]!;
+    return { one, state, own, places };
+  }
+
+  test("Collect accepted mesh contacts during the zero slack search", () => {
+    const costs: number[][] = [];
+    for (const count of [16, 32]) {
+      const { one, state, own, places } = foldedPair();
+      const swept = state.swept!;
+      let expected = 0;
+      let actual = 0;
+      for (let i = 0; i <= count; ++i) {
+        const pose = places.slice();
+        if (i === count) for (let point = 3; point < 6; ++point) pose[3 * point + 2]! += 1;
+        const baseline = watchDistances(pose);
+        const given = {
+          one, meshes: own, radii: swept.radii, glues: swept.glues,
+          sweep: { before: baseline.seen }, from: { swept },
+        };
+        const collector = createCloseCollector(given, 0);
+        const watch = searchMeshes(one, own, baseline.seen, 0, collector);
+        listPierced(one, own.crosses, baseline.seen, own.piercedCache);
+        expected += baseline.total();
+        const ordered = listClose({ ...given, sweep: { before: pose } }, watch, 0);
+        assert.deepEqual(collector.close, ordered);
+        assert.equal(ordered.length === 0, i === count);
+        const measured = watchDistances(pose);
+        const report = one.report.open();
+        const thinned = thinMeshes({ ...one, report }, own, { ...state, places: measured.seen }, swept, 0);
+        actual += measured.total();
+        const cold = one.report.open();
+        assert.deepEqual(thinned.radii, thinMeshes({ ...one, report: cold }, own, { ...state, places: pose }, swept, 0).radii);
+        assert.deepEqual(report.findings, cold.findings);
+        assert.equal(thinned === swept, i === count);
+      }
+      costs.push([actual, expected]);
+    }
+    assert.deepEqual(costs, costs.map(([, expected]) => [expected, expected]));
+  });
+
+  test("Rank #6: fresh searchMeshes streams first close pass in N calls (not 2N), evaluates folded edges once, and reused watch recomputes", (): void => {
+    const { one, state, own, places } = foldedPair();
     const way: number = 0.002;
     const slack: number = 0.02;
     const given = {
@@ -964,6 +1007,7 @@ function watchDistances(places: Float64Array, boxes?: NonNullable<ILooseCase["me
   });
   return {
     seen,
+    total: () => reads,
     count() {
       const points = boxes?.points.length ?? 0;
       let bounds = 3 * points;

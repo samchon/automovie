@@ -22,7 +22,9 @@ export function limitMoves(
   let worst: number = 0;
   /** The way of each point of a pair along its gap. */
   const ways: number[] = [];
-  for (let pass: number = 0; pass <= PASSES; ++pass)
+  for (let pass: number = 0; pass <= PASSES; ++pass) {
+    worst = 0;
+    let changed: boolean = false;
     for (const { points, shares, own, up, gap, still } of close) {
       let [least, most]: [number, number] = [Infinity, -Infinity];
       for (let k: number = 0; k < points.length; ++k) {
@@ -34,10 +36,8 @@ export function limitMoves(
         else most = Math.max(most, ways[k]!);
       }
       const closes: number = most - least;
-      if (pass === PASSES) {
-        worst = Math.max(worst, closes / gap);
-        continue;
-      }
+      worst = Math.max(worst, closes / gap);
+      if (pass === PASSES) continue;
       const limit: number = 2 * SHARE * gap;
       if (closes <= limit) continue;
       const firsts: boolean = still === 0 ||
@@ -59,6 +59,7 @@ export function limitMoves(
             const point: number = points[k]!;
             const more: number = lightness[point]! * shares[k]! * impulse;
             if (more === 0) continue;
+            changed = true;
             const p3: number = 3 * point;
             places[p3]! += more * up[0]!;
             places[p3 + 1]! += more * up[1]!;
@@ -88,11 +89,15 @@ export function limitMoves(
           ? Math.max(0, mean - SHARE * gap - ways[k]!)
           : Math.min(0, mean + SHARE * gap - ways[k]!);
         if (more === 0) continue;
+        changed = true;
         for (let axis: number = 0; axis < 3; ++axis)
           places[3 * point + axis]! += more * up[axis]!;
         cut = Math.max(cut, Math.abs(more));
       }
     }
+    // Only a pass with no corrections measured every pair at the final positions.
+    if (!changed) break;
+  }
   return { closes: worst, cut };
 }
 
