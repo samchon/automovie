@@ -28,7 +28,7 @@ import { sessionRigReaders } from "../rig-reading/sessionRigReaders";
 import type { IServiceHost } from "../session/IServiceHost";
 import { WORN_RELATIONS } from "../session/WORN_RELATIONS";
 import { createPartModelDrawnReader } from "../session/part-model/createPartModelDrawnReader";
-import { recordStagingReport } from "../staging-compilation/recordStagingReport";
+import { projectStagingReport } from "../staging-compilation/recordStagingReport";
 import { registerPasses } from "../staging-compilation/registerPasses";
 import { registerStaging } from "../staging-compilation/registerStaging";
 import { tellWorn } from "../staging-compilation/tellWorn";
@@ -73,16 +73,23 @@ export function installStaging(
     },
     passes,
   );
-  const { compile: ask, report: askReport } = recordStagingReport(
-    records,
-    recordCompilation(records, compile),
-    ({ id, scope }) => scopedDeclarationKey(id, scope),
-  );
+  const recorded = recordCompilation(records, compile);
+  const ask = (
+    context: IAutoMovieCompilerQueryContext,
+    input: ICompilationInput,
+  ) =>
+    recorded(
+      context,
+      input.demand?.report === false ? input : withReport(input),
+    );
   const askLocated = recordLocated(records, {
     name: "stagingCompilation.located", database, ask, locate: locateCompilation,
   });
   const askLocatedReport = recordLocated(records, {
-    name: "stagingCompilation.locatedReport", database, ask: askReport, locate: locateReport,
+    name: "stagingCompilation.reportResult",
+    database,
+    ask: (context, input) => projectStagingReport(recorded, context, withReport(input)),
+    locate: locateReport,
   });
   const askMotion = records.record<
     ICompilationInput,

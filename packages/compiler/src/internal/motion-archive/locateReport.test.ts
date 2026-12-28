@@ -64,7 +64,7 @@ test("coordinate tracks keep their order and follow the current declaration thro
       assert.deepEqual(report, compiled!.report);
       return [...runs].sort();
     };
-    const located: readonly string[] = ["stagingCompilation.located", "stagingCompilation.locatedReport"];
+    const located: readonly string[] = ["stagingCompilation.located", "stagingCompilation.reportResult"];
     assert.ok(asked().includes(located[0]!));
     assert.deepEqual(asked(), []);
     assert.ok(compiler.update(stage(30)).success);
