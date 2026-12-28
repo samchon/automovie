@@ -3,6 +3,7 @@ import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { ISplinePoint } from "./ISplinePoint";
 import type { ISplineRow } from "./ISplineRow";
 import type { IWayPart } from "./IWayPart";
+import { fitShortHermite } from "./fitShortHermite";
 import { solveSplineRows } from "./solveSplineRows";
 
 /**
@@ -18,7 +19,7 @@ import { solveSplineRows } from "./solveSplineRows";
  *
  * @reference [SciPy](https://github.com/scipy/scipy): cubic spline linear system for interior continuity and endpoint conditions.
  */
-export function fitSpline(points: readonly ISplinePoint[]): IWayPart {
+export function fitSpline(points: readonly ISplinePoint[], tolerance?: number): IWayPart {
   const width: number = points[0]!.value.length;
   const end: number = points.length - 1;
   // Where a knot is added, and at which stated slopes the second derivative goes on.
@@ -112,13 +113,39 @@ export function fitSpline(points: readonly ISplinePoint[]): IWayPart {
   const coefficients: Float64Array = new Float64Array(
     4 * width * (knots.length - 1),
   );
+  let split: Map<number, IWayPart> | undefined;
   for (let piece: number = 0; piece < knots.length - 1; ++piece) {
     const [from, to] = [knots[piece]!, knots[piece + 1]!];
-    for (let c: number = 0; c < width; ++c)
+    let finite: boolean = true;
+    for (let c: number = 0; c < width; ++c) {
+      const offset: number = 4 * (width * piece + c);
       AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
-        coefficients, 4 * (width * piece + c), to.at - from.at,
+        coefficients, offset, to.at - from.at,
         read(from.value)[c]!, read(from.slope)[c]!, read(to.value)[c]!, read(to.slope)[c]!,
       );
+      finite &&= Number.isFinite(3 * coefficients[offset + 3]!);
+    }
+    if (!finite && tolerance !== undefined) {
+      const part = fitShortHermite(
+        from.at, to.at, read(from.value), read(from.slope), read(to.value), read(to.slope), tolerance,
+      );
+      if (part) (split ??= new Map()).set(piece, part);
+    }
+  }
+  if (split) {
+    const times: number[] = [knots[0]!.at];
+    const joined: number[] = [];
+    for (let piece: number = 0; piece < knots.length - 1; ++piece) {
+      const part = split.get(piece);
+      if (part) {
+        times.push(...part.times.slice(1));
+        joined.push(...part.coefficients);
+      } else {
+        times.push(knots[piece + 1]!.at);
+        joined.push(...coefficients.subarray(piece * 4 * width, (piece + 1) * 4 * width));
+      }
+    }
+    return { times, coefficients: joined, splitBend: true };
   }
   return {
     times: knots.map((knot) => knot.at),

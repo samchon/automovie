@@ -169,7 +169,13 @@ export function layPoints(
         ) => one * whole * whole) : null,
       };
     });
-    place = joinPoints(way, timed, same);
+    place = joinPoints(way, timed, same, tolerance);
+    if (place.splitBend)
+      findings.push(tellWay({
+        kind: "undecided", value: null, expected: "A cubic with finite coefficients",
+        reason: "An interval is too short to store its cubic. Quadratic pieces keep the endpoint velocities and fit within the distance tolerance, but their bends may differ at a join.",
+        fix: "Lengthen the interval if a continuous bend is needed.",
+      }, ["course", "points"], "warning"));
     if (timed && last < duration) {
       // Keep the incoming derivative at the last point, then hold the place.
       place = {

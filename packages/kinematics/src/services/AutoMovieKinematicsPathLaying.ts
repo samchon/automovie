@@ -220,6 +220,10 @@ export namespace AutoMovieKinematicsPathLaying {
    *   of a border is passed all the same, and the first ground goes on by its own rule where none is.
    * - A tolerance of 0 becomes that of the engine, and one that asks for too much is
    *   met as nearly as the most pieces allow.
+   * - When an interval is too short to store a point spline's cubic, quadratic
+   *   pieces can preserve its endpoint velocities within the distance tolerance.
+   *   A warning names the possible change of bend. An unrepresentable curve
+   *   gives an error and no way.
    * - A course on which nothing leads away from the begin is a way that stands: its length
    *   is 0 and all points are passed at 1.
    *

@@ -31,6 +31,48 @@ const place = (curve: IAutoMovieStagedCurve, at: number, order: 0 | 1 | 2 = 0): 
 const world: IAutoMovieFrameReference = { type: "world" };
 
 describe("The shape of a way", (): void => {
+  test("a short Hermite leg keeps both clock edges and the following hold", () => {
+    for (const seconds of [1e-110, 1e-112]) {
+      const velocity = { x: 0, y: 0, z: 0 };
+      const result: ReturnType<typeof lay> = lay({
+        ...course({
+          type: "points", frame: world, in: world, attitude: { type: "free" },
+          points: [0, 1, 1].map((x) => ({ place: { x, y: 0, z: 0 }, velocity })),
+        }, end(0, 0, 0)),
+        seconds: Float64Array.of(0, seconds, 2),
+      });
+      const laid: AutoMovieKinematicsPathLaying.ILaid = acceptStaged(result);
+      assert.deepEqual(result.warnings?.map(({ kind }) => kind), ["undecided"]);
+      const curve = laid.place;
+      assert.deepEqual([...laid.passes], [0, seconds / 2, 1]);
+      assert.ok(curve.coefficients.every(Number.isFinite));
+      assert.ok(Math.abs(laid.length - 1) < 1e-12);
+      for (let i = 0; i <= 128; ++i) {
+        const u = i / 128;
+        const actual = evaluateStagedCurve(curve, u * seconds / 2)[0]!;
+        assert.ok(Math.abs(actual - u * u * (3 - 2 * u)) <= 1e-3);
+      }
+      for (const t of [0, seconds / 2, 0.5, 1]) {
+        assert.equal(evaluateStagedCurve(curve, t)[0], t === 0 ? 0 : 1);
+        assert.equal(evaluateStagedCurve(curve, t, 1)[0], 0);
+      }
+    }
+  });
+
+  test("a clock too short even for finite acceleration gives a finding", () => {
+    const velocity = { x: 0, y: 0, z: 0 };
+    const result = lay({
+      ...course({
+        type: "points", frame: world, in: world, attitude: { type: "free" },
+        points: [0, 1, 1].map((x) => ({ place: { x, y: 0, z: 0 }, velocity })),
+      }, end(0, 0, 0)),
+      seconds: Float64Array.of(0, 1e-220, 2),
+    });
+    assert.ok(!result.success);
+    assert.equal(result.value, null);
+    assert.ok(result.errors.some(({ kind }) => kind === "undecided"));
+  });
+
   test("straight and circular pieces have the length of their formulas", (): void => {
     const { length, place: curve } = acceptStaged(lay(course({
       type: "route", frame: world, in: world, attitude: { type: "free" }, pieces: [{ kind: "straight", length: 4 }],

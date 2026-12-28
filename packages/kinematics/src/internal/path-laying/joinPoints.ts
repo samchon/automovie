@@ -23,6 +23,7 @@ export function joinPoints(
   points: readonly IWayPoint[],
   timed: boolean,
   same: (a: readonly number[], b: readonly number[]) => boolean,
+  tolerance?: number,
 ): IWayPart {
   const last: number = points.length - 1;
   const width: number = points[0]!.value.length;
@@ -48,6 +49,7 @@ export function joinPoints(
   });
 
   const times: number[] = [points[0]!.at];
+  let splitBend: boolean = false;
   const coefficients: number[] = [];
   const borders: readonly number[] = [...cuts].sort((a, b) => a - b);
   for (let run: number = 1; run < borders.length; ++run) {
@@ -75,6 +77,7 @@ export function joinPoints(
             hard: hard.has(from + index),
           };
         }),
+        tolerance,
       );
       if (!timed) {
         part = fitted;
@@ -102,9 +105,10 @@ export function joinPoints(
       }
     }
     times.push(...part.times.slice(1));
+    if (part.splitBend) splitBend = true;
     coefficients.push(...part.coefficients);
   }
-  return { times, coefficients };
+  return { times, coefficients, ...(splitBend && { splitBend: true as const }) };
 }
 
 /** Maximum scale factor in `(0, 1]` keeping `slope` within `STEEPEST` times both adjacent secants. */
