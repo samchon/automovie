@@ -132,14 +132,14 @@ describe("shipped examples", (): void => {
       __dirname,
       "../../../scaffold/production/src/examples",
     );
-    for (const [name, mod] of [
-      ["livingBeat", livingBeat],
-      ["mugBeat", mugBeat],
+    for (const [name, mod, build] of [
+      ["livingBeat", livingBeat, livingBeat.livingBeat],
+      ["mugBeat", mugBeat, mugBeat.mugBeat],
     ] as const) {
       const source: string = readFileSync(resolve(folder, `${name}.ts`), "utf8");
       assert.doesNotMatch(source, /@automovie\/[^"']+\/(src|lib)\b/u, `${name} uses public package roots`);
       assert.doesNotMatch(source, /\bAutoMovieArchetype\w+\.create\(/u, `${name} uses part declarations`);
-      const made: IStaged = mod[name]();
+      const made: IStaged = build();
       const models = made.declarations.filter(
         (item): boolean => item.type === "model" || item.type === "part-model",
       );
