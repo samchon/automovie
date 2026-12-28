@@ -70,6 +70,40 @@ describe("trackSurfacePoints", (): void => {
     );
   }
 
+  test("digests each drawn topology once per settled frame for all its points", (): void => {
+    const counts: number[] = [];
+    for (const indexed of [true, false]) {
+      const plane: THREE.PlaneGeometry = new THREE.PlaneGeometry(2, 2, 2, 2);
+      const geometry: THREE.BufferGeometry = indexed ? plane : plane.toNonIndexed();
+      const camera: THREE.PerspectiveCamera = lens();
+      const scene: THREE.Scene = new THREE.Scene().add(mesh("pane", geometry, -4));
+      const { surface } = seed(scene, camera, 0.51, 0.48);
+      const attribute: THREE.BufferAttribute = geometry.index ??
+        (geometry.getAttribute("position") as THREE.BufferAttribute);
+      const raw: THREE.TypedArray = attribute.array;
+      let reads: number = 0;
+      attribute.array = new Proxy(raw, {
+        get(target, key): unknown {
+          if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+          return Reflect.get(target, key, target);
+        },
+      });
+      for (const size of [8, 16]) {
+        raw[0] = raw[0]! + 1;
+        attribute.needsUpdate = true;
+        reads = 0;
+        const points = Array.from({ length: size }, () => surface);
+        const result = trackSurfacePoints(scene, camera, WIDTH, HEIGHT, points);
+        assert.deepEqual(result.map(({ state }) => state), Array(size).fill("ended"));
+        counts.push(reads / raw.length);
+        raw[0] = raw[0]! - 1;
+        attribute.needsUpdate = true;
+        assert.equal(track(scene, camera, surface).state, "visible");
+      }
+    }
+    assert.deepEqual(counts, [1, 1, 1, 1]);
+  });
+
   test("keeps a marked ball's identity while an upright passes in front of it", (): void => {
     const ball: THREE.Mesh = mesh("ball", new THREE.SphereGeometry(0.5, 24, 16), -5);
     const post: THREE.Mesh = mesh("post", new THREE.BoxGeometry(0.4, 4, 0.1), -2);

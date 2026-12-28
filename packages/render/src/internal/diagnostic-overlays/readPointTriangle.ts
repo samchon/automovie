@@ -3,7 +3,6 @@ import * as THREE from "three";
 
 import type { IDrawnMaterialRange } from "../camera-inspection/IDrawnMaterialRange";
 import type { IInspectionSurface } from "../collision-inspection/IInspectionSurface";
-import { digestSurfaceTopology } from "../collision-inspection/digestSurfaceTopology";
 import { readInspectionSurface } from "../collision-inspection/readInspectionSurface";
 import type { ISurfaceOwner } from "./ISurfaceOwner";
 
@@ -19,11 +18,7 @@ export function readPointTriangle(
     ({ start, end }: IDrawnMaterialRange): boolean =>
       start <= point.corner && point.corner + 3 <= end,
   );
-  if (
-    drawn === undefined ||
-    digestSurfaceTopology(object.geometry) !== point.topology
-  )
-    return null;
+  if (drawn === undefined || owner.topology() !== point.topology) return null;
   return readInspectionSurface(
     scene,
     {
