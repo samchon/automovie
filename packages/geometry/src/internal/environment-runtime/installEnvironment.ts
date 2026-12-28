@@ -128,9 +128,10 @@ export function installEnvironment(
           warnings.push({ ...warning, segments: ["space", ...path, "layout", ...warning.segments] });
       const heard = warnings.length ? { warnings } : {};
       try {
-        const value: IEnvironmentState = environmentLayout(input,
+        const laid: IEnvironmentState = environmentLayout(input,
           (content: unknown): string => context.digest(content), tell);
-        evaluateDeclaredSights(input, value, errors);
+        const sights = evaluateDeclaredSights(input, laid, errors);
+        const value: IEnvironmentState = sights.length > 0 ? { ...laid, sights } : laid;
         return errors.length ? { success: false, value, errors, ...heard } : { success: true, value, ...heard };
       } catch (error) {
         environmentFaults(error, []).forEach(tell);
@@ -670,58 +671,83 @@ function handleOf(
  * conservative bounds and primary blocker while keeping the compiled layout intact.
  */
 /**
- * Evaluate declared `sights` on the environment declaration, space hierarchy and child layouts
- * through `environmentSight`, performing zero visibility work when no sight demand is declared.
+ * Evaluate declared `sights` on the environment declaration, space hierarchy, child layouts
+ * and nested layout spaces through `environmentSight`, performing zero visibility work when
+ * no sight demand is declared.
  *
- * Skips transparent surfaces (`opacity < 1`). Never converts non-box/non-sphere shapes into
- * exact boxes; when an unsupported opaque shape overlaps a demand's sight volume, widens the
- * conservative visibility lower bound to `0` so uncertain demands remain `"undecided"` rather
- * than falsely proven hidden or clear.
+ * Returns all evaluated (non-skipped) sight answers—including `"met"` answers—so callers can
+ * inspect share, conservative bounds and primary blocker. Selects at most one owning building
+ * layer per demand to prevent cross-layer local ID collisions, supplies per-opening leaf states
+ * (`open` / `closed-opaque` / `closed-transparent`), skips transparent surfaces (`opacity < 1`),
+ * and widens conservative lower bounds to `0` when unsupported opaque shapes (`capsule` / `hull`)
+ * overlap the sight volume instead of falsely proving hidden at empty AABB corners.
  */
 function evaluateDeclaredSights(
   input: IEnvironmentInput,
   state: IEnvironmentState,
   errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieEnvironmentFindingKind>[],
-): void {
+): readonly environmentSight.IAnswer[] {
   interface IQueuedSight {
     readonly demand: IAutoMovieEnvironmentSight;
     readonly segments: readonly (string | number)[];
-    readonly activeState: Readonly<Record<string, string>> | undefined;
+    readonly activeState: Readonly<Record<string, string>>;
   }
   const queued: IQueuedSight[] = [];
-  const topSights = input.source.sights;
-  if (topSights && topSights.length > 0) {
-    const activeState = input.source.choices;
-    for (let i: number = 0; i < topSights.length; ++i)
-      queued.push({ demand: topSights[i]!, segments: ["sights", i], activeState });
-  }
-  const spaceSights = input.spaceSights;
-  if (spaceSights && spaceSights.length > 0) {
-    const activeState = input.source.choices;
-    for (const item of spaceSights)
-      queued.push({ demand: item.demand, segments: item.segments, activeState });
-  }
-  for (const { path, input: child } of input.layouts ?? []) {
-    const childSights = child.source.sights;
-    if (!childSights || childSights.length === 0) continue;
-    const activeState = child.source.choices ?? input.source.choices;
-    for (let i: number = 0; i < childSights.length; ++i) {
-      const s = childSights[i]!;
-      const scoped: IAutoMovieEnvironmentSight = path.length === 0
-        ? s
-        : {
-            ...s,
-            from: [path[0]!, ...path.slice(1), ...s.from],
-            to: [path[0]!, ...path.slice(1), ...s.to],
-          };
-      queued.push({
-        demand: scoped,
-        segments: ["space", ...path, "layout", "sights", i],
-        activeState,
-      });
+  const scopeTuple = (
+    prefix: readonly string[],
+    path: readonly [string, ...string[]],
+  ): readonly [string, ...string[]] =>
+    prefix.length === 0 ? path : [prefix[0]!, ...prefix.slice(1), ...path];
+  const scopeDemand = (
+    prefix: readonly string[],
+    demand: IAutoMovieEnvironmentSight,
+  ): IAutoMovieEnvironmentSight =>
+    prefix.length === 0
+      ? demand
+      : {
+          ...demand,
+          from: scopeTuple(prefix, demand.from),
+          to: scopeTuple(prefix, demand.to),
+        };
+  const collectQueued = (
+    current: IEnvironmentInput,
+    prefix: readonly string[],
+    sourcePrefix: readonly (string | number)[],
+    inheritedChoices: Readonly<Record<string, string>> | undefined,
+  ): void => {
+    const activeState: Readonly<Record<string, string>> =
+      current.source.choices ?? inheritedChoices ?? {};
+    const ownSights = current.source.sights;
+    if (ownSights && ownSights.length > 0) {
+      for (let i: number = 0; i < ownSights.length; ++i) {
+        queued.push({
+          demand: scopeDemand(prefix, ownSights[i]!),
+          segments: [...sourcePrefix, "sights", i],
+          activeState,
+        });
+      }
     }
-  }
-  if (queued.length === 0) return;
+    const ownSpaceSights = current.spaceSights;
+    if (ownSpaceSights && ownSpaceSights.length > 0) {
+      for (const item of ownSpaceSights) {
+        queued.push({
+          demand: scopeDemand(prefix, item.demand),
+          segments: [...sourcePrefix, ...item.segments],
+          activeState,
+        });
+      }
+    }
+    for (const { path, input: child } of current.layouts ?? []) {
+      collectQueued(
+        child,
+        [...prefix, ...path],
+        [...sourcePrefix, "space", ...path, "layout"],
+        current.source.choices ?? inheritedChoices,
+      );
+    }
+  };
+  collectQueued(input, [], [], undefined);
+  if (queued.length === 0) return [];
 
   type Placement = IEnvironmentState["layout"]["placements"][number];
   const placementByPath = new Map<string, Placement>();
@@ -764,20 +790,80 @@ function evaluateDeclaredSights(
   const anchorByPath = new Map<string, IAutoMovieEnvironmentAnchor>();
   for (const a of state.anchors) anchorByPath.set(JSON.stringify(a.path), a);
 
-  // Identify transparent surfaces from drawing materials (`opacity < 1`).
+  // Identify transparent surfaces (`opacity < 1`) per `(placement, part)` and whole placement.
   const transparentParts = new Set<string>();
+  const placementFullyTransparent = new Map<string, boolean>();
   for (const { placement, model } of state.drawings) {
     const transparentMats = new Set<string>();
     for (const mat of model.materials) {
       if (mat.opacity < 1) transparentMats.add(mat.id);
     }
-    if (transparentMats.size === 0) continue;
+    if (transparentMats.size === 0) {
+      if (model.parts.length > 0) placementFullyTransparent.set(placement, false);
+      continue;
+    }
+    let allTransparent: boolean = model.parts.length > 0;
     for (const part of model.parts) {
       if (part.material !== null && transparentMats.has(part.material)) {
         transparentParts.add(`${placement}\0${part.id}`);
+      } else {
+        allTransparent = false;
       }
     }
+    placementFullyTransparent.set(placement, allTransparent);
   }
+
+  // Index building layers by qualified owner ID and compute per-layer opening states lazily.
+  const layersByOwner = new Map<string, IAutoMovieSpaceLayer>();
+  for (const layer of state.layers) layersByOwner.set(layer.id, layer);
+  const openingStatesByLayer = new Map<
+    string,
+    ReadonlyMap<string, "open" | "closed-opaque" | "closed-transparent">
+  >();
+  const getOpeningStates = (
+    layer: IAutoMovieSpaceLayer,
+  ): ReadonlyMap<string, "open" | "closed-opaque" | "closed-transparent"> => {
+    const cached = openingStatesByLayer.get(layer.id);
+    if (cached !== undefined) return cached;
+    const openPassages = new Set<string>();
+    for (const conn of layer.connectors) {
+      if (conn.kind === "passage") openPassages.add(conn.id);
+    }
+    const fillByBase = new Map<string, string>();
+    for (const opening of layer.openings) {
+      if (opening.fill !== null) fillByBase.set(opening.id, opening.fill);
+    }
+    const map = new Map<string, "open" | "closed-opaque" | "closed-transparent">();
+    for (const opening of layer.openings) {
+      const stripped: string = opening.id.replace(/\/\d+$/, "");
+      const baseFill: string | null =
+        opening.fill ?? fillByBase.get(stripped) ?? null;
+      if (baseFill === null || openPassages.has(baseFill)) {
+        map.set(opening.id, "open");
+      } else {
+        const placementId: string = `${layer.id}/${baseFill}`;
+        map.set(
+          opening.id,
+          placementFullyTransparent.get(placementId) === true
+            ? "closed-transparent"
+            : "closed-opaque",
+        );
+      }
+    }
+    openingStatesByLayer.set(layer.id, map);
+    return map;
+  };
+
+  const layerOwnerForSpace = (spaceId: string | null | undefined): IAutoMovieSpaceLayer | undefined => {
+    if (!spaceId) return undefined;
+    let best: IAutoMovieSpaceLayer | undefined;
+    for (const [owner, layer] of layersByOwner) {
+      if (spaceId.startsWith(`${owner}/`) && (!best || owner.length > best.id.length)) {
+        best = layer;
+      }
+    }
+    return best;
+  };
 
   interface IEndpointResolution {
     readonly region: environmentSight.IRegion | null;
@@ -865,9 +951,6 @@ function evaluateDeclaredSights(
     endpointCache.set(key, result);
     return result;
   };
-  const resolveRegion = (
-    path: readonly [string, ...string[]],
-  ): environmentSight.IRegion | null => resolveEndpoint(path).region;
 
   interface IExactObstacleRow {
     readonly entryId: string;
@@ -914,24 +997,37 @@ function evaluateDeclaredSights(
     }
   }
 
-  const combinedLayer: IAutoMovieSpaceLayer | undefined =
-    state.layers.length === 0
-      ? undefined
-      : state.layers.length === 1
-        ? state.layers[0]
-        : {
-            id: state.layout.id,
-            units: state.layers.flatMap((l) => l.units),
-            spaces: state.layers.flatMap((l) => l.spaces),
-            boundaries: state.layers.flatMap((l) => l.boundaries),
-            openings: state.layers.flatMap((l) => l.openings),
-            connectors: state.layers.flatMap((l) => l.connectors),
-            elements: state.layers.flatMap((l) => l.elements),
-          };
-
+  const evaluated: environmentSight.IAnswer[] = [];
   for (const { demand, segments, activeState } of queued) {
     const fromEnd = resolveEndpoint(demand.from);
     const toEnd = resolveEndpoint(demand.to);
+    const fromLayer = layerOwnerForSpace(fromEnd.region?.spaceId);
+    const toLayer = layerOwnerForSpace(toEnd.region?.spaceId);
+    // Select one single owning building layer when endpoints do not span two distinct buildings.
+    const selectedLayer: IAutoMovieSpaceLayer | undefined =
+      fromLayer !== undefined && toLayer !== undefined
+        ? fromLayer === toLayer
+          ? fromLayer
+          : undefined
+        : fromLayer ?? toLayer;
+    const resolveRegion = (
+      path: readonly [string, ...string[]],
+    ): environmentSight.IRegion | null => {
+      const reg = resolveEndpoint(path).region;
+      if (
+        reg &&
+        selectedLayer &&
+        reg.spaceId &&
+        reg.spaceId.startsWith(`${selectedLayer.id}/`)
+      ) {
+        return {
+          ...reg,
+          spaceId: reg.spaceId.slice(selectedLayer.id.length + 1),
+        };
+      }
+      return reg;
+    };
+
     const excluded = new Set<string>([...fromEnd.excludeIds, ...toEnd.excludeIds]);
     const obstacles: environmentSight.IObstacle[] = [];
     for (const row of exactObstacles) {
@@ -940,15 +1036,21 @@ function evaluateDeclaredSights(
     }
     const [answer] = environmentSight({
       demands: [demand],
-      ...(combinedLayer ? { layer: combinedLayer } : {}),
+      ...(selectedLayer
+        ? {
+            layer: selectedLayer,
+            openingStates: getOpeningStates(selectedLayer),
+          }
+        : {}),
       resolveRegion,
       obstacles,
-      ...(activeState ? { activeState } : {}),
+      activeState,
     });
     if (!answer || answer.skipped) continue;
 
     let verdict: environmentSight.Verdict = answer.verdict;
     let bounds: { readonly min: number; readonly max: number } = answer.bounds;
+    let proven: boolean = answer.proven;
     if (fromEnd.region && toEnd.region && unsupportedShapes.length > 0) {
       const queryBounds: IAutoMovieWorldBounds = expandSightBounds(
         toEnd.region.bounds,
@@ -964,6 +1066,7 @@ function evaluateDeclaredSights(
       }
       if (overlapsUnsupported) {
         bounds = { min: 0, max: answer.bounds.max };
+        proven = bounds.min === bounds.max;
         if (demand.bound === "at-least") {
           verdict = bounds.max < demand.share ? "broken" : "undecided";
         } else {
@@ -971,22 +1074,28 @@ function evaluateDeclaredSights(
         }
       }
     }
+    const finalAnswer: environmentSight.IAnswer =
+      verdict === answer.verdict && bounds === answer.bounds && proven === answer.proven
+        ? answer
+        : { ...answer, verdict, bounds, proven };
+    evaluated.push(finalAnswer);
     if (verdict === "met") continue;
 
-    const blockerText: string = answer.primaryBlocker
-      ? ` Primary blocker: "${answer.primaryBlocker}".`
+    const blockerText: string = finalAnswer.primaryBlocker
+      ? ` Primary blocker: "${finalAnswer.primaryBlocker}".`
       : "";
     errors.push(
       familyFinding(
         "environment.sight",
         "placement",
         segments,
-        [answer.share, bounds.min, bounds.max],
-        `Sight demand "${answer.id}" is ${verdict} (share ${answer.share.toFixed(4)}, bounds [${bounds.min.toFixed(4)}, ${bounds.max.toFixed(4)}], required ${demand.bound} ${demand.share}).${blockerText}`,
+        [finalAnswer.share, bounds.min, bounds.max],
+        `Sight demand "${finalAnswer.id}" is ${verdict} (share ${finalAnswer.share.toFixed(4)}, bounds [${bounds.min.toFixed(4)}, ${bounds.max.toFixed(4)}], required ${demand.bound} ${demand.share}).${blockerText}`,
         "Adjust occluders, openings, or the sight demand so visibility satisfies the declared bound.",
       ),
     );
   }
+  return evaluated;
 }
 
 function boundsMidpoint(b: IAutoMovieWorldBounds): IAutoMovieVector3 {
@@ -1037,12 +1146,13 @@ function worldBoundsOverlap(
   a: IAutoMovieWorldBounds,
   b: IAutoMovieWorldBounds,
 ): boolean {
+  const eps: number = 1e-6;
   return (
-    a.min.x <= b.max.x &&
-    a.max.x >= b.min.x &&
-    a.min.y <= b.max.y &&
-    a.max.y >= b.min.y &&
-    a.min.z <= b.max.z &&
-    a.max.z >= b.min.z
+    a.min.x < b.max.x - eps &&
+    a.max.x > b.min.x + eps &&
+    a.min.y < b.max.y - eps &&
+    a.max.y > b.min.y + eps &&
+    a.min.z < b.max.z - eps &&
+    a.max.z > b.min.z + eps
   );
 }

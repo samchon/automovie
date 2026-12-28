@@ -29,6 +29,7 @@ import type { IJointLaw } from "../articulated-rig/IJointLaw";
 import type { IPathTree } from "../path-tree/IPathTree";
 import type { IOpeningLeaf } from "./IOpeningLeaf";
 import type { IRoomFace } from "./IRoomFace";
+import type { environmentSight } from "./environmentSight";
 
 export interface IEnvironmentState {
   readonly layout: IAutoMovieCompiledEnvironment;
@@ -58,6 +59,8 @@ export interface IEnvironmentState {
   readonly mounts: IAutoMovieWallMount[];
   readonly sweeps: IEnvironmentState.ISweeps;
   readonly mechanism: IEnvironmentState.IMechanism;
+  /** Evaluated sight answers when declared sights exist; omitted when none are declared. */
+  readonly sights?: readonly environmentSight.IAnswer[];
 }
 
 export namespace IEnvironmentState {
