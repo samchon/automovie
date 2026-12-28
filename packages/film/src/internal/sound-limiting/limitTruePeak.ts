@@ -61,10 +61,15 @@ export function limitTruePeak(
     props.scratch && props.scratch.required.length >= frames
       ? props.scratch.required.subarray(0, frames)
       : new Float32Array(frames);
-  const before: number = measureTruePeakFrames(pcm, required, aim, channels);
-  if (before <= ceiling) return { gainDb: 0, peak: before };
+  const level: number = props.mix?.gain ?? 1;
+  let peaks: Float32Array = required;
+  if (props.mix) peaks = props.mix.peaks.above(aim / level);
+  else {
+    const before: number = measureTruePeakFrames(pcm, required, aim, channels);
+    if (before <= ceiling) return { gainDb: 0, peak: before };
+  }
   for (let frame: number = 0; frame < frames; ++frame)
-    required[frame] = Math.min(1, aim / required[frame]!);
+    required[frame] = Math.min(1, aim / (peaks[frame]! * level));
   const heldLength: number = frames + lookAhead;
   const held: Float32Array =
     props.scratch && props.scratch.held.length >= heldLength
