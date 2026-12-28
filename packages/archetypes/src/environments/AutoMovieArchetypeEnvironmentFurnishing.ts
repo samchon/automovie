@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieArchetypeError,
   IAutoMovieCompilerLocation,
   IAutoMovieCompilerReference,
   IAutoMovieEnvironmentDeclaration,
@@ -15,6 +16,7 @@ import type {
   IAutoMoviePartSpace,
   IAutoMoviePartUse,
   IAutoMoviePropSpec,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { BEDROOM } from "../internal/room-furnishing/BEDROOM";
@@ -1129,13 +1131,27 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
     return declareBedroomSpace(input);
   }
 
-  /** Compose a cafe room kit as a reusable space and keyed dining placement set. */
-  export function cafeSpace(input: ICafeSpaceProps): IAutoMoviePartSpace {
+  /**
+   * Compose a cafe room kit as a reusable space and keyed dining placement set.
+   *
+   * @returns The space. When `tables` cannot stand, the result is a failure that reports it,
+   *   and its value is the space without the tables and their chairs.
+   */
+  export function cafeSpace(
+    input: ICafeSpaceProps,
+  ): IAutoMovieResult<IAutoMoviePartSpace, IAutoMovieArchetypeError> {
     return declareCafeSpace(input);
   }
 
-  /** Compose a gym room kit as a reusable space and keyed bench/dumbbell station placement set. */
-  export function gymSpace(input: IGymSpaceProps): IAutoMoviePartSpace {
+  /**
+   * Compose a gym room kit as a reusable space and keyed bench/dumbbell station placement set.
+   *
+   * @returns The space. When `stations` cannot stand, the result is a failure that reports it,
+   *   and its value is the space without the benches and their dumbbells.
+   */
+  export function gymSpace(
+    input: IGymSpaceProps,
+  ): IAutoMovieResult<IAutoMoviePartSpace, IAutoMovieArchetypeError> {
     return declareGymSpace(input);
   }
 
@@ -1151,8 +1167,15 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
     return declareLivingRoomSpace(input);
   }
 
-  /** Compose an office room kit as a reusable space and keyed workstation placement set. */
-  export function officeSpace(input: IOfficeSpaceProps): IAutoMoviePartSpace {
+  /**
+   * Compose an office room kit as a reusable space and keyed workstation placement set.
+   *
+   * @returns The space. When `desks` cannot stand, the result is a failure that reports it,
+   *   and its value is the space without the desks and their chairs.
+   */
+  export function officeSpace(
+    input: IOfficeSpaceProps,
+  ): IAutoMovieResult<IAutoMoviePartSpace, IAutoMovieArchetypeError> {
     return declareOfficeSpace(input);
   }
 }

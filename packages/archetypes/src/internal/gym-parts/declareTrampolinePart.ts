@@ -3,6 +3,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeTrampoline } from "../../models/gym/AutoMovieArchetypeTrampoline";
 import { MEASURE as M } from "../authored-measures/MEASURE";
+import { countLimit } from "../authored-measures/countLimit";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
@@ -19,6 +20,9 @@ type Measure = IStandingBodies.Measure;
 
 /**
  * A trampoline standing on four legs with a spring at each hook of the moving bed.
+ *
+ * The compiler reports a count of springs that no pair of hems can hang on. That pair then has
+ * none, and the frame, the bed and the other pair stand.
  */
 export function declareTrampolinePart(
   input: AutoMovieArchetypeTrampoline.IPartParams = {},
@@ -32,11 +36,10 @@ export function declareTrampolinePart(
   const dip: Measure = input.dip ?? M.less(height, bedThickness);
   const massKg: Measure = input.massKg ?? 125;
   const springRadius: Measure = input.springs?.radius ?? TRAMPOLINE_SPRINGS.radius;
-  const side = input.springs?.side ?? TRAMPOLINE_SPRINGS.side;
-  const end = input.springs?.end ?? TRAMPOLINE_SPRINGS.end;
-  if (!Number.isSafeInteger(side) || !Number.isSafeInteger(end) ||
-      side < 2 || end < 2 || 2 * (side + end) > 0xffffffff)
-    throw new RangeError("Spring counts must fit the assembly and include both corners of each hem.");
+  const side: number = input.springs?.side ?? TRAMPOLINE_SPRINGS.side;
+  const end: number = input.springs?.end ?? TRAMPOLINE_SPRINGS.end;
+  const mostSide: number = hemRoom(end);
+  const mostEnd: number = hemRoom(side);
   const colors = { ...TRAINING_COLORS.trampoline, ...input.colors };
   const dress = (piece: string) => dressOf(TRAINING_DRESSES.trampoline, piece);
 
@@ -148,7 +151,7 @@ export function declareTrampolinePart(
   const right = M.times(-1, left);
   const front = M.less(halfL, springRadius);
   const back = M.times(-1, front);
-  for (let i = 0; i < side; ++i) {
+  for (let i = 0; i < (hangs(side, mostSide) ? side : 0); ++i) {
     const z = M.times(2 * i / (side - 1) - 1, halfL);
     lines[`spring-left-${i + 1}`] = {
       ...coil,
@@ -161,7 +164,7 @@ export function declareTrampolinePart(
       to: { at: rail, offset: [negFrameX, height, z] },
     };
   }
-  for (let i = 0; i < end; ++i) {
+  for (let i = 0; i < (hangs(end, mostEnd) ? end : 0); ++i) {
     const x = M.times(2 * i / (end - 1) - 1, halfW);
     lines[`spring-front-${i + 1}`] = {
       ...coil,
@@ -205,5 +208,39 @@ export function declareTrampolinePart(
     },
     totalKg: massKg,
   });
-  return { ...assembly, lines };
+  // The springs hang on the bed, so its use states their counts for the compiler to check.
+  return {
+    ...assembly,
+    uses: {
+      ...assembly.uses,
+      bed: {
+        ...assembly.uses["bed"]!,
+        draw: {
+          family: "trampoline",
+          units: { sideSprings: "", endSprings: "" },
+          fixed: { sideSprings: side, endSprings: end },
+          limits: {
+            sideSprings: { ...countLimit(2, CORNERS), maximum: mostSide },
+            endSprings: { ...countLimit(2, CORNERS), maximum: mostEnd },
+          },
+        },
+      },
+    },
+    lines,
+  };
+}
+
+const CORNERS: string = "Each hem has a spring at both of its corners.";
+
+/** Half the springs of an assembly, which two hems alike share with the other two. */
+const HALF: number = 0x7fffffff;
+
+/** The most springs of a hem beside `other` on the next one, or beside its corners alone. */
+function hemRoom(other: number): number {
+  return HALF - (hangs(other, HALF - 2) ? other : 2);
+}
+
+/** Whether a hem can hang on so many springs. */
+function hangs(count: number, most: number): boolean {
+  return Number.isSafeInteger(count) && count >= 2 && count <= most;
 }

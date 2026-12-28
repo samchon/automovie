@@ -160,7 +160,8 @@ export namespace AutoMovieArchetypeTrampoline {
   /**
    * Declare a trampoline with individual springs from the moving bed to the four fixed rails.
    *
-   * Exposes `top`, `dip`, and optional hem edge sites.
+   * Exposes `top`, `dip`, and optional hem edge sites. The compiler reports a count of springs
+   * that cannot stand. Those springs are left out, and all else is declared.
    */
   export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareTrampolinePart(params);

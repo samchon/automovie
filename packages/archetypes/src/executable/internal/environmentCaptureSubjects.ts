@@ -17,6 +17,8 @@ import { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArche
 import { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { ROOM_INPUTS } from "../cases/internal/ROOM_INPUTS";
 import { ENVIRONMENT_LAND_RECIPES } from "./ENVIRONMENT_LAND_RECIPES";
+import type { IArchetypeCaptureFault } from "./capture-subjects/IArchetypeCaptureFault";
+import { reportFault } from "./capture-subjects/reportFault";
 import { takeDrawn } from "./capture-subjects/takeDrawn";
 
 /**
@@ -29,35 +31,34 @@ import { takeDrawn } from "./capture-subjects/takeDrawn";
  * piece is drawn by its node below `set`, so hiding the ceilings opens a room from
  * above.
  *
- * @param report Takes each fault of a place when it is drawn; a warning on the
- *   console when absent.
+ * @param report Takes each finding on a place when it is drawn; the console, by
+ *   the severity of the finding, when absent.
+ * @param places The places by name; those above when absent.
  */
 export function environmentCaptureSubjects(
-  report: (fault: string) => void = (fault) => console.warn(fault),
+  report: (fault: IArchetypeCaptureFault) => void = reportFault,
+  places: Readonly<Record<string, IAutoMovieEnvironmentDeclaration>> = {
+    "environment-house": HOUSE,
+    "environment-passages": PASSAGES,
+    ...ENVIRONMENT_LAND_RECIPES,
+  },
 ): Readonly<
   Record<string, IAutoMovieRenderDrawSubject>
 > {
-  return {
-    "environment-house": draw("environment-house", HOUSE, report),
-    "environment-passages": draw("environment-passages", PASSAGES, report),
-    ...Object.fromEntries(
-      Object.entries(ENVIRONMENT_LAND_RECIPES).map(([name, recipe]) => [
-        name,
-        draw(name, recipe, report),
-      ]),
-    ),
-  };
+  return Object.fromEntries(
+    Object.entries(places).map(([name, place]) => [name, draw(name, place, report)]),
+  );
 }
 
 function draw(
   name: string,
   declaration: IAutoMovieEnvironmentDeclaration,
-  report: (fault: string) => void,
+  report: (fault: IArchetypeCaptureFault) => void,
 ): IAutoMovieRenderDrawSubject {
   return {
     create: async (): Promise<IAutoMovieRenderDrawScene> => {
       const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-      const faults: string[] = [];
+      const faults: IArchetypeCaptureFault[] = [];
       try {
         const environment = takeDrawn(name, compiler.environment.compile(declaration), faults);
         const pieces = takeDrawn(name, compiler.environment.display(environment), faults);

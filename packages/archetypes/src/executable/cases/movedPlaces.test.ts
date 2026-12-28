@@ -169,13 +169,60 @@ for (const [family, make] of [
     }
   });
 
-test("Preserve clear gaps and pitch in repeated assemblies by rejecting incomplete spring rows", () => {
+test("Preserve clear gaps and pitch in repeated assemblies by leaving out an incomplete spring row alone", () => {
+  const whole = Trampoline.part();
+  const names = Object.keys(whole.lines!);
+  const sides = names.filter((name) => /^spring-(left|right)-/.test(name));
+  const ends = names.filter((name) => /^spring-(front|back)-/.test(name));
+  assert.deepEqual([names.length, sides.length, ends.length], [72, 48, 24]);
+  const kept = (rows: readonly string[]) => Object.fromEntries(rows.map((name) => [name, whole.lines![name]]));
   for (const count of [-1, 0, 1, 2.5, NaN, Infinity, 0x100000000]) {
-    assert.throws(() => Trampoline.part({ springs: { side: count } }), RangeError);
-    assert.throws(() => Trampoline.part({ springs: { end: count } }), RangeError);
+    assert.deepEqual(Trampoline.part({ springs: { side: count } }).lines, kept(ends));
+    assert.deepEqual(Trampoline.part({ springs: { end: count } }).lines, kept(sides));
+    assert.deepEqual(Trampoline.part({ springs: { side: count, end: count } }).lines, {});
   }
-  assert.equal(Object.keys(Trampoline.part().lines!).length, 72);
+  // Each count could stand alone, and both together are more than an assembly holds.
+  assert.deepEqual(Trampoline.part({ springs: { side: 0x7ffffff0, end: 0x7ffffff0 } }).lines, {});
   assert.equal(Object.keys(Trampoline.part({ springs: { side: 2, end: 2 } }).lines!).length, 8);
+});
+
+test("Preserve clear gaps and pitch in repeated assemblies beside a spring row that the compiler reports", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const compile = (springs: { side?: number; end?: number }) => {
+      requireArchetypeFixture(compiler.parts.replace([Part.model("bed", Part.use(Trampoline.part({ springs })))]));
+      const result = compiler.model.compile({ target: "part-model", id: "bed" });
+      const { model } = result.value!;
+      return {
+        springs: model.spans.map(({ id }) => id),
+        parts: model.parts.filter(({ id }) => !id.startsWith("spring-")),
+        sites: model.affordances,
+        body: model.properties!,
+        told: (result.success ? [] : result.errors).map(({ severity, path, value }) => [severity, path, value]),
+      };
+    };
+    const whole = compile({});
+    assert.deepEqual([whole.springs.length, whole.told], [72, []]);
+    assert.ok(whole.sites.length > 0 && Math.abs(whole.body.mass - 125) < 1e-9);
+    for (const [springs, row, told] of [
+      [{ side: 1 }, /^spring-(front|back)-/, [["sideSprings", 1]]],
+      [{ side: 2.5 }, /^spring-(front|back)-/, [["sideSprings", 2.5]]],
+      [{ end: 0 }, /^spring-(left|right)-/, [["endSprings", 0]]],
+      [{ side: -1, end: 0x100000000 }, /^$/, [["endSprings", 0x100000000], ["sideSprings", -1]]],
+    ] as const) {
+      const partial = compile(springs);
+      assert.deepEqual(partial.springs, whole.springs.filter((id) => row.test(id)));
+      assert.deepEqual(partial.parts, whole.parts);
+      assert.deepEqual(partial.sites, whole.sites);
+      assert.deepEqual(partial.body, whole.body);
+      assert.deepEqual(partial.told, told.map(([name, value]) =>
+        ["error", `$.root.part.uses.bed.draw.fixed.${name}`, value]));
+    }
+    // A repaired count takes its report away.
+    assert.deepEqual(compile({ side: 24 }), whole);
+  } finally {
+    compiler.close();
+  }
 });
 
 for (const side of [8, 16])

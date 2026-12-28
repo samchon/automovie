@@ -1,8 +1,10 @@
 import type {
+  IAutoMovieArchetypeError,
   IAutoMoviePartCopy,
   IAutoMoviePartPlacement,
   IAutoMoviePartSpace,
   IAutoMoviePartUse,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
@@ -11,7 +13,7 @@ import { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetyp
 import { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieArchetypeTable";
 import { SPACE_QUATERNIONS } from "./SPACE_QUATERNIONS";
 import { asPartUse } from "./asPartUse";
-import { roomGroupCount } from "./roomGroupCount";
+import { refuseRoomGroup } from "./refuseRoomGroup";
 import { spaceFrame } from "./spaceFrame";
 
 /**
@@ -19,14 +21,58 @@ import { spaceFrame } from "./spaceFrame";
  *
  * Places a `counter` along the `-Z` wall facing `+Z` and `tables` keyed dining
  * occurrences (`table-1`..`table-N`) along `+X` with paired chairs at the
- * authored sides (`front`, `back`, `left`, `right`).
+ * authored sides (`front`, `back`, `left`, `right`). A count that cannot stand
+ * leaves the dining groups out and keeps the rest.
  */
 export function declareCafeSpace(
   input: AutoMovieArchetypeEnvironmentFurnishing.ICafeSpaceProps,
-): IAutoMoviePartSpace {
-  const count = roomGroupCount("tables", input.tables);
-  const halfDepth: number = input.depth / 2;
+): IAutoMovieResult<IAutoMoviePartSpace, IAutoMovieArchetypeError> {
+  const count: number = input.tables;
+  const refused: IAutoMovieArchetypeError | null = refuseRoomGroup(
+    { archetype: "cafeSpace", id: input.id },
+    "tables",
+    count,
+  );
   const counterDepth: number = input.counterDepth ?? 0.75;
+  const counterUse: IAutoMoviePartUse =
+    input.counter !== undefined
+      ? asPartUse(input.counter)
+      : asPartUse(
+          AutoMovieArchetypeTable.part({
+            kind: "counter",
+            length: input.width,
+            depth: counterDepth,
+          }),
+        );
+
+  const value: IAutoMoviePartSpace = {
+    type: "space",
+    id: input.id,
+    ...(input.layout === undefined ? {} : { layout: input.layout }),
+    places: [
+      {
+        name: "counter",
+        use: counterUse,
+        frame: spaceFrame(0, 0, -input.depth / 2 + counterDepth / 2),
+      },
+      ...(refused === null ? layTables(input, count, counterDepth) : []),
+      ...(input.places ?? []),
+    ],
+    ...(input.openings === undefined ? {} : { openings: input.openings }),
+    ...(input.children === undefined ? {} : { children: input.children }),
+    ...(input.location === undefined ? {} : { location: input.location }),
+  };
+  return refused === null
+    ? { success: true, value }
+    : { success: false, value, errors: [refused] };
+}
+
+function layTables(
+  input: AutoMovieArchetypeEnvironmentFurnishing.ICafeSpaceProps,
+  count: number,
+  counterDepth: number,
+): readonly IAutoMoviePartPlacement[] {
+  const halfDepth: number = input.depth / 2;
   const approach: number = input.approach ?? input.aisle;
   const tableWidth: number = input.tableWidth ?? 0.8;
   const tableDepth: number = input.tableDepth ?? 0.8;
@@ -45,16 +91,6 @@ export function declareCafeSpace(
     else if (side === "right") right = true;
   }
 
-  const counterUse: IAutoMoviePartUse =
-    input.counter !== undefined
-      ? asPartUse(input.counter)
-      : asPartUse(
-          AutoMovieArchetypeTable.part({
-            kind: "counter",
-            length: input.width,
-            depth: counterDepth,
-          }),
-        );
   const tableUse: IAutoMoviePartUse =
     input.table !== undefined
       ? asPartUse(input.table)
@@ -124,11 +160,6 @@ export function declareCafeSpace(
 
   const places: IAutoMoviePartPlacement[] = [
     {
-      name: "counter",
-      use: counterUse,
-      frame: spaceFrame(0, 0, -halfDepth + counterDepth / 2),
-    },
-    {
       name: "tables",
       use: AutoMovieArchetypePart.repeat(tableUse, tableCopies),
       frame: spaceFrame(0, 0, 0),
@@ -158,15 +189,5 @@ export function declareCafeSpace(
       use: AutoMovieArchetypePart.repeat(chairUse, rightCopies),
       frame: spaceFrame(0, 0, 0),
     });
-  if (input.places !== undefined) places.push(...input.places);
-
-  return {
-    type: "space",
-    id: input.id,
-    ...(input.layout === undefined ? {} : { layout: input.layout }),
-    places,
-    ...(input.openings === undefined ? {} : { openings: input.openings }),
-    ...(input.children === undefined ? {} : { children: input.children }),
-    ...(input.location === undefined ? {} : { location: input.location }),
-  };
+  return places;
 }

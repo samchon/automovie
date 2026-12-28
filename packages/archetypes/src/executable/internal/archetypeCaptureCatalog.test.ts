@@ -8,10 +8,15 @@ import { listArchetypeCases } from "../cases/listArchetypeCases";
 import { archetypeCaptureBreakage } from "./archetypeCaptureBreakage";
 import { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
 import { archetypeCaptureDetails } from "./archetypeCaptureDetails";
+import type { IArchetypeCaptureFault } from "./capture-subjects/IArchetypeCaptureFault";
 import { prepareCaptureLines } from "./capture-subjects/prepareCaptureLines";
 import { fittingCaptureDetails } from "./fittingCaptureDetails";
 
 const catalog = archetypeCaptureCatalog();
+
+/** What is wrong with a capture. Its warnings, such as a leaf without a drawing, leave it sound. */
+const errorsOf = (faults: readonly IArchetypeCaptureFault[]): readonly IArchetypeCaptureFault[] =>
+  faults.filter(({ finding }) => finding.severity === "error");
 
 test.each([
   ["floor-hazard-part-warning", "warning"],
@@ -25,7 +30,7 @@ test.each([
     assert.ok(one, key);
     assert.equal(one.create().type, "part-model", key);
     const { members, faults } = catalog[key]!(archetypeFamilyCompiler.model);
-    assert.deepEqual(faults, [], key);
+    assert.deepEqual(errorsOf(faults), [], key);
     assert.equal(members.length, 1, key);
     const member = members[0]!;
     const { parts, materials } = prepareCaptureLines(member);
@@ -74,7 +79,7 @@ test("draws both surfaces of a specimen under their own names in the one pose", 
   const name = "AutoMovieArchetypeWheelFastener-middle";
   const [low, high] = [name, `${name}-detail-high`].map((key) => {
     const { members, faults } = catalog[key]!(archetypeFamilyCompiler.model);
-    assert.deepEqual(faults, []);
+    assert.deepEqual(errorsOf(faults), []);
     assert.deepEqual(members.map((member) => member.name), [key]);
     const { scene, pose, affordances } = members[0]!;
     assert.ok(pose, key);
@@ -114,7 +119,7 @@ test("a case is drawn in the state it poses, and a family at rest", (): void => 
     ["AutoMovieArchetypeDoor-lever", false],
   ] as const) {
     const { members, faults } = catalog[name]!(archetypeFamilyCompiler.model);
-    assert.deepEqual(faults, [], name);
+    assert.deepEqual(errorsOf(faults), [], name);
     assert.deepEqual(
       members.map((member) => [member.name, member.pose !== undefined]),
       [[name, posed]],
@@ -126,7 +131,7 @@ test.each(Object.entries(archetypeCaptureBreakage()))(
   "%s stands beside its pieces",
   (_name, create): void => {
     const { members, faults } = create(archetypeFamilyCompiler.model);
-    assert.deepEqual(faults, []);
+    assert.deepEqual(errorsOf(faults), []);
     assert.equal(members[0]!.name, "intact");
     assert.ok(members.some(({ name }) => name.startsWith("fragment-")));
   },

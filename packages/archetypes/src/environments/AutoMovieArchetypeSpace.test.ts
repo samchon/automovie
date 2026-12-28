@@ -1589,10 +1589,10 @@ test("resolves each keyed room placement after rotating, editing, replacing and 
     sites: { grip: { frame: frame(0, 0.25, 0), surface: { type: "round", radius: 0.05 } } },
   });
   const build = (stations: number, reversed: boolean, replace: boolean) => {
-    const room = AutoMovieArchetypeEnvironmentFurnishing.gymSpace({
+    const room = requireArchetypeFixture(AutoMovieArchetypeEnvironmentFurnishing.gymSpace({
       id: "gym", stations, aisle: 1, pitch: 3, benchWidth: 0.5, reach: 0.5,
       bench: piece, dumbbell: piece,
-    });
+    }));
     const places = reversed ? room.places.map(({ use, ...place }) => ({
       ...place, use: A.repeat(use, [...use.copies!].reverse()),
     })) : room.places;
@@ -1645,19 +1645,19 @@ test("resolves each keyed room placement with independent sites, drawings and wo
       ...block(0.25, 0.25, 0.25, { base: port(0, 0, 0, "base") }),
       sites: { top: { frame: frame(0, 0.125, 0), surface: { type: "round", radius: 0.1 } } },
     });
-    const gym = kit.gymSpace({
+    const gym = requireArchetypeFixture(kit.gymSpace({
       id: "gym", stations: 2, aisle: 1, pitch: 4, reach: 0.75, benchWidth: 0.5,
       bench: cube, dumbbell: cube,
-    });
-    const cafe = kit.cafeSpace({
+    }));
+    const cafe = requireArchetypeFixture(kit.cafeSpace({
       id: "cafe", width: 12, depth: 8, aisle: 1, approach: 2.5, tables: 2, pitch: 4,
       counterDepth: 1, tableWidth: 1, tableDepth: 1, chairOffset: 0.5,
       seats: ["front", "back", "left", "right"], counter: cube, table: cube, chair: cube,
-    });
-    const office = kit.officeSpace({
+    }));
+    const office = requireArchetypeFixture(kit.officeSpace({
       id: "office", width: 8, depth: 12, aisle: 1, desks: 2, pitch: 4,
       deskDepth: 1, chairOffset: 0.5, desk: cube, chair: cube, filing: cube, bookcase: cube,
-    });
+    }));
     const space = AutoMovieArchetypeSpace.compose({
       id: "complex", places: [],
       children: [gym, cafe, office].map((room, i) => ({
@@ -1726,13 +1726,75 @@ test("binds a replacement kitchen appliance and both counters to their explicit 
   }
 });
 
-test("rejects fractional and empty keyed furnishing groups before materializing a plan", () => {
+test("a room with an invalid group keeps what the author states besides it and reports the count", () => {
   const f = AutoMovieArchetypeEnvironmentFurnishing;
-  const plan = { id: "room", width: 8, depth: 8, aisle: 1 };
-  for (const count of [1.5, 0, -1, NaN, Infinity, 4_294_967_296]) {
-    assert.throws(() => f.gymSpace({ ...plan, stations: count }), /stations/);
-    assert.throws(() => f.cafeSpace({ ...plan, tables: count }), /tables/);
-    assert.throws(() => f.officeSpace({ ...plan, desks: count }), /desks/);
+  const cube = block(0.5, 1, 0.5, { base: port(0, 0, 0, "base") });
+  const lamp = { name: "lamp", use: A.use(cube), frame: frame(3, 0, 3) };
+  const layout: IAutoMovieEnvironmentDeclaration = { type: "environment", id: "hall", entries: [] };
+  const location = { file: "room.ts", line: 3, column: 1 } as const;
+  const child = { name: "annex", frame: frame(9, 0, 0), space: { type: "space", id: "annex", places: [lamp] } } as const;
+  let grouped = 0;
+  const plan = {
+    id: "room", width: 8, depth: 8, aisle: 1, places: [lamp], layout, location, children: [child],
+    counter: cube, filing: cube, bookcase: cube,
+    // What only the refused group reads is never asked for.
+    get table() { ++grouped; return cube; },
+    get chair() { ++grouped; return cube; },
+    get desk() { ++grouped; return cube; },
+    get bench() { ++grouped; return cube; },
+    get dumbbell() { ++grouped; return cube; },
+  };
+  const rooms = [
+    ["gymSpace", "stations", (count: number) => f.gymSpace(Object.defineProperty(plan, "stations", { value: count, configurable: true }) as typeof plan & { stations: number }), ["lamp"]],
+    ["cafeSpace", "tables", (count: number) => f.cafeSpace(Object.defineProperty(plan, "tables", { value: count, configurable: true }) as typeof plan & { tables: number }), ["counter", "lamp"]],
+    ["officeSpace", "desks", (count: number) => f.officeSpace(Object.defineProperty(plan, "desks", { value: count, configurable: true }) as typeof plan & { desks: number }), ["filing", "bookcase", "lamp"]],
+  ] as const;
+  for (const [archetype, axis, declare, kept] of rooms) {
+    grouped = 0;
+    for (const count of [1.5, 0, -1, NaN, Infinity, 4_294_967_296]) {
+      const { success, value, errors } = declare(count) as Extract<ReturnType<typeof declare>, { success: false }>;
+      assert.equal(success, false);
+      assert.deepEqual(value.places.map(({ name }) => name), kept);
+      assert.deepEqual([value.id, value.layout, value.location, value.children], ["room", layout, location, [child]]);
+      assert.deepEqual(
+        errors.map((error) => [error.severity, error.archetype, error.path, error.value, error.feasible]),
+        [["error", archetype, axis, count, { kind: "range", minimum: 1, maximum: 0xffffffff, unit: "", whole: true }]],
+      );
+    }
+    assert.equal(grouped, 0);
+    // The same pieces stand at the same places beside a group that is laid.
+    const refused = declare(0).value.places;
+    const laid = declare(1);
+    assert.ok(laid.success);
+    assert.ok(grouped > 0);
+    assert.deepEqual(laid.value.places.filter(({ name }) => (kept as readonly string[]).includes(name)), refused);
+  }
+});
+
+test("a room with an invalid group is compiled and drawn with its independent pieces", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const cube = block(0.5, 1, 0.5, { base: port(0, 0, 0, "base") });
+    const build = (tables: number, seats?: readonly "front"[]) => AutoMovieArchetypeEnvironmentFurnishing.cafeSpace({
+      id: "cafe", width: 8, depth: 8, aisle: 1, tables, seats, counter: cube, table: cube, chair: cube,
+    });
+    const placed = (space: IAutoMoviePartSpace) => {
+      const environment = requireArchetypeFixture(compiler.environment.compile({
+        type: "environment", id: "street", entries: [], space,
+      }));
+      const drawn = requireArchetypeFixture(compiler.environment.display(environment));
+      assert.equal(drawn.length, environment.placements.length);
+      return environment.placements.map(({ path, bounds }) => ({ path, bounds }));
+    };
+    const refused = build(0);
+    assert.equal(refused.success, false);
+    const whole = placed(requireArchetypeFixture(build(1, ["front"])));
+    assert.deepEqual(whole.map(({ path }) => path), [["counter"], ["tables", "table-1"], ["chairs-near", "table-1"]]);
+    assert.deepEqual(placed(refused.value), whole.slice(0, 1));
+    // No seat at a table is a choice, and no table is not.
+    assert.deepEqual(placed(requireArchetypeFixture(build(1, []))), whole.slice(0, 2));
+  } finally {
+    compiler.close();
   }
 });
 
@@ -1758,7 +1820,7 @@ for (const count of [8, 16])
       get desks() { ++reads.office; return count; },
     });
     for (const [room, groups] of [[gym, 3], [cafe, 5], [office, 2]] as const) {
-      const repeated = room.places.filter(({ use }) => use.copies !== undefined);
+      const repeated = requireArchetypeFixture(room).places.filter(({ use }) => use.copies !== undefined);
       assert.equal(repeated.length, groups);
       for (const place of repeated) assert.equal(place.use.copies!.length, count);
     }
@@ -1772,18 +1834,18 @@ for (const count of [2, 4]) {
       const rig = { type: "reference", target: "part-model", id: "piece" } as const;
       const piece = block(0.25, 0.25, 0.25, { base: port(0, 0, 0, "base") });
       requireArchetypeFixture(compiler.parts.replace([A.model(rig.id, A.use(piece))]));
-      const gym = AutoMovieArchetypeEnvironmentFurnishing.gymSpace({
+      const gym = requireArchetypeFixture(AutoMovieArchetypeEnvironmentFurnishing.gymSpace({
         id: "gym", stations: count, pitch: 2, aisle: 1, bench: rig, dumbbell: rig,
-      });
-      const cafe = AutoMovieArchetypeEnvironmentFurnishing.cafeSpace({
+      }));
+      const cafe = requireArchetypeFixture(AutoMovieArchetypeEnvironmentFurnishing.cafeSpace({
         id: "cafe", width: 16, depth: 10, aisle: 2, tables: count, pitch: 4,
         tableDepth: 1, chairOffset: 0.75, counterDepth: 1,
         seats: ["front", "back"], table: rig, counter: rig, chair: rig,
-      });
-      const office = AutoMovieArchetypeEnvironmentFurnishing.officeSpace({
+      }));
+      const office = requireArchetypeFixture(AutoMovieArchetypeEnvironmentFurnishing.officeSpace({
         id: "office", width: 8, depth: 16, aisle: 1, desks: count, pitch: 3,
         desk: rig, chair: rig, filing: rig, bookcase: rig,
-      });
+      }));
       const space = AutoMovieArchetypeSpace.compose({
         id: "building", places: [],
         children: [
@@ -1831,14 +1893,14 @@ test("composes all room-kit spaces, keyed repetitions, lift and passage spaces",
     });
 
     const gym: IAutoMoviePartSpace =
-      AutoMovieArchetypeEnvironmentFurnishing.gymSpace({
+      requireArchetypeFixture(AutoMovieArchetypeEnvironmentFurnishing.gymSpace({
         id: "gym",
         bench: customBench,
         dumbbell: customDumbbell,
         stations: 3,
         aisle: 0.95,
         reach: 0.35,
-      });
+      }));
     const bedroom: IAutoMoviePartSpace =
       AutoMovieArchetypeEnvironmentFurnishing.bedroomSpace({
         id: "bedroom",
@@ -1847,14 +1909,14 @@ test("composes all room-kit spaces, keyed repetitions, lift and passage spaces",
         chestGap: 0.3,
       });
     const cafe: IAutoMoviePartSpace =
-      AutoMovieArchetypeEnvironmentFurnishing.cafeSpace({
+      requireArchetypeFixture(AutoMovieArchetypeEnvironmentFurnishing.cafeSpace({
         id: "cafe",
         width: 6.0,
         depth: 5.0,
         tables: 2,
         aisle: 1.0,
         seats: ["front", "back", "left"],
-      });
+      }));
     const kitchenWithSink: IAutoMoviePartSpace =
       AutoMovieArchetypeEnvironmentFurnishing.kitchenSpace({
         id: "kitchen-sink",
@@ -1878,13 +1940,13 @@ test("composes all room-kit spaces, keyed repetitions, lift and passage spaces",
         tableGap: 0.6,
       });
     const office: IAutoMoviePartSpace =
-      AutoMovieArchetypeEnvironmentFurnishing.officeSpace({
+      requireArchetypeFixture(AutoMovieArchetypeEnvironmentFurnishing.officeSpace({
         id: "office",
         width: 5.0,
         depth: 5.0,
         desks: 2,
         aisle: 1.0,
-      });
+      }));
     const customRoom: IAutoMoviePartSpace =
       AutoMovieArchetypeEnvironmentFurnishing.roomSpace({
         id: "gallery",
@@ -1945,11 +2007,11 @@ test("composes all room-kit spaces, keyed repetitions, lift and passage spaces",
 
     // Default room kits compose real AC33/AC35 part assemblies (not plain box stubs).
     const defaultGym: IAutoMoviePartSpace =
-      AutoMovieArchetypeEnvironmentFurnishing.gymSpace({
+      requireArchetypeFixture(AutoMovieArchetypeEnvironmentFurnishing.gymSpace({
         id: "gym-default",
         stations: 2,
         aisle: 0.95,
-      });
+      }));
     for (const [spaceName, space] of [
       ["gym", defaultGym],
       ["bedroom", bedroom],

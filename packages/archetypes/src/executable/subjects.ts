@@ -23,6 +23,7 @@ import type { ArchetypeCaptureSubjectFactory } from "./internal/capture-subjects
 import type { IArchetypeCaptureMember } from "./internal/capture-subjects/IArchetypeCaptureMember";
 import type { IArchetypeCaptureSubject } from "./internal/capture-subjects/IArchetypeCaptureSubject";
 import { prepareCaptureLines } from "./internal/capture-subjects/prepareCaptureLines";
+import { reportFault } from "./internal/capture-subjects/reportFault";
 import { environmentCaptureSubjects } from "./internal/environmentCaptureSubjects";
 
 /**
@@ -82,13 +83,14 @@ export function subjects(): Readonly<
 
 /**
  * Release the selected model session once the scene and pose are detached. What is
- * wrong with a model is told on the console, and the model is drawn all the same.
+ * found on a model is told on the console by its severity, and the model is drawn all
+ * the same.
  */
 function capture(create: ArchetypeCaptureSubjectFactory): IArchetypeCaptureSubject {
   const compiler: AutoMovieCompilerModel = new AutoMovieCompilerModel();
   try {
     const subject: IArchetypeCaptureSubject = create(compiler);
-    for (const fault of subject.faults) console.warn(fault);
+    for (const fault of subject.faults) reportFault(fault);
     return subject;
   } finally {
     compiler.close();

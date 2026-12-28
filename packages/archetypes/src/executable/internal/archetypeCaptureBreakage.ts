@@ -6,8 +6,10 @@ import { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMo
 import { BREACHING } from "../cases/internal/BREACHING";
 import { impactBottle } from "../cases/internal/impactBottle";
 import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/ArchetypeCaptureSubjectFactory";
+import type { IArchetypeCaptureFault } from "./capture-subjects/IArchetypeCaptureFault";
 import type { IArchetypeCaptureMember } from "./capture-subjects/IArchetypeCaptureMember";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
+import { noteFaults } from "./capture-subjects/noteFaults";
 import { takeDrawn } from "./capture-subjects/takeDrawn";
 
 /** Capture each intact model beside its remainder and released pieces. */
@@ -33,22 +35,26 @@ function captureBreakage(
   declaration: IAutoMovieModelDeclaration,
   hit: IAutoMovieCompiledModel.IHit,
 ): IArchetypeCaptureSubject {
-  const faults: string[] = [];
+  const faults: IArchetypeCaptureFault[] = [];
   const publication = takeDrawn("intact", compiler.compile(declaration), faults);
-  const reader = takeDrawn("intact", compiler.prepare(publication, {
-    tables: ["broken"], sites: [],
-  }), faults);
-  const { split, scenes } = takeDrawn("broken", reader.read({
-    type: "broken", state: {}, hit, scenes: true,
-  }), faults);
-  if (!split || !scenes)
-    throw new RangeError(`${declaration.id} has no split scene at ${hit.energy} J`);
   const members: IArchetypeCaptureMember[] = [{
     name: "intact",
     scene: takeDrawn("intact", compiler.product(publication, { type: "scene" }), faults),
     publication,
     affordances: publication.model.affordances,
   }];
+  // Where the break is not to be had, its findings stand beside the intact model.
+  const reader = noteFaults("intact", compiler.prepare(publication, {
+    tables: ["broken"], sites: [],
+  }), faults);
+  if (reader === null) return { members, faults };
+  const broken = noteFaults("broken", reader.read({
+    type: "broken", state: {}, hit, scenes: true,
+  }), faults);
+  if (broken === null) return { members, faults };
+  const { split, scenes } = broken;
+  if (!split || !scenes)
+    throw new RangeError(`${declaration.id} has no split scene at ${hit.energy} J`);
   if (split.remainder && scenes.remainder)
     members.push({ name: "remainder", scene: scenes.remainder, affordances: split.remainder.affordances });
   for (const [index, { id, model }] of split.fragments.entries()) {
