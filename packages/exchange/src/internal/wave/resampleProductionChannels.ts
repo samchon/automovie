@@ -75,10 +75,40 @@ export function resampleProductionChannels(
       ? 2 * Math.min(reach, sourceLength - 1) + 1
       : 0,
   );
+  /**
+   * Populate `weights[0..count-1]` for one polyphase row, mirroring exact
+   * symmetric taps when `fraction === 0` (`k <-> -k`) or `fraction === 0.5`
+   * (`k <-> 1 - k`) while keeping identical weight order and summation order.
+   */
+  function fillWeights(
+    firstCandidate: number,
+    maximum: number,
+    fraction: number,
+    symmetricSum: number,
+  ): { readonly first: number; readonly count: number } {
+    let first: number = firstCandidate;
+    let count: number = 0;
+    for (let offset: number = firstCandidate; offset <= maximum; ++offset) {
+      const distance: number = Math.abs(fraction - offset) * scale;
+      if (distance >= RESAMPLE_ZERO_CROSSINGS) continue;
+      if (count === 0) first = offset;
+      const mirror: number =
+        symmetricSum >= 0 ? symmetricSum - offset - first : -1;
+      weights[count] =
+        mirror >= 0 && mirror < count
+          ? weights[mirror]!
+          : kernelWeight(distance);
+      ++count;
+    }
+    return { first, count };
+  }
+
   let centre: number = 0;
   let remainder: number = 0;
   for (let index: number = 0; index < distinct; ++index) {
     const fraction: number = remainder / phases;
+    const symmetricSum: number =
+      remainder === 0 ? 0 : remainder * 2 === phases ? 1 : -1;
     const maximum: number = Math.min(reach, sourceLength - 1 - centre);
     if (index + phases >= length) {
       if (channelCount === 1) {
@@ -96,14 +126,12 @@ export function resampleProductionChannels(
         }
         outputs[0]![index] = sum * scale;
       } else {
-        let first: number = Math.max(-reach, -centre);
-        let count: number = 0;
-        for (let offset: number = first; offset <= maximum; ++offset) {
-          const distance: number = Math.abs(fraction - offset) * scale;
-          if (distance >= RESAMPLE_ZERO_CROSSINGS) continue;
-          if (count === 0) first = offset;
-          weights[count++] = kernelWeight(distance);
-        }
+        const { first, count } = fillWeights(
+          Math.max(-reach, -centre),
+          maximum,
+          fraction,
+          symmetricSum,
+        );
         const head: number = centre + first;
         for (let ch: number = 0; ch < channelCount; ++ch) {
           const source: Float32Array = channels[ch]!;
@@ -117,14 +145,12 @@ export function resampleProductionChannels(
       // The first centre bounds the rightmost tap, the last the leftmost.
       const last: number =
         centre + Math.floor((length - 1 - index) / phases) * advance;
-      let first: number = Math.max(-reach, -last);
-      let count: number = 0;
-      for (let offset: number = first; offset <= maximum; ++offset) {
-        const distance: number = Math.abs(fraction - offset) * scale;
-        if (distance >= RESAMPLE_ZERO_CROSSINGS) continue;
-        if (count === 0) first = offset;
-        weights[count++] = kernelWeight(distance);
-      }
+      const { first, count } = fillWeights(
+        Math.max(-reach, -last),
+        maximum,
+        fraction,
+        symmetricSum,
+      );
       const startHead: number = centre + first;
       const limitHead: number = sourceLength - count;
       const count4: number = count - 3;

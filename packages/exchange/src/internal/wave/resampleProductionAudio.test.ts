@@ -237,3 +237,86 @@ test("resampleProductionChannels matches single-channel output bit-identically a
     assert.deepEqual(shared, separate);
   }
 });
+
+test("RESAMPLE_KERNEL matches direct Kaiser-sinc within 1e-13 and mirrors symmetric half-sample phases", (): void => {
+  const density: number = 512;
+  const beta: number = 0.1102 * (80 - 8.7);
+  const i0 = (x: number): number => {
+    const half: number = x / 2;
+    let term: number = 1;
+    let sum: number = 1;
+    for (let k: number = 1; k < 40; ++k) {
+      term *= (half / k) * (half / k);
+      sum += term;
+      if (term <= sum * 1e-16) break;
+    }
+    return sum;
+  };
+  const norm: number = i0(beta);
+  let maxErr: number = 0;
+  for (let index: number = 0; index < RESAMPLE_KERNEL.length; ++index) {
+    const u: number = index / density;
+    const sinc: number = u === 0 ? 1 : Math.sin(Math.PI * u) / (Math.PI * u);
+    const ratio: number = u / RESAMPLE_ZERO_CROSSINGS;
+    const expected: number =
+      (sinc * i0(beta * Math.sqrt(Math.max(0, 1 - ratio * ratio)))) / norm;
+    maxErr = Math.max(maxErr, Math.abs(RESAMPLE_KERNEL[index]! - expected));
+    if (index > 0 && index % density === 0)
+      assert.equal(RESAMPLE_KERNEL[index], 0);
+  }
+  assert.ok(maxErr < 1e-13, `maxErr=${maxErr}`);
+
+  // 48 -> 96 kHz has phases 0 and 1/2: mirroring halves kernelWeight reads
+  // (from 143*2 = 286 down to 72*2 = 144 entries on a sufficient buffer)
+  // while keeping bit-exact output against direct per-sample convolution.
+  const source: Float32Array = Float32Array.from({ length: 128 }, (_, i): number =>
+    Math.fround(0.5 * Math.sin(i * 0.31) - 0.25 * Math.cos(i * 0.17)),
+  );
+  let symReads: number = 0;
+  const trackedKernel = new Proxy(RESAMPLE_KERNEL, {
+    get(target, key) {
+      if (typeof key === "string" && /^\d+$/u.test(key)) ++symReads;
+      return Reflect.get(target, key);
+    },
+  });
+  const doubled: Float32Array = resampleProductionChannels(
+    [source],
+    48_000,
+    96_000,
+    trackedKernel,
+  )[0]!;
+  assert.ok(symReads <= 144, `expected <= 144 mirrored kernel reads, got ${symReads}`);
+  // Direct unmirrored reference at 48 -> 96 kHz (scale = 0.9, reach = 14).
+  const scale: number = 0.9;
+  const reach: number = Math.ceil(RESAMPLE_ZERO_CROSSINGS / scale);
+  for (let out: number = 0; out < doubled.length; ++out) {
+    const centre: number = Math.floor(out / 2);
+    const fraction: number = (out % 2) / 2;
+    let sum: number = 0;
+    for (
+      let offset: number = Math.max(-reach, -centre);
+      offset <= Math.min(reach, source.length - 1 - centre);
+      ++offset
+    ) {
+      const distance: number = Math.abs(fraction - offset) * scale;
+      if (distance >= RESAMPLE_ZERO_CROSSINGS) continue;
+      const at: number = distance * density;
+      const entry: number = Math.floor(at);
+      const left: number = RESAMPLE_KERNEL[entry]!;
+      const weight: number = left + (at - entry) * (RESAMPLE_KERNEL[entry + 1]! - left);
+      sum += source[centre + offset]! * weight;
+    }
+    assert.ok(Object.is(doubled[out], Math.fround(sum * scale)), `out[${out}]`);
+  }
+
+  // Positive control: 48 -> 144 kHz has asymmetric phases 1/3 and 2/3, so those do not mirror.
+  let asymReads: number = 0;
+  const asymKernel = new Proxy(RESAMPLE_KERNEL, {
+    get(target, key) {
+      if (typeof key === "string" && /^\d+$/u.test(key)) ++asymReads;
+      return Reflect.get(target, key);
+    },
+  });
+  resampleProductionChannels([source], 48_000, 144_000, asymKernel);
+  assert.ok(asymReads > symReads, `asymmetric reads ${asymReads} should exceed symmetric ${symReads}`);
+});
