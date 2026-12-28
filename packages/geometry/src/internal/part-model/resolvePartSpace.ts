@@ -41,6 +41,7 @@ import { identity } from "../rigid-transforms/transform/identity";
 import { of } from "../rigid-transforms/transform/of";
 import type { ILaidPartSpace } from "./ILaidPartSpace";
 import { assemblePartModel } from "./assemblePartModel";
+import { bindPartSpaceQuantities } from "./bindPartSpaceQuantities";
 import { layPartSpace } from "./layPartSpace";
 import { partFrameToTransform } from "./partFrameToTransform";
 import { resolvePartWays } from "./resolvePartWays";
@@ -203,7 +204,16 @@ function resolve(
   const occurrenceScopes = new Map<string, ILocalSpaceContext>();
   const active: Set<IAutoMoviePartSpace> = new Set();
 
-  const rootMemo = visit(input.space, [], [], identity(), prevRoot?.root);
+  // Bind declared space quantities (`draw`, `values`, `bindings`, `seed`) once before resolution.
+  // Returns `input.space` untouched (zero frame reads) when no space carries quantities.
+  const boundSpace = bindPartSpaceQuantities(input.space, {
+    bindings: input.bindings,
+    units: input.units,
+  });
+  if (boundSpace.errors.length > 0) issues.errors.push(...boundSpace.errors);
+  if (boundSpace.warnings.length > 0) issues.warnings.push(...boundSpace.warnings);
+
+  const rootMemo = visit(boundSpace.space, [], [], identity(), prevRoot?.root);
 
   const compiled: IAutoMovieGeometryPartSpaceCompiled = {
     id: input.space.id,
@@ -445,6 +455,10 @@ function resolve(
     ctx.visiting.push(visitKey);
     const deps = new Set<string>();
     try {
+      if (boundSpace.failedPrefixes.has(JSON.stringify([...at, "frame"]))) {
+        ctx.placeState.set(name, "failed");
+        return undefined;
+      }
       const aimResolver = makeResolveAim(ctx, deps);
       const local = reportErrors
         ? framed(entry.frame, at, name, aimResolver)
@@ -561,11 +575,19 @@ function resolve(
 
       let local: IAutoMovieTransform | undefined;
       if (hasFrame) {
+        if (boundSpace.failedPrefixes.has(JSON.stringify([...at, "frame"]))) {
+          ctx.childState.set(name, "failed");
+          return undefined;
+        }
         const aimResolver = makeResolveAim(ctx, deps);
         local = reportErrors
           ? framed(declaredFrame!, at, child.name, aimResolver)
           : tryFramedSilent(declaredFrame!, child.name, aimResolver);
       } else {
+        if (boundSpace.failedPrefixes.has(JSON.stringify([...at, "place"]))) {
+          ctx.childState.set(name, "failed");
+          return undefined;
+        }
         local = resolveChildPlace(ctx, child, declaredPlace!, at, deps, reportErrors);
       }
 
@@ -923,7 +945,7 @@ function resolve(
       const portName = tail[0]!;
       let compiled = ctx.placeCompiled.get(name);
       if (!compiled) {
-        const assembled = assemble(use, [...ctx.spacePath, name], [...at, "use"]);
+        const assembled = assemble(use, [...ctx.spacePath, name], [...at, "use"], ctx.spacePath);
         if (!assembled.value) return undefined;
         compiled = assembled.value;
         ctx.placeCompiled.set(name, compiled);
@@ -983,7 +1005,7 @@ function resolve(
           ...(copy.detail !== undefined && { detail: copy.detail }),
           ...(copy.values && { values: { ...common.values, ...copy.values } }),
         });
-    const assembled = assemble(root, path, [...at, "use", "copies", copyIndex]);
+    const assembled = assemble(root, path, [...at, "use", "copies", copyIndex], ctx.spacePath);
     if (!assembled.value) return undefined;
     const compiled = assembled.value;
     if (!Object.hasOwn(compiled.ports, portName)) {
@@ -1139,7 +1161,7 @@ function resolve(
       if (key === undefined) return;
       let compiled: IAutoMovieGeometryPartCompiled | null = preCompiled ?? null;
       if (!compiled) {
-        const assembled = assemble(root, path, field === "key" ? at : [...at, "use"]);
+        const assembled = assemble(root, path, field === "key" ? at : [...at, "use"], spacePath);
         compiled = assembled.value;
       }
       if (!compiled) return;
@@ -1186,7 +1208,7 @@ function resolve(
       const path: readonly string[] = [...spacePath, ...opening.path];
       const key = claim(path, at, "path");
       if (key === undefined) continue;
-      const assembled = assemble(opening.use, path, [...at, "use"]);
+      const assembled = assemble(opening.use, path, [...at, "use"], spacePath);
       if (!assembled.value) continue;
       const compiled = assembled.value;
       const fitted = fit(opening, compiled, assembled.source, ring(own.cuts.get(i)!), at);
@@ -1255,11 +1277,23 @@ function resolve(
     root: IAutoMoviePartUse,
     path: readonly string[],
     at: Path,
+    ownerSpacePath?: readonly string[],
   ): {
     readonly value: IAutoMovieGeometryPartCompiled | null;
     readonly source: IAutoMovieGeometryPartCompiled | null;
   } {
-    const { resolve, resolveCompiled, resolveCopy, formsOf, bindings, units, detail } = input;
+    const { resolve, resolveCompiled, resolveCopy, formsOf, detail } = input;
+    const scopeVars = ownerSpacePath !== undefined
+      ? boundSpace.scopes.get(JSON.stringify(ownerSpacePath))
+      : undefined;
+    const hasSpaceBindings: boolean =
+      scopeVars !== undefined && Object.keys(scopeVars.values).length > 0;
+    const bindings = hasSpaceBindings
+      ? { ...input.bindings, ...scopeVars!.values }
+      : input.bindings;
+    const units = hasSpaceBindings
+      ? { ...input.units, ...scopeVars!.units }
+      : input.units;
     const id = path.join("/");
     const from = (finding: Finding): Finding => ({
       ...finding,
@@ -1271,7 +1305,7 @@ function resolve(
       if (supplied.warnings) issues.warnings.push(...supplied.warnings.map(from));
       return { value: supplied.value, source: null };
     }
-    const cached = assemblies.get(root);
+    const cached = !hasSpaceBindings ? assemblies.get(root) : undefined;
     if (cached) {
       const rebased = rebaseCachedResult(cached.result, cached.id, id);
       if (rebased) {
@@ -1284,7 +1318,7 @@ function resolve(
       }
     }
     // A caller may bind a reference or a keyed copy differently for each occurrence.
-    let pathDependent = false;
+    let pathDependent = hasSpaceBindings;
     const result = assemblePartModel({
       id,
       root,

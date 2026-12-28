@@ -1,0 +1,638 @@
+import type {
+  IAutoMovieCompilerRegistry,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelReader,
+  IAutoMoviePartSpace,
+} from "@automovie/interface";
+
+import { deriveSeed } from "../counter-random/deriveSeed";
+import { familyFinding } from "../family/familyFinding";
+import type { IModelMeasure } from "../model-draw/IModelMeasure";
+import { drawModel } from "../model-draw/drawModel";
+import { modelArithmetic } from "../model-draw/modelArithmetic";
+
+type Path = readonly (string | number)[];
+type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
+
+/**
+ * Evaluate a space hierarchy's named quantities (`draw`, `values`, `bindings`, `seed`)
+ * and resolve bound expressions across `layout`, `places`, `openings`, `ways`, and
+ * `children`, keyed deterministically by name rather than array index.
+ *
+ * Shared by Geometry (`resolvePartSpace`) and Compiler (`bindPartSpace`) and idempotent
+ * when run on an already-bound space.
+ */
+export function bindPartSpaceQuantities(
+  space: IAutoMoviePartSpace,
+  options?: bindPartSpaceQuantities.IOptions,
+): bindPartSpaceQuantities.IResult {
+  const errors: Finding[] = [];
+  const warnings: Finding[] = [];
+  const scopes = new Map<string, bindPartSpaceQuantities.IScope>();
+  const failedPrefixes = new Set<string>();
+  const active = new Set<IAutoMoviePartSpace>();
+
+  const rootValues: Readonly<Record<string, number>> = options?.bindings ?? {};
+  const rootUnits: Readonly<Record<string, string>> = options?.units ?? {};
+  const rootSeed: number | undefined = options?.seed;
+
+  const boundRoot = bindSpace(
+    space,
+    [],
+    [],
+    rootValues,
+    rootUnits,
+    rootSeed,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+  );
+  const rootScope = scopes.get("[]") ?? { values: rootValues, units: rootUnits };
+  return {
+    space: boundRoot.space,
+    values: rootScope.values,
+    units: rootScope.units,
+    scopes,
+    failedPrefixes,
+    errors,
+    warnings,
+  };
+
+  function bindSpace(
+    current: IAutoMoviePartSpace,
+    spacePath: readonly string[],
+    source: Path,
+    parentValues: Readonly<Record<string, number>>,
+    parentUnits: Readonly<Record<string, string>>,
+    inheritedSeed: number | undefined,
+    childSeed: number | undefined,
+    childValues: Readonly<Record<string, number>> | undefined,
+    childBindings: Readonly<Record<string, IAutoMovieModelDeclaration.IExpression<string>>> | undefined,
+    childSourceAt: Path | undefined,
+  ): { readonly space: IAutoMoviePartSpace; readonly changed: boolean } {
+    if (active.has(current)) return { space: current, changed: false };
+    const hasOwnDecl: boolean =
+      current.draw !== undefined ||
+      current.bindings !== undefined ||
+      (current.values !== undefined && Object.keys(current.values).length > 0) ||
+      childBindings !== undefined ||
+      (childValues !== undefined && Object.keys(childValues).length > 0);
+    const hasParentValues: boolean = Object.keys(parentValues).length > 0;
+
+    // Fast path: when neither this space nor its ancestors carry quantities or draws,
+    // only recurse into children if any child introduces quantities (never reading child frames).
+    if (!hasOwnDecl && !hasParentValues) {
+      if (!current.children?.length) {
+        return { space: current, changed: false };
+      }
+      const nextSeed = childSeed ?? current.seed ?? inheritedSeed;
+      let anyChildChanged = false;
+      active.add(current);
+      const nextChildren: IAutoMoviePartSpace.IChild[] = current.children.map((child, i) => {
+        const childHasOwn =
+          child.seed !== undefined ||
+          child.values !== undefined ||
+          child.bindings !== undefined ||
+          spaceTreeHasQuantities(child.space, active);
+        if (!childHasOwn) return child;
+        const derivedSeed =
+          nextSeed !== undefined ? deriveSeed(nextSeed, "space", child.name) : undefined;
+        const at: Path = [...source, "children", i];
+        const sub = bindSpace(
+          child.space,
+          [...spacePath, child.name],
+          [...at, "space"],
+          parentValues,
+          parentUnits,
+          derivedSeed,
+          child.seed,
+          child.values,
+          child.bindings,
+          at,
+        );
+        if (!sub.changed && child.bindings === undefined && child.values === undefined) return child;
+        anyChildChanged = true;
+        return {
+          ...child,
+          space: sub.space,
+          bindings: undefined,
+          values: undefined,
+        };
+      });
+      active.delete(current);
+      if (!anyChildChanged) return { space: current, changed: false };
+      return {
+        space: { ...current, children: nextChildren },
+        changed: true,
+      };
+    }
+
+    active.add(current);
+    const parentMeasures = new Map<object, IModelMeasure>();
+    const values: Record<string, number> = Object.create(null) as Record<string, number>;
+    const units: Record<string, string> = Object.create(null) as Record<string, string>;
+
+    // Seed precedence: child explicit seed > space explicit seed > draw explicit seed > name-derived enclosing seed.
+    const effectiveSeed: number | undefined =
+      childSeed ?? current.seed ?? current.draw?.seed ?? inheritedSeed;
+
+    // 1. Evaluate `space.bindings` against enclosing parent quantities.
+    const boundOnSpace: Record<string, number> = Object.create(null) as Record<string, number>;
+    const boundUnits: Record<string, string> = Object.create(null) as Record<string, string>;
+    if (current.bindings) {
+      for (const [key, expr] of Object.entries(current.bindings)) {
+        const expectedUnit = current.draw?.units && Object.hasOwn(current.draw.units, key)
+          ? current.draw.units[key]
+          : undefined;
+        const measured = evaluateExpressionAt(
+          expr,
+          parentValues,
+          parentUnits,
+          expectedUnit,
+          [...source, "bindings", key],
+          parentMeasures,
+        );
+        if (measured !== undefined) {
+          boundOnSpace[key] = measured.value;
+          if (measured.unit !== undefined) boundUnits[key] = measured.unit;
+        }
+      }
+    }
+
+    // 2. Evaluate `child.bindings` against enclosing parent quantities (wins over space.bindings).
+    const boundFromChild: Record<string, number> = Object.create(null) as Record<string, number>;
+    if (childBindings && childSourceAt) {
+      for (const [key, expr] of Object.entries(childBindings)) {
+        const expectedUnit = current.draw?.units && Object.hasOwn(current.draw.units, key)
+          ? current.draw.units[key]
+          : undefined;
+        const measured = evaluateExpressionAt(
+          expr,
+          parentValues,
+          parentUnits,
+          expectedUnit,
+          [...childSourceAt, "bindings", key],
+          parentMeasures,
+        );
+        if (measured !== undefined) {
+          boundFromChild[key] = measured.value;
+          if (measured.unit !== undefined) boundUnits[key] = measured.unit;
+        }
+      }
+    }
+
+    // 3. Merge explicit fixed values for `drawModel` or direct use.
+    const fixed: Record<string, number> = Object.create(null) as Record<string, number>;
+    if (current.draw?.fixed) {
+      for (const [k, v] of Object.entries(current.draw.fixed)) {
+        if (v !== undefined) fixed[k] = v;
+      }
+    }
+    for (const [k, v] of Object.entries(boundOnSpace)) fixed[k] = v;
+    if (current.values) {
+      for (const [k, v] of Object.entries(current.values)) fixed[k] = v;
+    }
+    for (const [k, v] of Object.entries(boundFromChild)) fixed[k] = v;
+    if (childValues) {
+      for (const [k, v] of Object.entries(childValues)) fixed[k] = v;
+    }
+
+    // 4. Evaluate `space.draw` once per space occurrence (single evaluation per quantity).
+    if (current.draw) {
+      const drawn = drawModel({
+        ...current.draw,
+        ...(effectiveSeed !== undefined ? { seed: effectiveSeed } : {}),
+        fixed,
+      });
+      const prefixDraw = (finding: Finding): Finding => ({
+        ...finding,
+        segments: [...source, "draw", ...finding.segments],
+      });
+      if (!drawn.success) {
+        errors.push(...drawn.errors.map(prefixDraw));
+      }
+      if (drawn.warnings) {
+        warnings.push(...drawn.warnings.map(prefixDraw));
+      }
+      for (const [k, u] of Object.entries(current.draw.units)) units[k] = u;
+      for (const [k, u] of Object.entries(boundUnits)) {
+        if (!Object.hasOwn(units, k)) units[k] = u;
+      }
+      for (const [k, v] of Object.entries(fixed)) values[k] = v;
+      if (drawn.value) {
+        for (const [k, v] of Object.entries(drawn.value.values)) values[k] = v;
+      }
+    } else {
+      // No draw: inherit root/bound quantities + explicit values.
+      if (spacePath.length === 0) {
+        for (const [k, v] of Object.entries(parentValues)) values[k] = v;
+        for (const [k, u] of Object.entries(parentUnits)) units[k] = u;
+      }
+      for (const [k, u] of Object.entries(boundUnits)) units[k] = u;
+      for (const [k, v] of Object.entries(fixed)) values[k] = v;
+    }
+
+    scopes.set(JSON.stringify(spacePath), { values, units });
+
+    // 5. Bind expressions across layout, places, openings, ways, and children using one shared
+    //    `measures` cache so repeated expression objects evaluate once.
+    const ownMeasures = new Map<object, IModelMeasure>();
+    const bindPayload = <T>(payload: T, rootSegs: Path, defaultUnit?: string): T =>
+      resolvePayload(payload, values, units, ownMeasures, [...source, ...rootSegs], defaultUnit);
+
+    const boundLayout = current.layout
+      ? bindPayload(current.layout, ["layout"])
+      : undefined;
+
+    const boundPlaces = current.places.map((place, i) => {
+      const boundFrame = bindPayload(place.frame, ["places", i, "frame"]);
+      const boundAlong = place.along !== undefined
+        ? bindPayload(place.along, ["places", i, "along"])
+        : undefined;
+      if (boundFrame === place.frame && boundAlong === place.along) return place;
+      return {
+        ...place,
+        frame: boundFrame,
+        ...(boundAlong !== undefined ? { along: boundAlong } : {}),
+      };
+    });
+
+    const boundOpenings = current.openings
+      ? current.openings.map((opening, i) => {
+          const boundCut = bindPayload(opening.cut, ["openings", i, "cut"], "m");
+          return boundCut === opening.cut ? opening : { ...opening, cut: boundCut };
+        })
+      : undefined;
+
+    const boundWays = current.ways
+      ? current.ways.map((way, i) => bindPayload(way, ["ways", i]))
+      : undefined;
+
+    const boundChildren = current.children
+      ? current.children.map((child, i) => {
+          const at: Path = [...source, "children", i];
+          const raw = child as {
+            readonly frame?: unknown;
+            readonly place?: unknown;
+          };
+          const hasFrame = raw.frame !== undefined;
+          const hasPlace = raw.place !== undefined;
+          const nextFrame = hasFrame ? bindPayload(raw.frame, ["children", i, "frame"]) : undefined;
+          const nextPlace = hasPlace ? bindPayload(raw.place, ["children", i, "place"]) : undefined;
+          // Derive each child's stream seed from its literal `child.name`, NEVER its array index!
+          const derivedSeed =
+            effectiveSeed !== undefined
+              ? deriveSeed(effectiveSeed, "space", child.name)
+              : undefined;
+          const sub = bindSpace(
+            child.space,
+            [...spacePath, child.name],
+            [...at, "space"],
+            values,
+            units,
+            derivedSeed,
+            child.seed,
+            child.values,
+            child.bindings,
+            at,
+          );
+          const nextChild = {
+            ...child,
+            ...(hasFrame ? { frame: nextFrame } : {}),
+            ...(hasPlace ? { place: nextPlace } : {}),
+            space: sub.space,
+            bindings: undefined,
+            values: undefined,
+          } as IAutoMoviePartSpace.IChild;
+          return nextChild;
+        })
+      : undefined;
+
+    active.delete(current);
+    const resultSpace: IAutoMoviePartSpace = {
+      ...current,
+      ...(boundLayout !== undefined ? { layout: boundLayout } : {}),
+      places: boundPlaces,
+      ...(boundOpenings !== undefined ? { openings: boundOpenings } : {}),
+      ...(boundWays !== undefined ? { ways: boundWays } : {}),
+      ...(boundChildren !== undefined ? { children: boundChildren } : {}),
+      draw: undefined,
+      bindings: undefined,
+      values: undefined,
+    };
+    return { space: resultSpace, changed: true };
+  }
+
+  function evaluateExpressionAt(
+    expr: IAutoMovieModelDeclaration.IExpression<string>,
+    values: Readonly<Record<string, number>>,
+    units: Readonly<Record<string, string>>,
+    expectedUnit: string | undefined,
+    at: Path,
+    measures: Map<object, IModelMeasure>,
+  ): IModelMeasure | undefined {
+    if (typeof expr === "number") {
+      if (!(Math.abs(expr) < Infinity)) {
+        errors.push(
+          familyFinding(
+            "model.space",
+            "range",
+            at,
+            null,
+            "Expected a finite numeric quantity.",
+            "Provide a finite number.",
+          ),
+        );
+        return undefined;
+      }
+      return { value: expr };
+    }
+    try {
+      const measure = modelArithmetic(
+        expr,
+        (quantity): IModelMeasure => {
+          if (!Object.hasOwn(values, quantity.dimension)) {
+            throw new MissingQuantityError(quantity.dimension);
+          }
+          const value = values[quantity.dimension]!;
+          const unit = Object.hasOwn(units, quantity.dimension) ? units[quantity.dimension] : undefined;
+          return unit === undefined ? { value } : { value, unit };
+        },
+        undefined,
+        measures,
+      );
+      if (
+        expectedUnit !== undefined &&
+        measure.unit !== undefined &&
+        measure.unit !== "" &&
+        measure.unit !== expectedUnit
+      ) {
+        errors.push(
+          familyFinding(
+            "model.space",
+            "range",
+            at,
+            measure.unit,
+            `Expected unit ${expectedUnit}, received ${measure.unit}.`,
+            `Supply a quantity in ${expectedUnit}.`,
+          ),
+        );
+        return undefined;
+      }
+      return measure;
+    } catch (error) {
+      if (error instanceof MissingQuantityError) {
+        errors.push(
+          familyFinding(
+            "model.space",
+            "reference",
+            at,
+            error.dimension,
+            `Unknown space quantity "${error.dimension}".`,
+            `Declare "${error.dimension}" in the space draw or bindings.`,
+          ),
+        );
+        return undefined;
+      }
+      if (error instanceof RangeError) {
+        errors.push(
+          familyFinding(
+            "model.space",
+            "range",
+            at,
+            null,
+            error.message,
+            "Correct the unit or arithmetic expression at this path.",
+          ),
+        );
+        return undefined;
+      }
+      throw error;
+    }
+  }
+
+  function resolvePayload<T>(
+    payload: T,
+    values: Readonly<Record<string, number>>,
+    units: Readonly<Record<string, string>>,
+    measures: Map<object, IModelMeasure>,
+    basePath: Path,
+    initialUnit?: string,
+  ): T {
+    const path: (string | number)[] = [...basePath];
+    return visitNode(payload, initialUnit) as T;
+
+    function visitNode(node: unknown, expectedUnit: string | undefined): unknown {
+      if (node === null || typeof node !== "object") return node;
+      if (ArrayBuffer.isView(node)) return node;
+      if (Array.isArray(node)) {
+        let out: unknown[] | undefined;
+        for (let i: number = 0; i < node.length; ++i) {
+          const item = node[i];
+          path.push(i);
+          const mapped = visitNode(item, expectedUnit);
+          path.pop();
+          if (out !== undefined) out[i] = mapped;
+          else if (!Object.is(mapped, item)) {
+            out = node.slice(0, i);
+            out[i] = mapped;
+          }
+        }
+        return out ?? node;
+      }
+      const record = node as Readonly<Record<string, unknown>>;
+      if (isExpressionObject(record)) {
+        const measured = evaluateExpressionAt(
+          record as unknown as IAutoMovieModelDeclaration.IExpression<string>,
+          values,
+          units,
+          expectedUnit,
+          [...path],
+          measures,
+        );
+        if (measured === undefined) {
+          failedPrefixes.add(JSON.stringify(basePath));
+          return node;
+        }
+        return measured.value;
+      }
+      // Keep part uses, compiler references, nested declarations, and raw mesh buffers opaque.
+      if (
+        "part" in record ||
+        (record.type === "reference" && typeof record.target === "string") ||
+        (record.type === "mesh" && record.mesh !== undefined && typeof record.mesh === "object") ||
+        record.type === "space"
+      ) {
+        return node;
+      }
+      let out: Record<string, unknown> | undefined;
+      const entries = Object.entries(record);
+      for (let i: number = 0; i < entries.length; ++i) {
+        const [key, value] = entries[i]!;
+        if (
+          key === "location" ||
+          key === "seed" ||
+          key === "choices" ||
+          key === "couplings" ||
+          key === "lightSets" ||
+          key === "use"
+        ) {
+          if (out !== undefined) out[key] = value;
+          continue;
+        }
+        const childUnit = unitForField(key, record, expectedUnit);
+        path.push(key);
+        const mapped = visitNode(value, childUnit);
+        path.pop();
+        if (out !== undefined) out[key] = mapped;
+        else if (!Object.is(mapped, value)) {
+          out = {};
+          for (let j: number = 0; j < i; ++j) {
+            const [pk, pv] = entries[j]!;
+            out[pk] = pv;
+          }
+          out[key] = mapped;
+        }
+      }
+      return out ?? node;
+    }
+  }
+}
+
+export namespace bindPartSpaceQuantities {
+  export interface IOptions {
+    readonly bindings?: Readonly<Record<string, number>>;
+    readonly units?: Readonly<Record<string, string>>;
+    readonly seed?: number;
+  }
+
+  export interface IScope {
+    readonly values: Readonly<Record<string, number>>;
+    readonly units: Readonly<Record<string, string>>;
+  }
+
+  export interface IResult {
+    readonly space: IAutoMoviePartSpace;
+    readonly values: Readonly<Record<string, number>>;
+    readonly units: Readonly<Record<string, string>>;
+    readonly scopes: ReadonlyMap<string, IScope>;
+    readonly failedPrefixes: ReadonlySet<string>;
+    readonly errors: readonly Finding[];
+    readonly warnings: readonly Finding[];
+  }
+}
+
+class MissingQuantityError extends Error {
+  public readonly dimension: string;
+  public constructor(dimension: string) {
+    super(`Missing bound quantity "${dimension}".`);
+    this.dimension = dimension;
+  }
+}
+
+function spaceTreeHasQuantities(
+  space: IAutoMoviePartSpace,
+  seen: ReadonlySet<IAutoMoviePartSpace>,
+): boolean {
+  if (seen.has(space)) return false;
+  if (
+    space.draw !== undefined ||
+    space.bindings !== undefined ||
+    (space.values !== undefined && Object.keys(space.values).length > 0)
+  ) {
+    return true;
+  }
+  const nextSeen = new Set(seen);
+  nextSeen.add(space);
+  for (const child of space.children ?? []) {
+    if (
+      child.seed !== undefined ||
+      child.values !== undefined ||
+      child.bindings !== undefined ||
+      spaceTreeHasQuantities(child.space, nextSeen)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isExpressionObject(record: Readonly<Record<string, unknown>>): boolean {
+  if (typeof record.dimension === "string") return true;
+  if (typeof record.operator === "string" && "left" in record && "right" in record) return true;
+  if (typeof record.function === "string" && "of" in record) return true;
+  return false;
+}
+
+const METRE_FIELDS: ReadonlySet<string> = new Set([
+  "xyz",
+  "offset",
+  "position",
+  "rest",
+  "at",
+  "width",
+  "height",
+  "depth",
+  "radius",
+  "length",
+  "spacing",
+  "gap",
+  "clearance",
+  "margin",
+  "thickness",
+  "wallThickness",
+  "slabThickness",
+  "headroom",
+  "landing",
+  "tolerance",
+  "elevation",
+  "amplitude",
+  "mean",
+  "originHeight",
+  "maximumRiser",
+  "x",
+  "y",
+  "z",
+]);
+
+const DEGREE_FIELDS: ReadonlySet<string> = new Set([
+  "degrees",
+  "heading",
+  "facingDeg",
+  "yaw",
+  "pitch",
+  "roll",
+  "angle",
+]);
+
+const PLAIN_FIELDS: ReadonlySet<string> = new Set([
+  "xyzw",
+  "turn",
+  "rotation",
+  "out",
+  "slopeX",
+  "slopeZ",
+  "count",
+  "rows",
+  "columns",
+]);
+
+function unitForField(
+  key: string,
+  parent: Readonly<Record<string, unknown>>,
+  inheritedUnit: string | undefined,
+): string | undefined {
+  if (key === "along") {
+    // Facing frame `along` is a unitless direction vector; opening/relation `along` is a metre span.
+    return parent.type === "facing" ? "" : undefined;
+  }
+  if ((key === "x" || key === "y" || key === "z" || key === "w") && "w" in parent) {
+    // Quaternion `{ x, y, z, w }` components are dimensionless.
+    return "";
+  }
+  if (METRE_FIELDS.has(key)) return "m";
+  if (DEGREE_FIELDS.has(key)) return "degrees";
+  if (PLAIN_FIELDS.has(key)) return "";
+  return inheritedUnit;
+}
