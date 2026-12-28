@@ -16,6 +16,7 @@ export function relayFrames(
   }[],
 ): IFramePlace {
   const sources: IFramePlace.ISource[] = [];
+  const byBody: Map<number, Map<number, Float64Array>> = new Map();
   let given: Float64Array | null = new Float64Array(6);
   for (const { of, rule } of parts) {
     const carry = (
@@ -24,10 +25,17 @@ export function relayFrames(
       stride: number,
       to: Float64Array,
     ): void => {
-      const read = (row: number): number => from[first + stride * row]!;
       const { linear, angular }: IFramePlace.ITwist = rule({
-        linear: { x: read(0), y: read(1), z: read(2) },
-        angular: { x: read(3), y: read(4), z: read(5) },
+        linear: {
+          x: from[first]!,
+          y: from[first + stride]!,
+          z: from[first + 2 * stride]!,
+        },
+        angular: {
+          x: from[first + 3 * stride]!,
+          y: from[first + 4 * stride]!,
+          z: from[first + 5 * stride]!,
+        },
       });
       to[first] = to[first]! + linear.x;
       to[first + stride] = to[first + stride]! + linear.y;
@@ -37,10 +45,19 @@ export function relayFrames(
       to[first + 5 * stride] = to[first + 5 * stride]! + angular.z;
     };
     for (const { body, link, matrix } of of.sources) {
-      const moved: Float64Array = new Float64Array(36);
+      let links: Map<number, Float64Array> | undefined = byBody.get(body);
+      if (links === undefined) {
+        links = new Map();
+        byBody.set(body, links);
+      }
+      let moved: Float64Array | undefined = links.get(link);
+      if (moved === undefined) {
+        moved = new Float64Array(36);
+        links.set(link, moved);
+        sources.push({ body, link, matrix: moved });
+      }
       for (let column: number = 0; column < 6; ++column)
         carry(matrix, column, 6, moved);
-      sources.push({ body, link, matrix: moved });
     }
     if (given && of.given) carry(of.given, 0, 1, given);
     else given = null;

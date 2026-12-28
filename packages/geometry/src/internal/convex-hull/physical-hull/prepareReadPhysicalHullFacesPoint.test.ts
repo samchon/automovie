@@ -109,4 +109,22 @@ describe("prepareReadPhysicalHullFacesPoint", () => {
     );
     assert.throws(() => emptyRead({ x: 0, y: 0, z: 0 }), /span a volume/);
   });
+
+  test("handles far exterior points above 1e154 without squaring overflow skipping all faces", () => {
+    const distance = prepareReadPhysicalHullFacesPoint(hull, false);
+    const detailed = prepareReadPhysicalHullFacesPoint(hull, true);
+    const far: number = 1e160;
+    // Face projection at x = 1e160: exact distance is 1e160 - 1, normal +x.
+    const dFace: number = distance({ x: far, y: 0.5, z: 0.5 });
+    assert.ok(dFace > 0.99 * far && dFace < 1.01 * far, `expected ~1e160 face distance, got ${dFace}`);
+    const rFace = detailed({ x: far, y: 0.5, z: 0.5 });
+    assert.ok(rFace.distance > 0.99 * far && rFace.distance < 1.01 * far, `expected ~1e160 detail face distance, got ${rFace.distance}`);
+    assert.ok(Math.abs(rFace.normal.x - 1) < 1e-12 && Math.abs(rFace.normal.y) < 1e-12 && Math.abs(rFace.normal.z) < 1e-12);
+    // Edge/corner projection at (1e160, 1e160, 0.5): exact distance is sqrt(2) * (1e160 - 1).
+    const dEdge: number = distance({ x: far, y: far, z: 0.5 });
+    assert.ok(Math.abs(dEdge / far - Math.SQRT2) < 1e-12, `expected sqrt(2)*1e160 edge distance, got ${dEdge}`);
+    const rEdge = detailed({ x: far, y: far, z: 0.5 });
+    assert.ok(Math.abs(rEdge.distance / far - Math.SQRT2) < 1e-12, `expected sqrt(2)*1e160 detail edge distance, got ${rEdge.distance}`);
+    assert.ok(Math.abs(rEdge.normal.x - Math.SQRT1_2) < 1e-12 && Math.abs(rEdge.normal.y - Math.SQRT1_2) < 1e-12);
+  });
 });

@@ -5,6 +5,8 @@ import type { IAutoMovieMesh, IAutoMovieModel, IAutoMovieModelContact, IAutoMovi
 
 import { AutoMovieGeometryMeshCrossingQuery } from "../../geometry/intersection/AutoMovieGeometryMeshCrossingQuery";
 import { checkFormExpectation } from "../form-check/checkFormExpectation";
+import { prepareMeshGapSurface } from "../mesh-separation/prepareMeshGapSurface";
+import { measureContactPair } from "./measureContactPair";
 import { measureModelContacts } from "./measureModelContacts";
 
 const QUADS: readonly (readonly number[])[] = [
@@ -200,5 +202,40 @@ describe("measureModelContacts", () => {
       () => measureModelContacts(model([a, part("b", { type: "mesh", mesh: { positions: [], normals: null, uvs: null, indices: [], skin: null } })]), { contact: 0 }),
       /model contact part "b" has no triangle/,
     );
+  });
+
+  test("measureContactPair tests triangle crossings once per overlapping pair instead of both directions", () => {
+    const innerMesh: IAutoMovieMesh = box({ x: 0.25, y: 0.25, z: 0.25 }, { x: 0.75, y: 0.75, z: 0.75 });
+    const outerQuery = AutoMovieGeometryMeshCrossingQuery.prepare(unit);
+    const innerQuery = AutoMovieGeometryMeshCrossingQuery.prepare(innerMesh);
+    let crossingLookups: number = 0;
+    const makePlaced = (
+      id: string,
+      mesh: IAutoMovieMesh,
+      low: number[],
+      high: number[],
+      query: AutoMovieGeometryMeshCrossingQuery,
+    ) => ({
+      id,
+      mesh,
+      low,
+      high,
+      centroids: [[0.5, 0.5, 0.5]],
+      areas: [1],
+      area: 1,
+      surface: prepareMeshGapSurface(mesh, id),
+      crossing: () => {
+        ++crossingLookups;
+        return query;
+      },
+      winding: () => ({ inside: false, surface: false }),
+    });
+    const placedA = makePlaced("outer", unit, [0, 0, 0], [1, 1, 1], outerQuery);
+    const placedB = makePlaced("inner", innerMesh, [0.25, 0.25, 0.25], [0.75, 0.75, 0.75], innerQuery);
+    const res = measureContactPair(placedA, placedB, 1e-6);
+    assert.equal(res.relation, "apart");
+    // Old measureContactPair checked there.crossing().crosses(here.crossing()) || here.crossing().crosses(there.crossing()) (4 lookups);
+    // a single symmetric crossing test looks up each snapshot once (2 lookups).
+    assert.equal(crossingLookups, 2, `expected 2 crossing snapshot lookups, got ${crossingLookups}`);
   });
 });
