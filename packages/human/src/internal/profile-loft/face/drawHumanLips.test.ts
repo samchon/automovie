@@ -10,15 +10,21 @@ import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/huma
 import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
 import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
 import { registerHumanSkinFace } from "../../skin-rig/registerHumanSkinFace";
+import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { layHumanTestNeck } from "../../test/skin-rig/layHumanTestNeck";
 import { HUMAN_SKIN_ASSEMBLY } from "../HUMAN_SKIN_ASSEMBLY";
 import { composeHumanSkin } from "../composeHumanSkin";
 import { keepHumanSkinParts } from "../keepHumanSkinParts";
-import { drawHumanLids } from "./drawHumanLids";
+import { layHumanTrunk } from "../limb/layHumanTrunk";
+import { prepareHumanBodyDrawing } from "../limb/prepareHumanBodyDrawing";
+import { readHumanJoint } from "../readHumanJoint";
 import type { IHumanMouth } from "./IHumanMouth";
+import { drawHumanFace } from "./drawHumanFace";
 import { drawHumanHead } from "./drawHumanHead";
+import { drawHumanLids } from "./drawHumanLids";
 import { drawHumanLipSlit } from "./drawHumanLipSlit";
 import { drawHumanLips } from "./drawHumanLips";
+import { floorHumanChin } from "./floorHumanChin";
 import { layHumanFace } from "./layHumanFace";
 import { sketchHumanOralLining } from "./sketchHumanOralLining";
 
@@ -137,28 +143,7 @@ test("the average man's central lip has one wall from skin to lining at the lost
   // the boundary, even next to the curved tip of a cut.
   const centre: AutoMovieVector3Tuple = [0, 1569.9, 166.1];
   const step = Math.min(sketch.detail, cutter.detail) / 4;
-  const offsets = [-4, -3, -2, -1, 0, 1, 2, 3, 4];
-  const width = offsets.length;
-  const samples: AutoMovieVector3Tuple[] = [];
-  const boundary: number[] = [];
-  for (const i of offsets) for (const j of offsets) for (const k of offsets) {
-    if (Math.max(Math.abs(i), Math.abs(j), Math.abs(k)) === 4) boundary.push(samples.length);
-    samples.push([centre[0] + step * i, centre[1] + step * j, centre[2] + step * k]);
-  }
-  const signed = samples.map(joined);
-  const reached = new Set(boundary);
-  for (const v of reached) for (const jump of [1, width, width * width]) {
-    const index = Math.floor(v / jump) % width;
-    for (const direction of [-1, 1]) {
-      if (index + direction < 0 || index + direction >= width) continue;
-      const next = v + direction * jump;
-      if ((signed[v]! < 0) === (signed[next]! < 0)) reached.add(next);
-    }
-  }
-  const trapped = samples.flatMap((point, v) => reached.has(v) ? [] : [{
-    point, joined: signed[v], parts: [lips, skull, slit, sac].map((read) => read(point)),
-  }]);
-  assert.deepEqual(trapped, []);
+  assertConnected(centre, step, 4, joined, [lips, skull, slit, sac]);
   // A small component was discarded here in the average man's head. Check
   // both sides across one cell and sample each half cell along the ray.
   for (const x of [-2.6, 2.6])
@@ -180,3 +165,72 @@ test("the average man's central lip has one wall from skin to lining at the lost
       }));
     }
 });
+
+test("the cheek and lining of the average woman leave no enclosed sliver beside the lower lip", () => {
+  // Use the same head on its real neck as the mesh that dropped two
+  // components. Keep the lids in the union. Removing them changes the
+  // composition even though they are far from the site of the failure.
+  const { params } = HUMAN_TEST_PEOPLE.averageWoman;
+  const measures = humanBodyAnatomyResolve(params);
+  const joints = humanCanonicalJointsOf(params);
+  const identity = humanHeadAnatomyResolve(params, measures);
+  const { tube, neck } = layHumanTrunk(
+    joints, measures, [], undefined, floorHumanChin(readHumanJoint(joints, "leftEye"), measures, identity),
+  );
+  const face = drawHumanFace(joints, measures, identity, neck, []);
+  const oral = registerHumanSkinFace(face, joints, measures.sex, HUMAN_SKIN_ACCURACY, identity.face.mouth.dentition);
+  const head = prepareHumanBodyDrawing(measures).head(tube, face.sketches.head!);
+  const lining = sketchHumanOralLining(oral.mouth, HUMAN_SKIN_ACCURACY);
+  const sketches = { ...face.sketches, head, "mouth.sac": lining };
+  const { lips, lipSlit } = face.sketches;
+  const centre: AutoMovieVector3Tuple = [14.5, 1436.5, 134.5];
+  const step = Math.min(lips!.detail, lipSlit!.detail) / 4;
+  const parts = [lips!, head, lipSlit!, lining].map((sketch) => AutoMovieGeometryLoftAssembly.prepareDistance(sketch));
+  // Follow the actual end of the lower skin as well as the historical
+  // site. The wall turns inward here, one station before the backing
+  // of the lip. It must stay inside the carrier and outside either cut.
+  const rim = lips!.rows.map((row) => row.at(-4)!).filter(([x]) => x >= 0 && x <= face.mouth.half);
+  assert.ok(rim.length > 3);
+  const locations = rim.map((point) => ({
+    point, head: parts[1]!(point), slit: parts[2]!(point), lining: parts[3]!(point),
+  }));
+  assert.deepEqual(locations.filter(({ head, slit, lining }) => head >= 0 || slit <= 0 || lining <= 0), []);
+  for (const cuts of [["lipSlit"], ["lipSlit", "mouth.sac"]]) {
+    const selected = new Set(["head", "lips", "lids", ...cuts]);
+    const { tree, mirror } = composeHumanSkin(keepHumanSkinParts(HUMAN_SKIN_ASSEMBLY, selected)!, sketches);
+    const joined = AutoMovieGeometryLoftAssembly.prepareDistance(tree, mirror);
+    // The omission is reported at a vertex of the missing piece,
+    // not its centre. Include another half cell beyond its full span.
+    assertConnected(centre, step, 6, joined, parts);
+  }
+});
+
+/** A discarded island or cavity has samples of one sign cut off from the boundary of the box. */
+function assertConnected(
+  centre: AutoMovieVector3Tuple, step: number, half: number,
+  joined: (point: AutoMovieVector3Tuple) => number,
+  parts: readonly ((point: AutoMovieVector3Tuple) => number)[],
+): void {
+  const offsets = Array.from({ length: 2 * half + 1 }, (_, i) => i - half);
+  const width = offsets.length;
+  const samples: AutoMovieVector3Tuple[] = [];
+  const boundary: number[] = [];
+  for (const i of offsets) for (const j of offsets) for (const k of offsets) {
+    if (Math.max(Math.abs(i), Math.abs(j), Math.abs(k)) === half) boundary.push(samples.length);
+    samples.push([centre[0] + step * i, centre[1] + step * j, centre[2] + step * k]);
+  }
+  const signed = samples.map(joined);
+  const reached = new Set(boundary);
+  for (const v of reached) for (const jump of [1, width, width * width]) {
+    const index = Math.floor(v / jump) % width;
+    for (const direction of [-1, 1]) {
+      if (index + direction < 0 || index + direction >= width) continue;
+      const next = v + direction * jump;
+      if ((signed[v]! < 0) === (signed[next]! < 0)) reached.add(next);
+    }
+  }
+  const trapped = samples.flatMap((point, v) => reached.has(v) ? [] : [{
+    point, joined: signed[v], parts: parts.map((read) => read(point)),
+  }]);
+  assert.deepEqual(trapped, []);
+}
