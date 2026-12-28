@@ -38,177 +38,199 @@ import { stepRanks } from "./stepRanks";
  * @reference [Momentum](https://github.com/facebookresearch/momentum): trust-region QR solver step acceptance.
  */
 export function solveSteps(
-  problem: IPoseProblem,
-  start: IPoseState,
-  limit: number,
+  initialProblem: IPoseProblem,
+  initialStart: IPoseState,
+  initialLimit: number,
   spared?: ReadonlyMap<number, readonly number[]>,
-  contradicts: boolean = false,
-  foresees: boolean = false,
+  initialContradicts: boolean = false,
+  initialForesees: boolean = false,
 ): ISolvedSteps {
-  const { freedoms, ranks, findings } = problem;
-  const wishes: number = ranks.filter(({ phase }) => phase <= 2).length;
-  const series = prepareSeries(freedoms);
-  const largest = (step: Float64Array, of: "width" | "step"): number =>
-    step.reduce(
-      (most: number, change: number, unknown: number): number => (change === 0
-        ? most
-        : Math.max(most, Math.abs(change) / freedoms[unknown]![of])),
-      0,
-    );
+  let problem: IPoseProblem = initialProblem;
+  let start: IPoseState = initialStart;
+  let limit: number = initialLimit;
+  let contradicts: boolean = initialContradicts;
+  let foresees: boolean = initialForesees;
+  let priorRounds: number = 0;
+  let sharedProblem: IPoseProblem | undefined;
 
-  /** The best by the order of the ranks, whatever judged on the way. */
-  let answer: IPoseState = start;
-  let rounds: number = 0;
-  let stopped: ISolvedSteps["stopped"] = "rounds";
-  let eased: boolean = false;
-  /** Whether a step is still to tell which wishes the stronger ones contradict. */
-  let isOpen: boolean = foresees;
-  for (const gathered of contradicts ? [0] : [wishes, 0]) {
-    let [best, now]: [IPoseState, IPoseState] = [answer, answer];
-    let radius: number = 1;
-    let failures: number = 0;
-    let before: number = Infinity;
-    stopped = "rounds";
-    eased = false;
-    series(null);
-    /** Whether the shortest steps still find a better pose. If not, it tells how the search has ended. */
-    const closesIn = (): boolean => {
-      const found = closeIn(
-        problem,
-        best,
-        () => false,
-        1,
-        limit - rounds,
-        spared,
+  outer: for (;;) {
+    const { freedoms, ranks, findings } = problem;
+    const wishes: number = ranks.filter(({ phase }) => phase <= 2).length;
+    const series = prepareSeries(freedoms);
+    const largest = (step: Float64Array, of: "width" | "step"): number =>
+      step.reduce(
+        (most: number, change: number, unknown: number): number => (change === 0
+          ? most
+          : Math.max(most, Math.abs(change) / freedoms[unknown]![of])),
+        0,
       );
-      rounds += found.rounds;
-      if (comparePoses(found.state, best, gathered)) {
-        [best, now, radius] = [found.state, found.state, SHORTEST];
-        return true;
-      }
-      const { promised } = found;
-      if (promised !== null)
-        stopped =
-          compareMisses(promised, best.misses, gathered) > 0 ? "stalled" : "settled";
-      // Without a step either nothing was missed, or there was no round or no answer left for one.
-      else if (best.misses.every(({ most }) => isMet(most)))
-        stopped = "settled";
-      return false;
-    };
-    // Wishes that are all within their tolerance have nothing left to gather.
-    while (
-      rounds < limit &&
-      (gathered === 0 ||
-      best.misses.slice(0, wishes).some(({ most }) => !isMet(most)))
-    ) {
-      ++rounds;
-      const asked = takeStaged(stepRanks(problem, now, radius, null), findings);
-      if (asked === null)
-        return { state: answer, rounds, stopped: "rounds", eased: false };
-      const { promised } = asked;
-      if (isOpen) {
-        const shared: IPoseProblem = keepPosture(
+
+    /** The best by the order of the ranks, whatever judged on the way. */
+    let answer: IPoseState = start;
+    let rounds: number = 0;
+    let stopped: ISolvedSteps["stopped"] = "rounds";
+    let eased: boolean = false;
+    /** Whether a step is still to tell which wishes the stronger ones contradict. */
+    let isOpen: boolean = foresees;
+    for (const gathered of contradicts ? [0] : [wishes, 0]) {
+      let [best, now]: [IPoseState, IPoseState] = [answer, answer];
+      let radius: number = 1;
+      let failures: number = 0;
+      let before: number = Infinity;
+      stopped = "rounds";
+      eased = false;
+      series(null);
+      /** Whether the shortest steps still find a better pose. If not, it tells how the search has ended. */
+      const closesIn = (): boolean => {
+        const found = closeIn(
           problem,
-          { rows: now.rows, misses: promised },
-          asked.missed,
+          best,
+          () => false,
+          1,
+          limit - rounds,
+          spared,
         );
-        // A joint that the greatest length of a step cuts misses its wish for that alone.
-        const isCut = (unknown: number): boolean => Math.abs(asked.step[unknown]!) >=
-          TOUCHES * radius * freedoms[unknown]!.step;
-        if (shared !== problem && ![...shared.posture!.joints].some(isCut)) {
-          const rest: ISolvedSteps = solveSteps(
-            shared,
-            readState(shared, now.pose, spared, true),
-            limit - rounds,
-            spared,
-            true,
-          );
-          return { ...rest, rounds: rounds + rest.rounds, shared };
+        rounds += found.rounds;
+        if (comparePoses(found.state, best, gathered)) {
+          [best, now, radius] = [found.state, found.state, SHORTEST];
+          return true;
         }
-        // At extension the first step can correct a lateral miss without
-        // revealing the bend that a shorter reach will require.
-        isOpen = shared !== problem || largest(asked.step, "step") >= TOUCHES * radius ||
-          promised.some(({ most }, rank) => rank < wishes && !isMet(most));
-      }
-      const gains: boolean = compareMisses(promised, best.misses, gathered) > 0;
-      const within: boolean = now.misses.every(({ most }) => isMet(most));
-      const factor: number = series(within ? asked.step : null);
-      const { least, most: greatest } = now.box;
-      const step: Float64Array = asked.step.map(
-        (change: number, unknown: number): number =>
-          Math.min(
-            Math.max(factor * change, least[unknown]!),
-            greatest[unknown]!,
-          ),
-      );
-      const [way, far]: [number, number] = [
-        largest(step, "width"),
-        largest(step, "step"),
-      ];
-      let trial: IPoseState = readState(
-        problem,
-        movePose(problem, now.pose, step),
-        spared,
-        true,
-      );
+        const { promised } = found;
+        if (promised !== null)
+          stopped =
+            compareMisses(promised, best.misses, gathered) > 0 ? "stalled" : "settled";
+        // Without a step either nothing was missed, or there was no round or no answer left for one.
+        else if (best.misses.every(({ most }) => isMet(most)))
+          stopped = "settled";
+        return false;
+      };
+      // Wishes that are all within their tolerance have nothing left to gather.
+      while (
+        rounds < limit &&
+        (gathered === 0 ||
+        best.misses.slice(0, wishes).some(({ most }) => !isMet(most)))
+      ) {
+        ++rounds;
+        const asked = takeStaged(stepRanks(problem, now, radius, null), findings);
+        if (asked === null)
+          return {
+            state: answer,
+            rounds: priorRounds + rounds,
+            stopped: "rounds",
+            eased: false,
+            ...(sharedProblem === undefined ? {} : { shared: sharedProblem }),
+          };
+        const { promised } = asked;
+        if (isOpen) {
+          const shared: IPoseProblem = keepPosture(
+            problem,
+            { rows: now.rows, misses: promised },
+            asked.missed,
+          );
+          // A joint that the greatest length of a step cuts misses its wish for that alone.
+          const isCut = (unknown: number): boolean => Math.abs(asked.step[unknown]!) >=
+            TOUCHES * radius * freedoms[unknown]!.step;
+          if (shared !== problem && ![...shared.posture!.joints].some(isCut)) {
+            priorRounds += rounds;
+            sharedProblem = shared;
+            start = readState(shared, now.pose, spared, true);
+            limit -= rounds;
+            problem = shared;
+            contradicts = true;
+            foresees = false;
+            continue outer;
+          }
+          // At extension the first step can correct a lateral miss without
+          // revealing the bend that a shorter reach will require.
+          isOpen = shared !== problem || largest(asked.step, "step") >= TOUCHES * radius ||
+            promised.some(({ most }, rank) => rank < wishes && !isMet(most));
+        }
+        const gains: boolean = compareMisses(promised, best.misses, gathered) > 0;
+        const within: boolean = now.misses.every(({ most }) => isMet(most));
+        const factor: number = series(within ? asked.step : null);
+        const { least, most: greatest } = now.box;
+        const step: Float64Array = asked.step.map(
+          (change: number, unknown: number): number =>
+            Math.min(
+              Math.max(factor * change, least[unknown]!),
+              greatest[unknown]!,
+            ),
+        );
+        const [way, far]: [number, number] = [
+          largest(step, "width"),
+          largest(step, "step"),
+        ];
+        let trial: IPoseState = readState(
+          problem,
+          movePose(problem, now.pose, step),
+          spared,
+          true,
+        );
 
-      const agrees: boolean = promised.slice(0, wishes).every(({ most }) =>
-        isMet(most),
-      );
-      const back = bringBack(
-        problem,
-        best,
-        trial,
-        agrees,
-        radius,
-        limit - rounds,
-        spared,
-      );
-      rounds += back.rounds;
-      trial = back.state;
-      if (comparePoses(trial, answer, 0)) answer = trial;
+        const agrees: boolean = promised.slice(0, wishes).every(({ most }) =>
+          isMet(most),
+        );
+        const back = bringBack(
+          problem,
+          best,
+          trial,
+          agrees,
+          radius,
+          limit - rounds,
+          spared,
+        );
+        rounds += back.rounds;
+        trial = back.state;
+        if (comparePoses(trial, answer, 0)) answer = trial;
 
-      const better: boolean = comparePoses(trial, best, gathered);
-      const small: boolean = way <= SMALL && !gains;
-      const misses: boolean = best.misses.slice(0, wishes).some(
-        ({ most }) => !isMet(most),
-      );
-      if (!gains && !small && !better && misses && now === best) {
-        // Nothing is promised here. By their order, a shorter step may still find something.
-        if (gathered > 0) break;
-        radius = Math.min(radius, far) / 4;
-        if (radius < SHORTEST && !closesIn()) break;
-        continue;
+        const better: boolean = comparePoses(trial, best, gathered);
+        const small: boolean = way <= SMALL && !gains;
+        const misses: boolean = best.misses.slice(0, wishes).some(
+          ({ most }) => !isMet(most),
+        );
+        if (!gains && !small && !better && misses && now === best) {
+          // Nothing is promised here. By their order, a shorter step may still find something.
+          if (gathered > 0) break;
+          radius = Math.min(radius, far) / 4;
+          if (radius < SHORTEST && !closesIn()) break;
+          continue;
+        }
+        const shrinks: boolean = within &&
+          trial.misses.every(({ most }) => isMet(most)) &&
+          way < TOUCHES * before;
+        before = within ? way : Infinity;
+        if (better || shrinks) {
+          best = trial;
+          failures = 0;
+          if (far >= TOUCHES * radius) radius = Math.min(1, 2 * radius);
+        } else if (!small && ++failures >= 2) {
+          failures = 0;
+          now = best;
+          radius = Math.min(radius, far) / 4;
+          series(null);
+          if (radius < SHORTEST && !closesIn()) break;
+          continue;
+        }
+        now = trial;
+        if (small) {
+          stopped = "settled";
+          if (standsFor(trial, best)) best = trial;
+          eased = standsFor(best, answer);
+          if (eased) answer = best;
+          break;
+        }
       }
-      const shrinks: boolean = within &&
-        trial.misses.every(({ most }) => isMet(most)) &&
-        way < TOUCHES * before;
-      before = within ? way : Infinity;
-      if (better || shrinks) {
-        best = trial;
-        failures = 0;
-        if (far >= TOUCHES * radius) radius = Math.min(1, 2 * radius);
-      } else if (!small && ++failures >= 2) {
-        failures = 0;
-        now = best;
-        radius = Math.min(radius, far) / 4;
-        series(null);
-        if (radius < SHORTEST && !closesIn()) break;
-        continue;
-      }
-      now = trial;
-      if (small) {
-        stopped = "settled";
-        if (standsFor(trial, best)) best = trial;
-        eased = standsFor(best, answer);
-        if (eased) answer = best;
-        break;
-      }
+      // An even series may end a little dearer than its cheapest pose and meets the wishes better.
+      if (compareMisses(best.misses, answer.misses, 0) >= 0) answer = best;
     }
-    // An even series may end a little dearer than its cheapest pose and meets the wishes better.
-    if (compareMisses(best.misses, answer.misses, 0) >= 0) answer = best;
+    return {
+      state: answer,
+      rounds: priorRounds + rounds,
+      stopped,
+      eased,
+      ...(sharedProblem === undefined ? {} : { shared: sharedProblem }),
+    };
   }
-  return { state: answer, rounds, stopped, eased };
 }
 
 /**

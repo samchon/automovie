@@ -38,11 +38,22 @@ export function listFreedoms(
     (most: number, one: number): number => Math.max(most, one),
     0,
   );
+  const nearByBody: Map<number, IAutoMovieResolvedPose.IBody> = new Map(
+    near.bodies.map((one) => [one.body, one]),
+  );
+  const travelActive: boolean = Boolean(time?.jointsOnly || time?.other !== undefined);
+  const travelNeighbours = time && travelActive
+    ? (time.other ? [time, time.other] : [time])
+        .filter(({ over }) => over > 0)
+        .map(({ from, over, direction }) => ({
+          byBody: new Map(from.bodies.map((one) => [one.body, one])),
+          over,
+          direction,
+        }))
+    : [];
   for (const [index, { body, root, coordinates }] of part.unknowns.entries()) {
     const { rig } = staging.bodies[body]!;
-    const start: IAutoMovieResolvedPose.IBody = near.bodies.find(
-      (one) => one.body === body,
-    )!;
+    const start: IAutoMovieResolvedPose.IBody = nearByBody.get(body)!;
     const reach: number = reaches[index]!;
     // A rigid body's world translation is linear; when coupled with a larger bearer in one part,
     // scale its trust-region shift step to the part's reach so it does not throttle its bearer.
@@ -66,15 +77,14 @@ export function listFreedoms(
           ? { kind: "shift", axis, coordinate: -1, scale: 1, width: 2 * reach, step: SHIFT * shiftReach, comfort: null }
           : { kind: "spin", axis: axis - 3, coordinate: -1, scale: DEGREE, width: 2 * Math.PI, step: TURN, comfort: null });
     const columns: Int32Array = new Int32Array(rig.coordinates.length).fill(-1);
-    const travel = time?.jointsOnly || time?.other !== undefined
+    const travel = travelActive
       ? new Map<number, IPoseProblem.ITravel>()
       : undefined;
-    const neighbours = time && travel ? (time.other ? [time, time.other] : [time])
-      .filter(({ over }) => over > 0)
-      .map(({ from, over, direction }) => ({
-        pose: from.bodies.find((one) => one.body === body), over, direction,
-      }))
-      : [];
+    const neighbours = travelNeighbours.map(({ byBody, over, direction }) => ({
+      pose: byBody.get(body),
+      over,
+      direction,
+    }));
     for (const coordinate of coordinates) {
       const { unit, least, most } = rig.coordinates[coordinate]!;
       const turns: boolean = unit === "deg";

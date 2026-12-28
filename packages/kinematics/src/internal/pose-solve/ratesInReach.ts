@@ -20,12 +20,22 @@ export function ratesInReach(
 ): AutoMovieKinematicsPoseSolve.IRates | null {
   if (!reach?.jointsOnly || (reach.direction === undefined && reach.other?.direction === undefined))
     return rates;
+  const hereByBody = new Map(pose.bodies.map((one) => [one.body, one]));
+  const neighbourMaps = (reach.other ? [reach, reach.other] : [reach]).map(
+    ({ from, over, direction }) => ({
+      byBody: new Map(from.bodies.map((one) => [one.body, one])),
+      over,
+      direction,
+    }),
+  );
   let result: AutoMovieKinematicsPoseSolve.IRates | undefined;
   for (const { body, rig, columns } of bodies) {
-    const here = pose.bodies.find((one) => one.body === body);
+    const here = hereByBody.get(body);
     if (!here) continue;
-    const neighbours = (reach.other ? [reach, reach.other] : [reach]).map(({ from, over, direction }) => ({
-      pose: from.bodies.find((one) => one.body === body), over, direction,
+    const neighbours = neighbourMaps.map(({ byBody, over, direction }) => ({
+      pose: byBody.get(body),
+      over,
+      direction,
     }));
     for (const [axis, index] of columns.entries()) {
       if (index < 0) continue;

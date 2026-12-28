@@ -60,13 +60,61 @@ export function layFree(
   const tied: ReadonlySet<number> = new Set(
     rig.couplings.flatMap((one) => couplingCoordinates(rig, one)),
   );
-  const arrivals = new Set<number>();
-  for (const mass of others?.masses ?? []) {
-    if (mass.load !== null || mass.interval.end <= part.interval.start ||
-      mass.interval.end > part.interval.end || !mass.bodies.includes(body)) continue;
-    if (others?.masses?.some((one) => one.interval.start === mass.interval.end &&
-      one.load !== null && one.bodies.includes(body))) arrivals.add(mass.interval.end);
+  const coupledAxes: Set<number> = new Set();
+  for (let i: number = 0; i < rig.coordinates.length; ++i) {
+    const { by } = rig.coordinates[i]!;
+    if (by !== null) {
+      coupledAxes.add(i);
+      coupledAxes.add(by.coordinate);
+    }
   }
+  const beforeKnots: Set<number> = new Set();
+  for (const knot of knots) if (knot.before) beforeKnots.add(knot.second);
+  const arrivals: Set<number> = new Set();
+  if (others?.masses?.length) {
+    const loadedStarts: Set<number> = new Set();
+    for (const one of others.masses)
+      if (one.load !== null && one.bodies.includes(body))
+        loadedStarts.add(one.interval.start);
+    if (loadedStarts.size > 0)
+      for (const mass of others.masses) {
+        if (
+          mass.load !== null ||
+          mass.interval.end <= part.interval.start ||
+          mass.interval.end > part.interval.end ||
+          !loadedStarts.has(mass.interval.end) ||
+          !mass.bodies.includes(body)
+        )
+          continue;
+        arrivals.add(mass.interval.end);
+      }
+  }
+  const bodyBelow: IAutoMovieResolvedPieces[] = [];
+  for (const one of below) if (one.body === body) bodyBelow.push(one);
+  const bodyLocksByAxis: Map<number, IAutoMovieMotionInterval[]> = new Map();
+  if (others?.locks?.length)
+    for (const one of others.locks) {
+      if (one.body !== body) continue;
+      let list: IAutoMovieMotionInterval[] | undefined = bodyLocksByAxis.get(one.coordinate);
+      if (list === undefined) {
+        list = [];
+        bodyLocksByAxis.set(one.coordinate, list);
+      }
+      list.push(one.interval);
+    }
+  const bodyRuns: IAutoMovieMotionInterval[] = [];
+  if (others?.runs?.length)
+    for (const { run } of others.runs)
+      for (const one of run.pieces)
+        if (one.body === body) bodyRuns.push(one.interval);
+  const bodyRaised: IAutoMovieResolvedPieces[] = [];
+  if (others?.raised?.length)
+    for (const one of others.raised) if (one.body === body) bodyRaised.push(one);
+  const bodyCorrections: IAutoMovieResolvedPieces[] = [];
+  if (others?.corrections?.length)
+    for (const one of others.corrections)
+      if (one.body === body) bodyCorrections.push(one);
+
   let coordinates: (IAutoMovieStagedCurve | null)[] | undefined;
   for (const [axis, given] of part.coordinates.entries()) {
     if (given === null || tied.has(axis)) continue;
@@ -90,6 +138,9 @@ export function layFree(
       axis,
       staging.staging.tolerance,
     );
+    const axisLocks: readonly IAutoMovieMotionInterval[] =
+      bodyLocksByAxis.get(axis) ?? [];
+    const axisUncoupled: boolean = !coupledAxes.has(axis);
     let curve: IAutoMovieStagedCurve = given;
     let tooFast: boolean = false;
     for (const [index, end] of seconds.entries()) {
@@ -108,14 +159,11 @@ export function layFree(
         coverTime(curve, gap),
       );
       const passed: number = countPassed(sum, limits, tolerance);
-      const arrives = arrivals.has(end) && knots.some((knot) => knot.second === end && knot.before) &&
-        !rig.coordinates.some(({ by }, i) => by && (i === axis || by.coordinate === axis)) &&
-        !others?.locks?.some((one) => one.body === body && one.coordinate === axis &&
-          one.interval.start < end && one.interval.end > start) &&
-        !others?.runs.some(({ run }) => run.pieces.some((one) => one.body === body &&
-          one.interval.start < end && one.interval.end > start)) &&
-        !others?.raised.some((one) => one.body === body && one.coordinates[axis] &&
-          one.interval.start < end && one.interval.end > start);
+      const arrives = arrivals.has(end) && beforeKnots.has(end) &&
+        axisUncoupled &&
+        !axisLocks.some((interval) => interval.start < end && interval.end > start) &&
+        !bodyRuns.some((interval) => interval.start < end && interval.end > start) &&
+        !bodyRaised.some((one) => one.coordinates[axis] && one.interval.start < end && one.interval.end > start);
       const incoming = arrives ? landFreeRate(timed, body, axis, sum, limits) : null;
       if (!incoming && (passed === 0 || isShaped(axis, gap))) continue;
       const laid: IAutoMovieStagedCurve | null = incoming ?? layBetween(
@@ -140,8 +188,7 @@ export function layFree(
         ) => -one) }),
       });
     }
-    if (tooFast && knots.length >= 3 && !rig.coordinates.some((one, i) =>
-      one.by !== null && (i === axis || one.by.coordinate === axis)))
+    if (tooFast && knots.length >= 3 && axisUncoupled)
       curve = easeSpanRates(timed, body, axis, knots, curve, limits, tolerance,
         (time) => isShaped(axis, time) ? null : curveBelow(axis, time));
     if (curve === given) continue;
@@ -157,9 +204,8 @@ export function layFree(
   ): IAutoMovieStagedCurve | null {
     const parts: IAutoMovieStagedCurve[] = [];
     let reached: number = start;
-    for (const one of below) {
+    for (const one of bodyBelow) {
       if (
-        one.body !== body ||
         one.interval.start >= end ||
         one.interval.end <= start
       )
@@ -206,11 +252,11 @@ export function layFree(
       const stated = statement.type === "goal" ? statement.approach : statement.type === "relation" ? statement.begin?.approach : undefined;
       return own.length > 0 || (stated?.straight ?? 0) !== 0 || peak !== PLAIN_APPROACH.pace.peak || passes !== PLAIN_APPROACH.pace.passes;
     }) ||
-      (others?.locks ?? []).some((one) => one.body === body && one.coordinate === axis && meets(one.interval)) ||
-      (others?.runs ?? []).some(({ run }) => run.pieces.some((one) => one.body === body && meets(one.interval))) ||
-      (others?.raised ?? []).some((one) => one.body === body && one.coordinates[axis] !== null && meets(one.interval)) ||
-      (others?.corrections ?? []).some((one) =>
-        one.body === body && (one.coordinates[axis]?.times.some((second) => start < second && second < end) ?? false));
+      (bodyLocksByAxis.get(axis)?.some(meets) ?? false) ||
+      bodyRuns.some(meets) ||
+      bodyRaised.some((one) => one.coordinates[axis] !== null && meets(one.interval)) ||
+      bodyCorrections.some((one) =>
+        one.coordinates[axis]?.times.some((second) => start < second && second < end) ?? false);
   }
 
   /** A way through the values and speeds that a curve has at both ends, or `null` where none can be laid. */
