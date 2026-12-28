@@ -705,7 +705,7 @@ export namespace AutoMovieArchetypeCar {
     },
   } as const;
 
-  /** Parameters of a car's part: its class, drive side, model, body, cockpit, colors and sizes. */
+  /** Parameters of a car's part: its class, drive side, model, tyre, body, cockpit, colors and sizes. */
   export interface IPartParams
     extends Readonly<
       Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>
@@ -713,6 +713,7 @@ export namespace AutoMovieArchetypeCar {
     readonly kind?: Kind | "own";
     readonly drive?: "left" | "right";
     readonly model?: Model | "specimen";
+    readonly tyre?: Tyre;
     readonly body?: IBody;
     readonly engine?: boolean;
     readonly cockpit?: ICarCockpit;

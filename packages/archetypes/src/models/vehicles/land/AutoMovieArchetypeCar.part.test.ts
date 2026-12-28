@@ -103,3 +103,23 @@ test("mounts dual headlamp spot lights and look/light outputs on a car", (): voi
     fixture.close();
   }
 });
+
+test("applies published van and pickup tyre presets and rejects mismatched tyres", (): void => {
+  const inch = 0.0254;
+  for (const [kind, model, tyre, expectedDiameter] of [
+    ["van", "transitL1", "r16c", 16 * inch + 2 * 0.215 * 0.65],
+    ["van", "transitL2", "r17c", 17 * inch + 2 * 0.215 * 0.6],
+    ["pickup", "ranger4x2", "r17", 17 * inch + 2 * 0.255 * 0.7],
+    ["pickup", "ranger4x4", "r18", 18 * inch + 2 * 0.255 * 0.65],
+  ] as const) {
+    readPart(Car.part({ kind, model, tyre }), (car) => {
+      const wheelRadius = car.port("frontLeftSpinMark").at[1];
+      assert.ok(
+        Math.abs(wheelRadius - expectedDiameter / 2) <= 1e-6,
+        `${kind}/${model}/${tyre}: expected radius ${expectedDiameter / 2}, got ${wheelRadius}`,
+      );
+    });
+  }
+  assert.throws(() => Car.part({ kind: "sedan", tyre: "r16c" }), /not offered/i);
+  assert.throws(() => Car.part({ kind: "van", tyre: "r18" }), /not offered/i);
+});

@@ -11,8 +11,10 @@ import { CAR_BUILD } from "../../road-vehicle-geometry/CAR_BUILD";
 import { CAR_CLASSES } from "../../road-vehicle-geometry/CAR_CLASSES";
 import { CAR_COLORS } from "../../road-vehicle-geometry/CAR_COLORS";
 import { CAR_MODELS } from "../../road-vehicle-geometry/CAR_MODELS";
+import { CAR_RANGER_TYRES } from "../../road-vehicle-geometry/CAR_RANGER_TYRES";
 import { CAR_RECIPE_UNITS } from "../../road-vehicle-geometry/CAR_RECIPE_UNITS";
 import { CAR_READINGS } from "../../road-vehicle-geometry/CAR_READINGS";
+import { CAR_TRANSIT } from "../../road-vehicle-geometry/CAR_TRANSIT";
 import type { ICarBuild } from "../../road-vehicle-geometry/ICarBuild";
 import type { ICarTraits } from "../../road-vehicle-geometry/ICarTraits";
 import { referCarBody } from "../../road-vehicle-geometry/referCarBody";
@@ -109,6 +111,7 @@ export function declareCarPart(params: Car.IPartParams = {}): IAutoMoviePartAsse
     kind = "sedan",
     drive = "left",
     model,
+    tyre,
     engine = true,
     body: ownBody,
     cockpit,
@@ -137,9 +140,31 @@ export function declareCarPart(params: Car.IPartParams = {}): IAutoMoviePartAsse
   const rangesMap = CAR_MODELS.ranges as Readonly<
     Record<string, Readonly<Partial<Record<Dimension, Parameters<typeof middled<Dimension>>[0][Dimension]>>>>
   >;
-  const ranged = chosenModel !== undefined && chosenModel in rangesMap
-    ? middled<Dimension>(rangesMap[chosenModel]!)
-    : {};
+  const modelRanges = chosenModel === undefined ? undefined : rangesMap[chosenModel];
+  const ranged = modelRanges === undefined ? {} : middled<Dimension>(modelRanges);
+  const tyresMap: Readonly<
+    Record<string, Readonly<Record<string, Readonly<Partial<Record<Dimension, number>>>>>>
+  > = CAR_MODELS.tyres;
+  const modelTyres:
+    | Readonly<Record<string, Readonly<Partial<Record<Dimension, number>>>>>
+    | undefined =
+    chosenModel !== undefined
+      ? tyresMap[chosenModel]
+      : kind === "van"
+        ? CAR_TRANSIT.tyres
+        : kind === "pickup"
+          ? CAR_RANGER_TYRES
+          : undefined;
+  let tyreSizes: Readonly<Partial<Record<Dimension, number>>> = {};
+  if (tyre !== undefined) {
+    const matched = modelTyres?.[tyre];
+    if (matched === undefined) {
+      throw new RangeError(
+        `Tyre "${tyre}" is not offered for ${chosenModel ?? kind}.`,
+      );
+    }
+    tyreSizes = matched;
+  }
 
   const defaults = {
     ...BASE_FALLBACK,
@@ -148,6 +173,7 @@ export function declareCarPart(params: Car.IPartParams = {}): IAutoMoviePartAsse
     ...classSizes,
     ...ranged,
     ...listed,
+    ...tyreSizes,
   };
   const hasRecline: boolean = stated.recline !== 0;
 
