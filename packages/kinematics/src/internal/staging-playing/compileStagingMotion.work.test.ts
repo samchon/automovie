@@ -83,4 +83,40 @@ describe("Staging compilation demand-first rig opening", (): void => {
     assert.equal(clearanceReads - inlineClearanceReads, 1);
     assert.equal(lawReads - inlineLawReads, count);
   });
+
+  test("skips body rig scan in compileStagingMotion when staging.clearance is non-null", (): void => {
+    const base = createBarrierStaging();
+    let nullClearanceRigReads = 0;
+    let setClearanceRigReads = 0;
+    const wrapBodies = (bump: () => void) =>
+      base.bodies.map((body) => {
+        const rawRig = body.rig;
+        return {
+          ...body,
+          get rig() {
+            bump();
+            return rawRig;
+          },
+        };
+      });
+    const rNull = compileStagingMotion({
+      passes: bindPasses(),
+      staging: { ...base, clearance: null, bodies: wrapBodies(() => { ++nullClearanceRigReads; }) },
+      continues: null,
+      rig: () => assert.fail("All rigs are inline."),
+    });
+    const rSet = compileStagingMotion({
+      passes: bindPasses(),
+      staging: { ...base, clearance: { margin: 0.01 }, bodies: wrapBodies(() => { ++setClearanceRigReads; }) },
+      continues: null,
+      rig: () => assert.fail("All rigs are inline."),
+    });
+    assert.ok(rNull.value !== null && rSet.value !== null);
+    // With non-null clearance, compileStagingMotion must not pre-scan bodies[].rig before StagingOpening.
+    assert.equal(
+      nullClearanceRigReads - setClearanceRigReads,
+      base.bodies.length,
+      `expected ${base.bodies.length} fewer rig reads when clearance !== null, got null=${nullClearanceRigReads}, set=${setClearanceRigReads}`,
+    );
+  });
 });

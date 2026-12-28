@@ -15,6 +15,7 @@ import type { IKeyedCurves } from "./IKeyedCurves";
 import type { IRootAxes } from "./IRootAxes";
 import { coordinateFreedom } from "./coordinateFreedom";
 import { coordinateTolerance } from "./coordinateTolerance";
+import { couplingCoordinates } from "./couplingCoordinates";
 import { followCouplings } from "./followCouplings";
 import { layRoot } from "./layRoot";
 import { layTrack } from "./layTrack";
@@ -44,6 +45,7 @@ export function layBody(
   way: IAutoMovieResolvedPieces | null,
   findings: StagedFinding[],
   curves?: IKeyedCurves,
+  only?: { readonly root: boolean; readonly coordinates: ReadonlySet<number> | null },
 ): IAutoMovieResolvedPieces {
   const { staging, schedule } = ground;
   const { id, rig, start, from, to } = staging.bodies[body]!;
@@ -54,7 +56,28 @@ export function layBody(
     start: second(from),
     end: second(to),
   };
-  const axes: IRootAxes = rootAxes(ground, body, way, life.start);
+  const wantRoot: boolean = only?.root ?? true;
+  let wantCoords: ReadonlySet<number> | null = only?.coordinates ?? null;
+  if (wantCoords !== null && wantCoords.size > 0 && rig.couplings.length > 0) {
+    // Expand demanded coordinates to their coupling connected component so coupled followers stay exact.
+    const expanded = new Set<number>(wantCoords);
+    let grew = true;
+    while (grew) {
+      grew = false;
+      for (const coupling of rig.couplings) {
+        const members = couplingCoordinates(rig, coupling);
+        if (!members.some((c) => expanded.has(c))) continue;
+        for (const c of members) {
+          if (!expanded.has(c)) {
+            expanded.add(c);
+            grew = true;
+          }
+        }
+      }
+    }
+    wantCoords = expanded;
+  }
+  const axes: IRootAxes | null = wantRoot ? rootAxes(ground, body, way, life.start) : null;
   const bases: IBodyBases = readBases(
     staging,
     schedule,
@@ -62,6 +85,7 @@ export function layBody(
     stated,
     axes,
     findings,
+    wantCoords,
   );
 
   const still: Float64Array = Float64Array.from(
@@ -70,6 +94,7 @@ export function layBody(
   );
   const coordinates: (IAutoMovieStagedCurve | null)[] = rig.coordinates.map(
     (one, index: number): IAutoMovieStagedCurve | null => {
+      if (wantCoords !== null && !wantCoords.has(index)) return null;
       const begins = statedStart(staging, body, index);
       const freedom: IAutoMovieRigFreedom | null = coordinateFreedom(rig, index);
       const laid = layTrack(
@@ -100,8 +125,19 @@ export function layBody(
       return laid;
     },
   );
-  const root = layRoot(staging, body, life, bases, axes, way, findings, curves);
+  const root = wantRoot
+    ? layRoot(staging, body, life, bases, axes!, way, findings, curves)
+    : { holder: way?.holder ?? -1, place: way?.place ?? null, attitude: way?.attitude ?? null };
 
+  if (rig.couplings.length === 0 || (wantCoords !== null && wantCoords.size === 0)) {
+    return {
+      body,
+      interval: life,
+      ...root,
+      coordinates,
+      still,
+    };
+  }
   const named: ReadonlySet<number> = new Set(
     bases.coordinates.flatMap(
       (uses: readonly IBaseUse[], index: number): number[] => (uses.length > 0

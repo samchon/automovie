@@ -62,21 +62,35 @@ export function layBases(
     ? schedule.seconds[moment]!
     : schedule.seconds[1]!);
 
-  const needed: Uint8Array | null = demand ? new Uint8Array(count) : null;
-  if (needed !== null) {
-    const stack: number[] = [];
-    for (const { unknown: { body } } of demand!.unknowns) {
-      if (body >= 0 && body < count && needed[body] === 0) {
-        needed[body] = 1;
-        stack.push(body);
+  const needRoot: Uint8Array | null = demand ? new Uint8Array(count) : null;
+  // `undefined` = body skipped, `null` = all coordinates needed, `Set` = specific coordinates needed.
+  const needCoords: (Set<number> | null | undefined)[] | null = demand ? new Array(count) : null;
+  if (needRoot !== null && needCoords !== null) {
+    const rootStack: number[] = [];
+    for (const { unknown: { body, root, coordinates } } of demand!.unknowns) {
+      if (body < 0 || body >= count) continue;
+      if (root && needRoot[body] === 0) {
+        needRoot[body] = 1;
+        rootStack.push(body);
+      }
+      if (coordinates.length > 0 && needCoords[body] !== null) {
+        let own = needCoords[body];
+        if (own === undefined) {
+          own = new Set<number>();
+          needCoords[body] = own;
+        }
+        for (let i = 0; i < coordinates.length; ++i) own.add(coordinates[i]!);
       }
     }
-    while (stack.length > 0) {
-      const body: number = stack.pop()!;
+    while (rootStack.length > 0) {
+      const body: number = rootStack.pop()!;
       for (const dep of waitsOf(body)) {
-        if (dep >= 0 && dep < count && needed[dep] === 0) {
-          needed[dep] = 1;
-          stack.push(dep);
+        if (dep < 0 || dep >= count) continue;
+        // Upstream frame owners can expose any link frame, so lay both their root and coordinates.
+        needCoords[dep] = null;
+        if (needRoot[dep] === 0) {
+          needRoot[dep] = 1;
+          rootStack.push(dep);
         }
       }
     }
@@ -118,24 +132,34 @@ export function layBases(
   };
   let leftCount: number = 0;
   for (let body: number = 0; body < count; ++body) {
-    if (needed !== null && needed[body] === 0) {
+    const wantsRoot = needRoot === null || needRoot[body] === 1;
+    const wantsCoords = needCoords === null ? null : needCoords[body];
+    if (!wantsRoot && wantsCoords === undefined) {
       const { rig, start, from, to } = staging.bodies[body]!;
+      const coordCount = rig.coordinates.length;
       pieces[body] = {
         body,
         interval: { start: secondOf(from), end: secondOf(to) },
         holder: -1,
         place: null,
         attitude: null,
-        coordinates: Array.from({ length: rig.coordinates.length }, () => null),
-        still: Float64Array.from(
-          rig.coordinates,
-          (one, index: number): number => start?.values[index] ?? one.rest,
-        ),
+        coordinates: new Array<null>(coordCount).fill(null),
+        still: coordCount === 0
+          ? new Float64Array(0)
+          : start
+            ? start.values.slice()
+            : Float64Array.from(rig.coordinates, ({ rest }): number => rest),
       };
       continue;
     }
     remaining[body] = 1;
     ++leftCount;
+    if (!wantsRoot) {
+      // Coordinate-only demand never needs root-frame dependency ordering.
+      inDegree[body] = 0;
+      pushHeap(body);
+      continue;
+    }
     const waits: ReadonlySet<number> = waitsOf(body);
     let deg: number = 0;
     for (const dep of waits) {
@@ -180,11 +204,17 @@ export function layBases(
       if (updated === 0) pushHeap(next);
     }
     const before: IAutoMovieResolvedPieces[] = [];
-    for (const parent of dependencies[body]!) {
+    for (const parent of dependencies[body] ?? []) {
       const piece = pieces[parent];
       // A cycle leaves one root without the frame it named.
       if (piece !== undefined) before.push(piece);
     }
+    const only = needRoot === null
+      ? undefined
+      : {
+          root: needRoot[body] === 1,
+          coordinates: needCoords![body] === undefined ? new Set<number>() : needCoords![body]!,
+        };
     pieces[body] = layBody(
       { staging, schedule, pieces: before, tracks },
       body,
@@ -192,6 +222,7 @@ export function layBases(
       ways[body]![0] ?? null,
       findings,
       curves,
+      only,
     );
   }
   return answerWith(pieces, findings);
