@@ -31,7 +31,16 @@ export function solve2(
     const det: number = ad - bc;
     const size: number = Math.abs(ad) + Math.abs(bc);
     if (Math.abs(det) <= roundingBound(ENTRY_OPS, size)) return null;
-    return [(r[0] * d - b * r[1]) / det, (a * r[1] - c * r[0]) / det];
+    const maxR: number = Math.max(Math.abs(r[0]), Math.abs(r[1]));
+    if (maxR === 0 || (maxR > SAFE_LOW && maxR < SAFE_HIGH))
+      return [(r[0] * d - b * r[1]) / det, (a * r[1] - c * r[0]) / det];
+    const [rScaleA, rScaleB, rInvA, rInvB] = scalePairBoth(maxR);
+    const r0s: number = r[0] * rScaleA * rScaleB;
+    const r1s: number = r[1] * rScaleA * rScaleB;
+    return [
+      ((r0s * d - b * r1s) / det) * rInvA * rInvB,
+      ((a * r1s - c * r0s) / det) * rInvA * rInvB,
+    ];
   }
   const [sr0a, sr0b] = scalePair(row0);
   const [sr1a, sr1b] = scalePair(row1);
@@ -91,4 +100,11 @@ function scalePair(maxAbs: number): readonly [number, number] {
   const e: number = -ceilLog2Binary64(maxAbs);
   const half: number = Math.trunc(e / 2);
   return [powerOfTwo(half), powerOfTwo(e - half)];
+}
+
+function scalePairBoth(maxAbs: number): readonly [number, number, number, number] {
+  const e: number = -ceilLog2Binary64(maxAbs);
+  const half: number = Math.trunc(e / 2);
+  const rem: number = e - half;
+  return [powerOfTwo(half), powerOfTwo(rem), powerOfTwo(-half), powerOfTwo(-rem)];
 }

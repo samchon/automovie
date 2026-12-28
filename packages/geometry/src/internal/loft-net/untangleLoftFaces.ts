@@ -108,26 +108,20 @@ export function untangleLoftFaces({ indices, positions, normals, graph: { starts
   const read = (from: Float64Array, id: number): Vector => [from[3 * id]!, from[3 * id + 1]!, from[3 * id + 2]!];
   const accepted = new Map<number, { from: Vector; normal: Vector; landing: ILanding }>();
   const initiallyTurned = new Set<number>();
-  const faceFormCache: Map<number, number> = new Map();
-  const readFaceForm = (face: number): number => {
-    const cached: number | undefined = faceFormCache.get(face);
-    if (cached !== undefined) return cached;
-    const value: number = formOf(face);
-    faceFormCache.set(face, value);
-    return value;
-  };
-  const putVertex = (id: number, point: Vector, normal: Vector): void => {
-    put(id, point, normal);
-    for (let v: number = id; v < positions.length / 3; v += count)
-      for (let k: number = starts[v]!; k < starts[v + 1]!; ++k)
-        faceFormCache.delete(incident[k]!);
-  };
-  const worst = (id: number, first: boolean): number => {
+  const worst = (
+    id: number,
+    first: boolean,
+    scanCache: Map<number, number> | null,
+  ): number => {
     let least: number = 1;
     for (let v: number = id; v < positions.length / 3; v += count)
       for (let k: number = starts[v]!; k < starts[v + 1]!; ++k) {
         const face: number = incident[k]!;
-        const form: number = readFaceForm(face);
+        let form: number | undefined = scanCache?.get(face);
+        if (form === undefined) {
+          form = formOf(face);
+          scanCache?.set(face, form);
+        }
         if (first && form <= 0) initiallyTurned.add(face);
         least = Math.min(least, form);
       }
@@ -192,7 +186,7 @@ export function untangleLoftFaces({ indices, positions, normals, graph: { starts
       // A shorter step leads no farther away from a place that holds the vertex.
       if (landing.point.every((v, a) => v === from[a])) break;
       if (!landing.landed) continue;
-      putVertex(id, landing.point, landing.normal);
+      put(id, landing.point, landing.normal);
       const turned: Float64Array = faceOf(id);
       observe?.("sum", id);
       if (readLoftRing({ positions, facing: turned, at: landing.point, sides, round })[0] < start) {
@@ -209,7 +203,7 @@ export function untangleLoftFaces({ indices, positions, normals, graph: { starts
         return true;
       }
     }
-    putVertex(id, from, normal);
+    put(id, from, normal);
     return false;
   };
 
@@ -218,8 +212,10 @@ export function untangleLoftFaces({ indices, positions, normals, graph: { starts
   for (let round: number = 0; round < ROUNDS.each * ROUNDS.times; ++round) {
     let least: number = 0;
     open = true;
+    // Share face evaluations within one static scan without duplicating caller write invalidation.
+    const scanCache: Map<number, number> = new Map();
     for (const id of patch) {
-      const form: number = forms.get(id) ?? worst(id, round === 0);
+      const form: number = forms.get(id) ?? worst(id, round === 0, scanCache);
       forms.set(id, form);
       least = Math.min(least, form);
       open &&= form >= THIN_FACE;
@@ -251,13 +247,13 @@ export function untangleLoftFaces({ indices, positions, normals, graph: { starts
     for (const id of accepted.keys()) check(id);
     for (const face of pending) {
       pending.delete(face);
-      if (initiallyTurned.has(face) || readFaceForm(face) > 0) continue;
+      if (initiallyTurned.has(face) || formOf(face) > 0) continue;
       for (let i: number = face; i < face + 3; ++i) {
         const id: number = indices[i]! % count;
         const moved = accepted.get(id);
         if (!moved) continue;
         accepted.delete(id);
-        putVertex(id, moved.from, moved.normal);
+        put(id, moved.from, moved.normal);
         check(id);
       }
     }

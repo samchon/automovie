@@ -4,8 +4,13 @@ import type {
 } from "@automovie/interface";
 
 import { hypotBinary64, writeSineCosine } from "../binary64/binary64Operations";
+import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
 import { measure } from "../curve/engineCurveLengthQuadrature64/measure";
 import { secondKind } from "../special-functions/ellipticIntegrals/secondKind";
+
+const TINY_ANGLE: number = powerOfTwo(-500);
+const SCALE_UP: number = powerOfTwo(600);
+const SCALE_DOWN: number = powerOfTwo(-600);
 
 /** Length once round a closed outline of corners and arcs, along the true curves. */
 export function outlineLength(
@@ -37,6 +42,16 @@ function arcRun({ center, radii, from, to }: IAutoMovieModelSolve.IArc): IRun {
     throw new RangeError("An arc of an outline turns at most once round");
   const direction: Float64Array = new Float64Array(2);
   const at = (angle: number): IAutoMovieVector2 => {
+    const absAngle: number = Math.abs(angle);
+    if (absAngle > 0 && absAngle < TINY_ANGLE) {
+      // For tiny angles (< 2^-500 deg), cos(theta) = 1 and sin(theta) = theta to > 1000 bits;
+      // scale before converting to radians so huge radii * subnormal degrees do not underflow.
+      const dy: number =
+        radii.y > 1
+          ? (radii.y * SCALE_DOWN) * ((angle * SCALE_UP) * RADIAN)
+          : radii.y * (angle * RADIAN);
+      return { x: center.x + radii.x, y: center.y + dy };
+    }
     writeSineCosine(angle * RADIAN, direction, 0);
     return {
       x: center.x + radii.x * direction[1]!,
@@ -55,8 +70,13 @@ function arcRun({ center, radii, from, to }: IAutoMovieModelSolve.IArc): IRun {
       length: 4 * major * secondKind(1 - ratio * ratio),
     };
   }
-  if (radii.x === radii.y)
-    return { start, end: at(to), length: major * (turn * RADIAN) };
+  if (radii.x === radii.y) {
+    const length: number =
+      turn < TINY_ANGLE && major > 1
+        ? (major * SCALE_DOWN) * ((turn * SCALE_UP) * RADIAN)
+        : major * (turn * RADIAN);
+    return { start, end: at(to), length };
+  }
   // The quadrature keeps whatever unit it is given, here metres.
   const { lengthMm: length } = measure(
     [

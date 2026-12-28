@@ -26,5 +26,7 @@ describe("solve2", () => {
     assert.deepStrictEqual(solve2(tiny, 0, 0, tiny, [tiny, 2 * tiny]), [1, 2]);
     assert.deepStrictEqual(solve2(huge, 0, 0, huge, [3 * huge, -huge]), [3, -1]);
     assert.deepStrictEqual(solve2(tiny, 0, 0, huge, [tiny, huge]), [1, 1]);
+    // Well-scaled matrix 2I with extreme right-hand side [MAX, 0] must scale r instead of overflowing numerator.
+    assert.deepStrictEqual(solve2(2, 0, 0, 2, [Number.MAX_VALUE, 0]), [Number.MAX_VALUE / 2, 0]);
   });
 });

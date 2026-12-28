@@ -331,12 +331,12 @@ export function drawModel(
       const missesMin: boolean = minimum !== null && (
         openMin
           ? fixed <= minimum
-          : fixed < minimum - rounded(limit.minimum)
+          : fixed < minimum && fixed < minimum - rounded(limit.minimum)
       );
       const missesMax: boolean = maximum !== null && (
         openMax
           ? fixed >= maximum
-          : fixed > maximum + rounded(limit.maximum)
+          : fixed > maximum && fixed > maximum + rounded(limit.maximum)
       );
       if (missesMin || missesMax)
         tell(["fixed", name], `Value outside ${sourceText(limit.source)}`, "Choose a value in the resolved interval.", fixed, {

@@ -15,5 +15,7 @@ describe("rescaleDeterminant", (): void => {
     // Clamping controls beyond binary64 range.
     assert.equal(rescaleDeterminant(1, 5000), Number.MAX_VALUE);
     assert.equal(rescaleDeterminant(-1, -5000), -Number.MIN_VALUE);
+    // Avoid double subnormal rounding: 5.25 * 2^-562 shifted by -513 = 2.625 * 2^-1074 -> nearest 3 * MIN_VALUE.
+    assert.equal(rescaleDeterminant(5.25 * powerOfTwo(-562), -513), 3 * Number.MIN_VALUE);
   });
 });

@@ -596,20 +596,24 @@ function passageRing(
 /**
  * Rebase a cached path-independent assembly result onto another occurrence id,
  * rewriting root-leaf material warnings and falling back to a fresh build when
- * any error or warning depends on the original occurrence id.
+ * any error, nested cause, or warning depends on the original occurrence id.
  */
 function rebaseCachedResult(
   source: ReturnType<typeof assemblePartModel>,
   sourceId: string,
   targetId: string,
 ): ReturnType<typeof assemblePartModel> | undefined {
-  if (source.success) return scopePartResult(source, targetId);
-  for (const error of source.errors) {
-    if (error.value === sourceId || error.reason.includes(sourceId))
+  if (source.success) {
+    if (source.warnings?.some((w) => nestedCauseMentions(w, sourceId)))
       return undefined;
+    return scopePartResult(source, targetId);
+  }
+  for (const error of source.errors) {
+    if (findingMentions(error, sourceId)) return undefined;
   }
   const warnings: Finding[] = [];
   for (const warning of source.warnings ?? []) {
+    if (nestedCauseMentions(warning, sourceId)) return undefined;
     const path = warning.segments;
     const field = path.at(-1);
     if (
@@ -634,4 +638,38 @@ function rebaseCachedResult(
     value: source.value ? scopePartAssembly(source.value, targetId) : null,
     ...(warnings.length ? { warnings } : {}),
   };
+}
+
+function nestedCauseMentions(
+  finding: { readonly causes?: readonly { readonly value?: unknown; readonly reason: string; readonly segments?: readonly (string | number)[]; readonly causes?: readonly unknown[] }[] },
+  sourceId: string,
+): boolean {
+  if (!finding.causes?.length) return false;
+  for (const cause of finding.causes)
+    if (findingMentions(cause, sourceId)) return true;
+  return false;
+}
+
+function findingMentions(
+  finding: { readonly value?: unknown; readonly reason: string; readonly segments?: readonly (string | number)[]; readonly causes?: readonly unknown[] },
+  sourceId: string,
+): boolean {
+  if (finding.value === sourceId || finding.reason.includes(sourceId))
+    return true;
+  if (finding.segments?.includes(sourceId)) return true;
+  if (!finding.causes?.length) return false;
+  for (const cause of finding.causes) {
+    if (
+      cause &&
+      typeof cause === "object" &&
+      "reason" in cause &&
+      typeof cause.reason === "string" &&
+      findingMentions(
+        cause as { readonly value?: unknown; readonly reason: string; readonly segments?: readonly (string | number)[]; readonly causes?: readonly unknown[] },
+        sourceId,
+      )
+    )
+      return true;
+  }
+  return false;
 }

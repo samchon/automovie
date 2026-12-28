@@ -275,12 +275,15 @@ function moveTrig(
   point: IAutoMovieVector3,
 ): IAutoMovieVector3 {
   const arm: IAutoMovieVector3 = subtract(point, origin);
+  // Rodrigues via orthogonal increments: point + (1 - cos)(axis × (axis × arm)) + sin(axis × arm).
+  // Eliminates dot(axis, arm) * (1 - cos), which would overflow on huge axial coordinates like 1e308.
   const side: IAutoMovieVector3 = cross(axis, arm);
-  const along: number = dot(axis, arm) * (1 - cosine);
+  const negPerp: IAutoMovieVector3 = cross(axis, side);
+  const oneMinusCos: number = 1 - cosine;
   return {
-    x: origin.x + arm.x * cosine + side.x * sine + axis.x * along,
-    y: origin.y + arm.y * cosine + side.y * sine + axis.y * along,
-    z: origin.z + arm.z * cosine + side.z * sine + axis.z * along,
+    x: point.x + negPerp.x * oneMinusCos + side.x * sine,
+    y: point.y + negPerp.y * oneMinusCos + side.y * sine,
+    z: point.z + negPerp.z * oneMinusCos + side.z * sine,
   };
 }
 
@@ -323,14 +326,13 @@ function farthest(
   const maxArm: number = Math.max(Math.abs(kCrossArm.x), Math.abs(kCrossArm.y), Math.abs(kCrossArm.z));
   const maxAim: number = Math.max(Math.abs(kCrossAim.x), Math.abs(kCrossAim.y), Math.abs(kCrossAim.z));
   if (maxArm === 0 || maxAim === 0) return present;
-  const invArm: number = 1 / maxArm;
-  const invAim: number = 1 / maxAim;
-  const ax: number = kCrossArm.x * invArm;
-  const ay: number = kCrossArm.y * invArm;
-  const az: number = kCrossArm.z * invArm;
-  const bx: number = kCrossAim.x * invAim;
-  const by: number = kCrossAim.y * invAim;
-  const bz: number = kCrossAim.z * invAim;
+  // Divide directly rather than multiplying by 1 / max, avoiding subnormal reciprocal overflow.
+  const ax: number = kCrossArm.x / maxArm;
+  const ay: number = kCrossArm.y / maxArm;
+  const az: number = kCrossArm.z / maxArm;
+  const bx: number = kCrossAim.x / maxAim;
+  const by: number = kCrossAim.y / maxAim;
+  const bz: number = kCrossAim.z / maxAim;
   // (k × aim) × k = aim - (k · aim) k = aim_perp, scaled by invAim.
   const px: number = by * axis.z - bz * axis.y;
   const py: number = bz * axis.x - bx * axis.z;

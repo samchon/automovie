@@ -97,4 +97,100 @@ describe("modelDrivers and MODEL_CONTENTS follower edges", () => {
       ]);
     }
   });
+
+  test("projects repeating, one-way, push and channel-mediated statedRig pose couplings into drivenParts", () => {
+    const partIds: readonly string[] = ["lead_p", "rep_p", "pos_p", "push_p", "chan_p", "gated_p"];
+    const scene: IAutoMovieModel = {
+      id: "pose-graph",
+      name: "pose-graph",
+      origin: "generated",
+      body: null,
+      asset: null,
+      parts: partIds.map((id) => ({
+        id,
+        name: id,
+        material: null,
+        attachedBone: null,
+        geometry: { type: "primitive", shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 } },
+        transform: identity(),
+      })),
+      materials: [],
+      images: [],
+      affordances: [],
+    };
+    const makeJoint = (id: string, part: string): IAutoMovieModelProducts.IJoint => ({
+      id,
+      parent: null,
+      kind: "slider",
+      rest: identity(),
+      parts: [part],
+      axes: [{ channel: "x", direction: { x: 1, y: 0, z: 0 }, unit: "m", home: 0, range: [-10, 10] }],
+    });
+    const joints: IAutoMovieModelProducts["joints"] = [
+      makeJoint("lead", "lead_p"),
+      makeJoint("rep", "rep_p"),
+      makeJoint("pos", "pos_p"),
+      makeJoint("push", "push_p"),
+      makeJoint("chan_out", "chan_p"),
+      makeJoint("gated", "gated_p"),
+    ];
+    const statedRig: IAutoMovieModelProducts.IStatedRig = {
+      channels: [{ id: "mid_ch", unit: "m", rest: 0, range: null }],
+      couplings: [
+        {
+          type: "table",
+          id: "c_rep",
+          leader: { of: "lead" },
+          follower: { of: "rep" },
+          repeats: true,
+          rows: [{ leader: 0, follower: 0 }, { leader: 0.5, follower: 1 }, { leader: 1, follower: 0 }],
+        },
+        {
+          type: "table",
+          id: "c_pos",
+          leader: { of: "lead" },
+          follower: { of: "pos" },
+          oneWay: { toward: "greater" },
+          rows: [{ leader: -1, follower: -2 }, { leader: 1, follower: 2 }],
+        },
+        {
+          type: "sum",
+          id: "c_push",
+          range: { least: 0, most: 10 },
+          terms: [
+            { coordinate: { of: "push" }, factor: 1 },
+            { coordinate: { of: "lead" }, factor: -1 },
+          ],
+        },
+        {
+          type: "table",
+          id: "c_to_ch",
+          leader: { of: "lead" },
+          follower: { of: "mid_ch" },
+          rows: [{ leader: 0, follower: 0 }, { leader: 1, follower: 1 }],
+        },
+        {
+          type: "table",
+          id: "c_from_ch",
+          leader: { of: "mid_ch" },
+          follower: { of: "chan_out" },
+          rows: [{ leader: 0, follower: 0 }, { leader: 1, follower: 2 }],
+        },
+        // Rig-only conditional coupling (`while`) must stay excluded from pose graph.
+        {
+          type: "table",
+          id: "c_while",
+          leader: { of: "lead" },
+          follower: { of: "gated" },
+          while: [{ coordinate: { of: "mid_ch" }, range: { least: 0, most: 1 } }],
+          rows: [{ leader: 0, follower: 0 }, { leader: 1, follower: 1 }],
+        },
+      ],
+    };
+    const record = layModelTables(suppliedModel(scene), { joints, statedRig });
+    const driven = modelDrivers(MODEL_CONTENTS.drivenParts(record));
+    assert.deepEqual(driven.lead, ["lead_p", "rep_p", "pos_p", "push_p", "chan_p"]);
+    assert.deepEqual(driven.rep, ["rep_p"]);
+    assert.deepEqual(driven.gated, ["gated_p"]);
+  });
 });

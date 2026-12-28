@@ -65,5 +65,17 @@ describe("solveCirclePlane", () => {
     const sorted: number[] = [...found].sort((a, b) => a - b);
     assert.ok(Math.abs(sorted[0]! + Math.PI / 2) <= 1e-12);
     assert.ok(Math.abs(sorted[1]! - Math.PI / 2) <= 1e-12);
+
+    // Subnormal radius Number.MIN_VALUE must divide directly instead of forming 1 / MIN_VALUE = Infinity.
+    const subFound: number[] = solveCirclePlane(
+      { x: 1, y: 0, z: 0 },
+      { x: Number.MIN_VALUE, y: 0, z: 0 },
+      { x: 0, y: 0, z: 1 },
+      0,
+    );
+    assert.equal(subFound.length, 2);
+    const subSorted: number[] = [...subFound].sort((a, b) => a - b);
+    assert.ok(Math.abs(subSorted[0]! + Math.PI / 2) <= 1e-12);
+    assert.ok(Math.abs(subSorted[1]! - Math.PI / 2) <= 1e-12);
   });
 });

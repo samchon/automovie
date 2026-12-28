@@ -241,6 +241,26 @@ test("Prove deferred mass skips world contributions in public part assembly", ()
     const rotAfterFull: number = rotationReads;
     assert.equal(AutoMovieGeometryModel.finishPartMass(finished), finished);
     assert.equal(rotationReads, rotAfterFull);
+
+    // Demand-sequence equivalence: model -> full and body -> model -> full must match direct full
+    // bit-for-bit including per-link linkProperties, without mutating earlier results or redoing world placement.
+    const modelOnly = AutoMovieGeometryModel.finishPartMass(pending.value, "model");
+    assert.ok(modelOnly.model.properties !== null);
+    assert.deepEqual(modelOnly.linkProperties, {});
+    assert.equal(AutoMovieGeometryModel.finishPartMass(modelOnly, "model"), modelOnly);
+    const modelToFull = AutoMovieGeometryModel.finishPartMass(modelOnly);
+    assert.deepEqual(modelToFull, full.value);
+    assert.equal(modelToFull.deferredMass, undefined);
+    // Earlier intermediate modelOnly result remains intact (immutable).
+    assert.deepEqual(modelOnly.linkProperties, {});
+
+    const bodyToModel = AutoMovieGeometryModel.finishPartMass(
+      AutoMovieGeometryModel.finishPartMass(pending.value, "body"),
+      "model",
+    );
+    const bodyModelToFull = AutoMovieGeometryModel.finishPartMass(bodyToModel);
+    assert.deepEqual(bodyModelToFull, full.value);
+    assert.equal(bodyModelToFull.deferredMass, undefined);
   }
 });
 

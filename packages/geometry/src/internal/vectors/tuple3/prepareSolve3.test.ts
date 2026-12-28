@@ -59,4 +59,13 @@ test("equilibrates mixed extreme column scales without determinant overflow or u
   );
   assert.ok(solve);
   assert.deepEqual(solve([tiny, 2 * huge, -3 * huge]), [1, 2, -3]);
+
+  // Well-scaled 2I with extreme right-hand side [MAX, 0, 0] must scale b instead of overflowing numerator.
+  const solve2I = AutoMovieGeometrySolidVector.prepareSolve3(
+    [2, 0, 0],
+    [0, 2, 0],
+    [0, 0, 2],
+  );
+  assert.ok(solve2I);
+  assert.deepEqual(solve2I([Number.MAX_VALUE, 0, 0]), [Number.MAX_VALUE / 2, 0, 0]);
 });

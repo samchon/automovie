@@ -46,5 +46,13 @@ describe("measureGuideSeparation", (): void => {
     assert.ok(chained.settled);
     assert.ok(Math.abs(chained.greatest - 2) <= 1e-5, `expected ~2, got ${chained.greatest}`);
     assert.ok(chained.bound >= chained.greatest);
+
+    // Extreme axial coordinate 1e308 must not overflow (1 - cos) * (k · arm) into 0 * Infinity = NaN.
+    const hugeZ: IAutoMovieVector3 = { x: 1, y: 0, z: 1e308 };
+    const extreme = measureGuideSeparation([step], hugeZ, hugeZ, 1);
+    assert.ok(extreme.settled);
+    assert.equal(extreme.poses, 1);
+    assert.ok(Math.abs(extreme.greatest - 2) <= 1e-12, `expected 2 at z=1e308, got ${extreme.greatest}`);
+    assert.ok(extreme.bound >= extreme.greatest);
   });
 });

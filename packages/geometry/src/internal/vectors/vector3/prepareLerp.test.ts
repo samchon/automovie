@@ -35,5 +35,12 @@ describe("prepareLerp", (): void => {
     assert.deepEqual(wide(0), { x: -Number.MAX_VALUE, y: 0, z: 0 });
     assert.deepEqual(wide(0.5), { x: 0, y: 0, z: 0 });
     assert.deepEqual(wide(1), { x: Number.MAX_VALUE, y: 0, z: 0 });
+
+    // Extrapolating -MAX to 0 at 1.5 yields exact MAX / 2 without intermediate dx * 1.5 overflow.
+    const extrap = prepareLerp(
+      { x: -Number.MAX_VALUE, y: 0, z: 0 },
+      { x: 0, y: 0, z: 0 },
+    );
+    assert.deepEqual(extrap(1.5), { x: Number.MAX_VALUE / 2, y: 0, z: 0 });
   });
 });

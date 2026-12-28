@@ -46,5 +46,16 @@ describe("outlineLength", (): void => {
     const expected: number = radius * Math.PI + 2 * radius;
     assert.ok(got < Infinity, `expected finite length, got ${got}`);
     assert.ok(Math.abs(got - expected) <= 1e-12 * expected, `${got} vs ${expected}`);
+
+    // Radius 1e308 with subnormal degree span Number.MIN_VALUE must keep both arc and closing chord (~1.7246e-17).
+    const tinyDeg: number = Number.MIN_VALUE;
+    const expectedTiny: number = 2 * (1e308 * 2e-180) * ((tinyDeg * 5e179) * (Math.PI / 180));
+    for (const [from, to] of [[0, tinyDeg], [tinyDeg, 0]] as const) {
+      const tinyGot: number = outlineLength([
+        { center: { x: 0, y: 0 }, radii: { x: 1e308, y: 1e308 }, from, to },
+      ]);
+      assert.ok(tinyGot > 0 && tinyGot < Infinity, `(${from}..${to}) got ${tinyGot}`);
+      assert.ok(Math.abs(tinyGot - expectedTiny) <= 1e-12 * expectedTiny, `${tinyGot} vs ${expectedTiny}`);
+    }
   });
 });

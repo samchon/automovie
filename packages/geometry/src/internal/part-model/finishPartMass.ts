@@ -1,4 +1,9 @@
-import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieCombinePhysicalMassProperties,
+  IAutoMovieCompiledModel,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IAutoMovieGeometryPartCompiled } from "../../model/IAutoMovieGeometryPartCompiled";
 import { ModelIssues } from "../model-runtime/ModelIssues";
@@ -8,25 +13,27 @@ import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { add, scale } from "../vectors/vector3";
 import { aggregatePartMass } from "./aggregatePartMass";
 import { placePartMass } from "./placePartMass";
+import { summarizePartMassRows } from "./summarizePartMassRows";
 
 /**
  * Publish the mass products of a retained geometry result without rebuilding its parts.
  *
  * With `demand = "body"`, computes only total mass and center of mass for `scene.body`,
  * skipping principal-axis rotations, inverse link frames and 3x3 inertia tensors while
- * keeping `deferredMass` for a later full finish. With `demand = "model"`, skips per-link
- * inertia summaries when only model-level moments and properties are read.
+ * keeping `deferredMass` for later upgrades. With `demand = "model"`, computes model-level
+ * masses, moments and properties while keeping `deferredMass` so a later `"full"` finish
+ * can complete per-link inertia summaries without repeating world placement.
  */
 export function finishPartMass(
   compiled: IAutoMovieGeometryPartCompiled,
   demand: "full" | "body" | "model" = "full",
 ): IAutoMovieGeometryPartCompiled {
-  if (!compiled.deferredMass) return compiled;
-  const { deferredMass, ...rest } = compiled;
-  const { model, scene } = compiled;
-  const { restitution, drag, contact } = model;
+  const { deferredMass } = compiled;
+  if (!deferredMass) return compiled;
   if (demand === "body") {
-    if (scene.body) return compiled;
+    if (compiled.scene.body) return compiled;
+    const { model, scene } = compiled;
+    const { restitution, drag, contact } = model;
     const ordered: readonly IAutoMovieGeometryPartCompiled.IMassItem[] =
       [...deferredMass].sort((a, b) => compareCodeUnits(a.partId, b.partId));
     const points: Map<string, (point: IAutoMovieVector3) => IAutoMovieVector3> = new Map();
@@ -69,6 +76,78 @@ export function finishPartMass(
       },
     };
   }
+  if (demand === "model") {
+    if (compiled.model.properties !== null) return compiled;
+    const { model, scene } = compiled;
+    const { restitution, drag, contact } = model;
+    const frames: Map<string, IAutoMovieTransform> = new Map(Object.entries(compiled.linkFrames));
+    const issues: ModelIssues = new ModelIssues();
+    const { masses, moments, properties, linkProperties } = aggregatePartMass(
+      placePartMass(deferredMass, frames),
+      frames,
+      issues,
+      { includeLinks: false },
+    );
+    if (!properties || issues.errors.length)
+      throw new Error("Deferred mass must have passed the assembly range and uniqueness checks");
+    // Retain `deferredMass` so a subsequent `"full"` call can complete `linkProperties`.
+    return {
+      ...compiled,
+      masses,
+      moments,
+      linkProperties,
+      model: {
+        ...model,
+        masses,
+        properties,
+        dimensions: { ...model.dimensions, mass: properties.mass },
+        provenance: {
+          ...model.provenance,
+          units: { ...model.provenance.units, mass: "kg" },
+        },
+      },
+      scene: {
+        ...scene,
+        body: {
+          mass: properties.mass,
+          centerOfMass: properties.centerOfMass,
+          ...(restitution !== null && { restitution }),
+          ...(drag && { drag }),
+          ...(contact && { contact }),
+        },
+      },
+    };
+  }
+  const { deferredMass: _omit, ...rest } = compiled;
+  // Upgrading from `"model"` to `"full"`: compute only per-link summaries directly from local mass items.
+  if (compiled.model.properties !== null) {
+    const issues: ModelIssues = new ModelIssues();
+    const ordered: readonly IAutoMovieGeometryPartCompiled.IMassItem[] =
+      [...deferredMass].sort((a, b) => compareCodeUnits(a.partId, b.partId));
+    const byLink: Map<string, IAutoMovieCombinePhysicalMassProperties.IPart[]> = new Map();
+    for (const item of ordered) {
+      if (!Object.hasOwn(compiled.linkFrames, item.link)) continue;
+      const localRow: IAutoMovieCombinePhysicalMassProperties.IPart = {
+        mass: item.mass,
+        centerOfMass: item.localCom,
+        inertia: item.inertia,
+        inertiaRotation: item.localInertiaRotation,
+      };
+      const list = byLink.get(item.link);
+      if (list) list.push(localRow);
+      else byLink.set(item.link, [localRow]);
+    }
+    const linkProperties: Record<string, IAutoMovieCompiledModel.IMassProperties> = {};
+    for (const [link, rows] of byLink) {
+      const summary = summarizePartMassRows(rows, ["physics", link], issues);
+      if (summary !== null) linkProperties[link] = summary;
+    }
+    if (issues.errors.length)
+      throw new Error("Deferred mass must have passed the assembly range and uniqueness checks");
+    return { ...rest, linkProperties };
+  }
+  const { model, scene } = compiled;
+  const { restitution, drag, contact } = model;
   const frames: Map<string, IAutoMovieTransform> = new Map(Object.entries(compiled.linkFrames));
   const local: Map<string, IAutoMovieGeometryPartCompiled.IMassItem> = new Map(
     deferredMass.map((item) => [item.partId, item]),
@@ -78,14 +157,19 @@ export function finishPartMass(
     placePartMass(deferredMass, frames),
     frames,
     issues,
-    { includeLinks: demand === "full", local },
+    { includeLinks: true, local },
   );
   if (!properties || issues.errors.length)
     throw new Error("Deferred mass must have passed the assembly range and uniqueness checks");
   return {
-    ...rest, masses, moments, linkProperties,
+    ...rest,
+    masses,
+    moments,
+    linkProperties,
     model: {
-      ...model, masses, properties,
+      ...model,
+      masses,
+      properties,
       dimensions: { ...model.dimensions, mass: properties.mass },
       provenance: {
         ...model.provenance,

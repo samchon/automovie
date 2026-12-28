@@ -155,6 +155,7 @@ export function preparePartReader(
     needed: ReadonlySet<string>,
     commanded: ReadonlySet<string>,
     withLatches: boolean,
+    expandCommandedForward: boolean = true,
   ): readonly number[] {
     if (compiled.laws.length === 0) return [];
     const byTarget = ensureLawsByTarget();
@@ -167,7 +168,8 @@ export function preparePartReader(
       backQueue.push(id);
     };
     for (const id of needed) enqueueTarget(id);
-    for (const id of commanded) enqueueTarget(id);
+    if (expandCommandedForward)
+      for (const id of commanded) enqueueTarget(id);
     const seenLatches: Set<number> = new Set();
     const pullLatchesFor = (targetId: string): void => {
       if (!withLatches || compiled.latches.length === 0) return;
@@ -197,7 +199,7 @@ export function preparePartReader(
       }
     };
     drainBackward();
-    if (commanded.size > 0) {
+    if (expandCommandedForward && commanded.size > 0) {
       const byLeader = ensureLawsByLeader();
       const seenForward: Set<string> = new Set();
       const fwdQueue: string[] = [];
@@ -348,7 +350,14 @@ export function preparePartReader(
       const told: ModelIssues = new ModelIssues();
       const needed: Set<string> = new Set();
       addLinkAncestors(link, needed);
-      const coords: Map<string, number> = resolveCoordinates(values, null, needed, told);
+      const coords: Map<string, number> = resolveCoordinates(
+        values,
+        null,
+        needed,
+        told,
+        undefined,
+        false,
+      );
       return evalLink(link, coords, new Map());
     },
 
@@ -553,6 +562,7 @@ export function preparePartReader(
     neededTargets: ReadonlySet<string>,
     told: ModelIssues,
     before?: ReadonlyMap<string, number>,
+    expandCommandedForward: boolean = true,
   ): Map<string, number> {
     const coords: Map<string, number> = new Map();
 
@@ -635,6 +645,7 @@ export function preparePartReader(
       neededTargets,
       commanded,
       before !== undefined,
+      expandCommandedForward,
     );
     const locks: readonly ILock[] = before
       ? listLocks(coords, commanded, before, activeLaws)

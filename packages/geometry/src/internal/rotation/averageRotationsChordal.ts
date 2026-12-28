@@ -1,5 +1,7 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
+import { ceilLog2Binary64 } from "../binary64/binary64Operations/ceilLog2Binary64";
+import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
 import { nearestRotation } from "./nearestRotation";
 import { normalize } from "./quaternion";
 
@@ -28,11 +30,19 @@ export function averageRotationsChordal(
   }
   if (maxWeight <= 0) return null;
 
+  const exp: number = -ceilLog2Binary64(maxWeight);
+  const halfExp: number = Math.trunc(exp / 2);
+  const wScaleA: number = powerOfTwo(halfExp);
+  const wScaleB: number = powerOfTwo(exp - halfExp);
+
   const M: Float64Array = new Float64Array(9);
+  let totalWeight: number = 0;
   for (let i: number = 0; i < count; ++i) {
     const rawW: number = weights === undefined ? 1 : weights[i]!;
     if (rawW === 0) continue;
-    const w: number = rawW / maxWeight;
+    // Exact power-of-two weight scaling preserves exact cancellations without division rounding.
+    const w: number = rawW * wScaleA * wScaleB;
+    totalWeight += w;
     const q: IAutoMovieQuaternion = normalize(rotations[i]!);
     const xx = q.x * q.x, yy = q.y * q.y, zz = q.z * q.z;
     const xy = q.x * q.y, xz = q.x * q.z, yz = q.y * q.z;
@@ -52,7 +62,8 @@ export function averageRotationsChordal(
     const abs: number = Math.abs(M[k]!);
     if (abs > maxEntry) maxEntry = abs;
   }
-  if (maxEntry <= 0) return null;
+  // Reject cancelled zero sums before normalizing so rounding noise never projects onto identity.
+  if (maxEntry <= 64 * Number.EPSILON * totalWeight) return null;
   for (let k: number = 0; k < 9; ++k) M[k] = M[k]! / maxEntry;
   return nearestRotation(M);
 }

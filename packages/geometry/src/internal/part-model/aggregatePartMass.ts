@@ -8,12 +8,11 @@ import type {
 import type { IAutoMovieGeometryPartCompiled } from "../../model/IAutoMovieGeometryPartCompiled";
 import type { ModelIssues } from "../model-runtime/ModelIssues";
 import { invertFrame } from "../model-runtime/invertFrame";
-import { preparePhysicalInertiaTensor } from "../physical-inertia/preparePhysicalInertiaTensor";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { multiply } from "../rotation/quaternion/multiply";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
-import { add, scale } from "../vectors/vector3";
 import type { IPartMassContribution } from "./IPartMassContribution";
+import { summarizePartMassRows } from "./summarizePartMassRows";
 
 /**
  * Aggregate resolved physical mass contributions once per part into model-wide and per-link
@@ -150,76 +149,13 @@ export function aggregatePartMass(
   }
 
   const properties: IAutoMovieCompiledModel.IMassProperties | null =
-    summarizeRows(allRows, ["physics"], issues);
+    summarizePartMassRows(allRows, ["physics"], issues);
   const linkProperties: Record<string, IAutoMovieCompiledModel.IMassProperties> = {};
   for (const [link, rows] of byLink) {
     const summary: IAutoMovieCompiledModel.IMassProperties | null =
-      summarizeRows(rows, ["physics", link], issues);
+      summarizePartMassRows(rows, ["physics", link], issues);
     if (summary !== null) linkProperties[link] = summary;
   }
 
   return { masses, moments, properties, linkProperties };
-}
-
-function summarizeRows(
-  rows: readonly IAutoMovieCombinePhysicalMassProperties.IPart[],
-  path: readonly (string | number)[],
-  issues: ModelIssues,
-): IAutoMovieCompiledModel.IMassProperties | null {
-  if (rows.length === 0) return null;
-  let mass: number = 0;
-  let first: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  for (const row of rows) {
-    mass += row.mass;
-    first = add(first, scale(row.centerOfMass, row.mass));
-  }
-  // Own mass or first moment sum can overflow binary64.
-  if (
-    mass === Infinity ||
-    Math.abs(first.x) === Infinity ||
-    Math.abs(first.y) === Infinity ||
-    Math.abs(first.z) === Infinity
-  ) {
-    issues.tell(
-      "model.mass",
-      "range",
-      path,
-      `Mass or first moment overflowed binary64.`,
-      null,
-    );
-    return null;
-  }
-  const centerOfMass: IAutoMovieVector3 =
-    rows.length === 1 ? { ...rows[0]!.centerOfMass } : scale(first, 1 / mass);
-  const tensor: number[][] = preparePhysicalInertiaTensor(rows)(
-    rows,
-    centerOfMass,
-  );
-  // Own inertia tensor assembly can overflow binary64.
-  if (
-    tensor.some((line: number[]): boolean =>
-      line.some((value: number): boolean => Math.abs(value) === Infinity),
-    )
-  ) {
-    issues.tell(
-      "model.mass",
-      "range",
-      path,
-      `Inertia tensor overflowed binary64.`,
-      null,
-    );
-    return null;
-  }
-  return {
-    mass,
-    centerOfMass,
-    inertia: {
-      xx: tensor[0]![0]!,
-      yy: tensor[1]![1]!,
-      zz: tensor[2]![2]!,
-      xy: tensor[0]![1]!,
-      xz: tensor[0]![2]!,
-      yz: tensor[1]![2]!,
-    },
-  };
 }

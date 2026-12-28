@@ -473,17 +473,19 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
         && (corners[3 * f + 2]! < 0 || isFirm(corners[3 * f + 2]! % count));
       let changed: Uint32Array = ids;
       let finalLeft: number[] = [];
-      let finalLeftFaces: Set<number> | null = null;
+      let finalLeftFaces: Set<number> = new Set();
       for (let round: number = 0;; ++round) {
         solve(changed, round === 0);
         const next: Set<number> = new Set();
         let steep: boolean = false;
         const left: number[] = [];
+        const leftFaces: Set<number> = new Set();
         for (const f of parts) {
           const change: number = changeOf(f);
           // A face without a size changes nothing where its vertices go alike.
           if (!(change > 1)) continue;
           left.push(corners[3 * f]!);
+          leftFaces.add(f);
           const most: number = fixed(f) ? 0 : STIFFEST;
           if (stiffs[f]! >= most) continue;
           steep = true;
@@ -493,6 +495,7 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
         changed = Uint32Array.from(next).filter((id) => !isFirm(id));
         if (steep && round < ROUNDS) continue;
         finalLeft = left;
+        finalLeftFaces = leftFaces;
         break;
       }
       let erased: Set<number> | null = null;
@@ -508,7 +511,7 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
       if (erased === null) {
         pressed.push(...finalLeft);
       } else {
-        // Recheck faces incident to erased shifts so `pressed` matches the returned shifts.
+        // Recheck ONLY faces incident to erased shifts; untouched faces reuse finalLeftFaces.
         for (const f of parts) {
           const c0: number = corners[3 * f]!;
           const c1: number = corners[3 * f + 1]!;
@@ -517,18 +520,8 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
             erased.has(c0) ||
             (c1 >= 0 && erased.has(c1 % count)) ||
             (c2 >= 0 && erased.has(c2 % count));
-          if (touched) {
-            if (changeOf(f) > 1) pressed.push(c0);
-          } else {
-            if (finalLeftFaces === null) {
-              finalLeftFaces = new Set();
-              if (finalLeft.length > 0) {
-                for (const pf of parts)
-                  if (changeOf(pf) > 1) finalLeftFaces.add(pf);
-              }
-            }
-            if (finalLeftFaces.has(f)) pressed.push(c0);
-          }
+          if (touched ? changeOf(f) > 1 : finalLeftFaces.has(f))
+            pressed.push(c0);
         }
       }
     }

@@ -2,6 +2,7 @@ import type { IAutoMovieModelDraw, IAutoMovieModelSolve } from "@automovie/inter
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
 import { drawModel } from "./drawModel";
 
 /** One open plain number that a law finds. */
@@ -179,4 +180,19 @@ test("modelSolve solves exact wide-bracket affine laws without loss of precision
     maximum: 10,
   });
   assert.ok(!infTarget.success);
+
+  // Nested tiny factors whose combined slope underflows to 0 must not declare constancy and miss the exact endpoint.
+  const tiny: number = powerOfTwo(-600);
+  const nestedTiny = solve({
+    measure: {
+      operator: "*",
+      left: { operator: "*", left: X, right: tiny },
+      right: tiny,
+    },
+    value: powerOfTwo(-200),
+    minimum: 0,
+    maximum: powerOfTwo(1000),
+  });
+  assert.ok(nestedTiny.success, JSON.stringify(nestedTiny));
+  assert.equal(nestedTiny.value.dimensions.x, powerOfTwo(1000));
 });

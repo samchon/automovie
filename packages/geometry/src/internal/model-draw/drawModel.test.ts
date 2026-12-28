@@ -653,7 +653,29 @@ test("open integer constraints narrow strictly, zero-coefficient absent terms ke
   assert.ok(negStrict.success);
   assert.equal(negStrict.value.dimensions.x, 1);
 
-  // Zero-coefficient absent optional term must not disable the constraint row.
+  // Zero-coefficient absent optional term must not disable the constraint row during band sampling.
+  const zeroAbsentSampled = drawModel({
+    family: "zero-coeff-band",
+    unseeded: "midpoint",
+    units: { x: "", opt: "" },
+    bands: { x: { unit: "", minimum: 1, maximum: 3, whole: true, source: { type: "estimate", reason: "count" } } },
+    constraints: [{ terms: { x: 1, opt: 0 }, maximum: 1, reason: "cap at one" }],
+  });
+  assert.ok(zeroAbsentSampled.success);
+  assert.equal(zeroAbsentSampled.value.dimensions.x, 1);
+
+  // Positive control: non-zero absent optional term disables the row so midpoint 2 is drawn.
+  const nonzeroAbsent = drawModel({
+    family: "nonzero-coeff-band",
+    unseeded: "midpoint",
+    units: { x: "", opt: "" },
+    bands: { x: { unit: "", minimum: 1, maximum: 3, whole: true, source: { type: "estimate", reason: "count" } } },
+    constraints: [{ terms: { x: 1, opt: 1 }, maximum: 1, reason: "cap at one" }],
+  });
+  assert.ok(nonzeroAbsent.success);
+  assert.equal(nonzeroAbsent.value.dimensions.x, 2);
+
+  // Zero-coefficient absent optional term must not disable the constraint row on fixed check.
   const zeroAbsent = drawModel({
     family: "zero-coeff",
     units: { width: "m", opt: "m" },
@@ -662,6 +684,29 @@ test("open integer constraints narrow strictly, zero-coefficient absent terms ke
   });
   assert.ok(!zeroAbsent.success);
   assert.deepEqual(zeroAbsent.errors.map(({ segments }) => segments), [["constraints", 0]]);
+
+  // Closed named limit with a loose interior value must NOT re-evaluate the dependent law for rounding.
+  let lawReads: number = 0;
+  const looseClosed = drawModel({
+    family: "loose-closed",
+    units: { base: "m", val: "m", twice: "m" },
+    fixed: { base: 1, val: 5 },
+    laws: {
+      twice: {
+        operator: "*",
+        left: 2,
+        right: {
+          get dimension(): string {
+            ++lawReads;
+            return "base";
+          },
+        },
+      },
+    },
+    limits: { val: { unit: "m", minimum: "twice", maximum: null, source: "clearance" } },
+  });
+  assert.ok(looseClosed.success);
+  assert.equal(lawReads, 1, `expected 1 law evaluation on loose interior closed limit, got ${lawReads}`);
 
   // Named open minimum limit rejects the boundary and slightly below, while accepting strictly above.
   const openNamed = (val: number) => drawModel({

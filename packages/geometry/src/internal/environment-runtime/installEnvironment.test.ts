@@ -240,6 +240,127 @@ test("carries placed-model warnings through shared unseeded environment entries"
   }
 });
 
+test("isolates shared base warnings from driven pose-preparation warnings and distinguishes distinct fault values", (): void => {
+  const baseScene: IAutoMovieModel = {
+    id: "door",
+    name: "door",
+    origin: "generated",
+    body: null,
+    asset: null,
+    parts: [{
+      id: "leaf",
+      name: "leaf",
+      material: null,
+      attachedBone: null,
+      geometry: { type: "primitive", shape: { type: "box", width: 0.4, height: 0.4, depth: 0.1 } },
+      transform: identity(),
+    }],
+    materials: [],
+    images: [],
+    affordances: [],
+  };
+  const pub = { key: "door-pub", model: { id: "door", name: "door" } } as unknown as IAutoMovieModelPublication;
+  const baseWarnA: IAutoMovieCompilerFinding = {
+    ...familyFinding("model.looks", "missing", ["parts", 0, "color"], "valA", "Shared reason.", "Fix A."),
+    severity: "warning",
+    path: "door.parts[0].color",
+    sources: [],
+  };
+  const baseWarnB: IAutoMovieCompilerFinding = {
+    ...familyFinding("model.looks", "missing", ["parts", 0, "color"], "valB", "Shared reason.", "Fix B."),
+    severity: "warning",
+    path: "door.parts[0].color",
+    sources: [],
+  };
+  const prepWarn: IAutoMovieCompilerFinding = {
+    ...familyFinding("model.pose", "range", ["pose"], "prepOnly", "Pose prep warning.", "Fix prep."),
+    severity: "warning",
+    path: "door.pose",
+    sources: [],
+  };
+  // Entry 0 drives the joint (triggers model.prepare); Entry 1 is a jointed placement with no drive.
+  const runOrder = (drivenFirst: boolean) => {
+    const drivenEntry = {
+      type: "place",
+      id: "driven",
+      place: { offset: { x: 0, y: 0, z: 0 } },
+      content: {
+        type: "object",
+        model: { type: "reference", target: "model", id: "door" },
+        values: { hinge: 10 },
+      },
+    };
+    const idleEntry = {
+      type: "place",
+      id: "idle",
+      place: { offset: { x: 2, y: 0, z: 0 } },
+      content: {
+        type: "object",
+        model: { type: "reference", target: "model", id: "door" },
+      },
+    };
+    const placedEntries = (drivenFirst ? [drivenEntry, idleEntry] : [idleEntry, drivenEntry]) as unknown as IAutoMovieEnvironmentEntry[];
+    const modelService = {
+      [ENVIRONMENT_MODEL]: () => ({
+        success: true as const,
+        value: pub,
+        warnings: [baseWarnA, baseWarnB],
+      }),
+      [LENT_PRODUCT]: (_p: unknown, demand: { readonly type: string }) => {
+        const val = demand.type === "scene"
+          ? baseScene
+          : demand.type === "fixedParts"
+            ? []
+            : demand.type === "joints"
+              ? [{
+                  id: "hinge",
+                  parent: null,
+                  kind: "hinge",
+                  rest: identity(),
+                  parts: ["leaf"],
+                  axes: [{ channel: "angle", direction: { x: 0, y: 1, z: 0 }, unit: "deg", home: 0, range: [0, 90] }],
+                }]
+              : demand.type === "statedRig"
+                ? null
+                : { leaf: [] };
+        return { success: true as const, value: val };
+      },
+      prepare: () => ({
+        success: true as const,
+        value: { read: () => ({ success: true as const, value: null }) },
+        warnings: [prepWarn],
+      }),
+    } as unknown as IAutoMovieCompilerModel;
+    const ctx = {
+      digest: digestTestContent,
+      member: (target: string, id: string, scope: readonly unknown[] = []) =>
+        target === "model" && id === "door" && scope.length === 0
+          ? { id: "door", field: () => undefined }
+          : target === "environment" && id === "yard"
+            ? { id: "yard", field: (name: string) => (name === "entries" ? { value: placedEntries } : undefined) }
+            : undefined,
+    };
+    const req = {
+      model: modelService,
+      run: (_site: unknown, ask: (context: unknown) => unknown) => ask(ctx),
+    } as unknown as IAutoMovieCompilerRequest;
+    return environmentInput(req, { target: "environment", id: "yard" });
+  };
+  const firstDriven = runOrder(true);
+  const firstIdle = runOrder(false);
+  assert.ok(firstDriven.success && firstIdle.success);
+  // Idle entry must NEVER inherit driven entry's pose-prep warning, regardless of entry order.
+  const idleWarningsA = (firstDriven.warnings ?? []).filter((w) => w.segments[1] === "idle");
+  const idleWarningsB = (firstIdle.warnings ?? []).filter((w) => w.segments[1] === "idle");
+  assert.equal(idleWarningsA.length, 2, `idle entry inherited extra warnings: ${JSON.stringify(idleWarningsA)}`);
+  assert.equal(idleWarningsB.length, 2);
+  // Both base warnings with distinct values (valA vs valB) must be preserved without collapsing.
+  assert.deepEqual(
+    idleWarningsA.map((w) => w.causes?.[0]?.value),
+    ["valA", "valB"],
+  );
+});
+
 test("string questions share source assembly until an entry or its findings change", () => {
   const { counts, environment, edit } = yard();
   const before = environment.anchors("yard");

@@ -414,9 +414,9 @@ describe("preparePartReader", () => {
       assert.equal(tableReads[0], 1);
       assert.deepEqual(tableReads.slice(1), new Array<number>(branchCount - 1).fill(0));
 
-      // linkFrame on branch 0 evaluates only branch 0's law.
-      const expectedFrame = baselineOne.value.linkFrame("follow_0", { lead_0: 40 });
-      const actualFrame = readerOne.value.linkFrame("follow_0", { lead_0: 40 });
+      // linkFrame on branch 0 evaluates only branch 0's law, even when an unrelated branch is commanded.
+      const expectedFrame = baselineOne.value.linkFrame("follow_0", { lead_0: 40, lead_1: 50 });
+      const actualFrame = readerOne.value.linkFrame("follow_0", { lead_0: 40, lead_1: 50 });
       assert.deepEqual(actualFrame, expectedFrame);
       assert.deepEqual(tableReads.slice(1), new Array<number>(branchCount - 1).fill(0));
 

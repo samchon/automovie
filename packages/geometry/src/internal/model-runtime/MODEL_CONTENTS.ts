@@ -2,6 +2,7 @@ import type { ContentDemand } from "./ContentDemand";
 import type { IModelContents } from "./IModelContents";
 import type { IModelRecord } from "./IModelRecord";
 import { statedLaws } from "./statedLaws";
+import { statedPoseCouplings } from "./statedPoseCouplings";
 
 /** Take from a record what each computed product reads. */
 export const MODEL_CONTENTS: {
@@ -34,9 +35,18 @@ function jointMoment(record: IModelRecord): IModelContents["jointMoment"] {
 function drive(
   { laws, links, model, joints, statedRig }: IModelRecord
 ): Omit<IModelContents.IDrive, "joints"> {
+  const resolvedLaws = laws ?? statedLaws(joints, statedRig ?? null);
+  const extras = statedPoseCouplings(
+    joints,
+    statedRig ?? null,
+    new Set(resolvedLaws.map(({ id }) => id)),
+  );
   return {
     links,
     partIds: model.parts.map(({ id }) => id),
-    laws: laws ?? statedLaws(joints, statedRig ?? null),
+    laws: resolvedLaws,
+    ...(extras.length > 0 && {
+      poseCouplings: extras.map(({ id, leader }) => ({ id, leader })),
+    }),
   };
 }

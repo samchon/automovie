@@ -7,6 +7,7 @@ import type {
 import type { IJointLaw } from "../articulated-rig/IJointLaw";
 import type { ContentDemand } from "./ContentDemand";
 import type { IModelRecord } from "./IModelRecord";
+import type { IStatedPoseCoupling } from "./IStatedPoseCoupling";
 
 /**
  * What each computed product of a model reads, and nothing else. No id, name or look of
@@ -31,6 +32,7 @@ export namespace IModelContents {
   export interface IDrive extends Pick<IModelRecord, "links"> {
     readonly joints: readonly Pick<IModelRecord["joints"][number], "id" | "parent">[];
     readonly laws: readonly IJointLaw[];
+    readonly poseCouplings?: readonly Pick<IStatedPoseCoupling, "id" | "leader">[];
     readonly partIds: readonly string[];
   }
 }

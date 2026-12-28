@@ -124,7 +124,9 @@ export function modelSolve(
       const [slope, intercept] = coeffs;
       if (slope === 0) {
         const endLow: IStation | undefined = station(low);
-        if (endLow === undefined) return undefined;
+        const endHigh: IStation | undefined = station(high);
+        if (endLow === undefined || endHigh === undefined || endLow.value !== endHigh.value)
+          return undefined;
         const limit: number =
           ACCURACY * Math.max(Math.abs(target.value), Math.abs(endLow.value));
         return resultWith(endLow, limit);
@@ -441,11 +443,15 @@ function extractAffine(node: FoldedExpr): readonly [slope: number, intercept: nu
         case "*":
           if (a1 !== 0 && a2 !== 0) return null;
           slope = a1 * b2 + a2 * b1;
+          // Underflow of a nonzero slope to 0 must not masquerade as a constant expression.
+          if (((a1 !== 0 && b2 !== 0) || (a2 !== 0 && b1 !== 0)) && slope === 0)
+            return null;
           intercept = b1 * b2;
           break;
         case "/":
           if (a2 !== 0 || b2 === 0) return null;
           slope = a1 / b2;
+          if (a1 !== 0 && slope === 0) return null;
           intercept = b1 / b2;
           break;
         case ">":
