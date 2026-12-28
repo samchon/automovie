@@ -22,7 +22,9 @@ export function rootsOf(
   read: (at: number) => number | null,
   start: number,
   own: number,
+  tolerance: number = PLACEMENT_ACCURACY * 1e-4,
 ): readonly number[] {
+  const stop: number = Math.max(ROUNDING, tolerance);
   const known: Map<number, number | null> = new Map([[start, own]]);
   const valueAt = (at: number): number | null => {
     const kept: number | null | undefined = known.get(at);
@@ -88,7 +90,7 @@ export function rootsOf(
       ? { at: a, value: fa }
       : { at: b, value: fb };
     let side: number = 0;
-    for (let n: number = 1; n <= 120 && Math.abs(best.value) > ROUNDING; ++n) {
+    for (let n: number = 1; n <= 120 && Math.abs(best.value) > stop; ++n) {
       const middle: number = (a + b) / 2;
       const straight: number = (a * fb - b * fa) / (fb - fa);
       const at: number = n % 3 && straight > a && straight < b

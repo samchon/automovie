@@ -26,17 +26,36 @@ export function leastRows(
     if (!cost) break;
     if (tolerance > 0 && rows.every((row) => Math.abs(row) <= tolerance)) break;
     const slopes: number[][] = slopesOf(read, at, rows);
-    const fall: number[] = at.map(
-      (_, k) => -rows.reduce((sum, row, i) => sum + row * slopes[i]![k]!, 0),
-    );
-    const open: number[] = [...at.keys()].filter(
-      (k) => fall[k] !== 0 && !(at[k] === 0 && fall[k]! < 0) && !(at[k] === 1 && fall[k]! > 0),
-    );
+    const dim: number = at.length;
+    const rowCount: number = rows.length;
+    const fall: number[] = new Array<number>(dim);
+    const open: number[] = [];
+    for (let k: number = 0; k < dim; ++k) {
+      let sum: number = 0;
+      for (let i: number = 0; i < rowCount; ++i)
+        sum += rows[i]! * slopes[i]![k]!;
+      const f: number = -sum;
+      fall[k] = f;
+      if (f !== 0 && (at[k] !== 0 || f >= 0) && (at[k] !== 1 || f <= 0))
+        open.push(k);
+    }
     if (!open.length) break;
-    const square: number[][] = open.map((a) =>
-      open.map((b) => slopes.reduce((sum, row) => sum + row[a]! * row[b]!, 0)),
-    );
-    const size: number = Math.max(...square.map((row, i) => row[i]!));
+    const m: number = open.length;
+    // Build symmetric J^T J once per round (upper triangle mirrored to lower).
+    const square: number[][] = Array.from({ length: m }, () => new Array<number>(m));
+    let size: number = 0;
+    for (let ia: number = 0; ia < m; ++ia) {
+      const a: number = open[ia]!;
+      for (let ib: number = ia; ib < m; ++ib) {
+        const b: number = open[ib]!;
+        let dot: number = 0;
+        for (let i: number = 0; i < rowCount; ++i)
+          dot += slopes[i]![a]! * slopes[i]![b]!;
+        square[ia]![ib] = dot;
+        square[ib]![ia] = dot;
+      }
+      if (square[ia]![ia]! > size) size = square[ia]![ia]!;
+    }
     const next = advance(open, square, size, fall, cost);
     if (!next) break;
     ({ at, rows } = next);

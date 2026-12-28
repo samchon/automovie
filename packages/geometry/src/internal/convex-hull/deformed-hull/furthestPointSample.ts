@@ -22,6 +22,7 @@ export function furthestPointSample(
   let current: number = 0;
   for (let step: number = 0; step < target; ++step) {
     selected[step] = current;
+    if (step === target - 1) break;
     const co: number = 3 * current;
     const cx: number = points[co]!;
     const cy: number = points[co + 1]!;

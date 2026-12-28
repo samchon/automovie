@@ -109,4 +109,41 @@ describe("evaluateDeformedConvexHullSdf", () => {
     assert.deepEqual([...picked], [0, 1, 2]);
     assert.deepEqual([...furthestPointSample(points, 3)], [...picked]);
   });
+
+  test("packs unique hull vertices once per SDF evaluation and skips unused final FPS pass", () => {
+    const rawVerts = cubeVertices(1);
+    let vertexReads: number = 0;
+    const trackedVerts = new Proxy(rawVerts, {
+      get(target, prop): unknown {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) ++vertexReads;
+        return Reflect.get(target, prop, target);
+      },
+    });
+    const res = evaluateDeformedConvexHullSdf({
+      hull: { hullTriangles: CUBE_TRIANGLES, hullVertexIndices: CUBE_INDICES },
+      vertices: trackedVerts,
+      queryPoints: new Float64Array([0, 0, 0, 2, 0, 0]),
+    });
+    assert.equal(res.allDegenerate, false);
+    assert.ok(Math.abs(res.distances[0]! + 1) <= 1e-15);
+    assert.ok(Math.abs(res.distances[1]! - 1) <= 1e-15);
+    // Old code re-read all 8 unique vertices inside all 12 faces (420 reads);
+    // packing unique vertices once reads <= 160 scalars (8*3 + 12*9 = 132).
+    assert.ok(vertexReads <= 160, `expected <= 160 vertex reads, got ${vertexReads}`);
+
+    const rawPts = new Float64Array(48);
+    for (let i: number = 0; i < 16; ++i) rawPts[3 * i] = i;
+    let pointReads: number = 0;
+    const trackedPts = new Proxy(rawPts, {
+      get(target, prop): unknown {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) ++pointReads;
+        return Reflect.get(target, prop, target);
+      },
+    });
+    const one = furthestPointSample(trackedPts, 1);
+    assert.deepEqual([...one], [0]);
+    // Old furthestPointSample ran a wasted O(N) distance scan after picking the last point (51 reads);
+    // skipping the final scan when step === target - 1 reads 0 scalars for target = 1.
+    assert.equal(pointReads, 0, `expected 0 point reads for target=1, got ${pointReads}`);
+  });
 });

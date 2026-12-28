@@ -20,4 +20,27 @@ describe("preparePointHullDistance", () => {
     assert.equal(preparePointHullDistance([p(0, 0), p(2, 0)])(p(1, 3)), 3);
     assert.equal(preparePointHullDistance([])(p(0, 0)), Infinity);
   });
+
+  test("evaluates exterior distance in one pass over facing edges only", () => {
+    const sides: number = 24;
+    const ring: IAutoMovieVector3[] = Array.from({ length: sides }, (_, i) => {
+      const a: number = (2 * Math.PI * i) / sides;
+      return { x: Math.cos(a), y: 0, z: Math.sin(a) };
+    });
+    const dist = preparePointHullDistance(ring);
+    let xReads: number = 0;
+    const query: IAutoMovieVector3 = {
+      get x(): number {
+        ++xReads;
+        return 5;
+      },
+      y: 0,
+      z: 0,
+    };
+    const d: number = dist(query);
+    assert.ok(Math.abs(d - 4) < 1e-12, `expected distance 4, got ${d}`);
+    // Old preparePointHullDistance scanned all 24 edges in inside() plus all 24 edges in closest() (> 70 point.x reads);
+    // single-pass pruning reads point.x once per query (<= 4 reads).
+    assert.ok(xReads <= 4, `expected <= 4 point.x reads, got ${xReads}`);
+  });
 });
