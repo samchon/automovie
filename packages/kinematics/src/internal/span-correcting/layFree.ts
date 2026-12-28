@@ -25,8 +25,9 @@ import type { ITimed } from "../leg-solving/ITimed";
 import { PLAIN_APPROACH } from "../target-solving/PLAIN_APPROACH";
 import { approachOf } from "../target-solving/approachOf";
 import type { ISolvedKnot } from "./ISolvedKnot";
+import { easeClearRates } from "./easeClearRates";
 import { easeContactGap } from "./easeContactGap";
-import { easeClearRates, easeSpanRates } from "./easeSpanRates";
+import { easeSpanRates } from "./easeSpanRates";
 import { landFreeRate } from "./landFreeRate";
 
 /**
