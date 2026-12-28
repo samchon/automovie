@@ -36,14 +36,16 @@ export interface IAutoMovieHumanMouth {
   cupidsBowHeight?: number;
 
   /**
-   * How far the corners lie below stomion (negative: above). Absent: 0.018 of `width`, about
-   * 0.9.
+   * How far the corners lie below stomion. Negative values raise the corners
+   * above stomion and zero keeps them level with it. If omitted, the drop is
+   * 0.008 times `width` (0.4 mm for a 50 mm mouth).
    */
   commissureDrop?: number;
 
   /**
-   * How far the upper lip hangs down in its middle. Absent: 0.012 of `width`, read on one
-   * woman.
+   * How far the tubercle lowers the middle of the upper lip. If omitted, the
+   * height is 0.014 times `width` (0.7 mm for a 50 mm mouth). Zero removes
+   * this central dip.
    *
    * @minimum 0
    */
