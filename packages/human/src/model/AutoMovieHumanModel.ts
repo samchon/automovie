@@ -95,6 +95,7 @@ export namespace AutoMovieHumanModel {
    * Bind ordered surface frames of a body once.
    *
    * The reader keeps its measurements across edits and after the session closes.
+   * A failed request retains each usable site with its original request index.
    *
    * @param model The session's model service, which measures each site.
    */
@@ -102,7 +103,7 @@ export namespace AutoMovieHumanModel {
     model: Pick<IAutoMovieCompilerModel, "product">,
     source: IAutoMovieCompilerModel.IInput<"human">,
     sites: readonly IAutoMovieCompilerModel.ISite["site"][],
-  ): IAutoMovieResult<ISites, IAutoMovieCompilerFinding, null> {
+  ): IAutoMovieResult<ISites, IAutoMovieCompilerFinding, ISites | null> {
     return prepareHumanSites(sites, (site) =>
       model.product(source, { type: "site", site }),
     );
