@@ -42,14 +42,14 @@ export function matchesRoot(
   }
 
   function isSame(raw: object, saved: object, isTop: boolean): boolean {
+    // The canonical side already tells which slot the incoming value must have.
+    if (saved instanceof Map) return isSameMap(raw, saved);
     // Nearly every pair is two lists or two records, so their shape is asked once for all brands.
     // `saved` is a clean canonical snapshot from `snapshotRoot` (never a disguised collection).
     const plain: boolean = isPlainShape(raw, brands);
     if (plain !== isPlainSaved(saved)) return false;
     if (!plain) {
-      const binary: boolean | null = sameBinary(raw, saved, brands);
-      if (binary !== null) return binary;
-      return isSameMap(raw, saved);
+      return sameBinary(raw, saved, brands) === true;
     }
     if (Array.isArray(raw) || Array.isArray(saved)) {
       if (
@@ -101,8 +101,8 @@ export function matchesRoot(
       (Object.hasOwn(savedRec, key) && match(rawRec[key], savedRec[key], false)));
   }
 
-  function isSameMap(raw: object, saved: object): boolean {
-    if (!isMap(raw, brands) || !(saved instanceof Map) || existing.reorderedMap) return false;
+  function isSameMap(raw: object, saved: Map<unknown, unknown>): boolean {
+    if (!isMap(raw, brands) || existing.reorderedMap) return false;
     const [itRaw, itSaved] = [ENTRIES.call(raw), ENTRIES.call(saved)];
     for (;;) {
       const [nextRaw, nextSaved] = [itRaw.next(), itSaved.next()];

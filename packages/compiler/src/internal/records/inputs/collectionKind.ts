@@ -1,7 +1,7 @@
 import type { IBrands } from "./IBrands";
+import { isMap } from "./isMap";
+import { isSet } from "./isSet";
 
-const MAP_SIZE = Object.getOwnPropertyDescriptor(Map.prototype, "size")!.get!;
-const SET_SIZE = Object.getOwnPropertyDescriptor(Set.prototype, "size")!.get!;
 const LENGTH = Object.getOwnPropertyDescriptor(
   ArrayBuffer.prototype,
   "byteLength",
@@ -19,13 +19,9 @@ export function collectionKind(
   item: object,
   brands?: IBrands,
 ): "map" | "set" | "buffer" | null {
-  if (brands !== undefined) {
-    if (brands.isMap(item)) return "map";
-    if (brands.isSet(item)) return "set";
-    return brands.isAnyArrayBuffer(item) ? "buffer" : null;
-  }
-  if (accepts(MAP_SIZE, item)) return "map";
-  if (accepts(SET_SIZE, item)) return "set";
+  if (isMap(item, brands)) return "map";
+  if (isSet(item, brands)) return "set";
+  if (brands !== undefined) return brands.isAnyArrayBuffer(item) ? "buffer" : null;
   if (accepts(LENGTH, item) || (SHARED &&
     accepts(SHARED, item)))
     return "buffer";

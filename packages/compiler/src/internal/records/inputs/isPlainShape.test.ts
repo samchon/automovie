@@ -110,6 +110,31 @@ test("injected host brand tests and canonical field revision incur zero intrinsi
   }), 0);
 });
 
+test.each([8, 16])("the default reader classifies each of %i disguised maps once per input pass", (count) => {
+  const rows = Array.from({ length: count }, (_, i) =>
+    Object.setPrototypeOf(Object.assign(new Map([["n", i]]), { x: 2 }), Object.prototype),
+  );
+  const masked = new Set<unknown>(rows);
+  let reads = 0;
+  const getter = Object.getOwnPropertyDescriptor(Map.prototype, "size")!.get!;
+  Object.defineProperty(getter, "call", {
+    configurable: true,
+    value: (value: unknown): number => {
+      if (masked.has(value)) ++reads;
+      return Reflect.apply(getter, value, []) as number;
+    },
+  });
+  try {
+    const staged = stage(emptyForest(DECLARATION_KINDS, 1), [declare({ rows })], 2);
+    assert.ok(staged.success);
+    const built = reads;
+    assert.ok(matchesRoot([...staged.value.roots.values()][0]!, declare({ rows })));
+    assert.deepEqual([built, reads - built], [count, count]);
+  } finally {
+    Reflect.deleteProperty(getter, "call");
+  }
+});
+
 test("a record that is compared is asked for its kind once, however many kinds there are", (): void => {
   let asked: number = 0;
   /** A record that counts how often somebody reads what kind of object it is. */

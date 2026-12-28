@@ -23,9 +23,6 @@ import { digestPositions } from "./digestPositions";
 import { excludes } from "./excludes";
 import { isArrayBuffer } from "./isArrayBuffer";
 import { isDetached } from "./isDetached";
-import { isMap } from "./isMap";
-import { isPlainShape } from "./isPlainShape";
-import { isSet } from "./isSet";
 import { ownerOf } from "./ownerOf";
 import { readView } from "./readView";
 import { reviseFields } from "./reviseFields";
@@ -112,18 +109,23 @@ export function snapshotRoot(
       return refuse("unsupported", String(value), "Declarative data", "A symbol has no portable identity.",
         "Supply a string identifier.");
     if (value === null || typeof value !== "object") return value;
-    // Nearly every value is a list or a record, so its shape is asked once for all brands.
-    const plain: boolean = isPlainShape(value, brands);
-    if (!plain && (ArrayBuffer.isView(value) || isArrayBuffer(value, brands)))
+    if (ArrayBuffer.isView(value)) return copyBinary(value);
+    // Keep the result of the slot checks. A map with a record prototype is
+    // still a map, even if its own fields match the previous declaration.
+    const list = Array.isArray(value);
+    const kind = list ? null : collectionKind(value, brands);
+    const proto: unknown = list || kind !== null ? null : Object.getPrototypeOf(value);
+    const local = proto === null || proto === Object.prototype;
+    if ((kind === "buffer" || !local) && isArrayBuffer(value, brands))
       return copyBinary(value);
     if (active.has(value))
       return refuse("cycle", null, "Finite inline containment", "An inline child contains an ancestor.",
         "Use a named reference.");
     active.add(value);
     try {
-      if (Array.isArray(value)) return copyList(value, held);
-      if (!plain && isMap(value, brands)) return copyMap(value);
-      if (!plain && (isSet(value, brands) || isUnsupportedObject(value, brands)))
+      if (list) return copyList(value, held);
+      if (kind === "map") return copyMap(value as Map<unknown, unknown>);
+      if (kind !== null || (!local && (typeof proto !== "object" || Object.getPrototypeOf(proto) !== null)))
         return refuse(
           "unsupported",
           null,
@@ -574,14 +576,6 @@ function copyViewSlice(
     default:
       return null;
   }
-}
-
-/** Only a foreign plain record may still qualify after the local shape and binary checks. */
-function isUnsupportedObject(value: object, brands?: IBrands): boolean {
-  const proto: unknown = Object.getPrototypeOf(value);
-  return proto === null || proto === Object.prototype ||
-    typeof proto !== "object" || Object.getPrototypeOf(proto) !== null ||
-    collectionKind(value, brands) === "buffer";
 }
 
 function comparable(key: unknown): boolean {

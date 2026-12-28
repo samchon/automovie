@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { types } from "node:util";
 import { test } from "vitest";
 
 import { read } from "../test/read";
@@ -78,6 +79,27 @@ test("fields cannot hide a retained buffer or a query handle inside a collection
     assert.deepEqual(found, [storage]);
     assert.throws(() => account(hide(new Set([handle]))), /query handle escaped/u);
     assert.throws(() => account(hide(new Map([[handle, true]]))), /query handle escaped/u);
+  }
+});
+
+test.each([8, 16])("inspects %i masked map entries without invoking their accessors", (count) => {
+  for (const brands of [undefined, types]) {
+    const forbidden = {};
+    let reads = 0;
+    const values = Array.from({ length: count }, (_, i) => ({
+      get field(): never {
+        ++reads;
+        throw new Error("unreachable getter");
+      },
+      data: i === 0 ? forbidden : i,
+    }));
+    const hidden = Object.setPrototypeOf(
+      Object.assign(new Map(values.map((entry, i) => [i, entry])), { x: 2 }),
+      Object.prototype,
+    );
+    const store = { handles: new WeakSet([forbidden]), kept: new Map(), brands };
+    assert.throws(() => inspectOpaque(store, hidden, () => {}), /query handle escaped/u);
+    assert.equal(reads, 0);
   }
 });
 
