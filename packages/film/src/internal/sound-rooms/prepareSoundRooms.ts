@@ -61,7 +61,8 @@ export function prepareSoundRooms(
       );
       continue;
     }
-    const planes: IFacePlane[] = [];
+    const planes: IFacePlane[] | undefined =
+      (room.reflections ?? 1) > 0 ? [] : undefined;
     const faults: IAutoMovieConstraintError[] = soundRoomFindings(
       room,
       path,
@@ -71,7 +72,7 @@ export function prepareSoundRooms(
     errors.push(...faults);
     rooms.set(room.id, {
       room: faults.length ? null : room,
-      planes: faults.length ? [] : planes,
+      planes: faults.length || planes === undefined ? [] : planes,
       bus: {
         seconds: room.reverberationTimeSeconds,
         bands: room.bands,

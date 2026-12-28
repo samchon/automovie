@@ -81,35 +81,39 @@ export function mixProductionRoomTone(
   }[] = [];
   const seenIds: Set<string> = new Set();
   const slopes: Map<number, readonly IRoomToneSlope[]> = new Map();
+  let minStart: number = Infinity;
   let maxEnd: number = -Infinity;
   for (let index: number = 0; index < declared.length; ++index) {
     const bed: IAutoMovieProductionRoomTone = declared[index]!;
     const id: string = bed.id;
     const duplicateId: boolean = seenIds.has(id);
     seenIds.add(id);
+    const bedStart: number = bed.startFrame;
+    const bedEnd: number = bed.endFrame;
     let overlaps: boolean = false;
-    if (!duplicateId && bed.startFrame < maxEnd) {
+    if (!duplicateId && bedStart < maxEnd && bedEnd > minStart) {
       for (let at: number = 0; at < index; ++at) {
         const other: IAutoMovieProductionRoomTone = declared[at]!;
-        if (other.startFrame < bed.endFrame && bed.startFrame < other.endFrame) {
+        if (other.startFrame < bedEnd && bedStart < other.endFrame) {
           overlaps = true;
           break;
         }
       }
     }
-    if (bed.endFrame > maxEnd) maxEnd = bed.endFrame;
+    if (bedStart < minStart) minStart = bedStart;
+    if (bedEnd > maxEnd) maxEnd = bedEnd;
     if (
       duplicateId ||
       overlaps ||
-      bed.startFrame < 0 ||
-      bed.endFrame <= bed.startFrame ||
-      bed.endFrame > plan.totalFrames ||
+      bedStart < 0 ||
+      bedEnd <= bedStart ||
+      bedEnd > plan.totalFrames ||
       (bed.crossfadeSeconds ?? 0) < 0
     )
       warn(
-        index, "", bed.id,
+        index, "", id,
         `A uniquely named interval inside the ${plan.totalFrames}-frame film that overlaps no other, with a nonnegative crossfade.`,
-        `Room tone "${bed.id}" spans frames ${bed.startFrame} to ${bed.endFrame}${bed.crossfadeSeconds === undefined ? "" : ` with a crossfade of ${bed.crossfadeSeconds} s`}; it sounds in its part of the film, beside any bed that it overlaps.`,
+        `Room tone "${id}" spans frames ${bedStart} to ${bedEnd}${bed.crossfadeSeconds === undefined ? "" : ` with a crossfade of ${bed.crossfadeSeconds} s`}; it sounds in its part of the film, beside any bed that it overlaps.`,
         "Correct the interval, the id or the crossfade.",
       );
     // The slope of any audible bed loses its last octave near half the rate.
@@ -124,11 +128,11 @@ export function mixProductionRoomTone(
       warn(
         index, ".tiltDbPerOctave", tilt,
         "A tilt that a slope can hold up to the octave below half the sample rate.",
-        `Room tone "${bed.id}" asks for ${tilt} dB per octave, but the slope flattens above ${bandsHz[held - 1] ?? 0} Hz.`,
+        `Room tone "${id}" asks for ${tilt} dB per octave, but the slope flattens above ${bandsHz[held - 1] ?? 0} Hz.`,
         "Give the bed a flatter tilt.",
       );
-    const startFrame: number = Math.max(0, bed.startFrame);
-    const endFrame: number = Math.min(plan.totalFrames, bed.endFrame);
+    const startFrame: number = Math.max(0, bedStart);
+    const endFrame: number = Math.min(plan.totalFrames, bedEnd);
     if (startFrame < endFrame) beds.push({ bed, startFrame, endFrame, slope });
   }
 

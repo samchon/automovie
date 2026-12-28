@@ -8,6 +8,7 @@ import { describe, test } from "vitest";
 
 import { renderProductionSound } from "../sound-rendering/renderProductionSound";
 import { createInteriorAcousticTestInputs } from "../test/engine/audio/createInteriorAcousticTestInputs";
+import { prepareSoundRooms } from "./prepareSoundRooms";
 import { roomOfEvent } from "./roomOfEvent";
 
 const RATE: number = 48_000;
@@ -114,5 +115,59 @@ describe("rooms of a film", (): void => {
     assert.deepEqual(paths({ rooms: [{ ...room, gainDb: 7000 }], cues: [click(1)] }), ["$input.plan.rooms[0].gainDb"]);
     assert.deepEqual(paths({ rooms: [{ ...room, gainDb: 7000, bands: [] }] }),
       ["$input.plan.rooms[0].gainDb", "$input.plan.rooms[0].bands"]);
+  });
+
+  test("reuses validated room face planes once for echoes and skips plane retention for zero-order rooms", (): void => {
+    for (const faceCount of [8, 16]) {
+      let outlineReads: number = 0;
+      const faces = Array.from({ length: faceCount }, (_, i) => {
+        const angle0: number = (2 * Math.PI * i) / faceCount;
+        const angle1: number = (2 * Math.PI * (i + 1)) / faceCount;
+        const r: number = 5;
+        const outline = [
+          { x: r * Math.cos(angle1), y: 0, z: r * Math.sin(angle1) },
+          { x: r * Math.cos(angle1), y: 3, z: r * Math.sin(angle1) },
+          { x: r * Math.cos(angle0), y: 3, z: r * Math.sin(angle0) },
+          { x: r * Math.cos(angle0), y: 0, z: r * Math.sin(angle0) },
+        ];
+        return {
+          id: `wall-${i}`,
+          absorption: { bands: [{ hz: 1000, absorption: 0.2 }] },
+          get outline() {
+            ++outlineReads;
+            return outline;
+          },
+        };
+      });
+      const errors: Parameters<typeof prepareSoundRooms>[2] = [];
+      const prepared = prepareSoundRooms(
+        { ...empty, rooms: [{ ...room, id: "ring", reflections: 1, faces }] },
+        [0, 1],
+        errors,
+      );
+      assert.deepEqual(errors, []);
+      assert.equal(outlineReads, faceCount);
+      // Opening echoes reuses validated planes (prepareReflectors reads outline once for flattening/corners,
+      // never a second facePlane construction; repeated echoes reuse the cached tracer with 0 extra reads).
+      const first = prepared.echoes("ring", { x: 0, y: 1.5, z: 0 }, { x: 1, y: 1.5, z: 0 });
+      assert.ok(first !== null && first.paths.length > 0);
+      const readsAfterFirst: number = outlineReads;
+      assert.equal(readsAfterFirst, 2 * faceCount);
+      const second = prepared.echoes("ring", { x: 0, y: 1.5, z: 0 }, { x: -1, y: 1.5, z: 0 });
+      assert.ok(second !== null && second.paths.length > 0);
+      assert.equal(outlineReads, readsAfterFirst);
+
+      // Zero-order room validates faces once, retains no planes, and returns null echoes.
+      outlineReads = 0;
+      const zero = prepareSoundRooms(
+        { ...empty, rooms: [{ ...room, id: "dry-ring", reflections: 0, faces }] },
+        [0, 1],
+        errors,
+      );
+      assert.deepEqual(errors, []);
+      assert.equal(outlineReads, faceCount);
+      assert.equal(zero.echoes("dry-ring", { x: 0, y: 1.5, z: 0 }, { x: 1, y: 1.5, z: 0 }), null);
+      assert.equal(outlineReads, faceCount);
+    }
   });
 });

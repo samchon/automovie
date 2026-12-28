@@ -18,10 +18,16 @@ export function takePrefix(
   function included(second: number): boolean {
     return second < through || (second === through && anchor.side === "after");
   }
-  const events: IAutoMovieCompilerFilm.IEvent[] = reader.events.filter(
-    (event: IAutoMovieCompilerFilm.IEvent): boolean =>
-      included(event.productionSecond),
-  );
+  // reader.events is sorted ascending by productionSecond; binary-search the cutoff to skip future events.
+  const allEvents: readonly IAutoMovieCompilerFilm.IEvent[] = reader.events;
+  let lo: number = 0;
+  let hi: number = allEvents.length;
+  while (lo < hi) {
+    const mid: number = (lo + hi) >> 1;
+    if (included(allEvents[mid]!.productionSecond)) lo = mid + 1;
+    else hi = mid;
+  }
+  const events: IAutoMovieCompilerFilm.IEvent[] = allEvents.slice(0, lo);
   // A later change of the staging may renumber the bodies and relations of its motion.
   function named({ staged, ...event }: IAutoMovieCompilerFilm.IEvent): object {
     if (!staged) return event;

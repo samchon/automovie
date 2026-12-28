@@ -91,6 +91,83 @@ test("the public attention clock prepares rates only for moving free spans", ():
   assert.deepEqual(sampledBodies, [["post0"], ["post0"]]);
 });
 
+test("shares one rig index across moving bodies and samples terminal cuts from the left limit with velocities", (): void => {
+  // Shared rig across N moving bodies: rig.rig.links should be indexed once per distinct rig.
+  for (const count of [4, 8]) {
+    const base = post(0.5);
+    const body = base.bodies[0]!;
+    let linkIdReads: number = 0;
+    const sharedLinks = body.rig.rig.links.map((link) => ({
+      ...link,
+      get id(): string {
+        ++linkIdReads;
+        return link.id;
+      },
+    }));
+    const sharedRig = { ...body.rig, rig: { ...body.rig.rig, links: sharedLinks } };
+    const subjects = Array.from({ length: count }, (_, i) => `runner${i}`);
+    const motion: IAutoMovieStagedMotion = {
+      ...base,
+      bodies: subjects.map((id) => ({ ...body, id, rig: sharedRig })),
+      orders: [{ interval: base.interval, bodies: Int32Array.from(subjects.keys()) }],
+    };
+    const found = AutoMovieFilmOperations.stateless().attention({
+      motion,
+      subjects,
+      interval: base.interval,
+    });
+    assert.ok(found.success);
+    assert.deepEqual(found.value, []);
+    // Bound evaluation reads each link id twice per body at start/end; indexing adds only 1 per link for the shared rig.
+    const perBodyExtentReads: number = 2 * body.rig.rig.links.length;
+    assert.ok(
+      linkIdReads <= count * perBodyExtentReads + body.rig.rig.links.length,
+      `expected shared rig indexing, got ${linkIdReads} reads for ${count} bodies`,
+    );
+  }
+
+  // Terminal left-limit proof without spying: a body with two consecutive pieces [0, 2] (still)
+  // and [2, 4] (moving at 2 m/s). At the boundary t = 2 (end of first piece), side:"left" reads
+  // speed 0 so [0, 2] is a still span; a buggy right-side read at t = 2 would read speed 2 and break it.
+  const template = post(0);
+  const placeCurve = template.curves[0]!;
+  const attCurve = template.curves[1]!;
+  const piecewise: IAutoMovieStagedMotion = {
+    ...template,
+    curves: [
+      {
+        kind: "place",
+        width: 3,
+        times: Float64Array.of(0, 2, 4),
+        // Piece 0 ([0, 2]): constant 0 (speed 0 on left limit at t=2).
+        // Piece 1 ([2, 4]): x(t) = 2 * (t - 2) (speed 2 on right limit at t=2).
+        coefficients: Float64Array.of(
+          0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+          0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0,
+        ),
+      },
+      attCurve,
+    ],
+    bodies: [
+      {
+        ...template.bodies[0]!,
+        exists: [{ start: 0, end: 2 }, { start: 2, end: 4 }],
+      },
+    ],
+  };
+  assert.ok(placeCurve.kind === "place");
+  const cutResult = AutoMovieFilmOperations.stateless().attention({
+    motion: piecewise,
+    subjects: ["post"],
+    interval: { start: 0, end: 4 },
+  });
+  assert.ok(cutResult.success);
+  assert.deepEqual(
+    cutResult.value.map(({ subject, start, end }) => [subject, start, end]),
+    [["post", 0, 2]],
+  );
+});
+
 test("refuses a disjoint hold before preparing any playback", (): void => {
   for (const count of [8, 16]) {
     const base = post(0);

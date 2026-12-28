@@ -115,11 +115,13 @@ export function soundSpectrogram(
           binBlue[bin] = Math.round(180 * (1 - level) + 50 * level);
           levelStamp[bin] = stamp;
         }
+        setPixel(rgba, width, x, y, binRed[bin]!, binGreen[bin]!, binBlue[bin]!);
       }
-    }
-    for (let y: number = 0; y < height; ++y) {
-      const bin: number = rowBins[y]!;
-      setPixel(rgba, width, x, y, binRed[bin]!, binGreen[bin]!, binBlue[bin]!);
+    } else {
+      for (let y: number = 0; y < height; ++y) {
+        const bin: number = rowBins[y]!;
+        setPixel(rgba, width, x, y, binRed[bin]!, binGreen[bin]!, binBlue[bin]!);
+      }
     }
   }
   return { width, height, rgba };

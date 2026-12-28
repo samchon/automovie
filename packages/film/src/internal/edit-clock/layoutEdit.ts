@@ -269,6 +269,7 @@ export function layoutEdit(
   const layers: readonly ILayerSpan[] = gather(found, layoutLayers(sequence.layers, sources, edit)) ??
     [];
   const layerRuns: ILayerSpan[][] = [];
+  const validIntervals: [IRatio, IRatio][] = [];
   let currentRun: ILayerSpan[] | null = null;
   let prevEnd: IRatio | null = null;
   let layerMinStart: IRatio | undefined;
@@ -278,6 +279,7 @@ export function layoutEdit(
     const valid: boolean =
       span.start.n * span.end.d < span.end.n * span.start.d;
     if (valid) {
+      validIntervals.push([span.start, span.end]);
       if (layerMinStart === undefined || orderTime(span.start, layerMinStart) < 0n)
         layerMinStart = span.start;
       if (layerMaxEnd === undefined || orderTime(span.end, layerMaxEnd) > 0n)
@@ -300,6 +302,28 @@ export function layoutEdit(
       prevEnd = null;
     }
   }
+  const layerSpans: [IRatio, IRatio][] = [];
+  if (validIntervals.length > 0) {
+    validIntervals.sort((a, b): number => {
+      const diff: bigint = orderTime(a[0], b[0]);
+      if (diff !== 0n) return diff < 0n ? -1 : 1;
+      const endDiff: bigint = orderTime(a[1], b[1]);
+      return endDiff < 0n ? -1 : endDiff > 0n ? 1 : 0;
+    });
+    let curStart: IRatio = validIntervals[0]![0];
+    let curEnd: IRatio = validIntervals[0]![1];
+    for (let i: number = 1; i < validIntervals.length; ++i) {
+      const [nextStart, nextEnd] = validIntervals[i]!;
+      if (orderTime(nextStart, curEnd) <= 0n) {
+        if (orderTime(nextEnd, curEnd) > 0n) curEnd = nextEnd;
+      } else {
+        layerSpans.push([curStart, curEnd]);
+        curStart = nextStart;
+        curEnd = nextEnd;
+      }
+    }
+    layerSpans.push([curStart, curEnd]);
+  }
   const clipsByLayer: IAutoMovieSequenceDisplay.IClip[][] =
     sequence.layers.map((): IAutoMovieSequenceDisplay.IClip[] => []);
   for (const { segments, entry, weights } of layers) {
@@ -312,6 +336,7 @@ export function layoutEdit(
       ...edit,
       layers,
       layerRuns,
+      layerSpans,
       ...(layerMinStart === undefined ? {} : { layerMinStart }),
       ...(layerMaxEnd === undefined ? {} : { layerMaxEnd }),
       display: {

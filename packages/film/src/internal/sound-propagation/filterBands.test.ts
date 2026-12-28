@@ -7,6 +7,7 @@ import { MINIMUM_PHASE_RING } from "../sound-spectrum/MINIMUM_PHASE_RING";
 import { prepareFourier } from "../sound-spectrum/prepareFourier";
 import { absorbSound } from "./absorbSound";
 import { filterBands } from "./filterBands";
+import { interpolateBandDecibels } from "./interpolateBandDecibels";
 import { prepareSoundAbsorption } from "./prepareSoundAbsorption";
 
 const RATE: number = 48_000;
@@ -238,4 +239,38 @@ test("prepareSoundAbsorption scales one minimum-phase spectrum across proportion
   const freshClamped = absorbSound(signal, { ...baseProp, bandGains: clamped }, RATE, base);
   for (let i: number = 0; i < outClamped.length; ++i)
     assert.ok(Object.is(outClamped[i], freshClamped[i]), `clamped[${i}]`);
+});
+
+test("interpolateBandDecibels matches linear log-frequency interpolation across rising, reverse, repeated and clamped queries", (): void => {
+  function reference(freqs: Float64Array, levels: Float64Array, hz: number): number {
+    const place: number = Math.log2(hz);
+    let idx: number = 0;
+    while (idx < freqs.length && Math.log2(freqs[idx]!) < place) ++idx;
+    if (idx === 0) return levels[0]!;
+    if (idx === freqs.length) return levels[freqs.length - 1]!;
+    const a: number = Math.log2(freqs[idx - 1]!);
+    const b: number = Math.log2(freqs[idx]!);
+    return levels[idx - 1]! + ((place - a) / (b - a)) * (levels[idx]! - levels[idx - 1]!);
+  }
+  for (const count of [8, 16]) {
+    const freqs = Float64Array.from({ length: count }, (_, i) => 62.5 * 2 ** (i * 0.5));
+    const levels = Float64Array.from({ length: count }, (_, i) => -2 * i - 0.5 * (i % 3));
+    const interp = interpolateBandDecibels(freqs, levels);
+    // Rising sweep (including clamps below min and above max), repeats, and reverse sweep.
+    const queries: number[] = [
+      20,
+      ...Array.from({ length: count }, (_, i) => 62.5 * 2 ** (i * 0.5 + 0.25)),
+      30_000,
+      30_000,
+      ...Array.from({ length: count }, (_, i) => 62.5 * 2 ** ((count - 1 - i) * 0.5 + 0.1)),
+      freqs[0]!,
+      freqs[0]!,
+      10,
+    ];
+    for (const hz of queries) {
+      const got: number = interp(hz);
+      const exp: number = reference(freqs, levels, hz);
+      assert.ok(Math.abs(got - exp) < 1e-12, `count=${count} hz=${hz} got=${got} exp=${exp}`);
+    }
+  }
 });

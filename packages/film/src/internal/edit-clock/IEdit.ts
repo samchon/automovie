@@ -17,6 +17,8 @@ export interface IEdit {
   /** Earliest clip start and latest clip end across all valid `layerRuns`. */
   readonly layerMinStart?: IRatio;
   readonly layerMaxEnd?: IRatio;
+  /** Sorted disjoint merged intervals covered by at least one valid layer clip. */
+  readonly layerSpans?: readonly (readonly [IRatio, IRatio])[];
   readonly count: number;
   readonly boundaries: ReadonlyMap<number, IRatio>;
 }

@@ -1,11 +1,23 @@
 import type {
+  IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRequest,
   IAutoMovieCompilerSelection,
+  IAutoMovieEnvironment,
+  IAutoMovieEnvironmentLightSet,
+  IAutoMovieSequence,
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import type { IBinding } from "../binding/IBinding";
+import type { filmQueries } from "../binding/filmQueries";
+import { exposure } from "../camera/exposure";
+import { placeCamera } from "../camera/placeCamera";
+import { projection } from "../camera/projection";
+import { exactSeconds } from "../edit-clock/exactSeconds";
+import { layoutEdit } from "../edit-clock/layoutEdit";
+import { prepareProduction } from "../reader/prepareProduction";
 import { postMotion } from "../test/staged/postMotion";
 import type { IStages } from "./IStages";
 import { prepareStages } from "./prepareStages";
@@ -54,4 +66,156 @@ test("a motion and an environment are prepared once for all shots that share the
   stages.display(second.value!);
   stages.display(second.value!);
   assert.deepEqual(displayed, ["one", "two"]);
+});
+
+test("prepareProduction shares environment display across plays with real placements, warnings, light sets and isolated cameras", (): void => {
+  const origin = { x: 0, y: 0, z: 0 };
+  const motion: IAutoMovieStagedMotion = postMotion(origin, origin);
+  const queries: ReturnType<typeof filmQueries> = {
+    projection: (_req, lens) => ({ success: true, value: projection(lens)! }),
+    exposure: (_req, input) => ({ success: true, value: exposure(input) }),
+    placement: (_req, key) => ({ success: true, value: placeCamera(key) }),
+  };
+
+  for (const count of [4, 8]) {
+    const displayed: string[] = [];
+    const envOne = {
+      id: "court-a",
+      placements: [{ path: ["prop", "lamp"], iterations: [], transform: { position: origin, rotation: { x: 0, y: 0, z: 0, w: 1 } } }],
+    } as unknown as IAutoMovieEnvironment;
+    const envTwo = {
+      id: "court-b",
+      placements: [{ path: ["prop", "bench"], iterations: [], transform: { position: origin, rotation: { x: 0, y: 0, z: 0, w: 1 } } }],
+    } as unknown as IAutoMovieEnvironment;
+    const dayLights: IAutoMovieEnvironmentLightSet = { id: "day", lights: [{ id: "sun" }] } as unknown as IAutoMovieEnvironmentLightSet;
+    const nightLights: IAutoMovieEnvironmentLightSet = { id: "night", lights: [{ id: "moon" }, { id: "lamp" }] } as unknown as IAutoMovieEnvironmentLightSet;
+    const request = {
+      environment: {
+        compile: (sel: IAutoMovieCompilerSelection<"environment">) => ({
+          success: true,
+          value: sel.id === "env-a" ? envOne : envTwo,
+          errors: [],
+        }),
+        display: (env: { readonly id: string }) => {
+          displayed.push(env.id);
+          return {
+            success: true,
+            value: [{ placement: env.id === "court-a" ? "prop/lamp" : "prop/bench", model: { id: env.id } }],
+            warnings: [{
+              domain: "compiler" as const,
+              producer: "environment.display",
+              kind: "service" as const,
+              severity: "warning" as const,
+              path: "$env.display",
+              segments: ["display"],
+              value: env.id,
+              sources: [],
+              iterations: [],
+              expected: "Clean display",
+              reason: `Display notice for ${env.id}.`,
+              fix: "Check display.",
+            }],
+            errors: [],
+          };
+        },
+        lightSets: () => ({ success: true, value: [dayLights, nightLights], errors: [] }),
+        lights: () => ({ success: true, value: dayLights, errors: [] }),
+      },
+    } as unknown as IAutoMovieCompilerRequest;
+
+    // First `count` plays share env-a with alternating lightSets and distinct camera positions;
+    // final play uses env-b as positive control.
+    const totalPlays: number = count + 1;
+    const sequence: IAutoMovieCompilerQueryContext.IData<IAutoMovieSequence> = {
+      id: "film",
+      name: null,
+      type: "sequence",
+      rate: { numerator: 24, denominator: 1 },
+      entries: Array.from({ length: totalPlays }, (_, i) => ({
+        type: "play" as const,
+        id: `play-${i}`,
+        shot: { type: "reference" as const, target: "shot" as const, id: `shot-${i}` },
+        trim: { type: "seconds" as const, start: 0, duration: 1 },
+        playbackRate: 1,
+        transition: null,
+      })),
+    };
+    const source = { start: exactSeconds(0), end: exactSeconds(4), events: [] };
+    const laid = layoutEdit(
+      sequence,
+      new Map(sequence.entries.map((entry) => [entry.id, source])),
+    );
+    assert.ok(laid.success);
+    const bindings: Map<string, IBinding> = new Map(
+      sequence.entries.map((entry, i): [string, IBinding] => [
+        entry.id,
+        {
+          selection: { target: "shot", id: `shot-${i}` },
+          scene: { target: "scene", id: i < count ? "scene-a" : "scene-b" },
+          sceneName: null,
+          staging: {
+            selection: { target: "staging", id: "st" },
+            tolerance: { distance: 0.01, angle: 0.1, time: 0.001 },
+            replaces: new Map(),
+            grounds: new Set(),
+            asked: { staging: { target: "staging", id: "st" } },
+            compiled: { motion, report: { statements: [] } as unknown as IBinding["staging"]["compiled"]["report"] },
+          },
+          before: [],
+          environment: { target: "environment", id: i < count ? "env-a" : "env-b" },
+          models: [],
+          shot: {
+            type: "shot",
+            id: `shot-${i}`,
+            name: null,
+            source: { start: { type: "second", seconds: 0 }, end: { type: "second", seconds: 4 } },
+            subjects: [],
+            editorialMarkers: [],
+            practicalSurfaces: [],
+            surfaceGraphics: [],
+            fonts: [],
+            flames: [],
+            events: [],
+            placement: {
+              type: "fixed",
+              frame: {
+                position: { x: i + 1, y: 0, z: 5 },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+              },
+            },
+            solve: { type: "track" },
+            lens: { focalLength: 50, sensorWidth: 36, sensorHeight: 24, shiftX: 0, shiftY: 0, near: 0.1, far: 100 },
+            focus: { type: "distance", metres: 5 },
+            exposure: { aperture: 4, shutter: 1 / 48, iso: 100, circleOfConfusion: 0.03 },
+            adjustments: [],
+            clearance: { type: "refuse", radius: 0.1 },
+            lightSet: i % 2 === 0 ? "day" : "night",
+          },
+          range: source,
+        },
+      ]),
+    );
+
+    const prepared = prepareProduction(request, queries, {
+      sequence,
+      edit: laid.value,
+      bindings,
+    });
+    assert.ok(prepared.success);
+    // Display projected once for env-a across `count` plays, plus once for env-b positive control.
+    assert.deepEqual(displayed, ["court-a", "court-b"]);
+    // Every play receives its display warning even when sharing the cached display projection.
+    assert.equal(prepared.warnings?.length, totalPlays);
+    // Cameras and light sets remain isolated per play while draws are shared.
+    const view0 = prepared.value.read(0.5);
+    const view1 = prepared.value.read(1.5);
+    assert.ok(view0.success && view1.success);
+    assert.ok(view0.value.picture.type === "play" && view1.value.picture.type === "play");
+    assert.equal(view0.value.picture.view.camera.position.x, 1);
+    assert.equal(view1.value.picture.view.camera.position.x, 2);
+    assert.equal(view0.value.picture.view.lighting?.lights.length, 1);
+    assert.equal(view1.value.picture.view.lighting?.lights.length, 2);
+    assert.equal(view0.value.picture.view.draws, view1.value.picture.view.draws);
+    assert.equal(view0.value.picture.view.draws.length, 1);
+  }
 });
