@@ -8,6 +8,8 @@ import { locateFindings } from "../finding-placing/locateFindings";
 import { layAdded } from "../frame-adding/layAdded";
 import { keepSums } from "../joint-keeping/keepSums";
 import { layRates } from "../joint-keeping/layRates";
+import { couplingCoordinates } from "../least-work/couplingCoordinates";
+import { rootBodies } from "../least-work/rootBodies";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -74,12 +76,14 @@ function layOver(
   if (tell)
     findingsOf(locateFindings(staging, staging.statements, based)).forEach(tell);
   const stated: IAutoMovieResolvedPieces[] = [];
-  const demandedBodies: ReadonlySet<number> | null = demand === undefined
-    ? null
-    : new Set(demand.unknowns.map(({ unknown }) => unknown.body));
+  const needCoords: readonly (Set<number> | null | undefined)[] | null =
+    demand === undefined ? null : demandedRateCoordinates(staging, carried, demand);
   const drivers = new Map<number, Set<number>>();
   for (const { body, coordinate } of timed.rates) {
-    if (demandedBodies !== null && !demandedBodies.has(body)) continue;
+    if (needCoords !== null) {
+      const want = needCoords[body];
+      if (want === undefined || (want !== null && !want.has(coordinate))) continue;
+    }
     const group = drivers.get(body);
     if (group) group.add(coordinate);
     else drivers.set(body, new Set([coordinate]));
@@ -120,4 +124,77 @@ function layOver(
     stated.push(own);
   }
   return { stated, added: layAdded(timed, stated, null) };
+}
+
+/**
+ * Per-body demanded coordinates for stated rates: `undefined` skips the body, `null` lays all
+ * coordinates (upstream root-frame owners), and a `Set` lays only the demanded coordinates and
+ * their coupled connected components.
+ */
+function demandedRateCoordinates(
+  staging: ITimed["staging"],
+  carried: readonly IAutoMovieResolvedPieces[],
+  demand: NonNullable<ITimed["demand"]>,
+): readonly (Set<number> | null | undefined)[] {
+  const count: number = staging.bodies.length;
+  const needRoot: Uint8Array = new Uint8Array(count);
+  const needCoords: (Set<number> | null | undefined)[] = new Array(count);
+  const rootStack: number[] = [];
+  for (const { unknown: { body, root, coordinates } } of demand.unknowns) {
+    if (body < 0 || body >= count) continue;
+    if (root && needRoot[body] === 0) {
+      needRoot[body] = 1;
+      rootStack.push(body);
+    }
+    if (coordinates.length > 0 && needCoords[body] !== null) {
+      let own = needCoords[body];
+      if (own === undefined) {
+        own = new Set<number>();
+        needCoords[body] = own;
+      }
+      for (let i: number = 0; i < coordinates.length; ++i) own.add(coordinates[i]!);
+    }
+  }
+  if (rootStack.length > 0) {
+    const bases: number[][] = staging.bodies.map((): number[] => []);
+    for (const [number, { statement, bodies }] of staging.statements.entries())
+      if (statement.type === "base") bases[bodies[0]!]!.push(number);
+    const ways: IAutoMovieResolvedPieces[][] = staging.bodies.map(
+      (): IAutoMovieResolvedPieces[] => [],
+    );
+    for (const way of carried) ways[way.body]!.push(way);
+    while (rootStack.length > 0) {
+      const body: number = rootStack.pop()!;
+      if (bases[body]!.length === 0) continue;
+      for (const dep of rootBodies(staging, bases[body]!, ways, body)) {
+        if (dep < 0 || dep >= count) continue;
+        needCoords[dep] = null;
+        if (needRoot[dep] === 0) {
+          needRoot[dep] = 1;
+          rootStack.push(dep);
+        }
+      }
+    }
+  }
+  for (let body: number = 0; body < count; ++body) {
+    const own = needCoords[body];
+    if (own === undefined || own === null || own.size === 0) continue;
+    const { rig } = staging.bodies[body]!;
+    if (rig.couplings.length === 0) continue;
+    let grew: boolean = true;
+    while (grew) {
+      grew = false;
+      for (const coupling of rig.couplings) {
+        const members: number[] = couplingCoordinates(rig, coupling);
+        if (!members.some((c) => own.has(c))) continue;
+        for (const c of members) {
+          if (!own.has(c)) {
+            own.add(c);
+            grew = true;
+          }
+        }
+      }
+    }
+  }
+  return needCoords;
 }

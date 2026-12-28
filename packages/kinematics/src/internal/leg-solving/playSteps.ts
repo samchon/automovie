@@ -217,9 +217,11 @@ export function playSteps(
     );
   if (timed.requests.length > 0)
     replay = replayLoads(declared.passes.solvePose);
+  const demandedBodies: ReadonlySet<number> | null = timed.demand === undefined
+    ? null
+    : new Set(timed.demand.unknowns.map(({ unknown }) => unknown.body));
   const demandedSteps: ReadonlySet<number> | null = (() => {
-    if (timed.demand === undefined) return null;
-    const demandedBodies = new Set(timed.demand.unknowns.map(({ unknown }) => unknown.body));
+    if (demandedBodies === null) return null;
     const needed = new Set<number>();
     for (let step = timed.steps.length - 1; step >= 0; --step) {
       const { stretches, runs, after } = timed.steps[step]!;
@@ -601,14 +603,16 @@ export function playSteps(
     }
     // No step has measured what pushes the bodies that none has moved.
     const unmeasured: readonly number[] = [...timed.staging.bodies.keys()].filter(
-      (body) => !movement.outside.bodies.includes(body),
+      (body) =>
+        (demandedBodies === null || demandedBodies.has(body)) &&
+        !movement.outside.bodies.includes(body),
     );
     movement =
       { ...movement, outside: measureOutside(holdFindings(timed).timed, movement, unmeasured, movement.outside) };
     // Each step looks only at its own pairs and at the frames that its own additions move.
     const isWhole = ({ pieces, outside, wanted: known }: ILook): boolean =>
       pieces === movement.pieces && outside === movement.outside &&
-      timed.steps.length <= 1 &&
+      (demandedSteps === null ? timed.steps.length : demandedSteps.size) <= 1 &&
       movement.moved.every(({ wanted }) =>
         wanted.every((one) => known.includes(one)),
       );

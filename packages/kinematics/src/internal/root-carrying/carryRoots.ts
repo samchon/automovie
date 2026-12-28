@@ -94,16 +94,54 @@ export function carryRoots(
   before?: IMadeMovement.ICarried,
   resumed?: readonly IAutoMovieResolvedPieces[],
 ): IAutoMovieStagingResult<IMadeMovement.ICarried> {
-  const { passes, staging } = timed;
+  const { passes, staging, demand } = timed;
+  const givers: readonly IRootSection[] = rootSections(timed, true);
+  const allSections: readonly IRootSection[] = ledSections(givers, led);
+  const laidByBody: ReadonlyMap<number, IAutoMovieResolvedPieces> = new Map(
+    laid.map((one) => [one.body, one]),
+  );
+  const neededRoots: ReadonlySet<number> | null = demand === undefined
+    ? null
+    : demandedRootBodies(timed, allSections, laidByBody);
+  const open: IRootSection[] = divideSections(
+    staging,
+    timed.schedule.seconds,
+    allSections.filter(
+      ({ body }) =>
+        laidByBody.has(body) && (neededRoots === null || neededRoots.has(body)),
+    ),
+  );
+  const done: IAutoMovieResolvedPieces[] = [];
+  const found: IMadeMovement.ISection[] = [];
+  if (open.length === 0) {
+    return {
+      success: true,
+      value: {
+        given: laid,
+        sections: found,
+        pieces: staging.bodies.flatMap((_, body) => {
+          const entry = laidByBody.get(body);
+          if (entry === undefined) return [];
+          return inactiveEntries(entry, givers);
+        }),
+      },
+    };
+  }
   const starts: IAutoMovieStagingResult<IAutoMovieResolvedPose> = placeStarts({
     passes,
     staging,
   });
   if (!starts.success) return starts;
-  const done: IAutoMovieResolvedPieces[] = [];
-  const found: IMadeMovement.ISection[] = [];
-  const changes: Map<number, IPieceChange[]> =
-    before === undefined ? new Map() : findPieceChanges(before.given, laid);
+  const changes: Map<number, IPieceChange[]> = before === undefined
+    ? new Map()
+    : findPieceChanges(
+        neededRoots === null
+          ? before.given
+          : before.given.filter(({ body }) => neededRoots.has(body)),
+        neededRoots === null
+          ? laid
+          : laid.filter(({ body }) => neededRoots.has(body)),
+      );
 
   /** The bodies of a movement just before a second, and at the first one where they begin. */
   const poseBefore = (
@@ -129,12 +167,6 @@ export function carryRoots(
     };
   };
 
-  const givers: readonly IRootSection[] = rootSections(timed, true);
-  const open: IRootSection[] = divideSections(
-    staging,
-    timed.schedule.seconds,
-    ledSections(givers, led),
-  ).filter(({ body }) => laid.some((one) => one.body === body));
   while (open.length > 0) {
     const { index, section, late }: ReturnType<typeof nextSection> = nextSection(
       staging,
@@ -259,11 +291,15 @@ export function carryRoots(
     value: {
       given: laid,
       sections: found,
-      pieces: staging.bodies.flatMap((_, body) =>
-        before !== undefined && !(changes.get(body)?.length ?? 0)
+      pieces: staging.bodies.flatMap((_, body) => {
+        if (neededRoots !== null && !neededRoots.has(body)) {
+          const entry = laidByBody.get(body);
+          return entry === undefined ? [] : inactiveEntries(entry, givers);
+        }
+        return before !== undefined && !(changes.get(body)?.length ?? 0)
           ? before.pieces.filter((one) => one.body === body)
-          : joinEntries(done, body, laid),
-      ),
+          : joinEntries(done, body, laid);
+      }),
     },
   };
 }
@@ -750,6 +786,137 @@ function divideSections(
   return divided.sort(
     (a, b) => a.interval.start - b.interval.start || a.depth - b.depth || a.body - b.body,
   );
+}
+
+/**
+ * Bodies whose roots must be carried under `timed.demand`: every body with `unknown.root`
+ * plus the transitive closure of holders, frame sources and held reads on their sections.
+ */
+function demandedRootBodies(
+  timed: ITimed,
+  sections: readonly IRootSection[],
+  laidByBody: ReadonlyMap<number, IAutoMovieResolvedPieces>,
+): ReadonlySet<number> {
+  const { staging, schedule, demand } = timed;
+  const byBody: Map<number, IRootSection[]> = new Map();
+  for (let i: number = 0; i < sections.length; ++i) {
+    const section: IRootSection = sections[i]!;
+    let list: IRootSection[] | undefined = byBody.get(section.body);
+    if (list === undefined) {
+      list = [];
+      byBody.set(section.body, list);
+    }
+    list.push(section);
+  }
+  const needed: Set<number> = new Set();
+  const stack: number[] = [];
+  const add = (body: number): void => {
+    if (body < 0 || needed.has(body) || !laidByBody.has(body)) return;
+    needed.add(body);
+    stack.push(body);
+  };
+  for (const { unknown } of demand!.unknowns)
+    if (unknown.root) add(unknown.body);
+  while (stack.length > 0) {
+    const body: number = stack.pop()!;
+    const own: readonly IRootSection[] | undefined = byBody.get(body);
+    if (own === undefined) continue;
+    for (let i: number = 0; i < own.length; ++i) {
+      const section: IRootSection = own[i]!;
+      for (const source of sourcesOfSection(staging, section, schedule.seconds))
+        add(source);
+      if (section.holder !== -1) {
+        const bearer: number = holderLink(staging, body, section.holder)?.body ?? -1;
+        add(bearer);
+      }
+      if (typeof section.by === "number") {
+        for (const frame of staging.statements[section.by]!.frames)
+          for (const source of bodiesOfFrame(frame)) add(source);
+      } else if (typeof section.by === "object") {
+        for (const { body: source } of heldReadsOfFrame(
+          section.by.way.in,
+          schedule.seconds,
+          section.interval.start,
+        ))
+          add(source);
+        for (const { body: source } of heldReadsOfFrame(
+          section.by.way.frame,
+          schedule.seconds,
+          section.interval.start,
+        ))
+          add(source);
+      }
+    }
+  }
+  return needed;
+}
+
+/**
+ * Standing root placeholders for a body whose root is undemanded, grouped by consecutive
+ * holder spans so motion writing stays valid while lazy coordinate/still getters stay unread.
+ */
+function inactiveEntries(
+  entry: IAutoMovieResolvedPieces,
+  givers: readonly IRootSection[],
+): readonly IAutoMovieResolvedPieces[] {
+  const runs: { holder: number; start: number; end: number }[] = [];
+  for (let i: number = 0; i < givers.length; ++i) {
+    const section: IRootSection = givers[i]!;
+    if (section.body !== entry.body) continue;
+    const last = runs[runs.length - 1];
+    if (last !== undefined && last.holder === section.holder) {
+      last.end = section.interval.end;
+    } else {
+      runs.push({
+        holder: section.holder,
+        start: section.interval.start,
+        end: section.interval.end,
+      });
+    }
+  }
+  if (runs.length === 0)
+    runs.push({
+      holder: entry.holder,
+      start: entry.interval.start,
+      end: entry.interval.end,
+    });
+  if (runs.length === 1) {
+    const run = runs[0]!;
+    const interval: IAutoMovieMotionInterval = { start: run.start, end: run.end };
+    return [{
+      body: entry.body,
+      interval,
+      holder: run.holder,
+      place: standCurve("place", [0, 0, 0], interval),
+      attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+      get coordinates(): IAutoMovieResolvedPieces["coordinates"] {
+        return entry.coordinates;
+      },
+      get still(): IAutoMovieResolvedPieces["still"] {
+        return entry.still;
+      },
+    }];
+  }
+  return runs.map((run): IAutoMovieResolvedPieces => {
+    const interval: IAutoMovieMotionInterval = { start: run.start, end: run.end };
+    let cutCoords: IAutoMovieResolvedPieces["coordinates"] | undefined;
+    return {
+      body: entry.body,
+      interval,
+      holder: run.holder,
+      place: standCurve("place", [0, 0, 0], interval),
+      attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+      get coordinates(): IAutoMovieResolvedPieces["coordinates"] {
+        cutCoords ??= entry.coordinates.map((curve) =>
+          curve === null ? null : cutCurve(curve, interval.start, interval.end),
+        );
+        return cutCoords;
+      },
+      get still(): IAutoMovieResolvedPieces["still"] {
+        return entry.still;
+      },
+    };
+  });
 }
 
 /** The sections of one body, with neighbours in the same axes as one entry. */

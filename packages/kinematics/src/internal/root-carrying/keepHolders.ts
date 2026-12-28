@@ -73,11 +73,47 @@ export function keepHolders(
   } = timed;
   const rawSections: readonly IRootSection[] = rootSections(timed, true);
   const sections: readonly IRootSection[] = ledSections(rawSections, led);
+  const neededRoots: ReadonlySet<number> | null = (() => {
+    if (demand === undefined) return null;
+    const needed: Set<number> = new Set();
+    const stack: number[] = [];
+    for (const { unknown } of demand.unknowns) {
+      if (unknown.root && !needed.has(unknown.body)) {
+        needed.add(unknown.body);
+        stack.push(unknown.body);
+      }
+    }
+    while (stack.length > 0) {
+      const body: number = stack.pop()!;
+      for (let i: number = 0; i < sections.length; ++i) {
+        const sec: IRootSection = sections[i]!;
+        if (sec.body !== body || sec.holder === -1) continue;
+        const bearer: number = holderLink(staging, body, sec.holder)?.body ?? -1;
+        if (bearer >= 0 && !needed.has(bearer)) {
+          needed.add(bearer);
+          stack.push(bearer);
+        }
+      }
+    }
+    return needed;
+  })();
   const all: IAutoMovieResolvedPieces[] = [...pieces];
-  const givers: readonly (IRootSection | null)[] = pieces.map(giverOf);
-  const inner: readonly (readonly IRootSection[])[] = pieces.map(innerOf);
-  const changes: Map<number, IPieceChange[]> =
-    last === undefined ? new Map() : findPieceChanges(last.given, pieces);
+  const givers: readonly (IRootSection | null)[] = pieces.map((entry) =>
+    neededRoots !== null && !neededRoots.has(entry.body) ? null : giverOf(entry),
+  );
+  const inner: readonly (readonly IRootSection[])[] = pieces.map((entry) =>
+    neededRoots !== null && !neededRoots.has(entry.body) ? [] : innerOf(entry),
+  );
+  const changes: Map<number, IPieceChange[]> = last === undefined
+    ? new Map()
+    : findPieceChanges(
+        neededRoots === null
+          ? last.given
+          : last.given.filter(({ body }) => neededRoots.has(body)),
+        neededRoots === null
+          ? pieces
+          : pieces.filter(({ body }) => neededRoots.has(body)),
+      );
   const order: readonly number[] = [...pieces.keys()].sort(
     (a, b) =>
       pieces[a]!.interval.start - pieces[b]!.interval.start ||
@@ -96,6 +132,7 @@ export function keepHolders(
   }
   for (const index of order) {
     const entry: IAutoMovieResolvedPieces = pieces[index]!;
+    if (neededRoots !== null && !neededRoots.has(entry.body)) continue;
     const old: number =
       last === undefined
         ? -1

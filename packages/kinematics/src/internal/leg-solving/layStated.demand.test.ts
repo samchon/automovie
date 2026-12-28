@@ -1,9 +1,13 @@
-import type { IAutoMovieStaging } from "@automovie/interface";
+import type { IAutoMovieResolvedPieces, IAutoMovieStaging } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieKinematicsBaseLaying } from "../../services/AutoMovieKinematicsBaseLaying";
 import { AutoMovieKinematicsMotionDemand } from "../../services/AutoMovieKinematicsMotionDemand";
+import { AutoMovieKinematicsMotionWriting } from "../../services/AutoMovieKinematicsMotionWriting";
+import { standCurve } from "../curve-writing/standCurve";
+import { carryRoots } from "../root-carrying/carryRoots";
+import { layBase } from "../root-carrying/layBase";
 import { layStated } from "../root-carrying/layStated";
 import { playSteps } from "./playSteps";
 import { acceptStaged } from "../test/acceptStaged";
@@ -292,5 +296,200 @@ describe("layStated demand forwarding", (): void => {
     const two8 = runSteps(8, [0, 7]);
     assert.ok(two8.checks > one8.checks, `positive control: 2-body demand must check both bodies: ${two8.checks} vs ${one8.checks}`);
     assert.deepEqual(two8.result.movement.pieces[7], runSteps(8, null).result.movement.pieces[7]);
+  });
+
+  test("carryRoots and layBase skip inactive world bases with root keys without failing or losing demanded root parity", (): void => {
+    const runWorldRoots = (count: number, demandBodies: readonly number[] | null) => {
+      const timed = timeStaging(buildIndependentRootStaging(count));
+      let checks = 0;
+      const countingPasses: IPasses = {
+        ...timed.passes,
+        checkBase: (unit, props) => {
+          ++checks;
+          return timed.passes.checkBase(unit, props);
+        },
+      };
+      const demand = demandBodies === null
+        ? undefined
+        : AutoMovieKinematicsMotionDemand.trace({
+            staging: timed.staging,
+            reads: timed.reads,
+            outputs: demandBodies.map((body) => ({
+              body,
+              links: null,
+              channels: null,
+              from: timed.staging.bodies[body]!.from,
+              to: timed.staging.bodies[body]!.to,
+            })),
+          }).value ?? undefined;
+      const withDemand = {
+        ...timed,
+        passes: countingPasses,
+        ...(demand === undefined ? {} : { demand }),
+      };
+      const base = acceptStaged(layBase(withDemand));
+      const played = playSteps(
+        withDemand,
+        { durations: [], limits: new Map(), wanted: [], counts: new Map() },
+        null,
+      );
+      assert.equal(played.type, "played");
+      const written = acceptStaged(
+        AutoMovieKinematicsMotionWriting.write({
+          staging: timed.staging,
+          schedule: timed.schedule,
+          pieces: played.movement.pieces,
+          loose: timed.staging.bodies.map((_, body) => ({ body, parts: [] })),
+          events: [],
+        }),
+      );
+      return { checks, base, played, written, timed, withDemand };
+    };
+
+    const full4 = runWorldRoots(4, null);
+    const one4 = runWorldRoots(4, [0]);
+    const one8 = runWorldRoots(8, [0]);
+    assert.equal(one4.checks, one8.checks, `world-root 1-body checkBase must stay constant: ${one4.checks} vs ${one8.checks}`);
+    assert.ok(one4.checks < full4.checks, `world-root 1-body must skip inactive steps: ${one4.checks} vs ${full4.checks}`);
+    assert.deepEqual(one4.base.pieces[0], full4.base.pieces[0]);
+    assert.deepEqual(one4.played.movement.pieces[0], full4.played.movement.pieces[0]);
+    assert.equal(evaluateStagedCurve(one4.played.movement.pieces[0]!.place!, 1)[0], 1);
+
+    // Inactive bodies' lazy coordinate/still getters are never triggered by carryRoots.
+    let inactiveGetterReads = 0;
+    const trackedLaid: readonly IAutoMovieResolvedPieces[] = one8.base.stated.map((piece, body) =>
+      body === 0
+        ? piece
+        : {
+            body: piece.body,
+            interval: piece.interval,
+            holder: piece.holder,
+            place: null,
+            attitude: null,
+            get coordinates() {
+              ++inactiveGetterReads;
+              return piece.coordinates;
+            },
+            get still() {
+              ++inactiveGetterReads;
+              return piece.still;
+            },
+          },
+    );
+    const carried = acceptStaged(carryRoots(one8.withDemand, trackedLaid, []));
+    assert.equal(inactiveGetterReads, 0, "carryRoots must not read lazy getters of inactive bodies");
+    assert.deepEqual(carried.pieces[0], full4.base.pieces[0]);
+
+    // Positive control 1: demanding two world-root bodies lays and writes both with full parity.
+    const full8 = runWorldRoots(8, null);
+    const two8 = runWorldRoots(8, [0, 7]);
+    assert.ok(two8.checks > one8.checks);
+    assert.deepEqual(two8.played.movement.pieces[0], full8.played.movement.pieces[0]);
+    assert.deepEqual(two8.played.movement.pieces[7], full8.played.movement.pieces[7]);
+
+    // Positive control 2: a genuinely missing root on a DEMANDED body still fails carryRoots with its diagnostic.
+    const brokenDemanded = carryRoots(
+      one4.withDemand,
+      one4.base.stated.map((piece, body) => (body === 0 ? { ...piece, place: null, attitude: null } : piece)),
+      [],
+    );
+    assert.equal(brokenDemanded.success, false);
+    assert.ok(brokenDemanded.errors.some(({ reason }) => reason.includes("gives no place of its root")));
+  });
+
+  test("links empty vs omitted and separate rated coordinates on one body filter root and rate work cleanly", (): void => {
+    const rig = drawRig([-1, 0, 0]);
+    const staging: IAutoMovieStaging = {
+      ...TRIAL_SETTING,
+      id: "one-body-two-rates",
+      end: atMoment("end"),
+      bodies: [placeBody("arm", rig, { place: PLACE_0 }, false)],
+      statements: [
+        momentAt("begin", 0),
+        momentAt("end", 1),
+        {
+          type: "base",
+          id: "move-root",
+          body: "arm",
+          during: spanOf(atMoment("begin"), atMoment("end")),
+          pace: { type: "keyed" },
+          keys: [],
+          root: {
+            in: { type: "world" },
+            keys: [
+              { at: atMoment("begin"), place: PLACE_0 },
+              { at: atMoment("end"), place: { position: { x: 2, y: 0, z: 0 }, rotation: STILL_ROT } },
+            ],
+          },
+        },
+      ],
+    };
+    const baseTimed = timeStaging(staging);
+    const timed = {
+      ...baseTimed,
+      rates: [
+        {
+          statement: 2,
+          body: 0,
+          coordinate: 0,
+          interval: { start: 0, end: 1 },
+          rate: standCurve("scalar", [10], { start: 0, end: 1 }),
+          ramp: 0,
+        },
+        {
+          statement: 2,
+          body: 0,
+          coordinate: 1,
+          interval: { start: 0, end: 1 },
+          rate: standCurve("scalar", [20], { start: 0, end: 1 }),
+          ramp: 0,
+        },
+      ],
+    };
+    const full = acceptStaged(layBase(timed));
+    assert.ok(full.stated[0]!.coordinates[0] !== null && full.stated[0]!.coordinates[1] !== null);
+    assert.equal(evaluateStagedCurve(full.pieces[0]!.place!, 1)[0], 2);
+
+    // links: [] (empty) demands neither root nor limb joints -> skips world root base and both rates without carryRoots refusal.
+    const emptyLinks = AutoMovieKinematicsMotionDemand.trace({
+      staging: timed.staging,
+      reads: timed.reads,
+      outputs: [{ body: 0, links: new Int32Array(0), channels: new Int32Array(0), from: 0, to: 1 }],
+    }).value!;
+    const emptyResult = acceptStaged(layBase({ ...timed, demand: emptyLinks }));
+    assert.equal(emptyResult.stated[0]!.place, null);
+    assert.equal(emptyResult.stated[0]!.coordinates[0], null);
+    assert.equal(emptyResult.stated[0]!.coordinates[1], null);
+
+    // Coordinate-only demand for coordinate 0 (root: false) lays only coordinate 0's rate and skips root + coordinate 1.
+    const coord0Only: AutoMovieKinematicsMotionDemand.IDemand = {
+      unknowns: [{ unknown: { body: 0, root: false, coordinates: Int32Array.of(0) }, from: 0, to: 1 }],
+      statements: new Int32Array(0),
+      unread: new Int32Array(0),
+    };
+    const only0 = acceptStaged(layBase({ ...timed, demand: coord0Only }));
+    assert.equal(only0.stated[0]!.place, null);
+    assert.deepEqual(only0.stated[0]!.coordinates[0], full.stated[0]!.coordinates[0]);
+    assert.equal(only0.stated[0]!.coordinates[1], null);
+    const writtenOnly0 = acceptStaged(
+      AutoMovieKinematicsMotionWriting.write({
+        staging: timed.staging,
+        schedule: timed.schedule,
+        pieces: only0.pieces,
+        loose: [{ body: 0, parts: [] }],
+        events: [],
+      }),
+    );
+    assert.ok(writtenOnly0.bodies[0]!.coordinates[0]! >= 0);
+    assert.equal(writtenOnly0.bodies[0]!.coordinates[1], -1);
+
+    // links: null (omitted) demands whole body -> exact parity with full layBase.
+    const omittedLinks = AutoMovieKinematicsMotionDemand.trace({
+      staging: timed.staging,
+      reads: timed.reads,
+      outputs: [{ body: 0, links: null, channels: null, from: 0, to: 1 }],
+    }).value!;
+    const whole = acceptStaged(layBase({ ...timed, demand: omittedLinks }));
+    assert.deepEqual(whole.pieces[0], full.pieces[0]);
   });
 });

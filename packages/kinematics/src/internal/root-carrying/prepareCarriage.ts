@@ -22,15 +22,47 @@ export function prepareCarriage(
 ): (
   laid?: readonly IAutoMovieResolvedPieces[],
 ) => IAutoMovieStagingResult<ICarriedBases, ICarriedBases> {
-  const { staging } = timed;
+  const { staging, demand } = timed;
   const bases: readonly ReturnType<typeof basesOfRoot>[] = staging.bodies.map(
     (_, body) => basesOfRoot(staging, body),
   );
   if (!bases.some(({ any }) => any))
     return () => ({ success: true, value: { carried: [], rounds: 0 } });
 
+  const neededRoots: ReadonlySet<number> | null = (() => {
+    if (demand === undefined) return null;
+    const needed: Set<number> = new Set();
+    const stack: number[] = [];
+    for (const { unknown } of demand.unknowns) {
+      if (unknown.root && !needed.has(unknown.body)) {
+        needed.add(unknown.body);
+        stack.push(unknown.body);
+      }
+    }
+    while (stack.length > 0) {
+      const body: number = stack.pop()!;
+      for (const other of bases[body]!.beside) {
+        if (!needed.has(other)) {
+          needed.add(other);
+          stack.push(other);
+        }
+      }
+      for (const parent of bodiesBelow(timed, body)) {
+        if (!needed.has(parent)) {
+          needed.add(parent);
+          stack.push(parent);
+        }
+      }
+    }
+    return needed;
+  })();
+  if (neededRoots !== null && neededRoots.size === 0)
+    return () => ({ success: true, value: { carried: [], rounds: 0 } });
+
   const read: ReadonlySet<number> = new Set(
-    bases.flatMap(({ beside }) => [...beside]),
+    bases.flatMap(({ beside }, body) =>
+      neededRoots === null || neededRoots.has(body) ? [...beside] : [],
+    ),
   );
   // A body that rests in the world stands where it begins, which its bases find by themselves.
   const led: ReadonlySet<number> = new Set(
@@ -39,9 +71,10 @@ export function prepareCarriage(
     ),
   );
   const wanted: readonly number[] = [...staging.bodies.keys()].filter((body) =>
-    bases[body]!.any
+    (neededRoots === null || neededRoots.has(body)) &&
+    (bases[body]!.any
       ? waysOfRoot(timed, body).length > 0
-      : read.has(body) && led.has(body),
+      : read.has(body) && led.has(body)),
   );
   const rounds = roundsOfBases(timed, wanted);
   const below = new Map<number, ReadonlySet<number>>();
