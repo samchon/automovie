@@ -1,14 +1,48 @@
-import type { IAutoMovieRig } from "@automovie/interface";
+import type { IAutoMovieRig, IAutoMovieStagingBody } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieKinematicsRigMaking } from "../../services/AutoMovieKinematicsRigMaking";
 import { bindPasses } from "../test/bindPasses";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { momentAt } from "../test/trial/momentAt";
 import { placeBody } from "../test/trial/placeBody";
 import { readDeclaration } from "./readDeclaration";
+
+test("a replacement removes only the matching occurrence from the environment rig", () => {
+  const selected: IAutoMovieStagingBody.IPlacement = { path: ["a/b"], iterations: [1] };
+  const placements = [selected, { ...selected, iterations: [0] }, { ...selected, path: ["a", "b"] as const }]
+    .map((placement, i) => ({ ...placement, id: String(i) }));
+  const world = AutoMovieKinematicsRigMaking.environment("yard", {
+    key: "yard", movable: [],
+    anchored: ["0", "1", "0", "2", "wall"].map((entryId, i) => ({
+      id: "solid" + i, entryId, partId: null, frame: TRIAL_ORIGIN, anchored: true, material: null,
+      bounds: { min: { x: -1, y: -1, z: -1 }, max: { x: 1, y: 1, z: 1 } },
+      geometry: { kind: "sphere", radius: 1 },
+    })),
+  }, [], placements);
+  const box = createBlockRig({ id: "box", half: { x: 1, y: 1, z: 1 }, mass: 1, sites: [] });
+  const read = (replaces?: IAutoMovieStagingBody.IPlacement) => {
+    const result = readDeclaration({
+      passes: bindPasses(), rig: () => ({ success: true, value: world }),
+      staging: {
+        ...TRIAL_SETTING, id: "moving", end: atMoment("end"),
+        bodies: [
+          { ...placeBody("yard", world, {}, true), rig: { type: "reference", target: "environment", id: "yard" } },
+          { ...placeBody("box", box), ...(replaces && { replaces }) },
+        ],
+        statements: [momentAt("end", 1)],
+      },
+    });
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    return result.value.rigs.yard!.rig.links[0]!.solids.map(({ id }) => id);
+  };
+  assert.deepEqual(read(selected), ["solid1", "solid3", "solid4"]);
+  assert.deepEqual(read(), ["solid0", "solid1", "solid2", "solid3", "solid4"]);
+});
 
 test("a duplicate cannot replace or erase the rig of the first body", () => {
   const block = (mass: number) => createBlockRig({

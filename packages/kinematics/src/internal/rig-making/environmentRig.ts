@@ -3,6 +3,7 @@ import {
   AutoMovieGeometrySurfaceGroundOperations,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieEnvironment,
   IAutoMovieEnvironmentAnchor,
   IAutoMovieEnvironmentCollisionWorld,
   IAutoMovieModelSubstance,
@@ -32,6 +33,7 @@ export function environmentRig(
   id: string,
   world: IAutoMovieEnvironmentCollisionWorld,
   anchors: readonly IAutoMovieEnvironmentAnchor[],
+  placements: readonly Pick<IAutoMovieEnvironment.IPlacement, "id" | "path" | "iterations">[] = [],
 ): IMadeRig {
   const still: IAutoMovieRigidTransform = {
     position: { x: 0, y: 0, z: 0 },
@@ -78,9 +80,13 @@ export function environmentRig(
         surface: { type: "point" },
       })),
   ];
+  const owners = new Map(placements.map(({ id, path, iterations }) => [id, { path, iterations }]));
   return {
     type: "rig",
     id,
+    ...(owners.size > 0 && {
+      obstacles: world.anchored.map(({ entryId }) => owners.get(entryId) ?? null),
+    }),
     links,
     sites,
     materials: modelMaterials(

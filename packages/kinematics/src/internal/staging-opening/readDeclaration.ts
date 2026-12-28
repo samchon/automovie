@@ -14,6 +14,7 @@ import type {
 import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
 import { findingsOf } from "../finding-placing/findingsOf";
 import type { IPasses } from "../leg-solving/IPasses";
+import type { IMadeRig } from "../rig-making/IMadeRig";
 import { adoptState } from "./adoptState";
 import { goingOn } from "./goingOn";
 
@@ -42,6 +43,9 @@ export function readDeclaration(props: {
   const { passes } = props;
   const findings: IPasses.IFinding[] = [];
   const rigs: Record<string, IAutoMovieResolvedRig | null> = {};
+  const replaced = new Set<string>();
+  for (const { replaces } of props.staging.bodies)
+    if (replaces) replaced.add(placementKey(replaces));
   const named: ReturnType<typeof AutoMovieKinematicsRigAdmission.named> = AutoMovieKinematicsRigAdmission.named(
     props.staging,
   );
@@ -66,11 +70,14 @@ export function readDeclaration(props: {
       body.rig.type === "rig" ? { success: true, value: body.rig } : props.rig(body.rig);
     findings.push(...findingsOf(found).map(place));
     if (found.value === null) return;
+    const rig = body.rig.type === "reference" && body.rig.target === "environment" && replaced.size
+      ? remainingObstacles(found.value, replaced)
+      : found.value;
     const admitted: IAutoMovieStagingResult<IAutoMovieResolvedRig, IAutoMovieResolvedRig | null> = passes.admitRig(
       `${props.staging.id}/${body.id}`,
       {
-        rig: found.value,
-        keep: named(found.value),
+        rig,
+        keep: named(rig),
       },
     );
     // The answer of another declaration holds the errors of its rig already.
@@ -110,6 +117,22 @@ export function readDeclaration(props: {
   return errors.length === 0 && value !== null
     ? { success: true, value, ...beside }
     : { success: false, value, errors, ...beside };
+}
+
+function placementKey({ path, iterations }: IAutoMovieStagingBody.IPlacement): string {
+  return JSON.stringify([path, iterations]);
+}
+
+/** Keep the shared environment intact. Only this staging admits the remaining solids. */
+function remainingObstacles(rig: IMadeRig, replaced: ReadonlySet<string>): IAutoMovieRig {
+  const { obstacles, ...declaration } = rig;
+  if (!obstacles) return rig;
+  const link = rig.links[0]!;
+  const solids = link.solids.filter((_, index) => {
+    const owner = obstacles[index];
+    return !owner || !replaced.has(placementKey(owner));
+  });
+  return solids.length === link.solids.length ? rig : { ...declaration, links: [{ ...link, solids }] };
 }
 
 /** A staging in numbers, with what each of its statements depends on. */

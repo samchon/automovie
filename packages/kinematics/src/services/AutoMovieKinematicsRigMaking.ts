@@ -1,5 +1,6 @@
 import type { IAutoMovieGeometryPartCompiled } from "@automovie/geometry";
 import type {
+  IAutoMovieEnvironment,
   IAutoMovieEnvironmentAnchor,
   IAutoMovieEnvironmentCollisionShape,
   IAutoMovieEnvironmentCollisionWorld,
@@ -104,8 +105,9 @@ export namespace AutoMovieKinematicsRigMaking {
     id: string,
     world: IAutoMovieEnvironmentCollisionWorld,
     anchors: readonly IAutoMovieEnvironmentAnchor[],
+    placements: readonly Pick<IAutoMovieEnvironment.IPlacement, "id" | "path" | "iterations">[] = [],
   ): IMade {
-    return environmentRig(id, world, anchors);
+    return environmentRig(id, world, anchors, placements);
   }
 
   /**
