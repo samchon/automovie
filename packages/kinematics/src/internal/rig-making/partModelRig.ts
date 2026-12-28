@@ -64,7 +64,9 @@ export function partModelRig(
     contacts: compiled.contacts,
     masses: compiled.masses,
     moments: compiled.moments,
-    unweighed: compiled.unweighed,
+    // Drawings and known weightless colliders contribute no mass. Only
+    // physical parts of unknown weight make their link's mass unknown.
+    unweighed: compiled.unknownMass ?? compiled.unweighed,
     fills,
     fixedParts: compiled.fixedParts,
     features: compiled.features,

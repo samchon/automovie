@@ -39,6 +39,36 @@ const tankAssembly = (density: number): IAutoMoviePartAssembly => ({
 });
 
 describe("partModelRig", (): void => {
+  test("a weightless collider stays on its weighed link and unknown mass stays unknown", () => {
+    const compiled = AutoMovieGeometryModel.assemblePart({
+      id: "covered",
+      root: { part: {
+        type: "assembly", base: "body",
+        uses: {
+          body: { part: CUBE },
+          cover: { part: { ...CUBE, element: { ...CUBE.element, weight: { type: "allocated", density: 0 } } } },
+        },
+        joins: { joint: {
+          type: "fixed", from: { use: "body", name: "top" }, to: { use: "cover", name: "base" },
+        } },
+      } },
+    });
+    assert.ok(compiled.success, JSON.stringify(compiled));
+    const { unknownMass, ...legacy } = compiled.value;
+    assert.deepEqual(unknownMass, []);
+    assert.ok(legacy.unweighed.includes("cover:cover"));
+    const made = partModelRig(compiled.value);
+    assert.ok(made.success, JSON.stringify(made));
+    assert.equal(made.value.links[0]!.mass?.mass, 1);
+    assert.equal(made.value.links[0]!.solids.length, 2);
+    for (const input of [legacy, { ...legacy, unknownMass: legacy.unweighed }]) {
+      const unknown = partModelRig(input);
+      assert.ok(unknown.success, JSON.stringify(unknown));
+      assert.equal(unknown.value.links[0]!.mass, null);
+      assert.deepEqual(unknown.value.links[0]!.solids, made.value.links[0]!.solids);
+    }
+  });
+
   test("keeps the public name of a joint even when the rig names it otherwise", () => {
     const compiled = AutoMovieGeometryModel.assemblePart({
       id: "door",
