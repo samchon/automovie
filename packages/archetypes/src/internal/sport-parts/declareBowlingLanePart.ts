@@ -141,7 +141,7 @@ export function declareBowlingLanePart(
     };
     sites[id] = {
       at: [px, inlay, pz],
-      surface: { type: "disc", radius: spot },
+      surface: { type: "round", radius: spot },
     };
   });
 

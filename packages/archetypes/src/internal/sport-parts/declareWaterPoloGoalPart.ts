@@ -51,7 +51,7 @@ export function declareWaterPoloGoalPart(
   const drop: Measure = M.less(height, build.rear);
   const run: Measure = M.less(depth, bar);
   const topSlope: Measure = M.root(M.plus(M.times(drop, drop), M.times(run, run)));
-  const topTilt: Measure = M.arctangent(drop, run);
+  const topTilt: Measure = M.arctangent(M.over(drop, run));
 
   const sideNetShape: IStandingBodies.ISolid["shape"] = {
     type: "extrusion",

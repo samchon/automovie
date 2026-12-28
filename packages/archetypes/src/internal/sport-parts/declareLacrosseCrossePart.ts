@@ -24,18 +24,16 @@ type Measure = IStandingBodies.Measure;
 export function declareLacrosseCrossePart(
   input: AutoMovieArchetypeLacrosseCrosse.IPartParams = {},
 ): IAutoMoviePartAssembly {
-  const {
-    length = bandMiddle(LACROSSE_CROSSE_BANDS.length!),
-    head,
-    width,
-    depth = 0.025,
-    rim,
-    string,
-    pocketDepth,
-    ballDiameter,
-    massKg = 0.28,
-    laces = 12,
-  } = { ...LACROSSE_CROSSE_REFERENCE, ...input };
+  const length: Measure = input.length ?? bandMiddle(LACROSSE_CROSSE_BANDS.length!);
+  const head: Measure = input.head ?? LACROSSE_CROSSE_REFERENCE.head!;
+  const width: Measure = input.width ?? LACROSSE_CROSSE_REFERENCE.width!;
+  const depth: Measure = input.depth ?? 0.025;
+  const rim: Measure = input.rim ?? LACROSSE_CROSSE_REFERENCE.rim!;
+  const string: Measure = input.string ?? LACROSSE_CROSSE_REFERENCE.string!;
+  const pocketDepth: Measure = input.pocketDepth ?? LACROSSE_CROSSE_REFERENCE.pocketDepth!;
+  const ballDiameter: Measure = input.ballDiameter ?? LACROSSE_CROSSE_REFERENCE.ballDiameter!;
+  const massKg: Measure = input.massKg ?? 0.28;
+  const laces: number = input.laces ?? 12;
   const colors = { ...SPORT_COLORS.lacrosseCrosse, ...input.colors };
 
   const middle: Measure = M.times(0.5, head);

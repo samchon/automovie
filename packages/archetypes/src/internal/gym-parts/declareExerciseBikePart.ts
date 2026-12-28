@@ -125,7 +125,7 @@ export function declareExerciseBikePart(
 
   const bodies: Record<string, IStandingBodies.IBody> = {};
   const joints: Record<string, IStandingBodies.IJoint> = {};
-  const couplings: NonNullable<NonNullable<IStandingBodies["rig"]>["couplings"]> = [];
+  const couplings: NonNullable<NonNullable<IStandingBodies["rig"]>["couplings"]>[number][] = [];
 
   if (flywheel === undefined) {
     frameSolids["downTube"] = {

@@ -141,7 +141,7 @@ export function declareFieldGoalPart(
     const negPostX: Measure = M.times(-1, postX);
     const lean: Measure = M.less(base, crest);
     const slope: Measure = M.root(M.plus(M.times(height, height), M.times(lean, lean)));
-    const rearTilt: Measure = M.arctangent(lean, height);
+    const rearTilt: Measure = M.arctangent(M.over(lean, height));
     const sideNetShape: IStandingBodies.ISolid["shape"] = {
       type: "extrusion",
       outer: [

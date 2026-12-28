@@ -135,47 +135,33 @@ export function declareBoxingGlovePart(
       })),
     });
 
-  const fistDrawing: IStandingBodies.ISolid["drawing"] = {
-    type: "finish",
-    bodies: [
-      {
-        form: padded(length, [
-          [0, cuffShare, 3],
-          [0.03, toward(cuffShare, 1, 0.1), 3],
-          [0.12, toward(cuffShare, 1, 0.45), 3],
-          [0.24, toward(cuffShare, 1, 0.82), 3],
-          [0.38, 1, 3.2],
-          [0.56, 1, 3.2],
-          [0.72, toward(1, knuckles, 0.2), 3],
-          [0.86, toward(1, knuckles, 0.6), 2.8],
-          [0.95, knuckles, 2.6],
-          [0.985, M.times(0.8, knuckles), 2.5],
-          [1, M.times(0.5, knuckles), 2.4],
-        ]),
-      },
-    ],
-  };
+  const fistDrawing: IStandingBodies.ISolid["drawing"] = padded(length, [
+    [0, cuffShare, 3],
+    [0.03, toward(cuffShare, 1, 0.1), 3],
+    [0.12, toward(cuffShare, 1, 0.45), 3],
+    [0.24, toward(cuffShare, 1, 0.82), 3],
+    [0.38, 1, 3.2],
+    [0.56, 1, 3.2],
+    [0.72, toward(1, knuckles, 0.2), 3],
+    [0.86, toward(1, knuckles, 0.6), 2.8],
+    [0.95, knuckles, 2.6],
+    [0.985, M.times(0.8, knuckles), 2.5],
+    [1, M.times(0.5, knuckles), 2.4],
+  ]);
 
-  const cuffDrawing: IStandingBodies.ISolid["drawing"] = {
-    type: "finish",
-    bodies: [
-      {
-        form: padded(cuff, [
-          [0, M.times(0.94, cuffShare), 3],
-          [0.02, cuffShare, 3],
-          [0.07, cuffShare, 3],
-          [0.09, M.times(0.95, cuffShare), 3],
-          [0.3, M.times(0.95, cuffShare), 3],
-          [0.31, cuffShare, 3],
-          [0.74, cuffShare, 3],
-          [0.75, M.times(0.95, cuffShare), 3],
-          [0.92, M.times(0.95, cuffShare), 3],
-          [0.95, cuffShare, 3],
-          [1, cuffShare, 3],
-        ]),
-      },
-    ],
-  };
+  const cuffDrawing: IStandingBodies.ISolid["drawing"] = padded(cuff, [
+    [0, M.times(0.94, cuffShare), 3],
+    [0.02, cuffShare, 3],
+    [0.07, cuffShare, 3],
+    [0.09, M.times(0.95, cuffShare), 3],
+    [0.3, M.times(0.95, cuffShare), 3],
+    [0.31, cuffShare, 3],
+    [0.74, cuffShare, 3],
+    [0.75, M.times(0.95, cuffShare), 3],
+    [0.92, M.times(0.95, cuffShare), 3],
+    [0.95, cuffShare, 3],
+    [1, cuffShare, 3],
+  ]);
 
   const thumbX: Measure = M.times(inner, halfW);
 
@@ -222,7 +208,6 @@ export function declareBoxingGlovePart(
               [thumbX, halfH, M.less(halfL, halfStraight)],
               [thumbX, halfH, M.plus(halfL, halfStraight)],
               thumbR,
-              { round: true },
             ),
             drawing: THUMB_DRESS,
           },

@@ -165,7 +165,7 @@ export function declareCueTablePart(
     };
     sites[name] = {
       at: [px, height, pz],
-      surface: { type: "disc", radius: pocket },
+      surface: { type: "round", radius: pocket },
     };
   }
 

@@ -77,7 +77,7 @@ export function declarePuttingGreenPart(
           },
           cup: {
             at: [0, 0, 0],
-            surface: { type: "disc", radius: cupR },
+            surface: { type: "round", radius: cupR },
           },
         },
       },

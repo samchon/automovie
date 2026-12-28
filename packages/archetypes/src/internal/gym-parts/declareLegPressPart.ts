@@ -332,12 +332,12 @@ export function declareLegPressPart(
           leftPegMount: {
             at: railPoint(seated, pegUp, pegAlong),
             turn: PART_FRAMES.Y_TO_POS_X,
-            surface: { type: "disc", radius: pegRadius },
+            surface: { type: "round", radius: pegRadius },
           },
           rightPegMount: {
             at: railPoint(M.times(-1, seated), pegUp, pegAlong),
             turn: PART_FRAMES.Y_TO_NEG_X,
-            surface: { type: "disc", radius: pegRadius },
+            surface: { type: "round", radius: pegRadius },
           },
         },
       },

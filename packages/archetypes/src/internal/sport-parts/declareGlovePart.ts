@@ -40,7 +40,7 @@ export function declareGlovePart(
   const colors = { ...GLOVE_COLORS, ...input.colors };
 
   const length: Measure = input.length ?? ref.length!;
-  const width: Measure = input.width ?? (kind === "catcher" ? 0.18 : ref.width!);
+  const width: Measure = input.width ?? ("width" in ref ? ref.width : 0.18);
   const thickness: Measure = input.thickness ?? (kind === "catcher" ? 0.09 : 0.07);
   const massKg: Measure = input.massKg ?? (kind === "catcher" ? 0.8 : 0.6);
   const wall: Measure = input.leather ?? ref.leather!;

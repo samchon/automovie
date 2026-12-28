@@ -86,7 +86,7 @@ export function declareCableMachinePart(
   const bodies: Record<string, IStandingBodies.IBody> = {};
   const joints: Record<string, IStandingBodies.IJoint> = {};
   const webs: Record<string, IStandingBodies.IWeb> = {};
-  const couplings: NonNullable<NonNullable<IStandingBodies["rig"]>["couplings"]> = [];
+  const couplings: NonNullable<NonNullable<IStandingBodies["rig"]>["couplings"]>[number][] = [];
 
   const columns =
     spacing === undefined

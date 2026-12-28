@@ -49,59 +49,52 @@ export function declareVaultingTablePart(
   const topBottomY: Measure = M.less(height, topThickness);
   const colHeight: Measure = M.less(topBottomY, baseThickness);
 
-  const topDrawing: IStandingBodies.ISolid["drawing"] = {
-    type: "finish",
-    bodies: [
-      {
-        form: Sketch.sweep<string>({
-          correspondence: "parameter",
-          spine: {
-            points: [
-              { x: 0, y: 0, z: M.times(-0.5, width) },
-              { x: 0, y: 0, z: M.times(0.5, width) },
-            ],
-            normal: { x: 1, y: 0, z: 0 },
-          },
-          stations: (
-            [
-              [0, 0.16],
-              [0.02, 0.07],
-              [0.05, 0.02],
-              [0.09, 0],
-              [0.91, 0],
-              [0.95, 0.02],
-              [0.98, 0.07],
-              [1, 0.16],
-            ] as const
-          ).map(([at, inset]) => {
-            const drawn: Measure = M.times(inset, topThickness);
-            const inner: Measure = M.less(halfL, drawn);
-            return {
-              at,
-              section: {
-                type: "polygon",
-                points: [
-                  { x: M.times(-1, inner), y: drawn },
-                  { x: inner, y: drawn },
-                  { x: inner, y: M.less(topThickness, drawn) },
-                  ...[...QUARTER].reverse().map(([u, v]) => ({
-                    x: M.less(
-                      M.less(noseLength, halfL),
-                      M.times(u, M.less(noseLength, drawn)),
-                    ),
-                    y: M.plus(
-                      M.less(topThickness, noseDrop),
-                      M.times(v, M.less(noseDrop, drawn)),
-                    ),
-                  })),
-                ] as readonly IAutoMovieVector2[],
-              },
-            };
-          }),
-        }),
-      },
-    ],
-  };
+  const topDrawing: IStandingBodies.ISolid["drawing"] = Sketch.sweep<string>({
+    correspondence: "parameter",
+    spine: {
+      points: [
+        { x: 0, y: 0, z: M.times(-0.5, width) },
+        { x: 0, y: 0, z: M.times(0.5, width) },
+      ],
+      normal: { x: 1, y: 0, z: 0 },
+    },
+    stations: (
+      [
+        [0, 0.16],
+        [0.02, 0.07],
+        [0.05, 0.02],
+        [0.09, 0],
+        [0.91, 0],
+        [0.95, 0.02],
+        [0.98, 0.07],
+        [1, 0.16],
+      ] as const
+    ).map(([at, inset]) => {
+      const drawn: Measure = M.times(inset, topThickness);
+      const inner: Measure = M.less(halfL, drawn);
+      return {
+        at,
+        section: {
+          type: "polygon",
+          points: [
+            { x: M.times(-1, inner), y: drawn },
+            { x: inner, y: drawn },
+            { x: inner, y: M.less(topThickness, drawn) },
+            ...[...QUARTER].reverse().map(([u, v]) => ({
+              x: M.less(
+                M.less(noseLength, halfL),
+                M.times(u, M.less(noseLength, drawn)),
+              ),
+              y: M.plus(
+                M.less(topThickness, noseDrop),
+                M.times(v, M.less(noseDrop, drawn)),
+              ),
+            })),
+          ] as readonly IAutoMovieVector2[],
+        },
+      };
+    }),
+  });
 
   return declareStandingBodies({
     base: "table",

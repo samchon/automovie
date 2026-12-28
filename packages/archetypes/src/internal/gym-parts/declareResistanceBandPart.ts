@@ -5,7 +5,6 @@ import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
-import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { strutBetween } from "../part-templates/strutBetween";
 import { dressOf } from "../sport-parts/dressOf";
@@ -208,12 +207,12 @@ export function declareResistanceBandPart(
     nearSites["nearLoop"] = {
       at: [0, outside, 0],
       turn: PART_FRAMES.Y_TO_POS_X,
-      surface: { type: "disc", radius: inside },
+      surface: { type: "round", radius: inside },
     };
     farSites["farLoop"] = {
       at: [0, outside, length],
       turn: PART_FRAMES.Y_TO_POS_X,
-      surface: { type: "disc", radius: inside },
+      surface: { type: "round", radius: inside },
     };
   }
 

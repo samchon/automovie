@@ -41,11 +41,13 @@ export function declareTargetPart(
   const halfH: Measure = M.times(0.5, height);
   const halfLayer: Measure = M.times(0.5, layer);
   const layerCenterZ: Measure = M.plus(depth, halfLayer);
+  const material: string | undefined =
+    typeof form.material === "string" ? form.material : undefined;
 
   const solids: Record<string, IStandingBodies.Solid> = {
     body: form.round
       ? {
-          material: form.material,
+          material,
           color: colors.body,
           weight: { type: "allocated" },
           shape: roundRod(depth, halfW),
@@ -54,7 +56,7 @@ export function declareTargetPart(
           drawing: dress("body"),
         }
       : {
-          material: form.material,
+          material,
           color: colors.body,
           weight: { type: "allocated" },
           shape: { type: "box", width, height, depth },
@@ -70,7 +72,7 @@ export function declareTargetPart(
       index === 0 ? undefined : M.times(form.rings[index - 1]!.to, faceR);
     if (painted.length === 1 || inner === undefined) {
       solids[`ring${index + 1}`] = {
-        material: form.material,
+        material,
         color: colors[painted[0]],
         weight: { type: "allocated" },
         shape:
@@ -93,7 +95,7 @@ export function declareTargetPart(
       const color = painted[s % 2]!;
       const from: number = 90 + (s - 0.5) * step;
       solids[`ring${index + 1}s${s}`] = {
-        material: form.material,
+        material,
         color: colors[color],
         weight: { type: "allocated" },
         shape: {
@@ -111,7 +113,7 @@ export function declareTargetPart(
 
   if (form.surround) {
     solids["surround"] = {
-      material: form.material,
+      material,
       color: colors.surround,
       weight: { type: "allocated" },
       shape: {
@@ -166,7 +168,6 @@ export function declareTargetPart(
         [0, middle, footZ],
         [0, thick, M.less(footZ, M.times(stand.back, middle))],
         thick,
-        { round: true },
       ),
     };
     solids["ledge"] = {
@@ -188,7 +189,7 @@ export function declareTargetPart(
           face: {
             at: [0, middle, M.plus(depth, layer)],
             turn: PART_FRAMES.Y_TO_POS_Z,
-            surface: { type: "disc", radius: faceR },
+            surface: { type: "round", radius: faceR },
           },
         },
       },

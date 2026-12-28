@@ -155,7 +155,7 @@ export function declareBasketballHoopPart(
     },
     rimMouth: {
       at: [0, level, reach],
-      surface: { type: "disc", radius: opening },
+      surface: { type: "round", radius: opening },
     },
     rimGrip: gripSite(0),
     leftRimGrip: gripSite(hold),
