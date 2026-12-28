@@ -43,12 +43,19 @@ export function standsOver(
 
   /** Whether the pieces of a curve that reach into the interval all have one value. */
   function isLevel(
-    { times, coefficients, repeats, width }: IAutoMovieStagedCurve,
+    { times, coefficients, repeats, width, terminal }: IAutoMovieStagedCurve,
   ): boolean {
     if (repeats !== undefined) return false;
+    // The query reads the right side at start and the left side at end.
+    // A shorter curve can already have entered its final hold between them.
+    const finish = times[times.length - 1]!;
+    if (start >= finish) return true;
     let [first, last]: [number, number] = [0, times.length - 1];
     while (first < last && times[first + 1]! <= start) ++first;
     while (first < last && end <= times[last - 1]!) --last;
+    if (terminal && finish < end)
+      for (let c = 0; c < width; ++c)
+        if (terminal[c] !== coefficients[4 * (first * width + c)]) return false;
     return isStill(
       coefficients.subarray(4 * width * first, 4 * width * last),
       width,

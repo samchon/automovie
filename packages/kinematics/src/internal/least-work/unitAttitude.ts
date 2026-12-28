@@ -1,4 +1,7 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath as Binary,
+} from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import { boundAttitude } from "../staged-motion/boundAttitude";
@@ -25,14 +28,28 @@ export function unitAttitude(
 ): IAutoMovieStagedCurve {
   if (curve.kind !== "attitude") return curve;
   if (curve.terminal) {
-    const length = Math.hypot(...curve.terminal);
-    if (length === 0 || !Number.isFinite(length)) {
-      const last = curve.times[curve.times.length - 1]!;
+    const held = curve.terminal;
+    const size = Math.max(
+      Math.abs(held[0]!), Math.abs(held[1]!), Math.abs(held[2]!), Math.abs(held[3]!),
+    );
+    if (!(size > 0) || Binary.overflowsBinary64(size)) {
+      const last = AutoMovieGeometryCubicPieceOperations.curveKnotSecond(
+        curve.times, curve.times.length - 1, (curve.repeats?.count ?? 1) - 1,
+      );
       undecided?.(last, last);
       undecided = undefined;
       curve = { ...curve, terminal: Float64Array.of(0, 0, 0, 1) };
-    } else if (Math.abs(length - 1) > checkAttitude.UNIT)
-      curve = { ...curve, terminal: curve.terminal.map((value) => value / length) };
+    } else {
+      // The direction can be represented even when its length cannot.
+      let sum = 0;
+      for (const value of held) {
+        const part = value / size;
+        sum += part * part;
+      }
+      const norm = Math.sqrt(sum);
+      if (Math.abs(size * norm - 1) > checkAttitude.UNIT)
+        curve = { ...curve, terminal: held.map((value) => (value / size) / norm) };
+    }
   }
   const fault = checkAttitude(curve);
   if (fault === null) return curve;

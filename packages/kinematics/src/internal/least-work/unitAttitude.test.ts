@@ -14,6 +14,23 @@ import { foldMotion } from "./foldMotion";
 import { unitAttitude } from "./unitAttitude";
 
 describe("unitAttitude and subtractAttitude unit-sphere soundness", (): void => {
+  test.each([8, 16])("an invalid held quaternion belongs to the last of %i passes", (count) => {
+    const source: IAutoMovieStagedCurve = {
+      kind: "attitude", width: 4, times: Float64Array.of(2, 2.5),
+      coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0),
+      repeats: { count, rise: new Float64Array(4) }, terminal: new Float64Array(4),
+    };
+    const faults: number[][] = [];
+    const fixed = unitAttitude(source, 0.1, (a, b) => faults.push([a, b]));
+    assert.deepEqual(faults, [[2 + count / 2, 2 + count / 2]]);
+    assert.deepEqual(fixed.terminal, Float64Array.of(0, 0, 0, 1));
+    for (const value of [Number.MIN_VALUE, Number.MAX_VALUE]) {
+      const scaled = unitAttitude({ ...source, terminal: Float64Array.of(value, 0, 0, value) });
+      assert.equal(scaled.terminal![0], 1 / Math.sqrt(2));
+      assert.equal(scaled.terminal![3], 1 / Math.sqrt(2));
+    }
+  });
+
   test.each([1, 2])("the right end is projected independently of pieces of length %i", (scale) => {
     const source: IAutoMovieStagedCurve = {
       kind: "attitude", width: 4, times: Float64Array.of(0, 1),

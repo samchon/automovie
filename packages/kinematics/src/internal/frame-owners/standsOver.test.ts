@@ -2,16 +2,53 @@ import type { IAutoMovieMotionInterval, IAutoMovieResolvedPieces } from "@automo
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { measureGap } from "../contact-resting/measureGap";
 import { standCurve } from "../curve-writing/standCurve";
+import { layBase } from "../root-carrying/layBase";
+import { acceptStaged } from "../test/acceptStaged";
+import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
 import { createDrive } from "../test/trial/createDrive";
+import { momentAt } from "../test/trial/momentAt";
 import { onBody } from "../test/trial/onBody";
 import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
+import { withTimed } from "../test/trial/withTimed";
 import { bendsOf } from "./bendsOf";
 import { prepareUnmoved } from "./prepareUnmoved";
 import { standsOver } from "./standsOver";
 import { tiedLinks } from "./tiedLinks";
+
+test.each([8, 16])("a held jump separates %i gap readings across a shorter curve", (count) => {
+  const staging = createDrive([
+    momentAt("met", 3),
+    {
+      type: "goal", id: "nears", when: { type: "moment", at: atMoment("met") }, roots: ["box"],
+      aim: { type: "measure", measure: { type: "distance", from: TRIAL_WORLD, to: onBody("box") }, within: { most: 0.5 } },
+    },
+  ]);
+  withTimed(staging, (timed) => {
+    const body = timed.staging.bodies.findIndex(({ id }) => id === "box");
+    const declared = acceptStaged(layBase(timed)).pieces;
+    const goal = timed.staging.statements.length - 1;
+    for (const finish of [8, 1, 8]) {
+      const pieces = declared.map((piece) => piece.body === body ? {
+        ...piece, place: {
+          ...standCurve("place", [1, 0, 0], { start: 0, end: 1 }),
+          terminal: Float64Array.of(finish, 0, 0),
+        },
+      } : piece);
+      const read = (start: number, end: number) => measureGap(timed, pieces, goal, { start, end });
+      const across = read(0, 2);
+      const sides = [read(0, 1), read(1, 2)];
+      assert.deepEqual(sides.map((one) => one.standing), [true, true]);
+      const seconds = Array.from({ length: count }, (_, i) => 2 * (i + 1) / count);
+      assert.deepEqual(seconds.map((t) => acceptStaged(across(t, "m"))!.left),
+        seconds.map((t) => (t <= 1 ? 1 : finish) - 0.5));
+      assert.equal(across.standing, finish === 1);
+    }
+  });
+});
 
 test.each([8, 16])("queries on a carried body index %i unrelated pieces once", (count) => {
   const timed = timeStaging(createDrive(Array.from({ length: count }, (_, i) => ({
