@@ -131,6 +131,18 @@ test("formation counters refuse missing, repeated or already marked matrix write
   assert.throws(() => markFormations().instrument(file, marked), /Duplicate/);
   for (const count of [0, 2])
     assert.throws(() => markFormations().instrument(file, site.repeat(count)), /Missing or repeated/);
+  const arrangementFile = "packages/render/src/internal/formation-instancing/writePopulationArrangement.ts";
+  const arrangementSite = [
+    "if (translateOnly && array !== undefined) {",
+    "  array[base + 12] = point.x;",
+    "} else mesh.setMatrixAt(index, matrix(slot, designed, point, mirrored));",
+    "instanceMatrix.needsUpdate = true;",
+  ].join("\n");
+  const markedArrangement = markFormations().instrument(arrangementFile, arrangementSite);
+  assert.equal(markedArrangement.split("formation.arrangementMatrixWrites").length - 1, 2);
+  assert.equal(markedArrangement.split("formation.arrangementVersions").length - 1, 1);
+  assert.throws(() => markFormations().instrument(arrangementFile, markedArrangement), /Duplicate/);
+  assert.throws(() => markFormations().instrument(arrangementFile, "instanceMatrix.needsUpdate = true;"), /Missing or repeated/);
 });
 
 test("formation counters cover the actual placement, rewrite and slot owners exactly once", async () => {
@@ -145,6 +157,10 @@ test("formation counters cover the actual placement, rewrite and slot owners exa
     const code = readFileSync(resolve(__dirname, "../../../../..", file), "utf8");
     const marked: string = marker.instrument(file, code);
     assert.throws(() => marker.instrument(file, code), /Duplicate/);
+    if (name === "writePopulationArrangement") {
+      assert.equal(marked.split("formation.arrangementMatrixWrites").length - 1, 2);
+      assert.equal(marked.split("formation.arrangementVersions").length - 1, 1);
+    }
     if (name === "showPopulationChunks")
       for (const part of ["batchVisits", "boundChecks", "boundSpheres"])
         assert.equal(marked.split("formation." + part).length - 1, 1);

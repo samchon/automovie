@@ -31,8 +31,21 @@ export function markFormations() {
       if (source.includes(bound))
         mark(bound, "{\n" + tick("boundChecks") + ";\nif (mesh.boundingSphere === null) " +
           tick("boundSpheres") + ";\n" + bound + "\n}");
-    } else mark(write, (kind === "arrangement" ? "if (mesh !== undefined) " : "") +
-      tick(kind + "MatrixWrites") + ";\n" + write);
+    } else if (kind === "arrangement") {
+      if (source.includes(write))
+        mark(write, "if (mesh !== undefined) " + tick("arrangementMatrixWrites") + ";\n" + write);
+      else {
+        const fast = "if (translateOnly && array !== undefined) {";
+        const full = "else mesh.setMatrixAt(index, matrix(slot, designed, point, mirrored));";
+        mark(fast, fast + "\n" + tick("arrangementMatrixWrites") + ";");
+        mark(
+          full,
+          "else {\n" +
+            tick("arrangementMatrixWrites") +
+            ";\nmesh.setMatrixAt(index, matrix(slot, designed, point, mirrored));\n}",
+        );
+      }
+    } else mark(write, tick(kind + "MatrixWrites") + ";\n" + write);
     if (kind === "arrangement")
       mark("instanceMatrix.needsUpdate = true;",
         tick("arrangementVersions") + ";\ninstanceMatrix.needsUpdate = true;");
