@@ -11,8 +11,7 @@ import { varyLink } from "./varyLink";
  * add. The place and the attitude of a root, or of a link that came off, have a second
  * bound from their greatest rates, and the lesser counts.
  *
- * Uses precomputed per-stretch variation and prefix-area tables on `ICurveTrack` and shares
- * one `(first, last)` binary search per multi-component track so queries allocate zero objects.
+ * Queries share bounds for whole stretches and evaluate partial ends separately.
  *
  * @param out Three numbers for each link, all of them written.
  */

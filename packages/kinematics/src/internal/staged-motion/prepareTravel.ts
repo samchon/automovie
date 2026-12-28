@@ -7,6 +7,7 @@ import type {
 
 import type { AutoMovieKinematicsLinkTravel } from "../../services/AutoMovieKinematicsLinkTravel";
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import { groupPieces } from "../piece-joining/groupPieces";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
 import type { IBodyCurves } from "./IBodyCurves";
@@ -56,59 +57,69 @@ export function prepareTravel(
       kind: "range", segments: ["interval"], value: [stated.start, stated.end], expected: "A second and a later or equal one",
       reason: `The interval ends at ${stated.end} s and begins at ${stated.start} s. It is read from ${start} to ${end} s.`, fix: "Let the interval end behind its begin.",
     });
-  const rigs: readonly IAutoMovieResolvedRig[] = movement.type === "motion"
-    ? movement.motion.bodies.map(({ rig }) => rig)
-    : movement.staging.bodies.map(({ rig }) => rig);
-  const asked: Int32Array = named.filter((body) => pointsAt(body, rigs.length));
+  const declared = movement.type === "motion"
+    ? movement.motion.bodies
+    : movement.staging.bodies;
+  let valid: number[] | undefined;
   named.forEach((body, index) => {
-    if (!pointsAt(body, rigs.length))
+    if (pointsAt(body, declared.length)) valid?.push(body);
+    else {
+      valid ??= Array.from(named.subarray(0, index));
       report({
-        kind: "reference", segments: ["bodies", index], value: body, expected: `The number of one of ${rigs.length} bodies`,
+        kind: "reference", segments: ["bodies", index], value: body, expected: `The number of one of ${declared.length} bodies`,
         reason: `The movement has no body with the number ${body}.`, fix: "Name a body that the movement has.",
       });
+    }
   });
+  let groups: ReturnType<typeof groupPieces> | undefined;
 
   // Each body is entered behind what holds it, however long that chain is.
   const found: Map<number, IBodyCurves | null> = new Map();
   const order: number[] = [];
-  for (const body of asked) {
+  for (const body of valid ?? named) {
+    if (found.has(body)) continue;
     const chain: number[] = [];
     let isKnown: boolean = true;
     let next: number = body;
     while (next >= 0 && !found.has(next)) {
-      const curves: IBodyCurves | null = curvesOf(
-        movement,
-        next,
-        interval,
-        report,
-      );
+      const curves: IBodyCurves | null = movement.type === "motion"
+        ? heldCurves(movement.motion, next, interval, report)
+        : solvedCurves(
+            movement.staging,
+            (groups ??= groupPieces(movement.pieces)).get(next) ?? [],
+            next,
+            interval,
+            report,
+          );
       found.set(next, curves);
       chain.push(next);
       isKnown = curves !== null;
       next = curves ? curves.carrier : -1;
-      if (chain.includes(next)) {
+    }
+    if (next >= 0) {
+      const repeated: number = chain.indexOf(next);
+      if (repeated >= 0) {
         report({
           kind: "cycle",
           segments: ["bodies"],
-          value: chain.slice(chain.indexOf(next)),
+          value: chain.slice(repeated),
           expected: "A holder that is not held by what it holds",
           reason: `The body ${next} is held by a body that it holds.`,
           fix: "Let one of these bodies stand in the world.",
         });
         isKnown = false;
-        next = -1;
       }
     }
-    if (isKnown && (next < 0 ||
-      found.get(next)))
-      order.push(...chain.reverse());
-    else for (const one of chain) found.set(one, null);
+    if (isKnown && (next < 0 || found.get(next))) {
+      for (let i: number = chain.length - 1; i >= 0; --i)
+        order.push(chain[i]!);
+    } else for (const one of chain) found.set(one, null);
   }
 
-  const first: Int32Array = new Int32Array(rigs.length).fill(-1);
+  const first: Int32Array = new Int32Array(declared.length).fill(-1);
   let count: number = 0;
   const indexBody = (body: number): IPlacedBody => {
-    const rig: IAutoMovieResolvedRig = rigs[body]!;
+    const rig: IAutoMovieResolvedRig = declared[body]!.rig;
     const curves: IBodyCurves = found.get(body)!;
     first[body] = count;
     count += rig.links.length;
@@ -118,25 +129,26 @@ export function prepareTravel(
     const place = preparePlacing(order.map(indexBody));
     return answerWith({ first, count, place }, errors);
   }
+  const grids = new Map<string, Pick<ICurveTrack, "knots" | "span">>();
   const bodies: readonly ITravelBody[] = order.map((body) => {
     const { rig, curves, first: offset } = indexBody(body);
     return {
       rig,
       curves,
       first: offset,
-      place: trackCurve(curves.place, interval),
-      attitude: trackCurve(curves.attitude, interval),
+      place: trackCurve(curves.place, interval, grids),
+      attitude: trackCurve(curves.attitude, interval, grids),
       coordinates: curves.coordinates.map(
         (curve, index) => (curve && rig.coordinates[index]!.link >= 0
-          ? trackCurve(curve, interval)
+          ? trackCurve(curve, interval, grids)
           : null),
       ),
       parted: new Map(
         curves.parted?.map(({ link, place, attitude }) => [
           link,
           {
-            place: trackCurve(place, interval),
-            attitude: trackCurve(attitude, interval),
+            place: trackCurve(place, interval, grids),
+            attitude: trackCurve(attitude, interval, grids),
           },
         ]),
       ),
@@ -157,7 +169,7 @@ export function prepareTravel(
     first,
     knots: rising(
       start < end
-        ? [start, end, ...tracks.flatMap((track) => [...track.knots])]
+        ? [start, end, ...Array.from(grids.values()).flatMap(({ knots }) => [...knots])]
         : [start],
     ),
     jumps: rising(jumps.map(({ second }) => second)),
@@ -205,14 +217,6 @@ function orderInterval(
       ? stated.end
       : 0;
   return { start: second, end: second };
-}
-
-function curvesOf(
-  movement: AutoMovieKinematicsLinkTravel.IProps["movement"], body: number, interval: IAutoMovieMotionInterval, report: ReportFinding,
-): IBodyCurves | null {
-  return movement.type === "motion"
-    ? heldCurves(movement.motion, body, interval, report)
-    : solvedCurves(movement.staging, movement.pieces, body, interval, report);
 }
 
 /** Share one coordinate buffer per active call, including reentrant reads. */

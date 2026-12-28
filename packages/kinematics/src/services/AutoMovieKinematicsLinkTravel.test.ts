@@ -93,6 +93,72 @@ describe("How far links move against each other", (): void => {
     assert.ok(Math.abs(vary(boom, 1, 5)[3 * link + 1]! - (((2 * 50 * 4) / 9) * Math.PI) / 180) < 1e-12);
   });
 
+  test.each([16, 32])("a carrier chain visits %i body declarations once, including shared tails", (count) => {
+    const { staging, pieces, interval } = raiseBoom(30);
+    const bodies = Array.from({ length: count }, (_, i) => ({ ...staging.bodies[1]!, id: `arm${i}` }));
+    const fixed = (body: number): IAutoMovieResolvedFrame => ({
+      type: "fixed", body, link: 0, site: -1,
+      transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    });
+    let reads = 0;
+    const input = bodies.map((_, i) => ({
+      ...pieces[1]!, get body() { ++reads; return i; }, holder: i ? i : -1,
+    }));
+    const ask = (parent: (i: number) => number) => AutoMovieKinematicsLinkTravel.prepare({
+      interval, bodies: Int32Array.of(count - 1, count - 2, count - 1),
+      movement: { type: "pieces", pieces: input, staging: {
+        ...staging, bodies,
+        statements: bodies.map((_, i) => ({
+          ...staging.statements[0]!, frames: [fixed(parent(i)), fixed(i)],
+        })),
+      } },
+    });
+    const first = acceptStaged(ask((i) => i === count - 1 ? count - 3 : i - 1));
+    assert.ok(first.first.every((at) => at >= 0));
+    assert.ok(reads <= count * 4, String(reads));
+    const cyclic = refuseStaged(ask((i) => i === 1 ? 3 : i - 1));
+    assert.deepEqual(cyclic.map(({ kind, value }) => [kind, value]), [["cycle", [3, 2, 1]]]);
+    const self = refuseStaged(ask((i) => i === 1 ? 1 : i - 1));
+    assert.deepEqual(self.map(({ kind, value }) => [kind, value]), [["cycle", [1]]]);
+  });
+
+  test("a partial turn uses the norm within the query, including either side of its minimum", () => {
+    const { staging, pieces } = raiseBoom(30);
+    const interval = { start: 0, end: 1 };
+    const attitude: IAutoMovieStagedCurve = {
+      kind: "attitude", width: 4, times: Float64Array.of(0, 1),
+      coefficients: Float64Array.of(-0.6, 1.2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.8, 0, 0, 0),
+    };
+    const one = travel({
+      movement: { type: "pieces", staging, pieces: [{ ...pieces[1]!, attitude }] },
+      interval, bodies: Int32Array.of(1),
+    });
+    for (const [from, to] of [[0.5, 0.51], [0.49, 0.5], [0.495, 0.505]] as const) {
+      const turn = vary(one, from, to)[3 * one.first[1]! + 1]!;
+      const exact = 2 * (Math.atan(1.5 * (to - 0.5)) - Math.atan(1.5 * (from - 0.5)));
+      assert.ok(turn >= exact && turn < 0.04, JSON.stringify({ turn, exact }));
+    }
+  });
+
+  test.each([2 ** 56, 1e308])("prior motion of %d metres cannot hide a later metre", (distance) => {
+    const { staging, pieces } = raiseBoom(30);
+    const place: IAutoMovieStagedCurve = {
+      kind: "place", width: 3, times: Float64Array.of(0, 1, 2, 3, 6),
+      coefficients: Float64Array.of(
+        -distance, distance, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 3, -2, 0, 0, 0, 0,
+        0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0,
+      ),
+    };
+    const one = travel({
+      movement: { type: "pieces", staging, pieces: [{ ...pieces[1]!, place }] },
+      interval: { start: 0, end: 6 }, bodies: Int32Array.of(1),
+    });
+    const bound = vary(one, 1.5, 3.5)[3 * one.first[1]!]!;
+    assert.ok(bound >= 1 && bound <= 1.500001, String(bound));
+  });
+
   test("no link covers more than its bound, and a joint of one axis covers all of it", (): void => {
     for (const seed of [1, 2, 3, 4]) {
       const one = written(carryMotion(seed, RIGS), { start: 1, end: 2 });

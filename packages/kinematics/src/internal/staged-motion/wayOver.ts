@@ -1,15 +1,7 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
-
 import type { ICurveTrack } from "./ICurveTrack";
-import { locatePiece } from "./locatePiece";
-
-/**
- * Part of the whole way of a component by which a way between two knots is widened.
- *
- * It is the difference of two sums, and each addition may lose half a unit in the last
- * place of the sum. This covers 8,192 knots at once and 10^7 where the losses are random.
- */
-const ROUNDING: number = 1 / 1099511627776;
+import { componentWay } from "./componentWay";
+import { rangeBound } from "./rangeBound";
+import { trackSpan } from "./trackSpan";
 
 /**
  * The way (total variation) that one component covers between two seconds: every turn back counts,
@@ -18,24 +10,27 @@ const ROUNDING: number = 1 / 1099511627776;
  * @reference [C. de Boor, A Practical Guide to Splines (Springer, rev. ed., 2001), Ch. IV]: piecewise cubic evaluation and derivative-root total variation over knot intervals.
  */
 export function wayOver(
-  { width, knots, stretches, ways, moved }: ICurveTrack,
+  track: ICurveTrack,
   component: number,
   from: number,
   to: number,
+  begin?: number,
+  end?: number,
 ): number {
+  const { width, knots, stretches, ways, moved } = track;
   const count: number = stretches.length;
   if (from >= to || count === 0) return 0;
-  // Whole-track still early-out: zero movement on this component skips binary search and cubicTravel.
+  // Whole-track still early-out: zero movement on this component skips binary search and cubic evaluation.
   if (moved[width * count + component] === 0) return 0;
-  const first: number = locatePiece(knots, count, from, "right");
-  const last: number = locatePiece(knots, count, to, "left");
+  const first: number = begin ?? trackSpan(track, from, to).first;
+  const last: number = end ?? track.span.last;
   const firstBase: number = width * first + component;
   const lastEnd: number = width * (last + 1) + component;
   if (moved[lastEnd] === moved[firstBase]) return 0;
   const offset: number = 4 * component;
   if (first === last) {
     const start: number = knots[first]!;
-    return AutoMovieGeometryCubicPieceOperations.cubicTravel(
+    return componentWay(
       stretches[first]!.coefficients,
       offset,
       from - start,
@@ -46,7 +41,7 @@ export function wayOver(
   const high: number = width * last + component;
   const head: number = moved[low] === moved[firstBase]
     ? 0
-    : AutoMovieGeometryCubicPieceOperations.cubicTravel(
+    : componentWay(
         stretches[first]!.coefficients,
         offset,
         from - knots[first]!,
@@ -54,10 +49,10 @@ export function wayOver(
       );
   const whole: number = moved[high] === moved[low]
     ? 0
-    : ways[high]! - ways[low]! + ROUNDING * ways[width * count + component]!;
+    : rangeBound(track, ways[component]!, first + 1, last, true);
   const tail: number = moved[lastEnd] === moved[high]
     ? 0
-    : AutoMovieGeometryCubicPieceOperations.cubicTravel(
+    : componentWay(
         stretches[last]!.coefficients,
         offset,
         0,

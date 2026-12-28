@@ -8,7 +8,7 @@ import { bendLink } from "./bendLink";
  * The second derivative of the link's rotation is at most `o' + o²`. For a swing `o'` alone
  * is no bound of the turning acceleration. Axes that act one after the other add.
  *
- * Uses precomputed per-stretch bounds on `ICurveTrack` with zero allocations.
+ * Uses precomputed per-stretch bounds on `ICurveTrack` and shares range maxima across queries.
  *
  * @param out Four numbers for each link, all of them written.
  */

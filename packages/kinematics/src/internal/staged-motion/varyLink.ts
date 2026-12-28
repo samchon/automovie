@@ -1,14 +1,10 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
-
 import type { ICurveTrack } from "./ICurveTrack";
 import type { ITravelBody } from "./ITravelBody";
-import { locatePiece } from "./locatePiece";
+import { rangeBound } from "./rangeBound";
+import { trackSpan } from "./trackSpan";
 import { wayOver } from "./wayOver";
 
 const RADIAN: number = Math.PI / 180;
-
-/** Part of the whole way of a component by which a way between two knots is widened (matches `wayOver.ts`). */
-const WAY_ROUNDING: number = 1 / 1099511627776;
 
 /** Write travel over a positive span into the link's zeroed slots. */
 export function varyLink(
@@ -29,8 +25,7 @@ export function varyLink(
     const { place, attitude } = root;
     const pCount: number = place.stretches.length;
     if (pCount > 0) {
-      const pFirst: number = locatePiece(place.knots, pCount, from, "right");
-      const pLast: number = locatePiece(place.knots, pCount, to, "left");
+      const { first: pFirst, last: pLast } = trackSpan(place, from, to);
       const pWays: number = sumWaysSpan(place, pFirst, pLast, from, to);
       out[at] = pWays === 0
         ? 0
@@ -38,8 +33,7 @@ export function varyLink(
     }
     const aCount: number = attitude.stretches.length;
     if (aCount > 0) {
-      const aFirst: number = locatePiece(attitude.knots, aCount, from, "right");
-      const aLast: number = locatePiece(attitude.knots, aCount, to, "left");
+      const { first: aFirst, last: aLast } = trackSpan(attitude, from, to);
       const aTurn: number = turnOfWaysSpan(attitude, aFirst, aLast, from, to);
       out[at + 1] = aTurn === 0
         ? 0
@@ -71,54 +65,6 @@ export function varyLink(
   }
 }
 
-function wayOverSpan(
-  { width, knots, stretches, ways, moved }: ICurveTrack,
-  component: number,
-  first: number,
-  last: number,
-  from: number,
-  to: number,
-): number {
-  const count: number = stretches.length;
-  const totalIdx: number = width * count + component;
-  if (moved[totalIdx] === 0) return 0;
-  const firstBase: number = width * first + component;
-  const lastEnd: number = width * (last + 1) + component;
-  if (moved[lastEnd] === moved[firstBase]) return 0;
-  const offset: number = 4 * component;
-  if (first === last) {
-    const start: number = knots[first]!;
-    return AutoMovieGeometryCubicPieceOperations.cubicTravel(
-      stretches[first]!.coefficients,
-      offset,
-      from - start,
-      to - start,
-    );
-  }
-  const low: number = firstBase + width;
-  const high: number = width * last + component;
-  const head: number = moved[low] === moved[firstBase]
-    ? 0
-    : AutoMovieGeometryCubicPieceOperations.cubicTravel(
-        stretches[first]!.coefficients,
-        offset,
-        from - knots[first]!,
-        knots[first + 1]! - knots[first]!,
-      );
-  const whole: number = moved[high] === moved[low]
-    ? 0
-    : ways[high]! - ways[low]! + WAY_ROUNDING * ways[totalIdx]!;
-  const tail: number = moved[lastEnd] === moved[high]
-    ? 0
-    : AutoMovieGeometryCubicPieceOperations.cubicTravel(
-        stretches[last]!.coefficients,
-        offset,
-        0,
-        to - knots[last]!,
-      );
-  return head + whole + tail;
-}
-
 function sumWaysSpan(
   track: ICurveTrack,
   first: number,
@@ -129,11 +75,11 @@ function sumWaysSpan(
   let sum: number = 0;
   const width: number = track.width;
   for (let component: number = 0; component < width; ++component)
-    sum += wayOverSpan(track, component, first, last, from, to);
+    sum += wayOver(track, component, from, to, first, last);
   return sum;
 }
 
-/** O(1) sum of `seconds * maxRate1` given pre-located `(first, last)` indices. */
+/** Clip both ends and use only the covered interior stretches. */
 function sumRatesSpan(
   track: ICurveTrack,
   first: number,
@@ -144,14 +90,12 @@ function sumRatesSpan(
 ): number {
   const { knots } = track;
   const rates: Float64Array = isAttitude ? track.attRate1! : track.maxRate1;
-  const prefix: Float64Array = isAttitude
-    ? track.prefixAttRate1Area!
-    : track.prefixRate1Area;
   const last: number = rawLast < first ? first : rawLast;
   if (first === last) {
     const begin: number = Math.max(from, knots[first]!);
     const end: number = Math.min(to, knots[first + 1]!);
-    return Math.max(0, end - begin) * rates[first]!;
+    const area: number = Math.max(0, end - begin) * rates[first]!;
+    return area >= 0 ? area + 8 * (Number.EPSILON * area + Number.MIN_VALUE) : Infinity;
   }
   const firstSeconds: number = Math.max(
     0,
@@ -161,8 +105,9 @@ function sumRatesSpan(
     0,
     Math.min(to, knots[last + 1]!) - knots[last]!,
   );
-  const middleArea: number = prefix[last]! - prefix[first + 1]!;
-  return firstSeconds * rates[first]! + middleArea + lastSeconds * rates[last]!;
+  const middleArea: number = rangeBound(track, track.area, first + 1, last, true);
+  const area: number = firstSeconds * rates[first]! + middleArea + lastSeconds * rates[last]!;
+  return area >= 0 ? area + 8 * (Number.EPSILON * area + Number.MIN_VALUE) : Infinity;
 }
 
 /**
@@ -177,11 +122,22 @@ function turnOfWaysSpan(
 ): number {
   const way: number = sumWaysSpan(track, first, rawLast, from, to);
   if (way === 0) return 0;
-  const norms: Float64Array = track.quatNorm0!;
-  const last: number = rawLast < first ? first : rawLast;
+  // At an actual point of the query, each absolute component is a
+  // lower bound on the norm. Allow for the roundoff of Horner evaluation,
+  // including the subtraction giving the local time.
+  const u: number = from - track.knots[first]!;
+  const c: Float64Array = track.stretches[first]!.coefficients;
   let length: number = 0;
-  for (let i: number = first; i <= last; ++i)
-    if (norms[i]! > length) length = norms[i]!;
+  for (let i: number = 0; i < 16; i += 4) {
+    const a: number = c[i]!;
+    const b: number = c[i + 1]!;
+    const d: number = c[i + 2]!;
+    const e: number = c[i + 3]!;
+    const value: number = a + u * (b + u * (d + u * e));
+    const scale: number = Math.abs(a) + u * (Math.abs(b) + u * (Math.abs(d) + u * Math.abs(e)));
+    const lower: number = Math.abs(value) - 16 * (Number.EPSILON * scale + Number.MIN_VALUE);
+    if (lower > length) length = lower;
+  }
   return length > way ? (2 * way) / (length - way) : Infinity;
 }
 
@@ -189,11 +145,8 @@ function turnOfWaysSpan(
 function greatestSize(track: ICurveTrack, from: number, to: number): number {
   const count: number = track.stretches.length;
   if (count === 0) return 0;
-  const { knots, maxVal } = track;
-  const first: number = locatePiece(knots, count, from, "right");
-  const last: number = Math.max(first, locatePiece(knots, count, to, "left"));
-  let most: number = 0;
-  for (let i: number = first; i <= last; ++i)
-    if (maxVal[i]! > most) most = maxVal[i]!;
-  return most;
+  const { maxVal } = track;
+  const { first, last: end } = trackSpan(track, from, to);
+  const last: number = Math.max(first, end);
+  return rangeBound(track, maxVal, first, last + 1);
 }

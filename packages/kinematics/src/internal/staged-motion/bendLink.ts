@@ -2,7 +2,8 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { ICurveTrack } from "./ICurveTrack";
 import type { ITravelBody } from "./ITravelBody";
-import { locatePiece } from "./locatePiece";
+import { rangeBound } from "./rangeBound";
+import { trackSpan } from "./trackSpan";
 
 const RADIAN: number = Math.PI / 180;
 
@@ -37,16 +38,11 @@ export function bendLink(
     if (track !== null) {
       const count: number = track.stretches.length;
       if (count > 0) {
-        const firstIdx: number = locatePiece(track.knots, count, from, "right");
-        const lastIdx: number = Math.max(
-          firstIdx,
-          locatePiece(track.knots, count, to, "left"),
-        );
+        const { first: firstIdx, last } = trackSpan(track, from, to);
+        const lastIdx: number = Math.max(firstIdx, last);
         const { maxRate1, maxRate2 } = track;
-        for (let i: number = firstIdx; i <= lastIdx; ++i) {
-          if (maxRate1[i]! > speed) speed = maxRate1[i]!;
-          if (maxRate2[i]! > bend) bend = maxRate2[i]!;
-        }
+        speed = rangeBound(track, maxRate1, firstIdx, lastIdx + 1);
+        bend = rangeBound(track, maxRate2, firstIdx, lastIdx + 1);
       }
     }
     if (motion === "swing-x") {
@@ -81,17 +77,10 @@ function writeMaxPair(
     out[offset + 1] = 0;
     return;
   }
-  const { knots } = track;
   const r1: Float64Array = isAttitude ? track.attRate1! : track.maxRate1;
   const r2: Float64Array = isAttitude ? track.attRate2! : track.maxRate2;
-  const first: number = locatePiece(knots, count, from, "right");
-  const last: number = Math.max(first, locatePiece(knots, count, to, "left"));
-  let s1: number = 0;
-  let s2: number = 0;
-  for (let i: number = first; i <= last; ++i) {
-    if (r1[i]! > s1) s1 = r1[i]!;
-    if (r2[i]! > s2) s2 = r2[i]!;
-  }
-  out[offset] = s1;
-  out[offset + 1] = s2;
+  const { first, last: end } = trackSpan(track, from, to);
+  const last: number = Math.max(first, end);
+  out[offset] = rangeBound(track, r1, first, last + 1);
+  out[offset + 1] = rangeBound(track, r2, first, last + 1);
 }
