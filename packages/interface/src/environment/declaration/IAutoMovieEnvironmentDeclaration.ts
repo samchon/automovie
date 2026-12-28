@@ -1,5 +1,6 @@
 import type { IAutoMovieCompilerNode } from "../../compiler";
 import type { IAutoMovieRigidTransform } from "../../geometry/primitive/IAutoMovieRigidTransform";
+import type { IAutoMoviePartSpace } from "../../part-model/IAutoMoviePartSpace";
 import type { IAutoMovieEnvironmentLightSet } from "../IAutoMovieEnvironmentLightSet";
 import type { IAutoMovieEnvironmentCoupling } from "./IAutoMovieEnvironmentCoupling";
 import type { IAutoMovieEnvironmentEntry } from "./IAutoMovieEnvironmentEntry";
@@ -30,6 +31,14 @@ export interface IAutoMovieEnvironmentDeclaration extends IAutoMovieCompilerNode
 
   /** World frame of the environment; the identity when absent. */
   frame?: IAutoMovieRigidTransform;
+
+  /**
+   * A reusable space placed in this environment's frame, alongside its entries.
+   * Layouts, child spaces, placed parts and opening installations keep their
+   * occurrence paths. A matching name alone never replaces an occurrence.
+   * Absent, only the environment's own entries are placed.
+   */
+  readonly space?: IAutoMoviePartSpace;
 
   /**
    * What the place holds, in the order the result lists it. The order states
