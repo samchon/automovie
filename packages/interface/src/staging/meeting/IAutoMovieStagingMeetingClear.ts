@@ -1,3 +1,5 @@
+import type { IAutoMovieStagingNumber } from "../number/IAutoMovieStagingNumber";
+
 /** They keep a distance. A smaller one is a violation. */
 export interface IAutoMovieStagingMeetingClear {
   /** The variant. */
@@ -8,7 +10,7 @@ export interface IAutoMovieStagingMeetingClear {
    *
    * @minimum 0
    */
-  readonly margin?: number;
+  readonly margin?: IAutoMovieStagingNumber;
 
   /**
    * Who leaves its way when they come too near. Absent, the one that reads the other.

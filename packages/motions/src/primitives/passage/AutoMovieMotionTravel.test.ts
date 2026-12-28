@@ -1,4 +1,5 @@
-import type { IAutoMovieRig } from "@automovie/interface";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import type { IAutoMovieNumberDrawn, IAutoMovieRig } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -6,7 +7,9 @@ import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { at } from "../../internal/statement/at";
 import { bounded } from "../../internal/statement/bounded";
+import { during } from "../../internal/statement/during";
 import { onPart } from "../../internal/statement/onPart";
+import { STAGE_GRAVITY } from "../../internal/test/staging/STAGE_GRAVITY";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
@@ -17,6 +20,7 @@ import { playActs } from "../../internal/test/staging/playActs";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
 import { worldAt } from "../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "../contact/AutoMovieMotionContact";
+import { AutoMovieMotionVariation } from "../variation/AutoMovieMotionVariation";
 import { AutoMovieMotionTravel } from "./AutoMovieMotionTravel";
 
 useStageCompiler();
@@ -68,6 +72,8 @@ const CART: IAutoMovieRig = {
     on: { type: "link", id: "rim", frame: { position: ORIGIN, rotation: STILL } },
   }],
 };
+
+const degreesOf = (radians: number): number => radians * 180 / Math.PI;
 
 const GROUND = placeBox({ id: "ground", half: { x: 4, y: 0.5, z: 4 }, mass: null, at: { x: 0, y: -0.5, z: 0 } });
 
@@ -176,6 +182,107 @@ describe("Bodies that travel, follow and are towed", (): void => {
       ],
     });
     assert.ok(impossible.errors.length > 0 || impossible.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "impossible travel way must report a finding");
+  });
+
+  test("go leans so that weight and turning press straight into its floor, with the stated velocities", (): void => {
+    // The one cubic through both marks with their velocities is x = t³ / 2, z = 2 t, so it is pulled aside by 3 t m/s².
+    const played = playActs({
+      seconds: 1.5,
+      bodies: [{ id: "craft", rig: CRAFT, start: { in: { type: "world" }, place: { position: ORIGIN, rotation: STILL } } }],
+      statements: [AutoMovieMotionTravel.go({
+        id: "turns", from: STAGE_START, body: "craft", frame: onPart("craft"), faces: "leans", lasts: null,
+        marks: [{ at: 0, velocity: { x: 0, y: 0, z: 2 } }, { at: 1.5, x: 1.6875, z: 3, velocity: { x: 3.375, y: 0, z: 2 } }],
+      })],
+    });
+    for (const second of [0.25, 0.75, 1.25]) {
+      const { position, rotation } = played.frame("craft", null, second);
+      assertNear(distanceOf(position, { x: second * second * second / 2, y: 0, z: 2 * second }), 0, `on the way at ${second}`);
+      const press = Math.hypot(3 * second, STAGE_GRAVITY);
+      const floor = AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 });
+      assertNear(distanceOf(floor, { x: 3 * second / press, y: STAGE_GRAVITY / press, z: 0 }), 0, `banked at ${second}`, Math.sin(Math.PI / 180));
+      // It leans by the least turn, so its nose leaves the way by no more than that lean.
+      const ahead = AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
+      const speed = Math.hypot(1.5 * second * second, 2);
+      assert.ok((ahead.x * 1.5 * second * second + ahead.z * 2) / speed >= STAGE_GRAVITY / press - 1e-3, `looks along the way at ${second}`);
+    }
+  });
+
+  test("go rolls its treads as far as it goes, and its parts stop at a moment that something else gives", (): void => {
+    const played = playActs({
+      seconds: 2, gravity: 0,
+      bodies: [GROUND, { id: "cart", rig: CART, start: { in: { type: "world" }, place: { position: { x: 0, y: 0.1, z: 0 }, rotation: STILL } } }, {
+        id: "craft", rig: CRAFT, start: { in: { type: "world" }, place: { position: { x: 2, y: 1, z: 0 }, rotation: STILL } },
+      }],
+      statements: [
+        AutoMovieMotionTravel.go({
+          id: "drives", from: STAGE_START, body: "cart", frame: onPart("cart"), marks: [{ at: 0 }, { at: 1.5, z: 0.6 }], faces: "keyed",
+          rolls: { on: onPart("ground", "top"), treads: [onPart("cart", "roll")] }, lasts: null,
+        }),
+        AutoMovieMotionTravel.go({
+          id: "idles", from: STAGE_START, body: "craft", frame: onPart("craft"), marks: [{ at: 0 }], faces: "keyed",
+          turns: [{ joint: { of: "rotor" }, rate: 90, ramp: 0.2 }], lasts: at("drives/end", -0.5),
+        }),
+      ],
+    });
+    assertNear(played.frame("cart", null, 1.5).position.z, 0.6, "driven to the mark");
+    assertNear(Math.abs(played.value("cart", "axle", 1.5) - played.value("cart", "axle", 0)), degreesOf(0.6 / 0.1), "turned by the way over the radius", 0.6);
+    assertNear(played.second("idles/end"), 1, "ends with the stated moment");
+    // Half of each ramp is lost.
+    for (const second of [1, 1.5]) assertNear(played.value("craft", "rotor", second), 72, "the rotor has turned until then", 0.5);
+    assertNear(distanceOf(played.frame("craft", null, 1.5).position, { x: 2, y: 1, z: 0 }), 0, "a single mark says that it stays");
+  });
+
+  test("a manner draws the numbers of go for the acts it names alone, and one seed repeats them", (): void => {
+    const spread = { rate: 30, flap: 10, size: 5, lasts: 0.2 };
+    const drawn = (mean: number, deviation: number, key: string): IAutoMovieNumberDrawn => ({ type: "drawn", law: "even", mean, deviation, per: "occurrence", key });
+    const playSeed = (seed: number) => {
+      const played = playActs({
+        gravity: 0, seconds: 2.2,
+        bodies: ["craft", "other"].map((id, index) => ({ id, rig: { ...CRAFT, id }, start: { in: { type: "world" }, place: { position: { x: index, y: 1, z: 0 }, rotation: STILL } } })),
+        statements: [
+          ...["craft", "other"].map((body) => AutoMovieMotionTravel.go({
+            id: `${body} flies`, from: STAGE_START, body, frame: onPart(body), marks: [{ at: 0 }, { at: 1, z: 1 }], faces: "keyed",
+            turns: [{ joint: { of: "rotor" }, rate: drawn(90, spread.rate, "rate"), ramp: 0.2 }],
+            keys: [{ joint: { of: "flap" }, pace: { type: "eased" }, values: [[0, 0], [1, drawn(30, spread.flap, "flap")]] }],
+            beats: [{ joints: [{ of: "wingA", size: drawn(20, spread.size, "size") }], period: 0.8, ramp: 0.1 }],
+            lasts: drawn(1.5, spread.lasts, "lasts"),
+          })),
+          AutoMovieMotionVariation.manner({ id: "mood", body: "craft", during: during(STAGE_START, null), of: ["craft flies"], seed }),
+        ],
+      });
+      return ["craft", "other"].map((body) => ({
+        way: played.frame(body, null, 1).position.z,
+        rate: 2 * (played.value(body, "rotor", 1) - played.value(body, "rotor", 0.5)), flap: played.value(body, "flap", 1), size: played.value(body, "wingA", 0.2), lasts: played.second(`${body} flies/end`),
+      }));
+    };
+    const [seven, again, nineteen] = [playSeed(7), playSeed(7), playSeed(19)];
+    assert.deepEqual(again, seven);
+    const means = { rate: 90, flap: 30, size: 20, lasts: 1.5 };
+    for (const [act, other] of [seven, nineteen]) {
+      assertNear(act!.way, 1, "the mark is met whatever is drawn");
+      for (const name of ["rate", "flap", "size", "lasts"] as const) {
+        assertNear(other![name], means[name], `${name} of an act that the manner does not name is its mean`, 0.5);
+        assert.ok(Math.abs(act![name] - means[name]) <= spread[name] + 0.5, `${name} lies within its spread`);
+      }
+    }
+    for (const name of ["rate", "flap", "size", "lasts"] as const)
+      assert.ok(Math.abs(seven[0]![name] - nineteen[0]![name]) > spread[name] / 100, `another seed draws another ${name}`);
+  });
+
+  test("a follower does the same as its leader, so many seconds later", (): void => {
+    const played = playActs({
+      seconds: 2, gravity: 0,
+      bodies: [0, 0.5].map((x, index) => placeBox({ id: ["leader", "foal"][index]!, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, at: { x, y: 0.1, z: 0 } })),
+      statements: [
+        AutoMovieMotionTravel.go({ id: "leads", from: STAGE_START, body: "leader", frame: onPart("leader"), marks: [{ at: 0 }, { at: 0.5, z: 0.4 }, { at: 1.5, z: 0.5 }], faces: "keyed", lasts: null }),
+        AutoMovieMotionTravel.follow({ id: "behind", from: STAGE_START, leader: onPart("leader"), lasts: null, members: [{ frame: onPart("foal"), later: 0.4, aside: { x: 0.5 } }] }),
+      ],
+    });
+    assertNear(played.frame("foal", null, 0.2).position.z, 0, "it waits while the leader sets out");
+    for (const second of [0.6, 1, 1.4, 1.8]) {
+      const [own, then] = [played.frame("foal", null, second).position, played.frame("leader", null, second - 0.4).position];
+      assertNear(distanceOf(own, { ...then, x: then.x + 0.5 }), 0, `where the leader was before ${second}`);
+    }
   });
 
   test("follow supports finite lasts, later: 0, bounded hold, rolling members, a second body kind, and reports an impossible follower", (): void => {

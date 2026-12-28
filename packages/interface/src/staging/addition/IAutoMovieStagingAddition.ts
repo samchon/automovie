@@ -1,6 +1,7 @@
 import type { IAutoMovieCompilerNode } from "../../compiler/IAutoMovieCompilerNode";
 import type { IAutoMovieRigFactor } from "../../rig/IAutoMovieRigFactor";
 import type { IAutoMovieStagingMeasure } from "../measure/IAutoMovieStagingMeasure";
+import type { IAutoMovieStagingNumber } from "../number/IAutoMovieStagingNumber";
 import type { IAutoMovieStagingInterval } from "../term/IAutoMovieStagingInterval";
 import type { IAutoMovieStagingScalar } from "../term/IAutoMovieStagingScalar";
 import type { IAutoMovieStagingAdditionLaw } from "./IAutoMovieStagingAdditionLaw";
@@ -41,7 +42,7 @@ export interface IAutoMovieStagingAddition extends IAutoMovieCompilerNode {
    *
    * @minimum 0
    */
-  readonly ramp: number;
+  readonly ramp: IAutoMovieStagingNumber;
 }
 export namespace IAutoMovieStagingAddition {
   /** A size that follows the motion below it. */

@@ -1,3 +1,4 @@
+import type { IAutoMovieStagingNumber } from "../number/IAutoMovieStagingNumber";
 import type { IAutoMovieStagingScalar } from "../term/IAutoMovieStagingScalar";
 
 /** A periodic wave as a sum of sines. */
@@ -12,7 +13,7 @@ export interface IAutoMovieStagingAdditionWave {
    * Share of the whole cycle by which the wave is ahead. Absent, zero.
    * The kth harmonic advances by k times this share of its own period.
    */
-  readonly phase?: number;
+  readonly phase?: IAutoMovieStagingNumber;
 
   /**
    * The sines. Number `k` from 1 runs `k` times in a period.

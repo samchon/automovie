@@ -5,7 +5,9 @@ import type {
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
   IAutoMovieStagingGroup,
+  IAutoMovieStagingNumber,
   IAutoMovieStagingPace,
+  IAutoMovieStagingScalar,
   IAutoMovieStagingTolerance,
   IAutoMovieStagingValue,
   IAutoMovieVector3,
@@ -17,6 +19,7 @@ import type { StatementDraft } from "../../internal/statement/StatementDraft";
 import { UP } from "../../internal/statement/UP";
 import { after } from "../../internal/statement/after";
 import { during } from "../../internal/statement/during";
+import { follows } from "../../internal/statement/follows";
 import { held } from "../../internal/statement/held";
 import { joined } from "../../internal/statement/joined";
 import { labelled } from "../../internal/statement/labelled";
@@ -74,8 +77,8 @@ export namespace AutoMovieMotionTravel {
     /** Joints that go to and fro, such as wings, fins, oars and a body that winds. */
     readonly beats?: readonly IBeat[];
 
-    /** Seconds for which its parts move, more than 0. `null`, up to the last mark. */
-    readonly lasts: number | null;
+    /** How long its parts move, counted from the begin, or the moment at which they stop. `null`, up to the last mark. */
+    readonly lasts: AutoMovieMotionWhen | null;
 
     /** Greatest error of the way. Absent, that of the staging. */
     readonly tolerance?: IAutoMovieStagingTolerance;
@@ -105,7 +108,7 @@ export namespace AutoMovieMotionTravel {
     readonly joint: IJoint;
 
     /** Degrees or metres in a second. */
-    readonly rate: number;
+    readonly rate: IAutoMovieStagingScalar;
 
     /**
      * Seconds in which it takes up the rate, and in which it comes to rest again at the end of the act.
@@ -114,7 +117,7 @@ export namespace AutoMovieMotionTravel {
      *
      * @minimum 0
      */
-    readonly ramp?: number;
+    readonly ramp?: IAutoMovieStagingNumber;
   }
 
   /** A joint with its values. */
@@ -130,25 +133,25 @@ export namespace AutoMovieMotionTravel {
      *
      * @minItems 1
      */
-    readonly values: readonly (readonly [second: number, value: number])[];
+    readonly values: readonly (readonly [second: number, value: IAutoMovieStagingValue["value"]])[];
   }
 
   /** Joints of one body that beat together, or one after another as a wave runs over them. */
   export interface IBeat {
     /** The joints in the order in which the wave runs, each with its degrees or metres to either side. */
-    readonly joints: readonly (IJoint & { readonly size: number })[];
+    readonly joints: readonly (IJoint & { readonly size: IAutoMovieStagingNumber })[];
 
-    /** Seconds from beat to beat. */
-    readonly period: number;
+    /** Seconds from beat to beat, which may change over time. */
+    readonly period: IAutoMovieStagingScalar;
 
-    /** Seconds by which each joint is later than the one before it. 0 when absent. */
+    /** Seconds by which each joint is later than the one before it. Absent, all beat together. */
     readonly trails?: number;
 
-    /** Share of a period by which it is ahead. 0 when absent. */
-    readonly ahead?: number;
+    /** Share of a period by which it is ahead. Absent, not at all. */
+    readonly ahead?: IAutoMovieStagingNumber;
 
     /** Seconds in which it swells and dies away. */
-    readonly ramp: number;
+    readonly ramp: IAutoMovieStagingNumber;
 
     /** Seconds since the begin between which it beats. The whole time when absent. */
     readonly from?: number;
@@ -168,19 +171,19 @@ export namespace AutoMovieMotionTravel {
     return act(props, (
       { frame, marks, faces, rolls, turns = [], keys = [], beats = [], lasts: stays, tolerance },
     ) => {
-      const last: number = marks[marks.length - 1]!.at;
-      const second = (seconds: number) => at("begin", seconds);
+      const last: IMark = marks[marks.length - 1]!;
+      const second = (seconds?: number) => at("begin", seconds);
       const all = during(at("begin"), at("end"));
       return {
-        moments: [after("end", at("begin"), stays ?? last)],
+        moments: [stays === null ? after("end", second(last.at), 0) : follows("end", at("begin"), stays)],
         way: [
           ...(marks.length === 1 ? [] : [stated({
-            type: "path" as const, id: "goes", during: during(at("begin"), second(last)), pace: { type: "keyed" as const }, tolerance,
+            type: "path" as const, id: "goes", during: during(at("begin"), second(last.at)), pace: { type: "keyed" as const }, tolerance,
             course: {
               type: "points" as const, frame, in: held(frame, at("begin")),
               points: marks.map((
-                { at: seconds, x = 0, y = 0, z = 0, velocity }: IMark,
-              ) => stated({ place: ORIGIN, shift: { x, y, z }, at: second(seconds), velocity })),
+                { at: seconds, x, y, z, velocity }: IMark,
+              ) => stated({ place: ORIGIN, shift: stated({ x, y, z }), at: second(seconds), velocity })),
               attitude: faces === "keyed"
                 ? { type: "keyed" as const, keys: marks.map((mark: IMark) => ({ at: second(mark.at), rotation: leaning(mark) })) }
                 : { type: "along" as const, axis: AHEAD, upright: UP, ...(faces === "leans" ? { balanced: true as const } : {}) },
@@ -198,14 +201,17 @@ export namespace AutoMovieMotionTravel {
             index: number,
           ): StatementDraft => ({
             type: "keys", id: `keys${index}`, body, pace,
-            keys: values.map(([seconds, value]: readonly [number, number]) => ({ at: second(seconds), values: [{ ...joint, value } satisfies IAutoMovieStagingValue] })),
+            keys: values.map(([seconds, value]: IKeys["values"][number]) => ({ at: second(seconds), values: [{ ...joint, value } satisfies IAutoMovieStagingValue] })),
           })),
           ...beats.map((
-            { joints, period, trails = 0, ahead = 0, ramp, from = 0, to }: IBeat,
+            { joints, period, trails, ahead, ramp, from, to }: IBeat,
             index: number,
           ): StatementDraft => AutoMovieMotionPosture.layOver({
-            id: `beats${index}`, location, from: second(from), lasts: to === undefined ? at("end") : second(to), ramp, law: { type: "wave", period, sines: [{ amplitude: 1, phase: ahead }] },
-            on: joints.map(({ size, ...joint }, order: number) => ({ type: "coordinate", coordinate: { body, ...joint }, factor: size, delay: sum({ value: order, factor: trails }) })),
+            id: `beats${index}`, location, from: second(from), lasts: to === undefined ? at("end") : second(to), ramp,
+            law: stated({ type: "wave" as const, period, phase: ahead, sines: [{ amplitude: 1, phase: 0 }] }),
+            on: joints.map(({ size, ...joint }: IBeat["joints"][number], order: number) => stated({
+              type: "coordinate" as const, coordinate: { body, ...joint }, factor: size, delay: trails === undefined ? undefined : sum({ value: trails, factor: order }),
+            })),
           })),
         ],
       };

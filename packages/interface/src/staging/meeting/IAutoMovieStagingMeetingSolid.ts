@@ -1,3 +1,5 @@
+import type { IAutoMovieStagingNumber } from "../number/IAutoMovieStagingNumber";
+
 /**
  * They may touch and do not enter each other beyond `depth`.
  *
@@ -20,7 +22,7 @@ export interface IAutoMovieStagingMeetingSolid {
    *
    * @minimum 0
    */
-  readonly depth?: number;
+  readonly depth?: IAutoMovieStagingNumber;
 
   /**
    * Share of the closing speed with which they part, from 0 for no rebound to 1
@@ -28,14 +30,14 @@ export interface IAutoMovieStagingMeetingSolid {
    *
    * @minimum 0
    */
-  readonly rebound?: number;
+  readonly rebound?: IAutoMovieStagingNumber;
 
   /**
    * Coefficient of friction. Absent, the one of their materials.
    *
    * @minimum 0
    */
-  readonly friction?: number;
+  readonly friction?: IAutoMovieStagingNumber;
 
   /**
    * Whose motion the touch changes. The other one goes on as if nothing had met
