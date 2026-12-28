@@ -237,22 +237,23 @@ export function missMeshes(
       1 - 2 * contraction,
     ];
     const cellMisses: Float64Array = new Float64Array(sizes.length);
+    const corners: number[] = [0, 0, 0, 0];
+    const defBuf: Float64Array = new Float64Array(9);
     for (let cell: number = 0; cell < sizes.length; ++cell) {
       if (sizes[cell]! <= 0) continue;
       const c4: number = 4 * cell;
-      const p0: number = first + cells[c4]!;
-      const p1: number = first + cells[c4 + 1]!;
-      const p2: number = first + cells[c4 + 2]!;
-      const p3: number = first + cells[c4 + 3]!;
-      const corners: readonly number[] = [p0, p1, p2, p3];
+      corners[0] = first + cells[c4]!;
+      corners[1] = first + cells[c4 + 1]!;
+      corners[2] = first + cells[c4 + 2]!;
+      corners[3] = first + cells[c4 + 3]!;
       const kept = gradients
         ? gradients[number]!(cell)
         : keepSlopes(slopes, stays!, cell);
-      const now: number = sizeOf(deformCell(places, kept, 0, corners)) -
+      const now: number = sizeOf(deformCell(places, kept, 0, corners, defBuf)) -
         1 -
         open;
       const old: number =
-        lag > 0 ? sizeOf(deformCell(before, kept, 0, corners)) - 1 - open : now;
+        lag > 0 ? sizeOf(deformCell(before, kept, 0, corners, defBuf)) - 1 - open : now;
       const miss: number =
         now -
         ((open * solved[number]![cell]!) / (rigidity * sizes[cell]!) +

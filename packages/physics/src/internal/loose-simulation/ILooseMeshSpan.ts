@@ -67,13 +67,22 @@ export interface ILooseMeshSpan {
   /** Persistent refittable solid AABB tree reused across substeps. */
   readonly solidTreeCache: { tree: IBoxTree | null };
 
-  /** Persistent refittable mesh AABB trees and box buffers reused across Verlet rebuilds. */
+  /** Persistent refittable per-matter mesh AABB trees and box buffers reused across Verlet rebuilds. */
   readonly searchCache: {
     facetTree: IBoxTree | null;
     edgeTree: IBoxTree | null;
     facetBoxes: Float64Array;
     edgeBoxes: Float64Array;
     pointBoxes: Float64Array;
+    matterCount: number;
+    matterFacetIds: (Uint32Array | null)[];
+    matterFacetTrees: (IBoxTree | null)[];
+    matterFacetBoxes: (Float64Array | null)[];
+    matterFacetWide: (Float64Array | null)[];
+    matterEdgeIds: (Uint32Array | null)[];
+    matterEdgeTrees: (IBoxTree | null)[];
+    matterEdgeBoxes: (Float64Array | null)[];
+    matterEdgeLong: (Float64Array | null)[];
   };
 
   /** Per-sheet prepared thread stiffness/retardation and single-cell masks cached per rest shape. */

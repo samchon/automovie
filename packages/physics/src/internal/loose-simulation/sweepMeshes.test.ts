@@ -778,6 +778,140 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
     for (let i: number = 0; i < sweep3Cached.step.state.places.length; ++i)
       assert.equal(Object.is(sweep3Cached.step.state.places[i], sweep3Cold.step.state.places[i]), true);
   });
+
+  test("W50: searchMeshes builds per-matter trees and skips uncrossed bystander matters completely", (): void => {
+    const makeGridSheet = (id: string, y: number, cols: number, rows: number): IAutoMovieRigLooseSheet => {
+      const rest: number[] = [];
+      const triangles: number[] = [];
+      for (let r: number = 0; r <= rows; ++r)
+        for (let c: number = 0; c <= cols; ++c)
+          rest.push(c * 0.1, y, r * 0.1);
+      for (let r: number = 0; r < rows; ++r)
+        for (let c: number = 0; c < cols; ++c) {
+          const i: number = r * (cols + 1) + c;
+          triangles.push(i, i + 1, i + cols + 1, i + 1, i + cols + 2, i + cols + 1);
+        }
+      return {
+        type: "sheet",
+        id,
+        triangles: Uint32Array.from(triangles),
+        thickness: 0.01,
+        density: 0.2,
+        stretch: 1000,
+        shear: 500,
+        bend: 1e-5,
+        material: "linen",
+        damping: 0.1,
+        rest: Float64Array.from(rest),
+        fixed: [],
+      };
+    };
+    const rig: IAutoMovieResolvedRig = {
+      rig: {
+        type: "rig",
+        id: "multi",
+        links: [{ id: "root", mass: null, solids: [] }],
+        materials: [{ id: "linen", friction: 0.5, restitution: 0 }],
+        loose: [
+          makeGridSheet("s0", 0, 1, 1),
+          makeGridSheet("s1", 0.005, 1, 1),
+          makeGridSheet("bystander", 0.002, 6, 6),
+        ],
+      },
+      digest: "multi",
+      links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+      coordinates: [],
+      sites: [],
+      shares: [],
+      couplings: [],
+      ends: [],
+      carriers: [],
+      symmetries: [],
+      mass: null,
+    };
+    const one = prepareLoose(createFindingReport("w50-search"), {
+      bodies: [{
+        body: 0,
+        rig,
+        loose: [0, 1, 2],
+        shape: [],
+        pieces: {
+          body: 0,
+          interval: always,
+          holder: -1,
+          place: stillCurve("place", [0, 0, 0]),
+          attitude: stillCurve("attitude", [0, 0, 0, 1]),
+          coordinates: [],
+          still: new Float64Array(0),
+        },
+      }],
+      led: [],
+      holds: [],
+      // Only s0 and s1 cross; bystander (matter 2) passes freely with both.
+      contacts: [
+        {
+          statement: 1,
+          during: always,
+          a: [{ body: 0, link: null, loose: 0 }],
+          b: [{ body: 0, link: null, loose: 1 }],
+          response: { friction: 0.5, restitution: 0, stated: true, compliance: null },
+          resists: null,
+          breaks: null,
+        },
+        {
+          statement: 2,
+          during: always,
+          a: [{ body: 0, link: null, loose: 0 }],
+          b: [{ body: 0, link: null, loose: 2 }],
+          response: "passes",
+          resists: 0,
+          breaks: null,
+        },
+        {
+          statement: 3,
+          during: always,
+          a: [{ body: 0, link: null, loose: 1 }],
+          b: [{ body: 0, link: null, loose: 2 }],
+          response: "passes",
+          resists: 0,
+          breaks: null,
+        },
+      ],
+      changes: [],
+      laws: [],
+      gravity: zero,
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      interval: { start: 0, end: 1 / 60 },
+      start: [],
+      most: 1e9,
+    });
+    const state = createState(one, layStart(one, 0), 0, one.rest);
+    const span = prepareSpan(one, 0, 1 / 60, state);
+    const own = span.meshes!;
+    const bystanderStart: number = 3 * one.matters[2]!.first;
+    let bystanderReads: number = 0;
+    const watchedPlaces = new Proxy(state.places, {
+      get(target, prop) {
+        if (prop === "slice") return target.slice.bind(target);
+        if (typeof prop === "string" && /^\d+$/.test(prop)) {
+          if (Number(prop) >= bystanderStart) ++bystanderReads;
+        }
+        return Reflect.get(target, prop, target);
+      },
+    });
+    const watch = searchMeshes(one, own, watchedPlaces, 0.02);
+    assert.equal(bystanderReads, 0, `W50: uncrossed bystander vertices must never be read, got ${bystanderReads}`);
+    assert.ok(watch.corners.length > 0 && watch.edges.length > 0, "active s0-s1 pairs must still be found");
+
+    // Positive control: adding bystander (matter 2) to crosses reads bystander vertices and finds pairs against it.
+    const expandedCrosses = new Map(own.crosses);
+    const rule01 = [...own.crosses.values()][0]!;
+    expandedCrosses.set(0 * one.matters.length + 2, { ...rule01, first: 0, second: 2 });
+    bystanderReads = 0;
+    const watchWithBystander = searchMeshes(one, { crosses: expandedCrosses }, watchedPlaces, 0.02);
+    assert.ok(bystanderReads > 0, "positive control: crossed bystander must be read");
+    assert.ok(watchWithBystander.corners.length > watch.corners.length);
+  });
 });
 
 /** Count prepared material rows and actual reads of their area totals by wear reduction. */
