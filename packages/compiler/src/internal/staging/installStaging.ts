@@ -19,6 +19,7 @@ import { locateCompilation } from "../motion-archive/locateCompilation";
 import { locateReport } from "../motion-archive/locateReport";
 import { recordCompilation } from "../motion-archive/recordCompilation";
 import { recordJoin } from "../motion-archive/recordJoin";
+import { recordLocated } from "../motion-archive/recordLocated";
 import { tellBeside } from "../motion-archive/tellBeside";
 import { DRAWN_READERS } from "../rig-reading/DRAWN_READERS";
 import { isWornBy } from "../rig-reading/isWornBy";
@@ -29,6 +30,7 @@ import { recordStagingReport } from "../staging-compilation/recordStagingReport"
 import { registerPasses } from "../staging-compilation/registerPasses";
 import { registerStaging } from "../staging-compilation/registerStaging";
 import { tellWorn } from "../staging-compilation/tellWorn";
+import { withReport } from "../staging-compilation/withReport";
 import type { ISkinInput } from "../staging-skins/ISkinInput";
 import { recordSkins } from "../staging-skins/recordSkins";
 
@@ -78,6 +80,12 @@ export function installStaging(
     ({ id, scope }) =>
       JSON.stringify([...scope.map((owner) => [owner.type, owner.id]), id]),
   );
+  const askLocated = recordLocated(records, {
+    name: "stagingCompilation.located", database, ask, locate: locateCompilation,
+  });
+  const askLocatedReport = recordLocated(records, {
+    name: "stagingCompilation.locatedReport", database, ask: askReport, locate: locateReport,
+  });
   const askMotion = records.record<
     ICompilationInput,
     IAutoMovieStagedMotion,
@@ -141,11 +149,7 @@ export function installStaging(
         ) => {
           const { input, told } = open(context, props);
           return tellBeside(
-            locateCompilation(
-              database.seen(context),
-              input,
-              ask(context, input),
-            ),
+            askLocated(context, input.demand?.report === false ? input : withReport(input)),
             told,
           );
         });
@@ -163,14 +167,7 @@ export function installStaging(
           context,
         ) => {
           const { input, told } = open(context, props);
-          return tellBeside(
-            locateReport(
-              database.seen(context),
-              input,
-              askReport(context, input),
-            ),
-            told,
-          );
+          return tellBeside(askLocatedReport(context, withReport(input)), told);
         });
       },
       prepareLoads(props) {

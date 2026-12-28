@@ -289,10 +289,12 @@ describe("Compilation of a staging", (): void => {
           ["execute stagingCompilation.compilation", "reuse stagingCompilation.compilation"],
         );
         assert.deepEqual(session.staging.report({ ...request, demand: { report: true } }).value, findings);
-        assert.deepEqual(
-          records.filter((entry) => entry.endsWith(" stagingCompilation.reportResult")),
-          ["execute stagingCompilation.reportResult", "reuse stagingCompilation.reportResult"],
-        );
+        // The answer with its places is found again, so nobody asks for the one without them.
+        for (const [name, events] of [["locatedReport", ["execute", "reuse"]], ["reportResult", ["execute"]]] as const)
+          assert.deepEqual(
+            records.filter((entry) => entry.endsWith(` stagingCompilation.${name}`)),
+            events.map((event) => `${event} stagingCompilation.${name}`),
+          );
         return records.filter((entry) => entry.endsWith(" stagingCompilation.report"));
       } finally {
         session.close();

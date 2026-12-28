@@ -38,7 +38,13 @@ test("coordinate tracks keep their order and follow the current declaration thro
       productionDigest: "tracks", compilerDigest: "archive", runtime: "node", platform: "win32", architecture: "x64",
     };
   }
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler({ identity });
+  const runs: string[] = [];
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler({
+    identity,
+    observe({ type, name }) {
+      if (type === "execute") runs.push(name);
+    },
+  });
   const reload: AutoMovieCompiler = new AutoMovieCompiler({ identity });
   try {
     const request: IAutoMovieCompilerStaging.IRequest = { staging: "barrier" };
@@ -50,8 +56,20 @@ test("coordinate tracks keep their order and follow the current declaration thro
     assert.deepEqual(first.value.statements.map(({ statement, location }: IAutoMovieStagingReportStatement): [string, number | undefined] => [statement.path.join("/"), location?.line]), [
       ["open/begin", 11], ["open/done", 10], ["open/turn/axis0", 10],
     ]);
+    // A second request locates nothing. A line that moved locates once and compiles nothing.
+    const asked = (): readonly string[] => {
+      runs.length = 0;
+      const { value: compiled } = compiler.staging.compile(request);
+      const { value: report } = compiler.staging.report(request);
+      assert.deepEqual(report, compiled!.report);
+      return [...runs].sort();
+    };
+    const located: readonly string[] = ["stagingCompilation.located", "stagingCompilation.locatedReport"];
+    assert.ok(asked().includes(located[0]!));
+    assert.deepEqual(asked(), []);
     assert.ok(compiler.update(stage(30)).success);
     assert.ok(reload.replace([stage(30)]).success);
+    assert.deepEqual(asked(), located);
     const moved: ReturnType<IAutoMovieCompilerStaging["compile"]> = compiler.staging.compile(request);
     const restored: Awaited<ReturnType<IAutoMovieCompilerStaging["keep"]>> = await reload.staging.keep(request, storage);
     assert.ok(moved.success && restored.success);

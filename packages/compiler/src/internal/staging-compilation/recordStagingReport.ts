@@ -10,6 +10,7 @@ import type {
 import type { AutoMovieCompilerStagingCompilation as Compilation } from "../../services/AutoMovieCompilerStagingCompilation";
 import type { ICompilationInput } from "../motion-archive/ICompilationInput";
 import { findStaging } from "../motion-archive/findStaging";
+import { withReport } from "./withReport";
 
 /**
  * Read the report from the complete compilation within the session.
@@ -57,17 +58,7 @@ export function recordStagingReport<Input extends Compilation.IRequest | ICompil
 
   return {
     compile: (context, input) =>
-      run(context, input.demand?.report === false ? input : checked(input)),
-    report: (context, input) => project(context, checked(input)),
+      run(context, input.demand?.report === false ? input : withReport(input)),
+    report: (context, input) => project(context, withReport(input)),
   };
-
-  function checked(input: Input): Input {
-    if (input.demand === undefined) return input;
-    const { demand, ...source } = input;
-    const { report: _report, ...rest } = demand;
-    return {
-      ...source,
-      ...(Object.keys(rest).length ? { demand: rest } : {}),
-    } as Input;
-  }
 }
