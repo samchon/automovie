@@ -1,4 +1,5 @@
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type { ILoftComposition } from "../loft-solid/ILoftComposition";
 import type { ILoftSolid } from "../loft-solid/ILoftSolid";
 import type { ILoftSolidReading } from "../loft-solid/ILoftSolidReading";
@@ -29,7 +30,7 @@ const RISE_ROUNDING: number = 2e-15;
  * `|w_first| == |w_second|`: `(1/6 + 1 - sqrt(2/3)) / 2 + (2/3)^(3/2) / 6`.
  */
 const SINGLE_LCA_PEER_MAX_PULL: number =
-  (1 / 6 + 1 - Math.sqrt(2 / 3)) / 2 + Math.pow(2 / 3, 1.5) / 6;
+  (1 / 6 + 1 - Math.sqrt(2 / 3)) / 2 + powBinary64(2 / 3, 1.5) / 6;
 
 /**
  * Certify that a carried face of `partOne` cannot introduce an added join with
