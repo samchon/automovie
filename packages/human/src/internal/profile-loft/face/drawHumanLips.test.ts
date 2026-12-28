@@ -132,6 +132,33 @@ test("the average man's central lip has one wall from skin to lining at the lost
       }));
     }
   }
+  // The whole figure also lost a component at the midline. In a box
+  // extending a cell to each side every region of skin or air reaches
+  // the boundary, even next to the curved tip of a cut.
+  const centre: AutoMovieVector3Tuple = [0, 1569.9, 166.1];
+  const step = Math.min(sketch.detail, cutter.detail) / 4;
+  const offsets = [-4, -3, -2, -1, 0, 1, 2, 3, 4];
+  const width = offsets.length;
+  const samples: AutoMovieVector3Tuple[] = [];
+  const boundary: number[] = [];
+  for (const i of offsets) for (const j of offsets) for (const k of offsets) {
+    if (Math.max(Math.abs(i), Math.abs(j), Math.abs(k)) === 4) boundary.push(samples.length);
+    samples.push([centre[0] + step * i, centre[1] + step * j, centre[2] + step * k]);
+  }
+  const signed = samples.map(joined);
+  const reached = new Set(boundary);
+  for (const v of reached) for (const jump of [1, width, width * width]) {
+    const index = Math.floor(v / jump) % width;
+    for (const direction of [-1, 1]) {
+      if (index + direction < 0 || index + direction >= width) continue;
+      const next = v + direction * jump;
+      if ((signed[v]! < 0) === (signed[next]! < 0)) reached.add(next);
+    }
+  }
+  const trapped = samples.flatMap((point, v) => reached.has(v) ? [] : [{
+    point, joined: signed[v], parts: [lips, skull, slit, sac].map((read) => read(point)),
+  }]);
+  assert.deepEqual(trapped, []);
   // A small component was discarded here in the average man's head. Check
   // both sides across one cell and sample each half cell along the ray.
   for (const x of [-2.6, 2.6])
