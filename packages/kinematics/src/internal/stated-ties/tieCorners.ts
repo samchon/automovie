@@ -172,7 +172,7 @@ export function tieCorners(
 }
 
 /** The values of the rows to which the leader comes on its way from one value to another one, each round of them. */
-function levelsBetween(
+export function levelsBetween(
   { rows, repeats }: IAutoMovieResolvedRig.IRows,
   from: number,
   to: number,
@@ -191,6 +191,7 @@ function levelsBetween(
     for (let turn: number = first; turn <= last; ++turn) {
       const level: number = at + turn * round;
       if (level !== from && least <= level && level <= most) levels.add(level);
+      if (turn + 1 === turn) break;
     }
   }
   return levels;

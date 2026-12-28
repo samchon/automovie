@@ -16,6 +16,7 @@ import { sweepScene } from "../statement-measuring/sweepScene";
 import type { IFollowedTie } from "./IFollowedTie";
 import type { ITieGround } from "./ITieGround";
 import { groundTieAt } from "./groundTieAt";
+import { polynomialCatches } from "./polynomialCatches";
 import { prepareTieGround } from "./prepareTieGround";
 import { readMembers } from "./readMembers";
 import { remembersTie } from "./remembersTie";
@@ -140,13 +141,15 @@ export function followTie(
 
   const end: number = seconds[resolved.to]!;
   const limit: number = Math.min(end, until ?? end);
-  const { cuts, knots, pawl } = tieCuts(
+  const ordinary = tieCuts(
     props.pieces,
     tie,
     conditions,
     { start, end },
     until,
   );
+  const { cuts, knots, pawl } = ordinary.pawl ? ordinary :
+    polynomialCatches(props, tie, { start, end }, limit, ordinary, valuesAt) ?? ordinary;
   const steps: Set<number> = new Set(cuts.filter((second) => second < limit));
   if (pawl === null && (tie.members.some((member) => member.type === "direction") ||
       rig.couplings.some((one) => "oneWay" in one && one.oneWay !== undefined)))

@@ -91,6 +91,45 @@ describe("A coupling that a staging states", (): void => {
     }
   });
 
+  test("a directional pawl catches a root translation that returns inside a picture", () => {
+    const played = play({
+      bodies: [{ id: "bolt", rig: wheel, fixed: true }, { id: "nut", rig: wheel, place: [0, [0, 2400, -240000], 0] }],
+      statements: [
+        { type: "relation", id: "threaded", during, meet: "frames", a: { type: "body", body: "bolt" }, b: { type: "body", body: "nut" }, hold: { y: { type: "open" } } },
+        couple({ type: "sum", range: { least: 0, most: 0 }, oneWay: { toward: "greater", pitch: 5 },
+          terms: [{ coordinate: { type: "direction", relation: "threaded", direction: "y" }, factor: 1 }] }),
+      ],
+    }, 0.01);
+    assert.equal(remember(played, 0.009, "left").state.caught, 5);
+  });
+
+  test.each([4, 8])("a table peak and a product catch across %i seeks inside one picture", (count) => {
+    const end = 0.01;
+    for (const product of [false, true]) {
+      const term = product
+        ? { times: turnOf("driven") }
+        : { table: { rows: [{ at: 0, value: 0 }, { at: 3, value: 6 }, { at: 10, value: 0 }] } };
+      const played = play({
+        bodies: [
+          { id: "drive", rig: wheel, fixed: true, values: { "joint-1": [0, 10 / end] } },
+          { id: "driven", rig: wheel, fixed: true, values: { "joint-1": [2.4, -2.4 / end] } },
+        ],
+        statements: [couple({
+          type: "sum", terms: [{ coordinate: turnOf("drive"), factor: 1, ...term }],
+          range: { least: 0, most: 0 }, oneWay: { toward: "greater", pitch: 5 },
+        })],
+      }, end);
+      const follow = followTie(played.movement, played.number)!;
+      for (let i = 0; i < count; ++i) {
+        const time = end * (0.8 + 0.2 * i / count);
+        const tied = follow(time, "left");
+        assert.ok(typeof tied !== "string");
+        assert.equal(tied.state.caught, 5, product ? "product" : "table");
+        assert.equal(remember(played, time, "right").state.caught, 5);
+      }
+    }
+  });
+
   test("a descending pawl takes earlier teeth but never the jump at the queried knot", (): void => {
     const jump: IAutoMovieStagedCurve = {
       kind: "scalar", width: 1, times: Float64Array.of(0, 0.005, 0.01),
