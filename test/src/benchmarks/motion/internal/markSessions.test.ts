@@ -131,7 +131,16 @@ test("session accounting keeps both runRecord reuse paths inside their own excep
   const compact = live.replace(/store\.observe\?\.\(\s*(workOf\(record, "reuse", place\.forest\.revision, place\.entry\)),?\s*\);/gu,
     "store.observe?.($1);");
   assert.equal(compact.split('store.observe?.(workOf(record, "reuse",').length, 3);
-  for (const text of [live, compact, live.replaceAll("\n", "\r\n")]) {
+  const previous = 'workOf({ ...record, key }, "execute",';
+  const current = 'workOf(record, "execute",';
+  const legacy = live.replace(current, previous);
+  const direct = live.replace(previous, current);
+  assert.notEqual(direct, legacy);
+  assert.throws(() => markSessions().instrument(file, direct + "\n" + previous));
+  const spaced = 'workOf(\n  record,\n  "execute",';
+  const tight = 'workOf({...record,key},"execute",';
+  for (const text of [legacy, direct, compact, live.replaceAll("\n", "\r\n"),
+    direct.replace(current, spaced), legacy.replace(previous, tight)]) {
     const marked = markSessions().instrument(file, text);
     const blocks = marked.split("catch (error)");
     assert.match(blocks[0]!, /try \{\s*ownerProbe\.publish\(\{ name: "store.restoreAttempts".*\n\s*saved = restoreAnswer/u);
@@ -141,7 +150,8 @@ test("session accounting keeps both runRecord reuse paths inside their own excep
     assert.equal(marked.split("record.query.execute(").length, 2);
     assert.equal(marked.split('workOf({ ...record, key, version }, "execute"').length, 2);
     for (const site of ["if (saved) {", "if (shared !== undefined) {", "saved = restoreAnswer(",
-      'workOf({ ...record, key }, "execute",', "return record.query.execute("]) {
+      [previous, current, spaced, tight].find((call) => text.includes(call))!,
+      "return record.query.execute("]) {
       const absent = text.replace(site, "");
       assert.throws(() => markSessions().instrument(file, absent));
       assert.throws(() => markSessions().instrument(file, text + "\n" + text.slice(text.indexOf(site))));

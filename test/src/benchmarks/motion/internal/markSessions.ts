@@ -116,7 +116,11 @@ export function markSessions() {
       case compiler + "runRecord.ts": {
         // A record about to replace an older version still carries the older
         // stamp. The diagnostic belongs to the input being executed now.
-        replace('workOf({ ...record, key }, "execute",', 'workOf({ ...record, key, version }, "execute",');
+        const execution = source.match(
+          /\bworkOf\s*\(\s*(?:record|\{\s*\.\.\.record\s*,\s*key\s*,?\s*\})\s*,\s*"execute"\s*,/gu,
+        );
+        assert.equal(execution?.length, 1, "Unexpected execution site in " + file);
+        replace(execution![0]!, 'workOf({ ...record, key, version }, "execute",');
         tally("saved = restoreAnswer(request, record.query, version, place);", "store.restoreAttempts");
         // An external hit can replace a prior version in this same record.
         // Its key and answer are still the previous ones until keepAnswer.
