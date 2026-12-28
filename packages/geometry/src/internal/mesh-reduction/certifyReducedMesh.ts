@@ -207,9 +207,9 @@ export function certifyReducedMesh(
 
     // Case 2: Exact coplanar union coverage via convex polygon subtraction (zero subdivisions on proved flat interiors).
     if (
-      aHit.dist <= 1e-11 &&
-      bHit.dist <= 1e-11 &&
-      cHit.dist <= 1e-11
+      aHit.dist <= error &&
+      bHit.dist <= error &&
+      cHit.dist <= error
     ) {
       const coplanarBound: number = measureCoplanarUnionBound(
         ax, ay, az, bx, by, bz, cx, cy, cz, nx, ny, nz, toSurf,
@@ -218,18 +218,6 @@ export function certifyReducedMesh(
         const flatBound: number =
           Math.max(aHit.dist, bHit.dist, cHit.dist, coplanarBound) * OUTWARD_SCALE;
         if (flatBound <= error) return { certified: true, bound: flatBound };
-      }
-    }
-
-    // Case 3: Two coplanar target triangles sharing an edge form a convex quad covering all 3 corners.
-    if (candidates.length === 2) {
-      const t0: number = candidates[0]!;
-      const t1: number = candidates[1]!;
-      const quadBound: number = Math.max(aHit.dist, bHit.dist, cHit.dist) * OUTWARD_SCALE;
-      if (quadBound <= error && isConvexCoplanarPair(toSurf, t0, t1)) {
-        recordNormalDeviation(nx, ny, nz, toSurf, t0);
-        recordNormalDeviation(nx, ny, nz, toSurf, t1);
-        return { certified: true, bound: quadBound };
       }
     }
 
@@ -389,6 +377,8 @@ export function certifyReducedMesh(
     const absX: number = Math.abs(nx);
     const absY: number = Math.abs(ny);
     const absZ: number = Math.abs(nz);
+    const maxN: number = Math.max(absX, absY, absZ);
+    if (maxN <= 0) return Infinity;
     const uAxis: number = absX >= absY && absX >= absZ ? 1 : 0;
     const vAxis: number = absZ >= absX && absZ >= absY ? 1 : 2;
     const proj = (x: number, y: number, z: number): readonly [number, number] => [
@@ -409,21 +399,21 @@ export function certifyReducedMesh(
       cV = tv;
     }
     const planeD: number = nx * ax + ny * ay + nz * az;
-    const pad: number = 1e-11;
-    const minX: number = Math.min(ax, bx, cx) - pad;
-    const minY: number = Math.min(ay, by, cy) - pad;
-    const minZ: number = Math.min(az, bz, cz) - pad;
-    const maxX: number = Math.max(ax, bx, cx) + pad;
-    const maxY: number = Math.max(ay, by, cy) + pad;
-    const maxZ: number = Math.max(az, bz, cz) + pad;
+    const planePad: number = Math.min(1e-11, error * maxN);
+    const aabbPad: number = Math.max(1e-11, error);
+    const minX: number = Math.min(ax, bx, cx) - aabbPad;
+    const minY: number = Math.min(ay, by, cy) - aabbPad;
+    const minZ: number = Math.min(az, bz, cz) - aabbPad;
+    const maxX: number = Math.max(ax, bx, cx) + aabbPad;
+    const maxY: number = Math.max(ay, by, cy) + aabbPad;
+    const maxZ: number = Math.max(az, bz, cz) + aabbPad;
 
     const aabb: Float64Array = surf.aabb;
     const sliverLimit: number = Math.min(1e-12, error);
     let remaining: (readonly [number, number])[][] = [
       [[aU, aV], [bU, bV], [cU, cV]],
     ];
-    let maxPlaneDist: number = 0;
-    let maxSliverRadius: number = 0;
+    let maxEuclideanOffset: number = 0;
 
     for (let t: number = 0; t < surf.count && remaining.length > 0; ++t) {
       const b6: number = 6 * t;
@@ -448,7 +438,10 @@ export function certifyReducedMesh(
       const d1: number = Math.abs(nx * positions[p1]! + ny * positions[p1 + 1]! + nz * positions[p1 + 2]! - planeD);
       const d2: number = Math.abs(nx * positions[p2]! + ny * positions[p2 + 1]! + nz * positions[p2 + 2]! - planeD);
       const triPlaneDist: number = Math.max(d0, d1, d2);
-      if (triPlaneDist > pad) continue;
+      if (triPlaneDist > planePad) continue;
+      // Vertical 3D Euclidean offset between points sharing projected (u, v) is |n . (q - p)| / |n_w|.
+      const triOffset3D: number = (triPlaneDist / maxN) * OUTWARD_SCALE;
+      if (triOffset3D > error) continue;
 
       const tA = proj(positions[p0]!, positions[p0 + 1]!, positions[p0 + 2]!);
       let tB = proj(positions[p1]!, positions[p1 + 1]!, positions[p1 + 2]!);
@@ -486,78 +479,77 @@ export function certifyReducedMesh(
         contributed = true;
         for (let o: number = 0; o < outsideParts.length; ++o) {
           const piece = outsideParts[o]!;
-          const area2: number = polygonArea2(piece);
-          if (area2 === 0) continue;
-          const perim: number = polygonPerimeter(piece);
-          // Every point in a convex polygon lies within inradius <= area2 / perimeter of its boundary.
-          const inradiusBound: number = perim > 0 ? area2 / perim : Infinity;
-          if (inradiusBound <= sliverLimit) {
-            if (inradiusBound > maxSliverRadius) maxSliverRadius = inradiusBound;
-          } else {
-            nextRemaining.push(piece);
+          if (polygonArea2(piece) === 0) continue;
+          // By convexity of `piece` and `triRing`, sup_{p in piece} dist(p, triRing) <= max_{v in piece} dist(v, triRing).
+          // Only discard a residual piece if EVERY vertex lies within `sliverLimit` of the covering triangle `t` itself,
+          // never measuring distance to an uncovered outer border.
+          const maxVertDist2D: number = maxPolygonDistToTri2D(piece, triRing);
+          if (maxVertDist2D <= sliverLimit) {
+            const totalOffset: number = Math.hypot(maxVertDist2D / maxN, triOffset3D) * OUTWARD_SCALE;
+            if (totalOffset <= error) {
+              if (totalOffset > maxEuclideanOffset) maxEuclideanOffset = totalOffset;
+              continue;
+            }
           }
+          nextRemaining.push(piece);
         }
         if (nextRemaining.length > 256) return Infinity;
       }
       if (contributed) {
-        if (triPlaneDist > maxPlaneDist) maxPlaneDist = triPlaneDist;
+        if (triOffset3D > maxEuclideanOffset) maxEuclideanOffset = triOffset3D;
         recordNormalDeviation(nx, ny, nz, surf, t);
       }
       remaining = nextRemaining;
     }
 
     if (remaining.length > 0) return Infinity;
-    return maxPlaneDist + maxSliverRadius;
+    return maxEuclideanOffset;
   }
+}
 
-  function isConvexCoplanarPair(
-    surf: IPreparedSurface,
-    t0: number,
-    t1: number,
-  ): boolean {
-    const n0x: number = surf.normals[3 * t0]!;
-    const n0y: number = surf.normals[3 * t0 + 1]!;
-    const n0z: number = surf.normals[3 * t0 + 2]!;
-    const n1x: number = surf.normals[3 * t1]!;
-    const n1y: number = surf.normals[3 * t1 + 1]!;
-    const n1z: number = surf.normals[3 * t1 + 2]!;
-    if (n0x * n1x + n0y * n1y + n0z * n1z < COPLANAR_DOT) return false;
-    const v0 = [surf.verts[3 * t0]!, surf.verts[3 * t0 + 1]!, surf.verts[3 * t0 + 2]!];
-    const v1 = [surf.verts[3 * t1]!, surf.verts[3 * t1 + 1]!, surf.verts[3 * t1 + 2]!];
-    const shared: number[] = [];
-    let opp0: number = -1;
-    for (let i: number = 0; i < 3; ++i) {
-      if (v1.includes(v0[i]!)) shared.push(v0[i]!);
-      else opp0 = v0[i]!;
-    }
-    if (shared.length !== 2 || opp0 < 0) return false;
-    let opp1: number = -1;
-    for (let i: number = 0; i < 3; ++i) {
-      if (!shared.includes(v1[i]!)) opp1 = v1[i]!;
-    }
-    if (opp1 < 0) return false;
-    // Order the quad perimeter (opp0 -> p -> opp1 -> q) using t0's winding.
-    const idxOpp0: number = v0.indexOf(opp0);
-    const p: number = v0[(idxOpp0 + 1) % 3]!;
-    const q: number = v0[(idxOpp0 + 2) % 3]!;
-    const ring: readonly [number, number, number, number] = [opp0, p, opp1, q];
-    for (let i: number = 0; i < 4; ++i) {
-      const a3: number = 3 * ring[i]!;
-      const b3: number = 3 * ring[(i + 1) % 4]!;
-      const c3: number = 3 * ring[(i + 2) % 4]!;
-      const e1x: number = positions[b3]! - positions[a3]!;
-      const e1y: number = positions[b3 + 1]! - positions[a3 + 1]!;
-      const e1z: number = positions[b3 + 2]! - positions[a3 + 2]!;
-      const e2x: number = positions[c3]! - positions[b3]!;
-      const e2y: number = positions[c3 + 1]! - positions[b3 + 1]!;
-      const e2z: number = positions[c3 + 2]! - positions[b3 + 2]!;
-      const cx: number = e1y * e2z - e1z * e2y;
-      const cy: number = e1z * e2x - e1x * e2z;
-      const cz: number = e1x * e2y - e1y * e2x;
-      if (cx * n0x + cy * n0y + cz * n0z < -1e-12) return false;
-    }
-    return true;
+function maxPolygonDistToTri2D(
+  poly: readonly (readonly [number, number])[],
+  tri: readonly [
+    readonly [number, number],
+    readonly [number, number],
+    readonly [number, number],
+  ],
+): number {
+  let worst: number = 0;
+  for (let i: number = 0; i < poly.length; ++i) {
+    const [px, py] = poly[i]!;
+    const d: number = distPointToTri2D(px, py, tri);
+    if (d > worst) worst = d;
   }
+  return worst;
+}
+
+function distPointToTri2D(
+  px: number,
+  py: number,
+  tri: readonly [
+    readonly [number, number],
+    readonly [number, number],
+    readonly [number, number],
+  ],
+): number {
+  let inside: boolean = true;
+  let bestSq: number = Infinity;
+  for (let e: number = 0; e < 3; ++e) {
+    const [ax, ay] = tri[e]!;
+    const [bx, by] = tri[(e + 1) % 3]!;
+    const ex: number = bx - ax;
+    const ey: number = by - ay;
+    if (ex * (py - ay) - ey * (px - ax) < 0) inside = false;
+    const lenSq: number = ex * ex + ey * ey;
+    const t: number =
+      lenSq > 0 ? Math.max(0, Math.min(1, ((px - ax) * ex + (py - ay) * ey) / lenSq)) : 0;
+    const dx: number = px - (ax + t * ex);
+    const dy: number = py - (ay + t * ey);
+    const sq: number = dx * dx + dy * dy;
+    if (sq < bestSq) bestSq = sq;
+  }
+  return inside ? 0 : Math.sqrt(bestSq);
 }
 
 function polygonArea2(poly: readonly (readonly [number, number])[]): number {
@@ -572,17 +564,6 @@ function polygonArea2(poly: readonly (readonly [number, number])[]): number {
   return Math.abs(area2);
 }
 
-function polygonPerimeter(poly: readonly (readonly [number, number])[]): number {
-  let perim: number = 0;
-  const n: number = poly.length;
-  for (let i: number = 0; i < n; ++i) {
-    const a = poly[i]!;
-    const b = poly[(i + 1) % n]!;
-    perim += Math.hypot(b[0] - a[0], b[1] - a[1]);
-  }
-  return perim;
-}
-
 function clipPolygonHalfPlane(
   poly: readonly (readonly [number, number])[],
   x1: number,
@@ -592,7 +573,6 @@ function clipPolygonHalfPlane(
 ): (readonly [number, number])[] {
   const ex: number = x2 - x1;
   const ey: number = y2 - y1;
-  const eps: number = -1e-12 * Math.hypot(ex, ey);
   const out: (readonly [number, number])[] = [];
   const n: number = poly.length;
   for (let i: number = 0; i < n; ++i) {
@@ -600,8 +580,8 @@ function clipPolygonHalfPlane(
     const b = poly[(i + 1) % n]!;
     const da: number = ex * (a[1] - y1) - ey * (a[0] - x1);
     const db: number = ex * (b[1] - y1) - ey * (b[0] - x1);
-    const inA: boolean = da >= eps;
-    const inB: boolean = db >= eps;
+    const inA: boolean = da >= 0;
+    const inB: boolean = db >= 0;
     if (inA && inB) {
       out.push(b);
     } else if (inA && !inB) {

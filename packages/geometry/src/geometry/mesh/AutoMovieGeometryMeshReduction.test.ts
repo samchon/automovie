@@ -552,4 +552,38 @@ test("certifies geometric and projected mesh reduction separately with locked se
   );
   assert.equal(distinctHoleCert.certified, false);
   assert.equal(distinctHoleCert.reason, "forward_uncertified");
+
+  // Adversarial near-coplanar flipped diagonal: A=(0,0,0), B=(1,0,0), C=(1,1,1e-7), D=(0,1,0).
+  // Source ABC/ACD vs candidate ABD/BCD shares all 4 corners and has normal dot ~ 1-1e-14,
+  // yet center separation is ~5e-8 > requested error 1e-10 and MUST be rejected.
+  const bentSquarePositions: readonly number[] = [
+    0, 0, 0, // 0: A
+    1, 0, 0, // 1: B
+    1, 1, 1e-7, // 2: C
+    0, 1, 0, // 3: D
+  ];
+  const flippedQuadCert = AutoMovieGeometryMeshReduction.certify(
+    bentSquarePositions,
+    [0, 1, 2, 0, 2, 3],
+    { vertices: [0, 1, 2, 3], indices: [0, 1, 3, 1, 2, 3] },
+    1e-10,
+  );
+  assert.equal(flippedQuadCert.certified, false);
+
+  // Adversarial thin missing strip along an outer border: height 1e-6 along AB exceeds 1e-10
+  // even though its area/perimeter inradius would be tiny relative to the outer border.
+  const borderStripPositions: readonly number[] = [
+    0, 0, 0, // 0: A
+    1, 0, 0, // 1: B
+    0, 0, 1, // 2: C
+    0, 0, 1e-6, // 3: A' shifted inward from outer edge AB
+    1 - 1e-6, 0, 1e-6, // 4: B' shifted inward from outer edge AB
+  ];
+  const borderStripCert = AutoMovieGeometryMeshReduction.certify(
+    borderStripPositions,
+    [0, 2, 1],
+    { vertices: [0, 1, 2, 3, 4], indices: [3, 2, 4] },
+    1e-10,
+  );
+  assert.equal(borderStripCert.certified, false);
 });
