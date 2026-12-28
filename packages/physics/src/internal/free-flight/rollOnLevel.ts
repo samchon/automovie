@@ -1,6 +1,5 @@
-import type { IAutoMovieStagedCurve } from "@automovie/interface";
-
 import type { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpact";
+import { isFixedCurve } from "../influence/isFixedCurve";
 import { writeAttitude } from "../influence/writeAttitude";
 import type { IFlightCase } from "./IFlightCase";
 import type { IFlightTouch } from "./IFlightTouch";
@@ -39,7 +38,7 @@ export function rollOnLevel(
   const box = floor.solid;
   if (box.kind !== "box" || given.outside || given.sway?.some((rate) => rate !== 0) ||
     !given.equal ||
-    !constant(floor.place) || !constant(floor.attitude)) return null;
+    !isFixedCurve(floor.place) || !isFixedCurve(floor.attitude)) return null;
   // walkFlight sweeps the resulting arc against every other candidate
   // and ends it at the first meeting.
   const frame = new Float64Array(7);
@@ -313,10 +312,4 @@ export function rollOnLevel(
       way: alphaMag === 0 ? way : { ...way, step: PICTURE },
     };
   return null;
-}
-
-/** A single stationary piece has no jump on either side of the end. */
-function constant(curve: IAutoMovieStagedCurve): boolean {
-  return curve.times.length === 2 && !curve.repeats &&
-    curve.coefficients.every((value, index) => index % 4 === 0 || value === 0);
 }

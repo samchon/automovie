@@ -23,6 +23,8 @@ import { pushBody } from "./pushBody";
 import { readGap } from "./readGap";
 import { readPull } from "./readPull";
 import { rideSolid } from "./rideSolid";
+import { rollOnLevel } from "./rollOnLevel";
+import { slowFlight } from "./slowFlight";
 import { solveDense } from "./solveDense";
 import { walkFlight } from "./walkFlight";
 import { writeFlightPieces } from "./writeFlightPieces";
@@ -603,6 +605,50 @@ describe("free-flight optimization guards (R11, W29, W48)", (): void => {
     assert.ok(Math.abs(close.flown.end - 0.07) < 1e-9);
     assert.ok(distant.reads <= plain.reads, JSON.stringify([distant.reads, plain.reads]));
     assert.deepEqual(distant.flown, plain.flown);
+  });
+
+  test.each([8, 16])("all %i passing resistances set the first stop in either order", (count): void => {
+    let reads = 0;
+    const solids = Array.from({ length: count }, (_, index) => {
+      const place = makeLine("place", [0, 0, 0]);
+      if (index) place.coefficients[1] = -9;
+      return {
+        ...makePlate(ZERO, { x: 1, y: 1, z: 1 }),
+        resists: 200 / count,
+        get place() { ++reads; return place; },
+      };
+    });
+    const given = prepareFlightCase(createFindingReport("passing"), {
+      body: makeBall(0.1, 1), gravity: ZERO,
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      outside: null, solids,
+    }, 0, 1);
+    const state = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0);
+    const order = [...solids.keys()];
+    for (const passed of [new Set(order), new Set(order.reverse())]) {
+      reads = 0;
+      const way = slowFlight(given, passed, state, 0, 1, 0);
+      assert.ok(typeof way !== "number");
+      assert.equal(reads, count);
+      assert.equal(way.end, 1 / 200);
+      const out = new Float64Array(13);
+      way.read(way.end, out);
+      assert.equal(out[7], 0);
+    }
+  });
+
+  test("a floor can leave at the terminal of a stationary piece", (): void => {
+    const floor = makePlate({ ...ZERO, y: -0.5 }, { x: 10, y: 0.5, z: 10 }, {
+      ...makeLine("place", [0, 0, 0]),
+      times: Float64Array.of(0, 0.5), terminal: Float64Array.of(0.5, 0, 0),
+    });
+    const given = prepareFlightCase(createFindingReport("slide"), {
+      body: makeBall(0.1, 1), gravity: { ...ZERO, y: -9.81 },
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      outside: null, solids: [floor],
+    }, 0, 1);
+    const state = Float64Array.of(0, 0.1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0);
+    assert.equal(rollOnLevel(given, 0, state, 0, 1, 0, 0.004, 0), null);
   });
 
   test("rollOnLevel solves tilted constant-slope pure rolling and sliding in one analytic stretch (W19)", (): void => {

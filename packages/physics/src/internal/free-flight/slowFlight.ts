@@ -34,6 +34,13 @@ export function slowFlight(
   const drawn: number = size(pull);
   let own: readonly number[] = pull;
   let to: number = start + length;
+  // Each stop depends on the total pull. Keep the relative velocities
+  // for overlapping solids so each frame is read only once.
+  const moving: [readonly number[], number][] | null = passed.size > 1 ? [] : null;
+  const limit = (speed: readonly number[], pace: number): void => {
+    const loss = -(own[0] * speed[0] + own[1] * speed[1] + own[2] * speed[2]) / pace;
+    if (loss > 0) to = Math.min(to, start + pace / loss);
+  };
   for (const solid of passed) {
     const speed: readonly number[] = readPassing(solids[solid], start, state);
     const pace: number = size(speed);
@@ -44,10 +51,10 @@ export function slowFlight(
       continue;
     }
     own = own.map((one, axis) => one - (slows * speed[axis]) / pace);
-    const loss: number = -own.reduce((sum, one, axis) => sum + one * speed[axis], 0) /
-      pace;
-    if (loss > 0) to = Math.min(to, start + pace / loss);
+    if (moving) moving.push([speed, pace]);
+    else limit(speed, pace);
   }
+  if (moving) for (const [speed, pace] of moving) limit(speed, pace);
   return prepareArc({
     state,
     start,

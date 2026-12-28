@@ -400,11 +400,16 @@ export function prepareInfluences(
 const THIN: number = 10;
 
 /** Read the least value of a curve of one number. */
-function readLeast({ times, coefficients }: IAutoMovieStagedCurve): number {
+function readLeast({ times, coefficients, repeats, terminal }: IAutoMovieStagedCurve): number {
   if (times.length === 0) return 0;
-  return Math.min(...Array.from({ length: coefficients.length / 4 }, (
-    _,
-    piece,
-  ) =>
-    Cubic.cubicRange(coefficients, 4 * piece, 0, piece + 1 < times.length ? times[piece + 1] - times[piece] : 0).least));
+  let least = Infinity;
+  for (let piece = 0; piece + 1 < times.length; ++piece)
+    least = Math.min(least, Cubic.cubicRange(
+      coefficients, 4 * piece, 0, times[piece + 1] - times[piece],
+    ).least);
+  // Every repeated piece shifts by the same rise. Only the last pass
+  // has a terminal hold, even when earlier passes have a smaller value.
+  const rise = repeats ? (repeats.count - 1) * repeats.rise[0] : 0;
+  const held = terminal ? terminal[0] + rise : Infinity;
+  return Math.min(least + Math.min(0, rise), held);
 }

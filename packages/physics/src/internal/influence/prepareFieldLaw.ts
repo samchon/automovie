@@ -5,6 +5,7 @@ import { FRAME } from "./FRAME";
 import type { IFrameReader } from "./IFrameReader";
 import type { IInfluenceLaw } from "./IInfluenceLaw";
 import { addWrench } from "./addWrench";
+import { isFixedCurve } from "./isFixedCurve";
 import { listFrameSeconds } from "./listFrameSeconds";
 import { prepareFlowSolid } from "./prepareFlowSolid";
 import { reachLink } from "./reachLink";
@@ -63,11 +64,7 @@ export function prepareFieldLaw(
         return Math3.hypot(x - frame[0], y - frame[1], z - frame[2]) - radius;
       });
     },
-    even: central === 0 && !size && axes.type === "moves" && axes.move.attitude.coefficients.every((
-      value,
-      at,
-    ) => at % 4 === 0 || value === 0)
-      && axes.move.attitude.times.length === 2,
+    even: central === 0 && !size && axes.type === "moves" && isFixedCurve(axes.move.attitude),
     seconds: [size, axes].flatMap((curve) => listFrameSeconds(curve, during.start, during.end)),
     inside: spheres.length === 0 ? null : (
       second,

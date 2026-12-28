@@ -348,6 +348,43 @@ describe("Forces as a function of the state", (): void => {
     near(read(reader, state([0.2, 0, 0]))[0], -40 / 0.04, 1e-9);
   });
 
+  test.each([8, 16])("ties check the minimum over %i passes and the held end", (count): void => {
+    const length = { ...curve("scalar", [1]), times: Float64Array.of(0, 1) };
+    const tie = (change: Partial<IAutoMovieStagedCurve>): Law => ({
+      ...base, type: "tie", a: moves([0, 3, 0]), over: [], b: link(0, 0, 0),
+      length: { ...length, ...change }, stretch: 500, damping: 0, breaks: null,
+    });
+    const repeats = { count, rise: Float64Array.of(-1 / count) };
+    assert.ok(ask([], [tie({ repeats })]).success);
+    for (const change of [
+      { repeats: { count, rise: Float64Array.of(-2 / count) } },
+      { terminal: Float64Array.of(0) },
+      { repeats, terminal: Float64Array.of(0.5) },
+    ]) {
+      const made = ask([], [tie(change)]);
+      assert.ok(!made.success);
+      assert.equal(made.errors[0].kind, "range");
+      assert.equal(read(made.value, state(), count + 1)[1], 0);
+    }
+  });
+
+  test.each(["terminal", "rise"])("a field with a changed %s cannot be folded into gravity", (kind): void => {
+    const attitude = {
+      ...world.move.attitude,
+      times: Float64Array.of(0, 1),
+      ...(kind === "terminal"
+        ? { terminal: Float64Array.of(0, 0, 1, 1) }
+        : { repeats: { count: 2, rise: Float64Array.of(0, 0, 1, 0) } }),
+    };
+    const reader = prepare([], [{
+      ...base, type: "field", on: [0], even: vector(1), central: 0,
+      in: { ...world, move: { ...world.move, attitude } },
+    }]);
+    near(read(reader, state(), 0.5)[0], 1, 1e-12);
+    near(read(reader, state(), 1.5)[1], 1, 1e-12);
+    assert.equal(reader.even, false);
+  });
+
   test("a cord pulls only when it is too long, alike in all its parts", (): void => {
     const tie = (length: IAutoMovieStagedCurve, over: readonly AutoMoviePhysicsInfluencePreparing.IFrame[] = [], damping: number = 0): Law => ({
       ...base, type: "tie", a: moves([0, 3, 0]), over, b: link(0, 0, 0), length, stretch: 500, damping, breaks: null,
