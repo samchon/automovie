@@ -78,8 +78,8 @@ export namespace IAutoMovieModelCouplingFormula {
 
   /** A function of one term. `sin`, `cos` and `tan` read degrees, and their inverses give them. */
   export interface IFunction {
-    /** The function. */
-    readonly type: IAutoMovieModelDeclaration.IFunction<string>["function"];
+    /** A continuous table cannot represent the jumps at integer boundaries. */
+    readonly type: Exclude<IAutoMovieModelDeclaration.IFunction<string>["function"], "floor">;
 
     /** What it reads. */
     readonly of: ITerm;

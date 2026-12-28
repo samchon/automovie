@@ -305,11 +305,12 @@ export namespace IAutoMovieModelDeclaration {
    *
    * A root divides the exponents of the unit, so the square root of an area is a length.
    * `sin`, `cos` and `tan` read degrees and give a ratio, and `asin`, `acos` and `atan`
-   * read a ratio and give degrees. `exp` and `ln` read and give plain numbers. A value
-   * outside the domain of the function is told.
+   * read a ratio and give degrees. `exp`, `ln` and `floor` read and give unitless
+   * numbers. `floor` gives the greatest integer no larger than the input.
+   * A value outside the domain of the function is told.
    */
   export interface IFunction<Dimension extends string> {
-    readonly function: "sqrt" | "cbrt" | "exp" | "ln" | "sin" | "cos" | "tan" | "asin" | "acos" | "atan";
+    readonly function: "sqrt" | "cbrt" | "exp" | "ln" | "floor" | "sin" | "cos" | "tan" | "asin" | "acos" | "atan";
     readonly of: IAutoMovieModelDeclaration.IExpression<Dimension>;
     readonly location?: IAutoMovieCompilerLocation;
   }

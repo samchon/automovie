@@ -8,8 +8,8 @@ import type { IAutoMovieModelRepeat } from "../model/declaration/IAutoMovieModel
  * Repetition of a part occurrence along a geometric course, optionally driven along that
  * course by a local coordinate.
  *
- * Each generated occurrence receives a stable key (`keys[i]` when stated, otherwise decimal
- * `"0"`, `"1"`, ...) and a frame placed by the course in the enclosing use's frame.
+ * Each occurrence receives a stable key and a frame placed by the course in
+ * the enclosing use's frame. By default the keys count from `"0"`.
  */
 export interface IAutoMoviePartCourse {
   /** Course geometry placing each occurrence's frame in the enclosing frame. */
@@ -45,11 +45,22 @@ export interface IAutoMoviePartCourse {
 
   /**
    * Explicit unique copy keys in course order, addressing copies via
-   * `IAutoMoviePartRef.key`. Absent, uses `"0"`, `"1"`, ... in course order.
+   * `IAutoMoviePartRef.key`. Cannot be combined with {@link first}.
    *
    * @uniqueItems
    */
   readonly keys?: readonly string[];
+
+  /**
+   * Number the copies from this nonnegative safe integer. Copy i has the
+   * decimal key of `first + i`, also a safe integer. Append the key directly
+   * to the use name, so `picket-` with first 1 begins at `picket-1`. Names
+   * must be unique among siblings. Absent, keep the bracketed `use[key]`.
+   * Cannot be combined with {@link keys}.
+   *
+   * @minimum 0
+   */
+  readonly first?: number;
 
   /**
    * Optional motion carrying every occurrence evenly along the course as a local coordinate
