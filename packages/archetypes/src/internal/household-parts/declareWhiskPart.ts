@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeKitchenUtensil } from "../../models/props/household/AutoMovieArchetypeKitchenUtensil";
+import { builtCount } from "../authored-measures/builtCount";
 import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
@@ -28,7 +29,8 @@ export function declareWhiskPart(
   const colors = { ...KITCHEN_UTENSIL_COLORS, ...params.colors };
   const { size, kg } = ownSizes(reference, params, [params.loops, params.rootWidth]);
   const { handleLength, handleDiameter, headLength } = size;
-  const loops: number = params.loops ?? LOOPS;
+  const stated: number = params.loops ?? LOOPS;
+  const loops: number = builtCount(stated, 1);
   const butt: Measure = scaled<string>(0.5, handleDiameter);
   const half: Measure = scaled<string>(0.5, size.headWidth);
   const wire: Measure = scaled<string>(0.5, size.wireDiameter);
@@ -48,6 +50,7 @@ export function declareWhiskPart(
   const straight: Measure = difference<string>(start, butt);
   return declareObjectPart({
     kg,
+    counts: { loops: { count: stated, least: 1, reason: "A whisk has a loop to beat with." } },
     pieces: {
       handle: {
         matter: "plastic",

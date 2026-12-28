@@ -121,7 +121,8 @@ export namespace AutoMovieArchetypeRoundabout {
 
   /**
    * Declare a playground roundabout as a composable part with endless `disc` hinge,
-   * `platform` site and `bar0..N` upright grab bars. Pass `detail: "high"` on
+   * round `platform` site, upright grab bars `bar0`, `bar1` and so on, and the places
+   * `foot0`, `foot1` and so on where they stand. Pass `detail: "high"` on
    * `AutoMovieArchetypePart.use(...)` for rimmed platform, sleeved spindle and grips.
    */
   export function part(

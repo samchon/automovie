@@ -8,6 +8,7 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import type { IStatedCount } from "../part-templates/IStatedCount";
 import type { MATTER_DENSITIES } from "./MATTER_DENSITIES";
 
 /**
@@ -43,6 +44,12 @@ export interface IObjectPart {
 
   /** What its channels show. */
   readonly outputs?: IAutoMoviePartAssembly["outputs"];
+
+  /**
+   * The authored counts by the names of their inputs, for the compiler to check. Whoever
+   * declares the object builds what `builtCount` leaves of each.
+   */
+  readonly counts?: Readonly<Record<string, IStatedCount>>;
 }
 export namespace IObjectPart {
   /** A number or an expression over the enclosing draw. */

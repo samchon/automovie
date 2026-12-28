@@ -3,6 +3,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeStandingLamp } from "../../models/props/household/AutoMovieArchetypeStandingLamp";
 import { MEASURE } from "../authored-measures/MEASURE";
+import { builtCount } from "../authored-measures/builtCount";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -54,7 +55,8 @@ export function declareStandingLampPart(
   );
   const shadeKg: number | undefined =
     params.shadeMass ?? (sameShade ? made.shadeMass : undefined);
-  const spokes: number = params.spokes ?? BUILD.spokes;
+  const stated: number = params.spokes ?? BUILD.spokes;
+  const spokes: number = builtCount(stated, 1);
   const wires: Record<string, IObjectPart.IPiece> = {};
   for (let index = 0; index < spokes; ++index) {
     const degrees: number = (360 * index) / spokes;
@@ -70,6 +72,7 @@ export function declareStandingLampPart(
   }
   return declareObjectPart({
     kg,
+    counts: { spokes: { count: stated, least: 1, reason: "A wire carries the shade." } },
     pieces: {
       base: {
         ...rodPiece(base, plate, {

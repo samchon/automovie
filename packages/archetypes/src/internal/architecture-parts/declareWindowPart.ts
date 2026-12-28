@@ -40,6 +40,7 @@ export function declareWindowPart(
   const paired: boolean = shared !== null;
   const rises: boolean = shared === "height";
   const walled: boolean = params.sillHeight !== undefined;
+  const breaks: boolean = params.fractureEnergy !== undefined;
   const railsW: number = (shared === "width" ? 3 : 2) * rail;
   const railsH: number = (shared === "height" ? 3 : 2) * rail;
 
@@ -50,9 +51,6 @@ export function declareWindowPart(
     ...(walled ? { sillHeight: WINDOW_UNITS.sillHeight } : {}),
     ...(rises ? {} : { handleHeight: WINDOW_UNITS.handleHeight }),
     ...(paired ? { travel: WINDOW_UNITS.travel } : { swing: WINDOW_UNITS.swing }),
-    ...(params.fractureEnergy !== undefined
-      ? { fractureEnergy: WINDOW_UNITS.fractureEnergy }
-      : {}),
   };
 
   const activeBands = walled
@@ -118,17 +116,6 @@ export function declareWindowPart(
                 source: "Positive outward casement swing angle.",
               },
             }),
-        ...(params.fractureEnergy !== undefined
-          ? {
-              fractureEnergy: {
-                minimum: 0,
-                maximum: null,
-                open: "minimum",
-                unit: "J",
-                source: "Positive pane fracture calibration.",
-              },
-            }
-          : {}),
       },
       ...(walled || rises
         ? {}
@@ -151,9 +138,6 @@ export function declareWindowPart(
       ...(paired
         ? { travel: params.travel ?? (rises ? 0.4 : 0.25) }
         : { swing: params.swing ?? 90 }),
-      ...(params.fractureEnergy !== undefined
-        ? { fractureEnergy: params.fractureEnergy }
-        : {}),
     },
     (q) => {
       const { width, height, mass } = q;
@@ -329,7 +313,7 @@ export function declareWindowPart(
         },
       };
 
-      return declareStandingBodies({
+      const assembly = declareStandingBodies({
         base: "frame",
         totalKg: mass,
         bodies: {
@@ -379,8 +363,19 @@ export function declareWindowPart(
               },
         },
       });
+      return breaks
+        ? { ...assembly, fragments: [{ id: SHARDS, uses: ["sash/pane"] }] }
+        : assembly;
     },
   );
 
-  return assembled;
+  // The pane alone leaves the sash when a hit reaches the stated energy.
+  return params.fractureEnergy === undefined ? assembled : {
+    ...assembled,
+    flight: { outcome: { fracture: params.fractureEnergy } },
+    fragments: [{ id: SHARDS, uses: [{ use: "drawn", fragment: SHARDS }] }],
+  };
 }
+
+/** What leaves a broken window. */
+const SHARDS: string = "shards";

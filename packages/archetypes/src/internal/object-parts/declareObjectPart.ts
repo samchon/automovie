@@ -11,6 +11,7 @@ import type {
 
 import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import { asPartUse } from "../part-templates/asPartUse";
+import { statedCounts } from "../part-templates/statedCounts";
 import type { IObjectPart } from "./IObjectPart";
 import { pieceLeaf } from "./pieceLeaf";
 import { placedPort } from "./placedPort";
@@ -112,7 +113,7 @@ export function declareObjectPart(input: IObjectPart): IAutoMoviePartAssembly {
       AutoMovieArchetypePart.frame(frame.ports, frame.sites),
     );
 
-  return AutoMovieArchetypePart.assemble({
+  const assembly: IAutoMoviePartAssembly = AutoMovieArchetypePart.assemble({
     base: OBJECT,
     uses,
     joins,
@@ -124,6 +125,9 @@ export function declareObjectPart(input: IObjectPart): IAutoMoviePartAssembly {
     ...(input.rig !== undefined ? { rig: input.rig } : {}),
     ...(input.outputs !== undefined ? { outputs: input.outputs } : {}),
   });
+  return input.counts === undefined
+    ? assembly
+    : statedCounts(assembly, OBJECT, input.counts);
 }
 
 /** The use that carries everything that stands still. */

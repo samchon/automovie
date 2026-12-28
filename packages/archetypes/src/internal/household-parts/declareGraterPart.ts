@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeKitchenUtensil } from "../../models/props/household/AutoMovieArchetypeKitchenUtensil";
+import { builtCount } from "../authored-measures/builtCount";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -33,8 +34,12 @@ export function declareGraterPart(
     params.toothWidth,
   ]);
   const { width, depth, height, wallThickness: wall, holeWidth, holeHeight, handleRise } = size;
-  const columns: number = params.columns ?? OPENINGS.columns;
-  const rows: number = params.rows ?? OPENINGS.rows;
+  const stated = {
+    columns: params.columns ?? OPENINGS.columns,
+    rows: params.rows ?? OPENINGS.rows,
+  } as const;
+  const columns: number = builtCount(stated.columns, 1);
+  const rows: number = builtCount(stated.rows, 1);
   const toothRise: Measure = params.toothRise ?? scaled<string>(0.2, holeHeight);
   const toothWidth: Measure = params.toothWidth ?? scaled<string>(0.8, holeWidth);
   const steel = { matter: "steel", color: colors.steel } as const;
@@ -58,6 +63,10 @@ export function declareGraterPart(
   }));
   return declareObjectPart({
     kg,
+    counts: {
+      columns: { count: stated.columns, least: 1, reason: "A grater has a column of openings." },
+      rows: { count: stated.rows, least: 1, reason: "A grater has a row of openings." },
+    },
     pieces: dressPieces(
       {
         grateFace: {

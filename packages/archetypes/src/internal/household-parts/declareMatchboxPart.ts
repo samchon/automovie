@@ -2,6 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
 import { SURFACE_ROUGHNESS } from "../authored-measures/SURFACE_ROUGHNESS";
+import { builtCount } from "../authored-measures/builtCount";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -28,7 +29,8 @@ export function declareMatchboxPart(
   const { size, kg } = ownSizes(weighed, params, [params.matches, params.head]);
   const { width, height, length, wall, play, strikeLength, strikeThickness } = size;
   const colors = { ...TABLETOP_SOCIAL_PROPS_COLORS, ...params.colors };
-  const matches: number = params.matches ?? whole;
+  const stated: number = params.matches ?? whole;
+  const matches: number = builtCount(stated, 0);
   const half: Measure = scaled<string>(0.5, width);
   const bore: Measure = difference<string>(half, wall);
   const roof: Measure = difference<string>(height, wall);
@@ -80,6 +82,7 @@ export function declareMatchboxPart(
   });
   return declareObjectPart({
     kg,
+    counts: { matches: { count: stated, least: 0, reason: "A box can be empty." } },
     pieces: {
       sleeve: {
         matter: "paper",

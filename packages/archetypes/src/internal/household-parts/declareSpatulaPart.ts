@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeKitchenUtensil } from "../../models/props/household/AutoMovieArchetypeKitchenUtensil";
+import { builtCount } from "../authored-measures/builtCount";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -33,7 +34,8 @@ export function declareSpatulaPart(
     params.shoulderLength,
   ]);
   const { handleLength, handleWidth, handleThickness, bladeLength, bladeWidth, bladeThickness } = size;
-  const slots: number = params.slots ?? SLOTS;
+  const stated: number = params.slots ?? SLOTS;
+  const slots: number = builtCount(stated, 0);
   const axis: Measure = scaled<string>(0.5, handleThickness);
   const neck: Measure = scaled<string>(
     0.5,
@@ -57,6 +59,7 @@ export function declareSpatulaPart(
   const steel = { matter: "steel", color: colors.steel } as const;
   return declareObjectPart({
     kg,
+    counts: { slots: { count: stated, least: 0, reason: "A blade can be without a slot." } },
     pieces: {
       handle: {
         matter: "plastic",

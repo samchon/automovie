@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFork } from "../../models/props/household/AutoMovieArchetypeFork";
+import { builtCount } from "../authored-measures/builtCount";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -39,7 +40,8 @@ export function declareForkPart(
   const tine: Measure = params.tineLength ?? scaled<string>(PLATE.tines, blade);
   const foot: Measure = difference<string>(length, blade);
   const bridge: Measure = difference<string>(blade, tine);
-  const count: number = params.tines ?? 4;
+  const stated: number = params.tines ?? 4;
+  const count: number = builtCount(stated, 2);
   const gap: number = params.tineGap ?? PLATE.gap;
   // The width in tines: every tine and the gaps between them.
   const run: number = count + (count - 1) * gap;
@@ -61,6 +63,7 @@ export function declareForkPart(
   });
   return declareObjectPart({
     kg,
+    counts: { tines: { count: stated, least: 2, reason: "A fork has two tines at least." } },
     pieces: dressPieces(
       {
         ...painted(

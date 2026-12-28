@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHairCare } from "../../models/props/household/AutoMovieArchetypeHairCare";
+import { builtCount } from "../authored-measures/builtCount";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { scaled } from "../authored-measures/scaled";
@@ -73,8 +74,10 @@ export function declareHairdryerPart(
       corner,
       { x: 0, other: back },
     );
+  const spokes: number = builtCount(form.spokes, 0);
   return declareObjectPart({
     kg,
+    counts: { spokes: { count: form.spokes, least: 0, reason: "A grille can be a ring alone." } },
     pieces: {
       housing: turnedPiece(
         [
@@ -110,8 +113,8 @@ export function declareHairdryerPart(
         shape: { type: "torus", radius: ring, tube: wire, sides: 6 },
       },
       ...Object.fromEntries(
-        Array.from({ length: form.spokes }, (_, index) => {
-          const bearing: number = (360 * index) / form.spokes;
+        Array.from({ length: spokes }, (_, index) => {
+          const bearing: number = (360 * index) / spokes;
           return [
             `grilleSpoke${index + 1}`,
             rodPiece(scaled<string>(form.spokeWire, body), spoke, {
