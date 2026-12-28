@@ -135,6 +135,57 @@ describe("compareArchetypeCatalogCoverage parity guards", (): void => {
     ]);
   });
 
+  test("keeps retiring readers visible and requires explicit roles for each surviving name", () => {
+    const retiring = published("create", {
+      uses: { website: ["website/src/reader.ts"] },
+    });
+    const part = published("part");
+    const report = compareArchetypeCatalogCoverage({
+      graph: { entries: [retiring, part] },
+      baseline: { commit: "", calls: [retiring] },
+      inventory: [
+        entry("create", { contactNames: ["mount"] }),
+        entry("part", { contactNames: [], controlNames: [] }),
+      ],
+      destinations: [{ target, owner: "AC31", variants: ["default"], uses: [] }],
+      fixtures: [{
+        ...part,
+        method: "part",
+        target,
+        variant: "default",
+        expectedAffordances: ["mount", "spin"],
+      }],
+      retiring: [`${baseModule}#${baseExport}.create`],
+    });
+    assert.deepEqual(report.findings, [
+      { kind: "lost-affordance", subject: target, detail: "mount" },
+      { kind: "lost-affordance", subject: target, detail: "spin" },
+      { kind: "missing-use", subject: target, detail: "website" },
+      { kind: "omitted-use", subject: target, detail: "website" },
+    ]);
+  });
+
+  test("checks a live part's variant roles independently of the old producer", () => {
+    const create = published("create");
+    const part = published("part");
+    const report = compareArchetypeCatalogCoverage({
+      graph: { entries: [create, part] },
+      baseline: { commit: "", calls: [create] },
+      inventory: [entry("create"), entry("part", { contactNames: [], controlNames: [] })],
+      destinations: [{
+        target, owner: "AC31", variants: ["default"], uses: [],
+        variantObligations: { default: { controls: ["spin"] } },
+      }],
+      fixtures: [
+        { ...create, method: "create", target, variant: "default", expectedAffordances: ["spin"], expectedControls: ["spin"] },
+        { ...part, method: "part", target, variant: "default", expectedAffordances: ["spin"], expectedContacts: ["spin"] },
+      ],
+    });
+    assert.deepEqual(report.findings, [
+      { kind: "lost-affordance", subject: target, detail: "default:control:spin" },
+    ]);
+  });
+
   test("enforces per-variant role obligations and explicit witnessed variant equivalents", (): void => {
     const walkerModule: string = "models/props/equipment/AutoMovieArchetypeWalker.ts";
     const walkerExport: string = "AutoMovieArchetypeWalker";

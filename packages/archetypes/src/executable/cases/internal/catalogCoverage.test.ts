@@ -398,8 +398,14 @@ describe("archetype catalog migration coverage", (): void => {
     >[0]["fixtures"][number];
     const fixture = (
       method: string,
-      expectedAffordances: readonly string[],
-    ): Fixture => ({ module, exportName, method, target, expectedAffordances });
+      expectedContacts: readonly string[],
+      expectedControls: readonly string[],
+    ): Fixture => ({
+      module, exportName, method, target,
+      expectedAffordances: [...expectedContacts, ...expectedControls],
+      expectedContacts,
+      expectedControls,
+    });
     const compare = (
       entries: readonly IArchetypePublishedExport[],
       fixtures: readonly Fixture[],
@@ -428,7 +434,7 @@ describe("archetype catalog migration coverage", (): void => {
     assert.deepEqual(
       compare(
         [published("part", ["frame=revolver"], [])],
-        [fixture("part", ["base", "grip"]), fixture("part", ["gate"])],
+        [fixture("part", ["base", "grip"], []), fixture("part", [], ["gate"])],
       ),
       [
         { kind: "lost-affordance", subject: target, detail: "chamber1" },
@@ -440,7 +446,7 @@ describe("archetype catalog migration coverage", (): void => {
     assert.deepEqual(
       compare(
         [published("part", variants, [])],
-        [fixture("create", ["chamber1", "gate", "grip"])],
+        [fixture("create", ["chamber1", "grip"], ["gate"])],
       ).map(({ kind, detail }) => [kind, detail]),
       [
         ["lost-affordance", "chamber1"],
@@ -452,7 +458,7 @@ describe("archetype catalog migration coverage", (): void => {
     assert.deepEqual(
       compare(
         [published("part", variants, [])],
-        [fixture("part", ["chamber1", "gate", "grip"])],
+        [fixture("part", ["chamber1", "grip"], ["gate"])],
       ),
       [],
     );

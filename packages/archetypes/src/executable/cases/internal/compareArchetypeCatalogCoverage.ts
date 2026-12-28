@@ -49,6 +49,9 @@ export function compareArchetypeCatalogCoverage(props: {
   };
 
   const retiring: ReadonlySet<string> = new Set(props.retiring ?? []);
+  // Preflight removes a producer only from the set of possible replacements.
+  // Its actual published API and readers still need inventory coverage.
+  const original = new Map(props.graph.entries.map((call) => [keyOf(call), call]));
   const activeEntries = props.graph.entries.filter(
     (call) => !retiring.has(keyOf(call)),
   );
@@ -70,10 +73,10 @@ export function compareArchetypeCatalogCoverage(props: {
     recorded.set(key, entry);
     if (entry.module.startsWith("models/garment/"))
       report("excluded-entry", key);
-    else if (!baseline.has(key) && !live.has(key)) report("unknown-entry", key);
+    else if (!baseline.has(key) && !original.has(key)) report("unknown-entry", key);
   }
 
-  for (const key of new Set([...baseline.keys(), ...live.keys()])) {
+  for (const key of new Set([...baseline.keys(), ...original.keys()])) {
     const entry: IArchetypeMigrationEntry | undefined = recorded.get(key);
     if (entry === undefined) {
       report("omitted-export", key);
@@ -81,22 +84,22 @@ export function compareArchetypeCatalogCoverage(props: {
     }
     for (const variant of new Set([
       ...(baseline.get(key)?.variants ?? []),
-      ...(live.get(key)?.variants ?? []),
+      ...(original.get(key)?.variants ?? []),
     ]))
       if (!entry.variants.includes(variant))
         report("omitted-variant", key, variant);
-    for (const id of live.get(key)?.affordances ?? [])
+    for (const id of original.get(key)?.affordances ?? [])
       if (!entry.contactNames.includes(id) && !entry.controlNames.includes(id))
         report("omitted-affordance", key, id);
     if (entry.target === null) {
-      for (const user of Object.keys(live.get(key)?.uses ?? {}))
+      for (const user of Object.keys(original.get(key)?.uses ?? {}))
         if (!(user in entry.uses)) report("omitted-use", key, user);
     }
   }
 
   // Two calls of one builder are one body, however different their names are.
   const builders: Map<string, string[]> = new Map();
-  for (const [key, { sharedBuilder }] of live)
+  for (const [key, { sharedBuilder }] of original)
     if (sharedBuilder !== null)
       builders.set(sharedBuilder, [...(builders.get(sharedBuilder) ?? []), key]);
   for (const [builder, keys] of builders)
@@ -129,7 +132,7 @@ export function compareArchetypeCatalogCoverage(props: {
       entries.flatMap((x) => Object.keys(x.uses)),
     );
     const liveUses: Set<string> = new Set(
-      entries.flatMap((x) => Object.keys(live.get(keyOf(x))?.uses ?? {})),
+      entries.flatMap((x) => Object.keys(original.get(keyOf(x))?.uses ?? {})),
     );
     const allUses: Set<string> = new Set([...recordedUses, ...liveUses]);
     for (const each of liveUses)
@@ -151,9 +154,10 @@ export function compareArchetypeCatalogCoverage(props: {
     const removed: IArchetypeMigrationEntry[] = entries.filter(
       (entry) => baseline.has(keyOf(entry)) && !published.has(keyOf(entry)),
     );
-    if (removed.length === 0) continue;
     const destination: IArchetypeMigrationDestination | undefined =
       planned.get(target);
+    if (removed.length === 0 && destination?.variantObligations === undefined)
+      continue;
     const keptEntries: {
       readonly entry: IArchetypeMigrationEntry;
       readonly call: IArchetypePublishedGraph["entries"][number];
@@ -162,7 +166,8 @@ export function compareArchetypeCatalogCoverage(props: {
       return call === undefined ? [] : [{ entry, call }];
     });
     const keptFixtures = props.fixtures.filter(
-      (each) => each.target === target && live.has(keyOf(each)),
+      (each) => each.target === target && live.has(keyOf(each)) &&
+        recorded.get(keyOf(each))?.target === target,
     );
 
     const keptContacts: Set<string> = new Set();
@@ -191,22 +196,22 @@ export function compareArchetypeCatalogCoverage(props: {
     }
 
     for (const fixture of keptFixtures) {
-      const hasRoleSplit: boolean =
-        fixture.expectedContacts !== undefined ||
-        fixture.expectedControls !== undefined;
-      const contacts: readonly string[] = hasRoleSplit
-        ? (fixture.expectedContacts ?? [])
-        : fixture.expectedAffordances;
-      const controls: readonly string[] = hasRoleSplit
-        ? (fixture.expectedControls ?? [])
-        : fixture.expectedAffordances;
+      // A name alone proves neither role. Baseline calls may still serve the
+      // name but cannot prove their replacement implements a given variant.
+      const names = new Set(fixture.expectedAffordances);
+      const key = keyOf(fixture);
       const bucket =
-        fixture.variant !== undefined ? variantBucket(fixture.variant) : null;
-      for (const id of contacts) {
+        fixture.variant !== undefined && !baseline.has(key) &&
+        live.get(key)?.variants.includes(fixture.variant)
+          ? variantBucket(fixture.variant)
+          : null;
+      for (const id of fixture.expectedContacts ?? []) {
+        if (!names.has(id)) continue;
         keptContacts.add(id);
         bucket?.contacts.add(id);
       }
-      for (const id of controls) {
+      for (const id of fixture.expectedControls ?? []) {
+        if (!names.has(id)) continue;
         keptControls.add(id);
         bucket?.controls.add(id);
       }
