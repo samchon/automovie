@@ -1,4 +1,4 @@
-import { AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V, AutoMovieGeometryTriangleGeometryOperations } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanParameters } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -123,6 +123,40 @@ const place = (point: AutoMovieVector3Tuple): string => point.map((v) => v.toFix
 
 type Skin = Pick<AutoMovieGeometryLoftAssembly.IMesh, "positions" | "normals">;
 
+/** On opposite limbs that already lay close, distinguish a true join on the target from a warning on its carried triangles. */
+function opposite(
+  mesh: AutoMovieGeometryLoftAssembly.IMesh, pair: readonly [string, string], point: AutoMovieVector3Tuple,
+) {
+  const { indices, positions, owners, parts } = mesh;
+  const one: number = parts.indexOf(pair[0]);
+  const other: number = parts.indexOf(pair[1]);
+  assert.ok(one >= 0 && other >= 0);
+  let joined: number = 0;
+  let nearest: number = Infinity;
+  let offset: number = -1;
+  const weights = new Float64Array(3);
+  let at: AutoMovieVector3Tuple | undefined;
+  for (let i: number = 0; i < indices.length; i += 3) {
+    const a = indices[i]!, b = indices[i + 1]!, c = indices[i + 2]!;
+    if (owners[a] !== other && owners[b] !== other && owners[c] !== other) continue;
+    if (owners[a] === one || owners[b] === one || owners[c] === one) ++joined;
+    if (owners[a] !== other || owners[b] !== other || owners[c] !== other) continue;
+    const p = 3 * a, q = 3 * b, r = 3 * c;
+    const squared = AutoMovieGeometryTriangleGeometryOperations.closestPointOnTriangle(
+      point[0], point[1], point[2],
+      positions[p]!, positions[p + 1]!, positions[p + 2]!,
+      positions[q]!, positions[q + 1]!, positions[q + 2]!,
+      positions[r]!, positions[r + 1]!, positions[r + 2]!, weights,
+    );
+    if (squared >= nearest) continue;
+    nearest = squared;
+    offset = i;
+    const coordinate = (j: number): number => positions[p + j]! * weights[0]! + positions[q + j]! * weights[1]! + positions[r + j]! * weights[2]!;
+    at = [coordinate(0), coordinate(1), coordinate(2)];
+  }
+  return { joined, offset, at, distance: at && Math.sqrt(nearest) };
+}
+
 /** Preserve the three actual corners, even when rounding their positions gives one place. */
 function tellCorners(indices: Uint32Array, offset: number, cut: Skin, carried?: Skin): string {
   const corners = [offset, offset + 1, offset + 2].map((i) => {
@@ -241,6 +275,7 @@ describe("the net of an average woman fits her and other adults", () => {
           if (residual.distance > 1000 * HUMAN_SKIN_ACCURACY)
             failures.push(`landing at the largest residual (mm) ${JSON.stringify(landing.read(residual.vertex, positions))}`);
           const probe = prepareHumanJoinProbe(own.tree);
+          let target: AutoMovieGeometryLoftAssembly.IMesh | undefined;
           const tell = (hit: AutoMovieGeometryLoftAssembly.IAddedJoin, label: string, pair?: readonly string[]): void => {
             const change: ReturnType<typeof readHumanJoinChange> = readHumanJoinChange(net, mesh, carried, hit);
             if (hit.owner !== net.owners[hit.vertex] || hit.near !== change.near ||
@@ -261,7 +296,12 @@ describe("the net of an average woman fits her and other adults", () => {
             const sourceFaces = joins.between(hit.owner, hit.other);
             if (hit.joined !== (sourceFaces !== null))
               failures.push(`${label} disagrees with the original owner pairs on the full cut`);
-            failures.push(`${label} (mm) ${JSON.stringify({ hit, sourceFaces, change, path, distances })}`);
+            // Cutting a second net is unnecessary. Only a failed, previously separated mirror pair needs a fresh contour.
+            const [a, b] = change.pair;
+            const contour = !hit.joined && hit.near && (a === b + ".right" || b === a + ".right")
+              ? opposite(target ??= AutoMovieGeometryLoftAssembly.mesh(own.tree, own.mirror), change.pair, change.carried.point)
+              : undefined;
+            failures.push(`${label} (mm) ${JSON.stringify({ hit, sourceFaces, change, path, distances, contour })}`);
           };
           addedWitnesses.forEach((hit, i) => tell(hit, `first hit for candidate ${i}`, added[i]));
           outsideWitnesses.forEach((hit) => tell(hit, "outside the vertex radius"));

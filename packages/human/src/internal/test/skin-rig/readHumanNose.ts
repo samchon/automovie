@@ -80,7 +80,8 @@ export function readHumanNose({ head, lids, mouth }: ReturnType<typeof layHumanF
     if (typeof part === "string" || part.type !== "union") return [];
     const previous = joins(part.children[0]!);
     const { tree, mirror, used } = composeHumanSkin(part, sketches);
-    return [...previous, [[...used].join("+"), AutoMovieGeometryLoftAssembly.prepareDistance(tree, mirror)]];
+    assert.ok(tree.type === "union");
+    return [...previous, [[...used].join("+") + ` (width ${tree.radius} mm)`, AutoMovieGeometryLoftAssembly.prepareDistance(tree, mirror)]];
   }
   function originals(): NonNullable<typeof leaves> {
     return leaves ??= Object.entries(sketches).filter(([key]) => key !== "nostril").map(([key, sketch]) =>

@@ -277,7 +277,7 @@ test.each(["averageWoman", "averageMan"] as const)("the lids of %s keep the skin
 test.each(["averageWoman", "averageMan"] as const)("the skin of %s beside the nose has no dents under the inner corner of the eye", (name) => {
   const face = AVERAGES[name].layout();
   const { head: { front }, lids: [lid] } = face;
-  const { body, cheek, original, describe, sketches } = readHumanNose(face, drawHumanHead(face.head, face.lids, face.mouth));
+  const { body, cheek, ridge, original, describe, sketches } = readHumanNose(face, drawHumanHead(face.head, face.lids, face.mouth));
   const drawnLid = sketches.lids!;
   const [inner, high] = lid.margin(0, "upper").map((one, axis) => one + lid.eye[axis]!) as AutoMovieVector3Tuple;
   // Each prefix in describe prepares its own joins. Read slopes on the
@@ -294,7 +294,7 @@ test.each(["averageWoman", "averageMan"] as const)("the skin of %s beside the no
     });
     const gradients = {
       head: slopes(original("head")), lids: slopes(original("lids")),
-      cheek: slopes(cheek), joined: slopes(body),
+      cheek: slopes(cheek), nose: slopes(ridge), joined: slopes(body),
     };
     return `${describe(point)}, gradients at 0.1 and 0.5 lid cells ${JSON.stringify(gradients)}`;
   }
