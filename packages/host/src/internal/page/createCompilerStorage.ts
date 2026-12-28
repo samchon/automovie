@@ -4,7 +4,6 @@ import {
   mkdir,
   mkdtemp,
   open,
-  readFile,
   rename,
   rm,
   writeFile,
@@ -61,7 +60,8 @@ export function createCompilerStorage(
         if (readErrorCode(error) === "AUTOMOVIE_RESERVED") return false;
         throw error;
       }
-      if ((await readGeneration(target)) !== request.expected) return false;
+      const current = await readObject(target, { payload: false }, false);
+      if ((current?.generation ?? null) !== request.expected) return false;
       await writeFile(stage, [randomBytes(GENERATION_BYTES), request.bytes], {
         flag: "wx",
       });
@@ -77,24 +77,8 @@ export function createCompilerStorage(
     }
   }
   return {
-    async read(
-      address: string,
-    ): Promise<IAutoMovieCompilerStorage.IStored | null> {
-      try {
-        const stored: Buffer = await readFile(file(address));
-        await touchFile(file(address));
-        // A slice of a Buffer shares its memory, and the reader of these bytes needs a copy.
-        const head: number = Math.min(GENERATION_BYTES, stored.length);
-        return {
-          generation: stored.toString("hex", 0, head),
-          size: stored.length - head,
-          bytes: new Uint8Array(stored.buffer, stored.byteOffset + head, stored.length - head),
-        };
-      } catch (error) {
-        if (readErrorCode(error) === "ENOENT") return null;
-        throw error;
-      }
-    },
+    read: (address) => readObject(file(address)),
+    readBounded: (address, options) => readObject(file(address), options),
     async store(request: IAutoMovieCompilerStorage.IWrite): Promise<boolean> {
       const stored: boolean = await publish(request);
       if (stored) await trimmer.stored(GENERATION_BYTES + request.bytes.length);
@@ -106,8 +90,19 @@ export function createCompilerStorage(
 /** Bytes of the generation at the head of a file, which keep numbers behind it aligned. */
 const GENERATION_BYTES: number = 16;
 
-/** The generation of a stored object, or null when there is none. */
-async function readGeneration(file: string): Promise<string | null> {
+/** Measure and read one opened generation even if publication replaces its path. */
+function readObject(file: string): Promise<IAutoMovieCompilerStorage.IStored | null>;
+function readObject(
+  file: string,
+  options: IAutoMovieCompilerStorage.IReadOptions,
+  renew?: boolean,
+): Promise<IAutoMovieCompilerStorage.IReadResult | null>;
+async function readObject(
+  file: string,
+  { signal, maximumBytes, payload }: IAutoMovieCompilerStorage.IReadOptions = {},
+  renew: boolean = true,
+): Promise<IAutoMovieCompilerStorage.IReadResult | null> {
+  signal?.throwIfAborted();
   let handle: FileHandle;
   try {
     handle = await open(file, "r");
@@ -116,13 +111,38 @@ async function readGeneration(file: string): Promise<string | null> {
     throw error;
   }
   try {
-    const head: Buffer = Buffer.alloc(GENERATION_BYTES);
-    return head.toString(
-      "hex",
-      0,
-      (await handle.read(head, 0, head.length, 0)).bytesRead,
-    );
+    const length: number = (await handle.stat()).size;
+    const head: Buffer = Buffer.alloc(Math.min(length, GENERATION_BYTES));
+    await readBytes(handle, head, 0, signal);
+    const generation: string = head.toString("hex");
+    const size: number = length - head.length;
+    const metadata: boolean = payload === false ||
+      (maximumBytes !== undefined && size > maximumBytes);
+    const bytes: Uint8Array | null = metadata ? null : new Uint8Array(size);
+    if (bytes !== null) await readBytes(handle, bytes, head.length, signal);
+    if (renew) await touchFile(file);
+    signal?.throwIfAborted();
+    return { generation, size, bytes };
   } finally {
     await handle.close();
+  }
+}
+
+/** A short read advances only by the bytes the filesystem supplied. */
+async function readBytes(
+  handle: FileHandle,
+  bytes: Uint8Array,
+  position: number,
+  signal?: AbortSignal,
+): Promise<void> {
+  signal?.throwIfAborted();
+  let offset: number = 0;
+  while (offset < bytes.length) {
+    const { bytesRead } = await handle.read(
+      bytes, offset, bytes.length - offset, position + offset,
+    );
+    signal?.throwIfAborted();
+    if (bytesRead === 0) throw new Error("Truncated compiler object");
+    offset += bytesRead;
   }
 }
