@@ -34,7 +34,7 @@ One call of `AutoMovieMotionPassage.steps` states the stand and the swing of eac
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionWalk.test.ts` reads from the declaration that ten passes state no more than one and when they end. The cases that play a walker take the same steps by `evenSteps`. In CI job 161700063547 on `b21a7ccde6f` the case with four steps passed, two cases with six passed only in the replay of their file after its first attempt did not finish, the one with twelve failed, and the manner case of `evenly` in `AutoMovieMotionWalk.manner.test.ts` failed. A third case with six was added after that run, and no passing run of it or of the failed cases is established.
+`AutoMovieMotionWalk.test.ts` reads from the declaration that ten passes state no more than one and when they end. The cases that play a walker take the same steps by `evenSteps`. In CI job 161781857829 on `26c017175a5` 24 of the 27 cases of the file passed, those with four and six steps among them, and the one with twelve failed. The manner case of `evenly` in `AutoMovieMotionWalk.manner.test.ts` failed in that job. No passing run of the failed cases is established.
 
 - satisfied: false
 
@@ -56,7 +56,7 @@ It returns the arguments of `AutoMovieMotionPassage.steps`, for an act that take
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionWalk.test.ts` reads the parts of the soles, the shares, `limb`, the way back and the rest of the hips from the declaration, and plays a walker of two legs with `on` and `hold`. In CI job 161700063547 on `b21a7ccde6f` its case with four even steps passed, two cases with six passed only in the replay of their file after its first attempt did not finish, the one with twelve failed, and the manner case of `evenSteps` in `AutoMovieMotionWalk.manner.test.ts` failed. A third case with six was added after that run, and no passing run of it or of the failed cases is established.
+`AutoMovieMotionWalk.test.ts` reads the parts of the soles, the shares, `limb`, the way back and the rest of the hips from the declaration, and plays a walker of two legs with `on` and `hold`. In CI job 161781857829 on `26c017175a5` its cases with four and six even steps passed, the one with twelve failed, and the manner case of `evenSteps` in `AutoMovieMotionWalk.manner.test.ts` failed. No passing run of the failed cases is established.
 
 - satisfied: false
 

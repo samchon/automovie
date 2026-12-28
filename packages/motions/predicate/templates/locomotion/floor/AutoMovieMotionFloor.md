@@ -16,7 +16,7 @@ The positions are the authored data of the action, in shares of the leg and in j
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`floorSupports.test.ts` reads from the declaration, for either side, that the support goes from one part to the next without a gap on each way down. `AutoMovieMotionFloor.bodies.test.ts` plays `down`. Broken: in CI job 161700063547 on `b21a7ccde6f` the case onto the seat and the case with a person's own seconds of that file failed, the cases onto back, front, hands and fours did not finish, and no passing run of them on a later revision is established.
+`floorSupports.test.ts` reads from the declaration, for either side, that the support goes from one part to the next without a gap on each way down. `AutoMovieMotionFloor.bodies.test.ts` plays `down`. Broken: in CI job 161781857829 on `26c017175a5` the cases onto the seat and onto the hands and the case with a person's own seconds of that file failed, the cases onto back, front and fours did not finish, and no passing run of them on a later revision is established.
 
 - satisfied: false
 
@@ -38,6 +38,6 @@ Each way up is declared as its own list of positions, contacts and balance (`src
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`floorSupports.test.ts` reads from the declaration that the way up has the same contacts as the way down in reverse. `AutoMovieMotionFloor.bodies.test.ts` plays `up`. Broken: in CI job 161700063547 on `b21a7ccde6f` the case onto the seat and the case with a person's own seconds of that file failed, the cases onto back, front, hands and fours did not finish, and no passing run of them on a later revision is established.
+`floorSupports.test.ts` reads from the declaration that the way up has the same contacts as the way down in reverse. `AutoMovieMotionFloor.bodies.test.ts` plays `up`. Broken: in CI job 161781857829 on `26c017175a5` the cases onto the seat and onto the hands and the case with a person's own seconds of that file failed, the cases onto back, front and fours did not finish, and no passing run of them on a later revision is established.
 
 - satisfied: false

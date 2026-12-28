@@ -76,6 +76,6 @@ The beats are authored data of the action with authored overrides. `AutoMovieMot
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionStance.test.ts` reads the declaration for `toes` and `sole`: the order and the seconds of the beats and the parts of the feet that bear. The case of the taps in `AutoMovieMotionStance.bodies.test.ts` plays both ways. It is green in CI on `34c2cd1e2b1` and red on the engine since then: at the first lift the toes miss their greatest acceleration, and the support is missed at 0.8 s. The case still failed in CI job 161700063547 on `b21a7ccde6f`.
+`AutoMovieMotionStance.test.ts` reads the declaration for `toes` and `sole`: the order and the seconds of the beats and the parts of the feet that bear. The case of the taps in `AutoMovieMotionStance.bodies.test.ts` plays both ways. It is green in CI on `34c2cd1e2b1` and red on the engine since then: at the first lift the toes miss their greatest acceleration, and the support is missed at 0.8 s. The case still failed in CI job 161700063547 on `b21a7ccde6f` and passed in CI job 161781857829 on `26c017175a5`. No case plays `tap` under a manner: `AutoMovieMotionStance.manner.test.ts` plays `still` alone.
 
 - satisfied: false
