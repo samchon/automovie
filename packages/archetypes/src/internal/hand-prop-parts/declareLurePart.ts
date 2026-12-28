@@ -33,12 +33,13 @@ export function declareLurePart(
   const wire: Measure = params.wire ?? times(0.1, thickness);
   const wireR: Measure = times(0.5, wire);
 
+  const bodyStations = build.section.map(([along, out]) => ({
+    y: times(along - 0.5, length),
+    radius: times(0.5 * out, thickness),
+  }));
   const pieces: Record<string, IObjectPart.IPiece> = {
     body: turnedPiece(
-      build.section.map(([along, out]) => ({
-        y: times(along - 0.5, length),
-        radius: times(0.5 * out, thickness),
-      })),
+      [bodyStations[0]!, bodyStations[1]!, ...bodyStations.slice(2)],
       {
         matter: "plastic",
         color: colors.body,

@@ -2,7 +2,9 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelLine,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
@@ -11,6 +13,7 @@ import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geo
 import { STAGE_SLING_COLORS } from "../../../internal/hand-tool-geometry/STAGE_SLING_COLORS";
 import { createStageSlingArchetype } from "../../../internal/hand-tool-geometry/createStageSlingArchetype";
 import { THROWERS_BANDS } from "../../../internal/handheld-accessories/THROWERS_BANDS";
+import { declareStageSlingPart } from "../../../internal/stage-prop-parts/declareStageSlingPart";
 
 /** An inert hand sling after a measured one. */
 export namespace AutoMovieArchetypeStageSling {
@@ -92,4 +95,25 @@ export namespace AutoMovieArchetypeStageSling {
     knot: 0.015,
     mass: 0.075,
   };
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What a hand sling is made of as a part. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** Measured cord stiffness; stiff taut cords when absent. */
+    readonly matter?: IAutoMovieModelLine.IMatter;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Mass of the sling, kilograms. */
+    readonly kg?: number;
+  }
+
+  /** Declare a folded hand sling with `grip`, `release` and `pouch`. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareStageSlingPart(params, REFERENCE);
+  }
 }

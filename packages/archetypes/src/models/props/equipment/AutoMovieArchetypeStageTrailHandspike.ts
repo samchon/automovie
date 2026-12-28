@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -14,6 +15,7 @@ import { STAGE_TRAIL_HANDSPIKE_BUILD } from "../../../internal/hand-tool-geometr
 import { STAGE_TRAIL_HANDSPIKE_COLORS } from "../../../internal/hand-tool-geometry/STAGE_TRAIL_HANDSPIKE_COLORS";
 import { createStageTrailHandspikeArchetype } from "../../../internal/hand-tool-geometry/createStageTrailHandspikeArchetype";
 import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
+import { declareStageTrailHandspikePart } from "../../../internal/stage-prop-parts/declareStageTrailHandspikePart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** An inert trail handspike of a field carriage. */
@@ -114,4 +116,25 @@ export namespace AutoMovieArchetypeStageTrailHandspike {
 
   /** The authored colors of an implement whose author states none. */
   export const COLORS: Readonly<Record<Colored, string>> = STAGE_TRAIL_HANDSPIKE_COLORS;
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What a trail handspike is made of as a part. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** What differs from {@link BUILD}. */
+    readonly build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Total mass of the handspike, kilograms. */
+    readonly kg?: number;
+  }
+
+  /** Declare a trail handspike standing along `+Y` with `face` and `grip`. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareStageTrailHandspikePart(params);
+  }
 }

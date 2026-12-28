@@ -27,7 +27,7 @@ export function declareScenicStandardPart(
   const kind: AutoMovieArchetypeScenicStandard.Kind = params.kind ?? "banner";
   const crossbar: boolean = kind === "banner";
   const { size, kg } = ownSizes(reference, params, [
-    kind === "banner" ? params.crossbarDiameter : undefined,
+    params.kind !== "roundel" ? params.crossbarDiameter : undefined,
   ]);
   const { length, shaftDiameter, headSpan, faceDepth } = size;
   const colors = { ...SCENIC_STANDARD_COLORS[kind], staff: undefined, ...params.colors };
@@ -37,7 +37,7 @@ export function declareScenicStandardPart(
   const centerY: Measure = less(topY, halfSpan);
   const clear: Measure = less(topY, headSpan);
   const crossbarDiameter: Measure =
-    kind === "banner" ? (params.crossbarDiameter ?? shaftDiameter) : shaftDiameter;
+    params.kind !== "roundel" ? (params.crossbarDiameter ?? shaftDiameter) : shaftDiameter;
 
   const pieces: Record<string, IObjectPart.IPiece> = {
     shaft: rodPiece(radius, length, {

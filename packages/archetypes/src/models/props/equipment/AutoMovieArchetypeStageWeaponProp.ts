@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -11,6 +12,7 @@ import { STAGE_SHAFT_DISPLAY_HEIGHTS } from "../../../internal/stage-prop-geomet
 import { STAGE_WEAPON_COLORS } from "../../../internal/stage-prop-geometry/STAGE_WEAPON_COLORS";
 import { STAGE_WEAPON_FORMS } from "../../../internal/stage-prop-geometry/STAGE_WEAPON_FORMS";
 import { createStageWeaponPropArchetype } from "../../../internal/stage-prop-geometry/createStageWeaponPropArchetype";
+import { declareStageWeaponPropPart } from "../../../internal/stage-prop-parts/declareStageWeaponPropPart";
 import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
@@ -292,4 +294,31 @@ export namespace AutoMovieArchetypeStageWeaponProp {
     },
     linked: { height: STAGE_SHAFT_DISPLAY_HEIGHTS.linked, mass: 0.2 },
   };
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What a padded shafted stage weapon is made of as a part. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** Which outline; `mace` when absent. */
+    readonly kind?: Kind;
+
+    /** What differs from {@link FORMS}. */
+    readonly form?: Readonly<Partial<Omit<IForm, "head">>>;
+
+    /** Outline of the axe and hook, over {@link AXE}. */
+    readonly axe?: Readonly<Partial<IAxe>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Mass of the complete prop, kilograms; 0.2 when absent. */
+    readonly kg?: number;
+  }
+
+  /** Declare a padded shafted stage weapon standing along `+Y`. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareStageWeaponPropPart(params);
+  }
 }

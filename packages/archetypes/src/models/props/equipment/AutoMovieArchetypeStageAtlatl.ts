@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -15,6 +16,7 @@ import { STAGE_ATLATL_COLORS } from "../../../internal/hand-tool-geometry/STAGE_
 import { createStageAtlatlArchetype } from "../../../internal/hand-tool-geometry/createStageAtlatlArchetype";
 import { THROWERS_BANDS } from "../../../internal/handheld-accessories/THROWERS_BANDS";
 import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
+import { declareStageAtlatlPart } from "../../../internal/stage-prop-parts/declareStageAtlatlPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** An inert atlatl after a measured Basketmaker thrower. */
@@ -115,4 +117,25 @@ export namespace AutoMovieArchetypeStageAtlatl {
 
   /** The authored colors of an implement whose author states none. */
   export const COLORS: Readonly<Record<Colored, string>> = STAGE_ATLATL_COLORS;
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What an atlatl is made of as a part. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** What differs from {@link BUILD}. */
+    readonly build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Mass of the atlatl, kilograms. */
+    readonly kg?: number;
+  }
+
+  /** Declare an atlatl standing along `+Y` with `grip` and `spur`. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareStageAtlatlPart(params);
+  }
 }

@@ -127,7 +127,10 @@ export function declareChessPiecePart(
       radius: times(out, headRadius),
     }));
     pieces["head"] = {
-      ...turnedPiece(stations, { ...wood, at: [0, headBaseY, 0] }),
+      ...turnedPiece([stations[0]!, stations[1]!, ...stations.slice(2)], {
+        ...wood,
+        at: [0, headBaseY, 0],
+      }),
       drawing: Sketch.loft<string>(
         stations.map(({ y, radius }) => roundSection<string>(y, radius)),
       ),
