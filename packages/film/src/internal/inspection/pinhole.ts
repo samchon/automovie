@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryMath,
+  AutoMovieGeometryRigReadingOperations,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
@@ -9,6 +10,8 @@ import type {
 } from "@automovie/interface";
 
 import { refuse } from "../diagnostics/refuse";
+
+const { UNIT_TOLERANCE } = AutoMovieGeometryRigReadingOperations;
 
 /**
  * Convert a right/up/back perspective view and projection matrix pair into a
@@ -36,8 +39,9 @@ export function pinhole(
     Number.isSafeInteger(width) && width > 0 && Number.isSafeInteger(height) && height > 0 &&
     v.length === 16 && p.length === 16 &&
     p[0]! > 0 && p[5]! > 0 && p[11] === -1 && p[14] !== 0 && v[15] === 1 &&
-    ![1, 2, 3, 4, 6, 7, 12, 13, 15].some((i: number): boolean => p[i] !== 0) &&
-    ![3, 7, 11].some((i: number): boolean => v[i] !== 0)
+    p[1] === 0 && p[2] === 0 && p[3] === 0 && p[4] === 0 &&
+    p[6] === 0 && p[7] === 0 && p[12] === 0 && p[13] === 0 && p[15] === 0 &&
+    v[3] === 0 && v[7] === 0 && v[11] === 0
   ) {
     // Structural perspective matrix preconditions hold.
   } else return fail();
@@ -47,16 +51,21 @@ export function pinhole(
   const x: IAutoMovieVector3 = column(0);
   const y: IAutoMovieVector3 = column(4);
   const z: IAutoMovieVector3 = column(8);
-  // Verify orthonormality and right-handedness of the camera basis.
-  const precision: number = 1e-12;
-  const basis: IAutoMovieVector3[] = [x, y, z];
-  for (const [i, axis] of basis.entries()) {
-    const norm: number = AutoMovieGeometryVector3.dot(axis, axis);
-    if (Math.abs(norm - 1) > precision * Math.min(1, norm)) return fail();
-    for (let j: number = 0; j < i; ++j)
-      if (Math.abs(AutoMovieGeometryVector3.dot(axis, basis[j]!)) > precision)
-        return fail();
-  }
+  // Verify orthonormality and right-handedness of the camera basis using the
+  // shared rigid-transform unit tolerance (1e-6, admitting binary32 WebGL view
+  // matrices while rejecting shear or non-unit scale).
+  const nx: number = AutoMovieGeometryVector3.dot(x, x);
+  const ny: number = AutoMovieGeometryVector3.dot(y, y);
+  const nz: number = AutoMovieGeometryVector3.dot(z, z);
+  if (
+    Math.abs(nx - 1) > UNIT_TOLERANCE * Math.min(1, nx) ||
+    Math.abs(ny - 1) > UNIT_TOLERANCE * Math.min(1, ny) ||
+    Math.abs(nz - 1) > UNIT_TOLERANCE * Math.min(1, nz) ||
+    Math.abs(AutoMovieGeometryVector3.dot(x, y)) > UNIT_TOLERANCE ||
+    Math.abs(AutoMovieGeometryVector3.dot(x, z)) > UNIT_TOLERANCE ||
+    Math.abs(AutoMovieGeometryVector3.dot(y, z)) > UNIT_TOLERANCE
+  )
+    return fail();
   if (
     AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.cross(x, y), z) <=
     0
