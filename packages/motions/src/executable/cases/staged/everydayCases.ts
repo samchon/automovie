@@ -34,6 +34,7 @@ import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { outAt } from "./outAt";
 import { pair } from "../../../internal/expression/pair";
+import { partModel } from "./partModel";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { pulsed } from "./pulsed";
@@ -116,7 +117,7 @@ function swipes(side: AutoMovieBodySide): IStagedCase {
   const [holds, across]: readonly [AutoMovieBodySide, number] = side === "right" ? ["left", 0.5] : ["right", -0.5];
   const pad = onPart("a", `${side}IndexPad`);
   return companyCase(`everyday-swipe-${side}`, {
-    seconds: 2.6, things: () => [inHand.loose(AutoMovieArchetypeTablet.create({ location: here(), id: "tablet", model: "wifi" }))],
+    seconds: 2.6, things: () => [inHand.loose(partModel("tablet", AutoMovieArchetypeTablet.part({ model: "wifi" })))],
     does: () => [
       inHand.pinched("tablet", { side: holds, at: { x: 0, y: 0.09, z: 0 }, out: AXES.back, fingers: { x: across, y: 0.866, z: 0 }, before: { y: 0.02, z: 0.03 } }), propAct.shapes("holds", STAGE_START, holds, FINGERS.cupped, 0.2, null),
       // Of the breastbone `+Y` looks ahead and `+Z` up. The glass looks to the eyes with its `+Z` down.
@@ -147,7 +148,7 @@ function types(way: "standing" | "seated" | "pause"): IStagedCase {
   const shown = companyCase(`everyday-type-${way}`, {
     seconds: when(LINE.length - 1) + 1, tables: [tableAt(place)],
     // Its near edge looks at the person.
-    things: () => [placeModel({ declaration: AutoMovieArchetypeDesktopKeyboard.create({ location: here(), id: "keyboard", model: "touchId", margin: 0.008 }), at: place, facing: 180, fixed: true })],
+    things: () => [placeModel({ declaration: partModel("keyboard", AutoMovieArchetypeDesktopKeyboard.part({ model: "touchId", margin: 0.008 })), at: place, facing: 180, fixed: true })],
     does: () => [
       ...SIDES.map((side) => propAct.shapes(`${side} curves`, BEGIN, side, FINGERS.rounded, 0.5, 0.05)),
       ...LINE.map(([key, press, side, digit], index): IAutoMovieStagingGroup => {
@@ -239,7 +240,7 @@ function laughs(): IStagedCase {
   const place = { x: 0, y: 0.8, z: 0.45 } as const;
   const load = onPart("load");
   return companyCase("layer-laugh-holding", {
-    seconds: 3, tables: [tableAt(place)], things: () => [placeModel({ declaration: AutoMovieArchetypeBox.create({ location: here(), id: "load", width: 0.3, depth: 0.28, height: 0.2, mass: 0.6, sideHandles: true }, 1), at: place })],
+    seconds: 3, tables: [tableAt(place)], things: () => [placeModel({ declaration: partModel("load", AutoMovieArchetypeBox.part({ width: 0.3, depth: 0.28, height: 0.2, kg: 0.6, sideHandles: true })), at: place })],
     does: () => [
       propAct.takes({
         id: "picks", from: BEGIN, thing: "load", grip: barGrip.join("right", { on: onPart("load", "rightGrip"), radius: 0.018 }), lies: tableAt.spot(), clear: 0.08, arrives: 0.4, loads: 0.2,

@@ -30,6 +30,7 @@ import { gripOf } from "./gripOf";
 import { handAt } from "./handAt";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
+import { partModel } from "./partModel";
 import { stick } from "./stick";
 import { tableAt } from "./tableAt";
 import { tilted } from "../../../internal/whole-body/tilted";
@@ -189,7 +190,7 @@ function raises(side: AutoMovieBodySide): IAutoMovieStagingGroup {
 
 /** An upright phone whose screen looks along its +Z. */
 function phone(): IPlacedModel {
-  return placeModel({ declaration: AutoMovieArchetypePhone.create({ location: here(), id: "thing", model: "iphone16" }), at: ORIGIN });
+  return placeModel({ declaration: partModel("thing", AutoMovieArchetypePhone.part({ model: "iphone16" })), at: ORIGIN });
 }
 
 /** A palm on the lower part of the back of the phone, with the fingers across it and a little up. */

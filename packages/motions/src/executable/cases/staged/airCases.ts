@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeAircraft, AutoMovieArchetypeHelicopter, AutoMovieArchetypePart, AutoMovieArchetypeSpacecraft } from "@automovie/archetypes";
+import { AutoMovieArchetypeAircraft, AutoMovieArchetypeHelicopter, AutoMovieArchetypeSpacecraft } from "@automovie/archetypes";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMoviePart } from "@automovie/interface";
 
@@ -12,6 +12,7 @@ import type { IStagedCase } from "./IStagedCase";
 import { beastCase } from "./beastCase";
 import { levelOf } from "./levelOf";
 import { movedCase } from "./movedCase";
+import { partModel } from "./partModel";
 import { placeBeast } from "./placeBeast";
 import { thingMoves } from "./thingMoves";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
@@ -99,7 +100,7 @@ const CRAFTS = {
 
 /** The one machine of a case, which stands at the origin until it moves. */
 function craftOf(part: IAutoMoviePart): IPlacedModel {
-  return placeModel({ declaration: AutoMovieArchetypePart.model("craft", AutoMovieArchetypePart.use(part)), at: ORIGIN });
+  return placeModel({ declaration: partModel("craft", part), at: ORIGIN });
 }
 
 /** Turns of a part in a minute, in degrees per second. */

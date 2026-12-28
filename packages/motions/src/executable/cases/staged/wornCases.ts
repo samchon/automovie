@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeFingerRing, AutoMovieArchetypeNecktie, AutoMovieArchetypeSpectacles, AutoMovieArchetypeWatch } from "@automovie/archetypes";
-import type { IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieModelDeclaration, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
+import type { IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieModelDeclaration, IAutoMoviePartModel, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -25,6 +25,7 @@ import { handCase } from "./handCase";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { pair } from "../../../internal/expression/pair";
+import { partModel } from "./partModel";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { skinWay } from "./skinWay";
@@ -86,7 +87,7 @@ function adjusted(name: string, { thing, id, from, to, grip, second, pace: [reac
   });
 }
 
-function placed(declaration: IAutoMovieModelDeclaration, values?: readonly IAutoMovieStagingValue[]): IPlacedModel {
+function placed(declaration: IAutoMovieModelDeclaration | IAutoMoviePartModel, values?: readonly IAutoMovieStagingValue[]): IPlacedModel {
   return inHand.lying(declaration, { at: ORIGIN, ...(values === undefined ? {} : { values }) });
 }
 
@@ -218,7 +219,7 @@ function ring(): IStagedCase {
 }
 
 function watches(): readonly IStagedCase[] {
-  const thing = () => placed(AutoMovieArchetypeWatch.create({ location: here(), id: "watch", wristDiameter: 0.062, thickness: 0.002, strapWidth: 0.018, crownDiameter: 0.007, crownSide: "right" }, 1));
+  const thing = () => placed(partModel("watch", AutoMovieArchetypeWatch.part({ wristDiameter: 0.062, thickness: 0.002, strapWidth: 0.018, crownDiameter: 0.007, crownSide: "right" })));
   const [turns, degrees, pace] = [4, 40, 0.35];
   const [first, ...others] = Array.from({ length: turns }).flatMap(() => [[degrees, pace / 2], [0, pace / 2]] as const);
   return [
