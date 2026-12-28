@@ -12,6 +12,8 @@ import {
   calibrateRecoveryEpipolarMatrix,
 } from "../image-calibration/calibrateRecoveryEpipolarMatrix";
 
+import { placeRecoveryRanks } from "../image-calibration/placeRecoveryRanks";
+
 /**
  * Evaluate all four calibrated relative-pose branches on the same nonempty
  * image correspondence set.
@@ -61,8 +63,9 @@ export function selectRecoveryCameraPose(
   }
   if (best === null)
     throw new Error("camera-pose: nonempty paired pose evidence required");
-  best.angles.sort((a: number, b: number): number => a - b);
   const middle: number = (best.angles.length - 1) / 2;
+  if (best.angles.length > 1)
+    placeRecoveryRanks(best.angles, [Math.floor(middle), Math.ceil(middle)]);
   return {
     ...best.pose,
     fundamental: calibrated.fundamental,

@@ -1,6 +1,6 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 import type { IAutoMovieRecoveryCameraPoseSelection } from "../contracts";
 
 import { recoveryStereoChart as chart } from "../test/recovery/recoveryStereoChart";
@@ -18,6 +18,27 @@ describe("selectRecoveryCameraPose", (): void => {
       chart.budget.maxSingularSweeps,
     );
   }
+
+  test("leaves the winning rays in order without sorting all of their angles", (): void => {
+    const counts: number[] = [];
+    for (const size of [8, 16]) {
+      const first = Array.from({ length: size }, () => chart.firstPixel);
+      const second = Array.from({ length: size }, () => chart.secondPixel);
+      const sort = vi.spyOn(Array.prototype, "sort");
+      let result: IAutoMovieRecoveryCameraPoseSelection.IResult;
+      try {
+        result = select(first, second);
+        counts.push(sort.mock.instances.filter((item) =>
+          Array.isArray(item) && item.length === size).length);
+      } finally {
+        sort.mockRestore();
+      }
+      assert.equal(result.points.length, size);
+      assert.ok(result.uniqueWinner);
+      assert.ok(nclose(result.medianParallaxRadians!, Math.atan2(Math.sqrt(17), 19), chart.projectionTolerance));
+    }
+    assert.deepEqual(counts, [0, 0]);
+  });
 
   test("selects the single branch with every point in front", (): void => {
     const finite = select([chart.firstPixel], [chart.secondPixel]);

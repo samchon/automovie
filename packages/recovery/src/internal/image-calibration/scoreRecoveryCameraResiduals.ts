@@ -1,5 +1,7 @@
 import type { IAutoMovieRecoveryCameraResidualsScore } from "../contracts";
 
+import { placeRecoveryRanks } from "./placeRecoveryRanks";
+
 /**
  * Keep finite residuals whose magnitude is at most the supplied pixel threshold.
  */
@@ -11,9 +13,11 @@ export function scoreRecoveryCameraResiduals(
     values: number[] = [];
   for (let at: number = 0; at < residuals.length; at++) {
     const residual: number | null = residuals[at]!;
-    if (residual !== null && Math.abs(residual) <= thresholdPx) {
+    if (residual === null) continue;
+    const magnitude: number = Math.abs(residual);
+    if (magnitude <= thresholdPx) {
       indices.push(at);
-      values.push(Math.abs(residual));
+      values.push(magnitude);
     }
   }
   if (values.length === 0) return { indices, medianPx: null, p90Px: null };
@@ -21,8 +25,7 @@ export function scoreRecoveryCameraResiduals(
   // need order statistics. The magnitudes above are an owned snapshot.
   let median: number | undefined;
   let p90: number | undefined;
-  function quantile(share: number): number {
-    const at: number = share * (values.length - 1);
+  function quantile(at: number): number {
     const lower: number = Math.floor(at);
     return values[lower]! +
       (values[Math.ceil(at)]! -
@@ -31,9 +34,16 @@ export function scoreRecoveryCameraResiduals(
   }
   function rank(): void {
     if (median !== undefined) return;
-    values.sort((a: number, b: number): number => a - b);
-    median = quantile(0.5);
-    p90 = quantile(0.9);
+    const middle: number = 0.5 * (values.length - 1);
+    const tail: number = 0.9 * (values.length - 1);
+    if (values.length > 1) {
+      const ranks: number[] = [Math.floor(middle), Math.ceil(middle)];
+      if (Math.floor(tail) > Math.ceil(middle)) ranks.push(Math.floor(tail));
+      ranks.push(Math.ceil(tail));
+      placeRecoveryRanks(values, ranks);
+    }
+    median = quantile(middle);
+    p90 = quantile(tail);
     values.length = 0;
   }
   return {
