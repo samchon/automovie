@@ -1,4 +1,8 @@
-import type { IAutoMovieCompiledEffect, IAutoMovieShotEffectCue, IAutoMovieWorldDesign } from "@automovie/interface";
+import type {
+  IAutoMovieCompiledEffect,
+  IAutoMovieCompiledEnvironment,
+  IAutoMovieShotEffectCue,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -21,14 +25,14 @@ describe("Effect compiled streams", (): void => {
    * 3. Mutate emitted bounds, recipe and intensity without changing authored inputs.
    */
   test("effect streams preserve their owner protocol, ordered cue identity and independent input data", (): void => {
-    const world: IAutoMovieWorldDesign = {
-      ...filmEffectWorld(),
-      effectZones: [
-        filmEffectZone("yard"),
-        filmEffectZone("gate", "fog-recipe", 5),
-        filmEffectZone("ruin", "missing-recipe", 9),
-      ],
-    };
+    const base = filmEffectWorld();
+    const yard = filmEffectZone("yard");
+    const recipes = base.recipes;
+    const zones = [
+      yard,
+      filmEffectZone("gate", "fog-recipe", 5),
+      filmEffectZone("ruin", "missing-recipe", 9),
+    ];
     const cues: IAutoMovieShotEffectCue[] = [
       { id: "b", zone: "gate", start: 1, end: 2, intensity: { from: 0, to: 1 } },
       {
@@ -57,7 +61,7 @@ describe("Effect compiled streams", (): void => {
 
     // One cue without a stream takes no other cue with it.
     const mixed = materializeCompiledEffects({
-      type: "shot", world, shot: "shot-1", fixedStepSeconds: 1 / 30,
+      type: "shot", recipes, zones, shot: "shot-1", fixedStepSeconds: 1 / 30,
       cues: [...cues, cues[0]!, { ...cues[1]!, id: "empty", end: 0 },
         { ...cues[1]!, id: "long", start: -Number.MAX_VALUE, end: Number.MAX_VALUE }],
     });
@@ -74,7 +78,8 @@ describe("Effect compiled streams", (): void => {
     const shot: IAutoMovieCompiledEffect[] =
       materializeCompiledEffects({
         type: "shot",
-        world,
+        recipes,
+        zones,
         shot: "shot-1",
         fixedStepSeconds: 1 / 30,
         cues: cues.slice(0, 2),
@@ -116,7 +121,7 @@ describe("Effect compiled streams", (): void => {
         },
       ], "shot streams are ordered, and carry their event");
     const compile = (name: string, id: string) => materializeCompiledEffects({
-      type: "shot", world, shot: name, fixedStepSeconds: 1 / 30, cues: [{ ...cues[1]!, id }],
+      type: "shot", recipes, zones, shot: name, fixedStepSeconds: 1 / 30, cues: [{ ...cues[1]!, id }],
     }).value[0]!;
     assert.deepEqual(compile("shot-1", "a"), shot[0]);
     assert.notEqual(compile("shot-2", "a").seed, shot[0]!.seed);
@@ -127,10 +132,10 @@ describe("Effect compiled streams", (): void => {
     shot[0]!.recipe.seed = 99;
     shot[0]!.intensity.from = 99;
     assert.deepEqual([
-        world.effectZones[0]!.bounds.min.x,
-        world.effectRecipes[0]!.seed,
+        yard.bounds.min.x,
+        recipes[0]!.seed,
         cues[1]!.intensity.from,
-      ], [-1, 7, 1], "emitted data does not alias the authored world or cue");
+      ], [-1, 7, 1], "emitted data does not alias the authored inputs or cue");
 
     const owner: { production: string; film: string } = {
       production: "p",
@@ -139,13 +144,14 @@ describe("Effect compiled streams", (): void => {
     const film: IAutoMovieCompiledEffect =
       materializeCompiledEffects({
         type: "film",
-        world,
+        recipes,
+        zones,
         seedOwner: owner,
         fixedStepSeconds: 0.125,
         cues: [cues[1]!],
       }).value[0]!;
     const another = (film: string) => materializeCompiledEffects({
-      type: "film", world, seedOwner: { ...owner, film }, fixedStepSeconds: 0.125, cues: [cues[1]!],
+      type: "film", recipes, zones, seedOwner: { ...owner, film }, fixedStepSeconds: 0.125, cues: [cues[1]!],
     }).value[0]!;
     assert.deepEqual(another(owner.film), film);
     assert.notEqual(another("second").seed, film.seed);
@@ -155,7 +161,7 @@ describe("Effect compiled streams", (): void => {
   });
 
   test("an invalid fixed step falls back to the inspection step rather than staging time tolerance", (): void => {
-    const world: IAutoMovieWorldDesign = filmEffectWorld();
+    const tables = filmEffectWorld();
     const cue: IAutoMovieShotEffectCue = {
       id: "a",
       zone: "yard",
@@ -165,7 +171,7 @@ describe("Effect compiled streams", (): void => {
     };
     const invalid = materializeCompiledEffects({
       type: "shot",
-      world,
+      ...tables,
       shot: "shot-1",
       fixedStepSeconds: 0,
       cues: [cue],
@@ -176,8 +182,8 @@ describe("Effect compiled streams", (): void => {
   });
 
   test("admits each shared recipe once across many cues while preserving per-cue finding segments (D4)", (): void => {
-    const baseWorld = filmEffectWorld();
-    const rawRecipe = baseWorld.effectRecipes[0]!;
+    const baseTables = filmEffectWorld();
+    const rawRecipe = baseTables.recipes[0]!;
     let emissionReads: number = 0;
     const countedRecipe = {
       ...rawRecipe,
@@ -199,7 +205,8 @@ describe("Effect compiled streams", (): void => {
     }));
     const result = materializeCompiledEffects({
       type: "shot",
-      world: { ...baseWorld, effectRecipes: [proxiedRecipe] },
+      recipes: [proxiedRecipe],
+      zones: baseTables.zones,
       shot: "shot-shared",
       fixedStepSeconds: 1 / 30,
       cues,
@@ -212,5 +219,119 @@ describe("Effect compiled streams", (): void => {
     // Without per-recipe caching, admitEffectTransport reads `recipe.emission` for every cue (12+ reads
     // from admission alone); caching admits the invalid recipe once and clones the mended recipe cleanly.
     assert.ok(emissionReads <= 4, `expected <= 4 emission reads on input recipe, got ${emissionReads}`);
+  });
+
+  test("reads an effect zone from a place", (): void => {
+    const tables = filmEffectWorld();
+    const directZone = filmEffectZone("yard", "fog-recipe", 11);
+    const placementBounds = {
+      min: { ...directZone.bounds.min },
+      max: { ...directZone.bounds.max },
+    };
+    const identity = {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    };
+    const place: Pick<IAutoMovieCompiledEnvironment, "placements"> = {
+      placements: [
+        {
+          id: "courtyard/mist-box",
+          entryId: "mist-entry",
+          kind: "thing",
+          spaceId: "courtyard",
+          worldFrame: identity,
+          bounds: placementBounds,
+        },
+        {
+          id: "courtyard/empty-box",
+          entryId: "empty-entry",
+          kind: "thing",
+          spaceId: "courtyard",
+          worldFrame: identity,
+          bounds: null,
+        },
+      ],
+    };
+    const cue: IAutoMovieShotEffectCue = {
+      id: "mist",
+      zone: "yard",
+      start: 0,
+      end: 2,
+      intensity: { from: 0.5, to: 1 },
+    };
+    const owner = { production: "p", film: "f" };
+
+    // Both placement id and entryId resolve to the exact same bounds, seed, and digest as a direct zone.
+    for (const ref of ["courtyard/mist-box", "mist-entry"]) {
+      const directShot = materializeCompiledEffects({
+        type: "shot",
+        recipes: tables.recipes,
+        zones: [directZone],
+        shot: "shot-place",
+        fixedStepSeconds: 1 / 30,
+        cues: [cue],
+      });
+      const fromPlaceShot = materializeCompiledEffects({
+        type: "shot",
+        recipes: tables.recipes,
+        zones: [{ id: "yard", recipe: "fog-recipe", seed: 11, placement: ref }],
+        place,
+        shot: "shot-place",
+        fixedStepSeconds: 1 / 30,
+        cues: [cue],
+      });
+      assert.equal(fromPlaceShot.success, true);
+      assert.deepEqual(fromPlaceShot.value, directShot.value);
+
+      const directFilm = materializeCompiledEffects({
+        type: "film",
+        recipes: tables.recipes,
+        zones: [directZone],
+        seedOwner: owner,
+        fixedStepSeconds: 1 / 30,
+        cues: [cue],
+      });
+      const fromPlaceFilm = materializeCompiledEffects({
+        type: "film",
+        recipes: tables.recipes,
+        zones: [{ id: "yard", recipe: "fog-recipe", seed: 11, placement: ref }],
+        place,
+        seedOwner: owner,
+        fixedStepSeconds: 1 / 30,
+        cues: [cue],
+      });
+      assert.equal(fromPlaceFilm.success, true);
+      assert.deepEqual(fromPlaceFilm.value, directFilm.value);
+      fromPlaceFilm.value[0]!.bounds.min.x = 42;
+      assert.equal(placementBounds.min.x, directZone.bounds.min.x);
+    }
+
+    // Missing placement or null bounds produces a finding while preserving valid sibling cues.
+    const partial = materializeCompiledEffects({
+      type: "shot",
+      recipes: tables.recipes,
+      zones: [
+        { id: "ok", recipe: "fog-recipe", seed: 11, placement: "courtyard/mist-box" },
+        { id: "missing", recipe: "fog-recipe", seed: 12, placement: "courtyard/absent" },
+        { id: "boundless", recipe: "fog-recipe", seed: 13, placement: "courtyard/empty-box" },
+      ],
+      place,
+      shot: "shot-place",
+      fixedStepSeconds: 1 / 30,
+      cues: [
+        { ...cue, id: "good", zone: "ok" },
+        { ...cue, id: "no-placement", zone: "missing" },
+        { ...cue, id: "no-bounds", zone: "boundless" },
+      ],
+    });
+    assert.equal(partial.success, false);
+    assert.deepEqual(partial.value.map(({ id }) => id), ["good"]);
+    assert.deepEqual(
+      partial.errors.map(({ kind, segments, value }) => [kind, ...segments, value]),
+      [
+        ["parameter", "cues", 1, "zone", "missing"],
+        ["parameter", "cues", 2, "zone", "boundless"],
+      ],
+    );
   });
 });

@@ -1,6 +1,8 @@
 import type {
   IAutoMoviePopulationDesign,
   IAutoMoviePopulationLayoutScatter,
+  IAutoMovieWorldDesign,
+  IAutoMovieWorldRoute,
   IAutoMovieWorldSurface,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -82,5 +84,74 @@ describe("materializeCompiledPopulation Q1 and Q2", (): void => {
     assert.equal(compiled2.count, 25);
     assert.ok(second.reads() >= 1);
     assert.notDeepEqual(compiled1.heroes[0]!.transform.translation, compiled2.heroes[0]!.transform.translation);
+  });
+
+  test("keeps a grounded population beside the remaining contract", (): void => {
+    // D5 (#8790): IAutoMovieWorldDesign keeps routes, surfaces and populations until D4
+    // after removing landmarks, effectRecipes and effectZones.
+    const surface: IAutoMovieWorldSurface = {
+      id: "road-surface",
+      walkable: true,
+      polygon: [
+        { x: -20, z: -20 },
+        { x: 40, z: -20 },
+        { x: 40, z: 20 },
+        { x: -20, z: 20 },
+      ],
+      height: { kind: "plane", originHeight: 0.5, slopeX: 0.1, slopeZ: 0 },
+    };
+    const route: IAutoMovieWorldRoute = {
+      id: "march-road",
+      width: 4,
+      waypoints: [
+        { x: 0, z: 0 },
+        { x: 10, z: 0 },
+        { x: 20, z: 0 },
+      ],
+    };
+    const population: IAutoMoviePopulationDesign = {
+      id: "marchers",
+      model: "walker",
+      count: 6,
+      seed: 7,
+      anchor: { x: 0, y: 0.5, z: 0 },
+      facingDeg: 0,
+      grounded: true,
+      layout: {
+        kind: "path",
+        along: { route: "march-road" },
+        spacing: 2,
+      },
+      heroes: [{ slot: 0, actor: "lead" }, { slot: 5, actor: "tail" }],
+    };
+    const remainingWorld: IAutoMovieWorldDesign = {
+      id: "remaining-world",
+      units: "meter",
+      surfaces: [surface],
+      routes: [route],
+      populations: [population],
+    };
+    const faults: unknown[] = [];
+    const compiled = materializeCompiledPopulation(
+      {
+        population,
+        projectionRadii: new Map([["walker", 0.4]]),
+        world: {
+          surfaces: remainingWorld.surfaces,
+          routes: remainingWorld.routes,
+        },
+      },
+      (fault) => { faults.push(fault); },
+    );
+    assert.deepEqual(faults, []);
+    assert.equal(compiled.count, 6);
+    assert.equal(compiled.ground.length, 1);
+    assert.equal(compiled.heroes.length, 2);
+    // Ground height y = 0.5 + 0.1 * x on the sloped plane for each route slot.
+    const slot0 = compiled.heroes[0]!.transform.translation;
+    const slot5 = compiled.heroes[1]!.transform.translation;
+    assert.ok(Math.abs(slot0.y - (0.5 + 0.1 * slot0.x)) <= 1e-12);
+    assert.ok(Math.abs(slot5.y - (0.5 + 0.1 * slot5.x)) <= 1e-12);
+    assert.ok(slot5.x > slot0.x);
   });
 });

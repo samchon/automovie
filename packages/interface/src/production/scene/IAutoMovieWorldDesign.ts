@@ -1,13 +1,11 @@
 import type { IAutoMoviePopulationDesign } from "../population/IAutoMoviePopulationDesign";
-import type { IAutoMovieEffectRecipe } from "./IAutoMovieEffectRecipe";
-import type { IAutoMovieWorldEffectZone } from "./IAutoMovieWorldEffectZone";
-import type { IAutoMovieWorldLandmark } from "./IAutoMovieWorldLandmark";
 import type { IAutoMovieWorldRoute } from "./IAutoMovieWorldRoute";
 import type { IAutoMovieWorldSurface } from "./IAutoMovieWorldSurface";
 
 /**
- * Production world of named spatial constraints, terrain, environmental effects
- * and compact general populations.
+ * Remaining world-design surface, route and population contract kept until D4
+ * moves populations onto compiled places. Landmarks and effect zones live on
+ * environments (`IAutoMovieEnvironmentDeclaration`) and effect inputs.
  */
 export interface IAutoMovieWorldDesign {
   /** Non-blank stable world id. */
@@ -16,21 +14,12 @@ export interface IAutoMovieWorldDesign {
   /** World unit. */
   units: "meter";
 
-  /** Named tactical or narrative landmarks. */
-  landmarks: IAutoMovieWorldLandmark[];
-
-  /** Queryable surfaces. */
+  /** Queryable surfaces (retained until D4). */
   surfaces: IAutoMovieWorldSurface[];
 
-  /** Named formation routes. */
+  /** Named formation routes (retained until D4). */
   routes: IAutoMovieWorldRoute[];
 
-  /** Bounded deterministic environmental-effect recipes. */
-  effectRecipes: IAutoMovieEffectRecipe[];
-
-  /** Deterministic effect regions bound to recipes. */
-  effectZones: IAutoMovieWorldEffectZone[];
-
-  /** Populations such as a herd, a crowd, trees or debris. */
+  /** Populations such as a herd, a crowd, trees or debris (retained until D4). */
   populations: IAutoMoviePopulationDesign[];
 }

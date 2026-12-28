@@ -5,6 +5,7 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompiledEffect,
+  IAutoMovieCompiledEnvironment,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerRegistry,
   IAutoMovieEffectRecipe,
@@ -18,6 +19,12 @@ import { motionFinding } from "../motion/motionFinding";
 import { DEFAULT_EFFECT_STEP } from "./DEFAULT_EFFECT_STEP";
 import { admitEffectTransport } from "./admitEffectTransport";
 import { cloneEffectRecipe } from "./cloneEffectRecipe";
+
+type RawZone =
+  | IAutoMovieWorldEffectZone
+  | IAutoMovieMaterializeCompiledEffects.IZoneFromPlace;
+
+type PlacePlacement = IAutoMovieCompiledEnvironment["placements"][number];
 
 /** Bind each cue on its own, so that one without a stream leaves the others theirs. */
 export function materializeCompiledEffects(
@@ -54,8 +61,29 @@ export function materializeCompiledEffects(
       "a finite step above zero",
       `Fixed step ${fixedStepSeconds} is out of range; using ${DEFAULT_EFFECT_STEP} s.`,
     );
-  const zones = index(props.world.effectZones);
-  const recipes = index(props.world.effectRecipes);
+  const zones = index<RawZone>(props.zones);
+  const recipes = index<IAutoMovieEffectRecipe>(props.recipes);
+  let placementsByKey: Map<string, PlacePlacement | null> | undefined;
+  const resolvePlacement = (key: string): PlacePlacement | null | undefined => {
+    if (placementsByKey === undefined) {
+      placementsByKey = new Map();
+      for (const placement of props.place?.placements ?? []) {
+        const prevId = placementsByKey.get(placement.id);
+        placementsByKey.set(
+          placement.id,
+          prevId === undefined || prevId === placement ? placement : null,
+        );
+        if (placement.entryId !== placement.id) {
+          const prevEntry = placementsByKey.get(placement.entryId);
+          placementsByKey.set(
+            placement.entryId,
+            prevEntry === undefined || prevEntry === placement ? placement : null,
+          );
+        }
+      }
+    }
+    return placementsByKey.get(key);
+  };
   const admittedRecipes = new Map<string, admitEffectTransport.IResult>();
   const seen = new Set<string>();
   const effects: IAutoMovieCompiledEffect[] = props.cues
@@ -72,9 +100,28 @@ export function materializeCompiledEffects(
     if (seen.has(cue.id))
       return tell(["cues", i, "id"], cue.id, "an id of its own for each cue", `An earlier cue is named "${cue.id}" and keeps the name.`);
     seen.add(cue.id);
-    const zone = zones.get(cue.zone);
-    if (!zone)
-      return tell(["cues", i, "zone"], cue.zone, "the id of one effect zone", `${zone === null ? "Several effect zones are" : "No effect zone is"} named "${cue.zone}", so cue "${cue.id}" has no place.`);
+    const rawZone = zones.get(cue.zone);
+    if (!rawZone)
+      return tell(["cues", i, "zone"], cue.zone, "the id of one effect zone", `${rawZone === null ? "Several effect zones are" : "No effect zone is"} named "${cue.zone}", so cue "${cue.id}" has no place.`);
+    let zone: IAutoMovieWorldEffectZone;
+    if ("bounds" in rawZone) {
+      zone = rawZone;
+    } else {
+      const matched = resolvePlacement(rawZone.placement);
+      if (!matched || matched.bounds === null)
+        return tell(
+          ["cues", i, "zone"],
+          cue.zone,
+          "a zone bound to one placement with bounds in place",
+          `${matched === null ? "Several placements match" : matched === undefined ? "No placement matches" : "Placement has no bounds for"} "${rawZone.placement}", which zone "${rawZone.id}" of cue "${cue.id}" asks for.`,
+        );
+      zone = {
+        id: rawZone.id,
+        recipe: rawZone.recipe,
+        seed: rawZone.seed,
+        bounds: matched.bounds,
+      };
+    }
     const recipe = recipes.get(zone.recipe);
     if (!recipe)
       return tell(["cues", i, "zone"], cue.zone, "a zone with the id of one effect recipe", `${recipe === null ? "Several effect recipes are" : "No effect recipe is"} named "${zone.recipe}", which zone "${zone.id}" of cue "${cue.id}" asks for.`);

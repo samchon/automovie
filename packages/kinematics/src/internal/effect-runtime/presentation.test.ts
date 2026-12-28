@@ -41,10 +41,8 @@ test("presentation.effect returns a playable stream beside findings for invalid 
   const compiled = presentation.effects({
     type: "film",
     seedOwner: { production: "test", film: "mended" },
-    world: {
-      effectRecipes: [base],
-      effectZones: [{ id: "jet", recipe: base.id, seed: 7, bounds: { min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 1, z: 1 } } }],
-    },
+    recipes: [base],
+    zones: [{ id: "jet", recipe: base.id, seed: 7, bounds: { min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 1, z: 1 } } }],
     fixedStepSeconds: 1 / 60,
     cues: [{ id: "start", zone: "jet", start: 0, end: 2, intensity: { from: 1, to: 1 } }],
   });
@@ -85,9 +83,9 @@ test("a retained landing has its own rotation on every seek and keeps its landin
   const point = { x: 0, y: 1, z: 0 };
   const compiled = presentation.effects({
     type: "film", seedOwner: { production: "test", film: "stain" },
-    world: { effectRecipes: [recipe], effectZones: [
+    recipes: [recipe], zones: [
       { id: "jet", recipe: recipe.id, seed: 7, bounds: { min: point, max: point } },
-    ] },
+    ],
     fixedStepSeconds: 0.125,
     cues: [{ id: "start", zone: "jet", start: 0, end: 3, intensity: { from: 1, to: 1 } }],
   });
@@ -111,8 +109,8 @@ test("a particle fades along the curve of its recipe, or as half a sine without 
     const spray = { ...base, particle: { ...base.particle, opacity: { min: 0.8, max: 0.8, fade } } };
     const effects = presentation.effects({
       type: "film", seedOwner: { production: "test", film: "smoke" },
-      world: { effectRecipes: [spray], effectZones: [{ id: "jet", recipe: spray.id, seed: 7,
-        bounds: { min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 1, z: 1 } } }] },
+      recipes: [spray], zones: [{ id: "jet", recipe: spray.id, seed: 7,
+        bounds: { min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 1, z: 1 } } }],
       fixedStepSeconds: 1 / 120,
       cues: [{ id: "start", zone: "jet", start: 0, end: 2, intensity: { from: 1, to: 1 } }],
     });
@@ -136,7 +134,7 @@ test("compiled cue reads retain their stream and reject ambiguous dependencies",
     bounds: { min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 1, z: 1 } } };
   const input = {
     type: "film" as const, seedOwner: { production: "test", film: "pond" },
-    world: { effectRecipes: [spray], effectZones: [zone] }, fixedStepSeconds: 1 / 120,
+    recipes: [spray], zones: [zone], fixedStepSeconds: 1 / 120,
     cues: [{ id: "start", zone: "jet", start: 0, end: 1, intensity: { from: 1, to: 1 } }],
   };
   const result = presentation.effects(input);
@@ -147,9 +145,9 @@ test("compiled cue reads retain their stream and reject ambiguous dependencies",
   assert.equal(samples[0]?.value?.particles.length, 1);
   assert.equal(samples[1]?.value?.active, false);
   assert.deepEqual(samples[0], samples[2]);
-  input.world.effectZones.push(zone);
+  input.zones.push(zone);
   assert.equal(presentation.effects(input).success, false);
-  input.world.effectZones.length = 0;
+  input.zones.length = 0;
   assert.equal(presentation.effects(input).success, false);
   assert.deepEqual(bound.value.read({ time: 0 }), samples[0]);
 });

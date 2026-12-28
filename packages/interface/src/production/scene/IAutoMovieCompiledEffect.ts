@@ -1,6 +1,6 @@
 import type { IAutoMovieShotEffectCue } from "../shot/IAutoMovieShotEffectCue";
 import type { IAutoMovieEffectRecipe } from "./IAutoMovieEffectRecipe";
-import type { IAutoMovieWorldDesign } from "./IAutoMovieWorldDesign";
+import type { IAutoMovieWorldBounds } from "./IAutoMovieWorldBounds";
 
 /**
  * Compiler-owned deterministic effect runtime consumed by viewer and oracle.
@@ -21,7 +21,7 @@ export interface IAutoMovieCompiledEffect {
   kind: IAutoMovieEffectRecipe["kind"];
 
   /** Exact world-space emitter bounds. */
-  bounds: IAutoMovieWorldDesign["effectZones"][number]["bounds"];
+  bounds: IAutoMovieWorldBounds;
 
   /** Domain-separated deterministic stream seed. */
   seed: number;

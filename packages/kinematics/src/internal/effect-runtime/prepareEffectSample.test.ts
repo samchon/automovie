@@ -55,17 +55,15 @@ describe("Effect particle expansion", (): void => {
       };
       return materializeCompiledEffects({
         type: "film",
-        world: {
-          effectRecipes: [recipe],
-          effectZones: [
-            {
-              id: "outlet",
-              recipe: recipe.id,
-              seed: 11,
-              bounds: { min: origin, max: origin },
-            },
-          ],
-        },
+        recipes: [recipe],
+        zones: [
+          {
+            id: "outlet",
+            recipe: recipe.id,
+            seed: 11,
+            bounds: { min: origin, max: origin },
+          },
+        ],
         seedOwner: { production: "production", film: "film" },
         fixedStepSeconds: 0.25,
         cues: [
@@ -148,7 +146,8 @@ describe("Effect particles that the budget leaves out", (): void => {
     change(recipe);
     return materializeCompiledEffects({
       type: "film",
-      world: { effectRecipes: [recipe], effectZones: [filmEffectZone("yard", recipe.id, seed)] },
+      recipes: [recipe],
+      zones: [filmEffectZone("yard", recipe.id, seed)],
       seedOwner: { production: "production", film: "film" },
       fixedStepSeconds: 0.05,
       cues: [{ id: "smoke", zone: "yard", start: 0, end: 10, intensity: { from: 1, to: 1 } }],
@@ -288,10 +287,8 @@ describe("Effect particles in the air", (): void => {
     recipe.budget = { maxParticles: 16 };
     return materializeCompiledEffects({
       type: "film",
-      world: {
-        effectRecipes: [recipe],
-        effectZones: [{ id: "yard", recipe: recipe.id, seed: 3, bounds: { min: { x: 0, y: 2, z: 0 }, max: { x: 0, y: 2, z: 0 } } }],
-      },
+      recipes: [recipe],
+      zones: [{ id: "yard", recipe: recipe.id, seed: 3, bounds: { min: { x: 0, y: 2, z: 0 }, max: { x: 0, y: 2, z: 0 } } }],
       seedOwner: { production: "production", film: "film" },
       fixedStepSeconds: 0.125,
       cues: [{ id: "paper", zone: "yard", start: 0, end: 4, intensity: { from: 1, to: 1 } }],
@@ -369,7 +366,7 @@ describe("Effect off-step cue bounds", (): void => {
     const flash: IAutoMovieCompiledEffect =
       materializeCompiledEffects({
         type: "shot",
-        world: filmEffectWorld(),
+        ...filmEffectWorld(),
         shot: "w",
         fixedStepSeconds: 0.1,
         cues: [
@@ -446,15 +443,13 @@ describe("Effect compiled impact sprays", (): void => {
         };
         return materializeCompiledEffects({
           type: "film",
-          world: {
-            effectRecipes: [recipe],
-            effectZones: [{
-              id: receipt.id,
-              recipe: recipe.id,
-              seed: 1,
-              bounds: { min: receipt.point, max: receipt.point },
-            }],
-          },
+          recipes: [recipe],
+          zones: [{
+            id: receipt.id,
+            recipe: recipe.id,
+            seed: 1,
+            bounds: { min: receipt.point, max: receipt.point },
+          }],
           seedOwner: { production: "spray", film: "impact" },
           fixedStepSeconds: 1 / 120,
           cues: [{
@@ -541,20 +536,18 @@ describe("Effect compiled particle retention", (): void => {
       const effect: IAutoMovieCompiledEffect =
         materializeCompiledEffects({
           type: "film",
-          world: {
-            effectRecipes: [recipe],
-            effectZones: [
-              {
-                id: recipe.id,
-                recipe: recipe.id,
-                seed: 1,
-                bounds: {
-                  min: { x: 0, y: height, z: 0 },
-                  max: { x: 0, y: height, z: 0 },
-                },
+          recipes: [recipe],
+          zones: [
+            {
+              id: recipe.id,
+              recipe: recipe.id,
+              seed: 1,
+              bounds: {
+                min: { x: 0, y: height, z: 0 },
+                max: { x: 0, y: height, z: 0 },
               },
-            ],
-          },
+            },
+          ],
           seedOwner: { production: "independent-lifecycle", film: "surface" },
           fixedStepSeconds: 1 / 120,
           cues: [
@@ -606,17 +599,15 @@ describe("Effect compiled particle retention", (): void => {
     const floorEffect: IAutoMovieCompiledEffect =
       materializeCompiledEffects({
         type: "film",
-        world: {
-          effectRecipes: [floorKilledRecipe],
-          effectZones: [
-            {
-              id: floorKilledRecipe.id,
-              recipe: floorKilledRecipe.id,
-              seed: 7,
-              bounds: { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } },
-            },
-          ],
-        },
+        recipes: [floorKilledRecipe],
+        zones: [
+          {
+            id: floorKilledRecipe.id,
+            recipe: floorKilledRecipe.id,
+            seed: 7,
+            bounds: { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } },
+          },
+        ],
         seedOwner: { production: "floor-kill-test", film: "surface" },
         fixedStepSeconds: 1 / 60,
         cues: [{ id: "floor-kill", zone: floorKilledRecipe.id, start: 0, end: 5, intensity: { from: 1, to: 1 } }],
@@ -644,17 +635,15 @@ describe("Effect compiled particle retention", (): void => {
     const partialEffect: IAutoMovieCompiledEffect =
       materializeCompiledEffects({
         type: "film",
-        world: {
-          effectRecipes: [partialRecipe],
-          effectZones: [
-            {
-              id: partialRecipe.id,
-              recipe: partialRecipe.id,
-              seed: 7,
-              bounds: { min: { x: 0, y: 0.05, z: 0 }, max: { x: 0, y: 0.05, z: 0 } },
-            },
-          ],
-        },
+        recipes: [partialRecipe],
+        zones: [
+          {
+            id: partialRecipe.id,
+            recipe: partialRecipe.id,
+            seed: 7,
+            bounds: { min: { x: 0, y: 0.05, z: 0 }, max: { x: 0, y: 0.05, z: 0 } },
+          },
+        ],
         seedOwner: { production: "partial-floor-test", film: "surface" },
         fixedStepSeconds: 1 / 60,
         cues: [{ id: "partial-floor", zone: partialRecipe.id, start: 0, end: 5, intensity: { from: 1, to: 1 } }],
@@ -680,7 +669,8 @@ describe("Effect compiled particle retention", (): void => {
       recipe.budget = { maxParticles: burst };
       return materializeCompiledEffects({
         type: "film",
-        world: { effectRecipes: [recipe], effectZones: [filmEffectZone("yard", recipe.id, 13)] },
+        recipes: [recipe],
+        zones: [filmEffectZone("yard", recipe.id, 13)],
         seedOwner: { production: "production", film: "film" },
         fixedStepSeconds: 0.05,
         cues: [{ id: "burst", zone: "yard", start: 0, end: 2, intensity: { from: 1, to: 1 } }],
@@ -737,15 +727,13 @@ describe("Effect compiled particle retention", (): void => {
       recipe.budget = { maxParticles: props.maxParticles };
       return materializeCompiledEffects({
         type: "film",
-        world: {
-          effectRecipes: [recipe],
-          effectZones: [{
-            id: "zone",
-            recipe: recipe.id,
-            seed: 29,
-            bounds: { min: { x: 0, y: props.yMin, z: 0 }, max: { x: 0, y: props.yMax, z: 0 } },
-          }],
-        },
+        recipes: [recipe],
+        zones: [{
+          id: "zone",
+          recipe: recipe.id,
+          seed: 29,
+          bounds: { min: { x: 0, y: props.yMin, z: 0 }, max: { x: 0, y: props.yMax, z: 0 } },
+        }],
         seedOwner: { production: "stains", film: "fast" },
         fixedStepSeconds: 0.05,
         cues: [{ id: "cue", zone: "zone", start: 0, end: 6, intensity: { from: 1, to: 1 } }],

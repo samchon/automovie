@@ -1,7 +1,9 @@
+import type { IAutoMovieCompiledEnvironment } from "../../environment/IAutoMovieCompiledEnvironment";
 import type { IAutoMovieMaterializeCompiledEffectsShot } from "../shot/IAutoMovieMaterializeCompiledEffectsShot";
 import type { IAutoMovieShotEffectCue } from "../shot/IAutoMovieShotEffectCue";
+import type { IAutoMovieEffectRecipe } from "./IAutoMovieEffectRecipe";
 import type { IAutoMovieMaterializeCompiledEffectsFilm } from "./IAutoMovieMaterializeCompiledEffectsFilm";
-import type { IAutoMovieWorldDesign } from "./IAutoMovieWorldDesign";
+import type { IAutoMovieWorldEffectZone } from "./IAutoMovieWorldEffectZone";
 
 /**
  * Owner selection and source data for deterministic effect-stream
@@ -26,25 +28,62 @@ export namespace IAutoMovieMaterializeCompiledEffects {
    * are ordered by code-unit cue id, every stream steps at the caller's
    * `fixedStepSeconds`, and each carries the SHA-256 of its canonical JSON,
    * computed without a Node built-in. Bounds, recipe and intensity are deep
-   * copies, so editing a stream never edits the world or the cue.
+   * copies, so editing a stream never edits the inputs or the cue.
    */
   export type IProps =
     | IAutoMovieMaterializeCompiledEffectsShot
     | IAutoMovieMaterializeCompiledEffectsFilm;
 
-  /** The world tables, step and cues both owner branches materialize. */
+  /**
+   * Effect zone whose world-space volume is read from a placement of a compiled
+   * place (`IAutoMovieCompiledEnvironment.placements`) rather than stated directly.
+   */
+  export interface IZoneFromPlace {
+    /** Stable zone id. */
+    readonly id: string;
+
+    /** Existing deterministic effect recipe id. */
+    readonly recipe: string;
+
+    /**
+     * Explicit non-negative safe-integer deterministic zone seed.
+     *
+     * @minimum 0
+     */
+    readonly seed: number;
+
+    /** Placement id or entry id in `place.placements` supplying world bounds. */
+    readonly placement: string;
+  }
+
+  /** The recipe and zone tables, optional compiled place, step and cues both owner branches materialize. */
   export interface IInputs {
     /**
-     * Borrowed recipe and zone tables. An id that several rows carry names none
-     * of them. Output bounds and recipes are deep copies.
+     * Borrowed effect recipe table. An id that several rows carry names none of
+     * them. Output recipes are deep copies.
      */
-    world: Pick<IAutoMovieWorldDesign, "effectRecipes" | "effectZones">;
+    recipes: readonly IAutoMovieEffectRecipe[];
+
+    /**
+     * Borrowed effect zone table, with direct bounds or backed by a placement in
+     * `place`. An id that several rows carry names none of them. Output bounds
+     * are deep copies.
+     */
+    zones: readonly (IAutoMovieWorldEffectZone | IZoneFromPlace)[];
+
+    /**
+     * Optional compiled place supplying placement bounds for place-bound effect
+     * zones (`IZoneFromPlace`).
+     */
+    place?: Pick<IAutoMovieCompiledEnvironment, "placements">;
+
     /**
      * Simulation step in seconds on the cue clock, copied into every stream.
      * It is finite and above zero, or no stream is given; film materialization
      * uses denominator/numerator seconds.
      */
     fixedStepSeconds: number;
+
     /**
      * Borrowed cues with start-inclusive, end-exclusive seconds. Empty
      * input produces no streams.
