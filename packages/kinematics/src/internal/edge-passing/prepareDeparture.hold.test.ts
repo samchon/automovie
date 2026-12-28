@@ -115,3 +115,63 @@ test("returning a held link cannot reuse a range lost when a different branch mo
   assert.deepEqual(out.slice(14), places.slice(14));
   near(AutoMovieGeometryMath.degrees(departures[0]!), -11.25, 1e-9);
 });
+
+test("holding a dependent range converges in a bounded number of room evaluations instead of 53-step epsilon bisection", (): void => {
+  const turn = (id: string, more: object): IAutoMovieRigJoint["motion"] => ({
+    type: "axes",
+    axes: [{ id, motion: "turn", direction: X, range: { least: -170, most: 170 }, rest: 0, ...more }],
+  });
+  const rig: IAutoMovieResolvedRig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({
+    rig: {
+      type: "rig",
+      id: "counted",
+      links: ["base", "0", "1"].map((id) => ({ id, mass: null, solids: [] })),
+      joints: [
+        { id: "joint-0", parent: "base", child: "0", frame: { position: { x: 0, y: 0.5, z: 0 }, rotation: LEVEL }, motion: turn("leader", {}) },
+        {
+          id: "joint-1",
+          parent: "0",
+          child: "1",
+          frame: { position: { x: 0, y: 0.5, z: 0 }, rotation: LEVEL },
+          motion: turn("other", {
+            range: { least: -50, most: 50 },
+            rangeBy: { coordinate: { of: "joint-0" }, rows: [{ at: 0, least: -10, most: 10 }, { at: 90, least: -50, most: 50 }] },
+          }),
+        },
+      ],
+    },
+  }));
+  let roomReads = 0;
+  const origCoord = rig.coordinates[1]!;
+  const origBy = origCoord.by!;
+  const countedRig: IAutoMovieResolvedRig = {
+    ...rig,
+    coordinates: [
+      rig.coordinates[0]!,
+      {
+        ...origCoord,
+        by: new Proxy(origBy, {
+          get(target, prop, receiver) {
+            if (prop === "coordinate") roomReads += 1;
+            return Reflect.get(target, prop, receiver);
+          },
+        }),
+      },
+    ],
+  };
+  const way = Float64Array.of(90, 45);
+  const { hold } = prepareDeparture(
+    { staging: { tolerance: TOLERANCE }, bodies: [{ rig: countedRig }] } as unknown as ITimed["staging"],
+    [],
+    { body: 0, interval: { start: 0, end: 1 }, coordinates: [0], root: false, holder: -1, tied: [], follow: [] },
+    Int32Array.of(0),
+    () => ({
+      pose: { bodies: [{ body: 0, root: { position: { x: 0, y: 0, z: 0 }, rotation: LEVEL }, velocity: null, values: way, rates: null }] },
+      places: new Float64Array(0),
+    }),
+  );
+  const departures = Float64Array.of(AutoMovieGeometryMath.radians(-90));
+  hold(0.5, departures);
+  near(90 + AutoMovieGeometryMath.degrees(departures[0]!), 90 * 35 / 40, 1e-9);
+  assert.ok(roomReads <= 20, `expected <= 20 dependent range reads (bracketed secant), got ${roomReads}`);
+});

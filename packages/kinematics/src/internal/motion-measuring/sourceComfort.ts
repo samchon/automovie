@@ -5,6 +5,7 @@ import type {
   IAutoMovieStagedBody,
 } from "@automovie/interface";
 
+import type { IComfortUse } from "./IComfortUse";
 import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureSource } from "./IMeasureSource";
 import { comfortControls } from "./comfortControls";
@@ -31,10 +32,11 @@ export function sourceComfort(
   number: number,
   by: readonly IAutoMovieResolvedCoordinateUse[] | null,
   interval: IAutoMovieMotionInterval,
+  known?: readonly IComfortUse[],
 ): IMeasureSource {
   const { motion } = context;
   const body: IAutoMovieStagedBody = motion.bodies[number]!;
-  const uses = findComforts(context.staging.bodies[number]!, by);
+  const uses: readonly IComfortUse[] | string = known ?? findComforts(context.staging.bodies[number]!, by);
   if (typeof uses === "string") return sourceOpen("1", uses);
   const at = (second: number, side: AutoMovieCompilerSide): number =>
     uses.reduce(

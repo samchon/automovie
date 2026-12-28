@@ -24,25 +24,7 @@ export function leastValue(
   const take = (second: number, one: number): void => {
     if (one < value) [value, at] = [one, second];
   };
-  const visit = (from: number, to: number): string | null => {
-    const range: IMeasureRange | IMeasureOpen = from < to
-      ? source.enclose(from, to, null)
-      : source.read(from, "right");
-    const middle: number = from + (to - from) / 2;
-    const isLong: boolean = to - from > time && middle > from && middle < to;
-    if (range.type === "open")
-      return range.halve && isLong ? (visit(from, middle) ?? visit(middle, to)) : range.missing;
-    if (range.by === "samples") by = "samples";
-    if (range.samples !== null) {
-      for (const [second, one] of range.samples) take(second, one);
-      return null;
-    }
-    take(from, range.first);
-    take(to, range.last);
-    return range.least >= value - resolution || !isLong
-      ? null
-      : (visit(from, middle) ?? visit(middle, to));
-  };
+  const stack: number[] = [];
   const cuts: readonly number[] = [
     start,
     ...[...new Set(source.cuts)].filter((cut) => cut > start && cut < end).sort((
@@ -51,9 +33,32 @@ export function leastValue(
     ) => a - b),
     end,
   ];
-  for (const [index, to] of cuts.slice(1).entries()) {
-    const missing: string | null = visit(cuts[index]!, to);
-    if (missing !== null) return missing;
+  for (let index: number = cuts.length - 1; index >= 1; --index)
+    stack.push(cuts[index - 1]!, cuts[index]!);
+  while (stack.length > 0) {
+    const to: number = stack.pop()!;
+    const from: number = stack.pop()!;
+    const range: IMeasureRange | IMeasureOpen = from < to
+      ? source.enclose(from, to, null)
+      : source.read(from, "right");
+    const middle: number = from + (to - from) / 2;
+    const isLong: boolean = to - from > time && middle > from && middle < to;
+    if (range.type === "open") {
+      if (range.halve && isLong) {
+        stack.push(middle, to, from, middle);
+        continue;
+      }
+      return range.missing;
+    }
+    if (range.by === "samples") by = "samples";
+    if (range.samples !== null) {
+      for (const [second, one] of range.samples) take(second, one);
+      continue;
+    }
+    take(from, range.first);
+    take(to, range.last);
+    if (range.least < value - resolution && isLong)
+      stack.push(middle, to, from, middle);
   }
   return { value, second: at, by };
 }

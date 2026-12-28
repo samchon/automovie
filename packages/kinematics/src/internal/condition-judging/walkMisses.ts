@@ -19,16 +19,22 @@ export function walkMisses<Part>(
   ) => "halve" | "go" | "stop",
 ): void {
   let before: Part | null = first;
-  const visit = ({ start, end }: IAutoMovieMotionInterval): boolean => {
+  const stack: number[] = [];
+  for (let index: number = spans.length - 1; index >= 0; --index) {
+    const span: IAutoMovieMotionInterval = spans[index]!;
+    stack.push(span.start, span.end);
+  }
+  while (stack.length > 0) {
+    const end: number = stack.pop()!;
+    const start: number = stack.pop()!;
     const part: Part = enclose(start, end, before);
     const next = look(part, { start, end });
-    if (next === "stop") return true;
+    if (next === "stop") return;
     const middle: number = start + (end - start) / 2;
-    if (next === "halve" && middle > start && middle < end)
-      return visit({ start, end: middle }) ||
-      visit({ start: middle, end });
+    if (next === "halve" && middle > start && middle < end) {
+      stack.push(middle, end, start, middle);
+      continue;
+    }
     before = part;
-    return false;
-  };
-  spans.some(visit);
+  }
 }
