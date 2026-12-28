@@ -37,9 +37,9 @@ export function settleHumanOpenings(
     drawn[v] = numbers[coordinates[3 *
     v]!]!;
   const labels: Int32Array = drawn.slice();
-  keepHumanOpeningPatches(indices, labels);
-  trimHumanOpeningRims(indices, labels);
-  keepHumanOpeningPatches(indices, labels);
+  const filled = keepHumanOpeningPatches(indices, labels);
+  const trimmed = trimHumanOpeningRims(indices, labels);
+  if (filled || trimmed) keepHumanOpeningPatches(indices, labels);
 
   const changed: Set<number> = new Set();
   const present: Set<number> = new Set();

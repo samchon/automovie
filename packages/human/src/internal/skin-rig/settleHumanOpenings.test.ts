@@ -31,6 +31,28 @@ function rows(labels: Int32Array): Float64Array {
 }
 
 describe("openings of a closed skin", (): void => {
+  for (const size of [SIZE, 2 * SIZE])
+    test(`a clean opening reads at most two passes over a grid of side ${size}`, (): void => {
+      const grid = createHumanClosedGrid(size);
+      const coordinates = rows(Int32Array.from({ length: size * size }, (_, v) =>
+        Number(block(Math.floor(v / size), v % size))));
+      let reads = 0;
+      const triangles = new Proxy(grid.indices, {
+        get(target, key) {
+          if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+          return Reflect.get(target, key);
+        },
+      });
+      const notes: IAutoMovieConstructionDiagnostic[] = [];
+      const settled = settleHumanOpenings(
+        { positions: grid.positions, indices: triangles, coordinates, owners: ["trunk", "mouth.sac"] },
+        [["mouth.sac"]], notes,
+      );
+      assert.deepEqual(settled, coordinates);
+      assert.deepEqual(notes, []);
+      assert.ok(reads <= 2 * grid.indices.length, `${reads} reads for ${grid.indices.length} corners`);
+    });
+
   test("a lost pocket takes the projected sketch row and carries the missing opening finding", () => {
     const indices = [0, 1, 2, 0, 3, 1, 1, 3, 2, 2, 3, 0];
     const coordinates = Float64Array.of(0, 2, 0, 0, 3, 0.25, 0, 4, 0, 1, 0, 0);

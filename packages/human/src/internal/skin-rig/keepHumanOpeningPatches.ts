@@ -8,11 +8,12 @@ import { visitHumanRimEdges } from "./visitHumanRimEdges";
  *
  * @param labels Zero for outer skin or the opening's number, per vertex, changed
  *   in place.
+ * @returns Whether a patch changed sides.
  */
 export function keepHumanOpeningPatches(
   indices: ArrayLike<number>,
   labels: Int32Array,
-): void {
+): boolean {
   const parents: Uint32Array = new Uint32Array(labels.length);
   const find = (v: number): number => {
     while (parents[v] !== v) {
@@ -21,45 +22,60 @@ export function keepHumanOpeningPatches(
     }
     return v;
   };
-  /** Join equal neighbours and find the root of the largest patch of each label. */
+  const join = (a: number, b: number): void => {
+    const i: number = find(a);
+    const j: number = find(b);
+    parents[Math.max(i, j)] = Math.min(i, j);
+  };
+  // Only an edge from outer skin to an opening can join new neighbours
+  // after filling. Keep those edges in winding order to resolve ties.
+  const border: number[] = [];
+  for (let v = 0; v < labels.length; ++v) parents[v] = v;
+  visitHumanRimEdges(indices, (a, b) => {
+    if (labels[a] === labels[b]) join(a, b);
+    else if (labels[a] === 0) border.push(a, b);
+    else if (labels[b] === 0) border.push(b, a);
+  });
+
+  const sizes = new Uint32Array(labels.length);
   const measure = (): Map<number, number> => {
-    for (let v = 0; v < labels.length; ++v) parents[v] = v;
-    visitHumanRimEdges(indices, (a: number, b: number): void => {
-      if (labels[a] !== labels[b]) return;
-      const i: number = find(a);
-      const j: number = find(b);
-      parents[Math.max(i, j)] = Math.min(i, j);
-    });
-    const sizes: Uint32Array = new Uint32Array(labels.length);
     for (let v = 0; v < labels.length; ++v) ++sizes[find(v)]!;
-    const largest: Map<number, number> = new Map();
+    const largest = new Map<number, number>();
     for (let v = 0; v < labels.length; ++v) {
-      const best: number | undefined = largest.get(labels[v]!);
+      if (!sizes[v]) continue;
+      const best = largest.get(labels[v]!);
       if (best === undefined || sizes[v]! > sizes[best]!)
         largest.set(labels[v]!, v);
     }
     return largest;
   };
 
-  const original: Map<number, number> = measure();
-  const outside: number | undefined = original.get(0);
-  const enclosing: Map<number, number> = new Map();
-  visitHumanRimEdges(indices, (a: number, b: number): void => {
-    if (labels[a] === 0 && labels[b] !== 0) enclose(a, b);
-    else if (labels[b] === 0 && labels[a] !== 0) enclose(b, a);
-  });
-  function enclose(v: number, next: number): void {
-    const root: number = find(v);
+  let kept = measure();
+  const outside = kept.get(0);
+  const enclosing = new Map<number, number>();
+  for (let i = 0; i < border.length; i += 2) {
+    const root = find(border[i]!);
     if (root !== outside && !enclosing.has(root))
-      enclosing.set(root, labels[next]!);
+      enclosing.set(root, labels[border[i + 1]!]!);
   }
-  if (enclosing.size)
+  if (enclosing.size) {
     for (let v = 0; v < labels.length; ++v) {
-      const around: number | undefined = enclosing.get(find(v));
+      const around = enclosing.get(find(v));
       if (around !== undefined) labels[v] = around;
     }
-
-  const kept: Map<number, number> = enclosing.size ? measure() : original;
+    for (let i = 0; i < border.length; i += 2) {
+      const a = border[i]!;
+      const b = border[i + 1]!;
+      if (labels[a] === labels[b]) join(a, b);
+    }
+    sizes.fill(0);
+    kept = measure();
+  }
+  let changed = enclosing.size > 0;
   for (let v = 0; v < labels.length; ++v)
-    if (labels[v] !== 0 && find(v) !== kept.get(labels[v]!)) labels[v] = 0;
+    if (labels[v] !== 0 && find(v) !== kept.get(labels[v]!)) {
+      labels[v] = 0;
+      changed = true;
+    }
+  return changed;
 }
