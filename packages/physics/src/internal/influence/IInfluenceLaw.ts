@@ -30,11 +30,13 @@ export interface IInfluenceLaw {
 
   /**
    * Values whose change of sign bends its force, such as the slack of a tie, all from one reading and
-   * always as many. `null` for none.
+   * always as many. With an index, return only that value during refinement.
+   * `null` for none.
    */
   readonly signs: ((
     second: number,
     links: readonly Float64Array[],
+    sign?: number,
   ) => readonly number[]) | null;
 
   /**

@@ -43,7 +43,22 @@ export function createReader(
     second: number,
   ): boolean =>
     second >= from && (second < to || (second === to && to >= end));
+  // The integrator edits its state buffer in place. Compare the thirteen
+  // physical coordinates, including both velocities, before reusing frames.
+  const previous: Float64Array | null = influences.some(({ law }) => law.parts || law.inside)
+    ? new Float64Array(13)
+    : null;
+  let placed: number = NaN;
   const place = (second: number, state: Float64Array): void => {
+    if (previous) {
+      let same: boolean = placed === second;
+      for (let k: number = 0; k < previous.length; ++k) {
+        if (!Object.is(previous[k], state[k])) same = false;
+        previous[k] = state[k];
+      }
+      if (same) return;
+      placed = second;
+    }
     writeRootFrame(state, root, 0);
     readBodyFrames(body, second, root, frames[0]);
   };

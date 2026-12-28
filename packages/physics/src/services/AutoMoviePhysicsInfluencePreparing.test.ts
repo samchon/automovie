@@ -43,6 +43,36 @@ describe("Forces as a function of the state", (): void => {
   /** Nothing but the lift of what they displace. */
   const calm: IAutoMovieRigFlow = { drag: 0, settles: 0 };
 
+  test("ties share one placement until the second or the root state changes", (): void => {
+    let placements: number = 0;
+    const motion = moves([0, 0, 0], [1, 0, 0]).move;
+    const result = AutoMoviePhysicsInfluencePreparing.prepare({
+      gravity: vector(0, -9.81, 0), interval, tolerance: 0.001,
+      body: { body: 0, links: [{ mass: 1, centre: vector(), solids: [], flow: null,
+        get moves() {
+          ++placements;
+          return motion;
+        } }] },
+      laws: Array.from({ length: 8 }, (_, statement): Law => ({
+        ...base, statement, type: "tie", a: world, b: link(0, 0, 0), over: [],
+        length: curve("scalar", [0.5]), stretch: 10, damping: 1, breaks: 1,
+      })),
+    });
+    assert.ok(result.success);
+    placements = 0;
+    const root = state();
+    const over = (second: number): number[] => result.value.limits.map((limit) => limit.over(second, root));
+    const first = over(1);
+    assert.equal(first.length, 8);
+    root[0] = 1;
+    const moved = over(1);
+    root[7] = 1;
+    const faster = over(1);
+    const later = over(2);
+    assert.ok(first.every((pull, k) => pull < moved[k] && moved[k] < faster[k] && faster[k] < later[k]));
+    assert.equal(placements, 4);
+  });
+
   test("a solid is borne by the weight of what lies below the surface", (): void => {
     for (const [height, share] of [[0, 0.5], [-0.25, 0.75], [-3, 1], [2, 0]] as const)
       near(read(prepare([box(0.5, 0.5, 0.5)], [fluid()]), state([0, height, 0]))[1], 9810 * share, 1e-6);

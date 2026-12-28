@@ -26,6 +26,37 @@ describe("Forces along a known movement", (): void => {
     return measured.value;
   };
 
+  test("laws share body bounds and the seven poses of a cubic without sharing their grips", (): void => {
+    for (const count of [4, 8]) {
+      let bounds: number = 0;
+      let poses: number = 0;
+      const place = curve("place", [0, 0, 0], [1, 0, 0]);
+      const root = { attitude, place: { ...place, get coefficients() {
+        ++poses;
+        return place.coefficients;
+      } } };
+      const measured = AutoMoviePhysicsInfluenceMeasuring.measure({
+        bodies: [{ body: 0, links: [{
+          mass: 4, centre: zero, flow: null, moves: null,
+          solids: [{ kind: "sphere", id: "ball", material: "wood", transform: { position: zero, rotation: still },
+            get radius() {
+              ++bounds;
+              return 0.1;
+            } }],
+        }] }],
+        roots: [root],
+        laws: Array.from({ length: count }, (_, k): AutoMoviePhysicsInfluencePreparing.ILaw => ({
+          ...base, statement: k, type: "force", in: world, moment: null, force: { x: 0, y: 2, z: 0 },
+          at: { type: "link", body: 0, link: 0, at: { position: { x: k, y: 0, z: 0 }, rotation: still } },
+        })),
+        gravity: { x: 0, y: -9.81, z: 0 }, interval, tolerance: 0.001,
+      });
+      assert.ok(measured.success);
+      assert.deepEqual(measured.value.applied.map(({ moment }) => moment.coefficients[8]), Array.from({ length: count }, (_, k) => 2 * k));
+      assert.deepEqual({ bounds, poses }, { bounds: 1, poses: 7 });
+    }
+  });
+
   test("a force at the end of a lever turns it", (): void => {
     const { applied: [first] } = measure({ ...base, type: "force", at: end, in: world, force: { x: 0, y: 10, z: 0 }, moment: null }, 0);
     assert.ok(first);

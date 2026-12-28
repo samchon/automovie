@@ -115,6 +115,7 @@ export function prepareWaySearch(
     props,
     seconds,
     pairs,
+    ordered: stages.every(({ until }, k) => !Number.isNaN(until) && (k === 0 || stages[k - 1]!.until <= until)),
     ease,
     slack,
     places,

@@ -496,8 +496,9 @@ export namespace AutoMoviePhysicsInfluencePreparing {
    * Of two fluids at one place the first one is there, and one that ends at a surface
    * comes before one that fills all space. A statement that cannot be read is left out.
    *
-   * The functions keep nothing between calls. Preparing costs a walk over the faces, a
-   * reading costs eight points for each solid in a fluid with a surface.
+   * A reader with limits reuses the last link frames only for the same second and
+   * root coordinates. Preparing walks the faces. A reading takes eight points for
+   * each solid in a fluid with a surface.
    */
   export function prepare(
     props: IProps,

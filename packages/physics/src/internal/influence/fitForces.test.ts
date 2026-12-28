@@ -27,6 +27,39 @@ const valueAt = ({ times, coefficients }: IForceFit, second: number): number => 
 };
 
 describe("fitForces", (): void => {
+  test("a crossing refines only its own sign between shared marks", (): void => {
+    for (const count of [16, 32])
+      for (const inclusive of [false, true]) {
+        let other: number = 0;
+        let reads: number = 0;
+        const own = counted((second) => (inclusive ? second <= 0.3 : second < 0.3) ? 0 : 1);
+        const signs = (second: number, index?: number): number[] => {
+          const read = (k: number): number => {
+            ++reads;
+            if (k === count - 1) return inclusive ? second - 0.3 : 0.3 - second;
+            // Before the split only the crossing search probes inside this interval.
+            if (second > 0.26 && (inclusive ? second <= 0.3 : second < 0.3)) ++other;
+            return 1;
+          };
+          return index === undefined ? Array.from({ length: count }, (_, k) => read(k)) : [read(index)];
+        };
+        const full = fitForces(own.read, 3, [0, 1], (second) => signs(second), [1e-6]);
+        assert.ok(reads > 10 * count + 64, "the ten-mark estimate omits slope probes");
+        assert.ok(other > 0, "the unfocused reader visits unrelated signs during refinement");
+        reads = 0;
+        other = 0;
+        const fit = fitForces(own.read, 3, [0, 1], signs, [1e-6]);
+        assert.deepEqual(fit, full);
+        assert.equal(fit.miss, null);
+        assert.equal(fit.times.length, 3);
+        assert.ok(Math.abs(fit.times[1]! - 0.3) < 1e-9);
+        assert.equal(other, 0);
+        // Each span has five marks and two slope probes per quarter.
+        // The two spans share the last mark. Only one sign needs a root.
+        assert.ok(reads <= 25 * count + 64, String(reads));
+      }
+  });
+
   test("writes a cubic force in one piece from its ends, thirds and three looks", (): void => {
     let reads: number = 0;
     const fit = fitForces(

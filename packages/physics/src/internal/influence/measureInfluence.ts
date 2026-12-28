@@ -67,16 +67,33 @@ export function measureInfluence(
   );
 
   const root: Float64Array = new Float64Array(FRAME);
-  const frames: readonly Float64Array[] = bodies.map(
-    ({ links }) => new Float64Array(FRAME * links.length),
-  );
+  const frames: Float64Array[] = [];
+  const uses: Uint32Array = new Uint32Array(bodies.length);
+  for (const { reads } of influences)
+    for (const body of reads) ++uses[body];
+  // Keep at most one cubic's seven probes for each body shared by laws.
+  // Further subdivisions use the same working frame, regardless of fit depth.
+  const shared: Map<number, Float64Array>[] = [];
+  const work: Float64Array[] = [];
+  const reaches: number[] = [];
   function place(
     second: number,
     reads: readonly number[],
   ): readonly Float64Array[] {
     for (const body of reads) {
+      const saved = uses[body] > 1 ? (shared[body] ??= new Map<number, Float64Array>()) : undefined;
+      const known = saved?.get(second);
+      if (known) {
+        frames[body] = known;
+        continue;
+      }
+      const keep = saved !== undefined && saved.size < 7;
+      const size: number = FRAME * bodies[body].links.length;
+      const out = keep ? new Float64Array(size) : (work[body] ??= new Float64Array(size));
       readMoveFrame(roots[body], second, root, 0);
-      readBodyFrames(bodies[body], second, root, frames[body]);
+      readBodyFrames(bodies[body], second, root, out);
+      if (keep) saved.set(second, out);
+      frames[body] = out;
     }
     return frames;
   }
@@ -114,7 +131,8 @@ export function measureInfluence(
     const { body: number, links } = bodies[body];
     const { inside, parts, entry } = law;
     const limit: number = tolerance * massOf(body) * Gravity.STANDARD;
-    const lever: number = readLever(bodies[body], laws[source]);
+    const extent: number = reaches[body] ??= bodyReach(links);
+    const lever: number = readLever(number, extent, laws[source]);
     const own: AutoMoviePhysicsInfluencePreparing.ILaw = laws[source];
     // A body without any extent is turned by a stated moment alone, whose own size counts then.
     const turn: number = lever > 0
@@ -151,8 +169,8 @@ export function measureInfluence(
         out.set(wrench.subarray(6 * link, 6 * link + 6), 6 * index);
     };
     const readSigns: typeof law.signs = law.signs;
-    const signs: ((second: number) => readonly number[]) | null = readSigns &&
-      ((second) => readSigns(second, place(second, reads)));
+    const signs = readSigns &&
+      ((second: number, sign?: number) => readSigns(second, place(second, reads), sign));
     const first: number = Math.max(start, law.during.start);
     const known: number | undefined = partings.get(source);
     // An interval without a length still has its forces, held for a second.
@@ -313,12 +331,25 @@ function cutFit(
   };
 }
 
-/**
- * Read how far from the origin of a link something acts at most: at its solids, at its centre
- * of mass, or where the law itself takes hold.
- */
+/** Distance from a link origin to its centre or the far side of one of its solids. */
+function bodyReach(links: readonly AutoMoviePhysicsInfluencePreparing.ILink[]): number {
+  let reach: number = 0;
+  for (const { centre: { x, y, z }, solids } of links) {
+    reach = Math.max(reach, Math.sqrt(x * x + y * y + z * z));
+    for (const solid of solids) {
+      const sphere = readSolidSphere(solid);
+      if (!sphere) continue;
+      const [a, b, c, radius] = sphere;
+      reach = Math.max(reach, radius + Math.sqrt(a * a + b * b + c * c));
+    }
+  }
+  return reach;
+}
+
+/** Include the distance to this law's grips. */
 function readLever(
-  { body, links }: AutoMoviePhysicsInfluencePreparing.IBody,
+  body: number,
+  extent: number,
   law: AutoMoviePhysicsInfluencePreparing.ILaw,
 ): number {
   const grips: readonly AutoMoviePhysicsInfluencePreparing.IFrame[] = law.type === "tie"
@@ -337,10 +368,5 @@ function readLever(
       reachOf(member.frame).map((reach) => reach + own),
     );
   }
-  return Math.max(0,
-    ...links.flatMap(({ centre, solids }) => [
-      Math.sqrt(centre.x * centre.x + centre.y * centre.y + centre.z * centre.z),
-      ...solids.map(readSolidSphere).flatMap((sphere) => (sphere ? [sphere[3] + Math.sqrt(sphere[0] * sphere[0] + sphere[1] * sphere[1] + sphere[2] * sphere[2])] : [])),
-    ]),
-    ...grips.flatMap(reachOf));
+  return Math.max(extent, ...grips.flatMap(reachOf));
 }

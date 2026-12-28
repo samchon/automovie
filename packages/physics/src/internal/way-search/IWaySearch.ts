@@ -8,6 +8,8 @@ export interface IWaySearch {
   /** The seconds at which the declared way has a pose. */
   readonly seconds: readonly number[];
   readonly pairs: readonly IWayPair[];
+  /** Whether the pairs have ordered end times, for locating the active stage. */
+  readonly ordered: boolean;
   /** One over the cost of each freedom. */
   readonly ease: Float64Array;
   /** Metres beyond each gap that are aimed at, and by which one may be missed. */

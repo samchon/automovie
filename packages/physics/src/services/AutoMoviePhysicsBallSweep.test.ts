@@ -409,6 +409,38 @@ test("ball sweep prunes non-grazing dynamic solids via 1-Lipschitz safeUntil bou
   assert.equal(hitRes.obstacle, "dyn3");
 });
 
+test("a prepared sweep reads loose cells only on the first included line", (): void => {
+  const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+    links: [{ parent: -1, line: null, solids: [sphereSolid("probe", 0.1)] }],
+  });
+  assert.ok(prepared.success);
+  let visits: number = 0;
+  const cells = new Proxy(Uint32Array.from({ length: 48 }, (_, i) => i), {
+    get(target, key) {
+      if (typeof key === "string" && /^\d+$/.test(key)) ++visits;
+      return Reflect.get(target, key, target);
+    },
+  });
+  const sweep = AutoMoviePhysicsBallSweep.prepare({
+    distances: AutoMoviePhysicsClearance.prepare({ bodies: prepared.value, pairs: [] }),
+    places: Float64Array.of(0, 0, 0, 0, 0, 0, 1), slack: 0.001, solids: [],
+    loose: [{ id: "cloth", corners: 3, cells, radius: 0, points: Float32Array.from(
+      Array.from({ length: 16 }, (_, x) => [x, 0, 0, x, 1, 0, x, 0, 1]).flat(),
+    ) }],
+  });
+  const line = (x: number) => ({
+    from: { x: x - 0.5, y: 0.2, z: 0.2 }, to: { x: x + 0.5, y: 0.2, z: 0.2 },
+    probe: { link: 0, pairOffset: 0, radius: 0.1 },
+  });
+  assert.equal(sweep({ ...line(0), allowed: new Set(["cloth"]) }).type, "clear");
+  assert.equal(visits, 0);
+  assert.equal(sweep(line(0)).type, "hit");
+  const once: number = visits;
+  assert.equal(sweep(line(15)).type, "hit");
+  assert.equal(sweep(line(20)).type, "clear");
+  assert.equal(visits, once);
+});
+
 test("prepareLooseSweepObstacles prunes distant triangles via BVH and matches exact closest distance", (): void => {
   const cols: number = 20;
   const rows: number = 20;

@@ -56,9 +56,9 @@ export function prepareFieldLaw(
     statement, during, links: reached, doubts: reached.map(() => 0), entry: null, parts: null,
     // The linear interior and inverse-square exterior meet with different
     // derivatives. End the cubic there on both entry and exit.
-    signs: borders.length === 0 ? null : (second, links): readonly number[] => {
+    signs: borders.length === 0 ? null : (second, links, sign): readonly number[] => {
       readAxes(second, links, frame);
-      return borders.map(([link, radius]) => {
+      return (sign === undefined ? borders : [borders[sign]]).map(([link, radius]) => {
         const [x, y, z] = readPoint(links[body], FRAME * link, own[link].centre);
         return Math3.hypot(x - frame[0], y - frame[1], z - frame[2]) - radius;
       });

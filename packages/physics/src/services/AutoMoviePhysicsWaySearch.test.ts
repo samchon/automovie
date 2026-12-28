@@ -2,6 +2,8 @@ import type { IAutoMovieRigSolid, IAutoMovieStagedCurve } from "@automovie/inter
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { missAt } from "../internal/way-search/missAt";
+import { prepareWaySearch } from "../internal/way-search/prepareWaySearch";
 import { AutoMoviePhysicsClearancePreparing } from "./AutoMoviePhysicsClearancePreparing";
 import { AutoMoviePhysicsWaySearch } from "./AutoMoviePhysicsWaySearch";
 
@@ -33,6 +35,34 @@ describe("A way past an obstacle", (): void => {
     assert.ok(found.success);
     return found.value;
   };
+
+  test("a stage boundary reads only the pairs ending there", (): void => {
+    const bodies = AutoMoviePhysicsClearancePreparing.prepare({ links: [ball(0.1), ball(0.2)] });
+    assert.ok(bodies.success);
+    for (const count of [32, 64]) {
+      const { search } = prepareWaySearch({
+        bodies: bodies.value, seconds: [0, count], slack: 0.01, freedoms: [{ cost: 1 }],
+        stages: Array.from({ length: count }, (_, k) => ({
+          until: k + 1, pairs: k === 2 ? [] : [{ type: "apart" as const, a: 0, b: 1, gap: 0 }],
+        })),
+        pose: (_second, _departure, out) => {
+          out.set([0, 0, 0, 0, 0, 0, 1, 0.1, 0, 0, 0, 0, 0, 1]);
+          return true;
+        },
+        lean: () => {}, hold: within([-1, 1]),
+      });
+      let reads: number = 0;
+      const pairs = search.pairs.map((pair) => ({ ...pair, get after() {
+        ++reads;
+        return pair.after;
+      } }));
+      const at = (second: number): number[] => missAt({ ...search, pairs }, second).map(({ index }) => index);
+      assert.deepEqual(at(2), [1]);
+      assert.deepEqual(at(2.5), []);
+      assert.deepEqual(at(count), [count - 2]);
+      assert.ok(reads <= 3, String(reads));
+    }
+  });
 
   test("it leaves its way by little more than both radii and comes back", (): void => {
     const found = search(0, 0.6);

@@ -136,26 +136,33 @@ export function prepareFluidLaw(
   const depths = (
     second: number,
     links: readonly Float64Array[],
-  ): readonly number[] => surfaces.flatMap((surface) => {
-    surface.read(second, links, other);
-    return solids.flatMap((solid) => {
-      const points: readonly IFlowPoint[] = readFlowPoints(
-        solid,
-        links[body],
-        second,
-        other,
-        surface,
-        width,
-      );
-      let lowest: number = Infinity;
-      let highest: number = -Infinity;
-      for (const { height, span } of points) {
-        lowest = Math.min(lowest, height - span);
-        highest = Math.max(highest, height + span);
-      }
-      return [lowest, readShare(points) - 0.5, highest];
+    sign?: number,
+  ): readonly number[] => {
+    const pair = sign === undefined ? undefined : Math.floor(sign / 3);
+    const selected = pair === undefined ? surfaces : [surfaces[Math.floor(pair / solids.length)]];
+    return selected.flatMap((surface) => {
+      surface.read(second, links, other);
+      const parts = pair === undefined ? solids : [solids[pair % solids.length]];
+      return parts.flatMap((solid) => {
+        const points: readonly IFlowPoint[] = readFlowPoints(
+          solid,
+          links[body],
+          second,
+          other,
+          surface,
+          width,
+        );
+        let lowest: number = Infinity;
+        let highest: number = -Infinity;
+        for (const { height, span } of points) {
+          lowest = Math.min(lowest, height - span);
+          highest = Math.max(highest, height + span);
+        }
+        if (sign === undefined) return [lowest, readShare(points) - 0.5, highest];
+        return [sign % 3 === 0 ? lowest : sign % 3 === 1 ? readShare(points) - 0.5 : highest];
+      });
     });
-  });
+  };
   const divided: boolean = surfaces.length > 0 && solids.length > 0;
   return {
     statement,

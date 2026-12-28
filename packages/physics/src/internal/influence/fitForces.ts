@@ -58,7 +58,7 @@ export function fitForces(
   read: (second: number, out: Float64Array) => void,
   width: number,
   knots: readonly number[],
-  signs: ((second: number) => readonly number[]) | null,
+  signs: ((second: number, sign?: number) => readonly number[]) | null,
   limits: readonly number[],
 ): IForceFit {
   const times: number[] = [knots[0]!];
@@ -235,7 +235,7 @@ interface IPending extends ISpan {
  * All values of a second come from one reading, and a second is read once.
  */
 function splitBySigns(
-  signs: ((second: number) => readonly number[]) | null,
+  signs: ((second: number, sign?: number) => readonly number[]) | null,
   start: number,
   end: number,
 ): readonly ISpan[] {
@@ -265,6 +265,14 @@ function splitBySigns(
         (second) => rowAt(second)[sign]!,
         marks,
         split?.[1] ?? end,
+        (second) => {
+          const known = rows.get(second);
+          if (known) return known[sign]!;
+          const one = signs(second, sign);
+          if (one.length === 1) return one[0]!;
+          rows.set(second, one);
+          return one[sign]!;
+        },
       );
       if (
         found !== null &&
@@ -288,7 +296,7 @@ function cross(
   value: (second: number) => number,
   marks: readonly number[],
   until: number,
-  width?: number,
+  refine: (second: number) => number,
 ): readonly [before: number, after: number] | null {
   let from: Reading = [marks[0]!, value(marks[0]!)];
   const above: boolean = from[1] > 0;
@@ -298,7 +306,7 @@ function cross(
     const turn: Reading | null = to[1] > 0 !== above
       ? to
       : findTurn(value, from, to);
-    if (turn !== null) return findCrossing(value, from, turn, width);
+    if (turn !== null) return findCrossing(refine, from, turn);
     from = to;
   }
   return null;

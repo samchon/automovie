@@ -20,6 +20,7 @@ export function prepareBallSweep(
   const { slack, distances, solids, loose } = props;
   // Keep a request-scoped copy so probe writes never mutate the caller's pose buffer.
   const places: Float64Array = new Float64Array(props.places);
+  const prepared: NonNullable<Parameters<typeof prepareLooseSweepObstacles>[2]> = new Map();
   return (line: AutoMoviePhysicsBallSweep.ILine): AutoMoviePhysicsBallSweep.ISweep => {
     const { from, to, probe, excluded, allowed, ignoreEndTouch } = line;
     const { link, pairOffset, radius } = probe;
@@ -72,7 +73,7 @@ export function prepareBallSweep(
     }
     const looseReaders =
       activeLoose.length > 0
-        ? prepareLooseSweepObstacles(activeLoose, { from, to, ball: radius })
+        ? prepareLooseSweepObstacles(activeLoose, { from, to, ball: radius }, prepared)
         : [];
     if (near.length === 0 && looseReaders.length === 0) return { type: "clear" };
 
