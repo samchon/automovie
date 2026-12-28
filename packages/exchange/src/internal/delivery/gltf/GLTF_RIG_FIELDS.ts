@@ -22,6 +22,7 @@ export const GLTF_RIG_FIELDS: {
   joints: "carried",
   root: "carried",
   channels: "applied",
+  controls: "aside",
   readings: "applied",
   couplings: "driver",
   twists: "driver",
