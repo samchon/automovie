@@ -5,6 +5,7 @@ import { describe, it } from "vitest";
 import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
 import type { IAutoMovieGeometryPartCompiled } from "../../model/IAutoMovieGeometryPartCompiled";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { prepareAxisAngle } from "../rotation/quaternion/prepareAxisAngle";
 import { saloonSpace } from "../test/part-model/saloonSpace";
 import { assemblePartModel } from "./assemblePartModel";
@@ -92,7 +93,7 @@ describe("resolvePartSpace", () => {
     const totals = [];
     for (const n of [8, 16, 8, 0]) {
       const copies = Array.from({ length: n }, (_, i) => ({
-        key: "b/" + i, frame: { ...base.frame, xyz: [i, 0, 0] as [number, number, number], xyzw: [0, 0, 0, 1] as [number, number, number, number] },
+        key: "b/" + i, frame: { xyz: [i, 0, 0] as [number, number, number], xyzw: [0, 0, 0, 1] as [number, number, number, number] },
       }));
       const room: IAutoMoviePartSpace = {
         type: "space", id: "room", places: [{ ...base, use: { ...base.use, copies } }],
@@ -1037,5 +1038,276 @@ describe("resolvePartSpace", () => {
     near(byPath(pairUpdated, ["right", "desk"]).translation.x, 15);
     const pairFresh2 = resolvePartSpace({ space: pairSpace, assembleUse: makeResolver(3, 5).assembleUse });
     assert.deepEqual(pairUpdated, pairFresh2);
+  });
+
+  it("derives the members of a ring from its count", () => {
+    const origin = {
+      xyz: [0, 0, 0] as readonly [number, number, number],
+      xyzw: [0, 0, 0, 1] as readonly [number, number, number, number],
+    };
+    const postUse: IAutoMoviePartSpace["places"][number]["use"] = {
+      part: {
+        type: "leaf",
+        element: {
+          shape: { type: "box", width: 0.4, height: 1, depth: 0.4 },
+          weight: { type: "measured", kg: 5 },
+          color: "#888888",
+          roughness: 0.5,
+        },
+        ports: {},
+      },
+    };
+    const dist = (
+      a: { readonly x: number; readonly y: number; readonly z: number },
+      b: { readonly x: number; readonly y: number; readonly z: number },
+    ): number => hypotBinary64(a.x - b.x, a.y - b.y, a.z - b.z);
+
+    // 1. Ring of 30 m radius derived from `count`: 60 members -> chord = 60 * sin(3 deg) = 3.1402 m;
+    //    61 members also closes cleanly; each quantity in `draw.laws` is evaluated ONCE at N = 60 and 2N = 120.
+    const buildRing = (count: number) => {
+      let chordLawReads: number = 0;
+      let stepLawReads: number = 0;
+      const chordExpr = {
+        operator: "*" as const,
+        left: { operator: "*" as const, left: 2, right: { dimension: "radius" } },
+        right: { function: "sin" as const, of: { dimension: "halfAngle" } },
+      };
+      const stepExpr = {
+        operator: "/" as const,
+        left: { dimension: "fullTurn" },
+        right: { dimension: "count" },
+      };
+      const laws: Record<string, unknown> = {
+        halfAngle: { operator: "/", left: { dimension: "stepAngle" }, right: 2 },
+      };
+      Object.defineProperty(laws, "stepAngle", {
+        enumerable: true,
+        get: () => (++stepLawReads, stepExpr),
+      });
+      Object.defineProperty(laws, "chord", {
+        enumerable: true,
+        get: () => (++chordLawReads, chordExpr),
+      });
+      const memberSpace: IAutoMoviePartSpace = {
+        type: "space",
+        id: "ring-member",
+        draw: {
+          family: "member",
+          units: { span: "m" },
+          fixed: { span: 1 },
+        },
+        places: [{
+          name: "post",
+          frame: origin,
+          use: postUse,
+        }],
+        layout: {
+          type: "environment",
+          id: "bay-layout",
+          entries: [{
+            type: "place",
+            id: "bay",
+            content: {
+              type: "mass",
+              height: 0.5,
+              finish: { color: "#aaaaaa" },
+              outline: { type: "rectangle", x: 0, z: 0, width: { dimension: "span" }, depth: 0.4 },
+            },
+          }],
+        },
+      };
+      const ringSpace: IAutoMoviePartSpace = {
+        type: "space",
+        id: `ring-${count}`,
+        draw: {
+          family: "ring",
+          units: {
+            count: "",
+            radius: "m",
+            fullTurn: "degrees",
+            stepAngle: "degrees",
+            halfAngle: "degrees",
+            chord: "m",
+          },
+          fixed: { count, radius: 30, fullTurn: 360 },
+          laws: laws as NonNullable<IAutoMoviePartSpace["draw"]>["laws"],
+        },
+        places: [],
+        children: Array.from({ length: count }, (_, i) => {
+          const angle = { operator: "*" as const, left: i, right: { dimension: "stepAngle" } };
+          return {
+            name: `m${i}`,
+            frame: {
+              type: "turns" as const,
+              xyz: [
+                { operator: "*" as const, left: { dimension: "radius" }, right: { function: "sin" as const, of: angle } },
+                0,
+                { operator: "*" as const, left: { dimension: "radius" }, right: { function: "cos" as const, of: angle } },
+              ],
+              turns: [{ axis: "y" as const, degrees: angle }],
+            },
+            bindings: { span: { dimension: "chord" } },
+            space: memberSpace,
+          };
+        }),
+      };
+      const resolved = resolvePartSpace({ space: ringSpace });
+      return { resolved, chordLawReads, stepLawReads };
+    };
+
+    // 60-member ring: chord = 60 * sin(3 deg) = 3.140157374576... m (~3.1402 m) and closes cleanly.
+    const ring60 = buildRing(60);
+    assert.ok(ring60.resolved.success);
+    assert.equal(ring60.resolved.value.occurrences.length, 60);
+    assert.equal(ring60.chordLawReads, 1);
+    assert.equal(ring60.stepLawReads, 1);
+    const expectedChord60 = 60 * sinBinary64((3 * Math.PI) / 180);
+    assert.ok(Math.abs(expectedChord60 - 3.1402) < 1e-4);
+    for (let i: number = 0; i < 60; ++i) {
+      const curr = ring60.resolved.value.occurrences[i]!.worldFrame.translation;
+      const next = ring60.resolved.value.occurrences[(i + 1) % 60]!.worldFrame.translation;
+      near(dist(curr, next), expectedChord60);
+      near(hypotBinary64(curr.x, curr.z), 30);
+    }
+    // Bound layout width of each bay equals the derived chord.
+    const bay0 = ring60.resolved.value.layouts[0]!.layout.entries[0]!;
+    assert.ok(bay0.type === "place" && bay0.content.type === "mass" && bay0.content.outline.type === "rectangle");
+    near(bay0.content.outline.width, expectedChord60);
+
+    // 61-member ring also closes cleanly with its own derived chord.
+    const ring61 = buildRing(61);
+    assert.ok(ring61.resolved.success);
+    assert.equal(ring61.resolved.value.occurrences.length, 61);
+    const expectedChord61 = 60 * sinBinary64(Math.PI / 61);
+    for (let i: number = 0; i < 61; ++i) {
+      const curr = ring61.resolved.value.occurrences[i]!.worldFrame.translation;
+      const next = ring61.resolved.value.occurrences[(i + 1) % 61]!.worldFrame.translation;
+      near(dist(curr, next), expectedChord61);
+    }
+
+    // 2N = 120 readers still evaluate each law in `draw.laws` exactly ONCE!
+    const ring120 = buildRing(120);
+    assert.ok(ring120.resolved.success);
+    assert.equal(ring120.chordLawReads, 1);
+    assert.equal(ring120.stepLawReads, 1);
+
+    // 2. Draw by name/key, NEVER by index: houses along a street (6 to 9 m wide); removing one
+    //    house MUST NOT redraw its neighbour.
+    const houseTemplate: IAutoMoviePartSpace = {
+      type: "space",
+      id: "street-house",
+      draw: {
+        family: "house",
+        units: { width: "m" },
+        bands: {
+          width: {
+            minimum: 6,
+            maximum: 9,
+            unit: "m",
+            source: { type: "estimate", reason: "street house frontage range" },
+          },
+        },
+      },
+      places: [{
+        name: "corner",
+        frame: { xyz: [{ dimension: "width" }, 0, 0], xyzw: [0, 0, 0, 1] },
+        use: postUse,
+      }],
+    };
+    const makeStreet = (names: readonly string[]): IAutoMoviePartSpace => ({
+      type: "space",
+      id: "street",
+      seed: 4242,
+      places: [],
+      children: names.map((name, i) => ({
+        name,
+        frame: { xyz: [0, 0, i * 12], xyzw: [0, 0, 0, 1] },
+        space: houseTemplate,
+      })),
+    });
+    const fullStreet = resolvePartSpace({ space: makeStreet(["h0", "h1", "h2"]) });
+    assert.ok(fullStreet.success);
+    const widthOf = (res: ReturnType<typeof resolvePartSpace>, houseName: string): number =>
+      res.value!.occurrences.find((o) => o.path[0] === houseName)!.worldFrame.translation.x;
+    const w0 = widthOf(fullStreet, "h0");
+    const w1 = widthOf(fullStreet, "h1");
+    const w2 = widthOf(fullStreet, "h2");
+    for (const w of [w0, w1, w2]) assert.ok(w >= 6 && w <= 9, `house width ${w} out of [6, 9]`);
+    assert.ok(w0 !== w1 || w1 !== w2);
+
+    // Remove h0: h1 and h2 keep their EXACT drawn widths!
+    const prunedStreet = resolvePartSpace({ space: makeStreet(["h1", "h2"]) });
+    assert.ok(prunedStreet.success);
+    near(widthOf(prunedStreet, "h1"), w1);
+    near(widthOf(prunedStreet, "h2"), w2);
+
+    // 3. Cycle, wrong unit, and unknown name are reported with the exact path that reads them.
+    const cycleRes = resolvePartSpace({
+      space: {
+        type: "space",
+        id: "cycle-qty",
+        draw: {
+          family: "bad",
+          units: { a: "m", b: "m" },
+          laws: {
+            a: { operator: "+", left: { dimension: "b" }, right: 1 },
+            b: { operator: "+", left: { dimension: "a" }, right: 1 },
+          },
+        },
+        places: [],
+      },
+    });
+    assert.ok(!cycleRes.success);
+    assert.ok(
+      cycleRes.errors.some(
+        (e) => e.segments[0] === "draw" && e.segments.includes("laws") && /cyclic/i.test(e.reason),
+      ),
+    );
+
+    const unitAndUnknownRes = resolvePartSpace({
+      space: {
+        type: "space",
+        id: "unit-unknown",
+        draw: {
+          family: "bad-reads",
+          units: { span: "m", turn: "degrees" },
+          fixed: { span: 4, turn: 30 },
+        },
+        places: [
+          {
+            name: "wrongUnitX",
+            frame: { xyz: [{ dimension: "turn" }, 0, 0], xyzw: [0, 0, 0, 1] },
+            use: postUse,
+          },
+          {
+            name: "wrongUnitDeg",
+            frame: { type: "turns", xyz: [0, 0, 0], turns: [{ axis: "y", degrees: { dimension: "span" } }] },
+            use: postUse,
+          },
+          {
+            name: "unknownQty",
+            frame: { xyz: [{ dimension: "ghost" }, 0, 0], xyzw: [0, 0, 0, 1] },
+            use: postUse,
+          },
+          {
+            name: "validPost",
+            frame: { xyz: [{ dimension: "span" }, 0, 0], xyzw: [0, 0, 0, 1] },
+            use: postUse,
+          },
+        ],
+      },
+    });
+    assert.ok(!unitAndUnknownRes.success && unitAndUnknownRes.value);
+    assert.deepEqual(
+      unitAndUnknownRes.errors.map((e) => [e.kind, e.segments.join("/")]),
+      [
+        ["range", "places/0/frame/xyz/0"],
+        ["range", "places/1/frame/turns/0/degrees"],
+        ["reference", "places/2/frame/xyz/0"],
+      ],
+    );
+    // Valid sibling placement still stands at x = 4!
+    assert.deepEqual(unitAndUnknownRes.value.occurrences.map((o) => o.path), [["validPost"]]);
+    near(unitAndUnknownRes.value.occurrences[0]!.worldFrame.translation.x, 4);
   });
 });

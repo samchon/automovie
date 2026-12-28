@@ -1,4 +1,5 @@
 import type { IAutoMovieCompilerLocation } from "../compiler/IAutoMovieCompilerLocation";
+import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovieModelDeclaration";
 import type { IAutoMoviePartUse } from "./IAutoMoviePartUse";
 
 /**
@@ -25,7 +26,7 @@ export interface IAutoMoviePartOpening {
   /**
    * Ordered rim vertices `[x, y]` of the wall cut in wall-plane metres (`+X` across, `+Y` up).
    */
-  readonly cut: readonly (readonly [number, number])[];
+  readonly cut: IAutoMovieModelDeclaration.IBind<readonly (readonly [number, number])[], string>;
 
   /**
    * Optional public site name on `use` identifying the passable region.

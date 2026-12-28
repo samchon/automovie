@@ -27,16 +27,16 @@ export interface IAutoMoviePartSpace {
 
   /**
    * Base environment layout providing rooms, walls, floors and bare openings.
-   * Absent for a bare space. Nest spaces through `children` here. A layout's
-   * own `space` is unsupported and reported separately from its valid entries.
+   * Absent for a bare space. Numeric frame and entry sizes accept expressions
+   * bound to enclosing space quantities. Nest spaces through `children` here.
    */
-  readonly layout?: IAutoMovieEnvironmentDeclaration;
+  readonly layout?: IAutoMoviePartSpace.Layout;
 
   /** Named part occurrences placed directly in this space's local frame. */
   readonly places: readonly IAutoMoviePartPlacement[];
 
   /** Ways in this space's frame. Cars and waiting platforms are ordinary named placements. */
-  readonly ways?: readonly IAutoMoviePartSpace.IWay[];
+  readonly ways?: readonly IAutoMovieModelDeclaration.IBind<IAutoMoviePartSpace.IWay, string>[];
 
   /** Wall opening installations consuming bare openings in `layout`. Absent or empty declares none. */
   readonly openings?: readonly IAutoMoviePartOpening[];
@@ -156,7 +156,7 @@ export namespace IAutoMoviePartSpace {
   /** One named child space occurrence positioned by an explicit rigid frame in its parent space. */
   export interface IChildFramed extends IChildCommon {
     /** Child-to-parent rigid frame by quaternion, facing vectors or Euler turns. */
-    readonly frame: IAutoMoviePartDeclaredFrame;
+    readonly frame: IAutoMovieModelDeclaration.IBind<IAutoMoviePartDeclaredFrame, string>;
 
     /** Absent when positioned by an explicit rigid `frame`. */
     readonly place?: never;
@@ -165,7 +165,7 @@ export namespace IAutoMoviePartSpace {
   /** One named child space occurrence positioned by an anchor of its parent or a sibling space. */
   export interface IChildPlaced extends IChildCommon {
     /** Child-to-parent placement by anchor (`on * offset * turn * inverse(by)`). */
-    readonly place: IAutoMovieEnvironmentPlace;
+    readonly place: IAutoMovieModelDeclaration.IBind<IAutoMovieEnvironmentPlace, string>;
 
     /** Absent when positioned by an anchor `place`. */
     readonly frame?: never;

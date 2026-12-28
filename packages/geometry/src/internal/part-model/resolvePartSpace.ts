@@ -101,7 +101,7 @@ interface ICachedPlaceFrame {
 
 interface ISpaceMemo {
   readonly space: IAutoMoviePartSpace;
-  readonly layout: IAutoMovieEnvironmentDeclaration | undefined;
+  readonly layout: IAutoMoviePartSpace["layout"];
   readonly children: Map<string, ICachedChildFrame>;
   readonly places: Map<string, ICachedPlaceFrame>;
 }
@@ -460,9 +460,10 @@ function resolve(
         return undefined;
       }
       const aimResolver = makeResolveAim(ctx, deps);
+      const resolvedFrame = entry.frame as IAutoMoviePartDeclaredFrame;
       const local = reportErrors
-        ? framed(entry.frame, at, name, aimResolver)
-        : tryFramedSilent(entry.frame, name, aimResolver);
+        ? framed(resolvedFrame, at, name, aimResolver)
+        : tryFramedSilent(resolvedFrame, name, aimResolver);
       if (!local) {
         ctx.placeState.set(name, "failed");
         return undefined;
@@ -988,7 +989,7 @@ function resolve(
     }
     const copy = use.copies[copyIndex]!;
     if (!copy.frame) return undefined;
-    const offset = tryFramedSilent(copy.frame, copy.key);
+    const offset = tryFramedSilent(copy.frame as IAutoMoviePartDeclaredFrame, copy.key);
     if (!offset) return undefined;
     const copyFrame = compose(partLocal, offset);
     if (tail.length === 1) return copyFrame;
@@ -1040,7 +1041,7 @@ function resolve(
     if (cached) return cached;
     const tree: IPathTree<string, IAutoMovieTransform> = { next: new Map() };
     const byEntry = new Map<string, string[]>();
-    const layout = space.layout;
+    const layout = space.layout as IAutoMovieEnvironmentDeclaration | undefined;
     if (layout) {
       const standing = new Map<string, IAutoMovieEnvironmentEntry>();
       for (const entry of layout.entries) {
@@ -1092,7 +1093,7 @@ function resolve(
       if (!local) continue;
       const base = compose(world, local);
       if (along && !space.ways?.length)
-        tell("reference", [...at, "along", "way"], "No such way in this space.", along.way);
+        tell("reference", [...at, "along", "way"], "No such way in this space.", (along as { readonly way: string }).way);
       if (along && use.copies)
         tell("conflict", [...at, "along"], "A rest distance needs one named placement.", name);
       if (use.copies === undefined) {
@@ -1115,7 +1116,7 @@ function resolve(
           tell("missing", [...field, "frame"], "A placement copy has no join and needs its own frame.", copy.key);
           continue;
         }
-        const offset = framed(copy.frame, field, copy.key);
+        const offset = framed(copy.frame as IAutoMoviePartDeclaredFrame, field, copy.key);
         if (!offset) continue;
         const path = [...spacePath, name, copy.key];
         const supplied = input.resolveCopy?.([path.join("/")], path);
@@ -1508,7 +1509,8 @@ function layOwn(space: IAutoMoviePartSpace): IOwn {
       continue;
     }
     paths.add(key);
-    const outer: IAutoMovieVector2[] = cut.map(([x, y]) => ({ x, y }));
+    const rawCut = cut as readonly (readonly [number, number])[];
+    const outer: IAutoMovieVector2[] = rawCut.map(([x, y]) => ({ x, y }));
     const failure = planarRegionFailure({ outer }, "cut");
     if (failure) {
       faults.push({
@@ -1522,7 +1524,7 @@ function layOwn(space: IAutoMoviePartSpace): IOwn {
     cuts.set(i, measurePlanarArea(outer) < 0 ? outer.reverse() : outer);
   }
   if (space.layout) {
-    let layout = space.layout;
+    let layout = space.layout as IAutoMovieEnvironmentDeclaration;
     if (layout.space) {
       const { space: nested, ...ordinary } = layout;
       faults.push({

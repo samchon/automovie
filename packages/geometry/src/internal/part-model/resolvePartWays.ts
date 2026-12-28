@@ -34,7 +34,8 @@ export function resolvePartWays(
   const tell = (kind: Fault["kind"], segments: Fault["segments"], reason: string, value: Fault["value"]): void => {
     faults.push({ kind, segments, reason, value });
   };
-  for (const [index, source] of (space.ways ?? []).entries()) {
+  const boundWays = (space.ways ?? []) as readonly IAutoMoviePartSpace.IWay[];
+  for (const [index, source] of boundWays.entries()) {
     const { id } = source;
     if (!id.trim() || routes.has(id) || frames.has(id)) {
       tell(id.trim() ? "duplicate" : "range", ["ways", index, "id"], "Expected a unique way name.", id);
@@ -51,7 +52,8 @@ export function resolvePartWays(
     routes.set(id, { index, source, course, cars: new Map() });
   }
   const platforms = new Set<string>();
-  for (const [i, { name, along }] of space.places.entries()) {
+  for (const [i, { name, along: rawAlong }] of space.places.entries()) {
+    const along = rawAlong as { readonly way: string; readonly rest: number } | undefined;
     const frame = frames.get(name);
     if (!frame) continue;
     if (!along) {

@@ -1,4 +1,5 @@
 import type { IAutoMovieCompilerLocation } from "../compiler/IAutoMovieCompilerLocation";
+import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovieModelDeclaration";
 import type { IAutoMoviePartDeclaredFrame } from "./IAutoMoviePartDeclaredFrame";
 import type { IAutoMoviePartUse } from "./IAutoMoviePartUse";
 
@@ -13,10 +14,10 @@ export interface IAutoMoviePartPlacement {
   readonly use: IAutoMoviePartUse;
 
   /** Rigid placement frame relative to the containing space, by quaternion, facing vectors or Euler turns. */
-  readonly frame: IAutoMoviePartDeclaredFrame;
+  readonly frame: IAutoMovieModelDeclaration.IBind<IAutoMoviePartDeclaredFrame, string>;
 
   /** Local route and rest distance in metres. The frame must agree with the route there. */
-  readonly along?: { readonly way: string; readonly rest: number };
+  readonly along?: IAutoMovieModelDeclaration.IBind<{ readonly way: string; readonly rest: number }, string>;
 
   /** Authored source location carried for diagnostics. */
   readonly location?: IAutoMovieCompilerLocation;
