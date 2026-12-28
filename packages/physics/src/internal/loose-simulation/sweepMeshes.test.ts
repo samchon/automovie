@@ -549,11 +549,11 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
     assert.equal(sweptJumped.step.missed, sweptWeak.step.missed);
   });
 
-  function foldedPair() {
+  function foldedPair(far = 0, cord = false) {
     const makeSheet = (id: string, rest: Float64Array): IAutoMovieRigLooseSheet => ({
       type: "sheet",
       id,
-      triangles: Uint32Array.of(0, 1, 2),
+      triangles: Uint32Array.from({ length: rest.length / 3 }, (_, i) => i),
       thickness: 0.004,
       density: 0.2,
       stretch: 1000,
@@ -571,8 +571,18 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
         links: [{ id: "root", mass: null, solids: [] }],
         materials: [{ id: "linen", friction: 0.2, restitution: 0 }],
         loose: [
-          makeSheet("a", Float64Array.of(0, 0, 0, 0.1, 0, 0, 0, 0.1, 0)),
-          makeSheet("b", Float64Array.of(0.02, 0.02, 0.003, 0.12, 0.02, 0.003, 0.02, 0.12, 0.003)),
+          cord ? {
+            type: "cord", id: "a", closed: false, radius: 0.002, density: 0.1,
+            stretch: null, bend: 0, twist: 0, damping: 0, material: "linen",
+            rest: Float64Array.of(0, 0.04, 0, 0.05, 0.04, 0, 0.1, 0.04, 0),
+            fixed: [],
+          } : makeSheet("a", Float64Array.of(0, 0, 0, 0.1, 0, 0, 0, 0.1, 0)),
+          makeSheet("b", Float64Array.from(
+            Array.from({ length: far + 1 }, (_, i) => {
+              const z = i === 0 ? 0.003 : 0.03 + i * 0.0001;
+              return [0.02, 0.02, z, 0.12, 0.02, z, 0.02, 0.12, z];
+            }).flat(),
+          )),
         ],
       },
       digest: "pair",
@@ -660,6 +670,86 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
     assert.deepEqual(costs, costs.map(([, expected]) => [expected, expected]));
   });
 
+  test("Skip exact distances for cached mesh pairs outside the full drift bound", () => {
+    const counts = [0, 8, 16].map((far) => {
+      const { one, state, own, places } = foldedPair(far);
+      const given = {
+        one,
+        meshes: own,
+        radii: state.swept!.radii,
+        glues: state.swept!.glues,
+        from: { swept: state.swept },
+      };
+      const watch = searchMeshes(one, own, state.places, 0.04);
+      const way = 0.002;
+      function compare(before: Float64Array, drift: number, radii = given.radii) {
+        const measured = watchDistances(before);
+        let reads = 0;
+        const actual = listClose({
+          ...given,
+          radii,
+          get sweep() { return { before: ++reads === 1 ? measured.seen : before }; },
+        }, watch, way, drift);
+        const exact = listClose({ ...given, radii, sweep: { before } }, watch, way);
+        assert.deepEqual(actual, exact);
+        assert.ok(exact.length > 0);
+        return measured.count();
+      }
+      const cold = compare(state.places, 0);
+      assert.equal(watch.cornerGaps?.length, watch.corners.length / 2);
+      assert.equal(watch.edgeGaps?.length, watch.edges.length / 2);
+      const equal = {
+        ...watch,
+        cornerGaps: watch.cornerGaps!.map(() => 2 * way),
+        edgeGaps: watch.edgeGaps!.map(() => 2 * way),
+      };
+      const readsAtLimit = watchDistances(state.places);
+      let asked = false;
+      listClose({
+        ...given,
+        get sweep() {
+          const before = asked ? state.places : readsAtLimit.seen;
+          asked = true;
+          return { before };
+        },
+      }, equal, way, 0);
+      assert.deepEqual(readsAtLimit.count(), {
+        facets: watch.corners.length / 2,
+        edges: watch.edges.length / 2,
+      });
+      const shifted = state.places.map((x) => x + 5);
+      assert.deepEqual(compare(shifted, 0), cold);
+      assert.deepEqual(compare(shifted, 0, given.radii.map((r) => r / 2)), cold);
+      if (far > 0) {
+        const moved = state.places.slice();
+        moved[20] = 0.003;
+        const all = compare(moved, 0.028);
+        assert.equal(all.facets, watch.corners.length / 2);
+        assert.equal(all.edges, watch.edges.length / 2);
+        assert.ok(all.facets >= far && all.edges >= far);
+        assert.deepEqual(compare(state.places, 0), cold);
+      }
+      const folded = searchMeshes(one, own, places, 0.04);
+      const request = { ...given, sweep: { before: places } };
+      assert.deepEqual(listClose(request, folded, way, 0), listClose(request, folded, way));
+      return cold;
+    });
+    assert.deepEqual(counts, [counts[0], counts[0], counts[0]]);
+    const { one, state, own } = foldedPair(8, true);
+    const request = {
+      one,
+      meshes: own,
+      radii: state.swept!.radii,
+      glues: state.swept!.glues,
+      sweep: { before: state.places },
+      from: { swept: state.swept },
+    };
+    const watch = searchMeshes(one, own, state.places, 0.04);
+    const exact = listClose(request, watch, 0.002);
+    assert.ok(exact.length > 0);
+    assert.deepEqual(listClose(request, watch, 0.002, 0), exact);
+  });
+
   test("Rank #6: fresh searchMeshes streams first close pass in N calls (not 2N), evaluates folded edges once, and reused watch recomputes", (): void => {
     const { one, state, own, places } = foldedPair();
     const way: number = 0.002;
@@ -707,7 +797,7 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
     assert.ok(finiteAcceptedEdges > 0, "finite accepted edges must save 1 nearestShares call each");
     assert.equal(foldedEvaluated + finiteAcceptedEdges, acceptedEdges);
 
-    // Reusing watch (which stores only IDs) on shifted positions recomputes distances on the new positions.
+    // A list without a certified drift still recomputes every distance.
     const movedPlaces: Float64Array = places.slice();
     for (let pt: number = 3; pt < 6; ++pt) movedPlaces[3 * pt + 2]! += 0.001;
     const reusedClose = listClose({ ...given, sweep: { before: movedPlaces } }, streamedWatch, way);

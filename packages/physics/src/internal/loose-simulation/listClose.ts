@@ -19,17 +19,21 @@ import { nearestShares } from "./nearestShares";
  * Most of what a list names is too far in this step. That is told by the distance alone, before anything else is read.
  *
  * @param way Metres that a point goes in the step at most.
+ * @param drift Maximum displacement since the search after subtracting a shared translation, including roundoff.
  */
 export function listClose(
   given: IGiven,
-  { corners, edges }: Pick<ILooseWatch, "corners" | "edges">,
+  { corners, edges, cornerGaps, edgeGaps }: Pick<ILooseWatch, "corners" | "edges" | "cornerGaps" | "edgeGaps">,
   way: number,
+  drift: number = Infinity,
 ): readonly ILooseClose[] {
   const { one, sweep: { before } } = given;
   const { facets, edges: lines } = one.meshes!;
   const collector: ICloseCollector = createCloseCollector(given, way);
   const weights: Float64Array = new Float64Array(3);
+  const reach: number = 2 * (way + drift);
   for (let at: number = 0; at < corners.length; at += 2) {
+    if (cornerGaps && cornerGaps[at / 2]! > reach) continue;
     const point: number = corners[at]!;
     const facet: number = corners[at + 1]!;
     const distSq: number = nearestOnFacet(
@@ -42,6 +46,7 @@ export function listClose(
     collector.addCorner(point, facet, distSq, weights);
   }
   for (let at: number = 0; at < edges.length; at += 2) {
+    if (edgeGaps && edgeGaps[at / 2]! > reach) continue;
     const edge: number = edges[at]!;
     const other: number = edges[at + 1]!;
     const a: number = lines[2 * edge]!;

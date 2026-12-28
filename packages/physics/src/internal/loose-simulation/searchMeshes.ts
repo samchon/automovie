@@ -159,6 +159,7 @@ export function searchMeshes(
       ? searchCache.pointBoxes
       : new Float64Array(6 * pointCount);
   const corners: number[] = [];
+  const cornerGaps: number[] | undefined = slack > 0 ? [] : undefined;
   for (let at: number = 0; at < pointCount; ++at) {
     const point: number = points[at]!;
     const m1: number = owners[point]!;
@@ -201,6 +202,7 @@ export function searchMeshes(
         );
         if (distSq <= reach * reach) {
           corners.push(point, facet);
+          cornerGaps?.push(boxGap(spots, at, around, local, slack));
           if (firstClose !== undefined)
             firstClose.addCorner(point, facet, distSq, shares);
         }
@@ -242,6 +244,7 @@ export function searchMeshes(
   }
 
   const pairs: number[] = [];
+  const edgeGaps: number[] | undefined = slack > 0 ? [] : undefined;
   for (let m1: number = 0; m1 < matterCount; ++m1) {
     const ids1 = matterEdgeIds[m1];
     if (!ids1 || !asks[m1]) continue;
@@ -278,6 +281,7 @@ export function searchMeshes(
           const secondEdge: number = edge < other ? other : edge;
           if (reach === Infinity) {
             pairs.push(firstEdge, secondEdge);
+            edgeGaps?.push(-Infinity);
             if (firstClose !== undefined) {
               const distSq: number = nearestShares(
                 places,
@@ -300,6 +304,7 @@ export function searchMeshes(
             );
             if (distSq <= reach * reach) {
               pairs.push(firstEdge, secondEdge);
+              edgeGaps?.push(boxGap(along1, local1, along2, local2, slack));
               if (firstClose !== undefined)
                 firstClose.addEdge(firstEdge, secondEdge, distSq, shares);
             }
@@ -312,5 +317,32 @@ export function searchMeshes(
     ...found,
     corners: Uint32Array.from(corners),
     edges: Uint32Array.from(pairs),
+    ...(cornerGaps && edgeGaps ? {
+      cornerGaps: Float64Array.from(cornerGaps),
+      edgeGaps: Float64Array.from(edgeGaps),
+    } : {}),
   };
+}
+
+/**
+ * The largest axis separation of the two boxes bounds the distance from below.
+ * Remove only the two search margins, leaving both original radii even after thinning.
+ * Allow for rounding in the expanded bounds, subtraction, drift and weighted positions.
+ */
+function boxGap(
+  a: Float64Array,
+  first: number,
+  b: Float64Array,
+  second: number,
+  slack: number,
+): number {
+  let gap: number = -Infinity;
+  let scale: number = Math.max(1, slack);
+  for (let axis: number = 0; axis < 3; ++axis) {
+    const i = 6 * first + axis;
+    const j = 6 * second + axis;
+    gap = Math.max(gap, a[i]! - b[j + 3]!, b[j]! - a[i + 3]!);
+    scale = Math.max(scale, -a[i]!, a[i + 3]!, -b[j]!, b[j + 3]!);
+  }
+  return gap + 2 * slack - 32 * Number.EPSILON * scale;
 }

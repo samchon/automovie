@@ -702,6 +702,8 @@ export function sweepMeshes(
     }
     return most;
   }
+  /** Translation in the last drift measurement, for the rounding allowance on reuse. */
+  let translation: number = 0;
   /** What all go together brings no two of them nearer. */
   function measureApart(from: Float64Array, to: Float64Array): number {
     const { points } = meshes!;
@@ -716,6 +718,8 @@ export function sweepMeshes(
       mz += to[at + 2]! - from[at + 2]!;
     }
     const inv: number = 1 / count;
+    if (from === known?.places)
+      translation = Math.max(Math.abs(mx), Math.abs(my), Math.abs(mz)) * inv;
     return measureMost(from, to, mx * inv, my * inv, mz * inv);
   }
   const way: number = measureApart(before.places, places);
@@ -727,8 +731,10 @@ export function sweepMeshes(
   const slack: number = way +
     Math.min((SERVES - 1) * way, spacingOf() / 2) +
     distance;
-  const reuseWatch: boolean = known !== null && known.slack <= 2 * slack &&
-    measureApart(known.places, before.places) + way <= known.slack;
+  const drift: number = known !== null && known.slack <= 2 * slack
+    ? measureApart(known.places, before.places)
+    : Infinity;
+  const reuseWatch: boolean = known !== null && drift + way <= known.slack;
   let watch: ILooseWatch;
   let close: readonly ILooseClose[];
   if (reuseWatch) {
@@ -739,7 +745,7 @@ export function sweepMeshes(
       masses.length - strung,
       (watch.corners.length + watch.edges.length) / 2,
     );
-    close = listClose(run, watch, way);
+    close = listClose(run, watch, way, drift + 32 * Number.EPSILON * translation);
   } else {
     const collector = createCloseCollector(run, way);
     watch = {
