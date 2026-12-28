@@ -45,6 +45,7 @@ import { recordWalk } from "../internal/test/clip-fitting/recordWalk";
 import { readStaged } from "../internal/test/readStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
 import { withTimed } from "../internal/test/trial/withTimed";
+import { AutoMovieKinematicsBaseLaying } from "./AutoMovieKinematicsBaseLaying";
 import { AutoMovieKinematicsClipFitting } from "./AutoMovieKinematicsClipFitting";
 import { AutoMovieKinematicsPathLaying } from "./AutoMovieKinematicsPathLaying";
 import { AutoMovieKinematicsPathPlaying } from "./AutoMovieKinematicsPathPlaying";
@@ -754,7 +755,9 @@ describe("A recorded chain on a chain", (): void => {
         const p = new Float64Array(3);
         const q = new Float64Array(4);
         Cubic.readStagedCurve(played?.place ?? motion.place, played ? t : t / duration, "right", p);
-        Cubic.readStagedCurve(played?.attitude ?? motion.attitude!, played ? t : t / duration, "right", q);
+        const attitude = played?.attitude ?? motion.attitude;
+        assert.ok(attitude);
+        Cubic.readStagedCurve(attitude, played ? t : t / duration, "right", q);
         return { x: p[0]!, turn: Q.normalize({ x: q[0]!, y: q[1]!, z: q[2]!, w: q[3]! }) };
       };
     };
@@ -883,6 +886,37 @@ describe("A recorded chain on a chain", (): void => {
         return { x: p[0]!, turn: Q.normalize({ x: q[0]!, y: q[1]!, z: q[2]!, w: q[3]! }) };
       };
     };
+    // Use the same channel accuracy when fitting and laying the base.
+    const scalarRig = (): IAutoMovieRig => ({
+      ...createChain([1]),
+      channels: [{ id: "glow", unit: "1", range: { least: 0, most: 10 }, rest: 1, tolerance: 0.001 }],
+    });
+    const playGlow = (answer: IAutoMovieClipFit) => {
+      const base = baseOf(answer);
+      assert.ok(base.during.to);
+      const curve = withTimed({
+        type: "staging", id: "scalar", gravity: V.create(0, -9.81, 0), clearance: null,
+        tolerance: TOLERANCE, end: base.during.to,
+        bodies: [{ id: "chain", start: answer.start, rig: scalarRig() }],
+        statements: [{ type: "instant", id: "start", at: { type: "second", second: 0 } }, base],
+      }, ({ staging, schedule }) => {
+        const moments = new Set(schedule.seconds);
+        for (const { at } of base.keys) {
+          assert.ok(at.type === "instant" && typeof at.offset === "number");
+          assert.ok(moments.has(at.offset), JSON.stringify({ wanted: at.offset, actual: [...moments] }));
+        }
+        const pieces = acceptStaged(AutoMovieKinematicsBaseLaying.lay({ staging, schedule, carried: [] }));
+        const index = staging.bodies[0]!.rig.coordinates.findIndex(({ of }) => of === "glow");
+        return pieces.find(({ body }) => body === 0)!.coordinates[index];
+      });
+      assert.ok(curve);
+      return (t: number, side: "left" | "right" = "right") => {
+        const value = new Float64Array(1);
+        const rate = new Float64Array(1);
+        Cubic.readStagedCurve(curve, t, side, value, rate);
+        return { value: value[0]!, rate: rate[0]! };
+      };
+    };
     const recording = (tracks: IAutoMovieClip["tracks"], duration: number, offset = 0, time: number = TOLERANCE.time) =>
       AutoMovieKinematicsClipFitting.fit({
         clip: { ...source.clip, duration, tracks }, links: source.links, rig, body: "chain",
@@ -929,6 +963,52 @@ describe("A recorded chain on a chain", (): void => {
       const play = staged(acceptStaged(result));
       const x = play(start + 1 / 1024).x;
       assert.ok(Math.abs(x - 20 / 27) <= TOLERANCE.distance, String(x));
+    });
+    test("the event clock preserves a mapped cubic between its stationary keys", () => {
+      const start = 4398046511104;
+      const h = 3 / 2048;
+      const answer = acceptStaged(AutoMovieKinematicsClipFitting.fit({
+        clip: { ...source.clip, duration: h, tracks: [{
+          channel: { kind: "node", node: "root", path: "weights" }, times: [0, h],
+          interpolation: "cubicspline", values: [0, 0, 0, 0, 1, 0],
+        }] }, links: source.links,
+        rig: admit(scalarRig()),
+        body: "chain", from: { type: "instant", id: "start", offset: start }, tolerance: TOLERANCE,
+        map: mapOf([1], { channels: [
+          { node: "root", path: "weights", component: 0, to: "glow", factor: 1, offset: 0, error: 0.001 },
+        ] }),
+      }));
+      const key = baseOf(answer).keys.find(({ at }) => at.type === "instant" && at.offset === start + 1 / 1024);
+      const value = key?.values.find(({ of }) => of === "glow");
+      assert.ok(typeof value?.value === "number" && Math.abs(value.value - 20 / 27) <= 0.001);
+      assert.ok(typeof value.rate === "number" && Math.abs(value.rate * h - 4 / 3) <= 0.001);
+      const actual = playGlow(answer)(start + 1 / 1024);
+      assert.ok(Math.abs(actual.value - 20 / 27) <= 0.001);
+      assert.ok(Math.abs(actual.rate * h - 4 / 3) <= 0.001);
+    });
+    test("the staged base preserves a tiny mapped cubic before its hold", () => {
+      const h = 1e-110;
+      const answer = acceptStaged(AutoMovieKinematicsClipFitting.fit({
+        clip: { ...source.clip, tracks: [{
+          channel: { kind: "node", node: "root", path: "weights" }, times: [0, h, 2],
+          interpolation: "cubicspline", values: [0, 0, 0, 0, 1, 0, 0, 1, 0],
+        }] }, links: source.links,
+        rig: admit(scalarRig()),
+        body: "chain", from: { type: "instant", id: "start" }, tolerance: TOLERANCE,
+        map: mapOf([1], { channels: [
+          { node: "root", path: "weights", component: 0, to: "glow", factor: 1, offset: 0, error: 0.001 },
+        ] }),
+      }));
+      const keys = baseOf(answer).keys;
+      assert.deepEqual(keys.map(({ at }) => at.type === "instant" && at.offset), [0, h, 2]);
+      assert.deepEqual(keys.map(({ values }) => values.find(({ of }) => of === "glow")?.value), [0, 1, 1]);
+      const play = playGlow(answer);
+      for (const u of [0, 0.125, 0.25, 0.5, 0.75, 1]) {
+        const { value, rate } = play(u * h);
+        assert.ok(Math.abs(value - u * u * (3 - 2 * u)) <= 0.001, String(value));
+        assert.ok(Math.abs(rate * h - 6 * u * (1 - u)) <= 0.001, String(rate));
+      }
+      assert.equal(play(1).value, 1);
     });
     test("a mapped cut leaves the incoming speed of a stated contact intact", () => {
       const result = AutoMovieKinematicsClipFitting.fit({
@@ -980,6 +1060,9 @@ describe("A recorded chain on a chain", (): void => {
       assert.deepEqual(value?.incoming, { value: 2, rate: 0 });
       assert.equal(value?.value, 0);
       assert.equal(value?.rate, 0);
+      const play = playGlow(answer);
+      assert.equal(play(1, "left").value, 2);
+      assert.equal(play(1).value, 0);
     });
     test("a short mapped cubic has its two rates even with equal values", () => {
       const h = 1 / 2048;
@@ -1015,6 +1098,31 @@ describe("A recorded chain on a chain", (): void => {
       const value = key?.values.find(({ of }) => of === "glow");
       assert.deepEqual(value?.incoming, { value: 0, rate: -4 / h });
       assert.equal(value?.rate, 8 / h);
+      const play = playGlow(answer);
+      assert.equal(play(h / 2).value, 1);
+      assert.equal(play(h * 1.5).value, 2);
+      assert.equal(play(h, "left").rate, -4 / h);
+      assert.equal(play(h).rate, 8 / h);
+    });
+    test.each(["linear", "cubicspline"] as const)("a %s carrier reverses at the key with both native velocities", (interpolation) => {
+      const track = {
+        ...step, interpolation,
+        values: [0, 1, 0].flatMap((x, i) => interpolation === "linear" ? [x, 1, 0] :
+          [i === 2 ? -1 : 1, 0, 0, x, 1, 0, i === 0 ? 1 : -1, 0, 0]),
+      };
+      const result = recording([track], 2);
+      assert.ok(result.success);
+      const answer = result.value;
+      const path = answer.statements.find((s) => s.type === "path");
+      assert.ok(path?.type === "path" && path.course.type === "points");
+      const key = path.course.points.find(({ at }) => at?.type === "instant" && at.offset === 1);
+      assert.equal(key?.incoming?.velocity.x, 1);
+      assert.equal(key?.velocity?.x, -1);
+      assert.equal(path.course.points.length, 3);
+      assert.ok(!result.warnings?.some(({ kind }) => kind === "conflict"));
+      const play = staged(answer);
+      for (const t of [0.5, 0.99975, 1, 1.00025, 1.5])
+        assert.ok(Math.abs(play(t).x - (1 - Math.abs(1 - t))) <= TOLERANCE.distance);
     });
     test("a staged event preserves a velocity cut even where the carrier place agrees", () => {
       const links = [deck.at(-1)!, { ...source.links[0]!, parent: "deck" }, source.links[1]!];

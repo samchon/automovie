@@ -14,8 +14,8 @@ import { prepareTouchMotion } from "./prepareTouchMotion";
  * Direct translation uses its native polynomial. For a child use the
  * velocity of its origin in world axes through the whole hierarchy. Read
  * the two source velocities separately, including the clamped tails.
- * Playback has only one velocity at a knot. Keep the slower side there
- * and confine the difference to a short piece on the other side.
+ * Where a common velocity would spoil an interior piece, keep both
+ * native velocities. Repeated ends still share their seam velocity.
  */
 export function readCarrierTravel(
   map: IAutoMovieClipMap,
@@ -40,6 +40,7 @@ export function readCarrierTravel(
   const track = link.translation;
   const firm = new Set<number>();
   const shared = new Map<number, Float64Array>();
+  const incoming = new Map<number, Float64Array>();
   const zero = new Float64Array(3);
   const fixed = !pieces && (!track || track.interpolation === "step" || constantClipTrack(track));
   const world = (x: number, y: number, z: number) => {
@@ -137,6 +138,11 @@ export function readCarrierTravel(
         const limit = distance / mismatch;
         if (width <= limit) continue;
         firm.add(t);
+        if (t > 0 && t < duration) {
+          incoming.set(t, before);
+          shared.set(t, after);
+          break;
+        }
         const guard = t + side * Math.min(width / 2, limit);
         if (guard === t || guard === next || Math.abs(guard - t) > 2 * limit) unresolved = true;
         else firm.add(guard);
@@ -144,6 +150,6 @@ export function readCarrierTravel(
     }
   }
   return {
-    read, firm, get unresolved() { return unresolved; },
+    read, firm, incoming, get unresolved() { return unresolved; },
   };
 }

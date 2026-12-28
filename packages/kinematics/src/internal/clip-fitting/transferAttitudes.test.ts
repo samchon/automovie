@@ -11,9 +11,11 @@ import { playClipFit } from "../test/clip-fitting/playClipFit";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { atMoment } from "../test/trial/atMoment";
 import { guardClipTurns } from "./guardClipTurns";
+import { keyClipPoses } from "./keyClipPoses";
 import { listClipSeconds } from "./listClipSeconds";
 import { prepareClipFrames } from "./prepareClipFrames";
 import { prepareClipLinks } from "./prepareClipLinks";
+import { prepareClipNeighbours } from "./prepareClipNeighbours";
 import { sampleClip } from "./sampleClip";
 import { settleClipLinks } from "./settleClipLinks";
 import { turnAbout } from "./turnAbout";
@@ -44,6 +46,47 @@ function request(motion: IAutoMovieRigJointMotion, track: IAutoMovieTrack): Auto
     tolerance: { distance: 0.001, angle: 0.001, time: 0.001 },
   };
 }
+
+test("key reduction never takes a velocity stencil through an event", () => {
+  const frames = [0, 1, 2, 3, 3, 3.5, 4, 4, 5, 6, 7].map((time, i) => ({
+    time, jumps: i === 3 || i === 6,
+  }));
+  for (const keys of [new Set([0, 2, 3, 4, 6]), new Set([1, 2, 5, 6, 7]), new Set<number>()]) {
+    const lookup = prepareClipNeighbours(frames, keys);
+    for (const i of frames.keys()) for (const side of [-1, 1] as const) {
+      const expected: number[] = [];
+      for (let j = i + side; j >= 0 && j < frames.length && expected.length < 2; j += side) {
+        if (frames[Math.min(j, j - side)]!.jumps) break;
+        if (keys.has(frames[j]!.time)) expected.push(j);
+      }
+      assert.deepEqual(lookup(i, side), expected);
+    }
+  }
+});
+
+test.each([32, 64])("key reduction finds the two nearest source keys without walking %i contact edges per side", (count) => {
+  const props = request(ball(90), {
+    channel: { kind: "node", node: "hand", path: "rotation" },
+    interpolation: "linear", times: [0, 1], values: [0, 0, 0, 1, 0, 0, 0, 1],
+  });
+  const empty = new Float64Array();
+  const firm = Array.from({ length: count + 1 }, (_, i) => i);
+  const frames = firm.map((i) => ({
+    time: i / count, jumps: false, places: empty, turns: empty, mirrors: empty, numbers: empty,
+  }));
+  const poses = firm.map((i) => ({
+    root: Float64Array.of(0, 0, 0, 0, 0, 0, 1), values: Float64Array.of(i / count, 0, 0),
+  }));
+  const sides = new Map(firm.map((i) => [i, new Map<number, -1 | 1>([[0, 1], [1, -1]])]));
+  let lookups = 0;
+  const keys = new Set([0, 1]);
+  const has = keys.has.bind(keys);
+  keys.has = (t) => { ++lookups; return has(t); };
+  const answer = keyClipPoses(props, frames, poses, firm.map(() => empty), () => empty, firm, sides, keys);
+  assert.deepEqual(answer.kept, firm);
+  assert.ok(answer.rates.every(({ values }) => values[0] === 1));
+  assert.ok(lookups <= 6 * (count + 1), String(lookups));
+});
 
 test.each([32, 64])("sample refinement visits each stationary tail interval locally at %i keys", (count) => {
   const times = Array.from({ length: count + 1 }, (_, i) => i / count);

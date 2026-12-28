@@ -1,5 +1,6 @@
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipNeighbour } from "./IClipNeighbour";
+import type { prepareClipNeighbours } from "./prepareClipNeighbours";
 
 /**
  * The two samples beside another one from which its rate is read: one on each side, at an
@@ -14,7 +15,7 @@ export function findClipNeighbours(
   index: number,
   repeats: boolean,
   side?: -1 | 1,
-  keys?: ReadonlySet<number>,
+  keys?: ReturnType<typeof prepareClipNeighbours>,
 ): readonly IClipNeighbour[] {
   const last: number = frames.length - 1;
   const { time } = frames[index]!;
@@ -31,7 +32,7 @@ export function findClipNeighbours(
       { index: last - 1, from: last, seconds: frames[last - 1]!.time - frames[last]!.time },
       { index: 1, from: 0, seconds: frames[1]!.time - frames[0]!.time },
     ];
-  const beside = (step: -1 | 1, keyed: boolean): readonly number[] => {
+  const beside = (step: -1 | 1): readonly number[] => {
     const found: number[] = [];
     for (
       let at: number = index +
@@ -40,18 +41,17 @@ export function findClipNeighbours(
       at += step
     ) {
       if (frames[Math.min(at, at - step)]!.jumps) break;
-      if (keyed && keys !== undefined && !keys.has(frames[at]!.time)) continue;
       found.push(at);
     }
     return found;
   };
-  const before: readonly number[] = beside(-1, false);
-  const behind: readonly number[] = beside(1, false);
+  const before: readonly number[] = beside(-1);
+  const behind: readonly number[] = beside(1);
   const sided: readonly number[] | null =
     side === undefined
       ? null
       : (() => {
-          const keyed: readonly number[] = keys === undefined ? [] : beside(side, true);
+          const keyed: readonly number[] = keys?.(index, side) ?? [];
           if (keyed.length === 2) return keyed;
           const plain: readonly number[] = side === -1 ? before : behind;
           return plain.length === 2 ? plain : null;

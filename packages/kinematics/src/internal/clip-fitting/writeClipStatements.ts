@@ -113,9 +113,9 @@ export function writeClipStatements(
   // incoming field only on channels that change value or rate.
   const outgoing = kept.filter((i) => !frames[i]!.jumps);
   const event = (i: number) => frames[i - 1]?.jumps === true;
-  const point = (i: number) => ({
+  const point = (i: number, velocity = rates[i]!.travel) => ({
     place: vectorAt(poses[i]!.root, 0),
-    velocity: V.scale(vectorAt(rates[i]!.travel, 0), 1 / pace),
+    velocity: V.scale(vectorAt(velocity, 0), 1 / pace),
   });
   const attitude = (i: number) => ({
     rotation: quaternionAt(poses[i]!.root, 3),
@@ -139,10 +139,12 @@ export function writeClipStatements(
       in: map.place.in,
       points: outgoing.flatMap((index) => {
         const before = inserts?.get(event(index) ? index - 1 : index);
+        const arrival = rates[index]!.incomingTravel;
         const key = {
           at: instant(frames[index]!.time),
           ...point(index),
           ...(movedAt(index) && { incoming: point(index - 1) }),
+          ...(arrival && { incoming: point(index, arrival) }),
         };
         return before ? [...before.map(({ offset, place, velocity }) => ({
           at: { ...from, offset }, place, velocity,
@@ -203,9 +205,14 @@ export function writeClipStatements(
     pace: { type: "keyed" },
     keys: outgoing.flatMap((index, order) => {
       const named: readonly number[] = order === 0 ? moved : live;
+      const before = inserts?.get(event(index) ? index - 1 : index) ?? [];
       return named.length === 0
         ? []
         : [
+            ...before.flatMap(({ offset, values }) => values.length === 0 ? [] : [{
+              at: { ...from, offset },
+              values: values.map(({ coordinate, value, rate }) => ({ ...coordinateName(coordinate), value, rate })),
+            }]),
             {
               at: instant(frames[index]!.time),
               values: named.map((coordinate) => ({

@@ -400,9 +400,11 @@ export function fitClip(
     travel,
     fits,
     numbers,
+    carrier.incoming,
   );
   const offset = props.from.offset === undefined ? 0 : readWritten(props.from.offset);
-  const clock = checkClipClock(frames, keys, offset ?? 0, pace, tolerance);
+  const clock = checkClipClock(frames, keys, offset ?? 0, pace, tolerance,
+    channels.map((coordinate, i) => ({ coordinate, error: map.channels[i]!.error })));
   if (carrier?.unresolved || clock.unresolved)
     tell([clipFinding("warning", {
       kind: "undecided", segments: ["clip"], value: clip.duration,

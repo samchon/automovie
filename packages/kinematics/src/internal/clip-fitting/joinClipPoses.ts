@@ -26,12 +26,13 @@ export function joinClipPoses(
   toRate: IClipPoseRate,
   seconds: number,
   at: number,
+  selected?: { readonly indices: readonly number[]; readonly values: Float64Array },
 ): IClipPose {
   const place: Float64Array = joinClipNumbers(
     from.root.subarray(0, 3),
     fromRate.travel,
     to.root.subarray(0, 3),
-    toRate.travel,
+    toRate.incomingTravel ?? toRate.travel,
     seconds,
     at,
   );
@@ -50,6 +51,7 @@ export function joinClipPoses(
     toRate.values,
     seconds,
     at,
+    selected,
   );
   followClipLeaders(rig, led, values);
   return {

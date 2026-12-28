@@ -88,10 +88,16 @@ export function sampleClip(
         continue;
       const misses = (sample: IClipFrame): boolean =>
         differs(links, numbers, frame, rate(node), sample, to, rate(next), error);
-      if (misses(node.middle ??= read(middle, false)) || (curved && (
-        misses(node.left ??= read(frame.time + (middle - frame.time) / 2, false)) ||
-        misses(node.right ??= read(middle + (to.time - middle) / 2, false))
-      ))) split.push(node);
+      node.middle ??= read(middle, false);
+      if (misses(node.middle)) split.push(node);
+      else if (curved) {
+        node.left ??= read(frame.time + (middle - frame.time) / 2, false);
+        if (misses(node.left)) split.push(node);
+        else {
+          node.right ??= read(middle + (to.time - middle) / 2, false);
+          if (misses(node.right)) split.push(node);
+        }
+      }
     }
     dirty = new Set();
     for (const node of split) {

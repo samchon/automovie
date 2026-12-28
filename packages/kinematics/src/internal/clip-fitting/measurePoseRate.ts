@@ -16,6 +16,7 @@ import type { IClipPoseRate } from "./IClipPoseRate";
 import { findClipNeighbours } from "./findClipNeighbours";
 import { measureClipRate } from "./measureClipRate";
 import { measureClipTurning } from "./measureClipTurning";
+import type { prepareClipNeighbours } from "./prepareClipNeighbours";
 import { weighClipNeighbours } from "./weighClipNeighbours";
 
 /**
@@ -30,7 +31,7 @@ export function measurePoseRate(
   index: number,
   repeats: boolean,
   sides?: ReadonlyMap<number, -1 | 0 | 1>,
-  keys?: ReadonlySet<number>,
+  keys?: ReturnType<typeof prepareClipNeighbours>,
 ): IClipPoseRate {
   const neighbours: readonly IClipNeighbour[] = findClipNeighbours(
     frames,

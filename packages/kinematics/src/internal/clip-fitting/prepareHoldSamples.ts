@@ -13,12 +13,10 @@ import type { IClipKeys } from "./IClipKeys";
 import type { IClipLink } from "./IClipLink";
 import type { IClipTouch } from "./IClipTouch";
 import { constantClipTrack } from "./constantClipTrack";
-import { joinClipPoses } from "./joinClipPoses";
-import { orderClipLeaders } from "./orderClipLeaders";
 import { prepareMovingHold } from "./prepareMovingHold";
+import { prepareStandingHold } from "./prepareStandingHold";
 import type { readCarrierTravel } from "./readCarrierTravel";
 import { seeRigTouch } from "./seeRigTouch";
-import { sweepClipPose } from "./sweepClipPose";
 
 type Pose = IAutoMovieRigidTransform;
 type Emit = (pose: Pose, seconds: number) => void;
@@ -46,7 +44,7 @@ export function prepareHoldSamples(
   const rigid = carrier && !map.slides.length && !links.some(({ used, rotation, scale: size }) =>
     used && [rotation, size].some((track) =>
       track && track.interpolation !== "step" && !constantClipTrack(track)));
-  let leaders: ReturnType<typeof orderClipLeaders> | undefined;
+  let standing: ReturnType<typeof prepareStandingHold> | undefined;
   return (contact, index, a, b, emit) => {
     const touch = touches[contact]!;
     const { stands } = touch.entry;
@@ -77,11 +75,11 @@ export function prepareHoldSamples(
       emit(a, duration);
       return;
     }
+    const site = stands ? { ...touch, link: 0 } : undefined;
     const read = (u: number): Pose => {
-      if (stands) {
-        leaders ??= orderClipLeaders(rig);
-        const pose = joinClipPoses(rig, leaders, left, l, right, r, duration, duration * u);
-        return seeRigTouch(touch, frames[index]!, sweepClipPose(rig, pose), scale);
+      if (site) {
+        standing ??= prepareStandingHold(rig, touches, { poses, rates });
+        return seeRigTouch(site, frames[index]!, standing(touch.link, index, duration, u), scale);
       }
       return support!.at(second(u), false);
     };

@@ -16,8 +16,12 @@ import { joinClipNumbers } from "./joinClipNumbers";
 export function checkClipClock(
   frames: readonly IClipFrame[], { kept, poses, rates }: IClipKeys,
   offset: number, pace: number, tolerance: IAutoMovieTolerance,
+  channels: readonly { coordinate: number; error: number }[],
 ) {
-  const inserts = new Map<number, { offset: number; place: IAutoMovieVector3; velocity: IAutoMovieVector3 }[]>();
+  const inserts = new Map<number, {
+    offset: number; place: IAutoMovieVector3; velocity: IAutoMovieVector3;
+    values: { coordinate: number; value: number; rate: number }[];
+  }[]>();
   const second = (i: number) => frames[i]!.time * pace;
   const clock = (i: number) => offset + second(i);
   const driftAt = (i: number) => Math.abs((clock(i) - offset) - second(i));
@@ -43,9 +47,10 @@ export function checkClipClock(
     const b = poses[i]!.root;
     const l = rates[j]!;
     const r = rates[i]!;
-    const speed = Math.max(M.norm(l.travel), M.norm(r.travel)) / pace;
+    const arrival = r.incomingTravel ?? r.travel;
+    const speed = Math.max(M.norm(l.travel), M.norm(arrival)) / pace;
     const middle = (axis: number) => 3 * (b[axis]! - a[axis]!) / h -
-      (l.travel[axis]! + r.travel[axis]!) / pace;
+      (l.travel[axis]! + arrival[axis]!) / pace;
     const bound = Math.max(speed, M.hypot(middle(0), middle(1), middle(2)));
     // A normalized quaternion's angular speed is bounded by twice
     // the raw derivative over its minimum norm. Project all controls
@@ -58,7 +63,17 @@ export function checkClipClock(
         lower * M.radians(tolerance.angle)) unresolved = true;
     // In addition to time displacement, the Hermite velocity weights
     // change by at most a quarter of the change of duration.
-    if (miss * bound + Math.abs(end - start - h) * speed / 4 <= tolerance.distance / 2) continue;
+    const change = Math.abs(end - start - h);
+    const guardsFor = [];
+    for (const { coordinate, error: allowed } of channels) {
+      const left = l.values[coordinate]! / pace;
+      const right = r.values[coordinate]! / pace;
+      const mid = 3 * (poses[i]!.values[coordinate]! - poses[j]!.values[coordinate]!) / h - left - right;
+      const endpoint = Math.max(Math.abs(left), Math.abs(right));
+      if (miss * Math.max(endpoint, Math.abs(mid)) + change * endpoint / 4 > allowed / 2)
+        guardsFor.push({ coordinate, left, mid, right });
+    }
+    if (!guardsFor.length && miss * bound + change * speed / 4 <= tolerance.distance / 2) continue;
     // Restrict the source cubic to the first and last representable
     // interior instants. Between them the value and derivative at both
     // ends reproduce that cubic. No staging instant lies in either gap.
@@ -72,12 +87,18 @@ export function checkClipClock(
         unresolved = true;
         continue;
       }
-      const position = joinClipNumbers(a.subarray(0, 3), l.travel, b.subarray(0, 3), r.travel,
+      const position = joinClipNumbers(a.subarray(0, 3), l.travel, b.subarray(0, 3), arrival,
         h / pace, elapsed / pace);
       const u = elapsed / h;
-      const rate = (axis: number) => ((1 - u) * (1 - u) * l.travel[axis]! + u * u * r.travel[axis]!) / pace +
+      const rate = (axis: number) => ((1 - u) * (1 - u) * l.travel[axis]! + u * u * arrival[axis]!) / pace +
         2 * u * (1 - u) * middle(axis);
-      guards.push({ offset: t, place: vectorAt(position, 0), velocity: { x: rate(0), y: rate(1), z: rate(2) } });
+      const values = guardsFor.map(({ coordinate, left, mid, right }) => ({
+        coordinate,
+        value: (1 - u) * (1 - u) * ((1 + 2 * u) * poses[j]!.values[coordinate]! + u * h * left) +
+          u * u * ((3 - 2 * u) * poses[i]!.values[coordinate]! - (1 - u) * h * right),
+        rate: (1 - u) * (1 - u) * left + 2 * u * (1 - u) * mid + u * u * right,
+      }));
+      guards.push({ offset: t, place: vectorAt(position, 0), velocity: { x: rate(0), y: rate(1), z: rate(2) }, values });
     }
     if (guards.length) inserts.set(i, guards);
   }

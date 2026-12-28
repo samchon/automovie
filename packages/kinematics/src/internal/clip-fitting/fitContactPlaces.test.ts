@@ -11,8 +11,12 @@ import type { IClipLink } from "./IClipLink";
 import type { IClipTouch } from "./IClipTouch";
 import { fitContactPlaces } from "./fitContactPlaces";
 import { groupClipSpans } from "./groupClipSpans";
+import { joinClipPoses } from "./joinClipPoses";
 import { measureClipArrival } from "./measureClipArrival";
+import { orderClipLeaders } from "./orderClipLeaders";
 import { prepareHoldSamples } from "./prepareHoldSamples";
+import { prepareStandingHold } from "./prepareStandingHold";
+import { sweepClipPose } from "./sweepClipPose";
 
 const during = { start: 0, end: 1 };
 const touch: IClipTouch = {
@@ -24,6 +28,84 @@ const touch: IClipTouch = {
   point: { link: 0, at: TRIAL_ORIGIN }, support: { link: -1, at: TRIAL_ORIGIN },
   site: "sole", link: 0, frame: TRIAL_ORIGIN, ratio: 1,
 };
+
+test("standing hold readers sweep the contacted chain once per fraction across sites", () => {
+  const counts = [16, 32].map((count) => {
+    const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: createChain(Array.from({ length: count }, () => 1)) }));
+    let target = 0;
+    let tail = 0;
+    const links = new Proxy(rig.links, {
+      get(rows, key, receiver) {
+        if (key === "1") ++target;
+        if (typeof key === "string" && /^\d+$/u.test(key) && Number(key) > 1) ++tail;
+        return Reflect.get(rows, key, receiver);
+      },
+    });
+    let sweeps = 0;
+    const joints = new Proxy(rig.rig.joints!, {
+      get(rows, key, receiver) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++sweeps;
+        return Reflect.get(rows, key, receiver);
+      },
+    });
+    const empty = new Float64Array();
+    const frames = [0, 1].map((time) => ({
+      time, jumps: false, places: empty, turns: empty, mirrors: empty, numbers: empty,
+    }));
+    const poses = frames.map(({ time }) => ({
+      root: Float64Array.of(time, 0, 0, 0, 0, 0, 1), values: new Float64Array(rig.coordinates.length),
+    }));
+    const rates = frames.map(() => ({
+      travel: Float64Array.of(1, 0, 0), turning: new Float64Array(3), values: new Float64Array(rig.coordinates.length),
+    }));
+    const sample = prepareHoldSamples({
+      clip: { id: "source", name: null, duration: 1, loop: "none", tracks: [] },
+      rig: { ...rig, rig: { ...rig.rig, joints }, links }, links: [], body: "foot", from: { type: "instant", id: "start" },
+      map: { place: { in: { type: "world" }, turn: TRIAL_ORIGIN.rotation, root: TRIAL_ORIGIN },
+        pairs: [], contacts: [], slides: [], chains: [], channels: [], ends: [], scale: 1, pace: 1 },
+      tolerance: { distance: 0.002, angle: 0.2, time: 0.001 },
+    }, [], [0, 1].map((x) => ({ ...touch, link: 1, frame: {
+      ...TRIAL_ORIGIN, position: { x, y: 0, z: 0 },
+    } })), frames, { poses, rates, kept: [0, 1], distance: 0, angle: 0 }, 1);
+    const run = (x: number) => {
+      const at = (t: number) => ({ ...TRIAL_ORIGIN, position: { x: x + t, y: 0, z: 0 } });
+      const sites: number[] = [];
+      sample(x, 0, at(0), at(1), (p) => { sites.push(p.position.x); });
+      assert.deepEqual(sites, [x + 0.25, x + 0.75, x, x + 0.5, x + 1]);
+      assert.equal(sweeps, 3);
+      return { target, tail };
+    };
+    return [run(0), run(1)];
+  });
+  assert.ok(counts.every(([one, two]) => one!.tail === 0 && one!.target > 0 && one!.target === two!.target), JSON.stringify(counts));
+  assert.deepEqual(counts[0], counts[1]);
+});
+
+test("standing hold readers match a full sweep at distinct fractions and through a remote leader", () => {
+  const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: {
+    ...createChain([1, 1, 1], () => ({
+      type: "axes", axes: [{ id: "swing", motion: "turn", direction: { x: 1, y: 0, z: 0 },
+        rest: 0, range: { least: -90, most: 90 } }],
+    })),
+    couplings: [{
+      type: "table", id: "carry", leader: { of: "part-2" }, follower: { of: "part-0" },
+      rows: [{ leader: -90, follower: -45 }, { leader: 90, follower: 45 }],
+    }],
+  } }));
+  const poses = [0, 1].map((i) => ({
+    root: Float64Array.of(i, 0, 0, 0, 0, i, 1 - i), values: Float64Array.of(10, -30 * i, 60 * i),
+  }));
+  const rates = [0, 1].map((i) => ({
+    travel: Float64Array.of(1, 0, 0), turning: Float64Array.of(0, 0, i), values: Float64Array.of(0, 4, -i),
+  }));
+  const read = prepareStandingHold(rig, [{ ...touch, link: 1 }, { ...touch, link: 2 }], { poses, rates });
+  const led = orderClipLeaders(rig);
+  for (const [link, u] of [[2, 0.5], [1, 0.25], [2, 0.25], [1, 0.5], [2, 0.125]] as const) {
+    const pose = joinClipPoses(rig, led, poses[0]!, rates[0]!, poses[1]!, rates[1]!, 1, u);
+    const complete = sweepClipPose(rig, pose);
+    assert.deepEqual(read(link, 0, 1, u), complete.slice(link * 7, link * 7 + 7));
+  }
+});
 
 test.each([16, 32])("moving hold readers share a packed track across %i contacts", (count) => {
   const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: createChain([1]) }));

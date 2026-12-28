@@ -35,9 +35,9 @@ export function readRigNumber(
         (operand) => readRigNumber(rig, body, operand, cache),
       );
     case "range": {
-      const found = value.coordinate.body === body
-        ? (cache.resolve ??= findRigCoordinates(rig))(value.coordinate)
-        : null;
+      if (value.coordinate.body !== body) return null;
+      cache.resolve ??= findRigCoordinates(rig);
+      const found = cache.resolve(value.coordinate);
       if (!found) return null;
       const share: number | null = readRigNumber(
         rig,

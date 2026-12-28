@@ -21,6 +21,7 @@ import { joinClipPoses } from "./joinClipPoses";
 import { measurePoseRate } from "./measurePoseRate";
 import { orderClipLeaders } from "./orderClipLeaders";
 import { prepareClipBody } from "./prepareClipBody";
+import { prepareClipNeighbours } from "./prepareClipNeighbours";
 import { reduceClipKeys } from "./reduceClipKeys";
 
 const RAD_PER_DEG: number = Math.PI / 180;
@@ -48,6 +49,7 @@ export function keyClipPoses(
   travel?: readonly Float64Array[],
   fits?: (from: number, to: number, piece: number) => boolean,
   numbers?: readonly IClipNumber[],
+  incoming?: ReadonlyMap<number, Float64Array>,
 ): IClipKeys {
   // A stated edge may differ from a native key only by the rounding
   // of a sum (for instance a phase added to a period). Preserve both
@@ -70,6 +72,7 @@ export function keyClipPoses(
   const samples = order ? order.map((i) => frames[i]!) : frames;
   const targets = order ? order.map((i) => poses[i]!) : poses;
   const indexOf = order && new Map(order.map((i, k) => [i, k]));
+  const neighbours = keyTimes && contactSides?.size ? prepareClipNeighbours(samples, keyTimes) : undefined;
   const rates: readonly IClipPoseRate[] = frames.map((_, index) => {
     const rate = measurePoseRate(
       samples,
@@ -77,10 +80,12 @@ export function keyClipPoses(
       indexOf ? indexOf.get(aliases.get(index) ?? index)! : index,
       clip.loop === "repeat",
       contactSides?.get(index),
-      keyTimes,
+      neighbours,
     );
     if (!travel) return rate;
-    return { ...rate, travel: travel[index]! };
+    const arrival = frames[index]!.jumps || frames[index - 1]?.jumps
+      ? undefined : incoming?.get(frames[index]!.time);
+    return { ...rate, travel: travel[index]!, ...(arrival && { incomingTravel: arrival }) };
   });
   const resolve = findRigCoordinates(rig);
   const channels = map.channels.map(({ to, error }) => ({
@@ -173,9 +178,10 @@ export function keyClipPoses(
       const span = frames[to]!.time - start;
       const u = (frames[at]!.time - start) / span;
       const width = Math.max(frames[at + 1]!.time - frames[at]!.time, frames[at]!.time - frames[at - 1]!.time);
+      const arrival = rates[to]!.incomingTravel ?? rates[to]!.travel;
       const delta = (axis: number) =>
         6 * u * (1 - u) * (poses[to]!.root[axis]! - poses[from]!.root[axis]!) / span +
-        (1 - u) * (1 - 3 * u) * travel[from]![axis]! + u * (3 * u - 2) * travel[to]![axis]! - travel[at]![axis]!;
+        (1 - u) * (1 - 3 * u) * travel[from]![axis]! + u * (3 * u - 2) * arrival[axis]! - travel[at]![axis]!;
       channel = (V.distance(vectorAt(pose.root, 0), vectorAt(ref.root, 0)) +
         width * M.hypot(delta(0), delta(1), delta(2)) / 3) / halfDistTol;
     }
