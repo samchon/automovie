@@ -73,6 +73,53 @@ describe("Forces as a function of the state", (): void => {
     assert.equal(placements, 4);
   });
 
+  test("Prepare active influence readers once per declaration and solid", () => {
+    const central: Law = { ...base, type: "field", on: [0], in: world, even: null, central: 40 };
+    const even: Law = { ...central, even: vector(2), central: 0 };
+    const totals: number[][] = [];
+    for (const count of [8, 16]) {
+      const visits = Array<number>(count).fill(0);
+      const rotations = Array<number>(count).fill(0);
+      const solids = visits.map((_, i): IAutoMovieRigSolid => ({
+        kind: "mesh", id: "tet" + i, material: "stuff", closed: true,
+        get transform() {
+          ++rotations[i]!;
+          return at.transform;
+        },
+        positions: Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1),
+        get indices() {
+          ++visits[i]!;
+          return Uint32Array.of(0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3);
+        },
+      }));
+      const origin = state([3, -4, 0]);
+      function countWork(laws: Law[], mass: number | null): Float64Array {
+        visits.fill(0);
+        rotations.fill(0);
+        const result = ask(solids, laws, calm, mass);
+        assert.ok(result.success);
+        const first = read(result.value, origin);
+        assert.deepEqual(read(result.value, origin), first);
+        const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
+        totals.push([sum(visits), sum(rotations)]);
+        return first;
+      }
+      assert.equal(countWork([even], 3)[0], 6);
+      assert.deepEqual(countWork([{ ...central, on: [1] }], null), new Float64Array(6));
+      const water = fluid({ only: [{ body: 0, link: 0, solids: [1] }] });
+      near(countWork([water], 3)[1], 9810 / 6, 1e-9);
+      const field = countWork([central, central], null);
+      const mass = Array.from({ length: count }).reduce<number>((v) => v + 1 / 6, 0) * 1000;
+      near(field[0]!, -2 * 40 * 3 * mass / 125, 1e-9);
+      near(field[1]!, 2 * 40 * 4 * mass / 125, 1e-9);
+      assert.deepEqual(countWork([central, water], null), countWork([water, central], null));
+      assert.deepEqual(countWork([central, central], null), field);
+    }
+    assert.deepEqual(totals, [8, 16].flatMap((n) => [
+      [0, 0], [0, 0], [1, 1], [n, 0], [n, 1], [n, 1], [n, 0],
+    ]));
+  });
+
   test("a solid is borne by the weight of what lies below the surface", (): void => {
     for (const [height, share] of [[0, 0.5], [-0.25, 0.75], [-3, 1], [2, 0]] as const)
       near(read(prepare([box(0.5, 0.5, 0.5)], [fluid()]), state([0, height, 0]))[1], 9810 * share, 1e-6);

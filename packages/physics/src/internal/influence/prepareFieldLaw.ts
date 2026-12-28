@@ -7,7 +7,7 @@ import type { IInfluenceLaw } from "./IInfluenceLaw";
 import { addWrench } from "./addWrench";
 import { isFixedCurve } from "./isFixedCurve";
 import { listFrameSeconds } from "./listFrameSeconds";
-import { prepareFlowSolid } from "./prepareFlowSolid";
+import { measureSolids } from "./measureSolids";
 import { reachLink } from "./reachLink";
 import { readPoint } from "./readPoint";
 import { readSize } from "./readSize";
@@ -28,6 +28,7 @@ export function prepareFieldLaw(
   { body: number, links: own }: AutoMoviePhysicsInfluencePreparing.IBody,
   masses: readonly number[],
   readAxes: IFrameReader,
+  volumeOf: (link: number) => number = (link) => measureSolids(own[link]!.solids),
 ): IInfluenceLaw {
   const { statement, during, size, even, central, in: axes } = law;
   const frame: Float64Array = new Float64Array(FRAME);
@@ -39,10 +40,7 @@ export function prepareFieldLaw(
     central === 0
       ? []
       : reached.map((link) => {
-          const volume: number = own[link].solids.reduce(
-            (sum, solid) => sum + (prepareFlowSolid(solid, link)?.volume ?? 0),
-            0,
-          );
+          const volume = volumeOf(link);
           return [link, Math3.pow((3 * volume) / (4 * Math.PI), 1 / 3)] as const;
         }),
   );

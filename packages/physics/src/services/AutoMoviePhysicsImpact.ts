@@ -328,8 +328,8 @@ export namespace AutoMoviePhysicsImpact {
    * water, as every solve assumes it. A link without either weighs nothing.
    */
   export function weigh(
-    { mass, solids }: Pick<IAutoMovieRigLink, "mass" | "solids">,
+    link: Pick<IAutoMovieRigLink, "mass" | "solids">,
   ): IAutoMovieRigMass {
-    return mass ?? assumeLinkMass(solids);
+    return link.mass ?? assumeLinkMass(link.solids);
   }
 }

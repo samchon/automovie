@@ -524,6 +524,53 @@ describe("Speeds after an impact", (): void => {
     assert.equal(tell({ bodies: bodies({ mass: null }), touches: [{ ...touches[0], response: null }] })[0], undefined);
   });
 
+  test("only an unknown mass needs the solids and only their placement needs a frame", () => {
+    const stated = { mass: 4, centre: zero, moments: V.create(2, 2, 2), products: zero };
+    const work: number[][] = [];
+    for (const count of [8, 16]) {
+      let lists = 0;
+      let placements = 0;
+      let faces = 0;
+      let closed = false;
+      const solids = Array.from({ length: count }, (_, i) => ({
+        kind: "mesh" as const, id: String(i), material: "foam",
+        get closed() { return closed; },
+        get transform() {
+          ++placements;
+          return { position: zero, rotation: { ...zero, w: 1 } };
+        },
+        positions: Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1),
+        get indices() {
+          ++faces;
+          return Uint32Array.of(0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3);
+        },
+      }));
+      function weigh(mass: typeof stated | null) {
+        lists = placements = faces = 0;
+        const result = AutoMoviePhysicsImpact.weigh({
+          mass,
+          get solids() { ++lists; return solids; },
+        });
+        work.push([lists, placements, faces]);
+        return result;
+      }
+      assert.equal(weigh(stated), stated);
+      const open = weigh(null);
+      assert.equal(open.mass, 1);
+      closed = true;
+      const full = weigh(null);
+      near(full.mass, 1000 * count / 6, 1e-9);
+      assert.deepEqual(full.centre, V.create(0.5, 0.5, 0.5));
+      near(full.moments.x, 0.3 * full.mass, 1e-9);
+      closed = false;
+      assert.deepEqual(weigh(null), open);
+      assert.equal(weigh(stated), stated);
+    }
+    assert.deepEqual(work, [8, 16].flatMap((n) => [
+      [0, 0, 0], [1, n, 0], [1, n, n], [1, n, 0], [0, 0, 0],
+    ]));
+  });
+
   test("weigh returns stated link mass verbatim and rescales assumed solid mass across shapes", (): void => {
     const stated = {
       mass: 4.5,

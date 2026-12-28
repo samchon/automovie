@@ -1,6 +1,7 @@
 import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
+  IAutoMovieRigSolid,
   IAutoMovieStagedCurve,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -17,9 +18,10 @@ import type { IFrameReader } from "./IFrameReader";
 import type { IPreparedInfluence } from "./IPreparedInfluence";
 import type { IPreparedPush } from "./IPreparedPush";
 import { SETTLES } from "./SETTLES";
-import { assumeMass } from "./assumeMass";
+import { WATER } from "./WATER";
 import { carriersOf } from "./carriersOf";
 import { isUnheard } from "./isUnheard";
+import { measureSolid } from "./measureSolid";
 import { prepareFieldLaw } from "./prepareFieldLaw";
 import { prepareFlowSolid } from "./prepareFlowSolid";
 import { prepareFluidLaw } from "./prepareFluidLaw";
@@ -107,13 +109,40 @@ export function prepareInfluences(
     return readers;
   };
 
+  // One measure per immutable solid in this request. Only a fluid can
+  // require its local centre, projected areas and placement.
+  const measured = new Map<IAutoMovieRigSolid, ReturnType<typeof measureSolid>>();
+  let hasFluid: boolean | undefined;
+  function measure(solid: IAutoMovieRigSolid): ReturnType<typeof measureSolid> {
+    let own = measured.get(solid);
+    if (!own) {
+      hasFluid ??= laws.some((law) => law.type === "fluid" &&
+        law.during.start < law.during.end && law.during.end > interval.start &&
+        (interval.start === interval.end || law.during.start < interval.end));
+      own = measureSolid(solid, hasFluid);
+      measured.set(solid, own);
+    }
+    return own;
+  }
+  const volumes: number[][] = [];
+  function volumeOf(body: number, link: number): number {
+    const values = volumes[body] ?? (volumes[body] = []);
+    const known = values[link];
+    if (known !== undefined) return known;
+    const volume = bodies[body]!.links[link]!.solids.reduce(
+      (sum, solid) => sum + measure(solid).volume, 0,
+    );
+    values[link] = volume;
+    return volume;
+  }
   const masses: (readonly number[] | undefined)[] = [];
   const weigh = (body: number): readonly number[] => (masses[body] ??= bodies[body].links.map((
-    { mass, solids: own },
+    { mass },
     link,
   ) => {
     if (mass !== null) return mass;
-    const assumed: number = assumeMass(own);
+    const volume = volumeOf(body, link);
+    const assumed = volume > 0 ? WATER * volume : 1;
     told.push(createFinding(
       producer, "missing", [bodies[body].body, link, assumed], "the mass of every link",
       `Link ${link} of body ${bodies[body].body} states no mass. ${assumed} kilograms are assumed.`, "Give the link a mass or its material a density.",
@@ -121,16 +150,40 @@ export function prepareInfluences(
     return assumed;
   }));
 
-  const solids: (readonly (readonly [number: number, solid: IFlowSolid])[] | undefined)[] = [];
-  /** The solids of a body that a fluid reaches. */
-  const readSolids = (body: number, law: Fluid): readonly IFlowSolid[] =>
-    (solids[body] ??= bodies[body].links.flatMap(({ solids: own }, link) => own.flatMap((
-      solid,
-      number,
-    ) => {
-      const read: IFlowSolid | null = prepareFlowSolid(solid, link);
-      return read ? [[number, read] as const] : [];
-    }))).flatMap(([number, solid]) => ((reachLink(law, bodies[body].body, solid.link) ?? [number]).includes(number) ? [solid] : []));
+  const flows: (IFlowSolid | null | undefined)[][][] = [];
+  const selected = new Map<Fluid, Map<number, readonly IFlowSolid[]>>();
+  /** A rival must share the same placed solid, even for a partial selection. */
+  function readSolids(body: number, law: Fluid): readonly IFlowSolid[] {
+    let byBody = selected.get(law);
+    if (!byBody) {
+      byBody = new Map();
+      selected.set(law, byBody);
+    }
+    const known = byBody.get(body);
+    if (known) return known;
+    const result: IFlowSolid[] = [];
+    const given = bodies[body]!;
+    const links = flows[body] ?? (flows[body] = []);
+    for (const [link, entry] of given.links.entries()) {
+      const reached = reachLink(law, given.body, link);
+      if (reached?.length === 0) continue;
+      const cached = links[link] ?? (links[link] = []);
+      const all = entry.solids;
+      const indices = reached ? [...reached].sort((a, b) => a - b) : all.keys();
+      for (const number of indices) {
+        const solid = all[number];
+        if (!solid) continue;
+        let own = cached[number];
+        if (own === undefined) {
+          own = prepareFlowSolid(solid, link, measure(solid));
+          cached[number] = own;
+        }
+        if (own) result.push(own);
+      }
+    }
+    byBody.set(body, result);
+    return result;
+  }
 
   const surfaces: Map<Fluid, IFluidSurface | null> = new Map();
   /** The surface of a fluid, or `null` where nothing tells how its frame moves. */
@@ -298,7 +351,7 @@ export function prepareInfluences(
           source,
           reads: list(body, [frame]),
           edges: [],
-          law: prepareFieldLaw(law, body, given, weigh(body), read),
+          law: prepareFieldLaw(law, body, given, weigh(body), read, (link) => volumeOf(body, link)),
         });
         continue;
       }

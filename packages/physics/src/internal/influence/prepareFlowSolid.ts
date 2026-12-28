@@ -1,4 +1,3 @@
-import { AutoMovieGeometryConvexHullOperations as Hull } from "@automovie/geometry";
 import type {
   IAutoMovieRigSolid,
   IAutoMovieVector3,
@@ -6,7 +5,7 @@ import type {
 
 import { FRAME } from "./FRAME";
 import type { IFlowSolid } from "./IFlowSolid";
-import { measureVolume } from "./measureVolume";
+import { measureSolid } from "./measureSolid";
 import { readPoint } from "./readPoint";
 import { turnVector } from "./turnVector";
 import { writeStillFrame } from "./writeStillFrame";
@@ -21,6 +20,7 @@ import { writeStillFrame } from "./writeStillFrame";
 export function prepareFlowSolid(
   solid: IAutoMovieRigSolid,
   link: number,
+  measured: ReturnType<typeof measureSolid> = measureSolid(solid, true),
 ): IFlowSolid | null {
   if (solid.kind === "terrain") return null;
   const frame: Float64Array = new Float64Array(FRAME);
@@ -49,7 +49,7 @@ export function prepareFlowSolid(
     return place(
       [radius, radius, radius],
       [area, area, area],
-      (4 / 3) * area * radius,
+      measured.volume,
     );
   }
   if (solid.kind === "capsule" || solid.kind === "cylinder") {
@@ -60,66 +60,46 @@ export function prepareFlowSolid(
     return place(
       [radius, halfLength + round, radius],
       [side, area, side],
-      area * (2 * halfLength + (4 / 3) * round),
+      measured.volume,
     );
   }
   if (solid.kind === "box") {
     const { x, y, z } = solid.halfExtents;
-    return place([x, y, z], [4 * y * z, 4 * z * x, 4 * x * y], 8 * x * y * z);
+    return place([x, y, z], [4 * y * z, 4 * z * x, 4 * x * y], measured.volume);
   }
 
-  const points: Float64Array = solid.kind === "mesh"
-    ? Float64Array.from(
-        [...solid.indices].flatMap((point) => [
-          ...solid.positions.subarray(3 * point, 3 * point + 3),
-        ]),
-      )
-    : Float64Array.from(
-        Hull.readPhysicalShapeHull(solid).faces.flatMap(({ loop }) =>
-          loop
-            .slice(2)
-            .flatMap((corner, index) =>
-              [loop[0], loop[index + 1], corner].flatMap(({ x, y, z }) => [
-                x,
-                y,
-                z,
-              ]),
-            ),
-        ),
-      );
+  const positions = measured.positions ?? (solid.kind === "mesh" ? solid.positions : []);
+  const indices = measured.indices ?? (solid.kind === "mesh" ? solid.indices : undefined);
+  const count = indices ? indices.length : positions.length / 3;
   const closed: boolean = solid.kind !== "mesh" || solid.closed;
   const low: [number, number, number] = [Infinity, Infinity, Infinity];
   const high: [number, number, number] = [-Infinity, -Infinity, -Infinity];
-  for (const [at, value] of points.entries()) {
-    low[at % 3] = Math.min(low[at % 3], value);
-    high[at % 3] = Math.max(high[at % 3], value);
-  }
   // Of a closed surface half of the faces look against the stream.
   const shown: [number, number, number] = [0, 0, 0];
   const side: number = closed ? 1 / 4 : 1 / 2;
-  for (let at: number = 0; at < points.length; at += 9) {
-    const [ax, ay, az, bx, by, bz]: readonly number[] = [
-      points[at + 3] - points[at],
-      points[at + 4] - points[at + 1],
-      points[at + 5] - points[at + 2],
-      points[at + 6] - points[at],
-      points[at + 7] - points[at + 1],
-      points[at + 8] - points[at + 2],
-    ];
+  for (let at = 0; at < count; at += 3) {
+    const a = 3 * (indices ? indices[at]! : at);
+    const b = 3 * (indices ? indices[at + 1]! : at + 1);
+    const c = 3 * (indices ? indices[at + 2]! : at + 2);
+    for (let axis = 0; axis < 3; ++axis) {
+      low[axis] = Math.min(low[axis]!, positions[a + axis]!, positions[b + axis]!, positions[c + axis]!);
+      high[axis] = Math.max(high[axis]!, positions[a + axis]!, positions[b + axis]!, positions[c + axis]!);
+    }
+    const ax = positions[b]! - positions[a]!;
+    const ay = positions[b + 1]! - positions[a + 1]!;
+    const az = positions[b + 2]! - positions[a + 2]!;
+    const bx = positions[c]! - positions[a]!;
+    const by = positions[c + 1]! - positions[a + 1]!;
+    const bz = positions[c + 2]! - positions[a + 2]!;
     shown[0] += side * Math.abs(ay * bz - az * by);
     shown[1] += side * Math.abs(az * bx - ax * bz);
     shown[2] += side * Math.abs(ax * by - ay * bx);
   }
-  const middle: readonly number[] = low.map(
-    (value, axis) => (value + high[axis]) / 2,
-  );
-  const [volume, ...centre]: readonly number[] = closed
-    ? measureVolume(points)
-    : [0, ...middle];
+  const centre = measured.middle ?? low.map((value, axis) => (value + high[axis]!) / 2);
   return place(
     [(high[0] - low[0]) / 2, (high[1] - low[1]) / 2, (high[2] - low[2]) / 2],
     shown,
-    volume,
+    measured.volume,
     centre,
   );
 }
