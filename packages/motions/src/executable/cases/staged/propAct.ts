@@ -231,6 +231,9 @@ export namespace propAct {
     readonly arrives?: number;
     readonly values: readonly [IReached, ...IReached[]];
 
+    /** How to pass intermediate values. Absent, stop at each one. */
+    readonly pace?: AutoMovieMotionContact.IDrive["pace"];
+
     /** How long the end stays after the last value. */
     readonly lasts: AutoMovieMotionWhen;
   }
@@ -264,10 +267,10 @@ export namespace propAct {
   export type IReached = readonly [value: number, when: AutoMovieMotionWhen];
 
   /** Move a joint of a thing with an end that holds it: `contact`, `value0` and so on, `end`. */
-  export function drives({ id, from, join, joint: [body, of], arrives, values, lasts }: IDrives): IAutoMovieStagingGroup {
+  export function drives({ id, from, join, joint: [body, of], arrives, values, pace = { type: "eased" }, lasts }: IDrives): IAutoMovieStagingGroup {
     const [first, ...others] = values.map(([value, when]) => ({ value, when }));
     return AutoMovieMotionContact.drive({
-      ...join, id, location: here(), from, coordinate: { body, of }, values: [first!, ...others], pace: { type: "eased" }, lasts, stance: UNSTATED, ...(arrives === undefined ? {} : { arrives }),
+      ...join, id, location: here(), from, coordinate: { body, of }, values: [first!, ...others], pace, lasts, stance: UNSTATED, ...(arrives === undefined ? {} : { arrives }),
     });
   }
 

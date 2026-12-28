@@ -215,10 +215,10 @@ const READY: IAutoMovieFrameReference = rodAt({ x: -0.12, y: 1.12, z: 0.42 }, { 
 const RAISED: IAutoMovieFrameReference = rodAt({ x: -0.12, y: 1.25, z: 0.32 }, { x: 0, y: 0.94, z: 0.342 }, { x: 0, y: -0.342, z: 0.94 });
 
 /** The left hand goes round with the knob of the crank through stated turns, and leaves it. */
-function cranks(from: IAutoMovieInstantReference, values: readonly [propAct.IReached, ...propAct.IReached[]]): readonly IAutoMovieStagingStatement[] {
+function cranks(from: IAutoMovieInstantReference, values: readonly [propAct.IReached, ...propAct.IReached[]], pace: propAct.IDrives["pace"] = { type: "eased" }): readonly IAutoMovieStagingStatement[] {
   return [
     propAct.shapes("pinches knob", from, "left", FINGERS.pinched, 0.6, at("winds/end")), propAct.home(at("winds/end"), "left", 0.5),
-    propAct.drives({ id: "winds", from, join: { a: onPart("rod", "crankGrip"), b: facing(shifted(onPart("a", "leftPalm"), gripOf.PINCH)), hold: ANYHOW }, joint: ["rod", "crank"], arrives: 0.7, values, lasts: 0.05 }),
+    propAct.drives({ id: "winds", from, join: { a: onPart("rod", "crankGrip"), b: facing(shifted(onPart("a", "leftPalm"), gripOf.PINCH)), hold: ANYHOW }, joint: ["rod", "crank"], arrives: 0.7, values, pace, lasts: 0.05 }),
   ];
 }
 
@@ -226,10 +226,10 @@ function reels(): IStagedCase {
   return companyCase("outdoor-reel", {
     seconds: 5.4, things: () => [rod()],
     does: () => [
-      ...wields(FINGERS.grippedThick, null), propAct.leads("readies", BEGIN, GRIP, [[READY, 0.7]], within(12)), ...cranks(at("readies/arrival0", -0.4), [[180, 0.4], [540, 1], [540, 0.25], [540, 0.4], [1260, 1.2]]),
+      ...wields(FINGERS.grippedThick, null), propAct.leads("readies", BEGIN, GRIP, [[READY, 0.7]], within(12)), ...cranks(at("readies/arrival0", -0.4), [[0, 0], [180, 0.4], [540, 1], [540, 0.25], [540, 0.4], [1260, 1.2]], { type: "keyed" }),
       // The rod twitches and is let down between two spells of winding.
-      propAct.leads("twitches", at("winds/value1"), GRIP, [[RAISED, 0.25], [READY, 0.4]], within(12)), propAct.keeps("rests", at("twitches/arrival1"), propAct.comes(GRIP, READY, 0.1, within(12))),
-      seen.moved(onPart("rod", "crankGrip"), "winds/contact", "winds/value0", { least: 0.08 }), seen.moved(TIP, "winds/value1", "winds/value2", { least: 0.3 }, AXES.up), seen.moved(TIP, "winds/value2", "winds/value3", { most: -0.3 }, AXES.up),
+      propAct.leads("twitches", at("winds/value2"), GRIP, [[RAISED, 0.25], [READY, 0.4]], within(12)), propAct.keeps("rests", at("twitches/arrival1"), propAct.comes(GRIP, READY, 0.1, within(12))),
+      seen.moved(onPart("rod", "crankGrip"), "winds/contact", "winds/value1", { least: 0.08 }), seen.moved(TIP, "winds/value2", "winds/value3", { least: 0.3 }, AXES.up), seen.moved(TIP, "winds/value3", "winds/value4", { most: -0.3 }, AXES.up),
     ],
   });
 }

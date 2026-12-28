@@ -173,17 +173,23 @@ function pulled(): IStagedCase {
 
 /** The shot flies off, the gun rolls back on its wheels, and the bag of the charge stays in the bore. */
 function breaks(fire: flies.IFlight["from"]): IDoes {
-  const rolled = (share: number): readonly [IAutoMovieStagingValue, ...IAutoMovieStagingValue[]] => {
-    const spun: number = ((-share * RECOIL) / WHEEL) * (180 / Math.PI);
-    return [{ of: "recoil", value: share * RECOIL }, { of: "leftSpin", value: spun }, { of: "rightSpin", value: spun }];
+  const duration = 0.9;
+  const turn = -(RECOIL / WHEEL) * (180 / Math.PI);
+  const distance = { recoil: RECOIL, leftSpin: turn, rightSpin: turn };
+  // With constant drag the starting speed is twice the mean and the final speed is zero.
+  const rolled = (end: boolean): readonly [IAutoMovieStagingValue, ...IAutoMovieStagingValue[]] => {
+    const moved = (of: typeof ROLLS[number]) => ({
+      of, value: end ? distance[of] : 0, rate: end ? 0 : 2 * distance[of] / duration,
+    });
+    return [moved("recoil"), moved("leftSpin"), moved("rightSpin")];
   };
   return [
     flies({ id: "shot flies", thing: onPart("shot", "body"), in: held(MUZZLE, fire), from: fire, places: [[0, SPEED * FLIES, 0, FLIES]] }),
     // Fast at first, and slower as the trail drags.
     AutoMovieMotionPosture.play({
-      id: "gun rolls back", location: here(), from: fire, body: "gun", pace: { type: "keyed" }, keys: [{ when: 0, values: rolled(0) }, { when: 0.15, values: rolled(0.35) }, { when: 0.3, values: rolled(0.8) }, { when: 0.45, values: rolled(1) }],
+      id: "gun rolls back", location: here(), from: fire, body: "gun", pace: { type: "keyed" }, keys: [{ when: 0, values: rolled(false) }, { when: duration, values: rolled(true) }],
     }),
-    ...ROLLS.map((joint, index) => jointKept("gun", joint, rolled(1)[index]!.value as number, { from: at("gun rolls back/end") })),
+    ...ROLLS.map((joint) => jointKept("gun", joint, distance[joint], { from: at("gun rolls back/end") })),
     propAct.joins("charge burnt", fire, { a: onPart("charge"), b: shifted(MUZZLE, { y: -DEPTH - 2 * SHOT }, turnedBy("x", 180)) }, null),
     seen.moved(MUZZLE, "pulls/value0", "gun rolls back/end", { least: -RECOIL - 0.02, most: 0.02 - RECOIL }, AXES.ahead), seen.moved(onPart("shot", "body"), "pulls/value0", "gun rolls back/end", { least: 50 }, AXES.ahead),
   ];

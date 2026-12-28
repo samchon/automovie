@@ -64,9 +64,13 @@ function holds(): readonly IStagedCase[] {
 /** The head goes over the front, the left and the right side, twice. */
 function neckRoll(): IStagedCase {
   const [front, left, right] = [{ "neck.flexion": 15, "neck.abduction": 0 }, { "neck.flexion": -8, "neck.abduction": -12 }, { "neck.flexion": -8, "neck.abduction": 12 }];
+  // The sides lie a third of a turn either way from front. Their flexion is
+  // the centre minus half the amplitude. Complete that arc through the back.
+  const amplitude = (front["neck.flexion"] - left["neck.flexion"]) * 2 / 3;
+  const back = { "neck.flexion": front["neck.flexion"] - 2 * amplitude, "neck.abduction": 0 };
   const none: playRows.IShown = { "neck.flexion": 0, "neck.abduction": 0 };
   return standingCase("self-neck-roll", 0.3 + 0.4 + 2 * 1.2 + 0.35 + 0.3, () => [
-    playRows("rolls", 0.3, [[0, none], [0.4, front], ...[0, 1].flatMap((): readonly playRows.IRow[] => [[0.4, left], [0.4, right], [0.4, front]]), [0.35, none]]),
+    playRows("rolls", 0.3, [[0, none], [0.4, front], ...[0, 1].flatMap((): readonly playRows.IRow[] => [[0.4, left], [0.2, back], [0.2, right], [0.4, front]]), [0.35, none]]),
   ]);
 }
 

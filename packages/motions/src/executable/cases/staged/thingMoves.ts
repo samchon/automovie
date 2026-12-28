@@ -20,7 +20,7 @@ import { promised } from "./promised";
  *
  * @param props Without marks its parts move alone, because something else leads it.
  */
-export function thingMoves({ thing, marks, faces = "keyed", turns = {}, ramp, rolls = [], beats = [], keys = {}, lasts }: Omit<thingMoves.IMove, "marks"> & { readonly marks: thingMoves.IMove["marks"] | null }): readonly IAutoMovieStagingStatement[] {
+export function thingMoves({ thing, marks, faces = "keyed", turns = {}, ramp, rolls = [], beats = [], keys = {}, keyPace = { type: "eased" }, lasts }: Omit<thingMoves.IMove, "marks"> & { readonly marks: thingMoves.IMove["marks"] | null }): readonly IAutoMovieStagingStatement[] {
   const { id } = thing.body;
   const frame: IAutoMovieFrameReference = levelOf(thing);
   const [first, ...others] = marks ?? [];
@@ -59,7 +59,7 @@ export function thingMoves({ thing, marks, faces = "keyed", turns = {}, ramp, ro
         joint: jointOf(joint), rate: typeof turn === "number" ? turn : turn.rate,
         ...(ramp === undefined ? {} : { ramp }),
       })),
-      keys: Object.entries(keys).map(([joint, values]) => ({ joint: jointOf(joint), pace: { type: "eased" as const }, values })),
+      keys: Object.entries(keys).map(([joint, values]) => ({ joint: jointOf(joint), pace: keyPace, values })),
       beats: beats.map(({ joints, stops, ramp, ...beat }) => ({ ...beat, ramp: ramp ?? beat.period / 2, ...(stops === undefined ? {} : { to: stops }), joints: Object.entries(joints).map(([joint, size]) => ({ ...jointOf(joint), size })) })),
     }),
     ...(others.length === 0 ? keyChecks : [seen.apart(frame, shifted(held(frame, STAGE_START), { x, y, z }), at(STAGE_START.id, end), { most: 0.05 })]),
@@ -96,6 +96,9 @@ export namespace thingMoves {
 
     /** Values of joints at stated seconds. */
     readonly keys?: Readonly<Record<string, readonly (readonly [second: number, value: number])[]>>;
+
+    /** Ease to rest at each mark unless a movement continues through it. */
+    readonly keyPace?: AutoMovieMotionTravel.IKeys["pace"];
 
     /** Beats of joints, such as wings, fins, tentacles or a body that winds. */
     readonly beats?: readonly IBeat[];

@@ -135,7 +135,7 @@ function ropeSwing(): IStagedCase {
     things: () => [lineModel, placeModel({ declaration: partModel("platform", AutoMovieArchetypePlyoBox.part({ height: high, width: 1.2, depth: 1, massKg: 90 })), at: { x: 0, y: 0, z: stands - 0.3 }, fixed: true })],
     does: () => [
       // A pendulum that long takes about a second from its turn to its middle.
-      ...thingMoves({ thing: lineModel, marks: [{ at: 0 }], lasts: 4.4, keys: { swing: [[0, first], [1.1, first], [2.05, 0], [2.53, last], [3, first * -0.95], [3.95, 0], [4.4, 24]] } }),
+      ...thingMoves({ thing: lineModel, marks: [{ at: 0 }], lasts: 4.4, keyPace: { type: "keyed" }, keys: { swing: [[0, first], [1.1, first], [2.05, 0], [2.53, last], [3, first * -0.95], [3.95, 0], [4.4, 24]] } }),
       AutoMovieMotionPassage.course({
         id: "swings", location: here(), from: STAGE_START,
         beats: [
