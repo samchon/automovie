@@ -1,15 +1,24 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath as M, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test, vi } from "vitest";
 
+import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
+import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
+import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
+import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { createHumanTestShoulder } from "../../test/skin-rig/createHumanTestShoulder";
 import { pitHumanSkins } from "../../test/skin-rig/pitHumanSkins";
+import { floorHumanChin } from "../face/floorHumanChin";
+import type { IHumanLimbForm } from "./IHumanLimbForm";
 import { humanBodySketchScale } from "./humanBodySketchScale";
 import { joinHumanShoulders } from "./joinHumanShoulders";
+import { layHumanTrunk } from "./layHumanTrunk";
 import { lineHumanShoulder } from "./lineHumanShoulder";
 import { prepareHumanBodyDrawing } from "./prepareHumanBodyDrawing";
 import { readHumanShoulderWall } from "./readHumanShoulderWall";
+import { shapeHumanLimb } from "./shapeHumanLimb";
 import { shoulderHumanTrunk } from "./shoulderHumanTrunk";
 import { tautHumanShoulder } from "./tautHumanShoulder";
 
@@ -416,3 +425,177 @@ test("a shoulder with no possible join reads no trunk wall", () => {
     assert.equal(reads(), 0);
   }
 });
+
+test("the acromial section leaves the shoulder smoothly and meets the quadratic upper ridge", () => {
+  // The torso is level at the shoulder. The standing ridge above it
+  // narrows by 40 mm to a cylindrical neck with a vertical tangent.
+  const widths = [80, 65, 85, 100, 100, 60, 60];
+  for (const even of [false, true]) {
+    const stations: IHumanLimbForm.IStation[] = widths.map((half, place) => ({
+      girth: {}, place, front: 0, side: 0, ratio: 50 / half, square: 0,
+      ...(place === 3 && { corner: "front" as const, beside: half }),
+      ...(place === 4 && { alone: "side" as const, beside: half }),
+    }));
+    const skin = shapeHumanLimb(
+      { stations, swellings: {}, reach: { from: 0, root: 0, to: 6, ...(even && { even: true as const }), depth: 0 } },
+      widths.map((half) => (half + 50) / 2), {},
+    );
+    for (const turn of [0, 180]) {
+      const at = (part: number) => skin.radius(4 + part, turn);
+      // A tangent shared with the plateau gives quadratic departure.
+      const change = (h: number) => Math.abs(at(h) + at(-h) - 2 * at(0));
+      assert.ok(Math.abs(at(0) - 100) < 1e-9 && Math.abs(at(1) - 60) < 1e-9);
+      assert.ok(change(0.001) < change(0.002) / 3);
+      let previous = at(0);
+      for (let i = 1; i <= 100; ++i) {
+        const part = i / 100;
+        const width = at(part);
+        assert.ok(width <= previous + 1e-9 && width >= 60 - 1e-9);
+        // Beyond the rounded tip, the unique parabola through 100 and
+        // 60 with zero slope at the neck is 60 + 40 (1 - t)^2.
+        if (part >= 0.5) assert.ok(Math.abs(width - (60 + 40 * (1 - part) ** 2)) < 1e-9, String(width));
+        previous = width;
+      }
+    }
+  }
+});
+
+/** Test each quad on either side of the landmark with both possible diagonals. */
+function checkShoulderStrips(rows: joinHumanShoulders.IArm["rows"], index: number): void {
+  for (const i of [index - 1, index]) {
+    const lower = rows[i]!;
+    const upper = rows[i + 1]!;
+    assert.equal(lower.length, upper.length);
+    for (let j = 0; j < lower.length; ++j) {
+      const k = (j + 1) % lower.length;
+      const a = lower[j]!;
+      const b = upper[j]!;
+      const c = upper[k]!;
+      const d = lower[k]!;
+      // The opposite side supplies an interior direction even if the
+      // section is tilted or the two halves differ.
+      const across = (j + lower.length / 2) % lower.length;
+      const out = V.sub(a, V.scale(V.add(lower[across]!, upper[across]!), 0.5));
+      const up = V.sub(b, a);
+      const next = V.sub(c, d);
+      const bottom = V.sub(d, a);
+      const top = V.sub(c, b);
+      for (const [one, two] of [
+        [V.cross(up, top), V.cross(next, bottom)],
+        [V.cross(up, bottom), V.cross(next, top)],
+      ] as const) {
+        assert.ok(V.norm(one) > 0 && V.norm(two) > 0, `collapsed at ${i}/${j}`);
+        assert.ok(V.dot(out, one) > 0 && V.dot(out, two) > 0, `inverted at ${i}/${j}`);
+        assert.ok(V.dot(one, two) > 0, `folded at ${i}/${j}`);
+      }
+    }
+  }
+}
+
+/** Maximum height at each integer abscissa, or lateral support of a horizontal cut. */
+function shoulderOutline(
+  parts: readonly joinHumanShoulders.IArm["rows"][], from: number, to: number, diagonal: boolean,
+  view: "top" | number,
+): Float64Array {
+  const outline = new Float64Array(to - from + 1).fill(-Infinity);
+  const angle = view === "top" ? 0 : view * Math.PI / 180;
+  const cos = M.cos(angle);
+  const sin = M.sin(angle);
+  // A linear support reaches its maximum on a triangle edge, including
+  // the diagonal when the four corners are out of plane.
+  const edge = (one: AutoMovieVector3Tuple, two: AutoMovieVector3Tuple): void => {
+    const a = view === "top" ? one[0] : one[1];
+    const b = view === "top" ? two[0] : two[1];
+    const low = Math.max(from, Math.ceil(Math.min(a, b)));
+    const high = Math.min(to, Math.floor(Math.max(a, b)));
+    if (low > high) return;
+    const first = view === "top" ? one[1] : cos * one[0] + sin * one[2];
+    const last = view === "top" ? two[1] : cos * two[0] + sin * two[2];
+    for (let cut = low; cut <= high; ++cut) {
+      const at = a === b ? Math.max(first, last) : first + (last - first) * ((cut - a) / (b - a));
+      outline[cut - from] = Math.max(outline[cut - from]!, at);
+    }
+  };
+  for (const rows of parts) {
+    for (const [i, row] of rows.entries()) {
+      const prior = rows[i - 1];
+      for (let j = 0; j < row.length; ++j) {
+        const next = (j + 1) % row.length;
+        edge(row[j]!, row[next]!);
+        if (!prior) continue;
+        edge(prior[j]!, row[j]!);
+        if (diagonal) edge(prior[j]!, row[next]!);
+        else edge(prior[next]!, row[j]!);
+      }
+    }
+  }
+  return outline;
+}
+
+/** Radius of the circle through three projected points 3 mm apart on the cut axis. */
+function shoulderRound(before: number, middle: number, after: number): number {
+  const a = middle - before;
+  const b = after - middle;
+  if (9 + a * b <= 0) return 0;
+  return a === b ? Infinity : M.hypot(3, a) * M.hypot(3, b) * M.hypot(6, a + b) / (6 * Math.abs(b - a));
+}
+
+test("the shoulder round distinguishes a flat, a 3-4-5 arc and a reversing pair of chords", () => {
+  assert.equal(shoulderRound(6, 3, 0), Infinity);
+  assert.ok(Math.abs(shoulderRound(4, 5, 4) - 5) < 1e-12);
+  assert.equal(shoulderRound(-4, 0, -4), 0);
+});
+
+test.each(["averageMan", "averageWoman", "luiza", "karim"] as const)(
+  "the shoulder of %s rounds over the acromion on both triangulations",
+  (name) => {
+    const params = name === "averageMan" || name === "averageWoman"
+      ? HUMAN_TEST_PEOPLE[name].params : HUMAN_CAST[name]!.parameters;
+    const body = humanBodyAnatomyResolve(params);
+    const joints = humanCanonicalJointsOf(params);
+    const floor = floorHumanChin(joints.leftEye!, body, humanHeadAnatomyResolve(params, body));
+    const source = layHumanTrunk(joints, body, [], undefined, floor);
+    const draw = prepareHumanBodyDrawing(body);
+    const tube = draw.arm(joints, [], undefined, source.form.shoulder);
+    const { arm } = draw.hand(tube, joints, {});
+    const joined = joinHumanShoulders(source, [{ joints, rows: arm.rows, half: arm.half }], body);
+    const torso = draw.torso(joined.trunk);
+    const parts = [torso.rows, joined.arms[0]!];
+    const base = source.form.shoulder?.base ?? body.acromialHeight;
+    const tip = body.biacromialBreadth / 2;
+    const faults = [];
+    const edge = source.form.stations.find((station) => station.alone === "side" && station.beside !== undefined);
+    assert.ok(edge && torso.places);
+    const index = torso.places.indexOf(edge.place);
+    if (index < 0) faults.push({ missingAcromion: edge.place });
+    else {
+      // Each measured width has one ring, even in a reflected loft.
+      assert.equal(torso.places.lastIndexOf(edge.place), index);
+      checkShoulderStrips(torso.rows, index);
+      const row = torso.rows[index]!;
+      const point = joined.trunk.tube.at(edge.place, 0);
+      assert.ok(row.some((p) => p.every((x, i) => Math.abs(x - point[i]!) < 1e-9)));
+    }
+    for (const diagonal of [false, true]) for (const view of ["top", 0, -35, 35] as const) {
+      // Scan the cap on either side of the tip and the upper 30 mm of
+      // the arm through the collar bone in the frontal and oblique views.
+      const from = view === "top" ? Math.floor(tip - tube.girdle / 2) - 3 : Math.floor(base) - 30;
+      const to = view === "top" ? Math.ceil(tip + tube.girdle / 2) + 3 : Math.ceil(base) + 15;
+      const line = shoulderOutline(parts, from, to, diagonal, view);
+      assert.ok(line.every(Number.isFinite));
+      let least = Infinity;
+      let where = 0;
+      for (let i = 3; i < line.length - 3; ++i) {
+        const radius = shoulderRound(line[i - 3]!, line[i]!, line[i + 3]!);
+        if (radius < least) {
+          least = radius;
+          where = from + i;
+        }
+      }
+      // ESTIMATE: over the acromion the muscle and its covering should
+      // round over at least the 12 mm thickness of the clavicular shaft.
+      if (least < 12) faults.push({ diagonal, view, where, least });
+    }
+    assert.deepEqual(faults, []);
+  },
+);

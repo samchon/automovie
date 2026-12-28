@@ -29,6 +29,7 @@ import { joinHumanShoulders } from "./joinHumanShoulders";
 import { layHumanLimbOnTrunk } from "./layHumanLimbOnTrunk";
 import { layHumanShoulder } from "./layHumanShoulder";
 import { layHumanThigh } from "./layHumanThigh";
+import { lineHumanStations } from "./lineHumanStations";
 import { partHumanLegs } from "./partHumanLegs";
 import { placeHumanHeight } from "./placeHumanHeight";
 import { placeHumanSketches } from "./placeHumanSketches";
@@ -252,10 +253,15 @@ export function prepareHumanBodyDrawing(body: Body): IDrawing {
     // the throat meets the breastbone and the nape the back.
     const held: number[] = [
       // A supplied high hip has its own tape even though it has no calipers.
-      ...trunkForm.stations.flatMap(({ place, corner, section, level, also, own, median }) =>
-        (corner || section || level === "sideNeck" || also === "sideNeck" ||
-        (median?.middle !== undefined && median.front !== null) ||
-        (own && body[own] !== undefined) ? [place] : [])),
+      ...trunkForm.stations.flatMap((station) => {
+        const { place, corner, section, level, also, own, median } = station;
+        // Keep the point where the upper ridge leaves the arm. A chord
+        // across that point cuts under the skin of the deltoid.
+        return corner || section || lineHumanStations.isAcromion(station) ||
+          level === "sideNeck" || also === "sideNeck" ||
+          (median?.middle !== undefined && median.front !== null) ||
+          (own && body[own] !== undefined) ? [place] : [];
+      }),
       ...(trunkForm.breast ? [trunkForm.breast.place] : []),
       ...(bust ? [bust.side.place] : []),
       ...(trunk.reach.tip === undefined ? [] : [trunk.reach.tip]),

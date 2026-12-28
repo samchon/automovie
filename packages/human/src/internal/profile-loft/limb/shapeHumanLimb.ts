@@ -48,6 +48,7 @@ export function shapeHumanLimb(
     const [places, values]: [number[], number[]] = [[], []];
     let corner: number | undefined;
     let shoulder: number | undefined;
+    let acromion: number | undefined;
     let lean: readonly [number, number] | undefined;
     stations.forEach((station, i) => {
       const own: number | null = value(station, radii[i]!);
@@ -55,12 +56,13 @@ export function shapeHumanLimb(
       if (on && on !== "shoulder" && station.corner === on) corner = places.length;
       if ((leans || on === "shoulder") && station.corner === "front" && station.beside !== undefined)
         shoulder = places.length;
+      if (leans && lineHumanStations.isAcromion(station)) acromion = places.length;
       if (leans && station.lean !== undefined)
         lean = [places.length, station.lean];
       places.push(station.place);
       values.push(own);
     });
-    if (!even) return lineHumanStations(places, values, corner, lean, shoulder);
+    if (!even) return lineHumanStations(places, values, corner, lean, shoulder, acromion);
     // The same line in the mirror of its first point, which it therefore passes without a slope.
     // Mirror only the lower span. Mirroring the neck would feed its trial
     // breadths back into the abdomen through the other end of the spline.
@@ -74,6 +76,7 @@ export function shapeHumanLimb(
       corner === undefined ? undefined : corner + rest.length,
       lean && [lean[0] + rest.length, lean[1]],
       shoulder === undefined ? undefined : shoulder + rest.length,
+      acromion === undefined ? undefined : acromion + rest.length,
     );
   };
   // Each side runs as a line of its own from the bone. Lines of the breadth and of the middle would both be level at the narrowest
