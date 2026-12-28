@@ -79,9 +79,18 @@ test("a caller that keeps forms and drawings gets the same model, builds each on
     const supplied = AutoMovieGeometryModel.assemblePart({ ...input, formsOf: forms.read });
     assert.equal(plain.success, sound);
     assert.deepEqual(supplied, plain);
-    assert.deepEqual(forms.counts, { asked: 5, built: 3 });
+    // All five occurrences remain. Each distinct form reaches the supplier once,
+    // even when a later declaration repeats the first block in two places.
+    assert.deepEqual(forms.counts, { asked: 3, built: 3 });
 
     assert.ok(plain.value !== null && supplied.value !== null);
+    assert.equal(supplied.value.occurrences.length, 5);
+    const blockIds = new Set(supplied.value.occurrences.flatMap(
+      (occurrence) => occurrence.drawingForm?.type === "bevel" ? occurrence.partIds : [],
+    ));
+    const blocks = supplied.value.scene.parts.filter(({ id }) => blockIds.has(id));
+    assert.equal(blocks.length, 3);
+    assert.equal(new Set(blocks.map(({ geometry }) => geometry)).size, 1);
     const drawn = AutoMovieGeometryModel.realizePartAppearance(plain.value);
     const read = AutoMovieGeometryModel.realizePartAppearance(supplied.value, { drawingOf: drawings.read });
     assert.equal(drawn.success, sound);

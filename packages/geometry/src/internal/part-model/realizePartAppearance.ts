@@ -3,6 +3,7 @@ import type {
   IAutoMovieMaterial,
   IAutoMovieMesh,
   IAutoMovieModel,
+  IAutoMovieModelDrawingFinish,
   IAutoMovieModelPart,
   IAutoMovieModelReader,
   IAutoMovieResult,
@@ -78,6 +79,12 @@ export function realizePartAppearance(
     );
     const effectiveDetailByKey: Map<string, "low" | "high"> = new Map();
     const drawingMeshCache: Map<string, IAutoMovieMesh> = new Map();
+    // A finish can follow the generating outline as well as the measured box.
+    // Share only successful drawings, so failures retain their occurrence paths.
+    const finishes = new Map<
+      IAutoMovieModelDrawingFinish,
+      Map<IFinishCell["shape"], Map<string, IAutoMovieMesh>>
+    >();
 
     // Step 1: Realize per-occurrence High replacement drawings where requested.
     for (const occ of compiled.occurrences) {
@@ -196,7 +203,16 @@ export function realizePartAppearance(
                 };
               });
             const cell: IFinishCell = measureFinishCell(pieces, occ.shape);
-            return modelSurface({ form: drawingForm, cell });
+            let shapes = finishes.get(drawingForm);
+            if (!shapes) finishes.set(drawingForm, shapes = new Map());
+            let boxes = shapes.get(cell.shape);
+            if (!boxes) shapes.set(cell.shape, boxes = new Map());
+            const key = JSON.stringify([cell.half, cell.middle, cell.wall]);
+            const prior = boxes.get(key);
+            if (prior) return prior;
+            const mesh = modelSurface({ form: drawingForm, cell });
+            boxes.set(key, mesh);
+            return mesh;
           }
           let baseMesh: IAutoMovieMesh;
           if (options?.drawingOf !== undefined) {

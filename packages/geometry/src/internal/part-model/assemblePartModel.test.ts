@@ -1149,6 +1149,45 @@ test("compiles leaf emissive/decal, assembly look outputs with sibling isolation
   assert.ok(made.value.scene.parts.some((p) => p.id === "cord"));
 });
 
+test("binds and draws a repeated finish once per support without losing different sizes", () => {
+  for (const n of [8, 16]) {
+    let reads = 0;
+    const drawing = {
+      type: "finish" as const,
+      get bodies() {
+        ++reads;
+        return [{ form: { type: "block" as const, edge: 0.01 } }];
+      },
+    };
+    const leaf = { ...block({}), drawing };
+    const copies = Array.from({ length: n }, (_, i) => ({
+      key: String(i), frame: { xyz: [i, 0, 0], xyzw: [0, 0, 0, 1] } as const,
+    }));
+    const made = AutoMovieGeometryModel.assemblePart({ id: "trim", root: { part: {
+      type: "assembly", base: "base", joins: {},
+      uses: {
+        base: { part: { ...leaf, element: { ...leaf.element,
+          shape: { type: "box", width: 0.4, height: 0.2, depth: 0.2 },
+        } } },
+        item: { part: leaf, copies },
+      },
+    } } });
+    assert.ok(made.success);
+    const bound = reads;
+    const result = AutoMovieGeometryModel.realizePartAppearance(made.value, { detail: "high" });
+    assert.ok(result.success);
+    const meshes = result.value.parts.map(({ geometry }) => {
+      assert.ok(geometry.type === "mesh");
+      return geometry.mesh;
+    });
+    assert.equal(meshes.length, n + 1);
+    assert.notDeepEqual(meshes[0]!.positions, meshes[1]!.positions);
+    assert.equal(bound, 1);
+    assert.equal(reads - bound, 4);
+    assert.equal(new Set(meshes.slice(1)).size, 1);
+  }
+});
+
 test("prepares repeated compiled geometry once and scopes mirrored copies independently", () => {
   const leaf = block({ center: port(0, 0, 0) });
   const inner = AutoMovieGeometryModel.assemblePart({ id: "stone", root: { part: {

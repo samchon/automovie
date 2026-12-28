@@ -132,6 +132,11 @@ export function assemblePartModel(
       readonly units: Readonly<Record<string, string>>;
       readonly element: IAutoMoviePartLeaf.IElement;
     }>();
+    const drawings = new Map<NonNullable<IAutoMoviePartLeaf["drawing"]>, {
+      readonly values: Readonly<Record<string, number>>;
+      readonly units: Readonly<Record<string, string>>;
+      readonly form: IAutoMovieModelDrawing["form"];
+    }>();
     const formsCache: Map<string, readonly IModelForm[]> = new Map();
     const unstatedLooks: Map<"color" | "roughness", IUnstatedLook> = new Map();
     const baseValues: Readonly<Record<string, number>> = input.bindings ?? {};
@@ -1031,17 +1036,19 @@ export function assemblePartModel(
           return element;
         },
       );
+      const drawing = leaf.drawing;
       const boundDrawing: IAutoMovieModelDrawing["form"] | null =
-        leaf.drawing !== undefined
+        drawing !== undefined
           ? (issues.attempt(
               "model.bind",
               [...sourcePath, "drawing"],
-              (): IAutoMovieModelDrawing["form"] =>
-                bindPartPayload<IAutoMovieModelDrawing["form"]>(
-                  leaf.drawing!,
-                  values,
-                  units,
-                ),
+              (): IAutoMovieModelDrawing["form"] => {
+                const prior = drawings.get(drawing);
+                if (prior && prior.values === values && prior.units === units) return prior.form;
+                const form = bindPartPayload<IAutoMovieModelDrawing["form"]>(drawing, values, units);
+                drawings.set(drawing, { values, units, form });
+                return form;
+              },
             ) ?? null)
           : null;
 
