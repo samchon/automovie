@@ -4,7 +4,11 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
+
+import { declareCarPart } from "../../../internal/part-templates/land/declareCarPart";
 
 import { CAR_BANDS } from "../../../internal/road-vehicle-geometry/CAR_BANDS";
 import { CAR_BODY_REFERENCE } from "../../../internal/road-vehicle-geometry/CAR_BODY_REFERENCE";
@@ -700,4 +704,32 @@ export namespace AutoMovieArchetypeCar {
       frontOverhang: 0.9,
     },
   } as const;
+
+  /** Parameters of a car's part: its class, drive side, model, body, cockpit, colors and sizes. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    readonly kind?: Kind | "own";
+    readonly drive?: "left" | "right";
+    readonly model?: Model | "specimen";
+    readonly body?: IBody;
+    readonly engine?: boolean;
+    readonly cockpit?: ICarCockpit;
+    readonly build?: Readonly<Partial<IBuild>>;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a four-wheeled road car as a part standing at `Y = 0` under the middle of its
+   * wheelbase, facing `+Z`.
+   *
+   * Supports sedan, hatchback, van, pickup and authored `own` bodies with latched side doors,
+   * windows, bonnet, rear closure, four rolling suspended wheels, coupled front steering and
+   * optional cockpit controls.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareCarPart(params);
+  }
 }
