@@ -70,6 +70,34 @@ test.each([1, -1])("an explicit secant between interior keys stays linear in dir
   }
 });
 
+test.each([1, -1])("adjacent keyed rows keep their own one-sided rates at a turn %i", (sign) => {
+  const timed = timeStaging({
+    ...TRIAL_SETTING, id: "turn", end: atMoment("end"),
+    bodies: [placeBody("arm", createReachRig("arm", ["x", "x"], 1, 0), {}, true)],
+    statements: [
+      momentAt("begin", 0), momentAt("middle", 1), momentAt("end", 2),
+      ...["forward", "back"].map((id, index): IKeys => ({
+        type: "keys", body: "arm", rank: 0, pace: { type: "keyed" }, id,
+        keys: ["begin", "middle", "end"].slice(index, index + 2).map((name) => ({
+          at: atMoment(name),
+          values: [{ of: "h0", value: name === "middle" ? sign * 90 : 0, rate: (index ? -90 : 90) * sign }],
+        })),
+      })),
+    ],
+  });
+  const played = playSteps(timed, { durations: [], limits: new Map(), wanted: [], counts: new Map() }, null);
+  assert.equal(played.type, "played");
+  for (const [second, side] of [[1.5, "right"], [0.5, "left"], [1, "left"], [1, "right"]] as const) {
+    const pose = readPose({ ...timed, pieces: played.movement.pieces, bodies: [0], second, side });
+    assert.ok(pose.success);
+    const body = pose.value.bodies[0]!;
+    const value = body.values[0]!;
+    const rate = body.rates![0]!;
+    assert.ok(Math.abs(value - sign * (second === 1 ? 90 : 45)) < 1e-9, `angle ${value} at ${second}`);
+    assert.ok(Math.abs(rate - sign * (side === "left" ? 90 : -90)) < 1e-9, `rate ${rate} at ${second}`);
+  }
+});
+
 const wantedOf = (
   keys: Parameters<typeof rowOf>[0],
   pace: IKeys["pace"],

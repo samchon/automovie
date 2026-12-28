@@ -78,7 +78,7 @@ export function layKeys(
     const rate = row.get(coordinate)?.rate;
     if (rate === undefined || rate === null) return null;
     if (!added.has(second))
-      added.set(second, sumAdded(props.added, now.body, second, "left"));
+      added.set(second, sumAdded(props.added, now.body, second, second === start ? "right" : "left"));
     return rate - (added.get(second)?.rates[coordinate] ?? 0);
   };
   const poses = targets.map(({ knot }) =>
@@ -156,15 +156,16 @@ export function layKeys(
     };
   });
 
-  // Where the body begins, nothing came before a key that states a rate.
+  // At a shared key the outgoing row has its own tangent. An unstated
+  // departure still carries the rate from the incoming movement.
   const isFirst: boolean = start === schedule.seconds[body.from];
   const rates: Float64Array = now.rates?.slice() ??
     new Float64Array(now.values.length);
-  if (isFirst)
-    for (const coordinate of props.coordinates) {
-      const rate: number | null = rateAt(start, coordinate);
-      if (rate !== null) rates[coordinate] = rate;
-    }
+  for (const coordinate of props.coordinates) {
+    if (!isFirst && !explicit.get(start)?.has(coordinate)) continue;
+    const rate: number | null = rateAt(start, coordinate);
+    if (rate !== null) rates[coordinate] = rate;
+  }
   const laid = passes.layBase(
     `${unitOf(staging, props.statement)}/${nameSecond({ staging, schedule, replay }, start)}/${props.coordinates.join()}${props.part}`,
     {
