@@ -6,13 +6,30 @@ import { evaluateFigures } from "./evaluateFigures";
 
 const garment = { name: "band", pieces: [], seams: [], density: null };
 
-test("a shared measurement is read once per figure and again for the next cut", () => {
+test("a formula that overflows on its way has no value and says so", () => {
+  for (const value of [
+    { type: "product", values: [1e308, 1e308, 0] },
+    { type: "sum", values: [{ type: "sum", values: [1e308, 1e308, -1e308] }, 1] },
+    { type: "sum", values: [{ type: "product", values: [1e200, 1e200] }, { type: "product", values: [-1e200, 1e200] }] },
+  ] satisfies Garment.Formula[]) {
+    const result = evaluateFigures({
+      garment: { ...garment, figures: [{ id: "width", value }, { id: "kept", value: { type: "product", values: [1e154, 1e154, 0] } }] },
+      sections: {},
+    });
+    assert.ok(!result.success);
+    assert.ok(result.errors.every(({ kind, segments }) => kind === "range" && segments[1] === 0));
+    assert.equal(result.value?.has("width"), false);
+    assert.equal(result.value?.get("kept"), 0);
+  }
+});
+
+test("a measurement that figures share is read once per cut", () => {
   let reads = 0;
   let value: Garment.Formula = { type: "section", section: "waist", arc: "frontLeft" };
   for (let i = 0; i < 10; ++i) value = { type: "sum", values: [value, value] };
   for (const length of [0.125, 0.25]) {
     const result = evaluateFigures({
-      garment: { ...garment, figures: [{ id: "width", value }] },
+      garment: { ...garment, figures: [{ id: "width", value }, { id: "again", value }] },
       sections: { waist: {
         center: { x: 0, y: 1, z: 0 }, get frontLeft() { ++reads; return length; },
         frontRight: 0.1, backLeft: 0.1, backRight: 0.1,
@@ -20,6 +37,7 @@ test("a shared measurement is read once per figure and again for the next cut", 
     });
     assert.ok(result.success);
     assert.equal(result.value.get("width"), 1024 * length);
+    assert.equal(result.value.get("again"), 1024 * length);
   }
   assert.equal(reads, 2);
 });

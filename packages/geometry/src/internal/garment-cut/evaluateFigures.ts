@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { tanBinary64 } from "../binary64/binary64Operations";
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { familyFinding } from "../family/familyFinding";
 import type { ICutInput } from "./ICutInput";
 
@@ -21,8 +22,8 @@ export function evaluateFigures({ garment, sections }: ICutInput): IAutoMovieRes
 > {
   const values: Map<string, number> = new Map();
   const failed: Set<string> = new Set();
-  // Only a clean value has no occurrence-specific findings to repeat.
-  // Figure references can become available between successive figures.
+  // Only a clean value has no occurrence-specific findings to repeat. It holds for the figures
+  // that follow too, since a figure that it read never changes.
   const known = new Map<IAutoMovieGarmentDeclaration.Formula, number>();
   let unavailable: number = 0;
   const errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
@@ -40,7 +41,6 @@ export function evaluateFigures({ garment, sections }: ICutInput): IAutoMovieRes
       );
       continue;
     }
-    known.clear();
     const value: number | null = evaluate(figure.value, [
       "figures",
       i,
@@ -64,7 +64,7 @@ export function evaluateFigures({ garment, sections }: ICutInput): IAutoMovieRes
     const before: number = errors.length + unavailable;
     const result: number | null = termValue(expression, path);
     // Own formula arithmetic can overflow binary64 or fail on singular angles/ties.
-    if (result === null || Math.abs(result) === Infinity) {
+    if (result === null || overflowsBinary64(result)) {
       if (before === errors.length + unavailable)
         errors.push(familyFinding("garment.figures", "range", [...path], null,
           "The formula has no representable result.", "Use representable inputs and resolve conflicting minimum values."));
@@ -188,12 +188,15 @@ export function evaluateFigures({ garment, sections }: ICutInput): IAutoMovieRes
             ok = false;
             continue;
           }
+          if (!ok) continue;
           if (result === null) result = value;
           else if (expression.type === "sum") result += value;
           else if (expression.type === "product") result *= value;
           else if (expression.type === "least")
             result = Math.min(result, value);
           else result = Math.max(result, value);
+          // Catch overflow before a later zero or opposite infinity can turn it into NaN.
+          if (overflowsBinary64(result)) ok = false;
         }
         return ok ? result : null;
       }
