@@ -1,10 +1,12 @@
-import type { IAutoMovieSequence } from "@automovie/interface";
+import type { IAutoMoviePartScene, IAutoMovieSequence } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { types } from "node:util";
 import { test } from "vitest";
 
+import { AutoMovieCompiler } from "../../../AutoMovieCompiler";
 import { DECLARATION_KINDS } from "../../session/DECLARATION_KINDS";
 import { read } from "../../test/read";
+import { cubeModel } from "../../test/saloonRooms";
 import { comparePairs } from "../comparePairs";
 import { createDatabase } from "../createDatabase";
 import { emptyForest } from "./emptyForest";
@@ -47,6 +49,60 @@ function countRefusals(work: () => void, shared?: { refusals: number }): number 
   }
   return count;
 }
+
+test.each([8, 16])("Preserve reader isolation and edited space ownership through rejected inputs at %i reads", (count) => {
+  const events: string[] = [];
+  using compiler = new AutoMovieCompiler({
+    observe({ name, type }) { if (type === "execute") events.push(name); },
+  });
+  using cold = new AutoMovieCompiler({ capacity: 0 });
+  const model = cubeModel("box", 0.1);
+  const other = cubeModel("other", 0.2);
+  const frame = { xyz: [3, 0, 0], xyzw: [0, 0, 0, 1] } as const;
+  const scene: IAutoMoviePartScene = {
+    space: {
+      type: "space", id: "space", places: [{ name: "a/b", frame, use: model.root }],
+    },
+    bodies: [{
+      id: "moving", rig: { type: "reference", target: "part-model", id: "box" }, fixed: true,
+      replaces: { path: ["a/b"], iterations: [] },
+    }],
+    seconds: 1, statements: [], bindings: [], attachments: [], body: "moving",
+    request: { ports: ["side"], controls: [] },
+  };
+  for (const target of [compiler, cold]) assert.ok(target.replace([model, other]).success);
+  const saved = compiler.parts.scene(scene);
+  assert.ok(saved.success);
+  try {
+    const original = saved.value.sample(0);
+    assert.ok(original.success);
+    const rejected = Object.setPrototypeOf(Object.assign(new Map(), cubeModel("box", 4)), Object.prototype);
+    const changed = compiler.update(rejected);
+    assert.ok(!changed.success);
+    assert.deepEqual(changed, cold.update(rejected));
+    assert.deepEqual(changed.errors.map(({ kind }) => kind), ["unsupported"]);
+    assert.ok(compiler.update(cubeModel("other", 0.8)).success);
+    events.length = 0;
+    const active = compiler.parts.scene(scene);
+    const reference = cold.parts.scene(scene);
+    assert.ok(active.success && reference.success);
+    try {
+      for (let i = 0; i < count; ++i) {
+        const at = i / count;
+        assert.deepEqual(saved.value.sample(at), original);
+        assert.deepEqual(active.value.sample(at), reference.value.sample(at));
+        assert.deepEqual(active.value.world("moving", at), saved.value.world("moving", at));
+      }
+      assert.deepEqual(events.filter((name) => name === "partModel.space" || name === "partModel.assembleUse" ||
+        name === "partModel.compile" || name === "stagingCompilation.played"), []);
+    } finally {
+      active.value.close();
+      reference.value.close();
+    }
+  } finally {
+    saved.value.close();
+  }
+});
 
 test("a list or a record with fields is never asked whether it is a map, a set or a buffer", (): void => {
   const plain = () => declare({ rows: Array.from({ length: 20 }, (_, id) => ({ id, at: [id, { x: id }] })) });
