@@ -35,7 +35,8 @@ export function comparePlayed(
       known = a === undefined || b === undefined ? a === b : (
         a.staged.motion.digest === b.staged.motion.digest &&
         same(a.pushes, b.pushes) &&
-        (a.staged.motion.history === b.staged.motion.history ||
+        ((a.staged.motion.history === b.staged.motion.history &&
+          a.staged.motion.carried === b.staged.motion.carried) ||
           same(playedHistory(a.staged.motion), playedHistory(b.staged.motion)))
       );
       kept.set(entryId, known);

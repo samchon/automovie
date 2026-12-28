@@ -52,7 +52,16 @@ export function playedFrame(
 function played(layer: IAutoMovieFilmLayer): object {
   const { staged, ...view } = layer.view;
   if (!staged) return layer;
-  const { bodies, relations } = staged.motion;
+  const { bodies, relations, layers, history, carried } = staged.motion;
+  let surfaces: Set<number> | undefined;
+  function hasLayer(body: number): boolean {
+    if (!layers?.length) return false;
+    if (!surfaces) {
+      surfaces = new Set();
+      for (const surface of layers) surfaces.add(surface.body);
+    }
+    return surfaces.has(body);
+  }
   return {
     ...layer,
     view: {
@@ -61,11 +70,11 @@ function played(layer: IAutoMovieFilmLayer): object {
         bodies: staged.sample.bodies.flatMap((state, i): object[] => {
           if (state.type !== "present") return [];
           const { id, rig } = bodies[i]!;
-          const history = staged.motion.history && (
-            staged.motion.layers?.some((one): boolean => one.body === i) ||
+          const prior = (history?.bodies[i] ?? carried?.[i] ?? -1) >= 0 && (
+            hasLayer(i) ||
             rig.rig.materials?.some((one): boolean => (one.pressed?.keeps ?? 0) > 0)
           ) ? playedHistory(staged.motion, i) : undefined;
-          return [{ id, rig: rig.digest, ...state, ...(history?.length && { history }) }];
+          return [{ id, rig: rig.digest, ...state, ...(prior?.length && { history: prior }) }];
         }),
         relations: [...staged.sample.relations].map((number): string =>
           addressText(relations[number]!.statement),
