@@ -382,7 +382,7 @@ describe("One blow on bodies of every kind", (): void => {
       place: { x: -0.04 * height, y: 0, z: 0.08 * height }, spread: { distance: 0.01, angle: 1 },
     };
     const played = playActs({
-      seconds: 1.4 + shifts, bodies: [ground, body, pad], declarations,
+      seconds: 1.4 + shifts, bodies: [ground, body, pad], declarations, report: ["corrections"],
       statements: [
         AutoMovieMotionPassage.course({
           id: "shifts", from: STAGE_START, balanced: [{ bodies: ["horse"], from: "begin", to: "over" }],
@@ -398,7 +398,7 @@ describe("One blow on bodies of every kind", (): void => {
           free: [settled("trunk", during({ type: "instant", id: "kick/begin" }, { type: "instant", id: "kick/turn" }), root)],
         }),
       ],
-    }, (one) => traceBearings(one, "horse", stands));
+    }, (one) => traceBearings(one, "horse", stands, ["hindquarters", "rightHindCannon"]));
     const contact = 0.8 + shifts;
     const start = played.pose("horse", 0);
     const hit = played.pose("horse", contact);

@@ -8,6 +8,7 @@ export function traceBearings(
   { motion, report, reader, pose }: Required<IPlayedActs>,
   body: string,
   sites: readonly string[],
+  follow: readonly string[] = [],
 ): string {
   const missed = [
     ...report.statements.flatMap(({ statement, answers, wish }) =>
@@ -51,10 +52,31 @@ export function traceBearings(
           ? [statement.path.join("/")] : []),
     };
   }));
+  // Compare a local reversal with the whole supporting movement. Sample
+  // only the requested joints and reuse the same compiled reader.
+  const support = containing.find(({ path }) => path === first?.name);
+  const axes = motion.bodies[index]?.rig.coordinates.flatMap(({ of, axis }, i) =>
+    follow.includes(of) ? [{ of, axis, i }] : []) ?? [];
+  const sweep = new Set<number>();
+  if (support && axes.length && first) {
+    const { start, end } = support;
+    for (let i = 0; i <= 8; ++i) {
+      sweep.add(start + (first.interval.start - start) * i / 8);
+      sweep.add(first.interval.end + (end - first.interval.end) * i / 8);
+    }
+    for (const { second } of motion.instants) if (second !== null && start <= second && second <= end) sweep.add(second);
+    for (const second of times) sweep.add(second);
+  }
+  const travel = [...sweep].sort((a, b) => a - b).map((second) => {
+    const state = reader.read({ second, side: second === support?.end ? "left" : "right", rates: true }).bodies[index];
+    return state?.type === "present"
+      ? [second, ...axes.map(({ i }) => [state.values[i], state.rates?.[i]])]
+      : [second, null];
+  });
   const changes = report.corrections?.filter((one) => one.body === body && first &&
     one.interval.start <= first.interval.end && first.interval.start <= one.interval.end);
   return JSON.stringify({
-    earliest: missed[0], first, containing,
+    earliest: missed[0], first, containing, axes, travel,
     coordinates: motion.bodies[index]?.rig.coordinates.map(({ of, axis }) => [of, axis]),
     samples,
     clock: motion.instants.map(({ statement, second }) => [statement.path.join("/"), second]),
