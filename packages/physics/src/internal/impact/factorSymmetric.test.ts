@@ -578,63 +578,78 @@ describe("impact optimization guards (W16, R9)", (): void => {
     assert.ok(extremeSys.inverse[0]! > 0 && extremeSys.inverse[0]! < Infinity);
   });
 
-  test("#8615: pushTogether limits rejected steps to <=2 sweeps, avoids stale intermediate residuals, and resolveImpact settles 4-corner face-on wood box impact", (): void => {
-    // 1. Face-on 4-corner coplanar wood box hitting stopped tractor face (Travel.manner geometry: 0.2m cube, m=1, mu=0.6, e=0).
-    const inertia: number = (1 * (0.2 * 0.2 + 0.2 * 0.2)) / 12;
-    const moving: AutoMoviePhysicsImpact.IBody = {
-      body: 0,
-      root: "answers",
-      links: [{
-        origin: { x: 0, y: 0.1, z: 1.1 },
-        centre: { x: 0, y: 0.1, z: 1.1 },
-        mass: 1,
-        inertia: Float64Array.of(inertia, inertia, inertia, 0, 0, 0),
-        linear: { x: 0.02, y: 0, z: 0.6 },
-        angular: { x: 0, y: 0.3, z: 0 },
-      }],
-      freedoms: [],
+  test("#8615: pushTogether backs off rejected Newton trials, settles 4-corner wood box with rescaling invariance, and preserves undecided on exhausted solves", (): void => {
+    // 1. Four-corner coplanar face-on wood box hitting stopped tractor face (Travel.manner geometry: 0.2m cube, m=1, mu=0.6, e=0)
+    //    plus dimensional rescaling control (sL = 2.5, sM = 4.0).
+    const runFourCorner = (sL: number, sM: number) => {
+      const sideLen: number = 0.2 * sL;
+      const half: number = 0.1 * sL;
+      const inertia: number = (sM * (sideLen * sideLen + sideLen * sideLen)) / 12;
+      const moving: AutoMoviePhysicsImpact.IBody = {
+        body: 0,
+        root: "answers",
+        links: [{
+          origin: { x: 0, y: half, z: 1.1 * sL },
+          centre: { x: 0, y: half, z: 1.1 * sL },
+          mass: sM,
+          inertia: Float64Array.of(inertia, inertia, inertia, 0, 0, 0),
+          linear: { x: 0.02, y: 0, z: 0.6 },
+          angular: { x: 0, y: 0.3 / sL, z: 0 },
+        }],
+        freedoms: [],
+      };
+      const stopped: AutoMoviePhysicsImpact.IBody = {
+        body: 1,
+        root: "keeps",
+        links: [{
+          origin: { x: 0, y: half, z: 1.3 * sL },
+          centre: { x: 0, y: half, z: 1.3 * sL },
+          mass: null,
+          inertia: new Float64Array(6),
+          linear: { x: 0, y: 0, z: 0 },
+          angular: { x: 0, y: 0, z: 0 },
+        }],
+        freedoms: [],
+      };
+      const faceCorners: readonly (readonly [number, number])[] = [
+        [-half, 0],
+        [half, 0],
+        [-half, sideLen],
+        [half, sideLen],
+      ];
+      const touches: AutoMoviePhysicsImpact.ITouch[] = faceCorners.map(([cx, cy], idx) => ({
+        statement: idx + 1,
+        a: { body: 1, link: 0, answers: false },
+        b: { body: 0, link: 0, answers: true },
+        point: { x: cx, y: cy, z: 1.2 * sL },
+        normal: { x: 0, y: 0, z: -1 },
+        response: { friction: 0.6, restitution: 0, compliance: 0, stated: false },
+      }));
+      return resolveImpact({ bodies: [moving, stopped], touches, joins: [], pushes: [] });
     };
-    const stopped: AutoMoviePhysicsImpact.IBody = {
-      body: 1,
-      root: "keeps",
-      links: [{
-        origin: { x: 0, y: 0.1, z: 1.3 },
-        centre: { x: 0, y: 0.1, z: 1.3 },
-        mass: null,
-        inertia: new Float64Array(6),
-        linear: { x: 0, y: 0, z: 0 },
-        angular: { x: 0, y: 0, z: 0 },
-      }],
-      freedoms: [],
-    };
-    const faceCorners: readonly (readonly [number, number])[] = [
-      [-0.1, 0],
-      [0.1, 0],
-      [-0.1, 0.2],
-      [0.1, 0.2],
-    ];
-    const touches: AutoMoviePhysicsImpact.ITouch[] = faceCorners.map(([cx, cy], idx) => ({
-      statement: idx + 1,
-      a: { body: 1, link: 0, answers: false },
-      b: { body: 0, link: 0, answers: true },
-      point: { x: cx, y: cy, z: 1.2 },
-      normal: { x: 0, y: 0, z: -1 },
-      response: { friction: 0.6, restitution: 0, compliance: 0, stated: false },
-    }));
-    const faceRes = resolveImpact({ bodies: [moving, stopped], touches, joins: [], pushes: [] });
-    assert.equal(faceRes.success, true);
+    const baseFace = runFourCorner(1, 1);
+    const scaledFace = runFourCorner(2.5, 4);
+    assert.equal(baseFace.success, true);
+    assert.equal(scaledFace.success, true);
     assert.equal(
-      (faceRes.warnings ?? []).filter((w) => w.kind === "undecided").length,
+      (baseFace.warnings ?? []).filter((w) => w.kind === "undecided").length,
       0,
-      `face-on 4-corner wood box emitted undecided: ${JSON.stringify(faceRes.warnings)}`,
+      `face-on 4-corner wood box emitted undecided: ${JSON.stringify(baseFace.warnings)}`,
     );
-    assert.ok(Math.abs(faceRes.value.bodies[0]!.linear.z) <= 1e-6);
+    assert.equal(
+      (scaledFace.warnings ?? []).filter((w) => w.kind === "undecided").length,
+      0,
+      `rescaled 4-corner wood box emitted undecided: ${JSON.stringify(scaledFace.warnings)}`,
+    );
+    assert.ok(Math.abs(baseFace.value.bodies[0]!.linear.z) <= 1e-9);
+    assert.ok(Math.abs(scaledFace.value.bodies[0]!.linear.x - baseFace.value.bodies[0]!.linear.x) <= 1e-9);
+    assert.ok(Math.abs(scaledFace.value.bodies[0]!.linear.z - baseFace.value.bodies[0]!.linear.z) <= 1e-9);
+    assert.ok(Math.abs(scaledFace.value.bodies[0]!.angular.y * 2.5 - baseFace.value.bodies[0]!.angular.y) <= 1e-7);
 
-    // 2. Work bound on pushTogether: each outer step runs at most 1 Newton trial + 1 fallback sweep (<=2 sweeps/step, never 4).
+    // 2. Work bound on pushTogether: backing off rejected Newton trials converges below STILL with bounded inverse reads.
     const size: number = 6;
     const rawInverse: Float64Array = new Float64Array(size * size);
     for (let i: number = 0; i < size; ++i) rawInverse[i * size + i] = 1;
-    // Strong off-diagonal coupling so multiple iterations run.
     rawInverse[0 * size + 3] = 0.7;
     rawInverse[3 * size + 0] = 0.7;
     rawInverse[1 * size + 4] = 0.4;
@@ -664,75 +679,70 @@ describe("impact optimization guards (W16, R9)", (): void => {
       residual,
     );
     assert.ok(pushed.pushes[0]! > 0 && pushed.pushes[3]! > 0);
-    assert.ok(residual.max <= 1e-6, `coupled 2-contact solve residual ${residual.max} exceeded 1e-6`);
-    // Each sweep reads <= 2*(9 + 3*size) = 54 entries, move <= 6*6 = 36, stepTogether <= 36 -> <= 180 per step * 10 + 54 = 1854.
-    assert.ok(inverseReads <= 2000, `pushTogether read inverse ${inverseReads} times (exceeded <=2 sweeps/step bound)`);
+    assert.equal(residual.max, 0, `expected convergence below STILL, got residual ${residual.max}`);
+    assert.ok(inverseReads <= 1500, `pushTogether read inverse ${inverseReads} times (exceeded backoff bound)`);
 
-    // 3. Positive control: non-converging opposing non-answering walls still report undecided.
-    const wallRes = resolveImpact({
-      bodies: [
-        {
-          body: 0,
-          root: "answers",
-          freedoms: [],
-          links: [{
-            origin: { x: 0, y: 0, z: 0 },
-            centre: { x: 0, y: 0, z: 0 },
-            mass: 1,
-            inertia: Float64Array.of(0.01, 0.01, 0.01, 0, 0, 0),
-            linear: { x: 0, y: 0, z: 0 },
-            angular: { x: 0, y: 0, z: 0 },
-          }],
-        },
-        {
-          body: 1,
-          root: "keeps",
-          freedoms: [],
-          links: [{
-            origin: { x: 0, y: -0.2, z: 0 },
-            centre: { x: 0, y: -0.2, z: 0 },
-            mass: 1,
-            inertia: Float64Array.of(0.01, 0.01, 0.01, 0, 0, 0),
-            linear: { x: 0, y: 1, z: 0 },
-            angular: { x: 0, y: 0, z: 0 },
-          }],
-        },
-        {
-          body: 2,
-          root: "keeps",
-          freedoms: [],
-          links: [{
-            origin: { x: 0, y: 0.2, z: 0 },
-            centre: { x: 0, y: 0.2, z: 0 },
-            mass: 1,
-            inertia: Float64Array.of(0.01, 0.01, 0.01, 0, 0, 0),
-            linear: { x: 0, y: -1, z: 0 },
-            angular: { x: 0, y: 0, z: 0 },
-          }],
-        },
-      ],
-      touches: [
-        {
-          statement: 1,
-          a: { body: 1, link: 0, answers: false },
-          b: { body: 0, link: 0, answers: true },
-          point: { x: 0, y: -0.1, z: 0 },
-          normal: { x: 0, y: 1, z: 0 },
-          response: { friction: 0, restitution: 0, compliance: 0, stated: false },
-        },
-        {
-          statement: 2,
-          a: { body: 2, link: 0, answers: false },
-          b: { body: 0, link: 0, answers: true },
-          point: { x: 0, y: 0.1, z: 0 },
-          normal: { x: 0, y: -1, z: 0 },
-          response: { friction: 0, restitution: 0, compliance: 0, stated: false },
-        },
-      ],
+    // 3. Ill-conditioned exhausted-solve negative controls:
+    //    (a) Direct pushTogether on an anisotropic Painleve sliding contact
+    //        (W_nn=51, W_nt=50, W_t1=51, W_t2=1.0025, mu=1.065 -> sticking impossible, sliding slope ~ -0.0042 < 0)
+    //        exhausts STEPS and reports residual > STILL.
+    const illBlock: Float64Array = Float64Array.of(
+      51, 50, 0,
+      50, 51, 0,
+      0, 0, 1.0025,
+    );
+    const illAims: readonly IImpactAim[] = [
+      { contact: prepareContact(0, illBlock, 0, { friction: 1.065, restitution: 0, stated: true }), aim: 0, fixed: null },
+    ];
+    const illResidual: { max: number } = { max: 0 };
+    pushTogether(
+      {
+        rows: [],
+        inverse: illBlock,
+        speeds: Float64Array.of(-1, 1e10, 3e9),
+        scales: Float64Array.of(1, 1e10, 3e9),
+      },
+      illAims,
+      illResidual,
+    );
+    assert.ok(illResidual.max > 1 / 1_073_741_824, `ill-conditioned pushTogether must report residual > STILL, got ${illResidual.max}`);
+
+    //    (b) End-to-end resolveImpact negative control exercising the exhausted residual branch (resolveImpact.ts:221)
+    //        directly (not the opposing-walls rest > 0 branch): anisotropic slender rod with Painleve slope ~ -0.0042
+    //        so -speeds[0]/scales[0] ~ 8.2e-5 < ENDED (rest === 0) while residual.max = 0.5 > STILL.
+    const nearJamRod: AutoMoviePhysicsImpact.IBody = {
+      body: 0,
+      root: "answers",
+      freedoms: [],
+      links: [{
+        origin: { x: 0, y: 0, z: 0 },
+        centre: { x: 0, y: 0, z: 0 },
+        mass: 1,
+        inertia: Float64Array.of(100, 100, 0.005, 0, 0, 0),
+        linear: { x: 1e10, y: -1, z: 3e9 },
+        angular: { x: 0, y: 0, z: 0 },
+      }],
+    };
+    const exhaustedRes = resolveImpact({
+      bodies: [nearJamRod],
+      touches: [{
+        statement: 1,
+        a: { body: -1, link: 0, answers: false },
+        b: { body: 0, link: 0, answers: true },
+        point: { x: 0.5, y: -0.5, z: 0 },
+        normal: { x: 0, y: 1, z: 0 },
+        response: { friction: 1.065, restitution: 0, compliance: 0, stated: true },
+      }],
       joins: [],
       pushes: [],
     });
-    assert.equal(wallRes.success, false);
-    assert.ok(wallRes.errors.some((e) => e.kind === "undecided"));
+    assert.equal(exhaustedRes.success, false, "exhausted near-jamming solve must report undecided error");
+    const capFinding = exhaustedRes.errors.find(
+      (f) => f.kind === "undecided" && /reached its step cap with relative impulse change/.test(f.reason),
+    );
+    assert.ok(
+      capFinding !== undefined,
+      `expected exhausted step-cap undecided finding (resolveImpact.ts:221), got ${JSON.stringify(exhaustedRes.errors)}`,
+    );
   });
 });

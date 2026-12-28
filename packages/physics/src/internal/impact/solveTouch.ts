@@ -4,13 +4,14 @@ import { STILL } from "./STILL";
 import { solveDiskFriction } from "./solveDiskFriction";
 
 /**
- * Dimensionless Newton/bisection iteration cap (`10`, Burden & Faires,
+ * Dimensionless Newton/bisection iteration cap (`32`, Burden & Faires,
  * *Numerical Analysis*, 9th ed., ch. 2) for a single sliding contact's normal
- * impulse root. If exhausted before `|Δp| <= STILL * p`, returns the last
- * iterate and records the relative residual in `residual` when provided.
- * Invariant under length, mass, and time unit rescaling.
+ * impulse root, matching the `2^-30` `STILL` binary64 bracket resolution even
+ * under fallback bisection. If exhausted before `|Δp| <= STILL * p`, returns
+ * the last iterate and records the relative residual in `residual` when
+ * provided. Invariant under length, mass, and time unit rescaling.
  */
-const STEPS: number = 10;
+const STEPS: number = 32;
 
 /**
  * Dimensionless mobility ratio floor (`2^-40`) below which tangential sticking
