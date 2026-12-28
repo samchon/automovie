@@ -147,4 +147,37 @@ test("multi-subject attention combines static-curve skipping and shared sampling
     found.value.map(({ subject, start, end }) => [subject, start, end]),
     [["post", 0, 4]],
   );
+
+  // Asking only for "runner" must never prepare or read the unrequested bystander "draped".
+  const readIds: string[] = [];
+  const tracked: IAutoMovieStagedMotion = {
+    ...combined,
+    bodies: combined.bodies.map((body) => ({
+      ...body,
+      get coordinates(): Int32Array {
+        readIds.push(body.id);
+        return body.coordinates;
+      },
+    })),
+  };
+  const onlyRunner = measureStagedAttention({
+    motion: tracked,
+    subjects: ["runner"],
+    interval: { start: 0, end: 4 },
+  });
+  assert.ok(onlyRunner.success);
+  assert.deepEqual(onlyRunner.value, []);
+  assert.deepEqual([...new Set(readIds)], ["runner"]);
+
+  // Positive control: adding "post" reads "post" too and returns its still span.
+  readIds.length = 0;
+  const both = measureStagedAttention({
+    motion: tracked,
+    subjects: ["runner", "post"],
+    interval: { start: 0, end: 4 },
+  });
+  assert.ok(both.success);
+  assert.equal(both.value.length, 1);
+  assert.ok(readIds.includes("runner") && readIds.includes("post"));
+  assert.ok(!readIds.includes("draped"));
 });

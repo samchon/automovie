@@ -63,16 +63,31 @@ export function measureStagedAttention(
   for (const [i, hold] of holds.entries()) if (hold.start >= hold.end)
     return refuse("film.attention", "clock", ["holds", i], { ...hold }, "A finite intentional hold",
       "This hold has no positive duration.", "Supply increasing film seconds for the hold.");
-  const prepared: ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare> = AutoMovieKinematicsMotionPlaying.prepare(
-    { motion },
-  );
-  if (!prepared.success) return refuse("film.attention", "service", ["motion"], motion.staging,
-    prepared.errors[0]!.expected, prepared.errors[0]!.reason, prepared.errors[0]!.fix);
-  const { value: player } = prepared;
-
   const bodyIndexById: Map<string, number> = new Map();
   for (let i: number = 0; i < motion.bodies.length; ++i)
     bodyIndexById.set(motion.bodies[i]!.id, i);
+
+  // Restrict the motion player to the bodies named in `subjects` so bystanders
+  // outside the attention query are never evaluated.
+  const requestedIndices: number[] = [];
+  const requestedSet: Set<number> = new Set();
+  for (const subject of subjects) {
+    const number: number | undefined = bodyIndexById.get(subject);
+    if (number !== undefined && !requestedSet.has(number)) {
+      requestedSet.add(number);
+      requestedIndices.push(number);
+    }
+  }
+  const prepared: ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare> =
+    AutoMovieKinematicsMotionPlaying.prepare({
+      motion,
+      ...(requestedIndices.length < motion.bodies.length
+        ? { bodies: Int32Array.from(requestedIndices) }
+        : {}),
+    });
+  if (!prepared.success) return refuse("film.attention", "service", ["motion"], motion.staging,
+    prepared.errors[0]!.expected, prepared.errors[0]!.reason, prepared.errors[0]!.fix);
+  const { value: player } = prepared;
 
   const errors: IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>[] = [];
   const spans: IAutoMovieCompilerFilm.IAttentionSpan[] = [];
