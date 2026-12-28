@@ -768,7 +768,8 @@ function buildLineSlot(
     for (const k of targets) slot.values[k] = next;
     slot.line = undefined;
   }
-  return slot.line ??= lineHumanStations(slot.places, slot.values, slot.corner, slot.lean, slot.shoulder);
+  slot.line ??= lineHumanStations(slot.places, slot.values, slot.corner, slot.lean, slot.shoulder);
+  return slot.line;
 }
 
 /** Update only the knots affected by a chest trial and evaluate the spline at `place`. */
