@@ -99,7 +99,7 @@ describe("Least-work checking indexing, binary search and sharing guards", (): v
     assert.equal(parts.length, 1, `expected 1 part for single smooth body-0 piece, got ${parts.length}`);
   });
 
-  test.each([16, 32])("W18: prepareCheck builds rate allowance and rate cuts once across %i bodies", (bodyCount): void => {
+  test.each([1, 16, 32])("W18: prepareCheck builds rate allowance and rate cuts once across %i bodies", (bodyCount): void => {
     const { staging, seconds } = stateBodies({
       bodies: Array.from({ length: bodyCount }, (_, i) => ({
         rig: drawChain(`r-${i}`, [{ length: 0.2, freedom: { speed: 30, acceleration: 90 } }]),
@@ -135,6 +135,30 @@ describe("Least-work checking indexing, binary search and sharing guards", (): v
     assert.ok(phaseReads >= rawPhases.length);
     // Shared once: <= 48 phase reads; rebuilt per body: 16 * 24 = 384+ reads.
     assert.ok(phaseReads <= 60, `expected <= 60 phase reads across ${bodyCount} bodies, got ${phaseReads}`);
+
+    // A phase lasts 0.8 seconds. One millisecond permits 0.0375 degrees/s
+    // above the limit even when each cubic covers only half the phase.
+    const interval = { start: 0, end: 1.6 };
+    for (const body of new Set([0, bodyCount - 1])) {
+      const speed = prepared.rigs[body]!.find(({ requirement: { of } }) =>
+        of.type === "limit" && of.field === "speed")!.requirement;
+      for (const rate of [30.03, 30.05]) {
+        const pieces: IAutoMovieResolvedPieces[] = [{
+          body, holder: -1, interval, place: null, attitude: null, still: Float64Array.of(0),
+          coordinates: [{
+            kind: "scalar", width: 1, times: Float64Array.of(0, 0.4, 0.8, 1.2, 1.6),
+            coefficients: Float64Array.from([0, 0.4, 0.8, 1.2].flatMap((at) => [rate * at, rate, 0, 0])),
+          }],
+        }];
+        const result = speed.test({
+          props: { staging, schedule: prepared.schedule, reads, interval, pieces, masses: [], clearances: [], wanted: [], last: null },
+          pieces: () => pieces, joints: prepareJoints(() => pieces, body),
+        }, interval, () => null);
+        assert.equal(result.missing, null);
+        assert.deepEqual(result.faults.map((fault) => fault.interval),
+          rate === 30.03 ? [] : [{ start: 0, end: 0.8 }, { start: 0.8, end: 1.6 }]);
+      }
+    }
   });
 
   test.each([16, 32])("W7: prepareWayCurves indexes pieces by body once across intervals on %i bodies", (bodyCount): void => {

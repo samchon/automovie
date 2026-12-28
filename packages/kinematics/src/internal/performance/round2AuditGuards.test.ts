@@ -302,6 +302,10 @@ describe("Round 2 audit correctness and complexity guards", (): void => {
     const bigTimes: Float64Array = new Float64Array(bigN + 1);
     const bigCoeffs: Float64Array = new Float64Array(4 * bigN);
     for (let i: number = 0; i <= bigN; ++i) bigTimes[i] = i;
+    for (let i = 0; i < bigN; ++i) {
+      bigCoeffs[4 * i] = i;
+      bigCoeffs[4 * i + 1] = 1;
+    }
     const cut = cutCurve(
       { kind: "scalar", width: 1, times: bigTimes, coefficients: bigCoeffs },
       0.5,
@@ -316,6 +320,15 @@ describe("Round 2 audit correctness and complexity guards", (): void => {
       null,
     );
     assert.equal(joined.progress.times.length, bigN + 1);
+    for (const i of [0, 1, bigN / 2, bigN - 2, bigN - 1]) {
+      const start = i === 0 ? 0.5 : i;
+      assert.equal(cut.times[i], start);
+      assert.equal(joined.progress.times[i], i);
+      assert.deepEqual(Array.from(cut.coefficients.subarray(4 * i, 4 * i + 4)), [start, 1, 0, 0]);
+      assert.deepEqual(Array.from(joined.progress.coefficients.subarray(4 * i, 4 * i + 4)), [i, 1, 0, 0]);
+    }
+    assert.equal(cut.times[bigN], bigN - 0.5);
+    assert.equal(joined.progress.times[bigN], bigN);
   });
 
   test("openRings slices only overlapping cycle interval and checkFrame catches cyclic derived frames", (): void => {
