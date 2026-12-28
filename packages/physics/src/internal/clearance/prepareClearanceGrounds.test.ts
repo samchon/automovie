@@ -26,6 +26,96 @@ const createBodies = (): IBodies => {
   return prepared.value;
 };
 
+test("real selections read each list once and prepare each slack once across links and intervals", () => {
+  const counts = [8, 16].map((count) => {
+    let rows = 0;
+    let balls = 0;
+    const list: readonly IAutoMovieRigSolid[] = new Proxy([SOLIDS[0]!], {
+      get(target, key) {
+        if (key === "0") ++rows;
+        return Reflect.get(target, key, target);
+      },
+    });
+    const select = AutoMoviePhysicsClearancePreparing.prepareSelections();
+    const grounds = prepareClearanceGrounds();
+    const slacks = [0.001, 0.02];
+    for (const parent of [-1, 0]) {
+      const links = Array.from({ length: count }, (_, i) => ({
+        parent: i === 0 ? -1 : parent,
+        line: i % 2 ? { x: 1, y: 0, z: 0 } : { x: 0, y: 1, z: 0 },
+        solids: list,
+      }));
+      const result = select({ links });
+      assert.ok(result.success);
+      const cached = grounds({ ...result.value, get balls() {
+        ++balls;
+        return result.value.balls;
+      } });
+      const fresh = prepareClearanceGrounds()(AutoMoviePhysicsClearancePreparing.prepare({
+        links: links.map((link) => ({ ...link, solids: [SOLIDS[0]!] })),
+      }).value);
+      for (const slack of slacks)
+        for (let i = 0; i < count; ++i) {
+          const part = cached.partOf(i, slack);
+          assert.equal(part.spins, i % 2 === 0);
+          assert.deepEqual(part, fresh.partOf(i, slack));
+        }
+    }
+    return { rows, balls };
+  });
+  assert.deepEqual(counts, [{ rows: 1, balls: 2 }, { rows: 1, balls: 2 }]);
+});
+
+test("repaired lists report each new occurrence while carrier faults leave the shape intact", () => {
+  const select = AutoMoviePhysicsClearancePreparing.prepareSelections();
+  const bad: IAutoMovieRigSolid = { ...base, id: "bad", kind: "sphere", radius: -1 };
+  const valid = { parent: -1, line: null, solids: [SOLIDS[1]!] };
+  const broken = { ...valid, solids: [bad, ...valid.solids] };
+  const displaced = { ...valid, parent: 4 };
+  const moved = { ...valid, solids: [SOLIDS[2]!] };
+  const first = select({ links: [displaced, broken, broken] });
+  const second = select({ links: [broken, valid, moved] });
+  assert.equal(first.success, false);
+  assert.equal(second.success, false);
+  assert.deepEqual(first.errors.map(({ segments }) => segments), [
+    ["links", 0, "parent"], ["links", 1, "solids", 0], ["links", 2, "solids", 0],
+  ]);
+  assert.deepEqual(second.errors.map(({ segments }) => segments), [["links", 0, "solids", 0]]);
+  assert.deepEqual(second, AutoMoviePhysicsClearancePreparing.prepare({ links: [broken, valid, moved] }));
+  assert.equal(first.value.links[0]!.solids, second.value.links[1]!.solids);
+  assert.notEqual(second.value.links[1]!.solids, second.value.links[2]!.solids);
+  assert.notEqual(second.value.balls[7], second.value.balls[11]);
+  const temporary = select({ links: [valid] }, new Set(valid.solids));
+  assert.notEqual(temporary.value.cores[0]![0], second.value.cores[1]![0]);
+  assert.equal(select({ links: [valid] }).value.links[0]!.solids, second.value.links[1]!.solids);
+});
+
+test("nested proofs over a repeated list retain the outer pose and the inner findings", () => {
+  const link = { parent: -1, line: null, solids: [SOLIDS[1]!] };
+  const bodies = AutoMoviePhysicsClearancePreparing.prepare({ links: [link, link] }).value;
+  const prove = AutoMoviePhysicsClearanceProof.prepare()(bodies);
+  const ask = (x: number): AutoMoviePhysicsClearanceProof.IAsked => ({
+    pairs: [{ type: "apart", a: 0, b: 1, gap: 0.05 }],
+    slack: 0.001, domain: [{ from: 0, to: 1 }], resolution: Float64Array.of(0.01), until: "whole", most: 200,
+    place: (_, out) => out.set([0, 0, 0, 0, 0, 0, 1, x, 0, 0, 0, 0, 0, 1]),
+    vary: (_, __, out) => out.fill(0),
+  });
+  const outer = ask(1);
+  const inner = ask(0.1);
+  const expected = AutoMoviePhysicsClearanceProof.prove({ ...inner, bodies });
+  assert.equal(expected.value[0]!.type, "below");
+  let calls = 0;
+  const answer = prove({ ...outer, place: (point, out) => {
+    outer.place(point, out);
+    assert.deepEqual(prove(inner), expected);
+    ++calls;
+  } });
+  assert.ok(calls > 0);
+  assert.equal(answer.value[0]!.type, "clear");
+  assert.deepEqual(answer, AutoMoviePhysicsClearanceProof.prove({ ...outer, bodies }));
+  assert.equal(bodies.links[0]!.solids, bodies.links[1]!.solids);
+});
+
 test("the solids of a link are taken once for each slack, however many proofs ask for them", (): void => {
   const bodies: IBodies = createBodies();
   let count: number = 0;

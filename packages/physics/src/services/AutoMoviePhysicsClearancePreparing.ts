@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { joinClearances } from "../internal/clearance/joinClearances";
-import { prepareClearance } from "../internal/clearance/prepareClearance";
+import { prepareClearance, prepareClearanceSelections } from "../internal/clearance/prepareClearance";
 
 /** Prepare the solids of links once, so that many distances can be asked of them. */
 export namespace AutoMoviePhysicsClearancePreparing {
@@ -86,15 +86,15 @@ export namespace AutoMoviePhysicsClearancePreparing {
 
   /**
    * Prepare successive selections of one immutable collection. Valid solids share
-   * trees and convex forms by reference until the caller releases this function.
+   * trees and convex forms by reference. Repeated lists also share their bounds and
+   * the immutable list used by proofs until the caller releases this function.
    * List shapes made for just one pose in `temporary` to leave them out of storage.
    */
   export function prepareSelections(): (
     props: IProps,
     temporary?: ReadonlySet<IAutoMovieRigSolid>,
   ) => ReturnType<typeof prepare> {
-    const known: NonNullable<Parameters<typeof prepareClearance>[1]> = new Map();
-    return (props, temporary) => prepareClearance(props, known, temporary);
+    return prepareClearanceSelections();
   }
 
   /**

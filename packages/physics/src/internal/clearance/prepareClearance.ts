@@ -23,152 +23,177 @@ import { surfaceFault } from "./surfaceFault";
  * Of a broken solid all that can be read is taken, and the link says what is wrong with it.
  */
 export function prepareClearance(
-  { links: stated }: AutoMoviePhysicsClearancePreparing.IProps,
-  known?: Map<IAutoMovieRigSolid, IShape>,
-  temporary?: ReadonlySet<IAutoMovieRigSolid>,
+  props: AutoMoviePhysicsClearancePreparing.IProps,
 ): IAutoMovieStagingResult<AutoMoviePhysicsClearancePreparing.IPrepared, AutoMoviePhysicsClearancePreparing.IPrepared> {
-  const producer: string = "AutoMoviePhysicsClearancePreparing.prepare";
-  const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
-  const faults: (string | null)[] = stated.map(() => null);
-  const trees: (Float64Array | null)[][] = stated.map(() => []);
-  const cores: (Separation.ISeparationCore | null)[][] = stated.map(() => []);
-  const links: AutoMoviePhysicsClearancePreparing.ILink[] = [];
-  for (const [link, own] of stated.entries()) {
-    const { parent } = own;
-    const isCarried: boolean = parent < link && parent >= -1;
-    const solids: IAutoMovieRigSolid[] = [];
-    links.push({ ...own, parent: isCarried ? parent : -1, solids });
-    if (!isCarried)
-      tell(link, {
-        kind: "reference",
-        segments: ["links", link, "parent"],
-        value: parent,
-        expected: "The number of a link that stands before it, or -1 for the world",
-        reason: `Link ${link} is carried by ${parent}, which does not stand before it. It counts as carried by nothing.`,
-        fix: "List each carrier before what it carries.",
-      });
-    for (const [number, solid] of own.solids.entries()) {
-      const previous = known?.get(solid);
-      if (previous) {
-        solids.push(solid);
-        trees[link]!.push(previous.tree);
-        cores[link]!.push(previous.core);
-        continue;
-      }
-      const size: number = leastSize(solid);
-      if (size < 0) {
+  return prepareClearanceSelections()(props);
+}
+
+/** Share valid solids and their local bounds within one immutable collection. */
+export function prepareClearanceSelections(): ReturnType<typeof AutoMoviePhysicsClearancePreparing.prepareSelections> {
+  const known = new Map<IAutoMovieRigSolid, IShape>();
+  const lists = new Map<readonly IAutoMovieRigSolid[], {
+    solids: IAutoMovieRigSolid[];
+    trees: (Float64Array | null)[];
+    cores: (Separation.ISeparationCore | null)[];
+    ball: Float64Array;
+  }>();
+  return ({ links: stated }, temporary) => {
+    const producer: string = "AutoMoviePhysicsClearancePreparing.prepare";
+    const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
+    const faults: (string | null)[] = stated.map(() => null);
+    const trees: (Float64Array | null)[][] = [];
+    const cores: (Separation.ISeparationCore | null)[][] = [];
+    const balls = new Float64Array(4 * stated.length);
+    const links: AutoMoviePhysicsClearancePreparing.ILink[] = [];
+    for (const [link, own] of stated.entries()) {
+      const { parent } = own;
+      const isCarried: boolean = parent < link && parent >= -1;
+      if (!isCarried)
         tell(link, {
-          kind: "range",
-          segments: ["links", link, "solids", number],
-          value: solid.id,
-          expected: "A solid whose sizes are 0 or more",
-          reason: `Solid ${solid.id} states a size of ${size} m, which is below 0.`,
-          fix: "Give every size of the solid as 0 or more.",
+          kind: "reference",
+          segments: ["links", link, "parent"],
+          value: parent,
+          expected: "The number of a link that stands before it, or -1 for the world",
+          reason: `Link ${link} is carried by ${parent}, which does not stand before it. It counts as carried by nothing.`,
+          fix: "List each carrier before what it carries.",
         });
+      // A carrier changes which turns matter, but never the local shape.
+      const transient = temporary?.size && own.solids.some((solid) => temporary.has(solid));
+      const prior = transient ? undefined : lists.get(own.solids);
+      const solids: IAutoMovieRigSolid[] = prior?.solids ?? [];
+      links.push({ ...own, parent: isCarried ? parent : -1, solids });
+      trees.push(prior?.trees ?? []);
+      cores.push(prior?.cores ?? []);
+      if (prior) {
+        balls.set(prior.ball, 4 * link);
         continue;
       }
-      if (solid.kind === "mesh") {
-        const corners: Float64Array = placeSurfaceCorners(solid);
-        const fault: string | null = surfaceFault(solid, "positions", corners);
-        if (fault !== null)
+      const start = errors.length;
+      for (const [number, solid] of own.solids.entries()) {
+        const previous = temporary?.has(solid) ? undefined : known.get(solid);
+        if (previous) {
+          solids.push(solid);
+          trees[link]!.push(previous.tree);
+          cores[link]!.push(previous.core);
+          continue;
+        }
+        const size: number = leastSize(solid);
+        if (size < 0) {
           tell(link, {
             kind: "range",
             segments: ["links", link, "solids", number],
             value: solid.id,
-            expected: "Triangles that are a surface, and that bound a volume where the solid states it",
-            reason: `Solid ${solid.id} ${fault}`,
-            fix: "Repair the triangles, or state that the surface is open.",
+            expected: "A solid whose sizes are 0 or more",
+            reason: `Solid ${solid.id} states a size of ${size} m, which is below 0.`,
+            fix: "Give every size of the solid as 0 or more.",
           });
-        const kept: ReturnType<typeof mendSurface> = fault === null
-          ? { surface: solid, corners }
-          : mendSurface(solid);
-        if (kept)
-          add(link, solids, kept.surface, buildSurfaceTree(kept.corners), fault === null);
-        continue;
+          continue;
+        }
+        if (solid.kind === "mesh") {
+          const corners: Float64Array = placeSurfaceCorners(solid);
+          const fault: string | null = surfaceFault(solid, "positions", corners);
+          if (fault !== null)
+            tell(link, {
+              kind: "range",
+              segments: ["links", link, "solids", number],
+              value: solid.id,
+              expected: "Triangles that are a surface, and that bound a volume where the solid states it",
+              reason: `Solid ${solid.id} ${fault}`,
+              fix: "Repair the triangles, or state that the surface is open.",
+            });
+          const kept: ReturnType<typeof mendSurface> = fault === null
+            ? { surface: solid, corners }
+            : mendSurface(solid);
+          if (kept)
+            add(link, solids, kept.surface, buildSurfaceTree(kept.corners), fault === null);
+          continue;
+        }
+        if (
+          solid.kind !== "terrain" ||
+          (solid.ground.depth === undefined &&
+            (solid.ground.rule.kind === "constant" ||
+            solid.ground.rule.kind === "plane"))
+        ) {
+          add(link, solids, solid, null);
+          continue;
+        }
+        const before = errors.length;
+        const ground: ReturnType<typeof buildGroundTree> = buildGroundTree(
+          solid.ground,
+          ({ value, expected, reason, fix }) => tell(link, {
+            kind: "range",
+            segments: ["links", link, "solids", number],
+            value: typeof value === "number" || typeof value === "string" ||
+              typeof value === "boolean" || value === null ? value : solid.id,
+            expected,
+            reason: `Solid ${solid.id}. ${reason}`,
+            fix,
+          }),
+        );
+        if (ground) add(link, solids, solid, ground.tree, ground.isWhole);
+        if (!ground?.isWhole && errors.length === before)
+          tell(link, {
+            kind: "range",
+            segments: ["links", link, "solids", number],
+            value: solid.id,
+            expected: "A ground whose height rule covers a boundary with an area",
+            reason: `Solid ${solid.id} is a ground, and its height rule gives no face over the whole boundary.`,
+            fix: "Give a boundary that lies within the extent of the rule.",
+          });
       }
-      if (
-        solid.kind !== "terrain" ||
-        (solid.ground.depth === undefined &&
-          (solid.ground.rule.kind === "constant" ||
-          solid.ground.rule.kind === "plane"))
-      ) {
-        add(link, solids, solid, null);
-        continue;
-      }
-      const before = errors.length;
-      const ground: ReturnType<typeof buildGroundTree> = buildGroundTree(
-        solid.ground,
-        ({ value, expected, reason, fix }) => tell(link, {
-          kind: "range",
-          segments: ["links", link, "solids", number],
-          value: typeof value === "number" || typeof value === "string" ||
-            typeof value === "boolean" || value === null ? value : solid.id,
-          expected,
-          reason: `Solid ${solid.id}. ${reason}`,
-          fix,
-        }),
+      const ball = balls.subarray(4 * link, 4 * link + 4);
+      encloseLink(
+        cores[link]!,
+        // The triangles of a ground may end where it does not, and it stands in the world wherever its link is.
+        trees[link]!.map((tree, number) => solids[number]!.kind === "terrain" ? null : tree),
+        ball,
       );
-      if (ground) add(link, solids, solid, ground.tree, ground.isWhole);
-      if (!ground?.isWhole && errors.length === before)
-        tell(link, {
-          kind: "range",
-          segments: ["links", link, "solids", number],
-          value: solid.id,
-          expected: "A ground whose height rule covers a boundary with an area",
-          reason: `Solid ${solid.id} is a ground, and its height rule gives no face over the whole boundary.`,
-          fix: "Give a boundary that lies within the extent of the rule.",
-        });
+      // Never retain the other links in this interval or a partial repair.
+      if (!transient && errors.length === start)
+        lists.set(own.solids, { solids, trees: trees[link]!, cores: cores[link]!, ball: ball.slice() });
     }
-  }
-  const balls: Float64Array = new Float64Array(4 * links.length);
-  for (const [link, { solids }] of links.entries())
-    encloseLink(
-      cores[link]!,
-      // The triangles of a ground may end where it does not, and it stands in the world wherever its link is.
-      trees[link]!.map((tree, number) => solids[number]!.kind === "terrain" ? null : tree),
-      balls.subarray(4 * link, 4 * link + 4),
-    );
-  const value: AutoMoviePhysicsClearancePreparing.IPrepared = {
-    links,
-    balls,
-    trees,
-    cores,
-    faults,
+    const value: AutoMoviePhysicsClearancePreparing.IPrepared = {
+      links,
+      balls,
+      trees,
+      cores,
+      faults,
+    };
+    return errors.length > 0
+      ? { success: false, value, errors }
+      : { success: true, value };
+
+    function tell(
+      link: number,
+      fault: Parameters<typeof clearanceFinding>[1],
+    ): void {
+      errors.push(clearanceFinding(producer, fault));
+      faults[link] ??= fault.reason;
+    }
+
+    function add(
+      link: number,
+      solids: IAutoMovieRigSolid[],
+      solid: IAutoMovieRigSolid,
+      tree: Float64Array | null,
+      valid: boolean = true,
+    ): void {
+      const form = core(solid);
+      solids.push(solid);
+      trees[link]!.push(tree);
+      cores[link]!.push(form);
+      // Broken shapes must produce diagnostics at each occurrence in the new order.
+      if (valid && !temporary?.has(solid))
+        known.set(solid, { tree, core: form });
+    }
+
+    function core(solid: IAutoMovieRigSolid): Separation.ISeparationCore | null {
+      if (solid.kind === "mesh" || solid.kind === "terrain") return null;
+      return solid.kind === "cylinder"
+        ? encloseCylinder(solid, CYLINDER_SIDES)
+        : Separation.prepareSeparationCore(solid);
+    }
   };
-  return errors.length > 0
-    ? { success: false, value, errors }
-    : { success: true, value };
-
-  function tell(
-    link: number,
-    fault: Parameters<typeof clearanceFinding>[1],
-  ): void {
-    errors.push(clearanceFinding(producer, fault));
-    faults[link] ??= fault.reason;
-  }
-
-  function add(
-    link: number,
-    solids: IAutoMovieRigSolid[],
-    solid: IAutoMovieRigSolid,
-    tree: Float64Array | null,
-    valid: boolean = true,
-  ): void {
-    const form = core(solid);
-    solids.push(solid);
-    trees[link]!.push(tree);
-    cores[link]!.push(form);
-    // Broken shapes must produce diagnostics at each occurrence in the new order.
-    if (known && valid && !temporary?.has(solid))
-      known.set(solid, { tree, core: form });
-  }
-
-  function core(solid: IAutoMovieRigSolid): Separation.ISeparationCore | null {
-    if (solid.kind === "mesh" || solid.kind === "terrain") return null;
-    return solid.kind === "cylinder"
-      ? encloseCylinder(solid, CYLINDER_SIDES)
-      : Separation.prepareSeparationCore(solid);
-  }
 }
 
 interface IShape {

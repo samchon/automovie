@@ -310,7 +310,18 @@ export namespace AutoMoviePhysicsClearanceProof {
     const groundsOf: ReturnType<typeof prepareClearanceGrounds> = prepareClearanceGrounds();
     return (bodies) => {
       const grounds: IClearanceGrounds = groundsOf(bodies);
-      return (asked) => proveClearance(grounds, asked);
+      let active = false;
+      return (asked) => {
+        // A pose reader can ask another question while the outer walk holds
+        // its buffers. Share the prepared shapes and keep those walks apart.
+        if (active) return proveClearance(groundsOf(bodies), asked);
+        active = true;
+        try {
+          return proveClearance(grounds, asked);
+        } finally {
+          active = false;
+        }
+      };
     };
   }
 
