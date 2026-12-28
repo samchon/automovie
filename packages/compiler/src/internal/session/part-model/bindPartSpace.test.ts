@@ -1060,6 +1060,12 @@ describe("bindPartSpace AC26", () => {
     });
     assert.equal(tooWide.success, false);
     assert.ok(tooWide.errors.some((e) => e.reason.includes("0.4") && e.reason.includes("0.3")));
+    assert.ok(
+      tooWide.errors.some((e) =>
+        e.path === "$.entries.solo.content.model.slot.demand.maxSize.x",
+      ),
+      JSON.stringify(tooWide.errors.map((e) => e.path)),
+    );
 
     // Authored rectangular site meets demanded compiled surface "patch", and slot.names.sites remaps
     // scene/model affordances so a furnishing piece placed `{ type: "on", piece, site: "top" }` stands on it.

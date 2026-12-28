@@ -232,7 +232,9 @@ function remapCompiledNames(
   const ports = remapRecord(compiled.ports, names.ports);
   const sites = remapRecord(compiled.sites, names.sites);
   const controls = remapRecord(compiled.controls, names.controls);
-  const sceneAffordances = remapAffordances(compiled.scene.affordances, names.sites);
+  const sceneAffordances = compiled.scene.affordances
+    ? remapAffordances(compiled.scene.affordances, names.sites)
+    : compiled.scene.affordances;
   const modelAffordances = remapAffordances(compiled.model.affordances, names.sites);
   if (
     ports === compiled.ports &&
@@ -257,10 +259,10 @@ function remapCompiledNames(
 }
 
 function remapAffordances<Item extends IAutoMovieModelPlace>(
-  source: Item[] | undefined,
+  source: Item[],
   map: Readonly<Record<string, string>> | undefined,
-): Item[] | undefined {
-  if (source === undefined || map === undefined) return source;
+): Item[] {
+  if (map === undefined) return source;
   let next: Item[] | undefined;
   for (const [role, target] of Object.entries(map)) {
     if (role === target) continue;

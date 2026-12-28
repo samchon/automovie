@@ -192,6 +192,8 @@ export function environmentInput(
         if (rows) {
           for (const row of rows)
             for (const e of fresh) dependency(e, [...row.path, "model"]);
+        } else if ("part" in ref) {
+          for (const e of fresh) dependency(e, fallbackPath);
         } else {
           for (const e of fresh) dependency(e);
         }
