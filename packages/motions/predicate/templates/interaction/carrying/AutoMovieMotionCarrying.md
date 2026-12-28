@@ -16,9 +16,9 @@ Surface, way, duration and stance are inputs; turning the load's site to face th
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionCarrying.test.ts` plays `slideOnSurface` with two holders and with `load`, `friction`, stated `stance`, and empty `grips` through the SDK. `AutoMovieMotionCarrying.manner.test.ts` plays `slideOnSurface` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required surface contact and grip met.
+`AutoMovieMotionCarrying.test.ts` plays `slideOnSurface` with two holders and with `load`, `friction`, stated `stance`, and empty `grips` through the SDK. `AutoMovieMotionCarrying.manner.test.ts` plays `slideOnSurface` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required surface contact and grip met. `load` and `friction` of the surface are passed, but the only assertion is the place at the end of the authored way, which does not depend on them, so their effect is not observed.
 
-- satisfied: true
+- satisfied: false
 
 # src/templates/interaction/carrying/AutoMovieMotionCarrying.ts#AutoMovieMotionCarrying.turn
 
@@ -38,9 +38,9 @@ Facing, pivots, time and grips are inputs and the function computes nothing from
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionCarrying.test.ts` plays `turn` observing mid-turn motion, target facing, single holder, empty `grips`, and a second holder through the SDK. `AutoMovieMotionCarrying.manner.test.ts` plays `turn` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required facing and load grip met.
+`AutoMovieMotionCarrying.test.ts` plays `turn` observing mid-turn motion, target facing, single holder, empty `grips`, and a second holder through the SDK. `AutoMovieMotionCarrying.manner.test.ts` plays `turn` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required facing and load grip met. No case states `approach`, so this inherited input of the turn has no observed effect.
 
-- satisfied: true
+- satisfied: false
 
 # src/templates/interaction/carrying/AutoMovieMotionCarrying.ts#AutoMovieMotionCarrying.carry
 
