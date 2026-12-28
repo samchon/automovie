@@ -21,11 +21,12 @@ import { reflectHumanShape } from "../skin-rig/reflectHumanShape";
 import { listHungVertices } from "./listHungVertices";
 import { hasMirroredCouplings } from "./hasMirroredCouplings";
 import { isFullMirror } from "./isFullMirror";
-import { isMirroredSkinWeights } from "./isMirroredSkinWeights";
+import { isMirroredBodyTurn } from "./isMirroredBodyTurn";
 import { isSagittalMirrorVec } from "./isSagittalMirrorVec";
 import { mirrorBoneName } from "./mirrorBoneName";
 import { prepareBodyTargetPoser } from "./prepareBodyTargetPoser";
 import { rampSkinSamples } from "./rampSkinSamples";
+import { restTurnAxis } from "./restTurnAxis";
 import { restoreSkinShift } from "./restoreSkinShift";
 import { spreadSkinShift } from "./spreadSkinShift";
 
@@ -75,7 +76,7 @@ export function prepareOpeningTargets(
       return [];
     const [above, below] = [pieces.get(parent), pieces.get(child)];
     return above?.length && below?.length
-      ? [{ id, child, range: flexion.range, axis: flexion.direction, above, below }]
+      ? [{ id, child, range: flexion.range, axes: motion.axes, axis: flexion, above, below }]
       : [];
   });
   if (hinges.length === 0) return [];
@@ -95,6 +96,7 @@ export function prepareOpeningTargets(
   const whole: Float64Array = new Float64Array(positions.length);
   const fullPartners: Int32Array | undefined = isFullMirror(partners) ? partners : undefined;
   const solved: Map<string, {
+    readonly worldAxis: IAutoMovieVector3 | undefined;
     readonly start: number;
     readonly range: { readonly least: number; readonly most: number };
     readonly childPos: IAutoMovieVector3;
@@ -113,7 +115,7 @@ export function prepareOpeningTargets(
     );
 
   return hinges.flatMap((
-    { id, child, range, axis, above, below },
+    { id, child, range, axes, axis, above, below },
     hinge,
   ): IAutoMovieMeshMorphTarget[] => {
     if (hung[hinge]!.shared.length === 0) return [];
@@ -129,7 +131,9 @@ export function prepareOpeningTargets(
     const bent: number = bendAt(rest);
     // Test locally at rest whether turning toward a limit reduces the bend before posing the full rig.
     const childRest: IAutoMovieResolvedBone = rest.find((one) => one.bone === child)!;
-    const worldAxis: IAutoMovieVector3 = V.normalize(Q.rotateVector(childRest.worldRotation, axis));
+    const turn = restTurnAxis(poser, id, axes, axis, childRest.worldRotation);
+    const worldAxis: IAutoMovieVector3 = V.normalize(turn.direction);
+    const mirrorAxis = turn.atChild ? worldAxis : undefined;
     const opensToward = (value: number): boolean => {
       const delta: number = value - start;
       if (Math.abs(delta) <= STRAIGHT) return false;
@@ -156,7 +160,7 @@ export function prepareOpeningTargets(
         mirroredPieces(above, prior.above) &&
         mirroredPieces(below, prior.below) &&
         hasMirroredCouplings(rig, mirror!, id) &&
-        isMirroredSkinWeights(skin, fullPartners, prior.vertices)
+        isMirroredBodyTurn(prior, mirrorAxis, 1, hung[hinge]!.shared, skin, normals, fullPartners)
       ) {
         if (prior.targets.length === 0) return [];
         const reflected: (IAutoMovieMeshMorphTarget | undefined)[] = prior.targets.map(
@@ -193,7 +197,7 @@ export function prepareOpeningTargets(
       }
     }
     if (!endpoint) {
-      if (fullPartners !== undefined) solved.set(id, { start, range, childPos: childRest.worldPosition, from, direction, opensLeast, opensMost, above, below, vertices, targets: [] });
+      if (fullPartners !== undefined) solved.set(id, { worldAxis: mirrorAxis, start, range, childPos: childRest.worldPosition, from, direction, opensLeast, opensMost, above, below, vertices, targets: [] });
       return [];
     }
     // Skin that the joint moves by a part.
@@ -219,7 +223,7 @@ export function prepareOpeningTargets(
       return { value: valueOf(taken), shift, most };
     });
     if (samples.every(({ most }) => most < SEEN)) {
-      if (fullPartners !== undefined) solved.set(id, { start, range, childPos: childRest.worldPosition, from, direction, opensLeast, opensMost, above, below, vertices, targets: [] });
+      if (fullPartners !== undefined) solved.set(id, { worldAxis: mirrorAxis, start, range, childPos: childRest.worldPosition, from, direction, opensLeast, opensMost, above, below, vertices, targets: [] });
       return [];
     }
     const curves: ReturnType<typeof rampSkinSamples> = rampSkinSamples(start, samples.map((
@@ -233,7 +237,7 @@ export function prepareOpeningTargets(
       weight: { factors: [{ coordinate, curve: { points: curves[i]! } }] },
     }));
     for (const v of vertices) whole.fill(0, 3 * v, 3 * v + 3);
-    if (fullPartners !== undefined) solved.set(id, { start, range, childPos: childRest.worldPosition, from, direction, opensLeast, opensMost, above, below, vertices, targets });
+    if (fullPartners !== undefined) solved.set(id, { worldAxis: mirrorAxis, start, range, childPos: childRest.worldPosition, from, direction, opensLeast, opensMost, above, below, vertices, targets });
     return targets;
   });
 }

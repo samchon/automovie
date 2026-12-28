@@ -21,11 +21,12 @@ import { reflectHumanShape } from "../skin-rig/reflectHumanShape";
 import { listHungVertices } from "./listHungVertices";
 import { hasMirroredCouplings } from "./hasMirroredCouplings";
 import { isFullMirror } from "./isFullMirror";
-import { isMirroredSkinWeights } from "./isMirroredSkinWeights";
+import { isMirroredBodyTurn } from "./isMirroredBodyTurn";
 import { isSagittalMirrorVec } from "./isSagittalMirrorVec";
 import { mirrorBoneName } from "./mirrorBoneName";
 import { prepareBodyTargetPoser } from "./prepareBodyTargetPoser";
 import { rampSkinSamples } from "./rampSkinSamples";
+import { restTurnAxis } from "./restTurnAxis";
 import { restoreSkinShift } from "./restoreSkinShift";
 import { spreadSkinShift } from "./spreadSkinShift";
 
@@ -90,7 +91,8 @@ export function prepareClosingTargets(
         parent: one.parent,
         child: one.child,
         end: nextOf(below) ?? below,
-        axis: abduction.direction,
+        axes: one.motion.axes,
+        axis: abduction,
         range: abduction.range ?? null,
       },
     ];
@@ -121,6 +123,7 @@ export function prepareClosingTargets(
   const whole: Float64Array = new Float64Array(positions.length);
   const fullPartners: Int32Array | undefined = isFullMirror(partners) ? partners : undefined;
   const solved: Map<string, {
+    readonly worldAxis: IAutoMovieVector3 | undefined;
     readonly from: IAutoMovieVector3;
     readonly tip: IAutoMovieVector3;
     readonly lean: number;
@@ -140,7 +143,7 @@ export function prepareClosingTargets(
   );
 
   return limbs.flatMap((
-    { id, child, other, end, axis, range },
+    { id, child, other, end, axes, axis, range },
     limb,
   ): IAutoMovieMeshMorphTarget[] => {
     if (hung[limb]!.shared.length === 0) return [];
@@ -162,9 +165,15 @@ export function prepareClosingTargets(
     const upright: number = poser.valueOf(bend)!(poser.rest);
     // Choose the closing sign from the instantaneous velocity `worldAxis x long` of the limb tip
     // at rest, avoiding a throwaway full rig pose in the opposite direction.
-    const worldAxis: IAutoMovieVector3 = Q.rotateVector(boneOf(rest, child).worldRotation, axis);
-    const closingWay: number = V.dot(V.cross(worldAxis, long), out) < 0 ? lean : -lean;
+    const turn = restTurnAxis(poser, id, axes, axis, boneOf(rest, child).worldRotation);
+    const worldAxis = turn.atChild ? turn.direction : undefined;
+    const closingWay: number = V.dot(V.cross(turn.direction, long), out) < 0 ? lean : -lean;
 
+    // Skin on this side that the limb carries in part and that faces the other limb.
+    const vertices: Int32Array = Int32Array.from(hung[limb]!.shared.filter((
+      v,
+    ) => V.dot(pointOf(normals, v), out) < 0 && asideOf(pointOf(positions, v)) > 0));
+    if (vertices.length === 0) return [];
     if (fullPartners !== undefined) {
       const mirror: string | undefined = mirrorBoneName(id);
       const prior = mirror === undefined ? undefined : solved.get(mirror);
@@ -184,10 +193,10 @@ export function prepareClosingTargets(
           isSagittalMirrorVec(tip!, prior.tip) &&
           Math.abs(lean - prior.lean) <= 1e-6 &&
           Math.abs(Math.abs(closingWay) - Math.abs(prior.closingWay)) <= 1e-6 &&
-          Math.abs(start - prior.start) <= 1e-6 &&
+          Math.abs(start - signRatio * prior.start) <= 1e-6 &&
           Math.abs(upright - prior.upright) <= 1e-6 &&
           hasMirroredCouplings(rig, mirror!, id) &&
-          isMirroredSkinWeights(skin, fullPartners, prior.vertices)
+          isMirroredBodyTurn(prior, worldAxis, signRatio, vertices, skin, normals, fullPartners)
         ) {
           if (prior.targets.length === 0) return [];
           const mirroredValues: number[] = prior.values.map(
@@ -221,11 +230,6 @@ export function prepareClosingTargets(
       }
     }
 
-    // Skin on this side that the limb carries in part and that faces the other limb.
-    const vertices: Int32Array = Int32Array.from(hung[limb]!.shared.filter((
-      v,
-    ) => V.dot(pointOf(normals, v), out) < 0 && asideOf(pointOf(positions, v)) > 0));
-    if (vertices.length === 0) return [];
     const matrices: Float64Array = new Float64Array(9 * vertices.length);
     const samples = TURNS.map((turn) => {
       const { posed: taken, bones }: IHumanPlacedRig = place([{ coordinate, value: start + turn * closingWay }]);
@@ -245,7 +249,7 @@ export function prepareClosingTargets(
     });
     const values: readonly number[] = samples.map(({ value }) => value);
     if (samples.every(({ most }) => most < SEEN)) {
-      if (fullPartners !== undefined) solved.set(id, { from: from!, tip: tip!, lean, start, closingWay, upright, range, vertices, values, targets: [] });
+      if (fullPartners !== undefined) solved.set(id, { worldAxis, from: from!, tip: tip!, lean, start, closingWay, upright, range, vertices, values, targets: [] });
       return [];
     }
     const curves: ReturnType<typeof rampSkinSamples> = rampSkinSamples(start, values);
@@ -264,7 +268,7 @@ export function prepareClosingTargets(
       },
     }));
     for (const v of vertices) whole.fill(0, 3 * v, 3 * v + 3);
-    if (fullPartners !== undefined) solved.set(id, { from: from!, tip: tip!, lean, start, closingWay, upright, range, vertices, values, targets });
+    if (fullPartners !== undefined) solved.set(id, { worldAxis, from: from!, tip: tip!, lean, start, closingWay, upright, range, vertices, values, targets });
     return targets;
   });
 }
