@@ -5,6 +5,7 @@ import * as THREE from "three";
 import type { IAutoMovieRenderGroundImprintObject } from "../../scene/mesh/IAutoMovieRenderGroundImprintObject";
 import type { IAutoMovieRenderPrepareGroundImprintProps } from "../../scene/mesh/IAutoMovieRenderPrepareGroundImprintProps";
 import { setDrawFault } from "../draw-faults/setDrawFault";
+import { mergeAttributeUpdateRanges } from "../surface-marks/mergeAttributeUpdateRanges";
 import { updateGroundNormals } from "./updateGroundNormals";
 
 /**
@@ -151,15 +152,18 @@ export function prepareGroundImprintMesh(
             position.clearUpdateRanges();
             positionFullPending = true;
           } else if (!positionFullPending) {
+            const posRanges: { readonly start: number; readonly count: number }[] = [];
             for (const { minX, maxX, minZ, maxZ } of changed)
               for (let row: number = minZ; row <= maxZ; ++row)
-                position.addUpdateRange(
-                  (row * columns + minX) * 3,
-                  (maxX - minX + 1) * 3,
-                );
+                posRanges.push({
+                  start: (row * columns + minX) * 3,
+                  count: (maxX - minX + 1) * 3,
+                });
+            mergeAttributeUpdateRanges(position, posRanges);
           }
           position.needsUpdate = true;
           // All the heights must be in place before the first adjacent normal.
+          const normalRanges: { readonly start: number; readonly count: number }[] = [];
           for (const { minX, maxX, minZ, maxZ } of changed)
             if (maxX - minX + 1 === columns && maxZ - minZ + 1 === rows) {
               geometry.computeVertexNormals();
@@ -177,18 +181,21 @@ export function prepareGroundImprintMesh(
             } else {
               updateGroundNormals(geometry, columns, rows, minX, maxX, minZ, maxZ);
               if (!normalFullPending) {
-                const normal = geometry.getAttribute("normal") as THREE.BufferAttribute;
                 const leftCol: number = Math.max(0, minX - 1);
                 const rightCol: number = Math.min(columns - 1, maxX + 1);
                 const nearRow: number = Math.max(0, minZ - 1);
                 const farRow: number = Math.min(rows - 1, maxZ + 1);
                 for (let row: number = nearRow; row <= farRow; ++row)
-                  normal.addUpdateRange(
-                    (row * columns + leftCol) * 3,
-                    (rightCol - leftCol + 1) * 3,
-                  );
+                  normalRanges.push({
+                    start: (row * columns + leftCol) * 3,
+                    count: (rightCol - leftCol + 1) * 3,
+                  });
               }
             }
+          if (!normalFullPending && normalRanges.length > 0) {
+            const normal = geometry.getAttribute("normal") as THREE.BufferAttribute;
+            mergeAttributeUpdateRanges(normal, normalRanges);
+          }
           geometry.computeBoundingBox();
           geometry.computeBoundingSphere();
         }

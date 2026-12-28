@@ -297,6 +297,15 @@ test("queues partial GPU update ranges for dirty ground imprint cells instead of
     normal.onUploadCallback();
     assert.deepEqual(position.updateRanges, []);
     assert.deepEqual(normal.updateRanges, []);
+
+    // Alternating un-uploaded edits on the same patch coalesce into constant range count.
+    for (const rounds of [8, 16]) {
+      for (let r: number = 0; r < rounds; ++r) mesh.apply(r % 2);
+      assert.equal(position.updateRanges.length, 3);
+      assert.equal(normal.updateRanges.length, 5);
+      position.onUploadCallback();
+      normal.onUploadCallback();
+    }
   } finally {
     mesh.dispose();
     material.dispose();

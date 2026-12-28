@@ -16,7 +16,9 @@ import { stageOne } from "../test/render/stageOne";
 import { bindVertexDeformations } from "../vertex-deformation/bindVertexDeformations";
 import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
 import { SURFACE_LAYER } from "./SURFACE_LAYER";
+import { advanceStampEpoch } from "./advanceStampEpoch";
 import { listPassingSolids } from "./listPassingSolids";
+import { prepareLayerGeometryUpdater } from "./prepareLayerGeometryUpdater";
 import { prepareStagedLayers } from "./prepareStagedLayers";
 import { prepareStagedMarks } from "./prepareStagedMarks";
 import { surfaceOfLink } from "./surfaceOfLink";
@@ -603,5 +605,68 @@ describe("the drawn matter over a link", (): void => {
     layer.geometry.computeVertexNormals();
     for (let i: number = 0; i < partialNormals.length; ++i)
       assert.ok(Math.abs(partialNormals[i]! - normal.array[i]!) < 1e-5);
+  });
+
+  test("matches full binary32 normal order, resets stamp epochs before 2^32 wrap and coalesces pending ranges", (): void => {
+    // Exact RV-R2 counterexample: O=(0,0,0), d=2^-12, triangles
+    // 0: (O, (d,0,0), (0,d,0)), 1: (O, (1,0,0), (0,1,-1)), 2: ((-d,0,0), (0,-d,0), O),
+    // plus an isolated padding triangle (7,8,9) so editing vertex 5 stays partial.
+    const d: number = 1 / 4096;
+    const positions = new Float32Array([
+      0, 0, 0, // 0: O
+      d, 0, 0, // 1
+      0, d, 0, // 2
+      1, 0, 0, // 3
+      0, 1, -1, // 4
+      -2 * d, 0, 0, // 5 (will move to -d)
+      0, -d, 0, // 6
+      5, 0, 0, // 7
+      6, 0, 0, // 8
+      5, 1, 0, // 9
+    ]);
+    const indices = new Uint16Array([0, 1, 2, 0, 3, 4, 5, 6, 0, 7, 8, 9]);
+    const geometry = new THREE.BufferGeometry();
+    const position = new THREE.BufferAttribute(positions, 3);
+    geometry.setAttribute("position", position);
+    geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+    const updater = prepareLayerGeometryUpdater(geometry, position, indices, 10);
+    updater.commit([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], true);
+    const normal = geometry.getAttribute("normal") as THREE.BufferAttribute;
+    position.onUploadCallback();
+    normal.onUploadCallback();
+
+    // Alternating edits on vertex 5 before upload must match computeVertexNormals bit-for-bit
+    // and coalesce pending GPU ranges instead of growing linearly with edit count.
+    for (const rounds of [8, 16]) {
+      for (let r: number = 0; r < rounds; ++r) {
+        positions[5 * 3] = r % 2 === 0 ? -2 * d : -d;
+        updater.commit([5], false);
+      }
+      assert.equal(position.updateRanges.length, 1);
+      assert.deepEqual(position.updateRanges[0], { start: 15, count: 3 });
+      assert.ok(normal.updateRanges.length <= 2);
+      const partial: Float32Array = Float32Array.from(normal.array);
+      const reference = geometry.clone();
+      reference.computeVertexNormals();
+      const expected = reference.getAttribute("normal").array as Float32Array;
+      for (let i: number = 0; i < partial.length; ++i)
+        assert.ok(
+          Object.is(partial[i], expected[i]),
+          `normal[${i}] partial=${partial[i]} expected=${expected[i]}`,
+        );
+      reference.dispose();
+      position.onUploadCallback();
+      normal.onUploadCallback();
+    }
+
+    // Epoch wrap guard: advancing from 0xffffffff resets both Uint32 arrays and restarts at 1.
+    const bentStamp = Uint32Array.of(0xffffffff, 42);
+    const triStamp = Uint32Array.of(0xffffffff, 7);
+    assert.equal(advanceStampEpoch(0xfffffffe, bentStamp, triStamp), 0xffffffff);
+    assert.equal(bentStamp[0], 0xffffffff);
+    const wrapped: number = advanceStampEpoch(0xffffffff, bentStamp, triStamp);
+    assert.equal(wrapped, 1);
+    assert.deepEqual(Array.from(bentStamp), [0, 0]);
+    assert.deepEqual(Array.from(triStamp), [0, 0]);
   });
 });
