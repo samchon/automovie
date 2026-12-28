@@ -230,4 +230,23 @@ describe("bindPartSpace AC26", () => {
     assert.equal(warnings[0]!.kind, "missing");
     assert.deepEqual(warnings[0]!.segments.slice(0, 6), ["children", 0, "space", "places", 1, "use"]);
   });
+
+  test("keeps a slash-named placement distinct from a multi-segment opening path in binding tables", () => {
+    const space: IAutoMoviePartSpace = {
+      type: "space",
+      id: "hall",
+      places: [cube("wing/ground/saloon", { values: { size: 0.4 } })],
+      openings: [{
+        path: ["wing", "ground", "saloon"],
+        mount: "middle",
+        cut: [[-0.45, 0], [0.45, 0], [0.45, 2], [-0.45, 2]],
+        controls: [],
+        use: { part: { type: "reference", target: "part-model", id: "saloon" }, values: { size: 0.9 } },
+      }],
+    };
+    const bound = bindPartSpace(space, MODELS);
+    assert.deepEqual(bound.errors, []);
+    assert.deepEqual(bound.referenceAt([JSON.stringify(["wing/ground/saloon"])])?.given?.values, { size: 0.4 });
+    assert.deepEqual(bound.referenceAt([JSON.stringify(["wing", "ground", "saloon"])])?.given?.values, { size: 0.9 });
+  });
 });

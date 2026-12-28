@@ -141,6 +141,11 @@ export function partModelProvider(
               open().sites(context, key),
             );
           }
+          if (demand.type === "freedoms") {
+            return request.run(site, (context: IAutoMovieCompilerQueryContext) =>
+              open().freedoms(context, key),
+            );
+          }
           return request.run<unknown, IAutoMovieModelReader.Finding, unknown>(
             site,
             (

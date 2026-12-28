@@ -62,8 +62,8 @@ export function bindPartSpace(
       at: Path,
       copy?: { readonly value: IAutoMoviePartCopy; readonly at: Path },
     ): IAutoMoviePartUse => {
-      // The name in brackets is no id of a model, which a reference below could mean.
-      const root: string = JSON.stringify(copy ? path : [path.join("/")]);
+      // Encode path segments as a JSON array so slash-containing placement names never collide with child paths.
+      const root: string = JSON.stringify(path);
       const tree: IBoundPartTree = bindPartTree(root, declared, models, undefined, copy);
       const place = (segments: Path): Path => [...at, "use", ...segments.slice(1)];
       const from = (finding: Finding): Finding => ({

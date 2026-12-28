@@ -110,23 +110,42 @@ export function stagePartScene(
         if (!compiled.success) errors.push(...compiled.errors);
         if (compiled.warnings) told.push(...compiled.warnings);
       }
-      const laid = queries.space(context, {
-        space,
-        replaced: bodies.flatMap(({ replaces }) =>
-          replaces === undefined ? [] : [replaces.path],
-        ),
-      });
-      kept.placed = laid.value;
-      if (!laid.success)
-        errors.push(
-          ...laid.errors.map((one) => ({ ...one, segments: ["space", ...one.segments] })),
-        );
-      if (laid.warnings)
-        told.push(
-          ...laid.warnings.map((one) => ({ ...one, segments: ["space", ...one.segments] })),
-        );
+      const emptySpace: boolean =
+        space.places.length === 0 &&
+        space.layout === undefined &&
+        (space.openings === undefined || space.openings.length === 0) &&
+        (space.children === undefined || space.children.length === 0) &&
+        (space.ways === undefined || space.ways.length === 0) &&
+        bodies.every(({ replaces }) => replaces === undefined);
+      if (emptySpace) {
+        kept.placed = {
+          id: space.id,
+          occurrences: [],
+          openings: [],
+          openingsByPath: {},
+          layouts: [],
+          staticParts: [],
+          replacedPaths: [],
+        };
+      } else {
+        const laid = queries.space(context, {
+          space,
+          replaced: bodies.flatMap(({ replaces }) =>
+            replaces === undefined ? [] : [replaces.path],
+          ),
+        });
+        kept.placed = laid.value;
+        if (!laid.success)
+          errors.push(
+            ...laid.errors.map((one) => ({ ...one, segments: ["space", ...one.segments] })),
+          );
+        if (laid.warnings)
+          told.push(
+            ...laid.warnings.map((one) => ({ ...one, segments: ["space", ...one.segments] })),
+          );
+      }
       const compiled: IAutoMovieGeometryPartCompiled | undefined = compiledByBody.get(target);
-      if (errors.length > 0 || laid.value === null)
+      if (errors.length > 0 || kept.placed === null)
         return { success: false, value: null, errors, warnings: told };
 
       const faults: IAutoMovieCompilerFinding[] = [];
@@ -146,7 +165,7 @@ export function stagePartScene(
         const invalid = validatePartPoseRequest(compiled, input.request);
         if (invalid.length > 0) errors.push(...invalid);
       }
-      const standing = standForPlacement(bodies, laid.value, faults);
+      const standing = standForPlacement(bodies, kept.placed, faults);
       const groups = input.statements;
       // Leave the author's names and references intact, including duplicate diagnostics.
       const names = new Set(groups.map(({ id }) => id));
@@ -166,7 +185,7 @@ export function stagePartScene(
         }),
       );
       kept.attached = buildAttachmentRelations(input.attachments, compiledByBody, faults, internalId);
-      if (laid.value.staticParts.length > 0 || laid.value.layouts.length > 0)
+      if (kept.placed.staticParts.length > 0 || kept.placed.layouts.length > 0)
         for (const [i, { id, simulates = [] }] of bodies.entries())
           if (simulates.length > 0)
             told.push({

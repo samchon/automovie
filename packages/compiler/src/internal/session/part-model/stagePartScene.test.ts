@@ -522,4 +522,79 @@ describe("stagePartScene request validation without discarded pose-reader builds
       session.database.close();
     }
   });
+
+  test("parts.stage bypasses space compilation when empty while preserving non-empty and replaces checks", () => {
+    const runs: string[] = [];
+    using compiler = new AutoMovieCompiler({
+      observe({ type, name }) {
+        if (type === "execute") runs.push(name);
+      },
+    });
+    assert.ok(compiler.parts.replace([coupledPartModel()]).success);
+    const staged = compiler.parts.stage({
+      bodies: { lever: "lever" },
+      body: "lever",
+      seconds: 1,
+      request: { ports: ["middle"], controls: [] },
+      statements: [],
+    });
+    assert.ok(staged.success, JSON.stringify(staged.success ? [] : staged.errors));
+    try {
+      assert.equal(runs.filter((n) => n === "partModel.space").length, 0);
+      const pose = staged.value.sample(0.5);
+      assert.ok(pose.success);
+    } finally {
+      staged.value.close();
+    }
+
+    // Positive control 1: non-empty space compiles partModel.space once.
+    runs.length = 0;
+    const withPlace = compiler.parts.scene({
+      space: {
+        type: "space",
+        id: "room",
+        places: [{
+          name: "prop",
+          frame: { xyz: [1, 0, 0], xyzw: [0, 0, 0, 1] },
+          use: { part: { type: "reference", target: "part-model", id: "lever" } },
+        }],
+      },
+      bodies: [{
+        id: "lever",
+        fixed: true,
+        rig: { type: "reference", target: "part-model", id: "lever" },
+        start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+      }],
+      body: "lever",
+      seconds: 1,
+      bindings: [],
+      attachments: [],
+      statements: [],
+      request: { ports: ["middle"], controls: [] },
+    });
+    assert.ok(withPlace.success);
+    withPlace.value.close();
+    assert.equal(runs.filter((n) => n === "partModel.space").length, 1);
+
+    // Positive control 2: an empty space with a body declaring `replaces` still reports the missing placement.
+    runs.length = 0;
+    const missingReplace = compiler.parts.scene({
+      space: { type: "space", id: "bare", places: [] },
+      bodies: [{
+        id: "lever",
+        fixed: true,
+        rig: { type: "reference", target: "part-model", id: "lever" },
+        replaces: { path: ["absent"], iterations: [] },
+      }],
+      body: "lever",
+      seconds: 1,
+      bindings: [],
+      attachments: [],
+      statements: [],
+      request: { ports: ["middle"], controls: [] },
+    });
+    assert.equal(missingReplace.success, false);
+    assert.ok(missingReplace.errors.some((e) => e.kind === "reference"));
+    assert.equal(runs.filter((n) => n === "partModel.space").length, 1);
+  });
 });

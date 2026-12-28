@@ -71,6 +71,16 @@ export interface IPartModelQueries {
     readonly IAutoMovieSite[] | null
   >;
 
+  /** Independent freedom count per articulated joint without finishing mass. */
+  readonly freedoms: (
+    context: IAutoMovieCompilerQueryContext,
+    key: IPartModelKey,
+  ) => IAutoMovieResult<
+    IAutoMovieModelProducts["freedoms"],
+    IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
+    IAutoMovieModelProducts["freedoms"] | null
+  >;
+
   /** Place the parts of a space and install its openings. */
   readonly space: (
     context: IAutoMovieCompilerQueryContext,

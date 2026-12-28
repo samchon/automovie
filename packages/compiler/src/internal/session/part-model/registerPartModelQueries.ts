@@ -13,7 +13,6 @@ import type {
   IAutoMovieModel,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
-  IAutoMoviePartSpace,
   IAutoMoviePartUse,
   IAutoMoviePhysicalShape,
   IAutoMovieResult,
@@ -313,7 +312,7 @@ export function registerPartModelQueries(
 
   // Place each resting occurrence's solids once per compiled space across all openings and states.
   const spaceSolidsQuery = registry.register<
-    IAutoMoviePartSpace,
+    IAutoMovieGeometryPartSpaceCompiled,
     readonly IAutoMoviePhysicalShape[],
     Finding,
     readonly IAutoMoviePhysicalShape[] | null
@@ -321,21 +320,12 @@ export function registerPartModelQueries(
     name: "partModel.spaceSolids",
     frozen: true,
     settled: true,
-    execute(context, { input: space }) {
-      const compiled = spaceQuery(context, { input: { space, replaced: [] } });
-      const beside = compiled.warnings ? { warnings: compiled.warnings } : {};
-      if (!compiled.success || compiled.value === null)
-        return {
-          success: false,
-          value: null,
-          errors: compiled.success ? [] : compiled.errors,
-          ...beside,
-        };
+    execute(_context, { input: compiled }) {
       const solids: IAutoMoviePhysicalShape[] = [];
-      visitRestingSolids(compiled.value, (_path, shapes) => {
+      visitRestingSolids(compiled, (_path, shapes) => {
         for (const shape of shapes) solids.push(shape);
       });
-      return { success: true, value: solids, ...beside };
+      return { success: true, value: solids };
     },
   });
 
@@ -350,25 +340,15 @@ export function registerPartModelQueries(
     name: "partModel.openingBlockers",
     frozen: true,
     settled: true,
-    execute(context, { input: { space, path } }) {
-      const compiled = spaceQuery(context, { input: { space, replaced: [] } });
-      const beside = compiled.warnings ? { warnings: compiled.warnings } : {};
-      if (!compiled.success || compiled.value === null)
-        return {
-          success: false,
-          value: null,
-          errors: compiled.success ? [] : compiled.errors,
-          ...beside,
-        };
+    execute(context, { input: { compiled, path } }) {
       const key: string = JSON.stringify(path);
-      if (!Object.hasOwn(compiled.value.openingsByPath, key))
-        return { success: true, value: [], ...beside };
-      const placed = spaceSolidsQuery(context, { input: space });
+      if (!Object.hasOwn(compiled.openingsByPath, key))
+        return { success: true, value: [] };
+      const placed = spaceSolidsQuery(context, { input: compiled });
       if (!placed.success || placed.value === null) return placed;
       return {
         success: true,
-        value: prepared.select(context, compiled.value.openingsByPath[key]!, placed.value),
-        ...beside,
+        value: prepared.select(context, compiled.openingsByPath[key]!, placed.value),
       };
     },
   });
@@ -688,12 +668,48 @@ export function registerPartModelQueries(
     },
   });
 
+  const freedomsQuery = registry.register<
+    IPartModelKey,
+    IAutoMovieModelProducts["freedoms"],
+    Finding,
+    IAutoMovieModelProducts["freedoms"] | null
+  >({
+    name: "partModel.freedoms",
+    frozen: true,
+    settled: true,
+    identity: ({ id, scope }) => JSON.stringify([id, scope ?? []]),
+    execute(context, { input }) {
+      const compiled = compileQuery(context, { input });
+      if (compiled.value === null)
+        return {
+          success: false,
+          value: null,
+          errors: compiled.success ? [] : compiled.errors,
+          ...(compiled.warnings ? { warnings: compiled.warnings } : {}),
+        };
+      const freedoms = AutoMovieGeometryModel.partFreedoms(compiled.value);
+      return compiled.success
+        ? {
+            success: true,
+            value: freedoms,
+            ...(compiled.warnings ? { warnings: compiled.warnings } : {}),
+          }
+        : {
+            success: false,
+            value: freedoms,
+            errors: compiled.errors,
+            ...(compiled.warnings ? { warnings: compiled.warnings } : {}),
+          };
+    },
+  });
+
   return {
     compile: (context, key, mass) => (mass === "omit" ? compileQuery : massQuery)(context, { input: key }),
     appearance: (context, key) => appearanceQuery(context, { input: key }),
     fills: (context, key) => fillsQuery(context, { input: key }),
     restExtent: (context, key) => restExtentQuery(context, { input: key }),
     sites: (context, key) => sitesQuery(context, { input: key }),
+    freedoms: (context, key) => freedomsQuery(context, { input: key }),
     space: (context, key) => spaceQuery(context, { input: key }),
     openingBlockers: (context, key) => openingBlockersQuery(context, { input: key }),
     preparePassage: prepared.prepare,

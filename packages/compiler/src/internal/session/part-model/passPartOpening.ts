@@ -52,7 +52,7 @@ export function passPartOpening(
           ],
           ...beside,
         };
-      const blockers = queries.openingBlockers(context, { space, path });
+      const blockers = queries.openingBlockers(context, { compiled: value, path });
       if (!blockers.success || blockers.value === null)
         return {
           success: false,

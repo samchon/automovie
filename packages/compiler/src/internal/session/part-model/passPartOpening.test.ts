@@ -448,4 +448,101 @@ describe("parts.passage AC26", () => {
       fresh.close();
     }
   });
+
+  test.each([8, 16])("versions caller space once per parts.passage call across %i placements while detecting in-place edits", (n) => {
+    using compiler = new AutoMovieCompiler();
+    assert.ok(compiler.parts.replace([saloonModel(), cubeModel("crate", 0.2)]).success);
+    let frameReads = 0;
+    let firstX = 1;
+    const places: IAutoMoviePartSpace["places"] = Array.from({ length: n }, (_, i) => ({
+      name: `crate${i}`,
+      get frame() {
+        ++frameReads;
+        return { xyz: [i === 0 ? firstX : 1, 1, 2] as const, xyzw: [0, 0, 0, 1] as const };
+      },
+      use: { part: { type: "reference", target: "part-model", id: "crate" } },
+    }));
+    const space = saloonRooms({ places });
+    const state = { left: 90, right: -90 };
+
+    // Cold call walks each room's placements through `spaceQuery` once for key encoding + once for resolve.
+    frameReads = 0;
+    const cold = compiler.parts.passage(space, AT, state);
+    assert.ok(cold.success);
+    assert.ok(nclose(area(cold.value), 0.86 * 1.2, 1e-9));
+    assert.equal(frameReads, 2 * n);
+
+    // Warm call with the same plain space walks it exactly once (n reads for key encoding, 0 for openingBlockers).
+    frameReads = 0;
+    const warm = compiler.parts.passage(space, AT, state);
+    assert.deepEqual(warm, cold);
+    assert.equal(frameReads, n);
+
+    // Mutating the caller's object in place is detected and produces the blocked free area.
+    firstX = 4;
+    frameReads = 0;
+    const edited = compiler.parts.passage(space, AT, state);
+    assert.ok(edited.success);
+    assert.ok(nclose(area(edited.value), 0.86 * 1.2 - 0.04, 1e-9));
+    assert.equal(frameReads, 2 * n);
+  });
+
+  test.each([2, 4])("AST-UT-08 stops passage blocker work at an absent opening across %i rooms and requires real blockers on a hit", (rooms) => {
+    const runs: string[] = [];
+    using compiler = new AutoMovieCompiler({
+      observe({ type, name }) {
+        if (type === "execute") runs.push(name);
+      },
+    });
+    assert.ok(compiler.parts.replace([saloonModel(), cubeModel("crate", 0.2)]).success);
+    const makeSpace = (crateX: number): IAutoMoviePartSpace => {
+      const base = saloonRooms({ places: crateAt(crateX) });
+      const plan = base.children![0]!.space;
+      return {
+        ...base,
+        children: Array.from({ length: rooms }, (_, i) => ({
+          name: `r${i}`,
+          frame: { xyz: [12 * i, 0, 0], xyzw: [0, 0, 0, 1] },
+          space: plan,
+        })),
+      };
+    };
+    const space = makeSpace(4);
+    const state = { left: 90, right: -90 };
+
+    // Absent opening: returns null + ordered alternatives and performs zero passage blocker/bounds/passage work.
+    runs.length = 0;
+    const missed = compiler.parts.passage(space, [`r${rooms}`, ...SALOON], state);
+    assert.equal(missed.success, false);
+    assert.equal(missed.value, null);
+    assert.equal(missed.errors[0]!.kind, "reference");
+    assert.deepEqual(missed.errors[0]!.feasible, {
+      kind: "alternatives",
+      values: Array.from({ length: rooms }, (_, i) => `r${i}/wing/ground/saloon`),
+    });
+    assert.deepEqual(
+      runs.filter((n) => ["partModel.spaceSolids", "partModel.openingBounds", "partModel.openingBlockers", "partModel.openingPassage"].includes(n)),
+      [],
+    );
+
+    // Valid hit: computes exact blocked area 0.992 m² with positive blocker work, zero on warm replay.
+    runs.length = 0;
+    const hit = compiler.parts.passage(space, ["r0", ...SALOON], state);
+    assert.ok(hit.success);
+    assert.ok(nclose(area(hit.value), 0.86 * 1.2 - 0.04, 1e-9));
+    assert.deepEqual(
+      ["partModel.spaceSolids", "partModel.openingBounds", "partModel.openingBlockers", "partModel.openingPassage"]
+        .map((n) => runs.filter((r) => r === n).length),
+      [1, 1, 1, 1],
+    );
+
+    runs.length = 0;
+    assert.deepEqual(compiler.parts.passage(space, ["r0", ...SALOON], state), hit);
+    assert.deepEqual(runs, []);
+
+    // Positive control: moving the crate out of the opening restores full 1.032 m² free area.
+    const clear = compiler.parts.passage(makeSpace(1), ["r0", ...SALOON], state);
+    assert.ok(clear.success);
+    assert.ok(nclose(area(clear.value), 0.86 * 1.2, 1e-9));
+  });
 });

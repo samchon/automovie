@@ -718,4 +718,178 @@ describe("partModelProvider fills, lines and beams", () => {
       compiler.close();
     }
   });
+
+  test("Prove mass work separately for each cold model product", () => {
+    const makeAsymmetric = (topMass: number, density?: number): IAutoMoviePartModel => ({
+      type: "part-model",
+      id: "tower",
+      root: {
+        part: {
+          type: "assembly",
+          base: "lower",
+          uses: {
+            lower: {
+              part: {
+                type: "leaf",
+                element: {
+                  shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 },
+                  weight: density !== undefined ? { type: "density", kgPerM3: density } : { type: "measured", kg: 2 },
+                  color: "#808080",
+                  roughness: 0.5,
+                },
+                ports: {
+                  base: { frame: { xyz: [0, -0.1, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+                  top: { frame: { xyz: [0, 0.1, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+                },
+                sites: {
+                  pad: { frame: { xyz: [0, -0.1, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } },
+                },
+              },
+            },
+            upper: {
+              part: {
+                type: "leaf",
+                element: {
+                  shape: { type: "box", width: 0.2, height: 0.4, depth: 0.2 },
+                  weight: { type: "measured", kg: topMass },
+                  color: "#606060",
+                  roughness: 0.5,
+                },
+                ports: {
+                  base: { frame: { xyz: [0, -0.2, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+                },
+              },
+            },
+          },
+          joins: {
+            hinge: {
+              type: "hinge",
+              from: { use: "lower", name: "top" },
+              to: { use: "upper", name: "base" },
+              range: [-45, 45],
+            },
+          },
+          sites: { pad: { use: "lower", name: "pad" } },
+          controls: { hinge: { joint: "hinge" } },
+        },
+      },
+    });
+    const ref = { target: "part-model", id: "tower" } as const;
+    const unrelated: IAutoMoviePartModel = { type: "part-model", id: "other", root: { part: BLOCK } };
+
+    // 1. Separate fresh cold sessions for non-mass products: zero partModel.mass executions.
+    const checkDry = (
+      label: string,
+      readProduct: (compiler: AutoMovieCompiler) => ReturnType<AutoMovieCompiler["model"]["product"]>,
+      checkValue?: (value: unknown, second: unknown) => void,
+    ): void => {
+      const runs: string[] = [];
+      using compiler = new AutoMovieCompiler({
+        observe({ type, name }) {
+          if (type === "execute") runs.push(name);
+        },
+      });
+      assert.ok(compiler.parts.replace([makeAsymmetric(6), unrelated]).success);
+      const first = readProduct(compiler);
+      assert.ok(first.success, JSON.stringify(first.success ? [] : first.errors));
+      assert.equal(runs.filter((n) => n === "partModel.mass").length, 0, label);
+      assert.equal(runs.filter((n) => n === "partModel.compile").length, 1, label);
+
+      const before = runs.length;
+      const second = readProduct(compiler);
+      assert.deepEqual(second, first);
+      assert.equal(runs.length, before, label);
+      checkValue?.(first.value, second.value);
+
+      // Unrelated model edit causes zero recompilation of tower.
+      assert.ok(compiler.parts.update({ ...unrelated, root: { part: { ...BLOCK, element: { ...BLOCK.element, color: "#111111" } } } }).success);
+      const afterUnrelated = readProduct(compiler);
+      assert.deepEqual(afterUnrelated, first);
+      assert.equal(runs.filter((n) => n === "partModel.compile").length, 1, label);
+    };
+
+    checkDry("restExtent", (c) => c.model.product(ref, { type: "restExtent" }));
+    checkDry("sites", (c) => c.model.product(ref, { type: "sites" }));
+    checkDry("solids", (c) => c.model.product(ref, { type: "solids" }));
+    checkDry(
+      "freedoms",
+      (c) => c.model.product(ref, { type: "freedoms" }),
+      (first, second) => {
+        assert.deepEqual(first, { hinge: 1 });
+        assert.ok(Object.isFrozen(first));
+        assert.equal(second, first);
+      },
+    );
+
+    // 2. Separate fresh cold sessions for physical products: positive partModel.mass and exact hand-derived mass/CoM/inertia.
+    // Lower box (0.2^3, 2 kg) centered at y = 0; upper box (0.2x0.4x0.2, 6 kg) stacked at y = 0.3.
+    // M = 8 kg; y_cm = (2*0 + 6*0.3)/8 = 0.225 m.
+    // I_lower = 2*(0.04+0.04)/12 = 1/75; parallel shift dy = -0.225 -> 2*0.225^2 = 0.10125.
+    // I_upper_xz = 6*(0.16+0.04)/12 = 0.1, I_upper_y = 6*(0.04+0.04)/12 = 0.04; shift dy = 0.075 -> 6*0.075^2 = 0.03375.
+    const expectedMass = 8;
+    const expectedComY = 0.225;
+    const expectedIxz = 1 / 75 + 0.10125 + 0.1 + 0.03375;
+    const expectedIy = 1 / 75 + 0.04;
+
+    const runPhysical = <T,>(
+      label: string,
+      readProduct: (compiler: AutoMovieCompiler) => T,
+    ): T => {
+      const runs: string[] = [];
+      using compiler = new AutoMovieCompiler({
+        observe({ type, name }) {
+          if (type === "execute") runs.push(name);
+        },
+      });
+      assert.ok(compiler.parts.replace([makeAsymmetric(6)]).success);
+      const answer = readProduct(compiler);
+      assert.equal(runs.filter((n) => n === "partModel.mass").length, 1, label);
+      return answer;
+    };
+
+    const propsAnswer = runPhysical("properties", (c) => c.model.product(ref, { type: "properties" }));
+    assert.ok(propsAnswer.success && propsAnswer.value !== null);
+    assert.ok(nclose(propsAnswer.value.mass, expectedMass, 1e-12));
+    assert.ok(nclose(propsAnswer.value.centerOfMass.y, expectedComY, 1e-12));
+    assert.ok(nclose(propsAnswer.value.inertia.yy, expectedIy, 1e-12));
+    assert.ok(nclose(propsAnswer.value.inertia.xx, expectedIxz, 1e-12));
+    assert.ok(nclose(propsAnswer.value.inertia.zz, expectedIxz, 1e-12));
+    assert.ok(nclose(propsAnswer.value.inertia.xy, 0, 1e-12));
+    assert.ok(nclose(propsAnswer.value.inertia.xz, 0, 1e-12));
+    assert.ok(nclose(propsAnswer.value.inertia.yz, 0, 1e-12));
+
+    const massesAnswer = runPhysical("masses", (c) => c.model.product(ref, { type: "masses" }));
+    assert.ok(massesAnswer.success);
+    assert.equal(Object.values(massesAnswer.value).reduce((a, b) => a + b, 0), expectedMass);
+
+    const momentsAnswer = runPhysical("moments", (c) => c.model.product(ref, { type: "moments" }));
+    assert.ok(momentsAnswer.success);
+    assert.equal(Object.keys(momentsAnswer.value).length, 2);
+
+    const sceneAnswer = runPhysical("scene", (c) => c.model.product(ref, { type: "scene" }));
+    assert.ok(sceneAnswer.success && sceneAnswer.value.body !== null);
+    assert.ok(nclose(sceneAnswer.value.body.mass, expectedMass, 1e-12));
+    assert.ok(sceneAnswer.value.body.centerOfMass !== null);
+    assert.ok(nclose(sceneAnswer.value.body.centerOfMass.y, expectedComY, 1e-12));
+
+    // 3. Edit + undo parity and invalid density finding preserved on both dry and physical reads.
+    using live = new AutoMovieCompiler();
+    using cold = new AutoMovieCompiler({ capacity: 0 });
+    for (const topMass of [6, 10, 6]) {
+      const model = makeAsymmetric(topMass);
+      assert.ok(live.parts.replace([model]).success && cold.parts.replace([model]).success);
+      assert.deepEqual(live.model.product(ref, { type: "properties" }), cold.model.product(ref, { type: "properties" }));
+      assert.deepEqual(live.model.product(ref, { type: "freedoms" }), cold.model.product(ref, { type: "freedoms" }));
+    }
+    const invalid = makeAsymmetric(6, -100);
+    assert.ok(live.parts.replace([invalid]).success && cold.parts.replace([invalid]).success);
+    const badExtent = live.model.product(ref, { type: "restExtent" });
+    assert.deepEqual(badExtent, cold.model.product(ref, { type: "restExtent" }));
+    assert.equal(badExtent.success, false);
+    assert.ok(badExtent.errors.some((e) => e.kind === "range"));
+    const badProps = live.model.product(ref, { type: "properties" });
+    assert.deepEqual(badProps, cold.model.product(ref, { type: "properties" }));
+    assert.equal(badProps.success, false);
+    assert.ok(badProps.errors.some((e) => e.kind === "range"));
+  });
 });
