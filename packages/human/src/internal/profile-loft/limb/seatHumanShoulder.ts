@@ -83,7 +83,15 @@ export namespace seatHumanShoulder {
       const end = reads.reduce((far, at, i) => (at ? i : far), -1);
       if (end < 0) continue;
       for (const sign of [1, -1] as const) {
-        const facing = reads.map((at) => at ? U.smoothstepBetween(0, FACING, sign * at.normal[2]) : 0);
+        // Taut skin needs the deltoid at its other end. On the inner side of the arm the rows farther out face the ribs and stay, so those
+        // nearer to the trunk stay as well. Moved alone they would leave the next row by the depth of the chest.
+        const facing: number[] = new Array<number>(rows.length).fill(0);
+        for (let i = end, least = 1; i >= 0; --i) {
+          const at = reads[i];
+          if (!at) continue;
+          least = Math.min(least, U.smoothstepBetween(0, FACING, sign * at.normal[2]));
+          facing[i] = least;
+        }
         if (facing.every((one) => one === 0)) continue;
         const course: { readonly along: number; readonly own: number; readonly depth: number; readonly trunk: boolean }[] = [];
         let along = 0;
@@ -107,7 +115,8 @@ export namespace seatHumanShoulder {
         if (!last) continue;
         let edge = 0;
         course.forEach(({ along: at, own }, i) => {
-          const share = facing[i]! * (reads[i]?.share ?? 0);
+          // The first row ends the arm inside the trunk and stays there, so the next ones leave it by degrees.
+          const share = facing[i]! * (reads[i]?.share ?? 0) * U.smoothstepBetween(0, half!, at);
           while (edge + 2 < hull.length && hull[edge + 1]!.along < at) ++edge;
           if (share === 0 || hull.length < 2) return;
           const [low, high] = [hull[edge]!, hull[edge + 1]!];

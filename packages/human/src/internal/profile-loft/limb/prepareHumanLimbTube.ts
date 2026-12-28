@@ -77,7 +77,7 @@ export function prepareHumanLimbTube(
         else if (Math.abs(asked - length) >= EVEN)
           miss?.(tape, level, asked, length);
       });
-      return tube;
+      return { ...tube, tapes: form.stations.flatMap(({ across, place }) => (across === undefined ? [] : [place])) };
     }
     factors = { ...factors, ...Object.fromEntries(tapes.flatMap((
       { tape, asked },

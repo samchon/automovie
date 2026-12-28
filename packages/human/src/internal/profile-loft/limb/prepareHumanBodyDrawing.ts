@@ -556,13 +556,13 @@ function drawArm(
 
 /**
  * @param turns Directions of the points of each sketch, in degrees.
- * @param range Places between which the limb is drawn. Without it the whole limb is.
+ * @param range Places between which the limb is drawn. A sketch lies on each of its tapes there.
  */
 function drawLimb(
-  limb: IHumanLimbTube, turns: readonly number[], detail: number, step: number, range?: readonly [number, number],
+  limb: IHumanLimbTube, turns: readonly number[], detail: number, step: number, range: readonly [number, number],
 ): ISketch & { readonly places: readonly number[] } {
   const rows: AutoMovieVector3Tuple[][] = [];
-  const places = placeHumanSketches(limb, turns, step, range, (place, row) =>
+  const places = placeHumanSketches.across(limb, turns, step, range, limb.tapes ?? [], (place, row) =>
     rows.push(
       row.map((point, k) => buryHumanEnd(limb, place, turns[k]!, point)),
     ),

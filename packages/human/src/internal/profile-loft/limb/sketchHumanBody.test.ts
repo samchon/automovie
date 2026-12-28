@@ -65,9 +65,12 @@ describe.each(Object.entries({ F1: F1_PARAMETERS, "average woman": F_AVERAGE_PAR
     test("lie close together", (): void => {
       // Bare sketches lie 13 mm apart at most. A join and a dive may each add as much again.
       const { trunk, arm, leg } = layout();
-      for (const { rows } of [trunk!, arm!, leg!])
-        rows.slice(1).forEach((row, i): void => row.forEach((point, k) =>
-          assert.ok(V.norm(V.sub(point, rows[i]![k]!)) < 39, `row ${i + 1}, point ${k}`)));
+      const far: string[] = Object.entries({ trunk, arm, leg }).flatMap(([part, sketch]) => sketch!.rows.slice(1).flatMap((row, i) => row.flatMap((point, k) => {
+        const near: AutoMovieVector3Tuple = sketch!.rows[i]![k]!;
+        const way: number = V.norm(V.sub(point, near));
+        return way < 39 ? [] : [`${part} row ${i + 1}, point ${k}: ${way.toFixed(1)} mm from ${near.map((one) => one.toFixed(1)).join(", ")} to ${point.map((one) => one.toFixed(1)).join(", ")}`];
+      })));
+      assert.deepEqual(far, []);
     });
 
     test("have the hip that was asked for", (): void => {

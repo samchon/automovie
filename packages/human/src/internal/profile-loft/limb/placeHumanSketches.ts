@@ -46,7 +46,7 @@ export function placeHumanSketches(
 const SEARCH: number = 0.01;
 
 export namespace placeHumanSketches {
-  /** Keep a row on each ordered tape. A chord across a local maximum would cut it short. */
+  /** Keep a row on each ordered tape. A chord across a local maximum would cut it short, and one across a hollow lengthen it. */
   export function across(
     tube: Pick<IHumanLimbTube, "reach" | "at">, turns: readonly number[], step: number,
     [from, to]: readonly [number, number], tapes: readonly number[], keep: (

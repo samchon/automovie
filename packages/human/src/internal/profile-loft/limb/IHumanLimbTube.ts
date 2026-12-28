@@ -17,6 +17,8 @@ export interface IHumanLimbTube {
   at(place: number, direction: number): AutoMovieVector3Tuple;
   /** Breadth of a trunk over its ribs at a place, without the breasts and the muscles beside them. */
   readonly ribs?: (place: number) => number;
+  /** Places of the sections whose tapes lie square to the bone, upwards from the first end. */
+  readonly tapes?: readonly number[];
   /** Where the fit of its sections came to rest. */
   readonly rest?: IHumanLimbRest;
   /** Place whose section holds a point, or null beyond the ends. */
