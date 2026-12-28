@@ -10,6 +10,8 @@ import type {
 import type { IProductionContactVoice } from "./IProductionContactVoice";
 import { productionContactVoice } from "./productionContactVoice";
 import { strikePulse } from "./strikePulse";
+import { noiseStream } from "../sound-rendering/noiseStream";
+import { prepareContactSampler } from "../sound-rendering/prepareContactSampler";
 import { renderEventSignal } from "../sound-rendering/renderEventSignal";
 
 /** The mix's Nyquist frequency at 48 kHz. */
@@ -190,12 +192,76 @@ describe("productionContactVoice", (): void => {
       },
     };
     const full: Float64Array = renderEventSignal(event, rate, 4096);
-    assert.equal(renderEventSignal(event, rate, 0).length, 0);
+    // limit = 0 bypasses voice/pulse synthesis completely (0 participant reads).
+    let participantReads: number = 0;
+    const trackedParticipants = new Proxy(event.contact!.participants, {
+      get(target, prop, receiver) {
+        if (typeof prop === "string" && /^\d+$/u.test(prop)) ++participantReads;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    assert.equal(
+      renderEventSignal(
+        { ...event, contact: { ...event.contact!, participants: trackedParticipants } },
+        rate,
+        0,
+      ).length,
+      0,
+    );
+    assert.equal(participantReads, 0);
     for (const limit of [1, 16, 512]) {
       const partial: Float64Array = renderEventSignal(event, rate, limit);
       assert.equal(partial.length, limit);
       for (let i: number = 0; i < limit; ++i)
         assert.ok(Object.is(partial[i], full[i]), `limit=${limit}[${i}]`);
+    }
+
+    // Near-tied mode retirement indices and drive spanning the 1024 anchor at multiple rates
+    // match full rendering bit-for-bit, and interleaved independent samplers stay isolated.
+    for (const sr of [24_000, 48_000, 96_000]) {
+      const spanStrike = { impulse: 1, seconds: 1100 / sr };
+      const tiedEvent: IAutoMovieProductionSoundEvent = {
+        ...event,
+        contact: {
+          ...struck(
+            {
+              type: "modes",
+              contactSeconds: 0.001,
+              modes: [
+                { hz: 440, decaySeconds: 0.01, gain: 0.5 },
+                { hz: 880, decaySeconds: 0.01 + 1e-16, gain: 0.5 },
+              ],
+            },
+            0.2,
+            1,
+          ),
+          strike: spanStrike,
+        },
+      };
+      const fullSpan: Float64Array = renderEventSignal(tiedEvent, sr, 4096);
+      for (const limit of [1, 1023, 1025, 1200]) {
+        const prefix: Float64Array = renderEventSignal(tiedEvent, sr, limit);
+        assert.equal(prefix.length, limit);
+        for (let i: number = 0; i < limit; ++i)
+          assert.ok(Object.is(prefix[i], fullSpan[i]), `sr=${sr} limit=${limit}[${i}]`);
+      }
+      // Interleaved independent prepareContactSampler readers across 1023..1025 and retirement tail.
+      const voice = productionContactVoice(tiedEvent.contact!, sr / 2);
+      const pulse = strikePulse(spanStrike, sr);
+      const soloA = prepareContactSampler(voice, sr, noiseStream(7), pulse);
+      const soloB = prepareContactSampler(voice, sr, noiseStream(19), pulse);
+      const interA = prepareContactSampler(voice, sr, noiseStream(7), pulse);
+      const interB = prepareContactSampler(voice, sr, noiseStream(19), pulse);
+      const seqA: number[] = [];
+      const seqB: number[] = [];
+      for (let i: number = 0; i < 2048; ++i) {
+        seqA.push(soloA(i));
+        seqB.push(soloB(i));
+      }
+      for (let i: number = 0; i < 2048; ++i) {
+        assert.ok(Object.is(interA(i), seqA[i]), `interA[${i}] sr=${sr}`);
+        assert.ok(Object.is(interB(i), seqB[i]), `interB[${i}] sr=${sr}`);
+      }
     }
   });
 });

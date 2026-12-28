@@ -14,16 +14,20 @@ export function dialogueFrameLevels(
   clock: ISoundFrameClock,
   line: ISoundLineFrames,
   samples: ArrayLike<number>,
+  fromFrame: number = line.startFrame,
+  toFrame: number = line.endFrame,
 ): Float64Array {
   const sampleClock = prepareSoundSampleClock(clock);
   const origin: number = sampleClock.at(line.startFrame);
-  const levels: Float64Array = new Float64Array(
-    Math.max(0, line.endFrame - line.startFrame),
-  );
-  let from = 0;
+  const frameCount: number = Math.max(0, line.endFrame - line.startFrame);
+  const levels: Float64Array = new Float64Array(frameCount);
+  const start: number = Math.max(line.startFrame, fromFrame);
+  const stop: number = Math.min(line.endFrame, toFrame);
+  if (stop <= start) return levels;
+  let from: number = sampleClock.at(start) - origin;
   const narrow = samples instanceof Float32Array;
-  for (let index: number = 0; index < levels.length; ++index) {
-    const to: number = sampleClock.at(line.startFrame + index + 1) - origin;
+  for (let frame: number = start; frame < stop; ++frame) {
+    const to: number = sampleClock.at(frame + 1) - origin;
     const end = Math.min(to, samples.length);
     let energy: number = 0;
     let scale = narrow ? 1 : 0;
@@ -46,7 +50,8 @@ export function dialogueFrameLevels(
         }
       }
     }
-    levels[index] = to > from ? scale * Math.sqrt(energy / (to - from)) : 0;
+    levels[frame - line.startFrame] =
+      to > from ? scale * Math.sqrt(energy / (to - from)) : 0;
     from = to;
   }
   return levels;

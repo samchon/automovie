@@ -73,7 +73,24 @@ test("edit-clock lookups bound reads logarithmically/linearly and preserve exact
   assert.equal(displayTime(dup.limit), 4);
   assert.ok(dup.reason !== null);
 
-  // 2. layerCover and transitionWeights locate late keys in O(log K) reads and match endpoints.
+  // Duplicate end ID and start===end retain first occurrence and report a reason.
+  const dupEnd = centralRange(
+    { type: "events", start: "a", end: "b" },
+    {
+      start: exactSeconds(0),
+      end: exactSeconds(5),
+      events: [
+        { id: "a", second: exactSeconds(1) },
+        { id: "b", second: exactSeconds(3) },
+        { id: "b", second: exactSeconds(4) },
+      ],
+    },
+  );
+  assert.equal(displayTime(dupEnd.offset), 1);
+  assert.equal(displayTime(dupEnd.limit), 3);
+  assert.ok(dupEnd.reason !== null);
+
+  // 2. layerCover and transitionWeights locate shuffled/late keys in O(log K) reads and match endpoints.
   for (const k of [32, 64]) {
     let lcReads: number = 0;
     const keys = Array.from({ length: k }, (_, i) => ({ at: i, weight: i / (k - 1) }));
@@ -83,9 +100,12 @@ test("edit-clock lookups bound reads logarithmically/linearly and preserve exact
         return Reflect.get(target, prop, receiver);
       },
     });
-    const late = layerCover({ start: exactSeconds(0), weights: pKeys }, exactSeconds(k - 2.5));
-    assert.ok(lcReads <= 2 * Math.ceil(Math.log2(k)) + 4, `lcReads=${lcReads} for k=${k}`);
-    assert.ok(Math.abs(late.cover - (k - 2.5) / (k - 1)) < 1e-12);
+    for (const t of [k - 2.5, 0.25, Math.floor(k / 2) + 0.5]) {
+      lcReads = 0;
+      const sample = layerCover({ start: exactSeconds(0), weights: pKeys }, exactSeconds(t));
+      assert.ok(lcReads <= 2 * Math.ceil(Math.log2(k)) + 4, `lcReads=${lcReads} for k=${k} t=${t}`);
+      assert.ok(Math.abs(sample.cover - t / (k - 1)) < 1e-12);
+    }
     // Endpoints at before-start and at-end clamp identically.
     assert.equal(layerCover({ start: exactSeconds(0), weights: keys }, exactSeconds(-1)).cover, 0);
     assert.equal(layerCover({ start: exactSeconds(0), weights: keys }, exactSeconds(k + 5)).cover, 1);
@@ -102,14 +122,18 @@ test("edit-clock lookups bound reads logarithmically/linearly and preserve exact
         return Reflect.get(target, prop, receiver);
       },
     });
-    const [outW, inW] = transitionWeights({ kind: "crossDissolve", curve: pCurve }, 0.95);
-    assert.ok(twReads <= 2 * Math.ceil(Math.log2(k)) + 4, `twReads=${twReads} for k=${k}`);
-    assert.ok(Math.abs(outW - 0.05) < 1e-12 && Math.abs(inW - 0.95) < 1e-12);
+    for (const p of [0.95, 0.05, 0.5]) {
+      twReads = 0;
+      const [outW, inW] = transitionWeights({ kind: "crossDissolve", curve: pCurve }, p);
+      assert.ok(twReads <= 2 * Math.ceil(Math.log2(k)) + 4, `twReads=${twReads} for k=${k} p=${p}`);
+      assert.ok(Math.abs(outW - (1 - p)) < 1e-12 && Math.abs(inW - p) < 1e-12);
+    }
     // Left limit at progress = 1 uses final key pair cleanly.
     assert.deepEqual(transitionWeights({ kind: "crossDissolve", curve }, 1), [0, 1]);
   }
 
-  // 3. pictureIdentity separates area parts from weights when a window appears and keeps tied layers exact.
+  // 3. pictureIdentity separates area parts from weights when a window appears, preserves equal-weight cuts
+  // on both left and right limits, handles gaps with overlays, and scales O(N) over N and 2N nonzero overlays.
   const baseSpan = {
     entry: { entryId: "base", play: { shotId: "s0", transition: null } },
     start: exactSeconds(0),
@@ -148,6 +172,78 @@ test("edit-clock lookups bound reads logarithmically/linearly and preserve exact
   assert.deepEqual(id.weights, [0.75, 0, 0.8 * 0.75, 0.25]);
   assert.equal(id.shown, "base");
   assert.equal(id.windows[2]?.cover, 0.8);
+
+  // Equal-weight 50/50 crossDissolve cut: right limit (left=false) shows incoming, left limit (left=true) shows outgoing.
+  const outSpan = {
+    entry: { entryId: "out", play: { shotId: "a", transition: { kind: "crossDissolve" } } },
+    start: exactSeconds(0),
+    end: exactSeconds(1),
+    activeStart: exactSeconds(0),
+    activeEnd: exactSeconds(1.5),
+  } as unknown as Parameters<typeof pictureIdentity>[0][number];
+  const inSpan = {
+    entry: { entryId: "in", play: { shotId: "b", transition: null } },
+    start: exactSeconds(1),
+    end: exactSeconds(2),
+    activeStart: exactSeconds(0.5),
+    activeEnd: exactSeconds(2),
+  } as unknown as Parameters<typeof pictureIdentity>[0][number];
+  const rightCut = pictureIdentity([outSpan, inSpan], exactSeconds(1), false);
+  const leftCut = pictureIdentity([outSpan, inSpan], exactSeconds(1), true);
+  assert.deepEqual([rightCut.live, rightCut.shown], ["in", "in"]);
+  assert.deepEqual([leftCut.live, leftCut.shown], ["out", "out"]);
+  assert.deepEqual(rightCut.weights, [0.5, 0.5]);
+  assert.deepEqual(leftCut.weights, [0.5, 0.5]);
+
+  // Gap with a tiny overlay shows the overlay rather than null.
+  const gapSpan = {
+    entry: { entryId: "gap", play: null },
+    start: exactSeconds(0),
+    end: exactSeconds(4),
+    activeStart: exactSeconds(0),
+    activeEnd: exactSeconds(4),
+  } as unknown as Parameters<typeof pictureIdentity>[0][number];
+  const overGap = pictureIdentity([gapSpan], exactSeconds(1), false, [
+    {
+      entry: { entryId: "pip", play: { shotId: "s", transition: null } },
+      start: exactSeconds(0),
+      end: exactSeconds(4),
+      activeStart: exactSeconds(0),
+      activeEnd: exactSeconds(4),
+      weights: [{ at: 0, weight: 0.05, place: halfWindow }],
+    } as unknown as NonNullable<Parameters<typeof pictureIdentity>[3]>[number],
+  ]);
+  assert.equal(overGap.live, null);
+  assert.equal(overGap.shown, "pip");
+
+  // N and 2N nonzero full-frame overlays match direct prefix multiplication within 1e-13 and read layers O(N).
+  for (const n of [8, 16]) {
+    let layerReads: number = 0;
+    const rawLayers = Array.from({ length: n }, (_, i) => ({
+      entry: { entryId: `L${i}`, play: { shotId: `s${i}`, transition: null } },
+      start: exactSeconds(0),
+      end: exactSeconds(4),
+      activeStart: exactSeconds(0),
+      activeEnd: exactSeconds(4),
+      weights: [{ at: 0, weight: 0.1 + (i % 4) * 0.05 }],
+    }));
+    const trackedLayers = new Proxy(rawLayers, {
+      get(target, prop, receiver) {
+        if (typeof prop === "string" && /^\d+$/u.test(prop)) ++layerReads;
+        return Reflect.get(target, prop, receiver);
+      },
+    }) as unknown as NonNullable<Parameters<typeof pictureIdentity>[3]>;
+    const fast = pictureIdentity([baseSpan], exactSeconds(1), false, trackedLayers);
+    assert.ok(layerReads <= 2 * n + 2, `layerReads=${layerReads} for n=${n}`);
+    let expected: number[] = [1];
+    for (let i: number = 0; i < n; ++i) {
+      const c: number = 0.1 + (i % 4) * 0.05;
+      expected = [...expected.map((w): number => w * (1 - c)), c];
+    }
+    assert.equal(fast.weights.length, expected.length);
+    for (let i: number = 0; i < expected.length; ++i)
+      assert.ok(Math.abs(fast.weights[i]! - expected[i]!) < 1e-13, `n=${n}[${i}]`);
+  }
 
   // 4. speakerDirection matches unit spherical coordinates across elevations.
   for (const [azimuthDegrees, elevationDegrees] of [[30, 45], [-110, 0], [180, -30]] as const) {

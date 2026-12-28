@@ -65,37 +65,53 @@ export function pictureIdentity(active: readonly ISpan[], time: IRatio, left: bo
   >(totalCount);
   for (let i: number = 0; i < activeCount; ++i) windows[i] = null;
   let parts: number[] = weights;
+  let hasWindow: boolean = false;
+  const layerCovers: number[] = new Array<number>(layers.length);
+  const layerParts: number[] = new Array<number>(layers.length);
   for (let l: number = 0; l < layers.length; ++l) {
-    const span: ILayerSpan = layers[l]!;
     const slot: number = activeCount + l;
     const { cover, window }: ReturnType<typeof layerCover> = layerCover(
-      span,
+      layers[l]!,
       time,
     );
+    layerCovers[l] = cover;
+    windows[slot] = window;
+    weights[slot] = cover;
     if (window !== null) {
       const part: number = cover * windowArea(window);
-      if (parts === weights) parts = weights.slice(0, slot);
-      if (part !== 0) {
-        const keep: number = 1 - part;
-        for (let j: number = 0; j < slot; ++j)
-          parts[j] = parts[j]! * keep;
+      layerParts[l] = part;
+      if (!hasWindow) {
+        hasWindow = true;
+        parts = weights.slice();
+        for (let prev: number = 0; prev < l; ++prev)
+          parts[activeCount + prev] = layerCovers[prev]!;
       }
       parts[slot] = part;
-      weights[slot] = cover;
     } else {
-      if (cover !== 0) {
-        const keep: number = 1 - cover;
-        for (let j: number = 0; j < slot; ++j)
-          weights[j] = weights[j]! * keep;
-        if (parts !== weights) {
-          for (let j: number = 0; j < slot; ++j)
-            parts[j] = parts[j]! * keep;
-        }
-      }
-      weights[slot] = cover;
-      if (parts !== weights) parts[slot] = cover;
+      layerParts[l] = cover;
+      if (hasWindow) parts[slot] = cover;
     }
-    windows[slot] = window;
+  }
+  // Backward suffix scaling computes exact O(A + L) layer weights and area parts
+  // in a single reverse pass instead of O(L^2) per-layer prefix rescaling.
+  let weightSuffix: number = 1;
+  let partSuffix: number = 1;
+  for (let l: number = layers.length - 1; l >= 0; --l) {
+    const slot: number = activeCount + l;
+    if (weightSuffix !== 1) weights[slot] = weights[slot]! * weightSuffix;
+    if (windows[slot] === null) weightSuffix *= 1 - layerCovers[l]!;
+    if (hasWindow) {
+      if (partSuffix !== 1) parts[slot] = parts[slot]! * partSuffix;
+      partSuffix *= 1 - layerParts[l]!;
+    }
+  }
+  if (weightSuffix !== 1) {
+    for (let i: number = 0; i < activeCount; ++i)
+      weights[i] = weights[i]! * weightSuffix;
+  }
+  if (hasWindow && partSuffix !== 1) {
+    for (let i: number = 0; i < activeCount; ++i)
+      parts[i] = parts[i]! * partSuffix;
   }
   function spanAt(i: number): ISpan {
     return i < activeCount ? active[i]! : layers[i - activeCount]!;

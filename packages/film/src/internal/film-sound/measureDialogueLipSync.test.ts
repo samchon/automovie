@@ -119,5 +119,33 @@ describe("measureDialogueLipSync", (): void => {
     });
     assert.deepEqual([getterHits, elementReads], [1, SAMPLES.length]);
     assert.deepEqual(staged, measure(speakers, drawn));
+
+    // Sparse staged binding on a long line reads only the bound frame window, not the entire line.
+    const longSamples: Float32Array = new Float32Array(200 * 2_000).fill(0.5);
+    let sparseReads: number = 0;
+    const sparsePcm = new Proxy(longSamples, {
+      get(target, prop): unknown {
+        if (typeof prop === "string" && /^\d+$/u.test(prop)) ++sparseReads;
+        const v = Reflect.get(target, prop, target);
+        return typeof v === "function" ? v.bind(target) : v;
+      },
+    });
+    const longDrawn: (readonly (number | null)[] | undefined)[] = Array.from(
+      { length: 200 },
+      (_, f): readonly (number | null)[] => (f >= 10 && f < 14 ? [f % 2] : [null]),
+    );
+    const sparseRes = AutoMovieFilmSound.measureDialogueLipSync({
+      lines: [{
+        line: { id: "long", text: "long", language: "en", speaker: "ann", startFrame: 0, endFrame: 200 },
+        receipt: createLineReceipt("long", longSamples),
+        samples: sparsePcm,
+      }],
+      speakers: [{ speaker: "ann", actor: "a", startFrame: 10, endFrame: 14 }],
+      plan: { fps: 24, sampleRate: 48_000, totalFrames: 200 },
+      drawn: longDrawn,
+    });
+    assert.equal(sparseRes[0]?.status, "measured");
+    // Only the [10-reach, 14+reach) frames are read (~16 frames = 32,000 samples vs 400,000 total).
+    assert.ok(sparseReads > 0 && sparseReads < longSamples.length / 4, `sparseReads=${sparseReads}`);
   });
 });

@@ -45,10 +45,15 @@ export function measureDialogueLipSync(
       sampleClock ??= prepareSoundSampleClock(plan);
       sampleClock.at(line.startFrame);
       if (line.endFrame > line.startFrame) sampleClock.at(line.endFrame);
-      let levels: Float64Array | null = null;
-      return bound.map((
-        { binding, startFrame, endFrame },
-      ): IAutoMovieDialogueLipSync => {
+      // Gather drawn channels and the minimal staged frame range before reading PCM
+      // so short actor bindings only compute RMS levels for the frames they actually use.
+      const collected: {
+        readonly actor: string;
+        readonly first: number;
+        readonly last: number;
+        readonly channel: (number | null)[];
+        readonly staged: boolean;
+      }[] = bound.map(({ binding, startFrame, endFrame }) => {
         const { actor } = binding;
         const own: number = speakers.indexOf(binding);
         const channel: (number | null)[] = [];
@@ -60,25 +65,46 @@ export function measureDialogueLipSync(
           staged ||= open !== null && frame >= startFrame && frame < endFrame;
           channel.push(open);
         }
-        if (!staged)
-          return { line: line.id, actor, status: "unmeasured", reason: "voice-not-staged" };
-        levels ??= dialogueFrameLevels(plan, line, entry.samples);
-        const level: number[] = new Array<number>(last - first);
-        for (let frame: number = first; frame < last; ++frame)
-          level[frame - first] = levels[frame - line.startFrame] ?? 0;
-        return {
-          line: line.id,
-          actor,
-          status: "measured",
-          ...measureLipSyncLag({
-            channel,
-            level,
-            fps: plan.fps,
-            windowSeconds: LIP_SYNC_WINDOW_SECONDS,
-            minimumCorrelation: LIP_SYNC_MINIMUM_CORRELATION,
-          }),
-        };
+        return { actor, first, last, channel, staged };
       });
+      let minUsed: number = line.endFrame;
+      let maxUsed: number = line.startFrame;
+      for (const item of collected) {
+        if (!item.staged) continue;
+        if (item.first < minUsed) minUsed = item.first;
+        if (item.last > maxUsed) maxUsed = item.last;
+      }
+      const levels: Float64Array | null =
+        maxUsed > minUsed
+          ? dialogueFrameLevels(
+              plan,
+              line,
+              entry.samples,
+              Math.max(line.startFrame, minUsed),
+              Math.min(line.endFrame, maxUsed),
+            )
+          : null;
+      return collected.map(
+        ({ actor, first, last, channel, staged }): IAutoMovieDialogueLipSync => {
+          if (!staged || levels === null)
+            return { line: line.id, actor, status: "unmeasured", reason: "voice-not-staged" };
+          const level: number[] = new Array<number>(last - first);
+          for (let frame: number = first; frame < last; ++frame)
+            level[frame - first] = levels[frame - line.startFrame] ?? 0;
+          return {
+            line: line.id,
+            actor,
+            status: "measured",
+            ...measureLipSyncLag({
+              channel,
+              level,
+              fps: plan.fps,
+              windowSeconds: LIP_SYNC_WINDOW_SECONDS,
+              minimumCorrelation: LIP_SYNC_MINIMUM_CORRELATION,
+            }),
+          };
+        },
+      );
     },
   );
 }

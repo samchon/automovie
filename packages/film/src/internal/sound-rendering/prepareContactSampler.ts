@@ -23,14 +23,19 @@ export function prepareContactSampler(
   sampleRate: number,
   stream: IAutoMovieRandom,
   pulse: Float64Array,
-  pulseCount: number = pulse.length,
+  pulseMeta?: { readonly count: number; readonly absSumUpper: number },
 ): (index: number) => number {
   const { burstSeconds, modes } = voice;
   const count: number = modes.length;
-  const fullPulseCount: number = Math.max(pulse.length, pulseCount);
+  const fullPulseCount: number = Math.max(
+    pulse.length,
+    pulseMeta?.count ?? pulse.length,
+  );
   const isSingleSamplePulse: boolean = fullPulseCount === 1;
   let pulseAbsSum: number = 0;
-  if (pulse.length >= fullPulseCount) {
+  if (pulseMeta !== undefined) {
+    pulseAbsSum = pulseMeta.absSumUpper;
+  } else {
     for (let i: number = 0; i < pulse.length; ++i)
       pulseAbsSum += Math.abs(pulse[i]!);
   }

@@ -99,7 +99,7 @@ test("prepareMinimumPhaseFilter builds the cepstral kernel once and reuses it ac
 });
 
 test("eighth-wave twiddle recurrence matches direct DFT across small and large power-of-two sizes", (): void => {
-  for (const size of [2, 4, 8, 16, 256, 4096, 16384]) {
+  for (const size of [2, 4, 8, 16, 256, 4096, 16384, 32768]) {
     const fourier: IFourier = prepareFourier(size);
     assert.equal(fourier.size, size);
     const re: Float64Array = Float64Array.from(
@@ -122,7 +122,7 @@ test("eighth-wave twiddle recurrence matches direct DFT across small and large p
       let a: number = 0;
       let b: number = 0;
       for (let n: number = 0; n < size; ++n) {
-        const phase: number = (-2 * Math.PI * k * n) / size;
+        const phase: number = (-2 * Math.PI * ((k * n) % size)) / size;
         a += origRe[n]! * Math.cos(phase) - origIm[n]! * Math.sin(phase);
         b += origRe[n]! * Math.sin(phase) + origIm[n]! * Math.cos(phase);
       }

@@ -64,7 +64,7 @@ export function renderEventSignal(
     sampleRate,
     stream,
     pulse,
-    pulseCount,
+    { count: pulseCount, absSumUpper: 1 + pulseCount * Number.EPSILON },
   );
   return Float64Array.from(
     { length: outLength },
