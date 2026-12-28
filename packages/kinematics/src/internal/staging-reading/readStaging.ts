@@ -15,6 +15,7 @@ import type { IReading } from "./IReading";
 import type { IReadingChoice } from "./IReadingChoice";
 import type { IReadingEntry } from "./IReadingEntry";
 import { addressKey } from "./addressKey";
+import { admitManner } from "./admitManner";
 import { answerReading } from "./answerReading";
 import { boundMoments } from "./boundMoments";
 import { boundTracks } from "./boundTracks";
@@ -120,6 +121,7 @@ function readText(
     checkMaterials(reading);
     listStatements(reading, staging.statements, ["statements"]);
     partRelations(reading);
+    if (reading.manners.length > 0) reading.pendingManners = new Map();
     const statements: readonly IAutoMovieResolvedStatement[] = readEntries(
       reading,
     );
@@ -167,6 +169,7 @@ function readText(
       if (counted && report.errors.length === 0) continue;
       refuseRings(reading, statements, choices);
       shiftTimes(reading, statements);
+      admitManner.confirm(reading, statements);
       checkWishes(reading, {
         staging,
         bodies,

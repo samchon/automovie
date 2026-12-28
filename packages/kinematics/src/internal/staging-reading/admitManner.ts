@@ -1,4 +1,5 @@
 import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type { IAutoMovieResolvedStatement } from "@automovie/interface";
 
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
@@ -37,14 +38,51 @@ export function admitManner(
   }
   if (manner === entry || isInForce(reading, manner, entry) === true)
     return manner;
+  if (reading.pendingManners && entry.number >= 0) {
+    let candidates: Set<IReadingEntry> | undefined = reading.pendingManners.get(entry);
+    if (!candidates) reading.pendingManners.set(entry, candidates = new Set());
+    candidates.add(manner);
+  } else reportTime(reading, entry, manner, false);
+  return manner;
+}
+
+/** Check unresolved admissions together on the completed graph, without adding any bounds. */
+admitManner.confirm = function confirm(
+  reading: IReading,
+  statements: readonly IAutoMovieResolvedStatement[],
+): void {
+  const pending = reading.pendingManners;
+  if (!pending?.size) return;
+  const completed: IReading = {
+    ...reading,
+    order: null,
+    closed: true,
+    resolved: statements,
+    pendingManners: undefined,
+  };
+  for (const [entry, candidates] of pending) {
+    const applies = isInForce.prepare(completed, entry);
+    for (const manner of candidates)
+      reportTime(reading, entry, manner, applies(manner) === true);
+  }
+};
+
+function reportTime(
+  reading: IReading,
+  entry: IReadingEntry,
+  manner: IReadingEntry,
+  confirmed: boolean,
+): void {
   Reading.addFinding(reading.report, {
-    told: true,
+    warning: confirmed,
+    told: !confirmed,
     kind: "ambiguous",
     segments: [...manner.segments, "during"],
     value: manner.node.id,
     expected: `A time that surely holds the begin of "${entry.node.id}", or surely not`,
-    reason: `The bounds leave open whether "${manner.node.id}" counts at the begin of "${entry.node.id}". It is taken to count.`,
+    reason: confirmed
+      ? `The text alone leaves the order open. The resolved bounds confirm that "${manner.node.id}" counts at the begin of "${entry.node.id}".`
+      : `The bounds leave open whether "${manner.node.id}" counts at the begin of "${entry.node.id}". It is taken to count.`,
     fix: "Bound the two moments against each other, or let the manner name its statements and count from the begin of the staging.",
   });
-  return manner;
 }

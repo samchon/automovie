@@ -15,6 +15,13 @@ export interface IAutoMovieResolvedMoment {
   readonly between: IAutoMovieResolvedMoment.IBetween | null;
 
   /**
+   * The other equally near offset in seconds when table interpolation ended
+   * exactly halfway between two representable values. A later reference may
+   * use it only from the same origin and only without an exact match.
+   */
+  readonly offsetTie?: number;
+
+  /**
    * Seconds by which a manner moves this moment alone, 0 without one. It acts after
    * all seconds are found and within the bounds.
    */

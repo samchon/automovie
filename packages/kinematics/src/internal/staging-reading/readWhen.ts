@@ -22,7 +22,7 @@ export function readWhen(
   );
   const segments: Reading.ReadingPath = [...choice.segments, "groups", group];
   const read: IAutoMovieResolvedStatement | null = readStatement(
-    { ...reading, report },
+    { ...reading, report, resolvedEdges: undefined },
     {
       ...choice,
       node: {

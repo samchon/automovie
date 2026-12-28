@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryRigReadingOperations as Reading,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
@@ -22,6 +23,7 @@ import { drawNumber } from "./drawNumber";
 import { entryFrameNames } from "./entryFrameNames";
 import { evaluateSum } from "./evaluateSum";
 import { findManners } from "./findManners";
+import { ownMomentKey } from "./ownMomentKey";
 import { readTableRows } from "./readTableRows";
 import { resolveBodyFrame } from "./resolveBodyFrame";
 import { resolveCoordinate } from "./resolveCoordinate";
@@ -210,12 +212,27 @@ export function plainNumber(
     if (next < 0) return rows[rows.length - 1]!.value;
     if (next === 0) return rows[0]!.value;
     const [low, high] = [rows[next - 1]!, rows[next]!];
-    return low.value +
-      ((at -
-      low.at) /
-      (high.at -
-      low.at)) * (high.value -
-      low.value);
+    const step: number = ((at - low.at) / (high.at - low.at)) * (high.value - low.value);
+    const result: number = low.value + step;
+    if (
+      origin && origin.moment.type !== "between" &&
+      origin.moment.offset === table && at < high.at &&
+      Math.abs(result) < Number.MAX_VALUE
+    ) {
+      // FastTwoSum recovers the signed error of the final addition exactly.
+      const error: number = Math.abs(low.value) >= Math.abs(step)
+        ? step - (result - low.value)
+        : low.value - (result - step);
+      if (error !== 0) {
+        const other: number = AutoMovieGeometryMath.adjacentFloat64(result, error > 0);
+        if (other - result === 2 * error)
+          (reading.offsetTies ??= new Map()).set(
+            ownMomentKey(entry.address, segments.slice(0, -1).join(".")),
+            other,
+          );
+      }
+    }
+    return result;
 
     function valueOf({ values }: IAutoMovieStagingManner): number | undefined {
       return values?.find(({ name }): boolean => name === by)?.value;

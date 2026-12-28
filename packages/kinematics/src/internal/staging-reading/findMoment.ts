@@ -151,7 +151,12 @@ function findResolved(
     : edgeMoment(found.entry, reference.side);
   const { offset = 0 } = reference;
   if (base < 0 || offset === 0) return base;
-  return derive(`${base} ${offset}`, segments, (): number => {
+  const key: string = `${base} ${offset}`;
+  if (reading.closed && !reading.derived.has(key)) {
+    const alternate: number | undefined = reading.derived.get(`tie ${key}`);
+    if (alternate !== undefined && alternate >= 0) return alternate;
+  }
+  const foundOffset: number = derive(key, segments, (): number => {
     const owner: IAutoMovieStagingAddress | null = reading.moments[base]!.statement;
     const moment: number = addMoment(
       reading,
@@ -162,6 +167,14 @@ function findResolved(
     reading.bases.set(moment, base);
     return moment;
   });
+  if (!reading.closed && reading.offsetTies) {
+    const offsetTie: number | undefined = reading.offsetTies.get(
+      ownMomentKey(reader.address, segments.join(".")),
+    );
+    if (offsetTie !== undefined)
+      reading.moments[foundOffset] = { ...reading.moments[foundOffset]!, offsetTie };
+  }
+  return foundOffset;
 
   function instantMoment({ node, moment }: IReadingEntry): number {
     if (node.type === "instant") return moment;
@@ -247,8 +260,13 @@ function findResolved(
         named,
       );
     }
-    if (
-      result >= 0 &&
+    // A missing source belongs to this occurrence. Its dependants share the
+    // failure in this report. A cycle witness depends on the active path.
+    if (result < 0) {
+      for (let index: number = errorsBefore; index < report.errors.length; ++index)
+        if (report.errors[index]!.kind === "cycle") return result;
+      rememberEdge(entry, side, result);
+    } else if (
       report.errors.length === errorsBefore &&
       report.warnings.length === warningsBefore &&
       report.told.length === toldBefore

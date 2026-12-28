@@ -15,6 +15,9 @@ import { createDrive } from "../test/trial/createDrive";
 import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { withTimed } from "../test/trial/withTimed";
+import { createReading } from "./createReading";
+import { findMoment } from "./findMoment";
+import { listStatements } from "./listStatements";
 
 const edge = (statement: string, side: "begin" | "end"): IAutoMovieInstantReference => ({
   type: "edge",
@@ -25,6 +28,37 @@ const edge = (statement: string, side: "begin" | "end"): IAutoMovieInstantRefere
 const aim = { type: "frame", frame: onBody("box"), in: TRIAL_WORLD } as const;
 
 describe("findMoment edge memoization", (): void => {
+  test("reports one missing source across a doubled edge chain", (): void => {
+    for (const depth of [4, 8]) {
+      let visits: number = 0;
+      const statements: IAutoMovieStagingStatement[] = [{
+        type: "goal", id: "first", aim,
+        get when(): IAutoMovieStagingGoal["when"] {
+          ++visits;
+          return { type: "moment", at: atMoment("missing") };
+        },
+      }];
+      for (let index: number = 0; index < depth; ++index) {
+        const previous = edge(statements.at(-1)!.id, "begin");
+        statements.push({
+          type: "goal", id: "next" + index, aim,
+          when: { type: "moment", at: { type: "between", share: 0.5, from: previous, to: previous } },
+        });
+      }
+      const reading = createReading("edges", { ...createDrive([]), bodies: [], statements }, {}, {
+        groups: () => null, ran: () => null, needed: () => null,
+      });
+      listStatements(reading, statements, ["statements"]);
+      visits = 0;
+      const last = reading.entries.at(-1)!;
+      assert.equal(findMoment(reading, last, edge(last.node.id, "begin"), ["ask"]), -1);
+      assert.equal(visits, 1);
+      assert.deepEqual(reading.report.errors.map(({ kind, segments, value }) => [kind, segments, value]), [
+        ["reference", ["statements", 0, "when", "at", "id"], "missing"],
+      ]);
+    }
+  });
+
   test("resolves a doubled between-chain in linear visits at n=6 and n=12", (): void => {
     const run = (depth: number, reversed: boolean): { readonly visits: number; readonly seconds: readonly number[] } => {
       let visits: number = 0;

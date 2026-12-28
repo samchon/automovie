@@ -103,15 +103,15 @@ describe("A number inside a moment", (): void => {
     const result = readStaged(createDrive([
       mark("late", { type: "instant", id: "half", offset: byHaste(0.4, 0.8) }), { ...manner(0, "late"), during },
     ]));
-    assert.equal(result.success, false);
-    assert.ok(result.value !== null);
-    assert.deepEqual(refuseStaged(result).map(({ kind, segments }) => [kind, segments]), [
+    assert.ok(result.success);
+    assert.ok(result.warnings);
+    assert.deepEqual(result.warnings.map(({ kind, segments }) => [kind, segments]), [
       ["ambiguous", ["statements", 5, "during"]],
     ]);
+    assert.ok(result.value.statements.some(({ statement }) => statement.id === "late"));
   });
 
   test("names the same moment for a statement that is read later", (): void => {
-    // Dyadic interpolation hits exact literal 0.5; non-dyadic table matches the same table under the same manner.
     withTimed(createDrive([mark("dyadic", after(byHaste(0.25, 0.75))), mark("tabled", after(byHaste(0.4, 0.8))), manner(0.5, "dyadic", "tabled")]), ({ staging, schedule }) => {
       const exact = resolveStatement({
         staging,
@@ -120,13 +120,42 @@ describe("A number inside a moment", (): void => {
       assert.equal(exact.success, true);
       near(schedule.seconds[exact.value.from]!, 0.5, 1e-12, "exact dyadic moment");
 
+      const interpolated = resolveStatement({
+        staging,
+        statement: { type: "condition", id: "asks", when: { type: "moment", at: after(0.6) }, that: { type: "active", statement: "drives" } },
+      });
+      assert.ok(interpolated.success);
+      near(schedule.seconds[interpolated.value.from]!, 0.6, 1e-12, "the moment that the table made");
       const absent = resolveStatement({
         staging,
-        statement: { type: "condition", id: "asksMissing", when: { type: "moment", at: after(0.6) }, that: { type: "active", statement: "drives" } },
+        statement: { type: "condition", id: "asksMissing", when: { type: "moment", at: after(0.61) }, that: { type: "active", statement: "drives" } },
       });
       assert.equal(absent.success, false);
       assert.ok(absent.errors.some(({ kind }) => kind === "reference"));
     });
+  });
+
+  test("prefers exact offsets and never merges nearby authored moments", (): void => {
+    const ask = (staging: ITimed["staging"], offset: number) => resolveStatement({
+      staging,
+      statement: { type: "condition", id: "asks", when: { type: "moment", at: after(offset) }, that: { type: "active", statement: "drives" } },
+    });
+    const literal = mark("literal", after(0.6000000000000001));
+    const plain = acceptStaged(readStaged(createDrive([literal])));
+    const missing = ask(plain, 0.6);
+    assert.equal(missing.success, false);
+    assert.ok(missing.errors.some(({ kind }) => kind === "reference"));
+    const timed = acceptStaged(readStaged(createDrive([
+      mark("tabled", after(byHaste(0.8, 1.6))), manner(0.5, "tabled"),
+    ])));
+    assert.equal(acceptStaged(ask(timed, 1.2)).from, acceptStaged(ask(timed, 1.2000000000000002)).from);
+    const both = acceptStaged(readStaged(createDrive([
+      mark("tabled", after(byHaste(0.4, 0.8))), mark("exact", after(0.6)), manner(0.5, "tabled"),
+    ])));
+    const exact = acceptStaged(ask(both, 0.6));
+    const calculated = acceptStaged(ask(both, 0.6000000000000001));
+    assert.notEqual(exact.from, calculated.from);
+    assert.ok(both.durations.some(({ least, to }) => to === exact.from && least === 0.6));
   });
 
   test("canonicalizes property order and reads sibling table once for mixed drawn share and table of", (): void => {

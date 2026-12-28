@@ -95,6 +95,9 @@ export interface IReading {
   /** What the numbers inside moments, frames and rotations gave, by their occurrence and place. */
   operands?: Map<string, number>;
 
+  /** Other nearest values of interpolated offsets by occurrence and moment field. */
+  offsetTies?: Map<string, number>;
+
   /** The edges whose moments are being looked for, to see one that needs itself. */
   readonly open: string[];
 
@@ -109,6 +112,9 @@ export interface IReading {
 
   /** Resolved target entries per manner with `of`, or `null` when `of` is absent. */
   mannerTargets?: Map<IReadingEntry, readonly IReadingEntry[] | null>;
+
+  /** Single candidates to check against the bounds after their operands are known. */
+  pendingManners?: Map<IReadingEntry, Set<IReadingEntry>>;
 
   /** Whether the staging was read before, so that no new moment can be made. */
   readonly closed: boolean;

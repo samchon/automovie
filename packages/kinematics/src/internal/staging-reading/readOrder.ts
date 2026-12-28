@@ -31,6 +31,8 @@ export function readOrder(reading: IReading): IReadingOrder {
       resolvedEdges: undefined,
       tableRows: undefined,
       mannerTargets: undefined,
+      pendingManners: undefined,
+      offsetTies: undefined,
       moments: [...reading.moments],
       durations: reading.closed ? [...reading.durations] : [],
       derived: reading.closed ? new Map(reading.derived) : new Map(),
