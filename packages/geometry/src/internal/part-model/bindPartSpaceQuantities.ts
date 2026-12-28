@@ -96,8 +96,8 @@ export function bindPartSpaceQuantities(
           child.bindings !== undefined ||
           spaceTreeHasQuantities(child.space, active);
         if (!childHasOwn) return child;
-        const derivedSeed =
-          nextSeed !== undefined ? deriveSeed(nextSeed, "space", child.name) : undefined;
+        const derivedSeed: number | undefined =
+          nextSeed !== undefined ? childStreamSeed(nextSeed, child.name) : undefined;
         const at: Path = [...source, "children", i];
         const sub = bindSpace(
           child.space,
@@ -221,7 +221,9 @@ export function bindPartSpaceQuantities(
       }
       for (const [k, v] of Object.entries(fixed)) values[k] = v;
       if (drawn.value) {
-        for (const [k, v] of Object.entries(drawn.value.values)) values[k] = v;
+        for (const [k, v] of Object.entries(drawn.value.dimensions)) {
+          if (typeof v === "number") values[k] = v;
+        }
       }
     } else {
       // No draw: inherit root/bound quantities + explicit values.
@@ -280,10 +282,10 @@ export function bindPartSpaceQuantities(
           const hasPlace = raw.place !== undefined;
           const nextFrame = hasFrame ? bindPayload(raw.frame, ["children", i, "frame"]) : undefined;
           const nextPlace = hasPlace ? bindPayload(raw.place, ["children", i, "place"]) : undefined;
-          // Derive each child's stream seed from its literal `child.name`, NEVER its array index!
-          const derivedSeed =
+          // Derive each child's stream seed from its literal `child.name`, NEVER its array index.
+          const derivedSeed: number | undefined =
             effectiveSeed !== undefined
-              ? deriveSeed(effectiveSeed, "space", child.name)
+              ? childStreamSeed(effectiveSeed, child.name)
               : undefined;
           const sub = bindSpace(
             child.space,
@@ -556,6 +558,10 @@ function spaceTreeHasQuantities(
     }
   }
   return false;
+}
+
+function childStreamSeed(parentSeed: number, childName: string): number {
+  return Number.parseInt(deriveSeed(String(parentSeed), "space", childName).slice(0, 13), 16);
 }
 
 function isExpressionObject(record: Readonly<Record<string, unknown>>): boolean {
