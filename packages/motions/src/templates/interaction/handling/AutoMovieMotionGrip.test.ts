@@ -8,6 +8,7 @@ import { assertNear } from "../../../internal/test/staging/assertNear";
 import { checkVaried } from "../../../internal/test/staging/checkVaried";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeGesturer } from "../../../internal/test/staging/placeGesturer";
+import { playActs } from "../../../internal/test/staging/playActs";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
 import { AutoMovieMotionGrip } from "./AutoMovieMotionGrip";
@@ -43,6 +44,34 @@ test("a manner changes when one grip closes and keeps the selected finger shape 
       }
     },
   });
+});
+
+test("changing only the closed shape bends the selected finger at the same times", () => {
+  const bodies = [
+    placeGesturer("a"),
+    placeBox({ id: "handle", half: { x: 0.01, y: 0.06, z: 0.01 }, at: { x: 0, y: 1, z: 0.5 }, mass: null }),
+  ];
+  for (const closed of ["fist", "rounded"] as const) {
+    const played = playActs({
+      seconds: 2, gravity: 0, bodies,
+      statements: [AutoMovieMotionClosing.close({
+        ...AutoMovieMotionGrip.closes({
+          body: "a", side: "right", on: "handle", digits: ["Index"],
+          open: "flat", closed, depth: 0, spread: 0.001, parts: null,
+        }),
+        id: "holds", from: STAGE_START, arrives: 0.5, closes: 0.7, lasts: null,
+      })],
+    });
+    assertNear(played.second("holds/open"), 0.5, "opens");
+    assertNear(played.second("holds/closed"), 1.2, "closes");
+    for (const [part, fist, rounded] of [["Proximal", 85, 35], ["Intermediate", 95, 50], ["Distal", 60, 30]] as const) {
+      assertNear(played.value("a", "rightIndex" + part, 0.5, "flexion"), 0, "starts flat", 0.5);
+      for (const second of [1.2, 1.8]) {
+        assertNear(played.value("a", "rightIndex" + part, second, "flexion"), closed === "fist" ? fist : rounded, closed, 0.5);
+        assertNear(played.value("a", "rightMiddle" + part, second, "flexion"), 0, "middle remains open", 0.5);
+      }
+    }
+  }
 });
 
 const FINGERS = ["Index", "Middle", "Ring", "Little"] as const;

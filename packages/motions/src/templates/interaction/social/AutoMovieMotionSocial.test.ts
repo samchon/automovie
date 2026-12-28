@@ -13,12 +13,14 @@ import { armBase } from "../../../internal/test/staging/armBase";
 import { assertRootBearing } from "../../../internal/test/staging/assertRootBearing";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { drawActs } from "../../../internal/test/staging/drawActs";
+import { findStatement } from "../../../internal/test/staging/findStatement";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeJawedReacher } from "../../../internal/test/staging/placeJawedReacher";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { placeWalker } from "../../../internal/test/staging/placeWalker";
 import { playActs } from "../../../internal/test/staging/playActs";
+import { reacherTip } from "../../../internal/test/staging/reacherTip";
 import { readClosingGap } from "../../../internal/test/staging/readClosingGap";
 import { rotatedBy } from "../../../internal/test/staging/rotatedBy";
 import { traceActFailure } from "../../../internal/test/staging/traceActFailure";
@@ -28,6 +30,7 @@ import { walkerSteps } from "../../../internal/test/staging/walkerSteps";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionSocial } from "./AutoMovieMotionSocial";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 
@@ -616,11 +619,61 @@ describe("What bodies do with each other in company", (): void => {
         shows: [], parts: [],
       })],
     });
-    checkLanding(drawn, 1);
     const { played } = drawn;
+    const links = ["trunk", ...walkerHips(4).flatMap((_, i) => [`thigh${i}`, `shank${i}`])];
+    const closest = readClosingGap(played, "walker", links, "post")(0.2, 1.4, 2).shown;
+    assert.ok(closest.shown.least >= 0.12, JSON.stringify(closest));
+    checkLanding(drawn, 1);
     assertNear(played.second("goes/end"), last, "ends with steps without shows or parts");
     for (const second of [0.2, 0.8, 1.4]) {
       assert.ok(distanceOf(played.frame("walker", null, second).position, played.frame("post", null, second).position) >= 0.12, `gap kept at ${second}`);
+    }
+  });
+
+  test("crowdNavigate changes the surface gap and the arm that yields independently", () => {
+    // The arms sweep past each other, with just under 2 cm between their caps
+    // when they point straight ahead. Only the wider lane needs a detour.
+    const values = { turn: -40, lift: 20, bend: -40 };
+    const bodies = [
+      placeReacher({ id: "a", length: 0.5, at: { x: 0, y: 0, z: 0 }, values }),
+      placeReacher({ id: "b", length: 0.5, at: { x: 0, y: 0, z: 1.9 }, facing: 180, values }),
+      placeBox({ id: "foot", half: { x: 0.05, y: 0.05, z: 0.05 }, mass: 1, at: { x: 3, y: 0.05, z: 0 } }),
+    ];
+    const target = reacherTip(0.5, { ...values, turn: 40 });
+    const goals = { a: target, b: { ...target, x: -target.x, z: 1.9 - target.z } };
+    const sides = ["a", "b"] as const;
+    const reaches = sides.map((side) => AutoMovieMotionReach.bring({
+      id: "sweep " + side, from: STAGE_START, end: tip(side), target: worldAt(goals[side]), arrives: 2, stance: UNSTATED,
+    }));
+    const sweep = (margin: number, yields: "a" | "b") => {
+      const lane = AutoMovieMotionSocial.crowdNavigate({
+        id: "lane", from: STAGE_START, shows: [], parts: [],
+        steps: {
+          ends: [{
+            id: "stand", phase: 0, limb: null, hangs: false,
+            contacts: [{ a: worldAt({ x: 3, y: 0, z: 0 }), b: onPart("foot", "bottom"), from: 0, to: 1 }],
+          }],
+          period: { least: 2, most: 2 }, count: 1, shift: null, balanced: [], beside: [], carrier: null,
+        },
+        gaps: [{ a: { bodies: ["a"] }, b: { bodies: ["b"] }, margin, yields }],
+      });
+      assert.deepEqual(findStatement(lane, "way/gaps0/way/clear", "meeting").law, { type: "clear", margin, yields });
+      const played = playActs({ seconds: 2, bodies, statements: [lane, ...reaches] });
+      for (const side of sides) assertAt(played, side, goals[side], [2]);
+      const closest = readClosingGap(played, "a", ["near", "far"], "b")(0, 2, 40).shown;
+      assert.ok(closest.shown.least >= margin, JSON.stringify({ margin, yields, closest }));
+      return { played, closest };
+    };
+    const direct = sweep(0.01, "a");
+    assert.ok(direct.closest.shown.least < 0.05, JSON.stringify(direct.closest));
+    for (const yields of sides) {
+      const { played } = sweep(0.05, yields);
+      for (const side of sides) {
+        const at = direct.closest.second;
+        const change = distanceOf(played.frame(side, "tip", at).position, direct.played.frame(side, "tip", at).position);
+        if (side === yields) assert.ok(change > 0.01, `${side} yielded by only ${change} m`);
+        else assertNear(change, 0, `${side} kept its way`);
+      }
     }
   });
 

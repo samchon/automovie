@@ -7,6 +7,7 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertJoined } from "../../../internal/test/staging/assertJoined";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
+import { findStatement } from "../../../internal/test/staging/findStatement";
 import { gazeMiss } from "../../../internal/test/staging/gazeMiss";
 import { placeGesturer } from "../../../internal/test/staging/placeGesturer";
 import { playActs } from "../../../internal/test/staging/playActs";
@@ -125,14 +126,36 @@ describe("Signs that a body with hands and a head gives", (): void => {
   });
 
   test.each(["index", "palm", "gun", "thumb"] as const)("the hand comes up to point with the %s and goes back", (by): void => {
+    const mark = { x: 0.4, y: 1.4, z: 2 };
+    const point = AutoMovieMotionSign.point({
+      ...START, id: "points", side: "right", toward: worldAt(mark), arrives: 0.4, lasts: 0.4, back: 0.4,
+      within: { aim: 4 }, ...(by === "palm" ? { with: by, palmUp: { shift: { x: 0, y: 1, z: 0 }, within: 45 } } : { with: by }),
+    });
+    // The declaration bounds the requested angle. Each measured goal inherits
+    // the staging's separate half-degree error in the played pose.
+    for (const [i, most] of (by === "palm" ? [4, 45] : [4]).entries()) {
+      const { aim } = findStatement(point, `way/aims${i}/way/points`, "goal");
+      assert.ok(aim.type === "measure" && aim.measure.type === "angle");
+      assert.deepEqual(aim.within, { least: 0, most });
+      assert.equal(aim.tolerance, undefined);
+    }
+    const error = 0.5;
     const played = playActs({
-      seconds: 1.3, bodies: BODIES,
-      statements: [AutoMovieMotionSign.point({
-        ...START, id: "points", side: "right", toward: worldAt({ x: 0.4, y: 1.4, z: 2 }), arrives: 0.4, lasts: 0.4, back: 0.4,
-        within: { aim: 4 }, ...(by === "palm" ? { with: by, palmUp: { shift: { x: 0, y: 1, z: 0 }, within: 45 } } : { with: by }),
-      })],
+      seconds: 1.3, bodies: BODIES, statements: [point],
+      onStaging: ({ tolerance }) => assert.equal(tolerance.angle, error),
     });
     for (const [moment, second] of Object.entries({ stroke0: 0.4, left0: 0.8, end: 1.2 })) assertNear(played.second(`points/${moment}`), second, moment);
+    for (const second of [0.4, 0.6, 0.8]) {
+      const aim = by === "palm"
+        ? gazeMiss(played, "a", "rightPalm", mark, second)
+        : gazeMiss(played, "a", by === "thumb" ? "rightThumbTip" : "rightIndexTip", mark, second, "y");
+      assert.ok(aim <= 4 + error, `${by} misses by ${aim} degrees at ${second}`);
+      if (by === "palm") {
+        const palm = played.frame("a", "rightPalm", second).position;
+        const tilt = gazeMiss(played, "a", "rightPalm", { ...palm, y: palm.y + 1 }, second, "y");
+        assert.ok(tilt <= 45 + error, `palm tilts ${tilt} degrees at ${second}`);
+      }
+    }
     const [stood, pointed] = [0, 0.6].map((second) => played.frame("a", "rightPalm", second).position.y) as [number, number];
     if (!(pointed > stood + 0.1)) {
       const rig = played.motion.bodies.find(({ id }) => id === "a")!.rig;
