@@ -45,6 +45,7 @@ export function bindPartTree(
   const told: Set<string> = new Set();
   const copies: Map<string, IAutoMoviePartUse> = new Map();
   const references: Map<string, IBoundPartTree.IReference> = new Map();
+  const coursePaths: Set<string> = new Set();
   const bound: IAutoMoviePartUse = bindUse({
     use: root,
     path: [id],
@@ -52,7 +53,46 @@ export function bindPartTree(
     around: { values: given?.values ?? {}, units: given?.units ?? {}, choices: {}, seed: () => undefined },
     given,
   });
-  return { root: bound, copies, references, errors, warnings };
+  const normalizeCoursePath = (path: readonly string[]): string | null => {
+    if (coursePaths.size === 0) return null;
+    let changed: boolean = false;
+    const acc: string[] = [];
+    for (let i: number = 0; i < path.length; ++i) {
+      const seg: string = path[i]!;
+      if (i > 0 && seg.endsWith("]")) {
+        const open: number = seg.lastIndexOf("[");
+        if (open > 0) {
+          const base: string = seg.slice(0, open);
+          if (coursePaths.has(JSON.stringify([...acc, base]))) {
+            acc.push(base);
+            changed = true;
+            continue;
+          }
+        }
+      }
+      acc.push(seg);
+    }
+    return changed ? JSON.stringify(acc) : null;
+  };
+  return {
+    root: bound,
+    copies,
+    references,
+    copyAt(path: readonly string[]): IAutoMoviePartUse | undefined {
+      const direct = copies.get(JSON.stringify(path));
+      if (direct !== undefined) return direct;
+      const normalized = normalizeCoursePath(path);
+      return normalized === null ? undefined : copies.get(normalized);
+    },
+    referenceAt(path: readonly string[]): IBoundPartTree.IReference | undefined {
+      const direct = references.get(JSON.stringify(path));
+      if (direct !== undefined) return direct;
+      const normalized = normalizeCoursePath(path);
+      return normalized === null ? undefined : references.get(normalized);
+    },
+    errors,
+    warnings,
+  };
 
   function bindUse(occurrence: IOccurrence): IAutoMoviePartUse {
     const { use, path, at, around, copy } = occurrence;
@@ -85,6 +125,13 @@ export function bindPartTree(
       ...occurrence.given?.units,
       ...use.draw?.units,
     };
+    if (copy === undefined && use.course !== undefined && use.copies === undefined)
+      coursePaths.add(JSON.stringify(path));
+    const preserved = {
+      ...(use.location && { location: use.location }),
+      ...(use.mirror && { mirror: use.mirror }),
+      ...(copy === undefined && use.course && { course: use.course }),
+    };
     const { part } = use;
     if (part.type === "reference") {
       if (part.id === "")
@@ -96,7 +143,7 @@ export function bindPartTree(
         ...(target !== null && giveTo(part.id, target, { values, units, own, seed })),
       });
       const detail: IAutoMoviePartUse["detail"] = copy?.value.detail ?? use.detail ?? target?.detail;
-      return { part, ...(use.location && { location: use.location }), ...(detail && { detail }) };
+      return { part, ...preserved, ...(detail && { detail }) };
     }
     // Only the uses of an assembly read what stands around them.
     const bound: IAutoMoviePartUse["part"] = part.type === "assembly"
@@ -112,12 +159,13 @@ export function bindPartTree(
       bound === part &&
       use.draw === undefined &&
       Object.keys(values).length === 0 &&
-      detail === use.detail
+      detail === use.detail &&
+      (copy === undefined || use.course === undefined)
     )
       return use;
     return {
       part: bound,
-      ...(use.location && { location: use.location }),
+      ...preserved,
       ...(detail && { detail }),
       values,
       draw: { family: use.draw?.family ?? "", units },
@@ -280,7 +328,13 @@ export function bindPartTree(
       const { key, frame, detail } = copy;
       own.push({ key, ...(frame && { frame }), ...(detail && { detail }) });
     }
-    return { part: use.part, ...(use.location && { location: use.location }), copies: own };
+    return {
+      part: use.part,
+      ...(use.location && { location: use.location }),
+      ...(use.mirror && { mirror: use.mirror }),
+      ...(use.course && { course: use.course }),
+      copies: own,
+    };
   }
 
   /** Tell a finding once, however many copies of a use meet it. */

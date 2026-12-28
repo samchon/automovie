@@ -135,8 +135,8 @@ export function registerPartModelQueries(
       }
 
       const { models, readers, told } = openModels(context, input.scope, input.id, {
-        referenceAt: (path) => bound.references.get(JSON.stringify(path)),
-        copyAt: (path) => bound.copies.get(JSON.stringify(path)),
+        referenceAt: (path) => bound.referenceAt(path),
+        copyAt: (path) => bound.copyAt(path),
       });
       const bound: IBoundPartTree = bindPartTree(
         input.id,

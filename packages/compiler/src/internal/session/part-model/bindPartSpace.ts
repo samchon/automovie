@@ -35,11 +35,11 @@ export function bindPartSpace(
     warnings,
     copyAt: ([place, ...inside]) => {
       const own: IPlaced | undefined = placed.get(place!);
-      return own?.tree.copies.get(JSON.stringify([own.root, ...inside]));
+      return own?.tree.copyAt([own.root, ...inside]);
     },
     referenceAt: ([place, ...inside]) => {
       const own: IPlaced | undefined = placed.get(place!);
-      const reference = own?.tree.references.get(JSON.stringify([own.root, ...inside]));
+      const reference = own?.tree.referenceAt([own.root, ...inside]);
       return own && reference && { ...reference, at: own.place(reference.at) };
     },
   };

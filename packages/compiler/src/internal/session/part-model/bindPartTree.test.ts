@@ -493,6 +493,76 @@ describe("bindPartTree, the draw of a part", () => {
     }
   });
 
+  test("preserves use.mirror and use.course across binding, reuses one compile per course, and rejects copies+course", () => {
+    const model: IAutoMoviePartUse = post({ fixed: { width: 0.3 }, laws: { height: TWICE } });
+
+    // Mirrored inline and referenced uses flip +X ports across x = 0 after draw binding.
+    const mirrored = read(
+      {
+        pair: row({
+          inline: post({ fixed: { width: 0.3 }, laws: { height: TWICE } }, { mirror: "x" }),
+          ref: refer("post", { values: { width: 0.4 }, mirror: "x" }),
+        }),
+        post: model,
+      },
+      ["inline", "ref"],
+    );
+    assert.deepEqual(mirrored.refused, []);
+    lies(mirrored.at.inline, [-0.3, 0.6]);
+    lies(mirrored.at.ref, [-0.4, 0.8]);
+
+    // A course repeating a bound reference passes bound values to every copy and compiles the referenced model once.
+    const courseAssembly: IAutoMoviePartUse = {
+      part: {
+        type: "assembly",
+        base: "floor",
+        uses: {
+          floor: { part: { type: "frame", ports: { foot: POST.ports["foot"]! } } },
+          rung: refer("post", {
+            values: { width: 0.5 },
+            course: {
+              shape: { type: "line", along: "z", align: "min", length: 2 },
+              count: 5,
+            },
+          }),
+        },
+        joins: {},
+        ports: {
+          first: { use: "rung", name: "end", key: "0" },
+          last: { use: "rung", name: "end", key: "4" },
+        },
+      },
+    };
+    const coursed = read({ ladder: courseAssembly, post: model }, ["first", "last"]);
+    assert.deepEqual(coursed.refused, []);
+    lies(coursed.at.first, [0.5, 1]);
+    lies(coursed.at.last, [0.5, 1]);
+    // 1 compile for `ladder` + 1 compile for `post` shared across all 5 course copies.
+    assert.equal(coursed.runs.filter((n) => n === "partModel.compile").length, 2);
+
+    // Declaring both copies and course on one use is refused as a conflict rather than silently dropped.
+    const both: IAutoMoviePartUse = {
+      part: {
+        type: "assembly",
+        base: "floor",
+        uses: {
+          floor: { part: { type: "frame", ports: { foot: POST.ports["foot"]! } } },
+          bad: refer("post", {
+            copies: copies("a"),
+            course: {
+              shape: { type: "line", along: "z", align: "min", length: 1 },
+              count: 2,
+            },
+          }),
+        },
+        joins: {},
+        ports: {},
+      },
+    };
+    const conflict = read({ bad: both, post: model }, []);
+    assert.ok(conflict.refused.some((entry) => entry.startsWith("conflict.")), JSON.stringify(conflict.refused));
+  });
+
   test("warns of each size and choice that has no seed, once, and still refuses what is wrong", () => {
     const loose: Partial<IAutoMovieModelDraw> = {
       bands: { width: band(1, 2) },
