@@ -9,6 +9,9 @@ import { AutoMovieKinematicsLinkTravel } from "../../services/AutoMovieKinematic
 import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
 import { AutoMovieKinematicsRigAsking } from "../../services/AutoMovieKinematicsRigAsking";
 import { AutoMovieKinematicsRigMaking } from "../../services/AutoMovieKinematicsRigMaking";
+import { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
+import { acceptStaged } from "../test/acceptStaged";
+import { playStated } from "../test/playStated";
 import { admitRig } from "../staging-reading/admitRig";
 import { partModelRig } from "./partModelRig";
 
@@ -598,5 +601,82 @@ describe("partModelRig", (): void => {
     const admittedSingle = AutoMovieKinematicsRigAdmission.admit({ rig: singleRig.value });
     assert.ok(!admittedSingle.success);
     assert.ok(admittedSingle.errors.some((e) => e.kind === "duplicate"));
+
+    // Staged stationary roundabout reports equal rig-relation misses upright and turned 90 deg with clearance: null.
+    const stageRoundabout = (
+      bars: number,
+      barReach: number,
+      barRaise: number,
+      turned: boolean,
+    ) => {
+      const assembled = buildRoundabout(bars, barReach, barRaise);
+      assert.ok(assembled.success);
+      const made = partModelRig(assembled.value);
+      assert.ok(made.success);
+      const played = playStated({
+        end: 1,
+        clearance: null,
+        bodies: [
+          {
+            id: "roundabout",
+            rig: made.value,
+            place: [0, 0, 0],
+            ...(turned
+              ? { attitude: [0, Math.SQRT1_2, 0, Math.SQRT1_2] as const }
+              : {}),
+          },
+        ],
+        statements: [],
+      });
+      const reported = acceptStaged(
+        AutoMovieKinematicsStagingReporting.report({
+          staging: played.staging,
+          schedule: played.schedule,
+          motion: played.motion,
+          masses: [],
+          laid: played.motion,
+          held: [],
+          rounds: [],
+          untested: [],
+          assumed: [],
+        }),
+      );
+      return reported.pairs;
+    };
+
+    const staged12Upright = stageRoundabout(12, 0.05, 0, false);
+    const staged12Turned = stageRoundabout(12, 0.05, 0, true);
+    assert.equal(staged12Upright.length, 1);
+    assert.equal(staged12Upright[0]!.answer.part, "barsApart");
+    assert.equal(staged12Upright[0]!.answer.outcome.type, "nearest");
+    assert.ok(Math.abs(staged12Upright[0]!.answer.outcome.remains.value - 0.004118095) < 1e-4);
+    assert.deepEqual(staged12Turned, staged12Upright);
+
+    assert.deepEqual(stageRoundabout(8, 0.05, 0, false), []);
+    assert.deepEqual(stageRoundabout(8, 0.05, 0, true), []);
+
+    const stagedRaisedUpright = stageRoundabout(8, 0.05, 0.02, false);
+    const stagedRaisedTurned = stageRoundabout(8, 0.05, 0.02, true);
+    assert.equal(stagedRaisedUpright.length, 8);
+    assert.ok(
+      stagedRaisedUpright.every(
+        (p) =>
+          p.answer.outcome.type === "nearest" &&
+          Math.abs(p.answer.outcome.remains.value - 0.02) < 1e-4,
+      ),
+    );
+    assert.deepEqual(stagedRaisedTurned, stagedRaisedUpright);
+
+    const stagedOverUpright = stageRoundabout(8, 0.055, 0, false);
+    const stagedOverTurned = stageRoundabout(8, 0.055, 0, true);
+    assert.equal(stagedOverUpright.length, 8);
+    assert.ok(
+      stagedOverUpright.every(
+        (p) =>
+          p.answer.outcome.type === "nearest" &&
+          Math.abs(p.answer.outcome.remains.value - 0.005) < 1e-4,
+      ),
+    );
+    assert.deepEqual(stagedOverTurned, stagedOverUpright);
   });
 });

@@ -799,6 +799,7 @@ export function assemblePartModel(
       sites,
       ...(rootTree.ownLinks && { ownLinks: rootTree.ownLinks }),
       ...(rootTree.courseKeys && { courseKeys: rootTree.courseKeys }),
+      ...(rootTree.absentCourse && { absentCourse: true as const }),
       ...(rootTree.looseParts && { looseParts: rootTree.looseParts }),
       bands,
       boundaries,
@@ -3345,6 +3346,7 @@ export function assemblePartModel(
           });
         }
         childPartIds.set(placedChild.child, partIdMap);
+        if (sub.absentCourse) tree.absentCourse = true;
         if (sub.fragments && sub.fragments.size > 0) {
           const fMap: Map<string, readonly string[]> = new Map();
           for (const [fragId, fragParts] of sub.fragments) {
@@ -5250,6 +5252,7 @@ export function assemblePartModel(
         }
       }
 
+      if (absentCourseUses.size > 0) tree.absentCourse = true;
       if (isRootOccurrence(occPath) && localJoinLinkIds.size > 0)
         tree.ownLinks = [...localJoinLinkIds.values()];
 
@@ -5403,6 +5406,7 @@ type IBodyGroup = NonNullable<IAutoMovieGeometryPartCompiled["bodyGroups"]>[numb
 interface ISubtree {
   bodyGroups?: IBodyGroup[];
   courseKeys?: IAutoMovieGeometryPartCompiled["courseKeys"];
+  absentCourse?: true;
   absentCourseKeys?: {
     readonly ports?: readonly string[];
     readonly sites?: readonly string[];
@@ -5807,6 +5811,7 @@ function subtreeFromCompiled(
     tree.fragments = fMap;
   }
   if (compiled.courseKeys) tree.courseKeys = compiled.courseKeys;
+  if (compiled.absentCourse) tree.absentCourse = true;
   if (compiled.bodyGroups) tree.bodyGroups = [...compiled.bodyGroups];
   if (compiled.looseParts) tree.looseParts = [...compiled.looseParts];
   tree.links.clear();

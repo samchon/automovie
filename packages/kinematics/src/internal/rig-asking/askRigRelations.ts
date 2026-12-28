@@ -1,6 +1,7 @@
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigRange,
+  IAutoMovieRigRelation,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 import { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
@@ -15,11 +16,15 @@ import { readRigRelations } from "./readRigRelations";
 
 /**
  * Evaluate every `rig.relations` entry (`apart`, `inside`, `covered`) over the rig's
- * admitted coordinate ranges (or at its rest pose when no coordinate moves the relation).
+ * admitted coordinate ranges (or at its rest/pinned pose when no coordinate moves the relation).
  */
 export function askRigRelations(
   rig: IAutoMovieResolvedRig,
   most: number = 1024,
+  options?: {
+    readonly relations?: readonly IAutoMovieRigRelation[];
+    readonly pose?: Float64Array;
+  },
 ): IAutoMovieStagingResult<
   readonly {
     readonly id: string;
@@ -39,7 +44,7 @@ export function askRigRelations(
   const errors: StagedFinding[] = [];
   const asks: readonly IRelationAsk[] = readRigRelations(
     rig,
-    rig.rig.relations ?? [],
+    options?.relations ?? rig.rig.relations ?? [],
     errors,
   );
   const numbers: Map<IRelationPiece, number> = new Map();
@@ -71,8 +76,15 @@ export function askRigRelations(
   });
   if (!prep.success) errors.push(...prep.errors);
   const bodies: AutoMoviePhysicsClearancePreparing.IPrepared = prep.value;
+  const pose: Float64Array | undefined = options?.pose;
   const ranges: readonly IAutoMovieRigRange[] = rig.coordinates.map(
-    ({ least, most: upper }) => ({ least, most: upper }),
+    ({ least, most: upper }, index) => {
+      if (pose !== undefined && index < pose.length) {
+        const value: number = pose[index]!;
+        return { least: value, most: value };
+      }
+      return { least, most: upper };
+    },
   );
 
   const results: {

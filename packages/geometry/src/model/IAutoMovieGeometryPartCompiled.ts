@@ -105,6 +105,9 @@ export interface IAutoMovieGeometryPartCompiled {
   /** Exact suffixes of public course groups, in authored order, for assembly forwarding. */
   readonly courseKeys?: Readonly<Partial<Record<"ports" | "sites", Readonly<Record<string, readonly string[]>>>>>;
 
+  /** Whether at least one declared course built zero copies (valid `least: 0` or refused count). */
+  readonly absentCourse?: true;
+
   /** Compiled solid ids eligible for individual detachment by a parent assembly. */
   readonly looseParts?: readonly string[];
 

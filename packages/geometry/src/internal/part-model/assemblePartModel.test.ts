@@ -3884,7 +3884,12 @@ test("leaves out a group of copies whose count is invalid", () => {
   const flag0 = buildFlag(0);
   assert.ok(flag0.success);
   assert.equal(flag0.value.model.parts.length, 0);
+  assert.equal(flag0.value.absentCourse, true);
   assert.deepEqual(Object.keys(flag0.value.controls), []);
+  // An empty model caused solely by an absent course emits no cascading "No part is drawn" finding.
+  const flag0Drawn = AutoMovieGeometryModel.realizePartAppearance(flag0.value);
+  assert.ok(flag0Drawn.success, JSON.stringify(flag0Drawn.success || flag0Drawn.errors));
+  assert.deepEqual(flag0Drawn.value.parts, []);
 
   // 4. Forwarded nested fragments (window -> drawn -> pane).
   const frameLeaf: IAutoMoviePartLeaf = {
