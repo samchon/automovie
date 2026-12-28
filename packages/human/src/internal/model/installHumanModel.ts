@@ -148,7 +148,7 @@ export function installHumanModel(
     },
   );
   const rings = registry.register<
-    Parameters<typeof humanRings>[0], IHumanRings, IAutoMovieModelReader.Finding
+    Parameters<typeof humanRings>[0], IHumanRings, IAutoMovieModelReader.Finding, IHumanRings | null
   >({
     name: "human.rings",
     execute: (
@@ -182,22 +182,27 @@ export function installHumanModel(
       ),
   });
   const bind: IQuery<IPolygon, "polygonBind"> = registry.register<
-    IPolygon, IAutoMovieModelProducts["polygonBind"], IAutoMovieModelReader.Finding
+    IPolygon, IAutoMovieModelProducts["polygonBind"], IAutoMovieModelReader.Finding, IAutoMovieModelProducts["polygonBind"] | null
   >({
     name: "human.polygonBind",
     execute: (_context, key) =>
       humanPolygonBind(key.input.rig, key.input.observations),
   });
-  const polygon: IQuery<IPolygon, "polygon"> = registry.register<IPolygon, IAutoMovieModelProducts["polygon"], IAutoMovieModelReader.Finding>(
+  type Bands = Pick<IAutoMovieModelProducts["polygon"], "parts">;
+  const polygon = registry.register<IPolygon, Bands, IAutoMovieModelReader.Finding, Bands | null>(
     {
       name: "human.polygon",
       execute: (
         context: IAutoMovieCompilerQueryContext,
         key: IAutoMovieCompilerContentKey<IPolygon>,
-      ): IProjection<"polygon"> => {
+      ): ReturnType<typeof humanPolygon> => {
         const bones = bind(context, key);
-        if (!bones.success) return bones;
+        if (bones.value === null) return passHumanFindings<never>(bones, null);
         const surface = rings(context, { input: bones.value });
+        if (!bones.success || !surface.success) {
+          const mesh = humanPolygon(surface);
+          return passHumanFindings(bones, mesh.value, mesh);
+        }
         const person = humanoid(context, { input: key.input.rig });
         // The rig asks for the same solids, so their hulls are built once for both. A body without
         // them is drawn all the same.
@@ -250,7 +255,7 @@ export function installHumanModel(
       const surface = rings(context, {
         input: key.input.bones,
       });
-      if (!surface.success) return surface;
+      if (!surface.success) return { ...surface, value: null };
       return humanSegmentGeometry({
         ...key.input,
         modules: surface.value.modules,
@@ -349,15 +354,16 @@ export function installHumanModel(
     },
   });
   const modules: IQuery<IPolygon, "polygonModules"> = registry.register<
-    IPolygon, IAutoMovieModelProducts["polygonModules"], IAutoMovieModelReader.Finding
+    IPolygon, IAutoMovieModelProducts["polygonModules"], IAutoMovieModelReader.Finding, IAutoMovieModelProducts["polygonModules"] | null
   >({
     name: "human.polygonModules",
     execute: (context, key) => {
       const rig = humanoid(context, { input: key.input.rig });
       if (!rig.success) return rig;
       const mesh = polygon(context, key);
-      if (!mesh.success) return mesh;
-      return humanPolygonModules(rig.value, mesh.value);
+      if (mesh.value === null) return passHumanFindings<never>(mesh, null);
+      const kept = humanPolygonModules(rig.value, mesh.value);
+      return passHumanFindings(mesh, kept.value, kept);
     },
   });
   const contacts = registry.register<
@@ -367,7 +373,7 @@ export function installHumanModel(
     execute: (context, key) => {
       const { jointRanges, branches } = key.input;
       const drawn = polygonParts(context, key.input);
-      if (!drawn.success) return drawn;
+      if (!drawn.success) return { ...drawn, value: null };
       const { person, bones, parts } = drawn.value;
       const geometry = solids(context, { input: {
         layout: humanSegmentLayout(person), joints: person.joints, bones,
@@ -385,40 +391,40 @@ export function installHumanModel(
   function polygonParts(
     context: IAutoMovieCompilerQueryContext,
     { rig, observations, branches }: IPolygonProfile,
-  ): IAutoMovieResult<IPolygonParts, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
+  ): IAutoMovieResult<IPolygonParts, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, IPolygonParts | null> {
     const input: IPolygon = { rig, observations };
     const person = humanoid(context, { input: rig });
     if (!person.success) return person;
     const parts = modules(context, { input });
-    if (!parts.success) return parts;
+    if (parts.value === null) return passHumanFindings<never>(parts, null);
     const bones = bind(context, { input });
-    if (!bones.success) return bones;
+    // The module query has already carried the bind and section findings.
+    if (bones.value === null) return passHumanFindings<never>(bones, null);
     const known = { person: person.value, bones: bones.value };
     if (!branches?.length)
-      return { success: true, value: { ...known, parts: parts.value, extra: { bones: [], attachments: [] } } };
+      return passHumanFindings<IPolygonParts>(parts, { ...known, parts: parts.value, extra: { bones: [], attachments: [] } });
     const extra = attachments(context, { input: { branches, joints: person.value.joints } });
-    if (!extra.success) return extra;
+    if (!extra.success)
+      return passHumanFindings<IPolygonParts>(parts,
+        { ...known, parts: parts.value, extra: { bones: [], attachments: [] } }, extra);
     const added = attachedModules(context, { input: extra.value.attachments });
-    if (!added.success) return added;
-    return {
-      success: true,
-      value: { ...known, parts: [...parts.value, ...added.value], extra: extra.value },
-      ...(extra.warnings && { warnings: extra.warnings }),
-    };
+    return passHumanFindings<IPolygonParts>(parts,
+      { ...known, parts: added.success ? [...parts.value, ...added.value] : parts.value, extra: extra.value },
+      withHumanWarnings(extra.warnings, added));
   }
   const polygonModel = registry.register<
-    IPolygonModel, IAutoMovieModelProducts["polygon"], IAutoMovieModelReader.Finding
+    IPolygonModel, IAutoMovieModelProducts["polygon"], IAutoMovieModelReader.Finding, IAutoMovieModelProducts["polygon"] | null
   >({
     name: "human.polygonModel",
     execute: (context, key) => {
       const { look, eyeTurn, ...profile } = key.input;
       const drawn = polygonParts(context, profile);
-      if (!drawn.success) return drawn;
+      if (drawn.value === null) return passHumanFindings<never>(drawn, null);
       const { person, bones, parts, extra } = drawn.value;
       const surface = rings(context, { input: bones });
-      if (!surface.success) return surface;
+      if (surface.value === null) return passHumanFindings<never>(surface, null);
       // A body without solids is drawn all the same, and then nothing tells what may meet.
-      const met = contacts(context, { input: profile });
+      const met = drawn.success ? contacts(context, { input: profile }) : null;
       const { modules: sections, parts: figureParts } = surface.value;
       const { value, warnings } = humanPolygonModel({
         bones: [...person.bones, ...extra.bones],
@@ -426,16 +432,16 @@ export function installHumanModel(
         attachments: extra.attachments,
         figure: figureParts,
         // A ring states half of its depth.
-        depth: 2 * sections.find(({ bone }) => bone === figureParts.pressed)!.rings[0]!.depth,
-        contacts: met.success ? met.value : null,
+        depth: 2 * (sections.find(({ bone }) => bone === figureParts.pressed)?.rings[0]?.depth ?? 0),
+        contacts: met?.value ?? null,
         eyeTurn,
         look,
       });
-      return { success: true, value, warnings: [
-        ...drawn.warnings ?? [],
-        ...met.success ? [] : met.errors.map((error) => ({ ...error, severity: "warning" as const })),
+      return passHumanFindings(drawn, value, { success: true, value, warnings: [
+        ...met?.warnings ?? [],
+        ...!met || met.success ? [] : met.errors.map((error) => ({ ...error, severity: "warning" as const })),
         ...warnings,
-      ] };
+      ] });
     },
   });
   type IMeasureInput = ReturnType<typeof humanMeasureInput>;
@@ -1012,10 +1018,9 @@ export function installHumanModel(
               if (!rig.success) return rig;
               const member = find(context, source)!;
               const base = modules(context, { input: drawing(member, rig.value) });
-              if (!base.success) return base;
+              if (base.value === null) return base;
               const extra = extraModules(member, rig.value);
-              if (!extra.success) return extra;
-              return extra.value.length ? { ...base, value: [...base.value, ...extra.value] } : base;
+              return passHumanFindings(base, extra.value?.length ? [...base.value, ...extra.value] : base.value, extra);
             },
             polygon: (): IProjection<"polygon"> => {
               const rig: IProjection<"skeleton"> = results.skeleton!();
@@ -1035,7 +1040,7 @@ export function installHumanModel(
                   ...(look.face && { face: true }),
                 } : undefined,
               } });
-              return draw.success
+              return draw.value !== null
                 ? { ...draw, value: { ...draw.value, id: member.id, name: member.id } }
                 : draw;
             },
@@ -1152,7 +1157,7 @@ export function installHumanModel(
               if (!rig.success) return rig;
               const member = find(context, source)!;
               const bones = bind(context, { input: drawing(member, rig.value) });
-              if (!bones.success) return bones;
+              if (!bones.success) return { ...bones, value: null };
               const person = humanoid(context, { input: rig.value });
               if (!person.success) return person;
               const geometry = solids(context, { input: {
@@ -1170,7 +1175,7 @@ export function installHumanModel(
               const rig = resolveSkeleton(member);
               if (!rig.success) return rig;
               const bones = bind(context, { input: drawing(member, rig.value) });
-              if (!bones.success) return bones;
+              if (!bones.success) return { ...bones, value: null };
               const observations = member.field("segmentMasses")?.value;
               const anatomy = member.child("parameters")?.child("body")?.child("anatomy");
               // The jaw turns about the hinge of the skin that this person would have.
@@ -1347,7 +1352,7 @@ const WORN: ReadonlySet<keyof IAutoMovieModelProducts> = new Set([
 ]);
 
 /** Products that are drawn as well as they can be beside what is wrong with them. */
-type AutoMovieDrawnProduct = "layers" | "fit" | "scene" | "dressed";
+type AutoMovieDrawnProduct = "layers" | "fit" | "scene" | "dressed" | "polygonBind" | "polygonModules" | "polygon";
 
 type IProjection<Name extends keyof IAutoMovieModelProducts> = IAutoMovieResult<
   IAutoMovieModelProducts[Name], IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,

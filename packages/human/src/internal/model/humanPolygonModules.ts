@@ -13,7 +13,10 @@ import { humanFinding } from "./humanFinding";
 export function humanPolygonModules(
   body: Pick<IAutoMovieModelProducts.IHumanoid, "joints">,
   polygon: Pick<IAutoMovieModel, "parts">,
-): IAutoMovieResult<IAutoMovieModelProducts["polygonModules"], IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
+): IAutoMovieResult<
+  IAutoMovieModelProducts["polygonModules"], IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
+  IAutoMovieModelProducts["polygonModules"] | null
+> {
   const carriers: ReadonlyMap<string, string> = new Map(
     body.joints.map((joint) => [joint.bone, joint.carrier]),
   );
@@ -47,6 +50,6 @@ export function humanPolygonModules(
     });
   }
   return errors.length > 0
-    ? { success: false, value: null, errors }
+    ? { success: false, value: modules.length ? modules : null, errors }
     : { success: true, value: modules };
 }
