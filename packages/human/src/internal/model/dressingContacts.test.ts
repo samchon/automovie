@@ -868,6 +868,54 @@ test("a failed skin or layer is tried once per bending request and keeps its fin
   assert.deepEqual(attempts, [0, 1, 2, 1]);
 });
 
+test("a carried panel keeps its own friction and reports an unfinished settle before retrying", (): void => {
+  const layer = layers[0]!;
+  const own = { ...layer.fabric, id: "smooth", friction: 0 };
+  const placed = placedPieces(layer, [
+    [linedPanel("plain", 1 / 8, 1), 1 / 16],
+    [{ ...linedPanel("smooth", 3 / 8, 1), fabric: own }, 1 / 16],
+    [linedPanel("plainEnd", 5 / 8, 1), 1 / 16],
+  ]);
+  const seen: IAutoMovieGarmentSolver.ICarried[] = [];
+  let calls: number = 0;
+  const solver: IAutoMovieGarmentSolver = {
+    ...AutoMoviePhysicsGarment,
+    prepareCarrying() {
+      return { success: true, value: {
+        bind(cloth) {
+          seen.push(cloth);
+          return { success: true, value(_skin, _under, _unturned, _pierced, unresolved) {
+            if (++calls === 1) unresolved?.(0.002, 0.000001);
+            return Float64Array.from(cloth.positions);
+          } };
+        },
+      } };
+    },
+  };
+  const fit = bindDressingFit(skin, [layer], [placed], undefined, undefined, undefined, solver);
+  assert.ok(fit.success);
+  // The bound law belongs to the fit, including when binding waits for a bend.
+  own.friction = 1;
+  const bent = Float64Array.from(skin.positions);
+  bent[2] = 1 / 128;
+  const buffers = [new Float32Array(27)];
+  const first = fit.value.update(bent, buffers);
+  const second = fit.value.update(bent, buffers);
+  assert.deepEqual({
+    panels: seen[0]!.panels,
+    attempts: calls,
+    bindings: seen.length,
+    findings: first.findings,
+    success: [first.success, second.success],
+  }, {
+    panels: [{ from: 1, count: 1, fabric: { ...own, friction: 0 } }],
+    attempts: 2,
+    bindings: 1,
+    findings: [layer.id + ": settling left 0.002 m of movement above the 0.000001 m tolerance."],
+    success: [false, true],
+  });
+});
+
 test("a rounded wearer and a bent wearer share the same two bindings but keep independent draw checks", (): void => {
   // The second vertex is less than half a float32 step past 1. The remaining
   // corners stay put, so drawing the skin is not a rigid translation.
@@ -903,9 +951,9 @@ test("a rounded wearer and a bent wearer share the same two bindings but keep in
           bindings.push(index);
           const bound = carrier.bind(cloth);
           if (!bound.success) return bound;
-          return { ...bound, value(points, under, unturned, pierced) {
+          return { ...bound, value(points, under, unturned, pierced, unresolved) {
             poses[index]!.push(...Array.from(points));
-            return bound.value(points, under, unturned, pierced);
+            return bound.value(points, under, unturned, pierced, unresolved);
           } };
         },
       } };

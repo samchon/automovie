@@ -18,6 +18,7 @@ import type {
 import { garmentWearerRows } from "../garment-wearer/garmentWearerRows";
 import { bounds } from "./bounds";
 import { branchClearance } from "./branchClearance";
+import { carriedPanelFabrics } from "./carriedPanelFabrics";
 import { garmentBranchMargins } from "./garmentBranchMargins";
 import { garmentStretchAdmitted } from "./garmentStretchAdmitted";
 import { garmentSurfaceBinding } from "./garmentSurfaceBinding";
@@ -126,6 +127,7 @@ export function bindDressingFit(
       layer.fabric.thickness,
     ),
     fabric: structuredClone(layer.fabric),
+    panels: carriedPanelFabrics(cut.pattern, cut.topology!),
     sewn: requiresGarmentDrape(cut, cut.topology!),
     flat: structuredClone(cut.topology!),
     held: AutoMovieGeometryGarment.heldParticles(cut, cut.topology!).map(
@@ -152,6 +154,7 @@ export function bindDressingFit(
       face: number,
       other: number,
     ) => void,
+    unresolved: (movement: number, tolerance: number) => void,
   ) => boolean;
   const bindings: (Binding | undefined)[] = [];
   let ready = false;
@@ -172,9 +175,10 @@ export function bindDressingFit(
       bindingErrors[index] = carrier.errors.map(({ reason }) => reason);
       return undefined;
     }
-    const { clearance, thickness, stretch, fabric, flat: { flat, particles, closures = [], overlays = [] }, fastened, held } = limits[index]!;
+    const { clearance, thickness, stretch, fabric, panels, flat: { flat, particles, closures = [], overlays = [] }, fastened, held } = limits[index]!;
     const bound = carrier.value.bind({
       positions: gather(resting, index), indices: indices[index]!, clearance, thickness, fabric,
+      ...(panels && { panels }),
       flat: limits[index]!.flat.indices.map((row) => flat[row]!), stretch,
       held,
       ties: [
@@ -194,8 +198,8 @@ export function bindDressingFit(
       bindingErrors[index] = bound.errors.map(({ reason }) => reason);
       return undefined;
     }
-    const apply: Binding = (skin, output, under, report, pierced) => {
-      const settled: Float64Array = bound.value(skin, under, report, pierced);
+    const apply: Binding = (skin, output, under, report, pierced, unresolved) => {
+      const settled: Float64Array = bound.value(skin, under, report, pierced, unresolved);
       for (const [row, id] of particles.entries())
         for (let axis: number = 0; axis < 3; ++axis)
           output[3 * row + axis] = settled[3 * id + axis]!;
@@ -496,7 +500,9 @@ export function bindDressingFit(
         const pairs: string[] = [];
         if (!binding?.(skin, buffer, beneath, (face) => {
           findings.push(`${topology[index]!.name}: collapsed skin triangle ${face} has no surviving neighbour to orient its offset.`);
-        }, (face, other) => pairs.push(`${face} and ${other}`)))
+        }, (face, other) => pairs.push(`${face} and ${other}`), (movement, tolerance) => {
+          findings.push(`${topology[index]!.name}: settling left ${movement} m of movement above the ${tolerance} m tolerance.`);
+        }))
           return refuse(...bindingErrors[index] ?? [topology[index]!.name + ": cannot follow the skin."]);
         if (pairs.length)
           findings.push(`${topology[index]!.name}: ${pairs.length} pairs of its own triangles still pierce each other, first ${pairs[0]}.`);
