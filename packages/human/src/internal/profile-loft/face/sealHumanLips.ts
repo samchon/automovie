@@ -10,15 +10,24 @@ import type { IHumanMouth } from "./IHumanMouth";
  * stayed behind would show the cells of the mesh as teeth along the line.
  *
  * @param positions The skin in metres: forward, up and right. They change in place.
+ * @param clearance Maximum displacement, in mm, to reserve for the
+ *   chords of a triangulated skin. Matched analytic sections need none.
  */
 export function sealHumanLips(
-  mouth: IHumanMouth,
+  mouth: Pick<IHumanMouth, "half" | "middle" | "contact" | "slit">,
   positions: Float64Array,
+  clearance: number = 0,
 ): void {
   const { half, slit: { cut, open } } = mouth;
   const spread: number = Math.max(2 * cut, SPREAD * 2 * half);
   const closed: number = CLOSED * cut;
   const run: number = (spread - closed) / spread;
+  // Opposite triangles can sample the same curve at different
+  // abscissas. Their chords cross when flattened all the way onto
+  // it. Keep a fraction of the original separation throughout the
+  // taper as well. No point travels farther than spread, so the
+  // difference from the analytic seal is bounded by clearance.
+  const travel: number = 1 - Math.min(1, Math.max(0, clearance / spread));
   for (let i: number = 0; i < positions.length; i += 3) {
     const side: number = Math.abs(1000 * positions[i + 2]!) / half;
     if (side >= 1) continue;
@@ -33,7 +42,7 @@ export function sealHumanLips(
     // Release the whole seal once between the slit end and the cheek.
     // Tapering the flat part as well bends the wall into a hook.
     const lateral: number = U.smoothstepBetween(0, 1, (1 - side) / (1 - HUMAN_LIP_SLIT_END));
-    const share: number = lateral
+    const share: number = travel * lateral
       * U.smoothstepBetween(0, 1, (open.to - behind) / (open.to - open.from));
     const way: number = Math.max(0, (far - closed) / (spread - closed));
     const stays: number = APART / 2 * far / cut + spread * way * way * (3 - run - (2 - run) * way);

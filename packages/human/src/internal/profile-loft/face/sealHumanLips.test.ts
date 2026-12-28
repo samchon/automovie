@@ -1,5 +1,10 @@
 import assert from "node:assert/strict";
-import { AutoMovieGeometrySceneGraphOperations, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometrySceneGraphOperations,
+  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometrySpatialSearchOperations as Search,
+  AutoMovieGeometrySurfaceTreeOperations as Surface,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieMeshMorphTarget } from "@automovie/interface";
 import { describe, test } from "vitest";
 
@@ -44,7 +49,7 @@ const MOUTH: Pick<IHumanMouth, "half" | "middle" | "contact" | "slit"> = {
 /** Height over the line, in millimetres, of a point that stood `off` over it, `behind` it and `side` of the midline. */
 function sealed(off: number, behind: number = 0, side: number = 0, mouth: typeof MOUTH = MOUTH): number {
   const positions: Float64Array = Float64Array.from([(140 - behind) / 1000, (1500 + off) / 1000, side / 1000]);
-  sealHumanLips(mouth as IHumanMouth, positions);
+  sealHumanLips(mouth, positions);
   return 1000 * positions[1]! - 1500;
 }
 
@@ -71,11 +76,11 @@ describe("sealHumanLips", () => {
     };
     const line = Float64Array.from(Array.from({ length: count }, (_, i) => [0.14, 1.5, i / 1000]).flat());
     const before = line.slice();
-    sealHumanLips(mouth as IHumanMouth, line);
+    sealHumanLips(mouth, line);
     assert.deepEqual(line, before);
     const idle = { ...work };
     line[1] = 1.5009;
-    sealHumanLips(mouth as IHumanMouth, line);
+    sealHumanLips(mouth, line);
     assert.equal(1000 * line[1]! - 1500, sealed(0.9));
     assert.deepEqual({ idle, work }, {
       idle: { width: 1, contact: 0, behind: 0 },
@@ -95,7 +100,7 @@ describe("sealHumanLips", () => {
     const wall = (sign: number, stations: number[]): number[] => {
       const points = Float64Array.from(stations.flatMap((z) =>
         [0.14, (middle(Math.abs(z) / MOUTH.half) + sign * MOUTH.slit.cut) / 1000, z / 1000]));
-      sealHumanLips(mouth as IHumanMouth, points);
+      sealHumanLips(mouth, points);
       return stations.map((_, i) => 1000 * points[3 * i + 1]!);
     };
     const stations = [-1, -0.5, 0, 0.5, 1];
@@ -111,6 +116,57 @@ describe("sealHumanLips", () => {
     const atHalf = (upper[2]! + upper[4]!) / 2 - lower[3]!;
     assert.ok(Math.abs(atZero - (0.001 - 0.03 / 8)) < 1e-9);
     assert.ok(Math.abs(atHalf - (0.001 + 0.03 / 8)) < 1e-9);
+  });
+
+  test.each([16, 32])("a sampled seal clears staggered chords over %i intervals in one pass", (count) => {
+    const calls = { middle: 0, front: 0, behind: 0 };
+    const level = (z: number) => 1500 + 0.015 * z * z;
+    const mouth = {
+      ...MOUTH,
+      middle: (side: number) => {
+        ++calls.middle;
+        return level(side * MOUTH.half);
+      },
+      contact: (side: number) => {
+        ++calls.front;
+        return [level(side * MOUTH.half), 140] as const;
+      },
+      slit: {
+        ...MOUTH.slit,
+        behind: () => {
+          ++calls.behind;
+          return 9;
+        },
+      },
+    };
+    const wall = (upper: boolean) => {
+      const vertices: number[] = [];
+      for (let i = 0; i <= count; ++i) {
+        const z = i - count / 2 + (upper ? 0 : 0.5);
+        vertices.push(0.14, (level(z) + (upper ? 1 : -1) * MOUTH.slit.cut) / 1000, z / 1000);
+      }
+      const surface = Float64Array.from(vertices);
+      sealHumanLips(mouth, surface, HUMAN_MOUTH_CLOSED);
+      return Array.from({ length: count + 1 }, (_, i) => {
+        assert.equal(surface[3 * i], vertices[3 * i]);
+        assert.equal(surface[3 * i + 2], vertices[3 * i + 2]);
+        const height = 1000 * surface[3 * i + 1]!;
+        const delta = height - level(1000 * surface[3 * i + 2]!);
+        assert.ok((upper ? delta : -delta) > 0 && Math.abs(delta) <= HUMAN_MOUTH_CLOSED);
+        return height;
+      });
+    };
+    const upper = wall(true);
+    const lower = wall(false);
+    // The signed separation is affine between consecutive knots of
+    // either wall. Check both ends of every staggered interval.
+    for (let i = 1; i < count; ++i) {
+      const gap = upper[i]! - (lower[i - 1]! + lower[i]!) / 2;
+      const next = (upper[i]! + upper[i + 1]!) / 2 - lower[i]!;
+      assert.ok(Math.min(gap, next) > 0 && Math.max(gap, next) < 2 * HUMAN_MOUTH_CLOSED);
+    }
+    const points = 2 * (count + 1);
+    assert.deepEqual(calls, { middle: points, front: points, behind: points });
   });
 
   test("brings both walls of the slit onto one line, each on its own side of it", () => {
@@ -189,6 +245,39 @@ describe("sealHumanLips", () => {
   });
 });
 
+/** Inspect the indices directly. Welding equal points would conceal a split seam. */
+function edgeFaults(indices: Uint32Array, size: number) {
+  const edges = new Map<number, number>();
+  for (let i = 0; i < indices.length; i += 3) {
+    for (let k = 0; k < 3; ++k) {
+      const a = indices[i + k]!;
+      const b = indices[i + (k + 1) % 3]!;
+      const key = Math.min(a, b) * size + Math.max(a, b);
+      const use = edges.get(key);
+      const sign = a < b ? 1 : -1;
+      // Zero means paired. A third use, a repeated direction or a
+      // collapsed edge is a permanent fault, even after a fourth use.
+      edges.set(key, a === b ? 2 : use === undefined ? sign : use === -sign ? 0 : 2);
+    }
+  }
+  let unpaired = 0;
+  for (const value of edges.values()) if (value !== 0) ++unpaired;
+  return { edges: edges.size, unpaired };
+}
+
+test("a split, missing or reversed lip triangle is visible before welding or shading", () => {
+  const whole = Uint32Array.of(0, 1, 2, 1, 0, 3, 2, 1, 3, 0, 2, 3);
+  assert.deepEqual(edgeFaults(whole, 4), { edges: 6, unpaired: 0 });
+  assert.equal(edgeFaults(whole.subarray(3), 4).unpaired, 3);
+  assert.equal(edgeFaults(Uint32Array.from([...whole, ...whole]), 4).unpaired, 6);
+  const reversed = whole.slice();
+  reversed.set([0, 2, 1]);
+  assert.equal(edgeFaults(reversed, 4).unpaired, 3);
+  const split = whole.slice();
+  split[0] = 4;
+  assert.equal(edgeFaults(split, 5).unpaired, 4);
+});
+
 test.each(["averageWoman", "averageMan"] as const)("the measured slit of %s keeps its winding and seals through articulation", (name) => {
   const { params } = HUMAN_TEST_PEOPLE[name];
   const measures = humanBodyAnatomyResolve(params);
@@ -200,12 +289,104 @@ test.each(["averageWoman", "averageMan"] as const)("the measured slit of %s keep
   const cut = keepHumanSkinParts(HUMAN_SKIN_ASSEMBLY, new Set(["lips", "lipSlit"]))!;
   const { positions, indices, normals, parts, owners, notes, charts } = meshHumanSurface(cut, face.sketches);
   const { mouth } = face;
+  const analytic = positions.slice();
+  sealHumanLips(mouth, analytic);
+  const exact = positions.slice();
+  sealHumanLips(mouth, exact, 0);
+  assert.deepEqual(exact, analytic);
   const sealed = positions.slice();
-  sealHumanLips(mouth, sealed);
+  sealHumanLips(mouth, sealed, HUMAN_MOUTH_CLOSED);
+  let maximum = 0;
+  for (let i = 0; i < positions.length; ++i) {
+    if (i % 3 !== 1 || positions[i] === analytic[i]) assert.equal(sealed[i], positions[i]);
+    else {
+      const residual = sealed[i]! - analytic[i]!;
+      const original = positions[i]! - analytic[i]!;
+      assert.ok(residual * original >= 0 && Math.abs(residual) <= Math.abs(original));
+      maximum = Math.max(maximum, Math.abs(residual) * 1000);
+    }
+  }
+  assert.ok(maximum > 0 && maximum <= HUMAN_MOUTH_CLOSED, `maximum seal shift ${maximum} mm`);
   const point = (array: Float64Array, v: number): AutoMovieVector3Tuple => [
     array[3 * v]!, array[3 * v + 1]!, array[3 * v + 2]!,
   ];
   const normal = ([a, b, c]: AutoMovieVector3Tuple[]) => V.cross(V.sub(b!, a!), V.sub(c!, a!));
+  // Opening and sealing leave the index buffer fixed. Distinguish
+  // an unpaired edge from an intersection between unrelated faces.
+  const edges = edgeFaults(indices, positions.length / 3);
+  assert.equal(edges.edges * 2, indices.length);
+  assert.equal(edges.unpaired, 0);
+  const tree = Search.buildRayHierarchy(positions, indices);
+  const crossings: unknown[] = [];
+  const witness = new Float64Array(12);
+  const inspect = (stage: string, skin: Float64Array) => {
+    if (skin !== positions) Surface.poseRayHierarchy(tree, skin, indices);
+    let count = 0;
+    let first: unknown;
+    const groups = new Map<string, { count: number; undo: number }>();
+    let collapsed = 0;
+    for (let t = 0; t < indices.length; t += 3) {
+      const tri = normal([point(skin, indices[t]!), point(skin, indices[t + 1]!), point(skin, indices[t + 2]!)]);
+      if (!(V.dot(tri, tri) > 0)) ++collapsed;
+    }
+    Surface.visitRayHierarchyPairs(tree, tree, 0, (i, j) => {
+      if (i >= j) return true;
+      const a = 3 * tree.order[i]!;
+      const b = 3 * tree.order[j]!;
+      for (let k = 0; k < 3; ++k)
+        for (let h = 0; h < 3; ++h)
+          if (indices[a + k] === indices[b + h]) return true;
+      if (!Surface.crossTriangles(tree.corner, 9 * i, tree.corner, 9 * j, witness)) return true;
+      ++count;
+      // Remove just the height of the common curve at each vertex.
+      // A crossing left in this chart also involves the closing law,
+      // even if the measured seam itself happens to be straight.
+      const pair = [a, b].map((t) => Array.from(indices.subarray(t, t + 3), (id) => {
+        const [x, y, z] = V.scale(point(skin, id), 1000);
+        const side = Math.min(1, Math.abs(z) / mouth.half);
+        const line = mouth.middle(side);
+        const raw = 1000 * positions[3 * id + 1]! - line;
+        const behind = (mouth.contact(side)[1] - x) / mouth.slit.behind(side);
+        return { id, owner: parts[owners[id]!], x, y, z, side, raw, behind, off: y - line };
+      }));
+      const sides = pair.map((row) => row.every((p) => p.raw > 0) ? 1 : row.every((p) => p.raw < 0) ? -1 : 0);
+      const direction = sides[0]! * sides[1]!;
+      const flat = pair.flat();
+      const chart = flat.flatMap(({ x, off, z }) => [x, off, z]);
+      const key = [
+        direction < 0 ? "opposite" : direction > 0 ? "same" : "end",
+        flat.some((p) => p.side > HUMAN_LIP_SLIT_END) ? "corner" : "inside",
+        flat.some((p) => p.behind > mouth.slit.open.from) ? "rear" : "front",
+        Surface.crossTriangles(chart, 0, chart, 9, witness) ? "flat" : "curved",
+      ].join(" ");
+      const group = groups.get(key) ?? { count: 0, undo: 0 };
+      ++group.count;
+      // Horizontal projections stay fixed. At each common place the
+      // height difference is linear in the motion. Bound how much of
+      // the raw slit this particular intersection needs to reopen.
+      if (skin !== positions) {
+        let crossed = 0;
+        let free = 1;
+        const triangles = flat.flatMap(({ id }) => point(skin, id));
+        for (let step = 0; step < 20; ++step) {
+          const share = (crossed + free) / 2;
+          for (const [k, { id }] of flat.entries()) {
+            const at = 3 * id + 1;
+            triangles[3 * k + 1] = skin[at]! + share * (positions[at]! - skin[at]!);
+          }
+          if (Surface.crossTriangles(triangles, 0, triangles, 9, witness)) crossed = share;
+          else free = share;
+        }
+        group.undo = Math.max(group.undo, free);
+      }
+      groups.set(key, group);
+      first ??= pair;
+      return true;
+    });
+    if (count || collapsed) crossings.push({ stage, count, collapsed, groups: Object.fromEntries(groups), first });
+  };
+  inspect("cut", positions);
+  inspect("sealed", sealed);
   let moved = 0;
   let raw = 0;
   const folds = [];
@@ -224,7 +405,7 @@ test.each(["averageWoman", "averageMan"] as const)("the measured slit of %s keep
     // same seal. Unlike the normal at rest it turns with the tangent.
     const compare = (scale: number) => {
       const tiny = Float64Array.from(original.flatMap((p) => V.add(centre, V.scale(V.sub(p, centre), scale))));
-      sealHumanLips(mouth, tiny);
+      sealHumanLips(mouth, tiny, HUMAN_MOUTH_CLOSED);
       const tangent = normal([0, 1, 2].map((v) => point(tiny, v)));
       return V.dot(tangent, chord) / (V.norm(tangent) * V.norm(chord));
     };
@@ -385,4 +566,5 @@ test.each(["averageWoman", "averageMan"] as const)("the measured slit of %s keep
     }
   }
   assert.deepEqual(failures, []);
+  assert.deepEqual(crossings, []);
 });
