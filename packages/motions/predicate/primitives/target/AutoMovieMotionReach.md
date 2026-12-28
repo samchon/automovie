@@ -54,9 +54,9 @@ Shares become cycle instants and `later: -1` names the start of the act in the f
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionReach.test.ts` plays `repeat` through the public SDK covering cyclic places and touches across passes, `approach`, `hold`, `by`, `rank`, and an unreachable place reporting a finding. `AutoMovieMotionReach.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
+`AutoMovieMotionReach.test.ts` plays `repeat` through the public SDK covering cyclic places and touches across passes, `approach`, `hold`, `by`, `rank`, and an unreachable place reporting a finding, and `AutoMovieMotionReach.manner.test.ts` covers the manner. Broken: no Reach test passes `comes` or `of` of a touch, or a numeric `sets` of a place.
 
-- satisfied: true
+- satisfied: false
 
 # src/primitives/target/AutoMovieMotionReach.ts#AutoMovieMotionReach.look
 
@@ -74,9 +74,9 @@ The angle limit is the declared `within` on a measure goal (`AutoMovieMotionReac
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionReach.test.ts` plays `look` through the public SDK covering moving target tracking, `within`, `lasts`, `rank` precedence, `approach`, and `by` joint restriction. `AutoMovieMotionReach.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
+`AutoMovieMotionReach.test.ts` plays `look` through the public SDK covering moving target tracking, `within`, `lasts`, `rank` precedence, `approach`, and `by` joint restriction, and `AutoMovieMotionReach.manner.test.ts` covers the manner. Broken: no test asks `look` for a direction that the body cannot take and reads the finding.
 
-- satisfied: true
+- satisfied: false
 
 # src/primitives/target/AutoMovieMotionReach.ts#AutoMovieMotionReach.apart
 
@@ -94,6 +94,6 @@ One `meeting` of law `clear` with the authored values; no distance is computed. 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionReach.test.ts` plays `apart` through the public SDK covering yielding on both `yields: "a"` and `yields: "b"`, finite and open durations, and an unkeepable margin between fixed bodies reporting a finding. `AutoMovieMotionReach.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
+`AutoMovieMotionReach.test.ts` plays `apart` through the public SDK covering yielding on both `yields: "a"` and `yields: "b"`, an open duration, and a target that is given up to keep the margin, and `AutoMovieMotionReach.manner.test.ts` covers a finite duration and the manner. Broken: no test states a margin that cannot be kept and reads the finding of `apart` itself, and none leaves `yields` absent.
 
-- satisfied: true
+- satisfied: false
