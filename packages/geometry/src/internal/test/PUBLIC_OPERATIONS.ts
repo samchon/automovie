@@ -419,10 +419,11 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
   ],
   AutoMovieGeometrySurfaceTreeOperations: [
     "countSurfaceTurns",
-    "crossSegmentTriangle",
+    "crossTriangles",
     "poseRayHierarchy",
     "prepareNearestSurfaceSearch",
     "visitRayHierarchyPairs",
+    "visitSurfaceWithin",
   ],
   AutoMovieGeometryTextureAdmissionOperations: [
     "PNG_SIGNATURE",

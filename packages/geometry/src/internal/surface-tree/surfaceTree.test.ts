@@ -6,7 +6,7 @@ import { prepareNearestSurfacePoint } from "../mesh-nearest/prepareNearestSurfac
 import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
 import { buildRayHierarchy } from "../spatial-search/buildRayHierarchy";
 import { countSurfaceTurns } from "./countSurfaceTurns";
-import { crossSegmentTriangle } from "./crossSegmentTriangle";
+import { crossTriangles } from "./crossTriangles";
 import { poseRayHierarchy } from "./poseRayHierarchy";
 import { prepareNearestSurfaceSearch } from "./prepareNearestSurfaceSearch";
 import { visitRayHierarchyPairs } from "./visitRayHierarchyPairs";
@@ -104,9 +104,16 @@ describe("countSurfaceTurns", () => {
   });
 });
 
-describe("crossSegmentTriangle", () => {
+/** The share of a segment at a triangle, asked by a triangle without a third side. */
+function crossSegment(ends: readonly number[], corner: readonly number[], at: number): number {
+  const out: Float64Array = new Float64Array(12);
+  crossTriangles([...ends, ...ends.slice(3)], 0, corner, at, out);
+  return out[0]!;
+}
+
+describe("crossTriangles", () => {
   const corner: readonly number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0];
-  const cross = (...ends: readonly number[]): number => crossSegmentTriangle(ends, 0, 3, corner, 0);
+  const cross = (...ends: readonly number[]): number => crossSegment(ends, corner, 0);
 
   test("tells the share of the way at the triangle", () => {
     assert.equal(cross(0.25, 0.25, 3, 0.25, 0.25, -1), 0.75);
@@ -115,7 +122,7 @@ describe("crossSegmentTriangle", () => {
     assert.equal(cross(0.25, 0.25, 3, 0.25, 0.25, 1), -1);
     // In the plane, and through one without area.
     assert.equal(cross(-1, 0.25, 0, 1, 0.25, 0), -1);
-    assert.equal(crossSegmentTriangle([0, 0, 1, 0, 0, -1], 0, 3, [0, 0, 0, 1, 0, 0, 2, 0, 0], 0), -1);
+    assert.equal(crossSegment([0, 0, 1, 0, 0, -1], [0, 0, 0, 1, 0, 0, 2, 0, 0], 0), -1);
   });
 
   test("lets an end on the plane pass on one side alone", () => {
@@ -128,8 +135,69 @@ describe("crossSegmentTriangle", () => {
     for (const far of [0, 1000]) {
       const near: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0].map((value) => value + far);
       const ends: number[] = [0.5, 0.5, 1, 0.5, 0.5, -1].map((value) => value + far);
-      assert.deepEqual([crossSegmentTriangle(ends, 0, 3, near, 0), crossSegmentTriangle(ends, 0, 3, near, 9)], [0.5, 0.5]);
+      assert.deepEqual([crossSegment(ends, near, 0), crossSegment(ends, near, 9)], [0.5, 0.5]);
     }
+  });
+
+  test("asks every edge by the rule of the sides, in planes and without an area too", () => {
+    /** Six times the volume of a tetrahedron, exact for small whole numbers. */
+    const volume = (p: readonly number[], a: readonly number[], b: readonly number[], c: readonly number[]): number => {
+      const [u, v, w] = [a, b, c].map((q) => q.map((value, axis) => value - p[axis]!)) as [number[], number[], number[]];
+      return u[0]! * (v[1]! * w[2]! - v[2]! * w[1]!) + u[1]! * (v[2]! * w[0]! - v[0]! * w[2]!) +
+        u[2]! * (v[0]! * w[1]! - v[1]! * w[0]!);
+    };
+    /** What one edge has to tell, by the definition: 0 for no crossing, else the turn. */
+    const turnOf = (p: readonly number[], q: readonly number[], [a, b, c]: readonly number[][]): number => {
+      const [start, end] = [volume(p, a!, b!, c!) > 0, volume(q, a!, b!, c!) > 0];
+      if (start === end) return 0;
+      const around: number[] = [[b!, c!], [c!, a!], [a!, b!]].map(([r, s]) => Math.sign(volume(p, q, r!, s!)));
+      return around.includes(1) && around.includes(-1) ? 0 : start ? 1 : -1;
+    };
+    const out: Float64Array = new Float64Array(12);
+    const seen: Map<number, number> = new Map();
+    let state: number = 7;
+    const draw = (): number[] => Array.from({ length: 3 }, () => (state = (state * 48271) % 2147483647) % 4);
+    for (let i: number = 0; i < 4000; ++i) {
+      const one: number[][] = [draw(), draw(), draw()];
+      const other: number[][] = [draw(), draw(), draw()];
+      const any: boolean = crossTriangles([9, ...one.flat()], 1, other.flat(), 0, out);
+      const expected: number[] = [[one, other], [other, one]].flatMap(([mover, holder]) =>
+        [0, 1, 2].map((k) => turnOf(mover![k]!, mover![(k + 1) % 3]!, holder!)));
+      assert.deepEqual([0, 1, 2, 3, 4, 5].map((k) => out[2 * k + 1]! + 0), expected.map((turn) => turn + 0), `${one}; ${other}`);
+      for (const [k, turn] of expected.entries()) assert.equal(out[2 * k]! >= 0, turn !== 0);
+      assert.equal(any, expected.some((turn) => turn !== 0));
+      const crossings: number = expected.filter((turn) => turn !== 0).length;
+      seen.set(crossings, (seen.get(crossings) ?? 0) + 1);
+    }
+    assert.ok([0, 1, 2, 3].every((crossings) => seen.get(crossings)! > 20), `${[...seen]}`);
+  });
+
+  test("asks three signs for two triangles in one plane, and six before any edge", () => {
+    let reads: number = 0;
+    const counted = (values: readonly number[]): ArrayLike<number> =>
+      new Proxy(values, {
+        get: (target: readonly number[], key: string | symbol): unknown => {
+          ++reads;
+          return Reflect.get(target, key);
+        },
+      });
+    const out: Float64Array = new Float64Array(12);
+    const ask = (one: readonly number[], other: readonly number[]): number => {
+      reads = 0;
+      crossTriangles(counted(one), 0, counted(other), 0, out);
+      return reads;
+    };
+    const turned = (values: readonly number[]): number[] => values.map((_, i) => {
+      const [x, y, z] = values.slice(i - (i % 3));
+      return [0.6 * x! - 0.8 * z!, y!, 0.8 * x! + 0.6 * z!][i % 3]!;
+    });
+    // A sign reads four points, and the area of a triangle at most three times three pairs.
+    const flat: readonly number[] = [0.2, 0.2, 0, 1, 0.3, 0, 0.1, 0.9, 0];
+    assert.ok(ask(flat, corner) <= 3 * 12 + 18, `${reads} reads`);
+    assert.ok(ask(turned(flat), turned(corner)) <= 6 * 12 + 18, `${reads} reads`);
+    assert.equal(ask([0, 0, 1, 1, 0, 1, 0, 1, 2], corner), 3 * 12);
+    // An edge that goes through asks for its place.
+    assert.ok(ask([0.2, 0.2, -1, 0.3, 0.2, 1, 0.2, 0.3, 1], corner) > 6 * 12);
   });
 });
 

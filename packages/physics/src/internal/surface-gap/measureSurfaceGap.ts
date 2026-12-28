@@ -14,7 +14,8 @@ import { joinGapFrames } from "./joinGapFrames";
  *
  * Both trees are walked together, the nearer half first. A pair of boxes that keeps more than
  * is asked, or more than the nearest triangles found so far, is left out with all below it.
- * Boxes are compared in the frame of `a` and triangles in the world.
+ * Boxes are compared in the frame of `a`, or in that of `b` where `a` is flat, and triangles in
+ * the world.
  *
  * @reference [FCL](https://github.com/flexible-collision-library/fcl): the descent of two trees
  *   to the least distance
@@ -22,8 +23,8 @@ import { joinGapFrames } from "./joinGapFrames";
  * @param least Metres. A pair of triangles no farther apart ends the search.
  * @param enough Metres from which on a lower bound serves as well as the distance.
  * @returns The distance where it is not above `enough`, else a number above `enough` that they
- *   keep at least, or `null` where two triangles cross or come within `least`, and where the
- *   frame of `a` is flat.
+ *   keep at least, or `null` where two triangles cross or come within `least`, and where both
+ *   frames are flat.
  */
 export function measureSurfaceGap(
   a: IGapSide,
@@ -32,7 +33,8 @@ export function measureSurfaceGap(
   enough: number,
 ): number | null {
   const inverse: Float64Array | null = invertGapFrame(a.frame);
-  if (inverse === null) return null;
+  if (inverse === null)
+    return invertGapFrame(b.frame) === null ? null : measureSurfaceGap(b, a, least, enough);
   const between: Float64Array = joinGapFrames(inverse, b.frame);
   const sizeA: Float64Array = measureAxes(a.frame);
   const sizeB: Float64Array = measureAxes(b.frame);
@@ -51,6 +53,7 @@ export function measureSurfaceGap(
   const cornersA: Float64Array = new Float64Array(9);
   const cornersB: Float64Array = new Float64Array(9);
   const scratch: Float64Array = new Float64Array(3);
+  const crossed: Float64Array = new Float64Array(12);
   let best: number = Infinity;
 
   /**
@@ -94,7 +97,11 @@ export function measureSurfaceGap(
           AutoMovieGeometryMeshSeparationOperations.triangleDistance2(cornersA, cornersB, scratch),
         );
         // Triangles that cross have no distance, and their boxes always meet.
-        if (distance <= least || (apart === 0 && doTrianglesCross(cornersA, cornersB)))
+        if (
+          distance <= least ||
+          (apart === 0 &&
+            AutoMovieGeometrySurfaceTreeOperations.crossTriangles(cornersA, 0, cornersB, 0, crossed))
+        )
           return false;
         best = Math.min(best, distance);
       }
@@ -186,19 +193,6 @@ function carryTriangle(
         frame[3 + axis]! * corner[at + i + 1]! +
         frame[6 + axis]! * corner[at + i + 2]! +
         frame[9 + axis]!;
-}
-
-/** Whether an edge of one triangle goes through the other one. */
-function doTrianglesCross(one: Float64Array, other: Float64Array): boolean {
-  for (let from: number = 0; from < 9; from += 3) {
-    const to: number = (from + 3) % 9;
-    if (
-      AutoMovieGeometrySurfaceTreeOperations.crossSegmentTriangle(one, from, to, other, 0) >= 0 ||
-      AutoMovieGeometrySurfaceTreeOperations.crossSegmentTriangle(other, from, to, one, 0) >= 0
-    )
-      return true;
-  }
-  return false;
 }
 
 /** The longest side of the box of a node. */

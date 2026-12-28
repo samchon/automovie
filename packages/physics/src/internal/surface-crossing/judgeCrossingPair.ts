@@ -5,11 +5,15 @@ import type { ICrossingPart } from "./ICrossingPart";
 import type { ICrossingSlot } from "./ICrossingSlot";
 import type { ICrossingSurface } from "./ICrossingSurface";
 import { doCrossingBoxesMeet } from "./doCrossingBoxesMeet";
+import { isTouchByBoxes } from "./isTouchByBoxes";
 import { poseCrossingPart } from "./poseCrossingPart";
 import { prepareCrossingLaw } from "./prepareCrossingLaw";
 import { readCrossingPair } from "./readCrossingPair";
 
-/** Judge one pair of placed surfaces. Boxes that do not meet answer without a test. */
+/**
+ * Judge one pair of placed surfaces. Boxes that do not meet, and those of bodies that share no
+ * more than the tolerance, answer without a test.
+ */
 export function judgeCrossingPair({
   a,
   b,
@@ -23,7 +27,8 @@ export function judgeCrossingPair({
   if (
     first.shape.stated.indices.length === 0 ||
     second.shape.stated.indices.length === 0 ||
-    !doCrossingBoxesMeet(first.box, second.box)
+    !doCrossingBoxesMeet(first.box, second.box) ||
+    isTouchByBoxes(first, second, tolerance)
   )
     return { type: "clear", tests: 0 };
   // A budget without an end is counted from the greatest number that counts exactly.

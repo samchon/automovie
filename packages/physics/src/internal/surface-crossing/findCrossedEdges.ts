@@ -1,45 +1,48 @@
-import {
-  AutoMovieGeometryBinary64Operations,
-  AutoMovieGeometrySurfaceTreeOperations,
-} from "@automovie/geometry";
+import { AutoMovieGeometrySurfaceTreeOperations } from "@automovie/geometry";
 
 import type { ICrossedEdge } from "./ICrossedEdge";
+import type { ICrossedSurfaces } from "./ICrossedSurfaces";
 import type { ICrossingBudget } from "./ICrossingBudget";
 import type { ICrossingPart } from "./ICrossingPart";
 
 /**
- * Find every edge of each of two surfaces that goes through the other one.
+ * Find every edge of each of two surfaces that goes through the other one, and the line along
+ * which they cross.
  *
  * Two surfaces that cross do so along lines, and each piece of a line ends where an edge of one
- * goes through a triangle of the other. So without such an edge they do not cross. Each edge is
- * asked with the one triangle that owns it, whose box holds it.
+ * goes through a triangle of the other. So without such an edge they do not cross. Two triangles
+ * meet along one piece of the line. An edge is noted with the one triangle that owns it.
  *
- * @returns The crossed edges of the first and of the second one, or null when the budget ends.
+ * @returns Null when the budget ends.
  */
 export function findCrossedEdges(
   first: ICrossingPart,
   second: ICrossingPart,
   budget: ICrossingBudget,
-): readonly [Map<number, ICrossedEdge>, Map<number, ICrossedEdge>] | null {
-  const crossed: [Map<number, ICrossedEdge>, Map<number, ICrossedEdge>] = [new Map(), new Map()];
-  function cross(part: ICrossingPart, k: number, holder: ICrossingPart, l: number, side: 0 | 1): void {
-    const triangle: number = 3 * part.tree.order[k]!;
-    for (let i: number = triangle; i < triangle + 3; ++i) {
-      const edge: number = part.owned[i]!;
-      if (edge === -1) continue;
-      const from: number = 3 * part.edges[2 * edge]!;
-      const share: number = AutoMovieGeometrySurfaceTreeOperations.crossSegmentTriangle(
-        part.positions,
-        from,
-        3 * part.edges[2 * edge + 1]!,
-        holder.tree.corner,
-        9 * l,
-      );
+): ICrossedSurfaces | null {
+  const edges: [Map<number, ICrossedEdge>, Map<number, ICrossedEdge>] = [new Map(), new Map()];
+  let line: number = 0;
+  const out: Float64Array = new Float64Array(12);
+  const ends: number[] = [];
+  function note(part: ICrossingPart, k: number, side: 0 | 1): void {
+    const { tree, owned, indices }: ICrossingPart = part;
+    const triangle: number = 3 * tree.order[k]!;
+    for (let i: number = 0; i < 3; ++i) {
+      const share: number = out[2 * (3 * side + i)]!;
       if (share < 0) continue;
-      let held: ICrossedEdge | undefined = crossed[side].get(edge);
-      if (held === undefined) crossed[side].set(edge, (held = { shares: [], turns: 0 }));
-      held.shares.push(share);
-      held.turns += startsBehind(part.positions, from, holder.tree.corner, 9 * l) ? 1 : -1;
+      const from: number = 9 * k + 3 * i;
+      const to: number = 9 * k + 3 * ((i + 1) % 3);
+      for (let axis: number = 0; axis < 3; ++axis)
+        ends.push(tree.corner[from + axis]! * (1 - share) + tree.corner[to + axis]! * share);
+      const edge: number = owned[triangle + i]!;
+      if (edge === -1) continue;
+      let held: ICrossedEdge | undefined = edges[side].get(edge);
+      if (held === undefined) edges[side].set(edge, (held = { shares: [], turns: 0 }));
+      // The triangle may run through its edge from the higher vertex to the lower one.
+      const along: boolean = indices[triangle + i] === part.edges[2 * edge];
+      const turn: number = out[2 * (3 * side + i) + 1]!;
+      held.shares.push(along ? share : 1 - share);
+      held.turns += along ? turn : -turn;
     }
   }
   const complete: boolean = AutoMovieGeometrySurfaceTreeOperations.visitRayHierarchyPairs(
@@ -48,39 +51,33 @@ export function findCrossedEdges(
     0,
     (k: number, l: number): boolean => {
       if (--budget.left < 0) return false;
-      cross(first, k, second, l, 0);
-      cross(second, l, first, k, 1);
+      if (
+        !AutoMovieGeometrySurfaceTreeOperations.crossTriangles(
+          first.tree.corner,
+          9 * k,
+          second.tree.corner,
+          9 * l,
+          out,
+        )
+      )
+        return true;
+      ends.length = 0;
+      note(first, k, 0);
+      note(second, l, 1);
+      let farthest: number = 0;
+      for (let at: number = 3; at < ends.length; at += 3) {
+        const x: number = ends[at]! - ends[0]!;
+        const y: number = ends[at + 1]! - ends[1]!;
+        const z: number = ends[at + 2]! - ends[2]!;
+        farthest = Math.max(farthest, x * x + y * y + z * z);
+      }
+      line += Math.sqrt(farthest);
       return true;
     },
   );
   if (!complete) return null;
-  for (const side of crossed)
+  for (const side of edges)
     for (const { shares } of side.values())
       shares.sort((a: number, b: number): number => a - b);
-  return crossed;
-}
-
-/** Whether a point lies behind a triangle, by the sign that tells a crossing too. */
-function startsBehind(
-  positions: Float64Array,
-  from: number,
-  corner: Float64Array,
-  at: number,
-): boolean {
-  return (
-    AutoMovieGeometryBinary64Operations.orient3d(
-      corner[at]!,
-      corner[at + 1]!,
-      corner[at + 2]!,
-      corner[at + 3]!,
-      corner[at + 4]!,
-      corner[at + 5]!,
-      corner[at + 6]!,
-      corner[at + 7]!,
-      corner[at + 8]!,
-      positions[from]!,
-      positions[from + 1]!,
-      positions[from + 2]!,
-    ) > 0
-  );
+  return { edges, line };
 }

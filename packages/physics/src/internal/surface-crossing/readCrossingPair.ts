@@ -1,4 +1,5 @@
 import type { ICrossedEdge } from "./ICrossedEdge";
+import type { ICrossedSurfaces } from "./ICrossedSurfaces";
 import type { ICrossingAnswer } from "./ICrossingAnswer";
 import type { ICrossingBudget } from "./ICrossingBudget";
 import type { ICrossingDepth } from "./ICrossingDepth";
@@ -9,7 +10,6 @@ import type { ICrossingRecord } from "./ICrossingRecord";
 import { findCrossedEdges } from "./findCrossedEdges";
 import { listCrossingRegions } from "./listCrossingRegions";
 import { measureCrossedSides } from "./measureCrossedSides";
-import { measureCrossingLine } from "./measureCrossingLine";
 import { measureInsideDepth } from "./measureInsideDepth";
 import { noteCrossingDepth } from "./noteCrossingDepth";
 
@@ -31,8 +31,9 @@ export function readCrossingPair(
   tolerance: number,
   budget: ICrossingBudget,
 ): ICrossingAnswer | null {
-  const crossed = findCrossedEdges(first, second, budget);
-  if (crossed === null) return null;
+  const found: ICrossedSurfaces | null = findCrossedEdges(first, second, budget);
+  if (found === null) return null;
+  const { edges: crossed, line }: ICrossedSurfaces = found;
   const record: ICrossingRecord = {
     tolerance,
     error: first.error + second.error,
@@ -76,10 +77,7 @@ export function readCrossingPair(
     for (const side of known[0]?.sides ?? []) noteCrossingDepth(record, side);
   }
 
-  if (record.worst !== null) {
-    const line: number | null = measureCrossingLine(first, second, budget);
-    return line === null ? null : { type: "beyond", ...record.worst, line };
-  }
+  if (record.worst !== null) return { type: "beyond", ...record.worst, line };
   if (record.open) return { type: "open" };
   return record.admitted === null ? { type: "clear" } : { type: "admitted", ...record.admitted };
 }

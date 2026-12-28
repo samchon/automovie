@@ -302,7 +302,15 @@ describe("AutoMoviePhysicsSurfaceCrossing", () => {
 
   test("proves a long body that rests a little sunk without walking along it", () => {
     const beam: Part = box([-50, 0, -0.1], [50, 0.2, 0.1]);
-    const ground: Part = box([-100, -1, -100], [100, 0, 100]);
+    const [floor, post]: readonly Part[] = [
+      box([-100, -1, -100], [100, 0, 100]), box([60, 0.5, 60], [61, 5, 61]),
+    ];
+    // The post beside the beam makes the boxes of the two bodies share more than the tolerance.
+    const ground: Part = {
+      ...floor!,
+      positions: [...Array.from(floor!.positions), ...Array.from(post!.positions)],
+      indices: [...Array.from(floor!.indices), ...Array.from(post!.indices, (vertex) => vertex + 8)],
+    };
     const { findings, left, coverage } = read(
       [beam, ground],
       shifted([0, -TOLERANCE / 2, 0], [0, 0, 0]),
@@ -377,6 +385,41 @@ describe("AutoMoviePhysicsSurfaceCrossing.judge", () => {
     assert.equal(judge({ ...pair, give: 0.11, budget: Infinity }).type, "admitted");
     const away = { ...pair, b: { surface: place(SMALL, [3, 0, 0]) } };
     assert.deepEqual(judge({ ...away, budget: 0 }), { type: "clear", tests: 0 });
+  });
+
+  test("clears two bodies that touch along a face without a test, and tells a pair that sinks deeper", () => {
+    const tolerance: number = 0.00001;
+    const crate = AutoMoviePhysicsSurfaceCrossing.prepareShape(BIG);
+    const lid = AutoMoviePhysicsSurfaceCrossing.prepareShape({
+      ...BIG, closed: false, indices: Array.from(BIG.indices).slice(6),
+    });
+    for (const turn of [0, 0.3])
+      for (const away of [0, 1000]) {
+        const [c, s]: readonly number[] = [Math.cos(turn), Math.sin(turn)];
+        const ask = (depth: number, upper: typeof crate) => {
+          // The upper one slides along the slope, so no corner meets another.
+          const [x, y]: readonly number[] = [0.3, 1 - depth];
+          const at = (shape: typeof crate, origin: Point) => ({
+            surface: AutoMoviePhysicsSurfaceCrossing.place({
+              shape, frame: [c!, s!, 0, -s!, c!, 0, 0, 0, 1, ...origin],
+            }),
+          });
+          return judge({
+            a: at(crate, [away, 0, 0]),
+            b: at(upper, [away + c! * x! - s! * y!, s! * x! + c! * y!, 0.2]),
+            tolerance,
+            budget: PLENTY,
+          });
+        };
+        for (const depth of [-tolerance, 0, tolerance / 2])
+          assert.deepEqual(ask(depth, crate), { type: "clear", tests: 0 });
+        const deep = ask(2 * tolerance, crate);
+        assert.ok(deep.type === "beyond" && deep.tests > 0);
+        near(deep.depth, 2 * tolerance, 1e-12 * Math.max(1, away));
+        // A sheet has no inside, so the boxes tell nothing about it.
+        const open = ask(tolerance / 2, lid);
+        assert.ok(open.type === "clear" && open.tests > 0);
+      }
   });
 
   test("works on the triangles of a shape once for all of its places", () => {

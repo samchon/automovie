@@ -174,6 +174,23 @@ describe("AutoMoviePhysicsSurfaceGap", () => {
       }
     });
 
+    test("measures a body that its frame presses flat, whichever of the two it is", () => {
+      const cube: Shape = make(boxes([[0, 0, 0], [1, 1, 1]]));
+      const flat: Surface = put(cube, [0, 0, 0], 0, [1, 0, 1]);
+      const angle: Surface = put(make(ANGLE), [0.2, 0.3, 0]);
+      const above: Surface = put(cube, [0, 0.6, 0]);
+      for (const [a, b] of [[flat, above], [above, flat]]) {
+        assert.ok(AutoMoviePhysicsSurfaceGap.prove({ a: a!, b: b!, least: 0.0999 }) !== null);
+        assert.equal(AutoMoviePhysicsSurfaceGap.prove({ a: a!, b: b!, least: 0.1001 }), null);
+      }
+      // The plate at 0 lies in the box of the angle, 0.2 above its lying leg.
+      const small: Surface = put(cube, [0.5, 0, 0], 0, [0.4, 0, 0.4]);
+      for (const [a, b] of [[small, angle], [angle, small]]) {
+        assert.ok(AutoMoviePhysicsSurfaceGap.prove({ a: a!, b: b!, least: 0.1999 }) !== null);
+        assert.equal(AutoMoviePhysicsSurfaceGap.prove({ a: a!, b: b!, least: 0.2001 }), null);
+      }
+    });
+
     test("proves nothing for surfaces that touch or cross without a near corner or edge", () => {
       const cube: Shape = make(boxes([[0, 0, 0], [1, 1, 1]]));
       assert.equal(

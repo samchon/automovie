@@ -3,16 +3,18 @@ import { invertGapFrame } from "./invertGapFrame";
 import { joinGapFrames } from "./joinGapFrames";
 
 /**
- * Metres that two boxes in frames of their own keep at least, along the faces of either, or 0
- * where no face parts them.
+ * Metres that two boxes in frames of their own keep at least, along the faces of either. A
+ * number below 0 is the thickness of the thinnest layer that holds all they share.
  *
- * One box is held by a box in the frame of the other. A gap there along an axis lies between two
- * parallel planes, and the row of the inverse frame for that axis tells how far apart these are
- * in the world.
+ * One box is held by a box in the frame of the other. A gap or a layer there along an axis lies
+ * between two parallel planes, and the row of the inverse frame for that axis tells how far
+ * apart these are in the world.
  *
  * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): the box of a turned box
  * @reference [FCL](https://github.com/flexible-collision-library/fcl): the axes of two turned
  *   boxes
+ *
+ * @returns Minus infinity where both frames are flat, which tells nothing.
  */
 export function boundBoxGap(
   extentA: Float64Array,
@@ -20,7 +22,7 @@ export function boundBoxGap(
   extentB: Float64Array,
   frameB: Float64Array,
 ): number {
-  let gap: number = 0;
+  let gap: number = -Infinity;
   function measure(
     extent: Float64Array,
     frame: Float64Array,
