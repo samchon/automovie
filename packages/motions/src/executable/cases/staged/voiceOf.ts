@@ -1,6 +1,7 @@
 import type { IAutoMovieDirections, IAutoMovieFrameReference } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
+import { at } from "../../../internal/statement/at";
 import { OPEN_TURNS } from "../../../internal/statement/OPEN_TURNS";
 import type { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
 
@@ -9,11 +10,8 @@ import type { AutoMovieMotionHandling } from "../../../templates/interaction/han
  * those for which it stays.
  */
 export function voiceOf(id: string, end: IAutoMovieFrameReference, notes: readonly voiceOf.INote[], { hold = voiceOf.TIP, clear = 0.012 }: voiceOf.IHow = {}): AutoMovieMotionHandling.IPlay.IVoice {
-  // An act counts each touch from the moment at which the one before was left.
-  const [first, ...others] = notes.map(([on, start, lasts], index) => {
-    const before: voiceOf.INote | undefined = notes[index - 1];
-    return { on, when: before === undefined ? start : start - before[1] - before[2], lasts };
-  });
+  // Contact.press still requires the preceding release, even for an exact start.
+  const [first, ...others] = notes.map(([on, start, lasts]) => ({ on, when: at("@Contact/begin", start), lasts }));
   return { id, end, sites: [first!, ...others], hold, force: null, clear };
 }
 export namespace voiceOf {

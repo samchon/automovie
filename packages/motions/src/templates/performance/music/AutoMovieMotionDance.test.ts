@@ -1,6 +1,19 @@
 import type { IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { describe, test } from "vitest";
+
+import { aidWay } from "../../../executable/cases/staged/aidWay";
+import { stepped } from "../../../executable/cases/staged/danceStepCases";
+import { partnerCase } from "../../../executable/cases/staged/partnerCase";
+import { touchCase } from "../../../executable/cases/staged/touchCase";
+import { voiceOf } from "../../../executable/cases/staged/voiceOf";
+import { UNSTATED } from "../../../internal/statement/UNSTATED";
+import { onPart } from "../../../internal/statement/onPart";
+import { compileActs } from "../../../internal/test/staging/compileActs";
+import { placeBox } from "../../../internal/test/staging/placeBox";
+import { secondsOf } from "../../../internal/test/staging/secondsOf";
+import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { AutoMovieMotionHandling } from "../../interaction/handling/AutoMovieMotionHandling";
 
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { readSupports } from "../../../internal/test/staging/readSupports";
@@ -131,3 +144,117 @@ test("a step transfers weight to the part bearing the next departure", () => {
     assert.deepEqual([0, 2, 3, 5, 6].map(support), ["rightSole", held, held, "rightSole", "rightSole"]);
   }
 });
+
+describe("Preserve absolute case times and stop rescanning prior steps and partners", () => {
+  for (const size of [8, 16]) {
+    test(`read each of ${size} walking times once, including the changed final landing`, () => {
+      const stops = Array.from({ length: size }, (_, i) => [i, { x: 0, y: 0, z: i }] as const);
+      let reads = 0;
+      let last = 0.5;
+      const steps = stops.map(([i]) => ({
+        side: "left" as const, waits: 0.25,
+        get seconds() { ++reads; return i === size - 1 ? last : 0.5; },
+      }));
+      const show = () => aidWay.sets({ id: "sets", thing: "cane", walk: { steps, seconds: 1 }, stops, moves: 0.125, rest: 0.5 });
+      assert.equal(reads, 0);
+      for (last of [0.5, 0.75, 0.5]) {
+        reads = 0;
+        const group = show();
+        const moments = group.statements.filter((s) => s.type === "instant").filter((s) => s.id.startsWith("leave"));
+        assert.deepEqual(moments.map((m) => m.bounds?.[0]?.least), stops.map(([i]) => {
+          const before = i === 0 ? 0.3 : 1.29 + (i - 1) * 0.75;
+          const after = i === size - 1 ? before + 0.25 + last + 0.5 : 1.29 + i * 0.75;
+          return after - before - 0.125;
+        }));
+        assert.equal(reads, size);
+      }
+    });
+
+    test(`read ${size} dance steps once while the other foot stays`, () => {
+      const steps = Array.from({ length: size }, (_, i) => ["left", i / 100, 0] as const);
+      const counted = countRows(steps);
+      const dance = stepped("repeated", steps);
+      assert.equal(counted(), size);
+      const group = dance.stage("f-average").statements.find((s) => s.id === "set");
+      assert.ok(group?.type === "group");
+      const way = findStatement(group, "way");
+      assert.ok(way.type === "group");
+      const spans = way.statements.filter((s) => s.type === "relation").map(({ b, during }) => {
+        assert.ok(b.type === "offset" && b.from.type === "body" && b.from.body === "a");
+        return [b.from.frame, during.from, during.to];
+      });
+      // Consecutive steps of one foot meet the floor for just the landing instant.
+      // Check those exact contacts as well as the foot held through every swing.
+      const atBeat = (name: string) => ({ type: "instant", id: `@${group.label}/${name}` });
+      const begin = atBeat("begin");
+      assert.deepEqual(spans, [
+        ...["leftHeel", "leftToePads"].flatMap((part) => [
+          [part, begin, atBeat("loads")],
+          ...Array.from({ length: size }, (_, i) => {
+            const beat = atBeat(`beat${i + 1}`);
+            return [part, beat, i + 1 === size ? null : beat];
+          }),
+        ]),
+        ["rightHeel", begin, null], ["rightToePads", begin, null],
+      ]);
+      const beats = group.statements.filter((s) => s.type === "instant").map(({ id }) => id);
+      assert.deepEqual(beats, ["begin", "still", "loads", ...Array.from({ length: size }, (_, i) => [`passes${i + 1}`, `beat${i + 1}`]).flat(), "stood", "end"]);
+      assert.equal(counted(), size);
+    });
+
+    test.each(["alone", "together"] as const)(`read ${size} ends once %s and return only the leading end`, (style) => {
+      const hands: [touchCase.IEnd, ...touchCase.IEnd[]] = [["leftPalm", "nose"]];
+      const pair: [partnerCase.IEnd, ...partnerCase.IEnd[]] = [{ end: "leftPalm", on: "nose", fingers: "flat" }];
+      for (let i = 1; i < size; ++i) {
+        const end = i === size - 1 ? "rightPalm" : "leftIndexPad";
+        hands.push([end, "nose"]);
+        pair.push({ end: i === 2 ? "chin" : end, on: "nose", fingers: "flat", who: i === 3 ? "b" : "a" });
+      }
+      const counted = countRows(style === "alone" ? hands : pair);
+      const row = style === "alone"
+        ? touchCase(style, { touches: [{ arrives: 1, lasts: 1, ends: hands, fingers: { left: FINGERS.flat, right: FINGERS.flat } }] })
+        : partnerCase(style, { touches: [{ arrives: 1, lasts: 1, ends: pair }] });
+      const group = row.stage("f-average").statements.find((s) => s.id === "touch0");
+      assert.ok(group?.type === "group");
+      const way = findStatement(group, "way");
+      assert.ok(way.type === "group");
+      const ids = way.statements.map(({ id }) => id);
+      const leads = style === "alone" ? [0, size - 1] : [0, 2, 3, size - 1];
+      assert.deepEqual(ids.filter((id) => id.startsWith("returns")), leads.map((i) => `returns${i}`));
+      assert.deepEqual(ids.filter((id) => id.startsWith("shape")), leads.filter((i) => i !== 2).map((i) => `shape${i}`));
+      assert.equal(counted(), size);
+    });
+
+    test(`read ${size} notes once and keep the stated starts exactly`, () => {
+      const notes = Array.from({ length: size }, (_, i) => [onPart("key", "top"), i * 0.1, 0.03] as const);
+      const counted = countRows(notes);
+      const voice = voiceOf("notes", onPart("pad", "bottom"), notes);
+      const play = AutoMovieMotionHandling.play({ id: "plays", from: STAGE_START, voices: [voice], supports: [], stance: UNSTATED });
+      const when = secondsOf(play, "way/notes");
+      assert.deepEqual([counted(), when(`contact${size - 1}`)], [size, (size - 1) * 0.1]);
+      for (let i = 0; i < size; ++i) {
+        assert.equal(when(`contact${i}`), i * 0.1);
+        assert.deepEqual(voice.sites[i]!.when, { type: "instant", id: "@Contact/begin", offset: i * 0.1 });
+      }
+      assert.equal(counted(), size);
+    });
+  }
+
+  test("overlapping notes on one pad conflict at the authored second", () => {
+    const key = onPart("key", "top");
+    const voice = voiceOf("notes", onPart("pad", "bottom"), [[key, 0.1, 0.2], [key, 0.2, 0.1]], { clear: 0 });
+    const play = AutoMovieMotionHandling.play({ id: "plays", from: STAGE_START, voices: [voice], supports: [], stance: UNSTATED });
+    const bodies = ["key", "pad"].map((id, i) => placeBox({ id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: null, at: { x: 0, y: i * 0.2, z: 0 } }));
+    const result = compileActs({ bodies, statements: [play], seconds: 1 });
+    assert.ok(!result.success);
+    assert.ok(result.errors.some(({ reason, path }) => /contact1/.test(reason + path)), JSON.stringify(result.errors));
+  });
+});
+
+function countRows(rows: readonly unknown[]): () => number {
+  let count = 0;
+  rows.forEach((row, index) => {
+    Object.defineProperty(rows, index, { get() { ++count; return row; } });
+  });
+  return () => count;
+}
