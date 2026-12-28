@@ -5,7 +5,8 @@ import { factorRows } from "./factorRows";
  *
  * Extracts per-row sparse non-zero column lists over free unknowns, splits genuinely independent
  * row/column connected components in ascending row order so floating-point sums are preserved
- * bit-for-bit, and assembles/factors each block independently in O(sum m_c^3).
+ * bit-for-bit. For m rows with half-bandwidth b after ordering, factor work is
+ * O(m (b + 1)^2). Reading the original dense rows still costs O(count * width).
  */
 export function prepareBalance(
   rows: readonly Float64Array[],
@@ -109,7 +110,17 @@ export function prepareBalance(
       continue;
     }
     work ??= new Float64Array(width);
-    const blockMatrix: Float64Array = new Float64Array(m * m);
+    // Only rows sharing a free column can have a nonzero product.
+    // Each column belongs to one component. Reuse its owner slot for
+    // the first local index, encoded negatively to distinguish the two.
+    let band: number = 0;
+    for (let i: number = 0; i < m; ++i)
+      for (const column of sparseIndices[comp[i]!]!) {
+        const first: number = colOwner[column]!;
+        if (first >= 0) colOwner[column] = -1 - i;
+        else band = Math.max(band, i + first + 1);
+      }
+    const blockMatrix: Float64Array = new Float64Array(m * (band + 1));
     for (let i: number = 0; i < m; ++i) {
       const row: number = comp[i]!;
       const rIdx: Int32Array = sparseIndices[row]!;
@@ -117,21 +128,21 @@ export function prepareBalance(
       const rLen: number = rIdx.length;
       if (rLen === 0) continue;
       for (let k: number = 0; k < rLen; ++k) work[rIdx[k]!] = rScaled[k]!;
-      for (let j: number = 0; j <= i; ++j) {
+      for (let j: number = Math.max(0, i - band); j <= i; ++j) {
         const colRow: number = comp[j]!;
         const cIdx: Int32Array = sparseIndices[colRow]!;
         const cVal: Float64Array = sparseValues[colRow]!;
         let sum: number = 0;
         for (let k: number = 0; k < cIdx.length; ++k)
           sum += cVal[k]! * work[cIdx[k]!]!;
-        blockMatrix[m * i + j] = sum;
-        blockMatrix[m * j + i] = sum;
+        blockMatrix[(i + 1) * band + j] = sum;
       }
       for (let k: number = 0; k < rLen; ++k) work[rIdx[k]!] = 0;
     }
     const { repeats: blockRepeats, solve: blockSolve } = factorRows(
       blockMatrix,
       m,
+      band,
     );
     for (let i: number = 0; i < m; ++i) repeats[comp[i]!] = blockRepeats[i]!;
     blocks.push({

@@ -177,4 +177,72 @@ describe("prepareBalance and factorRows block-diagonal splitting guards", (): vo
     assert.deepEqual([...bal.repeats], [...ref.repeats]);
     assert.deepEqual([...bal.load(right)], [...ref.solve(right)]);
   });
+
+  test.each([16, 32])("%i adjacent differences store two diagonals and respect weak row order", (count) => {
+    const width = count + 1;
+    const weights = new Float64Array(width).fill(1);
+    const values = Float64Array.from({ length: width }, (_, i) => (i % 7) + i / 4);
+    for (const kind of ["duplicate", "remote", "weak", "fixed", "chain"] as const) {
+      const free = new Uint8Array(width).fill(1);
+      if (kind === "fixed") free[0] = 0;
+      const rows = Array.from({ length: count }, (_, i) => {
+        const row = new Float64Array(width);
+        const scale = kind === "weak" && i % 2 === 0 ? 1e-6 : 1;
+        row[i] = scale;
+        row[i + 1] = -scale;
+        return row;
+      });
+      if (kind === "duplicate") rows[count - 1] = rows[count - 2]!.slice();
+      if (kind === "remote") rows[count - 1]![0] = 0.25;
+      // The alternating weak rows move behind the strong ones, taking
+      // row 0 away from row 1 despite an initial bandwidth of one.
+      const order = rows.map((_, i) => i);
+      if (kind === "weak") order.sort((a, b) => (b % 2) - (a % 2));
+      const dot = (a: Float64Array, b: Float64Array) =>
+        a.reduce((sum, x, i) => free[i] ? sum + x * b[i]! : sum, 0);
+      const right = Float64Array.from(rows, (row) => dot(row, values));
+      const dense = referenceDenseFactor(Float64Array.from(order.flatMap((i) =>
+        order.map((j) => dot(rows[i]!, rows[j]!)))), count);
+      const ordered = dense.solve(Float64Array.from(order, (i) => right[i]!));
+      const original = globalThis.Float64Array;
+      const sizes: number[] = [];
+      let reads = 0;
+      const check = () => {
+        const answer = prepareBalance(rows, weights, free);
+        assert.equal(new Set(answer.groups).size, 1);
+        const loads = answer.load(right);
+        const pull = answer.pull(loads);
+        for (const [index, i] of order.entries()) {
+          assert.equal(answer.repeats[i], dense.repeats[index]);
+          assert.equal(loads[i], ordered[index]);
+          assert.ok(Math.abs(dot(rows[i]!, pull) - right[i]!) < 1e-10);
+        }
+      };
+      if (kind !== "chain") {
+        check();
+        continue;
+      }
+      try {
+        globalThis.Float64Array = new Proxy(original, {
+          construct(target, args) {
+            const array = Reflect.construct(target, args) as Float64Array;
+            if (array.length <= width) return array;
+            sizes.push(array.length);
+            return new Proxy(array, {
+              get(data, key) {
+                if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+                const value = Reflect.get(data, key, data);
+                return typeof value === "function" ? value.bind(data) : value;
+              },
+            });
+          },
+        });
+        check();
+      } finally {
+        globalThis.Float64Array = original;
+      }
+      assert.ok(sizes.every((length) => length <= 2 * count) && reads <= 20 * count,
+        JSON.stringify({ sizes, reads }));
+    }
+  });
 });
