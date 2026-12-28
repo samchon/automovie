@@ -39,6 +39,32 @@ describe("visitMeshGap", () => {
     assert.equal(reads.count, 2);
   });
 
+  test("measures the boxes of each pair of nodes once", () => {
+    const reads = { count: 0 };
+    // Each side splits once, so the root pair and four child pairs are measured.
+    let boxes: number = 0;
+    const counted = (node: IAutoMovieMeshQueryHierarchy<IMeshGapTriangle>) => ({
+      ...node,
+      get high(): number[] {
+        ++boxes;
+        return node.high;
+      },
+    });
+    const pair = (z: number): IAutoMovieMeshQueryHierarchy<IMeshGapTriangle> => ({
+      type: "branch",
+      low: [0, 0, z],
+      high: [1, 1, z + 1],
+      left: counted(leaf(z, reads)),
+      right: counted(leaf(z + 1, reads)),
+    });
+    const best: IMeshGapBest = { distance2: Infinity };
+    visitMeshGap(pair(0), pair(5), best);
+    assert.equal(best.distance2, 16);
+    // The first side splits: two children against the far branch, one node read each. The nearer
+    // child then meets both far leaves, two nodes read each. The farther one is cut by its distance.
+    assert.equal(boxes, 2 + 2 * 2);
+  });
+
   test("skips a pair no nearer than the running distance and stops at contact", () => {
     const reads = { count: 0 };
     const capped: IMeshGapBest = { distance2: 4 };

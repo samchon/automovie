@@ -13,16 +13,20 @@ import { triangleDistance2 } from "./triangleDistance2";
  * branch before a leaf, is split and its children are visited nearest first,
  * and two leaves compare their triangles pair by pair, each pair first by its
  * boxes.
+ *
+ * @param boxes Squared distance between the boxes of both nodes, which the visit of their parent
+ *   already measured to order its children.
  */
 export function visitMeshGap(
   first: IAutoMovieMeshQueryHierarchy<IMeshGapTriangle>,
   second: IAutoMovieMeshQueryHierarchy<IMeshGapTriangle>,
   best: IMeshGapBest,
   scratch: Float64Array = new Float64Array(3),
+  boxes?: number,
 ): void {
   const { margins } = best;
   if (margins ? past(first, second, margins.maximum, margins.gap) :
-    best.distance2 === 0 || boxDistance2(first, second) >= best.distance2)
+    best.distance2 === 0 || (boxes ?? boxDistance2(first, second)) >= best.distance2)
     return;
   const firstLeaf: boolean = first.type === "leaf";
   const secondLeaf: boolean = second.type === "leaf";
@@ -78,11 +82,11 @@ export function visitMeshGap(
     const left: number = boxDistance2(first.left, second);
     const right: number = boxDistance2(first.right, second);
     if (left <= right) {
-      visitMeshGap(first.left, second, best, scratch);
-      visitMeshGap(first.right, second, best, scratch);
+      visitMeshGap(first.left, second, best, scratch, left);
+      visitMeshGap(first.right, second, best, scratch, right);
     } else {
-      visitMeshGap(first.right, second, best, scratch);
-      visitMeshGap(first.left, second, best, scratch);
+      visitMeshGap(first.right, second, best, scratch, right);
+      visitMeshGap(first.left, second, best, scratch, left);
     }
     return;
   }
@@ -90,11 +94,11 @@ export function visitMeshGap(
     const left: number = boxDistance2(first, second.left);
     const right: number = boxDistance2(first, second.right);
     if (left <= right) {
-      visitMeshGap(first, second.left, best, scratch);
-      visitMeshGap(first, second.right, best, scratch);
+      visitMeshGap(first, second.left, best, scratch, left);
+      visitMeshGap(first, second.right, best, scratch, right);
     } else {
-      visitMeshGap(first, second.right, best, scratch);
-      visitMeshGap(first, second.left, best, scratch);
+      visitMeshGap(first, second.right, best, scratch, right);
+      visitMeshGap(first, second.left, best, scratch, left);
     }
   }
 }

@@ -13,12 +13,16 @@ import type { IMetaballSupport } from "./IMetaballSupport";
  * On a segment, squared distance is convex in the line parameter. Its
  * maximum is at one of the two endpoints. The enclosing box still gives
  * a conservative upper density bound for early rejection.
+ *
+ * @param reached Takes each element that reaches the box, in the order of the hierarchy. The rest
+ *   add nothing on any part of the box.
  */
 export function boundMetaball(
   root: IAutoMovieMeshQueryHierarchy<IMetaballSupport>,
   low: AutoMovieVector3Tuple,
   high: AutoMovieVector3Tuple,
   segment: boolean,
+  reached?: IMetaballSupport[],
 ): [number, number] {
   let lower: number = 0;
   let upper: number = 0;
@@ -31,7 +35,8 @@ export function boundMetaball(
       visit(node.right);
       return;
     }
-    for (const { centre, radius, strength } of node.triangles) {
+    for (const support of node.triangles) {
+      const { centre, radius }: IMetaballSupport = support;
       let near: number = 0;
       let far: number = 0;
       let other: number = 0;
@@ -48,10 +53,13 @@ export function boundMetaball(
           far += max * max;
         }
       }
-      const u: number = Math.max(0, 1 - near);
-      const l: number = Math.max(0, 1 - Math.max(far, other));
-      lower += strength * l * l * l;
+      const u: number = 1 - near;
+      if (u <= 0) continue;
+      reached?.push(support);
+      const { strength }: IMetaballSupport = support;
       upper += strength * u * u * u;
+      const l: number = 1 - Math.max(far, other);
+      if (l > 0) lower += strength * l * l * l;
     }
   }
   visit(root);

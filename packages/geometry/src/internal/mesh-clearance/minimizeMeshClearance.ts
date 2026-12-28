@@ -62,18 +62,18 @@ export function minimizeMeshClearance(
     return { ...refused, errors: [...errors, ...refused.errors] };
   }
   // The measurement admitted the index buffer; null means vertex triples.
-  const indices: number[] | Uint16Array | Uint32Array =
-    front.indices ??
-    Array.from(
-      { length: front.positions.length / 3 },
-      (_: unknown, i: number): number => i,
-    );
+  const indices: IAutoMovieMesh["indices"] = front.indices;
+  const corners: number = indices?.length ?? front.positions.length / 3;
+  const vertexAt = (corner: number): number =>
+    indices === null ? corner : indices[corner]!;
   const caps: Map<number, number> = new Map();
   for (const { triangle, minimum } of measured) {
     const deficit: number = clearance - minimum;
     if (deficit <= 0) continue;
-    for (const vertex of indices.slice(3 * triangle, 3 * triangle + 3))
+    for (let k: number = 0; k < 3; ++k) {
+      const vertex: number = vertexAt(3 * triangle + k);
       caps.set(vertex, Math.max(caps.get(vertex) ?? 0, deficit));
+    }
   }
   if (caps.size === 0) return answer([]);
   const vertices: number[] = [...caps.keys()].sort(
@@ -87,10 +87,17 @@ export function minimizeMeshClearance(
   );
   const mass: number[] = vertices.map((): number => 0);
   const p: ArrayLike<number> = front.positions;
-  for (let i: number = 0; i < indices.length; i += 3) {
-    const a: number = 3 * indices[i]!;
-    const b: number = 3 * indices[i + 1]!;
-    const c: number = 3 * indices[i + 2]!;
+  for (let i: number = 0; i < corners; i += 3) {
+    // A triangle none of whose corners travels gives its mass to none.
+    const ids: readonly (number | undefined)[] = [
+      lookup.get(vertexAt(i)),
+      lookup.get(vertexAt(i + 1)),
+      lookup.get(vertexAt(i + 2)),
+    ];
+    if (ids.every((id: number | undefined): boolean => id === undefined)) continue;
+    const a: number = 3 * vertexAt(i);
+    const b: number = 3 * vertexAt(i + 1);
+    const c: number = 3 * vertexAt(i + 2);
     const u: number[] = [
       p[b]! - p[a]!,
       p[b + 1]! - p[a + 1]!,
@@ -108,10 +115,7 @@ export function minimizeMeshClearance(
         u[2]! * v[0]! - u[0]! * v[2]!,
         u[0]! * v[1]! - u[1]! * v[0]!,
       ) / 6;
-    for (const vertex of indices.slice(i, i + 3)) {
-      const id: number | undefined = lookup.get(vertex);
-      if (id !== undefined) mass[id] += area;
-    }
+    for (const id of ids) if (id !== undefined) mass[id] += area;
   }
   const upper: number[] = vertices.map((id: number): number => caps.get(id)!);
   let unit: number = 0;
