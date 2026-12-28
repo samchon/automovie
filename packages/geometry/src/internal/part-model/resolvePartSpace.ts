@@ -19,6 +19,7 @@ import { invertFrame } from "../model-runtime/invertFrame";
 import { modelResult } from "../model-runtime/modelResult";
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
 import { planarRegionFailure } from "../planar-region/planarRegionFailure";
+import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
 import { of } from "../rigid-transforms/transform/of";
@@ -374,18 +375,21 @@ function passageRing(
   if (width === undefined || height === undefined) return null;
   if (width <= 0 || height <= 0) return null;
   const inWall: IAutoMovieTransform = compose(invertFrame(mount), restFrame);
-  const corners: IAutoMovieVector2[] = [
-    [-width / 2, 0],
-    [width / 2, 0],
-    [width / 2, height],
-    [-width / 2, height],
-  ].map(([x, y]) => {
-    const { translation } = compose(
-      inWall,
-      of({ x: x!, y: y!, z: 0 }, identity().rotation),
-    );
-    return { x: translation.x, y: translation.y };
+  const toWall = preparePoint({
+    position: inWall.translation,
+    rotation: inWall.rotation,
   });
+  const halfWidth: number = width / 2;
+  const p0 = toWall({ x: -halfWidth, y: 0, z: 0 });
+  const p1 = toWall({ x: halfWidth, y: 0, z: 0 });
+  const p2 = toWall({ x: halfWidth, y: height, z: 0 });
+  const p3 = toWall({ x: -halfWidth, y: height, z: 0 });
+  const corners: IAutoMovieVector2[] = [
+    { x: p0.x, y: p0.y },
+    { x: p1.x, y: p1.y },
+    { x: p2.x, y: p2.y },
+    { x: p3.x, y: p3.y },
+  ];
   const area: number = measurePlanarArea(corners);
   if (area === 0) return null;
   return ring(area < 0 ? corners.reverse() : corners);

@@ -8,6 +8,7 @@ import type {
 
 import type { ILoftLoop } from "../construction-profile/ILoftLoop";
 import { readLoftLoop } from "../construction-profile/readLoftLoop";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
@@ -44,11 +45,12 @@ export function evaluateLoftBoundaryEnd(
   }
   const read: ILoftLoop | string = readLoftLoop(loop);
   if (typeof read === "string") return { ok: false, reason: read };
-  const drawn: IDrawnLoop | string = prepareDrawnLoop(loop);
+  const drawn: IDrawnLoop | string = prepareDrawnLoop(loop, read);
   if (typeof drawn === "string") return { ok: false, reason: drawn };
 
-  const sectionIndex: number = end === "first" ? 0 : loop.sections.length - 1;
-  const endSection: IAutoMovieConstructionLoft.ISection = loop.sections[sectionIndex]!;
+  const loopSections = loop.sections;
+  const sectionIndex: number = end === "first" ? 0 : loopSections.length - 1;
+  const endSection: IAutoMovieConstructionLoft.ISection = loopSections[sectionIndex]!;
   if (endSection.outline.length < 3) {
     return {
       ok: false,
@@ -109,12 +111,14 @@ export function evaluateLoftBoundaryEnd(
   };
   const outwardAxis: IAutoMovieVector3 = toLinkDir(outwardAxisLocal);
 
+  const stationTol: number = weldDistance(Math.max(1, Math.abs(endStation)));
   let holeCountAtEnd: number = 0;
   let outerCountAtEnd: number = 0;
   for (const candidate of loft.loops) {
+    const candidateSections = candidate === loop ? loopSections : candidate.sections;
     const touches: boolean =
-      Math.abs(candidate.sections[0]!.station - endStation) <= 1e-9 ||
-      Math.abs(candidate.sections.at(-1)!.station - endStation) <= 1e-9;
+      Math.abs(candidateSections[0]!.station - endStation) <= stationTol ||
+      Math.abs(candidateSections.at(-1)!.station - endStation) <= stationTol;
     if (!touches) continue;
     if (candidate.hole === true) holeCountAtEnd += 1;
     else outerCountAtEnd += 1;
@@ -178,7 +182,10 @@ export function evaluateLoftBoundaryEnd(
         phase: number,
         within: number = phase,
       ): ReturnType<ILoftBoundaryEnd["sample"]> {
-        const [, dPhaseMm] = read2D(phase, within);
+        const [[xMm, yMm], dPhaseMm] = read2D(phase, within);
+        const point: IAutoMovieVector3 = toLinkPoint(
+          liftLocal(secFrameLocal, { x: xMm / 1000, y: yMm / 1000 }),
+        );
         const tRingLocal: IAutoMovieVector3 = add(
           scale(secFrameLocal.x, dPhaseMm[0] / 1000),
           scale(secFrameLocal.y, dPhaseMm[1] / 1000),
@@ -198,8 +205,9 @@ export function evaluateLoftBoundaryEnd(
           outwardSign,
         );
         const normalLen: number = length(normalRawLocal);
+        const tangentTol: number = weldDistance(1);
         const degenerateTangent: boolean =
-          ringLen <= 1e-12 || statLen <= 1e-12 || normalLen <= 1e-12;
+          ringLen <= tangentTol || statLen <= tangentTol || normalLen <= tangentTol;
         const ringTangent: IAutoMovieVector3 = degenerateTangent
           ? { x: 0, y: 0, z: 0 }
           : toLinkDir(scale(tRingLocal, 1 / ringLen));
@@ -207,6 +215,7 @@ export function evaluateLoftBoundaryEnd(
           ? { x: 0, y: 0, z: 0 }
           : toLinkDir(scale(normalRawLocal, 1 / normalLen));
         return {
+          point,
           ringTangent,
           stationDerivative: toLinkDir(tStatLocal),
           outwardNormal,

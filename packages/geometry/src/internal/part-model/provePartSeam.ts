@@ -230,10 +230,15 @@ export function provePartSeam(
     );
     return null;
   }
+  const planeScale: number = Math.max(
+    1,
+    length(endA.plane.origin),
+    length(endB.plane.origin),
+  );
   const planeOffset: number = Math.abs(
     dot(subtract(endB.plane.origin, endA.plane.origin), endA.plane.normal),
   );
-  if (planeOffset > policy.distance + 1e-9) {
+  if (planeOffset > policy.distance + weldDistance(planeScale)) {
     issues.tell(
       "model.drawing",
       "range",
@@ -339,23 +344,19 @@ export function provePartSeam(
       const frac: number = k / samplesPerSpan;
       const phaseA: number = phaseAt(arcA, frac);
       const phaseB: number = phaseAt(arcB, frac);
-      const pointA: IAutoMovieVector3 = endA.point(phaseA, withinA);
-      const pointB: IAutoMovieVector3 = endB.point(phaseB, withinB);
-      reach = Math.max(reach, length(pointA), length(pointB));
-      const sep: number = distance(pointA, pointB);
-      if (sep > maxG0) {
-        maxG0 = sep;
-        worstG0Span = spanIdx;
-      }
 
       (k === 0 ? startsA : betweenA).push(wrap01(phaseA));
       (k === 0 ? startsB : betweenB).push(wrap01(phaseB));
 
       // Check G1 only on smooth interior samples (k > 0 avoids sharp corners at span endpoints).
       const isCornerEndpoint: boolean = k === 0 && (span.startCornerA || span.startCornerB);
+      let pointA: IAutoMovieVector3;
+      let pointB: IAutoMovieVector3;
       if (policy.continuity === "G1" && !isCornerEndpoint) {
         const sampleA: Sample = endA.sample(phaseA, withinA);
         const sampleB: Sample = endB.sample(phaseB, withinB);
+        pointA = sampleA.point;
+        pointB = sampleB.point;
         smooth.push([sampleA, sampleB]);
         if (sampleA.degenerateTangent || sampleB.degenerateTangent) {
           issues.tell(
@@ -372,6 +373,15 @@ export function provePartSeam(
           maxG1 = angleDeg;
           worstG1Span = spanIdx;
         }
+      } else {
+        pointA = endA.point(phaseA, withinA);
+        pointB = endB.point(phaseB, withinB);
+      }
+      reach = Math.max(reach, length(pointA), length(pointB));
+      const sep: number = distance(pointA, pointB);
+      if (sep > maxG0) {
+        maxG0 = sep;
+        worstG0Span = spanIdx;
       }
     }
   }
@@ -391,7 +401,7 @@ export function provePartSeam(
   let needStripBlend: boolean = false;
   if (policy.continuity === "G1") {
     const allowedDeg: number = policy.angle!;
-    if (maxG1 > allowedDeg + 1e-9) {
+    if (maxG1 > allowedDeg + ANGLE_ROUNDING) {
       if (a.boundary.strip > 0 || b.boundary.strip > 0) {
         needStripBlend = true;
       } else {
@@ -429,7 +439,7 @@ export function provePartSeam(
         angleBetween(normalAlong(sampleA, scale(flow, dirA)), normalAlong(sampleB, scale(flow, dirB))),
       );
     }
-    if (!crosses || left > policy.angle! + 1e-9) {
+    if (!crosses || left > policy.angle! + ANGLE_ROUNDING) {
       issues.tell(
         "model.drawing",
         "range",
@@ -443,15 +453,25 @@ export function provePartSeam(
     }
   }
 
-  const meetOf = (own: 0 | 1): ((phase: number) => number) => (phase) => {
-    // A phase lies in the one span whose length it does not pass.
-    const [[from, to], share] = spans
-      .map((pair) => {
+  const meetOf = (own: 0 | 1): ((phase: number) => number) => {
+    const peer: 0 | 1 = own === 0 ? 1 : 0;
+    return (phase: number): number => {
+      // A phase lies in the one span whose length it does not pass.
+      let bestFrom: IArc = spans[0]![own];
+      let bestTo: IArc = spans[0]![peer];
+      let bestShare: number = turnFrom(bestFrom, phase) / bestFrom.delta;
+      for (let i: number = 1; i < spans.length; ++i) {
+        const pair = spans[i]!;
         const arc: IArc = pair[own];
-        return [[arc, pair[own === 0 ? 1 : 0]], turnFrom(arc, phase) / arc.delta] as const;
-      })
-      .reduce((best, one) => (one[1] < best[1] ? one : best));
-    return wrap01(phaseAt(to, arcShare(from, Math.min(1, share))));
+        const share: number = turnFrom(arc, phase) / arc.delta;
+        if (share < bestShare) {
+          bestShare = share;
+          bestFrom = arc;
+          bestTo = pair[peer];
+        }
+      }
+      return wrap01(phaseAt(bestTo, arcShare(bestFrom, Math.min(1, bestShare))));
+    };
   };
   const meetA: (phase: number) => number = meetOf(0);
   const meetB: (phase: number) => number = meetOf(1);
@@ -494,6 +514,12 @@ type Sample = ReturnType<ILoftBoundaryEnd["sample"]>;
 
 /** Least cosine between the axis and a surface that a strip can lead across the seam. */
 const LEAST_CROSSING: number = 1e-6;
+
+/** Unit-scale phase and overlap rounding bound derived from `weldDistance(1)`. */
+const PHASE_ROUNDING: number = weldDistance(1);
+
+/** Degrees of normal-angle rounding from finite-difference unit tangents (`weldDistance(1)` rad -> deg). */
+const ANGLE_ROUNDING: number = PHASE_ROUNDING * (180 / Math.PI);
 
 function angleBetween(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
   return acosBinary64(Math.max(-1, Math.min(1, dot(a, b)))) * (180 / Math.PI);
@@ -587,18 +613,41 @@ function alignLoopSpans(
     return { ok: true, spans };
   }
 
-  // Fallback when no named marks exist: align closest point on B to A(0) and split at corners.
+  // Fallback when no named marks exist: coarse-to-fine squared-distance search on B for A(0).
   const pA0: IAutoMovieVector3 = endA.point(0);
+  const distSqTo = (phase: number): number => {
+    const q: IAutoMovieVector3 = endB.point(wrap01(phase));
+    const dx: number = pA0.x - q.x;
+    const dy: number = pA0.y - q.y;
+    const dz: number = pA0.z - q.z;
+    return dx * dx + dy * dy + dz * dz;
+  };
   let bestBPhase: number = 0;
-  let bestDist: number = Infinity;
-  const probeCount: number = 128;
-  for (let i: number = 0; i < probeCount; ++i) {
-    const p: number = i / probeCount;
-    const d: number = distance(pA0, endB.point(p));
-    if (d < bestDist) {
-      bestDist = d;
+  let bestDistSq: number = Infinity;
+  const coarseCount: number = 16;
+  for (let i: number = 0; i < coarseCount; ++i) {
+    const p: number = i / coarseCount;
+    const d2: number = distSqTo(p);
+    if (d2 < bestDistSq) {
+      bestDistSq = d2;
       bestBPhase = p;
     }
+  }
+  let halfStep: number = 1 / coarseCount;
+  for (let round: number = 0; round < 4; ++round) {
+    const lo: number = bestBPhase - halfStep * 0.5;
+    const hi: number = bestBPhase + halfStep * 0.5;
+    const dLo: number = distSqTo(lo);
+    const dHi: number = distSqTo(hi);
+    if (dLo < bestDistSq) {
+      bestDistSq = dLo;
+      bestBPhase = wrap01(lo);
+    }
+    if (dHi < bestDistSq) {
+      bestDistSq = dHi;
+      bestBPhase = wrap01(hi);
+    }
+    halfStep *= 0.5;
   }
   const hasCornerA: boolean = endA.marks.some((m) => m.corner);
   const hasCornerB: boolean = endB.marks.some((m) => m.corner);
@@ -620,10 +669,10 @@ function alignLoopSpans(
 function spanDelta(start: number, end: number, reverse: boolean): number {
   if (!reverse) {
     const d: number = end - start;
-    return d > 1e-12 ? d : d + 1;
+    return d > PHASE_ROUNDING ? d : d + 1;
   }
   const d: number = start - end;
-  return d > 1e-12 ? d : d + 1;
+  return d > PHASE_ROUNDING ? d : d + 1;
 }
 
 /** A span of a ring with its length from the start to each of equal steps of phase. */
@@ -703,7 +752,7 @@ function signedArea2D(points: readonly IAutoMovieVector2[]): number {
 
 function wrap01(phase: number): number {
   const w: number = ((phase % 1) + 1) % 1;
-  return w >= 1 - 1e-12 ? 0 : w;
+  return w >= 1 - PHASE_ROUNDING ? 0 : w;
 }
 
 function stripInterval(
@@ -719,8 +768,11 @@ function overlapsClaimed(
   candidate: readonly [number, number],
 ): boolean {
   if (!existing) return false;
+  const tol: number = weldDistance(
+    Math.max(1, Math.abs(candidate[0]), Math.abs(candidate[1])),
+  );
   for (const [lo, hi] of existing) {
-    if (candidate[0] <= hi + 1e-12 && candidate[1] >= lo - 1e-12) return true;
+    if (candidate[0] <= hi + tol && candidate[1] >= lo - tol) return true;
   }
   return false;
 }

@@ -40,11 +40,12 @@ export interface ILoftBoundaryEnd {
   /** The point of the end ring at a curve phase, read on the piece of the curve that `within` lies on. */
   point(phase: number, within?: number): IAutoMovieVector3;
 
-  /** Evaluate the one-sided surface derivatives of the end ring at a curve phase. */
+  /** Evaluate the position and one-sided surface derivatives of the end ring at a curve phase. */
   sample(
     phase: number,
     within?: number,
   ): {
+    readonly point: IAutoMovieVector3;
     readonly ringTangent: IAutoMovieVector3;
     readonly stationDerivative: IAutoMovieVector3;
     readonly outwardNormal: IAutoMovieVector3;

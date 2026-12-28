@@ -191,6 +191,10 @@ export function assemblePartModel(
     const partsByLink: Map<string, string[]> = new Map();
     const surfaces: Record<string, string> = {};
 
+    const mountByLink: Map<
+      string,
+      ReturnType<typeof prepareCompose>
+    > = new Map();
     for (const item of rootTree.parts) {
       const linkFrame: IAutoMovieTransform = linkFramesMap.get(item.link) ?? identity();
       const restTransform: IAutoMovieTransform = compose(linkFrame, item.frameInLink);
@@ -211,10 +215,14 @@ export function assemblePartModel(
       if (item.surface !== null) surfaces[item.id] = item.surface;
       if (!item.drawnOnly && item.cell !== null) cells.set(item.id, item.cell);
       if (!item.drawnOnly && item.solids.length > 0) {
-        const mount = prepareCompose({
-          position: linkFrame.translation,
-          rotation: linkFrame.rotation,
-        });
+        let mount = mountByLink.get(item.link);
+        if (mount === undefined) {
+          mount = prepareCompose({
+            position: linkFrame.translation,
+            rotation: linkFrame.rotation,
+          });
+          mountByLink.set(item.link, mount);
+        }
         solids[item.id] = item.solids.map(
           (shape: IAutoMoviePhysicalShape): IAutoMoviePhysicalShape => ({
             ...shape,
@@ -2659,7 +2667,7 @@ export function assemblePartModel(
       const childBoundaryMaps: Map<IChildEntry, Map<string, ISubtreeBoundary>> = new Map();
       const childPartIds: Map<IChildEntry, Map<string, string>> = new Map();
       /** The parts of the model that each use is drawn as, all its copies together and each as `use[key]`. */
-      const childParts: Map<string, readonly string[]> = new Map();
+      const childParts: Map<string, string[]> = new Map();
       const localLinkFrames: ReadonlyMap<string, IAutoMovieTransform> =
         computeLocalLinkFrames(tree);
 
@@ -2694,6 +2702,10 @@ export function assemblePartModel(
           );
         }
 
+        const rootMount = prepareCompose({
+          position: placedChild.rootToMount.translation,
+          rotation: placedChild.rootToMount.rotation,
+        });
         const partIdMap: Map<string, string> = new Map();
         for (const p of sub.parts) {
           const newId: string = allocateId(usedNames, `${placedChild.child.label}:${p.id}`);
@@ -2704,10 +2716,7 @@ export function assemblePartModel(
             ? p.solids.map((s) => ({
                 ...s,
                 id: p.solids.length === 1 ? newId : allocateId(usedNames, `${newId}#s`),
-                transform: prepareCompose({
-                  position: placedChild.rootToMount.translation,
-                  rotation: placedChild.rootToMount.rotation,
-                })(s.transform),
+                transform: rootMount(s.transform),
               }))
             : p.solids.map((s) => ({
                 ...s,
@@ -2805,8 +2814,11 @@ export function assemblePartModel(
         }
 
         const { useName, label } = placedChild.child;
-        for (const name of label === useName || children.has(label) ? [useName] : [useName, label])
-          childParts.set(name, [...(childParts.get(name) ?? []), ...partIdMap.values()]);
+        for (const name of label === useName || children.has(label) ? [useName] : [useName, label]) {
+          let list: string[] | undefined = childParts.get(name);
+          if (!list) childParts.set(name, (list = []));
+          for (const pid of partIdMap.values()) list.push(pid);
+        }
 
         // Give the statements of the child for its rig the names and the frames that they have here.
         const rigNames: Map<string, string> = new Map([
@@ -4744,18 +4756,36 @@ function subtreeFromCompiled(
       },
     });
   }
+  const invLinkCache: Map<
+    string,
+    {
+      readonly invLink: IAutoMovieTransform;
+      readonly toLink: ReturnType<typeof prepareCompose>;
+      readonly toPoint: ReturnType<typeof preparePoint>;
+    }
+  > = new Map();
+  const getInvLink = (link: string) => {
+    let cached = invLinkCache.get(link);
+    if (cached === undefined) {
+      const linkFrame: IAutoMovieTransform = compiled.linkFrames[link] ?? identity();
+      const invLink: IAutoMovieTransform = invertFrame(linkFrame);
+      const rigid = { position: invLink.translation, rotation: invLink.rotation };
+      cached = {
+        invLink,
+        toLink: prepareCompose(rigid),
+        toPoint: preparePoint(rigid),
+      };
+      invLinkCache.set(link, cached);
+    }
+    return cached;
+  };
   for (const part of compiled.model.parts) {
     const link: string = compiled.links[part.id] ?? rootLink;
-    const linkFrame: IAutoMovieTransform = compiled.linkFrames[link] ?? identity();
-    const invLink: IAutoMovieTransform = invertFrame(linkFrame);
+    const { invLink, toLink } = getInvLink(link);
     const frameInLink: IAutoMovieTransform = compose(
       invLink,
       part.transform ?? identity(),
     );
-    const toLink = prepareCompose({
-      position: invLink.translation,
-      rotation: invLink.rotation,
-    });
     const partSolids: readonly IAutoMoviePhysicalShape[] = Object.hasOwn(
       compiled.solids,
       part.id,
@@ -4785,16 +4815,12 @@ function subtreeFromCompiled(
   }
   for (const [partId, moment] of Object.entries(compiled.moments)) {
     const link: string = compiled.links[partId] ?? rootLink;
-    const linkFrame: IAutoMovieTransform = compiled.linkFrames[link] ?? identity();
-    const invLink: IAutoMovieTransform = invertFrame(linkFrame);
+    const { invLink, toPoint } = getInvLink(link);
     tree.massItems.push({
       partId,
       link,
       mass: moment.mass,
-      localCom: preparePoint({
-        position: invLink.translation,
-        rotation: invLink.rotation,
-      })(moment.centerOfMass),
+      localCom: toPoint(moment.centerOfMass),
       inertia: moment.inertia,
       localInertiaRotation: multiply(invLink.rotation, moment.inertiaRotation),
       path: sourcePath,
@@ -5150,8 +5176,9 @@ function orderLinks(tree: ISubtree): string[] {
   for (const list of children.values()) list.sort(compareCodeUnits);
   const queue: string[] = [tree.rootLink];
   const seen: Set<string> = new Set([tree.rootLink]);
-  while (queue.length > 0) {
-    const id: string = queue.shift()!;
+  let head: number = 0;
+  while (head < queue.length) {
+    const id: string = queue[head++]!;
     ordered.push(id);
     for (const child of children.get(id) ?? []) {
       if (seen.has(child)) continue;

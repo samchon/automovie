@@ -10,4 +10,16 @@ export interface IProjectedPhysicalShape {
 
   /** Greatest coordinate along the axis. */
   readonly far: number;
+
+  /** Least X coordinate of the projected ring. */
+  readonly left: number;
+
+  /** Greatest X coordinate of the projected ring. */
+  readonly right: number;
+
+  /** Least Y coordinate of the projected ring. */
+  readonly bottom: number;
+
+  /** Greatest Y coordinate of the projected ring. */
+  readonly top: number;
 }

@@ -48,7 +48,10 @@ export function boundGuideReach(
           long += (most - least) / 2;
           continue;
         }
-        const end: number = length(addScaled(way, axis, least)) > length(addScaled(way, axis, most)) ? least : most;
+        // Since |axis| = 1, |way + s*axis|^2 = |way|^2 - (way·axis)^2 + (way·axis + s)^2.
+        const along: number = dot(way, axis);
+        const end: number =
+          Math.abs(along + least) > Math.abs(along + most) ? least : most;
         way = addScaled(way, axis, end);
         shift = addScaled(shift, axis, end);
       }

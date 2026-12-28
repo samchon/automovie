@@ -1,8 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
-import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
-import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
+import { writeSineCosine } from "../binary64/binary64Operations/writeSineCosine";
 import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
 import { addScaled, cross, distance, dot, subtract } from "../vectors/vector3";
@@ -42,8 +41,38 @@ export function measureGuideSeparation(
     const apart: number = distance(from, to);
     return { greatest: apart, bound: apart, settled: true, poses: 0 };
   }
-  const levers: readonly number[] = readLevers(steps, to);
-  const centre: readonly number[] = steps.map(({ range }) => middle(range));
+  const trig: Float64Array = new Float64Array(2);
+  const preparedSteps: readonly IPreparedStep[] = steps.map((step): IPreparedStep => {
+    const [least, most]: readonly [number, number] = step.range;
+    if (!step.turns) {
+      return {
+        step,
+        least,
+        most,
+        cosLeast: 1,
+        sinLeast: 0,
+        cosMost: 1,
+        sinMost: 0,
+      };
+    }
+    writeSineCosine(least * DEG2RAD, trig, 0);
+    const sinLeast: number = trig[0]!;
+    const cosLeast: number = trig[1]!;
+    writeSineCosine(most * DEG2RAD, trig, 0);
+    return {
+      step,
+      least,
+      most,
+      cosLeast,
+      sinLeast,
+      cosMost: trig[1]!,
+      sinMost: trig[0]!,
+    };
+  });
+  const levers: readonly number[] = readLevers(preparedSteps, to);
+  const centre: readonly number[] = preparedSteps.map(({ least, most }) => (least + most) / 2);
+  const stepCos: Float64Array = new Float64Array(steps.length);
+  const stepSin: Float64Array = new Float64Array(steps.length);
   let poses: number = 0;
   let greatest: number = 0;
   climb([...centre], carried(centre));
@@ -55,7 +84,7 @@ export function measureGuideSeparation(
   const open: ISpan[] = [
     look(
       centre,
-      steps.map(({ turns, range: [least, most] }) =>
+      preparedSteps.map(({ step: { turns }, least, most }) =>
         turns ? Math.min(180, (most - least) / 2) : (most - least) / 2),
     ),
   ];
@@ -109,9 +138,11 @@ export function measureGuideSeparation(
       ++poses;
       const points: readonly IAutoMovieVector3[] = round === 0 ? start : carried(values);
       let target: IAutoMovieVector3 = from;
-      for (const [i, step] of steps.entries()) {
-        values[i] = farthest(step, points[i]!, target, values[i]!);
-        target = move(step, -values[i]!, target);
+      for (let i: number = 0; i < preparedSteps.length; ++i) {
+        const prepared: IPreparedStep = preparedSteps[i]!;
+        const chosen: number = farthest(prepared, points[i]!, target, values[i]!);
+        values[i] = chosen;
+        target = moveValue(prepared.step, -chosen, target, trig);
       }
       const apart: number = distance(target, to);
       const gain: number = apart - greatest;
@@ -126,7 +157,15 @@ export function measureGuideSeparation(
     let point: IAutoMovieVector3 = to;
     for (let i: number = steps.length - 1; i >= 0; --i) {
       points[i] = point;
-      if (i > 0) point = move(steps[i]!, values[i]!, point);
+      const step: IGuideStep = preparedSteps[i]!.step;
+      if (step.turns) {
+        writeSineCosine(values[i]! * DEG2RAD, trig, 0);
+        stepSin[i] = trig[0]!;
+        stepCos[i] = trig[1]!;
+        if (i > 0) point = moveTrig(step, stepCos[i]!, stepSin[i]!, point);
+      } else if (i > 0) {
+        point = addScaled(point, step.axis, values[i]!);
+      }
     }
     return points;
   }
@@ -142,8 +181,14 @@ export function measureGuideSeparation(
     let arc: number = 0;
     // Turns of the steps before this one, which bend the way of this one.
     let turned: number = 0;
-    for (const [i, step] of steps.entries()) {
-      const moved: IAutoMovieVector3 = i > 0 ? points[i - 1]! : move(step, at[0]!, points[0]!);
+    for (let i: number = 0; i < preparedSteps.length; ++i) {
+      const step: IGuideStep = preparedSteps[i]!.step;
+      const moved: IAutoMovieVector3 =
+        i > 0
+          ? points[i - 1]!
+          : step.turns
+            ? moveTrig(step, stepCos[0]!, stepSin[0]!, points[0]!)
+            : addScaled(points[0]!, step.axis, at[0]!);
       const way: IAutoMovieVector3 = step.turns
         ? cross(step.axis, subtract(moved, step.origin))
         : step.axis;
@@ -154,7 +199,9 @@ export function measureGuideSeparation(
       if (step.turns) turned += by;
       arc += most;
       chord += step.turns ? Math.min(most, 2 * levers[i]!) : most;
-      target = move(step, -at[i]!, target);
+      target = step.turns
+        ? moveTrig(step, stepCos[i]!, -stepSin[i]!, target)
+        : addScaled(target, step.axis, -at[i]!);
     }
     const apart: number = distance(target, to);
     if (apart > greatest) climb([...at], points);
@@ -177,33 +224,40 @@ interface ISpan {
   readonly bound: number;
 }
 
+interface IPreparedStep {
+  readonly step: IGuideStep;
+  readonly least: number;
+  readonly most: number;
+  readonly cosLeast: number;
+  readonly sinLeast: number;
+  readonly cosMost: number;
+  readonly sinMost: number;
+}
+
 /** Farthest that the point carried by each step can stand from its line. */
-function readLevers(steps: readonly IGuideStep[], to: IAutoMovieVector3): readonly number[] {
+function readLevers(
+  steps: readonly IPreparedStep[],
+  to: IAutoMovieVector3,
+): readonly number[] {
   const levers: number[] = new Array<number>(steps.length);
   let from: IAutoMovieVector3 = to;
   let lever: number = 0;
   for (let i: number = steps.length - 1; i >= 0; --i) {
-    const { turns, origin, range } = steps[i]!;
+    const { step: { turns, origin }, least, most } = steps[i]!;
     lever += distance(from, origin);
     levers[i] = lever;
-    if (!turns) lever += Math.max(Math.abs(range[0]), Math.abs(range[1]));
+    if (!turns) lever += Math.max(Math.abs(least), Math.abs(most));
     from = origin;
   }
   return levers;
 }
 
-function middle([least, most]: readonly [number, number]): number {
-  return (least + most) / 2;
-}
-
-function move(
-  { turns, origin, axis }: IGuideStep,
-  value: number,
+function moveTrig(
+  { origin, axis }: IGuideStep,
+  cosine: number,
+  sine: number,
   point: IAutoMovieVector3,
 ): IAutoMovieVector3 {
-  if (!turns) return addScaled(point, axis, value);
-  const cosine: number = cosBinary64(value * DEG2RAD);
-  const sine: number = sinBinary64(value * DEG2RAD);
   const arm: IAutoMovieVector3 = subtract(point, origin);
   const side: IAutoMovieVector3 = cross(axis, arm);
   const along: number = dot(axis, arm) * (1 - cosine);
@@ -214,9 +268,28 @@ function move(
   };
 }
 
+function moveValue(
+  step: IGuideStep,
+  value: number,
+  point: IAutoMovieVector3,
+  trig: Float64Array,
+): IAutoMovieVector3 {
+  if (!step.turns) return addScaled(point, step.axis, value);
+  writeSineCosine(value * DEG2RAD, trig, 0);
+  return moveTrig(step, trig[1]!, trig[0]!, point);
+}
+
 /** The value of one step that carries `point` farthest from `target`. */
 function farthest(
-  { turns, origin, axis, range: [least, most] }: IGuideStep,
+  {
+    step: { turns, origin, axis },
+    least,
+    most,
+    cosLeast,
+    sinLeast,
+    cosMost,
+    sinMost,
+  }: IPreparedStep,
   point: IAutoMovieVector3,
   target: IAutoMovieVector3,
   present: number,
@@ -234,7 +307,7 @@ function farthest(
   const opposite: number = atan2Binary64(-odd, -even) * RAD2DEG;
   const inside: number = opposite + 360 * Math.ceil((least - opposite) / 360);
   if (inside <= most) return inside;
-  const toward = (value: number): number =>
-    even * cosBinary64(value * DEG2RAD) + odd * sinBinary64(value * DEG2RAD);
-  return toward(least) < toward(most) ? least : most;
+  return even * cosLeast + odd * sinLeast < even * cosMost + odd * sinMost
+    ? least
+    : most;
 }

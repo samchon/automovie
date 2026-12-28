@@ -106,5 +106,11 @@ describe("projectPhysicalShapeToXY", () => {
     const top: number = Math.max(...upright.ring.map(({ y }) => y));
     assert.ok(top > -1 + 0.85 - 1e-12 && top < -1 + 0.6 + 0.25 * 1.0087);
     near(upright.far, 5.25);
+
+    // NM51: projected shape returns exact 2D bounding box alongside ring and Z depth.
+    near(ball.left, Math.min(...ball.ring.map(({ x }) => x)));
+    near(ball.right, Math.max(...ball.ring.map(({ x }) => x)));
+    near(ball.bottom, Math.min(...ball.ring.map(({ y }) => y)));
+    near(ball.top, Math.max(...ball.ring.map(({ y }) => y)));
   });
 });

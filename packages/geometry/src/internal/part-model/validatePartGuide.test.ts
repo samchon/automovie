@@ -252,4 +252,28 @@ describe("guides over the travel of the joints between their ports", () => {
     const { errors } = check([hinge(v(0, 0, 0), null)], v(0, 0, 0), v(0, 0, 0), -1).issues;
     assert.deepEqual(errors.map(({ kind, value }) => [kind, value]), [["range", -1]]);
   });
+
+  test("precomputes revolute range endpoints once outside the pose search (NM50)", async () => {
+    const { measureGuideSeparation } = await import("./measureGuideSeparation");
+    let rangeReads: number = 0;
+    const rawSteps = [
+      { turns: true, origin: v(0.1, 0, 0), axis: v(0, 1, 0), range: [-35, 70] as readonly [number, number] },
+      { turns: true, origin: v(0.2, 0.3, 0.9), axis: v(-1, 0, 0), range: [10, 145] as readonly [number, number] },
+    ];
+    const trackedSteps = rawSteps.map((step) =>
+      new Proxy(step, {
+        get(target, prop, receiver) {
+          if (prop === "range") rangeReads += 1;
+          return Reflect.get(target, prop, receiver);
+        },
+      }),
+    );
+    const baseline = measureGuideSeparation(rawSteps, v(0.4, 0.2, -0.1), v(0.3, 0.5, 1.4), 1.5);
+    const actual = measureGuideSeparation(trackedSteps, v(0.4, 0.2, -0.1), v(0.3, 0.5, 1.4), 1.5);
+    assert.deepEqual(actual, baseline);
+    assert.ok(actual.settled && actual.greatest > 1.5);
+    // Old measureGuideSeparation read step.range inside farthest() on every climb round (> 20 reads);
+    // precomputing step bounds & endpoint trig once outside the loop keeps range reads <= 6 for 2 steps.
+    assert.ok(rangeReads <= 6, `expected <= 6 step.range reads for 2 steps, got ${rangeReads}`);
+  });
 });

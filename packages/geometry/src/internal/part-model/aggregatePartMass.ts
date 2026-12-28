@@ -38,6 +38,13 @@ export function aggregatePartMass(
   const masses: Record<string, number> = {};
   const moments: Record<string, IAutoMovieCombinePhysicalMassProperties.IPart> = {};
   const byLink: Map<string, IAutoMovieCombinePhysicalMassProperties.IPart[]> = new Map();
+  const invByLink: Map<
+    string,
+    {
+      readonly invRot: IAutoMovieTransform["rotation"];
+      readonly toLocal: (point: IAutoMovieVector3) => IAutoMovieVector3;
+    }
+  > = new Map();
   const allRows: IAutoMovieCombinePhysicalMassProperties.IPart[] = [];
   const seenParts: Set<string> = new Set();
 
@@ -75,18 +82,27 @@ export function aggregatePartMass(
     moments[item.partId] = row;
     allRows.push(row);
 
-    const linkFrame: IAutoMovieTransform | undefined = linkFrames.get(item.link);
-    if (linkFrame) {
-      const invLink: IAutoMovieTransform = invertFrame(linkFrame);
-      const localCom: IAutoMovieVector3 = preparePoint({
-        position: invLink.translation,
-        rotation: invLink.rotation,
-      })(item.centerOfMass);
+    let cachedInv = invByLink.get(item.link);
+    if (cachedInv === undefined) {
+      const linkFrame: IAutoMovieTransform | undefined = linkFrames.get(item.link);
+      if (linkFrame) {
+        const invLink: IAutoMovieTransform = invertFrame(linkFrame);
+        cachedInv = {
+          invRot: invLink.rotation,
+          toLocal: preparePoint({
+            position: invLink.translation,
+            rotation: invLink.rotation,
+          }),
+        };
+        invByLink.set(item.link, cachedInv);
+      }
+    }
+    if (cachedInv !== undefined) {
       const localRow: IAutoMovieCombinePhysicalMassProperties.IPart = {
         mass: item.mass,
-        centerOfMass: localCom,
+        centerOfMass: cachedInv.toLocal(item.centerOfMass),
         inertia: item.inertia,
-        inertiaRotation: multiply(invLink.rotation, item.inertiaRotation),
+        inertiaRotation: multiply(cachedInv.invRot, item.inertiaRotation),
       };
       const list: IAutoMovieCombinePhysicalMassProperties.IPart[] | undefined =
         byLink.get(item.link);

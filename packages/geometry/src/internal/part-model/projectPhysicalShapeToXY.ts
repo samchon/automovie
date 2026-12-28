@@ -17,14 +17,19 @@ import type { IProjectedPhysicalShape } from "./IProjectedPhysicalShape";
 /** Sides of the polygon about a circle. It passes the circle by at most 0.87 % of the radius. */
 const CIRCLE_SIDES: number = 24;
 
+/** Circumscribed regular polygon secant `1 / cos(pi / CIRCLE_SIDES)`. */
+const ROUND_SECANT: number = 1 / cosBinary64(Math.PI / CIRCLE_SIDES);
+
+/** Reusable planar convex hull projector over `{ x, y }` vertices. */
+const HULL_XY = prepareVertices("x", "y");
+
 /** Unit circumscribed polygon directions (`[cos, sin] / cos(pi / CIRCLE_SIDES)`). */
 const ROUND_UNIT_RING: readonly (readonly [number, number])[] = (() => {
-  const scale: number = 1 / cosBinary64(Math.PI / CIRCLE_SIDES);
   const turn: Float64Array = new Float64Array(2);
   const ring: (readonly [number, number])[] = [];
   for (let i: number = 0; i < CIRCLE_SIDES; ++i) {
     writeSineCosine((2 * Math.PI * i) / CIRCLE_SIDES, turn, 0);
-    ring.push([scale * turn[1]!, scale * turn[0]!]);
+    ring.push([ROUND_SECANT * turn[1]!, ROUND_SECANT * turn[0]!]);
   }
   return ring;
 })();
@@ -77,25 +82,43 @@ export function projectPhysicalShapeToXY(
   }
   const near: number = minZ - reach;
   const far: number = maxZ + reach;
+  const pad: number = reach === 0 ? 0 : reach * ROUND_SECANT;
+  const left: number = minX - pad;
+  const right: number = maxX + pad;
+  const bottom: number = minY - pad;
+  const top: number = maxY + pad;
   if (window !== undefined) {
     if (
       (window.far !== undefined && near >= window.far) ||
-      (window.near !== undefined && far <= window.near)
+      (window.near !== undefined && far <= window.near) ||
+      right <= window.left ||
+      left >= window.right ||
+      top <= window.bottom ||
+      bottom >= window.top
     )
-      return { ring: [], near, far };
-    const pad: number = reach === 0 ? 0 : reach / cosBinary64(Math.PI / CIRCLE_SIDES);
-    if (
-      maxX + pad <= window.left ||
-      minX - pad >= window.right ||
-      maxY + pad <= window.bottom ||
-      minY - pad >= window.top
-    )
-      return { ring: [], near, far };
+      return { ring: [], near, far, left, right, bottom, top };
+  }
+  if (shape.kind === "sphere") {
+    if (!(reach > 0)) return { ring: [], near, far, left, right, bottom, top };
+    const cx: number = centers[0]!.x;
+    const cy: number = centers[0]!.y;
+    const ring: IAutoMovieVector2[] = new Array<IAutoMovieVector2>(
+      ROUND_UNIT_RING.length,
+    );
+    for (let i: number = 0; i < ROUND_UNIT_RING.length; ++i) {
+      const [ux, uy] = ROUND_UNIT_RING[i]!;
+      ring[i] = { x: cx + reach * ux, y: cy + reach * uy };
+    }
+    return { ring, near, far, left, right, bottom, top };
   }
   return {
-    ring: prepareVertices("x", "y")(reach === 0 ? centers.map(flat) : round()),
+    ring: HULL_XY(reach === 0 ? centers.map(flat) : round()),
     near,
     far,
+    left,
+    right,
+    bottom,
+    top,
   };
 
   function round(): IAutoMovieVector2[] {

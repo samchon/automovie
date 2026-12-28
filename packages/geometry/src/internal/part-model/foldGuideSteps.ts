@@ -4,6 +4,9 @@ import { weldDistance } from "../mesh-topology/weldDistance";
 import { cross, dot, length, subtract } from "../vectors/vector3";
 import type { IGuideStep } from "./IGuideStep";
 
+/** Maximum cross-product sine for two unit axes treated as parallel. */
+const PARALLEL_SIN: number = weldDistance(1);
+
 /**
  * Leave the steps of a way that part its two ends, each kind of travel once.
  *
@@ -64,7 +67,7 @@ function dropIdle(
 }
 
 function relate(a: IGuideStep, b: IGuideStep, near: number): Relation {
-  const parallel: boolean = length(cross(a.axis, b.axis)) <= weldDistance(1);
+  const parallel: boolean = length(cross(a.axis, b.axis)) <= PARALLEL_SIN;
   if (!a.turns && !b.turns) return parallel ? "one" : "apart";
   if (!parallel) return "fixed";
   if (a.turns !== b.turns) return "apart";

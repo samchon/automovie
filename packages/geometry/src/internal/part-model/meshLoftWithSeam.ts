@@ -236,17 +236,16 @@ export function meshLoftWithSeam(
       if (r > 0) {
         for (let j: number = 0; j < ring.length; ++j) {
           const k: number = (j + 1) % ring.length;
-          const [a, b, c, d] = [before[j]!, before[k]!, ring[j]!, ring[k]!];
-          for (const face of forward
-            ? [
-                [a, b, c],
-                [b, d, c],
-              ]
-            : [
-                [a, c, b],
-                [b, c, d],
-              ]) {
-            if (new Set(face).size === 3) indices.push(...face);
+          const a: number = before[j]!;
+          const b: number = before[k]!;
+          const c: number = ring[j]!;
+          const d: number = ring[k]!;
+          if (forward) {
+            if (a !== b && b !== c && c !== a) indices.push(a, b, c);
+            if (b !== d && d !== c && c !== b) indices.push(b, d, c);
+          } else {
+            if (a !== c && c !== b && b !== a) indices.push(a, c, b);
+            if (b !== c && c !== d && d !== b) indices.push(b, c, d);
           }
         }
       }

@@ -76,14 +76,29 @@ export function evaluatePartOpeningPassage(
     .map((shape) => projectPhysicalShapeToXY(shape, worldToWall, extraWindow))
     .filter((shape) => shape.ring.length >= 3 && shape.near < far && shape.far > near);
 
-  const blockers: readonly IAutoMoviePlanarRegion[] = [...own, ...carried]
-    .filter(({ ring }) => {
-      // A solid beside the passage takes part in no polygon clip.
-      if (ring.length < 3) return false;
-      const box = bounds2D(ring);
-      return box.left < right && box.right > left && box.bottom < top && box.top > bottom;
-    })
-    .map(({ ring }) => ({ outer: ring }));
+  const blockers: IAutoMoviePlanarRegion[] = [];
+  for (const shape of own) {
+    if (
+      shape.ring.length >= 3 &&
+      shape.left < right &&
+      shape.right > left &&
+      shape.bottom < top &&
+      shape.top > bottom
+    ) {
+      blockers.push({ outer: shape.ring });
+    }
+  }
+  for (const shape of carried) {
+    if (
+      shape.ring.length >= 3 &&
+      shape.left < right &&
+      shape.right > left &&
+      shape.bottom < top &&
+      shape.top > bottom
+    ) {
+      blockers.push({ outer: shape.ring });
+    }
+  }
 
   let free: readonly IAutoMoviePlanarRegion[] = [{ outer: [...base] }];
   // The wall stands wherever the site of the passage reaches past the cut.
