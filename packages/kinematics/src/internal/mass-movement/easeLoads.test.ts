@@ -56,10 +56,12 @@ test.each([12, -4.62])("the reversed rise starts at zero load for either slope (
     const { place, rate } = rise.read(second === 0.4 ? 0.2 : 0.6 - second);
     return { place, rate: { ...rate, y: -rate.y } };
   };
+  let reads = 0;
   const eased = easeLoads(
     { stretches, wants: [], end: null, base: null }, { fall: 9.81, near: 1e-9, tolerance: 0.001 },
-    [[], []], { seconds: [0, 0.4, 0.6], read }, [false, false],
+    [[], []], { seconds: [0, 0.4, 0.6], read: (second) => { ++reads; return read(second); } }, [false, false],
   );
+  assert.ok(reads <= 20, `landing stopBehind + roomForPush should use closed-form root (<= 20 reads), got ${reads}`);
   assert.equal(eased.seconds.length, 8);
   assert.deepEqual(eased.landings, new Set([0.4]));
   for (const second of [0, 0.4, 0.6])

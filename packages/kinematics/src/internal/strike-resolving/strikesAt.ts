@@ -23,13 +23,23 @@ export function strikesAt(
     return one < other ? `${one} ${other}` : `${other} ${one}`;
   };
   const found: Map<number, IStrike[]> = new Map();
+  const seenPairs: Map<number, Set<string>> = new Map();
   const all: readonly IStrike[] = [...statements.keys()]
     .flatMap((statement) => strikesOf(timed, statement))
     .sort((a, b) => a.second - b.second || rankOf(a) - rankOf(b) || a.statement - b.statement);
   for (const strike of all) {
-    const own: IStrike[] = found.get(strike.second) ?? [];
-    if (!own.some((one) => pairOf(one) === pairOf(strike))) own.push(strike);
-    found.set(strike.second, own);
+    let pairs: Set<string> | undefined = seenPairs.get(strike.second);
+    let own: IStrike[] | undefined = found.get(strike.second);
+    if (pairs === undefined || own === undefined) {
+      pairs = new Set();
+      own = [];
+      seenPairs.set(strike.second, pairs);
+      found.set(strike.second, own);
+    }
+    const key: string = pairOf(strike);
+    if (pairs.has(key)) continue;
+    pairs.add(key);
+    own.push(strike);
   }
   return found;
 }

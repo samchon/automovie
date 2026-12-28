@@ -340,19 +340,45 @@ export function easeLoads(
    * all the way there, and in the first half of that time it still has the room to sink a little more.
    */
   function stopBehind(edge: number, speed: number): number {
-    const sinks = (second: number): boolean => read(second, "left").rate.y <
-      -STILL * speed;
+    const threshold: number = -STILL * speed;
+    const sinks = (second: number): boolean => read(second, "left").rate.y < threshold;
     const keys: readonly number[] = [...seconds, ...stretches.map(({ end }) => end)]
       .filter((second) => second > edge + near).sort((a, b) => a - b);
     const index: number = keys.findIndex((second) => !sinks(second));
     if (index < 0) return Infinity;
-    let [from, to]: readonly number[] = [keys[index - 1] ?? edge, keys[index]!];
-    while (to! - from! > near) {
-      const middle: number = (from! + to!) / 2;
+    let [from, to]: [number, number] = [keys[index - 1] ?? edge, keys[index]!];
+    const span: number = to - from;
+    if (span <= near) return to - edge;
+    const r0: number = read(from, "right").rate.y - threshold;
+    if (r0 >= 0) return from - edge;
+    const r1: number = read(to, "left").rate.y - threshold;
+    const rm: number = read(from + span / 2, "right").rate.y - threshold;
+    // Between consecutive knots the vertical velocity of a cubic track is quadratic:
+    // q(s) = r0 + b s + c s² on s ∈ [0, 1] with q(0) = r0 < 0 and q(1) = r1 >= 0.
+    const b: number = 4 * rm - 3 * r0 - r1;
+    const c: number = 2 * (r0 - 2 * rm + r1);
+    const scale: number = Math.max(Math.abs(b), Math.abs(r0), Math.abs(r1));
+    let share: number = -1;
+    if (Math.abs(c) <= 1e-12 * scale) {
+      if (b > 0) share = -r0 / b;
+    } else {
+      const disc: number = b * b - 4 * c * r0;
+      if (disc >= 0) {
+        const root: number = Math.sqrt(disc);
+        share = b >= 0 ? (-2 * r0) / (b + root) : (-b + root) / (2 * c);
+      }
+    }
+    if (share > 0 && share <= 1) {
+      const at: number = from + share * span;
+      if (Math.abs(read(at, "left").rate.y - threshold) <= STILL * speed)
+        return at - edge;
+    }
+    while (to - from > near) {
+      const middle: number = (from + to) / 2;
       if (sinks(middle)) from = middle;
       else to = middle;
     }
-    return to! - edge;
+    return to - edge;
   }
 
   /** Seconds from an edge to the next place that is wanted, or to where something else decides the movement. */

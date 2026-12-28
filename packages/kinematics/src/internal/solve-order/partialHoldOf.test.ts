@@ -167,6 +167,18 @@ describe("Partly constrained carry propagation", (): void => {
     assert.ok(baseCoords.includes(0) && baseCoords.includes(1), `primary slider must belong to ordered pose unknowns: ${JSON.stringify(withGoal.parts)}`);
     assert.ok(baseCoords.includes(2) && baseCoords.includes(3), `secondary slider must belong to ordered pose unknowns: ${JSON.stringify(withGoal.parts)}`);
 
+    // With open: null (as used by decidingStatements / wayTracks / findMassGroups),
+    // partial carry propagation must still open the bearer chain when a goal moves the load.
+    const withNullOpen = acceptStaged(AutoMovieKinematicsSolveOrder.order({
+      staging, reads, active: Int32Array.of(2, 3, 4), open: null, rows: new Int32Array(0),
+    }));
+    assert.deepEqual(withNullOpen.carried, [], "bounded grip must not rigidify the load with open: null");
+    const nullOpenBase = withNullOpen.parts.flatMap((part) =>
+      part.unknowns.filter(({ body }) => body === 0).flatMap(({ coordinates }) => [...coordinates]),
+    );
+    assert.ok(nullOpenBase.includes(0) && nullOpenBase.includes(1), `primary slider must remain open with open: null: ${JSON.stringify(withNullOpen.parts)}`);
+    assert.ok(nullOpenBase.includes(2) && nullOpenBase.includes(3), `secondary slider must remain open with open: null: ${JSON.stringify(withNullOpen.parts)}`);
+
     // No-goal control: with only primary hold active, the bearer stays frozen and carries normally.
     const noGoal = acceptStaged(AutoMovieKinematicsSolveOrder.order({
       staging, reads, active: Int32Array.of(2), open, rows: new Int32Array(0),
@@ -175,6 +187,13 @@ describe("Partly constrained carry propagation", (): void => {
       part.unknowns.filter(({ body }) => body === 0).flatMap(({ coordinates }) => [...coordinates]),
     );
     assert.deepEqual(noGoalBase, [], "no-goal control must not move the bearer");
+    const noGoalNullOpen = acceptStaged(AutoMovieKinematicsSolveOrder.order({
+      staging, reads, active: Int32Array.of(2), open: null, rows: new Int32Array(0),
+    }));
+    const noGoalNullBase = noGoalNullOpen.parts.flatMap((part) =>
+      part.unknowns.filter(({ body }) => body === 0).flatMap(({ coordinates }) => [...coordinates]),
+    );
+    assert.deepEqual(noGoalNullBase, [], "no-goal control with open: null must not move the bearer");
 
     // End-to-end solve: both sliders move, goal and both holds are met.
     const timed = timeStaging(raw);
