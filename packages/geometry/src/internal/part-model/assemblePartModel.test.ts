@@ -64,6 +64,107 @@ const doors = (
 
 const zero = { least: 0, most: 0 } as const;
 
+test("deferred mass leaves no transformed rows until requested and restores all products", () => {
+  const counts = [4, 8].map((n) => {
+    const part: IAutoMoviePartAssembly = {
+      ...doors({}),
+      uses: { ...doors({}).uses, strips: { part: block({}), copies: Array.from(
+        { length: n - 3 }, (_, i) => ({ key: String(i),
+          frame: { xyz: [i / 2, 1, 2], xyzw: [0, 0, 0, 1] } }),
+      ) } },
+    };
+    const input = { id: "reader", root: { part } };
+    const request = { ...input, mass: "omit" as const };
+    const pending = AutoMovieGeometryModel.assemblePart(request);
+    const full = AutoMovieGeometryModel.assemblePart(input);
+    assert.ok(pending.success && full.success);
+    assert.equal(Object.keys(full.value.moments).length, n);
+    assert.deepEqual(pending.value.solids, full.value.solids);
+    assert.deepEqual(pending.value.statedRig, full.value.statedRig);
+    assert.deepEqual(AutoMovieGeometryModel.finishPartMass(pending.value), full.value);
+    assert.equal(AutoMovieGeometryModel.finishPartMass(full.value), full.value);
+    const reference = { id: "other", root: {
+      part: { type: "reference", target: "part-model", id: input.id },
+    } } as const;
+    const placed = AutoMovieGeometryModel.assemblePart({
+      ...reference, mass: "omit", resolveCompiled: () => pending.value,
+    });
+    const baseline = AutoMovieGeometryModel.assemblePart({
+      ...reference, resolveCompiled: () => full.value,
+    });
+    assert.ok(placed.success && baseline.success);
+    assert.deepEqual(AutoMovieGeometryModel.finishPartMass(placed.value), baseline.value);
+    return Object.keys(pending.value.moments).length;
+  });
+  assert.deepEqual(counts, [0, 0]);
+});
+
+test("deferred mass never needs a physical form for a simple drawing", () => {
+  const counts = [4, 8].map((n) => {
+    let calls = 0;
+    for (let i = 1; i <= n; ++i) {
+      const made = AutoMovieGeometryModel.assemblePart({
+        id: "paint", root: { part: { ...block({}), element: { ...block({}).element,
+          shape: i % 2 ? { type: "cylinder", radius: i, height: 1 } :
+            { type: "box", width: i, height: 1, depth: 1 },
+          weight: { type: "drawing" },
+        } } },
+        formsOf: (request) => {
+          ++calls;
+          return AutoMovieGeometryModel.buildForms(request);
+        },
+      });
+      assert.ok(made.success);
+      assert.equal(made.value.model.parts.length, 1);
+      assert.deepEqual(made.value.solids, {});
+      assert.deepEqual(made.value.unknownMass, []);
+    }
+    return calls;
+  });
+  assert.deepEqual(counts, [0, 0]);
+});
+
+test("deferred mass preserves diagnostics for extreme weights, invalid drawing sizes and unbound totals", () => {
+  for (const [shape, weight] of [
+    [{ type: "cylinder", radius: -1, height: 2 }, { type: "drawing" }],
+    [{ type: "box", width: 1e200, height: 1, depth: 1 }, { type: "drawing" }],
+    [{ type: "box", width: 8, height: 9, depth: 10 }, { type: "measured", kg: Number.MAX_VALUE }],
+    [{ type: "box", width: 1, height: 1, depth: 1 }, { type: "allocated" }],
+  ] as const) {
+    const part: IAutoMoviePartLeaf = {
+      ...block({}), element: { ...block({}).element, shape, weight },
+    };
+    const input = { id: "invalid", root: { part } };
+    const full = AutoMovieGeometryModel.assemblePart(input);
+    assert.ok(!full.success, JSON.stringify({ shape, weight }));
+    if (weight.type === "measured") {
+      assert.deepEqual(full.value?.moments, {});
+      assert.deepEqual(full.errors.map(({ reason }) => reason), [
+        'Principal inertia overflowed binary64 for "invalid".',
+      ]);
+    }
+    assert.deepEqual(AutoMovieGeometryModel.assemblePart({ ...input, mass: "omit" }), full);
+  }
+});
+
+test("deferred mass preserves allocated shares when their sum exceeds binary64", () => {
+  const allocate = (share: number) => {
+    const leaf = block({ pin: port(0, 0, 0) });
+    const use = { part: { ...leaf, element: { ...leaf.element,
+      weight: { type: "allocated" as const, share },
+    } } };
+    return AutoMovieGeometryModel.assemblePart({ id: "pair", root: { part: {
+      type: "assembly", base: "base", totalKg: 2, uses: { base: use, other: use },
+      joins: { pin: { type: "fixed", from: { use: "base", name: "pin" }, to: { use: "other", name: "pin" } } },
+    } } });
+  };
+  const large = allocate(1e308);
+  const small = allocate(1);
+  assert.ok(large.success && small.success);
+  assert.deepEqual(large.value.masses, { "base:base": 1, "other:other": 1 });
+  assert.deepEqual(large.value.model.properties, small.value.model.properties);
+});
+
 /** One entry of every form that an assembly may state for its rig. */
 const everything: IAutoMovieModelRig = {
   channels: [{ id: "key", unit: "share", range: { least: 0, most: 1 }, rest: 0, speed: 2, tolerance: 0.01 }],
@@ -741,6 +842,7 @@ test("shares out a drawn total and meets the exact mass of a round part with it"
     assert.ok(!lost.success && lost.value !== null);
     assert.deepEqual(lost.errors.map(({ producer, segments }) => [producer, segments]), [["model.bind", ["root", "totalKg"]]]);
     assert.deepEqual(lost.value.unweighed, ["foot:foot"]);
+    assert.deepEqual(lost.value.unknownMass, ["foot:foot"]);
   }
 });
 
@@ -1592,6 +1694,7 @@ test("scales volume-weighted allocated mass by relative density and supports den
   assert.equal(mixed.value.masses["foam:foam"], undefined);
   assert.ok(mixed.value.solids["foam:foam"]!.length > 0);
   assert.ok(mixed.value.unweighed.includes("foam:foam"));
+  assert.deepEqual(mixed.value.unknownMass, []);
 
   // Standalone density: 0 leaf retains its collider and needs no enclosing totalKg.
   const weightless = AutoMovieGeometryModel.assemblePart({
@@ -1601,6 +1704,7 @@ test("scales volume-weighted allocated mass by relative density and supports den
   assert.ok(weightless.success, JSON.stringify(weightless));
   assert.equal(weightless.value.masses["weightless"], undefined);
   assert.ok(weightless.value.solids["weightless"]!.length > 0);
+  assert.deepEqual(weightless.value.unknownMass, []);
 
   // Reject share+density conflict, negative density, and hollow: true with positive density.
   const conflict = AutoMovieGeometryModel.assemblePart({

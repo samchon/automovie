@@ -77,6 +77,7 @@ import { srgbHexToLinearColor } from "../color-transfer/srgbColor/srgbHexToLinea
 import { UNSTATED_LOOK } from "../physical-material/UNSTATED_LOOK";
 import { namedSubstances } from "../physical-material/namedSubstances";
 import { digestPlainContent } from "../plain-content/digestPlainContent";
+import { plainDrawing } from "./plainDrawing";
 import { prepareCompose } from "../rigid-transforms/rigidTransform/prepareCompose";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose } from "../rigid-transforms/transform/compose";
@@ -87,8 +88,8 @@ import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { distance, dot, scale, subtract } from "../vectors/vector3";
 import type { IAssemblyNames } from "./IAssemblyNames";
 import type { IPartLineSpec } from "./IPartLineSpec";
-import type { IPartMassContribution } from "./IPartMassContribution";
 import { aggregatePartMass } from "./aggregatePartMass";
+import { deferredPartIds, placePartMass } from "./finishPartMass";
 import { balanceAllocated } from "./balanceAllocated";
 import { bindPartPayload } from "./bindPartPayload";
 import { buildPartFollowChain } from "./buildPartFollowChain";
@@ -327,34 +328,20 @@ export function assemblePartModel(
         .map((law) => law.id),
     );
 
-    // Transform each resolved mass contribution ONCE into model rest coordinates.
-    const contributions: IPartMassContribution[] = rootTree.massItems.map(
-      (item: ISubtreeMassItem): IPartMassContribution => {
-        const linkFrame: IAutoMovieTransform = linkFramesMap.get(item.link) ?? identity();
-        const worldCom: IAutoMovieVector3 = preparePoint({
-          position: linkFrame.translation,
-          rotation: linkFrame.rotation,
-        })(item.localCom);
-        return {
-          partId: item.partId,
-          link: item.link,
-          mass: item.mass,
-          centerOfMass: worldCom,
-          inertia: item.inertia,
-          inertiaRotation: multiply(linkFrame.rotation, item.localInertiaRotation),
-          path: item.path,
-        };
-      },
-    );
-
-    const { masses, moments, properties, linkProperties } = aggregatePartMass(
-      contributions,
-      linkFramesMap,
-      issues,
-    );
-    const unweighed: string[] = parts
-      .filter((part: IAutoMovieModelPart): boolean => !Object.hasOwn(masses, part.id))
-      .map((part: IAutoMovieModelPart): string => part.id);
+    // Allocation, balance and validation belong to the declaration. Rest
+    // transforms and tensors belong to the first physical product reader.
+    const deferred = input.mass === "omit" && rootTree.massItems.length
+      ? deferredPartIds(rootTree.massItems, linkFramesMap) : undefined;
+    const { masses, moments, properties, linkProperties } = deferred || !rootTree.massItems.length
+      ? { masses: {}, moments: {}, properties: null, linkProperties: {} }
+      : aggregatePartMass(placePartMass(rootTree.massItems, linkFramesMap), linkFramesMap, issues);
+    const unweighed: string[] = [];
+    const unknownMass: string[] = [];
+    for (const item of rootTree.parts) {
+      if (deferred ? deferred.has(item.id) : Object.hasOwn(masses, item.id)) continue;
+      unweighed.push(item.id);
+      if (!item.drawnOnly && !item.weightless) unknownMass.push(item.id);
+    }
 
     // Finalize public ports, controls, sites, bands, boundaries, seams, occurrences.
     const ports: Record<string, IAutoMovieGeometryPartCompiled.IPort> = {};
@@ -743,6 +730,8 @@ export function assemblePartModel(
       features,
       contacts,
       unweighed,
+      unknownMass,
+      ...(deferred && { deferredMass: rootTree.massItems }),
       solids,
       joints,
       links: partLinks,
@@ -1243,7 +1232,8 @@ export function assemblePartModel(
           if (row) row.names.push(partName);
           else unstatedLooks.set(field, { path: [...elementPath, field], names: [partName] });
         }
-        const forms = buildForms(boundElement.shape, [...elementPath, "shape"], !drawnOnly);
+        const plain = drawnOnly && !formControl && plainDrawing(boundElement.shape);
+        const forms = plain ? [] : buildForms(boundElement.shape, [...elementPath, "shape"], !drawnOnly);
         const drawn = formControl
           ? formLeaf(formControl, boundElement.shape, forms)
           : forms;
@@ -1273,10 +1263,12 @@ export function assemblePartModel(
         }[] = [];
         let totalVolume: number = 0;
 
-        for (const [index, form] of forms.entries()) {
-          const geometry = drawn[index]!.geometry;
+        const pieces: readonly Pick<IModelForm, "geometry" | "frame" | "cell" | "solid" | "loose">[] =
+          plain ? [{ geometry: plain, frame: identity() }] : forms;
+        for (const [index, form] of pieces.entries()) {
+          const geometry = plain || drawn[index]!.geometry;
           const partId: string =
-            forms.length === 1 ? partName : JSON.stringify([partName, index]);
+            pieces.length === 1 ? partName : JSON.stringify([partName, index]);
           partIds.push(partId);
           if (form.loose) (tree.looseParts ??= []).push(partId);
           if (
@@ -1309,6 +1301,8 @@ export function assemblePartModel(
             cell: !drawnOnly ? (form.cell ?? null) : null,
             solids: solidList,
             drawnOnly,
+            weightless: boundElement.weight?.type === "allocated" &&
+              boundElement.weight.density === 0 && boundElement.weight.share === undefined,
             occurrence: occPath,
             featureIndex: index,
             sourcePath,
@@ -4630,20 +4624,13 @@ interface ISubtreePart {
   readonly cell: IAutoMovieCompiledModel.ICell | null;
   readonly solids: readonly IAutoMoviePhysicalShape[];
   readonly drawnOnly: boolean;
+  readonly weightless?: boolean;
   readonly occurrence: readonly string[];
   readonly featureIndex: number;
   readonly sourcePath: readonly (string | number)[];
 }
 
-interface ISubtreeMassItem {
-  readonly partId: string;
-  readonly link: string;
-  readonly mass: number;
-  readonly localCom: IAutoMovieVector3;
-  readonly inertia: IAutoMovieVector3;
-  readonly localInertiaRotation: IAutoMovieTransform["rotation"];
-  readonly path: readonly (string | number)[];
-}
+type ISubtreeMassItem = IAutoMovieGeometryPartCompiled.IMassItem;
 
 interface IPendingAllocated {
   /** Its stated share of the mass, or null where its volume decides. */
@@ -5013,6 +5000,12 @@ function rigidFrame(
 /** Convert immutable compiled properties to link coordinates once per referenced record. */
 function prepareCompiledParts(compiled: IAutoMovieGeometryPartCompiled) {
   const rootLink = compiled.rootLink;
+  const unknown = new Set(compiled.unknownMass ?? compiled.unweighed);
+  const weighted = compiled.deferredMass
+    ? Object.fromEntries(placePartMass(compiled.deferredMass, new Map(Object.entries(compiled.linkFrames)))
+        .sort((a, b) => compareCodeUnits(a.partId, b.partId))
+        .map((row) => [row.partId, row] as const))
+    : compiled.moments;
   const parts: Omit<ISubtreePart, "occurrence" | "sourcePath">[] = [];
   const massItems: Omit<ISubtreeMassItem, "path">[] = [];
   const frames = new Map<string, IAutoMovieTransform>();
@@ -5068,11 +5061,12 @@ function prepareCompiledParts(compiled: IAutoMovieGeometryPartCompiled) {
         : null,
       cell: compiled.model.cells.get(part.id) ?? null,
       solids: partSolids,
-      drawnOnly: !Object.hasOwn(compiled.masses, part.id) && partSolids.length === 0,
+      drawnOnly: !Object.hasOwn(weighted, part.id) && partSolids.length === 0 && !unknown.has(part.id),
+      weightless: !unknown.has(part.id) && !Object.hasOwn(weighted, part.id),
       featureIndex: 0,
     });
   }
-  for (const [partId, moment] of Object.entries(compiled.moments)) {
+  for (const [partId, moment] of Object.entries(weighted)) {
     const link: string = compiled.links[partId] ?? rootLink;
     const { invLink, toPoint } = getInvLink(link);
     massItems.push({

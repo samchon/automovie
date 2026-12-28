@@ -21,6 +21,7 @@ import { modelResult } from "../internal/model-runtime/modelResult";
 import { restExtent as restExtentInternal } from "../internal/model-runtime/restExtent";
 import { assemblePartModel } from "../internal/part-model/assemblePartModel";
 import { drawPartForm } from "../internal/part-model/drawPartForm";
+import { finishPartMass as finishMass } from "../internal/part-model/finishPartMass";
 import { evaluatePartExpression as evaluatePartExpressionInternal } from "../internal/part-model/evaluatePartExpression";
 import { evaluatePartOpeningPassage as evaluatePartOpeningPassageInternal } from "../internal/part-model/evaluatePartOpeningPassage";
 import { prepareOpeningBlockers as prepareBlockers } from "../internal/part-model/prepareOpeningBlockers";
@@ -40,6 +41,9 @@ import type { IAutoMovieGeometryPartSpaceInput } from "./IAutoMovieGeometryPartS
 export namespace AutoMovieGeometryModel {
   /** Pass one thing through its declared shapes, vertices and sites together. */
   export const reshape = modelReshape;
+
+  /** Add the physical products of an assembly whose input deferred mass. */
+  export const finishPartMass = finishMass;
 
   /**
    * Compile a reusable part-model tree into immutable physical, kinematic and

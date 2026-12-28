@@ -49,6 +49,12 @@ export interface IAutoMovieGeometryPartCompiled {
   /** Compiled part identifiers without a physical mass contribution (such as drawn-only leaves). */
   readonly unweighed: readonly string[];
 
+  /** Physical parts with no assigned mass, excluding known weightless colliders and drawings. */
+  readonly unknownMass?: readonly string[];
+
+  /** Validated link-local masses awaiting a physical product request. */
+  readonly deferredMass?: readonly IAutoMovieGeometryPartCompiled.IMassItem[];
+
   /** Physical collision shapes keyed by compiled part identifier, in model rest coordinates. */
   readonly solids: Readonly<Record<string, readonly IAutoMoviePhysicalShape[]>>;
 
@@ -132,6 +138,17 @@ export interface IAutoMovieGeometryPartCompiled {
 }
 
 export namespace IAutoMovieGeometryPartCompiled {
+  /** One contribution in its carrying link before rest placement. */
+  export interface IMassItem {
+    readonly partId: string;
+    readonly link: string;
+    readonly mass: number;
+    readonly localCom: IAutoMovieVector3;
+    readonly inertia: IAutoMovieVector3;
+    readonly localInertiaRotation: IAutoMovieTransform["rotation"];
+    readonly path: readonly (string | number)[];
+  }
+
   /** Resolved public port on one rigid link. */
   export interface IPort {
     /** Link identifier carrying this port. */

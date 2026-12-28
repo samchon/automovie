@@ -73,6 +73,9 @@ function nameLeaf(
       [name(key), shapes.map((shape) => ({ ...shape, id: name(key) }))])),
     fixedParts: source.fixedParts.map(name),
     unweighed: source.unweighed.map(name),
+    ...(source.unknownMass && { unknownMass: source.unknownMass.map(name) }),
+    ...(source.deferredMass && { deferredMass: source.deferredMass.map((item) =>
+      ({ ...item, partId: name(item.partId) })) }),
     ...(source.looseParts && { looseParts: source.looseParts.map(name) }),
     features: source.features.map((row) => ({ ...row, partId: name(row.partId) })),
     contacts: source.contacts.map((row) => ({ ...row, part: name(row.part) })),

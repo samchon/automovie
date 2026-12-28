@@ -29,6 +29,7 @@ import { prepareAxisAngle } from "../rotation/quaternion/prepareAxisAngle";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { add, dot, scale } from "../vectors/vector3";
 import { transformToPartFrame } from "./transformToPartFrame";
+import { finishPartMass } from "./finishPartMass";
 
 /**
  * Prepare a pure-geometry pose, solid and drive-inertia reader over a compiled part-model.
@@ -127,7 +128,7 @@ export function preparePartReader(
   > => {
     if (momentsByLink === null) {
       momentsByLink = new Map();
-      for (const [partId, moment] of Object.entries(compiled.moments)) {
+      for (const [partId, moment] of Object.entries(finishPartMass(compiled).moments)) {
         const link: string = compiled.links[partId] ?? compiled.rootLink;
         let list = momentsByLink.get(link);
         if (!list) {
@@ -140,6 +141,7 @@ export function preparePartReader(
     return momentsByLink;
   };
 
+  let loads: Map<string, IAutoMovieGeometryPartPoseReader.IDriveLoad> | undefined;
   const reader: IAutoMovieGeometryPartPoseReader = {
     pose(
       values: Readonly<Record<string, number>>,
@@ -304,6 +306,14 @@ export function preparePartReader(
         };
       }
 
+      const known = loads?.get(ctrl.target);
+      if (known) return { success: true, value: known };
+      const keep = (value: IAutoMovieGeometryPartPoseReader.IDriveLoad) => {
+        loads ??= new Map();
+        loads.set(ctrl.target, value);
+        return { success: true as const, value };
+      };
+
       // Collect the joint link and all moving descendant links once.
       const subtreeLinks: Set<string> = new Set();
       const stack: string[] = [ctrl.target];
@@ -332,22 +342,12 @@ export function preparePartReader(
       const jointFrame: IAutoMovieTransform =
         compiled.linkFrames[ctrl.target] ?? identity();
       if (rows.length === 0) {
-        return {
-          success: true,
-          value: {
-            mass: 0,
-            centerOfMass: jointFrame.translation,
-            axisInertia: 0,
-          },
-        };
+        return keep({ mass: 0, centerOfMass: jointFrame.translation, axisInertia: 0 });
       }
       const centerOfMass: IAutoMovieVector3 =
         rows.length === 1 ? { ...rows[0]!.centerOfMass } : scale(first, 1 / mass);
       if (joint.axes[0]!.unit === "m") {
-        return {
-          success: true,
-          value: { mass, centerOfMass, axisInertia: mass },
-        };
+        return keep({ mass, centerOfMass, axisInertia: mass });
       }
       const tensorAboutJoint: number[][] = preparePhysicalInertiaTensor(rows)(
         rows,
@@ -370,10 +370,7 @@ export function preparePartReader(
         tensorAboutJoint[2]![1]! * axisDir.y +
         tensorAboutJoint[2]![2]! * axisDir.z;
       const axisInertia: number = dot(axisDir, { x: tx, y: ty, z: tz });
-      return {
-        success: true,
-        value: { mass, centerOfMass, axisInertia },
-      };
+      return keep({ mass, centerOfMass, axisInertia });
     },
   };
 

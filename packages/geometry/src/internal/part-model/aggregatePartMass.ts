@@ -72,6 +72,19 @@ export function aggregatePartMass(
       );
       continue;
     }
+    // Scaling a unit inertia by kilograms can overflow before rotation
+    // multiplies an infinite principal value by a zero basis component.
+    const { x, y, z } = item.inertia;
+    if (Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) === Infinity) {
+      issues.tell(
+        "model.mass",
+        "range",
+        item.path,
+        `Principal inertia overflowed binary64 for "${item.partId}".`,
+        item.mass,
+      );
+      continue;
+    }
     masses[item.partId] = item.mass;
     const row: IAutoMovieCombinePhysicalMassProperties.IPart = {
       mass: item.mass,

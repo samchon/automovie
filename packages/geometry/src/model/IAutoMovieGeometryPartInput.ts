@@ -18,6 +18,13 @@ export interface IAutoMovieGeometryPartInput {
   readonly root: IAutoMoviePartUse;
 
   /**
+   * Defer the physical mass tables for readers that only need geometry.
+   * Finish with AutoMovieGeometryModel.finishPartMass before reading
+   * weights, moments, dimensions, the scene body or drive loads.
+   */
+  readonly mass?: "omit";
+
+  /**
    * Optional resolver for `"part-model"` references returning raw root occurrences.
    *
    * Returns `null` when the referenced declaration is absent.

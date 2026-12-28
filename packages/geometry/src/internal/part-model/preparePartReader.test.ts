@@ -88,6 +88,31 @@ function buildFixture(): IAutoMovieGeometryPartCompiled {
 }
 
 describe("preparePartReader", () => {
+  test("drive inertia visits each immutable subtree once on demand", () => {
+    const compiled = buildFixture();
+    const counts = [4, 8].map((n) => {
+      let visits = 0;
+      const linkChildren = new Proxy(compiled.linkChildren, {
+        get(target, key, receiver) {
+          ++visits;
+          return Reflect.get(target, key, receiver);
+        },
+      });
+      const made = AutoMovieGeometryModel.preparePart({ ...compiled, linkChildren }, { ports: [], controls: ["hinge"] });
+      assert.ok(made.success);
+      assert.equal(visits, 0);
+      for (let i = 0; i < n; ++i) {
+        const load: ReturnType<IAutoMovieGeometryPartPoseReader["driveInertia"]> =
+          made.value.driveInertia("hinge");
+        assert.ok(load.success);
+        assert.equal(load.value.mass, 6.5);
+        assert.ok(load.value.axisInertia > 0);
+      }
+      return visits;
+    });
+    assert.deepEqual(counts, [1, 1]);
+  });
+
   test("reads part freedoms without touching solids or assembling another model", () => {
     const compiled = buildFixture();
     let reads: number = 0;
