@@ -414,7 +414,7 @@ function readRig(rig: IAutoMovieRig): IRead {
   );
   const value: IAutoMovieResolvedRig = {
     rig,
-    digest: refused ? "" : digestRig(rig),
+    ...(refused ? { digest: "" } : digestRig(rig)),
     links: layout.links,
     coordinates,
     sites,

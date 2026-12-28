@@ -35,7 +35,7 @@ export function adoptState(
       !rig ||
       body.sample.type !== "present" ||
       rig.digest === body.rig.digest ||
-      wholeDigest(rig) !== wholeDigest(body.rig)
+      structureOf(rig) !== structureOf(body.rig)
     )
       return body;
     return { ...body, rig, sample: renumber(body.rig, body.sample, rig) };
@@ -45,8 +45,8 @@ export function adoptState(
     : { ...state, bodies };
 }
 
-function wholeDigest({ digest, whole }: IAutoMovieResolvedRig): string {
-  return whole?.digest ?? digest;
+function structureOf({ digest, whole, structure }: IAutoMovieResolvedRig): string {
+  return structure ?? whole?.digest ?? digest;
 }
 
 function renumber(

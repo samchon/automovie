@@ -64,6 +64,31 @@ function near(state: IAutoMovieStagedState, expected: IAutoMovieStagedState): vo
 }
 
 describe("adoptState", (): void => {
+  test("a drawing measurement changes the digest but keeps the moving clock", () => {
+    const measured = AutoMovieKinematicsRigAdmission.admit({
+      rig: {
+        ...CLOCK,
+        links: CLOCK.links.map((link) => link.id === "case" ? { ...link, drawn: 0.01 } : link),
+      },
+      keep: ["minute"],
+    });
+    assert.ok(measured.success);
+    const plain = admit("hour");
+    assert.notEqual(plain.whole!.digest, measured.value.whole!.digest);
+    for (const [before, after] of [[plain, measured.value], [measured.value, plain]] as const) {
+      const adopted = adoptState(stateOf(before), { clock: after })!;
+      assert.equal(adopted.bodies[0]!.rig, after);
+      near(adopted, stateOf(after));
+    }
+    const changed = AutoMovieKinematicsRigAdmission.admit({
+      rig: { ...CLOCK, links: CLOCK.links.map((link) =>
+        link.id === "weight" ? { ...link, mass: { ...NOTHING, mass: 3 } } : link) },
+    });
+    assert.ok(changed.success);
+    const before = stateOf(measured.value);
+    assert.equal(adoptState(before, { clock: changed.value }), before);
+  });
+
   test("goes on where the two stagings name other links of one body", (): void => {
     const [none, hour, both] = [admit(), admit("hour"), admit("hour", "minute")];
     assert.deepEqual([none, hour, both].map(({ links }) => links.length), [2, 3, 4]);

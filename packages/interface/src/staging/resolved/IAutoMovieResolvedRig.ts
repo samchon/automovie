@@ -22,6 +22,13 @@ export interface IAutoMovieResolvedRig {
    */
   readonly digest: string;
 
+  /**
+   * Digest of the full rig without measurements of how far the drawing extends
+   * beyond the solids. Used only to carry state across a change of clearance.
+   * Absent, the full digest already describes this structure.
+   */
+  readonly structure?: string;
+
   /** The links from the root outward. */
   readonly links: readonly IAutoMovieResolvedLink[];
 
@@ -72,7 +79,7 @@ export namespace IAutoMovieResolvedRig {
       IAutoMovieResolvedRig,
       "rig" | "links" | "coordinates" | "couplings"
     > {
-    /** Digest of the rig as it was admitted, whatever was left out. Two motions of one body share it. */
+    /** Digest of the rig as it was admitted, including drawing measurements, whatever was left out. */
     readonly digest: string;
 
     /** Number of the first link, coordinate and coupling that was left out. */

@@ -81,6 +81,7 @@ export function leaveFollowers(
   );
   return {
     ...kept,
+    ...(given.structure !== undefined && { structure: given.structure }),
     digest: `${given.digest}/without/${AutoMovieGeometryTextDigest.sha256(JSON.stringify([...ids]))}`,
     whole: {
       digest: given.digest,
