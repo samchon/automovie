@@ -167,8 +167,9 @@ export function carveRecoveryHull(
   const sx: number = spacing[0];
   const sy: number = spacing[1];
   const sz: number = spacing[2];
-  // Precompute all 7 non-zero cube edge lengths once from `spacing` instead of
-  // calling `hypot` for every surface vertex.
+  // Precompute nominal diagonal cube edge lengths once from `spacing` and flag
+  // any diagonal near a power-of-two multiple of `toleranceMm` so ambiguous
+  // halving boundaries resolve from actual endpoint coordinates.
   const edgeLengths: Float64Array = Float64Array.of(
     0,
     sx,
@@ -179,6 +180,22 @@ export function carveRecoveryHull(
     AutoMovieGeometryMath.hypot(sy, sz),
     AutoMovieGeometryMath.hypot(sx, sy, sz),
   );
+  const edgeAmbiguous: Uint8Array = new Uint8Array(8);
+  for (const mask of [3, 5, 6, 7]) {
+    const nominal: number = edgeLengths[mask]!;
+    const tol: number = input.toleranceMm;
+    if (nominal <= tol) {
+      if (tol - nominal <= 32 * Number.EPSILON * tol) edgeAmbiguous[mask] = 1;
+    } else {
+      let scaled: number = tol;
+      while (scaled * 2 < nominal) scaled *= 2;
+      if (
+        Math.abs(nominal - scaled) <= 32 * Number.EPSILON * nominal ||
+        Math.abs(nominal - scaled * 2) <= 32 * Number.EPSILON * nominal
+      )
+        edgeAmbiguous[mask] = 1;
+    }
+  }
   function place(i: number, j: number, k: number): AutoMovieVector3Tuple {
     return [
       low0 + (i - 0.5) * sx,
@@ -330,7 +347,16 @@ export function carveRecoveryHull(
     let my: number = (fy + ty) / 2;
     let mz: number = (fz + tz) / 2;
     const point: AutoMovieVector3Tuple = [mx, my, mz];
-    let length: number = edgeLengths[mask]!;
+    let length: number =
+      mask === 1
+        ? Math.abs(tx - fx)
+        : mask === 2
+          ? Math.abs(ty - fy)
+          : mask === 4
+            ? Math.abs(tz - fz)
+            : edgeAmbiguous[mask] === 1
+              ? AutoMovieGeometryMath.hypot(tx - fx, ty - fy, tz - fz)
+              : edgeLengths[mask]!;
     while (
       length > input.toleranceMm &&
       ((mx !== fx && mx !== tx) ||

@@ -257,4 +257,46 @@ describe("carveRecoveryHull", (): void => {
     assert.equal(okBlock([2, 2, 0], [3, 3, 0]), "inside");
     assert.equal(reads, 16);
   });
+
+  test("resolves edge halving from actual endpoints at ambiguous spacing/tolerance boundaries including translated and diagonal grids", (): void => {
+    // Exact Share counterexample: unit box [0,1]^3 with spacing = tolerance = 0.1 mm,
+    // consecutive x coordinates 0.05 and 0.15000000000000002 differ by 0.10000000000000002 > 0.1,
+    // so a crossing at x = 0.12 must bisect to 0.125 (not stop at 0.1).
+    const twoPixel: IAutoMovieRecoveryHullView = {
+      id: "edge",
+      width: 2,
+      height: 1,
+      coverage: [1, 0],
+      projection: [1, 0, 0, 0.88, 0, 0, 0, 0.5, 0, 0, 0, 1],
+    };
+    const res = carveRecoveryHull({
+      minimumMm: [0, 0, 0],
+      maximumMm: [1, 1, 1],
+      spacingMm: 0.1,
+      toleranceMm: 0.1,
+      maxSamples: 100_000,
+      views: [twoPixel],
+    });
+    const xs = new Set(hull(res).verticesMm.map((v): number => v[0]));
+    assert.ok(xs.has(0.125), `expected bisected x=0.125 in ${[...xs].slice(0, 6).join(",")}`);
+    assert.ok(!xs.has(0.1), `unexpected unbisected x=0.1 in ${[...xs].slice(0, 6).join(",")}`);
+
+    // Translated grid + diagonal edge parity against exact spacing*sqrt(2) boundary.
+    const diagTol: number = Math.hypot(0.1, 0.1);
+    const translated = carveRecoveryHull({
+      minimumMm: [10, 10, 10],
+      maximumMm: [11, 11, 11],
+      spacingMm: 0.1,
+      toleranceMm: diagTol,
+      maxSamples: 100_000,
+      views: [{
+        id: "shifted",
+        width: 2,
+        height: 1,
+        coverage: [1, 0],
+        projection: [1, 0, 0, -9.12, 0, 0, 0, 0.5, 0, 0, 0, 1],
+      }],
+    });
+    assert.ok(hull(translated).triangles.length > 0);
+  });
 });
