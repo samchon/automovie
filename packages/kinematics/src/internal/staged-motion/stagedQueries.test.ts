@@ -196,6 +196,33 @@ describe("Queries on the sample of a staged motion", (): void => {
     assert.equal(Sampling.bodySpeed(rig, present([0, 0, 0, 0, 0, 0, 1], null)), null);
   });
 
+  test.each([16, 32])("zero slopes do not hide a step, held jump or rise over %i passes", (count) => {
+    const whole = { start: 0, end: count };
+    const at = standCurve("place", [1, 2, 3], whole);
+    const turn = standCurve("attitude", [0, 0, 0, 1], whole);
+    const one = standCurve("scalar", [3], { start: 0, end: 1 });
+    const still = (curve: IAutoMovieStagedMotion["curves"][number], start: number, end: number) =>
+      Sampling.isBodyStillOn({ curves: [at, turn, curve] }, {
+        placements: [{ type: "free", interval: whole, place: 0, attitude: 1 }],
+        loose: [], coordinates: Int32Array.of(2),
+      }, start, end);
+    const jumps = {
+      ...one, times: Float64Array.of(0, 1, count), coefficients: Float64Array.of(3, 0, 0, 0, 4, 0, 0, 0),
+    };
+    assert.equal(still(jumps, 0, 0.5), true);
+    assert.equal(still(jumps, 1.5, count), true);
+    assert.equal(still(jumps, 0, 1), false);
+    assert.equal(still(jumps, 1, count), false);
+    const held = { ...one, terminal: Float64Array.of(4) };
+    assert.equal(still(held, 0, 0.9), true);
+    assert.equal(still(held, 0, 1), false);
+    for (const rise of [0, 1]) {
+      const repeated = { ...one, repeats: { count, rise: Float64Array.of(rise) } };
+      assert.equal(still(repeated, 0, count), rise === 0);
+      assert.equal(still(repeated, 0.1, 0.9), true);
+    }
+  });
+
   test("a body is still only where every curve, loose part, parting and opened lock that touches the time allows it", (): void => {
     const whole = { start: 0, end: 2 };
     const motion: Pick<IAutoMovieStagedMotion, "curves"> = {

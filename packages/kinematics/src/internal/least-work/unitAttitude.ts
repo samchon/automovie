@@ -24,6 +24,16 @@ export function unitAttitude(
   undecided?: (start: number, end: number) => void,
 ): IAutoMovieStagedCurve {
   if (curve.kind !== "attitude") return curve;
+  if (curve.terminal) {
+    const length = Math.hypot(...curve.terminal);
+    if (length === 0 || !Number.isFinite(length)) {
+      const last = curve.times[curve.times.length - 1]!;
+      undecided?.(last, last);
+      undecided = undefined;
+      curve = { ...curve, terminal: Float64Array.of(0, 0, 0, 1) };
+    } else if (Math.abs(length - 1) > checkAttitude.UNIT)
+      curve = { ...curve, terminal: curve.terminal.map((value) => value / length) };
+  }
   const fault = checkAttitude(curve);
   if (fault === null) return curve;
   if (fault.found === null) {
@@ -38,6 +48,7 @@ export function unitAttitude(
   const buf: Float64Array = new Float64Array(16);
   const source = new Float64Array(16);
   let prevEnd: readonly [number, number, number, number] | null = null;
+  let terminal = curve.terminal;
 
   for (let i: number = 0; i < pieces; ++i) {
     const t0: number = times[i]!;
@@ -46,6 +57,7 @@ export function unitAttitude(
     const startSample: ISample = evalProjected(coefficients, base, 0, source);
     const empty = source.every((value) => value === 0);
     const endSample: ISample = evalProjected(coefficients, base, t1 - t0);
+    const originalEnd = terminal && i === pieces - 1 ? endSample.q.slice() : undefined;
     const stack: ISpanTask[] = [
       { a: t0, b: t1, depth: 0, start: startSample, end: endSample },
     ];
@@ -128,6 +140,8 @@ export function unitAttitude(
       for (let k: number = 0; k < 16; ++k) outCoeffs.push(buf[k]!);
       prevEnd = [end.q[0], end.q[1], end.q[2], end.q[3]];
     }
+    if (terminal && originalEnd && originalEnd.some((value, c) => value * endSample.q[c]! < 0))
+      terminal = terminal.map((value) => -value);
   }
 
   return {
@@ -135,7 +149,7 @@ export function unitAttitude(
     width: 4,
     times: Float64Array.from(outTimes),
     coefficients: Float64Array.from(outCoeffs),
-    ...(curve.terminal === undefined ? {} : { terminal: curve.terminal }),
+    ...(terminal === undefined ? {} : { terminal }),
     ...(curve.repeats === undefined ? {} : { repeats: curve.repeats }),
   };
 }

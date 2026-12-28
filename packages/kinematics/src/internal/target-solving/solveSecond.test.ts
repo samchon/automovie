@@ -471,6 +471,56 @@ test("solving independent hinges cannot move an offset grip a second time", (): 
 });
 
 
+test.each([4, 8])("a sparse lift reads its clearance opponent but none of %i unrelated bodies", (count) => {
+  const root = (x: number) => ({ ...TRIAL_ORIGIN, position: { x, y: 0, z: 0 } });
+  const block = (id: string, x: number, fixed: boolean) => placeBody(id, createBlockRig({
+    id, half: { x: 0.05, y: 0.05, z: 0.05 }, mass: fixed ? null : 1, sites: [],
+  }), { place: root(x) }, fixed);
+  const timed = timeStaging({
+    ...TRIAL_SETTING, id: "partial", end: atMoment("end"), clearance: null,
+    bodies: [
+      block("moving", 0, false),
+      ...Array.from({ length: count }, (_, i) => block("far" + i, i + 2, true)),
+      block("stop", 0.1, true),
+    ],
+    statements: [
+      momentAt("begin", 0), momentAt("end", 1),
+      {
+        type: "meeting", id: "apart", during: spanOf(atMoment("begin"), atMoment("end")),
+        a: { bodies: ["moving"] }, b: { bodies: ["stop"] },
+        law: { type: "clear", margin: 0.02, yields: "a" },
+      },
+      goalOnPlace("place", atMoment("end"), onBody("moving"), root(-0.04).position),
+    ],
+  });
+  const { pieces } = acceptStaged(layBase(timed));
+  const bodyAt = (body: number, x: number) => ({
+    body, root: root(x), values: new Float64Array(), velocity: null, rates: null,
+  });
+  const mover = bodyAt(0, -0.01);
+  const run = (sparse: boolean) => {
+    let pairs = 0;
+    const knot = acceptStaged(solveSecond({
+      ...timed, passes: {
+        ...timed.passes, solvePose: (unit, props) => {
+          pairs += props.solids?.pairs.length ?? 0;
+          assert.equal(props.near.bodies.find(({ body }) => body === 0)?.root.position.x, -0.01);
+          return timed.passes.solvePose(unit, props);
+        },
+      },
+    }, {
+      unit: "partial", second: 1, pieces, solved: [], stated: () => false,
+      open: [{ body: 0, root: true, coordinates: new Int32Array() }],
+      near: { bodies: sparse ? [mover] : [mover, bodyAt(count + 1, 0.1)] },
+    }));
+    assert.ok(pairs > 0);
+    assert.deepEqual(knot.pose.bodies.map(({ body }) => body), [0, count + 1]);
+    assert.equal(knot.pose.bodies[1]!.root.position.x, 0.1);
+    return knot.pose.bodies[0];
+  };
+  assert.deepEqual(run(true), run(false));
+});
+
 test("clearance approaches read a solved prefix once and keep the first pose at a shared second", () => {
   for (const count of [8, 16]) {
     const half = { x: 0.05, y: 0.05, z: 0.05 };

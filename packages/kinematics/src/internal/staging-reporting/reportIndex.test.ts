@@ -16,6 +16,7 @@ import { atMoment } from "../test/trial/atMoment";
 import { createReachRig } from "../test/trial/createReachRig";
 import { spanOf } from "../test/trial/spanOf";
 import { prepareGrowth } from "./prepareGrowth";
+import { prepareLoads } from "./prepareLoads";
 import { reportHeld } from "./reportHeld";
 import { reportLimits } from "./reportLimits";
 
@@ -34,6 +35,27 @@ function prepare(count: number) {
   const reads = acceptStaged(AutoMovieKinematicsStatementReads.find({ staging: played.staging }));
   return { context, reads, bodies, numberOf: played.numberOf };
 }
+
+test.each([4, 8])("one load reader serves %i requests and a supplied reader skips preparation", (count) => {
+  const { context } = prepare(count);
+  let gravity = 0;
+  const watched = {
+    ...context,
+    staging: {
+      ...context.staging,
+      staging: { ...context.staging.staging, get gravity() { ++gravity; return context.staging.staging.gravity; } },
+    },
+  };
+  const loads = prepareLoads(watched);
+  assert.equal(gravity, 0);
+  const reader = loads.measure;
+  const supplied = prepareLoads(watched, reader);
+  for (let i = 0; i < count; ++i) {
+    assert.equal(loads.measure, reader);
+    assert.equal(supplied.measure, reader);
+  }
+  assert.equal(gravity, 1);
+});
 
 test.each([4, 8])("unloaded sites on %i rigs share contact lookup without weighing anything", (count) => {
   const { context, reads } = prepare(count);

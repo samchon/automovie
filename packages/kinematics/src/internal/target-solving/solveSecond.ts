@@ -316,7 +316,7 @@ export function solveSecond(
       ? start <= second && second < end
       : start < second && second <= end),
   );
-  const near: IAutoMovieResolvedPose = standLocked(
+  let near: IAutoMovieResolvedPose = standLocked(
     { bodies: there.value.bodies.filter(({ body }) => bodies.includes(body)) },
     locked,
   );
@@ -352,6 +352,19 @@ export function solveSecond(
     carriedHolders.size ? new Set(carriedHolders.keys()) : undefined,
     passes.tell,
   );
+  // A lift can supply just the moving chains. A meeting or an implicit
+  // margin may have selected other bodies after that pose was prepared.
+  // Keep supplied roots and rates, and read only the missing opponents.
+  if (props.near !== undefined && solids !== null && presentBodies.size < bodies.length) {
+    const missing = bodies.filter((body) =>
+      solids.solids.first[body]! >= 0 && !presentBodies.has(body));
+    if (missing.length > 0) {
+      const others = readPose({ passes, staging, pieces, bodies: missing, second, side });
+      if (!others.success) return others;
+      const placed = standLocked(others.value, locked);
+      near = { bodies: [...near.bodies, ...placed.bodies] };
+    }
+  }
   const joinedMasses = props.masses?.filter(({ centre, edges }) =>
     edges.length > 0 || centre.some((value) => value !== null),
   ) ?? [];

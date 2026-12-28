@@ -64,7 +64,7 @@ export function isBodyStillOn(
   return true;
 }
 
-/** True when every cubic piece of `curve` touching `[start, end]` has zero derivative. */
+/** Zero slopes alone do not exclude a jump between two pieces or at the held end. */
 function isCurveStillOn(
   curve: IAutoMovieStagedCurve,
   start: number,
@@ -75,16 +75,25 @@ function isCurveStillOn(
   if (pieces <= 0) return true;
   let firstPiece: number = 0;
   let lastPiece: number = pieces - 1;
+  const finish = times[pieces]!;
+  const period = finish - times[0]!;
+  const last = repeats ? finish + period * (repeats.count - 1) : finish;
+  if (end < times[0]! || start > last) return true;
   if (repeats === undefined) {
-    if (end < times[0]! || start > times[pieces]!) return true;
     firstPiece = findCurvePiece(times, start);
     if (firstPiece > 0 && times[firstPiece] === start) --firstPiece;
     lastPiece = findCurvePiece(times, end);
+  } else if (repeats.count > 1 && repeats.rise.some((rise) => rise !== 0)) {
+    const pass = Math.floor((start - times[0]!) / period);
+    if (start <= times[0]! + period * pass || end >= finish + period * pass)
+      return false;
   }
   for (let piece: number = firstPiece; piece <= lastPiece; ++piece) {
     for (let c: number = 0; c < width; ++c) {
       const base: number = 4 * (width * piece + c);
       if (
+        coefficients[base] !== coefficients[4 * (width * firstPiece + c)] ||
+        (curve.terminal && end >= last && curve.terminal[c] !== coefficients[base]) ||
         coefficients[base + 1] !== 0 ||
         coefficients[base + 2] !== 0 ||
         coefficients[base + 3] !== 0

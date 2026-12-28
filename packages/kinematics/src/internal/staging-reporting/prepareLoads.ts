@@ -21,7 +21,8 @@ export function prepareLoads(
   let measure = supplied;
   return {
     get measure() {
-      return measure ??= keepBearings(prepareBearingMeasure(context));
+      measure ??= keepBearings(prepareBearingMeasure(context));
+      return measure;
     },
     contactsAt: (body: number, site: number) => {
       contacts ??= indexContacts(context.motion.relations);

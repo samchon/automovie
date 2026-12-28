@@ -14,6 +14,34 @@ import { foldMotion } from "./foldMotion";
 import { unitAttitude } from "./unitAttitude";
 
 describe("unitAttitude and subtractAttitude unit-sphere soundness", (): void => {
+  test.each([1, 2])("the right end is projected independently of pieces of length %i", (scale) => {
+    const source: IAutoMovieStagedCurve = {
+      kind: "attitude", width: 4, times: Float64Array.of(0, 1),
+      coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, scale, 0, 0, 0),
+      terminal: Float64Array.of(0.2, 0, 0, 1),
+    };
+    const fixed = unitAttitude(source);
+    const held = fixed.terminal!;
+    assert.ok(Math.abs(Math.hypot(...held) - 1) < 1e-15);
+    assert.ok(Math.abs(held[0]! / held[3]! - 0.2) < 1e-15);
+    assert.deepEqual(source.terminal, Float64Array.of(0.2, 0, 0, 1));
+    assert.equal(unitAttitude(fixed), fixed);
+    if (scale === 1) assert.equal(fixed.coefficients, source.coefficients);
+  });
+
+  test("a refit that flips the last piece also flips its held side", () => {
+    const row = (w: number) => [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, w, 0, 0, 0];
+    const source: IAutoMovieStagedCurve = {
+      kind: "attitude", width: 4, times: Float64Array.of(0, 1, 2),
+      coefficients: Float64Array.of(...row(2), ...row(-2)), terminal: Float64Array.of(0.6, 0, 0, -0.8),
+    };
+    const fixed = unitAttitude(source);
+    assert.equal(fixed.coefficients[28], 1);
+    assert.equal(fixed.terminal![0], -0.6);
+    assert.equal(fixed.terminal![3], 0.8);
+    assert.deepEqual(source.terminal, Float64Array.of(0.6, 0, 0, -0.8));
+  });
+
   test.each([4, 8])("retains the direction of %i damaged cubics and their terminal step", (count) => {
     const row = [0, 0.8, -0.8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, -2.4, 2.4, 0];
     const raw = Float64Array.from(Array.from({ length: count }, () => row).flat());
