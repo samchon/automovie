@@ -82,7 +82,7 @@ export function lengthPieces(
   const cellSpan: number = minSpan < Infinity ? minSpan : totalDuration;
   const pieceSpan: number = Math.min(
     cellSpan,
-    totalDuration / Math.max(table.places.length - 1, 1),
+    totalDuration / Math.max(table.pieces.length, 1),
   );
   const jerkSpan: number = pieceSpan / 8;
   const placeTolerance: number | undefined = (() => {
