@@ -107,7 +107,7 @@ export function renderSoundGraph(
             Math.floor(128 / Math.max(1, harmonicCount)),
           );
           let turns: number = 0;
-          let cur = readHz(0);
+          const cur = readHz(0);
           let now: number = cur.hz;
           let curSeg: number = cur.seg;
           let curSlope: number = cur.slopePerSample;
