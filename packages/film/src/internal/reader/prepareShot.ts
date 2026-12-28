@@ -50,6 +50,7 @@ import { cameraParent } from "./cameraParent";
 import { contactParticipants } from "./contactParticipants";
 import { practicalMaterials } from "./practicalMaterials";
 import { prepareAdjustments } from "./prepareAdjustments";
+import { prepareCameraPush } from "./prepareCameraPush";
 import { prepareOptics } from "./prepareOptics";
 import { stagedScene } from "./stagedScene";
 import { surfaceGraphics } from "./surfaceGraphics";
@@ -419,6 +420,7 @@ export function prepareShot(
     for (const [reason, { field, first, count }] of free)
       tell(field, `${reason} The camera stands where it is intended, in ${count} of ${samples.length} samples from ${first} s on.`);
   }
+  const pushAt: IShotReader["pushAt"] = prepareCameraPush(pushes);
   const follows: boolean = fixed === null && framesPerformer(placement);
   function nothing(field: string, reason: string): IFilmResult<never> {
     return { success: false, value: null, errors: [finding(field, reason)] };
@@ -439,17 +441,8 @@ export function prepareShot(
       (!side && second === openingSecond ? initial : null);
     if (!pose) pose = evaluate(sample, parents, placeCamera);
     if (!pose) return null;
-    let lo: number = 0;
-    let hi: number = pushes.length;
-    while (lo < hi) {
-      const mid: number = Math.floor((lo + hi) / 2);
-      if (
-        side === "left" ? pushes[mid]!.second < second : pushes[mid]!.second <= second
-      )
-        lo = mid + 1;
-      else hi = mid;
-    }
-    return { ...pose, position: pushes[lo - 1]?.position ?? pose.position };
+    const position: IAutoMovieVector3 | null | undefined = pushAt(second, side)?.position;
+    return { ...pose, position: position ?? pose.position };
   }
   function camera(
     second: number,
@@ -559,6 +552,7 @@ export function prepareShot(
       staged: played,
       inputs,
       pushes,
+      pushAt,
       contacts,
       read,
       camera,

@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieDeriveSoundPropagation, IAutoMovieSoundPropagationProfile } from "@automovie/interface";
 
 import { deriveSoundPropagation } from "./deriveSoundPropagation";
+import { prepareSoundPropagation } from "./prepareSoundPropagation";
 import { createSoundPropagationTestInputs } from "../test/engine/audio/createSoundPropagationTestInputs";
 
 const PROFILE: IAutoMovieSoundPropagationProfile = {
@@ -20,6 +21,37 @@ function props(overrides: Partial<IAutoMovieDeriveSoundPropagation.IProps>): IAu
 }
 
 describe("deriveSoundPropagation", (): void => {
+  test("Reject blank sound propagation profile identifiers before deriving the response", () => {
+    for (const n of [8, 16]) {
+      let reads = 0;
+      let absorptionReads = 0;
+      const bands = Array.from({ length: n }, (_, i) => ({
+        hz: i + 1,
+        get absorptionDbPerMeter(): number { ++absorptionReads; return 1; },
+      }));
+      for (const id of ["", " ".repeat(n), "\t\n"]) {
+        const result = prepareSoundPropagation(props({ profile: {
+          ...PROFILE, spectral: { kind: "octave-bands-v1", bands },
+          get id() { ++reads; return id; },
+        } }));
+        assert.ok(!result.success);
+        assert.deepEqual(result.errors.map(({ path, value }) => [path, value]),
+          [["$input.profile.id", id]]);
+      }
+      assert.equal(reads, 3);
+      assert.equal(absorptionReads, 3 * n);
+      const invalid = prepareSoundPropagation(props({ profile: {
+        ...PROFILE, id: "", speedOfSoundMetersPerSecond: -1, assumptions: [],
+      } }));
+      assert.ok(!invalid.success);
+      assert.deepEqual(invalid.errors.map(({ path }) => path), [
+        "$input.profile.id", "$input.profile.speedOfSoundMetersPerSecond", "$input.profile.assumptions",
+      ]);
+    }
+    const original = "  air  ";
+    assert.equal(deriveSoundPropagation(props({ profile: { ...PROFILE, id: original } })).profile, original);
+  });
+
   test("arrives after distance over speed, addressed by the nearest film frame, with closed-form gains", (): void => {
     // 34 m / 340 m/s = 0.1 s = 2.4 frames -> 2.
     assert.deepEqual(deriveSoundPropagation(props({})), {

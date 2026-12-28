@@ -10,6 +10,11 @@ export function soundPropagationProfileFindings(
   profile: IAutoMovieSoundPropagationProfile,
 ): readonly IAutoMovieConstraintError[] {
   const errors: IAutoMovieConstraintError[] = [];
+  const id: string = profile.id;
+  if (id.trim().length === 0)
+    errors.push(productionSoundFinding("type", "$input.profile.id", id,
+      "A nonblank propagation profile id", "sound propagation profile id must not be blank",
+      "Name the propagation profile used for the arrival."));
   if (profile.speedOfSoundMetersPerSecond <= 0)
     errors.push(productionSoundFinding("range", "$input.profile.speedOfSoundMetersPerSecond", profile.speedOfSoundMetersPerSecond,
       "A positive speed in metres per second", "sound propagation speed must be positive",

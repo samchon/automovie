@@ -24,6 +24,8 @@ export interface IShotReader {
     readonly position: IAutoMovieVector3 | null;
     readonly sweep: IAutoMovieCompilerFilm.ISweep | null;
   }[];
+  /** The push that placed the camera, absent before the first station. */
+  pushAt(second: number, side?: AutoMovieCompilerSide): IShotReader["pushes"][number] | undefined;
   /** What the model of each subject of a contact tells of its sound. What it does not tell is undefined. */
   readonly contacts: ReadonlyMap<string, {
     readonly material: AutoMovieAcousticMaterial | undefined;

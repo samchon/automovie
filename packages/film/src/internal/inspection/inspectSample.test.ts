@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { frameInputs } from "../camera/frameInputs";
+import { prepareCameraPush } from "../reader/prepareCameraPush";
 import { pairMotion } from "../test/staged/pairMotion";
 import { postMotion } from "../test/staged/postMotion";
 import { prepareTestScene } from "../test/staged/prepareTestScene";
@@ -33,7 +34,7 @@ function inspect(wall: IAutoMovieVector3, check: Partial<IAutoMovieCompilerFilm.
     placement: { type: "fixed" } };
   const { result, blocker, framed } = inspectSample(...([
     { target: "hero", ...check },
-    { binding: { shot }, inputs: frameInputs(shot as unknown as Parameters<typeof frameInputs>[0]), pushes: [], staged: staged.value,
+    { binding: { shot }, inputs: frameInputs(shot as unknown as Parameters<typeof frameInputs>[0]), pushes: [], pushAt: prepareCameraPush([]), staged: staged.value,
       read: () => ({ success: true, value: {
         camera: { position: ORIGIN, rotation: { ...ORIGIN, w: 1 } }, projection: { left: -half, right: half, bottom: -half, top: half, near: 1, far: 10 },
         staged: { motion, sample: staged.value.read(1) },
@@ -42,6 +43,37 @@ function inspect(wall: IAutoMovieVector3, check: Partial<IAutoMovieCompilerFilm.
     { filmSecond: 1, productionSecond: null, origin: { type: "start" } },
   ] as unknown as Parameters<typeof inspectSample>));
   return { result, blocker, ...(framed === undefined ? {} : { framed }) };
+}
+
+function inspectWithPushes(
+  pushes: Parameters<typeof inspectSample>[1]["pushes"],
+  filmSecond: number,
+  type: "terminal" | "start",
+  sides: string[],
+): IAutoMovieCompilerFilm.ISample {
+  const motion = postMotion({ x: 0, y: 0, z: -4 }, ORIGIN);
+  const staged = prepareTestScene(motion, { subjects: [], radius: 0.1 });
+  assert.ok(staged.success);
+  const pushAt = prepareCameraPush(pushes);
+  const reader = {
+    binding: { shot: { subjects: [], clearance: { type: "refuse", radius: 0.1 } } },
+    staged: staged.value,
+    pushes,
+    pushAt,
+    read: (second: number, side: "left" | "right") => {
+      pushAt(second, side);
+      sides.push(side);
+      return { success: true, value: {
+        camera: { position: ORIGIN, rotation: { ...ORIGIN, w: 1 } },
+        staged: { motion, sample: staged.value.read(second) },
+      } };
+    },
+  };
+  return inspectSample(
+    { target: "hero", check: "clearance" } as Parameters<typeof inspectSample>[0],
+    reader as unknown as Parameters<typeof inspectSample>[1],
+    { filmSecond, productionSecond: null, origin: { type } },
+  );
 }
 
 test("a body of a staging hides what stands behind it, unless the author allows it", (): void => {
@@ -153,6 +185,7 @@ test("framing, accuracy and exposure read only camera without invoking full scen
     binding: { shot },
     inputs: frameInputs(shot as unknown as Parameters<typeof frameInputs>[0]),
     pushes: [],
+    pushAt: prepareCameraPush([]),
     staged: staged.value,
     camera: () => {
       ++cameraCalls;
@@ -193,4 +226,42 @@ test("framing, accuracy and exposure read only camera without invoking full scen
   );
   assert.equal(visibility.result, "passed");
   assert.equal(readCalls, 1);
+});
+
+test("Keep terminal camera sweeps on the same side as exact push placement", () => {
+  const counts = [8, 16].map((size) => {
+    let reads = 0;
+    const pushes = Array.from({ length: size }, (_, i) => ({
+      get second() { ++reads; return i / size; },
+      position: null,
+      sweep: { type: "clear" as const },
+    }));
+    const second = (size - 2) / size;
+    const sides: string[] = [];
+    const outcomes: IAutoMovieCompilerFilm.ISample[] = [];
+    for (const type of ["terminal", "start"] as const) {
+      const result = inspectWithPushes(pushes, second, type, sides);
+      assert.equal(result.result, "passed");
+      outcomes.push(result);
+    }
+    assert.deepEqual(sides, ["left", "right"]);
+    assert.equal(outcomes[0]!.sweep, pushes[size - 3]!.sweep);
+    assert.equal(outcomes[1]!.sweep, pushes[size - 2]!.sweep);
+    const initial = reads;
+    const pushAt = prepareCameraPush(pushes);
+    const shift = Number.EPSILON / 2;
+    for (const side of ["right", "left", "left", "right"] as const) {
+      assert.equal(pushAt(second, side), pushes[size - (side === "left" ? 3 : 2)]);
+      const previous = reads;
+      pushAt(second, side);
+      assert.equal(reads, previous);
+      assert.equal(pushAt(second - shift, side), pushes[size - 3]);
+      assert.equal(pushAt(second + shift, side), pushes[size - 2]);
+    }
+    assert.equal(pushAt(0, "left"), undefined);
+    assert.equal(pushAt(0, "right"), pushes[0]);
+    assert.equal(inspectWithPushes(pushes, 0, "terminal", sides).sweep?.type, "clear");
+    return initial;
+  });
+  assert.ok(counts[0]! <= 8 && counts[1]! <= 10);
 });

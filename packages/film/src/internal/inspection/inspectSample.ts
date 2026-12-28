@@ -223,11 +223,10 @@ export function inspectSample(
         sweep: behind,
       };
   }
-  if (check.check === "clearance")
-    for (const push of reader.pushes) {
-      if (push.second > filmSecond) break;
-      sweep = push.sweep;
-    }
+  if (check.check === "clearance") {
+    const push = reader.pushAt(filmSecond, side);
+    if (push !== undefined) sweep = push.sweep;
+  }
   return {
     ...sample,
     result: exception ? "excepted" : "passed",
