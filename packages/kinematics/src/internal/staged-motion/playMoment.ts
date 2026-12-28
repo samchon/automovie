@@ -53,6 +53,13 @@ export function playMoment(
       rates = r;
     }
     evaluateGroups(playback.groups, second, side, values, rates, cursor);
+    // Existence and ordinary rates keep the inward side at the motion end.
+    // Only a curve with an explicit final value can change there.
+    for (const cut of playback.terminals)
+      if (second > cut.second || (second === cut.second && facing === "right")) {
+        values.set(cut.values, cut.slot);
+        rates?.fill(0, cut.slot, cut.slot + cut.values.length);
+      }
 
     const bodies: Map<number, IPlacedBody> = new Map();
     for (let o: number = 0; o < section.order.length; ++o) {

@@ -18,6 +18,7 @@ export function orderPoints(
   repeats: (point: number, earlier: number) => boolean,
   skipped: number,
   findings: StagedFinding[],
+  begin: number = 0,
 ): readonly number[] {
   const order: number[] = [];
   const coming: number[] = [];
@@ -47,14 +48,14 @@ export function orderPoints(
   ) {
     const second: number = seconds[point]!;
     const before: number | undefined = order.at(-1);
-    if (second >= 0 && (before === undefined || second > seconds[before]!)) {
+    if (second >= begin && (before === undefined || second > seconds[before]!)) {
       order.push(point);
       continue;
     }
     if (before !== undefined && repeats(point, before)) continue;
     findings.push(tellWay({
       kind: "conflict", value: second, expected: "A moment of its own behind the begin",
-      reason: before === undefined ? `Point ${skipped + point} is passed ${-second} s before the way begins, so the way leaves it out.`
+      reason: before === undefined ? `Point ${skipped + point} is passed ${begin - second} s before the way begins, so the way leaves it out.`
         : `Point ${skipped + point} is passed at ${second} s like point ${skipped + before}, and a frame is at one place at a time. The way leaves point ${skipped + point} out.`,
       fix: "Give the point a moment of its own on the way.",
     }, ["course", "points", skipped + point]));

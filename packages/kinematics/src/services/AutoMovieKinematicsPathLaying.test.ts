@@ -31,6 +31,37 @@ const place = (curve: IAutoMovieStagedCurve, at: number, order: 0 | 1 | 2 = 0): 
 const world: IAutoMovieFrameReference = { type: "world" };
 
 describe("The shape of a way", (): void => {
+  test("a still keyed frame needs no bend or approximation even on a subnormal squared span", () => {
+    const zero = { x: 0, y: 0, z: 0 };
+    for (const count of [4, 32]) {
+      let reads = 0;
+      const seconds = Float64Array.from({ length: count }, (_, i) => i === count - 1 ? 1 : i * 1e-170);
+      const result = lay({
+        ...course({
+          type: "points", frame: world, in: world,
+          points: Array.from(seconds, () => ({ place: zero, velocity: zero })),
+          attitude: {
+            type: "keyed",
+            keys: Array.from(seconds, (_, i) => ({
+              at: { type: "instant" as const, id: `k${i}` },
+              get rotation() { ++reads; return still; },
+              rate: zero,
+            })),
+          },
+        }, end(0, 0, 0)),
+        seconds, keys: seconds,
+      });
+      const laid: AutoMovieKinematicsPathLaying.ILaid = acceptStaged(result);
+      assert.ok(laid.attitude);
+      assert.ok(reads >= count && reads <= 8 * count);
+      for (const curve of [laid.place, laid.attitude]) {
+        assert.deepEqual(curve.times, seconds);
+        assert.ok(curve.coefficients.every((value, index) => value === (curve.width === 4 && index % 16 === 12 ? 1 : 0)));
+      }
+      assert.equal(result.warnings?.length ?? 0, 0);
+    }
+  });
+
   test("a short excursion smaller than a position step cannot certify the distance budget", () => {
     // At a quarter of the leg the exact displacement is 0.02 * 9 / 64 m.
     // The spacing at this origin is 1 / 128 m, so neither adjacent position suffices.

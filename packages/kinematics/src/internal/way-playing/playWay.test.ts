@@ -3,7 +3,11 @@ import type { IAutoMovieStagingCoursePoints } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
+import { AutoMovieKinematicsMotionWriting } from "../../services/AutoMovieKinematicsMotionWriting";
 import { targetSeconds } from "../least-work/targetSeconds";
+import { acceptStaged } from "../test/acceptStaged";
+import { standBodies } from "../test/standBodies";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
@@ -18,6 +22,73 @@ import { turnBy } from "../test/trial/turnBy";
 import { withTimed } from "../test/trial/withTimed";
 import { keyedProgress } from "./keyedProgress";
 import { waysAt } from "./waysAt";
+
+for (const [first, second, end] of [[3, 5, 10], [1.5000000000000002, 1.5000000000000004, 3]] as const)
+  test(`a keyed change keeps both sides on its original clock at ${first}`, () => {
+    const zero = { x: 0, y: 0, z: 0 };
+    const at = (index: number) => atMoment(`key${index}`);
+    const block = createBlockRig({ id: "cart", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
+    withTimed({
+      ...TRIAL_SETTING, id: "cuts", end: at(3), bodies: [placeBody("cart", block, {}, true)],
+      statements: [
+        ...[0, first, second, end].map((time, i) => momentAt(`key${i}`, time)),
+        {
+          type: "path", id: "steps", during: spanOf(at(0), at(3)), pace: { type: "keyed" },
+          course: {
+            type: "points", frame: onBody("cart"), in: TRIAL_WORLD,
+            points: [0, 1, 2, 3].map((x) => ({
+              at: at(x), place: { ...zero, x }, velocity: zero,
+              ...(x > 0 && { incoming: { place: { ...zero, x: x - 1 }, velocity: zero } }),
+            })),
+            attitude: {
+              type: "keyed",
+              keys: [0, 2, 3].map((i) => ({
+                at: at(i), rotation: turnBy("y", i ? 90 : 0), rate: zero,
+                ...(i === 2 && { incoming: { rotation: turnBy("y", 0), rate: zero } }),
+              })),
+            },
+          },
+        },
+      ],
+    }, ({ ways, schedule, staging }) => {
+      const sample = (time: number, side: "left" | "right") => waysAt(ways, time, side)[0]!.at;
+      const resolved = staging.statements[ways[0]!.way.statement]!;
+      assert.deepEqual(Array.from(resolved.moments, (i) => schedule.seconds[i]),
+        [0, end, 0, first, second, end, 0, second, end], JSON.stringify({ moments: [...resolved.moments], seconds: [...schedule.seconds] }));
+      assert.deepEqual([...ways[0]!.bends], [0, first, second, end]);
+      assert.equal(sample(first / 2, "right").position.x, 0);
+      for (const [time, x] of [[first, 1], [second, 2], [end, 3]] as const) {
+        assert.equal(sample(time, "left").position.x, x - 1);
+        assert.equal(sample(time, "right").position.x, x);
+      }
+      assert.equal(sample(second, "left").rotation.y, 0);
+      near(sample(second, "right").rotation.y, Math.SQRT1_2, 1e-14, "right rotation");
+      const { place, attitude } = ways[0]!;
+      assert.ok(attitude);
+      const piece = standBodies({ staging, schedule })[0]!;
+      const write = (turn: typeof attitude) => AutoMovieKinematicsMotionWriting.write({
+        staging, schedule, events: [], loose: [], pieces: [{ ...piece, place, attitude: turn }],
+      });
+      const wrong = write({ ...attitude, times: Float64Array.of(0, first, end),
+        coefficients: Float64Array.from([0, 0, 0, 1, 0, 1, 0, 0].flatMap((one) => [one, 0, 0, 0])) });
+      assert.ok(!wrong.success);
+      assert.equal(wrong.errors.length, 1);
+      assert.match(wrong.errors[0]!.reason, /attitude/iu);
+      const motion = acceptStaged(write(attitude));
+      const player = acceptStaged(AutoMovieKinematicsMotionPlaying.prepare({ motion }));
+      const requests = [end, first, second, 0, end].flatMap((time) =>
+        (["right", "left"] as const).map((side) => ({ second: time, side, rates: true })));
+      const batch = player.batch(requests);
+      requests.forEach((request, i) => {
+        const actual = player.read(request).bodies[0]!;
+        assert.equal(actual.type, "present");
+        assert.equal(actual.frames[0], sample(request.second, request.side).position.x);
+        assert.deepEqual(batch[i]!.bodies[0], actual);
+        const state = acceptStaged(AutoMovieKinematicsMotionPlaying.state({ motion, ...request }));
+        assert.deepEqual(state.bodies[0]!.sample, actual);
+      });
+    });
+  });
 
 // A cancellation on either side of the middle key must keep the incoming
 // velocity. The time of the cut belongs to the target list only once.

@@ -130,6 +130,10 @@ const attitude: StatementField = union({
         at: moment,
         rotation: { type: "rotation", axes: "in", of: "frame" },
         rate: spin("in"),
+        incoming: record({
+          rotation: { type: "rotation", axes: "in", of: "frame" },
+          rate: spin("in"),
+        }),
       }),
     ),
     balanced: value,
@@ -279,6 +283,7 @@ export const STATEMENT_FIELDS: Readonly<Record<string, StatementFields>> = {
             shift: lengths,
             at: moment,
             velocity: direction("in"),
+            incoming: record({ place: place("in"), velocity: direction("in") }),
             corner: value,
           }),
         ),

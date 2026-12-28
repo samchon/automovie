@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigPoseOperations } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryRigPoseOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieStagedMotion,
@@ -54,11 +54,21 @@ export function prepareStagedMotion(
   }
 
   const curves: Int32Array = new Int32Array(motion.curves.length).fill(-1);
+  const terminals: IPlayback["terminals"][number][] = [];
   let size: number = 0;
   const lay = (curve: number): number => {
     if (curves[curve]! < 0) {
       curves[curve] = size;
-      size += motion.curves[curve]!.width;
+      const { width, times, terminal, repeats } = motion.curves[curve]!;
+      if (terminal) {
+        const pass = (repeats?.count ?? 1) - 1;
+        terminals.push({
+          second: AutoMovieGeometryCubicPieceOperations.curveKnotSecond(times, times.length - 1, pass),
+          slot: size,
+          values: repeats ? terminal.map((value, i) => value + pass * repeats.rise[i]!) : terminal,
+        });
+      }
+      size += width;
     }
     return curves[curve]!;
   };
@@ -110,6 +120,7 @@ export function prepareStagedMotion(
     motion,
     asked,
     groups,
+    terminals,
     still,
     curves,
     coordinates,

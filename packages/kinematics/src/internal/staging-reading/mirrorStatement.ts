@@ -104,7 +104,15 @@ export function mirrorStatement(
         ) => {
           const { factor, offset, ...image } = mirrorCoordinate(mirror, one);
           const side: number = known(factor, [...atom.segments, index]);
-          return { ...image, value: side * one.value + offset, ...(one.rate === undefined ? {} : { rate: side * one.rate }) };
+          return {
+            ...image,
+            value: side * one.value + offset,
+            ...(one.rate === undefined ? {} : { rate: side * one.rate }),
+            ...(one.incoming && { incoming: {
+              value: side * one.incoming.value + offset,
+              rate: side * one.incoming.rate,
+            } }),
+          };
         });
       case "number":
         return mirrorNumber(atom, value as number);

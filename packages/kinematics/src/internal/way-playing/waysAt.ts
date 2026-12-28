@@ -22,7 +22,9 @@ export function waysAt(
           place,
           attitude,
           second,
-          sideWithin(interval, second, side),
+          second === interval.end && (place.terminal || attitude?.terminal)
+            ? side
+            : sideWithin(interval, second, side),
         ),
       };
     });

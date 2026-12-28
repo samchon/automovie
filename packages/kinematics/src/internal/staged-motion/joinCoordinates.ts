@@ -39,7 +39,7 @@ export function joinCoordinates(
       `the coordinate ${axis === null ? of : `${of}.${axis}`} of ${id}`,
       report,
     ));
-    if (!isStill(curve.coefficients, 1)) return curve;
+    if (curve.terminal || !isStill(curve.coefficients, 1)) return curve;
     still[index] = curve.coefficients[0]!;
     return null;
   });

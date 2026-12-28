@@ -6,4 +6,6 @@ export interface IWayPart {
   readonly splitBend?: true;
   readonly times: readonly number[];
   readonly coefficients: readonly number[];
+  /** Held components after the last piece at a final cut. */
+  readonly terminal?: Float64Array;
 }

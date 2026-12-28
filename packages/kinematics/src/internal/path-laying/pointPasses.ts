@@ -5,6 +5,8 @@ export function pointPasses(
   way: readonly { readonly at: number }[],
   seconds: Float64Array | null,
   duration: number,
+  begin: number = 0,
+  end: number = 1,
 ): void {
   const retained = new Uint8Array(passes.length);
   stops.forEach(({ point }, index) => {
@@ -16,6 +18,6 @@ export function pointPasses(
     if (retained[point]) return;
     if (!seconds) passes[point] = point === 0 ? 0 : passes[point - 1]!;
     else if (seconds[point]! < Infinity)
-      passes[point] = Math.min(1, Math.max(0, seconds[point]! / duration));
+      passes[point] = Math.min(end, Math.max(begin, seconds[point]! / duration));
   });
 }

@@ -1,6 +1,7 @@
 import type {
   AutoMovieResolvedNumbers,
   IAutoMovieEnvironmentGroundGeometry,
+  IAutoMovieMotionInterval,
   IAutoMovieRigSolid,
   IAutoMovieRigSurface,
   IAutoMovieRigidTransform,
@@ -64,6 +65,12 @@ export namespace AutoMovieKinematicsPathLaying {
      * @exclusiveMinimum 0
      */
     readonly duration?: number;
+
+    /**
+     * For a timed point course, use absolute seconds for points, attitude keys and
+     * resulting parameters. Absent, the parameter is a share from zero to one.
+     */
+    readonly clock?: IAutoMovieMotionInterval;
 
     /** Surface that it lies on, in the course's frame, or `null`. */
     readonly surface: IAutoMovieRigSurface | null;

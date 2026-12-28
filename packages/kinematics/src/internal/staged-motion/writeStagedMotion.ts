@@ -100,7 +100,7 @@ export function writeStagedMotion(
     moments,
     new Map(edged.map((number, index) => [number, leading.turners[index]!])),
   );
-  checkSeams(staging, motion, events, read, report);
+  checkSeams(staging, motion, events, read, report, schedule);
   return close({ ...motion, events });
 }
 

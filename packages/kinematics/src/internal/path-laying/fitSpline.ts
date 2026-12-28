@@ -57,16 +57,15 @@ export function fitSpline(points: readonly ISplinePoint[], tolerance?: number): 
   });
 
   const rows: ISplineRow[] = [];
-  if (tolerance !== undefined)
-    for (let index = 1; index < knots.length; ++index) {
-      const left = knots[index - 1]!;
-      const right = knots[index]!;
-      const span = right.at - left.at;
-      // A free slope needs the bend equations before a Hermite segment can be fitted.
-      if (span <= 0 || (span * span === 0 &&
-          (typeof left.slope === "number" || typeof right.slope === "number")))
-        return { unresolved: true, times: [], coefficients: [] };
-    }
+  for (let index = 1; index < knots.length; ++index) {
+    const left = knots[index - 1]!;
+    const right = knots[index]!;
+    const span = right.at - left.at;
+    // A free slope needs the bend equations, including for an attitude.
+    if (span <= 0 || (span * span === 0 &&
+        (typeof left.slope === "number" || typeof right.slope === "number")))
+      return { unresolved: true, times: [], coefficients: [] };
+  }
   const add = (
     row: ISplineRow,
     unknown: readonly number[] | number,
@@ -127,21 +126,20 @@ export function fitSpline(points: readonly ISplinePoint[], tolerance?: number): 
   for (let piece: number = 0; piece < knots.length - 1; ++piece) {
     const [from, to] = [knots[piece]!, knots[piece + 1]!];
     const span = to.at - from.at;
-    // The cubic divides by the squared span. Avoid dividing zero by an underflowed square.
-    let splitNeeded = tolerance !== undefined && (span <= 0 || span * span === 0);
+    let splitNeeded = false;
     for (let c: number = 0; c < width; ++c) {
       if (splitNeeded) break;
       const offset: number = 4 * (width * piece + c);
       AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
-        coefficients, offset, to.at - from.at,
+        coefficients, offset, span,
         read(from.value)[c]!, read(from.slope)[c]!, read(to.value)[c]!, read(to.slope)[c]!,
       );
       // Keep acceleration representable as well as the coefficients themselves.
-      splitNeeded = tolerance !== undefined &&
-        (AutoMovieGeometryMath.overflowsBinary64(6 * coefficients[offset + 3]!) ||
-          AutoMovieGeometryMath.overflowsBinary64(2 * coefficients[offset + 2]!));
+      splitNeeded = AutoMovieGeometryMath.overflowsBinary64(6 * coefficients[offset + 3]!) ||
+        AutoMovieGeometryMath.overflowsBinary64(2 * coefficients[offset + 2]!);
     }
-    if (splitNeeded && tolerance !== undefined) {
+    if (splitNeeded) {
+      if (tolerance === undefined) return { unresolved: true, times: [], coefficients: [] };
       const part = fitShortHermite(
         from.at, to.at, read(from.value), read(from.slope), read(to.value), read(to.slope), tolerance,
       );

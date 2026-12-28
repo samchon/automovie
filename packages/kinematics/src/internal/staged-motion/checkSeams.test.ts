@@ -51,6 +51,26 @@ function join(
 }
 
 describe("Continuity of played attitudes", (): void => {
+  test("a final cut survives pooling of equal stationary pieces and shuffled state reads", () => {
+    const asked = relateBodies({ bodies: [{ id: "first", rig: GROUND_RIG }, { id: "second", rig: GROUND_RIG }], relations: [], end: 1 });
+    const base = standBodies(asked);
+    const pieces = base.map((one, index) => ({
+      ...one, place: { ...base[0]!.place!, terminal: Float64Array.of(index + 1, 0, 0) },
+    }));
+    const motion = acceptStaged(AutoMovieKinematicsMotionWriting.write({ ...asked, pieces, events: [], loose: [] }));
+    const player = acceptStaged(AutoMovieKinematicsMotionPlaying.prepare({ motion }));
+    const requests = (["right", "left", "right"] as const).map((side) => ({ second: 1, side, rates: true }));
+    const samples = player.batch(requests);
+    requests.forEach((request, i) => {
+      const state = acceptStaged(AutoMovieKinematicsMotionPlaying.state({ motion, ...request }));
+      player.read(request).bodies.forEach((body, index) => {
+        assert.equal(body.type, "present");
+        assert.equal(body.frames[0], request.side === "left" ? 0 : index + 1);
+        assert.deepEqual(samples[i]!.bodies[index], body);
+        assert.deepEqual(state.bodies[index]!.sample, body);
+      });
+    });
+  });
   // Measured adjacent knot coefficients at an impact, in XYZW order.
   const pairs = [
     [[0.5788050086146725, 0.3816693160418224, 0.44408783594562445, 0.5675368493771311],

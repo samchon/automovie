@@ -32,6 +32,22 @@ export function checkCurve(
   if (coefficients.length !== 4 * width * pieces)
     return report([...segments, "coefficients"], coefficients.length, `${4 * width * pieces} numbers for ${pieces} pieces of width ${width}`);
   const { overflowsBinary64 } = AutoMovieGeometryMath;
+  if (curve.terminal) {
+    const held = curve.terminal;
+    if (held.length !== width)
+      return report([...segments, "terminal"], held.length, `${width} held components`);
+    for (let i = 0; i < width; ++i) {
+      // Adding the last pass rise can overflow independently of the polynomial.
+      const value = held[i]! + (repeats ? repeats.rise[i]! * (repeats.count - 1) : 0);
+      if (overflowsBinary64(value))
+        return report([...segments, "terminal", i], held[i]!, "A representable held component");
+    }
+    if (curve.kind === "attitude") {
+      const length = AutoMovieGeometryMath.norm(held);
+      if (Math.abs(length - 1) > checkAttitude.UNIT)
+        return report([...segments, "terminal"], length, "A held quaternion of unit length");
+    }
+  }
   for (let i = 1; i < times.length; ++i) {
     const span = times[i]! - times[i - 1]!;
     // Subtraction of opposite knot times can overflow.

@@ -62,7 +62,8 @@ export function layWay(
   const laid: IAutoMovieStagingResult<Shape> = layCourse(way);
   if (!laid.success) return laid;
   // Extreme durations can overflow the coefficients of the requested curves.
-  if (laid.value.place.unresolved || laid.value.place.coefficients.some(AutoMovieGeometryMath.overflowsBinary64) ||
+  if (laid.value.place.unresolved || (course.type === "points" && attitude.type === "keyed" && !laid.value.attitude) ||
+      laid.value.place.coefficients.some(AutoMovieGeometryMath.overflowsBinary64) ||
       laid.value.attitude?.coefficients.some(AutoMovieGeometryMath.overflowsBinary64))
     return refuseWay(PRODUCER, {
       kind: "undecided", value: null, expected: "A way with finite curve coefficients",
@@ -239,9 +240,10 @@ export function layWay(
     };
   }
 
-  function curveOf({ times, coefficients }: IWayPart): IAutoMovieStagedCurve {
+  function curveOf({ times, coefficients, terminal }: IWayPart): IAutoMovieStagedCurve {
     return {
       kind: "place",
+      ...(terminal && { terminal }),
       width: 3,
       times: Float64Array.from(times),
       coefficients: Float64Array.from(coefficients),

@@ -25,6 +25,40 @@ export function joinPoints(
   same: (a: readonly number[], b: readonly number[]) => boolean,
   tolerance?: number,
 ): IWayPart {
+  if (!points.some((point, index) => index > 0 && point.incoming))
+    return joinContinuous(points, timed, same, tolerance);
+  // Each incoming state closes one spline. Never let a neighbour across
+  // the cut influence even an inferred tangent on this side.
+  const times: number[] = [points[0]!.at];
+  const coefficients: number[] = [];
+  let splitBend = false;
+  let first = 0;
+  for (let i = 1; i < points.length; ++i) {
+    const end = points[i]!;
+    if (!end.incoming && i + 1 < points.length) continue;
+    const run = points.slice(first, i);
+    run.push(end.incoming ? { ...end, ...end.incoming } : end);
+    const part = joinContinuous(run, timed, same, tolerance);
+    if (part.unresolved) return part;
+    if (part.splitBend) splitBend = true;
+    for (let k = 1; k < part.times.length; ++k) times.push(part.times[k]!);
+    for (const value of part.coefficients) coefficients.push(value);
+    first = i;
+  }
+  const last = points.at(-1)!;
+  return {
+    times, coefficients,
+    ...(splitBend && { splitBend: true as const }),
+    ...(last.incoming && { terminal: Float64Array.from(last.value) }),
+  };
+}
+
+function joinContinuous(
+  points: readonly IWayPoint[],
+  timed: boolean,
+  same: (a: readonly number[], b: readonly number[]) => boolean,
+  tolerance?: number,
+): IWayPart {
   const last: number = points.length - 1;
   const width: number = points[0]!.value.length;
   const rest: readonly number[] = points[0]!.value.map(() => 0);

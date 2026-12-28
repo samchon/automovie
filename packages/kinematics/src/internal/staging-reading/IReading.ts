@@ -69,7 +69,12 @@ export interface IReading {
   readonly durations: IAutoMovieResolvedDuration[];
 
   /** The moments of the keys of one coordinate as they are listed, for each statement that has keys. */
-  readonly tracks: { readonly address: IAutoMovieStagingAddress; readonly moments: readonly number[] }[];
+  readonly tracks: {
+    readonly address: IAutoMovieStagingAddress;
+    readonly moments: readonly number[];
+    /** A path or interval already in its declared order, with its required ramp. */
+    readonly ordered?: number;
+  }[];
 
   /** From where to where each approach goes that names its begin, and how much later than there it sets out. */
   readonly approaches: { readonly address: IAutoMovieStagingAddress; readonly from: number; readonly to: number; readonly later: number }[];

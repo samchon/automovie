@@ -43,7 +43,7 @@ export function readMotionState(
       kind: "range", segments: ["second"], value: second, expected: `A second from ${start} to ${end}`,
       reason: "The motion has no state there, so that of its nearest end is given.", fix: "Ask for a second inside the motion.",
     }));
-  const played = playMoment(playback, moment.second, moment.side, true);
+  const played = playMoment(playback, moment.second, facing, true);
   const { section } = played;
   const read = (number: number): Float64Array => {
     const curve = motion.curves[number]!;
@@ -51,7 +51,7 @@ export function readMotionState(
     AutoMovieGeometryCubicPieceOperations.readStagedCurve(
       curve,
       played.second,
-      played.side,
+      curve.terminal ? facing : played.side,
       out,
     );
     return out;

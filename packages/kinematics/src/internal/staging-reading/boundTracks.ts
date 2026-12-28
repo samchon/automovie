@@ -11,10 +11,10 @@ import { isWholeStaging } from "./isWholeStaging";
  */
 export function boundTracks(reading: IReading): void {
   const { moments, tracks, staging } = reading;
-  // The bounds that are written here tie nothing.
-  const durations: IReading["durations"] = [...reading.durations];
-  for (const { address, moments: listed } of tracks) {
-    const inTime: readonly number[] = orderTied({ moments, durations, listed }).map(
+  if (tracks.length === 0) return;
+  const clock = orderTied.prepare(moments, reading.durations);
+  for (const { address, moments: listed, ordered } of tracks) {
+    const inTime: readonly number[] = ordered !== undefined ? listed : clock.order(listed).map(
       (place: number): number => listed[place]!,
     );
     inTime.slice(1).forEach((moment: number, index: number): void => {
@@ -24,7 +24,10 @@ export function boundTracks(reading: IReading): void {
         address,
         before,
         moment,
-        isWholeStaging(reading, before, moment) ? 0 : staging.tolerance.time,
+        isWholeStaging(reading, before, moment) ? 0 : Math.max(
+          ordered ?? 0,
+          clock.separation(before, moment, staging.tolerance.time),
+        ),
       );
     });
   }

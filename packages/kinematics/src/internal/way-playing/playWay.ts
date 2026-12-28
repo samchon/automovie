@@ -79,15 +79,19 @@ export function playWay(props: {
           at,
         )
       : null;
+    // Keep the actual clock where the course already states its orientation.
+    // Dividing two successive seconds by the span can make them identical.
+    const absolute = duration > 0 && course.type === "points" &&
+      (course.attitude.type === "free" || course.attitude.type === "keyed");
     const shape: IAutoMovieStagingResult<
       AutoMovieKinematicsPathLaying.ILaid,
       AutoMovieKinematicsPathLaying.ILaid | null
     > = passes.layWay(unitOf(staging, way.statement), {
       way: {
         ...way.course,
-        seconds: offsets,
-        duration: span,
-        keys: keys === null || interval.start === 0 ? keys : keys.map(elapsed),
+        seconds: absolute ? points : offsets,
+        ...(absolute ? { clock: interval } : { duration: span }),
+        keys: absolute || keys === null || interval.start === 0 ? keys : keys.map(elapsed),
       },
       tolerance: staging.staging.tolerance,
     });
@@ -102,7 +106,7 @@ export function playWay(props: {
       ({
         progress,
         passes: corners,
-      } = keyedProgress(interval, span, points, keys, laid.corners));
+      } = keyedProgress(interval, absolute ? null : span, points, keys, laid.corners));
     } else progress = lineCurve("scalar", 0, duration, [0], [duration / span]);
   } else {
     laid = way.laid;

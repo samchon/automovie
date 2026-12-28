@@ -40,8 +40,11 @@ export function boundStatement(
   else if (single === false && statement.type !== "replace") {
     const least: number = Math.max(time, rampOf(statement));
     // One key alone takes no time.
-    if (statement.type !== "keys" || from !== to || rampOf(statement) > time)
-      bound(from, to, isWholeStaging(reading, from, to) ? 0 : least);
+    if (statement.type !== "keys" || from !== to || rampOf(statement) > time) {
+      if (from >= 0 && to >= 0 && "pace" in statement && statement.pace.type === "keyed")
+        reading.tracks.push({ address, moments: [from, to], ordered: rampOf(statement) });
+      else bound(from, to, isWholeStaging(reading, from, to) ? 0 : least);
+    }
   }
   if (statement.type === "base" && isMoment(statement.ramp)) {
     const over: number = momentOf(statement.ramp, ["ramp"]);
@@ -244,11 +247,10 @@ export function boundStatement(
         : undefined;
       if (isMoment(at)) {
         const moment: number = momentOf(at, [...place, index, "at"]);
-        bound(
-          before,
-          moment,
-          isWholeStaging(reading, before, moment) ? 0 : time,
-        );
+        if (statement.type === "path" && statement.pace.type === "keyed") {
+          if (before >= 0 && moment >= 0)
+            reading.tracks.push({ address, moments: [before, moment], ordered: 0 });
+        } else bound(before, moment, isWholeStaging(reading, before, moment) ? 0 : time);
         before = moment;
       }
       boundRows(row, [...place, index]);

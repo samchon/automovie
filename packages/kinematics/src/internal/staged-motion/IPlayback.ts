@@ -21,6 +21,13 @@ export interface IPlayback {
   /** The moving curves of the computed bodies. */
   readonly groups: readonly ITimeGroup[];
 
+  /** Held components at final cuts, including the rise of the last pass. */
+  readonly terminals: readonly {
+    readonly second: number;
+    readonly slot: number;
+    readonly values: Float64Array;
+  }[];
+
   /** Every value as it stands before a curve writes over it. */
   readonly still: Float64Array;
 

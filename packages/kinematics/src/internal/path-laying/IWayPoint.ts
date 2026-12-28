@@ -9,6 +9,12 @@ export interface IWayPoint {
   /** The stated first derivative over the parameter, or `null`. */
   readonly slope: readonly number[] | null;
 
+  /** The end of the preceding spline at a declared cut. */
+  readonly incoming?: {
+    readonly value: readonly number[];
+    readonly slope: readonly number[];
+  };
+
   /** The stated second derivative at the begin, or `null`. */
   readonly bend: readonly number[] | null;
 
