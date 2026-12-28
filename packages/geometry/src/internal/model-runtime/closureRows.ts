@@ -25,45 +25,51 @@ export function closureRows(loop: IClosure): IClosure.IResult {
     let step: number = longest > 0 ? longest : Math.abs(end);
     let slope: number = resting;
     let dead: IClosure.Row | null = null;
-    while (way.at(-1)![0] !== (dead ? dead[0] : end)) {
-      const from: IClosure.Row = way.at(-1)!;
-      const last: IClosure.Row | undefined = way.at(-2);
-      const target: number = dead ? dead[0] : end;
-      const left: number = target - from[0];
-      const absLeft: number = Math.abs(left);
-      const parts: number =
-        step > 0 && absLeft > step ? Math.ceil(absLeft / step) : 1;
-      const tried: number = absLeft / parts;
-      const goal: number = parts > 1 ? from[0] + left / parts : target;
-      if (goal === from[0]) {
-        dead = from;
-        break;
+    for (let i: number = 1; end !== 0 && i <= STEPS; ++i) {
+      const station: number = i === STEPS ? end : end * (i / STEPS);
+      if (station === way.at(-1)![0]) continue;
+      while (way.at(-1)![0] !== (dead ? dead[0] : station)) {
+        const from: IClosure.Row = way.at(-1)!;
+        const last: IClosure.Row | undefined = way.at(-2);
+        const target: number = dead ? dead[0] : station;
+        const left: number = target - from[0];
+        const absLeft: number = Math.abs(left);
+        const parts: number =
+          step > 0 && absLeft > step ? Math.ceil(absLeft / step) : 1;
+        const tried: number = absLeft / parts;
+        const goal: number = parts > 1 ? from[0] + left / parts : target;
+        if (goal === from[0]) {
+          dead = from;
+          break;
+        }
+        const rate: number = last ? (from[1] - last[1]) / (from[0] - last[0]) : 0;
+        const found: ISettled | null = parts === 1 && dead
+          ? { followed: dead[1], slope }
+          : settle(goal, from[1] + rate * (goal - from[0]), slope);
+        const open: number | null =
+          found !== null && Math.abs(found.followed - from[1]) <= most
+            ? openBetween(from, [goal, found.followed])
+            : null;
+        if (found !== null && open !== null && open <= within) {
+          way.push([goal, found.followed]);
+          ({ slope } = found);
+          const grown: number = tried * stretchOf(open);
+          step = longest > 0
+            ? Math.min(longest, parts === 1 && tried < step ? Math.max(step, grown) : grown)
+            : Math.abs(end);
+          continue;
+        }
+        if (open === null && !dead) {
+          dead = findDeadCentre(loop, from, goal);
+          if (dead) continue;
+        }
+        step = tried * (open === null ? 0.5 : stretchOf(open));
+        if (step <= longest * LEAST || from[0] + Math.sign(left) * step === from[0]) {
+          dead = from;
+          break;
+        }
       }
-      const rate: number = last ? (from[1] - last[1]) / (from[0] - last[0]) : 0;
-      const found: ISettled | null = parts === 1 && dead
-        ? { followed: dead[1], slope }
-        : settle(goal, from[1] + rate * (goal - from[0]), slope);
-      const open: number | null =
-        found !== null && Math.abs(found.followed - from[1]) <= most
-          ? openBetween(from, [goal, found.followed])
-          : null;
-      if (found !== null && open !== null && open <= within) {
-        way.push([goal, found.followed]);
-        ({ slope } = found);
-        step = longest > 0
-          ? Math.min(longest, tried * stretchOf(open))
-          : Math.abs(end);
-        continue;
-      }
-      if (open === null && !dead) {
-        dead = findDeadCentre(loop, from, goal);
-        if (dead) continue;
-      }
-      step = tried * (open === null ? 0.5 : stretchOf(open));
-      if (step <= longest * LEAST || from[0] + Math.sign(left) * step === from[0]) {
-        dead = from;
-        break;
-      }
+      if (dead) break;
     }
     if (dead) stops.push(way.at(-1)![0]);
     if (side) rows.push(...way.slice(1));

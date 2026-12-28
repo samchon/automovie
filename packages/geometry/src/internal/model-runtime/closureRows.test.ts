@@ -129,4 +129,23 @@ describe("The rows of a closed loop", () => {
     // reusing the central difference probes (0, ±probe) only twice.
     assert.ok(restFollowProbes <= 2, `expected <= 2 rest follower probes, got ${restFollowProbes}`);
   });
+
+  test("preserves coarse dyadic stations as exact settled knots under adaptive subdivision", () => {
+    // 2 * sin(theta) over [0, 30 deg] triggers adaptive subdivision past small angles while
+    // retaining exact knots at end / 2 = 15 deg (settled within met = 1e-12).
+    const loop: IClosure = {
+      miss: (angle, rise) => 2 * Math.sin(angle * RADIAN) - rise,
+      ends: [0, 30],
+      within: 1e-6,
+      met: 2e-12,
+      most: Infinity,
+      probe: 1e-5,
+    };
+    const { rows, stops } = closureRows(loop);
+    assert.deepEqual(stops, []);
+    const half = rows.find(([at]) => at === 15);
+    assert.ok(half !== undefined, "expected exact knot at end / 2 = 15 deg");
+    assert.ok(Math.abs(half[1] - 2 * Math.sin(15 * RADIAN)) <= loop.met);
+    assertClosed(loop, rows);
+  });
 });
