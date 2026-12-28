@@ -124,17 +124,24 @@ export namespace AutoMovieMotionLegs {
       });
       const [first, ...others] = entries.map((
         [foot, phase],
-      ): AutoMovieMotionPassage.ISteps.IEnd => ({
-        id: foot, phase, hangs: phase === 0, limb: null,
-        contacts: [{
-          a: placed(foot, half(phase)), b: onPart(body, foot), hold: STANDS,
-          from: sum(1, { value: duty, factor: -1 }), to: 1, begin: { over: 0, clear: lift }, end: { over: 0, clear: lift },
-        }],
-      }));
-      // Select the last group once to decide which feet need another stand.
-      // The duration and every place still refer to the declared greatest phase.
-      const last = entries.reduce((one, other) => other[1] > one[1] ? other : one);
-      const early = (phase: number): boolean => last[1] > phase;
+      ): AutoMovieMotionPassage.ISteps.IEnd => {
+        const stands = { b: onPart(body, foot), hold: STANDS } as const;
+        const place: IAutoMovieFrameReference = placed(foot, half(phase));
+        return {
+          id: foot, phase, hangs: "pass", limb: null,
+          contacts: [{
+            ...stands, a: place,
+            from: sum(1, { value: duty, factor: -1 }), to: 1, begin: { over: 0, clear: lift }, end: { over: 0, clear: lift },
+          }],
+          // The cycle runs `before` only when `phase > 0`, and `after` only while this member ends before the cycle.
+          // `after` is already shifted by `(passes - 1) * stride`, matching the foot's last pass place.
+          before: [{
+            ...stands, a: facing(held(onPart(body, foot), start)),
+            ...(leaves === undefined ? {} : { to: passesOn(until(phase)) }),
+          }],
+          after: [{ ...stands, a: place }],
+        };
+      });
       // Sink over the first quarter pass, then hold steady height and speed to the end (O(1) waypoints).
       const shares: readonly number[] = [0.25, 0.5];
       return {
@@ -152,18 +159,7 @@ export namespace AutoMovieMotionLegs {
           AutoMovieMotionPassage.steps({
             id: "steps", location, from: start, period: { least: period, most: period }, count: passes, carrier: null, balanced: [], ends: [first!, ...others],
             shift: { in: axes, by: { position: ORIGIN, rotation: LEVEL }, shift: { x, z } },
-            beside: entries.flatMap((
-              [foot, phase],
-            ): readonly AutoMovieMotionPassage.IContact[] => {
-              const stands = { b: onPart(body, foot), hold: STANDS } as const;
-              return [
-                ...(phase === 0 ? [] : [{ ...stands, a: facing(held(onPart(body, foot), start)), from: start, to: passesOn(until(phase)) }]),
-                // One that has done its last pass stays down until the last foot has done its own.
-                ...(!early(phase) ? [] : [{
-                  ...stands, a: placed(foot, sum(passes, phase, { value: duty, factor: -0.5 })), from: passesOn(sum(passes, phase)), to: at("end"),
-                }]),
-              ];
-            }),
+            beside: [],
           }),
         ],
       };

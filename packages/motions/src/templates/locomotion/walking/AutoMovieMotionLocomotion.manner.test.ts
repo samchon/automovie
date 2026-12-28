@@ -48,8 +48,10 @@ describe("Legged gaits under a manner", (): void => {
         const end = secondOf(played, who, "end");
         const start = played.frame(who, "foot0", 0).position;
         const landed = played.frame(who, "foot0", end).position;
-        assertNear(landed.z - start.z, 0.1, `${who} advances one stride`, 0.003);
+        // Half way through its 0.75-pass stand the trunk is over foot0 as at rest, so in 1 pass foot0 advances (1 - 0.375) * stride = 0.0625 m and the trunk 1.5 * stride = 0.15 m.
+        assertNear(landed.z - start.z, 0.0625, `${who} foot0 advances 0.625 stride`, 0.003);
         assertNear(landed.x - start.x, 0, `${who} stays straight`, 0.003);
+        assertNear(played.frame(who, null, end).position.z - played.frame(who, null, 0).position.z, 0.15, `${who} trunk advances 1.5 strides`, 0.02);
       },
     });
   });

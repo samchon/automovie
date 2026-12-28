@@ -86,36 +86,93 @@ describe("Legged gaits through the SDK", (): void => {
         const act = crawl({ feet });
         // One traversal to bring the names into scope, one to declare the feet.
         assert.ok(reads >= count && reads <= 2 * count, `${reads} reads for ${count} feet`);
-        const second = secondsOf(act, "way/steps/way");
         const end = secondsOf(act)("end");
         assert.equal(end, staggered ? 5 : 4);
-        const rests = findStatement(act, "way/steps/way", "group").statements.flatMap((one) =>
-          one.type === "relation" && one.during.to !== null && second(one.during.to) === end ? [siteOf(one.b)] : []);
-        assert.deepEqual(rests, staggered ? Array.from({ length: count / 2 }, (_, i) => `foot${2 * i + 1}`) : []);
+        const { members } = findStatement(act, "way/steps/way/pass", "cycle");
+        // Every member declares its own `before`/`after` without reducing over phases; no outer `beside` relations remain.
+        assert.equal(findStatement(act, "way/steps/way", "group").statements.some((one) => one.type === "relation"), false);
+        assert.equal(members.length, count);
+        for (const member of members) {
+          assert.equal(member.before?.length, 1);
+          assert.equal(member.after?.length, 1);
+        }
       }
     }
   });
 
   test("every foot stands on its last place until the last one has done its pass", (): void => {
     const act = crawl();
-    const second = secondsOf(act, "way/steps/way");
     const end: number = secondsOf(act)("end");
     assertNear(end, 5.5, "two passes and the phase of the last foot");
     const { members } = findStatement(act, "way/steps/way/pass", "cycle");
-    // The last pass of a member ends by its phase later than the second pass.
-    const passing = members.flatMap(({ phase, statements }) => statements.flatMap((one) =>
-      one.type === "relation" ? [{ foot: siteOf(one.b), until: 4 + 2 * phase, place: 0.16 * (1 + phase + 0.6) }] : []));
-    const after = findStatement(act, "way/steps/way", "group").statements.flatMap((one) =>
-      one.type === "relation" && one.during.to !== null && second(one.during.to) === end
-        ? [{ foot: siteOf(one.b), from: second(one.during.from), place: wayOf(one.a) }] : []);
-    assert.deepEqual(after.map(({ foot }) => foot).sort(), ["foot0", "foot2", "foot3"]);
-    for (const { foot, from, place } of after) {
-      const passed = passing.find((one) => one.foot === foot) ?? assert.fail(foot);
-      // It is where the trunk was over it half way through its last stand, which has 0.8 of a pass.
-      assertNear(from, passed.until, `${foot} stays from its last pass on`, 1e-9);
-      assertNear(place, passed.place, `${foot} stays on its last place`, 1e-9);
+    // Every member declares its `after` stand at its own pass-local place (the cycle shifts it by (passes - 1) * stride and skips max-phase members).
+    for (const { phase, statements, after } of members) {
+      const stand = statements.find((one) => one.type === "relation");
+      const post = after?.find((one) => one.type === "relation");
+      assert.ok(stand?.type === "relation" && post?.type === "relation");
+      assert.equal(siteOf(post.b), siteOf(stand.b));
+      assertNear(wayOf(post.a), 0.16 * (phase + 1 - 0.4), `${siteOf(post.b)} pass-local after place`, 1e-9);
     }
-    assert.deepEqual(passing.filter(({ until }) => until === end).map(({ foot }) => foot), ["foot1"]);
+  });
+
+  test("compiled cycle before and after honor ties at max phase, nonzero shift and reordered feet under gravity", (): void => {
+    // Normal-gravity 6-leg tripod gait with tied phases (0 and 0.5), 2 passes, nonzero stride shift, and reordered feet.
+    const sixOrders = [
+      { foot0: 0, foot1: 0.5, foot2: 0.5, foot3: 0, foot4: 0, foot5: 0.5 },
+      { foot5: 0.5, foot4: 0, foot2: 0.5, foot1: 0.5, foot3: 0, foot0: 0 },
+    ] as const;
+    for (const feet of sixOrders) {
+      const { played, errors } = drawActs({
+        bodies: [ground, placeWalker({ id: "walker", legs: 6, height: 0.52, speed: 0.08 })],
+        statements: [AutoMovieMotionLegs.go({
+          id: "walks", from: STAGE_START, body: "walker", trunk: onPart("walker"),
+          feet, passes: 2, stride: { z: 0.12 }, period: 2, duty: 0.75, lift: 0.02, sinks: 0.03, near: 0.015,
+        })],
+      });
+      assert.deepEqual(errors, []);
+      assertNear(played.second("walks/end"), 5, "end with tied max phase 0.5");
+      const byFoot = (foot: string) => played.motion.relations.filter(({ statement }) =>
+        statement.path.at(-1)?.startsWith(`${foot}Before`) || statement.path.at(-1)?.startsWith(`${foot}After`));
+      // phase 0 feet (foot0, foot3, foot4): no before, after spans 4..5 s at Z = 0.12 * (2 + 0 - 0.375) = 0.195 m (shifted once by passes - 1 = 1).
+      for (const foot of ["foot0", "foot3", "foot4"]) {
+        assert.deepEqual(byFoot(foot).map(({ interval: { start, end } }) => [start, end]), [[4, 5]]);
+        assertNear(played.frame("walker", foot, 4.5).position.z - played.frame("walker", foot, 0).position.z, 0.195, `${foot} after shift under gravity`, 0.01);
+      }
+      // Tied max phase 0.5 feet (foot1, foot2, foot5): before spans 0..1 s, no after stand.
+      for (const foot of ["foot1", "foot2", "foot5"]) {
+        assert.deepEqual(byFoot(foot).map(({ interval: { start, end } }) => [start, end]), [[0, 1]]);
+      }
+    }
+  });
+
+  test("compiled cycle before and after honor leaves shorter than phase and preserve support loss under gravity", (): void => {
+    // Counterexample under normal gravity: phases {0, 0.25, 0.75, 0.75} with leaves=0.125 lifts 3 of 4 legs at t=0.25 s.
+    // Compiled before/after intervals and shifts still match the cycle contract, while normal gravity flags the 1-foot support loss.
+    const fourOrders = [
+      { foot0: 0, foot1: 0.25, foot2: 0.75, foot3: 0.75 },
+      { foot3: 0.75, foot1: 0.25, foot2: 0.75, foot0: 0 },
+    ] as const;
+    for (const feet of fourOrders) {
+      const { played, errors } = drawActs({
+        bodies: [ground, placeWalker({ id: "walker", legs: 4, height: 0.52, speed: 0.08 })],
+        statements: [AutoMovieMotionLegs.go({
+          id: "walks", from: STAGE_START, body: "walker", trunk: onPart("walker"),
+          feet, passes: 2, stride: { z: 0.16 }, period: 2, duty: 0.8, leaves: 0.125, lift: 0.02, sinks: 0.03, near: 0.015,
+        })],
+      });
+      assert.ok(errors.length > 0, "the trunk cannot stay over a single supporting foot");
+      assert.ok(played.report.limits.some(({ limit, answer }) =>
+        limit.body === "walker" && limit.part === "trunk" && limit.field === "support" && answer.outcome.type !== "met",
+      ), JSON.stringify(errors));
+      assertNear(played.second("walks/end"), 5.5, "end with tied max phase 0.75");
+      const byFoot = (foot: string) => played.motion.relations.filter(({ statement }) =>
+        statement.path.at(-1)?.startsWith(`${foot}Before`) || statement.path.at(-1)?.startsWith(`${foot}After`));
+      assert.deepEqual(byFoot("foot0").map(({ interval: { start, end } }) => [start, end]), [[4, 5.5]]);
+      assert.deepEqual(byFoot("foot1").map(({ interval: { start, end } }) => [start, end]), [[0, 0.25], [4.5, 5.5]]);
+      for (const foot of ["foot2", "foot3"]) {
+        assert.deepEqual(byFoot(foot).map(({ interval: { start, end } }) => [start, end]), [[0, 0.25]]);
+      }
+    }
   });
 
   test("the trunk goes evenly as low as it is stated to, and a slower pass brings every moment later", (): void => {
@@ -146,9 +203,21 @@ describe("Legged gaits through the SDK", (): void => {
   test("a foot stays on its first place until it swings, or as long as it is told to", (): void => {
     const first = (more?: Partial<AutoMovieMotionLegs.IGo>) => {
       const act = crawl(more);
-      const second = secondsOf(act, "way/steps/way");
-      return Object.fromEntries(findStatement(act, "way/steps/way", "group").statements.flatMap((one) =>
-        one.type === "relation" && one.during.to !== null && second(one.during.from) === 0 ? [[siteOf(one.b)!, second(one.during.to)]] : []));
+      const { members } = findStatement(act, "way/steps/way/pass", "cycle");
+      const entries: [string, number][] = [];
+      for (const { phase, before } of members) {
+        const stand = before?.find((one) => one.type === "relation");
+        assert.ok(stand?.type === "relation" && stand.during.to !== null);
+        const until: number = stand.during.to.type === "between"
+          ? secondsOf(act)(stand.during.to)
+          : 2 * phase;
+        if (phase === 0) {
+          assert.equal(until, 0, "the cycle skips the empty initial stand");
+          continue;
+        }
+        entries.push([siteOf(stand.b)!, until]);
+      }
+      return Object.fromEntries(entries);
     };
     // Passes of 2 s. The foot that goes first swings at once.
     for (const [declared, expected] of [[first(), { foot0: 0.5, foot3: 1, foot1: 1.5 }], [first({ leaves: 0.4 }), { foot0: 0.5, foot3: 0.8, foot1: 0.8 }]] as const) {

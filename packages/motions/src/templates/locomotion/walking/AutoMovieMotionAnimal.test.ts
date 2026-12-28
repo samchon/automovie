@@ -223,6 +223,20 @@ test("a horse and a foal walk with the same stride, lift, sink and tolerance in 
     assertNear(numberOf(course.points[2]!.shift?.y), -0.03 * size, "sink", 1e-12);
     assertNear(numberOf(course.points[3]!.shift?.z), (2 + 0.75) * 1.1 * size, "total advance", 1e-12);
     assertNear(numberOf(course.points[3]!.shift?.y), -0.03 * size, "end sink", 1e-12);
+    // The first full pass is inside the straight segment from half a pass to the last foot's finish.
+    const half = course.points[2]!;
+    const finish = course.points[3]!;
+    assert.ok(half.at?.type === "between");
+    const startPass = numberOf(half.at.share);
+    const endPass = numberOf(half.at.of);
+    assert.equal(startPass, 0.5);
+    assert.equal(endPass, 2.75);
+    const atFirstPass = (axis: "y" | "z"): number => {
+      const start = numberOf(half.shift?.[axis]);
+      return start + (numberOf(finish.shift?.[axis]) - start) * (1 - startPass) / (endPass - startPass);
+    };
+    assertNear(atFirstPass("z"), 1.1 * size, "first-pass stride", 1e-12);
+    assertNear(atFirstPass("y"), -0.03 * size, "first-pass sink", 1e-12);
     const { members } = findStatement(walk, "way/steps/way/pass", "cycle");
     assert.equal(members.length, 4);
     for (const { statements } of members) {

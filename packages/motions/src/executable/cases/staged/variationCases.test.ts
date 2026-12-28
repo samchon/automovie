@@ -229,7 +229,7 @@ test("a manner says how high a blow lands and how far a gait steps", (): void =>
   }
 });
 
-test("a locomotion gait varies pass period by skill table and by seed without changing statements outside manner.of", (): void => {
+test("a locomotion gait varies pass period by skill table without changing statements outside manner.of", (): void => {
   const ground = placeBox({ id: "ground", half: { x: 4, y: 0.5, z: 6 }, mass: null, at: { x: 0, y: -0.5, z: 0 } });
   const tripods = { foot0: 0, foot1: 0.5, foot2: 0.5, foot3: 0, foot4: 0, foot5: 0.5 } as const;
   const bystanderTarget: IAutoMovieVector3 = { x: 2, y: 0.9, z: 0.5 };
@@ -266,7 +266,12 @@ test("a locomotion gait varies pass period by skill table and by seed without ch
   assert.ok(Math.abs(slow.frame("walker", null, slow.second("walks/end")).position.z - 0.24) <= 0.02);
   assert.ok(Math.abs(fast.frame("walker", null, fast.second("walks/end")).position.z - 0.24) <= 0.02);
   assert.deepEqual(fast.frame("other", "tip", 0.5).position, slow.frame("other", "tip", 0.5).position);
+});
 
+test.each(["occurrence", "body"] as const)("a locomotion gait varies pass period by seed per %s without changing statements outside manner.of", (per): void => {
+  const ground = placeBox({ id: "ground", half: { x: 4, y: 0.5, z: 6 }, mass: null, at: { x: 0, y: -0.5, z: 0 } });
+  const tripods = { foot0: 0, foot1: 0.5, foot2: 0.5, foot3: 0, foot4: 0, foot5: 0.5 } as const;
+  const bystanderTarget: IAutoMovieVector3 = { x: 2, y: 0.9, z: 0.5 };
   const playBySeed = (seed: number): IPlayedActs => playActs({
     bodies: [
       ground,
@@ -277,7 +282,7 @@ test("a locomotion gait varies pass period by skill table and by seed without ch
       AutoMovieMotionLegs.go({
         id: "walks", from: STAGE_START, body: "walker", trunk: onPart("walker"),
         feet: tripods, passes: 1, stride: { z: 0.16 },
-        period: { type: "drawn", law: "normal", mean: 2, deviation: 0.12, most: 0.2, per: "occurrence", key: "cadence" },
+        period: { type: "drawn", law: "normal", mean: 2, deviation: 0.12, most: 0.2, per, key: "cadence" },
         duty: 0.75, lift: 0.02, sinks: 0.03, near: 0.015,
       }),
       AutoMovieMotionReach.bring({

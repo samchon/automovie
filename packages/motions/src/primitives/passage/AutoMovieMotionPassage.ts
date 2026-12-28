@@ -132,8 +132,9 @@ export namespace AutoMovieMotionPassage {
        * Whether nothing holds the end when the act begins. Its first swing then sets out with
        * the act and each later one where the end let go. Otherwise its first contact begins with
        * the act, or `beside` or a statement of the author holds it until its first swing.
+       * With `"pass"` the swing starts at the begin of this member's pass, including its phase.
        */
-      readonly hangs: boolean;
+      readonly hangs: boolean | "pass";
 
       /** How its limb moves, where that is more than the contacts ask for. `null`, they decide alone. */
       readonly limb: ISteps.ILimb | null;
@@ -144,6 +145,25 @@ export namespace AutoMovieMotionPassage {
        * weight decide. Absent, nothing is asked at this end.
        */
       readonly over?: ISteps.IOver;
+
+      /**
+       * Contacts of this end before its first pass, from the begin of the cycle to its first pass.
+       * Without a `phase` there is no such time, and they do not happen. Absent, none.
+       */
+      readonly before?: readonly ISteps.IBeside[];
+
+      /**
+       * Contacts of this end after its last pass, from the end of its last pass to the end of the
+       * cycle, placed as for the last pass. Where this end finishes with the cycle there is no
+       * such time, and they do not happen. Absent, none.
+       */
+      readonly after?: readonly ISteps.IBeside[];
+    }
+
+    /** One contact beside the passes of an end (`before` or `after`). Both sites face each other. */
+    export interface IBeside extends IAutoMovieMotionJoin {
+      /** When the contact ends. Absent, it lasts to the end of the interval. */
+      readonly to?: IAutoMovieInstantReference;
     }
 
     /** Where what the ends carry is at a share of the pass. */
@@ -231,21 +251,39 @@ export namespace AutoMovieMotionPassage {
         stated({
           type: "cycle" as const, id: "pass", label, from: at("begin", loads), until: { type: "passes" as const, count }, period, shift: shift ?? undefined,
           members: ends.map((
-            { id, phase, symmetries, contacts, limb, hangs, over }: ISteps.IEnd,
-          ) => stated({
-            phase, symmetries,
-            statements: located(location, [
-              after(passedBy(id), edge("pass", "end"), 0),
-              // The first pass has none before it, and then this edge is the begin of the act.
-              ...contacts.map((
-                stand: ISteps.IStand,
-                index: number,
-              ): StatementDraft =>
-                standing(id, index, stand, hangs && index === 0 ? edge(`${id}${contacts.length - 1}`, "end", -1) : null)),
-              ...(limb === null ? [] : [swung(id, limb)]),
-              ...(over === undefined ? [] : [settled(`${id}Over`, shareOf("pass", over.share), over)]),
-            ]),
-          })),
+            { id, phase, symmetries, contacts, limb, hangs, over, before, after: afterStands }: ISteps.IEnd,
+          ) => {
+            const besideOf = (
+              kind: "Before" | "After",
+              list: readonly ISteps.IBeside[] | undefined,
+            ) => list === undefined || list.length === 0
+              ? undefined
+              : located(location, list.map(({ to, a, b, ...join }: ISteps.IBeside, index: number): StatementDraft =>
+                joined(
+                  `${id}${kind}${index}`,
+                  during(edge("pass", "begin"), to ?? edge("pass", "end")),
+                  a,
+                  facing(b),
+                  join,
+                )));
+            return stated({
+              phase, symmetries,
+              before: besideOf("Before", before),
+              after: besideOf("After", afterStands),
+              statements: located(location, [
+                after(passedBy(id), edge("pass", "end"), 0),
+                // The first pass has none before it, and then this edge is the begin of the act.
+                ...contacts.map((
+                  stand: ISteps.IStand,
+                  index: number,
+                ): StatementDraft =>
+                  standing(id, index, stand, !hangs || index !== 0 ? null
+                    : hangs === "pass" ? edge("pass", "begin") : edge(`${id}${contacts.length - 1}`, "end", -1))),
+                ...(limb === null ? [] : [swung(id, limb)]),
+                ...(over === undefined ? [] : [settled(`${id}Over`, shareOf("pass", over.share), over)]),
+              ]),
+            });
+          }),
         }),
         ...beside.map((
           { from, to, a, b, ...join }: IContact,
