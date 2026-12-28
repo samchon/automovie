@@ -204,7 +204,7 @@ test("a folded polygon skin projects its driven rings independently and clears o
   }
 });
 
-test("refreshes contact projector on morphDeltas, bone-local rigid transport and radial scaling without HRBF rebake (#5154)", (): void => {
+test("refreshes contact projector on morphDeltas, bone-local rigid transport and radial scaling (#5154)", (): void => {
   function buildContactTubeModel(
     smileShift: number,
     visemeShift: number,
@@ -397,7 +397,7 @@ test("refreshes contact projector on morphDeltas, bone-local rigid transport and
     morphRef.applyPose(bent);
     compareInstances(liveMorph, morphRef, 1e-6, "contact-morph-deltas");
 
-    // 2. Bone-local rigid transport of spine + region 1 without HRBF re-bake.
+    // 2. Bone-local rigid transport of spine + region 1.
     const rigidGeo: IAutoMovieGeometry = rigidRefModel.parts[0]!.geometry;
     assert.equal(rigidGeo.type, "mesh");
     liveRigid.applyShape({
@@ -417,7 +417,7 @@ test("refreshes contact projector on morphDeltas, bone-local rigid transport and
     rigidRef.applyPose(bent);
     compareInstances(liveRigid, rigidRef, 1e-6, "contact-rigid-transport");
 
-    // 3. Bone-local radial widening + lift without HRBF re-bake: neutral skips
+    // 3. Bone-local radial widening + lift. The neutral pose skips
     //    overlapping work cleanly, bent projects active contact, and neutral
     //    restores the widened shape cleanly.
     const baseGeo: IAutoMovieGeometry = baseModel.parts[0]!.geometry;

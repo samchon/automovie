@@ -604,16 +604,29 @@ test("updates bendCarriedPart across frames without per-frame Array.from scratch
   object.updateMatrixWorld(true);
   const carried = bendCarriedPart(cordLoose, object, tape, Float32Array.from(cordLoose.rest));
   const write = carried.learn([]);
+  const straight = tape.geometry;
   try {
-    write(Float32Array.of(0, 0, 0, 1, 0.1, 0, 2, 0, 0), null);
+    assert.ok(write(Float32Array.of(0, 0, 0, 1, 0.1, 0, 2, 0, 0), null));
+    const bent = tape.geometry;
+    assert.notEqual(bent, straight);
+    const position = bent.getAttribute("position");
+    const normal = bent.getAttribute("normal");
     const arrayFromSpy = vi.spyOn(Array, "from");
     try {
-      for (let i: number = 1; i <= 5; ++i)
-        write(Float32Array.of(0, 0, 0, 1, 0.1 * (i + 1), 0, 2, 0, 0), null);
+      for (let i: number = 1; i <= 10; ++i) {
+        const before: number = position.getY(0);
+        assert.ok(write(Float32Array.of(0, 0, 0, 1, 0.1 * (i + 1), 0, 2, 0, 0), null));
+        assert.equal(tape.geometry, bent);
+        assert.equal(bent.getAttribute("position"), position);
+        assert.equal(bent.getAttribute("normal"), normal);
+        assert.ok(position.getY(0) > before);
+      }
       assert.equal(arrayFromSpy.mock.calls.length, 0);
     } finally {
       arrayFromSpy.mockRestore();
     }
+    assert.ok(write(null, null));
+    assert.equal(tape.geometry, straight);
   } finally {
     carried.dispose();
   }

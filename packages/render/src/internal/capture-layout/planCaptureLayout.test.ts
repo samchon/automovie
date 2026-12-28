@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieCaptureLayout,
   IAutoMovieCaptureLayoutProps,
@@ -119,23 +119,28 @@ describe("planCaptureLayout", (): void => {
     assertWithinBudget(layout, 710, 710 * 710);
   });
 
-  test("skips infeasible font bands instead of decrementing cell height one pixel at a time", (): void => {
-    const floorSpy = vi.spyOn(Math, "floor");
-    let found: IAutoMovieCaptureLayout;
-    try {
-      found = plan({
-        width: 3840,
-        height: 2160,
-        count: 1,
-        budget: { longest: 4096, pixels: 1176000, smallest: 200, reduction: "area" },
-        captions: ["f001 0.042s"],
-      });
-      // Band skipping keeps Math.floor calls far below pixel-by-pixel iteration (~1,300+ calls).
-      assert.ok(floorSpy.mock.calls.length < 150, `expected < 150 Math.floor calls, got ${floorSpy.mock.calls.length}`);
-    } finally {
-      floorSpy.mockRestore();
-    }
-    assertWithinBudget(found, 4096, 1176000);
+  test.each([1, 2])("skips infeasible caption bands at %ix source resolution", (scale): void => {
+    let probes: number = 0;
+    const found: IAutoMovieCaptureLayout = plan({
+      width: 3840 * scale,
+      height: 2160 * scale,
+      count: 1,
+      budget: {
+        longest: 4096 * scale,
+        get pixels(): number {
+          ++probes;
+          return 1_176_000;
+        },
+        smallest: 200,
+        reduction: "area",
+      },
+      captions: ["f001 0.042s"],
+    });
+    // One more row requires 1376 * (774 + 81) = 1,176,480 pixels.
+    assert.deepEqual(found.cell, { width: 1374, height: 773 });
+    assert.equal(found.caption, 81);
+    assertWithinBudget(found, 4096 * scale);
+    assert.ok(probes < 150, `${probes} area probes`);
   });
 
   test("counts the blank end of a captioned row before choosing the sheet count", (): void => {

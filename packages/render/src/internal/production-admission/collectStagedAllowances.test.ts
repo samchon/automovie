@@ -92,11 +92,11 @@ describe("contacts of staged bodies", (): void => {
     assert.ok(found.every(({ startSeconds, endSeconds }): boolean => startSeconds === 0 && endSeconds === 1));
   });
 
-  test("collects staged allowances without intermediate flatMap or slice allocations", (): void => {
+  test.each([8, 16])("resolves %i self-contact meshes once and emits every distinct pair", (count): void => {
     const root: THREE.Scene = new THREE.Scene();
     const group: THREE.Group = new THREE.Group();
     group.name = "crate";
-    for (let i: number = 0; i < 8; ++i) {
+    for (let i: number = 0; i < count; ++i) {
       const mesh: THREE.Mesh = new THREE.Mesh();
       mesh.name = `part-${i}`;
       group.add(mesh);
@@ -109,14 +109,26 @@ describe("contacts of staged bodies", (): void => {
     const sliceSpy = vi.spyOn(Array.prototype, "slice");
     let found: ReturnType<typeof collectStagedAllowances>;
     try {
-      found = collectStagedAllowances(root, contacts, (id) => (id === "crate" ? group : undefined));
+      let resolutions: number = 0;
+      found = collectStagedAllowances(root, contacts, (id) => {
+        ++resolutions;
+        return id === "crate" ? group : undefined;
+      });
+      assert.ok(resolutions <= 1);
       assert.equal(flatMapSpy.mock.calls.length, 0);
       assert.equal(sliceSpy.mock.calls.length, 0);
     } finally {
       flatMapSpy.mockRestore();
       sliceSpy.mockRestore();
     }
-    // 8 choose 2 = 28 unique self-contact pairs.
-    assert.equal(found.length, 28);
+    assert.equal(found.length, count * (count - 1) / 2);
+    const pairs = new Set(found.map(({ first, second }) => `${first} ${second}`));
+    for (let i: number = 0; i < count; ++i)
+      for (let j: number = i + 1; j < count; ++j)
+        assert.ok(pairs.has(`crate/part-${i} crate/part-${j}`));
+    for (const allowance of found) {
+      assert.equal(allowance.maxPenetration, 0.012);
+      assert.deepEqual([allowance.startSeconds, allowance.endSeconds, allowance.endInclusive], [0, 1, true]);
+    }
   });
 });
