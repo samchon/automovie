@@ -30,6 +30,8 @@ import { prepareSceneModel } from "./prepareSceneModel";
 export function prepareEnvironmentDrawGroups(props: {
   readonly draws?: readonly IAutoMovieCompilerEnvironment.IDraw[];
   readonly instances?: readonly IAutoMovieCompilerEnvironment.IInstances[];
+  /** Optional already-mounted placement paths in the target scene to avoid duplicating existing draws. */
+  readonly existingPaths?: ReadonlySet<string>;
   readonly resolveModel?: (
     publication: IAutoMovieModelPublication,
   ) => IAutoMovieModel | undefined;
@@ -59,6 +61,28 @@ export function prepareEnvironmentDrawGroups(props: {
   const sets: Map<string, THREE.Group> = new Map();
   const ownedMaterials: THREE.Material[] = [];
   const buildTemplate = props.prepareTemplate ?? prepareSceneModel;
+  const existingPaths: ReadonlySet<string> | undefined = props.existingPaths;
+
+  function publicationToModel(
+    publication: IAutoMovieModelPublication,
+  ): IAutoMovieModel | undefined {
+    const rest: IAutoMovieModelPublication.IRest | undefined =
+      publication.model;
+    if (rest === undefined || rest === null) return undefined;
+    return {
+      id: rest.id,
+      name: rest.name,
+      origin: "generated",
+      parts: [...rest.parts],
+      body: null,
+      affordances: rest.affordances.map((place) => ({ ...place })),
+      materials: [...rest.materials],
+      ...(rest.stems === undefined ? {} : { stems: rest.stems }),
+      ...(rest.acoustic === undefined ? {} : { acoustic: rest.acoustic }),
+      ...(rest.images.length === 0 ? {} : { images: [...rest.images] }),
+      asset: null,
+    };
+  }
 
   function templateForModel(
     model: IAutoMovieModel,
@@ -83,7 +107,10 @@ export function prepareEnvironmentDrawGroups(props: {
     if (publicationModels.has(publication)) {
       model = publicationModels.get(publication);
     } else {
-      model = props.resolveModel?.(publication);
+      model =
+        props.resolveModel !== undefined
+          ? props.resolveModel(publication)
+          : publicationToModel(publication);
       publicationModels.set(publication, model);
     }
     if (model === undefined) return undefined;
@@ -149,7 +176,8 @@ export function prepareEnvironmentDrawGroups(props: {
 
   // 1. Mount repeated rigid placement draws sharing templates by model identity.
   for (const draw of props.draws ?? []) {
-    if (occurrences.has(draw.placement)) continue;
+    if (occurrences.has(draw.placement) || existingPaths?.has(draw.placement))
+      continue;
     const template: IAutoMovieRenderPreparedModel = templateForModel(draw.model);
     const instance: IAutoMovieRenderModelInstance = template.instantiate();
     const group: THREE.Group = new THREE.Group();
@@ -194,7 +222,7 @@ export function prepareEnvironmentDrawGroups(props: {
       if (item.visible === false) continue;
       const fullPath: string = `${setPath}/${item.id}`;
       // Guarantee each visible occurrence is mounted at most once.
-      if (occurrences.has(fullPath)) continue;
+      if (occurrences.has(fullPath) || existingPaths?.has(fullPath)) continue;
       const proto: IAutoMovieCompilerEnvironment.IPrototype | undefined =
         prototypeMap.get(item.prototype);
       const template: IAutoMovieRenderPreparedModel | undefined =

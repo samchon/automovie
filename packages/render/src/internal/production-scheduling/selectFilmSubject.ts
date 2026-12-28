@@ -38,6 +38,7 @@ import { listStagedPlays } from "./listStagedPlays";
 import { lowerFilmEventSound } from "./lowerFilmEventSound";
 import { playedCue } from "./playedCue";
 import { prepareFilmBodies } from "./prepareFilmBodies";
+import { prepareFilmEnvironmentDrawGroups } from "./prepareFilmEnvironmentDrawGroups";
 import { productionTimeline } from "./productionTimeline";
 import { readFilmRaster } from "./readFilmRaster";
 import { refuseFilmMount } from "./refuseFilmMount";
@@ -88,6 +89,9 @@ export function selectFilmSubject(
       let timeline: ReturnType<typeof productionTimeline> | undefined;
       let playAt: ReturnType<typeof preparePlacedPlay> | undefined;
       let bodies: IFilmBodies | undefined;
+      let environmentDrawGroups:
+        | ReturnType<typeof prepareFilmEnvironmentDrawGroups>
+        | undefined;
       let staged: ReturnType<typeof listStagedPlays> | undefined;
       if (reader !== undefined) {
         try {
@@ -98,6 +102,12 @@ export function selectFilmSubject(
             (index ??= preparePlacedPlay(reader, layout))(seconds, shot);
           staged = listStagedPlays(reader, layout);
           bodies = prepareFilmBodies(reader, playback?.bodies, layout, playAt, staged);
+          environmentDrawGroups = prepareFilmEnvironmentDrawGroups(
+            reader,
+            production.scene,
+            layout,
+            playAt,
+          );
           const cues: ReturnType<IAutoMovieCompilerFilm["events"]> = readEvents(statelessFilm(), reader);
           if (cues.value) {
             events = [...(events ?? []), ...cues.value.map(describeFilmEvent)];
@@ -181,6 +191,7 @@ export function selectFilmSubject(
       };
       function placeAt(seconds: number): void {
         production.seek(seconds);
+        environmentDrawGroups?.place(seconds);
         bodies?.place(seconds);
       }
       const subject: IAutoMovieRenderDrawScene = {
@@ -293,10 +304,14 @@ export function selectFilmSubject(
                 const at: number = clamp(seconds);
                 await production.ready?.(at);
                 seekShot(shot, time, at);
+                environmentDrawGroups?.place(at, { shot, time, ...(entryId === undefined ? {} : { entryId }) });
                 bodies?.place(at, { shot, time, ...(entryId === undefined ? {} : { entryId }) });
               },
             }),
-        dispose: (): void => production.dispose(),
+        dispose: (): void => {
+          environmentDrawGroups?.dispose();
+          production.dispose();
+        },
       };
       const mounted: IAutoMovieRenderDrawScene =
         production.drawn === undefined

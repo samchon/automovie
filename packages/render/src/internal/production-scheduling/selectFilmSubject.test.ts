@@ -4,7 +4,10 @@ import { nclose } from "@automovie/config";
 import type {
   IAutoMovieClassifyPlaybackBoundary,
   IAutoMovieCompiledEffect,
+  IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerFilm,
+  IAutoMovieModel,
+  IAutoMovieModelPublication,
   IAutoMovieProductionReader,
   IAutoMovieFilmOptics,
   IAutoMovieFluidDomain,
@@ -33,6 +36,8 @@ import { compileTestProduction } from "../test/engine/compileTestProduction";
 import { createTestProduction } from "../test/engine/createTestProduction";
 import { stageTestProduction } from "../test/engine/stageTestProduction";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
+import { SCENE_NODE_IDS } from "../semantic-mask/SCENE_NODE_IDS";
+import { createModel } from "../test/engine/createModel";
 import { selectFilmSubject } from "./selectFilmSubject";
 
 interface IRecord {
@@ -703,5 +708,242 @@ describe("selectFilmSubject", (): void => {
     }));
     assert.deepEqual(mixed.plan.events, lowered.events);
     assert.ok(mixed.analysis.samplePeak > 0, "the knock is audible in the mix");
+  });
+
+  test("bridges Film view instances and unmounted draws into scene once without duplicating existing draws (#8760)", async (): Promise<void> => {
+    const baseModel: IAutoMovieModel = createModel();
+    const existingDrawModel: IAutoMovieModel = { ...baseModel, id: "existing-prop" };
+    const extraDrawModel: IAutoMovieModel = { ...baseModel, id: "extra-prop" };
+    const redRestModel = {
+      ...baseModel,
+      archetype: "tree",
+      id: "same-id",
+      name: "red-pine",
+      cells: new Map(),
+      affordances: [],
+      entity: null,
+      materials: [{ ...baseModel.materials[0]!, baseColor: { r: 1, g: 0, b: 0, a: 1, hex: null } }],
+      images: [],
+      properties: null,
+      masses: {},
+      friction: null,
+      kineticFriction: null,
+      surfaces: {},
+      frictions: {},
+      yields: {},
+      material: null,
+      restitution: null,
+      drag: null,
+      contact: null,
+      fractures: [],
+      spans: [],
+      stems: {},
+      dimensions: {},
+      provenance: { bands: {}, models: {}, figures: {}, units: {} },
+    };
+    const blueRestModel = {
+      ...redRestModel,
+      name: "blue-pine",
+      materials: [{ ...baseModel.materials[0]!, baseColor: { r: 0, g: 0, b: 1, a: 1, hex: null } }],
+    };
+    const pubRed: IAutoMovieModelPublication = {
+      key: "pub-red",
+      model: redRestModel,
+    };
+    const pubBlue: IAutoMovieModelPublication = {
+      key: "pub-blue",
+      model: blueRestModel,
+    };
+    const plantedRed: IAutoMovieCompilerEnvironment.IInstances = {
+      path: ["terrain", "grove"],
+      frame: {
+        position: { x: 4, y: 0, z: -2 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+      prototypes: [{ id: "pine", model: pubRed }],
+      transforms: Array.from({ length: 6 }, (_, i) => ({
+        id: `plant-${i}`,
+        prototype: "pine",
+        translation: { x: i * 1.5, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+        scale: { x: 1, y: 1, z: 1 },
+      })),
+    };
+    const plantedBlue: IAutoMovieCompilerEnvironment.IInstances = {
+      path: ["terrain", "north"],
+      frame: {
+        position: { x: -4, y: 0, z: -2 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+      prototypes: [{ id: "pine", model: pubBlue }],
+      transforms: [
+        {
+          id: "plant-0",
+          prototype: "pine",
+          translation: { x: 0, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+          scale: { x: 1, y: 1, z: 1 },
+        },
+      ],
+    };
+
+    const plantedShotB: IAutoMovieCompilerEnvironment.IInstances = {
+      path: ["terrain", "grove"],
+      frame: {
+        position: { x: 20, y: 0, z: -2 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+      prototypes: [{ id: "pine", model: pubBlue }],
+      transforms: [
+        {
+          id: "plant-0",
+          prototype: "pine",
+          translation: { x: 3, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+          scale: { x: 1, y: 1, z: 1 },
+        },
+      ],
+    };
+
+    const base = createTestProduction([
+      { shot: "shot-a", start: 0, rate: 1, duration: 2 },
+      { shot: "shot-b", start: 0, rate: 1, duration: 2 },
+    ]);
+    let layerCallsA: number = 0;
+    let shotBRefusedOnce: boolean = false;
+    const production: IAutoMovieProductionReader = Object.assign(
+      Object.create(base) as IAutoMovieProductionReader,
+      {
+        layer(entryId: string, productionSecond: number) {
+          if (entryId === "play-0") {
+            ++layerCallsA;
+            return {
+              success: true as const,
+              value: {
+                type: "play" as const,
+                entry: "play-0",
+                shot: "shot-a",
+                view: {
+                  shotId: "shot-a",
+                  shotSecond: productionSecond,
+                  draws: [
+                    { placement: "scene/existing-prop", model: existingDrawModel },
+                    { placement: "scene/extra-prop", model: extraDrawModel },
+                  ],
+                  instances: [plantedRed, plantedBlue],
+                },
+              },
+            };
+          }
+          // First read of shot-b refuses transiently; later valid second must NOT be poisoned!
+          if (!shotBRefusedOnce) {
+            shotBRefusedOnce = true;
+            return {
+              success: false as const,
+              value: null,
+              errors: [{
+                domain: "compiler" as const,
+                kind: "film" as const,
+                severity: "error" as const,
+                path: "play-1",
+                value: productionSecond,
+                expected: "valid shot-b sample",
+                reason: "transient refusal",
+                fix: "retry at valid time",
+              }],
+            };
+          }
+          return {
+            success: true as const,
+            value: {
+              type: "play" as const,
+              entry: "play-1",
+              shot: "shot-b",
+              view: {
+                shotId: "shot-b",
+                shotSecond: productionSecond - 2,
+                draws: [],
+                instances: [plantedShotB],
+              },
+            },
+          };
+        },
+      },
+    );
+
+    const scene: THREE.Scene = new THREE.Scene();
+    const existingGroup: THREE.Group = new THREE.Group();
+    existingGroup.name = "scene/existing-prop";
+    SCENE_NODE_IDS.set(existingGroup, "scene/existing-prop");
+    scene.add(existingGroup);
+
+    const { film: source } = film({ scene, playback: { production } });
+    const mounted: IAutoMovieRenderDrawScene = await AutoMovieRenderFilm.subject("planted-film", source).create();
+    try {
+      await mounted.seek(0.5);
+      // Repeated seek in the same entry must not re-read layer or duplicate instances.
+      await mounted.seek(1.0);
+      assert.equal(layerCallsA, 1);
+
+      const nodeMatches = (id: string, root: THREE.Object3D = mounted.scene): THREE.Object3D[] => {
+        const found: THREE.Object3D[] = [];
+        root.traverse((obj: THREE.Object3D): void => {
+          if (SCENE_NODE_IDS.get(obj) === id) found.push(obj);
+        });
+        return found;
+      };
+      // Existing scene draw is never duplicated; unmounted draw and all 6 + 1 instances appear once.
+      assert.equal(nodeMatches("scene/existing-prop").length, 1);
+      assert.strictEqual(nodeMatches("scene/existing-prop")[0], existingGroup);
+      assert.equal(nodeMatches("scene/extra-prop").length, 1);
+      for (let i: number = 0; i < 6; ++i)
+        assert.equal(nodeMatches(`terrain/grove/plant-${i}`).length, 1);
+      assert.equal(nodeMatches("terrain/north/plant-0").length, 1);
+
+      // Verify shared geometry across the 6 red pines, and distinct material color vs blue pine
+      // despite identical prototype id ("pine") and model id ("same-id").
+      const firstMesh = (obj: THREE.Object3D): THREE.Mesh => {
+        let found: THREE.Mesh | undefined;
+        obj.traverse((c: THREE.Object3D): void => {
+          if (found === undefined && c instanceof THREE.Mesh) found = c;
+        });
+        assert.ok(found);
+        return found;
+      };
+      const red0 = firstMesh(nodeMatches("terrain/grove/plant-0")[0]!);
+      const red5 = firstMesh(nodeMatches("terrain/grove/plant-5")[0]!);
+      const blue0 = firstMesh(nodeMatches("terrain/north/plant-0")[0]!);
+      assert.strictEqual(red0.geometry, red5.geometry);
+      assert.notStrictEqual(red0.geometry, blue0.geometry);
+      assert.notDeepEqual(
+        (red0.material as THREE.MeshStandardMaterial).color.toArray(),
+        (blue0.material as THREE.MeshStandardMaterial).color.toArray(),
+      );
+
+      // Switching to shot-b: first seek hits transient refusal (hides shot-a, does not poison shot-b).
+      await mounted.seek(2.2);
+      const rootA = mounted.scene.getObjectByName("environment:draw-groups:play-0");
+      assert.ok(rootA !== undefined && rootA.visible === false);
+      // Next valid seek in shot-b mounts shot-b's shared path "terrain/grove/plant-0" with its own transform!
+      await mounted.seek(2.5);
+      const rootB = mounted.scene.getObjectByName("environment:draw-groups:play-1");
+      assert.ok(rootB !== undefined && rootB.visible === true);
+      const bMatches = nodeMatches("terrain/grove/plant-0", rootB);
+      assert.equal(bMatches.length, 1);
+      bMatches[0]!.updateWorldMatrix(true, false);
+      const bWorld = new THREE.Vector3().setFromMatrixPosition(bMatches[0]!.matrixWorld);
+      assert.equal(bWorld.x, 23);
+
+      // A/B/A return to shot-a restores shot-a visible and hides shot-b cleanly.
+      await mounted.seek(0.75);
+      assert.equal(rootA.visible, true);
+      assert.equal(rootB.visible, false);
+    } finally {
+      mounted.dispose();
+    }
+    // Disposal cleans up all mounted environment draw groups while leaving caller's existing prop intact.
+    assert.equal(mounted.scene.getObjectByName("environment:draw-groups:play-0"), undefined);
+    assert.equal(mounted.scene.getObjectByName("environment:draw-groups:play-1"), undefined);
+    assert.strictEqual(mounted.scene.getObjectByName("scene/existing-prop"), existingGroup);
   });
 });
