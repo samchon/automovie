@@ -8,6 +8,7 @@ import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { compareHumanNetFaces } from "../../test/skin-rig/compareHumanNetFaces";
 import { drawHumanTestBody } from "../../test/skin-rig/drawHumanTestBody";
+import { prepareHumanJoinProbe } from "../../test/skin-rig/prepareHumanJoinProbe";
 import { readHumanJoinChange } from "../../test/skin-rig/readHumanJoinChange";
 import { traceHumanNetLanding } from "../../test/skin-rig/traceHumanNetLanding";
 import { HUMAN_SKIN_ASSEMBLY } from "../HUMAN_SKIN_ASSEMBLY";
@@ -190,6 +191,7 @@ describe("the net of an average woman fits her and other adults", () => {
           }
           if (residual.distance > 1000 * HUMAN_SKIN_ACCURACY)
             failures.push(`landing at the largest residual (mm) ${JSON.stringify(landing.read(residual.vertex, positions))}`);
+          const probe = prepareHumanJoinProbe(own.tree);
           const tell = (hit: AutoMovieGeometryLoftAssembly.IAddedJoin, label: string, pair?: readonly string[]): void => {
             const change: ReturnType<typeof readHumanJoinChange> = readHumanJoinChange(net, mesh, carried, hit);
             if (hit.owner !== net.owners[hit.vertex] || hit.near !== change.near ||
@@ -197,7 +199,17 @@ describe("the net of an average woman fits her and other adults", () => {
               failures.push(`${label} disagrees with the saved owner, neighbourhood or pair`);
             if (hit.unchanged !== Boolean(hit.original)) failures.push(`${label} has inconsistent cut measurements`);
             const path = landing.read(hit.vertex, positions);
-            failures.push(`${label} (mm) ${JSON.stringify({ hit, change, path })}`);
+            // Human uses the cutting frame directly. The nearest point on a
+            // triangle can be far from the vertex that triggered the search.
+            const signed = (point: AutoMovieVector3Tuple) =>
+              change.pair.map((part) => probe(part, point));
+            const face = hit.face;
+            const distances = {
+              vertex: signed(change.carried.point),
+              at: face && signed([...face.at]),
+              corners: face && Array.from(indices.subarray(face.offset, face.offset + 3), (id) => signed(read(positions, id))),
+            };
+            failures.push(`${label} (mm) ${JSON.stringify({ hit, change, path, distances })}`);
           };
           addedWitnesses.forEach((hit, i) => tell(hit, `first hit for candidate ${i}`, added[i]));
           outsideWitnesses.forEach((hit) => tell(hit, "outside the vertex radius"));
