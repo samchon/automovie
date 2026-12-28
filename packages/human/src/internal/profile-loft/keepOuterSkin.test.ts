@@ -83,7 +83,13 @@ describe("keepOuterSkin", () => {
       corners.push(0, i + 1, next, count + 1, next, i + 1);
     }
     positions.push(0, 0, -1);
-    let reads = 0;
+    let reads = 0, coordinates = 0;
+    const points = new Proxy(Float64Array.from(positions), {
+      get(list, key) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++coordinates;
+        return Reflect.get(list, key, list);
+      },
+    });
     const indices = new Proxy(Uint32Array.from(corners), {
       get(list, key) {
         if (key === Symbol.iterator) return function* () {
@@ -97,13 +103,27 @@ describe("keepOuterSkin", () => {
       },
     });
     const surface: IHumanSurface = {
-      positions: Float64Array.from(positions), normals: Float64Array.from(positions),
+      positions: points, normals: Float64Array.from(positions),
       indices, owners: new Int32Array(count + 2), parts: ["belt"],
       charts: new Float64Array(2 * (count + 2)), notes: [],
     };
     expect(keepOuterSkin(surface)).toBe(surface);
-    // Three corners to bucket the sides, two per side to find its upper endpoint, four for the volume.
-    expect(reads).toBeLessThanOrEqual(13 * (corners.length / 3));
+    // One index per corner for each of bucketing, matching and volume.
+    // Each volume reads three points and the sheet shares one origin.
+    expect(reads, `${reads} index and ${coordinates} coordinate reads`).toBeLessThanOrEqual(3 * corners.length + 1);
+    expect(coordinates).toBeLessThanOrEqual(3 * corners.length + 3);
+  });
+
+  it("uses the right origin when consecutive faces alternate between distant sheets", () => {
+    const mesh = tetrahedra([2, -1000000], [-1, 1000000]);
+    const indices = new Uint32Array(mesh.indices.length);
+    for (let i = 0; i < 12; i += 3) {
+      indices.set(mesh.indices.subarray(i, i + 3), 2 * i);
+      indices.set(mesh.indices.subarray(12 + i, 15 + i), 2 * i + 3);
+    }
+    const result = keepOuterSkin({ ...mesh, indices });
+    expect(result.indices).toEqual(mesh.indices.slice(0, 12));
+    expect(result.notes).toEqual(keepOuterSkin(mesh).notes);
   });
 
   it("compacts unused vertices even when every face belongs to the same sheet", () => {

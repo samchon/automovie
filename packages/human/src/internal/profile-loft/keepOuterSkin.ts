@@ -25,7 +25,7 @@ export function keepOuterSkin(surface: IHumanSurface): IHumanSurface {
   // Join faces across edges. Two closed sheets can touch at just one
   // vertex. Bucket each side by its lesser endpoint, then index the
   // opposite endpoint inside that bucket without packing a pair of IDs.
-  const head = new Int32Array(owners.length).fill(-1);
+  const head = new Int32Array(owners.length);
   const next = new Int32Array(indices.length);
   const places = new Int32Array(owners.length).fill(-1);
   let used = 0;
@@ -38,7 +38,9 @@ export function keepOuterSkin(surface: IHumanSurface): IHumanSurface {
     }
     const low = Math.min(a, b);
     next[i] = head[low]!;
-    head[low] = i;
+    // A one-based link leaves zero for the end of the bucket. The sign
+    // tells whether the higher endpoint starts or ends this directed side.
+    head[low] = a > b ? -(i + 1) : i + 1;
   }
   for (let i = 0; i < indices.length; i += 3) {
     const a = indices[i]!, b = indices[i + 1]!, c = indices[i + 2]!;
@@ -46,10 +48,12 @@ export function keepOuterSkin(surface: IHumanSurface): IHumanSurface {
     bucket(i + 1, b, c);
     bucket(i + 2, c, a);
   }
+  let sheets = count;
   for (let v = 0; v < head.length; ++v) {
-    for (let i = head[v]!; i >= 0;) {
+    for (let link = head[v]!; link !== 0;) {
+      const i = Math.abs(link) - 1;
       const following = next[i]!;
-      const high = Math.max(indices[i]!, indices[i % 3 === 2 ? i - 2 : i + 1]!);
+      const high = indices[link < 0 ? i : i % 3 === 2 ? i - 2 : i + 1]!;
       const first = places[high]!;
       // A consumed link can name its bucket. A later bucket that ends at
       // the same vertex then replaces the stale side without clearing a row.
@@ -59,24 +63,36 @@ export function keepOuterSkin(surface: IHumanSurface): IHumanSurface {
       } else {
         const a = find(Math.floor(first / 3));
         const b = find(Math.floor(i / 3));
-        parent[Math.max(a, b)] = Math.min(a, b);
+        if (a !== b) {
+          parent[Math.max(a, b)] = Math.min(a, b);
+          --sheets;
+        }
       }
-      i = following;
+      link = following;
     }
   }
 
   // Use one corner of each closed sheet as the tetrahedron origin so
   // translation does not swamp the signed volume of a small piece.
-  const volumes = new Float64Array(count);
-  const faces = new Uint32Array(count);
+  // A connected surface has root zero because each union retains the
+  // smaller of its roots. Only separate sheets need a table of roots.
+  const roots = sheets === 1 ? 1 : count;
+  const volumes = new Float64Array(roots);
+  const faces = new Uint32Array(roots);
+  let prior = -1, x = 0, y = 0, z = 0;
   for (let t = 0; t < count; ++t) {
-    const root = find(t);
-    const o = 3 * indices[3 * root]!;
+    const root = sheets === 1 ? 0 : find(t);
+    if (root !== prior) {
+      const o = 3 * indices[3 * root]!;
+      x = p[o]!;
+      y = p[o + 1]!;
+      z = p[o + 2]!;
+      prior = root;
+    }
     const a = 3 * indices[3 * t]!;
     const b = 3 * indices[3 * t + 1]!;
     const c = 3 * indices[3 * t + 2]!;
     ++faces[root]!;
-    const x = p[o]!, y = p[o + 1]!, z = p[o + 2]!;
     const bx = p[b]! - x, by = p[b + 1]! - y, bz = p[b + 2]! - z;
     const cx = p[c]! - x, cy = p[c + 1]! - y, cz = p[c + 2]! - z;
     volumes[root]! += (p[a]! - x) * (by * cz - bz * cy)
@@ -84,7 +100,7 @@ export function keepOuterSkin(surface: IHumanSurface): IHumanSurface {
       + (p[a + 2]! - z) * (bx * cy - by * cx);
   }
   let outer = 0;
-  for (let root = 1; root < count; ++root) {
+  for (let root = 1; root < roots; ++root) {
     if (!faces[root]) continue;
     const volume = volumes[root]!;
     const best = volumes[outer]!;
@@ -99,7 +115,7 @@ export function keepOuterSkin(surface: IHumanSurface): IHumanSurface {
   if (faces[outer] === count && used === owners.length)
     return loose.length ? { ...surface, notes: [...surface.notes, ...loose] } : surface;
   places.fill(-1);
-  for (let root = 0; root < count; ++root)
+  for (let root = 0; root < roots; ++root)
     if (faces[root] && root !== outer) loose.push({
       node: surface.parts[owners[indices[3 * root]!]!]!, contract: "one piece of skin",
       // A tetrahedron over a triangle holds a sixth of its triple product.
