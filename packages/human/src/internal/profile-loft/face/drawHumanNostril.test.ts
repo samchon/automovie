@@ -34,6 +34,52 @@ function axis(points: ReturnType<typeof rim>, from: number): readonly [length: n
 }
 
 describe("drawHumanNostril", () => {
+  test.each([-45, 0, 45])("checks drawHumanNostril against an independent control at %i degrees", (nostrilAngle) => {
+    // Viewed along the normal to the nasal base, every ring has a signed
+    // area proportional to breadth at fixed length.
+    const passage = (nostrilBreadth: number) => {
+      const nose = noseOf({ nostrilLength: 8, nostrilBreadth, nostrilAngle });
+      assert.equal(nose.nostril.breadth, nostrilBreadth);
+      const { rows, start, end } = drawHumanNostril(nose);
+      assert.equal(rows.length, 9);
+      assert.ok(start![0] > 0 && end![0] > 0);
+      const ahead = ([, y, z]: AutoMovieVector3Tuple): number =>
+        (y - LANDMARKS.subnasale[1]) * nose.out[2] - (z - LANDMARKS.subnasale[2]) * nose.out[1];
+      const area = (row: readonly AutoMovieVector3Tuple[]): number => {
+        const origin = row[0]!;
+        let twice = 0;
+        for (let i = 1; i + 1 < row.length; ++i) {
+          const a = row[i]!;
+          const b = row[i + 1]!;
+          twice += (a[0] - origin[0]) * (ahead(b) - ahead(origin)) -
+            (b[0] - origin[0]) * (ahead(a) - ahead(origin));
+        }
+        return -twice / 2;
+      };
+      const opening = rows[1]!;
+      const diameter = (i: number): number => {
+        const a = opening[i]!;
+        const b = opening[i + opening.length / 2]!;
+        return M.hypot(a[0] - b[0], ahead(a) - ahead(b));
+      };
+      assert.ok(nclose(diameter(0), 8, 1e-9));
+      assert.ok(nclose(diameter(opening.length / 4), nostrilBreadth, 1e-9));
+      // No section may cross its reflected mate. A reversed section
+      // must be distinguishable even with unchanged width and length.
+      for (const row of rows) {
+        assert.ok(row.every(([left]) => left > 0));
+        assert.ok(area(row) > 0);
+      }
+      assert.ok(area([...opening].reverse()) < 0);
+      return { rows, areas: rows.map(area) };
+    };
+    const narrow = passage(4);
+    const wide = passage(6);
+    assert.equal(wide.rows.length, narrow.rows.length);
+    narrow.areas.forEach((value, i) => assert.ok(nclose(wide.areas[i]!, 1.5 * value, 1e-9), `ring ${i}`));
+    assert.deepEqual(passage(4), narrow);
+  });
+
   test("the tip leaves the oval tangentially and crosses shallow and deep cheeks without a step", () => {
     for (const length of [16, 20, 24]) for (const rise of [0.1, 0.4, 0.9]) {
       const high = length * rise;
