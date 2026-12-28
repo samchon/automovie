@@ -8,6 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { scaled } from "../authored-measures/scaled";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
+import { MYRIAPOD_COLORS } from "../myriapod-geometry/MYRIAPOD_COLORS";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
@@ -48,6 +50,7 @@ export function declareMyriapodPart(input: {
     element: {
       shape: { type: "box", width: scaled(2, radius), height: scaled(1.2, radius), depth: segLen },
       material,
+      color: MYRIAPOD_COLORS.body,
       weight: { type: "allocated", share: 1 / segments },
     },
     ports: {
@@ -56,7 +59,7 @@ export function declareMyriapodPart(input: {
       leftFeelerRoot: partPort([scaled(0.5, radius), 0, scaled(0.5, segLen)], "support", PART_FRAMES.Y_TO_POS_Z),
       rightFeelerRoot: partPort([scaled(-0.5, radius), 0, scaled(0.5, segLen)], "support", PART_FRAMES.Y_TO_POS_Z),
     },
-    ...(input.drawing !== undefined ? { drawing: input.drawing } : {}),
+    drawing: input.drawing ?? APPARATUS_DRESSES.sheetY,
   });
 
   const makeFeeler = (): IAutoMoviePartLeaf =>
@@ -70,6 +73,7 @@ export function declareMyriapodPart(input: {
           ],
         },
         material,
+        color: MYRIAPOD_COLORS.limbs,
         weight: { type: "allocated", share: 0.005 },
       },
       ports: { root: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY) },
@@ -80,6 +84,7 @@ export function declareMyriapodPart(input: {
     element: {
       shape: { type: "box", width: scaled(2, radius), height: scaled(1.1, radius), depth: segLen },
       material,
+      color: MYRIAPOD_COLORS.body,
       weight: { type: "allocated", share: 0.8 / segments },
     },
     ports: {
@@ -88,10 +93,12 @@ export function declareMyriapodPart(input: {
       leftLegRoot: partPort([radius, scaled(-0.2, radius), 0], "support", PART_FRAMES.IDENTITY),
       rightLegRoot: partPort([scaled(-1, radius), scaled(-0.2, radius), 0], "support", PART_FRAMES.IDENTITY),
     },
+    drawing: APPARATUS_DRESSES.sheetY,
   });
 
   const leftLeg = declareLimbChainPart({
     material,
+    color: MYRIAPOD_COLORS.limbs,
     bones: [
       { key: "hip", jointName: "leftJoint1", length: legLen, radius: legR, range: [-45, 45], share: 0.04 / segments },
       { key: "knee", jointName: "leftJoint2", length: legLen, radius: scaled(0.7, legR), range: [-80, 20], share: 0.04 / segments },
@@ -99,6 +106,7 @@ export function declareMyriapodPart(input: {
   });
   const rightLeg = declareLimbChainPart({
     material,
+    color: MYRIAPOD_COLORS.limbs,
     bones: [
       { key: "hip", jointName: "rightJoint1", length: legLen, radius: legR, range: [-45, 45], share: 0.04 / segments },
       { key: "knee", jointName: "rightJoint2", length: legLen, radius: scaled(0.7, legR), range: [-80, 20], share: 0.04 / segments },

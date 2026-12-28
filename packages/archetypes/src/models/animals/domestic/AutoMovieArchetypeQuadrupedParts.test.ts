@@ -584,6 +584,7 @@ test("keeps mass, bones and contacts in high detail", () => {
     horse: Horse.part({ tack: TACK.trick }),
     dog: Dog.part({ tack: TACK.harness }),
     deer: Deer.part(),
+    camel: Camel.part(),
   };
   withParts(
     Object.fromEntries(

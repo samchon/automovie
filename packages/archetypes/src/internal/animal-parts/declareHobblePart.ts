@@ -4,6 +4,9 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
+import { dressOf } from "../sport-parts/dressOf";
+import { HOBBLE_COLORS } from "../tack/HOBBLE_COLORS";
+import { TACK_DRESSES } from "../tack/TACK_DRESSES";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import type { PartMeasure } from "./PartMeasure";
 import { declareMirrorSymmetry } from "./declareMirrorSymmetry";
@@ -50,16 +53,24 @@ export function declareHobblePart(input: {
           ],
         },
         material,
+        color: HOBBLE_COLORS.cuff,
         weight: { type: "allocated", share: 0.4 },
       },
       ports: {
-        center: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY, {
+        center: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
+        cannon: partPort([0, 0, 0], "support", PART_FRAMES.IDENTITY, {
           spec: "equid-cannon",
           radius: cannon,
           clearance: [0, 0.008],
         }),
       },
-      ...(input.drawing !== undefined ? { drawing: input.drawing } : {}),
+      sites: {
+        cuff: {
+          frame: { xyz: [0, 0, 0], xyzw: PART_FRAMES.IDENTITY },
+          surface: { type: "round", radius: cannon },
+        },
+      },
+      drawing: input.drawing ?? dressOf(TACK_DRESSES.hobble, "leftCuff"),
     });
 
   const strapLeaf = A.leaf({
@@ -72,6 +83,7 @@ export function declareHobblePart(input: {
         ],
       },
       material: "rope",
+      color: HOBBLE_COLORS.strap,
       weight: { type: "allocated", share: 0.2 },
     },
     ports: {
@@ -94,8 +106,12 @@ export function declareHobblePart(input: {
     },
     ports: {
       base: A.ref("carrier", "base"),
-      leftCannon: A.ref("carrier", "leftCuff"),
-      rightCannon: A.ref("carrier", "rightCuff"),
+      leftCannon: A.ref("leftCuff", "cannon"),
+      rightCannon: A.ref("rightCuff", "cannon"),
+    },
+    sites: {
+      leftCuff: A.ref("leftCuff", "cuff"),
+      rightCuff: A.ref("rightCuff", "cuff"),
     },
     totalKg: massKg,
     rig: {

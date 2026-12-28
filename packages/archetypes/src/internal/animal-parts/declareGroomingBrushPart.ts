@@ -2,10 +2,13 @@ import type {
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
+import { GROOMING_BRUSH_COLORS } from "../animal-care-props/GROOMING_BRUSH_COLORS";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
+import { dressOf } from "../sport-parts/dressOf";
+import { TACK_DRESSES } from "../tack/TACK_DRESSES";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import type { PartMeasure } from "./PartMeasure";
 
@@ -46,6 +49,7 @@ export function declareGroomingBrushPart(input: {
     element: {
       shape: { type: "box", width, height: totalHeight, depth: length },
       material: input.material ?? "wood",
+      color: GROOMING_BRUSH_COLORS.back,
       weight: { type: "measured", kg: input.massKg ?? 0.2 },
     },
     ports: {
@@ -62,6 +66,6 @@ export function declareGroomingBrushPart(input: {
         surface: { type: "rectangle", width, depth: length },
       },
     },
-    ...(input.drawing !== undefined ? { drawing: input.drawing } : {}),
+    drawing: input.drawing ?? dressOf(TACK_DRESSES.groomingBrush, "back"),
   });
 }

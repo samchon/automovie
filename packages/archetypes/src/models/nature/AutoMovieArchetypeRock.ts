@@ -167,6 +167,12 @@ export namespace AutoMovieArchetypeRock {
 
     /** `irregular` when absent. */
     readonly form?: Form;
+
+    /** Sixteen hexadecimal digits that draw a seeded irregular convex stone; when absent, uses a slab or 8-sided stone. */
+    readonly outline?: string;
+
+    /** How many corners a seeded irregular stone has, 4 or more; eleven when absent. */
+    readonly corners?: number;
     readonly diameter?: PartMeasure;
 
     /** From its base to its top; 0.7 of the diameter when absent. A ball has none. */

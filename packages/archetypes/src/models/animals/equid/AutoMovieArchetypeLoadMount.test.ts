@@ -3,6 +3,9 @@ import type { IAutoMoviePartUse } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { assertHighDetailKeeps } from "../../../internal/test/archetypes/assertHighDetailKeeps";
+import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
+import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeLoadMount } from "./AutoMovieArchetypeLoadMount";
@@ -83,5 +86,44 @@ test("keeps paired loads independently bound", () => {
   }
 });
 
-// Open until AC21/AC22/AC24 bind part graphs and stage detached load releases.
-test.todo("poses paired left and right loads independently and releases a separately staged load");
+test("poses paired left and right loads independently and preserves detached load mass", () => {
+  const leftPack = AutoMovieArchetypeLoadMount.loadBox({
+    length: 0.45,
+    height: 0.35,
+    thickness: 0.2,
+    kg: 12,
+  });
+  const rightPack = AutoMovieArchetypeLoadMount.loadBox({
+    length: 0.45,
+    height: 0.35,
+    thickness: 0.2,
+    kg: 18,
+  });
+  const paired = AutoMovieArchetypeLoadMount.part({
+    halfSpan: 0.28,
+    padLength: 0.55,
+    leftLoad: leftPack,
+    rightLoad: rightPack,
+  });
+  const leftOnly = AutoMovieArchetypeLoadMount.part({
+    halfSpan: 0.28,
+    padLength: 0.55,
+    leftLoad: leftPack,
+  });
+  const fixture = openPartFixture({
+    paired,
+    leftOnly,
+    detachedRight: rightPack,
+  });
+  try {
+    assert.ok(Math.abs(fixture.weigh("paired").mass - 30) <= 1e-6);
+    assert.ok(Math.abs(fixture.weigh("leftOnly").mass - 12) <= 1e-6);
+    assert.ok(Math.abs(fixture.weigh("detachedRight").mass - 18) <= 1e-6);
+    assertTriple(fixture.port("paired", "leftOuter").at, [0.48, 0, 0], "left outer");
+    assertTriple(fixture.port("paired", "rightOuter").at, [-0.48, 0, 0], "right outer");
+    assertTriple(fixture.port("leftOnly", "rightMount").at, [-0.28, 0, 0], "open right mount");
+  } finally {
+    fixture.close();
+  }
+  assertHighDetailKeeps({ paired });
+});

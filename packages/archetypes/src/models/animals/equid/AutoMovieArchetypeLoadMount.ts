@@ -40,6 +40,9 @@ export namespace AutoMovieArchetypeLoadMount {
     /** Named surface material; defaults to `"wood"`. */
     readonly material?: string;
 
+    /** Flat sRGB swatch, `#rrggbb`; defaults to authored wood brown. */
+    readonly color?: string;
+
     /** Explicit weight rule overriding measured `kg`. */
     readonly weight?: Weight;
 
@@ -81,6 +84,11 @@ export namespace AutoMovieArchetypeLoadMount {
 
   /** Declare a body attachment mount with independently selectable left and right load positions. */
   export function create(params: IParams): IAutoMoviePartAssembly {
+    return declareLoadMountPart(params);
+  }
+
+  /** Declare a body attachment mount as a composable part assembly. */
+  export function part(params: IParams): IAutoMoviePartAssembly {
     return declareLoadMountPart(params);
   }
 }

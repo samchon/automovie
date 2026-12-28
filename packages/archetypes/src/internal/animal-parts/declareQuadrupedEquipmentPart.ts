@@ -6,8 +6,11 @@ import type {
 } from "@automovie/interface";
 
 import { scaled } from "../authored-measures/scaled";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
+import { dressOf } from "../sport-parts/dressOf";
+import { TACK_DRESSES } from "../tack/TACK_DRESSES";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import type { PartMeasure } from "./PartMeasure";
 
@@ -71,6 +74,7 @@ export function declareQuadrupedEquipmentPart(input: {
           ],
         },
         material,
+        color: "#7a5230",
         weight: { type: "measured", kg: y.massKg ?? 4 },
       },
       ports: {
@@ -83,6 +87,7 @@ export function declareQuadrupedEquipmentPart(input: {
           surface: { type: "round", radius: y.hookOpening ?? y.radius },
         },
       },
+      drawing: dressOf(TACK_DRESSES.worn, "yoke-beam"),
     });
     uses["yokeBeam"] = A.use(beam);
     joins["yokeMount"] = A.fixed(A.ref("carrier", "yokeMount"), A.ref("yokeBeam", "center"));
@@ -102,6 +107,7 @@ export function declareQuadrupedEquipmentPart(input: {
             depth: pack.width,
           },
           material,
+          color: "#7a5230",
           weight: { type: "measured", kg: (pack.massKg ?? 6) * 0.5 },
         },
         ports: {
@@ -114,6 +120,7 @@ export function declareQuadrupedEquipmentPart(input: {
             surface: { type: "rectangle", width: pack.length, depth: pack.width },
           },
         },
+        drawing: APPARATUS_DRESSES.matY,
       });
     uses["leftPad"] = A.use(makePad());
     uses["rightPad"] = A.use(makePad());

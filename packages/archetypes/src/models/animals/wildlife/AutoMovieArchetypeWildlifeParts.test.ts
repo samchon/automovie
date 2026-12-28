@@ -3,6 +3,7 @@ import type { IAutoMoviePartUse } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { assertHighDetailKeeps } from "../../../internal/test/archetypes/assertHighDetailKeeps";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeBird } from "./AutoMovieArchetypeBird";
@@ -48,3 +49,14 @@ test("registers wildlife animal part assemblies across non-quadrupeds and keyed 
     session.close();
   }
 });
+
+test("keeps mass, places and size of wildlife animal parts in high detail", () =>
+  assertHighDetailKeeps({
+    bird: AutoMovieArchetypeBird.part(),
+    frog: AutoMovieArchetypeFrog.part(),
+    insect: AutoMovieArchetypeInsect.part(),
+    myriapod: AutoMovieArchetypeMyriapod.part({ segments: 4 }),
+    nematode: AutoMovieArchetypeNematode.part(),
+    snake: AutoMovieArchetypeSnake.part(),
+    spider: AutoMovieArchetypeSpider.part(),
+  }));

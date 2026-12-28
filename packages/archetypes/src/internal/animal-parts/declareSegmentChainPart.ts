@@ -28,11 +28,13 @@ export function declareSegmentChainPart(input: {
     readonly backRadius: PartMeasure;
     readonly share: number;
     readonly material?: string;
+    readonly color?: string;
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }[];
   readonly bend: PartMeasure;
   readonly totalKg: number;
   readonly material: string;
+  readonly color?: string;
 }): IAutoMoviePartAssembly {
   const rootFrame = A.frame({
     base: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
@@ -62,6 +64,7 @@ export function declareSegmentChainPart(input: {
           ],
         },
         material: seg.material ?? input.material,
+        ...((seg.color ?? input.color) !== undefined ? { color: seg.color ?? input.color } : {}),
         weight: { type: "allocated", share: seg.share },
       },
       ports: {

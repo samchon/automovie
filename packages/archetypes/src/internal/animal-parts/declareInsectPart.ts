@@ -8,6 +8,9 @@ import type {
 } from "@automovie/interface";
 
 import { scaled } from "../authored-measures/scaled";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
+import { turnedForm } from "../detail-forms/turnedForm";
+import { INSECT_COLORS } from "../insect-geometry/INSECT_COLORS";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
@@ -68,6 +71,7 @@ export function declareInsectPart(input: {
     element: {
       shape: { type: "sphere", radius: thoraxR },
       material,
+      color: INSECT_COLORS.body,
       weight: { type: "allocated", share: 0.35 },
     },
     ports: thoraxPorts,
@@ -78,6 +82,7 @@ export function declareInsectPart(input: {
     element: {
       shape: { type: "sphere", radius: headR },
       material,
+      color: INSECT_COLORS.body,
       weight: { type: "allocated", share: 0.15 },
     },
     ports: { base: partPort([0, 0, scaled(-1, headR)], "base", PART_FRAMES.IDENTITY) },
@@ -94,9 +99,18 @@ export function declareInsectPart(input: {
         ],
       },
       material,
+      color: INSECT_COLORS.abdomen,
       weight: { type: "allocated", share: 0.35 },
     },
     ports: { base: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY) },
+    drawing: turnedForm([
+      [0.72, 0],
+      [0.95, 0.2],
+      [1, 0.5],
+      [0.82, 0.78],
+      [0.45, 0.93],
+      [0.15, 1],
+    ]),
   });
 
   const uses: Record<string, IAutoMoviePartUse> = {
@@ -120,6 +134,7 @@ export function declareInsectPart(input: {
       uses[k] = A.use(
         declareLimbChainPart({
           material,
+          color: INSECT_COLORS.limbs,
           bones: [
             { key: "femur", jointName: `${k}Joint1`, length: legLen, radius: legR, range: [-50, 50], share: 0.01 },
             { key: "tibia", jointName: `${k}Joint2`, length: legLen, radius: scaled(0.75, legR), range: [-90, 20], share: 0.008 },
@@ -147,9 +162,11 @@ export function declareInsectPart(input: {
         element: {
           shape: { type: "box", width: wingSpan, height: wingThick, depth: wingChord },
           material: "wing",
+          color: INSECT_COLORS.wings,
           weight: { type: "allocated", share: 0.01 },
         },
         ports: { root: partPort([scaled(-0.5 * dir, wingSpan), 0, 0], "base", PART_FRAMES.IDENTITY) },
+        drawing: APPARATUS_DRESSES.sheetY,
       });
     uses[leftName] = A.use(makeBlade(1));
     uses[rightName] = A.use(makeBlade(-1));

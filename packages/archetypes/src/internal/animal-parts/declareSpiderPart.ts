@@ -8,8 +8,10 @@ import type {
 } from "@automovie/interface";
 
 import { scaled } from "../authored-measures/scaled";
+import { turnedForm } from "../detail-forms/turnedForm";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
+import { SPIDER_COLORS } from "../spider-geometry/SPIDER_COLORS";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import type { PartMeasure } from "./PartMeasure";
 import { declareLimbChainPart } from "./declareLimbChainPart";
@@ -56,21 +58,40 @@ export function declareSpiderPart(input: {
     element: {
       shape: { type: "sphere", radius: foreR },
       material,
+      color: SPIDER_COLORS.foreBody,
       weight: { type: "allocated", share: 0.3 },
     },
     ports: forePorts,
-    ...(input.drawing !== undefined ? { drawing: input.drawing } : {}),
+    drawing:
+      input.drawing ??
+      turnedForm([
+        [0, 0],
+        [0.65, 0.12],
+        [0.96, 0.35],
+        [1, 0.55],
+        [0.82, 0.85],
+        [0, 1],
+      ]),
   });
 
   const abdomen = A.leaf({
     element: {
       shape: { type: "sphere", radius: abdR },
       material,
+      color: SPIDER_COLORS.abdomen,
       weight: { type: "allocated", share: 0.42 },
     },
     ports: {
       stalk: partPort([0, 0, abdR], "base", PART_FRAMES.IDENTITY),
     },
+    drawing: turnedForm([
+      [0, 0],
+      [0.6, 0.1],
+      [0.95, 0.32],
+      [1, 0.56],
+      [0.86, 0.84],
+      [0, 1],
+    ]),
   });
 
   const uses: Record<string, IAutoMoviePartUse> = {
@@ -94,6 +115,7 @@ export function declareSpiderPart(input: {
       uses[k] = A.use(
         declareLimbChainPart({
           material,
+          color: SPIDER_COLORS.legs,
           bones: [
             { key: "femur", jointName: `${k}Joint1`, length: legLen, radius: legR, range: [-55, 55], share: 0.02 },
             { key: "tibia", jointName: `${k}Joint2`, length: scaled(1.15, legLen), radius: scaled(0.7, legR), range: [-110, 20], share: 0.015 },

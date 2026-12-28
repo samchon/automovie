@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { scaled } from "../authored-measures/scaled";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
@@ -18,6 +19,7 @@ export function declareQuadrupedEarsPart(input: {
   readonly width?: PartMeasure;
   readonly plateThickness?: PartMeasure;
   readonly spacing?: PartMeasure;
+  readonly massKg?: number;
   readonly material?: string;
 } = {}): IAutoMoviePartAssembly {
   const length = input.length ?? 0.14;
@@ -38,12 +40,14 @@ export function declareQuadrupedEarsPart(input: {
       element: {
         shape: { type: "box", width, height: length, depth: thickness },
         material,
+        color: "#6b4e38",
         weight: { type: "allocated", share: 0.5 },
       },
       ports: {
         root: partPort([0, scaled(-0.5, length), 0], "base", PART_FRAMES.IDENTITY),
         tip: partPort([0, scaled(0.5, length), 0], "support", PART_FRAMES.IDENTITY),
       },
+      drawing: APPARATUS_DRESSES.sheetZ,
     });
 
   return A.assemble({
@@ -66,6 +70,7 @@ export function declareQuadrupedEarsPart(input: {
       leftEar: { joint: "leftEar" },
       rightEar: { joint: "rightEar" },
     },
+    totalKg: input.massKg ?? 0.15,
     rig: {
       symmetries: [declareMirrorSymmetry([["leftEar", "rightEar"]])],
     },

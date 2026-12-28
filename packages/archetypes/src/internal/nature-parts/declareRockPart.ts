@@ -25,6 +25,7 @@ export function declareRockPart(
 ): IAutoMoviePartAssembly {
   const bands = ROCK_BANDS[input.kind ?? "cobble"];
   const ball: boolean = input.form === "ball";
+  const seeded: boolean = !ball && input.outline !== undefined;
   const { breadth } = input;
   const diameter = input.diameter ?? bandMiddle(bands.diameter);
   const height = ball
@@ -32,7 +33,7 @@ export function declareRockPart(
     : (input.height ?? scaled(FLATNESS, diameter));
   const radius = scaled(0.5, diameter);
   const middle = scaled(0.5, height);
-  const slab: boolean = !ball && breadth !== undefined;
+  const slab: boolean = !ball && !seeded && breadth !== undefined;
   const depth = breadth ?? diameter;
   const top: IStandingBodies.ISite["surface"] = ball
     ? { type: "point" }
@@ -47,18 +48,27 @@ export function declareRockPart(
           stone: {
             shape: ball
               ? { type: "sphere", radius }
-              : slab
-                ? { type: "box", width: diameter, height, depth }
-                : {
-                    type: "tube",
-                    segments: SIDES,
-                    stations: [
-                      { y: scaled(-0.5, height), outer: scaled(FOOT, radius) },
-                      { y: 0, outer: radius },
-                      { y: middle, outer: scaled(TOP, radius) },
-                    ],
-                  },
-            at: [0, middle, 0],
+              : seeded
+                ? {
+                    type: "stone",
+                    diameter,
+                    seed: input.outline!,
+                    ...(input.height !== undefined ? { height: input.height } : {}),
+                    ...(input.breadth !== undefined ? { breadth: input.breadth } : {}),
+                    ...(input.corners !== undefined ? { corners: input.corners } : {}),
+                  }
+                : slab
+                  ? { type: "box", width: diameter, height, depth }
+                  : {
+                      type: "tube",
+                      segments: SIDES,
+                      stations: [
+                        { y: scaled(-0.5, height), outer: scaled(FOOT, radius) },
+                        { y: 0, outer: radius },
+                        { y: middle, outer: scaled(TOP, radius) },
+                      ],
+                    },
+            at: seeded ? [0, 0, 0] : [0, middle, 0],
             material: input.material ?? "stone",
             color: input.color ?? ROCK_COLOR,
             weight: {
@@ -66,7 +76,7 @@ export function declareRockPart(
               kgPerM3:
                 input.densityKgPerM3 ?? scaled(1000, bandMiddle(bands.gravity)),
             },
-            drawing: input.drawing,
+            drawing: input.drawing ?? (ball ? undefined : { type: "truncate", share: 1 / 8 }),
           },
         },
         sites: {
@@ -77,7 +87,7 @@ export function declareRockPart(
           },
           top: { at: [0, height, 0], surface: top },
           side: {
-            at: [0, middle, scaled(0.5, slab ? depth : diameter)],
+            at: [0, middle, scaled(0.5, slab || seeded ? depth : diameter)],
             turn: PART_FRAMES.Y_TO_POS_Z,
             surface: slab
               ? { type: "rectangle", width: diameter, depth: height }

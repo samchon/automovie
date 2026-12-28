@@ -3,6 +3,7 @@ import type { IAutoMoviePartUse } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { assertHighDetailKeeps } from "../../../internal/test/archetypes/assertHighDetailKeeps";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeCrab } from "./AutoMovieArchetypeCrab";
@@ -42,3 +43,11 @@ test("registers aquatic animal part assemblies and tracks articulated structural
     session.close();
   }
 });
+
+test("keeps mass, places and size of aquatic animal parts in high detail", () =>
+  assertHighDetailKeeps({
+    crab: AutoMovieArchetypeCrab.part(),
+    fish: AutoMovieArchetypeFish.part(),
+    jellyfish: AutoMovieArchetypeJellyfish.part(),
+    squid: AutoMovieArchetypeSquid.part(),
+  }));

@@ -74,6 +74,16 @@ test("weighs a stone by its form and its density", () => {
       slab: Rock.part({ diameter: 0.4, height: 0.1, breadth: 0.3, densityKgPerM3: 2000 }),
       cobble: Rock.part(),
       boulder: Rock.part({ kind: "boulder" }),
+      seeded: Rock.part({
+        kind: "cobble",
+        form: "irregular",
+        outline: "0123456789abcdef",
+        diameter: 0.18,
+        height: 0.09,
+        breadth: 0.12,
+        corners: 11,
+        densityKgPerM3: 2700,
+      }),
     },
     (fixture) => {
       near(fixture.weigh("ball").mass, 10.471975512, "ball");
@@ -87,6 +97,12 @@ test("weighs a stone by its form and its density", () => {
       assertTriple(fixture.port("boulder", "top").at, [0, 0.448, 0], "boulder top");
       near(fixture.weigh("boulder").mass / fixture.weigh("cobble").mass, 64, "scale");
       near(fixture.extent("cobble").min.y, 0, "cobble foot");
+      const seeded = fixture.extent("seeded");
+      near(seeded.min.y, 0, "seeded stone foot");
+      near(seeded.max.y, 0.09, "seeded stone height");
+      near(seeded.max.x - seeded.min.x, 0.18, "seeded stone diameter");
+      near(seeded.max.z - seeded.min.z, 0.12, "seeded stone breadth");
+      assert.ok(fixture.weigh("seeded").mass > 0, "seeded stone mass");
     },
   );
 });
@@ -421,6 +437,7 @@ test("keeps every mass and place in high detail", () => {
     flower: Flower.part(),
     grass: Grass.part(),
     stone: Rock.part(),
+    seededStone: Rock.part({ outline: "0123456789abcdef", diameter: 0.18, height: 0.09, breadth: 0.12 }),
     shrub: Shrub.part(),
     tent: Tent.part(),
     tree: Tree.part({ branches: 2 }),

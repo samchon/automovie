@@ -7,6 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { scaled } from "../authored-measures/scaled";
+import { turnedForm } from "../detail-forms/turnedForm";
+import { JELLYFISH_COLORS } from "../jellyfish-geometry/JELLYFISH_COLORS";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
@@ -82,10 +84,20 @@ export function declareJellyfishPart(input: {
         ],
       },
       material,
+      color: JELLYFISH_COLORS.bell,
       weight: { type: "allocated", share: 0.65 },
     },
     ports: bellPorts,
-    ...(input.drawing !== undefined ? { drawing: input.drawing } : {}),
+    drawing:
+      input.drawing ??
+      turnedForm([
+        [0.92, 0],
+        [1, 0.1],
+        [0.96, 0.45],
+        [0.78, 0.78],
+        [0.45, 0.95],
+        [0, 1],
+      ]),
   });
 
   const makeStrand = (
@@ -94,6 +106,7 @@ export function declareJellyfishPart(input: {
     linkLen: PartMeasure,
     radius: PartMeasure,
     share: number,
+    color: string,
   ): IAutoMoviePartAssembly => {
     const sUses: Record<string, IAutoMoviePartUse> = {
       root: A.use(
@@ -121,6 +134,7 @@ export function declareJellyfishPart(input: {
               ],
             },
             material,
+            color,
             weight: { type: "allocated", share },
           },
           ports: {
@@ -151,13 +165,13 @@ export function declareJellyfishPart(input: {
 
   for (let i: number = 1; i <= tentacles; i += 1) {
     const key: string = `tentacle${i}`;
-    uses[key] = A.use(makeStrand(key, tentacleLinks, tentacleLinkLen, tentacleRadius, 0.2 / Math.max(1, tentacles * tentacleLinks)));
+    uses[key] = A.use(makeStrand(key, tentacleLinks, tentacleLinkLen, tentacleRadius, 0.2 / Math.max(1, tentacles * tentacleLinks), JELLYFISH_COLORS.tentacles));
     joins[`${key}Mount`] = A.fixed(A.ref("bell", `${key}Root`), A.ref(key, "base"));
     controls[key] = A.ref(key, key);
   }
   for (let i: number = 1; i <= arms; i += 1) {
     const key: string = `arm${i}`;
-    uses[key] = A.use(makeStrand(key, armLinks, armLinkLen, armRadius, 0.15 / Math.max(1, arms * armLinks)));
+    uses[key] = A.use(makeStrand(key, armLinks, armLinkLen, armRadius, 0.15 / Math.max(1, arms * armLinks), JELLYFISH_COLORS.arms));
     joins[`${key}Mount`] = A.fixed(A.ref("bell", `${key}Root`), A.ref(key, "base"));
     controls[key] = A.ref(key, key);
   }

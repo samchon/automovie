@@ -3,6 +3,8 @@ import type { IAutoMoviePartLeaf } from "@automovie/interface";
 import type { AutoMovieArchetypeLoadMount } from "../../models/animals/equid/AutoMovieArchetypeLoadMount";
 import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import { scaled } from "../authored-measures/scaled";
+import { dressOf } from "../sport-parts/dressOf";
+import { TACK_DRESSES } from "../tack/TACK_DRESSES";
 import { PART_FRAMES } from "./PART_FRAMES";
 import { partPort } from "./partPort";
 
@@ -22,6 +24,7 @@ export function declareLoadBoxPart(
         depth: params.height,
       },
       material: params.material ?? "wood",
+      color: params.color ?? "#8a623c",
       weight: params.weight ?? { type: "measured", kg: params.kg },
     },
     ports: {
@@ -49,6 +52,6 @@ export function declareLoadBoxPart(
         surface: { type: "rectangle", width: params.length, depth: params.height },
       },
     },
-    ...(params.drawing !== undefined ? { drawing: params.drawing } : {}),
+    drawing: params.drawing ?? dressOf(TACK_DRESSES.load, "load"),
   });
 }

@@ -9,6 +9,9 @@ import type {
 
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
+import { FISH_COLORS } from "../fish-geometry/FISH_COLORS";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
@@ -69,12 +72,14 @@ export function declareFishPart(input: {
         frontRadius: scaled(0.5, a.depth),
         backRadius: scaled(0.5, b.depth),
         share: 0.8 / count,
-        ...(i === 0 && input.drawing !== undefined ? { drawing: input.drawing } : {}),
+        color: i === 0 ? FISH_COLORS.head : FISH_COLORS.flanks,
+        ...(i === 0 ? { drawing: input.drawing ?? ROUND_DRESSES.bar } : {}),
       };
     }),
     bend,
-    totalKg: massKg,
+    totalKg: 0.8 * massKg,
     material,
+    color: FISH_COLORS.flanks,
   });
 
   const tailLength = difference(length, peduncle);
@@ -82,23 +87,27 @@ export function declareFishPart(input: {
     element: {
       shape: { type: "box", width: finThickness, height: caudalSpread, depth: tailLength },
       material,
+      color: FISH_COLORS.fins,
       weight: { type: "allocated", share: 0.08 },
     },
     ports: {
       base: partPort([0, 0, scaled(0.5, tailLength)], "base", PART_FRAMES.IDENTITY),
       tip: partPort([0, 0, scaled(-0.5, tailLength)], "support", PART_FRAMES.IDENTITY),
     },
+    drawing: APPARATUS_DRESSES.sheetX,
   });
 
   const dorsalFin = A.leaf({
     element: {
       shape: { type: "box", width: finThickness, height: dorsalHeight, depth: scaled(1.5, segLen) },
       material,
+      color: FISH_COLORS.fins,
       weight: { type: "allocated", share: 0.04 },
     },
     ports: {
       base: partPort([0, scaled(-0.5, dorsalHeight), 0], "base", PART_FRAMES.IDENTITY),
     },
+    drawing: APPARATUS_DRESSES.sheetX,
   });
 
   const makePectoral = (): IAutoMoviePartLeaf =>
@@ -106,15 +115,18 @@ export function declareFishPart(input: {
       element: {
         shape: { type: "box", width: pectoralLength, height: finThickness, depth: scaled(0.6, pectoralLength) },
         material,
+        color: FISH_COLORS.fins,
         weight: { type: "allocated", share: 0.04 },
       },
       ports: {
         root: partPort([scaled(-0.5, pectoralLength), 0, 0], "base", PART_FRAMES.IDENTITY),
       },
+      drawing: APPARATUS_DRESSES.sheetY,
     });
 
   const anchor = A.frame({
     base: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
+    bodyMount: partPort([0, 0, 0], "support", PART_FRAMES.IDENTITY),
     dorsalMount: partPort([0, scaled(0.5, sections[2]?.depth ?? 0.07), scaled(-2, segLen)], "support", PART_FRAMES.IDENTITY),
     leftPectoralRoot: partPort([scaled(0.5, sections[1]?.width ?? 0.025), 0, scaled(-1, segLen)], "support", PART_FRAMES.Y_TO_POS_Z),
     rightPectoralRoot: partPort([scaled(-0.5, sections[1]?.width ?? 0.025), 0, scaled(-1, segLen)], "support", PART_FRAMES.Y_TO_NEG_Z),
@@ -131,7 +143,7 @@ export function declareFishPart(input: {
   };
 
   const joins: Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis> = {
-    bodyMount: A.fixed(A.ref("anchor", "base"), A.ref("body", "base")),
+    bodyMount: A.fixed(A.ref("anchor", "bodyMount"), A.ref("body", "base")),
     caudalMount: A.fixed(A.ref("body", "tail"), A.ref("caudal", "base")),
     dorsalMount: A.fixed(A.ref("anchor", "dorsalMount"), A.ref("dorsal", "base")),
     leftPectoral: A.hinge(A.ref("anchor", "leftPectoralRoot"), A.ref("leftPectoral", "root"), [negBeat, finBeat]),

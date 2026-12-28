@@ -8,6 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { scaled } from "../authored-measures/scaled";
+import { CRAB_COLORS } from "../crab-geometry/CRAB_COLORS";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
@@ -67,6 +69,7 @@ export function declareCrabPart(input: {
     element: {
       shape: { type: "box", width, height: shellHeight, depth: shellDepth },
       material,
+      color: CRAB_COLORS.shell,
       weight: { type: "allocated", share: 0.55 },
     },
     ports: shellPorts,
@@ -76,12 +79,13 @@ export function declareCrabPart(input: {
         surface: { type: "rectangle", width, depth: shellDepth },
       },
     },
-    ...(input.drawing !== undefined ? { drawing: input.drawing } : {}),
+    drawing: input.drawing ?? APPARATUS_DRESSES.cushionY,
   });
 
   const makeWalkingLeg = (side: "left" | "right", idx: number): IAutoMoviePartAssembly =>
     declareLimbChainPart({
       material,
+      color: CRAB_COLORS.legs,
       bones: [
         {
           key: "upper",
@@ -113,6 +117,7 @@ export function declareCrabPart(input: {
           ],
         },
         material,
+        color: CRAB_COLORS.claws,
         weight: { type: "allocated", share: 0.06 },
       },
       ports: {
@@ -124,6 +129,7 @@ export function declareCrabPart(input: {
       element: {
         shape: { type: "box", width: scaled(1.5, clawRadius), height: clawLen, depth: scaled(1.2, clawRadius) },
         material,
+        color: CRAB_COLORS.claws,
         weight: { type: "allocated", share: 0.05 },
       },
       ports: {
@@ -141,6 +147,7 @@ export function declareCrabPart(input: {
       element: {
         shape: { type: "box", width: scaled(0.6, clawRadius), height: scaled(0.7, clawLen), depth: scaled(0.6, clawRadius) },
         material,
+        color: CRAB_COLORS.claws,
         weight: { type: "allocated", share: 0.02 },
       },
       ports: {

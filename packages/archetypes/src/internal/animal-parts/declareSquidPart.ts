@@ -7,8 +7,11 @@ import type {
 } from "@automovie/interface";
 
 import { scaled } from "../authored-measures/scaled";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
+import { turnedForm } from "../detail-forms/turnedForm";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
+import { SQUID_COLORS } from "../squid-geometry/SQUID_COLORS";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import type { PartMeasure } from "./PartMeasure";
 import { declareMirrorSymmetry } from "./declareMirrorSymmetry";
@@ -66,6 +69,7 @@ export function declareSquidPart(input: {
         ],
       },
       material,
+      color: SQUID_COLORS.body,
       weight: { type: "allocated", share: 0.5 },
     },
     ports: {
@@ -73,7 +77,15 @@ export function declareSquidPart(input: {
       leftFinRoot: partPort([mantleR, scaled(0.75, mantleLength), 0], "support", PART_FRAMES.IDENTITY),
       rightFinRoot: partPort([scaled(-1, mantleR), scaled(0.75, mantleLength), 0], "support", PART_FRAMES.Y_TO_NEG_Y),
     },
-    ...(input.drawing !== undefined ? { drawing: input.drawing } : {}),
+    drawing:
+      input.drawing ??
+      turnedForm([
+        [0.86, 0],
+        [1, 0.25],
+        [0.95, 0.55],
+        [0.65, 0.82],
+        [0.15, 1],
+      ]),
   });
 
   const headPorts: Record<string, ReturnType<typeof partPort>> = {
@@ -98,6 +110,7 @@ export function declareSquidPart(input: {
     element: {
       shape: { type: "sphere", radius: headR },
       material,
+      color: SQUID_COLORS.body,
       weight: { type: "allocated", share: 0.16 },
     },
     ports: headPorts,
@@ -108,11 +121,13 @@ export function declareSquidPart(input: {
       element: {
         shape: { type: "box", width: finWidth, height: finLen, depth: finThick },
         material,
+        color: SQUID_COLORS.body,
         weight: { type: "allocated", share: 0.05 },
       },
       ports: {
         root: partPort([scaled(-0.5, finWidth), 0, 0], "base", PART_FRAMES.IDENTITY),
       },
+      drawing: APPARATUS_DRESSES.sheetZ,
     });
 
   const makeLimb = (len: PartMeasure, radius: PartMeasure, share: number): IAutoMoviePartLeaf =>
@@ -126,6 +141,7 @@ export function declareSquidPart(input: {
           ],
         },
         material,
+        color: SQUID_COLORS.limbs,
         weight: { type: "allocated", share },
       },
       ports: {

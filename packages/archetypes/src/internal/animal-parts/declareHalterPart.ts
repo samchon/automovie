@@ -2,8 +2,12 @@ import type { IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/inte
 
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
+import { dressOf } from "../sport-parts/dressOf";
+import { HALTER_COLORS } from "../tack/HALTER_COLORS";
+import { TACK_DRESSES } from "../tack/TACK_DRESSES";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import type { PartMeasure } from "./PartMeasure";
 
@@ -56,19 +60,21 @@ export function declareHalterPart(input: {
         ],
       },
       material,
+      color: HALTER_COLORS.strap,
       weight: { type: "allocated", share: 0.65 },
     },
     ports: {
       base: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
       leadRing: partPort([0, 0, scaled(-1, outerR)], "support", PART_FRAMES.Y_TO_NEG_Z),
     },
-    ...(input.drawing !== undefined ? { drawing: input.drawing } : {}),
+    drawing: input.drawing ?? dressOf(TACK_DRESSES.hobble, "leftCuff"),
   });
 
   const crown = A.leaf({
     element: {
       shape: { type: "box", width: crownSpan, height: strapThickness, depth: strapWidth },
       material,
+      color: HALTER_COLORS.strap,
       weight: { type: "allocated", share: 0.35 },
     },
     ports: {
@@ -80,6 +86,7 @@ export function declareHalterPart(input: {
         surface: { type: "rectangle", width: crownSpan, depth: strapWidth },
       },
     },
+    drawing: APPARATUS_DRESSES.sheetY,
   });
 
   return A.assemble({

@@ -4,6 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { scaled } from "../authored-measures/scaled";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
+import { NEMATODE_COLORS } from "../nematode-geometry/NEMATODE_COLORS";
 import type { PartMeasure } from "./PartMeasure";
 import { declareSegmentChainPart } from "./declareSegmentChainPart";
 
@@ -38,11 +40,12 @@ export function declareNematodePart(input: {
         frontRadius: scaled(0.5 * share, diameter),
         backRadius: scaled(0.5 * nextShare, diameter),
         share: 1 / count,
-        ...(i === 0 && input.drawing !== undefined ? { drawing: input.drawing } : {}),
+        ...(i === 0 ? { drawing: input.drawing ?? ROUND_DRESSES.bar } : {}),
       };
     }),
     bend,
     totalKg: massKg,
     material,
+    color: NEMATODE_COLORS.body,
   });
 }

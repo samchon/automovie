@@ -26,9 +26,11 @@ export function declareLimbChainPart(input: {
     readonly range: readonly [PartMeasure, PartMeasure];
     readonly share: number;
     readonly material?: string;
+    readonly color?: string;
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }[];
   readonly material: string;
+  readonly color?: string;
   readonly footMaterial?: string;
   readonly totalKg?: number;
 }): IAutoMoviePartAssembly {
@@ -67,6 +69,7 @@ export function declareLimbChainPart(input: {
           ],
         },
         material: bone.material ?? input.material,
+        ...((bone.color ?? input.color) !== undefined ? { color: bone.color ?? input.color } : {}),
         weight: { type: "allocated", share: bone.share },
       },
       ports: {

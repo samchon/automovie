@@ -3,6 +3,9 @@ import type { IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/inte
 import { scaled } from "../authored-measures/scaled";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
+import { dressOf } from "../sport-parts/dressOf";
+import { LUNGE_WHIP_COLORS } from "../tack/LUNGE_WHIP_COLORS";
+import { TACK_DRESSES } from "../tack/TACK_DRESSES";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import type { PartMeasure } from "./PartMeasure";
 
@@ -46,6 +49,7 @@ export function declareLungeWhipPart(input: {
         ],
       },
       material,
+      color: LUNGE_WHIP_COLORS.stock,
       weight: { type: "allocated", share: 0.72 },
     },
     ports: {
@@ -62,10 +66,16 @@ export function declareLungeWhipPart(input: {
         surface: { type: "round", radius: scaled(0.5, stockR) },
       },
     },
-    ...(input.drawing !== undefined ? { drawing: input.drawing } : {}),
+    drawing: input.drawing ?? dressOf(TACK_DRESSES.lungeWhip, "stock"),
   });
 
-  const makeCordSeg = (len: PartMeasure, r: PartMeasure, share: number): IAutoMoviePartLeaf =>
+  const makeCordSeg = (
+    len: PartMeasure,
+    r: PartMeasure,
+    share: number,
+    color: string,
+    drawing?: IAutoMoviePartLeaf["drawing"],
+  ): IAutoMoviePartLeaf =>
     A.leaf({
       element: {
         shape: {
@@ -76,21 +86,23 @@ export function declareLungeWhipPart(input: {
           ],
         },
         material: "rope",
+        color,
         weight: { type: "allocated", share },
       },
       ports: {
         root: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
         end: partPort([0, len, 0], "support", PART_FRAMES.Y_TO_POS_X),
       },
+      ...(drawing !== undefined ? { drawing } : {}),
     });
 
   return A.assemble({
     base: "stock",
     uses: {
       stock: A.use(stock),
-      lashUpper: A.use(makeCordSeg(halfLash, lashR, 0.12)),
-      lashLower: A.use(makeCordSeg(halfLash, scaled(0.8, lashR), 0.1)),
-      popper: A.use(makeCordSeg(popperLen, popperR, 0.06)),
+      lashUpper: A.use(makeCordSeg(halfLash, lashR, 0.12, LUNGE_WHIP_COLORS.lash, dressOf(TACK_DRESSES.lungeWhip, "lash"))),
+      lashLower: A.use(makeCordSeg(halfLash, scaled(0.8, lashR), 0.1, LUNGE_WHIP_COLORS.lash, dressOf(TACK_DRESSES.lungeWhip, "lashEnd"))),
+      popper: A.use(makeCordSeg(popperLen, popperR, 0.06, LUNGE_WHIP_COLORS.popper, dressOf(TACK_DRESSES.lungeWhip, "popper"))),
     },
     joins: {
       lash: A.hinge(A.ref("stock", "tip"), A.ref("lashUpper", "root"), [0, 180]),

@@ -4,6 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { scaled } from "../authored-measures/scaled";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
+import { FROG_COLORS } from "../frog-geometry/FROG_COLORS";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
@@ -38,6 +40,7 @@ export function declareFrogPart(input: {
     element: {
       shape: { type: "box", width: scaled(1.4, bodyR), height: scaled(1.2, bodyR), depth: scaled(0.7, length) },
       material,
+      color: FROG_COLORS.skin,
       weight: { type: "allocated", share: 0.48 },
     },
     ports: {
@@ -48,13 +51,14 @@ export function declareFrogPart(input: {
       leftHindRoot: partPort([scaled(0.65, bodyR), scaled(-0.2, bodyR), scaled(-0.28, length)], "support", PART_FRAMES.IDENTITY),
       rightHindRoot: partPort([scaled(-0.65, bodyR), scaled(-0.2, bodyR), scaled(-0.28, length)], "support", PART_FRAMES.IDENTITY),
     },
-    ...(input.drawing !== undefined ? { drawing: input.drawing } : {}),
+    drawing: input.drawing ?? APPARATUS_DRESSES.cushionY,
   });
 
   const head = A.leaf({
     element: {
       shape: { type: "sphere", radius: scaled(0.24, length) },
       material,
+      color: FROG_COLORS.skin,
       weight: { type: "allocated", share: 0.16 },
     },
     ports: {
@@ -65,6 +69,7 @@ export function declareFrogPart(input: {
   const makeHind = (side: "left" | "right"): IAutoMoviePartAssembly =>
     declareLimbChainPart({
       material,
+      color: FROG_COLORS.skin,
       bones: [
         { key: "thigh", jointName: `${side}HindJoint1`, length: scaled(0.42, length), radius: legR, range: [-80, 60], share: 0.06 },
         { key: "shank", jointName: `${side}HindJoint2`, length: scaled(0.44, length), radius: scaled(0.8, legR), range: [-130, 15], share: 0.05 },
@@ -75,6 +80,7 @@ export function declareFrogPart(input: {
   const makeFore = (side: "left" | "right"): IAutoMoviePartAssembly =>
     declareLimbChainPart({
       material,
+      color: FROG_COLORS.skin,
       bones: [
         { key: "arm", jointName: `${side}ForeJoint1`, length: scaled(0.24, length), radius: scaled(0.65, legR), range: [-60, 60], share: 0.025 },
         { key: "hand", jointName: `${side}ForeJoint2`, length: scaled(0.22, length), radius: scaled(0.55, legR), range: [-80, 30], share: 0.015 },

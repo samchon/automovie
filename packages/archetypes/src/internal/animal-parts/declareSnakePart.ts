@@ -4,6 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { scaled } from "../authored-measures/scaled";
+import { turnedForm } from "../detail-forms/turnedForm";
+import { SNAKE_COLORS } from "../snake-geometry/SNAKE_COLORS";
 import type { PartMeasure } from "./PartMeasure";
 import { declareSegmentChainPart } from "./declareSegmentChainPart";
 
@@ -38,10 +40,24 @@ export function declareSnakePart(input: {
       frontRadius: i === 0 && input.headRadius !== undefined ? input.headRadius : radii[i]!,
       backRadius: radii[i + 1]!,
       share: 1 / count,
-      ...(i === 0 && input.drawing !== undefined ? { drawing: input.drawing } : {}),
+      color: i === 0 ? SNAKE_COLORS.head : SNAKE_COLORS.body,
+      ...(i === 0
+        ? {
+            drawing:
+              input.drawing ??
+              turnedForm([
+                [0.45, 0],
+                [0.85, 0.25],
+                [1, 0.55],
+                [0.92, 0.85],
+                [0.85, 1],
+              ]),
+          }
+        : {}),
     })),
     bend,
     totalKg: massKg,
     material,
+    color: SNAKE_COLORS.body,
   });
 }

@@ -3,14 +3,17 @@ import type { IAutoMoviePartUse } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { assertHighDetailKeeps } from "../../../internal/test/archetypes/assertHighDetailKeeps";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeFoal } from "./AutoMovieArchetypeFoal";
 import { AutoMovieArchetypeGroomingBrush } from "./AutoMovieArchetypeGroomingBrush";
 import { AutoMovieArchetypeHalter } from "./AutoMovieArchetypeHalter";
 import { AutoMovieArchetypeHobble } from "./AutoMovieArchetypeHobble";
 import { AutoMovieArchetypeHorse } from "./AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeLungeWhip } from "./AutoMovieArchetypeLungeWhip";
 import { AutoMovieArchetypePackLoad } from "./AutoMovieArchetypePackLoad";
+import { AutoMovieArchetypePony } from "./AutoMovieArchetypePony";
 
 test("registers equid species and tack part assemblies with independent load and headgear mounting", () => {
   const session: AutoMovieCompiler = new AutoMovieCompiler();
@@ -43,4 +46,22 @@ test("registers equid species and tack part assemblies with independent load and
   } finally {
     session.close();
   }
+});
+
+test("keeps mass, places and size of equid and tack parts in high detail", () => {
+  const brush = A.assemble({
+    base: "brush",
+    uses: { brush: A.use(AutoMovieArchetypeGroomingBrush.part()) },
+    joins: {},
+    ports: { base: A.ref("brush", "base"), top: A.ref("brush", "top") },
+  });
+  assertHighDetailKeeps({
+    brush,
+    halter: AutoMovieArchetypeHalter.part(),
+    hobble: AutoMovieArchetypeHobble.part(),
+    whip: AutoMovieArchetypeLungeWhip.part(),
+    pack: AutoMovieArchetypePackLoad.part({ leftKg: 12, rightKg: 12 }),
+    foal: AutoMovieArchetypeFoal.part(),
+    pony: AutoMovieArchetypePony.part(),
+  });
 });

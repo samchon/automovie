@@ -4,6 +4,8 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
+import { dressOf } from "../sport-parts/dressOf";
+import { TACK_DRESSES } from "../tack/TACK_DRESSES";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import type { PartMeasure } from "./PartMeasure";
 
@@ -42,6 +44,7 @@ export function declareQuadrupedLeadPart(input: {
         ],
       },
       material,
+      color: "#5a3a22",
       weight: { type: "allocated", share: 0.4 },
     },
     ports: {
@@ -61,6 +64,7 @@ export function declareQuadrupedLeadPart(input: {
         surface: { type: "round", radius: scaled(2, leadRadius) },
       },
     },
+    drawing: dressOf(TACK_DRESSES.worn, "collar"),
   });
 
   const lead = A.leaf({
@@ -73,6 +77,7 @@ export function declareQuadrupedLeadPart(input: {
         ],
       },
       material: "rope",
+      color: "#c8b896",
       weight: { type: "allocated", share: 0.6 },
     },
     ports: {

@@ -6,6 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { scaled } from "../authored-measures/scaled";
+import { BIRD_COLORS } from "../bird-geometry/BIRD_COLORS";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
@@ -52,6 +54,7 @@ export function declareBirdPart(input: {
     element: {
       shape: { type: "box", width: scaled(2, trunkR), height: scaled(2, trunkR), depth: trunkLen },
       material,
+      color: BIRD_COLORS.plumage,
       weight: { type: "allocated", share: 0.56 },
     },
     ports: {
@@ -63,13 +66,14 @@ export function declareBirdPart(input: {
       leftLegRoot: partPort([scaled(0.45, trunkR), scaled(-0.7, trunkR), 0], "support", PART_FRAMES.IDENTITY),
       rightLegRoot: partPort([scaled(-0.45, trunkR), scaled(-0.7, trunkR), 0], "support", PART_FRAMES.IDENTITY),
     },
-    ...(input.drawing !== undefined ? { drawing: input.drawing } : {}),
+    drawing: input.drawing ?? APPARATUS_DRESSES.cushionY,
   });
 
   const head = A.leaf({
     element: {
       shape: { type: "sphere", radius: scaled(0.09, length) },
       material,
+      color: BIRD_COLORS.hood,
       weight: { type: "allocated", share: 0.08 },
     },
     ports: {
@@ -88,6 +92,7 @@ export function declareBirdPart(input: {
         ],
       },
       material: "keratin",
+      color: BIRD_COLORS.bill,
       weight: { type: "allocated", share: 0.02 },
     },
     ports: {
@@ -100,11 +105,13 @@ export function declareBirdPart(input: {
     element: {
       shape: { type: "box", width: scaled(0.24, length), height: scaled(0.32, length), depth: wingThick },
       material,
+      color: BIRD_COLORS.primaries,
       weight: { type: "allocated", share: 0.06 },
     },
     ports: {
       base: partPort([0, scaled(-0.16, length), 0], "base", PART_FRAMES.IDENTITY),
     },
+    drawing: APPARATUS_DRESSES.sheetZ,
   });
 
   const makeWing = (side: "left" | "right"): IAutoMoviePartAssembly => {
@@ -113,23 +120,27 @@ export function declareBirdPart(input: {
       element: {
         shape: { type: "box", width: armSpan, height: wingThick, depth: wingChord },
         material,
+        color: BIRD_COLORS.plumage,
         weight: { type: "allocated", share: 0.06 },
       },
       ports: {
         root: partPort([scaled(-0.5 * dir, armSpan), 0, 0], "base", PART_FRAMES.IDENTITY),
         wrist: partPort([scaled(0.5 * dir, armSpan), 0, 0], "support", PART_FRAMES.IDENTITY),
       },
+      drawing: APPARATUS_DRESSES.sheetY,
     });
     const hand = A.leaf({
       element: {
         shape: { type: "box", width: handSpan, height: wingThick, depth: scaled(0.85, wingChord) },
         material,
+        color: BIRD_COLORS.primaries,
         weight: { type: "allocated", share: 0.04 },
       },
       ports: {
         root: partPort([scaled(-0.5 * dir, handSpan), 0, 0], "base", PART_FRAMES.IDENTITY),
         tip: partPort([scaled(0.5 * dir, handSpan), 0, 0], "support", PART_FRAMES.IDENTITY),
       },
+      drawing: APPARATUS_DRESSES.sheetY,
     });
     const wristJoint: string = `${side}Wrist`;
     return A.assemble({
@@ -146,6 +157,7 @@ export function declareBirdPart(input: {
   const makeLeg = (side: "left" | "right"): IAutoMoviePartAssembly =>
     declareLimbChainPart({
       material: "keratin",
+      color: BIRD_COLORS.legs,
       footMaterial: "keratin",
       bones: [
         { key: "tibia", jointName: `${side}Knee`, length: scaled(0.14, length), radius: scaled(0.018, length), range: [-45, 45], share: 0.018 },
