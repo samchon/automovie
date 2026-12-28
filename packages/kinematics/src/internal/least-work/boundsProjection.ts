@@ -17,7 +17,7 @@ export function boundsProjection(
   end: number,
   degrees: number,
 ): boolean {
-  if (!(degrees > 0) || !fit.every(Number.isFinite)) return false;
+  if (!(degrees > 0) || fit.some((value) => !(Math.abs(value) < Infinity))) return false;
   const grid = Binary.finiteBinary64Grid([
     1, origin, start, end, Math.min(degrees, 180), ...source, ...fit,
   ]);

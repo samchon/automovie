@@ -1,4 +1,7 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type { AutoMovieCompilerSide, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -81,7 +84,7 @@ test("a turning that swings is read once at each second, and its rate shifts no 
     [0, 1],
     (time) => {
       seconds.push(time);
-      return { success: true, value: { mass: 10, centre: { x, y, z }, velocity: { x, y, z }, turning: { x: swing * Math.sin(turns * time), y, z } } };
+      return { success: true, value: { mass: 10, centre: { x, y, z }, velocity: { x, y, z }, turning: { x: swing * AutoMovieGeometryMath.sin(turns * time), y, z } } };
     },
     9.81, 0.001, ({ reason }) => assert.fail(reason),
   );
@@ -91,7 +94,7 @@ test("a turning that swings is read once at each second, and its rate shifts no 
   assert.equal(seconds.length, 6 * pieces + 1);
   assert.equal(new Set(seconds.map((second) => second.toFixed(12))).size, seconds.length);
   for (let step: number = 1; step < 400; ++step) {
-    const missed: number = readX(fitted.value, step / 400, "right").rate - swing * turns * Math.cos(turns * step / 400);
+    const missed: number = readX(fitted.value, step / 400, "right").rate - swing * turns * AutoMovieGeometryMath.cos(turns * step / 400);
     assert.ok(Math.abs(missed) <= load, `${missed} N m at ${step / 400} s`);
   }
 });
@@ -166,7 +169,7 @@ test("six turns between bends exert the same torque as the subdivided motion", (
         success: true,
         value: {
           mass: 10, centre: zero, velocity: zero,
-          turning: { x: 0.2 * Math.cos(omega * second), y: 0.2 * Math.sin(omega * second), z: 1 },
+          turning: { x: 0.2 * AutoMovieGeometryMath.cos(omega * second), y: 0.2 * AutoMovieGeometryMath.sin(omega * second), z: 1 },
         },
       }),
       9.81, 0.001, ({ reason }) => assert.fail(reason),
@@ -177,9 +180,9 @@ test("six turns between bends exert the same torque as the subdivided motion", (
     for (let i = 0; i <= 400; ++i) {
       const second = i / 400;
       AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve.value, second, i === 400 ? "left" : "right", value, rate);
-      assert.ok(Math.hypot(
-        rate[0]! + 0.2 * omega * Math.sin(omega * second),
-        rate[1]! - 0.2 * omega * Math.cos(omega * second),
+      assert.ok(AutoMovieGeometryMath.hypot(
+        rate[0]! + 0.2 * omega * AutoMovieGeometryMath.sin(omega * second),
+        rate[1]! - 0.2 * omega * AutoMovieGeometryMath.cos(omega * second),
         rate[2]!,
       ) <= 10 * 9.81 * 0.001);
     }

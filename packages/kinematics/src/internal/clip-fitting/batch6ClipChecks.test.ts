@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieQuaternion, IAutoMovieTrack } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -174,8 +175,8 @@ describe("Clip-fitting optimization guards (C88-C94)", (): void => {
       oneLinks[7 * i] = i;
       oneLinks[7 * i + 6] = 1;
       otherLinks[7 * i] = i + 0.002 * i;
-      otherLinks[7 * i + 3] = Math.sin(a / 2);
-      otherLinks[7 * i + 6] = Math.cos(a / 2);
+      otherLinks[7 * i + 3] = AutoMovieGeometryMath.sin(a / 2);
+      otherLinks[7 * i + 6] = AutoMovieGeometryMath.cos(a / 2);
     }
     const oneSites = new Float64Array(3 * siteCount);
     const otherSites = new Float64Array(3 * siteCount);

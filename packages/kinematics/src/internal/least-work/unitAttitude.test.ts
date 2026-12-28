@@ -1,4 +1,7 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPieces,
   IAutoMovieStagedCurve,
@@ -39,7 +42,7 @@ describe("unitAttitude and subtractAttitude unit-sphere soundness", (): void => 
     };
     const fixed = unitAttitude(source);
     const held = fixed.terminal!;
-    assert.ok(Math.abs(Math.hypot(...held) - 1) < 1e-15);
+    assert.ok(Math.abs(AutoMovieGeometryMath.hypot(AutoMovieGeometryMath.hypot(held[0]!, held[1]!), AutoMovieGeometryMath.hypot(held[2]!, held[3]!)) - 1) < 1e-15);
     assert.ok(Math.abs(held[0]! / held[3]! - 0.2) < 1e-15);
     assert.deepEqual(source.terminal, Float64Array.of(0.2, 0, 0, 1));
     assert.equal(unitAttitude(fixed), fixed);
@@ -84,7 +87,7 @@ describe("unitAttitude and subtractAttitude unit-sphere soundness", (): void => 
       for (const u of [0.5, 0.03125, 0.3125, 0.8125, 0.96875]) {
         AutoMovieGeometryCubicPieceOperations.readStagedCurve(fixed, i + u, "right", q);
         const at = u * (1 - u);
-        const degrees = 360 / Math.PI * Math.abs(Math.atan2(q[0]!, q[3]!) - Math.atan2(0.8 * at, 1 - 2.4 * at));
+        const degrees = 360 / Math.PI * Math.abs(AutoMovieGeometryMath.atan2(q[0]!, q[3]!) - AutoMovieGeometryMath.atan2(0.8 * at, 1 - 2.4 * at));
         assert.ok(degrees <= 0.1, JSON.stringify({ i, u, degrees }));
       }
     assert.equal(fixed.repeats, source.repeats);
@@ -122,7 +125,7 @@ describe("unitAttitude and subtractAttitude unit-sphere soundness", (): void => 
       const u = i / 100;
       const at = u * (1 - u);
       AutoMovieGeometryCubicPieceOperations.readStagedCurve(result.value[0]!.attitude!, u, "right", q);
-      const degrees = 360 / Math.PI * Math.abs(Math.atan2(q[0]!, q[3]!) - Math.atan2(0.8 * at, 1 - 2.4 * at));
+      const degrees = 360 / Math.PI * Math.abs(AutoMovieGeometryMath.atan2(q[0]!, q[3]!) - AutoMovieGeometryMath.atan2(0.8 * at, 1 - 2.4 * at));
       assert.ok(degrees <= 0.001, JSON.stringify({ u, degrees }));
     }
   });

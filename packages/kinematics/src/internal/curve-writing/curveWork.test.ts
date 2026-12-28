@@ -1,11 +1,11 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
 import { hurriedRows } from "../moment-times/hurriedRows";
 import { clearTurns } from "../path-playing/clearTurns";
 import { findFrameAxes } from "../path-playing/findFrameAxes";
+import { watchHost } from "../test/watchHost";
 import { brakeCurve } from "./brakeCurve";
 import { distinctSeconds } from "./distinctSeconds";
 import { fadeSecond } from "./fadeSecond";
@@ -33,15 +33,25 @@ function courses(count: number) {
 describe("Work needed by a stated course", () => {
   test.each([8, 16])("%i upright pieces need no restart or copied output", (count) => {
     const { attitude } = courses(count);
-    const copy = vi.spyOn(attitude.coefficients, "slice");
+    const typedProto = Object.getPrototypeOf(Float64Array.prototype) as Float64Array;
+    const ownSlice = Object.getOwnPropertyDescriptor(typedProto, "slice")!;
+    const rawSlice = ownSlice.value as (this: Float64Array, ...args: unknown[]) => Float64Array;
+    let copies = 0;
+    Object.defineProperty(typedProto, "slice", {
+      ...ownSlice,
+      value(this: Float64Array, ...args: unknown[]): Float64Array {
+        ++copies;
+        return Reflect.apply(rawSlice, this, args);
+      },
+    });
     try {
       const cleared = clearTurns(attitude);
       assert.equal(cleared.curve, attitude);
       assert.equal(cleared.passed, null);
       assert.equal(cleared.undecided, null);
-      assert.equal(copy.mock.calls.length, 0);
+      assert.equal(copies, 0);
     } finally {
-      copy.mockRestore();
+      Object.defineProperty(typedProto, "slice", ownSlice);
     }
   });
 
@@ -61,26 +71,28 @@ describe("Work needed by a stated course", () => {
 
   test.each([8, 16])("%i equal acceleration lines share crossing equations", (count) => {
     const { scalar } = courses(count);
-    const cubic = vi.spyOn(AutoMovieGeometryMath, "polynomialUnitRoots");
-    try {
-      const back = fadeSecond(scalar, 0, { value: 1, rate: 0 }, 6, 0.25, count);
-      assert.ok(Math.abs(back - 1) < 1e-12);
-      assert.ok(cubic.mock.calls.length <= 5 * count + 1);
-    } finally {
-      cubic.mockRestore();
-    }
+    // Each non-zero-constant cubic root solve in fadeSecond maps polynomialUnitRoots outputs via Array.prototype.map.
+    const smooth = watchHost(Array.prototype, "map", () =>
+      fadeSecond(scalar, 0, { value: 1, rate: 0 }, 6, 0.25, count));
+    assert.ok(Math.abs(smooth.value - 1) < 1e-12);
+    assert.ok(smooth.calls.length > 0 && smooth.calls.length <= 5 * count + 1, `expected in (0, ${5 * count + 1}] cubic solves, got ${smooth.calls.length}`);
+
+    // Positive control: alternating acceleration jumps at interior knots require 2 * (count - 1) extra crossing solves.
+    const jumped: IAutoMovieStagedCurve = {
+      ...scalar,
+      coefficients: Float64Array.from(scalar.coefficients, (value, idx) =>
+        idx % 4 === 2 ? (Math.floor(idx / 4) % 2 === 0 ? 0.5 : -0.5) : value),
+    };
+    const stepped = watchHost(Array.prototype, "map", () =>
+      fadeSecond(jumped, 0, { value: 1, rate: 0 }, 6, 0.25, count));
+    assert.ok(stepped.calls.length >= smooth.calls.length + 2 * (count - 1));
   });
 
   test.each([8, 16])("%i increasing seconds need no insertion search", (count) => {
     const sorted = Array.from({ length: count }, (_, i) => i);
-    const division = vi.spyOn(Math, "floor");
-    try {
-      const actual = distinctSeconds(sorted);
-      assert.equal(division.mock.calls.length, 0);
-      assert.deepEqual(actual, sorted);
-    } finally {
-      division.mockRestore();
-    }
+    const division = watchHost(Math, "floor", () => distinctSeconds(sorted));
+    assert.equal(division.calls.length, 0);
+    assert.deepEqual(division.value, sorted);
     assert.deepEqual(distinctSeconds([2, 2 + Number.EPSILON, 0, 3, 1, 1.01], 0.02), [0, 1, 2, 3]);
   });
 
@@ -89,14 +101,25 @@ describe("Work needed by a stated course", () => {
     scalar.coefficients[2] = 1;
     const args = { curve: scalar, second: count, until: count + 1, soon: count + 1 };
     const expected = brakeCurve({ ...args, sharpest: 2 });
-    const allocate = vi.spyOn(Float64Array, "from");
+    const typedArray = Object.getPrototypeOf(Float64Array) as typeof Float64Array;
+    const ownFrom = Object.getOwnPropertyDescriptor(typedArray, "from")!;
+    const rawFrom = ownFrom.value as (...values: unknown[]) => unknown;
+    let allocations = 0;
+    let actual: ReturnType<typeof brakeCurve>;
+    Object.defineProperty(typedArray, "from", {
+      ...ownFrom,
+      value(this: unknown, ...values: unknown[]): unknown {
+        ++allocations;
+        return Reflect.apply(rawFrom, this, values);
+      },
+    });
     try {
-      const actual = brakeCurve({ ...args, sharpest: null });
-      assert.equal(allocate.mock.calls.length, 0);
-      assert.deepEqual(actual, expected);
+      actual = brakeCurve({ ...args, sharpest: null });
     } finally {
-      allocate.mockRestore();
+      Object.defineProperty(typedArray, "from", ownFrom);
     }
+    assert.equal(allocations, 0);
+    assert.deepEqual(actual, expected);
   });
 
   test.each([8, 16])("%i spoken durations need no pair keys without a hurried row", (count) => {

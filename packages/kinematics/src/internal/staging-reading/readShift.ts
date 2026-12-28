@@ -57,7 +57,7 @@ readShift.fold = function fold(
   // reproduces its components exactly. Normalize first at extreme scales.
   const length = V.length(direction);
   const scale = distance / length;
-  return Number.isFinite(scale) && scale !== 0
+  return Math.abs(scale) < Infinity && scale !== 0
     ? V.addScaled({ x, y, z }, direction, scale)
     : V.addScaled({ x, y, z }, V.normalize(direction), distance);
 };

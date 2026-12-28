@@ -1,4 +1,7 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -27,7 +30,7 @@ function fit(turning?: number): { readonly attitude: IAutoMovieStagedCurve; read
     read: (second) => {
       ++reads;
       const [angle, rate]: readonly number[] = turnAt(second);
-      const [sin, cos] = [Math.sin(angle! / 2), Math.cos(angle! / 2)];
+      const [sin, cos] = [AutoMovieGeometryMath.sin(angle! / 2), AutoMovieGeometryMath.cos(angle! / 2)];
       return { success: true, value: {
         place: { values: new Float64Array(3), rates: new Float64Array(3) },
         attitude: { values: Float64Array.of(0, sin, 0, cos), rates: Float64Array.of(0, (cos * rate!) / 2, 0, (-sin * rate!) / 2) },
@@ -45,7 +48,7 @@ function worstOf({ times, coefficients }: IAutoMovieStagedCurve): number {
   for (let piece: number = 0; piece < times.length - 1; ++piece)
     for (const second of [times[piece]!, times[piece + 1]!]) {
       const [angle, rate, change]: readonly number[] = turnAt(second);
-      const wanted: number = (Math.cos(angle! / 2) * change!) / 2 - (Math.sin(angle! / 2) * rate! * rate!) / 4;
+      const wanted: number = (AutoMovieGeometryMath.cos(angle! / 2) * change!) / 2 - (AutoMovieGeometryMath.sin(angle! / 2) * rate! * rate!) / 4;
       worst = Math.max(worst, Math.abs(2 * (Cubic.cubicAcceleration(coefficients, 16 * piece + 4, second - times[piece]!) - wanted)));
     }
   return worst / DEGREE;
@@ -62,6 +65,6 @@ test("a turn is written with its acceleration where a load depends on it, and wi
       const second: number = (LENGTH * index) / 40;
       const values: Float64Array = new Float64Array(4);
       Cubic.readStagedCurve(attitude, second, "left", values);
-      assert.ok(Math.abs(2 * Math.asin(values[1]!) - turnAt(second)[0]) <= TOLERANCE * DEGREE);
+      assert.ok(Math.abs(2 * AutoMovieGeometryMath.asin(values[1]!) - turnAt(second)[0]) <= TOLERANCE * DEGREE);
     }
 });

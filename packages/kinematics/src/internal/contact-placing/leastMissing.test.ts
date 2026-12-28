@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieStagingOpponent } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -67,7 +68,7 @@ test("the least length holds against halving, also where a hole takes the best p
     // Without the side of the others, the nearest place to each spot can ask for more.
     const nearestOnly = Math.min(...spots.map((one) => {
       const place = nearestPlace(one, region, ASIDE)!;
-      return Math.max(...spots.map(({ x, z, height }) => Math.hypot(place.x - x, place.z - z, height))) - 0.5;
+      return Math.max(...spots.map(({ x, z, height }) => AutoMovieGeometryMath.hypot(place.x - x, place.z - z, height))) - 0.5;
     }));
     if (nearestOnly > missing + 2 * TOLD) ++hidden;
   }

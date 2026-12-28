@@ -731,7 +731,7 @@ test("a spherical linear turn preserves axial roll at an unmoving tip and a smal
       const expected = turnAbout(around, turn);
       assert.ok(M.degrees(Q.angle(link, expected)) <= props.tolerance.angle);
       const swing = around === x ? turn : 0;
-      assert.ok(Math.hypot(tip.x, tip.y + Math.cos(swing), tip.z + Math.sin(swing)) <= M.radians(props.tolerance.angle));
+      assert.ok(M.hypot(tip.x, tip.y + M.cos(swing), tip.z + M.sin(swing)) <= M.radians(props.tolerance.angle));
     }
   }
 });

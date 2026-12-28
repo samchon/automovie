@@ -1,4 +1,7 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type { AutoMovieCompilerSide, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -36,13 +39,13 @@ const read = (curve: IAutoMovieStagedCurve | null, second: number, side: AutoMov
 
 describe("The curve of a measure", (): void => {
   test("it is as near as asked, with the rates that are read and with those that follow from the values", (): void => {
-    const sine = sourceOf((second) => Math.sin(3 * second));
-    for (const rate of [null, sourceOf((second) => 3 * Math.cos(3 * second))]) {
+    const sine = sourceOf((second) => AutoMovieGeometryMath.sin(3 * second));
+    for (const rate of [null, sourceOf((second) => 3 * AutoMovieGeometryMath.cos(3 * second))]) {
       const { curve, error, open } = traceSource(sine, rate, { start: 0.2, end: 4 }, TOLERANCE, SHORTEST);
       assert.deepEqual([curve!.times[0], curve!.times.at(-1), open], [0.2, 4, []]);
       assert.ok(error <= TOLERANCE && curve!.times.length < 40, `${curve!.times.length} knots`);
       // The greatest difference of a cubic lies near the places that were compared.
-      for (let second = 0.2; second <= 4; second += 0.013) assert.ok(Math.abs(read(curve, second) - Math.sin(3 * second)) < 2 * TOLERANCE);
+      for (let second = 0.2; second <= 4; second += 0.013) assert.ok(Math.abs(read(curve, second) - AutoMovieGeometryMath.sin(3 * second)) < 2 * TOLERANCE);
     }
   });
 

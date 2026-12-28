@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
@@ -181,8 +182,8 @@ describe("Least-work Batch 5 optimization guards (W12, W19-W27, W29)", (): void 
   test("W23: writeSurfaceContent canonicalizes closed polygon without creating 2n createContent rotations", (): void => {
     const n: number = 24;
     const outline = Array.from({ length: n }, (_, i) => ({
-      x: Math.cos((2 * Math.PI * i) / n),
-      z: Math.sin((2 * Math.PI * i) / n),
+      x: AutoMovieGeometryMath.cos((2 * Math.PI * i) / n),
+      z: AutoMovieGeometryMath.sin((2 * Math.PI * i) / n),
     }));
     const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({
       rig: {

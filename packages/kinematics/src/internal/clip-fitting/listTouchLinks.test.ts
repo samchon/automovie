@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -204,8 +205,8 @@ describe("The links of a recording that a touch needs", (): void => {
         assert.deepEqual(reads, [1, 1, 1]);
         assert.deepEqual(bounds, first.read(t, t));
         const omega = Math.PI / 2;
-        const c = Math.cos(omega * t);
-        const s = Math.sin(omega * t);
+        const c = AutoMovieGeometryMath.cos(omega * t);
+        const s = AutoMovieGeometryMath.sin(omega * t);
         const x = -(2 + t) * (1 + t) - 0.5;
         const y = 2 * t * (1 + t) + 0.25;
         const vx = -3 - 2 * t + omega * y;

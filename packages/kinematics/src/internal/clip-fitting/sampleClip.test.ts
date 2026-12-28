@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -94,7 +95,7 @@ test.each([16, 32])("recording a walker shares one triangle per leg at %i instan
     for (const [j, angle] of [first, second, -first - second].entries()) {
       const radians = angle * Math.PI / 360;
       assert.deepEqual(clip.tracks[j + 1]!.values.slice(4 * i, 4 * i + 4),
-        [Math.sin(radians), 0, 0, Math.cos(radians)]);
+        [AutoMovieGeometryMath.sin(radians), 0, 0, AutoMovieGeometryMath.cos(radians)]);
     }
   }
   assert.deepEqual([observed, names], [count, 1]);

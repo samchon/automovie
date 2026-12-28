@@ -1,4 +1,8 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameDerived,
@@ -160,7 +164,7 @@ describe("Frames of every kind", (): void => {
           assert.ok(dot(rotateVector(multiply(fromAxisAngleVector(scale(ahead, turn)), now!.at.rotation), UP.axis), UP.toward) < reached, name);
       } else {
         const angle: number = AutoMovieGeometryQuaternion.angle(from!.at.rotation, now!.at.rotation);
-        const needed: number = Math.acos(dot(rotateVector(from!.at.rotation, frame.rule.axis), ahead));
+        const needed: number = AutoMovieGeometryMath.acos(dot(rotateVector(from!.at.rotation, frame.rule.axis), ahead));
         assert.ok(Math.abs(angle - needed) < 1e-6, `${angle} against ${needed}`);
       }
     }
@@ -171,7 +175,7 @@ describe("Frames of every kind", (): void => {
     const members = acceptStaged(place([HAND, HOOF, SHADE])).map(({ at }) => at.rotation);
     const far = (one: IAutoMovieRigidTransform["rotation"]): number => members.reduce((sum, member, index) => sum - [1, 2, 0.5][index]! * AutoMovieGeometryQuaternion.dot(one, member) ** 2, 0);
     for (let trial: number = 1; trial < 200; ++trial) {
-      const other = normalize(multiply(fromAxisAngleVector({ x: 0.1 * Math.sin(trial), y: 0.1 * Math.sin(2.3 * trial), z: 0.1 * Math.cos(5.1 * trial) }), rotation));
+      const other = normalize(multiply(fromAxisAngleVector({ x: 0.1 * AutoMovieGeometryMath.sin(trial), y: 0.1 * AutoMovieGeometryMath.sin(2.3 * trial), z: 0.1 * AutoMovieGeometryMath.cos(5.1 * trial) }), rotation));
       assert.ok(far(other) > far(rotation));
     }
     const exchanged = acceptStaged(place([between([SHADE, HAND, HOOF], [0.5, 1, 2])]))[0]!.at.rotation;
