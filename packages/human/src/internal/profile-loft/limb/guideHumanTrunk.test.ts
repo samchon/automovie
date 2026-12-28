@@ -1,6 +1,6 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryIllinois, AutoMovieGeometryMath as M, AutoMovieGeometryTolerance } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbSkin } from "./IHumanLimbSkin";
@@ -260,24 +260,38 @@ test("breastbone and inclined plane solves stop at derived skin accuracy toleran
     ],
     reach: { from: 0, root: 0, to: 5, tip: 4, depth: 0 }, swellings: {},
   };
-  let breastboneSteps: number = 0;
-  const drawn = guideHumanTrunk(
-    { middle: () => [0, 0], radius: (p) => (p <= 2 ? 150 : 60) },
-    form,
-    countedFrame,
-    0,
-    false,
-    undefined,
-    undefined,
-    () => {
-      ++breastboneSteps;
-    },
-  );
-  // Derived tolerance (0.001 / span) converges well below the 1e-10 evaluation count (18+ steps).
-  assert.ok(breastboneSteps > 0 && breastboneSteps <= 14, `${breastboneSteps} breastbone steps`);
-  aheadCalls = 0;
-  const r = drawn.radius(2.5, 90);
-  assert.ok(r > 60 && r < 150, `${r}`);
-  // Derived 0.01 mm section plane intersection converges in far fewer evaluations than 1e-6 mm.
-  assert.ok(aheadCalls <= 6, `${aheadCalls} plane intersection reads`);
+  const solve = AutoMovieGeometryIllinois.root;
+  const cut = (tight: boolean) => {
+    let steps = 0;
+    let preparing = true;
+    const root = vi.spyOn(AutoMovieGeometryIllinois, "root").mockImplementation((read, a, b, tolerance, limit) =>
+      solve((x) => {
+        if (preparing) ++steps;
+        return read(x);
+      }, a, b, tight ? (preparing ? 1e-10 : 1e-6) : tolerance, limit));
+    try {
+      const drawn = guideHumanTrunk(
+        { middle: () => [0, 0], radius: (p) => (p <= 2 ? 150 : 60) }, form, countedFrame, 0, false,
+      );
+      preparing = false;
+      aheadCalls = 0;
+      const radius = drawn.radius(2.5, 90);
+      return { radius, steps, planes: aheadCalls };
+    } finally {
+      root.mockRestore();
+    }
+  };
+  // Independently interpolate exp(-a k z) between waist and notch by
+  // sine weights. Matching the chest gives a total turn of -1.40474922824
+  // radians. Intersect that curve with (250,37.5) + r (-15,100)/hypot(15,100).
+  const expected = 116.54059121135104;
+  const fast = cut(false);
+  const tight = cut(true);
+  for (const { radius } of [fast, tight]) {
+    assert.ok(Math.abs(radius - expected) < 0.01);
+    assert.ok(AutoMovieGeometryTolerance.withinSize(radius, expected));
+  }
+  assert.notEqual(fast.radius, expected);
+  assert.ok(fast.steps > 0 && fast.steps <= 13 && tight.steps > 13, JSON.stringify({ fast, tight }));
+  assert.ok(fast.planes > 0 && fast.planes <= 6 && tight.planes > 6, JSON.stringify({ fast, tight }));
 });
