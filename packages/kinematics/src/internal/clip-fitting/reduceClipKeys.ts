@@ -17,13 +17,19 @@ export function reduceClipKeys(
 ): readonly number[] {
   const required = new Set(firm);
   const kept = new Set(firm);
-  const span = (firm.at(-1) ?? 0) + 1;
   // Record pairs already proved infeasible and whether an accepted leaf had any nonzero
   // interior error. Equal-gap merging only tests adjacent zero-error spans (such as flat
   // holds or unit steps) once in the forward pass, preserving exact probe counts on smooth
   // equal-gap subdivisions while eliminating redundant plateau splits.
-  const failed = new Set<number>();
-  const nonzeroLeaf = new Set<number>();
+  const failed = new Map<number, Set<number>>();
+  const nonzeroLeaf = new Map<number, Set<number>>();
+  const markPair = (table: Map<number, Set<number>>, a: number, b: number): void => {
+    let ends = table.get(a);
+    if (ends === undefined) table.set(a, (ends = new Set()));
+    ends.add(b);
+  };
+  const hasPair = (table: Map<number, Set<number>>, a: number, b: number): boolean =>
+    table.get(a)?.has(b) === true;
   const open: (readonly [from: number, to: number])[] = firm.slice(1).map(
     (to, index) => [firm[index]!, to],
   );
@@ -49,10 +55,10 @@ export function reduceClipKeys(
       break;
     }
     if (split < 0) {
-      if (worst > 0) nonzeroLeaf.add(from * span + to);
+      if (worst > 0) markPair(nonzeroLeaf, from, to);
       continue;
     }
-    failed.add(from * span + to);
+    markPair(failed, from, to);
     kept.add(split);
     open.push([from, split], [split, to]);
   }
@@ -75,28 +81,27 @@ export function reduceClipKeys(
       const rightGap = Math.abs(b - current);
       const eligible = leftGap < rightGap || (
         leftGap === rightGap &&
-        !nonzeroLeaf.has(Math.min(a, current) * span + Math.max(a, current)) &&
-        !nonzeroLeaf.has(Math.min(current, b) * span + Math.max(current, b))
+        !hasPair(nonzeroLeaf, Math.min(a, current), Math.max(a, current)) &&
+        !hasPair(nonzeroLeaf, Math.min(current, b), Math.max(current, b))
       );
       if (!required.has(current) && eligible) {
         const start = Math.min(a, b);
         const end = Math.max(a, b);
-        const key = start * span + end;
-        if (!failed.has(key)) {
+        if (!hasPair(failed, start, end)) {
           let at = start + 1;
           let worst = 0;
           while (at < end) {
             const measured = error(start, end, at);
-            if (measured > 1) break;
+            if (!(measured <= 1)) break;
             if (measured > worst) worst = measured;
             ++at;
           }
           if (at === end) {
-            if (worst > 0) nonzeroLeaf.add(key);
+            if (worst > 0) markPair(nonzeroLeaf, start, end);
             kept.delete(current);
             continue;
           }
-          failed.add(key);
+          markPair(failed, start, end);
         }
       }
       prior = i;

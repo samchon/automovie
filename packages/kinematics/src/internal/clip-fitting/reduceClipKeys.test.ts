@@ -171,4 +171,15 @@ describe("Clip key reduction optimality, local irreducibility and work bounds", 
     assert.equal(spikes.length, count + 1);
     assert.ok(spikeProbes <= 2 * count + 16, `expected <= ${2 * count + 16} probes, got ${spikeProbes}`);
   });
+
+  test("rejects NaN error ratios in both split and join passes", (): void => {
+    // Minimal negative control: forward join probes (0, 2, 1) which returns NaN.
+    // NaN must not be admitted as <= 1, so key 1 must remain kept.
+    const forward = reduceClipKeys([0, 3], (from, to) => (from === 0 && to === 2 ? 0 / 0 : 2));
+    assert.deepEqual(forward, [0, 1, 2, 3]);
+
+    // Reverse-pass negative control: backward join probes (1, 3, 2) which returns NaN.
+    const backward = reduceClipKeys([0, 3], (from, to) => (from === 1 && to === 3 ? 0 / 0 : 2));
+    assert.deepEqual(backward, [0, 1, 2, 3]);
+  });
 });

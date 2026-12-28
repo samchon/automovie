@@ -11,6 +11,7 @@ import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { atMoment } from "../test/trial/atMoment";
 import { declaredTravel } from "./declaredTravel";
 import { fitClip } from "./fitClip";
+import { keyClipPoses } from "./keyClipPoses";
 import { prepareClipLinks } from "./prepareClipLinks";
 import { sweepClipLinks } from "./sweepClipLinks";
 import { transferAttitudes } from "./transferAttitudes";
@@ -238,5 +239,101 @@ describe("Direct carrier translation compact frame storage (#8530)", (): void =>
     const readFallback = playClipFit(acceptStaged(fallbackRes), rig);
     for (const t of [0, 0.25, 0.5, 0.75, 1])
       assert.deepEqual(readDirect(t)(rig.links[0]!.id), readFallback(t)(rig.links[0]!.id));
+  });
+
+  test.each([8, 16])("keyClipPoses rejects on first exceeding channel among %i channels without reading trailing channels or running FK (#8231)", (channelCount): void => {
+    const rawRig: IAutoMovieRig = {
+      type: "rig",
+      id: "multi-ch",
+      materials: [],
+      sites: [],
+      links: [{ id: "root", mass: null, solids: [] }],
+      channels: Array.from({ length: channelCount }, (_, i) => ({
+        id: `ch-${i}`,
+        unit: "1" as const,
+        range: { least: -100, most: 100 },
+        rest: 0,
+      })),
+    };
+    const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: rawRig }));
+    const links = [{ id: "root", parent: null, rest: REST }];
+    const clip: IAutoMovieClip = {
+      id: "clip-ch",
+      name: null,
+      duration: 2,
+      loop: "none",
+      tracks: [],
+    };
+    const map = {
+      place: { in: { type: "world" as const }, root: TRIAL_ORIGIN, turn: Q.identity() },
+      pairs: [],
+      chains: [],
+      slides: [],
+      channels: Array.from({ length: channelCount }, (_, i) => ({
+        node: "root",
+        path: "weights" as const,
+        component: i,
+        to: `ch-${i}`,
+        factor: 1,
+        offset: 0,
+        error: 0.1,
+      })),
+      ends: [],
+      contacts: [],
+      scale: 1,
+      pace: 1,
+    };
+    const frames = [0, 1, 2, 3, 4].map((time) => ({
+      time,
+      jumps: false,
+      places: new Float64Array(3),
+      turns: Float64Array.of(0, 0, 0, 1),
+      mirrors: new Uint8Array(1),
+      numbers: new Float64Array(channelCount),
+    }));
+    const runWithFailingChannel = (failIndex: number) => {
+      const midRaw = new Float64Array(channelCount);
+      midRaw[failIndex] = 5;
+      let midReads = 0;
+      let sweeps = 0;
+      const midValues = new Proxy(midRaw, {
+        get(target, prop) {
+          if (typeof prop === "string" && /^\d+$/u.test(prop)) ++midReads;
+          const value = Reflect.get(target, prop, target);
+          return typeof value === "function" ? value.bind(target) : value;
+        },
+      });
+      // Five-frame spike [0, 0, 5, 0, 0]: zero slope at 0 and 4 so cubic from 0 to 4 misses index 2 by 5.
+      const poses = [0, 1, 2, 3, 4].map((i) => ({
+        root: Float64Array.of(0, 0, 0, 0, 0, 0, 1),
+        values: i === 2 ? midValues : new Float64Array(channelCount),
+      }));
+      const result = keyClipPoses(
+        { body: "multi-ch", from: atMoment("start"), rig, links, clip: { ...clip, duration: 4 }, map, tolerance: { distance: 0.01, angle: 1, time: 0.01 } },
+        frames,
+        poses,
+        () => new Float64Array(7),
+        () => {
+          ++sweeps;
+          return new Float64Array(7);
+        },
+        [0, 4],
+      );
+      return { kept: result.kept, midReads, sweeps };
+    };
+
+    // Failing channel 0 must immediately reject on index 2 without reading channels 1..channelCount-1 or running FK.
+    const firstFail = runWithFailingChannel(0);
+    const lastFail = runWithFailingChannel(channelCount - 1);
+    assert.ok(firstFail.kept.includes(2), "spike at frame 2 must be retained");
+    assert.deepEqual(firstFail.kept, lastFail.kept);
+    // Both runs share identical setup reads in measurePoseRate; failing at the last channel must read
+    // at least (channelCount - 1) more entries on poses[2].values than failing immediately at channel 0.
+    assert.ok(
+      lastFail.midReads - firstFail.midReads >= channelCount - 1,
+      `expected early reject to skip >= ${channelCount - 1} channel reads, got diff ${lastFail.midReads - firstFail.midReads}`,
+    );
+    assert.equal(firstFail.sweeps, 0);
+    assert.equal(lastFail.sweeps, 0);
   });
 });

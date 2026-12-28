@@ -30,8 +30,6 @@ export function* chooseAngleBranches(
     jumps: 0, outside: 0, change: 0,
   }));
   const values: number[] = [];
-  const limited = levels.some(({ wind, least, most }) =>
-    wind && (least === -Infinity) !== (most === Infinity));
   let trial: ITrial | undefined;
   let replay: ITrial | undefined;
   for (let second: number = 0; second < count; ++second) {
@@ -66,11 +64,11 @@ export function* chooseAngleBranches(
     }
     states = [...next.values()];
     const last = second + 1 === count;
-    // A one-sided limit can leave an extra winding at every frame. If
-    // the cheapest prefixes finish without another jump, no discarded
-    // prefix can catch them, even at a distant limit. Save the first
-    // split so we can restore the original order if this proof fails.
-    if (limited && !trial && !replay && !last && shared && states.length > shared.length) {
+    // Jumps are the primary lexicographic priority and never decrease.
+    // If the cheapest-jump prefixes finish without another jump, no
+    // discarded higher-jump prefix can catch them on any range shape.
+    // Save the first split so we can restore the full order if this proof fails.
+    if (!trial && !replay && !last && shared && states.length > 1) {
       const jumps = states.reduce((low, one) => Math.min(low, one.jumps), Infinity);
       if (states.some((one) => one.jumps > jumps))
         trial = { at: second, states, jumps, solved: [], retry: false };

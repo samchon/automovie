@@ -292,3 +292,131 @@ test("angle branch history skips preparation on an empty recording", () => {
   });
   assert.deepEqual(Array.from(empty), []);
 });
+
+test.each([16, 32])("jump dominance prunes higher-jump prefixes on two-sided ranges across %i frames without global hooks", (count) => {
+  // Two-sided range [-180, 180]: branch 0 stays near 0 (0 jumps), while branch 1 jumps +150 at frame 1
+  // and continues smoothly thereafter. Jump dominance prunes branch 1 after frame 1 on the trial pass,
+  // halving per-predecessor solution angle expansions compared to retaining both jump floors.
+  let angleReads = 0;
+  let solves = 0;
+  const makeChoice = (angle: number) => {
+    const raw = [angle];
+    return {
+      get angles() {
+        ++angleReads;
+        return raw;
+      },
+      open: [false],
+    };
+  };
+  const chosen = Array.from(chooseAngleBranches({
+    count,
+    start: [0],
+    ranges: [{ least: -180, most: 180 }],
+    winds: [true],
+    solve: (i) => {
+      ++solves;
+      return i === 0 ? [makeChoice(0)] : [makeChoice(i), makeChoice(150 + i)];
+    },
+  }));
+  assert.equal(solves, count);
+  assert.deepEqual(chosen, Array.from({ length: count }, (_, i) => [i]));
+  // Frame 0: 1 predecessor * 1 choice (1 read). Frames 1..count-1 with jump-1 pruned after frame 1:
+  // 1 predecessor * 2 choices each -> 2 * count - 1 reads total.
+  // Without two-sided jump pruning, frames 2..count-1 keep 2 predecessors * 2 choices -> 4 * count - 5 reads.
+  assert.equal(
+    angleReads,
+    2 * count - 1,
+    `expected exact ${2 * count - 1} solution expansions with two-sided jump pruning, got ${angleReads}`,
+  );
+
+  // Positive control (rollback): when the 0-jump branch hits an unavoidable jump at the final frame
+  // while the earlier jump-1 branch has smaller total change, trial rolls back and reuses closed solves
+  // (still exactly `count` solves) while matching the exact exhaustive optimum.
+  let rollbackSolves = 0;
+  const rollback = Array.from(chooseAngleBranches({
+    count: 6,
+    start: [0],
+    ranges: [{ least: -180, most: 180 }],
+    winds: [true],
+    solve: (i) => {
+      ++rollbackSolves;
+      if (i === 0) return [{ angles: [0], open: [false] }];
+      if (i < 5) return [{ angles: [0], open: [false] }, { angles: [120], open: [false] }];
+      return [{ angles: [120], open: [false] }];
+    },
+  }));
+  assert.equal(rollbackSolves, 6);
+  // Both sequences incur 1 jump and total change 120 (0->0..->120 vs 0->120->120..->120); first-encounter order keeps branch 0.
+  assert.deepEqual(rollback, [[0], [0], [0], [0], [0], [120]]);
+});
+
+test("multi-axis one-sided winding dominance matches exhaustive two-axis enumeration", () => {
+  // Two winding axes with one-sided bounds [0, Infinity] and [-Infinity, 0], 5 frames.
+  const rows: readonly (readonly [readonly [number, number], readonly [number, number]])[] = [
+    [[0, 0], [350, -350]],
+    [[10, -10], [190, -190]],
+    [[20, -20], [200, -200]],
+    [[-10, 10], [170, -170]],
+    [[0, 0], [180, -180]],
+  ];
+  const ranges = [{ least: 0, most: Infinity }, { least: -Infinity, most: 0 }] as const;
+  let solves = 0;
+  const chosen = Array.from(chooseAngleBranches({
+    count: rows.length,
+    start: [0, 0],
+    ranges,
+    winds: [true, true],
+    solve: (i) => {
+      ++solves;
+      return rows[i]!.map((angles) => ({ angles, open: [false, false] }));
+    },
+  }));
+  assert.equal(solves, rows.length);
+
+  // Exhaustive independent oracle over all 2^5 sequences with nearest admissible lift per axis.
+  let bestJumps = Infinity;
+  let bestChange = Infinity;
+  const lift = (base: number, before: number, axis: 0 | 1): number => {
+    const r = ranges[axis];
+    let best = Infinity;
+    for (let k = -5; k <= 5; ++k) {
+      const candidate = base + 360 * k;
+      if (candidate >= r.least && candidate <= r.most &&
+        Math.abs(candidate - before) <= Math.abs(best - before))
+        best = candidate;
+    }
+    return best;
+  };
+  const walk = (i: number, b0: number, b1: number, jumps: number, change: number): void => {
+    if (i === rows.length) {
+      if (jumps < bestJumps || (jumps === bestJumps && change < bestChange)) {
+        bestJumps = jumps;
+        bestChange = change;
+      }
+      return;
+    }
+    for (const [a0, a1] of rows[i]!) {
+      const n0 = lift(a0, b0, 0);
+      const n1 = lift(a1, b1, 1);
+      const d0 = Math.abs(n0 - b0);
+      const d1 = Math.abs(n1 - b1);
+      const stepJumps = i === 0 ? 0 : Number(d0 > 90) + Number(d1 > 90);
+      walk(i + 1, n0, n1, jumps + stepJumps, change + d0 + d1);
+    }
+  };
+  walk(0, 0, 0, 0, 0);
+
+  let chosenJumps = 0;
+  let chosenChange = 0;
+  for (let i = 0; i < chosen.length; ++i) {
+    const prev = chosen[i - 1] ?? [0, 0];
+    const cur = chosen[i]!;
+    assert.ok(cur[0]! >= 0 && cur[1]! <= 0);
+    const d0 = Math.abs(cur[0]! - prev[0]!);
+    const d1 = Math.abs(cur[1]! - prev[1]!);
+    if (i > 0) chosenJumps += Number(d0 > 90) + Number(d1 > 90);
+    chosenChange += d0 + d1;
+  }
+  assert.deepEqual([chosenJumps, chosenChange], [bestJumps, bestChange]);
+});

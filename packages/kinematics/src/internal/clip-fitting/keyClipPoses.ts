@@ -215,32 +215,35 @@ export function keyClipPoses(
     );
     const ref: IClipPose = poses[at]!;
     let channel: number = 0;
-    if (travel) {
-      // On either incident subinterval the difference of the two root
-      // cubics is a cubic. Its inner Bernstein control is the endpoint
-      // error plus one third of the width times the rate error.
+    if (travel || channels.length > 0) {
       const span = frames[to]!.time - start;
       const u = (frames[at]!.time - start) / span;
       const width = Math.max(frames[at + 1]!.time - frames[at]!.time, frames[at]!.time - frames[at - 1]!.time);
-      const arrival = rates[to]!.incomingTravel ?? rates[to]!.travel;
-      const delta = (axis: number) =>
-        6 * u * (1 - u) * (poses[to]!.root[axis]! - poses[from]!.root[axis]!) / span +
-        (1 - u) * (1 - 3 * u) * travel[from]![axis]! + u * (3 * u - 2) * arrival[axis]! - travel[at]![axis]!;
-      channel = (V.distance(vectorAt(pose.root, 0), vectorAt(ref.root, 0)) +
-        width * M.hypot(delta(0), delta(1), delta(2)) / 3) / halfDistTol;
+      const chordBasis = 6 * u * (1 - u);
+      const fromBasis = (1 - u) * (1 - 3 * u);
+      const toBasis = u * (3 * u - 2);
+      if (travel) {
+        // On either incident subinterval the difference of the two root
+        // cubics is a cubic. Its inner Bernstein control is the endpoint
+        // error plus one third of the width times the rate error.
+        const arrival = rates[to]!.incomingTravel ?? rates[to]!.travel;
+        const delta = (axis: number) =>
+          chordBasis * (poses[to]!.root[axis]! - poses[from]!.root[axis]!) / span +
+          fromBasis * travel[from]![axis]! + toBasis * arrival[axis]! - travel[at]![axis]!;
+        channel = (V.distance(vectorAt(pose.root, 0), vectorAt(ref.root, 0)) +
+          width * M.hypot(delta(0), delta(1), delta(2)) / 3) / halfDistTol;
+        if (channel > 1) return { distance: 0, angle: 0, channel };
+      }
+      for (let i: number = 0; i < channels.length; ++i) {
+        const { coordinate, error } = channels[i]!;
+        const slope = chordBasis * (poses[to]!.values[coordinate]! - poses[from]!.values[coordinate]!) / span +
+          fromBasis * rates[from]!.values[coordinate]! + toBasis * rates[to]!.values[coordinate]!;
+        const err = (Math.abs(pose.values[coordinate]! - ref.values[coordinate]!) +
+          width * Math.abs(slope - rates[at]!.values[coordinate]!) / 3) / error;
+        if (err > 1) return { distance: 0, angle: 0, channel: err };
+        if (err > channel) channel = err;
+      }
     }
-    for (let i: number = 0; i < channels.length; ++i) {
-      const { coordinate, error } = channels[i]!;
-      const span = frames[to]!.time - start;
-      const u = (frames[at]!.time - start) / span;
-      const width = Math.max(frames[at + 1]!.time - frames[at]!.time, frames[at]!.time - frames[at - 1]!.time);
-      const slope = 6 * u * (1 - u) * (poses[to]!.values[coordinate]! - poses[from]!.values[coordinate]!) / span +
-        (1 - u) * (1 - 3 * u) * rates[from]!.values[coordinate]! + u * (3 * u - 2) * rates[to]!.values[coordinate]!;
-      const err = (Math.abs(pose.values[coordinate]! - ref.values[coordinate]!) +
-        width * Math.abs(slope - rates[at]!.values[coordinate]!) / 3) / error;
-      if (err > channel) channel = err;
-    }
-    if (channel > 1) return { distance: 0, angle: 0, channel };
     if (reachFromLink !== null) {
       // Cheap sound Lipschitz upper bound before full FK sweep.
       const rootDist: number = V.distance(
