@@ -129,6 +129,73 @@ describe("The volume of a solid below a plane", (): void => {
     assert.equal(submergeSolid({ ...mesh, closed: false }), null);
   });
 
+  test.each([16, 32])("closed %i-sided prism defers face work until cut and skips face loops when above or fully submerged", (sides): void => {
+    // Closed regular prism of radius 1 and height 2 (y in [-1, 1]): 2*sides + 2 vertices, 4*sides triangles.
+    const pos: number[] = [0, -1, 0, 0, 1, 0];
+    for (let i = 0; i < sides; ++i) {
+      const a = (2 * Math.PI * i) / sides;
+      const x = AutoMovieGeometryMath.cos(a);
+      const z = AutoMovieGeometryMath.sin(a);
+      pos.push(x, -1, z, x, 1, z);
+    }
+    const idx: number[] = [];
+    for (let i = 0; i < sides; ++i) {
+      const own = 2 + 2 * i;
+      const next = 2 + 2 * ((i + 1) % sides);
+      idx.push(0, own, next, 1, next + 1, own + 1);
+      idx.push(own, own + 1, next + 1, own, next + 1, next);
+    }
+    const rawPositions = Float64Array.from(pos);
+    const rawIndices = Uint32Array.from(idx);
+    const faceIndices = rawIndices.length;
+    let positionReads = 0;
+    let indexReads = 0;
+    const observe = <T extends Float64Array | Uint32Array>(buf: T, onRead: () => void): T =>
+      new Proxy(buf, {
+        get(target, key) {
+          if (typeof key === "string" && /^\d+$/u.test(key)) onRead();
+          const value = Reflect.get(target, key, target);
+          return typeof value === "function" ? value.bind(target) : value;
+        },
+      });
+    const prism = submerge({
+      ...PLAIN,
+      kind: "mesh",
+      closed: true,
+      positions: observe(rawPositions, () => { ++positionReads; }),
+      indices: observe(rawIndices, () => { ++indexReads; }),
+    });
+    const exactVolume = sides * AutoMovieGeometryMath.sin((2 * Math.PI) / sides);
+
+    // 1. Setup reads vertex positions once and performs zero face index reads.
+    assert.equal(positionReads, rawPositions.length);
+    assert.equal(indexReads, 0, "setup must defer face index reads until a solid actually dips below the plane");
+
+    // 2. Above-plane queries (least >= 0) never enter the face loop or re-read positions.
+    for (let q = 0; q < 8; ++q) assert.deepEqual(prism.below(2 + q, 0, 1, 0), [0, 0]);
+    assert.equal(indexReads, 0);
+    assert.equal(positionReads, rawPositions.length);
+
+    // 3. First fully-submerged query (greatest <= 0) computes total volume once; 8 repeats do 0 face reads.
+    near(prism.below(-2, 0, 1, 0)[0], exactVolume, 1e-11);
+    assert.equal(indexReads, faceIndices);
+    for (let q = 0; q < 8; ++q) near(prism.below(-3 - q, 0, 1, 0)[0], exactVolume, 1e-11);
+    assert.equal(indexReads, faceIndices, "repeated fully-submerged queries must skip the face loop");
+
+    // 4. Positive control: partial cut enters the face loop and yields exact half-volume.
+    const beforePartial = indexReads;
+    near(prism.below(0, 0, 1, 0)[0], exactVolume / 2, 1e-11);
+    assert.ok(indexReads > beforePartial, "partial cut must visit faces");
+    const afterFirstPartial = indexReads;
+    near(prism.below(0, 1, 0, 0)[0], exactVolume / 2, 1e-11);
+    assert.equal(indexReads - afterFirstPartial, faceIndices);
+    // Subsequent fully-submerged query still skips the face loop completely.
+    const beforeFullAgain = indexReads;
+    near(prism.below(-5, 0, 1, 0)[0], exactVolume, 1e-11);
+    assert.equal(indexReads, beforeFullAgain);
+    assert.equal(positionReads, rawPositions.length);
+  });
+
   test("cylinder and capsule reuse ring directions across inner and outer solids", (): void => {
     const { cos, sin } = AutoMovieGeometryMath;
     const step: number = Math.PI / 16;

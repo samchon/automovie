@@ -37,13 +37,14 @@ export function submergeSolid(solid: IAutoMovieRigSolid): ISubmergible | null {
       const { positions, indices } = AutoMovieGeometryMeshBuildingOperations.buildConvexHull(
         solid.points,
       );
-      return submergeFaces(tuples(positions), [
-        ...(indices ?? positions.keys()),
-      ]);
+      return submergeFaces(
+        positions,
+        indices ?? Uint32Array.from({ length: Math.floor(positions.length / 3) }, (_, i) => i),
+      );
     }
     case "mesh":
       return solid.closed
-        ? submergeFaces(tuples(solid.positions), [...solid.indices])
+        ? submergeFaces(solid.positions, solid.indices)
         : null;
     case "cylinder": {
       const { radius, halfLength } = solid;
@@ -117,8 +118,6 @@ const SIDES: number = 64;
 /** Rings from the side of a capsule to each of its poles. */
 const RINGS: number = 8;
 
-type Point = readonly [number, number, number];
-
 /**
  * Exact cancellation-free closed-form submerged volume of an axis-aligned box
  * `[-hx, hx] x [-hy, hy] x [-hz, hz]` below `height + x*X + y*Y + z*Z <= 0`.
@@ -182,14 +181,6 @@ function submergeBox(hx: number, hy: number, hz: number): ISubmergible {
       return [volume, volume];
     },
   };
-}
-
-function tuples(positions: ArrayLike<number>): readonly Point[] {
-  return Array.from({ length: positions.length / 3 }, (_, index) => [
-    positions[3 * index]!,
-    positions[3 * index + 1]!,
-    positions[3 * index + 2]!,
-  ]);
 }
 
 /**
@@ -263,28 +254,34 @@ function lathe(
   directions: readonly (readonly [number, number])[],
   indices: readonly number[],
 ): ISubmergible {
-  const points: Point[] = [
-    [0, -half, 0],
-    [0, half, 0],
-  ];
+  const positions = new Float64Array(3 * (2 + directions.length * rings.length));
+  positions[1] = -half;
+  positions[4] = half;
+  let offset: number = 6;
   for (const [x, z] of directions)
-    for (const [radius, height] of rings)
-      points.push([radius * x, height, radius * z]);
-  return submergeFaces(points, indices);
+    for (const [radius, height] of rings) {
+      positions[offset] = radius * x;
+      positions[offset + 1] = height;
+      positions[offset + 2] = radius * z;
+      offset += 3;
+    }
+  return submergeFaces(positions, indices);
 }
 
 function submergeFaces(
-  points: readonly Point[],
-  indices: readonly number[],
+  positions: ArrayLike<number>,
+  indices: ArrayLike<number>,
 ): ISubmergible {
-  const vertexCount: number = points.length;
+  const vertexCount: number = Math.floor(positions.length / 3);
   const faceCount: number = Math.floor(indices.length / 3);
   const px = new Float64Array(vertexCount);
   const py = new Float64Array(vertexCount);
   const pz = new Float64Array(vertexCount);
   let arm: number = 0;
   for (let i = 0; i < vertexCount; ++i) {
-    const [x, y, z] = points[i]!;
+    const x = positions[3 * i]!;
+    const y = positions[3 * i + 1]!;
+    const z = positions[3 * i + 2]!;
     px[i] = x;
     py[i] = y;
     pz[i] = z;
@@ -295,40 +292,72 @@ function submergeFaces(
   const ox = vertexCount > 0 ? px[0]! : 0;
   const oy = vertexCount > 0 ? py[0]! : 0;
   const oz = vertexCount > 0 ? pz[0]! : 0;
-  const i0 = new Int32Array(faceCount);
-  const i1 = new Int32Array(faceCount);
-  const i2 = new Int32Array(faceCount);
-  const v0 = new Float64Array(faceCount);
-  const fnx = new Float64Array(faceCount);
-  const fny = new Float64Array(faceCount);
-  const fnz = new Float64Array(faceCount);
-  let totalVolume: number = 0;
-  for (let f = 0; f < faceCount; ++f) {
-    const a = indices[3 * f]!;
-    const b = indices[3 * f + 1]!;
-    const c = indices[3 * f + 2]!;
-    i0[f] = a;
-    i1[f] = b;
-    i2[f] = c;
-    const ax = px[a]! - ox;
-    const ay = py[a]! - oy;
-    const az = pz[a]! - oz;
-    const abx = px[b]! - px[a]!;
-    const aby = py[b]! - py[a]!;
-    const abz = pz[b]! - pz[a]!;
-    const acx = px[c]! - px[a]!;
-    const acy = py[c]! - py[a]!;
-    const acz = pz[c]! - pz[a]!;
-    const cx = (aby * acz - abz * acy) / 6;
-    const cy = (abz * acx - abx * acz) / 6;
-    const cz = (abx * acy - aby * acx) / 6;
-    const vol = ax * cx + ay * cy + az * cz;
-    fnx[f] = cx;
-    fny[f] = cy;
-    fnz[f] = cz;
-    v0[f] = vol;
-    totalVolume += vol;
-  }
+  let totalVolume: number | undefined;
+  let planes:
+    | {
+        readonly v0: Float64Array;
+        readonly fnx: Float64Array;
+        readonly fny: Float64Array;
+        readonly fnz: Float64Array;
+      }
+    | undefined;
+  const volumeOf = (): number => {
+    let sum: number = 0;
+    for (let f = 0; f < faceCount; ++f) {
+      const base = 3 * f;
+      const a = indices[base]!;
+      const b = indices[base + 1]!;
+      const c = indices[base + 2]!;
+      const ax = px[a]! - ox;
+      const ay = py[a]! - oy;
+      const az = pz[a]! - oz;
+      const abx = px[b]! - px[a]!;
+      const aby = py[b]! - py[a]!;
+      const abz = pz[b]! - pz[a]!;
+      const acx = px[c]! - px[a]!;
+      const acy = py[c]! - py[a]!;
+      const acz = pz[c]! - pz[a]!;
+      sum += (ax * (aby * acz - abz * acy) +
+        ay * (abz * acx - abx * acz) +
+        az * (abx * acy - aby * acx)) / 6;
+    }
+    totalVolume = sum;
+    return sum;
+  };
+  const preparePlanes = () => {
+    const v0 = new Float64Array(faceCount);
+    const fnx = new Float64Array(faceCount);
+    const fny = new Float64Array(faceCount);
+    const fnz = new Float64Array(faceCount);
+    let sum: number = 0;
+    for (let f = 0; f < faceCount; ++f) {
+      const base = 3 * f;
+      const a = indices[base]!;
+      const b = indices[base + 1]!;
+      const c = indices[base + 2]!;
+      const ax = px[a]! - ox;
+      const ay = py[a]! - oy;
+      const az = pz[a]! - oz;
+      const abx = px[b]! - px[a]!;
+      const aby = py[b]! - py[a]!;
+      const abz = pz[b]! - pz[a]!;
+      const acx = px[c]! - px[a]!;
+      const acy = py[c]! - py[a]!;
+      const acz = pz[c]! - pz[a]!;
+      const cx = (aby * acz - abz * acy) / 6;
+      const cy = (abz * acx - abx * acz) / 6;
+      const cz = (abx * acy - aby * acx) / 6;
+      const vol = ax * cx + ay * cy + az * cz;
+      fnx[f] = cx;
+      fny[f] = cy;
+      fnz[f] = cz;
+      v0[f] = vol;
+      sum += vol;
+    }
+    totalVolume = sum;
+    planes = { v0, fnx, fny, fnz };
+    return planes;
+  };
   const heights = new Float64Array(vertexCount);
   return {
     arm,
@@ -346,15 +375,20 @@ function submergeFaces(
         if (h > greatest) greatest = h;
       }
       if (least >= 0) return [0, 0];
-      if (greatest <= 0) return [totalVolume, totalVolume];
+      if (greatest <= 0) {
+        const vol = totalVolume ?? volumeOf();
+        return [vol, vol];
+      }
+      const { v0, fnx, fny, fnz } = planes ?? preparePlanes();
       const qx = px[apex]! - ox;
       const qy = py[apex]! - oy;
       const qz = pz[apex]! - oz;
       let volume: number = 0;
       for (let f = 0; f < faceCount; ++f) {
-        const a = i0[f]!;
-        const b = i1[f]!;
-        const c = i2[f]!;
+        const base = 3 * f;
+        const a = indices[base]!;
+        const b = indices[base + 1]!;
+        const c = indices[base + 2]!;
         if (a === apex || b === apex || c === apex) continue;
         const signed = v0[f]! - (fnx[f]! * qx + fny[f]! * qy + fnz[f]! * qz);
         volume += signed * shareBelow4(least, heights[a]!, heights[b]!, heights[c]!);

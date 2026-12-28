@@ -126,9 +126,12 @@ describe("Work needed by a stated course", () => {
     assert.equal(reads, count);
     assert.deepEqual(actual, sorted);
     assert.deepEqual(distinctSeconds([2, 2 + Number.EPSILON, 0, 3, 1, 1.01], 0.02), [0, 1, 2, 3]);
+    // Order-dependent tolerance semantics: earlier kept instant takes precedence over later neighbors on both sides.
+    assert.deepEqual(distinctSeconds([2.008, 2, 2.016], 0.01), [2.008]);
+    assert.deepEqual(distinctSeconds([2, 2.008, 2.016], 0.01), [2, 2.016]);
   });
 
-  test.each([8, 16])("braking after %i pieces reads each piece once without duplicate acceleration scans", (count) => {
+  test.each([8, 16])("braking after %i pieces reads each piece once, skips sharpest scan on zero-room exits and bounds output bytes", (count) => {
     const { scalar } = courses(count);
     scalar.coefficients[2] = 1;
     const args = { curve: scalar, second: count, until: count + 1, soon: count + 1 };
@@ -138,10 +141,38 @@ describe("Work needed by a stated course", () => {
     const totalObs = observeBuffer(scalar.coefficients);
     const actual = brakeCurve({ ...args, curve: { ...scalar, coefficients: totalObs.view }, sharpest: null });
     assert.deepEqual(actual, expected);
+    assert.ok(actual !== null);
+    assert.equal(actual.times.buffer.byteLength, 16);
+    assert.equal(actual.coefficients.buffer.byteLength, 32);
     // Exact operation accounting: sharpestUntil reads coefficients[at + 2] and coefficients[at + 3]
     // once per piece (2 * count); pre-23dc26a606 two-endpoint loop read both endpoints (4 * count).
     const sharpestReads = totalObs.counts.indexReads - setupObs.counts.indexReads;
     assert.equal(sharpestReads, 2 * count);
+
+    // Zero-duration exit (`until <= second`) must skip both endpoint read and sharpestUntil scan (0 reads).
+    const zeroSpanObs = observeBuffer(scalar.coefficients);
+    assert.equal(
+      brakeCurve({ ...args, curve: { ...scalar, coefficients: zeroSpanObs.view }, until: count, sharpest: null }),
+      null,
+    );
+    assert.equal(zeroSpanObs.counts.indexReads, 0, "until <= second must skip all curve coefficient reads");
+
+    // Zero-room exit at range wall must skip sharpestUntil scan (0 sharpest reads beyond endpoint setup).
+    const wallObs = observeBuffer(scalar.coefficients);
+    assert.equal(
+      brakeCurve({
+        ...args,
+        curve: { ...scalar, coefficients: wallObs.view },
+        range: [0, count],
+        sharpest: null,
+      }),
+      null,
+    );
+    assert.equal(
+      wallObs.counts.indexReads - setupObs.counts.indexReads,
+      0,
+      "zero room against range boundary must skip sharpestUntil scan",
+    );
   });
 
   test.each([8, 16])("%i spoken durations need no pair keys without a hurried row", (count) => {
