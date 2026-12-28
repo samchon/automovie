@@ -192,5 +192,33 @@ describe("modelDrivers and MODEL_CONTENTS follower edges", () => {
     assert.deepEqual(driven.lead, ["lead_p", "rep_p", "pos_p", "push_p", "chan_p"]);
     assert.deepEqual(driven.rep, ["rep_p"]);
     assert.deepEqual(driven.gated, ["gated_p"]);
+
+    // Mutually driven repeating tables form a directed cycle and must throw matching modelState.ts.
+    const cyclicCouplings: readonly IAutoMovieRigCoupling[] = [
+      {
+        type: "table",
+        id: "ab",
+        leader: { of: "a" },
+        follower: { of: "b" },
+        repeats: true,
+        rows: [{ leader: 0, follower: 0 }, { leader: 1, follower: 1 }],
+      },
+      {
+        type: "table",
+        id: "ba",
+        leader: { of: "b" },
+        follower: { of: "a" },
+        repeats: true,
+        rows: [{ leader: 0, follower: 0 }, { leader: 1, follower: 1 }],
+      },
+    ];
+    const cyclicRecord = layModelTables(suppliedModel(scene), {
+      joints: [
+        { id: "a", parent: null, kind: "slider", rest: identity(), parts: ["lead_p"], axes: [{ channel: "x", direction: { x: 1, y: 0, z: 0 }, unit: "m", home: 0, range: [0, 1] }] },
+        { id: "b", parent: null, kind: "slider", rest: identity(), parts: ["rep_p"], axes: [{ channel: "x", direction: { x: 1, y: 0, z: 0 }, unit: "m", home: 0, range: [0, 1] }] },
+      ],
+      statedRig: { couplings: cyclicCouplings },
+    });
+    assert.throws(() => modelDrivers(MODEL_CONTENTS.drivenParts(cyclicRecord)), /Cyclic/u);
   });
 });

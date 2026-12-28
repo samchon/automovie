@@ -164,36 +164,37 @@ export function searchCores(
   }
 
   // Outward-rounded bounding-sphere rejection before reading or transforming capsule axes.
+  // Operand magnitudes of both local centres and translation bound matrix-multiply and subtraction rounding.
   if (within < Infinity) {
+    const acx: number = a.centre[0]!;
+    const acy: number = a.centre[1]!;
+    const acz: number = a.centre[2]!;
     const bcx: number = b.centre[0]!;
     const bcy: number = b.centre[1]!;
     const bcz: number = b.centre[2]!;
-    const cdx: number = difference(
-      a.centre[0]!,
-      r00 * bcx + r01 * bcy + r02 * bcz,
-      tx,
-    );
-    const cdy: number = difference(
-      a.centre[1]!,
-      r10 * bcx + r11 * bcy + r12 * bcz,
-      ty,
-    );
-    const cdz: number = difference(
-      a.centre[2]!,
-      r20 * bcx + r21 * bcy + r22 * bcz,
-      tz,
-    );
+    const cdx: number = difference(acx, r00 * bcx + r01 * bcy + r02 * bcz, tx);
+    const cdy: number = difference(acy, r10 * bcx + r11 * bcy + r12 * bcz, ty);
+    const cdz: number = difference(acz, r20 * bcx + r21 * bcy + r22 * bcz, tz);
     const centreDist: number = hypotBinary64(cdx, cdy, cdz);
-    const sphereSlack: number =
-      32 *
-      Number.EPSILON *
-      (centreDist +
-        a.reach +
-        b.reach +
-        Math.abs(tx) +
-        Math.abs(ty) +
-        Math.abs(tz));
-    if (centreDist - a.reach - b.reach - sphereSlack >= within) return -1;
+    const operandMag: number =
+      centreDist +
+      a.reach +
+      b.reach +
+      Math.abs(acx) +
+      Math.abs(acy) +
+      Math.abs(acz) +
+      Math.abs(bcx) +
+      Math.abs(bcy) +
+      Math.abs(bcz) +
+      Math.abs(tx) +
+      Math.abs(ty) +
+      Math.abs(tz);
+    const sphereSlack: number = 64 * Number.EPSILON * operandMag;
+    if (
+      sphereSlack < Infinity &&
+      centreDist - a.reach - b.reach - sphereSlack >= within
+    )
+      return -1;
   }
 
   // The capsules around both cores bound the distance and start the search.

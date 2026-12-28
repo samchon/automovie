@@ -66,22 +66,10 @@ export function prepareSolve3(
       const bx: number = b[0];
       const by: number = b[1];
       const bz: number = b[2];
-      const maxB: number = Math.max(Math.abs(bx), Math.abs(by), Math.abs(bz));
-      if (maxB === 0 || (maxB > SAFE_LOW && maxB < SAFE_HIGH)) {
-        return [
-          (bx * m0x + by * m0y + bz * m0z) / det,
-          (bx * m1x + by * m1y + bz * m1z) / det,
-          (bx * m2x + by * m2y + bz * m2z) / det,
-        ];
-      }
-      const [sA, sB, invA, invB] = scalePairBoth(maxB);
-      const sbx: number = bx * sA * sB;
-      const sby: number = by * sA * sB;
-      const sbz: number = bz * sA * sB;
       return [
-        ((sbx * m0x + sby * m0y + sbz * m0z) / det) * invA * invB,
-        ((sbx * m1x + sby * m1y + sbz * m1z) / det) * invA * invB,
-        ((sbx * m2x + sby * m2y + sbz * m2z) / det) * invA * invB,
+        scaledLinear3(bx, m0x, by, m0y, bz, m0z, det),
+        scaledLinear3(bx, m1x, by, m1y, bz, m1z, det),
+        scaledLinear3(bx, m2x, by, m2y, bz, m2z, det),
       ];
     };
   }
@@ -190,9 +178,36 @@ function scalePair(maxAbs: number): readonly [number, number] {
   return [powerOfTwo(half), powerOfTwo(e - half)];
 }
 
-function scalePairBoth(maxAbs: number): readonly [number, number, number, number] {
-  const e: number = -ceilLog2Binary64(maxAbs);
+/**
+ * Evaluate `(r0 * c0 + r1 * c1 + r2 * c2) / det` scaling only the active terms
+ * of this output component so an extreme coordinate in one row never underflows
+ * an independent small coordinate in another.
+ */
+function scaledLinear3(
+  r0: number,
+  c0: number,
+  r1: number,
+  c1: number,
+  r2: number,
+  c2: number,
+  det: number,
+): number {
+  const a0: number = r0 === 0 || c0 === 0 ? 0 : Math.abs(r0);
+  const a1: number = r1 === 0 || c1 === 0 ? 0 : Math.abs(r1);
+  const a2: number = r2 === 0 || c2 === 0 ? 0 : Math.abs(r2);
+  const maxActive: number = Math.max(a0, a1, a2);
+  if (maxActive === 0) return 0;
+  if (maxActive > SAFE_LOW && maxActive < SAFE_HIGH)
+    return (r0 * c0 + r1 * c1 + r2 * c2) / det;
+  const e: number = -ceilLog2Binary64(maxActive);
   const half: number = Math.trunc(e / 2);
   const rem: number = e - half;
-  return [powerOfTwo(half), powerOfTwo(rem), powerOfTwo(-half), powerOfTwo(-rem)];
+  const sA: number = powerOfTwo(half);
+  const sB: number = powerOfTwo(rem);
+  const invA: number = powerOfTwo(-half);
+  const invB: number = powerOfTwo(-rem);
+  const t0: number = a0 === 0 ? 0 : (r0 * sA * sB) * c0;
+  const t1: number = a1 === 0 ? 0 : (r1 * sA * sB) * c1;
+  const t2: number = a2 === 0 ? 0 : (r2 * sA * sB) * c2;
+  return ((t0 + t1 + t2) / det) * invA * invB;
 }

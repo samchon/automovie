@@ -31,15 +31,9 @@ export function solve2(
     const det: number = ad - bc;
     const size: number = Math.abs(ad) + Math.abs(bc);
     if (Math.abs(det) <= roundingBound(ENTRY_OPS, size)) return null;
-    const maxR: number = Math.max(Math.abs(r[0]), Math.abs(r[1]));
-    if (maxR === 0 || (maxR > SAFE_LOW && maxR < SAFE_HIGH))
-      return [(r[0] * d - b * r[1]) / det, (a * r[1] - c * r[0]) / det];
-    const [rScaleA, rScaleB, rInvA, rInvB] = scalePairBoth(maxR);
-    const r0s: number = r[0] * rScaleA * rScaleB;
-    const r1s: number = r[1] * rScaleA * rScaleB;
     return [
-      ((r0s * d - b * r1s) / det) * rInvA * rInvB,
-      ((a * r1s - c * r0s) / det) * rInvA * rInvB,
+      scaledLinear2(r[0], d, r[1], -b, det),
+      scaledLinear2(r[1], a, r[0], -c, det),
     ];
   }
   const [sr0a, sr0b] = scalePair(row0);
@@ -102,9 +96,31 @@ function scalePair(maxAbs: number): readonly [number, number] {
   return [powerOfTwo(half), powerOfTwo(e - half)];
 }
 
-function scalePairBoth(maxAbs: number): readonly [number, number, number, number] {
-  const e: number = -ceilLog2Binary64(maxAbs);
+/**
+ * Evaluate `(r0 * c0 + r1 * c1) / det` scaling only the active terms of this
+ * output component so a huge unrelated coordinate cannot underflow a small one.
+ */
+function scaledLinear2(
+  r0: number,
+  c0: number,
+  r1: number,
+  c1: number,
+  det: number,
+): number {
+  const a0: number = r0 === 0 || c0 === 0 ? 0 : Math.abs(r0);
+  const a1: number = r1 === 0 || c1 === 0 ? 0 : Math.abs(r1);
+  const maxActive: number = Math.max(a0, a1);
+  if (maxActive === 0) return 0;
+  if (maxActive > SAFE_LOW && maxActive < SAFE_HIGH)
+    return (r0 * c0 + r1 * c1) / det;
+  const e: number = -ceilLog2Binary64(maxActive);
   const half: number = Math.trunc(e / 2);
   const rem: number = e - half;
-  return [powerOfTwo(half), powerOfTwo(rem), powerOfTwo(-half), powerOfTwo(-rem)];
+  const sA: number = powerOfTwo(half);
+  const sB: number = powerOfTwo(rem);
+  const invA: number = powerOfTwo(-half);
+  const invB: number = powerOfTwo(-rem);
+  const t0: number = a0 === 0 ? 0 : (r0 * sA * sB) * c0;
+  const t1: number = a1 === 0 ? 0 : (r1 * sA * sB) * c1;
+  return ((t0 + t1) / det) * invA * invB;
 }

@@ -23,11 +23,10 @@ export function incompleteSecondKind(phi: number, m: number): number {
     throw new RangeError(`incompleteSecondKind: m ${m} outside [0, 1]`);
   if (phi === 0) return 0;
   if (phi < 0) return -incompleteSecondKind(-phi, m);
-  if (m === 0) return phi;
-  if (phi >= Math.PI / 2) {
-    if (phi === Math.PI / 2) return secondKind(m);
+  if (phi > Math.PI / 2)
     throw new RangeError(`incompleteSecondKind: phi ${phi} exceeds pi/2`);
-  }
+  if (m === 0) return phi;
+  if (phi === Math.PI / 2) return secondKind(m);
   writeSineCosine(phi, SC_BUFFER, 0);
   const s: number = SC_BUFFER[0]!;
   const c: number = SC_BUFFER[1]!;
@@ -67,8 +66,7 @@ function carlsonRf(x: number, y: number, z: number): number {
       );
     }
   }
-  const ave: number = (x0 + y0 + z0) / 3;
-  return 1 / Math.sqrt(ave);
+  throw new RangeError("incompleteSecondKind: Carlson R_F failed to converge");
 }
 
 /** Carlson symmetric elliptic integral of the second kind `R_D(x, y, z)`. */
@@ -105,6 +103,5 @@ function carlsonRd(x: number, y: number, z: number): number {
       return 3 * sum + (fac * poly) / (ave * Math.sqrt(ave));
     }
   }
-  const ave: number = 0.2 * (x0 + y0 + 3 * z0);
-  return 3 * sum + fac / (ave * Math.sqrt(ave));
+  throw new RangeError("incompleteSecondKind: Carlson R_D failed to converge");
 }

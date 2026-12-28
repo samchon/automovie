@@ -260,51 +260,73 @@ test("isolates shared base warnings from driven pose-preparation warnings and di
     affordances: [],
   };
   const pub = { key: "door-pub", model: { id: "door", name: "door" } } as unknown as IAutoMovieModelPublication;
-  const baseWarnA: IAutoMovieCompilerFinding = {
-    ...familyFinding("model.looks", "missing", ["parts", 0, "color"], "valA", "Shared reason.", "Fix A."),
+  // Pairs differing in one identity field at a time: iterations ([0] vs [1]), -0 vs 0, Infinity vs null.
+  const iter0: IAutoMovieCompilerFinding = {
+    ...familyFinding("model.looks", "missing", ["parts", 0, "color"], "same", "Shared reason.", "Fix."),
     severity: "warning",
     path: "door.parts[0].color",
     sources: [],
+    iterations: [0],
   };
-  const baseWarnB: IAutoMovieCompilerFinding = {
-    ...familyFinding("model.looks", "missing", ["parts", 0, "color"], "valB", "Shared reason.", "Fix B."),
+  const iter1: IAutoMovieCompilerFinding = { ...iter0, iterations: [1] };
+  const negZero: IAutoMovieCompilerFinding = { ...iter0, iterations: [], value: -0 };
+  const posZero: IAutoMovieCompilerFinding = { ...iter0, iterations: [], value: 0 };
+  const infVal: IAutoMovieCompilerFinding = { ...iter0, iterations: [], value: Infinity };
+  const nullVal: IAutoMovieCompilerFinding = { ...iter0, iterations: [], value: null };
+  const sceneOnlyWarn: IAutoMovieCompilerFinding = {
+    ...familyFinding("model.scene", "missing", ["scene", 0], "sceneOnly", "Scene warning.", "Fix."),
     severity: "warning",
-    path: "door.parts[0].color",
+    path: "door.scene[0]",
     sources: [],
   };
   const prepWarn: IAutoMovieCompilerFinding = {
-    ...familyFinding("model.pose", "range", ["pose"], "prepOnly", "Pose prep warning.", "Fix prep."),
+    ...familyFinding("model.pose", "range", ["pose"], "prepOnly", "Pose prep warning.", "Fix."),
     severity: "warning",
     path: "door.pose",
     sources: [],
   };
-  // Entry 0 drives the joint (triggers model.prepare); Entry 1 is a jointed placement with no drive.
-  const runOrder = (drivenFirst: boolean) => {
-    const drivenEntry = {
-      type: "place",
-      id: "driven",
-      place: { offset: { x: 0, y: 0, z: 0 } },
-      content: {
-        type: "object",
+  const runBuilding = (drivenFirst: boolean) => {
+    let prepareCalls: number = 0;
+    const drivenOpening = {
+      id: "open_a",
+      fill: {
+        type: "model",
         model: { type: "reference", target: "model", id: "door" },
         values: { hinge: 10 },
       },
     };
-    const idleEntry = {
-      type: "place",
-      id: "idle",
-      place: { offset: { x: 2, y: 0, z: 0 } },
-      content: {
-        type: "object",
+    const idleOpening = {
+      id: "open_b",
+      fill: {
+        type: "model",
         model: { type: "reference", target: "model", id: "door" },
       },
     };
-    const placedEntries = (drivenFirst ? [drivenEntry, idleEntry] : [idleEntry, drivenEntry]) as unknown as IAutoMovieEnvironmentEntry[];
+    const makeBuilding = (id: string, x: number) => ({
+      type: "place",
+      id,
+      place: { offset: { x, y: 0, z: 0 } },
+      content: {
+        type: "building",
+        finish: { type: "reference", target: "material", id: "wall" },
+        floor: { type: "reference", target: "material", id: "floor" },
+        levels: [
+          {
+            id: "L0",
+            openings: drivenFirst ? [drivenOpening, idleOpening] : [idleOpening, drivenOpening],
+          },
+        ],
+      },
+    });
+    const placedEntries = [
+      makeBuilding("house_cold", 0),
+      makeBuilding("house_warm", 10),
+    ] as unknown as IAutoMovieEnvironmentEntry[];
     const modelService = {
       [ENVIRONMENT_MODEL]: () => ({
         success: true as const,
         value: pub,
-        warnings: [baseWarnA, baseWarnB],
+        warnings: [iter0, iter1, negZero, posZero, infVal, nullVal],
       }),
       [LENT_PRODUCT]: (_p: unknown, demand: { readonly type: string }) => {
         const val = demand.type === "scene"
@@ -323,13 +345,18 @@ test("isolates shared base warnings from driven pose-preparation warnings and di
               : demand.type === "statedRig"
                 ? null
                 : { leaf: [] };
-        return { success: true as const, value: val };
+        return demand.type === "scene"
+          ? { success: true as const, value: val, warnings: [sceneOnlyWarn] }
+          : { success: true as const, value: val };
       },
-      prepare: () => ({
-        success: true as const,
-        value: { read: () => ({ success: true as const, value: null }) },
-        warnings: [prepWarn],
-      }),
+      prepare: () => {
+        ++prepareCalls;
+        return {
+          success: true as const,
+          value: { read: () => ({ success: true as const, value: null }) },
+          warnings: [prepWarn],
+        };
+      },
     } as unknown as IAutoMovieCompilerModel;
     const ctx = {
       digest: digestTestContent,
@@ -344,21 +371,36 @@ test("isolates shared base warnings from driven pose-preparation warnings and di
       model: modelService,
       run: (_site: unknown, ask: (context: unknown) => unknown) => ask(ctx),
     } as unknown as IAutoMovieCompilerRequest;
-    return environmentInput(req, { target: "environment", id: "yard" });
+    const res = environmentInput(req, { target: "environment", id: "yard" });
+    return { res, prepareCalls };
   };
-  const firstDriven = runOrder(true);
-  const firstIdle = runOrder(false);
-  assert.ok(firstDriven.success && firstIdle.success);
-  // Idle entry must NEVER inherit driven entry's pose-prep warning, regardless of entry order.
-  const idleWarningsA = (firstDriven.warnings ?? []).filter((w) => w.segments[1] === "idle");
-  const idleWarningsB = (firstIdle.warnings ?? []).filter((w) => w.segments[1] === "idle");
-  assert.equal(idleWarningsA.length, 2, `idle entry inherited extra warnings: ${JSON.stringify(idleWarningsA)}`);
-  assert.equal(idleWarningsB.length, 2);
-  // Both base warnings with distinct values (valA vs valB) must be preserved without collapsing.
-  assert.deepEqual(
-    idleWarningsA.map((w) => w.causes?.[0]?.value),
-    ["valA", "valB"],
-  );
+
+  for (const drivenFirst of [true, false]) {
+    const { res, prepareCalls } = runBuilding(drivenFirst);
+    assert.ok(res.success);
+    assert.ok(prepareCalls >= 2, `expected model.prepare to run on both buildings, got ${prepareCalls}`);
+    const warns = res.warnings ?? [];
+    const cold = warns.filter((w) => w.segments[1] === "house_cold");
+    const warm = warns.filter((w) => w.segments[1] === "house_warm");
+    // Idle opening (open_b) must NEVER receive prepWarn, only the 7 distinct base warnings.
+    const coldIdle = cold.filter((w) => w.segments.includes("open_b"));
+    const warmIdle = warm.filter((w) => w.segments.includes("open_b"));
+    assert.equal(coldIdle.length, 7, `cold idle got ${coldIdle.length} warnings`);
+    assert.equal(warmIdle.length, 7, `warm idle got ${warmIdle.length} warnings`);
+    // Driven opening (open_a) gets the 7 distinct base warnings plus prepWarn = 8.
+    const coldDriven = cold.filter((w) => w.segments.includes("open_a"));
+    const warmDriven = warm.filter((w) => w.segments.includes("open_a"));
+    assert.equal(coldDriven.length, 8, `cold driven got ${coldDriven.length} warnings`);
+    assert.equal(warmDriven.length, 8, `warm driven got ${warmDriven.length} warnings`);
+    // Cold and warm emission order across openings must match identically (grouped per occurrence).
+    const orderTag = (list: readonly IAutoMovieCompilerFinding[]): string[] =>
+      list.map((w) => {
+        const c = w.causes?.[0];
+        const v: string = Object.is(c?.value, -0) ? "-0" : String(c?.value);
+        return `${String(w.segments[6])}:${v}:${(c?.iterations ?? []).join(",")}`;
+      });
+    assert.deepEqual(orderTag(cold), orderTag(warm));
+  }
 });
 
 test("string questions share source assembly until an entry or its findings change", () => {

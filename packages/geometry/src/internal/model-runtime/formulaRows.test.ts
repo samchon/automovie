@@ -199,3 +199,73 @@ test("uses exact quadratic chord bound and piecewise-affine kink splits while ce
   const hugeSq: Term = { type: "*", left: 1e200, right: { type: "*", left: "leader", right: "leader" } };
   assert.throws(() => formulaRows({ value: hugeSq, within: 1 }, [0, 1e100]), RangeError);
 });
+
+test("guards rounded knots, evaluation cancellation, and underflowing piecewise slopes against excess error", (): void => {
+  // 1. Rounded knots at large B = 2^52: (x - B)^2 on [B, B + 6] with within = 0.6.
+  const B: number = 2 ** 52;
+  const shiftedSq: Term = {
+    type: "*",
+    left: { type: "-", left: "leader", right: B },
+    right: { type: "-", left: "leader", right: B },
+  };
+  const shiftedRows = formulaRows({ value: shiftedSq, within: 0.6 }, [B, B + 6]);
+  for (let i: number = 1; i < shiftedRows.length; ++i)
+    assert.ok(shiftedRows[i]!.leader > shiftedRows[i - 1]!.leader, "knots must be strictly increasing");
+  for (let k: number = 0; k <= 6; ++k) {
+    const x: number = B + k;
+    assert.ok(
+      Math.abs(between(shiftedRows, x) - readFormula(shiftedSq, x)) <= 0.6 + 1e-12,
+      `exceeded within at B+${k}: ${between(shiftedRows, x)} vs ${readFormula(shiftedSq, x)}`,
+    );
+  }
+
+  // 2. Evaluation cancellation: x^2 + ((2^54 + 4x) - 2^54) on [0, 1] with within = 0.1.
+  const cancelTerm: Term = {
+    type: "+",
+    left: { type: "*", left: "leader", right: "leader" },
+    right: {
+      type: "-",
+      left: { type: "+", left: 2 ** 54, right: { type: "*", left: 4, right: "leader" } },
+      right: 2 ** 54,
+    },
+  };
+  let cancelPublished: IJointLaw.IRow[] | null = null;
+  try {
+    cancelPublished = formulaRows({ value: cancelTerm, within: 0.1 }, [0, 1]);
+  } catch (err) {
+    assert.ok(err instanceof RangeError);
+  }
+  if (cancelPublished !== null) {
+    for (const x of [0, 0.25, 0.5, 0.75, 1]) {
+      assert.ok(
+        Math.abs(between(cancelPublished, x) - readFormula(cancelTerm, x)) <= 0.1 + 1e-12,
+        `published table exceeded within at ${x}`,
+      );
+    }
+  }
+
+  // 3. Slope underflow in piecewise-affine max: max(0, ((x * 2^-600) * 2^-600) * 2^200 - 0.5) on [0, 2^1000].
+  const underflowMax: Term = {
+    type: "max",
+    left: 0,
+    right: {
+      type: "-",
+      left: {
+        type: "*",
+        left: {
+          type: "*",
+          left: { type: "*", left: "leader", right: 2 ** -600 },
+          right: 2 ** -600,
+        },
+        right: 2 ** 200,
+      },
+      right: 0.5,
+    },
+  };
+  // At x = 2^999, ((2^999 * 2^-600) * 2^-600) * 2^200 = 2^-1 = 0.5 -> max(0, 0) = 0 (not 0.25!).
+  const underRows = formulaRows({ value: underflowMax, within: 0.01 }, [0, 2 ** 1000]);
+  assert.ok(
+    Math.abs(between(underRows, 2 ** 999) - readFormula(underflowMax, 2 ** 999)) <= 0.01,
+    `missed kink at 2^999: ${between(underRows, 2 ** 999)} vs ${readFormula(underflowMax, 2 ** 999)}`,
+  );
+});

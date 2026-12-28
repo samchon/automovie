@@ -509,4 +509,47 @@ describe("separateCores", () => {
     assert.ok(axisReads > 0, "expected close pair to read capsule axis");
     assert.deepEqual(out, exact);
   });
+
+  it("never excludes an overlapping capsule at huge rotated local centre under finite within", () => {
+    const aShape: IAutoMoviePhysicalShape = {
+      id: "sphere_a",
+      material: "skin",
+      kind: "sphere",
+      radius: 0.125,
+      transform: { position: at(-17293822569102720, 5044031582654960, 0), rotation: STILL },
+    };
+    const bShape: IAutoMoviePhysicalShape = {
+      id: "capsule_b",
+      material: "skin",
+      kind: "capsule",
+      halfLength: 32,
+      radius: 0.125,
+      transform: { position: at(0, 18014398509481968, 0), rotation: STILL },
+    };
+    const aCore = prepareSeparationCore(aShape);
+    const bCore = prepareSeparationCore(bShape);
+    const boneA = Float64Array.of(0, 0, 0, 0, 0, 0, 1);
+    const boneB = Float64Array.of(0, 0, 0, 0, 0, 0.6, 0.8);
+    const work = createSeparationWorkspace([aCore, bCore]);
+    const freeAB = createSeparation();
+    const cutAB = createSeparation();
+    const freeBA = createSeparation();
+    const cutBA = createSeparation();
+
+    assert.equal(separateCores(aCore, boneA, 0, bCore, boneB, 0, Infinity, work, freeAB), true);
+    assert.equal(separateCores(aCore, boneA, 0, bCore, boneB, 0, 0.5, work, cutAB), true);
+    assert.equal(separateCores(aCore, boneA, 0, bCore, boneB, 0, 0.5, work, null), true);
+    assert.ok(freeAB.distance < 0 && Math.abs(freeAB.distance + 0.25) <= 1e-9);
+    assert.deepEqual(cutAB, freeAB);
+
+    assert.equal(separateCores(bCore, boneB, 0, aCore, boneA, 0, Infinity, work, freeBA), true);
+    const baAbove: number = freeBA.distance + 0.1;
+    const baBelow: number = freeBA.distance - 0.1;
+    assert.equal(separateCores(bCore, boneB, 0, aCore, boneA, 0, baAbove, work, cutBA), true);
+    assert.equal(separateCores(bCore, boneB, 0, aCore, boneA, 0, baAbove, work, null), true);
+    assert.deepEqual(cutBA, freeBA);
+    assert.equal(separateCores(bCore, boneB, 0, aCore, boneA, 0, baBelow, work, cutBA), false);
+    assert.equal(separateCores(bCore, boneB, 0, aCore, boneA, 0, baBelow, work, null), false);
+    assert.equal(separateCores(bCore, boneB, 0, aCore, boneA, 0, 0.5, work, cutBA), freeBA.distance < 0.5);
+  });
 });

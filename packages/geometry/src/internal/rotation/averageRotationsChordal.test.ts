@@ -56,4 +56,31 @@ describe("averageRotationsChordal", (): void => {
     assert.ok(perturbed !== null);
     assert.ok(relativeQuaternionAngle(0, 0, 0, 1, perturbed) <= 1e-12);
   });
+
+  test("uses exact summation fallback so lost small addends return null and tiny unique surplus returns identity", (): void => {
+    const halfX: IAutoMovieQuaternion = { x: 1, y: 0, z: 0, w: 0 };
+    const halfY: IAutoMovieQuaternion = { x: 0, y: 1, z: 0, w: 0 };
+    const halfZ: IAutoMovieQuaternion = { x: 0, y: 0, z: 1, w: 0 };
+    const id: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+
+    // 1. Exact zero sum with 2048 small triples of weight 2^-54 cancelling identity weight 1 + 2^-43.
+    const rotsZero: IAutoMovieQuaternion[] = [halfX, halfY, halfZ];
+    const wtsZero: number[] = [1, 1, 1];
+    const tinyW: number = powerOfTwo(-54);
+    for (let i: number = 0; i < 2048; ++i) {
+      rotsZero.push(halfX, halfY, halfZ);
+      wtsZero.push(tinyW, tinyW, tinyW);
+    }
+    rotsZero.push(id);
+    wtsZero.push(1 + powerOfTwo(-43));
+    assert.equal(averageRotationsChordal(rotsZero, wtsZero), null);
+    assert.equal(averageRotationsChordal([...rotsZero].reverse(), [...wtsZero].reverse()), null);
+
+    // 2. Genuine positive multiple 2^-45 * I must resolve uniquely to identity, not null.
+    const rotsUnique: readonly IAutoMovieQuaternion[] = [halfX, halfY, halfZ, id];
+    const wtsUnique: readonly number[] = [1, 1, 1, 1 + powerOfTwo(-45)];
+    const got = averageRotationsChordal(rotsUnique, wtsUnique);
+    assert.ok(got !== null, "expected unique identity mean for 2^-45 * I");
+    assert.ok(relativeQuaternionAngle(0, 0, 0, 1, got) <= 1e-12);
+  });
 });

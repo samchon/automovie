@@ -87,8 +87,10 @@ test("evaluates full-turn series and scalar-collapsed partial quadrature matchin
     [0.35, 1.2, 1],
     [Math.PI / 2, 1.5, 1],
     [Math.PI - 1e-4, 0.8, 1],
+    [2 * Math.PI, 1.0, 1],
     [0.5, 1.0, 0.37],
     [1.1, 1.0, 0.73],
+    [1.2, 1.0, 0.99],
     [2.7, 1.4, 0.61],
   ] as const) {
     let tangentReads: number = 0;
@@ -104,7 +106,10 @@ test("evaluates full-turn series and scalar-collapsed partial quadrature matchin
     const length: number = 2 * half * share;
     const got: AutoMovieVector3Tuple = integrate(tracked, { centre: 1, half, angle, axis, setback: 0, start: 0 }, length);
     const ref: AutoMovieVector3Tuple = oracle(raw, axis, angle, half, length);
-    assert.ok(near(got, ref), `angle=${angle} share=${share}: ${got} vs ${ref}`);
+    assert.ok(
+      got.every((v, idx) => Math.abs(v - ref[idx]!) < 1e-13),
+      `angle=${angle} share=${share}: ${got} vs ${ref}`,
+    );
     // Pre-fix called rotate(tangent, ...) 80 times reading tangent[0] >= 80 times; collapsed form reads tangent[0] <= 4 times.
     assert.ok(tangentReads <= 4, `expected <= 4 tangent[0] reads, got ${tangentReads}`);
   }

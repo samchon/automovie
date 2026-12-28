@@ -54,5 +54,10 @@ describe("measureGuideSeparation", (): void => {
     assert.equal(extreme.poses, 1);
     assert.ok(Math.abs(extreme.greatest - 2) <= 1e-12, `expected 2 at z=1e308, got ${extreme.greatest}`);
     assert.ok(extreme.bound >= extreme.greatest);
+
+    // 180-degree Z turn on (1e308, 0, 0) to (1, 0, 0) must not overflow (1 - cos) * (-1e308) = -2e308.
+    const hugeRadial = measureGuideSeparation([step], { x: 1e308, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, 1);
+    assert.ok(hugeRadial.settled);
+    assert.ok(hugeRadial.greatest < Infinity && Math.abs(hugeRadial.greatest - 1e308) <= 1e-12 * 1e308, `got ${hugeRadial.greatest}`);
   });
 });

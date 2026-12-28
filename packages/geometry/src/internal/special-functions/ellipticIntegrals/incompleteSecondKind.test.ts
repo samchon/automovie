@@ -19,4 +19,5 @@ test("incompleteSecondKind matches exact endpoints, odd symmetry, complete integ
   assert.throws(() => incompleteSecondKind(0.5, -0.1), RangeError);
   assert.throws(() => incompleteSecondKind(0.5, 1.1), RangeError);
   assert.throws(() => incompleteSecondKind(2, 0.5), RangeError);
+  assert.throws(() => incompleteSecondKind(2, 0), RangeError);
 });

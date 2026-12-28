@@ -198,30 +198,27 @@ export function environmentInput(
           } : at);
       }
       // Every product of a model repeats what is wrong with the model.
-      const told = new Set<string>();
-      const toldWarnings = new Set<string>();
+      const told: IAutoMovieCompilerFinding[] = [];
+      const toldWarnings: IAutoMovieCompilerFinding[] = [];
       const collectedWarnings: IAutoMovieCompilerFinding[] = [];
       const fallbackPath: IEnvironmentKind.Path = ["entries", entry.id, "content", "model"];
-      function findingKey(f: IAutoMovieCompilerFinding): string {
-        return JSON.stringify([
-          f.producer,
-          f.kind,
-          f.segments,
-          f.value,
-          f.reason,
-          f.expected,
-          f.fix,
-          f.sources,
-          f.causes,
-        ]);
+      function hasFinding(
+        list: readonly IAutoMovieCompilerFinding[],
+        candidate: IAutoMovieCompilerFinding,
+      ): boolean {
+        for (let i: number = 0; i < list.length; ++i)
+          if (sameFinding(list[i]!, candidate)) return true;
+        return false;
       }
-      function hand(found: readonly IAutoMovieCompilerFinding[]): void {
-        const rows = drawn.get(node);
+      function hand(
+        found: readonly IAutoMovieCompilerFinding[],
+        targetRows?: readonly IEnvironmentKind.IStand[],
+      ): void {
+        const rows = targetRows ?? drawn.get(node);
         const fresh: IAutoMovieCompilerFinding[] = [];
         for (const e of found) {
-          const key: string = findingKey(e);
-          if (told.has(key)) continue;
-          told.add(key);
+          if (hasFinding(told, e)) continue;
+          told.push(e);
           fresh.push(e);
         }
         if (!fresh.length) return;
@@ -232,42 +229,42 @@ export function environmentInput(
           for (const e of fresh) dependency(e);
         }
       }
-      function handWarnings(
+      function collectBaseWarnings(
         found: readonly IAutoMovieCompilerFinding[] | undefined,
-        collectBase: boolean = true,
       ): void {
         if (!found?.length) return;
-        const rows = drawn.get(node);
-        const fresh: IAutoMovieCompilerFinding[] = [];
         for (const w of found) {
-          const key: string = findingKey(w);
-          if (toldWarnings.has(key)) continue;
-          toldWarnings.add(key);
-          if (collectBase) collectedWarnings.push(w);
-          fresh.push(w);
+          if (hasFinding(toldWarnings, w)) continue;
+          toldWarnings.push(w);
+          collectedWarnings.push(w);
         }
-        if (!fresh.length) return;
-        if (rows) {
-          // Emit in occurrence order so each row keeps its warnings grouped together.
-          for (const row of rows)
-            for (const w of fresh) dependency(w, [...row.path, "model"], true);
+      }
+      function emitWarningsFor(
+        found: readonly IAutoMovieCompilerFinding[] | undefined,
+        targetRows: readonly IEnvironmentKind.IStand[] | undefined,
+      ): void {
+        if (!found?.length) return;
+        if (targetRows) {
+          for (const row of targetRows)
+            for (const w of found) dependency(w, [...row.path, "model"], true);
         } else {
-          for (const w of fresh) dependency(w, fallbackPath, true);
+          for (const w of found) dependency(w, fallbackPath, true);
         }
       }
       // What stands still reads no joints, so it keeps its own copy.
       const common = shared && pathNode(shared,
         [entry.still ? "still" : "jointed", target, ref.id, ...ownerPath(address.value)]);
       let base: IEnvironmentInput.IModel | undefined = common?.value?.model;
-      if (common?.value) handWarnings(common.value.warnings);
+      if (common?.value) collectBaseWarnings(common.value.warnings);
       if (!base) {
         const publication = model[ENVIRONMENT_MODEL](
           { target, id: ref.id, scope: address.value },
           seed,
         );
         if (!publication.success) hand(publication.errors);
-        handWarnings(publication.warnings);
+        collectBaseWarnings(publication.warnings);
         if (publication.value === null) {
+          emitWarningsFor(collectedWarnings, drawn.get(node));
           missing = true;
           continue;
         }
@@ -287,7 +284,7 @@ export function environmentInput(
         });
         for (const result of [scene, fixed, joints, rig, solids]) {
           if (!result.success) hand(result.errors);
-          if ("warnings" in result) handWarnings(result.warnings);
+          if ("warnings" in result) collectBaseWarnings(result.warnings);
         }
         if (
           scene.value === null ||
@@ -295,6 +292,7 @@ export function environmentInput(
           joints.value === null ||
           solids.value === null
         ) {
+          emitWarningsFor(collectedWarnings, drawn.get(node));
           missing = true;
           continue;
         }
@@ -302,9 +300,11 @@ export function environmentInput(
           joints: joints.value, laws: statedLaws(joints.value, rig.value), solids: solids.value };
         // Snapshot immutable base warnings before pose preparation so driven
         // uses never leak preparation warnings into later shared entries.
-        if (common && !told.size)
+        if (common && !told.length)
           common.value = { model: base, warnings: Object.freeze([...collectedWarnings]) };
       }
+      // Emit all collected base warnings grouped per occurrence row so cold and warm runs match identically.
+      emitWarningsFor(collectedWarnings, drawn.get(node));
       if (!base) {
         missing = true;
         continue;
@@ -312,9 +312,12 @@ export function environmentInput(
       const poses = new Map<string, IEnvironmentInput.IModel>();
       const drives = new Map<string, Record<string, readonly number[]>>();
       const drivePaths = new Map<string, IEnvironmentKind.Path>();
+      const drivenRows: IEnvironmentKind.IStand[] = [];
       const { joints } = base;
-      for (const { name, path, values, open } of drawn.get(node) ?? []) {
+      for (const row of drawn.get(node) ?? []) {
+        const { name, path, values, open } = row;
         if (!values && !open?.length) continue;
+        drivenRows.push(row);
         drivePaths.set(name, [...path, "values"]);
           // A value past a stop holds at the stop. One of no joint is told where the opening is filled.
         drives.set(
@@ -368,8 +371,14 @@ export function environmentInput(
           tables: ["pose"],
           sites: [],
         });
-        if (!reader.success) hand(reader.errors);
-        handWarnings(reader.warnings, false);
+        if (!reader.success) hand(reader.errors, drivenRows);
+        const freshPrep: IAutoMovieCompilerFinding[] = [];
+        for (const w of reader.warnings ?? []) {
+          if (hasFinding(toldWarnings, w)) continue;
+          toldWarnings.push(w);
+          freshPrep.push(w);
+        }
+        emitWarningsFor(freshPrep, drivenRows);
         if (reader.value !== null) for (const [name, state] of drives) {
           const result = reader.value.read({ type: "pose", state });
           if (!result.success)
@@ -398,4 +407,53 @@ export function environmentInput(
   function bound(model: IAutoMovieCompilerModel): model is Binding {
     return ENVIRONMENT_MODEL in model;
   }
+}
+
+/** Structural typed equality on all compiler-finding fields without JSON loss of `-0` or `Infinity`. */
+function sameFinding(
+  a: IAutoMovieCompilerFinding,
+  b: IAutoMovieCompilerFinding,
+): boolean {
+  if (a === b) return true;
+  return (
+    a.producer === b.producer &&
+    a.kind === b.kind &&
+    a.severity === b.severity &&
+    a.reason === b.reason &&
+    a.fix === b.fix &&
+    sameValue(a.segments, b.segments) &&
+    sameValue(a.value, b.value) &&
+    sameValue(a.expected, b.expected) &&
+    sameValue(a.sources, b.sources) &&
+    sameValue(a.iterations, b.iterations) &&
+    sameValue(a.feasible, b.feasible) &&
+    sameValue(a.termination, b.termination) &&
+    sameValue(a.witness, b.witness) &&
+    sameValue(a.verdict, b.verdict) &&
+    sameValue(a.causes, b.causes)
+  );
+}
+
+function sameValue(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (a === null || b === null || typeof a !== "object" || typeof b !== "object")
+    return false;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length)
+      return false;
+    for (let i: number = 0; i < a.length; ++i)
+      if (!sameValue(a[i], b[i])) return false;
+    return true;
+  }
+  const aObj = a as Record<string, unknown>;
+  const bObj = b as Record<string, unknown>;
+  const aKeys: string[] = Object.keys(aObj);
+  const bKeys: string[] = Object.keys(bObj);
+  if (aKeys.length !== bKeys.length) return false;
+  for (let i: number = 0; i < aKeys.length; ++i) {
+    const key: string = aKeys[i]!;
+    if (!Object.hasOwn(bObj, key) || !sameValue(aObj[key], bObj[key]))
+      return false;
+  }
+  return true;
 }

@@ -16,4 +16,10 @@ export interface IPreparedFormula {
 
   /** Enclose value, derivative and domain over `[lo, hi]` with outward rounding. */
   enclose(lo: number, hi: number): IFormulaEnclosure;
+
+  /**
+   * Outward upper bound on the maximum intermediate operand magnitude reached
+   * while evaluating the AST on `[lo, hi]`, or `Infinity` if unbounded/overflowing.
+   */
+  maxMagnitude(lo: number, hi: number): number;
 }

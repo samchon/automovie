@@ -130,4 +130,41 @@ describe("outlineLength", (): void => {
     assert.ok(tinyElliptic > 0 && tinyElliptic < Infinity, `got ${tinyElliptic}`);
     assert.ok(Math.abs(tinyElliptic - expectedTiny) <= 1e-12 * expectedTiny, `${tinyElliptic} vs ${expectedTiny}`);
   });
+
+  test("handles extreme-ratio ellipses without m > 1, huge-radius short arcs without overflow, and line-ellipse speed zeros", (): void => {
+    // 1. Radii (5, 5e-12): m = ((major - minor)/major)*(1 + minor/major) rounded > 1 in binary64.
+    for (const [from, to, expectedArc] of [
+      [0, 360, 20],
+      [0, 90, 5],
+      [10, 80, 5 * (Math.cos(10 * Math.PI / 180) - Math.cos(80 * Math.PI / 180))],
+    ] as const) {
+      const len: number = outlineLength([
+        { center: { x: 0, y: 0 }, radii: { x: 5, y: 5e-12 }, from, to },
+      ]);
+      assert.ok(len < Infinity && len >= expectedArc - 1e-10, `(${from}..${to}) got ${len}`);
+    }
+
+    // 2. Huge radii (1e308, 5e307) on short arc [90, 90.00001] must not overflow s0 + s1 before multiplying by width.
+    const hugeShort: number = outlineLength([
+      { center: { x: 0, y: 0 }, radii: { x: 1e308, y: 5e307 }, from: 90, to: 90.00001 },
+    ]);
+    const expectedHugeShort: number = 2 * 1e308 * (0.00001 * Math.PI / 180);
+    assert.ok(hugeShort < Infinity, `expected finite length, got ${hugeShort}`);
+    assert.ok(
+      Math.abs(hugeShort - expectedHugeShort) <= 1e-6 * expectedHugeShort,
+      `${hugeShort} vs ${expectedHugeShort}`,
+    );
+
+    // 3. Line ellipse (1, 0) crossing speed zero at t = 0 on [-4e-7, 4e-7] rad has zero chord and exact arc 2*(1 - cos a).
+    const aRad: number = 4e-7;
+    const aDeg: number = aRad * (180 / Math.PI);
+    const lineGot: number = outlineLength([
+      { center: { x: 0, y: 0 }, radii: { x: 1, y: 0 }, from: -aDeg, to: aDeg },
+    ]);
+    const lineExpected: number = 4 * Math.sin(aRad / 2) * Math.sin(aRad / 2);
+    assert.ok(
+      Math.abs(lineGot - lineExpected) <= 1e-10 * lineExpected,
+      `line ellipse across speed zero: ${lineGot} vs ${lineExpected}`,
+    );
+  });
 });

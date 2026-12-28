@@ -94,30 +94,42 @@ export function bendRate(
           ? count
           : activeHinge - 1;
       let rMax: number = 0;
+      let maxAxialDist: number = 0;
       for (let i: number = startIdx; i <= endIdx; ++i) {
         const pt: IAutoMovieVector3 = rawPoints[i]!;
         const dx: number = pt.x - pivot.x;
         const dy: number = pt.y - pivot.y;
         const dz: number = pt.z - pivot.z;
-        const along: number = dx * ux + dy * uy + dz * uz;
-        const r: number = hypotBinary64(
-          dx - along * ux,
-          dy - along * uy,
-          dz - along * uz,
-        );
+        const maxComp: number = Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz));
+        if (maxComp === 0) continue;
+        if (maxComp > maxAxialDist) maxAxialDist = maxComp;
+        // Scaled cross product |d x u| avoids double-u cancellation of d - (d.u)u on large on-axis points.
+        const ndx: number = dx / maxComp;
+        const ndy: number = dy / maxComp;
+        const ndz: number = dz / maxComp;
+        const cx: number = ndy * uz - ndz * uy;
+        const cy: number = ndz * ux - ndx * uz;
+        const cz: number = ndx * uy - ndy * ux;
+        const r: number = maxComp * hypotBinary64(cx, cy, cz);
         if (r > rMax) rMax = r;
       }
-      const maxChord: number = 2 * rMax;
-      if (maxChord === 0 || way > maxChord * (1 + BOUNDARY_TOL))
-        throw new RangeError("The part is too short to go that far aside");
-      if (way < maxChord * (1 - BOUNDARY_TOL)) {
-        const scale: number = isBisector ? 2 : 1;
-        const rate: number =
-          (2 * scale * asinBinary64(way / maxChord) * RAD2DEG) /
-          Math.abs(activeWeight);
-        if (rate <= last * (1 - BOUNDARY_TOL)) return rate;
-        if (rate > last * (1 + BOUNDARY_TOL))
+      // If rMax is indistinguishable from axial rounding noise (e.g., on-axis point), defer to exact displacement check.
+      const perpUncertain: boolean = rMax > 0 && rMax <= 32 * Number.EPSILON * maxAxialDist;
+      const halfWay: number = way / 2;
+      if (!perpUncertain) {
+        if (rMax === 0 || halfWay > rMax * (1 + BOUNDARY_TOL))
           throw new RangeError("The part is too short to go that far aside");
+        const scale: number = isBisector ? 2 : 1;
+        if (halfWay < rMax * (1 - BOUNDARY_TOL)) {
+          // Form (way / 2) / rMax without ever computing 2 * rMax, which overflows at 1e308.
+          const halfRatio: number = halfWay / rMax;
+          const rate: number =
+            (2 * scale * asinBinary64(halfRatio) * RAD2DEG) /
+            Math.abs(activeWeight);
+          if (rate <= last * (1 - BOUNDARY_TOL)) return rate;
+          if (rate > last * (1 + BOUNDARY_TOL))
+            throw new RangeError("The part is too short to go that far aside");
+        }
       }
     }
   }
@@ -165,6 +177,26 @@ export function bendRate(
     }
     return widest;
   };
+
+  // For a single active hinge near the 180-degree diameter boundary, test the exact unique peak
+  // directly so speed-based stepping cannot stride past the maximum.
+  if (held !== "both" && activeCount === 1 && way > 0) {
+    const isBisector: boolean =
+      typeof held === "object" && held.hinge === activeHinge;
+    const scale: number = isBisector ? 2 : 1;
+    const ratePeak: number = Math.min(last, (180 * scale) / Math.abs(activeWeight));
+    const peakMiss: number = farthest(ratePeak) - way;
+    if (peakMiss < 0)
+      throw new RangeError("The part is too short to go that far aside");
+    if (peakMiss === 0) return ratePeak;
+    return findIllinoisRoot(
+      (rate) => (rate === 0 ? -way : rate === ratePeak ? peakMiss : farthest(rate) - way),
+      0,
+      ratePeak,
+      way * MISS,
+      SEARCHES,
+    ) ?? ratePeak;
+  }
 
   const step: number = last / STEPS;
   // No point goes faster than all hinges together would carry one at the length of the chain. A

@@ -316,16 +316,57 @@ function support(
   y: number,
   z: number,
 ): number {
-  const lx: number = m[0]! * x + m[3]! * y + m[6]! * z;
-  const ly: number = m[1]! * x + m[4]! * y + m[7]! * z;
-  const lz: number = m[2]! * x + m[5]! * y + m[8]! * z;
-  const i: number = 3 *
-    furthest(a, x, y, z), j: number = 3 *
-    furthest(b, -lx, -ly, -lz);
-  return lx * b.vertices[j]! + ly * b.vertices[j +
-    1]! + lz * b.vertices[j +
-    2]! + x * m[9]! + y * m[10]! + z * m[11]! -
-    (x * a.vertices[i]! + y * a.vertices[i + 1]! + z * a.vertices[i + 2]!);
+  const m0: number = m[0]!, m1: number = m[1]!, m2: number = m[2]!;
+  const m3: number = m[3]!, m4: number = m[4]!, m5: number = m[5]!;
+  const m6: number = m[6]!, m7: number = m[7]!, m8: number = m[8]!;
+  const tx: number = m[9]!, ty: number = m[10]!, tz: number = m[11]!;
+  if (a.count <= 2 && b.count <= 2) {
+    // Evaluate min_{i, j} n . ((R b_j + t) - a_i) directly in A's frame so rotated large offsets
+    // cancel componentwise and exact ties on orthogonal directions never pick a drifted endpoint.
+    let least: number = Infinity;
+    for (let i: number = 0; i < 3 * a.count; i += 3) {
+      const ax: number = a.vertices[i]!;
+      const ay: number = a.vertices[i + 1]!;
+      const az: number = a.vertices[i + 2]!;
+      for (let j: number = 0; j < 3 * b.count; j += 3) {
+        const bx: number = b.vertices[j]!;
+        const by: number = b.vertices[j + 1]!;
+        const bz: number = b.vertices[j + 2]!;
+        const dx: number = -difference(ax, m0 * bx + m1 * by + m2 * bz, tx);
+        const dy: number = -difference(ay, m3 * bx + m4 * by + m5 * bz, ty);
+        const dz: number = -difference(az, m6 * bx + m7 * by + m8 * bz, tz);
+        const gap: number = x * dx + y * dy + z * dz;
+        if (gap < least) least = gap;
+      }
+    }
+    return least;
+  }
+  const i: number = 3 * furthest(a, x, y, z);
+  const ax: number = a.vertices[i]!;
+  const ay: number = a.vertices[i + 1]!;
+  const az: number = a.vertices[i + 2]!;
+  let least: number = Infinity;
+  for (let j: number = 0; j < 3 * b.count; j += 3) {
+    const bx: number = b.vertices[j]!;
+    const by: number = b.vertices[j + 1]!;
+    const bz: number = b.vertices[j + 2]!;
+    const dx: number = -difference(ax, m0 * bx + m1 * by + m2 * bz, tx);
+    const dy: number = -difference(ay, m3 * bx + m4 * by + m5 * bz, ty);
+    const dz: number = -difference(az, m6 * bx + m7 * by + m8 * bz, tz);
+    const gap: number = x * dx + y * dy + z * dz;
+    if (gap < least) least = gap;
+  }
+  return least;
+}
+
+/** Subtract the translated coordinate with the low part of its FastTwoSum. */
+function difference(a: number, b: number, shift: number): number {
+  const sum: number = b + shift;
+  if (a === 0 || b === 0 || shift === 0) return a - sum;
+  const low: number = Math.abs(b) >= Math.abs(shift)
+    ? (b - sum) + shift
+    : (shift - sum) + b;
+  return (a - sum) - low;
 }
 
 function furthest(

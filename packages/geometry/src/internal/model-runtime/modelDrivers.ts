@@ -6,6 +6,36 @@ import type { IModelContents } from "./IModelContents";
 export function modelDrivers(
   record: IModelContents.IDrive,
 ): IAutoMovieModelProducts["drivenParts"] {
+  // Check directed coupling dependencies for cycles before adding reversible inverse edges,
+  // matching `modelState.ts`'s cycle refusal.
+  const directedLeaders: Map<string, Set<string>> = new Map();
+  const addDirected = (follower: string, leader: string): void => {
+    let set: Set<string> | undefined = directedLeaders.get(follower);
+    if (!set) directedLeaders.set(follower, (set = new Set()));
+    set.add(leader);
+  };
+  for (const law of record.laws)
+    for (const leader of lawLeaders(law)) addDirected(law.id, leader);
+  for (const coupling of record.poseCouplings ?? [])
+    addDirected(coupling.id, coupling.leader);
+  const done: Set<string> = new Set();
+  const active: Set<string> = new Set();
+  const stack: string[] = [];
+  const visitDirected = (id: string): void => {
+    if (done.has(id)) return;
+    if (active.has(id))
+      throw new RangeError(
+        `Cyclic transmission through ${stack.slice(stack.indexOf(id)).join(", ")}`,
+      );
+    active.add(id);
+    stack.push(id);
+    for (const leader of directedLeaders.get(id) ?? []) visitDirected(leader);
+    stack.pop();
+    active.delete(id);
+    done.add(id);
+  };
+  for (const follower of directedLeaders.keys()) visitDirected(follower);
+
   const edges: Map<string, Set<string>> = new Map();
   const addEdge = (from: string, to: string): void => {
     let next: Set<string> | undefined = edges.get(from);

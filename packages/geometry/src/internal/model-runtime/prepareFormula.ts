@@ -50,7 +50,58 @@ export function prepareFormula(term: Term): IPreparedFormula {
     read: (leader: number): number => evaluate(root, leader),
     enclose: (lo: number, hi: number): IFormulaEnclosure =>
       encloseNode(root, lo, hi),
+    maxMagnitude: (lo: number, hi: number): number =>
+      encloseMaxMagnitude(root, lo, hi),
   };
+}
+
+/** Outward upper bound on maximum intermediate magnitude across all AST subexpressions on `[xLo, xHi]`. */
+function encloseMaxMagnitude(node: Node, xLo: number, xHi: number): number {
+  let maxMag: number = Math.max(Math.abs(xLo), Math.abs(xHi));
+  const visit = (n: Node): IFormulaEnclosure => {
+    switch (n.kind) {
+      case "const": {
+        const m: number = Math.abs(n.value);
+        if (m > maxMag) maxMag = m;
+        return valid(n.value, n.value, 0, 0);
+      }
+      case "leader":
+        return valid(xLo, xHi, 1, 1);
+      case "unary": {
+        const u: IFormulaEnclosure = visit(n.of);
+        const res: IFormulaEnclosure = encloseUnary(n.fn, u);
+        if (res.domain !== "valid") {
+          maxMag = Infinity;
+        } else {
+          const m: number = Math.max(Math.abs(res.lo), Math.abs(res.hi));
+          if (m > maxMag) maxMag = m;
+        }
+        return res;
+      }
+      case "binary": {
+        const a: IFormulaEnclosure = visit(n.left);
+        if (a.domain !== "valid") {
+          maxMag = Infinity;
+          return a;
+        }
+        const b: IFormulaEnclosure = visit(n.right);
+        if (b.domain !== "valid") {
+          maxMag = Infinity;
+          return b;
+        }
+        const res: IFormulaEnclosure = encloseBinary(n.op, a, b);
+        if (res.domain !== "valid") {
+          maxMag = Infinity;
+        } else {
+          const m: number = Math.max(Math.abs(res.lo), Math.abs(res.hi));
+          if (m > maxMag) maxMag = m;
+        }
+        return res;
+      }
+    }
+  };
+  visit(node);
+  return maxMag;
 }
 
 interface IQuadratic {
@@ -59,8 +110,25 @@ interface IQuadratic {
   readonly c: number;
 }
 
+const SAFE_NORMAL: number = 2 ** -900;
+
 function isRealFinite(x: number): boolean {
   return Math.abs(x) < Infinity;
+}
+
+function safeMul(x: number, y: number): number | null {
+  if (x === 0 || y === 0) return 0;
+  const prod: number = x * y;
+  if (!isRealFinite(prod) || Math.abs(prod) < SAFE_NORMAL) return null;
+  return prod;
+}
+
+function safeDiv(x: number, y: number): number | null {
+  if (y === 0) return null;
+  if (x === 0) return 0;
+  const quot: number = x / y;
+  if (!isRealFinite(quot) || Math.abs(quot) < SAFE_NORMAL) return null;
+  return quot;
 }
 
 function extractQuadratic(node: Node): IQuadratic | null {
@@ -75,9 +143,9 @@ function extractQuadratic(node: Node): IQuadratic | null {
       const l: IQuadratic | null = extractQuadratic(node.left);
       const r: IQuadratic | null = extractQuadratic(node.right);
       if (l === null || r === null) return null;
-      let a: number;
-      let b: number;
-      let c: number;
+      let a: number | null;
+      let b: number | null;
+      let c: number | null;
       switch (node.op) {
         case "+":
           a = l.a + r.a;
@@ -91,26 +159,28 @@ function extractQuadratic(node: Node): IQuadratic | null {
           break;
         case "*":
           if (l.a === 0 && l.b === 0) {
-            a = l.c * r.a;
-            b = l.c * r.b;
-            c = l.c * r.c;
+            a = safeMul(l.c, r.a);
+            b = safeMul(l.c, r.b);
+            c = safeMul(l.c, r.c);
           } else if (r.a === 0 && r.b === 0) {
-            a = l.a * r.c;
-            b = l.b * r.c;
-            c = l.c * r.c;
+            a = safeMul(l.a, r.c);
+            b = safeMul(l.b, r.c);
+            c = safeMul(l.c, r.c);
           } else if (l.a === 0 && r.a === 0) {
-            a = l.b * r.b;
-            b = l.b * r.c + l.c * r.b;
-            c = l.c * r.c;
+            a = safeMul(l.b, r.b);
+            const t1: number | null = safeMul(l.b, r.c);
+            const t2: number | null = safeMul(l.c, r.b);
+            b = t1 !== null && t2 !== null ? t1 + t2 : null;
+            c = safeMul(l.c, r.c);
           } else {
             return null;
           }
           break;
         case "/":
           if (r.a !== 0 || r.b !== 0 || r.c === 0) return null;
-          a = l.a / r.c;
-          b = l.b / r.c;
-          c = l.c / r.c;
+          a = safeDiv(l.a, r.c);
+          b = safeDiv(l.b, r.c);
+          c = safeDiv(l.c, r.c);
           break;
         case "^":
           if (r.a !== 0 || r.b !== 0) return null;
@@ -123,9 +193,10 @@ function extractQuadratic(node: Node): IQuadratic | null {
             b = l.b;
             c = l.c;
           } else if (r.c === 2 && l.a === 0) {
-            a = l.b * l.b;
-            b = 2 * l.b * l.c;
-            c = l.c * l.c;
+            a = safeMul(l.b, l.b);
+            const bc: number | null = safeMul(l.b, l.c);
+            b = bc !== null ? 2 * bc : null;
+            c = safeMul(l.c, l.c);
           } else {
             return null;
           }
@@ -134,6 +205,7 @@ function extractQuadratic(node: Node): IQuadratic | null {
         case "max":
           return null;
       }
+      if (a === null || b === null || c === null) return null;
       return isRealFinite(a) && isRealFinite(b) && isRealFinite(c)
         ? { a, b, c }
         : null;
@@ -171,9 +243,9 @@ function extractPiecewiseAffine(node: Node): readonly IPiecewiseAffine[] | null 
           const d: number = r[0]!.b;
           const out: IPiecewiseAffine[] = [];
           for (const p of l) {
-            const a: number = p.a / d;
-            const b: number = p.b / d;
-            if (!isRealFinite(a) || !isRealFinite(b)) return null;
+            const a: number | null = safeDiv(p.a, d);
+            const b: number | null = safeDiv(p.b, d);
+            if (a === null || b === null) return null;
             out.push({ from: p.from, to: p.to, a, b });
           }
           return out;
@@ -184,9 +256,9 @@ function extractPiecewiseAffine(node: Node): readonly IPiecewiseAffine[] | null 
         ): readonly IPiecewiseAffine[] | null => {
           const out: IPiecewiseAffine[] = [];
           for (const p of pieces) {
-            const a: number = p.a * k;
-            const b: number = p.b * k;
-            if (!isRealFinite(a) || !isRealFinite(b)) return null;
+            const a: number | null = safeMul(p.a, k);
+            const b: number | null = safeMul(p.b, k);
+            if (a === null || b === null) return null;
             out.push({ from: p.from, to: p.to, a, b });
           }
           return out;

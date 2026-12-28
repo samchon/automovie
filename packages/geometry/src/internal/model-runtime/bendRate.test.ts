@@ -118,9 +118,37 @@ test("solves single-hinge link-held and bisector-held bends in closed form witho
     assert.equal(reads, 1, `expected 1 weight read, got ${reads}`);
   }
   // Boundary preservation right around 2 * R_max = 4 and unreachable way.
-  assert.throws(() => bendRate(chain, [0, 1, 0], nonUnitAxis, 0, 4 + 2 * Number.EPSILON), /too short/u);
-  const nearMax: number = bendRate(chain, [0, 1, 0], nonUnitAxis, 0, 4 - 1e-12);
-  assert.ok(Math.abs(nearMax - 180) < 1e-4, `expected near 180 deg, got ${nearMax}`);
+  assert.throws(() => bendRate(chain, [0, 1, 0], nonUnitAxis, 0, 4 + 4 * Number.EPSILON), /too short/u);
+  const exactMax: number = bendRate(chain, [0, 1, 0], nonUnitAxis, 0, 4);
+  assert.ok(Math.abs(exactMax - 180) <= 1e-9, `expected 180 deg at diameter 4, got ${exactMax}`);
+  const belowMax: number = bendRate(chain, [0, 1, 0], nonUnitAxis, 0, 4 - 4 * Number.EPSILON);
+  assert.ok(belowMax > 179.9 && belowMax <= 180, `expected near 180 deg, got ${belowMax}`);
   // Positive control: held === "both" keeps chord-height semantics.
   assert.ok(Math.abs(bendRate(links, [0, 1], axis, "both", 0.5) - 60) < 1e-9);
+});
+
+test("avoids 2*R_max overflow at 1e308 and rejects large on-axis points without perpendicular cancellation", (): void => {
+  // 1. R_max = 1e308, way = 1e308 -> exact 60 deg without overflowing 2 * R_max.
+  const hugeRate: number = bendRate(
+    [{ x: -1, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }, { x: 1e308, y: 0, z: 0 }],
+    [0, 1],
+    { x: 0, y: 0, z: 1 },
+    0,
+    1e308,
+  );
+  assert.ok(Math.abs(hugeRate - 60) <= 1e-11, `expected 60 deg at 1e308, got ${hugeRate}`);
+
+  // 2. Point (2^54, 2^54, 0) lies exactly on diagonal axis (1, 1, 0) and cannot move.
+  const big: number = 2 ** 54;
+  assert.throws(
+    () =>
+      bendRate(
+        [{ x: -1, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }, { x: big, y: big, z: 0 }],
+        [0, 1],
+        { x: 1, y: 1, z: 0 },
+        0,
+        1,
+      ),
+    /too short/u,
+  );
 });

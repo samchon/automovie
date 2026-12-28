@@ -275,15 +275,23 @@ function moveTrig(
   point: IAutoMovieVector3,
 ): IAutoMovieVector3 {
   const arm: IAutoMovieVector3 = subtract(point, origin);
-  // Rodrigues via orthogonal increments: point + (1 - cos)(axis × (axis × arm)) + sin(axis × arm).
-  // Eliminates dot(axis, arm) * (1 - cos), which would overflow on huge axial coordinates like 1e308.
+  // Rodrigues via orthogonal increments: avoids dot(axis, arm) * (1 - cos) overflow on huge
+  // axial coordinates, and splits cosine >= 0 vs cosine < 0 so |1 - cos| <= 1 or |cos| <= 1
+  // never doubles a 1e308 radial coordinate into Infinity at 180 degrees.
   const side: IAutoMovieVector3 = cross(axis, arm);
   const negPerp: IAutoMovieVector3 = cross(axis, side);
-  const oneMinusCos: number = 1 - cosine;
+  if (cosine >= 0) {
+    const oneMinusCos: number = 1 - cosine;
+    return {
+      x: point.x + negPerp.x * oneMinusCos + side.x * sine,
+      y: point.y + negPerp.y * oneMinusCos + side.y * sine,
+      z: point.z + negPerp.z * oneMinusCos + side.z * sine,
+    };
+  }
   return {
-    x: point.x + negPerp.x * oneMinusCos + side.x * sine,
-    y: point.y + negPerp.y * oneMinusCos + side.y * sine,
-    z: point.z + negPerp.z * oneMinusCos + side.z * sine,
+    x: (point.x + negPerp.x) - negPerp.x * cosine + side.x * sine,
+    y: (point.y + negPerp.y) - negPerp.y * cosine + side.y * sine,
+    z: (point.z + negPerp.z) - negPerp.z * cosine + side.z * sine,
   };
 }
 

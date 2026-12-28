@@ -71,3 +71,24 @@ test("prepared loft ring matches readLoftRing across open and folded tangent ste
   // Pre-fix called readLoftRing 24 times reading 24 * 24 = 576 position entries; prepared ring reads 0 after setup.
   assert.equal(positionReads, setupReads);
 });
+
+test("prepared loft ring falls back to direct differences when expanded edge sum cancels near a neighbor", (): void => {
+  const d: number = 2 ** -30;
+  const positions = Float64Array.from([0, 0, 0, 1, 0, 0, 1, d, 0]);
+  const facing = Float64Array.from([0, 0, 1]);
+  const sides = [1, 2];
+  const round: number = d * d;
+  const axes = [[1, 0, 0], [0, 1, 0]] as const;
+  const ring = prepareLoftRing({ positions, facing, from: [0, 0, 0], axes, sides, round });
+  const ref = readLoftRing({ positions, facing, at: [1, 0, 0], axes, sides, round });
+  const gotSum: number = ring.sum(1, 0);
+  const gotFull = ring.full(1, 0);
+  assert.ok(Math.abs(ref[0] - 1 / 3) <= 1e-12, `oracle expected 1/3, got ${ref[0]}`);
+  assert.ok(Math.abs(gotSum - ref[0]) <= 1e-12, `sum cancellation: ${gotSum} vs ${ref[0]}`);
+  for (let k: number = 0; k < 6; ++k) {
+    assert.ok(
+      Math.abs(gotFull[k]! - ref[k]!) <= 1e-10 * (1 + Math.abs(ref[k]!)),
+      `full[${k}] mismatch: ${gotFull[k]} vs ${ref[k]}`,
+    );
+  }
+});

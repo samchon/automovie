@@ -68,4 +68,12 @@ test("equilibrates mixed extreme column scales without determinant overflow or u
   );
   assert.ok(solve2I);
   assert.deepEqual(solve2I([Number.MAX_VALUE, 0, 0]), [Number.MAX_VALUE / 2, 0, 0]);
+  // Independent component scaling preserves small second coordinate alongside MAX_VALUE.
+  const solveI = AutoMovieGeometrySolidVector.prepareSolve3(
+    [1, 0, 0],
+    [0, 1, 0],
+    [0, 0, 1],
+  );
+  assert.ok(solveI);
+  assert.deepEqual(solveI([Number.MAX_VALUE, powerOfTwo(-60), 0]), [Number.MAX_VALUE, powerOfTwo(-60), 0]);
 });
