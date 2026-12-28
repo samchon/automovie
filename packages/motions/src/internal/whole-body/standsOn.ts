@@ -33,6 +33,7 @@ export function standsOn({ body, stood }: standsOn.IStanding) {
     length: sized.ILength | null,
   ): sized.IShift => (length === null ? {} : { [axis]: length });
   return {
+    spreads,
     /** The hips at a place, facing ahead. An axis that is `null` is open. A second shift is added to it, such as the way of a foot that they are over. */
     hipsAt: (
       { x = 0, y = 0, z = 0 }: sized.IOpenShift,

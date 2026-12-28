@@ -81,20 +81,19 @@ export namespace AutoMovieMotionSeat {
   export function sit(
     { body, on, seconds, leans = 0, ...start }: ISit,
   ): IAutoMovieStagingGroup {
-    const { chestAt } = standsOn({ body, stood: start.from });
+    const { chestAt, spreads } = standsOn({ body, stood: start.from });
     const { leg, legs } = limbsOf(body);
-    const spreads = spreadsOf(body);
     const descent = AutoMovieMotionPassage.course({
       ...start,
       balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: "lowers" }],
       beats: [
         beat("lowers", seconds.lowers, {
           root: { frame: onPart(body), in: on, facing: 0, spread: spreads.hips },
-          named: [halfWay(body, on, start.from), chestAt(legs({ z: 0.13 }))],
+          named: [halfWay(body, on, start.from, spreads.going), chestAt(legs({ z: 0.13 }))],
           sets: "begin",
         }),
         beat("sits", seconds.sits, {
-          root: over(body, on),
+          root: over(body, on, spreads.hips),
           named: [
             {
               frame: onPart(body, "chest"),
@@ -205,13 +204,14 @@ export namespace AutoMovieMotionSeat {
 function over(
   body: IAutoMovieMotionBody,
   on: IAutoMovieFrameReference,
+  spread: IAutoMovieMotionPlacing.ISpread,
 ): IAutoMovieMotionPlacing {
   return {
     frame: onPart(body),
     in: on,
     place: { x: 0, z: 0 },
     facing: 0,
-    spread: spreadsOf(body).hips,
+    spread,
   };
 }
 
@@ -220,6 +220,7 @@ function halfWay(
   body: IAutoMovieMotionBody,
   on: IAutoMovieFrameReference,
   stood: IAutoMovieInstantReference,
+  spread: IAutoMovieMotionPlacing.ISpread,
 ): IAutoMovieMotionPlacing {
   const seat = onPart(body, "seat");
   return {
@@ -232,7 +233,7 @@ function halfWay(
       ],
     },
     place: { x: 0, y: 0, z: 0 },
-    spread: spreadsOf(body).going,
+    spread,
   };
 }
 

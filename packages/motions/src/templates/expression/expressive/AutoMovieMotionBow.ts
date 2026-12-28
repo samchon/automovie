@@ -22,7 +22,6 @@ import { foothold } from "../../../internal/whole-body/foothold";
 import { limbsOf } from "../../../internal/whole-body/limbsOf";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
-import { spreadsOf } from "../../../internal/whole-body/spreadsOf";
 import { standsOn } from "../../../internal/whole-body/standsOn";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
@@ -66,7 +65,7 @@ export namespace AutoMovieMotionBow {
     { body, stood, still, lowers, stays, rises, degrees, tolerance, ...start }: IBow,
   ): IAutoMovieStagingGroup {
     const from = stood ?? start.from;
-    const { hipsAt, chestAt, footing } = standsOn({ body, stood: from });
+    const { hipsAt, chestAt, footing, spreads } = standsOn({ body, stood: from });
     const weight: IAutoMovieFrameMass = {
       type: "mass",
       bodies: [bodyOf.id(body)],
@@ -75,7 +74,7 @@ export namespace AutoMovieMotionBow {
       frame: weight,
       in: held(weight, from),
       place: { x: 0, z: 0 },
-      spread: spreadsOf(body).hips,
+      spread: spreads.hips,
     };
     // How far ahead or back the hips are is left to the weight.
     const down = {

@@ -125,9 +125,8 @@ export namespace AutoMovieMotionDance {
     { body, by, stood: stoodAt, steps: falls, lift, air, closes, endFacing = 0, ...start }: ISteps,
   ): IAutoMovieStagingGroup {
     const stood: IAutoMovieInstantReference = stoodAt ?? start.from;
-    const { leg, placed, touches, wayFrom } = floorOf(body, by, stood);
-    const { massOver } = standsOn({ body, stood });
-    const spreads = spreadsOf(body);
+    const { massOver, spreads } = standsOn({ body, stood });
+    const { leg, placed, touches, wayFrom } = floorOf(body, by, stood, spreads);
     const bearing = new Map<AutoMovieBodySide, string>();
     const [first, ...others] = falls.flatMap(
       (
@@ -367,9 +366,9 @@ function floorOf(
   body: IAutoMovieMotionBody,
   by: AutoMovieMotionDance.ISteps["by"],
   stood: IAutoMovieInstantReference,
+  spreads = spreadsOf(body),
 ) {
   const { leg, ways } = limbsOf(body);
-  const spreads = spreadsOf(body);
   const wayFrom = (
     frame: IAutoMovieFrameReference,
     place: sized.IPlace<sized.IShare>,
