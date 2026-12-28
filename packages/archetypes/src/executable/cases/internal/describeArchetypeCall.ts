@@ -4,6 +4,7 @@ import type { ISourceNode } from "./ISourceNode";
 import type { ISourcePlace } from "./ISourcePlace";
 import type { createSourceTypes } from "./createSourceTypes";
 import { findSourceName } from "./findSourceName";
+import { groupFor } from "./groupFor";
 import type { indexArchetypeReaders } from "./indexArchetypeReaders";
 import { readSourceComment } from "./readSourceComment";
 import { visitSource } from "./visitSource";
@@ -59,8 +60,10 @@ export function describeArchetypeCall(props: {
             wordOf(element["label"]) === "seed"
           )
             hasSeed = true;
-          for (const [key, list] of types.fields({ ...tuple, node: inner }))
-            fields.set(key, [...(fields.get(key) ?? []), ...list]);
+          for (const [key, list] of types.fields({ ...tuple, node: inner })) {
+            const group = groupFor(fields, key);
+            for (const type of list) group.push(type);
+          }
         }
       }
     }

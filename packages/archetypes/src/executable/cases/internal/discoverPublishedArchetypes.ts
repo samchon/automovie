@@ -65,13 +65,12 @@ export function discoverPublishedArchetypes(
     const methods: (ICallable | null)[] = callables(each.place);
     for (const callable of methods.length === 0 ? [null] : methods) {
       const suffix: string = callable === null ? "" : `.${callable.name}`;
-      const entryAliases: string[] = [
-        ...others.map((name) => name + suffix),
-        ...[...(aliases.get(key) ?? [])].map((name) => name + suffix),
-        ...(aliases.get(key + suffix) ?? []),
-      ]
-        .filter((name, index, all) => all.indexOf(name) === index)
-        .sort(order);
+      const names = new Set<string>();
+      for (const name of others) names.add(name + suffix);
+      for (const name of aliases.get(key) ?? []) names.add(name + suffix);
+      if (suffix !== "")
+        for (const name of aliases.get(key + suffix) ?? []) names.add(name);
+      const entryAliases = [...names].sort(order);
       entries.push({
         exportKind: kindOf(each.place.node),
         subpaths: [...each.subpaths].sort(order),

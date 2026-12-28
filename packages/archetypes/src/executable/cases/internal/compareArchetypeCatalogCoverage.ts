@@ -6,6 +6,7 @@ import type { IArchetypeCatalogFinding } from "./IArchetypeCatalogFinding";
 import type { IArchetypeMigrationDestination } from "./IArchetypeMigrationDestination";
 import type { IArchetypeMigrationEntry } from "./IArchetypeMigrationEntry";
 import type { IArchetypePublishedGraph } from "./IArchetypePublishedGraph";
+import { groupFor } from "./groupFor";
 
 /**
  * Compares, in both directions, what the package publishes with the inventory
@@ -101,7 +102,7 @@ export function compareArchetypeCatalogCoverage(props: {
   const builders: Map<string, string[]> = new Map();
   for (const [key, { sharedBuilder }] of original)
     if (sharedBuilder !== null)
-      builders.set(sharedBuilder, [...(builders.get(sharedBuilder) ?? []), key]);
+      groupFor(builders, sharedBuilder).push(key);
   for (const [builder, keys] of builders)
     if (keys.length > 1)
       for (const key of keys) {
@@ -119,7 +120,7 @@ export function compareArchetypeCatalogCoverage(props: {
   const claims: Map<string, IArchetypeMigrationEntry[]> = new Map();
   for (const entry of props.inventory)
     if (entry.target !== null)
-      claims.set(entry.target, [...(claims.get(entry.target) ?? []), entry]);
+      groupFor(claims, entry.target).push(entry);
   for (const [target, entries] of claims) {
     const destination: IArchetypeMigrationDestination | undefined =
       planned.get(target);
@@ -160,6 +161,7 @@ export function compareArchetypeCatalogCoverage(props: {
   for (const target of planned.keys())
     if (!claims.has(target)) report("unclaimed-destination", target);
 
+  let fixtures: Map<string, (typeof props.fixtures)[number][]> | undefined;
   for (const [target, entries] of claims) {
     const removed: IArchetypeMigrationEntry[] = entries.filter(
       (entry) => baseline.has(keyOf(entry)) && !published.has(keyOf(entry)),
@@ -175,10 +177,11 @@ export function compareArchetypeCatalogCoverage(props: {
       const call = live.get(keyOf(entry));
       return call === undefined ? [] : [{ entry, call }];
     });
-    const keptFixtures = props.fixtures.filter(
-      (each) => each.target === target && live.has(keyOf(each)) &&
-        recorded.get(keyOf(each))?.target === target,
-    );
+    if (fixtures === undefined) {
+      fixtures = new Map();
+      for (const fixture of props.fixtures)
+        groupFor(fixtures, fixture.target).push(fixture);
+    }
 
     const keptContacts: Set<string> = new Set();
     const keptControls: Set<string> = new Set();
@@ -205,14 +208,16 @@ export function compareArchetypeCatalogCoverage(props: {
         if (liveIds.has(id)) keptControls.add(id);
     }
 
-    for (const fixture of keptFixtures) {
+    for (const fixture of fixtures.get(target) ?? []) {
+      const key = keyOf(fixture);
+      const call = live.get(key);
+      if (call === undefined || recorded.get(key)?.target !== target) continue;
       // A name alone proves neither role. Baseline calls may still serve the
       // name but cannot prove their replacement implements a given variant.
       const names = new Set(fixture.expectedAffordances);
-      const key = keyOf(fixture);
       const bucket =
         fixture.variant !== undefined && !baseline.has(key) &&
-        live.get(key)?.variants.includes(fixture.variant)
+        call.variants.includes(fixture.variant)
           ? variantBucket(fixture.variant)
           : null;
       for (const id of fixture.expectedContacts ?? []) {

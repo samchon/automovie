@@ -57,6 +57,103 @@ describe("compareArchetypeCatalogCoverage parity guards", (): void => {
     ...overrides,
   });
 
+  for (const count of [8, 16]) {
+    for (const rest of [true, false])
+      test(`collects ${count} aliases and ${rest ? "tuple" : "union"} choices without prefix copies`, () => {
+        const labels = Array.from({ length: count }, (_, i) => `item${i}`);
+        const aliases = labels.map((label) => `Wheel_${label}`);
+        const choices = labels.map((label) => `{ finishKind: "${label}" }`);
+        const input = rest
+          ? `...args: ${choices.map((choice) => `[part: ${choice}]`).join(" | ")}`
+          : `part: ${choices.join(" | ")}`;
+        const files = new Map([
+          ["package.json", JSON.stringify({ publishConfig: { exports: { ".": { types: "./lib/index.d.ts" } } } })],
+          ["src/index.ts", `export { Wheel, ${aliases.map((alias) => `Wheel as ${alias}`).join(", ")} } from "./models/Wheel";`],
+          ["src/models/Wheel.ts", `export namespace Wheel { export function part(${input}) { return {}; } }`],
+        ]);
+        const set = Map.prototype.set;
+        const indexOf = Array.prototype.indexOf;
+        let prefixCopies = 0;
+        let searches = 0;
+        let graph: ReturnType<typeof discoverPublishedArchetypes>;
+        try {
+          Map.prototype.set = function (key: unknown, value: unknown) {
+            if (key === "finishKind" && this.has(key))
+              prefixCopies += this.get(key).length;
+            return set.call(this, key, value);
+          };
+          Array.prototype.indexOf = function (item: unknown, start?: number) {
+            if (typeof item === "string" && item.startsWith("Wheel_")) ++searches;
+            return indexOf.call(this, item, start);
+          };
+          graph = discoverPublishedArchetypes({ read: (path) => files.get(path), readers: new Map() });
+        } finally {
+          Map.prototype.set = set;
+          Array.prototype.indexOf = indexOf;
+        }
+        assert.equal(graph.entries.length, 1);
+        assert.deepEqual(graph.entries[0]!.aliases, aliases.map((name) => name + ".part").sort());
+        assert.deepEqual(graph.entries[0]!.variants, labels.map((name) => "finishKind=" + name).sort());
+        assert.deepEqual({ prefixCopies, searches }, { prefixCopies: 0, searches: 0 });
+      });
+
+    test(`groups ${count} calls without copying earlier claims or builder names`, () => {
+      const sharedBuilder = "buildHub";
+      const methods = Array.from({ length: count }, (_, i) => `hub${i}`);
+      const entries = methods.map((method) => published(method, { sharedBuilder }));
+      const inventory = methods.map((method) => entry(method, { sharedBuilder }));
+      let copied = 0;
+      const set = Map.prototype.set;
+      try {
+        Map.prototype.set = function (key: unknown, value: unknown) {
+          if ((key === sharedBuilder || key === target) && this.has(key) && Array.isArray(value))
+            copied += this.get(key).length;
+          return set.call(this, key, value);
+        };
+        const report = compareArchetypeCatalogCoverage({
+          graph: { entries },
+          baseline: { commit: "", calls: [] },
+          inventory,
+          destinations: [{ target, owner: "AC31", variants: ["default"], uses: [] }],
+          fixtures: [],
+        });
+        assert.equal(report.added.length, count);
+        assert.deepEqual(report.findings, []);
+      } finally {
+        Map.prototype.set = set;
+      }
+      assert.equal(copied, 0);
+    });
+
+    test(`matches ${count} replacement fixtures once with their own variant and role`, () => {
+      const methods = Array.from({ length: count }, (_, i) => `hub${i}`);
+      const entries = methods.map((method) => published(method));
+      const inventory = methods.map((method) => entry(method, { target: `AC31:${method}` }));
+      const destinations = inventory.map(({ target }) => ({
+        target, owner: "AC31" as const, variants: ["default"], uses: [],
+        variantObligations: { default: { contacts: ["mount"] } },
+      }));
+      let reads = 0;
+      const fixtures = inventory.map(({ module, exportName, target }, i) => ({
+        module, exportName, method: methods[i]!, variant: "default",
+        get target() {
+          ++reads;
+          return target;
+        },
+        expectedAffordances: ["mount"],
+        expectedContacts: i ? ["mount"] : [],
+        expectedControls: i ? [] : ["mount"],
+      }));
+      const report = compareArchetypeCatalogCoverage({
+        graph: { entries }, baseline: { commit: "", calls: [] }, inventory, destinations, fixtures,
+      });
+      assert.deepEqual(report.findings, [
+        { kind: "lost-affordance", subject: "AC31:hub0", detail: "default:contact:mount" },
+      ]);
+      assert.equal(reads, count);
+    });
+  }
+
   test("distinguishes a grouped reader from a sibling serving the same destination", () => {
     const path = "packages/motions/src/hub.ts";
     const uses = { motions: [path] };

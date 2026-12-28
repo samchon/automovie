@@ -2,6 +2,7 @@ import type { ISourceModule } from "./ISourceModule";
 import type { ISourceNode } from "./ISourceNode";
 import type { ISourcePlace } from "./ISourcePlace";
 import { findSourceName } from "./findSourceName";
+import { groupFor } from "./groupFor";
 
 /**
  * Reads names, fields and literals out of written types and constant tables.
@@ -263,8 +264,10 @@ export function createSourceTypes(
     const { node } = place;
     const all: Map<string, ISourcePlace[]> = new Map();
     const add = (more: ReadonlyMap<string, readonly ISourcePlace[]>): void => {
-      for (const [key, types] of more)
-        all.set(key, [...(all.get(key) ?? []), ...types]);
+      for (const [key, types] of more) {
+        const group = groupFor(all, key);
+        for (const type of types) group.push(type);
+      }
     };
     const read = (child: unknown): ReadonlyMap<string, ISourcePlace[]> =>
       fields(at(place, child));
@@ -274,14 +277,7 @@ export function createSourceTypes(
           continue;
         const type = each["typeAnnotation"] as ISourceNode | null;
         if (type !== null)
-          add(
-            new Map([
-              [
-                keyOf(each["key"] as ISourceNode),
-                [at(place, type["typeAnnotation"])],
-              ],
-            ]),
-          );
+          groupFor(all, keyOf(each["key"] as ISourceNode)).push(at(place, type["typeAnnotation"]));
       }
     };
     switch (node.type) {
