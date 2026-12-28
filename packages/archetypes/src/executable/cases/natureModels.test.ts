@@ -121,11 +121,11 @@ describe("a cobble and a boulder", (): void => {
         const mass = fixture.weigh(key).mass;
         if (isBall) {
           assertNear(fixture.port(key, "top").at[1], extent.max.y, `${key} top`);
-          assertNear(mass, (2650 * Math.PI * diameter ** 3) / 6, `${key} ball mass`);
+          assertNear(mass, (2650 * Math.PI * diameter * diameter * diameter) / 6, `${key} ball mass`);
         } else {
           assert.ok(extent.max.y > 0, `${key} irregular height`);
           assertNear(fixture.port(key, "top").at[1], 0.7 * diameter, `${key} top`);
-          assert.ok(mass > 0 && mass < 2650 * diameter ** 3, `${key} irregular mass`);
+          assert.ok(mass > 0 && mass < 2650 * diameter * diameter * diameter, `${key} irregular mass`);
         }
       }
 

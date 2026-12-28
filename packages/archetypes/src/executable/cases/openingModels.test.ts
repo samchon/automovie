@@ -140,7 +140,7 @@ describe("a door", (): void => {
     const { width, thickness, force } = door.dimensions;
     const pin = door.affordances.find(({ id }) => id === "hinge")!.frame.translation;
     const pull = door.affordances.find(({ id }) => id === "pull")!.frame.translation;
-    const leaf = (door.masses["leaf"]! * (width! ** 2 + thickness! ** 2)) / 3;
+    const leaf = (door.masses["leaf"]! * (width! * width! + thickness! * thickness!)) / 3;
     const whole = requireArchetypeFixture(compiler.model.product(publication, {
       type: "moment",
       point: pin,
