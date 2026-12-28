@@ -31,7 +31,8 @@ export const HUMAN_TRUNK_FORM: IHumanLimbForm = {
   stations: [
     // The greatest section of the hip, which both thighs share. Below it the trunk is only the floor between them.
     { place: 0.196, girth: { hipCircumference: 1 }, ratio: 0.8, square: 0, side: 0, front: -0.1, section: "hip", calipers: ["hipBreadth", "buttockDepth"] },
-    { place: 0.773, girth: { hipCircumference: 0.45, waistCircumference: 0.55 }, ratio: 0.78, square: -0.019, side: 0, front: -0.02, own: "highHipCircumference" },
+    // No measure tells how far it stands back either. The back runs over it from the seat to the waist in one line, so no second crest rises over the buttocks.
+    { place: 0.773, girth: { hipCircumference: 0.45, waistCircumference: 0.55 }, ratio: 0.78, square: -0.019, side: 0, front: -0.02, own: "highHipCircumference", median: { behind: null } },
     { place: 1.346, girth: { waistCircumference: 1 }, ratio: 0.823, square: 0.02, side: 0, front: 0.083, section: "waist" },
     // No measure tells how far the lowest ribs stand ahead. The front runs over them from the belly to the chest in one round.
     { place: RIBS, girth: { underbustCircumference: 1 }, ratio: 0.79, square: 0.026, side: 0, front: 0.096, median: { front: null } },
@@ -62,8 +63,8 @@ export const HUMAN_TRUNK_FORM: IHumanLimbForm = {
     navel: { place: NAVEL, direction: 90, tissue: "fold", abdomen: true, height: 0.724, above: 0.089, below: 0.1, width: 8.6 },
     // The paired muscles are thicker between tendinous intersections (https://pubmed.ncbi.nlm.nih.gov/28671887/).
     // ESTIMATE: the intersections lie at the navel, midway up to the lower ribs and at the ribs.
-    // Each upper belly falls to 1/e at either intersection. Below the arcuate line the muscle narrows (direction 76 deg, width 20 deg) and thins (0.06 vs 0.075) towards the pubis across all builds, sexes and ages.
-    rectusLower: { ...RECTUS, place: 0.67, direction: 76, height: 0.06, above: 0.45, below: NAVEL - 0.67, width: 20 },
+    // Each upper belly falls to 1/e at either intersection. The part below the navel runs on to the pubis.
+    rectusLower: { ...RECTUS, place: 0.67, above: 0.45, below: NAVEL - 0.67 },
     rectus: { ...RECTUS, place: NAVEL + HALF },
     rectusUpper: { ...RECTUS, place: RIBS - HALF },
     // The margin of the ribs ends over the hollow of the belly, and upwards the ribs run on to the chest. The angle between both margins stays free.
