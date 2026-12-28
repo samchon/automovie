@@ -1,5 +1,11 @@
 import { nclose } from "@automovie/config";
-import type { IAutoMoviePartAssembly, IAutoMoviePartLeaf, IAutoMoviePartModel } from "@automovie/interface";
+import type {
+  IAutoMovieModelBrokenRequest,
+  IAutoMovieModelBrokenSample,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
+  IAutoMoviePartModel,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -24,6 +30,69 @@ const BLOCK: IAutoMoviePartLeaf = {
 };
 
 describe("partModelProvider fills, lines and beams", () => {
+  test("a publication keeps its loose fragment across a change of layout", () => {
+    using compiler = new AutoMovieCompiler();
+    const source = { type: "reference", target: "part-model", id: "panel" } as const;
+    const panel = (id: string): IAutoMoviePartModel => ({
+      type: "part-model",
+      id: source.id,
+      root: { part: {
+        type: "assembly",
+        base: "tile",
+        joins: {},
+        uses: { tile: { part: {
+          ...BLOCK,
+          element: {
+            ...BLOCK.element,
+            shape: {
+              type: "pattern",
+              element: { type: "box", width: 0.2, height: 0.2, depth: 0.2 },
+              rule: {
+                type: "lattice", step: { x: 1, y: 0, z: 0 }, row: { x: 0, y: 1, z: 0 },
+                fill: { rows: 1, columns: 2 },
+                loose: [[{ x: 0.5, y: -1 }, { x: 2, y: -1 }, { x: 2, y: 1 }, { x: 0.5, y: 1 }]],
+              },
+            },
+          },
+        } } },
+        flight: { outcome: { fracture: 2 } },
+        fragments: [{ id, uses: ["tile"], each: "loose" }],
+      } },
+    });
+    const editions = ["chip", "split"].map((id) => {
+      assert.ok(compiler.replace([panel(id)]).success);
+      const published = compiler.model.compile(source);
+      assert.ok(published.success, JSON.stringify(published.success ? [] : published.errors));
+      const { model } = published.value;
+      assert.equal(model.contact?.fracture, 2);
+      assert.deepEqual(model.fractures, [{
+        id: JSON.stringify([id, 0]), parts: [model.parts[1]!.id], affordances: [],
+      }]);
+      const layout = compiler.model.product(source, { type: "fractures" });
+      assert.ok(layout.success);
+      assert.deepEqual(layout.value, model.fractures);
+      return published.value;
+    });
+    for (const publication of editions) {
+      const reader = compiler.model.prepare(publication, { tables: ["broken"], sites: [] });
+      assert.ok(reader.success);
+      for (const energy of [1, 2]) {
+        const answer: ReturnType<typeof reader.value.read<IAutoMovieModelBrokenRequest>> = reader.value.read({
+          type: "broken", state: {}, hit: { energy, momentum: { x: 0, y: 0, z: -1 } },
+        });
+        assert.ok(answer.success);
+        const split: IAutoMovieModelBrokenSample["split"] = answer.value.split;
+        if (energy === 1) assert.equal(split, null);
+        else {
+          assert.ok(split?.remainder);
+          assert.deepEqual(split.fragments.map(({ id }) => id), [publication.model.fractures[0]!.id]);
+          assert.equal(split.fragments[0]!.model.parts.length, 1);
+          assert.equal(split.remainder.parts.length, 1);
+        }
+      }
+    }
+  });
+
   test("the rig and model share one fill measurement per density edit and none for a dry part", () => {
     let measurements: number = 0;
     let queries: IPartModelQueries | undefined;
@@ -223,6 +292,18 @@ describe("partModelProvider fills, lines and beams", () => {
       assert.equal(lines.value.length, 1);
       assert.equal(lines.value[0]!.radius, 0.005);
       assert.deepEqual(beams.value, {});
+      const freedoms = compiler.model.product(
+        { type: "reference", target: "part-model", id: "pulley" },
+        { type: "freedoms" },
+      );
+      assert.ok(freedoms.success);
+      assert.deepEqual(freedoms.value, { slide: 1 });
+      const intact = compiler.model.product(
+        { type: "reference", target: "part-model", id: "pulley" },
+        { type: "fractures" },
+      );
+      assert.ok(intact.success);
+      assert.deepEqual(intact.value, []);
     } finally {
       compiler.close();
     }

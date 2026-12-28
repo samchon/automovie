@@ -25,6 +25,7 @@ type ProductProjectors = {
 
 const PRODUCT_PROJECTORS: ProductProjectors = {
   joints: (compiled) => compiled.joints,
+  freedoms: AutoMovieGeometryModel.partFreedoms,
   fixedParts: (compiled) => compiled.fixedParts,
   solids: (compiled) => compiled.solids,
   affordances: (compiled) => compiled.model.affordances,
@@ -45,6 +46,7 @@ const PRODUCT_PROJECTORS: ProductProjectors = {
   yields: (compiled) => compiled.model.yields,
   drag: (compiled) => compiled.model.drag,
   outcome: (compiled) => compiled.model.contact,
+  fractures: (compiled) => compiled.model.fractures,
   restitution: (compiled) => compiled.model.restitution,
   substances: (compiled) => compiled.substances,
   frictions: (compiled) => compiled.model.frictions,
