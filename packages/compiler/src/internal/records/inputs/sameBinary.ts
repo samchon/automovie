@@ -1,4 +1,5 @@
 import type { IBrands } from "./IBrands";
+import type { InputKinds } from "./collectionKind";
 import { isArrayBuffer } from "./isArrayBuffer";
 import { readView } from "./readView";
 
@@ -11,7 +12,8 @@ import { readView } from "./readView";
 export function sameBinary(
   a: object,
   b: ArrayBuffer | ArrayBufferView,
-  brands?: IBrands,
+  brands: IBrands | undefined,
+  known: InputKinds,
 ): boolean {
   if (ArrayBuffer.isView(b)) {
     if (!ArrayBuffer.isView(a)) return false;
@@ -46,10 +48,14 @@ export function sameBinary(
       return false;
     }
   }
-  if (!isArrayBuffer(a, brands)) return false;
+  const kind = known.get(a);
+  if (kind === undefined) {
+    if (!isArrayBuffer(a, brands)) return false;
+    known.set(a, "buffer");
+  } else if (kind !== "buffer") return false;
   try {
     // Construct both views even at length zero. Detached storage cannot supply one.
-    return sameNumbers(new Uint8Array(a), new Uint8Array(b));
+    return sameNumbers(new Uint8Array(a as ArrayBuffer), new Uint8Array(b));
   } catch {
     return false;
   }

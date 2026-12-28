@@ -10,6 +10,7 @@ import type { IAutoMovieCompilerEdit } from "../../../session";
 import { finding } from "../../diagnostics/finding";
 import type { IForest } from "./IForest";
 import type { IRoot } from "./IRoot";
+import type { InputKinds } from "./collectionKind";
 import { indexForest } from "./indexForest";
 import { matchesRoot } from "./matchesRoot";
 import { rootKey } from "./rootKey";
@@ -37,6 +38,7 @@ export function stage(
   const touched: Map<string, readonly IAutoMovieCompilerLocation[]> = new Map();
   const errors: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = [];
   const told: typeof errors = [];
+  const known: InputKinds = new WeakMap();
   for (const op of ["add", "update", "remove"] as const) {
     const items: readonly Pick<IAutoMovieDeclaration, "id" | "type">[] = batch[op] ??
       [];
@@ -53,7 +55,7 @@ export function stage(
         ? undefined
         : existing !== undefined &&
             existing.clean &&
-            matchesRoot(existing, candidate, prior.brands)
+            matchesRoot(existing, candidate, prior.brands, known)
           ? existing
           : snapshotRoot(
               prior.kinds,
@@ -63,6 +65,7 @@ export function stage(
               errors,
               told,
               prior.brands,
+              known,
             );
       const sound: boolean = errors.length === before;
       errors.push(...told.splice(0));

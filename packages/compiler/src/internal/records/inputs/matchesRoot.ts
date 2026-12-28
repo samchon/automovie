@@ -6,6 +6,7 @@ import type {
 import { comparePairs } from "../comparePairs";
 import type { IBrands } from "./IBrands";
 import type { IRoot } from "./IRoot";
+import type { InputKinds } from "./collectionKind";
 import { isMap } from "./isMap";
 import { isPlainShape } from "./isPlainShape";
 import { sameBinary } from "./sameBinary";
@@ -25,6 +26,7 @@ export function matchesRoot(
   existing: IRoot,
   candidate: IAutoMovieDeclaration,
   brands?: IBrands,
+  known: InputKinds = new WeakMap(),
 ): boolean {
   if (
     !existing.clean ||
@@ -45,7 +47,7 @@ export function matchesRoot(
     // The canonical side already tells which slot the incoming value must have.
     if (saved instanceof Map) return isSameMap(raw, saved);
     if (ArrayBuffer.isView(saved) || saved instanceof ArrayBuffer)
-      return sameBinary(raw, saved, brands);
+      return sameBinary(raw, saved, brands, known);
     if (Array.isArray(raw) || Array.isArray(saved)) {
       if (
         !Array.isArray(raw) ||
@@ -60,7 +62,7 @@ export function matchesRoot(
       }
       return true;
     }
-    if (!isPlainShape(raw, brands)) return false;
+    if (!isPlainShape(raw, brands, known)) return false;
     const proto: unknown = Object.getPrototypeOf(raw);
     if (proto !== null && proto !== Object.prototype) return false;
     const rawRec = raw as Readonly<Record<string, unknown>>;
@@ -98,8 +100,13 @@ export function matchesRoot(
   }
 
   function isSameMap(raw: object, saved: Map<unknown, unknown>): boolean {
-    if (!isMap(raw, brands) || existing.reorderedMap) return false;
-    const [itRaw, itSaved] = [ENTRIES.call(raw), ENTRIES.call(saved)];
+    if (existing.reorderedMap) return false;
+    const kind = known.get(raw);
+    if (kind === undefined) {
+      if (!isMap(raw, brands)) return false;
+      known.set(raw, "map");
+    } else if (kind !== "map") return false;
+    const [itRaw, itSaved] = [ENTRIES.call(raw as Map<unknown, unknown>), ENTRIES.call(saved)];
     for (;;) {
       const [nextRaw, nextSaved] = [itRaw.next(), itSaved.next()];
       if (nextRaw.done || nextSaved.done)

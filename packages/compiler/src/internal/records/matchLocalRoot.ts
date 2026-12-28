@@ -2,6 +2,7 @@ import type { IAutoMovieDeclaration } from "@automovie/interface";
 
 import type { IForest } from "./inputs/IForest";
 import type { IRoot } from "./inputs/IRoot";
+import type { InputKinds } from "./inputs/collectionKind";
 import { matchesRoot } from "./inputs/matchesRoot";
 import { rootKey } from "./inputs/rootKey";
 
@@ -10,6 +11,7 @@ export function matchLocalRoot(
   base: IForest,
   bound: readonly IRoot[],
   local: IAutoMovieDeclaration,
+  known: InputKinds,
   current?: IForest,
 ): { readonly forest: IForest; readonly match?: IRoot } {
   if (typeof local.type !== "string" || typeof local.id !== "string")
@@ -35,6 +37,6 @@ export function matchLocalRoot(
     base.roots.get(key),
   ]);
   for (const root of candidates)
-    if (root?.clean && matchesRoot(root, local, base.brands)) return { forest, match: root };
+    if (root?.clean && matchesRoot(root, local, base.brands, known)) return { forest, match: root };
   return { forest };
 }

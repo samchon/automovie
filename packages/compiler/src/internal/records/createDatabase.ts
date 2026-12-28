@@ -27,6 +27,7 @@ import { dropOverlays } from "./dropOverlays";
 import type { DeclarationKinds } from "./inputs/DeclarationKinds";
 import type { IForest } from "./inputs/IForest";
 import type { IRoot } from "./inputs/IRoot";
+import type { InputKinds } from "./inputs/collectionKind";
 import { emptyForest } from "./inputs/emptyForest";
 import { snapshotRoot } from "./inputs/snapshotRoot";
 import { stage } from "./inputs/stage";
@@ -170,9 +171,10 @@ export function createDatabase(
     const base: IForest | undefined = typeof source === "string"
       ? entries.get(source)
       : pins.get(source);
-    const prior = base && matchLocalRoot(base, bound, local);
+    const known: InputKinds = new WeakMap();
+    const prior = base && matchLocalRoot(base, bound, local, known);
     return prior?.match ??
-      snapshotRoot(kinds, prior?.forest.collections ?? new Map(), local, [], errors, told, store.brands);
+      snapshotRoot(kinds, prior?.forest.collections ?? new Map(), local, [], errors, told, store.brands, known);
   }
 
   function bindRoots(
@@ -204,10 +206,13 @@ export function createDatabase(
         ? structuredClone(admission.told)
         : [];
       const outer: IRequest | undefined = active;
-      const prior = site.local && matchLocalRoot(base, bound, site.local, outer?.frame?.forest);
-      const local: IRoot | undefined = site.local &&
-        (prior?.match ??
-          snapshotRoot(kinds, prior!.forest.collections, site.local, site.segments ?? [], errors, told, store.brands));
+      let local: IRoot | undefined;
+      if (site.local) {
+        const known: InputKinds = new WeakMap();
+        const prior = matchLocalRoot(base, bound, site.local, known, outer?.frame?.forest);
+        local = prior.match ??
+          snapshotRoot(kinds, prior.forest.collections, site.local, site.segments ?? [], errors, told, store.brands, known);
+      }
       if (errors.length)
         return { success: false, value: null, errors: [...errors, ...told] };
       const laid: readonly IRoot[] = local ? [...bound, local] : bound;

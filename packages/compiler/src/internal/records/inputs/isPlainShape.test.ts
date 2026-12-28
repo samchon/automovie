@@ -148,6 +148,56 @@ test.each([8, 16])("the default reader classifies each of %i disguised maps once
   }
 });
 
+test.each([8, 16])("checks a masked map in %i places once per edit and reads its current entries", (count) => {
+  const bytes = Uint8Array.of(1);
+  const map = new Map([["key", bytes]]);
+  Object.setPrototypeOf(map, null);
+  const rows = Array.from({ length: count }, () => map);
+  const input = (tail: number) => declare({ rows, tail });
+  const db = createDatabase();
+  const getter = Object.getOwnPropertyDescriptor(Map.prototype, "size")!.get!;
+  let probes = 0;
+  Object.defineProperty(getter, "call", {
+    configurable: true,
+    value(item: object): unknown {
+      if (item === map) ++probes;
+      return Reflect.apply(getter, item, []);
+    },
+  });
+  try {
+    const submit = (tail: number) => {
+      const declarations = [input(tail)];
+      assert.ok(db.submit("", declarations).success);
+      return [...db.snapshot("")!.roots.values()][0]!;
+    };
+    const initial = submit(1);
+    const first = probes;
+    const edited = submit(2);
+    const second = probes;
+    assert.equal(initial.node.fields.get("rows"), edited.node.fields.get("rows"));
+    assert.notEqual(initial.node.fields.get("tail"), edited.node.fields.get("tail"));
+    bytes[0] = 3;
+    const revised = submit(2);
+    const third = probes;
+    assert.notEqual(revised.node.fields.get("rows"), edited.node.fields.get("rows"));
+    const bind = db.bind("", []);
+    const local = bind({ local: input(3) }, (context) => {
+      const root = [...db.seen(context).forest.roots.values()][0]!;
+      assert.equal(root.node.fields.get("rows"), revised.node.fields.get("rows"));
+      return { success: true, value: root.node.data.tail };
+    });
+    assert.ok(local.success);
+    assert.equal(local.value, 3);
+    const expected = (n: number) => Array.from({ length: count }, () => new Map([["key", Uint8Array.of(n)]]));
+    assert.deepEqual(initial.node.data.rows, expected(1));
+    assert.deepEqual(revised.node.data.rows, expected(3));
+    assert.deepEqual([first, second - first, third - second, probes - third], [1, 1, 1, 1]);
+  } finally {
+    Reflect.deleteProperty(getter, "call");
+    db.close();
+  }
+});
+
 test.each([8, 16])("%i masked binary inputs are identified once per snapshot and match, never again for their views", (count) => {
   for (const brands of [undefined, types]) {
     const rows = Array.from({ length: count }, (_, i) => {
