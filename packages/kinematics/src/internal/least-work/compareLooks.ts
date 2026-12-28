@@ -48,28 +48,43 @@ export function compareLooks(
     number: number,
   ): boolean =>
     is === old![number] || sameContent({ ...old![number]!, location: null }, { ...is, location: null }));
-  const changed: readonly { readonly bodies: readonly number[]; readonly from: number }[] = next!.flatMap((
-    is,
-    number,
-  ) => {
-    const was: IAutoMovieResolvedStatement = old![number]!;
-    if (same[number] || (onlyMoves(was) && onlyMoves(is))) return [];
-    return [{
-      bodies: [...bodiesOfStatement(old!, was), ...bodiesOfStatement(next!, is)],
-      from: Math.min(...[was.from, is.from].flatMap((
-        moment: number,
-      ): readonly number[] =>
-        (moment < 0 ? [-Infinity] : [before![moment]!, now![moment]!]))),
-    }];
-  });
   const common: number = firstChange(last.schedule, schedule);
+  const bodyEarliest: Map<number, number> = new Map();
+  for (let number: number = 0; number < next!.length; ++number) {
+    const is: IAutoMovieResolvedStatement = next![number]!;
+    const was: IAutoMovieResolvedStatement = old![number]!;
+    if (same[number] || (onlyMoves(was) && onlyMoves(is))) continue;
+    let from: number = Infinity;
+    for (const moment of [was.from, is.from]) {
+      if (moment < 0) {
+        from = -Infinity;
+        break;
+      }
+      const a: number = before![moment]!;
+      const b: number = now![moment]!;
+      if (a < from) from = a;
+      if (b < from) from = b;
+    }
+    if (from >= common) continue;
+    for (const body of bodiesOfStatement(old!, was)) {
+      const prev: number | undefined = bodyEarliest.get(body);
+      if (prev === undefined || from < prev) bodyEarliest.set(body, from);
+    }
+    for (const body of bodiesOfStatement(next!, is)) {
+      const prev: number | undefined = bodyEarliest.get(body);
+      if (prev === undefined || from < prev) bodyEarliest.set(body, from);
+    }
+  }
   const bodies: Map<number, boolean> = new Map();
   return {
-    until: (asked) => changed.reduce((
-      least: number,
-      { bodies: touched, from },
-    ): number =>
-      (from < least && asked.some((body: number): boolean => touched.includes(body)) ? from : least), common),
+    until: (asked) => {
+      let least: number = common;
+      for (let i: number = 0; i < asked.length; ++i) {
+        const at: number | undefined = bodyEarliest.get(asked[i]!);
+        if (at !== undefined && at < least) least = at;
+      }
+      return least;
+    },
     cuts,
     says: (number) => same[number]! && next![number]!.statements.every((
       other: number,

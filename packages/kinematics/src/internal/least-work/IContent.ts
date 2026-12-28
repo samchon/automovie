@@ -11,6 +11,9 @@ import type {
  * comparison at once.
  */
 export interface IContent {
+  /** Grid step used to quantize lengths, metres. */
+  readonly step?: number;
+
   /** Add words, counts and choices as they are. */
   readonly text: (
     ...words: readonly (string | number | boolean | null)[]

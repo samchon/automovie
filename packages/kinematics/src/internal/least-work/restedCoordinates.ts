@@ -31,15 +31,12 @@ export function restedCoordinates(
   if ((rig.loose ?? []).length > 0) return new Set();
   const mass: number = weights.reduce((sum, one) => sum + one.mass, 0);
   if (mass <= 0) return new Set();
-  const slides: readonly number[] = links.map((_, link: number): number =>
-    coordinates.reduce(
-      (sum: number, one: IAutoMovieResolvedCoordinate): number =>
-        one.link === link && one.motion === "slide"
-          ? sum + Math.max(Math.abs(one.least), Math.abs(one.most))
-          : sum,
-      0,
-    ),
-  );
+  const slides: Float64Array = new Float64Array(links.length);
+  for (let i: number = 0; i < coordinates.length; ++i) {
+    const one: IAutoMovieResolvedCoordinate = coordinates[i]!;
+    if (one.link >= 0 && one.motion === "slide")
+      slides[one.link] = slides[one.link]! + Math.max(Math.abs(one.least), Math.abs(one.most));
+  }
 
   const loads: Map<number, ILoad> = new Map();
   /** Read it once for all coordinates of a joint. */
@@ -82,23 +79,26 @@ export function restedCoordinates(
       (motion === "slide" ? travel : lever * Math.min((travel * Math.PI) / 180, 2));
   };
 
-  const rooms: readonly ReadonlySet<number>[] = links.map((_, link) =>
-    fillingCoordinates(resolved, link),
-  );
-  const filled: readonly number[] = rooms.flatMap(({ size }, link) => (size > 0
-    ? [link]
-    : []));
-  const fills: ReadonlySet<number> = new Set(rooms.flatMap((own) => [...own]));
+  const filledPrefix: Int32Array = new Int32Array(links.length + 1);
+  const fills: Set<number> = new Set();
+  for (let link: number = 0; link < links.length; ++link) {
+    const own: ReadonlySet<number> = fillingCoordinates(resolved, link);
+    filledPrefix[link + 1] = filledPrefix[link]! + (own.size > 0 ? 1 : 0);
+    for (const coordinate of own) fills.add(coordinate);
+  }
   const rested: Set<number> = new Set();
   let sum: number = 0;
-  const order = coordinates
-    .map((one: IAutoMovieResolvedCoordinate, coordinate: number) => ({ coordinate, by: shift(one) }))
-    .filter(({ coordinate }) => {
-      const { link } = coordinates[coordinate]!;
-      return !fills.has(coordinate) &&
-        (link < 0 || !filled.some((one) => link <= one && one <= links[link]!.last));
-    })
-    .sort((a, b): number => a.by - b.by || a.coordinate - b.coordinate);
+  const order: { readonly coordinate: number; readonly by: number }[] = [];
+  for (let coordinate: number = 0; coordinate < coordinates.length; ++coordinate) {
+    const one: IAutoMovieResolvedCoordinate = coordinates[coordinate]!;
+    if (
+      fills.has(coordinate) ||
+      (one.link >= 0 && filledPrefix[links[one.link]!.last + 1]! > filledPrefix[one.link]!)
+    )
+      continue;
+    order.push({ coordinate, by: shift(one) });
+  }
+  order.sort((a, b): number => a.by - b.by || a.coordinate - b.coordinate);
   for (const { coordinate, by } of order) {
     sum += by;
     if (sum > within) break;

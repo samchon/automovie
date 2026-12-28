@@ -38,7 +38,7 @@ export function bindChecks(
         known.reads !== props.reads ||
         !isSameStage(known.staging, props.staging)
       )
-        known = prepareCheck(props);
+        known = prepareCheck(props, known);
       const name: string = `${place}/${order++}`;
       const beside: ReadonlySet<ILast | undefined> =
         new Set([seen.get(name), ...(props.last === null ? [[...seen.values()].at(-1)] : [])]);

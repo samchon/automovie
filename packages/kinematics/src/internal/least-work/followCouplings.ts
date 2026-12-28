@@ -140,22 +140,6 @@ export function followCouplings(
     }
   const left: Set<number> = new Set(couplings.keys());
   const asked: Set<number> = new Set(left);
-  let next: number = 0;
-  const learn = (one: number): void => {
-    known.add(one);
-    for (const index of ties.get(one) ?? [])
-      if (left.has(index)) {
-        asked.add(index);
-        next = Math.min(next, index);
-      }
-  };
-  const led = couplings.flatMap((coupling, index) =>
-    listLedCoordinates({ couplings: [coupling] }).map((one) => ({
-      ...one,
-      index,
-    })),
-  );
-  let waiting: number = 0;
   // Sums with a range that were not asked yet with all others laid.
   const ranges: Set<number> = new Set(
     couplings.flatMap(
@@ -164,8 +148,29 @@ export function followCouplings(
         : []),
     ),
   );
+  const askedRanges: Set<number> = new Set(ranges);
+  let next: number = 0;
+  const learn = (one: number): void => {
+    known.add(one);
+    for (const index of ties.get(one) ?? []) {
+      if (left.has(index)) {
+        asked.add(index);
+        next = Math.min(next, index);
+      }
+      if (ranges.has(index)) askedRanges.add(index);
+    }
+  };
+  const led = couplings.flatMap((coupling, index) =>
+    listLedCoordinates({ couplings: [coupling] }).map((one) => ({
+      ...one,
+      index,
+    })),
+  );
+  let waiting: number = 0;
   const pushNext = (): boolean => {
+    if (askedRanges.size === 0) return false;
     for (const index of ranges) {
+      if (!askedRanges.delete(index)) continue;
       const pushed: ReturnType<typeof followRange> = followRange(
         rig,
         couplings[index]!,

@@ -86,6 +86,22 @@ export function listBends(
     const last: number = times.length - 2;
     const passes: number = repeats?.count ?? 1;
     const period: number = times[last + 1]! - times[0]!;
+    if (passes === 1) {
+      if (times[0]! > start && times[0]! < end) bend(0, null, 0, 0, 0);
+      // Binary-search interior knots strictly inside (start, end).
+      let lo: number = 1;
+      let hi: number = last + 1;
+      while (lo < hi) {
+        const mid: number = (lo + hi) >>> 1;
+        if (times[mid]! <= start) lo = mid + 1;
+        else hi = mid;
+      }
+      for (let piece: number = lo; piece <= last && times[piece]! < end; ++piece)
+        bend(piece, piece - 1, piece, 0, 0);
+      if (times[last + 1]! > start && times[last + 1]! < end)
+        bend(last + 1, last, null, 0, 0);
+      return;
+    }
     const near: IAutoMovieMotionInterval = {
       start: Math.floor((start - times[0]!) / period) - 1,
       end: Math.ceil((end - times[0]!) / period) + 1,
@@ -105,6 +121,24 @@ export function listBends(
       first: number,
       final: number,
     ): void {
+      const fromPass: number = passes === 1 ? first : Math.max(first, near.start);
+      const toPass: number = passes === 1 ? final : Math.min(final, near.end);
+      if (fromPass > toPass) return;
+      if (passes > 1) {
+        let anyInWindow: boolean = false;
+        for (let pass: number = fromPass; pass <= toPass; ++pass) {
+          const second: number = AutoMovieGeometryCubicPieceOperations.curveKnotSecond(
+            times,
+            knot,
+            pass,
+          );
+          if (second > start && second < end) {
+            anyInWindow = true;
+            break;
+          }
+        }
+        if (!anyInWindow) return;
+      }
       const { rate, acceleration, jerk } = jumpBetween(curve!, before, after);
       const jump = {
         rate: rate / allowed,
@@ -112,16 +146,15 @@ export function listBends(
         jerk: jerk / allowed,
       };
       if (!straysAcross(jump, within.end - within.start)) return;
-      for (
-        let pass: number = Math.max(first, near.start);
-        pass <= Math.min(final, near.end);
-        ++pass
-      ) {
-        const second: number = AutoMovieGeometryCubicPieceOperations.curveKnotSecond(
-          times,
-          knot,
-          pass,
-        );
+      for (let pass: number = fromPass; pass <= toPass; ++pass) {
+        const second: number =
+          pass === 0
+            ? times[knot]!
+            : AutoMovieGeometryCubicPieceOperations.curveKnotSecond(
+                times,
+                knot,
+                pass,
+              );
         if (second <= start || second >= end) continue;
         const known: IBend | undefined = found.get(second);
         const third = Math.max(jump.jerk, known?.jerk ?? 0);

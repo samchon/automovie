@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
 import { prepareMovementGround } from "../clearance-measuring/prepareMovementGround";
+import { isSameStage } from "../staged-motion/isSameStage";
 import { prepareTieGround } from "../stated-ties/prepareTieGround";
 import type { IPreparedCheck } from "./IPreparedCheck";
 import type { IRigRequirement } from "./IRigRequirement";
@@ -30,11 +31,17 @@ import { statementMoments } from "./statementMoments";
  */
 export function prepareCheck(
   { staging, schedule, reads }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule" | "reads">,
+  prior?: IPreparedCheck | null,
 ): IPreparedCheck {
   const time: IAutoMovieMotionInterval = {
     start: schedule.seconds[0]!,
     end: schedule.seconds[1]!,
   };
+  const sameStage: boolean =
+    prior !== undefined &&
+    prior !== null &&
+    prior.reads === reads &&
+    isSameStage(prior.staging, staging);
   const nameOf: ReturnType<typeof nameRequirements> = nameRequirements();
   const joined: ReturnType<typeof joinBodies> = joinBodies(staging);
   const reasons: ReturnType<typeof prepareJumpReasons> = prepareJumpReasons({
@@ -75,22 +82,48 @@ export function prepareCheck(
     rigs: staging.bodies.map((
       _,
       body: number,
-    ): readonly IPreparedCheck.IRig[] =>
-      [
+    ): readonly IPreparedCheck.IRig[] => {
+      const priorRig: readonly IPreparedCheck.IRig[] | undefined = sameStage
+        ? prior!.rigs[body]
+        : undefined;
+      const staticReqs: readonly IRigRequirement[] = priorRig !== undefined
+        ? priorRig
+            .filter(({ requirement }) => {
+              const { of } = requirement;
+              return (
+                of.type === "limit" &&
+                of.field !== "range" &&
+                of.field !== "speed" &&
+                of.field !== "acceleration" &&
+                of.field !== "rangeBy.least" &&
+                of.field !== "rangeBy.most" &&
+                of.field !== "jump"
+              );
+            })
+            .map(({ requirement }): IRigRequirement => ({
+              ...requirement,
+              interval: time,
+            }))
+        : [
+            ...ballRequirements({ staging }, body, time),
+            ...couplingRequirements({ staging, reads }, body, time),
+          ];
+      return [
         ...limitRequirements({ staging, schedule }, body, time, sharedLimits),
-        ...ballRequirements({ staging }, body, time),
-        ...couplingRequirements({ staging, reads }, body, time),
+        ...staticReqs,
         ...jumpRequirements({ staging, schedule }, body, time, joined[body]!, reasons),
-      ].map((requirement: IRigRequirement): IPreparedCheck.IRig => ({ name: nameOf(requirement), requirement }))),
+      ].map((requirement: IRigRequirement): IPreparedCheck.IRig => ({ name: nameOf(requirement), requirement }));
+    }),
     statements: staging.statements.map((
       one: IAutoMovieResolvedStatement,
       number: number,
     ): IPreparedCheck.IStatement | null => {
       const interval: IAutoMovieMotionInterval | null = statementInterval(one, schedule);
       if (interval === null) return null;
+      const before = sameStage ? prior!.statements[number] : null;
       return {
         interval,
-        bodies: [...new Set(reads.statements[number]!.unknowns.map((
+        bodies: before?.bodies ?? [...new Set(reads.statements[number]!.unknowns.map((
           { body },
         ): number => body))].sort(
           (a: number, b: number): number => a - b,
@@ -99,8 +132,8 @@ export function prepareCheck(
           moment: number,
         ): IAutoMovieMotionInterval =>
           ({ start: schedule.seconds[moment]!, end: schedule.seconds[moment]! })),
-        ground: prepareTieGround(staging, number),
-        plain: askPlainMeasure(staging.statements, number),
+        ground: before !== null && before !== undefined ? before.ground : prepareTieGround(staging, number),
+        plain: before !== null && before !== undefined ? before.plain : askPlainMeasure(staging.statements, number),
       };
     }),
   };
