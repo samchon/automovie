@@ -98,6 +98,24 @@ export function projectShot(
       "scene",
       "environment",
     ]);
+  let backdropLimits: Map<string, number> | undefined;
+  if (!clockOnly && environment !== null) {
+    const envEntries = context
+      .member("environment", environment.id, environment.scope)
+      ?.field("entries")?.value;
+    if (envEntries) {
+      for (const entry of envEntries) {
+        if (
+          entry.content.type === "object" &&
+          typeof entry.content.minimumViewingDistance === "number" &&
+          entry.content.minimumViewingDistance > 0
+        ) {
+          backdropLimits ??= new Map();
+          backdropLimits.set(entry.id, entry.content.minimumViewingDistance);
+        }
+      }
+    }
+  }
   const earlier: ReturnType<typeof projectEarlier> = projectEarlier(
     context,
     scene,
@@ -136,6 +154,7 @@ export function projectShot(
       return earlier.before;
     },
     environment,
+    ...(backdropLimits ? { backdropLimits } : {}),
     shot: {
       type: "shot",
       id: selection.id,

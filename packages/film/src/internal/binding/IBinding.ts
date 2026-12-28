@@ -24,6 +24,8 @@ export interface IBinding {
   /** Linked continuation prefix node rooted at this shot's own scene. */
   readonly chain?: IBinding.IEarlierNode;
   readonly environment: IAutoMovieCompilerSelection<"environment"> | null;
+  /** Minimum viewing distances in metres declared on environment backdrop objects, keyed by entry id. */
+  readonly backdropLimits?: ReadonlyMap<string, number>;
   /** Every body of the staging that has a picture. */
   readonly models: readonly {
     readonly id: string;

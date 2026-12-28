@@ -17,6 +17,7 @@ import type { IBinding } from "../binding/IBinding";
 import type { IFilmResult } from "../binding/IFilmResult";
 import type { filmQueries } from "../binding/filmQueries";
 import type { ICameraSample } from "../camera/ICameraSample";
+import { environmentRegionPoints } from "../camera/environmentRegionPoints";
 import { exposure } from "../camera/exposure";
 import { frameInputs } from "../camera/frameInputs";
 import { framesPerformer } from "../camera/framesPerformer";
@@ -38,6 +39,7 @@ import { addTime } from "../edit-clock/addTime";
 import { displayTime } from "../edit-clock/displayTime";
 import { exactSeconds } from "../edit-clock/exactSeconds";
 import { subtractTime } from "../edit-clock/subtractTime";
+import { checkShotBackdropDistance } from "../inspection/checkShotBackdropDistance";
 import { flameFindings } from "../lighting/flameFindings";
 import { prepareCarriedLights } from "../lighting/prepareCarriedLights";
 import { prepareFlames } from "../lighting/prepareFlames";
@@ -150,6 +152,18 @@ export function prepareShot(
       told,
     ), told);
   }
+  const resolveEnvironmentPoints =
+    inputs.environmentTargets.size > 0 && stage !== null
+      ? environmentRegionPoints({
+          anchors:
+            take(
+              "placement",
+              "The environment anchors are unavailable.",
+              request.environment.anchors(stage),
+            ) ?? [],
+          placements: stage.placements,
+        })
+      : undefined;
   const played: IStagedScene | null = gather(
     found,
     prepareStagedScene(
@@ -159,6 +173,7 @@ export function prepareShot(
       inputs,
       stage?.placements ?? [],
       { radius: clearance.radius, world },
+      resolveEnvironmentPoints,
     ),
   );
   if (!played) return conclude<IShotReader | null>(null, found);
@@ -595,6 +610,49 @@ export function prepareShot(
     );
   } else {
     contacts = new Map();
+  }
+  if (binding.backdropLimits && binding.backdropLimits.size > 0 && stage !== null) {
+    const backdrops: checkShotBackdropDistance.IBackdrop[] = [];
+    for (const item of stage.placements) {
+      if (item.path.length !== 1 || !item.bounds) continue;
+      const limit: number | undefined = binding.backdropLimits.get(item.path[0]!);
+      if (limit === undefined) continue;
+      backdrops.push({
+        id: item.path[0]!,
+        bounds: item.bounds,
+        minimumViewingDistance: limit,
+      });
+    }
+    if (backdrops.length > 0) {
+      const cameraSamples: checkShotBackdropDistance.ICameraPathSample[] = [];
+      if (rests && fixed !== null) {
+        cameraSamples.push({ time: interval[0], position: fixed.position });
+      } else {
+        const keyTimes: readonly number[] =
+          placement.type === "move"
+            ? [start + placement.start, start + placement.end]
+            : placement.type === "keys"
+              ? placement.keys.map((key) => start + key.seconds)
+              : [];
+        const uniqueTimes: number[] = [
+          ...new Set([interval[0], ...samples, ...keyTimes, interval[1]]),
+        ]
+          .filter((time) => covers(time))
+          .sort((a, b) => a - b);
+        for (const time of uniqueTimes) {
+          const posed = camera(time);
+          if (posed.success)
+            cameraSamples.push({ time, position: posed.value.camera.position });
+        }
+      }
+      if (cameraSamples.length > 0) {
+        const checked = checkShotBackdropDistance({
+          backdrops,
+          samples: cameraSamples,
+        });
+        for (const item of checked.findings) found.errors.push(item);
+      }
+    }
   }
   return conclude<IShotReader | null>(
     {
