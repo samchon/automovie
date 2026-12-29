@@ -12,6 +12,8 @@ import type {
   IAutoMovieError,
   IAutoMoviePartPlay,
   IAutoMoviePartScene,
+  IAutoMoviePartUse,
+  IAutoMovieRig,
   IAutoMovieRigidTransform,
   IAutoMovieStagedMotion,
   IAutoMovieStaging,
@@ -20,6 +22,7 @@ import type {
   IAutoMovieStagingRidingSupport,
   IAutoMovieTransform,
 } from "@automovie/interface";
+import { AutoMovieKinematicsRigMaking } from "@automovie/kinematics";
 
 import { finding } from "../../diagnostics/finding";
 import type { IDatabase } from "../../records/IDatabase";
@@ -32,6 +35,7 @@ import type { IPartModelQueries } from "./IPartModelQueries";
 import { bindReplacedSpaceCouplings } from "./bindReplacedSpaceCouplings";
 import { bindRidingSupports } from "./bindRidingSupports";
 import { resolveOccurrencePathForReplacement } from "./resolveOccurrencePathForReplacement";
+import { resolveOccurrenceScale } from "./resolveOccurrenceScale";
 import { buildAttachmentRelations } from "./buildAttachmentRelations";
 import { collectSpaceControlLimits } from "./collectSpaceControlLimits";
 import { compileOpeningWalls } from "./compileOpeningWalls";
@@ -123,11 +127,36 @@ export function stagePartScene(
       const errors: IAutoMovieCompilerRegistry.IRelative<string>[] = [];
       const told: IAutoMovieCompilerRegistry.IRelative<string>[] = [];
       const known = new Map<string, IAutoMovieGeometryPartCompiled | null>();
+      const knownScaledRigs = new Map<string, IAutoMovieRig | null>();
+      const scaledRigByBody = new Map<string, IAutoMovieRig>();
       const knownRigRoots = new Map<string, string | undefined>();
       const rigInputs: Parameters<typeof defaultPartSceneTolerance>[0]["rigs"][number][] = [];
       const needDefaultTolerance: boolean = input.tolerance === undefined;
-      for (const { id, rig } of bodies) {
+      const scaleFaults: IAutoMovieCompilerFinding[] = [];
+      for (let bodyIndex: number = 0; bodyIndex < bodies.length; ++bodyIndex) {
+        const { id, rig, replaces, location } = bodies[bodyIndex]!;
+        const replacedInfo =
+          replaces === undefined
+            ? null
+            : resolveOccurrenceScale(
+                space,
+                resolveOccurrencePathForReplacement(replaces, space),
+              );
+        const replacedScale: number = replacedInfo?.scale ?? 1;
         if (rig.type === "rig") {
+          if (replacedScale !== 1) {
+            scaleFaults.push(
+              finding(
+                "conflict",
+                ["bodies", bodyIndex, "replaces"],
+                location ? [location] : [],
+                replacedScale,
+                "A replacement rig matching the scaled occurrence",
+                `The body "${id}" replaces an occurrence scaled by ${replacedScale} with a fixed inline rig.`,
+                "Reference the part-model so the replacement inherits the occurrence scale, or match the scaled rig.",
+              ),
+            );
+          }
           if (needDefaultTolerance)
             rigInputs.push({
               links: rig.links,
@@ -138,6 +167,19 @@ export function stagePartScene(
           continue;
         }
         if (rig.type === "reference" && rig.target === "rig") {
+          if (replacedScale !== 1) {
+            scaleFaults.push(
+              finding(
+                "conflict",
+                ["bodies", bodyIndex, "replaces"],
+                location ? [location] : [],
+                replacedScale,
+                "A replacement rig matching the scaled occurrence",
+                `The body "${id}" replaces an occurrence scaled by ${replacedScale} with a fixed rig reference "${rig.id}".`,
+                "Reference the part-model so the replacement inherits the occurrence scale, or supply a matching scaled rig.",
+              ),
+            );
+          }
           if (needDefaultTolerance) {
             const member = context.member("rig", rig.id, rig.scope);
             rigInputs.push({
@@ -151,18 +193,87 @@ export function stagePartScene(
         }
         if (rig.type !== "reference" || rig.target !== "part-model") continue;
         const { id: model, scope } = rig;
-        const key = scopedDeclarationKey(model, scope ?? []);
+        let appliedScale: number = 1;
+        if (replacedScale !== 1) {
+          if (replacedInfo?.referenceId === model) {
+            appliedScale = replacedScale;
+          } else {
+            const rootUse = context.member("part-model", model, scope)?.field("root")?.value as
+              | IAutoMoviePartUse
+              | undefined;
+            const ownRootScale: number | undefined = rootUse?.scale;
+            if (
+              ownRootScale !== undefined &&
+              Number.isFinite(ownRootScale) &&
+              ownRootScale > 0
+            ) {
+              if (
+                Math.abs(ownRootScale - replacedScale) >
+                1e-12 * Math.max(1, replacedScale)
+              ) {
+                scaleFaults.push(
+                  finding(
+                    "conflict",
+                    ["bodies", bodyIndex, "replaces"],
+                    location ? [location] : [],
+                    ownRootScale,
+                    `A replacement model scaled to ${replacedScale}`,
+                    `The body "${id}" replaces an occurrence scaled by ${replacedScale}, but part-model "${model}" declares scale ${ownRootScale}.`,
+                    "Match the replacement model's scale to the replaced occurrence or reference the base part-model.",
+                  ),
+                );
+              }
+            } else {
+              appliedScale = replacedScale;
+            }
+          }
+        }
+        const baseKey = scopedDeclarationKey(model, scope ?? []);
+        const key = appliedScale === 1 ? baseKey : `${baseKey}\0scale:${appliedScale}`;
         const prior = known.get(key);
         if (prior !== undefined) {
           if (prior !== null) compiledByBody.set(id, prior);
+          const priorRig = knownScaledRigs.get(key);
+          if (priorRig !== undefined && priorRig !== null) {
+            scaledRigByBody.set(id, priorRig);
+          }
           continue;
         }
-        const compiled = queries.compile(context, {
+        const compileInput = {
           id: model,
           ...(scope === undefined ? {} : { scope }),
-        }, "omit");
+          ...(appliedScale !== 1
+            ? { given: { values: {}, units: {}, scale: appliedScale } }
+            : {}),
+        };
+        const compiled = queries.compile(
+          context,
+          compileInput,
+          appliedScale === 1 ? "omit" : "model",
+        );
         known.set(key, compiled.value);
-        if (compiled.value !== null) compiledByBody.set(id, compiled.value);
+        if (compiled.value !== null) {
+          compiledByBody.set(id, compiled.value);
+          if (appliedScale !== 1) {
+            const fills = compiled.value.scene.outputs?.some(
+              ({ to }) =>
+                to.type === "fill" &&
+                (to.density !== undefined || to.mass !== undefined),
+            )
+              ? queries.fills(context, compileInput)
+              : undefined;
+            if (fills !== undefined && !fills.success) errors.push(...fills.errors);
+            if (fills?.warnings) told.push(...fills.warnings);
+            const madeRig = AutoMovieKinematicsRigMaking.partModel(
+              compiled.value,
+              { fills: fills?.value ?? [] },
+            );
+            if (!madeRig.success) errors.push(...madeRig.errors);
+            if (madeRig.warnings) told.push(...madeRig.warnings);
+            knownScaledRigs.set(key, madeRig.value);
+            if (madeRig.value !== null) scaledRigByBody.set(id, madeRig.value);
+          }
+        }
         // What is wrong with a model is told once, however many bodies have it.
         if (!compiled.success) errors.push(...compiled.errors);
         if (compiled.warnings) told.push(...compiled.warnings);
@@ -253,10 +364,17 @@ export function stagePartScene(
         return { success: false, value: null, errors, warnings: told };
       }
 
-      const faults: IAutoMovieCompilerFinding[] = [];
+      const faults: IAutoMovieCompilerFinding[] = [...scaleFaults];
       const invalid = validatePartPoseRequest(compiled, input.request);
       if (invalid.length > 0) errors.push(...invalid);
-      const standing = standForPlacement(bodies, kept.placed, faults, space);
+      const standingRaw = standForPlacement(bodies, kept.placed, faults, space);
+      const standing: readonly IAutoMovieStagingBody[] =
+        scaledRigByBody.size === 0
+          ? standingRaw
+          : standingRaw.map((body) => {
+              const scaledRig = scaledRigByBody.get(body.id);
+              return scaledRig === undefined ? body : { ...body, rig: scaledRig };
+            });
       const placementFaultCount: number = faults.length;
       const groups = input.statements;
       // Leave the author's names and references intact, including duplicate diagnostics.

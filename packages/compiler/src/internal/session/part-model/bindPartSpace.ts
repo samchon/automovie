@@ -29,9 +29,10 @@ export function bindPartSpace(
   const quantityBound = AutoMovieGeometryEnvironment.bindPartSpaceQuantities(space);
   const errors: Finding[] = [...quantityBound.errors];
   const warnings: Finding[] = [...quantityBound.warnings];
-  const owns: Map<IAutoMoviePartSpace, IOwn> = new Map();
+  const owns: Map<IAutoMoviePartSpace, Map<string, IOwn>> = new Map();
+  const byPath: Map<string, IOwn> = new Map();
   const placed: Map<string, IPlaced> = new Map();
-  const bound: IAutoMoviePartSpace = bindOwn(quantityBound.space, []).space;
+  const bound: IAutoMoviePartSpace = bindOwn(quantityBound.space, [], [], 1).space;
   enter(quantityBound.space, [], new Set());
   return {
     space: bound,
@@ -41,6 +42,7 @@ export function bindPartSpace(
       const tree = placed.get(JSON.stringify(path))?.tree;
       return tree !== undefined && tree.copies.size === 0 && tree.references.size === 0;
     },
+    scaleAt: (path) => placed.get(JSON.stringify(path))?.scale,
     copyAt: ([place, ...inside]) => {
       const own: IPlaced | undefined = placed.get(place!);
       if (own?.keyed && !inside.length) return own.tree.root;
@@ -53,12 +55,71 @@ export function bindPartSpace(
     },
   };
 
-  function bindOwn(one: IAutoMoviePartSpace, source: Path): IOwn {
-    const known: IOwn | undefined = owns.get(one);
-    if (known !== undefined) return known;
+  function validChildScale(scale: number | undefined): number {
+    return typeof scale === "number" && Number.isFinite(scale) && scale > 0
+      ? scale
+      : 1;
+  }
+
+  function composeUseScale(
+    declared: IAutoMoviePartUse,
+    inheritedScale: number,
+  ): IAutoMoviePartUse {
+    if (inheritedScale === 1) return declared;
+    if (declared.scale === undefined) {
+      return { ...declared, scale: inheritedScale };
+    }
+    if (
+      typeof declared.scale === "number" &&
+      Number.isFinite(declared.scale) &&
+      declared.scale > 0
+    ) {
+      const product: number = declared.scale * inheritedScale;
+      return product === declared.scale ? declared : { ...declared, scale: product };
+    }
+    // Preserve invalid authored scale untouched so `bindPartTree` reports its exact path.
+    return declared;
+  }
+
+  function recordedScaleOf(use: IAutoMoviePartUse): number | undefined {
+    const raw = use.scale;
+    return typeof raw === "number" && Number.isFinite(raw) && raw > 0 && raw !== 1
+      ? raw
+      : undefined;
+  }
+
+  function bindOwn(
+    one: IAutoMoviePartSpace,
+    source: Path,
+    spacePath: readonly string[],
+    inheritedScale: number,
+  ): IOwn {
+    const spaceKey: string = JSON.stringify(spacePath);
+    const rawScope = quantityBound.scopes.get(spaceKey);
+    const enclosing =
+      rawScope !== undefined &&
+      (Object.keys(rawScope.values).length > 0 || Object.keys(rawScope.units).length > 0)
+        ? rawScope
+        : undefined;
+    const scopeCacheKey: string =
+      enclosing === undefined && inheritedScale === 1
+        ? ""
+        : JSON.stringify([enclosing ?? null, inheritedScale]);
+    let bucket = owns.get(one);
+    const known: IOwn | undefined = bucket?.get(scopeCacheKey);
+    if (known !== undefined) {
+      byPath.set(spaceKey, known);
+      return known;
+    }
+    if (bucket === undefined) {
+      bucket = new Map();
+      owns.set(one, bucket);
+    }
     const uses: IPlaced[] = [];
     // A space inside itself meets the declared one here, and the layout tells the cycle.
-    owns.set(one, { space: one, uses });
+    const placeholder: IOwn = { space: one, uses };
+    bucket.set(scopeCacheKey, placeholder);
+    byPath.set(spaceKey, placeholder);
     const use = (
       path: readonly string[],
       declared: IAutoMoviePartUse,
@@ -67,7 +128,16 @@ export function bindPartSpace(
     ): IAutoMoviePartUse => {
       // Encode path segments as a JSON array so slash-containing placement names never collide with child paths.
       const root: string = JSON.stringify(path);
-      const tree: IBoundPartTree = bindPartTree(root, declared, models, undefined, copy);
+      const scaledDeclared: IAutoMoviePartUse = composeUseScale(declared, inheritedScale);
+      const effectiveScale: number | undefined = recordedScaleOf(scaledDeclared);
+      const tree: IBoundPartTree = bindPartTree(
+        root,
+        scaledDeclared,
+        models,
+        undefined,
+        copy,
+        enclosing,
+      );
       const place = (segments: Path): Path => [...at, "use", ...segments.slice(1)];
       const from = (finding: Finding): Finding => ({
         ...finding,
@@ -75,7 +145,14 @@ export function bindPartSpace(
       });
       errors.push(...tree.errors.map(from));
       warnings.push(...tree.warnings.map(from));
-      uses.push({ path, root, tree, place, keyed: copy !== undefined });
+      uses.push({
+        path,
+        root,
+        tree,
+        place,
+        keyed: copy !== undefined,
+        ...(effectiveScale !== undefined && { scale: effectiveScale }),
+      });
       return tree.root;
     };
     const made: IAutoMoviePartSpace = {
@@ -99,8 +176,29 @@ export function bindPartSpace(
       }),
       ...(one.children && {
         children: one.children.map((child, i) => {
-          const boundSpace = bindOwn(child.space, [...source, "children", i, "space"]).space;
+          const nextScale: number = inheritedScale * validChildScale(child.scale);
           if ("repeat" in child && child.repeat !== undefined) {
+            const { keys } = AutoMovieGeometryEnvironment.expandPartSpaceRepeat(child.repeat);
+            const defaultPath: readonly string[] = keys.length > 0
+              ? [...spacePath, child.name, keys[0]!]
+              : [...spacePath, child.name];
+            const boundSpace = bindOwn(
+              child.space,
+              [...source, "children", i, "space"],
+              defaultPath,
+              nextScale,
+            ).space;
+            for (const key of keys) {
+              const memberSpace = child.repeat.byKey?.[key]?.space;
+              if (memberSpace === undefined) {
+                bindOwn(
+                  child.space,
+                  [...source, "children", i, "space"],
+                  [...spacePath, child.name, key],
+                  nextScale,
+                );
+              }
+            }
             const byKey = child.repeat.byKey;
             if (!byKey) return { ...child, space: boundSpace };
             let anyByKeyChanged: boolean = false;
@@ -110,6 +208,8 @@ export function bindPartSpace(
                 const nextOvSpace = bindOwn(
                   ov.space,
                   [...source, "children", i, "repeat", "byKey", key, "space"],
+                  [...spacePath, child.name, key],
+                  nextScale,
                 ).space;
                 if (nextOvSpace !== ov.space) anyByKeyChanged = true;
                 nextByKey[key] = nextOvSpace === ov.space ? ov : { ...ov, space: nextOvSpace };
@@ -123,6 +223,12 @@ export function bindPartSpace(
               repeat: anyByKeyChanged ? { ...child.repeat, byKey: nextByKey } : child.repeat,
             };
           }
+          const boundSpace = bindOwn(
+            child.space,
+            [...source, "children", i, "space"],
+            [...spacePath, child.name],
+            nextScale,
+          ).space;
           return {
             ...child,
             space: boundSpace,
@@ -131,7 +237,8 @@ export function bindPartSpace(
       }),
     };
     const own: IOwn = { space: made, uses };
-    owns.set(one, own);
+    bucket.set(scopeCacheKey, own);
+    byPath.set(spaceKey, own);
     return own;
   }
 
@@ -143,7 +250,8 @@ export function bindPartSpace(
   ): void {
     if (active.has(one)) return;
     active.add(one);
-    for (const own of owns.get(one)!.uses)
+    const ownEntry = byPath.get(JSON.stringify(path)) ?? owns.get(one)?.values().next().value;
+    for (const own of ownEntry?.uses ?? [])
       placed.set(JSON.stringify([...path, ...own.path]), own);
     for (const child of one.children ?? []) {
       if ("repeat" in child && child.repeat !== undefined) {
@@ -167,6 +275,9 @@ interface IPlaced {
   /** First segment of the paths in its tree. */
   readonly root: string;
   readonly tree: IBoundPartTree;
+
+  /** Effective positive uniform scale factor (`!== 1`) captured before reference stripping (#8814). */
+  readonly scale?: number;
 
   /** The place in the space of what the tree places below its root. */
   readonly place: (segments: Path) => Path;

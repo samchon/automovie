@@ -1,10 +1,17 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryRigidTransform,
+} from "@automovie/geometry";
 import type {
   IAutoMovieError,
   IAutoMovieMotionInterval,
   IAutoMoviePartFrame,
   IAutoMoviePartPlay,
   IAutoMoviePartUndecided,
+  IAutoMoviePhysicalShape,
+  IAutoMovieRigSolid,
+  IAutoMovieRigidTransform,
   IAutoMovieStagedMotion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -218,12 +225,16 @@ export function measurePartClearancePieces(
         blockers.map((one): IPair => ({ a, id: bodies[i]!, ...one })),
       ),
     );
+    const slacks: readonly number[] = clearanceSlacks(
+      gap,
+      minAskedSolidExtent(motion, asked, rests),
+    );
     const proven = AutoMoviePhysicsClearanceProof.proveOpeningPieces({
       ask,
       pairs,
       domain: { from: interval.start, to: interval.end },
       gap,
-      slacks: SLACKS,
+      slacks,
       resolution: RESOLUTION,
       place: (at, out) => {
         place(at, out);
@@ -340,5 +351,90 @@ interface IPair {
   readonly other: string;
 }
 
+const IDENTITY_RIGID: IAutoMovieRigidTransform = {
+  position: { x: 0, y: 0, z: 0 },
+  rotation: { x: 0, y: 0, z: 0, w: 1 },
+};
+
 const SLACKS: readonly number[] = [1e-3, 1e-5];
+const MIN_REFINED_SLACK: number = 1e-12;
 const RESOLUTION: number = 1e-3;
+
+/**
+ * Derive coarse-to-fine clearance proof slacks without relaxing `gap` (#8814).
+ *
+ * Keeps `[1e-3, 1e-5]` first so normal-scale spans resolve immediately; appends
+ * descending geometric slacks only when `gap` or the smallest asked solid extent
+ * is miniature so Physics refines unresolved miniature brackets by local margin.
+ */
+function clearanceSlacks(gap: number, minExtent: number): readonly number[] {
+  const gapTarget: number = gap > 0 && Number.isFinite(gap) ? gap * 0.05 : Infinity;
+  const extentTarget: number =
+    minExtent > 0 && Number.isFinite(minExtent) ? minExtent * 1e-4 : Infinity;
+  const fineTarget: number = Math.min(gapTarget, extentTarget);
+  if (!Number.isFinite(fineTarget) || fineTarget >= SLACKS[SLACKS.length - 1]!) {
+    return SLACKS;
+  }
+  const floor: number = Math.max(MIN_REFINED_SLACK, fineTarget * 1e-2);
+  const out: number[] = [...SLACKS];
+  let current: number = SLACKS[SLACKS.length - 1]!;
+  while (current > floor) {
+    current = Math.max(floor, current * 1e-2);
+    out.push(current);
+  }
+  return out;
+}
+
+function minAskedSolidExtent(
+  motion: IAutoMovieStagedMotion,
+  asked: readonly number[],
+  rests: readonly IPlayedOpening["rests"][number][],
+): number {
+  let minPositive: number = Infinity;
+  const recordSolid = (solid: IAutoMovieRigSolid): void => {
+    const extent: number = solidExtent(solid);
+    if (Number.isFinite(extent) && extent > 0 && extent < minPositive) {
+      minPositive = extent;
+    }
+  };
+  for (const bodyNumber of asked) {
+    for (const link of motion.bodies[bodyNumber]!.rig.rig.links) {
+      for (const solid of link.solids) recordSolid(solid);
+    }
+  }
+  for (const rest of rests) {
+    for (const solid of rest.solids) recordSolid(solid);
+  }
+  return minPositive;
+}
+
+function solidExtent(solid: IAutoMovieRigSolid): number {
+  if (solid.kind === "terrain") return Infinity;
+  if (solid.kind === "cylinder") {
+    return Math.max(2 * solid.radius, 2 * solid.halfLength);
+  }
+  if (solid.kind === "mesh") {
+    const placePoint = AutoMovieGeometryRigidTransform.preparePoint(solid.transform);
+    const { positions } = solid;
+    let minX = Infinity;
+    let minY = Infinity;
+    let minZ = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    let maxZ = -Infinity;
+    for (let i: number = 0; i + 2 < positions.length; i += 3) {
+      const p = placePoint({ x: positions[i]!, y: positions[i + 1]!, z: positions[i + 2]! });
+      if (p.x < minX) minX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.z < minZ) minZ = p.z;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y > maxY) maxY = p.y;
+      if (p.z > maxZ) maxZ = p.z;
+    }
+    return minX <= maxX ? Math.max(maxX - minX, maxY - minY, maxZ - minZ) : Infinity;
+  }
+  const { min, max } = AutoMovieGeometryPhysics.preparePhysicalShapeBounds(
+    solid as IAutoMoviePhysicalShape,
+  )(IDENTITY_RIGID);
+  return Math.max(max.x - min.x, max.y - min.y, max.z - min.z);
+}

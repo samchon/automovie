@@ -538,6 +538,7 @@ export function registerPartModelQueries(
           // with the provenance, or declines when it needs the original path.
           return AutoMovieGeometryModel.scopePartResult(made, path.join("/"));
         },
+        scaleOf: (path) => bound.scaleAt(path),
         replacedPaths: replaced,
       });
       if (resolved.value === null) return joined(resolved, [bound, told]);
@@ -735,7 +736,8 @@ export function registerPartModelQueries(
     name: "partModel.appearance",
     frozen: true,
     settled: true,
-    identity: ({ id, scope }) => JSON.stringify([id, scope ?? []]),
+    identity: ({ id, scope, given }) =>
+      JSON.stringify(given === undefined ? [id, scope ?? []] : [id, scope ?? [], given]),
     execute(context, { input }) {
       const compiled = bodyMassQuery(context, { input });
       if (compiled.value === null)
@@ -812,7 +814,8 @@ export function registerPartModelQueries(
     name: "partModel.fills",
     frozen: true,
     settled: true,
-    identity: ({ id, scope }) => JSON.stringify([id, scope ?? []]),
+    identity: ({ id, scope, given }) =>
+      JSON.stringify(given === undefined ? [id, scope ?? []] : [id, scope ?? [], given]),
     execute(context, { input }) {
       const compiled = compileQuery(context, { input });
       if (compiled.value === null)
@@ -872,7 +875,8 @@ export function registerPartModelQueries(
     name: "partModel.restExtent",
     frozen: true,
     settled: true,
-    identity: ({ id, scope }) => JSON.stringify([id, scope ?? []]),
+    identity: ({ id, scope, given }) =>
+      JSON.stringify(given === undefined ? [id, scope ?? []] : [id, scope ?? [], given]),
     execute(context, { input }) {
       const compiled = compileQuery(context, { input });
       if (compiled.value === null)
@@ -914,7 +918,8 @@ export function registerPartModelQueries(
     name: "partModel.sites",
     frozen: true,
     settled: true,
-    identity: ({ id, scope }) => JSON.stringify([id, scope ?? []]),
+    identity: ({ id, scope, given }) =>
+      JSON.stringify(given === undefined ? [id, scope ?? []] : [id, scope ?? [], given]),
     execute(context, { input }) {
       const compiled = compileQuery(context, { input });
       if (compiled.value === null)
@@ -953,7 +958,8 @@ export function registerPartModelQueries(
     name: "partModel.freedoms",
     frozen: true,
     settled: true,
-    identity: ({ id, scope }) => JSON.stringify([id, scope ?? []]),
+    identity: ({ id, scope, given }) =>
+      JSON.stringify(given === undefined ? [id, scope ?? []] : [id, scope ?? [], given]),
     execute(context, { input }) {
       const compiled = compileQuery(context, { input });
       if (compiled.value === null)
@@ -1001,11 +1007,14 @@ export function registerPartModelQueries(
         use.detail === undefined &&
         use.seed === undefined &&
         use.values === undefined &&
+        use.choices === undefined &&
         use.draw === undefined &&
         use.bindings === undefined &&
         use.copies === undefined &&
         use.course === undefined &&
         use.mirror === undefined &&
+        use.share === undefined &&
+        use.scale === undefined &&
         use.slot === undefined;
       if (use.part.type === "reference" && hasNoOverrides && seed === undefined) {
         const refPartId: string = use.part.id;

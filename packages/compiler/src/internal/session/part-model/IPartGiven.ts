@@ -13,4 +13,7 @@ export interface IPartGiven {
 
   /** Seed that the model draws from. Absent, it draws from its own, or from none. */
   readonly seed?: number;
+
+  /** Effective positive uniform scale factor forwarded to the referenced model root (#8814). Absent means `1`. */
+  readonly scale?: number;
 }

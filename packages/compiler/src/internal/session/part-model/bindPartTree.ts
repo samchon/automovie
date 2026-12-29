@@ -56,8 +56,12 @@ export function bindPartTree(
   models: IPartModelSource,
   given?: IPartGiven,
   copy?: IOccurrence["copy"],
+  enclosing?: {
+    readonly values: Readonly<Record<string, number>>;
+    readonly units: Readonly<Record<string, string>>;
+  },
 ): IBoundPartTree {
-  return bindTreeInternal(id, root, models, given, copy, new Set([id]), new Map());
+  return bindTreeInternal(id, root, models, given, copy, new Set([id]), new Map(), enclosing);
 }
 
 function bindTreeInternal(
@@ -68,6 +72,10 @@ function bindTreeInternal(
   copy: IOccurrence["copy"] | undefined,
   activeRefs: ReadonlySet<string>,
   refDroppedCache: Map<string, IDroppedExports | undefined>,
+  enclosing?: {
+    readonly values: Readonly<Record<string, number>>;
+    readonly units: Readonly<Record<string, string>>;
+  },
 ): IBoundPartTree {
   const errors: Finding[] = [];
   const warnings: Finding[] = [];
@@ -79,7 +87,12 @@ function bindTreeInternal(
     use: root,
     path: [id],
     at: ["root"],
-    around: { values: given?.values ?? {}, units: given?.units ?? {}, choices: {}, seed: () => undefined },
+    around: {
+      values: enclosing ? extend(enclosing.values, given?.values ?? {}) : (given?.values ?? {}),
+      units: enclosing ? extend(enclosing.units, given?.units ?? {}) : (given?.units ?? {}),
+      choices: {},
+      seed: () => undefined,
+    },
     given,
     ...(copy && { copy }),
   });
@@ -178,9 +191,11 @@ function bindTreeInternal(
       values: extend(around.values, values),
       units: extend(around.units, units),
     });
+    const effectiveScale: number | undefined = readScale(occurrence);
     const preserved = {
       ...(use.location && { location: use.location }),
       ...(use.mirror && { mirror: use.mirror }),
+      ...(use.share !== undefined && { share: use.share }),
       ...(copy === undefined && use.course && { course: use.course }),
       ...(boundSlot !== undefined && { slot: boundSlot }),
     };
@@ -191,7 +206,14 @@ function bindTreeInternal(
           "A non-empty part-model identifier", "Referenced part-model id cannot be empty.",
           "Specify a registered part-model id."));
       const refGiven = target !== null
-        ? giveTo(part.id, target, { values, units, choices: statedChoices, own, seed })
+        ? giveTo(part.id, target, {
+            values,
+            units,
+            choices: statedChoices,
+            own,
+            seed,
+            scale: effectiveScale,
+          })
         : undefined;
       references.set(JSON.stringify(path), {
         at: [...at, "part"],
@@ -227,8 +249,14 @@ function bindTreeInternal(
         }
       }
       const detail: IAutoMoviePartUse["detail"] = copy?.value.detail ?? use.detail ?? target?.detail;
+      // Fold resolved reference scale into `referenceAt.given.scale` and strip `scale` on the
+      // bound reference node so `resolveCompiled` caches once per `(id, scope, scale)` without
+      // double-scaling; preserve raw `scale` fallback only when target resolution is unavailable.
+      const fallbackScale = target === null && effectiveScale !== undefined
+        ? { scale: effectiveScale }
+        : {};
       return {
-        use: { part, ...preserved, ...(detail && { detail }) },
+        use: { part, ...preserved, ...fallbackScale, ...(detail && { detail }) },
         ...(refDropped && { dropped: refDropped }),
       };
     }
@@ -253,6 +281,7 @@ function bindTreeInternal(
     if (
       bound === part &&
       boundSlot === use.slot &&
+      effectiveScale === use.scale &&
       use.draw === undefined &&
       use.choices === undefined &&
       Object.keys(values).length === 0 &&
@@ -264,6 +293,7 @@ function bindTreeInternal(
       use: {
         part: bound,
         ...preserved,
+        ...(effectiveScale !== undefined && { scale: effectiveScale }),
         ...(detail && { detail }),
         values,
         draw: { family: use.draw?.family ?? "", units },
@@ -407,12 +437,13 @@ function bindTreeInternal(
   function giveTo(
     model: string,
     target: IAutoMoviePartUse,
-    { values, units, choices, own, seed }: {
+    { values, units, choices, own, seed, scale }: {
       readonly values: Readonly<Record<string, number>>;
       readonly units: Units;
       readonly choices: Readonly<Record<string, string>>;
       readonly own: number | undefined;
       readonly seed: () => number | undefined;
+      readonly scale: number | undefined;
     },
   ): Pick<IBoundPartReference, "given"> {
     const { cyclic, draws } = models.outline(model);
@@ -421,15 +452,60 @@ function bindTreeInternal(
     const seeded: boolean = target.seed !== undefined || target.draw?.seed !== undefined;
     const lent: number | undefined = !draws ? undefined : seeded ? own : seed();
     const hasChoices: boolean = Object.keys(choices).length > 0;
-    if (Object.keys(values).length === 0 && !hasChoices && lent === undefined) return {};
+    if (Object.keys(values).length === 0 && !hasChoices && lent === undefined && scale === undefined)
+      return {};
     return {
       given: {
         values,
         units,
         ...(hasChoices && { choices }),
         ...(lent !== undefined && { seed: lent }),
+        ...(scale !== undefined && { scale }),
       },
     };
+  }
+
+  /** Validate and combine `given.scale` with `use.scale`, rejecting nonpositive or nonfinite factors. */
+  function readScale({ use, at, given }: IOccurrence): number | undefined {
+    let ownScale: number | undefined;
+    if (use.scale !== undefined) {
+      if (typeof use.scale === "number" && Number.isFinite(use.scale) && use.scale > 0) {
+        ownScale = use.scale === 1 ? undefined : use.scale;
+      } else {
+        tell(
+          errors,
+          finding(
+            "range",
+            [...at, "scale"],
+            use.scale,
+            "A positive finite scale factor",
+            `Uniform scale factor ${use.scale} must be finite and greater than 0.`,
+            "Supply a positive finite number for scale, or omit it for 1.",
+          ),
+        );
+      }
+    }
+    const givenScale: number | undefined =
+      given?.scale !== undefined && Number.isFinite(given.scale) && given.scale > 0
+        ? given.scale
+        : undefined;
+    if (givenScale === undefined && ownScale === undefined) return undefined;
+    const product: number = (givenScale ?? 1) * (ownScale ?? 1);
+    if (!Number.isFinite(product) || product <= 0) {
+      tell(
+        errors,
+        finding(
+          "range",
+          [...at, "scale"],
+          use.scale ?? given?.scale ?? product,
+          "A positive finite combined scale factor",
+          `Combined uniform scale factor ${product} overflows or is not positive.`,
+          "Use nested scale factors whose product stays positive and finite.",
+        ),
+      );
+      return undefined;
+    }
+    return product === 1 ? undefined : product;
   }
 
   /**
@@ -1096,11 +1172,21 @@ function bindTreeInternal(
       const { key, frame, detail } = copy;
       own.push({ key, ...(frame && { frame }), ...(detail && { detail }) });
     }
+    const validContainerScale: number | undefined =
+      use.scale !== undefined &&
+      typeof use.scale === "number" &&
+      Number.isFinite(use.scale) &&
+      use.scale > 0 &&
+      use.scale !== 1
+        ? use.scale
+        : undefined;
     return {
       use: {
         part: use.part,
         ...(use.location && { location: use.location }),
         ...(use.mirror && { mirror: use.mirror }),
+        ...(use.share !== undefined && { share: use.share }),
+        ...(use.part.type !== "reference" && validContainerScale !== undefined && { scale: validContainerScale }),
         ...(use.course && { course: use.course }),
         copies: own,
       },
@@ -1211,7 +1297,7 @@ interface IOccurrence {
 /** What an occurrence can read of the assembly that holds it. */
 interface IAround {
   readonly values: Readonly<Record<string, number>>;
-  readonly units: Units;
+  readonly units: Readonly<Record<string, string>>;
   readonly choices: Readonly<Record<string, string>>;
 
   /** Read the seed that its occurrences derive theirs from. */
