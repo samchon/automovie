@@ -32,6 +32,12 @@ export namespace AutoMovieKinematicsLoadReading {
       second: number,
       side: AutoMovieCompilerSide,
     ) => readonly (Load | null)[];
+
+    /**
+     * Search a bound as in {@link over}. A subinterval of a proved standing span
+     * reuses its force. A moving span still checks each side and drawn frame.
+     */
+    readonly over: (query: Pick<IOverProps, "relation" | "interval" | "most">) => IOver;
   }
 
   /** What is read. */

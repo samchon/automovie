@@ -4,7 +4,9 @@ import type {
 
 import type { AutoMovieKinematicsLoadReading } from "../../services/AutoMovieKinematicsLoadReading";
 import { holdsAt } from "../staged-motion/holdsAt";
+import type { ILoadSearch } from "./ILoadSearch";
 import { createContext } from "./createContext";
+import { findLoadOver } from "./findLoadOver";
 import { loadStatement } from "./loadStatement";
 import { prepareBearingMeasure } from "./prepareBearingMeasure";
 import { prepareLoads } from "./prepareLoads";
@@ -22,14 +24,15 @@ export function prepareRelationLoads(
   demand: "reader" | "instant" = "reader",
 ): AutoMovieKinematicsLoadReading.IReader {
   const { motion } = props;
-  if (!motion.relations.length) return { read: () => [] };
-  let ready: AutoMovieKinematicsLoadReading.IReader | undefined;
+  const search: ILoadSearch = {};
+  let ready: Pick<AutoMovieKinematicsLoadReading.IReader, "read"> | undefined;
   return {
+    over: ({ relation, interval, most }) => findLoadOver({ ...props, relation, interval, most }, search),
     read(second, side) {
       if (!ready) {
         if (!motion.relations.some(({ interval }) => holdsAt(interval, second, side)))
           return motion.relations.map(() => null);
-        ready = activeReader(props, demand);
+        ready = activeReader(props, demand, search);
       }
       return ready.read(second, side);
     },
@@ -39,10 +42,11 @@ export function prepareRelationLoads(
 function activeReader(
   props: AutoMovieKinematicsLoadReading.IPrepareProps,
   demand: "reader" | "instant",
-): AutoMovieKinematicsLoadReading.IReader {
+  search: ILoadSearch,
+): Pick<AutoMovieKinematicsLoadReading.IReader, "read"> {
   const { motion } = props;
-  const context = createContext(props, null);
-  let measure: ReturnType<typeof prepareBearingMeasure> | undefined;
+  search.context ??= createContext(props, null);
+  const context = search.context;
   const occurrences: (
     | number
     | { readonly type: "unknown"; readonly missing: string }
@@ -65,7 +69,8 @@ function activeReader(
         occurrences[r] = index;
       }
       if (typeof index !== "number") return index;
-      measure ??= prepareBearingMeasure(context);
+      search.measure ??= prepareBearingMeasure(context);
+      const measure = search.measure;
       loadOf ??= prepareLoads(context, second, side, measure);
       const load = loadOf(index);
       if (load === null) return null;

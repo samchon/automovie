@@ -170,6 +170,32 @@ describe("Load of the relations of a motion at one second", (): void => {
     assert.equal(stationary, 0);
   });
 
+  test.each([8, 16])("one standing force answers %i changing bounds across a gravity edit and undo", (count) => {
+    const given = stand(FOUR_LEGGED_RIG);
+    for (const y of [-9.81, -5, -9.81]) {
+      const gravity = { x: 0, y, z: 0 };
+      const staging = { ...given.staging, staging: { ...given.staging.staging, gravity } };
+      let preparations = 0;
+      const input = {
+        ...given, staging: { ...staging, staging: {
+          ...staging.staging, get gravity() { ++preparations; return gravity; },
+        } },
+      };
+      const { over } = AutoMovieKinematicsLoadReading.prepare(input);
+      assert.deepEqual(over({ relation: 0, interval: { start: 1, end: 2 }, most: 0 }), { second: null, missing: null });
+      assert.equal(preparations, 0);
+      for (let i = 0; i < count; ++i) {
+        const start = i % 2 === 0 ? i / (2 * count) : (count - i) / (2 * count);
+        const most = i % 3 === 0 ? 3500 : i % 3 === 1 ? 5000 : 1000;
+        const query = { relation: 0, interval: { start, end: 1 }, most };
+        const result = over(query);
+        assert.deepEqual(result, { second: -480 * y > most ? start : null, missing: null });
+        assert.deepEqual(result, AutoMovieKinematicsLoadReading.over({ ...given, staging, ...query }));
+      }
+      assert.equal(preparations, 1);
+    }
+  });
+
   test("a stationary load is weighed once for each search, condition, range and trace", (): void => {
     const given = stand(FOUR_LEGGED_RIG);
     let reads: number = 0;
@@ -389,6 +415,7 @@ describe("Load of the relations of a motion at one second", (): void => {
         relation: 0, interval, most,
       });
       assert.deepEqual(result, { second: end, missing: null });
+      assert.deepEqual(reader.over({ relation: 0, interval, most }), result);
     }
   });
 
@@ -581,5 +608,9 @@ describe("Load of the relations of a motion at one second", (): void => {
     assert.deepEqual(dynamic.read(0.5, "right"),
       AutoMovieKinematicsLoadReading.read({ ...given, motion: impact, second: 0.5, side: "right" }));
     assert.ok(reads > before);
+    // Restoring original motion matches initial prepared and single-shot reads bit-for-bit.
+    const restored = AutoMovieKinematicsLoadReading.prepare(given);
+    assert.deepEqual(restored.read(0.5, "right"), reader.read(0.5, "right"));
+    assert.deepEqual(AutoMovieKinematicsLoadReading.read({ ...given, second: 0.5, side: "right" }), reader.read(0.5, "right"));
   });
 });

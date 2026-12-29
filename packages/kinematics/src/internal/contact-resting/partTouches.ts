@@ -31,6 +31,7 @@ export function partTouches(
   const laidTouches: readonly ITouch[] | undefined = timed.touches;
   if (!laidTouches?.length || touches.length === 0) return touches;
   let motion: IAutoMovieStagedMotion | null | undefined;
+  let reader: AutoMovieKinematicsLoadReading.IReader | undefined;
   let byFrame: Map<ITouch["a"], ITouch> | undefined;
   let byAddress: Map<string, number> | undefined;
   let nextTouch: number = 0;
@@ -67,10 +68,8 @@ export function partTouches(
     }
     const played: number | undefined = byAddress.get(key);
     if (played === undefined) continue;
-    const { second: until, missing } = AutoMovieKinematicsLoadReading.over({
-      staging,
-      schedule,
-      motion,
+    reader ??= AutoMovieKinematicsLoadReading.prepare({ staging, schedule, motion });
+    const { second: until, missing } = reader.over({
       relation: played,
       interval: { start: Math.max(begin, seconds[from]!), end: seconds[to]! },
       most: met.law.breaks,

@@ -7,6 +7,7 @@ import type {
 import type { AutoMovieKinematicsLoadReading } from "../../services/AutoMovieKinematicsLoadReading";
 import { frameBodies } from "../solve-order/frameBodies";
 import type { IBearing } from "./IBearing";
+import type { ILoadSearch } from "./ILoadSearch";
 import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureOpen } from "./IMeasureOpen";
 import { createContext } from "./createContext";
@@ -24,6 +25,7 @@ import { seenSeconds } from "./seenSeconds";
  */
 export function findLoadOver(
   props: AutoMovieKinematicsLoadReading.IOverProps,
+  search?: ILoadSearch,
 ): AutoMovieKinematicsLoadReading.IOver {
   const { staging, motion, relation: number, most } = props;
   const relation: IAutoMovieStagedRelation | undefined = motion.relations[number];
@@ -32,7 +34,11 @@ export function findLoadOver(
   const start: number = Math.max(props.interval.start, relation.interval.start);
   const end: number = Math.min(props.interval.end, relation.interval.end);
   if (!(start < end)) return { second: null, missing: null };
-  const context: IMeasureContext = createContext(props, null);
+  const held = search?.standing?.get(number);
+  if (held && held.start <= start && end <= held.end)
+    return { second: held.size > most ? start : null, missing: null };
+  const context: IMeasureContext = search?.context ?? createContext(props, null);
+  if (search) search.context = context;
   const statement: number = context.statementAt(relation.statement);
   const resolved = staging.statements[statement];
   if (resolved?.statement.type !== "relation" || resolved.frames.length < 2)
@@ -44,7 +50,8 @@ export function findLoadOver(
     frameBodies(resolved.frames[1]!).filter((body) => !staging.bodies[body]!.fixed),
   ];
   const distance: number = staging.staging.tolerance.distance;
-  const measure = prepareBearingMeasure(context);
+  const measure = search?.measure ?? prepareBearingMeasure(context);
+  if (search) search.measure = measure;
   const sides: readonly (readonly [own: readonly number[], other: readonly number[]])[] = [
     [bBodies, aBodies],
     [aBodies, bBodies],
@@ -101,8 +108,15 @@ export function findLoadOver(
     return { second: above, missing: null };
   };
   // A force proved constant over the question cannot cross after the start.
-  if (hasStandingLoads(context, { start, end }))
-    return check(start, "right") ?? { second: null, missing: null };
+  if (hasStandingLoads(context, { start, end })) {
+    const size = sizeAt(start, "right");
+    if (typeof size === "string") return { second: null, missing: size };
+    if (search) {
+      search.standing ??= new Map();
+      search.standing.set(number, { start, end, size });
+    }
+    return { second: size > most ? start : null, missing: null };
+  }
   const cuts: ReadonlySet<number> = new Set(
     cutBodies(motion, [relation.a, relation.b].flatMap(frameBodies), { start, end }, context.influences),
   );
