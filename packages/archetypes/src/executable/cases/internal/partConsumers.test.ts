@@ -9,7 +9,9 @@ import { AutoMovieArchetypeSandbag as Sandbag } from "../../../models/architectu
 import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeComb as Comb } from "../../../models/props/household/AutoMovieArchetypeComb";
 import { AutoMovieArchetypeTabletopSocialProps as Cards } from "../../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
+import { AutoMovieArchetypeSpacecraft as Spacecraft } from "../../../models/vehicles/air/AutoMovieArchetypeSpacecraft";
 import { AutoMovieArchetypeCar as Car } from "../../../models/vehicles/land/AutoMovieArchetypeCar";
+import { AutoMovieArchetypeBoat as Boat } from "../../../models/vehicles/water/AutoMovieArchetypeBoat";
 import { additionalPartConsumers } from "./additionalPartConsumers";
 import { collectCommittedPartFamilies } from "./collectCommittedPartFamilies";
 import { readArchetypeMigration } from "./readArchetypeMigration";
@@ -143,6 +145,23 @@ test("a stated unused car size and a detached wheel check each give one finding"
     assert.deepEqual(unread(name, part).filter(({ kind }) => kind === "size"), [{
       kind: "size", name, segments: ["root", "part", "uses", "drawn", "bindings", name],
     }]);
+  }
+});
+
+test("an author can still find a measurement stated for an absent fitting", () => {
+  const blade = { kind: "rowboat", bladeWidth: 0.12 } as const;
+  const deck = { walkwayLength: 3.5 };
+  for (const [name, bare, stated, fitted] of [
+    ["bladeWidth", Boat.part({ kind: "rowboat", oars: "none" }),
+      Boat.part({ ...blade, oars: "none" }), Boat.part(blade)],
+    ["walkwayLength", Spacecraft.part({ walkway: false }),
+      Spacecraft.part({ ...deck, walkway: false }), Spacecraft.part(deck)],
+  ] as const) {
+    assert.deepEqual(unread(name, bare), []);
+    assert.deepEqual(unread(name, stated), [{
+      kind: "size", name, segments: ["root", "part", "uses", "drawn", "bindings", name],
+    }]);
+    assert.deepEqual(unread(name, fitted), []);
   }
 });
 
