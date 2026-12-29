@@ -134,7 +134,8 @@ function readTiming(times: IRuns, offsets?: IRuns): IMp4SampleTable["timing"] {
   let firstCts: number = Infinity;
   let lastCts: number = -Infinity;
   for (let i: number = 0; i < times.runs; ++i) {
-    let [samples, ticks] = times.at(i);
+    const [count, ticks] = times.at(i);
+    let samples: number = count;
     while (samples > 0) {
       while (left === 0) [left, shift] = offsets!.at(run++);
       const length: number = Math.min(left, samples);

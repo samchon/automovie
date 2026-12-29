@@ -166,7 +166,10 @@ test("Group candidate records once and avoid signing ineligible changes", () => 
       commission: String(count - i), candidate: null, requests: [], reviewedAt: null,
     }));
     const result = rateCandidates([...rows, rows[0]!]);
-    assert.deepEqual(result.map((row) => row.commission), rows.map((row) => row.commission).sort());
+    const order = count === 8
+      ? ["1", "2", "3", "4", "5", "6", "7", "8"]
+      : ["1", "10", "11", "12", "13", "14", "15", "16", "2", "3", "4", "5", "6", "7", "8", "9"];
+    assert.deepEqual(result.map((row) => row.commission), order);
     assert.equal(result.find((row) => row.commission === String(count))!.records, 2);
     assert.equal(reads, count + 1);
   }
