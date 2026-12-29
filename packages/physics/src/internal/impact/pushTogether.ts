@@ -3,6 +3,7 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IImpactAim } from "./IImpactAim";
 import type { IImpactContact } from "./IImpactContact";
 import type { IImpactPush } from "./IImpactPush";
+import type { IImpactResidual } from "./IImpactResidual";
 import type { IImpactSystem } from "./IImpactSystem";
 import { STILL } from "./STILL";
 import { solveTouch } from "./solveTouch";
@@ -24,7 +25,7 @@ import { stepTogether } from "./stepTogether";
 export function pushTogether(
   { inverse, speeds: begin, scales }: IImpactSystem,
   aims: readonly IImpactAim[],
-  residual?: { max: number },
+  residual?: IImpactResidual,
   initial?: IImpactPush,
   allContacts?: readonly IImpactContact[],
 ): IImpactPush {
@@ -61,9 +62,11 @@ export function pushTogether(
     { pushes, speeds }: IImpactPush,
     activeScales: Float64Array,
     meritOut?: { sumSq: number },
+    worstRowOut?: { row: number },
   ): number {
     let greatest: number = 0;
     let sumSq: number = 0;
+    if (worstRowOut) worstRowOut.row = -1;
     for (const { contact, aim, fixed } of aims) {
       const { row, wide, friction, normal, values } = contact;
       const count: number = wide ? 3 : 1;
@@ -95,6 +98,7 @@ export function pushTogether(
           // Finite difference; measure normalized cross-row velocity impact below.
         } else {
           if (meritOut) meritOut.sumSq = Infinity;
+          if (worstRowOut) worstRowOut.row = row;
           return Infinity;
         }
         let rowMax: number = 0;
@@ -120,10 +124,14 @@ export function pushTogether(
             if (ratio > rowMax) rowMax = ratio;
           } else {
             if (meritOut) meritOut.sumSq = Infinity;
+            if (worstRowOut) worstRowOut.row = row;
             return Infinity;
           }
         }
-        if (rowMax > greatest) greatest = rowMax;
+        if (rowMax > greatest) {
+          greatest = rowMax;
+          if (worstRowOut) worstRowOut.row = row;
+        }
         sumSq += rowMax * rowMax;
       }
     }
@@ -197,8 +205,24 @@ export function pushTogether(
   const lastTouchResidual: { max: number } = { max: 0 };
   let change: number = sweep(state, scales, lastTouchResidual);
   if (aims.length === 1) {
-    if (residual && lastTouchResidual.max > residual.max)
-      residual.max = lastTouchResidual.max;
+    const worstRow: { row: number } = { row: aims[0]!.contact.row };
+    const preProjection: number = residualOf(state, scales);
+    if (projectCone(aims, state.pushes)) state = move(state.pushes);
+    const postProjection: number = residualOf(state, scales, undefined, worstRow);
+    const singleResidual: number = Math.max(lastTouchResidual.max, postProjection);
+    if (
+      residual &&
+      singleResidual > STILL &&
+      (singleResidual > residual.max || singleResidual === Infinity)
+    ) {
+      residual.max = singleResidual;
+      residual.source =
+        lastTouchResidual.max > postProjection ? "touch-bracket" : "post-projection";
+      residual.row = worstRow.row >= 0 ? worstRow.row : aims[0]!.contact.row;
+      residual.preProjection = preProjection;
+      residual.postProjection = postProjection;
+      residual.touchBracket = lastTouchResidual.max;
+    }
     return state;
   }
   const trialScales: Float64Array = new Float64Array(size);
@@ -317,15 +341,22 @@ export function pushTogether(
       plainSweeps = 0;
     }
   }
-  if (projectCone(aims, state.pushes)) {
-    state = move(state.pushes);
-    // Validate complementarity on the actual post-projection state including cross-row changes.
-    change = residualOf(state, scales);
-  }
-  const finalResidual: number =
-    change <= STILL ? lastTouchResidual.max : Math.max(lastTouchResidual.max, change);
-  if (residual && (finalResidual > residual.max || finalResidual === Infinity))
+  const preProjection: number = change;
+  projectCone(aims, state.pushes);
+  // Always rebuild final speeds cleanly from begin + inverse * acceptedPushes and measure
+  // the actual normalized post-cone complementarity mismatch on the returned state.
+  state = move(state.pushes);
+  const worstRow: { row: number } = { row: -1 };
+  const postProjection: number = residualOf(state, scales, undefined, worstRow);
+  const finalResidual: number = postProjection <= STILL ? 0 : postProjection;
+  if (residual && (finalResidual > residual.max || finalResidual === Infinity)) {
     residual.max = finalResidual;
+    residual.source = "post-projection";
+    residual.row = worstRow.row;
+    residual.preProjection = preProjection;
+    residual.postProjection = postProjection;
+    residual.touchBracket = lastTouchResidual.max;
+  }
   return state;
 }
 

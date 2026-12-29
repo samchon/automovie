@@ -7,7 +7,9 @@ import type { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpa
 import { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import type { IImpactAim } from "./IImpactAim";
 import type { IImpactPush } from "./IImpactPush";
+import type { IImpactResidual } from "./IImpactResidual";
 import type { IImpactSystem } from "./IImpactSystem";
+import { STILL } from "./STILL";
 import { composeImpactSystem } from "./composeImpactSystem";
 import { composeMass } from "./composeMass";
 import { factorSymmetric } from "./factorSymmetric";
@@ -15,6 +17,7 @@ import { prepareContact } from "./prepareContact";
 import { prepareImpactBody } from "./prepareImpactBody";
 import { pushTogether } from "./pushTogether";
 import { resolveImpact } from "./resolveImpact";
+import { resolveRounds } from "./resolveRounds";
 import { solveHalfSymmetric } from "./solveHalfSymmetric";
 import { solveSymmetric } from "./solveSymmetric";
 import { stepTogether } from "./stepTogether";
@@ -1497,5 +1500,182 @@ describe("impact optimization guards (W16, R9)", (): void => {
       nanContacts,
     );
     assert.ok(nanResidual.max > 1 / 1_073_741_824, `non-finite state must fail closed, got ${nanResidual.max}`);
+  });
+
+  test("separates discarded pre-driven trials from accepted residuals, retains compression inputs to restitution, and reports timestamp/pair/row provenance", (): void => {
+    // 1. Clean post-cone velocity reconstruction: verify pushTogether speeds === begin + inverse * pushes
+    //    and postProjection matches independent complementarity recomputation on a 2-contact coupled system.
+    const cInv = Float64Array.of(
+      2.0, 0.3, 0.0, 0.4, 0.1, 0.0,
+      0.3, 1.5, 0.1, 0.1, 0.3, 0.0,
+      0.0, 0.1, 1.4, 0.0, 0.0, 0.2,
+      0.4, 0.1, 0.0, 1.8, -0.2, 0.0,
+      0.1, 0.3, 0.0, -0.2, 1.6, 0.1,
+      0.0, 0.0, 0.2, 0.0, 0.1, 1.3,
+    );
+    const cBegin = Float64Array.of(-1.2, 0.8, -0.4, -0.9, -0.6, 0.5);
+    const cScales = Float64Array.of(1.2, 1.2, 1.2, 0.9, 0.9, 0.9);
+    const cContacts = [0, 3].map((row) => {
+      const blk = new Float64Array(9);
+      for (let r: number = 0; r < 3; ++r)
+        for (let c: number = 0; c < 3; ++c)
+          blk[3 * r + c] = cInv[(row + r) * 6 + (row + c)]!;
+      return prepareContact(row, blk, 0, { friction: 0.7, restitution: 0, stated: true });
+    });
+    const cRes: IImpactResidual = { max: 0 };
+    const cOut = pushTogether(
+      { rows: [], inverse: cInv, speeds: cBegin.slice(), scales: cScales },
+      cContacts.map((contact) => ({ contact, aim: 0, fixed: null })),
+      cRes,
+      undefined,
+      cContacts,
+    );
+    assert.equal(cRes.max, 0);
+    for (let r: number = 0; r < 6; ++r) {
+      let expectedV: number = cBegin[r]!;
+      for (let c: number = 0; c < 6; ++c) expectedV += cInv[r * 6 + c]! * cOut.pushes[c]!;
+      assert.ok(Math.abs(cOut.speeds[r]! - expectedV) <= 1e-12, `row ${r}: ${cOut.speeds[r]} vs ${expectedV}`);
+    }
+    for (const row of [0, 3]) {
+      const pn: number = cOut.pushes[row]!;
+      const pt: number = Math3.hypot(cOut.pushes[row + 1]!, cOut.pushes[row + 2]!);
+      assert.ok(pn >= 0 && pt <= 0.7 * pn + 1e-12);
+      assert.ok(cOut.speeds[row]! >= -STILL * cScales[row]! * 4);
+    }
+
+    // 2. Used compression input feeding restitution (restitution = 0.5, stated = false):
+    //    Anisotropic Painleve block (W_nn=51, W_nt=50, W_t1=51, W_t2=1.0025, mu=1.065) fails to
+    //    settle in compression; even though the subsequent fixed-normal restitution call has zero
+    //    residual, resolveRounds MUST retain the compression residual with phase="compression"
+    //    and source="compression-input".
+    const illBlock = Float64Array.of(
+      51, 50, 0,
+      50, 51, 0,
+      0, 0, 1.0025,
+    );
+    const restContact = prepareContact(0, illBlock, 0, { friction: 1.065, restitution: 0.5, stated: false });
+    const restCheck: IImpactResidual = { max: 0 };
+    const restPushes = new Float64Array(3);
+    resolveRounds(
+      {
+        rows: [],
+        inverse: illBlock,
+        speeds: Float64Array.of(-1, 1e10, 3e9),
+        scales: Float64Array.of(1, 1e10, 3e9),
+      },
+      [restContact],
+      restPushes,
+      restCheck,
+    );
+    assert.ok(restCheck.max > STILL, `expected retained compression-input residual > STILL, got ${restCheck.max}`);
+    assert.equal(restCheck.phase, "compression");
+    assert.equal(restCheck.source, "compression-input");
+    assert.equal(restCheck.row, 0);
+
+    // 3. Discarded pre-driven subset trial vs accepted expanded solve in resolveRounds:
+    //    Contact 0 alone is the same Painleve illBlock (slope < 0, jams in subset trial) and couples
+    //    with W_03 = +6, W_13 = +6.5, W_33 = 1 (strictly SPD, Schur det = 10.25 > 0) to frictionless
+    //    contact 1 (initially non-nearing at +0.01). Contact 0 drives contact 1 negative
+    //    ((6 - 6.5 * 1.065) * p0 < 0); once contact 1 joins, effective Schur slope becomes
+    //    15 - 1.065 * 11 = +3.285 > 0 and the accepted expanded solve converges to max === 0,
+    //    while the discarded subset trial stays isolated in discardedMax > STILL!
+    const drivenInv = Float64Array.of(
+      51, 50, 0, 6, 0, 0,
+      50, 51, 0, 6.5, 0, 0,
+      0, 0, 1.0025, 0, 0, 0,
+      6, 6.5, 0, 1, 0, 0,
+      0, 0, 0, 0, 1, 0,
+      0, 0, 0, 0, 0, 1,
+    );
+    const drivenContacts = [
+      prepareContact(0, illBlock, 0, { friction: 1.065, restitution: 0, stated: true }),
+      prepareContact(3, Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1), 0, { friction: 0, restitution: 0, stated: true }),
+    ];
+    const drivenRes: IImpactResidual = { max: 0 };
+    const drivenPushes = new Float64Array(6);
+    const drivenBegin = Float64Array.of(-1, 1e10, 3e9, 0.01, 0, 0);
+    const drivenSpeeds = drivenBegin.slice();
+    const drivenRest = resolveRounds(
+      {
+        rows: [],
+        inverse: drivenInv,
+        speeds: drivenSpeeds,
+        scales: Float64Array.of(1, 1e10, 3e9, 1, 1, 1),
+      },
+      drivenContacts,
+      drivenPushes,
+      drivenRes,
+    );
+    assert.equal(drivenRest, 0);
+    assert.equal(drivenRes.max, 0, `accepted expanded solve must converge with max=0, got ${drivenRes.max}`);
+    assert.ok(
+      (drivenRes.discardedMax ?? 0) > STILL,
+      `discarded pre-driven subset trial must be recorded separately in discardedMax > STILL, got ${drivenRes.discardedMax}`,
+    );
+    // Independently verify final velocities === drivenBegin + drivenInv * drivenPushes.
+    for (let r: number = 0; r < 6; ++r) {
+      let expectedV: number = drivenBegin[r]!;
+      for (let c: number = 0; c < 6; ++c) expectedV += drivenInv[r * 6 + c]! * drivenPushes[c]!;
+      assert.ok(
+        Math.abs(drivenSpeeds[r]! - expectedV) <= 1e-11 * Math.max(1, Math.abs(expectedV)),
+        `driven row ${r}: ${drivenSpeeds[r]} vs ${expectedV}`,
+      );
+    }
+
+    // 4. resolveImpact timestamp, representative vs actual pair, statement, and row-block provenance:
+    const badRes = resolveImpact({
+      second: 1.55,
+      bodies: [
+        {
+          body: 7,
+          root: "answers",
+          freedoms: [],
+          links: [{
+            origin: { x: 0, y: 0, z: 0 },
+            centre: { x: 0, y: 0, z: 0 },
+            mass: 1,
+            inertia: Float64Array.of(100, 100, 0.005, 0, 0, 0),
+            linear: { x: 1e10, y: -1, z: 3e9 },
+            angular: { x: 0, y: 0, z: 0 },
+          }],
+        },
+        {
+          body: 12,
+          root: "keeps",
+          freedoms: [],
+          links: [{
+            origin: { x: 0, y: 0, z: 0 },
+            centre: { x: 0, y: 0, z: 0 },
+            mass: null,
+            inertia: new Float64Array(6),
+            linear: { x: 0, y: 0, z: 0 },
+            angular: { x: 0, y: 0, z: 0 },
+          }],
+        },
+      ],
+      touches: [
+        {
+          statement: 41,
+          a: { body: 1, link: 0, answers: false },
+          b: { body: 0, link: 0, answers: true },
+          point: { x: 0.5, y: -0.5, z: 0 },
+          normal: { x: 0, y: 1, z: 0 },
+          response: { friction: 1.065, restitution: 0, compliance: 0, stated: true },
+        },
+      ],
+      joins: [],
+      pushes: [],
+    });
+    const provFindings = [
+      ...(badRes.success ? [] : badRes.errors),
+      ...(badRes.warnings ?? []),
+    ].filter((f) => f.kind === "undecided");
+    assert.ok(provFindings.length >= 1, "ill-conditioned near-jamming rod must preserve undecided finding");
+    const reason: string = provFindings[0]!.reason;
+    assert.ok(reason.includes("at second 1.55"), `expected exact strike second in: ${reason}`);
+    assert.ok(reason.includes("around body 7"), `expected representative global body 7 in: ${reason}`);
+    assert.ok(reason.includes(`still above ${STILL}`), `expected unchanged STILL in: ${reason}`);
+    assert.ok(/phase (compression|restitution|final-cap) round \d+/.test(reason), `expected phase/round in: ${reason}`);
+    assert.ok(/touch 0 stmt 41 pair body 12\.0-body 7\.0 rows 0\.\.2/.test(reason), `expected actual pair/statement/row block in: ${reason}`);
   });
 });

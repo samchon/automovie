@@ -178,11 +178,13 @@ export function strikeRigids(
   // Read only the movers referenced by colliding hits or active component joints/holds.
   let moverToLocal: Map<number, number> | undefined;
   const moverFrames: Float64Array[] = [];
+  const moverBodies: number[] = [];
   const indexOfMover = (mover: number): number => {
     const known = moverToLocal?.get(mover);
     if (known !== undefined) return known;
     const local = moverFrames.length;
     moverFrames.push(readMover(movers[mover]!, null, second, "left"));
+    moverBodies.push(movers[mover]!.body);
     moverToLocal ??= new Map();
     moverToLocal.set(mover, local);
     return local;
@@ -358,12 +360,13 @@ export function strikeRigids(
 
   const told: IFindingReport = report.open();
   const resolved: AutoMoviePhysicsImpact.IImpact = told.take(AutoMoviePhysicsImpact.resolve({
+    second,
     bodies: [
-      ...activeRigids.map((number, local): AutoMoviePhysicsImpact.IBody => {
+      ...activeRigids.map((number): AutoMoviePhysicsImpact.IBody => {
         const own: Float64Array = state.rigids.subarray(STATE * number, STATE * (number + 1));
         const ownShifts: readonly number[] = inner.get(number) ?? [];
         return {
-          body: local, root: "answers", freedoms: [],
+          body: rigids[number]!.body, root: "answers", freedoms: [],
           links: [
             { origin: vector(own, 0), centre: vector(own, 0), mass: rigids[number]!.mass, inertia: readMomentum(rigids[number]!, own, second).inertia, linear: vector(own, 7), angular: vector(own, 10, degrees) },
             ...(rigids[number]!.shape.firm ? [] : [-1, ...ownShifts].map((
@@ -376,7 +379,7 @@ export function strikeRigids(
         };
       }),
       ...moverFrames.map((frame, local): AutoMoviePhysicsImpact.IBody => ({
-        body: activeRigids.length + local, root: "keeps", freedoms: [],
+        body: moverBodies[local]!, root: "keeps", freedoms: [],
         links: [{ origin: vector(frame, 0), centre: vector(frame, 0), mass: null, inertia: new Float64Array(6), linear: vector(frame, 12), angular: vector(frame, 15, degrees) }],
       })),
     ],
@@ -400,7 +403,6 @@ export function strikeRigids(
             return {
               ...finding,
               segments: ["bodies", globalBody, ...finding.segments.slice(2)],
-              reason: finding.reason.replace(`body ${local}`, `body ${globalBody}`),
             };
         }
       }

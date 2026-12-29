@@ -14,6 +14,9 @@ import { assumeLinkMass } from "../internal/influence/assumeLinkMass";
 export namespace AutoMoviePhysicsImpact {
   /** What is asked. */
   export interface IProps {
+    /** Optional simulation or film second of this impact, carried into diagnostics for timestamp provenance. */
+    readonly second?: number;
+
     /** The bodies that can answer the impact. */
     readonly bodies: readonly IBody[];
 

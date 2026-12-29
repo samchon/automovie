@@ -1,6 +1,11 @@
 import type { IImpactAim } from "./IImpactAim";
 import type { IImpactContact } from "./IImpactContact";
 import type { IImpactPush } from "./IImpactPush";
+import type {
+  IImpactResidual,
+  ImpactResidualKind,
+  ImpactSolvePhase,
+} from "./IImpactResidual";
 import type { IImpactSystem } from "./IImpactSystem";
 import { STILL } from "./STILL";
 import { pushTogether } from "./pushTogether";
@@ -55,7 +60,7 @@ export function resolveRounds(
   system: IImpactSystem,
   contacts: readonly IImpactContact[],
   pushes: Float64Array,
-  residual?: { max: number },
+  residual?: IImpactResidual,
 ): number {
   const { speeds, scales } = system;
   const nearing = ({ row }: IImpactContact, at: Float64Array): boolean => at[row] <
@@ -63,6 +68,33 @@ export function resolveRounds(
   const add = (found: IImpactPush): void => {
     speeds.set(found.speeds);
     for (const [row, value] of found.pushes.entries()) pushes[row] += value;
+  };
+  const recordAccepted = (
+    own: IImpactResidual,
+    round: number,
+    phase: ImpactSolvePhase,
+    sourceOverride?: ImpactResidualKind,
+  ): void => {
+    if (!residual) return;
+    if (own.max > residual.max || own.max === Infinity) {
+      residual.max = own.max;
+      residual.round = round;
+      residual.phase = phase;
+      residual.source = sourceOverride ?? own.source ?? "post-projection";
+      residual.row = own.row ?? -1;
+      residual.preProjection = own.preProjection ?? own.max;
+      residual.postProjection = own.postProjection ?? own.max;
+      residual.touchBracket = own.touchBracket ?? 0;
+    }
+  };
+  const recordDiscarded = (own: IImpactResidual): void => {
+    if (!residual || own.max <= 0) return;
+    if (
+      residual.discardedMax === undefined ||
+      own.max > residual.discardedMax ||
+      own.max === Infinity
+    )
+      residual.discardedMax = own.max;
   };
 
   for (let round: number = 0; round < ROUNDS; ++round) {
@@ -74,7 +106,14 @@ export function resolveRounds(
       }),
     );
     if (aims.length === 0) return 0;
-    let found: IImpactPush = pushTogether(system, aims, residual, undefined, contacts);
+    let compressionRes: IImpactResidual = { max: 0 };
+    let found: IImpactPush = pushTogether(
+      system,
+      aims,
+      compressionRes,
+      undefined,
+      contacts,
+    );
     for (;;) {
       const { speeds: after } = found;
       const driven: readonly IImpactContact[] = contacts.filter(
@@ -84,34 +123,47 @@ export function resolveRounds(
       );
       // Each pass takes in one touch more at least, so it ends.
       if (!driven.length) break;
+      // The prior subset solve is superseded by the expanded solve and contributes
+      // nothing to accepted impulses or restitution inputs; track separately as discarded.
+      recordDiscarded(compressionRes);
       aims.push(...driven.map((contact) => ({ contact, aim: 0, fixed: null })));
-      found = pushTogether(system, aims, residual, found, contacts);
+      compressionRes = { max: 0 };
+      found = pushTogether(system, aims, compressionRes, found, contacts);
     }
     const { pushes: stopped } = found;
     const springs = ({ contact }: IImpactAim): boolean =>
       !contact.stated && contact.restitution > 0 && stopped[contact.row]! > 0;
     const back: readonly IImpactAim[] = aims.filter(springs);
     if (back.length) {
+      // Retain any unresolved compression residual because `stopped` feeds restitution's fixed impulses.
+      recordAccepted(compressionRes, round, "compression", "compression-input");
       const share: number = 1 +
         Math.min(...back.map(({ contact }) => contact.restitution));
+      const restRes: IImpactResidual = { max: 0 };
       found = pushTogether(
         system,
         aims.map((one) => (springs(one) ? { ...one, fixed: share * stopped[one.contact.row]! } : one)),
-        residual,
+        restRes,
         found,
         contacts,
       );
+      recordAccepted(restRes, round, "restitution");
+    } else {
+      recordAccepted(compressionRes, round, "compression");
     }
     add(found);
   }
-  if (contacts.some((one) => nearing(one, speeds)))
+  if (contacts.some((one) => nearing(one, speeds))) {
+    const capRes: IImpactResidual = { max: 0 };
     add(pushTogether(
       system,
       contacts.map((contact) => ({ contact, aim: 0, fixed: null })),
-      residual,
+      capRes,
       undefined,
       contacts,
     ));
+    recordAccepted(capRes, ROUNDS, "final-cap");
+  }
   const rest: number = Math.max(
     ...contacts.map(({ row }) => (scales[row] > 0 ? -speeds[row] / scales[row] : 0)),
   );

@@ -12,6 +12,7 @@ import type { IFinding } from "../findings/IFinding";
 import { answerWith } from "../findings/answerWith";
 import type { IImpactBody } from "./IImpactBody";
 import type { IImpactContact } from "./IImpactContact";
+import type { IImpactResidual } from "./IImpactResidual";
 import type { IImpactSystem } from "./IImpactSystem";
 import type { IImpactTouch } from "./IImpactTouch";
 import type { IProjectedJoins } from "./IProjectedJoins";
@@ -266,22 +267,45 @@ export function resolveImpact(
     );
     const before: Float64Array = system.speeds.slice();
     const own: Float64Array = new Float64Array(indices.length);
-    const residual: { max: number } = { max: 0 };
+    const residual: IImpactResidual = { max: 0 };
     const rest: number = contacts.length
       ? resolveRounds(system, contacts, own, residual)
       : 0;
+    const timeTag: string =
+      props.second !== undefined ? ` at second ${props.second}` : "";
+    const bodyId = (localIdx: number): number =>
+      localIdx >= 0 && localIdx < bodies.length ? bodies[localIdx]!.body : localIdx;
+    const repBody: number = label >= 0 ? bodyId(label) : label;
     if (rest > 0)
       unsettled.push(tellImpact(
         label >= 0 ? ["bodies", label] : [], "undecided", rest, "Touches that part, or stay together",
-        `The touches of the bodies around body ${label} still approach each other with ${rest.toPrecision(4)} of the speeds there after the last step. They go on with the speeds of that step.`,
+        `The touches of the bodies around body ${repBody}${timeTag} still approach each other with ${rest.toPrecision(4)} of the speeds there after the last step. They go on with the speeds of that step.`,
         "Give one of the bodies between them no rebound, or join those that move as one.",
       ));
-    else if (residual.max > STILL)
+    else if (residual.max > STILL) {
+      let rowDetail: string = "row unknown";
+      const localRow: number = residual.row ?? -1;
+      if (localRow >= 0 && localRow < indices.length) {
+        const origRow: number = indices[localRow]!;
+        if (origRow < 3 * touches.length) {
+          const touchIndex: number = Math.floor(origRow / 3);
+          const { statement, a, b } = touches[touchIndex]!.source;
+          rowDetail =
+            `touch ${touchIndex} stmt ${statement} pair body ${bodyId(a.body)}.${a.link}-body ${bodyId(b.body)}.${b.link} rows ${localRow}..${localRow + 2}`;
+        } else {
+          rowDetail = `row ${localRow}`;
+        }
+      }
+      const pre: number = residual.preProjection ?? residual.max;
+      const post: number = residual.postProjection ?? residual.max;
+      const phaseDetail: string =
+        `phase ${residual.phase ?? "compression"} round ${residual.round ?? 0} ${residual.source ?? "post-projection"} pre ${pre.toPrecision(4)} post ${post.toPrecision(4)}`;
       unsettled.push(tellImpact(
         label >= 0 ? ["bodies", label] : [], "undecided", residual.max, "Contact pushes converged within solver tolerance",
-        `The coupled contact solve around body ${label} reached its step cap with relative impulse change ${residual.max.toPrecision(4)} still above ${STILL}. The impulses of the last step are returned.`,
+        `The coupled contact solve around body ${repBody}${timeTag} reached its step cap with relative impulse change ${residual.max.toPrecision(4)} still above ${STILL} (${phaseDetail}; ${rowDetail}). The impulses of the last step are returned.`,
         "Reduce simultaneous friction coupling or relax redundant constraints.",
       ));
+    }
     for (const [join, push] of given.entries()) {
       own[count + join] = push;
       for (let row: number = 0; row < count; ++row)
