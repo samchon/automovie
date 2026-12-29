@@ -67,4 +67,46 @@ describe("A number over time as a curve", (): void => {
       }
     }
   });
+
+  test.each([2 ** -1026, -(2 ** -1026)])("a slope of %s keeps both interior rates when its reciprocal overflows", (slope) => {
+    const seconds = [0, 1, 2, 3];
+    const keys = seconds.map((second) => ({ value: second * slope }));
+    const curve = write({ keys }, seconds, 0, 3);
+    assert.ok(curve);
+    assert.equal(curve.coefficients[5], slope);
+    assert.equal(curve.coefficients[9], slope);
+    assert.equal(read(curve, 1.25), 1.25 * slope);
+  });
+
+  test("duplicate-second keys keep the later value and key reads scale linearly from N=32 to 2N=64", (): void => {
+    const duplicate = write(
+      { keys: [{ value: 1 }, { value: 5 }, { value: 9 }, { value: 4 }] },
+      [0, 1, 1, 2],
+      0,
+      2,
+    );
+    assert.ok(duplicate !== null);
+    assert.ok(Math.abs(read(duplicate, 0) - 1) < 1e-12);
+    assert.ok(Math.abs(read(duplicate, 1) - 9) < 1e-12);
+    assert.ok(Math.abs(read(duplicate, 2) - 4) < 1e-12);
+
+    const countKeyReads = (count: number): number => {
+      let keyReads: number = 0;
+      const keys = Array.from({ length: count }, (_, i) => ({
+        get value() {
+          ++keyReads;
+          return Math.sin(i * 0.25);
+        },
+      }));
+      const seconds = Array.from({ length: count }, (_, i) => i * 0.1);
+      const curve = write({ keys }, seconds, 0, (count - 1) * 0.1);
+      assert.ok(curve !== null);
+      assert.equal(curve.times.length, count);
+      return keyReads;
+    };
+    const r32 = countKeyReads(32);
+    const r64 = countKeyReads(64);
+    assert.equal(r32, 32);
+    assert.equal(r64, 64);
+  });
 });
