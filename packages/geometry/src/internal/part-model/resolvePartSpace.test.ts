@@ -250,7 +250,6 @@ describe("resolvePartSpace", () => {
   it("defers mass only on request across repeated and distinct space placements", () => {
     const counts = [8, 16].map((n) => {
       const crate = saloonSpace("plan").places[0]!;
-    const crateFrame = crate.frame as IAutoMoviePartDeclaredFrame;
       const space: IAutoMoviePartSpace = {
         type: "space", id: "room",
         places: Array.from({ length: n }, (_, i) => ({
