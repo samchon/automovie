@@ -85,7 +85,10 @@ export function keepOuterSkin(
   const faces = new Uint32Array(roots);
   let prior = -1, x = 0, y = 0, z = 0;
   for (let t = 0; t < count; ++t) {
-    const root = sheets === 1 ? 0 : find(t);
+    // Unions always point to a smaller index. Its final root is already
+    // known in this forward pass and can be reused when copying faces.
+    const root = sheets === 1 ? 0 : parent[parent[t]!]!;
+    if (sheets !== 1) parent[t] = root;
     if (root !== prior) {
       const o = 3 * indices[3 * root]!;
       x = p[o]!;
@@ -128,8 +131,16 @@ export function keepOuterSkin(
         [0, 1, 2].map((axis) => p[3 * indices[3 * root]! + axis]!.toFixed(4)).join(", ")} metres.`,
     });
   const kept: number[] = [];
-  const retained = indices.filter((_, i) => find(Math.floor(i / 3)) === outer);
-  for (const v of retained) places[v] = 0;
+  const retained = new Uint32Array(3 * faces[outer]!);
+  let write = 0;
+  for (let t = 0; t < count; ++t) {
+    if (sheets !== 1 && parent[t] !== outer) continue;
+    for (let i = 3 * t; i < 3 * t + 3; ++i) {
+      const vertex = indices[i]!;
+      places[vertex] = 0;
+      retained[write++] = vertex;
+    }
+  }
   for (let v = 0; v < owners.length; ++v)
     if (places[v] === 0) places[v] = kept.push(v) - 1;
   const pick = (source: Float64Array, width: number): Float64Array =>
@@ -137,6 +148,7 @@ export function keepOuterSkin(
       { length: width * kept.length },
       (_, i) => source[width * kept[Math.floor(i / width)]! + i % width]!,
     );
+  for (let i = 0; i < retained.length; ++i) retained[i] = places[retained[i]!]!;
   return {
     ...surface,
     notes: [...surface.notes, ...loose],
@@ -144,6 +156,6 @@ export function keepOuterSkin(
     ...(normals && { normals: pick(normals, 3) }),
     charts: pick(charts, 2),
     owners: Int32Array.from(kept, (v) => owners[v]!),
-    indices: retained.map((v) => places[v]!),
+    indices: retained,
   };
 }

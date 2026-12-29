@@ -37,7 +37,7 @@ import { packVertexIndices } from "./packVertexIndices";
  * repeated compaction is idempotent.
  */
 export function compactHumanSkin(
-  data: Omit<IAutoMovieHumanPreparedSkin, "coordinate" | "locate" | "instantiate">,
+  data: Pick<IAutoMovieHumanPreparedSkin, "bodyMesh" | "eyeMeshes" | "mouthMeshes">,
 ): void {
   compactMesh(data.bodyMesh);
   for (const eye of data.eyeMeshes) compactMesh(eye.mesh);
@@ -102,7 +102,17 @@ function compactColors(colors: ArrayLike<number>): Float32Array {
       continue;
     }
     if (v === 0) continue;
-    if (v < 0 || v > 1) return f32(colors);
+    if (v < 0 || v > 1) {
+      // The fallback has binary32 precision. Only leave the grid when
+      // the next pass would still see an out-of-range value.
+      const channel = Math.fround(v);
+      if (channel < 0 || channel > 1) {
+        for (let j = 0; j < len; ++j) out[j] = Math.fround(colors[j]!) + 0;
+        return out;
+      }
+      out[i] = channel + 0;
+      continue;
+    }
     out[i] = Math.round(v * 255) / 255;
   }
   if (colors instanceof Float32Array) {

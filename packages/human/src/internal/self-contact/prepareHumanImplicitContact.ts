@@ -128,6 +128,13 @@ export function prepareHumanImplicitContact(input: {
         numbers.set(bone, names.length);
         names.push(bone);
       }
+  const branches = new Map<string, string[]>();
+  for (const [child, carrier] of parents) {
+    if (carrier === null || !numbers.has(child)) continue;
+    const branch = branches.get(carrier);
+    if (branch) branch.push(child);
+    else branches.set(carrier, [child]);
+  }
   const regionIndices: Int32Array = new Int32Array(measured.regions.length);
   for (let i: number = 0; i < measured.regions.length; ++i)
     regionIndices[i] = numbers.get(measured.regions[i]!) ?? -1;
@@ -376,9 +383,8 @@ export function prepareHumanImplicitContact(input: {
     const start = restOf(bone).worldPosition;
     const parent: string | null = parents.get(bone) ?? null;
     const parentPos = parent === null ? null : restOf(parent).worldPosition;
-    const children: IAutoMovieResolvedBone[] = [...parents]
-      .filter(([child, carrier]): boolean => {
-        if (carrier !== bone || !numbers.has(child)) return false;
+    const children: IAutoMovieResolvedBone[] = (branches.get(bone) ?? [])
+      .filter((child): boolean => {
         if (parentPos === null) return true;
         // Include only distal continuation children (`(child - start) · (start - parent) > 0`),
         // so embedded sub-bones that fold back toward the parent (such as `jaw` under `head`)
@@ -391,7 +397,7 @@ export function prepareHumanImplicitContact(input: {
           0
         );
       })
-      .map(([child]): IAutoMovieResolvedBone => restOf(child));
+      .map((child): IAutoMovieResolvedBone => restOf(child));
     if (children.length > 0) {
       if (parent === null && children.length > 1) {
         let diverges: boolean = false;
@@ -541,17 +547,18 @@ function declarePairs(
   const parts: readonly string[] = [...parents.keys()].filter((link) =>
     held.has(link),
   );
+  const neighbours = parts.map(neighbourOf);
   parts.forEach((bone: string, i: number): void => {
-    const neighbour: string | null = neighbourOf(bone);
+    const neighbour: string | null = neighbours[i]!;
     const bend: IBend | undefined = bends.get(bone);
     if (neighbour !== null && bend !== undefined) {
       if (Math.max(-bend.least, bend.most) > FOLD)
         if (bend.hinge) baked.push({ bone, pair: [bone, neighbour] });
         else resolved.push([bone, neighbour]);
     }
-    for (const other of parts.slice(i + 1))
-      if (other !== neighbour && neighbourOf(other) !== bone)
-        resolved.push([bone, other]);
+    for (let j = i + 1; j < parts.length; ++j)
+      if (parts[j] !== neighbour && neighbours[j] !== bone)
+        resolved.push([bone, parts[j]!]);
   });
   return { baked, resolved };
 }

@@ -109,6 +109,7 @@ export function bindHumanAttachment(
         probeOf(attachment.roots, positions, bound, stride),
       );
   const shapes: Map<string, IShape> = new Map();
+  const targets: IAutoMovieMeshMorphTarget[] = [];
   const sources: readonly IAutoMovieMeshMorphTarget[] = body.targets ?? [];
   for (const target of sources) {
     if (poses.has(target.name)) continue;
@@ -140,7 +141,8 @@ export function bindHumanAttachment(
       shift[k] = drawnPositions[k]! - positions[k]!;
       turn[k] = drawnNormals[k]! - normals[k]!;
     }
-    shapes.set(target.name, { shift, turn });
+    if (poses.size === 0) pack(target, { shift, turn });
+    else shapes.set(target.name, { shift, turn });
   }
   // A key pose also moves shapes without keys, so those come first.
   for (const { name } of sources) {
@@ -148,11 +150,14 @@ export function bindHumanAttachment(
     if (pose !== undefined) shapes.set(name, undo(name, pose()));
   }
 
-  const targets: IAutoMovieMeshMorphTarget[] = [];
-  for (const target of sources) {
-    const shape: IShape | undefined = shapes.get(target.name);
-    if (shape === undefined) continue;
-    const { shift, turn }: IShape = shape;
+  if (poses.size)
+    for (const target of sources) {
+      const shape = shapes.get(target.name);
+      if (shape) pack(target, shape);
+      shapes.delete(target.name);
+    }
+
+  function pack(target: IAutoMovieMeshMorphTarget, { shift, turn }: IShape): void {
     const moved: number[] = [];
     for (let vertex: number = 0; vertex < vertices; ++vertex) {
       const v3: number = 3 * vertex;
@@ -163,7 +168,7 @@ export function bindHumanAttachment(
         moved.push(vertex);
     }
     const movedCount: number = moved.length;
-    if (movedCount === 0) continue;
+    if (movedCount === 0) return;
     const outPos: Float32Array = new Float32Array(3 * movedCount);
     const outNorm: Float32Array = new Float32Array(3 * movedCount);
     for (let i: number = 0; i < movedCount; ++i) {

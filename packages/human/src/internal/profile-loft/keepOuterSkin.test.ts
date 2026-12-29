@@ -23,6 +23,32 @@ function tetrahedra(...pieces: [size: number, at: number][]): IHumanSurface {
 }
 
 describe("keepOuterSkin", () => {
+  it.each([2, 4])("Resolve outer skin ownership once per source triangle across %i sheets", (count) => {
+    const mesh = tetrahedra(...Array.from({ length: count }, (_, i): [number, number] => [i + 1, 10 * i]));
+    const order = Uint32Array.from(mesh.indices, (_, i) =>
+      mesh.indices[12 * (Math.floor(i / 3) % count) + 3 * Math.floor(i / (3 * count)) + i % 3]!);
+    for (const reversed of [false, true]) {
+      const source = reversed ? order.map((_, i) => order[order.length - 3 - i + 2 * (i % 3)]!) : order;
+      let decisions = 0;
+      const indices = new Proxy(source, {
+        get(list, key) {
+          if (key === "filter") return (keep: (v: number, i: number) => boolean) =>
+            list.filter((v, i) => {
+              ++decisions;
+              return keep(v, i);
+            });
+          return Reflect.get(list, key, list);
+        },
+      });
+      const result = keepOuterSkin({ ...mesh, indices });
+      const start = 4 * (count - 1);
+      expect(result.indices).toEqual(source.filter((v) => v >= start).map((v) => v - start));
+      expect(result.owners).toEqual(mesh.owners.slice(start));
+      expect(result.notes).toHaveLength(count - 1);
+      expect(decisions).toBeLessThanOrEqual(source.length / 3);
+    }
+  });
+
   it("separates two closed fans that meet only at one corner", () => {
     const surface = tetrahedra([2, 0], [1, 0]);
     // Rotate the smaller tetrahedron half a turn and move it to the

@@ -54,11 +54,7 @@ export function createHumanSkinInstance(
     prepared.model.rig!,
   );
   const { admit, keyOf } = prepareAdmitHumanSkinPose(poser);
-  const weighBody: IWeighShapes = prepareWeighShapes(
-    bodyMesh.targets ?? [],
-    poser,
-    body !== undefined,
-  );
+  let weighBody: IWeighShapes | undefined;
   let skinInto: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> | undefined;
   let contact: AutoMovieGeometryImplicitSkinning.IMeshPlacement | undefined;
   let disposed: boolean = false;
@@ -66,7 +62,11 @@ export function createHumanSkinInstance(
   let currentPose: IAutoMovieRigPose = STILL;
   let place: () => RigPose.IPosedRig = () => poser.rest;
 
-  // Cached per poseRevision; allocated once per instance, released on dispose.
+  // Reading a new revision makes its misses visible. Only changed pose
+  // inputs invalidate the evaluation and the contact solution.
+  let generation = 0;
+  let projected = -1;
+  let projection: Float64Array | undefined;
   let cachedRevision: number = -1;
   let cachedPosed: RigPose.IPosedRig = poser.rest;
   let boneRevision: number = -1;
@@ -172,25 +172,26 @@ export function createHumanSkinInstance(
 
   function ensureEvaluated(): void {
     assertAlive();
-    if (cachedRevision === poseRevision) return;
+    if (cachedRevision === generation) return;
     // Recomputing follower twists from the bind rotations introduces a small
     // nonzero angle on a return to rest, even though no driver moved.
     cachedPosed = currentPose.root === null && currentPose.values.length === 0 ? poser.rest : place();
-    cachedRevision = poseRevision;
+    cachedRevision = generation;
   }
 
   function ensureBones(): void {
     ensureEvaluated();
-    if (boneRevision === poseRevision) return;
+    if (boneRevision === generation) return;
     cachedBones = RigPose.linkBones(poser.rig, cachedPosed.frames);
-    boneRevision = poseRevision;
+    boneRevision = generation;
   }
 
   function ensureMorphs(): void {
     ensureEvaluated();
-    if (morphRevision === poseRevision) return;
+    if (morphRevision === generation) return;
+    weighBody ??= prepareWeighShapes(bodyMesh.targets ?? [], poser, body !== undefined);
     cachedMorphs = weighBody(cachedPosed);
-    morphRevision = poseRevision;
+    morphRevision = generation;
   }
 
   // An attached branch can move without disturbing any joint of the skin.
@@ -229,7 +230,14 @@ export function createHumanSkinInstance(
     } else if (body) {
       ensureBones();
       contact ??= body();
-      bodyMiss = contact.project(cachedBones, positionBuffer, driven, all);
+      // A caller can edit its returned buffer. Keep the contact solution
+      // private so an equivalent restore also undoes such edits.
+      projection ??= new Float64Array(positionBuffer.length);
+      if (projected !== generation) {
+        bodyMiss = contact.project(cachedBones, projection, driven, all);
+        projected = generation;
+      }
+      positionBuffer.set(projection);
     } else {
       ensureBones();
       skinInto ??=
@@ -255,6 +263,7 @@ export function createHumanSkinInstance(
         value: { revision: poseRevision },
       };
     const { place: next, warnings } = admit(pose);
+    if (!samePose(currentPose, pose)) ++generation;
     currentPose = clonePose(pose);
     place = next;
     poseRevision += 1;
@@ -301,13 +310,14 @@ export function createHumanSkinInstance(
     },
     positions: bodyPositions,
     partPositions(name: string): Float64Array {
-      ensureBones();
+      assertAlive();
       let part: IPosedPart | undefined = parts.get(name);
       if (part === undefined) {
         part = preparePart(name);
         parts.set(name, part);
       }
       if (part.revision !== poseRevision) {
+        ensureBones();
         part.miss = part.pose(part.buffer);
         part.revision = poseRevision;
       }
@@ -328,8 +338,11 @@ export function createHumanSkinInstance(
       return cachedBones;
     },
     valueOf(coordinate: IAutoMovieRigCoordinate): number | null {
+      assertAlive();
+      const reader = poser.valueOf(coordinate);
+      if (!reader) return null;
       ensureEvaluated();
-      return poser.valueOf(coordinate)?.(cachedPosed) ?? null;
+      return reader(cachedPosed);
     },
     morphWeights(): readonly number[] {
       ensureMorphs();
@@ -354,6 +367,8 @@ export function createHumanSkinInstance(
       contact = undefined;
       parts.clear();
       positionBuffer = null;
+      projection = undefined;
+      weighBody = undefined;
       skinInto = undefined;
       currentPose = STILL;
       place = () => poser.rest;
@@ -365,6 +380,23 @@ export function createHumanSkinInstance(
 }
 
 const STILL: IAutoMovieRigPose = { root: null, values: [] };
+
+/** Preserve spelling and order, including duplicate or rejected inputs. */
+function samePose(a: IAutoMovieRigPose, b: IAutoMovieRigPose): boolean {
+  if (a.values.length !== b.values.length) return false;
+  if (a.root !== b.root) {
+    if (!a.root || !b.root) return false;
+    for (const axis of ["x", "y", "z"] as const)
+      if (!Object.is(a.root.position[axis], b.root.position[axis]) ||
+        !Object.is(a.root.rotation[axis], b.root.rotation[axis])) return false;
+    if (!Object.is(a.root.rotation.w, b.root.rotation.w)) return false;
+  }
+  return a.values.every(({ coordinate, value }, i) => {
+    const other = b.values[i]!;
+    return coordinate.of === other.coordinate.of && coordinate.axis === other.coordinate.axis &&
+      Object.is(value, other.value);
+  });
+}
 
 /** The weights of the shapes of one mesh in one pose. */
 interface IShapeWeights {

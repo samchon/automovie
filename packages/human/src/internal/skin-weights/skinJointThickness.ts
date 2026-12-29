@@ -36,6 +36,14 @@ export function skinJointThickness({ rest, parents, given, ends, depth }: {
   const turning: readonly IAutoMovieResolvedBone[] = rest.filter(
     ({ bone }) => !given.has(bone),
   );
+  const children = new Map<string, IAutoMovieVector3[]>();
+  for (const { bone, worldPosition } of turning) {
+    const parent = parents.get(bone);
+    if (parent == null) continue;
+    const group = children.get(parent);
+    if (group) group.push(worldPosition);
+    else children.set(parent, [worldPosition]);
+  }
   return turning.flatMap(({ bone, worldPosition: at }): IJoint[] => {
     if ((parents.get(bone) ?? null) === null) return [];
     const radius: number | null = thicknessOf(bone, at);
@@ -46,9 +54,7 @@ export function skinJointThickness({ rest, parents, given, ends, depth }: {
   function thicknessOf(bone: string, at: IAutoMovieVector3): number | null {
     const end: IAutoMovieVector3 | undefined = ends.get(bone)?.at(-1);
     const far: readonly IAutoMovieVector3[] = [
-      ...turning
-        .filter((one) => parents.get(one.bone) === bone)
-        .map((one) => one.worldPosition),
+      ...(children.get(bone) ?? []),
       ...(end === undefined ? [] : [end]),
     ];
     if (far.length === 0) return null;

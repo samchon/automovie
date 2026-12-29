@@ -103,6 +103,7 @@ export function weighSkinRows(input: IInput): IHumanBodyWeightDenseRows {
   const twists: ReturnType<typeof prepareTwistShares> = prepareTwistShares(
     rest,
     helpers,
+    slotOf,
   );
   const readers = palette.map((joint) => twists.get(joint));
   const rigid: ReadonlyMap<number, number> = plateSlots();
@@ -168,8 +169,7 @@ export function weighSkinRows(input: IInput): IHumanBodyWeightDenseRows {
             vertexPlace.z = positions[v3 + 2]!;
             placed = true;
           }
-          for (const part of share(vertexPlace))
-            add(slotOf.get(part.bone)!, weight * part.share);
+          share.distribute(vertexPlace, weight, add);
         }
       }
     }

@@ -42,7 +42,7 @@ export function prepareArchive(
   const construction: boolean = process.env.AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE === "1";
   const profiled: boolean = construction || process.env.AUTOMOVIE_HUMAN_SKIN_PROFILE === "1";
   const subStages: IHumanSkinSubStageProfile[] = [];
-  const start: number = performance.now();
+  const start: number = profiled ? performance.now() : 0;
   const observer: Pick<IPrepareHumanSkinOptions, "onStage" | "onSubStage" | "onContactProgress"> = {};
   if (profiled || host?.onStage !== undefined)
     observer.onStage = (stage: IAutoMovieHumanSkinPreparationStage): void => {
@@ -61,7 +61,7 @@ export function prepareArchive(
       ...(accuracy !== undefined && { accuracy }),
       human: { type: "human", id: revision, parameters },
     }, { type: "skinPreparation" }));
-    const resolved: number = performance.now();
+    const resolved: number = profiled ? performance.now() : 0;
     host?.onStage?.("shape");
     if (profiled) report("bind.shape", { elapsed: resolved - start });
     const input: Parameters<typeof prepareHumanSkinSurface>[0] = preparation;
@@ -70,7 +70,7 @@ export function prepareArchive(
       : prepareHumanSkinSurface(input);
     if (!surface.success)
       throw new Error(JSON.stringify(surface.errors), { cause: surface.errors });
-    const constructed: number = performance.now();
+    const constructed: number = profiled ? performance.now() : 0;
     host?.onStage?.("surface");
     if (profiled) report("bind.surface", { elapsed: constructed - start });
     const identity: string = digestHumanSkinSpec(spec);
@@ -85,7 +85,7 @@ export function prepareArchive(
         ...(host?.keep && { keep: host.keep }),
       },
     }, identity);
-    const bound: number = performance.now();
+    const bound: number = construction ? performance.now() : 0;
     const archive: Uint8Array = encodeHumanSkin(
       prepared, identity, HUMAN_SKIN_ARCHIVE_LIMIT,
       { includeCoordinates, ...(observer.onSubStage && { onSubStage: observer.onSubStage }) },

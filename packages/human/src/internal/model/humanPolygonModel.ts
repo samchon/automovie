@@ -51,11 +51,13 @@ export function humanPolygonModel(
   }
   const open: ReadonlySet<string> = new Set(attachments.flatMap(({ surfaces }) =>
     surfaces.filter(({ closed }) => !closed).map(({ id }) => id)));
-  const free: Set<string> = new Set(attachments.flatMap((one) =>
-    one.decorative ? one.surfaces.map(({ id }) => id) : []));
+  const free: Set<string> = new Set(contacts ? attachments.flatMap((one) =>
+    one.decorative ? one.surfaces.map(({ id }) => id) : []) : []);
+  const selected = Object.entries(look?.colors ?? {});
+  const names = selected.length ? new Set(modules.map(({ bone }) => bone)) : undefined;
   const colors: ReadonlyMap<string, string> = new Map(
-    Object.entries(look?.colors ?? {}).filter(([id, color]) => {
-      if (modules.some(({ bone }) => bone === id))
+    selected.filter(([id, color]) => {
+      if (names?.has(id))
         return admit(["colors", id], color);
       notice(["colors", id], "the id of a part of the polygon man",
         `No part is named ${id}.`, id);
@@ -85,12 +87,12 @@ export function humanPolygonModel(
     ({ id }) => id === figure.head,
   );
   const eyes: ReadonlyMap<string, IAutoMovieVector3> = new Map(
-    EYES.flatMap((eye) => {
+    look?.face ? EYES.flatMap((eye) => {
       const frame = frames.get(eye);
       return frame === undefined || head === undefined ? [] : [[
         eye, R.prepareLocalPoint(frames.get(head.attachedBone!)!)(frame.position),
       ]];
-    }),
+    }) : [],
   );
   const [left, right] = EYES.map((eye) => eyes.get(eye));
   const face = look?.face && head?.geometry.type === "mesh"
@@ -116,7 +118,7 @@ export function humanPolygonModel(
     ({ bone }) => bone === figure.pressed,
   );
   const channel: IAutoMovieRigChannel | undefined = front && chestChannel(
-    Array.from(front.positions).filter((_, i) => i % 3 === 2),
+    front.positions, 3,
   );
   const channels: readonly IAutoMovieRigChannel[] = [
     ...(face ? figureChannels(left !== undefined && right !== undefined) : []),

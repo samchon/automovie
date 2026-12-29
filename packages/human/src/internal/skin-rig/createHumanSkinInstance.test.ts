@@ -81,6 +81,43 @@ test("self-contact appends eye and tooth triangles in the same order at rest and
   }
 });
 
+test.each([16, 32])("Avoid unrelated pose evaluations on narrow or unchanged skin reads over %i edits", (count): void => {
+  const base = prepareFaceSkin();
+  let reads = 0;
+  let solves = 0;
+  const instance = createHumanSkinInstance({
+    ...base,
+    bodyMesh: { ...base.bodyMesh, get targets() { ++reads; return base.bodyMesh.targets!; } },
+  }, () => ({
+    project(_bones, out) {
+      ++solves;
+      out.set(base.bodyMesh.positions);
+      return { load: 0.25, stretched: false, leaned: false, flat: 0 };
+    },
+    skin(): never { throw new Error("Expected a contact projection."); },
+  }));
+  try {
+    instance.resolvedBones();
+    instance.partPositions("eye.globe");
+    assert.throws(() => instance.partPositions("unknown"), /no eye or mouth/);
+    assert.equal(instance.valueOf({ of: "unknown" }), null);
+    assert.equal(reads, 0);
+    const snapshot = instance.snapshot();
+    const original = instance.positions().slice();
+    for (let i = 1; i <= count; ++i) {
+      instance.positions()[0] = 123;
+      const result = i % 2 ? instance.patch({}) : instance.restore(snapshot);
+      assert.equal(result.value.revision, i);
+      assert.deepEqual(instance.missed(), []);
+      assert.deepEqual(instance.positions(), original);
+      assert.equal(instance.missed().length, 1);
+    }
+    assert.equal(solves, 1);
+  } finally {
+    instance.dispose();
+  }
+});
+
 test("only the first body read of each instance prepares its influence rows", (): void => {
   const base: IAutoMovieHumanPreparedSkin = prepareFaceSkin();
   const skin = base.bodyMesh.skin!;
@@ -173,6 +210,11 @@ for (const override of [false, true])
     });
     const control = RigPose.prepareRigPoser(rig);
     const instances = [counted.instantiate(), counted.instantiate()];
+    // First demand prepares each instance's readers. Later poses must
+    // never revisit a target declaration.
+    assert.equal(work.targets, 0);
+    for (const instance of instances) instance.morphWeights();
+    assert.equal(work.targets, instances.length * base.bodyMesh.targets!.length);
     const expected = { layouts: 0, borders: 0, frames: 0, targets: 0 };
     const clear = (): void => {
       work.layouts = work.borders = work.frames = work.targets = 0;

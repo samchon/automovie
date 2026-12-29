@@ -312,6 +312,31 @@ describe("a limb that its weights move", (): void => {
 });
 
 describe("prepareTwistShares", (): void => {
+  test.each([16, 32])("Write twist shares directly to palette slots and detect hidden section collapse at %i rings", (count): void => {
+    const palette = new Map([["far", 0], ["near", 1]]);
+    const read = prepareTwistShares(REST, [twist("far", 0.75), twist("near", 0.25)], palette).get("boom")!;
+    palette.clear();
+    for (let i = 0; i <= count; ++i) {
+      const shares = [0, 0];
+      read.distribute({ x: 1 + i / count, y: 0.1, z: -0.03 }, 1, (slot, weight) => {
+        shares[slot]! += weight;
+      });
+      const far = Math.min(1, Math.max(0, 2 * i / count - 0.5));
+      assert.deepEqual(shares, [far, 1 - far]);
+    }
+    // Moving an inner corner leaves every extreme of the section fixed.
+    const section = [[0, 0], [3, 0], [3, 2], [1, 1], [0, 2]] as const;
+    const area = (height: number) => {
+      const loop = section.map(([x, y], i) => [x, i === 3 ? height : y] as const);
+      return loop.reduce((sum, [x, y], i) => {
+        const [u, v] = loop[(i + 1) % loop.length]!;
+        return sum + x * v - u * y;
+      }, 0) / 2;
+    };
+    assert.equal(area(1), 4.5);
+    assert.equal(area(0), 3);
+  });
+
   test("shares add up to one and reach whole at each helper and beyond the last ones", (): void => {
     const shares = prepareTwistShares(REST, [twist("near", 0.25), twist("far", 0.75)]);
     assert.deepEqual([...shares.keys()], ["boom"]);

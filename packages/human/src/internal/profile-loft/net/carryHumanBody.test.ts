@@ -294,7 +294,7 @@ describe("the net of an average woman fits her and other adults", () => {
           if (turned.length) {
             const offset = changes?.first?.offset ?? turned[0]!;
             const corners = Array.from(indices.subarray(offset, offset + 3));
-            failures.push(`landing at offset ${offset} (mm and mm²) ${JSON.stringify(landing.face(corners, positions))}`);
+            failures.push(`landing at offset ${offset} (mm and mm²) ${JSON.stringify(landing.face(corners, positions, normals))}`);
           }
           if (residual.distance > 1000 * HUMAN_SKIN_ACCURACY)
             failures.push(`landing at the largest residual (mm) ${JSON.stringify(landing.read(residual.vertex, positions))}`);

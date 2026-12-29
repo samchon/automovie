@@ -34,6 +34,9 @@ interface ILanding {
 interface IFace {
   readonly corners: readonly ILanding[];
   readonly landedDots: readonly number[];
+  readonly positionsOnly: readonly number[];
+  readonly normalsOnly: readonly number[];
+  readonly openedDots: readonly number[];
 }
 
 interface ITrace {
@@ -41,7 +44,7 @@ interface ITrace {
   count(): number;
   coordinate(vertex: number, axis: number): number;
   read(vertex: number, final: Float64Array): ILanding;
-  face(vertices: readonly number[], final: Float64Array): IFace;
+  face(vertices: readonly number[], final: Float64Array, normals: Float64Array): IFace;
 }
 
 /** Foot and its normal, three lengths, two projection points and the landing normal. */
@@ -121,11 +124,22 @@ export function traceHumanNetLanding(net: Net, cut: Float64Array): ITrace {
       toOpened: V.distance(point, mesh(final)),
     };
   };
-  const face = (vertices: readonly number[], final: Float64Array): IFace => {
+  const face = (vertices: readonly number[], final: Float64Array, normals: Float64Array): IFace => {
     const corners: ILanding[] = vertices.map((vertex) => read(vertex, final));
     const [a, b, c] = corners;
     const area: Point = V.cross(V.sub(b!.point, a!.point), V.sub(c!.point, a!.point));
-    return { corners, landedDots: corners.map(({ landedNormal }) => V.dot(area, landedNormal)) };
+    // Hold one factor fixed at landing to separate a displacement that
+    // inverts the face from a change of the normals used to judge it.
+    const at = (source: Float64Array, { vertex }: ILanding): Point =>
+      [source[3 * vertex]!, source[3 * vertex + 1]!, source[3 * vertex + 2]!];
+    const origin = at(final, a!);
+    const opened = V.cross(V.sub(at(final, b!), origin), V.sub(at(final, c!), origin));
+    return {
+      corners, landedDots: corners.map(({ landedNormal }) => V.dot(area, landedNormal)),
+      positionsOnly: corners.map(({ landedNormal }) => V.dot(opened, landedNormal)),
+      normalsOnly: corners.map((corner) => V.dot(area, at(normals, corner))),
+      openedDots: corners.map((corner) => V.dot(opened, at(normals, corner))),
+    };
   };
   return { trace: { cut, land }, count: (): number => count, coordinate, read, face };
 }

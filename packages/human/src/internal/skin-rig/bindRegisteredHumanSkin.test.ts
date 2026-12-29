@@ -37,6 +37,7 @@ import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstructio
 import type { IRegisteredHumanSkin } from "./IRegisteredHumanSkin";
 import { HUMAN_SKIN_ARCHIVE_LIMIT } from "./archive/HUMAN_SKIN_ARCHIVE_LIMIT";
 import { bindRegisteredHumanSkin } from "./bindRegisteredHumanSkin";
+import { compactHumanSkin } from "./compactHumanSkin";
 import { registeredBodyMesh } from "./registeredBodyMesh";
 import { registeredHumanSkinRig } from "./registeredHumanSkinRig";
 import { registeredSkinJoints } from "./registeredSkinJoints";
@@ -126,6 +127,28 @@ test("each toe is a pivot of its own beside the bone that moves them all", (): v
     assert.deepEqual(stations[at + path.length - 1]!.joints, []);
     const local: IAutoMovieVector3 = R.preparePoint(rig.bindings.get(bone)!.inverseBind)(path[0]!);
     assert.ok(vclose(local, { x: 0, y: 0, z: 0 }, 1e-12));
+  }
+});
+
+test.each([16, 32])("Keep color and normal compaction idempotent across float fallback at %i rows", (rows): void => {
+  for (const excess of [2 ** -26, 0.125]) {
+    const colors = Array.from({ length: rows }, () => [0.5, -0, 1]).flat();
+    const normals = Array.from({ length: rows }, () => [0.25, -0, 2]).flat();
+    colors[colors.length - 1] = 1 + excess;
+    normals[normals.length - 1] = 2 + excess;
+    const target: IAutoMovieMeshMorphTarget = { name: "edge", positions: new Float32Array(rows * 3), normals };
+    const bodyMesh: IAutoMovieMesh = {
+      positions: new Float32Array(rows * 3), normals: null, uvs: null, indices: null, skin: null, colors, targets: [target],
+    };
+    const skin = { bodyMesh, eyeMeshes: [], mouthMeshes: [] };
+    compactHumanSkin(skin);
+    const once = structuredClone(bodyMesh);
+    compactHumanSkin(skin);
+    assert.deepEqual(bodyMesh, once);
+    assert.equal(bodyMesh.colors![0], excess < 0.125 ? Math.fround(128 / 255) : 0.5);
+    assert.equal(target.normals![0], excess < 0.125 ? Math.fround(4096 / 16383.5) : 0.25);
+    assert.equal(target.normals![1], 0);
+    assert.equal(bodyMesh.colors![1], 0);
   }
 });
 

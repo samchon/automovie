@@ -32,6 +32,27 @@ function paths(findings: readonly IAutoMovieHumanError[]): string[] {
   return findings.map(({ path }): string => path);
 }
 
+test("Recheck interacting measure laws after later edits and retain narrow feasible spans", (): void => {
+  const given = { body: { anatomy: { waistBreadth: 100, waistDepth: 100 } } };
+  const predict = () => ({ body: { anatomy: { waistBreadth: 200, waistDepth: 200 } } });
+  const fields = ["waistBreadth", "waistDepth"].map((key) => ["body", "anatomy", key]);
+  let visits = 0;
+  const paired = settleHumanMeasures(given, [
+    { fields, judge: ({ body: { anatomy: a } }) => a.waistBreadth <= a.waistDepth ? null : "Depth below breadth" },
+    { fields: [fields[0]!], judge: ({ body }) => body.anatomy.waistBreadth >= 110 ? null : "Breadth below 110" },
+    { fields: [["head", "height"]], judge: () => { ++visits; return null; } },
+  ], predict);
+  assert.equal(visits, 1);
+  const { waistBreadth, waistDepth } = paired.measures.body.anatomy;
+  assert.ok(waistBreadth >= 110 && waistDepth >= waistBreadth);
+  const narrow = settleHumanMeasures(given, [{
+    fields,
+    judge: ({ body }) => Object.values(body.anatomy).every((x) => x >= 101 && x <= 102) ? null : "Outside interval",
+  }], predict);
+  for (const value of Object.values(narrow.measures.body.anatomy))
+    assert.ok(value >= 101 && value < 101.01);
+});
+
 test("returns measures that agree as they came", (): void => {
   const person: IAutoMovieHumanParameters = structuredClone(HUMAN_TEST_PEOPLE.averageMan.params);
   const { measures, findings } = settle(person);

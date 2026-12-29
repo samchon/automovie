@@ -63,10 +63,31 @@ export function createHumanContactBakeEvaluator(
     angle: number,
   ): readonly IAutoMovieResolvedBone[] =>
     place([{ coordinate: { of: bone, axis: "flexion" }, value: angle }]).bones;
+  const byName = new Map(rest.map(({ bone }, index) => [bone, index]));
   const find = (
     bones: readonly IAutoMovieResolvedBone[],
     name: string,
-  ): IAutoMovieResolvedBone => bones.find(({ bone }) => bone === name)!;
+  ): IAutoMovieResolvedBone => bones[byName.get(name)!]!;
+
+  // A pair can share its stationary limb with several hinges. Index
+  // membership on first motion and skin each required rest region once.
+  type Limb = IHinge["limbs"][number];
+  const regions = new Map<number, number[]>();
+  const limbsByRegion = new Map<number, Limb>();
+  function restLimb(region: number): Limb {
+    const known = limbsByRegion.get(region);
+    if (known) return known;
+    if (regions.size === 0) {
+      for (const { pair } of jobs)
+        for (const member of pair) regions.set(member, []);
+      for (let v = 0; v < vertexRegions.length; ++v) regions.get(vertexRegions[v]!)?.push(v);
+    }
+    const vertices = Int32Array.from(regions.get(region)!);
+    regions.delete(region);
+    const limb = { vertices, points: skinned(rest, vertices) };
+    limbsByRegion.set(region, limb);
+    return limb;
+  }
 
   const hinges: (IHinge | undefined)[] = [];
   const hingeOf = (job: number): IHinge => (hinges[job] ??=
@@ -74,15 +95,6 @@ export function createHumanContactBakeEvaluator(
   function prepareHinge(
     { bone, pair: [turned, other] }: IHumanContactBakeJob,
   ): IHinge {
-    const members: number[][] = [turned, other].map((region) => {
-      const own: number[] = [];
-      for (let v: number = 0; v < vertexRegions.length; ++v)
-        if (
-        vertexRegions[v] === region
-      )
-        own.push(v);
-      return own;
-    });
     const open: IHinge["open"] = [
       find(rest, bone),
       find(rest, carriers[other]!),
@@ -99,21 +111,18 @@ export function createHumanContactBakeEvaluator(
     return {
       open,
       end,
-      limbs: members.map((own) => ({
-        vertices: Int32Array.from(own),
-        points: skinned(rest, Int32Array.from(own)),
-      })),
+      limbs: [restLimb(turned), restLimb(other)],
     };
   }
 
   return (jobIndex: number, angle: number): IHumanContactSampleResult => {
     const { bone, rest: still }: IHumanContactBakeJob = jobs[jobIndex]!;
+    if (angle === still)
+      return { vertices: new Int32Array(0), shifts: new Float64Array(0) };
     const { open, end, limbs }: IHinge = hingeOf(jobIndex);
     const bones: readonly IAutoMovieResolvedBone[] = bonesAt(bone, angle);
     // At rest the hinge has not turned, and what rounding leaves of its turn has no axis.
-    const folded: ReturnType<typeof foldHumanLimbs> = angle === still
-      ? null
-      : foldHumanLimbs(open, find(bones, bone), end);
+    const folded: ReturnType<typeof foldHumanLimbs> = foldHumanLimbs(open, find(bones, bone), end);
     if (!folded)
       return { vertices: new Int32Array(0), shifts: new Float64Array(0) };
     const moves: { readonly vertex: number; readonly shift: AutoMovieVector3Tuple }[] = [];

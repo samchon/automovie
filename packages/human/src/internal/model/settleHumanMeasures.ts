@@ -30,32 +30,63 @@ export function settleHumanMeasures<Measures extends object>(
 ): { readonly measures: Measures; readonly findings: IAutoMovieHumanError[] } {
   const reasons: Map<string, { readonly path: readonly string[]; readonly reason: string }> = new Map();
   let settled: Measures = given;
-  for (const law of laws) {
+  // A later law may move a shared input (for example inseam). Revisit
+  // only affected predecessors, keeping the inputs just settled fixed.
+  // Each such repair fixes at least one more field for this chain.
+  const pending = new Set<number>();
+  const fixed = new Set<string>();
+  let next = 0;
+  while (next < laws.length || pending.size) {
+    const revisit = pending.values().next().value;
+    if (revisit === undefined) fixed.clear();
+    else pending.delete(revisit);
+    const index = revisit ?? next++;
+    const law = laws[index]!;
     const first: string | null = law.judge(settled);
     if (first === null) continue;
     const asked: Measures = settled;
-    const fields: readonly IField[] = law.fields.flatMap((path) =>
-      fieldsOf(asked, path),
-    );
+    const fields = law.fields.flatMap((path) => fieldsOf(asked, path))
+      .filter(({ path }) => !fixed.has(path.join(".")));
+    if (fields.length === 0) continue;
     // A law names one contradiction at a time. Ending it may show the next one.
     const seen: Set<string> = new Set();
     let reason: string | null = first;
     while (reason !== null && !seen.has(reason)) {
       seen.add(reason);
+      // A second search can admit a different refusal. Do not evaluate
+      // the same single-field trial twice to find out which one it was.
+      const trials = new Map<IField, Map<number, string | null>>();
+      let progress = false;
+      const judge = (field: IField, value: number): string | null => {
+        let values = trials.get(field);
+        if (!values) trials.set(field, values = new Map());
+        const known = values.get(value);
+        if (known !== undefined) return known;
+        const verdict = law.judge(write(settled, field.path, value));
+        values.set(value, verdict);
+        if (verdict !== null && !seen.has(verdict)) progress = true;
+        return verdict;
+      };
       const moved: Measures | null =
-        move(settled, fields, (trial) => law.judge(trial) === null) ??
-        move(settled, fields, (trial) => {
-          const next: string | null = law.judge(trial);
-          return next === null || !seen.has(next);
-        });
+        move(settled, fields, (field, value) => judge(field, value) === null) ??
+        (progress ? move(settled, fields, (field, value) => {
+          const verdict = judge(field, value);
+          return verdict === null || !seen.has(verdict);
+        }) : null);
       if (moved === null) break;
+      const field = fields.find(({ path }) => read(settled, path) !== read(moved, path))!;
+      reason = judge(field, read(moved, field.path)!);
       settled = moved;
-      reason = law.judge(settled);
     }
     if (reason !== null) settled = blend(asked, fields, predict(asked), law);
     for (const { path } of fields)
-      if (read(settled, path) !== read(asked, path))
+      if (read(settled, path) !== read(asked, path)) {
         reasons.set(path.join("."), { path, reason: first });
+        fixed.add(path.join("."));
+        for (let i = 0; i < next; ++i)
+          if (i !== index && laws[i]!.fields.some((group) =>
+            group.every((key, j) => key === path[j]))) pending.add(i);
+      }
   }
   const findings: IAutoMovieHumanError[] = [];
   for (const [name, { path, reason }] of reasons) {
@@ -126,7 +157,7 @@ function fieldsOf(measures: object, path: readonly string[]): IField[] {
 /** Move the one measure that ends a contradiction by the smallest share of its own scale, at most by the greatest measure of the law. */
 function move<Measures extends object>(
   measures: Measures, fields: readonly IField[], accepts: (
-    measures: Measures,
+    field: IField, value: number,
   ) => boolean,
 ): Measures | null {
   const lawSpan: number = Math.max(
@@ -151,7 +182,7 @@ function move<Measures extends object>(
         for (let share: number = FIRST_STEP;; share *= GROWTH) {
           const value: number = asked + sign * Math.min(share, end) * fieldSpan;
           if (!field.admits(value)) break;
-          if (!accepts(write(measures, field.path, value))) {
+          if (!accepts(field, value)) {
             if (share >= end) break;
             refused = value;
             continue;
@@ -159,7 +190,7 @@ function move<Measures extends object>(
           const drawn: number = approach(
             refused,
             value,
-            (trial) => accepts(write(measures, field.path, trial)),
+            (trial) => accepts(field, trial),
             Math.min(MOVE_TOLERANCE, fieldSpan * 1e-6),
           );
           const distance: number = Math.abs(drawn - asked) / fieldSpan;
@@ -197,14 +228,26 @@ function blend<Measures extends object>(
       maxDelta = Math.max(maxDelta, Math.abs(expected - read(measures, path)!));
   }
   const shareTolerance: number = BLEND_TOLERANCE / maxDelta;
-  for (let step: number = 0; step <= SHARES; step++)
+  const start = at(0);
+  const omitted = fields.some(({ path }) => read(start, path) === undefined);
+  if (omitted && law.judge(start) === null) return start;
+  if (!omitted && fields.every(({ path }) => read(predicted, path) === read(measures, path)))
+    return measures;
+  for (let step: number = 1; step <= SHARES; step++)
     if (law.judge(at(step / SHARES)) === null)
-      return at(step === 0 ? 0 : approach(
+      return at(approach(
         (step - 1) / SHARES,
         step / SHARES,
         (share) => law.judge(at(share)) === null,
         shareTolerance,
       ));
+  // A bounded admissible interval can lie wholly between the coarse
+  // samples. Probe the interior before leaving the original refusal.
+  for (let step = 0; step < SHARES; ++step) {
+    const middle = (step + 0.5) / SHARES;
+    if (law.judge(at(middle)) === null)
+      return at(approach(step / SHARES, middle, (share) => law.judge(at(share)) === null, shareTolerance));
+  }
   return measures;
 }
 

@@ -16,6 +16,27 @@ type Bone = IAutoMovieFigureBone;
 type Ring = IAutoMovieRingModule.IRing;
 type Module = IAutoMovieRingModule;
 
+test("Verify polygon ring queries perform no face skin or corrective work", (): void => {
+  for (const side of ["left", "right"]) {
+    const bones = bindBones();
+    const hand = bones.find(({ bone }) => bone === `${side}Hand`)!;
+    const saved = structuredClone(bones);
+    const first = AutoMovieHumanModel.rings(bones);
+    assert.ok(first.success);
+    for (const radius of [0.022, 0.025]) {
+      hand.wristRadius = radius;
+      const result = AutoMovieHumanModel.rings(bones);
+      assert.ok(result.success);
+      const palm = result.value.modules.find(({ bone }) => bone === hand.bone)!;
+      near(palm.rings[1]!.depth, radius);
+      near(palm.rings[2]!.centre.x, side === "left" ? 0.75 : -0.75);
+    }
+    delete hand.wristRadius;
+    assert.deepEqual(bones, saved);
+    assert.deepEqual(AutoMovieHumanModel.rings(bones), first);
+  }
+});
+
 test("the polygon contact profile and the drawing allow the same ten millimetres of skin give", () => {
   const rotation = { x: 0, y: 0, z: 0, w: 1 };
   const link = (id: string): IAutoMovieRigLink => ({

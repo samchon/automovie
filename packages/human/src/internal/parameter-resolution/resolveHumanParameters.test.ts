@@ -16,6 +16,23 @@ import type { IHumanBodySources } from "../body-anatomy/IHumanBodySources";
 import { humanBodyLawPrepareSources } from "../body-anatomy/body-law/humanBodyLawPrepareSources";
 import { HUMAN_MEASURE_TABLE } from "../measure-estimate/HUMAN_MEASURE_TABLE";
 import { createHumanParameterExample } from "../test/people/createHumanParameterExample";
+import { readHumanParameterGroup } from "./readHumanParameterGroup";
+
+test.each([16, 32])("Validate identical parameter groups once and preserve repair finding order for %i inputs", (count): void => {
+  let visits = 0;
+  const field = { type: "range", min: 0, max: 100, optional: true } as const;
+  for (let i = 0; i < count; ++i) {
+    const errors: IAutoMovieHumanError[] = [];
+    const input = { lower: i, upper: i + 1 };
+    const result = readHumanParameterGroup(input, { lower: field, upper: field }, "$", true, errors, (row) => {
+      ++visits;
+      return Number(row.lower) > Number(row.upper) ? [["upper"]] : [];
+    });
+    assert.deepEqual(result, input);
+    assert.deepEqual(errors, []);
+  }
+  assert.equal(visits, count);
+});
 
 const PRIOR: IAutoMovieHumanSurveyPrior = {
   type: "mass", ageYears: 30, massKg: HUMAN_MEASURE_TABLE.male.mass[0]!,

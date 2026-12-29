@@ -5,6 +5,9 @@ export interface IPrepareHumanParameterRigResult {
   /** Whether the calibrated rig was restored from storage or freshly rebuilt. */
   readonly type: "restored" | "rebuilt";
 
+  /** Why calibration ran, when this request rebuilt the stored rig. */
+  readonly reason?: "missing" | "invalid" | "replacement";
+
   /** Content address in compiler storage. */
   readonly address: string;
 

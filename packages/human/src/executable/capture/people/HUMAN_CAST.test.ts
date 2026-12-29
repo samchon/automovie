@@ -13,6 +13,48 @@ import type { IHumanBodyDefinition } from "../../../internal/body-anatomy/body-a
 import { humanBodyAnatomyPrepare } from "../../../internal/body-anatomy/body-anatomy/humanBodyAnatomyPrepare";
 import { humanHeadAnatomyResolve } from "../../../internal/head/head-anatomy/humanHeadAnatomyResolve";
 import { HUMAN_CAST } from "./HUMAN_CAST";
+import { humanSurveyCast } from "./humanSurveyCast";
+
+test("cast coverage counts distinct resolved heads and records omissions by input", (): void => {
+  const cast = humanSurveyCast();
+  const distribution = new Map<string, number>();
+  const heads = new Set<string>();
+  const inventory = new Map<string, Set<string>>();
+  function record(id: string, path: string, value: unknown): void {
+    if (value === undefined) return;
+    if (value && typeof value === "object") {
+      for (const [key, child] of Object.entries(value)) record(id, path ? `${path}.${key}` : key, child);
+      return;
+    }
+    const authors = inventory.get(path) ?? new Set<string>();
+    authors.add(id);
+    inventory.set(path, authors);
+  }
+  for (const [id, { parameters, massKg }] of Object.entries(cast)) {
+    const ageYears = parameters.body.ageYears!;
+    const band = [12, 18, 35, 60, 75, Infinity].find((end) => ageYears < end);
+    const key = `${band}.${parameters.body.anatomy.sex}`;
+    distribution.set(key, (distribution.get(key) ?? 0) + 1);
+    record(id, "", parameters);
+    const result = AutoMovieHumanParameters.resolve(parameters, { type: "mass", massKg, ageYears });
+    assert.ok(result.success, id);
+    assert.deepEqual(result.value.author.parameters, parameters, id);
+    const head = humanHeadAnatomyResolve(parameters, result.value.measures);
+    assert.equal(head.mandibularWidth, parameters.head.mandibularWidth, id);
+    const identity = JSON.stringify(head);
+    assert.ok(!heads.has(identity), `Repeated head at ${id}`);
+    heads.add(identity);
+  }
+  assert.equal(heads.size, 100);
+  assert.equal(distribution.size, 12);
+  for (const path of ["head.face.nose.width", "head.earPair.left.length", "head.face.eyePair.right.canthalTilt"])
+    assert.equal(inventory.get(path)?.size, heads.size, path);
+  for (const id of ["eli", "mai", "alex", "ada"]) {
+    assert.ok(!inventory.get("pigmentation.melanin")?.has(id), id);
+    assert.ok(inventory.get("pigmentation.melanin")?.has(`${id}-2`), id);
+    assert.ok(inventory.get("appearance.skin.oiliness")?.has(`${id}-3`), id);
+  }
+});
 
 test("the cast keeps authored observations through survey completion", (): void => {
   for (const [id, { parameters, massKg }] of Object.entries(HUMAN_CAST)) {

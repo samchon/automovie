@@ -46,10 +46,11 @@ function compactMorphNormals(
   for (let i: number = 0; i < len; ++i) {
     const v: number = normals[i]!;
     if (v === 0) continue;
-    if (v < -2 || v > 2)
-      return normals instanceof Float32Array
-        ? normals
-        : new Float32Array(normals);
+    if (Math.abs(v) > 2 && Math.abs(Math.fround(v)) > 2) {
+      // Reuse the destination for the binary32 fallback and erase -0.
+      for (let j = 0; j < len; ++j) out[j] = Math.fround(normals[j]!) + 0;
+      return out;
+    }
     const q: number = Math.max(
       -32767,
       Math.min(32767, Math.round(v * 16383.5)),
