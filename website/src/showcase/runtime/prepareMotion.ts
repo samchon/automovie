@@ -5,6 +5,7 @@ import type { ISceneRecipe } from "../catalog/stage";
 import { collectMotion } from "./collectMotion";
 import { declare } from "./declare";
 import type { IPreparedMotion } from "./IPreparedMotion";
+import { motionChecks } from "./motionChecks";
 
 /**
  * Compile one example into what a browser draws.
@@ -33,7 +34,7 @@ export function prepareMotion(id: string, recipe: ISceneRecipe): ReturnType<type
         if (model !== null && joints !== null) drawings.set(id, { model, joints });
       }
       const motion = AutoMovieKinematicsMotionPlaying.whole(compiled);
-      return { motion, drawings, camera: recipe.camera, findings };
+      return { motion, drawings, camera: recipe.camera, findings, checks: motionChecks(compiled.report) };
     });
   } finally {
     compiler.close();

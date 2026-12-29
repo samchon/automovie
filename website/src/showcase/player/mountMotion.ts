@@ -9,6 +9,7 @@ import { advanceMotionClock } from "./advanceMotionClock";
 /** One example on a canvas, playing or standing. */
 export interface IMotionView extends Omit<IMountedView, "redraw"> {
   readonly findings: readonly IAutoMovieErrorBase[];
+  readonly checks: readonly string[];
   /** Length of the example, seconds. */
   readonly duration: number;
 
@@ -67,6 +68,7 @@ export async function mountMotion(
   }
   return {
     findings,
+    checks: prepared.checks,
     duration,
     play: (on) => { playing = on; },
     seek,

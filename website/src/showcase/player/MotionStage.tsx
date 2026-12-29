@@ -36,7 +36,7 @@ export function MotionStage({ motion: { id, title, text }, close }: {
       .then((mounted) => {
         if (signal.aborted) return mounted.unmount();
         view.current = mounted;
-        setReport(describeMotion(mounted.findings));
+        setReport(describeMotion(mounted.findings, mounted.checks));
         setDuration(mounted.duration);
         setState("ready");
         play(!window.matchMedia(REDUCED_MOTION).matches);

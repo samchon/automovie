@@ -15,6 +15,7 @@ import path from "node:path";
 import type { IPerson } from "../src/people/IPerson";
 import { preparePerson } from "../src/people/preparePerson";
 import { type IPerformer, personEntry, readCast } from "../src/people/readCast";
+import { reportSiteFailure } from "../src/smoke/siteFailure";
 import { bake } from "./bake";
 
 /** Whom the page offers, in its order, from the example cast of the Human package. */
@@ -47,6 +48,7 @@ async function build(performer: IPerformer): Promise<void> {
   for (const { path: at, reason } of errors) console.error(`  ${id}: ${at}: ${reason}`);
   const took: string = `${((Date.now() - started) / 1000).toFixed(1)} s`;
   if (value === null) {
+    reportSiteFailure({ type: "person", index: OFFERED.indexOf(id), stage: failed.stage });
     console.error(`${id} failed at ${failed.stage}`, JSON.stringify(failed.measurement ?? null));
     console.log(`${id}: left out after ${took}`);
     return;

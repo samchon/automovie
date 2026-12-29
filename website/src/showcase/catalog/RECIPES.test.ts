@@ -12,7 +12,7 @@ import { test } from "vitest";
 import { declare } from "../runtime/declare";
 import { MOTIONS, motionAt } from "./MOTIONS";
 import { RECIPES } from "./RECIPES";
-import { START, frame, mark, stand } from "./stage";
+import { type ISceneRecipe, START, frame, mark, stand } from "./stage";
 
 test("every card has one scene of its own and every scene has its card", (): void => {
   const ids = MOTIONS.map(({ id }) => id);
@@ -83,11 +83,41 @@ test("Account for all showcase declarations, omissions and historical outcomes",
   ]) assert.equal(motionAt("?motion=" + omitted), undefined, omitted);
 });
 
-test("Resolve wave prerequisites and isolate missing constraints in showcase motions", () => {
+/** Resolve the same prerequisites as the compiler, without calculating any poses. */
+function checkSchedule(
+  compiler: AutoMovieCompiler, recipe: ISceneRecipe, group: string, delay: number,
+  expected: Record<string, number>, end: number,
+): void {
+  const { declarations, staging } = declare(group, recipe);
+  assert.ok(compiler.replace(declarations).success);
+  const rigs = Object.fromEntries(staging.bodies.map(({ id, rig }) => {
+    const stated = rig.type === "rig" ? rig : compiler.model.product({ target: "human", id }, { type: "rig" }).value;
+    assert.ok(stated, id);
+    const admitted = AutoMovieKinematicsRigAdmission.admit({ rig: stated });
+    if (!admitted.success) assert.fail(JSON.stringify(admitted.errors));
+    return [id, admitted.value];
+  }));
+  const read = AutoMovieKinematicsStagingReading.read({ staging, rigs });
+  if (!read.success) assert.fail(JSON.stringify(read.errors));
+  const times = AutoMovieKinematicsMomentTimes.solve({
+    ...AutoMovieKinematicsTimeSetting.open(read.value),
+    durations: read.value.durations, wanted: [], tolerance: staging.tolerance.time,
+  });
+  if (!times.success) assert.fail(JSON.stringify(times.errors));
+  for (const [name, second] of Object.entries(expected)) {
+    const path = group + "/" + name;
+    const index = read.value.moments.findIndex(({ statement }) => statement?.path.join("/") === path);
+    assert.ok(index >= 0, path);
+    assert.ok(Math.abs(times.value.seconds[index]! - delay - second) <= staging.tolerance.time, path);
+  }
+  assert.ok(Math.abs(times.value.seconds[1]! - delay - end) <= staging.tolerance.time);
+}
+
+test("Resolve wave prerequisites and isolate missing constraints in showcase motions", async () => {
   const compiler = new AutoMovieCompiler();
   try {
     for (const delay of [0, 0.4]) {
-      const { declarations, staging } = declare("greeting", {
+      const recipe: ISceneRecipe = {
         actors: [
           { id: "host", x: 0, z: 0, facing: 0 },
           { id: "guest", x: 0, z: 1.8, facing: 180 },
@@ -108,30 +138,15 @@ test("Resolve wave prerequisites and isolate missing constraints in showcase mot
         ],
         camera: { eye: { x: 3, y: 1, z: 0 }, target: { x: 0, y: 1, z: 0 } },
         end: mark("greet/end", 0.2),
-      });
-      assert.ok(compiler.replace(declarations).success);
-      const rigs = Object.fromEntries(staging.bodies.map(({ id, rig }) => {
-        const stated = rig.type === "rig" ? rig : compiler.model.product({ target: "human", id }, { type: "rig" }).value;
-        assert.ok(stated, id);
-        const admitted = AutoMovieKinematicsRigAdmission.admit({ rig: stated });
-        if (!admitted.success) assert.fail(JSON.stringify(admitted.errors));
-        return [id, admitted.value];
-      }));
-      const read = AutoMovieKinematicsStagingReading.read({ staging, rigs });
-      if (!read.success) assert.fail(JSON.stringify(read.errors));
-      const times = AutoMovieKinematicsMomentTimes.solve({
-        ...AutoMovieKinematicsTimeSetting.open(read.value),
-        durations: read.value.durations, wanted: [], tolerance: staging.tolerance.time,
-      });
-      if (!times.success) assert.fail(JSON.stringify(times.errors));
-      for (const [name, second] of [
-        ["shown0", 0.42], ["leaves0", 1.53], ["shown1", 2.03], ["leaves1", 2.83], ["end", 3.43],
-      ] as const) {
-        const index = read.value.moments.findIndex(({ statement }) => statement?.path.join("/") === "greet/" + name);
-        assert.ok(index >= 0, name);
-        assert.ok(Math.abs(times.value.seconds[index]! - delay - second) <= staging.tolerance.time, name);
-      }
-      assert.ok(Math.abs(times.value.seconds[1]! - delay - 3.63) <= staging.tolerance.time);
+      };
+      checkSchedule(compiler, recipe, "greet", delay, {
+        shown0: 0.42, leaves0: 1.53, shown1: 2.03, leaves1: 2.83, end: 3.43,
+      }, 3.63);
+    }
+    for (const [id, shown, leaves, end] of [
+      ["cheer", 0.71, 2.35, 3.09], ["salute", 0.65, 1.65, 2.03], ["shrug", 0.86, 1.55, 2.34],
+    ] as const) {
+      checkSchedule(compiler, await RECIPES[id](), "sign", 0, { shown, leaves, end }, end + 0.3);
     }
   } finally {
     compiler.close();

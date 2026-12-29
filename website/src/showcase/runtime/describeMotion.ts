@@ -3,8 +3,8 @@ import type { IAutoMovieErrorBase } from "@automovie/interface";
 import { describeFindings } from "../../stage/previewFindings";
 
 /** Keep the measured miss and its address beside the player. */
-export function describeMotion(findings: readonly IAutoMovieErrorBase[]) {
-  return describeFindings(findings.map((finding) => {
+export function describeMotion(findings: readonly IAutoMovieErrorBase[], checks: readonly string[] = []) {
+  const report = describeFindings(findings.map((finding) => {
     const { location, value, expected } = finding;
     const { subject, filmTime, point } = location ?? {};
     const witness = [
@@ -15,4 +15,9 @@ export function describeMotion(findings: readonly IAutoMovieErrorBase[]) {
     ].filter(Boolean).join(", ");
     return witness ? { ...finding, path: `${finding.path} [${witness}]` } : finding;
   }));
+  if (!checks.length) return report;
+  return {
+    summary: report.summary || "Unresolved motion checks",
+    text: [report.text, ...checks].filter(Boolean).join("\n"),
+  };
 }

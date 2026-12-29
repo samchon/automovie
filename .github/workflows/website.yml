@@ -36,6 +36,8 @@ jobs:
   website:
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    env:
+      WEBSITE_FAILURE_DETAILS: "1"
     defaults:
       run:
         shell: pwsh
@@ -139,8 +141,8 @@ jobs:
         if: ${{ !cancelled() }}
         run: pnpm --filter @automovie/website test
 
-      # Keep only stage outcomes and the run address. Console output can include
-      # private measurements, browser inputs and the contents of generated files.
+      # The scripts report individual failures by case number and stage.
+      # Never copy console output, private measurements or browser inputs.
       - name: Summarize failed website stages
         if: ${{ failure() }}
         env:

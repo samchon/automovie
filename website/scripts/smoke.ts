@@ -38,6 +38,7 @@ import {
   readBrowserBackend,
 } from "../src/smoke/launchBrowser";
 import { serveExport } from "../src/smoke/serveExport";
+import { reportSiteFailure } from "../src/smoke/siteFailure";
 
 /** One page to open and what it must show. */
 interface ICase {
@@ -332,8 +333,10 @@ async function main(): Promise<void> {
   const browser: Browser = await launchBrowser(BACKEND);
   const failures: string[] = [];
   const measured: Set<string> = new Set();
+  let active: ICase | undefined;
   try {
     for (const each of selected) {
+      active = each;
       const context: BrowserContext = await browser.newContext({
         reducedMotion: each.reduced === true ? "reduce" : "no-preference",
         viewport: { width: 1440, height: 900 },
@@ -433,13 +436,17 @@ async function main(): Promise<void> {
         });
       }
       console.log(`${problems.length === 0 ? "pass" : "FAIL"} ${each.name}`);
+      if (problems.length)
+        reportSiteFailure({ type: "smoke", index: CASES.indexOf(each), problems: problems.length });
       for (const problem of problems) {
         console.log(`  ${problem}`);
         failures.push(`${each.name}: ${problem}`);
       }
       await context.close();
+      active = undefined;
     }
   } finally {
+    if (active) reportSiteFailure({ type: "smoke", index: CASES.indexOf(active) });
     await browser.close();
     served.server.close();
   }

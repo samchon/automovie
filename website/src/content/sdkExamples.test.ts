@@ -6,6 +6,18 @@ import { join } from "node:path";
 import ts from "typescript";
 import { test } from "vitest";
 
+import { failureLine } from "../smoke/siteFailure";
+
+test("Website failure details identify each case without copying private input", () => {
+  const person = { type: "person", index: 4, stage: "scene", measurement: { massKg: 74 } } as const;
+  assert.equal(failureLine(person), "Cast member 5 was omitted at scene");
+  assert.equal(failureLine({ type: "motion", id: "scarf-turn" }), "Motion export failed for scarf-turn");
+  assert.equal(failureLine({ type: "smoke", index: 0, problems: 2 }), "Smoke case 1 reported 2 problems");
+  assert.equal(failureLine({ type: "smoke", index: 2 }), "Smoke case 3 stopped before completion");
+  const injected = JSON.parse('{"type":"motion","id":"private input"}');
+  assert.equal(failureLine(injected), "Motion export failed for an unknown motion");
+});
+
 function example(page: string): string {
   const mdx = readFileSync(join(__dirname, "docs/sdk", page + ".mdx"), "utf8");
   const blocks = [...mdx.matchAll(/^```ts\r?\n([\s\S]*?)^```\s*$/gm)];

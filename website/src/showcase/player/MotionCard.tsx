@@ -5,8 +5,8 @@ import { type MouseEvent, type ReactElement, useEffect, useRef, useState } from 
 import { SITE_BASE } from "../../SITE_BASE";
 import { REDUCED_MOTION } from "../../stage/REDUCED_MOTION";
 import { SharedStage } from "../../stage/SharedStage";
-import { describeFindings } from "../../stage/previewFindings";
 import type { IMotion } from "../catalog/MOTIONS";
+import { describeMotion } from "../runtime/describeMotion";
 import { followMotionCard } from "./followMotionCard";
 import type { IMotionView } from "./mountMotion";
 import styles from "./motions.module.css";
@@ -46,7 +46,7 @@ export function MotionCard({ motion: { id, title, text, still }, open }: {
             throw error;
           }
           view = mounted;
-          setSummary(describeFindings(mounted.findings).summary);
+          setSummary(describeMotion(mounted.findings, mounted.checks).summary);
           setState("ready");
         })
         .catch(() => {
