@@ -124,3 +124,43 @@ test("the form of the nose follows from its landmarks and its width, and not fro
   const nose = lay("woman");
   assert.deepEqual(drawHumanNose({ ...nose, rim: 0.138 / 0.145 * nose.rim }), drawHumanNose(nose));
 });
+
+test("the nasal wall return flattens into a shallow cheek without steepening the middle of the ridge", (): void => {
+  // Compare a passing control (man on a flatter cheek) and an excessive-lean control (narrower bridge).
+  const measureWall = (width: number, cheekDrop: number): { readonly base: number; readonly midHalf: number; readonly midQuarter: number; readonly foot: number } => {
+    const { rise, run, root } = NOSES.man;
+    const nose = layHumanNose(
+      { sellion: [0, root, 2.5], subnasale: [0, 0, 0], pronasale: [0, rise, run] },
+      "male",
+      { width, height: root, protrusion: M.hypot(rise, run) },
+      (left) => -cheekDrop * left * left,
+    );
+    const { nose: ridgeSketch } = drawHumanNose(nose);
+    const read = AutoMovieGeometryLoftAssembly.prepareDistance(ridgeSketch);
+    const up: number = root * 0.9 + rise * 0.1;
+    let base: number = 0;
+    while (base < nose.half && read([base, up, -cheekDrop * base * base]) < 0) base += 0.05;
+    assert.ok(base > 5, `expected positive bridge base, got ${base}`);
+    const surfaceZ = (x: number): number => {
+      const behind: number = -cheekDrop * x * x - 5;
+      const before: number = run + 5;
+      assert.ok(read([x, up, behind]) < 0 && read([x, up, before]) > 0, `No ridge crossing at x=${x}`);
+      return M.bracketedRoot((z) => read([x, up, z]), behind, before, 0.005);
+    };
+    const leanAt = (x: number, step: number): number =>
+      M.atan2(surfaceZ(x - step) - surfaceZ(x + step), 2 * step) * 180 / Math.PI;
+    return {
+      base,
+      midHalf: leanAt(0.5 * base, 0.5),
+      midQuarter: leanAt(0.5 * base, 0.25),
+      foot: leanAt(0.9 * base, 0.5),
+    };
+  };
+  // Steep wall on a gentle cheek activates the wall return without pushing mid-wall lean past 55 deg.
+  const passing = measureWall(36.1, 0.09);
+  assert.ok(passing.midHalf > 35 && passing.midHalf < 55 && passing.midQuarter < 55, JSON.stringify(passing));
+  assert.ok(Math.abs(passing.midHalf - passing.midQuarter) < 0.5, JSON.stringify(passing));
+  // Known excessive-lean control: a narrow, high-bridged nose must exceed 55 deg.
+  const steep = measureWall(18, 0.16);
+  assert.ok(steep.midHalf > 55 && steep.midQuarter > 55, JSON.stringify(steep));
+});

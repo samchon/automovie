@@ -37,7 +37,7 @@ import { prepareHumanHeadLookup } from "./prepareHumanHeadLookup";
 
 type ISites = Omit<IHumanHead["landmarks"], "pronasale" | "alare">;
 /** `along` places it on the outline of the median plane, up the front and down the back. A place beside that plane has none. */
-type IPair = readonly [from: AutoMovieVector3Tuple, to: AutoMovieVector3Tuple, along?: number];
+type IPair = readonly [from: AutoMovieVector3Tuple, to: AutoMovieVector3Tuple, along?: number, label?: string];
 
 /**
  * How far a held place moves the skin round it, as a share of the widest gap between two that
@@ -50,7 +50,7 @@ type IPair = readonly [from: AutoMovieVector3Tuple, to: AutoMovieVector3Tuple, a
 const REACH: number = 1.5;
 /** Place of the form between the pogonion and the menton, and the drop of a circle's 45-degree point under its foremost one, per radius. */
 const CHIN: { readonly place: number; readonly drop: number } = {
-  place: 1.38,
+  place: HUMAN_HEAD_SITES.chin,
   drop: 1 - Math.SQRT1_2,
 };
 /**
@@ -248,9 +248,9 @@ export function layHumanHead(
   const names = Object.keys(goals) as (keyof ISites)[];
   const pairs: IPair[] = names.map((name) => {
     const { place, direction } = HUMAN_HEAD_SITES.landmarks[name as keyof ISites];
-    return [own[name], goals[name]!, along(place, direction)];
+    return [own[name], goals[name]!, along(place, direction), name];
   });
-  pairs.push([inside(HUMAN_HEAD_SITES.eye), eye]);
+  pairs.push([inside(HUMAN_HEAD_SITES.eye), eye, undefined, "eye"]);
   // The throat already follows the neck up to the tangent round.
   // Its extra fixed samples support the surrounding field only. Where
   // that interval collapses, three near-identical zero shifts can make
@@ -271,11 +271,11 @@ export function layHumanHead(
   // accuracy changes when the neck is short.
   const room: number = own.cervical[1] - low[1];
   const rise: number = Math.min(room, high[1] - low[1]);
-  if (room >= span) pairs.push([low, low, 0]);
-  if (rise >= span && room - rise >= span) pairs.push([high, high, 0.7]);
+  if (room >= span) pairs.push([low, low, 0, "throat(0)"]);
+  if (rise >= span && room - rise >= span) pairs.push([high, high, 0.7, "throat(0.7)"]);
   for (const [turn, places] of STAY) for (const place of places) {
     const at: AutoMovieVector3Tuple = median(tube.at(place, turn), turn);
-    pairs.push([at, at, along(place, turn)]);
+    pairs.push([at, at, along(place, turn), `stay(${turn},${place})`]);
   }
   if (rise >= 2 * span) {
     const middle: number = (low[1] + Math.min(own.cervical[1], high[1])) / 2;
@@ -286,7 +286,7 @@ export function layHumanHead(
       SECTION,
     );
     const point: AutoMovieVector3Tuple = throat(held);
-    pairs.push([point, point, held]);
+    pairs.push([point, point, held, "throat(mid)"]);
   }
   // The chin turns from the pogonion to the menton in a quarter circle.
   const [, chinUp, chinAhead] = goals.pogonion!;
@@ -295,6 +295,7 @@ export function layHumanHead(
     tube.at(CHIN.place, 90),
     [0, chinUp - (1 - CHIN.drop) * radius, chinAhead - CHIN.drop * radius],
     along(CHIN.place, 90),
+    "chin",
   ]);
   const [browAside, browUp, browAhead] = goals.browHead!;
   const flank = tube.at(FLANK.place, FLANK.direction);
@@ -312,6 +313,8 @@ export function layHumanHead(
       // the distance from the median.
       glabella[2] + (browAhead - glabella[2]) * part * part,
     ],
+    undefined,
+    "flank",
   ]);
   // closeHumanHead draws the median floor along the measured tangent
   // after mapping the chin. Its interior has no independent shifts. On a
@@ -466,11 +469,13 @@ function prepareCarry(
 ): IMap {
   const places: AutoMovieVector3Tuple[] = [];
   const shifts: AutoMovieVector3Tuple[] = [];
-  for (const [from, to] of pairs) {
+  const labels: string[] = [];
+  for (const [from, to, , label = "site"] of pairs) {
     const [x, y, z]: AutoMovieVector3Tuple = V.sub(to, from);
     for (const side of Math.abs(from[0]) < 1e-6 ? [1] : [1, -1]) {
       places.push([side * from[0], from[1], from[2]]);
       shifts.push([side * x, y, z]);
+      labels.push(side < 0 ? `${label}.right` : label);
     }
   }
   const prepared = AutoMovieGeometryScatteredFieldOperations.prepareScatteredField(
@@ -502,7 +507,7 @@ function prepareCarry(
     if (solved.success) return (point) => V.add(point, solved.value.at(point));
     refused = true;
     // Only a refused solve needs the closest pair. Record the requested
-    // shifts too, since coincident sites can prescribe different motions.
+    // shifts and site names too, since coincident sites can prescribe different motions.
     let closest: number = Infinity;
     let pair: string = "";
     for (let i = 1; i < places.length; ++i) for (let j = 0; j < i; ++j) {
@@ -510,7 +515,7 @@ function prepareCarry(
       if (gap < closest) {
         closest = gap;
         pair =
-          `#${j} ${places[j]} and #${i} ${places[i]}, shifts ${shifts[j]} and ${shifts[i]}`;
+          `#${j} (${labels[j]}) ${places[j]} and #${i} (${labels[i]}) ${places[i]}, shifts ${shifts[j]} and ${shifts[i]}`;
       }
     }
     notes.push(...solved.errors.map(({ reason }) => ({

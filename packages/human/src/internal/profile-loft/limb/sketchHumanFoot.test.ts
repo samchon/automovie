@@ -14,6 +14,7 @@ import { perturbHumanSurvey } from "../../test/people/perturbHumanSurvey";
 import { drawHumanTestBody } from "../../test/skin-rig/drawHumanTestBody";
 import { readHumanMalleoli } from "../../test/skin-rig/readHumanMalleoli";
 import { HUMAN_FOOT_FORM } from "./HUMAN_FOOT_FORM";
+import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { HUMAN_TOE_FORMS } from "./HUMAN_TOE_FORMS";
 import { readHumanHeel } from "./readHumanHeel";
@@ -486,6 +487,194 @@ describe("Skip unrelated joint getters unsupported heel cuts and idle toe frames
   });
 });
 
+test.each([true, 0.81] as const)("a tilted foot preserves the transverse arch tape at %s", (across): void => {
+  // A horizontal heel-to-ball axis makes the tape plane z = constant.
+  // Grounding translates the entire cut equally, even on the tilted rings.
+  const joints: Record<string, AutoMovieVector3Tuple> = {
+    leftFoot: [0, 50, 0],
+    leftToe2Proximal: [0, 21, 160],
+    leftHalluxProximal: [-35, 21, 166],
+    leftToe5Proximal: [35, 21, 154],
+  };
+  const sizes = {
+    ...humanBodyAnatomyResolve(HUMAN_TEST_PEOPLE.averageWoman.params),
+    heelBreadth: undefined,
+    bimalleolarBreadth: undefined,
+    ankleCircumference: 218,
+    ballOfFootCircumference: 224,
+  };
+  // The numeric tape belongs to the fixed row at the start of the arch
+  // but cuts the free section beyond it. Both rows share that measure.
+  const anchor: number = across === true ? 0.82 : 0.68;
+  const stations: IHumanLimbForm.IStation[] = HUMAN_FOOT_FORM.stations.map((station) => {
+    if (station.calipers?.[0] === "heelBreadth") return { ...station, calipers: undefined };
+    if (station.place !== 0.82 && station.place !== anchor) return station;
+    return {
+      ...station,
+      across: station.place === anchor ? across : undefined,
+      girth: { ankleCircumference: 1 },
+      ratio: station.place === 0.82 ? 0.65 : station.ratio,
+    };
+  });
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  const { sole, parts } = sketchHumanFoot(joints, sizes, { girdle: 35 }, notes, {
+    foot: { ...HUMAN_FOOT_FORM, stations, swellings: {} }, toes: {},
+  });
+  assert.deepEqual(notes, []);
+  const z: number = 160 * (across === true ? 0.82 : across);
+  const cut: [number, number][] = [];
+  // Intersect each meridian independently of the fit's three-ring interpolation.
+  for (let turn = 0; turn < 360; turn += 2) {
+    let low: number = 0.68;
+    let high: number = 0.94;
+    assert.ok(sole.at(low, turn)[2] < z && sole.at(high, turn)[2] > z);
+    while ((high - low) * 160 > 0.001) {
+      const middle: number = (low + high) / 2;
+      if (sole.at(middle, turn)[2] < z) low = middle;
+      else high = middle;
+    }
+    const [x, y] = sole.at((low + high) / 2, turn);
+    cut.push([x, y]);
+  }
+  const tape: number = tapeHumanPoints(cut);
+  assert.ok(within.size(tape, sizes.ankleCircumference), `arch tape ${tape}`);
+  assert.ok(parts.foot!.places!.includes(anchor));
+});
+
+test.each(["averageMan", "averageWoman"] as const)(
+  "the last forefoot ring of %s closes inside the grounded second toe",
+  (name): void => {
+    const { sole, parts } = standingFoot(name);
+    const { rows, places, end } = parts.foot!;
+    const toe = parts.indextoe!;
+    const place = places!.at(-1)!;
+    assert.ok(places!.at(-2)! < place && place < sole.reach.to);
+    const last = rows.at(-1)!;
+    for (const [k, point] of last.entries())
+      assert.deepEqual(point, sole.at(place, 360 * k / last.length));
+    // Shoot through both walls independently of the section's bearing.
+    const inside = (point: AutoMovieVector3Tuple): boolean =>
+      [1, -1].every((sign) => footIntersections(toe, point, [0, sign * 4 * toe.half!, 0]).length === 1);
+    assert.ok(inside(end!));
+    assert.ok(rows.at(-2)!.some((point) => !inside(point)), "the preceding row spans the web");
+    for (const point of last) assert.ok(inside(point), `exposed closure at ${point}`);
+  },
+);
+
+test.each(["averageMan", "averageWoman"] as const)(
+  "the grounded forefoot of %s carries the dorsal arc through the webs without a trough",
+  (name): void => {
+    const { sole, parts, joints } = standingFoot(name);
+    const foot = parts.foot!;
+    const heel = sole.frame(0).origin;
+    const axis = V.sub(sole.frame(1).origin, heel);
+    const second = HUMAN_TOE_FORMS[Object.keys(HUMAN_TOE_FORMS)[1]!]!.joints;
+    const track = V.sub(joints[second[2]!]!, joints[second[1]!]!);
+    for (const place of [1.07, 1.1, 1.1141, 1.1256, 1.15]) {
+      const { along } = sole.frame(place);
+      const top: AutoMovieVector3Tuple = sole.at(place, 90);
+      for (const step of [5, 10, 20]) {
+        const incoming = V.sub(top, sole.at(place, 90 - step));
+        const outgoing = V.sub(sole.at(place, 90 + step), top);
+        // side = along x front. An outward arc turns about -along.
+        assert.ok(V.dot(V.cross(incoming, outgoing), along) < 0, `${name} at ${place} +/-${step}`);
+      }
+    }
+    // Cut the actual triangles through the dorsal witness in two
+    // world planes. Grounding shears a tilted ring, so a ring's own
+    // coordinates cannot tell whether the drawn foot has a trough.
+    for (const place of [1.1141, 1.1256]) {
+      const top = sole.at(place, 90);
+      for (const normal of [axis, track]) {
+        const across = V.unit(V.cross(normal, [0, 1, 0]))!;
+        const up = V.unit(V.cross(across, normal))!;
+        const span = V.distance(sole.at(place, 70), sole.at(place, 110)) / 2;
+        const heights = [-span, 0, span].map((offset) => {
+          const point = V.add(top, V.scale(across, offset));
+          const hits = footIntersections(foot, V.sub(point, V.scale(up, 100)), V.scale(up, 200));
+          assert.equal(hits.length, 2, `${name} ${place} ${offset} sole and dorsum`);
+          return hits[1]!;
+        });
+        assert.ok(2 * heights[1]! > heights[0]! + heights[2]!, `${name} at ${place}: ${heights}`);
+      }
+    }
+    for (const toe of Object.keys(HUMAN_TOE_FORMS)) {
+      const { rows } = parts[toe]!;
+      // Track the crest and its two neighbours on each side, including
+      // the grazing outer flank of the second toe.
+      for (let k = -2; k <= 2; ++k) {
+        let outside = false;
+        let pastEnd = false;
+        let crossings = 0;
+        for (const [i, row] of rows.entries()) {
+          const j = row.length / 4 + k;
+          const end = row[j]!;
+          const start = i ? rows[i - 1]![j]! : end;
+          const edge = V.sub(end, start);
+          if (i) crossings += footIntersections(foot, start, edge).length;
+          for (const t of i ? [0.25, 0.5, 0.75, 1] : [1]) {
+            const point = t === 1 ? end : V.add(start, V.scale(edge, t));
+            const place = sole.placeOf(point);
+            const where = `${name} ${toe} row ${i} at ${t}, bearing ${j}`;
+            if (place === null) {
+              assert.ok(outside, `left the end plane before a skin exit: ${where}`);
+              pastEnd = true;
+              continue;
+            }
+            assert.ok(!pastEnd, `returned through end plane: ${where}`);
+            const gap = sole.over(point, place);
+            assert.ok(Number.isFinite(gap) && (i ? !outside || gap > 0 : gap < 0), `${where} gap ${gap}`);
+            outside = gap > 0;
+          }
+        }
+        assert.ok(outside, `${name} ${toe} never emerges at offset ${k}`);
+        assert.equal(crossings, 1, `${name} ${toe} drawn exits at offset ${k}`);
+      }
+    }
+  },
+);
+
+// Segment against the drawn carrier, independent of the radial query.
+// Include the cell diagonal and the fan of triangles closing the toe end.
+function footIntersections(
+  foot: ReturnType<typeof standingFoot>["parts"][string],
+  start: AutoMovieVector3Tuple,
+  edge: AutoMovieVector3Tuple,
+): number[] {
+  const hits: number[] = [];
+  const low = Math.min(start[2], start[2] + edge[2]);
+  const high = Math.max(start[2], start[2] + edge[2]);
+  const visit = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple, c: AutoMovieVector3Tuple) => {
+    if (Math.max(a[2], b[2], c[2]) < low || Math.min(a[2], b[2], c[2]) > high) return;
+    const u = V.sub(b, a);
+    const v = V.sub(c, a);
+    const h = V.cross(edge, v);
+    const det = V.dot(u, h);
+    if (det === 0) return;
+    const s = V.sub(start, a);
+    const x = V.dot(s, h) / det;
+    if (x < 0 || x > 1) return;
+    const q = V.cross(s, u);
+    const y = V.dot(edge, q) / det;
+    if (y < 0 || x + y > 1) return;
+    const t = V.dot(v, q) / det;
+    if (t > 0 && t <= 1) hits.push(t);
+  };
+  for (let i = 0; i < foot.rows.length; ++i) {
+    const row = foot.rows[i]!;
+    const next = foot.rows[i + 1];
+    for (let j = 0; j < row.length; ++j) {
+      const k = (j + 1) % row.length;
+      if (!next) visit(row[j]!, row[k]!, foot.end!);
+      else {
+        visit(row[j]!, row[k]!, next[k]!);
+        visit(row[j]!, next[k]!, next[j]!);
+      }
+    }
+  }
+  return hits.sort((a, b) => a - b);
+}
+
 test("a custom foot without digits reads its own tape and reports a missing joint in order", () => {
   const { params } = HUMAN_TEST_PEOPLE.averageWoman;
   const body = humanBodyAnatomyResolve(params);
@@ -521,6 +710,58 @@ test("a custom foot without digits reads its own tape and reports a missing join
   assert.deepEqual(notes, reference);
   assert.throws(() => sketchHumanFoot({}, body, ankle, [], { foot: HUMAN_FOOT_FORM, toes: {} }),
     { name: "RangeError", message: "Missing joint: leftFoot" });
+});
+
+test("equivalent structural foot copies match the default forefoot with digits while incompatible caps stay unchanged", () => {
+  const { params } = HUMAN_TEST_PEOPLE.averageWoman;
+  const body = humanBodyAnatomyResolve(params);
+  const joints = humanCanonicalJointsOf(params);
+  const ankle = { girdle: body.ankleCircumference / (2 * Math.PI) };
+  const baseNotes: IAutoMovieConstructionDiagnostic[] = [];
+  const plain = sketchHumanFoot(joints, body, ankle, baseNotes);
+  const copyNotes: IAutoMovieConstructionDiagnostic[] = [];
+  const copy = sketchHumanFoot(joints, body, ankle, copyNotes, {
+    foot: {
+      ...HUMAN_FOOT_FORM,
+      stations: HUMAN_FOOT_FORM.stations.map((station) => ({ ...station })),
+      reach: { ...HUMAN_FOOT_FORM.reach, round: HUMAN_FOOT_FORM.reach.round?.map((cap) => ({ ...cap })) },
+    },
+    toes: { ...HUMAN_TOE_FORMS },
+  });
+  assert.deepEqual(copy.parts, plain.parts);
+  assert.deepEqual(copyNotes, baseNotes);
+
+  const reroutedSizes = { ...body, kneeCircumference: body.ballOfFootCircumference };
+  const reroutedStations = HUMAN_FOOT_FORM.stations.map((station) => ({
+    ...station,
+    girth: { kneeCircumference: station.girth.ballOfFootCircumference! },
+  }));
+  const reroutedNotes: IAutoMovieConstructionDiagnostic[] = [];
+  const rerouted = sketchHumanFoot(joints, reroutedSizes, ankle, reroutedNotes, {
+    foot: { ...HUMAN_FOOT_FORM, stations: reroutedStations },
+    toes: { ...HUMAN_TOE_FORMS },
+  });
+  assert.deepEqual(rerouted.parts, plain.parts);
+  assert.deepEqual(reroutedNotes, baseNotes);
+
+  // Edit and undo on heel breadth return to the original parts and findings.
+  const editedNotes: IAutoMovieConstructionDiagnostic[] = [];
+  const edited = sketchHumanFoot(joints, { ...body, heelBreadth: body.heelBreadth + 4 }, ankle, editedNotes);
+  assert.notDeepEqual(edited.parts.foot, plain.parts.foot);
+  const undoneNotes: IAutoMovieConstructionDiagnostic[] = [];
+  const undone = sketchHumanFoot(joints, body, ankle, undoneNotes);
+  assert.deepEqual(undone.parts, plain.parts);
+  assert.deepEqual(undoneNotes, baseNotes);
+
+  // A non-quadratic closing cap is structurally incompatible with dorsal forefoot shaping and pole closure.
+  const nonQuadraticCap = HUMAN_FOOT_FORM.reach.round!.map((cap) =>
+    cap.to === HUMAN_FOOT_FORM.reach.to ? { ...cap, power: 2.5 } : { ...cap },
+  );
+  const incompatible = sketchHumanFoot(joints, body, ankle, [], {
+    foot: { ...HUMAN_FOOT_FORM, reach: { ...HUMAN_FOOT_FORM.reach, round: nonQuadraticCap } },
+    toes: { ...HUMAN_TOE_FORMS },
+  });
+  assert.ok(incompatible.parts.foot!.places!.length < plain.parts.foot!.places!.length);
 });
 
 test.each(Object.keys(HUMAN_TEST_PEOPLE) as (keyof typeof HUMAN_TEST_PEOPLE)[])(

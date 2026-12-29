@@ -72,6 +72,34 @@ export function sketchHumanFoot(
   const breadth = body.bimalleolarBreadth;
   const heel0: AutoMovieVector3Tuple = [joint![0], HEEL * joint![1], joint![2]];
   const way = [heel0, ball!] as const;
+  const tapes: number[] = [];
+  let cuts: number[] | undefined;
+  let at = -1;
+  let ballRow = -1;
+  for (const [i, { place, calipers, across: cut }] of footForm.stations.entries()) {
+    if (calipers || cut !== undefined) tapes.push(place);
+    if (cut !== undefined) (cuts ??= []).push(cut === true ? place : cut);
+    if (!calipers) continue;
+    if (at < 0 && calipers[0] === "heelBreadth") at = i;
+    if (calipers[0] === "ballBreadth") ballRow = i;
+  }
+  // The drawing and both heel fits share the arch and ball sections.
+  // A tape square to the bone cuts several tilted rings, even when
+  // its stated level is the ball. Only free sections can be reshaped.
+  const from = footForm.stations[ballRow - 2]?.place;
+  const middle = footForm.stations[ballRow]?.place;
+  const to = footForm.stations[ballRow + 1]?.place;
+  const pole = footForm.reach.to;
+  const { lean, upright, level } = footForm.reach;
+  const dorsal = from !== undefined && middle !== undefined && to !== undefined &&
+    from > footForm.reach.from && from < middle && middle < to && to < pole &&
+    tapes.every((place) => place <= from || place === middle || place >= pole) &&
+    (!cuts || (!upright && !level && cuts.every((place) =>
+      (!lean || place <= lean.from) && (place <= from || place === middle || place >= pole),
+    ))) &&
+    footForm.reach.round?.some((cap) =>
+      cap.from >= middle && cap.from < pole && cap.to === pole && (cap.front ?? cap.power) === 2,
+    );
   const lay = (form: IHumanLimbForm, told: IAutoMovieConstructionDiagnostic[], earlier?: IHumanLimbRest): IFoot => {
     const fitted: IHumanLimbTube = prepareHumanLimbTube(
       form,
@@ -85,7 +113,7 @@ export function sketchHumanFoot(
       earlier,
     );
     const standing: IHumanLimbTube = standHumanTube(
-      footForm === HUMAN_FOOT_FORM ? leadHumanForefoot(fitted, 0.68, 0.94, 1.1) : fitted,
+      dorsal ? leadHumanForefoot(fitted, from, middle, pole) : fitted,
       way,
       "both",
     );
@@ -104,15 +132,6 @@ export function sketchHumanFoot(
   let foot: IHumanLimbTube = first.tube;
   const fitRounds: number[] = [first.rest?.rounds ?? 0];
   let rounds: number = fitRounds[0]!;
-  const tapes: number[] = [];
-  let at = -1;
-  let ballRow = -1;
-  for (const [i, { place, calipers }] of footForm.stations.entries()) {
-    if (!calipers) continue;
-    tapes.push(place);
-    if (at < 0 && calipers[0] === "heelBreadth") at = i;
-    if (calipers[0] === "ballBreadth") ballRow = i;
-  }
   const taken: boolean = body.heelBreadth !== undefined && at >= 0 && first.rest !== undefined &&
     !told.some(({ detail }) => detail.startsWith("heelBreadth"));
   const heelTape = taken ? readHumanHeel(foot, joints, TURNS) : null;
@@ -128,9 +147,6 @@ export function sketchHumanFoot(
     // The broad ball needs shorter chords round its sides. Carry those directions
     // in from the arch, then back to the even ring before the narrow end closes
     // between the toes. Keeping the ball's bearings there distorted the toe join.
-    const from = footForm.stations[ballRow - 2]?.place;
-    const middle = footForm.stations[ballRow]?.place;
-    const to = footForm.stations[ballRow + 1]?.place;
     let previous: number | undefined;
     let share = 0;
     const atFoot: IHumanLimbTube["at"] = from === undefined || middle === undefined || to === undefined
@@ -195,9 +211,8 @@ export function sketchHumanFoot(
       noteHumanGirths(notes, "foot")("heelBreadth", place, asked, drawing.width);
   }
   const parts: Record<string, IHumanSkinSketch> = {};
-  const formsList: readonly (readonly [string, IHumanDigitForm])[] = Object.entries(
-    forms?.toes ?? HUMAN_TOE_FORMS,
-  );
+  const toeForms = forms?.toes ?? HUMAN_TOE_FORMS;
+  const formsList: readonly (readonly [string, IHumanDigitForm])[] = Object.entries(toeForms);
   let heel: AutoMovieVector3Tuple | undefined;
   const bones: typeof joints = Object.create(joints, {
     leftCalcaneus: {
@@ -223,7 +238,7 @@ export function sketchHumanFoot(
         "end",
       );
     }),
-    toeDetail,
+    { scale, detail: toeDetail, report: (note) => notes.push(note) },
   );
   for (const [i, [name, form]] of formsList.entries()) {
     const { skin, nail } = drawHumanDigit(
@@ -234,8 +249,64 @@ export function sketchHumanFoot(
     parts[name] = skin;
     parts[`${name}Nail`] = nail;
   }
-  parts.foot = { ...drawing.sketch, half: ankle.girdle };
+  const sketch = { ...drawing.sketch, half: ankle.girdle };
+  let closed: IHumanSkinSketch = sketch;
+  if (dorsal) {
+    const ordered: readonly IHumanSkinSketch[] = parts.indextoe !== undefined
+      ? [parts.indextoe, ...formsList.flatMap(([name]) => name === "indextoe" ? [] : [parts[name]!])]
+      : formsList.map(([name]) => parts[name]!);
+    for (const toe of ordered) {
+      closed = closeForefoot(sketch, foot, toe);
+      if (closed !== sketch) break;
+    }
+  }
+  parts.foot = closed;
   return { sole: foot, parts, rounds, fitRounds };
+}
+
+// The loft hands the entire last ring over to the toe containing the
+// pole. On a broad cap that ring reaches across the web, leaving a lip
+// where neither toe yet carries the foot. Keep the old ring and close
+// only the part that fits inside the drawn second toe.
+function closeForefoot(
+  sketch: IHumanSkinSketch, foot: IHumanLimbTube, toe: IHumanSkinSketch,
+): IHumanSkinSketch {
+  const { rows, places, end } = sketch;
+  if (!end || !places) return sketch;
+  const last = places.at(-1)!;
+  const to = foot.reach.to;
+  const radius = (row: readonly AutoMovieVector3Tuple[]): number =>
+    row.reduce((most, point) => Math.max(most, V.distance(point, end)), 0);
+  const width = radius(rows.at(-1)!);
+  if (!(width > toe.detail)) return sketch;
+  // Squared radius falls linearly at a round pole. Aim for a single
+  // toe cell, then check the actual grounded ring, including its tilt.
+  const scale = toe.detail / width;
+  const place = to - (to - last) * scale * scale;
+  if (!(last < place && place < to)) return sketch;
+  const ring = TURNS.map((turn) => foot.at(place, turn));
+  const reach = radius(ring);
+  if (!(reach > 0 && reach < width)) return sketch;
+  const low = end[2] - reach;
+  const high = end[2] + reach;
+  const skin = toe.rows;
+  if (skin[0]!.some((p) => p[2] >= low) || skin.at(-1)!.some((p) => p[2] <= high)) return sketch;
+  // A ball about the pole must fit behind every inward-facing plane
+  // through this slab of the toe. Beyond it no triangle can meet it.
+  const inside = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple, c: AutoMovieVector3Tuple): boolean => {
+    if (Math.max(a[2], b[2], c[2]) < low || Math.min(a[2], b[2], c[2]) > high) return true;
+    const inward = V.cross(V.sub(b, a), V.sub(c, a));
+    return V.dot(inward, V.sub(end, a)) > reach * V.norm(inward);
+  };
+  for (let i = 1; i < skin.length; ++i) {
+    const a = skin[i - 1]!;
+    const b = skin[i]!;
+    for (let j = 0; j < a.length; ++j) {
+      const k = (j + 1) % a.length;
+      if (!inside(a[j]!, a[k]!, b[k]!) || !inside(a[j]!, b[k]!, b[j]!)) return sketch;
+    }
+  }
+  return { ...sketch, rows: [...rows, ring], places: [...places, place] };
 }
 
 /**

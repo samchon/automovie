@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { humanApproximation } from "../../test/skin-rig/humanApproximation";
+import { inspectHumanStageSection } from "../../test/stage-witness/inspectHumanStageSection";
 import type { IHumanFold } from "./IHumanFold";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
@@ -361,6 +362,21 @@ test.each([32, 64])("the outer thigh changes curvature continuously over %d inte
   }
 });
 
+test("the held rear thigh changes depth curvature continuously above the fold", () => {
+  // Follow the attached back of the thigh through the turn, clear of
+  // both the seat and the rising crease. Two quadratics meeting at one
+  // tangent put the whole curvature change in at most three steps,
+  // even when their join falls between samples.
+  for (const turn of [280, 290]) for (const count of [64, 128]) {
+    const depths = Array.from({ length: count + 1 }, (_, i) =>
+      thigh.at(TAPE * (0.2 + 0.55 * i / count), turn)[2]);
+    const bends = depths.slice(1, -1).map((z, i) => depths[i]! - 2 * z + depths[i + 2]!);
+    const range = Math.max(...bends) - Math.min(...bends);
+    const jump = Math.max(...bends.slice(1).map((next, i) => Math.abs(next - bends[i]!)));
+    assert.ok(jump < range / 4, `${turn} degrees over ${count} cuts, ${jump} of ${range}`);
+  }
+});
+
 test.each([8, 16])("the outer thigh carries its radial tangent across %d oblique rays", (count): void => {
   // Both sides of the lateral meridian, clear of the rising fold.
   // The straight round tube has no motion of its own across a ray.
@@ -558,4 +574,63 @@ test.each([680, 718, 731, 758, 771])("the outer arc has absolute support at a %d
       assert.ok(Math.abs(AutoMovieGeometryMath.hypot(across, along) - radius) < 1e-3, `${way} mm at ${turn}`);
     }
   }
+});
+
+test("an adaptive inter-ray check catches creases and medial crossings hidden halfway between retained rays", (): void => {
+  const retainedCount: number = 42;
+  const fineCount: number = 84;
+  // Build a closed 1-band triangle mesh between two horizontal levels around the thigh axis
+  // in skin metres (+X forward, +Y up, +Z right) so #9073 inspectHumanStageSection slices it independently.
+  const toSkin = ([lx, uy, fz]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [fz * 0.001, uy * 0.001, -lx * 0.001];
+  const makeBand = (ring: readonly AutoMovieVector3Tuple[]) => {
+    const n: number = ring.length;
+    const positions: number[] = [];
+    for (const dy of [-2, 2]) {
+      for (const [x, y, z] of ring) {
+        const [sx, sy, sz] = toSkin([x, y + dy, z]);
+        positions.push(sx, sy, sz);
+      }
+    }
+    const indices: number[] = [];
+    for (let i: number = 0; i < n; ++i) {
+      const next: number = (i + 1) % n;
+      indices.push(i, next, n + next, i, n + next, n + i);
+    }
+    return { positions, indices };
+  };
+  const place: number = (SEAT + TAPE) / 2;
+  const fineRing: AutoMovieVector3Tuple[] = Array.from({ length: fineCount }, (_, i) => thigh.at(place, 360 * i / fineCount));
+  // Baseline thigh between SEAT and TAPE stays clear of the medial parting plane on EVERY half-ray too.
+  for (const pt of fineRing) assert.ok(pt[0] >= CLEAR - 1e-6, `inter-ray medial crossing: ${pt}`);
+  const origin: AutoMovieVector3Tuple = toSkin([95, fineRing[0]![1], 0]);
+  const sectionSpec = {
+    feature: "thighMidSaddle",
+    side: "left" as const,
+    origin,
+    normal: [0, 1, 0] as AutoMovieVector3Tuple,
+    uAxis: [1, 0, 0] as AutoMovieVector3Tuple,
+    vAxis: [0, 0, 1] as AutoMovieVector3Tuple,
+    positionTolerance: 0.005,
+    curvatureTolerance: 2.0,
+  };
+  const cleanMesh = makeBand(fineRing);
+  const cleanFindings = inspectHumanStageSection("isolatedLoft", cleanMesh.positions, cleanMesh.indices, sectionSpec, [retainedCount, fineCount]);
+  assert.deepEqual(cleanFindings, []);
+
+  // Inject an inter-ray crease ONLY at odd indices (halfway between the 42 retained rays).
+  // All 42 retained rays stay bit-for-bit identical, yet the fine inter-ray check catches it.
+  const creasedRing: AutoMovieVector3Tuple[] = fineRing.map(([x, y, z], i) =>
+    i === 21 ? [x, y, z - 12] : [x, y, z],
+  );
+  for (let i: number = 0; i < retainedCount; ++i) assert.deepEqual(creasedRing[2 * i], fineRing[2 * i]);
+  const creasedMesh = makeBand(creasedRing);
+  const creasedFindings = inspectHumanStageSection("isolatedLoft", creasedMesh.positions, creasedMesh.indices, sectionSpec, [retainedCount, fineCount]);
+  assert.ok(creasedFindings.some(({ kind }) => kind === "extraShelf"), JSON.stringify(creasedFindings));
+
+  // Inject a medial-plane crossing ONLY at an odd half-ray (index 1, between 0 deg and 8.57 deg).
+  const crossedRing: AutoMovieVector3Tuple[] = fineRing.map(([x, y, z], i) =>
+    i === 1 ? [CLEAR - 3, y, z] : [x, y, z],
+  );
+  for (let i: number = 0; i < retainedCount; ++i) assert.ok(crossedRing[2 * i]![0] >= CLEAR - 1e-6);
+  assert.ok(crossedRing.some(([x]) => x < CLEAR));
 });

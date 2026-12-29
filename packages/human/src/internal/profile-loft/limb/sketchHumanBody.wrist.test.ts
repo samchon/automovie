@@ -1,12 +1,17 @@
 import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { HUMAN_MEASURE_PLANES } from "../../measure-landmarks/HUMAN_MEASURE_PLANES";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { drawHumanTestBody } from "../../test/skin-rig/drawHumanTestBody";
 import { humanApproximation as within } from "../../test/skin-rig/humanApproximation";
+import { reflectHumanJoints } from "../reflectHumanJoints";
+import { drawHumanArms } from "./drawHumanArms";
+import { projectHumanWrist } from "./projectHumanWrist";
 import { tapeHumanPoints } from "./tapeHumanPoints";
 
 /** Way between two tapes, in millimetres. */
@@ -49,3 +54,66 @@ test.each(["averageWoman", "averageMan", "heavyMan", "smallWoman", "child"] as c
     girths.slice(2).forEach((girth, i) => assert.ok(Math.abs(girth - 2 * girths[i + 1]! + girths[i]!) < EDGE, told));
   },
 );
+
+test("projectHumanWrist detects a shifted or unprojected palm column with an explicit finding", (): void => {
+  const arm = {
+    reach: { from: 0, to: 1, root: 0, depth: 0 },
+    placeOf: (point: AutoMovieVector3Tuple): number | null => (point[1] > 10 ? null : 0.9),
+    bearing: (point: AutoMovieVector3Tuple): { readonly direction: number; readonly out: AutoMovieVector3Tuple } => ({
+      direction: point[0],
+      out: [1, 0, 0],
+    }),
+  };
+  const normalRow: AutoMovieVector3Tuple[] = [[0, 0, 0], [90, 0, 0], [180, 0, 0], [270, 0, 0]];
+  const shiftedRow: AutoMovieVector3Tuple[] = [[0, 0, 0], [115, 20, 0], [180, 0, 0], [270, 0, 0]];
+  const okNotes: IAutoMovieConstructionDiagnostic[] = [];
+  const ok = projectHumanWrist(arm, normalRow, 0.05, okNotes);
+  assert.deepEqual(okNotes, []);
+  assert.deepEqual(ok.turns, [0, 90, 180, 270]);
+  const failNotes: IAutoMovieConstructionDiagnostic[] = [];
+  const shifted = projectHumanWrist(arm, shiftedRow, 0.05, failNotes);
+  assert.equal(failNotes.length, 1);
+  assert.ok(failNotes[0]!.detail.includes("columns 1"));
+  assert.notDeepEqual(shifted.turns, ok.turns);
+});
+
+test("unequal hands and a one-sided finger edit preserve the opposite arm and fingers", (): void => {
+  const base = HUMAN_TEST_PEOPLE.averageWoman.params;
+  const body = humanBodyAnatomyResolve(base);
+  const hands = base.extremities!.hands!;
+  const baseJoints = humanCanonicalJointsOf(base);
+  const editedJoints = humanCanonicalJointsOf({
+    ...base,
+    body: { ...base.body, anatomy: body },
+    extremities: {
+      ...base.extremities,
+      hands: {
+        left: hands.left,
+        right: { ...hands.right, handBreadth: hands.right.handBreadth + 6 },
+      },
+    },
+  });
+  const baseMirror = reflectHumanJoints(baseJoints) ?? baseJoints;
+  const editedMirror = reflectHumanJoints(editedJoints)!;
+  const baseline = drawHumanArms({
+    body,
+    separateArm: true,
+    hands: [
+      { own: baseJoints, fingers: {} },
+      { own: baseMirror, fingers: {} },
+    ],
+  });
+  const edited = drawHumanArms({
+    body,
+    separateArm: true,
+    hands: [
+      { own: editedJoints, fingers: {} },
+      { own: editedMirror, fingers: { indexFingerGirth: 66 } },
+    ],
+  });
+  assert.deepEqual(edited.hands[0]!.arm, baseline.hands[0]!.arm);
+  assert.deepEqual(edited.hands[0]!.digits.index, baseline.hands[0]!.digits.index);
+  assert.deepEqual(edited.hands[0]!.digits.thumb, baseline.hands[0]!.digits.thumb);
+  assert.notDeepEqual(edited.hands[1]!.arm.rows, baseline.hands[1]!.arm.rows);
+  assert.notDeepEqual(edited.hands[1]!.digits.index!.rows, baseline.hands[1]!.digits.index!.rows);
+});

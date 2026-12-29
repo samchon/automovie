@@ -33,8 +33,8 @@ interface ISection {
  * wings. Under the bone the walls lie in the wings, and the ridge widens into the tip.
  */
 const RIDGE: readonly ISection[] = [
-  { at: 0, base: 0.6, crest: 0.32, tip: 0 },
-  { at: 0.1, base: 0.63, crest: 0.31, tip: 0 },
+  { at: 0, base: 0.62, crest: 0.32, tip: 0 },
+  { at: 0.1, base: 0.65, crest: 0.31, tip: 0 },
   { at: 0.25, base: 0.7, crest: 0.3, tip: 0 },
   { at: 0.48, base: 0.8, crest: 0.28, tip: 0 },
   { at: 0.7, base: 0.88, crest: 0.55, tip: 0.2 },
@@ -304,13 +304,15 @@ export function drawHumanNose(
       const under = ordinary + wall * (anchored - ordinary);
       const left = height === 0 ? last : width(under);
       if (wall === 0) return place(left, ridge - under, level);
-      // Reduce the signed gap without moving the intersection. The
-      // cubic weight is flat at the foot and dies with zero slope at
-      // both ends, so the columns beside the foot retain its tangent.
+      // Reduce the signed gap without moving the intersection. A (1 - t)^3
+      // weight matches the cheek tangent at the foot (t = 0) and joins the
+      // upper hyperbola C2-smoothly at t = 1, cutting mid-wall steepening
+      // from smoothstep's -0.6875 derivative overshoot to -0.25.
       const distance = under - high;
       const span = distance < 0 ? RETURN.wall * high : buried;
       const gap = distance - (left - foot) * drop / run;
-      const shift = RETURN.share * wall * gap * U.smoothstepBetween(span, 0, Math.abs(distance));
+      const remain = Math.max(0, 1 - Math.abs(distance) / span);
+      const shift = RETURN.share * wall * gap * remain * remain * remain;
       return place(left, ridge - under + shift, level);
     });
     const back: number = skin(0, level) - BEHIND.middle * long;

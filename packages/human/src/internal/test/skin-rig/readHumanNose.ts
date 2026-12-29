@@ -6,6 +6,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { HUMAN_SKIN_ASSEMBLY } from "../../profile-loft/HUMAN_SKIN_ASSEMBLY";
 import type { IHumanSkinNode } from "../../profile-loft/IHumanSkinNode";
 import type { IHumanSkinSketch } from "../../profile-loft/IHumanSkinSketch";
+import { buildHumanSurface } from "../../profile-loft/buildHumanSurface";
 import { composeHumanSkin } from "../../profile-loft/composeHumanSkin";
 import { drawHumanLids } from "../../profile-loft/face/drawHumanLids";
 import { drawHumanLips } from "../../profile-loft/face/drawHumanLips";
@@ -47,6 +48,10 @@ export function readHumanNose({ head, lids, mouth }: ReturnType<typeof layHumanF
   readonly cheek: IDistance;
   /** A single unblended original sketch, in the same frame as the join. */
   readonly original: (name: "head" | "lids") => IDistance;
+  /** Ordered production union prefixes from the head through the nasal joins. */
+  readonly prefixes: () => readonly (readonly [name: string, distance: IDistance])[];
+  /** Foremost retained triangle forward coordinate in millimetres at `(left, up)`, or `null` if uncovered. */
+  readonly mesh: (left: number, up: number, opened?: boolean) => number | null;
   readonly describe: (point: AutoMovieVector3Tuple) => string;
 } {
   const { nose } = head;
@@ -62,6 +67,7 @@ export function readHumanNose({ head, lids, mouth }: ReturnType<typeof layHumanF
     lips: drawHumanLips(head, mouth), ...drawHumanNose(nose),
     nostril: { ...drawHumanNostril(nose), half: nose.half },
   };
+  const cutNode: IHumanSkinNode.IBlend = { ...opening, children: [node, ...opening.children.slice(1)] };
   function prepare(part: IHumanSkinNode): IDistance {
     const { tree, mirror } = composeHumanSkin(part, sketches);
     return AutoMovieGeometryLoftAssembly.prepareDistance(tree, mirror);
@@ -71,9 +77,42 @@ export function readHumanNose({ head, lids, mouth }: ReturnType<typeof layHumanF
   let ridge: IDistance | undefined;
   let leaves: readonly (readonly [string, IDistance])[] | undefined;
   let stages: readonly (readonly [string, IDistance])[] | undefined;
+  let solidMesh: ((left: number, up: number) => number | null) | undefined;
+  let openedMesh: ((left: number, up: number) => number | null) | undefined;
   const body: IDistance = (point) => (joined ??= prepare(node))(point);
-  const cut: IDistance = (point) => (opened ??= prepare({ ...opening, children: [node, ...opening.children.slice(1)] }))(point);
+  const cut: IDistance = (point) => (opened ??= prepare(cutNode))(point);
   const bridge: IDistance = (point) => (ridge ??= AutoMovieGeometryLoftAssembly.prepareDistance(sketches.nose))(point);
+  function prepareMesh(part: IHumanSkinNode.IBlend): (left: number, up: number) => number | null {
+    const { positions, indices } = buildHumanSurface(part, sketches);
+    const triangles: (readonly [AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple])[] = [];
+    for (let i: number = 0; i < indices.length; i += 3) {
+      const a: number = 3 * indices[i]!;
+      const b: number = 3 * indices[i + 1]!;
+      const c: number = 3 * indices[i + 2]!;
+      // Skin positions are in metres (forward, up, right); convert to millimetres (left, up, forward).
+      const p0: AutoMovieVector3Tuple = [-1000 * positions[a + 2]!, 1000 * positions[a + 1]!, 1000 * positions[a]!];
+      const p1: AutoMovieVector3Tuple = [-1000 * positions[b + 2]!, 1000 * positions[b + 1]!, 1000 * positions[b]!];
+      const p2: AutoMovieVector3Tuple = [-1000 * positions[c + 2]!, 1000 * positions[c + 1]!, 1000 * positions[c]!];
+      if (p0[0] > -2 || p1[0] > -2 || p2[0] > -2) triangles.push([p0, p1, p2]);
+    }
+    return (x: number, y: number): number | null => {
+      let foremost: number = -Infinity;
+      let hit: boolean = false;
+      for (let i: number = 0; i < triangles.length; ++i) {
+        const [[ax, ay, az], [bx, by, bz], [cx, cy, cz]] = triangles[i]!;
+        const area: number = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+        if (area === 0) continue;
+        const v: number = ((x - ax) * (cy - ay) - (y - ay) * (cx - ax)) / area;
+        const w: number = ((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / area;
+        if (v >= 0 && w >= 0 && v + w <= 1) {
+          const z: number = az + v * (bz - az) + w * (cz - az);
+          if (!hit || z > foremost) foremost = z;
+          hit = true;
+        }
+      }
+      return hit ? foremost : null;
+    };
+  }
   // Follow the first operand back to the cheek. Each prefix retains the
   // production widths and both sides of the face, including separate lids.
   function joins(part: IHumanSkinNode): [string, IDistance][] {
@@ -92,7 +131,8 @@ export function readHumanNose({ head, lids, mouth }: ReturnType<typeof layHumanF
   }
   let cheek: IDistance | undefined;
   return {
-    node, sketches, body, cut,
+    node, sketches, body, cut, prefixes,
+    mesh: (left, up, withCut = false) => (withCut ? openedMesh ??= prepareMesh(cutNode) : solidMesh ??= prepareMesh(node))(left, up),
     cheek: (point) => {
       if (!cheek) {
         const before = prefixes().find(([key]) => key.includes("lids") && !key.includes("nose"));

@@ -649,6 +649,66 @@ test.each(["averageWoman", "averageMan"] as const)("the bridge of the nose of %s
   assert.deepEqual(found, []);
 });
 
+test.each(["averageWoman", "averageMan", "caio"] as const)(
+  "the bridge lean of %s agrees across ridge, joined prefixes, nostril cut and final triangles at two spacings",
+  (name: Drawing): void => {
+    const own = subjects![name];
+    const face: Laid = own.face();
+    const reader = own.read();
+    const { nose, front, landmarks: { sellion, pronasale } } = face.head;
+    const up: number = sellion[1] * 0.9 + 0.1 * pronasale[1];
+    let base: number = 0;
+    while (base < nose.half && reader.ridge([base, up, front(base, up)]) < 0) base += 0.05;
+    assert.ok(base > 5, `${name}: expected bridge base > 5 mm, got ${base}`);
+    const x: number = 0.5 * base;
+    const crossingAt = (read: (p: AutoMovieVector3Tuple) => number, left: number): number | null => {
+      // On the isolated nose loft the cheek surface itself lies inside the ridge (`ridge < 0` for `left < base`),
+      // whereas stepping 5 mm further behind can exit the back closure of the bare nose loft.
+      const behind: number = read === reader.ridge ? front(left, up) : front(left, up) - 5;
+      const before: number = pronasale[2] + 5;
+      if (!(read([left, up, behind]) < 0 && read([left, up, before]) > 0)) return null;
+      return AutoMovieGeometryMath.bracketedRoot((ahead) => read([left, up, ahead]), behind, before, 0.005);
+    };
+    const leanFrom = (read: (left: number) => number | null, step: number): number | null => {
+      const a: number | null = read(x - step);
+      const b: number | null = read(x + step);
+      if (a === null || b === null) return null;
+      return AutoMovieGeometryMath.atan2(a - b, 2 * step) * 180 / Math.PI;
+    };
+    // Compare the bare ridge, nasal union prefixes, joined body, nostril cut and retained triangles.
+    const nosePrefixes = reader.prefixes().filter(([label]) => label.includes("nose"));
+    assert.ok(nosePrefixes.length >= 1, "expected at least one nasal union prefix");
+    const stages: readonly (readonly [string, (left: number) => number | null])[] = [
+      ["ridge", (left) => crossingAt(reader.ridge, left)],
+      ...nosePrefixes.map(([label, read]) => [label, (left: number) => crossingAt(read, left)] as const),
+      ["body", (left) => crossingAt(reader.body, left)],
+      ["cut", (left) => crossingAt(reader.cut, left)],
+      ["mesh", (left) => reader.mesh(left, up, false)],
+    ];
+    const readings = stages.map(([label, read]) => ({
+      label,
+      half: leanFrom(read, 0.5),
+      quarter: leanFrom(read, 0.25),
+    }));
+    const summary: string = readings
+      .map(({ label, half, quarter }) => `${label}=${half?.toFixed(3) ?? "null"}/${quarter?.toFixed(3) ?? "null"}`)
+      .join(", ");
+    for (const { label, half, quarter } of readings) {
+      assert.ok(half !== null && quarter !== null, `${name} ${label}: unavailable bridge sample (${summary})`);
+      assert.ok(half > 30 && half < 55 && quarter > 30 && quarter < 55,
+        `${name} ${label}: half=${half.toFixed(3)} deg, quarter=${quarter.toFixed(3)} deg (${summary})`);
+      assert.ok(Math.abs(half - quarter) < 2,
+        `${name} ${label}: spacing drift ${Math.abs(half - quarter).toFixed(3)} deg (${summary})`);
+    }
+    const bodyLean = readings.find(({ label }) => label === "body")!.half!;
+    const meshLean = readings.find(({ label }) => label === "mesh")!.half!;
+    assert.ok(Math.abs(meshLean - bodyLean) < 2,
+      `${name}: retained mesh lean ${meshLean.toFixed(3)} vs distance body ${bodyLean.toFixed(3)}`);
+    // Explicitly verify unavailable-sample reporting far outside the face surface.
+    assert.equal(reader.mesh(500, up, false), null);
+  },
+);
+
 test.each(["averageWoman", "averageMan", "heavyMan"] as const)("the head of %s goes over from the neck to the ear without a roll beside its sides", (name: Name): void => {
   const { neck, atlas } = subjects![name].base().joints as Readonly<Record<"neck" | "atlas", AutoMovieVector3Tuple>>;
   const { head: { at, tragion, tube, carry } } = lay(name);

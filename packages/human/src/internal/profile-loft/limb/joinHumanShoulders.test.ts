@@ -9,6 +9,7 @@ import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/huma
 import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { createHumanTestShoulder } from "../../test/skin-rig/createHumanTestShoulder";
+import { humanApproximation } from "../../test/skin-rig/humanApproximation";
 import { pitHumanSkins } from "../../test/skin-rig/pitHumanSkins";
 import { floorHumanChin } from "../face/floorHumanChin";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
@@ -34,6 +35,231 @@ test("the skin runs from the trunk to the deltoid without a groove in front and 
     assert.ok(pit(drawTrunk(trunk), rows) > 10, `${pit(drawTrunk(trunk), rows)}`);
     // ESTIMATE: 1 mm cannot be seen in a fold as broad as the shoulder.
     assert.ok(pit(drawTrunk(joined.trunk), joined.arms[0]!) < 1, `${pit(drawTrunk(joined.trunk), joined.arms[0]!)} at ${height}, side ${sign}`);
+  }
+});
+
+test("the trunk dives from each face of the oblique shoulder seam", () => {
+  for (const factor of [1, 2]) {
+    const { trunk, rows, joints, half, body } = createHumanTestShoulder(factor);
+    const wall = readHumanShoulderWall(trunk)!;
+    for (const tilt of [-1, 1]) {
+      // The clavicle has length 125 mm. Its bisector with the vertical
+      // humerus meets the two flat supports at z = ±45 mm. Reversing
+      // its tilt must exchange the front and back of the dive.
+      const bones = { ...joints, leftShoulder: [0, 120, -35 * tilt] as AutoMovieVector3Tuple };
+      const skin = tautHumanShoulder(wall, rows, bones, body, half)!;
+      const joined = joinHumanShoulders(trunk, [{ rows, joints: bones, half }], body);
+      for (const sign of [-1, 1] as const) {
+        // At y = 110 the cut is 10 mm below the head. The seam is a
+        // quarter radius inwards and the dive radius is a third.
+        const depth = (x: number): number => {
+          const past = 45 / 4 + ((x - 120) * 120 / 125 + 10 + sign * tilt * 45 * 35 / 125) / Math.SQRT2;
+          return 45 - Math.max(0, past) ** 2 / 30;
+        };
+        for (const x of [90, 105]) {
+          const from: AutoMovieVector3Tuple = [x, 110, 0];
+          assert.ok(humanApproximation.size(skin.taut(from, sign), 45));
+          const way = skin.way(from, [0, 0, sign]);
+          assert.ok(humanApproximation.size(way, depth(x)), `tilt ${tilt}, face ${sign}, x ${x}: ${way} vs ${depth(x)}`);
+        }
+        // The rib rays on both sides meet the same shoulder in reflection.
+        for (const turn of [sign * 40, 180 - sign * 40]) {
+          const [x, , z] = joined.trunk.tube.at(3, turn);
+          assert.ok(humanApproximation.size(sign * z, depth(Math.abs(x))), `tilt ${tilt}, turn ${turn}: ${x}, ${z}`);
+        }
+      }
+    }
+  }
+});
+
+test("the pectoral fold crosses the trunk once on perpendicular cuts and meets the supported arm", () => {
+  for (const factor of [1, 2]) for (const phase of [0, 0.5]) {
+    const fixture = createHumanTestShoulder(factor);
+    const { trunk, half } = fixture;
+    // Leave room between the cap and the tape for two inclined cuts
+    // through the same returning edge of the cylindrical arm.
+    const joints: Record<string, AutoMovieVector3Tuple> = {
+      ...fixture.joints, leftShoulder: [0, 145, 0], leftUpperArm: [120, 145, 0],
+    };
+    const rows = fixture.rows.map((row) => row.map(([, y], k): AutoMovieVector3Tuple => {
+      const angle = (k + phase) * 2 * Math.PI / row.length;
+      return [120 - half * M.cos(angle), y, half * M.sin(angle)];
+    }));
+    const joined = joinHumanShoulders(trunk, [{ rows, joints, half }], { ...fixture.body, axillaHeight: 30 });
+    const wall = Loft.prepareDistance({
+      rows: drawTrunk(joined.trunk), start: [0, 35, 0], end: [0, 185, 0], detail: 2.8,
+    });
+    const arm = joined.arms[0]!;
+    checkShoulderStrips(arm, 12 * factor);
+    // A straight edge from the sternum touches the highest vertex
+    // of the circular section. At half phase the outer tie wins.
+    const peak = rows[0]![12 * factor]!;
+    const support = (x: number) => half + (peak[2] - half) * x / peak[0];
+    for (const slope of [-1, 1]) {
+      const cut = (k: number): AutoMovieVector3Tuple => {
+        const x = rows[0]![k]![0];
+        const y = 100 + slope * (x - 80);
+        const index = (160 - y) * factor / 5;
+        const i = Math.floor(index);
+        const z = arm[i]![k]![2];
+        return [x, y, z + (index - i) * (arm[i + 1]![k]![2] - z)];
+      };
+      const terminal = 6 * factor;
+      let outside = false;
+      for (let k = 0; k <= terminal + 1; ++k) {
+        const point = cut(k);
+        const gap = wall(point);
+        assert.ok(Number.isFinite(gap));
+        if (k === 0) assert.ok(gap < 0);
+        if (outside) assert.ok(gap > 0, `returned at ${point} by ${gap} mm`);
+        outside = gap > 0;
+        if (k >= terminal) {
+          assert.ok(outside);
+          assert.ok(humanApproximation.size(point[2], support(point[0])));
+        }
+      }
+      // The depth left to gain decreases more slowly on the last
+      // chord. Across the next chord the arm runs along the support.
+      const remaining = (k: number) => {
+        const [x, , z] = cut(k);
+        return support(x) - z;
+      };
+      const before = remaining(terminal - 2);
+      const near = remaining(terminal - 1);
+      const edge = remaining(terminal);
+      assert.ok(before - near > near - edge && near > edge);
+      assert.ok(humanApproximation.direction(
+        V.sub(cut(terminal + 1), cut(terminal)),
+        [1, slope, (peak[2] - half) / peak[0]],
+      ));
+      // Equal arcs from the two ends of the 45 degree transition
+      // should gain and release the same fraction of the available
+      // lift. At 30 degrees the normal points half forward, but the
+      // section has already travelled two thirds of its arc.
+      const first = 2 * factor;
+      const last = terminal - first - 2 * phase;
+      const [x, , z] = cut(first);
+      const original = rows[0]![first]![2];
+      const gain = (z - original) / (support(x) - original);
+      const point = cut(last);
+      const full = support(point[0]);
+      const lift = full - rows[0]![last]![2];
+      assert.ok(gain > 0 && gain < 1 && point[2] < full);
+      const expected: AutoMovieVector3Tuple = [point[0], point[1], full - gain * lift];
+      assert.ok(humanApproximation.position(point, expected, lift),
+        `density ${factor}, phase ${phase}, slope ${slope}: ${point[2]} vs ${expected[2]}`);
+    }
+  }
+});
+
+// Cut both triangles of each cell in a fixed vertical plane. Keep the
+// entire front profile in the crossing band, including the short pieces
+// between a row edge and a diagonal. A missing or doubled interval fails.
+function pectoralCut(rows: joinHumanShoulders.IArm["rows"], slope: number, diagonal: boolean) {
+  type Point = AutoMovieVector3Tuple;
+  const segments: [Point, Point][] = [];
+  const distance = ([x, y]: Point) => y - 100.25 - slope * (x - 80);
+  const triangle = (a: Point, b: Point, c: Point) => {
+    const hits: Point[] = [];
+    const edge = (p: Point, q: Point) => {
+      const first = distance(p);
+      const last = distance(q);
+      if ((first < 0) === (last < 0)) return;
+      // Evaluate a shared edge in the same order from both faces.
+      const [low, high] = first < 0 ? [p, q] : [q, p];
+      const share = distance(low) / (distance(low) - distance(high));
+      hits.push(share === 1 ? high : V.add(low, V.scale(V.sub(high, low), share)));
+    };
+    edge(a, b);
+    edge(b, c);
+    edge(c, a);
+    if (!hits.length) return;
+    const [left, right] = hits.sort((p, q) => p[0] - q[0]);
+    assert.ok(left && right);
+    if (right[0] <= 76 || left[0] >= 87 || Math.max(left[2], right[2]) <= 0) return;
+    if (left[0] === right[0]) assert.deepEqual(left, right);
+    else segments.push([left, right]);
+  };
+  for (let i = 1; i < rows.length; ++i) {
+    const row = rows[i]!;
+    const prior = rows[i - 1]!;
+    for (let k = 0; k < row.length; ++k) {
+      const next = (k + 1) % row.length;
+      const a = prior[k]!, b = prior[next]!, c = row[next]!, d = row[k]!;
+      if (Math.min(a[0], b[0], c[0], d[0]) >= 87 || Math.max(a[0], b[0], c[0], d[0]) <= 76) continue;
+      triangle(a, b, diagonal ? c : d);
+      triangle(c, d, diagonal ? a : b);
+    }
+  }
+  segments.sort(([a], [b]) => a[0] - b[0]);
+  assert.ok(segments.length && segments[0]![0][0] <= 76 && segments.at(-1)![1][0] >= 87);
+  for (let i = 1; i < segments.length; ++i) assert.deepEqual(segments[i - 1]![1], segments[i]![0]);
+  return {
+    knots: segments.slice(1).map(([a]) => a[0]),
+    depth(x: number): number {
+      const [a, b] = segments.find(([, end]) => end[0] >= x)!;
+      return a[2] + (x - a[0]) * (b[2] - a[2]) / (b[0] - a[0]);
+    },
+  };
+}
+
+test("tilted pectoral facets keep one exit through a change of limiting bearing", () => {
+  for (const factor of [1, 2]) for (const phase of [0, 0.5]) {
+    const { trunk, rows, joints, body, half } = createHumanTestShoulder(factor);
+    const bones: Record<string, AutoMovieVector3Tuple> = {
+      ...joints, leftShoulder: [0, 145, 0], leftUpperArm: [120, 145, 0],
+    };
+    const measures = { ...body, acromialHeight: 175, axillaHeight: 30, axillaryArmCircumference: 80 * Math.PI };
+    const draw = (epsilon: number, wrap: number) => {
+      const tilted = rows.map((row) => row.map(([, level], k): AutoMovieVector3Tuple => {
+        // A 7.5 degree twist over 45 mm at either density. A flat on
+        // the cone gives tied normals. Bow it slightly either way as
+        // the sampling phase passes the tie, keeping the ends fixed.
+        const twist = Math.min(1, Math.max(0, (105 - level) / 45)) * 7.5;
+        const angle = M.radians(((k + wrap) % row.length + phase) * 360 / row.length + twist + epsilon);
+        const radius = half + (level - 100) / 60;
+        const z = M.sin(angle);
+        const flank = 0.5 * z - 1.075;
+        const side = Math.max(-M.cos(angle), flank + epsilon * (z - 0.4) ** 2);
+        const x = 120 + radius * side;
+        return [x, level + (x - 120) / 16, radius * z];
+      }));
+      return joinHumanShoulders(trunk, [{ rows: tilted, joints: bones, half }], measures);
+    };
+    const before = draw(-1e-5, 0);
+    const after = draw(1e-5, 0);
+    const wrapped = draw(1e-5, 3 * factor);
+    const torso = drawTrunk(before.trunk);
+    assert.deepEqual(drawTrunk(after.trunk), torso);
+    assert.deepEqual(drawTrunk(wrapped.trunk), torso);
+    for (const slope of [-1, 1]) for (const diagonal of [false, true]) {
+      const wall = pectoralCut(torso, slope, diagonal);
+      const trace = (joined: typeof before) => {
+        const arm = pectoralCut(joined.arms[0]!, slope, diagonal);
+        // Between consecutive breakpoints of either skin the signed
+        // depth difference is linear. No hidden return can fit there.
+        const cuts = [76, ...wall.knots, ...arm.knots, 87].sort((a, b) => a - b);
+        const gap = (x: number) => arm.depth(x) - wall.depth(x);
+        let last = gap(76);
+        assert.ok(last < 0);
+        let exit: number | undefined;
+        for (let i = 1; i < cuts.length; ++i) {
+          const x = cuts[i]!;
+          const next = gap(x);
+          if (exit !== undefined) assert.ok(next > 0, `returned at ${x} on slope ${slope}`);
+          else if (next > 0) exit = x - (x - cuts[i - 1]!) * next / (next - last);
+          last = next;
+        }
+        assert.ok(exit !== undefined);
+        const point = (x: number): AutoMovieVector3Tuple => [x, 100.25 + slope * (x - 80), arm.depth(x)];
+        return [point(exit), ...Array.from({ length: 12 }, (_, i) => point(76 + i))];
+      };
+      const reference = trace(before);
+      const actual = trace(after);
+      assert.deepEqual(trace(wrapped), actual);
+      actual.forEach((p, i) => assert.ok(humanApproximation.position(p, reference[i]!, half),
+        `density ${factor}, phase ${phase}, slope ${slope}, diagonal ${diagonal}: ${p} vs ${reference[i]}`));
+    }
   }
 });
 
@@ -640,6 +866,25 @@ test.each(["heavyMan", "averageWoman", "averageMan", "jun"] as const)(
     assert.deepEqual(faults, []);
   },
 );
+
+test("a synthetic posterior shoulder recrossing fails even when both endpoints stay correctly classified", () => {
+  // Endpoints start buried (-2 mm) and end exposed (+3 mm), yet an interior
+  // dip returns to -0.25 mm after leaving at station 1.008.
+  const gaps: readonly (readonly [place: number, gap: number])[] = [
+    [0.5, -2], [0.8, -0.5], [1.008, 0.2], [1.2, 0.4], [1.338, -0.25], [1.6, 1.5], [2.0, 3],
+  ];
+  const findRecrossing = (samples: readonly (readonly [place: number, gap: number])[]): string | null => {
+    let exit: number | undefined;
+    for (const [place, gap] of samples) {
+      if (gap >= 0) exit ??= place;
+      else if (exit !== undefined) return `left at ${exit} and returned at ${place} (${gap} mm)`;
+    }
+    return null;
+  };
+  assert.ok(gaps[0]![1] < 0 && gaps.at(-1)![1] > 0);
+  assert.ok(findRecrossing(gaps) !== null);
+  assert.equal(findRecrossing(gaps.map(([p, g]) => [p, p >= 1.008 ? Math.max(0.2, g) : g] as const)), null);
+});
 
 test.each(["averageMan", "averageWoman", "luiza", "karim"] as const)(
   "the shoulder of %s rounds over the acromion on both triangulations",

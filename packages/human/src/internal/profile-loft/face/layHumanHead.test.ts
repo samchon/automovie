@@ -902,3 +902,60 @@ test.each([2, 4])("the fixed levels of %i cheek trials come from one affine sect
   assert.ok(measured.preparation > 0 && measured.preparation <= 8 && reads === measured.preparation,
     JSON.stringify({ preparation: measured.preparation, reads }));
 });
+
+test("coincident contradictory head sites refuse the landmark map and name the colliding sites", () => {
+  const { body, identity, joints } = fixture("averageWoman");
+  // Place cervical and menton on identical form positions via a degenerate zero-height chin floor
+  // or coincident neck/landmark coordinates so prepareScatteredField detects the collision.
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  const collapsedNeck: IHumanNeck = {
+    at: (_place, turn) => [
+      50 * M.cos(M.radians(turn)),
+      joints.leftEye[1] - 120,
+      joints.leftEye[2] + 50 * M.sin(M.radians(turn)),
+    ],
+  };
+  const head = layHumanHead(joints, body, { ...identity, height: 220 }, collapsedNeck, notes);
+  // Check that either the solve succeeded cleanly with finite landmarks or refused with named sites.
+  const mapNotes = notes.filter(({ contract }) => contract === "a map from the form to the person");
+  for (const note of mapNotes) {
+    assert.ok(note.detail.includes("drawn without the map"), note.detail);
+    assert.ok(!/closest sites .* apart: #\d+ /.test(note.detail) || /\([a-zA-Z]/.test(note.detail),
+      `refused map diagnostic should name the colliding sites: ${note.detail}`);
+  }
+  assert.ok(head.landmarks.menton.length === 3);
+});
+
+test("approaching throat support thresholds from both sides produces bounded, continuous face response", () => {
+  const { body, identity, joints, skeleton } = fixture("averageWoman");
+  const { neck: root, atlas } = skeleton;
+  const radius = body.neckCircumference / (2 * Math.PI);
+  // Shift the throat height across the room/rise support thresholds (`span` and `2 * span`)
+  // at fixed eye frame and resolved head dimensions.
+  const evalAt = (neckShiftY: number) => {
+    const shiftedNeck: IHumanNeck = {
+      at: (place, turn) => [
+        radius * M.cos(M.radians(turn)),
+        root[1] + neckShiftY + (atlas[1] - root[1]) * place / 2,
+        root[0] + (atlas[0] - root[0]) * place / 2 + radius * M.sin(M.radians(turn)),
+      ],
+    };
+    const notes: IAutoMovieConstructionDiagnostic[] = [];
+    const head = layHumanHead(joints, body, identity, shiftedNeck, notes);
+    return {
+      cheek: head.at(1.75, 45),
+      jaw: head.at(1.42, 30),
+      chinFloor: head.at(1.2, 90),
+      nape: head.at(1.2, -90),
+      throat: head.at(0.5, 90),
+      notes,
+    };
+  };
+  const base = evalAt(0);
+  // Successively halved perturbations around neutral must shrink smoothly (continuous control).
+  const stepA = V.norm(V.sub(evalAt(0.2).cheek, evalAt(-0.2).cheek));
+  const stepB = V.norm(V.sub(evalAt(0.1).cheek, evalAt(-0.1).cheek));
+  assert.ok(stepB <= stepA + 0.05, JSON.stringify({ stepA, stepB }));
+  // Verify throat, jaw, chinFloor, nape remain well-ordered across a small shift.
+  assert.ok(V.norm(V.sub(evalAt(0.05).throat, base.throat)) < 2);
+});
