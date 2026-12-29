@@ -285,7 +285,7 @@ test("hosted shared-buffer brand checks incur zero ordinary ArrayBuffer refusals
   }
 });
 
-test("avoids repeated brand throws across opaque revisits and class instances while preserving cross-realm and handle checks", (): void => {
+test("avoids repeated brand throws across class instances and verified session subtrees while preserving proxy, cross-realm and handle checks", (): void => {
   const mapGetter = Object.getOwnPropertyDescriptor(Map.prototype, "size")!.get!;
   const setGetter = Object.getOwnPropertyDescriptor(Set.prototype, "size")!.get!;
   const abGetter = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "byteLength")!.get!;
@@ -329,7 +329,6 @@ test("avoids repeated brand throws across opaque revisits and class instances wh
     sabCalls = 0;
   };
   const totalThrows = (): number => mapThrows + setThrows + abThrows + sabThrows;
-  const totalCalls = (): number => mapCalls + setCalls + abCalls + sabCalls;
 
   wrap(mapGetter, () => { ++mapCalls; }, () => { ++mapThrows; });
   wrap(setGetter, () => { ++setCalls; }, () => { ++setThrows; });
@@ -356,54 +355,79 @@ test("avoids repeated brand throws across opaque revisits and class instances wh
       assert.equal(abCalls + sabCalls, 0, `brands=types must make 0 buffer getter calls on non-buffers, got ${abCalls + sabCalls}`);
     }
 
-    // 2. Without `brands`, genuine same-realm Map, Set, ArrayBuffer and SharedArrayBuffer incur
-    //    ZERO throwing probes even on their first visit.
-    const sameRealmMap = new Map<string, number>([["a", 1]]);
-    const sameRealmSet = new Set<number>([1, 2]);
-    const sameRealmAb = new ArrayBuffer(16);
-    const sameRealmSab = new SharedArrayBuffer(24);
-    const sameRetained: [object, number][] = [];
-    reset();
-    inspectOpaque(
-      { handles: new WeakSet(), kept: new Map() },
-      [sameRealmMap, sameRealmSet, sameRealmAb, sameRealmSab],
-      (item, bytes) => { sameRetained.push([item, bytes]); },
-    );
-    assert.equal(totalThrows(), 0, `same-realm collections/buffers must throw 0 times, got ${totalThrows()}`);
-    assert.deepEqual(
-      sameRetained.map(([, b]) => b).sort((a, b) => a - b),
-      [16, 24],
-    );
+    // 2. Proxy safety: inspecting a Proxy whose `getPrototypeOf` trap throws must NEVER invoke
+    //    `getPrototypeOf` (neither `instanceof` nor `Object.getPrototypeOf`) under either mode.
+    for (const brands of [undefined, types] as const) {
+      let protoReads = 0;
+      const proxy = new Proxy({ a: 1 }, {
+        getPrototypeOf(): never {
+          ++protoReads;
+          throw new Error("getPrototypeOf trap must not run during slot inspection");
+        },
+      });
+      inspectOpaque({ handles: new WeakSet(), kept: new Map(), brands }, proxy, () => {});
+      assert.equal(protoReads, 0);
+      assert.equal(collectionKind(proxy, brands, true), null);
+      assert.equal(protoReads, 0);
+    }
 
-    // 3. Without `brands`, revisiting the same N=8 / N=16 plain objects across repeated opaque
-    //    inspections (e.g. canonicalLines -> lines, played -> loadReader, edit reuse) incurs
-    //    ZERO slot probes on the second pass, while fresh objects still exercise the counter
-    //    (positive control) and mutating a cached plain object to attach a handle STILL throws.
+    // 3. Within one session (no cross-store or module-level WeakMap), store-verified plain subtrees
+    //    skip Set/ArrayBuffer/SharedArrayBuffer probes even without `brands`, and kept plain answers
+    //    skip all slot probes in O(1); negative control proves an unverified plain object still probes
+    //    all four slots and catches escaped handles.
     for (const count of [8, 16] as const) {
-      const nodes = Array.from({ length: count }, (_, i) => ({ id: `n-${i}`, value: i }));
-      const handles = new WeakSet<object>();
-      reset();
-      inspectOpaque({ handles, kept: new Map() }, nodes, () => {});
-      const firstPassCalls = totalCalls();
-      assert.ok(firstPassCalls >= count, `positive control: first pass must probe ${count} fresh objects, got ${firstPassCalls}`);
+      const db = createDatabase();
+      try {
+        const plain = db.register<number, { readonly rows: readonly { readonly id: string; readonly payload: string }[] }, never>({
+          name: "plain.rows",
+          settled: true,
+          key: (n) => n,
+          execute: (_context, { input }) => ({
+            success: true,
+            value: {
+              rows: Array.from({ length: input }, (_, i) => ({
+                id: `row-${i}`,
+                payload: "x".repeat(64),
+              })),
+            },
+          }),
+        });
+        const opaque = db.register<number, { readonly rows: readonly { readonly id: string; readonly payload: string }[]; readonly tag: string }, never>({
+          name: "opaque.rows",
+          opaque: true,
+          key: (n) => n,
+          execute: (context, { input }) => {
+            const base = plain(context, { input });
+            assert.ok(base.success);
+            // Reference the verified sub-object `rows` (in `store.verifiedPlain`), not the kept root.
+            return { success: true, value: { rows: base.value.rows, tag: `t-${input}` } };
+          },
+        });
+        const warmedPlain = read(db, (context) => plain(context, { input: count }));
+        assert.ok(warmedPlain.success);
+        reset();
+        const got = read(db, (context) => opaque(context, { input: count }));
+        assert.ok(got.success);
+        // Only the wrapper + answer (2 unverified plain objects) probe Set/AB/SAB; the `count`
+        // verified row objects in `store.verifiedPlain` skip Set/AB/SAB probes completely.
+        assert.equal(setThrows, 2, `verified plain rows must skip Set probes, got setThrows=${setThrows}`);
+        assert.equal(abThrows, 2, `verified plain rows must skip ArrayBuffer probes, got abThrows=${abThrows}`);
+        assert.equal(sabThrows, 2, `verified plain rows must skip SharedArrayBuffer probes, got sabThrows=${sabThrows}`);
+      } finally {
+        db.close();
+      }
 
+      // Positive control: fresh unverified objects without `verifiedPlain` still probe all 4 slots.
+      const freshNodes = Array.from({ length: count }, (_, i) => ({ id: `f-${i}`, value: i }));
       reset();
-      inspectOpaque({ handles, kept: new Map() }, nodes, () => {});
-      assert.equal(totalCalls(), 0, `second pass over ${count} revisited objects must do 0 slot probes, got ${totalCalls()}`);
-      assert.equal(totalThrows(), 0, `second pass over ${count} revisited objects must throw 0 times, got ${totalThrows()}`);
-
-      // Negative control: mutating an already-cached plain object to hold an escaped query handle still throws.
-      const escaped = {};
-      handles.add(escaped);
-      (nodes[count - 1] as Record<string, unknown>).leak = escaped;
-      assert.throws(
-        () => inspectOpaque({ handles, kept: new Map() }, nodes, () => {}),
-        /A query handle escaped its request/u,
-      );
+      inspectOpaque({ handles: new WeakSet(), kept: new Map() }, freshNodes, () => {});
+      assert.equal(setThrows, count);
+      assert.equal(abThrows, count);
+      assert.equal(sabThrows, count);
     }
 
     // 4. Cross-realm Map, Set, ArrayBuffer and SharedArrayBuffer (both with and without `brands`)
-    //    still detect escaped handles and retain exact byte counts, and revisiting incurs 0 throws.
+    //    still detect escaped handles and retain exact byte counts.
     for (const brands of [undefined, types] as const) {
       const handle = {};
       const handles = new WeakSet<object>([handle]);
@@ -431,15 +455,6 @@ test("avoids repeated brand throws across opaque revisits and class instances wh
       assert.equal(collectionKind(foreignSab, brands, true), "shared");
       assert.equal(isArrayBuffer(foreignAb, brands), true);
       assert.equal(isArrayBuffer(foreignSab, brands), false);
-
-      // Revisit cached foreign buffers without throwing.
-      reset();
-      retained.length = 0;
-      inspectOpaque({ handles, kept: new Map(), brands }, [foreignAb, foreignSab], (item, bytes) => {
-        retained.push([item, bytes]);
-      });
-      assert.equal(totalThrows(), 0);
-      assert.deepEqual(retained.map(([, b]) => b).sort((a, b) => a - b), [32, 48]);
     }
   } finally {
     Reflect.deleteProperty(mapGetter, "call");

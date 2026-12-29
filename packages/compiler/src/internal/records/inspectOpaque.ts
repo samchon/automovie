@@ -103,7 +103,7 @@ export function inspectOpaque(
             : ((view as { readonly length?: number }).length ?? 0);
       }
     } else {
-      const kind = slotKind(obj, store.brands);
+      const kind = slotKind(obj, store.brands, store.verifiedPlain?.has(obj) === true);
       if (kind === "map") {
         for (const [k, v] of Map.prototype.entries.call(obj)) {
           visit(k);
