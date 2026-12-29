@@ -7,6 +7,7 @@ import { sequence } from "../test/sequence";
 import type { IDatabase } from "./IDatabase";
 import { createDatabase } from "./createDatabase";
 import { createSharedStore } from "./createSharedStore";
+import { createUsePlan } from "./createUsePlan";
 import { measureEdges } from "./measureEdges";
 import { releaseRecord } from "./releaseRecord";
 import { TRACE_PROJECTION } from "./traceProjection";
@@ -138,6 +139,67 @@ test.each([8, 16])("sharing %i invariant reads charges one digest or leaves the 
     assert.deepEqual(inspect(capacity, true), {
       bytes: 0, size: 0, parents: 2, children: 2 * count, dependency: full.dependency,
     });
+});
+
+test.each([8, 16])("a shared total keeps the trace after its %i planned buffers are released", (count) => {
+  function inspect(capacity: number, planned: boolean, last: string) {
+    // The scalar answers fit together. Even one source buffer cannot fit.
+    const shared = createSharedStore({ capacity: 4095 });
+    const db = createDatabase({ capacity, shared });
+    const plan = planned ? createUsePlan({ entries: [
+      { query: "buffer", uses: 1 },
+      { query: "length", uses: 1 },
+    ] }) : undefined;
+    const binding = db.bind("", []).withPlan(plan);
+    let live = 0;
+    let runs = 0;
+    try {
+      assert.ok(db.submit("", []).success);
+      const buffer = query(db, "buffer", (_, id) => {
+        ++runs;
+        return new Uint8Array(4096).fill(id.length);
+      });
+      const length = query(db, "length", (context, id) =>
+        buffer(context, id === "0" ? last : id).byteLength);
+      const total = query(db, "total", (context) => {
+        let bytes = 0;
+        for (let i = 0; i < count; ++i) bytes += length(context, String(i));
+        for (const record of db.store.records.values())
+          if (record.answer?.value instanceof Uint8Array) live += record.answer.value.byteLength;
+        return bytes;
+      });
+      const result = binding.trace(() => binding<number, never>({}, (context) => ({
+        success: true, value: total(context, "all"),
+      })));
+      assert.equal(runs, count);
+      assert.equal(live, planned ? 0 : count * 4096);
+      assert.ok(result.value.success && result.dependency.complete && result.dependency.digest);
+      assert.equal(result.value.value, count * 4096);
+      assert.equal(shared.size, count + 1);
+      db.close();
+      const next = createDatabase({ capacity, shared });
+      try {
+        assert.ok(next.submit("", []).success);
+        const reuse = query(next, "total", () => assert.fail("The shared total must be reusable"));
+        const again = next.bind("", []).trace(() => read(next, (context) => reuse(context, "all")));
+        assert.equal(again.value, result.value.value);
+        assert.deepEqual(again.dependency, result.dependency);
+      } finally {
+        next.close();
+      }
+      return result.dependency;
+    } finally {
+      db.close();
+      shared.close();
+    }
+  }
+  const direct = inspect(Infinity, false, "a");
+  const changed = inspect(Infinity, false, "b");
+  assert.notDeepEqual(direct, changed);
+  for (const capacity of [0, 1]) {
+    assert.deepEqual(inspect(capacity, true, "a"), direct);
+    assert.deepEqual(inspect(capacity, true, "b"), changed);
+  }
 });
 
 test.each([false, true])("an evicted invariant cannot disappear from a retained parent (observed first: %s)", (observed) => {
