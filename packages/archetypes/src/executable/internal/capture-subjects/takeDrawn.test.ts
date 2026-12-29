@@ -52,7 +52,7 @@ test("a finding reaches the console by its own severity", () => {
   console.warn = (text: string): void => void lines.push(`warning ${text}`);
   try {
     for (const severity of ["warning", "error"] as const)
-      reportFault({ label: "lamp", finding: finding(severity, "width") });
+      reportFault([{ label: "lamp", finding: finding(severity, "width") }]);
   } finally {
     Object.assign(console, { error, warn });
   }
@@ -79,4 +79,48 @@ test("a model whose pose is not to be had is drawn at rest with the reason", () 
   const told = kept.faults.filter((fault) => !rest.faults.some((one) => one.finding.path === fault.finding.path));
   assert.deepEqual(told.map(({ label, finding: { severity, reason } }) => [label, severity, reason]),
     [["band", "error", "Unprepared table."]]);
+});
+
+test("prints and throws lines that tell its findings apart", () => {
+  const base = { ...finding("error", "width"), reason: "no\nwidth" };
+  const source = (value: number): IAutoMovieArchetypeError["source"] => ({
+    domain: "geometry", kind: "mesh", severity: "error", path: "shade",
+    value, expected: "a surface", reason: "no surface", fix: "Close it.",
+  });
+  const errors = [
+    base, { ...base, value: -1 },
+    { ...base, value: new Map([["width", 0]]) },
+    { ...base, value: new Map([["width", 0]]) },
+    { ...base, source: source(1) }, { ...base, source: source(2) },
+  ];
+  const warning = { ...base, severity: "warning" as const };
+  const faults: IArchetypeCaptureFault[] = [];
+  const lines: string[] = [];
+  assert.throws(
+    () => takeDrawn("lamp", { success: false, value: null, errors: [...errors, base], warnings: [warning] }, faults),
+    (thrown: Error) => {
+      assert.equal(thrown.cause, faults);
+      assert.equal(faults.length, 7);
+      [...errors, warning].forEach((one, i) => assert.equal(faults[i]!.finding, one));
+      const [heading, ...details] = thrown.message.split("\n");
+      assert.equal(heading, "lamp: nothing is drawn");
+      assert.equal(details.length, faults.length);
+      assert.equal(new Set(details).size, faults.length);
+      details.forEach((line, i) => assert.ok(line.startsWith(`${i + 1}. lamp: width: no\\nwidth `)));
+      assert.match(details[0]!, /value=0/);
+      assert.match(details[1]!, /value=-1/);
+      lines.push(...details);
+      return true;
+    },
+  );
+  const { error, warn } = console;
+  const printed: string[] = [];
+  console.error = (line: string): void => void printed.push("error " + line);
+  console.warn = (line: string): void => void printed.push("warning " + line);
+  try {
+    reportFault(faults);
+  } finally {
+    Object.assign(console, { error, warn });
+  }
+  assert.deepEqual(printed, lines.map((line, i) => (i === 6 ? "warning " : "error ") + line));
 });

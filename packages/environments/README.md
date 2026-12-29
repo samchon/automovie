@@ -2,7 +2,7 @@
 
 Declare places, such as rooms, openings, ground and routes. A place takes every thing that stands in it from its caller, and the [compiler](https://github.com/samchon/automovie/blob/master/packages/compiler/README.md) builds the walls, floors, frames and ways from the declaration.
 
-The package root exports [primitives](src/primitives/index.ts), each of which declares one spatial outcome. Use the environment functions of [`@automovie/archetypes`](https://github.com/samchon/automovie/blob/master/packages/archetypes/README.md) for every other part of a place until they move here.
+The package root exports [primitives](src/primitives/index.ts) for individual spatial outcomes and [templates](src/templates/index.ts) for relations between them. Use `AutoMovieEnvironmentLayout` to build a place and `AutoMovieEnvironmentSpace.compose` to combine reusable spaces.
 
 ## Open a wall between two rooms
 

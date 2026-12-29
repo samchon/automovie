@@ -1,6 +1,4 @@
-import { AutoMovieArchetypeEnvironmentRide } from "../../environments/AutoMovieArchetypeEnvironmentRide";
 import { AutoMovieArchetypeCoasterCar } from "../../models/vehicles/land/AutoMovieArchetypeCoasterCar";
-import { AutoMovieArchetypeSpace } from "../../environments/AutoMovieArchetypeSpace";
 import { AutoMovieArchetypePanel } from "../../models/architecture/building/AutoMovieArchetypePanel";
 import { AutoMovieArchetypeMixer } from "../../models/architecture/interior/AutoMovieArchetypeMixer";
 import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
@@ -966,73 +964,5 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
       channels: ["restraintRelease"],
       expectedBehavior:
         "Composable coaster car assembly exposes base, seat, boarding, four wheel hinges/bands and latched lap-bar restraint.",
-    },
-    {
-      id: "tracked-ride-space",
-      module: "environments/AutoMovieArchetypeEnvironmentRide.ts",
-      exportName: "AutoMovieArchetypeEnvironmentRide",
-      method: "trackedRideSpace",
-      variant: "default",
-      owner: "AC39",
-      target: "AC39:EnvironmentRide.trackedRideSpace",
-      sharedBuilder:
-        "internal/space-templates/declareTrackedRideSpace.ts#declareTrackedRideSpace",
-      create: () =>
-        AutoMovieArchetypeEnvironmentRide.trackedRideSpace({
-          id: "coaster",
-          path: {
-            points: [
-              { x: 0, y: 0, z: 0 },
-              { x: 0, y: 0, z: 20 },
-            ],
-            join: "straight",
-          },
-          rail: { gauge: 1.2, width: 0.1, height: 0.12 },
-          platform: { length: 3, width: 1.5, thickness: 0.18 },
-          cars: [
-            {
-              id: "carrier",
-              rest: 4,
-            },
-          ],
-          stations: [
-            {
-              id: "platform",
-              frame: { xyz: [1.4, 0, 5], xyzw: [0, 0, 0, 1] },
-            },
-          ],
-        }),
-      expectedAffordances: ["carrier", "stops/platform"],
-      expectedContacts: ["carrier", "stops/platform"],
-      expectedControls: [],
-      expectedBehavior:
-        "Tracked ride space places each ride car once by literal id for single-ownership staging replacement.",
-    },
-    {
-      id: "space-compose-building",
-      module: "environments/AutoMovieArchetypeSpace.ts",
-      exportName: "AutoMovieArchetypeSpace",
-      method: "compose",
-      variant: "default",
-      owner: "AC15",
-      target: "AC15:Space.compose",
-      sharedBuilder:
-        "internal/space-templates/composeSpace.ts#composeSpace",
-      create: () =>
-        AutoMovieArchetypeSpace.compose({
-          id: "room",
-          places: [
-            AutoMovieArchetypeSpace.placement(
-              "door",
-              AutoMovieArchetypePanel.doubleSwing(),
-              { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
-            ),
-          ],
-        }),
-      expectedAffordances: ["door"],
-      expectedContacts: ["door"],
-      expectedControls: [],
-      expectedBehavior:
-        "Reusable space composition accepts part placements and nested child spaces independently of part slots.",
     },
   ];

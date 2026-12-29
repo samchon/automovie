@@ -11,7 +11,7 @@ export namespace AutoMovieEnvironmentSpace {
     readonly byKey?: IAutoMoviePartSpace.IChildRepeat["byKey"];
   }
 
-  export type IProps = Pick<IAutoMoviePartSpace, "id" | "places" | "layout" | "children">;
+  export type IProps = Omit<IAutoMoviePartSpace, "type">;
 
   /** Place parts and child spaces in a shared frame over an optional layout. */
   export function compose(props: IProps): IAutoMoviePartSpace {

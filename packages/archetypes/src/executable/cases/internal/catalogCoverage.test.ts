@@ -547,7 +547,7 @@ describe("archetype catalog migration coverage", (): void => {
     assert.deepEqual(report.removed, [
       registryKey,
       WHEEL_HUB_KEY,
-      "environments/AutoMovieArchetypeEnvironmentRide.ts#AutoMovieArchetypeEnvironmentRide.coasterCar",
+      ...baseline.calls.filter((call) => call.module.startsWith("environments/")).map(keyOf),
     ].sort(order));
     for (const method of ["create", "part"])
       assert.ok(report.added.includes(

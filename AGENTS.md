@@ -67,7 +67,7 @@ Each workspace member's `AGENTS.md` defines what it owns and routes its local sk
 
 | Member | Use when |
 | --- | --- |
-| [archetypes](packages/archetypes/AGENTS.md) | Design or verify model, garment and environment declarations, including sites and physical inputs |
+| [archetypes](packages/archetypes/AGENTS.md) | Design or verify model and garment declarations, including sites and physical inputs |
 | [cli](packages/cli/AGENTS.md) | Change the scaffold, shipped instructions or launcher |
 | [compiler](packages/compiler/AGENTS.md) | Change the executable SDK root, sessions, the database, dependency tracking or stores |
 | [config](config/AGENTS.md) | Change shared TypeScript, lint, Vitest or build configuration, or shared test helpers |

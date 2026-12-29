@@ -74,7 +74,6 @@ const declarations: Record<string, Record<string, string>> = {
     "model declarations and compositions": "models",
     "archetype primitives": "primitives",
     "archetype templates": "templates",
-    "environment declarations and spaces": "environments",
   },
   environments: {
     "environment primitives": "primitives",

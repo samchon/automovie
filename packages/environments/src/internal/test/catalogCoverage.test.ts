@@ -39,7 +39,7 @@ interface IEntry<P> {
 /** The type checker asks for every export, function and optional input. */
 type Catalog = {
   readonly [N in keyof Published]: {
-    readonly [F in keyof Published[N]]: Published[N][F] extends (
+    readonly [F in keyof Published[N] as Published[N][F] extends (...args: never[]) => unknown ? F : never]: Published[N][F] extends (
       props: infer P,
     ) => unknown
       ? IEntry<P>
@@ -105,7 +105,145 @@ function composition<P>(
   return { base, choices, uses, stand: (props) => stand(compose(props)) };
 }
 
+/** A declaration fragment whose use requires a containing layout or other entries. */
+function fragment<P>(
+  declare: (props: P) => unknown,
+  base: NoInfer<P>,
+  choices: IEntry<NoInfer<P>>["choices"],
+  uses: readonly string[] = [],
+): IEntry<P> {
+  return { base, choices, uses, stand: (props) => [declare(props)] };
+}
+
+const location = { file: "places.ts", line: 4, column: 1 };
+const rail = { gauge: 1.2, width: 0.1, height: 0.12 };
+const platform = { length: 3, width: 1.5, thickness: 0.18 };
+const path = { points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 15 }] };
+const terrain = { width: 10, depth: 10, tolerance: 0.01, relief: { type: "plane" }, finish } as const;
+const building = {
+  color: "#cccccc", wallThickness: 0.15, slabThickness: 0.1,
+  levels: ["floor", "upper"].map((id) => ({ id, height: 3, rooms: { hall: { type: "rectangle", value: { x: 0, z: 0, width: 5, depth: 4 } } } } as const)),
+} as const;
+const lift = {
+  car: { part: plainDoor() }, entrances: { front: {
+    site: "gate", joints: ["swing"],
+    doors: { type: "model", model: { part: plainDoor() }, joints: ["swing"], aperture: "way" },
+  } },
+  rest: { stop: "low", doors: "closed" }, stops: { low: 0, high: 3 },
+  gap: 0.15, landingDepth: 1.5, build: { wall: 0.05, slab: 0.05 },
+} as const;
+const layout = { id: "hall", type: "environment", entries: [] } as const;
+const extra = { layoutId: "east", seed: 4, entries: [{ type: "place", id: "block", content: { type: "object", model: { part: block } } } as const], places: [seat], openings: [], children: [west], location };
+const transform = { position: { x: 1, y: 0, z: 2 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+const passage = {
+  from: ["near"], to: ["far"], form: { type: "bridge", thickness: 0.1 }, color: "#aaaaaa", width: 1.2,
+} as const;
+
 const CATALOG: Catalog = {
+  AutoMovieEnvironmentLayout: {
+    create: fragment(environments.AutoMovieEnvironmentLayout.create, { id: "yard", entries: [] }, {
+      location, seed: 5, choices: {}, axes: {}, northBearingDeg: 15, frame: transform,
+      space: cell, couplings: [], controlLimits: [], sights: [], openings: [], links: [], lightSets: [],
+    }, [
+      "packages/motions/src/executable/cases/staged/places/compileEnvironment.ts",
+      "packages/motions/src/executable/cases/staged/places/nestedSpaces.test.ts",
+      "packages/motions/src/executable/cases/staged/places/panelRooms.test.ts",
+    ]),
+    building: fragment(environments.AutoMovieEnvironmentLayout.building, building, {
+      finish: { roughness: 0.75 }, floor: finish, stairs: [{
+        id: "rise", from: { level: "floor", room: "hall" }, to: { level: "upper", room: "hall" },
+        width: 1, run: { type: "between", from: { x: 0.5, z: 1 }, to: { x: 4.5, z: 1 } }, steps: { count: 16 },
+      }],
+    }, [
+      "packages/motions/src/executable/cases/staged/places/nestedSpaces.test.ts",
+      "packages/motions/src/executable/cases/staged/places/panelRooms.test.ts",
+      "packages/motions/src/executable/cases/staged/places/placedBuilding.test.ts",
+    ]),
+    lift: fragment(environments.AutoMovieEnvironmentLayout.lift, lift, {
+      unlocking: 0.25, runs: "tip", call: { model: { part: block }, y: 1 },
+    }, [
+      "packages/motions/src/executable/cases/staged/places/nestedSpaces.test.ts",
+      "packages/motions/src/executable/cases/staged/places/placedLift.test.ts",
+    ]),
+  },
+  AutoMovieEnvironmentDefaults: {},
+  AutoMovieEnvironmentFeature: {
+    demand: fragment(environments.AutoMovieEnvironmentFeature.demand, {
+      model: { part: block }, demand: { mount: "mount" },
+    }, {}),
+    finish: fragment(environments.AutoMovieEnvironmentFeature.finish, { color: "#878482" }, {
+      stated: { roughness: 0.7 },
+    }),
+    prop: fragment(environments.AutoMovieEnvironmentFeature.prop, { model: { part: block } }, {
+      placement: { relations: [], footprint: null, clearance: [] }, modelRef: "stand",
+    }, [
+      "packages/motions/src/executable/cases/staged/places/placedFurniture.test.ts",
+      "packages/motions/src/executable/cases/staged/places/placedSupport.test.ts",
+    ]),
+    passage: fragment(environments.AutoMovieEnvironmentFeature.passage, passage, {
+      direction: "from-to", over: [{ at: ["island"] }], clearHeight: 2.1, finish: { roughness: 0.7 },
+    }),
+    model: fragment(environments.AutoMovieEnvironmentFeature.model, { model: { part: block } }, {
+      anchors: { entry: transform }, space: { id: "hall", surfaces: [], walkable: [] },
+      grounds: ["floor"], ways: [], prop: {}, minimumViewingDistance: 0.6,
+    }, [
+      "packages/motions/src/executable/cases/staged/places/modelWays.test.ts",
+      "packages/motions/src/executable/cases/staged/places/placedLift.test.ts",
+    ]),
+    terrain: fragment(environments.AutoMovieEnvironmentFeature.terrain, terrain, {
+      pads: [], paths: [], water: [], streams: [], regions: [], holes: [], plantings: [],
+      amenities: [], borders: [], hollows: [],
+    }, [
+      "packages/motions/src/executable/cases/staged/places/placedSupport.test.ts",
+      "packages/motions/src/executable/cases/staged/places/placedTerrain.test.ts",
+    ]),
+    tree: fragment(environments.AutoMovieEnvironmentFeature.tree, {
+      id: "stem", trunk: 0.1, model: { part: block },
+    }, {
+      footing: { dry: 0.4 }, weight: 2, scale: 0.9,
+      varied: { stature: 3, heights: { least: 2, most: 4 }, trunks: { least: 0.1, most: 0.2 } },
+    }, [
+      "packages/motions/src/executable/cases/staged/places/placedSupport.test.ts",
+      "packages/motions/src/executable/cases/staged/places/placedTerrain.test.ts",
+    ]),
+  },
+  AutoMovieEnvironmentSite: {
+    placement: fragment(environments.AutoMovieEnvironmentSite.placement, { name: "lamp", use: block, frame: at(1) }, { location }, [
+      "packages/motions/src/executable/cases/staged/places/nestedSpaces.test.ts",
+    ]),
+    opening: fragment(environments.AutoMovieEnvironmentSite.opening, {
+      path: ["east"], use: plainDoor(), mount: "mount", controls: ["swing"], width: 1, height: 2,
+    }, {
+      passage: "gate", location, width: 1.1, height: 2.2,
+      cut: [[-0.5, 0], [0.5, 0], [0.5, 2], [0, 2.3], [-0.5, 2]],
+    }, [
+      "packages/motions/src/executable/cases/staged/places/nestedSpaces.test.ts",
+    ]),
+    terrain: fragment(environments.AutoMovieEnvironmentSite.terrain, { id: "bank", terrain }, { ...extra, terrainId: "ground" }, [
+      "packages/motions/src/executable/cases/staged/places/nestedSpaces.test.ts",
+    ]),
+    passage: fragment(environments.AutoMovieEnvironmentSite.passage, {
+      id: "route", passages: [{ id: "walk", passage }],
+    }, extra),
+  },
+  AutoMovieEnvironmentStructure: {
+    building: fragment(environments.AutoMovieEnvironmentStructure.building, { id: "house", building }, { ...extra, buildingId: "west" }, [
+      "packages/motions/src/executable/cases/staged/places/nestedSpaces.test.ts",
+    ]),
+    lift: fragment(environments.AutoMovieEnvironmentStructure.lift, { id: "shaft", lift }, { ...extra, liftId: "cab" }),
+  },
+  AutoMovieEnvironmentRide: {
+    trackedRide: fragment(environments.AutoMovieEnvironmentRide.trackedRide, {
+      path, rail, platform, rest: 1, stops: { start: 1 }, car: { part: block }, boarding: "top",
+    }, { id: "first", train: [{ id: "tail", model: { part: block }, rest: 0 }] }, [
+      "packages/motions/src/executable/cases/staged/places/placedRide.test.ts",
+    ]),
+    trackedRideSpace: fragment(environments.AutoMovieEnvironmentRide.trackedRideSpace, {
+      id: "ride", path, rail, platform, cars: [{ id: "car", part: block, rest: 1 }],
+    }, { layout, places: [seat], openings: [], children: [west], location, stations: [{ id: "east", at: 2, frame: at(1) }] }, [
+      "packages/motions/src/executable/cases/staged/places/nestedSpaces.test.ts",
+    ]),
+  },
   AutoMovieEnvironmentBuilding: {
     building: composition(environments.AutoMovieEnvironmentBuilding.building, {
       wallThickness: 0.2, slabThickness: 0.1, finish,
@@ -123,7 +261,9 @@ const CATALOG: Catalog = {
     placementSet: {
       base: { pieces: [{ name: "chair", frame: at(1), part: block }] },
       choices: {},
-      uses: [],
+      uses: [
+      "packages/motions/src/executable/cases/staged/places/nestedSpaces.test.ts",
+    ],
       stand: (props) => stand({
         type: "space", id: "set", places: environments.AutoMovieEnvironmentFixture.placementSet(props),
       }),
@@ -158,10 +298,11 @@ const CATALOG: Catalog = {
     plannedRoom: composition(environments.AutoMovieEnvironmentRoom.plannedRoom, {
       room, slots: { stand: { model: block, relation: fixture.relation } },
     }, {}),
-    roomSpace: composition(environments.AutoMovieEnvironmentRoom.roomSpace, {
-      id: "floor", layout: { type: "environment", id: "floor", entries: [] },
-      pieces: [{ name: "chair", frame: at(1), part: block }], openings: [], children: [west],
-    }, {}),
+    roomSpace: fragment(environments.AutoMovieEnvironmentRoom.roomSpace, {
+      id: "floor", pieces: [{ name: "chair", frame: at(1), part: block }],
+    }, { layout: { ...layout, id: "second" }, openings: [], children: [west] }, [
+      "packages/motions/src/executable/cases/staged/places/nestedSpaces.test.ts",
+    ]),
     furnishedRoom: composition(environments.AutoMovieEnvironmentRoom.furnishedRoom, {
       room, pieces: [fixture], rows: [{ id: "row", count: 1, aisle: 1, pieces: [fixture] }],
     }, {
@@ -169,10 +310,16 @@ const CATALOG: Catalog = {
       pieces: [{ ...fixture, id: "second" }],
       rows: [{ id: "row", count: 2, aisle: 1, pieces: [fixture] }],
       overrides: { stand: { type: "at", at: { x: 1, z: 0 } } },
-    }, ["packages/motions/src/executable/cases/staged/composedSettings.test.ts"]),
+    }, [
+      "packages/motions/src/executable/cases/staged/composedSettings.test.ts",
+      "packages/motions/src/executable/cases/staged/places/nestedSpaces.test.ts",
+      "packages/motions/src/executable/cases/staged/places/placedSupport.test.ts",
+    ]),
   },
   AutoMovieEnvironmentSpace: {
-    compose: composition(environments.AutoMovieEnvironmentSpace.compose, { id: "yard", places: [] }, {
+    compose: fragment(environments.AutoMovieEnvironmentSpace.compose, { id: "yard", places: [] }, {
+      ways: [], openings: [], ports: {}, seed: 42, values: { rise: 1 }, draw: { family: "yard", units: {} },
+      bindings: {}, axes: {}, controlLimits: [], sights: [], links: [], stations: [], location,
       layout: {
         id: "yard", type: "environment",
         entries: [{ id: "stand", type: "place", content: { type: "object", model: { part: block } } }],
@@ -181,9 +328,12 @@ const CATALOG: Catalog = {
     }, [
       "packages/motions/src/executable/cases/staged/composedPanel.test.ts",
       "packages/motions/src/executable/cases/staged/composedSettings.test.ts",
+      "packages/motions/src/executable/cases/staged/places/nestedSpaces.test.ts",
+      "packages/motions/src/executable/cases/staged/places/panelRooms.test.ts",
     ]),
   },
   AutoMovieEnvironmentTrack: {
+    section: fragment(environments.AutoMovieEnvironmentTrack.section, rail, { finish, segments: 16 }),
     trackedRideSpace: composition(environments.AutoMovieEnvironmentTrack.trackedRideSpace, {
       id: "yard",
       ways: [{ id: "rail", way: { direction: { x: 0, y: 0, z: 1 } } }],
@@ -420,6 +570,15 @@ describe("environment catalog", (): void => {
     ),
   );
   const names: string[] = entries.map(([name]) => name).sort();
+
+  test("compiles the supplied layout and children in a composed space", () => {
+    const { base, choices } = CATALOG.AutoMovieEnvironmentSpace.compose;
+    const compile = (input: environments.AutoMovieEnvironmentSpace.IProps) =>
+      stand(environments.AutoMovieEnvironmentSpace.compose(input));
+    const plain = compile(base);
+    assert.notDeepEqual(compile({ ...base, layout: choices.layout }), plain);
+    assert.notDeepEqual(compile({ ...base, children: choices.children }), plain);
+  });
 
   test("records every published function and the files that call it", (): void => {
     assert.deepEqual(names, published(environments));

@@ -42,9 +42,9 @@ export namespace AutoMovieEnvironmentRoom {
 
   export interface ISpace extends AutoMovieEnvironmentFixture.IPlacementSet {
     readonly id: string;
-    readonly layout: IAutoMoviePartSpace.Layout;
-    readonly openings: NonNullable<IAutoMoviePartSpace["openings"]>;
-    readonly children: readonly IAutoMoviePartSpace.IChild[];
+    readonly layout?: IAutoMoviePartSpace.Layout;
+    readonly openings?: NonNullable<IAutoMoviePartSpace["openings"]>;
+    readonly children?: readonly IAutoMoviePartSpace.IChild[];
   }
 
   /** Install supplied parts and openings within the room's local layout. */

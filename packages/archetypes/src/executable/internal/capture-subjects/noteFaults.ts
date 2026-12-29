@@ -1,6 +1,6 @@
+import { appendFindings } from "@automovie/config/findings";
 import type { IAutoMovieError, IAutoMovieResult } from "@automovie/interface";
 
-import { sameContent } from "../../../internal/authored-content/sameContent";
 import type { IArchetypeCaptureFault } from "./IArchetypeCaptureFault";
 
 /**
@@ -17,12 +17,8 @@ export function noteFaults<Value, Finding extends IAutoMovieError, Fallback>(
   result: IAutoMovieResult<Value, Finding, Fallback>,
   faults: IArchetypeCaptureFault[],
 ): NonNullable<Value | Fallback> | null {
-  for (const finding of [
-    ...(result.success ? [] : result.errors),
-    ...(result.warnings ?? []),
-  ])
-    if (!faults.some((fault) => sameContent(fault.finding, finding)))
-      faults.push({ label, finding });
+  const next = appendFindings<IAutoMovieError>(faults, label, result);
+  for (let i = faults.length; i < next.length; ++i) faults.push(next[i]!);
   const value: Value | Fallback = result.value;
   return value ?? null;
 }

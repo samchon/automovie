@@ -75,12 +75,6 @@ Name each site as `<side><Part><Role>` in camelCase, such as `leftGrip`, `doorGr
 - Declare every mirrored pair of joints, sites and ends explicitly in `rig.symmetries`. On an assembly, name them by control or public site, never by port. Never infer the opposite side from a site or joint name.
 - List in `values` each coordinate whose sign the mirror changes, including joints on the mirror plane. Across `X = 0`, a turn about the same axis on both sides keeps its sign for `+X` and changes it for `+Y` or `+Z`. A slide does the opposite.
 
-## Spaces
-
-Start with the action. Name its supports, openings and destinations and the state in which each passage must remain usable. Frame width alone cannot tell whether one person can carry a tray through a doorway while another opens the door.
-
-Compose the space with `AutoMovieArchetypeSpace`. Place each part by a named use, install a door or window as a part in its wall opening, and nest named child spaces, so that the same room can stand twice in one building.
-
 ## Place the files
 
 In this package, group public declarations and their parameter types by purpose. Keep private helpers and data under `src/internal/`. In a production, keep declarations in the production's source.
@@ -97,7 +91,4 @@ If no template covers a subject, keep it under `src/models/` and document the mi
 - Limit each body to helpers in its own folder, `@automovie/interface`, public primitives and the core operations named by the composition check. Templates may also use other public templates.
 - Never depend on a family builder or public subject, even through a helper, barrel or alias. If a declaration needs part of a private builder, make that part a public primitive first.
 
-In this repository, `src/environments/` ships the place functions until they move to `@automovie/environments`.
-
-- Repair a place function there under the [environment contract](../contracts/environments.md), and add no new one. Write a new primitive or template of places in `@automovie/environments`, and compose a finished place in the production that needs it.
 - Never name `@automovie/environments` in a manifest, type, test or example of this package. The caller binds things to places through the types of `@automovie/interface`.

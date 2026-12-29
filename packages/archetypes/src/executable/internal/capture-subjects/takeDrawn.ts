@@ -1,8 +1,8 @@
+import { findingLines } from "@automovie/config/findings";
 import type { IAutoMovieError, IAutoMovieResult } from "@automovie/interface";
 
 import type { IArchetypeCaptureFault } from "./IArchetypeCaptureFault";
 import { noteFaults } from "./noteFaults";
-import { tellFault } from "./tellFault";
 
 /**
  * Take what a capture cannot do without, whatever is wrong with it, and note each finding.
@@ -20,7 +20,7 @@ export function takeDrawn<Value, Finding extends IAutoMovieError, Fallback>(
   const value: NonNullable<Value | Fallback> | null = noteFaults(label, result, faults);
   if (value === null)
     throw new Error(
-      [`${label}: nothing is drawn`, ...faults.map(tellFault)].join("\n"),
+      [`${label}: nothing is drawn`, ...findingLines(faults)].join("\n"),
       { cause: faults },
     );
   return value;

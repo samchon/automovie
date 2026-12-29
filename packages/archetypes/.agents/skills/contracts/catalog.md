@@ -4,7 +4,7 @@
 
 Trace the public exports and family tables to their declarations, choices, references and consumers. Reconcile them with the selected addresses. Include aliases, callable fields, factories returned by builders and forwarded code even where the checker assigns no separate function address. Identify missing, stale or ambiguous routes. A missing family, empty inventory or untested choice leaves the catalog open.
 
-Group by the promise shared by the operations. For each group name the reusable parts, relations or placements and the assemblies, whole models or spaces that use them. Include each role that a single operation offers. Follow a shared declaration into independent compositions and test the finished use of each composition. A component test alone cannot prove a composition.
+Group by the promise shared by the operations. For each group name the reusable parts, relations and the assemblies or whole models that use them. Include each role that a single operation offers. Follow a shared declaration into independent compositions and test the finished use of each composition. A component test alone cannot prove a composition.
 
 ## Variation and cost
 

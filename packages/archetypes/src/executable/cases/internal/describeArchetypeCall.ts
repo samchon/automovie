@@ -219,8 +219,7 @@ function builderOf(
   if (
     !place.module.path.startsWith("src/models/") &&
     !place.module.path.startsWith("src/primitives/") &&
-    !place.module.path.startsWith("src/templates/") &&
-    !place.module.path.startsWith("src/environments/")
+    !place.module.path.startsWith("src/templates/")
   )
     return `${place.module.path}#${wordOf(place.node["id"])}`;
   const called: string[] = [];

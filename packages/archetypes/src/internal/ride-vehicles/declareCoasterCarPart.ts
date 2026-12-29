@@ -13,10 +13,8 @@ import type { AutoMovieArchetypeCoasterCar } from "../../models/vehicles/land/Au
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import { COASTER_CAR_BUILD } from "./COASTER_CAR_BUILD";
 import { COASTER_CAR_REFERENCE } from "./COASTER_CAR_REFERENCE";
-import { SPACE_QUATERNIONS } from "../space-templates/SPACE_QUATERNIONS";
-import { asPartUse } from "../space-templates/asPartUse";
-import { spaceFrame } from "../space-templates/spaceFrame";
-import { spacePort } from "../space-templates/spacePort";
+import { PART_FRAMES } from "../part-templates/PART_FRAMES";
+import { partPort } from "../part-templates/partPort";
 
 /**
  * Declare a single-seat amusement coaster car as a composable `IAutoMoviePartAssembly`.
@@ -68,9 +66,9 @@ export function declareCoasterCarPart(
       : { type: "drawing" };
 
   const installFrame = A.frame({
-    base: spacePort(0, 0, 0, "base"),
-    chassisMount: spacePort(0, chassisCenterY, 0, "support"),
-  }, { running: { frame: spaceFrame(0, 0, 0), surface: { type: "point" } } });
+    base: partPort([0, 0, 0], "base"),
+    chassisMount: partPort([0, chassisCenterY, 0], "support"),
+  }, { running: { frame: { xyz: [0, 0, 0], xyzw: PART_FRAMES.IDENTITY }, surface: { type: "point" } } });
 
   const chassisLeaf: IAutoMoviePartLeaf = A.leaf({
     element: {
@@ -84,36 +82,12 @@ export function declareCoasterCarPart(
       weight: weightOf(4),
     },
     ports: {
-      mount: spacePort(0, 0, 0, "base"),
-      floorMount: spacePort(0, chassisHeight / 2, 0, "support"),
-      frontLeftAxle: spacePort(
-        axleHalfTrack,
-        wheelRadius - chassisCenterY,
-        axleHalfSpan,
-        "support",
-        SPACE_QUATERNIONS.Y_TO_POS_X,
-      ),
-      frontRightAxle: spacePort(
-        -axleHalfTrack,
-        wheelRadius - chassisCenterY,
-        axleHalfSpan,
-        "support",
-        SPACE_QUATERNIONS.Y_TO_POS_X,
-      ),
-      rearLeftAxle: spacePort(
-        axleHalfTrack,
-        wheelRadius - chassisCenterY,
-        -axleHalfSpan,
-        "support",
-        SPACE_QUATERNIONS.Y_TO_POS_X,
-      ),
-      rearRightAxle: spacePort(
-        -axleHalfTrack,
-        wheelRadius - chassisCenterY,
-        -axleHalfSpan,
-        "support",
-        SPACE_QUATERNIONS.Y_TO_POS_X,
-      ),
+      mount: partPort([0, 0, 0], "base"),
+      floorMount: partPort([0, chassisHeight / 2, 0], "support"),
+      frontLeftAxle: partPort([axleHalfTrack, wheelRadius - chassisCenterY, axleHalfSpan], "support", PART_FRAMES.Y_TO_POS_X_ROLL),
+      frontRightAxle: partPort([-axleHalfTrack, wheelRadius - chassisCenterY, axleHalfSpan], "support", PART_FRAMES.Y_TO_POS_X_ROLL),
+      rearLeftAxle: partPort([axleHalfTrack, wheelRadius - chassisCenterY, -axleHalfSpan], "support", PART_FRAMES.Y_TO_POS_X_ROLL),
+      rearRightAxle: partPort([-axleHalfTrack, wheelRadius - chassisCenterY, -axleHalfSpan], "support", PART_FRAMES.Y_TO_POS_X_ROLL),
     },
   });
 
@@ -124,35 +98,15 @@ export function declareCoasterCarPart(
       weight: weightOf(3),
     },
     ports: {
-      mount: spacePort(0, -build.floor / 2, 0, "base"),
-      seatMount: spacePort(-seatAside, build.floor / 2, -build.seatBehind, "support"),
-      frontMount: spacePort(
-        0,
-        build.floor / 2,
-        length / 2 - build.front / 2,
-        "support",
-      ),
-      sideMount: spacePort(
-        -width / 2 + build.panel / 2,
-        build.floor / 2,
-        -build.front / 2,
-        "support",
-      ),
-      lapPivot: spacePort(
-        -seatAside,
-        build.floor / 2 + build.bar,
-        seatDepth / 2 - build.seatBehind + build.lap.ahead,
-        "support",
-        SPACE_QUATERNIONS.Y_TO_POS_X,
-      ),
+      mount: partPort([0, -build.floor / 2, 0], "base"),
+      seatMount: partPort([-seatAside, build.floor / 2, -build.seatBehind], "support"),
+      frontMount: partPort([0, build.floor / 2, length / 2 - build.front / 2], "support"),
+      sideMount: partPort([-width / 2 + build.panel / 2, build.floor / 2, -build.front / 2], "support"),
+      lapPivot: partPort([-seatAside, build.floor / 2 + build.bar, seatDepth / 2 - build.seatBehind + build.lap.ahead], "support", PART_FRAMES.Y_TO_POS_X_ROLL),
     },
     sites: {
       boarding: {
-        frame: spaceFrame(
-          width / 2 - build.threshold / 2,
-          build.floor / 2,
-          build.boardingAhead,
-        ),
+        frame: { xyz: [width / 2 - build.threshold / 2, build.floor / 2, build.boardingAhead], xyzw: PART_FRAMES.IDENTITY },
         surface: {
           type: "rectangle",
           width: build.threshold,
@@ -180,7 +134,7 @@ export function declareCoasterCarPart(
       weight: weightOf(1),
     },
     ports: {
-      mount: spacePort(0, -panelHeight / 2, 0, "base"),
+      mount: partPort([0, -panelHeight / 2, 0], "base"),
     },
   });
 
@@ -196,7 +150,7 @@ export function declareCoasterCarPart(
       weight: weightOf(1),
     },
     ports: {
-      mount: spacePort(0, -panelHeight / 2, 0, "base"),
+      mount: partPort([0, -panelHeight / 2, 0], "base"),
     },
   });
 
@@ -237,13 +191,13 @@ export function declareCoasterCarPart(
       ],
     },
     ports: {
-      hub: spacePort(0, 0, 0, "base"),
-      tread: spacePort(0, 0, 0, "both"),
+      hub: partPort([0, 0, 0], "base"),
+      tread: partPort([0, 0, 0], "both"),
     },
   });
   const wheelUse: IAutoMoviePartUse =
     params.wheel !== undefined
-      ? asPartUse(params.wheel)
+      ? ("part" in params.wheel ? params.wheel : { part: params.wheel })
       : A.use(defaultWheelLeaf);
 
   const bandShoulder: number = wheelWidth * 0.1;
@@ -370,7 +324,7 @@ export function declareCoasterCarPart(
     joins,
     ports: {
       base: A.ref("install", "base"),
-      floorCenter: spacePortRef("floor", "mount"),
+      floorCenter: A.ref("floor", "mount"),
     },
     sites,
     controls,
@@ -402,10 +356,6 @@ export function declareCoasterCarPart(
   });
 }
 
-function spacePortRef(use: string, name: string): IAutoMoviePartRef {
-  return A.ref(use, name);
-}
-
 function buildDefaultSeat(
   seatWidth: number,
   seatHeight: number,
@@ -426,17 +376,12 @@ function buildDefaultSeat(
       weight: weightOf(1.5),
     },
     ports: {
-      mount: spacePort(0, -seatHeight / 2, 0, "base"),
-      backMount: spacePort(
-        0,
-        seatHeight / 2,
-        -seatDepth / 2 + backThickness / 2,
-        "support",
-      ),
+      mount: partPort([0, -seatHeight / 2, 0], "base"),
+      backMount: partPort([0, seatHeight / 2, -seatDepth / 2 + backThickness / 2], "support"),
     },
     sites: {
       seat: {
-        frame: spaceFrame(0, seatHeight / 2, seatDepth / 2),
+        frame: { xyz: [0, seatHeight / 2, seatDepth / 2], xyzw: PART_FRAMES.IDENTITY },
         surface: {
           type: "rectangle",
           width: seatWidth,
@@ -458,7 +403,7 @@ function buildDefaultSeat(
       weight: weightOf(0.8),
     },
     ports: {
-      mount: spacePort(0, -backHeight / 2, 0, "base"),
+      mount: partPort([0, -backHeight / 2, 0], "base"),
     },
   });
   return A.assemble({
@@ -494,17 +439,11 @@ function buildDefaultLapBar(
       weight: weightOf(0.6),
     },
     ports: {
-      pivot: spacePort(
-        0,
-        -armRise,
-        overReach,
-        "base",
-        SPACE_QUATERNIONS.Y_TO_POS_X,
-      ),
+      pivot: partPort([0, -armRise, overReach], "base", PART_FRAMES.Y_TO_POS_X_ROLL),
     },
     sites: {
       grip: {
-        frame: spaceFrame(0, 0, 0),
+        frame: { xyz: [0, 0, 0], xyzw: PART_FRAMES.IDENTITY },
         surface: {
           type: "span",
           radius: barRadius,

@@ -19,7 +19,6 @@ test("keeps the garment entry when subject entries go", (): void => {
     exports: {
       ".": { types: "./lib/index.d.ts", default: "./lib/index.mjs" },
       "./garment": { types: "./lib/models/garment/index.d.ts", default: "./lib/models/garment/index.mjs" },
-      "./environments": { types: "./lib/environments/index.d.ts", default: "./lib/environments/index.mjs" },
       "./package.json": "./package.json",
       "./AGENTS.md": "./AGENTS.md",
       "./.agents/skills/*.md": "./.agents/skills/*.md",

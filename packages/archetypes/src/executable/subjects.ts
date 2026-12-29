@@ -24,13 +24,11 @@ import type { IArchetypeCaptureMember } from "./internal/capture-subjects/IArche
 import type { IArchetypeCaptureSubject } from "./internal/capture-subjects/IArchetypeCaptureSubject";
 import { prepareCaptureLines } from "./internal/capture-subjects/prepareCaptureLines";
 import { reportFault } from "./internal/capture-subjects/reportFault";
-import { environmentCaptureSubjects } from "./internal/environmentCaptureSubjects";
 
 /**
  * The archetypes as the subjects a draw-only page offers, for `automovie
  * capture --module src/executable/subjects.ts` and the inspector: every subject
- * of `archetypeCaptureCatalog` and the compiled places of
- * `environmentCaptureSubjects`, by name.
+ * of `archetypeCaptureCatalog` by name.
  *
  * Each subject of the catalog holds one archetype, or a broken one and its
  * pieces, each built by `render`'s `buildModel` with its parts named by their ids
@@ -54,7 +52,6 @@ export function subjects(): Readonly<
   Record<string, IAutoMovieRenderDrawSubject>
 > {
   return {
-    ...environmentCaptureSubjects(),
     ...Object.fromEntries(
       Object.entries(archetypeCaptureCatalog()).map(
         ([name, create]: [string, ArchetypeCaptureSubjectFactory]): [
@@ -90,7 +87,7 @@ function capture(create: ArchetypeCaptureSubjectFactory): IArchetypeCaptureSubje
   const compiler: AutoMovieCompilerModel = new AutoMovieCompilerModel();
   try {
     const subject: IArchetypeCaptureSubject = create(compiler);
-    for (const fault of subject.faults) reportFault(fault);
+    reportFault(subject.faults);
     return subject;
   } finally {
     compiler.close();

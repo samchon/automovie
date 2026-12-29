@@ -17,8 +17,6 @@ Give general capability in this package. Finished and furnished places stay in p
 
 - In shipped source, import only `@automovie/interface`.
 - Never name `@automovie/archetypes` in a manifest, type, test or example here. The caller binds things to places through the types of `@automovie/interface`.
-- Move the place functions of `@automovie/archetypes` into this package together with their tests in one change that deletes them there, under [Replace a declaration](#replace-a-declaration).
-- Delete the evidence statements of a moved function with its old source. Write new ones from the new source after its tests pass, and copy none.
 
 ### Places and things
 

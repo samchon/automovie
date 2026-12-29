@@ -1,128 +1,129 @@
-/** Destination of each part of the place API until the move out of Archetypes. */
+/** Each original call and the public name that now supplies it. */
 export const placeLedger = [
-  ...calls("AutoMovieArchetypeEnvironment", "environments", "primitive", [
-    "model", "passage", "terrain", "tree",
-  ]),
-  ...calls("AutoMovieArchetypeEnvironment", "environments", "template", [
-    "building", "create", "lift",
-  ]),
-  ...calls("AutoMovieArchetypeEnvironmentFurnishing", "environments", "primitive", [
-    "placementSet", "prop",
-  ]),
-  ...calls("AutoMovieArchetypeEnvironmentFurnishing", "environments", "template", [
-    "furnishedRoom", "plannedRoom", "roomSpace",
-  ]),
-  ...calls("AutoMovieArchetypeEnvironmentFurnishing", "delete", "neither", [
-    "bedroomKit", "bedroomSpace", "cafeKit", "cafeSpace", "gymKit",
-    "kitchenKit", "livingRoomKit", "livingRoomSpace", "officeKit", "officeSpace",
-  ]),
-  ...calls("AutoMovieArchetypeEnvironmentRide", "archetypes", "neither", [
-    "coasterCar",
-  ]),
-  ...calls("AutoMovieArchetypeCoasterCar", "archetypes", "neither", [
-    "create", "part",
-  ]),
-  ...calls("AutoMovieArchetypeEnvironmentRide", "environments", "template", [
-    "trackedRide", "trackedRideSpace",
-  ]),
-  ...calls("AutoMovieArchetypeSpace", "environments", "primitive", [
-    "opening", "passage", "placement", "terrain",
-  ]),
-  ...calls("AutoMovieArchetypeSpace", "environments", "template", [
-    "building", "compose", "lift",
-  ]),
-  ...calls("IAutoMovieArchetypeEnvironmentBuildingFootprint", "environments", "neither", [null]),
-  ...calls("IAutoMovieArchetypeEnvironmentBuildingPoint", "environments", "neither", [null]),
-  // The track takes a car from the caller. Its present built-in car becomes a separate filling.
-  ...["trackedRide", "trackedRideSpace"].map((method) => ({
-    key: "AutoMovieArchetypeEnvironmentRide." + method + "#car",
-    owner: "archetypes", layer: "neither",
-  } as const)),
-  ...files("src/environments", "environments", "neither", [
-    "index", "IAutoMovieArchetypeEnvironmentBuildingFootprint", "IAutoMovieArchetypeEnvironmentBuildingPoint",
-    "AutoMovieArchetypeEnvironment", "AutoMovieArchetypeEnvironmentFurnishing",
-    "AutoMovieArchetypeEnvironmentRide", "AutoMovieArchetypeSpace",
-    "AutoMovieArchetypeEnvironment.building.test", "AutoMovieArchetypeEnvironment.create.test",
-    "AutoMovieArchetypeEnvironment.model.test", "AutoMovieArchetypeEnvironment.passage.test",
-    "AutoMovieArchetypeEnvironment.support.test", "AutoMovieArchetypeEnvironment.test",
-    "AutoMovieArchetypeEnvironmentFurnishing.rooms.test", "AutoMovieArchetypeEnvironmentFurnishing.test",
-    "AutoMovieArchetypeEnvironmentLift.test", "AutoMovieArchetypeEnvironmentRide.test",
-    "AutoMovieArchetypeEnvironmentTerrain.test", "AutoMovieArchetypeSpace.test",
-  ]),
-  ...files("src/internal/environment-declaration", "environments", "primitive", [
-    "BUILDING_FLOOR", "LIFT_FINISHES", "RIDE_PLATFORM", "RIDE_RAIL", "declareEnvironmentModel",
-    "declareEnvironmentPassage", "declareRideSection", "declareTreeSpecies", "finishOf", "finishOf.test",
-  ]),
-  ...files("src/internal/environment-declaration", "environments", "template", [
-    "declareEnvironment", "declareEnvironmentBuilding", "declareEnvironmentLift",
-    "declareEnvironmentRide", "demandModel", "demandOpeningFill", "shareModels", "shareModels.test",
-  ]),
-  ...files("src/internal/ride-vehicles", "archetypes", "neither", [
-    "COASTER_CAR_BUILD", "COASTER_CAR_COLORS", "COASTER_CAR_REFERENCE",
-    "COASTER_CAR_UNITS", "coasterCarEnvironmentRideArchetype", "declareCoasterCarPart",
-  ]),
-  ...files("src/internal/room-furnishing", "delete", "neither", [
-    "BEDROOM", "CAFE_ROOM", "GYM_ROOM", "KITCHEN", "LIVING_ROOM", "OFFICE_ROOM",
-  ]),
-  ...files("src/internal/room-furnishing", "environments", "neither", [
-    "IRoomClearance", "ROOM_CLEARANCES",
-  ]),
-  ...files("src/internal/room-furnishing", "environments", "primitive", ["createEnvironmentProp"]),
-  ...files("src/internal/room-furnishing", "environments", "template", ["declareFurnishing", "furnishPlan"]),
-  ...files("src/internal/space-templates", "delete", "neither", [
-    "declareBedroomSpace", "declareCafeSpace",
-    "declareLivingRoomSpace", "declareOfficeSpace", "refuseRoomGroup",
-  ]),
-  ...files("src/internal/space-templates", "environments", "template", [
-    "composeSpace", "declareBuildingSpace", "declareLiftSpace", "declareRoomSpace", "declareTrackedRideSpace",
-  ]),
-  ...files("src/internal/space-templates", "environments", "primitive", [
-    "SPACE_QUATERNIONS", "asPartUse", "declarePassageSpace", "declareRoomPlacementSet",
-    "declareSpaceOpening", "declareSpacePlacement", "declareTerrainSpace", "spaceFrame", "spacePort",
-  ]),
-  ...files("src", "archetypes", "neither", [
-    "index", "executable/subjects", "executable/cases/archetypeMigrationFixtures",
-    "executable/cases/vehicleColors.test", "executable/cases/internal/catalogCoverage.test",
-    "models/vehicles/land/AutoMovieArchetypeCoasterCar", "models/vehicles/land/index",
-    "models/vehicles/land/AutoMovieArchetypeWheelModule.test",
-    "models/architecture/building/AutoMovieArchetypePanel.test",
-    "internal/test/equipment-parts/assertPlantedOnGround",
-  ]),
-  ...files("src", "environments", "neither", [
-    "executable/cases/modelWays.test", "executable/cases/internal/ROOM_INPUTS",
-    "executable/internal/environmentCaptureSubjects", "executable/internal/environmentCaptureSubjects.test",
-    "executable/internal/ENVIRONMENT_LAND_RECIPES", "internal/test/archetypes/compileEnvironment",
-  ]),
-  ...files("../motions/src/executable/cases/staged", "environments", "neither", [
-    "composedPanel.test", "composedSettings.test", "conveyanceCases",
-  ]),
-  ...statements("AutoMovieArchetypeEnvironment", [
-    "create", "building", "lift", "passage", "model", "terrain", "tree",
-  ]),
-  ...statements("AutoMovieArchetypeEnvironmentFurnishing", [
-    "IPlanModel.create", "prop", "cafeKit", "officeKit", "bedroomKit", "furnishedRoom",
-    "plannedRoom", "gymKit", "kitchenKit", "livingRoomKit",
-  ]),
-  ...statements("AutoMovieArchetypeEnvironmentRide", ["coasterCar", "trackedRide"]),
+  { key: "AutoMovieArchetypeEnvironment.building", owner: "environments", target: "AutoMovieEnvironmentLayout.building" },
+  { key: "AutoMovieArchetypeEnvironment.create", owner: "environments", target: "AutoMovieEnvironmentLayout.create" },
+  { key: "AutoMovieArchetypeEnvironment.lift", owner: "environments", target: "AutoMovieEnvironmentLayout.lift" },
+  { key: "AutoMovieArchetypeEnvironment.model", owner: "environments", target: "AutoMovieEnvironmentFeature.model" },
+  { key: "AutoMovieArchetypeEnvironment.passage", owner: "environments", target: "AutoMovieEnvironmentFeature.passage" },
+  { key: "AutoMovieArchetypeEnvironment.terrain", owner: "environments", target: "AutoMovieEnvironmentFeature.terrain" },
+  { key: "AutoMovieArchetypeEnvironment.tree", owner: "environments", target: "AutoMovieEnvironmentFeature.tree" },
+  { key: "AutoMovieArchetypeEnvironmentFurnishing.bedroomKit", owner: "delete", target: null },
+  { key: "AutoMovieArchetypeEnvironmentFurnishing.cafeKit", owner: "delete", target: null },
+  { key: "AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom", owner: "environments", target: "AutoMovieEnvironmentRoom.furnishedRoom" },
+  { key: "AutoMovieArchetypeEnvironmentFurnishing.gymKit", owner: "delete", target: null },
+  { key: "AutoMovieArchetypeEnvironmentFurnishing.kitchenKit", owner: "delete", target: null },
+  { key: "AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit", owner: "delete", target: null },
+  { key: "AutoMovieArchetypeEnvironmentFurnishing.officeKit", owner: "delete", target: null },
+  { key: "AutoMovieArchetypeEnvironmentFurnishing.placementSet", owner: "environments", target: "AutoMovieEnvironmentFixture.placementSet" },
+  { key: "AutoMovieArchetypeEnvironmentFurnishing.plannedRoom", owner: "environments", target: "AutoMovieEnvironmentRoom.plannedRoom" },
+  { key: "AutoMovieArchetypeEnvironmentFurnishing.prop", owner: "environments", target: "AutoMovieEnvironmentFeature.prop" },
+  { key: "AutoMovieArchetypeEnvironmentFurnishing.roomSpace", owner: "environments", target: "AutoMovieEnvironmentRoom.roomSpace" },
+  { key: "AutoMovieArchetypeEnvironmentRide.trackedRide", owner: "environments", target: "AutoMovieEnvironmentRide.trackedRide" },
+  { key: "AutoMovieArchetypeEnvironmentRide.trackedRideSpace", owner: "environments", target: "AutoMovieEnvironmentRide.trackedRideSpace" },
+  { key: "AutoMovieArchetypeSpace.building", owner: "environments", target: "AutoMovieEnvironmentStructure.building" },
+  { key: "AutoMovieArchetypeSpace.compose", owner: "environments", target: "AutoMovieEnvironmentSpace.compose" },
+  { key: "AutoMovieArchetypeSpace.lift", owner: "environments", target: "AutoMovieEnvironmentStructure.lift" },
+  { key: "AutoMovieArchetypeSpace.opening", owner: "environments", target: "AutoMovieEnvironmentSite.opening" },
+  { key: "AutoMovieArchetypeSpace.passage", owner: "environments", target: "AutoMovieEnvironmentSite.passage" },
+  { key: "AutoMovieArchetypeSpace.placement", owner: "environments", target: "AutoMovieEnvironmentSite.placement" },
+  { key: "AutoMovieArchetypeSpace.terrain", owner: "environments", target: "AutoMovieEnvironmentSite.terrain" },
+  { key: "IAutoMovieArchetypeEnvironmentBuildingFootprint", owner: "environments", target: "IAutoMovieEnvironmentBuildingFootprint" },
+  { key: "IAutoMovieArchetypeEnvironmentBuildingPoint", owner: "environments", target: "IAutoMovieEnvironmentBuildingPoint" },
+  { key: "AutoMovieArchetypeEnvironmentRide.coasterCar", owner: "archetypes", target: "AC39:CoasterCar.create" },
+  { key: "AutoMovieArchetypeCoasterCar.create", owner: "archetypes", target: "AC39:CoasterCar.create" },
+  { key: "AutoMovieArchetypeCoasterCar.part", owner: "archetypes", target: "AC39:CoasterCar.part" },
 ];
 
-type Owner = "archetypes" | "environments" | "delete";
-type Layer = "primitive" | "template" | "neither";
+/** The sources of the moved operations, their captures and their direct tests. */
+export const placeSources = [
+  "executable/cases/compileEnvironment.ts",
+  "executable/cases/environmentAnchor.ts",
+  "executable/cases/environmentCompiler.ts",
+  "executable/cases/internal/ROOM_INPUTS.ts",
+  "executable/cases/layoutCreate.test.ts",
+  "executable/cases/layoutModel.test.ts",
+  "executable/cases/layoutPassage.test.ts",
+  "executable/cases/layoutRelations.test.ts",
+  "executable/cases/layoutViews.test.ts",
+  "executable/cases/modelWays.test.ts",
+  "executable/cases/movedDeclarations.test.ts",
+  "executable/cases/requireDrawnFaults.ts",
+  "executable/cases/requireFixture.ts",
+  "executable/cases/walkablePatches.ts",
+  "executable/internal/ENVIRONMENT_LAND_RECIPES.ts",
+  "executable/internal/capture-subjects/IEnvironmentCaptureFault.ts",
+  "executable/internal/capture-subjects/noteFaults.ts",
+  "executable/internal/capture-subjects/reportFault.ts",
+  "executable/internal/capture-subjects/takeDrawn.test.ts",
+  "executable/internal/capture-subjects/takeDrawn.ts",
+  "executable/internal/environmentCaptureSubjects.test.ts",
+  "executable/internal/environmentCaptureSubjects.ts",
+  "executable/subjects.ts",
+  "index.ts",
+  "internal/primitives/RIDE_RAIL.ts",
+  "internal/primitives/asPartUse.ts",
+  "internal/primitives/createEnvironmentProp.ts",
+  "internal/primitives/declareDemand.ts",
+  "internal/primitives/declareEnvironmentModel.ts",
+  "internal/primitives/declareEnvironmentPassage.ts",
+  "internal/primitives/declareEnvironmentTerrain.ts",
+  "internal/primitives/declareFinish.ts",
+  "internal/primitives/declarePassageSpace.ts",
+  "internal/primitives/declareRideSection.ts",
+  "internal/primitives/declareSpaceOpening.ts",
+  "internal/primitives/declareSpacePlacement.ts",
+  "internal/primitives/declareTerrainSpace.ts",
+  "internal/primitives/declareTreeSpecies.ts",
+  "internal/primitives/demandModel.ts",
+  "internal/primitives/finishOf.test.ts",
+  "internal/primitives/finishOf.ts",
+  "internal/templates/BUILDING_FLOOR.ts",
+  "internal/templates/IRoomClearance.ts",
+  "internal/templates/LIFT_FINISHES.ts",
+  "internal/templates/RIDE_PLATFORM.ts",
+  "internal/templates/ROOM_CLEARANCES.ts",
+  "internal/templates/SPACE_QUATERNIONS.ts",
+  "internal/templates/declareBuildingSpace.ts",
+  "internal/templates/declareEnvironment.ts",
+  "internal/templates/declareEnvironmentBuilding.ts",
+  "internal/templates/declareEnvironmentLift.ts",
+  "internal/templates/declareEnvironmentRide.ts",
+  "internal/templates/declareLiftSpace.ts",
+  "internal/templates/declareRideSpace.ts",
+  "internal/templates/demandOpeningFill.ts",
+  "internal/templates/placeDefaults.ts",
+  "internal/templates/sameContent.ts",
+  "internal/templates/shareModels.test.ts",
+  "internal/templates/shareModels.ts",
+  "internal/templates/spaceFrame.ts",
+  "internal/templates/spacePort.ts",
+  "primitives/AutoMovieEnvironmentFeature.ts",
+  "primitives/AutoMovieEnvironmentSite.ts",
+  "primitives/AutoMovieEnvironmentSpace.ts",
+  "primitives/AutoMovieEnvironmentTrack.ts",
+  "primitives/index.ts",
+  "templates/index.ts",
+  "templates/layout/AutoMovieEnvironmentLayout.ts",
+  "templates/layout/IAutoMovieEnvironmentBuildingFootprint.ts",
+  "templates/layout/IAutoMovieEnvironmentBuildingPoint.ts",
+  "templates/ride/AutoMovieEnvironmentRide.ts",
+  "templates/room/AutoMovieEnvironmentRoom.ts",
+  "templates/structure/AutoMovieEnvironmentStructure.ts",
+];
 
-function files(folder: string, owner: Owner, layer: Layer, names: string[]) {
-  return names.map((name) => ({ key: folder + "/" + name + ".ts", owner, layer }));
-}
-
-function calls(name: string, owner: Owner, layer: Layer, methods: (string | null)[]) {
-  return methods.map((method) => ({
-    key: name + (method === null ? "" : "." + method), owner, layer,
-  }));
-}
-
-function statements(name: string, methods: string[]) {
-  const file = "predicate/environments/" + name + ".md";
-  const clauses = ["environment-compiler-boundary", "no-hidden-calculation", "feature-promise-test"];
-  return [file, ...methods.flatMap((method) => clauses.map((clause) =>
-    file + "#src/environments/" + name + ".ts#" + name + "." + method + "#" + clause,
-  ))].map((key) => ({ key, owner: "delete", layer: "neither" } as const));
-}
+/** Staged cases that use the places entry. */
+export const placeConsumers = [
+  "composedPanel.test.ts",
+  "composedSettings.test.ts",
+  "conveyanceCases.ts",
+  "places/compileEnvironment.ts",
+  "places/modelWays.test.ts",
+  "places/nestedSpaces.test.ts",
+  "places/panelRooms.test.ts",
+  "places/placedBuilding.test.ts",
+  "places/placedFurniture.test.ts",
+  "places/placedLift.test.ts",
+  "places/placedRide.test.ts",
+  "places/placedSupport.test.ts",
+  "places/placedTerrain.test.ts",
+];

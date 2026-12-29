@@ -1,6 +1,6 @@
 # Environments
 
-`@automovie/environments` is the package for declaring places, such as ground, buildings, rooms, passages and routes, from reusable primitives and templates. The caller supplies every thing that stands in them, and the compiler derives every result. `@automovie/archetypes` ships the earlier place functions under its own skills until they move here.
+`@automovie/environments` declares places, such as ground, buildings, rooms, passages and routes, from reusable primitives and templates. The caller supplies every thing that stands in them, and the compiler derives every result.
 
 | Task | Skill |
 | --- | --- |

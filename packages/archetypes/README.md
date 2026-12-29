@@ -1,6 +1,6 @@
 # `@automovie/archetypes`
 
-Declare objects, garments, other coverings and environments in TypeScript. You can use a preset or compose a new family in your production. A door and a cabinet can share a hinge design and still have independent dimensions, joints and contact sites.
+Declare objects, garments and other coverings in TypeScript. You can use a preset or compose a new family in your production. A door and a cabinet can share a hinge design and still have independent dimensions, joints and contact sites.
 
 A chair can start with a furniture preset. For a different chair, supply its form and measurements. Both declarations can expose a site named `seat`, so the action of sitting can refer to the chair without copying a coordinate from its geometry.
 
@@ -76,8 +76,7 @@ Pass the wearer and layers to `AutoMovieArchetypeDressing.draft` in order from t
 
 - [Models](src/models/index.ts) include furniture, props, architecture, vehicles, animals and plants. The [mug scene](https://github.com/samchon/automovie/blob/master/packages/cli/scaffold/production/src/examples/mugBeat.ts) shows how a motion uses the sites on a prop.
 - [Garments](src/models/garment/index.ts) describe pieces, seams and closures. `AutoMovieArchetypeShirt.draft` takes the wearer's measurements and the allowance for fit. `AutoMovieArchetypeSkirt.fromSections` starts from waist and hip sections.
-- [Environments](src/environments/index.ts) combine buildings, passages, terrain and placed models. `AutoMovieArchetypeSpace` composes reusable part spaces and openings, and `AutoMovieArchetypeEnvironment` provides environment builders.
 
-Import builders from the package root. The published package also exposes the category entry points `./props`, `./furniture`, `./architecture`, `./vehicles`, `./animals`, `./weapons`, `./garment`, `./gym`, `./sport`, `./music`, `./nature` and `./environments`.
+Import builders from the package root. The published package also exposes `./garment`.
 
 The [compiler](https://github.com/samchon/automovie/blob/master/packages/compiler/README.md) resolves these declarations. [Geometry](https://github.com/samchon/automovie/blob/master/packages/geometry/README.md) constructs the shapes and garment cuts. [Physics](https://github.com/samchon/automovie/blob/master/packages/physics/README.md) determines how cloth rests on a wearer.

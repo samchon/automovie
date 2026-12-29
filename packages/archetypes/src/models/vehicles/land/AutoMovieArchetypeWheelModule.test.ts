@@ -8,7 +8,6 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypeSpace } from "../../../environments/AutoMovieArchetypeSpace";
 import { PART_FRAMES } from "../../../internal/part-templates/PART_FRAMES";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
@@ -254,7 +253,8 @@ test("lets a service wheel leave its hub as a body of its own", (): void => {
     } as const;
     const play = requireArchetypeFixture(
       compiler.parts.scene({
-        space: AutoMovieArchetypeSpace.compose({
+        space: {
+          type: "space",
           id: "service-bay",
           places: [
             {
@@ -263,7 +263,7 @@ test("lets a service wheel leave its hub as a body of its own", (): void => {
               use: A.use(hub),
             },
           ],
-        }),
+        },
         bodies: [
           {
             id: "hub",

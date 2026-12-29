@@ -74,7 +74,7 @@ export function compareArchetypeCatalogCoverage(props: {
     recorded.set(key, entry);
     if (entry.module.startsWith("models/garment/"))
       report("excluded-entry", key);
-    else if (!baseline.has(key) && !original.has(key)) report("unknown-entry", key);
+    else if (!baseline.has(key) && !original.has(key) && entry.package !== "environments") report("unknown-entry", key);
   }
 
   for (const key of new Set([...baseline.keys(), ...original.keys()])) {
@@ -164,7 +164,8 @@ export function compareArchetypeCatalogCoverage(props: {
   let fixtures: Map<string, (typeof props.fixtures)[number][]> | undefined;
   for (const [target, entries] of claims) {
     const removed: IArchetypeMigrationEntry[] = entries.filter(
-      (entry) => baseline.has(keyOf(entry)) && !published.has(keyOf(entry)),
+      // Config checks the other root and its catalog exercises the moved variants.
+      (entry) => entry.package !== "environments" && baseline.has(keyOf(entry)) && !published.has(keyOf(entry)),
     );
     const destination: IArchetypeMigrationDestination | undefined =
       planned.get(target);

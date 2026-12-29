@@ -64,7 +64,7 @@ describe("SDK boundaries", () => {
     const evidence = {
       source, installed: source, guide: read(skills + "SKILL.md"), citations: read(skills + "citations.md"),
     };
-    const members = ["cli", "host", "compiler", "exchange", "render", "evidence"].map((folder) => {
+    const members = ["cli", "host", "compiler", "exchange", "render", "evidence", "archetypes", "environments"].map((folder) => {
       const manifest: ISdkManifest & { dependencies?: Record<string, string> } =
         JSON.parse(read(folder + "/package.json"));
       const installed = { name: manifest.name, ...manifest.publishConfig };

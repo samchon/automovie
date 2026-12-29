@@ -50,22 +50,6 @@ export default {
         requireSatisfied: true,
       },
     },
-    {
-      name: "environment declarations and spaces",
-      type: "typescript",
-      root: "src",
-      files: ["environments/**/*.ts", "!**/*.test.ts"],
-      symbol: "function",
-      evidenceFiles: ["predicate/environments/**/*.md"],
-      reference: {
-        type: "markdown",
-        files: [".agents/skills/contracts/environments.md"],
-        symbol: "h2",
-        checklist: true,
-        noEvidenceExclude: true,
-        requireSatisfied: true,
-      },
-    },
   ],
   report: { limit: 50 },
 } satisfies IEvidenceConfig;

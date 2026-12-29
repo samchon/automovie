@@ -16,4 +16,10 @@ A template composes public [primitives](primitives.md) and other templates into 
 - Fill one opening once. Name the port that stands in it and the controls that open it.
 - Leave a thing that misses a demand as it is. Without the mount it stands at its own origin, and beyond the bound it keeps its size. The compiler reports either at the slot. Report a misfit that no finding names as a missing capability.
 
-In this package, group templates by relation under `src/templates/`. In a production, keep them in the production's source.
+## Place the files
+
+In this package, put each public template and its parameter types under `src/templates/`, named after its relation. In a production, keep templates in the production's source.
+
+- Write the body in `src/internal/templates/`, one function for each file. The public function only delegates to it. Put other private helpers and data under `src/internal/`.
+- Let the body use `@automovie/interface`, public primitives and other public templates. It reaches no body of another function, directly or through a helper, a barrel or another name.
+- When a declaration needs more of another body, make the shared part a public primitive first.

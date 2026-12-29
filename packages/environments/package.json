@@ -37,7 +37,9 @@
     "test": "vitest run",
     "build": "rimraf lib && ttsc -p tsconfig.build.json && rolldown -c ../../config/rolldown.config.ts",
     "prepack": "node ../../scripts/copy-package-files.ts",
-    "evidence": "evidence check"
+    "evidence": "evidence check",
+    "inspect": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts node_modules/automovie/src/bin.ts inspect --module src/executable/subjects.ts",
+    "capture": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts node_modules/automovie/src/bin.ts capture --module src/executable/subjects.ts"
   },
   "keywords": [],
   "author": "Samchon",
@@ -55,10 +57,15 @@
   "devDependencies": {
     "@automovie/compiler": "workspace:^",
     "@automovie/config": "workspace:^",
+    "@automovie/geometry": "workspace:^",
+    "@automovie/render": "workspace:^",
     "@ttsc/lint": "catalog:samchon",
     "@types/node": "catalog:utils",
+    "@types/three": "catalog:three",
+    "automovie": "workspace:^",
     "rimraf": "catalog:utils",
     "rolldown": "catalog:rolldown",
+    "three": "catalog:three",
     "ttsc": "catalog:samchon",
     "typescript": "catalog:typescript",
     "vitest": "catalog:vite"

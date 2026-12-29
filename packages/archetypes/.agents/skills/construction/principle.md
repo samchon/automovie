@@ -1,6 +1,6 @@
 # Declarations
 
-Declare what the user controls, including dimensions, parts, connections, joints, materials, mass inputs, contact sites, seams, spaces, authored frames, placement relations and required clearances. The compiler derives the rest. These rules hold in this package and in a production, including for a declaration that fails a check.
+Declare what the user controls, including dimensions, parts, connections, joints, materials, mass inputs, contact sites, seams, authored frames, placement relations and required clearances. The compiler derives the rest. These rules hold in this package and in a production, including for a declaration that fails a check.
 
 - Every public function returns declarations only, anywhere in its call path, and works without any one preset.
 - Declare only what the picture or a use of the thing needs: the joint, fixed path or contact site. Leave out the mechanism that drives it and every physical value that no use reads.
@@ -44,7 +44,7 @@ Pass each authored value, including a count, unchanged to the limit that checks 
 
 ## No motion
 
-Declare what the object or space permits: rest frames, axes, limits, coupling relations and the fixed path of a part within it, such as a curtain rail. A track or route that the whole thing travels on belongs to the place. Keep action names, timing, playback functions and sampled poses out.
+Declare what the object permits: rest frames, axes, limits, coupling relations and the fixed path of a part within it, such as a curtain rail. A track or route that the whole thing travels on belongs to the place. Keep action names, timing, playback functions and sampled poses out.
 
 ## Replace a declaration
 

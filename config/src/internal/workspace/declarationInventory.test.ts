@@ -6,7 +6,7 @@ import { API, SymbolFlags, type Symbol as ExportSymbol } from "typescript/sync";
 import { test } from "vitest";
 
 import { findWorkspaceRoot } from "./findWorkspaceRoot.ts";
-import { placeLedger } from "./placeLedger.ts";
+import { placeConsumers, placeLedger, placeSources } from "./placeLedger.ts";
 
 interface ICall {
   module: string;
@@ -163,12 +163,12 @@ function compare(
       continue;
     }
     const providers = new Set(group.flatMap((row) =>
+      row.package === "environments" ? [...(providersByName.get(target) ?? [])] :
       names.has(key(row)) ? [...providersByName.get(nameOf(row))!] : []));
     if (providers.size !== 1)
       errors.push(target + ": published by " + ([...providers].join(", ") || "neither package"));
     for (const row of group) {
-      // Before the move, the ledger's places are still shipped by Archetypes.
-      const origin = owners.has(nameOf(row)) ? "archetypes" : row.package;
+      const origin = row.package;
       if (!providers.has(origin)) errors.push(target + ": absent from " + origin);
     }
     function equalSets(kind: string, expected: string[], actual: string[]): void {
@@ -238,28 +238,35 @@ test("gives each former call one outcome in one package", () => {
 });
 
 test("the place ledger covers every call, source, statement and consumer once", () => {
-  const expected = read<IEntry[]>("Inventory").filter((row) =>
-    row.module.startsWith("environments/") || row.exportName === "AutoMovieArchetypeCoasterCar")
-    .map(nameOf);
-  for (const call of expected.slice())
-    if (call.endsWith(".trackedRide") || call.endsWith(".trackedRideSpace")) expected.push(call + "#car");
-  for (const folder of ["src", "../motions/src", "predicate/environments"]) {
-    const base = path.join(home, folder);
-    for (const name of fs.readdirSync(base, { recursive: true, encoding: "utf8" })) {
-      const file = folder + "/" + name.replaceAll("\\", "/");
-      if (folder === "predicate/environments" && file.endsWith(".md")) {
-        expected.push(file);
-        let address = "";
-        for (const line of fs.readFileSync(path.join(home, file), "utf8").split(/\r?\n/u)) {
-          if (line.startsWith("# ")) address = line.slice(2);
-          if (line.startsWith("## @evidence ")) expected.push(file + "#" + address + "#" + line.split("#").at(-1));
-        }
-      } else if (/^src\/(?:environments|internal\/(?:environment-declaration|space-templates|room-furnishing|ride-vehicles))\//u.test(file)) {
-        if (fs.statSync(path.join(home, file)).isFile()) expected.push(file);
-      } else if (file.endsWith(".ts") && /\b(?:I?AutoMovieArchetypeEnvironment\w*|AutoMovieArchetypeSpace|AutoMovieArchetypeCoasterCar|environmentCaptureSubjects|ROOM_INPUTS|ENVIRONMENT_LAND_RECIPES|compileEnvironment)\b|from ["'](?:\.\/|@automovie\/)environments["']/u.test(
-        fs.readFileSync(path.join(home, file), "utf8"),
-      )) expected.push(file);
+  const entries = read<IEntry[]>("Inventory").filter((row) =>
+    row.module.startsWith("environments/") || row.exportName === "AutoMovieArchetypeCoasterCar");
+  assert.deepEqual(placeLedger.map((row) => row.key).sort(), entries.map(nameOf).sort());
+  for (const row of entries) {
+    const item = placeLedger.find((entry) => entry.key === nameOf(row));
+    assert.ok(item);
+    assert.equal(row.target, item.target, nameOf(row));
+    if (item.owner === "delete") {
+      assert.equal(row.classification, "retired");
+      assert.match(row.reason, /replacements\.test\.ts/u);
     }
   }
-  assert.deepEqual(placeLedger.map((row) => row.key).sort(), expected.sort());
+
+  const files = (base: string) => fs.existsSync(base) ?
+    fs.readdirSync(base, { recursive: true, encoding: "utf8" })
+      .filter((name) => fs.statSync(path.join(base, name)).isFile())
+      .map((name) => name.replaceAll("\\", "/")) : [];
+  for (const folder of ["src/environments", "src/internal/environment-declaration",
+    "src/internal/space-templates", "src/internal/room-furnishing"])
+    assert.deepEqual(files(path.join(home, folder)), [], folder);
+  const moved = path.join(root, "packages/environments/src");
+  const sources = new Set(files(moved));
+  assert.equal(new Set(placeSources).size, placeSources.length);
+  for (const file of placeSources) assert.ok(sources.has(file), file);
+  for (const file of sources)
+    if (/^(?:executable|templates\/(?:layout|structure|ride))\//u.test(file))
+      assert.ok(placeSources.includes(file), file);
+  const staged = path.join(root, "packages/motions/src/executable/cases/staged");
+  const users = files(staged).filter((file) => file.endsWith(".ts") &&
+    /from ["']@automovie\/environments["']/u.test(fs.readFileSync(path.join(staged, file), "utf8")));
+  assert.deepEqual(users.sort(), placeConsumers);
 });

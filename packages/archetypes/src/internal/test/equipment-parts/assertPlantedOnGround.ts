@@ -1,7 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-import { AutoMovieArchetypeSpace } from "../../../environments/AutoMovieArchetypeSpace";
 import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
 import { partPort } from "../../part-templates/partPort";
 import { assertTriple } from "../archetypes/assertTriple";
@@ -38,7 +37,8 @@ export function assertPlantedOnGround(part: IAutoMoviePartAssembly): void {
   try {
     const play = requireArchetypeFixture(
       compiler.parts.scene({
-        space: AutoMovieArchetypeSpace.compose({
+        space: {
+          type: "space",
           id: "yard",
           places: [
             {
@@ -48,7 +48,7 @@ export function assertPlantedOnGround(part: IAutoMoviePartAssembly): void {
               use: A.use(reference("ground")),
             },
           ],
-        }),
+        },
         bodies: [
           {
             id: "ground",

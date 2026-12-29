@@ -1,8 +1,12 @@
-import type { IArchetypeCaptureFault } from "./IArchetypeCaptureFault";
-import { tellFault } from "./tellFault";
+import { findingLines } from "@automovie/config/findings";
 
-/** Tell a fault on the console by its own severity. */
-export function reportFault(fault: IArchetypeCaptureFault): void {
-  if (fault.finding.severity === "error") console.error(tellFault(fault));
-  else console.warn(tellFault(fault));
+import type { IArchetypeCaptureFault } from "./IArchetypeCaptureFault";
+
+/** Distinguish findings across the result before reporting each by severity. */
+export function reportFault(faults: readonly IArchetypeCaptureFault[]): void {
+  const lines = findingLines(faults);
+  faults.forEach(({ finding }, index) => {
+    if (finding.severity === "error") console.error(lines[index]);
+    else console.warn(lines[index]);
+  });
 }
