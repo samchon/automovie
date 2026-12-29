@@ -12,7 +12,7 @@ import type {
   IAutoMovieRecoveryPhotoView,
 } from "../contracts";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
 import { AutoMovieRecoveryHumanPhoto } from "../../index";
 import { measurePhotoSubject } from "../photo-measure/measurePhotoSubject";
@@ -378,27 +378,33 @@ describe("AutoMovieRecoveryHumanPhoto.measure", (): void => {
         `expected <= ${3 * fieldCount * fieldCount} coupled coef reads for F=${fieldCount}, got ${coefReads}`,
       );
 
-      // MC3: solvePhotoMeasure must not call rows.indexOf and handles two equal row objects.
-      const indexOfSpy = vi.spyOn(Array.prototype, "indexOf");
-      try {
-        const scaledRows = rows.map((row, idx) => ({
-          row,
-          view: 0,
-          length: row.pixels,
-          corrected: idx === 0,
-        }));
-        const duplicateRow = scaledRows[0]!;
-        const withDup = [duplicateRow, ...scaledRows];
-        const before: number = indexOfSpy.mock.calls.length;
-        const solved = solvePhotoMeasure(withDup, 0);
-        const after: number = indexOfSpy.mock.calls.length;
-        assert.ok(solved !== null && typeof solved !== "string");
-        assert.ok(nclose(solved.value, trueValues[0]!, 1e-6));
-        assert.equal(after - before, 0, `expected 0 Array.prototype.indexOf calls, got ${after - before}`);
-        indexOfCounts.push(after - before);
-      } finally {
-        indexOfSpy.mockRestore();
-      }
+      // MC3: solvePhotoMeasure must not call rows.indexOf and handles two equal row objects in O(N) reads.
+      const scaledRows = rows.map((row, idx) => ({
+        row,
+        view: 0,
+        length: row.pixels,
+        corrected: idx === 0,
+      }));
+      const duplicateRow = scaledRows[0]!;
+      const withDup = [duplicateRow, ...scaledRows];
+      let indexOfReads: number = 0;
+      let rowElementReads: number = 0;
+      const watchedDup = new Proxy(withDup, {
+        get(target, prop, receiver) {
+          if (prop === "indexOf") ++indexOfReads;
+          if (typeof prop === "string" && /^\d+$/u.test(prop)) ++rowElementReads;
+          return Reflect.get(target, prop, receiver);
+        },
+      });
+      const solved = solvePhotoMeasure(watchedDup, 0);
+      assert.ok(solved !== null && typeof solved !== "string");
+      assert.ok(nclose(solved.value, trueValues[0]!, 1e-6));
+      assert.equal(indexOfReads, 0, `expected 0 rows.indexOf accesses, got ${indexOfReads}`);
+      assert.ok(
+        rowElementReads <= 4 * withDup.length,
+        `expected O(N) row reads (<= ${4 * withDup.length}), got ${rowElementReads}`,
+      );
+      indexOfCounts.push(indexOfReads);
 
       // MC2: Chain of unrelated scale rounds must not retry untouched families every round,
       // while preserving preferred field priority in `order`.

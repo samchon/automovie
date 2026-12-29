@@ -3,6 +3,7 @@ export type { IFaceSiteTable } from "../internal/photo-runtime/face-fit/IFaceSit
 export { MEDIAPIPE_FACE_SITES } from "../internal/photo-runtime/face-fit/MEDIAPIPE_FACE_SITES";
 export { AutoMovieRecoveryHumanPhoto } from "./AutoMovieRecoveryHumanPhoto";
 export { AutoMovieRecoveryPhotoCalibration } from "./AutoMovieRecoveryPhotoCalibration";
+export { AutoMovieRecoveryPhotoCoefficients } from "./AutoMovieRecoveryPhotoCoefficients";
 export { AutoMovieRecoveryPhotoSession } from "./AutoMovieRecoveryPhotoSession";
 export { HUMAN_PHOTO_FACE } from "./HUMAN_PHOTO_FACE";
 export { HUMAN_PHOTO_SUBJECT } from "./HUMAN_PHOTO_SUBJECT";

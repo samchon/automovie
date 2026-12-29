@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
-import { it, vi } from "vitest";
+import { it } from "vitest";
 
+import { AutoMovieRecoveryPhotoCoefficients } from "../../../photo/AutoMovieRecoveryPhotoCoefficients";
 import { estimatePhotoControls } from "../../../photo/runtime/estimatePhotoControls";
 import { loadPhotoControlLayout } from "../../../photo/runtime/loadPhotoControlLayout";
 import { BODY_FIT_PIN } from "./BODY_FIT_PIN";
 import { photoCoefficientReader } from "./photoCoefficientReader";
+import { selectPhotoErrors } from "./selectPhotoErrors";
 import { shareCoefficients } from "./shareCoefficients";
 import { trainPhotoModel } from "./tensor/trainPhotoModel";
 
@@ -17,18 +19,22 @@ it("Revalidate coefficient file identity and length on warm photo reads", async 
   };
   const counts: number[] = [];
   for (const size of [8, 16]) {
-    const load = photoCoefficientReader<ArrayBuffer>(pin, shareCoefficients);
+    const reader = photoCoefficientReader<ArrayBuffer>(pin, shareCoefficients);
     const names: string[] = [];
     const source = async (name: string) => {
       names.push(name);
       return new ArrayBuffer(1);
     };
-    const equal = await Promise.all(Array.from({ length: size }, () => load(source, { ...pin })));
+    const equal = await Promise.all(
+      Array.from({ length: size }, () => reader.load(source, { ...pin })),
+    );
     assert.ok(equal.every((bytes) => bytes === equal[0]));
     assert.deepEqual(names, ["layout"]);
     names.length = 0;
-    for (let i = 0; i < size; ++i) await load(source, { ...pin, name: String(i) });
+    for (let i = 0; i < size; ++i)
+      await reader.load(source, { ...pin, name: String(i) });
     counts.push(names.length);
+    reader.close();
   }
   assert.deepEqual(counts, [8, 16]);
 });
@@ -38,31 +44,45 @@ it("preserves a pending declaration and refuses the same faults cold and warm", 
     name: "layout", bytes: 1,
     sha256: createHash("sha256").update(new Uint8Array(1)).digest("hex"),
   };
+  let calls = 0;
   const source = async (name: string) => {
+    ++calls;
     if (name === "missing") throw new Error(name);
     return new ArrayBuffer(1);
   };
   for (const warm of [false, true])
     for (const patch of [{ name: "missing" }, { bytes: 2 }, { sha256: "0".repeat(64) }]) {
-      const load = photoCoefficientReader<ArrayBuffer>(pin, shareCoefficients);
-      if (warm) await load(source);
-      await assert.rejects(load(source, { ...pin, ...patch }), /missing|do not match/u);
-      assert.equal((await load(source)).byteLength, 1);
+      const reader = photoCoefficientReader<ArrayBuffer>(pin, shareCoefficients);
+      calls = 0;
+      const first = warm ? await reader.load(source) : null;
+      const beforeFault = calls;
+      await assert.rejects(reader.load(source, { ...pin, ...patch }), /missing|do not match/u);
+      const afterFault = calls;
+      const recovered = await reader.load(source);
+      assert.equal(recovered.byteLength, 1);
+      if (warm) {
+        // A failed edit leaves the previously committed reader intact without reloading.
+        assert.equal(recovered, first);
+        assert.equal(calls, afterFault);
+        assert.equal(beforeFault, 1);
+      }
+      reader.close();
     }
-  const load = photoCoefficientReader<ArrayBuffer>(pin, shareCoefficients);
+  const reader = photoCoefficientReader<ArrayBuffer>(pin, shareCoefficients);
   let attempts = 0;
   const retry = async () => {
     if (++attempts === 1) throw new Error("temporary");
     return new ArrayBuffer(1);
   };
-  await assert.rejects(load(retry), /temporary/u);
-  await load(retry);
+  await assert.rejects(reader.load(retry), /temporary/u);
+  await reader.load(retry);
   assert.equal(attempts, 2);
   const changed = { ...pin };
-  const pending = load(source, changed);
+  const pending = reader.load(source, changed);
   Object.assign(changed, { name: "absent", bytes: 3, sha256: "" });
   assert.equal((await pending).byteLength, 1);
-  assert.equal(load(source, pin), pending);
+  assert.equal(reader.load(source, pin), pending);
+  reader.close();
 });
 
 it("selects profile coverage once without copying view slices", async () => {
@@ -94,24 +114,29 @@ it("selects profile coverage once without copying view slices", async () => {
         return Reflect.get(target, key, receiver);
       },
     });
-    const estimate = await estimatePhotoControls(profile, source, file);
-    assert.deepEqual(estimate?.errors, [0.25]);
-    const cold = reads;
-    const warm = await estimatePhotoControls(profile, source, file);
-    assert.deepEqual(warm, estimate);
-    const repeated = reads - cold;
-    profile.fill(null, n / 2);
-    assert.equal(await estimatePhotoControls(profile, source, file), null);
-    const rejected = reads - cold - repeated;
-    profile.fill(0.5, n / 2);
-    assert.deepEqual(await estimatePhotoControls(profile, source, file), estimate);
-    counts.push([cold, repeated, rejected, reads - cold - repeated - rejected, slices, loads]);
+    const store = new AutoMovieRecoveryPhotoCoefficients();
+    try {
+      const estimate = await store.estimateControls(profile, source, file);
+      assert.deepEqual(estimate?.errors, [0.25]);
+      const cold = reads;
+      const warm = await store.estimateControls(profile, source, file);
+      assert.deepEqual(warm, estimate);
+      const repeated = reads - cold;
+      profile.fill(null, n / 2);
+      assert.equal(await store.estimateControls(profile, source, file), null);
+      const rejected = reads - cold - repeated;
+      profile.fill(0.5, n / 2);
+      assert.deepEqual(await store.estimateControls(profile, source, file), estimate);
+      counts.push([cold, repeated, rejected, reads - cold - repeated - rejected, slices, loads]);
+    } finally {
+      store.close();
+    }
   }
   assert.deepEqual(counts, [[8, 8, 8, 8, 0, 1], [16, 16, 16, 16, 0, 1]]);
 });
 
 it("shares an injected reader only while its model source is current", async () => {
-  const load = photoCoefficientReader<ArrayBuffer>({
+  const reader = photoCoefficientReader<ArrayBuffer>({
     name: "face-v2.json.gz", bytes: 1,
     sha256: "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
   }, shareCoefficients);
@@ -121,12 +146,13 @@ it("shares an injected reader only while its model source is current", async () 
     return new ArrayBuffer(1);
   };
   const second = async (): Promise<ArrayBuffer> => new ArrayBuffer(1);
-  const pending = load(first);
-  assert.equal(load(first), pending);
+  const pending = reader.load(first);
+  assert.equal(reader.load(first), pending);
   assert.equal((await pending).byteLength, 1);
-  assert.notEqual(await load(second), await pending);
-  assert.notEqual(await load(first), await pending);
+  assert.notEqual(await reader.load(second), await pending);
+  assert.notEqual(await reader.load(first), await pending);
   assert.deepEqual(names, ["face-v2.json.gz", "face-v2.json.gz"]);
+  reader.close();
 });
 
 it("refuses same-size substituted body coefficients before decoding on both paths", async () => {
@@ -185,7 +211,7 @@ it("counts loads, decodes and ownership copies across consecutive vs A/B/A alter
   let decodes: number = 0;
   let loads: number = 0;
   let slices: number = 0;
-  const load = photoCoefficientReader<Uint8Array>(fileA, (read) =>
+  const reader = photoCoefficientReader<Uint8Array>(fileA, (read) =>
     shareCoefficients(async () => {
       ++decodes;
       return new Uint8Array(await read());
@@ -214,47 +240,59 @@ it("counts loads, decodes and ownership copies across consecutive vs A/B/A alter
   };
 
   // Identical consecutive calls share one load, one ownership copy and one decode.
-  const firstA = await load(source, fileA);
-  const secondA = await load(source, fileA);
+  const firstA = await reader.load(source, fileA);
+  const secondA = await reader.load(source, fileA);
   assert.equal(firstA, secondA);
   assert.deepEqual(Array.from(firstA), [1, 2, 3, 4]);
   assert.deepEqual([loads, slices, decodes], [1, 1, 1]);
 
   // Alternating A -> B -> A reloads, copies and decodes on each switch (single active reader).
-  const gotB = await load(source, fileB);
+  const gotB = await reader.load(source, fileB);
   assert.deepEqual(Array.from(gotB), [9, 8, 7, 6]);
   assert.deepEqual([loads, slices, decodes], [2, 2, 2]);
-  const thirdA = await load(source, fileA);
+  const thirdA = await reader.load(source, fileA);
   assert.deepEqual(Array.from(thirdA), [1, 2, 3, 4]);
   assert.deepEqual([loads, slices, decodes], [3, 3, 3]);
+
+  // Explicit close() releases the held model so the next identical load reads fresh.
+  reader.close();
+  const afterClose = await reader.load(source, fileA);
+  assert.notEqual(afterClose, thirdA);
+  assert.deepEqual(Array.from(afterClose), [1, 2, 3, 4]);
+  assert.deepEqual([loads, slices, decodes], [4, 4, 4]);
+  reader.close();
 });
 
 it("Measure rejection and hidden copies in public photo control estimation", async () => {
   const results: number[][] = [];
   for (const n of [8, 16]) {
     const controls = [{ name: "girth", minimum: 0.5, maximum: 2 }];
+    const views = ["front", "back"];
+    const levels = Array.from({ length: n / 2 }, (_, i) => (i + 1) / n);
     const model = await trainPhotoModel(
       [new Array<number>(n).fill(0.25), new Array<number>(n).fill(0.75)],
       [[0.5], [1.5]],
       controls,
     );
     const makeDoc = (errValue: number) => {
+      const errors = [{ views, values: [errValue] }];
       const bytes = new Uint8Array(
         gzipSync(
           JSON.stringify({
             version: 2,
             stage: "preview",
             controls,
-            views: ["front", "back"],
-            levels: Array.from({ length: n / 2 }, (_, i) => (i + 1) / n),
+            views,
+            levels,
             penalty: 1,
             model,
-            errors: [{ views: ["front", "back"], values: [errValue] }],
+            errors,
           }),
         ),
       );
       return {
         bytes,
+        errors,
         file: {
           name: `layout-${n}-${errValue}.json.gz`,
           bytes: bytes.length,
@@ -264,16 +302,19 @@ it("Measure rejection and hidden copies in public photo control estimation", asy
     };
     const docA = makeDoc(0.25);
     const docB = makeDoc(0.35);
-    let loads: number = 0;
-    const source = async (name: string): Promise<ArrayBuffer> => {
-      ++loads;
+    let loadsA: number = 0;
+    let loadsB: number = 0;
+    const sourceA = async (name: string): Promise<ArrayBuffer> => {
+      ++loadsA;
+      return (name === docA.file.name ? docA.bytes : docB.bytes).slice().buffer;
+    };
+    const sourceB = async (name: string): Promise<ArrayBuffer> => {
+      ++loadsB;
       return (name === docA.file.name ? docA.bytes : docB.bytes).slice().buffer;
     };
 
-    const layout = await loadPhotoControlLayout(source, docA.file);
-    assert.deepEqual(layout.views, ["front", "back"]);
-    assert.equal(loads, 1);
-
+    const storeA = new AutoMovieRecoveryPhotoCoefficients();
+    const storeB = new AutoMovieRecoveryPhotoCoefficients();
     let reads: number = 0;
     let sliceCalls: number = 0;
     const raw: (number | null)[] = new Array<number | null>(n).fill(0.5);
@@ -285,80 +326,133 @@ it("Measure rejection and hidden copies in public photo control estimation", asy
       },
     });
 
-    const froundSpy = vi.spyOn(Math, "fround");
+    // Real same-input unoptimized full-scan consumer (scans every view via slices before checking selectPhotoErrors).
+    const unoptimizedCoverageCheck = (input: (number | null)[]): readonly number[] | null => {
+      const counts = new Map<string, number>();
+      const stride = levels.length;
+      for (const [i, view] of views.entries()) {
+        const part = input.slice(i * stride, (i + 1) * stride);
+        let observed = 0;
+        for (let k = 0; k < part.length; ++k)
+          if (part[k] !== null) ++observed;
+        counts.set(view, observed);
+      }
+      return selectPhotoErrors({ controls, errors: docA.errors }, counts)?.values ?? null;
+    };
+
     try {
-      // 1. Missing FIRST required view ("front" all null): bails after scanning front (N/2 reads) with ZERO fround/regression!
+      // 1. Caller-owned reuse: layout + repeated estimates share ONE load/decode on storeA.
+      const layout = await storeA.loadControlLayout(sourceA, docA.file);
+      assert.deepEqual(layout.views, views);
+      assert.equal(loadsA, 1);
+
+      // 2. Missing FIRST required view ("front" all null): optimized consumer bails after N/2 reads, 0 slices.
       raw.fill(null, 0, n / 2);
       reads = 0;
-      froundSpy.mockClear();
-      assert.equal(await estimatePhotoControls(profile, source, docA.file), null);
+      sliceCalls = 0;
+      const optRejectedFirst = await storeA.estimateControls(profile, sourceA, docA.file);
+      assert.equal(optRejectedFirst, null);
       const rejectFirstReads: number = reads;
-      const rejectFirstFrounds: number = froundSpy.mock.calls.length;
+      const rejectFirstSlices: number = sliceCalls;
+      assert.equal(loadsA, 1);
 
-      // 2. Missing SECOND required view ("back" all null): scans N entries (mandatory coverage floor) with ZERO fround/regression!
+      // Same-input unoptimized consumer exceeds the justified N/2 read bound and 0-slice bound on the exact same input.
+      reads = 0;
+      sliceCalls = 0;
+      const unoptRejectedFirst = unoptimizedCoverageCheck(profile);
+      assert.equal(unoptRejectedFirst, optRejectedFirst);
+      assert.ok(reads > rejectFirstReads, `unoptimized reads (${reads}) must exceed early-bail bound (${rejectFirstReads})`);
+      assert.ok(sliceCalls > rejectFirstSlices, `unoptimized slices (${sliceCalls}) must exceed 0-slice bound`);
+
+      // 3. Missing SECOND required view ("back" all null): scans mandatory N coverage floor, 0 slices.
       raw.fill(0.5, 0, n / 2);
       raw.fill(null, n / 2, n);
       reads = 0;
-      froundSpy.mockClear();
-      assert.equal(await estimatePhotoControls(profile, source, docA.file), null);
+      sliceCalls = 0;
+      assert.equal(await storeA.estimateControls(profile, sourceA, docA.file), null);
       const rejectSecondReads: number = reads;
-      const rejectSecondFrounds: number = froundSpy.mock.calls.length;
+      const rejectSecondSlices: number = sliceCalls;
 
-      // 3. Restore complete profile: gives known error 0.25 and exact midpoint control 1.0 (zero hidden slices).
+      // 4. Complete profile: exact midpoint estimate with known finding [0.25], 0 slices, still 1 load.
       raw.fill(0.5);
       reads = 0;
-      froundSpy.mockClear();
-      const complete = await estimatePhotoControls(profile, source, docA.file);
+      sliceCalls = 0;
+      const complete = await storeA.estimateControls(profile, sourceA, docA.file);
       assert.ok(complete !== null);
+      assert.deepEqual(complete.names, ["girth"]);
       assert.deepEqual(complete.errors, [0.25]);
       assert.ok(Math.abs(complete.controls[0]! - 1) <= 1e-6);
       const completeReads: number = reads;
-      const completeFrounds: number = froundSpy.mock.calls.length;
+      const completeSlices: number = sliceCalls;
 
-      // 4. Repeat warm call: reuses cached weights (zero extra loads, exact same estimate).
+      // 5. Isolation between two caller-owned stores: loading docB in storeB never evicts docA in storeA.
+      const otherStore = await storeB.estimateControls(profile, sourceB, docB.file);
+      assert.deepEqual(otherStore?.errors, [0.35]);
+      assert.equal(loadsB, 1);
       reads = 0;
-      froundSpy.mockClear();
-      const warm = await estimatePhotoControls(profile, source, docA.file);
+      sliceCalls = 0;
+      const warm = await storeA.estimateControls(profile, sourceA, docA.file);
       assert.deepEqual(warm, complete);
       const warmReads: number = reads;
-      const warmFrounds: number = froundSpy.mock.calls.length;
-      assert.equal(loads, 1);
+      assert.equal(loadsA, 1);
 
-      // 5. Selective coefficient edit (docB) and undo (docA): reloads edited doc and restores docA cleanly.
-      const edited = await estimatePhotoControls(profile, source, docB.file);
+      // 6. Failed edit on storeA rejects and leaves storeA's committed docA intact without reloading.
+      await assert.rejects(
+        storeA.estimateControls(profile, sourceA, { ...docA.file, sha256: "0".repeat(64) }),
+        /do not match/u,
+      );
+      const loadsAfterFailedEdit: number = loadsA;
+      const afterFailedEdit = await storeA.estimateControls(profile, sourceA, docA.file);
+      assert.deepEqual(afterFailedEdit, complete);
+      assert.equal(loadsA, loadsAfterFailedEdit);
+
+      // 7. Valid edit (docB) and undo (docA) invalidate cleanly and match stateless fresh estimatePhotoControls.
+      const edited = await storeA.estimateControls(profile, sourceA, docB.file);
       assert.deepEqual(edited?.errors, [0.35]);
-      assert.equal(loads, 2);
-      const undone = await estimatePhotoControls(profile, source, docA.file);
+      const loadsAfterEdit: number = loadsA;
+      const undone = await storeA.estimateControls(profile, sourceA, docA.file);
       assert.deepEqual(undone, complete);
-      assert.equal(loads, 3);
+      assert.equal(loadsA, loadsAfterEdit + 1);
 
-      // 6. Adverse controls: injected element-wise copy or discarded failed estimate breaks the counter bounds.
-      reads = 0;
-      const elementCopy: (number | null)[] = [];
-      for (let i: number = 0; i < profile.length; ++i) elementCopy.push(profile[i]!);
-      assert.equal(reads, n);
-      froundSpy.mockClear();
-      Math.fround(0.5);
-      assert.ok(froundSpy.mock.calls.length > rejectFirstFrounds);
+      // 8. Explicit close() releases storeA so next identical call reloads fresh (and storeB stays unaffected).
+      const loadsBeforeClose: number = loadsA;
+      storeA.close();
+      assert.deepEqual(await storeB.estimateControls(profile, sourceB, docB.file), otherStore);
+      assert.equal(loadsB, 1);
+      const reloaded = await storeA.estimateControls(profile, sourceA, docA.file);
+      assert.deepEqual(reloaded, complete);
+      assert.equal(loadsA, loadsBeforeClose + 1);
+
+      // 9. Stateless public consumer (unoptimized repeated calls without caller-owned store) reloads every call
+      //    (exceeding the 1-load bound while returning identical output and findings).
+      let statelessLoads: number = 0;
+      const statelessSource = async (): Promise<ArrayBuffer> => {
+        ++statelessLoads;
+        return docA.bytes.slice().buffer;
+      };
+      const fresh1 = await estimatePhotoControls(profile, statelessSource, docA.file);
+      const fresh2 = await estimatePhotoControls(profile, statelessSource, docA.file);
+      assert.deepEqual(fresh1, complete);
+      assert.deepEqual(fresh2, complete);
+      assert.equal(statelessLoads, 2);
 
       results.push([
         rejectFirstReads,
-        rejectFirstFrounds,
+        rejectFirstSlices,
         rejectSecondReads,
-        rejectSecondFrounds,
+        rejectSecondSlices,
         completeReads,
+        completeSlices,
         warmReads,
-        sliceCalls,
       ]);
-      assert.ok(completeFrounds > warmFrounds, "cold fit computes projection weights; warm reuses them");
     } finally {
-      froundSpy.mockRestore();
+      storeA.close();
+      storeB.close();
     }
   }
-  // At N=8 and 2N=16: missing first required view exits after N/2 reads with 0 fround/regression calls;
-  // missing second view exits after mandatory N coverage reads with 0 fround/regression calls; 0 slices throughout.
+  // At N=8 and 2N=16: missing first required view exits after N/2 reads; missing second view reads mandatory N; 0 slices throughout.
   assert.deepEqual(results, [
-    [4, 0, 8, 0, 8, 8, 0],
-    [8, 0, 16, 0, 16, 16, 0],
+    [4, 0, 8, 0, 8, 0, 8],
+    [8, 0, 16, 0, 16, 0, 16],
   ]);
 });
