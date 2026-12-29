@@ -366,7 +366,7 @@ export function prepareShot(
   if (envTimeline && envTimeline.length > 0 && environment !== null && stage !== null) {
     const baseDecl: IAutoMovieEnvironmentDeclaration | null =
       typeof request.run === "function"
-        ? request.run({}, (ctx) => {
+        ? request.run<IAutoMovieEnvironmentDeclaration | null, never>({}, (ctx) => {
             const node = ctx.member("environment", environment.id, environment.scope);
             const entries = node?.field("entries")?.value;
             if (!node || !entries) return { success: true as const, value: null };
@@ -379,23 +379,21 @@ export function prepareShot(
             const space = node.field("space")?.value;
             const controlLimits = node.field("controlLimits")?.value;
             const sights = node.field("sights")?.value;
-            return {
-              success: true as const,
-              value: {
-                type: "environment" as const,
-                id: node.id,
-                entries,
-                ...(axes ? { axes } : {}),
-                ...(choices ? { choices } : {}),
-                ...(couplings ? { couplings } : {}),
-                ...(lightSets ? { lightSets } : {}),
-                ...(seed !== undefined ? { seed } : {}),
-                ...(frame ? { frame } : {}),
-                ...(space ? { space } : {}),
-                ...(controlLimits ? { controlLimits } : {}),
-                ...(sights ? { sights } : {}),
-              } as unknown as IAutoMovieEnvironmentDeclaration,
-            };
+            const value = {
+              type: "environment" as const,
+              id: node.id,
+              entries,
+              ...(axes ? { axes } : {}),
+              ...(choices ? { choices } : {}),
+              ...(couplings ? { couplings } : {}),
+              ...(lightSets ? { lightSets } : {}),
+              ...(seed !== undefined ? { seed } : {}),
+              ...(frame ? { frame } : {}),
+              ...(space ? { space } : {}),
+              ...(controlLimits ? { controlLimits } : {}),
+              ...(sights ? { sights } : {}),
+            } as unknown as IAutoMovieEnvironmentDeclaration;
+            return { success: true as const, value };
           }).value
         : null;
     if (baseDecl !== null) {

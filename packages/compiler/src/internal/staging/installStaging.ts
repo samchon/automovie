@@ -398,7 +398,7 @@ function readEnvironmentDecl(
   const space = node.field("space")?.value;
   const controlLimits = node.field("controlLimits")?.value;
   const sights = node.field("sights")?.value;
-  const decl: IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentDeclaration> = {
+  return {
     type: "environment",
     id: node.id,
     entries,
@@ -411,8 +411,7 @@ function readEnvironmentDecl(
     ...(space ? { space } : {}),
     ...(controlLimits ? { controlLimits } : {}),
     ...(sights ? { sights } : {}),
-  };
-  return decl as unknown as IAutoMovieEnvironmentDeclaration;
+  } as unknown as IAutoMovieEnvironmentDeclaration;
 }
 
 function select(
