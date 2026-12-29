@@ -1721,4 +1721,187 @@ describe("compiler.parts AC24 staged playback, exposed controls and timed attach
     );
     assert.equal(lowWarnings.length, 1, JSON.stringify(lowWarnings));
   });
+
+  test("Bound nested and repeated template compilation and local edit counts through Compiler (#8844)", (): void => {
+    const makeBolt = (): IAutoMoviePartModel => ({
+      type: "part-model",
+      id: "t8844-bolt",
+      root: {
+        draw: { family: "bolt", units: { w: "m" }, fixed: { w: 0.04 } },
+        part: {
+          type: "leaf",
+          element: {
+            shape: { type: "box", width: { dimension: "w" }, height: 0.02, depth: 0.02 },
+            weight: { type: "density", kgPerM3: 7800 },
+          },
+          ports: { seat: port(0, -0.01, 0) },
+        },
+      },
+    });
+    const makeBracket = (): IAutoMoviePartModel => ({
+      type: "part-model",
+      id: "t8844-bracket",
+      root: {
+        draw: { family: "bracket", units: { w: "m" }, fixed: { w: 0.04 } },
+        part: {
+          type: "assembly",
+          base: "plate",
+          uses: {
+            plate: {
+              part: block(0.12, 0.02, 0.08, {
+                mount: port(0, -0.01, 0),
+                b0: port(-0.03, 0.01, 0),
+                b1: port(0.03, 0.01, 0),
+              }),
+            },
+            bolts: {
+              part: { type: "reference", target: "part-model", id: "t8844-bolt" },
+              bindings: { w: { dimension: "w" } },
+              copies: [{ key: "left" }, { key: "right" }],
+            },
+          },
+          joins: {
+            j0: { type: "fixed", from: ref("plate", "b0"), to: ref("bolts", "seat", "left") },
+            j1: { type: "fixed", from: ref("plate", "b1"), to: ref("bolts", "seat", "right") },
+          },
+          ports: { mount: ref("plate", "mount") },
+        },
+      },
+    });
+    const makeRack = (widths: readonly number[]): IAutoMoviePartModel => {
+      const n = widths.length;
+      const railPorts: Record<string, IAutoMoviePartPort> = { origin: port(0, -0.01, 0) };
+      const joins: Record<string, IAutoMoviePartAssembly["joins"][string]> = {};
+      for (let i = 0; i < n; ++i) {
+        railPorts[`s${i}`] = port(i * 0.2, 0.01, 0);
+        joins[`j${i}`] = {
+          type: "fixed",
+          from: ref("rail", `s${i}`),
+          to: ref("brackets", "mount", `k${i}`),
+        };
+      }
+      return {
+        type: "part-model",
+        id: "t8844-rack",
+        root: {
+          part: {
+            type: "assembly",
+            base: "rail",
+            uses: {
+              rail: { part: block(n * 0.2 + 0.2, 0.02, 0.1, railPorts) },
+              brackets: {
+                part: { type: "reference", target: "part-model", id: "t8844-bracket" },
+                copies: widths.map((w, i) => ({ key: `k${i}`, values: { w } })),
+              },
+            },
+            joins,
+            ports: { origin: ref("rail", "origin") },
+          },
+        },
+      };
+    };
+
+    for (const copyCount of [8, 16] as const) {
+      const equalWidths = Array.from({ length: copyCount }, () => 0.04);
+      const execs: string[] = [];
+      const count = (name: string): number => execs.filter((n) => n === name).length;
+      using compiler = new AutoMovieCompiler({
+        observe({ type, name }) {
+          if (type === "execute") execs.push(name);
+        },
+      });
+      assert.ok(compiler.parts.replace([makeBolt(), makeBracket(), makeRack(equalWidths)]).success);
+
+      // 1. Cold equal-copy compilation: O(1) in copy count (3 compiles: rack + bracket + bolt, 0 mass).
+      execs.length = 0;
+      const extCold = compiler.model.product(
+        { type: "reference", target: "part-model", id: "t8844-rack" },
+        { type: "restExtent" },
+      );
+      assert.ok(extCold.success && extCold.value !== null, JSON.stringify(extCold.success ? null : extCold.errors));
+      assert.equal(count("partModel.compile"), 3);
+      assert.equal(count("partModel.bind"), 3);
+      assert.equal(count("partModel.bodyMass"), 0);
+      assert.equal(count("partModel.mass"), 0);
+
+      // Warm repeat performs zero executions.
+      execs.length = 0;
+      const extWarm = compiler.model.product(
+        { type: "reference", target: "part-model", id: "t8844-rack" },
+        { type: "restExtent" },
+      );
+      assert.deepEqual(extWarm, extCold);
+      assert.equal(execs.length, 0);
+
+      // 2. Local edit to ONE copy (`k[N-1]`): recompiles ONLY rack + the 1 changed bracket/bolt pair (3, never N).
+      const editedWidths = equalWidths.map((w, i) => (i === copyCount - 1 ? 0.08 : w));
+      assert.ok(compiler.parts.update(makeRack(editedWidths)).success);
+      execs.length = 0;
+      const extEdited = compiler.model.product(
+        { type: "reference", target: "part-model", id: "t8844-rack" },
+        { type: "restExtent" },
+      );
+      assert.ok(extEdited.success && extEdited.value !== null);
+      assert.equal(count("partModel.compile"), 3);
+      assert.equal(count("partModel.bodyMass"), 0);
+      assert.equal(count("partModel.mass"), 0);
+
+      using freshEdited = new AutoMovieCompiler({ capacity: 0 });
+      assert.ok(freshEdited.parts.replace([makeBolt(), makeBracket(), makeRack(editedWidths)]).success);
+      assert.deepEqual(
+        extEdited,
+        freshEdited.model.product(
+          { type: "reference", target: "part-model", id: "t8844-rack" },
+          { type: "restExtent" },
+        ),
+      );
+
+      // Undo restores exact cold extent without recompiling unchanged equal templates.
+      assert.ok(compiler.parts.update(makeRack(equalWidths)).success);
+      execs.length = 0;
+      const extUndo = compiler.model.product(
+        { type: "reference", target: "part-model", id: "t8844-rack" },
+        { type: "restExtent" },
+      );
+      assert.deepEqual(extUndo, extCold);
+      assert.ok(count("partModel.compile") <= 1);
+
+      // 3. Demand-gated mass control: dimensions runs bodyMass only; properties runs model mass.
+      execs.length = 0;
+      const dims = compiler.model.product(
+        { type: "reference", target: "part-model", id: "t8844-rack" },
+        { type: "dimensions" },
+      );
+      assert.ok(dims.success && dims.value !== null);
+      assert.equal(count("partModel.bodyMass"), 1);
+      assert.equal(count("partModel.mass"), 0);
+
+      execs.length = 0;
+      const props = compiler.model.product(
+        { type: "reference", target: "part-model", id: "t8844-rack" },
+        { type: "properties" },
+      );
+      assert.ok(props.success && props.value !== null);
+      assert.equal(count("partModel.mass"), 1);
+
+      // 4. Positive control: distinct widths across all N copies scale compilation linearly (1 + 2N).
+      const distinctWidths = Array.from({ length: copyCount }, (_, i) => 0.03 + i * 0.004);
+      const distinctExecs: string[] = [];
+      using distinctCompiler = new AutoMovieCompiler({
+        observe({ type, name }) {
+          if (type === "execute") distinctExecs.push(name);
+        },
+      });
+      assert.ok(distinctCompiler.parts.replace([makeBolt(), makeBracket(), makeRack(distinctWidths)]).success);
+      const extDistinct = distinctCompiler.model.product(
+        { type: "reference", target: "part-model", id: "t8844-rack" },
+        { type: "restExtent" },
+      );
+      assert.ok(extDistinct.success && extDistinct.value !== null);
+      assert.equal(
+        distinctExecs.filter((n) => n === "partModel.compile").length,
+        1 + 2 * copyCount,
+      );
+    }
+  });
 });

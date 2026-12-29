@@ -918,6 +918,30 @@ test("Evaluate key ownership and storage tradeoffs before changing record reuse"
       assert.equal(encoded1.byteLength, encoded1.buffer.byteLength);
       encoded1[0] ^= 0xff;
       assert.notEqual(encoded1[0], encoded2[0]);
+
+      // 4. OP-A & OP-C (#8216): kept continuation parts enter `store.kept`/`store.partDigests`,
+      //    and `store.isEdited` gates `keepOwned` so warm/unedited requests perform zero full-record
+      //    ownership scans without maintaining a per-edge reverse index.
+      const ballStaging = stillBall("ball-8216");
+      assert.ok(session.database.submit("", [m1, ballStaging]).success);
+      const firstCompiled = session.open("").staging.compile({ staging: ballStaging.id });
+      assert.ok(firstCompiled.success);
+      assert.equal(session.database.store.isEdited, false);
+      const keptBeforeCont = session.database.store.kept.size;
+      assert.ok(keptBeforeCont > 0);
+      const contCompiled = session.open("").staging.compile({
+        staging: ballStaging.id,
+        continues: { motion: firstCompiled.value.motion, second: 0.5 },
+      });
+      assert.ok(contCompiled.success);
+      assert.equal(session.database.store.isEdited, false);
+      // Unedited continuation & repeat reads never flip `store.isEdited` back on; an edit flips it
+      // once and clears it on the next request end.
+      assert.ok(session.database.submit("", { update: [{ ...m1, name: "Edited box" }] }).success);
+      assert.equal(session.database.store.isEdited, true);
+      const afterEditRead = session.open("").staging.compile({ staging: ballStaging.id });
+      assert.ok(afterEditRead.success);
+      assert.equal(session.database.store.isEdited, false);
     } finally {
       session.database.close();
     }
