@@ -1,9 +1,17 @@
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryRotationVectorOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
+  IAutoMovieDirection,
   IAutoMovieResolvedOrder,
   IAutoMovieResolvedPart,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
+  IAutoMovieResolvedRig,
+  IAutoMovieRigidTransform,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 import { AutoMoviePhysicsClearanceReading } from "@automovie/physics";
@@ -28,6 +36,8 @@ import { placedRoot } from "../least-work/placedRoot";
 import { statementMoments } from "../least-work/statementMoments";
 import type { ITimed } from "../leg-solving/ITimed";
 import { sameValue } from "../motion-measuring/sameValue";
+import { RIG_SHARE } from "../pose-solve/RIG_SHARE";
+import { chooseTurn } from "../statement-measuring/chooseTurn";
 import { basesAt } from "../root-carrying/basesAt";
 import type { IRateBound } from "../schedule-setting/IRateBound";
 import { borderSpeed } from "../schedule-setting/borderSpeed";
@@ -456,7 +466,15 @@ export function solveSecond(
           parts: neededParts(staging, resolvedOrder, props.needed, joinedMasses, movesMass),
         }
       : (() => {
-          const parts = rigLoopParts(staging, openForOrder, resolvedOrder.parts);
+          const parts = rigLoopParts(
+            followed,
+            passes,
+            openForOrder,
+            resolvedOrder.parts,
+            begun,
+            props.rated !== undefined,
+            props.plan?.chainTies,
+          );
           return parts === resolvedOrder.parts ? resolvedOrder : { ...resolvedOrder, parts };
         })();
   const answer: IAutoMovieStagingResult<Omit<ISolvedKnot, "second">> = solveOnSupport(
@@ -668,19 +686,37 @@ function isConstantPose(asked: AutoMovieKinematicsPoseSolve.IProps): boolean {
 }
 
 /**
- * Emit minimal zero-statement pose parts for open coordinates belonging to intrinsic rig loops
- * when no active statement already owns any open coordinate of that loop in `existing`.
+ * Emit minimal zero-statement pose parts for missed intrinsic rig loops whose open coordinates
+ * are not already owned by an active statement part in `existing`.
  *
- * Independent loops on the same body become separate parts; loops sharing an open coordinate
- * are grouped together. Bodies without rig loops incur zero allocation.
+ * Uses `prepareChainTies` to group transitively coupled loops once, permits singleton open
+ * followers, skips already-closed loops (position and, when rated/moving, velocity) so solved
+ * planar/spherical rings stay untouched during unrelated corrections, and orders any loop part
+ * before existing statement parts that read its coordinates.
  */
 function rigLoopParts(
-  staging: ITimed["staging"],
+  timed: ITimed,
+  passes: ITimed["passes"],
   open: readonly IAutoMovieResolvedPart.IUnknown[],
   existing: readonly IAutoMovieResolvedPart[],
+  near: IAutoMovieResolvedPose,
+  rated: boolean,
+  chainTies?: ReturnType<typeof prepareChainTies>,
 ): readonly IAutoMovieResolvedPart[] {
+  const { staging, reads } = timed;
   let owned: Map<number, Set<number>> | undefined;
   let extra: IAutoMovieResolvedPart[] | undefined;
+  let ties: ReturnType<typeof prepareChainTies> | undefined = chainTies;
+  const distTol: number = RIG_SHARE * staging.staging.tolerance.distance;
+  const angTol: number = RIG_SHARE * staging.staging.tolerance.angle;
+  const timeFloor: number = Math.max(staging.staging.tolerance.time, 0.01);
+  const posRateTol: number = rated
+    ? Math.min(distTol / timeFloor, Math.max(1e-6, distTol))
+    : distTol / timeFloor;
+  const angRateTol: number = rated
+    ? Math.min(angTol / timeFloor, Math.max(1e-5, angTol))
+    : angTol / timeFloor;
+
   for (const { body, coordinates } of open) {
     if (coordinates.length === 0) continue;
     const { rig } = staging.bodies[body]!;
@@ -704,24 +740,66 @@ function rigLoopParts(
       }
     }
     const taken = owned.get(body);
-    const openSet = new Set<number>();
+    const openAll = new Set<number>(coordinates);
+    const uncoveredOpen = new Set<number>();
     for (const coord of coordinates) {
-      if (!taken?.has(coord)) openSet.add(coord);
+      if (!taken?.has(coord)) uncoveredOpen.add(coord);
     }
-    if (openSet.size === 0) continue;
-    const groups: Set<number>[] = [];
+    if (uncoveredOpen.size === 0) continue;
+
+    const candidates: { readonly loop: IAutoMovieResolvedRig.ILoop; readonly uncovered: readonly number[] }[] = [];
     for (const coupling of rig.couplings) {
       if (coupling.type !== "loop") continue;
       const members = couplingCoordinates(rig, coupling);
-      // Any loop already touched by an existing statement part is owned there (with its open ties).
       if (taken !== undefined && members.some((c) => taken.has(c))) continue;
       const uncovered: number[] = [];
-      for (const c of members) if (openSet.has(c)) uncovered.push(c);
+      for (const c of members) if (uncoveredOpen.has(c)) uncovered.push(c);
       if (uncovered.length === 0) continue;
+      candidates.push({ loop: coupling, uncovered });
+    }
+    if (candidates.length === 0) continue;
+
+    // Check which candidate loops are actually missed at `near` so already-closed loops are untouched.
+    const nearBody = near.bodies.find((one) => one.body === body);
+    const missed: typeof candidates = filterMissedLoops(
+      passes,
+      rig,
+      nearBody,
+      candidates,
+      distTol,
+      angTol,
+      posRateTol,
+      angRateTol,
+      rated,
+    );
+    if (missed.length === 0) continue;
+
+    const groups: Set<number>[] = [];
+    for (const { uncovered } of missed) {
+      const component = new Set<number>(uncovered);
+      ties ??= prepareChainTies();
+      ties(timed, body, openAll, component);
+      if (taken !== undefined) {
+        let touchesOwned: boolean = false;
+        for (const c of component) {
+          if (taken.has(c)) {
+            touchesOwned = true;
+            break;
+          }
+        }
+        if (touchesOwned) continue;
+      }
       let target: Set<number> | undefined;
       for (let g: number = groups.length - 1; g >= 0; --g) {
         const group = groups[g]!;
-        if (!uncovered.some((c) => group.has(c))) continue;
+        let overlaps: boolean = false;
+        for (const c of component) {
+          if (group.has(c)) {
+            overlaps = true;
+            break;
+          }
+        }
+        if (!overlaps) continue;
         if (target === undefined) {
           target = group;
         } else {
@@ -730,10 +808,9 @@ function rigLoopParts(
         }
       }
       if (target === undefined) {
-        target = new Set(uncovered);
-        groups.push(target);
+        groups.push(component);
       } else {
-        for (const c of uncovered) target.add(c);
+        for (const c of component) target.add(c);
       }
     }
     if (groups.length === 0) continue;
@@ -750,7 +827,203 @@ function rigLoopParts(
       });
     }
   }
-  return extra === undefined ? existing : [...existing, ...extra];
+  if (extra === undefined) return existing;
+  if (existing.length === 0) return extra;
+
+  // Order any intrinsic loop part before existing statement parts that read its coordinates.
+  const producerOf = new Map<number, number>();
+  for (let i: number = 0; i < extra.length; ++i) {
+    for (const one of extra[i]!.unknowns) {
+      const base: number = reads.roots[one.body]! + 1;
+      for (const coord of one.coordinates) producerOf.set(base + coord, i);
+    }
+  }
+  let hasConsumer: boolean = false;
+  const consumers: (Set<number> | undefined)[] = new Array<Set<number> | undefined>(existing.length);
+  for (let p: number = 0; p < existing.length; ++p) {
+    for (const s of existing[p]!.statements) {
+      for (const input of reads.statements[s]!.reads) {
+        const prod: number | undefined = producerOf.get(input);
+        if (prod !== undefined) {
+          hasConsumer = true;
+          let set = consumers[p];
+          if (set === undefined) consumers[p] = set = new Set<number>();
+          set.add(prod);
+        }
+      }
+    }
+  }
+  if (!hasConsumer) return [...existing, ...extra];
+  const shift: number = extra.length;
+  return [
+    ...extra,
+    ...existing.map((part, p): IAutoMovieResolvedPart => {
+      const deps: Set<number> = new Set<number>();
+      for (const dep of part.after) deps.add(dep + shift);
+      for (const prod of consumers[p] ?? []) deps.add(prod);
+      return { ...part, after: Int32Array.from([...deps].sort((a, b) => a - b)) };
+    }),
+  ];
+}
+
+function filterMissedLoops<Item extends { readonly loop: IAutoMovieResolvedRig.ILoop }>(
+  passes: ITimed["passes"],
+  rig: IAutoMovieResolvedRig,
+  nearBody: IAutoMovieResolvedPose.IBody | undefined,
+  candidates: readonly Item[],
+  distTol: number,
+  angTol: number,
+  posRateTol: number,
+  angRateTol: number,
+  rated: boolean,
+): Item[] {
+  if (nearBody === undefined) return [...candidates];
+  const linkSet: Set<number> = new Set<number>();
+  for (const { loop } of candidates) {
+    linkSet.add(loop.a.link);
+    linkSet.add(loop.b.link);
+  }
+  const links: Int32Array = Int32Array.from(linkSet);
+  const linkSlot = new Map<number, number>();
+  for (let i: number = 0; i < links.length; ++i) linkSlot.set(links[i]!, i);
+  const checkRates: boolean = nearBody.rates !== null;
+  const swept = passes.sweepTree({
+    rig,
+    pose: nearBody,
+    want: { links, ...(checkRates ? { derivatives: links } : {}) },
+  });
+  if (!swept.success) return [...candidates];
+  const { frames, derivatives } = swept.value;
+  const { turnVector, multiplyTurns } = AutoMovieGeometryRotationVectorOperations;
+  const radPerDeg: number = AutoMovieGeometryMath.radians(1);
+  const degPerRad: number = 180 / Math.PI;
+  const columns: number = 6 + rig.coordinates.length;
+  const back: Float64Array = new Float64Array(4);
+  const relPos: Float64Array = new Float64Array(3);
+  const relTurn: Float64Array = new Float64Array(4);
+  const relVel: Float64Array = new Float64Array(3);
+  const relAngVel: Float64Array = new Float64Array(3);
+
+  const linkOf = (link: number): IAutoMovieRigidTransform => {
+    const off: number = 7 * link;
+    return {
+      position: { x: frames[off]!, y: frames[off + 1]!, z: frames[off + 2]! },
+      rotation: { x: frames[off + 3]!, y: frames[off + 4]!, z: frames[off + 5]!, w: frames[off + 6]! },
+    };
+  };
+  const checkDirection = (
+    stated: IAutoMovieDirection | undefined,
+    actual: number,
+    tol: number,
+  ): { readonly missed: boolean; readonly held: boolean } => {
+    if (stated === undefined) return { missed: Math.abs(actual) > tol, held: true };
+    if (stated.type === "open") return { missed: false, held: false };
+    if (stated.type === "held") {
+      if (typeof stated.value !== "number") return { missed: true, held: true };
+      return { missed: Math.abs(actual - stated.value) > tol, held: true };
+    }
+    if (stated.type === "bounded") {
+      const least = stated.least === undefined ? -Infinity : typeof stated.least === "number" ? stated.least : null;
+      const most = stated.most === undefined ? Infinity : typeof stated.most === "number" ? stated.most : null;
+      if (least === null || most === null) return { missed: true, held: true };
+      return { missed: actual < least - tol || actual > most + tol, held: least === most };
+    }
+    return { missed: true, held: true };
+  };
+  const siteTwist = (
+    link: number,
+    sitePos: IAutoMovieRigidTransform["position"],
+    linkPos: IAutoMovieRigidTransform["position"],
+    rates: Float64Array,
+  ): readonly [number, number, number, number, number, number] => {
+    const table: Float64Array = derivatives![linkSlot.get(link)!]!;
+    let vx: number = 0;
+    let vy: number = 0;
+    let vz: number = 0;
+    let wx: number = 0;
+    let wy: number = 0;
+    let wz: number = 0;
+    for (let c: number = 0; c < rig.coordinates.length; ++c) {
+      const r: number = rates[c]!;
+      if (r === 0) continue;
+      const col: number = 6 + c;
+      vx += r * table[col]!;
+      vy += r * table[columns + col]!;
+      vz += r * table[2 * columns + col]!;
+      wx += r * radPerDeg * table[3 * columns + col]!;
+      wy += r * radPerDeg * table[4 * columns + col]!;
+      wz += r * radPerDeg * table[5 * columns + col]!;
+    }
+    const ox: number = sitePos.x - linkPos.x;
+    const oy: number = sitePos.y - linkPos.y;
+    const oz: number = sitePos.z - linkPos.z;
+    return [
+      vx + (wy * oz - wz * oy),
+      vy + (wz * ox - wx * oz),
+      vz + (wx * oy - wy * ox),
+      wx,
+      wy,
+      wz,
+    ];
+  };
+
+  const missed: Item[] = [];
+  for (const item of candidates) {
+    const { a, b, hold } = item.loop;
+    const linkA = linkOf(a.link);
+    const linkB = linkOf(b.link);
+    const frameA = AutoMovieGeometryRigidTransform.prepareCompose(linkA)(a.transform);
+    const frameB = AutoMovieGeometryRigidTransform.prepareCompose(linkB)(b.transform);
+    back[0] = -frameA.rotation.x;
+    back[1] = -frameA.rotation.y;
+    back[2] = -frameA.rotation.z;
+    back[3] = frameA.rotation.w;
+    const px: number = frameB.position.x - frameA.position.x;
+    const py: number = frameB.position.y - frameA.position.y;
+    const pz: number = frameB.position.z - frameA.position.z;
+    turnVector(back, 0, px, py, pz, relPos, 0);
+    multiplyTurns(back, 0, [frameB.rotation.x, frameB.rotation.y, frameB.rotation.z, frameB.rotation.w], 0, relTurn, 0);
+    const rotRad = chooseTurn(relTurn, null);
+    const posChecks = [
+      checkDirection(hold.x, relPos[0]!, distTol),
+      checkDirection(hold.y, relPos[1]!, distTol),
+      checkDirection(hold.z, relPos[2]!, distTol),
+    ] as const;
+    const angChecks = [
+      checkDirection(hold.turnX, rotRad[0]! * degPerRad, angTol),
+      checkDirection(hold.turnY, rotRad[1]! * degPerRad, angTol),
+      checkDirection(hold.turnZ, rotRad[2]! * degPerRad, angTol),
+    ] as const;
+    if (posChecks.some((c) => c.missed) || angChecks.some((c) => c.missed)) {
+      missed.push(item);
+      continue;
+    }
+    if (rated && nearBody.rates === null) {
+      missed.push(item);
+      continue;
+    }
+    if (checkRates && derivatives !== undefined && nearBody.rates !== null) {
+      const [vax, vay, vaz, wax, way, waz] = siteTwist(a.link, frameA.position, linkA.position, nearBody.rates);
+      const [vbx, vby, vbz, wbx, wby, wbz] = siteTwist(b.link, frameB.position, linkB.position, nearBody.rates);
+      turnVector(
+        back,
+        0,
+        vbx - vax - (way * pz - waz * py),
+        vby - vay - (waz * px - wax * pz),
+        vbz - vaz - (wax * py - way * px),
+        relVel,
+        0,
+      );
+      turnVector(back, 0, (wbx - wax) * degPerRad, (wby - way) * degPerRad, (wbz - waz) * degPerRad, relAngVel, 0);
+      let rateMissed: boolean = false;
+      for (let i: number = 0; i < 3; ++i) {
+        if (posChecks[i]!.held && Math.abs(relVel[i]!) > posRateTol) rateMissed = true;
+        if (angChecks[i]!.held && Math.abs(relAngVel[i]!) > angRateTol) rateMissed = true;
+      }
+      if (rateMissed) missed.push(item);
+    }
+  }
+  return missed;
 }
 
 /** Moments whose poses some statements read, each once. */

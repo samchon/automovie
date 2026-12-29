@@ -1146,4 +1146,97 @@ test("solveSecond closes intrinsic rig loops when no statement is active while s
   assert.deepEqual([...mixedLoops.asked[1]!.unknowns[0]!.coordinates], [1]);
   near(mixedLoops.pose.bodies[0]!.values[0]!, 0, 0.1, "goal-owned loop A closes");
   near(mixedLoops.pose.bodies[0]!.values[1]!, 0, 0.1, "independent intrinsic loop B closes");
+
+  // Already-closed loop must NOT be emitted or solved when correcting an unrelated limb on the same body.
+  const closedLoopNear = {
+    bodies: [{ body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(0, 12), velocity: null, rates: Float64Array.of(0, 0) }],
+  };
+  const untouchedClosed = acceptStaged(solveSecond(timed, {
+    unit: "already-closed-loop-untouched",
+    second: 0.5,
+    pieces,
+    open,
+    near: closedLoopNear,
+    stated: () => true,
+    solved: [],
+  }));
+  assert.equal(untouchedClosed.asked.length, 0, "already-closed intrinsic loop must not trigger pose solves");
+  near(untouchedClosed.pose.bodies[0]!.values[0]!, 0, 1e-12, "already-closed loop stays at 0");
+  near(untouchedClosed.pose.bodies[0]!.values[1]!, 12, 1e-12, "unrelated limb stays untouched");
+
+  // Two loops sharing a follower coordinate must be grouped into ONE single part with zero duplicate owners,
+  // and a singleton open follower in a multi-coordinate loop must be permitted cleanly.
+  const sharedRig: IAutoMovieRig = {
+    type: "rig",
+    id: "shared-follower-loops",
+    links: [
+      { id: "base", mass: null, solids: [] },
+      { id: "hub", mass: null, solids: [] },
+      { id: "armA", mass: null, solids: [] },
+      { id: "armB", mass: null, solids: [] },
+    ],
+    joints: [
+      {
+        id: "hubJoint", parent: "base", child: "hub", frame: TRIAL_ORIGIN,
+        motion: { type: "axes", axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -170, most: 170 }, rest: 0 }] },
+      },
+      {
+        id: "armAJoint", parent: "hub", child: "armA", frame: { ...TRIAL_ORIGIN, position: { x: 0, y: 1, z: 0 } },
+        motion: { type: "axes", axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -170, most: 170 }, rest: 0 }] },
+      },
+      {
+        id: "armBJoint", parent: "hub", child: "armB", frame: { ...TRIAL_ORIGIN, position: { x: 0, y: -1, z: 0 } },
+        motion: { type: "axes", axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -170, most: 170 }, rest: 0 }] },
+      },
+    ],
+    sites: [
+      { id: "anchorA", surface: { type: "point" }, on: { type: "link", id: "base", frame: { ...TRIAL_ORIGIN, position: { x: 1, y: 1, z: 0 } } } },
+      { id: "tipA", surface: { type: "point" }, on: { type: "link", id: "armA", frame: { ...TRIAL_ORIGIN, position: { x: 1, y: 0, z: 0 } } } },
+      { id: "anchorB", surface: { type: "point" }, on: { type: "link", id: "base", frame: { ...TRIAL_ORIGIN, position: { x: 1, y: -1, z: 0 } } } },
+      { id: "tipB", surface: { type: "point" }, on: { type: "link", id: "armB", frame: { ...TRIAL_ORIGIN, position: { x: 1, y: 0, z: 0 } } } },
+    ],
+    couplings: [
+      {
+        type: "loop", id: "loopA", a: "tipA", b: "anchorA",
+        hold: { x: { type: "held", value: 0 }, y: { type: "held", value: 0 }, z: { type: "held", value: 0 }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+      },
+      {
+        type: "loop", id: "loopB", a: "tipB", b: "anchorB",
+        hold: { x: { type: "held", value: 0 }, y: { type: "held", value: 0 }, z: { type: "held", value: 0 }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+      },
+    ],
+  };
+  const sharedTimed = timeStaging({
+    ...TRIAL_SETTING,
+    id: "shared-follower-play",
+    end: atMoment("end"),
+    bodies: [placeBody("shared", sharedRig, { place: TRIAL_ORIGIN }, true)],
+    statements: [momentAt("begin", 0), momentAt("end", 1)],
+  });
+  const sharedBase = acceptStaged(layBase(sharedTimed));
+  const sharedGrouped = acceptStaged(solveSecond(sharedTimed, {
+    unit: "shared-follower-grouped",
+    second: 0.5,
+    pieces: sharedBase.pieces,
+    open: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1, 2) }],
+    near: { bodies: [{ body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(15, -10, 10), velocity: null, rates: null }] },
+    stated: () => true,
+    solved: [],
+  }));
+  assert.equal(sharedGrouped.asked.length, 1, "two loops sharing hubJoint must group into one part");
+  assert.deepEqual([...sharedGrouped.asked[0]!.unknowns[0]!.coordinates], [0, 1, 2]);
+
+  // Singleton open follower: hubJoint fixed at 0, armBJoint closed at 0, only armAJoint (1) open and displaced.
+  const singleton = acceptStaged(solveSecond(sharedTimed, {
+    unit: "singleton-open-follower",
+    second: 0.5,
+    pieces: sharedBase.pieces,
+    open: [{ body: 0, root: false, coordinates: Int32Array.of(1) }],
+    near: { bodies: [{ body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(0, 25, 0), velocity: null, rates: null }] },
+    stated: () => true,
+    solved: [],
+  }));
+  assert.equal(singleton.asked.length, 1);
+  assert.deepEqual([...singleton.asked[0]!.unknowns[0]!.coordinates], [1]);
+  near(singleton.pose.bodies[0]!.values[1]!, 0, 0.1, "singleton open follower closes loop A");
 });

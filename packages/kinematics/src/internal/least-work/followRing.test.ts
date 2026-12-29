@@ -1,8 +1,17 @@
-import type { IAutoMovieResolvedRig, IAutoMovieRigJoint, IAutoMovieStagedCurve, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedRig,
+  IAutoMovieRig,
+  IAutoMovieRigJoint,
+  IAutoMovieStagedCurve,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
+import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { acceptStaged } from "../test/acceptStaged";
 import { followRing } from "./followRing";
 import { readKnot } from "./readKnot";
@@ -84,4 +93,315 @@ test("followRing prepares the planar chain once without sweeping unrelated links
   // Only the single initial planarity viewRing sweeps the 3 ring joints (<= 6 reads);
   // two sweeps per solved second would read joints > 30 times.
   assert.ok(sweepJointReads <= 10, `expected <= 10 joint reads for prepared planar chain, got ${sweepJointReads}`);
+});
+
+test("followRing closes concurrent spherical degree-4 folds on both branches, across rate breaks, rotated/translated O, and rejects out-of-scope cases", (): void => {
+  const L: number = 0.1;
+  const axisAngle = (ax: number, ay: number, az: number, rad: number): IAutoMovieQuaternion => {
+    const s: number = Math.sin(rad / 2);
+    return { x: ax * s, y: ay * s, z: az * s, w: Math.cos(rad / 2) };
+  };
+  const uVec: IAutoMovieVector3 = { x: Math.sqrt(3) / 2, y: 0, z: -0.5 };
+  const vVec = (deltaDeg: number): IAutoMovieVector3 => {
+    const rad: number = (deltaDeg * Math.PI) / 180;
+    return { x: (Math.sqrt(3) / 2) * Math.cos(rad), y: (Math.sqrt(3) / 2) * Math.sin(rad), z: -0.5 };
+  };
+  const alphaDeg = (deltaDeg: number): number => {
+    const rad: number = (deltaDeg * Math.PI) / 180;
+    return (2 * Math.atan2(2 * Math.cos(rad / 2), Math.sin(rad / 2)) * 180) / Math.PI;
+  };
+  const dqLdDelta = (deltaDeg: number): number => -4 / (5 + 3 * Math.cos((deltaDeg * Math.PI) / 180));
+  const analyticEdge = (deltaDeg: number, sign: -1 | 1): IAutoMovieVector3 => {
+    const rad: number = (deltaDeg * Math.PI) / 180;
+    const v = vVec(deltaDeg);
+    const c: number = 0.25 + 0.75 * Math.cos(rad);
+    const denom: number = 2 * (1 + c);
+    const bx: number = (uVec.x + v.x) / denom;
+    const by: number = (uVec.y + v.y) / denom;
+    const bz: number = (uVec.z + v.z) / denom;
+    const ux: number = uVec.y * v.z - uVec.z * v.y;
+    const uy: number = uVec.z * v.x - uVec.x * v.z;
+    const uz: number = uVec.x * v.y - uVec.y * v.x;
+    const uLen: number = Math.hypot(ux, uy, uz);
+    const h: number = Math.sqrt(Math.max(0, (0.75 * (1 + Math.cos(rad))) / (1 + c)));
+    return uLen === 0 || h === 0
+      ? { x: bx, y: by, z: bz }
+      : { x: bx + (sign * h * ux) / uLen, y: by + (sign * h * uy) / uLen, z: bz + (sign * h * uz) / uLen };
+  };
+
+  const buildSphericalRig = (
+    sign: -1 | 1,
+    delta0: number,
+    options: {
+      readonly center?: IAutoMovieVector3;
+      readonly worldRot?: IAutoMovieQuaternion;
+      readonly rightRadiusScale?: number;
+      readonly shiftLinkOrigin?: number;
+    } = {},
+  ): {
+    readonly rig: IAutoMovieResolvedRig;
+    readonly spine: number;
+    readonly left: number;
+    readonly right: number;
+    readonly tipA: IAutoMovieResolvedRig.IFixed;
+    readonly tipB: IAutoMovieResolvedRig.IFixed;
+  } => {
+    const center: IAutoMovieVector3 = options.center ?? { x: 0, y: 0, z: 0 };
+    const worldRot: IAutoMovieQuaternion = options.worldRot ?? LEVEL;
+    const rScale: number = options.rightRadiusScale ?? 1;
+    const shift: number = options.shiftLinkOrigin ?? 0;
+    const rotW = (v: IAutoMovieVector3): IAutoMovieVector3 => AutoMovieGeometryQuaternion.rotateVector(worldRot, v);
+    const qLeftLocal = AutoMovieGeometryQuaternion.multiply(
+      axisAngle(0, 1, 0, Math.PI / 6),
+      axisAngle(0, 0, 1, -Math.PI / 2),
+    );
+    const qRightBase = AutoMovieGeometryQuaternion.multiply(
+      axisAngle(0, 0, 1, (delta0 * Math.PI) / 180),
+      qLeftLocal,
+    );
+    const qSpine = AutoMovieGeometryQuaternion.multiply(worldRot, axisAngle(1, 0, 0, Math.PI / 2));
+    const qLeft = AutoMovieGeometryQuaternion.multiply(worldRot, qLeftLocal);
+    const qRightWorld = AutoMovieGeometryQuaternion.multiply(worldRot, qRightBase);
+    const qRightRel = AutoMovieGeometryQuaternion.multiply(AutoMovieGeometryQuaternion.inverse(qSpine), qRightWorld);
+    const w0World = rotW(analyticEdge(delta0, sign));
+    const leftAxisWorld = rotW(uVec);
+    const leftOrigin: IAutoMovieVector3 = {
+      x: center.x + shift * leftAxisWorld.x,
+      y: center.y + shift * leftAxisWorld.y,
+      z: center.z + shift * leftAxisWorld.z,
+    };
+    const tipLeftLocal = AutoMovieGeometryQuaternion.rotateVector(AutoMovieGeometryQuaternion.inverse(qLeft), {
+      x: center.x + L * w0World.x - leftOrigin.x,
+      y: center.y + L * w0World.y - leftOrigin.y,
+      z: center.z + L * w0World.z - leftOrigin.z,
+    });
+    const tipRightLocal = AutoMovieGeometryQuaternion.rotateVector(AutoMovieGeometryQuaternion.inverse(qRightWorld), {
+      x: L * rScale * w0World.x,
+      y: L * rScale * w0World.y,
+      z: L * rScale * w0World.z,
+    });
+    const hingeY = (
+      id: string,
+      parent: string,
+      position: IAutoMovieVector3,
+      rotation: IAutoMovieQuaternion,
+    ): IAutoMovieRigJoint => ({
+      id,
+      parent,
+      child: id,
+      frame: { position, rotation },
+      motion: {
+        type: "axes",
+        axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: { least: -Infinity, most: Infinity }, rest: 0 }],
+      },
+    });
+    const rawRig: IAutoMovieRig = {
+      type: "rig",
+      id: `spherical-${sign}-${delta0}`,
+      links: ["base", "spine", "left", "right"].map((id) => ({ id, mass: null, solids: [] })),
+      joints: [
+        hingeY("spine", "base", center, qSpine),
+        hingeY("left", "base", leftOrigin, qLeft),
+        hingeY("right", "spine", { x: 0, y: 0, z: 0 }, qRightRel),
+      ],
+    };
+    const rig: IAutoMovieResolvedRig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: rawRig }));
+    const linkOf = (id: string): number => rig.links.findIndex((one) => one.id === id);
+    const coordOf = (id: string): number => rig.links[linkOf(id)]!.first;
+    return {
+      rig,
+      spine: coordOf("spine"),
+      left: coordOf("left"),
+      right: coordOf("right"),
+      tipA: { link: linkOf("left"), transform: { position: tipLeftLocal, rotation: LEVEL } },
+      tipB: { link: linkOf("right"), transform: { position: tipRightLocal, rotation: LEVEL } },
+    };
+  };
+
+  const openTurnsHold: IAutoMovieResolvedRig.ILoop["hold"] = {
+    x: { type: "held", value: 0 },
+    y: { type: "held", value: 0 },
+    z: { type: "held", value: 0 },
+    turnX: { type: "open" },
+    turnY: { type: "open" },
+    turnZ: { type: "open" },
+  };
+
+  // 1. Both branches (+1 and -1) across a piecewise rate break (80 deg/s on [0, 0.5], 40 deg/s on [0.5, 1]):
+  //    exact analytic angles & sided rates, single shared derivative sweep, <= 5F distinct driver reads.
+  for (const sign of [1, -1] as const) {
+    const built = buildSphericalRig(sign, 90);
+    let sweepJointReads: number = 0;
+    const watchedJoints = new Proxy(built.rig.rig.joints!, {
+      get(target, key) {
+        if (typeof key === "string" && /^[0-9]+$/.test(key)) ++sweepJointReads;
+        return Reflect.get(target, key, target);
+      },
+    });
+    const watchedRig: IAutoMovieResolvedRig = { ...built.rig, rig: { ...built.rig.rig, joints: watchedJoints } };
+    let driveReads: number = 0;
+    const coeffs = Float64Array.of(0, 80, 0, 0, 40, 40, 0, 0);
+    const drive: IAutoMovieStagedCurve = {
+      kind: "scalar",
+      width: 1,
+      times: Float64Array.of(0, 0.5, 1),
+      get coefficients() {
+        ++driveReads;
+        return coeffs;
+      },
+    };
+    readKnot(drive, 0, "right");
+    const readsPerEval: number = driveReads;
+    driveReads = 0;
+
+    const found = followRing(
+      watchedRig,
+      { type: "loop", a: built.tipA, b: built.tipB, hold: openTurnsHold },
+      [built.left, built.right],
+      { coordinates: built.rig.coordinates.map((_, i) => (i === built.spine ? drive : null)), still: new Float64Array(3) },
+      { start: 0, end: 1 },
+      { distance: 0.0002, time: 0.001, values: [0.1, 0.1] },
+    );
+    assert.ok(found !== null, `spherical branch ${sign} should close in closed form`);
+    assert.ok(sweepJointReads <= 10, `expected single shared derivative sweep (<= 10 joint reads), got ${sweepJointReads}`);
+    const [leftOut, rightOut] = found;
+    // Two original intervals [0, 0.5] and [0.5, 1] are fit before foldCurve collapses a constant branch.
+    const piecesCount: number = leftOut instanceof Float64Array ? 2 : leftOut.times.length - 1;
+    assert.ok(
+      driveReads <= 5 * piecesCount * readsPerEval,
+      `expected <= ${5 * piecesCount * readsPerEval} reads for ${piecesCount} pieces, got ${driveReads}`,
+    );
+
+    const readOut = (out: IAutoMovieStagedCurve | Float64Array, second: number, side: "left" | "right") =>
+      out instanceof Float64Array ? { value: out[0]!, rate: 0 } : { value: readKnot(out, second, side).value[0]!, rate: readKnot(out, second, side).rate[0]! };
+    const a90: number = alphaDeg(90);
+    // Check both sides of the rate break at t = 0.5 (80 deg/s left, 40 deg/s right) and held-out interiors.
+    for (const [second, side, expectedDriver, expectedRate] of [
+      [0, "right", 0, 80],
+      [0.25, "right", 20, 80],
+      [0.5, "left", 40, 80],
+      [0.5, "right", 40, 40],
+      [0.75, "right", 50, 40],
+      [1, "left", 60, 40],
+    ] as const) {
+      const delta: number = 90 + expectedDriver;
+      const l = readOut(leftOut, second, side);
+      const r = readOut(rightOut, second, side);
+      const wantQL: number = sign > 0 ? alphaDeg(delta) - a90 : 0;
+      const wantRate: number = sign > 0 ? dqLdDelta(delta) * expectedRate : 0;
+      assert.ok(Math.abs(l.value - wantQL) < 0.05, `branch ${sign} qL(${second} ${side}): ${l.value} vs ${wantQL}`);
+      assert.ok(Math.abs(r.value + wantQL) < 0.05, `branch ${sign} qR(${second} ${side}): ${r.value} vs ${-wantQL}`);
+      const isCut: boolean = second === 0 || second === 0.5 || second === 1;
+      const rTol: number = isCut ? 1e-6 : 0.2;
+      assert.ok(Math.abs(l.rate - wantRate) <= rTol, `branch ${sign} qL'(${second} ${side}): ${l.rate} vs ${wantRate}`);
+      assert.ok(Math.abs(r.rate + wantRate) <= rTol, `branch ${sign} qR'(${second} ${side}): ${r.rate} vs ${-wantRate}`);
+    }
+  }
+
+  // 2. Rotated & translated common center O with link origin shifted along axis (tests v = w x (linkOrigin - O))
+  //    AND reversed travel (delta: 170 -> 130 -> 90 deg).
+  const rotWorld = AutoMovieGeometryQuaternion.multiply(axisAngle(0, 1, 0, 0.7), axisAngle(1, 0, 0, -0.45));
+  const translated = buildSphericalRig(1, 170, {
+    center: { x: 3.5, y: -2.25, z: 1.75 },
+    worldRot: rotWorld,
+    shiftLinkOrigin: 0.4,
+  });
+  const reverseDrive: IAutoMovieStagedCurve = {
+    kind: "scalar",
+    width: 1,
+    times: Float64Array.of(0, 1),
+    coefficients: Float64Array.of(0, -80, 0, 0),
+  };
+  const revFound = followRing(
+    translated.rig,
+    { type: "loop", a: translated.tipA, b: translated.tipB, hold: openTurnsHold },
+    [translated.left, translated.right],
+    { coordinates: translated.rig.coordinates.map((_, i) => (i === translated.spine ? reverseDrive : null)), still: new Float64Array(3) },
+    { start: 0, end: 1 },
+    { distance: 0.0002, time: 0.001, values: [0.1, 0.1] },
+  );
+  assert.ok(revFound !== null, "rotated/translated O reversed travel must close");
+  const revEndVals = Float64Array.of(
+    -80,
+    readKnot(revFound[0] as IAutoMovieStagedCurve, 1, "left").value[0]!,
+    readKnot(revFound[1] as IAutoMovieStagedCurve, 1, "left").value[0]!,
+  );
+  const sweptRev = acceptStaged(AutoMovieKinematicsTreeSweep.sweep({
+    rig: translated.rig,
+    pose: { body: 0, root: { position: { x: 0, y: 0, z: 0 }, rotation: LEVEL }, values: revEndVals, velocity: null, rates: null },
+    want: {},
+  }));
+  const tipPos = (fixed: IAutoMovieResolvedRig.IFixed): IAutoMovieVector3 => {
+    const off: number = 7 * fixed.link;
+    const f: Float64Array = sweptRev.frames;
+    return AutoMovieGeometryRigidTransform.prepareCompose({
+      position: { x: f[off]!, y: f[off + 1]!, z: f[off + 2]! },
+      rotation: { x: f[off + 3]!, y: f[off + 4]!, z: f[off + 5]!, w: f[off + 6]! },
+    })(fixed.transform).position;
+  };
+  const pA = tipPos(translated.tipA);
+  const pB = tipPos(translated.tipB);
+  assert.ok(Math.hypot(pA.x - pB.x, pA.y - pB.y, pA.z - pB.z) < 0.00005, "rotated/translated reversed end must close tightly");
+
+  // 3. Negative controls returning null cleanly: origin-only (R=0), unequal radii, omitted/held turn,
+  //    flat tangency (delta=180 deg), and nonconcurrent skew axes.
+  const basePlus = buildSphericalRig(1, 90);
+  const linearDrive: IAutoMovieStagedCurve = {
+    kind: "scalar", width: 1, times: Float64Array.of(0, 1), coefficients: Float64Array.of(0, 80, 0, 0),
+  };
+  const originFixed = (link: number): IAutoMovieResolvedRig.IFixed => ({ link, transform: { position: { x: 0, y: 0, z: 0 }, rotation: LEVEL } });
+  assert.equal(
+    followRing(
+      basePlus.rig,
+      { type: "loop", a: originFixed(basePlus.tipA.link), b: originFixed(basePlus.tipB.link), hold: openTurnsHold },
+      [basePlus.left, basePlus.right],
+      { coordinates: basePlus.rig.coordinates.map((_, i) => (i === basePlus.spine ? linearDrive : null)), still: new Float64Array(3) },
+      { start: 0, end: 1 },
+      { distance: 0.0002, time: 0.001, values: [0.1, 0.1] },
+    ),
+    null,
+    "origin-only R=0 pin must decline spherical closed form",
+  );
+  const unequal = buildSphericalRig(1, 90, { rightRadiusScale: 1.1 });
+  assert.equal(
+    followRing(
+      unequal.rig,
+      { type: "loop", a: unequal.tipA, b: unequal.tipB, hold: openTurnsHold },
+      [unequal.left, unequal.right],
+      { coordinates: unequal.rig.coordinates.map((_, i) => (i === unequal.spine ? linearDrive : null)), still: new Float64Array(3) },
+      { start: 0, end: 1 },
+      { distance: 0.0002, time: 0.001, values: [0.1, 0.1] },
+    ),
+    null,
+    "unequal radii must decline spherical closed form",
+  );
+  // Omitted turnX means held 0 -> must decline.
+  assert.equal(
+    followRing(
+      basePlus.rig,
+      { type: "loop", a: basePlus.tipA, b: basePlus.tipB, hold: { x: { type: "held", value: 0 }, y: { type: "held", value: 0 }, z: { type: "held", value: 0 } } },
+      [basePlus.left, basePlus.right],
+      { coordinates: basePlus.rig.coordinates.map((_, i) => (i === basePlus.spine ? linearDrive : null)), still: new Float64Array(3) },
+      { start: 0, end: 1 },
+      { distance: 0.0002, time: 0.001, values: [0.1, 0.1] },
+    ),
+    null,
+    "omitted turns (held 0) must decline spherical closed form",
+  );
+  // Flat tangency at delta = 180 deg (drive 90 deg from 90 deg) must decline instead of fabricating zero rate.
+  const toFlatDrive: IAutoMovieStagedCurve = {
+    kind: "scalar", width: 1, times: Float64Array.of(0, 1), coefficients: Float64Array.of(0, 90, 0, 0),
+  };
+  assert.equal(
+    followRing(
+      basePlus.rig,
+      { type: "loop", a: basePlus.tipA, b: basePlus.tipB, hold: openTurnsHold },
+      [basePlus.left, basePlus.right],
+      { coordinates: basePlus.rig.coordinates.map((_, i) => (i === basePlus.spine ? toFlatDrive : null)), still: new Float64Array(3) },
+      { start: 0, end: 1 },
+      { distance: 0.0002, time: 0.001, values: [0.1, 0.1] },
+    ),
+    null,
+    "tangency at delta=180 deg must decline cleanly",
+  );
 });

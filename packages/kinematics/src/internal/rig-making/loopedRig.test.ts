@@ -10,6 +10,7 @@ import type {
   IAutoMoviePartLeaf,
   IAutoMovieQuaternion,
   IAutoMovieResolvedRig,
+  IAutoMovieRig,
   IAutoMovieRigidTransform,
   IAutoMovieStaging,
   IAutoMovieVector3,
@@ -867,8 +868,16 @@ describe("A machine with loops as a rig", (): void => {
       })(site.on.frame).position;
     };
 
+    const alphaDeg = (deltaDeg: number): number => {
+      const rad: number = (deltaDeg * Math.PI) / 180;
+      return (2 * Math.atan2(2 * Math.cos(rad / 2), Math.sin(rad / 2)) * 180) / Math.PI;
+    };
+    const alpha90: number = alphaDeg(90);
+    const dqLdDelta = (deltaDeg: number): number => -4 / (5 + 3 * Math.cos((deltaDeg * Math.PI) / 180));
+
     // 1. Both opposite-sign branches (+1 and -1) stay closed and follow analytic w(delta) over 90 -> 130 -> 170 deg,
-    //    with 100 shuffled reads bit-for-bit identical and zero pose solves on seek.
+    //    preserving the exact unlooped base driver, signed branch, interior accuracy, analytic sided rates,
+    //    zero pose solves during BOTH compile and 100 shuffled reads.
     for (const sign of [1, -1] as const) {
       const compiled = AutoMovieGeometryModel.assemblePart({
         id: `degree4-fold-${sign > 0 ? "plus" : "minus"}`,
@@ -881,8 +890,12 @@ describe("A machine with loops as a rig", (): void => {
       assert.ok(admittedRig.success, JSON.stringify(admittedRig));
       const rig: IAutoMovieResolvedRig = admittedRig.value;
       const spineControl = made.value.controls?.spine;
-      assert.ok(spineControl && spineControl.target.length > 0);
+      const leftControl = made.value.controls?.left;
+      const rightControl = made.value.controls?.right;
+      assert.ok(spineControl && spineControl.target.length > 0 && leftControl && rightControl);
       const spineCoord: number = rig.coordinates.findIndex((c) => c.of === spineControl.target);
+      const leftCoord: number = rig.coordinates.findIndex((c) => c.of === leftControl.target);
+      const rightCoord: number = rig.coordinates.findIndex((c) => c.of === rightControl.target);
       const spineValue = (value: number) => ({
         of: spineControl.target,
         ...(spineControl.axisId === undefined ? {} : { axis: spineControl.axisId }),
@@ -905,7 +918,35 @@ describe("A machine with loops as a rig", (): void => {
           ]),
         ],
       };
-      const played = playRounds(staging);
+      // Unlooped control with identical base driver to verify the loop preserves the authored driver exactly.
+      const unloopedRig = { ...made.value, couplings: [] };
+      const unloopedPlayed = playRounds({
+        ...staging,
+        id: `degree4-unlooped-${sign > 0 ? "plus" : "minus"}`,
+        bodies: [placeBody("fold", unloopedRig, {}, true)],
+      });
+      assert.deepEqual(unloopedPlayed.violations, [], unloopedPlayed.detail);
+      const unloopedWritten = AutoMovieKinematicsMovementWriting.write(
+        unloopedPlayed.timed,
+        unloopedPlayed.movement,
+        { name: `degree4-unlooped-${sign > 0 ? "plus" : "minus"}`, loose: [] },
+      );
+      assert.ok(unloopedWritten.success && unloopedWritten.value !== null);
+      const unloopedReader = AutoMovieKinematicsMotionPlaying.prepare({ motion: unloopedWritten.value });
+      assert.ok(unloopedReader.success);
+
+      const compileSolveSpy = vi.spyOn(AutoMovieKinematicsPoseSolve, "solve");
+      let played: ReturnType<typeof playRounds>;
+      try {
+        played = playRounds(staging);
+        assert.equal(
+          compileSolveSpy.mock.calls.length,
+          0,
+          `spherical degree-4 fold branch ${sign} must close in followRing with 0 pose solves during compile`,
+        );
+      } finally {
+        compileSolveSpy.mockRestore();
+      }
       assert.deepEqual(played.violations, [], played.detail);
       const written = AutoMovieKinematicsMovementWriting.write(played.timed, played.movement, {
         name: staging.id,
@@ -930,25 +971,61 @@ describe("A machine with loops as a rig", (): void => {
         }
         assert.equal(solveSpy.mock.calls.length, 0, "degree-4 fold prepared playback must never invoke pose solver");
 
-        for (const [second, expectedDelta] of [[0, 90], [0.5, 130], [1, 170]] as const) {
-          const sample = reader.read({ second, side: second === 1 ? "left" : "right", rates: false });
+        // Check both authored cuts (0, 0.5, 1) and held-out interiors (0.25, 0.75) against unlooped driver,
+        // exact analytic branch w(delta), qL/qR angles, and exact analytic sided rates.
+        for (const second of [0, 0.25, 0.5, 0.75, 1]) {
+          const side = second === 1 ? "left" : "right";
+          const sample = reader.read({ second, side, rates: true });
+          const refSample = unloopedReader.value.read({ second, side, rates: true });
           const body = sample.bodies[0];
-          assert.ok(body?.type === "present");
-          assert.ok(nclose(body.values[spineCoord]!, expectedDelta - delta0, 0.1));
+          const refBody = refSample.bodies[0];
+          assert.ok(body?.type === "present" && refBody?.type === "present");
+          assert.ok(
+            Math.abs(body.values[spineCoord]! - refBody.values[spineCoord]!) <= 1e-12,
+            `driver shifted from unlooped base at t=${second}: ${body.values[spineCoord]} vs ${refBody.values[spineCoord]}`,
+          );
+          const actualDelta: number = delta0 + body.values[spineCoord]!;
+          if (second === 0 || second === 0.5 || second === 1) {
+            const expectedDelta: number = second === 0 ? 90 : second === 0.5 ? 130 : 170;
+            assert.ok(nclose(actualDelta, expectedDelta, 1e-9));
+          }
           const leftTip = readSite(rig, body.values, "leftTip");
           const rightTip = readSite(rig, body.values, "rightTip");
           const leftOrigin = readSite(rig, body.values, "leftOrigin");
           const rightOrigin = readSite(rig, body.values, "rightOrigin");
           assert.ok(between(leftOrigin, rightOrigin) <= 1e-6);
-          assert.ok(between(leftTip, rightTip) <= 0.001, `fold branch ${sign} tip gap at delta=${expectedDelta}`);
-          const wExpected = analyticEdge(expectedDelta, sign);
+          assert.ok(between(leftTip, rightTip) <= 0.0002, `fold branch ${sign} tip gap at t=${second} (delta=${actualDelta})`);
+          const wExpected = analyticEdge(actualDelta, sign);
           const expectedTip: IAutoMovieVector3 = { x: L * wExpected.x, y: L * wExpected.y, z: L * wExpected.z };
           assert.ok(
-            between(leftTip, expectedTip) <= 0.001,
-            `fold branch ${sign} drifted from analytic edge at delta=${expectedDelta}`,
+            between(leftTip, expectedTip) <= 0.0002,
+            `fold branch ${sign} drifted from analytic edge at t=${second} (delta=${actualDelta})`,
           );
-          const signedVol: number = dot(cross(uVec, vVec(expectedDelta)), leftTip);
-          assert.equal(Math.sign(signedVol), sign, `fold branch ${sign} changed orientation at delta=${expectedDelta}`);
+          const expectedQL: number = sign > 0 ? alphaDeg(actualDelta) - alpha90 : 0;
+          assert.ok(
+            nclose(body.values[leftCoord]!, expectedQL, 0.05),
+            `branch ${sign} qL at t=${second}: ${body.values[leftCoord]} vs ${expectedQL}`,
+          );
+          assert.ok(
+            nclose(body.values[rightCoord]!, -expectedQL, 0.05),
+            `branch ${sign} qR at t=${second}: ${body.values[rightCoord]} vs ${-expectedQL}`,
+          );
+          assert.ok(body.rates !== null && refBody.rates !== null);
+          const spineRate: number = body.rates[spineCoord]!;
+          assert.ok(Math.abs(spineRate - refBody.rates[spineCoord]!) <= 1e-12);
+          const expectedQLRate: number = sign > 0 ? dqLdDelta(actualDelta) * spineRate : 0;
+          // At fit cuts (0, 0.5, 1) rates match analytic formula tightly; interiors match cubic tangent.
+          const rateTol: number = second === 0 || second === 0.5 || second === 1 ? 1e-6 : 0.2;
+          assert.ok(
+            Math.abs(body.rates[leftCoord]! - expectedQLRate) <= rateTol,
+            `branch ${sign} qL rate at t=${second}: ${body.rates[leftCoord]} vs ${expectedQLRate}`,
+          );
+          assert.ok(
+            Math.abs(body.rates[rightCoord]! + expectedQLRate) <= rateTol,
+            `branch ${sign} qR rate at t=${second}: ${body.rates[rightCoord]} vs ${-expectedQLRate}`,
+          );
+          const signedVol: number = dot(cross(uVec, vVec(actualDelta)), leftTip);
+          assert.equal(Math.sign(signedVol), sign, `fold branch ${sign} changed orientation at t=${second}`);
         }
       } finally {
         solveSpy.mockRestore();
@@ -1065,5 +1142,128 @@ describe("A machine with loops as a rig", (): void => {
         assert.equal(Math.sign(signedVol), sign, `keyed fold branch ${sign} changed orientation at delta=${expectedDelta}`);
       }
     }
+  });
+
+  test("falls back to pose-solve for a nonconcurrent skew loop while preserving driver and rejecting impossible closure (#8851)", (): void => {
+    // A orbit lies in z = 0 centered at (0, 0, 0) with unit radius 1 about +Z;
+    // B orbit lies in y = 0 centered at (centerX, 0, 0) with unit radius 1 about +Y.
+    // At centerX = 2 only (+1, 0, 0) is common (-X is spurious). At centerX = 2.5 closure is impossible.
+    const buildSkewRig = (centerX: number): IAutoMovieRig => ({
+      type: "rig",
+      id: `skew-loop-${centerX}`,
+      links: [
+        { id: "base", mass: null, solids: [] },
+        { id: "carrierA", mass: null, solids: [] },
+        { id: "armA", mass: null, solids: [] },
+        { id: "armB", mass: null, solids: [] },
+      ],
+      joints: [
+        {
+          id: "driveA",
+          parent: "base",
+          child: "carrierA",
+          frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          motion: { type: "axes", axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -180, most: 180 }, rest: 0 }] },
+        },
+        {
+          id: "qA",
+          parent: "carrierA",
+          child: "armA",
+          frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          motion: { type: "axes", axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -180, most: 180 }, rest: 0 }] },
+        },
+        {
+          id: "qB",
+          parent: "base",
+          child: "armB",
+          frame: { position: { x: centerX, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          motion: { type: "axes", axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: { least: -180, most: 180 }, rest: 0 }] },
+        },
+      ],
+      sites: [
+        { id: "tipA", surface: { type: "point" }, on: { type: "link", id: "armA", frame: { position: { x: 1, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } } },
+        { id: "tipB", surface: { type: "point" }, on: { type: "link", id: "armB", frame: { position: { x: -1, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } } },
+      ],
+      couplings: [
+        {
+          type: "loop",
+          id: "skewPin",
+          a: "tipA",
+          b: "tipB",
+          hold: {
+            x: { type: "held", value: 0 },
+            y: { type: "held", value: 0 },
+            z: { type: "held", value: 0 },
+            turnX: { type: "open" },
+            turnY: { type: "open" },
+            turnZ: { type: "open" },
+          },
+        },
+      ],
+    });
+
+    const skewRig = buildSkewRig(2);
+    const admittedSkew = AutoMovieKinematicsRigAdmission.admit({ rig: skewRig });
+    assert.ok(admittedSkew.success);
+    const staging: IAutoMovieStaging = {
+      ...TRIAL_SETTING,
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      id: "skew-fallback-feasible",
+      end: atMoment("end"),
+      bodies: [placeBody("skew", skewRig, {}, true)],
+      statements: [
+        momentAt("begin", 0),
+        momentAt("mid", 0.5),
+        momentAt("end", 1),
+        {
+          ...baseOf("driveSkew", "skew", spanOf(atMoment("begin"), atMoment("end")), [
+            { at: atMoment("begin"), values: [{ of: "driveA", axis: "turn", value: 0 }] },
+            { at: atMoment("mid"), values: [{ of: "driveA", axis: "turn", value: 30 }] },
+            { at: atMoment("end"), values: [{ of: "driveA", axis: "turn", value: 60 }] },
+          ]),
+          correction: { by: [{ of: "qA", axis: "turn" }, { of: "qB", axis: "turn" }] },
+        },
+      ],
+    };
+
+    const compileSpy = vi.spyOn(AutoMovieKinematicsPoseSolve, "solve");
+    let played: ReturnType<typeof playRounds>;
+    try {
+      played = playRounds(staging);
+      assert.ok(compileSpy.mock.calls.length > 0, "nonconcurrent skew loop must fall back to pose-solve during compile");
+    } finally {
+      compileSpy.mockRestore();
+    }
+    assert.deepEqual(played.violations, [], played.detail);
+    const written = AutoMovieKinematicsMovementWriting.write(played.timed, played.movement, {
+      name: staging.id,
+      loose: [],
+    });
+    assert.ok(written.success && written.value !== null);
+    const prepared = AutoMovieKinematicsMotionPlaying.prepare({ motion: written.value });
+    assert.ok(prepared.success);
+    const reader = prepared.value;
+    const seekSpy = vi.spyOn(AutoMovieKinematicsPoseSolve, "solve");
+    try {
+      for (const second of [0, 0.25, 0.5, 0.75, 1]) {
+        const sample = reader.read({ second, side: second === 1 ? "left" : "right", rates: true });
+        const body = sample.bodies[0];
+        assert.ok(body?.type === "present");
+        const d: number = body.values[0]!;
+        assert.ok(nclose(body.values[1]!, -d, 0.1), `qA at t=${second}: ${body.values[1]} vs ${-d}`);
+        assert.ok(nclose(body.values[2]!, 0, 0.1), `qB at t=${second}: ${body.values[2]} vs 0`);
+      }
+      assert.equal(seekSpy.mock.calls.length, 0, "skew fallback prepared playback must never invoke pose solver");
+    } finally {
+      seekSpy.mockRestore();
+    }
+
+    // Impossible skew closure: moving B center outward to x = 2.5 leaves >= 0.5 m physical gap.
+    const impossibleSkew = playRounds({
+      ...staging,
+      id: "skew-fallback-impossible",
+      bodies: [placeBody("skew", buildSkewRig(2.5), {}, true)],
+    });
+    assert.ok(impossibleSkew.violations.length > 0, "impossible outward skew loop must report violations");
   });
 });

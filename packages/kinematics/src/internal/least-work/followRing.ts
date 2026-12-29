@@ -9,25 +9,27 @@ import type {
 
 import type { ICurveKnot } from "./ICurveKnot";
 import type { IRingView } from "./IRingView";
+import type { ISweptRing } from "./ISweptRing";
 import type { RingPoint } from "./RingPoint";
 import { closeRing } from "./closeRing";
 import { cutSeconds } from "./cutSeconds";
 import { fitCurve } from "./fitCurve";
 import { foldCurve } from "./foldCurve";
 import { lengthOf } from "./lengthOf";
+import { prepareSphericalRing } from "./prepareSphericalRing";
 import { readKnot } from "./readKnot";
+import { sweepRing } from "./sweepRing";
 import { viewRing } from "./viewRing";
 
 /**
  * Lay the two open coordinates of a ring so that it stays closed, or give `null` when no
  * closed form does it.
  *
- * It takes a ring that stays in a plane. Planarity is certified once at the initial pose
- * via {@link viewRing} and reduced to a 2D product-of-exponentials chain so each solved
- * second evaluates only the ring's own joints without sweeping the full rig. The ring keeps
- * the way in which it bends at the begin, and a hinge that goes around goes on counting.
- * What lies between the poses is written so that the end misses its place by less than the
- * tolerance of a distance.
+ * Planarity or concurrent-hinge sphericity is certified once at the initial pose from a single
+ * shared derivative sweep ({@link sweepRing}) and reduced to a closed-form kinematic chain so
+ * each solved second evaluates only the ring's own joints without sweeping the full rig. The
+ * ring keeps the branch in which it begins, unwraps continuously across ordered anchors, and
+ * writes both followers so the end stays within the ring's share of distance tolerance.
  *
  * @param open Numbers of both, whose values in `still` are those with which the body begins.
  * @param near Greatest difference of two values of each that are one.
@@ -49,6 +51,10 @@ export function followRing(
     all.some((one: number): boolean => rig.coordinates[one]!.motion !== "turn" && rig.coordinates[one]!.motion !== "slide")
   )
     return null;
+
+  const swept: ISweptRing | null = sweepRing(rig, loop, ways, still);
+  if (swept === null) return null;
+
   const pairOf = (
     { joints }: IRingView,
   ): readonly [IRingView.IJoint, IRingView.IJoint] => {
@@ -57,107 +63,223 @@ export function followRing(
     );
     return [first!, second!];
   };
-  const begun: IRingView | null = viewRing(rig, loop, ways, still);
+  const begun: IRingView | null = viewRing(rig, loop, ways, still, swept);
   const bend: number | null = begun === null
     ? null
     : (closeRing(begun, ...pairOf(begun), null)?.bend ?? null);
-  if (begun === null || bend === null || bend === 0) return null;
+  const planar: IPlanarChain | null = begun !== null && bend !== null && bend !== 0
+    ? preparePlanarChain(begun, ways, still)
+    : null;
+  const spherical = planar !== null
+    ? null
+    : prepareSphericalRing(rig, loop, open, { coordinates, still }, swept, near);
+  if (planar === null && spherical === null) return null;
 
-  const planar: IPlanarChain = preparePlanarChain(begun, ways, still);
-
-  let last: readonly number[] = open.map((one: number): number => still[one]!);
   // The size of a ring and the fit of its curve ask for the same seconds.
   const solved: Readonly<Record<AutoMovieCompilerSide, Map<number, IRingState | string>>> = {
     left: new Map(),
     right: new Map(),
   };
-  const solve = (
-    second: number,
-    side: AutoMovieCompilerSide,
-  ): IRingState | string => {
-    const known: IRingState | string | undefined = solved[side].get(second);
-    if (known === undefined) {
-      const state: IRingState | string = close(second, side);
-      solved[side].set(second, state);
-      return state;
-    }
-    if (typeof known !== "string") last = known.values;
-    return known;
-  };
-  const close = (
-    second: number,
-    side: AutoMovieCompilerSide,
-  ): IRingState | string => {
-    const values: Float64Array = Float64Array.from(still);
-    const rates: Map<number, number> = new Map();
-    for (const one of all) {
-      const curve: IAutoMovieStagedCurve | null = coordinates[one]!;
-      if (curve === null || open.includes(one)) continue;
-      const { value, rate }: ICurveKnot = readKnot(curve, second, side);
-      values[one] = value[0]!;
-      rates.set(one, rate[0]!);
-    }
-    const apart: IRingView = evaluatePlanarChain(planar, values);
-    const pair: readonly [IRingView.IJoint, IRingView.IJoint] = pairOf(apart);
-    const closed = closeRing(apart, ...pair, bend);
-    if (closed === null) return `The ring cannot be closed at ${second} s.`;
-    for (const [index, { coordinate, turn }] of pair.entries()) {
-      const found: number = values[coordinate]! + closed.changes[index]!;
-      const round: number = turn === 0
-        ? Infinity
-        : (2 * Math.PI) / Math.abs(turn);
-      values[coordinate] =
-        found + (turn === 0 ? 0 : round * Math.round((last[open.indexOf(coordinate)]! - found) / round));
-    }
-    last = open.map((one: number): number => values[one]!);
-
-    const { joints }: IRingView = evaluatePlanarChain(planar, values);
-    const [a, b]: readonly IRingView.IJoint["shift"][] = open.map(
-      (one: number) => joints.find(({ coordinate }): boolean => coordinate === one)!.shift,
-    );
-    const gap: [number, number] = [0, 0];
-    for (const { coordinate, shift } of joints) {
-      gap[0] -= (rates.get(coordinate) ?? 0) * shift[0];
-      gap[1] -= (rates.get(coordinate) ?? 0) * shift[1];
-    }
-    const whole: number = a![0] * b![1] - a![1] * b![0];
-    const moves: boolean = gap[0] !== 0 || gap[1] !== 0;
-    if (whole === 0 && moves)
-      return `The ring lies straight at ${second} s, and there its speeds have no answer.`;
-    return {
-      values: [last[0]!, last[1]!],
-      rates: moves
-        ? [
-            (gap[0] * b![1] - gap[1] * b![0]) / whole,
-            (a![0] * gap[1] - a![1] * gap[0]) / whole,
-          ]
-        : [0, 0],
-      levers: [lengthOf(a!), lengthOf(b!)],
-    };
-  };
-
-  const first: IRingState | string = solve(life.start, "right");
-  if (typeof first === "string") return null;
   const given: readonly (IAutoMovieStagedCurve | null)[] = all.map(
     (one: number) => (open.includes(one) ? null : coordinates[one]!),
   );
-  if (life.end <= life.start || given.every((curve): boolean => curve === null))
-    return [Float64Array.of(first.values[0]), Float64Array.of(first.values[1])];
+  const scales: number[] = near.values.map((one: number): number => 1 / one);
+  const startValues: readonly [number, number] = [still[open[0]]!, still[open[1]]!];
+
+  let fitSeconds: readonly number[];
+  let solve: (second: number, side: AutoMovieCompilerSide) => IRingState | string;
+
+  if (planar !== null) {
+    let last: readonly number[] = startValues;
+    const closePlanar = (
+      second: number,
+      side: AutoMovieCompilerSide,
+    ): IRingState | string => {
+      const values: Float64Array = Float64Array.from(still);
+      const rates: Map<number, number> = new Map();
+      for (const one of all) {
+        const curve: IAutoMovieStagedCurve | null = coordinates[one]!;
+        if (curve === null || open.includes(one)) continue;
+        const { value, rate }: ICurveKnot = readKnot(curve, second, side);
+        values[one] = value[0]!;
+        rates.set(one, rate[0]!);
+      }
+      const apart: IRingView = evaluatePlanarChain(planar, values);
+      const pair: readonly [IRingView.IJoint, IRingView.IJoint] = pairOf(apart);
+      const closed = closeRing(apart, ...pair, bend!);
+      if (closed === null) return `The ring cannot be closed at ${second} s.`;
+      for (const [index, { coordinate, turn }] of pair.entries()) {
+        const found: number = values[coordinate]! + closed.changes[index]!;
+        const round: number = turn === 0
+          ? Infinity
+          : (2 * Math.PI) / Math.abs(turn);
+        values[coordinate] =
+          found + (turn === 0 ? 0 : round * Math.round((last[open.indexOf(coordinate)]! - found) / round));
+      }
+      last = open.map((one: number): number => values[one]!);
+
+      const { joints }: IRingView = evaluatePlanarChain(planar, values);
+      const [a, b]: readonly IRingView.IJoint["shift"][] = open.map(
+        (one: number) => joints.find(({ coordinate }): boolean => coordinate === one)!.shift,
+      );
+      const gap: [number, number] = [0, 0];
+      for (const { coordinate, shift } of joints) {
+        gap[0] -= (rates.get(coordinate) ?? 0) * shift[0];
+        gap[1] -= (rates.get(coordinate) ?? 0) * shift[1];
+      }
+      const whole: number = a![0] * b![1] - a![1] * b![0];
+      const moves: boolean = gap[0] !== 0 || gap[1] !== 0;
+      if (whole === 0 && moves)
+        return `The ring lies straight at ${second} s, and there its speeds have no answer.`;
+      return {
+        values: [last[0]!, last[1]!],
+        rates: moves
+          ? [
+              (gap[0] * b![1] - gap[1] * b![0]) / whole,
+              (a![0] * gap[1] - a![1] * gap[0]) / whole,
+            ]
+          : [0, 0],
+        levers: [lengthOf(a!), lengthOf(b!)],
+      };
+    };
+    solve = (second: number, side: AutoMovieCompilerSide): IRingState | string => {
+      const known: IRingState | string | undefined = solved[side].get(second);
+      if (known === undefined) {
+        const state: IRingState | string = closePlanar(second, side);
+        solved[side].set(second, state);
+        return state;
+      }
+      if (typeof known !== "string") last = known.values;
+      return known;
+    };
+    const first: IRingState | string = solve(life.start, "right");
+    if (typeof first === "string") return null;
+    if (life.end <= life.start || given.every((curve): boolean => curve === null))
+      return [Float64Array.of(first.values[0]), Float64Array.of(first.values[1])];
+    fitSeconds = cutSeconds(given, life, []);
+    for (const second of fitSeconds) {
+      const state: IRingState | string = solve(
+        second,
+        second === life.end ? "left" : "right",
+      );
+      if (typeof state === "string") return null;
+      for (const [index, lever] of state.levers.entries())
+        scales[index] = Math.max(scales[index]!, lever / near.distance);
+    }
+    last = first.values;
+  } else {
+    const spec = spherical!;
+    const first: IRingState | string = spec.evaluate(life.start, "right", startValues);
+    if (typeof first === "string") return null;
+    solved.right.set(life.start, first);
+    for (const [index, lever] of first.levers.entries())
+      scales[index] = Math.max(scales[index]!, lever / spec.budget);
+    if (life.end <= life.start || given.every((curve): boolean => curve === null))
+      return [Float64Array.of(first.values[0]), Float64Array.of(first.values[1])];
+
+    const rawSeconds: readonly number[] = cutSeconds(given, life, []);
+    const refined: number[] = [rawSeconds[0]!];
+    interface IAnchor {
+      readonly second: number;
+      readonly values: readonly [number, number];
+    }
+    const segmentAnchors: IAnchor[][] = [];
+    const registerScale = (levers: readonly [number, number]): void => {
+      scales[0] = Math.max(scales[0]!, levers[0] / spec.budget);
+      scales[1] = Math.max(scales[1]!, levers[1] / spec.budget);
+    };
+    const stepSpan = (
+      tA: number,
+      vA: readonly [number, number],
+      tB: number,
+    ): readonly [number, number] | null => {
+      const stateB: IRingState | string = spec.evaluate(tB, "left", vA);
+      if (typeof stateB === "string") return null;
+      if (
+        Math.abs(stateB.values[0] - vA[0]) > 0.25 * spec.rounds[0] ||
+        Math.abs(stateB.values[1] - vA[1]) > 0.25 * spec.rounds[1]
+      ) {
+        if (tB - tA <= near.time) return null;
+        const tM: number = 0.5 * (tA + tB);
+        if (tM <= tA || tM >= tB) return null;
+        const vM: readonly [number, number] | null = stepSpan(tA, vA, tM);
+        if (vM === null) return null;
+        // tM lies strictly inside a smooth cubic interval, so left and right states coincide.
+        const stateM: IRingState = solved.left.get(tM) as IRingState;
+        solved.right.set(tM, stateM);
+        return stepSpan(tM, vM, tB);
+      }
+      solved.left.set(tB, stateB);
+      registerScale(stateB.levers);
+      segmentAnchors.push([
+        { second: tA, values: vA },
+        { second: tB, values: stateB.values },
+      ]);
+      refined.push(tB);
+      return stateB.values;
+    };
+
+    let current: readonly [number, number] = first.values;
+    for (let k: number = 1; k < rawSeconds.length; ++k) {
+      const endValues: readonly [number, number] | null = stepSpan(rawSeconds[k - 1]!, current, rawSeconds[k]!);
+      if (endValues === null) return null;
+      if (k < rawSeconds.length - 1) {
+        const rightState: IRingState | string = spec.evaluate(rawSeconds[k]!, "right", endValues);
+        if (typeof rightState === "string") return null;
+        solved.right.set(rawSeconds[k]!, rightState);
+        registerScale(rightState.levers);
+        current = rightState.values;
+      } else {
+        current = endValues;
+      }
+    }
+    const endAnchor: readonly [number, number] = current;
+    fitSeconds = refined;
+    solve = (second: number, side: AutoMovieCompilerSide): IRingState | string => {
+      const known: IRingState | string | undefined = solved[side].get(second);
+      if (known !== undefined) return known;
+      // Locate the continuous segment owning `second` and unwrap against its nearest solved anchor.
+      let seg: number = segmentAnchors.length - 1;
+      for (let i: number = 0; i < segmentAnchors.length; ++i) {
+        if (second <= refined[i + 1]!) {
+          seg = i;
+          break;
+        }
+      }
+      const list: IAnchor[] = segmentAnchors[seg]!;
+      let nearest: readonly [number, number] = second >= life.end && side === "right" ? endAnchor : list[0]!.values;
+      if (!(second >= life.end && side === "right")) {
+        let bestDist: number = Math.abs(list[0]!.second - second);
+        for (let i: number = 1; i < list.length; ++i) {
+          const dist: number = Math.abs(list[i]!.second - second);
+          if (dist < bestDist) {
+            bestDist = dist;
+            nearest = list[i]!.values;
+          }
+        }
+      }
+      const state: IRingState | string = spec.evaluate(second, side, nearest);
+      if (typeof state === "string") {
+        solved[side].set(second, state);
+        return state;
+      }
+      if (
+        !(second >= life.end && side === "right") &&
+        (Math.abs(state.values[0] - nearest[0]) > 0.45 * spec.rounds[0] ||
+          Math.abs(state.values[1] - nearest[1]) > 0.45 * spec.rounds[1])
+      ) {
+        const msg: string = `The spherical ring jumped branches near ${second} s.`;
+        solved[side].set(second, msg);
+        return msg;
+      }
+      if (!(second >= life.end && side === "right"))
+        list.push({ second, values: state.values });
+      solved[side].set(second, state);
+      return state;
+    };
+  }
 
   // Each number is counted in shares of what it may miss by, so both are written as one curve.
-  const seconds: readonly number[] = cutSeconds(given, life, []);
-  const scales: number[] = near.values.map((one: number): number => 1 / one);
-  for (const second of seconds) {
-    const state: IRingState | string = solve(
-      second,
-      second === life.end ? "left" : "right",
-    );
-    if (typeof state === "string") return null;
-    for (const [index, lever] of state.levers.entries())
-      scales[index] =
-      Math.max(scales[index]!, lever / near.distance);
-  }
-  last = first.values;
   const written: IAutoMovieStagedCurve | string = fitCurve(
     "scalar",
     (second: number, side: AutoMovieCompilerSide): ICurveKnot | string => {
@@ -169,7 +291,7 @@ export function followRing(
         );
       return { second, value: scaled(state.values), rate: scaled(state.rates) };
     },
-    seconds,
+    fitSeconds,
     1,
     near.time,
     given.some((curve) => !!curve?.terminal),
