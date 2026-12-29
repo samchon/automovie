@@ -165,7 +165,7 @@ describe("resolvePartWays", () => {
       }],
     };
     const result = resolvePartSpace({ space: waySpace });
-    assert.ok(result.success, JSON.stringify(result.errors));
+    assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
     const car = result.value.occurrences.find((occ) => occ.path.join("/") === "car");
     assert.ok(car);
     // Running site at [0, -0.6, 0.25] stands on course.car(3.5) = [0, 0, 3.5],
