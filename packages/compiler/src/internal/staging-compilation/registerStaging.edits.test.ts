@@ -500,7 +500,8 @@ test("independent wanted edit in the last second of a ten second walk matches fr
   });
   const request = { staging: walk.id };
   const capture = (session: AutoMovieCompiler) => {
-    const compiled = session.staging.compile(request);
+    const { value: compiled, dependency } = session.trace(() => session.staging.compile(request));
+    assert.ok(dependency.complete && dependency.digest);
     assert.ok(compiled.value);
     const { motion, report } = compiled.value;
     assert.deepEqual(motion.interval, { start: 0, end: 10 });
@@ -528,7 +529,7 @@ test("independent wanted edit in the last second of a ten second walk matches fr
         return structuredClone({ motion: playback.value.read(props), loads: reader.read(props) });
       }));
     return {
-      compiled, preparation: [{ ...playback, value: null }, { ...loads, value: null }],
+      compiled, dependency, preparation: [{ ...playback, value: null }, { ...loads, value: null }],
       samples: sample(), sample,
     };
   };
@@ -542,6 +543,7 @@ test("independent wanted edit in the last second of a ten second walk matches fr
     },
   });
   const history: ReturnType<typeof capture>[] = [];
+  const independent: ReturnType<typeof capture>["dependency"][] = [];
   try {
     for (const height of [0.14, 0.17, 0.14]) {
       work.push({});
@@ -556,6 +558,17 @@ test("independent wanted edit in the last second of a ten second walk matches fr
         assert.deepEqual(current.compiled, expected.compiled);
         assert.deepEqual(current.preparation, expected.preparation);
         assert.deepEqual(current.samples, expected.samples);
+        if (history.length === 0) {
+          independent.push(expected.dependency);
+          // An edit skips pose and poseScope reads from the unchanged approaches.
+          // Compare its trace with an independent edit from the same starting point.
+          assert.ok(fresh.update(atHeight(0.17)).success);
+          const edited = fresh.trace(() => fresh.staging.compile(request));
+          assert.ok(edited.dependency.complete);
+          independent.push(edited.dependency);
+        } else if (history.length === 1) {
+          assert.notDeepEqual(current.dependency, expected.dependency);
+        } else independent.push(expected.dependency);
       } finally {
         fresh.close();
       }
@@ -575,6 +588,9 @@ test("independent wanted edit in the last second of a ten second walk matches fr
     assert.deepEqual(counts("times.execute"), [1, 0, 0]);
     assert.deepEqual(counts("canonicalRig.execute"), [2, 0, 0]);
     assert.deepEqual(counts("playedContent.execute"), [1, 1, 0]);
+    assert.notDeepEqual(independent[0], independent[1]);
+    assert.deepEqual(independent[0], independent[2]);
+    assert.deepEqual(history.map(({ dependency }) => dependency), independent);
   } finally {
     session.close();
   }
