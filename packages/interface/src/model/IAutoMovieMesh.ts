@@ -86,6 +86,29 @@ export interface IAutoMovieMesh {
    */
   indices: number[] | Uint16Array | Uint32Array | null;
 
+  /**
+   * Source faces of the single connected mesh drawn for one named cage in
+   * its owning assembly occurrence. Face keys are local to that cage.
+   *
+   * In triangle order, the ranges partition all triangles without gaps or
+   * overlaps. Triangle i uses entries 3i through 3i + 2 of `indices`, or the
+   * corresponding vertices when `indices` is null. An empty list describes
+   * an empty mesh. Omit when the mesh has no cage provenance.
+   */
+  faceRanges?: readonly {
+    /** Literal key of the original polygon in the cage's faces. */
+    readonly face: string;
+
+    /** Zero-based ordinal of the first triangle in this range. */
+    readonly first: number;
+
+    /** Positive number of consecutive triangles in this range. */
+    readonly count: number;
+
+    /** Null for a quad, otherwise the zero-based polygon corner whose chart contains these triangles. */
+    readonly corner: number | null;
+  }[];
+
   /** What the vertices follow, or `null` for rigid/static geometry. */
   skin: IAutoMovieMeshSkin | null;
 

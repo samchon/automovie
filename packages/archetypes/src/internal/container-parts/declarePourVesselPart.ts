@@ -97,10 +97,11 @@ export function declarePourVesselPart(
         );
   const channels = [...(contents?.channels ?? []), ...(stream?.channels ?? [])];
   const outputs = [...(contents?.outputs ?? []), ...(stream?.outputs ?? [])];
-  return declareObjectPart({
+  const surface = params.kind === "cup" ? params.surface : undefined;
+  const part = declareObjectPart({
     kg,
     pieces: {
-      ...dressPieces(
+      ...(surface === undefined ? dressPieces(
         {
           body: {
             ...vessel.pieces.body,
@@ -129,7 +130,10 @@ export function declarePourVesselPart(
           [/^handleBar$/, ROUND_DRESSES.contouredGrip],
           [/^handlePost/, ROUND_DRESSES.bar],
         ],
-      ),
+      ) : Object.fromEntries(
+        Object.entries({ body: vessel.pieces.body, ...bar?.pieces }).map(([name, piece]) =>
+          [name, { ...piece, opacity: 0 }]),
+      )),
       ...contents?.pieces,
       ...stream?.pieces,
     },
@@ -163,4 +167,7 @@ export function declarePourVesselPart(
       },
     },
   });
+  return surface === undefined ? part : {
+    ...part, cages: { cupSurface: { material: matter, ...surface } },
+  };
 }

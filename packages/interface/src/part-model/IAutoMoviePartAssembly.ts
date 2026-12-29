@@ -4,6 +4,7 @@ import type { IAutoMovieModelRig } from "../model/declaration/IAutoMovieModelRig
 import type { IAutoMoviePartAxis } from "./IAutoMoviePartAxis";
 import type { IAutoMoviePartBall } from "./IAutoMoviePartBall";
 import type { IAutoMoviePartBand } from "./IAutoMoviePartBand";
+import type { IAutoMoviePartCage } from "./IAutoMoviePartCage";
 import type { IAutoMoviePartFixed } from "./IAutoMoviePartFixed";
 import type { IAutoMoviePartGuide } from "./IAutoMoviePartGuide";
 import type { IAutoMoviePartLight } from "./IAutoMoviePartLight";
@@ -48,6 +49,13 @@ export interface IAutoMoviePartAssembly {
 
   /** Visual surface-join requests between child occurrence boundaries. Absent keeps surfaces separate. */
   readonly seams?: readonly IAutoMoviePartSeam[];
+
+  /**
+   * Static subdivision surfaces by nonempty local name, distinct from child
+   * uses, webs and lines. Each cage draws one connected mesh that follows
+   * the root link of this occurrence. Omission or an empty map adds no surfaces.
+   */
+  readonly cages?: Readonly<Record<string, IAutoMoviePartCage>>;
 
   /**
    * Drawn surfaces that span children which move against each other, by a name that no use

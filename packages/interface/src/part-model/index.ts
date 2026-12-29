@@ -6,6 +6,7 @@ export type * from "./IAutoMoviePartBall";
 export type * from "./IAutoMoviePartBand";
 export type * from "./IAutoMoviePartBlocked";
 export type * from "./IAutoMoviePartBoundary";
+export type * from "./IAutoMoviePartCage";
 export type * from "./IAutoMoviePartClear";
 export type * from "./IAutoMoviePartClearance";
 export type * from "./IAutoMoviePartClearanceBasis";

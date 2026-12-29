@@ -116,6 +116,7 @@ import { checkAssemblySlot } from "./checkAssemblySlot";
 import { checkPartFit } from "./checkPartFit";
 import { compilePartLine } from "./compilePartLine";
 import { compilePartWeb } from "./compilePartWeb";
+import { refineCage } from "../shape-term/refineCage";
 import { divideAllocated } from "./divideAllocated";
 import { evaluatePartExpression } from "./evaluatePartExpression";
 import { expandPartCourse } from "./expandPartCourse";
@@ -4667,6 +4668,36 @@ export function assemblePartModel(
             ? "A balance divides what totalKg leaves, and the assembly states no totalKg."
             : "A balance divides what totalKg leaves, and the assembly has no allocated part to take it.",
         );
+
+      for (const [name, cage] of Object.entries(assembly.cages ?? {})) {
+        const path = [...sourcePath, "cages", name];
+        if (!name || children.has(name) || Object.hasOwn(assembly.webs ?? {}, name) ||
+          Object.hasOwn(assembly.lines ?? {}, name)) {
+          issues.tell("model.assembly", name ? "conflict" : "range", path,
+            "A cage needs its own nonempty name in the assembly.", name);
+          continue;
+        }
+        const mesh = refineCage(cage, issues, path);
+        if (!mesh) continue;
+        // As for webs, only appearance fields are read from the material carrier.
+        const look = partLook({
+          ...cage, shape: { type: "box", width: 1, height: 1, depth: 1 },
+        }, issues, path);
+        if (look.material) tree.materials.push(look.material);
+        for (const field of look.unstated) {
+          const row = unstatedLooks.get(field);
+          if (row) row.names.push(name);
+          else unstatedLooks.set(field, { path: [...path, field], names: [name] });
+        }
+        const id = allocateId(usedNames, name);
+        tree.parts.push({
+          id, name, link: tree.rootLink, frameInLink: identity(),
+          geometry: { type: "mesh", mesh }, material: look.material?.id ?? null,
+          surface: null, cell: null, solids: [], drawnOnly: true,
+          occurrence: [...occPath, name], featureIndex: 0, sourcePath: path,
+        });
+        childParts.set(name, [id]);
+      }
 
       // Compile assembly webs: drawn-only double-sided surfaces spanning moving child ports (no mass, solid or contact).
       for (const [webName, rawWeb] of Object.entries(assembly.webs ?? {})) {

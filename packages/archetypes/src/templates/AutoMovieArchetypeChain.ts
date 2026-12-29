@@ -16,6 +16,12 @@ export namespace AutoMovieArchetypeChain {
   }
   export interface IPlan extends IRoot {
     readonly limb: Omit<IMountedPart, "at">;
+    /**
+     * Named static surfaces in the body's frame, in metres. For one continuous
+     * rest surface, give its physical leaves zero opacity. Joints move their
+     * own parts independently of these surfaces.
+     */
+    readonly cages?: IAutoMoviePartAssembly["cages"];
     readonly places: Readonly<Record<string, { readonly at: IAutoMoviePartRef; readonly side: string; readonly phase: number }>>;
   }
   export interface IBody {

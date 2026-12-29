@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePart,
   IAutoMoviePartAssembly,
+  IAutoMoviePartCage,
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
@@ -228,6 +229,13 @@ export namespace AutoMovieArchetypePourVessel {
 
     /** The read cup that gives the sizes its author leaves out; `smartCoffee` when absent. */
     readonly model?: IKindModels["cup"];
+
+    /**
+     * One continuous drawing of the cup and its built-in handle, in metres
+     * from the base centre. The wall and posts retain their solids, mass and
+     * sites. A separately supplied handle keeps its own drawing.
+     */
+    readonly surface?: IAutoMoviePartCage;
   }
 
   /** A pitcher, which an absent kind means too. */

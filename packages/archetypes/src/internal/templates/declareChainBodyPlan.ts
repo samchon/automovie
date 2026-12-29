@@ -11,5 +11,5 @@ export function declareChainBodyPlan(input: Local.IPlan): Local.IBody {
     limbs[key] = { side, phase, joint: (input.limb.joinName ?? "limb") + "-" + key };
   }
   const part = mountParts(input.base, input.body, { limb: { ...input.limb, at: { copies } } }, {});
-  return { part, limbs };
+  return { part: input.cages === undefined ? part : { ...part, cages: input.cages }, limbs };
 }
