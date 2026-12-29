@@ -17,8 +17,10 @@ import type { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKin
  * Decide the choices and the cycles whose moment has come.
  *
  * A choice reads the movement from the left. The events that come at the same second have come
- * for it, so what made its moment counts as true. Which of the groups that can be taken is
- * taken belongs to the reading. A choice of which one condition stays open takes none.
+ * for it, so what made its moment counts as true. Without a seed, groups are tested in
+ * declaration order and the first met group is taken without evaluating later groups; an earlier
+ * undecided condition leaves the choice undecided. With a seed, every group's condition is tested
+ * and any undecided condition leaves the choice undecided.
  *
  * A cycle runs as many passes as have begun before its end, and one that would begin there does
  * not run.
@@ -68,7 +70,7 @@ export function decideAt(props: {
 
   /** Numbers of the groups that can be taken. */
   function groupsOf(
-    { address, when }: IAutoMovieResolvedChoice,
+    { address, choice, when }: IAutoMovieResolvedChoice,
   ): readonly number[] {
     let place: readonly (string | number)[] | undefined;
     const segments = () => {
@@ -79,11 +81,16 @@ export function decideAt(props: {
       return place;
     };
     const name: string = address.path.join("/");
+    const seeded: boolean = choice.seed !== undefined;
     const taken: number[] = [];
     let isOpen: boolean = false;
     for (const [group, condition] of when.entries()) {
       const outcome: string = condition === null ? "met" : outcomeOf(condition);
-      if (outcome === "met") taken.push(group);
+      if (outcome === "met") {
+        if (!seeded) return [group];
+        taken.push(group);
+        continue;
+      }
       if (outcome !== "undecided" && outcome !== "untested") continue;
       isOpen = true;
       errors.push(
@@ -96,6 +103,7 @@ export function decideAt(props: {
           fix: "State what the measure lacks there, or ask for something that the staging decides.",
         }),
       );
+      if (!seeded) return [];
     }
     if (isOpen) return [];
     if (taken.length === 0)
