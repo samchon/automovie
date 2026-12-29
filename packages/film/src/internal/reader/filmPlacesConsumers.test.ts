@@ -194,17 +194,20 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
           type: "place",
           content: {
             type: "building",
-            storeys: [
+            wallThickness: 0.2,
+            slabThickness: 0.2,
+            finish: { material: "plaster" },
+            levels: [
               {
+                id: "ground",
                 height: 3,
+                rooms: [],
                 walls: [
-                  { id: "sibling-solid", length: 6, height: 3, thickness: 0.2 },
+                  { from: "room-a", to: "room-b" },
                   {
-                    id: "break-wall",
-                    length: 6,
-                    height: 3,
-                    thickness: 0.2,
-                    openings: [{ id: "door-1", at: 4, sill: 0, width: 1, height: 2 }],
+                    from: "room-a",
+                    to: null,
+                    edge: { from: { x: 0, z: 0 }, to: { x: 6, z: 0 } },
                     releases: [
                       {
                         id: "panel-a",
@@ -228,6 +231,16 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
                     ],
                   },
                 ],
+                openings: [
+                  {
+                    id: "door-1",
+                    kind: "door",
+                    wall: { from: "room-a", to: null },
+                    along: { at: 4.5 },
+                    sill: 0,
+                    fill: { type: "clear", width: 1, height: 2 },
+                  },
+                ],
               },
             ],
           },
@@ -239,8 +252,9 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
       compiledWalls.push(id),
     );
     assert.ok(handle !== null);
+    const expectedWallId = "hall/ground/room-a->outdoors#1";
     // Sibling wall without releases is never compiled.
-    assert.deepEqual(compiledWalls, ["break-wall"]);
+    assert.deepEqual(compiledWalls, [expectedWallId]);
     // Crossing release refused naming both ids.
     assert.ok(
       handle.faults.some((m) => m.includes("bad-cross") && m.includes("door-1")),
@@ -249,8 +263,8 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
 
     const stagedBodyShape = { id: "body-panel-a" } as unknown as IAutoMovieEnvironmentCollisionShape;
     const replacements = new Map([["panel-a", { from: 2.0, bodyShape: stagedBodyShape }]]);
-    const before = handle.atInstant("break-wall", 1.5, replacements)!;
-    const after = handle.atInstant("break-wall", 2.5, replacements)!;
+    const before = handle.atInstant(expectedWallId, 1.5, replacements)!;
+    const after = handle.atInstant(expectedWallId, 2.5, replacements)!;
     assert.equal(before.hasInnerSeamFace, false);
     assert.equal(before.openPortals.length, 0);
     assert.equal(before.pieceObstacles.length, 1);

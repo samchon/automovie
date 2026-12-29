@@ -231,7 +231,7 @@ test("skips source synthesis and absorption for provably silent events while kee
   const silentStage = {
     channels: 2,
     speakers: [],
-    everywhere: Float64Array.of(0, 0),
+    everywhere: [0, 0],
     place: (_dir: unknown, out: Float64Array): void => {
       out[0] = 0;
       out[1] = 0;

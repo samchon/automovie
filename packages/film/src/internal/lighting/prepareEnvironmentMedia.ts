@@ -72,11 +72,13 @@ function placeFrameOf(
     IAutoMovieEnvironmentDeclaration["entries"][number],
     { readonly type: "place" }
   >,
+  declFrame: IAutoMovieRigidTransform,
 ): IAutoMovieRigidTransform {
-  if (entry.place !== undefined && "frame" in entry.place && entry.place.frame !== undefined) {
-    return entry.place.frame;
-  }
-  return IDENTITY_FRAME;
+  const local: IAutoMovieRigidTransform = {
+    position: entry.place?.offset ?? IDENTITY_FRAME.position,
+    rotation: entry.place?.turn ?? IDENTITY_FRAME.rotation,
+  };
+  return AutoMovieGeometryRigidTransform.prepareCompose(declFrame)(local);
 }
 
 /**
@@ -91,6 +93,7 @@ function placeFrameOf(
 export function prepareEnvironmentMedia(
   decl: IAutoMovieEnvironmentDeclaration,
 ): prepareEnvironmentMedia.IHandle | null {
+  const declFrame: IAutoMovieRigidTransform = decl.frame ?? IDENTITY_FRAME;
   const waters: Parameters<
     typeof AutoMovieGeometryEnvironment.prepareWaterQuery
   >[0]["waters"][number][] = [];
@@ -102,7 +105,7 @@ export function prepareEnvironmentMedia(
   for (const entry of decl.entries) {
     if (entry.type !== "place") continue;
     const content = entry.content;
-    const frame: IAutoMovieRigidTransform = placeFrameOf(entry);
+    const frame: IAutoMovieRigidTransform = placeFrameOf(entry, declFrame);
     if (content.type === "terrain" && content.water !== undefined) {
       for (const water of content.water) {
         if (water.medium === undefined && water.waves === undefined) continue;
