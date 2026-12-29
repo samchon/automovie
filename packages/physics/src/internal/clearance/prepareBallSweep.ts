@@ -90,11 +90,16 @@ export function prepareBallSweep(
     let free: number = 0;
     // 1-Lipschitz per-obstacle distance lower bounds along the straight sweep:
     // at parameter `m`, obstacle `i` cannot reach `< 0` before `safeUntil[i]`.
-    // Obstacles with `safeUntil[i] > length` are permanently cleared (`Infinity`).
-    const solidSafeUntil: Float64Array = new Float64Array(met.length);
-    let looseSafeUntil: Float64Array | undefined;
+    // Permanently cleared entries (`safeUntil > length`) are compacted out in
+    // stable order so they incur zero expiry-slot visits on later steps (#8131).
+    const activeSolids: Int32Array = Int32Array.from(met);
+    const activeSolidUntil: Float64Array = new Float64Array(met.length);
+    let activeSolidCount: number = met.length;
+    let activeLoose: Int32Array | undefined;
+    let activeLooseUntil: Float64Array | undefined;
+    let activeLooseCount: number = 0;
     const dueSolids: number[] = [];
-    const dueSolidIndices: number[] = [];
+    const dueSolidSlots: number[] = [];
     for (let metres: number = 0; ;) {
       let stepBound: number = Infinity;
       const at: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(
@@ -103,15 +108,14 @@ export function prepareBallSweep(
         share(metres),
       );
       const queryCutoff: number = metres + slack;
-      if (met.length > 0) {
+      if (activeSolidCount > 0) {
         dueSolids.length = 0;
-        dueSolidIndices.length = 0;
-        for (let i: number = 0; i < met.length; ++i) {
-          const until: number = solidSafeUntil[i]!;
-          if (until === Infinity) continue;
+        dueSolidSlots.length = 0;
+        for (let i: number = 0; i < activeSolidCount; ++i) {
+          const until: number = activeSolidUntil[i]!;
           if (until <= queryCutoff) {
-            dueSolids.push(met[i]!);
-            dueSolidIndices.push(i);
+            dueSolids.push(activeSolids[i]!);
+            dueSolidSlots.push(i);
           } else {
             const margin: number = until - metres;
             if (margin < stepBound) stepBound = margin;
@@ -121,17 +125,23 @@ export function prepareBallSweep(
           const readings: readonly number[] = readDistances(at, dueSolids);
           let hitDistance: number = Infinity;
           let hitObstacle: string = "";
+          let clearedAny: boolean = false;
           for (let k: number = 0; k < readings.length; ++k) {
             const one: number = readings[k]!;
-            const idx: number = dueSolidIndices[k]!;
+            const slot: number = dueSolidSlots[k]!;
             if (one < hitDistance) {
               hitDistance = one;
-              hitObstacle = solids[met[idx]! - pairOffset]!.id;
+              hitObstacle = solids[activeSolids[slot]! - pairOffset]!.id;
             }
             if (one >= 0) {
               const until: number = metres + one;
-              solidSafeUntil[idx] = until > length ? Infinity : until;
-              if (one < stepBound) stepBound = one;
+              if (until > length) {
+                activeSolidUntil[slot] = Infinity;
+                clearedAny = true;
+              } else {
+                activeSolidUntil[slot] = until;
+                if (one < stepBound) stepBound = one;
+              }
             }
           }
           if (hitDistance < 0)
@@ -143,6 +153,19 @@ export function prepareBallSweep(
                   safeFraction: share(free),
                   unsafeFraction: share(metres),
                 };
+          if (clearedAny) {
+            let write: number = 0;
+            for (let i: number = 0; i < activeSolidCount; ++i) {
+              const until: number = activeSolidUntil[i]!;
+              if (until === Infinity) continue;
+              if (write !== i) {
+                activeSolids[write] = activeSolids[i]!;
+                activeSolidUntil[write] = until;
+              }
+              ++write;
+            }
+            activeSolidCount = write;
+          }
         }
       }
       // The rigid result has priority. Do not index or even visit a loose
@@ -155,21 +178,25 @@ export function prepareBallSweep(
           ? prepareLooseSweepObstacles(active, { from, to, ball: radius }, prepared)
           : [];
         if (ignoreEndTouch) soft = soft.filter(({ distance }) => !standsAtEnd(distance(to)));
-        if (!met.length && !soft.length) return { type: "clear" };
-        if (soft.length) looseSafeUntil = new Float64Array(soft.length);
+        if (activeSolidCount === 0 && !soft.length) return { type: "clear" };
+        if (soft.length) {
+          activeLoose = Int32Array.from({ length: soft.length }, (_, i) => i);
+          activeLooseUntil = new Float64Array(soft.length);
+          activeLooseCount = soft.length;
+        }
       }
-      if (looseSafeUntil) {
+      if (activeLooseCount > 0 && activeLoose !== undefined && activeLooseUntil !== undefined) {
         let hitDistance: number = Infinity;
         let hitObstacle: string = "";
-        for (let i: number = 0; i < soft.length; ++i) {
-          const until: number = looseSafeUntil[i]!;
-          if (until === Infinity) continue;
+        let clearedAny: boolean = false;
+        for (let i: number = 0; i < activeLooseCount; ++i) {
+          const until: number = activeLooseUntil[i]!;
           if (until > queryCutoff) {
             const margin: number = until - metres;
             if (margin < stepBound) stepBound = margin;
             continue;
           }
-          const part = soft[i]!;
+          const part = soft[activeLoose[i]!]!;
           const one: number = part.distance(at);
           if (one < hitDistance) {
             hitDistance = one;
@@ -177,8 +204,13 @@ export function prepareBallSweep(
           }
           if (one >= 0) {
             const nextUntil: number = metres + one;
-            looseSafeUntil[i] = nextUntil > length ? Infinity : nextUntil;
-            if (one < stepBound) stepBound = one;
+            if (nextUntil > length) {
+              activeLooseUntil[i] = Infinity;
+              clearedAny = true;
+            } else {
+              activeLooseUntil[i] = nextUntil;
+              if (one < stepBound) stepBound = one;
+            }
           }
         }
         if (hitDistance < 0)
@@ -190,8 +222,22 @@ export function prepareBallSweep(
                 safeFraction: share(free),
                 unsafeFraction: share(metres),
               };
+        if (clearedAny) {
+          let write: number = 0;
+          for (let i: number = 0; i < activeLooseCount; ++i) {
+            const until: number = activeLooseUntil[i]!;
+            if (until === Infinity) continue;
+            if (write !== i) {
+              activeLoose[write] = activeLoose[i]!;
+              activeLooseUntil[write] = until;
+            }
+            ++write;
+          }
+          activeLooseCount = write;
+        }
       }
-      if (metres >= length) return { type: "clear" };
+      if (metres >= length || (activeSolidCount === 0 && activeLooseCount === 0))
+        return { type: "clear" };
       const next: number = Math.min(length, metres + Math.max(stepBound, slack));
       // Keep the last `slack` free of the certified prefix claim in case endpoint
       // rounding moves the step end into an obstacle.

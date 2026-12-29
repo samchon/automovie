@@ -570,3 +570,111 @@ test("prepareLooseSweepObstacles prunes distant triangles via BVH and matches ex
   // 800 triangles would need 800 * 9 = 7,200 point reads under a linear scan; BVH prunes > 85%.
   assert.ok(pointReads < 800, `expected < 800 point reads with BVH, got ${pointReads}`);
 });
+
+test("compacts permanently cleared obstacles out of expiry scans at N and 2N while preserving exact cutoffs and ties (#8131)", (): void => {
+  const slack: number = 0.01;
+  const probeRadius: number = 0.1 + slack;
+  const wall: IAutoMovieRigSolid = {
+    id: "wall",
+    kind: "box",
+    material: "stone",
+    halfExtents: { x: 4, y: 0.25, z: 0.5 },
+    transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  };
+  const probe: AutoMoviePhysicsBallSweep.IProbe = { link: 0, pairOffset: 0, radius: probeRadius };
+
+  for (const farCount of [8, 16]) {
+    const links = [
+      { parent: -1, line: null, solids: [sphereSolid("probe", probeRadius)] },
+      { parent: -1, line: null, solids: [wall] },
+      ...Array.from({ length: farCount }, (_, i) => ({
+        parent: -1,
+        line: null,
+        solids: [boxSolid(`far${i}`, 0.25)],
+      })),
+    ];
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({ links });
+    assert.ok(prepared.success);
+    const pairs = Array.from({ length: farCount + 1 }, (_, i) => ({
+      type: "apart" as const,
+      a: 0,
+      b: i + 1,
+      gap: 0,
+    }));
+    const rawReader = AutoMoviePhysicsClearance.prepare({ bodies: prepared.value, pairs });
+    const queryCounts: number[] = new Array<number>(farCount + 1).fill(0);
+    const counted: AutoMoviePhysicsClearance.Reader = (p, near, sel) => {
+      const list = sel ?? pairs.map((_, i) => i);
+      for (const idx of list) queryCounts[idx] = (queryCounts[idx] ?? 0) + 1;
+      return rawReader(p, near, sel);
+    };
+    const places: Float64Array = new Float64Array(7 * (farCount + 2));
+    places[6] = 1;
+    // Grazing wall forces > 200 advancement steps along [0, 3].
+    places[7 + 0] = 1.5;
+    places[7 + 1] = 0.25 + probeRadius + 0.004;
+    places[7 + 6] = 1;
+    // Far dynamic obstacles sit at y = 5 (> length 3 -> permanently cleared on the very first read at metres = 0!).
+    for (let i: number = 0; i < farCount; ++i) {
+      const base: number = 7 * (i + 2);
+      places[base] = 0.2 * i;
+      places[base + 1] = 5;
+      places[base + 6] = 1;
+    }
+    const solids: AutoMoviePhysicsBallSweep.ISolidObstacle[] = [
+      { id: "wall", body: 0, active: true },
+      ...Array.from({ length: farCount }, (_, i) => ({ id: `far${i}`, body: i + 1, active: true })),
+    ];
+    const sweep = AutoMoviePhysicsBallSweep.prepare({ slack, distances: counted, places, solids, loose: [] });
+    assert.deepEqual(sweep({ from: { x: 0, y: 0, z: 0 }, to: { x: 3, y: 0, z: 0 }, probe }), { type: "clear" });
+    assert.ok(queryCounts[0]! > 200);
+    // Every permanently cleared far obstacle is read ONCE at metres=0 and compacted out with 0 later reads.
+    for (let i: number = 1; i <= farCount; ++i)
+      assert.equal(queryCounts[i], 1, `N=${farCount} far[${i}] should be queried once and compacted`);
+    // Reversed sweep preserves identical clearance.
+    assert.deepEqual(sweep({ from: { x: 3, y: 0, z: 0 }, to: { x: 0, y: 0, z: 0 }, probe }), { type: "clear" });
+    // Empty obstacle list clears immediately.
+    const emptySweep = AutoMoviePhysicsBallSweep.prepare({ slack, distances: counted, places, solids: [], loose: [] });
+    assert.deepEqual(emptySweep({ from: { x: 0, y: 0, z: 0 }, to: { x: 3, y: 0, z: 0 }, probe }), { type: "clear" });
+  }
+
+  // Exact cutoff & equal-distance tie order: two boxes placed symmetrically at x = 1.5 hit at the exact
+  // same distance; stable compaction preserves original declaration order ("firstTie" before "secondTie").
+  const tiePrep = AutoMoviePhysicsClearancePreparing.prepare({
+    links: [
+      { parent: -1, line: null, solids: [sphereSolid("probe", probeRadius)] },
+      { parent: -1, line: null, solids: [boxSolid("far0", 0.25)] },
+      { parent: -1, line: null, solids: [boxSolid("firstTie", 0.25)] },
+      { parent: -1, line: null, solids: [boxSolid("secondTie", 0.25)] },
+    ],
+  });
+  assert.ok(tiePrep.success);
+  const tieReader = AutoMoviePhysicsClearance.prepare({
+    bodies: tiePrep.value,
+    pairs: [
+      { type: "apart", a: 0, b: 1, gap: 0 },
+      { type: "apart", a: 0, b: 2, gap: 0 },
+      { type: "apart", a: 0, b: 3, gap: 0 },
+    ],
+  });
+  const tiePlaces: Float64Array = Float64Array.of(
+    0, 0, 0, 0, 0, 0, 1,
+    0, 10, 0, 0, 0, 0, 1, // far0 permanently cleared at metres=0, compacted before tie boxes
+    1.5, 0, 0, 0, 0, 0, 1,
+    1.5, 0, 0, 0, 0, 0, 1,
+  );
+  const tieSweep = AutoMoviePhysicsBallSweep.prepare({
+    slack,
+    distances: tieReader,
+    places: tiePlaces,
+    solids: [
+      { id: "far0", body: 0, active: true },
+      { id: "firstTie", body: 1, active: true },
+      { id: "secondTie", body: 2, active: true },
+    ],
+    loose: [],
+  });
+  const tieHit = tieSweep({ from: { x: 0, y: 0, z: 0 }, to: { x: 3, y: 0, z: 0 }, probe });
+  assert.equal(tieHit.type, "hit");
+  assert.equal(tieHit.obstacle, "firstTie");
+});
