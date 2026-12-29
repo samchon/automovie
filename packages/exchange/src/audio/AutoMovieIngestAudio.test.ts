@@ -310,6 +310,44 @@ describe("AutoMovieIngestAudio.decodeAsset", (): void => {
         });
       assert.equal(reusedSampleReads, 0);
       assert.equal(reused.audio.samples.length, size * 2);
+
+      // Direct public AutoMovieIngestAudio.prepareReceiptJson control:
+      // parse once, keep borrowed bytes untouched, reuse across consumers, and refuse malformed JSON.
+      const beforeReceipt: Uint8Array = fixture.receiptBytes.slice();
+      const parsedReceipt = AutoMovieIngestAudio.prepareReceiptJson(
+        fixture.receiptBytes,
+      );
+      assert.deepEqual(fixture.receiptBytes, beforeReceipt);
+      assert.ok(parsedReceipt.record !== null);
+      assert.equal(parsedReceipt.findings.length, 0);
+
+      const firstFromParsed: AutoMovieIngestAudio.IAdmission =
+        AutoMovieIngestAudio.admitPreparedReceipt({
+          line: { id: "rate_line", text: "Rate check." },
+          prepared: sharedPrepared,
+          parsedReceipt,
+        });
+      const secondFromParsed: AutoMovieIngestAudio.IAdmission =
+        AutoMovieIngestAudio.admitPreparedReceipt({
+          line: { id: "rate_line", text: "Rate check." },
+          prepared: sharedPrepared,
+          parsedReceipt,
+        });
+      assert.equal(firstFromParsed.findings, undefined);
+      assert.equal(secondFromParsed.findings, undefined);
+      assert.equal(firstFromParsed.audio.samples.length, size * 2);
+
+      const malformedParsed = AutoMovieIngestAudio.prepareReceiptJson(brokenReceipt);
+      assert.equal(malformedParsed.record, null);
+      assert.deepEqual(
+        malformedParsed.findings.map(({ path }): string => path),
+        ["json"],
+      );
+      const nonObjectParsed = AutoMovieIngestAudio.prepareReceiptJson(
+        new TextEncoder().encode("[1, 2, 3]"),
+      );
+      assert.equal(nonObjectParsed.record, null);
+      assert.equal(nonObjectParsed.findings.length, 1);
     }
   });
 });

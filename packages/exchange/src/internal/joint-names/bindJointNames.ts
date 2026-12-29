@@ -27,11 +27,15 @@ export function bindJointNames<Joint extends string>(
     unmapped: [],
   };
   const taken: Set<string> = new Set<string>();
+  const seenFrom: Set<string> = new Set<string>();
   const sources: Set<string> = new Set<string>();
   const joints: Set<string> = new Set<string>();
   for (const { from, to } of naming.entries) {
     const ids: string[] = named.get(from) ?? [];
-    for (const id of ids) taken.add(id);
+    if (!seenFrom.has(from)) {
+      seenFrom.add(from);
+      for (const id of ids) taken.add(id);
+    }
     if (sources.has(from) || joints.has(to)) {
       binding.repeated.push({ from, to });
       continue;

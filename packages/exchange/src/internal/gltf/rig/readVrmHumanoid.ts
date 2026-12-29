@@ -23,10 +23,12 @@ export function readVrmHumanoid(
     "extensions",
   );
   if (VRM === undefined && VRMC_vrm === undefined) return null;
+  const isVrm1: boolean = VRMC_vrm !== undefined;
   return admitVrmHumanoid(
     vrmHumanoidBones(document, nodes, findings),
     parentByIndex,
-    `extensions.${VRMC_vrm === undefined ? "VRM" : "VRMC_vrm"}.humanoid`,
+    `extensions.${isVrm1 ? "VRMC_vrm" : "VRM"}.humanoid`,
     findings,
+    isVrm1 ? "1.0" : "0.x",
   );
 }

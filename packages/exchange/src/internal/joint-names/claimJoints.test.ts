@@ -241,11 +241,35 @@ describe("claimJoints", (): void => {
     }
   });
 
-  test("claims nothing for names no convention knows or nodes that cannot be joints, and guards cycles", (): void => {
+  test("scores distinct joints rather than distinct input spellings", (): void => {
+    const rig: IAutoMovieJointRig<"A" | "B"> = {
+      parents: { A: null, B: null },
+      main: new Set<"A" | "B">(["A", "B"]),
+      namings: [
+        {
+          name: "duplicate-A",
+          jointOf: (name: string): "A" | "B" | undefined =>
+            name === "n0" || name === "n1" ? "A" : undefined,
+        },
+        {
+          name: "distinct-AB",
+          jointOf: (name: string): "A" | "B" | undefined =>
+            name === "n0" ? "A" : name === "n1" ? "B" : undefined,
+        },
+      ],
+    };
+    // [A, A] scores 1 distinct joint; [A, B] scores 2 and wins without losing B.
+    assert.deepEqual(
+      [...claimJoints(["n0", "n1"], [undefined, undefined], rig)],
+      [["A", [0]], ["B", [1]]],
+    );
+  });
+
+  test("claims nothing for names no convention knows, null nodes, or cyclic parents", (): void => {
     assert.equal(claim([["lamp", null], ["shade", "lamp"]]).size, 0);
     assert.equal(claimJoints([null, null], [undefined, 0], CALLER_RIG).size, 0);
 
-    // Malformed cyclic node parents or rig parents terminate safely.
+    // Explicit cycle policy: neither rig cycles nor node cycles ever score as valid roots.
     const selfCycleRig: IAutoMovieJointRig<"a" | "b"> = {
       parents: { a: "b", b: "a" },
       main: new Set<"a" | "b">(["a"]),
@@ -258,6 +282,14 @@ describe("claimJoints", (): void => {
       main: new Set<"a" | "b">(["a"]),
       namings: [{ name: "loop", jointOf: (name: string): "a" | "b" | undefined => (name === "a" ? "a" : undefined) }],
     };
-    assert.deepEqual([...claimJoints(["x", "y", "a"], [1, 0, 1], absentCycleRig)], [["a", [2]]]);
+    assert.deepEqual([...claimJoints(["x", "y", "a"], [undefined, 0, 1], absentCycleRig)], []);
+
+    // Node cycle above a valid root joint is also rejected rather than treated as root.
+    const validRootRig: IAutoMovieJointRig<"a"> = {
+      parents: { a: null },
+      main: new Set<"a">(["a"]),
+      namings: [{ name: "root", jointOf: (name: string): "a" | undefined => (name === "a" ? "a" : undefined) }],
+    };
+    assert.deepEqual([...claimJoints(["x", "y", "a"], [1, 0, 1], validRootRig)], []);
   });
 });

@@ -136,9 +136,9 @@ describe("inspectGltfBytes", (): void => {
   // VRM 0.0 README: "Model faces towards -Z direction"; tpose.md of VRM 1.0: toward +Z, as in glTF.
   test("turns a VRM 0.x model to +Z and leaves VRM 1.0 as it stands", (): void => {
     const parents: Readonly<Record<string, string | null>> = {
-      hips: null, spine: "hips", head: "spine",
-      leftUpperArm: "spine", leftLowerArm: "leftUpperArm", leftHand: "leftLowerArm",
-      rightUpperArm: "spine", rightLowerArm: "rightUpperArm", rightHand: "rightLowerArm",
+      hips: null, spine: "hips", chest: "spine", head: "chest",
+      leftUpperArm: "chest", leftLowerArm: "leftUpperArm", leftHand: "leftLowerArm",
+      rightUpperArm: "chest", rightLowerArm: "rightUpperArm", rightHand: "rightLowerArm",
       leftUpperLeg: "hips", leftLowerLeg: "leftUpperLeg", leftFoot: "leftLowerLeg",
       rightUpperLeg: "hips", rightLowerLeg: "rightUpperLeg", rightFoot: "rightLowerLeg",
     };

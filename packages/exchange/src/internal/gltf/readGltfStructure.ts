@@ -63,7 +63,12 @@ export function readGltfStructure(
     payloads,
     findings,
   );
-  admitImages({ images, bufferViews, resolveResource, findings });
+  const imageBytes: (Uint8Array | null)[] = admitImages({
+    images,
+    bufferViews,
+    resolveResource,
+    findings,
+  });
   const source: IAccessorSource = {
     accessors: admitAccessors(records("accessors"), bufferViews, findings),
     bufferViews,
@@ -121,6 +126,7 @@ export function readGltfStructure(
     ]),
     resources: collectExternalResources(buffers, payloads, images, findings),
     source,
+    imageBytes,
   };
 }
 

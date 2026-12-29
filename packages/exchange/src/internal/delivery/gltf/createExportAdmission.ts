@@ -15,6 +15,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IAutoMovieJointMapping } from "../../../motion/IAutoMovieJointMapping";
 import type { IExportCatalog } from "../admission/IExportCatalog";
 import type { ISettledExport } from "../admission/ISettledExport";
 import { compareExportOutcomes } from "../admission/compareExportOutcomes";
@@ -46,6 +47,7 @@ export function createExportAdmission(
   catalog: IExportCatalog,
   names: "source" | "none",
   told: readonly IAutoMovieExportError[],
+  jointMappings?: Readonly<Record<string, IAutoMovieJointMapping>>,
 ): IAutoMovieExportAdmission {
   const known: Set<string> = new Set(
     told.map((error): string => JSON.stringify(error)),
@@ -137,11 +139,11 @@ export function createExportAdmission(
         return owned;
       }
       // Decode external glTF/GLB appearances from their bytes before planning. Models that show
-      // one file share its reading, unless a companion file of a later one has arrived since.
-      const assets: Map<string, {
-        readonly uris: readonly string[];
-        readonly read: ReturnType<typeof prepareExternalReading>;
-      }> = new Map();
+      // one file share its parsed container and reading, unless a companion file arrives later.
+      const assets: Map<
+        string,
+        ReturnType<typeof prepareExternalReading>
+      > = new Map();
       for (const [model, appearance] of catalog.appearances) {
         if (typeof appearance.externalAsset !== "string") continue;
         if (interrupted()) return failure(errors);
@@ -153,8 +155,9 @@ export function createExportAdmission(
           await readResource(primary);
         if (interrupted()) return failure(errors);
         if (bytes === null) continue;
-        const kept = assets.get(appearance.externalAsset) ??
-          { uris: referencedGltfUris(bytes), read: prepareExternalReading(bytes, resolvedBytes) };
+        const kept: ReturnType<typeof prepareExternalReading> =
+          assets.get(appearance.externalAsset) ??
+          prepareExternalReading(bytes, resolvedBytes);
         assets.set(appearance.externalAsset, kept);
         // Pre-resolve only declared imported assets and relative URIs referenced by the glTF buffers/images.
         const companionIds: Set<string> = new Set();
@@ -189,12 +192,17 @@ export function createExportAdmission(
           await readResource(companion);
           if (interrupted()) return failure(errors);
         }
+        const jointMapping: IAutoMovieJointMapping | undefined =
+          jointMappings !== undefined && Object.hasOwn(jointMappings, model.id)
+            ? jointMappings[model.id]
+            : undefined;
         const decoded = decodeExternalAppearance(
           model,
           appearance.externalAsset,
           kept.read(baseDir),
           errors,
           JSON.stringify(["model", model.id]),
+          jointMapping,
         );
         if (decoded !== null) catalog.appearances.set(model, decoded);
       }
@@ -460,52 +468,4 @@ export function createExportAdmission(
     }
     throw cause;
   }
-}
-
-/**
- * Extract relative non-data URIs referenced by `buffers` and `images` of a
- * glTF JSON or GLB container without loading unrelated repository resources.
- */
-function referencedGltfUris(bytes: Uint8Array): string[] {
-  let jsonBytes: Uint8Array = bytes;
-  if (bytes.byteLength >= 20) {
-    const view: DataView = new DataView(
-      bytes.buffer,
-      bytes.byteOffset,
-      bytes.byteLength,
-    );
-    // GLB header: magic "glTF" (0x46546c67), chunk 0 type "JSON" (0x4e4f534a).
-    if (
-      view.getUint32(0, true) === 0x46546c67 &&
-      view.getUint32(16, true) === 0x4e4f534a
-    ) {
-      const length: number = view.getUint32(12, true);
-      if (20 + length > bytes.byteLength) return [];
-      jsonBytes = bytes.subarray(20, 20 + length);
-    }
-  }
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(new TextDecoder().decode(jsonBytes));
-  } catch {
-    return [];
-  }
-  if (typeof parsed !== "object" || parsed === null) return [];
-  const doc: Record<string, unknown> = parsed as Record<string, unknown>;
-  const uris: string[] = [];
-  for (const field of ["buffers", "images"] as const) {
-    const entries: unknown = doc[field];
-    if (!Array.isArray(entries)) continue;
-    for (const entry of entries) {
-      if (typeof entry !== "object" || entry === null) continue;
-      const uri: unknown = (entry as Record<string, unknown>).uri;
-      if (
-        typeof uri === "string" &&
-        uri.length > 0 &&
-        !uri.startsWith("data:")
-      )
-        uris.push(uri);
-    }
-  }
-  return uris;
 }

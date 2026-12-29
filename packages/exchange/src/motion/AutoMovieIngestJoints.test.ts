@@ -148,3 +148,84 @@ test("bind and propose require caller-declared rigs and expose no built-in subje
     new Map(joints.map(([name, , joint]): [string, string] => [name, joint])),
   );
 });
+
+test("propose and bind stay linear on deep chains, absent rig chains, and repeated entries", (): void => {
+  // Deep unnamed node chain + N leaves behind an absent N-chain in rig.parents:
+  // iterative ancestry avoids stack overflow and counts linear parent/joint reads.
+  const measurePropose = (depth: number): { readonly pairs: number; readonly jointOfCalls: number; readonly parentLookups: number } => {
+    const parents: Record<string, string | null> = { root: null };
+    for (let i: number = 0; i < depth; ++i)
+      parents[`absent_${i}`] = i === 0 ? "root" : `absent_${i - 1}`;
+    for (let i: number = 0; i < depth; ++i)
+      parents[`leaf_${i}`] = `absent_${depth - 1}`;
+    let parentLookups: number = 0;
+    const watchedParents: Readonly<Record<string, string | null>> = new Proxy(parents, {
+      get(target: Record<string, string | null>, prop: string | symbol): unknown {
+        if (typeof prop === "string" && Object.hasOwn(target, prop))
+          ++parentLookups;
+        return Reflect.get(target, prop, target);
+      },
+    });
+    let jointOfCalls: number = 0;
+    const rig: IAutoMovieJointRig = {
+      parents: watchedParents,
+      main: new Set<string>(["root"]),
+      namings: [
+        {
+          name: "chain",
+          jointOf: (name: string): string | undefined => {
+            ++jointOfCalls;
+            return Object.hasOwn(parents, name) ? name : undefined;
+          },
+        },
+      ],
+    };
+    const nodes: { id: string; name: string | null; parent: string | null }[] = [
+      { id: "n_root", name: "root", parent: null },
+    ];
+    for (let i: number = 0; i < depth; ++i)
+      nodes.push({
+        id: `u_${i}`,
+        name: `unnamed_${i}`,
+        parent: i === 0 ? "n_root" : `u_${i - 1}`,
+      });
+    for (let i: number = 0; i < depth; ++i)
+      nodes.push({
+        id: `l_${i}`,
+        name: `leaf_${i}`,
+        parent: `u_${depth - 1}`,
+      });
+    const proposed = AutoMovieIngestJoints.propose(nodes, rig);
+    return { pairs: proposed.length, jointOfCalls, parentLookups };
+  };
+
+  const small = measurePropose(64);
+  const large = measurePropose(256);
+  assert.equal(small.pairs, 65);
+  assert.equal(large.pairs, 257);
+  // rig.parents is pre-indexed once (1 lookup per joint key), never O(N^2) across leaves.
+  assert.equal(small.parentLookups, 1 + 64 + 64);
+  assert.equal(large.parentLookups, 1 + 256 + 256);
+  assert.equal(small.jointOfCalls, 1 + 64 + 64);
+  assert.equal(large.jointOfCalls, 1 + 256 + 256);
+
+  // Repeated `from` entries in bind do not re-walk matching node IDs quadratically.
+  const count: number = 128;
+  const dupNodes: { readonly id: string; readonly name: string }[] = Array.from(
+    { length: count },
+    (_: unknown, i: number) => ({ id: `dup_${i}`, name: "shared" }),
+  );
+  const repeatedEntries: { readonly from: string; readonly to: string }[] = Array.from(
+    { length: count },
+    (_: unknown, i: number) => ({ from: "shared", to: `joint_${i}` }),
+  );
+  const bound = AutoMovieIngestJoints.bind(dupNodes, {
+    name: "dup-test",
+    entries: repeatedEntries,
+  });
+  assert.equal(bound.pairs.length, 0);
+  assert.equal(bound.ambiguous.length, 1);
+  assert.equal(bound.ambiguous[0]!.nodes.length, count);
+  assert.equal(bound.repeated.length, count - 1);
+  assert.equal(bound.unmapped.length, 0);
+});

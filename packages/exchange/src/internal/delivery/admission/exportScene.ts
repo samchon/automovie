@@ -30,5 +30,8 @@ export function exportScene(
       clips,
       ...generation,
     }),
+    ...(props.jointMappings === undefined
+      ? {}
+      : { jointMappings: props.jointMappings }),
   };
 }

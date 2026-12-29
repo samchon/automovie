@@ -64,4 +64,58 @@ describe("admitVrmHumanoid", (): void => {
     assert.deepEqual(kept, slots);
     assert.deepEqual(reasons, ['"leftLowerLeg" lies below "hips", where VRM asks for "leftUpperLeg". It was kept.']);
   });
+
+  test("distinguishes VRM 0.x required chest from VRM 1.0 mandatory parents", (): void => {
+    const { slots, parents }: ReturnType<typeof body> = body();
+    const withoutChest: IHumanoidSlot[] = slots.filter(
+      ({ bone }): boolean => bone !== "chest",
+    );
+
+    // VRM 0.x requires `chest` (16 required bones).
+    const vrm0Findings: IAutoMovieGltfInspection.IFinding[] = [];
+    const vrm0Kept: IHumanoidSlot[] = admitVrmHumanoid(
+      withoutChest,
+      parents,
+      "rig",
+      vrm0Findings,
+      "0.x",
+    );
+    assert.equal(vrm0Kept.length, withoutChest.length);
+    assert.equal(vrm0Findings.length, 1);
+    assert.match(vrm0Findings[0]!.reason, /missing: chest\./u);
+
+    // VRM 1.0 forbids `upperChest` without `chest` and finger child without its parent,
+    // while keeping usable source slots.
+    const spineNode: number = slots.findIndex(({ bone }): boolean => bone === "spine");
+    const handNode: number = slots.findIndex(({ bone }): boolean => bone === "leftHand");
+    const upperNode: number = parents.length;
+    const fingerNode: number = parents.length + 1;
+    const extendedParents: (number | undefined)[] = [...parents, spineNode, handNode];
+    const vrm1Invalid: IHumanoidSlot[] = [
+      ...withoutChest,
+      { bone: "upperChest", node: upperNode },
+      { bone: "leftIndexDistal", node: fingerNode },
+    ];
+    const vrm1Findings: IAutoMovieGltfInspection.IFinding[] = [];
+    const vrm1Kept: IHumanoidSlot[] = admitVrmHumanoid(
+      vrm1Invalid,
+      extendedParents,
+      "rig",
+      vrm1Findings,
+      "1.0",
+    );
+    assert.equal(vrm1Kept.length, vrm1Invalid.length);
+    assert.ok(
+      vrm1Findings.some(({ reason }): boolean =>
+        reason.includes('"upperChest" requires "chest"'),
+      ),
+      JSON.stringify(vrm1Findings),
+    );
+    assert.ok(
+      vrm1Findings.some(({ reason }): boolean =>
+        reason.includes('"leftIndexDistal" requires "leftIndexIntermediate"'),
+      ),
+      JSON.stringify(vrm1Findings),
+    );
+  });
 });

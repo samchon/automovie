@@ -85,6 +85,7 @@ describe("readVrmaMotion", (): void => {
   const PATH: string = "extensions.VRMC_vrm_animation";
   /** What each defect leaves of the seventeen bones and two expressions. */
   const cases: readonly [string, (extension: Extension, bones: Bones) => void, string[], number, number][] = [
+    ["a missing version", (e: Extension): void => { delete e.specVersion; }, ["specVersion"], 17, 2],
     ["an unknown version", (e: Extension): void => { e.specVersion = "2.0"; }, ["specVersion"], 17, 2],
     ["a missing required bone", (_e: Extension, b: Bones): void => { delete b.leftHand; }, ["humanoid"], 16, 2],
     // The spine shares the node of the chest, so it is left out and then missing.
@@ -107,6 +108,42 @@ describe("readVrmaMotion", (): void => {
       assert.equal(source.declared.pairs.length, bones);
       assert.equal(source.declared.channels.length, expressions);
     });
+
+  test("reports VRMA scale and non-hips translation tracks while preserving usable data", (): void => {
+    const fixture: createMotionFixture.IMotionFixture = createMotionFixture();
+    const bones: Bones = Object.fromEntries(
+      [...fixture.bones].map(([bone, node]: [string, number]) => [bone, { node }]),
+    );
+    const spineNode: number = fixture.bones.get("spine")!;
+    const hipsNode: number = fixture.bones.get("hips")!;
+    fixture.tracks.push(
+      { node: hipsNode, path: "scale", times: [0, 1], values: [1, 1, 1, 2, 2, 2] },
+      { node: spineNode, path: "translation", times: [0, 1], values: [0, 0, 0, 0, 0.2, 0] },
+    );
+    const bytes: Uint8Array = encodeMotionFixture(fixture, {
+      extensionsUsed: ["VRMC_vrm_animation"],
+      extensions: {
+        VRMC_vrm_animation: {
+          specVersion: "1.0",
+          humanoid: { humanBones: bones },
+        },
+      },
+    });
+    const source: IAutoMovieMotionImport = AutoMovieIngestMotion.readVrma(bytes);
+    assert.equal(source.takes.length, 1);
+    assert.equal(source.declared.pairs.length, fixture.bones.size);
+    assert.equal(source.reading.findings.length, 2, JSON.stringify(source.reading.findings));
+    assert.ok(
+      source.reading.findings.some(({ reason }): boolean =>
+        reason.includes('bone "hips"') && reason.includes("scale"),
+      ),
+    );
+    assert.ok(
+      source.reading.findings.some(({ reason }): boolean =>
+        reason.includes('bone "spine"') && reason.includes("translation"),
+      ),
+    );
+  });
 
   test("declares nothing where the extension is missing or no object", (): void => {
     for (const [root, places] of [[{}, [PATH]], [{ extensions: { VRMC_vrm_animation: [] } }, [PATH, PATH]]] as const) {

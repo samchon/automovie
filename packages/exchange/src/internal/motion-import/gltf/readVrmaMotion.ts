@@ -53,7 +53,12 @@ export function readVrmaMotion(
   }
   const extension: Record<string, unknown> = object(declaration, PATH);
   const version: unknown = extension.specVersion;
-  if (version !== undefined && version !== "1.0" && version !== "1.0-draft")
+  if (version === undefined)
+    findings.push({
+      path: `${PATH}.specVersion`,
+      reason: "The file states no specVersion and was read as 1.0.",
+    });
+  else if (version !== "1.0" && version !== "1.0-draft")
     findings.push({
       path: `${PATH}.specVersion`,
       reason: `The file states the unknown version ${JSON.stringify(version)} and was read as 1.0.`,
@@ -86,7 +91,40 @@ export function readVrmaMotion(
           structure.parentByIndex,
           `${PATH}.humanoid`,
           findings,
+          "1.0",
         );
+  const boneByNodeId: Map<string, string> = new Map(
+    slots.map(
+      ({ bone, node }: IHumanoidSlot): [string, string] => [
+        nodes[node]!.id,
+        bone,
+      ],
+    ),
+  );
+  for (let takeIndex: number = 0; takeIndex < takes.length; ++takeIndex) {
+    const take = takes[takeIndex]!;
+    for (
+      let trackIndex: number = 0;
+      trackIndex < take.tracks.length;
+      ++trackIndex
+    ) {
+      const { channel } = take.tracks[trackIndex]!;
+      if (channel.kind !== "node") continue;
+      const bone: string | undefined = boneByNodeId.get(channel.node);
+      if (bone === undefined) continue;
+      if (channel.path === "scale") {
+        findings.push({
+          path: `animations[${takeIndex}].channels[${trackIndex}]`,
+          reason: `VRMA humanoid bone "${bone}" (${channel.node}) has a scale track, which VRMC_vrm_animation forbids. It was kept.`,
+        });
+      } else if (bone !== "hips" && channel.path === "translation") {
+        findings.push({
+          path: `animations[${takeIndex}].channels[${trackIndex}]`,
+          reason: `VRMA humanoid bone "${bone}" (${channel.node}) has a translation track; only "hips" may translate. It was kept.`,
+        });
+      }
+    }
+  }
   const pairs: IAutoMovieMotionImport.IDeclaredPair[] = slots
     .filter(
       ({ bone }: IHumanoidSlot): boolean =>

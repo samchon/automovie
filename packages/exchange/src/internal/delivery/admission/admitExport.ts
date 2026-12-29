@@ -144,6 +144,7 @@ export function admitExport(
       catalog,
       props.names ?? "source",
       errors,
+      props.jointMappings,
     );
     transferred = true;
     return {
