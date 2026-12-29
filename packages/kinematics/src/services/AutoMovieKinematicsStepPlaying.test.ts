@@ -273,5 +273,24 @@ describe("The movement that is finished at a second", (): void => {
     const projected = acceptStaged(AutoMovieKinematicsStepPlaying.ways(timed, played.movement));
     assert.equal(projected.length, 1);
     assert.equal(projected[0]!.statement, 2);
+
+    // Incremental move() with `made` preserves unchanged body pieces by reference and matches fresh bit-for-bit across edit/revert.
+    const stated = AutoMovieKinematicsMovementWriting.stand(passes, staging, timed.schedule.seconds);
+    const baseInput = {
+      stated,
+      led: [],
+      taken: [],
+      added: AutoMovieKinematicsMovementJoining.EMPTY_LAYER,
+      corrections: [],
+      raised: [],
+      moved: [],
+      masses: [],
+      runs: [],
+      outside: AutoMovieKinematicsMovementJoining.EMPTY_OUTSIDE,
+    };
+    const coldMoved = acceptStaged(AutoMovieKinematicsStepPlaying.move(timed, baseInput));
+    const reusedMoved = acceptStaged(AutoMovieKinematicsStepPlaying.move(timed, { ...baseInput, made: coldMoved.made }));
+    assert.deepEqual(reusedMoved.pieces, coldMoved.pieces);
+    assert.equal(reusedMoved.pieces[0], coldMoved.pieces[0]);
   });
 });

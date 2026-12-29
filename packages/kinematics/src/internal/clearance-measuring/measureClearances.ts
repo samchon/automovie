@@ -218,18 +218,25 @@ export function measureClearances(
     if (remaining.length === 0) return;
     // If every remaining pair matches one complete earlier search on this interval
     // with identical rigs and curves on `time`, reuse it directly without running boundApartLinks.
+    let remainingSearch: ReturnType<typeof pairSearch> | undefined;
+    const searchForRemaining = (): ReturnType<typeof pairSearch> => {
+      if (remainingSearch === undefined) {
+        const nearSet: Set<ISolidUnit> = new Set();
+        for (let i: number = 0; i < remaining.length; ++i) {
+          nearSet.add(remaining[i]!.a);
+          nearSet.add(remaining[i]!.b);
+        }
+        remainingSearch = pairSearch(motion, time, remaining.length, [...nearSet].map(({ body }) => body));
+      }
+      return remainingSearch;
+    };
     if (
       recalledRows !== null &&
       recalledSearch !== undefined &&
       recalledRows.length === remaining.length &&
       recalledSearch.size === remaining.length
     ) {
-      const nearSet: Set<ISolidUnit> = new Set();
-      for (let i: number = 0; i < remaining.length; ++i) {
-        nearSet.add(remaining[i]!.a);
-        nearSet.add(remaining[i]!.b);
-      }
-      const search = pairSearch(motion, time, remaining.length, [...nearSet].map(({ body }) => body));
+      const search = searchForRemaining();
       if (search && samePairSearch(recalledSearch, search, time)) {
         for (const [index, row] of recalledRows.entries())
           for (const [position, one] of row.entries())
@@ -237,7 +244,12 @@ export function measureClearances(
         return;
       }
     }
-    if (props.lastSearch?.measured.searches?.size) {
+    if (
+      props.last !== null &&
+      props.lastSearch &&
+      props.lastSearch !== props.last &&
+      props.lastSearch.measured.searches?.size
+    ) {
       retained ??= prepareEarlier({ last: props.lastSearch, pieces, schedule, staging });
       const rows: (readonly IKnownPair[])[] = [];
       let previous: AutoMovieKinematicsClearanceMeasuring.IPairSearch | undefined;
@@ -249,12 +261,7 @@ export function measureClearances(
         rows.push(candidate.whole);
       }
       if (rows.length === remaining.length && previous !== undefined) {
-        const nearSet: Set<ISolidUnit> = new Set();
-        for (let i: number = 0; i < remaining.length; ++i) {
-          nearSet.add(remaining[i]!.a);
-          nearSet.add(remaining[i]!.b);
-        }
-        const search = pairSearch(motion, time, remaining.length, [...nearSet].map(({ body }) => body));
+        const search = searchForRemaining();
         if (search && samePairSearch(previous, search, time)) {
           for (const [index, row] of rows.entries())
             for (const [position, one] of row.entries())

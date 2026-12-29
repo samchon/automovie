@@ -89,11 +89,11 @@ export function playWay(
       reason: "The frame is balanced as a whole and its bank besides. The whole one holds the lean of every bend, so it counts alone.",
       fix: "Leave the balanced bank out.",
     }, ["course", "attitude", "bank"], "warning");
-  const place: IAutoMovieStagedCurve = unrollPieces(props.place);
+  const place: IAutoMovieStagedCurve = props.place.repeats !== undefined ? unrollPieces(props.place) : props.place;
   const attitude: IAutoMovieStagedCurve | null = props.attitude &&
-    keepAway(unrollPieces(props.attitude));
+    keepAway(props.attitude.repeats !== undefined ? unrollPieces(props.attitude) : props.attitude);
   const progress: IAutoMovieStagedCurve = keepOnWay(
-    unrollPieces(props.progress),
+    props.progress.repeats !== undefined ? unrollPieces(props.progress) : props.progress,
   );
 
   let diameter: number | undefined;
@@ -341,7 +341,7 @@ export function playWay(
     name: "heading" | "bank",
     stated: IAutoMovieStagedCurve,
   ): IAutoMovieStagedCurve {
-    const angle: IAutoMovieStagedCurve = unrollPieces(stated);
+    const angle: IAutoMovieStagedCurve = stated.repeats !== undefined ? unrollPieces(stated) : stated;
     const [from, to]: readonly [number, number] = [
       progress.times[0]!,
       progress.times.at(-1)!,

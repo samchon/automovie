@@ -50,7 +50,7 @@ export function timePath(
     (
       track: AutoMovieKinematicsPathTiming.ITrack,
     ): AutoMovieKinematicsPathTiming.ITrack =>
-      track.curve.repeats === true
+      track.curve.repeats !== undefined
         ? { ...track, curve: unrollPieces(track.curve) }
         : track,
   );

@@ -79,10 +79,12 @@ export function playMovement(
     movement.added,
     movement,
   );
-  const solved: readonly IAutoMovieResolvedPieces[] = [
-    ...movement.corrections,
-    ...movement.raised,
-  ];
+  const solved: readonly IAutoMovieResolvedPieces[] =
+    movement.raised.length === 0
+      ? movement.corrections
+      : movement.corrections.length === 0
+        ? movement.raised
+        : [...movement.corrections, ...movement.raised];
   const inner: IAutoMovieResolvedPieces[] = [];
   const outer: IAutoMovieResolvedPieces[] = [];
   for (const one of solved) {
@@ -92,17 +94,35 @@ export function playMovement(
       outer.push({ ...one, coordinates: one.coordinates.map(() => null) });
     } else outer.push(one);
   }
-  const moved: readonly IAutoMovieResolvedPieces[] = movement.runs.flatMap(
-    ({ run }) => run.pieces,
-  );
-  const free: readonly IAutoMovieResolvedPieces[] = moved.filter(
-    (one) => one.place !== null,
-  );
+  const moved: readonly IAutoMovieResolvedPieces[] =
+    movement.runs.length === 0
+      ? EMPTY_PIECES
+      : movement.runs.flatMap(({ run }) => run.pieces);
+  const free: readonly IAutoMovieResolvedPieces[] =
+    moved.length === 0
+      ? EMPTY_PIECES
+      : moved.filter((one) => one.place !== null);
 
-  let beforeStops: Map<number, ReadonlyMap<number, IAutoMovieStagedCurve>> | undefined =
-    made?.beforeStops === undefined ? undefined : new Map(made.beforeStops);
-  let ledJoints: Map<number, readonly IMadeMovement.ILedJoints[]> | undefined =
-    made?.led === undefined ? undefined : new Map(made.led);
+  let beforeStops: Map<number, ReadonlyMap<number, IAutoMovieStagedCurve>> | undefined;
+  let beforeStopsRef: ReadonlyMap<number, ReadonlyMap<number, IAutoMovieStagedCurve>> | undefined =
+    made?.beforeStops;
+  let ledJoints: Map<number, readonly IMadeMovement.ILedJoints[]> | undefined;
+  let ledJointsRef: ReadonlyMap<number, readonly IMadeMovement.ILedJoints[]> | undefined =
+    made?.led;
+  const ensureBeforeStops = (): Map<number, ReadonlyMap<number, IAutoMovieStagedCurve>> => {
+    if (beforeStops === undefined) {
+      beforeStops = beforeStopsRef === undefined ? new Map() : new Map(beforeStopsRef);
+      beforeStopsRef = beforeStops;
+    }
+    return beforeStops;
+  };
+  const ensureLedJoints = (): Map<number, readonly IMadeMovement.ILedJoints[]> => {
+    if (ledJoints === undefined) {
+      ledJoints = ledJointsRef === undefined ? new Map() : new Map(ledJointsRef);
+      ledJointsRef = ledJoints;
+    }
+    return ledJoints;
+  };
   const joints: IAutoMovieStagingResult<IMadeMovement.IParts> = layByBody(
     listInputs(movement.stated, added.pieces, inner, moved),
     made?.joints,
@@ -114,20 +134,26 @@ export function playMovement(
       );
       if (!folded.success) return folded;
       // Only bodies whose joint inputs changed need a new reference for later corrections.
-      if (beforeStops !== undefined)
-        for (const body of bodies) beforeStops.delete(body);
-      if (ledJoints !== undefined)
-        for (const body of bodies) ledJoints.delete(body);
+      if (beforeStopsRef !== undefined) {
+        for (const body of bodies)
+          if (beforeStopsRef.has(body)) ensureBeforeStops().delete(body);
+      }
+      if (ledJointsRef !== undefined) {
+        for (const body of bodies)
+          if (ledJointsRef.has(body)) ensureLedJoints().delete(body);
+      }
       // A joint that one stop has braked before keeps the curve from before that one.
       const remember = (
         body: number,
         curves: ReadonlyMap<number, IAutoMovieStagedCurve>,
-      ): void =>
-        void (beforeStops ??= new Map()).set(body, new Map([...curves, ...(beforeStops.get(body) ?? [])]));
+      ): void => {
+        const map = ensureBeforeStops();
+        map.set(body, new Map([...curves, ...(map.get(body) ?? [])]));
+      };
       const rememberLed = (
         body: number,
         records: readonly IMadeMovement.ILedJoints[],
-      ): void => void (ledJoints ??= new Map()).set(body, records);
+      ): void => void ensureLedJoints().set(body, records);
       const stood: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = keepLocks(
         timed,
         keepSwings(timed, keepRanges(timed, folded.value, remember), inner, remember),
@@ -222,8 +248,8 @@ export function playMovement(
       made: {
         of,
         joints: joints.value,
-        ...(beforeStops?.size ? { beforeStops } : {}),
-        ...(ledJoints?.size ? { led: ledJoints } : {}),
+        ...(beforeStopsRef?.size ? { beforeStops: beforeStopsRef } : {}),
+        ...(ledJointsRef?.size ? { led: ledJointsRef } : {}),
         carried: carried.value,
         rooted: rooted.value,
         kept: kept.value,
@@ -233,6 +259,8 @@ export function playMovement(
     },
   };
 }
+
+const EMPTY_PIECES: readonly IAutoMovieResolvedPieces[] = [];
 
 /**
  * Keep the played curves up to the decision that began this leg.

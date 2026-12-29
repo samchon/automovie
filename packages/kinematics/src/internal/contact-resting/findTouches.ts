@@ -48,6 +48,7 @@ import type { IFoundTouch } from "./IFoundTouch";
 import type { IOpenCrossing } from "./IOpenCrossing";
 import { countTouches } from "./countTouches";
 import { findFirstTouch } from "./findFirstTouch";
+import { isTouchPair } from "./isTouchPair";
 import { meetingsOf } from "./meetingsOf";
 import { partTouches } from "./partTouches";
 import { prepareGapReader } from "./prepareGapReader";
