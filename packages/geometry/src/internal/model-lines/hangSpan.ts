@@ -69,15 +69,62 @@ export function hangSpan(
   );
   const count: number = Math.max(1, Math.ceil(2 * half / step));
   const points: IAutoMovieVector3[] = [start];
-  for (let i: number = 1; i < count; ++i) {
-    const step: number = 2 * half * (i / count);
-    const share: number = i / count;
-    points.push({
-      x: sx + share * dx,
-      // cosh(first + step) - cosh(first), without the loss of a flat curve.
-      y: sy + 2 * size * sinhBinary64(first + step / 2) * sinhBinary64(step / 2),
-      z: sz + share * dz,
-    });
+  if (count > 1) {
+    // Certified geometric recurrence for `exp(first + i * h)` and `exp(i * h)` with `h = half / count`:
+    // accumulates at most ~1 ULP relative error per step, so height error stays within
+    // `wide * count * Number.EPSILON * (1 + sinh(|last|) / half)`. Keep the Taylor series
+    // branch for small arguments and fall back to direct exponentials whenever the certified
+    // bound is not safely below `within`.
+    const stepHalf: number = half / count;
+    const g: number = expBinary64(stepHalf);
+    const eFirst: number = expBinary64(first);
+    const eHalf: number = Math.abs(last) <= 700 ? expBinary64(Math.abs(last)) : Infinity;
+    const sinhLastBound: number = eHalf < Infinity ? (eHalf - 1 / eHalf) / 2 : Infinity;
+    const errorBound: number =
+      wide * count * Number.EPSILON * (1 + sinhLastBound / half) * 4;
+    const useRecurrence: boolean =
+      g > 0 &&
+      g < Infinity &&
+      eFirst > 1e-150 &&
+      eFirst < 1e150 &&
+      eHalf < 1e150 &&
+      errorBound < within * 1e-3;
+    if (useRecurrence) {
+      let eMid: number = eFirst;
+      let eStep: number = 1;
+      for (let i: number = 1; i < count; ++i) {
+        eMid *= g;
+        eStep *= g;
+        const halfStep: number = stepHalf * i;
+        const midArg: number = first + halfStep;
+        const share: number = i / count;
+        const sinhMid: number =
+          Math.abs(midArg) < 1e-4
+            ? midArg * (1 + (midArg * midArg) / 6 * (1 + (midArg * midArg) / 20))
+            : (eMid - 1 / eMid) / 2;
+        const sinhHalf: number =
+          halfStep < 1e-4
+            ? halfStep * (1 + (halfStep * halfStep) / 6 * (1 + (halfStep * halfStep) / 20))
+            : (eStep - 1 / eStep) / 2;
+        points.push({
+          x: sx + share * dx,
+          // cosh(first + 2*halfStep) - cosh(first), without the loss of a flat curve.
+          y: sy + 2 * size * sinhMid * sinhHalf,
+          z: sz + share * dz,
+        });
+      }
+    } else {
+      for (let i: number = 1; i < count; ++i) {
+        const stepAt: number = 2 * half * (i / count);
+        const share: number = i / count;
+        points.push({
+          x: sx + share * dx,
+          // cosh(first + step) - cosh(first), without the loss of a flat curve.
+          y: sy + 2 * size * sinhBinary64(first + stepAt / 2) * sinhBinary64(stepAt / 2),
+          z: sz + share * dz,
+        });
+      }
+    }
   }
   points.push(end);
   const ux: number = dx / wide;

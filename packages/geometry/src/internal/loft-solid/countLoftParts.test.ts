@@ -48,3 +48,57 @@ test("samples stand no closer than two details, and four parts follow a quarter 
 test("sketch points closer than two details take two parts", () => {
   assert.equal(countLoftParts(0.5, [arc(1, 5)]), 2);
 });
+
+test("bounds part-count probes after a sharp increase in curvature and matches exhaustive first passing counts (#8661)", () => {
+  const exhaustive = (detail: number, lines: readonly Line[]): number => {
+    const longest: number = Math.max(...lines.map(({ length }) => length));
+    const allowance: number = 0.001 * detail / 2;
+    const evalOld = ({ length, bends, across }: Line, p: number): number => {
+      if (length === 0) return 0;
+      if (bends === null) return Infinity;
+      const start: number = Math.hypot(...bends[0]);
+      const end: number = Math.hypot(...bends[1]);
+      const facing: number = bends[0][0] * bends[1][0] + bends[0][1] * bends[1][1] + bends[0][2] * bends[1][2];
+      const bend: number = Math.max(start, end);
+      const change: number = (Math.abs(facing < 0 ? start + end : start - end) +
+        Math.abs(across[0] - across[1])) / length + length * bend * bend * bend / 2;
+      const r: number = length / p / Math.SQRT2;
+      return r * r * r * (bend * bend * bend * r / 8 + change / 11);
+    };
+    if (longest <= 2 * detail)
+      return lines.every((l) => evalOld(l, 1) <= allowance) ? 1 : 2;
+    const most: number = Math.max(4, Math.ceil(longest / (2 * detail)));
+    let p: number = 2;
+    for (const l of lines) while (p < most && evalOld(l, p) > allowance) ++p;
+    return p;
+  };
+
+  for (const detail of [0.05, 0.025, 0.001]) {
+    const cases: readonly (readonly Line[])[] = [
+      [arc(1, 0), arc(1, 25)],
+      [arc(1, 0.1), { length: 1, bends: [[0, 12, 0], [0, -12, 0]], across: [1, 4] }],
+      [arc(1, 0), { length: 0, bends: null, across: [0, 0] }, arc(1, 40)],
+      [arc(1, 0), { length: 1, bends: null, across: [0, 0] }],
+    ];
+    for (const lines of cases) {
+      assert.equal(countLoftParts(detail, lines), exhaustive(detail, lines));
+    }
+  }
+
+  // Count bends reads on a sharp jump (most = 500 at detail 0.001): hoisted norms read bends once per line, not O(most).
+  for (const detail of [0.002, 0.001]) {
+    let bendsReads: number = 0;
+    const sharp: Line = {
+      length: 1,
+      get bends(): Line["bends"] {
+        ++bendsReads;
+        return [[18, 0, 0], [-18, 0, 0]];
+      },
+      across: [0, 5],
+    };
+    const parts: number = countLoftParts(detail, [arc(1, 0), sharp]);
+    assert.equal(parts, exhaustive(detail, [arc(1, 0), { length: 1, bends: [[18, 0, 0], [-18, 0, 0]], across: [0, 5] }]));
+    assert.ok(parts > 50, `expected large jump > 50, got ${parts}`);
+    assert.ok(bendsReads <= 4, `expected hoisted bends reads <= 4, got ${bendsReads}`);
+  }
+});

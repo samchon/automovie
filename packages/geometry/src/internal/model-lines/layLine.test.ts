@@ -569,3 +569,51 @@ test("tautLine sweeps a single drum once and scans chains of missed drums linear
   ]);
   assert.ok(nclose(two.length, 4 + 2 * Math.sqrt(0.75) + 2 * 0.5 * (Math.PI / 6), 1e-10));
 });
+
+test("Certify a recurrence for uniformly spaced hanging line heights", (): void => {
+  const directY = (
+    start: IAutoMovieVector3,
+    end: IAutoMovieVector3,
+    length: number,
+    within: number,
+  ): readonly number[] => {
+    const dx: number = end.x - start.x;
+    const rise: number = end.y - start.y;
+    const dz: number = end.z - start.z;
+    const wide: number = Math.hypot(dx, dz);
+    const flat: number = Math.sqrt((length - rise) * (length + rise));
+    const half: number = hangingCurve(flat / wide, Math.max(Number.EPSILON, within / (32 * length)));
+    const size: number = wide / (2 * half);
+    const middle: number = Math.asinh(rise / flat);
+    const first: number = middle - half;
+    const stepBound: number = Math.sqrt((8 * within) / size);
+    const step: number = Math.min(0.5, stepBound * expBinary64(-Math.min(0.5, stepBound) / 4));
+    const count: number = Math.max(1, Math.ceil((2 * half) / step));
+    const ys: number[] = [start.y];
+    for (let i: number = 1; i < count; ++i) {
+      const s: number = (2 * half * i) / count;
+      ys.push(start.y + 2 * size * Math.sinh(first + s / 2) * Math.sinh(s / 2));
+    }
+    ys.push(end.y);
+    return ys;
+  };
+
+  const cases: readonly { readonly name: string; readonly start: IAutoMovieVector3; readonly end: IAutoMovieVector3; readonly length: number; readonly within: number }[] = [
+    { name: "flat-8", start: at(0, 0), end: at(10, 0), length: 10.0005, within: 1e-4 },
+    { name: "moderate-16", start: at(0, 0), end: at(10, 2), length: 13, within: 2e-3 },
+    { name: "steep-long", start: at(0, 0), end: at(4, 3), length: 12, within: 5e-4 },
+    { name: "very-slack", start: at(0, 0), end: at(1, 0), length: 8, within: 1e-3 },
+  ];
+
+  for (const { name, start, end, length, within } of cases) {
+    const span = hangSpan(start, end, length, within);
+    const expected = directY(start, end, length, within);
+    assert.equal(span.points.length, expected.length, name);
+    let maxErr: number = 0;
+    for (let i: number = 0; i < expected.length; ++i) {
+      const err: number = Math.abs(span.points[i]!.y - expected[i]!);
+      if (err > maxErr) maxErr = err;
+    }
+    assert.ok(maxErr <= within * 1e-3 + 1e-12, `${name}: maxErr=${maxErr} vs within=${within}`);
+  }
+});

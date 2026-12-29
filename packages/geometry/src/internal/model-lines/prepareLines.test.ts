@@ -340,3 +340,80 @@ test("missing, negative and unrepresentable line inputs report their own source 
   assert.deepEqual(failure.errors.map((error) => error.segments),
     [["lines", 0], ["lines", 1], ["lines", 2], ["lines", 3]]);
 });
+
+test("Iterate only connected runs of movable line contacts", async (): Promise<void> => {
+  const { tautLine } = await import("./tautLine");
+  const axis: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+  const pt = (x: number, y: number): { readonly type: "point"; readonly at: IAutoMovieVector3 } =>
+    ({ type: "point", at: { x, y, z: 0 } });
+
+  for (const loneCount of [8, 16]) {
+    let loneReads: number = 0;
+    let pairReads: number = 0;
+    const makeCounted = (
+      x: number,
+      y: number,
+      sideY: number,
+      onRead: () => void,
+    ) => ({
+      type: "round" as const,
+      at: { x, y, z: 0 },
+      get radius(): number {
+        onRead();
+        return 0.5;
+      },
+      axis,
+      side: { x: 0, y: sideY, z: 0 },
+    });
+
+    const stops: Parameters<typeof tautLine>[0][number][] = [pt(0, 0)];
+    for (let i: number = 0; i < loneCount; ++i) {
+      const base: number = i * 4;
+      stops.push(makeCounted(base + 2, 0, 1, () => { ++loneReads; }));
+      stops.push(pt(base + 4, 0));
+    }
+    const pairStart: number = loneCount * 4;
+    // One coupled multi-body run at the tail that needs multiple iterations.
+    stops.push(makeCounted(pairStart + 2, 0, 1, () => { ++pairReads; }));
+    stops.push(makeCounted(pairStart + 4, 0, -1, () => { ++pairReads; }));
+    stops.push(pt(pairStart + 6, 0));
+
+    const result = tautLine(stops);
+    // Each lone body is touched in round 0 only (exact closed form); only the coupled pair iterates.
+    const singleBaseline = (() => {
+      let c: number = 0;
+      tautLine([pt(0, 0), makeCounted(2, 0, 1, () => { ++c; }), pt(4, 0)]);
+      return c;
+    })();
+    assert.equal(
+      loneReads,
+      loneCount * singleBaseline,
+      `loneCount=${loneCount}: lone bodies read radius ${loneReads} vs ${loneCount * singleBaseline}`,
+    );
+    assert.ok(pairReads > 2 * singleBaseline, `expected coupled pair to iterate, got ${pairReads}`);
+
+    // Bit-identical length against independent single-run + pair-run sum.
+    const loneLen: number = tautLine([
+      pt(0, 0),
+      { type: "round", at: { x: 2, y: 0, z: 0 }, radius: 0.5, axis, side: { x: 0, y: 1, z: 0 } },
+      pt(4, 0),
+    ]).length;
+    const pairLen: number = tautLine([
+      pt(0, 0),
+      { type: "round", at: { x: 2, y: 0, z: 0 }, radius: 0.5, axis, side: { x: 0, y: 1, z: 0 } },
+      { type: "round", at: { x: 4, y: 0, z: 0 }, radius: 0.5, axis, side: { x: 0, y: -1, z: 0 } },
+      pt(6, 0),
+    ]).length;
+    assert.ok(nclose(result.length, loneCount * loneLen + pairLen, 1e-12));
+
+    // Removing a separating point off the S-curve reunites two lone bodies into one shorter coupled pair.
+    const separated = tautLine([
+      pt(0, 0),
+      { type: "round", at: { x: 2, y: 0, z: 0 }, radius: 0.5, axis, side: { x: 0, y: 1, z: 0 } },
+      pt(3, 0.8),
+      { type: "round", at: { x: 4, y: 0, z: 0 }, radius: 0.5, axis, side: { x: 0, y: -1, z: 0 } },
+      pt(6, 0),
+    ]);
+    assert.ok(separated.length > pairLen, "removing fixed midpoint shortens the taut path");
+  }
+});

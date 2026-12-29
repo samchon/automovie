@@ -34,6 +34,7 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
     stations,
     along: (j) => lines[owned[j]!]!.cubic,
     round,
+    rowOffset: tips ? spill + 1 : 0,
   });
   const spread = (
     from: number, to: number, counts: readonly number[], breaks: readonly number[] = [],
