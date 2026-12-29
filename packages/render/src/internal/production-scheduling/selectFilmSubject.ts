@@ -133,13 +133,58 @@ export function selectFilmSubject(
             };
           }
           staged = listStagedPlays(reader, layout);
-          bodies = prepareFilmBodies(reader, playback?.bodies, layout, playAt, staged);
+          const cachedBodiesByEntry: Map<
+            string,
+            Readonly<Record<string, IAutoMovieRenderFilmProduction.IStagedBody>>
+          > = new Map();
+          const resolveBodies =
+            playback?.bodies === undefined
+              ? undefined
+              : (
+                  entryId: string,
+                ): Readonly<
+                  Record<string, IAutoMovieRenderFilmProduction.IStagedBody>
+                > => {
+                  let cached = cachedBodiesByEntry.get(entryId);
+                  if (cached === undefined) {
+                    cached = playback!.bodies!(entryId);
+                    cachedBodiesByEntry.set(entryId, cached);
+                  }
+                  return cached;
+                };
+          const cachedStagedObjectsByEntry: Map<
+            string,
+            ReadonlySet<THREE.Object3D>
+          > = new Map();
+          const stagedBodyObjects =
+            resolveBodies === undefined
+              ? undefined
+              : (entryId: string): ReadonlySet<THREE.Object3D> => {
+                  let objects = cachedStagedObjectsByEntry.get(entryId);
+                  if (objects === undefined) {
+                    const collected: Set<THREE.Object3D> = new Set();
+                    for (const body of Object.values(resolveBodies(entryId))) {
+                      if (body.object !== undefined) collected.add(body.object);
+                    }
+                    objects = collected;
+                    cachedStagedObjectsByEntry.set(entryId, objects);
+                  }
+                  return objects;
+                };
+          bodies = prepareFilmBodies(
+            reader,
+            resolveBodies,
+            layout,
+            playAt,
+            staged,
+          );
           environmentDrawGroups = prepareFilmEnvironmentDrawGroups(
             reader,
             production.scene,
             layout,
             playAt,
             sharedReadLayer,
+            stagedBodyObjects,
           );
           const cues: ReturnType<IAutoMovieCompilerFilm["events"]> = readEvents(statelessFilm(), reader);
           if (cues.value) {
@@ -254,6 +299,52 @@ export function selectFilmSubject(
                 ...(entryId === undefined ? {} : { entryId }),
               });
             };
+      function resolveNestedPlay(
+        shot: string,
+        sourceSecond: number,
+      ): {
+        readonly entryId: string;
+        readonly filmSeconds: number;
+        readonly exactClock: boolean;
+      } | null {
+        if (reader === undefined || layout === undefined) return null;
+        const candidates = [
+          ...layout.entries,
+          ...(layout.layers ?? []).flatMap((layer) => layer.clips),
+        ];
+        for (const entry of candidates) {
+          if (entry.type !== "play" || entry.play.shotId !== shot) continue;
+          const s0: number = entry.activeStart;
+          const c0: number | undefined = reader.layerClock(entry.entryId, s0)
+            .value?.shotSecond;
+          let rate: number = entry.play.playbackRate ?? 1;
+          let filmSeconds: number = s0 + sourceSecond;
+          if (c0 !== undefined) {
+            const probe: number =
+              entry.activeEnd > s0
+                ? s0 + Math.min(0.5, (entry.activeEnd - s0) * 0.5)
+                : s0 + 0.5;
+            const c1: number | undefined = reader.layerClock(
+              entry.entryId,
+              probe,
+            ).value?.shotSecond;
+            if (c1 !== undefined && probe > s0 && c1 !== c0) {
+              rate = (c1 - c0) / (probe - s0);
+            }
+            if (rate > 0) filmSeconds = s0 + (sourceSecond - c0) / rate;
+          }
+          const verified: number | undefined = reader.layerClock(
+            entry.entryId,
+            filmSeconds,
+          ).value?.shotSecond;
+          return {
+            entryId: entry.entryId,
+            filmSeconds,
+            exactClock: verified === sourceSecond,
+          };
+        }
+        return null;
+      }
       const placeNestedShot:
         | ((shot: string, time: number, seconds: number) => void)
         | undefined =
@@ -261,7 +352,17 @@ export function selectFilmSubject(
           ? undefined
           : (shot: string, time: number, seconds: number): void => {
               seekShot(shot, time, seconds);
-              planarMirrors?.sync?.();
+              const target = resolveNestedPlay(shot, time);
+              if (target !== null) {
+                const nestedPlaced = target.exactClock
+                  ? { shot, time, entryId: target.entryId }
+                  : undefined;
+                environmentDrawGroups?.place(target.filmSeconds, nestedPlaced);
+                planarMirrors?.sync?.();
+                bodies?.place(target.filmSeconds, nestedPlaced);
+              } else {
+                planarMirrors?.sync?.();
+              }
             };
       const filmSurfaceGraphics:
         | prepareFilmSurfaceGraphics.IHandle
@@ -329,6 +430,7 @@ export function selectFilmSubject(
           ...(playbackDiagnostics === undefined ? {} : { playbackDiagnostics }),
           ...(stagingDiagnostics === undefined ? {} : { stagingDiagnostics }),
           ...(environmentDrawGroups === undefined ? {} : { environmentDiagnostics: environmentDrawGroups.diagnostics }),
+          ...(filmSurfaceGraphics === undefined ? {} : { surfaceGraphicsDiagnostics: filmSurfaceGraphics.diagnostics }),
           ...(bodies === undefined ? {} : { bodyDiagnostics: bodies.diagnostics, bodyAllowances: bodies.allowances }),
           sample,
         });

@@ -1,3 +1,4 @@
+import { AutoMovieFilmOperations } from "@automovie/film";
 import { AutoMovieGeometryMath, AutoMovieGeometryPicture } from "@automovie/geometry";
 import { createTestProduction } from "../test/engine/createTestProduction";
 import { createTestSchedule } from "../test/engine/createTestSchedule";
@@ -7,6 +8,8 @@ import { setImmediate } from "node:timers/promises";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieCaptureSubject,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieCompilerRequest,
   IAutoMovieDrawFlowCall,
   IAutoMovieDrawnFilmCameras,
   IAutoMovieDrawnPass,
@@ -16,6 +19,7 @@ import type {
   IAutoMovieProductionSoundEvent,
   IAutoMovieDrawnSurfacePoint,
   IAutoMovieSoundRoom,
+  IAutoMovieStagedMotion,
   IAutoMovieTrackSeed,
   IAutoMovieTrackedPoint,
 } from "@automovie/interface";
@@ -1159,107 +1163,207 @@ describe("renderDrawnVideo", (): void => {
 
   test("delivers staged sound sources across browser capture serialization and direct production reader (#8847, #9001)", async (): Promise<void> => {
     const rate = { numerator: 24, denominator: 1 } as const;
-    const baseProd: IAutoMovieProductionReader = createTestProduction(
-      [
-        { shot: "shot-a", duration: 0.25 },
-        { shot: "shot-b", duration: 0.75 },
-      ],
-      rate,
-      "seq-video-9001",
-    );
+    const emptyMotion: IAutoMovieStagedMotion = {
+      type: "staged-motion",
+      staging: "st-video-9001",
+      digest: "",
+      interval: { start: 0, end: 1 },
+      relations: [],
+      events: [],
+      instants: [],
+      curves: [],
+      orders: [{ interval: { start: 0, end: 1 }, bodies: Int32Array.of() }],
+      bodies: [],
+    };
+    const makeShot = (id: string, duration: number, yaw180: boolean) => ({
+      type: "shot",
+      id,
+      name: null,
+      scene: { type: "reference", target: "scene", id: "sc" },
+      subjects: [],
+      source: {
+        start: { type: "second", seconds: 0 },
+        end: { type: "second", seconds: duration },
+      },
+      placement: {
+        type: "fixed",
+        frame: {
+          position: { x: 0, y: 0, z: 0 },
+          rotation: yaw180
+            ? { x: 0, y: 1, z: 0, w: 0 }
+            : { x: 0, y: 0, z: 0, w: 1 },
+        },
+      },
+      solve: { type: "track" },
+      lens: {
+        focalLength: 50,
+        sensorWidth: 36,
+        sensorHeight: 24,
+        shiftX: 0,
+        shiftY: 0,
+        near: 0.1,
+        far: 100,
+      },
+      focus: { type: "distance", metres: 4 },
+      exposure: { aperture: 4, shutter: 1 / 48, iso: 100, circleOfConfusion: 0.03 },
+      clearance: { type: "refuse", radius: 0.1 },
+      lightSet: null,
+    });
+    const members: Record<string, unknown>[] = [
+      { type: "staging", id: "st-video-9001", bodies: [], tolerance: { distance: 0.01, angle: 0.1, time: 0.001 } },
+      {
+        type: "scene",
+        id: "sc",
+        name: null,
+        staging: { type: "reference", target: "staging", id: "st-video-9001" },
+        environment: null,
+      },
+      makeShot("shot-a", 0.25, false),
+      makeShot("shot-b", 0.75, true),
+      {
+        type: "sequence",
+        id: "seq-video-9001",
+        name: "seq-video-9001",
+        rate,
+        entries: [
+          { type: "play", id: "play-0", shot: { type: "reference", target: "shot", id: "shot-a" }, trim: null, playbackRate: 1, transition: null },
+          { type: "play", id: "play-1", shot: { type: "reference", target: "shot", id: "shot-b" }, trim: null, playbackRate: 1, transition: null },
+        ],
+      },
+    ];
+    let traceSeq: number = 0;
+    const request: IAutoMovieCompilerRequest = {
+      trace: <V>(op: (req: IAutoMovieCompilerRequest) => V) => ({
+        value: op(request),
+        dependency: {
+          complete: true,
+          digest: `sha256:${String(++traceSeq).padStart(64, "0")}`,
+        },
+      }),
+      run: (_site: unknown, evaluate: (ctx: unknown) => unknown) =>
+        evaluate({
+          index: () => [],
+          service: (_name: string, fn: (input: unknown) => unknown, input: unknown) =>
+            fn(input),
+          member: (target: string, id: string) => {
+            const hit = members.find((m) => m.type === target && m.id === id);
+            return hit ? { id: hit.id, field: (name: string) => ({ value: hit[name] }) } : undefined;
+          },
+        }),
+      with: (): IAutoMovieCompilerRequest => request,
+      environment: {
+        compile: () => ({ success: true, value: null }),
+        display: () => ({ success: true, value: [] }),
+        lights: () => ({ success: true, value: null }),
+        lightSets: () => ({ success: true, value: [] }),
+      },
+      staging: {
+        compile: () => ({ success: true, value: { motion: emptyMotion, report: { statements: [] } } }),
+      },
+    } as unknown as IAutoMovieCompilerRequest;
+    const registry: IAutoMovieCompilerRegistry = {
+      register: ({
+        execute,
+      }: {
+        execute: (ctx: unknown, key: unknown) => unknown;
+      }) => (ctx: unknown, key: unknown) => execute(ctx, key),
+    } as unknown as IAutoMovieCompilerRegistry;
+    const prepared = AutoMovieFilmOperations.install(registry)(request).prepare("seq-video-9001");
+    assert.ok(prepared.success && prepared.value !== null);
+    const trackedProd: IAutoMovieProductionReader = prepared.value;
+
     let cartOffsetX: number = 4;
     let siteOffsetX: number = 3;
     let cameraReads: number = 0;
     let stagedReads: number = 0;
     let layerReads: number = 0;
-
-    const trackedProd: IAutoMovieProductionReader = {
-      ...baseProd,
-      layerCamera(entryId: string) {
-        ++cameraReads;
-        return {
-          success: true,
-          value: {
-            camera:
-              entryId === "play-0"
-                ? { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }
-                : { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 1, z: 0, w: 0 } },
-            projection: { fovDegrees: 45, near: 0.1, far: 100, aspect: 16 / 9, focalLengthMillimeters: 50 },
-          },
-        };
+    const origLayerCamera = trackedProd.layerCamera.bind(trackedProd);
+    Object.defineProperties(trackedProd, {
+      layerCamera: {
+        configurable: true,
+        value: (entryId: string, second: number) => {
+          ++cameraReads;
+          return origLayerCamera(entryId, second);
+        },
       },
-      layerStaged(_entryId: string, second: number) {
-        ++stagedReads;
-        return {
-          success: true,
-          value: {
-            motion: { bodies: [{ id: "cart" }] },
-            sample: {
-              second,
-              side: "right",
-              bodies: [
-                {
-                  type: "present",
-                  frames: Float64Array.of(cartOffsetX, 0, -2, 0, 0, 0, 1),
-                  values: Float64Array.of(),
-                  loose: [],
-                },
-              ],
-            },
-          },
-        };
-      },
-      layer(entryId: string, second: number) {
-        ++layerReads;
-        return {
-          success: true,
-          value: {
-            type: "play",
-            entryId,
-            view: {
-              environment: {
-                id: "env-video-9001",
-                key: "k-video-9001",
-                placements: [
+      layerStaged: {
+        configurable: true,
+        value: (_entryId: string, second: number) => {
+          ++stagedReads;
+          return {
+            success: true as const,
+            value: {
+              motion: { bodies: [{ id: "cart" }] },
+              sample: {
+                second,
+                side: "right" as const,
+                bodies: [
                   {
-                    id: "kiosk",
-                    entryId: "kiosk",
-                    path: ["kiosk"],
-                    iterations: [],
-                    frame: {
-                      position: { x: siteOffsetX + second * 2, y: 0, z: -2 },
-                      rotation: { x: 0, y: 0, z: 0, w: 1 },
-                    },
-                    model: null,
-                    bounds: null,
-                    anchored: false,
-                    anchoredParts: [],
+                    type: "present" as const,
+                    frames: Float64Array.of(cartOffsetX, 0, -2, 0, 0, 0, 1),
+                    values: Float64Array.of(),
+                    loose: [],
                   },
                 ],
-                spaces: [],
               },
-              draws: [
-                {
-                  placement: "kiosk",
-                  model: {
-                    affordances: [
-                      {
-                        id: "speaker",
-                        kind: "site",
-                        frame: {
-                          translation: { x: 1, y: 0, z: 0 },
-                          rotation: { x: 0, y: 0, z: 0, w: 1 },
-                        },
-                      },
-                    ],
-                  },
-                },
-              ],
             },
-          },
-        };
+          };
+        },
       },
-    } as unknown as IAutoMovieProductionReader;
+      layer: {
+        configurable: true,
+        value: (entryId: string, second: number) => {
+          ++layerReads;
+          return {
+            success: true as const,
+            value: {
+              type: "play" as const,
+              entryId,
+              view: {
+                environment: {
+                  id: "env-video-9001",
+                  key: "k-video-9001",
+                  placements: [
+                    {
+                      id: "kiosk",
+                      entryId: "kiosk",
+                      path: ["kiosk"],
+                      iterations: [],
+                      frame: {
+                        position: { x: siteOffsetX + second * 2, y: 0, z: -2 },
+                        rotation: { x: 0, y: 0, z: 0, w: 1 },
+                      },
+                      model: null,
+                      bounds: null,
+                      anchored: false,
+                      anchoredParts: [],
+                    },
+                  ],
+                  spaces: [],
+                },
+                draws: [
+                  {
+                    placement: "kiosk",
+                    model: {
+                      affordances: [
+                        {
+                          id: "speaker",
+                          kind: "site",
+                          frame: {
+                            translation: { x: 1, y: 0, z: 0 },
+                            rotation: { x: 0, y: 0, z: 0, w: 1 },
+                          },
+                        },
+                      ],
+                    },
+                  },
+                ],
+              },
+            },
+          };
+        },
+      },
+    });
 
     const speech = createDialogueReceiptFixture({
       line: "l1",

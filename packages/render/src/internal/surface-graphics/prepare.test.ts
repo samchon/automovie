@@ -1,17 +1,20 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { IAutoMovieFilmView, IAutoMovieModel, IAutoMovieSurfaceGraphic, IAutoMovieSurfaceGraphicLayerFootage, IAutoMovieSurfaceGraphicLayerShot, IAutoMovieSurfaceGraphicTrack, IAutoMovieTransform } from "@automovie/interface";
+import type { IAutoMovieCompilerEnvironment, IAutoMovieFilmView, IAutoMovieModel, IAutoMovieModelPublication, IAutoMovieProductionReader, IAutoMovieSurfaceGraphic, IAutoMovieSurfaceGraphicLayerFootage, IAutoMovieSurfaceGraphicLayerShot, IAutoMovieSurfaceGraphicTrack, IAutoMovieTransform } from "@automovie/interface";
 import * as THREE from "three";
 
 import { AutoMovieRenderDraw } from "../../draw/AutoMovieRenderDraw";
 import { AutoMovieRenderFilm } from "../../film/AutoMovieRenderFilm";
+import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
+import { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import { prepareFilmEnvironmentDrawGroups } from "../production-scheduling/prepareFilmEnvironmentDrawGroups";
 import { AutoMovieRenderSurfaceGraphic } from "../../scene/material/AutoMovieRenderSurfaceGraphic";
 import type { IAutoMovieRenderFilmResponseRenderer } from "../../scene/lighting/IAutoMovieRenderFilmResponseRenderer";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderPrepareSurfaceGraphicsProps } from "../../scene/material/IAutoMovieRenderPrepareSurfaceGraphicsProps";
 import { surfaceGraphicNodeName } from "../semantic-mask/surfaceGraphicNodeName";
+import { readSceneMedia } from "../volumetric-lighting/readSceneMedia";
 import type { IAutoMovieRenderSurfaceGraphicsObject } from "../../scene/material/IAutoMovieRenderSurfaceGraphicsObject";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { bindFormationClip } from "../formation-instancing/bindFormationClip";
@@ -1817,5 +1820,571 @@ describe("prepare", (): void => {
       subject.dispose();
     }
     assert.equal(graphicRoots().length, 0);
+  });
+
+  test("uses the scheduled set inside a monitor", async (): Promise<void> => {
+    const monitorGraphic: IAutoMovieSurfaceGraphic = {
+      emission: { kind: "emissive", luminance: 100 },
+      background: { r: 0.1, g: 0.1, b: 0.1, a: null, hex: null },
+      layers: [
+        {
+          kind: "shot",
+          x: 0,
+          y: 0,
+          width: 1,
+          height: 1,
+          shot: "corridor",
+          trimStart: 1.5,
+          trimEnd: 5.0,
+          rate: 0.5,
+          afterEnd: "hold",
+          pixels: 64,
+        },
+      ],
+    };
+    const makeBoxModel = (id: string, width: number = 1): IAutoMovieModel => ({
+      ...kiosk(width),
+      id,
+      materials: [
+        {
+          id: "mat",
+          name: "mat",
+          baseColor: { r: 0.5, g: 0.5, b: 0.5, a: 1, hex: null },
+          metallic: 0,
+          roughness: 0.8,
+          emissive: null,
+          opacity: 1,
+          baseColorTexture: null,
+        },
+      ],
+      parts: [
+        {
+          id: "body",
+          name: "body",
+          material: "mat",
+          attachedBone: null,
+          transform: null,
+          geometry: { type: "primitive", shape: { type: "box", width, height: 1, depth: 0.2 } },
+        },
+      ],
+    });
+    const guardDeskModel: IAutoMovieModel = makeBoxModel("guard-desk", 2);
+    const corridorWallModel: IAutoMovieModel = makeBoxModel("corridor-wall", 2);
+    const lampPub: IAutoMovieModelPublication = {
+      type: "model-publication",
+      id: "pub:corridor-lamp",
+      model: {
+        id: "corridor-lamp",
+        name: "corridor-lamp",
+        parts: corridorWallModel.parts,
+        affordances: [],
+        materials: corridorWallModel.materials,
+        images: [],
+      },
+    } as unknown as IAutoMovieModelPublication;
+    const corridorInstances: IAutoMovieCompilerEnvironment.IInstances = {
+      path: ["corridor", "lamps"],
+      frame: { position: { x: 0, y: 2, z: -3 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      prototypes: [{ id: "lamp", model: lampPub }],
+      transforms: [
+        {
+          id: "lamp-0",
+          prototype: "lamp",
+          translation: { x: 0, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+          scale: { x: 1, y: 1, z: 1 },
+        },
+      ],
+    };
+    const guardMedia = [{ scattering: 0.02, absorption: 0.01, anisotropy: 0.1 }];
+    const corridorMedia = [{ scattering: 0.25, absorption: 0.15, anisotropy: 0.5 }];
+
+    const baseProd = createTestProduction([
+      { shot: "guard-room", duration: 5 },
+      { shot: "corridor", duration: 5 },
+    ]);
+    let lookAtMonitor: boolean = false;
+    let corridorLayerReads: number = 0;
+    const bodyWrites: { readonly entry: string; readonly present: boolean; readonly x: number }[] = [];
+    const prod: IAutoMovieProductionReader = Object.assign(
+      Object.create(baseProd) as IAutoMovieProductionReader,
+      {
+        layerStaged(entryId: string, productionSecond: number) {
+          const isCorridor: boolean = entryId === "play-1";
+          const local: number = isCorridor ? productionSecond - 5 : productionSecond;
+          return {
+            success: true as const,
+            value: {
+              motion: {
+                staging: isCorridor ? "st-corridor" : "st-guard",
+                tolerance: { distance: 0.01, angle: 0.1, time: 0.001 },
+                duration: 5,
+                bodies: [{ id: isCorridor ? "bot" : "guard", rig: { bones: [], coordinates: [], sounds: {} } }],
+              },
+              sample: {
+                second: local,
+                side: "right" as const,
+                relations: new Int32Array(0),
+                bodies: [
+                  {
+                    type: "present" as const,
+                    frames: Float64Array.of(isCorridor ? 10 + local : 0, 0, -2, 0, 0, 0, 1),
+                    values: new Float64Array(0),
+                    velocities: null,
+                    rates: null,
+                    loose: [],
+                    looseSpeeds: null,
+                    cells: [],
+                  },
+                ],
+              },
+            },
+          };
+        },
+        layer(entryId: string, productionSecond: number) {
+          if (entryId === "play-1") {
+            ++corridorLayerReads;
+            const local: number = productionSecond - 5;
+            return {
+              success: true as const,
+              value: {
+                type: "play" as const,
+                entryId,
+                view: {
+                  shotId: "corridor",
+                  shotSecond: local,
+                  camera: {
+                    position: { x: 10, y: 1.5, z: -2 + local },
+                    rotation: { x: 0, y: 0, z: 0, w: 1 },
+                  },
+                  draws: [{ placement: "corridor/wall", model: corridorWallModel }],
+                  instances: [corridorInstances],
+                  media: corridorMedia,
+                  surfaceGraphics: [],
+                  practicalSurfaces: [],
+                  flames: [],
+                  fonts: [],
+                },
+              },
+            };
+          }
+          return {
+            success: true as const,
+            value: {
+              type: "play" as const,
+              entryId,
+              view: {
+                shotId: "guard-room",
+                shotSecond: productionSecond,
+                camera: {
+                  position: { x: 0, y: 1, z: 5 },
+                  rotation: { x: 0, y: 0, z: 0, w: 1 },
+                },
+                draws: [{ placement: "booth", model: guardDeskModel }],
+                instances: [],
+                media: guardMedia,
+                surfaceGraphics: [{ node: "booth", surface: "screen", key: 0, graphic: monitorGraphic }],
+                practicalSurfaces: [],
+                flames: [],
+                fonts: [],
+              },
+            },
+          };
+        },
+      },
+    );
+
+    // Start with an empty scene and a camera-only seek/seekShot hook (zero manual group toggling!).
+    const scene: THREE.Scene = new THREE.Scene();
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 100);
+    const guardBodyObj = new THREE.Group();
+    const botBodyObj = new THREE.Group();
+    scene.add(guardBodyObj, botBodyObj);
+
+    const subject = await AutoMovieRenderFilm.subject("monitor-scheduled-set-8994", {
+      durationSeconds: 10,
+      fps: 24,
+      create: async () => ({
+        scene,
+        camera,
+        playback: {
+          production: prod,
+          bodies: (
+            entryId: string,
+          ): Readonly<Record<string, IAutoMovieRenderFilmProduction.IStagedBody>> => {
+            if (entryId === "play-1") {
+              return {
+                bot: {
+                  object: botBodyObj,
+                  write: (state): void => {
+                    if (state.type === "present") {
+                      botBodyObj.visible = true;
+                      const x: number = state.frames[0]!;
+                      botBodyObj.position.set(x, 0, -2);
+                      bodyWrites.push({ entry: "play-1", present: true, x });
+                    } else {
+                      botBodyObj.visible = false;
+                      bodyWrites.push({ entry: "play-1", present: false, x: NaN });
+                    }
+                  },
+                },
+              };
+            }
+            return {
+              guard: {
+                object: guardBodyObj,
+                write: (state): void => {
+                  const present: boolean = state.type === "present";
+                  guardBodyObj.visible = present;
+                  bodyWrites.push({ entry: "play-0", present, x: 0 });
+                },
+              },
+            };
+          },
+        },
+        seek: (seconds: number): void => {
+          if (seconds < 5) {
+            camera.position.set(0, 1, 5);
+            if (lookAtMonitor) camera.lookAt(0, 1, 0);
+            else camera.lookAt(0, 1, 10);
+          } else {
+            camera.position.set(10, 1.5, -2 + (seconds - 5));
+            camera.lookAt(10, 1.5, -8);
+          }
+          camera.updateMatrixWorld(true);
+        },
+        seekShot: (shot: string, time: number): void => {
+          if (shot === "corridor") {
+            camera.position.set(10, 1.5, -2 + time);
+            camera.lookAt(10, 1.5, -8);
+          } else {
+            camera.position.set(0, 1, 5);
+            if (lookAtMonitor) camera.lookAt(0, 1, 0);
+            else camera.lookAt(0, 1, 10);
+          }
+          camera.updateMatrixWorld(true);
+        },
+        dispose: (): void => undefined,
+      }),
+    }).create();
+
+    let throwInNestedRender: boolean = false;
+    const nestedSnapshots: {
+      readonly guardRootVisible: boolean;
+      readonly corridorRootVisible: boolean;
+      readonly hasCorridorInstance: boolean;
+      readonly botVisible: boolean;
+      readonly botX: number;
+      readonly guardVisible: boolean;
+      readonly media: ReturnType<typeof readSceneMedia>;
+    }[] = [];
+
+    const hostRenderer = Object.assign(
+      renderer((target): void => {
+        if (target === null) return;
+        const guardRoot = scene.getObjectByName("environment:draw-groups:play-0");
+        const corridorRoot = scene.getObjectByName("environment:draw-groups:play-1");
+        const lampInst = corridorRoot?.getObjectByName("corridor/lamps/lamp-0");
+        nestedSnapshots.push({
+          guardRootVisible: guardRoot?.visible ?? false,
+          corridorRootVisible: corridorRoot?.visible ?? false,
+          hasCorridorInstance: lampInst !== undefined,
+          botVisible: botBodyObj.visible,
+          botX: botBodyObj.position.x,
+          guardVisible: guardBodyObj.visible,
+          media: readSceneMedia(scene),
+        });
+        if (throwInNestedRender) throw new Error("nested-render-failed");
+      }),
+      {
+        getViewport: (v: THREE.Vector4) => v,
+        setViewport: (): void => undefined,
+        getScissor: (v: THREE.Vector4) => v,
+        setScissor: (): void => undefined,
+        getScissorTest: (): boolean => false,
+        setScissorTest: (): void => undefined,
+      },
+    ) as unknown as THREE.WebGLRenderer;
+
+    try {
+      // 1. Off-screen: zero hidden target work!
+      lookAtMonitor = false;
+      await subject.seek(1.0);
+      AutoMovieRenderDraw.preparePlacedScene(subject, hostRenderer, 1.0);
+      assert.equal(corridorLayerReads, 0);
+      assert.equal(nestedSnapshots.length, 0);
+
+      // 2. Visible at t = 1.0 -> monitor shows corridor at source 1.5 + 0.5*1.0 = 2.0 s:
+      //    corridor draw, instance, body (botX = 12), and corridorMedia active; guard room hidden;
+      //    then outer guard-room set, body, and guardMedia restored after render!
+      lookAtMonitor = true;
+      await subject.seek(1.0);
+      AutoMovieRenderDraw.preparePlacedScene(subject, hostRenderer, 1.0);
+      assert.equal(nestedSnapshots.length, 1);
+      assert.deepEqual(nestedSnapshots[0], {
+        guardRootVisible: false,
+        corridorRootVisible: true,
+        hasCorridorInstance: true,
+        botVisible: true,
+        botX: 12,
+        guardVisible: false,
+        media: corridorMedia,
+      });
+      assert.equal(scene.getObjectByName("environment:draw-groups:play-0")?.visible, true);
+      assert.equal(scene.getObjectByName("environment:draw-groups:play-1")?.visible, false);
+      assert.equal(guardBodyObj.visible, true);
+      assert.equal(botBodyObj.visible, false);
+      assert.deepEqual(readSceneMedia(scene), guardMedia);
+
+      // 3. Failure during nested render STILL restores outer guard room set, body, and media!
+      throwInNestedRender = true;
+      await subject.seek(2.0);
+      assert.throws(
+        () => AutoMovieRenderDraw.preparePlacedScene(subject, hostRenderer, 2.0),
+        /nested-render-failed/u,
+      );
+      throwInNestedRender = false;
+      assert.equal(scene.getObjectByName("environment:draw-groups:play-0")?.visible, true);
+      assert.equal(scene.getObjectByName("environment:draw-groups:play-1")?.visible, false);
+      assert.equal(guardBodyObj.visible, true);
+      assert.equal(botBodyObj.visible, false);
+      assert.deepEqual(readSceneMedia(scene), guardMedia);
+
+      // 4. Reverse seek back to t = 1.0 renders corridor source 2.0 again and restores outer guard room.
+      await subject.seek(1.0);
+      AutoMovieRenderDraw.preparePlacedScene(subject, hostRenderer, 1.0);
+      assert.equal(nestedSnapshots.at(-1)?.botX, 12);
+      assert.equal(scene.getObjectByName("environment:draw-groups:play-0")?.visible, true);
+      assert.equal(guardBodyObj.visible, true);
+      assert.deepEqual(readSceneMedia(scene), guardMedia);
+      assert.ok(bodyWrites.some((w) => w.entry === "play-1" && w.present && w.x === 12));
+    } finally {
+      subject.dispose();
+    }
+  });
+
+  test("keeps scoped signs on their own surfaces", async (): Promise<void> => {
+    const makeScopedSign = (
+      width: number,
+      surfaceId: string = "screen",
+    ): IAutoMovieModel => ({
+      id: "sign",
+      name: null,
+      origin: "generated",
+      parts: [
+        {
+          id: "panel",
+          name: "panel",
+          material: "mat",
+          attachedBone: null,
+          transform: null,
+          geometry: {
+            type: "primitive",
+            shape: { type: "box", width, height: 0.6, depth: 0.05 },
+          },
+        },
+      ],
+      body: null,
+      materials: [
+        {
+          id: "mat",
+          name: "mat",
+          baseColor: { r: 0.2, g: 0.2, b: 0.2, a: 1, hex: null },
+          metallic: 0,
+          roughness: 0.8,
+          emissive: null,
+          opacity: 1,
+          baseColorTexture: null,
+        },
+      ],
+      asset: null,
+      affordances: [
+        {
+          id: surfaceId,
+          frame: { ...identity, translation: { x: 0, y: 1, z: 0 } },
+          extent: null,
+          width,
+          depth: 0.5,
+        },
+      ],
+    });
+
+    const signSmall: IAutoMovieModel = makeScopedSign(0.4, "screen");
+    const signLarge: IAutoMovieModel = makeScopedSign(1.2, "screen");
+    const signAltFace: IAutoMovieModel = makeScopedSign(0.8, "badge");
+
+    const baseProd = createTestProduction([{ shot: "signs", duration: 3 }]);
+    const prod: IAutoMovieProductionReader = Object.assign(
+      Object.create(baseProd) as IAutoMovieProductionReader,
+      {
+        layer(_entryId: string, seconds: number) {
+          const reversed: boolean = seconds >= 1 && seconds < 2;
+          const draws: IAutoMovieCompilerEnvironment.IDraw[] = reversed
+            ? [
+                { placement: "sign/large", model: signLarge },
+                { placement: "sign/small", model: signSmall },
+                { placement: "sign/alt", model: signAltFace },
+              ]
+            : [
+                { placement: "sign/small", model: signSmall },
+                { placement: "sign/large", model: signLarge },
+                { placement: "sign/alt", model: signAltFace },
+              ];
+          return {
+            success: true as const,
+            value: {
+              type: "play" as const,
+              entryId: "play-0",
+              view: {
+                shotId: "signs",
+                shotSecond: seconds,
+                environment: {
+                  id: "env-8995",
+                  key: reversed ? "rev" : "fwd",
+                  placements: [
+                    { id: "sign/small", entryId: "sign/small", path: ["sign", "small"], iterations: [], frame: { position: { x: -2, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, model: null, bounds: null, anchored: false, anchoredParts: [] },
+                    { id: "sign/large", entryId: "sign/large", path: ["sign", "large"], iterations: [], frame: { position: { x: 2, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, model: null, bounds: null, anchored: false, anchoredParts: [] },
+                    { id: "sign/alt", entryId: "sign/alt", path: ["sign", "alt"], iterations: [], frame: { position: { x: 0, y: 0, z: -2 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, model: null, bounds: null, anchored: false, anchoredParts: [] },
+                  ],
+                  spaces: [],
+                },
+                draws,
+                instances: [],
+                surfaceGraphics: [
+                  { node: "sign/small", surface: "screen", key: 0, graphic: plain },
+                  { node: "sign/large", surface: "screen", key: 0, graphic: plain },
+                  { node: "sign/alt", surface: "badge", key: 0, graphic: plain },
+                  { node: "sign/alt", surface: "missing-face", key: 0, graphic: plain },
+                ],
+                practicalSurfaces: [],
+                flames: [],
+                fonts: [],
+              },
+            },
+          };
+        },
+      },
+    );
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+    const subject = await AutoMovieRenderFilm.subject("scoped-signs-8995", {
+      durationSeconds: 3,
+      fps: 24,
+      create: async () => ({
+        scene,
+        camera,
+        playback: { production: prod },
+        seek: (): void => undefined,
+        dispose: (): void => undefined,
+      }),
+    }).create();
+
+    const widthOfGraphic = (node: string, surface: string): number => {
+      scene.updateMatrixWorld(true);
+      const root = scene.getObjectByName(surfaceGraphicNodeName(node, surface));
+      assert.ok(root !== undefined, `expected graphic root for ${node}/${surface}`);
+      const box = new THREE.Box3().setFromObject(root);
+      return box.max.x - box.min.x;
+    };
+
+    try {
+      await subject.seek(0.25);
+      // Both scoped models share id "sign" yet MUST bind their own 0.4 m vs 1.2 m vs 0.8 m surface extents!
+      assert.ok(Math.abs(widthOfGraphic("sign/small", "screen") - 0.4) < 1e-3);
+      assert.ok(Math.abs(widthOfGraphic("sign/large", "screen") - 1.2) < 1e-3);
+      assert.ok(Math.abs(widthOfGraphic("sign/alt", "badge") - 0.8) < 1e-3);
+      // Picking hits sign/large at its mounted placement (box centered at y = 0, x = 2).
+      camera.position.set(2, 0, 2);
+      camera.lookAt(2, 0, 0);
+      camera.updateMatrixWorld(true);
+      const hit = AutoMovieRenderInspection.pick({ scene, camera, point: { u: 0.5, v: 0.5 } });
+      assert.ok(hit.hits.length >= 1);
+      assert.equal(hit.hits[0]?.attributes.find((a) => a.id === "node")?.value, "sign/large");
+
+      // Partial error from missing-face on sign/alt MUST surface in diagnostics while keeping valid signs usable!
+      const diag = subject.inspectPlaced?.({
+        time: { filmTime: 0.25 },
+        scene,
+        camera,
+        width: 64,
+        height: 64,
+        mode: "capture",
+      });
+      assert.ok(
+        diag !== undefined &&
+          diag.findings.some((f) => f.message.includes("missing-face") || f.paths.includes("sign/alt")),
+        "partial surface-graphics error must surface in inspection diagnostics",
+      );
+
+      // Reordering draws at t = 1.25 preserves exact per-placement extents.
+      await subject.seek(1.25);
+      assert.ok(Math.abs(widthOfGraphic("sign/small", "screen") - 0.4) < 1e-3);
+      assert.ok(Math.abs(widthOfGraphic("sign/large", "screen") - 1.2) < 1e-3);
+    } finally {
+      subject.dispose();
+    }
+
+    // Warm-read work-count proof for 8 and 16 signs: warm seeks must NOT rescan view.draws!
+    for (const count of [8, 16]) {
+      const signModels = Array.from({ length: count }, (_, i) => makeScopedSign(0.4 + i * 0.05, "screen"));
+      const rawDraws = signModels.map((model, i) => ({ placement: `s/${i}`, model }));
+      const graphics = signModels.map((_, i) => ({ node: `s/${i}`, surface: "screen", key: 0, graphic: plain }));
+      let drawIterationReads: number = 0;
+      const countedDraws = new Proxy(rawDraws, {
+        get(target, prop, receiver) {
+          if (prop === Symbol.iterator || prop === "map") ++drawIterationReads;
+          const v: unknown = Reflect.get(target, prop, receiver);
+          return typeof v === "function" ? v.bind(target) : v;
+        },
+      });
+      const baseN = createTestProduction([{ shot: "many", duration: 2 }]);
+      const prodN: IAutoMovieProductionReader = Object.assign(
+        Object.create(baseN) as IAutoMovieProductionReader,
+        {
+          layer(_entryId: string, seconds: number) {
+            return {
+              success: true as const,
+              value: {
+                type: "play" as const,
+                entryId: "play-0",
+                view: {
+                  shotId: "many",
+                  shotSecond: seconds,
+                  draws: countedDraws,
+                  instances: [],
+                  surfaceGraphics: graphics,
+                  practicalSurfaces: [],
+                  flames: [],
+                  fonts: [],
+                },
+              },
+            };
+          },
+        },
+      );
+      const sceneN = new THREE.Scene();
+      const subjN = await AutoMovieRenderFilm.subject(`signs-${count}`, {
+        durationSeconds: 2,
+        fps: 24,
+        create: async () => ({
+          scene: sceneN,
+          camera: new THREE.PerspectiveCamera(),
+          playback: { production: prodN },
+          seek: (): void => undefined,
+          dispose: (): void => undefined,
+        }),
+      }).create();
+      try {
+        await subjN.seek(0.1);
+        const afterCold: number = drawIterationReads;
+        await subjN.seek(0.2);
+        await subjN.seek(0.3);
+        // Warm hits with identical signature must not re-iterate draws on every seek!
+        assert.equal(drawIterationReads, afterCold, `warm seeks re-iterated draws for N=${count}`);
+      } finally {
+        subjN.dispose();
+      }
+    }
   });
 });

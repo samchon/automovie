@@ -345,6 +345,8 @@ export function inspectFilmProduction(
     props.bodyDiagnostics?.();
   const environmentDrawFindings: ReturnType<NonNullable<IInspectFilmProductionProps["environmentDiagnostics"]>> | undefined =
     props.environmentDiagnostics?.();
+  const surfaceGraphicsFindings: ReturnType<NonNullable<IInspectFilmProductionProps["surfaceGraphicsDiagnostics"]>> | undefined =
+    props.surfaceGraphicsDiagnostics?.();
   const shot: IAutoMovieInspectionDiagnostics.IShotTime | undefined =
     stated.length === 1 && stated[0]!.shotPath !== undefined
       ? { path: stated[0]!.shotPath, time: stated[0]!.localSeconds }
@@ -367,6 +369,7 @@ export function inspectFilmProduction(
       ...camera.findings,
       ...(props.playbackDiagnostics?.findings ?? []),
       ...(environmentDrawFindings?.findings ?? []),
+      ...(surfaceGraphicsFindings?.findings ?? []),
       ...(bodies?.findings ?? []),
       ...(missed?.findings ?? []),
       ...(attention?.findings ?? []),
@@ -380,6 +383,7 @@ export function inspectFilmProduction(
       ...camera.coverage,
       ...(props.playbackDiagnostics?.coverage ?? []),
       ...(environmentDrawFindings?.coverage ?? []),
+      ...(surfaceGraphicsFindings?.coverage ?? []),
       ...(bodies?.coverage ?? []),
       ...(missed?.coverage ?? []),
       ...(attention?.coverage ?? []),

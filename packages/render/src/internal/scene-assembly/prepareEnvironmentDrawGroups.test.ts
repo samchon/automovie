@@ -2,16 +2,23 @@ import type {
   IAutoMovieCompilerEnvironment,
   IAutoMovieModel,
   IAutoMovieModelPublication,
+  IAutoMovieProductionReader,
+  IAutoMovieRigidTransform,
   IAutoMovieSceneDisplay,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
+import { AutoMovieRenderFilm } from "../../film/AutoMovieRenderFilm";
+import { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import { AutoMovieRenderSceneLayout } from "../../scene/assembly/AutoMovieRenderSceneLayout";
+import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
 import { drawWithRepeats } from "../repeat-batching/drawWithRepeats";
 import { SCENE_NODE_IDS } from "../semantic-mask/SCENE_NODE_IDS";
 import { createModel } from "../test/engine/createModel";
+import { createTestProduction } from "../test/engine/createTestProduction";
+import { prepareSceneModel } from "./prepareSceneModel";
 
 describe("AutoMovieRenderSceneLayout.prepareEnvironmentDrawGroups (#8760)", (): void => {
   function plantedInstances(
@@ -235,5 +242,285 @@ describe("AutoMovieRenderSceneLayout.prepareEnvironmentDrawGroups (#8760)", (): 
     } finally {
       groups.dispose();
     }
+  });
+
+  test("composes ordinary draws with placement and ride frames", async (): Promise<void> => {
+    const kitModel: IAutoMovieModel = { ...createModel(), id: "ride-kit" };
+    const halfSqrt2: number = Math.SQRT1_2;
+    const turn90Y: IAutoMovieRigidTransform["rotation"] = {
+      x: 0,
+      y: halfSqrt2,
+      z: 0,
+      w: halfSqrt2,
+    };
+    const restA: IAutoMovieRigidTransform = {
+      position: { x: 4, y: 0, z: -2 },
+      rotation: turn90Y,
+    };
+    const restB: IAutoMovieRigidTransform = {
+      position: { x: -4, y: 0, z: -2 },
+      rotation: turn90Y,
+    };
+    const restLead: IAutoMovieRigidTransform = {
+      position: { x: 0, y: 0, z: -6 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    };
+
+    const baseProd = createTestProduction([{ shot: "ride", duration: 4 }]);
+    const production: IAutoMovieProductionReader = Object.assign(
+      Object.create(baseProd) as IAutoMovieProductionReader,
+      {
+        layer(_entryId: string, productionSecond: number) {
+          const includeLead: boolean = productionSecond >= 1.25 && productionSecond < 1.75;
+          const riding: boolean = productionSecond >= 0.75 && productionSecond < 2.25;
+          const placements = [
+            ...(includeLead
+              ? [{
+                  id: "kit/lead",
+                  entryId: "kit/lead",
+                  path: ["kit", "lead"],
+                  iterations: [],
+                  frame: restLead,
+                  model: null,
+                  bounds: null,
+                  anchored: false,
+                  anchoredParts: [],
+                }]
+              : []),
+            {
+              id: "kit/a",
+              entryId: "kit/a",
+              path: ["kit", "a"],
+              iterations: [],
+              frame: restA,
+              model: null,
+              bounds: null,
+              anchored: false,
+              anchoredParts: [],
+            },
+            {
+              id: "kit/b",
+              entryId: "kit/b",
+              path: ["kit", "b"],
+              iterations: [],
+              frame: restB,
+              model: null,
+              bounds: null,
+              anchored: false,
+              anchoredParts: [],
+            },
+          ];
+          const draws: IAutoMovieCompilerEnvironment.IDraw[] = [
+            ...(includeLead ? [{ placement: "kit/lead", model: kitModel }] : []),
+            { placement: "kit/a", model: kitModel },
+            { placement: "kit/b", model: kitModel },
+          ];
+          const ridingPlacementDeltas: Readonly<Record<string, IAutoMovieRigidTransform>> = riding
+            ? {
+                "kit/a": {
+                  position: { x: 1, y: 2, z: 0 },
+                  rotation: { x: 0, y: 0, z: 0, w: 1 },
+                },
+              }
+            : {};
+          return {
+            success: true as const,
+            value: {
+              type: "play" as const,
+              entryId: "play-0",
+              view: {
+                shotId: "ride",
+                shotSecond: productionSecond,
+                environment: {
+                  id: "env-8921",
+                  key: includeLead ? "with-lead" : "base",
+                  placements,
+                  spaces: [],
+                },
+                draws,
+                instances: [],
+                ridingPlacementDeltas,
+                surfaceGraphics: [],
+                practicalSurfaces: [],
+                flames: [],
+                fonts: [],
+              },
+            },
+          };
+        },
+      },
+    );
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+    const subject = await AutoMovieRenderFilm.subject("ride-compose-8921", {
+      durationSeconds: 4,
+      fps: 24,
+      create: async () => ({
+        scene,
+        camera,
+        playback: { production },
+        seek: (): void => undefined,
+        dispose: (): void => undefined,
+      }),
+    }).create();
+
+    const readWorld = (name: string): { readonly pos: THREE.Vector3; readonly quat: THREE.Quaternion; readonly box: THREE.Box3 } => {
+      scene.updateMatrixWorld(true);
+      const obj = scene.getObjectByName(name);
+      assert.ok(obj !== undefined, `expected ${name} mounted`);
+      const pos = new THREE.Vector3();
+      const quat = new THREE.Quaternion();
+      obj.getWorldPosition(pos);
+      obj.getWorldQuaternion(quat);
+      const box = new THREE.Box3().setFromObject(obj);
+      return { pos, quat, box };
+    };
+    const expectedQuat = new THREE.Quaternion(turn90Y.x, turn90Y.y, turn90Y.z, turn90Y.w);
+
+    try {
+      // 1. At t = 0.25 (rest): kit/a stands at restA (4,0,-2) turned +90 Y; kit/b at restB (-4,0,-2) turned +90 Y.
+      await subject.seek(0.25);
+      const aRest = readWorld("kit/a");
+      const bRest = readWorld("kit/b");
+      assert.ok(aRest.pos.distanceTo(new THREE.Vector3(4, 0, -2)) < 1e-6, `rest kit/a pos=${aRest.pos.toArray()}`);
+      assert.ok(aRest.quat.angleTo(expectedQuat) < 1e-6);
+      assert.ok(bRest.pos.distanceTo(new THREE.Vector3(-4, 0, -2)) < 1e-6);
+      assert.ok(bRest.quat.angleTo(expectedQuat) < 1e-6);
+
+      // 2. At t = 1.0 (riding): ride delta (+1,+2,0) composes onto restA -> (5,2,-2) turned +90 Y; kit/b unchanged!
+      await subject.seek(1.0);
+      const aRide = readWorld("kit/a");
+      const bRide = readWorld("kit/b");
+      assert.ok(aRide.pos.distanceTo(new THREE.Vector3(5, 2, -2)) < 1e-6, `riding kit/a pos=${aRide.pos.toArray()}`);
+      assert.ok(aRide.quat.angleTo(expectedQuat) < 1e-6);
+      assert.ok(Math.abs((aRide.box.min.x - aRest.box.min.x) - 1) < 1e-5 && Math.abs((aRide.box.min.y - aRest.box.min.y) - 2) < 1e-5);
+      assert.ok(bRide.pos.distanceTo(new THREE.Vector3(-4, 0, -2)) < 1e-6);
+      assert.ok(bRide.box.min.distanceTo(bRest.box.min) < 1e-5);
+      // Verify picking hits kit/a at its composed riding world position!
+      camera.position.set(5, 2, 1);
+      camera.lookAt(5, 2, -2);
+      camera.updateMatrixWorld(true);
+      const hit = AutoMovieRenderInspection.pick({ scene, camera, point: { u: 0.5, v: 0.5 } });
+      assert.equal(hit.hits[0]?.attributes.find((a) => a.id === "node")?.value, "kit/a");
+
+      // 3. Insert earlier entry kit/lead at t = 1.5, remove at t = 2.0, then seek backward to t = 0.25 (reset):
+      //    kit/a stays composed by occurrence identity and returns to exact restA; kit/b stays fixed.
+      await subject.seek(1.5);
+      assert.ok(readWorld("kit/a").pos.distanceTo(new THREE.Vector3(5, 2, -2)) < 1e-6);
+      assert.ok(readWorld("kit/lead").pos.distanceTo(new THREE.Vector3(0, 0, -6)) < 1e-6);
+      await subject.seek(2.0);
+      assert.ok(readWorld("kit/a").pos.distanceTo(new THREE.Vector3(5, 2, -2)) < 1e-6);
+      await subject.seek(0.25);
+      const aBack = readWorld("kit/a");
+      const bBack = readWorld("kit/b");
+      assert.ok(aBack.pos.distanceTo(new THREE.Vector3(4, 0, -2)) < 1e-6, `reset kit/a pos=${aBack.pos.toArray()}`);
+      assert.ok(aBack.quat.angleTo(expectedQuat) < 1e-6);
+      assert.ok(bBack.pos.distanceTo(new THREE.Vector3(-4, 0, -2)) < 1e-6);
+    } finally {
+      subject.dispose();
+    }
+  });
+
+  test("retires allocations after a rejected group", (): void => {
+    const base = createModel();
+    const modelA: IAutoMovieModel = { ...base, id: "unwind-a" };
+    const modelB: IAutoMovieModel = { ...base, id: "unwind-b" };
+    const pubA: IAutoMovieModelPublication = {
+      type: "model-publication",
+      id: "pub:unwind-a",
+    } as unknown as IAutoMovieModelPublication;
+
+    // 1. Mid-construction throw from imageProxy on the second occurrence must unwind
+    //    proxies, LODs, instances (before templates!), owned tinted materials, and templates!
+    const createdTemplates: { readonly template: IAutoMovieRenderPreparedModel; disposed: boolean; liveAtDispose: number }[] = [];
+    let proxyCalls: number = 0;
+    assert.throws(
+      () =>
+        AutoMovieRenderSceneLayout.prepareEnvironmentDrawGroups({
+          draws: [
+            { placement: "kit/first", model: modelA },
+            { placement: "kit/second", model: modelB },
+          ],
+          instances: [plantedInstances(2, pubA, { tinted: true })],
+          resolveModel: () => modelA,
+          resolvePaletteColor: (hex) => new THREE.Color(hex),
+          prepareTemplate: (model, resolveTexture) => {
+            const prepared = prepareSceneModel(model, resolveTexture);
+            const record = { template: prepared, disposed: false, liveAtDispose: -1 };
+            const origDispose = prepared.dispose.bind(prepared);
+            const wrapped: IAutoMovieRenderPreparedModel = {
+              ...prepared,
+              get liveInstanceCount(): number {
+                return prepared.liveInstanceCount;
+              },
+              instantiate: () => prepared.instantiate(),
+              dispose: (): void => {
+                record.liveAtDispose = prepared.liveInstanceCount;
+                record.disposed = true;
+                origDispose();
+              },
+            };
+            createdTemplates.push(record);
+            return wrapped;
+          },
+          lod: { errors: [0.005], minUses: 2 },
+          imageProxy: () => {
+            ++proxyCalls;
+            if (proxyCalls === 2) throw new Error("proxy-bake-refused");
+            return undefined;
+          },
+        }),
+      /proxy-bake-refused/u,
+    );
+    assert.equal(createdTemplates.length, 2);
+    for (const rec of createdTemplates) {
+      assert.equal(rec.disposed, true, "template must be disposed after mid-construction throw");
+      assert.equal(rec.liveAtDispose, 0, "instances must retire before template disposal");
+      assert.equal(rec.template.liveInstanceCount, 0);
+    }
+
+    // 2. Throwing sibling disposer during dispose() must still retire remaining siblings and templates,
+    //    report the failure once, and leave repeated dispose() a safe no-op!
+    const siblingTemplates: { readonly template: IAutoMovieRenderPreparedModel; disposed: boolean; liveAtDispose: number }[] = [];
+    const groups = AutoMovieRenderSceneLayout.prepareEnvironmentDrawGroups({
+      draws: [
+        { placement: "sib/0", model: modelA },
+        { placement: "sib/1", model: modelB },
+      ],
+      prepareTemplate: (model, resolveTexture) => {
+        const prepared = prepareSceneModel(model, resolveTexture);
+        const record = { template: prepared, disposed: false, liveAtDispose: -1 };
+        const origDispose = prepared.dispose.bind(prepared);
+        const wrapped: IAutoMovieRenderPreparedModel = {
+          ...prepared,
+          get liveInstanceCount(): number {
+            return prepared.liveInstanceCount;
+          },
+          instantiate: () => prepared.instantiate(),
+          dispose: (): void => {
+            record.liveAtDispose = prepared.liveInstanceCount;
+            record.disposed = true;
+            origDispose();
+          },
+        };
+        siblingTemplates.push(record);
+        return wrapped;
+      },
+    });
+    const occ0 = groups.occurrences.get("sib/0")!;
+    const origOcc0Dispose = occ0.instance.dispose.bind(occ0.instance);
+    (occ0.instance as { dispose: () => void }).dispose = (): void => {
+      origOcc0Dispose();
+      throw new Error("sibling-0-dispose-failed");
+    };
+    assert.throws(() => groups.dispose(), /sibling-0-dispose-failed/u);
+    for (const rec of siblingTemplates) {
+      assert.equal(rec.disposed, true, "remaining templates must dispose even if one sibling throws");
+      assert.equal(rec.liveAtDispose, 0, "all sibling instances must retire before templates");
+      assert.equal(rec.template.liveInstanceCount, 0);
+    }
+    // Repeated disposal is a safe no-op.
+    assert.doesNotThrow(() => groups.dispose());
   });
 });

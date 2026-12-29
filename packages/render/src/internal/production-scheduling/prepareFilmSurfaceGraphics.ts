@@ -1,10 +1,14 @@
 import type {
   IAutoMovieCompilerEnvironment,
+  IAutoMovieConstraintError,
   IAutoMovieFilmOptics,
   IAutoMovieFilmView,
+  IAutoMovieGeometryError,
+  IAutoMovieInspectionDiagnostics,
   IAutoMovieModel,
   IAutoMovieProductionReader,
   IAutoMovieSceneNode,
+  IAutoMovieSequenceDisplay,
   IAutoMovieSurfaceGraphicTrack,
   IAutoMovieTransform,
 } from "@automovie/interface";
@@ -24,6 +28,10 @@ import { prepare as prepareSurfaceGraphics } from "../surface-graphics/prepare";
 import { isPerspectiveCamera } from "../three-kinds/isPerspectiveCamera";
 
 const MAX_MOUNTED_ENTRIES: number = 16;
+const EMPTY_DIAGNOSTICS: Pick<
+  IAutoMovieInspectionDiagnostics,
+  "findings" | "coverage"
+> = { findings: [], coverage: [] };
 const IDENTITY_TRANSFORM: IAutoMovieTransform = {
   translation: { x: 0, y: 0, z: 0 },
   rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -36,6 +44,12 @@ interface IMountedFilmGraphics {
   readonly shotId: string;
   readonly graphics: IAutoMovieRenderSurfaceGraphicsObject;
   readonly roots: readonly THREE.Object3D[];
+  readonly propRoots: ReadonlyMap<string, THREE.Group>;
+  readonly managedIndices: readonly number[];
+  readonly diagnostics: Pick<
+    IAutoMovieInspectionDiagnostics,
+    "findings" | "coverage"
+  >;
 }
 
 interface IActivePlacement {
@@ -45,6 +59,60 @@ interface IActivePlacement {
     readonly time: number;
     readonly entryId?: string;
   };
+}
+
+function projectSurfaceGraphicFindings(
+  entryId: string,
+  shotId: string,
+  tracks: readonly IAutoMovieSurfaceGraphicTrack[],
+  errors: readonly (IAutoMovieConstraintError | IAutoMovieGeometryError)[],
+  warnings: readonly (IAutoMovieConstraintError | IAutoMovieGeometryError)[],
+): Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> {
+  if (errors.length === 0 && warnings.length === 0) return EMPTY_DIAGNOSTICS;
+  const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
+  const coverage: IAutoMovieInspectionDiagnostics.ICoverage[] = [];
+  const pushList = (
+    list: readonly (IAutoMovieConstraintError | IAutoMovieGeometryError)[],
+    category: "error" | "warning",
+  ): void => {
+    for (let i: number = 0; i < list.length; ++i) {
+      const issue = list[i]!;
+      const match: RegExpExecArray | null =
+        /surfaceGraphics\[(\d+)\]/u.exec(issue.path);
+      const track: IAutoMovieSurfaceGraphicTrack | undefined =
+        match === null ? undefined : tracks[Number(match[1])];
+      const paths: readonly string[] =
+        track === undefined ? [shotId] : [track.node, track.surface];
+      const key: string = JSON.stringify([
+        entryId,
+        shotId,
+        category,
+        issue.path,
+        i,
+      ]);
+      findings.push({
+        check: "surface-graphics",
+        key,
+        code: `${issue.domain}:${issue.kind}`,
+        paths,
+        category,
+        blocks: false,
+        confidence: "confirmed",
+        message: issue.reason,
+        witness: {},
+      });
+      coverage.push({
+        check: "surface-graphics",
+        key,
+        paths,
+        required: false,
+        success: true,
+      });
+    }
+  };
+  pushList(errors, "error");
+  pushList(warnings, "warning");
+  return { findings, coverage };
 }
 
 /**
@@ -63,6 +131,18 @@ export function prepareFilmSurfaceGraphics(
   const ownedRoots: Set<THREE.Object3D> = new Set();
   const shotStages: Map<string, IFilmResponseStage> = new Map();
   const noGraphicsEntries: Set<string> = new Set();
+  const hasGraphicsEntries: Set<string> = new Set();
+  const modelTokens: WeakMap<IAutoMovieModel, number> = new WeakMap();
+  let nextModelToken: number = 0;
+  const spansByEntry: Map<string, IAutoMovieSequenceDisplay.ISpan> = new Map();
+  for (const entry of props.reader.layout.entries) {
+    spansByEntry.set(entry.entryId, entry);
+  }
+  for (const layer of props.reader.layout.layers ?? []) {
+    for (const clip of layer.clips) {
+      spansByEntry.set(clip.entryId, clip);
+    }
+  }
   const fetchLayer:
     | ((
         entryId: string,
@@ -75,9 +155,53 @@ export function prepareFilmSurfaceGraphics(
           props.reader.layer(entryId, seconds)
       : undefined);
   let active: IMountedFilmGraphics | null = null;
+  let lastDiagnostics: Pick<
+    IAutoMovieInspectionDiagnostics,
+    "findings" | "coverage"
+  > = EMPTY_DIAGNOSTICS;
   let lastPlacement: IActivePlacement | null = null;
   let inNestedShotRender: boolean = false;
   let disposed: boolean = false;
+
+  function tokenOfModel(model: IAutoMovieModel): number {
+    let token: number | undefined = modelTokens.get(model);
+    if (token === undefined) {
+      token = ++nextModelToken;
+      modelTokens.set(model, token);
+    }
+    return token;
+  }
+
+  function probeEntryHasNoGraphics(
+    entryId: string,
+    sampledSecond: number,
+  ): boolean {
+    if (hasGraphicsEntries.has(entryId)) return false;
+    const span: IAutoMovieSequenceDisplay.ISpan | undefined =
+      spansByEntry.get(entryId);
+    if (
+      span === undefined ||
+      typeof props.reader.layer !== "function" ||
+      span.activeEnd <= span.activeStart
+    ) {
+      return false;
+    }
+    const endProbe: number = Math.max(
+      span.activeStart,
+      span.activeEnd - 1e-3,
+    );
+    const probeSecond: number =
+      Math.abs(sampledSecond - endProbe) <= 1e-6 ? span.activeStart : endProbe;
+    if (probeSecond === sampledSecond) return true;
+    const probeResult = props.reader.layer(entryId, probeSecond);
+    if (!probeResult.success || probeResult.value === null) return false;
+    const probeGraphics = probeResult.value.view.surfaceGraphics;
+    if (probeGraphics === undefined || probeGraphics.length === 0) {
+      return true;
+    }
+    hasGraphicsEntries.add(entryId);
+    return false;
+  }
 
   function findPropRoot(
     entryId: string,
@@ -98,6 +222,7 @@ export function prepareFilmSurfaceGraphics(
       for (const root of active.roots) root.visible = false;
     }
     active = next;
+    lastDiagnostics = next?.diagnostics ?? EMPTY_DIAGNOSTICS;
     if (next !== null) {
       for (const root of next.roots) root.visible = true;
     }
@@ -132,6 +257,12 @@ export function prepareFilmSurfaceGraphics(
     };
   }
 
+  function disposeMount(mount: IMountedFilmGraphics): void {
+    if (active === mount) setActive(null);
+    mount.graphics.dispose();
+    for (const root of mount.roots) ownedRoots.delete(root);
+  }
+
   function evictExcessMounts(): void {
     while (mounts.size > MAX_MOUNTED_ENTRIES) {
       const oldestKey: string | undefined = mounts.keys().next().value;
@@ -139,15 +270,23 @@ export function prepareFilmSurfaceGraphics(
       const evicted: IMountedFilmGraphics | undefined = mounts.get(oldestKey);
       mounts.delete(oldestKey);
       if (evicted === undefined) continue;
-      if (active === evicted) setActive(null);
-      evicted.graphics.dispose();
-      for (const root of evicted.roots) ownedRoots.delete(root);
+      disposeMount(evicted);
     }
   }
 
   function touchMount(key: string, mount: IMountedFilmGraphics): void {
     mounts.delete(key);
     mounts.set(key, mount);
+  }
+
+  function isWarmMountValid(mount: IMountedFilmGraphics): boolean {
+    for (const [nodeId, expectedRoot] of mount.propRoots) {
+      if (findPropRoot(mount.entryId, nodeId) !== expectedRoot) return false;
+    }
+    for (const root of mount.roots) {
+      if (root.parent === null) return false;
+    }
+    return true;
   }
 
   function resolveFeedCamera(id: string): THREE.Camera | undefined {
@@ -267,51 +406,71 @@ export function prepareFilmSurfaceGraphics(
       const surfaceGraphicsList: readonly IAutoMovieFilmView.IGraphic[] =
         view.surfaceGraphics;
       if (surfaceGraphicsList.length === 0) {
-        setActive(null);
-        return;
-      }
-
-      const drawsByPlacement: Map<string, IAutoMovieCompilerEnvironment.IDraw> =
-        new Map(
-          (view.draws ?? []).map(
-            (
-              draw: IAutoMovieCompilerEnvironment.IDraw,
-            ): [string, IAutoMovieCompilerEnvironment.IDraw] => [
-              draw.placement,
-              draw,
-            ],
-          ),
-        );
-
-      const managedEntries: IAutoMovieFilmView.IGraphic[] = [];
-      for (const entry of surfaceGraphicsList) {
-        const propRoot: THREE.Group | undefined = findPropRoot(
-          entryId,
-          entry.node,
-        );
-        if (propRoot === undefined) continue;
-        if (hasExternalGraphicRoot(propRoot, entry.node, entry.surface)) {
-          continue;
+        if (probeEntryHasNoGraphics(entryId, seconds)) {
+          noGraphicsEntries.add(entryId);
         }
-        if (!drawsByPlacement.has(entry.node)) continue;
-        managedEntries.push(entry);
-      }
-      if (managedEntries.length === 0) {
         setActive(null);
         return;
       }
+      hasGraphicsEntries.add(entryId);
 
-      const signature: string = managedEntries
+      // Warm cache lookup BEFORE iterating view.draws (#8995).
+      const rawSignature: string = surfaceGraphicsList
         .map(
           (entry: IAutoMovieFilmView.IGraphic): string =>
             `${entry.node}/${entry.surface}@${entry.key}`,
         )
         .join("|");
-      const cacheKey: string = `${entryId}::${view.shotId}::${signature}`;
+      const cacheKey: string = `${entryId}::${view.shotId}::${rawSignature}`;
       let mount: IMountedFilmGraphics | undefined = mounts.get(cacheKey);
+      if (mount !== undefined && !isWarmMountValid(mount)) {
+        mounts.delete(cacheKey);
+        disposeMount(mount);
+        mount = undefined;
+      }
 
       if (mount === undefined) {
-        const modelsById: Map<string, IAutoMovieModel> = new Map();
+        const drawsByPlacement: Map<string, IAutoMovieCompilerEnvironment.IDraw> =
+          new Map(
+            (view.draws ?? []).map(
+              (
+                draw: IAutoMovieCompilerEnvironment.IDraw,
+              ): [string, IAutoMovieCompilerEnvironment.IDraw] => [
+                draw.placement,
+                draw,
+              ],
+            ),
+          );
+
+        const managedEntries: IAutoMovieFilmView.IGraphic[] = [];
+        const managedIndices: number[] = [];
+        const propRoots: Map<string, THREE.Group> = new Map();
+        for (let i: number = 0; i < surfaceGraphicsList.length; ++i) {
+          const entry: IAutoMovieFilmView.IGraphic = surfaceGraphicsList[i]!;
+          const propRoot: THREE.Group | undefined = findPropRoot(
+            entryId,
+            entry.node,
+          );
+          if (propRoot === undefined) continue;
+          if (hasExternalGraphicRoot(propRoot, entry.node, entry.surface)) {
+            continue;
+          }
+          if (!drawsByPlacement.has(entry.node)) continue;
+          managedEntries.push(entry);
+          managedIndices.push(i);
+          if (!propRoots.has(entry.node)) propRoots.set(entry.node, propRoot);
+        }
+        if (managedEntries.length === 0) {
+          setActive(null);
+          return;
+        }
+
+        // Identity-safe model keys: distinct scoped models sharing draw.model.id never alias (#8995).
+        const modelsByObject: Map<
+          IAutoMovieModel,
+          { readonly id: string; readonly model: IAutoMovieModel }
+        > = new Map();
+        const usedModelIds: Set<string> = new Set();
         const nodes: IAutoMovieSceneNode[] = [];
         const propObjects: Map<string, IAutoMovieRenderModelObject> = new Map();
         const tracks: IAutoMovieSurfaceGraphicTrack[] = [];
@@ -319,19 +478,28 @@ export function prepareFilmSurfaceGraphics(
         for (const entry of managedEntries) {
           const draw: IAutoMovieCompilerEnvironment.IDraw =
             drawsByPlacement.get(entry.node)!;
-          if (!modelsById.has(draw.model.id)) {
-            modelsById.set(draw.model.id, draw.model);
+          let registered = modelsByObject.get(draw.model);
+          if (registered === undefined) {
+            const uniqueId: string = usedModelIds.has(draw.model.id)
+              ? `${draw.model.id}#${tokenOfModel(draw.model)}`
+              : draw.model.id;
+            usedModelIds.add(uniqueId);
+            registered = {
+              id: uniqueId,
+              model:
+                uniqueId === draw.model.id
+                  ? draw.model
+                  : { ...draw.model, id: uniqueId },
+            };
+            modelsByObject.set(draw.model, registered);
           }
           if (!propObjects.has(entry.node)) {
-            const propRoot: THREE.Group | undefined = findPropRoot(
-              entryId,
-              entry.node,
-            );
+            const propRoot: THREE.Group | undefined = propRoots.get(entry.node);
             if (propRoot !== undefined) {
               propObjects.set(entry.node, buildModelObject(propRoot));
               nodes.push({
                 id: entry.node,
-                model: draw.model.id,
+                model: registered.id,
                 transform: IDENTITY_TRANSFORM,
                 motion: null,
                 pose: null,
@@ -359,7 +527,7 @@ export function prepareFilmSurfaceGraphics(
             fonts: view.fonts ?? [],
           },
           scene: { nodes },
-          models: [...modelsById.values()],
+          models: [...modelsByObject.values()].map((item) => item.model),
           resolveNode: (node: string): IAutoMovieRenderModelObject | undefined =>
             propObjects.get(node),
           ...(props.readFootageAsset === undefined
@@ -373,8 +541,16 @@ export function prepareFilmSurfaceGraphics(
           prepared.value?.dispose();
           return;
         }
+        const diagnostics = projectSurfaceGraphicFindings(
+          entryId,
+          view.shotId,
+          tracks,
+          prepared.success ? [] : prepared.errors,
+          prepared.warnings ?? [],
+        );
         if (prepared.value === null) {
           setActive(null);
+          lastDiagnostics = diagnostics;
           return;
         }
         const roots: THREE.Object3D[] = [];
@@ -401,6 +577,9 @@ export function prepareFilmSurfaceGraphics(
           shotId: view.shotId,
           graphics: prepared.value,
           roots,
+          propRoots,
+          managedIndices,
+          diagnostics,
         };
         touchMount(cacheKey, mount);
         evictExcessMounts();
@@ -413,15 +592,21 @@ export function prepareFilmSurfaceGraphics(
       mount.graphics.apply({
         shotId: view.shotId,
         shotSecond: view.shotSecond,
-        surfaceGraphics: managedEntries.map(
-          (entry: IAutoMovieFilmView.IGraphic): IAutoMovieFilmView.IGraphic => ({
-            ...entry,
+        surfaceGraphics: mount.managedIndices.map(
+          (index: number): IAutoMovieFilmView.IGraphic => ({
+            ...surfaceGraphicsList[index]!,
             key: 0,
           }),
         ),
       });
       await mount.graphics.ready?.(props.camera, 0);
       if (disposed) setActive(null);
+    },
+    diagnostics(): Pick<
+      IAutoMovieInspectionDiagnostics,
+      "findings" | "coverage"
+    > {
+      return lastDiagnostics;
     },
     step: {
       id: "film-surface-graphics",
@@ -444,6 +629,7 @@ export function prepareFilmSurfaceGraphics(
       if (disposed) return;
       disposed = true;
       active = null;
+      lastDiagnostics = EMPTY_DIAGNOSTICS;
       lastPlacement = null;
       for (const mount of mounts.values()) {
         mount.graphics.dispose();
@@ -451,6 +637,7 @@ export function prepareFilmSurfaceGraphics(
       mounts.clear();
       ownedRoots.clear();
       noGraphicsEntries.clear();
+      hasGraphicsEntries.clear();
       for (const stage of shotStages.values()) {
         disposeFilmResponseStage(stage);
       }
@@ -503,6 +690,10 @@ export namespace prepareFilmSurfaceGraphics {
         readonly entryId?: string;
       },
     ): Promise<void>;
+    diagnostics(): Pick<
+      IAutoMovieInspectionDiagnostics,
+      "findings" | "coverage"
+    >;
     readonly step: IAutoMovieRenderDrawScene.IPlacedStep;
     dispose(): void;
   }

@@ -380,6 +380,12 @@ export function prepareScreenMediaLayer<TFrame>(props: {
             };
           }
           ++preparedShots;
+          if (hasShotFrame && lastShotFrame !== null) {
+            props.disposeFrame?.(lastShotFrame);
+          }
+          hasShotFrame = false;
+          lastShotSecond = null;
+          lastShotFrame = null;
           const frame: TFrame | null =
             props.prepareShot?.(targetShot, resolved.sourceSecond) ?? null;
           lastShotSecond = resolved.sourceSecond;
@@ -456,6 +462,12 @@ export function prepareScreenMediaLayer<TFrame>(props: {
           };
         }
         ++preparedShots;
+        if (hasShotFrame && lastShotFrame !== null) {
+          props.disposeFrame?.(lastShotFrame);
+        }
+        hasShotFrame = false;
+        lastShotSecond = null;
+        lastShotFrame = null;
         const frame: TFrame | null =
           props.prepareShot?.(layer.shot, clocked.sourceSecond) ?? null;
         lastShotSecond = clocked.sourceSecond;

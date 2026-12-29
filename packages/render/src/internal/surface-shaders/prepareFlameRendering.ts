@@ -112,7 +112,7 @@ export function prepareFlameRendering(
       mesh.material.color.setRGB(color.r, color.g, color.b).multiplyScalar(
         luminance,
       );
-      if (cue.visible) shape(mesh, cue.mesh);
+      if (cue.visible && before.has(mesh)) shape(mesh, cue.mesh);
     }
     for (const mesh of meshes.values()) {
       if (!shown.has(mesh)) mesh.visible = false;

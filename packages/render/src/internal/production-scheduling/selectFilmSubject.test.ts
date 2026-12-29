@@ -8,6 +8,7 @@ import type {
   IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerFilm,
   IAutoMovieEnvironmentDeclaration,
+  IAutoMovieFilmView,
   IAutoMovieModel,
   IAutoMovieModelDeclaration,
   IAutoMovieModelPublication,
@@ -46,6 +47,7 @@ import { compileTestProduction } from "../test/engine/compileTestProduction";
 import { createTestProduction } from "../test/engine/createTestProduction";
 import { stageTestProduction } from "../test/engine/stageTestProduction";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
+import { flameNodeName } from "../semantic-mask/flameNodeName";
 import { SCENE_NODE_IDS } from "../semantic-mask/SCENE_NODE_IDS";
 import { readSceneMedia } from "../volumetric-lighting/readSceneMedia";
 import { createModel } from "../test/engine/createModel";
@@ -1998,5 +2000,761 @@ describe("selectFilmSubject", (): void => {
       mounted.dispose();
     }
     assert.deepEqual(readSceneMedia(mounted.scene), []);
+  });
+
+  test("refreshes empty and populated set intervals", async (): Promise<void> => {
+    const signModel: IAutoMovieModel = { ...createModel(), id: "sign-8920" };
+    const crateModel: IAutoMovieModel = { ...createModel(), id: "crate-8920" };
+    const cratePub: IAutoMovieModelPublication = {
+      type: "model-publication",
+      id: "pub:crate-8920",
+      model: {
+        id: crateModel.id,
+        name: crateModel.name,
+        parts: crateModel.parts,
+        affordances: [],
+        materials: crateModel.materials,
+        images: [],
+      },
+    } as unknown as IAutoMovieModelPublication;
+    const populatedInstances: IAutoMovieCompilerEnvironment.IInstances = {
+      path: ["yard", "crates"],
+      frame: { position: { x: 0, y: 0, z: -4 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      prototypes: [{ id: "crate", model: cratePub }],
+      transforms: [
+        { id: "c-0", prototype: "crate", translation: { x: -2, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 }, palette: "#00ff00" },
+        { id: "c-1", prototype: "crate", translation: { x: 2, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 }, palette: "#ff0000" },
+      ],
+    };
+
+    const runOrder = async (startPopulated: boolean): Promise<void> => {
+      const base = createTestProduction([{ shot: "switch", duration: 3 }]);
+      const production: IAutoMovieProductionReader = Object.assign(
+        Object.create(base) as IAutoMovieProductionReader,
+        {
+          layer(_entryId: string, seconds: number) {
+            const populated: boolean = startPopulated
+              ? seconds < 1 || seconds >= 2
+              : seconds >= 1 && seconds < 2;
+            return {
+              success: true as const,
+              value: {
+                type: "play" as const,
+                entryId: "play-0",
+                view: {
+                  shotId: "switch",
+                  shotSecond: seconds,
+                  environment: {
+                    id: "env-8920",
+                    key: populated ? "populated" : "empty",
+                    placements: populated
+                      ? [{ id: "yard/sign", entryId: "yard/sign", path: ["yard", "sign"], iterations: [], frame: { position: { x: 0, y: 0, z: -2 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, model: null, bounds: null, anchored: false, anchoredParts: [] }]
+                      : [],
+                    spaces: [],
+                  },
+                  draws: populated ? [{ placement: "yard/sign", model: signModel }] : [],
+                  instances: populated ? [populatedInstances] : [],
+                  surfaceGraphics: [],
+                  practicalSurfaces: [],
+                  flames: [],
+                  fonts: [],
+                },
+              },
+            };
+          },
+        },
+      );
+      const scene = new THREE.Scene();
+      const callerObj = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), new THREE.MeshStandardMaterial());
+      callerObj.name = "caller/keep";
+      SCENE_NODE_IDS.set(callerObj, "caller/keep");
+      scene.add(callerObj);
+
+      const { film: source } = film({ scene, playback: { production } });
+      const mounted = await AutoMovieRenderFilm.subject(`set-switch-${startPopulated}`, source).create();
+      const visiblePaths = (): string[] => {
+        const paths: string[] = [];
+        mounted.scene.traverseVisible((o: THREE.Object3D): void => {
+          if (typeof o.userData.automovieInstancePath === "string") {
+            paths.push(o.userData.automovieInstancePath);
+          }
+        });
+        return paths.sort();
+      };
+      try {
+        const expectedPopulated: string[] = ["yard/crates/c-0", "yard/crates/c-1", "yard/sign"];
+        // Seek 0.25 -> 1.25 -> 0.25 -> 1.25
+        await mounted.seek(0.25);
+        assert.deepEqual(visiblePaths(), startPopulated ? expectedPopulated : []);
+        assert.equal(callerObj.parent, mounted.scene);
+
+        await mounted.seek(1.25);
+        assert.deepEqual(visiblePaths(), startPopulated ? [] : expectedPopulated);
+        assert.equal(callerObj.parent, mounted.scene);
+
+        await mounted.seek(0.25);
+        assert.deepEqual(visiblePaths(), startPopulated ? expectedPopulated : []);
+
+        await mounted.seek(1.25);
+        assert.deepEqual(visiblePaths(), startPopulated ? [] : expectedPopulated);
+      } finally {
+        mounted.dispose();
+        callerObj.geometry.dispose();
+        (callerObj.material as THREE.Material).dispose();
+      }
+      assert.equal(visiblePaths().length, 0);
+    };
+
+    await runOrder(false);
+    await runOrder(true);
+  });
+
+  test("restores media on a return to the same second", async (): Promise<void> => {
+    const hazyMedia = [{ scattering: 0.15, absorption: 0.05, anisotropy: 0.4 }];
+    const base = createTestProduction([
+      { shot: "hazy-a", duration: 1 },
+      { shot: "clear-b", duration: 1 },
+      { type: "gap", id: "gap-0", frames: 24, filler: { r: 0, g: 0, b: 0, a: 1, hex: null } },
+    ]);
+    let readsA: number = 0;
+    let refuseA: boolean = false;
+    const production: IAutoMovieProductionReader = Object.assign(
+      Object.create(base) as IAutoMovieProductionReader,
+      {
+        layer(entryId: string, seconds: number) {
+          if (entryId === "play-0") {
+            ++readsA;
+            if (refuseA) {
+              return {
+                success: false as const,
+                value: null,
+                errors: [{ path: ["layer"], reason: "refused-a" }],
+                warnings: [],
+              };
+            }
+            return {
+              success: true as const,
+              value: {
+                type: "play" as const,
+                entryId,
+                view: {
+                  shotId: "hazy-a",
+                  shotSecond: seconds,
+                  draws: [],
+                  instances: [],
+                  media: hazyMedia,
+                  surfaceGraphics: [],
+                  practicalSurfaces: [],
+                  flames: [],
+                  fonts: [],
+                },
+              },
+            };
+          }
+          return {
+            success: true as const,
+            value: {
+              type: "play" as const,
+              entryId,
+              view: {
+                shotId: "clear-b",
+                shotSecond: seconds - 1,
+                draws: [],
+                instances: [],
+                // Absent media on B MUST clear hazy A!
+                surfaceGraphics: [],
+                practicalSurfaces: [],
+                flames: [],
+                fonts: [],
+              },
+            },
+          };
+        },
+      },
+    );
+
+    const scene = new THREE.Scene();
+    const { film: source } = film({ scene, playback: { production } });
+    const mounted = await AutoMovieRenderFilm.subject("media-restore-8996", source).create();
+    try {
+      await mounted.seek(0.5);
+      assert.deepEqual(readSceneMedia(mounted.scene), hazyMedia);
+      const readsAfterFirstA: number = readsA;
+
+      await mounted.seek(1.5);
+      assert.deepEqual(readSceneMedia(mounted.scene), []);
+
+      // Return to entry A at the EXACT same 0.5 s: MUST restore hazyMedia WITHOUT re-reading layer A!
+      await mounted.seek(0.5);
+      assert.deepEqual(readSceneMedia(mounted.scene), hazyMedia);
+      assert.equal(readsA, readsAfterFirstA, "must restore cached entry media without re-reading layer");
+
+      // Gap clears media, return to A restores it.
+      await mounted.seek(2.5);
+      assert.deepEqual(readSceneMedia(mounted.scene), []);
+      await mounted.seek(0.5);
+      assert.deepEqual(readSceneMedia(mounted.scene), hazyMedia);
+
+      // Refusal on a new second clears media cleanly.
+      refuseA = true;
+      await mounted.seek(0.75);
+      assert.deepEqual(readSceneMedia(mounted.scene), []);
+    } finally {
+      mounted.dispose();
+    }
+    assert.deepEqual(readSceneMedia(mounted.scene), []);
+  });
+
+  test("skips static layer reads without graphic tracks", async (): Promise<void> => {
+    const kitModel: IAutoMovieModel = { ...createModel(), id: "static-kit-8997" };
+    for (const seeksCount of [8, 16]) {
+      const base = createTestProduction([{ shot: "static-shot", duration: 4 }]);
+      let layerReads: number = 0;
+      const production: IAutoMovieProductionReader = Object.assign(
+        Object.create(base) as IAutoMovieProductionReader,
+        {
+          layer(_entryId: string, seconds: number) {
+            ++layerReads;
+            return {
+              success: true as const,
+              value: {
+                type: "play" as const,
+                entryId: "play-0",
+                view: {
+                  shotId: "static-shot",
+                  shotSecond: seconds,
+                  draws: [{ placement: "kit/static", model: kitModel }],
+                  instances: [],
+                  // Real Film prepareShot shape: empty array, NOT undefined!
+                  surfaceGraphics: [],
+                  practicalSurfaces: [],
+                  flames: [],
+                  fonts: [],
+                },
+              },
+            };
+          },
+        },
+      );
+      const { film: source } = film({ playback: { production } });
+      const mounted = await AutoMovieRenderFilm.subject(`static-reads-${seeksCount}`, source).create();
+      try {
+        for (let i: number = 0; i < seeksCount; ++i) {
+          await mounted.seek(0.1 + i * 0.2);
+        }
+        // Static shot without graphics must NOT re-read production.layer on every seek!
+        assert.ok(layerReads <= 2, `expected <= 2 layer reads for ${seeksCount} static seeks, got ${layerReads}`);
+      } finally {
+        mounted.dispose();
+      }
+    }
+
+    // Negative control: a graphic track appearing later (t >= 1) must NOT be suppressed by an initially empty sample!
+    const signModel: IAutoMovieModel = {
+      ...kitModel,
+      id: "late-sign-8997",
+      affordances: [{ id: "face", frame: { translation: { x: 0, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } }, extent: null, width: 1, depth: 0.5 }],
+    };
+    const baseLate = createTestProduction([{ shot: "late-shot", duration: 3 }]);
+    const lateProd: IAutoMovieProductionReader = Object.assign(
+      Object.create(baseLate) as IAutoMovieProductionReader,
+      {
+        layer(_entryId: string, seconds: number) {
+          return {
+            success: true as const,
+            value: {
+              type: "play" as const,
+              entryId: "play-0",
+              view: {
+                shotId: "late-shot",
+                shotSecond: seconds,
+                draws: [{ placement: "late/sign", model: signModel }],
+                instances: [],
+                surfaceGraphics:
+                  seconds >= 1
+                    ? [{
+                        node: "late/sign",
+                        surface: "face",
+                        key: 0,
+                        graphic: { emission: { kind: "emissive", luminance: 50 }, background: { r: 1, g: 0, b: 0, a: null, hex: null }, layers: [] },
+                      }]
+                    : [],
+                practicalSurfaces: [],
+                flames: [],
+                fonts: [],
+              },
+            },
+          };
+        },
+      },
+    );
+    const { film: lateSrc } = film({ playback: { production: lateProd } });
+    const lateMounted = await AutoMovieRenderFilm.subject("late-graphic-8997", lateSrc).create();
+    try {
+      await lateMounted.seek(0.25);
+      await lateMounted.seek(1.5);
+      let visibleGraphicMeshes: number = 0;
+      lateMounted.scene.traverseVisible((o: THREE.Object3D): void => {
+        if (o.name.includes("late/sign") && o.name.includes("face")) ++visibleGraphicMeshes;
+      });
+      assert.ok(visibleGraphicMeshes >= 1, "late-starting graphic must still mount and show at t = 1.5");
+    } finally {
+      lateMounted.dispose();
+    }
+  });
+
+  test("bounds retained scenery across camera cuts", async (): Promise<void> => {
+    const sharedModel: IAutoMovieModel = { ...createModel(), id: "shared-kit-8998" };
+    const distinctSameIdModel: IAutoMovieModel = {
+      ...createModel(),
+      id: "shared-kit-8998",
+      materials: [{ ...sharedModel.materials[0]!, baseColor: { r: 0, g: 0, b: 1, a: 1, hex: null } }],
+    };
+
+    const retainedRootsByCount: Map<number, number> = new Map();
+    const uniqueGeosByCount: Map<number, number> = new Map();
+    for (const cutCount of [8, 16]) {
+      const plays = Array.from({ length: cutCount }, (_, i) => ({
+        shot: `cut-${i}`,
+        duration: 1,
+      }));
+      const base = createTestProduction(plays);
+      const production: IAutoMovieProductionReader = Object.assign(
+        Object.create(base) as IAutoMovieProductionReader,
+        {
+          layer(entryId: string, seconds: number) {
+            return {
+              success: true as const,
+              value: {
+                type: "play" as const,
+                entryId,
+                view: {
+                  shotId: entryId,
+                  shotSecond: seconds,
+                  draws: [
+                    { placement: "set/shared", model: sharedModel },
+                    // Last cut uses a distinct scoped model with the SAME string id!
+                    ...(entryId === `play-${cutCount - 1}`
+                      ? [{ placement: "set/distinct", model: distinctSameIdModel }]
+                      : []),
+                  ],
+                  instances: [],
+                  surfaceGraphics: [],
+                  practicalSurfaces: [],
+                  flames: [],
+                  fonts: [],
+                },
+              },
+            };
+          },
+        },
+      );
+      const { film: source } = film({ playback: { production } });
+      const mounted = await AutoMovieRenderFilm.subject(`cuts-${cutCount}`, source).create();
+      try {
+        for (let i: number = 0; i < cutCount; ++i) {
+          await mounted.seek(i + 0.5);
+        }
+        // Reverse seek back to first cut must still display cleanly!
+        await mounted.seek(0.5);
+        const roots = mounted.scene.children.filter((c) => c.name.startsWith("environment:draw-groups:"));
+        const geos = new Set<THREE.BufferGeometry>();
+        for (const r of roots) {
+          r.traverse((o: THREE.Object3D): void => {
+            if (o instanceof THREE.Mesh) geos.add(o.geometry);
+          });
+        }
+        retainedRootsByCount.set(cutCount, roots.length);
+        uniqueGeosByCount.set(cutCount, geos.size);
+        // Retained roots must stay bounded (strictly less than 16 cuts when revisiting same set!).
+        if (cutCount === 16) {
+          assert.ok(roots.length < cutCount, `retained roots grew unbounded to ${roots.length} across ${cutCount} cuts`);
+        }
+      } finally {
+        mounted.dispose();
+      }
+      assert.equal(
+        mounted.scene.children.filter((c) => c.name.startsWith("environment:draw-groups:")).length,
+        0,
+      );
+    }
+    // Immutable templates/geometries are shared by object identity across cuts,
+    // and retained roots stay bounded as cut count doubles from 8 to 16!
+    assert.equal(uniqueGeosByCount.get(8), uniqueGeosByCount.get(16));
+    assert.ok((retainedRootsByCount.get(16) ?? Infinity) <= (retainedRootsByCount.get(8) ?? 0) + 1);
+  });
+
+  test("switches an automatic panel at cue boundaries", async (): Promise<void> => {
+    const baseModel = createModel();
+    const panelModel: IAutoMovieModel = {
+      ...baseModel,
+      id: "status-panel-9000",
+      materials: [
+        { ...baseModel.materials[0]!, id: "red", baseColor: { r: 1, g: 0, b: 0, a: 1, hex: null } },
+        { ...baseModel.materials[0]!, id: "green", baseColor: { r: 0, g: 1, b: 0, a: 1, hex: null } },
+      ],
+      parts: [{ ...baseModel.parts[0]!, id: "face", material: "red" }],
+    };
+
+    const base = createTestProduction([
+      { shot: "tracked", duration: 3 },
+      { shot: "untracked", duration: 1 },
+    ]);
+    const production: IAutoMovieProductionReader = Object.assign(
+      Object.create(base) as IAutoMovieProductionReader,
+      {
+        layer(entryId: string, seconds: number) {
+          const isTracked: boolean = entryId === "play-0";
+          const cueMat: string = seconds >= 1 && seconds < 2 ? "green" : "red";
+          return {
+            success: true as const,
+            value: {
+              type: "play" as const,
+              entryId,
+              view: {
+                shotId: isTracked ? "tracked" : "untracked",
+                shotSecond: isTracked ? seconds : seconds - 3,
+                draws: [
+                  { placement: "panel/a", model: panelModel },
+                  { placement: "panel/b", model: panelModel },
+                ],
+                instances: [],
+                surfaceGraphics: [],
+                practicalSurfaces: isTracked
+                  ? [
+                      { node: "panel/a", part: "face", material: cueMat },
+                      ...(seconds >= 2.5 ? [{ node: "panel/a", part: "face", material: "green", slot: 5 }] : []),
+                    ]
+                  : [],
+                flames: [],
+                fonts: [],
+              },
+            },
+          };
+        },
+      },
+    );
+
+    const scene = new THREE.Scene();
+    const { film: source } = film({ scene, playback: { production } });
+    const mounted = await AutoMovieRenderFilm.subject("practical-panel-9000", source).create();
+    const readFaceMaterial = (placement: string): THREE.MeshStandardMaterial => {
+      const obj = mounted.scene.getObjectByName(placement);
+      assert.ok(obj !== undefined, `expected ${placement} mounted`);
+      let found: THREE.MeshStandardMaterial | undefined;
+      obj.traverse((c: THREE.Object3D): void => {
+        if (c instanceof THREE.Mesh && c.material instanceof THREE.MeshStandardMaterial) {
+          found = c.material;
+        }
+      });
+      assert.ok(found !== undefined);
+      return found;
+    };
+
+    try {
+      // First seek t = 0.25: panel/a is red, panel/b is red.
+      await mounted.seek(0.25);
+      const a0 = readFaceMaterial("panel/a");
+      const b0 = readFaceMaterial("panel/b");
+      assert.ok(a0.color.r > 0.5 && a0.color.g < 0.1);
+      assert.ok(b0.color.r > 0.5 && b0.color.g < 0.1);
+
+      // Cue boundary t = 1.25: panel/a switches to green; sibling panel/b stays red (unmutated shared material)!
+      await mounted.seek(1.25);
+      const a1 = readFaceMaterial("panel/a");
+      const b1 = readFaceMaterial("panel/b");
+      assert.ok(a1.color.g > 0.5 && a1.color.r < 0.1, `panel/a should be green, got ${a1.color.getHexString()}`);
+      assert.ok(b1.color.r > 0.5 && b1.color.g < 0.1, `sibling panel/b must stay red, got ${b1.color.getHexString()}`);
+
+      // Reverse back to t = 0.25: panel/a switches back to red.
+      await mounted.seek(0.25);
+      const aBack = readFaceMaterial("panel/a");
+      assert.ok(aBack.color.r > 0.5 && aBack.color.g < 0.1);
+
+      // Missing slot at t = 2.6 reports draw fault without breaking sibling.
+      await mounted.seek(2.6);
+      const panelAObj = mounted.scene.getObjectByName("panel/a")!;
+      let hasSlotFault: boolean = false;
+      panelAObj.traverse((o: THREE.Object3D): void => {
+        if (readDrawFaults(o).some((f) => f.code === "surface-cue-unapplied")) hasSlotFault = true;
+      });
+      assert.equal(hasSlotFault, true, "missing slot cue must record surface-cue-unapplied fault");
+
+      // Cut to untracked shot at t = 3.5 restores original panel materials.
+      await mounted.seek(3.5);
+      const aUntracked = readFaceMaterial("panel/a");
+      assert.ok(aUntracked.color.r > 0.5 && aUntracked.color.g < 0.1);
+    } finally {
+      mounted.dispose();
+    }
+  });
+
+  test("avoids flame mesh reads for an inactive proxy source", async (): Promise<void> => {
+    const lampModel: IAutoMovieModel = { ...createModel(), id: "lamp-9047" };
+    let meshGetterReads: number = 0;
+    const makeFlame = (visible: boolean, luminance: number): IAutoMovieFilmView.IFlame => ({
+      id: "wick",
+      node: "room/lamp",
+      visible,
+      frame: { position: { x: 0, y: 0.5, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      emission: { color: { r: 1, g: 0.7, b: 0.2, a: null, hex: null }, luminance },
+      translucent: true,
+      get mesh() {
+        ++meshGetterReads;
+        return {
+          positions: new Float32Array([0, 0, 0, 0.05, 0, 0, 0, 0.1, 0]),
+          normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
+          indices: new Uint16Array([0, 1, 2]),
+          uvs: null,
+          skin: null,
+        };
+      },
+    });
+
+    const base = createTestProduction([{ shot: "candle", duration: 3 }]);
+    const production: IAutoMovieProductionReader = Object.assign(
+      Object.create(base) as IAutoMovieProductionReader,
+      {
+        layer(_entryId: string, seconds: number) {
+          const lit: boolean = seconds >= 1 && seconds < 2;
+          return {
+            success: true as const,
+            value: {
+              type: "play" as const,
+              entryId: "play-0",
+              view: {
+                shotId: "candle",
+                shotSecond: seconds,
+                draws: [{ placement: "room/lamp", model: lampModel }],
+                instances: [],
+                lighting: { lights: [], image: null },
+                flames: [makeFlame(lit, lit ? 50 + seconds : 10 + seconds)],
+                surfaceGraphics: [],
+                practicalSurfaces: [],
+                fonts: [],
+              },
+            },
+          };
+        },
+      },
+    );
+
+    const { film: source } = film({ playback: { production } });
+    const mounted = await AutoMovieRenderFilm.subject("flame-proxy-9047", source).create();
+    try {
+      // Flame is extinguished on [0, 1): seeking 0 then 0.3 MUST trigger ZERO flame.mesh getter reads!
+      await mounted.seek(0);
+      await mounted.seek(0.3);
+      assert.equal(meshGetterReads, 0, `extinguished flame forced ${meshGetterReads} mesh getter reads`);
+    } finally {
+      mounted.dispose();
+    }
+  });
+
+  test("binds a flame on the first automatic mount", async (): Promise<void> => {
+    const lampModel: IAutoMovieModel = { ...createModel(), id: "auto-lamp-9048" };
+    const flameMesh = {
+      positions: new Float32Array([0, 0, 0, 0.05, 0, 0, 0, 0.12, 0]),
+      normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
+      indices: new Uint16Array([0, 1, 2]),
+      uvs: null,
+      skin: null,
+    };
+    const base = createTestProduction([{ shot: "lamp-shot", duration: 3 }]);
+    const production: IAutoMovieProductionReader = Object.assign(
+      Object.create(base) as IAutoMovieProductionReader,
+      {
+        layer(_entryId: string, seconds: number) {
+          const visible: boolean = seconds < 1 || seconds >= 2;
+          return {
+            success: true as const,
+            value: {
+              type: "play" as const,
+              entryId: "play-0",
+              view: {
+                shotId: "lamp-shot",
+                shotSecond: seconds,
+                draws: [{ placement: "room/lamp", model: lampModel }],
+                instances: [],
+                flames: [
+                  {
+                    id: "wick",
+                    node: "room/lamp",
+                    visible,
+                    frame: { position: { x: 0, y: 0.6, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+                    emission: { color: { r: 1, g: 0.6, b: 0.1, a: null, hex: null }, luminance: visible ? 40 : 0 },
+                    translucent: true,
+                    mesh: flameMesh,
+                  },
+                ],
+                surfaceGraphics: [],
+                practicalSurfaces: [],
+                fonts: [],
+              },
+            },
+          };
+        },
+      },
+    );
+
+    const scene = new THREE.Scene();
+    const { film: source } = film({ scene, playback: { production } });
+    const mounted = await AutoMovieRenderFilm.subject("auto-flame-9048", source).create();
+    const targetName: string = flameNodeName("room/lamp", "wick");
+    try {
+      // First seek on an empty scene mounts the lamp AND binds its lit flame immediately!
+      await mounted.seek(0.25);
+      const flameObj = mounted.scene.getObjectByName(targetName);
+      assert.ok(flameObj instanceof THREE.Mesh, "expected flame mesh bound on first automatic mount");
+      assert.equal(flameObj.visible, true);
+
+      // Extinction at t = 1.5 hides flame; re-ignition at t = 2.25 shows it again; reverse works.
+      await mounted.seek(1.5);
+      assert.equal(flameObj.visible, false);
+      await mounted.seek(2.25);
+      assert.equal(flameObj.visible, true);
+      await mounted.seek(0.25);
+      assert.equal(flameObj.visible, true);
+    } finally {
+      mounted.dispose();
+    }
+    assert.equal(mounted.scene.getObjectByName(targetName), undefined);
+  });
+
+  test("switches a static crate draw to its staged body at timed pickup", async (): Promise<void> => {
+    const crateModel: IAutoMovieModel = { ...createModel(), id: "crate-9052" };
+    const restA = { position: { x: 0, y: 0, z: -3 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+    const restB = { position: { x: 4, y: 0, z: -3 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+    const base = createTestProduction([{ shot: "pickup", duration: 3 }]);
+    const production: IAutoMovieProductionReader = Object.assign(
+      Object.create(base) as IAutoMovieProductionReader,
+      {
+        layerStaged(_entryId: string, seconds: number) {
+          const pickedUp: boolean = seconds >= 1;
+          return {
+            success: true as const,
+            value: {
+              motion: {
+                staging: "st-pickup",
+                tolerance: { distance: 0.01, angle: 0.1, time: 0.001 },
+                duration: 3,
+                bodies: [{ id: "crate-a", rig: { bones: [], coordinates: [], sounds: {} } }],
+              },
+              sample: {
+                second: seconds,
+                side: "right" as const,
+                relations: new Int32Array(0),
+                bodies: [
+                  pickedUp
+                    ? {
+                        type: "present" as const,
+                        frames: Float64Array.of(0, 0, -6, 0, 0, 0, 1),
+                        values: new Float64Array(0),
+                        velocities: null,
+                        rates: null,
+                        loose: [],
+                        looseSpeeds: null,
+                        cells: [],
+                      }
+                    : { type: "absent" as const },
+                ],
+              },
+            },
+          };
+        },
+        layer(_entryId: string, seconds: number) {
+          const pickedUp: boolean = seconds >= 1;
+          return {
+            success: true as const,
+            value: {
+              type: "play" as const,
+              entryId: "play-0",
+              view: {
+                shotId: "pickup",
+                shotSecond: seconds,
+                environment: {
+                  id: "env-9052",
+                  key: pickedUp ? "after-pickup" : "before-pickup",
+                  placements: [
+                    ...(pickedUp ? [] : [{ id: "crate-a", entryId: "crate-a", path: ["crate-a"], iterations: [], frame: restA, model: null, bounds: null, anchored: false, anchoredParts: [] }]),
+                    { id: "crate-b", entryId: "crate-b", path: ["crate-b"], iterations: [], frame: restB, model: null, bounds: null, anchored: false, anchoredParts: [] },
+                  ],
+                  spaces: [],
+                },
+                draws: [
+                  ...(pickedUp ? [] : [{ placement: "crate-a", model: crateModel }]),
+                  { placement: "crate-b", model: crateModel },
+                ],
+                instances: [],
+                surfaceGraphics: [],
+                practicalSurfaces: [],
+                flames: [],
+                fonts: [],
+              },
+            },
+          };
+        },
+      },
+    );
+
+    const scene = new THREE.Scene();
+    const stagedCrateMesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial());
+    stagedCrateMesh.name = "staged:crate-a";
+    SCENE_NODE_IDS.set(stagedCrateMesh, "crate-a");
+    stagedCrateMesh.visible = false;
+    scene.add(stagedCrateMesh);
+
+    const { film: source } = film({
+      scene,
+      playback: {
+        production,
+        bodies: () => ({
+          "crate-a": {
+            object: stagedCrateMesh,
+            write: (state): void => {
+              if (state.type === "present") {
+                stagedCrateMesh.visible = true;
+                stagedCrateMesh.position.set(state.frames[0]!, state.frames[1]!, state.frames[2]!);
+              } else {
+                stagedCrateMesh.visible = false;
+              }
+            },
+          },
+        }),
+      },
+    });
+    const mounted = await AutoMovieRenderFilm.subject("timed-pickup-9052", source).create();
+    const visibleStaticCrate = (id: string): THREE.Object3D | undefined => {
+      let found: THREE.Object3D | undefined;
+      mounted.scene.traverseVisible((o: THREE.Object3D): void => {
+        if (o.userData.automovieInstancePath === id) found = o;
+      });
+      return found;
+    };
+    try {
+      // Before pickup (t = 0.5): static crate-a is mounted & visible at restA (0,0,-3) even though staged body shares node id!
+      await mounted.seek(0.5);
+      const staticBefore = visibleStaticCrate("crate-a");
+      assert.ok(staticBefore !== undefined, "static crate-a must be visible before pickup");
+      assert.equal(stagedCrateMesh.visible, false);
+      assert.ok(visibleStaticCrate("crate-b") !== undefined);
+
+      // After pickup (t = 1.5): static crate-a is hidden, staged crate-a is visible at (0,0,-6), sibling crate-b stays visible!
+      await mounted.seek(1.5);
+      assert.equal(visibleStaticCrate("crate-a"), undefined, "static crate-a must hide after pickup");
+      assert.equal(stagedCrateMesh.visible, true);
+      assert.deepEqual(stagedCrateMesh.position.toArray(), [0, 0, -6]);
+      assert.ok(visibleStaticCrate("crate-b") !== undefined);
+
+      // Reverse seek back before pickup (t = 0.5): static crate-a reappears, staged crate-a hides!
+      await mounted.seek(0.5);
+      assert.ok(visibleStaticCrate("crate-a") !== undefined, "static crate-a must return on reverse seek");
+      assert.equal(stagedCrateMesh.visible, false);
+      assert.ok(visibleStaticCrate("crate-b") !== undefined);
+    } finally {
+      mounted.dispose();
+      stagedCrateMesh.geometry.dispose();
+      (stagedCrateMesh.material as THREE.Material).dispose();
+    }
   });
 });

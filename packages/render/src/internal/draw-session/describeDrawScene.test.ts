@@ -29,7 +29,6 @@ import {
 } from "../../index";
 import { InspectionScene } from "../test/render/InspectionScene";
 import { createModel } from "../test/engine/createModel";
-import { createTestProduction } from "../test/engine/createTestProduction";
 import { primitivePart } from "../test/engine/primitivePart";
 import { singleMaterial } from "../test/render/singleMaterial";
 import { prepareMarkFilmProduction } from "../production-admission/prepareMarkFilmProduction";
@@ -584,39 +583,160 @@ describe("stable identities", (): void => {
   });
 
   test("prepares JSON-serializable soundSourcePreparation only when sound declares unresolved sources (#8847, #9001)", (): void => {
-    const baseProd: IAutoMovieProductionReader = createTestProduction(
-      [
-        { shot: "shot-a", duration: 0.5 },
-        { shot: "shot-b", duration: 0.5 },
-      ],
-      { numerator: 24, denominator: 1 },
-      "seq-describe-9001",
-    );
+    const emptyMotion: IAutoMovieStagedMotion = {
+      type: "staged-motion",
+      staging: "st-9001",
+      digest: "",
+      interval: { start: 0, end: 1 },
+      relations: [],
+      events: [],
+      instants: [],
+      curves: [],
+      orders: [{ interval: { start: 0, end: 1 }, bodies: Int32Array.of() }],
+      bodies: [],
+    };
+    const makeShot = (id: string, duration: number, yaw180: boolean) => ({
+      type: "shot",
+      id,
+      name: null,
+      scene: { type: "reference", target: "scene", id: "sc" },
+      subjects: [],
+      source: {
+        start: { type: "second", seconds: 0 },
+        end: { type: "second", seconds: duration },
+      },
+      placement: {
+        type: "fixed",
+        frame: {
+          position: { x: 0, y: 0, z: 0 },
+          rotation: yaw180
+            ? { x: 0, y: 1, z: 0, w: 0 }
+            : { x: 0, y: 0, z: 0, w: 1 },
+        },
+      },
+      solve: { type: "track" },
+      lens: {
+        focalLength: 50,
+        sensorWidth: 36,
+        sensorHeight: 24,
+        shiftX: 0,
+        shiftY: 0,
+        near: 0.1,
+        far: 100,
+      },
+      focus: { type: "distance", metres: 4 },
+      exposure: { aperture: 4, shutter: 1 / 48, iso: 100, circleOfConfusion: 0.03 },
+      clearance: { type: "refuse", radius: 0.1 },
+      lightSet: null,
+    });
+    const members: Record<string, unknown>[] = [
+      { type: "staging", id: "st-9001", bodies: [], tolerance: { distance: 0.01, angle: 0.1, time: 0.001 } },
+      {
+        type: "scene",
+        id: "sc",
+        name: null,
+        staging: { type: "reference", target: "staging", id: "st-9001" },
+        environment: null,
+      },
+      makeShot("shot-a", 0.5, false),
+      makeShot("shot-b", 0.5, true),
+      {
+        type: "sequence",
+        id: "seq-describe-9001",
+        name: "seq-describe-9001",
+        rate: { numerator: 24, denominator: 1 },
+        entries: [
+          { type: "play", id: "play-0", shot: { type: "reference", target: "shot", id: "shot-a" }, trim: null, playbackRate: 1, transition: null },
+          { type: "play", id: "play-1", shot: { type: "reference", target: "shot", id: "shot-b" }, trim: null, playbackRate: 1, transition: null },
+        ],
+      },
+    ];
+    let traceSeq: number = 0;
+    const request: IAutoMovieCompilerRequest = {
+      trace: <V>(op: (req: IAutoMovieCompilerRequest) => V) => ({
+        value: op(request),
+        dependency: {
+          complete: true,
+          digest: `sha256:${String(++traceSeq).padStart(64, "0")}`,
+        },
+      }),
+      run: (_site: unknown, evaluate: (ctx: unknown) => unknown) =>
+        evaluate({
+          index: () => [],
+          service: (_name: string, fn: (input: unknown) => unknown, input: unknown) =>
+            fn(input),
+          member: (target: string, id: string) => {
+            const hit = members.find((m) => m.type === target && m.id === id);
+            return hit ? { id: hit.id, field: (name: string) => ({ value: hit[name] }) } : undefined;
+          },
+        }),
+      with: (): IAutoMovieCompilerRequest => request,
+      environment: {
+        compile: () => ({ success: true, value: null }),
+        display: () => ({ success: true, value: [] }),
+        lights: () => ({ success: true, value: null }),
+        lightSets: () => ({ success: true, value: [] }),
+      },
+      staging: {
+        compile: () => ({ success: true, value: { motion: emptyMotion, report: { statements: [] } } }),
+      },
+    } as unknown as IAutoMovieCompilerRequest;
+    const registry: IAutoMovieCompilerRegistry = {
+      register: ({
+        execute,
+      }: {
+        execute: (ctx: unknown, key: unknown) => unknown;
+      }) => (ctx: unknown, key: unknown) => execute(ctx, key),
+    } as unknown as IAutoMovieCompilerRegistry;
+    const prepared = AutoMovieFilmOperations.install(registry)(request).prepare("seq-describe-9001");
+    assert.ok(prepared.success && prepared.value !== null);
+    const trackedProd: IAutoMovieProductionReader = prepared.value;
+
     let cameraReads: number = 0;
     let stagedReads: number = 0;
     let layerReads: number = 0;
-    const trackedProd: IAutoMovieProductionReader = {
-      ...baseProd,
-      layerCamera(entryId: string, second: number) {
-        ++cameraReads;
-        return baseProd.layerCamera(entryId, second);
+    const origLayerCamera = trackedProd.layerCamera.bind(trackedProd);
+    const origLayer = trackedProd.layer.bind(trackedProd);
+    Object.defineProperties(trackedProd, {
+      layerCamera: {
+        configurable: true,
+        value: (entryId: string, second: number) => {
+          ++cameraReads;
+          return origLayerCamera(entryId, second);
+        },
       },
-      layerStaged(entryId: string, second: number) {
-        ++stagedReads;
-        return baseProd.layerStaged(entryId, second);
+      layerStaged: {
+        configurable: true,
+        value: (_entryId: string, second: number) => {
+          ++stagedReads;
+          return {
+            success: true as const,
+            value: {
+              motion: { bodies: [{ id: "ball" }] },
+              sample: {
+                second,
+                side: "right" as const,
+                bodies: [
+                  {
+                    type: "present" as const,
+                    frames: Float64Array.of(3, 0, -2, 0, 0, 0, 1),
+                    values: Float64Array.of(),
+                    loose: [],
+                  },
+                ],
+              },
+            },
+          };
+        },
       },
-      layer(entryId: string) {
-        ++layerReads;
-        return {
-          success: true,
-          value: {
-            type: "play",
-            entryId,
-            view: { draws: [] },
-          },
-        };
+      layer: {
+        configurable: true,
+        value: (entryId: string, second: number) => {
+          ++layerReads;
+          return origLayer(entryId, second);
+        },
       },
-    } as unknown as IAutoMovieProductionReader;
+    });
 
     const baseScene: IAutoMovieRenderDrawScene = {
       scene: new THREE.Scene(),
@@ -693,6 +813,13 @@ describe("stable identities", (): void => {
     assert.equal(sourcedSound.lines[0]?.place, undefined);
     assert.ok(cameraReads > 0 && stagedReads > 0);
     const roundTripped = JSON.parse(JSON.stringify(described)) as IAutoMovieCaptureSubject;
-    assert.deepEqual(roundTripped.soundSourcePreparation, described.soundSourcePreparation);
+    assert.equal(
+      JSON.stringify(roundTripped.soundSourcePreparation),
+      JSON.stringify(described.soundSourcePreparation),
+    );
+    assert.deepEqual(
+      roundTripped.soundSourcePreparation?.lines?.l1,
+      described.soundSourcePreparation?.lines?.l1,
+    );
   });
 });

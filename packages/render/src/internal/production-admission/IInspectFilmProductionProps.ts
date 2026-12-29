@@ -48,6 +48,9 @@ export interface IInspectFilmProductionProps {
   /** Findings from reading Film view environment draws and instances at placement. */
   environmentDiagnostics?: () => Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">;
 
+  /** Findings from binding automatic compiled-film surface graphics at placement. */
+  surfaceGraphicsDiagnostics?: () => Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">;
+
   /** Where the bodies of the staged play that is shown touch by a statement. */
   bodyAllowances?: (
     root: Object3D,

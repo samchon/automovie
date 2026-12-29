@@ -283,11 +283,12 @@ describe("prepareFlameRendering", (): void => {
       assert.ok(Object.is(fireNormAttr.array[i], poseASnapshot[i]));
     fireFlames.dispose();
 
-    // 2. Extreme finite scale (1e150 and 1e-150) retains finite unit normals in Geometry
-    //    and through Render's Float32Array normal attribute, while zero-rise/zero-out and
-    //    coincident-tip degenerate inputs stay NaN (not fabricated).
-    for (const scale of [1e150, 1e-150]) {
+    // 2. Subnormal (1e-310), extreme finite (1e150, 1e-150), and degenerate zero/tip inputs:
+    //    subnormal denominators would overflow a naive 1/len reciprocal, while scaled norm + direct
+    //    division retains finite unit normals through Render's Float32Array normal attribute.
+    for (const scale of [1e150, 1e-150, 1e-310]) {
       const extremeMesh: IAutoMovieMesh = buildFlameMesh(1, 0.02, scale);
+      const tol: number = scale < 1e-300 ? 1e-11 : 1e-12;
       for (let v: number = 0; v < VERTICES_PER_TONGUE; ++v) {
         const off: number = v * 3;
         const len: number = Math.hypot(
@@ -295,7 +296,7 @@ describe("prepareFlameRendering", (): void => {
           extremeMesh.normals![off + 1]!,
           extremeMesh.normals![off + 2]!,
         );
-        assert.ok(Math.abs(len - 1) <= 1e-12, `scale=${scale} v=${v} len=${len}`);
+        assert.ok(Math.abs(len - 1) <= tol, `scale=${scale} v=${v} len=${len}`);
       }
       // Mount the extreme-scale normals on unit-scale positions so Three's binary32
       // bounding sphere stays finite while testing exact Float32Array normal narrowing.
@@ -320,6 +321,82 @@ describe("prepareFlameRendering", (): void => {
         assert.ok(Math.abs(len - 1) <= 1e-5, `scale=${scale} v=${v} len=${len}`);
       }
       extremeFlames.dispose();
+    }
+
+    // 2b. Area-only / extinguished frames skip mesh reads completely for both 1 and 7 tongues,
+    //     and mounted triangle winding matches mounted binary32 vertex normals across interior + tip.
+    for (const tongues of [1, 7]) {
+      const built: IAutoMovieMesh = buildFlameMesh(tongues, tongues === 1 ? 0 : 0.05);
+      let getterReads: number = 0;
+      const lazyCue = (visible: boolean): IAutoMovieFilmView.IFlame => ({
+        ...candle,
+        visible,
+        get mesh(): IAutoMovieMesh {
+          ++getterReads;
+          return built;
+        },
+      });
+      const propLazy: IAutoMovieRenderModelObject = mounted();
+      const lazyFlames: IAutoMovieRenderFlamesObject = AutoMovieRenderFlame.prepare(
+        props([lazyCue(false)], propLazy),
+      );
+      assert.equal(getterReads, 0, `area-only/off frame must trigger 0 mesh reads (${tongues} tongues)`);
+      lazyFlames.apply({ shotId: "test", flames: [lazyCue(false)] });
+      assert.equal(getterReads, 0);
+      lazyFlames.apply({ shotId: "test", flames: [lazyCue(true)] });
+      assert.equal(getterReads, 1);
+      // Verify outward triangle winding agrees with mounted binary32 normals across every non-degenerate face.
+      const geom = flame(propLazy).geometry;
+      const posAttr = geom.getAttribute("position") as THREE.BufferAttribute;
+      const normAttr = geom.getAttribute("normal") as THREE.BufferAttribute;
+      const idx = geom.getIndex()!;
+      const p0 = new THREE.Vector3();
+      const p1 = new THREE.Vector3();
+      const p2 = new THREE.Vector3();
+      const e1 = new THREE.Vector3();
+      const e2 = new THREE.Vector3();
+      const faceN = new THREE.Vector3();
+      const avgV = new THREE.Vector3();
+      let checkedFaces: number = 0;
+      for (let t: number = 0; t < idx.count; t += 3) {
+        const a: number = idx.getX(t);
+        const b: number = idx.getX(t + 1);
+        const c: number = idx.getX(t + 2);
+        p0.fromBufferAttribute(posAttr, a);
+        p1.fromBufferAttribute(posAttr, b);
+        p2.fromBufferAttribute(posAttr, c);
+        e1.subVectors(p1, p0);
+        e2.subVectors(p2, p0);
+        faceN.crossVectors(e1, e2);
+        if (faceN.lengthSq() <= 1e-12) continue;
+        avgV.set(
+          normAttr.getX(a) + normAttr.getX(b) + normAttr.getX(c),
+          normAttr.getY(a) + normAttr.getY(b) + normAttr.getY(c),
+          normAttr.getZ(a) + normAttr.getZ(b) + normAttr.getZ(c),
+        );
+        assert.ok(faceN.dot(avgV) > 0, `inward winding on face ${t / 3} (${tongues} tongues)`);
+        ++checkedFaces;
+      }
+      assert.ok(checkedFaces > 0);
+      // Closest-view (0.25 m camera distance) float32 transform, barycentric interpolation,
+      // renormalization, and additive glow factor stay finite and within [0, 0.5] across rest and motion.
+      const closeCam = new THREE.PerspectiveCamera(45, 1, 0.05, 10);
+      closeCam.position.set(0, 0.2, 0.25);
+      closeCam.lookAt(0, 0.2, 0);
+      closeCam.updateMatrixWorld(true);
+      const mv = new THREE.Matrix4().multiplyMatrices(closeCam.matrixWorldInverse, flame(propLazy).matrixWorld);
+      const nm = new THREE.Matrix3().getNormalMatrix(mv);
+      const vN = new THREE.Vector3();
+      const vP = new THREE.Vector3();
+      const vView = new THREE.Vector3();
+      for (let v: number = 0; v < Math.min(normAttr.count, 64); ++v) {
+        vN.fromBufferAttribute(normAttr, v).applyMatrix3(nm).normalize();
+        vP.fromBufferAttribute(posAttr, v).applyMatrix4(mv);
+        vView.copy(vP).negate().normalize();
+        const glow: number = Math.fround(0.5 * Math.abs(vN.dot(vView)));
+        assert.ok(Number.isFinite(glow) && glow >= 0 && glow <= 0.500001);
+      }
+      lazyFlames.dispose();
     }
     const degeneratePositions: number[] = new Array<number>((2 + 3) * 3);
     const degenerateNormals: number[] = new Array<number>((2 + 3) * 3);
