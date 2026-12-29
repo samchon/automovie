@@ -14,7 +14,8 @@ import type { ModelIssues } from "./ModelIssues";
  * that does not exist is told, and the part keeps the look of its own fields.
  */
 export function modelMaterial(
-  element: IAutoMovieModelElement, materials: IAutoMovieMaterial[],
+  element: IAutoMovieModelElement & { readonly metallic?: number },
+  materials: IAutoMovieMaterial[],
   { materialIds: ids, imageIds: images, stated }: {
     readonly materialIds: Set<string>; readonly imageIds: ReadonlySet<string>; readonly stated: ReadonlySet<string>;
   },
@@ -54,7 +55,9 @@ export function modelMaterial(
     "roughness",
     element.roughness ?? look?.roughness ?? UNSTATED_LOOK.roughness,
   );
-  const metallic: number = share("surface", look?.metallic ?? 0);
+  const metallic = element.metallic === undefined
+    ? share("surface", look?.metallic ?? 0)
+    : share("metallic", element.metallic);
   let id: string = element.id;
   while (ids.has(id)) id = "#" + id;
   ids.add(id);

@@ -8,6 +8,7 @@ import type {
 
 import type { IPlaceReading } from "./IPlaceReading";
 import { describeFinding } from "./describeFinding";
+import { placePath } from "./placePath";
 import { readRestExtent } from "./readRestExtent";
 
 /**
@@ -35,13 +36,17 @@ export function listPlaceDifferences(
   const old: ReadonlyMap<string, IStand> = standsOf(before);
   const now: ReadonlyMap<string, IStand> = standsOf(after);
   const lines: string[] = [];
-  const kept = (own: ReadonlyMap<string, IStand>, other: ReadonlyMap<string, IStand>): string =>
-    [...own.keys()].filter((name) => other.has(name)).join(", ");
-  const [first, second]: [string, string] = [kept(old, now), kept(now, old)];
-  if (!reordered && first !== second) lines.push(`order: ${first} became ${second}`);
+  const kept = (own: ReadonlyMap<string, IStand>, other: ReadonlyMap<string, IStand>): string[] =>
+    [...own.keys()].filter((name) => other.has(name));
+  const [first, second] = [kept(old, now), kept(now, old)];
+  if (!reordered && first.some((key, index) => key !== second[index])) {
+    const names = (keys: string[]): string => keys.map((key) => old.get(key)!.name).join(", ");
+    lines.push(`order: ${names(first)} became ${names(second)}`);
+  }
 
-  for (const [name, a] of old) {
-    const b: IStand | undefined = now.get(name);
+  for (const [key, a] of old) {
+    const { name } = a;
+    const b: IStand | undefined = now.get(key);
     if (b === undefined) {
       lines.push(`${name}: is gone`);
       continue;
@@ -62,7 +67,7 @@ export function listPlaceDifferences(
         lines.push(`${name}: size ${axis} ${round(from)} became ${round(to)}`);
     }
   }
-  for (const name of now.keys()) if (!old.has(name)) lines.push(`${name}: is new`);
+  for (const [key, { name }] of now) if (!old.has(key)) lines.push(`${name}: is new`);
 
   for (const severity of ["errors", "warnings"] as const) {
     const [told, tells] = [before, after].map((place) =>
@@ -75,6 +80,7 @@ export function listPlaceDifferences(
 
 /** A placed thing or an anchor. */
 interface IStand {
+  readonly name: string;
   readonly frame: IAutoMovieRigidTransform;
 
   /** The own size of a placed thing; none for an anchor. */
@@ -98,7 +104,8 @@ function standsOf(place: IPlaceReading): ReadonlyMap<string, IStand> {
       y: box.max.y - box.min.y,
       z: box.max.z - box.min.z,
     };
-    stands.set(placement.path.join("/"), {
+    stands.set(JSON.stringify(placement.path), {
+      name: placePath(placement.path),
       frame: placement.frame,
       extent: size ? Math.max(size.x, size.y, size.z) : 0,
       ...(size && { size }),
@@ -108,8 +115,8 @@ function standsOf(place: IPlaceReading): ReadonlyMap<string, IStand> {
     // An anchor lies on the nearest thing whose path it continues.
     let extent: number = 0;
     for (let i: number = path.length; i > 0 && !extent; --i)
-      extent = stands.get(path.slice(0, i).join("/"))?.extent ?? 0;
-    stands.set(`anchor ${path.join("/")}`, { frame, extent });
+      extent = stands.get(JSON.stringify(path.slice(0, i)))?.extent ?? 0;
+    stands.set(`anchor ${JSON.stringify(path)}`, { name: `anchor ${placePath(path)}`, frame, extent });
   }
   return stands;
 }

@@ -19,7 +19,9 @@ import { materialRecord } from "../physical-material/materialRecord";
 export function partLook(
   {
     shape,
-    material: surface,
+    material,
+    substance,
+    metallic,
     color,
     opacity,
     roughness,
@@ -29,6 +31,8 @@ export function partLook(
     IAutoMovieModelElement,
     "shape" | "material" | "color" | "opacity" | "roughness"
   > & {
+    readonly substance?: IAutoMovieModelSubstance;
+    readonly metallic?: number;
     readonly emissive?: IAutoMovieColor;
     readonly decal?: true;
   },
@@ -38,8 +42,14 @@ export function partLook(
   readonly material: IAutoMovieMaterial | null;
   readonly unstated: readonly ("color" | "roughness")[];
 } {
-  const look: IAutoMovieModelSubstance.IAppearance | undefined =
-    surface === undefined ? undefined : materialRecord(surface).appearance;
+  const surface = substance?.id ?? material;
+  if (substance && material !== undefined && material !== substance.id)
+    issues.tell(
+      "model.assembly", "conflict", [...path, "material"],
+      `The material must name the inline substance "${substance.id}".`, material,
+    );
+  const look = substance?.appearance ??
+    (surface === undefined ? undefined : materialRecord(surface).appearance);
   const unstated = (["color", "roughness"] as const).filter(
     (field) =>
       (field === "color" ? color : roughness) === undefined &&
@@ -71,6 +81,8 @@ export function partLook(
     color === undefined &&
     opacity === undefined &&
     roughness === undefined &&
+    metallic === undefined &&
+    substance?.appearance === undefined &&
     resolvedEmissive === null &&
     decal !== true;
   if (plain && surface === undefined) return { material: null, unstated };
@@ -78,17 +90,19 @@ export function partLook(
     ? surface!
     : JSON.stringify([
         surface ?? null,
-        color ?? null,
+        color ?? substance?.appearance?.color ?? null,
         opacity ?? null,
-        roughness ?? null,
+        roughness ?? substance?.appearance?.roughness ?? null,
         resolvedEmissive === null
           ? null
           : [resolvedEmissive.r, resolvedEmissive.g, resolvedEmissive.b, resolvedEmissive.a, resolvedEmissive.hex],
         decal === true,
+        ...((metallic ?? substance?.appearance?.metallic) === undefined
+          ? [] : [metallic ?? substance?.appearance?.metallic]),
       ]);
   const made: IAutoMovieMaterial[] = [];
   modelMaterial(
-    { id, shape, color, opacity, roughness },
+    { id, shape, color, opacity, roughness, metallic },
     made,
     { materialIds: new Set(), imageIds: new Set(), stated: new Set() },
     issues,

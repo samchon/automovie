@@ -2,6 +2,7 @@ import type { IAutoMovieVector3, IAutoMovieWorldBounds } from "@automovie/interf
 
 import type { IPlaceRelation } from "./IPlaceRelation";
 import { findPlacement } from "./findPlacement";
+import { placePath } from "./placePath";
 import { readRestExtent } from "./readRestExtent";
 import { toLocalPoint } from "./toLocalPoint";
 import { toWorldPoint } from "./toWorldPoint";
@@ -15,7 +16,7 @@ export function relateDistance(
   from: readonly string[],
 ): IPlaceRelation {
   return {
-    name: `distance of ${path.join("/")} from ${from.join("/")}`,
+    name: `distance of ${placePath(path)} from ${placePath(from)}`,
     read: (place) => {
       const [thing, other] = [findPlacement(place, path), findPlacement(place, from)];
       const own: IAutoMovieWorldBounds | null = thing ? readRestExtent(place, thing) : null;

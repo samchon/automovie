@@ -1,14 +1,15 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IPlaceRelation } from "./IPlaceRelation";
+import { placePath } from "./placePath";
 
 /** The floor of a space on which a point may walk, square metres. */
 export function relateClearArea(path: readonly string[]): IPlaceRelation {
   return {
-    name: `clear area of ${path.join("/")}`,
+    name: `clear area of ${placePath(path)}`,
     read: ({ compiler, environment }) => {
       const spaceId = environment?.spaces.find(
-        (space) => space.path.join("/") === path.join("/"),
+        (space) => placePath(space.path) === placePath(path),
       )?.id;
       if (!environment || spaceId === undefined) return null;
       // A body without a size keeps the measure free of a length of its own.

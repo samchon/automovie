@@ -83,9 +83,7 @@ export function declareRideSpace(
 }
 
 function platformDeck(platform: AutoMovieEnvironmentRide.IPlatform): IAutoMoviePartUse {
-  const { color, roughness, material: rawMaterial } = platform.finish ?? RIDE_PLATFORM.finish;
-  const platformMaterial: string =
-    typeof rawMaterial === "string" ? rawMaterial : "concrete";
+  const { color, roughness, metallic, material } = platform.finish ?? RIDE_PLATFORM.finish;
   return { part: {
     type: "leaf",
     element: {
@@ -95,8 +93,9 @@ function platformDeck(platform: AutoMovieEnvironmentRide.IPlatform): IAutoMovieP
         height: platform.thickness,
         depth: platform.length,
       },
-      material: platformMaterial,
+      ...(material === undefined ? {} : typeof material === "string" ? { material } : { substance: material }),
       color,
+      ...(metallic === undefined ? {} : { metallic }),
       ...(roughness === undefined ? {} : { roughness }),
       weight: { type: "drawing" },
     },

@@ -21,6 +21,7 @@ import type {
   IAutoMovieModelRig,
   IAutoMovieModelShape,
   IAutoMovieModelShapeExtrusion,
+  IAutoMovieModelSubstance,
   IAutoMovieModelYield,
   IAutoMoviePart,
   IAutoMoviePartAssembly,
@@ -70,6 +71,8 @@ import { modelForms } from "../model-form/modelForms";
 import { primitiveMatter } from "../model-form/primitiveMatter";
 import type { IModelRecord } from "../model-runtime/IModelRecord";
 import { ModelIssues } from "../model-runtime/ModelIssues";
+import { addSubstance } from "../model-runtime/addSubstance";
+import { checkModelSubstance } from "../model-runtime/checkModelMaterials";
 import { invertFrame } from "../model-runtime/invertFrame";
 import { joinStatedRigs } from "../model-runtime/joinStatedRigs";
 import { mirrorFrame } from "../model-runtime/mirrorFrame";
@@ -89,6 +92,7 @@ import { suppliedModel } from "../model-runtime/suppliedModel";
 import { srgbHexToLinearColor } from "../color-transfer/srgbColor/srgbHexToLinearColor";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { weldDistance } from "../mesh-topology/weldDistance";
+import { COMMON_MATERIALS } from "../physical-material/COMMON_MATERIALS";
 import { UNSTATED_LOOK } from "../physical-material/UNSTATED_LOOK";
 import { namedSubstances } from "../physical-material/namedSubstances";
 import { digestPlainContent } from "../plain-content/digestPlainContent";
@@ -165,6 +169,7 @@ export function assemblePartModel(
 > {
   const result = modelResult("model.assembly", (issues: ModelIssues): IAutoMovieGeometryPartCompiled => {
     const activeRefs: Set<string> = new Set();
+    const substances = new Map<string, IAutoMovieModelSubstance>();
     const preparedParts = new Map<IAutoMovieGeometryPartCompiled, ReturnType<typeof prepareCompiledParts>>();
     const reflect = preparePartReflection();
     type BoundElement = Omit<IAutoMoviePartLeaf.IElement, "weight"> & {
@@ -789,6 +794,7 @@ export function assemblePartModel(
 
     const { restitution, drag, contact }: NonNullable<ISubtree["flight"]> =
       rootTree.flight ?? { restitution: null, drag: null, contact: null };
+    const ownSubstances = substances.size ? Object.fromEntries(substances) : undefined;
     const compiledModel: IAutoMovieCompiledModel = {
       id: input.id,
       name: input.id,
@@ -801,6 +807,7 @@ export function assemblePartModel(
       masses,
       properties,
       surfaces,
+      ...(ownSubstances && { substances: ownSubstances }),
       frictions: {},
       yields: compiledYields,
       entity: null,
@@ -941,7 +948,8 @@ export function assemblePartModel(
         ),
         ...[...rootTree.sites.values()].flatMap(({ material }) => material ?? []),
         ...[...rootTree.bands.values()].map(({ material }) => material),
-      ]),
+        ...substances.keys(),
+      ], ownSubstances),
     };
 
     function buildUse(
@@ -1055,6 +1063,12 @@ export function assemblePartModel(
           if (!prepared) {
             prepared = prepareCompiledParts(precompiled);
             preparedParts.set(precompiled, prepared);
+            // A prepared child already validated these records. Only collisions
+            // with other declarations are new in the parent assembly.
+            for (const record of Object.values(precompiled.substances))
+              if (!Object.hasOwn(COMMON_MATERIALS, record.id))
+                issues.attempt("model.material", [...sourcePath, "part"], () =>
+                  addSubstance(substances, record));
           }
           // Non-null resolveCompiled records already incorporate folded reference scale (#8814).
           return finishUse(
@@ -1453,11 +1467,17 @@ export function assemblePartModel(
       const partIds: string[] = [];
       let deforming: boolean = false;
       const drawnOnly: boolean = boundElement?.weight?.type === "drawing";
-      let surface: string | null = boundElement?.material ?? null;
+      let surface: string | null = boundElement?.substance?.id ?? boundElement?.material ?? null;
       let material: string | null = null;
 
       if (boundElement) {
         const elementPath: readonly (string | number)[] = [...sourcePath, "element"];
+        const substance = boundElement.substance;
+        if (substance) {
+          const path = [...elementPath, "substance"];
+          issues.attempt("model.material", path, () =>
+            addSubstance(substances, checkModelSubstance(substance, path, issues)));
+        }
         const partName: string = occPath.at(-1) ?? "leaf";
         const knownFaces: ReadonlySet<string> | null =
           boundElement.shape.type === "extrusion" &&

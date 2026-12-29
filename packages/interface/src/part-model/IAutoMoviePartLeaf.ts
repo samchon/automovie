@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovie
 import type { IAutoMovieModelDrawing } from "../model/declaration/IAutoMovieModelDrawing";
 import type { IAutoMovieModelElement } from "../model/declaration/IAutoMovieModelElement";
 import type { IAutoMovieModelPhysics } from "../model/declaration/IAutoMovieModelPhysics";
+import type { IAutoMovieModelSubstance } from "../model/declaration/IAutoMovieModelSubstance";
 import type { IAutoMoviePartBoundary } from "./IAutoMoviePartBoundary";
 import type { IAutoMoviePartForm } from "./IAutoMoviePartForm";
 import type { IAutoMoviePartLayer } from "./IAutoMoviePartLayer";
@@ -157,14 +158,31 @@ export namespace IAutoMoviePartLeaf {
     | IAllocatedWeight
     | IDrawingWeight;
 
-  /** Physical geometry, optional material and mass rule of a leaf part. */
+  /**
+   * Physical geometry, surface and mass rule of a leaf part.
+   *
+   * Each of `color`, `roughness` and `metallic` overrides the corresponding
+   * material value. Without a name or substance, the physical material is unknown.
+   *
+   * Part assembly checks `opacity`, `roughness` and `metallic` in that order.
+   * It draws each out-of-range value at the nearest endpoint. The compiler
+   * returns the findings in input path order.
+   */
   export interface IElement {
     readonly shape: Shape;
-    readonly material?: string;
 
     /**
-     * Flat sRGB swatch; that of its `material` when absent. When that states none, the part
-     * is a grey that a warning names.
+     * Material identifier. If it differs from `substance.id`, the compiler
+     * reports a conflict here and uses the inline substance.
+     */
+    readonly material?: string;
+
+    /** Inline material record. Its id supplies the material name when omitted. */
+    readonly substance?: IAutoMovieModelSubstance;
+
+    /**
+     * Flat sRGB swatch. If neither the element nor its material states one,
+     * a warning names the grey used for drawing.
      *
      * @pattern ^#[0-9A-Fa-f]{6}$
      */
@@ -179,13 +197,21 @@ export namespace IAutoMoviePartLeaf {
     readonly opacity?: IAutoMovieModelElement["opacity"];
 
     /**
-     * Microfacet roughness of the surface; that of its `material` when absent. When that
-     * states none, a warning names the part and the value that it is drawn with.
+     * Microfacet roughness. If neither the element nor its material states it,
+     * a warning names the part and the value used for drawing.
      *
      * @minimum 0
      * @maximum 1
      */
     readonly roughness?: IAutoMovieModelElement["roughness"];
+
+    /**
+     * Metallic factor. Defaults to zero if neither the element nor its material states it.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    readonly metallic?: IAutoMovieModelSubstance.IAppearance["metallic"];
 
     /**
      * Linear emissive RGB multiplier adding surface radiance without creating a scene light,

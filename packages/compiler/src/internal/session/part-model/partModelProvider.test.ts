@@ -1045,6 +1045,148 @@ describe("partModelProvider fills, lines and beams", () => {
     assert.ok(badProps.errors.some((e) => e.kind === "range"));
   });
 
+  test("a metallic edit splits shared finishes without reassembling the part or altering an old pin", (): void => {
+    const leaf = (metallic: number): IAutoMoviePartLeaf => ({
+      ...BLOCK,
+      element: {
+        ...BLOCK.element,
+        color: "#114477",
+        substance: { id: "alloy", appearance: { source: "sample", metallic: 0.4 } },
+        metallic,
+      },
+    });
+    const pair = (metallic: number): IAutoMoviePartModel => ({
+      type: "part-model", id: "pair",
+      root: { part: {
+        type: "assembly", base: "low",
+        uses: { low: { part: leaf(0) }, high: { part: leaf(metallic) } },
+        joins: { seat: { type: "fixed", from: { use: "low", name: "top" }, to: { use: "high", name: "base" } } },
+        ports: {},
+      } },
+    });
+    let assemblies = 0;
+    using compiler = new AutoMovieCompiler({
+      observe({ type, name }) {
+        if (type === "execute" && name === "partModel.compile") ++assemblies;
+      },
+    });
+    const ref = { type: "reference", target: "part-model", id: "pair" } as const;
+    assert.ok(compiler.parts.replace([pair(1)]).success);
+    const original = compiler.parts.appearance("pair");
+    assert.ok(original.success);
+    const pin = compiler.pin();
+    try {
+      for (const value of [1, 0.25, 0, 1]) {
+        using fresh = new AutoMovieCompiler({ capacity: 0 });
+        const input = pair(value);
+        assert.ok(compiler.parts.replace([input]).success && fresh.parts.replace([input]).success);
+        const answer = compiler.parts.appearance("pair");
+        assert.ok(answer.success);
+        assert.deepEqual(answer, fresh.parts.appearance("pair"));
+        const { materials, parts } = answer.value;
+        assert.deepEqual(
+          Object.fromEntries(parts.map((part) => [
+            part.id,
+            materials.find((m) => m.id === part.material)?.metallic,
+          ])),
+          { "low:low": 0, "high:high": value },
+        );
+        assert.equal(materials.length, value === 0 ? 1 : 2);
+        assert.deepEqual(compiler.model.product(ref, { type: "scene" }).value, answer.value);
+      }
+      assert.equal(assemblies, 1);
+      assert.deepEqual(pin.parts.appearance("pair"), original);
+    } finally {
+      pin.release();
+    }
+  });
+
+  test("a projected finish retains range findings and draws the corrected values", (): void => {
+    using compiler = new AutoMovieCompiler();
+    const input: IAutoMoviePartModel = {
+      type: "part-model", id: "finish",
+      root: { part: { ...BLOCK, element: {
+        ...BLOCK.element, opacity: -1, roughness: 2, metallic: -3,
+      } } },
+    };
+    assert.ok(compiler.parts.replace([input]).success);
+    const result = compiler.parts.appearance(input.id);
+    assert.ok(!result.success && result.value);
+    assert.deepEqual(result.errors.map((error) => [error.kind, error.path]), [
+      ["range", "$.root.element.metallic"],
+      ["range", "$.root.element.opacity"],
+      ["range", "$.root.element.roughness"],
+    ]);
+    const material = result.value.materials[0]!;
+    assert.deepEqual([material.opacity, material.roughness, material.metallic], [0, 1, 0]);
+  });
+
+  test("a projected finish reports invalid emission and recovers on a valid edit", (): void => {
+    using compiler = new AutoMovieCompiler();
+    for (const r of [-1, 0.25, 0.5, -1]) {
+      const input: IAutoMoviePartModel = {
+        type: "part-model", id: "lamp",
+        root: { part: { ...BLOCK, element: {
+          ...BLOCK.element, emissive: { r, g: 0, b: 0, a: null, hex: null },
+        } } },
+      };
+      assert.ok(compiler.parts.replace([input]).success);
+      const result = compiler.parts.appearance(input.id);
+      assert.deepEqual(result.success ? [] : result.errors.map((e) => e.path), r < 0 ? ["$.root.element.emissive"] : []);
+      assert.equal(result.value?.materials[0]?.emissive?.r, r < 0 ? undefined : r);
+    }
+  });
+
+  test("a projected finish checks the effective coat before separating swatches", (): void => {
+    using compiler = new AutoMovieCompiler();
+    const input: IAutoMoviePartModel = {
+      type: "part-model", id: "coated",
+      root: { part: {
+        ...BLOCK,
+        element: { ...BLOCK.element, opacity: -1, roughness: 0.25 },
+        layers: [{ type: "coat", order: 1, opacity: 0.75, roughness: 2 }],
+      } },
+    };
+    assert.ok(compiler.parts.replace([input]).success);
+    const result = compiler.parts.appearance(input.id);
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map((e) => e.path), ["$.root.element.roughness"]);
+    assert.equal(result.value?.materials[0]?.opacity, 0.75);
+    assert.equal(result.value?.materials[0]?.roughness, 1);
+  });
+
+  test("a projected finish preserves web range findings and corrected swatches", (): void => {
+    using compiler = new AutoMovieCompiler();
+    const input: IAutoMoviePartModel = {
+      type: "part-model", id: "frame",
+      root: { part: {
+        type: "assembly", base: "post", joins: {}, ports: {},
+        uses: { post: { part: {
+          ...BLOCK,
+          ports: {
+            ...BLOCK.ports,
+            right: { frame: { xyz: [1, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+            corner: { frame: { xyz: [1, 0.2, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+          },
+        } } },
+        webs: { cloth: {
+          lines: [
+            [{ at: { use: "post", name: "base" } }, { at: { use: "post", name: "right" } }],
+            [{ at: { use: "post", name: "top" } }, { at: { use: "post", name: "corner" } }],
+          ],
+          color: "#aa9999", roughness: -1, opacity: 2,
+        } },
+      } },
+    };
+    assert.ok(compiler.parts.replace([input]).success);
+    const result = compiler.parts.appearance(input.id);
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map((e) => e.path), ["$.root.webs.cloth.opacity", "$.root.webs.cloth.roughness"]);
+    const cloth = result.value?.parts.find((part) => part.id === "cloth");
+    const material = result.value?.materials.find((m) => m.id === cloth?.material);
+    assert.deepEqual([material?.opacity, material?.roughness], [1, 0]);
+  });
+
   test("recolours without assembly (#8822)", (): void => {
     const makeMug = (
       color: `#${string}`,

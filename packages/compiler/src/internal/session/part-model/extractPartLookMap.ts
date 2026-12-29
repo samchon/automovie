@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IPartLookEntry } from "./IPartLookEntry";
+import { canProjectLook } from "./canProjectLook";
 import { partCourseSegment } from "./partCourseSegment";
 
 /**
@@ -43,11 +44,15 @@ export function extractPartLookMap(
     }
     if (part.type === "leaf") {
       const el = part.element;
+      if (!canProjectLook(el, part.layers)) return;
+      const material = el.substance?.id ?? el.material;
+      const metallic = el.metallic ?? el.substance?.appearance?.metallic;
       const entry: IPartLookEntry = {
-        ...(el.material !== undefined ? { material: el.material } : {}),
+        ...(material !== undefined ? { material } : {}),
         ...(typeof el.color === "string" ? { color: el.color } : {}),
         ...(typeof el.opacity === "number" ? { opacity: el.opacity } : {}),
         ...(typeof el.roughness === "number" ? { roughness: el.roughness } : {}),
+        ...(typeof metallic === "number" ? { metallic } : {}),
         ...(el.emissive !== undefined &&
         typeof el.emissive.r === "number" &&
         typeof el.emissive.g === "number" &&
@@ -93,6 +98,7 @@ export function extractPartLookMap(
     }
     if (part.webs !== undefined) {
       for (const [webKey, web] of Object.entries(part.webs)) {
+        if (!canProjectLook(web)) continue;
         const entry: IPartLookEntry = {
           ...(web.material !== undefined ? { material: web.material } : {}),
           ...(typeof web.color === "string" ? { color: web.color } : {}),

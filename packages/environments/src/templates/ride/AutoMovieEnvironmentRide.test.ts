@@ -5,6 +5,77 @@ import { test } from "vitest";
 import { AutoMovieEnvironmentRide } from "../../index";
 import { plainBox } from "../../internal/test/place-changes/plainBox";
 
+test("carries the deck finish into the displayed ride without changing its track or car", () => {
+  using compiler = new AutoMovieCompiler();
+  const color = "#bb8899";
+  const timber = { color, material: "wood", roughness: 0.75 };
+  const material = { id: "deck", appearance: { metallic: 0.625, roughness: 0.375, source: "deck specification" } };
+  const read = (session: AutoMovieCompiler, finish?: AutoMovieEnvironmentRide.IPlatform["finish"]) => {
+    const space = AutoMovieEnvironmentRide.trackedRideSpace({
+      id: "line",
+      path: { join: "straight", points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 12 }] },
+      rail: { gauge: 1.25, width: 0.125, height: 0.25, segments: 4 },
+      platform: { width: 2, length: 3, thickness: 0.25, finish },
+      stations: [{ id: "start", frame: { xyz: [2, 0, 4], xyzw: [0, 0, 0, 1] }, at: 4 }],
+      cars: [{ id: "car", part: plainBox([1, 1, 1]), rest: 2 }],
+    });
+    const result = session.environment.compile({ id: "park", type: "environment", entries: [], space });
+    assert.ok(result.value, JSON.stringify(!result.success && result.errors));
+    const display = session.environment.display(result.value);
+    assert.ok(display.value, JSON.stringify(!display.success && display.errors));
+    const deck = result.value.placements.find(({ path }) => path[0] === "stops/start");
+    const surface = display.value.find(({ placement }) => placement === deck?.id)?.model.materials[0];
+    return {
+      outlines: space.ways![0]!.sections![0]!.outlines,
+      car: result.value.placements.find(({ path }) => path[0] === "car")?.bounds,
+      deck: deck?.bounds,
+      name: surface?.name,
+      appearance: [surface?.metallic, surface?.roughness],
+      errors: result.success ? [] : result.errors,
+      displayErrors: display.success ? [] : display.errors,
+      warnings: result.warnings ?? [],
+    };
+  };
+  const before = read(compiler, timber);
+  assert.ok(before.car && before.deck);
+  assert.equal(before.outlines[1]![0]!.x, 0.5625);
+  assert.deepEqual(before.errors, []);
+  assert.deepEqual(before.appearance, [0, 0.75]);
+  const edits = [
+    { ...timber, metallic: 0.875 },
+    { color, material },
+    { color, material, metallic: 0 },
+    { color, material, roughness: 0 },
+    { color, roughness: 0.75 },
+    undefined,
+    { ...timber, metallic: 1.5 },
+    timber,
+  ];
+  const results = edits.map((finish) => {
+    using fresh = new AutoMovieCompiler();
+    const changed = read(compiler, finish);
+    return { changed, rebuilt: read(fresh, finish) };
+  });
+  const expected = [
+    [0.875, 0.75], [0.625, 0.375], [0, 0.375], [0.625, 0], [0, 0.75], [0, 0.8], [1, 0.75], [0, 0.75],
+  ];
+  assert.deepEqual(results.map(({ changed, rebuilt }) => [changed.appearance, rebuilt.appearance]),
+    expected.map((appearance) => [appearance, appearance]));
+  for (const { changed, rebuilt } of results) {
+    assert.deepEqual(changed, rebuilt);
+    assert.deepEqual(changed.car, before.car);
+    assert.deepEqual(changed.outlines, before.outlines);
+    assert.deepEqual(changed.deck, before.deck);
+  }
+  assert.deepEqual(results.map(({ changed }) => changed.errors.map(({ segments }) => segments.slice(-2))), [
+    [], [], [], [], [], [], [["element", "metallic"]], [],
+  ]);
+  assert.deepEqual(results.slice(0, 4).map(({ changed }) => changed.name), ["wood", "deck", "deck", "deck"]);
+  assert.notEqual(results[4]!.changed.name, "concrete");
+  assert.notEqual(results[5]!.changed.name, "concrete");
+  assert.deepEqual(results[7]!.changed, before);
+});
+
 test("turns the platform with the track and measures its gap from the serving car", () => {
   using compiler = new AutoMovieCompiler();
   const frame = (x: number, y: number, z: number) => ({ xyz: [x, y, z], xyzw: [0, 0, 0, 1] }) as const;

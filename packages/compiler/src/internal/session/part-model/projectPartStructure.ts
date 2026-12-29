@@ -8,6 +8,8 @@ import type {
   IAutoMoviePartWeb,
 } from "@automovie/interface";
 
+import { canProjectLook } from "./canProjectLook";
+
 /** Canonical neutral swatch sentinel keeping stated-vs-unstated warnings and face splits invariant on recolour. */
 const STRUCTURAL_COLOR_SENTINEL = "#808080" as const;
 const STRUCTURAL_ROUGHNESS_SENTINEL = 0.5 as const;
@@ -24,7 +26,7 @@ const STRUCTURAL_ROUGHNESS_SENTINEL = 0.5 as const;
  * `joins`, `controls`, `outputs`, `rig`, `totalKg`, `balance`, `share`, `copies`,
  * `course`, `mirror`, `slot`, and `detail`.
  *
- * Normalizes visual-only leaf/web/zone/coat swatches, roughness, opacity, emissive,
+ * Normalizes valid leaf/web/zone/coat swatches, metallic, roughness, opacity, emissive,
  * decal, and image bindings so editing appearance alone leaves the structural projection
  * deep-equal and stops `partModel.compile` invalidation.
  */
@@ -47,6 +49,7 @@ function projectPartValue(part: IAutoMoviePart): IAutoMoviePart {
 
 function projectLeafStructure(leaf: IAutoMoviePartLeaf): IAutoMoviePartLeaf {
   const el = leaf.element;
+  if (!canProjectLook(el, leaf.layers)) return leaf;
   let shape = el.shape;
   if (
     shape.type === "extrusion" &&
@@ -78,10 +81,13 @@ function projectLeafStructure(leaf: IAutoMoviePartLeaf): IAutoMoviePartLeaf {
     el.color !== undefined ? STRUCTURAL_COLOR_SENTINEL : undefined;
   const nextRoughness =
     el.roughness !== undefined ? STRUCTURAL_ROUGHNESS_SENTINEL : undefined;
+  const nextMetallic = el.metallic !== undefined ? 0 : undefined;
   // When only opacity/emissive/decal is authored without material/color/roughness,
   // retain a neutral opacity sentinel so `partLook` still emits a material slot.
   const needsOpacitySentinel: boolean =
     el.material === undefined &&
+    el.substance === undefined &&
+    el.metallic === undefined &&
     el.color === undefined &&
     el.roughness === undefined &&
     (el.opacity !== undefined || el.emissive !== undefined || el.decal === true);
@@ -91,6 +97,7 @@ function projectLeafStructure(leaf: IAutoMoviePartLeaf): IAutoMoviePartLeaf {
     shape !== el.shape ||
     el.color !== nextColor ||
     el.roughness !== nextRoughness ||
+    el.metallic !== nextMetallic ||
     el.opacity !== nextOpacity ||
     el.emissive !== undefined ||
     el.decal !== undefined;
@@ -159,6 +166,7 @@ function projectLeafStructure(leaf: IAutoMoviePartLeaf): IAutoMoviePartLeaf {
     color: _c,
     opacity: _o,
     roughness: _r,
+    metallic: _m,
     emissive: _e,
     decal: _d,
     ...structuralElement
@@ -168,6 +176,7 @@ function projectLeafStructure(leaf: IAutoMoviePartLeaf): IAutoMoviePartLeaf {
     shape,
     ...(nextColor !== undefined ? { color: nextColor } : {}),
     ...(nextRoughness !== undefined ? { roughness: nextRoughness } : {}),
+    ...(nextMetallic !== undefined ? { metallic: nextMetallic } : {}),
     ...(nextOpacity !== undefined ? { opacity: nextOpacity } : {}),
   };
   const { layers: _oldLayers, ...restLeaf } = leaf;
@@ -197,6 +206,10 @@ function projectAssemblyStructure(
       IAutoMovieModelDeclaration.IBind<IAutoMoviePartWeb, string>
     > = {};
     for (const [key, web] of Object.entries(assembly.webs)) {
+      if (!canProjectLook(web)) {
+        strippedWebs[key] = web;
+        continue;
+      }
       const nextColor =
         web.color !== undefined ? STRUCTURAL_COLOR_SENTINEL : undefined;
       const nextRoughness =

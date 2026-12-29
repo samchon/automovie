@@ -1,14 +1,15 @@
 import type { IPlaceRelation } from "./IPlaceRelation";
+import { placePath } from "./placePath";
 
 /** Whether one gets from one space to another through what stands open. */
 export function relateReach(from: readonly string[], to: readonly string[]): IPlaceRelation {
   return {
-    name: `reach of ${to.join("/")} from ${from.join("/")}`,
+    name: `reach of ${placePath(to)} from ${placePath(from)}`,
     read: ({ compiler, environment }) => {
       const graph = environment && compiler.environment.routeGraph(environment).value;
       if (!environment || !graph) return null;
       const spaceOf = (path: readonly string[]): string | undefined =>
-        environment.spaces.find((space) => space.path.join("/") === path.join("/"))?.id;
+        environment.spaces.find((space) => placePath(space.path) === placePath(path))?.id;
       const [start, goal] = [spaceOf(from), spaceOf(to)];
       if (start === undefined || goal === undefined) return null;
       const sides: ReadonlyMap<string, string> = new Map(
@@ -21,7 +22,6 @@ export function relateReach(from: readonly string[], to: readonly string[]): IPl
           if (link.sections.some(({ surfaceId }) => surfaceId === null)) continue;
           const [a, b] = [sides.get(link.from), sides.get(link.to)];
           if (a === space && b !== undefined) met.add(b);
-          if (b === space && a !== undefined) met.add(a);
         }
       return [{ value: Number(met.has(goal)), power: 0 }];
     },

@@ -655,6 +655,7 @@ function materializeOverride(
     roughness ?? base?.roughness ?? 0.5,
     opacity ?? base?.opacity ?? 1,
     image?.id ?? null,
+    ...(base?.metallic ? [base.metallic] : []),
   ]);
   const scaleU: number =
     image === undefined

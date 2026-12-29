@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 
 import type { IPlaceReading } from "./IPlaceReading";
+import { placePath } from "./placePath";
 
 /**
  * Check what a template gives for a value that cannot be met: it does not throw, tells
@@ -28,12 +29,12 @@ export function listValueFaults(
   }
   const lines: string[] = [];
   const names = ({ environment }: IPlaceReading): string[] =>
-    environment?.placements.map(({ path }) => path.join("/")) ?? [];
+    environment?.placements.map(({ path }) => placePath(path)) ?? [];
   const stood: ReadonlySet<string> = new Set(names(place));
   const gone: string[] = names(sound).filter((name) => !stood.has(name));
   const lost: string = gone.join(", ");
   const admitted: string = (expected.gone ?? []).join(", ");
-  if (lost !== admitted)
+  if (!isDeepStrictEqual(gone, expected.gone ?? []))
     lines.push(`wrong value: leaves out ${lost || "nothing"} instead of ${admitted || "nothing"}`);
   const told = place.errors.map(({ kind, path, value }) => [kind, path, value]);
   if (!isDeepStrictEqual(told, expected.errors))

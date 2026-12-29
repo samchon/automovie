@@ -15,6 +15,7 @@ export interface IPartLookEntry {
   readonly color?: string;
   readonly opacity?: number;
   readonly roughness?: number;
+  readonly metallic?: number;
   readonly emissive?: IAutoMovieColor;
   readonly decal?: true;
   readonly paintZones?: readonly {

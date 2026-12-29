@@ -2,6 +2,7 @@ import { nclose } from "@automovie/config";
 import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IPlaceReading } from "./IPlaceReading";
+import { placePath } from "./placePath";
 import { rotatePoint } from "./rotatePoint";
 
 /**
@@ -28,7 +29,7 @@ function framesOf({
 }: IPlaceReading): (readonly [string, IAutoMovieRigidTransform])[] {
   if (environment === null) return [];
   return (compiler.environment.anchors(environment).value ?? []).map(
-    ({ path, frame }) => [path.join("/"), frame] as const,
+    ({ path, frame }) => [placePath(path), frame] as const,
   );
 }
 

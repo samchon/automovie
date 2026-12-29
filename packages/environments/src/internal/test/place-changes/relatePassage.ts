@@ -1,9 +1,10 @@
 import type { IPlaceRelation } from "./IPlaceRelation";
+import { placePath } from "./placePath";
 
 /** Whether one passes an opening between two rooms, and its width and height as it stands. */
 export function relatePassage(path: readonly string[]): IPlaceRelation {
   return {
-    name: `passage of ${path.join("/")}`,
+    name: `passage of ${placePath(path)}`,
     read: ({ compiler, environment }) => {
       const [entry, ...rest] = path;
       if (environment === null || entry === undefined) return null;

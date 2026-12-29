@@ -12,9 +12,18 @@ import type {
   IAutoMovieVisualApproximationPolicy,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
+import { isDeepStrictEqual } from "node:util";
 import { afterAll, describe, test } from "vitest";
 
-import { AutoMovieEnvironmentBuilding, AutoMovieEnvironmentGround, AutoMovieEnvironmentRoom, AutoMovieEnvironmentWorkLine } from "../../index";
+import { requireFixture } from "../../executable/cases/requireFixture";
+import {
+  AutoMovieEnvironmentBuilding,
+  AutoMovieEnvironmentFeature,
+  AutoMovieEnvironmentGround,
+  AutoMovieEnvironmentRoom,
+  AutoMovieEnvironmentSpace,
+  AutoMovieEnvironmentWorkLine,
+} from "../../index";
 import type { IPlaceReading } from "./place-changes/IPlaceReading";
 import type { IPlaceRelation } from "./place-changes/IPlaceRelation";
 import { changeCount } from "./place-changes/changeCount";
@@ -308,6 +317,184 @@ const withPiece = (
 const plain: IPlaceReading = read(office(PROPS));
 
 describe("relations of a changed place", (): void => {
+  test("keeps literal and nested placement paths distinct when one copy changes", () => {
+    using owner = new AutoMovieCompiler();
+    const readPair = (width: number, other = 1) => {
+      const seat = (name: string, x: number, size: number) => ({
+        name, use: { part: plainBox([size, 1, 1]) },
+        frame: { xyz: [x, 0.5, 0], xyzw: [0, 0, 0, 1] },
+      } as const);
+      const pair = readPlace(owner, {
+        type: "environment", id: "hall", entries: [],
+        space: AutoMovieEnvironmentSpace.compose({
+          id: "floor", places: [
+            seat("row/seat", 1, width), seat("row%2Fseat", -3, 3),
+            seat("seat", 12, 1), seat("anchor seat", 16, other),
+          ],
+          children: [{
+            name: "row", frame: { xyz: [8, 0, 0], xyzw: [0, 0, 0, 1] },
+            space: AutoMovieEnvironmentSpace.compose({ id: "line", places: [seat("seat", 0, 2)] }),
+          }],
+        }),
+      });
+      assert.deepEqual(pair.errors, []);
+      return pair;
+    };
+    const before = readPair(1);
+    const changed = readPair(1.5);
+    const literal = ["row/seat"];
+    const nested = ["row", "seat"];
+    assert.deepEqual({
+      widths: [literal, nested, ["row%2Fseat"]].map((path) => measure(changed, relateSize(path))[0]),
+      between: measure(changed, relatePosition(nested, literal)),
+      resized: listPlaceDifferences(before, changed),
+    }, { widths: [1.5, 2, 3], between: [7, 0, 0], resized: ["row%2Fseat: size x 1 became 1.5"] });
+    assert.deepEqual(listPlaceDifferences(before, readPair(1)), []);
+    assert.deepEqual(listPlaceDifferences(before, readPair(1, 2)), ["anchor seat: size x 1 became 2"]);
+    assert.deepEqual(renameMembers([literal, nested, ["row.seat"]], { row: "aisle" }),
+      [literal, ["aisle", "seat"], ["row.seat"]]);
+    assert.deepEqual(renameMembers([literal, nested], { "row/seat": "bench" }), [["bench"], nested]);
+  });
+
+  test("follows only the permitted direction when the crossing changes", () => {
+    using owner = new AutoMovieCompiler();
+    const bank: IAutoMovieEnvironmentTerrain = {
+      type: "terrain", width: 4, depth: 4, relief: { type: "plane" }, finish: FINISH, tolerance: 0.05,
+    };
+    const read = (session: AutoMovieCompiler, direction: "from-to" | "to-from" | "both") => {
+      const place = readPlace(session, {
+        type: "environment", id: "river", entries: [
+          { type: "place", id: "near", content: bank },
+          { type: "place", id: "far", content: bank, place: { offset: { x: 0, y: 0, z: 8 } } },
+          {
+            type: "connect", id: "crossing", content: AutoMovieEnvironmentFeature.passage({
+              from: ["near"], to: ["far"], direction, width: 1, color: FINISH.color,
+              form: { type: "bridge", thickness: 0.2 },
+            }),
+          },
+        ],
+      });
+      assert.deepEqual(place.errors, []);
+      assert.ok(place.environment);
+      return [
+        requireFixture(session.environment.routeGraph(place.environment)).links.length,
+        ...measure(place, relateReach(["near"], ["far"])),
+        ...measure(place, relateReach(["far"], ["near"])),
+      ];
+    };
+    for (const [direction, expected] of [
+      ["from-to", [1, 1, 0]], ["to-from", [1, 0, 1]], ["both", [2, 1, 1]], ["from-to", [1, 1, 0]],
+    ] as const) {
+      using fresh = new AutoMovieCompiler();
+      assert.deepEqual(read(fresh, direction), expected);
+      assert.deepEqual(read(owner, direction), expected);
+    }
+  });
+
+  test("reads a repeated doorway and its floor across shots without changing the other copy", () => {
+    const counted = createWorkCounter();
+    using owner = counted.compiler;
+    const plan = (open: boolean, material: string) => {
+      const entry = office(PROPS).entries[0]!;
+      assert.ok(entry.type === "place" && entry.content.type === "building");
+      const layout: IAutoMovieEnvironmentDeclaration = {
+        type: "environment", id: "floor", entries: [{
+          ...entry, content: AutoMovieEnvironmentBuilding.building({
+            ...entry.content, floor: { ...FINISH, material },
+          }),
+        }],
+      };
+      return AutoMovieEnvironmentSpace.compose({
+        id: "suite", places: [], layout: open ? layout : closeThreshold(layout, "east"),
+      });
+    };
+    const shared = plan(true, "wood");
+    const request = (open: boolean, floor: string): IAutoMovieEnvironmentDeclaration => ({
+      type: "environment", id: "hotel", entries: [],
+      space: AutoMovieEnvironmentSpace.compose({
+        id: "building", places: [], children: [{
+          name: "wing", space: shared,
+          repeat: {
+            keys: ["near", "far"],
+            relation: { type: "chain", step: { xyz: [20, 0, 0], xyzw: [0, 0, 0, 1] } },
+            byKey: { near: { space: plan(open, floor) } },
+          },
+        }],
+      }),
+    });
+    const inspect = (place: IPlaceReading) => {
+      const { compiler: { environment: api }, environment } = place;
+      assert.deepEqual(place.errors, []);
+      assert.ok(environment);
+      const display = requireFixture(api.display(environment));
+      const world = requireFixture(api.collisionWorld(environment));
+      const shapes = [...world.anchored, ...world.movable];
+      const routes = requireFixture(api.routeGraph(environment));
+      const readWing = (key: string, x: number) => {
+        const home = ["wing", key, "house", "ground"] as const;
+        const room = environment.spaces.find(({ path }) => isDeepStrictEqual(path, [...home, "hall"]));
+        assert.ok(room, JSON.stringify(environment.spaces.map(({ path }) => path)));
+        const query = { environment, spaceId: room.id };
+        const ground = requireFixture(api.ground({ ...query, x, z: 2 }));
+        assert.ok(ground);
+        const faces = requireFixture(api.roomFaces(query));
+        const views = requireFixture(api.roomViews({
+          ...query, spacing: 1, reach: { minimum: 0.3, maximum: 8 }, incidence: 75 * Math.PI / 180,
+          field: 35 * Math.PI / 180, clearance: 0.25, candidates: 12,
+        }));
+        const door = (name: string) => {
+          const path = [...home, name] as const;
+          const slot = requireFixture(api.fixture({ environment, path }));
+          assert.ok(slot);
+          const parts = display.filter(({ placement }) => placement === slot.id);
+          const solids = shapes.filter(({ entryId }) => entryId === slot.id);
+          const openings = faces.flatMap((face) => face.openings).filter(({ placement }) => placement === slot.id);
+          const links = routes.links.filter(({ connectorId, sections }) => connectorId === slot.id &&
+            sections.length > 0 && sections.every(({ surfaceId }) => surfaceId !== null));
+          assert.deepEqual([parts.length, solids.length, openings.length], [1, 3, 1], slot.id);
+          return {
+            links: links.map(({ from, to }) => [from, to]),
+            area: openings[0]!.fill.reduce((sum, item) => sum + item.area, 0),
+            solids: solids.map(({ bounds }) => bounds),
+            drawn: parts[0]!.model.parts.map(({ transform }) => transform),
+            tip: requireFixture(api.anchor({ environment, path: [...path, "tip"] })).frame,
+          };
+        };
+        return { ground, views, east: door("east"), west: door("west") };
+      };
+      return { near: readWing("near", 2), far: readWing("far", 22), warnings: place.warnings };
+    };
+    const readShot = (session: AutoMovieCompiler, open: boolean, floor: string) =>
+      inspect(readPlace(session, request(open, floor)));
+    const original = readPlace(owner, request(true, "wood"));
+    const before = inspect(original);
+    assert.ok(before.near.views.views.length > 0);
+    assert.equal(before.near.east.links.length, 2);
+    assert.equal(before.near.west.links.length, 2);
+    assert.equal(before.near.ground.acoustic, "wood");
+    counted.take("");
+    assert.deepEqual(readShot(owner, true, "wood"), before);
+    assert.deepEqual(counted.take(""), {});
+    for (const [open, floor] of [[false, "wood"], [false, "steel"], [true, "wood"]] as const) {
+      using fresh = new AutoMovieCompiler();
+      const after = readShot(owner, open, floor);
+      assert.deepEqual(after, readShot(fresh, open, floor));
+      assert.deepEqual(after.far, before.far);
+      assert.deepEqual(after.near.west, before.near.west);
+      assert.equal(after.near.ground.material, floor);
+      assert.equal(after.near.ground.acoustic, floor === "wood" ? "wood" : "metal");
+      if (open) assert.deepEqual(after, before);
+      else {
+        assert.equal(after.near.east.links.length, 0);
+        assert.ok(after.near.east.area > before.near.east.area);
+        assert.notDeepEqual(after.near.east.solids, before.near.east.solids);
+        assert.notDeepEqual(after.near.east.drawn, before.near.east.drawn);
+        assert.notDeepEqual(after.near.east.tip, before.near.east.tip);
+      }
+      assert.deepEqual(inspect(original), before);
+    }
+  });
+
   test("furnishes distinct literal room paths under a turn and entry reorder", () => {
     using kept = new AutoMovieCompiler();
     const read = (owner: AutoMovieCompiler, turned: boolean, reversed: boolean, missing: boolean) => {
@@ -1184,10 +1371,25 @@ describe("controls of the relation kit", (): void => {
           ],
         });
         const runs = (z: number): number => {
-          assert.deepEqual(readPlace(counted.compiler, row(z)).errors, []);
+          const shot = readPlace(counted.compiler, row(z));
+          assert.deepEqual(shot.errors, []);
+          assert.ok(shot.environment);
+          const api = counted.compiler.environment;
+          const drawings = requireFixture(api.display(shot.environment));
+          const world = requireFixture(api.collisionWorld(shot.environment));
+          const bodies = [...world.anchored, ...world.movable];
+          assert.equal(drawings.length, count);
+          assert.equal(bodies.length, count);
+          for (let i = 0; i < count; ++i) {
+            const seat = findPlacement(shot, ["set", `s${i}`]);
+            assert.ok(seat);
+            assert.equal(seat.frame.position.z, i ? 0 : z);
+            assert.ok(drawings.some(({ placement }) => placement === seat.id));
+            assert.ok(bodies.some(({ entryId }) => entryId === seat.id));
+          }
           return Object.values(counted.take("partModel.")).reduce((sum, n) => sum + n, 0);
         };
-        return { first: runs(0), repeated: runs(0), edited: runs(1) };
+        return { first: runs(0), repeated: runs(0), edited: runs(1), restored: runs(0) };
       } finally {
         counted.compiler.close();
       }
@@ -1195,7 +1397,7 @@ describe("controls of the relation kit", (): void => {
     const [few, many] = [bound(8, false), bound(16, false)];
     assert.ok(few.first > 0);
     assert.deepEqual(many, few);
-    assert.deepEqual([few.repeated, few.edited], [0, 0]);
+    assert.deepEqual([few.repeated, few.edited, few.restored], [0, 0, 0]);
     // A definition for each copy costs at least one more run for each.
     assert.ok(bound(16, true).first - bound(8, true).first >= 8);
   });

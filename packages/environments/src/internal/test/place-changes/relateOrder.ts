@@ -1,11 +1,12 @@
 import type { IPlaceRelation } from "./IPlaceRelation";
 import { findPlacement } from "./findPlacement";
+import { placePath } from "./placePath";
 import { toLocalPoint } from "./toLocalPoint";
 
 /** In which order the members of a row stand along the `+X` of the first. */
 export function relateOrder(paths: readonly (readonly string[])[]): IPlaceRelation {
   return {
-    name: `order of ${paths.map((path) => path.join("/")).join(", ")}`,
+    name: `order of ${paths.map(placePath).join(", ")}`,
     read: (place) => {
       const row = paths.map((path) => findPlacement(place, path));
       const first = row[0];

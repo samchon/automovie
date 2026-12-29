@@ -179,6 +179,7 @@ export function applyPartLookMap(
       baseMat ??
       (color !== undefined ||
       opacity !== undefined ||
+      look.metallic !== undefined ||
       roughness !== undefined ||
       emissive !== undefined ||
       decal === true ||
@@ -213,6 +214,7 @@ export function applyPartLookMap(
     const nextBaseColor: IAutoMovieColor = parsedColor ?? effectiveBase.baseColor;
     const nextOpacity: number = opacity ?? effectiveBase.opacity;
     const nextRoughness: number = roughness ?? effectiveBase.roughness;
+    const nextMetallic: number = look.metallic ?? effectiveBase.metallic;
     const nextEmissive: IAutoMovieColor | null =
       emissive !== undefined ? emissive : effectiveBase.emissive;
     const nextDecal: boolean | undefined =
@@ -227,6 +229,11 @@ export function applyPartLookMap(
       nextBaseColor.hex !== effectiveBase.baseColor.hex ||
       nextOpacity !== effectiveBase.opacity ||
       nextRoughness !== effectiveBase.roughness ||
+      nextMetallic !== effectiveBase.metallic ||
+      nextEmissive?.r !== effectiveBase.emissive?.r ||
+      nextEmissive?.g !== effectiveBase.emissive?.g ||
+      nextEmissive?.b !== effectiveBase.emissive?.b ||
+      nextEmissive?.a !== effectiveBase.emissive?.a ||
       nextEmissive?.hex !== effectiveBase.emissive?.hex ||
       nextDecal !== effectiveBase.decal ||
       !sameTexture(nextTexture, effectiveBase.baseColorTexture ?? null);
@@ -278,6 +285,7 @@ export function applyPartLookMap(
               ],
           nextDecal === true,
           nextTexture,
+          ...(look.metallic !== undefined ? [nextMetallic] : []),
         ]);
 
     if (!nextMaterialsById.has(nextId)) {
@@ -287,6 +295,7 @@ export function applyPartLookMap(
         baseColor: nextBaseColor,
         opacity: nextOpacity,
         roughness: nextRoughness,
+        metallic: nextMetallic,
         emissive: nextEmissive,
         baseColorTexture: nextTexture,
         ...(nextDecal === true ? { decal: true as const } : {}),
