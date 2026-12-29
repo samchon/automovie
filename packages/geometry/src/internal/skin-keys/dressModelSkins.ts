@@ -25,6 +25,7 @@ import type { IModelSkin } from "./IModelSkin";
 import type { IModelSkins } from "./IModelSkins";
 import type { ISolvedSkin } from "./ISolvedSkin";
 import { roundSolvedSkin } from "./roundSolvedSkin";
+import { solveSkinTracks } from "./solveSkinTracks";
 
 /**
  * Add the garments on a model to its skins, so that each pose settles them on the skin.
@@ -44,6 +45,7 @@ export function dressModelSkins(
   { layers, wearer, update }: IAutoMovieGarmentStretchFit,
 ): IModelSkins {
   const { poser } = skins;
+  if (!poser || !wearer || layers.length === 0) return skins;
   const meshes: ReadonlyMap<string, IAutoMovieMesh> = new Map(
     model.parts.flatMap(({ id, geometry }) =>
       geometry.type === "mesh" && geometry.mesh.skin
@@ -51,18 +53,11 @@ export function dressModelSkins(
         : [],
     ),
   );
-  const bare: IAutoMovieMesh | undefined = wearer && meshes.get(wearer.skin);
+  const bare: IAutoMovieMesh | undefined = meshes.get(wearer.skin);
   const cloths: readonly string[] = layers.map(({ name }) =>
     nameGarmentPart(name),
   );
-  if (
-    !poser ||
-    !wearer ||
-    !bare ||
-    cloths.length === 0 ||
-    !cloths.every((id) => meshes.has(id))
-  )
-    return skins;
+  if (!bare || !cloths.every((id) => meshes.has(id))) return skins;
 
   const rest: Bones = linkBones(poser.rig, poser.rest.frames);
   const clothIndex: Map<string, number> = new Map();
@@ -102,13 +97,8 @@ export function dressModelSkins(
     mesh,
     rest,
   );
-  const wearing = prepareBareSkin(
-    poser,
-    model.outputs,
-    skins.skins.find(({ part }) => part === wearer.skin),
-    bare,
-    rest,
-  );
+  const body = skins.skins.find(({ part }) => part === wearer.skin);
+  const wearing = prepareBareSkin(poser, model.outputs, body, bare, rest);
   const obstacles = wearer.obstacles.flatMap((id) => {
     const own: IAutoMovieMesh | undefined = meshes.get(id);
     return own
@@ -124,21 +114,30 @@ export function dressModelSkins(
     reach: new Int32Array(0),
     fitted: null,
     reads: listCarried(poser, mesh.skin!),
-    solve,
-    draw: (posed) => light(posed, solve(posed)),
+    solve: (posed) => settle(posed),
+    draw: (posed) => light(posed, settle(posed)),
     shade: (posed, solved) => roundSolvedSkin(light(posed, solved)),
     split,
   };
   return {
     ...skins,
     skins: [...skins.skins, skin],
-    solve: (posed) => [
-      ...skins.solve(posed),
-      ...split({ part: skin.part, reach: skin.reach, keys: [{ second: 0, surface: skin.shade(posed, solve(posed)) }] }),
-    ],
+    solve: (posed) => {
+      let surface: ISolvedSkin | undefined;
+      const tracks = body
+        ? solveSkinTracks(skins.skins, posed, (one, solved) => {
+            if (one === body) surface = solved;
+          })
+        : skins.solve(posed);
+      const cloth = skin.shade(posed, settle(posed, surface));
+      return [
+        ...tracks,
+        ...split({ part: skin.part, reach: skin.reach, keys: [{ second: 0, surface: cloth }] }),
+      ];
+    },
   };
 
-  function solve(posed: IPosedRig): ISolvedSkin {
+  function settle(posed: IPosedRig, surface?: ISolvedSkin): ISolvedSkin {
     const bones: Bones = linkBones(poser!.rig, posed.frames);
     const blends: Float64Array = new Float64Array(3 * size);
     const hung: Float64Array = place(
@@ -154,7 +153,7 @@ export function dressModelSkins(
       Float32Array.from(hung.subarray(starts[layer], starts[layer + 1])),
     );
     const report: IAutoMovieGarmentStretchFit.IReport = update(
-      wearing(posed, bones),
+      wearing(posed, bones, surface),
       draws,
       false,
       new Map(
@@ -266,7 +265,7 @@ function prepareBareSkin(
   own: IModelSkin | undefined,
   drawn: IAutoMovieMesh,
   rest: Bones,
-): (posed: IPosedRig, bones: Bones) => Float64Array {
+): (posed: IPosedRig, bones: Bones, solved?: ISolvedSkin) => Float64Array {
   const mesh: IAutoMovieMesh = own?.mesh ?? drawn;
   const weigh: ReturnType<typeof prepareShapeWeights> = prepareShapeWeights(
     mesh.targets ?? [],
@@ -277,14 +276,11 @@ function prepareBareSkin(
     mesh,
     rest,
   );
-  return (posed, bones) => {
+  return (posed, bones, solved) => {
     const weights: readonly number[] = weigh(posed);
     let offsets: Float64Array | undefined;
     if (own) {
-      const { corrected, unit, vertices, shifts }: ISolvedSkin = own.solve(
-        posed,
-        weights,
-      );
+      const { corrected, unit, vertices, shifts } = solved ?? own.solve(posed, weights);
       offsets = new Float64Array(mesh.positions.length);
       for (const [index, vertex] of own.reach.entries())
         for (let axis: number = 0; axis < 3; ++axis)

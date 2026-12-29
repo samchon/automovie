@@ -2,9 +2,8 @@ import type {
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
   IAutoMovieModel,
-  IAutoMovieModelPart,
+  IAutoMovieModelOutputScale,
   IAutoMovieResolvedBone,
-  IAutoMovieSkinTrack,
 } from "@automovie/interface";
 
 import type { IFittedContact } from "../implicit-surface/IFittedContact";
@@ -15,18 +14,19 @@ import type { IPosedRig } from "../rig-pose/IPosedRig";
 import type { IRigPoser } from "../rig-pose/IRigPoser";
 import type { ITargetShare } from "../rig-pose/ITargetShare";
 import { linkBones } from "../rig-pose/linkBones";
-import { listTargetShares } from "../rig-pose/listTargetShares";
 import { prepareRigNumbers } from "../rig-pose/prepareRigNumbers";
 import { prepareRigPoser } from "../rig-pose/prepareRigPoser";
-import { prepareShapeWeights } from "../rig-pose/prepareShapeWeights";
+import { prepareSharedWeights } from "../rig-pose/prepareSharedWeights";
+import { prepareTargetShares } from "../rig-pose/prepareTargetShares";
 import type { IModelSkin } from "./IModelSkin";
 import type { IModelSkins } from "./IModelSkins";
 import type { ISkinRequest } from "./ISkinRequest";
 import type { ISkinSolver } from "./ISkinSolver";
-import { addSkinScaleTargets } from "./addSkinScaleTargets";
 import { listSkinReach } from "./listSkinReach";
 import { prepareSkinSolver } from "./prepareSkinSolver";
 import { roundSolvedSkin } from "./roundSolvedSkin";
+import { solveSkinTracks } from "./solveSkinTracks";
+import { withScaleTargets } from "./withScaleTargets";
 
 /**
  * Prepare the skins of a model that have correctives, contacts or a strain.
@@ -43,8 +43,7 @@ export function prepareModelSkins(
   { rig, parts, outputs = [] }: Model,
   before?: IModelSkins,
 ): IModelSkins {
-  const asking = parts.flatMap((one) => {
-    const part: IAutoMovieModelPart = addSkinScaleTargets(one, outputs);
+  const asking = parts.flatMap((part) => {
     if (part.attachedBone !== null || part.geometry.type !== "mesh") return [];
     const { mesh }: { readonly mesh: IAutoMovieMesh } = part.geometry;
     const { skin, contact } = mesh;
@@ -71,21 +70,35 @@ export function prepareModelSkins(
     : undefined;
   let readingJointById: Map<string, string> | undefined;
   let coordIndicesByJoint: Map<string, number[]> | undefined;
-  const skins: readonly IModelSkin[] = asking
-    .filter(isWhole)
-    .map(({ part, mesh }) => makeSkin(part, mesh, priorByPart?.get(part)));
+  type Axis = IAutoMovieModelOutputScale["axis"];
+  const scales = new Map<string, Set<Axis>>();
+  const lost: string[] = [];
+  const skins: IModelSkin[] = [];
+  let sharesOf: ReturnType<typeof prepareTargetShares> | undefined;
+  for (const one of asking) {
+    const { part, mesh } = one;
+    if (!isWhole(one)) {
+      lost.push(part);
+      continue;
+    }
+    if (!skins.length) {
+      for (const { to } of outputs) {
+        if (to.type !== "scale") continue;
+        const axes = scales.get(to.part);
+        if (axes) axes.add(to.axis);
+        else scales.set(to.part, new Set([to.axis]));
+      }
+    }
+    const axes = scales.get(part);
+    skins.push(makeSkin(
+      part, axes ? withScaleTargets(part, mesh, axes) : mesh, priorByPart?.get(part),
+    ));
+  }
   return {
     poser,
     skins,
-    lost: asking.filter((one) => !isWhole(one)).map(({ part }) => part),
-    solve: (posed) =>
-      skins.map(
-        ({ part, reach, solve, shade }): IAutoMovieSkinTrack => ({
-          part,
-          reach,
-          keys: [{ second: 0, surface: shade(posed, solve(posed)) }],
-        }),
-      ),
+    lost,
+    solve: (posed) => solveSkinTracks(skins, posed),
   };
 
   function makeSkin(
@@ -94,14 +107,12 @@ export function prepareModelSkins(
     first?: IModelSkin,
   ): IModelSkin {
     const targets: readonly IAutoMovieMeshMorphTarget[] = mesh.targets ?? [];
-    const weigh = prepareShapeWeights(targets, poser, outputs);
-    const shares: readonly (readonly ITargetShare[])[] = listTargetShares(
-      targets.map(({ name }) => name),
-      poser.rig,
-      outputs,
-    );
+    const shares: readonly (readonly ITargetShare[])[] = targets.length
+      ? (sharesOf ??= prepareTargetShares(poser.rig, outputs))(targets.map(({ name }) => name))
+      : [];
+    const weigh = prepareSharedWeights(targets, poser.valueOf, shares);
     const reach: Int32Array = first?.reach ?? listSkinReach(mesh);
-    let fitted: IFittedContact | null | undefined = first?.fitted;
+    let fitted: IFittedContact | null | undefined;
     let solver: ISkinSolver | undefined;
     let reads: readonly number[] | undefined;
     const skin: IModelSkin = {
@@ -110,7 +121,9 @@ export function prepareModelSkins(
       rest,
       reach,
       get fitted(): IFittedContact | null {
-        return (fitted ??= mesh.contact ? fitOf(mesh.contact, mesh) : null);
+        if (fitted === undefined)
+          fitted = mesh.contact ? first?.fitted ?? fitOf(mesh.contact, mesh) : null;
+        return fitted;
       },
       get reads(): readonly number[] {
         return (reads ??= listReads(targets, shares));

@@ -1,12 +1,11 @@
 import type {
   IAutoMovieMesh,
-  IAutoMovieMeshMorphTarget,
   IAutoMovieModelOutput,
+  IAutoMovieModelOutputScale,
   IAutoMovieModelPart,
 } from "@automovie/interface";
 
-import { deriveAreaWeightedNormals32 } from "../primitive-meshing/deriveAreaWeightedNormals32";
-import { skinScaleTarget } from "./skinScaleTarget";
+import { withScaleTargets } from "./withScaleTargets";
 
 /**
  * Give a skinned part a morph target for each of its axes along which an output of the
@@ -25,43 +24,18 @@ export function addSkinScaleTargets(
   if (part.attachedBone !== null || part.geometry.type !== "mesh") return part;
   const { mesh }: { readonly mesh: IAutoMovieMesh } = part.geometry;
   if (mesh.skin === null) return part;
+  type Axis = IAutoMovieModelOutputScale["axis"];
   const axes: ReadonlySet<Axis> = new Set(
     outputs.flatMap(({ to }): readonly Axis[] =>
       to.type === "scale" && to.part === part.id ? [to.axis] : [],
     ),
   );
   if (!axes.size) return part;
-
-  const positions: Float32Array = Float32Array.from(mesh.positions);
-  const normals: ArrayLike<number> = mesh.normals ??
-    deriveAreaWeightedNormals32(positions, mesh.indices);
-  const made: readonly IAutoMovieMeshMorphTarget[] = [...axes].map(
-    (axis): IAutoMovieMeshMorphTarget => ({
-      name: skinScaleTarget({ part: part.id, axis }),
-      positions: along(positions, axis, 1),
-      normals: along(normals, axis, -1),
-    }),
-  );
   return {
     ...part,
     geometry: {
       ...part.geometry,
-      mesh: { ...mesh, targets: [...(mesh.targets ?? []), ...made] },
+      mesh: withScaleTargets(part.id, mesh, axes),
     },
   };
-}
-
-type Axis = "x" | "y" | "z";
-
-/** The part of each vector that lies along an axis, times a sign. */
-function along(
-  vectors: ArrayLike<number>,
-  axis: Axis,
-  sign: number,
-): Float32Array {
-  const offset: number = { x: 0, y: 1, z: 2 }[axis];
-  const out: Float32Array = new Float32Array(vectors.length);
-  for (let at: number = offset; at < out.length; at += 3)
-    out[at] = sign * vectors[at]!;
-  return out;
 }

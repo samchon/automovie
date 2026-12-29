@@ -41,46 +41,47 @@ export function prepareSkinHanging(
       ...(binds && { binds: structuredClone(binds) }),
       ...(method && { method }),
     };
-    /** The place of each vertex on the skin at rest, and its way from the place where the skin lies now. */
-    const homes: Float64Array = new Float64Array(3 * count);
-    const ways: Float64Array = new Float64Array(3 * count);
-    for (let vertex: number = 0; vertex < count; ++vertex) {
-      const at: number[] = positions.slice(3 * vertex, 3 * vertex + 3);
-      const { triangle, weights: shares, point } = nearest(
-        anchor ? [anchor.x, anchor.y, anchor.z] : at,
-      )!;
-      const carried: Map<number, number> = new Map();
-      for (let corner: number = 0; corner < 3; ++corner) {
-        const row: number = indices[3 * triangle + corner]!;
-        const share: number = shares[corner]!;
-        for (let axis: number = 0; axis < 3; ++axis)
-          homes[3 * vertex +
-          axis]! += share * skin.positions[3 * row +
-          axis]!;
-        for (let slot: number = stride *
-          row; slot < stride * (row +
-          1); ++slot) {
-          const weight: number = share * weights[slot]!;
-          if (weight > 0)
-            carried.set(boneIndices[slot]!, (carried.get(boneIndices[slot]!) ?? 0) + weight);
+    // Only a mesh authored in a pose needs to be carried back to rest.
+    const homes = new Float64Array(stance ? 3 * count : 0);
+    const ways = new Float64Array(stance ? 3 * count : 0);
+    const fixed = anchor && count ? nearest([anchor.x, anchor.y, anchor.z]) : undefined;
+    for (let vertex = 0; vertex < count; ++vertex) {
+      const at = 3 * vertex;
+      const hit = (fixed ?? nearest([positions[at]!, positions[at + 1]!, positions[at + 2]!]))!;
+      if (stance)
+        for (let axis = 0; axis < 3; ++axis)
+          ways[at + axis] = positions[at + axis]! - hit.point[axis]!;
+      if (fixed && vertex > 0) {
+        for (let slot = 0; slot < stride; ++slot) {
+          hung.boneIndices[stride * vertex + slot] = hung.boneIndices[slot]!;
+          hung.weights[stride * vertex + slot] = hung.weights[slot]!;
+        }
+        if (stance) homes.copyWithin(at, 0, 3);
+        continue;
+      }
+      const { triangle, weights: shares } = hit;
+      const carried = new Map<number, number>();
+      for (let corner = 0; corner < 3; ++corner) {
+        const row = indices[3 * triangle + corner]!;
+        const share = shares[corner]!;
+        if (stance)
+          for (let axis = 0; axis < 3; ++axis)
+            homes[at + axis]! += share * skin.positions[3 * row + axis]!;
+        for (let slot = stride * row; slot < stride * (row + 1); ++slot) {
+          const weight = share * weights[slot]!;
+          if (weight > 0) {
+            const joint = boneIndices[slot]!;
+            carried.set(joint, (carried.get(joint) ?? 0) + weight);
+          }
         }
       }
-      // Three corners can name more joints than one vertex holds, and the lightest of them go.
-      const kept: readonly (readonly [number, number])[] = [...carried].sort((
-        a,
-        b,
-      ) => b[1] - a[1] || a[0] - b[0]).slice(
-        0,
-        stride,
-      );
-      const whole: number = kept.reduce((sum, [, weight]) => sum + weight, 0);
+      // Three corners can name more joints than one vertex holds, and the lightest go.
+      const kept = [...carried].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, stride);
+      const whole = kept.reduce((sum, [, weight]) => sum + weight, 0);
       for (const [slot, [joint, weight]] of kept.entries()) {
         hung.boneIndices[stride * vertex + slot] = joint;
         hung.weights[stride * vertex + slot] = weight / whole;
       }
-      for (let axis: number = 0; axis < 3; ++axis)
-        ways[3 * vertex +
-        axis] = at[axis]! - point[axis]!;
     }
     const normals: number[] | null = mesh.normals && Array.from(mesh.normals);
     if (stance && count > 0) {
