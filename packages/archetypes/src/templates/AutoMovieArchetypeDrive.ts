@@ -1,0 +1,72 @@
+import type {
+  IAutoMovieModelCouplingLinkage,
+  IAutoMovieRigCouplingLatch,
+  IAutoMovieRigCouplingLoop,
+  IAutoMovieRigCouplingRod,
+  IAutoMovieRigCouplingSum,
+  IAutoMovieRigCouplingTable,
+} from "@automovie/interface";
+
+import { declareDriveFollow } from "../internal/templates/declareDriveFollow";
+import { declareDriveGear } from "../internal/templates/declareDriveGear";
+import { declareDriveCrank } from "../internal/templates/declareDriveCrank";
+import { declareDriveSwing } from "../internal/templates/declareDriveSwing";
+import { declareDriveCam } from "../internal/templates/declareDriveCam";
+import { declareDriveStep } from "../internal/templates/declareDriveStep";
+import { declareDriveCatchAtHome } from "../internal/templates/declareDriveCatchAtHome";
+import { declareDriveBrake } from "../internal/templates/declareDriveBrake";
+import { declareDrivePin } from "../internal/templates/declareDrivePin";
+
+/** Relations between named coordinates. Angles are degrees and lengths are metres. */
+export namespace AutoMovieArchetypeDrive {
+  export interface IPair {
+    readonly id: string;
+    readonly leader: string;
+    readonly follower: string;
+  }
+
+  /** A linear follower, including its signed direction and rest offset. */
+  export function follow(pair: IPair, ratio = 1, offset = 0): IAutoMovieRigCouplingSum {
+    return declareDriveFollow(pair, ratio, offset);
+  }
+
+  /** Two external gears turn in opposite directions. */
+  export function gear(pair: IPair, driverTeeth: number, drivenTeeth: number): IAutoMovieRigCouplingSum {
+    return declareDriveGear(pair, driverTeeth, drivenTeeth);
+  }
+
+  /** A full revolution uses a rod. Use swing for a linkage limited by its end positions. */
+  export function crank(pair: IPair, sizes: Pick<IAutoMovieRigCouplingRod, "crank" | "rod" | "offset" | "dead">): IAutoMovieRigCouplingRod {
+    return declareDriveCrank(pair, sizes);
+  }
+
+  /** A limited swing keeps the stated points the same distance apart. */
+  export function swing(pair: IPair, ends: Pick<IAutoMovieModelCouplingLinkage, "point" | "against" | "along" | "within">): IAutoMovieModelCouplingLinkage {
+    return declareDriveSwing(pair, ends);
+  }
+
+  /** One complete round, with the follower at its starting height again at the last row. */
+  export function cam(pair: IPair, rows: IAutoMovieRigCouplingTable["rows"]): IAutoMovieRigCouplingTable {
+    return declareDriveCam(pair, rows);
+  }
+
+  /** A ratchet advances by one signed pitch per working stroke. */
+  export function step(pair: IPair, stroke: number, pitch: number): IAutoMovieRigCouplingTable {
+    return declareDriveStep(pair, stroke, pitch);
+  }
+
+  /** A catch keeps its follower at home until released. */
+  export function catchAtHome(pair: IPair, until = 0): IAutoMovieRigCouplingSum {
+    return declareDriveCatchAtHome(pair, until);
+  }
+
+  /** A brake holds its follower wherever it stands. */
+  export function brake(pair: IPair, free: IAutoMovieRigCouplingLatch["free"]): IAutoMovieRigCouplingLatch {
+    return declareDriveBrake(pair, free);
+  }
+
+  /** Close two branches on named links or sites, stating the directions held. */
+  export function pin(id: string, a: string, b: string, hold: IAutoMovieRigCouplingLoop["hold"]): IAutoMovieRigCouplingLoop {
+    return declareDrivePin(id, a, b, hold);
+  }
+}
