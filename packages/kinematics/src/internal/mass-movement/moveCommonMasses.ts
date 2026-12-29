@@ -7,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
-import type { IWrench } from "../motion-measuring/IWrench";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
 import type { IMassBurden } from "./IMassBurden";
@@ -19,6 +18,7 @@ import { layMassCourse } from "./layMassCourse";
 import { prepareBoundedSupportSolver } from "./prepareBoundedSupportSolver";
 import { prepareLevelFrame } from "./prepareLevelFrame";
 import { prepareMassBearers } from "./prepareMassBearers";
+import { prepareMassTransfer } from "./prepareMassTransfer";
 import { readInstants } from "./readInstants";
 import { readMassCourses } from "./readMassCourses";
 import { readVectorCurve } from "./readVectorCurve";
@@ -218,13 +218,12 @@ export function moveCommonMasses(
   } else {
     // A load travels in the opposite direction, independently in each
     // interval. A bearer can have more cuts than the group that it holds.
-    const tasks = courses.flatMap((course, group) => course?.stretches.map((
-      stretch,
-      index,
-    ) =>
-      ({ group, index, stretch, depth: graph(stretch.begin).depth[group]! })) ?? []);
+    const tasks = courses.flatMap((course, group) => course?.stretches.map((stretch, index) => {
+      const first = graph(stretch.begin);
+      return { group, index, stretch, first, depth: first.depth[group]! };
+    }) ?? []);
     for (
-      const { group, index, stretch } of
+      const { group, index, stretch, first } of
       tasks.sort((a, b) => b.depth - a.depth)
     ) {
       const world = worlds[group]!;
@@ -232,7 +231,7 @@ export function moveCommonMasses(
       const own = laid[group]!;
       const stated = [begin, ...inside(own.stated, begin, end), end];
       const all = [begin, ...inside(own.seconds, begin, end), end];
-      for (const other of graph(begin).burdens[group]!) {
+      for (const other of first.burdens[group]!) {
         for (const second of inside(laid[other]!.stated, begin, end))
           stated.push(second);
         const records = written[other]!;
@@ -248,7 +247,11 @@ export function moveCommonMasses(
       const seconds = joinSeconds(stated, all, world.near, world.fine);
       written[group]![index] = writeMassRecords(
         groups[group]!.bodies, [stretch], { ...own, seconds }, world,
-        (second, side, centre) => press(group, second, side, centre),
+        prepareMassTransfer(
+          group, stretch, graph,
+          (one, second, side) => written[one]![indexAt(one, second, side)]!,
+          first,
+        ),
         readInstants(seconds, all, world.fine),
       )[0]!;
     }
@@ -330,34 +333,6 @@ export function moveCommonMasses(
           ? V.add(centre, V.subtract(start.place, courses[bearer]!.start.place))
           : null,
     };
-  }
-
-  /** What the movement of all that a group carries lays on it, about a centre in the world. */
-  function press(
-    group: number,
-    second: number,
-    side: AutoMovieCompilerSide,
-    centre: Vector,
-  ): IWrench {
-    let [force, moment]: [Vector, Vector] = [NONE, NONE];
-    const { burdens, bearers } = graph!(second, side);
-    for (const one of burdens[group]!) {
-      const record = written[one]![indexAt(one, second, side)]!;
-      if (!record.load) continue;
-      const share: number = -1 / bearers[one]!.length;
-      const push: Vector = readVectorCurve(record.load.force, second, side);
-      const arm: Vector = V.subtract(
-        readVectorCurve(record.centre, second, side),
-        centre,
-      );
-      force = V.addScaled(force, push, share);
-      moment = V.addScaled(
-        moment,
-        V.add(readVectorCurve(record.load.moment, second, side), V.cross(arm, push)),
-        share,
-      );
-    }
-    return { force, moment };
   }
 
   /** The relations that bear and hold a group at a second. */
