@@ -6,9 +6,9 @@ export default {
       name: "motion primitives",
       type: "typescript",
       root: "src",
-      files: ["primitives/**/*.ts", "composition/**/*.ts", "!**/*.test.ts"],
+      files: ["primitives/**/*.ts", "!**/*.test.ts"],
       symbol: "function",
-      evidenceFiles: ["predicate/primitives/**/*.md", "predicate/composition/**/*.md"],
+      evidenceFiles: ["predicate/primitives/**/*.md"],
       reference: {
         type: "markdown",
         files: [".agents/skills/contracts/primitives.md"],

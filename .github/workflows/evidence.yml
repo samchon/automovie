@@ -40,7 +40,7 @@ jobs:
           import { API } from "typescript/sync";
           const api = new API({ cwd: process.cwd() });
           try {
-            const names = ["archetypes", "environments"];
+            const names = ["archetypes", "environments", "motions"];
             for (const name of names) {
               const root = "packages/" + name + "/";
               const directory = root + "predicate";
