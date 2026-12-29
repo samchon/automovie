@@ -1,7 +1,8 @@
 import type { IAutoMovieStaging, IAutoMovieStagingStatement } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
+import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
 import { AutoMovieKinematicsStagingPlaying } from "../../services/AutoMovieKinematicsStagingPlaying";
 import { bindPasses } from "../test/bindPasses";
 import { createBarrierStaging } from "../test/createBarrierStaging";
@@ -17,6 +18,65 @@ import { spanOf } from "../test/trial/spanOf";
 import { compileStagingMotion } from "./compileStagingMotion";
 
 describe("Staging compilation demand-first rig opening", (): void => {
+  test.each([8, 16])("keys a drawn rig once for %i repeated references and matches a separate copy by scope", (count) => {
+    const cube = createBlockRig({ id: "box", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 2, sites: [] });
+    let reads = 0;
+    const shared = {
+      type: "reference", target: "rig", id: "box",
+      get scope() {
+        ++reads;
+        return [{ type: "group", id: "a:b/c" }];
+      },
+    } as const;
+    const references = [
+      { ...shared },
+      { ...shared, scope: [{ type: "group:a", id: "b/c" }] },
+      { ...shared, scope: [{ type: "group", id: "a:b" }, { type: "group", id: "c" }] },
+      ...Array.from({ length: count }, () => shared),
+    ];
+    const bodies = references.map((rig, i) => ({
+      ...placeBody("box-" + i, cube, {
+        place: { position: { x: i, y: 0.1, z: 0 }, rotation: TRIAL_ORIGIN.rotation },
+      }, true),
+      rig,
+    }));
+    // The independent scan for names visits every body, including its reference.
+    const { named } = AutoMovieKinematicsRigAdmission;
+    let nameReads = 0;
+    using names = vi.spyOn(AutoMovieKinematicsRigAdmission, "named").mockImplementation((staging) => {
+      const before = reads;
+      const result = named(staging);
+      nameReads += reads - before;
+      return result;
+    });
+    const drawn: boolean[] = [];
+    reads = 0;
+    const result = compileStagingMotion({
+      passes: bindPasses(),
+      staging: {
+        ...TRIAL_SETTING, id: "shared", bodies, clearance: null, end: atMoment("end"),
+        statements: [
+          momentAt("begin", 0), momentAt("end", 1),
+          {
+            type: "meeting", id: "clear", during: spanOf(atMoment("begin"), atMoment("end")),
+            a: { bodies: ["box-3"] },
+            b: { bodies: bodies.slice(4).map(({ id }) => id) },
+            law: { type: "clear" },
+          },
+        ],
+      },
+      continues: null,
+      rig: (_, options) => {
+        drawn.push(options?.drawn ?? false);
+        return { success: true, value: cube };
+      },
+    });
+    assert.ok(result.success);
+    assert.deepEqual(drawn, [true, false, false, ...Array<boolean>(count).fill(true)]);
+    assert.equal(names.mock.calls.length, 1);
+    assert.equal(reads - nameReads, 1);
+  });
+
   test.each([8, 16])("skips drawnBodies statement traversal across %i meetings when all bodies use inline rigs", (count): void => {
     const base = createBarrierStaging();
     let clearanceReads = 0;

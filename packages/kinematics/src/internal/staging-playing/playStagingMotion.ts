@@ -9,7 +9,6 @@ import type { AutoMovieKinematicsMotionDemand } from "../../services/AutoMovieKi
 import { AutoMovieKinematicsMovementWriting } from "../../services/AutoMovieKinematicsMovementWriting";
 import { AutoMovieKinematicsStagingReading } from "../../services/AutoMovieKinematicsStagingReading";
 import type { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKinematicsStepPlaying";
-import type { IEditionLeg } from "./IEditionLeg";
 import type { IPlayedLegs } from "./IPlayedLegs";
 import type { IPlayedStaging } from "./IPlayedStaging";
 import { playLeg } from "./playLeg";
@@ -24,7 +23,7 @@ import type { resolveDemand } from "./resolveDemand";
  * solves or folds the movement knows what is read of it.
  * Leg execution and motion output are capped at its `horizon` upfront.
  *
- * @param edition The legs of another edition of the staging, asked in the same way. None, all is played.
+ * @param previous Another edition of the staging, asked in the same way. None, all is played.
  */
 export function playStagingMotion(
   services: AutoMovieKinematicsStepPlaying.IPasses,
@@ -35,7 +34,7 @@ export function playStagingMotion(
     AutoMovieKinematicsStepPlaying.ILegRead | null
   >,
   resolved: Pick<resolveDemand.IResolved, "horizon" | "point" | "pointOnly" | "trace">,
-  edition: readonly IEditionLeg[],
+  previous: IPlayedStaging | null,
   ridingSupports?: readonly IAutoMovieStagingRidingSupport[],
 ): IAutoMovieStagingResult<
   IPlayedStaging,
@@ -52,7 +51,7 @@ export function playStagingMotion(
   const whole: IAutoMovieStagingResult<IPlayedLegs, IPlayedLegs.IFailed> = playLegs({
     passes,
     read,
-    edition,
+    edition: previous?.legs ?? [],
     horizon: resolved.horizon,
     point: resolved.point,
     pointOnly: resolved.pointOnly,
@@ -67,6 +66,7 @@ export function playStagingMotion(
           ? { ...withDemand, ridingSupports }
           : withDemand,
         seen,
+        ridingSupports?.length ? null : previous,
       );
     },
     write: (timed, movement, loose, end, ties, point) =>

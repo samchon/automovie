@@ -1,9 +1,14 @@
+import type { IAutoMovieStagedMotion } from "@automovie/interface";
+
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import type { AutoMovieKinematicsLooseStopping } from "../../services/AutoMovieKinematicsLooseStopping";
 import type { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKinematicsStepPlaying";
 
 /** The movement of one leg, played as if nothing undecided came. */
 export interface ILegPlayed {
+  /** The written motion of a whole, unchanged demand, where no other leg joins it. */
+  readonly written?: IAutoMovieStagedMotion;
+
   /** The times with which it was played last. */
   readonly timed: AutoMovieKinematicsStepPlaying.ITimed;
 

@@ -593,14 +593,16 @@ export function playLegs(props: {
       ? found.value
       : null;
     if (decision === null) {
-      const written: Written = write(
-        timed,
-        whole.movement,
-        runs,
-        writeEnd,
-        remembered.size ? staging.bodies.map(({ id }) => remembered.get(id) ?? []) : undefined,
-        pointOnly && point !== null ? point : undefined,
-      );
+      const written: Written = answer.value.written
+        ? { success: true, value: answer.value.written }
+        : write(
+            timed,
+            whole.movement,
+            runs,
+            writeEnd,
+            remembered.size ? staging.bodies.map(({ id }) => remembered.get(id) ?? []) : undefined,
+            pointOnly && point !== null ? point : undefined,
+          );
       if (written.value === null)
         return fail(
           reading,
