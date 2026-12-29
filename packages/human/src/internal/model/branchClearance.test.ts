@@ -67,10 +67,30 @@ test("a layer is told to enter a closed solid, and neither an open one nor one t
   );
 });
 
+/** Count the binary64 elements allocated during a synchronous query. */
+function allocations(run: () => void): number {
+  const original: Float64ArrayConstructor = globalThis.Float64Array;
+  let count: number = 0;
+  globalThis.Float64Array = new Proxy(original, {
+    construct(target, args, newTarget) {
+      const array: Float64Array = Reflect.construct(target, args, newTarget);
+      count += array.length;
+      return array;
+    },
+  });
+  try {
+    run();
+    return count;
+  } finally {
+    globalThis.Float64Array = original;
+  }
+}
+
 test("the side of a point is read without preparing a winding number", (): void => {
   const layer: IAutoMovieMesh = patch(0.2);
-  const { mesh, take } = counted(drum());
-  const point: readonly number[] = (layer.positions as number[]).slice(0, 3);
+  const source: IAutoMovieMesh = drum();
+  const { mesh, take } = counted(source);
+  const point: readonly number[] = Array.from(layer.positions.slice(0, 3));
 
   const check = branchClearance([{ id: "tail", closed: true, mesh }]);
   const found: string[] = check(layer, bounds(layer.positions), { maximum: 0 });
@@ -78,29 +98,42 @@ test("the side of a point is read without preparing a winding number", (): void 
   assert.deepEqual(found, ["The layer enters tail."]);
 
   bounds(mesh.positions);
-  assert.equal(Crossing.prepare(mesh).crosses(layer), false);
+  const crossing: Crossing = Crossing.prepare(mesh);
+  assert.equal(crossing.crosses(layer), false);
   const before: number = take();
   const classify = Inspection.createMeshWindingQuery(mesh, true);
   assert.equal(classify(point).inside, true);
   const side: number = take();
   assert.equal(whole, before + side);
+  // One scan for scale and at most one XYZ read per indexed corner.
+  assert.ok(side <= mesh.positions.length + 3 * mesh.indices!.length);
 
   // Only the first corner touches the cap. A side query needs no winding
   // number even there, where the full reader must prepare the tree.
   const cap: number[] = [0, 1, 0];
   const touch: IAutoMovieMesh = meshOf([...cap, 0, 2, 0, 1, 2, 0], [0, 1, 2]);
-  assert.deepEqual(check(touch, bounds(touch.positions), { maximum: 0 }), []);
-  assert.equal(take(), 0);
-  assert.equal(classify(cap).surface, true);
-  assert.equal(classify(cap).inside, false);
+  const box = bounds(touch.positions);
+  const baseline: number = allocations(() => assert.equal(crossing.crosses(touch), false));
+  assert.equal(allocations(() => {
+    assert.deepEqual(check(touch, box, { maximum: 0 }), []);
+    assert.deepEqual(classify(cap), { surface: true, inside: false });
+  }), baseline);
   assert.equal(take(), 0);
 
   const full = Inspection.createMeshWindingQuery(mesh);
-  assert.equal(full(point).inside, true);
-  const interior: number = take();
-  assert.equal(interior, side);
-  assert.equal(full(cap).surface, true);
-  assert.equal(interior + take(), side + mesh.positions.length);
-  assert.equal(full(cap).surface, true);
+  assert.equal(take(), side);
+  assert.equal(allocations(() => assert.equal(full(point).inside, true)), 0);
+  assert.equal(take(), 0);
+
+  // The first full surface query needs positions and directions for all
+  // distinct vertices. Both come from the triangles saved at preparation.
+  const expected = Inspection.createMeshWindingQuery(drum())(cap);
+  assert.equal(expected.surface, true);
+  assert.equal(expected.inside, false);
+  source.positions.fill(100);
+  const contact = (): void => assert.deepEqual(full(cap), expected);
+  assert.ok(allocations(contact) >= 2 * mesh.positions.length);
+  assert.equal(take(), 0);
+  assert.equal(allocations(contact), 0);
   assert.equal(take(), 0);
 });
