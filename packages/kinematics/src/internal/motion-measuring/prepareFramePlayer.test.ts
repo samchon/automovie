@@ -554,6 +554,8 @@ test("prepareFramePlayer places simulated loose-site frames and reports open whe
           0, 0, 0, -0.14, -0.5, 0,
           0, 0, 0, -0.26, -0.5, 0,
         ),
+        error: 0,
+        depth: 0,
       }],
     }],
   };

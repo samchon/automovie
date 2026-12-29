@@ -169,11 +169,11 @@ test("lawRun draws each candidate duration once without re-drawing inside draw(d
       draw: (duration: number) => {
         drawnDurations.push(duration);
         return {
-          times: Float64Array.of(0, duration),
-          coefficients: Float64Array.of(0, 1 / duration, 0, 0),
+          times: [0, duration],
+          coefficients: [0, 1 / duration, 0, 0],
         };
       },
-      refuse: () => "refused",
+      refuse: () => ({ success: false, value: null, errors: [] }),
     },
     1e-4,
   ));
