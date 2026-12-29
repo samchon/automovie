@@ -233,19 +233,36 @@ describe("What lies on a mass that a step moves", (): void => {
     // 1. Compare certified sweepMass buffers at U = 8 and U = 16 joints: inertiaOfMasses reads only
     //    the 6 root columns per row (<= 108 entries per body, constant across U=8 and U=16).
     const measureInertiaReads = (jointCount: number) => {
-      const chainRig = drawChain(
-        `chain-${jointCount}`,
-        Array.from({ length: jointCount }, () => ({
-          length: 0.1,
-          solids: [{
-            kind: "box" as const,
-            id: "seg",
-            material: "steel",
-            half: { x: 0.02, y: 0.05, z: 0.02 },
-            transform: { position: { x: 0, y: 0.05, z: 0 }, rotation: TRIAL_ORIGIN.rotation },
-          }],
-        })),
-      );
+      const chainRig: IAutoMovieRig = {
+        ...drawChain(
+          `chain-${jointCount}`,
+          Array.from({ length: jointCount }, () => ({
+            length: 0.1,
+            solids: [{
+              kind: "box" as const,
+              id: "seg",
+              material: "steel",
+              halfExtents: { x: 0.02, y: 0.05, z: 0.02 },
+              transform: { position: { x: 0, y: 0.05, z: 0 }, rotation: TRIAL_ORIGIN.rotation },
+            }],
+          })),
+        ),
+        links: [
+          { id: "base", mass: null, solids: [] },
+          ...Array.from({ length: jointCount }, (_, idx) =>
+            createBarLink({
+              id: `link-${idx + 1}`,
+              from: { x: 0, y: 0, z: 0 },
+              to: { x: 0, y: 0.1, z: 0 },
+              radius: 0.02,
+              material: "steel",
+              mass: 1,
+              centre: 0.5,
+              gyration: 0.3,
+            }),
+          ),
+        ],
+      };
       const passes = bindPasses();
       const staging: IAutoMovieStaging = {
         ...TRIAL_SETTING,
@@ -329,22 +346,30 @@ describe("What lies on a mass that a step moves", (): void => {
     const runPublicPlay = (topMass: number) => {
       let sweepCalls = 0;
       const basePasses = bindPasses();
+      const countedPasses: IPasses = {
+        ...basePasses,
+        sweepTree: (asked) => {
+          ++sweepCalls;
+          return basePasses.sweepTree(asked);
+        },
+      };
       const staging = stack([30, topMass], false);
-      const declared = valueOf(readDeclaration({ passes: basePasses, staging, rig: () => { throw new Error("inline"); } }));
-      const ways = valueOf(layWays({ passes: basePasses, ...declared }));
-      const played = valueOf(AutoMovieKinematicsStepPlaying.play({
+      const declared = valueOf(readDeclaration({ passes: countedPasses, staging, rig: () => { throw new Error("inline"); } }));
+      const ways = valueOf(layWays({ passes: countedPasses, ...declared }));
+      const timed = valueOf(setTimes({
+        passes: countedPasses,
         ...declared,
         ways,
-        passes: {
-          ...basePasses,
-          sweepTree: (asked) => {
-            ++sweepCalls;
-            return basePasses.sweepTree(asked);
-          },
-        },
-        tell: () => undefined,
+        state: { durations: [], limits: new Map(), wanted: [] },
       }));
-      return { sweepCalls, pieces: played.pieces, findings: played.findings };
+      const played = AutoMovieKinematicsStepPlaying.play(
+        timed,
+        { durations: [], limits: new Map(), wanted: [], counts: new Map() },
+        null,
+        null,
+      );
+      assert.equal(played.type, "played");
+      return { sweepCalls, pieces: played.movement.pieces, violations: played.checked.violations };
     };
     const cold = runPublicPlay(50);
     const repeated = runPublicPlay(50);
@@ -353,9 +378,9 @@ describe("What lies on a mass that a step moves", (): void => {
     assert.ok(cold.sweepCalls > 0);
     assert.equal(repeated.sweepCalls, cold.sweepCalls);
     assert.deepEqual(repeated.pieces, cold.pieces);
-    assert.deepEqual(repeated.findings, cold.findings);
+    assert.deepEqual(repeated.violations, cold.violations);
     assert.deepEqual(undone.pieces, cold.pieces);
-    assert.deepEqual(undone.findings, cold.findings);
+    assert.deepEqual(undone.violations, cold.violations);
     assert.ok(AutoMovieGeometryQuaternion.dot(TRIAL_ORIGIN.rotation, TRIAL_ORIGIN.rotation) === 1);
     assert.ok(edited.sweepCalls > 0);
   });
