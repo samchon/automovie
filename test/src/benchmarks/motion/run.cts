@@ -4,6 +4,7 @@ import type { IMotionRow } from "./IMotionRow.ts";
 import type { IMotionWorkload } from "./IMotionWorkload.ts";
 
 const { createRequire }: typeof import("node:module") = require("node:module");
+const fs: typeof import("node:fs") = require("node:fs");
 const os: typeof import("node:os") = require("node:os");
 const path: typeof import("node:path") = require("node:path");
 const { parseArgs }: typeof import("node:util") = require("node:util");
@@ -23,6 +24,7 @@ const { loadSources }: {
 
 /** The modules of the version under test, and where the functions of their bundle stand. */
 interface ILoaded {
+  readonly sourceMaps: () => [string, { map: string }][];
   readonly read: IMotionWorkload.IRead;
   locate(
     url: string,
@@ -56,7 +58,8 @@ interface IRun {
 // Run one workload of `workloads/` over its inputs, one JSON line per result:
 //   pnpm --filter @automovie/test exec node (Join-Path $PWD 'test/src/benchmarks/motion/run.cts') --workload cast --seed 307
 // `--input name=v1,v2` replaces the values of an input and can be repeated.
-// `--profile` samples the processor.
+// `--profile` samples the processor. Set MOTION_PROFILE_DIRECTORY to an empty
+// folder to retain stacks and phase boundaries for one local input in CI.
 // `--owner-counts` adds to each row how often the compiler ran and used again each of its
 // queries, such as `stagingCompilation.pose.execute` and `stagingCompilation.pose.reuse`.
 // `--count <name>` does the same and fails when that count is missing. It can be repeated.
@@ -105,13 +108,16 @@ function readSeed(text: string): number {
 /** Load the version under test and return the work of every input, and where its functions stand. */
 async function prepareInputs(
   { workload, chosen, seed, tree, overlay, counts, castCounts }: IRun,
-): Promise<{ readonly work: () => Promise<void>; readonly locate: ILoaded["locate"] }> {
+  folder?: string,
+): Promise<{ readonly work: () => Promise<void> } & Pick<ILoaded, "locate" | "sourceMaps">> {
   const { planInputs } = await import("./internal/planInputs.ts");
   const { expandOverlay } = await import("./internal/expandOverlay.ts");
   const { measure } = await import("./internal/measure.ts");
   const { InputFailure } = await import("./internal/InputFailure.ts");
   const { runInput } = await import("./internal/runInput.ts");
   const inputs = planInputs(workload, chosen);
+  if (folder && (inputs.length !== 1 || tree || overlay.length || root !== benchmarkRoot))
+    throw new Error("Stream one input from the current checkout");
   const target: string = nodeTarget(path.join(benchmarkRoot, "test"));
   const expanded = await expandOverlay(
     workload.name === "reach"
@@ -121,7 +127,7 @@ async function prepareInputs(
   const { markWorkload } = await import("./internal/markWorkload.ts");
   const markers = await markWorkload(workload.name, counts, castCounts);
   const before: number = performance.now();
-  const { read, locate }: ILoaded = await loadSources({
+  const { read, locate, sourceMaps }: ILoaded = await loadSources({
     root,
     benchmarkRoot,
     target,
@@ -164,7 +170,13 @@ async function prepareInputs(
           },
           (error: Error, label?: string): void =>
             printError({ workload: workload.name, input, case: label }, error),
-          counts && workload.name === "sessions"
+          folder ? (phase, label) => {
+            fs.appendFileSync(path.join(folder, "phases.jsonl"), JSON.stringify({
+              phase, label, atUs: Number(process.hrtime.bigint() / 1000n),
+              cpuUs: process.cpuUsage(), rssBytes: process.memoryUsage.rss(),
+              maxRssKiB: process.resourceUsage().maxRSS,
+            }) + "\n");
+          } : counts && workload.name === "sessions"
             ? (phase: string, label?: string) =>
                 print("progress", {
                   workload: workload.name,
@@ -188,7 +200,7 @@ async function prepareInputs(
       }
     }
   };
-  return { work, locate };
+  return { work, locate, sourceMaps };
 }
 
 async function main(): Promise<void> {
@@ -238,8 +250,20 @@ async function main(): Promise<void> {
   const { summarizeCpuProfile } = await import(
     "./internal/summarizeCpuProfile.ts"
   );
-  const { work, locate } = await prepareInputs(run);
+  const folder = values.profile ? process.env.MOTION_PROFILE_DIRECTORY : undefined;
+  const { work, locate, sourceMaps } = await prepareInputs(run, folder);
   if (!values.profile) return await work();
+  if (folder) {
+    const { streamCpuProfile } = await import("./internal/streamCpuProfile.ts");
+    const file = path.join(folder, "phases.jsonl");
+    fs.writeFileSync(file, "", { flag: "wx" });
+    const summary = await streamCpuProfile(
+      work, path.join(__dirname, "internal/collectCpuSamples.ts"),
+      { folder, maps: sourceMaps(), roots: [root] },
+    );
+    print("cpu-profile", { workload: workload.name, ...summary });
+    return;
+  }
   const profile: Profiler.Profile = await recordCpuProfile(work);
   print("cpu-profile", {
     workload: workload.name,

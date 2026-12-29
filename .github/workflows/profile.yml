@@ -1,0 +1,129 @@
+name: profile
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/profile.yml"
+      - "test/src/benchmarks/motion/**"
+      - "packages/*/src/**"
+      - "packages/*/package.json"
+      - "pnpm-lock.yaml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    # One serial capture, with time left to publish an interrupted sample.
+    timeout-minutes: 35
+    env:
+      REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+      NODE_OPTIONS: --max-old-space-size=4096
+      GOMAXPROCS: 2
+      ESBUILD_WORKER_THREADS: "0"
+    steps:
+      - name: Record the run and the checkout
+        run: |
+          $folder = Join-Path $env:RUNNER_TEMP 'motion-profile'
+          New-Item -ItemType Directory -Path $folder | Out-Null
+          "PROFILE_ROOT=$folder" >> $env:GITHUB_ENV
+          @{
+            revision = $env:REVISION
+            run = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID/attempts/$env:GITHUB_RUN_ATTEMPT"
+            started = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+          } | ConvertTo-Json > (Join-Path $folder 'run.json')
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.REVISION }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22.x
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Profile the current walk, one person then two
+        id: capture
+        timeout-minutes: 25
+        run: |
+          if ((git rev-parse HEAD) -ne $env:REVISION) { throw 'Unexpected checkout' }
+          $failed = $false
+          foreach ($size in 1, 2) {
+            $folder = Join-Path $env:PROFILE_ROOT "people-$size"
+            New-Item -ItemType Directory -Path $folder | Out-Null
+            $env:MOTION_PROFILE_DIRECTORY = $folder
+            $started = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+            node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON test/src/benchmarks/motion/run.cts --workload cast --input subjects=person --input "count=$size" --seed 307 --profile > (Join-Path $folder 'result.jsonl')
+            $code = $LASTEXITCODE
+            @{ exit = $code; wallMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() - $started } |
+              ConvertTo-Json > (Join-Path $folder 'completion.json')
+            if ($code -ne 0) { $failed = $true }
+          }
+          if ($failed) { throw 'An input did not finish successfully. See the profile artifact.' }
+      - name: Summarize completed phases and partial stacks
+        if: ${{ always() && steps.capture.outcome != 'skipped' }}
+        run: |
+          $run = Get-Content -Raw (Join-Path $env:PROFILE_ROOT 'run.json') | ConvertFrom-Json
+          $elapsed = [Math]::Round(([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() - $run.started) / 1000, 1)
+          $lines = @(
+            "## Motion profile at $($run.revision)"
+            "From first step through capture: $elapsed s. [Full job duration and logs]($($run.run))."
+            "The inspector is active. Phase wall and process CPU include instrumentation. Package self time comes from main-thread samples."
+            foreach ($folder in Get-ChildItem -Directory $env:PROFILE_ROOT) {
+              ''
+              "### $($folder.Name)"
+              $end = Join-Path $folder.FullName 'completion.json'
+              if (Test-Path -LiteralPath $end) {
+                $done = Get-Content -Raw -LiteralPath $end | ConvertFrom-Json
+                "Process wall: $($done.wallMs) ms. Exit: $($done.exit)."
+              } else { 'Interrupted. Only completed samples and phase boundaries are available.' }
+              $file = Join-Path $folder.FullName 'phases.jsonl'
+              if (!(Test-Path -LiteralPath $file)) { 'No request began.'; continue }
+              $phases = @(Get-Content -LiteralPath $file | Where-Object { $_ -and (Test-Json -Json $_ -ErrorAction SilentlyContinue) } | ConvertFrom-Json)
+              ''
+              '| Phase | Wall ms | Process CPU ms | Peak RSS so far MiB |'
+              '| --- | ---: | ---: | ---: |'
+              for ($i = 1; $i -lt $phases.Count; ++$i) {
+                $a = $phases[$i - 1]
+                $b = $phases[$i]
+                $wall = [Math]::Round(($b.atUs - $a.atUs) / 1000, 3)
+                $cpu = [Math]::Round(($b.cpuUs.user + $b.cpuUs.system - $a.cpuUs.user - $a.cpuUs.system) / 1000, 3)
+                "| $($a.phase) | $wall | $cpu | $([Math]::Round($b.maxRssKiB / 1024, 1)) |"
+              }
+              ''
+              if ($phases.Count) { "Last boundary: $($phases[-1].phase)." }
+              $file = Join-Path $folder.FullName 'cpu-slices.jsonl'
+              if (!(Test-Path -LiteralPath $file)) { 'No complete CPU interval.'; continue }
+              $totals = @{}
+              foreach ($line in Get-Content -LiteralPath $file) {
+                if (!$line -or !(Test-Json -Json $line -ErrorAction SilentlyContinue)) { continue }
+                $slice = ConvertFrom-Json -InputObject $line -AsHashtable
+                foreach ($owner in $slice.members.Keys) { $totals[$owner] += $slice.members[$owner] }
+              }
+              ''
+              '| Owner | Sampled self ms |'
+              '| --- | ---: |'
+              foreach ($row in $totals.GetEnumerator() | Sort-Object Value -Descending) {
+                "| $($row.Key) | $([Math]::Round($row.Value, 1)) |"
+              }
+            }
+          )
+          $lines > (Join-Path $env:PROFILE_ROOT 'summary.md')
+          $lines >> $env:GITHUB_STEP_SUMMARY
+      - name: Save phase records, CPU stacks and resource use
+        if: ${{ always() && steps.capture.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: motion-profile-${{ env.REVISION }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/motion-profile
+          if-no-files-found: error
