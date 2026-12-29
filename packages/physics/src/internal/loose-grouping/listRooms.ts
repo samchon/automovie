@@ -31,17 +31,15 @@ export function listRooms(
       during.end >= members[member]!.during.end;
   }
 
-  /** The members that a member holds. A chain does so only while its own part of it is loose and bounded. */
-  function listHeld(member: number): readonly number[] {
-    return joins.flatMap((join): readonly number[] => {
-      if (join.to.type !== "member") return [];
-      const ends: readonly number[] = [join.member, join.to.member];
-      if (!ends.includes(member)) return [];
-      const other: number = ends[0] === member ? ends[1]! : ends[0]!;
-      return lasts(other, join) && lasts(other, members[member]!)
-        ? [other]
-        : [];
-    });
+  // Pre-index member-to-member holds once so Dijkstra pops never rescan all joins.
+  const heldByMember: number[][] = Array.from({ length: members.length }, () => []);
+  for (let i: number = 0; i < joins.length; ++i) {
+    const join: AutoMoviePhysicsLooseGrouping.IJoin = joins[i]!;
+    if (join.to.type !== "member") continue;
+    const a: number = join.member;
+    const b: number = join.to.member;
+    if (lasts(b, join) && lasts(b, members[a]!)) heldByMember[a]!.push(b);
+    if (lasts(a, join) && lasts(a, members[b]!)) heldByMember[b]!.push(a);
   }
 
   function hold(member: number, length: number, boxes: IBoxes): void {
@@ -56,22 +54,27 @@ export function listRooms(
       hold(member, members[member]!.reach, widen(to.place, members[member]!.reach));
 
   while (true) {
-    const waiting: readonly number[] = [...members.keys()].filter(
-      (member) => rooms[member] === null && lengths[member]! < Infinity,
-    );
-    if (waiting.length === 0) break;
-    const length: number = Math.min(
-      ...waiting.map((member) => lengths[member]!),
-    );
+    let length: number = Infinity;
+    for (let member: number = 0; member < members.length; ++member) {
+      if (rooms[member] === null && lengths[member]! < length)
+        length = lengths[member]!;
+    }
+    if (length === Infinity) break;
 
     // A member without a reach of its own is as near as the one that holds it, and shares its boxes.
-    const level: Set<number> = new Set(
-      waiting.filter((member) => lengths[member] === length),
-    );
-    const open: number[] = [...level];
+    const level: Set<number> = new Set();
+    const open: number[] = [];
+    for (let member: number = 0; member < members.length; ++member) {
+      if (rooms[member] === null && lengths[member] === length) {
+        level.add(member);
+        open.push(member);
+      }
+    }
     while (open.length > 0) {
       const member: number = open.pop()!;
-      for (const other of listHeld(member)) {
+      const neighbors: readonly number[] = heldByMember[member]!;
+      for (let i: number = 0; i < neighbors.length; ++i) {
+        const other: number = neighbors[i]!;
         if (rooms[other] !== null || length + members[other]!.reach !== length)
           continue;
         const before: number = lengths[other] === length
@@ -87,10 +90,14 @@ export function listRooms(
     for (const member of level)
       rooms[member] =
       meetBoxes([...holders[member]!]);
-    for (const member of level)
-      for (const other of listHeld(member))
+    for (const member of level) {
+      const neighbors: readonly number[] = heldByMember[member]!;
+      for (let i: number = 0; i < neighbors.length; ++i) {
+        const other: number = neighbors[i]!;
         if (rooms[other] === null)
           hold(other, length + members[other]!.reach, widen(rooms[member]!, members[other]!.reach));
+      }
+    }
   }
 
   return members.map(

@@ -187,4 +187,80 @@ describe("Loose things that belong to one request", (): void => {
     assert.equal(merged.length, count - 1);
     assert.deepEqual(merged[0], [[0, 1], [0, 1]]);
   });
+
+  test("#8328: streamed canMeet exits early without scanning remaining knots and indexes member holds and contacts linearly", (): void => {
+    for (const n of [16, 32]) {
+      let timeReads: number = 0;
+      const makeStreamedBoxes = (firstX: number, laterX: number): AutoMoviePhysicsLooseGrouping.IBoxes => {
+        const rawTimes = Float64Array.from({ length: n + 1 }, (_, k) => (4 * k) / n);
+        const times = new Proxy(rawTimes, {
+          get(target, prop) {
+            if (typeof prop === "string" && /^\d+$/.test(prop)) ++timeReads;
+            const val: unknown = Reflect.get(target, prop, target);
+            return typeof val === "function" ? val.bind(target) : val;
+          },
+        });
+        const rawBoxes = Float64Array.from(
+          Array.from({ length: n }, (_, k) => {
+            const x = k === 0 ? firstX : laterX;
+            return [x - 0.5, -0.5, -0.5, x + 0.5, 0.5, 0.5];
+          }).flat(),
+        );
+        return { times, boxes: rawBoxes };
+      };
+      // Two overlapping members meet in the very first span k=0: streamed canMeet returns on span 0
+      // without walking the remaining n-1 knots (old Set+sort read all 2*(n+1) knots unconditionally).
+      const b0 = makeStreamedBoxes(0, 100);
+      const b1 = makeStreamedBoxes(0.2, 200);
+      const early = ask({
+        members: [cord(0, 0.1), cord(1, 0.1)],
+        leaders: [
+          { part: { body: 0, link: 0, loose: null }, boxes: b0 },
+          { part: { body: 1, link: 0, loose: null }, boxes: b1 },
+        ],
+        joins: [
+          { member: 0, to: { type: "leader", leader: 0, place: b0 }, during },
+          { member: 1, to: { type: "leader", leader: 1, place: b1 }, during },
+        ],
+      });
+      assert.deepEqual(early, [[[0, 1], [0, 1]]]);
+      // Streamed early-exit reads only endpoints (envelope) + first-span cursor instead of O(n) sort.
+      assert.ok(timeReads <= 40, `expected early-exit timeReads <= 40 at n=${n}, got ${timeReads}`);
+
+      // Chain of n member holds with unrelated contacts: indexed holds and contacts stay accurate.
+      const chainMembers = Array.from({ length: n }, (_, i) => cord(i, 0.1));
+      const chainLeaders = [leader(0, 0), leader(n, 50)];
+      const chainJoins: IProps["joins"] = [
+        hangs(0, 0, 0),
+        ...Array.from({ length: n - 1 }, (_, i): AutoMoviePhysicsLooseGrouping.IJoin => ({
+          member: i + 1,
+          to: { type: "member", member: i },
+          during,
+        })),
+      ];
+      let unrelatedContactReads: number = 0;
+      const unrelatedContacts = Array.from({ length: n }, (_, i): AutoMoviePhysicsLooseSimulation.IContact => ({
+        statement: i + 1,
+        a: [{ body: 1000 + i, link: null, loose: null }],
+        b: [{ body: 2000 + i, link: null, loose: null }],
+        get during() {
+          ++unrelatedContactReads;
+          return during;
+        },
+        response: "passes",
+        resists: null,
+        breaks: null,
+      }));
+      const grouped = ask({
+        members: chainMembers,
+        leaders: chainLeaders,
+        joins: chainJoins,
+        contacts: unrelatedContacts,
+      });
+      assert.equal(grouped.length, 1);
+      assert.equal(grouped[0]![0].length, n);
+      assert.deepEqual(grouped[0]![1], [0]);
+      assert.equal(unrelatedContactReads, 0);
+    }
+  });
 });

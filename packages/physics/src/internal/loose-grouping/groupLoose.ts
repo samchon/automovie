@@ -2,6 +2,7 @@ import { AutoMovieGeometryDisjointSetOperations as Sets } from "@automovie/geome
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMoviePhysicsLooseGrouping } from "../../services/AutoMoviePhysicsLooseGrouping";
+import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import type { IFindingReport } from "../findings/IFindingReport";
 import { answerWith } from "../findings/answerWith";
 import { createFindingReport } from "../findings/createFindingReport";
@@ -48,6 +49,40 @@ export function groupLoose(
       report.tell("reference", [set, ...own], "members that are listed", `Set ${set} of members that move each other names one that is not listed. It is left out of it.`, "Name numbers of the list.");
     for (const member of listed.slice(1)) links.push([listed[0], member]);
   }
+  // Index contacts once by referenced body so pairwise checks scan only relevant rules.
+  const contactsByBody: Map<number, AutoMoviePhysicsLooseSimulation.IContact[]> = new Map();
+  const addContactBody = (
+    body: number,
+    contact: AutoMoviePhysicsLooseSimulation.IContact,
+  ): void => {
+    let list: AutoMoviePhysicsLooseSimulation.IContact[] | undefined = contactsByBody.get(body);
+    if (list === undefined) {
+      list = [contact];
+      contactsByBody.set(body, list);
+    } else if (list[list.length - 1] !== contact) {
+      list.push(contact);
+    }
+  };
+  for (let i: number = 0; i < contacts.length; ++i) {
+    const contact: AutoMoviePhysicsLooseSimulation.IContact = contacts[i]!;
+    for (let j: number = 0; j < contact.a.length; ++j)
+      addContactBody(contact.a[j]!.body, contact);
+    for (let j: number = 0; j < contact.b.length; ++j)
+      addContactBody(contact.b[j]!.body, contact);
+  }
+  const relevantContacts = (
+    bodyA: number,
+    bodyB: number,
+  ): readonly AutoMoviePhysicsLooseSimulation.IContact[] => {
+    const listA: readonly AutoMoviePhysicsLooseSimulation.IContact[] | undefined =
+      contactsByBody.get(bodyA);
+    if (listA === undefined) return EMPTY_CONTACTS;
+    const listB: readonly AutoMoviePhysicsLooseSimulation.IContact[] | undefined =
+      contactsByBody.get(bodyB);
+    if (listB === undefined) return EMPTY_CONTACTS;
+    return listA.length <= listB.length ? listA : listB;
+  };
+
   const memberEnvelopes: readonly (IRoomEnvelope | null)[] = rooms.map(
     computeRoomEnvelope,
   );
@@ -57,7 +92,8 @@ export function groupLoose(
     for (let other: number = one + 1; other < members.length; ++other) {
       const roomB: IRoom = rooms[other]!;
       if (envelopesApart(roomA, envA, roomB, memberEnvelopes[other]!)) continue;
-      if (canMeet(roomA, roomB, contacts)) links.push([one, other]);
+      if (canMeet(roomA, roomB, relevantContacts(roomA.part.body, roomB.part.body)))
+        links.push([one, other]);
     }
   }
   const labels: readonly number[] = Sets.labelDisjointSet(
@@ -73,19 +109,66 @@ export function groupLoose(
   const leaderEnvelopes: readonly (IRoomEnvelope | null)[] = read.map(
     computeRoomEnvelope,
   );
-  return answerWith([...new Set(labels)].map((label) => {
-    const own: readonly number[] = [...members.keys()].filter((member) => labels[member] === label);
-    return {
-      members: own,
-      leaders: [...leaders.keys()].filter((leader) => held.some((
-        { member, to },
-      ) => to.type === "leader" && to.leader === leader && labels[member] === label)
-        || own.some((member) =>
-          !envelopesApart(rooms[member]!, memberEnvelopes[member]!, read[leader]!, leaderEnvelopes[leader]!)
-          && canMeet(rooms[member]!, read[leader]!, contacts))),
-    };
-  }), report.findings);
+  // Group members by disjoint-set label and index held leaders in one linear pass each.
+  const membersByLabel: Map<number, number[]> = new Map();
+  for (let member: number = 0; member < members.length; ++member) {
+    const label: number = labels[member]!;
+    let group: number[] | undefined = membersByLabel.get(label);
+    if (group === undefined) {
+      group = [member];
+      membersByLabel.set(label, group);
+    } else {
+      group.push(member);
+    }
+  }
+  const heldLeadersByLabel: Map<number, Set<number>> = new Map();
+  for (let i: number = 0; i < held.length; ++i) {
+    const { member, to } = held[i]!;
+    if (to.type !== "leader") continue;
+    const label: number = labels[member]!;
+    let set: Set<number> | undefined = heldLeadersByLabel.get(label);
+    if (set === undefined) {
+      set = new Set();
+      heldLeadersByLabel.set(label, set);
+    }
+    set.add(to.leader);
+  }
+  const groups: AutoMoviePhysicsLooseGrouping.IGroup[] = [];
+  for (const [label, own] of membersByLabel) {
+    const heldSet: Set<number> | undefined = heldLeadersByLabel.get(label);
+    const groupLeaders: number[] = [];
+    for (let leader: number = 0; leader < leaders.length; ++leader) {
+      if (heldSet !== undefined && heldSet.has(leader)) {
+        groupLeaders.push(leader);
+        continue;
+      }
+      const leaderRoom: IRoom = read[leader]!;
+      const leaderEnv: IRoomEnvelope | null = leaderEnvelopes[leader]!;
+      let touches: boolean = false;
+      for (let i: number = 0; i < own.length; ++i) {
+        const member: number = own[i]!;
+        const memberRoom: IRoom = rooms[member]!;
+        if (envelopesApart(memberRoom, memberEnvelopes[member]!, leaderRoom, leaderEnv))
+          continue;
+        if (
+          canMeet(
+            memberRoom,
+            leaderRoom,
+            relevantContacts(memberRoom.part.body, leaderRoom.part.body),
+          )
+        ) {
+          touches = true;
+          break;
+        }
+      }
+      if (touches) groupLeaders.push(leader);
+    }
+    groups.push({ members: own, leaders: groupLeaders });
+  }
+  return answerWith(groups, report.findings);
 }
+
+const EMPTY_CONTACTS: readonly AutoMoviePhysicsLooseSimulation.IContact[] = [];
 
 /** Union AABB of a room's boxes over its time coverage `[start, end]`. */
 interface IRoomEnvelope {
