@@ -85,7 +85,10 @@ export function readSolidDistance(
         if (known !== undefined && work.overlaps.has(b)) known.add(b);
       } else known!.delete(b);
     }
-    if (!spherePair) trial.near = trial.far = found.distance;
+    if (!spherePair) {
+      trial.near = found.distance;
+      trial.far = found.distance;
+    }
     if (a.spread !== 0 || b.spread !== 0)
       trial.far = upperSum(upperSum(trial.far, a.spread), b.spread);
     copyReadout(found, trial);

@@ -73,7 +73,7 @@ export function walkOnLoft(
       const nextCol: number = columns[(seamCol + 1) % across]!;
       const onSeam: boolean =
         (seamRow > 0 && strips[seamRow - 1]! + 1 !== rawRow) ||
-        (seamRow + 1 < rows && strips[seamRow + 1]! !== rawRow + 1) ||
+        (seamRow + 1 < rows && strips[seamRow + 1] !== rawRow + 1) ||
         (periodic && (seamRow === 0 || seamRow === rows - 1) && strips[rows - 1]! + 1 !== strips[0]! + rawRows) ||
         (prevCol + 1) % wide !== col ||
         (col + 1) % wide !== nextCol;

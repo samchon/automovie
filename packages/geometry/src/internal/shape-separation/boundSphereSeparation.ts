@@ -147,7 +147,9 @@ export function boundSphereSeparation(
   }
   const delta: bigint = squared - radius * radius;
   if (delta === 0n) {
-    out.near = out.far = out.distance = 0;
+    out.near = 0;
+    out.far = 0;
+    out.distance = 0;
     return;
   }
   // In grid units |gap| = |delta| / (sqrt(squared) + radius).
