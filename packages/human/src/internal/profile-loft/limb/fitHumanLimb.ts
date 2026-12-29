@@ -237,6 +237,7 @@ export function fitHumanLimb(
   let trials: number = 0;
   let selected: number = 0;
   let movement: number = 0;
+  let balance: IHumanLimbRest["balance"];
   for (let round: number = 0; round < ROUNDS; ++round) {
     const { radii, stations, held, relief }: IState = state;
     const cut: shapeHumanLimb.ISkin = shapeHumanLimb(
@@ -371,6 +372,7 @@ export function fitHumanLimb(
     });
     /** How far the chest still goes to where its sizes rest, against a calliper. */
     let moved: number = 0;
+    let direct: IHumanLimbRest["balance"];
     let mound: IHumanMound | undefined;
     if (breast && base) {
       const { place } = base;
@@ -514,15 +516,43 @@ export function fitHumanLimb(
           settleHumanSizes(missesOf, sizes, [axis, axis, corners, corners], rounds);
         // Ribs that are too deep already fill the tape, so no breast stands out and the slopes do not tell the way back. From shallow
         // ones the breasts come down as the ribs come forward.
-        const to: readonly number[] = begun || round
-          ? settle(from, TOGETHER)
-          : settle(short ? from : [across, SHALLOW * across, 0, 0], ALONE);
-        moved =
-          scale * Math.max(...to.map((size, i) => Math.abs(size - from[i]!))) / CALLIPER;
-        const { radius, station } = lay(to);
-        next.stations[ribs] =
-          { ...next.stations[ribs]!, ratio: station.ratio, square: station.square, squareAhead: station.squareAhead };
-        next.radii[ribs] = radius;
+        // A settled round keeps the current skin, never its proposed step.
+        // Only the movement of that step enters the rank. At a direct cut
+        // without relief, wall or muscle terms, these scalars determine all
+        // ten residuals at every probe, including the first projection seed.
+        // A different corner target alone can change the descent even if
+        // every tape agrees. Never infer movement from a small tape error.
+        const inputs = (begun || round) && directRibs && !short && !baseTerms &&
+          !besideRibs().length && (waist < 0 || ribs <= waist + 1) &&
+          from.every((size, i) => {
+            const [low, high] = i < 2 ? axis : corners;
+            return size > low && size < high;
+          })
+          ? [
+            ...from, own.side, own.front, own.median?.middle, sides[ribs]!.behind,
+            sides[ribs]!.behind === undefined ? own.behind : undefined, Number(!!form.hip),
+            place, base.half, base.fold, base.upper, height,
+            breast.width, breast.girth, chest[0], chest[1], girths[ribs], form.stations[ribs]!.square,
+          ]
+          : undefined;
+        const previous = earlier?.balance;
+        if (round === 0 && inputs && previous &&
+          previous.section.length === inputs.length &&
+          inputs.every((value, i) => Object.is(value, previous.section[i])) &&
+          rankHumanLimbFit([previous.movement, ...misses.map(({ off, yields }) => yields ? 0 : off)]).settled) {
+          moved = previous.movement;
+          direct = previous;
+        } else {
+          const to: readonly number[] = begun || round
+            ? settle(from, TOGETHER)
+            : settle(short ? from : [across, SHALLOW * across, 0, 0], ALONE);
+          moved = scale * Math.max(...to.map((size, i) => Math.abs(size - from[i]!))) / CALLIPER;
+          if (inputs) direct = { movement: moved, section: inputs };
+          const { radius, station } = lay(to);
+          next.stations[ribs] =
+            { ...next.stations[ribs]!, ratio: station.ratio, square: station.square, squareAhead: station.squareAhead };
+          next.radii[ribs] = radius;
+        }
       }
     }
     sides.forEach(({ front, behind }, i) => {
@@ -635,6 +665,7 @@ export function fitHumanLimb(
       best = { state, misses, rank, mound };
       selected = trials;
       movement = moved;
+      balance = rank.settled ? direct : undefined;
     }
     if (rank.settled) break;
     state = next;
@@ -687,7 +718,7 @@ export function fitHumanLimb(
       bare ??= shapeHumanLimb(fitted, radii, swellings, undefined, lifts);
       return spanHumanSkin(bareHumanRibs(bare.sample(place).radii, place, besideRibs()), 0);
     },
-    rest: { ...best!.state, rounds: trials, trials: chests, missed },
+    rest: { ...best!.state, rounds: trials, trials: chests, missed, ...(balance && { balance }) },
   };
 }
 

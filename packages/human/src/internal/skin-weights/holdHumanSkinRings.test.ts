@@ -1,9 +1,10 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieResolvedBone } from "@automovie/interface";
+import { AutoMovieGeometryMath, AutoMovieGeometryScatteredFieldOperations, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import type { AutoMovieVector3Tuple, IAutoMovieResolvedBone } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { prepareHumanBandAudit } from "../test/skin-rig/prepareHumanBandAudit";
 import { holdHumanSkinRings } from "./holdHumanSkinRings";
 import { weighSkinRows } from "./weighSkinRows";
 
@@ -110,10 +111,142 @@ test("a limb that runs over the middle of the body all the way gets no ring", ()
   const rest: readonly IAutoMovieResolvedBone[] = [
     { ...at("limb", 1), worldPosition: { x: 0, y: 1, z: 0.09 } }, { ...at("end", 0.05), worldPosition: { x: 0, y: 0.05, z: 0.3 } },
   ];
+  const refused: unknown[] = [];
   const { held, missing } = holdHumanSkinRings({
     positions: pair, indices: [...indices, ...indices.map((v) => v + right)], rest, holds: [{ bone: "limb", toward: "end", height: 0.8 }],
+    onBand: (bone, reason) => refused.push([bone, reason]),
   });
   // The tube reaches 10 mm over the middle, so no ring of it lies clear, and the skin blends there as elsewhere.
   assert.equal(held.size, 0);
   assert.deepEqual(missing, ["limb"]);
+  holdHumanSkinRings({
+    positions, indices, rest: REST, holds: [{ bone: "trunk", toward: null, height: 3 }],
+    onBand: (bone, reason) => refused.push([bone, reason]),
+  });
+  assert.deepEqual(refused, [["limb", "joined"], ["trunk", "missing"]]);
+});
+
+test("rig motion audit follows material sections through rigid motion, axial stretch and collapse", () => {
+  for (const count of [1, 2]) {
+    const { positions, indices } = tube();
+    if (count === 2) {
+      for (let i = 0; i < positions.length; i += 3) positions[i + 2]! *= 0.7;
+    }
+    const holds = Array.from({ length: count }, (_, i) => ({ bone: "trunk", toward: null, height: 1.525 - 0.5 * i }));
+    const bands: number[][] = [];
+    const input = {
+      positions, indices, rest: REST, holds,
+      onBand: (_bone: string, faces: readonly number[] | "missing" | "joined") => {
+        assert.ok(typeof faces !== "string");
+        bands.push([...faces]);
+      },
+    };
+    const plain = holdHumanSkinRings({ positions, indices, rest: REST, holds });
+    assert.deepEqual(holdHumanSkinRings(input), plain);
+    assert.equal(bands.length, count);
+    let reads = 0;
+    for (const faces of bands) {
+      assert.equal(faces.length, 2 * AROUND);
+      const read = prepareHumanBandAudit(positions, indices, faces)!;
+      const pose = (x: number, y: number, z: number): number[] => positions.map((v, i) =>
+        i % 3 === 0 ? 5 - z * positions[i + 2]! : i % 3 === 1 ? 3 + y * v : 1 + x * positions[i - 2]!);
+      const rigid = read(pose(1, 1, 1));
+      for (const value of [rigid.volume, ...rigid.widths, ...rigid.stretches]) assert.ok(Math.abs(value - 1) < 1e-10);
+      const stretch = read(pose(1, 1.5, 1));
+      assert.ok(Math.abs(stretch.volume - 1.5) < 1e-10);
+      assert.ok(Math.abs(stretch.stretches[0]! - 1) < 1e-10 && Math.abs(stretch.stretches[1]! - 1.5) < 1e-10);
+      const same = pose(0.5, 1, 2);
+      const flat = read(new Proxy(same, { get(data, key) {
+        if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+        return Reflect.get(data, key);
+      } }));
+      assert.ok(Math.abs(flat.volume - 1) < 1e-10);
+      assert.ok(Math.min(...flat.widths) < 0.6 && Math.max(...flat.widths) > 1.9);
+      assert.ok(flat.stretches[0]! < 0.8 && flat.stretches[1]! > 1.8);
+      assert.deepEqual(read(pose(1, 1, 1)), rigid);
+      assert.equal(prepareHumanBandAudit(positions, indices, faces.slice(0, 1)), undefined);
+      const level = Math.min(...faces.map((f) => positions[3 * indices[3 * f]! + 1]!));
+      for (let i = 0; i <= 12; ++i) {
+        // Bend about the lower rim. The far rim pinches as the joint closes.
+        const angle = Math.PI * i / 36;
+        const bent = [...positions];
+        for (let k = 0; k < positions.length; k += 3) {
+          const y = positions[k + 1]! - level;
+          if (y <= 0) continue;
+          const x = positions[k]! * (1 - i / 24);
+          bent[k] = x * AutoMovieGeometryMath.cos(angle) - y * AutoMovieGeometryMath.sin(angle);
+          bent[k + 1] = level + x * AutoMovieGeometryMath.sin(angle) + y * AutoMovieGeometryMath.cos(angle);
+        }
+        const bentBand = read(bent);
+        assert.ok(Math.abs(Math.min(...bentBand.widths) - (1 - i / 24)) < 1e-10);
+        if (i === 12) assert.ok(bentBand.volume < 0.9 && bentBand.stretches[0]! < 0.8);
+      }
+    }
+    assert.equal(reads, count * 6 * AROUND);
+  }
+});
+
+test("Test compact corrections on combined bends without moving distant skin", () => {
+  const { positions } = tube();
+  // Compose a twist of the long axis with hip flexion or shoulder elevation.
+  // Adding the individual displacements omits the mixed term at each landmark.
+  const landmarks = [[0.1, 0, 0], [-0.1, 0, 0]];
+  const prepared = AutoMovieGeometryScatteredFieldOperations.prepareScatteredField({ places: landmarks, reach: 0.15 });
+  assert.ok(prepared.success);
+  for (const joint of ["hip", "shoulder"]) {
+    for (const [bend, twist] of [[0, 0], [1, 0], [0, 1], [1, 1], [0.5, -0.75], [-0.25, 0.5]] as const) {
+      const { cos, sin } = AutoMovieGeometryMath;
+      const place = (a: number, b: number): AutoMovieVector3Tuple => joint === "hip"
+        ? [0.1 * cos(b), 0.1 * sin(a) * sin(b), -0.1 * cos(a) * sin(b)]
+        : [0.1 * cos(a) * cos(b), 0.1 * sin(a) * cos(b), -0.1 * sin(b)];
+      const separate = V.add(place(bend, 0), V.sub(place(0, twist), place(0, 0)));
+      const exact = place(bend, twist);
+      const shift = V.sub(exact, separate);
+      if (bend && twist) assert.ok(V.norm(shift) > 0.001);
+      else assert.ok(V.norm(shift) < 1e-12);
+      const corrected = prepared.value.solve([0, 1], [shift, V.scale(shift, -1)]);
+      assert.ok(corrected.success);
+      for (const [i, p] of landmarks.entries()) {
+        const sign = i ? -1 : 1;
+        const actual = V.add(V.scale(separate, sign), corrected.value.at(p));
+        assert.ok(V.distance(actual, V.scale(exact, sign)) < 1e-12);
+      }
+      for (const count of [AROUND, 2 * AROUND]) {
+        let reads = 0;
+        for (let i = 0; i < count; ++i) {
+          const point = new Proxy([0, 1 + i / AROUND, 0], { get(data, key) {
+            if (key === "0") ++reads;
+            return Reflect.get(data, key);
+          } });
+          const far = corrected.value.at(point);
+          assert.ok(far.every((x) => x === 0));
+        }
+        assert.equal(reads, 2 * count);
+      }
+    }
+  }
+  // Parent-space landmarks on opposite sides of a joint. Their supports
+  // overlap on the surface but neither landmark influences the other.
+  for (const [elevation, rotation] of [[0, 0], [1, 0], [0, 1], [1, 1], [0.5, -0.75], [-0.25, 0.5]] as const) {
+    const lost = 0.02 * elevation * rotation;
+    const places = [[0.1, 1, 0], [-0.1, 1, 0]];
+    const reach = 0.15;
+    const field = AutoMovieGeometryScatteredFieldOperations.prepareScatteredField({ places, reach });
+    assert.ok(field.success);
+    const solved = field.value.solve([0, 1], [[lost, 0, 0], [-lost, 0, 0]]);
+    assert.ok(solved.success);
+    // Independent axes alone leave a pinch of twice the missing displacement.
+    const left = 0.1 - lost + solved.value.at(places[0]!)[0];
+    const right = -0.1 + lost + solved.value.at(places[1]!)[0];
+    assert.ok(Math.abs(left - right - 0.2) < 1e-12);
+    if (lost) assert.ok(Math.abs(0.2 - 2 * lost - 0.2) > 0.001);
+    for (let i = 0; i < positions.length; i += 3) {
+      const point = positions.slice(i, i + 3);
+      const shift = solved.value.at(point);
+      if (Math.abs(point[1]! - 1) >= reach) assert.ok(shift.every((x) => x === 0));
+      assert.ok(Math.abs(shift[0]) <= Math.abs(lost) + 1e-12);
+    }
+    // Halfway to the edge of a single support the C2 polynomial is 7/64.
+    assert.ok(Math.abs(solved.value.at([0.1, 1.075, 0])[0] - 7 * lost / 64) < 1e-12);
+  }
 });

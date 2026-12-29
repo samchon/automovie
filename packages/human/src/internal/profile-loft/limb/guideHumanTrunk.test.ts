@@ -27,6 +27,30 @@ test("a level waist and chest chord shares the turn towards the notch over both 
   }
 });
 
+test("Check anatomical construction and camera precision against independent limits on the trunk guide", () => {
+  const frame = frameHumanLimb([[0, 0, 0], [0, 100, 0]], [0, 0, 1]);
+  const station = { girth: {}, front: 0, side: 0, ratio: 1, square: 0 };
+  const form: IHumanLimbForm = {
+    stations: [
+      { ...station, place: 0, section: "waist" }, { ...station, place: 2, section: "chest" },
+      { ...station, place: 3, corner: "front" }, { ...station, place: 3.5, corner: "behind" },
+    ],
+    reach: { from: 0, root: 0, to: 5, tip: 4, depth: 0 }, swellings: {},
+  };
+  // Read at fixed physical levels, including halfway to the notch.
+  // A change to the upper landmark adds y(y - 200) / 30000 of the edit.
+  for (const change of [0, -4, 4, -2, 2, -1, 1, 0]) {
+    const skin: IHumanLimbSkin = { middle: () => [0, 0], radius: (p) => p <= 2 ? 120 : 60 + change };
+    const drawn = guideHumanTrunk(skin, form, frame, 0, false);
+    for (const y of [0, 100, 200, 250, 300]) {
+      const baseline = 120 - 0.002 * y * (y - 200);
+      const difference = drawn.radius(y / 100, 90) - baseline;
+      assert.ok(Math.abs(difference - change * y * (y - 200) / 30000) < 1e-6);
+      assert.equal(drawn.radius(y / 100, 0), skin.radius(y / 100, 0));
+    }
+  }
+});
+
 test("the trunk meets both sides of the waist tangentially and reads each slope once", () => {
   const frame = frameHumanLimb([[0, 0, 0], [0, 100, 0]], [0, 0, 1]);
   const station = { girth: {}, front: 0, side: 0, ratio: 1, square: 0 };

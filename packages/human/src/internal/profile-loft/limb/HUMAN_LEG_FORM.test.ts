@@ -45,6 +45,34 @@ test.each([false, true])("the knee tape lets the sides descend to the hollow wit
   }
 });
 
+test.each(["woman", "man"] as const)("signed leg response at fixed knee and calf planes of a synthetic %s", (name) => {
+  const body = PEOPLE[name];
+  // Stature and the upright bones are fixed. Never follow the maximum
+  // as the edited section moves up or down relative to the tape.
+  const read = (leg: IHumanLimbTube, place: number) => tapeHumanPoints(
+    Array.from({ length: 360 }, (_, degree) => {
+      const [left, , ahead] = leg.at(place, degree);
+      return [left, ahead];
+    }),
+  );
+  const levels = { kneeCircumference: 1.015, calfCircumference: 1.311 };
+  const baseline = standHumanTestLeg(body);
+  for (const measure of ["kneeCircumference", "calfCircumference"] as const) {
+    const distant = measure === "kneeCircumference" ? "calfCircumference" : "kneeCircumference";
+    const here = read(baseline, levels[measure]);
+    const there = read(baseline, levels[distant]);
+    for (const delta of [-4, 4, -2, 2, -1, 1, 0]) {
+      const leg = standHumanTestLeg({ ...body, [measure]: body[measure] + delta });
+      const change = read(leg, levels[measure]) - here;
+      const elsewhere = read(leg, levels[distant]) - there;
+      // Each of the two independent reads has a 0.01 mm tape budget.
+      assert.ok(Math.abs(change - delta) <= 0.02, `${measure} ${delta} drew ${change}`);
+      assert.ok(Math.abs(elsewhere) <= 0.02, `${distant} changed by ${elsewhere}`);
+      if (!delta) assert.deepEqual([change, elsewhere], [0, 0]);
+    }
+  }
+});
+
 const legs = new Map<keyof typeof PEOPLE, IHumanLimbTube>();
 afterAll(() => legs.clear());
 

@@ -37,6 +37,54 @@ const near = (actual: number, expected: number, tolerance: number): void =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} is not ${expected}`);
 const at = (skin: IHumanLimbSkin, place: number) => (direction: number): number => skin.radius(place, direction);
 
+test("a settled direct chest skips only its unchanged weighted descent", () => {
+  const form = { ...FORM, hip: HUMAN_TRUNK_FORM.hip, swellings: {} };
+  const measures: IHumanLimbMeasures = {
+    girths: [900, 672, 797], swellings: {}, chest: [280, 239], breast: { width: 185, girth: 907 },
+  };
+  const cold = fitHumanLimb(form, measures);
+  const previous = fitHumanLimb(form, measures, undefined, cold.rest).rest!;
+  // Resume once with just the original fit parameters, forcing all slope probes.
+  const { rounds, trials, missed, radii, stations, height, held, relief } = previous;
+  const plain = { rounds, trials, missed, radii, stations, height, held, relief };
+  const compare = (input: IHumanLimbMeasures, shape: IHumanLimbForm) => {
+    const reference: Told[] = [];
+    const actual: Told[] = [];
+    const full = fitHumanLimb(shape, input, (...args) => reference.push(args), plain);
+    const fast = fitHumanLimb(shape, input, (...args) => actual.push(args), previous);
+    assert.deepEqual(actual, reference);
+    assert.deepEqual({ ...fast.rest, trials: full.rest!.trials }, full.rest);
+    for (const place of [1, 1.5, 2]) for (let angle = 0; angle < 360; ++angle)
+      assert.equal(fast.radius(place, angle), full.radius(place, angle));
+    return { full, fast };
+  };
+  for (const [input, shape] of [
+    [{ ...measures, breast: { width: 185, girth: 910 } }, form],
+    [measures, { ...form, stations: form.stations.map((s, i) => i === 2 ? { ...s, square: 0.23 } : s) }],
+    [{ ...measures, chest: [390, 320] }, form],
+  ] as const) {
+    const { fast, full } = compare(input, shape);
+    assert.ok(fast.rest!.trials > 0);
+    assert.equal(fast.rest!.trials, full.rest!.trials);
+  }
+  const work = [1, 2].map((count) => {
+    let ordinary = 0;
+    let resumed = 0;
+    for (let i = 0; i < count; ++i) {
+      const { fast, full } = compare(measures, form);
+      const read = at(fast, 2);
+      near(tapeHumanSkin(read), 907, 0.01);
+      near(spanHumanSkin(read, 0), 280, 0.1);
+      near(spanHumanSkin(read, 90), 239, 0.1);
+      ordinary += full.rest!.trials;
+      resumed += fast.rest!.trials;
+    }
+    return [ordinary, resumed] as const;
+  });
+  assert.ok(work[0]![0] >= 5 && work[1]![0] === 2 * work[0]![0]);
+  assert.deepEqual(work.map(([, resumed]) => resumed), [0, 0], JSON.stringify(work));
+});
+
 test("a limb with no report and no rib request prepares only the dressed section", () => {
   const work = [4, 8].map((count) => {
     // The tape consists of 360 chords of a 50 mm circle.

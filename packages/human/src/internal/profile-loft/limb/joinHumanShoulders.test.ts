@@ -466,6 +466,48 @@ test("the acromial section leaves the shoulder smoothly and meets the quadratic 
   }
 });
 
+/** Degrees per millimetre along a meridian, independent of drift around the section. */
+function normalTurn(
+  at: (row: number, column: number) => AutoMovieVector3Tuple,
+): number {
+  const normal = (i: number) => V.cross(
+    V.sub(at(i, 1), at(i, -1)),
+    V.sub(at(i + 1, 0), at(i - 1, 0)),
+  );
+  const a = normal(0);
+  const b = normal(1);
+  assert.ok(V.norm(a) > 0 && V.norm(b) > 0);
+  return M.atan2(V.norm(V.cross(a, b)), V.dot(a, b)) * 180 / Math.PI / V.norm(V.sub(at(1, 0), at(0, 0)));
+}
+
+test("Distinguish true curvature from a turning column on a flat surface", () => {
+  const angle = 32.5 * Math.PI / 180;
+  for (const count of [8, 16]) {
+    let reads = 0;
+    for (let i = 0; i < count; ++i) {
+      const flat = (row: number, column: number): AutoMovieVector3Tuple => {
+        ++reads;
+        return row <= 0 ? [i + column, row, 0] : [i + column + row * M.sin(angle), row * M.cos(angle), 0];
+      };
+      const first = V.sub(flat(0, 0), flat(-1, 0));
+      const second = V.sub(flat(1, 0), flat(0, 0));
+      const proxy = M.atan2(V.norm(V.cross(first, second)), V.dot(first, second)) * 180 / Math.PI;
+      assert.ok(Math.abs(proxy - 32.5) < 1e-10 && proxy > 15);
+      assert.equal(normalTurn(flat), 0);
+      for (const degrees of [14, 16]) {
+        const theta = degrees * Math.PI / 180;
+        const radius = 0.5 / M.sin(theta / 2);
+        const actual = normalTurn((row, column) => [
+          i + column, radius * M.sin(row * theta), radius * M.cos(row * theta),
+        ]);
+        assert.ok(Math.abs(actual - degrees) < 1e-10);
+        assert.equal(actual <= 15, degrees === 14);
+      }
+    }
+    assert.equal(reads, 14 * count);
+  }
+});
+
 /** Test each quad on either side of the landmark with both possible diagonals. */
 function checkShoulderStrips(rows: joinHumanShoulders.IArm["rows"], index: number): void {
   for (const i of [index - 1, index]) {
@@ -668,6 +710,19 @@ test.each(["averageMan", "averageWoman", "luiza", "karim"] as const)(
       if (minimum < 4) faults.push({ turn, where, minimum });
     }
     const index = torso.places.indexOf(edge.place);
+    // At 70% of the half breadth, take the rear bearing on each surface
+    // separately. Their row spacing and circumferential sampling may differ.
+    for (const sketch of [bare, torso]) {
+      const level = sketch.places!.indexOf(edge.place);
+      assert.ok(level > 0 && level + 2 < sketch.rows.length);
+      const row = sketch.rows[level]!;
+      const middle = source.tube.at(edge.place, 0)[2];
+      const distance = ([x, , z]: AutoMovieVector3Tuple) => z >= middle ? Infinity : Math.abs(x - 0.7 * tip);
+      const k = row.reduce((best, p, j) => distance(p) < distance(row[best]!) ? j : best, 0);
+      assert.ok(Number.isFinite(distance(row[k]!)));
+      const turn = normalTurn((i, j) => sketch.rows[level + i]![(k + j + row.length) % row.length]!);
+      if (!(turn <= 15)) faults.push({ bare: sketch === bare, level, k, turn });
+    }
     if (index < 0) faults.push({ missingAcromion: edge.place });
     else {
       // Each measured width has one ring, even in a reflected loft.

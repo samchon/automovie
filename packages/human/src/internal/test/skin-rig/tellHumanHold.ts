@@ -29,6 +29,7 @@ import { shareHumanRings } from "../../skin-weights/shareHumanRings";
 import { skinBoneBars } from "../../skin-weights/skinBoneBars";
 import { skinJointThickness } from "../../skin-weights/skinJointThickness";
 import { HUMAN_TEST_PEOPLE } from "../people/HUMAN_TEST_PEOPLE";
+import { prepareHumanBandAudit } from "./prepareHumanBandAudit";
 
 const LIMBS: readonly string[] = ["leftUpperArm", "rightUpperArm", "leftUpperLeg", "rightUpperLeg"];
 const BONES: ReadonlySet<string> = new Set([
@@ -65,7 +66,15 @@ function main([digest, person = "averageWoman", only = "all", chest]: readonly s
   const names: readonly string[] = rest.map(({ bone }) => bone);
   const holds: readonly IHumanSkinHold[] = humanSkinHolds(body).filter((_, i) => only.startsWith("all") || only.includes(String(i)))
     .map((hold) => (chest && hold.bone === "chest" ? { ...hold, height: Number(chest) * body.stature / 1000 } : hold));
-  const { held: rings, missing }: ReturnType<typeof holdHumanSkinRings> = holdHumanSkinRings({ positions, indices: indices!, rest, holds });
+  const bands: { bone: string; read: NonNullable<ReturnType<typeof prepareHumanBandAudit>> }[] = [];
+  const { held: rings, missing }: ReturnType<typeof holdHumanSkinRings> = holdHumanSkinRings({
+    positions, indices: indices!, rest, holds,
+    onBand: (bone, band) => {
+      const read = typeof band === "string" ? undefined : prepareHumanBandAudit(positions, indices!, band);
+      if (read) bands.push({ bone, read });
+      else console.log(`${bone} band: ${typeof band === "string" ? band : "invalid rims"}`);
+    },
+  });
   console.log(holds.map(({ bone, height }) => {
     const heights: number[] = [...rings].filter(([, one]) => one === bone).map(([v]) => 1000 * (positions[3 * v + 1]! - low));
     return `${bone} asked at ${(1000 * height).toFixed(0)}, ${missing.includes(bone) ? "no ring" : `${heights.length} held from ${Math.min(...heights).toFixed(0)} to ${Math.max(...heights).toFixed(0)}`}`;
@@ -188,7 +197,23 @@ function main([digest, person = "averageWoman", only = "all", chest]: readonly s
   const instance: IAutoMovieHumanSkinInstance = skin.instantiate();
   const drawn = [["own", skin.bodyMesh], ["held", { ...skin.bodyMesh, skin: { ...own, weights: next, boneIndices: slots } }]] as const;
   const stand = prepareHumanCaptureStance(skin.model.rig!, prepareHumanCaptureStand(body, skin.restBones));
-  const tell = (title: string, metres: ArrayLike<number>, bones: readonly IAutoMovieResolvedBone[]): void => {
+  const tell = (
+    title: string, metres: ArrayLike<number>, bones: readonly IAutoMovieResolvedBone[],
+    binding = own,
+  ): void => {
+    for (const { bone, read } of bands) {
+      const { volume, widths, stretches, worstFace } = read(metres);
+      const shares = new Map<number, number>();
+      for (let k = 0; k < 3; ++k) {
+        const v = indices![3 * worstFace + k]!;
+        for (let j = v * influences; j < (v + 1) * influences; ++j) {
+          const joint = binding.boneIndices[j]!;
+          shares.set(joint, (shares.get(joint) ?? 0) + binding.weights[j]!);
+        }
+      }
+      const [joint] = [...shares].reduce((a, b) => a[1] >= b[1] ? a : b);
+      console.log(`${title} ${bone} band: volume ${volume}, widths ${widths.join(", ")}, principal stretches p05/p95 ${stretches.join(", ")}, worst face ${worstFace} led by ${binding.joints[joint]}`);
+    }
     const places: Float64Array = Float64Array.from(metres);
     let ground: number = Infinity;
     for (let i: number = 1; i < places.length; i += 3) ground = Math.min(ground, places[i]!);
@@ -323,7 +348,7 @@ function main([digest, person = "averageWoman", only = "all", chest]: readonly s
     const swings: readonly boolean[] = (skin.bodyMesh.targets ?? []).map(({ name }) => name.includes("_swing_"));
     for (const [title, one] of drawn)
       tell(`${stance} ${title}`, AutoMovieGeometrySkinning.prepareSkinMesh(one, skin.restBones)(
-        instance.resolvedBones(), instance.morphWeights().map((weight, i) => (title === "held" && swings[i] ? 0 : weight))), instance.resolvedBones());
+        instance.resolvedBones(), instance.morphWeights().map((weight, i) => (title === "held" && swings[i] ? 0 : weight))), instance.resolvedBones(), one.skin!);
   }
   instance.dispose();
 }

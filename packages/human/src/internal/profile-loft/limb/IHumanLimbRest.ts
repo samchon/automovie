@@ -8,6 +8,12 @@ export interface IHumanLimbRest {
   readonly trials: number;
   /** The farthest that a measure of the chest under breasts is off, against its tolerance. */
   readonly missed: number;
+  /** Last measured movement of a settled, directly sampled chest, in callipers.
+   * Valid only at the identical axes, projection, outline and measurement targets. */
+  readonly balance?: {
+    readonly movement: number;
+    readonly section: readonly (number | undefined)[];
+  };
   /** Mean radius of each station, in millimetres. */
   readonly radii: readonly number[];
   readonly stations: readonly IHumanLimbForm.IStation[];

@@ -74,6 +74,55 @@ function syntheticMesh(
   };
 }
 
+test("Retain isolated and joined head and toe defects across grid changes", () => {
+  // A continuous strip with two separate reversed triangles at toe height
+  // and one at lip height. Keep the eye patch sound on both grids.
+  for (const across of [8, 16]) {
+    const positions: number[] = [];
+    const indices: number[] = [];
+    for (let row = 0; row <= 32; ++row) {
+      for (let column = 0; column <= across; ++column) {
+        const v = positions.length / 3;
+        positions.push(column / across, row / 20, 0);
+        if (row && column) indices.push(v - across - 2, v - across - 1, v, v - across - 2, v, v - 1);
+      }
+    }
+    const inspect = (start: number, end: number) => {
+      const strip = indices.slice(6 * across * start, 6 * across * end);
+      let reads = 0;
+      const defects = Mesh.measureMeshDefects({
+        positions,
+        indices: new Proxy(strip, { get(data, key) {
+          if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+          return Reflect.get(data, key);
+        } }),
+      });
+      assert.equal(reads, strip.length + 2 * defects.length);
+      return defects.filter(({ kind }) => kind === "inconsistent").map(({ vertices }) => {
+        const y = Math.max(...vertices.map((v) => positions[3 * v + 1]!));
+        return { vertices, region: y < 0.2 ? "toe" : y <= 1.5 ? "lip" : "eye" };
+      });
+    };
+    const flip = () => {
+      for (const [row, column] of [[1, 1], [1, 4], [29, 3]] as const) {
+        const i = 6 * (row * across + column);
+        [indices[i], indices[i + 1]] = [indices[i + 1]!, indices[i]!];
+      }
+    };
+    assert.deepEqual(inspect(0, 32), []);
+    flip();
+    const toes = inspect(0, 4);
+    const head = inspect(28, 32);
+    assert.deepEqual(toes.map(({ region }) => region), Array(6).fill("toe"));
+    assert.deepEqual(head.map(({ region }) => region), Array(3).fill("lip"));
+    const joined = inspect(0, 32);
+    assert.deepEqual(joined, [...toes, ...head]);
+    assert.deepEqual(inspect(0, 32), joined);
+    flip();
+    assert.deepEqual(inspect(0, 32), []);
+  }
+});
+
 describe("prepareHumanSkin universal anatomical invariants", (): void => {
   /** The small registered body under the tube with the two patches of the lips. */
   function synthetic(

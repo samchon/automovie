@@ -32,14 +32,17 @@ const LEVEL: IHumanSkinPlane = {
  * @param rest The bones of the bound skin, metres.
  * @param onTrunkPlane Reports the final height in skin space of each successful
  *   trunk cut, before any shared vertices are assigned to the limbs.
+ * @param onBand Reports the original triangles crossed by a successful cut,
+ *   or distinguishes a joined contour from a cut with no contour at all.
  * @returns The bone round which the ring of each such vertex runs, by vertex, and the bones round which no ring lies clear.
  */
-export function holdHumanSkinRings({ positions, indices, rest, holds, onTrunkPlane }: {
+export function holdHumanSkinRings({ positions, indices, rest, holds, onTrunkPlane, onBand }: {
   readonly positions: ArrayLike<number>;
   readonly indices: ArrayLike<number>;
   readonly rest: readonly Pick<IAutoMovieResolvedBone, "bone" | "worldPosition">[];
   readonly holds: readonly IHumanSkinHold[];
   readonly onTrunkPlane?: (bone: string, height: number) => void;
+  readonly onBand?: (bone: string, band: readonly number[] | "missing" | "joined") => void;
 }): { readonly held: ReadonlyMap<number, string>; readonly missing: readonly string[] } {
   const held: Map<number, string> = new Map();
   if (holds.length === 0) return { held, missing: [] };
@@ -59,6 +62,7 @@ export function holdHumanSkinRings({ positions, indices, rest, holds, onTrunkPla
       toward === null ? [] : [[places.get(bone)!, places.get(toward)!] as const],
   );
 
+  let found: boolean = false;
   /** The ring of the trunk at a height, or `null` where it runs round a limb too. */
   const roundTrunk = (
     { x }: IAutoMovieVector3,
@@ -75,6 +79,7 @@ export function holdHumanSkinRings({ positions, indices, rest, holds, onTrunkPla
       const share: number = (from.y - height) / (from.y - to.y);
       return share > 0 && share < 1 && findHumanSkinTape(contours, V.addScaled(from, V.subtract(to, from), share), LEVEL)?.contour === own;
     });
+    if (own && joined) found = true;
     return own && !joined ? own : null;
   };
   /** The ring of a limb at a way from its joint, or `null` where it also runs over the middle of the body. */
@@ -93,7 +98,9 @@ export function holdHumanSkinRings({ positions, indices, rest, holds, onTrunkPla
       point,
       { left: V.cross(up, front), front, up },
     )?.contour;
-    return own && own.points.every(({ z }) => z * from.z >= 0) ? own : null;
+    if (!own || own.points.every(({ z }) => z * from.z >= 0)) return own ?? null;
+    found = true;
+    return null;
   };
 
   const trunkFirst: readonly IHumanSkinHold[] = [...holds].sort(
@@ -101,6 +108,7 @@ export function holdHumanSkinRings({ positions, indices, rest, holds, onTrunkPla
   );
   const missing: string[] = [];
   for (const { bone, toward, height } of trunkFirst) {
+    found = false;
     const from: IAutoMovieVector3 = places.get(bone)!;
     const ringAt = (step: number): IHumanSkinContour | null => (toward === null
       ? roundTrunk(from, ground + height - step * STEP)
@@ -114,6 +122,7 @@ export function holdHumanSkinRings({ positions, indices, rest, holds, onTrunkPla
     while (ring === null && ++step < STEPS) ring = ringAt(step);
     if (ring === null) {
       missing.push(bone);
+      onBand?.(bone, found ? "joined" : "missing");
       continue;
     }
     // The ring lies clear from somewhere between the last two steps. Two people who differ by a hair get rings as near to each other.
@@ -124,6 +133,7 @@ export function holdHumanSkinRings({ positions, indices, rest, holds, onTrunkPla
     if (toward === null) onTrunkPlane?.(bone, ground + height - step * STEP);
     for (const face of ring.faces)
       for (const k of [0, 1, 2]) held.set(indices[3 * face + k]!, bone);
+    onBand?.(bone, ring.faces);
   }
   return { held, missing };
 }
