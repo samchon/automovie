@@ -597,15 +597,15 @@ describe("stable identities", (): void => {
     let layerReads: number = 0;
     const trackedProd: IAutoMovieProductionReader = {
       ...baseProd,
-      layerCamera(entryId, second) {
+      layerCamera(entryId: string, second: number) {
         ++cameraReads;
         return baseProd.layerCamera(entryId, second);
       },
-      layerStaged(entryId, second) {
+      layerStaged(entryId: string, second: number) {
         ++stagedReads;
         return baseProd.layerStaged(entryId, second);
       },
-      layer(entryId) {
+      layer(entryId: string) {
         ++layerReads;
         return {
           success: true,

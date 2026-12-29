@@ -547,7 +547,7 @@ describe("mixFilmSound", (): void => {
     //    compare live Film mixFilm, Render mixFilmPcm, Render mixFilmSound, and JSON-round-tripped sourcePreparation.
     const hallRoom: IAutoMovieSoundRoom = {
       id: "hall",
-      size: { volumeCubicMeters: 120, surfaceAreaSquareMeters: 140 },
+      size: { volumeCubicMeters: 120, surfaceSquareMeters: 140 },
       reverberationTimeSeconds: 0.4,
       faces: [
         {

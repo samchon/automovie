@@ -1290,7 +1290,7 @@ describe("renderDrawnVideo", (): void => {
 
     const hallRoom: IAutoMovieSoundRoom = {
       id: "hall",
-      size: { volumeCubicMeters: 120, surfaceAreaSquareMeters: 140 },
+      size: { volumeCubicMeters: 120, surfaceSquareMeters: 140 },
       reverberationTimeSeconds: 0.4,
       faces: [
         {
