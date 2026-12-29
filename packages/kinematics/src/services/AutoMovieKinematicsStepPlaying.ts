@@ -7,6 +7,7 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import type { AutoMovieKinematicsClearanceMeasuring } from "./AutoMovieKinematicsClearanceMeasuring";
 import type { IDrawn as Drawn } from "../internal/leg-solving/IDrawn";
 import type { ILeg as Leg } from "../internal/leg-solving/ILeg";
 import type { ILegAsked as LegAsked } from "../internal/leg-solving/ILegAsked";
@@ -37,10 +38,11 @@ export namespace AutoMovieKinematicsStepPlaying {
   /** A staging whose moments have their seconds, with what follows from these alone. */
   export type ITimed = Timed;
 
-  /** The looks and the solved parts of one play of a leg, in declaration order. */
+  /** The looks, clearances and solved parts of one play of a leg, in declaration order. */
   export interface IHistory {
     readonly looks: ILooks;
     readonly solved: IReplay.IHistory;
+    readonly clearances?: AutoMovieKinematicsClearanceMeasuring.ILast;
   }
 
   /**
@@ -166,8 +168,9 @@ export namespace AutoMovieKinematicsStepPlaying {
     asked: Pick<ILegAsked, "open" | "ends"> | null = null,
     before: ILooked | null = null,
     beside?: ILooks,
+    besideClearances?: AutoMovieKinematicsClearanceMeasuring.ILast,
   ): ReturnType<typeof playSteps> {
-    return playSteps(declared, state, solve, asked, before, beside);
+    return playSteps(declared, state, solve, asked, before, beside, besideClearances);
   }
 
   /**

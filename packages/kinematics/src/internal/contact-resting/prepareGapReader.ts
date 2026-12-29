@@ -46,10 +46,12 @@ export function prepareGapReader(
       readonly evaluate: (readChannel: (id: string) => number) => readonly IAutoMovieRigSolid[];
     } | null
   > = new Map();
-  const dynamicReaders: WeakMap<
+  const dynamicReaders: Map<
     readonly IAutoMovieRigSolid[],
-    WeakMap<readonly IAutoMovieRigSolid[], AutoMoviePhysicsClearance.Reader>
-  > = new WeakMap();
+    Map<readonly IAutoMovieRigSolid[], AutoMoviePhysicsClearance.Reader>
+  > = new Map();
+  let dynamicReaderCount: number = 0;
+  const MAX_DYNAMIC_READERS: number = 64;
   const places: Float64Array = new Float64Array(14);
 
   function evaluatorFor(part: IPart) {
@@ -150,11 +152,21 @@ export function prepareGapReader(
       const solidsB = solidsOf(b, evalB);
       let byB = dynamicReaders.get(solidsA);
       if (byB === undefined) {
-        byB = new WeakMap();
+        if (dynamicReaderCount >= MAX_DYNAMIC_READERS) {
+          dynamicReaders.clear();
+          dynamicReaderCount = 0;
+        }
+        byB = new Map();
         dynamicReaders.set(solidsA, byB);
       }
       let dynRead = byB.get(solidsB);
       if (dynRead === undefined) {
+        if (dynamicReaderCount >= MAX_DYNAMIC_READERS) {
+          dynamicReaders.clear();
+          dynamicReaderCount = 0;
+          byB = new Map();
+          dynamicReaders.set(solidsA, byB);
+        }
         const prep = AutoMoviePhysicsClearancePreparing.prepare({
           links: [
             { parent: -1, line: null, solids: solidsA },
@@ -166,6 +178,7 @@ export function prepareGapReader(
           pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }],
         });
         byB.set(solidsB, dynRead);
+        ++dynamicReaderCount;
       }
       return dynRead(places).value[0] ?? null;
     }

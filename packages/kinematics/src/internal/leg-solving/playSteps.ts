@@ -4,6 +4,7 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import type { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
 import { bindClearances } from "../clearance-measuring/bindClearances";
 import { bindSurfaces } from "../contact-resting/bindSurfaces";
@@ -129,6 +130,7 @@ export function playSteps(
   asked: Pick<ILegAsked, "open" | "ends"> | null = null,
   before: ILooked | null = null,
   beside?: ILooks,
+  besideClearances?: AutoMovieKinematicsClearanceMeasuring.ILast,
 ): IPlayedSteps | IRetimed {
   const { checkBase, enter, looks }: ReturnType<typeof bindChecks> = bindChecks(
     declared.passes,
@@ -151,7 +153,7 @@ export function playSteps(
     ...declared,
     passes: {
       ...declared.passes,
-      ...bindClearances(declared.passes),
+      ...bindClearances(declared.passes, besideClearances),
       ...recallPoses(poses, declared.replay),
       isTied: poses.isTied,
       checkBase,

@@ -13,9 +13,14 @@ import { prepareMovementGround } from "./prepareMovementGround";
  */
 export function bindClearances(
   { measureClearances, readClearances }: Pick<IPasses, "measureClearances" | "readClearances">,
+  beside?: AutoMovieKinematicsClearanceMeasuring.ILast,
 ): Pick<IPasses, "measureClearances" | "readClearances"> {
   let known: { readonly ground: IMovementGround; readonly rules: Movement["prepared"]["rules"] } | null = null;
   let search: AutoMovieKinematicsClearanceMeasuring.ILast | undefined;
+  const fallback: AutoMovieKinematicsClearanceMeasuring.ILast | undefined =
+    beside && !beside.findings && beside.measured.searches?.size
+      ? beside
+      : undefined;
   const on = <Props extends Movement>(props: Props): Props => {
     if (props.ground !== undefined) return props;
     const { prepared, schedule, staging } = props;
@@ -53,9 +58,18 @@ export function bindClearances(
       if (props.ground !== undefined) return measureClearances(unit, input);
       if (search && (search.staging !== staging || search.schedule !== schedule || last?.findings))
         search = undefined;
-      const result = measureClearances(unit, search && search.measured !== last?.measured
-        ? { ...input, lastSearch: search }
-        : input);
+      const candidate: AutoMovieKinematicsClearanceMeasuring.ILast | undefined =
+        search && search.measured !== last?.measured
+          ? search
+          : fallback && !last?.findings && fallback.measured !== last?.measured
+            ? fallback.staging === staging
+              ? fallback
+              : { ...fallback, staging: undefined }
+            : undefined;
+      const result = measureClearances(
+        unit,
+        candidate ? { ...input, lastSearch: candidate } : input,
+      );
       if (!result.success || result.warnings?.length) search = undefined;
       else if (result.value.searches?.size)
         search = { staging, schedule, pieces, moving, later, measured: result.value };

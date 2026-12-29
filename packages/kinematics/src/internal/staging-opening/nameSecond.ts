@@ -33,7 +33,7 @@ export function nameSecond(
   function name(at: number): string {
     if (first !== undefined) {
       if (at === second) return first;
-      if (!Number.isFinite(at)) return scan(at);
+      if (at === Infinity || at === -Infinity) return scan(at);
     }
     indexed ??= prepare();
     return indexed(at);

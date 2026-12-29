@@ -101,8 +101,9 @@ function buildUnitShapes(
   const splitFilters: (ReadonlySet<string> | null)[] = units.map((unit) =>
     unit.split ? new Set(unit.solids.map((s) => s.id)) : null,
   );
-  const splitCaches: (WeakMap<readonly IAutoMovieRigSolid[], readonly IAutoMovieRigSolid[]> | null)[] =
-    splitFilters.map((filter) => (filter ? new WeakMap() : null));
+  const splitCaches: (Map<readonly IAutoMovieRigSolid[], readonly IAutoMovieRigSolid[]> | null)[] =
+    splitFilters.map((filter) => (filter ? new Map() : null));
+  const MAX_SPLIT_CACHE: number = 64;
   return {
     solids(link: number, at: Float64Array): readonly IAutoMovieRigSolid[] | null {
       const unitIndex: number = link - count;
@@ -117,6 +118,10 @@ function buildUnitShapes(
       const cached = cache.get(raw);
       if (cached !== undefined) return cached;
       const filtered: readonly IAutoMovieRigSolid[] = raw.filter((s) => filter.has(s.id));
+      if (cache.size >= MAX_SPLIT_CACHE) {
+        const oldest = cache.keys().next().value;
+        if (oldest !== undefined) cache.delete(oldest);
+      }
       cache.set(raw, filtered);
       return filtered;
     },

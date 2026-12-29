@@ -190,6 +190,7 @@ export function playLeg(
       asked,
       looked,
       before?.looks,
+      before?.clearances,
     );
     // The timed result can outlive the request. Never keep a chain of editions or its readers.
     delete replay.before;
@@ -198,7 +199,17 @@ export function playLeg(
     delete replay.comparison;
     delete replay.poses;
     delete replay.clock;
-    looks.push({ looks: one.looks ?? new Map(), solved: replay.now });
+    const clearances =
+      one.type === "played" &&
+      !one.distances.findings &&
+      one.distances.measured.searches?.size
+        ? one.distances
+        : undefined;
+    looks.push({
+      looks: one.looks ?? new Map(),
+      solved: replay.now,
+      ...(clearances !== undefined && { clearances }),
+    });
     if (one.type !== "played") {
       const next: AutoMovieKinematicsStepPlaying.IPassState = one.state;
       looked = one.looked ?? null;

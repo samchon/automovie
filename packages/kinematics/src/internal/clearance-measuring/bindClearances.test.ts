@@ -203,3 +203,77 @@ test("the order in which movements and seconds are asked over one ground changes
   const [low, , high] = [0, 5, 10].map((at) => fresh["forward"]![at]![0]);
   assert.notDeepEqual(low, high);
 });
+
+test("cross-edition beside clearances reuse unchanged intervals across a fresh staging and invalidate on movement", (): void => {
+  const build = (x: number): IMovement => {
+    const { staging, schedule, motion } = playStated({
+      end: 1,
+      clearance: { margin: 0.1 },
+      statements: [],
+      bodies: [
+        { id: "box0", rig: cube("box0", 0.1), place: [0, 0, 0] },
+        { id: "box1", rig: cube("box1", 0.1), place: [x, 0, 0] },
+      ],
+    });
+    const prepared = acceptStaged(AutoMovieKinematicsClearanceMeasuring.prepare({
+      rigs: staging.bodies.map(({ rig }) => rig),
+    }));
+    return { staging, schedule, prepared, pieces: viewPieces(staging, motion) };
+  };
+  const near = build(0.25);
+  const movedNear = build(0.24);
+  const passes = bindPasses();
+  const proofs: number[] = [];
+  const counted = (beside?: AutoMovieKinematicsClearanceMeasuring.ILast) =>
+    bindClearances(
+      {
+        readClearances: passes.readClearances,
+        measureClearances(unit, props) {
+          const ground = props.ground!;
+          ground.open(props.pieces);
+          const pairs = ground.pairs;
+          return passes.measureClearances(unit, {
+            ...props,
+            ground: {
+              ...ground,
+              pairs: {
+                ...pairs,
+                shapes: {
+                  ...pairs.shapes,
+                  proveOver(bodies) {
+                    const prove = pairs.shapes.proveOver(bodies);
+                    return (asked) => {
+                      proofs.push(asked.pairs.length);
+                      return prove(asked);
+                    };
+                  },
+                },
+              },
+            },
+          });
+        },
+      },
+      beside,
+    );
+  const firstBound = counted();
+  const firstMeasured = measure(firstBound, near);
+  assert.deepEqual(proofs, [1]);
+  const editionA: AutoMovieKinematicsClearanceMeasuring.ILast = {
+    staging: near.staging,
+    schedule: near.schedule,
+    pieces: near.pieces,
+    moving: [{ body: 0, interval: WHOLE }],
+    later: [],
+    measured: firstMeasured,
+  };
+  // Fresh staging identity with identical curves reuses editionA with 0 proofs and exact parity.
+  const secondBound = counted(editionA);
+  const reused = measure(secondBound, { ...near, staging: { ...near.staging } });
+  assert.deepEqual(proofs, [1]);
+  assert.deepEqual(reused, firstMeasured);
+  // Negative control: moving cube to a different curve invalidates reuse and matches cold measurement.
+  const movedBound = counted(editionA);
+  const moved = measure(movedBound, movedNear);
+  assert.deepEqual(proofs, [1, 1]);
+  assert.deepEqual(moved, measure(bindClearances(passes), movedNear));
+});

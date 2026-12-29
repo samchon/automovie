@@ -14,7 +14,7 @@ export function prepareEffectLiveCount(
   { birth, duration }: Pick<ReturnType<typeof prepareEffectParticleState>, "birth" | "duration">,
   capacity: number,
 ): (first: number, stop: number, time: number) => number {
-  const runs = new Map<number, { ends: Float64Array; ordered?: Float64Array }>();
+  const runs = new Map<number, { ends: Float64Array; known: Uint8Array; ordered?: Float64Array }>();
   return (first, stop, time): number => {
     let live: number = 0;
     while (first < stop) {
@@ -30,7 +30,7 @@ export function prepareEffectLiveCount(
         continue;
       }
       if (!run) {
-        run = { ends: new Float64Array(LENGTH).fill(NaN) };
+        run = { ends: new Float64Array(LENGTH), known: new Uint8Array(LENGTH) };
         runs.set(base, run);
       }
       const whole: boolean = first === base && end - base === LENGTH;
@@ -38,9 +38,10 @@ export function prepareEffectLiveCount(
         for (let i: number = first; i < end; ++i) {
           const slot: number = i - base;
           let until: number = run.ends[slot]!;
-          if (Number.isNaN(until)) {
+          if (run.known[slot] === 0) {
             until = firstExpired(birth(i), duration(i));
             run.ends[slot] = until;
+            run.known[slot] = 1;
           }
           if (!whole && time < until) ++live;
         }
