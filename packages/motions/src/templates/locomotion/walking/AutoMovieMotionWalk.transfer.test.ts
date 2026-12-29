@@ -169,9 +169,32 @@ test.each([1, 2])("public courses keep planted material through a repeated step 
 test("without initial contacts both soles fall freely before the delayed transfer", () => {
   const body = walker(0);
   const seconds = motion.from.offset;
-  const played = playActs({ bodies: [GROUND, body], statements: [], seconds });
+  const played = playActs({ bodies: [body], statements: [], seconds });
   assert.deepEqual(played.motion.relations, []);
   for (const foot of ["foot0", "foot1"])
     for (const t of [seconds / 2, seconds])
       assertNear(played.frame(body.id, foot, t, "left").position.y, -STAGE_GRAVITY * t * t / 2, foot, 0.001);
+});
+
+test("the shanks meet the floor before the delayed transfer without declared contacts", () => {
+  const body = walker(0);
+  const seconds = motion.from.offset;
+  const played = playActs({ bodies: [GROUND, body], statements: [], seconds });
+  assert.deepEqual(played.motion.relations, []);
+
+  // The soles are sites. Each shank capsule ends 30 mm up the inclined
+  // lower leg, with a 15 mm cap below that centre.
+  const drop = 0.03 * (0.52 / 0.6) - 0.015;
+  const contact = Math.sqrt(2 * drop / STAGE_GRAVITY);
+  for (const leg of [0, 1]) {
+    for (const t of [0, contact / 2, contact, seconds / 2, seconds]) {
+      const pose = played.pose(body.id, t, t === 0 ? "right" : "left");
+      const sole = pose("foot" + leg).position.y;
+      const knee = pose("shank" + leg).position.y;
+      const gap = sole + (knee - sole) * (0.03 / 0.3) - 0.015;
+      const fall = Math.min(drop, STAGE_GRAVITY * t * t / 2);
+      assertNear(sole, -fall, "sole " + leg + " at " + t, 0.001);
+      assertNear(gap, drop - fall, "shank " + leg + " at " + t, 0.001);
+    }
+  }
 });
