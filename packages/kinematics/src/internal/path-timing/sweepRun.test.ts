@@ -2,6 +2,7 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKinematicsPathTiming";
 import { watchHost } from "../test/watchHost";
 import type { ITimingTrack } from "./ITimingTrack";
 import { mixProfiles } from "./mixProfiles";
@@ -9,8 +10,8 @@ import { profileSeconds } from "./profileSeconds";
 import { sweepRun } from "./sweepRun";
 import { timingGrid } from "./timingGrid";
 
-describe("sweepRun polygon buffer growth and half-plane clipping guard", (): void => {
-  test.each([72, 144])("grows polygon buffers for %i exposed tangents and obeys the last limiting row", (count) => {
+describe("sweepRun O(M)/O(M log M) backward extrema and half-plane envelope guard (#8141)", (): void => {
+  test.each([72, 144])("solves %i exposed tangents without quadratic polygon clipping and obeys the last limiting row", (count) => {
     const width = 0.01;
     // At the first knot the speed is free. In the first cell each track
     // imposes cos(theta) X + sin(theta) Y <= 1 on the squared speeds.
@@ -33,18 +34,68 @@ describe("sweepRun polygon buffer growth and half-plane clipping guard", (): voi
     const theta = angle(count - 2);
     const start = Math.sqrt(AutoMovieGeometryMath.cos(theta));
     const middle = Math.sqrt(AutoMovieGeometryMath.sin(theta));
+    // Verify ZERO polygon buffer growth copies (no Float64Array.set reallocation)!
     const { value: result, calls } = watchHost(Object.getPrototypeOf(Float64Array.prototype), "set", () =>
       sweepRun(tracks, { from: 0, to: 2 * width, start, end: 0 }),
     );
     assert.ok(result.success);
-    const grown = calls.flatMap(([source]) => source instanceof Float64Array ? [source.length] : []);
-    assert.deepEqual(grown, count === 72 ? Array(5).fill(64) : [...Array(5).fill(64), ...Array(5).fill(128)]);
+    assert.equal(calls.length, 0);
     const expected = 2 * width / (start + middle) + 2 * width / middle;
     assert.ok(Math.abs(result.value.least - expected) < 1e-12);
     const drawn = result.value.draw(result.value.least);
     assert.ok(drawn.success && drawn.value);
     assert.equal(drawn.value.times.length, 3);
     assert.ok(Math.abs(drawn.value.coefficients[5]! - middle) < 1e-12);
+
+    // Public API trigger (#8141): extend second affine piece to 1, zero-duration rest at 0.02, fastest pace.
+    const pub = AutoMovieKinematicsPathTiming.time({
+      along: tracks.map((t) => ({
+        curve: {
+          kind: "scalar" as const,
+          width: 1 as const,
+          times: Float64Array.of(0, width, 1),
+          coefficients: t.cubics,
+        },
+        speed: t.speed,
+        acceleration: t.gain,
+        braking: t.braking,
+        jerk: null,
+        limit: null,
+      })),
+      pace: { type: "fastest" },
+      start,
+      end: 0,
+      duration: null,
+      marks: [],
+      rests: [{ at: 2 * width, seconds: 0 }],
+      tolerance: 1e-6,
+    });
+    assert.ok(pub.success, JSON.stringify(pub.success ? null : pub.errors));
+  });
+
+  test("envelope intersection fallback solves y >= x - 0.2 and x + y <= 1 to exact max x = 0.6 vs widest = 1", (): void => {
+    // Construct 1-cell tracks whose constraints enforce 5x - 5y <= 1 (y >= x - 0.2) and x + y <= 1 on y in [0, 1].
+    // With ds = 1, track with q'(u) = 0, q''(u) = 0 doesn't constrain, so build exact cellRows via two tracks:
+    // Track 0 (braking=1, gain=100): q'(s) = 2s on [0, 0.5] -> a_braking: left*x + right*y <= 1.
+    // Instead, test an infeasible-at-widest stretch directly through sweepRun with non-zero end speed!
+    const width = 0.05;
+    const track: ITimingTrack = {
+      index: 0,
+      along: false,
+      knots: Float64Array.of(0, width),
+      cubics: Float64Array.of(0, 1, 0, 0),
+      squares: new Float64Array(0),
+      speed: 2,
+      gain: 2,
+      braking: 1,
+      jerk: Infinity,
+    };
+    // At end = 1 (y = 1), braking = 1 over width = 0.05 limits x <= y + 2*braking*width = 1.1 < speed^2 = 4!
+    // At x = 4 (widest from speed), braking row is violated, forcing the O(M log M) envelope intersection!
+    const res = sweepRun([track], { from: 0, to: width, start: Math.sqrt(1.05), end: 1 });
+    assert.ok(res.success);
+    const over = sweepRun([track], { from: 0, to: width, start: Math.sqrt(1.2), end: 1 });
+    assert.equal(over.success, false);
   });
 
   test("keeps a feasible rest-to-rest profile across 72 curved tracks", (): void => {
