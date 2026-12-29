@@ -1,23 +1,19 @@
 ---
 name: contracts
-description: Checks public SDK and engine operations and defines contract statements.
+description: Defines evidence statements for API composition and engine operations.
 ---
 
-Answer all three [clauses](clauses.md) for each public service, facade, installer and reader via `evidence.config.ts`.
+Compiler answers only the [API composition clause](clauses.md). Registration, scheduling, sessions and storage belong to [orchestration](../mission/SKILL.md#ownership-and-exclusions).
 
 ## Statements
 
-Trace the actual caller path through helpers, aliases, bundles, inherited or proxy members, registrations, callbacks and fallbacks in the current source.
+For each operation selected by `evidence.config.ts`, trace public calls through aliases, helpers, registrations, callbacks and fallbacks. Report uncovered entries. Cite implementation paths, public unit cases and observed results.
 
-Answer every local H2 clause in `clauses.md` for each unit selected by `evidence.config.ts`. Write one JSDoc `@evidence` tag per clause when configured inline, or one `## @evidence` section per clause under a file-qualified H1 in `predicate/` when `evidenceFiles` is configured. Never use `AGENTS.md` as an evidence host, add extra helper configs or checker machinery, or add `@evidenceExclude`. Trace callable properties or aliases outside a function-only selector through their public callers, and record any independently callable entry without a selected owner as a coverage gap without editing declarations to change discovery.
+Answer each selected H2 once by path and anchor. Use a JSDoc `@evidence` tag or, for `evidenceFiles`, a `## @evidence` section under a file-qualified H1 in `predicate/`. Never copy answers, add exclusions or change discovery to pass.
 
-Cite the local clause path and anchor, implementation path, applicable public tests and observed results. Cover trivial wrappers and constants through their public consumers. Never copy boilerplate, recycle retired statements or infer truth from a prior revision or absent diagnostic.
+Write without waiting for fixes or tests. For a defect or missing proof, immediately record the counterexample or gap, cause, owner and repair. End with `(satisfied: false)` or `- satisfied: false`.
 
-End with `(satisfied: true)` or `- satisfied: true` only after source review, completed owner implementation and a passing full relevant unit run on a verified implementation revision. Cite that verified implementation revision and run separately from any later statement-only commit.
-
-Preserve genuine uncertainty. Whenever evidence is missing, an applicable test or control is absent, no passing run matches the implementation revision or a counterexample exists, name the function, missing evidence or counterexample, root cause and owner remediation, and end with `(satisfied: false)` or `- satisfied: false`. Never weaken a test, tolerance or gate to turn a statement true.
-
-Check all `pnpm evidence` pages with `--page`. Recheck every public function reaching a changed source or dependency, and fix the implementation rather than the wording.
+Use `(satisfied: true)` or `- satisfied: true` only after verifying the implementation and all applicable controls. Cite the implementation commit and its passing full relevant unit run separately from later statement edits. Recheck affected callers after edits and inspect every `pnpm evidence` page with `--page`.
 
 ## Applicability checklist
 
