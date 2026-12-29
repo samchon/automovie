@@ -9,7 +9,18 @@ import { encodeSrgb } from "./encodeSrgb";
  * start of its share, and no share holds more than one step to the next byte.
  */
 export function encodeSrgbByte(light: number): number {
-  const byte: number = STARTS[Math.floor(Math.sqrt(light) * SHARES)]!;
+  return encodeSrgbByteWith(light, Math.sqrt);
+}
+
+/**
+ * Same exact byte lookup as {@link encodeSrgbByte} using a caller-supplied
+ * square-root boundary.
+ */
+export function encodeSrgbByteWith(
+  light: number,
+  sqrt: (x: number) => number,
+): number {
+  const byte: number = STARTS[Math.floor(sqrt(light) * SHARES)]!;
   return light >= STEPS[byte]! ? byte + 1 : byte;
 }
 

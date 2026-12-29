@@ -33,6 +33,11 @@ import {
 
 import { planGuidePassOutputs } from "../internal/capture-guides/planGuidePassOutputs";
 import { CAPTURE_GAP_MARK } from "../internal/capture-layout/CAPTURE_GAP_MARK";
+import { SCREEN_VIEW } from "../internal/raster-processing/SCREEN_VIEW";
+import { decodePng } from "../internal/raster-processing/decodePng";
+import { drawScreenView } from "../internal/raster-processing/drawScreenView";
+import { writePngChunk } from "../internal/raster-processing/writePngChunk";
+import { writePngFile } from "../internal/raster-processing/writePngFile";
 import { createCaptureMemory } from "../internal/test/render/capture/createCaptureMemory";
 import { requireVideoValue } from "../internal/test/requireVideoValue";
 
@@ -1586,6 +1591,172 @@ describe("video pairing", (): void => {
         ["unmatched", "f10-file-beauty", null],
         ["unmatched", null, "f10-film-depth"],
       ],
+    );
+  });
+
+  test("applies BT.2390 screen roll-off to cICP RGBA video stills, bypasses missing cICP and refuses unsupported HDR primaries before transfer", async (): Promise<void> => {
+    async function encodeRgba16Png(
+      width: number,
+      height: number,
+      samples: Uint16Array,
+      cicp?: readonly [number, number, number, number],
+    ): Promise<Uint8Array> {
+      const stride: number = width * 8 + 1;
+      const rows: Uint8Array<ArrayBuffer> = new Uint8Array(stride * height);
+      for (let y: number = 0; y < height; ++y) {
+        let dst: number = y * stride;
+        rows[dst++] = 0;
+        let src: number = y * width * 4;
+        for (let x: number = 0; x < width; ++x) {
+          for (let ch: number = 0; ch < 4; ++ch) {
+            const code: number = samples[src + ch]!;
+            rows[dst++] = code >> 8;
+            rows[dst++] = code & 0xff;
+          }
+          src += 4;
+        }
+      }
+      const notes: Uint8Array[] =
+        cicp === undefined
+          ? []
+          : [writePngChunk("cICP", Uint8Array.from(cicp))];
+      return writePngFile({ width, height, depth: 16, colour: 6 }, notes, rows);
+    }
+
+    const totalPixels: number = SOURCE.width * SOURCE.height;
+    const hlgSamples: Uint16Array = new Uint16Array(totalPixels * 4);
+    for (let i: number = 0; i < totalPixels; ++i) {
+      hlgSamples[i * 4] = 44_000;
+      hlgSamples[i * 4 + 1] = 36_000;
+      hlgSamples[i * 4 + 2] = 28_000;
+      hlgSamples[i * 4 + 3] = ((i * 451) + 0x00ff) & 0xffff;
+    }
+    const validHlgPng: Uint8Array = await encodeRgba16Png(
+      SOURCE.width,
+      SOURCE.height,
+      hlgSamples,
+      [9, 18, 0, 1],
+    );
+    const plain16Png: Uint8Array = await encodeRgba16Png(
+      SOURCE.width,
+      SOURCE.height,
+      hlgSamples,
+    );
+    const unsupportedPrimariesPng: Uint8Array = await encodeRgba16Png(
+      SOURCE.width,
+      SOURCE.height,
+      hlgSamples,
+      [2, 18, 0, 1],
+    );
+
+    const memory: createCaptureMemory.IMemory = createCaptureMemory();
+    async function runWithFrames(
+      round: string,
+      frames: ReadonlyMap<number, Uint8Array>,
+    ): Promise<
+      Awaited<ReturnType<typeof AutoMovieRenderCapture.runVideo>>
+    > {
+      const request: IAutoMovieCapturePlanRequest =
+        AutoMovieRenderCapture.parsePlanRequest(
+          new URLSearchParams(`at=0,0.5,1&round=${round}`),
+        );
+      return AutoMovieRenderCapture.runVideo({
+        file: "hdr.mp4",
+        subject: SOURCE,
+        request,
+        storage: memory.storage,
+        root: "out",
+        revision: "r",
+        run: async (args: readonly string[]): Promise<void> => {
+          const filter: string = args[args.indexOf("-vf") + 1]!;
+          if (filter.startsWith("scdet")) {
+            await memory.storage.writeFile(filter.split("file=")[1]!, "");
+            return;
+          }
+          const pattern: string = args.at(-1)!;
+          const ordered: readonly number[] = [0, 5, 10];
+          for (let k: number = 0; k < ordered.length; ++k) {
+            const payload: Uint8Array | undefined = frames.get(ordered[k]!);
+            if (payload === undefined) continue;
+            await memory.storage.writeFile(
+              pattern.replace(
+                /%0(\d+)d/u,
+                (_: string, width: string): string =>
+                  String(k).padStart(Number(width), "0"),
+              ),
+              payload,
+            );
+          }
+        },
+      });
+    }
+
+    const result = await runWithFrames(
+      "hdr-control",
+      new Map<number, Uint8Array>([
+        [0, validHlgPng],
+        [5, plain16Png],
+        [10, unsupportedPrimariesPng],
+      ]),
+    );
+    assert.equal(result.success, true);
+    assert.equal(result.warnings, undefined);
+    const record: Extract<IAutoMovieCaptureRecord, { state: "complete" }> =
+      requireVideoValue(result);
+    assert.equal(record.rows.length, 3);
+
+    // Frame 0: valid BT.2020 HLG cICP RGBA PNG preserves exact source bytes,
+    // curve and BT.2390 displayed bytes.
+    const hdrRow: IAutoMovieCaptureCellRecord = record.rows[0]!;
+    assert.equal(hdrRow.success, true);
+    assert.ok(hdrRow.source !== undefined);
+    assert.equal(hdrRow.source.curve, SCREEN_VIEW.curve);
+    const storedSource: Uint8Array | undefined = memory.files.get(
+      `out/rounds/hdr-control/${hdrRow.source.file}`,
+    );
+    assert.ok(storedSource !== undefined);
+    assert.deepEqual(storedSource, validHlgPng);
+    const storedDisplay: Uint8Array | undefined = memory.files.get(
+      `out/rounds/hdr-control/${hdrRow.file}`,
+    );
+    assert.ok(storedDisplay !== undefined);
+    const decodedDisplay = await decodePng(storedDisplay, {
+      checksums: true,
+      transparency: false,
+    });
+    const expectedDisplay: IAutoMovieRasterImage = drawScreenView(
+      { width: SOURCE.width, height: SOURCE.height, data: hlgSamples },
+      { transfer: "hlg", primaries: "bt2020" },
+    );
+    assert.equal(hdrRow.hash, AutoMovieRenderPicture.hashRasterImage(expectedDisplay));
+    for (let i: number = 0; i < totalPixels; ++i) {
+      assert.equal(decodedDisplay.data[i * 4], expectedDisplay.pixels[i * 4]);
+      assert.equal(
+        decodedDisplay.data[i * 4 + 1],
+        expectedDisplay.pixels[i * 4 + 1],
+      );
+      assert.equal(
+        decodedDisplay.data[i * 4 + 2],
+        expectedDisplay.pixels[i * 4 + 2],
+      );
+    }
+
+    // Frame 5: missing cICP bypasses roll-off and keeps original 16-bit PNG bytes verbatim.
+    const bypassRow: IAutoMovieCaptureCellRecord = record.rows[1]!;
+    assert.equal(bypassRow.success, true);
+    assert.equal(bypassRow.source, undefined);
+    assert.deepEqual(
+      memory.files.get(`out/rounds/hdr-control/${bypassRow.file}`),
+      plain16Png,
+    );
+
+    // Frame 10: unsupported HDR primaries (code 2) fails before transfer with no .source.png written.
+    const refusedRow: IAutoMovieCaptureCellRecord = record.rows[2]!;
+    assert.equal(refusedRow.success, false);
+    assert.match(refusedRow.cause, /colour primaries 2/u);
+    assert.equal(
+      memory.files.get(`out/rounds/hdr-control/${refusedRow.name}.source.png`),
+      undefined,
     );
   });
 

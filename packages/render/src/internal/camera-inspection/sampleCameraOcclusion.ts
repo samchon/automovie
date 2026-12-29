@@ -28,6 +28,8 @@ import type { ISampleCameraOcclusionProps } from "./ISampleCameraOcclusionProps"
 import { SAMPLE_OFFSETS } from "./SAMPLE_OFFSETS";
 import { TRIANGLE_RUN } from "./TRIANGLE_RUN";
 import { meetsTriangleRun } from "./meetsTriangleRun";
+import { meetsTriangleRunParent } from "./meetsTriangleRunParent";
+import { mergeTriangleRunHalves } from "./mergeTriangleRunHalves";
 import { projectedRectangle } from "./projectedRectangle";
 import { readTriangleRuns } from "./readTriangleRuns";
 
@@ -389,85 +391,108 @@ function intersectStockCandidate(
   const far: number = raycaster.far;
   let closest: IClosestRayHit | undefined = best;
 
-  const runs: Float64Array | null = readTriangleRuns(
-    mesh.geometry,
-    candidate.position,
-    candidate.start,
-    candidate.end,
-  );
-  let checked: number = runs === null ? Infinity : candidate.start;
-  for (let i: number = candidate.start; i + 2 < candidate.end; i += 3) {
-    if (i === checked) {
-      checked += 3 * TRIANGLE_RUN;
-      const at: number = (2 * (i - candidate.start)) / TRIANGLE_RUN;
-      if (!meetsTriangleRun(runs!, at, ox, oy, oz, dx, dy, dz)) {
-        i = checked - 3;
-        continue;
+  if (candidate.runs === undefined) {
+    const built: Float64Array | null = readTriangleRuns(
+      mesh.geometry,
+      candidate.position,
+      candidate.start,
+      candidate.end,
+    );
+    candidate.runs = built;
+    candidate.halfBoxes =
+      built === null ? null : mergeTriangleRunHalves(built);
+  }
+  const runs: Float64Array | null = candidate.runs;
+  const halfBoxes: Float64Array | null = candidate.halfBoxes ?? null;
+  const step: number = 3 * TRIANGLE_RUN;
+  const halfCount: number = halfBoxes === null ? 1 : 2;
+  const splitIndex: number =
+    halfBoxes === null
+      ? candidate.end
+      : candidate.start + ((runs!.length / 6) >>> 1) * step;
+  for (let half: number = 0; half < halfCount; ++half) {
+    if (
+      halfBoxes !== null &&
+      !meetsTriangleRunParent(halfBoxes, half * 6, ox, oy, oz, dx, dy, dz)
+    )
+      continue;
+    const rangeStart: number = half === 0 ? candidate.start : splitIndex;
+    const rangeEnd: number =
+      half === 0 && halfCount === 2 ? splitIndex : candidate.end;
+    let checked: number = runs === null ? Infinity : rangeStart;
+    for (let i: number = rangeStart; i + 2 < rangeEnd; i += 3) {
+      if (i === checked) {
+        checked += step;
+        const at: number = (2 * (i - candidate.start)) / TRIANGLE_RUN;
+        if (!meetsTriangleRun(runs!, at, ox, oy, oz, dx, dy, dz)) {
+          i = checked - 3;
+          continue;
+        }
       }
-    }
-    let i0: number;
-    let i1: number;
-    let i2: number;
-    if (idx === null) {
-      i0 = i;
-      i1 = i + 1;
-      i2 = i + 2;
-    } else {
-      i0 = idx[i]!;
-      i1 = idx[i + 1]!;
-      i2 = idx[i + 2]!;
-    }
-    const oA: number = (isBackSide ? i2 : i0) * 3;
-    const oB: number = i1 * 3;
-    const oC: number = (isBackSide ? i0 : i2) * 3;
-
-    const akx: number = pos[oA + kx]! - okx;
-    const aky: number = pos[oA + ky]! - oky;
-    const akz: number = pos[oA + kz]! - okz;
-    const bkx: number = pos[oB + kx]! - okx;
-    const bky: number = pos[oB + ky]! - oky;
-    const bkz: number = pos[oB + kz]! - okz;
-    const ckx: number = pos[oC + kx]! - okx;
-    const cky: number = pos[oC + ky]! - oky;
-    const ckz: number = pos[oC + kz]! - okz;
-
-    const ax: number = akx - sx * akz;
-    const ay: number = aky - sy * akz;
-    const bx: number = bkx - sx * bkz;
-    const by: number = bky - sy * bkz;
-    const cx: number = ckx - sx * ckz;
-    const cy: number = cky - sy * ckz;
-
-    const u: number = cx * by - cy * bx;
-    const v: number = ax * cy - ay * cx;
-    const w: number = bx * ay - by * ax;
-    if (backfaceCulling) {
-      if (u < 0 || v < 0 || w < 0) continue;
-    } else {
-      if ((u < 0 || v < 0 || w < 0) && (u > 0 || v > 0 || w > 0)) continue;
-    }
-    const det: number = u + v + w;
-    if (det === 0) continue;
-    const tScaled: number = sz * (u * akz + v * bkz + w * ckz);
-    if (det > 0 ? tScaled < 0 : tScaled > 0) continue;
-
-    localRay.at(tScaled / det, hitWorld).applyMatrix4(mesh.matrixWorld);
-    const distance: number = worldRay.origin.distanceTo(hitWorld);
-    if (distance < near || distance > far) continue;
-    if (!frustum.containsPoint(hitWorld)) continue;
-    if (closest === undefined || distance < closest.distance) {
-      if (closest === undefined)
-        closest = { object: mesh, distance, point: hitWorld.clone() };
-      else {
-        closest.object = mesh;
-        closest.distance = distance;
-        closest.point.copy(hitWorld);
+      let i0: number;
+      let i1: number;
+      let i2: number;
+      if (idx === null) {
+        i0 = i;
+        i1 = i + 1;
+        i2 = i + 2;
+      } else {
+        i0 = idx[i]!;
+        i1 = idx[i + 1]!;
+        i2 = idx[i + 2]!;
       }
-      if (
-        earlyStopDistance !== undefined &&
-        distance < earlyStopDistance
-      )
-        return closest;
+      const oA: number = (isBackSide ? i2 : i0) * 3;
+      const oB: number = i1 * 3;
+      const oC: number = (isBackSide ? i0 : i2) * 3;
+
+      const akx: number = pos[oA + kx]! - okx;
+      const aky: number = pos[oA + ky]! - oky;
+      const akz: number = pos[oA + kz]! - okz;
+      const bkx: number = pos[oB + kx]! - okx;
+      const bky: number = pos[oB + ky]! - oky;
+      const bkz: number = pos[oB + kz]! - okz;
+      const ckx: number = pos[oC + kx]! - okx;
+      const cky: number = pos[oC + ky]! - oky;
+      const ckz: number = pos[oC + kz]! - okz;
+
+      const ax: number = akx - sx * akz;
+      const ay: number = aky - sy * akz;
+      const bx: number = bkx - sx * bkz;
+      const by: number = bky - sy * bkz;
+      const cx: number = ckx - sx * ckz;
+      const cy: number = cky - sy * ckz;
+
+      const u: number = cx * by - cy * bx;
+      const v: number = ax * cy - ay * cx;
+      const w: number = bx * ay - by * ax;
+      if (backfaceCulling) {
+        if (u < 0 || v < 0 || w < 0) continue;
+      } else {
+        if ((u < 0 || v < 0 || w < 0) && (u > 0 || v > 0 || w > 0)) continue;
+      }
+      const det: number = u + v + w;
+      if (det === 0) continue;
+      const tScaled: number = sz * (u * akz + v * bkz + w * ckz);
+      if (det > 0 ? tScaled < 0 : tScaled > 0) continue;
+
+      localRay.at(tScaled / det, hitWorld).applyMatrix4(mesh.matrixWorld);
+      const distance: number = worldRay.origin.distanceTo(hitWorld);
+      if (distance < near || distance > far) continue;
+      if (!frustum.containsPoint(hitWorld)) continue;
+      if (closest === undefined || distance < closest.distance) {
+        if (closest === undefined)
+          closest = { object: mesh, distance, point: hitWorld.clone() };
+        else {
+          closest.object = mesh;
+          closest.distance = distance;
+          closest.point.copy(hitWorld);
+        }
+        if (
+          earlyStopDistance !== undefined &&
+          distance < earlyStopDistance
+        )
+          return closest;
+      }
     }
   }
   return closest;

@@ -6,6 +6,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type {
+  IPreparedParticleDisc,
+  IPreparedParticleTransmittance,
+} from "./IPreparedParticleTransmittance";
 import { PARTICLE_PROFILE } from "./PARTICLE_PROFILE";
 import { measureParticleCover } from "./measureParticleCover";
 import { prepareParticlePlacement } from "./prepareParticlePlacement";
@@ -34,6 +38,22 @@ export function prepareParticleTransmittance(
   profile: readonly IAutoMovieEffectRecipe.IParticleCover[] = PARTICLE_PROFILE,
   turn?: IAutoMovieEffectRecipe.IParticle["turn"],
 ): (point: IAutoMovieVector3) => number {
+  const state: IPreparedParticleTransmittance =
+    prepareParticleTransmittanceState(camera, particles, profile, turn);
+  return (point: IAutoMovieVector3): number =>
+    evaluateParticleTransmittance(state, point);
+}
+
+/**
+ * Prepare reusable disc geometry and conservative world-axis half-block masks
+ * for one camera pose, discarding them with the returned state.
+ */
+export function prepareParticleTransmittanceState(
+  camera: IAutoMovieResolvedCamera,
+  particles: readonly IAutoMovieEffectParticle[],
+  profile: readonly IAutoMovieEffectRecipe.IParticleCover[] = PARTICLE_PROFILE,
+  turn?: IAutoMovieEffectRecipe.IParticle["turn"],
+): IPreparedParticleTransmittance {
   const place: ReturnType<typeof prepareParticlePlacement> =
     prepareParticlePlacement(camera, turn);
   let maxProfileRadius: number = 0;
@@ -46,20 +66,13 @@ export function prepareParticleTransmittance(
   const safeMaxProfileRadiusSq: number =
     maxProfileRadiusSq * (1 + 8 * Number.EPSILON) + Number.MIN_VALUE;
 
-  const discs: {
-    readonly across: IAutoMovieVector3;
-    readonly along: IAutoMovieVector3;
-    readonly normal: IAutoMovieVector3;
-    readonly center: IAutoMovieVector3;
-    readonly opacity: number;
-    readonly height: number;
-    readonly boundRadiusSq: number;
-  }[] = [];
+  const discs: IPreparedParticleDisc[] = [];
 
   if (profile.length > 0) {
+    let matrix: number[] | undefined;
     for (const particle of particles) {
       if (particle.opacity === 0) continue;
-      const matrix: number[] = [];
+      if (matrix === undefined) matrix = [];
       place(particle, matrix);
       const ax: number = matrix[0]!;
       const ay: number = matrix[1]!;
@@ -67,11 +80,15 @@ export function prepareParticleTransmittance(
       const bx: number = matrix[4]!;
       const by: number = matrix[5]!;
       const bz: number = matrix[6]!;
+      const nx: number = matrix[8]!;
+      const ny: number = matrix[9]!;
+      const nz: number = matrix[10]!;
       const aSq: number = ax * ax + ay * ay + az * az;
       const bSq: number = bx * bx + by * by + bz * bz;
+      const nSq: number = nx * nx + ny * ny + nz * nz;
       const across: IAutoMovieVector3 = { x: ax / aSq, y: ay / aSq, z: az / aSq };
       const along: IAutoMovieVector3 = { x: bx / bSq, y: by / bSq, z: bz / bSq };
-      const normal: IAutoMovieVector3 = share(matrix, 8);
+      const normal: IAutoMovieVector3 = { x: nx / nSq, y: ny / nSq, z: nz / nSq };
       const center: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
         particle.position,
         camera.position,
@@ -92,43 +109,169 @@ export function prepareParticleTransmittance(
       });
     }
   }
-  return (point) => {
-    if (discs.length === 0) return 1;
-    const sightX: number = point.x - camera.position.x;
-    const sightY: number = point.y - camera.position.y;
-    const sightZ: number = point.z - camera.position.z;
-    let passed: number = 1;
-    for (let i: number = 0; i < discs.length; ++i) {
-      const { across, along, normal, center, opacity, height, boundRadiusSq } =
-        discs[i]!;
-      const slope: number =
-        normal.x * sightX + normal.y * sightY + normal.z * sightZ;
-      if (slope === 0) continue;
-      const reach: number = height / slope;
-      if (reach <= 0 || reach >= 1) continue;
-      const mx: number = sightX * reach - center.x;
-      const my: number = sightY * reach - center.y;
-      const mz: number = sightZ * reach - center.z;
-      if (mx * mx + my * my + mz * mz > boundRadiusSq) continue;
-      const u: number = mx * across.x + my * across.y + mz * across.z;
-      const v: number = mx * along.x + my * along.y + mz * along.z;
-      const rSq: number = u * u + v * v;
-      if (rSq > safeMaxProfileRadiusSq) continue;
-      const cover: number = measureParticleCover(profile, Math.sqrt(rSq));
-      if (cover === 0) continue;
-      passed *= 1 - opacity * cover;
-      if (passed === 0) return 0;
-    }
-    return passed;
+  const mid: number = discs.length >= 2 ? discs.length >>> 1 : discs.length;
+  const mask0: number =
+    discs.length >= 2 ? classifySeparatingMask(discs, 0, mid) : 0;
+  const mask1: number =
+    discs.length >= 2 ? classifySeparatingMask(discs, mid, discs.length) : 0;
+  return {
+    cameraPosition: camera.position,
+    profile,
+    safeMaxProfileRadiusSq,
+    discs,
+    mid,
+    mask0,
+    mask1,
   };
 }
 
-/** A column over its squared length: its dot product reads the share along it. */
-function share(matrix: readonly number[], offset: number): IAutoMovieVector3 {
-  const [x, y, z] = matrix.slice(
-    offset,
-    offset + 3,
-  ) as [number, number, number];
-  const squared: number = x * x + y * y + z * z;
-  return { x: x / squared, y: y / squared, z: z / squared };
+/**
+ * Evaluate exact transmittance for one world point against a prepared state,
+ * skipping any contiguous half proven separated from the sight line by a
+ * world-axis plane through the eye.
+ */
+export function evaluateParticleTransmittance(
+  state: IPreparedParticleTransmittance,
+  point: IAutoMovieVector3,
+): number {
+  const {
+    cameraPosition,
+    profile,
+    safeMaxProfileRadiusSq,
+    discs,
+    mid,
+    mask0,
+    mask1,
+  } = state;
+  const count: number = discs.length;
+  if (count === 0) return 1;
+  const sightX: number = point.x - cameraPosition.x;
+  const sightY: number = point.y - cameraPosition.y;
+  const sightZ: number = point.z - cameraPosition.z;
+  let passed: number = 1;
+  if (mask0 === 0 && mask1 === 0)
+    return scanRange(
+      discs,
+      0,
+      count,
+      sightX,
+      sightY,
+      sightZ,
+      profile,
+      safeMaxProfileRadiusSq,
+      passed,
+    );
+  const finiteSight: boolean =
+    sightX - sightX === 0 && sightY - sightY === 0 && sightZ - sightZ === 0;
+  const missMask: number = finiteSight
+    ? (sightX <= 0 ? 1 : 0) |
+      (sightX >= 0 ? 2 : 0) |
+      (sightY <= 0 ? 4 : 0) |
+      (sightY >= 0 ? 8 : 0) |
+      (sightZ <= 0 ? 16 : 0) |
+      (sightZ >= 0 ? 32 : 0)
+    : 0;
+  if ((mask0 & missMask) === 0) {
+    passed = scanRange(
+      discs,
+      0,
+      mid,
+      sightX,
+      sightY,
+      sightZ,
+      profile,
+      safeMaxProfileRadiusSq,
+      passed,
+    );
+    if (passed === 0) return 0;
+  }
+  if ((mask1 & missMask) === 0) {
+    passed = scanRange(
+      discs,
+      mid,
+      count,
+      sightX,
+      sightY,
+      sightZ,
+      profile,
+      safeMaxProfileRadiusSq,
+      passed,
+    );
+  }
+  return passed;
+}
+
+/**
+ * Classify which signed world-axis half-spaces strictly contain every disc
+ * sphere in `[from, to)` relative to the eye:
+ * bits 0..5 = `+x, -x, +y, -y, +z, -z`.
+ *
+ * When a bit stays set, every disc in the block has finite center and widened
+ * `boundRadiusSq` with `c * c > boundRadiusSq` on that side; for any finite
+ * sight pointing to the opposite side and any `reach > 0`, monotonic binary64
+ * rounding keeps the squared residual strictly above `boundRadiusSq`.
+ */
+function classifySeparatingMask(
+  discs: readonly IPreparedParticleDisc[],
+  from: number,
+  to: number,
+): number {
+  let mask: number = 63;
+  for (let i: number = from; i < to; ++i) {
+    const { center, boundRadiusSq } = discs[i]!;
+    const cx: number = center.x;
+    const cy: number = center.y;
+    const cz: number = center.z;
+    if (
+      cx - cx !== 0 ||
+      cy - cy !== 0 ||
+      cz - cz !== 0 ||
+      boundRadiusSq - boundRadiusSq !== 0
+    )
+      return 0;
+    if ((mask & 1) !== 0 && !(cx > 0 && cx * cx > boundRadiusSq)) mask &= ~1;
+    if ((mask & 2) !== 0 && !(cx < 0 && cx * cx > boundRadiusSq)) mask &= ~2;
+    if ((mask & 4) !== 0 && !(cy > 0 && cy * cy > boundRadiusSq)) mask &= ~4;
+    if ((mask & 8) !== 0 && !(cy < 0 && cy * cy > boundRadiusSq)) mask &= ~8;
+    if ((mask & 16) !== 0 && !(cz > 0 && cz * cz > boundRadiusSq)) mask &= ~16;
+    if ((mask & 32) !== 0 && !(cz < 0 && cz * cz > boundRadiusSq)) mask &= ~32;
+    if (mask === 0) return 0;
+  }
+  return mask;
+}
+
+function scanRange(
+  discs: readonly IPreparedParticleDisc[],
+  from: number,
+  to: number,
+  sightX: number,
+  sightY: number,
+  sightZ: number,
+  profile: readonly IAutoMovieEffectRecipe.IParticleCover[],
+  safeMaxProfileRadiusSq: number,
+  passed: number,
+): number {
+  let current: number = passed;
+  for (let i: number = from; i < to; ++i) {
+    const { across, along, normal, center, opacity, height, boundRadiusSq } =
+      discs[i]!;
+    const slope: number =
+      normal.x * sightX + normal.y * sightY + normal.z * sightZ;
+    if (slope === 0) continue;
+    const reach: number = height / slope;
+    if (reach <= 0 || reach >= 1) continue;
+    const mx: number = sightX * reach - center.x;
+    const my: number = sightY * reach - center.y;
+    const mz: number = sightZ * reach - center.z;
+    if (mx * mx + my * my + mz * mz > boundRadiusSq) continue;
+    const u: number = mx * across.x + my * across.y + mz * across.z;
+    const v: number = mx * along.x + my * along.y + mz * along.z;
+    const rSq: number = u * u + v * v;
+    if (rSq > safeMaxProfileRadiusSq) continue;
+    const cover: number = measureParticleCover(profile, Math.sqrt(rSq));
+    if (cover === 0) continue;
+    current *= 1 - opacity * cover;
+    if (current === 0) return 0;
+  }
+  return current;
 }

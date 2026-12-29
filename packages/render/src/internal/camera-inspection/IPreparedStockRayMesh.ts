@@ -12,4 +12,14 @@ export interface IPreparedStockRayMesh {
   readonly start: number;
   readonly end: number;
   readonly side: Side;
+  /**
+   * Triangle-run boxes resolved lazily for this settled sample; `undefined`
+   * means unread and `null` means a single run covered by `boundingBox`.
+   */
+  runs?: Float64Array | null;
+  /**
+   * Two contiguous half-boxes (`12` binary64 numbers, 96 bytes) merged from
+   * `runs` when `runs` holds at least four runs; `null` otherwise.
+   */
+  halfBoxes?: Float64Array | null;
 }

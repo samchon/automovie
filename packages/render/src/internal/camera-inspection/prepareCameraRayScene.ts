@@ -17,9 +17,11 @@ import type { ICameraRayCandidate } from "./ICameraRayCandidate";
 import type { ICameraRayScene } from "./ICameraRayScene";
 import type { ICameraThreeRuntime } from "./ICameraThreeRuntime";
 import type { ICameraWorldBoxEntry } from "./ICameraWorldBoxEntry";
+import type { IDrawnMaterialRange } from "./IDrawnMaterialRange";
 import { hasStockCameraBounds } from "./hasStockCameraBounds";
 import { keepsVertices } from "./keepsVertices";
 import { projectedRectangle } from "./projectedRectangle";
+import { readDrawnRanges } from "./readDrawnRanges";
 import { supportsRay } from "./supportsRay";
 
 /**
@@ -145,12 +147,16 @@ export function prepareCameraRayScene(
     if (local === null || local.isEmpty()) return undefined;
     const bounds: Box3 = worldBoxOf(object, object.geometry, local);
     if (!frustum.intersectsBox(bounds)) return undefined;
-    const count: number = object.geometry.index?.count ??
-      object.geometry.getAttribute("position").count;
+    const ranges: readonly IDrawnMaterialRange[] = readDrawnRanges(object);
+    let triangles: number = 0;
+    for (let i: number = 0; i < ranges.length; ++i) {
+      const range: IDrawnMaterialRange = ranges[i]!;
+      triangles += Math.floor((range.end - range.start) / 3);
+    }
     return {
       object,
       bounds,
-      triangles: Math.ceil(count / 3),
+      triangles,
       projected: projectedRectangle(bounds, projection),
       ...(raycast && { mesh: object }),
     };
