@@ -414,24 +414,30 @@ function settleSkin(
     const across: number = width && beside &&
       (others[clear!.from[v]!]!.far + depth(bv, CROSSING.to * band)) / (band || 1);
     const cosine: number = others[v]!.cosine ?? 1;
-    const local: number = width && beside < 1 ? Math.sqrt(Math.max(0, 1 - cosine * cosine)) : 0;
-    // Where a steep third skin buries this surface across an overlapping parallel apron,
-    // `others[v]` can record the parallel neighbour while `bv` records the steep wall.
-    // Apply only through the `(1 - beside)` local-angle branch so narrow bands keep
-    // their exact `across` slope (including beside cuts on another part).
-    let buriedLocal: number = 0;
-    if (beside < 1 && !others[v]!.bare) {
+    const sineAtV: number = Math.sqrt(Math.max(0, 1 - cosine * cosine));
+    const local: number = width && beside < 1 ? sineAtV : 0;
+    const steep = (sine: number): number => ease((sine - CROSSING.from) / (CROSSING.to - CROSSING.from));
+    const baseCrossing: number = beside * steep(across) + (1 - beside) * steep(local);
+    // Where a steep third skin buries this surface across an overlapping parallel apron
+    // (`sineAtV` small so `localSteep < 1`), `others[v]` records the parallel neighbour
+    // while `bv` records the steep wall. Preserve `baseCrossing` unchanged whenever
+    // `others[v]` itself already crosses steeply (`localSteep === 1`), even at `beside === 1`.
+    const localSteep: number = width && others[v]!.cosine !== undefined ? steep(sineAtV) : 0;
+    let buriedSteep: number = 0;
+    if (localSteep < 1 && !others[v]!.bare) {
       if (others[bv]!.far === -Infinity && others[bv]!.width > 0)
         depth(bv, Infinity);
       const buriedEntry: ILoftBeside = others[bv]!;
       const buriedWidth: number = Math.min(buriedEntry.width, 1 / folds[bv]!);
       if (buriedWidth > 0 && buriedEntry.cosine !== undefined) {
         const bc: number = buriedEntry.cosine;
-        buriedLocal = Math.sqrt(Math.max(0, 1 - bc * bc));
+        buriedSteep = steep(Math.sqrt(Math.max(0, 1 - bc * bc)));
       }
     }
-    const steep = (sine: number): number => ease((sine - CROSSING.from) / (CROSSING.to - CROSSING.from));
-    const crossing: number = beside * steep(across) + (1 - beside) * steep(Math.max(local, buriedLocal));
+    const crossing: number =
+      buriedSteep > baseCrossing
+        ? baseCrossing + (1 - localSteep) * (buriedSteep - baseCrossing)
+        : baseCrossing;
     return whole * (crossing + (1 - crossing) * ease(inside / (band || 1)));
   });
   return { holds, folds };
