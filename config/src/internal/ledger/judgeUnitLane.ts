@@ -41,9 +41,13 @@ export function judgeUnitLane(
     if (!files.size && !empty) errors.push(name + ": no tracked tests");
     const selected = new Set<string>();
     const finished = new Set<string>();
+    const collected = new Map<string, number>();
     const cases = new Map<string, string>();
     const seen = new Set<string>();
     for (const { file, cases: tests } of report.collected) {
+      if (!files.has(file) || collected.has(file))
+        errors.push(name + ": unexpected or repeated collection " + file);
+      collected.set(file, tests.length);
       for (const { id, test } of tests) {
         const key = file + "#" + id;
         if (cases.has(key)) errors.push(name + ": repeated collection " + file + " > " + test);
@@ -57,6 +61,8 @@ export function judgeUnitLane(
           errors.push(`${name}: unexpected or repeated file ${file}`);
         phase.add(file);
         if (phase === finished && state !== "passed") errors.push(`${name}: ${state} ${file}`);
+        if (state === "passed" && !collected.get(file))
+          errors.push(name + ": no cases collected for " + file);
       } else {
         const key = file + "#" + id;
         const title = file + " > " + test;

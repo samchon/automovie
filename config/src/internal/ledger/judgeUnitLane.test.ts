@@ -14,6 +14,42 @@ function summary(rows: IUnitRow[]): string {
   return "passed | " + describeUnits(rows).recap + " | 0 unhandled errors";
 }
 
+test("keeps the original refusal visible when a replacement passes in the same lane", () => {
+  const owner = member("host");
+  const original = "src/control.test.ts";
+  const replacement = "src/replacement.test.ts";
+  const tracked = [original, replacement].map((file) => owner.folder + "/" + file);
+  const check = { id: "1", test: "rejects the out-of-range sample" };
+  const done: IUnitRow[] = [
+    { file: replacement, state: "not run" },
+    { file: replacement, ...check, state: "passed" },
+    { file: replacement, state: "passed" },
+  ];
+  const judge = (rows: IUnitRow[], controls: { file: string; cases: typeof check[] }[]) =>
+    judgeUnitLane("rest", [owner], tracked, new Map([["host", {
+      rows, collected: [...controls, { file: replacement, cases: [check] }], recap: summary(rows),
+    }]]));
+  const start: IUnitRow = { file: original, state: "not run" };
+  const end: IUnitRow = { file: original, state: "passed" };
+  const collected = [{ file: original, cases: [check] }];
+  for (const controls of [[], [{ file: original, cases: [] }]])
+    assert.deepEqual(judge([start, end, ...done], controls), [
+      "@automovie/host: no cases collected for src/control.test.ts",
+    ]);
+  for (const state of ["failed", "not finished", "not run", "passed"] as const) {
+    const rows = [start, { file: original, ...check, state }, end, ...done];
+    assert.deepEqual(judge(rows, collected), state === "passed" ? [] : [
+      `@automovie/host: ${state} src/control.test.ts > ${check.test}`,
+    ]);
+  }
+  assert.deepEqual(judge([start, end, ...done], collected), [
+    "@automovie/host: missing case src/control.test.ts > " + check.test,
+  ]);
+  assert.deepEqual(judge([start, { file: original, ...check, state: "passed" }, end, ...done], [
+    { file: original, cases: [] }, ...collected,
+  ]), ["@automovie/host: unexpected or repeated collection src/control.test.ts"]);
+});
+
 test("refuses a lane without a result", (): void => {
   const file = "src/run.test.ts";
   const cases = [{ id: "1", test: "fits" }, { id: "2", test: "fits" }];
