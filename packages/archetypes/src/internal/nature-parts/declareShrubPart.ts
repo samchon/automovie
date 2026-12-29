@@ -69,8 +69,24 @@ export function declareShrubPart(
   for (let k: number = 0; k < stems; ++k) {
     const bearing: number = share * (2 * k + 1);
     const at: IStandingBodies.Point = bearingPoint(bearing, foot, 0);
+    // The web spans the moving sectors. Leaf clusters give each stem a
+    // visible volume even in the rigid rest drawing, which omits webs.
+    const foliage: Record<string, IStandingBodies.Solid> = {};
+    const lobe = (at: IStandingBodies.Point, wide: number, tall: number): IStandingBodies.Solid => ({
+      at, material: "plant", color: colors.crown, weight: { type: "drawing" },
+      shape: {
+        type: "ellipsoid", latitudes: 8, longitudes: 16,
+        radii: { x: scaled(wide, across), y: scaled(tall, half), z: scaled(wide, across) },
+      },
+    });
+    for (let j = 0; j < 4; ++j)
+      if (Math.floor(j * stems / 4) === k)
+        foliage[`side${j}`] = lobe(bearingPoint(90 * j, scaled(0.44, across), middle), 0.56, 0.76);
+    foliage.top = lobe(bearingPoint(bearing, scaled(0.16, across),
+      sum(middle, scaled(0.36, half))), 0.46, 0.64);
     bodies[`stem${k}`] = {
       solids: {
+        ...foliage,
         stem: {
           shape: roundRod(stem, scaled(stemRadius, width)),
           at,

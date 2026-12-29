@@ -67,7 +67,8 @@ export function declareTreePart(
   const divergence: number = input.divergence ?? 137.5;
   const form = TREE_FORMS[kind];
   const spread = input.form?.root?.spread ?? form.root?.spread ?? 1;
-  const reach = scaled(input.form?.wood?.width ?? form.wood.width ?? 1, crown);
+  const spreadRatio = input.form?.wood?.width ?? form.wood.width ?? 1;
+  const reach = scaled(spreadRatio, crown);
   const leaf = { ...form.leaf, ...input.form?.leaf };
   const canopy: Record<string, IStandingBodies.Solid> = {};
   const drawn = { type: "drawing" } as const;
@@ -84,10 +85,15 @@ export function declareTreePart(
   }
   canopy.leader = { ...bark, shape: roundRod(scaled(2, crown), radius, scaled(0.08, radius)), at: [0, base, 0] };
   for (let k = 0; k < 12; ++k) {
-    const bearing = k * divergence;
-    const level = sum(base, scaled(0.2 + 0.1 * k, crown));
-    const span = scaled((kind === "douglasFir" ? 1 - k / 18 : 0.7) * 0.75, reach);
-    const angle = 90 - leaf.pitch;
+    // Four lateral boughs carry the widest tier. Upper tiers spiral toward
+    // the leader. Their terminal foliage remains inside the crown envelope.
+    const lateral = k < 4;
+    const bearing = lateral ? 90 * k : k * divergence;
+    const level = sum(base, scaled(lateral ? 1 : 0.3 + 0.09 * k, crown));
+    const span = lateral
+      ? scaled(0.62, crown)
+      : scaled((kind === "douglasFir" ? 1 - k / 18 : 0.7) * 0.75, reach);
+    const angle = lateral ? 90 : 90 - leaf.pitch;
     canopy[`limb${k}`] = {
       ...bark,
       at: [0, level, 0],
@@ -96,18 +102,18 @@ export function declareTreePart(
     };
     canopy[`leaves${k}`] = {
       material: "plant", color: colors.leaf, weight: drawn,
-      at: bearingPoint(bearing, scaled(Math.cos(leaf.pitch * Math.PI / 180), span),
-        sum(level, scaled(Math.sin(leaf.pitch * Math.PI / 180), span))),
+      at: bearingPoint(bearing, scaled(Math.sin(angle * Math.PI / 180), span),
+        sum(level, scaled(Math.cos(angle * Math.PI / 180), span))),
       shape: {
         type: "ellipsoid",
         radii: {
-          x: sum(scaled(0.22, crown), scaled(0.5, leaf.width)),
-          y: sum(scaled(0.24, crown), scaled(0.5, leaf.length)),
-          z: scaled(0.2, crown),
+          x: lateral ? scaled(0.38, crown) : scaled(0.21 + 0.05 * leaf.width, crown),
+          y: lateral ? scaled(0.48, crown) : scaled(0.24 + 0.04 * leaf.length, crown),
+          z: lateral ? scaled(0.38, crown) : scaled(0.2, crown),
         },
-        latitudes: 6, longitudes: 12,
+        latitudes: 8, longitudes: 16,
       },
-      turn: leaningFrame(bearing, angle),
+      ...(lateral ? {} : { turn: leaningFrame(bearing, angle) }),
     };
   }
 

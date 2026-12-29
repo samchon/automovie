@@ -141,8 +141,8 @@ export namespace AutoMovieArchetypeShrub {
    *
    * A size without a figure is the middle of its band. Each `stem<k>` leans on its own hinge at
    * the ground with its sector of the crown, in degrees about the model's `+X`, so a positive
-   * turn takes all of them toward `+Z`. The sectors are rigid and part from each other as the
-   * stems lean; {@link create} draws one crown that bends over them. The port `stem<k>Heart`
+   * turn takes all of them toward `+Z`. Each stem carries a sector of the collider and its leaf
+   * clusters. One web spans the sectors as they lean. The port `stem<k>Heart`
    * is a stem's end in the crown.
    *
    * @param params The sizes, the form and the mass.

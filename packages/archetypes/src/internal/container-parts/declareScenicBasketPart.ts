@@ -153,7 +153,7 @@ function declareCoilBasket(
             },
           },
     ...(lid === undefined ? {} : {
-      rig: { loose: [{ type: "joints", id: "lid", joints: ["lid"] }] },
+      rig: { loose: [{ type: "joints", id: "looseLid", joints: ["lid"] }] },
     }),
     sites: { ...vessel.sites, ...lid?.sites },
   });
