@@ -14,10 +14,13 @@ export function keepHumanOpeningPatches(
   labels: Int32Array,
   near?: number[],
 ): boolean {
-  const parents: Uint32Array = new Uint32Array(labels.length);
+  // A root stores the negative size of its patch. Join at the lower
+  // vertex as before so equal sizes still favour the first drawn patch.
+  const parents = new Int32Array(labels.length).fill(-1);
   const find = (v: number): number => {
-    while (parents[v] !== v) {
-      parents[v] = parents[parents[v]!]!;
+    while (parents[v]! >= 0) {
+      const next = parents[parents[v]!]!;
+      if (next >= 0) parents[v] = next;
       v = parents[v]!;
     }
     return v;
@@ -25,12 +28,15 @@ export function keepHumanOpeningPatches(
   const join = (a: number, b: number): void => {
     const i: number = find(a);
     const j: number = find(b);
-    parents[Math.max(i, j)] = Math.min(i, j);
+    if (i === j) return;
+    const root = Math.min(i, j);
+    const other = Math.max(i, j);
+    parents[root]! += parents[other]!;
+    parents[other] = root;
   };
   // Only an edge from outer skin to an opening can join new neighbours
   // after filling. Keep those edges in winding order to resolve ties.
   const border: number[] = [];
-  for (let v = 0; v < labels.length; ++v) parents[v] = v;
   const connect = (a: number, b: number, left: number, right: number): void => {
     if (left === right) join(a, b);
     else if (left === 0) border.push(a, b);
@@ -50,14 +56,12 @@ export function keepHumanOpeningPatches(
     if (x !== y || y !== z) connect(c, a, z, x);
   }
 
-  const sizes = new Uint32Array(labels.length);
   const measure = (): Map<number, number> => {
-    for (let v = 0; v < labels.length; ++v) ++sizes[find(v)]!;
     const largest = new Map<number, number>();
     for (let v = 0; v < labels.length; ++v) {
-      if (!sizes[v]) continue;
+      if (parents[v]! >= 0) continue;
       const best = largest.get(labels[v]!);
-      if (best === undefined || sizes[v]! > sizes[best]!)
+      if (best === undefined || parents[v]! < parents[best]!)
         largest.set(labels[v]!, v);
     }
     return largest;
@@ -81,7 +85,6 @@ export function keepHumanOpeningPatches(
       const b = border[i + 1]!;
       if (labels[a] === labels[b]) join(a, b);
     }
-    sizes.fill(0);
     kept = measure();
   }
   let changed = enclosing.size > 0;

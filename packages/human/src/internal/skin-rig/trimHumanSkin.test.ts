@@ -2,9 +2,32 @@ import type { IAutoMovieConstructionRealization } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { smoothSkinNormals } from "./smoothSkinNormals";
 import { trimHumanSkin } from "./trimHumanSkin";
 
 describe("trimHumanSkin", (): void => {
+  test.each([32, 64])("materializing %i triangles reads each retained chart and position once", (n) => {
+    const reads = [0, 0, 0];
+    const count = (values: number[], group: number): number[] => new Proxy(values, {
+      get(target, key) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++reads[group]!;
+        return Reflect.get(target, key);
+      },
+    });
+    const positions = Array.from({ length: 3 * (n + 3) }, (_, i) => i);
+    const coordinates = positions.map((v) => v % 3 ? v : 0);
+    const indices = Array.from({ length: n }, (_, i) => [1, i + 2, i + 3]).flat();
+    const mesh = trimHumanSkin({
+      positions: count(positions, 0), coordinates: count(coordinates, 1),
+      indices: count(indices, 2), owners: ["skin"],
+    });
+    assert.deepEqual(mesh.positions, positions.slice(3));
+    assert.deepEqual(mesh.coordinates, coordinates.slice(3));
+    assert.deepEqual(mesh.indices, indices.map((i) => i - 1));
+    // One corner pass for membership and one for the final index remap.
+    assert.deepEqual(reads, [3 * (n + 2), 3 * (n + 2), 6 * n]);
+  });
+
   test("rejects a retained vertex whose material owner is not listed", (): void => {
     for (const owner of [-1, 0.5, 1])
       assert.throws(() => trimHumanSkin({
@@ -111,6 +134,15 @@ describe("trimHumanSkin", (): void => {
     assert.deepEqual(compacted.indices, [0, 2, 3, 1, 3, 2]);
     assert.equal(compacted.coordinates[2], -Math.PI);
     assert.equal(compacted.coordinates[5], Math.PI);
+    const normals = smoothSkinNormals(compacted.positions, compacted.indices);
+    assert.equal(normals[2], -1);
+    assert.equal(normals[5], 1);
+    // Moving one side of the seam must leave the other triangle unchanged.
+    compacted.positions[2] = 1;
+    const moved = smoothSkinNormals(compacted.positions, compacted.indices);
+    assert.deepEqual(moved.slice(3, 6), normals.slice(3, 6));
+    assert.ok(moved[2]! < 0 && moved[2]! > -1);
+    assert.equal(source.positions[5], 0);
   });
 
   test("returns owned position and index copies when every vertex is referenced", (): void => {

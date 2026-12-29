@@ -6,6 +6,51 @@ import { test } from "vitest";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { raiseHumanDigit } from "./raiseHumanDigit";
 
+test.each([24, 48])("a buried digit shares its root across %i bearings and reads each closing section once", (n) => {
+  let frames = 0;
+  let starts = 0;
+  let spans = 0;
+  let probes = 0;
+  const base: IHumanLimbTube = {
+    reach: { from: -1, to: 1, root: -1, depth: 0 },
+    girdle: 1,
+    frame: (place) => {
+      ++starts;
+      return { origin: [0, place, 0], front: [0, 0, 1], side: [1, 0, 0], along: [0, 1, 0] };
+    },
+    placeOf: ([, y]) => {
+      ++probes;
+      return y < -0.5 ? null : y;
+    },
+    at: (place, turn) => {
+      ++spans;
+      return [turn < 180 ? 1 + place : -1 - place, place, 0];
+    },
+    bearing: () => ({ direction: 90, out: [0, 0, 1] }),
+    over: () => 0,
+  };
+  const raised = raiseHumanDigit({
+    ...base,
+    frame: (place) => {
+      ++frames;
+      return { origin: [0, place, 0], front: [0, 0, 1], side: [1, 0, 0], along: [0, 1, 0] };
+    },
+    reach: { ...base.reach, band: { from: 0, to: 1 }, round: [{ from: 0, to: -1, power: 1 }] },
+  }, base);
+  assert.deepEqual([frames, starts, spans, probes], [0, 0, 0, 0]);
+  for (let j = 0; j < 4; ++j) {
+    const place = 0 - j / 4;
+    for (let i = 0; i < n; ++i) {
+      const point = raised.at(place, i * 360 / n);
+      assert.equal(point[0], i < n / 2 ? 1 + place : -1 - place);
+      assert.equal(point[1], place);
+      assert.equal(point[2], 0);
+    }
+    assert.equal(starts, j === 3 ? 1 : 0);
+  }
+  assert.deepEqual([frames, spans, probes], [4, n + 8, 4 * n]);
+});
+
 test("the digit reads each crest candidate once and keeps the first on a tie", (): void => {
   let reads: number = 0;
   const base: IHumanLimbTube = {

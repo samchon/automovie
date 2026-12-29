@@ -6,6 +6,7 @@ import type { IHumanMeasurePlane } from "../../measure-landmarks/IHumanMeasurePl
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { readHumanJoint } from "../readHumanJoint";
 import { lineHumanShoulder } from "./lineHumanShoulder";
+import { prepareHumanShoulderCut } from "./prepareHumanShoulderCut";
 import type { readHumanShoulderWall } from "./readHumanShoulderWall";
 
 type Point = AutoMovieVector3Tuple;
@@ -146,10 +147,12 @@ export function tautHumanShoulder(
       ? pit : HUMAN_MEASURE_PLANES.axillaryArmCircumference({ joints: arm }, { axillaHeight: height }),
     taut: ([out, height], sign) => height >= base ? 0 : between(height, (level) => depthAt(taut[level]![SIGNS.indexOf(sign)]!, out)),
     over: (wall) => {
-      const skin = cutWall(wall, levels).map((cut) => SIGNS.map((sign) =>
-        cut.map(([x, , z]): readonly [number, number] => [x, sign * (z - head[2])]),
-      ));
-      return ([out, height], sign) => between(height, (level) => wallDepthAt(skin[level]![SIGNS.indexOf(sign)]!, out));
+      const cuts = cutWall(wall, levels);
+      const read: ReturnType<typeof prepareHumanShoulderCut>[] = [];
+      return ([out, height], sign) => between(height, (level) => {
+        const depth = read[level] ??= prepareHumanShoulderCut(cuts[level]!, head[2], STEEP);
+        return depth(out, sign);
+      });
     },
     way: ([x, y, z], [out, , ahead]) => {
       if (y >= base) return 0;
@@ -290,61 +293,6 @@ function meetCourse(
   }
   const closing: number = STEEP * aside + up;
   return closing > 0 ? far + gap / closing : Infinity;
-}
-
-/**
- * Foremost depth of a connected perimeter polyline at `out`. Taking the maximum over all straddling segments preserves
- * overhangs such as the breast without folding them into a zig-zag, and monotone Hermite interpolation on ordered
- * spans matches the smooth cubic loft across 5-degree trunk columns.
- */
-function wallDepthAt(wall: Course, out: number): number {
-  if (wall.length === 0) return 0;
-  let best: number = -Infinity;
-  let far: readonly [number, number] = wall[0]!;
-  let near: readonly [number, number] = wall[0]!;
-  for (const point of wall) {
-    if (point[0] > far[0] || (point[0] === far[0] && point[1] > far[1])) far = point;
-    if (point[0] < near[0] || (point[0] === near[0] && point[1] > near[1])) near = point;
-  }
-  if (out >= far[0]) return far[1] - STEEP * (out - far[0]);
-  if (out <= near[0]) return near[1];
-  for (let i: number = 1; i < wall.length; ++i) {
-    const [a, b] = [wall[i - 1]!, wall[i]!];
-    const [ax, az] = a;
-    const [bx, bz] = b;
-    if ((ax < out && bx < out) || (ax > out && bx > out)) continue;
-    if (ax === bx) {
-      best = Math.max(best, az, bz);
-      continue;
-    }
-    const dx: number = bx - ax;
-    const t: number = (out - ax) / dx;
-    const secant: number = (bz - az) / dx;
-    const slope = (index: number): number => {
-      const prev = wall[index - 1];
-      const curr = wall[index]!;
-      const next = wall[index + 1];
-      if (!prev || !next) return secant;
-      const d1: number = curr[0] - prev[0];
-      const d2: number = next[0] - curr[0];
-      if (d1 * dx <= 0 || d2 * dx <= 0) return secant;
-      const s1: number = (curr[1] - prev[1]) / d1;
-      const s2: number = (next[1] - curr[1]) / d2;
-      if (s1 * s2 <= 0) return 0;
-      const [h1, h2]: [number, number] = [Math.abs(d1), Math.abs(d2)];
-      const [w1, w2]: [number, number] = [2 * h2 + h1, h2 + 2 * h1];
-      return (w1 + w2) / (w1 / s1 + w2 / s2);
-    };
-    const [m0, m1]: [number, number] = [slope(i - 1), slope(i)];
-    const t2: number = t * t;
-    const t3: number = t2 * t;
-    const depth: number = (2 * t3 - 3 * t2 + 1) * az
-      + (t3 - 2 * t2 + t) * dx * m0
-      + (-2 * t3 + 3 * t2) * bz
-      + (t3 - t2) * dx * m1;
-    best = Math.max(best, depth);
-  }
-  return best === -Infinity ? near[1] : best;
 }
 
 function depthAt(course: Course, out: number): number {

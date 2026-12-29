@@ -32,46 +32,47 @@ export function trimHumanSkin(
       count,
       source.indices,
     );
-  function keep(values: ArrayLike<number>): number[] {
-    const kept: number[] = [];
-    for (const v of vertices)
-      kept.push(values[3 * v]!, values[3 * v + 1]!, values[3 * v + 2]!);
-    return kept;
-  }
-  const positions: number[] = keep(source.positions);
-  const coordinates: number[] = keep(source.coordinates);
-  const indices: number[] = Array.from(
-    source.indices,
-    (v: number): number => rows[v]!,
-  );
-
+  const positions = new Array<number>(3 * vertices.length);
+  const coordinates = new Array<number>(positions.length);
+  const indices = new Array<number>(source.indices.length);
+  for (let i = 0; i < indices.length; ++i) indices[i] = rows[source.indices[i]!]!;
   const spans: { from: number; to: number }[] = source.owners.map(() => ({
     from: Infinity,
     to: -Infinity,
   }));
-  for (let i: number = 0; i < coordinates.length; i += 3) {
-    const span: { from: number; to: number } | undefined =
-      spans[coordinates[i]!];
+  // Take position and chart together in retained order. Only retained
+  // stations contribute to the span, even on a folded or split seam.
+  for (let v = 0; v < vertices.length; ++v) {
+    const from = 3 * vertices[v]!;
+    const i = 3 * v;
+    const owner = source.coordinates[from]!;
+    const station = source.coordinates[from + 1]!;
+    const span = spans[owner];
     if (span === undefined)
       throw new Error("Invalid material coordinate on a retained skin vertex");
-    span.from = Math.min(span.from, coordinates[i + 1]!);
-    span.to = Math.max(span.to, coordinates[i + 1]!);
+    span.from = Math.min(span.from, station);
+    span.to = Math.max(span.to, station);
+    positions[i] = source.positions[from]!;
+    positions[i + 1] = source.positions[from + 1]!;
+    positions[i + 2] = source.positions[from + 2]!;
+    coordinates[i] = owner;
+    coordinates[i + 1] = station;
+    coordinates[i + 2] = source.coordinates[from + 2]!;
   }
   function normalize(owner: number, station: number): number {
     const { from, to }: { from: number; to: number } = spans[owner]!;
     return to - from > 1e-9 ? (station - from) / (to - from) : 0;
   }
+  const normalizedCoordinates = new Float64Array(coordinates);
+  for (let i = 0; i < coordinates.length; i += 3)
+    normalizedCoordinates[i + 1] = normalize(coordinates[i]!, coordinates[i + 1]!);
   onRemap?.(vertices.length === count ? null : rows);
   return {
     positions,
     indices,
     coordinates,
     owners: source.owners,
-    normalizedCoordinates: Float64Array.from(
-      coordinates,
-      (value: number, i: number): number =>
-        i % 3 === 1 ? normalize(coordinates[i - 1]!, value) : value,
-    ),
+    normalizedCoordinates,
     stationSpans: Float64Array.from(
       spans.flatMap(({ from, to }) => (from > to ? [0, 0] : [from, to])),
     ),

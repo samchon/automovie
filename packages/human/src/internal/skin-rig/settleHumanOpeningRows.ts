@@ -32,10 +32,13 @@ export function settleHumanOpeningRows(
   const numbers: number[] = owners.map(
     (name) => openings.findIndex((parts) => parts.includes(name)) + 1,
   );
-  const drawn: Int32Array = new Int32Array(coordinates.length / 3);
-  for (let v = 0; v < drawn.length; ++v)
-    drawn[v] = numbers[coordinates[3 * v]!]!;
-  const labels: Int32Array = drawn.slice();
+  const labels = new Int32Array(coordinates.length / 3);
+  const present = new Uint8Array(openings.length + 1);
+  for (let v = 0; v < labels.length; ++v) {
+    const label = numbers[coordinates[3 * v]!]!;
+    labels[v] = label;
+    present[label] = 1;
+  }
   const near: number[] = [];
   const filled = keepHumanOpeningPatches(indices, labels, near);
   // Filling a skin island may introduce triangles outside the original rings.
@@ -49,13 +52,17 @@ export function settleHumanOpeningRows(
   }
 
   const changed: Set<number> = new Set();
-  const present: Set<number> = new Set();
-  for (let v = 0; v < labels.length; ++v) {
-    present.add(labels[v]!);
-    if (labels[v] !== drawn[v]) changed.add(v);
+  if (filled || trimmed) {
+    // Chart owners still hold the original labels until the address pass.
+    present.fill(0);
+    for (let v = 0; v < labels.length; ++v) {
+      const label = labels[v]!;
+      present[label] = 1;
+      if (label !== numbers[coordinates[3 * v]!]!) changed.add(v);
+    }
   }
   openings.forEach((parts, i) => {
-    if (!present.has(i + 1)) notes.push({
+    if (!present[i + 1]) notes.push({
       node: parts[0]!,
       contract: "the skin has each of its openings",
       detail: `No vertex of the skin belongs to ${parts.join(" or ")}. The skin is drawn closed there.`,

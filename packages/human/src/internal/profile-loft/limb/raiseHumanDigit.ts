@@ -40,14 +40,17 @@ export function raiseHumanDigit(
   /** Share of its way under the skin of the base that a section has gone. */
   const under = (place: number): number => 1 -
     U.smoothstepBetween(0, 1, (place - band.from) / (band.to - band.from));
+  let first: ReturnType<IHumanLimbTube["frame"]> | undefined;
   const press = (
     point: AutoMovieVector3Tuple,
     share: number,
   ): AutoMovieVector3Tuple => {
     if (share <= 0) return point;
-    const first: ReturnType<IHumanLimbTube["frame"]> = base.frame(from);
-    const beside: number = base.placeOf(point) ??
-      (V.dot(first.along, V.sub(point, first.origin)) < 0 ? from : last);
+    let beside = base.placeOf(point);
+    if (beside === null) {
+      first ??= base.frame(from);
+      beside = V.dot(first.along, V.sub(point, first.origin)) < 0 ? from : last;
+    }
     const level: number = Math.min(last, beside);
     // What lies deeper already stays: near the axis of the base the ways in meet, and the digit would run through itself.
     const sink: number = Math.max(
@@ -62,33 +65,48 @@ export function raiseHumanDigit(
   );
   const root: number | undefined = round.find((end) => end.to < end.from)?.from;
   if (root === undefined) return { ...digit, at: bare };
-  const origin: AutoMovieVector3Tuple = digit.frame(root).origin;
-  const middle: AutoMovieVector3Tuple = V.scale(
-    TURNS.map((turn) => bare(root, turn)).reduce((sum, point) =>
-      V.add(sum, point),
-    ),
-    1 / TURNS.length,
-  );
+  // Every closing section draws the same pressed root at its own scale.
+  // Its twelve centre bearings also occur on the sections themselves.
+  const points = new Map<number, AutoMovieVector3Tuple>();
+  const atRoot = (direction: number): AutoMovieVector3Tuple => {
+    const point = points.get(direction);
+    if (point) return point;
+    const drawn = bare(root, direction);
+    points.set(direction, drawn);
+    return drawn;
+  };
   const span = (place: number): number => V.distance(
     digit.at(place, 0),
     digit.at(place, 180),
   );
-  const whole: number = span(root);
+  let origin: AutoMovieVector3Tuple | undefined;
+  let middle: AutoMovieVector3Tuple | undefined;
+  let whole: number | undefined;
+  let row: { place: number; centre: AutoMovieVector3Tuple; scale: number; share: number } | undefined;
   /** What the section at the root still lacks of its way under the skin. */
   const left: number = 1 - under(root);
   return {
     ...digit,
     at: (place, direction) => {
-      if (place >= root) return bare(place, direction);
-      const way: AutoMovieVector3Tuple = V.sub(
-        digit.frame(place).origin,
-        origin,
-      );
+      if (place > root) return bare(place, direction);
+      if (place === root) return atRoot(direction);
+      middle ??= V.scale(TURNS.map(atRoot).reduce((sum, point) => V.add(sum, point)), 1 / TURNS.length);
+      if (row?.place !== place) {
+        origin ??= digit.frame(root).origin;
+        whole ??= span(root);
+        const way = V.sub(digit.frame(place).origin, origin);
+        row = {
+          place,
+          centre: V.add(middle, way),
+          scale: span(place) / whole,
+          share: left > 0 ? 1 - (1 - under(place)) / left : 1,
+        };
+      }
       const closed: AutoMovieVector3Tuple = V.add(
-        V.add(middle, way),
-        V.scale(V.sub(bare(root, direction), middle), span(place) / whole),
+        row.centre,
+        V.scale(V.sub(atRoot(direction), middle), row.scale),
       );
-      return press(closed, left > 0 ? 1 - (1 - under(place)) / left : 1);
+      return press(closed, row.share);
     },
   };
 }
