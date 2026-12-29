@@ -78,7 +78,7 @@ export function proveGroup(
     },
     closed: loops.map((
       { a, b, ballA, ballB, read },
-    ): AutoMoviePhysicsClearanceProof.IMeasured => ({ type: "measured", a, b, gap: 0, ballA, ballB, read })),
+    ): AutoMoviePhysicsClearanceProof.IMeasured => ({ type: "measured", a, b, gap: 0, ballA, ballB, read, relative: true })),
     // Once the poses are used up a point stays where it is.
     close: (at, open) => placed + closing > most ? at : closeLoops(loops, box, (
       point,
@@ -102,7 +102,7 @@ export function proveGroup(
   return { findings, placed };
 
   function askedOf({ type, a, b, gap, measure }: IRelationPair): Asked {
-    if (type === "measured") return { ...measure!, type, gap };
+    if (type === "measured") return { ...measure!, type, gap, relative: true };
     return { type, a: numbers.get(a)!, b: numbers.get(b)!, gap };
   }
 

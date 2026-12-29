@@ -130,6 +130,7 @@ describe("What of an earlier look still stands", (): void => {
         pieces: fixedPieces,
         interval: span,
         masses: [],
+        wanted: [],
         blows: oldBlows,
         checked: { answers: priorAnswers, violations: [], untested: [], spans: [] },
       };
