@@ -16,6 +16,41 @@ const SILENCE: IAutoMovieDeliveryContentAudit.IThresholdsSilence = {
 };
 
 describe("createDeliveryAudioScan", () => {
+  test.each([8, 16])("reads %i three-channel frames in whole chunks and rejects every short tail", (frames) => {
+    const samples = new Float32Array(frames * 3);
+    samples[2] = 0.75;
+    samples[samples.length - 1] = -0.5;
+    const bytes = Buffer.from(samples.buffer);
+    for (const tail of [0, 1, 4, 11]) {
+      const end = bytes.length - tail;
+      for (let split = 0; split <= end; ++split) {
+        const heard: number[] = [];
+        let pushes = 0;
+        const scan = createDeliveryAudioScan(
+          { channels: 3, sampleRate: 8, layout: "2.1" }, SILENCE, frames,
+          () => ({
+            push(chunk) {
+              assert.equal(chunk.length % 3, 0);
+              heard.push(...Array.from(chunk));
+              ++pushes;
+            },
+            measure: () => ({ integratedLufs: -18, truePeakDbtp: -3, sampleFrames: heard.length / 3 }),
+          }),
+        );
+        scan.push(bytes.subarray(0, split));
+        scan.push(bytes.subarray(split, end));
+        const full = tail === 0 ? frames : frames - 1;
+        assert.deepEqual(heard, [...samples.subarray(0, full * 3)]);
+        assert.ok(pushes <= (split === 0 || split === end ? 1 : 3));
+        assert.deepEqual(scan.finish(), {
+          sampleFrames: full, valid: tail === 0,
+          silent: [{ start: 1, end: tail === 0 ? frames - 1 : null }],
+          loudness: { integratedLufs: -18, truePeakDbtp: -3 },
+        });
+      }
+    }
+  });
+
   test("Share compatible media reads while preserving silence decisions at every byte split", () => {
     for (const frames of [8, 16]) {
       const samples = new Float32Array(2 * frames);
