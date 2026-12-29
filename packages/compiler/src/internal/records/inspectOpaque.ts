@@ -25,20 +25,20 @@ export function inspectOpaque(
     Partial<Pick<IStore, "opaqueKept" | "immutable" | "charges" | "verifiedPlain" | "brands">>,
   root: unknown,
   retain: (item: object, bytes: number) => void,
+  seen: Set<object> = new Set(),
+  projected?: WeakSet<object>,
 ): number {
-  const seen: Set<object> = new Set();
   const stack: object[] = [];
+  let declaredFrom = Infinity;
   let bytes: number = 0;
   const visit = (item: unknown): void => {
     bytes += 8;
     if (typeof item === "string") bytes += 2 * item.length;
     else if (typeof item === "bigint") bytes += 2 * String(item).length;
-    else if (
-      typeof item === "function" ||
-      (typeof item === "object" &&
-      item !== null)
-    )
-      stack.push(item);
+    else if (typeof item === "function" || (typeof item === "object" && item !== null)) {
+      const count: number = seen.size;
+      if (seen.add(item).size !== count) stack.push(item);
+    }
   };
   const visitProperty = (owner: object, key: string | symbol): void => {
     const desc: PropertyDescriptor | undefined = Object.getOwnPropertyDescriptor(
@@ -56,8 +56,6 @@ export function inspectOpaque(
     obj !== undefined;
     obj = stack.pop()
   ) {
-    const met: number = seen.size;
-    if (seen.add(obj).size === met) continue;
     if (store.handles.has(obj))
       throw new Error("A query handle escaped its request");
     const kept: IKept | undefined = store.kept.get(obj);
@@ -84,6 +82,21 @@ export function inspectOpaque(
         bytes += measured;
         continue;
       }
+    }
+    // A declaration projection holds only frozen data. Its descendants stay
+    // above the siblings already on the stack when the projection was popped.
+    if (projected && stack.length < declaredFrom)
+      declaredFrom = projected.has(obj) ? stack.length : Infinity;
+    if (declaredFrom !== Infinity) {
+      if (Array.isArray(obj)) {
+        for (let i = 0; i < obj.length; ++i)
+          if (Object.hasOwn(obj, i)) visit(obj[i]);
+      } else {
+        const record = obj as Readonly<Record<string, unknown>>;
+        for (const name in record)
+          if (Object.hasOwn(record, name)) visit(record[name]);
+      }
+      continue;
     }
     const view: ArrayBufferView | null = ArrayBuffer.isView(obj) ? obj : null;
     const array: boolean = Array.isArray(obj);

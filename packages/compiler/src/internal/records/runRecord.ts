@@ -134,7 +134,7 @@ export function runRecord(
       answer,
       before,
       edges,
-      lent: [...lent],
+      lent,
       usedRequest: requestUse.used,
       ...(owned && { input: { version, ...owned } }),
     });

@@ -22,16 +22,16 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
   /** The preceding execution of this unit may now be in a different record. */
   readonly before?: IAnswer | null;
   readonly edges: readonly IEdge[];
-  readonly lent?: readonly IRecord[];
+  readonly lent?: ReadonlySet<IRecord>;
   readonly input?: Pick<IRecord, "version"> & IOwnedInput;
   readonly fromShared?: boolean;
   readonly usedRequest?: boolean;
 }): IAnswer {
   const { store }: IRequest = request;
-  const { answer, edges, lent = [], input, fromShared, usedRequest }: typeof props = props;
+  const { answer, edges, lent, input, fromShared, usedRequest }: typeof props = props;
   // Even an equal answer can have switched dependencies. A new record has no readers yet.
   if (record.serial !== 0) request.borrowed = undefined;
-  const accepted: IAnswer = acceptAnswer(store, record, answer, props.before);
+  const accepted: IAnswer = acceptAnswer(store, record, answer, props.before, request.projected);
   if (input) {
     // If execution (a child query or `acceptAnswer`) newly marked any owned input
     // object as `kept`, re-measure via `measureValue` so shared elements are
@@ -64,22 +64,26 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
   let mixedScope: boolean = Boolean(usedRequest);
   for (let i: number = 0; i < record.lent.length; ++i) {
     const child: IRecord = record.lent[i]!;
+    if (!child.released && lent?.has(child)) continue;
     child.lenders?.delete(record);
     if (child.lenders?.size === 0) child.lenders = undefined;
   }
-  const liveLent: IRecord[] = [];
-  for (let i: number = 0; i < lent.length; ++i) {
-    const child: IRecord = lent[i]!;
+  // The frame already collected distinct children in read order. Reuse the
+  // record's slots, updating reverse links only for new or moved children.
+  let slot = 0;
+  for (const child of lent ?? []) {
     const childScope: string = child.installation;
     if (!mixedScope && childScope !== "" && childScope !== ownScope)
       mixedScope = true;
     if (child.released) continue;
-    const slot: number = liveLent.length;
-    liveLent.push(child);
-    child.lenders ??= new Map();
-    child.lenders.set(record, slot);
+    if (record.lent[slot] !== child || child.lenders?.get(record) !== slot) {
+      record.lent[slot] = child;
+      child.lenders ??= new Map();
+      child.lenders.set(record, slot);
+    }
+    ++slot;
   }
-  record.lent = liveLent;
+  record.lent.length = slot;
   linkEdges(request, record, edges);
   record.installation = mixedScope ? "\0" : ownScope;
   record.verified = place.forest.stamp;

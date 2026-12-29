@@ -23,6 +23,7 @@ export function acceptAnswer(
   record: IRecord,
   answer: IAnswer,
   previous: IAnswer | null = record.answer,
+  projected?: WeakSet<object>,
 ): IAnswer {
   const { query, answer: before }: IRecord = record;
   // A settled answer gives the same values at every read, so an equal one goes before anything
@@ -31,7 +32,7 @@ export function acceptAnswer(
   if (before && query.settled && !query.opaque && equalValues(before, answer, query.frozen))
     return before;
   const fresh: IFresh = query.opaque
-    ? ownOpaque(store, answer, query)
+    ? ownOpaque(store, answer, query, projected)
     : ownPlain(store, answer, query, previous);
   if (before && (query.opaque
     ? equalObjects(query, before, fresh.answer)
@@ -99,32 +100,35 @@ function equalObjects(query: IQuery, before: IAnswer, after: IAnswer): boolean {
     query.equals(before.value, after.value);
 }
 
-function ownOpaque(store: IStore, answer: IAnswer, query: IQuery): IFresh {
+function ownOpaque(store: IStore, answer: IAnswer, query: IQuery, projected?: WeakSet<object>): IFresh {
   const raw = answer.value;
   if (
     (query.borrowable || query.shareable) &&
     raw !== null &&
     typeof raw === "object"
   ) {
-    const existing: ReadonlyMap<object, number> | undefined =
+    let valueOwners: ReadonlyMap<object, number> | undefined =
       store.kept.get(raw)?.owners ?? store.opaqueKept.get(raw);
-    const valueOwners: Map<object, number> = existing
-      ? new Map(existing)
-      : new Map();
-    if (!existing) {
+    // A finding can point back into the value. Charge its slot, but walk the target
+    // only once and keep finding-only owners out of the forwarded value.
+    const seen = new Set<object>();
+    if (valueOwners === undefined) {
+      const measured = new Map<object, number>();
       const valueBytes: number = inspectOpaque(store, raw, (item, bytes) => {
-        valueOwners.set(item, bytes);
-      });
-      if (!valueOwners.has(raw))
-        valueOwners.set(raw, valueBytes > 8 ? valueBytes : 8);
-    }
+        measured.set(item, bytes);
+      }, seen, projected);
+      if (!measured.has(raw)) measured.set(raw, Math.max(8, valueBytes));
+      valueOwners = measured;
+    } else seen.add(raw);
     const owners: Map<object, number> = new Map(valueOwners);
     const restBytes: number = inspectOpaque(
       store,
-      { ...answer, value: null },
+      answer,
       (item, bytes) => {
         owners.set(item, bytes);
       },
+      seen,
+      projected,
     );
     owners.set(answer, restBytes > 8 ? restBytes : 8);
     return { answer, owners, valueOwners, isAsBuilt: true };
@@ -132,7 +136,7 @@ function ownOpaque(store: IStore, answer: IAnswer, query: IQuery): IFresh {
   const owners: Map<object, number> = new Map();
   const measured: number = inspectOpaque(store, answer, (item, bytes) => {
     owners.set(item, bytes);
-  });
+  }, undefined, projected);
   owners.set(answer, measured > 8 ? measured : 8);
   return { answer, owners, valueOwners: new Map(), isAsBuilt: true };
 }

@@ -3,11 +3,173 @@ import { types } from "node:util";
 import vm from "node:vm";
 import { test } from "vitest";
 
+import { box } from "../test/box";
 import { read } from "../test/read";
 import { createDatabase } from "./createDatabase";
 import { collectionKind } from "./inputs/collectionKind";
 import { isArrayBuffer } from "./inputs/isArrayBuffer";
 import { inspectOpaque } from "./inspectOpaque";
+import { releaseRecord } from "./releaseRecord";
+
+test.each([8, 16])("inspects %i projected parts through edit and undo without describing them again", (size) => {
+  const db = createDatabase({ brands: types });
+  const describe = Object.getOwnPropertyDescriptor;
+  try {
+    const projected = new Set<object>();
+    let descriptors = 0;
+    const query = db.register<null, { parts: readonly object[] }, never>({
+      name: "test.opaqueProjection",
+      opaque: true,
+      execute(context) {
+        const parts = context.member("model", "box")?.field("parts")?.value;
+        assert.ok(parts);
+        projected.add(parts);
+        for (const part of parts) {
+          projected.add(part);
+          assert.ok(part.shape);
+          projected.add(part.shape);
+        }
+        // This sibling is visited after the declaration, and must still be
+        // inspected through descriptors without evaluating its getter.
+        const sibling = Object.freeze({
+          get secret() { throw new Error("Unexpected accessor call"); },
+        });
+        return { success: true, value: { sibling, parts } };
+      },
+    });
+    const scans: number[] = [];
+    for (const width of [1, 2, 1]) {
+      const parts = Array.from({ length: size }, (_, i) => ({
+        ...box(i === size - 1 ? width : i + 1).parts[0]!, id: String(i),
+      }));
+      assert.ok(db.submit("", [{ ...box(), parts }]).success);
+      descriptors = 0;
+      Object.getOwnPropertyDescriptor = (item: object, key: PropertyKey) => {
+        if (projected.has(item)) ++descriptors;
+        return describe(item, key);
+      };
+      const answer = read(db, (context) => query(context, { input: null }));
+      Object.getOwnPropertyDescriptor = describe;
+      assert.ok(answer.success);
+      assert.deepEqual(answer.value.parts, parts);
+      scans.push(descriptors);
+      const record = [...db.store.records.values()].find((item) => item.query.name === "test.opaqueProjection")!;
+      assert.ok(record.answer);
+      const bytes = inspectOpaque(db.store, record.answer, () => {});
+      assert.equal(record.owners.answer.get(record.answer), bytes);
+    }
+    assert.deepEqual(scans, [0, 0, 0]);
+  } finally {
+    Object.getOwnPropertyDescriptor = describe;
+    db.close();
+  }
+});
+
+test.each([8, 16])("inspects %i shared result and finding rows once and forwards only value owners", (size) => {
+  const db = createDatabase({ brands: types });
+  try {
+    let scans = 0;
+    const rows = Array.from({ length: size }, (_, index) =>
+      new Proxy([index, index + 1], {
+        ownKeys(target) {
+          ++scans;
+          return Reflect.ownKeys(target);
+        },
+      }));
+    const payload = new ArrayBuffer(256);
+    const extra = new ArrayBuffer(128);
+    const child = db.register<null, { rows: number[][]; payload: ArrayBuffer }, "range">({
+      name: "test.resultWithMeasurements",
+      opaque: true,
+      borrowable: true,
+      execute() {
+        const answer = {
+          success: true as const,
+          value: { rows, payload },
+          warnings: rows.map((value, index) => ({
+            domain: "compiler" as const, producer: "test.resultWithMeasurements",
+            kind: "range" as const, severity: "warning" as const, path: "" as const,
+            segments: [index], sources: [] as const, iterations: [] as const,
+            value, expected: "One sample", reason: "Two samples", fix: "Choose one sample",
+          })),
+        };
+        Object.defineProperty(answer, Symbol(), { value: extra });
+        Object.defineProperty(answer, "computed", {
+          enumerable: true,
+          get() { throw new Error("Admission invoked an accessor"); },
+        });
+        return answer;
+      },
+    });
+    const forward = db.register<number, object, "range">({
+      name: "test.forwardResult",
+      opaque: true,
+      borrowable: true,
+      execute(context, { input }) {
+        const result = child(context, { input: null });
+        assert.ok(result.success);
+        assert.equal(result.warnings?.length, size);
+        if (input === 0) {
+          assert.equal(scans, size);
+          return {
+            success: true,
+            value: result.value,
+            warnings: [
+              ...result.warnings!,
+              { ...result.warnings![0]!, reason: "Forwarded measurement", value: [size] },
+            ],
+          };
+        }
+        return { success: true, value: result.value };
+      },
+    });
+    for (let i = 0; i < size; ++i) {
+      const result = read(db, (context) => forward(context, { input: i }));
+      assert.ok(result.success);
+      assert.equal(db.store.opaqueKept.get(result.value)?.has(extra), false);
+      assert.equal(result.warnings?.length ?? 0, i === 0 ? size + 1 : 0);
+      if (i === 0) assert.equal(result.warnings!.at(-1)!.reason, "Forwarded measurement");
+    }
+    // Each admission checks the mutable rows its findings expose. Siblings
+    // forwarding only the value need no scans, nor does a retained read.
+    assert.equal(scans, 2 * size);
+    const held = read(db, (context) => forward(context, { input: 0 }));
+    assert.ok(held.success);
+    assert.equal(scans, 2 * size);
+    assert.deepEqual(db.store.charges.get(payload), { references: size + 1, bytes: 256 });
+    assert.deepEqual(db.store.charges.get(extra), { references: 1, bytes: 128 });
+    const original = [...db.store.records.values()].find((item) => item.query.name === "test.resultWithMeasurements")!;
+    releaseRecord(db.store, original);
+    assert.equal(db.store.charges.has(extra), false);
+    assert.equal(db.store.charges.get(payload)?.references, size);
+    assert.equal(db.store.opaqueKept.has(held.value), true);
+    assert.equal(read(db, (context) => forward(context, { input: 0 })), held);
+    assert.equal(scans, 2 * size);
+  } finally {
+    db.close();
+  }
+  assert.equal(db.store.bytes, 0);
+});
+
+test("an opaque result cannot hide a query handle on its non-enumerable answer fields", () => {
+  const db = createDatabase();
+  try {
+    const query = db.register<null, object, never>({
+      name: "test.hiddenContext",
+      opaque: true,
+      borrowable: true,
+      execute(context) {
+        const answer = { success: true as const, value: {} };
+        Object.defineProperty(answer, Symbol(), { value: context });
+        return answer;
+      },
+    });
+    assert.throws(() => read(db, (context) => query(context, { input: null })), /A query handle escaped/u);
+    assert.equal(db.store.opaqueKept.size, 0);
+  } finally {
+    db.close();
+  }
+});
 
 test("opaque buffer probes follow distinct storage even with multiple views and cycles", (): void => {
   const backing: ArrayBuffer = new ArrayBuffer(64);
