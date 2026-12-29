@@ -402,3 +402,83 @@ test("#8152: admits near-unit dyadic steepness prefixes below one and refuses th
   assert.throws(() => k3Unresolved.value.frame(0)(0, 0), RangeError);
   assert.throws(() => k3Unresolved.value.ground(0).height(0, 0), RangeError);
 });
+
+test("counts conversions from wind modes to wave tables", () => {
+  const g: number = 9.80665;
+  const OrigFloat64 = globalThis.Float64Array;
+  const OrigInt32 = globalThis.Int32Array;
+  const bytesByCount = new Map<number, number>();
+
+  // Verify why rounded length = (2*pi)/k must be preserved for bit identity:
+  // at k = prev(2*pi), RN((2*pi) / RN((2*pi)/k)) differs from k by 2 ulps.
+  const tau: number = 2 * Math.PI;
+  const prevTau: number = AutoMovieGeometryMath.adjacentFloat64(tau, false);
+  const roundedLen: number = tau / prevTau;
+  assert.notEqual(tau / roundedLen, prevTau);
+
+  for (const count of [8, 16]) {
+    let f64Count: number = 0;
+    let i32Count: number = 0;
+    let bytes: number = 0;
+    const WrappedF64 = new Proxy(OrigFloat64, {
+      construct(target, argArray, newTarget) {
+        const inst = Reflect.construct(target, argArray, newTarget) as Float64Array;
+        ++f64Count;
+        bytes += inst.byteLength;
+        return inst;
+      },
+    });
+    const WrappedI32 = new Proxy(OrigInt32, {
+      construct(target, argArray, newTarget) {
+        const inst = Reflect.construct(target, argArray, newTarget) as Int32Array;
+        ++i32Count;
+        bytes += inst.byteLength;
+        return inst;
+      },
+    });
+    const drawSpy = vi.spyOn(AutoMovieGeometrySpectralField, "drawSpatial");
+    const sqrtSpy = vi.spyOn(Math, "sqrt");
+    const minSpy = vi.spyOn(Math, "min");
+    try {
+      (globalThis as { Float64Array: typeof Float64Array }).Float64Array = WrappedF64;
+      (globalThis as { Int32Array: typeof Int32Array }).Int32Array = WrappedI32;
+      const direct = AutoMoviePhysicsFluidWaves.prepare(sea({ count, choppiness: 0.5 }), g);
+      assert.equal(direct.success, true);
+      assert.equal(drawSpy.mock.calls.length, 1);
+      assert.equal(sqrtSpy.mock.calls.filter(([v]) => v === g).length, 1);
+      assert.equal(minSpy.mock.calls.filter(([v, m]) => v === 0.5 && m > 0.5).length, 1);
+      // 1 compact mode buffer (6*N) + <= 26 packed/scratch Float64Arrays + 1 Int32Array.
+      assert.ok(f64Count <= 27, `N=${count}: wind sea Float64Array count ${f64Count} > 27`);
+      assert.ok(i32Count <= 1, `N=${count}: wind sea Int32Array count ${i32Count} > 1`);
+      bytesByCount.set(count, bytes);
+
+      // Zero-choppiness wind sea skips the 4 Jacobian Float64Arrays and Int32Array.
+      f64Count = 0;
+      i32Count = 0;
+      const flatWind = AutoMoviePhysicsFluidWaves.prepare(sea({ count, choppiness: 0 }), g);
+      assert.equal(flatWind.success, true);
+      assert.equal(i32Count, 0);
+      assert.ok(f64Count <= 23, `N=${count}: flat wind sea Float64Array count ${f64Count} > 23`);
+
+      // Capped choppiness still succeeds with warning only on cap.
+      const capped = AutoMoviePhysicsFluidWaves.prepare(
+        sea({ wind: { x: 0, y: 0, z: 12 }, shortest: 0.3, count, choppiness: 1 }),
+        g,
+      );
+      assert.equal(capped.success, true);
+      assert.equal(capped.warnings?.length, 1);
+      assert.equal(capped.warnings![0]!.severity, "warning");
+    } finally {
+      (globalThis as { Float64Array: typeof Float64Array }).Float64Array = OrigFloat64;
+      (globalThis as { Int32Array: typeof Int32Array }).Int32Array = OrigInt32;
+      drawSpy.mockRestore();
+      sqrtSpy.mockRestore();
+      minSpy.mockRestore();
+    }
+  }
+
+  // Linear O(N) byte growth between N = 8 and 2N = 16.
+  const b8: number = bytesByCount.get(8)!;
+  const b16: number = bytesByCount.get(16)!;
+  assert.ok(b16 > b8 && b16 - b8 <= (8 * 27 + 4) * 8, `wind bytes ${b8} -> ${b16}`);
+});

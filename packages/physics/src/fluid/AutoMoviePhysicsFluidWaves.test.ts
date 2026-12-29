@@ -423,4 +423,162 @@ describe("AutoMoviePhysicsFluidWaves.prepareWater", (): void => {
       velocity: { x: 0, y: 0, z: 0 },
     });
   });
+
+  test("counts water preparation by displacement demand", (): void => {
+    const CTORS = [
+      "Float64Array",
+      "Float32Array",
+      "Int32Array",
+      "Uint32Array",
+      "Int16Array",
+      "Uint16Array",
+      "Int8Array",
+      "Uint8Array",
+      "ArrayBuffer",
+      "DataView",
+    ] as const;
+    const observeBuffers = <T>(fn: () => T): { value: T; count: number; bytes: number } => {
+      const globals = globalThis as Record<string, unknown>;
+      const originals = new Map<string, unknown>();
+      let count: number = 0;
+      let bytes: number = 0;
+      for (const name of CTORS) {
+        const orig = globals[name] as new (...args: unknown[]) => { byteLength?: number };
+        originals.set(name, orig);
+        globals[name] = new Proxy(orig, {
+          construct(target, argArray, newTarget) {
+            const inst = Reflect.construct(target, argArray, newTarget) as { byteLength?: number };
+            ++count;
+            bytes += inst.byteLength ?? 0;
+            return inst;
+          },
+        });
+      }
+      try {
+        return { value: fn(), count, bytes };
+      } finally {
+        for (const [name, orig] of originals) globals[name] = orig;
+      }
+    };
+
+    // 1. Still water (absent waves) and refusal fallbacks allocate 0 typed buffers (0 bytes).
+    const stillRun = observeBuffers(() =>
+      AutoMoviePhysicsFluidWaves.prepareWater(BASE_WATER, GRAVITY),
+    );
+    assert.equal(stillRun.value.success, true);
+    assert.equal(stillRun.count, 0);
+    assert.equal(stillRun.bytes, 0);
+
+    const refusedWaterRun = observeBuffers(() =>
+      AutoMoviePhysicsFluidWaves.prepareWater(
+        {
+          ...BASE_WATER,
+          waves: { type: "gerstner", level: 0.25, waves: [{ ...WAVE, amplitude: 0 }] },
+        },
+        GRAVITY,
+      ),
+    );
+    assert.equal(refusedWaterRun.value.success, false);
+    assert.equal(refusedWaterRun.count, 0);
+    assert.equal(refusedWaterRun.bytes, 0);
+
+    const refusedGerstnerRun = observeBuffers(() =>
+      AutoMoviePhysicsFluidWaves.prepare(
+        { type: "gerstner", level: 0.25, waves: [{ ...WAVE, amplitude: 0 }] },
+        GRAVITY,
+      ),
+    );
+    assert.equal(refusedGerstnerRun.value.success, false);
+    assert.equal(refusedGerstnerRun.count, 0);
+    assert.equal(refusedGerstnerRun.bytes, 0);
+
+    // 2. Still water preserves fresh public vectors, binary64 overflow refusal, plan snapshot
+    //    isolation, and Float32 0.005 storage checks without touching caller sentinels.
+    const still = stillRun.value.value;
+    const s1 = still.at(1, 2, 3);
+    (s1.normal as { x: number }).x = 9;
+    (s1.velocity as { y: number }).y = 9;
+    const s2 = still.at(1, 2, 3);
+    assert.deepEqual(s2.normal, { x: 0, y: 1, z: 0 });
+    assert.deepEqual(s2.velocity, { x: 0, y: 0, z: 0 });
+    const gStill = still.ground(0);
+    assert.notEqual(gStill.normal!(0, 0), gStill.normal!(0, 0));
+    assert.throws(() => still.particle(Infinity, 0, 0), RangeError);
+
+    const nonFiniteWater = AutoMoviePhysicsFluidWaves.prepareWater(
+      { ...BASE_WATER, height: Infinity },
+      GRAVITY,
+    );
+    assert.equal(nonFiniteWater.success, true);
+    assert.throws(() => nonFiniteWater.value.at(0, 0, 0), RangeError);
+    assert.throws(() => nonFiniteWater.value.ground(0).height(0, 0), RangeError);
+
+    const restPlan = new Float64Array([1.25, -2.5, 2 ** 25, 0]);
+    const stillPlan = still.lagrangian(restPlan);
+    restPlan.fill(0);
+    const frameRun = observeBuffers(() => stillPlan(0));
+    assert.equal(frameRun.count, 0);
+    const f64Pos = new Float64Array(3);
+    const f64Norm = new Float64Array(3);
+    frameRun.value.sampleInto(0, f64Pos, 0, f64Norm, 0);
+    assert.deepEqual(Array.from(f64Pos), [1.25, 1.5, -2.5]);
+    assert.deepEqual(Array.from(f64Norm), [0, 1, 0]);
+
+    const f32Pos = new Float32Array([7, 8, 9]);
+    const f32Norm = new Float32Array([4, 5, 6]);
+    assert.throws(
+      () => frameRun.value.sampleInto(1, f32Pos, 0, f32Norm, 0),
+      RangeError,
+    );
+    assert.deepEqual(Array.from(f32Pos), [7, 8, 9]);
+    assert.deepEqual(Array.from(f32Norm), [4, 5, 6]);
+
+    // 3. Flat seas (D = 0, M > 0) omit the 4 Jacobian Float64Arrays + Int32Array vs displaced (D = M).
+    for (const count of [8, 16]) {
+      const flatRun = observeBuffers(() =>
+        AutoMoviePhysicsFluidWaves.prepareWater(
+          {
+            ...BASE_WATER,
+            waves: {
+              type: "gerstner",
+              level: 0,
+              waves: Array.from({ length: count }, () => ({
+                ...WAVE,
+                amplitude: 0.2 / count,
+                steepness: 0,
+              })),
+            },
+          },
+          GRAVITY,
+        ),
+      );
+      const dispRun = observeBuffers(() =>
+        AutoMoviePhysicsFluidWaves.prepareWater(
+          {
+            ...BASE_WATER,
+            waves: {
+              type: "gerstner",
+              level: 0,
+              waves: Array.from({ length: count }, () => ({
+                ...WAVE,
+                amplitude: 0.2 / count,
+                steepness: 0.4 / count,
+              })),
+            },
+          },
+          GRAVITY,
+        ),
+      );
+      assert.equal(flatRun.value.success, true);
+      assert.equal(dispRun.value.success, true);
+      assert.ok(
+        flatRun.count <= 22 && flatRun.count < dispRun.count,
+        `M=${count}: flat (${flatRun.count}) must allocate fewer buffers than displaced (${dispRun.count})`,
+      );
+      assert.ok(
+        flatRun.bytes < dispRun.bytes,
+        `M=${count}: flat bytes (${flatRun.bytes}) must stay below displaced (${dispRun.bytes})`,
+      );
+    }
+  });
 });

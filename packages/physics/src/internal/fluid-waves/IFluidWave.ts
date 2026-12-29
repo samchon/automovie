@@ -1,7 +1,7 @@
 /**
  * One admitted Gerstner wave with its unit-bearing products precomputed:
  * wavevector, radian phase, angular frequency, horizontal reach, slope,
- * rise and travel rates, and the steepness Jacobian terms.
+ * and rise and travel rates.
  */
 export interface IFluidWave {
   amplitude: number;
@@ -16,7 +16,4 @@ export interface IFluidWave {
   riseRate: number;
   travelX: number;
   travelZ: number;
-  xx: number;
-  xz: number;
-  zz: number;
 }

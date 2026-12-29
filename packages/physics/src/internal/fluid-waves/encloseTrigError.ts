@@ -28,7 +28,10 @@ export function encloseTrigError(
   const n: number = Math.round(angle * INV_PI_HALF);
   let rLo: number;
   let rHi: number;
-  if (Math.abs(n) <= EXACT_SPLIT_MAX_N) {
+  if (n === 0) {
+    rLo = angle;
+    rHi = angle;
+  } else if (Math.abs(n) <= EXACT_SPLIT_MAX_N) {
     const c0: number = n * PI_HALF_C0;
     const c1: number = n * PI_HALF_C1;
     const t0Lo: number = lowerSum(angle, -c0);
@@ -80,8 +83,15 @@ export function encloseTrigError(
       pLo = lowerSum(SIN_COEFFS_LO[k]!, -mHi);
       pHi = upperSum(SIN_COEFFS_HI[k]!, -mLo);
     }
-    const sLo: number = mulIntervalLo(rLo, rHi, pLo, pHi);
-    const sHi: number = mulIntervalHi(rLo, rHi, pLo, pHi);
+    let sLo: number;
+    let sHi: number;
+    if (pLo >= 0) {
+      sLo = rLo >= 0 ? lowerProduct(rLo, pLo) : -upperProduct(-rLo, pHi);
+      sHi = rHi >= 0 ? upperProduct(rHi, pHi) : -lowerProduct(-rHi, pLo);
+    } else {
+      sLo = mulIntervalLo(rLo, rHi, pLo, pHi);
+      sHi = mulIntervalHi(rLo, rHi, pLo, pHi);
+    }
     const rem: number = upperProduct(upperPow(rAbs, 17), INV_FACT_17_HI);
     sinLo = Math.max(-1, lowerSum(sLo, -rem));
     sinHi = Math.min(1, upperSum(sHi, rem));

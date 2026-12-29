@@ -17,7 +17,7 @@ import { upperSum } from "../clearance/upperSum";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { describeKernelRefusal } from "../validation-shared/describeKernelRefusal";
 import type { IExactSteepness } from "./IExactSteepness";
-import type { IFluidWave } from "./IFluidWave";
+import type { IPackedWaveTable } from "./IPackedWaveTable";
 import { createExactSteepness } from "./createExactSteepness";
 import { prepareWaveSum } from "./prepareWaveSum";
 import { refuseFluidWaves } from "./refuseFluidWaves";
@@ -30,9 +30,12 @@ import { upperHypot2 } from "./upperHypot2";
  */
 const STEEPEST: number = 1 / 2;
 
+/** Stride of compact active wind-mode records: `[dirX, dirZ, amp, slope, length, phaseDeg]`. */
+const MODE_STRIDE: number = 6;
+
 /**
- * Admit Gerstner waves, or lower a wind sea to them first, and bind the
- * readers.
+ * Admit Gerstner waves, or lower a wind sea directly into packed tables through
+ * the same admission pass, and bind the readers.
  *
  * A wind sea draws a Phillips-spectrum band and scales its slopes by the
  * choppiness, or by the greatest one it can have and a warning. Authored waves
@@ -108,19 +111,31 @@ export function prepareFluidWaves(
       highest <= lowest ||
       AutoMovieGeometryMath.overflowsBinary64(highest / lowest)
     )
-      return refuseFluidWaves("spectrum", "shortest", sea.shortest,
-        "Give a representable band containing wind-wave energy.");
+      return refuseFluidWaves(
+        "spectrum",
+        "shortest",
+        sea.shortest,
+        "Give a representable band containing wind-wave energy.",
+      );
     const dx: number = sea.wind.x / windSpeed;
     const dz: number = sea.wind.z / windSpeed;
-    const waves: IAutoMovieFluidWavesGerstner.IWave[] = [];
+    // Store active drawn modes directly in one compact typed buffer (zero IWave objects).
+    const modes = new Float64Array(count * MODE_STRIDE);
+    let activeCount: number = 0;
     let totalSlope: number = 0;
     for (const mode of AutoMovieGeometrySpectralField.drawSpatial({
-      lowest, highest, count, seed: sea.seed, spread: 90,
+      lowest,
+      highest,
+      count,
+      seed: sea.seed,
+      spread: 90,
       direction: { x: dx, y: 0, z: dz },
       // Convert the omega^-5 tail to k using omega^2 = g k.
       density: (k: number): number => {
         const ratio: number = inverseScale / k;
-        return 0.00405 * AutoMovieGeometryMath.exp(-(ratio * ratio)) / k / k / k;
+        return (
+          (0.00405 * AutoMovieGeometryMath.exp(-(ratio * ratio))) / k / k / k
+        );
       },
     })) {
       const k: number = AutoMovieGeometryMath.hypot(
@@ -135,48 +150,112 @@ export function prepareFluidWaves(
       if (amplitude === 0) continue;
       const slope: number = amplitude * k;
       totalSlope += slope;
-      waves.push({
-        direction: mode.vector,
-        amplitude,
-        steepness: slope,
-        length: (2 * Math.PI) / k,
-        phase: (mode.phase * 180) / Math.PI,
-      });
+      const base: number = activeCount * MODE_STRIDE;
+      modes[base] = mode.vector.x;
+      modes[base + 1] = mode.vector.z;
+      modes[base + 2] = amplitude;
+      modes[base + 3] = slope;
+      // Preserve exact rounded length and degree phase for bit-identical admission.
+      modes[base + 4] = (2 * Math.PI) / k;
+      modes[base + 5] = (mode.phase * 180) / Math.PI;
+      ++activeCount;
     }
     // The summed slope can overflow for an extreme wind sea.
     if (
-      waves.length === 0 ||
+      activeCount === 0 ||
       AutoMovieGeometryMath.overflowsBinary64(totalSlope)
     )
-      return refuseFluidWaves("spectrum", "wind", windSpeed, "Give a wind sea with representable energy and slopes.");
+      return refuseFluidWaves(
+        "spectrum",
+        "wind",
+        windSpeed,
+        "Give a wind sea with representable energy and slopes.",
+      );
     const greatest: number = STEEPEST / totalSlope;
-    const applied = Math.min(choppiness, greatest);
-    for (const wave of waves) wave.steepness *= applied;
-    const drawn: ReturnType<typeof prepareFluidWaves> =
-      prepareFluidWaves({ type: "gerstner", level: sea.level, waves }, gravity);
+    const applied: number = Math.min(choppiness, greatest);
+    const drawn = admitWaves(
+      sea.level,
+      gravity,
+      activeCount,
+      null,
+      modes,
+      applied,
+    );
     return !drawn.success || choppiness <= greatest
       ? drawn
       : {
           ...drawn,
-          warnings: [{
-            ...describeKernelRefusal(refuseFluidWaves(
-              "steepness",
-              "choppiness",
-              choppiness,
-              "State a choppiness in the range, a weaker wind or a longer shortest wave.",
-              { type: "range", minimum: 0, maximum: greatest, unit: "ratio" },
-            )),
-            severity: "warning",
-            reason: `The crests of this sea could fold over at a choppiness of ${choppiness}, so it has one of ${greatest}.`,
-          }],
+          warnings: [
+            {
+              ...describeKernelRefusal(
+                refuseFluidWaves(
+                  "steepness",
+                  "choppiness",
+                  choppiness,
+                  "State a choppiness in the range, a weaker wind or a longer shortest wave.",
+                  {
+                    type: "range",
+                    minimum: 0,
+                    maximum: greatest,
+                    unit: "ratio",
+                  },
+                ),
+              ),
+              severity: "warning",
+              reason: `The crests of this sea could fold over at a choppiness of ${choppiness}, so it has one of ${greatest}.`,
+            },
+          ],
         };
   }
   if (sea.waves.length === 0)
-    return refuseFluidWaves("waves", "waves", 0, "Give at least one authored wave.");
+    return refuseFluidWaves(
+      "waves",
+      "waves",
+      0,
+      "Give at least one authored wave.",
+    );
+  return admitWaves(
+    sea.level,
+    gravity,
+    sea.waves.length,
+    sea.waves,
+    null,
+    1,
+  );
+}
+
+/**
+ * Shared single-pass wave admission for both authored Gerstner declarations and
+ * compact wind-mode records, packing validated rows directly into typed arrays.
+ */
+function admitWaves(
+  level: number,
+  gravity: number,
+  count: number,
+  authored: readonly IAutoMovieFluidWavesGerstner.IWave[] | null,
+  modes: Float64Array | null,
+  applied: number,
+):
+  | IAutoMovieResult.ISuccess<
+      AutoMoviePhysicsFluidWaves.IPrepared,
+      IAutoMovieGeometryKernelError<AutoMoviePhysicsFluidWaves.RefusalKind>
+    >
+  | IKernelRefusal<AutoMoviePhysicsFluidWaves.RefusalKind> {
   const root: number = Math.sqrt(gravity);
-  const waves: IFluidWave[] = [];
+  let ampArr: Float64Array | null = null;
+  let kxArr: Float64Array | null = null;
+  let kzArr: Float64Array | null = null;
+  let phaseArr: Float64Array | null = null;
+  let freqArr: Float64Array | null = null;
+  let shiftXArr: Float64Array | null = null;
+  let shiftZArr: Float64Array | null = null;
+  let slopeXArr: Float64Array | null = null;
+  let slopeZArr: Float64Array | null = null;
+  let riseRateArr: Float64Array | null = null;
+  let travelXArr: Float64Array | null = null;
+  let travelZArr: Float64Array | null = null;
   let crest: number = 0;
-  let heightBound: number = Math.abs(sea.level);
+  let heightBound: number = Math.abs(level);
   let steepness: number = 0;
   let steepnessLower: number = 0;
   let steepnessUpper: number = 0;
@@ -187,28 +266,48 @@ export function prepareFluidWaves(
   let slopeBound: number = 0;
   let riseRateBound: number = 0;
   let travelRateBound: number = 0;
-  for (const [i, wave] of sea.waves.entries()) {
+  for (let i: number = 0; i < count; ++i) {
     const axis: string = `waves[${i}]`;
-    if (wave.amplitude <= 0)
+    let amplitude: number;
+    let length: number;
+    let dirX: number;
+    let dirZ: number;
+    let phase: number;
+    let s: number;
+    if (authored !== null) {
+      const wave: IAutoMovieFluidWavesGerstner.IWave = authored[i]!;
+      amplitude = wave.amplitude;
+      length = wave.length;
+      dirX = wave.direction.x;
+      dirZ = wave.direction.z;
+      phase = wave.phase ?? 0;
+      s = wave.steepness;
+    } else {
+      const base: number = i * MODE_STRIDE;
+      dirX = modes![base]!;
+      dirZ = modes![base + 1]!;
+      amplitude = modes![base + 2]!;
+      s = modes![base + 3]! * applied;
+      length = modes![base + 4]!;
+      phase = modes![base + 5]!;
+    }
+    if (amplitude <= 0)
       return refuseFluidWaves(
         "waves",
         `${axis}.amplitude`,
-        wave.amplitude,
+        amplitude,
         "Give a positive amplitude in metres.",
       );
-    const k: number = (2 * Math.PI) / wave.length;
+    const k: number = (2 * Math.PI) / length;
     // A subnormal wavelength overflows the wavenumber, and an unbounded one leaves none.
     if (k <= 0 || AutoMovieGeometryMath.overflowsBinary64(k))
       return refuseFluidWaves(
         "waves",
         `${axis}.length`,
-        wave.length,
+        length,
         "Give a positive wavelength with a finite positive wavenumber.",
       );
-    const directionScale: number = Math.max(
-      Math.abs(wave.direction.x),
-      Math.abs(wave.direction.z),
-    );
+    const directionScale: number = Math.max(Math.abs(dirX), Math.abs(dirZ));
     if (directionScale === 0)
       return refuseFluidWaves(
         "waves",
@@ -216,8 +315,6 @@ export function prepareFluidWaves(
         directionScale,
         "Give a nonzero horizontal direction.",
       );
-    const phase: number = wave.phase ?? 0;
-    const s: number = wave.steepness;
     if (!(s >= 0) || s >= 1)
       return refuseFluidWaves(
         "steepness",
@@ -239,10 +336,14 @@ export function prepareFluidWaves(
       // the outward upper bound reaches 1 while the lower bound stays below 1.
       const rawUpper: number = steepnessUpper + s;
       const nextUpper: number =
-        rawUpper >= 1 ? 1 : AutoMovieGeometryMath.adjacentFloat64(rawUpper, true);
+        rawUpper >= 1
+          ? 1
+          : AutoMovieGeometryMath.adjacentFloat64(rawUpper, true);
       const rawLower: number = steepnessLower + s;
       const nextLower: number =
-        rawLower <= 0 ? 0 : AutoMovieGeometryMath.adjacentFloat64(rawLower, false);
+        rawLower <= 0
+          ? 0
+          : AutoMovieGeometryMath.adjacentFloat64(rawLower, false);
       if (nextUpper < 1) {
         steepnessUpper = nextUpper;
         steepnessLower = nextLower;
@@ -255,8 +356,13 @@ export function prepareFluidWaves(
         );
       } else {
         exactSteepness = createExactSteepness();
-        for (let j: number = 0; j <= i; ++j)
-          exactSteepness.add(sea.waves[j]!.steepness);
+        for (let j: number = 0; j < i; ++j)
+          exactSteepness.add(
+            authored !== null
+              ? authored[j]!.steepness
+              : modes![j * MODE_STRIDE + 3]! * applied,
+          );
+        exactSteepness.add(s);
         if (exactSteepness.reachesOne())
           return refuseFluidWaves(
             "steepness",
@@ -270,16 +376,16 @@ export function prepareFluidWaves(
     }
     const frequency: number = root * Math.sqrt(k);
     const reach: number = s / k;
-    const x: number = wave.direction.x / directionScale;
-    const z: number = wave.direction.z / directionScale;
+    const x: number = dirX / directionScale;
+    const z: number = dirZ / directionScale;
     const directionLength: number = AutoMovieGeometryMath.hypot(x, z);
     const dx: number = x / directionLength;
     const dz: number = z / directionLength;
-    const slope: number = wave.amplitude * k;
-    const riseRate: number = wave.amplitude * frequency;
+    const slope: number = amplitude * k;
+    const riseRate: number = amplitude * frequency;
     const travelRate: number = reach * frequency;
-    crest += wave.amplitude;
-    heightBound += wave.amplitude;
+    crest += amplitude;
+    heightBound += amplitude;
     steepness += s;
     maximumWavenumber = Math.max(maximumWavenumber, k);
     // Differentiate the Gerstner sum in space and time, then use the triangle
@@ -320,23 +426,32 @@ export function prepareFluidWaves(
       const rawPacked: number = upperSum(packedUpper, termHi);
       packedUpper = rawPacked >= 1 ? 1 : rawPacked;
     }
-    waves.push({
-      amplitude: wave.amplitude,
-      kx,
-      kz,
-      phase: ((phase % 360) * Math.PI) / 180,
-      frequency,
-      shiftX,
-      shiftZ,
-      slopeX: slope * dx,
-      slopeZ: slope * dz,
-      riseRate,
-      travelX: travelRate * dx,
-      travelZ: travelRate * dz,
-      xx: s * dx * dx,
-      xz: s * dx * dz,
-      zz: s * dz * dz,
-    });
+    if (ampArr === null) {
+      ampArr = new Float64Array(count);
+      kxArr = new Float64Array(count);
+      kzArr = new Float64Array(count);
+      phaseArr = new Float64Array(count);
+      freqArr = new Float64Array(count);
+      shiftXArr = new Float64Array(count);
+      shiftZArr = new Float64Array(count);
+      slopeXArr = new Float64Array(count);
+      slopeZArr = new Float64Array(count);
+      riseRateArr = new Float64Array(count);
+      travelXArr = new Float64Array(count);
+      travelZArr = new Float64Array(count);
+    }
+    ampArr[i] = amplitude;
+    kxArr![i] = kx;
+    kzArr![i] = kz;
+    phaseArr![i] = ((phase % 360) * Math.PI) / 180;
+    freqArr![i] = frequency;
+    shiftXArr![i] = shiftX;
+    shiftZArr![i] = shiftZ;
+    slopeXArr![i] = slope * dx;
+    slopeZArr![i] = slope * dz;
+    riseRateArr![i] = riseRate;
+    travelXArr![i] = travelRate * dx;
+    travelZArr![i] = travelRate * dz;
   }
   // Conservative positive authored deficit `m_auth <= 1 - exactSum` (always > 0 for admitted waves).
   const authoredMargin: number =
@@ -355,15 +470,21 @@ export function prepareFluidWaves(
     minimumMargin = packedUpper === 0 ? 1 : lowerSum(1, -packedUpper);
   } else {
     let everyPackedWithinAuthored: boolean = true;
-    for (let i: number = 0; i < waves.length; ++i) {
-      const w: IFluidWave = waves[i]!;
-      if (w.shiftX === 0 && w.shiftZ === 0) continue;
-      const s: number = sea.waves[i]!.steepness;
+    for (let i: number = 0; i < count; ++i) {
+      const hx: number = shiftXArr![i]!;
+      const hz: number = shiftZArr![i]!;
+      if (hx === 0 && hz === 0) continue;
+      const kx: number = kxArr![i]!;
+      const kz: number = kzArr![i]!;
+      const s: number =
+        authored !== null
+          ? authored[i]!.steepness
+          : modes![i * MODE_STRIDE + 3]! * applied;
       const sign = AutoMovieGeometryBinary64Operations.binary64SumProductsSign([
-        [w.shiftX, w.shiftX, w.kx, w.kx],
-        [w.shiftX, w.shiftX, w.kz, w.kz],
-        [w.shiftZ, w.shiftZ, w.kx, w.kx],
-        [w.shiftZ, w.shiftZ, w.kz, w.kz],
+        [hx, hx, kx, kx],
+        [hx, hx, kz, kz],
+        [hz, hz, kx, kx],
+        [hz, hz, kz, kz],
         [-s, s],
       ]);
       if (sign === undefined || sign > 0) {
@@ -373,14 +494,29 @@ export function prepareFluidWaves(
     }
     minimumMargin = everyPackedWithinAuthored ? authoredMargin : 0;
   }
+  const packed: IPackedWaveTable = {
+    count,
+    ampArr: ampArr!,
+    kxArr: kxArr!,
+    kzArr: kzArr!,
+    phaseArr: phaseArr!,
+    freqArr: freqArr!,
+    shiftXArr: shiftXArr!,
+    shiftZArr: shiftZArr!,
+    slopeXArr: slopeXArr!,
+    slopeZArr: slopeZArr!,
+    riseRateArr: riseRateArr!,
+    travelXArr: travelXArr!,
+    travelZArr: travelZArr!,
+  };
   return {
     success: true,
     value: prepareWaveSum(
-      sea.level,
+      level,
       crest,
       Math.min(steepness, 1),
       maximumWavenumber,
-      waves,
+      packed,
       reachBound,
       minimumMargin,
     ),
