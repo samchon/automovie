@@ -116,7 +116,7 @@ export function collectEvents(
     { statement, friction, sliding, restitution }: ILooseRule,
   ): void {
     if (statement >= 0) return;
-    let list: IAssumedRule[] | undefined = taken.get(pairKey);
+    const list: IAssumedRule[] | undefined = taken.get(pairKey);
     if (list) {
       for (let i: number = 0; i < list.length; ++i) {
         const prev: IAssumedRule = list[i]!;
