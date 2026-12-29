@@ -223,7 +223,8 @@ describe("First-true second search (findFirst)", (): void => {
         {
           type: "condition",
           id: "within-one",
-          predicate: {
+          when: { type: "interval", from: { type: "instant", id: "start" }, to: null },
+          that: {
             type: "within",
             measure: {
               type: "distance",
@@ -237,7 +238,8 @@ describe("First-true second search (findFirst)", (): void => {
         {
           type: "condition",
           id: "at-min",
-          predicate: {
+          when: { type: "interval", from: { type: "instant", id: "start" }, to: null },
+          that: {
             type: "within",
             measure: {
               type: "distance",
@@ -256,6 +258,7 @@ describe("First-true second search (findFirst)", (): void => {
       motion: played.motion,
       statement: played.numberOf("within-one"),
       interval: { start: 0, end: 1 },
+      side: "right",
       first: true,
     });
     assert.ok(judgedFirst.success && judgedFirst.value.first !== null);
@@ -270,6 +273,7 @@ describe("First-true second search (findFirst)", (): void => {
       motion: played.motion,
       statement: played.numberOf("at-min"),
       interval: { start: 0, end: 1 },
+      side: "right",
       first: true,
     });
     assert.ok(judgedMin.success && judgedMin.value.first !== null);
