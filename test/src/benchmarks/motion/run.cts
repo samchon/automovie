@@ -126,7 +126,8 @@ function phaseWriter(folder: string) {
 
 /** One new process per construction. Only the diagnostic pass attaches an inspector. */
 async function constructHuman(folder: string, profile: boolean): Promise<void> {
-  const { constructionSources, buildHuman } = await import("./internal/buildHuman.ts");
+  const { buildHuman } = await import("./internal/buildHuman.ts");
+  const { constructionSources } = await import("./internal/constructionSources.ts");
   const target = nodeTarget(path.join(benchmarkRoot, "test"));
   const { read, sourceMaps } = await loadSources({
     root, benchmarkRoot, target, instrument: constructionSources(profile),

@@ -3,7 +3,9 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "vitest";
 
-import { buildHuman, constructionSources, consumeMesh } from "./buildHuman.ts";
+import { buildHuman } from "./buildHuman.ts";
+import { constructionSources } from "./constructionSources.ts";
+import { consumeMesh } from "./consumeMesh.ts";
 import { verifySeekOrder } from "./verifySeekOrder.ts";
 
 test("construction consumes every component only after materialization and compiler closure", () => {

@@ -29,8 +29,12 @@ test.each([1, 2])("isolate every SDK edit without moving unrelated actors for %i
   assert.deepEqual(edits.distance, stage(1.3));
   assert.deepEqual(edits.insert.statements.slice(2), staging.statements.slice(1));
   assert.equal(edits.insert.statements[1]!.id, "unrelated");
-  assert.equal(edits.reverse?.bodies[1]!.id, count === 1 ? undefined : "person-1");
-  assert.equal(edits.reverse?.statements[1]!.id, count === 1 ? undefined : "person-1Walks");
+  if (count === 1) assert.equal(edits.reverse, undefined);
+  else {
+    assert(edits.reverse);
+    assert.equal(edits.reverse.bodies[1]?.id, "person-1");
+    assert.equal(edits.reverse.statements[1]?.id, "person-1Walks");
+  }
   const touches = (input: IAutoMovieStaging) => {
     const group = input.statements.at(-1)!;
     assert(group.type === "group");

@@ -45,7 +45,7 @@ export function readWalk(
     const beats = instants.filter(({ statement: { path } }) => path.length === 2 && path[0] === id + "Walks");
     for (const [name, expected] of [["off1", 0.35], ["land4", 2.429], ["stands", 2.729]] as const) {
       const t = beats.find(({ statement }) => statement.path[1] === name)?.second;
-      if (t == null || Math.abs(t - expected) > SDK_STAGE_TOLERANCE.time) misses.push(id + " " + name);
+      if (t === null || t === undefined || Math.abs(t - expected) > SDK_STAGE_TOLERANCE.time) misses.push(id + " " + name);
     }
     const contacts = relations.flatMap((relation, index) =>
       relation.statement.path[0] === id + "Walks" ? [{ ...relation, index }] : []);
