@@ -137,6 +137,56 @@ describe("admitDialogueReceipt", (): void => {
       }),
     );
     assert.equal(payloadReads, 0);
+
+    // Rate-specific control: equal-rate stays at 0 resampling passes while 24 kHz -> 48 kHz runs 1 pass.
+    for (const size of [16, 32]) {
+      const samples: Float32Array = new Float32Array(size).fill(0.25);
+      const fixture = createDialogueReceiptFixture({
+        line: "hello",
+        text: "Hello world.",
+        samples,
+        sampleRate: 24_000,
+      });
+      const OriginalFloat64Array: Float64ArrayConstructor = globalThis.Float64Array;
+      const runWithCount = (targetRate: number): { readonly admitted: AutoMovieIngestAudio.IAdmission; readonly resamples: number } => {
+        let resamples: number = 0;
+        globalThis.Float64Array = new Proxy(OriginalFloat64Array, {
+          construct(
+            target: Float64ArrayConstructor,
+            argArray: unknown[],
+            newTarget: Function,
+          ): Float64Array {
+            ++resamples;
+            return Reflect.construct(target, argArray, newTarget) as Float64Array;
+          },
+        });
+        try {
+          return {
+            admitted: admitDialogueReceipt({
+              line: { id: "hello", text: "Hello world." },
+              pcmPath: "hello.wav",
+              pcm: fixture.pcm,
+              receiptPath: "hello.json",
+              receipt: fixture.receiptBytes,
+              sampleRate: targetRate,
+            }),
+            resamples,
+          };
+        } finally {
+          globalThis.Float64Array = OriginalFloat64Array;
+        }
+      };
+      const equal = runWithCount(24_000);
+      const mismatch = runWithCount(48_000);
+      assert.deepEqual(
+        [equal.resamples, equal.admitted.audio.processing.kind, equal.admitted.audio.samples.length],
+        [0, "copy", size],
+      );
+      assert.deepEqual(
+        [mismatch.resamples, mismatch.admitted.audio.processing.kind, mismatch.admitted.audio.samples.length],
+        [1, "resample", size * 2],
+      );
+    }
   });
 
   test("returns the sound beside a receipt that it cannot parse", (): void => {

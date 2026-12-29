@@ -26,7 +26,7 @@ export function readGltfTriangleIndices(
     );
     return raw === null ? undefined : raw;
   }
-  let source: Uint32Array;
+  let source: Uint32Array | null = null;
   if (typeof accessor === "number") {
     const raw: Uint32Array | null = takePart(
       findings,
@@ -36,20 +36,33 @@ export function readGltfTriangleIndices(
     );
     if (raw === null) return undefined;
     source = raw;
-  } else {
-    source = Uint32Array.from({ length: vertexCount }, (_: unknown, i: number): number => i);
   }
-  if (source.length < 3) return new Uint32Array(0);
-  const triangles: number[] = [];
+  const length: number = source !== null ? source.length : vertexCount;
+  if (length < 3 || (mode !== 5 && mode !== 6)) return new Uint32Array(0);
+  const triangles: Uint32Array = new Uint32Array((length - 2) * 3);
+  let out: number = 0;
   if (mode === 5) {
-    for (let i: number = 0; i + 2 < source.length; ++i) {
-      if (i % 2 === 0)
-        triangles.push(source[i]!, source[i + 1]!, source[i + 2]!);
-      else triangles.push(source[i + 1]!, source[i]!, source[i + 2]!);
+    for (let i: number = 0; i + 2 < length; ++i) {
+      const a: number = source !== null ? source[i]! : i;
+      const b: number = source !== null ? source[i + 1]! : i + 1;
+      const c: number = source !== null ? source[i + 2]! : i + 2;
+      if (i % 2 === 0) {
+        triangles[out++] = a;
+        triangles[out++] = b;
+        triangles[out++] = c;
+      } else {
+        triangles[out++] = b;
+        triangles[out++] = a;
+        triangles[out++] = c;
+      }
     }
-  } else if (mode === 6) {
-    for (let i: number = 1; i + 1 < source.length; ++i)
-      triangles.push(source[0]!, source[i]!, source[i + 1]!);
+  } else {
+    const first: number = source !== null ? source[0]! : 0;
+    for (let i: number = 1; i + 1 < length; ++i) {
+      triangles[out++] = first;
+      triangles[out++] = source !== null ? source[i]! : i;
+      triangles[out++] = source !== null ? source[i + 1]! : i + 1;
+    }
   }
-  return Uint32Array.from(triangles);
+  return triangles;
 }

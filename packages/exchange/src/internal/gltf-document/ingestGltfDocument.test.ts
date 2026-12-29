@@ -156,6 +156,43 @@ describe("ingestGltfDocument", (): void => {
     assert.deepEqual(findings!.map(({ path }): string => path), ["nodes[0]"]);
   });
 
+  test("reports multi-cycle node indices via indexed lookup without scanning gltfNodes", (): void => {
+    for (const cycleCount of [8, 16]) {
+      const document: Document = new Document();
+      const created: Set<Node> = new Set<Node>();
+      for (let c: number = 0; c < cycleCount; ++c) {
+        const a: Node = document.createNode(`a_${c}`);
+        const b: Node = document.createNode(`b_${c}`);
+        a.addChild(b);
+        b.addChild(a);
+        created.add(a);
+        created.add(b);
+      }
+      const originalIndexOf = Array.prototype.indexOf;
+      let nodeArrayIndexOfCalls: number = 0;
+      Array.prototype.indexOf = function trackedIndexOf(
+        this: unknown[],
+        searchElement: unknown,
+        fromIndex?: number,
+      ): number {
+        if (created.has(searchElement as Node) && this.length >= cycleCount * 2)
+          ++nodeArrayIndexOfCalls;
+        return originalIndexOf.call(this, searchElement, fromIndex);
+      };
+      let result: AutoMovieIngestDocument.IResult;
+      try {
+        result = AutoMovieIngestDocument.ingestDocument(document);
+      } finally {
+        Array.prototype.indexOf = originalIndexOf;
+      }
+      assert.equal(nodeArrayIndexOfCalls, 0);
+      assert.deepEqual(
+        (result.findings ?? []).map(({ path }): string => path),
+        Array.from({ length: cycleCount }, (_: unknown, c: number): string => `nodes[${c * 2}]`),
+      );
+    }
+  });
+
   test("reads the keys of an unknown interpolation as linear", (): void => {
     const { document, sampler }: IAnimatedDocument = animatedDocument();
     sampler.setInterpolation("BEZIER" as "LINEAR");

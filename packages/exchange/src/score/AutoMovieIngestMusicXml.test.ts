@@ -3,7 +3,7 @@ import type {
   IAutoMovieDecodedScore,
   IAutoMovieScore,
 } from "@automovie/interface";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { AutoMovieIngestMidi } from "./AutoMovieIngestMidi";
 import { AutoMovieIngestMusicXml } from "./AutoMovieIngestMusicXml";
@@ -417,6 +417,43 @@ ${note("B", 4, 1, "<technical><string>2</string><fingering>3</fingering></techni
       [`<score-partwise><part id="P1"></score-partwise>`, /./],
     ];
     for (const [text, message] of cases) assert.throws(() => AutoMovieIngestMusicXml.read(text), message);
+  });
+
+  test("groups interleaved tracks and voices without JSON key serialization and preserves single-pass note children", () => {
+    for (const count of [8, 16]) {
+      const partList: string = Array.from(
+        { length: 2 },
+        (_: unknown, p: number): string => `<score-part id="P${p}"><part-name>Part ${p}</part-name></score-part>`,
+      ).join("");
+      const parts: string = Array.from({ length: 2 }, (_: unknown, p: number): string => {
+        const notesXml: string = Array.from({ length: count }, (_: unknown, i: number): string => {
+          const voice: string = i % 2 === 0 ? "1" : "2";
+          const step: string = ["C", "D", "E", "F", "G", "A", "B"][i % 7]!;
+          const tie: string = i === 0 ? `<tie type="start"/>` : i === 1 ? `<tie type="stop"/>` : "";
+          const pitchStep: string = i === 1 ? "C" : step;
+          return `<note><pitch><step>${pitchStep}</step><octave>${4 + p}</octave></pitch><duration>1</duration>${tie}<voice>${voice}</voice><staff>${p + 1}</staff><notations><technical><fingering>${(i % 5) + 1}</fingering></technical></notations></note>`;
+        }).join("");
+        return `<part id="P${p}"><measure number="1"><attributes><divisions>1</divisions></attributes><sound tempo="120"/>${notesXml}</measure></part>`;
+      }).join("");
+      const xml: string = `<score-partwise><part-list>${partList}</part-list>${parts}</score-partwise>`;
+
+      const stringifySpy = vi.spyOn(JSON, "stringify");
+      let score: IAutoMovieScore;
+      try {
+        score = AutoMovieIngestMusicXml.decode(xml);
+        assert.equal(stringifySpy.mock.calls.length, 0);
+      } finally {
+        stringifySpy.mockRestore();
+      }
+      // Notes 0 and 1 in each part tie into one duration-2 note, leaving (count - 1) notes per part.
+      assert.equal(score.notes.length, (count - 1) * 2);
+      assert.equal(score.notes[0]!.duration, 2);
+      assert.equal(score.notes[0]!.voice, "1");
+      assert.equal(score.notes[1]!.voice, "1");
+      assert.equal(score.notes[0]!.staff, 1);
+      assert.equal(score.notes[count - 1]!.staff, 2);
+      assert.equal(score.notes[0]!.marks.length, 2);
+    }
   });
 });
 

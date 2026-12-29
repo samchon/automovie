@@ -62,3 +62,147 @@ test("a file without a VRM extension keeps its parts", (): void => {
   assert.deepEqual(turnVrm0Model({ extensions: { VRMC_vrm_animation: {} } }, model, findings), model);
   assert.deepEqual(findings, []);
 });
+
+test("uses closed-form Y half-turn with bit-exact signed zero parity and single-pass reads", (): void => {
+  const halfTurnY: IAutoMovieQuaternion = { x: 0, y: 1, z: 0, w: 0 };
+  const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+  for (const keys of [8, 16]) {
+    const transValues: number[] = [];
+    const rotValues: number[] = [];
+    for (let i: number = 0; i < keys; ++i) {
+      const sign: number = i % 2 === 0 ? 1 : -1;
+      transValues.push(i === 0 ? -0 : sign * (i + 0.25), i === 1 ? -0 : sign * 0.5, i === 2 ? -0 : -sign * (i + 1));
+      rotValues.push(
+        i === 0 ? -0 : sign * 0.1 * (i + 1),
+        i === 1 ? -0 : -sign * 0.2,
+        i === 2 ? -0 : sign * 0.3,
+        i === 3 ? -0 : 0.9,
+      );
+    }
+
+    let rootTransReads: number = 0;
+    let rootRotReads: number = 0;
+    let childTransformReads: number = 0;
+    let trackTransReads: number = 0;
+    let trackRotReads: number = 0;
+    let childTrackReads: number = 0;
+
+    const trackedRoot: IAutoMovieGltfInspection.INode = {
+      id: "node_0",
+      index: 0,
+      name: null,
+      parent: null,
+      matrix: null,
+      transform: {
+        translation: new Proxy({ x: -0, y: -0, z: 3 }, {
+          get(target: IAutoMovieVector3, prop: string | symbol): unknown {
+            if (prop === "x" || prop === "y" || prop === "z") ++rootTransReads;
+            return Reflect.get(target, prop, target);
+          },
+        }),
+        rotation: new Proxy({ x: -0, y: 0.25, z: -0, w: -0 }, {
+          get(target: IAutoMovieQuaternion, prop: string | symbol): unknown {
+            if (prop === "x" || prop === "y" || prop === "z" || prop === "w") ++rootRotReads;
+            return Reflect.get(target, prop, target);
+          },
+        }),
+        scale: { x: 2, y: 3, z: 4 },
+      },
+    };
+    const trackedChild: IAutoMovieGltfInspection.INode = {
+      ...node(1, "node_0"),
+      transform: new Proxy(node(1, "node_0").transform, {
+        get(target: IAutoMovieGltfInspection.INode["transform"], prop: string | symbol): unknown {
+          ++childTransformReads;
+          return Reflect.get(target, prop, target);
+        },
+      }),
+    };
+    const trackedTransValues: number[] = new Proxy(transValues, {
+      get(target: number[], prop: string | symbol): unknown {
+        if (typeof prop === "string" && /^\d+$/u.test(prop)) ++trackTransReads;
+        return Reflect.get(target, prop, target);
+      },
+    });
+    const trackedRotValues: number[] = new Proxy(rotValues, {
+      get(target: number[], prop: string | symbol): unknown {
+        if (typeof prop === "string" && /^\d+$/u.test(prop)) ++trackRotReads;
+        return Reflect.get(target, prop, target);
+      },
+    });
+    const trackedChildValues: number[] = new Proxy([1, 2, 3], {
+      get(target: number[], prop: string | symbol): unknown {
+        if (typeof prop === "string" && /^\d+$/u.test(prop)) ++childTrackReads;
+        return Reflect.get(target, prop, target);
+      },
+    });
+
+    const model: ITurnedModel = {
+      nodes: [trackedRoot, trackedChild],
+      takes: [
+        {
+          id: "clip_0",
+          name: null,
+          duration: keys - 1,
+          loop: "none",
+          tracks: [
+            { channel: { kind: "node", node: "node_0", path: "translation" }, times: Array.from({ length: keys }, (_, i: number): number => i), values: trackedTransValues, interpolation: "linear" },
+            { channel: { kind: "node", node: "node_0", path: "rotation" }, times: Array.from({ length: keys }, (_, i: number): number => i), values: trackedRotValues, interpolation: "linear" },
+            { channel: { kind: "node", node: "node_1", path: "translation" }, times: [0], values: trackedChildValues, interpolation: "linear" },
+          ],
+        },
+      ],
+    };
+
+    const turned: ITurnedModel = turnVrm0Model({ extensions: { VRM: { specVersion: "0.0" } } }, model, []);
+
+    // Each component of the root transform and root tracks is read once; non-root transforms/tracks are untouched.
+    assert.deepEqual(
+      [rootTransReads, rootRotReads, childTransformReads, trackTransReads, trackRotReads, childTrackReads],
+      [3, 4, 0, keys * 3, keys * 4, 0],
+    );
+
+    // Exact IEEE-754 value parity (0 ULP) against general quaternion product/rotation reference, with canonical +0.
+    const exact = (got: number | undefined, expected: number): void => {
+      assert.ok(got === expected);
+      assert.ok(expected === 0 ? Object.is(got, 0) : Object.is(got, expected));
+    };
+    const expectedRootTrans: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(halfTurnY, { x: -0, y: -0, z: 3 });
+    const expectedRootRot: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(halfTurnY, { x: -0, y: 0.25, z: -0, w: -0 });
+    const gotRoot: IAutoMovieGltfInspection.INode = turned.nodes[0]!;
+    exact(gotRoot.transform.translation.x, expectedRootTrans.x);
+    exact(gotRoot.transform.translation.y, expectedRootTrans.y);
+    exact(gotRoot.transform.translation.z, expectedRootTrans.z);
+    exact(gotRoot.transform.rotation.x, expectedRootRot.x);
+    exact(gotRoot.transform.rotation.y, expectedRootRot.y);
+    exact(gotRoot.transform.rotation.z, expectedRootRot.z);
+    exact(gotRoot.transform.rotation.w, expectedRootRot.w);
+
+    const gotTransTrack: readonly number[] = turned.takes[0]!.tracks[0]!.values;
+    const gotRotTrack: readonly number[] = turned.takes[0]!.tracks[1]!.values;
+    for (let i: number = 0; i < keys; ++i) {
+      const refV: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(halfTurnY, {
+        x: transValues[i * 3]!,
+        y: transValues[i * 3 + 1]!,
+        z: transValues[i * 3 + 2]!,
+      });
+      exact(gotTransTrack[i * 3], refV.x);
+      exact(gotTransTrack[i * 3 + 1], refV.y);
+      exact(gotTransTrack[i * 3 + 2], refV.z);
+
+      const refQ: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
+        AutoMovieGeometryQuaternion.multiply(halfTurnY, {
+          x: rotValues[i * 4]!,
+          y: rotValues[i * 4 + 1]!,
+          z: rotValues[i * 4 + 2]!,
+          w: rotValues[i * 4 + 3]!,
+        }),
+        identity,
+      );
+      exact(gotRotTrack[i * 4], refQ.x);
+      exact(gotRotTrack[i * 4 + 1], refQ.y);
+      exact(gotRotTrack[i * 4 + 2], refQ.z);
+      exact(gotRotTrack[i * 4 + 3], refQ.w);
+    }
+  }
+});

@@ -16,6 +16,26 @@ export function moveTranslationValues(
   { values, interpolation }: Pick<IAutoMovieTrack, "values" | "interpolation">,
   above: IAutoMovieTransform,
 ): number[] {
+  const isHalfTurnY: boolean =
+    above.translation.x === 0 &&
+    above.translation.y === 0 &&
+    above.translation.z === 0 &&
+    above.rotation.x === 0 &&
+    above.rotation.y === 1 &&
+    above.rotation.z === 0 &&
+    above.rotation.w === 0 &&
+    above.scale.x === 1 &&
+    above.scale.y === 1 &&
+    above.scale.z === 1;
+  if (isHalfTurnY) {
+    const moved: number[] = new Array<number>(values.length);
+    for (let at: number = 0; at < values.length; at += 3) {
+      moved[at] = 0 - values[at]!;
+      moved[at + 1] = 0 + values[at + 1]!;
+      moved[at + 2] = 0 - values[at + 2]!;
+    }
+    return moved;
+  }
   const still: IAutoMovieTransform = {
     ...above,
     translation: { x: 0, y: 0, z: 0 },
