@@ -6,6 +6,7 @@ import { test } from "vitest";
 import { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import { AutoMoviePhysicsClearanceProof } from "../../services/AutoMoviePhysicsClearanceProof";
 import { prepareClearanceGrounds } from "./prepareClearanceGrounds";
+import { proveClearance } from "./proveClearance";
 
 type IBodies = AutoMoviePhysicsClearancePreparing.IPrepared;
 
@@ -204,4 +205,108 @@ test("the order in which pairs and slacks are proven over the same solids change
   assert.deepEqual(kept, fresh);
   assert.deepEqual(fresh["forward"]!.map(([one]) => one!.value.map(({ type }) => type).join()),
     ["below", "clear", "clear,below", "below", "clear", "clear,below"]);
+});
+
+test("proveClearance reuses prepared parents across repeated intervals and resolves each pair side once at N and 2N", (): void => {
+  for (const count of [8, 16]) {
+    const raw = AutoMoviePhysicsClearancePreparing.prepare({
+      links: Array.from({ length: count + 1 }, (_, i) => ({
+        parent: i === 0 ? -1 : i - 1,
+        line: null,
+        solids: [{
+          ...base,
+          kind: "sphere" as const,
+          id: `ball${i}`,
+          radius: 0.05,
+        }],
+      })),
+    });
+    assert.ok(raw.success);
+    let parentReads: number = 0;
+    const trackedBodies: IBodies = {
+      ...raw.value,
+      links: raw.value.links.map((link) => ({
+        get parent(): number {
+          ++parentReads;
+          return link.parent;
+        },
+        line: link.line,
+        solids: link.solids,
+      })),
+    };
+    const grounds = prepareClearanceGrounds()(trackedBodies);
+    const setupParentReads: number = parentReads;
+    assert.equal(setupParentReads, count + 1);
+
+    let partLookups: number = 0;
+    const countedGrounds = {
+      ...grounds,
+      partOf: (link: number, slack: number) => {
+        ++partLookups;
+        return grounds.partOf(link, slack);
+      },
+    };
+    const pairs: readonly AutoMoviePhysicsClearanceProof.IPair[] = Array.from(
+      { length: count },
+      (_, i) => ({ type: "apart", a: 0, b: i + 1, gap: 0.02 }),
+    );
+    // Zero-budget check: proveClearance setup reads 0 link.parent fields across repeated calls.
+    const zeroAsked: AutoMoviePhysicsClearanceProof.IAsked = {
+      pairs,
+      domain: [{ from: 0, to: 1 }],
+      slack: 0.001,
+      resolution: Float64Array.of(0.01),
+      until: "each",
+      most: 0,
+      place: (_at, out) => { out.fill(0); },
+      vary: (_a, _b, out) => { out.fill(0); },
+    };
+    const beforeZeroParts: number = partLookups;
+    const zeroAns = proveClearance(countedGrounds, zeroAsked);
+    assert.ok(zeroAns.success && zeroAns.value.every((ans) => ans.type === "undecided"));
+    assert.equal(partLookups - beforeZeroParts, 2 * count);
+    assert.equal(parentReads, setupParentReads, "proveClearance setup must read 0 link.parent fields");
+
+    const intervals: readonly (readonly [number, number])[] = [
+      [0, 0.25],
+      [0.25, 0.5],
+      [0.5, 0.75],
+      [0.75, 1],
+    ];
+    for (const [from, to] of intervals) {
+      const beforeParts: number = partLookups;
+      const asked: AutoMoviePhysicsClearanceProof.IAsked = {
+        pairs,
+        domain: [{ from, to }],
+        slack: 0.001,
+        resolution: Float64Array.of(0.01),
+        until: "each",
+        most: 200,
+        place: ([t], out) => {
+          out.fill(0);
+          out[6] = 1;
+          for (let i: number = 1; i <= count; ++i) {
+            const at: number = 7 * i;
+            out[at] = 0.2 * t!;
+            out[at + 1] = 0.5 + 0.1 * i;
+            out[at + 6] = 1;
+          }
+        },
+        vary: ([a], [b], out) => {
+          out.fill(0);
+          out[3] = 0.2 * (b! - a!);
+        },
+      };
+      const warm = proveClearance(countedGrounds, asked);
+      const cold = AutoMoviePhysicsClearanceProof.prove({ bodies: raw.value, ...asked });
+      assert.deepEqual(warm, cold);
+      assert.ok(warm.success && warm.value.every((ans) => ans.type === "clear"));
+      // Each apart pair resolves partA and partB once (2 * count), never twice (4 * count).
+      assert.equal(partLookups - beforeParts, 2 * count);
+    }
+    // Only boundPartTravel's chain walk (sum_{i=1..count} i per interval) reads link.parent;
+    // proveClearance adds 0 per-call parent array scans across all 4 intervals.
+    const chainStepsPerInterval: number = (count * (count + 1)) / 2;
+    assert.equal(parentReads - setupParentReads, intervals.length * chainStepsPerInterval);
+  }
 });

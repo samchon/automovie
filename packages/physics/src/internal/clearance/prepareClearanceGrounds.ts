@@ -23,13 +23,16 @@ export function prepareClearanceGrounds(): (
   return (bodies) => {
     /** By link, for each slack. */
     const parts: Map<number, Map<number, IClearancePart>> = new Map();
-    const still: Float64Array = new Float64Array(7 * bodies.links.length);
-    for (let link: number = 0; link < bodies.links.length; ++link)
-      still[7 * link +
-      6] = 1;
+    const parents: Int32Array = Int32Array.from(
+      bodies.links,
+      ({ parent }) => parent,
+    );
+    let still: Float64Array | null = null;
+    const scratch: Float64Array = new Float64Array(3);
     let work: IClearanceWorkspace | null = null;
     return {
       bodies,
+      parents,
       partOf: (link, slack) => {
         const own: Map<number, IClearancePart> = ownOf(parts, slack);
         let part: IClearancePart | undefined = own.get(link);
@@ -41,11 +44,17 @@ export function prepareClearanceGrounds(): (
             shape = prepareClearancePart(bodies, link, slack);
             known.set(solids, shape);
           }
+          if (still === null) {
+            still = new Float64Array(7 * bodies.links.length);
+            for (let k: number = 0; k < bodies.links.length; ++k)
+              still[7 * k + 6] = 1;
+          }
+          const shaped: IClearancePart = { ...shape, link, spins: false };
           part = {
             ...shape,
             link,
             // The part is fixed to its link, so any pose of the link tells. Here all of them stand in the world itself.
-            spins: turnsInItself(bodies.links, link, { ...shape, link }, still, new Float64Array(3)),
+            spins: turnsInItself(bodies.links, link, shaped, still, scratch),
           };
           own.set(link, part);
           work = null;

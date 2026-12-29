@@ -5,7 +5,7 @@
  * @param parents For each link the number of its carrier, smaller than its own.
  */
 export function walkToCommonLink(
-  parents: readonly number[],
+  parents: ArrayLike<number>,
   a: number,
   b: number,
 ): number {

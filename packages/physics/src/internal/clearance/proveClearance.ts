@@ -43,7 +43,7 @@ const RESOLUTION: number = 1 / 1_048_576;
  * spent pose budget.
  */
 export function proveClearance(
-  { bodies, partOf, workspace }: IClearanceGrounds,
+  { bodies, parents, partOf, workspace }: IClearanceGrounds,
   asked: AutoMoviePhysicsClearanceProof.IAsked,
 ): IAutoMovieStagingResult<readonly AutoMoviePhysicsClearanceProof.IAnswer[], readonly AutoMoviePhysicsClearanceProof.IAnswer[]> {
   const { pairs } = asked;
@@ -110,30 +110,74 @@ export function proveClearance(
     ...(domain.length === 1 && bend && { bend }),
   };
 
-  const parents: readonly number[] = links.map(({ parent }) => parent);
-  const faults: (string | null)[] = pairs.map((pair) => {
-    if (!isBounded) return "A parameter has a range without a width that a number holds.";
-    const lost: number | undefined = [pair.a, pair.b].find(
-      (link) => links[link] === undefined,
-    );
-    if (lost !== undefined) return `There is no link ${lost}.`;
-    if (pair.type === "measured") return null;
-    const linkFaults: readonly string[] = [broken[pair.a], broken[pair.b]].filter(
-      (reason): reason is string => reason !== null,
-    );
-    if (linkFaults.length > 0) return linkFaults.join(" ");
-    return faultOf(pair);
-  });
+  const faults: (string | null)[] = new Array<string | null>(pairs.length);
   const tested: IClearancePair[] = [];
   const testedIndex: Int32Array = new Int32Array(pairs.length).fill(-1);
-  for (const [number, pair] of pairs.entries())
-    if (faults[number] === null) {
-      testedIndex[number] = tested.length;
-      tested.push(prepare(pair, number));
+  for (let number: number = 0; number < pairs.length; ++number) {
+    const pair = pairs[number]!;
+    if (!isBounded) {
+      faults[number] = "A parameter has a range without a width that a number holds.";
+      continue;
     }
+    if (links[pair.a] === undefined) {
+      faults[number] = `There is no link ${pair.a}.`;
+      continue;
+    }
+    if (links[pair.b] === undefined) {
+      faults[number] = `There is no link ${pair.b}.`;
+      continue;
+    }
+    if (pair.type === "measured") {
+      faults[number] = null;
+      testedIndex[number] = tested.length;
+      tested.push(prepareMeasured(pair, number));
+      continue;
+    }
+    const faultA: string | null = broken[pair.a]!;
+    const faultB: string | null = broken[pair.b]!;
+    if (faultA !== null || faultB !== null) {
+      faults[number] = faultA !== null && faultB !== null
+        ? `${faultA} ${faultB}`
+        : (faultA ?? faultB);
+      continue;
+    }
+    const [first, second] = [links[pair.a]!.solids, links[pair.b]!.solids];
+    if (props.shapes === undefined && (first.length === 0 || second.length === 0)) {
+      faults[number] = `Link ${first.length === 0 ? pair.a : pair.b} has no solid.`;
+      continue;
+    }
+    let partA: IClearancePart | undefined;
+    let partB: IClearancePart | undefined;
+    if (first.length > 0 && second.length > 0) {
+      const staticFault: string | null = clearanceFault(pair.type, first, second);
+      if (staticFault !== null) {
+        faults[number] = staticFault;
+        continue;
+      }
+      if (pair.type !== "inside") {
+        partA = partOf(pair.a, slack);
+        partB = partOf(pair.b, slack);
+        const pf: string | null = proofFault(pair, partA, partB, slack);
+        if (pf !== null) {
+          faults[number] = pf;
+          continue;
+        }
+      }
+    }
+    faults[number] = null;
+    testedIndex[number] = tested.length;
+    tested.push(
+      buildPair(
+        pair,
+        number,
+        partA ?? partOf(pair.a, slack),
+        partB ?? partOf(pair.b, slack),
+      ),
+    );
+  }
   const closed: readonly IClearancePair[] = props.closed === undefined
     ? []
-    : props.closed.map(prepare);
+    : props.closed.map(prepareMeasured);
   const findings: IClearanceFinding[] = tested.map(() => ({
     least: Infinity,
     admitted: false,
@@ -193,38 +237,37 @@ export function proveClearance(
     );
   }
 
-  function faultOf(pair: AutoMoviePhysicsClearanceProof.IPair): string | null {
-    const [first, second] = [links[pair.a]!.solids, links[pair.b]!.solids];
-    if (props.shapes === undefined && (first.length === 0 || second.length === 0))
-      return `Link ${first.length === 0 ? pair.a : pair.b} has no solid.`;
-    if (first.length === 0 || second.length === 0) return null;
-    const fault: string | null = clearanceFault(pair.type, first, second);
-    if (fault !== null || pair.type === "inside") return fault;
-    return proofFault(
-      pair,
-      partOf(pair.a, slack),
-      partOf(pair.b, slack),
-      slack,
-    );
-  }
-
-  function prepare(
-    pair: AutoMoviePhysicsClearanceProof.IPair | AutoMoviePhysicsClearanceProof.IMeasured,
+  function prepareMeasured(
+    pair: AutoMoviePhysicsClearanceProof.IMeasured,
     number: number,
   ): IClearancePair {
-    const a: IClearancePart = pair.type === "measured"
-      ? around(pair.a, pair.ballA)
-      : partOf(pair.a, slack);
-    const b: IClearancePart = pair.type === "measured"
-      ? around(pair.b, pair.ballB)
-      : partOf(pair.b, slack);
+    return buildPair(pair, number, around(pair.a, pair.ballA), around(pair.b, pair.ballB));
+  }
+
+  function buildPair(
+    pair: AutoMoviePhysicsClearanceProof.IPair | AutoMoviePhysicsClearanceProof.IMeasured,
+    number: number,
+    a: IClearancePart,
+    b: IClearancePart,
+  ): IClearancePair {
+    const ab: Float64Array = a.ball;
+    const bb: Float64Array = b.ball;
+    const balls: Float64Array = new Float64Array(8);
+    balls[0] = ab[0]!;
+    balls[1] = ab[1]!;
+    balls[2] = ab[2]!;
+    balls[3] = ab[3]!;
+    balls[4] = bb[0]!;
+    balls[5] = bb[1]!;
+    balls[6] = bb[2]!;
+    balls[7] = bb[3]!;
     return {
       number,
       type: pair.type,
       a,
       b,
       gap: pair.gap,
-      balls: Float64Array.of(...a.ball, ...b.ball),
+      balls,
       common: walkToCommonLink(parents, pair.a, pair.b),
       read: pair.type === "measured" ? pair.read : null,
     };
