@@ -219,6 +219,7 @@ function resolve(
   const collectedLinks: IAutoMovieEnvironmentSpaceLink[] = [];
   const collectedStations: IAutoMovieGeometryPartSpaceCompiled.IStation[] = [];
   const collectedStationAnchors: IAutoMovieEnvironmentAnchor[] = [];
+  const deferredStations: IAutoMovieGeometryPartSpaceCompiled.IDeferredStation[] = [];
   const pendingRides: {
     readonly id: string;
     readonly path: readonly [string, ...string[]];
@@ -380,6 +381,7 @@ function resolve(
     ...(collectedStationAnchors.length > 0 && {
       stationAnchors: collectedStationAnchors,
     }),
+    ...(deferredStations.length > 0 && { deferredStations }),
     staticParts,
     replacedPaths,
   };
@@ -424,6 +426,7 @@ function resolve(
       : createContext(space, spacePath, source, prevMemo, true);
     occurrenceScopes.set(scopeKey, ctx);
     const occStart: number = occurrences.length;
+    const layoutStart: number = layouts.length;
     // Resolve placements and emit static/compiled occurrences in authored order.
     emitPlaces(ctx, world);
     install(space, spacePath, source, world);
@@ -525,55 +528,6 @@ function resolve(
       }
     }
     if (space.stations?.length) {
-      const stationAnchorsMap: Map<string, IAutoMovieRigidTransform> = new Map();
-      for (const [name, local] of ctx.placeLocal) {
-        const w: IAutoMovieTransform = compose(world, local);
-        stationAnchorsMap.set(name, { position: w.translation, rotation: w.rotation });
-      }
-      for (let oi: number = occStart; oi < occurrences.length; ++oi) {
-        const occ = occurrences[oi]!;
-        if (occ.spacePath.length !== spacePath.length) continue;
-        const localName: string = occ.path[spacePath.length]!;
-        const w: IAutoMovieTransform = occ.worldFrame;
-        stationAnchorsMap.set(localName, { position: w.translation, rotation: w.rotation });
-        for (const [portName, portSpec] of Object.entries(occ.compiled.ports)) {
-          const pw: IAutoMovieTransform = compose(w, portSpec.restFrame);
-          stationAnchorsMap.set(`${localName}/${portName}`, {
-            position: pw.translation,
-            rotation: pw.rotation,
-          });
-        }
-        for (const [siteName, siteSpec] of Object.entries(occ.compiled.sites)) {
-          const sw: IAutoMovieTransform = compose(w, siteSpec.restFrame);
-          stationAnchorsMap.set(`${localName}/${siteName}`, {
-            position: sw.translation,
-            rotation: sw.rotation,
-          });
-        }
-      }
-      for (const [childName, local] of ctx.childLocal) {
-        const cw: IAutoMovieTransform = compose(world, local);
-        stationAnchorsMap.set(childName, { position: cw.translation, rotation: cw.rotation });
-      }
-      const stationSolids: { readonly id: string; readonly bounds: IAutoMovieWorldBounds }[] = [];
-      for (let oi: number = occStart; oi < occurrences.length; ++oi) {
-        const occ = occurrences[oi]!;
-        if (!occ.activeStatic) continue;
-        for (const solidList of Object.values(occ.compiled.solids)) {
-          for (const solid of solidList) {
-            const shapeWorld: IAutoMovieTransform = compose(occ.worldFrame, {
-              translation: solid.transform.position,
-              rotation: solid.transform.rotation,
-              scale: { x: 1, y: 1, z: 1 },
-            });
-            const bounds: IAutoMovieWorldBounds = preparePhysicalShapeBoundsFromFrame(solid)(
-              shapeWorld.translation,
-              shapeWorld.rotation,
-            );
-            stationSolids.push({ id: `${occ.path.join("/")}:${solid.id}`, bounds });
-          }
-        }
-      }
       const toWorldPoint = preparePoint({
         position: world.translation,
         rotation: world.rotation,
@@ -583,42 +537,113 @@ function resolve(
           ? { ...st, focus: toWorldPoint(st.focus as IAutoMovieVector3) }
           : st,
       );
-      const resolvedStations = resolveSpaceStations({
-        stations: worldStations,
-        anchors: stationAnchorsMap,
-        solids: stationSolids,
-        basePath: [...source, "stations"],
-      });
-      for (const fault of resolvedStations.faults) {
-        const kind: Finding["kind"] = fault.message.includes("missing")
-          ? "reference"
-          : fault.message.includes("duplicate")
-            ? "duplicate"
-            : fault.message.includes("overlaps")
-              ? "conflict"
-              : "range";
-        tell(kind, fault.segments, fault.message, fault.segments.join("/"));
-      }
-      for (const st of resolvedStations.stations) {
-        const stPath: readonly [string, ...string[]] =
+      if (layouts.length > layoutStart) {
+        // Layout-backed spaces (e.g. environmentFurnishing rooms) publish their real anchor
+        // frames only after `environmentLayout` resolves models; defer station resolution there.
+        const scopeTuple = (
+          tuple: readonly [string, ...string[]],
+        ): readonly [string, ...string[]] =>
           spacePath.length > 0
-            ? [spacePath[0]!, ...spacePath.slice(1), st.id]
-            : [st.id];
-        collectedStations.push({
-          path: stPath,
-          id: st.id,
-          frame: st.frame,
-          sites: st.sites,
-          clearAreaBounds: st.clearAreaBounds,
-          overlaps: st.overlaps,
+            ? [spacePath[0]!, ...spacePath.slice(1), ...tuple]
+            : tuple;
+        deferredStations.push({
+          spacePath,
+          basePath: [...source, "stations"],
+          stations: worldStations.map((st) => ({
+            ...st,
+            anchor: scopeTuple(st.anchor),
+            ...(Array.isArray(st.focus)
+              ? { focus: scopeTuple(st.focus as readonly [string, ...string[]]) }
+              : {}),
+          })),
         });
-      }
-      for (const anchor of resolvedStations.anchors) {
-        const anchorPath: readonly [string, ...string[]] =
-          spacePath.length > 0
-            ? [spacePath[0]!, ...spacePath.slice(1), ...anchor.path]
-            : anchor.path;
-        collectedStationAnchors.push({ path: anchorPath, frame: anchor.frame });
+      } else {
+        const stationAnchorsMap: Map<string, IAutoMovieRigidTransform> = new Map();
+        for (const [name, local] of ctx.placeLocal) {
+          const w: IAutoMovieTransform = compose(world, local);
+          stationAnchorsMap.set(name, { position: w.translation, rotation: w.rotation });
+        }
+        for (let oi: number = occStart; oi < occurrences.length; ++oi) {
+          const occ = occurrences[oi]!;
+          if (occ.path.length <= spacePath.length) continue;
+          const relName: string = occ.path.slice(spacePath.length).join("/");
+          const w: IAutoMovieTransform = occ.worldFrame;
+          stationAnchorsMap.set(relName, { position: w.translation, rotation: w.rotation });
+          for (const [portName, portSpec] of Object.entries(occ.compiled.ports)) {
+            const pw: IAutoMovieTransform = compose(w, portSpec.restFrame);
+            stationAnchorsMap.set(`${relName}/${portName}`, {
+              position: pw.translation,
+              rotation: pw.rotation,
+            });
+          }
+          for (const [siteName, siteSpec] of Object.entries(occ.compiled.sites)) {
+            const sw: IAutoMovieTransform = compose(w, siteSpec.restFrame);
+            stationAnchorsMap.set(`${relName}/${siteName}`, {
+              position: sw.translation,
+              rotation: sw.rotation,
+            });
+          }
+        }
+        for (const [childName, local] of ctx.childLocal) {
+          const cw: IAutoMovieTransform = compose(world, local);
+          stationAnchorsMap.set(childName, { position: cw.translation, rotation: cw.rotation });
+        }
+        const stationSolids: { readonly id: string; readonly bounds: IAutoMovieWorldBounds }[] = [];
+        for (let oi: number = occStart; oi < occurrences.length; ++oi) {
+          const occ = occurrences[oi]!;
+          if (!occ.activeStatic) continue;
+          for (const solidList of Object.values(occ.compiled.solids)) {
+            for (const solid of solidList) {
+              const shapeWorld: IAutoMovieTransform = compose(occ.worldFrame, {
+                translation: solid.transform.position,
+                rotation: solid.transform.rotation,
+                scale: { x: 1, y: 1, z: 1 },
+              });
+              const bounds: IAutoMovieWorldBounds = preparePhysicalShapeBoundsFromFrame(solid)(
+                shapeWorld.translation,
+                shapeWorld.rotation,
+              );
+              stationSolids.push({ id: `${occ.path.join("/")}:${solid.id}`, bounds });
+            }
+          }
+        }
+        const resolvedStations = resolveSpaceStations({
+          stations: worldStations,
+          anchors: stationAnchorsMap,
+          solids: stationSolids,
+          basePath: [...source, "stations"],
+        });
+        for (const fault of resolvedStations.faults) {
+          const kind: Finding["kind"] = fault.message.includes("missing")
+            ? "reference"
+            : fault.message.includes("duplicate")
+              ? "duplicate"
+              : fault.message.includes("overlaps")
+                ? "conflict"
+                : "range";
+          tell(kind, fault.segments, fault.message, fault.segments.join("/"));
+        }
+        for (const st of resolvedStations.stations) {
+          const stPath: readonly [string, ...string[]] =
+            spacePath.length > 0
+              ? [spacePath[0]!, ...spacePath.slice(1), st.id]
+              : [st.id];
+          collectedStations.push({
+            path: stPath,
+            id: st.id,
+            frame: st.frame,
+            sites: st.sites,
+            clearAreaBounds: st.clearAreaBounds,
+            overlaps: st.overlaps,
+          });
+        }
+        for (const anchor of resolvedStations.anchors) {
+          const anchorPath: readonly [string, ...string[]] =
+            spacePath.length > 0
+              ? [spacePath[0]!, ...spacePath.slice(1), ...anchor.path]
+              : anchor.path;
+          collectedStationAnchors.push({ path: anchorPath, frame: anchor.frame });
+        }
       }
     }
     active.delete(space);

@@ -51,10 +51,12 @@ export function divideLoftColumns(
     depth: number,
   ): void => {
     if (depth > 0) {
-      // The quarters of an arc are the middles of its halves.
+      // The quarters of an arc are the middles of its halves, computed with the exact
+      // midpoint expression used when recursing so `start.raw` matches `drawn.line(phase)` bit-for-bit.
+      const mid: number = (from + to) / 2;
       const [before, after] = [
-        read(from + (to - from) / 4),
-        read(from + (to - from) * 0.75),
+        read((from + mid) / 2),
+        read((mid + to) / 2),
       ];
       const coarse: boolean =
         [before.points, middle.points, after.points].some((probe) =>
@@ -73,8 +75,8 @@ export function divideLoftColumns(
               ) > BEND,
           ));
       if (coarse) {
-        divide(from, (from + to) / 2, start, before, middle, depth - 1);
-        divide((from + to) / 2, to, middle, after, end, depth - 1);
+        divide(from, mid, start, before, middle, depth - 1);
+        divide(mid, to, middle, after, end, depth - 1);
         return;
       }
     }

@@ -3,6 +3,7 @@ import type {
   IAutoMovieMesh,
   IAutoMovieModelShape,
   IAutoMoviePartLayer,
+  IAutoMoviePrimitiveShape,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -55,6 +56,24 @@ export interface IResolvedPartLayers<
       readonly start: number;
       readonly count: number;
     }[],
+    baseMaterial: IAutoMovieMaterial | null,
+    partName: string,
+  ) => readonly {
+    readonly groupKey: string;
+    readonly mesh: IAutoMovieMesh;
+    readonly material: IAutoMovieMaterial | null;
+    readonly face: string | null;
+    readonly zoneId?: string;
+    readonly uvSet?: number;
+    readonly band?: readonly [number, number];
+  }[] | null;
+
+  /**
+   * Helper splitting a cylinder/primitive with face-targeted layers into unwrapped
+   * surface-metre drawing groups (seam-duplicated `(R * theta, y - y0)` on `"side"`).
+   */
+  readonly splitPrimitiveByGroups: (
+    shape: IAutoMoviePrimitiveShape,
     baseMaterial: IAutoMovieMaterial | null,
     partName: string,
   ) => readonly {

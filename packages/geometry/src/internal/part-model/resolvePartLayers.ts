@@ -1,15 +1,20 @@
 import type {
   IAutoMovieColor,
   IAutoMovieMaterial,
+  IAutoMovieMesh,
   IAutoMovieModelDeclaration,
   IAutoMovieModelShape,
   IAutoMoviePartLayer,
+  IAutoMoviePrimitiveShape,
 } from "@automovie/interface";
 
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
+import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { holdsChoice } from "../family/holdsChoice";
 import type { ModelIssues } from "../model-runtime/ModelIssues";
 import { COMMON_MATERIALS } from "../physical-material/COMMON_MATERIALS";
+import { roundCounts } from "../primitive-meshing/roundCounts";
 import type { IResolvedPartLayers } from "./IResolvedPartLayers";
 import { bindPartPayload } from "./bindPartPayload";
 
@@ -408,14 +413,12 @@ export function resolvePartLayers<TShape extends IAutoMovieModelShape>(props: {
     }
   }
 
-  return {
-    shape: expandedShape as TShape,
-    exposedSubstance,
-    totalCoverThickness,
-    coverMasses,
-    ...(wholeLook !== undefined ? { wholeLook } : {}),
-    faceVisuals,
-    splitMeshByGroups(mesh, faceGroups, baseMaterial, partName) {
+  const splitMeshByGroups: IResolvedPartLayers<TShape>["splitMeshByGroups"] = (
+    mesh,
+    faceGroups,
+    baseMaterial,
+    partName,
+  ) => {
       const hasOverride: boolean = faceGroups.some(
         (g) =>
           g.zoneId !== undefined ||
@@ -468,26 +471,11 @@ export function resolvePartLayers<TShape extends IAutoMovieModelShape>(props: {
       const pushTri = (
         bucket: IBucket,
         tri: number,
-        image?: IAutoMoviePartLayer.IImage,
       ): void => {
         const i0: number = mesh.indices![3 * tri]!;
         const i1: number = mesh.indices![3 * tri + 1]!;
         const i2: number = mesh.indices![3 * tri + 2]!;
         const baseV: number = bucket.positions.length / 3;
-        const scaleU: number =
-          image === undefined
-            ? 1
-            : typeof image.scaleMeters === "number"
-              ? image.scaleMeters
-              : image.scaleMeters[0];
-        const scaleV: number =
-          image === undefined
-            ? 1
-            : typeof image.scaleMeters === "number"
-              ? image.scaleMeters
-              : image.scaleMeters[1];
-        const offU: number = image?.offsetMeters?.[0] ?? 0;
-        const offV: number = image?.offsetMeters?.[1] ?? 0;
         for (const vi of [i0, i1, i2]) {
           const px: number = mesh.positions[3 * vi]!;
           const py: number = mesh.positions[3 * vi + 1]!;
@@ -501,12 +489,9 @@ export function resolvePartLayers<TShape extends IAutoMovieModelShape>(props: {
             );
           }
           if (mesh.uvs) {
-            const rawU: number = mesh.uvs[2 * vi]!;
-            const rawV: number = mesh.uvs[2 * vi + 1]!;
-            bucket.uvs.push(
-              image ? (rawU - offU) / scaleU : rawU,
-              image ? (rawV - offV) / scaleV : rawV,
-            );
+            // Keep mesh.uvs in raw surface metres so coordinateSource="surface-metres"
+            // matches material.baseColorTexture.transform and Render band clipping directly.
+            bucket.uvs.push(mesh.uvs[2 * vi]!, mesh.uvs[2 * vi + 1]!);
           }
         }
         bucket.indices.push(baseV, baseV + 1, baseV + 2);
@@ -556,7 +541,7 @@ export function resolvePartLayers<TShape extends IAutoMovieModelShape>(props: {
         for (let tri: number = triStart; tri < triEnd; ++tri) {
           if (assigned[tri] === 1) continue;
           assigned[tri] = 1;
-          pushTri(bucket, tri, overrideImage);
+          pushTri(bucket, tri);
         }
       }
 
@@ -587,7 +572,29 @@ export function resolvePartLayers<TShape extends IAutoMovieModelShape>(props: {
         });
       }
       return result.length > 0 ? result : null;
-    },
+  };
+
+  const splitPrimitiveByGroups: IResolvedPartLayers<TShape>["splitPrimitiveByGroups"] = (
+    primitive,
+    baseMaterial,
+    partName,
+  ) => {
+    if (primitive.type !== "cylinder" || faceVisuals.size === 0) return null;
+    if (!faceVisuals.has("side") && !faceVisuals.has("top") && !faceVisuals.has("bottom"))
+      return null;
+    const { mesh, faceGroups } = buildUnwrappedCylinder(primitive);
+    return splitMeshByGroups(mesh, faceGroups, baseMaterial, partName);
+  };
+
+  return {
+    shape: expandedShape as TShape,
+    exposedSubstance,
+    totalCoverThickness,
+    coverMasses,
+    ...(wholeLook !== undefined ? { wholeLook } : {}),
+    faceVisuals,
+    splitMeshByGroups,
+    splitPrimitiveByGroups,
   };
 }
 
@@ -678,12 +685,112 @@ function materializeOverride(
           transform: {
             scale: { x: 1 / scaleU, y: 1 / scaleV },
             offset: {
-              x: (image.offsetMeters?.[0] ?? 0) / scaleU,
-              y: (image.offsetMeters?.[1] ?? 0) / scaleV,
+              x: -(image.offsetMeters?.[0] ?? 0) / scaleU,
+              y: -(image.offsetMeters?.[1] ?? 0) / scaleV,
             },
             rotationDeg: image.rotationDeg ?? 0,
           },
         }
       : (base?.baseColorTexture ?? null),
+  };
+}
+
+/**
+ * Tessellate a cylinder with seam-duplicated unwrapped surface-metre UVs
+ * `(u = R * theta, v = y + height / 2)` on `"side"` plus planar `"top"` and `"bottom"` caps.
+ */
+function buildUnwrappedCylinder(
+  shape: Extract<IAutoMoviePrimitiveShape, { readonly type: "cylinder" }>,
+): {
+  readonly mesh: IAutoMovieMesh;
+  readonly faceGroups: readonly {
+    readonly face: string;
+    readonly start: number;
+    readonly count: number;
+  }[];
+} {
+  const r: number = shape.radius;
+  const h: number = shape.height;
+  const halfH: number = h / 2;
+  const sides: number = roundCounts(shape).sides;
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+
+  // Side wall: (sides + 1) columns so the seam at theta = 0 and theta = 2*pi has distinct UVs.
+  const sideStart: number = 0;
+  for (let i: number = 0; i <= sides; ++i) {
+    const theta: number = (2 * Math.PI * i) / sides;
+    const c: number = i === sides ? 1 : cosBinary64(theta);
+    const s: number = i === sides ? 0 : sinBinary64(theta);
+    const x: number = r * c;
+    const z: number = r * s;
+    const u: number = r * theta;
+    // Bottom ring (v = 0)
+    positions.push(x, -halfH, z);
+    normals.push(c, 0, s);
+    uvs.push(u, 0);
+    // Top ring (v = h)
+    positions.push(x, halfH, z);
+    normals.push(c, 0, s);
+    uvs.push(u, h);
+  }
+  for (let i: number = 0; i < sides; ++i) {
+    const b0: number = 2 * i;
+    const t0: number = b0 + 1;
+    const b1: number = b0 + 2;
+    const t1: number = b0 + 3;
+    indices.push(b0, t0, b1, b1, t0, t1);
+  }
+  const sideCount: number = indices.length - sideStart;
+
+  // Top cap (+Y)
+  const topStart: number = indices.length;
+  const topCenter: number = positions.length / 3;
+  positions.push(0, halfH, 0);
+  normals.push(0, 1, 0);
+  uvs.push(0, 0);
+  for (let i: number = 0; i < sides; ++i) {
+    const theta: number = (2 * Math.PI * i) / sides;
+    const x: number = r * cosBinary64(theta);
+    const z: number = r * sinBinary64(theta);
+    positions.push(x, halfH, z);
+    normals.push(0, 1, 0);
+    uvs.push(x, z);
+  }
+  for (let i: number = 0; i < sides; ++i) {
+    const next: number = (i + 1) % sides;
+    indices.push(topCenter, topCenter + 1 + next, topCenter + 1 + i);
+  }
+  const topCount: number = indices.length - topStart;
+
+  // Bottom cap (-Y)
+  const bottomStart: number = indices.length;
+  const bottomCenter: number = positions.length / 3;
+  positions.push(0, -halfH, 0);
+  normals.push(0, -1, 0);
+  uvs.push(0, 0);
+  for (let i: number = 0; i < sides; ++i) {
+    const theta: number = (2 * Math.PI * i) / sides;
+    const x: number = r * cosBinary64(theta);
+    const z: number = r * sinBinary64(theta);
+    positions.push(x, -halfH, z);
+    normals.push(0, -1, 0);
+    uvs.push(x, z);
+  }
+  for (let i: number = 0; i < sides; ++i) {
+    const next: number = (i + 1) % sides;
+    indices.push(bottomCenter, bottomCenter + 1 + i, bottomCenter + 1 + next);
+  }
+  const bottomCount: number = indices.length - bottomStart;
+
+  return {
+    mesh: { positions, normals, uvs, indices, skin: null },
+    faceGroups: [
+      { face: "side", start: sideStart, count: sideCount },
+      { face: "top", start: topStart, count: topCount },
+      { face: "bottom", start: bottomStart, count: bottomCount },
+    ],
   };
 }

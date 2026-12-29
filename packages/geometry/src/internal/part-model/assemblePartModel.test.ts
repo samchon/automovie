@@ -5207,4 +5207,65 @@ test("Preserve sibling assembly shares, radial cover prefixes and keyed extrusio
     assert.equal(redMat?.baseColor.hex, "#cc2222");
     assert.equal(blueMat?.baseColor.hex, "#2244cc");
   }
+
+  // 4. Cylinder mug-band emits unwrapped raw surface-metre UVs (u in [0, 2*pi*R], v in [0, height])
+  //    with single texture-transform scaling (no UV double-scaling) and band metadata (#8822).
+  const mugRadius: number = 0.04;
+  const mugHeight: number = 0.1;
+  const mug = AutoMovieGeometryModel.assemblePart({
+    id: "mug-band",
+    root: {
+      part: {
+        type: "leaf",
+        element: {
+          shape: { type: "cylinder", radius: mugRadius, height: mugHeight },
+          color: "#f5f5f5",
+          roughness: 0.3,
+          weight: { type: "measured", kg: 0.3 },
+        },
+        layers: [
+          {
+            type: "coat",
+            order: 1,
+            faces: ["side"],
+            image: {
+              id: "mug-art",
+              scaleMeters: [0.05, 0.04],
+              offsetMeters: [0.01, 0.02],
+              band: [0.02, 0.08],
+            },
+          },
+        ],
+        ports: {},
+      },
+    },
+  });
+  assert.ok(mug.success, JSON.stringify(mug));
+  const sideGrp = mug.value.drawingGroups?.find((g) => g.face === "side");
+  assert.ok(sideGrp, "expected side drawing group on cylinder");
+  assert.deepEqual(sideGrp.band, [0.02, 0.08]);
+  const sidePart = mug.value.scene.parts.find((p) => p.id === sideGrp.partId);
+  assert.ok(sidePart && sidePart.geometry.type === "mesh" && sidePart.geometry.mesh.uvs);
+  const sideUvs = sidePart.geometry.mesh.uvs;
+  let minU: number = Infinity;
+  let maxU: number = -Infinity;
+  let minV: number = Infinity;
+  let maxV: number = -Infinity;
+  for (let i: number = 0; i < sideUvs.length; i += 2) {
+    minU = Math.min(minU, sideUvs[i]!);
+    maxU = Math.max(maxU, sideUvs[i]!);
+    minV = Math.min(minV, sideUvs[i + 1]!);
+    maxV = Math.max(maxV, sideUvs[i + 1]!);
+  }
+  // Raw surface metres preserved: u spans [0, 2*pi*R], v spans [0, height] (NOT pre-divided by scaleMeters).
+  assert.ok(Math.abs(minU) <= 1e-12 && Math.abs(maxU - 2 * Math.PI * mugRadius) <= 1e-12, `u=[${minU}, ${maxU}]`);
+  assert.ok(Math.abs(minV) <= 1e-12 && Math.abs(maxV - mugHeight) <= 1e-12, `v=[${minV}, ${maxV}]`);
+  const sideMat = mug.value.scene.materials.find((m) => m.id === sideGrp.material);
+  const sideTex = sideMat?.baseColorTexture;
+  assert.ok(sideTex && typeof sideTex === "object");
+  assert.equal(sideTex.coordinateSource, "surface-metres");
+  assert.equal(sideTex.transform.scale.x, 1 / 0.05);
+  assert.equal(sideTex.transform.scale.y, 1 / 0.04);
+  assert.equal(sideTex.transform.offset.x, -0.01 / 0.05);
+  assert.equal(sideTex.transform.offset.y, -0.02 / 0.04);
 });

@@ -7,6 +7,7 @@ import type {
   IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMoviePartFrame,
+  IAutoMoviePartSpace,
   IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
@@ -62,6 +63,12 @@ export interface IAutoMovieGeometryPartSpaceCompiled {
    * Published world-space station site anchors (`[...spacePath, stationId, "approach" | "use" | "leave"]`) (#8809).
    */
   readonly stationAnchors?: readonly IAutoMovieEnvironmentAnchor[];
+
+  /**
+   * Stations belonging to layout-backed spaces deferred until `environmentLayout`
+   * finishes placing furnishing and layout anchors (#8809).
+   */
+  readonly deferredStations?: readonly IAutoMovieGeometryPartSpaceCompiled.IDeferredStation[];
 
   /**
    * World-placed static display/obstacle parts for all non-replaced occurrences and
@@ -242,5 +249,17 @@ export namespace IAutoMovieGeometryPartSpaceCompiled {
       readonly solidId: string;
       readonly depth: number;
     }[];
+  }
+
+  /** Stations deferred until layout-backed anchors exist in `environmentLayout` (#8809). */
+  export interface IDeferredStation {
+    /** Enclosing space path (empty for root). */
+    readonly spacePath: readonly string[];
+
+    /** Stations with path anchors/focuses qualified by `spacePath` and point focuses in root world space. */
+    readonly stations: readonly IAutoMoviePartSpace.IStation[];
+
+    /** Source segment prefix within the root space declaration. */
+    readonly basePath: readonly (string | number)[];
   }
 }

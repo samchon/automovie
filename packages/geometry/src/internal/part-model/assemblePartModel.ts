@@ -1103,12 +1103,18 @@ export function assemblePartModel(
         const read = <Key extends keyof Flight>(key: Key): Flight[Key] | undefined =>
           issues.attempt("model.bind", path(key), (): Flight[Key] =>
             bindPartPayload<Flight>({ [key]: flight[key] }, values, units)[key]);
+        const hasFragments: boolean = isRootOccurrence(occPath)
+          ? Boolean(tree.fractures?.length)
+          : Boolean(
+              tree.fragments &&
+                [...tree.fragments.values()].some((p) => p.length > 0),
+            );
         const ownFlight: NonNullable<ISubtree["flight"]> = {
           restitution: modelRestitution(read("restitution"), path("restitution"), issues),
           drag: modelDrag(read("drag")),
           contact: modelOutcome(
             read("outcome"),
-            Boolean(tree.fractures?.length || tree.fragments?.size),
+            hasFragments,
             path("outcome"),
             [...path("outcome"), "fracture"],
             issues,
@@ -1411,7 +1417,9 @@ export function assemblePartModel(
                 "back",
                 ...boundElement.shape.keyedOuter.segments.map((s) => s.key),
               ])
-            : null;
+            : boundElement.shape.type === "cylinder"
+              ? new Set(["side", "top", "bottom"])
+              : null;
         const resolvedLayers = resolvePartLayers({
           shape: boundElement.shape,
           baseSubstance: surface,
@@ -1539,7 +1547,14 @@ export function assemblePartModel(
                   look.material,
                   partName,
                 )
-              : null;
+              : geometry.type === "primitive" &&
+                  resolvedLayers.faceVisuals.size > 0
+                ? resolvedLayers.splitPrimitiveByGroups(
+                    geometry.shape,
+                    look.material,
+                    partName,
+                  )
+                : null;
           if (splitGroups && splitGroups.length > 0) {
             for (let gIdx: number = 0; gIdx < splitGroups.length; ++gIdx) {
               const grp = splitGroups[gIdx]!;
@@ -5261,21 +5276,6 @@ export function assemblePartModel(
             }
           }
         }
-      } else if (
-        assembly.flight === undefined &&
-        isRootOccurrence(occPath) &&
-        orderedPlaced.length === 1 &&
-        orderedPlaced[0]!.child.subtree.ownFlight !== undefined
-      ) {
-        const sole: IChildEntry = orderedPlaced[0]!.child;
-        issues.warn(
-          "model.assembly",
-          "unsupported",
-          [...sourcePath, "flight"],
-          `Wrapper assembly drops the flight of "${sole.label}". State flight: { use: "${sole.useName}" } to preserve it.`,
-          sole.useName,
-          `Add flight: { use: "${sole.useName}" } on the assembly or declare the assembly's own flight.`,
-        );
       }
 
       // State the rest of the rig, now that everything it may name is there.

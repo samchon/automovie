@@ -993,7 +993,9 @@ function requiresFullLayoutFallback(input: IEnvironmentInput): boolean {
     input.source.lightSets?.length ||
     input.source.openings?.length ||
     input.source.links?.length ||
-    input.spaceLinks?.length
+    input.spaceLinks?.length ||
+    input.spaceStationAnchors?.length ||
+    input.spaceStations?.length
   ) return true;
   for (const entry of input.source.entries) {
     if (entry.type === "place") {
@@ -1029,6 +1031,8 @@ function serializeInputContent(input: IEnvironmentInput): unknown {
     unavailable: input.unavailable ?? null,
     parts: input.parts ? input.parts.map(serializePart) : null,
     ways: input.ways ?? null,
+    spaceStationAnchors: input.spaceStationAnchors ?? null,
+    spaceStations: input.spaceStations ?? null,
     layouts: input.layouts
       ? input.layouts.map((l) => ({
           path: l.path,

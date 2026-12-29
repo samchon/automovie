@@ -29,7 +29,10 @@ export function readEnvironmentSpace(
   >,
   errors: readEnvironmentSpace.Finding[],
   warnings: readEnvironmentSpace.Finding[],
-): Pick<IEnvironmentInput, "parts" | "layouts" | "ways" | "spaceLinks"> {
+): Pick<
+  IEnvironmentInput,
+  "parts" | "layouts" | "ways" | "spaceLinks" | "spaceStationAnchors" | "spaceStations"
+> {
   const parts: IEnvironmentInput.IPart[] = [];
   const layouts: IEnvironmentInput.ILayout[] = [];
   if (!resolve) {
@@ -78,6 +81,12 @@ export function readEnvironmentSpace(
     layouts,
     ...(placed.value.ways && { ways: placed.value.ways }),
     ...(placed.value.links?.length && { spaceLinks: placed.value.links }),
+    ...(placed.value.stationAnchors?.length && {
+      spaceStationAnchors: placed.value.stationAnchors,
+    }),
+    ...(placed.value.deferredStations?.length && {
+      spaceStations: placed.value.deferredStations,
+    }),
   };
 
   function add(

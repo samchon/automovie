@@ -55,6 +55,7 @@ import { prepareModelBoxes } from "./prepareModelBoxes";
 import { prepareWaterQuery } from "./prepareWaterQuery";
 import { reconcileTerrainBorders } from "./reconcileTerrainBorders";
 import { resolveEnvironmentKind } from "./resolveEnvironmentKind";
+import { resolveSpaceStations } from "./resolveSpaceStations";
 
 // SDFormat eb8f9aad src/FrameSemantics.cc:1745-1783, test/integration/frame.cc:504-528.
 // Resolve dependencies first, then
@@ -70,7 +71,19 @@ import { resolveEnvironmentKind } from "./resolveEnvironmentKind";
  * frames before their poses
  */
 export function environmentLayout(
-  { source, scope, models, unavailable, layouts, parts, ways, spaceLinks, kinds }: IEnvironmentInput, digest: (
+  {
+    source,
+    scope,
+    models,
+    unavailable,
+    layouts,
+    parts,
+    ways,
+    spaceLinks,
+    spaceStationAnchors,
+    spaceStations,
+    kinds,
+  }: IEnvironmentInput, digest: (
     value: unknown,
   ) => string,
   tell: (fault: EnvironmentFault) => void,
@@ -252,6 +265,46 @@ export function environmentLayout(
   for (const [index, child] of children.entries())
     appendSpaceLayout(state, placements, spaces, layouts![index]!.path, child);
   state.anchors.push(...anchors);
+  const toRootFrame: (frame: Frame) => Frame = source.frame
+    ? prepareCompose(source.frame)
+    : (frame: Frame): Frame => frame;
+  if (spaceStationAnchors?.length) {
+    for (const anchor of spaceStationAnchors) {
+      state.anchors.push({ path: anchor.path, frame: toRootFrame(anchor.frame) });
+    }
+  }
+  if (spaceStations?.length) {
+    const stationAnchorByKey = new Map<string, Frame>();
+    for (const a of state.anchors) stationAnchorByKey.set(a.path.join("/"), a.frame);
+    const identityRot = { x: 0, y: 0, z: 0, w: 1 } as const;
+    for (const group of spaceStations) {
+      const worldGroupStations = group.stations.map((st) =>
+        st.focus !== undefined && !Array.isArray(st.focus)
+          ? {
+              ...st,
+              focus: toRootFrame({
+                position: st.focus as { readonly x: number; readonly y: number; readonly z: number },
+                rotation: identityRot,
+              }).position,
+            }
+          : st,
+      );
+      const resolved = resolveSpaceStations({
+        stations: worldGroupStations,
+        anchors: stationAnchorByKey,
+        solids: state.collisions,
+        basePath: ["space", ...group.basePath],
+      });
+      for (const fault of resolved.faults) report(fault);
+      for (const anchor of resolved.anchors) {
+        const fullPath: Path =
+          group.spacePath.length > 0
+            ? [group.spacePath[0]!, ...group.spacePath.slice(1), ...anchor.path]
+            : anchor.path;
+        state.anchors.push({ path: fullPath, frame: anchor.frame });
+      }
+    }
+  }
   if (state.props.length)
     attempt(["entries"], () => environmentProps(state, report));
   if (state.regions && state.regions.length > 1) {

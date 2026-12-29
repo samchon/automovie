@@ -34,6 +34,10 @@ export interface IEnvironmentInput {
   readonly spaceSights?: readonly IEnvironmentInput.ISpaceSight[];
   /** Occurrence-scoped inter-space traversal links forwarded from the environment's space hierarchy (#8813). */
   readonly spaceLinks?: readonly IAutoMovieEnvironmentSpaceLink[];
+  /** Already-resolved part-space station site anchors forwarded into the environment anchor table (#8809). */
+  readonly spaceStationAnchors?: readonly IAutoMovieEnvironmentAnchor[];
+  /** Layout-backed space stations resolved after `environmentLayout` places furnishings and child anchors (#8809). */
+  readonly spaceStations?: IAutoMovieGeometryPartSpaceCompiled["deferredStations"];
   /** Optional open registry of additional environment content kinds resolved in O(1) per entry (#8827). */
   readonly kinds?: ReadonlyMap<string, IEnvironmentKind<unknown>>;
 }
