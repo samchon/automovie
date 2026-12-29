@@ -74,7 +74,7 @@ export function pressDepth(
     let g: number;
     let firstShare: number;
     let capDepth: number;
-    if (sides === null) {
+    if (rule.give === null || sides === null) {
       g = rule.give ?? firm;
       firstShare = 0.5;
       capDepth = Infinity;

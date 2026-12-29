@@ -165,3 +165,72 @@ test("linear springs resolve in closed form across begun branches while capped a
   assert.ok(Math.abs(layeredExpected * 1e-4 - layeredPush * 1e-4) <= 2e-6 * 0.1);
   assert.ok(layeredReads <= 10, `layered damped solve took ${layeredReads} reads`);
 });
+
+test("certifies affine root residual, falls back cleanly across asymmetric damped caps, and honors give=null with sides (#7983)", (): void => {
+  const firm: number = 1e-7;
+  const area: number = 0.5;
+  const length: number = 1 / 480;
+
+  /** Independent 80-step bisection reference of `press(own) * light - (depth - own) = 0`. */
+  function bisectReference(
+    rule: ILooseRule,
+    depth: number,
+    begun: number,
+    light: number,
+  ): number {
+    const res = (own: number): number => {
+      if (own <= 0) return -depth;
+      const { force, give, first } = pressMatter(rule, firm, { area, part: 1 }, own);
+      if (force <= 0) return -(depth - own);
+      const late: number = readRunOut(rule, first, own, (length * length) / light, force / own);
+      const p: number = easePress(force, 1 / give, own, (own - begun) / length, late, length).press;
+      return p * light - (depth - own);
+    };
+    let lo: number = 0;
+    let hi: number = depth;
+    for (let k: number = 0; k < 80; ++k) {
+      const mid: number = 0.5 * (lo + hi);
+      if (res(mid) <= 0) lo = mid;
+      else hi = mid;
+    }
+    return (depth - 0.5 * (lo + hi)) / light;
+  }
+
+  // Asymmetric damped two-side cap: side 0 caps early at 5e-4 m with high damping (0.08 s),
+  // side 1 caps at 4e-3 m with light damping (0.004 s). Crossing cap0 forces bracket fallback.
+  const asymmetricCap: ILooseRule = {
+    ...RULE,
+    give: 5e-5,
+    ratio: 0.4,
+    sides: [
+      { compliance: 1e-5, most: 5e-4, damping: 0.08 },
+      { compliance: 4e-5, most: 4e-3, damping: 0.004 },
+    ],
+  };
+  for (const [depth, begun, light, tol] of [
+    [2e-4, 0, 1e-5, 1e-10],        // below cap0 -> affine shortcut certified within tight tol
+    [0.015, 0, 1e-5, 1e-10],       // crosses cap0 & cap1 while loading -> bracket fallback
+    [0.015, 0.025, 1e-5, 1e-10],   // unloading across cap -> bracket fallback
+    [0.04, 0.002, 1e-4, 1e-10],    // deep above both caps -> firm tail bracket fallback
+  ] as const) {
+    const push: number = pressDepth(asymmetricCap, firm, area, depth, begun, light, length, tol);
+    const ref: number = bisectReference(asymmetricCap, depth, begun, light);
+    assert.ok(
+      Math.abs((push - ref) * light) <= Math.max(2 * tol, 1e-12 * depth),
+      `depth=${depth} begun=${begun}: push=${push} vs bisect ref=${ref}`,
+    );
+  }
+
+  // Firm contract: when rule.give === null and layers is empty, !isSoft returns exact depth / light
+  // even if sides metadata is attached.
+  const nullGiveWithSides: ILooseRule = {
+    ...RULE,
+    give: null,
+    ratio: 0.25,
+    sides: [
+      { compliance: 1e-5, most: 5e-4, damping: 0.02 },
+      { compliance: 4e-5, most: 4e-3, damping: 0.02 },
+    ],
+  };
+  assert.equal(pressDepth(nullGiveWithSides, firm, area, 0.002, 0.001, 1e-5, length, 1e-11), 200);
+});
