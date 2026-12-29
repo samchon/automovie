@@ -235,7 +235,7 @@ export function sampleKeyedChain(
       y: geom.corner.y + (bisY / bisLen) * centerDist,
     };
     const startAngle: number = atan2Binary64(tIn.y - center.y, tIn.x - center.x);
-    let endAngle: number = atan2Binary64(tOut.y - center.y, tOut.x - center.x);
+    const endAngle: number = atan2Binary64(tOut.y - center.y, tOut.x - center.x);
     let sweep: number = endAngle - startAngle;
     while (sweep <= -Math.PI) sweep += 2 * Math.PI;
     while (sweep > Math.PI) sweep -= 2 * Math.PI;

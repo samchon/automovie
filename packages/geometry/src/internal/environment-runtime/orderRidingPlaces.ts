@@ -1,3 +1,4 @@
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IRidingPlaceNode } from "./IRidingPlaceNode";
 import type { IRidingPlaceTree } from "./IRidingPlaceTree";
@@ -46,7 +47,7 @@ export function orderRidingPlaces(
     if (state === 1) {
       const start: number = stack.indexOf(node.id);
       const members: readonly string[] = stack.slice(start);
-      const canonicalKey: string = [...members].sort().join("\0");
+      const canonicalKey: string = [...members].sort(compareCodeUnits).join("\0");
       if (!reportedCycleKeys.has(canonicalKey)) {
         reportedCycleKeys.add(canonicalKey);
         cycles.push(members);
