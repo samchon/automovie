@@ -579,6 +579,66 @@ describe("sparse marks, binary-search contents weighing, and midpoint-first fitR
       assert.deepEqual(again.state.rigids, res.state.rigids);
       assert.equal(visits, 0);
     }
+
+    // 1. An unrelated rigid body with a persistent (`strikes: false`) approaching contact must NOT
+    //    be dragged into another body's impact solve or suffer an unattributed velocity jump.
+    const unrelatedRigids: Float64Array = rigidsArr.slice();
+    unrelatedRigids[2 * STATE + 7] = 1.5; // body 2 approaching body 3 while strikes=false
+    const unrelatedState: ILooseState = {
+      ...state,
+      rigids: unrelatedRigids,
+      rigidsBefore: unrelatedRigids,
+    };
+    const persistentUnrelated = {
+      meet: {
+        a: 2,
+        b: 3,
+        rule: {
+          ...readLooseRule([], { body: 2, link: null, loose: null }, { body: 3, link: null, loose: null }, null, null, 0),
+          restitution: 1,
+          stated: true,
+        },
+      },
+      place: [10.5, 0, 0],
+      normal: [1, 0, 0],
+      strikes: false,
+      spot: { slides: false, depth: 0, normal: [1, 0, 0], place: [10.5, 0, 0] },
+    } as unknown as ILooseHit;
+    const iso = strikeRigids(
+      oneWithJoint,
+      span.system,
+      unrelatedState,
+      [hit, persistentUnrelated],
+      0.5,
+    );
+    // Body 0/1 collide cleanly; unrelated body 2 keeps its exact pre-step velocity and emits no strike event.
+    assert.equal(iso.state.rigids[2 * STATE + 7], 1.5);
+    assert.equal(iso.state.rigids[3 * STATE + 7], 0);
+    assert.equal(iso.strikes.length, 1);
+
+    // 2. A rigid body coupled to the struck component via a persistent (`strikes: false`) contact
+    //    MUST receive the coupled impulse AND emit a strike event explaining its velocity jump.
+    const coupledHit = {
+      meet: {
+        a: 1,
+        b: 2,
+        rule: {
+          ...readLooseRule([], { body: 1, link: null, loose: null }, { body: 2, link: null, loose: null }, null, null, 0),
+          restitution: 1,
+          stated: true,
+        },
+      },
+      place: [1.5, 0, 0],
+      normal: [1, 0, 0],
+      strikes: false,
+      spot: { slides: false, depth: 0, normal: [1, 0, 0], place: [1.5, 0, 0] },
+    } as unknown as ILooseHit;
+    const coupled = strikeRigids(one, span.system, state, [hit, coupledHit], 0.5);
+    assert.ok(coupled.state.rigids[2 * STATE + 7]! > 0.5, "coupled body 2 must receive impulse through chain");
+    assert.ok(
+      coupled.strikes.some((s) => s.meet.a === 1 && s.meet.b === 2 && s.impulse[0] !== 0),
+      "coupled persistent contact transferring nonzero impulse must emit an impact event",
+    );
   });
 
   test("measureInert caches inverted rigid inertia once per body across contacts, standStill freezes shape/even force, and dampPoints damps zero-alloc (W5, W13, W46)", (): void => {

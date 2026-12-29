@@ -100,8 +100,10 @@ export function strikeRigids(
     };
   }
 
-  // Collect only the connected components of rigid bodies reachable from colliding hits
-  // through active joints and active rigid-to-rigid holds, so unrelated chains are never read.
+  // Collect only the connected components of rigid bodies reachable from actual striking
+  // hits (`strikes === true`) through active joints, active rigid-to-rigid holds, and
+  // active rigid-to-rigid contacts, so unrelated non-striking bodies are never dragged
+  // into another component's discrete impulse solve.
   const activeRigidsFlag: Uint8Array = new Uint8Array(rigids.length);
   const queue: number[] = [];
   const enqueueRigid = (r: number): void => {
@@ -110,16 +112,32 @@ export function strikeRigids(
       queue.push(r);
     }
   };
-  for (const { meet: { a, b } } of met) {
-    enqueueRigid(solids[a]!.rigid);
-    enqueueRigid(solids[b]!.rigid);
+  const adj: number[][] = Array.from({ length: rigids.length }, () => []);
+  for (const { meet: { a, b }, strikes } of met) {
+    const ra: number = solids[a]!.rigid;
+    const rb: number = solids[b]!.rigid;
+    if (ra >= 0 && rb >= 0) {
+      adj[ra]!.push(rb);
+      adj[rb]!.push(ra);
+    }
+    if (strikes) {
+      enqueueRigid(ra);
+      enqueueRigid(rb);
+    }
   }
-  for (const { meet: { a, b } } of glued) {
-    enqueueRigid(solids[a]!.rigid);
-    enqueueRigid(solids[b]!.rigid);
+  for (const { meet: { a, b }, strikes } of glued) {
+    const ra: number = solids[a]!.rigid;
+    const rb: number = solids[b]!.rigid;
+    if (ra >= 0 && rb >= 0) {
+      adj[ra]!.push(rb);
+      adj[rb]!.push(ra);
+    }
+    if (strikes) {
+      enqueueRigid(ra);
+      enqueueRigid(rb);
+    }
   }
 
-  const adj: number[][] = Array.from({ length: rigids.length }, () => []);
   for (let j: number = 0; j < joints.length; ++j) {
     const joint = joints[j]!;
     if (joint.off) continue;
@@ -151,6 +169,34 @@ export function strikeRigids(
     const neighbors: readonly number[] = adj[r]!;
     for (let i: number = 0; i < neighbors.length; ++i)
       enqueueRigid(neighbors[i]!);
+  }
+
+  const inStruckComponent = ({ meet: { a, b }, strikes }: ILooseHit): boolean => {
+    if (strikes) return true;
+    const ra: number = solids[a]!.rigid;
+    const rb: number = solids[b]!.rigid;
+    return (
+      (ra >= 0 && activeRigidsFlag[ra] === 1) ||
+      (rb >= 0 && activeRigidsFlag[rb] === 1)
+    );
+  };
+  const activeMet: readonly ILooseHit[] = met.filter(inStruckComponent);
+  const activeGlued: readonly ILooseHit[] = glued.filter(inStruckComponent);
+  if (activeMet.length === 0 && activeGlued.length === 0) {
+    return {
+      pushes: [],
+      parted: [],
+      dropped: [],
+      strikes: [],
+      state: {
+        ...state,
+        rigidsBefore: state.rigids,
+        momentaBefore: state.momenta,
+        turnsBefore: state.turns,
+        step: 0,
+        jumped: false,
+      },
+    };
   }
 
   const activeRigids: number[] = [];
@@ -245,7 +291,7 @@ export function strikeRigids(
     );
     return still === side ? { ...own, answers: false } : own;
   }
-  for (const { meet, place, normal, strikes, spot: { slides } } of met) {
+  for (const { meet, place, normal, strikes, spot: { slides } } of activeMet) {
     const { friction, sliding, restitution, stated, statement } = meet.rule;
     const approach: readonly number[] = approachAt(meet, place);
     const closes: number = normal.reduce(
@@ -353,7 +399,7 @@ export function strikeRigids(
   }
   /** Number of the condition of the first thing that sticks. */
   const behind: number = joins.length;
-  for (const { meet: { a, b, rule }, place } of glued)
+  for (const { meet: { a, b, rule }, place } of activeGlued)
     tie(rule.statement, [solids[b]!.rigid, carriers[b]!, solids[b]!.shift], solids[a]!.rigid, sideOf(solids[a]!.rigid, -1, solids[a]!.shift), place, AXES.map((
       axis,
     ) => [0, 0, 0, ...axis]));
@@ -442,7 +488,7 @@ export function strikeRigids(
     );
   }
   const pushes: readonly ILooseLoad[] = [
-    ...met.flatMap(({ meet, place: point }, index): readonly ILooseLoad[] => {
+    ...activeMet.flatMap(({ meet, place: point }, index): readonly ILooseLoad[] => {
       const [x, y, z] = impulses[index]!;
       return shareLoad(one, meet, { force: [-x, -y, -z], point });
     }),
@@ -476,13 +522,17 @@ export function strikeRigids(
     parted,
     dropped,
     strikes: [
-      ...met.map((hit, index) => ({ hit, impulse: impulses[index] })),
+      ...activeMet.map((hit, index) => ({ hit, impulse: impulses[index]! })),
       // The rows of what sticks are the axes of the world, and its pull acts against them on the carrier.
-      ...glued.map((hit, index) => {
-        const [x, y, z] = resolved.joins[behind + index];
+      ...activeGlued.map((hit, index) => {
+        const [x, y, z] = resolved.joins[behind + index]!;
         return { hit, impulse: [-x, -y, -z] as const };
       }),
-    ].flatMap(({ hit: { meet, place, normal, strikes }, impulse }) => (strikes ? [{ meet, place, normal, approach: approachAt(meet, place), impulse }] : [])),
+    ].flatMap(({ hit: { meet, place, normal, strikes }, impulse }) =>
+      strikes || impulse[0] !== 0 || impulse[1] !== 0 || impulse[2] !== 0
+        ? [{ meet, place, normal, approach: approachAt(meet, place), impulse }]
+        : [],
+    ),
     state: { ...state, parted: gone, rigids: after, rigidsBefore: after, momenta, momentaBefore: momenta, turnsBefore: state.turns, step: 0, jumped: false },
   };
 }
