@@ -11,6 +11,8 @@ import { test, vi } from "vitest";
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 
 import { boundLinks } from "../staging-reporting/boundLinks";
+import { reportPairs } from "../staging-reporting/reportPairs";
+import { createContext } from "../motion-measuring/createContext";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
@@ -701,4 +703,51 @@ test("boundApartLinks and measureClearances never prune a body buried below terr
   assert.ok(above.gapAB > 0.87 && above.gapAB <= 0.875, `expected upward gap ~0.875, got ${above.gapAB}`);
   assert.equal(above.gapBA, above.gapAB);
   assert.ok(!above.clearances.some(({ answer }) => answer === "below"));
+
+  // Report pruning (`staging-reporting/boundLinks` -> `reportPairs`) must agree with `measureClearances`
+  // on underground terrain penetration, above-terrain clearance, large-scale (3, 4, 0)*2^520, and reversed pair order.
+  for (const sphereY of [-1, 1] as const) {
+    const timed = timeStaging({
+      ...TRIAL_SETTING,
+      id: `report-terrain-${sphereY}`,
+      end: atMoment("end"),
+      clearance: { margin: 0.05 },
+      bodies: [
+        placeBody("world", patchRig, { place: TRIAL_ORIGIN }, true),
+        placeBody("sphere", sphereRig, { place: { ...TRIAL_ORIGIN, position: { x: -2, y: sphereY, z: 0 } } }),
+      ],
+      statements: [momentAt("begin", 0), momentAt("end", 1)],
+    });
+    const pieces = [
+      {
+        body: 0,
+        interval: { start: 0, end: 1 },
+        holder: -1,
+        place: { kind: "place" as const, width: 3 as const, times: Float64Array.of(0, 1), coefficients: new Float64Array(12) },
+        attitude: { kind: "attitude" as const, width: 4 as const, times: Float64Array.of(0, 1), coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0) },
+        coordinates: [],
+        still: new Float64Array(0),
+      },
+      {
+        body: 1,
+        interval: { start: 0, end: 1 },
+        holder: -1,
+        // Small horizontal slide inside [-4, 0] so the body is moving and eligible for reportPairs.
+        place: { kind: "place" as const, width: 3 as const, times: Float64Array.of(0, 1), coefficients: Float64Array.of(-2, 0.1, 0, 0, sphereY, 0, 0, 0, 0, 0, 0, 0) },
+        attitude: { kind: "attitude" as const, width: 4 as const, times: Float64Array.of(0, 1), coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0) },
+        coordinates: [],
+        still: new Float64Array(0),
+      },
+    ];
+    const { motion } = openContext({ staging: timed.staging, schedule: timed.schedule, pieces });
+    const repBound = boundLinks(motion, [0, 1], { start: 0, end: 1 });
+    const measBound = boundApartLinks(motion, [0, 1], { start: 0, end: 1 });
+    assert.equal(repBound(0, 0, 1, 0), measBound(0, 0, 1, 0));
+    assert.equal(repBound(1, 0, 0, 0), measBound(1, 0, 0, 0));
+    assert.equal(repBound(0, -1, 1, -1), sphereY < 0 ? 0 : measBound(0, 0, 1, 0));
+    const ctx = createContext({ staging: timed.staging, schedule: timed.schedule, motion }, null);
+    const reported = reportPairs(ctx, false, []);
+    const hasBreach = reported.some(({ answer: { outcome } }) => outcome.type === "nearest");
+    assert.equal(hasBreach, sphereY < 0, `reportPairs must witness buried sphere breach and clear above-terrain sphere (y=${sphereY})`);
+  }
 });

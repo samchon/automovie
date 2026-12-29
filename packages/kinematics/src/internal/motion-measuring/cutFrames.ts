@@ -90,8 +90,14 @@ export function cutFrames(
       ...b.filter((link) => !a.includes(link)),
     ];
     // Once a branch has its own world curve, their old carrier still moves the other one.
-    if (body.parted?.some((part) => branches.includes(part.link) &&
-      part.interval.start < interval.end && part.interval.end > interval.start)) {
+    const overlapsPart = (
+      part: NonNullable<IAutoMovieStagedBody["parted"]>[number],
+    ): boolean =>
+      branches.includes(part.link) &&
+      (interval.start < interval.end
+        ? part.interval.start < interval.end && part.interval.end > interval.start
+        : part.interval.start <= interval.end && part.interval.end >= interval.start);
+    if (body.parted?.some(overlapsPart)) {
       follow(from.body, from.link, [...new Set([...a, ...b])]);
     } else knots(body, branches);
   } else

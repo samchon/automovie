@@ -641,6 +641,68 @@ describe("What is known of a pair from an earlier look", (): void => {
       if (detached) assert.deepEqual(warm, cold);
       else assert.deepEqual(warm.map(({ clearance }) => clearance.answer), cold.map(({ clearance }) => clearance.answer));
     }
+
+    // Literal-gap point-like fixture (tiny radius 1e-6 -> centre distance 0.5 m -> 0.1 m) AND
+    // carried-body holder move (0.4 m translation on an external holder body while body's own curves stay fixed):
+    // attached cancels with zero rechecks; detached detects holder motion and matches cold (#8098).
+    const pointRig: IAutoMovieRig = {
+      ...rig,
+      links: rig.links.map((link) => ({
+        ...link,
+        solids: link.solids.map((s) => (s.kind === "sphere" ? { ...s, radius: 1e-6 } : s)),
+      })),
+    };
+    const holderRig: IAutoMovieRig = { ...BOX, id: "external-holder" };
+    const carried = playStated({
+      end: 1,
+      bodies: [
+        { id: "holder", rig: holderRig, place: [0, 0, 0] },
+        { id: "one", rig: pointRig, place: [0, 0, 0], by: { relation: "carry", body: "holder" } },
+      ],
+      statements: [
+        {
+          type: "relation", id: "carry",
+          during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
+          meet: "frames", a: { type: "body", body: "holder" }, b: { type: "body", body: "one" },
+        },
+        {
+          type: "meeting", id: "pads",
+          during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
+          a: side("a"), b: side("b"), law: { type: "clear", margin: 0.2 },
+        },
+      ],
+    });
+    const carriedResolved = carried.staging.bodies[1]!.rig;
+    const carriedPrepared = acceptStaged(Measuring.prepare({ rigs: carried.staging.bodies.map((b) => b.rig) }));
+    const carriedWide = { moving: [{ body: 1, interval }], later: [] };
+    const carriedPart = {
+      link: carriedResolved.links.findIndex(({ id }) => id === "a"),
+      place: standCurve("place", [0.5, 0, 0], interval),
+      attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+    };
+    const carriedMove = (holderX: number, detached: boolean): Measuring.IMovement => ({
+      staging: carried.staging,
+      schedule: carried.schedule,
+      prepared: carriedPrepared,
+      pieces: viewPieces(carried.staging, carried.motion).map((one) =>
+        one.body === 0
+          ? { ...one, place: standCurve("place", [holderX, 0, 0], interval) }
+          : { ...one, parted: detached ? [carriedPart] : [] },
+      ),
+    });
+    for (const detached of [false, true]) {
+      const before = carriedMove(0, detached);
+      const after = carriedMove(0.4, detached);
+      const measured = acceptStaged(measureClearances({ ...before, ...carriedWide, last: null }));
+      const last: Measuring.ILast = { schedule: carried.schedule, pieces: before.pieces, ...carriedWide, measured };
+      isNear(measured[0]!.clearance.least!, 0.5 - 2e-6, 1e-9);
+      assert.deepEqual(askBehind(after, last), detached ? [interval] : []);
+      const warm = acceptStaged(measureClearances({ ...after, ...carriedWide, last }));
+      const cold = acceptStaged(measureClearances({ ...after, ...carriedWide, last: null }));
+      assert.deepEqual(warm.map(({ clearance }) => clearance.answer), [detached ? "below" : "clear"]);
+      isNear(warm[0]!.clearance.least!, (detached ? 0.1 : 0.5) - 2e-6, 1e-9);
+      assert.deepEqual(warm, cold);
+    }
   });
 
   test("is proven again only over the time in which one of both moves otherwise", (): void => {

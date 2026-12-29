@@ -3,11 +3,20 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { createContext } from "../motion-measuring/createContext";
+import { cutBodies } from "../motion-measuring/cutBodies";
+import { cutFrames } from "../motion-measuring/cutFrames";
+import { hasStandingLoads } from "../motion-measuring/hasStandingLoads";
+import { prepareTrack } from "../motion-measuring/prepareTrack";
+import { playStated } from "../test/playStated";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
+import { createBlockRig } from "../test/trial/createBlockRig";
 import { createReachRig } from "../test/trial/createReachRig";
 import { momentAt } from "../test/trial/momentAt";
 import { placeBody } from "../test/trial/placeBody";
+import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
 import { changesOfReads } from "./changesOfReads";
 import { curveChanges } from "./curveChanges";
@@ -190,5 +199,61 @@ describe("What of an earlier look still stands", (): void => {
     assert.deepEqual(probe(singleAt1, empty), { keptA: false, keptB: true, keptNonBlowA: true });
     // Undo back to identical blow set: all three readers reuse cached answers cleanly.
     assert.deepEqual(probe(singleAt1, [blow(1, [0])]), { keptA: true, keptB: true, keptNonBlowA: true });
+
+    // Trace actual event consumers (hasStandingLoads, prepareTrack, cutFrames, cutBodies) with fixed curve bytes
+    // across absent -> insert -> move -> duplicate -> remove-one -> remove-last -> undo (#8098).
+    const blockRig = createBlockRig({ id: "blk", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
+    const played = playStated({
+      end: 2,
+      bodies: [
+        { id: "a", rig: blockRig, fixed: true, place: [0, 0, 0] },
+        { id: "b", rig: blockRig, place: [0, 0.2, 0] },
+      ],
+      statements: [
+        {
+          type: "relation", id: "rests",
+          during: spanOf(atMoment("start"), atMoment("last")),
+          meet: "frames", a: { type: "body", body: "a" }, b: { type: "body", body: "b" },
+        },
+      ],
+    });
+    const frameA = { type: "fixed" as const, body: 0, link: 0, site: -1, transform: TRIAL_ORIGIN };
+    const frameB = { type: "fixed" as const, body: 1, link: 0, site: -1, transform: TRIAL_ORIGIN };
+    const makeImpact = (second: number) => ({
+      kind: "impact" as const,
+      second,
+      bodies: Int32Array.of(1),
+      statement: { path: ["rests"], passes: [] },
+      relation: 0,
+      normal: null,
+      point: null,
+      impulse: { x: 0, y: 1, z: 0 },
+      speed: null,
+    });
+    const inspectEvents = (events: typeof played.motion.events) => {
+      const motion = { ...played.motion, events };
+      const ctx = createContext({ staging: played.staging, schedule: played.schedule, motion }, null);
+      return {
+        standing: hasStandingLoads(ctx),
+        trackCuts: prepareTrack(ctx, frameA, frameB, span).cuts,
+        frameCuts: cutFrames(motion, frameA, frameB, span),
+        bodyCuts: cutBodies(motion, [1], span),
+      };
+    };
+    const evEmpty = inspectEvents([]);
+    const evAt1 = inspectEvents([makeImpact(1)]);
+    const evAt15 = inspectEvents([makeImpact(1.5)]);
+    const evDup = inspectEvents([makeImpact(1), makeImpact(1)]);
+    const evUndo = inspectEvents([]);
+    assert.equal(evEmpty.standing, true);
+    assert.equal(evEmpty.frameCuts.includes(1), false);
+    assert.equal(evEmpty.bodyCuts.includes(1), false);
+    assert.equal(evAt1.standing, false);
+    assert.ok(evAt1.trackCuts.includes(1) && evAt1.frameCuts.includes(1) && evAt1.bodyCuts.includes(1));
+    assert.equal(evAt15.standing, false);
+    assert.ok(evAt15.frameCuts.includes(1.5) && !evAt15.frameCuts.includes(1));
+    assert.equal(evDup.standing, false);
+    assert.ok(evDup.bodyCuts.filter((s) => s === 1).length === 2);
+    assert.deepEqual(evUndo, evEmpty);
   });
 });

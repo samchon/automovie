@@ -129,7 +129,8 @@ export function pairChanges(
       worldUnchanged.clear();
     }
     if (a.body === b.body) {
-      if (isOwnUnchanged(a.body, time)) return null;
+      if (rootOf(a.body).partedByLink.size === 0 && isOwnUnchanged(a.body, time))
+        return null;
     } else if (
       isWorldUnchanged(a.body, time, new Set()) &&
       isWorldUnchanged(b.body, time, new Set())
