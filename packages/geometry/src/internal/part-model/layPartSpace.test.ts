@@ -157,11 +157,18 @@ describe("layPartSpace", () => {
         return {};
       },
     };
-    const empty = layPartSpace(countedLayout, openings!, new Map());
+    const empty = layPartSpace(countedLayout, [], new Map());
     assert.equal(empty.layout, countedLayout);
     assert.equal(empty.openings.size, 0);
     assert.deepEqual(empty.faults, []);
     assert.equal(choiceReads, 0);
+
+    // A named installation with no usable cut must close its void, even if all cuts failed.
+    const rejected = layPartSpace(countedLayout, openings!, new Map());
+    const wing = rejected.layout.entries[0]!;
+    assert.ok(wing.type === "place" && wing.content.type === "building");
+    assert.deepEqual(wing.content.levels[0]!.openings, []);
+    assert.equal(rejected.openings.size, 0);
 
     // A cut whose opening does not exist reports its reference fault without calling environmentLayout.
     let seedReads: number = 0;
@@ -174,6 +181,7 @@ describe("layPartSpace", () => {
       },
     };
     const missed = layPartSpace(watched, missing.openings!, new Map([[0, CUT]]));
+    assert.equal(missed.layout, watched);
     assert.equal(missed.openings.size, 0);
     assert.deepEqual(missed.faults.map(({ kind }) => kind), ["reference"]);
     assert.equal(seedReads, 0);

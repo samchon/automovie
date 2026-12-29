@@ -58,6 +58,7 @@ export function layPartSpace(
 
   /** The wall of each installed opening, by the index of the opening. */
   const walls: Map<number, IAutoMovieEnvironmentWallReference> = new Map();
+  let removed = false;
   const needed: Set<string> = new Set();
   const entries: IAutoMovieEnvironmentEntry[] = layout.entries.map((entry) => {
     if (!chosen.has(entry)) return entry;
@@ -76,7 +77,7 @@ export function layPartSpace(
     });
   }
   if (walls.size === 0)
-    return { layout: { ...layout, entries }, openings: new Map(), faults };
+    return { layout: removed ? { ...layout, entries } : layout, openings: new Map(), faults };
 
   // A set visits what is added while it is read, so this follows every support to its end.
   for (const id of needed) {
@@ -139,7 +140,10 @@ export function layPartSpace(
       const filled = level.openings.flatMap((bare) => {
         const index: number | undefined = named.next.get(bare.id)?.value;
         // A rejected installation must not leave a passable void in its wall.
-        if (index !== undefined && !cuts.has(index)) return [];
+        if (index !== undefined && !cuts.has(index)) {
+          removed = true;
+          return [];
+        }
         return index === undefined || walls.has(index)
           ? bare
           : cut(bare, index, entry.id);

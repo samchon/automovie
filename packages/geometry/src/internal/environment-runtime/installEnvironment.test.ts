@@ -1646,10 +1646,15 @@ test("answers ground and route in the frame of a turned layer", () => {
     z: wallOffset.z,
     below: wallOffset.y,
   });
-  assert.ok(wallGround.success && wallGround.value !== null, "Expected ground hit on 90 deg wall");
-  assert.ok(Math.abs(wallGround.value.height) < 1e-12);
-  assert.ok(wallGround.value.risePerX !== null && Math.abs(wallGround.value.risePerX) < 1e-12);
-  assert.ok(wallGround.value.risePerZ !== null && Math.abs(wallGround.value.risePerZ) < 1e-12);
+  // A vertical wall has no world Y height over XZ. It bears a walker along its own up.
+  assert.ok(wallGround.success && wallGround.value === null);
+  const ringState = captured.state;
+  assert.ok(ringState !== null);
+  const layerGround = layerQuery.prepareGround(ringState);
+  const hit = layerGround({ spaceId: wallSpaceId, position: wallOffset });
+  assert.ok(hit !== null);
+  assert.ok(Math.abs(hit.height) < 1e-12 && Math.abs(hit.slope) < 1e-12);
+  assert.ok(Math.abs(hit.position.y - wallOffset.y) < 1e-12);
 
   // A point on the same world (x, z) vertical line but outside the wall segment along world Y must miss.
   const wallMiss = env.ground({
@@ -1660,6 +1665,7 @@ test("answers ground and route in the frame of a turned layer", () => {
     below: wallOutside.y,
   });
   assert.ok(wallMiss.success && wallMiss.value === null, "Expected miss outside 90 deg wall along local X");
+  assert.equal(layerGround({ spaceId: wallSpaceId, position: wallOutside }), null);
 
   const ceilGround = env.ground({
     environment: compiled.value,
@@ -1669,7 +1675,9 @@ test("answers ground and route in the frame of a turned layer", () => {
     below: ceilCenter.y,
   });
   assert.ok(ceilGround.success && ceilGround.value !== null, "Expected ground hit on 180 deg ceiling");
-  assert.ok(Math.abs(ceilGround.value.height) < 1e-12);
+  assert.ok(Math.abs(ceilGround.value.height - ceilCenter.y) < 1e-12);
+  const ceiling = layerGround({ spaceId: ceilSpaceId, position: ceilCenter });
+  assert.ok(ceiling !== null && Math.abs(ceiling.height) < 1e-12);
 
   const wallWalkable = env.walkable({
     environment: compiled.value,
@@ -1685,8 +1693,6 @@ test("answers ground and route in the frame of a turned layer", () => {
   assert.equal(patchReadsBySpace.size, 2);
 
   // 4. Turned-layer route on 90 deg wall + gravity slope finding + 60-floor closed loop turns = 360 deg.
-  const ringState = captured.state;
-  assert.ok(ringState !== null);
   const walker: IAutoMovieRoutePlan.IBody = {
     shapes: [{
       id: "body",

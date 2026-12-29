@@ -653,6 +653,7 @@ describe("relations of a changed place", (): void => {
 
   test("closes one of two doors and keeps the other", (): void => {
     const one: IPlaceReading = stand(closeThreshold(office(PROPS), "east"));
+    assert.equal(relatePassage(["house", "ground", "absent"]).read(one), null);
     assert.deepEqual(listBrokenRelations(plain, one, levelRelations(PROPS).slice(3, 6)), [
       "passage of house/ground/east: 1, 0.86, 2 became 0, 0, 0",
     ]);
@@ -975,7 +976,7 @@ describe("controls of the relation kit", (): void => {
     );
     const expected = {
       errors: [
-        ["reference", "$.entries.suite.content", "absent"],
+        ["reference", "$.entries.suite.content.pieces.desk.model", "absent"],
         ["dependency", AT, asked(props, "chair")],
       ],
       gone: ["suite/desk", "suite/chair"],
@@ -1064,7 +1065,7 @@ describe("controls of the relation kit", (): void => {
       stools: [...PROPS.stools.slice(0, 2), { key: "ash", x: 4.9 }],
     };
     const place: IPlaceReading = read(office(props));
-    const missing = ["reference", "$.entries.suite.content", "absent"];
+    const missing = ["reference", "$.entries.suite.content.pieces.desk.model", "absent"];
     const blocked = (piece: string) => [
       "dependency",
       `$.entries.suite.content.pieces.${piece}`,

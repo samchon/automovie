@@ -26,6 +26,7 @@ import {
 import { multiply, prepareAxisAngle } from "../rotation/quaternion";
 import { prepareSeparationCore } from "../shape-separation/prepareSeparationCore";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
+import { orientSolidChart } from "../solid-chart-mesh/orientSolidChart";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentState } from "./IEnvironmentState";
@@ -369,8 +370,14 @@ export function environmentBuilding(
       const walls = plan.find(opening.wall);
       const ambiguous = new EnvironmentFault([...at, "wall"], "Name exactly one straight wall, or the ends of one chain of them");
       if (!walls.length) throw ambiguous;
-      const joined: boolean = (opening.wall.edge !== undefined || opening.wall.to !== null) && walls.every((run, i) =>
-        !i || (walls[i - 1]!.b.x === run.a.x && walls[i - 1]!.b.z === run.a.z));
+      // Subdividing one straight wall needs no edge. Turning a corner does.
+      const joined: boolean = walls.every((run, i) => {
+        if (!i) return true;
+        const { a, b } = walls[i - 1]!;
+        return b.x === run.a.x && b.z === run.a.z &&
+          (opening.wall.edge !== undefined || (opening.wall.to !== null &&
+            !orientSolidChart([a.x, a.z], [b.x, b.z], [run.b.x, run.b.z])));
+      });
       if (walls.length > 1 && !joined) report(ambiguous);
       const runs: readonly IWallRun[] = joined ? walls : walls.slice(0, 1);
       // Where each wall of a chain begins as the chain is laid flat.

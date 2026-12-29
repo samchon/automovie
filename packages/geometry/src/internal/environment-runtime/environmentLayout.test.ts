@@ -153,9 +153,10 @@ test("a ground and its finish share one preparation and one graded evaluation pe
   assert.ok(rule.kind === "graded");
   let preparations = 0;
   let reads = 0;
-  const beds = rule.beds.map((bed) => ({ ...bed, height: {
-    ...bed.height, get originHeight() { ++reads; return bed.height.originHeight; },
-  } }));
+  // Plane coefficients are prepared once. Each sample measures its offsets from the edges.
+  const beds = rule.beds.map((bed) => ({ ...bed, polygon: bed.polygon.map((corner) => ({
+    ...corner, get x() { ++reads; return corner.x; },
+  })) }));
   const traced = { ...rule, get beds() { ++preparations; return beds; } };
   const single = prepareGroundRule(traced);
   reads = 0;
