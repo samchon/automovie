@@ -376,51 +376,276 @@ test("#8336: mixed displaced and flat waves reuse horizontal Jacobian and ground
   }
 });
 
-test("#8152: inverse wave branches remain order-independent across far/near jumps, steepness edits, and near-fold steepness", () => {
-  const makeSteep = (steepness: number) =>
-    prepareWaveSum(0.5, 0.9, steepness, 1, [
-      wave({
-        amplitude: 0.9,
-        kx: 1,
-        kz: 0,
-        frequency: 3,
-        shiftX: steepness,
-        slopeX: 0.9,
-        riseRate: 2.7,
-        travelX: 3 * steepness,
-        xx: steepness,
-      }),
-    ]);
+test("#8152: public wave preparation keeps independent order-invariant inverse reads, exact analytic truth, edits, and minimal work at N and 2N", () => {
+  const G: number = 9.80665;
+  type IWaveSpec = {
+    readonly dx: number;
+    readonly dz: number;
+    readonly amplitude: number;
+    readonly length: number;
+    readonly steepness: number;
+    readonly phaseDeg: number;
+  };
+  const toGerstner = (level: number, specs: readonly IWaveSpec[]) => ({
+    type: "gerstner" as const,
+    level,
+    waves: specs.map((w) => ({
+      direction: { x: w.dx, y: 0, z: w.dz },
+      amplitude: w.amplitude,
+      length: w.length,
+      steepness: w.steepness,
+      phase: w.phaseDeg,
+    })),
+  });
+  // Independent forward Gerstner oracle from known rest coordinates (u, v) at second t:
+  // computes world (X, Z), exact height Y, normalized tangent cross product (dP/dv x dP/du),
+  // and exact material velocity dP/dt without calling Physics helpers.
+  const analyticAtRest = (
+    level: number,
+    specs: readonly IWaveSpec[],
+    gravity: number,
+    u: number,
+    v: number,
+    t: number,
+  ) => {
+    let px: number = u;
+    let py: number = level;
+    let pz: number = v;
+    let dXu: number = 1;
+    let dXv: number = 0;
+    let dZu: number = 0;
+    let dZv: number = 1;
+    let dYu: number = 0;
+    let dYv: number = 0;
+    let vx: number = 0;
+    let vy: number = 0;
+    let vz: number = 0;
+    for (const w of specs) {
+      const normD: number = AutoMovieGeometryMath.hypot(w.dx, w.dz);
+      const dx: number = w.dx / normD;
+      const dz: number = w.dz / normD;
+      const k: number = (2 * Math.PI) / w.length;
+      const omega: number = Math.sqrt(gravity * k);
+      const reach: number = w.steepness / k;
+      const phase: number = ((w.phaseDeg % 360) * Math.PI) / 180;
+      const theta: number = k * (dx * u + dz * v) - omega * t + phase;
+      const s: number = AutoMovieGeometryMath.sin(theta);
+      const c: number = AutoMovieGeometryMath.cos(theta);
+      px -= reach * dx * s;
+      pz -= reach * dz * s;
+      py += w.amplitude * c;
+      dXu -= w.steepness * dx * dx * c;
+      dXv -= w.steepness * dx * dz * c;
+      dZu -= w.steepness * dz * dx * c;
+      dZv -= w.steepness * dz * dz * c;
+      dYu -= w.amplitude * k * dx * s;
+      dYv -= w.amplitude * k * dz * s;
+      vx += reach * omega * dx * c;
+      vy += w.amplitude * omega * s;
+      vz += reach * omega * dz * c;
+    }
+    // Upward normal = (dP/dv) x (dP/du) normalized.
+    const nx: number = dYv * dZu - dZv * dYu;
+    const ny: number = dZv * dXu - dXv * dZu;
+    const nz: number = dXv * dYu - dYv * dXu;
+    const nLen: number = AutoMovieGeometryMath.hypot(nx, ny, nz);
+    return {
+      worldX: px,
+      worldZ: pz,
+      height: py,
+      normal: { x: nx / nLen, y: ny / nLen, z: nz / nLen },
+      velocity: { x: vx, y: vy, z: vz },
+    };
+  };
+  const assertBitEqual = (
+    a: AutoMoviePhysicsFluidWaves.ISample,
+    b: AutoMoviePhysicsFluidWaves.ISample,
+  ): void => {
+    assert.ok(Object.is(a.height, b.height));
+    assert.ok(Object.is(a.normal.x, b.normal.x));
+    assert.ok(Object.is(a.normal.y, b.normal.y));
+    assert.ok(Object.is(a.normal.z, b.normal.z));
+    assert.ok(Object.is(a.velocity.x, b.velocity.x));
+    assert.ok(Object.is(a.velocity.y, b.velocity.y));
+    assert.ok(Object.is(a.velocity.z, b.velocity.z));
+  };
 
-  // 1. High steepness (0.9): arbitrary alternating far/near queries and reversed order must yield
-  // bit-identical inverse samples with zero cross-call seed contamination.
-  const steep90 = makeSteep(0.9);
-  const queryPts: readonly (readonly [number, number])[] = [
-    [0.2, 0],
-    [47.5, -12],
-    [0.25, 0],
-    [-103.1, 8.4],
-    [1.1, 0],
+  // 1. Single, mixed (displaced + flat), crossing (oblique/orthogonal), and flat seas via public prepare.
+  const singleSpecs: readonly IWaveSpec[] = [
+    { dx: 1, dz: 0, amplitude: 0.75, length: 2 * Math.PI, steepness: 0.85, phaseDeg: 0 },
   ];
-  const forward = queryPts.map(([x, z]) => steep90.at(x, z, 0.4));
-  const reversed = [...queryPts].reverse().map(([x, z]) => steep90.at(x, z, 0.4)).reverse();
-  for (let i: number = 0; i < queryPts.length; ++i) {
-    assert.ok(Object.is(forward[i]!.height, reversed[i]!.height));
-    assert.ok(Object.is(forward[i]!.normal.x, reversed[i]!.normal.x));
-    assert.ok(Object.is(forward[i]!.normal.y, reversed[i]!.normal.y));
-    assert.ok(Object.is(forward[i]!.velocity.x, reversed[i]!.velocity.x));
-  }
+  const mixedSpecs: readonly IWaveSpec[] = [
+    { dx: 3, dz: 4, amplitude: 0.4, length: 2 * Math.PI, steepness: 0.55, phaseDeg: 25 },
+    { dx: -4, dz: 3, amplitude: 0.2, length: 4, steepness: 0, phaseDeg: 70 },
+  ];
+  const crossingSpecs: readonly IWaveSpec[] = [
+    { dx: 1, dz: 0, amplitude: 0.3, length: 5, steepness: 0.35, phaseDeg: 15 },
+    { dx: 0.6, dz: 0.8, amplitude: 0.25, length: 3.5, steepness: 0.35, phaseDeg: 110 },
+  ];
+  const flatSpecs: readonly IWaveSpec[] = [
+    { dx: 1, dz: 0, amplitude: 0.4, length: 6, steepness: 0, phaseDeg: 10 },
+    { dx: 0, dz: 1, amplitude: 0.25, length: 4.5, steepness: 0, phaseDeg: 55 },
+  ];
 
-  // 2. Steepness edit (0.4 -> 0.9) and near-fold steepness (0.95) match forward particle() on the unique branch.
-  const steep40 = makeSteep(0.4);
-  const steep95 = makeSteep(0.95);
-  assert.notEqual(steep40.at(0.7, 0, 0.4).height, steep90.at(0.7, 0, 0.4).height);
-  for (const [surface, tol] of [[steep40, 1e-6], [steep90, 1e-5], [steep95, 2e-5]] as const) {
-    for (const x0 of [0, 0.35, 1.2, 2.5, 4.1]) {
-      const p = surface.particle(x0, 0, 0.4);
-      const s = surface.at(p.x, p.z, 0.4);
-      assert.ok(Math.abs(s.height - p.y) <= tol, `height mismatch ${s.height} vs ${p.y}`);
-      assert.ok(s.normal.y > 0, "unique invertible branch keeps upward normal");
+  for (const specs of [singleSpecs, mixedSpecs, crossingSpecs, flatSpecs]) {
+    const prep = AutoMoviePhysicsFluidWaves.prepare(toGerstner(1.25, specs), G);
+    assert.equal(prep.success, true);
+    const surface = prep.value;
+    if (specs === flatSpecs) assert.equal(surface.reach, 0);
+
+    // Independent analytic verification + N=8 and 2N=16 nearby, far, repeated, and shuffled parity.
+    for (const count of [8, 16]) {
+      const restPts: (readonly [number, number])[] = Array.from({ length: count }, (_, i) => {
+        if (i % 4 === 0) return [0.05 * i, -0.02 * i]; // nearby cluster
+        if (i % 4 === 1) return [50 + 3.7 * i, -42 + 1.9 * i]; // far jump
+        if (i % 4 === 2) return [0.05 * (i - 2), -0.02 * (i - 2)]; // repeat
+        return [-80 - 2.3 * i, 61 + 1.1 * i]; // opposite far jump
+      });
+      const expected = restPts.map(([u, v]) => analyticAtRest(1.25, specs, G, u, v, 0.45));
+      const worldPts = expected.map((e) => [e.worldX, e.worldZ] as const);
+
+      const forward = worldPts.map(([x, z]) => surface.at(x, z, 0.45));
+      const shuffledIdx: number[] = Array.from({ length: count }, (_, i) => (i * 5 + 3) % count);
+      const shuffled = shuffledIdx.map((idx) => surface.at(worldPts[idx]![0], worldPts[idx]![1], 0.45));
+
+      // Two independently retained frames interleaved across the same points.
+      const f0 = surface.frame(0.45);
+      const f1 = surface.frame(1.35);
+      const g0 = surface.ground(0.45);
+      const lag = surface.lagrangian(Float64Array.from(restPts.flatMap(([u, v]) => [u, v])))(0.45);
+      const posBuf = new Float64Array(3);
+      const normBuf = new Float64Array(3);
+
+      for (let i: number = 0; i < count; ++i) {
+        const s = forward[i]!;
+        const ref = expected[i]!;
+        close(s.height, ref.height, 2e-4);
+        closeVector(s.normal, ref.normal, 2e-4);
+        closeVector(s.velocity, ref.velocity, 5e-4);
+
+        // Interleave f1 between f0 queries; f0 must stay bit-identical to standalone at().
+        const alt = f1(worldPts[count - 1 - i]![0], worldPts[count - 1 - i]![1]);
+        assert.ok(alt.normal.y > 0);
+        assertBitEqual(f0(worldPts[i]![0], worldPts[i]![1]), s);
+
+        // Ground skips velocity computation while preserving bit-identical height & normal.
+        const gSample = g0.sample!(worldPts[i]![0], worldPts[i]![1]);
+        assert.ok(Object.is(gSample.height, s.height));
+        assert.ok(Object.is(g0.height(worldPts[i]![0], worldPts[i]![1]), s.height));
+        assert.ok(gSample.normal !== null);
+        assert.ok(Object.is(gSample.normal.x, s.normal.x));
+        assert.ok(Object.is(gSample.normal.y, s.normal.y));
+        assert.ok(Object.is(gSample.normal.z, s.normal.z));
+
+        // Forward Lagrangian plan needs zero inversions and matches analytic particle/normal.
+        lag.sampleInto(i, posBuf, 0, normBuf, 0);
+        close(posBuf[0]!, ref.worldX, 1e-12);
+        close(posBuf[1]!, ref.height, 1e-12);
+        close(posBuf[2]!, ref.worldZ, 1e-12);
+        closeVector({ x: normBuf[0]!, y: normBuf[1]!, z: normBuf[2]! }, ref.normal, 1e-12);
+      }
+      for (let k: number = 0; k < count; ++k)
+        assertBitEqual(shuffled[k]!, forward[shuffledIdx[k]!]!);
     }
   }
+
+  // 2. Last-call shortcut counterexample at k = 1, phase = 0:
+  // two close targets near the crest must give bit-identical independent answers in either order,
+  // and at(0, 0, 0) stays at the exact crest without drift from the preceding nearby read.
+  const crestPrep = AutoMoviePhysicsFluidWaves.prepare(toGerstner(1.0, singleSpecs), G);
+  assert.equal(crestPrep.success, true);
+  const nearA = crestPrep.value.at(0, 0, 0);
+  const nearB = crestPrep.value.at(1e-4, 0, 0);
+  const nearBFirst = crestPrep.value.at(1e-4, 0, 0);
+  const nearASecond = crestPrep.value.at(0, 0, 0);
+  assertBitEqual(nearA, nearASecond);
+  assertBitEqual(nearB, nearBFirst);
+  assert.equal(nearA.height, 1.75);
+  assert.deepEqual(nearA.normal, { x: 0, y: 1, z: 0 });
+  assert.notEqual(nearA.normal.x, nearB.normal.x);
+
+  // 3. Steepness edit -> undo -> failed edit parity and ordered findings.
+  const orig = AutoMoviePhysicsFluidWaves.prepare(toGerstner(1.25, crossingSpecs), G);
+  const edited = AutoMoviePhysicsFluidWaves.prepare(
+    toGerstner(1.25, [crossingSpecs[0]!, { ...crossingSpecs[1]!, steepness: 0.55 }]),
+    G,
+  );
+  const undone = AutoMoviePhysicsFluidWaves.prepare(toGerstner(1.25, crossingSpecs), G);
+  const failed = AutoMoviePhysicsFluidWaves.prepare(
+    toGerstner(1.25, [crossingSpecs[0]!, { ...crossingSpecs[1]!, steepness: 0.65 }]),
+    G,
+  );
+  assert.equal(orig.success, true);
+  assert.equal(edited.success, true);
+  assert.equal(undone.success, true);
+  assert.equal(failed.success, false);
+  assert.equal(failed.errors[0]!.axis, "waves[1].steepness");
+  assert.equal(failed.value.crest, 0);
+  assert.equal(failed.value.at(0.4, -0.2, 0.3).height, 1.25);
+  assert.notEqual(orig.value.at(0.4, -0.2, 0.3).height, edited.value.at(0.4, -0.2, 0.3).height);
+  assertBitEqual(orig.value.at(0.4, -0.2, 0.3), undone.value.at(0.4, -0.2, 0.3));
+
+  // 4. Unit rescaling, live phase overflow, wind limiting, and public dyadic near-unit control.
+  const sL: number = 4;
+  const sT: number = 2;
+  const scaledSpecs: readonly IWaveSpec[] = crossingSpecs.map((w) => ({
+    ...w,
+    amplitude: w.amplitude * sL,
+    length: w.length * sL,
+  }));
+  const scaledPrep = AutoMoviePhysicsFluidWaves.prepare(
+    toGerstner(1.25 * sL, scaledSpecs),
+    G * sL / (sT * sT),
+  );
+  assert.equal(scaledPrep.success, true);
+  const baseSample = orig.value.at(0.7, -0.4, 0.3);
+  const scaledSample = scaledPrep.value.at(0.7 * sL, -0.4 * sL, 0.3 * sT);
+  close(scaledSample.height, baseSample.height * sL, 1e-4 * sL);
+  closeVector(scaledSample.normal, baseSample.normal, 1e-4);
+  closeVector(
+    scaledSample.velocity,
+    {
+      x: baseSample.velocity.x * (sL / sT),
+      y: baseSample.velocity.y * (sL / sT),
+      z: baseSample.velocity.z * (sL / sT),
+    },
+    1e-4 * (sL / sT),
+  );
+  assert.throws(() => orig.value.at(0, 0, Number.MAX_VALUE), RangeError);
+
+  const windLimited = AutoMoviePhysicsFluidWaves.prepare(
+    { type: "sea", seed: "wind-8152", shortest: 0.3, level: 0, wind: { x: 0, y: 0, z: 12 }, count: 16, choppiness: 1 },
+    G,
+  );
+  assert.equal(windLimited.success, true);
+  assert.equal(windLimited.warnings?.length, 1);
+  assert.equal(windLimited.warnings![0]!.cause, "steepness");
+
+  // Public dyadic near-unit control: 3 increments valid, 4th reaches 1, 5th exceeds at waves[4].
+  const nearBase: number = 1 - Number.EPSILON / 2;
+  const nearStep: number = Number.EPSILON / 8;
+  const dyadic = (extras: number) =>
+    AutoMoviePhysicsFluidWaves.prepare(
+      toGerstner(0, [
+        { dx: 1, dz: 0, amplitude: 1, length: 2 * Math.PI, steepness: nearBase, phaseDeg: 0 },
+        ...Array.from({ length: extras }, () => ({
+          dx: 1,
+          dz: 0,
+          amplitude: 1,
+          length: 2 * Math.PI,
+          steepness: nearStep,
+          phaseDeg: 0,
+        })),
+      ]),
+      G,
+    );
+  const dyadic3 = dyadic(3);
+  const dyadic4 = dyadic(4);
+  const dyadic5 = dyadic(5);
+  assert.equal(dyadic3.success, true);
+  assert.equal(dyadic3.value.at(0, 0, 0).height, 4);
+  assert.equal(dyadic4.success, false);
+  assert.equal(dyadic4.errors[0]!.axis, "waves[4].steepness");
+  assert.equal(dyadic5.success, false);
+  assert.equal(dyadic5.errors[0]!.axis, "waves[4].steepness");
 });

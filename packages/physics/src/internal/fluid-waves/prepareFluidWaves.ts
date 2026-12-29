@@ -13,6 +13,7 @@ import type { AutoMoviePhysicsFluidWaves } from "../../fluid/AutoMoviePhysicsFlu
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { describeKernelRefusal } from "../validation-shared/describeKernelRefusal";
 import type { IFluidWave } from "./IFluidWave";
+import { createExactSteepness, type IExactSteepness } from "./exactSteepnessPrefix";
 import { prepareWaveSum } from "./prepareWaveSum";
 import { refuseFluidWaves } from "./refuseFluidWaves";
 
@@ -171,6 +172,10 @@ export function prepareFluidWaves(
   let crest: number = 0;
   let heightBound: number = Math.abs(sea.level);
   let steepness: number = 0;
+  let steepnessLower: number = 0;
+  let steepnessUpper: number = 0;
+  let packedUpper: number = 0;
+  let exactSteepness: IExactSteepness | null = null;
   let maximumWavenumber: number = 0;
   let reachBound: number = 0;
   let slopeBound: number = 0;
@@ -206,15 +211,59 @@ export function prepareFluidWaves(
         "Give a nonzero horizontal direction.",
       );
     const phase: number = wave.phase ?? 0;
-    if (wave.steepness < 0 || steepness + wave.steepness >= 1)
+    const s: number = wave.steepness;
+    if (!(s >= 0) || s >= 1)
       return refuseFluidWaves(
         "steepness",
         `${axis}.steepness`,
-        wave.steepness,
+        s,
         "Use nonnegative steepnesses whose sum is below one.",
       );
+    if (exactSteepness !== null) {
+      exactSteepness.add(s);
+      if (exactSteepness.reachesOne())
+        return refuseFluidWaves(
+          "steepness",
+          `${axis}.steepness`,
+          s,
+          "Use nonnegative steepnesses whose sum is below one.",
+        );
+    } else if (s > 0) {
+      // Fast outward binary64 interval filter: exact dyadic replay runs only when
+      // the outward upper bound reaches 1 while the lower bound stays below 1.
+      const rawUpper: number = steepnessUpper + s;
+      const nextUpper: number =
+        rawUpper >= 1 ? 1 : AutoMovieGeometryMath.adjacentFloat64(rawUpper, true);
+      const rawLower: number = steepnessLower + s;
+      const nextLower: number =
+        rawLower <= 0 ? 0 : AutoMovieGeometryMath.adjacentFloat64(rawLower, false);
+      if (nextUpper < 1) {
+        steepnessUpper = nextUpper;
+        steepnessLower = nextLower;
+      } else if (nextLower >= 1) {
+        return refuseFluidWaves(
+          "steepness",
+          `${axis}.steepness`,
+          s,
+          "Use nonnegative steepnesses whose sum is below one.",
+        );
+      } else {
+        exactSteepness = createExactSteepness();
+        for (let j: number = 0; j <= i; ++j)
+          exactSteepness.add(sea.waves[j]!.steepness);
+        if (exactSteepness.reachesOne())
+          return refuseFluidWaves(
+            "steepness",
+            `${axis}.steepness`,
+            s,
+            "Use nonnegative steepnesses whose sum is below one.",
+          );
+        steepnessUpper = nextUpper;
+        steepnessLower = nextLower;
+      }
+    }
     const frequency: number = root * Math.sqrt(k);
-    const reach: number = wave.steepness / k;
+    const reach: number = s / k;
     const x: number = wave.direction.x / directionScale;
     const z: number = wave.direction.z / directionScale;
     const directionLength: number = AutoMovieGeometryMath.hypot(x, z);
@@ -225,7 +274,7 @@ export function prepareFluidWaves(
     const travelRate: number = reach * frequency;
     crest += wave.amplitude;
     heightBound += wave.amplitude;
-    steepness += wave.steepness;
+    steepness += s;
     maximumWavenumber = Math.max(maximumWavenumber, k);
     // Differentiate the Gerstner sum in space and time, then use the triangle
     // inequality with |sin| and |cos| bounded by one (Tessendorf, eqs. 29–30).
@@ -249,17 +298,38 @@ export function prepareFluidWaves(
       );
     const shiftX: number = reach * dx;
     const shiftZ: number = reach * dz;
-    if (wave.steepness > 0 && shiftX === 0 && shiftZ === 0)
+    if (s > 0 && shiftX === 0 && shiftZ === 0)
       return refuseFluidWaves(
         "waves",
         axis,
         i,
         "Use zero steepness or give the wave a representable horizontal displacement.",
       );
+    const kx: number = k * dx;
+    const kz: number = k * dz;
+    if ((shiftX !== 0 || shiftZ !== 0) && packedUpper < 1) {
+      const shiftNormHi: number = AutoMovieGeometryMath.adjacentFloat64(
+        AutoMovieGeometryMath.hypot(shiftX, shiftZ),
+        true,
+      );
+      const kNormHi: number = AutoMovieGeometryMath.adjacentFloat64(
+        AutoMovieGeometryMath.hypot(kx, kz),
+        true,
+      );
+      const termHi: number = AutoMovieGeometryMath.adjacentFloat64(
+        shiftNormHi * kNormHi,
+        true,
+      );
+      const rawPacked: number = packedUpper + termHi;
+      packedUpper =
+        rawPacked >= 1
+          ? 1
+          : AutoMovieGeometryMath.adjacentFloat64(rawPacked, true);
+    }
     waves.push({
       amplitude: wave.amplitude,
-      kx: k * dx,
-      kz: k * dz,
+      kx,
+      kz,
       phase: ((phase % 360) * Math.PI) / 180,
       frequency,
       shiftX,
@@ -269,20 +339,40 @@ export function prepareFluidWaves(
       riseRate,
       travelX: travelRate * dx,
       travelZ: travelRate * dz,
-      xx: wave.steepness * dx * dx,
-      xz: wave.steepness * dx * dz,
-      zz: wave.steepness * dz * dz,
+      xx: s * dx * dx,
+      xz: s * dx * dz,
+      zz: s * dz * dz,
     });
   }
+  // Conservative positive contraction margin `m <= 1 - exactSum` (never zero for admitted waves),
+  // further tightened by the packed coefficient bound when that bound stays strictly below one.
+  const authoredMargin: number =
+    exactSteepness !== null
+      ? exactSteepness.deficitDown()
+      : steepnessUpper === 0
+        ? 1
+        : steepnessUpper >= 0.5
+          ? 1 - steepnessUpper
+          : AutoMovieGeometryMath.adjacentFloat64(1 - steepnessUpper, false);
+  const minimumMargin: number =
+    packedUpper > 0 && packedUpper < 1
+      ? Math.min(
+          authoredMargin,
+          packedUpper >= 0.5
+            ? 1 - packedUpper
+            : AutoMovieGeometryMath.adjacentFloat64(1 - packedUpper, false),
+        )
+      : authoredMargin;
   return {
     success: true,
     value: prepareWaveSum(
       sea.level,
       crest,
-      steepness,
+      Math.min(steepness, 1),
       maximumWavenumber,
       waves,
       reachBound,
+      minimumMargin,
     ),
   };
 }

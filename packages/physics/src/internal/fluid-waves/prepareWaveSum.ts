@@ -26,6 +26,7 @@ export function prepareWaveSum(
   maximumWavenumber: number,
   waves: readonly IFluidWave[],
   suppliedReach?: number,
+  minimumMargin?: number,
 ): AutoMoviePhysicsFluidWaves.IPrepared {
   const count: number = waves.length;
   const ampArr = new Float64Array(count);
@@ -76,7 +77,7 @@ export function prepareWaveSum(
   // Scale position and height tolerances with the sea's vertical crest height
   // (`crest`, always > 0 for admitted waves) so all tolerances rescale linearly
   // with length units without being inflated by flat ultra-long wavelengths.
-  const least: number = 1 - steepness;
+  const least: number = minimumMargin ?? Math.max(0, 1 - steepness);
   const seaScale: number = crest > 0
     ? crest
     : maximumWavenumber > 0

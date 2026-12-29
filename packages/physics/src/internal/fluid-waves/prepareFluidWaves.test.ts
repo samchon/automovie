@@ -6,6 +6,8 @@ import type {
   IAutoMovieFluidWavesSea,
 } from "@automovie/interface";
 
+import { AutoMoviePhysicsFluidWaves } from "../../fluid/AutoMoviePhysicsFluidWaves";
+import { createExactSteepness } from "./exactSteepnessPrefix";
 import { prepareFluidWaves as prepareUnder } from "./prepareFluidWaves";
 
 /** Waves under standard gravity. */
@@ -261,4 +263,122 @@ test("keeps zero-choppiness sea particles over their rest coordinates", () => {
   const point = prepared.value.particle(1.25, -3.5, 2);
   assert.equal(point.x, 1.25);
   assert.equal(point.z, -3.5);
+});
+
+test("#8152: admits near-unit dyadic steepness prefixes below one and refuses the first offending wave", () => {
+  const unitWave = (steepness: number): IAutoMovieFluidWavesGerstner.IWave => ({
+    direction: { x: 1, y: 0, z: 0 },
+    amplitude: 1,
+    length: 2 * Math.PI,
+    steepness,
+    phase: 0,
+  });
+  const base: number = 1 - Number.EPSILON / 2; // 1 - 2^-53
+  const step: number = Number.EPSILON / 8; // 2^-55 (below half an ulp at base)
+  // Confirm the binary64 rounding hazard itself: base + step === base in float64.
+  assert.equal(base + step, base);
+
+  // Three increments: exact sum = 1 - 2^-55 < 1 (rounds to 1 in binary64, yet strictly valid).
+  const threeValid = AutoMoviePhysicsFluidWaves.prepare(
+    gerstner([unitWave(base), unitWave(step), unitWave(step), unitWave(step)]),
+    9.80665,
+  );
+  assert.equal(threeValid.success, true);
+  assert.equal(threeValid.warnings, undefined);
+  const crest = threeValid.value.at(0, 0, 0);
+  assert.equal(crest.height, 6);
+  assert.deepEqual(crest.normal, { x: 0, y: 1, z: 0 });
+
+  // Four increments: exact sum = 1 -> refused at exact waves[4].steepness, public fallback is still water.
+  const fourExact = AutoMoviePhysicsFluidWaves.prepare(
+    gerstner([unitWave(base), unitWave(step), unitWave(step), unitWave(step), unitWave(step)]),
+    9.80665,
+  );
+  assert.equal(fourExact.success, false);
+  assert.equal(fourExact.errors.length, 1);
+  assert.equal(fourExact.errors[0]!.cause, "steepness");
+  assert.equal(fourExact.errors[0]!.axis, "waves[4].steepness");
+  assert.equal(fourExact.errors[0]!.value, step);
+  assert.equal(fourExact.value.crest, 0);
+  assert.equal(fourExact.value.reach, 0);
+  assert.deepEqual(fourExact.value.at(1.5, -2, 0.3), {
+    height: 2,
+    normal: { x: 0, y: 1, z: 0 },
+    velocity: { x: 0, y: 0, z: 0 },
+  });
+
+  // Five increments: exact sum = 1 + 2^-55 > 1 -> still refused at FIRST offending index waves[4].steepness.
+  const fiveOver = AutoMoviePhysicsFluidWaves.prepare(
+    gerstner([
+      unitWave(base),
+      unitWave(step),
+      unitWave(step),
+      unitWave(step),
+      unitWave(step),
+      unitWave(step),
+    ]),
+    9.80665,
+  );
+  assert.equal(fiveOver.success, false);
+  assert.equal(fiveOver.errors[0]!.axis, "waves[4].steepness");
+  assert.equal(fiveOver.errors[0]!.value, step);
+
+  // Reordered prefixes: small increments before base produce the same exact verdict and first offending index.
+  const reorderedValid = prepareFluidWaves(
+    gerstner([unitWave(step), unitWave(step), unitWave(step), unitWave(base)]),
+  );
+  assert.equal(reorderedValid.success, true);
+  const reorderedInvalid = prepareFluidWaves(
+    gerstner([unitWave(step), unitWave(step), unitWave(step), unitWave(step), unitWave(base)]),
+  );
+  assert.equal(reorderedInvalid.success, false);
+  assert.equal(reorderedInvalid.axis, "waves[4].steepness");
+  assert.equal(reorderedInvalid.value, base);
+
+  // Half-ulp tie below 1: 0.5 + (0.5 - 2^-54) = 1 - 2^-54 < 1 (rounds to 1 in binary64, yet strictly valid).
+  const halfMinus: number = 0.5 - Number.EPSILON / 4;
+  const halfTieValid = prepareFluidWaves(gerstner([unitWave(0.5), unitWave(halfMinus)]));
+  assert.equal(halfTieValid.success, true);
+  const halfTieInvalid = prepareFluidWaves(
+    gerstner([unitWave(0.5), unitWave(halfMinus), unitWave(Number.EPSILON / 4)]),
+  );
+  assert.equal(halfTieInvalid.success, false);
+  assert.equal(halfTieInvalid.axis, "waves[2].steepness");
+
+  // Direct exact accumulator unit check: deficitDown() is strictly positive and <= true dyadic deficit.
+  const exact = createExactSteepness();
+  exact.add(base);
+  for (let i: number = 0; i < 3; ++i) exact.add(step);
+  assert.equal(exact.reachesOne(), false);
+  assert.equal(exact.deficitDown(), step);
+  exact.add(step);
+  assert.equal(exact.reachesOne(), true);
+
+  // Sub-ulp non-power-of-two deficit rounds strictly downward (never above exact 1 - sum).
+  const tight = createExactSteepness();
+  tight.add(base);
+  tight.add(Number.MIN_VALUE);
+  assert.equal(tight.reachesOne(), false);
+  const conservative: number = tight.deficitDown();
+  assert.ok(conservative > 0 && conservative < Number.EPSILON / 2);
+
+  // Outward fast-filter control at N=8 and 2N=16 normal waves summing to 0.5:
+  // each wave is read once without triggering ambiguous replay.
+  for (const count of [8, 16]) {
+    let steepnessReads: number = 0;
+    const waves: IAutoMovieFluidWavesGerstner.IWave[] = Array.from({ length: count }, () => ({
+      direction: { x: 1, y: 0, z: 0 },
+      amplitude: 0.5 / count,
+      length: 2 * Math.PI,
+      get steepness(): number {
+        ++steepnessReads;
+        return 0.5 / count;
+      },
+      phase: 0,
+    }));
+    const normal = AutoMoviePhysicsFluidWaves.prepare(gerstner(waves), 9.80665);
+    assert.equal(normal.success, true);
+    // Zero ambiguous replay reads: wave.steepness is read strictly once per wave (count reads).
+    assert.equal(steepnessReads, count);
+  }
 });
