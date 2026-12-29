@@ -70,7 +70,7 @@ function listStages(
   { nodes, samples = [], timeDeltas = [] }: Profiler.Profile,
   selfUs: ReadonlyMap<number, number>,
   roots: readonly string[],
-): Pick<summarizeCpuProfile.ISummary, "stages" | "pose" | "corrections" | "clearances"> {
+): Pick<summarizeCpuProfile.ISummary, "operations" | "stages" | "pose" | "corrections" | "clearances"> {
   const parents: Map<number, Profiler.ProfileNode> = new Map(
     nodes.flatMap((node: Profiler.ProfileNode) =>
       (node.children ?? []).map(
@@ -89,7 +89,11 @@ function listStages(
     ["measureClearances", "clearance-measuring"],
   ]);
   const paths = new Map<number, string>();
+  const operations = new Map<number, string>();
+  const operationUs = new Map<string, number>();
   for (const { id, callFrame: { functionName, url } } of nodes) {
+    const operation = operationOf(functionName, url.replaceAll("\\", "/"));
+    if (operation) operations.set(id, operation);
     if (/^(?:perform|solvePose)\d*$/u.test(functionName) &&
       locate(url, roots).file === "packages/kinematics/src/internal/pose-solve/solvePose.ts")
       solves.add(id);
@@ -113,6 +117,8 @@ function listStages(
   for (const node of nodes) {
     const us: number | undefined = selfUs.get(node.id);
     if (us === undefined) continue;
+    if (["(idle)", "(root)"].includes(node.callFrame.functionName)) continue;
+    let operation: string | undefined;
     // A function that calls itself counts once for each sample.
     let belowRates = false;
     let belowKnot = false;
@@ -123,6 +129,7 @@ function listStages(
       at !== undefined;
       at = parents.get(at.id)
     ) {
+      operation ??= operations.get(at.id);
       if (solves.has(at.id)) {
         inPose.add(node.id);
         if (belowRates) inRates.add(node.id);
@@ -153,6 +160,8 @@ function listStages(
       const totalMs: number = us / 1000 + (stages.get(key)?.totalMs ?? 0);
       stages.set(key, { name, file: url, totalMs });
     }
+    const owner = operation ?? "other";
+    operationUs.set(owner, (operationUs.get(owner) ?? 0) + us);
   }
   // An absent sample is different from a recorded sample lasting zero microseconds.
   const measure = (ids: ReadonlySet<number>): summarizeCpuProfile.IMeasure => {
@@ -180,6 +189,7 @@ function listStages(
     ): number => b.totalMs - a.totalMs)
     .slice(0, 60);
   return {
+    operations: Object.fromEntries([...operationUs].map(([name, us]) => [name, us / 1000])),
     stages: longest,
     pose: { solve, rates, share },
     corrections: {
@@ -189,6 +199,27 @@ function listStages(
     },
     clearances: measure(inClearance),
   };
+}
+
+/** The closest recognized caller owns a sample, including calls into shared math and native code. */
+function operationOf(name: string, url: string): string | undefined {
+  if (name === "(garbage collector)") return "garbage collector";
+  if (url.includes("/test/src/benchmarks/motion/"))
+    return /\/(digest|stringifyObservation)\.ts$/u.test(url) ? "digest" : "harness";
+  const file = url.split("/").at(-1)?.replace(/\.ts$/u, "") ?? "";
+  if (url.includes("/geometry/src/internal/loft-solid/")) {
+    if (/^(blendLoftReadings|cutLoftReading|readLoftComposition|pruneLoftComposition|readLoftSolid|prepareLoftSolid|prepareLoftCurves|composeLoftNodes|contourLoftComposition|shareLoftSkin|meshLoftGrid)$/u.test(file))
+      return file;
+    return undefined;
+  }
+  if (url.includes("/packages/human/src/")) {
+    if (/^(join|seal|sketch|draw|register|trim|smooth|keepOuter|compose|readHumanSkinJoints)/u.test(file))
+      return file;
+    if (/(?:Findings|^check|^validate)/u.test(file)) return "validation";
+    if (file === "prepareHumanSkinSurface") return "surface preparation";
+    return undefined;
+  }
+  return /\/packages\/(compiler|kinematics|physics|motions)\/src\//u.exec(url)?.[1];
 }
 
 /** The result of {@link summarizeCpuProfile}. */
@@ -239,6 +270,9 @@ export declare namespace summarizeCpuProfile {
 
     /** Self milliseconds by workspace member, the largest first. */
     readonly members: Readonly<Record<string, number>>;
+
+    /** Exclusive sampled milliseconds, grouped by the nearest operation on the stack. */
+    readonly operations: Readonly<Record<string, number>>;
 
     /** The twenty functions with the most self time. */
     readonly functions: readonly ISpot[];

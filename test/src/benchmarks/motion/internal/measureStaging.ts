@@ -82,7 +82,7 @@ export function measureStaging(
     progress?.("sample");
     const sample: measureFrames.IFrameTiming = measureFrames(read, playbackTimes(end, FPS));
     progress?.("verify");
-    const verify: measure.IMeasured<string> = measure((): string => hashOf(played, seed));
+    const verify: measure.IMeasured<string> = measure((): string => hashOf(played, seed, "verify", progress));
     const { edited } = staged;
     const edit = edited === undefined ? null : measure(() => prepare("edit", edited));
     const revert = edit && measure(() => prepare("revert", staged.staging));
@@ -92,7 +92,9 @@ export function measureStaging(
       assert.deepEqual(revert.value.findings, findings);
     }
     progress?.("verifyEdit");
-    const editHash: string | null = edit && (edit.value.played === null ? digest(edit.value.findings) : hashOf(edit.value.played, seed));
+    const editHash: string | null = edit && (edit.value.played === null
+      ? digest(edit.value.findings)
+      : hashOf(edit.value.played, seed, "verifyEdit", progress));
     progress?.("teardown");
     openBytes = keptBytes() - before;
     return {
@@ -157,7 +159,12 @@ export declare namespace measureStaging {
 }
 
 /** The digest of everything that a motion says, read in several orders. */
-function hashOf({ motion, report, read }: IPlayed, seed: number): string {
+function hashOf(
+  { motion, report, read }: IPlayed,
+  seed: number,
+  phase: string,
+  progress: IMotionWorkload.ITrial["progress"],
+): string {
   const { instants, relations, events, interval } = motion;
   return digest([
     { report, instants, relations, events },
@@ -170,6 +177,7 @@ function hashOf({ motion, report, read }: IPlayed, seed: number): string {
         ),
       ),
       seed,
+      progress && ((order, count) => progress(phase + "." + order, count + " reads")),
     ),
   ]);
 }

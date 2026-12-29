@@ -105,6 +105,46 @@ function readSeed(text: string): number {
   return seed;
 }
 
+/** Keep the last boundary even if a synchronous request outlives the CI step. */
+function phaseWriter(folder: string) {
+  return (phase: string, label?: string): void => {
+    const atUs = Number(process.hrtime.bigint() / 1000n);
+    const cpuUs = process.cpuUsage();
+    const { rss, heapUsed, external, arrayBuffers } = process.memoryUsage();
+    fs.appendFileSync(path.join(folder, "phases.jsonl"), JSON.stringify({
+      phase, label, atUs, cpuUs, rssBytes: rss, heapBytes: heapUsed,
+      externalBytes: external, arrayBufferBytes: arrayBuffers,
+      maxRssKiB: process.resourceUsage().maxRSS,
+    }) + "\n");
+  };
+}
+
+/** One new process per construction. Only the diagnostic pass attaches an inspector. */
+async function constructHuman(folder: string, profile: boolean): Promise<void> {
+  const { constructionSources, buildHuman } = await import("./internal/buildHuman.ts");
+  const target = nodeTarget(path.join(benchmarkRoot, "test"));
+  const { read, sourceMaps } = await loadSources({
+    root, benchmarkRoot, target, instrument: constructionSources(profile),
+  });
+  const phase = phaseWriter(folder);
+  const build = buildHuman(read, phase);
+  const work = async (): Promise<void> => {
+    print("bootstrap", {
+      fixture: "HUMAN_CAST.hana", detail: "coordinates", profile,
+      node: process.version, cpu: os.cpus()[0]?.model, threads: os.availableParallelism(),
+      platform: process.platform, arch: process.arch, release: os.release(),
+      memoryBytes: os.totalmem(), uptimeMs: process.uptime() * 1000,
+    });
+    print("mesh", build());
+  };
+  if (!profile) return work();
+  const { streamCpuProfile } = await import("./internal/streamCpuProfile.ts");
+  print("cpu-profile", await streamCpuProfile(
+    work, path.join(__dirname, "internal/collectCpuSamples.ts"),
+    { folder, maps: sourceMaps(), roots: [root] },
+  ));
+}
+
 /** Load the version under test and return the work of every input, and where its functions stand. */
 async function prepareInputs(
   { workload, chosen, seed, tree, overlay, counts, castCounts }: IRun,
@@ -170,13 +210,7 @@ async function prepareInputs(
           },
           (error: Error, label?: string): void =>
             printError({ workload: workload.name, input, case: label }, error),
-          folder ? (phase, label) => {
-            fs.appendFileSync(path.join(folder, "phases.jsonl"), JSON.stringify({
-              phase, label, atUs: Number(process.hrtime.bigint() / 1000n),
-              cpuUs: process.cpuUsage(), rssBytes: process.memoryUsage.rss(),
-              maxRssKiB: process.resourceUsage().maxRSS,
-            }) + "\n");
-          } : counts && workload.name === "sessions"
+          folder ? phaseWriter(folder) : counts && workload.name === "sessions"
             ? (phase: string, label?: string) =>
                 print("progress", {
                   workload: workload.name,
@@ -217,6 +251,14 @@ async function main(): Promise<void> {
       count: { type: "string", multiple: true, default: [] },
     },
   });
+  if (values.workload === "human-construction") {
+    const folder = process.env.MOTION_PROFILE_DIRECTORY;
+    if (!folder || root !== benchmarkRoot || values.tree || values.overlay.length ||
+      values.input.length || values.count.length || values["owner-counts"] || values["cast-counts"])
+      throw new Error("Construct one current Human in a fresh profile directory");
+    fs.writeFileSync(path.join(folder, "phases.jsonl"), "", { flag: "wx" });
+    return constructHuman(folder, values.profile);
+  }
   const { readWorkloads } = await import("./internal/readWorkloads.ts");
   const workloads: ReadonlyMap<string, IMotionWorkload> = await readWorkloads(
     path.join(__dirname, "workloads"),

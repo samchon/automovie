@@ -45,8 +45,39 @@ test("CPU samples retain phase and caller across independent trees with overlapp
   assert.equal(later[0]!.corrections.checks.us, null);
   const total = slices.summary();
   assert.equal(total.activeMs, 0.05);
+  assert.deepEqual(total.operations, { compiler: 0.005, kinematics: 0.037, harness: 0.008 });
   assert.deepEqual(total.members, { "packages/compiler": 0.005, "packages/kinematics": 0.037, test: 0.008 });
   assert.deepEqual(total.corrections.checks, { samples: 2, us: 25 });
   assert.throws(() => slices.add({ ...first, timeDeltas: [] }, phases), /durations/u);
   assert.throws(() => splitCpuSamples([root]).summary(), /No CPU samples/u);
+});
+
+test("CPU samples charge nested and recursive geometry once and separate collection from idle", () => {
+  const root = path.resolve(__dirname, "../../../../..");
+  const files = [
+    "packages/human/src/internal/model/prepareHumanSkinSurface.ts",
+    "packages/geometry/src/internal/loft-solid/contourLoftComposition.ts",
+    "packages/geometry/src/internal/loft-solid/readLoftComposition.ts",
+    "packages/geometry/src/internal/loft-solid/readLoftComposition.ts",
+    "packages/geometry/src/internal/loft-solid/cutLoftReading.ts",
+  ];
+  const nodes = [...files, "(garbage collector)", "(idle)"].map((file, i) => ({
+    id: i + 1, children: i < files.length - 1 ? [i + 2] : [],
+    callFrame: {
+      functionName: file.startsWith("(") ? file : path.basename(file, ".ts") + "2",
+      url: file.startsWith("(") ? "" : path.join(root, file),
+      scriptId: "1", lineNumber: 0, columnNumber: 0,
+    },
+  }));
+  const [slice] = splitCpuSamples([root]).add({
+    startTime: 0, endTime: 28000, nodes,
+    samples: nodes.map(({ id }) => id), timeDeltas: nodes.map(({ id }) => id * 1000),
+  }, []);
+  assert.equal(slice!.phase, "startup");
+  assert.deepEqual(slice!.operations, {
+    "surface preparation": 1, contourLoftComposition: 2, readLoftComposition: 7,
+    cutLoftReading: 5, "garbage collector": 6,
+  });
+  assert.equal(Object.values(slice!.operations).reduce((a, b) => a + b), slice!.activeMs);
+  assert.equal(slice!.idleMs, 7);
 });

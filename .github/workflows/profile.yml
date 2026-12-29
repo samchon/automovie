@@ -52,18 +52,24 @@ jobs:
           node-version: 22.x
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Profile the current walk, one person then two
+      - name: Construct one adult, diagnose construction, then walk one and two people
         id: capture
         timeout-minutes: 25
         run: |
           if ((git rev-parse HEAD) -ne $env:REVISION) { throw 'Unexpected checkout' }
           $failed = $false
-          foreach ($size in 1, 2) {
-            $folder = Join-Path $env:PROFILE_ROOT "people-$size"
+          foreach ($case in 'human-first', 'human-stacks', 'people-1', 'people-2') {
+            $folder = Join-Path $env:PROFILE_ROOT $case
             New-Item -ItemType Directory -Path $folder | Out-Null
             $env:MOTION_PROFILE_DIRECTORY = $folder
+            $options = if ($case.StartsWith('human-')) {
+              '--workload', 'human-construction'
+              if ($case -eq 'human-stacks') { '--profile' }
+            } else {
+              '--workload', 'cast', '--input', 'subjects=person', '--input', "count=$($case[-1])", '--seed', '307', '--profile'
+            }
             $started = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
-            node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON test/src/benchmarks/motion/run.cts --workload cast --input subjects=person --input "count=$size" --seed 307 --profile > (Join-Path $folder 'result.jsonl')
+            node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON test/src/benchmarks/motion/run.cts @options > (Join-Path $folder 'result.jsonl')
             $code = $LASTEXITCODE
             @{ exit = $code; wallMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() - $started } |
               ConvertTo-Json > (Join-Path $folder 'completion.json')
@@ -76,10 +82,12 @@ jobs:
           $run = Get-Content -Raw (Join-Path $env:PROFILE_ROOT 'run.json') | ConvertFrom-Json
           $elapsed = [Math]::Round(([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() - $run.started) / 1000, 1)
           $lines = @(
-            "## Motion profile at $($run.revision)"
+            "## Human construction and walking at $($run.revision)"
             "From first step through capture: $elapsed s. [Full job duration and logs]($($run.run))."
-            "The inspector is active. Phase wall and process CPU include instrumentation. Package self time comes from main-thread samples."
-            foreach ($folder in Get-ChildItem -Directory $env:PROFILE_ROOT) {
+            "Each case starts a fresh Node process. Only human-first runs without the inspector. All phase times include boundary recording."
+            "Each walker takes four steps over 1.25 m. Only the last changes to 1.30 m. Verification includes hashing. Package self time and nearest-operation time are separate views of the same main-thread samples."
+            $firstMesh = $null
+            foreach ($folder in Get-ChildItem -Directory $env:PROFILE_ROOT | Sort-Object Name) {
               ''
               "### $($folder.Name)"
               $end = Join-Path $folder.FullName 'completion.json'
@@ -90,31 +98,70 @@ jobs:
               $file = Join-Path $folder.FullName 'phases.jsonl'
               if (!(Test-Path -LiteralPath $file)) { 'No request began.'; continue }
               $phases = @(Get-Content -LiteralPath $file | Where-Object { $_ -and (Test-Json -Json $_ -ErrorAction SilentlyContinue) } | ConvertFrom-Json)
+              if ($folder.Name.StartsWith('human-')) {
+                $results = Join-Path $folder.FullName 'result.jsonl'
+                $rows = @(Get-Content -LiteralPath $results -ErrorAction SilentlyContinue | Where-Object { $_ -and (Test-Json -Json $_ -ErrorAction SilentlyContinue) } | ConvertFrom-Json)
+                $boot = $rows | Where-Object stage -eq 'bootstrap'
+                if ($boot) {
+                  "Runner: $env:RUNNER_OS $($boot.arch) $($boot.release), $($boot.cpu), $($boot.threads) logical CPUs, $([Math]::Round($boot.memoryBytes / 1MB)) MiB, Node $($boot.node)."
+                  "Input: $($boot.fixture), $($boot.detail). Process start through module load and setup: $([Math]::Round($boot.uptimeMs, 1)) ms."
+                }
+                $mesh = $rows | Where-Object stage -eq 'mesh'
+                $start = $phases | Where-Object phase -eq 'preparation'
+                $endMesh = $phases | Where-Object phase -eq 'materialized'
+                if ($mesh) {
+                  "Consumed $($mesh.vertices) vertices, $($mesh.triangles) triangles and $($mesh.normals) normals. SHA-256 $($mesh.digest)."
+                  if ($folder.Name -eq 'human-first') { $firstMesh = $mesh.digest }
+                  elseif ($firstMesh) { "Same geometry as the timed build: $($mesh.digest -eq $firstMesh)." }
+                }
+                if ($folder.Name -eq 'human-first') {
+                  if ($start -and $endMesh -and $mesh) {
+                    $us = $endMesh.atUs - $start.atUs
+                    $verdict = if ($us -le 1000000) { 'met' } else { 'missed' }
+                    "**First construction: $($us / 1000) ms. Target of 1000 ms $verdict.**"
+                  } else { 'First construction unverified. No target verdict.' }
+                  'Includes compiler preparation, lofts, joins, cuts, sealing, registration, trimming and normals. Cleanup and full mesh consumption follow materialization.'
+                }
+                foreach ($loft in $rows | Where-Object stage -eq 'lofts') {
+                  "Assembly: $($loft.union) unions, $($loft.difference) differences, $($loft.parts) parts, $($loft.built) distinct lofts built, $($loft.placements) placements."
+                }
+              }
               ''
-              '| Phase | Wall ms | Process CPU ms | Peak RSS so far MiB |'
-              '| --- | ---: | ---: | ---: |'
+              '| Phase | Wall ms | Process CPU ms | Heap at end MiB | External at end MiB | Peak RSS so far MiB |'
+              '| --- | ---: | ---: | ---: | ---: | ---: |'
               for ($i = 1; $i -lt $phases.Count; ++$i) {
                 $a = $phases[$i - 1]
                 $b = $phases[$i]
                 $wall = [Math]::Round(($b.atUs - $a.atUs) / 1000, 3)
                 $cpu = [Math]::Round(($b.cpuUs.user + $b.cpuUs.system - $a.cpuUs.user - $a.cpuUs.system) / 1000, 3)
-                "| $($a.phase) | $wall | $cpu | $([Math]::Round($b.maxRssKiB / 1024, 1)) |"
+                "| $($a.phase) $($a.label) | $wall | $cpu | $([Math]::Round($b.heapBytes / 1MB, 1)) | $([Math]::Round($b.externalBytes / 1MB, 1)) | $([Math]::Round($b.maxRssKiB / 1024, 1)) |"
               }
               ''
               if ($phases.Count) { "Last boundary: $($phases[-1].phase)." }
+              if ($folder.Name -eq 'human-first') { continue }
               $file = Join-Path $folder.FullName 'cpu-slices.jsonl'
               if (!(Test-Path -LiteralPath $file)) { 'No complete CPU interval.'; continue }
               $totals = @{}
+              $operations = @{}
               foreach ($line in Get-Content -LiteralPath $file) {
                 if (!$line -or !(Test-Json -Json $line -ErrorAction SilentlyContinue)) { continue }
                 $slice = ConvertFrom-Json -InputObject $line -AsHashtable
                 foreach ($owner in $slice.members.Keys) { $totals[$owner] += $slice.members[$owner] }
+                foreach ($op in $slice.operations.Keys) {
+                  $operations["$($slice.phase) | $op"] += $slice.operations[$op]
+                }
               }
               ''
               '| Owner | Sampled self ms |'
               '| --- | ---: |'
               foreach ($row in $totals.GetEnumerator() | Sort-Object Value -Descending) {
                 "| $($row.Key) | $([Math]::Round($row.Value, 1)) |"
+              }
+              ''
+              '| Phase | Nearest operation | Exclusive sampled ms |'
+              '| --- | --- | ---: |'
+              foreach ($row in $operations.GetEnumerator() | Sort-Object Value -Descending) {
+                "| $($row.Key) | $([Math]::Round($row.Value, 3)) |"
               }
             }
           )
