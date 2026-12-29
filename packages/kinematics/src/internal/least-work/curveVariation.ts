@@ -2,6 +2,8 @@ import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 
 import type { ICurveStretch } from "./ICurveStretch";
 
+const { cubicRange } = AutoMovieGeometryCubicPieceOperations;
+
 /**
  * Greatest length of one piece of a curve and of its first to fourth rate.
  *
@@ -90,7 +92,7 @@ function valueMax(
     }
     return best;
   }
-  const { least, greatest } = AutoMovieGeometryCubicPieceOperations.cubicRange(
+  const { least, greatest } = cubicRange(
     coefficients,
     offset,
     0,

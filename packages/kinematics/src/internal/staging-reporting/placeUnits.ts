@@ -38,6 +38,16 @@ export function placeUnits(
   const bodies: Int32Array = Int32Array.from(
     new Set(units.map(({ body }) => body)),
   );
+  const askedLinks: Map<number, Set<number>> = new Map();
+  for (let i: number = 0; i < units.length; ++i) {
+    const { body, link } = units[i]!;
+    let set = askedLinks.get(body);
+    if (set === undefined) {
+      set = new Set();
+      askedLinks.set(body, set);
+    }
+    set.add(link);
+  }
   const travel = prepareTravel(
     {
       movement: { type: "motion", motion },
@@ -45,6 +55,7 @@ export function placeUnits(
       interval,
     },
     "units",
+    askedLinks,
   );
   const { bend, breaks, first, jumps, links, placeAt, shapes: travelShapes, vary } = travel.value;
   const count: number = links.length;

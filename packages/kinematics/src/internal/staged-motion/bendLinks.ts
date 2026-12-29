@@ -21,7 +21,13 @@ export function bendLinks(
   if ((from <= to) === false)
     throw new RangeError(`The speeds from ${from} to ${to} s were asked, whose end lies before its begin.`);
   out.fill(0);
-  for (const body of bodies)
-    for (let number: number = 0; number < body.rig.links.length; ++number)
-      bendLink(body, number, from, to, out);
+  for (const body of bodies) {
+    if (body.closure !== undefined) {
+      for (let i: number = 0; i < body.closure.length; ++i)
+        bendLink(body, body.closure[i]!, from, to, out);
+    } else {
+      for (let number: number = 0; number < body.rig.links.length; ++number)
+        bendLink(body, number, from, to, out);
+    }
+  }
 }

@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryExactPolynomialsOperations as Polynomial,
+  AutoMovieGeometryMath,
 } from "@automovie/geometry";
 import type { IAutoMovieMotionInterval, IAutoMovieStagedCurve } from "@automovie/interface";
 
@@ -11,6 +12,10 @@ import { curveStretch } from "./curveStretch";
 import { firstTableRow } from "./firstTableRow";
 import { roundCorners } from "./roundCorners";
 import { tableCubic } from "./tableCubic";
+
+const { cubicRange } = AutoMovieGeometryCubicPieceOperations;
+const { encloseCubicLevel, projectCubicRoot } = Polynomial;
+const { overflowsBinary64 } = AutoMovieGeometryMath;
 
 /**
  * Lay a coordinate as a table of another one, linear between its rows.
@@ -58,13 +63,34 @@ export function followTable(
     const c3: number = own[3]!;
     const isConstant: boolean = c1 === 0 && c2 === 0 && c3 === 0;
     const isLinear: boolean = !isConstant && c2 === 0 && c3 === 0;
-    const { min, max } = isConstant
-      ? { min: 0, max: 0 }
-      : AutoMovieGeometryCubicPieceOperations.cubicHullBounds(
-          Float64Array.of(0, c1, c2, c3),
-          0,
-          duration,
-        );
+    let min: number;
+    let max: number;
+    if (isConstant) {
+      min = 0;
+      max = 0;
+    } else if (isLinear) {
+      const delta: number = c1 * duration;
+      if (overflowsBinary64(delta)) {
+        min = -Infinity;
+        max = Infinity;
+      } else {
+        min = delta < 0 ? delta : 0;
+        max = delta > 0 ? delta : 0;
+      }
+    } else {
+      const range = cubicRange(own, 0, 0, duration, 0);
+      const lo: number = range.least - origin;
+      const hi: number = range.greatest - origin;
+      if (overflowsBinary64(lo) || overflowsBinary64(hi)) {
+        min = -Infinity;
+        max = Infinity;
+      } else {
+        const pad: number =
+          16 * Number.EPSILON * (Math.abs(origin) + Math.abs(range.least) + Math.abs(range.greatest) + 1);
+        min = lo - pad;
+        max = hi + pad;
+      }
+    }
     const firstRow: number = firstTableRow(rows, 2, origin, min);
     let row: number = firstRow;
     const prepared: readonly Polynomial.IGridRoot[] | undefined = crossings?.[piece - 1];
@@ -76,17 +102,24 @@ export function followTable(
     } else {
       const linearDelta: number = isLinear ? c1 * duration : 0;
       const linearEnd: number = origin + linearDelta;
+      const linearSafe: boolean =
+        isLinear &&
+        !overflowsBinary64(linearDelta) &&
+        !overflowsBinary64(linearEnd);
       const isolated: Polynomial.IGridRoot[] = [];
       for (; row < rows.length; row += 2) {
         const level: number = rows[row]!;
         if (level - origin > max) break;
-        if (isLinear) {
+        if (linearSafe) {
           const pad: number =
             4 * Number.EPSILON * (Math.abs(origin) + Math.abs(linearDelta) + Math.abs(level));
-          if (c1 > 0 ? level <= origin || level > linearEnd + pad : level >= origin || level < linearEnd - pad)
+          if (
+            !overflowsBinary64(pad) &&
+            (c1 > 0 ? level <= origin || level > linearEnd + pad : level >= origin || level < linearEnd - pad)
+          )
             continue;
         }
-        isolated.push(...Polynomial.encloseCubicLevel(own, duration, level).interior);
+        isolated.push(...encloseCubicLevel(own, duration, level).interior);
       }
       passed = isolated;
     }
@@ -95,7 +128,7 @@ export function followTable(
     const hidden: Map<number, number> = new Map();
     const candidates = new Set<number>([start, end]);
     for (const crossing of passed) {
-      const root = Polynomial.projectCubicRoot(crossing, start);
+      const root = projectCubicRoot(crossing, start);
       const lower: number = Math.max(start, root.start);
       const upper: number = Math.min(end, root.end);
       candidates.add(lower);

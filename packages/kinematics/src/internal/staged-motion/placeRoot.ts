@@ -13,6 +13,16 @@ import { vectorAt } from "../frame-reading/vectorAt";
 import type { IHoldingLink } from "./IHoldingLink";
 import type { IRootState } from "./IRootState";
 
+const {
+  DEG2RAD,
+  dot: qDot,
+  multiply: qMultiply,
+  normalize: qNormalize,
+  rotateVector: qRotateVector,
+} = AutoMovieGeometryQuaternion;
+const { RAD2DEG } = AutoMovieGeometryRotationOperations;
+const { add: vAdd, cross: vCross, scale: vScale } = AutoMovieGeometryVector3;
+
 /**
  * Place a root from the values of its two curves.
  *
@@ -34,7 +44,7 @@ export function placeRoot(
 ): IRootState {
   const position: IAutoMovieVector3 = vectorAt(values, place);
   const raw: IAutoMovieQuaternion = quaternionAt(values, attitude);
-  const length: number = Math.sqrt(AutoMovieGeometryQuaternion.dot(raw, raw));
+  const length: number = Math.sqrt(qDot(raw, raw));
   // Detect overflow in the squared length before scaling the quaternion.
   const valid: boolean = length > 0 && length < Infinity;
   const rotation: IAutoMovieQuaternion = valid
@@ -50,15 +60,10 @@ export function placeRoot(
 
   const at: number = 7 * holder.link;
   const turn: IAutoMovieQuaternion = quaternionAt(holder.frames, at + 3);
-  const arm: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
-    turn,
-    position,
-  );
+  const arm: IAutoMovieVector3 = qRotateVector(turn, position);
   const root: IRootState["root"] = {
-    position: AutoMovieGeometryVector3.add(vectorAt(holder.frames, at), arm),
-    rotation: AutoMovieGeometryQuaternion.normalize(
-      AutoMovieGeometryQuaternion.multiply(turn, rotation),
-    ),
+    position: vAdd(vectorAt(holder.frames, at), arm),
+    rotation: qNormalize(qMultiply(turn, rotation)),
   };
   if (!linear || !angular || !holder.velocities)
     return { root, velocity: null };
@@ -66,24 +71,15 @@ export function placeRoot(
     holder.velocities,
     6 * holder.link + 3,
   );
-  const carried: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
+  const carried: IAutoMovieVector3 = vAdd(
     vectorAt(holder.velocities, 6 * holder.link),
-    AutoMovieGeometryVector3.scale(
-      AutoMovieGeometryVector3.cross(spin, arm),
-      AutoMovieGeometryQuaternion.DEG2RAD,
-    ),
+    vScale(vCross(spin, arm), DEG2RAD),
   );
   return {
     root,
     velocity: {
-      linear: AutoMovieGeometryVector3.add(
-        carried,
-        AutoMovieGeometryQuaternion.rotateVector(turn, linear),
-      ),
-      angular: AutoMovieGeometryVector3.add(
-        spin,
-        AutoMovieGeometryQuaternion.rotateVector(turn, angular),
-      ),
+      linear: vAdd(carried, qRotateVector(turn, linear)),
+      angular: vAdd(spin, qRotateVector(turn, angular)),
     },
   };
 }
@@ -94,20 +90,20 @@ function turningSpeed(
   rate: IAutoMovieQuaternion,
   length: number,
 ): IAutoMovieVector3 {
-  const along: number = AutoMovieGeometryQuaternion.dot(q, rate);
+  const along: number = qDot(q, rate);
   const across: IAutoMovieQuaternion = {
     x: rate.x - q.x * along,
     y: rate.y - q.y * along,
     z: rate.z - q.z * along,
     w: rate.w - q.w * along,
   };
-  const half: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
+  const half: IAutoMovieQuaternion = qMultiply(
     across,
     { x: -q.x, y: -q.y, z: -q.z, w: q.w },
   );
-  return AutoMovieGeometryVector3.scale(
+  return vScale(
     { x: half.x, y: half.y, z: half.z },
-    (2 / length) * AutoMovieGeometryRotationOperations.RAD2DEG,
+    (2 / length) * RAD2DEG,
   );
 }
 

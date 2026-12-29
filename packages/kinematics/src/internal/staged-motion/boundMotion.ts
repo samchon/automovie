@@ -32,9 +32,23 @@ import { pointsAt } from "./pointsAt";
 import { stagedFinding } from "./stagedFinding";
 import type { unrollCurve } from "./unrollCurve";
 
+const { readStagedCurve } = AutoMovieGeometryCubicPieceOperations;
+
 const PRODUCER: string = "AutoMovieKinematicsMotionBounding.bound";
 
 const DEGREE: number = 180 / Math.PI;
+
+/** Cached per-link measured solid sizes and optional terrain ground within one caller's lifetime. */
+type IMeasuredLinkCache = Map<
+  IAutoMovieResolvedRig,
+  Map<
+    number,
+    {
+      readonly sizes: readonly ISolidSize[];
+      readonly ground: IAutoMovieRigSolidGround | null;
+    }
+  >
+>;
 
 /** The origin of a link, which is bounded as a solid of no size. */
 const ORIGIN: ISolidSize = {
@@ -48,10 +62,16 @@ const ORIGIN: ISolidSize = {
 /**
  * Bound bodies of a motion over an interval, section by section between the knots on their
  * ways. A body without a bound has no entry, since nobody may take a guess for one.
+ *
+ * When `boxesOnly` is true and `askedLinks` is provided, sweeps, derivative bounds, knot cuts,
+ * solid measurements and box enclosures are restricted to the exact queried links and their
+ * ancestor/carrier dependency closure.
  */
 export function boundMotion(
   { motion, interval: stated, bodies, links }: AutoMovieKinematicsMotionBounding.IProps,
   boxesOnly: boolean = false,
+  askedLinks?: ReadonlyMap<number, ReadonlySet<number>>,
+  measuredCache?: IMeasuredLinkCache,
 ): IAutoMovieStagingResult<readonly IAutoMovieStagedBound[], readonly IAutoMovieStagedBound[]> {
   const errors: StagedFinding[] = [];
   const report: ReportFinding = (finding) => {
@@ -86,7 +106,17 @@ export function boundMotion(
     const { id, rig, loose } = motion.bodies[body]!;
     const spans = spansOf(body);
     if (!spans.length) return [];
-    const { sizes, grounds } = measureLinks(rig);
+    const requestedSet: ReadonlySet<number> | undefined =
+      boxesOnly && askedLinks !== undefined ? askedLinks.get(body) : undefined;
+    if (boxesOnly && askedLinks !== undefined && (requestedSet === undefined || requestedSet.size === 0))
+      return [];
+    const requestedList: readonly number[] | undefined = requestedSet === undefined
+      ? undefined
+      : Array.from(requestedSet).filter((link) => link >= 0 && link < rig.links.length).sort((a, b) => a - b);
+    if (requestedList !== undefined && requestedList.length === 0) return [];
+    const requestedInt32: Int32Array | undefined =
+      requestedList === undefined ? undefined : Int32Array.from(requestedList);
+    const { sizes, grounds } = measureLinks(rig, requestedSet, measuredCache);
     const boxes: readonly MotionBox[] = rig.links.map(() => new MotionBox());
     const free: MotionBox = new MotionBox();
     for (const [link, ground] of grounds)
@@ -97,7 +127,37 @@ export function boundMotion(
     const jumps: IMotionJump[] = [];
     for (let s: number = 0; s < spans.length; ++s) {
       const span = spans[s]!;
-      const chain: readonly IBoundChain[] = chainBodies(motion, span, recent);
+      let chain: readonly IBoundChain[] = chainBodies(motion, span, recent);
+      let lastActiveCoords: Int32Array | undefined;
+      if (requestedList !== undefined) {
+        const tailIndex: number = chain.length - 1;
+        const tail: IBoundChain = chain[tailIndex]!;
+        const partedSet: ReadonlySet<number> | null = tail.curves.parted?.length
+          ? new Set(tail.curves.parted.map(({ link }) => link))
+          : null;
+        const closureSet: Set<number> = new Set();
+        for (let i: number = 0; i < requestedList.length; ++i) {
+          for (
+            let at: number = requestedList[i]!;
+            at >= 0 && !closureSet.has(at);
+            at = rig.links[at]!.parent
+          ) {
+            closureSet.add(at);
+            if (partedSet?.has(at)) break;
+          }
+        }
+        const closure: readonly number[] = Array.from(closureSet).sort((a, b) => a - b);
+        const coords: number[] = [];
+        for (let i: number = 0; i < closure.length; ++i) {
+          const { first, count } = rig.links[closure[i]!]!;
+          if (first < 0) continue;
+          for (let c: number = first; c < first + count; ++c) coords.push(c);
+        }
+        lastActiveCoords = Int32Array.from(coords);
+        chain = tailIndex === 0
+          ? [{ ...tail, links: closure }]
+          : [...chain.slice(0, tailIndex), { ...tail, links: closure }];
+      }
       const cuts: readonly number[] = cutChain(chain, span.interval);
       const sectionCount: number = cuts.length - 1;
       let prevEndSweep: AutoMovieKinematicsTreeSweep.ISweep | undefined;
@@ -113,6 +173,7 @@ export function boundMotion(
           // Between two sections a knot is read from inside on both of its sides.
           [index === 0 ? span.sides[0] : "right", index === sectionCount - 1 ? span.sides[1] : "left"], boxes, free,
           undefined, boxesOnly, beginsOverride,
+          requestedList, requestedInt32, lastActiveCoords,
         );
         prevEndSweep = failed ? undefined : endSweep;
         if (
@@ -142,6 +203,12 @@ export function boundMotion(
       }
     }
     if (!isBounded) return [];
+    const write = (link: number, box: MotionBox): IAutoMovieStagedBound => ({
+      body, link, interval, least: box.corner("least"), most: box.corner("most"), speed: box.speed, turn: DEGREE * box.turn,
+      acceleration: box.acceleration, spin: DEGREE * box.spin, leap: box.leap,
+    });
+    if (requestedList !== undefined)
+      return requestedList.map((link) => write(link, boxes[link]!));
     if (!boxesOnly) {
       for (let link: number = 0; link < boxes.length; ++link) {
         const box: MotionBox = boxes[link]!;
@@ -163,58 +230,76 @@ export function boundMotion(
     }
     const whole: MotionBox = new MotionBox();
     for (const box of [...boxes, free]) whole.join(box);
-    const write = (link: number, box: MotionBox): IAutoMovieStagedBound => ({
-      body, link, interval, least: box.corner("least"), most: box.corner("most"), speed: box.speed, turn: DEGREE * box.turn,
-      acceleration: box.acceleration, spin: DEGREE * box.spin, leap: box.leap,
-    });
     return [write(-1, whole), ...(links ? boxes.map((box, link) => write(link, box)) : [])];
   });
   return answerWith(bounds, errors);
 }
 
+const EMPTY_SIZES: readonly ISolidSize[] = [];
+
 /** The solids of each link, its origin with them, and the grounds that stand in the world. */
 function measureLinks(
-  { rig, links }: IAutoMovieResolvedRig,
+  rig: IAutoMovieResolvedRig,
+  only?: ReadonlySet<number>,
+  cache?: IMeasuredLinkCache,
 ): { readonly sizes: readonly (readonly ISolidSize[])[]; readonly grounds: readonly (readonly [link: number, ground: IAutoMovieRigSolidGround])[] } {
-  const byId: ReadonlyMap<string, (typeof rig.links)[number]> = new Map(
-    rig.links.map((link) => [link.id, link]),
-  );
-  return {
-    sizes: links.map(({ id }) => {
-      const link = byId.get(id)!;
-      let extraTravel: number = 0;
-      if (link.forms?.length) {
-        for (const form of link.forms) {
-          let sum: number = 0;
-          for (const row of form.rows) sum += row.travel;
-          if (sum > extraTravel) extraTravel = sum;
-        }
+  const { rig: raw, links } = rig;
+  let rigCache = cache?.get(rig);
+  let byId: ReadonlyMap<string, (typeof raw.links)[number]> | undefined;
+  const sizes: (readonly ISolidSize[])[] = new Array(links.length);
+  const grounds: (readonly [link: number, ground: IAutoMovieRigSolidGround])[] = [];
+  for (let linkIndex: number = 0; linkIndex < links.length; ++linkIndex) {
+    if (only !== undefined && !only.has(linkIndex)) {
+      sizes[linkIndex] = EMPTY_SIZES;
+      continue;
+    }
+    const cached = rigCache?.get(linkIndex);
+    if (cached !== undefined) {
+      sizes[linkIndex] = cached.sizes;
+      if (cached.ground !== null) grounds.push([linkIndex, cached.ground]);
+      continue;
+    }
+    if (byId === undefined)
+      byId = new Map(raw.links.map((one) => [one.id, one]));
+    const link = byId.get(links[linkIndex]!.id)!;
+    let extraTravel: number = 0;
+    if (link.forms?.length) {
+      for (const form of link.forms) {
+        let sum: number = 0;
+        for (const row of form.rows) sum += row.travel;
+        if (sum > extraTravel) extraTravel = sum;
       }
-      return [
-        ORIGIN,
-        ...link.solids.flatMap((solid) => {
-          if (solid.kind === "terrain") return [];
-          const measured: ISolidSize = measureSolid(solid);
-          if (extraTravel > 0) {
-            return [
-              {
-                ...measured,
-                radius: measured.radius + extraTravel,
-                lever: measured.lever + extraTravel,
-                arm: measured.arm + extraTravel,
-              },
-            ];
-          }
-          return [measured];
-        }),
-      ];
-    }),
-    grounds: links.flatMap(({ id }, link) =>
-      byId.get(id)!.solids.flatMap((solid) => (solid.kind === "terrain"
-        ? [[link, solid] as const]
-        : [])),
-    ),
-  };
+    }
+    let ground: IAutoMovieRigSolidGround | null = null;
+    const measuredList: ISolidSize[] = [ORIGIN];
+    for (const solid of link.solids) {
+      if (solid.kind === "terrain") {
+        ground = solid;
+        grounds.push([linkIndex, solid]);
+        continue;
+      }
+      const measured: ISolidSize = measureSolid(solid);
+      if (extraTravel > 0) {
+        measuredList.push({
+          ...measured,
+          radius: measured.radius + extraTravel,
+          lever: measured.lever + extraTravel,
+          arm: measured.arm + extraTravel,
+        });
+      } else {
+        measuredList.push(measured);
+      }
+    }
+    sizes[linkIndex] = measuredList;
+    if (cache !== undefined) {
+      if (rigCache === undefined) {
+        rigCache = new Map();
+        cache.set(rig, rigCache);
+      }
+      rigCache.set(linkIndex, { sizes: measuredList, ground });
+    }
+  }
+  return { sizes, grounds };
 }
 
 /** Both ends of an interval and between them the knots of all curves that move the last body of a chain. */
@@ -284,7 +369,6 @@ function isCurveContinuousAt(
   if (!curve) return true;
   if (curve.repeats !== undefined) return false;
   if (!hasKnot(curve.times, second)) return true;
-  const { readStagedCurve } = AutoMovieGeometryCubicPieceOperations;
   readStagedCurve(curve, second, "left", LEFT_VAL, LEFT_RATE, 0);
   readStagedCurve(curve, second, "right", RIGHT_VAL, RIGHT_RATE, 0);
   for (let i: number = 0; i < curve.width; ++i) {
@@ -298,25 +382,30 @@ function isCurveContinuousAt(
 }
 
 /**
- * Whether every curve read by `placeLast` in `chain` has identical values and rates
- * on `"left"` and `"right"` at `second`, so the previous section's end sweep equals
- * the next section's begin sweep bit-for-bit.
+ * Whether every curve read by `placeLast` in `chain` along its active `links` has identical
+ * values and rates on `"left"` and `"right"` at `second`, so the previous section's end sweep
+ * equals the next section's begin sweep bit-for-bit.
  */
 function isContinuousAt(chain: readonly IBoundChain[], second: number): boolean {
   for (let c: number = 0; c < chain.length; ++c) {
-    const { curves } = chain[c]!;
+    const { rig, curves, links } = chain[c]!;
     if (
       !isCurveContinuousAt(curves.place, second) ||
       !isCurveContinuousAt(curves.attitude, second)
     )
       return false;
     const coords = curves.coordinates;
-    for (let i: number = 0; i < coords.length; ++i)
-      if (!isCurveContinuousAt(coords[i], second)) return false;
+    for (let i: number = 0; i < links.length; ++i) {
+      const { first, count } = rig.links[links[i]!]!;
+      if (first < 0) continue;
+      for (let j: number = first; j < first + count; ++j)
+        if (!isCurveContinuousAt(coords[j], second)) return false;
+    }
     const parted = curves.parted;
     if (parted !== undefined) {
       for (let i: number = 0; i < parted.length; ++i) {
         const one = parted[i]!;
+        if (!links.includes(one.link)) continue;
         if (
           !isCurveContinuousAt(one.place, second) ||
           !isCurveContinuousAt(one.attitude, second)

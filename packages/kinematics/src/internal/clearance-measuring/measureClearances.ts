@@ -1,6 +1,8 @@
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedClearance,
+  IAutoMovieResolvedRig,
+  IAutoMovieRigSolidGround,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
@@ -8,6 +10,7 @@ import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoM
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
+import type { ISolidSize } from "../staged-motion/ISolidSize";
 import type { IAskedPair } from "../staging-reporting/IAskedPair";
 import type { IPairLaw } from "../staging-reporting/IPairLaw";
 import type { IPlacedUnits } from "../staging-reporting/IPlacedUnits";
@@ -53,6 +56,16 @@ export function measureClearances(
   );
   const earlier: ReturnType<typeof prepareEarlier> = prepareEarlier(props);
   let retained: ReturnType<typeof prepareEarlier> | undefined;
+  const solidCache = new Map<
+    IAutoMovieResolvedRig,
+    Map<
+      number,
+      {
+        readonly sizes: readonly ISolidSize[];
+        readonly ground: IAutoMovieRigSolidGround | null;
+      }
+    >
+  >();
 
   const measured: AutoMovieKinematicsClearanceMeasuring.IMeasured[] = [];
   const findings: StagedFinding[] = [];
@@ -149,7 +162,15 @@ export function measureClearances(
       interval: time, answer: "clear", worst: null, missing: null, least,
     });
     const remaining: IPair[] = [];
-    const apart: Set<number> = new Set();
+    const apartLinks: Map<number, Set<number>> = new Map();
+    const recordApart = (body: number, link: number): void => {
+      let set = apartLinks.get(body);
+      if (set === undefined) {
+        set = new Set();
+        apartLinks.set(body, set);
+      }
+      set.add(link);
+    };
     const recalledSource = props.last ?? props.lastSearch ?? null;
     const recalledRead = props.last
       ? earlier
@@ -191,8 +212,8 @@ export function measureClearances(
       }
       remaining.push(pair);
       if (law.type === "inside") continue;
-      apart.add(a.body);
-      apart.add(b.body);
+      recordApart(a.body, a.link);
+      recordApart(b.body, b.link);
     }
     if (remaining.length === 0) return;
     // If every remaining pair matches one complete earlier search on this interval
@@ -242,8 +263,8 @@ export function measureClearances(
         }
       }
     }
-    const distance: ReturnType<typeof boundApartLinks> | null = apart.size > 0
-      ? boundApartLinks(motion, [...apart], time)
+    const distance: ReturnType<typeof boundApartLinks> | null = apartLinks.size > 0
+      ? boundApartLinks(motion, apartLinks, time, solidCache)
       : null;
     const asked: IPair[] = [];
     for (const pair of remaining) {

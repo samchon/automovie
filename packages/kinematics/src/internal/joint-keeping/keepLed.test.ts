@@ -328,3 +328,108 @@ test("keepLed matches prior intervals in linear O(N) cursor steps across N and 2
   assert.equal(readsN, 32, `expected 1 element read per interval, got ${readsN}`);
   assert.equal(reads2N, readsN * 2, `expected exact linear 2x scaling: ${readsN} -> ${reads2N}`);
 });
+
+test("keepOpened piece-local hull skips exact root isolation when global boxes overlap but every piece is strictly inside", async (): Promise<void> => {
+  const { keepOpened } = await import("./keepOpened");
+  const { isolateTableBorders } = await import("../least-work/isolateTableBorders");
+
+  // Moving opener rises from 0 to 100 over 4 pieces; lower stop is x - 10, upper stop is x + 10.
+  // Kept joint tracks x exactly (global kept [0, 100] overlaps global col1 [-10, 90] and col2 [10, 110]),
+  // yet on every piece kept - col1 = +10 > near and kept - col2 = -10 < -near!
+  const rows = Float64Array.of(
+    0, -10, 10,
+    25, 15, 35,
+    50, 40, 60,
+    75, 65, 85,
+    100, 90, 110,
+  );
+  let filterCalls: number = 0;
+  const countedRows = new Proxy(rows, {
+    get(target, prop) {
+      if (prop === "filter") {
+        return (...args: Parameters<Float64Array["filter"]>) => {
+          ++filterCalls;
+          return target.filter(...args);
+        };
+      }
+      const value = Reflect.get(target, prop, target);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+  const times = Float64Array.of(0, 1, 2, 3, 4);
+  const openerCurve: IAutoMovieStagedCurve = {
+    kind: "scalar",
+    width: 1,
+    times,
+    coefficients: Float64Array.of(
+      0, 25, 0, 0,
+      25, 25, 0, 0,
+      50, 25, 0, 0,
+      75, 25, 0, 0,
+    ),
+  };
+  const safeKept: IAutoMovieStagedCurve = {
+    kind: "scalar",
+    width: 1,
+    times,
+    coefficients: Float64Array.of(
+      0, 25, 0, 0,
+      25, 25, 0, 0,
+      50, 25, 0, 0,
+      75, 25, 0, 0,
+    ),
+  };
+  const safe = keepOpened(
+    { coordinate: 0, rows: countedRows },
+    1,
+    { coordinates: [openerCurve, safeKept], still: Float64Array.of(0, 0), interval: { start: 0, end: 4 } },
+    () => false,
+    0.5,
+    0.05,
+  );
+  assert.equal(safe, null);
+  assert.equal(filterCalls, 0, `expected 0 followTable calls on piece-locally safe curves, got ${filterCalls}`);
+
+  // Positive control: kept breaches upper stop on piece 2 (reaches 95 when opener is at 50..75).
+  const breachingKept: IAutoMovieStagedCurve = {
+    kind: "scalar",
+    width: 1,
+    times,
+    coefficients: Float64Array.of(
+      0, 25, 0, 0,
+      25, 25, 0, 0,
+      50, 45, 0, 0,
+      95, 5, 0, 0,
+    ),
+  };
+  const clamped = keepOpened(
+    { coordinate: 0, rows: countedRows },
+    1,
+    { coordinates: [openerCurve, breachingKept], still: Float64Array.of(0, 0), interval: { start: 0, end: 4 } },
+    () => false,
+    0.5,
+    0.05,
+  );
+  assert.ok(clamped !== null && !(clamped instanceof Float64Array));
+  assert.equal(filterCalls, 1, `expected exactly 1 followTable call (upper stop only), got ${filterCalls}`);
+
+  // Closed-form cubic range pruning in isolateTableBorders: cubic p(t) = 3t - 6t^2 + 3t^3 on [0, 1]
+  // has Bezier control points [0, 1, 0, 0] (hull max = 1.0) while true max at t = 1/3 is 4/9 (~0.4444).
+  // A table row at 0.7 lies inside the Bezier hull [0, 1] yet strictly above the true range -> early EMPTY_BORDERS!
+  const cubicCoeffs = Float64Array.of(0, 3, -6, 3);
+  const borders = isolateTableBorders(
+    cubicCoeffs,
+    1,
+    Float64Array.of(0, 0, 0.7, 1, 1.5, 2),
+    2,
+  );
+  assert.deepEqual(borders, []);
+  // Positive control: a row at 0.3 lies inside the true cubic range [0, 4/9] and isolates 2 crossings.
+  const hitBorders = isolateTableBorders(
+    cubicCoeffs,
+    1,
+    Float64Array.of(0, 0, 0.3, 1, 1.5, 2),
+    2,
+  );
+  assert.equal(hitBorders.length, 2);
+});

@@ -14,6 +14,9 @@ import type { ICurveTrack } from "./ICurveTrack";
 import type { ITravelBody } from "./ITravelBody";
 import { componentWay } from "./componentWay";
 
+const { readStagedCurve } = AutoMovieGeometryCubicPieceOperations;
+const { prepareRigFormEvaluator } = AutoMovieGeometryModel;
+
 /**
  * Prepare a lazy {@link AutoMoviePhysicsClearanceProof.IShapes} adapter for the
  * links of `bodies` that carry changing {@link IAutoMovieRigForm} solids.
@@ -26,11 +29,13 @@ export function prepareFormShapes(
   bodies: readonly ITravelBody[],
   start: number,
   end: number,
+  askedLinks?: ReadonlyMap<number, ReadonlySet<number>>,
 ): AutoMoviePhysicsClearanceProof.IShapes | undefined {
   const bySlot: Map<number, ILinkForms> = new Map();
   const scratch: Float64Array = new Float64Array(1);
 
   for (const body of bodies) {
+    const wantedLinks: ReadonlySet<number> | undefined = askedLinks?.get(body.curves.body);
     const declaredById = new Map(
       body.rig.rig.links.map((link) => [link.id, link] as const),
     );
@@ -41,6 +46,7 @@ export function prepareFormShapes(
     }
 
     for (let linkIndex: number = 0; linkIndex < body.rig.links.length; ++linkIndex) {
+      if (wantedLinks !== undefined && !wantedLinks.has(linkIndex)) continue;
       const declared = declaredById.get(body.rig.links[linkIndex]!.id);
       if (!declared?.forms?.length) continue;
 
@@ -57,7 +63,7 @@ export function prepareFormShapes(
       const byChannel = new Map<string, IBoundForm>();
       for (const bound of boundForms) byChannel.set(bound.form.channel, bound);
 
-      const evaluator = AutoMovieGeometryModel.prepareRigFormEvaluator(
+      const evaluator = prepareRigFormEvaluator(
         declared.solids,
         declared.forms,
       );
@@ -78,7 +84,7 @@ export function prepareFormShapes(
     side: AutoMovieCompilerSide,
   ): number => {
     if (bound.curve === null) return bound.rest;
-    AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+    readStagedCurve(
       bound.curve,
       second,
       side,

@@ -15,10 +15,14 @@ import { curveStretch } from "../least-work/curveStretch";
 import { firstTableRow } from "../least-work/firstTableRow";
 import { foldCurve } from "../least-work/foldCurve";
 import { followTable } from "../least-work/followTable";
+import { isInsideTable } from "../least-work/isInsideTable";
 import { isolateTableBorders } from "../least-work/isolateTableBorders";
 import { listCurveKnots } from "../mass-movement/listCurveKnots";
 import { rowPlane } from "../staging-reporting/rowPlane";
 import { keepRange } from "./keepRange";
+
+const { cubicHullBounds } = Cubic;
+const { overflowsBinary64 } = AutoMovieGeometryMath;
 
 /**
  * Let a joint rest at a stop that another joint moves, where its curve would pass it.
@@ -60,7 +64,7 @@ export function keepOpened(
     if (openBounds === null || rows.length < 3) return null;
     return tableColumnHull(rows, 3, column, openBounds[0], openBounds[1]);
   };
-  const needsColumn = (
+  const needsColumnGlobal = (
     column: 1 | 2,
     bounds: readonly [number, number] | null,
   ): boolean => {
@@ -76,18 +80,98 @@ export function keepOpened(
       Math.abs(slack) +
       1;
     const margin: number = near + 32 * Number.EPSILON * mag;
-    if (AutoMovieGeometryMath.overflowsBinary64(margin)) return true;
+    if (overflowsBinary64(margin)) return true;
     return column === 1
       ? bounds[0] < col[1] + margin - slack
       : bounds[1] > col[0] - margin + slack;
   };
-  const needLeast: boolean = needsColumn(1, keptBounds);
-  const initialNeedMost: boolean = needsColumn(2, keptBounds);
+  let needLeast: boolean = needsColumnGlobal(1, keptBounds);
+  let initialNeedMost: boolean = needsColumnGlobal(2, keptBounds);
   if (!needLeast && !initialNeedMost) return null;
 
   let kept: IAutoMovieStagedCurve = curveOf(coordinate);
   let isKept: boolean = true;
   const openingCurve: IAutoMovieStagedCurve = curveOf(opening);
+
+  // Piece-local Bezier-hull check over merged knots: a joint moving in phase with its
+  // opener often fails the whole-interval global box yet stays strictly inside its stop
+  // on every individual piece, avoiding all table-crossing root isolations.
+  const needsColumnLocal = (
+    column: 1 | 2,
+    currentKept: IAutoMovieStagedCurve,
+    bounds: readonly [number, number] | null,
+  ): boolean => {
+    if (!needsColumnGlobal(column, bounds)) return false;
+    if (
+      rows.length < 3 ||
+      openingCurve.repeats !== undefined ||
+      currentKept.repeats !== undefined
+    )
+      return true;
+    if (currentKept.terminal !== undefined || openingCurve.terminal !== undefined) {
+      const openVal: number =
+        openingCurve.terminal !== undefined
+          ? openingCurve.terminal[0]!
+          : curveStretch(openingCurve, { start: interval.end, end: interval.end })!.coefficients[0]!;
+      const keptVal: number =
+        currentKept.terminal !== undefined
+          ? currentKept.terminal[0]!
+          : curveStretch(currentKept, { start: interval.end, end: interval.end })!.coefficients[0]!;
+      const line = rowPlane(rows, 3, column, openVal);
+      const origin: number = line.origin?.[0] ?? openVal;
+      const stopVal: number = line.base + line.slopes[0]! * (openVal - origin);
+      const mag: number = Math.abs(keptVal) + Math.abs(stopVal) + Math.abs(near) + Math.abs(slack) + 1;
+      const pad: number = 64 * Number.EPSILON * mag;
+      if (overflowsBinary64(stopVal) || overflowsBinary64(pad)) return true;
+      if (
+        column === 1
+          ? !(keptVal - stopVal > near - slack + pad)
+          : !(keptVal - stopVal < slack - near - pad)
+      )
+        return true;
+    }
+    const seconds: readonly number[] = [
+      ...new Set([
+        interval.start,
+        interval.end,
+        ...listCurveKnots(openingCurve, interval.start, interval.end),
+        ...listCurveKnots(currentKept, interval.start, interval.end),
+      ]),
+    ].sort((a, b) => a - b);
+    const colBound =
+      column === 1
+        ? { least: near - slack, most: Infinity, tolerance: 0, scale: 1, unit: "deg" as const }
+        : { least: -Infinity, most: slack - near, tolerance: 0, scale: 1, unit: "deg" as const };
+    for (let i: number = 1; i < seconds.length; ++i) {
+      const start: number = seconds[i - 1]!;
+      const end: number = seconds[i]!;
+      const duration: number = end - start;
+      if (!(duration > 0)) continue;
+      const ownStretch = curveStretch(currentKept, { start, end: start });
+      const openStretch = curveStretch(openingCurve, { start, end: start });
+      if (ownStretch === null || openStretch === null) return true;
+      if (
+        !isInsideTable(
+          {
+            start,
+            seconds: duration,
+            curves: [ownStretch.coefficients, openStretch.coefficients],
+          },
+          rows,
+          3,
+          column,
+          colBound,
+        )
+      )
+        return true;
+    }
+    return false;
+  };
+
+  if (needLeast) needLeast = needsColumnLocal(1, kept, keptBounds);
+  if (initialNeedMost) initialNeedMost = needsColumnLocal(2, kept, keptBounds);
+  if (!needLeast && !initialNeedMost) return null;
+
   // Prepare immutable opening-row crossings once here when both bounds need table following.
   let preparedCrossings: readonly (readonly Polynomial.IGridRoot[])[] | undefined =
     needLeast && initialNeedMost
@@ -101,7 +185,7 @@ export function keepOpened(
       [2, -Infinity, 0],
     ] as const
   ) {
-    if (column === 1 ? !needLeast : !needsColumn(2, keptBounds)) continue;
+    if (column === 1 ? !needLeast : !needsColumnLocal(2, kept, keptBounds)) continue;
     const stop: IAutoMovieStagedCurve = followTable(
       openingCurve,
       rows.filter((_, index) => index % 3 === 0 || index % 3 === column),
@@ -125,7 +209,7 @@ export function keepOpened(
     keptBounds = scalarHull(kept);
     isKept = false;
     // Column 1 clamped `kept`; if column 2 now also needs following and wasn't prepared, compute directly.
-    if (column === 1 && preparedCrossings === undefined && needsColumn(2, keptBounds))
+    if (column === 1 && preparedCrossings === undefined && needsColumnLocal(2, kept, keptBounds))
       preparedCrossings = undefined;
   }
   return isKept ? null : foldCurve(kept);
@@ -168,7 +252,7 @@ function scalarHull(curve: IAutoMovieStagedCurve): readonly [number, number] | n
       if (c0 > high) high = c0;
       continue;
     }
-    const { min, max } = Cubic.cubicHullBounds(
+    const { min, max } = cubicHullBounds(
       Float64Array.of(0, c1, c2, c3),
       0,
       duration,
@@ -176,8 +260,8 @@ function scalarHull(curve: IAutoMovieStagedCurve): readonly [number, number] | n
     const lo: number = c0 + min;
     const hi: number = c0 + max;
     if (
-      AutoMovieGeometryMath.overflowsBinary64(lo) ||
-      AutoMovieGeometryMath.overflowsBinary64(hi)
+      overflowsBinary64(lo) ||
+      overflowsBinary64(hi)
     )
       return null;
     if (lo < low) low = lo;
@@ -205,7 +289,7 @@ function tableColumnHull(
     const line = rowPlane(rows, width, column, x);
     const origin: number = line.origin?.[0] ?? x;
     const value: number = line.base + line.slopes[0]! * (x - origin);
-    if (AutoMovieGeometryMath.overflowsBinary64(value)) return null;
+    if (overflowsBinary64(value)) return null;
     if (value < low) low = value;
     if (value > high) high = value;
   }

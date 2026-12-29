@@ -25,7 +25,13 @@ export function varyLinks(
     throw new RangeError(`The movement from ${from} to ${to} s was asked, whose end lies before its begin.`);
   out.fill(0);
   if (from === to) return;
-  for (const body of bodies)
-    for (let number: number = 0; number < body.rig.links.length; ++number)
-      varyLink(body, number, from, to, out);
+  for (const body of bodies) {
+    if (body.closure !== undefined) {
+      for (let i: number = 0; i < body.closure.length; ++i)
+        varyLink(body, body.closure[i]!, from, to, out);
+    } else {
+      for (let number: number = 0; number < body.rig.links.length; ++number)
+        varyLink(body, number, from, to, out);
+    }
+  }
 }

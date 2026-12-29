@@ -232,4 +232,123 @@ describe("A joint of which nothing but its own value is asked", (): void => {
     ] as const)
       assert.equal(settleJoint(question), null, name);
   });
+
+  test("a hinge whose stated base meets a frame goal with zero residual settles with zero solvePose calls (#8558)", (): void => {
+    const craneRig = drawChain("crane", [
+      {
+        length: 0.5,
+        motion: {
+          type: "axes",
+          axes: [
+            {
+              id: "lift",
+              motion: "turn",
+              direction: { x: 0, y: 0, z: 1 },
+              range: { least: -90, most: 90 },
+              rest: 0,
+            },
+          ],
+        },
+      },
+    ]);
+    const build = (targetY: number, baseAngle: number = 0) => {
+      const stated = stateBodies({
+        bodies: [{ rig: craneRig, fixed: true }],
+        statements: [
+          baseOf(
+            "base",
+            "crane",
+            spanOf(atMoment("start"), atMoment("last")),
+            ["start", "last"].map((name) => ({
+              at: atMoment(name),
+              values: [{ of: "joint-1", axis: "lift", value: baseAngle }],
+            })),
+          ),
+          goalOnPlace("tip-y", atMoment("start"), onBody("crane", "tip"), { x: 0, y: targetY, z: 0 }),
+        ],
+      });
+      return {
+        question: askPose(stated),
+        bases: [stated.numbers.get("base")!],
+        reads: findReads(stated.staging),
+      };
+    };
+
+    // Exact zero residual at lift = 0 deg (tip is at (0, 0.5, 0)): 0 solvePose calls, exact parity with solvePose.
+    const met = build(0.5);
+    const known = settleJoint(met.question, met.bases);
+    assert.ok(known !== null);
+    assert.equal(known.rounds, 0);
+    const searched = acceptStaged(solvePose(met.question));
+    assert.deepEqual(known, { ...searched, rounds: 0 });
+
+    const runMoment = (built: ReturnType<typeof build>, count: number = 1) => {
+      const passes = bindPasses();
+      let poseCalls: number = 0;
+      const countedPasses = {
+        ...passes,
+        solvePose: (unit: string, p: AutoMovieKinematicsPoseSolve.IProps) => {
+          ++poseCalls;
+          return passes.solvePose(unit, p);
+        },
+      };
+      const { staging, part, near, second, side, seconds } = built.question;
+      let lastSolved = null;
+      for (let i: number = 0; i < count; ++i) {
+        lastSolved = acceptStaged(
+          solveMoment({
+            passes: countedPasses,
+            staging,
+            reads: built.reads,
+            unit: `crane-${i}`,
+            second,
+            side,
+            seconds,
+            order: { parts: [part], carried: [], shared: [], given: new Int32Array(), masses: [] },
+            near,
+            guess: null,
+            kept: [],
+            ways: [],
+            rolled: [],
+            tied: [],
+            masses: [],
+            solids: null,
+            stated: () => true,
+            bases: built.bases,
+            tracks: [],
+          }),
+        );
+      }
+      return { poseCalls, solved: lastSolved! };
+    };
+
+    // N vs 2N already-satisfied independent keys: 0 solvePose calls for both.
+    assert.equal(runMoment(met, 4).poseCalls, 0);
+    assert.equal(runMoment(met, 8).poseCalls, 0);
+
+    // Negative controls: within-tolerance non-zero residual (0.5 mm), genuine small-turn displacement (2 mm),
+    // comfort habit, missing base, and joint at range boundary all fall through to solvePose.
+    const withinTol = build(0.5005);
+    assert.equal(settleJoint(withinTol.question, withinTol.bases), null);
+    assert.equal(runMoment(withinTol).poseCalls, 1);
+
+    const displaced = build(0.498);
+    assert.equal(settleJoint(displaced.question, displaced.bases), null);
+    assert.equal(runMoment(displaced).poseCalls, 1);
+
+    assert.equal(settleJoint(met.question), null);
+    assert.equal(settleJoint({ ...met.question, habits: Int32Array.of(0) }, met.bases), null);
+    // Joint sitting right at its range boundary (+90 deg, tip at (-0.5, 0, 0)) must fall through to solvePose.
+    const atLimitBase = build(0, 90);
+    const atLimitQuestion = {
+      ...atLimitBase.question,
+      near: {
+        bodies: atLimitBase.question.near.bodies.map((one) => ({
+          ...one,
+          values: Float64Array.of(90),
+        })),
+      },
+    };
+    assert.equal(settleJoint(atLimitQuestion, atLimitBase.bases), null);
+  });
 });

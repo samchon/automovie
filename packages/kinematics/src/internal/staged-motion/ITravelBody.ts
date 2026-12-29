@@ -25,4 +25,16 @@ export interface ITravelBody {
 
   /** The tracks in the world of each link that came off, by its number. */
   readonly parted: ReadonlyMap<number, Pick<ITravelBody, "place" | "attitude">>;
+
+  /**
+   * Optional exact ancestor-closure link indices when only a subset of links is queried.
+   * Absent means all links of the body are active.
+   */
+  readonly closure?: readonly number[];
+
+  /** Optional queried leaf/target links passed to `placeBody` for selective sweeping. */
+  readonly sweepLinks?: Int32Array;
+
+  /** Optional coordinate indices belonging to `closure` links for selective curve reading. */
+  readonly activeCoords?: Int32Array;
 }

@@ -1,29 +1,53 @@
 import type {
   IAutoMovieMotionInterval,
+  IAutoMovieResolvedRig,
+  IAutoMovieRigSolidGround,
   IAutoMovieStagedBound,
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
 
+import type { ISolidSize } from "../staged-motion/ISolidSize";
 import { boundMotion } from "../staged-motion/boundMotion";
 
 /**
  * Bound the least distance between two links over an interval using box-only motion bounds
  * (skipping unconsumed velocity, turn, acceleration, spin, and leap outputs while keeping
  * identical `least`/`most` boxes).
+ *
+ * When `bodies` is a map of body -> queried link indices, only those links and their
+ * ancestor/carrier dependency closure are measured, swept, and enclosed.
  */
 export function boundApartLinks(
   motion: IAutoMovieStagedMotion,
-  bodies: readonly number[],
+  bodies: readonly number[] | ReadonlyMap<number, ReadonlySet<number>>,
   interval: IAutoMovieMotionInterval,
+  measuredCache?: Map<
+    IAutoMovieResolvedRig,
+    Map<
+      number,
+      {
+        readonly sizes: readonly ISolidSize[];
+        readonly ground: IAutoMovieRigSolidGround | null;
+      }
+    >
+  >,
 ): (a: number, linkA: number, b: number, linkB: number) => number {
+  const isMap: boolean = !Array.isArray(bodies);
+  const bodyIds: Int32Array = isMap
+    ? Int32Array.from((bodies as ReadonlyMap<number, ReadonlySet<number>>).keys())
+    : Int32Array.from(bodies as readonly number[]);
   const bounds = boundMotion(
     {
       motion,
       interval,
-      bodies: Int32Array.from(bodies),
+      bodies: bodyIds,
       links: true,
     },
     true,
+    isMap
+      ? (bodies as ReadonlyMap<number, ReadonlySet<number>>)
+      : undefined,
+    measuredCache,
   );
   const boxes: Map<number, Map<number, IAutoMovieStagedBound>> = new Map();
   for (let i: number = 0; i < bounds.value.length; ++i) {

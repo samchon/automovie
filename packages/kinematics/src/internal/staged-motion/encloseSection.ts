@@ -40,6 +40,9 @@ export function encloseSection(
   halvings: number = HALVINGS,
   boxesOnly: boolean = false,
   beginsOverride?: AutoMovieKinematicsTreeSweep.ISweep,
+  askedLinks?: readonly number[],
+  lastSweepLinks?: Int32Array,
+  lastActiveCoords?: Int32Array,
 ): IEnclosedSection {
   const { start, end } = interval;
   const seconds: number = end - start;
@@ -61,6 +64,9 @@ export function encloseSection(
       halvings - 1,
       boxesOnly,
       beginsOverride,
+      askedLinks,
+      lastSweepLinks,
+      lastActiveCoords,
     );
     if (early.failed) return early;
     const late: IEnclosedSection = encloseSection(
@@ -74,6 +80,9 @@ export function encloseSection(
       halvings - 1,
       boxesOnly,
       early.endSweep,
+      askedLinks,
+      lastSweepLinks,
+      lastActiveCoords,
     );
     return late.failed
       ? late
@@ -86,13 +95,26 @@ export function encloseSection(
         };
   }
   const begins: AutoMovieKinematicsTreeSweep.ISweep =
-    beginsOverride ?? placeLast(chain, start, sides[0]);
+    beginsOverride ?? placeLast(chain, start, sides[0], lastSweepLinks, lastActiveCoords);
   const ends: AutoMovieKinematicsTreeSweep.ISweep =
     seconds === 0 && sides[0] === sides[1]
       ? begins
-      : placeLast(chain, end, sides[1]);
+      : placeLast(chain, end, sides[1], lastSweepLinks, lastActiveCoords);
   const nLinks: number = sizes.length;
   const maps: ILinkMaps[] = new Array<ILinkMaps>(nLinks);
+  if (askedLinks !== undefined && boxesOnly) {
+    for (let i: number = 0; i < askedLinks.length; ++i) {
+      const link: number = askedLinks[i]!;
+      const map: ILinkMaps = mapLink(begins, ends, link, seconds, true);
+      maps[link] = map;
+      const solids: readonly ISolidSize[] = sizes[link]!;
+      const linkRates: ILinkRates | null = rows ? rows[link]! : null;
+      const box: MotionBox = boxes[link]!;
+      for (let s: number = 0; s < solids.length; ++s)
+        encloseSolid(solids[s]!, map, linkRates, box, true);
+    }
+    return { failed: null, rates: [], endSweep: ends };
+  }
   for (let link: number = 0; link < nLinks; ++link) {
     const map: ILinkMaps = mapLink(begins, ends, link, seconds, boxesOnly);
     maps[link] = map;
@@ -164,10 +186,14 @@ function placeLast(
   chain: readonly IBoundChain[],
   second: number,
   side: "left" | "right",
+  lastSweepLinks?: Int32Array,
+  lastActiveCoords?: Int32Array,
 ): AutoMovieKinematicsTreeSweep.ISweep {
+  const lastIndex: number = chain.length - 1;
   return chain.reduce<AutoMovieKinematicsTreeSweep.ISweep | null>(
     (holder, { rig, curves }, index) => {
       const next: IBoundChain | undefined = chain[index + 1];
+      const isLast: boolean = index === lastIndex;
       return placeBody(
         rig,
         curves,
@@ -177,7 +203,8 @@ function placeLast(
         holder,
         undefined,
         undefined,
-        next && Int32Array.of(next.curves.link),
+        next ? Int32Array.of(next.curves.link) : lastSweepLinks,
+        isLast ? lastActiveCoords : undefined,
       );
     },
     null,

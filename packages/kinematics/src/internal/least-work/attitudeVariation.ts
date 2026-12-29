@@ -6,6 +6,8 @@ import { curveVariation } from "./curveVariation";
 import { lengthOf } from "./lengthOf";
 import { multiplyVariation } from "./multiplyVariation";
 
+const { cubicRange, cubicValue } = AutoMovieGeometryCubicPieceOperations;
+
 /**
  * Bound the rates of an attitude whose four numbers follow one cubic each.
  *
@@ -17,7 +19,7 @@ import { multiplyVariation } from "./multiplyVariation";
 export function attitudeVariation(stretch: ICurveStretch): Float64Array {
   const { coefficients, seconds } = stretch;
   const middle: number[] = [0, 4, 8, 12].map((offset: number): number =>
-    AutoMovieGeometryCubicPieceOperations.cubicValue(
+    cubicValue(
       coefficients,
       offset,
       seconds / 2,
@@ -31,7 +33,7 @@ export function attitudeVariation(stretch: ICurveStretch): Float64Array {
     for (let j: number = 0; j < 4; ++j)
       along[j]! += (value / length) * coefficients[4 * c + j]!;
   });
-  const { least } = AutoMovieGeometryCubicPieceOperations.cubicRange(
+  const { least } = cubicRange(
     along,
     0,
     0,

@@ -16,6 +16,8 @@ import { multiplyVariation } from "./multiplyVariation";
 import { shiftRates } from "./shiftRates";
 import { turnVariation } from "./turnVariation";
 
+const { hypot } = AutoMovieGeometryMath;
+const { length: vectorLength } = AutoMovieGeometryVector3;
 const RADIAN: number = Math.PI / 180;
 
 /**
@@ -38,7 +40,7 @@ export function linkRates(
 ): IFrameRates | null {
   const link = rig.links[number]!;
   const { position } = rig.rig.joints![link.joint]!.frame;
-  const offsetLen: number = AutoMovieGeometryVector3.length(position);
+  const offsetLen: number = vectorLength(position);
   let result: IFrameRates = offsetLen === 0
     ? rates
     : shiftRates(rates, Float64Array.of(offsetLen, 0, 0, 0, 0));
@@ -88,9 +90,9 @@ export function linkRates(
       continue;
     }
     if (motion === "swing-y") {
-      r1 = AutoMovieGeometryMath.hypot(r1, swing1);
-      r2 = AutoMovieGeometryMath.hypot(r2, swing2);
-      r3 = AutoMovieGeometryMath.hypot(r3, swing3);
+      r1 = hypot(r1, swing1);
+      r2 = hypot(r2, swing2);
+      r3 = hypot(r3, swing3);
     }
     if (r1 === 0 && r2 === 0 && r3 === 0) continue;
     result = {

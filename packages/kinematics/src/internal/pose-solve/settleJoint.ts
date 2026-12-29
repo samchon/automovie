@@ -44,42 +44,58 @@ export function settleJoint(
     unknown === undefined ||
     others.length > 0 ||
     unknown.root ||
-    unknown.coordinates.length !== 1
+    unknown.coordinates.length === 0
   )
     return null;
   const { body } = unknown;
-  const coordinate: number = unknown.coordinates[0]!;
   const { id, rig } = staging.bodies[body]!;
-  const { motion, by } = rig.coordinates[coordinate]!;
-  if (by !== null || motion === "swing-x" || motion === "swing-y") return null;
   const start: IAutoMovieResolvedPose.IBody | undefined = near.bodies.find(
     (one) => one.body === body,
   );
   if (
     start === undefined ||
     (start.velocity !== null &&
-    start.rates !== null) ||
-    tied(rig, coordinate)
+    start.rates !== null)
   )
     return null;
 
-  const room: Room.IRigRoom = Room.roomOf(rig, coordinate, start.values);
   const target = part.statements[0];
   if (bases.length && part.statements.length === 1 && target !== undefined) {
     const { statement, frames, rank } = staging.statements[target]!;
     if (statement.type === "goal" && statement.aim.type === "frame") {
-      // With a fixed root, a single slide has no turn branch to choose. Only
-      // the world and this body may supply frames before the loads are placed.
-      const value = start.values[coordinate]!;
-      const margin = AT_LIMIT * (room.most - room.least);
-      const interior = value - room.least > margin &&
-        room.most - value > margin;
-      const resists = props.costs[0]! > 0;
-      if (!staging.bodies[body]!.fixed || rig.coordinates[coordinate]!.motion !== "slide" ||
-        rank === null || statement.aim.velocity !== undefined || props.habits.length ||
-        !resists || !interior ||
-        !frames.every((frame) => frame.type === "fixed" && (frame.body === body || frame.body < 0)) ||
-        !statedBy(staging, bases)(body, coordinate)) return null;
+      // At the stated base posture, departure cost is zero and strictly positive
+      // elsewhere. When every open joint is free of ties/comfort pulls, strictly
+      // interior to its range, and every active row has exact zero residual, the
+      // base pose itself is the unique global optimum without running a search.
+      const baseStated = statedBy(staging, bases);
+      let canSettleAtBase: boolean =
+        rank !== null &&
+        statement.aim.velocity === undefined &&
+        props.habits.length === 0 &&
+        frames.every((frame) => frame.type === "fixed" && (frame.body === body || frame.body < 0));
+      for (let i: number = 0; canSettleAtBase && i < unknown.coordinates.length; ++i) {
+        const coord: number = unknown.coordinates[i]!;
+        const { motion: coordMotion, by: coordBy } = rig.coordinates[coord]!;
+        if (
+          coordBy !== null ||
+          coordMotion === "swing-x" ||
+          coordMotion === "swing-y" ||
+          tied(rig, coord) ||
+          !(props.costs[i]! > 0) ||
+          !baseStated(body, coord)
+        ) {
+          canSettleAtBase = false;
+          break;
+        }
+        const coordRoom: Room.IRigRoom = Room.roomOf(rig, coord, start.values);
+        const value: number = start.values[coord]!;
+        const margin: number = AT_LIMIT * (coordRoom.most - coordRoom.least);
+        if (!(value - coordRoom.least > margin && coordRoom.most - value > margin)) {
+          canSettleAtBase = false;
+          break;
+        }
+      }
+      if (!canSettleAtBase) return null;
       const measured = measureStatement({
         staging,
         statement: target,
@@ -101,10 +117,18 @@ export function settleJoint(
       )
         return null;
       // A tolerance is enough to pass a check, but even a smaller departure
-      // might still change the best pose. Leave all active bounds to the solve.
+      // might still change the best pose. Require exact zero residual on every row.
       const { rows } = measured.value;
-      if (!rows.every((row) => row.unit === "m" && row.least - row.value === 0 &&
-        row.most - row.value === 0 && row.tolerance > 0)) return null;
+      if (
+        !rows.every(
+          (row) =>
+            (row.unit === "m" || row.unit === "deg") &&
+            row.least <= row.value &&
+            row.value <= row.most &&
+            row.tolerance > 0,
+        )
+      )
+        return null;
       return {
         pose: { bodies: [{ ...start, velocity: null, rates: null }] },
         answers: rows.map(({ part, pair, unit }) => ({
@@ -120,6 +144,12 @@ export function settleJoint(
       };
     }
   }
+  if (unknown.coordinates.length !== 1) return null;
+  const coordinate: number = unknown.coordinates[0]!;
+  const { motion, by } = rig.coordinates[coordinate]!;
+  if (by !== null || motion === "swing-x" || motion === "swing-y" || tied(rig, coordinate))
+    return null;
+  const room: Room.IRigRoom = Room.roomOf(rig, coordinate, start.values);
   let [low, high]: readonly [number, number] = [room.least, room.most];
   const statements: readonly number[] = [...part.statements].sort(
     (a, b) => (staging.statements[a]!.rank ?? 0) - (staging.statements[b]!.rank ?? 0) || a - b,

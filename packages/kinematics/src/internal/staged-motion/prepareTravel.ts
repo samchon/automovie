@@ -42,10 +42,12 @@ export function prepareTravel(
 export function prepareTravel(
   props: AutoMovieKinematicsLinkTravel.IProps,
   need: "units",
+  askedLinks?: ReadonlyMap<number, ReadonlySet<number>>,
 ): IAutoMovieStagingResult<IUnitTravel, IUnitTravel>;
 export function prepareTravel(
   { movement, bodies: named, interval: stated }: AutoMovieKinematicsLinkTravel.IProps,
   need?: "places" | "units",
+  askedLinks?: ReadonlyMap<number, ReadonlySet<number>>,
 ): IAutoMovieStagingResult<IReading, IReading> {
   const errors: StagedFinding[] = [];
   const report: ReportFinding = (finding) => {
@@ -131,12 +133,79 @@ export function prepareTravel(
     return answerWith({ first, count, place }, errors);
   }
   const grids = new Map<string, Pick<ICurveTrack, "knots" | "span">>();
+  let neededByBody: Map<number, Set<number>> | undefined;
+  if (askedLinks !== undefined) {
+    neededByBody = new Map();
+    for (const [body, links] of askedLinks) neededByBody.set(body, new Set(links));
+    // Propagate carried link dependencies up through carrier chains (children come after carriers in `order`).
+    for (let i: number = order.length - 1; i >= 0; --i) {
+      const curves: IBodyCurves = found.get(order[i]!)!;
+      if (curves.carrier < 0) continue;
+      let carrierLinks = neededByBody.get(curves.carrier);
+      if (carrierLinks === undefined) {
+        carrierLinks = new Set();
+        neededByBody.set(curves.carrier, carrierLinks);
+      }
+      carrierLinks.add(curves.link);
+    }
+  }
   const bodies: readonly ITravelBody[] = order.map((body) => {
     const { rig, curves, first: offset } = indexBody(body);
+    const wantedSet: ReadonlySet<number> | undefined = neededByBody?.get(body);
+    let closure: readonly number[] | undefined;
+    let closureSet: ReadonlySet<number> | undefined;
+    let sweepLinks: Int32Array | undefined;
+    let activeCoords: Int32Array | undefined;
+    let activeCoordSet: ReadonlySet<number> | undefined;
+    if (wantedSet !== undefined) {
+      const partedSet: ReadonlySet<number> | null = curves.parted?.length
+        ? new Set(curves.parted.map(({ link }) => link))
+        : null;
+      const visited: Set<number> = new Set();
+      const targetLinks: number[] = [];
+      for (const link of wantedSet) {
+        if (link < 0 || link >= rig.links.length) continue;
+        targetLinks.push(link);
+        for (
+          let at: number = link;
+          at >= 0 && !visited.has(at);
+          at = rig.links[at]!.parent
+        ) {
+          visited.add(at);
+          if (partedSet?.has(at)) break;
+        }
+      }
+      targetLinks.sort((a, b) => a - b);
+      closure = Array.from(visited).sort((a, b) => a - b);
+      closureSet = visited;
+      sweepLinks = Int32Array.from(targetLinks);
+      const coordList: number[] = [];
+      const coordSet: Set<number> = new Set();
+      for (let i: number = 0; i < closure.length; ++i) {
+        const { first, count } = rig.links[closure[i]!]!;
+        if (first < 0) continue;
+        for (let c: number = first; c < first + count; ++c) {
+          coordList.push(c);
+          coordSet.add(c);
+        }
+      }
+      activeCoords = Int32Array.from(coordList);
+      activeCoordSet = coordSet;
+    }
     const formChannels: Set<string> = new Set();
-    for (const link of rig.rig.links) {
-      if (!link.forms?.length) continue;
-      for (const form of link.forms) formChannels.add(form.channel);
+    if (wantedSet !== undefined) {
+      const byId = new Map(rig.rig.links.map((link) => [link.id, link] as const));
+      for (const linkIndex of wantedSet) {
+        if (linkIndex < 0 || linkIndex >= rig.links.length) continue;
+        const declared = byId.get(rig.links[linkIndex]!.id);
+        if (!declared?.forms?.length) continue;
+        for (const form of declared.forms) formChannels.add(form.channel);
+      }
+    } else {
+      for (const link of rig.rig.links) {
+        if (!link.forms?.length) continue;
+        for (const form of link.forms) formChannels.add(form.channel);
+      }
     }
     return {
       rig,
@@ -146,21 +215,28 @@ export function prepareTravel(
       attitude: trackCurve(curves.attitude, interval, grids),
       coordinates: curves.coordinates.map(
         (curve, index) => (curve && (
-          rig.coordinates[index]!.link >= 0 ||
+          (activeCoordSet !== undefined
+            ? activeCoordSet.has(index)
+            : rig.coordinates[index]!.link >= 0) ||
           formChannels.has(rig.coordinates[index]!.of)
         )
           ? trackCurve(curve, interval, grids)
           : null),
       ),
       parted: new Map(
-        curves.parted?.map(({ link, place, attitude }) => [
-          link,
-          {
-            place: trackCurve(place, interval, grids),
-            attitude: trackCurve(attitude, interval, grids),
-          },
-        ]),
+        curves.parted
+          ?.filter(({ link }) => closureSet === undefined || closureSet.has(link))
+          .map(({ link, place, attitude }) => [
+            link,
+            {
+              place: trackCurve(place, interval, grids),
+              attitude: trackCurve(attitude, interval, grids),
+            },
+          ]),
       ),
+      ...(closure !== undefined && { closure }),
+      ...(sweepLinks !== undefined && { sweepLinks }),
+      ...(activeCoords !== undefined && { activeCoords }),
     };
   });
   const tracks: readonly ICurveTrack[] = bodies.flatMap(
@@ -172,7 +248,7 @@ export function prepareTravel(
     ],
   );
   const place = preparePlacing(bodies);
-  const shapes = prepareFormShapes(bodies, start, end);
+  const shapes = prepareFormShapes(bodies, start, end, neededByBody);
   const jumps: readonly ITrackJump[] = tracks.flatMap(trackJumps);
   const travel: AutoMovieKinematicsLinkTravel.ITravel = {
     links: numberLinks(bodies, first),
@@ -201,7 +277,7 @@ export function prepareTravel(
     errors,
   );
 }
-type IPlacedBody = Pick<ITravelBody, "rig" | "curves" | "first">;
+type IPlacedBody = Pick<ITravelBody, "rig" | "curves" | "first" | "sweepLinks" | "activeCoords">;
 type IUnitTravel = AutoMovieKinematicsLinkTravel.ITravel & {
   /** Seconds at which a place itself jumps, rising. The other ones in `jumps` are jumps of a rate. */
   readonly breaks: Float64Array;
@@ -269,7 +345,7 @@ function placeLinks(
   scratchValues: Float64Array,
 ): void {
   const placed: Map<number, AutoMovieKinematicsTreeSweep.ISweep> = new Map();
-  for (const { rig, curves, first } of bodies) {
+  for (const { rig, curves, first, sweepLinks, activeCoords } of bodies) {
     const sweep = placeBody(
       rig,
       curves,
@@ -279,6 +355,8 @@ function placeLinks(
       curves.carrier < 0 ? null : placed.get(curves.carrier)!,
       scratchValues,
       null,
+      sweepLinks,
+      activeCoords,
     );
     placed.set(curves.body, sweep);
     out.set(sweep.frames, 7 * first);

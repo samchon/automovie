@@ -14,6 +14,11 @@ import type { ISolidSize } from "./ISolidSize";
 import { boundPoints } from "./boundPoints";
 import { boxCorners } from "./boxCorners";
 
+const { hypot } = AutoMovieGeometryMath;
+const { rotateVector } = AutoMovieGeometryQuaternion;
+const { preparePoint } = AutoMovieGeometryRigidTransform;
+const { dot: vDot, length: vLength, scale: vScale, subtract: vSubtract } = AutoMovieGeometryVector3;
+
 /**
  * Describe a solid by points with a ball or a disc on each.
  *
@@ -23,7 +28,7 @@ import { boxCorners } from "./boxCorners";
 export function measureSolid(
   solid: Exclude<IAutoMovieRigSolid, IAutoMovieRigSolidGround>,
 ): ISolidSize {
-  const place: (point: IAutoMovieVector3) => IAutoMovieVector3 = AutoMovieGeometryRigidTransform.preparePoint(
+  const place: (point: IAutoMovieVector3) => IAutoMovieVector3 = preparePoint(
     solid.transform,
   );
   const pack = (points: readonly IAutoMovieVector3[]): Float64Array => Float64Array.from(
@@ -73,14 +78,14 @@ export function measureSolid(
       const ends: readonly IAutoMovieVector3[] = [solid.halfLength, -solid.halfLength].map(
         (y) => ({ x: 0, y, z: 0 }),
       );
-      const axis: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
+      const axis: IAutoMovieVector3 = rotateVector(
         solid.transform.rotation,
         { x: 0, y: 1, z: 0 },
       );
       const lever: number = Math.max(...ends.map(place).map((end) => {
-        const along: number = AutoMovieGeometryVector3.dot(end, axis);
-        const across: number = AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(end, AutoMovieGeometryVector3.scale(axis, along)));
-        return AutoMovieGeometryMath.hypot(along, across + solid.radius);
+        const along: number = vDot(end, axis);
+        const across: number = vLength(vSubtract(end, vScale(axis, along)));
+        return hypot(along, across + solid.radius);
       }));
       return {
         points: pack(ends),
@@ -97,7 +102,7 @@ function widen(points: Float64Array, radius: number): ISolidSize {
   let longest: number = 0;
   for (let at: number = 0; at < points.length; at += 3)
     longest =
-      Math.max(longest, AutoMovieGeometryMath.hypot(points[at]!, points[at + 1]!, points[at + 2]!));
+      Math.max(longest, hypot(points[at]!, points[at + 1]!, points[at + 2]!));
   let bounds: Float64Array | undefined;
   if (points.length > 12) {
     let minX: number = points[0]!;
