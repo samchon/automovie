@@ -209,12 +209,20 @@ test("a short connecting rod is reported before playback", () => {
       assert.fail("A 30 mm rod cannot pass a 40 mm crank through a quarter turn");
     }
     assert.equal(staged.value, null);
-    assert.ok(
-      staged.errors.some((error) => error.domain === "compiler" &&
-        error.kind === "range" && error.segments.at(-1) === "rod" && error.value === 0.03 &&
-        error.reason.includes("plunger") && error.reason.includes("wheel")),
-      JSON.stringify(staged.errors),
-    );
+    // A registered part is a reference. The body reports the rig and the cause locates the field.
+    const rig = staged.errors.find((error) => error.path === "$.bodies[0].rig" && error.kind === "range");
+    assert.ok(rig?.domain === "compiler", JSON.stringify(staged.errors));
+    assert.deepEqual(rig.segments, ["bodies", 0, "rig"]);
+    const rod = rig.causes?.[0];
+    assert.ok(rod, JSON.stringify(rig));
+    assert.equal(rod.path, "$.bodies[0].rig.couplings[0].rod");
+    assert.equal(rod.segments.at(-1), "rod");
+    for (const finding of [rig, rod]) {
+      assert.equal(finding.kind, "range");
+      assert.equal(finding.value, 0.03);
+      assert.match(finding.reason, /plunger/);
+      assert.match(finding.reason, /wheel/);
+    }
   } finally {
     fixture.close();
   }
