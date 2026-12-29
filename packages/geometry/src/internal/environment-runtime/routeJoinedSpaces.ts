@@ -54,20 +54,25 @@ export function routeJoinedSpaces(props: {
     settled.add(current.node);
     if (current.node === props.to) break;
 
-    const edges = props.joined.outgoing.get(current.node);
-    if (!edges) continue;
-    for (const edge of edges) {
-      ++edgesRead;
-      props.onEdgeRead?.(edge);
-      if (settled.has(edge.to)) continue;
-      const nextCost: number = current.cost + edge.length;
-      const bestKnown: number = dist.get(edge.to) ?? Infinity;
-      if (nextCost < bestKnown) {
-        dist.set(edge.to, nextCost);
-        prev.set(edge.to, { node: current.node, connectorId: edge.connectorId });
-        frontier.push({ node: edge.to, cost: nextCost });
+    const visitEdges = (
+      edges: readonly IAutoMovieEnvironmentRouteGraph.ILink[] | undefined,
+    ): void => {
+      if (!edges) return;
+      for (const edge of edges) {
+        ++edgesRead;
+        props.onEdgeRead?.(edge);
+        if (settled.has(edge.to)) continue;
+        const nextCost: number = current.cost + edge.length;
+        const bestKnown: number = dist.get(edge.to) ?? Infinity;
+        if (nextCost < bestKnown) {
+          dist.set(edge.to, nextCost);
+          prev.set(edge.to, { node: current.node, connectorId: edge.connectorId });
+          frontier.push({ node: edge.to, cost: nextCost });
+        }
       }
-    }
+    };
+    visitEdges(props.joined.outgoing.get(current.node));
+    visitEdges(props.joined.dynamicOutgoing?.get(current.node));
   }
 
   const finalCost: number | undefined = dist.get(props.to);

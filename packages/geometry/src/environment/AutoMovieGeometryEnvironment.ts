@@ -23,6 +23,7 @@ import { environmentSight } from "../internal/environment-runtime/environmentSig
 import { evaluateWallRelease as evaluateWallReleaseInternal } from "../internal/environment-runtime/evaluateWallRelease";
 import { installEnvironment } from "../internal/environment-runtime/installEnvironment";
 import { joinEnvironmentLinks as joinEnvironmentLinksInternal } from "../internal/environment-runtime/joinEnvironmentLinks";
+import { prepareJoinedEnvironmentLinks as prepareJoinedEnvironmentLinksInternal } from "../internal/environment-runtime/prepareJoinedEnvironmentLinks";
 import { loadedDeckGround } from "../internal/environment-runtime/loadedDeckGround";
 import { measureRoomAcoustics as measureRoomAcousticsInternal } from "../internal/environment-runtime/measureRoomAcoustics";
 import { orderRidingPlaces as orderRidingPlacesInternal } from "../internal/environment-runtime/orderRidingPlaces";
@@ -371,17 +372,73 @@ export namespace AutoMovieGeometryEnvironment {
     readonly message: string;
   }
 
+  /** Instant state callbacks for evaluating declared inter-space links (#8813). */
+  export interface IJoinedLinkState {
+    readonly portFrame: (
+      occurrenceId: string,
+      portalId: string,
+    ) => IAutoMovieRigidTransform | undefined;
+    readonly controlValue?: (name: string) => number | undefined;
+  }
+
+  /** Route result across a joined instant graph (#8813). */
+  export interface IJoinedRouteResult {
+    readonly reachable: boolean;
+    readonly portals: readonly string[];
+    readonly connectors: readonly string[];
+    readonly length: number;
+    readonly edgesRead: number;
+    readonly refusals: readonly IJoinedLinkRefusal[];
+  }
+
   /** Joined route graph at one instant across separately declared spaces (#8813). */
   export interface IJoinedRouteAnswer {
     readonly graph: IAutoMovieEnvironmentRouteGraph;
     readonly refusals: readonly IJoinedLinkRefusal[];
-    readonly route: (from: string, to: string) => {
-      readonly reachable: boolean;
-      readonly portals: readonly string[];
-      readonly connectors: readonly string[];
-      readonly length: number;
-      readonly edgesRead: number;
-      readonly refusals: readonly IJoinedLinkRefusal[];
+    readonly route: (from: string, to: string) => IJoinedRouteResult;
+  }
+
+  /** Once-prepared qualified adjacency across separately declared spaces (#8813). */
+  export interface IPreparedJoinedEnvironmentLinks {
+    /** Evaluate all declared inter-space links at one instant without rebuilding static space adjacency. */
+    readonly at: (state: IJoinedLinkState) => IJoinedRouteAnswer;
+    /**
+     * Route between two qualified portals at one instant, evaluating only demanded
+     * component links unless `includeGlobalRefusals` is `true`.
+     */
+    readonly routeAt: (props: {
+      readonly from: string;
+      readonly to: string;
+      readonly state: IJoinedLinkState;
+      readonly includeGlobalRefusals?: boolean;
+    }) => IJoinedRouteResult;
+  }
+
+  /**
+   * Prepare qualified portals, internal links, and static portal-component adjacency
+   * once for separately declared used space occurrences (#8813).
+   */
+  export function prepareJoinedEnvironmentLinks(props: {
+    readonly spaces: readonly IJoinedSpaceOccurrence[];
+    readonly links: readonly IJoinedLinkDeclaration[];
+    readonly body?: {
+      readonly width: number;
+      readonly height: number;
+      readonly maxStepHeight?: number;
+      readonly maxGap?: number;
+    };
+  }): IPreparedJoinedEnvironmentLinks {
+    const prepared = prepareJoinedEnvironmentLinksInternal(props);
+    return {
+      at: (state) => {
+        const joined = prepared.at(state);
+        return {
+          graph: joined.graph,
+          refusals: joined.refusals,
+          route: (from, to) => routeJoinedSpacesInternal({ joined, from, to }),
+        };
+      },
+      routeAt: (routeProps) => prepared.routeAt(routeProps),
     };
   }
 
@@ -392,13 +449,7 @@ export namespace AutoMovieGeometryEnvironment {
   export function joinEnvironmentLinks(props: {
     readonly spaces: readonly IJoinedSpaceOccurrence[];
     readonly links: readonly IJoinedLinkDeclaration[];
-    readonly state: {
-      readonly portFrame: (
-        occurrenceId: string,
-        portalId: string,
-      ) => IAutoMovieRigidTransform | undefined;
-      readonly controlValue?: (name: string) => number | undefined;
-    };
+    readonly state: IJoinedLinkState;
     readonly body?: {
       readonly width: number;
       readonly height: number;

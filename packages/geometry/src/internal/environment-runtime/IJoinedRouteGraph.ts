@@ -8,6 +8,8 @@ export interface IJoinedRouteGraph {
   readonly graph: IAutoMovieEnvironmentRouteGraph;
   /** Adjacency list keyed by qualified departure portal id (`occurrenceId/portalId`). */
   readonly outgoing: ReadonlyMap<string, readonly IAutoMovieEnvironmentRouteGraph.ILink[]>;
+  /** Optional per-instant inter-space adjacency overlay avoiding static adjacency copies (#8813). */
+  readonly dynamicOutgoing?: ReadonlyMap<string, readonly IAutoMovieEnvironmentRouteGraph.ILink[]>;
   /** Refusals recorded for inter-space links that did not hold or failed body limits. */
   readonly refusals: readonly IJoinedLinkRefusal[];
 }

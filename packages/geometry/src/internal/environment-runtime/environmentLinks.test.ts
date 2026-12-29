@@ -1,7 +1,11 @@
-import type { IAutoMovieEnvironmentRouteGraph } from "@automovie/interface";
+import type {
+  IAutoMovieEnvironmentRouteGraph,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { AutoMovieGeometryEnvironment } from "../../environment/AutoMovieGeometryEnvironment";
 import { digestTestContent } from "../test/model/digestTestContent";
 import type { IEnvironmentSpaceGraph } from "./IEnvironmentSpaceGraph";
 import type { IInterSpaceLinkSpec } from "./IInterSpaceLinkSpec";
@@ -361,5 +365,389 @@ describe("environmentLinks", () => {
     assert.equal(admittedNarrow.graph.links.length, 2);
     assert.equal(admittedNarrow.graph.links[0]!.sections[0]!.width, 1);
     assert.equal(admittedNarrow.graph.portals.every((p) => p.width === 1), true);
+  });
+
+  it("enforces exact inclusive semantic reach, control, and body limits without blanket epsilon (#8813)", () => {
+    const excess: number = 2 ** -41;
+    const baseSpec: AutoMovieGeometryEnvironment.IJoinedLinkDeclaration = {
+      id: "exact-link",
+      fromOccurrence: "a",
+      fromPortal: "p0",
+      toOccurrence: "b",
+      toPortal: "p0",
+      reach: 0.5,
+      control: { name: "gate", min: 0.25, max: 1.0 },
+      width: 0.75,
+      height: 2.0,
+      direction: "both",
+    };
+    const exactBody = {
+      width: 0.75,
+      height: 2.0,
+      maxStepHeight: 0.25,
+      maxGap: 0.5,
+    };
+    const axialState = (
+      x: number,
+      y: number,
+      controlVal: number,
+    ): AutoMovieGeometryEnvironment.IJoinedLinkState => ({
+      portFrame: (occ): IAutoMovieRigidTransform =>
+        occ === "a"
+          ? environmentFrame({ x: 0, y: 0, z: 0 })
+          : environmentFrame({ x, y, z: 0 }),
+      controlValue: () => controlVal,
+    });
+
+    // 1. Exact axial reach 0.5 is admitted; 0.5 + 2^-41 and NaN are refused.
+    const atReach = AutoMovieGeometryEnvironment.joinEnvironmentLinks({
+      spaces: [],
+      links: [baseSpec],
+      body: exactBody,
+      state: axialState(0.5, 0, 1.0),
+    });
+    assert.equal(atReach.refusals.length, 0);
+    assert.equal(atReach.route("a/p0", "b/p0").reachable, true);
+
+    const overReach = AutoMovieGeometryEnvironment.joinEnvironmentLinks({
+      spaces: [],
+      links: [baseSpec],
+      body: exactBody,
+      state: axialState(0.5 + excess, 0, 1.0),
+    });
+    assert.equal(overReach.refusals.length, 1);
+    assert.equal(overReach.refusals[0]!.kind, "reach");
+    assert.equal(overReach.refusals[0]!.measured, 0.5 + excess);
+    assert.equal(overReach.refusals[0]!.limit, 0.5);
+    assert.equal(overReach.route("a/p0", "b/p0").reachable, false);
+
+    const nanReach = AutoMovieGeometryEnvironment.joinEnvironmentLinks({
+      spaces: [],
+      links: [baseSpec],
+      body: exactBody,
+      state: axialState(Number.NaN, 0, 1.0),
+    });
+    assert.equal(nanReach.refusals.length, 1);
+    assert.equal(nanReach.refusals[0]!.kind, "reach");
+
+    // 2. Exact control bounds [0.25, 1.0] are admitted; 1.0 + 2^-41, 0.25 - 2^-41, and NaN are refused.
+    const atMinControl = AutoMovieGeometryEnvironment.joinEnvironmentLinks({
+      spaces: [],
+      links: [baseSpec],
+      body: exactBody,
+      state: axialState(0.5, 0, 0.25),
+    });
+    assert.equal(atMinControl.refusals.length, 0);
+
+    const overMaxControl = AutoMovieGeometryEnvironment.joinEnvironmentLinks({
+      spaces: [],
+      links: [baseSpec],
+      body: exactBody,
+      state: axialState(0.5, 0, 1.0 + excess),
+    });
+    assert.equal(overMaxControl.refusals.length, 1);
+    assert.equal(overMaxControl.refusals[0]!.kind, "control");
+    assert.equal(overMaxControl.refusals[0]!.measured, 1.0 + excess);
+    assert.equal(overMaxControl.refusals[0]!.limit, 1.0);
+
+    const underMinControl = AutoMovieGeometryEnvironment.joinEnvironmentLinks({
+      spaces: [],
+      links: [baseSpec],
+      body: exactBody,
+      state: axialState(0.5, 0, 0.25 - excess),
+    });
+    assert.equal(underMinControl.refusals.length, 1);
+    assert.equal(underMinControl.refusals[0]!.kind, "control");
+    assert.equal(underMinControl.refusals[0]!.measured, 0.25 - excess);
+    assert.equal(underMinControl.refusals[0]!.limit, 0.25);
+
+    const nanControl = AutoMovieGeometryEnvironment.joinEnvironmentLinks({
+      spaces: [],
+      links: [baseSpec],
+      body: exactBody,
+      state: axialState(0.5, 0, Number.NaN),
+    });
+    assert.equal(nanControl.refusals.length, 1);
+    assert.equal(nanControl.refusals[0]!.kind, "control");
+
+    // 3. Exact body width, height, sill, and horizontal gap are admitted; 2^-41 past each limit is refused.
+    const atExactSill = AutoMovieGeometryEnvironment.joinEnvironmentLinks({
+      spaces: [],
+      links: [{ ...baseSpec, reach: 1.0 }],
+      body: exactBody,
+      state: axialState(0, 0.25, 0.5),
+    });
+    assert.equal(atExactSill.refusals.length, 0);
+
+    const overSill = AutoMovieGeometryEnvironment.joinEnvironmentLinks({
+      spaces: [],
+      links: [{ ...baseSpec, reach: 1.0 }],
+      body: exactBody,
+      state: axialState(0, 0.25 + excess, 0.5),
+    });
+    assert.equal(overSill.refusals.length, 1);
+    assert.equal(overSill.refusals[0]!.kind, "sill");
+
+    const overGap = AutoMovieGeometryEnvironment.joinEnvironmentLinks({
+      spaces: [],
+      links: [{ ...baseSpec, reach: 1.0 }],
+      body: exactBody,
+      state: axialState(0.5 + excess, 0, 0.5),
+    });
+    assert.equal(overGap.refusals.length, 1);
+    assert.equal(overGap.refusals[0]!.kind, "gap");
+
+    const underWidth = AutoMovieGeometryEnvironment.joinEnvironmentLinks({
+      spaces: [],
+      links: [{ ...baseSpec, width: 0.75 - excess }],
+      body: exactBody,
+      state: axialState(0, 0, 0.5),
+    });
+    assert.equal(underWidth.refusals.length, 1);
+    assert.equal(underWidth.refusals[0]!.kind, "width");
+
+    const underHeight = AutoMovieGeometryEnvironment.joinEnvironmentLinks({
+      spaces: [],
+      links: [{ ...baseSpec, height: 2.0 - excess }],
+      body: exactBody,
+      state: axialState(0, 0, 0.5),
+    });
+    assert.equal(underHeight.refusals.length, 1);
+    assert.equal(underHeight.refusals[0]!.kind, "height");
+  });
+
+  it("prepares qualified adjacency once and keeps callback and traversal work constant across N and 2N disconnected links (#8813)", () => {
+    function measure(distantCount: number): {
+      readonly prepGraphReads: number;
+      readonly evalGraphReads: number;
+      readonly rawGraphReads: number;
+      readonly preparedCallbacks: number;
+      readonly rawCallbacks: number;
+      readonly preparedEdgesRead: number;
+      readonly rawEdgesRead: number;
+    } {
+      let graphReads: number = 0;
+      const wrapSpace = (
+        space: IEnvironmentSpaceGraph,
+      ): AutoMovieGeometryEnvironment.IJoinedSpaceOccurrence => ({
+        occurrenceId: space.occurrenceId,
+        graph: {
+          get portals() {
+            ++graphReads;
+            return space.graph.portals;
+          },
+          get links() {
+            return space.graph.links;
+          },
+        },
+      });
+
+      const spaces: AutoMovieGeometryEnvironment.IJoinedSpaceOccurrence[] = [
+        wrapSpace(makeLinearSpace("train", "seat", "door", 4, 0)),
+        wrapSpace(makeLinearSpace("station", "edge", "concourse", 6, 4)),
+      ];
+      const links: AutoMovieGeometryEnvironment.IJoinedLinkDeclaration[] = [
+        {
+          id: "board",
+          fromOccurrence: "train",
+          fromPortal: "door",
+          toOccurrence: "station",
+          toPortal: "edge",
+          reach: 0.5,
+          control: { name: "door-open", min: 0.5, max: 1.0 },
+          direction: "both",
+        },
+      ];
+      for (let i: number = 0; i < distantCount; ++i) {
+        const aId: string = `dist-a-${i}`;
+        const bId: string = `dist-b-${i}`;
+        spaces.push(
+          wrapSpace(makeLinearSpace(aId, "p0", "p1", 2, 100 + i * 20)),
+          wrapSpace(makeLinearSpace(bId, "p0", "p1", 2, 102 + i * 20)),
+        );
+        links.push({
+          id: `dist-link-${i}`,
+          fromOccurrence: aId,
+          fromPortal: "p1",
+          toOccurrence: bId,
+          toPortal: "p0",
+          reach: 0.5,
+          direction: "both",
+        });
+      }
+
+      const prepared = AutoMovieGeometryEnvironment.prepareJoinedEnvironmentLinks({
+        spaces,
+        links,
+      });
+      const prepGraphReads: number = graphReads;
+      graphReads = 0;
+
+      let preparedCallbacks: number = 0;
+      let preparedEdgesRead: number = 0;
+      for (const xDoor of [4.0, 4.25, 4.5]) {
+        const routed = prepared.routeAt({
+          from: "train/seat",
+          to: "station/concourse",
+          state: {
+            portFrame: (occ, portal): IAutoMovieRigidTransform | undefined => {
+              ++preparedCallbacks;
+              if (occ === "train" && portal === "door")
+                return environmentFrame({ x: xDoor, y: 0, z: 0 });
+              if (occ === "station" && portal === "edge")
+                return environmentFrame({ x: 4.0, y: 0, z: 0 });
+              return environmentFrame({ x: 100, y: 0, z: 0 });
+            },
+            controlValue: () => 1.0,
+          },
+        });
+        assert.equal(routed.reachable, true);
+        preparedEdgesRead += routed.edgesRead;
+      }
+      const evalGraphReads: number = graphReads;
+
+      // Negative control: raw joinEnvironmentLinks rebuilds static spaces and calls portFrame on every disconnected link at every instant.
+      graphReads = 0;
+      let rawCallbacks: number = 0;
+      let rawEdgesRead: number = 0;
+      for (const xDoor of [4.0, 4.25, 4.5]) {
+        const joined = AutoMovieGeometryEnvironment.joinEnvironmentLinks({
+          spaces,
+          links,
+          state: {
+            portFrame: (occ, portal): IAutoMovieRigidTransform | undefined => {
+              ++rawCallbacks;
+              if (occ === "train" && portal === "door")
+                return environmentFrame({ x: xDoor, y: 0, z: 0 });
+              if (occ === "station" && portal === "edge")
+                return environmentFrame({ x: 4.0, y: 0, z: 0 });
+              return environmentFrame({ x: 100, y: 0, z: 0 });
+            },
+            controlValue: () => 1.0,
+          },
+        });
+        const routed = joined.route("train/seat", "station/concourse");
+        assert.equal(routed.reachable, true);
+        rawEdgesRead += routed.edgesRead;
+      }
+      const rawGraphReads: number = graphReads;
+
+      return {
+        prepGraphReads,
+        evalGraphReads,
+        rawGraphReads,
+        preparedCallbacks,
+        rawCallbacks,
+        preparedEdgesRead,
+        rawEdgesRead,
+      };
+    }
+
+    const atN = measure(8);
+    const at2N = measure(16);
+    // Graph construction happens once at prepare time and zero times during instant evaluation.
+    assert.equal(atN.prepGraphReads, 2 + 2 * 8);
+    assert.equal(at2N.prepGraphReads, 2 + 2 * 16);
+    assert.equal(atN.evalGraphReads, 0);
+    assert.equal(at2N.evalGraphReads, 0);
+    assert.equal(atN.rawGraphReads, 3 * (2 + 2 * 8));
+    assert.equal(at2N.rawGraphReads, 3 * (2 + 2 * 16));
+    // Demanded callbacks stay constant (6 across 3 instants) while raw callbacks scale linearly (6 + 6N).
+    assert.equal(atN.preparedCallbacks, 6);
+    assert.equal(at2N.preparedCallbacks, 6);
+    assert.equal(atN.rawCallbacks, 6 + 6 * 8);
+    assert.equal(at2N.rawCallbacks, 6 + 6 * 16);
+    // Traversal edgesRead stays constant across N and 2N.
+    assert.equal(atN.preparedEdgesRead, at2N.preparedEdgesRead);
+    assert.equal(atN.preparedEdgesRead, atN.rawEdgesRead);
+
+    // Declaration-order global refusals & cross-instant isolation on one prepared handle:
+    const preparedGlobal = AutoMovieGeometryEnvironment.prepareJoinedEnvironmentLinks({
+      spaces: [
+        makeLinearSpace("car", "seat", "door", 4, 0),
+        makeLinearSpace("plat", "edge", "exit", 4, 4),
+        makeLinearSpace("otherA", "p0", "p1", 2, 50),
+        makeLinearSpace("otherB", "p0", "p1", 2, 52),
+      ],
+      links: [
+        {
+          id: "distant-refused-first",
+          fromOccurrence: "otherA",
+          fromPortal: "p1",
+          toOccurrence: "otherB",
+          toPortal: "p0",
+          reach: 0.1,
+        },
+        {
+          id: "demanded-second",
+          fromOccurrence: "car",
+          fromPortal: "door",
+          toOccurrence: "plat",
+          toPortal: "edge",
+          reach: 0.5,
+        },
+      ],
+    });
+    const globalRefused = preparedGlobal.routeAt({
+      from: "car/seat",
+      to: "plat/exit",
+      includeGlobalRefusals: true,
+      state: {
+        portFrame: (occ) =>
+          occ === "otherA"
+            ? environmentFrame({ x: 0, y: 0, z: 0 })
+            : occ === "otherB"
+              ? environmentFrame({ x: 10, y: 0, z: 0 })
+              : occ === "car"
+                ? environmentFrame({ x: 0, y: 0, z: 0 })
+                : environmentFrame({ x: 5, y: 0, z: 0 }),
+      },
+    });
+    assert.equal(globalRefused.reachable, false);
+    assert.deepEqual(
+      globalRefused.refusals.map((r) => r.linkId),
+      ["distant-refused-first", "demanded-second"],
+    );
+
+    // Per-instant isolation: dynamic moving port with no static portal never leaks across instants.
+    const preparedMoving = AutoMovieGeometryEnvironment.prepareJoinedEnvironmentLinks({
+      spaces: [],
+      links: [
+        {
+          id: "moving-bridge",
+          fromOccurrence: "boat",
+          fromPortal: "gangway",
+          toOccurrence: "dock",
+          toPortal: "apron",
+          reach: 0.5,
+        },
+      ],
+    });
+    const inst1 = preparedMoving.at({
+      portFrame: (occ) =>
+        occ === "boat"
+          ? environmentFrame({ x: 0, y: 0, z: 0 })
+          : environmentFrame({ x: 0.5, y: 0, z: 0 }),
+    });
+    assert.equal(inst1.graph.portals.length, 2);
+    assert.equal(inst1.route("boat/gangway", "dock/apron").reachable, true);
+
+    const inst2 = preparedMoving.at({
+      portFrame: () => undefined,
+    });
+    assert.equal(inst2.graph.portals.length, 0);
+    assert.equal(inst2.graph.links.length, 0);
+    assert.equal(inst2.refusals.length, 1);
+    assert.equal(inst2.refusals[0]!.kind, "missing-port");
+    assert.equal(inst2.route("boat/gangway", "dock/apron").reachable, false);
+
+    const inst3 = preparedMoving.at({
+      portFrame: (occ) =>
+        occ === "boat"
+          ? environmentFrame({ x: 0, y: 0, z: 0 })
+          : environmentFrame({ x: 0.25, y: 0, z: 0 }),
+    });
+    assert.equal(inst3.graph.portals.length, 2);
+    assert.equal(inst3.route("boat/gangway", "dock/apron").reachable, true);
   });
 });
