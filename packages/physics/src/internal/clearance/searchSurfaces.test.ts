@@ -5,15 +5,19 @@ import { describe, test } from "vitest";
 import { AutoMoviePhysicsClearance } from "../../services/AutoMoviePhysicsClearance";
 import { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import { AutoMoviePhysicsClearanceReading } from "../../services/AutoMoviePhysicsClearanceReading";
+import type { IClearanceConvex } from "./IClearanceConvex";
+import type { IClearanceSurface } from "./IClearanceSurface";
 import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
 import { belowSurface } from "./belowSurface";
 import { buildSurfaceTree } from "./buildSurfaceTree";
 import { collectSurfaceFrontier } from "./collectSurfaceFrontier";
 import { createClearanceWorkspace } from "./createClearanceWorkspace";
+import { gatherClearanceSolids } from "./gatherClearanceSolids";
 import { insideSurface } from "./insideSurface";
 import { nearestSurfacePoint } from "./nearestSurfacePoint";
 import { packTriangle } from "./packTriangle";
 import { prepareClearanceReader } from "./prepareClearanceReader";
+import { readSurfaceDistance } from "./readSurfaceDistance";
 import { searchSurface } from "./searchSurface";
 import { searchSurfaces } from "./searchSurfaces";
 import { visitSurfaceCorners } from "./visitSurfaceCorners";
@@ -593,5 +597,122 @@ describe("Lazy surface BVH search and prepared clearance pruning", (): void => {
     const smallTree: Float64Array = buildSurfaceTree(queryCorners);
     const distPair: number = searchSurfaces(tree, 0, smallTree, 7, poses, 2, -Infinity, work);
     assert.ok(Math.abs(distPair - 0.5) < 1e-12, `expected searchSurfaces 0.5, got ${distPair}`);
+  });
+
+  test("reuses movePoses and frontier scratch without subarray or single-axis sqrt overhead at N=8 and 16", (): void => {
+    const OrigF64 = globalThis.Float64Array;
+    const origSub = Float64Array.prototype.subarray;
+    const origSqrt = Math.sqrt;
+
+    // 1. Steady-state readSurfaceDistance moveOut allocates 0 Float64Arrays and 0 subarrays with bit-exact parity.
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [{ parent: -1, line: null, solids: [boxShell(0.5, 0.5, 0.5)] }],
+    });
+    assert.ok(prepared.success);
+    const boxSurface = gatherClearanceSolids(prepared.value, 0, 1e-4)[0] as IClearanceSurface;
+    const cutTri: IClearanceConvex = {
+      type: "convex",
+      solid: {
+        kind: "sphere", id: "cut", material: "stone", radius: 0,
+        transform: { position: { x: 0, y: 0, z: 0 }, rotation: STILL },
+      },
+      spread: 0,
+      corners: packTriangle(Float64Array.of(0.474, 0, 0.52, 0.574, 0, 0.42, 0.56, 0.06, 0.54), 0),
+    };
+    const poses = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1);
+    const warmWork = createClearanceWorkspace([boxSurface]);
+    // Warm up lazy movePoses once, then assert 0 Float64Array/subarray allocs over N=8,16 calls.
+    assert.equal(readSurfaceDistance("apart", cutTri, 0, boxSurface, 7, poses, 0.05, warmWork, warmWork.trial), true);
+    for (const count of [8, 16]) {
+      let f64Allocs: number = 0;
+      let subAllocs: number = 0;
+      try {
+        (globalThis as { Float64Array: typeof Float64Array }).Float64Array = new Proxy(OrigF64, {
+          construct(target, args, newTarget) {
+            ++f64Allocs;
+            return Reflect.construct(target, args, newTarget);
+          },
+        });
+        Float64Array.prototype.subarray = function (...args: Parameters<Float64Array["subarray"]>) {
+          ++subAllocs;
+          return origSub.apply(this, args);
+        };
+        for (let i: number = 0; i < count; ++i) {
+          assert.equal(readSurfaceDistance("apart", cutTri, 0, boxSurface, 7, poses, 0.05, warmWork, warmWork.trial), true);
+        }
+      } finally {
+        (globalThis as { Float64Array: typeof Float64Array }).Float64Array = OrigF64;
+        Float64Array.prototype.subarray = origSub;
+      }
+      assert.equal(f64Allocs, 0, `N=${count}: warm moveOut must allocate 0 Float64Arrays`);
+      assert.equal(subAllocs, 0, `N=${count}: warm moveOut must allocate 0 subarrays`);
+      const coldWork = createClearanceWorkspace([boxSurface]);
+      readSurfaceDistance("apart", cutTri, 0, boxSurface, 7, poses, 0.05, coldWork, coldWork.trial);
+      assert.equal(Object.is(warmWork.trial.near, coldWork.trial.near), true);
+      assert.equal(Object.is(warmWork.trial.far, coldWork.trial.far), true);
+      assert.deepEqual(warmWork.trial.pointA, coldWork.trial.pointA);
+      assert.deepEqual(warmWork.trial.pointB, coldWork.trial.pointB);
+      assert.deepEqual(warmWork.trial.normal, coldWork.trial.normal);
+    }
+
+    // 2. Obstacle-plane rejection via offset writeFacetAxes allocates 0 subarrays,
+    //    single-axis separated leaf pruning in searchSurfaces skips Math.sqrt, and
+    //    collectSurfaceFrontier allocates only reference + lower Float64Arrays (<= 2, down from 4).
+    const slopingTree = buildSurfaceTree(Float64Array.of(0, 0, 1, 3, 0, -0.25, 0, 3, -0.25));
+    const flatCore = packTriangle(Float64Array.of(0, 0, 0, 2, 0, 0, 0, 2, 0), 0);
+    const slabCoords: number[] = [];
+    for (let i: number = 0; i < 4; ++i) {
+      const z: number = -0.3 * i;
+      slabCoords.push(-0.2, -0.2, z, 0.2, -0.2, z, 0, 0.2, z);
+    }
+    const slabA = buildSurfaceTree(Float64Array.from(slabCoords));
+    const slabB = buildSurfaceTree(Float64Array.from(slabCoords, (v, idx) => (idx % 3 === 2 ? -v + 0.05 : v)));
+    const qCore = packTriangle(Float64Array.of(-0.05, -0.05, 0.05, 0.05, -0.05, 0.05, 0, 0.05, 0.05), 0);
+    const work = createClearanceWorkspace([]);
+    let subCalls: number = 0;
+    let sqrtCalls: number = 0;
+    let frontierF64: number = 0;
+    try {
+      Float64Array.prototype.subarray = function (...args: Parameters<Float64Array["subarray"]>) {
+        ++subCalls;
+        return origSub.apply(this, args);
+      };
+      // Sloping triangle overlaps AABB so searchSurface builds obstacle axes via writeFacetAxes(tree, obstacle, base).
+      assert.equal(searchSurface(flatCore, 0, slopingTree, 7, poses, 0.1, 0, work), Infinity);
+      assert.equal(work.surfaceAxes.get(slopingTree)?.[0]?.length, 20);
+      assert.equal(subCalls, 0, "writeFacetAxes offset path must allocate 0 subarrays");
+
+      Math.sqrt = (v: number): number => {
+        ++sqrtCalls;
+        return origSqrt(v);
+      };
+      // Stop at the first nearest triangle to measure the common root
+      // and witness work. The remaining 15 pairs are separated on Z.
+      const early: number = searchSurfaces(slabA, 0, slabB, 7, poses, 0.5, 0.1, work);
+      assert.ok(Math.abs(early - 0.05) < 1e-12);
+      sqrtCalls = 0;
+      const repeated: number = searchSurfaces(slabA, 0, slabB, 7, poses, 0.5, 0.1, work);
+      const firstPairRoots: number = sqrtCalls;
+      sqrtCalls = 0;
+      const dist2: number = searchSurfaces(slabA, 0, slabB, 7, poses, 0.5, -Infinity, work);
+      assert.ok(Math.abs(dist2 - 0.05) < 1e-12);
+      assert.equal(dist2, repeated);
+      assert.equal(sqrtCalls, firstPairRoots, "separated leaf pairs need no further square roots");
+      Math.sqrt = origSqrt;
+
+      (globalThis as { Float64Array: typeof Float64Array }).Float64Array = new Proxy(OrigF64, {
+        construct(target, args, newTarget) {
+          ++frontierF64;
+          return Reflect.construct(target, args, newTarget);
+        },
+      });
+      const fr = collectSurfaceFrontier(slabA, qCore.vertices, 0.5, 0.2, undefined, true, work);
+      assert.ok(fr !== undefined);
+      assert.ok(frontierF64 <= 2, `collectSurfaceFrontier must reuse bounds/axes scratch, got ${frontierF64} Float64Arrays`);
+    } finally {
+      (globalThis as { Float64Array: typeof Float64Array }).Float64Array = OrigF64;
+      Float64Array.prototype.subarray = origSub;
+      Math.sqrt = origSqrt;
+    }
   });
 });

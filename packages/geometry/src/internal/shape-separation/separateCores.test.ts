@@ -138,6 +138,33 @@ describe("separateCores", () => {
     assert.deepEqual(faults, []);
   });
 
+  it("compares placed sphere centres before rounding the gap", () => {
+    const tiny: number = Number.EPSILON / 4;
+    const cases: [IPlaced, IPlaced, number][] = [
+      [place(sphere(0.5), at(tiny, 0, 0)), place(sphere(0.5), at(1, 0, 0)), -tiny],
+      [place(sphere(0.125), at(-2 * tiny, 0, 0)), place(sphere(0.125), at(1, 0, 0)), 0.75 + 2 * tiny],
+      [place(sphere(0.5)), place(sphere(0.5), at(1, 0, 0)), 0],
+      [place({ ...sphere(0.5), transform: { ...base.transform, position: at(0, tiny, 0) } },
+        at(0, 0, 0), { x: 0.5, y: 0.5, z: 0.5, w: 0.5 }), place(sphere(0.5), at(0, 0, 1)), -tiny],
+    ];
+    for (const [first, second, gap] of cases)
+      for (const [a, b] of [[first, second], [second, first]] as const) {
+        const one = prepareSeparationCore(a.shape);
+        const two = prepareSeparationCore(b.shape);
+        const work = createSeparationWorkspace([one, two]);
+        const out = createSeparation();
+        for (const limit of [Infinity, gap, 0])
+          for (const target of [out, null]) {
+            const hit = separateCores(one, pack(a), 0, two, pack(b), 0, limit, work, target);
+            assert.equal(hit, gap < limit);
+            if (hit && target) assert.equal(target.distance, gap);
+          }
+      }
+    const diagonal = place(sphere(Math.SQRT2 / 2), at(1, 1, 0));
+    const overlap = separate(place(sphere(Math.SQRT2 / 2)), diagonal, 0);
+    assert.ok(overlap && overlap.distance < 0);
+  });
+
   it("keeps signed gaps and strict admission when lengths fit but squares do not", () => {
     const faults: string[] = [];
     for (const exponent of [0, -545, -511, 515]) {

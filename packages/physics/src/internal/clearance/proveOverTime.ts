@@ -51,12 +51,16 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
   const { from, to }: AutoMoviePhysicsClearanceProof.IRange = domain[0]!;
   // Defer all bound/slot/rate allocations until a non-zero pose budget is confirmed.
   if (most < 1) {
+    // The whole domain is one unproved span. As on subdivision, each
+    // pair refers to the same two endpoints of this walk.
+    const first = Float64Array.of(from);
+    const last = Float64Array.of(to);
     for (const finding of findings) {
       finding.admitted = true;
       finding.least = -Infinity;
       finding.spans.push({
-        from: Float64Array.of(from),
-        to: Float64Array.of(to),
+        from: first,
+        to: last,
         least: -Infinity,
         worst: null,
         missed: { from: null, to: null },
@@ -161,6 +165,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
 
   const start: IClearancePose = place(from);
   if (to > from && placed >= most) {
+    const last = Float64Array.of(to);
     for (let index: number = 0; index < pairs.length; ++index) {
       const finding: IClearanceFinding = findings[index]!;
       const { breach }: IClearanceEnd = read(index, start, 0);
@@ -168,8 +173,8 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       finding.admitted = true;
       finding.least = -Infinity;
       finding.spans.push({
-        from: Float64Array.of(from),
-        to: Float64Array.of(to),
+        from: start.at,
+        to: last,
         least: -Infinity,
         worst: breach,
         missed: { from: breach, to: null },
@@ -220,10 +225,8 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     while (stack.length > 0 || next < late.length) {
       const isLate: boolean = stack.length === 0;
       const span: ISpan = isLate ? late[next++]! : stack.pop()!;
-      const [one, other]: readonly [number, number] = [
-        span.from.at[0]!,
-        span.to.at[0]!,
-      ];
+      const one: number = span.from.at[0]!;
+      const other: number = span.to.at[0]!;
       if (empty !== undefined && empty(span.from.at, span.to.at)) continue;
       vary(span.from, span.to);
       const loops: "unbound" | "open" | "closed" = checkLoops(span);
@@ -263,8 +266,8 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
         break;
       }
       const between: IClearancePose = place(middle);
-      // What reaches beyond the travel of the whole span clears both halves.
-      const earlierPairs: IClearanceOpen[] = new Array(keptCount);
+      // The popped span owns its compacted list. The stopped spans keep
+      // their own lists, so only the later sibling needs another one.
       const laterPairs: IClearanceOpen[] = new Array(keptCount);
       for (let i: number = 0; i < keptCount; ++i) {
         const openItem: IClearanceOpen = spanPairs[i]!;
@@ -273,7 +276,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
           between,
           travels.of(openItem.index),
         );
-        earlierPairs[i] = {
+        spanPairs[i] = {
           index: openItem.index,
           first: openItem.first,
           last: reading,
@@ -287,7 +290,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       const earlier: ISpan = {
         from: span.from,
         to: between,
-        pairs: earlierPairs,
+        pairs: spanPairs,
       };
       const later: ISpan = {
         from: between,
@@ -297,8 +300,9 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       if (isLate) late.push(earlier, later);
       else stack.push(later, earlier);
     }
-    const left: readonly ISpan[] = [...stack.reverse(), ...late.slice(next)];
-    for (const span of left)
+    if (stack.length === 0 && next === late.length) return true;
+    while (stack.length > 0 || next < late.length) {
+      const span: ISpan = stack.length > 0 ? stack.pop()! : late[next++]!;
       for (const open of span.pairs) {
         const finding: IClearanceFinding = found[open.index]!;
         if (finding.done) continue;
@@ -307,7 +311,8 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
           worst: deeperBreach(open.first.breach, open.last.breach),
         });
       }
-    return left.length === 0;
+    }
+    return false;
   }
 
   /** Nothing is known of how near a pair comes in a span but what was read at its ends. */

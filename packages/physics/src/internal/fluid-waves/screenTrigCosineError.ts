@@ -6,8 +6,8 @@ import { upperSum } from "../clearance/upperSum";
 import { lowerProduct } from "./lowerProduct";
 
 /**
- * Certified fast screen for `|storedCosine - cos(angle)|` on `ground.height`
- * reads only. Returns a proved upper bound (`<= 2^-27` for ordinary angles) or
+ * Certified screen for the stored cosine and optionally its paired sine.
+ * Returns a common upper bound (`<= 2^-27` for ordinary angles) or
  * `Infinity` when the angle lies outside the screen domain or discrepancy
  * threshold, instructing the caller to fall back to `encloseTrigError`.
  *
@@ -19,14 +19,16 @@ import { lowerProduct } from "./lowerProduct";
  *   `|P_cos(rLo) - cos(rLo)| <= 0.8^12 / 12! < 1.44e-10`.
  * - Nearest-rounding Horner + coefficient + subnormal error: `< 5e-15`.
  * - Outward discrepancy `disc <= 2^-28`:
- *   `|storedCosine - cos(angle)| <= 2^-28 + 2.16e-9 + 2^-40 + 5e-15 < 5.89e-9 < 2^-27`.
+ *   either error is at most `2^-28 + 2.16e-9 + 2^-40 + 5e-15 < 5.89e-9 < 2^-27`.
  */
 export function screenTrigCosineError(
   angle: number,
   storedCosine: number,
+  storedSine?: number,
 ): number {
-  if (!(Math.abs(storedCosine) <= 1)) return Infinity;
-  if (angle === 0) return Math.abs(storedCosine - 1);
+  if (Math.abs(storedCosine) > 1 || (storedSine !== undefined && Math.abs(storedSine) > 1))
+    return Infinity;
+  if (angle === 0) return Math.max(Math.abs(storedCosine - 1), Math.abs(storedSine ?? 0));
   if (!(Math.abs(angle) < MAX_CERTIFIED_ANGLE)) return Infinity;
   const n: number = Math.round(angle * INV_PI_HALF);
   let rLo: number;
@@ -62,31 +64,35 @@ export function screenTrigCosineError(
 
   const r2: number = rLo * rLo;
   const q: number = ((n % 4) + 4) % 4;
-  let approx: number;
-  if (q === 0 || q === 2) {
-    const c: number =
+  const even: boolean = q === 0 || q === 2;
+  let c: number = 0;
+  let s: number = 0;
+  if (even || storedSine !== undefined)
+    c =
       1 -
       r2 *
         (0.5 -
           r2 *
             (INV_FACT_4 -
               r2 * (INV_FACT_6 - r2 * (INV_FACT_8 - r2 * INV_FACT_10))));
-    approx = q === 0 ? c : -c;
-  } else {
-    const s: number =
+  if (!even || storedSine !== undefined)
+    s =
       rLo *
       (1 -
         r2 *
           (INV_FACT_3 -
             r2 * (INV_FACT_5 - r2 * (INV_FACT_7 - r2 * INV_FACT_9))));
-    approx = q === 3 ? s : -s;
+  const cosine: number = q === 0 ? c : q === 1 ? -s : q === 2 ? -c : s;
+  if (!agrees(storedCosine, cosine)) return Infinity;
+  if (storedSine !== undefined) {
+    const sine: number = q === 0 ? s : q === 1 ? c : q === 2 ? -s : -c;
+    if (!agrees(storedSine, sine)) return Infinity;
   }
+  return SCREEN_BOUND;
+}
 
-  const disc: number = Math.max(
-    upperSum(storedCosine, -approx),
-    upperSum(approx, -storedCosine),
-  );
-  return disc <= MAX_DISCREPANCY ? SCREEN_BOUND : Infinity;
+function agrees(stored: number, approximation: number): boolean {
+  return upperSum(Math.max(stored, approximation), -Math.min(stored, approximation)) <= MAX_DISCREPANCY;
 }
 
 const INV_PI_HALF: number = 2 / Math.PI;

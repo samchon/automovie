@@ -1,5 +1,6 @@
 import type { AutoMovieGeometrySeparationOperations } from "@automovie/geometry";
 
+import type { IClearanceGround } from "./IClearanceGround";
 import type { IClearanceReadout } from "./IClearanceReadout";
 import type { IClearanceSolid } from "./IClearanceSolid";
 import type { IClearanceSurface } from "./IClearanceSurface";
@@ -42,4 +43,14 @@ export interface IClearanceWorkspace {
   readonly weights: Float64Array;
   readonly point: Float64Array;
   readonly way: Float64Array;
+  /** Lazily allocated 14-slot pose scratch for `readSurfaceDistance.moveOut`. */
+  movePoses?: Float64Array;
+  /** Lazily grown per-corner `planeOffset` scratch (`6 * count` floats) for `readGroundDistance`. */
+  groundCorners?: Float64Array;
+  /** Only the last ground queried at a wall remains live. */
+  groundWalls?: {
+    readonly ground: IClearanceGround;
+    readonly edges: Float64Array;
+    readonly hasInfiniteEdge: boolean;
+  };
 }

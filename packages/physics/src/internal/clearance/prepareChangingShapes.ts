@@ -23,6 +23,13 @@ interface IResolvedLink {
   readonly dynamic: boolean;
 }
 
+interface IResolvedPair {
+  readonly pair: IClearancePair;
+  readonly fault: string | null;
+}
+
+const MAX_RESOLVED_PAIRS_PER_PAIR: number = 256;
+
 interface IPreparedEntry {
   readonly base: Omit<IClearancePart, "link" | "spins">;
   readonly solids: readonly IAutoMovieRigSolid[];
@@ -50,18 +57,34 @@ export function prepareChangingShapes(
   const bySolids: Map<readonly IAutoMovieRigSolid[], IPreparedEntry> = new Map();
   const byLinkPart: Map<number, Map<readonly IAutoMovieRigSolid[], IResolvedLink>> =
     new Map();
+  const staticLinks: (IResolvedLink | undefined)[] = new Array(links.length);
   const poseCache: Map<IClearancePose, Map<number, IResolvedLink | null>> = new Map();
-  const pairFaultCache: Map<string, string | null> = new Map();
-  const solidsIds: Map<readonly IAutoMovieRigSolid[], number> = new Map();
-  let nextSolidsId: number = 1;
+  const staticPairCache: Map<IClearancePair, IResolvedPair> = new Map();
+  const resolvedPairCache: Map<
+    IClearancePair,
+    { entries: number; byA: Map<IResolvedLink, Map<IResolvedLink, IResolvedPair>> }
+  > = new Map();
 
-  function idOfSolids(solids: readonly IAutoMovieRigSolid[]): number {
-    let id = solidsIds.get(solids);
-    if (id === undefined) {
-      id = nextSolidsId++;
-      solidsIds.set(solids, id);
+  function staticLinkOf(link: number, fallback: IClearancePart): IResolvedLink {
+    const existing: IResolvedLink | undefined = staticLinks[link];
+    if (existing !== undefined && existing.part === fallback) return existing;
+    const created: IResolvedLink = {
+      part: fallback,
+      solids: links[link]!.solids,
+      fault: null,
+      dynamic: false,
+    };
+    staticLinks[link] = created;
+    return created;
+  }
+
+  function staticPairOf(pair: IClearancePair): IResolvedPair {
+    let cached: IResolvedPair | undefined = staticPairCache.get(pair);
+    if (cached === undefined) {
+      cached = { pair, fault: null };
+      staticPairCache.set(pair, cached);
     }
-    return id;
+    return cached;
   }
 
   function resolveLink(
@@ -76,12 +99,7 @@ export function prepareChangingShapes(
     }
     const cached = perPose.get(link);
     if (cached !== undefined) {
-      return cached ?? {
-        part: fallback,
-        solids: links[link]!.solids,
-        fault: null,
-        dynamic: false,
-      };
+      return cached ?? staticLinkOf(link, fallback);
     }
     const rawSolids: readonly IAutoMovieRigSolid[] | null = shapes.solids(
       link,
@@ -89,12 +107,7 @@ export function prepareChangingShapes(
     );
     if (rawSolids === null) {
       perPose.set(link, null);
-      return {
-        part: fallback,
-        solids: links[link]!.solids,
-        fault: null,
-        dynamic: false,
-      };
+      return staticLinkOf(link, fallback);
     }
     let perLink = byLinkPart.get(link);
     if (perLink === undefined) {
@@ -205,22 +218,17 @@ export function prepareChangingShapes(
     );
   }
 
-  function pairFaultOf(
+  function computePairFault(
     pair: IClearancePair,
     a: IResolvedLink,
     b: IResolvedLink,
   ): string | null {
     if (pair.type === "measured") return null;
-    const prepFaults: readonly string[] = [a.fault, b.fault].filter(
-      (reason): reason is string => reason !== null,
-    );
-    if (prepFaults.length > 0) return prepFaults.join(" ");
+    if (a.fault !== null) return b.fault !== null ? `${a.fault} ${b.fault}` : a.fault;
+    if (b.fault !== null) return b.fault;
     if (a.solids.length === 0 || b.solids.length === 0)
       return `Link ${a.solids.length === 0 ? pair.a.link : pair.b.link} has no solid.`;
     if (!a.dynamic && !b.dynamic) return null;
-    const key: string = `${pair.number}:${idOfSolids(a.solids)}:${idOfSolids(b.solids)}`;
-    const cached = pairFaultCache.get(key);
-    if (cached !== undefined) return cached;
     let fault: string | null = clearanceFault(pair.type, a.solids, b.solids);
     if (fault === null && pair.type === "apart") {
       fault = proofFault(
@@ -230,7 +238,6 @@ export function prepareChangingShapes(
         slack,
       );
     }
-    pairFaultCache.set(key, fault);
     return fault;
   }
 
@@ -238,31 +245,55 @@ export function prepareChangingShapes(
     resolvePair(
       pair: IClearancePair,
       pose: IClearancePose,
-    ): { readonly pair: IClearancePair; readonly fault: string | null } {
-      if (pair.type === "measured") return { pair, fault: null };
+    ): IResolvedPair {
+      if (pair.type === "measured") return staticPairOf(pair);
       const a: IResolvedLink = resolveLink(pair.a.link, pose, pair.a);
       const b: IResolvedLink = resolveLink(pair.b.link, pose, pair.b);
-      const fault: string | null = pairFaultOf(pair, a, b);
-      if (fault !== null) return { pair, fault };
-      if (a.part === pair.a && b.part === pair.b) return { pair, fault: null };
-      return {
-        pair: {
-          ...pair,
-          a: a.part,
-          b: b.part,
-          balls: Float64Array.of(
-            a.part.ball[0]!,
-            a.part.ball[1]!,
-            a.part.ball[2]!,
-            a.part.ball[3]!,
-            b.part.ball[0]!,
-            b.part.ball[1]!,
-            b.part.ball[2]!,
-            b.part.ball[3]!,
-          ),
-        },
-        fault: null,
-      };
+      if (!a.dynamic && !b.dynamic && a.part === pair.a && b.part === pair.b && a.solids.length > 0 && b.solids.length > 0)
+        return staticPairOf(pair);
+      let perPair = resolvedPairCache.get(pair);
+      if (perPair !== undefined) {
+        const hit: IResolvedPair | undefined = perPair.byA.get(a)?.get(b);
+        if (hit !== undefined) return hit;
+      }
+      const fault: string | null = computePairFault(pair, a, b);
+      const result: IResolvedPair =
+        fault !== null
+          ? { pair, fault }
+          : a.part === pair.a && b.part === pair.b
+            ? staticPairOf(pair)
+            : {
+                pair: {
+                  ...pair,
+                  a: a.part,
+                  b: b.part,
+                  balls: Float64Array.of(
+                    a.part.ball[0]!,
+                    a.part.ball[1]!,
+                    a.part.ball[2]!,
+                    a.part.ball[3]!,
+                    b.part.ball[0]!,
+                    b.part.ball[1]!,
+                    b.part.ball[2]!,
+                    b.part.ball[3]!,
+                  ),
+                },
+                fault: null,
+              };
+      if (perPair === undefined) {
+        perPair = { entries: 0, byA: new Map() };
+        resolvedPairCache.set(pair, perPair);
+      }
+      if (perPair.entries < MAX_RESOLVED_PAIRS_PER_PAIR) {
+        let byB = perPair.byA.get(a);
+        if (byB === undefined) {
+          byB = new Map();
+          perPair.byA.set(a, byB);
+        }
+        byB.set(b, result);
+        ++perPair.entries;
+      }
+      return result;
     },
 
     travelOf(

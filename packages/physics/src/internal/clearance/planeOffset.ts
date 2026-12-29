@@ -160,7 +160,7 @@ export function planeOffset(
     return;
   }
 
-  const rawSteep: number = AutoMovieGeometryMath.hypot(sx, 1, sz);
+  const rawSteep: number = ground.steep;
   const steepErr: number = 4 * (Number.EPSILON * rawSteep + Number.MIN_VALUE);
   const steepLo: number = Math.max(1, lowerSum(rawSteep, -steepErr));
   const steepHi: number = upperSum(rawSteep, steepErr);

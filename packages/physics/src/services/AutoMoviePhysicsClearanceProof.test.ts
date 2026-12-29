@@ -133,6 +133,50 @@ describe("The distance of solids over time", (): void => {
       (time) => [ride * time, 0, 0, 0, Math.PI * time, 0, 0, 0, 0], { slack: 0.001 * scale },
     );
 
+  test("bounds moving affine capsule enclosures after path edits and undo", () => {
+    const bodies = () => {
+      const center = { x: 0, y: 0, z: 0 };
+      // A unit ball enclosed by the cube has support excess sqrt(3) - 1.
+      return prepare([ball(0.1), link([{
+        kind: "hull", id: "crown", material: "stone", transform: at(0, 0),
+        points: [-1, 1].flatMap((x) => [-1, 1].flatMap((y) => [-1, 1].map((z) => ({ x, y, z })))),
+        affineCapsule: { a: center, b: center, radii: { x: 1, y: 1, z: 1 }, excess: 0.75 },
+      }])]);
+    };
+    const shared = bodies();
+    for (const [height, expected] of [
+      [2, "clear"], [0.95, "undecided"], [0, "below"], [0.95, "undecided"], [2, "clear"],
+    ] as const) {
+      const cross = (prepared: AutoMoviePhysicsClearancePreparing.IPrepared) => {
+        let poses = 0;
+        const answer = one({
+          bodies: prepared,
+          pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }],
+          domain: [{ from: 0, to: 1 }],
+          slack: 0.001, resolution: Float64Array.of(1 / 32), until: "whole", most: 65,
+          place: (time, out) => {
+            ++poses;
+            lay(out, [[4 * time[0]! - 2, height, 0], [0, 0, 0]]);
+          },
+          vary: (from, to, out) => out.set([4 * (to[0]! - from[0]!), 0, 0, 0, 0, 0]),
+        });
+        return { answer, poses };
+      };
+      const actual = cross(shared);
+      assert.deepEqual(actual, cross(bodies()));
+      assert.equal(actual.answer.type, expected);
+      assert.ok(actual.poses <= 65);
+      if (expected === "clear") assert.deepEqual(actual.answer.spans, []);
+      else if (expected === "undecided") {
+        assert.ok(actual.answer.spans.length > 0);
+        assert.ok(actual.answer.spans.every((span) => span.worst === null));
+      } else {
+        const breach = actual.answer.spans.find((span) => span.worst !== null)?.worst;
+        assert.ok(breach && breach.distance < 0 && Math.abs(4 * breach.at[0]! - 2) < 1.1);
+      }
+    }
+  });
+
   test("a rod that turns past a ball comes as near as their sizes say", (): void => {
     assert.equal(sweep(0.047).answer.type, "clear");
     const { answer } = sweep(0.053);

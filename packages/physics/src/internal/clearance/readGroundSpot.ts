@@ -5,12 +5,17 @@ import {
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import type { IClearanceGround } from "./IClearanceGround";
+import type { IClearanceWorkspace } from "./IClearanceWorkspace";
 import { heightOverGround } from "./heightOverGround";
 import { lowerSum } from "./lowerSum";
 import { upperDiv } from "./upperDiv";
 import { upperHypot3 } from "./upperHypot3";
 import { upperProduct } from "./upperProduct";
 import { upperSum } from "./upperSum";
+
+const LEVEL_EDGE_STRIDE: number = 13;
+const SLOPED_EDGE_STRIDE: number = 33;
+const ORIGIN_2D: IAutoMovieVector2 = { x: 0, y: 0 };
 
 /**
  * Read how far a world point is out of a flat ground, negative within it.
@@ -32,6 +37,7 @@ import { upperSum } from "./upperSum";
  */
 export function readGroundSpot(
   ground: IClearanceGround,
+  work: IClearanceWorkspace,
   x: number,
   y: number,
   z: number,
@@ -48,6 +54,8 @@ export function readGroundSpot(
   centZ?: number,
 ): number {
   const { height, rings, slopeX, slopeZ, steep } = ground;
+  const { bounds } = ground;
+  const levelPlane: boolean = slopeX === 0 && slopeZ === 0;
   const upX: number = -slopeX / steep;
   const upY: number = 1 / steep;
   const upZ: number = -slopeZ / steep;
@@ -85,9 +93,11 @@ export function readGroundSpot(
   let minMagLo: number = Infinity;
   let minMagHi: number = Infinity;
 
-  const footShiftX: number = locX - offMid * upX;
-  const footShiftZ: number = locZ - offMid * upZ;
-  const footInFace: boolean = holds(footShiftX, footShiftZ);
+  // On a level plane `upX === upZ === 0`, so the orthogonal foot shares `(locX, locZ)`.
+  const footInFace: boolean =
+    levelPlane && offLo < 0
+      ? pointInPoly
+      : holds(locX - offMid * upX, locZ - offMid * upZ);
   if (footInFace) {
     const faceMagLo: number = offLo >= 0 ? offLo : offHi <= 0 ? -offHi : 0;
     const faceMagHi: number = Math.max(Math.abs(offLo), Math.abs(offHi));
@@ -117,58 +127,42 @@ export function readGroundSpot(
   const locXHi: number = upperSum(locX, rErr);
   const locZLo: number = lowerSum(locZ, -rErr);
   const locZHi: number = upperSum(locZ, rErr);
-  const levelPlane: boolean = slopeX === 0 && slopeZ === 0;
 
-  for (const ring of rings)
-    for (let corner: number = 0; corner < ring.length; ++corner) {
-      const from: IAutoMovieVector2 = ring[corner]!;
-      const to: IAutoMovieVector2 = ring[(corner + 1) % ring.length]!;
-      const ex: number = to.x - from.x;
-      const ez: number = to.y - from.y;
-      const flatLen: number = AutoMovieGeometryMath.hypot(ex, ez);
-      if (flatLen === 0) continue;
-      if (!(flatLen < Infinity)) {
-        minMagLo = 0;
-        continue;
-      }
-      const axisAligned: boolean = ex === 0 || ez === 0;
-      const ux: number = ex / flatLen;
-      const uz: number = ez / flatLen;
-      const uErr: number = axisAligned ? 0 : 8 * Number.EPSILON;
-      const uxLo: number = axisAligned ? ux : Math.max(-1, lowerSum(ux, -uErr));
-      const uxHi: number = axisAligned ? ux : Math.min(1, upperSum(ux, uErr));
-      const uzLo: number = axisAligned ? uz : Math.max(-1, lowerSum(uz, -uErr));
-      const uzHi: number = axisAligned ? uz : Math.min(1, upperSum(uz, uErr));
-      const flatLenPad: number = axisAligned
-        ? 0
-        : upperSum(upperProduct(4 * Number.EPSILON, flatLen), 4 * Number.MIN_VALUE);
-      const flatLenLo: number = Math.max(0, lowerSum(flatLen, -flatLenPad));
-      const flatLenHi: number = upperSum(flatLen, flatLenPad);
+  // On a level plane, vertical elevation above every rim vertex is loop-invariant.
+  const levelYsLo: number = levelPlane ? lowerSum(lowerSum(dyBaseLo, cY), locYLo) : 0;
+  const levelYsHi: number = levelPlane ? upperSum(upperSum(dyBaseHi, cY), locYHi) : 0;
+  const levelYsMid: number = levelPlane ? levelYsLo / 2 + levelYsHi / 2 : 0;
+  const levelRimMin: number = levelPlane && levelYsLo > 0 ? levelYsLo : 0;
+  const levelRimMax: number = levelPlane && levelYsHi > 0 ? levelYsHi : 0;
+
+  {
+    if (work.groundWalls?.ground !== ground)
+      work.groundWalls = prepareWalls(ground, rings, levelPlane);
+    const { edges, hasInfiniteEdge } = work.groundWalls;
+    if (hasInfiniteEdge) minMagLo = 0;
+    const stride: number = levelPlane ? LEVEL_EDGE_STRIDE : SLOPED_EDGE_STRIDE;
+    for (let e: number = 0; e < edges.length; e += stride) {
+      const fromX: number = edges[e]!;
+      const fromZ: number = edges[e + 1]!;
+      const toX: number = edges[e + 2]!;
+      const toZ: number = edges[e + 3]!;
+      const flatLen: number = edges[e + 4]!;
+      const flatLenLo: number = edges[e + 5]!;
+      const flatLenHi: number = edges[e + 6]!;
+      const ux: number = edges[e + 7]!;
+      const uxLo: number = edges[e + 8]!;
+      const uxHi: number = edges[e + 9]!;
+      const uz: number = edges[e + 10]!;
+      const uzLo: number = edges[e + 11]!;
+      const uzHi: number = edges[e + 12]!;
 
       // Relative offset from `from`: ((base - from) + centre) + local, cancelling large origins or centres.
-      const rxLo: number = lowerSum(lowerSum(lowerSum(baseX, -from.x), cX), locXLo);
-      const rxHi: number = upperSum(upperSum(upperSum(baseX, -from.x), cX), locXHi);
-      const rzLo: number = lowerSum(lowerSum(lowerSum(baseZ, -from.y), cZ), locZLo);
-      const rzHi: number = upperSum(upperSum(upperSum(baseZ, -from.y), cZ), locZHi);
-      const relX: number = rxLo / 2 + rxHi / 2;
-      const relZ: number = rzLo / 2 + rzHi / 2;
+      const rxLo: number = lowerSum(lowerSum(lowerSum(baseX, -fromX), cX), locXLo);
+      const rxHi: number = upperSum(upperSum(upperSum(baseX, -fromX), cX), locXHi);
+      const rzLo: number = lowerSum(lowerSum(lowerSum(baseZ, -fromZ), cZ), locZLo);
+      const rzHi: number = upperSum(upperSum(upperSum(baseZ, -fromZ), cZ), locZHi);
 
-      // Vertical height above face(from.x, from.y): (((baseY - height) - sx*fx - sz*fz) + cY) + locY.
-      let ysLo: number = dyBaseLo;
-      let ysHi: number = dyBaseHi;
-      if (slopeX !== 0) {
-        ysLo = lowerSum(ysLo, signedProdLo(-slopeX, from.x));
-        ysHi = upperSum(ysHi, signedProdHi(-slopeX, from.x));
-      }
-      if (slopeZ !== 0) {
-        ysLo = lowerSum(ysLo, signedProdLo(-slopeZ, from.y));
-        ysHi = upperSum(ysHi, signedProdHi(-slopeZ, from.y));
-      }
-      ysLo = lowerSum(lowerSum(ysLo, cY), locYLo);
-      ysHi = upperSum(upperSum(ysHi, cY), locYHi);
-      const ysMid: number = ysLo / 2 + ysHi / 2;
-
-      // Orthogonal horizontal components: cPerp = -uz * rx + ux * rz, cAlong = ux * rx + uz * rz.
+      // Orthogonal horizontal component: cPerp = -uz * rx + ux * rz.
       const cPerpLo: number = lowerSum(
         mulIntLo(-uzHi, -uzLo, rxLo, rxHi),
         mulIntLo(uxLo, uxHi, rzLo, rzHi),
@@ -177,9 +171,43 @@ export function readGroundSpot(
         mulIntHi(-uzHi, -uzLo, rxLo, rxHi),
         mulIntHi(uxLo, uxHi, rzLo, rzHi),
       );
-      const cPerpMid: number = cPerpLo / 2 + cPerpHi / 2;
       const cPerpMin: number = intervalAbsMin(cPerpLo, cPerpHi);
+
+      // Exact lower bound on infinite-wall distance: if strictly beyond both `minMagHi` (>= minMagLo)
+      // and `least`, this edge cannot lower `minMagLo`, `minMagHi`, or `least`.
+      const preLb: number = levelPlane && levelRimMin > cPerpMin ? levelRimMin : cPerpMin;
+      if (preLb > 0) {
+        const safePreLb: number = preLb * (1 - 64 * Number.EPSILON) - 64 * Number.MIN_VALUE;
+        if (safePreLb > minMagHi && safePreLb > least) continue;
+      }
+
+      const relX: number = rxLo / 2 + rxHi / 2;
+      const relZ: number = rzLo / 2 + rzHi / 2;
+      const cPerpMid: number = cPerpLo / 2 + cPerpHi / 2;
       const cPerpMax: number = intervalAbsMax(cPerpLo, cPerpHi);
+
+      let ysLo: number;
+      let ysHi: number;
+      let ysMid: number;
+      if (levelPlane) {
+        ysLo = levelYsLo;
+        ysHi = levelYsHi;
+        ysMid = levelYsMid;
+      } else {
+        ysLo = dyBaseLo;
+        ysHi = dyBaseHi;
+        if (slopeX !== 0) {
+          ysLo = lowerSum(ysLo, edges[e + 13]!);
+          ysHi = upperSum(ysHi, edges[e + 14]!);
+        }
+        if (slopeZ !== 0) {
+          ysLo = lowerSum(ysLo, edges[e + 15]!);
+          ysHi = upperSum(ysHi, edges[e + 16]!);
+        }
+        ysLo = lowerSum(lowerSum(ysLo, cY), locYLo);
+        ysHi = upperSum(upperSum(ysHi, cY), locYHi);
+        ysMid = ysLo / 2 + ysHi / 2;
+      }
 
       const cAlongLo: number = lowerSum(
         mulIntLo(uxLo, uxHi, rxLo, rxHi),
@@ -193,31 +221,20 @@ export function readGroundSpot(
 
       let edgeSlope: number = 0;
       let secant: number = 1;
-      let cRimMin: number = 0;
-      let cRimMax: number = 0;
+      let cRimMin: number = levelRimMin;
+      let cRimMax: number = levelRimMax;
       let sStarLo: number = cAlongLo;
       let sStarHi: number = cAlongHi;
       let sStarMid: number = cAlongMid;
       let aboveRimMid: boolean = ysMid > 0;
 
-      if (levelPlane) {
-        cRimMin = ysLo > 0 ? ysLo : 0;
-        cRimMax = ysHi > 0 ? ysHi : 0;
-      } else {
-        const esLo: number = lowerSum(
-          mulIntLo(slopeX, slopeX, uxLo, uxHi),
-          mulIntLo(slopeZ, slopeZ, uzLo, uzHi),
-        );
-        const esHi: number = upperSum(
-          mulIntHi(slopeX, slopeX, uxLo, uxHi),
-          mulIntHi(slopeZ, slopeZ, uzLo, uzHi),
-        );
-        edgeSlope = slopeX * ux + slopeZ * uz;
-        secant = AutoMovieGeometryMath.hypot(1, edgeSlope);
-        const esMin: number = intervalAbsMin(esLo, esHi);
-        const esMax: number = intervalAbsMax(esLo, esHi);
-        const secLo: number = Math.max(1, lowerHypot3(1, esMin, 0));
-        const secHi: number = upperHypot3(1, esMax, 0);
+      if (!levelPlane) {
+        const esLo: number = edges[e + 23]!;
+        const esHi: number = edges[e + 24]!;
+        edgeSlope = edges[e + 25]!;
+        secant = edges[e + 26]!;
+        const secLo: number = edges[e + 27]!;
+        const secHi: number = edges[e + 28]!;
 
         const riseAlongLo: number = mulIntLo(esLo, esHi, cAlongLo, cAlongHi);
         const riseAlongHi: number = mulIntHi(esLo, esHi, cAlongLo, cAlongHi);
@@ -227,12 +244,15 @@ export function readGroundSpot(
 
         if (rimUpHi > 0) {
           cRimMin = rimUpLo > 0 ? lowerDivPos(rimUpLo, secHi) : 0;
+          if (cRimMin > cPerpMin) {
+            const safeRimLb: number = cRimMin * (1 - 64 * Number.EPSILON) - 64 * Number.MIN_VALUE;
+            if (safeRimLb > minMagHi && safeRimLb > least) continue;
+          }
           cRimMax = upperDiv(rimUpHi, secLo);
-          // Scaled 3D rim projection: sRim = ((cAlong / sec) + ys * (edgeSlope / sec)) / sec.
-          const invSecLo: number = lowerDivPos(1, secHi);
-          const invSecHi: number = upperDiv(1, secLo);
-          const sinRimLo: number = esLo >= 0 ? lowerDivPos(esLo, secHi) : -upperDiv(-esLo, secLo);
-          const sinRimHi: number = esHi >= 0 ? upperDiv(esHi, secLo) : -lowerDivPos(-esHi, secHi);
+          const invSecLo: number = edges[e + 29]!;
+          const invSecHi: number = edges[e + 30]!;
+          const sinRimLo: number = edges[e + 31]!;
+          const sinRimHi: number = edges[e + 32]!;
           const numRimLo: number = lowerSum(
             mulIntLo(cAlongLo, cAlongHi, invSecLo, invSecHi),
             mulIntLo(ysLo, ysHi, sinRimLo, sinRimHi),
@@ -267,7 +287,6 @@ export function readGroundSpot(
       let wallZ: number;
 
       if (sStarLo >= 0 && sStarHi <= flatLenLo) {
-        // Certified strictly on the interior of the wall segment: distance equals infinite-wall distance.
         edgeLo = lowerHypot3(cPerpMin, cRimMin, 0);
         edgeHi = upperHypot3(cPerpMax, cRimMax, 0);
         if (aboveRimMid) {
@@ -288,7 +307,6 @@ export function readGroundSpot(
         wallY = worldY + wy;
         wallZ = worldZ + wz;
       } else if (sStarHi <= 0) {
-        // Certified at `from` vertical endpoint half-line.
         edgeLo = lowerHypot3(
           intervalAbsMin(rxLo, rxHi),
           ysLo > 0 ? ysLo : 0,
@@ -302,30 +320,38 @@ export function readGroundSpot(
         wx = -relX;
         wy = ysMid > 0 ? -ysMid : 0;
         wz = -relZ;
-        wallX = from.x;
-        wallZ = from.y;
-        wallY = ysMid > 0 ? height + slopeX * from.x + slopeZ * from.y : worldY;
+        wallX = fromX;
+        wallZ = fromZ;
+        wallY = ysMid > 0 ? (levelPlane ? height : edges[e + 21]!) : worldY;
       } else if (sStarLo >= flatLenHi) {
-        // Certified at `to` vertical endpoint half-line, measured directly from `to`.
-        const rxBLo: number = lowerSum(lowerSum(lowerSum(baseX, -to.x), cX), locXLo);
-        const rxBHi: number = upperSum(upperSum(upperSum(baseX, -to.x), cX), locXHi);
-        const rzBLo: number = lowerSum(lowerSum(lowerSum(baseZ, -to.y), cZ), locZLo);
-        const rzBHi: number = upperSum(upperSum(upperSum(baseZ, -to.y), cZ), locZHi);
-        let ysBLo: number = dyBaseLo;
-        let ysBHi: number = dyBaseHi;
-        if (slopeX !== 0) {
-          ysBLo = lowerSum(ysBLo, signedProdLo(-slopeX, to.x));
-          ysBHi = upperSum(ysBHi, signedProdHi(-slopeX, to.x));
+        const rxBLo: number = lowerSum(lowerSum(lowerSum(baseX, -toX), cX), locXLo);
+        const rxBHi: number = upperSum(upperSum(upperSum(baseX, -toX), cX), locXHi);
+        const rzBLo: number = lowerSum(lowerSum(lowerSum(baseZ, -toZ), cZ), locZLo);
+        const rzBHi: number = upperSum(upperSum(upperSum(baseZ, -toZ), cZ), locZHi);
+        let ysBLo: number;
+        let ysBHi: number;
+        let ysBMid: number;
+        if (levelPlane) {
+          ysBLo = levelYsLo;
+          ysBHi = levelYsHi;
+          ysBMid = levelYsMid;
+        } else {
+          ysBLo = dyBaseLo;
+          ysBHi = dyBaseHi;
+          if (slopeX !== 0) {
+            ysBLo = lowerSum(ysBLo, edges[e + 17]!);
+            ysBHi = upperSum(ysBHi, edges[e + 18]!);
+          }
+          if (slopeZ !== 0) {
+            ysBLo = lowerSum(ysBLo, edges[e + 19]!);
+            ysBHi = upperSum(ysBHi, edges[e + 20]!);
+          }
+          ysBLo = lowerSum(lowerSum(ysBLo, cY), locYLo);
+          ysBHi = upperSum(upperSum(ysBHi, cY), locYHi);
+          ysBMid = ysBLo / 2 + ysBHi / 2;
         }
-        if (slopeZ !== 0) {
-          ysBLo = lowerSum(ysBLo, signedProdLo(-slopeZ, to.y));
-          ysBHi = upperSum(ysBHi, signedProdHi(-slopeZ, to.y));
-        }
-        ysBLo = lowerSum(lowerSum(ysBLo, cY), locYLo);
-        ysBHi = upperSum(upperSum(ysBHi, cY), locYHi);
         const relXB: number = rxBLo / 2 + rxBHi / 2;
         const relZB: number = rzBLo / 2 + rzBHi / 2;
-        const ysBMid: number = ysBLo / 2 + ysBHi / 2;
         edgeLo = lowerHypot3(
           intervalAbsMin(rxBLo, rxBHi),
           ysBLo > 0 ? ysBLo : 0,
@@ -339,27 +365,33 @@ export function readGroundSpot(
         wx = -relXB;
         wy = ysBMid > 0 ? -ysBMid : 0;
         wz = -relZB;
-        wallX = to.x;
-        wallZ = to.y;
-        wallY = ysBMid > 0 ? height + slopeX * to.x + slopeZ * to.y : worldY;
+        wallX = toX;
+        wallZ = toZ;
+        wallY = ysBMid > 0 ? (levelPlane ? height : edges[e + 22]!) : worldY;
       } else {
-        // Projection straddles an endpoint: infinite wall lower-bounds, endpoints upper-bound.
-        const rxBLo: number = lowerSum(lowerSum(lowerSum(baseX, -to.x), cX), locXLo);
-        const rxBHi: number = upperSum(upperSum(upperSum(baseX, -to.x), cX), locXHi);
-        const rzBLo: number = lowerSum(lowerSum(lowerSum(baseZ, -to.y), cZ), locZLo);
-        const rzBHi: number = upperSum(upperSum(upperSum(baseZ, -to.y), cZ), locZHi);
-        let ysBLo: number = dyBaseLo;
-        let ysBHi: number = dyBaseHi;
-        if (slopeX !== 0) {
-          ysBLo = lowerSum(ysBLo, signedProdLo(-slopeX, to.x));
-          ysBHi = upperSum(ysBHi, signedProdHi(-slopeX, to.x));
+        const rxBLo: number = lowerSum(lowerSum(lowerSum(baseX, -toX), cX), locXLo);
+        const rxBHi: number = upperSum(upperSum(upperSum(baseX, -toX), cX), locXHi);
+        const rzBLo: number = lowerSum(lowerSum(lowerSum(baseZ, -toZ), cZ), locZLo);
+        const rzBHi: number = upperSum(upperSum(upperSum(baseZ, -toZ), cZ), locZHi);
+        let ysBLo: number;
+        let ysBHi: number;
+        if (levelPlane) {
+          ysBLo = levelYsLo;
+          ysBHi = levelYsHi;
+        } else {
+          ysBLo = dyBaseLo;
+          ysBHi = dyBaseHi;
+          if (slopeX !== 0) {
+            ysBLo = lowerSum(ysBLo, edges[e + 17]!);
+            ysBHi = upperSum(ysBHi, edges[e + 18]!);
+          }
+          if (slopeZ !== 0) {
+            ysBLo = lowerSum(ysBLo, edges[e + 19]!);
+            ysBHi = upperSum(ysBHi, edges[e + 20]!);
+          }
+          ysBLo = lowerSum(lowerSum(ysBLo, cY), locYLo);
+          ysBHi = upperSum(upperSum(ysBHi, cY), locYHi);
         }
-        if (slopeZ !== 0) {
-          ysBLo = lowerSum(ysBLo, signedProdLo(-slopeZ, to.y));
-          ysBHi = upperSum(ysBHi, signedProdHi(-slopeZ, to.y));
-        }
-        ysBLo = lowerSum(lowerSum(ysBLo, cY), locYLo);
-        ysBHi = upperSum(upperSum(ysBHi, cY), locYHi);
         const endAHi: number = upperHypot3(
           intervalAbsMax(rxLo, rxHi),
           ysHi > 0 ? ysHi : 0,
@@ -376,19 +408,19 @@ export function readGroundSpot(
           wx = -relX;
           wy = ysMid > 0 ? -ysMid : 0;
           wz = -relZ;
-          wallX = from.x;
-          wallZ = from.y;
-          wallY = ysMid > 0 ? height + slopeX * from.x + slopeZ * from.y : worldY;
+          wallX = fromX;
+          wallZ = fromZ;
+          wallY = ysMid > 0 ? (levelPlane ? height : edges[e + 21]!) : worldY;
         } else if (sStarMid >= flatLen) {
           const relXB: number = rxBLo / 2 + rxBHi / 2;
           const relZB: number = rzBLo / 2 + rzBHi / 2;
-          const ysBMid: number = ysBLo / 2 + ysBHi / 2;
+          const ysBMid: number = levelPlane ? levelYsMid : ysBLo / 2 + ysBHi / 2;
           wx = -relXB;
           wy = ysBMid > 0 ? -ysBMid : 0;
           wz = -relZB;
-          wallX = to.x;
-          wallZ = to.y;
-          wallY = ysBMid > 0 ? height + slopeX * to.x + slopeZ * to.y : worldY;
+          wallX = toX;
+          wallZ = toZ;
+          wallY = ysBMid > 0 ? (levelPlane ? height : edges[e + 22]!) : worldY;
         } else {
           if (aboveRimMid) {
             const cRimMid: number = levelPlane
@@ -423,6 +455,7 @@ export function readGroundSpot(
         out[6] = (sign * wz) / distance;
       } else turnDown();
     }
+  }
 
   if (distOut !== undefined) {
     if (offLo >= 0) {
@@ -465,27 +498,137 @@ export function readGroundSpot(
         Math.abs(cX) > 1e7 ||
         Math.abs(cZ) > 1e7)
     ) {
-      const origin: IAutoMovieVector2 = { x: 0, y: 0 };
       return rings.every((ring, number) => {
         const shifted: IAutoMovieVector2[] = ring.map((v) => ({
           x: ((v.x - baseX) - cX) - shiftX,
           y: ((v.y - baseZ) - cZ) - shiftZ,
         }));
         return number === 0
-          ? AutoMovieGeometryPlanarGeometry.placeInRing(origin, shifted) >= 0
-          : AutoMovieGeometryPlanarGeometry.placeInRing(origin, shifted) <= 0;
+          ? AutoMovieGeometryPlanarGeometry.placeInRing(ORIGIN_2D, shifted) >= 0
+          : AutoMovieGeometryPlanarGeometry.placeInRing(ORIGIN_2D, shifted) <= 0;
       });
     }
-    const point: IAutoMovieVector2 = {
-      x: baseX + cX + shiftX,
-      y: baseZ + cZ + shiftZ,
-    };
-    return rings.every((ring, number) =>
-      number === 0
-        ? AutoMovieGeometryPlanarGeometry.placeInRing(point, ring) >= 0
-        : AutoMovieGeometryPlanarGeometry.placeInRing(point, ring) <= 0,
-    );
+    const px: number = baseX + cX + shiftX;
+    const pz: number = baseZ + cZ + shiftZ;
+    if (
+      rings.length > 0 &&
+      (px < bounds[0] ||
+        px > bounds[2] ||
+        pz < bounds[1] ||
+        pz > bounds[3])
+    )
+      return false;
+    const point: IAutoMovieVector2 = { x: px, y: pz };
+    for (let number: number = 0; number < rings.length; ++number) {
+      const place: number = AutoMovieGeometryPlanarGeometry.placeInRing(
+        point,
+        rings[number]!,
+      );
+      if (number === 0 ? place < 0 : place > 0) return false;
+    }
+    return true;
   }
+}
+
+/** Lazily precompute edge geometry and directed-interval slope constants once per ground. */
+function prepareWalls(
+  ground: IClearanceGround,
+  rings: readonly (readonly IAutoMovieVector2[])[],
+  levelPlane: boolean,
+): NonNullable<IClearanceWorkspace["groundWalls"]> {
+  const { height, slopeX, slopeZ } = ground;
+  let totalEdges: number = 0;
+  for (let r: number = 0; r < rings.length; ++r) totalEdges += rings[r]!.length;
+  const stride: number = levelPlane ? LEVEL_EDGE_STRIDE : SLOPED_EDGE_STRIDE;
+  const buf: Float64Array = new Float64Array(totalEdges * stride);
+  let write: number = 0;
+  let hasInfiniteEdge: boolean = false;
+
+  for (let r: number = 0; r < rings.length; ++r) {
+    const ring: readonly IAutoMovieVector2[] = rings[r]!;
+    const len: number = ring.length;
+    for (let corner: number = 0; corner < len; ++corner) {
+      const from: IAutoMovieVector2 = ring[corner]!;
+      const to: IAutoMovieVector2 = ring[corner + 1 === len ? 0 : corner + 1]!;
+      const ex: number = to.x - from.x;
+      const ez: number = to.y - from.y;
+      const flatLen: number = AutoMovieGeometryMath.hypot(ex, ez);
+      if (flatLen === 0) continue;
+      // An overflowing edge length cannot certify a wall separation.
+      if (flatLen === Infinity) {
+        hasInfiniteEdge = true;
+        continue;
+      }
+      const axisAligned: boolean = ex === 0 || ez === 0;
+      const ux: number = ex / flatLen;
+      const uz: number = ez / flatLen;
+      const uErr: number = axisAligned ? 0 : 8 * Number.EPSILON;
+      const uxLo: number = axisAligned ? ux : Math.max(-1, lowerSum(ux, -uErr));
+      const uxHi: number = axisAligned ? ux : Math.min(1, upperSum(ux, uErr));
+      const uzLo: number = axisAligned ? uz : Math.max(-1, lowerSum(uz, -uErr));
+      const uzHi: number = axisAligned ? uz : Math.min(1, upperSum(uz, uErr));
+      const flatLenPad: number = axisAligned
+        ? 0
+        : upperSum(upperProduct(4 * Number.EPSILON, flatLen), 4 * Number.MIN_VALUE);
+      const flatLenLo: number = Math.max(0, lowerSum(flatLen, -flatLenPad));
+      const flatLenHi: number = upperSum(flatLen, flatLenPad);
+
+      buf[write] = from.x;
+      buf[write + 1] = from.y;
+      buf[write + 2] = to.x;
+      buf[write + 3] = to.y;
+      buf[write + 4] = flatLen;
+      buf[write + 5] = flatLenLo;
+      buf[write + 6] = flatLenHi;
+      buf[write + 7] = ux;
+      buf[write + 8] = uxLo;
+      buf[write + 9] = uxHi;
+      buf[write + 10] = uz;
+      buf[write + 11] = uzLo;
+      buf[write + 12] = uzHi;
+
+      if (!levelPlane) {
+        buf[write + 13] = slopeX !== 0 ? signedProdLo(-slopeX, from.x) : 0;
+        buf[write + 14] = slopeX !== 0 ? signedProdHi(-slopeX, from.x) : 0;
+        buf[write + 15] = slopeZ !== 0 ? signedProdLo(-slopeZ, from.y) : 0;
+        buf[write + 16] = slopeZ !== 0 ? signedProdHi(-slopeZ, from.y) : 0;
+        buf[write + 17] = slopeX !== 0 ? signedProdLo(-slopeX, to.x) : 0;
+        buf[write + 18] = slopeX !== 0 ? signedProdHi(-slopeX, to.x) : 0;
+        buf[write + 19] = slopeZ !== 0 ? signedProdLo(-slopeZ, to.y) : 0;
+        buf[write + 20] = slopeZ !== 0 ? signedProdHi(-slopeZ, to.y) : 0;
+        buf[write + 21] = height + slopeX * from.x + slopeZ * from.y;
+        buf[write + 22] = height + slopeX * to.x + slopeZ * to.y;
+
+        const esLo: number = lowerSum(
+          mulIntLo(slopeX, slopeX, uxLo, uxHi),
+          mulIntLo(slopeZ, slopeZ, uzLo, uzHi),
+        );
+        const esHi: number = upperSum(
+          mulIntHi(slopeX, slopeX, uxLo, uxHi),
+          mulIntHi(slopeZ, slopeZ, uzLo, uzHi),
+        );
+        const edgeSlope: number = slopeX * ux + slopeZ * uz;
+        const secant: number = AutoMovieGeometryMath.hypot(1, edgeSlope);
+        const esMin: number = intervalAbsMin(esLo, esHi);
+        const esMax: number = intervalAbsMax(esLo, esHi);
+        const secLo: number = Math.max(1, lowerHypot3(1, esMin, 0));
+        const secHi: number = upperHypot3(1, esMax, 0);
+        buf[write + 23] = esLo;
+        buf[write + 24] = esHi;
+        buf[write + 25] = edgeSlope;
+        buf[write + 26] = secant;
+        buf[write + 27] = secLo;
+        buf[write + 28] = secHi;
+        buf[write + 29] = lowerDivPos(1, secHi);
+        buf[write + 30] = upperDiv(1, secLo);
+        buf[write + 31] = esLo >= 0 ? lowerDivPos(esLo, secHi) : -upperDiv(-esLo, secLo);
+        buf[write + 32] = esHi >= 0 ? upperDiv(esHi, secLo) : -lowerDivPos(-esHi, secHi);
+      }
+      write += stride;
+    }
+  }
+  const packed: Float64Array = write === buf.length ? buf : buf.subarray(0, write);
+  return { ground, edges: packed, hasInfiniteEdge };
 }
 
 function lowerHypot3(x: number, y: number, z: number): number {

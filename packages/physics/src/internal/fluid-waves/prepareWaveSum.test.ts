@@ -5,6 +5,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMoviePhysicsFluidWaves } from "../../fluid/AutoMoviePhysicsFluidWaves";
 import type { IFluidWave } from "./IFluidWave";
+import type { IPackedWaveTable } from "./IPackedWaveTable";
 import { encloseTrigError } from "./encloseTrigError";
 import { prepareWaveSum } from "./prepareWaveSum";
 import { screenTrigCosineError } from "./screenTrigCosineError";
@@ -59,6 +60,78 @@ test.each([8, 16])("packs the shifts of %i waves once for reach, displacement an
   }
   assert.equal(surface.reach, 0);
   assert.equal(reads, 4 * count);
+});
+
+test.each([8, 16])("forward reads skip %i flat shift pairs but retain signed zero and exact replay", (count): void => {
+  let reads: number = 0;
+  const column = (value: number): Float64Array => new Float64Array(count).fill(value);
+  const shifts = (value: number): Float64Array => new Proxy(column(value), {
+    get(target, key) {
+      if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+      return Reflect.get(target, key, target);
+    },
+  });
+  const sea = (level: number, displacement: number): AutoMoviePhysicsFluidWaves.IPrepared => {
+    const table: IPackedWaveTable = {
+      count,
+      ampArr: column(1 / count),
+      kxArr: column(1),
+      kzArr: column(0),
+      phaseArr: column(0),
+      freqArr: column(1),
+      shiftXArr: shifts(displacement / count),
+      shiftZArr: shifts(0),
+      slopeXArr: column(1 / count),
+      slopeZArr: column(0),
+      riseRateArr: column(1 / count),
+      travelXArr: column(displacement / count),
+      travelZArr: column(0),
+    };
+    return prepareWaveSum(level, 1, displacement, 1, table);
+  };
+  for (const displacement of [0, 0.25]) {
+    reads = 0;
+    const surface = sea(0, displacement);
+    assert.equal(reads, 2 * count);
+    const x: number = Math.PI / 2;
+    const frame = surface.lagrangian([x, 2])(0);
+    const position: Float64Array = new Float64Array(3);
+    const normal: Float64Array = new Float64Array(3);
+    reads = 0;
+    const point = surface.particle(x, 2, 0);
+    closeVector(point, { x: x - displacement, y: 0, z: 2 }, 1e-14);
+    frame.sampleInto(0, position);
+    assert.deepEqual([...position], [point.x, point.y, point.z]);
+    frame.sampleInto(0, position, 0, normal);
+    assert.deepEqual([...position], [point.x, point.y, point.z]);
+    close(normal[0]!, Math.SQRT1_2, 1e-14);
+    close(normal[1]!, Math.SQRT1_2, 1e-14);
+    close(normal[2]!, 0, 1e-14);
+    if (displacement === 0) assert.equal(reads, 0);
+    else assert.ok(reads > 0 && reads <= 6 * count);
+    assert.deepEqual(surface.particle(x, 2, 0), point);
+  }
+  const flatSea = sea(0, 0);
+  assert.ok(Object.is(flatSea.particle(-0, 2, 0).x, -0));
+  assert.ok(Object.is(flatSea.particle(-0, 2, Math.PI / 2).x, 0));
+  const high = sea(18_014_398_509_481_984, 0);
+  const position: Float64Array = Float64Array.of(1, 2, 3);
+  const frame = high.lagrangian([0, 2])(0);
+  reads = 0;
+  assert.throws(() => high.particle(0, 2, 0), RangeError);
+  assert.throws(() => frame.sampleInto(0, position), RangeError);
+  assert.deepEqual([...position], [1, 2, 3]);
+  assert.ok(reads > 0);
+});
+
+test("still ground refuses unrepresentable heights for independent normal reads too", () => {
+  for (const level of [Infinity, -Infinity]) {
+    const ground = prepareWaveSum(level, 0, 0, 0, []).ground(0);
+    assert.throws(() => ground.height(1, 2), RangeError);
+    assert.throws(() => ground.sample!(1, 2), RangeError);
+    assert.throws(() => ground.normal!(1, 2), RangeError);
+  }
+  assert.deepEqual(prepareWaveSum(3, 0, 0, 0, []).ground(0).normal!(1, 2), { x: 0, y: 1, z: 0 });
 });
 
 test("reads an undisplaced wave in closed form", () => {
@@ -1038,6 +1111,11 @@ test("#8152: public wave preparation keeps independent order-invariant inverse r
     //     reads allocate 0 typed buffers, and fused ground.sample runs strictly fewer trig pairs
     //     than separate ground.height + ground.normal.
     const groundBind = observeTypedBuffers(() => btSurface.ground(0));
+    const fixedBind = observeTypedBuffers(() => btSurface.frame(0));
+    assert.ok(fixedBind.stats.count <= 1 && fixedBind.stats.bytes <= 8 * count);
+    const fixedRead = observeTypedBuffers(() => fixedBind.value(0.25, 0));
+    assert.equal(fixedRead.stats.count, 0);
+    assert.deepEqual(fixedRead.value, btSurface.at(0.25, 0, 0));
     const gBt = groundBind.value;
     assert.ok(groundBind.stats.count <= 1 && groundBind.stats.bytes <= 8 * count);
     observedPairs.length = 0;
@@ -1068,8 +1146,8 @@ test("#8152: public wave preparation keeps independent order-invariant inverse r
     // 7e. Flat sea (D = 0): prepare skips 4 Jacobian Float64Arrays + Int32Array (<= 22 buffers),
     //     and at() runs zero inverse trials (exactly M trig pairs) with 0 typed allocations.
     const { surface: flatSurface, stats: flatPrepStats } = observePrepare(flatSpecs);
-    const maxFlatPrepBytes: number = 8 * (17 * count + 12);
-    assert.ok(flatPrepStats.count > 0 && flatPrepStats.count <= 22);
+    const maxFlatPrepBytes: number = 8 * (16 * count + 12);
+    assert.ok(flatPrepStats.count > 0 && flatPrepStats.count <= 21);
     assert.ok(flatPrepStats.bytes > 0 && flatPrepStats.bytes <= maxFlatPrepBytes);
     assert.ok(
       flatPrepStats.count < prepStats.count && flatPrepStats.bytes < prepStats.bytes,
@@ -1108,7 +1186,13 @@ test("#8152: public wave preparation keeps independent order-invariant inverse r
     const mixedSpecs: readonly IWaveSpec[] = equalSpecs.map((w, idx) =>
       idx < halfCount ? { ...w, steepness: 0.95 / halfCount } : { ...w, steepness: 0 },
     );
-    const { surface: mixedSurface } = observePrepare(mixedSpecs);
+    const { surface: mixedSurface, stats: mixedStats } = observePrepare(mixedSpecs);
+    assert.ok(mixedStats.bytes <= 8 * (17 * count + 4 * halfCount + 12) + 4 * halfCount);
+    observedPairs.length = 0;
+    const flatParticle = observeTypedBuffers(() => flatSurface.particle(0.25, 0, 0));
+    assert.equal(observedPairs.length, 0);
+    assert.equal(flatParticle.stats.count, 0);
+    assert.equal(flatParticle.value.y, flatRun.value.height);
     observedPairs.length = 0;
     const mixedFull = observeTypedBuffers(() => mixedSurface.at(0.25, 0, 0));
     const mixedFullPairs: number = observedPairs.length;
@@ -1243,6 +1327,15 @@ test("counts directed wave angle proofs", () => {
     assert.equal(screenTrigCosineError(1e16, 0), Infinity);
     assert.equal(screenTrigCosineError(0.5, 2), Infinity);
     assert.equal(screenTrigCosineError(0.5, 0), Infinity);
+    for (const angle of [-5.5, -3.25, -1.8, 0, 0.7, 1.5, 3, 4.8, 6.5]) {
+      const sine: number = AutoMovieGeometryMath.sin(angle);
+      const cosine: number = AutoMovieGeometryMath.cos(angle);
+      const screened: number = screenTrigCosineError(angle, cosine, sine);
+      assert.ok(screened <= AutoMovieGeometryMath.pow(2, -27));
+      assert.ok(encloseTrigError(angle, sine, cosine, errOut));
+      assert.ok(errOut[0]! <= screened && errOut[1]! <= screened);
+      if (angle !== 0) assert.equal(screenTrigCosineError(angle, cosine, -sine), Infinity);
+    }
 
     for (const count of [8, 16]) {
       const flatWaves = Array.from({ length: count }, (_, idx) => ({
@@ -1270,6 +1363,46 @@ test("counts directed wave angle proofs", () => {
         screenedFlat.calls < oldControl.calls,
         `M=${count}: screened flat ground.height (${screenedFlat.calls}) must beat directed control (${oldControl.calls})`,
       );
+      const particle = withAdjCount(() => flatPrep.value.particle(0.35, 0, 0));
+      assert.ok(particle.calls < oldControl.calls);
+      assert.equal(particle.value.y, screenedFlat.value);
+      const frame = flatPrep.value.frame(0.37);
+      const direct = withAdjCount(() => flatPrep.value.at(0.35, 0, 0.37));
+      const bound = withAdjCount(() => frame(0.35, 0));
+      assert.deepEqual(bound.value, direct.value);
+      assert.ok(bound.calls < direct.calls);
+      const pairControl = withAdjCount(() => {
+        for (const wave of flatWaves) {
+          const angle: number = 0.35 + (wave.phase * Math.PI) / 180;
+          assert.ok(encloseTrigError(angle, AutoMovieGeometryMath.sin(angle), AutoMovieGeometryMath.cos(angle), errOut));
+        }
+      });
+      const seconds = 0.125;
+      const clockControl = withAdjCount(() => {
+        const angle = Math.sqrt(G) * seconds;
+        for (let i = 0; i < count; ++i)
+          assert.ok(encloseTrigError(angle, AutoMovieGeometryMath.sin(angle), AutoMovieGeometryMath.cos(angle), errOut));
+      });
+      const bind = withAdjCount(() => flatPrep.value.lagrangian([0.35, 0]));
+      const clock = withAdjCount(() => bind.value(seconds));
+      const position = new Float64Array(3);
+      const normal = new Float64Array(3);
+      clock.value.sampleInto(0, position, 0, normal);
+      const reference = flatPrep.value.at(0.35, 0, seconds);
+      closeVector({ x: position[0]!, y: position[1]!, z: position[2]! },
+        { x: 0.35, y: reference.height, z: 0 }, 2e-15);
+      closeVector({ x: normal[0]!, y: normal[1]!, z: normal[2]! }, reference.normal, 2e-15);
+      assert.ok(
+        bind.calls < pairControl.calls && clock.calls < clockControl.calls,
+        `M=${count}: rest ${bind.calls}/${pairControl.calls}, time ${clock.calls}/${clockControl.calls}`,
+      );
+      const full = withAdjCount(() => flatPrep.value.at(0.35, 0, 0));
+      assert.ok(
+        full.calls < pairControl.calls,
+        `M=${count}: full sample ${full.calls} vs directed pairs ${pairControl.calls}`,
+      );
+      assert.deepEqual(full.value.normal, gFlat.normal!(0.35, 0));
+      assert.equal(full.value.height, screenedFlat.value);
       // Bit-identical height to full sample on ordinary coordinates.
       assert.ok(Object.is(screenedFlat.value, flatPrep.value.at(0.35, 0, 0).height));
 
@@ -1305,6 +1438,20 @@ test("counts directed wave angle proofs", () => {
       );
       assert.equal(dispPrep.success, true);
       const gDisp = dispPrep.value.ground(0);
+      const moved = withAdjCount(() => dispPrep.value.particle(0.3, 0, 0));
+      const movedControl = withAdjCount(() => {
+        const sine: number = AutoMovieGeometryMath.sin(0.3);
+        const cosine: number = AutoMovieGeometryMath.cos(0.3);
+        for (let i: number = 0; i < count; ++i)
+          assert.ok(encloseTrigError(0.3, sine, cosine, errOut));
+      });
+      assert.ok(moved.calls < movedControl.calls);
+      assert.ok(
+        moved.calls < pairControl.calls,
+        `M=${count}: displaced particle ${moved.calls} vs directed pairs ${pairControl.calls}`,
+      );
+      assert.ok(moved.value.x < 0.3);
+      assert.ok(Math.abs(moved.value.y - 0.5 * AutoMovieGeometryMath.cos(0.3)) < 1e-15);
       const dispHeight = withAdjCount(() => gDisp.height(0.3, 0));
       const dispFull = withAdjCount(() => gDisp.sample!(0.3, 0));
       assert.ok(Object.is(dispHeight.value, dispFull.value.height));
@@ -1573,4 +1720,117 @@ test("counts scaling products across repeated normal reads", () => {
   const lNorm = new Float64Array(3);
   steepPrep.value.lagrangian([0, 0])(0).sampleInto(0, lPos, 0, lNorm, 0);
   assert.deepEqual(Array.from(lNorm), [0, 1, 0]);
+});
+
+test("keeps unknown Lagrangian trig bounds unclamped, runs lazy table refine once, and certifies tight-screen normals without allocations (#8829)", () => {
+  const G: number = 9.80665;
+  const origAdj = AutoMovieGeometryMath.adjacentFloat64;
+  let adjCalls: number = 0;
+  const countAdj = <T>(fn: () => T): { value: T; calls: number } => {
+    const start: number = adjCalls;
+    return { value: fn(), calls: adjCalls - start };
+  };
+  (AutoMovieGeometryMath as { adjacentFloat64: typeof origAdj }).adjacentFloat64 = (
+    value: number,
+    up: boolean,
+  ): number => {
+    ++adjCalls;
+    return origAdj(value, up);
+  };
+  try {
+    // 1. Unknown Lagrangian trig bounds (`Infinity` from rest place 1 at x = 1e16):
+    //    place 0 still certifies exact position/normal via per-wave fallback, place 1 throws
+    //    atomically without mutating Float64 or Float32 sentinels, and lazy refine() caches
+    //    tightRest/tightCombined so repeat samples avoid repeating the full table refine.
+    for (const count of [8, 16]) {
+      const waves = Array.from({ length: count }, () => ({
+        direction: { x: 1, y: 0, z: 0 },
+        amplitude: 0.5 / count,
+        length: 2 * Math.PI,
+        steepness: 0.25 / count,
+        phase: 0,
+      }));
+      const prep = AutoMoviePhysicsFluidWaves.prepare(
+        { type: "gerstner", level: 0, waves },
+        G,
+      );
+      assert.equal(prep.success, true);
+      const plan = prep.value.lagrangian([0.25, 0, 1e16, 0]);
+      const frame = plan(0);
+      const pos64 = new Float64Array(3);
+      const norm64 = new Float64Array(3);
+      const expected0 = prep.value.particle(0.25, 0, 0);
+      const expectedAt0 = prep.value.at(expected0.x, expected0.z, 0);
+      const firstRead = countAdj(() => frame.sampleInto(0, pos64, 0, norm64, 0));
+      closeVector({ x: pos64[0]!, y: pos64[1]!, z: pos64[2]! }, expected0, 1e-12);
+      closeVector({ x: norm64[0]!, y: norm64[1]!, z: norm64[2]! }, expectedAt0.normal, 1e-3);
+      const repeatRead = countAdj(() => frame.sampleInto(0, pos64, 0, norm64, 0));
+      closeVector({ x: pos64[0]!, y: pos64[1]!, z: pos64[2]! }, expected0, 1e-12);
+      closeVector({ x: norm64[0]!, y: norm64[1]!, z: norm64[2]! }, expectedAt0.normal, 1e-3);
+      assert.ok(
+        repeatRead.calls < firstRead.calls,
+        `M=${count}: repeat sampleInto (${repeatRead.calls}) must reuse cached refine vs first (${firstRead.calls})`,
+      );
+      const sent64 = Float64Array.of(7, 8, 9);
+      const sentNorm64 = Float64Array.of(4, 5, 6);
+      assert.throws(() => frame.sampleInto(1, sent64, 0, sentNorm64, 0), RangeError);
+      assert.deepEqual([...sent64], [7, 8, 9]);
+      assert.deepEqual([...sentNorm64], [4, 5, 6]);
+      const sent32 = Float32Array.of(7, 8, 9);
+      const sentNorm32 = Float32Array.of(4, 5, 6);
+      assert.throws(() => frame.sampleInto(1, sent32, 0, sentNorm32, 0), RangeError);
+      assert.deepEqual([...sent32], [7, 8, 9]);
+      assert.deepEqual([...sentNorm32], [4, 5, 6]);
+    }
+  } finally {
+    (AutoMovieGeometryMath as { adjacentFloat64: typeof origAdj }).adjacentFloat64 = origAdj;
+  }
+
+  // 2. Tight-screen normal retry control: steepness = 1 - 5e-7 at rest (0, 0), t = 0 makes coarse
+  //    SCREEN_BOUND = 2^-27 fail the O(1) 0.5° normal cone (2^-27 / 5e-7 > sin 0.5°), so the
+  //    `screened` tight retry certifies the exact vertical normal via encloseTrigError with
+  //    zero typed-buffer allocations and full parity across Eulerian & Lagrangian readers.
+  const tightSteep = AutoMoviePhysicsFluidWaves.prepare(
+    {
+      type: "gerstner",
+      level: 0,
+      waves: [
+        { direction: { x: 1, y: 0, z: 0 }, amplitude: 1, length: 2 * Math.PI, steepness: 1 - 5e-7, phase: 0 },
+      ],
+    },
+    G,
+  );
+  assert.equal(tightSteep.success, true);
+  const OrigFloat64 = globalThis.Float64Array;
+  let tightAllocs: number = 0;
+  const gTight = tightSteep.value.ground(0.001);
+  const fTight = tightSteep.value.frame(0.001);
+  const lTight = tightSteep.value.lagrangian([0, 0])(0.001);
+  const pTight = new Float64Array(3);
+  const nTight = new Float64Array(3);
+  (globalThis as { Float64Array: typeof Float64Array }).Float64Array = new Proxy(OrigFloat64, {
+    construct(target, argArray, newTarget) {
+      ++tightAllocs;
+      return Reflect.construct(target, argArray, newTarget);
+    },
+  });
+  let atSample: AutoMoviePhysicsFluidWaves.ISample;
+  let frameSample: AutoMoviePhysicsFluidWaves.ISample;
+  let groundNormal: IAutoMovieVector3 | null;
+  let groundSample: { readonly height: number; readonly normal: IAutoMovieVector3 | null };
+  try {
+    atSample = tightSteep.value.at(0, 0, 0.001);
+    frameSample = fTight(0, 0);
+    groundNormal = gTight.normal!(0, 0);
+    groundSample = gTight.sample!(0, 0);
+    lTight.sampleInto(0, pTight, 0, nTight, 0);
+  } finally {
+    (globalThis as { Float64Array: typeof Float64Array }).Float64Array = OrigFloat64;
+  }
+  assert.equal(tightAllocs, 0, "tight-screen normal retry must allocate 0 Float64Arrays");
+  assert.deepEqual(frameSample, atSample);
+  assert.deepEqual(groundNormal, atSample.normal);
+  assert.equal(groundSample.height, atSample.height);
+  assert.deepEqual(groundSample.normal, atSample.normal);
+  assert.ok(atSample.normal.y > 0 && nTight[1]! > 0);
 });

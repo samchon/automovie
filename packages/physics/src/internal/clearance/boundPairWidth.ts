@@ -15,6 +15,9 @@ import { turnDirection } from "./turnDirection";
 import { upperProduct } from "./upperProduct";
 import { upperSum } from "./upperSum";
 
+const ROT_Q: { x: number; y: number; z: number; w: number } = { x: 0, y: 0, z: 0, w: 1 };
+const ROT_V: { x: number; y: number; z: number } = { x: 0, y: 0, z: 0 };
+
 /**
  * Read how wide the gap of a pair is along one direction at both ends of a span, and
  * give the lesser. The direction is fixed in the link that carries both.
@@ -45,7 +48,7 @@ export function boundPairWidth(
   if (ground !== undefined) {
     const groundPart: IClearancePart = a.hull === null ? a : b;
     const solidPart: IClearancePart = a.hull === null ? b : a;
-    let maxHeight: number = -Infinity;
+    let plane: IClearanceGround = ground;
     for (const solid of groundPart.solids) {
       if (
         solid.type !== "ground" ||
@@ -53,17 +56,12 @@ export function boundPairWidth(
         solid.slopeZ !== ground.slopeZ
       )
         return -Infinity;
-      if (solid.height > maxHeight) maxHeight = solid.height;
+      if (solid.height > plane.height) plane = solid;
     }
-    const plane = {
-      height: maxHeight,
-      slopeX: ground.slopeX,
-      slopeZ: ground.slopeZ,
-      steep: ground.steep,
-    };
-    const bounds: Float64Array = new Float64Array(3);
-    const first: number = groundGap(solidPart, plane, from, scratch, bounds);
-    const last: number = groundGap(solidPart, plane, to, scratch, bounds);
+    // Only the enclosed height is needed, so planeOffset can overwrite
+    // the rotated point in the caller's scratch.
+    const first: number = groundGap(solidPart, plane, from, scratch, scratch);
+    const last: number = groundGap(solidPart, plane, to, scratch, scratch);
     if (widths) {
       widths[0] = first;
       widths[1] = last;
@@ -74,16 +72,21 @@ export function boundPairWidth(
     }
     return Math.min(first, last);
   }
-  let [x, y, z]: [number, number, number] = [normal[0]!, normal[1]!, normal[2]!];
+  let x: number = normal[0]!;
+  let y: number = normal[1]!;
+  let z: number = normal[2]!;
   const wantReverse: boolean = reverseWidths !== undefined;
   let first: number;
   let firstRev: number = 0;
   if (wantReverse) {
-    const [f, r] = betweenBoth(from);
-    first = f;
-    firstRev = r;
+    reachBoth(a, from);
+    const aPos: number = scratch[0]!;
+    const aNeg: number = scratch[1]!;
+    reachBoth(b, from);
+    first = -aPos - scratch[1]!;
+    firstRev = -aNeg - scratch[0]!;
   } else {
-    first = between(from);
+    first = -reach(a, from, 1) - reach(b, from, -1);
   }
   if (common >= 0) {
     turnDirection(from, 7 * common, -1, x, y, z, scratch);
@@ -96,49 +99,45 @@ export function boundPairWidth(
       scratch[2]!,
       scratch,
     );
-    [x, y, z] = [scratch[0]!, scratch[1]!, scratch[2]!];
+    x = scratch[0]!;
+    y = scratch[1]!;
+    z = scratch[2]!;
   }
   let last: number;
   let lastRev: number = 0;
   if (wantReverse) {
-    const [f, r] = betweenBoth(to);
-    last = f;
-    lastRev = r;
+    reachBoth(a, to);
+    const aPos: number = scratch[0]!;
+    const aNeg: number = scratch[1]!;
+    reachBoth(b, to);
+    last = -aPos - scratch[1]!;
+    lastRev = -aNeg - scratch[0]!;
   } else {
-    last = between(to);
+    last = -reach(a, to, 1) - reach(b, to, -1);
   }
   if (widths) {
     widths[0] = first;
     widths[1] = last;
   }
   if (reverseWidths) {
-    if (wantReverse) {
-      reverseWidths[0] = firstRev;
-      reverseWidths[1] = lastRev;
-    } else {
-      reverseWidths[0] = first;
-      reverseWidths[1] = last;
-    }
+    reverseWidths[0] = firstRev;
+    reverseWidths[1] = lastRev;
   }
   return Math.min(first, last);
 
-  function between(places: Float64Array): number {
-    return -reach(a, places, 1) - reach(b, places, -1);
-  }
-  function betweenBoth(places: Float64Array): readonly [number, number] {
-    const [aPos, aNeg] = reachBoth(a, places);
-    const [bPos, bNeg] = reachBoth(b, places);
-    return [-aPos - bNeg, -aNeg - bPos];
-  }
-  /** How far a side reaches along `+dir` and `-dir` in a single corner pass. */
-  function reachBoth(
-    part: IClearancePart,
-    places: Float64Array,
-  ): readonly [number, number] {
+  /** Write how far a side reaches along `+dir` and `-dir` into scratch in one pass. */
+  function reachBoth(part: IClearancePart, places: Float64Array): void {
     const { link, hull } = part;
-    if (hull === null || !hull.length) return [Infinity, Infinity];
+    if (hull === null || !hull.length) {
+      scratch[0] = Infinity;
+      scratch[1] = Infinity;
+      return;
+    }
     const box = singleBox(part);
-    if (box !== null) return boxReachBoth(box, link, 7 * a.link, places, x, y, z, scratch);
+    if (box !== null) {
+      boxReachBoth(box, link, 7 * a.link, places, x, y, z, scratch);
+      return;
+    }
     let pos: number = -Infinity;
     let neg: number = -Infinity;
     for (let at: number = 0; at < hull.length; at += 4) {
@@ -158,7 +157,8 @@ export function boundPairWidth(
       if (p > pos) pos = p;
       if (n > neg) neg = n;
     }
-    return [pos, neg];
+    scratch[0] = pos;
+    scratch[1] = neg;
   }
   /** How far a side reaches along the direction, or against it. */
   function reach(
@@ -171,8 +171,8 @@ export function boundPairWidth(
     if (hull === null || !hull.length) return Infinity;
     const box = singleBox(part);
     if (box !== null) {
-      const [pos, neg] = boxReachBoth(box, link, 7 * a.link, places, x, y, z, scratch);
-      return sign === 1 ? pos : neg;
+      boxReachBoth(box, link, 7 * a.link, places, x, y, z, scratch);
+      return sign === 1 ? scratch[0]! : scratch[1]!;
     }
     for (let at: number = 0; at < hull.length; at += 4) {
       const scale: number = projectCorner(
@@ -220,19 +220,20 @@ function groundGap(
     let ly: number = scratch[1]!;
     let lz: number = scratch[2]!;
     if (rotation.x !== 0 || rotation.y !== 0 || rotation.z !== 0) {
-      const r = AutoMovieGeometryQuaternion.rotateVector(
-        { x: -rotation.x, y: -rotation.y, z: -rotation.z, w: rotation.w },
-        { x: lx, y: ly, z: lz },
-      );
-      lx = r.x;
-      ly = r.y;
-      lz = r.z;
+      ROT_Q.x = -rotation.x;
+      ROT_Q.y = -rotation.y;
+      ROT_Q.z = -rotation.z;
+      ROT_Q.w = rotation.w;
+      ROT_V.x = lx;
+      ROT_V.y = ly;
+      ROT_V.z = lz;
+      AutoMovieGeometryQuaternion.rotateVectorInto(ROT_Q, ROT_V, ROT_V);
+      lx = ROT_V.x;
+      ly = ROT_V.y;
+      lz = ROT_V.z;
     }
     const { x: hx, y: hy, z: hz } = box.halfExtents;
-    const rawSteep: number =
-      plane.slopeX === 0 && plane.slopeZ === 0
-        ? 1
-        : AutoMovieGeometryMath.hypot(plane.slopeX, 1, plane.slopeZ);
+    const rawSteep: number = plane.steep;
     const steepErr: number =
       plane.slopeX === 0 && plane.slopeZ === 0
         ? 0
@@ -314,7 +315,7 @@ function singleBox({ solids }: IClearancePart): IBoxSolid | null {
 
 /**
  * Closed-form support of a single-solid box along `+d` and `-d` without projecting
- * or reading its 8-corner hull array.
+ * or reading its 8-corner hull array, writing the two supports to scratch.
  */
 function boxReachBoth(
   box: IBoxSolid,
@@ -325,7 +326,7 @@ function boxReachBoth(
   y: number,
   z: number,
   scratch: Float64Array,
-): readonly [number, number] {
+): void {
   const link: number = 7 * linkIndex;
   turnDirection(places, link, -1, x, y, z, scratch);
   let lx: number = scratch[0]!;
@@ -333,11 +334,17 @@ function boxReachBoth(
   let lz: number = scratch[2]!;
   const { rotation, position } = box.transform;
   if (rotation.x !== 0 || rotation.y !== 0 || rotation.z !== 0) {
-    const r = AutoMovieGeometryQuaternion.rotateVector(
-      { x: -rotation.x, y: -rotation.y, z: -rotation.z, w: rotation.w },
-      { x: lx, y: ly, z: lz },
-    );
-    lx = r.x; ly = r.y; lz = r.z;
+    ROT_Q.x = -rotation.x;
+    ROT_Q.y = -rotation.y;
+    ROT_Q.z = -rotation.z;
+    ROT_Q.w = rotation.w;
+    ROT_V.x = lx;
+    ROT_V.y = ly;
+    ROT_V.z = lz;
+    AutoMovieGeometryQuaternion.rotateVectorInto(ROT_Q, ROT_V, ROT_V);
+    lx = ROT_V.x;
+    ly = ROT_V.y;
+    lz = ROT_V.z;
   }
   const { x: hx, y: hy, z: hz } = box.halfExtents;
   const radius: number = Math.abs(lx) * hx + Math.abs(ly) * hy + Math.abs(lz) * hz;
@@ -360,7 +367,8 @@ function boxReachBoth(
     2 * (hx + hy + hz);
   const error: number = 512 * (Number.EPSILON * scale + Number.MIN_VALUE);
   const pad: number = radius + error;
-  return [centerDot + pad, -centerDot + pad];
+  scratch[0] = centerDot + pad;
+  scratch[1] = -centerDot + pad;
 }
 
 function findGround(

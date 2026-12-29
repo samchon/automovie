@@ -120,7 +120,7 @@ export function prepareFluidWaves(
     const dx: number = sea.wind.x / windSpeed;
     const dz: number = sea.wind.z / windSpeed;
     // Store active drawn modes directly in one compact typed buffer (zero IWave objects).
-    const modes = new Float64Array(count * MODE_STRIDE);
+    let modes: Float64Array | null = null;
     let activeCount: number = 0;
     let totalSlope: number = 0;
     for (const mode of AutoMovieGeometrySpectralField.drawSpatial({
@@ -150,6 +150,7 @@ export function prepareFluidWaves(
       if (amplitude === 0) continue;
       const slope: number = amplitude * k;
       totalSlope += slope;
+      modes ??= new Float64Array(count * MODE_STRIDE);
       const base: number = activeCount * MODE_STRIDE;
       modes[base] = mode.vector.x;
       modes[base + 1] = mode.vector.z;

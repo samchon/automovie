@@ -1,7 +1,7 @@
 import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieRigSolid } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import type { IClearanceGround } from "./IClearanceGround";
@@ -81,11 +81,12 @@ const placeAt = (x: number, y: number, z: number, turn: number): Float64Array =>
 
 /** The least distance of all corners from the ground, each one read against its face and its rims. */
 function nearestCorner(places: Float64Array): number {
+  const work = createClearanceWorkspace([BOX]);
   const [point, spot] = [new Float64Array(3), new Float64Array(7)];
   let least: number = Infinity;
   for (let at: number = 0; at < 3 * corners.count; at += 3) {
     placePoint(places, 0, corners.vertices, at, point);
-    least = Math.min(least, readGroundSpot(GROUND, point[0]!, point[1]!, point[2]!, spot) - corners.radius);
+    least = Math.min(least, readGroundSpot(GROUND, work, point[0]!, point[1]!, point[2]!, spot) - corners.radius);
   }
   return least;
 }
@@ -271,16 +272,16 @@ test("readGroundSpot returns immediately for points above the face without scann
     const counted: IClearanceGround = { ...ground, rings: trackedRings };
     const spot: Float64Array = new Float64Array(7);
 
-    // 1. Above the face inside the polygon: reads ring corners ONLY inside holds(foot), ZERO edge-wall loop reads!
+    const work = createClearanceWorkspace([]);
     cornerReads = 0;
-    const aboveDist: number = readGroundSpot(counted, 0.5, 1.25, -0.3, spot);
+    const aboveDist: number = readGroundSpot(counted, work, 0.5, 1.25, -0.3, spot);
     const aboveReads: number = cornerReads;
+    assert.equal(work.groundWalls, undefined);
     assert.ok(Math.abs(aboveDist - 1.0) < 1e-12);
     assert.deepEqual([spot[4], spot[5], spot[6]], [0, -1, 0]);
 
-    // 2. Negative control — below the face (inside solid): MUST scan boundary walls in addition to holds()!
     cornerReads = 0;
-    const belowDist: number = readGroundSpot(counted, 4.9, -2.0, 0, spot);
+    const belowDist: number = readGroundSpot(counted, work, 4.9, -2.0, 0, spot);
     const belowReads: number = cornerReads;
     // Near the r = 5 rim at x = 4.9, distance to vertical wall (0.1 m) is much closer than depth 2.25 m.
     assert.ok(Math.abs(belowDist - -0.1) < 0.05, `expected near -0.1, got ${belowDist}`);
@@ -288,5 +289,104 @@ test("readGroundSpot returns immediately for points above the face without scann
       belowReads > aboveReads + sides,
       `sides=${sides}: below-face must scan wall edges (${belowReads}) whereas above-face skips them (${aboveReads})`,
     );
+  }
+});
+
+test("readGroundDistance collapses single-corner queries to one spot and folds wall edges with bit-exact parity at N=16 and 32", (): void => {
+  const sphere = gather({
+    kind: "sphere",
+    id: "unit-ball",
+    material: "wood",
+    radius: 0.15,
+    transform: UPRIGHT,
+  });
+  assert.ok(sphere.type === "convex");
+  const sphereWork = createClearanceWorkspace([sphere]);
+  const boxWork = createClearanceWorkspace([BOX]);
+
+  // 1. Single-corner sphere over hole, rim, and below ground reads ground rings strictly once (down from 3).
+  let rims: number = 0;
+  const countedGround: IClearanceGround = {
+    ...GROUND,
+    get rings(): IClearanceGround["rings"] {
+      ++rims;
+      return GROUND.rings;
+    },
+  };
+  for (const [x, y, z] of [[0.1, 0.5, 0.1], [2.2, 0.5, 0], [1.2, -0.5, 1.2], [1.2, 1.5, 1.2]] as const) {
+    rims = 0;
+    const places: Float64Array = placeAt(x, y, z, 35);
+    assert.ok(readGroundDistance(sphere.corners, 0, 0, countedGround, places, Infinity, sphereWork, sphereWork.trial));
+    assert.equal(rims, 1, `sphere at (${x},${y},${z}) must read rings once, got ${rims}`);
+  }
+  // Multi-corner box over hole reuses lowest spot (count + 1 = 9 reads, down from 10).
+  rims = 0;
+  assert.ok(readGroundDistance(corners, 0, 0, countedGround, placeAt(0.1, 1, 0, 0), Infinity, boxWork, boxWork.trial));
+  assert.equal(rims, corners.count + 1);
+
+  // 2. Folded wall edges + bounds2D reject + wall pruning preserve bit-exact parity vs fresh workspaces at sides = 16, 32.
+  for (const sides of [16, 32]) {
+    const boundary = Array.from({ length: sides }, (_, i) => {
+      const a: number = (2 * Math.PI * i) / sides;
+      return { x: 5 * AutoMovieGeometryMath.cos(a), z: 5 * AutoMovieGeometryMath.sin(a) };
+    });
+    const hole = Array.from({ length: 8 }, (_, i) => {
+      const a: number = (2 * Math.PI * i) / 8;
+      return { x: 0.8 * AutoMovieGeometryMath.cos(a), z: 0.8 * AutoMovieGeometryMath.sin(a) };
+    });
+    for (const sloped of [false, true]) {
+      const packed = gather({
+        kind: "terrain",
+        id: `poly-${sides}-${sloped ? "s" : "l"}`,
+        material: "soil",
+        ground: {
+          boundary,
+          holes: [hole],
+          rule: {
+            kind: "plane",
+            originHeight: 0.25,
+            slopeX: sloped ? 0.125 : 0,
+            slopeZ: sloped ? -0.0625 : 0,
+          },
+        },
+      } as unknown as IAutoMovieRigSolid) as IClearanceGround;
+      const warm = createClearanceWorkspace([BOX]);
+      const testPoses: readonly Float64Array[] = [
+        placeAt(0.1, 0.5, 0.1, 20),
+        placeAt(5.1, 0.5, 0.2, 40),
+        placeAt(4.8, -0.5, 0.1, 0),
+        placeAt(7.5, -0.5, 0, 15),
+        placeAt(2.0, 1.5, 0, 0),
+      ];
+      // Warm lazy folded edge cache on first query, then compare bit-for-bit and count warm hypot calls.
+      readGroundDistance(sphere.corners, 0, 0, packed, testPoses[0]!, Infinity, warm, warm.trial);
+      let packedHypots: number = 0;
+      let uncachedHypots: number = 0;
+      const hypotSpy = vi.spyOn(AutoMovieGeometryMath, "hypot");
+      try {
+        for (const p of testPoses) {
+          const wA = warm;
+          const wB = createClearanceWorkspace([BOX]);
+          const beforeA: number = hypotSpy.mock.calls.length;
+          const hitA: boolean = readGroundDistance(corners, 0, 0, packed, p, Infinity, wA, wA.trial);
+          packedHypots += hypotSpy.mock.calls.length - beforeA;
+          const beforeB: number = hypotSpy.mock.calls.length;
+          const hitB: boolean = readGroundDistance(corners, 0, 0, packed, p, Infinity, wB, wB.trial);
+          uncachedHypots += hypotSpy.mock.calls.length - beforeB;
+          assert.equal(hitA, hitB);
+          assert.equal(Object.is(wA.trial.near, wB.trial.near), true);
+          assert.equal(Object.is(wA.trial.far, wB.trial.far), true);
+          assert.deepEqual(wA.trial.pointA, wB.trial.pointA);
+          assert.deepEqual(wA.trial.pointB, wB.trial.pointB);
+          assert.deepEqual(wA.trial.normal, wB.trial.normal);
+        }
+      } finally {
+        hypotSpy.mockRestore();
+      }
+      assert.ok(
+        packedHypots < uncachedHypots,
+        `sides=${sides} sloped=${sloped}: folded edges (${packedHypots}) must use strictly fewer hypot calls than uncached (${uncachedHypots})`,
+      );
+    }
   }
 });

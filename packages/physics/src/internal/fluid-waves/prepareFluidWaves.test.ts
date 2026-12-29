@@ -452,13 +452,48 @@ test("counts conversions from wind modes to wave tables", () => {
       assert.ok(i32Count <= 1, `N=${count}: wind sea Int32Array count ${i32Count} > 1`);
       bytesByCount.set(count, bytes);
 
-      // Zero-choppiness wind sea skips the 4 Jacobian Float64Arrays and Int32Array.
+      // Zero-choppiness wind sea skips the packed 4*D Jacobian Float64Array, separate anglesAt
+      // Float64Array, and displaced Int32Array index buffer.
       f64Count = 0;
       i32Count = 0;
+      let flatBytes: number = 0;
+      const prevBytes: number = bytes;
+      bytes = 0;
       const flatWind = AutoMoviePhysicsFluidWaves.prepare(sea({ count, choppiness: 0 }), g);
+      flatBytes = bytes;
+      bytes = prevBytes;
       assert.equal(flatWind.success, true);
       assert.equal(i32Count, 0);
       assert.ok(f64Count <= 23, `N=${count}: flat wind sea Float64Array count ${f64Count} > 23`);
+      assert.ok(
+        flatBytes < prevBytes,
+        `N=${count}: flat wind sea bytes (${flatBytes}) must be strictly below displaced wind bytes (${prevBytes})`,
+      );
+
+      // Mixed-mode authored Gerstner check: half displaced + half flat waves allocates packed 4*D
+      // Jacobian + Int32Array proportional strictly to the displaced count D = count / 2.
+      const mixedWaves: IAutoMovieFluidWavesGerstner.IWave[] = Array.from({ length: count }, (_, i) => ({
+        direction: { x: 1, y: 0, z: 0 },
+        amplitude: 0.25 / count,
+        length: 2 * Math.PI,
+        steepness: i % 2 === 0 ? 0.4 / count : 0,
+        phase: 0,
+      }));
+      const fullDisplacedWaves: IAutoMovieFluidWavesGerstner.IWave[] = mixedWaves.map((w) => ({
+        ...w,
+        steepness: 0.4 / count,
+      }));
+      bytes = 0;
+      const mixedRes = AutoMoviePhysicsFluidWaves.prepare(gerstner(mixedWaves), g);
+      const mixedBytes: number = bytes;
+      bytes = 0;
+      const fullRes = AutoMoviePhysicsFluidWaves.prepare(gerstner(fullDisplacedWaves), g);
+      const fullBytes: number = bytes;
+      assert.equal(mixedRes.success, true);
+      assert.equal(fullRes.success, true);
+      // Half as many displaced waves saves exactly (count / 2) * (4 * 8 + 4) = 18 * count bytes
+      // from packed 4D Jacobian Float64Array + Int32Array displaced indices.
+      assert.equal(fullBytes - mixedBytes, (count / 2) * (4 * 8 + 4));
 
       // Capped choppiness still succeeds with warning only on cap.
       const capped = AutoMoviePhysicsFluidWaves.prepare(
@@ -481,4 +516,50 @@ test("counts conversions from wind modes to wave tables", () => {
   const b8: number = bytesByCount.get(8)!;
   const b16: number = bytesByCount.get(16)!;
   assert.ok(b16 > b8 && b16 - b8 <= (8 * 27 + 4) * 8, `wind bytes ${b8} -> ${b16}`);
+
+  // Low-work refusal & zero-active-mode lazy-`modes` controls: neither early refusals nor a
+  // drawn band whose Phillips density underflows to 0 on all modes allocates any typed buffers.
+  for (const count of [8, 16]) {
+    let refusedF64: number = 0;
+    let refusedI32: number = 0;
+    (globalThis as { Float64Array: typeof Float64Array }).Float64Array = new Proxy(OrigFloat64, {
+      construct(target, argArray, newTarget) {
+        ++refusedF64;
+        return Reflect.construct(target, argArray, newTarget);
+      },
+    });
+    (globalThis as { Int32Array: typeof Int32Array }).Int32Array = new Proxy(OrigInt32, {
+      construct(target, argArray, newTarget) {
+        ++refusedI32;
+        return Reflect.construct(target, argArray, newTarget);
+      },
+    });
+    try {
+      const ws: number = 4;
+      const lowest: number = (g / ws / ws) / Math.sqrt(746);
+      const underflowShortest: number = (2 * Math.PI) / (lowest * 1.0001);
+      const zeroMode = AutoMoviePhysicsFluidWaves.prepare(
+        sea({ seed: "zero-mode", wind: { x: ws, y: 0, z: 0 }, shortest: underflowShortest, count, choppiness: 0.5 }),
+        g,
+      );
+      assert.equal(zeroMode.success, false);
+      assert.equal(zeroMode.errors[0]!.axis, "wind");
+      for (const bad of [
+        sea({ wind: { x: 0, y: 0, z: 0 }, count }),
+        sea({ shortest: 0, count }),
+        sea({ choppiness: 2, count }),
+        gerstner([]),
+        gerstner([{ ...WAVE, amplitude: 0 }]),
+      ]) {
+        const refused = AutoMoviePhysicsFluidWaves.prepare(bad, g);
+        assert.equal(refused.success, false);
+      }
+      assert.equal(AutoMoviePhysicsFluidWaves.prepare(sea({ count }), 0).success, false);
+    } finally {
+      (globalThis as { Float64Array: typeof Float64Array }).Float64Array = OrigFloat64;
+      (globalThis as { Int32Array: typeof Int32Array }).Int32Array = OrigInt32;
+    }
+    assert.equal(refusedF64, 0, `N=${count}: refused & zero-mode wind prepares must allocate 0 Float64Arrays`);
+    assert.equal(refusedI32, 0, `N=${count}: refused & zero-mode wind prepares must allocate 0 Int32Arrays`);
+  }
 });

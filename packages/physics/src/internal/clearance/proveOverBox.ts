@@ -47,6 +47,24 @@ import type { IClearancePart } from "./IClearancePart";
 export function proveOverBox(walk: IClearanceWalk): boolean {
   const { props, links, pairs, closed, open, findings, work, shapes } = walk;
   const { slack, most, domain, resolution, empty, close } = props;
+  // Defer all multi-axis bound/scratch allocations until a non-zero pose budget is confirmed.
+  if (most < 1) {
+    const first: Float64Array = Float64Array.from(domain, (range) => range.from);
+    const last: Float64Array = Float64Array.from(domain, (range) => range.to);
+    if (empty !== undefined && empty(first, last)) return true;
+    for (const finding of findings) {
+      finding.admitted = true;
+      finding.least = -Infinity;
+      finding.spans.push({
+        from: first,
+        to: last,
+        least: -Infinity,
+        worst: null,
+        missed: UNREAD,
+      });
+    }
+    return false;
+  }
   const count: number = domain.length;
   /** The moves of the whole box, then those by each parameter alone. */
   const moves: readonly Float64Array[] = Array.from(

@@ -5,7 +5,11 @@ import { test } from "vitest";
 
 import { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import { AutoMoviePhysicsClearanceProof } from "../../services/AutoMoviePhysicsClearanceProof";
+import type { IClearancePair } from "./IClearancePair";
+import type { IClearancePose } from "./IClearancePose";
+import { prepareChangingShapes } from "./prepareChangingShapes";
 import { prepareClearanceGrounds } from "./prepareClearanceGrounds";
+import { prepareClearancePart } from "./prepareClearancePart";
 import { proveClearance } from "./proveClearance";
 
 type IBodies = AutoMoviePhysicsClearancePreparing.IPrepared;
@@ -355,5 +359,72 @@ test("proveClearance reuses prepared parents across repeated intervals and resol
     // proveClearance adds 0 per-call parent array scans across all 4 intervals.
     const chainStepsPerInterval: number = (count * (count + 1)) / 2;
     assert.equal(parentReads - setupParentReads, intervals.length * chainStepsPerInterval);
+  }
+});
+
+test.each([8, 16])("prepareChangingShapes caches static and repeated dynamic pairs across 32 poses at N=%i with exact edit parity", (count): void => {
+  const dynA: readonly IAutoMovieRigSolid[] = [SOLIDS[1]!];
+  const dynB: readonly IAutoMovieRigSolid[] = [SOLIDS[2]!];
+  const raw = AutoMoviePhysicsClearancePreparing.prepare({
+    links: Array.from({ length: count + 1 }, () => ({ parent: -1, line: null, solids: dynA })),
+  });
+  assert.ok(raw.success);
+  const parts = Array.from({ length: count + 1 }, (_, i) => ({
+    ...prepareClearancePart(raw.value, i, 0.01),
+    spins: false,
+  }));
+  const pairs: readonly IClearancePair[] = Array.from({ length: count }, (_, i) => ({
+    number: i,
+    type: "apart" as const,
+    gap: 0.01,
+    balls: Float64Array.of(0, 0, 0, 0.1, 0, 0, 0, 0.1),
+    common: -1,
+    read: null,
+    a: parts[0]!,
+    b: parts[i + 1]!,
+  }));
+  const shapes: AutoMoviePhysicsClearanceProof.IShapes = {
+    solids: (link, at) => (link % 2 === 0 ? (at[0]! < 0.5 ? dynA : dynB) : null),
+    change: () => 0,
+  };
+  const changing = prepareChangingShapes(raw.value.links, shapes, 0.01, () => {});
+  const poses: IClearancePose[] = Array.from({ length: 32 }, (_, k) => ({
+    at: Float64Array.of(k / 32),
+    places: new Float64Array(7 * (count + 1)),
+    counts: true,
+    loops: [],
+  }));
+
+  const origOf = Float64Array.of;
+  let ballsAllocs: number = 0;
+  try {
+    Float64Array.of = function (...args: number[]) {
+      if (args.length === 8) ++ballsAllocs;
+      return origOf.apply(Float64Array, args);
+    };
+    const seenFirstHalf = new Map<number, ReturnType<typeof changing.resolvePair>>();
+    const seenSecondHalf = new Map<number, ReturnType<typeof changing.resolvePair>>();
+    for (const pose of poses) {
+      const half = pose.at[0]! < 0.5 ? seenFirstHalf : seenSecondHalf;
+      for (const pair of pairs) {
+        const res = changing.resolvePair(pair, pose);
+        assert.equal(res.fault, null);
+        // Link 0 switches between radius 0.1 (dynA) and 0.05 (dynB); even b links also switch, odd b links stay static 0.1.
+        const expectedA: number = pose.at[0]! < 0.5 ? 0.1 : 0.05;
+        const expectedB: number = pair.b.link % 2 === 0 ? expectedA : 0.1;
+        assert.equal(res.pair.balls[3], expectedA);
+        assert.equal(res.pair.balls[7], expectedB);
+        const prev = half.get(pair.number);
+        if (prev !== undefined) {
+          assert.equal(res, prev, "repeated poses with identical shapes must return the cached resolved pair");
+        } else {
+          half.set(pair.number, res);
+        }
+      }
+    }
+    // Each of the N pairs has only 2 distinct shape combinations across all 32 poses -> exactly 2 * count allocations (down from 32 * count).
+    assert.equal(ballsAllocs, 2 * count, `expected ${2 * count} dynamic balls allocations, got ${ballsAllocs}`);
+  } finally {
+    Float64Array.of = origOf;
   }
 });

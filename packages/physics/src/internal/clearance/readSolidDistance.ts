@@ -43,15 +43,40 @@ export function readSolidDistance(
   skipBall: boolean = false,
 ): boolean {
   const { trial, found } = work;
-  if (type === "apart" && !skipBall && isBeyond(a, atA, b, atB, places, within, work))
+  const spherePair: boolean =
+    type === "apart" &&
+    a.type === "convex" &&
+    b.type === "convex" &&
+    a.corners.count === 1 &&
+    b.corners.count === 1 &&
+    a.corners.disc === null &&
+    b.corners.disc === null;
+  if (type === "apart" && !skipBall && !spherePair && isBeyond(a, atA, b, atB, places, within, work))
     return false;
   if (a.type === "convex" && b.type === "convex" && type === "apart") {
     const known: Set<IClearanceSolid> | undefined = work.overlaps.get(a);
     const met: boolean = known !== undefined && known.has(b);
-    if (
-      !AutoMovieGeometrySeparationOperations.separateCores(a.corners, places, atA, b.corners, places, atB, within, work.separation, found, met)
-    )
-      return false;
+    const separated: boolean =
+      AutoMovieGeometrySeparationOperations.separateCores(
+        a.corners,
+        places,
+        atA,
+        b.corners,
+        places,
+        atB,
+        within,
+        work.separation,
+        found,
+        met,
+      );
+    // A rejected pair still supplies its certified lower bound to the
+    // interval proof, even though no surface witness was requested.
+    if (spherePair) {
+      trial.near = work.separation.sphere.near;
+      trial.far = work.separation.sphere.far;
+      trial.distance = work.separation.sphere.distance;
+    }
+    if (!separated) return false;
     const meets: boolean = found.distance + a.corners.radius + b.corners.radius <
       0;
     if (meets !== met) {
@@ -60,8 +85,9 @@ export function readSolidDistance(
         if (known !== undefined && work.overlaps.has(b)) known.add(b);
       } else known!.delete(b);
     }
-    trial.near = found.distance;
-    trial.far = trial.near + a.spread + b.spread;
+    if (!spherePair) trial.near = trial.far = found.distance;
+    if (a.spread !== 0 || b.spread !== 0)
+      trial.far = upperSum(upperSum(trial.far, a.spread), b.spread);
     copyReadout(found, trial);
     return true;
   }

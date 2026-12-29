@@ -1,3 +1,4 @@
+import type { IClearanceWorkspace } from "./IClearanceWorkspace";
 import type { ISurfaceFrontier } from "./ISurfaceFrontier";
 import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
 import { facetAxisGap } from "./facetAxisGap";
@@ -21,7 +22,7 @@ export function collectSurfaceFrontier(
   margin: number,
   previous?: ISurfaceFrontier,
   build: boolean = true,
-  stack: number[] = [],
+  work?: Pick<IClearanceWorkspace, "surfaceStack" | "surfacePoint" | "facetAxes">,
 ): ISurfaceFrontier | undefined {
   if (previous?.tree === tree) {
     const left: number = facetLowerBound(previous.reference, corners);
@@ -38,7 +39,8 @@ export function collectSurfaceFrontier(
   reference.set(corners, 1);
   const limit: number = within + margin;
   reference[0] = limit;
-  const bounds: Float64Array = new Float64Array(6);
+  const stack: number[] = work?.surfaceStack ?? [];
+  const bounds: Float64Array = work?.surfacePoint ?? new Float64Array(6);
   for (let k: number = 0; k < 3; ++k) {
     const a: number = corners[k]!;
     const b: number = corners[k + 3]!;
@@ -53,7 +55,7 @@ export function collectSurfaceFrontier(
   const vertices: number = SURFACE_TREE_HEADER + 8 * tree[0]!;
   // Any axis gives a separation certificate. Use the facet normal and
   // three transverse edge normals to reject triangles inside its box.
-  const axes: Float64Array = new Float64Array(20);
+  const axes: Float64Array = work?.facetAxes ?? new Float64Array(20);
   writeFacetAxes(corners, axes);
   // Iterative post-order traversal matching recursive branch/lower emission order exactly.
   let top: number = 0;

@@ -2,7 +2,7 @@ import type { ISeparation } from "./ISeparation";
 import type { ISeparationCore } from "./ISeparationCore";
 import type { ISeparationWorkspace } from "./ISeparationWorkspace";
 import { SAME_DIRECTION } from "./SAME_DIRECTION";
-import { ballSeparation } from "./ballSeparation";
+import { boundSphereSeparation } from "./boundSphereSeparation";
 import { centreSharedFeature } from "./centreSharedFeature";
 import { searchCores } from "./searchCores";
 import { separateRoundCores } from "./separateRoundCores";
@@ -39,6 +39,30 @@ export function separateCores(
   met: boolean = false,
 ): boolean {
   const round: boolean = a.disc !== null || b.disc !== null;
+  if (!round && a.count === 1 && b.count === 1) {
+    const { sphere, found } = work;
+    boundSphereSeparation(
+      placedA, atA, placedB, atB, a.vertices, 0, b.vertices, 0,
+      a.radius, b.radius, sphere, undefined, out === null ? undefined : found,
+    );
+    // The lower endpoint is the greatest binary64 value no larger than
+    // the gap. Comparing it with a binary64 limit preserves strict ties.
+    if (sphere.near >= within) return false;
+    if (out === null) return true;
+    const { normal, pointA, pointB } = out;
+    out.distance = sphere.distance;
+    normal.x = found[0]!;
+    normal.y = found[1]!;
+    normal.z = found[2]!;
+    pointA.x = found[4]! + a.radius * normal.x;
+    pointA.y = found[5]! + a.radius * normal.y;
+    pointA.z = found[6]! + a.radius * normal.z;
+    pointB.x = pointA.x + sphere.distance * normal.x;
+    pointB.y = pointA.y + sphere.distance * normal.y;
+    pointB.z = pointA.z + sphere.distance * normal.z;
+    out.only = found[3] !== 0;
+    return true;
+  }
   const hullA: ISeparationCore = a.disc === null ? a : a.disc.outer;
   const hullB: ISeparationCore = b.disc === null ? b : b.disc.outer;
   const margin: number = (a.disc === null ? 0 : a.disc.margin) +
@@ -83,9 +107,7 @@ export function separateCores(
   if (round || (a.count > 1 &&
     b.count > 1))
     centreSharedFeature(a, b, work, round ? level : slack, !round);
-  const distance: number = !round && a.count === 1 && b.count === 1
-    ? ballSeparation(found[3]!, a.radius, b.radius)
-    : found[3]! - a.radius - b.radius;
+  const distance: number = found[3]! - a.radius - b.radius;
   // The conjugate of A's attitude.
   const ax: number = -placedA[atA +
     3]!, ay: number = -placedA[atA +

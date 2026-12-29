@@ -2,6 +2,8 @@ import type { IHullSegmentWorkspace } from "../convex-hull/physical-hull/hullSeg
 
 /** Buffers that separation reads share one after another. */
 export interface ISeparationWorkspace {
+  /** Outward binary64 bounds and nearest signed gap for two placed spheres. */
+  readonly sphere: { near: number; far: number; distance: number };
   readonly simplex: IHullSegmentWorkspace;
   /** The rotation by rows and the translation that carry B's frame into A's. */
   readonly relative: Float64Array;

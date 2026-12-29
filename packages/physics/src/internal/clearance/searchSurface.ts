@@ -118,6 +118,12 @@ export function searchSurface(
       : low2 > maxZ
         ? low2 - maxZ
         : 0;
+    if (dx === 0) {
+      if (dy === 0) return dz - coreRadius;
+      if (dz === 0) return dy - coreRadius;
+    } else if (dy === 0 && dz === 0) {
+      return dx - coreRadius;
+    }
     return Math.sqrt(dx * dx + dy * dy + dz * dz) - coreRadius;
   };
   let least: number = Infinity;
@@ -369,19 +375,23 @@ export function searchSurface(
             : dy > dz
               ? dy
               : dz;
-          const sx: number = dx / maxAxis;
-          const sy: number = dy / maxAxis;
-          const sz: number = dz / maxAxis;
-          const distLo: number = maxAxis * Math.sqrt(sx * sx + sy * sy + sz * sz) * (1 -
-            4 * Number.EPSILON) -
-            coreRadius;
-          if (distLo < Infinity && distLo > bound) continue;
+          const axisLo: number = maxAxis * (1 - 4 * Number.EPSILON) - coreRadius;
+          if (axisLo < Infinity && axisLo > bound) continue;
+          if ((dx > 0 ? 1 : 0) + (dy > 0 ? 1 : 0) + (dz > 0 ? 1 : 0) > 1) {
+            const sx: number = dx / maxAxis;
+            const sy: number = dy / maxAxis;
+            const sz: number = dz / maxAxis;
+            const distLo: number = maxAxis * Math.sqrt(sx * sx + sy * sy + sz * sz) * (1 -
+              4 * Number.EPSILON) -
+              coreRadius;
+            if (distLo < Infinity && distLo > bound) continue;
+          }
         }
         if (axes && bound >= 0) {
           let obstacle: Float64Array | undefined = axes[triIndex];
           if (!obstacle) {
             obstacle = new Float64Array(20);
-            writeFacetAxes(tree.subarray(base, base + 9), obstacle);
+            writeFacetAxes(tree, obstacle, base);
             axes[triIndex] = obstacle;
           }
           if (

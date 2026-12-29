@@ -100,6 +100,11 @@ export function proveOpeningPieces(
     // would join distinct breaches across a passage that keeps the gap.
     const paddedGap: number = upperSum(gap, slack);
     const outside: number = lowerSum(paddedGap, -slack);
+    // Neighboring unresolved intervals often carry the same ordered pairs.
+    // Reuse the immutable request only within this slack, never overwrite
+    // a list already passed to the caller's proof.
+    let previous: readonly IIndexedPair[] | undefined;
+    let askPairs: AutoMoviePhysicsClearanceProof.IPair[] | undefined;
     for (let partIdx: number = 0; partIdx < parts.length; ++partIdx) {
       const { interval, pairs: active } = parts[partIdx]!;
       const activeCount: number = active.length;
@@ -109,16 +114,23 @@ export function proveOpeningPieces(
         ? most(interval)
         : 4 * Math.ceil((end - start) / resolution) + 1024;
       // Overflow in the padded gap or span leaves no usable threshold for a proof.
-      if (budget < 1 || slack <= 0 || paddedGap === Infinity) {
+      const invalidBudget = budget < 1 || (budget !== Infinity && !Number.isInteger(budget));
+      if (invalidBudget || slack <= 0 || paddedGap === Infinity) {
         for (const pair of active)
-          undecided.push({ start, end, pair: pair.index, reason: budget < 1 ? "budget" : "unsupported" });
+          undecided.push({ start, end, pair: pair.index, reason: invalidBudget ? "budget" : "unsupported" });
         minimumLowerBound = -Infinity;
         continue;
       }
-      const askPairs: AutoMoviePhysicsClearanceProof.IPair[] = new Array(activeCount);
-      for (let i: number = 0; i < activeCount; ++i) {
-        const item: IIndexedPair = active[i]!;
-        askPairs[i] = { type: "apart", a: item.a, b: item.b, gap: paddedGap };
+      let matched: number = 0;
+      if (previous?.length === activeCount)
+        while (matched < activeCount && previous[matched] === active[matched]) ++matched;
+      if (matched !== activeCount || askPairs === undefined) {
+        askPairs = new Array(activeCount);
+        for (let i: number = 0; i < activeCount; ++i) {
+          const item: IIndexedPair = active[i]!;
+          askPairs[i] = { type: "apart", a: item.a, b: item.b, gap: paddedGap };
+        }
+        previous = active;
       }
       placedCount = 0;
       const answers = ask({

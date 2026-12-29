@@ -1,11 +1,13 @@
 import {
   AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
 import type { IAutoMovieRigSolid } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
+import type { IClearanceGround } from "./IClearanceGround";
 import type { IClearancePair } from "./IClearancePair";
 import { boundPairWidth } from "./boundPairWidth";
 import { boxesStayApart } from "./boxesStayApart";
@@ -290,5 +292,101 @@ describe("boundPairWidth and boxesStayApart single-pass projection (C5)", (): vo
       boxesStayApart(pair, fromRot, toRot, 0.05, new Float64Array(3), new Float64Array(3)),
       false,
     );
+  });
+
+  test.each([8, 16])("boundPairWidth allocates zero Float64Arrays and zero rotateVector objects across %i ground and rotated-box spans", (count): void => {
+    const s45: number = AutoMovieGeometryMath.sin(Math.PI / 8);
+    const c45: number = AutoMovieGeometryMath.cos(Math.PI / 8);
+    const rotBox: Exclude<IAutoMovieRigSolid, { readonly kind: "mesh" | "terrain" }> = {
+      id: "rot-box",
+      kind: "box",
+      material: "wood",
+      halfExtents: { x: 0.3, y: 0.2, z: 0.4 },
+      transform: { position: { x: 0.1, y: -0.2, z: 0.05 }, rotation: { x: 0, y: 0, z: s45, w: c45 } },
+    };
+    const ground: IClearanceGround = {
+      type: "ground",
+      solid: {
+        kind: "terrain",
+        id: "slope",
+        material: "soil",
+        ground: {
+          boundary: [{ x: -5, z: -5 }, { x: 5, z: -5 }, { x: 5, z: 5 }, { x: -5, z: 5 }],
+          holes: [],
+          rule: { kind: "plane", originHeight: 0, slopeX: 0.1, slopeZ: -0.05 },
+        },
+      } as unknown as IClearanceGround["solid"],
+      height: 0,
+      slopeX: 0.1,
+      slopeZ: -0.05,
+      steep: AutoMovieGeometryMath.hypot(0.1, 1, -0.05),
+      bounds: [-5, -5, 5, 5],
+      rings: [[{ x: -5, y: -5 }, { x: 5, y: -5 }, { x: 5, y: 5 }, { x: -5, y: 5 }]],
+    };
+    const hull = makeBoxHull(0.3, 0.2, 0.4);
+    const partA = {
+      link: 0,
+      ball: Float64Array.of(0.1, -0.2, 0.05, 0.6),
+      hull,
+      span: 0.6,
+      axes: null,
+      spins: false,
+      solids: [{ type: "convex" as const, corners: {} as never, spread: 0, solid: rotBox }],
+    };
+    const partB = { ...partA, link: 1 };
+    const partG = {
+      link: 2,
+      ball: Float64Array.of(0, 0, 0, Infinity),
+      hull: null,
+      span: Infinity,
+      axes: null,
+      spins: false,
+      solids: [ground],
+    };
+    const pairBox: IClearancePair = {
+      number: 0, type: "apart", gap: 0.01, balls: new Float64Array(8), common: -1, read: null, a: partA, b: partB,
+    };
+    const pairGround: IClearancePair = {
+      number: 1, type: "apart", gap: 0.01, balls: new Float64Array(8), common: -1, read: null, a: partA, b: partG,
+    };
+    const normal = Float64Array.of(0.6, 0.8, 0);
+    const negNormal = Float64Array.of(-0.6, -0.8, 0);
+    const scratch = new Float64Array(3);
+    const wPos = new Float64Array(2);
+    const wNeg = new Float64Array(2);
+    const wRefPos = new Float64Array(2);
+    const wRefNeg = new Float64Array(2);
+    const from = Float64Array.of(0, 1, 0, 0, 0, 0, 1, 2, 1.2, 0.3, 0, 0, Math.SQRT1_2, Math.SQRT1_2, 0, 0, 0, 0, 0, 0, 1);
+    const to = Float64Array.of(0.5, 1.3, 0, 0, 0, 0, 1, 2.2, 1.5, 0.1, 0, 0, Math.SQRT1_2, Math.SQRT1_2, 0, 0, 0, 0, 0, 0, 1);
+
+    const OrigF64 = globalThis.Float64Array;
+    let f64Allocs: number = 0;
+    const rotSpy = vi.spyOn(AutoMovieGeometryQuaternion, "rotateVector");
+    try {
+      (globalThis as { Float64Array: typeof Float64Array }).Float64Array = new Proxy(OrigF64, {
+        construct(target, args, newTarget) {
+          ++f64Allocs;
+          return Reflect.construct(target, args, newTarget);
+        },
+      });
+      for (let i: number = 0; i < count; ++i) {
+        to[0] = 0.25 + 0.05 * i;
+        const gGap: number = boundPairWidth(pairGround, normal, from, to, scratch, wPos, wNeg);
+        assert.ok(gGap > 0 && gGap === Math.min(wPos[0]!, wPos[1]!));
+        assert.deepEqual(wNeg, wPos);
+
+        const bGap: number = boundPairWidth(pairBox, normal, from, to, scratch, wPos, wNeg);
+        boundPairWidth(pairBox, normal, from, to, scratch, wRefPos);
+        boundPairWidth(pairBox, negNormal, from, to, scratch, wRefNeg);
+        assert.equal(bGap, Math.min(wRefPos[0]!, wRefPos[1]!));
+        assert.deepEqual(wPos, wRefPos);
+        assert.deepEqual(wNeg, wRefNeg);
+      }
+      assert.equal(rotSpy.mock.calls.length, 0, `N=${count}: rotations must write into existing storage`);
+    } finally {
+      (globalThis as { Float64Array: typeof Float64Array }).Float64Array = OrigF64;
+      rotSpy.mockRestore();
+    }
+    assert.equal(f64Allocs, 0, `N=${count}: boundPairWidth must allocate 0 Float64Arrays`);
   });
 });

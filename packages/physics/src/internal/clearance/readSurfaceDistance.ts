@@ -556,14 +556,24 @@ export function readSurfaceDistance(
    */
   function moveOut(): void {
     const { normal } = out;
-    const poses: Float64Array = new Float64Array(14);
-    poses.set(places.subarray(atA, atA + 7));
-    poses.set(places.subarray(atB, atB + 7), 7);
+    let poses: Float64Array | undefined = work.movePoses;
+    if (poses === undefined) {
+      poses = new Float64Array(14);
+      work.movePoses = poses;
+    }
+    poses[3] = places[atA + 3]!;
+    poses[4] = places[atA + 4]!;
+    poses[5] = places[atA + 5]!;
+    poses[6] = places[atA + 6]!;
     // Express the trial translation relative to B's origin so a large common world shift
     // cannot swallow small `shift * normal` displacements.
     poses[7] = 0;
     poses[8] = 0;
     poses[9] = 0;
+    poses[10] = places[atB + 3]!;
+    poses[11] = places[atB + 4]!;
+    poses[12] = places[atB + 5]!;
+    poses[13] = places[atB + 6]!;
     const relX: number = places[atA]! - places[atB]!;
     const relY: number = places[atA + 1]! - places[atB + 1]!;
     const relZ: number = places[atA + 2]! - places[atB + 2]!;

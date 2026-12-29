@@ -13,6 +13,8 @@ export interface IClearanceGround {
   readonly slopeZ: number;
   /** Metres along the height for each metre straight out of the face. */
   readonly steep: number;
+  /** Minimum x and z, then maximum x and z of the outer ring. */
+  readonly bounds: readonly [number, number, number, number];
   /** The boundary and behind it the rims of the holes, each point as x and z of the world. */
   readonly rings: readonly (readonly IAutoMovieVector2[])[];
 }

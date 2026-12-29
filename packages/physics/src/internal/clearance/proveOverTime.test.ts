@@ -264,6 +264,15 @@ test("defers bend allocation on zero-budget and travel-certified walking spans w
     assert.deepEqual([zeroPlace, zeroVary, zeroBend], [0, 0, 0]);
     assert.equal(zeroRes.value.length, count);
     assert.ok(zeroRes.value.every((ans, idx) => ans.pair === idx && ans.type === "undecided" && ans.spans.length === 1));
+    const endpoints = new Set<Float64Array>();
+    for (const answer of zeroRes.value) {
+      const span = answer.spans[0]!;
+      assert.equal(span.from[0], 0);
+      assert.equal(span.to[0], 1);
+      endpoints.add(span.from);
+      endpoints.add(span.to);
+    }
+    assert.equal(endpoints.size, 2, "one domain has only two unplaced ends");
 
     // 2. Travel-certified walking span (links at y = 0.5..2.0 m moving 0.3 m horizontally):
     // bend is supplied but NEVER invoked, and all N pairs clear in 2 poses!
@@ -1198,4 +1207,334 @@ test("rejects infinite bend rates across rate jumps, keeps world-fixed terrain o
     assert.ok(rimClear.success);
     assert.equal(rimClear.value[0]!.type, "clear", `baseY=${baseY} rim must clear 1.2892 m > 1.0 m`);
   }
+});
+
+test("enforces outward sphere boundary rounding and low-work most=1, box most=0, and invariantClear controls at N=8 and 2N=16", (): void => {
+  const still = { x: 0, y: 0, z: 0, w: 1 };
+  const makeSphere = (id: string, radius: number = 0.1): IAutoMovieRigSolid => ({
+    kind: "sphere",
+    id,
+    material: "wood",
+    radius,
+    transform: { position: { x: 0, y: 0, z: 0 }, rotation: still },
+  });
+
+  // 1. Outward sphere separation boundary control: at y = 0.712, r = 0.1, exact separation is
+  //    0.51199999999999995515 < 0.512 (round-to-nearest ballSeparation rounds up +0.5 ULP to 0.512).
+  //    Gap 0.512 must never certify clear; prev(0.512) clears; next(0.512) breaches strictly.
+  const pairPrep = Preparing.prepare({
+    links: [
+      { parent: -1, line: null, solids: [makeSphere("a")] },
+      { parent: -1, line: null, solids: [makeSphere("b")] },
+    ],
+  });
+  assert.ok(pairPrep.success);
+  const proveAt712 = (gap: number) =>
+    Proof.prove({
+      bodies: pairPrep.value,
+      pairs: [{ type: "apart", a: 0, b: 1, gap }],
+      domain: [{ from: 0, to: 0 }],
+      slack: 1e-18,
+      resolution: Float64Array.of(1e-4),
+      until: "whole",
+      most: 8,
+      place: (_at, out) => {
+        out.set([0, 0, 0, 0, 0, 0, 1, 0, 0.712, 0, 0, 0, 0, 1]);
+      },
+      vary: (_a, _b, out) => {
+        out.fill(0);
+      },
+    });
+  const atTie = proveAt712(0.512);
+  assert.ok(atTie.success);
+  assert.equal(atTie.value[0]!.type, "undecided");
+  assert.equal(atTie.value[0]!.least, AutoMovieGeometryMath.adjacentFloat64(0.512, false));
+  const belowTie = proveAt712(AutoMovieGeometryMath.adjacentFloat64(0.512, false));
+  assert.ok(belowTie.success && belowTie.value[0]!.type === "clear");
+  assert.equal(belowTie.value[0]!.least, AutoMovieGeometryMath.adjacentFloat64(0.512, false));
+  const aboveTie = proveAt712(AutoMovieGeometryMath.adjacentFloat64(0.512, true));
+  assert.ok(aboveTie.success && aboveTie.value[0]!.type === "below");
+
+  // 1b. End-to-end center-difference + norm + radius enclosure controls (translated, diagonal,
+  //     and exact Pythagorean ties): never classify an uncertain sub-ULP tie as clear or below.
+  const makeEighthSphere = (id: string) => ({
+    kind: "sphere" as const,
+    id,
+    material: "steel",
+    radius: 0.125,
+    transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  });
+  const eighthPrep = Preparing.prepare({
+    links: [
+      { parent: -1, line: null, solids: [makeEighthSphere("a")] },
+      { parent: -1, line: null, solids: [makeEighthSphere("b")] },
+    ],
+  });
+  assert.ok(eighthPrep.success);
+  const proveStatic = (
+    ax: number,
+    ay: number,
+    bx: number,
+    by: number,
+    gap: number,
+  ) =>
+    Proof.prove({
+      bodies: eighthPrep.value,
+      pairs: [{ type: "apart", a: 0, b: 1, gap }],
+      domain: [{ from: 0, to: 0 }],
+      slack: 1e-18,
+      resolution: Float64Array.of(1e-4),
+      until: "whole",
+      most: 8,
+      place: (_at, out) => {
+        out.set([ax, ay, 0, 0, 0, 0, 1, bx, by, 0, 0, 0, 0, 1]);
+      },
+      vary: (_a, _b, out) => {
+        out.fill(0);
+      },
+    });
+
+  // Translated sub-ULP inward shift: xA = 2^-54, xB = 1 -> fl(1 - 2^-54) = 1, exact clearance
+  // is 0.75 - 2^-54 < 0.75; gap = 0.75 must never return clear.
+  const shiftIn = proveStatic(Number.EPSILON / 4, 0, 1, 0, 0.75);
+  assert.ok(shiftIn.success);
+  assert.equal(shiftIn.value[0]!.type, "undecided");
+  assert.equal(shiftIn.value[0]!.least, AutoMovieGeometryMath.adjacentFloat64(0.75, false));
+  const shiftInSafe = proveStatic(Number.EPSILON / 4, 0, 1, 0, AutoMovieGeometryMath.adjacentFloat64(0.75, false));
+  assert.ok(shiftInSafe.success && shiftInSafe.value[0]!.type === "clear");
+
+  // Translated sub-ULP outward shift: xA = -2^-53, xB = 1 -> fl(1 + 2^-53) = 1, exact clearance
+  // is 0.75 + 2^-53 === nextUp(0.75); gap = nextUp(0.75) must never report below.
+  const nextThreeQuarters: number = AutoMovieGeometryMath.adjacentFloat64(0.75, true);
+  const shiftOut = proveStatic(-(Number.EPSILON / 2), 0, 1, 0, nextThreeQuarters);
+  assert.ok(shiftOut.success);
+  assert.equal(shiftOut.value[0]!.type, "clear");
+  assert.equal(shiftOut.value[0]!.least, nextThreeQuarters);
+  const shiftOutClear = proveStatic(-(Number.EPSILON / 2), 0, 1, 0, 0.75);
+  assert.ok(shiftOutClear.success && shiftOutClear.value[0]!.type === "clear");
+
+  // Diagonal (1, 1, 0): hypot(1, 1, 0) rounds UP above sqrt(2). Gap = fl(sqrt(2)) - 0.25 must
+  // never return clear; prev(fl(sqrt(2))) - 0.25 clears; nextUp(fl(sqrt(2)) - 0.25) breaches.
+  const sqrt2Hi: number = AutoMovieGeometryMath.hypot(1, 1, 0);
+  const sqrt2Lo: number = AutoMovieGeometryMath.adjacentFloat64(sqrt2Hi, false);
+  const diagTie = proveStatic(0, 0, 1, 1, sqrt2Hi - 0.25);
+  assert.ok(diagTie.success);
+  assert.equal(diagTie.value[0]!.type, "undecided");
+  assert.equal(diagTie.value[0]!.least, sqrt2Lo - 0.25);
+  const diagClear = proveStatic(0, 0, 1, 1, sqrt2Lo - 0.25);
+  assert.ok(diagClear.success && diagClear.value[0]!.type === "clear");
+  const diagBelow = proveStatic(0, 0, 1, 1, AutoMovieGeometryMath.adjacentFloat64(sqrt2Hi - 0.25, true));
+  assert.ok(diagBelow.success && diagBelow.value[0]!.type === "below");
+
+  // Diagonal (2, 3, 0): hypot(2, 3, 0) rounds DOWN below sqrt(13). Gap = nextUp(fl(sqrt(13)) - 0.25)
+  // exceeds fl(sqrt(13)) - 0.25 yet is enclosed by normHi; must never falsely report below.
+  const sqrt13Lo: number = AutoMovieGeometryMath.hypot(2, 3, 0);
+  const diagDown = proveStatic(0, 0, 2, 3, AutoMovieGeometryMath.adjacentFloat64(sqrt13Lo - 0.25, true));
+  assert.ok(diagDown.success);
+  assert.equal(diagDown.value[0]!.type, "undecided");
+
+  // Exact ties preserved: axis-aligned (1, 0, 0) -> 0.75 and Pythagorean (3, 4, 0) -> 4.75.
+  const exactAxis = proveStatic(0, 0, 1, 0, 0.75);
+  assert.ok(exactAxis.success && exactAxis.value[0]!.type === "clear");
+  assert.equal(exactAxis.value[0]!.least, 0.75);
+  const exactPythag = proveStatic(0, 0, 3, 4, 4.75);
+  assert.ok(exactPythag.success && exactPythag.value[0]!.type === "clear");
+  assert.equal(exactPythag.value[0]!.least, 4.75);
+  const exactPythagBelow = proveStatic(0, 0, 3, 4, AutoMovieGeometryMath.adjacentFloat64(4.75, true));
+  assert.ok(exactPythagBelow.success && exactPythagBelow.value[0]!.type === "below");
+
+  // A half-turn around X preserves an offset on X. The exact centre
+  // separation is one even though a generic rotation envelope straddles it.
+  const offset = Preparing.prepare({
+    links: [
+      {
+        parent: -1, line: null,
+        solids: [{
+          ...makeEighthSphere("a"),
+          transform: { position: { x: 1, y: 0, z: 0 }, rotation: still },
+        }],
+      },
+      { parent: -1, line: null, solids: [makeEighthSphere("b")] },
+    ],
+  });
+  assert.ok(offset.success);
+  for (const gap of [0.75, nextThreeQuarters]) {
+    const rotated = Proof.prove({
+      bodies: offset.value,
+      pairs: [{ type: "apart", a: 0, b: 1, gap }],
+      domain: [{ from: 0, to: 0 }],
+      slack: 1e-18,
+      resolution: Float64Array.of(1e-4),
+      until: "whole",
+      most: 1,
+      place: (_, out) => out.set([0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 1]),
+      vary: (_, __, out) => { out.fill(0); },
+    });
+    assert.ok(rotated.success);
+    assert.equal(rotated.value[0]!.type, gap === 0.75 ? "clear" : "below");
+    assert.equal(rotated.value[0]!.least, 0.75);
+  }
+
+  // 2. Low-work controls at N=8 and 2N=16:
+  //    (a) proveOverTime most=1 shares 2 endpoint arrays across all N pairs with 1 place, 0 vary/bend;
+  //    (b) proveOverBox most=0 defers multi-axis allocations (O(1) Float64Arrays, 2 shared endpoints, 0 place/vary);
+  //    (c) proveOverTime invariantClear skips the end narrowphase read on zero-travel clear static apart pairs.
+  const boxF64Counts: number[] = [];
+  const OrigFloat64 = globalThis.Float64Array;
+  for (const count of [8, 16]) {
+    const prep = Preparing.prepare({
+      links: [
+        { parent: -1, line: null, solids: [makeSphere("base")] },
+        ...Array.from({ length: count }, (_, i) => ({
+          parent: -1,
+          line: null,
+          solids: [makeSphere(`p${i}`)],
+        })),
+      ],
+    });
+    assert.ok(prep.success);
+    const ask = Proof.prepare()(prep.value);
+    const pairs: readonly Proof.IPair[] = Array.from({ length: count }, (_, i) => ({
+      type: "apart",
+      a: 0,
+      b: i + 1,
+      gap: 0.05,
+    }));
+
+    // (a) proveOverTime most=1: pair 0 breaches at t=0, remaining pairs are clear at t=0.
+    let onePlace: number = 0;
+    let oneVary: number = 0;
+    let oneBend: number = 0;
+    const oneRes = ask({
+      pairs,
+      domain: [{ from: 0, to: 1 }],
+      slack: SLACK,
+      resolution: Float64Array.of(RESOLUTION),
+      until: "each",
+      most: 1,
+      place: (_at, out) => {
+        ++onePlace;
+        out.fill(0);
+        out[6] = 1;
+        for (let i: number = 0; i < count; ++i) {
+          out[7 * (i + 1) + 1] = i === 0 ? 0.1 : 0.6 + 0.1 * i;
+          out[7 * (i + 1) + 6] = 1;
+        }
+      },
+      vary: (_a, _b, out) => { ++oneVary; out.fill(0); },
+      bend: (_a, _b, out) => { ++oneBend; out.fill(0); },
+    });
+    assert.ok(oneRes.success);
+    assert.deepEqual([onePlace, oneVary, oneBend], [1, 0, 0]);
+    assert.equal(oneRes.value[0]!.type, "below");
+    assert.ok(oneRes.value[0]!.spans[0]!.worst !== null && oneRes.value[0]!.spans[0]!.worst.at[0] === 0);
+    const oneEnds = new Set<Float64Array>();
+    for (let i: number = 0; i < count; ++i) {
+      const span: Proof.ISpan = oneRes.value[i]!.spans[0]!;
+      assert.equal(span.from[0], 0);
+      assert.equal(span.to[0], 1);
+      oneEnds.add(span.from);
+      oneEnds.add(span.to);
+      if (i > 0) {
+        assert.equal(oneRes.value[i]!.type, "undecided");
+        assert.equal(span.worst, null);
+      }
+    }
+    assert.equal(oneEnds.size, 2, `N=${count}: most=1 must share 2 endpoint arrays`);
+
+    // (b) proveOverBox most=0: 0 place/vary calls, 2 shared endpoints, O(1) Float64Array allocations,
+    //     and empty() pruning preserved.
+    let boxPlace: number = 0;
+    let boxVary: number = 0;
+    let f64Allocs: number = 0;
+    const resolution2D = Float64Array.of(0.1, 0.1);
+    (globalThis as { Float64Array: typeof Float64Array }).Float64Array = new Proxy(OrigFloat64, {
+      construct(target, argArray, newTarget) {
+        ++f64Allocs;
+        return Reflect.construct(target, argArray, newTarget);
+      },
+    });
+    let boxZero: ReturnType<Proof.Prove>;
+    try {
+      boxZero = ask({
+        pairs,
+        domain: [{ from: 0, to: 1 }, { from: 0, to: 2 }],
+        slack: SLACK,
+        resolution: resolution2D,
+        until: "whole",
+        most: 0,
+        place: (_at, out) => { ++boxPlace; out.fill(0); },
+        vary: (_a, _b, out) => { ++boxVary; out.fill(0); },
+      });
+    } finally {
+      (globalThis as { Float64Array: typeof Float64Array }).Float64Array = OrigFloat64;
+    }
+    assert.ok(boxZero.success);
+    assert.deepEqual([boxPlace, boxVary], [0, 0]);
+    const boxEnds = new Set<Float64Array>();
+    for (const ans of boxZero.value) {
+      assert.equal(ans.type, "undecided");
+      assert.equal(ans.spans.length, 1);
+      boxEnds.add(ans.spans[0]!.from);
+      boxEnds.add(ans.spans[0]!.to);
+    }
+    assert.equal(boxEnds.size, 2, `N=${count}: proveOverBox most=0 must share 2 endpoint arrays`);
+    boxF64Counts.push(f64Allocs);
+    assert.ok(f64Allocs <= 6, `N=${count}: proveOverBox most=0 allocated ${f64Allocs} Float64Arrays`);
+
+    const boxEmpty = ask({
+      pairs,
+      domain: [{ from: 0, to: 1 }, { from: 0, to: 2 }],
+      slack: SLACK,
+      resolution: resolution2D,
+      until: "whole",
+      most: 0,
+      empty: () => true,
+      place: () => { throw new Error("empty box must not place"); },
+      vary: () => { throw new Error("empty box must not vary"); },
+    });
+    assert.ok(boxEmpty.success);
+    assert.ok(boxEmpty.value.every((ans) => ans.type === "undecided" && ans.spans.length === 0));
+
+    // (c) proveOverTime invariantClear: zero-travel clear static apart pairs skip reading the end pose
+    //     while a measured pair with zero travel still reads both endpoints.
+    let measuredReads: number = 0;
+    const invRes = ask({
+      pairs: [
+        ...pairs,
+        {
+          type: "measured",
+          a: 0,
+          b: 1,
+          gap: 0.05,
+          ballA: POINT,
+          ballB: POINT,
+          read: () => {
+            ++measuredReads;
+            return 0.5;
+          },
+        },
+      ],
+      domain: [{ from: 0, to: 1 }],
+      slack: SLACK,
+      resolution: Float64Array.of(RESOLUTION),
+      until: "each",
+      most: 10,
+      place: (_at, out) => {
+        out.fill(0);
+        out[6] = 1;
+        for (let i: number = 0; i < count; ++i) {
+          out[7 * (i + 1) + 1] = 0.35 + 0.05 * i;
+          out[7 * (i + 1) + 6] = 1;
+        }
+      },
+      vary: (_a, _b, out) => {
+        out.fill(0);
+      },
+    });
+    assert.ok(invRes.success);
+    assert.ok(invRes.value.every((ans) => ans.type === "clear"));
+    assert.equal(measuredReads, 2, "measured pair must still read both endpoints even at zero travel");
+  }
+  assert.equal(boxF64Counts[0], boxF64Counts[1], "proveOverBox most=0 Float64Array count must be O(1) in N");
 });

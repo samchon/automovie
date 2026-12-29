@@ -32,6 +32,7 @@ export function createSeparationWorkspace(
   // where rounding dents the polygon.
   const polygon = (): Float64Array => new Float64Array(6 * corners);
   return {
+    sphere: { near: 0, far: 0, distance: 0 },
     simplex: createHullSegmentWorkspace(),
     relative: new Float64Array(12),
     axis: new Float64Array(6),

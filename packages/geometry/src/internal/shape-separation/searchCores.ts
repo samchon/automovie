@@ -9,7 +9,6 @@ import { reduceHullSegmentSimplex } from "../convex-hull/physical-hull/hullSegme
 import { closestPackedSegments } from "../segment-geometry/closestPackedSegments";
 import type { ISeparationCore } from "./ISeparationCore";
 import type { ISeparationWorkspace } from "./ISeparationWorkspace";
-import { ballSeparation } from "./ballSeparation";
 import { separateByFacets } from "./separateByFacets";
 import { separationScale } from "./separationScale";
 
@@ -127,42 +126,7 @@ export function searchCores(
   m[10] = ty;
   m[11] = tz;
 
-  // A singleton Minkowski difference has only one support. Its length
-  // and direction answer both questions without a simplex or a square.
   const { found, ways } = work;
-  if (a.count === 1 && b.count === 1) {
-    const x: number = b.vertices[0]!, y: number = b.vertices[1]!, z: number = b.vertices[2]!;
-    const dx: number = difference(
-      a.vertices[0]!,
-      r00 * x + r01 * y + r02 * z,
-      tx,
-    );
-    const dy: number = difference(
-      a.vertices[1]!,
-      r10 * x + r11 * y + r12 * z,
-      ty,
-    );
-    const dz: number = difference(
-      a.vertices[2]!,
-      r20 * x + r21 * y + r22 * z,
-      tz,
-    );
-    const distance: number = hypotBinary64(dx, dy, dz);
-    if (ballSeparation(distance, a.radius, b.radius) >= within) return -1;
-    if (quick) return 0;
-    // Use the same transverse direction as the facet search at coincidence.
-    found[0] = distance === 0 ? -1 : -dx / distance;
-    found[1] = distance === 0 ? 0 : -dy / distance;
-    found[2] = distance === 0 ? 0 : -dz / distance;
-    found[3] = distance;
-    found[4] = a.vertices[0]!;
-    found[5] = a.vertices[1]!;
-    found[6] = a.vertices[2]!;
-    ways.length = 0;
-    ways.push(distance, found[0], found[1], found[2]);
-    return 0;
-  }
-
   // Outward-rounded bounding-sphere rejection before reading or transforming capsule axes.
   // Operand magnitudes of both local centres and translation bound matrix-multiply and subtraction rounding.
   if (within < Infinity) {

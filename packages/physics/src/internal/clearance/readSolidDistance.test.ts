@@ -1,9 +1,15 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBinary64Operations as Binary,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
 import type { IAutoMovieRigSolid, IAutoMovieRigidTransform } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
+import { AutoMoviePhysicsClearanceProof as Proof } from "../../services/AutoMoviePhysicsClearanceProof";
+import { AutoMoviePhysicsClearanceReading as Reading } from "../../services/AutoMoviePhysicsClearanceReading";
 import type { IClearanceSolid } from "./IClearanceSolid";
 import { createClearanceWorkspace } from "./createClearanceWorkspace";
 import { gatherClearanceSolids } from "./gatherClearanceSolids";
@@ -28,6 +34,125 @@ function gather(solid: IAutoMovieRigSolid): IClearanceSolid {
   assert.ok(prepared.success, prepared.success ? "" : prepared.errors[0]!.reason);
   return gatherClearanceSolids(prepared.value, 0)[0]!;
 }
+
+test.each([8, 16])("keeps exact translated sphere readings and takes at most one integer root per diagonal in %i poses", (count): void => {
+  const ball = gather({
+    ...PLACED, transform: HERE, kind: "sphere", id: "ball", radius: 0.125,
+  });
+  const work = createClearanceWorkspace([ball]);
+  const places = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1);
+  // Each integer square root rounds its initial bit width up to
+  // choose a Newton seed. Count that work on the caller's full path.
+  const roots = vi.spyOn(Math, "ceil");
+  try {
+    for (let i: number = 0; i < count; ++i) {
+      // The centre difference rounds to one. Subtracting both radii
+      // makes the lost bit representable in the signed clearance.
+      places[0] = -Number.EPSILON / 2;
+      places[7] = 1;
+      places[8] = 0;
+      assert.ok(readSolidDistance("apart", ball, 0, ball, 7, places, Infinity, work));
+      const exact: number = AutoMovieGeometryMath.adjacentFloat64(0.75, true);
+      assert.equal(work.trial.near, exact);
+      assert.equal(work.trial.far, exact);
+      const reported: number = work.trial.distance;
+      assert.ok(roots.mock.calls.length <= i);
+      places[0] = 0;
+      places[7] = 0.125;
+      places[8] = i % 2 === 0 ? 0.125 : -0.125;
+      assert.ok(readSolidDistance("apart", ball, 0, ball, 7, places, Infinity, work));
+      // Exact clearance is (sqrt(2) - 2) / 8. Rounding sqrt(2) up
+      // contributes less than one ulp at this negative clearance.
+      const high: number = Math.SQRT2 / 8 - 0.25;
+      assert.equal(work.trial.near, AutoMovieGeometryMath.adjacentFloat64(high, false));
+      assert.equal(work.trial.far, high);
+      assert.equal(work.trial.distance, work.trial.near);
+      assert.ok(roots.mock.calls.length <= i + 1);
+      assert.equal(reported, exact);
+    }
+  } finally {
+    roots.mockRestore();
+  }
+});
+
+test("rounds halfway sphere gaps to the even endpoint on either side", (): void => {
+  // The centres are exactly five apart. A half step at 4.5 is 2^-51.
+  const places = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 3, 4, 0, 0, 0, 0, 1);
+  const a = gather({ ...PLACED, transform: HERE, id: "a", kind: "sphere", radius: 0.25 });
+  const half: number = 2 * Number.EPSILON;
+  for (const offset of [1, 3]) {
+    const b = gather({
+      ...PLACED, transform: HERE, id: "b", kind: "sphere", radius: 0.25 + offset * half,
+    });
+    const work = createClearanceWorkspace([a, b]);
+    assert.ok(readSolidDistance("apart", a, 0, b, 7, places, Infinity, work));
+    assert.equal(work.trial.near, 4.5 - (offset + 1) * half);
+    assert.equal(work.trial.far, 4.5 - (offset - 1) * half);
+    assert.equal(work.trial.distance, offset === 1 ? 4.5 : 4.5 - 4 * half);
+  }
+});
+
+for (const [name, radius, ax, by, sign] of [
+  ["overlapping diagonal", Math.SQRT2 / 2, 0, 1, -1],
+  ["separated diagonal", 0.7071067811865475, 0, 1, 1],
+  ["translated diagonal", 0.5, Number.EPSILON / 4, Number.EPSILON, -1],
+  ["axial contact", 0.5, 0, 0, 0],
+] as const)
+  test(`rounds the signed sphere gap once for the ${name} in readings and proofs`, (): void => {
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: ["a", "b"].map((id): AutoMoviePhysicsClearancePreparing.ILink => ({
+        parent: -1, line: null,
+        solids: [{ kind: "sphere", id, radius, material: "wood", transform: HERE }],
+      })),
+    });
+    assert.ok(prepared.success);
+    const bodies = prepared.value;
+    const a = gatherClearanceSolids(bodies, 0)[0]!;
+    const b = gatherClearanceSolids(bodies, 1)[0]!;
+    const work = createClearanceWorkspace([a, b]);
+    const places = Float64Array.of(ax, 0, 0, 0, 0, 0, 1, 1, by, 0, 0, 0, 0, 1);
+    const pairs: readonly Proof.IPair[] = [{ type: "apart", a: 0, b: 1, gap: 0 }];
+    assert.ok(readSolidDistance("apart", a, 0, b, 7, places, Infinity, work));
+    const { near, far, distance } = work.trial;
+
+    // Compare twice the centre length with 4r + lo + hi by squaring.
+    // All terms remain exact even when 1 - ax would round to one.
+    function compare(lo: number, hi: number): number {
+      const side = Binary.binary64SumProductsSign([
+        [4], [-8, ax], [4, ax, ax], [4, by, by],
+        [-16, radius, radius], [-8, radius, lo], [-8, radius, hi],
+        [-lo, lo], [-2, lo, hi], [-hi, hi],
+      ]);
+      assert.notEqual(side, undefined);
+      return side!;
+    }
+    assert.equal(compare(0, 0), sign);
+    assert.ok(compare(near, near) >= 0 && compare(far, far) <= 0);
+    assert.equal(far, sign === 0 ? near : AutoMovieGeometryMath.adjacentFloat64(near, true));
+    const expected: number = compare(near, far) > 0 ? far : near;
+    const reading = Reading.read({ bodies, pairs, places });
+    assert.ok(reading.success);
+    const result = reading.value[0]!;
+    assert.equal(result.exact, true);
+    const proof = Proof.prove({
+      bodies, pairs,
+      domain: [{ from: 0, to: 0 }],
+      slack: 1e-20, resolution: Float64Array.of(1e-4), until: "whole", most: 1,
+      place: (_, out) => out.set(places),
+      vary: (_, __, out) => { out.fill(0); },
+    });
+    assert.ok(proof.success);
+    const answer = proof.value[0]!;
+    assert.equal(answer.type, sign < 0 ? "below" : "clear");
+    assert.equal(answer.least, near);
+    if (sign < 0) {
+      assert.equal(answer.spans[0]!.worst?.distance, far);
+      assert.equal(answer.spans[0]!.worst?.at[0], 0);
+    }
+    assert.deepEqual([distance, result.distance], [expected, expected]);
+    assert.equal(Math.sign(result.distance), sign);
+    assert.ok(near <= result.distance && result.distance <= far);
+  });
 
 /** Both links, the second one turned and a distance away. */
 function place(distance: number, turn: number): Float64Array {

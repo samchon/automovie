@@ -201,11 +201,15 @@ export function searchSurfaces(
             }
             if (dx > 0 || dy > 0 || dz > 0) {
               const maxAxis: number = dx > dy ? (dx > dz ? dx : dz) : (dy > dz ? dy : dz);
-              const sx: number = dx / maxAxis;
-              const sy: number = dy / maxAxis;
-              const sz: number = dz / maxAxis;
-              const distLo: number = maxAxis * Math.sqrt(sx * sx + sy * sy + sz * sz) * (1 - 4 * Number.EPSILON);
-              if (distLo < Infinity && distLo > bestLimit) continue;
+              const axisLo: number = maxAxis * (1 - 4 * Number.EPSILON);
+              if (axisLo < Infinity && axisLo > bestLimit) continue;
+              if ((dx > 0 ? 1 : 0) + (dy > 0 ? 1 : 0) + (dz > 0 ? 1 : 0) > 1) {
+                const sx: number = dx / maxAxis;
+                const sy: number = dy / maxAxis;
+                const sz: number = dz / maxAxis;
+                const distLo: number = maxAxis * Math.sqrt(sx * sx + sy * sy + sz * sz) * (1 - 4 * Number.EPSILON);
+                if (distLo < Infinity && distLo > bestLimit) continue;
+              }
             }
           }
           triangleA ??= readSurfaceTriangle(work, a, cornersA, triIndexA);

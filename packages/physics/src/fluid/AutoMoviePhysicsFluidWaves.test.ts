@@ -9,6 +9,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMoviePhysicsFluidWaves } from "../index";
+import { lowerSum } from "../internal/clearance/lowerSum";
+import { upperDiv } from "../internal/clearance/upperDiv";
+import { upperProduct } from "../internal/clearance/upperProduct";
+import { upperSum } from "../internal/clearance/upperSum";
 
 // One deep-water wave with a known 30° phase: horizontal bearing (0.6, 0.8),
 // reach steepness / k = 0.5 and angular frequency sqrt(g k) with k = 1.
@@ -382,6 +386,106 @@ describe("AutoMoviePhysicsFluidWaves.prepareWater", (): void => {
     finish: { color: "#1E6091", material: "water" },
   };
 
+  test("opposing waves preserve the inverse and normal at a cancelling horizontal offset", () => {
+    for (const [amplitude, steepness] of [[2 ** -38, 0.25], [2 ** 36, 0.25], [2 ** 36, 0]] as const) {
+      const waves = [-1, 1].map((x) => ({
+        direction: { x, y: 0, z: 0 }, length: 2 * Math.PI, amplitude, steepness, phase: 90,
+      }));
+      const result = AutoMoviePhysicsFluidWaves.prepare({ ...SEA, level: 0, waves }, GRAVITY);
+      assert.ok(result.success);
+      const sea = result.value;
+      const sample = sea.at(0, 0, 0);
+      assert.deepEqual(sample, sea.frame(0)(0, 0));
+      assert.equal(sample.normal.y, 1);
+      assert.equal(sea.ground(0).height(0, 0), sample.height);
+      const position = new Float64Array(3);
+      const normal = new Float64Array(3);
+      sea.lagrangian([0, 0])(0).sampleInto(0, position, 0, normal);
+      assert.equal(position[0], 0);
+      assert.equal(position[1], sea.particle(0, 0, 0).y);
+      assert.equal(normal[1], 1);
+    }
+  });
+
+  test("rejects incomplete plans and invalid destinations before writing either vector", () => {
+    for (const water of [BASE_WATER, { ...BASE_WATER, waves: SEA }]) {
+      const prepared = AutoMoviePhysicsFluidWaves.prepareWater(water, GRAVITY);
+      assert.ok(prepared.success);
+      const { lagrangian } = prepared.value;
+      assert.throws(() => lagrangian([1, 2, 3]), RangeError);
+      const { sampleInto } = lagrangian([0, 0])(0);
+      const out = new Float64Array(6).fill(23);
+      const before = out.slice();
+      for (const index of [-1, 0.5, 1]) {
+        assert.throws(() => sampleInto(index, out, 0, out, 3), RangeError);
+        assert.deepEqual(out, before);
+      }
+      for (const offset of [-1, 0.5, 4]) {
+        assert.throws(() => sampleInto(0, out, offset), RangeError);
+        assert.throws(() => sampleInto(0, out, 0, out, offset), RangeError);
+        assert.deepEqual(out, before);
+      }
+      const overlapping = new Float32Array(out.buffer, 20, 3);
+      assert.throws(() => sampleInto(0, out, 0, overlapping), RangeError);
+      assert.deepEqual(out, before);
+      sampleInto(0, out, 0, out, 3);
+      assert.ok(out[4]! > 0 && out[4]! <= 1);
+      assert.notEqual(out[1], 23);
+    }
+  });
+
+  test("restores a water sample after a rejected edit and undo", () => {
+    const wave = { ...WAVE };
+    const water: IAutoMovieEnvironmentWater = {
+      ...BASE_WATER, waves: { ...SEA, waves: [wave] },
+    };
+    const read = () => AutoMoviePhysicsFluidWaves.prepareWater(water, GRAVITY);
+    const initial = read();
+    assert.ok(initial.success);
+    const original = initial.value.at(1, 2, 0.37);
+    wave.amplitude = 0;
+    const rejected = read();
+    assert.ok(!rejected.success);
+    assert.equal(rejected.value.at(1, 2, 0.37).height, water.height);
+    assert.deepEqual(initial.value.at(1, 2, 0.37), original);
+    wave.amplitude = WAVE.amplitude;
+    const restored = read();
+    assert.ok(restored.success);
+    assert.deepEqual(restored.value.at(1, 2, 0.37), original);
+    assert.deepEqual(restored.warnings, initial.warnings);
+  });
+
+  test.each([8, 16])("encloses all %i choppy modes even when each tail term rounds away", (count): void => {
+    const waves = Array.from({ length: count }, (_, i) => ({
+      ...WAVE, direction: { x: 1, y: 0, z: 0 }, phase: 0,
+      amplitude: i === 0 ? 0.5 : Number.EPSILON / 4,
+      steepness: i === 0 ? 0.25 : Number.EPSILON / 8,
+    }));
+    const result = AutoMoviePhysicsFluidWaves.prepareWater({
+      ...BASE_WATER, height: 0, waves: { ...SEA, level: 0, waves },
+    }, GRAVITY);
+    assert.ok(result.success);
+    const { crest, reach, frame } = result.value;
+    // At k=1 every displacement is axial. The sums peak together at
+    // phase zero for height and a quarter turn later for displacement.
+    const tail: number = (count - 1) * Number.EPSILON;
+    assert.ok(crest - 0.5 >= tail / 4 && reach - 0.25 >= tail / 8);
+    const at = frame(0);
+    // A route from trough to trough can have a crest between its ends.
+    assert.ok(at(-Math.PI, 0).height < 0 && at(Math.PI, 0).height < 0);
+    assert.ok(at(0, 0).height >= 0.5);
+
+    // On this k=1 sea the inverse stretches a segment by at most
+    // 1 / (1 - reach). Around the trough the global crest cannot
+    // certify a dry metre, but the local slope and read error can.
+    const margin: number = lowerSum(1, -reach);
+    assert.ok(margin > 0);
+    const slope: number = upperDiv(crest, margin);
+    const error: number = upperProduct(crest, 5e-5);
+    const trough: number = upperSum(at(Math.PI, 0).height, error);
+    assert.ok(upperSum(trough, upperProduct(slope, 0.5)) < 0);
+  });
+
   test("prepares a still environment water surface at water.height when waves are absent", (): void => {
     const result = AutoMoviePhysicsFluidWaves.prepareWater(BASE_WATER, GRAVITY);
     assert.ok(result.success);
@@ -513,7 +617,11 @@ describe("AutoMoviePhysicsFluidWaves.prepareWater", (): void => {
     assert.throws(() => nonFiniteWater.value.at(0, 0, 0), RangeError);
     assert.throws(() => nonFiniteWater.value.ground(0).height(0, 0), RangeError);
 
-    const restPlan = new Float64Array([1.25, -2.5, 2 ** 25, 0]);
+    const exactPow25: number = 2 ** 25;
+    const inexactAdjacent: number = exactPow25 + 1;
+    assert.equal(Math.fround(exactPow25), exactPow25);
+    assert.equal(inexactAdjacent - Math.fround(inexactAdjacent), 1);
+    const restPlan = new Float64Array([1.25, -2.5, exactPow25, 0, inexactAdjacent, 0]);
     const stillPlan = still.lagrangian(restPlan);
     restPlan.fill(0);
     const frameRun = observeBuffers(() => stillPlan(0));
@@ -524,14 +632,24 @@ describe("AutoMoviePhysicsFluidWaves.prepareWater", (): void => {
     assert.deepEqual(Array.from(f64Pos), [1.25, 1.5, -2.5]);
     assert.deepEqual(Array.from(f64Norm), [0, 1, 0]);
 
-    const f32Pos = new Float32Array([7, 8, 9]);
-    const f32Norm = new Float32Array([4, 5, 6]);
-    assert.throws(
-      () => frameRun.value.sampleInto(1, f32Pos, 0, f32Norm, 0),
-      RangeError,
-    );
-    assert.deepEqual(Array.from(f32Pos), [7, 8, 9]);
-    assert.deepEqual(Array.from(f32Norm), [4, 5, 6]);
+    // Point 1 (2^25, 0) is exact in IEEE-754 binary32 (storage error 0 <= 0.005 m):
+    // verify zero displacement, exact Float64/Float32 position storage, and exact upward normal.
+    assert.deepEqual(still.particle(exactPow25, 0, 0), { x: exactPow25, y: 1.5, z: 0 });
+    frameRun.value.sampleInto(1, f64Pos, 0, f64Norm, 0);
+    assert.deepEqual(Array.from(f64Pos), [exactPow25, 1.5, 0]);
+    assert.deepEqual(Array.from(f64Norm), [0, 1, 0]);
+    const f32ExactPos = new Float32Array(3);
+    const f32ExactNorm = new Float32Array(3);
+    frameRun.value.sampleInto(1, f32ExactPos, 0, f32ExactNorm, 0);
+    assert.ok(Object.is(f32ExactPos[0], exactPow25));
+    assert.ok(Object.is(f32ExactPos[1], 1.5));
+    assert.ok(Object.is(f32ExactPos[2], 0));
+    assert.deepEqual(Array.from(f32ExactNorm), [0, 1, 0]);
+
+    // Point 2 (2^25 + 1, 0) on the SAME plan succeeds in Float64 and refuses atomically in Float32.
+    frameRun.value.sampleInto(2, f64Pos, 0, f64Norm, 0);
+    assert.deepEqual(Array.from(f64Pos), [inexactAdjacent, 1.5, 0]);
+    assert.deepEqual(Array.from(f64Norm), [0, 1, 0]);
 
     // 3. Flat seas (D = 0, M > 0) omit the 4 Jacobian Float64Arrays + Int32Array vs displaced (D = M).
     for (const count of [8, 16]) {
@@ -580,5 +698,30 @@ describe("AutoMoviePhysicsFluidWaves.prepareWater", (): void => {
         `M=${count}: flat bytes (${flatRun.bytes}) must stay below displaced (${dispRun.bytes})`,
       );
     }
+
+    const f32Pos = new Float32Array([7, 8, 9]);
+    const f32Norm = new Float32Array([4, 5, 6]);
+    assert.throws(
+      () => frameRun.value.sampleInto(2, f32Pos, 0, f32Norm, 0),
+      RangeError,
+    );
+    assert.deepEqual(Array.from(f32Pos), [7, 8, 9]);
+    assert.deepEqual(Array.from(f32Norm), [4, 5, 6]);
+  });
+
+  test("still water refuses a one-metre storage error before writing either vector", () => {
+    const still = AutoMoviePhysicsFluidWaves.prepareWater(BASE_WATER, GRAVITY);
+    assert.ok(still.success);
+    const x = 2 ** 25 + 1;
+    assert.equal(x - Math.fround(x), 1);
+    const frame = still.value.lagrangian(Float64Array.of(x, 0))(0);
+    const position = new Float64Array(3);
+    frame.sampleInto(0, position);
+    assert.deepEqual(Array.from(position), [x, 1.5, 0]);
+    const held = new Float32Array([7, 8, 9]);
+    const normal = new Float32Array([4, 5, 6]);
+    assert.throws(() => frame.sampleInto(0, held, 0, normal, 0), RangeError);
+    assert.deepEqual(Array.from(held), [7, 8, 9]);
+    assert.deepEqual(Array.from(normal), [4, 5, 6]);
   });
 });
