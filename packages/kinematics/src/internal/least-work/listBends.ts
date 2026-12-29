@@ -102,16 +102,58 @@ export function listBends(
         bend(last + 1, last, null, 0, 0);
       return;
     }
-    const near: IAutoMovieMotionInterval = {
-      start: Math.floor((start - times[0]!) / period) - 1,
-      end: Math.ceil((end - times[0]!) / period) + 1,
-    };
-    bend(0, null, 0, 0, 0);
-    for (let piece: number = 1; piece <= last; ++piece)
-      bend(piece, piece - 1, piece, 0, passes - 1);
+    let firstPass: number = Math.max(0, Math.floor((start - times[0]!) / period) - 1);
+    let lastPass: number = Math.min(passes - 1, Math.ceil((end - times[0]!) / period) + 1);
+    while (
+      firstPass <= lastPass &&
+      AutoMovieGeometryCubicPieceOperations.curveKnotSecond(times, last + 1, firstPass) <= start
+    )
+      ++firstPass;
+    while (
+      lastPass >= firstPass &&
+      AutoMovieGeometryCubicPieceOperations.curveKnotSecond(times, 0, lastPass) >= end
+    )
+      --lastPass;
+    const near: IAutoMovieMotionInterval = { start: firstPass, end: lastPass };
+    if (firstPass > lastPass) return;
+    if (firstPass === 0) bend(0, null, 0, 0, 0);
+    // For a window spanning at most two passes, binary-search actual `curveKnotSecond`
+    // values on each pass instead of scanning every interior knot of the period (#8091).
+    if (lastPass - firstPass <= 1) {
+      const seenKnots: Set<number> = new Set();
+      for (let pass: number = firstPass; pass <= lastPass; ++pass) {
+        let lo: number = 1;
+        let hi: number = last + 1;
+        while (lo < hi) {
+          const mid: number = (lo + hi) >>> 1;
+          const sec: number = AutoMovieGeometryCubicPieceOperations.curveKnotSecond(
+            times,
+            mid,
+            pass,
+          );
+          if (sec <= start) lo = mid + 1;
+          else hi = mid;
+        }
+        for (let piece: number = lo; piece <= last; ++piece) {
+          const sec: number = AutoMovieGeometryCubicPieceOperations.curveKnotSecond(
+            times,
+            piece,
+            pass,
+          );
+          if (sec >= end) break;
+          if (!seenKnots.has(piece)) {
+            seenKnots.add(piece);
+            bend(piece, piece - 1, piece, firstPass, lastPass);
+          }
+        }
+      }
+    } else {
+      for (let piece: number = 1; piece <= last; ++piece)
+        bend(piece, piece - 1, piece, firstPass, lastPass);
+    }
     // The first piece follows the last one of the pass before.
-    bend(0, last, 0, 1, passes - 1);
-    bend(last + 1, last, null, passes - 1, passes - 1);
+    if (lastPass >= 1) bend(0, last, 0, Math.max(1, firstPass), lastPass);
+    if (lastPass === passes - 1) bend(last + 1, last, null, passes - 1, passes - 1);
 
     /** Note a knot between two pieces, or between a piece and rest, in each of some passes. */
     function bend(
