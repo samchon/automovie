@@ -1,5 +1,6 @@
 import type {
   AutoMovieFilmFindingKind,
+  IAutoMovieCompilerDependency,
   IAutoMovieCompilerOwner,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRequest,
@@ -26,6 +27,7 @@ import { compileScenes } from "./compileScenes";
 import { eachOwner } from "./eachOwner";
 import { findScope } from "./findScope";
 import { readShot } from "./readShot";
+import { traceRequest } from "./traceRequest";
 
 /**
  * Bind every shot of a sequence and lay the sequence on the clock of the film.
@@ -52,7 +54,7 @@ export function bindEdit(
     readonly shot: IAutoMovieCompilerSelection<"shot">;
     readonly mode: "full" | "clock";
   }[] = [];
-  const projection: IFilmResult<IBoundEdit["sequence"] | null> =
+  const tracedProjection = traceRequest(request, () =>
     request.run<IBoundEdit["sequence"] | null, AutoMovieFilmFindingKind>({ selection }, (
       context: IAutoMovieCompilerQueryContext,
     ) => {
@@ -147,7 +149,12 @@ export function bindEdit(
       return { success: true, value: { type: "sequence", id: selection.id, name: member.field("name")!.value,
         ...(profile ? { propagationProfile: profile } : {}),
         rate: member.field("rate")!.value, entries, ...(layers ? { layers } : {}) } };
-    });
+    }),
+  );
+  const projection: IFilmResult<IBoundEdit["sequence"] | null> =
+    tracedProjection.value;
+  const sequenceDependency: IAutoMovieCompilerDependency =
+    tracedProjection.dependency;
   const found: IFindings = { errors: [], warnings: [] };
   const sequence: IBoundEdit["sequence"] | null = gather(found, projection);
   if (!sequence) {
@@ -165,8 +172,24 @@ export function bindEdit(
     sceneSteps: new Map(),
     acyclicChains: new Map(),
   };
+  const readShotDeps: Map<string, IAutoMovieCompilerDependency> = new Map();
+  const readDeps: IAutoMovieCompilerDependency[] = [];
   const reads: readonly ReturnType<typeof readShot>[] = selected.map(
-    ({ shot, mode }) => readShot(request, shot, mode, cache),
+    ({ shot, mode }) => {
+      const shotKey: string = `${mode}\0${JSON.stringify(eachOwner(shot))}`;
+      const cachedDep: IAutoMovieCompilerDependency | undefined =
+        readShotDeps.get(shotKey);
+      if (cachedDep !== undefined) {
+        readDeps.push(cachedDep);
+        return readShot(request, shot, mode, cache);
+      }
+      const traced = traceRequest(request, () =>
+        readShot(request, shot, mode, cache),
+      );
+      readShotDeps.set(shotKey, traced.dependency);
+      readDeps.push(traced.dependency);
+      return traced.value;
+    },
   );
   const scenes: ReturnType<typeof compileScenes> = compileScenes(
     request,
@@ -176,33 +199,61 @@ export function bindEdit(
   const bounds: readonly ReturnType<typeof bindShot>[] = reads.map((read, i) =>
     bindShot(read, scenes[i]!),
   );
+  const entryDependencies: Map<string, readonly IAutoMovieCompilerDependency[]> =
+    new Map();
   let next: number = 0;
   /** The layout plays the first of a repeated id and leaves the others out. */
-  function keep(id: string, binding: IBinding | null): void {
+  function keep(
+    id: string,
+    binding: IBinding | null,
+    deps: readonly IAutoMovieCompilerDependency[],
+  ): void {
     if (ranges.has(id)) return;
     ranges.set(id, binding && binding.range);
     if (binding) bindings.set(id, binding);
+    entryDependencies.set(id, deps);
   }
   for (const [index, entry] of sequence.entries.entries()) {
     if (entry.type !== "play") continue;
-    const bound: ReturnType<typeof bindShot> = bounds[next++]!;
+    const selIndex: number = next++;
+    const bound: ReturnType<typeof bindShot> = bounds[selIndex]!;
+    const deps: IAutoMovieCompilerDependency[] = [
+      readDeps[selIndex]!,
+      ...(scenes[selIndex]?.dependencies ?? []),
+    ];
     const { value, warnings } = bound;
     if (!bound.success && !value)
       failures.set(index, { success: false, value, errors: bound.errors, ...(warnings ? { warnings } : {}) });
     else gather(found, bound, index);
-    keep(entry.id, value);
+    keep(entry.id, value, deps);
   }
   for (const [i, layer] of (sequence.layers ?? []).entries()) for (
     const [j, clip] of
     layer.clips.entries()
-  )
-    keep(clip.id, gather(found, bounds[next++]!, ["layers", i, "clips", j]));
+  ) {
+    const selIndex: number = next++;
+    const deps: IAutoMovieCompilerDependency[] = [
+      readDeps[selIndex]!,
+      ...(scenes[selIndex]?.dependencies ?? []),
+    ];
+    keep(
+      clip.id,
+      gather(found, bounds[selIndex]!, ["layers", i, "clips", j]),
+      deps,
+    );
+  }
   const edit: IEdit | null = gather(
     found,
     layoutEdit(sequence, ranges, failures),
   );
   return conclude<IBoundEdit | null>(
-    edit && { sequence, edit, bindings },
+    edit && {
+      sequence,
+      edit,
+      bindings,
+      sequenceDependency,
+      entryDependencies,
+    },
     found,
   );
 }

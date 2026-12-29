@@ -18,6 +18,9 @@ const IDENTITY_FRAME: IAutoMovieRigidTransform = {
   rotation: { x: 0, y: 0, z: 0, w: 1 },
 };
 
+const EMPTY_DELTAS: Readonly<Record<string, IAutoMovieRigidTransform>> =
+  Object.freeze({});
+
 interface IRidingPlaceBinding {
   readonly id: string;
   readonly path: readonly [string, ...string[]];
@@ -26,6 +29,7 @@ interface IRidingPlaceBinding {
   readonly restWorld: IAutoMovieRigidTransform;
   readonly restWorldInverse: IAutoMovieRigidTransform;
   readonly restCarrierWorld: IAutoMovieRigidTransform;
+  readonly restLocalCarrierInParent: IAutoMovieRigidTransform;
   readonly placementIndices: readonly number[];
   readonly spaceIndices: readonly number[];
 }
@@ -58,7 +62,9 @@ function sameFrame(
  * Keeps one rest display for the layout across all instants and multiplies by
  * one rigid frame per riding link per instant via
  * `AutoMovieGeometryEnvironment.poseRidingPlaces` with zero per-frame layout
- * rebuilds and no global caches.
+ * rebuilds and no global caches. Replaced inner occurrences carried by staged
+ * bodies are excluded from placement delta application so Kinematics poses are
+ * never double-transformed.
  */
 export function prepareRidingPlaces(
   decl: IAutoMovieEnvironmentDeclaration,
@@ -68,13 +74,16 @@ export function prepareRidingPlaces(
   if (decl.space === undefined) return null;
 
   // Quick structural check: skip resolvePartSpace completely when no child space declares `ride`.
-  const hasRide = (space: NonNullable<IAutoMovieEnvironmentDeclaration["space"]>): boolean => {
+  const hasRide = (
+    space: NonNullable<IAutoMovieEnvironmentDeclaration["space"]>,
+  ): boolean => {
     for (const child of space.children ?? []) {
       if (child.ride !== undefined) return true;
       if (hasRide(child.space)) return true;
       if ("repeat" in child && child.repeat?.byKey !== undefined) {
         for (const override of Object.values(child.repeat.byKey)) {
-          if (override.space !== undefined && hasRide(override.space)) return true;
+          if (override.space !== undefined && hasRide(override.space))
+            return true;
         }
       }
     }
@@ -100,7 +109,12 @@ export function prepareRidingPlaces(
           findings,
           ridingCount: 0,
           ownsAnchor: (): boolean => false,
-          poseAt: (_moved, baseStage) => ({ stage: baseStage, deltas: null }),
+          deltasAt: (): null => null,
+          poseAt: (_moved, baseStage) => ({
+            stage: baseStage,
+            deltas: null,
+            placementDeltas: EMPTY_DELTAS,
+          }),
           transformAnchor: (_path, restFrame) => restFrame,
         };
   }
@@ -111,6 +125,9 @@ export function prepareRidingPlaces(
   // zero shift at rest.
   const occurrenceByKey = new Map(
     compiled.occurrences.map((occ) => [occ.path.join("/"), occ] as const),
+  );
+  const replacedKeys: Set<string> = new Set(
+    replacedPaths.map((p) => p.join("/")),
   );
   const nodes: AutoMovieGeometryEnvironment.IRidingPlaceNode[] = [];
   const restCarrierWorldById: Map<string, IAutoMovieRigidTransform> = new Map();
@@ -155,9 +172,12 @@ export function prepareRidingPlaces(
   }
 
   // Pre-index each rest placement and space once to its deepest owning riding place.
+  // Skip placements replaced by staged bodies (already carried in world space by Compiler/Kinematics).
   const placementsByRide: Map<string, number[]> = new Map();
   for (let i: number = 0; i < stage.placements.length; ++i) {
-    const owner: string | null = deepestRidingOwner(stage.placements[i]!.path);
+    const placementPath: readonly string[] = stage.placements[i]!.path;
+    if (replacedKeys.has(placementPath.join("/"))) continue;
+    const owner: string | null = deepestRidingOwner(placementPath);
     if (owner === null) continue;
     let bucket: number[] | undefined = placementsByRide.get(owner);
     if (bucket === undefined) {
@@ -179,49 +199,26 @@ export function prepareRidingPlaces(
     bucket.push(i);
   }
 
-  // Compute exact rest world frame of every riding place once via poseRidingPlaces.
-  const restWorldById: Map<string, IAutoMovieRigidTransform> = new Map();
-  const restComposed = AutoMovieGeometryEnvironment.poseRidingPlaces(
-    nodes,
-    (node): IAutoMovieRigidTransform => {
-      const absCarrier: IAutoMovieRigidTransform =
-        restCarrierWorldById.get(node.id) ?? IDENTITY_FRAME;
-      if (node.parent === null) return absCarrier;
-      const parentRest: IAutoMovieRigidTransform =
-        restWorldById.get(node.parent) ?? IDENTITY_FRAME;
-      return AutoMovieGeometryRigidTransform.prepareCompose(
-        AutoMovieGeometryRigidTransform.inverse(parentRest),
-      )(absCarrier);
-    },
-  );
-  for (const [id, world] of restComposed) {
-    restWorldById.set(id, world);
-  }
-  // Re-evaluate nested children now that restWorldById holds exact parent rest frames.
-  const exactRestWorld = AutoMovieGeometryEnvironment.poseRidingPlaces(
-    nodes,
-    (node): IAutoMovieRigidTransform => {
-      const absCarrier: IAutoMovieRigidTransform =
-        restCarrierWorldById.get(node.id) ?? IDENTITY_FRAME;
-      if (node.parent === null) return absCarrier;
-      const parentRest: IAutoMovieRigidTransform =
-        restWorldById.get(node.parent) ?? IDENTITY_FRAME;
-      return AutoMovieGeometryRigidTransform.prepareCompose(
-        AutoMovieGeometryRigidTransform.inverse(parentRest),
-      )(absCarrier);
-    },
-  );
-
+  // Compute each riding place's exact absolute rest world frame ONCE directly from
+  // Geometry's port-folded carrier rest frame and `restOffset`, and derive each child's
+  // rest local carrier frame relative to its actual parent place's rest world frame.
   const bindings: IRidingPlaceBinding[] = [];
   const bindingById: Map<string, IRidingPlaceBinding> = new Map();
   for (const node of nodes) {
     const restCarrierWorld: IAutoMovieRigidTransform =
       restCarrierWorldById.get(node.id) ?? IDENTITY_FRAME;
     const restWorld: IAutoMovieRigidTransform =
-      exactRestWorld.get(node.id) ??
       AutoMovieGeometryRigidTransform.prepareCompose(restCarrierWorld)(
         node.restOffset,
       );
+    const parentBinding: IRidingPlaceBinding | undefined =
+      node.parent !== null ? bindingById.get(node.parent) : undefined;
+    const restLocalCarrierInParent: IAutoMovieRigidTransform =
+      parentBinding !== undefined
+        ? AutoMovieGeometryRigidTransform.prepareCompose(
+            parentBinding.restWorldInverse,
+          )(restCarrierWorld)
+        : restCarrierWorld;
     const binding: IRidingPlaceBinding = {
       id: node.id,
       path: ridePathById.get(node.id)!,
@@ -230,6 +227,7 @@ export function prepareRidingPlaces(
       restWorld,
       restWorldInverse: AutoMovieGeometryRigidTransform.inverse(restWorld),
       restCarrierWorld,
+      restLocalCarrierInParent,
       placementIndices: placementsByRide.get(node.id) ?? [],
       spaceIndices: spacesByRide.get(node.id) ?? [],
     };
@@ -265,7 +263,8 @@ export function prepareRidingPlaces(
         } else {
           const occ = occurrenceByKey.get(binding.carrierKey);
           const portSpec =
-            occ !== undefined && Object.hasOwn(occ.compiled.ports, binding.node.port)
+            occ !== undefined &&
+            Object.hasOwn(occ.compiled.ports, binding.node.port)
               ? occ.compiled.ports[binding.node.port]
               : undefined;
           frame =
@@ -286,25 +285,39 @@ export function prepareRidingPlaces(
     if (!anyCarrierMoved) return null;
 
     // Compose riding places in topological parent-before-child order via Geometry.poseRidingPlaces.
+    // Track each actual posed parent place world (including its `restOffset`) so:
+    // - an unmoved child rides rigidly via `restLocalCarrierInParent`;
+    // - an independently moved child converts its world carrier frame into its actual
+    //   posed parent place's local coordinates (`inverse(posedParentWorld) * absCarrier`),
+    //   preserving both parent `restOffset` and exact world placement without double-transform.
+    const posedWorldById: Map<string, IAutoMovieRigidTransform> = new Map();
     const posedWorlds: ReadonlyMap<string, IAutoMovieRigidTransform> =
       AutoMovieGeometryEnvironment.poseRidingPlaces(
         nodes,
         (node): IAutoMovieRigidTransform => {
           const binding: IRidingPlaceBinding = bindingById.get(node.id)!;
-          const absCarrier: IAutoMovieRigidTransform =
-            instantCarrierWorld.get(node.id) ?? binding.restCarrierWorld;
-          if (node.parent === null) return absCarrier;
-          const parentBinding: IRidingPlaceBinding | undefined =
-            bindingById.get(node.parent);
-          if (parentBinding === undefined) return absCarrier;
-          const parentRef: IAutoMovieRigidTransform =
-            instantCarrierWorld.has(node.id)
-              ? (instantCarrierWorld.get(node.parent) ??
-                parentBinding.restWorld)
-              : parentBinding.restWorld;
-          return AutoMovieGeometryRigidTransform.prepareCompose(
-            AutoMovieGeometryRigidTransform.inverse(parentRef),
-          )(absCarrier);
+          const parentWorld: IAutoMovieRigidTransform =
+            node.parent !== null
+              ? (posedWorldById.get(node.parent) ?? IDENTITY_FRAME)
+              : IDENTITY_FRAME;
+          const absCarrier: IAutoMovieRigidTransform | undefined =
+            instantCarrierWorld.get(node.id);
+          const localCarrier: IAutoMovieRigidTransform =
+            absCarrier === undefined
+              ? binding.restLocalCarrierInParent
+              : node.parent === null
+                ? absCarrier
+                : AutoMovieGeometryRigidTransform.prepareCompose(
+                    AutoMovieGeometryRigidTransform.inverse(parentWorld),
+                  )(absCarrier);
+          const composed: IAutoMovieRigidTransform =
+            AutoMovieGeometryRigidTransform.prepareCompose(
+              AutoMovieGeometryRigidTransform.prepareCompose(parentWorld)(
+                localCarrier,
+              ),
+            )(node.restOffset);
+          posedWorldById.set(node.id, composed);
+          return localCarrier;
         },
       );
 
@@ -330,22 +343,28 @@ export function prepareRidingPlaces(
     ownsAnchor(anchorPath: readonly string[]): boolean {
       return deepestRidingOwner(anchorPath) !== null;
     },
+    deltasAt(
+      moved: readonly ISceneReader.IMoved[],
+    ): ReadonlyMap<string, IAutoMovieRigidTransform> | null {
+      return poseWorldDeltas(moved);
+    },
     poseAt(
       moved: readonly ISceneReader.IMoved[],
       baseStage: IAutoMovieCompiledEnvironment | null,
     ): prepareRidingPlaces.IPosedInstant {
       if (baseStage === null || bindings.length === 0) {
-        return { stage: baseStage, deltas: null };
+        return { stage: baseStage, deltas: null, placementDeltas: EMPTY_DELTAS };
       }
       const deltas: ReadonlyMap<string, IAutoMovieRigidTransform> | null =
         poseWorldDeltas(moved);
       if (deltas === null) {
-        return { stage: baseStage, deltas: null };
+        return { stage: baseStage, deltas: null, placementDeltas: EMPTY_DELTAS };
       }
       const nextPlacements: IAutoMovieEnvironment.IPlacement[] =
         baseStage.placements.slice();
       const nextSpaces: IAutoMovieEnvironment.ISpace[] =
         baseStage.spaces.slice();
+      const placementDeltas: Record<string, IAutoMovieRigidTransform> = {};
       for (const [rideId, delta] of deltas) {
         const binding: IRidingPlaceBinding = bindingById.get(rideId)!;
         const applyDelta =
@@ -358,6 +377,7 @@ export function prepareRidingPlaces(
             ...prev,
             frame: applyDelta(prev.frame),
           };
+          placementDeltas[prev.id] = delta;
         }
         for (const index of binding.spaceIndices) {
           const prev: IAutoMovieEnvironment.ISpace | undefined =
@@ -376,6 +396,7 @@ export function prepareRidingPlaces(
           spaces: nextSpaces,
         },
         deltas,
+        placementDeltas,
       };
     },
     transformAnchor(
@@ -398,6 +419,7 @@ export namespace prepareRidingPlaces {
   export interface IPosedInstant {
     readonly stage: IAutoMovieCompiledEnvironment | null;
     readonly deltas: ReadonlyMap<string, IAutoMovieRigidTransform> | null;
+    readonly placementDeltas: Readonly<Record<string, IAutoMovieRigidTransform>>;
   }
 
   /** Prepared shot-lifetime riding-place handle. */
@@ -405,6 +427,9 @@ export namespace prepareRidingPlaces {
     readonly findings: readonly string[];
     readonly ridingCount: number;
     ownsAnchor(anchorPath: readonly string[]): boolean;
+    deltasAt(
+      moved: readonly ISceneReader.IMoved[],
+    ): ReadonlyMap<string, IAutoMovieRigidTransform> | null;
     poseAt(
       moved: readonly ISceneReader.IMoved[],
       baseStage: IAutoMovieCompiledEnvironment | null,

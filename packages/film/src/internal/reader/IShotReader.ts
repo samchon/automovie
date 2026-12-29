@@ -31,6 +31,8 @@ export interface IShotReader {
     readonly material: AutoMovieAcousticMaterial | undefined;
     readonly edges: ContactEdges | undefined;
   }>;
+  /** Image ids carried directly on drawn placement models when image graphic layers exist. */
+  readonly carriedImageIds?: ReadonlyMap<string, ReadonlySet<string>>;
   /** The picture at a film second. Null where the scene has no pose or the camera no place. */
   read(
     second: number,

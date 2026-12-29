@@ -791,4 +791,236 @@ test("prepareRidingPlaces consumes Geometry resolvePartSpace port-folded restOff
     moved.deltas,
   );
   assert.deepEqual(posedCamAnchor.position, { x: 3.5, y: 7.0, z: 2.75 });
+  assert.deepEqual(moved.placementDeltas["cabin/lamp"]?.position, { x: 0, y: 5, z: 0 });
+  assert.equal(moved.placementDeltas["outside/bench"], undefined);
+});
+
+test("prepareRidingPlaces composes 3-level nested riding places with rotations, nonzero port/offset, simultaneous parent+child motion, replaced inner exclusion and return to rest (#8811)", (): void => {
+  const halfPiY = { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 };
+  const makePartUse = (portXyz?: [number, number, number]) => ({
+    part: {
+      type: "leaf" as const,
+      element: {
+        shape: { type: "box" as const, width: 1, height: 1, depth: 1 },
+        weight: { type: "measured" as const, kg: 100 },
+        color: "#808080",
+        roughness: 0.5,
+      },
+      ports: portXyz
+        ? {
+            mount: {
+              frame: {
+                xyz: portXyz,
+                xyzw: [0, 0, 0, 1] as [number, number, number, number],
+              },
+              accepts: "both" as const,
+            },
+          }
+        : {},
+    },
+  });
+
+  // 3 nested levels:
+  // Level 1: ship (carrier "hull" at x=10, port "mount" at local +1 X -> carrier world x=11, ship frame x=12 -> restOffset +1 X)
+  // Level 2: ship/deck (carrier "ship/elevator" at x=20, deck frame x=21 -> restOffset +1 X)
+  // Level 3: ship/deck/crate (carrier "ship/deck/pallet" at x=30, crate frame x=30 -> restOffset 0)
+  const decl = {
+    type: "environment" as const,
+    id: "vessel",
+    entries: [],
+    space: {
+      type: "space" as const,
+      id: "root",
+      places: [
+        {
+          name: "hull",
+          use: makePartUse([1, 0, 0]),
+          frame: { xyz: [10, 0, 0] as [number, number, number], xyzw: [0, 0, 0, 1] as [number, number, number, number] },
+        },
+      ],
+      children: [
+        {
+          name: "ship",
+          frame: { xyz: [12, 0, 0] as [number, number, number], xyzw: [0, 0, 0, 1] as [number, number, number, number] },
+          ride: { part: ["hull"] as [string, ...string[]], port: "mount" },
+          space: {
+            type: "space" as const,
+            id: "ship-space",
+            places: [
+              {
+                name: "elevator",
+                use: makePartUse(),
+                // Local (8, 0, 0) inside ship(12, 0, 0) -> world (20, 0, 0).
+                frame: { xyz: [8, 0, 0] as [number, number, number], xyzw: [0, 0, 0, 1] as [number, number, number, number] },
+              },
+            ],
+            children: [
+              {
+                name: "deck",
+                // Local (9, 0, 0) inside ship(12, 0, 0) -> world (21, 0, 0), restOffset = +1 X from elevator(20).
+                frame: { xyz: [9, 0, 0] as [number, number, number], xyzw: [0, 0, 0, 1] as [number, number, number, number] },
+                ride: { part: ["elevator"] as [string, ...string[]] },
+                space: {
+                  type: "space" as const,
+                  id: "deck-space",
+                  places: [
+                    {
+                      name: "pallet",
+                      use: makePartUse(),
+                      // Local (9, 0, 0) inside deck(21, 0, 0) -> world (30, 0, 0).
+                      frame: { xyz: [9, 0, 0] as [number, number, number], xyzw: [0, 0, 0, 1] as [number, number, number, number] },
+                    },
+                  ],
+                  children: [
+                    {
+                      name: "crate",
+                      // Local (9, 0, 0) inside deck(21, 0, 0) -> world (30, 0, 0), restOffset = 0 from pallet(30).
+                      frame: { xyz: [9, 0, 0] as [number, number, number], xyzw: [0, 0, 0, 1] as [number, number, number, number] },
+                      ride: { part: ["pallet"] as [string, ...string[]] },
+                      space: { type: "space" as const, id: "crate-space", places: [] },
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        },
+      ],
+    },
+  };
+
+  const restStage = {
+    id: "vessel",
+    key: "k-vessel",
+    placements: [
+      {
+        id: "ship/deck/crate/item",
+        entryId: "crate",
+        path: ["ship", "deck", "crate", "item"] as readonly [string, ...string[]],
+        iterations: [],
+        frame: { position: { x: 30, y: 2, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        model: null,
+        bounds: null,
+        anchored: false,
+        anchoredParts: [],
+      },
+      {
+        // Replaced inner body (carried by Compiler/Kinematics): must NOT be moved by prepareRidingPlaces!
+        id: "ship/deck/crate/replaced-hero",
+        entryId: "crate",
+        path: ["ship", "deck", "crate", "replaced-hero"] as readonly [string, ...string[]],
+        iterations: [],
+        frame: { position: { x: 30, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        model: null,
+        bounds: null,
+        anchored: false,
+        anchoredParts: [],
+      },
+    ],
+    spaces: [],
+  };
+
+  const prepared = prepareRidingPlaces(
+    decl as unknown as Parameters<typeof prepareRidingPlaces>[0],
+    restStage,
+    [["ship", "deck", "crate", "replaced-hero"]],
+  );
+  assert.ok(prepared !== null);
+  assert.deepEqual(prepared.findings, []);
+  assert.equal(prepared.ridingCount, 3);
+
+  // 1. Move ONLY root carrier ("hull") by +5 X (port world moves 11 -> 16):
+  //    Level 1, 2, AND 3 all move by EXACTLY +5 X (NOT +15 X!), while replaced inner body stays untouched!
+  const rootMoved = prepared.poseAt(
+    [
+      {
+        placement: { path: ["hull"], iterations: [] },
+        root: { position: { x: 15, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        carried: (s) =>
+          s.id === "mount"
+            ? { position: { x: 16, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }
+            : null,
+      },
+    ],
+    restStage,
+  );
+  assert.ok(rootMoved.stage !== null && rootMoved.deltas !== null);
+  assert.ok(Math.abs(rootMoved.stage.placements[0]!.frame.position.x - 35) < 1e-9);
+  assert.ok(Math.abs(rootMoved.stage.placements[0]!.frame.position.y - 2) < 1e-9);
+  // Replaced inner body excluded from placement delta application (zero double transform!).
+  assert.deepEqual(rootMoved.stage.placements[1]!.frame.position, { x: 30, y: 1, z: 0 });
+  assert.equal(rootMoved.placementDeltas["ship/deck/crate/replaced-hero"], undefined);
+  assert.ok(Math.abs((rootMoved.placementDeltas["ship/deck/crate/item"]?.position.x ?? 0) - 5) < 1e-9);
+
+  // 2. Simultaneous parent ("hull" moves +5 X) AND child ("ship/elevator" moves to world (25, 4, 0)):
+  //    Even though ship has nonzero restOffset (+1 X), deck world = elevatorWorld(25,4,0) * restOffset(+1,0,0) = (26,4,0)
+  //    (delta = (+5, +4, 0)), and unmoved level 3 crate/item moves by (+5, +4, 0) -> (35, 6, 0)!
+  const bothMoved = prepared.poseAt(
+    [
+      {
+        placement: { path: ["hull"], iterations: [] },
+        root: { position: { x: 15, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        carried: (s) =>
+          s.id === "mount"
+            ? { position: { x: 16, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }
+            : null,
+      },
+      {
+        placement: { path: ["ship", "elevator"], iterations: [] },
+        root: { position: { x: 25, y: 4, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        carried: () => null,
+      },
+    ],
+    restStage,
+  );
+  assert.ok(bothMoved.stage !== null && bothMoved.deltas !== null);
+  assert.ok(Math.abs(bothMoved.stage.placements[0]!.frame.position.x - 35) < 1e-9);
+  assert.ok(Math.abs(bothMoved.stage.placements[0]!.frame.position.y - 6) < 1e-9);
+  assert.ok(Math.abs(bothMoved.stage.placements[0]!.frame.position.z - 0) < 1e-9);
+
+  // 3. Rotate root carrier +90° around Y (port stays at hull + local +1 X -> (10, 0, -1) with +90° Y):
+  //    Rest item is at (30, 2, 0), which is +19 X ahead of port rest (11, 0, 0).
+  //    Under +90° Y rotation around port (10, 0, -1), +19 X maps to -19 Z -> (10, 2, -20)!
+  const rotated = prepared.poseAt(
+    [
+      {
+        placement: { path: ["hull"], iterations: [] },
+        root: { position: { x: 10, y: 0, z: 0 }, rotation: halfPiY },
+        carried: (s) =>
+          s.id === "mount"
+            ? { position: { x: 10, y: 0, z: -1 }, rotation: halfPiY }
+            : null,
+      },
+    ],
+    restStage,
+  );
+  assert.ok(rotated.stage !== null && rotated.deltas !== null);
+  assert.ok(Math.abs(rotated.stage.placements[0]!.frame.position.x - 10) < 1e-9);
+  assert.ok(Math.abs(rotated.stage.placements[0]!.frame.position.y - 2) < 1e-9);
+  assert.ok(Math.abs(rotated.stage.placements[0]!.frame.position.z - -20) < 1e-9);
+  const rotatedAnchor = prepared.transformAnchor(
+    ["ship", "deck", "crate", "cam"],
+    { position: { x: 30, y: 2, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    rotated.deltas,
+  );
+  assert.ok(Math.abs(rotatedAnchor.position.x - 10) < 1e-9);
+  assert.ok(Math.abs(rotatedAnchor.position.z - -20) < 1e-9);
+
+  // 4. Return to rest -> exact restStage reused with deltas === null and empty placementDeltas!
+  const returned = prepared.poseAt(
+    [
+      {
+        placement: { path: ["hull"], iterations: [] },
+        root: { position: { x: 10, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        carried: (s) =>
+          s.id === "mount"
+            ? { position: { x: 11, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }
+            : null,
+      },
+    ],
+    restStage,
+  );
+  assert.equal(returned.stage, restStage);
+  assert.equal(returned.deltas, null);
+  assert.deepEqual(returned.placementDeltas, {});
 });

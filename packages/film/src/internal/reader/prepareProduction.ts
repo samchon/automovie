@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCompilerDependency,
   IAutoMovieCompilerFilm,
   IAutoMovieCompilerRequest,
   IAutoMovieFilmCutMeasure,
@@ -9,6 +10,7 @@ import type {
 import type { IBoundEdit } from "../binding/IBoundEdit";
 import type { IFilmResult } from "../binding/IFilmResult";
 import type { filmQueries } from "../binding/filmQueries";
+import { traceRequest } from "../binding/traceRequest";
 import type { IFindings } from "../diagnostics/IFindings";
 import { conclude } from "../diagnostics/conclude";
 import { filmFinding } from "../diagnostics/filmFinding";
@@ -48,6 +50,8 @@ export function prepareProduction(
   const stages: IStages = prepareStages(request);
   const found: IFindings = { errors: [], warnings: [] };
   const plays: Map<string, IShotReader> = new Map();
+  const playDependencies: Map<string, IAutoMovieCompilerDependency[]> =
+    new Map();
   const events: IAutoMovieCompilerFilm.IEvent[] = [];
   const continued: IAutoMovieProductionReader.IContinuity[] = [];
   const cuts: IAutoMovieFilmCutMeasure[] = [];
@@ -86,21 +90,58 @@ export function prepareProduction(
     }
     break;
   }
+  function recordPlayDeps(
+    entryId: string,
+    extra: readonly IAutoMovieCompilerDependency[],
+  ): void {
+    let list: IAutoMovieCompilerDependency[] | undefined =
+      playDependencies.get(entryId);
+    if (list === undefined) {
+      list = [...(bound.entryDependencies?.get(entryId) ?? [])];
+      playDependencies.set(entryId, list);
+    }
+    for (const dep of extra) list.push(dep);
+  }
   function prepare(span: ISpan): IShotReader | null {
     const { entryId, play } = span.entry;
     const place: readonly (string | number)[] = spanSegments(span);
+    const captured = stages.captureDependencies
+      ? stages.captureDependencies(() =>
+          traceRequest(request, () =>
+            preparePlay(
+              request,
+              stages,
+              queries,
+              bound.bindings.get(entryId)!,
+              edit,
+              span,
+              undefined,
+              knownShots,
+            ),
+          ),
+        )
+      : {
+          value: traceRequest(request, () =>
+            preparePlay(
+              request,
+              stages,
+              queries,
+              bound.bindings.get(entryId)!,
+              edit,
+              span,
+              undefined,
+              knownShots,
+            ),
+          ),
+          dependencies: [] as readonly IAutoMovieCompilerDependency[],
+        };
+    recordPlayDeps(entryId, [
+      captured.value.dependency,
+      ...captured.dependencies,
+    ]);
     const prepared: IShotReader | null = gather(
       found,
-      preparePlay(
-        request,
-        stages,
-        queries,
-        bound.bindings.get(entryId)!,
-        edit,
-        span,
-        undefined,
-        knownShots,
-      ),
+      captured.value.value,
       place,
     );
     if (prepared) plays.set(entryId, prepared);
@@ -115,9 +156,24 @@ export function prepareProduction(
     const play: IShotReader | null = prepare(span);
     if (!play) continue;
     const place: readonly (string | number)[] = spanSegments(span);
+    const capturedEvents = stages.captureDependencies
+      ? stages.captureDependencies(() =>
+          traceRequest(request, () =>
+            playEvents(request, stages, edit, span, play.binding, play),
+          ),
+        )
+      : {
+          value: traceRequest(request, () =>
+            playEvents(request, stages, edit, span, play.binding, play),
+          ),
+          dependencies: [] as readonly IAutoMovieCompilerDependency[],
+        };
+    recordPlayDeps(span.entry.entryId, [
+      capturedEvents.value.dependency,
+      ...capturedEvents.dependencies,
+    ]);
     const visible: readonly IAutoMovieCompilerFilm.IEvent[] =
-      gather(found, playEvents(request, stages, edit, span, play.binding, play), place) ??
-        [];
+      gather(found, capturedEvents.value.value, place) ?? [];
     for (const event of visible) events.push(event);
     const required: readonly string[] | undefined = input.requiredEvents;
     if (required?.length) {
@@ -214,6 +270,7 @@ export function prepareProduction(
         warnings: [...found.warnings],
       },
       stages,
+      playDependencies,
     ),
     found,
   );

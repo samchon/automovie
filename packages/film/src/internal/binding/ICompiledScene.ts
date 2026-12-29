@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCompilerDependency,
   IAutoMovieCompilerSelection,
   IAutoMovieCompilerStaging,
   IAutoMovieStagingReport,
@@ -19,6 +20,8 @@ export interface ICompiledScene {
   instant?: ReturnType<typeof prepareStagedInstant>;
   /** The scene right before it. Null where nothing went before. */
   readonly earlier: ICompiledScene | null;
+  /** Traced Compiler dependencies covering this compiled scene and its earlier chain. */
+  readonly dependencies?: readonly IAutoMovieCompilerDependency[];
   /** What is wrong with the moment of the earlier scene at which it begins. */
   readonly faults: readonly Pick<
     IFilmFinding,

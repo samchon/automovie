@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCompilerDependency,
   IAutoMovieCompilerRequest,
   IAutoMovieCompilerSelection,
   IAutoMovieCompilerStaging,
@@ -14,6 +15,7 @@ import type { ICompiledScene } from "./ICompiledScene";
 import type { IFilmResult } from "./IFilmResult";
 import { eachOwner } from "./eachOwner";
 import { resolveBound } from "./resolveBound";
+import { traceRequest } from "./traceRequest";
 
 const EMPTY_REPORT: IAutoMovieStagingReport = {
   type: "staging-report",
@@ -30,7 +32,7 @@ const EMPTY_REPORT: IAutoMovieStagingReport = {
  * @returns The scene of each shot in the order of the shots. Null for null.
  */
 export function compileScenes(
-  request: Pick<IAutoMovieCompilerRequest, "staging">,
+  request: Pick<IAutoMovieCompilerRequest, "staging" | "trace">,
   shots: readonly (Pick<IBinding.IProjected, "scene" | "staging" | "before" | "chain"> | null)[],
   modes?: readonly ("full" | "clock")[],
 ): readonly (ICompiledScene | null)[] {
@@ -114,7 +116,7 @@ interface INode extends ICompiledScene {
 
 /** @param at The moment of the earlier scene at which this one begins. */
 function compileScene(
-  request: Pick<IAutoMovieCompilerRequest, "staging">,
+  request: Pick<IAutoMovieCompilerRequest, "staging" | "trace">,
   staging: IAutoMovieCompilerSelection<"staging">,
   earlier: ICompiledScene | null,
   at: IBinding.IEarlier["at"] | undefined,
@@ -132,8 +134,11 @@ function compileScene(
       },
     }),
   };
+  const priorDeps: readonly IAutoMovieCompilerDependency[] =
+    earlier?.dependencies ?? [];
   if (!needsReport && typeof request.staging.motion === "function") {
-    const motionResult = request.staging.motion(asked);
+    const traced = traceRequest(request, () => request.staging.motion(asked));
+    const motionResult = traced.value;
     const result: ReturnType<IAutoMovieCompilerStaging["compile"]> =
       motionResult.success
         ? {
@@ -175,14 +180,17 @@ function compileScene(
       result,
       readReport,
       earlier,
+      dependencies: [...priorDeps, traced.dependency],
       faults,
     };
   }
+  const traced = traceRequest(request, () => request.staging.compile(asked));
   return {
     staging,
     asked,
-    result: request.staging.compile(asked),
+    result: traced.value,
     earlier,
+    dependencies: [...priorDeps, traced.dependency],
     faults,
   };
 }

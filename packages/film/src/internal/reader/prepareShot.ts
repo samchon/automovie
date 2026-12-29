@@ -607,9 +607,29 @@ export function prepareShot(
     } else if (parentPath)
       tell("placement", "The parent anchor is unavailable. The camera is placed in the axes of the world.");
   }
-  const safeAnchor: IAutoMovieRigidTransform | null = clearance.type === "push" && clearance.safe.type === "anchor"
-    ? anchor(clearance.safe.anchor, "clearance")
-    : null;
+  const safeAnchorPath: IAutoMovieEnvironmentAnchor["path"] | null =
+    clearance.type === "push" && clearance.safe.type === "anchor"
+      ? clearance.safe.anchor
+      : null;
+  const safeAnchor: IAutoMovieRigidTransform | null =
+    safeAnchorPath !== null ? anchor(safeAnchorPath, "clearance") : null;
+  const hasRidingPlaces: boolean =
+    ridingPlaces !== null && ridingPlaces.ridingCount > 0;
+  const hasRidingSafeAnchor: boolean =
+    safeAnchorPath !== null &&
+    ridingPlaces?.ownsAnchor(safeAnchorPath) === true;
+
+  function ridingDeltasAt(
+    second: number,
+    side?: AutoMovieCompilerSide,
+    existingSample?: ISceneReader.ISample | null,
+  ): ReadonlyMap<string, IAutoMovieRigidTransform> | null {
+    if (!hasRidingPlaces) return null;
+    const s: ISceneReader.ISample | null =
+      existingSample !== undefined ? existingSample : scene.read(second, side);
+    if (!s) return null;
+    return ridingPlaces!.deltasAt(s.moved);
+  }
 
   function activeParentsFor(
     deltas: ReadonlyMap<string, IAutoMovieRigidTransform> | null,
@@ -647,9 +667,14 @@ export function prepareShot(
   }
   const openingSecond: number = held ?? interval[0];
   const opening: ISceneReader.ISample | null = scene.read(openingSecond);
+  const openingDeltas: ReadonlyMap<string, IAutoMovieRigidTransform> | null =
+    hasRidingCameraParent
+      ? ridingDeltasAt(openingSecond, undefined, opening)
+      : null;
   // A camera that follows nobody has its place without a pose of the scene.
   const initial: IAutoMovieResolvedCamera | null = desired(
     opening?.camera ?? { filmSecond: openingSecond, ...NOBODY },
+    openingDeltas,
   );
   const rests: boolean =
     (held !== null || placement.type === "fixed") && !hasRidingCameraParent;
@@ -689,12 +714,26 @@ export function prepareShot(
         ? opening
         : scene.read(second);
       if (!sample) return give("clearance", "The scene has no pose there.");
+      const sampleDeltas: ReadonlyMap<string, IAutoMovieRigidTransform> | null =
+        hasRidingCameraParent || hasRidingSafeAnchor
+          ? second === openingSecond
+            ? openingDeltas ?? ridingDeltasAt(second, undefined, sample)
+            : ridingDeltasAt(second, undefined, sample)
+          : null;
       const pose: IAutoMovieResolvedCamera | null = fixed ??
-        (sample === opening ? initial : desired(sample.camera));
+        (sample === opening ? initial : desired(sample.camera, sampleDeltas));
       if (!pose)
         return give("placement", "The intended camera has no place there.");
       const from: IAutoMovieVector3 | null = safe.type === "anchor"
-        ? (safeAnchor?.position ?? null)
+        ? (safeAnchor === null
+            ? null
+            : hasRidingSafeAnchor && safeAnchorPath !== null && ridingPlaces !== null
+              ? ridingPlaces.transformAnchor(
+                  safeAnchorPath,
+                  safeAnchor,
+                  sampleDeltas,
+                ).position
+              : safeAnchor.position)
         : targetPoint(inputs, sample.camera, safe);
       if (!from) return give("clearance", "The safe point is unavailable.");
       sweep = sample.sweep({
@@ -753,7 +792,14 @@ export function prepareShot(
       ...(side ? { side } : {}),
       ...NOBODY,
     };
-    if (follows) {
+    let deltas: ReadonlyMap<string, IAutoMovieRigidTransform> | null = null;
+    if (hasRidingCameraParent) {
+      const full: ISceneReader.ISample | null = scene.read(second, side);
+      if (!full)
+        return nothing("source", "The requested pose or limit is unavailable.");
+      sample = full.camera;
+      deltas = ridingDeltasAt(second, side, full);
+    } else if (follows) {
       const posed: ICameraSample | null = scene.camera(second, side);
       if (!posed)
         return nothing("source", "The requested pose or limit is unavailable.");
@@ -766,6 +812,7 @@ export function prepareShot(
       at,
       second,
       side,
+      deltas,
     );
     return pose
       ? { success: true, value: { camera: pose, projection: at.projection } }
@@ -783,13 +830,11 @@ export function prepareShot(
     const at: ILens | null = through(second, side);
     if (!at) return nothing("lens", BLIND);
     const activeVisual = visualAt(second - start, side);
-    const hasRidingPlaces: boolean =
-      ridingPlaces !== null && ridingPlaces.ridingCount > 0;
     const moved: readonly ISceneReader.IMoved[] =
       hasFlames || hasPracticalLights || hasRidingPlaces ? sample.moved : [];
     const posed = hasRidingPlaces
       ? ridingPlaces!.poseAt(moved, activeVisual.stage)
-      : { stage: activeVisual.stage, deltas: null };
+      : { stage: activeVisual.stage, deltas: null, placementDeltas: undefined };
     const pose: IAutoMovieResolvedCamera | null = place(
       sample.camera,
       at,
@@ -818,6 +863,7 @@ export function prepareShot(
       environment: posedStage,
       draws: activeVisual.draws,
       ...(activeVisual.instances.length === 0 ? {} : { instances: activeVisual.instances }),
+      ...(hasRidingPlaces ? { ridingPlacementDeltas: posed.placementDeltas } : {}),
       camera: pose, projection: at.projection,
       lens: at.lens, settings: at.settings, ...at.optics,
       ...(sharp ? { focus: at.projection.far, focusPoint: null, pupilDiameter: 0 } : { focus: focused!.depth, focusPoint: focused!.point }),
@@ -832,9 +878,19 @@ export function prepareShot(
   ): IFilmResult<true, true | null> {
     if (!covers(second))
       return nothing("source", "The requested pose lies outside the source.");
-    const camSample: ICameraSample | null = scene.camera(second, side);
-    if (!camSample)
-      return nothing("source", "The requested pose or limit is unavailable.");
+    let camSample: ICameraSample | null;
+    let deltas: ReadonlyMap<string, IAutoMovieRigidTransform> | null = null;
+    if (hasRidingCameraParent) {
+      const full: ISceneReader.ISample | null = scene.read(second, side);
+      if (!full)
+        return nothing("source", "The requested pose or limit is unavailable.");
+      camSample = full.camera;
+      deltas = ridingDeltasAt(second, side, full);
+    } else {
+      camSample = scene.camera(second, side);
+      if (!camSample)
+        return nothing("source", "The requested pose or limit is unavailable.");
+    }
     const at: ILens | null = through(second, side);
     if (!at) return nothing("lens", BLIND);
     const pose: IAutoMovieResolvedCamera | null = place(
@@ -842,6 +898,7 @@ export function prepareShot(
       at,
       second,
       side,
+      deltas,
     );
     if (!pose) return nothing("placement", unresolved);
     const focused: ReturnType<NonNullable<typeof focusAt>> = focusAt &&
@@ -946,6 +1003,26 @@ export function prepareShot(
       }
     }
   }
+  let carriedImageIds: Map<string, Set<string>> | undefined;
+  if (display && draws.length > 0 && (shot.surfaceGraphics?.length ?? 0) > 0) {
+    const hasImageLayer: boolean = shot.surfaceGraphics!.some((track) =>
+      track.keys.some((key) =>
+        key.graphic.layers.some((layer) => layer.kind === "image"),
+      ),
+    );
+    if (hasImageLayer) {
+      carriedImageIds = new Map();
+      for (const draw of draws) {
+        if (!draw.model.images?.length) continue;
+        let ids: Set<string> | undefined = carriedImageIds.get(draw.placement);
+        if (ids === undefined) {
+          ids = new Set();
+          carriedImageIds.set(draw.placement, ids);
+        }
+        for (const image of draw.model.images) ids.add(image.id);
+      }
+    }
+  }
   return conclude<IShotReader | null>(
     {
       binding,
@@ -955,6 +1032,7 @@ export function prepareShot(
       pushes,
       pushAt,
       contacts,
+      ...(carriedImageIds !== undefined ? { carriedImageIds } : {}),
       read,
       camera,
       probe,

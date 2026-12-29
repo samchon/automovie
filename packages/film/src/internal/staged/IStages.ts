@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCompiledEnvironment,
+  IAutoMovieCompilerDependency,
   IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerSelection,
   IAutoMovieStagedMotion,
@@ -36,6 +37,17 @@ export interface IStages {
     environment: IAutoMovieCompiledEnvironment,
     spaceId: string,
   ): ReturnType<IAutoMovieCompilerEnvironment["roomFaces"]> | undefined;
+
+  /**
+   * Collect Compiler dependencies of every cached or newly computed stage query
+   * accessed synchronously during `operation`.
+   */
+  captureDependencies?<Value>(
+    operation: () => Value,
+  ): {
+    readonly value: Value;
+    readonly dependencies: readonly IAutoMovieCompilerDependency[];
+  };
 }
 
 export namespace IStages {

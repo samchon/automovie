@@ -1,6 +1,7 @@
 import type {
   AutoMovieCompilerSide,
   AutoMovieFilmFindingKind,
+  IAutoMovieCompilerDependency,
   IAutoMovieCompilerFilm,
   IAutoMovieCompilerFinding,
   IAutoMovieFilmCutMeasure,
@@ -37,6 +38,7 @@ import { spanSegments } from "../edit-clock/spanSegments";
 import type { IStages } from "../staged/IStages";
 import type { IShotReader } from "./IShotReader";
 import { editInstant } from "./editInstant";
+import { prepareFrameDependencies } from "./prepareFrameDependencies";
 import { productionSound } from "./productionSound";
 import { projectInterval } from "./projectInterval";
 import { publishView } from "./publishView";
@@ -100,7 +102,29 @@ export class ProductionReader implements IAutoMovieProductionReader {
   }
 
   public scheduleSnapshot(): ReturnType<typeof scheduleEdit> {
-    this.cachedSchedule ??= scheduleEdit(this.bound.edit);
+    if (this.cachedSchedule === undefined) {
+      const base = scheduleEdit(this.bound.edit);
+      if (base.success && base.value !== null) {
+        const frameDependencies = prepareFrameDependencies({
+          bound: this.bound,
+          schedule: base.value,
+          plays: this.plays,
+          events: this.events,
+          ...(this.playDependencies === undefined
+            ? {}
+            : { playDependencies: this.playDependencies }),
+        });
+        this.cachedSchedule = {
+          ...base,
+          value: {
+            ...base.value,
+            frameDependencies,
+          },
+        };
+      } else {
+        this.cachedSchedule = base;
+      }
+    }
     return this.cachedSchedule;
   }
 
@@ -117,6 +141,10 @@ export class ProductionReader implements IAutoMovieProductionReader {
     public readonly cuts: readonly IAutoMovieFilmCutMeasure[] = [],
     public readonly preparationFindings: IFindings = { errors: [], warnings: [] },
     public readonly stages?: IStages,
+    public readonly playDependencies?: ReadonlyMap<
+      string,
+      readonly IAutoMovieCompilerDependency[]
+    >,
   ) {
     this.sequenceId = bound.edit.display.id;
     for (

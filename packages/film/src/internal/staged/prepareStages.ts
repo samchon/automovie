@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCompiledEnvironment,
+  IAutoMovieCompilerDependency,
   IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerRequest,
   IAutoMovieStagedMotion,
@@ -10,8 +11,14 @@ import {
 } from "@automovie/kinematics";
 
 import { eachOwner } from "../binding/eachOwner";
+import { traceRequest } from "../binding/traceRequest";
 import type { IStages } from "./IStages";
 import { prepareBodyPlayers } from "./prepareBodyPlayers";
+
+interface ICached<Value> {
+  readonly value: Value;
+  readonly dependency: IAutoMovieCompilerDependency;
+}
 
 /**
  * Keep each motion and each environment that some shots of one request have in
@@ -19,26 +26,46 @@ import { prepareBodyPlayers } from "./prepareBodyPlayers";
  *
  * `compileScenes` gives the cuts of a scene one compiled motion, so the motion
  * itself is its key. An environment is known by its place in the declarations.
+ * Each cached compiler environment query retains its traced
+ * `IAutoMovieCompilerDependency` so warm hits still report full provenance to
+ * enclosing `captureDependencies` scopes without re-running Compiler queries.
  */
 export function prepareStages(
-  request: Pick<IAutoMovieCompilerRequest, "environment">,
+  request: Pick<IAutoMovieCompilerRequest, "environment" | "trace">,
 ): IStages {
   const motions: Map<IAutoMovieStagedMotion, IStages.IMotion> = new Map();
-  const environments: Map<string, ReturnType<IStages["environment"]>> = new Map();
-  const displays: Map<IAutoMovieCompiledEnvironment, ReturnType<IStages["display"]>> =
-    new Map();
-  const instanceSets: Map<IAutoMovieCompiledEnvironment, ReturnType<IStages["instances"]>> =
-    new Map();
+  const environments: Map<
+    string,
+    ICached<ReturnType<IStages["environment"]>>
+  > = new Map();
+  const displays: Map<
+    IAutoMovieCompiledEnvironment,
+    ICached<ReturnType<IStages["display"]>>
+  > = new Map();
+  const instanceSets: Map<
+    IAutoMovieCompiledEnvironment,
+    ICached<ReturnType<IStages["instances"]>>
+  > = new Map();
   const facesByEnvironment: Map<
     IAutoMovieCompiledEnvironment,
-    Map<string, ReturnType<IAutoMovieCompilerEnvironment["roomFaces"]> | undefined>
+    Map<
+      string,
+      ICached<ReturnType<IAutoMovieCompilerEnvironment["roomFaces"]> | undefined>
+    >
   > = new Map();
+  const collectors: IAutoMovieCompilerDependency[][] = [];
+
+  function record(dependency: IAutoMovieCompilerDependency): void {
+    for (const bucket of collectors) bucket.push(dependency);
+  }
+
   return {
     motion: (compiled): IStages.IMotion => {
       let known: IStages.IMotion | undefined = motions.get(compiled);
       if (!known) {
         // A shot can name and show links that the solve did without, because they only follow.
-        const motion: IAutoMovieStagedMotion = AutoMovieKinematicsMotionPlaying.whole({ motion: compiled });
+        const motion: IAutoMovieStagedMotion =
+          AutoMovieKinematicsMotionPlaying.whole({ motion: compiled });
         const player = AutoMovieKinematicsMotionPlaying.prepare({ motion });
         known = {
           whole: motion,
@@ -52,29 +79,37 @@ export function prepareStages(
     },
     environment: (selection): ReturnType<IStages["environment"]> => {
       const key: string = JSON.stringify(eachOwner(selection));
-      let known: ReturnType<IStages["environment"]> | undefined = environments.get(key);
+      let known = environments.get(key);
       if (!known) {
-        known = request.environment.compile(selection);
+        known = traceRequest(request, () =>
+          request.environment.compile(selection),
+        );
         environments.set(key, known);
       }
-      return known;
+      record(known.dependency);
+      return known.value;
     },
     display: (environment): ReturnType<IStages["display"]> => {
-      let known: ReturnType<IStages["display"]> | undefined = displays.get(environment);
+      let known = displays.get(environment);
       if (!known) {
-        known = request.environment.display(environment);
+        known = traceRequest(request, () =>
+          request.environment.display(environment),
+        );
         displays.set(environment, known);
       }
-      return known;
+      record(known.dependency);
+      return known.value;
     },
     instances: (environment): ReturnType<IStages["instances"]> => {
-      let known: ReturnType<IStages["instances"]> | undefined =
-        instanceSets.get(environment);
+      let known = instanceSets.get(environment);
       if (!known) {
-        known = request.environment.instances(environment);
+        known = traceRequest(request, () =>
+          request.environment.instances(environment),
+        );
         instanceSets.set(environment, known);
       }
-      return known;
+      record(known.dependency);
+      return known.value;
     },
     roomFaces: (environment, spaceId) => {
       if (typeof request.environment.roomFaces !== "function") return undefined;
@@ -83,10 +118,28 @@ export function prepareStages(
         bySpace = new Map();
         facesByEnvironment.set(environment, bySpace);
       }
-      if (bySpace.has(spaceId)) return bySpace.get(spaceId);
-      const read = request.environment.roomFaces({ environment, spaceId });
-      bySpace.set(spaceId, read);
-      return read;
+      let known = bySpace.get(spaceId);
+      if (known === undefined) {
+        known = traceRequest(request, () =>
+          request.environment.roomFaces({ environment, spaceId }),
+        );
+        bySpace.set(spaceId, known);
+      }
+      record(known.dependency);
+      return known.value;
+    },
+    captureDependencies<Value>(operation: () => Value): {
+      readonly value: Value;
+      readonly dependencies: readonly IAutoMovieCompilerDependency[];
+    } {
+      const bucket: IAutoMovieCompilerDependency[] = [];
+      collectors.push(bucket);
+      try {
+        const value: Value = operation();
+        return { value, dependencies: bucket };
+      } finally {
+        collectors.pop();
+      }
     },
   };
 }
