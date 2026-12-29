@@ -254,5 +254,25 @@ describe("prepareSpan active coupling binding regression guard E", (): void => {
     assert.equal(ab2.elimination, ab1.elimination);
     assert.equal(c2.elimination, c1.elimination);
     assert.notEqual(ab2.values, ab1.values);
+
+    // Changing coupling structure or strength must strictly change the solved coupled output (#8193).
+    const solPair12 = solvePair(revisited);
+    const cAlt: ILooseCoupling = { points: [1, 3], rigids: [] };
+    const sysAlt = span.arrange([cAlt]);
+    sysAlt.values.fill(0);
+    for (let node: number = 0; node < sysAlt.elimination.sizes.length; ++node) {
+      const sz: number = sysAlt.elimination.sizes[node]!;
+      const off: number = sysAlt.elimination.diagOffsets![node]!;
+      for (let k: number = 0; k < sz; ++k) sysAlt.values[off + (sz + 1) * k] = 5 + (node % 3);
+    }
+    const block: readonly number[] = [0.2, 0.04, 0, 0.04, 0.2, 0, 0, 0, 0.2];
+    addBlock(sysAlt, sysAlt.points[1]!, sysAlt.points[3]!, block, 1);
+    addBlock(sysAlt, sysAlt.points[3]!, sysAlt.points[1]!, block, 1);
+    const rhsAlt: Float64Array = Float64Array.from({ length: sysAlt.elimination.unknowns }, (_, i) => (i + 1) * 0.25);
+    assert.equal(eliminateBlocks(sysAlt.elimination, sysAlt.values, rhsAlt, sysAlt.scratch), true);
+    let maxDiff: number = 0;
+    for (let i: number = 0; i < solPair12.length; ++i)
+      maxDiff = Math.max(maxDiff, Math.abs(solPair12[i]! - rhsAlt[i]!));
+    assert.ok(maxDiff > 1e-3, `changed coupling pair must change solved output, got maxDiff=${maxDiff}`);
   });
 });

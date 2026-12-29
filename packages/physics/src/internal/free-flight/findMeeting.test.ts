@@ -876,4 +876,73 @@ describe("free-flight optimization guards (R11, W29, W48)", (): void => {
     assert.ok(Math.abs(endSlidePos[0]! - (slide.startPos.x + sSlide * slide.cosT)) < 1e-6);
     assert.ok(Math.abs(endSlidePos[1]! - (slide.startPos.y - sSlide * slide.sinT)) < 1e-6);
   });
+
+  test("retains the earliest box hit when a later solid hits sooner, preserves equal-time order, and avoids distant squared-distance overflow (#8177)", (): void => {
+    // Ball (radius 0.1) moves at vx = 10 m/s from x = 0 along +X:
+    // - Solid 0: compact box centered at x = 1.3 (half 0.2, face at x = 1.1) -> hits at t = 0.10 s
+    // - Solid 1: compact box centered at x = 0.8 (half 0.2, face at x = 0.6) -> hits at t = 0.05 s
+    // - Solid 2: compact box centered at x = 1.2 (half 0.2, face at x = 1.0, sphere min x ≈ 0.85 > 0.6) -> pruned past 0.05 s
+    // - Solid 3: extreme distant box at x = 1e160 (must not overflow squared distance or produce NaN)
+    const runOrder = (includeEarlier: boolean) => {
+      let solid2Reads: number = 0;
+      const rawPlace2 = makeLine("place", [0, 0, 0]);
+      const countedPlace2: IAutoMovieStagedCurve = {
+        ...rawPlace2,
+        coefficients: new Proxy(rawPlace2.coefficients, {
+          get: (target, prop) => {
+            if (typeof prop === "string" && /^\d+$/.test(prop)) ++solid2Reads;
+            const val: unknown = Reflect.get(target, prop, target);
+            return typeof val === "function" ? val.bind(target) : val;
+          },
+        }),
+      };
+      const half = { x: 0.2, y: 0.2, z: 0.2 };
+      const solids: AutoMoviePhysicsFlight.ISolid[] = [
+        { ...makePlate({ x: 1.3, y: 0, z: 0 }, half), keeps: false },
+        ...(includeEarlier ? [{ ...makePlate({ x: 0.8, y: 0, z: 0 }, half), keeps: false }] : []),
+        { ...makePlate({ x: 1.2, y: 0, z: 0 }, half, countedPlace2), keeps: false },
+        { ...makePlate({ x: 1e160, y: 0, z: 0 }, half), keeps: false },
+      ];
+      const given = prepareFlightCase(createFindingReport("hr11-earliest"), {
+        body: makeBall(0.1, 1),
+        gravity: ZERO,
+        tolerance: { distance: 0.0001, angle: 0.1, time: 0.001 },
+        outside: null,
+        solids,
+      }, 0, 1);
+      const state = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 10, 0, 0, 0, 0, 0);
+      const flown = walkFlight(given, state, 0, 1);
+      return { flown, solid2Reads };
+    };
+    const withEarlier = runOrder(true);
+    const withoutEarlier = runOrder(false);
+    assert.ok(withEarlier.flown.stopped !== null);
+    assert.equal(withEarlier.flown.stopped.solid, 1, "earlier hit at 0.05 s must override earlier-indexed 0.10 s hit");
+    assert.ok(Math.abs(withEarlier.flown.stopped.second - 0.05) < 1e-6, `expected 0.05 s, got ${withEarlier.flown.stopped.second}`);
+    assert.ok(withoutEarlier.flown.stopped !== null);
+    assert.equal(withoutEarlier.flown.stopped.solid, 1, "without solid 1, solid 2 at 0.09 s wins over 0.10 s");
+    assert.ok(Math.abs(withoutEarlier.flown.stopped.second - 0.09) < 1e-6);
+    // Pruning solid 2 beyond the tightened 0.05 s hit skips findMeeting completely (only startup setup reads remain).
+    assert.ok(
+      withEarlier.solid2Reads < withoutEarlier.solid2Reads,
+      `expected pruned solid2Reads (${withEarlier.solid2Reads}) < unpruned (${withoutEarlier.solid2Reads})`,
+    );
+
+    // Equal-time witnesses: solid 0 and solid 1 both have face at x = 0.6 -> deterministic solid 0 wins.
+    const half = { x: 0.2, y: 0.2, z: 0.2 };
+    const tiedGiven = prepareFlightCase(createFindingReport("hr11-tie"), {
+      body: makeBall(0.1, 1),
+      gravity: ZERO,
+      tolerance: { distance: 0.0001, angle: 0.1, time: 0.001 },
+      outside: null,
+      solids: [
+        { ...makePlate({ x: 0.8, y: 0, z: 0 }, half), keeps: false },
+        { ...makePlate({ x: 0.8, y: 0, z: 0 }, half), keeps: false },
+      ],
+    }, 0, 1);
+    const tiedFlown = walkFlight(tiedGiven, Float64Array.of(0, 0, 0, 0, 0, 0, 1, 10, 0, 0, 0, 0, 0), 0, 1);
+    assert.ok(tiedFlown.stopped !== null);
+    assert.equal(tiedFlown.stopped.solid, 0, "equal-time witnesses must keep deterministic first-index order");
+    assert.ok(Math.abs(tiedFlown.stopped.second - 0.05) < 1e-6);
+  });
 });

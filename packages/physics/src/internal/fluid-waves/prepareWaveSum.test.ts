@@ -375,3 +375,52 @@ test("#8336: mixed displaced and flat waves reuse horizontal Jacobian and ground
     assert.ok(Object.is(gNormal.z, full.normal.z));
   }
 });
+
+test("#8152: inverse wave branches remain order-independent across far/near jumps, steepness edits, and near-fold steepness", () => {
+  const makeSteep = (steepness: number) =>
+    prepareWaveSum(0.5, 0.9, steepness, 1, [
+      wave({
+        amplitude: 0.9,
+        kx: 1,
+        kz: 0,
+        frequency: 3,
+        shiftX: steepness,
+        slopeX: 0.9,
+        riseRate: 2.7,
+        travelX: 3 * steepness,
+        xx: steepness,
+      }),
+    ]);
+
+  // 1. High steepness (0.9): arbitrary alternating far/near queries and reversed order must yield
+  // bit-identical inverse samples with zero cross-call seed contamination.
+  const steep90 = makeSteep(0.9);
+  const queryPts: readonly (readonly [number, number])[] = [
+    [0.2, 0],
+    [47.5, -12],
+    [0.25, 0],
+    [-103.1, 8.4],
+    [1.1, 0],
+  ];
+  const forward = queryPts.map(([x, z]) => steep90.at(x, z, 0.4));
+  const reversed = [...queryPts].reverse().map(([x, z]) => steep90.at(x, z, 0.4)).reverse();
+  for (let i: number = 0; i < queryPts.length; ++i) {
+    assert.ok(Object.is(forward[i]!.height, reversed[i]!.height));
+    assert.ok(Object.is(forward[i]!.normal.x, reversed[i]!.normal.x));
+    assert.ok(Object.is(forward[i]!.normal.y, reversed[i]!.normal.y));
+    assert.ok(Object.is(forward[i]!.velocity.x, reversed[i]!.velocity.x));
+  }
+
+  // 2. Steepness edit (0.4 -> 0.9) and near-fold steepness (0.95) match forward particle() on the unique branch.
+  const steep40 = makeSteep(0.4);
+  const steep95 = makeSteep(0.95);
+  assert.notEqual(steep40.at(0.7, 0, 0.4).height, steep90.at(0.7, 0, 0.4).height);
+  for (const [surface, tol] of [[steep40, 1e-6], [steep90, 1e-5], [steep95, 2e-5]] as const) {
+    for (const x0 of [0, 0.35, 1.2, 2.5, 4.1]) {
+      const p = surface.particle(x0, 0, 0.4);
+      const s = surface.at(p.x, p.z, 0.4);
+      assert.ok(Math.abs(s.height - p.y) <= tol, `height mismatch ${s.height} vs ${p.y}`);
+      assert.ok(s.normal.y > 0, "unique invertible branch keeps upward normal");
+    }
+  }
+});

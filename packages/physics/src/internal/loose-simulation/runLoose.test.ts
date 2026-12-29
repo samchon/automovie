@@ -362,6 +362,119 @@ describe("what was found at rest before the play", (): void => {
     assert.ok(waterTipX > 0.01, `expected rising stream to wake and push cord tip along +X, got ${waterTipX} m`);
   });
 
+  test("stationary body under a changing lateral load preserves exact opposing reaction below friction and slips above it (#8225, #8193)", (): void => {
+    // 2 kg box resting on a level wood floor (friction = 0.5 -> static friction ceiling = 0.5 * 2 * 9.81 = 9.81 N).
+    // External force ramps linearly from 0 N at t = 0 to 15 N at t = 0.30 s (50 N/s):
+    // - On [0, 0.15 s], force <= 7.5 N < 9.81 N: box stays stationary (|x| < 1e-4) and floor reaction opposes force.
+    // - By t = 0.30 s, force reaches 15 N > 9.81 N: box breaks static friction and translates along +X.
+    const runWithLoad = (end: number) => {
+      const moments = { x: 0.02, y: 0.02, z: 0.02 };
+      const one = prepareLoose(createFindingReport("stationary-changing-load"), {
+        bodies: [{
+          body: 0,
+          loose: [],
+          pieces: null,
+          shape: [{ second: 0, centre: zero, inertia: Float64Array.of(0.02, 0.02, 0.02, 0, 0, 0), inner: zero }],
+          rig: {
+            rig: {
+              type: "rig",
+              id: "crate",
+              materials: [{ id: "wood", friction: 0.5, restitution: 0 }],
+              links: [{
+                id: "root",
+                solids: [{
+                  kind: "box",
+                  id: "crate",
+                  material: "wood",
+                  halfExtents: { x: 0.1, y: 0.1, z: 0.1 },
+                  transform: { position: zero, rotation: still },
+                }],
+                mass: { mass: MASS, centre: zero, moments, products: zero },
+              }],
+            },
+            digest: "crate",
+            links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+            coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null,
+          },
+        }],
+        led: [{
+          body: 9,
+          link: 0,
+          solid: {
+            kind: "box",
+            id: "floor",
+            material: "wood",
+            halfExtents: { x: 5, y: 0.5, z: 5 },
+            transform: { position: { x: 0, y: -0.5, z: 0 }, rotation: still },
+          },
+          material: { id: "wood", friction: 0.5, restitution: 0 },
+          move: {
+            place: curve("place", [0, 10], [[[0, 0], [0, 0], [0, 0]]]),
+            attitude: curve("attitude", [0, 10], [[[0, 0], [0, 0], [0, 0], [1, 0]]]),
+          },
+        }],
+        holds: [],
+        contacts: [{
+          statement: 4,
+          during: { start: -1, end: 10 },
+          resists: null,
+          breaks: null,
+          response: { friction: 0.5, restitution: 0, stated: true, compliance: null },
+          a: [{ body: 0, link: null, loose: null }],
+          b: [{ body: 9, link: null, loose: null }],
+        }],
+        changes: [],
+        laws: [{
+          type: "force",
+          statement: 20,
+          during: { start: 0, end: 10 },
+          size: curve("scalar", [0, 1], [[[0, 50]]]),
+          at: { type: "link", body: 0, link: 0, at: { position: zero, rotation: still } },
+          in: { type: "link", body: 9, link: 0, at: { position: zero, rotation: still } },
+          force: { x: 1, y: 0, z: 0 },
+          moment: null,
+        }],
+        gravity: { x: 0, y: -G, z: 0 },
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        interval: { start: 0, end },
+        start: [{
+          part: { body: 0, link: null, loose: null },
+          places: Float64Array.of(0, 0.1, 0, 0, 0, 0, 1),
+          speeds: new Float64Array(6),
+          rest: null,
+          memory: new Float64Array(0),
+        }],
+        most: 1e9,
+      });
+      const budget: { left: number } = { left: 1e9 };
+      const { state } = settleLoose(one, budget);
+      const frames = runLoose(one, state, true, budget, undefined, false).spans.flat();
+      return frames;
+    };
+
+    const heldFrames = runWithLoad(0.15);
+    const heldLast = heldFrames.at(-1)!;
+    const heldX: number = heldLast.states.at(-1)!.rigids[0]!;
+    assert.ok(Math.abs(heldX) < 1e-3, `box below static friction must stay stationary, moved ${heldX} m`);
+    // Floor reaction at t = 0.15 s must balance applied +7.5 N lateral push and -2*9.81 N weight!
+    const heldStep = heldLast.steps.at(-1)!;
+    const floorLoadX: number = heldStep.loads.reduce((sum, { rigid, force }) => sum + (rigid < 0 ? force[0] : 0), 0);
+    const floorLoadY: number = heldStep.loads.reduce((sum, { rigid, force }) => sum + (rigid < 0 ? force[1] : 0), 0);
+    assert.ok(Math.abs(floorLoadX - 7.5) < 0.75, `expected floor tangential load ~+7.5 N, got ${floorLoadX}`);
+    assert.ok(Math.abs(floorLoadY + MASS * G) < 0.2, `expected floor normal load ~-${MASS * G} N, got ${floorLoadY}`);
+
+    // Cold replay parity + breaking static friction past 9.81 N by t = 0.35 s:
+    const slippedFrames = runWithLoad(0.35);
+    const slippedReplay = runWithLoad(0.35);
+    const slippedX: number = slippedFrames.at(-1)!.states.at(-1)!.rigids[0]!;
+    assert.ok(slippedX > 0.01, `box past static friction must accelerate along +X, got ${slippedX} m`);
+    assert.deepEqual(
+      slippedFrames.at(-1)!.states.at(-1)!.rigids,
+      slippedReplay.at(-1)!.states.at(-1)!.rigids,
+      "cold replay must be bit-identical",
+    );
+  });
+
   test("Collect loose touch events in one pass over numeric pair groups", (): void => {
     // Verify N=8 and 2N=16 distinct solid pairs with repeated touches (4 per pair), unstated
     // assumed rules, reversed solid pairs (A,B) vs (B,A), coincident contacts, and N/2N lap
