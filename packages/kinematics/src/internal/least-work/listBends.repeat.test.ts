@@ -80,8 +80,8 @@ describe("listBends repeated-curve clipping and prepareJumpReasons blow caching 
       statements: [momentAt("begin", 0), momentAt("end", 2)],
     });
     const reasons = prepareJumpReasons({ staging: timed.staging, schedule: timed.schedule });
-    const blowsA = [{ second: 1, bodies: Int32Array.of(0) }];
-    const blowsB = [{ second: 1.5, bodies: Int32Array.of(0) }];
+    const blowsA = [{ second: 1, bodies: [0] }];
+    const blowsB = [{ second: 1.5, bodies: [0] }];
     const first = reasons(1, blowsA);
     const second = reasons(1, blowsA);
     // Exact cached ReadonlySet identity on repeated query with same immutable blow list!
