@@ -1,3 +1,5 @@
+import { AutoMovieFilmFrameClock } from "@automovie/film";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieFilmView,
   IAutoMovieSurfaceGraphicLayerFootage,
@@ -7,6 +9,8 @@ import * as THREE from "three";
 
 import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import { planConservativeVisibility } from "../visibility/planConservativeVisibility";
+
+const resolveFilmScreenClock = new AutoMovieFilmFrameClock().screenLayer;
 
 type ScreenMediaLayer =
   | IAutoMovieSurfaceGraphicLayerShot
@@ -137,10 +141,10 @@ export function prepareScreenMediaLayer<TFrame>(props: {
     if (localSphere === null) return null;
     updateWorldPlacement(mesh);
     const e = mesh.matrixWorld.elements;
-    const sx: number = Math.sqrt(e[0]! * e[0]! + e[1]! * e[1]! + e[2]! * e[2]!);
-    const sy: number = Math.sqrt(e[4]! * e[4]! + e[5]! * e[5]! + e[6]! * e[6]!);
-    const sz: number = Math.sqrt(e[8]! * e[8]! + e[9]! * e[9]! + e[10]! * e[10]!);
-    const stretch: number = Math.sqrt(sx * sx + sy * sy + sz * sz);
+    const sx: number = AutoMovieGeometryMath.hypot(e[0]!, e[1]!, e[2]!);
+    const sy: number = AutoMovieGeometryMath.hypot(e[4]!, e[5]!, e[6]!);
+    const sz: number = AutoMovieGeometryMath.hypot(e[8]!, e[9]!, e[10]!);
+    const stretch: number = AutoMovieGeometryMath.hypot(sx, sy, sz);
     if (stretch === Infinity) return null;
     scratchCenter.copy(localSphere.center).applyMatrix4(mesh.matrixWorld);
     return new THREE.Sphere(scratchCenter.clone(), localSphere.radius * stretch);
@@ -159,43 +163,24 @@ export function prepareScreenMediaLayer<TFrame>(props: {
     readonly dark: boolean;
     readonly sourceSecond: number | null;
   } {
-    const start: number = layer.trimStart ?? 0;
-    const speed: number = layer.rate ?? 1;
-    if (start < 0 || speed <= 0) {
-      return { dark: true, sourceSecond: null };
-    }
     const totalForClock: number | undefined = readTotalFrames();
-    const end: number | undefined =
-      layer.trimEnd ??
+    const derivedDuration: number | undefined =
       props.sourceDuration ??
-      (layer.kind === "footage" && totalForClock !== undefined
+      (layer.kind === "footage" && totalForClock !== undefined && layer.fps > 0
         ? totalForClock / layer.fps
         : undefined);
-    const raw: number = start + screenSecond * speed;
-    if (raw < start) {
-      if (layer.afterEnd === "dark") return { dark: true, sourceSecond: null };
-      if (layer.afterEnd === "hold" || end === undefined || end <= start) {
-        return { dark: false, sourceSecond: start };
-      }
-      const span: number = end - start;
-      return {
-        dark: false,
-        sourceSecond: start + ((((raw - start) % span) + span) % span),
-      };
+    if (layer.kind === "footage" && (layer.fps <= 0 || layer.fps === Infinity)) {
+      return { dark: true, sourceSecond: null };
     }
-    if (end !== undefined) {
-      if (end <= start) return { dark: true, sourceSecond: null };
-      if (raw >= end) {
-        if (layer.afterEnd === "dark") return { dark: true, sourceSecond: null };
-        if (layer.afterEnd === "hold") return { dark: false, sourceSecond: end };
-        const span: number = end - start;
-        return {
-          dark: false,
-          sourceSecond: start + ((((raw - start) % span) + span) % span),
-        };
-      }
-    }
-    return { dark: false, sourceSecond: raw };
+    const clocked = resolveFilmScreenClock({
+      screenSecond,
+      ...(layer.trimStart === undefined ? {} : { trimStart: layer.trimStart }),
+      ...(layer.trimEnd === undefined ? {} : { trimEnd: layer.trimEnd }),
+      ...(derivedDuration === undefined ? {} : { sourceDuration: derivedDuration }),
+      ...(layer.rate === undefined ? {} : { rate: layer.rate }),
+      afterEnd: layer.afterEnd,
+    });
+    return { dark: clocked.dark, sourceSecond: clocked.sourceSecond };
   }
 
   function isInCameraView(camera: THREE.Camera | undefined): boolean {

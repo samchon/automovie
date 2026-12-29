@@ -504,5 +504,33 @@ describe("planar mirror and still water surface views (#8800 G1)", (): void => {
     } finally {
       envSubject.dispose();
     }
+
+    // Derived overflow guard: huge finite transformed mirror vertices (1e200 * 1e200 -> Infinity)
+    // must be rejected cleanly with a reflection-non-planar finding and 0 renders (never NaN normal).
+    const hugeScene = new THREE.Scene();
+    const hugeGeo = new THREE.PlaneGeometry(2, 2);
+    const hugeMat = new THREE.MeshStandardMaterial({ roughness: 0.05 });
+    hugeMat.userData.automovieReflection = { reflectance: 0.9, maxRoughness: 0.1 };
+    const hugeMirror = new THREE.Mesh(hugeGeo, hugeMat);
+    hugeMirror.name = "huge-mirror";
+    hugeMirror.scale.set(Number.MAX_VALUE, Number.MAX_VALUE, 1);
+    hugeScene.add(hugeMirror);
+    const hugeCam = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+    hugeCam.position.set(0, 0, 5);
+    hugeCam.lookAt(0, 0, 0);
+    const hugeSteps = preparePlanarMirrorSteps({
+      scene: hugeScene,
+      camera: () => hugeCam,
+    });
+    try {
+      let hugeRenders: number = 0;
+      hugeSteps.step.run(makeMirrorRenderer(() => void ++hugeRenders), 0);
+      assert.equal(hugeRenders, 0);
+      assert.ok(hugeSteps.findings.some((f) => f.mirrorId === "huge-mirror"));
+    } finally {
+      hugeSteps.dispose();
+      hugeGeo.dispose();
+      hugeMat.dispose();
+    }
   });
 });

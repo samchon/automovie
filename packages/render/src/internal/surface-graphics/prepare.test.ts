@@ -806,21 +806,121 @@ describe("prepare", (): void => {
       ["seq/f1.ppm", makeP6Frame(45, 90, 180)],
     ]);
 
-    const fetchedAssets: string[] = [];
-    const originalFetch: typeof globalThis.fetch | undefined = globalThis.fetch;
-    globalThis.fetch = (async (input: RequestInfo | URL): Promise<Response> => {
-      const url: string = typeof input === "string" ? input : input.toString();
-      const parsed: URL = new URL(url, "http://127.0.0.1:4173");
-      assert.equal(parsed.pathname, "/__automovie/footage");
-      const asset: string = parsed.searchParams.get("asset") ?? "";
-      fetchedAssets.push(asset);
+    const readAssets: string[] = [];
+    const readFootageAsset = async (asset: string): Promise<Uint8Array | null> => {
+      readAssets.push(asset);
       const bytes: Uint8Array | undefined = p6Assets.get(asset);
-      if (bytes === undefined) return new Response(null, { status: 404 });
-      return new Response(new Uint8Array(bytes), {
-        status: 200,
-        headers: { "Content-Type": "application/octet-stream" },
+      return bytes === undefined ? null : new Uint8Array(bytes);
+    };
+
+    const footageOnlyGraphic: IAutoMovieSurfaceGraphic = {
+      emission: { kind: "emissive", luminance: 100 },
+      background: { r: 0.1, g: 0.1, b: 0.1, a: null, hex: null },
+      layers: [
+        {
+          kind: "footage",
+          x: 0,
+          y: 0,
+          width: 0.5,
+          height: 1,
+          source: { type: "decoded", asset: "clips/corridor.ppm" },
+          fps: 1,
+          trimStart: 0,
+          afterEnd: "hold",
+        },
+        {
+          kind: "footage",
+          x: 0.5,
+          y: 0,
+          width: 0.5,
+          height: 1,
+          source: {
+            type: "sequence",
+            frames: ["seq/f0.ppm", "seq/f1.ppm", "seq/missing.ppm"],
+          },
+          fps: 1,
+          trimStart: 0,
+          afterEnd: "dark",
+        },
+      ],
+    };
+    const [footageProps, footageProp] = setup([{ time: 0, graphic: footageOnlyGraphic }]);
+    const footageReady = await AutoMovieRenderSurfaceGraphic.prepare({
+      ...footageProps,
+      readFootageAsset,
+    });
+    assert.ok(footageReady.success);
+    const footageGraphics = footageReady.value;
+    const fViewer = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 100);
+    fViewer.position.set(0, 1, 5);
+    fViewer.lookAt(0, 1, 10);
+    fViewer.updateMatrixWorld(true);
+    const fHost = renderer((): void => undefined);
+    const footageMeshes = (): THREE.Mesh[] => {
+      const found: THREE.Mesh[] = [];
+      footageProp.object.traverse((obj: THREE.Object3D): void => {
+        if (obj instanceof THREE.Mesh) found.push(obj);
       });
-    }) as typeof globalThis.fetch;
+      return found;
+    };
+    try {
+      // Offscreen zero-work proof at N = 6 and 2N = 12 frames (0 asset reads, 0 Exchange decodes).
+      for (const frames of [6, 12]) {
+        for (let i: number = 0; i < frames; ++i) {
+          footageGraphics.apply({
+            shotId: "test",
+            shotSecond: (i % 3) * 0.5,
+            surfaceGraphics: [{ node: "booth", surface: "screen", key: 0, graphic: footageOnlyGraphic }],
+          });
+          await footageGraphics.ready?.(fViewer, 0);
+          footageGraphics.renderFeeds(fHost, new THREE.Scene(), (): undefined => undefined, undefined, fViewer);
+        }
+        assert.equal(readAssets.length, 0);
+      }
+
+      // Visible at t = 1.0: decoded P6 stream + sequence f1 decoded via Exchange to exact RGBA8.
+      fViewer.lookAt(0, 1, 0);
+      fViewer.updateMatrixWorld(true);
+      footageGraphics.apply({
+        shotId: "test",
+        shotSecond: 1.0,
+        surfaceGraphics: [{ node: "booth", surface: "screen", key: 0, graphic: footageOnlyGraphic }],
+      });
+      await footageGraphics.ready?.(fViewer, 0);
+      footageGraphics.renderFeeds(fHost, new THREE.Scene(), (): undefined => undefined, undefined, fViewer);
+      assert.deepEqual(readAssets, ["clips/corridor.ppm", "seq/f1.ppm"]);
+      const texAt1: THREE.DataTexture[] = footageMeshes()
+        .map((m) => (m.material as THREE.MeshBasicMaterial).map)
+        .filter((map): map is THREE.DataTexture => map instanceof THREE.DataTexture);
+      assert.equal(texAt1.length, 2);
+      assert.deepEqual(Array.from((texAt1[0]!.image.data as Uint8Array).slice(0, 4)), [20, 240, 30, 255]);
+      assert.equal(texAt1[0]!.colorSpace, THREE.SRGBColorSpace);
+      assert.equal(texAt1[0]!.flipY, false);
+      assert.deepEqual(Array.from((texAt1[1]!.image.data as Uint8Array).slice(0, 4)), [45, 90, 180, 255]);
+
+      // Advance to t = 2.0: decoded P6 reuses indexed stream (0 extra read), missing sequence records fault & negative caches.
+      footageGraphics.apply({
+        shotId: "test",
+        shotSecond: 2.0,
+        surfaceGraphics: [{ node: "booth", surface: "screen", key: 0, graphic: footageOnlyGraphic }],
+      });
+      await footageGraphics.ready?.(fViewer, 0);
+      footageGraphics.renderFeeds(fHost, new THREE.Scene(), (): undefined => undefined, undefined, fViewer);
+      assert.deepEqual(readAssets, ["clips/corridor.ppm", "seq/f1.ppm", "seq/missing.ppm"]);
+      const texAt2: THREE.DataTexture[] = footageMeshes()
+        .map((m) => (m.material as THREE.MeshBasicMaterial).map)
+        .filter((map): map is THREE.DataTexture => map instanceof THREE.DataTexture);
+      assert.equal(texAt2.length, 1);
+      assert.deepEqual(Array.from((texAt2[0]!.image.data as Uint8Array).slice(0, 4)), [30, 40, 230, 255]);
+      assert.ok(footageMeshes().flatMap((m) => readDrawFaults(m)).some((f) => f.code === "screen-footage-missing"));
+
+      await footageGraphics.ready?.(fViewer, 0);
+      footageGraphics.renderFeeds(fHost, new THREE.Scene(), (): undefined => undefined, undefined, fViewer);
+      assert.equal(readAssets.length, 3);
+    } finally {
+      footageGraphics.dispose();
+      footageGraphics.dispose();
+    }
 
     const screenGraphic: IAutoMovieSurfaceGraphic = {
       emission: { kind: "emissive", luminance: 100 },
@@ -838,31 +938,6 @@ describe("prepare", (): void => {
           rate: 0.5,
           afterEnd: "hold",
           pixels: 64,
-        },
-        {
-          kind: "footage",
-          x: 0.35,
-          y: 0,
-          width: 0.3,
-          height: 1,
-          source: { type: "decoded", asset: "clips/corridor.ppm" },
-          fps: 1,
-          trimStart: 0,
-          afterEnd: "hold",
-        },
-        {
-          kind: "footage",
-          x: 0.7,
-          y: 0,
-          width: 0.3,
-          height: 1,
-          source: {
-            type: "sequence",
-            frames: ["seq/f0.ppm", "seq/f1.ppm", "seq/missing.ppm"],
-          },
-          fps: 1,
-          trimStart: 0,
-          afterEnd: "dark",
         },
       ],
     };
@@ -965,19 +1040,9 @@ describe("prepare", (): void => {
       },
     ) as unknown as THREE.WebGLRenderer;
 
-    function screenMeshes(): THREE.Mesh[] {
-      const root = scene.getObjectByName(surfaceGraphicNodeName("booth", "screen"));
-      if (root === undefined) return [];
-      const found: THREE.Mesh[] = [];
-      root.traverse((obj: THREE.Object3D): void => {
-        if (obj instanceof THREE.Mesh) found.push(obj);
-      });
-      return found;
-    }
-
     try {
       // A. Offscreen zero-work proof at N = 6 and 2N = 12 frames:
-      //    0 HTTP footage fetches, 0 seekShot placements, 0 nested shot renders!
+      //    0 seekShot placements, 0 nested shot renders!
       lookingAtScreen = false;
       for (const frames of [6, 12]) {
         for (let i: number = 0; i < frames; ++i) {
@@ -985,21 +1050,17 @@ describe("prepare", (): void => {
           await subject.seek(t);
           AutoMovieRenderDraw.preparePlacedScene(subject, hostRenderer, t);
         }
-        assert.equal(fetchedAssets.length, 0);
         assert.equal(seekShotLog.length, 0);
         assert.equal(shotRenderSizes.length, 0);
       }
 
       // B. Turn camera toward screen at t = 1.0:
-      //    - shot layer renders "corridor" at 1.5 + 0.5*1.0 = 2.0 via real seekShot & restores parent seek(1.0)
-      //    - decoded P6 stream fetches clips/corridor.ppm ONCE and decodes frame 1 -> RGBA8 [20, 240, 30, 255]
-      //    - sequence P6 fetches ONLY seq/f1.ppm (never seq/f0.ppm) -> RGBA8 [45, 90, 180, 255]
+      //    shot layer renders "corridor" at 1.5 + 0.5*1.0 = 2.0 via seekShot & restores parent seek(1.0)
       lookingAtScreen = true;
       seekLog.length = 0;
       await subject.seek(1.0);
       AutoMovieRenderDraw.preparePlacedScene(subject, hostRenderer, 1.0);
 
-      assert.deepEqual(fetchedAssets, ["clips/corridor.ppm", "seq/f1.ppm"]);
       assert.deepEqual(seekShotLog, [{ shot: "corridor", time: 2.0, filmSeconds: 1.0 }]);
       assert.equal(shotRenderSizes.length, 1);
       // Box is 0.3 * 2m wide by 1.0 * 1m tall at 64 pixels high -> 38 x 64 target.
@@ -1007,61 +1068,202 @@ describe("prepare", (): void => {
       assert.equal(camera.aspect, 16 / 9);
       assert.equal(seekLog[seekLog.length - 1], 1.0);
 
-      const dataTexturesAt1: THREE.DataTexture[] = screenMeshes()
-        .map((m) => (m.material as THREE.MeshBasicMaterial).map)
-        .filter((map): map is THREE.DataTexture => map instanceof THREE.DataTexture);
-      assert.equal(dataTexturesAt1.length, 2);
-      assert.deepEqual(Array.from((dataTexturesAt1[0]!.image.data as Uint8Array).slice(0, 4)), [20, 240, 30, 255]);
-      assert.equal(dataTexturesAt1[0]!.colorSpace, THREE.SRGBColorSpace);
-      assert.equal(dataTexturesAt1[0]!.flipY, false);
-      assert.deepEqual(Array.from((dataTexturesAt1[1]!.image.data as Uint8Array).slice(0, 4)), [45, 90, 180, 255]);
-
-      // C. Repeat draws at t = 1.0 perform 0 extra fetches, 0 extra seekShots, 0 extra renders!
+      // C. Repeat draws at t = 1.0 perform 0 extra seekShots, 0 extra renders!
       for (let i: number = 0; i < 6; ++i) {
         await subject.seek(1.0);
         AutoMovieRenderDraw.preparePlacedScene(subject, hostRenderer, 1.0);
       }
-      assert.equal(fetchedAssets.length, 2);
       assert.equal(seekShotLog.length, 1);
       assert.equal(shotRenderSizes.length, 1);
 
-      // D. Advance to t = 2.0:
-      //    - decoded P6 reuses indexed stream (0 extra fetch for clips/corridor.ppm!) -> frame 2 [30, 40, 230, 255]
-      //    - sequence fetches seq/missing.ppm (404) -> records screen-footage-missing fault without throwing!
-      //    - shot layer renders corridor at 2.5 (+1 seekShot, +1 render)
+      // D. Advance to t = 2.0: shot layer renders corridor at 2.5 (+1 seekShot, +1 render).
       await subject.seek(2.0);
       AutoMovieRenderDraw.preparePlacedScene(subject, hostRenderer, 2.0);
-      assert.deepEqual(fetchedAssets, [
-        "clips/corridor.ppm",
-        "seq/f1.ppm",
-        "seq/missing.ppm",
-      ]);
       assert.equal(seekShotLog.length, 2);
       assert.equal(seekShotLog[1]!.time, 2.5);
       assert.equal(shotRenderSizes.length, 2);
-
-      const dataTexturesAt2: THREE.DataTexture[] = screenMeshes()
-        .map((m) => (m.material as THREE.MeshBasicMaterial).map)
-        .filter((map): map is THREE.DataTexture => map instanceof THREE.DataTexture);
-      assert.equal(dataTexturesAt2.length, 1);
-      assert.deepEqual(Array.from((dataTexturesAt2[0]!.image.data as Uint8Array).slice(0, 4)), [30, 40, 230, 255]);
-      const missingFault = screenMeshes().flatMap((m) => readDrawFaults(m)).find((f) => f.code === "screen-footage-missing");
-      assert.ok(missingFault !== undefined);
-
-      // Repeat at t = 2.0 does NOT re-fetch 404 seq/missing.ppm!
-      await subject.seek(2.0);
-      AutoMovieRenderDraw.preparePlacedScene(subject, hostRenderer, 2.0);
-      assert.equal(fetchedAssets.length, 3);
     } finally {
-      if (originalFetch === undefined) {
-        delete (globalThis as { fetch?: typeof globalThis.fetch }).fetch;
-      } else {
-        globalThis.fetch = originalFetch;
-      }
       subject.dispose();
       subject.dispose();
     }
     assert.equal(scene.getObjectByName(surfaceGraphicNodeName("booth", "screen")), undefined);
+  });
+
+  test("routes Render screen clock through Film handling finite overflow and updates riding placement deltas without rebuilding rest display (#8801, #8811)", async (): Promise<void> => {
+    const geo: THREE.PlaneGeometry = new THREE.PlaneGeometry(2, 1);
+    const mesh: THREE.Mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial());
+    const cam: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 100);
+    cam.position.set(0, 0, 5);
+    cam.lookAt(0, 0, 0);
+
+    // 1. Finite overflow (2 * Number.MAX_VALUE) with loop end 1 and absent end -> dark/null, 0 decodes!
+    const loopOverflow = prepareScreenMediaLayer<string>({
+      id: "overflow-loop",
+      screenMesh: mesh,
+      layer: {
+        kind: "footage",
+        x: 0,
+        y: 0,
+        width: 1,
+        height: 1,
+        source: { type: "decoded", asset: "clip.ppm" },
+        fps: 24,
+        trimStart: 0,
+        trimEnd: 1,
+        rate: 2,
+        afterEnd: "loop",
+      },
+      decodeFrame: (f: number): string => `f-${f}`,
+    });
+    const openEndOverflow = prepareScreenMediaLayer<string>({
+      id: "overflow-open",
+      screenMesh: mesh,
+      layer: {
+        kind: "shot",
+        x: 0,
+        y: 0,
+        width: 1,
+        height: 1,
+        shot: "corridor",
+        trimStart: 0,
+        rate: 2,
+        afterEnd: "loop",
+        pixels: 32,
+      },
+      prepareShot: (_s: string, t: number): string => `s-${t}`,
+    });
+    try {
+      const rLoop = loopOverflow.update(cam, Number.MAX_VALUE);
+      assert.equal(rLoop.dark, true);
+      assert.equal(rLoop.sourceSecond, null);
+      assert.equal(loopOverflow.decodedFrames, 0);
+
+      const rOpen = openEndOverflow.update(cam, Number.MAX_VALUE);
+      assert.equal(rOpen.dark, true);
+      assert.equal(rOpen.sourceSecond, null);
+      assert.equal(openEndOverflow.preparedShots, 0);
+
+      // Positive control: missing duration at finite second 2.0 -> active 4.0!
+      const rFinite = openEndOverflow.update(cam, 2.0);
+      assert.equal(rFinite.dark, false);
+      assert.equal(rFinite.sourceSecond, 4.0);
+      assert.equal(openEndOverflow.preparedShots, 1);
+    } finally {
+      loopOverflow.dispose();
+      openEndOverflow.dispose();
+      geo.dispose();
+      (mesh.material as THREE.Material).dispose();
+    }
+
+    // 2. Render #8811 consumer: riding placement moves rigidly across N=8 and 2N=16 seeks
+    //    while reusing the single mounted rest draw group (0 group rebuilds)!
+    const propModel: IAutoMovieModel = {
+      ...kiosk(1),
+      id: "riding-lamp",
+      materials: [{
+        id: "m",
+        name: "m",
+        baseColor: { r: 0.7, g: 0.7, b: 0.7, a: 1, hex: null },
+        metallic: 0,
+        roughness: 0.5,
+        emissive: null,
+        opacity: 1,
+        baseColorTexture: null,
+      }],
+      parts: [{
+        id: "body",
+        name: "body",
+        material: "m",
+        attachedBone: null,
+        transform: null,
+        geometry: { type: "primitive", shape: { type: "box", width: 1, height: 1, depth: 1 } },
+      }],
+    };
+    const restDraws = [
+      { placement: "cabin/lamp", model: propModel },
+      { placement: "outside/bench", model: propModel },
+    ];
+    const baseProd = createTestProduction([{ shot: "lift", duration: 10 }]);
+    const ridingProd = Object.assign(Object.create(baseProd), {
+      layer: (_entryId: string, seconds: number) => ({
+        success: true as const,
+        value: {
+          view: {
+            shotId: "lift",
+            shotSecond: seconds,
+            environment: {
+              id: "shaft",
+              key: "k-shaft",
+              spaces: [],
+              placements: [
+                {
+                  id: "cabin/lamp",
+                  entryId: "cabin",
+                  path: ["cabin", "lamp"],
+                  iterations: [],
+                  frame: {
+                    position: { x: 2, y: 1 + seconds * 2, z: 3 },
+                    rotation: { x: 0, y: 0, z: 0, w: 1 },
+                  },
+                  model: null,
+                  bounds: null,
+                  anchored: false,
+                  anchoredParts: [],
+                },
+                {
+                  id: "outside/bench",
+                  entryId: "outside",
+                  path: ["outside", "bench"],
+                  iterations: [],
+                  frame: {
+                    position: { x: 10, y: 0, z: 0 },
+                    rotation: { x: 0, y: 0, z: 0, w: 1 },
+                  },
+                  model: null,
+                  bounds: null,
+                  anchored: true,
+                  anchoredParts: [],
+                },
+              ],
+            },
+            draws: restDraws,
+            surfaceGraphics: [],
+            fonts: [],
+          },
+        },
+      }),
+    });
+    const rScene = new THREE.Scene();
+    const rCam = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 100);
+    const subject = await AutoMovieRenderFilm.subject("riding-render-film", {
+      durationSeconds: 10,
+      fps: 24,
+      create: async () => ({
+        scene: rScene,
+        camera: rCam,
+        playback: { production: ridingProd },
+        seek: (): void => undefined,
+        dispose: (): void => undefined,
+      }),
+    }).create();
+    try {
+      await subject.seek(0);
+      const lampObj = rScene.getObjectByName("cabin/lamp");
+      const benchObj = rScene.getObjectByName("outside/bench");
+      assert.ok(lampObj !== undefined && benchObj !== undefined);
+      for (const steps of [8, 16]) {
+        for (let i: number = 1; i <= steps; ++i) {
+          const t: number = (i / steps) * 4;
+          await subject.seek(t);
+          // Same mounted Object3D instance (0 rebuilds), exact rigid delta (0, t*2, 0), bench fixed at (0, 0, 0).
+          assert.equal(rScene.getObjectByName("cabin/lamp"), lampObj);
+          assert.ok(Math.abs(lampObj.position.y - t * 2) < 1e-9);
+          assert.deepEqual(benchObj.position.toArray(), [0, 0, 0]);
+        }
+      }
+    } finally {
+      subject.dispose();
+    }
   });
 
   test("pins 9 simultaneous cold visible sequence screens through draw and hides/releases roots across A->B->none->A key changes", async (): Promise<void> => {

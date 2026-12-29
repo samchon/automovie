@@ -481,20 +481,45 @@ function extractPlanarGeometry(mesh: THREE.Mesh): {
   const v2: THREE.Vector3 = new THREE.Vector3()
     .fromBufferAttribute(pos, i2)
     .applyMatrix4(mesh.matrixWorld);
-  const normal: THREE.Vector3 = new THREE.Vector3()
-    .subVectors(v1, v0)
-    .cross(new THREE.Vector3().subVectors(v2, v0));
-  const len: number = normal.length();
-  if (len <= 0) return null;
+  const isOverflowed = (p: THREE.Vector3): boolean =>
+    Math.abs(p.x) === Infinity ||
+    Math.abs(p.y) === Infinity ||
+    Math.abs(p.z) === Infinity;
+  if (isOverflowed(v0) || isOverflowed(v1) || isOverflowed(v2)) return null;
+  const edge1: THREE.Vector3 = new THREE.Vector3().subVectors(v1, v0);
+  const edge2: THREE.Vector3 = new THREE.Vector3().subVectors(v2, v0);
+  const e1Len: number = AutoMovieGeometryMath.hypot(edge1.x, edge1.y, edge1.z);
+  const e2Len: number = AutoMovieGeometryMath.hypot(edge2.x, edge2.y, edge2.z);
+  if (e1Len <= 0 || e1Len === Infinity || e2Len <= 0 || e2Len === Infinity) {
+    return null;
+  }
+  edge1.divideScalar(e1Len);
+  edge2.divideScalar(e2Len);
+  const normal: THREE.Vector3 = new THREE.Vector3().crossVectors(edge1, edge2);
+  const len: number = AutoMovieGeometryMath.hypot(normal.x, normal.y, normal.z);
+  if (len <= 0 || len === Infinity) return null;
   normal.divideScalar(len);
 
   const box: THREE.Box3 = new THREE.Box3();
   const v: THREE.Vector3 = new THREE.Vector3();
   for (let i: number = 0; i < pos.count; ++i) {
     v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+    if (isOverflowed(v)) return null;
     box.expandByPoint(v);
-    const dist: number = Math.abs(v.clone().sub(v0).dot(normal));
-    if (dist > PLANARITY_TOLERANCE_METRES) return null;
+    const dx: number = v.x - v0.x;
+    const dy: number = v.y - v0.y;
+    const dz: number = v.z - v0.z;
+    if (
+      Math.abs(dx) === Infinity ||
+      Math.abs(dy) === Infinity ||
+      Math.abs(dz) === Infinity
+    ) {
+      return null;
+    }
+    const dist: number = Math.abs(
+      dx * normal.x + dy * normal.y + dz * normal.z,
+    );
+    if (dist === Infinity || dist > PLANARITY_TOLERANCE_METRES) return null;
   }
   const worldBounds: THREE.Sphere = box.getBoundingSphere(new THREE.Sphere());
   return { point: worldBounds.center.clone(), normal, worldBounds };

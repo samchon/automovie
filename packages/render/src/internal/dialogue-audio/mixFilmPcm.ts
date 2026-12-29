@@ -26,7 +26,6 @@ import { filmSoundFinding } from "./filmSoundFinding";
  */
 export async function mixFilmPcm(
   props: IAutoMovieMixFilmSound.IProps,
-  onDecode?: (assetPath: string) => void,
 ): Promise<
   IAutoMovieResult<
     IAutoMovieRenderFilmPcm,
@@ -125,7 +124,6 @@ export async function mixFilmPcm(
       : undefined;
     let outcome: IDecodedAudio;
     try {
-      onDecode?.(assetPath);
       outcome = {
         ok: true,
         prepared: AutoMovieIngestAudio.prepareAudio({

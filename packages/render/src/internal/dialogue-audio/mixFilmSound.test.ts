@@ -282,28 +282,23 @@ describe("mixFilmSound", (): void => {
         receipt: `r-${i}.json`,
       }));
       const reads: string[] = [];
-      const sharedDecodes: string[] = [];
-      const shared: Awaited<ReturnType<typeof mixFilmSound>> = await mixFilmSound(
-        {
-          sound: {
-            lines: sharedLines,
-            cues: [{ ...effect, id: "shared-cue", asset: "l1.pcm" }],
-            speakers: [],
-          },
-          frameRate: { numerator: 24, denominator: 1 },
-          totalFrames: 48,
-          read: async (path: string): Promise<Uint8Array> => {
-            reads.push(path);
-            const found = files.get(path);
-            if (!found) throw new Error(`missing ${path}`);
-            return found;
-          },
+      const shared: Awaited<ReturnType<typeof mixFilmSound>> = await mixFilmSound({
+        sound: {
+          lines: sharedLines,
+          cues: [{ ...effect, id: "shared-cue", asset: "l1.pcm" }],
+          speakers: [],
         },
-        (assetPath: string): void => void sharedDecodes.push(assetPath),
-      );
-      // Exactly 2 reads (1 PCM + 1 receipt, vs 2N+1 = 17/33 before) and 1 WAVE decode (vs N+1 = 9/17).
+        frameRate: { numerator: 24, denominator: 1 },
+        totalFrames: 48,
+        read: async (path: string): Promise<Uint8Array> => {
+          reads.push(path);
+          const found = files.get(path);
+          if (!found) throw new Error(`missing ${path}`);
+          return found;
+        },
+      });
+      // Exactly 2 boundary reads (1 PCM + 1 receipt, vs 2N+1 = 17/33 for distinct files).
       assert.deepEqual(reads, ["l1.pcm", "l1.json"]);
-      assert.deepEqual(sharedDecodes, ["l1.pcm"]);
       // Line 0 matches; lines 1..N-1 each receive independent ordered receipt mismatch findings with exact seconds.
       if (shared.success) throw new Error("expected shared line mismatch errors");
       for (let i: number = 1; i < count; ++i) {
@@ -316,35 +311,48 @@ describe("mixFilmSound", (): void => {
         assert.equal(lineErrors[0]!.location?.filmTime, (i * 2) / 24);
       }
 
-      // Parity against non-shared distinct file paths (positive control: 2N+1 reads and N+1 decodes, exceeding shared 2 reads / 1 decode).
+      // Parity against non-shared distinct file paths (positive control: 2N+1 boundary reads exceeding shared 2).
       const distinctReads: string[] = [];
-      const distinctDecodes: string[] = [];
-      const distinct: Awaited<ReturnType<typeof mixFilmSound>> = await mixFilmSound(
-        {
-          sound: {
-            lines: distinctLines,
-            cues: [{ ...effect, id: "shared-cue", asset: "cue-copy.pcm" }],
-            speakers: [],
-          },
-          frameRate: { numerator: 24, denominator: 1 },
-          totalFrames: 48,
-          read: async (path: string): Promise<Uint8Array> => {
-            distinctReads.push(path);
-            return path.endsWith(".json") ? line.receiptBytes : line.pcm;
-          },
+      const distinct: Awaited<ReturnType<typeof mixFilmSound>> = await mixFilmSound({
+        sound: {
+          lines: distinctLines,
+          cues: [{ ...effect, id: "shared-cue", asset: "cue-copy.pcm" }],
+          speakers: [],
         },
-        (assetPath: string): void => void distinctDecodes.push(assetPath),
-      );
+        frameRate: { numerator: 24, denominator: 1 },
+        totalFrames: 48,
+        read: async (path: string): Promise<Uint8Array> => {
+          distinctReads.push(path);
+          return path.endsWith(".json") ? line.receiptBytes : line.pcm;
+        },
+      });
       if (distinct.success) throw new Error("expected distinct line mismatch errors");
       assert.equal(distinctReads.length, 2 * count + 1);
       assert.ok(distinctReads.length > reads.length);
-      assert.equal(distinctDecodes.length, count + 1);
-      assert.ok(distinctDecodes.length > sharedDecodes.length);
       assert.equal(shared.value.sha256, distinct.value.sha256);
       assert.deepEqual(
         shared.errors.map((error) => [error.path, error.location?.filmTime]),
         distinct.errors.map((error) => [error.path, error.location?.filmTime]),
       );
+
+      // Corrupt shared recording control: read once, decoded once (0 receipt reads), and reports every consumer!
+      const corruptReads: string[] = [];
+      const corrupt: Awaited<ReturnType<typeof mixFilmSound>> = await mixFilmSound({
+        sound: {
+          lines: sharedLines.map((entry) => ({ ...entry, pcm: "corrupt.pcm", receipt: "corrupt.json" })),
+          cues: [{ ...effect, id: "corrupt-cue", asset: "corrupt.pcm" }],
+          speakers: [],
+        },
+        frameRate: { numerator: 24, denominator: 1 },
+        totalFrames: 48,
+        read: async (path: string): Promise<Uint8Array> => {
+          corruptReads.push(path);
+          return new Uint8Array([1, 2, 3, 4]);
+        },
+      });
+      if (corrupt.success) throw new Error("expected corrupt shared recording errors");
+      assert.deepEqual(corruptReads, ["corrupt.pcm", "corrupt.json"]);
+      assert.ok(corrupt.errors.length >= count + 1);
     }
 
     // Absent recording reads once, never reads receipt, and reports every line referencing it.

@@ -1,9 +1,14 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRigidTransform,
+} from "@automovie/geometry";
 import type {
+  IAutoMovieCompiledEnvironment,
   IAutoMovieCompilerEnvironment,
   IAutoMovieFilmView,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieProductionReader,
+  IAutoMovieRigidTransform,
   IAutoMovieSequenceDisplay,
 } from "@automovie/interface";
 import * as THREE from "three";
@@ -60,6 +65,20 @@ export function prepareFilmEnvironmentDrawGroups(
   const managedRoots: Set<THREE.Object3D> = new Set();
   const entryLightingDigests: Map<string, string> = new Map();
   const entryLastSeconds: Map<string, number> = new Map();
+  const entryRestFrames: Map<
+    string,
+    Map<
+      string,
+      {
+        readonly rest: IAutoMovieRigidTransform;
+        readonly restInverse: IAutoMovieRigidTransform;
+      }
+    >
+  > = new Map();
+  const entryLastEnvironment: Map<
+    string,
+    IAutoMovieCompiledEnvironment | null
+  > = new Map();
   const entryDiagnostics: Map<
     string,
     Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">
@@ -375,7 +394,7 @@ export function prepareFilmEnvironmentDrawGroups(
     return nodes;
   }
 
-  function invalidateEntryProxiesIfRelit(
+  function refreshMountedEntry(
     entryId: string,
     seconds: number,
     groups: IEnvironmentDrawGroups,
@@ -383,32 +402,39 @@ export function prepareFilmEnvironmentDrawGroups(
     if (
       entryLastSeconds.get(entryId) === seconds ||
       typeof production.layer !== "function"
-    )
+    ) {
       return;
+    }
     const hasLiveProxy: boolean = groups.proxies.some(
       (proxy: IImageProxy): boolean => proxy.valid,
     );
-    if (!hasLiveProxy) return;
+    const restMap = entryRestFrames.get(entryId);
+    const tracksRidingFrames: boolean = restMap !== undefined && restMap.size > 0;
+    if (!hasLiveProxy && !tracksRidingFrames) return;
     const layerResult = production.layer(entryId, seconds);
     if (!layerResult.success || layerResult.value === null) {
-      // Preserve refusal diagnostics and fail closed by invalidating live proxies
-      // when lighting state at this second cannot be verified.
-      lastDiagnostics = projectInspectionResult(
-        "environment-draw-groups",
-        layerResult,
-      );
-      for (const proxy of groups.proxies) {
-        if (!proxy.valid) continue;
-        proxy.invalidate({
-          sourceDigest: proxy.id,
-          materialDigest: "film-layer-refused",
-          lightingDigest: `refused:${seconds}`,
-        });
+      if (hasLiveProxy) {
+        lastDiagnostics = projectInspectionResult(
+          "environment-draw-groups",
+          layerResult,
+        );
+        for (const proxy of groups.proxies) {
+          if (!proxy.valid) continue;
+          proxy.invalidate({
+            sourceDigest: proxy.id,
+            materialDigest: "film-layer-refused",
+            lightingDigest: `refused:${seconds}`,
+          });
+        }
       }
       return;
     }
     entryLastSeconds.set(entryId, seconds);
     const view: IAutoMovieFilmView = layerResult.value.view;
+    if (tracksRidingFrames) {
+      syncRidingPlacementFrames(entryId, view, groups, seconds);
+    }
+    if (!hasLiveProxy) return;
     const nextDigest: string = viewLightingDigest(view);
     const priorDigest: string | undefined = entryLightingDigests.get(entryId);
     const dynamicNodes: Set<string> = collectDynamicNodes(view);
@@ -436,6 +462,61 @@ export function prepareFilmEnvironmentDrawGroups(
     }
   }
 
+  function syncRidingPlacementFrames(
+    entryId: string,
+    view: IAutoMovieFilmView,
+    groups: IEnvironmentDrawGroups,
+    seconds: number,
+  ): void {
+    const env: IAutoMovieCompiledEnvironment | null | undefined =
+      view.environment;
+    if (env === undefined || env === null) return;
+    if (entryLastEnvironment.get(entryId) === env) return;
+    entryLastEnvironment.set(entryId, env);
+    const restMap = entryRestFrames.get(entryId);
+    if (restMap === undefined || restMap.size === 0) return;
+    for (const placement of env.placements) {
+      const restEntry = restMap.get(placement.id);
+      if (restEntry === undefined) continue;
+      const occ = groups.occurrences.get(placement.id);
+      if (occ === undefined) continue;
+      const f: IAutoMovieRigidTransform = placement.frame;
+      const r: IAutoMovieRigidTransform = restEntry.rest;
+      if (
+        f.position.x === r.position.x &&
+        f.position.y === r.position.y &&
+        f.position.z === r.position.z &&
+        f.rotation.x === r.rotation.x &&
+        f.rotation.y === r.rotation.y &&
+        f.rotation.z === r.rotation.z &&
+        f.rotation.w === r.rotation.w
+      ) {
+        occ.setLocalTransform({
+          position: { x: 0, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        });
+        continue;
+      }
+      const delta: IAutoMovieRigidTransform =
+        AutoMovieGeometryRigidTransform.prepareCompose(f)(
+          restEntry.restInverse,
+        );
+      occ.setLocalTransform({
+        position: delta.position,
+        rotation: delta.rotation,
+      });
+      for (const proxy of groups.proxies) {
+        if (proxy.valid && proxy.id === placement.id) {
+          proxy.invalidate({
+            sourceDigest: proxy.id,
+            materialDigest: `riding-place:${seconds}`,
+            lightingDigest: entryLightingDigests.get(entryId) ?? "",
+          });
+        }
+      }
+    }
+  }
+
   function ensureEntry(
     entryId: string,
     seconds: number,
@@ -448,7 +529,7 @@ export function prepareFilmEnvironmentDrawGroups(
       const existing: IEnvironmentDrawGroups | null =
         mountedByEntry.get(entryId) ?? null;
       if (existing !== null) {
-        invalidateEntryProxiesIfRelit(entryId, seconds, existing);
+        refreshMountedEntry(entryId, seconds, existing);
       }
       return existing;
     }
@@ -537,6 +618,24 @@ export function prepareFilmEnvironmentDrawGroups(
     scene.add(groups.root);
     entryLightingDigests.set(entryId, lightingDigest);
     entryLastSeconds.set(entryId, seconds);
+    if (view.environment !== undefined && view.environment !== null) {
+      const restMap = new Map<
+        string,
+        {
+          readonly rest: IAutoMovieRigidTransform;
+          readonly restInverse: IAutoMovieRigidTransform;
+        }
+      >();
+      for (const placement of view.environment.placements) {
+        if (!groups.occurrences.has(placement.id)) continue;
+        restMap.set(placement.id, {
+          rest: placement.frame,
+          restInverse: AutoMovieGeometryRigidTransform.inverse(placement.frame),
+        });
+      }
+      entryRestFrames.set(entryId, restMap);
+      entryLastEnvironment.set(entryId, view.environment);
+    }
     mountedByEntry.set(entryId, groups);
     return groups;
   }
@@ -578,6 +677,8 @@ export function prepareFilmEnvironmentDrawGroups(
       mountedByEntry.clear();
       entryLightingDigests.clear();
       entryLastSeconds.clear();
+      entryRestFrames.clear();
+      entryLastEnvironment.clear();
       entryDiagnostics.clear();
       managedRoots.clear();
       lastDiagnostics = { findings: [], coverage: [] };
