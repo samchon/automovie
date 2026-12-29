@@ -1209,13 +1209,53 @@ describe("What is asked of a staging", (): void => {
     assert.equal(countExec("stagingCompilation.pose"), 0);
     assert.deepEqual(m2.value, m1.value);
 
-    // Negative control: an unresolved channel spelling (`"hinge:lift"`) selects no channel and
-    // leaves actor-1's `"hinge.lift"` coordinate at rest (0), distinct from `"hinge.lift"`.
+    // Independent channel-only controls (`links: []` so no link-root demand interferes):
+    // 1a. Valid resolved channel `"hinge.lift"` selects actor-1's coordinate and solves lift-1.
+    events.length = 0;
+    const mChannelValid = compiler.staging.motion({
+      staging: "equiv-demand-walk",
+      demand: {
+        outputs: [
+          { body: "actor-1", links: [], channels: ["hinge.lift"] },
+          { body: "actor-0", links: ["post"] },
+        ],
+      },
+    });
+    assert.ok(mChannelValid.success);
+    assert.equal(countExec("stagingCompilation.playedContent"), 1);
+    const prepChannelValid = AutoMovieKinematicsMotionPlaying.prepare({ motion: mChannelValid.value });
+    assert.ok(prepChannelValid.success);
+    const a1ChannelValid = prepChannelValid.value.read({ second: 1, side: "right", rates: false }).bodies[1];
+    assert.ok(a1ChannelValid?.type === "present");
+    assert.ok(Math.abs(a1ChannelValid.values[0]!) > 1e-3);
+    assert.equal(
+      mChannelValid.value.unread?.some((u) => u.body === 1 && u.coordinates.includes(0)) ?? false,
+      false,
+    );
+
+    events.length = 0;
+    const mChannelValidDup = compiler.staging.motion({
+      staging: "equiv-demand-walk",
+      demand: {
+        outputs: [
+          { body: "actor-0", links: ["post", "post"] },
+          { body: "actor-1", links: [], channels: ["hinge.lift", "hinge.lift"] },
+        ],
+      },
+    });
+    assert.ok(mChannelValidDup.success);
+    assert.equal(countExec("stagingCompilation.playedContent"), 0);
+    assert.equal(countExec("stagingCompilation.pose"), 0);
+    assert.deepEqual(mChannelValidDup.value, mChannelValid.value);
+
+    // 1b. Negative control: unresolved channel spelling `"hinge:lift"` with `links: []` selects
+    // no channel on actor-1, leaving optional lift-1 unread and hinge.lift at rest (0), while
+    // required lift-0 on actor-0 still solves.
     const mUnresolved = compiler.staging.motion({
       staging: "equiv-demand-walk",
       demand: {
         outputs: [
-          { body: "actor-1", links: ["post"], channels: ["hinge:lift"] },
+          { body: "actor-1", links: [], channels: ["hinge:lift"] },
           { body: "actor-0", links: ["post"] },
         ],
       },
@@ -1224,9 +1264,34 @@ describe("What is asked of a staging", (): void => {
     const prepUnresolved = AutoMovieKinematicsMotionPlaying.prepare({ motion: mUnresolved.value });
     assert.ok(prepUnresolved.success);
     const reachUnresolved = prepUnresolved.value.read({ second: 1, side: "right", rates: false });
+    const a0Unresolved = reachUnresolved.bodies[0];
     const a1Unresolved = reachUnresolved.bodies[1];
-    assert.ok(a1Unresolved?.type === "present");
+    assert.ok(a0Unresolved?.type === "present" && a1Unresolved?.type === "present");
+    assert.ok(Math.abs(a0Unresolved.values[0]!) > 1e-3);
     assert.ok(Math.abs(a1Unresolved.values[0]!) < 1e-9);
+    assert.equal(
+      mUnresolved.value.unread?.some((u) => u.body === 1 && u.coordinates.includes(0)) ?? false,
+      true,
+    );
+
+    // 1c. Independent root-link control (`links: ["post"], channels: []`): requesting root link
+    // `"post"` demands actor-1's root unknown via `wayToLink`, pulling world-frame goal `lift-1`
+    // and solving hinge.lift even without naming any channel.
+    const mPostOnly = compiler.staging.motion({
+      staging: "equiv-demand-walk",
+      demand: {
+        outputs: [
+          { body: "actor-1", links: ["post"], channels: [] },
+          { body: "actor-0", links: ["post"] },
+        ],
+      },
+    });
+    assert.ok(mPostOnly.success);
+    const prepPostOnly = AutoMovieKinematicsMotionPlaying.prepare({ motion: mPostOnly.value });
+    assert.ok(prepPostOnly.success);
+    const a1PostOnly = prepPostOnly.value.read({ second: 1, side: "right", rates: false }).bodies[1];
+    assert.ok(a1PostOnly?.type === "present");
+    assert.ok(Math.abs(a1PostOnly.values[0]!) > 1e-3);
 
     // Equivalent signed-zero point demands (-0 === 0) also share one play.
     events.length = 0;
