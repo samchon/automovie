@@ -14,9 +14,31 @@ import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, test } from "vitest";
 
+import { createProductionCheckInputScope } from "../check/createProductionCheckInputScope";
 import { loadProductionCheckModule } from "./loadProductionCheckModule";
 
 describe("loadProductionCheckModule", () => {
+  test.each([8, 16])("shares a loaded graph across %i checks but rejects a same-stamp edit", async (count) => {
+    await withProduction(async (root) => {
+      await write(root, "check.mjs", 'import "./input.mjs"; export default [];');
+      await write(root, "input.mjs", "export default 1;");
+      const loaded = await loadProductionCheckModule(root, "check.mjs");
+      const scope = createProductionCheckInputScope(root);
+      const module = { source: undefined, sources: loaded.sources };
+      const graph = loaded.sources(undefined);
+      assert.deepEqual([...graph.keys()], ["check.mjs", "input.mjs"]);
+      for (let i = 0; i < count; ++i) {
+        assert.equal(loaded.sources(undefined), graph);
+        assert.deepEqual(await scope.hashInputs([], module), [...graph]);
+      }
+      const file = path.join(root, "input.mjs");
+      const { mtime } = await fs.stat(file);
+      await write(root, "input.mjs", "export default 2;");
+      await fs.utimes(file, mtime, mtime);
+      await assert.rejects(scope.hashInputs([], module), /changed after it loaded: input\.mjs/u);
+    });
+  });
+
   test("binds each local source the entry loaded to the bytes Node read, apart from installed packages", async () => {
     await withProduction(async (root: string): Promise<void> => {
       const files: Record<

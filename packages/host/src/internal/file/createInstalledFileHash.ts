@@ -26,7 +26,7 @@ export function createInstalledFileHash(): InstalledFileHash {
       throw error;
     }
     if (!state.isFile()) return null;
-    const key: string = `${state.size}:${state.mtimeNs}:${state.ctimeNs}`;
+    const key: string = `${state.dev}:${state.ino}:${state.size}:${state.mtimeNs}:${state.ctimeNs}`;
     const kept: readonly [key: string, digest: string] | undefined =
       digests.get(file);
     if (kept?.[0] === key) return kept[1];

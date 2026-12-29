@@ -37,11 +37,11 @@ export async function readProductionSdkIdentity(
     hash,
   );
   const checkouts: Map<string, string[]> = new Map();
-  const unversioned: Set<string> = new Set();
-  for (const { folder } of packages) {
+  const unversioned = new Map<string, IResolvedSdkPackage["signature"][2]>();
+  for (const { folder, signature } of packages) {
     if (folder.split(path.sep).includes("node_modules")) continue;
     const checkout: string | null = findCheckout(folder);
-    if (checkout === null) unversioned.add(folder);
+    if (checkout === null) unversioned.set(folder, signature[2]);
     else {
       const folders: string[] = checkouts.get(checkout) ?? [];
       folders.push(
@@ -69,7 +69,13 @@ export async function readProductionSdkIdentity(
         ),
       ),
       await Promise.all(
-        [...unversioned].map((folder: string) => hashPackageFiles(folder, "", hash)),
+        [...unversioned].map(([folder, entries]) => {
+          // Include the same entry bytes in both parts of this identity.
+          const known = new Map(entries);
+          return hashPackageFiles(folder, "", async (file) =>
+            known.get(path.relative(folder, file).split(path.sep).join("/")) ?? hash(file),
+          );
+        }),
       ),
     ]),
   );
