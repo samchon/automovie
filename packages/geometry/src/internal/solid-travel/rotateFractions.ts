@@ -9,16 +9,15 @@ import {
   toMotionKeyFraction as fraction,
   type IMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
-import { ARC_COMPONENTS } from "./ARC_COMPONENTS";
 
 /** Rotate a point without rounding the centre before comparing a margin. */
 export function rotateFractions(
-  rotation: IAutoMovieQuaternion & { readonly [ARC_COMPONENTS]?: readonly IMotionKeyFraction[] },
+  rotation: IAutoMovieQuaternion & { readonly arcComponents?: readonly IMotionKeyFraction[] },
   point: readonly IMotionKeyFraction[],
   inverse: boolean,
 ): readonly IMotionKeyFraction[] {
   const { x, y, z, w } = rotation;
-  const exact = rotation[ARC_COMPONENTS];
+  const exact = rotation.arcComponents;
   if (!exact && x === 0 && y === 0 && z === 0) return point;
   const axis: IMotionKeyFraction[] = exact ? exact.slice(0, 3) : [x, y, z].map(fraction);
   const scalar: IMotionKeyFraction = exact?.[3] ?? fraction(w);

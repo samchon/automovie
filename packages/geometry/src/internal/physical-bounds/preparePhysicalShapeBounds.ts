@@ -5,13 +5,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { PHYSICAL_HULL_COORDS } from "../convex-hull/physical-hull/PHYSICAL_HULL_COORDS";
 import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
 import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
 import { writeRotationMatrix } from "../rotation/writeRotationMatrix";
 import { boundTurnedBox } from "./boundTurnedBox";
 import { boundTurnedPoints } from "./boundTurnedPoints";
 import { physicalBoundsYAxis } from "./physicalBoundsYAxis";
+import { packSafeHullVertices } from "./packSafeHullVertices";
 import { preparePhysicalShapeBoundsFromFrame } from "./preparePhysicalShapeBoundsFromFrame";
 
 /** Compose the parent and local frames before reading world-axis bounds. */
@@ -128,16 +128,10 @@ export function preparePhysicalShapeBounds(
   }
   if (shape.kind === "hull" && ownSafe) {
     const oq: IAutoMovieRigidTransform["rotation"] = own.rotation;
-    const prepacked: Float64Array | undefined =
-      oq.x === 0 && oq.y === 0 && oq.z === 0 && oq.w === 1
-        ? (
-            shape.hull as
-              | (NonNullable<typeof shape.hull> & {
-                  readonly [PHYSICAL_HULL_COORDS]?: Float64Array;
-                })
-              | undefined
-          )?.[PHYSICAL_HULL_COORDS]
-        : undefined;
+    const vertices = shape.hull?.vertices;
+    const prepacked = vertices && oq.x === 0 && oq.y === 0 && oq.z === 0 && oq.w === 1
+      ? packSafeHullVertices(vertices)
+      : undefined;
     if (prepacked !== undefined && prepacked.length > 0) {
       const hasOffset: boolean = ox !== 0 || oy !== 0 || oz !== 0;
       return (pose) => {
@@ -154,9 +148,7 @@ export function preparePhysicalShapeBounds(
       };
     }
     const source: readonly IAutoMovieVector3[] =
-      shape.hull !== undefined && shape.hull.vertices.length > 0
-        ? shape.hull.vertices
-        : shape.points;
+      vertices?.length ? vertices : shape.points;
     const count: number = source.length;
     const coords: Float64Array = new Float64Array(count * 3);
     let safe: boolean = true;

@@ -9,11 +9,40 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { buildPhysicalHullFaces } from "../convex-hull/physical-hull/buildPhysicalHullFaces";
 import { prepareShapePairContact } from "./prepareShapePairContact";
 
 const ORIGIN: IAutoMovieRigidTransform = pose(point());
 
 describe("prepareShapePairContact", () => {
+  it("reads each hull once and retains independent contacts through edits and undo", () => {
+    const target = box(point(1, 1, 1));
+    for (const count of [8, 16]) {
+      let captures = 0;
+      const block = hull(point(1, 1, 1));
+      const source = {
+        ...block,
+        get hull() {
+          ++captures;
+          return buildPhysicalHullFaces(block.points);
+        },
+      };
+      const previous = prepareShapePairContact(source, target);
+      const far = pose(point(5));
+      for (const width of [1, 2, 1]) {
+        for (const p of block.points) p.x = Math.sign(p.x) * width;
+        captures = 0;
+        const current = prepareShapePairContact(source, target);
+        const fresh = prepareShapePairContact(hull(point(width, 1, 1)), target);
+        for (let i = 0; i < count; ++i) {
+          assert.deepEqual(current(ORIGIN, far), fresh(ORIGIN, far));
+          assert.equal(previous(ORIGIN, far).distance, 3);
+        }
+        assert.equal(captures, 1);
+      }
+    }
+  });
+
   it("returns ordered witnesses on overlapping, touching and separated spheres", () => {
     // Radii 0.5 and 0.25 along +X: distance x - 0.75, witnesses on each surface.
     const read = prepareShapePairContact(sphere(0.5), sphere(0.25));

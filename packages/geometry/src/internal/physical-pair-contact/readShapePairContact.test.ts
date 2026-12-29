@@ -7,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import { prepareContactShape } from "./prepareContactShape";
-import { CONTACT_CONVEX_CORE } from "./CONTACT_CONVEX_CORE";
 import { createContactGjkWorkspace } from "./createContactGjkWorkspace";
 import { readShapePairContact } from "./readShapePairContact";
 
@@ -24,10 +23,10 @@ describe("readShapePairContact", () => {
         halfExtents: point(1, 1, 1),
       }, true);
       let calls = 0;
-      const core = shape[CONTACT_CONVEX_CORE]!;
+      const core = shape.convexCore!;
       assert.equal(core.kind, "box");
       const counted = {
-        ...shape, [CONTACT_CONVEX_CORE]: { ...core, get hx() { ++calls; return 1; } },
+        ...shape, convexCore: { ...core, get hx() { ++calls; return 1; } },
       };
       const workspace = createContactGjkWorkspace();
       for (let i = 0; i < count; ++i) {

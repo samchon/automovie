@@ -3,7 +3,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { PHYSICAL_HULL_COORDS } from "./PHYSICAL_HULL_COORDS";
 import { physicalHullEdges } from "./physicalHullEdges";
 import { physicalHullFlat } from "./physicalHullFlat";
 import { physicalHullFlatEdgeStride } from "./physicalHullFlatEdgeStride";
@@ -11,7 +10,7 @@ import { physicalHullFlatEdgeStride } from "./physicalHullFlatEdgeStride";
 /**
  * Translate a built convex hull by `-by` in O(V + F), preserving exact face
  * order, normals, radii, depth, buried depth and tolerance while shifting
- * existing flat plane/edge tables and packing local vertex coordinates once.
+ * existing flat plane/edge tables. The bounds reader packs its own coordinates.
  */
 export function shiftPhysicalHullFaces(
   source: IAutoMoviePhysicalHullFaces.IHull,
@@ -30,9 +29,7 @@ export function shiftPhysicalHullFaces(
   const vertices: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(
     vertexCount,
   );
-  const coords: Float64Array = new Float64Array(vertexCount * 3);
-  let safeCoords: boolean = vertexCount > 0;
-  for (let i: number = 0, o: number = 0; i < vertexCount; ++i, o += 3) {
+  for (let i: number = 0; i < vertexCount; ++i) {
     const v: IAutoMovieVector3 = srcVertices[i]!;
     const vx: number = v.x - bx;
     const vy: number = v.y - byY;
@@ -40,14 +37,6 @@ export function shiftPhysicalHullFaces(
     const shifted: IAutoMovieVector3 = { x: vx, y: vy, z: vz };
     vertices[i] = shifted;
     shiftedBySource.set(v, shifted);
-    coords[o] = vx;
-    coords[o + 1] = vy;
-    coords[o + 2] = vz;
-    if (
-      safeCoords &&
-      (Math.abs(vx) >= 1e150 || Math.abs(vy) >= 1e150 || Math.abs(vz) >= 1e150)
-    )
-      safeCoords = false;
   }
   for (let f: number = 0; f < faceCount; ++f) {
     const face: IAutoMoviePhysicalHullFaces.IFace = srcFaces[f]!;
@@ -115,9 +104,7 @@ export function shiftPhysicalHullFaces(
   } else {
     flat = physicalHullFlat({ faces });
   }
-  const hull: IAutoMoviePhysicalHullFaces.IHull & {
-    [PHYSICAL_HULL_COORDS]?: Float64Array;
-  } = {
+  return {
     faces,
     vertices,
     centre: {
@@ -140,7 +127,4 @@ export function shiftPhysicalHullFaces(
           )
         : physicalHullEdges({ faces }),
   };
-  if (safeCoords)
-    Object.defineProperty(hull, PHYSICAL_HULL_COORDS, { value: coords });
-  return hull;
 }

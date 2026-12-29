@@ -1,13 +1,10 @@
 import type {
   IAutoMoviePhysicalShape,
-  IAutoMoviePhysicalShapeNearest,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  readPhysicalShapeHull,
-} from "../convex-hull/physical-hull/readPhysicalShapeHull";
+import { buildPhysicalHullFaces } from "../convex-hull/physical-hull/buildPhysicalHullFaces";
 import {
   preparePhysicalShapeBounds,
 } from "../physical-bounds/preparePhysicalShapeBounds";
@@ -28,11 +25,7 @@ import {
 import {
   prepareReadShapeSupport,
 } from "../physical-shape/support/prepareReadShapeSupport";
-import { CONTACT_BOX_CORNERS } from "./CONTACT_BOX_CORNERS";
-import { CONTACT_CONVEX_CORE } from "./CONTACT_CONVEX_CORE";
-import { CONTACT_SUPPORT_FRAME } from "./CONTACT_SUPPORT_FRAME";
 import type { IShapeContact } from "./IShapeContact";
-import { SHAPE_NEAREST_AT } from "./SHAPE_NEAREST_AT";
 import type { ShapeNearestAt } from "./ShapeNearestAt";
 import { cored } from "./cored";
 import { prepareRoundContact } from "./prepareRoundContact";
@@ -50,10 +43,14 @@ export function prepareContactShape(
   source: IAutoMoviePhysicalShape,
   owned: boolean,
 ): IShapeContact {
-  const shape: IAutoMoviePhysicalShape =
-    source.kind === "hull" && source.hull === undefined
-      ? { ...source, hull: readPhysicalShapeHull(source) }
-      : source;
+  let shape: IAutoMoviePhysicalShape = source;
+  if (source.kind === "hull") {
+    // Resolve a live factory hull once. All readers of this contact share the
+    // same faces and the support query keeps the original point tie order.
+    const { hull, points, ...rest } = source;
+    const snapshot = points.map(({ x, y, z }) => ({ x, y, z }));
+    shape = { ...rest, points: snapshot, hull: hull ?? buildPhysicalHullFaces(snapshot) };
+  }
   const core: IAutoMoviePhysicalShape = cored(shape);
   const wireTransform: IAutoMovieRigidTransform = shape.transform;
   const frame: ReturnType<typeof preparePhysicalShapeFrame> =
@@ -72,20 +69,13 @@ export function prepareContactShape(
   return {
     frame,
     wires,
-    ...(corners === undefined ? {} : { [CONTACT_BOX_CORNERS]: corners }),
-    [CONTACT_CONVEX_CORE]: prepareConvexCore(shape),
+    ...(corners === undefined ? {} : { boxCorners: corners }),
+    convexCore: prepareConvexCore(shape),
     ...(owned && wireTransform === supportTransform
-      ? { [CONTACT_SUPPORT_FRAME]: true }
+      ? { shareFrame: true }
       : {}),
     bounds,
-    nearest: Object.assign(
-      (
-        pose: IAutoMovieRigidTransform,
-        a: IAutoMovieVector3,
-        b: IAutoMovieVector3,
-      ): IAutoMoviePhysicalShapeNearest.IResult => nearestAt(pose)(a, b),
-      { [SHAPE_NEAREST_AT]: nearestAt },
-    ),
+    nearestAt,
     radius: contactRadius,
     place: preparePlaceShapeSupport({ transform: supportTransform }),
     support: prepareReadShapeSupport(core),

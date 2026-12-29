@@ -288,6 +288,57 @@ test("separates unresolved curves, tangencies, empty and nonmanifold results wit
   } } }, term, deviation }, /open surface/);
 });
 
+test("indexes separated occupied cells once and restores membership after edits", () => {
+  for (const n of [8, 16]) {
+    const operands: Record<string, Solid.IBox> = {};
+    let builds = 0;
+    for (let i = 0; i < n; ++i) {
+      const block = box([2 * i, 0, 0], [2 * i + 1, 1, 1]);
+      Object.defineProperty(operands, String(i), {
+        enumerable: true,
+        configurable: true,
+        get() { ++builds; return block; },
+      });
+    }
+    const input = { operands, term: union(...Object.keys(operands)), deviation };
+    const retained = read(input);
+    assert.equal(builds, n);
+    const last = 2 * n - 1;
+    for (const x of [last, last + 1, last - 0.5, last - 1, 0, last]) {
+      let reads = 0;
+      const probe: [number, number, number] = [x, 0.5, 0.5];
+      Object.defineProperty(probe, 0, { get() { ++reads; return x; } });
+      const expected = Array.from({ length: n }, (_, i) => i)
+        .some((i) => probe[0] >= 2 * i && probe[0] <= 2 * i + 1);
+      const linear = reads;
+      reads = 0;
+      assert.equal(retained.contains(probe), expected);
+      const limit = Math.log2(n) + 3;
+      assert.ok(reads <= limit, `${reads} coordinate reads for ${n} blocks`);
+      if (x === last) assert.ok(linear > limit);
+    }
+    assert.equal(builds, n);
+    const source = structuredClone(input);
+    for (const high of [last + 1, last - 1, last]) {
+      const edited = { ...source, operands: {
+        ...source.operands, [n - 1]: box([last - 1, 0, 0], [high, 1, 1]),
+      } };
+      const prepared = AutoMovieGeometrySolid.prepare(edited);
+      const direct = AutoMovieGeometrySolid.combine(structuredClone(edited));
+      if (!prepared.success) {
+        assert.ok(!direct.success && high === last - 1);
+        assert.deepEqual(prepared.errors, direct.errors);
+      } else {
+        assert.ok(direct.success && high > last - 1);
+        assert.deepEqual(prepared.value.result, direct.value);
+        assert.equal(prepared.value.contains([last + 1, 0.5, 0.5]), high > last);
+        if (high === last) assert.deepEqual(prepared.value.result, retained.result);
+      }
+      assert.ok(!retained.contains([last + 1, 0.5, 0.5]));
+    }
+  }
+});
+
 test("prunes disjoint operand bounds before narrow comparisons at fixed meeting count", () => {
   for (const n of [8, 16]) {
     const operands: Record<string, Solid.Operand> = { a: rod("x", 0.01), b: rod("y", 0.01) };

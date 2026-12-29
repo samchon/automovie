@@ -32,18 +32,11 @@ import {
 } from "../physical-shape/support/placePhysicalShapeSupportFrame";
 import { writeRotationMatrix } from "../rotation/writeRotationMatrix";
 import { addScaled, scale, subtract } from "../vectors/vector3";
-import { CONTACT_BOX_CORNERS } from "./CONTACT_BOX_CORNERS";
-import { CONTACT_CONVEX_CORE } from "./CONTACT_CONVEX_CORE";
-import { CONTACT_SUPPORT_FRAME } from "./CONTACT_SUPPORT_FRAME";
 import type { IContactGjkWorkspace } from "./IContactGjkWorkspace";
 import type { IShapeContact } from "./IShapeContact";
-import { SHAPE_NEAREST_AT } from "./SHAPE_NEAREST_AT";
 import type { ShapeNearestAt } from "./ShapeNearestAt";
 import { createContactGjkWorkspace } from "./createContactGjkWorkspace";
 import { readRoundPair } from "./readRoundPair";
-
-/** The matrix that is read last. Every reader takes its numbers out before anything else is written. */
-const MATRIX: Float64Array = new Float64Array(9);
 
 /**
  * Read where two placed shapes come nearest, or how they part by the shortest way when they overlap.
@@ -69,8 +62,8 @@ export function readShapePairContact(
 
   let cachedFrameA: IPhysicalShapeFrame | undefined;
   let cachedFrameB: IPhysicalShapeFrame | undefined;
-  const coreA: IConvexCore | undefined = a[CONTACT_CONVEX_CORE];
-  const coreB: IConvexCore | undefined = b[CONTACT_CONVEX_CORE];
+  const coreA: IConvexCore | undefined = a.convexCore;
+  const coreB: IConvexCore | undefined = b.convexCore;
 
   // Direct convex-vs-convex GJK closest-point query in A's local frame
   // (JoltPhysics `GJKClosestPoint.h`, 7f019b736a, MIT): solves separated
@@ -97,7 +90,7 @@ export function readShapePairContact(
     if (gjk.kind === "overlapping") {
       const deep: IPhysicalShapePenetration | null = physicalShapePenetration(
         a.support(
-          a[CONTACT_SUPPORT_FRAME] === true
+          a.shareFrame === true
             ? placePhysicalShapeSupportFrame(
                 cachedFrameA.rotation,
                 cachedFrameA.centre,
@@ -105,7 +98,7 @@ export function readShapePairContact(
             : a.place(poseA),
         ),
         b.support(
-          b[CONTACT_SUPPORT_FRAME] === true
+          b.shareFrame === true
             ? placePhysicalShapeSupportFrame(
                 cachedFrameB.rotation,
                 cachedFrameB.centre,
@@ -122,18 +115,18 @@ export function readShapePairContact(
   let best: IAutoMoviePhysicalShapePairContact | null = null;
   let core: number = Infinity;
   let frameA: IPhysicalShapeFrame | undefined =
-    a[CONTACT_SUPPORT_FRAME] === true ? cachedFrameA : undefined;
+    a.shareFrame === true ? cachedFrameA : undefined;
   let frameB: IPhysicalShapeFrame | undefined =
-    b[CONTACT_SUPPORT_FRAME] === true ? cachedFrameB : undefined;
+    b.shareFrame === true ? cachedFrameB : undefined;
+  const matrix = workspace?.matrix ?? new Float64Array(9);
   for (const first of [true, false]) {
     const {
       frame,
       wires,
-      [CONTACT_BOX_CORNERS]: localCorners,
-      [CONTACT_SUPPORT_FRAME]: shareFrame,
+      boxCorners: localCorners,
+      shareFrame,
     }: IShapeContact = first ? a : b;
-    const { bounds: boundsAt, nearest }: IShapeContact = first ? b : a;
-    const nearestAt: ShapeNearestAt | undefined = nearest[SHAPE_NEAREST_AT];
+    const { bounds: boundsAt, nearestAt }: IShapeContact = first ? b : a;
     const pose: IAutoMovieRigidTransform = first ? poseA : poseB;
     const otherPose: IAutoMovieRigidTransform = first ? poseB : poseA;
     const placed: IPhysicalShapeFrame =
@@ -144,16 +137,16 @@ export function readShapePairContact(
       else frameB = placed;
     }
 
-    writeRotationMatrix(MATRIX, rotation.x, rotation.y, rotation.z, rotation.w);
-    const m00: number = MATRIX[0]!;
-    const m01: number = MATRIX[1]!;
-    const m02: number = MATRIX[2]!;
-    const m10: number = MATRIX[3]!;
-    const m11: number = MATRIX[4]!;
-    const m12: number = MATRIX[5]!;
-    const m20: number = MATRIX[6]!;
-    const m21: number = MATRIX[7]!;
-    const m22: number = MATRIX[8]!;
+    writeRotationMatrix(matrix, rotation.x, rotation.y, rotation.z, rotation.w);
+    const m00: number = matrix[0]!;
+    const m01: number = matrix[1]!;
+    const m02: number = matrix[2]!;
+    const m10: number = matrix[3]!;
+    const m11: number = matrix[4]!;
+    const m12: number = matrix[5]!;
+    const m20: number = matrix[6]!;
+    const m21: number = matrix[7]!;
+    const m22: number = matrix[8]!;
     const cx: number = centre.x;
     const cy: number = centre.y;
     const cz: number = centre.z;
@@ -181,9 +174,7 @@ export function readShapePairContact(
           continue;
       }
       const near: IAutoMoviePhysicalShapeNearest.IResult =
-        nearestAt === undefined
-          ? nearest(otherPose, from, to)
-          : (readNearest ??= nearestAt(otherPose))(from, to);
+        (readNearest ??= nearestAt(otherPose))(from, to);
       const distance: number = near.distance - wires.radius;
       if (best !== null && distance >= best.distance) continue;
 

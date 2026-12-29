@@ -8,7 +8,6 @@ import {
   toMotionKeyFraction as fraction,
   type IMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
-import { ARC_COMPONENTS } from "./ARC_COMPONENTS";
 import type { ITraveller } from "./ITraveller";
 import { rotateFractions } from "./rotateFractions";
 
@@ -19,7 +18,7 @@ import { rotateFractions } from "./rotateFractions";
 export function solidFrame(
   solid: ITraveller.ISolid,
   origin: readonly IMotionKeyFraction[],
-  rotation: IAutoMovieQuaternion & { readonly [ARC_COMPONENTS]?: readonly IMotionKeyFraction[] },
+  rotation: IAutoMovieQuaternion & { readonly arcComponents?: readonly IMotionKeyFraction[] },
 ): {
   readonly origin: readonly IMotionKeyFraction[];
   readonly rotation: IAutoMovieQuaternion;
@@ -30,9 +29,9 @@ export function solidFrame(
     rotateFractions(rotation, [x, y, z].map(fraction), false).map((v, i) => add(v, origin[i]!));
   if (local.x === 0 && local.y === 0 && local.z === 0)
     return { origin: centre, rotation };
-  if (!(ARC_COMPONENTS in rotation) && rotation.x === 0 && rotation.y === 0 && rotation.z === 0)
+  if (!("arcComponents" in rotation) && rotation.x === 0 && rotation.y === 0 && rotation.z === 0)
     return { origin: centre, rotation: local };
-  const a = rotation[ARC_COMPONENTS] ?? [rotation.x, rotation.y, rotation.z, rotation.w].map(fraction);
+  const a = rotation.arcComponents ?? [rotation.x, rotation.y, rotation.z, rotation.w].map(fraction);
   const b = [local.x, local.y, local.z, local.w].map(fraction);
   const product = (i: number, j: number) => multiply(a[i]!, b[j]!);
   const parts = [0, 1, 2].map((i) => {
@@ -43,7 +42,7 @@ export function solidFrame(
   parts.push(subtract(product(3, 3), add(add(product(0, 0), product(1, 1)), product(2, 2))));
   const combined = {
     x: round(parts[0]!), y: round(parts[1]!), z: round(parts[2]!), w: round(parts[3]!),
-    [ARC_COMPONENTS]: parts,
+    arcComponents: parts,
   };
   return { origin: centre, rotation: combined };
 }

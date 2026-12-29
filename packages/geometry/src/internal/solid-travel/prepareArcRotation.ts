@@ -13,7 +13,6 @@ import {
   type IMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
 import { integerSqrt } from "../exact-polynomials/motionKeyFraction/integerSqrt";
-import { ARC_COMPONENTS } from "./ARC_COMPONENTS";
 import type { ITraveller } from "./ITraveller";
 
 /**
@@ -35,7 +34,7 @@ import type { ITraveller } from "./ITraveller";
 export function prepareArcRotation(
   from: ITraveller.IStop,
   to: ITraveller.IStop,
-): (time: number) => IAutoMovieQuaternion & { readonly [ARC_COMPONENTS]: readonly IMotionKeyFraction[] } {
+): (time: number) => IAutoMovieQuaternion & { readonly arcComponents: readonly IMotionKeyFraction[] } {
   const p: IMotionKeyFraction[] = components(from.rotation);
   const q: IMotionKeyFraction[] = components(to.rotation);
   const dot: IMotionKeyFraction = p.reduce((sum, x, i) => add(sum, multiply(x, q[i]!)), MOTION_KEY_ZERO);
@@ -59,7 +58,7 @@ export function prepareArcRotation(
       ratio((x * rest + e[i]! * along) >> (2n * BITS - KEPT), 1n << KEPT));
     return {
       x: round(values[0]!), y: round(values[1]!), z: round(values[2]!), w: round(values[3]!),
-      [ARC_COMPONENTS]: values,
+      arcComponents: values,
     };
   };
 }
