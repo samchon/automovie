@@ -9,6 +9,7 @@ import type {
   IAutoMovieModelReader,
   IAutoMoviePartSpace,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieRouteError,
   IAutoMovieRouteManner,
   IAutoMovieRoutePlan,
@@ -17,14 +18,17 @@ import type {
   IAutoMovieWorldBounds,
 } from "@automovie/interface";
 
-import { environmentFrame } from "../internal/environment-runtime/environmentFrame";
 import { environmentGround } from "../internal/environment-runtime/environmentGround";
 import { environmentSight } from "../internal/environment-runtime/environmentSight";
 import { installEnvironment } from "../internal/environment-runtime/installEnvironment";
+import { joinEnvironmentLinks as joinEnvironmentLinksInternal } from "../internal/environment-runtime/joinEnvironmentLinks";
 import { loadedDeckGround } from "../internal/environment-runtime/loadedDeckGround";
-import { measureRegionVolume } from "../internal/environment-runtime/measureRegionVolume";
+import { measureRoomAcoustics as measureRoomAcousticsInternal } from "../internal/environment-runtime/measureRoomAcoustics";
+import { orderRidingPlaces as orderRidingPlacesInternal } from "../internal/environment-runtime/orderRidingPlaces";
 import { planLinkRoute as planLinkRouteInternal } from "../internal/environment-runtime/planLinkRoute";
-import { regionAtPoint } from "../internal/environment-runtime/regionAtPoint";
+import { poseRidingPlaces as poseRidingPlacesInternal } from "../internal/environment-runtime/poseRidingPlaces";
+import { roomOfPoint as roomOfPointInternal } from "../internal/environment-runtime/roomOfPoint";
+import { routeJoinedSpaces as routeJoinedSpacesInternal } from "../internal/environment-runtime/routeJoinedSpaces";
 import { bindPartSpaceQuantities as bindPartSpaceQuantitiesInternal } from "../internal/part-model/bindPartSpaceQuantities";
 import { expandPartSpaceRepeat as expandPartSpaceRepeatInternal } from "../internal/part-model/expandPartSpaceRepeat";
 import { digestPlainContent } from "../internal/plain-content/digestPlainContent";
@@ -238,16 +242,7 @@ export namespace AutoMovieGeometryEnvironment {
     faces: readonly IAutoMovieEnvironmentRoomFace[],
     openSides: readonly IRoomOpenSide[] = [],
   ): IRoomAcousticsSummary {
-    const measured = measureRegionVolume(faces);
-    const enclosed: boolean =
-      openSides.length === 0 && measured.volumeCubicMeters > 1e-12;
-    return {
-      enclosed,
-      volumeCubicMeters: enclosed ? measured.volumeCubicMeters : 0,
-      surfaceSquareMeters: measured.surfaceSquareMeters,
-      faces,
-      openSides,
-    };
+    return measureRoomAcousticsInternal(faces, openSides);
   }
 
   /**
@@ -260,26 +255,124 @@ export namespace AutoMovieGeometryEnvironment {
     regions: readonly IRoomRegionDescriptor[],
     point: IAutoMovieVector3,
   ): { readonly spaceId: string; readonly enclosed: boolean } | null {
-    const records = regions.map((region, index) => {
-      const openSides = region.openSides ?? [];
-      const measured = measureRegionVolume(region.faces);
-      const enclosed: boolean =
-        openSides.length === 0 && measured.volumeCubicMeters > 1e-12;
-      return {
-        spaceId: region.spaceId,
-        path: region.path,
-        inside: region.inside ?? null,
-        declarationIndex: index,
-        bounds: region.bounds,
-        frame: environmentFrame(),
-        faces: region.faces,
-        openSides,
-        enclosed,
-        volumeCubicMeters: enclosed ? measured.volumeCubicMeters : 0,
-        surfaceSquareMeters: measured.surfaceSquareMeters,
-      };
-    });
-    const hit = regionAtPoint(records, point);
-    return hit ? { spaceId: hit.spaceId, enclosed: hit.enclosed } : null;
+    return roomOfPointInternal(regions, point);
+  }
+
+  /** One place node in a riding-place hierarchy (#8811). */
+  export interface IRidingPlaceNode {
+    readonly id: string;
+    readonly parent: string | null;
+    readonly part: readonly [string, ...string[]] | null;
+    readonly port: string | null;
+    readonly restOffset: IAutoMovieRigidTransform;
+  }
+
+  /** Topologically ordered riding-place tree and cycle report (#8811). */
+  export interface IRidingPlaceOrder {
+    readonly order: readonly IRidingPlaceNode[];
+    readonly cycles: readonly (readonly string[])[];
+    readonly errors: readonly string[];
+  }
+
+  /**
+   * Order riding places parent-before-child and report dependency cycles while
+   * keeping outside places intact (#8811).
+   */
+  export function orderRidingPlaces(
+    nodes: readonly IRidingPlaceNode[],
+  ): IRidingPlaceOrder {
+    const tree = orderRidingPlacesInternal(nodes);
+    return {
+      order: tree.order,
+      cycles: tree.cycles,
+      errors: tree.faults.map((f) => f.message),
+    };
+  }
+
+  /**
+   * Compose world frames for an ordered riding-place tree at one instant,
+   * applying each riding link's frame exactly once (#8811).
+   */
+  export function poseRidingPlaces(
+    order: readonly IRidingPlaceNode[],
+    partFrameAtInstant: (node: IRidingPlaceNode) => IAutoMovieRigidTransform,
+  ): ReadonlyMap<string, IAutoMovieRigidTransform> {
+    return poseRidingPlacesInternal(
+      { order, cycles: [], faults: [] },
+      partFrameAtInstant,
+    );
+  }
+
+  /** One separately declared space occurrence participating in a joined route graph (#8813). */
+  export interface IJoinedSpaceOccurrence {
+    readonly occurrenceId: string;
+    readonly graph: IAutoMovieEnvironmentRouteGraph;
+    readonly frame?: IAutoMovieRigidTransform;
+  }
+
+  /** Declared inter-space link between two occurrence portals or moving part ports (#8813). */
+  export interface IJoinedLinkDeclaration {
+    readonly id: string;
+    readonly fromOccurrence: string;
+    readonly fromPortal: string;
+    readonly toOccurrence: string;
+    readonly toPortal: string;
+    readonly reach?: number;
+    readonly control?: { readonly name: string; readonly min: number; readonly max: number };
+    readonly direction?: "from-to" | "to-from" | "both";
+    readonly width?: number;
+    readonly height?: number | null;
+  }
+
+  /** Reason an inter-space link was refused at the asked instant (#8813). */
+  export interface IJoinedLinkRefusal {
+    readonly linkId: string;
+    readonly kind: "missing-port" | "reach" | "control" | "sill" | "width" | "height" | "gap" | "one-way";
+    readonly measured: number | null;
+    readonly limit: number | null;
+    readonly message: string;
+  }
+
+  /** Joined route graph at one instant across separately declared spaces (#8813). */
+  export interface IJoinedRouteAnswer {
+    readonly graph: IAutoMovieEnvironmentRouteGraph;
+    readonly refusals: readonly IJoinedLinkRefusal[];
+    readonly route: (from: string, to: string) => {
+      readonly reachable: boolean;
+      readonly portals: readonly string[];
+      readonly connectors: readonly string[];
+      readonly length: number;
+      readonly edgesRead: number;
+      readonly refusals: readonly IJoinedLinkRefusal[];
+    };
+  }
+
+  /**
+   * Join route graphs of separately declared used space occurrences at one instant
+   * and prepare O(local) route queries across them (#8813).
+   */
+  export function joinEnvironmentLinks(props: {
+    readonly spaces: readonly IJoinedSpaceOccurrence[];
+    readonly links: readonly IJoinedLinkDeclaration[];
+    readonly state: {
+      readonly portFrame: (
+        occurrenceId: string,
+        portalId: string,
+      ) => IAutoMovieRigidTransform | undefined;
+      readonly controlValue?: (name: string) => number | undefined;
+    };
+    readonly body?: {
+      readonly width: number;
+      readonly height: number;
+      readonly maxStepHeight?: number;
+      readonly maxGap?: number;
+    };
+  }): IJoinedRouteAnswer {
+    const joined = joinEnvironmentLinksInternal(props);
+    return {
+      graph: joined.graph,
+      refusals: joined.refusals,
+      route: (from, to) => routeJoinedSpacesInternal({ joined, from, to }),
+    };
   }
 }
