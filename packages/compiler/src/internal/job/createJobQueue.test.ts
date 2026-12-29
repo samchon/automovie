@@ -249,3 +249,96 @@ test("emits typed storage warnings naming refused stored size or verification fa
   assert.ok(replaced.success);
   assert.equal(replaced.warnings, undefined);
 });
+
+test("isolates proof bytes from mutating verifiers and refuses mismatched proofs across reordered tracks (#8028)", async (): Promise<void> => {
+  const enqueue: ReturnType<typeof createJobQueue> = createJobQueue(createDatabase());
+  const storage: ReturnType<typeof memory> = memory();
+  const trackAOriginal = new Uint8Array([10, 20, 30, 40]);
+  const trackBOriginal = new Uint8Array([90, 80, 70, 60]);
+
+  let releaseA!: () => void;
+  const holdA = new Promise<void>((resolve) => {
+    releaseA = resolve;
+  });
+  let runsA: number = 0;
+  let runsB: number = 0;
+  const mutatingVerify = (bytes: Uint8Array): string | null => {
+    const valid: boolean = bytes.length === 4 && (bytes[0] === 10 || bytes[0] === 90);
+    // Mutate the received buffer aggressively to prove defensive isolation.
+    bytes.fill(0xff);
+    return valid ? null : "Mismatched track proof byte 0";
+  };
+  const strictRefusingVerify = (bytes: Uint8Array): string | null => {
+    const first: number | undefined = bytes[0];
+    bytes[0] = 0xaa;
+    return first === 99 ? null : "Mismatched proof signature for track A";
+  };
+
+  // Start track B and track A in reordered order with two distinct verifiers joining track A.
+  const runB = enqueue("", {
+    name: "track-b",
+    identity: "id-b",
+    sdkIdentity: "sdk",
+    maximumBytes: 16,
+    storage,
+    verify: mutatingVerify,
+    async run() {
+      ++runsB;
+      const emitted = new Uint8Array(trackBOriginal);
+      return { identity: "id-b", bytes: emitted };
+    },
+  });
+  const sharedRunA = async () => {
+    ++runsA;
+    await holdA;
+    const emitted = new Uint8Array(trackAOriginal);
+    // Queue must snapshot emitted bytes before any later mutation by producer.
+    return { identity: "id-a", bytes: emitted };
+  };
+  const callA1 = enqueue("", {
+    name: "track-a",
+    identity: "id-a",
+    sdkIdentity: "sdk",
+    maximumBytes: 16,
+    storage,
+    verify: mutatingVerify,
+    run: sharedRunA,
+  });
+  const callA2 = enqueue("", {
+    name: "track-a",
+    identity: "id-a",
+    sdkIdentity: "sdk",
+    maximumBytes: 16,
+    storage,
+    verify: strictRefusingVerify,
+    run: sharedRunA,
+  });
+  releaseA();
+
+  const [resB, resA1, resA2] = await Promise.all([runB, callA1, callA2]);
+  assert.equal(runsA, 1);
+  assert.equal(runsB, 1);
+  assert.ok(resB.success);
+  assert.ok(resA1.success);
+  assert.equal(resA2.success, false);
+  assert.equal(resA2.errors[0]?.kind, "result");
+  assert.match(resA2.errors[0]!.reason, /Mismatched proof signature/);
+  // Independent original bytes and exact track order preserved despite verifier mutations.
+  assert.deepEqual([...resB.value.bytes], [...trackBOriginal]);
+  assert.deepEqual([...resA1.value.bytes], [...trackAOriginal]);
+
+  // Caller mutating its own handed-out buffer does not corrupt subsequent stored reads.
+  resA1.value.bytes.fill(0);
+  const rereadA = await enqueue("", {
+    name: "track-a",
+    identity: "id-a",
+    sdkIdentity: "sdk",
+    maximumBytes: 16,
+    storage,
+    verify: mutatingVerify,
+    run: sharedRunA,
+  });
+  assert.ok(rereadA.success);
+  assert.equal(runsA, 1);
+  assert.deepEqual([...rereadA.value.bytes], [...trackAOriginal]);
+});

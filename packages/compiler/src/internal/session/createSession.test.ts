@@ -848,3 +848,105 @@ test("invalid symbol part-model update preserves prior revision and usable retai
     compiler.close();
   }
 });
+
+test("Evaluate key ownership and storage tradeoffs before changing record reuse", (): void => {
+  // 1. Lazy digest memo on IMember: N / 2N repeated `member.digest()` calls compute once per member
+  //    while editing a field invalidates to a fresh digest and closing releases all state.
+  for (const repeats of [8, 16]) {
+    const session: ISession = createSession({}, productionServices);
+    try {
+      const m1: IAutoMovieModelDeclaration = { ...box(), id: "box-memo" };
+      assert.ok(session.database.submit("", [m1]).success);
+      const member = session.database.snapshot("")!.collections.get(collectionKey("model"))!.members.get("box-memo")!;
+      assert.equal(member.digest, undefined);
+
+      let fieldIterCount: number = 0;
+      const origFields = member.fields;
+      const trackedFields = new Proxy(origFields, {
+        get(target, prop) {
+          if (prop === Symbol.iterator) {
+            return () => {
+              ++fieldIterCount;
+              return target[Symbol.iterator]();
+            };
+          }
+          const value = Reflect.get(target, prop, target);
+          return typeof value === "function" ? value.bind(target) : value;
+        },
+      });
+      Object.defineProperty(member, "fields", { value: trackedFields });
+
+      const digests: string[] = [];
+      for (let i = 0; i < repeats; ++i) {
+        const r = session.open("").run({}, (ctx) => {
+          const d = ctx.member("model", "box-memo")?.digest?.() ?? "";
+          return { success: true, value: d };
+        });
+        assert.ok(r.success);
+        digests.push(r.value);
+      }
+      // Exactly ONE full field walk across all N / 2N calls, and every digest matches.
+      assert.equal(fieldIterCount, 1);
+      assert.ok(digests.every((d) => d === digests[0] && /^sha256:[0-9a-f]{64}$/u.test(d)));
+
+      // Editing the declaration allocates a fresh IMember and yields a new digest.
+      const m2: IAutoMovieModelDeclaration = {
+        ...m1,
+        name: "Renamed box",
+      };
+      assert.ok(session.database.submit("", { update: [m2] }).success);
+      const afterEdit = session.open("").run({}, (ctx) => ({
+        success: true,
+        value: ctx.member("model", "box-memo")?.digest?.() ?? "",
+      }));
+      assert.ok(afterEdit.success);
+      assert.notEqual(afterEdit.value, digests[0]);
+
+      // 2. offerFamilies keeps enumerable own properties on views (rejecting prototype-getter migration).
+      const view = session.open("");
+      for (const family of ["model", "parts", "environment", "motion", "staging", "film"] as const) {
+        assert.ok(Object.prototype.propertyIsEnumerable.call(view, family));
+      }
+
+      // 3. AutoMovieCompiler.encode preserves exact canonical bytes and returns detached buffer copies.
+      const sample = { k: "v", nums: new Float32Array([1.5, -0]) };
+      const encoded1 = AutoMovieCompiler.encode(sample);
+      const encoded2 = AutoMovieCompiler.encode(sample);
+      assert.deepEqual([...encoded1], [...encoded2]);
+      assert.notEqual(encoded1.buffer, encoded2.buffer);
+      assert.equal(encoded1.byteOffset, 0);
+      assert.equal(encoded1.byteLength, encoded1.buffer.byteLength);
+      encoded1[0] ^= 0xff;
+      assert.notEqual(encoded1[0], encoded2[0]);
+    } finally {
+      session.database.close();
+    }
+  }
+});
+
+test("Avoid disposable factory closures for stateless motion installation", (): void => {
+  for (const count of [8, 16]) {
+    const families = Array.from({ length: count }, () => AutoMovieCompiler.statelessMotion());
+    for (let i = 0; i < count; ++i) {
+      const motion = families[i]!;
+      assert.ok(Object.isFrozen(motion));
+      assert.ok(Object.isFrozen(motion.audit));
+      assert.ok(Object.isFrozen(motion.audit.inspection));
+      assert.ok(Object.isFrozen(motion.physics));
+      assert.equal(typeof motion.audit.inspection.continuity, "function");
+      // No shared module store: each stateless call builds its own isolated frozen family object.
+      if (i > 0) assert.notEqual(motion, families[0]);
+    }
+    // Session lazy registration stays intact alongside the direct stateless path.
+    const session: ISession = createSession({}, productionServices);
+    try {
+      const m1 = session.open("").motion;
+      const m2 = session.open("").motion;
+      assert.ok(Object.isFrozen(m1));
+      assert.equal(m1, m2);
+      assert.equal(typeof m1.audit.inspection.continuity, "function");
+    } finally {
+      session.database.close();
+    }
+  }
+});

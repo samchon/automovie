@@ -111,8 +111,11 @@ export function ownInput(store: IStore, value: unknown): IOwnedInput {
     if (Array.isArray(item)) {
       const length: number = item.length;
       if (!Object.isFrozen(item)) {
-        if (length === 0) {
-          objects.add(EMPTY_ARRAY);
+        if (
+          length === 0 &&
+          Object.getPrototypeOf(item) === Array.prototype &&
+          Reflect.ownKeys(item).length === 1
+        ) {
           return EMPTY_ARRAY;
         }
         const copy: unknown[] = new Array(length);
@@ -138,7 +141,7 @@ export function ownInput(store: IStore, value: unknown): IOwnedInput {
           Reflect.ownKeys(item).length === 1
             ? item
             : EMPTY_ARRAY;
-        objects.add(result);
+        if (result !== EMPTY_ARRAY) objects.add(result);
         return result;
       }
       let reusable: boolean = Object.getPrototypeOf(item) === Array.prototype;
