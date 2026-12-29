@@ -1731,4 +1731,187 @@ describe("installModel products, findings, isolation, and caching", () => {
       /Incomplete posed mass table/,
     );
   });
+
+  test("AutoMovieGeometryModel.restExtent bounds extreme/rotated parts in one pass per vertex for N vs 2N parts and refuses empty", () => {
+    assert.throws(
+      () => AutoMovieGeometryModel.restExtent([]),
+      RangeError,
+    );
+    const quarterY = { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 };
+    const rotated = AutoMovieGeometryModel.restExtent([
+      {
+        geometry: {
+          type: "primitive",
+          shape: { type: "box", width: 2, height: 1, depth: 0.5 },
+        },
+        transform: {
+          translation: { x: 10, y: -3, z: 4 },
+          rotation: quarterY,
+          scale: { x: 2, y: 1, z: 4 },
+        },
+      },
+    ]);
+    // Scaled half-extents (2, 0.5, 1) rotated 90 deg about Y become (1, 0.5, 2) around (10, -3, 4).
+    assert.ok(Math.abs(rotated.min.x - 9) < 1e-12);
+    assert.ok(Math.abs(rotated.max.x - 11) < 1e-12);
+    assert.ok(Math.abs(rotated.min.y - -3.5) < 1e-12);
+    assert.ok(Math.abs(rotated.max.y - -2.5) < 1e-12);
+    assert.ok(Math.abs(rotated.min.z - 2) < 1e-12);
+    assert.ok(Math.abs(rotated.max.z - 6) < 1e-12);
+
+    // N=8 vs 2N=16 mesh parts read each coordinate exactly once.
+    for (const partCount of [8, 16]) {
+      let reads: number = 0;
+      const meshParts = Array.from({ length: partCount }, (_, i) => {
+        const raw: number[] = [i, 0, 0, i + 1, 2, 3, i, 2, 0];
+        const positions: number[] = new Proxy(raw, {
+          get(target, prop, receiver) {
+            if (typeof prop === "string" && /^\d+$/.test(prop)) ++reads;
+            return Reflect.get(target, prop, receiver);
+          },
+        });
+        return {
+          geometry: {
+            type: "mesh" as const,
+            mesh: { positions, normals: null, uvs: null, indices: [0, 1, 2], skin: null },
+          },
+          transform: identity(),
+        };
+      });
+      const extent = AutoMovieGeometryModel.restExtent(meshParts);
+      assert.equal(extent.min.x, 0);
+      assert.equal(extent.max.x, partCount);
+      assert.equal(extent.max.y, 2);
+      assert.equal(extent.max.z, 3);
+      assert.equal(reads, partCount * 9);
+    }
+  });
+
+  test("AutoMovieGeometryModel.install caches cold vs repeat compiles, isolates color edits from form builds, and preserves revert parity", () => {
+    let assemblies: number = 0;
+    let formBuilds: number = 0;
+    const store: Map<string, { revision: number; value: IAutoMovieModelDeclaration }> = new Map();
+    const cache: Map<string, { readonly result: unknown; readonly opaque: boolean; readonly reads: ReadonlyMap<string, number> }> = new Map();
+    const activeReads: Map<string, number>[] = [];
+
+    const registry: IAutoMovieCompilerRegistry = {
+      register(definition) {
+        return (context, key) => {
+          const projected = definition.key ? definition.key(key.input) : key.input;
+          const cacheKey = `${definition.name}:${digestTestContent(projected)}`;
+          const entry = cache.get(cacheKey);
+          if (entry) {
+            let valid: boolean = true;
+            for (const [id, rev] of entry.reads) {
+              if ((store.get(id)?.revision ?? -1) !== rev) {
+                valid = false;
+                break;
+              }
+            }
+            if (valid) {
+              const parent = activeReads[activeReads.length - 1];
+              if (parent) for (const [id, rev] of entry.reads) parent.set(id, rev);
+              return (entry.opaque ? entry.result : structuredClone(entry.result)) as never;
+            }
+          }
+          if (definition.name === "model.assembly") ++assemblies;
+          if (definition.name === "model.form") ++formBuilds;
+          const ownReads: Map<string, number> = new Map();
+          activeReads.push(ownReads);
+          let result: unknown;
+          try {
+            result = definition.execute(context, key);
+          } finally {
+            activeReads.pop();
+          }
+          const parent = activeReads[activeReads.length - 1];
+          if (parent) for (const [id, rev] of ownReads) parent.set(id, rev);
+          const opaque: boolean = Boolean(definition.opaque);
+          cache.set(cacheKey, { result: opaque ? result : structuredClone(result), opaque, reads: ownReads });
+          return (opaque ? result : structuredClone(result)) as never;
+        };
+      },
+    };
+
+    const setModel = (width: number, color: string): void => {
+      const prev: number = store.get("widget")?.revision ?? 0;
+      store.set("widget", {
+        revision: prev + 1,
+        value: widgetModel({
+          draw: { family: "widget", units: { width: "m" }, fixed: { width } },
+          parts: [
+            {
+              id: "shape",
+              color,
+              shape: { type: "box", width: { dimension: "width" }, height: 1, depth: 1 },
+            },
+          ],
+        }),
+      });
+    };
+
+    const installed = AutoMovieGeometryModel.install(registry);
+    const request = {
+      get model() { return view; },
+      environment: undefined as never,
+      motion: undefined as never,
+      staging: undefined as never,
+      with: () => request,
+      run: (_site: unknown, operation: (ctx: never) => unknown) =>
+        operation({
+          digest: digestTestContent,
+          size: (v: unknown) => digestTestContent(v).length,
+          member: (type: string, id: string) => {
+            if (type !== "model") return undefined;
+            const entry = store.get(id);
+            activeReads[activeReads.length - 1]?.set(id, entry?.revision ?? -1);
+            if (!entry) return undefined;
+            const rec = entry.value as unknown as Record<string, unknown>;
+            return {
+              id,
+              field: (name: string) => (Object.hasOwn(rec, name) ? { value: rec[name] } : undefined),
+              child: () => undefined,
+            };
+          },
+          index: () => [],
+          service: (_name: string, fn: (input: never) => unknown, input: never) => fn(input),
+        } as never),
+    };
+    const view: IAutoMovieCompilerModel = installed(request as never);
+
+    setModel(0.4, "#111111");
+    const first = view.compile("widget");
+    assert.ok(first.success);
+    const coldAssemblies: number = assemblies;
+    const coldForms: number = formBuilds;
+    assert.equal(coldAssemblies, 1);
+    assert.equal(coldForms, 1);
+
+    // Repeat compile reuses cached publication with zero assembly or form rebuilds.
+    const repeat = view.compile("widget");
+    assert.ok(repeat.success);
+    assert.equal(assemblies, coldAssemblies);
+    assert.equal(formBuilds, coldForms);
+    assert.equal(repeat.value.key, first.value.key);
+
+    // Color-only edit reassembles materials without rebuilding solid forms.
+    setModel(0.4, "#224466");
+    const recolored = view.compile("widget");
+    assert.ok(recolored.success);
+    assert.equal(formBuilds, coldForms);
+
+    // Geometry width edit builds a new form; revert to original width+color reuses cached assembly & key.
+    setModel(0.8, "#111111");
+    const widened = view.compile("widget");
+    assert.ok(widened.success);
+    assert.notEqual(widened.value.key, first.value.key);
+    assert.equal(formBuilds, coldForms + 1);
+    const afterEditAssemblies: number = assemblies;
+
+    setModel(0.4, "#111111");
+    const reverted = view.compile("widget");
+    assert.ok(reverted.success);
+    assert.equal(reverted.value.key, first.value.key);
+    assert.equal(assemblies, afterEditAssemblies);
+  });
 });

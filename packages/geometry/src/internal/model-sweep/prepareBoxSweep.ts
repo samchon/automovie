@@ -4,11 +4,17 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import type { IMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
+import {
+  MOTION_KEY_ZERO,
+  type IMotionKeyFraction,
+} from "../exact-polynomials/motionKeyFraction";
 import type { ISweepRoot } from "./ISweepRoot";
 import { boxIntervals } from "./boxIntervals";
+import { compareSweepRoots } from "./compareSweepRoots";
 import { prepareBoxProjections } from "./prepareBoxProjections";
 import { turnPhase } from "./turnPhase";
+
+const ZERO_ROOT: ISweepRoot = { low: 0, high: 0, exact: MOTION_KEY_ZERO };
 
 export function prepareBoxSweep(
   frame: IAutoMovieTransform, axis: Pick<IAutoMovieModelProducts.IAxis, "direction" | "unit">,
@@ -16,10 +22,11 @@ export function prepareBoxSweep(
 ): (
   moving: Parameters<typeof prepareBoxProjections>[0],
   fixed: IAutoMoviePhysicalShapeBox,
+  limit?: ISweepRoot | null,
 ) => ISweepRoot | null {
-  if (axis.unit === "m") return (moving, fixed): ISweepRoot | null => {
+  if (axis.unit === "m") return (moving, fixed, limit): ISweepRoot | null => {
     const project = prepareBoxProjections(moving, fixed, frame, axis.direction);
-    return boxIntervals(project(0, start), project(0, end))[0]?.[0] ?? null;
+    return boxIntervals(project(0, start), project(0, end), undefined, limit ?? undefined)[0]?.[0] ?? null;
   };
   const { x, y, z } = axis.direction;
   if (x || z || y !== 1)
@@ -32,13 +39,17 @@ export function prepareBoxSweep(
     90 * first > from || from >= 90 * (first + 1))
     throw new RangeError("Cannot isolate the starting quadrant");
 
-  return (moving, fixed): ISweepRoot | null => {
+  return (moving, fixed, limit): ISweepRoot | null => {
     const project = prepareBoxProjections(moving, fixed, frame, axis.direction);
     type Rows = IMotionKeyFraction[][];
     const orientations: Map<number, Rows> = new Map();
     // A whole turn repeats exactly. Include the initial partial quadrant
     // again at its next occurrence so its omitted prefix is covered.
     for (let q: number = first; q <= first + 4 && q * 90 < to; ++q) {
+      if (q > first && limit !== undefined && limit !== null) {
+        const qStart: ISweepRoot = turnPhase(ZERO_ROOT, q, from, to);
+        if (compareSweepRoots(qStart, limit) > 0) return null;
+      }
       const spans = boxIntervals(at(q), at(q + 1), at(q + 2));
       for (const [a, b] of spans) {
         if (q === first && from !== q * 90) {

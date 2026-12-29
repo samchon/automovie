@@ -74,6 +74,7 @@ import { modelSite } from "./modelSite";
 import { placeAssembly } from "./placeAssembly";
 import { placeLight } from "./placeLight";
 import { placeModel } from "./placeModel";
+import type { prepareFillRoom } from "./prepareFillRoom";
 import { resolveFillOutput } from "./resolveFillOutput";
 import { siteAperture } from "./siteAperture";
 import { transformSkinRig } from "./transformSkinRig";
@@ -422,6 +423,7 @@ export function assembleModel(
   let declaredParts: ReadonlySet<string> | undefined;
   /** What each emission rests at, by the light or the material and its name. */
   const emissions: Map<string, number> = new Map();
+  let fillRooms: Map<IAutoMovieModelPart, ReturnType<typeof prepareFillRoom>> | undefined;
   for (const output of input.outputs ?? []) {
     const { to, rest } = output;
     if (
@@ -483,6 +485,7 @@ export function assembleModel(
             to,
             layout.path(output),
             issues,
+            (fillRooms ??= new Map()),
           );
           if (resolved !== null) outputs.push({ ...output, to: resolved });
         } else outputs.push({ ...output, to: { ...to, part: part.id } });

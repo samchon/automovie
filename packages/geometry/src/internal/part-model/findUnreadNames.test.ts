@@ -994,5 +994,39 @@ describe("findUnreadNames", (): void => {
     });
     assert.ok(repeatedAgain.success);
     assert.equal(refElementReads, 2);
+
+    // Inactive `when` branches across N=8 vs 2N=16 children must never be traversed.
+    for (const inactiveCount of [8, 16]) {
+      let inactiveReads: number = 0;
+      const uses: Record<string, IAutoMoviePartUse> = {
+        base: { part: boxLeaf() },
+      };
+      for (let i: number = 0; i < inactiveCount; ++i) {
+        const leaf = boxLeaf();
+        uses[`skipped_${i}`] = {
+          when: { axis: "mode", option: "off" },
+          part: {
+            ...leaf,
+            get element(): IAutoMoviePartLeaf["element"] {
+              ++inactiveReads;
+              return leaf.element;
+            },
+          },
+        };
+      }
+      const pruned = AutoMovieGeometryModel.findUnreadNames({
+        id: `inactive-prune-${inactiveCount}`,
+        root: {
+          draw: {
+            family: "pruned",
+            units: {},
+            choices: { mode: { value: "on", options: { on: {}, off: {} } } },
+          },
+          part: { type: "assembly", base: "base", uses, joins: {} },
+        },
+      });
+      assert.ok(pruned.success);
+      assert.equal(inactiveReads, 0);
+    }
   });
 });

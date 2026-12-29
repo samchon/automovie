@@ -337,3 +337,60 @@ test("a thousand balls are met where a scan of ten thousand moments first finds 
   }
   assert.ok(hits > 100 && misses > 100, `${hits} met, ${misses} missed`);
 });
+
+test("exact box sweep yields earlier 0.05 hit over 0.1 hit, breaks equal-time ties by drawing order, and advances 20 rotating pairs accurately (NM36/NM54)", (): void => {
+  // NM54: earlier hit at phase 0.05 must override a later hit at phase 0.1 regardless of obstacle order,
+  // and equal-time hits follow drawing order across N vs 2N obstacles.
+  const r = slide(["upper", "lower"]);
+  // upper/lower have halfExtents 0.5 on X; travelling 0 -> 10 puts 0.05 at x = 0.5 (obstacle center at 1.5),
+  // and 0.1 at x = 1.0 (obstacle center at 2.0).
+  const hit01 = block(2.0, 1, 0);
+  const hit005 = block(1.5, -1, 0);
+  const lateFar = block(4.5, 1, 0);
+  const [earlierSecond, earlierFirst, equalTie] = r.batch([
+    run(0, 10, hit01, lateFar, hit005),
+    run(0, 10, hit005, hit01, lateFar),
+    run(0, 10, block(1.5, 1, 0), block(1.5, -1, 0)),
+  ]);
+  assert.ok(earlierSecond.success && earlierFirst.success && equalTie.success);
+  assert.equal(earlierSecond.value.part, "lower");
+  assert.ok(earlierSecond.value.phase !== null && nclose(earlierSecond.value.phase, 0.05, Number.EPSILON));
+  assert.equal(earlierFirst.value.part, "lower");
+  assert.ok(earlierFirst.value.phase !== null && nclose(earlierFirst.value.phase, 0.05, Number.EPSILON));
+  assert.equal(equalTie.value.part, "upper");
+  assert.ok(equalTie.value.phase !== null && nclose(equalTie.value.phase, 0.05, Number.EPSILON));
+
+  // Multi-quadrant hinge sweep: earliest hit in first quadrant yields over later-quadrant obstacles.
+  const sweepLid = lid();
+  const nearObs = block(0, 1.375, 1, 0.25);
+  const farObs = block(0, 0.5, 1, 1);
+  const multi = sweepLid.read(run(95, 0, farObs, nearObs));
+  assert.ok(multi.success);
+  assert.equal(multi.value.part, "lid");
+  assert.ok(multi.value.phase !== null && nclose(multi.value.phase, 50 / 95, Number.EPSILON));
+
+  // NM36: 20 rotating non-box pairs through advanceSweep heap + cached per-piece rates & leaf pivot reach.
+  const twentyBalls: IAutoMoviePhysicalShape[] = Array.from({ length: 20 }, (_, i) => ({
+    kind: "sphere",
+    id: `b_${i}`,
+    material: "paper",
+    radius: 0.05,
+    transform: {
+      position: { x: 0, y: 1.5 + i * 0.04, z: 0.85 - i * 0.02 },
+      rotation: identity().rotation,
+    },
+  }));
+  const swept = rod().read(run(0, 90, ...twentyBalls));
+  assert.ok(swept.success);
+  assert.equal(swept.value.part, "rod");
+  assert.ok(swept.value.phase !== null && swept.value.phase > 0 && swept.value.phase < 1);
+  // Individual earliest across the 20 balls must match the joint 20-pair sweep within SWEEP_GAP.
+  let minSingle: number = Infinity;
+  for (const b of twentyBalls) {
+    const single = rod().read(run(0, 90, b));
+    assert.ok(single.success);
+    if (single.value.phase !== null && single.value.phase < minSingle)
+      minSingle = single.value.phase;
+  }
+  assert.ok(Math.abs(swept.value.phase - minSingle) <= 1e-4);
+});

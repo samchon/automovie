@@ -17,6 +17,7 @@ export function resolveFillOutput(
   to: IAutoMovieModelOutputFill | IAutoMovieModelOutputFill.IByDepth,
   path: readonly (string | number)[],
   issues: ModelIssues,
+  rooms?: Map<IAutoMovieModelPart, ReturnType<typeof prepareFillRoom>>,
 ): IAutoMovieModelOutputFill | null {
   const { repose, density, mass } = to;
   if (repose !== undefined && (repose < 0 || repose > 90)) {
@@ -73,7 +74,13 @@ export function resolveFillOutput(
       );
       return null;
     }
-    const prepared = prepareFillRoom(part);
+    let prepared: ReturnType<typeof prepareFillRoom>;
+    if (rooms !== undefined && rooms.has(part)) {
+      prepared = rooms.get(part)!;
+    } else {
+      prepared = prepareFillRoom(part);
+      rooms?.set(part, prepared);
+    }
     if (!prepared) {
       issues.tell(
         "model.output",

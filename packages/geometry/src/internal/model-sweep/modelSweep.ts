@@ -119,12 +119,12 @@ export function modelSweep(
     const b: number = end[id]![0]! - home;
     const travel: number = Math.max(Math.abs(a), Math.abs(b));
     let exact: Sweep | undefined;
-    sweeps.set(id, (moving, obstacle): ISweepRoot | null => {
+    sweeps.set(id, (moving, obstacle, limit): ISweepRoot | null => {
       if ("kind" in moving && sweepSeparated(moving, obstacle, axis.unit === "deg" ? frame.translation : null,
         axis.direction, travel))
         return null;
       exact ??= prepareBoxSweep(frame, axis, a, b);
-      return exact(moving, obstacle);
+      return exact(moving, obstacle, limit);
     });
   }
 
@@ -165,7 +165,7 @@ export function modelSweep(
         const pair: ISweepPair = { part: index, shape: k, obstacle: i };
         every.push(pair);
         const entry: ISweepRoot | null | undefined = sweep && box
-          ? attempt(() => sweep(box, obstacle))
+          ? attempt(() => sweep(box, obstacle, first))
           : undefined;
         if (entry === null) continue;
         if (

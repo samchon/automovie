@@ -18,13 +18,16 @@ import { sweepQuadraticRoot } from "./sweepQuadraticRoot";
 // That sum is the maximum over the signed sums. Take the union for one
 // direction and intersect across directions, including the edge crosses.
 export function boxIntervals(
-  initial: F[][], next: F[][], opposite?: F[][],
+  initial: F[][], next: F[][], opposite?: F[][], upperBound?: ISweepRoot,
 ): [ISweepRoot, ISweepRoot][] {
   type Span = [ISweepRoot, ISweepRoot];
   type Polynomial = [F, F, F];
   const zero: ISweepRoot = { low: 0, high: 0, exact: MOTION_KEY_ZERO };
   const one: ISweepRoot = { low: 1, high: 1, exact: MOTION_KEY_ONE };
-  let feasible: Span[] = [[zero, one]];
+  const cap: ISweepRoot =
+    upperBound !== undefined && compare(upperBound, one) < 0 ? upperBound : one;
+  if (compare(cap, zero) < 0) return [];
+  let feasible: Span[] = [[zero, cap]];
   for (const [i, row] of initial.entries()) {
     // A rigid turn gives a + b cos(theta) + c sin(theta) even on a
     // cross axis: rotate both moving factors back in the scalar triple
@@ -115,14 +118,28 @@ export function boxIntervals(
       }
       if (!allowed.length) return [];
       allowed.sort((a: Span, b: Span): number => compare(a[0], b[0]));
+      // Merge overlapping or adjacent sorted allowed spans once, then intersect linearly.
+      const merged: Span[] = [allowed[0]!];
+      for (let m: number = 1; m < allowed.length; ++m) {
+        const cur: Span = allowed[m]!;
+        const prev: Span = merged[merged.length - 1]!;
+        if (compare(prev[1], cur[0]) < 0) {
+          merged.push(cur);
+        } else if (compare(prev[1], cur[1]) < 0) {
+          prev[1] = cur[1];
+        }
+      }
       const clipped: Span[] = [];
-      for (const [a, b] of feasible) for (const [c, d] of allowed) {
+      let fi: number = 0;
+      let ai: number = 0;
+      while (fi < feasible.length && ai < merged.length) {
+        const [a, b]: Span = feasible[fi]!;
+        const [c, d]: Span = merged[ai]!;
         const l: ISweepRoot = compare(a, c) < 0 ? c : a;
         const h: ISweepRoot = compare(b, d) > 0 ? d : b;
-        if (compare(l, h) > 0) continue;
-        const last: Span | undefined = clipped.at(-1);
-        if (!last || compare(last[1], l) < 0) clipped.push([l, h]);
-        else if (compare(last[1], h) < 0) last[1] = h;
+        if (compare(l, h) <= 0) clipped.push([l, h]);
+        if (compare(b, d) < 0) ++fi;
+        else ++ai;
       }
       if (!clipped.length) return [];
       feasible = clipped;
@@ -184,7 +201,9 @@ export function boxIntervals(
     let left: ISweepRoot = zero;
     let sign: number = roots.afterStart;
     if (roots.atStart === 0) spans.push([zero, zero]);
+    const maxHigh: number = feasible[feasible.length - 1]![1].high;
     for (const root of roots.interior) {
+      if (root.start > maxHigh) break;
       if (root.count !== 1)
         throw new RangeError(`Unresolved roots in [${root.start}, ${root.end}]`);
       const boundary: ISweepRoot = sweepQuadraticRoot(p, root);

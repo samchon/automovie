@@ -6318,7 +6318,7 @@ test("64-link chain and 32-copy course preserve order-independent assembly and s
     const joinPairs: [number, number][] = [];
     for (let i: number = 0; i < 63; ++i) joinPairs.push([i, i + 1]);
     if (reverseJoins) joinPairs.reverse();
-    const joins: IAutoMoviePartAssembly["joins"] = {};
+    const joins: Record<string, IAutoMoviePartAssembly["joins"][string]> = {};
     for (const [a, b] of joinPairs) {
       (joins as Record<string, IAutoMoviePartAssembly["joins"][string]>)[`j_${a}_${b}`] = {
         type: "hinge",
@@ -7164,13 +7164,21 @@ test("part-model hollow tube leaf form discharges cleanly to exact-empty core wh
   assert.equal(emptyOrdinary.value?.scene.parts.length ?? 0, 0);
 });
 
-test("realizePartAppearance fast-paths all-low seam-free assemblies with zero part cloning across N vs 2N parts", () => {
+test("realizePartAppearance fast-paths all-low seam-free assemblies with zero part cloning across N vs 2N parts, and partFreedoms/holdsChoice scale linearly", () => {
   for (const count of [8, 16]) {
-    const uses: Record<string, IAutoMoviePartUse> = {};
-    for (let i: number = 0; i < count; ++i) {
+    const uses: Record<string, IAutoMoviePartUse> = {
+      p_0: { part: block({ out: port(0.25, 0, 0) }) },
+    };
+    const joins: Record<string, IAutoMoviePartAssembly["joins"][string]> = {};
+    for (let i: number = 1; i < count; ++i) {
       uses[`p_${i}`] = {
-        part: block({}),
-        frame: { xyz: [i * 0.5, 0, 0], xyzw: [0, 0, 0, 1] },
+        part: block({ in: port(-0.25, 0, 0), out: port(0.25, 0, 0) }),
+      };
+      joins[`j_${i}`] = {
+        type: "hinge",
+        from: { use: `p_${i - 1}`, name: "out" },
+        to: { use: `p_${i}`, name: "in" },
+        range: [-45, 45],
       };
     }
     const compiled = AutoMovieGeometryModel.assemblePart({
@@ -7180,6 +7188,7 @@ test("realizePartAppearance fast-paths all-low seam-free assemblies with zero pa
           type: "assembly",
           base: "p_0",
           uses,
+          joins,
         },
       },
     });
@@ -7190,5 +7199,29 @@ test("realizePartAppearance fast-paths all-low seam-free assemblies with zero pa
     assert.strictEqual(low.value, compiled.value.scene);
     assert.strictEqual(low.value.parts, compiled.value.scene.parts);
     assert.strictEqual(low.value.materials, compiled.value.scene.materials);
+
+    // Public partFreedoms counts exact independent hinge DOFs linearly across N vs 2N links.
+    const freedoms = AutoMovieGeometryModel.partFreedoms(compiled.value);
+    assert.equal(freedoms.total, count - 1);
+
+    // Public holdsChoice evaluates linearly across N vs 2N option conditions.
+    const chosen: Record<string, string> = {};
+    const when: { readonly axis: string; readonly option: string }[] = [];
+    for (let i: number = 0; i < count; ++i) {
+      chosen[`ax_${i}`] = "a";
+      when.push({ axis: `ax_${i}`, option: "a" });
+    }
+    assert.equal(
+      AutoMovieGeometryModel.holdsChoice(chosen, when, () => {}),
+      true,
+    );
+    assert.equal(
+      AutoMovieGeometryModel.holdsChoice(
+        chosen,
+        [{ axis: "ax_0", option: "b" }, ...when.slice(1)],
+        () => {},
+      ),
+      false,
+    );
   }
 });
