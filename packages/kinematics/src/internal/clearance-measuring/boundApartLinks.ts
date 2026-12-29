@@ -10,7 +10,8 @@ import type {
 
 import type { ISolidSize } from "../staged-motion/ISolidSize";
 import { boundMotion } from "../staged-motion/boundMotion";
-import { boxGap, createTerrainLookup } from "../staged-motion/boxGap";
+import { boxGap } from "../staged-motion/boxGap";
+import { createTerrainLookup } from "../staged-motion/createTerrainLookup";
 
 /**
  * Bound the least distance between two links over an interval using box-only motion bounds

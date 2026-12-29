@@ -4,7 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsMotionBounding } from "../../services/AutoMovieKinematicsMotionBounding";
-import { boxGap, createTerrainLookup } from "../staged-motion/boxGap";
+import { boxGap } from "../staged-motion/boxGap";
+import { createTerrainLookup } from "../staged-motion/createTerrainLookup";
 
 /**
  * Bound how near two links or two whole bodies can come over a time, from the boxes that they
