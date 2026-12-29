@@ -826,4 +826,274 @@ test("rejects infinite bend rates across rate jumps, keeps world-fixed terrain o
   });
   assert.ok(tiltedRes.success);
   assert.ok(tiltedPoses > 2, `slightly tilted long capsule must not omit spin (poses=${tiltedPoses})`);
+
+  // 5. Finding 2: Dynamic terrain override via shapes.solids with change=0 and shared descending parent
+  //    must NOT cancel common motion (slot keys fixed before resolution).
+  const dynTerrainSolid: IAutoMovieRigSolid = {
+    kind: "terrain",
+    id: "dyn-ground",
+    material: "wood",
+    ground: {
+      boundary: [{ x: -5, z: -5 }, { x: 5, z: -5 }, { x: 5, z: 5 }, { x: -5, z: 5 }],
+      holes: [],
+      rule: { kind: "plane", originHeight: 0, slopeX: 0, slopeZ: 0 },
+    },
+  } as unknown as IAutoMovieRigSolid;
+  const dynSolids: readonly IAutoMovieRigSolid[] = [dynTerrainSolid];
+  const dynPrep = Preparing.prepare({
+    links: [
+      { parent: -1, line: null, solids: [] },
+      { parent: 0, line: null, solids: [] },
+      {
+        parent: 0,
+        line: null,
+        solids: [{ kind: "sphere", id: "dyn-rider", material: "wood", radius: 0.1, transform: { position: { x: 0, y: 0, z: 0 }, rotation: still } }],
+      },
+    ],
+  });
+  assert.ok(dynPrep.success);
+  const dynRes = Proof.prove({
+    bodies: dynPrep.value,
+    pairs: [{ type: "apart", a: 1, b: 2, gap: 0.01 }],
+    domain: [{ from: 0, to: 1 }],
+    slack: SLACK,
+    resolution: Float64Array.of(RESOLUTION),
+    until: "each",
+    most: 400,
+    shapes: {
+      solids: (link) => (link === 1 ? dynSolids : null),
+      change: () => 0,
+    },
+    place: ([t], out) => {
+      // Descends from y = 0.25 at ends to y = 0.05 at t = 0.5 (penetration -0.05 m) and returns.
+      const y: number = 0.05 + 0.4 * Math.abs(t! - 0.5);
+      out.set([0, y, 0, 0, 0, 0, 1, 0, y, 0, 0, 0, 0, 1, 0, y, 0, 0, 0, 0, 1]);
+    },
+    vary: ([a], [b], out) => {
+      out.fill(0);
+      out[0] = 0.4 * (b! - a!);
+    },
+  });
+  assert.ok(dynRes.success);
+  assert.equal(dynRes.value[0]!.type, "below");
+  assert.ok(dynRes.value[0]!.spans[0]?.worst !== null);
+
+  // 6. Finding 2: Unmarked measured pair reading world-Y separation of two points rotating half a turn
+  //    about Z must catch interior breach at gap 0.5, while `relative: true` Euclidean distance clears in 2 poses.
+  const rotMeasuredPrep = Preparing.prepare({
+    links: [
+      { parent: -1, line: { x: 0, y: 0, z: 1 }, solids: [] },
+      { parent: 0, line: null, solids: [] },
+      { parent: 0, line: null, solids: [] },
+    ],
+  });
+  assert.ok(rotMeasuredPrep.success);
+  const ballUnit0 = { centre: { x: 0, y: 0, z: 0 }, radius: 0 };
+  const ballUnit1 = { centre: { x: 0, y: 1, z: 0 }, radius: 0 };
+  const runMeasuredTurn = (relative: boolean) => {
+    let poses: number = 0;
+    const res = Proof.prove({
+      bodies: rotMeasuredPrep.value,
+      pairs: [
+        {
+          type: "measured",
+          a: 1,
+          b: 2,
+          gap: 0.5,
+          ballA: ballUnit0,
+          ballB: ballUnit1,
+          ...(relative ? { relative: true as const } : {}),
+          read: (places) => {
+            // Link 1 origin is (0,0,0), link 2 local (0,1,0) rotated by q_z(pi*t) has world (-sin(pi*t), cos(pi*t), 0).
+            const qz: number = places[7 * 2 + 5]!;
+            const qw: number = places[7 * 2 + 6]!;
+            const wy: number = 1 - 2 * qz * qz;
+            const wx: number = -2 * qw * qz;
+            return relative ? Math.hypot(wx, wy) : Math.abs(wy);
+          },
+        },
+      ],
+      domain: [{ from: 0, to: 1 }],
+      slack: SLACK,
+      resolution: Float64Array.of(RESOLUTION),
+      until: "each",
+      most: 400,
+      place: ([t], out) => {
+        ++poses;
+        const ha: number = 0.5 * Math.PI * t!;
+        const s: number = Math.sin(ha);
+        const c: number = Math.cos(ha);
+        out.set([
+          0, 0, 0, 0, 0, s, c,
+          0, 0, 0, 0, 0, s, c,
+          0, 0, 0, 0, 0, s, c,
+        ]);
+      },
+      vary: ([a], [b], out) => {
+        out.fill(0);
+        out[1] = Math.PI * (b! - a!);
+      },
+    });
+    return { res, poses };
+  };
+  const worldYMeasured = runMeasuredTurn(false);
+  assert.ok(worldYMeasured.res.success);
+  assert.equal(worldYMeasured.res.value[0]!.type, "below");
+  assert.ok(worldYMeasured.res.value[0]!.spans[0]?.worst !== null);
+  const relEuclidMeasured = runMeasuredTurn(true);
+  assert.ok(relEuclidMeasured.res.success);
+  assert.equal(relEuclidMeasured.res.value[0]!.type, "clear");
+  assert.equal(relEuclidMeasured.poses, 2);
+
+  // 7. Finding 2: 2D box proof with mixed-corner shape deformation max(0, x-0.5)*max(0, 0.5-y) on [0,1]^2
+  //    must query whole-box change(link, from, to) and catch the breach at (x=1, y=0).
+  const boxDeformPrep = Preparing.prepare({
+    links: [
+      { parent: -1, line: null, solids: [{ kind: "sphere", id: "fixed", material: "wood", radius: 0.1, transform: { position: { x: 0, y: 0, z: 0 }, rotation: still } }] },
+      { parent: -1, line: null, solids: [{ kind: "sphere", id: "grow", material: "wood", radius: 0.1, transform: { position: { x: 0, y: 0, z: 0 }, rotation: still } }] },
+    ],
+  });
+  assert.ok(boxDeformPrep.success);
+  const deformOf = (x: number, y: number): number => Math.max(0, x - 0.5) * Math.max(0, 0.5 - y);
+  const boxDeformRes = Proof.prove({
+    bodies: boxDeformPrep.value,
+    pairs: [{ type: "apart", a: 0, b: 1, gap: 0.01 }],
+    domain: [{ from: 0, to: 1 }, { from: 0, to: 1 }],
+    slack: SLACK,
+    resolution: Float64Array.of(0.05, 0.05),
+    until: "whole",
+    most: 500,
+    shapes: {
+      solids: (link, at) => {
+        if (link !== 1) return null;
+        const r: number = 0.1 + deformOf(at[0]!, at[1]!);
+        return [{ kind: "sphere", id: "grow", material: "wood", radius: r, transform: { position: { x: 0, y: 0, z: 0 }, rotation: still } }];
+      },
+      change: (link, from, to) =>
+        link !== 1
+          ? 0
+          : Math.max(0, to[0]! - 0.5) * Math.max(0, 0.5 - from[1]!) -
+            Math.max(0, from[0]! - 0.5) * Math.max(0, 0.5 - to[1]!),
+    },
+    place: (_at, out) => {
+      out.set([0, 0, 0, 0, 0, 0, 1, 0.35, 0, 0, 0, 0, 0, 1]);
+    },
+    vary: (_from, _to, out) => {
+      out.fill(0);
+    },
+  });
+  assert.ok(boxDeformRes.success);
+  assert.equal(boxDeformRes.value[0]!.type, "below");
+
+  // 8. Finding 3: Exact dyadic turnsInItself controls (rounded cross-product tie & 2^54 capsule endpoint rounding).
+  const diag = { x: Math.SQRT1_2, y: Math.SQRT1_2, z: 0 };
+  const exactSpinPrep = Preparing.prepare({
+    links: [
+      {
+        parent: -1,
+        line: diag,
+        solids: [{ kind: "sphere", id: "tie", material: "wood", radius: 0.1, transform: { position: { x: 1.5, y: 1.5 + Number.EPSILON, z: 0 }, rotation: still } }],
+      },
+      {
+        parent: -1,
+        line: diag,
+        solids: [{ kind: "capsule", id: "far-cap", material: "wood", radius: 0.1, halfLength: 1, transform: { position: { x: 2 ** 54, y: 2 ** 54, z: 0 }, rotation: still } }],
+      },
+      {
+        parent: -1,
+        line: null,
+        solids: [{ kind: "sphere", id: "obs", material: "wood", radius: 0.1, transform: { position: { x: 0, y: 0, z: 0 }, rotation: still } }],
+      },
+    ],
+  });
+  assert.ok(exactSpinPrep.success);
+  // Both link 0 (rounded cross tie) and link 1 (vertical capsule at 2^54 on diagonal) must retain spin (poses > 2).
+  for (const [linkIdx, obsPos] of [
+    [0, [1.5 + 0.25, 1.5, 0]] as const,
+    [1, [2 ** 54 + 0.25, 2 ** 54, 0]] as const,
+  ]) {
+    let spinPoses: number = 0;
+    const spinRes = Proof.prove({
+      bodies: exactSpinPrep.value,
+      pairs: [{ type: "apart", a: linkIdx, b: 2, gap: 0.02 }],
+      domain: [{ from: 0, to: 1 }],
+      slack: SLACK,
+      resolution: Float64Array.of(RESOLUTION),
+      until: "each",
+      most: 32,
+      place: (_at, out) => {
+        ++spinPoses;
+        out.set([
+          0, 0, 0, 0, 0, 0, 1,
+          0, 0, 0, 0, 0, 0, 1,
+          obsPos[0], obsPos[1], obsPos[2], 0, 0, 0, 1,
+        ]);
+      },
+      vary: ([a], [b], out) => {
+        out.fill(0);
+        out[3 * linkIdx + 1] = b! - a!;
+      },
+    });
+    assert.ok(spinRes.success);
+    assert.ok(spinPoses > 2, `exact dyadic spin control link=${linkIdx} must retain spin (poses=${spinPoses})`);
+  }
+
+  // 9. Finding 3: Relative plane offset at Y = 2^54 (local Y = -1, ground h = Y - 2, radius = 1/8 -> true gap 0.875 m)
+  //    breaches at gap 1.5 and clears at gap 0.5, both at Y = 0 and Y = 2^54, including zero-bend horizontal slide width.
+  for (const baseY of [0, 2 ** 54]) {
+    const planeHeight: number = baseY - 2;
+    const farGroundPrep = Preparing.prepare({
+      links: [
+        {
+          parent: -1,
+          line: null,
+          solids: [
+            {
+              kind: "terrain",
+              id: "high-plane",
+              material: "wood",
+              ground: {
+                boundary: [{ x: -10, z: -10 }, { x: 10, z: -10 }, { x: 10, z: 10 }, { x: -10, z: 10 }],
+                holes: [],
+                rule: { kind: "plane", originHeight: planeHeight, slopeX: 0, slopeZ: 0 },
+              },
+            } as unknown as IAutoMovieRigSolid,
+          ],
+        },
+        {
+          parent: -1,
+          line: null,
+          solids: [{ kind: "sphere", id: "low-ball", material: "wood", radius: 0.125, transform: { position: { x: 0, y: -1, z: 0 }, rotation: still } }],
+        },
+      ],
+    });
+    assert.ok(farGroundPrep.success);
+    const runFarGround = (gap: number) =>
+      Proof.prove({
+        bodies: farGroundPrep.value,
+        pairs: [{ type: "apart", a: 0, b: 1, gap }],
+        domain: [{ from: 0, to: 1 }],
+        slack: SLACK,
+        resolution: Float64Array.of(RESOLUTION),
+        until: "each",
+        most: 100,
+        place: ([t], out) => {
+          out.set([0, 0, 0, 0, 0, 0, 1, 2 * t!, baseY, 0, 0, 0, 0, 1]);
+        },
+        vary: ([a], [b], out) => {
+          out.fill(0);
+          out[3] = 2 * (b! - a!);
+        },
+        bend: (_a, _b, out) => {
+          out.fill(0);
+          out[4] = 2;
+        },
+      });
+    const farBreach = runFarGround(1.5);
+    assert.ok(farBreach.success);
+    assert.equal(farBreach.value[0]!.type, "below", `baseY=${baseY} must catch true 0.875 m clearance < 1.5 m`);
+    const farClear = runFarGround(0.5);
+    assert.ok(farClear.success);
+    assert.equal(farClear.value[0]!.type, "clear", `baseY=${baseY} must clear true 0.875 m clearance > 0.5 m`);
+  }
 });

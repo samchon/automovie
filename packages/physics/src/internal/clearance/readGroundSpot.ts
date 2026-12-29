@@ -23,12 +23,13 @@ export function readGroundSpot(
   y: number,
   z: number,
   out: Float64Array,
+  relativeOffset?: number,
 ): number {
   const { height, rings, slopeX, slopeZ, steep } = ground;
   const upX: number = -slopeX / steep;
   const upY: number = 1 / steep;
   const upZ: number = -slopeZ / steep;
-  const offset: number = heightOverGround(ground, x, y, z);
+  const offset: number = relativeOffset ?? heightOverGround(ground, x, y, z);
   const inside: boolean = offset < 0 && holds(x, z);
   const sign: number = inside ? -1 : 1;
   let least: number = Infinity;

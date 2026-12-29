@@ -262,11 +262,16 @@ export function proveClearance(
     balls[5] = bb[1]!;
     balls[6] = bb[2]!;
     balls[7] = bb[3]!;
-    // Terrain solids are evaluated in world coordinates regardless of their link pose,
-    // so common ancestor motion never cancels against a terrain solid.
-    const worldFixed: boolean =
-      pair.type !== "measured" &&
-      (hasWorldTerrain(a) || hasWorldTerrain(b));
+    // Common-ancestor motion cancels only when rigid invariance is established:
+    // - measured pairs/loops require explicit `relative: true`;
+    // - solid pairs disable cancellation when static terrain is present or when `shapes`
+    //   may supply dynamic terrain (slot keys are fixed before per-pose resolution).
+    const cancels: boolean =
+      pair.type === "measured"
+        ? pair.relative === true
+        : props.shapes === undefined &&
+          !hasWorldTerrain(a) &&
+          !hasWorldTerrain(b);
     return {
       number,
       type: pair.type,
@@ -274,7 +279,7 @@ export function proveClearance(
       b,
       gap: pair.gap,
       balls,
-      common: worldFixed ? -1 : walkToCommonLink(parents, pair.a, pair.b),
+      common: cancels ? walkToCommonLink(parents, pair.a, pair.b) : -1,
       read: pair.type === "measured" ? pair.read : null,
     };
   }
@@ -303,6 +308,7 @@ export function proveClearance(
       span: 0,
       axes: null,
       spins: false,
+      measured: true,
     };
   }
 

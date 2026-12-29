@@ -14,6 +14,7 @@ import { boundPartTravel } from "./boundPartTravel";
 import { clearanceFault } from "./clearanceFault";
 import { prepareClearancePart } from "./prepareClearancePart";
 import { proofFault } from "./proofFault";
+import { upperSum } from "./upperSum";
 
 interface IResolvedLink {
   readonly part: IClearancePart;
@@ -150,20 +151,13 @@ export function prepareChangingShapes(
     return -1;
   }
 
-  function encloseBall(
-    a: Float64Array,
-    b: Float64Array,
-    pad: number,
-  ): Float64Array {
-    const cx: number = (a[0]! + b[0]!) / 2;
-    const cy: number = (a[1]! + b[1]!) / 2;
-    const cz: number = (a[2]! + b[2]!) / 2;
-    const dx: number = b[0]! - a[0]!;
-    const dy: number = b[1]! - a[1]!;
-    const dz: number = b[2]! - a[2]!;
-    const halfApart: number = Math.sqrt(dx * dx + dy * dy + dz * dz) / 2;
-    const radius: number = Math.max(a[3]!, b[3]!) + halfApart + pad;
-    return Float64Array.of(cx, cy, cz, radius);
+  function growBall(ball: Float64Array, pad: number): Float64Array {
+    return Float64Array.of(
+      ball[0]!,
+      ball[1]!,
+      ball[2]!,
+      upperSum(ball[3]!, pad),
+    );
   }
 
   function pairFaultOf(
@@ -239,14 +233,13 @@ export function prepareChangingShapes(
       if (change < 0) return -1;
       if (change === Infinity) return Infinity;
       const a: IResolvedLink = resolveLink(part.link, from, part);
-      const b: IResolvedLink =
-        from === to ? a : resolveLink(part.link, to, part);
       const activePart: IClearancePart =
-        !a.dynamic && !b.dynamic && change === 0
+        !a.dynamic && change === 0
           ? part
           : {
               ...a.part,
-              ball: encloseBall(a.part.ball, b.part.ball, change),
+              ball: change === 0 ? a.part.ball : growBall(a.part.ball, change),
+              axes: null,
               spins: false,
             };
       const rigid: number = boundPartTravel(
@@ -261,7 +254,7 @@ export function prepareChangingShapes(
       );
       if (rigid < 0) return -1;
       if (rigid === Infinity) return Infinity;
-      const total: number = rigid + change;
+      const total: number = upperSum(rigid, change);
       return total >= 0 ? total : -1;
     },
 
@@ -275,10 +268,9 @@ export function prepareChangingShapes(
       scratch: Float64Array,
       turnsCheck?: (link: number, part: IClearancePart, places: Float64Array) => boolean,
     ): number {
-      const changeA: number = readChange(part.link, from, pose.at);
-      const changeB: number = readChange(part.link, pose.at, to);
-      if (changeA < 0 || changeB < 0) return -1;
-      const change: number = Math.max(changeA, changeB);
+      // Bound shape change across the entire multidimensional box [from, to], not diagonal sub-boxes.
+      const change: number = readChange(part.link, from, to);
+      if (change < 0) return -1;
       if (change === Infinity) return Infinity;
       const current: IResolvedLink = resolveLink(part.link, pose, part);
       const activePart: IClearancePart =
@@ -286,12 +278,8 @@ export function prepareChangingShapes(
           ? part
           : {
               ...current.part,
-              ball: Float64Array.of(
-                current.part.ball[0]!,
-                current.part.ball[1]!,
-                current.part.ball[2]!,
-                current.part.ball[3]! + change,
-              ),
+              ball: change === 0 ? current.part.ball : growBall(current.part.ball, change),
+              axes: null,
               spins: false,
             };
       const rigid: number = boundPartTravel(
@@ -306,7 +294,7 @@ export function prepareChangingShapes(
       );
       if (rigid < 0) return -1;
       if (rigid === Infinity) return Infinity;
-      const total: number = rigid + change;
+      const total: number = upperSum(rigid, change);
       return total >= 0 ? total : -1;
     },
 
@@ -337,10 +325,8 @@ export function prepareChangingShapes(
     ): boolean {
       if (pair.type === "measured") return false;
       if (
-        readChange(pair.a.link, from, pose.at) !== 0 ||
-        readChange(pair.a.link, pose.at, to) !== 0 ||
-        readChange(pair.b.link, from, pose.at) !== 0 ||
-        readChange(pair.b.link, pose.at, to) !== 0
+        readChange(pair.a.link, from, to) !== 0 ||
+        readChange(pair.b.link, from, to) !== 0
       )
         return true;
       return (

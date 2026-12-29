@@ -130,7 +130,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
   const travels: IPartBounds = preparePartBounds(
     closed.length === 0 ? pairs : [...pairs, ...closed],
     (part, common) =>
-      shapes !== undefined
+      shapes !== undefined && !part.measured
         ? shapes.travelOf(
             part,
             common,

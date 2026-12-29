@@ -36,10 +36,19 @@ export function boundPartBend(
   scratch: Float64Array,
   turnsCheck?: (link: number, part: IClearancePart, places: Float64Array) => boolean,
 ): number {
-  const { link: outer, ball } = part;
-  const bx: number = ball[0]!;
-  const by: number = ball[1]!;
-  const bz: number = ball[2]!;
+  const { link: outer, ball, solids } = part;
+  // Pure world-fixed terrain/ground has zero world acceleration regardless of link motion.
+  if (
+    solids.length > 0 &&
+    solids.every(
+      (s) =>
+        s.type === "ground" ||
+        (s.type === "surface" && s.solid.kind === "terrain"),
+    )
+  )
+    return 0;
+  let localRead: boolean = false;
+  let bx: number = 0, by: number = 0, bz: number = 0;
   let placed: boolean = false;
   let x0: number = 0, y0: number = 0, z0: number = 0;
   let x1: number = 0, y1: number = 0, z1: number = 0;
@@ -86,6 +95,12 @@ export function boundPartBend(
       bend = upperSum(bend, slideBend);
     }
     if (turnSpeed > 0 || turnBend > 0) {
+      if (!localRead) {
+        bx = ball[0]!;
+        by = ball[1]!;
+        bz = ball[2]!;
+        localRead = true;
+      }
       if (link !== outer && !placed) {
         turnDirection(first, 7 * outer, 1, bx, by, bz, scratch);
         x0 = scratch[0]!;

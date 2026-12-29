@@ -1074,8 +1074,23 @@ describe("proveClearance invalid-bound/read safety, overflow-safe bounds, and li
       { parent: -1, line: { x: 0, y: 1, z: 0 }, solids: [] },
       { parent: 0, line: { x: 0, y: 1, z: 0 }, solids: [] },
     ];
-    const placesA = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1);
-    const placesB = Float64Array.of(0.5, 0, 0, 0, 0, 0, 1, 1.5, 0, 0, 0, 0, 0, 1);
+    // Distinct endpoint orientations on link 1 (identity at A, 90° Y turn at B).
+    const rawPlacesA = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1);
+    const rawPlacesB = Float64Array.of(0.5, 0, 0, 0, 0, 0, 1, 1.5, 0, 0, 0, Math.SQRT1_2, 0, Math.SQRT1_2);
+    let quatReadsA: number = 0;
+    let quatReadsB: number = 0;
+    const placesA = new Proxy(rawPlacesA, {
+      get(target, prop) {
+        if (prop === "10" || prop === "11" || prop === "12" || prop === "13") ++quatReadsA;
+        return Reflect.get(target, prop, target);
+      },
+    });
+    const placesB = new Proxy(rawPlacesB, {
+      get(target, prop) {
+        if (prop === "10" || prop === "11" || prop === "12" || prop === "13") ++quatReadsB;
+        return Reflect.get(target, prop, target);
+      },
+    });
     const scratch = new Float64Array(3);
     let centreReads = 0;
     const rawBall = Float64Array.of(0.2, 0.3, 0.4, 0.5);
@@ -1088,17 +1103,25 @@ describe("proveClearance invalid-bound/read safety, overflow-safe bounds, and li
     const part: IClearancePart = {
       link: 1, ball, hull: null, span: 0.5, axes: null, spins: false, solids: [],
     };
-    // Pure slide on both links: total travel is 0.5 + 0.25 = 0.75 with 0 ball-centre placements.
+    // Pure slide on both links: total travel is 0.5 + 0.25 = 0.75 with 0 centre or quaternion reads.
     const slideOnly = Float64Array.of(0.5, 0, 0, 0.25, 0, 0);
     const travelSlide = boundPartTravel(links, part, -1, placesA, placesB, slideOnly, scratch);
     assert.equal(travelSlide, 0.75);
     assert.equal(centreReads, 0);
+    assert.equal(quatReadsA, 0);
+    assert.equal(quatReadsB, 0);
 
-    // Positive control: adding a turn on link 0 requires placing the ball centre at both endpoints.
+    // Positive control: adding a turn on ancestor link 0 reads ball centre once (3 reads, reused across
+    // both endpoints), rotates both distinct endpoint orientations, and matches the analytic lever bound.
     const withTurn = Float64Array.of(0.5, 0.2, 0, 0.25, 0, 0);
     const travelTurn = boundPartTravel(links, part, -1, placesA, placesB, withTurn, scratch);
-    assert.ok(travelTurn > travelSlide);
-    assert.ok(centreReads >= 6);
+    // Analytic levers about Y axis: at A, r=(1.2, 0.3, 0.4) -> sqrt(1.60); at B, rotated local=(0.4, 0.3, -0.2),
+    // r=(1.4, 0.3, -0.2) -> sqrt(2.00); inner before link 0 is 0.25; avgLever + 0.125; plus spin 0.5*0.2.
+    const analyticLever: number = (Math.hypot(1.2, 0.4) + Math.hypot(1.4, -0.2)) / 2 + 0.125;
+    const analyticTravel: number = 0.75 + analyticLever * 0.2 + 0.5 * 0.2;
+    assert.ok(travelTurn >= analyticTravel && travelTurn <= analyticTravel + 1e-12);
+    assert.equal(centreReads, 3);
+    assert.ok(quatReadsA >= 4 && quatReadsB >= 4);
   });
 
   test("ends an overlap as a form sinks", (): void => {

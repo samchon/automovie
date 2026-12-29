@@ -25,4 +25,6 @@ export interface IClearancePart {
   readonly axes: Float64Array | null;
   /** Whether they lie on the line about which its own link turns, so that this turn moves none of it. */
   readonly spins: boolean;
+  /** Whether this part belongs to a measured pair or closed loop (never replaced by `shapes`). */
+  readonly measured?: true;
 }

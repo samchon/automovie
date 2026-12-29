@@ -119,7 +119,7 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
   /** By each entry of `moves` from there, first for each pair and then for each closed distance. */
   const travels: readonly IPartBounds[] = moves.map((own, axis) =>
     preparePartBounds([...pairs, ...closed], (part, common) =>
-      shapes !== undefined && activePose !== null
+      shapes !== undefined && !part.measured && activePose !== null
         ? axis === 0
           ? shapes.boxTravelOf(
               part,

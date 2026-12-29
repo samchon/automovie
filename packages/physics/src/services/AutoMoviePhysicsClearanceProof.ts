@@ -213,6 +213,13 @@ export namespace AutoMoviePhysicsClearanceProof {
      * changes by no more than the points of both balls move.
      */
     readonly read: Read;
+
+    /**
+     * Whether `read` is invariant under every common rigid transformation applied to both
+     * links (`read(T A, T B) === read(A, B)`), allowing common-ancestor motion cancellation.
+     * Absent, common motion is not cancelled.
+     */
+    readonly relative?: true;
   }
 
   /** A ball in the frame of a link. */

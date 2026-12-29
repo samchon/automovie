@@ -8,9 +8,12 @@ import type { IClearanceGround } from "./IClearanceGround";
 import type { IClearancePair } from "./IClearancePair";
 import type { IClearancePart } from "./IClearancePart";
 import type { IClearanceSolid } from "./IClearanceSolid";
-import { placePoint } from "./placePoint";
+import { lowerSum } from "./lowerSum";
+import { planeOffset } from "./planeOffset";
 import { projectCorner } from "./projectCorner";
 import { turnDirection } from "./turnDirection";
+import { upperProduct } from "./upperProduct";
+import { upperSum } from "./upperSum";
 
 /**
  * Read how wide the gap of a pair is along one direction at both ends of a span, and
@@ -39,13 +42,40 @@ export function boundPairWidth(
 ): number {
   const ground: IClearanceGround | undefined =
     findGround(a.solids) ?? findGround(b.solids);
-  const steep: number = ground === undefined
-    ? 1
-    : AutoMovieGeometryMath.hypot(ground.slopeX, 1, ground.slopeZ) * (a.hull === null ? 1 : -1);
-  let [x, y, z]: [number, number, number] = ground === undefined
-    ? [normal[0]!, normal[1]!, normal[2]!]
-    : [-ground.slopeX / steep, 1 / steep, -ground.slopeZ / steep];
-  const wantReverse: boolean = reverseWidths !== undefined && ground === undefined;
+  if (ground !== undefined) {
+    const groundPart: IClearancePart = a.hull === null ? a : b;
+    const solidPart: IClearancePart = a.hull === null ? b : a;
+    let maxHeight: number = -Infinity;
+    for (const solid of groundPart.solids) {
+      if (
+        solid.type !== "ground" ||
+        solid.slopeX !== ground.slopeX ||
+        solid.slopeZ !== ground.slopeZ
+      )
+        return -Infinity;
+      if (solid.height > maxHeight) maxHeight = solid.height;
+    }
+    const plane = {
+      height: maxHeight,
+      slopeX: ground.slopeX,
+      slopeZ: ground.slopeZ,
+      steep: ground.steep,
+    };
+    const bounds: Float64Array = new Float64Array(2);
+    const first: number = groundGap(solidPart, plane, from, scratch, bounds);
+    const last: number = groundGap(solidPart, plane, to, scratch, bounds);
+    if (widths) {
+      widths[0] = first;
+      widths[1] = last;
+    }
+    if (reverseWidths) {
+      reverseWidths[0] = first;
+      reverseWidths[1] = last;
+    }
+    return Math.min(first, last);
+  }
+  let [x, y, z]: [number, number, number] = [normal[0]!, normal[1]!, normal[2]!];
+  const wantReverse: boolean = reverseWidths !== undefined;
   let first: number;
   let firstRev: number = 0;
   if (wantReverse) {
@@ -108,7 +138,7 @@ export function boundPairWidth(
     const { link, hull } = part;
     if (hull === null || !hull.length) return [Infinity, Infinity];
     const box = singleBox(part);
-    if (box !== null) return boxReachBoth(box, link, 7 * a.link, places, x, y, z, scratch, false);
+    if (box !== null) return boxReachBoth(box, link, 7 * a.link, places, x, y, z, scratch);
     let pos: number = -Infinity;
     let neg: number = -Infinity;
     for (let at: number = 0; at < hull.length; at += 4) {
@@ -136,46 +166,109 @@ export function boundPairWidth(
     places: Float64Array,
     sign: 1 | -1,
   ): number {
-    const { link, hull, solids } = part;
+    const { link, hull } = part;
     let most: number = -Infinity;
-    if (hull === null) {
-      for (const solid of solids) {
-        if (
-          solid.type !== "ground" ||
-          solid.slopeX !== ground?.slopeX ||
-          solid.slopeZ !== ground.slopeZ
-        )
-          return Infinity;
-        most = Math.max(most, solid.height / Math.abs(steep));
-      }
-      return most;
-    }
-    if (!hull.length) return Infinity;
+    if (hull === null || !hull.length) return Infinity;
     const box = singleBox(part);
     if (box !== null) {
-      const [pos, neg] = boxReachBoth(box, link, 7 * a.link, places, x, y, z, scratch, ground !== undefined);
+      const [pos, neg] = boxReachBoth(box, link, 7 * a.link, places, x, y, z, scratch);
       return sign === 1 ? pos : neg;
     }
     for (let at: number = 0; at < hull.length; at += 4) {
-      let error: number = 0;
-      if (ground) placePoint(places, 7 * link, hull, at, scratch);
-      else {
-        const scale: number = projectCorner(
-          places,
-          7 * link,
-          7 * a.link,
-          hull,
-          at,
-          scratch,
-        );
-        // The normal can pass through two more quaternion rotations in the carrier.
-        error = 512 * (Number.EPSILON * scale + Number.MIN_VALUE);
-      }
+      const scale: number = projectCorner(
+        places,
+        7 * link,
+        7 * a.link,
+        hull,
+        at,
+        scratch,
+      );
+      // The normal can pass through two more quaternion rotations in the carrier.
+      const error: number = 512 * (Number.EPSILON * scale + Number.MIN_VALUE);
       most =
         Math.max(most, sign * (x * scratch[0]! + y * scratch[1]! + z * scratch[2]!) + hull[at + 3]! + error);
     }
     return most;
   }
+}
+
+/**
+ * Outward-rounded lower bound on separation between a convex part and a world-fixed ground
+ * plane, evaluating relative plane offsets before subtracting ground height so large common
+ * world elevations (e.g. `Y = 2^54`) cannot erase local offsets.
+ */
+function groundGap(
+  part: IClearancePart,
+  plane: Pick<IClearanceGround, "height" | "slopeX" | "slopeZ" | "steep">,
+  places: Float64Array,
+  scratch: Float64Array,
+  bounds: Float64Array,
+): number {
+  const { link, hull } = part;
+  if (hull === null || !hull.length) return -Infinity;
+  const atLink: number = 7 * link;
+  const box = singleBox(part);
+  if (box !== null) {
+    const { position, rotation } = box.transform;
+    // Rotate unnormalized ground plane normal n = (-sx, 1, -sz) into the box's local frame
+    // so Σ halfExtent_i |n · R axis_i| is subtracted before dividing by enclosed ||n||.
+    const nX: number = -plane.slopeX;
+    const nY: number = 1;
+    const nZ: number = -plane.slopeZ;
+    turnDirection(places, atLink, -1, nX, nY, nZ, scratch);
+    let lx: number = scratch[0]!;
+    let ly: number = scratch[1]!;
+    let lz: number = scratch[2]!;
+    if (rotation.x !== 0 || rotation.y !== 0 || rotation.z !== 0) {
+      const r = AutoMovieGeometryQuaternion.rotateVector(
+        { x: -rotation.x, y: -rotation.y, z: -rotation.z, w: rotation.w },
+        { x: lx, y: ly, z: lz },
+      );
+      lx = r.x;
+      ly = r.y;
+      lz = r.z;
+    }
+    const { x: hx, y: hy, z: hz } = box.halfExtents;
+    const rawSteep: number =
+      plane.slopeX === 0 && plane.slopeZ === 0
+        ? 1
+        : AutoMovieGeometryMath.hypot(plane.slopeX, 1, plane.slopeZ);
+    const steepErr: number =
+      plane.slopeX === 0 && plane.slopeZ === 0
+        ? 0
+        : 4 * (Number.EPSILON * rawSteep + Number.MIN_VALUE);
+    const steepLo: number =
+      plane.slopeX === 0 && plane.slopeZ === 0
+        ? 1
+        : Math.max(1, lowerSum(rawSteep, -steepErr));
+    const extentScale: number = upperProduct(
+      upperSum(upperSum(hx, hy), hz),
+      upperSum(rawSteep, steepErr),
+    );
+    const radiusNumHi: number = upperSum(
+      upperSum(
+        upperSum(upperProduct(Math.abs(lx), hx), upperProduct(Math.abs(ly), hy)),
+        upperProduct(Math.abs(lz), hz),
+      ),
+      64 * (Number.EPSILON * extentScale + Number.MIN_VALUE),
+    );
+    planeOffset(plane, places, atLink, position.x, position.y, position.z, scratch, bounds);
+    const centerLo: number = bounds[0]!;
+    const radiusDistHi: number =
+      steepLo === 1
+        ? radiusNumHi
+        : radiusNumHi === 0
+          ? 0
+          : AutoMovieGeometryMath.adjacentFloat64(radiusNumHi / steepLo, true);
+    return lowerSum(centerLo, -radiusDistHi);
+  }
+  let least: number = Infinity;
+  for (let at: number = 0; at < hull.length; at += 4) {
+    planeOffset(plane, places, atLink, hull[at]!, hull[at + 1]!, hull[at + 2]!, scratch, bounds);
+    const gap: number = lowerSum(bounds[0]!, -hull[at + 3]!);
+    if (gap < least) least = gap;
+  }
+  return least;
 }
 
 type IBoxSolid = Extract<IAutoMovieRigSolid, { readonly kind: "box" }>;
@@ -201,7 +294,6 @@ function boxReachBoth(
   y: number,
   z: number,
   scratch: Float64Array,
-  groundMode: boolean,
 ): readonly [number, number] {
   const link: number = 7 * linkIndex;
   turnDirection(places, link, -1, x, y, z, scratch);
@@ -218,9 +310,9 @@ function boxReachBoth(
   }
   const { x: hx, y: hy, z: hz } = box.halfExtents;
   const radius: number = Math.abs(lx) * hx + Math.abs(ly) * hy + Math.abs(lz) * hz;
-  const dx: number = groundMode ? places[link]! : places[link]! - places[anchor]!;
-  const dy: number = groundMode ? places[link + 1]! : places[link + 1]! - places[anchor + 1]!;
-  const dz: number = groundMode ? places[link + 2]! : places[link + 2]! - places[anchor + 2]!;
+  const dx: number = places[link]! - places[anchor]!;
+  const dy: number = places[link + 1]! - places[anchor + 1]!;
+  const dz: number = places[link + 2]! - places[anchor + 2]!;
   let cx: number = dx;
   let cy: number = dy;
   let cz: number = dz;
@@ -235,7 +327,7 @@ function boxReachBoth(
     Math.abs(dx) + Math.abs(dy) + Math.abs(dz) +
     Math.abs(position.x) + Math.abs(position.y) + Math.abs(position.z) +
     2 * (hx + hy + hz);
-  const error: number = (groundMode ? 64 : 512) * (Number.EPSILON * scale + Number.MIN_VALUE);
+  const error: number = 512 * (Number.EPSILON * scale + Number.MIN_VALUE);
   const pad: number = radius + error;
   return [centerDot + pad, -centerDot + pad];
 }
