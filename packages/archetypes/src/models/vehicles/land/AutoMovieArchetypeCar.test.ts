@@ -2,6 +2,7 @@ import { AutoMovieGeometryModel } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { assertBoundPart } from "../../../internal/test/archetypes/assertBoundPart";
 import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDetail";
 import { assertPartPlay } from "../../../internal/test/archetypes/assertPartPlay";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
@@ -199,9 +200,22 @@ describe("car wheel clearance and cockpit", () => {
   });
 
   test("the cut follows the rear wheel lip and keeps the leading jamb in place", () => {
-    const car = (rearDoorCut: number) => Car.part({
+    const car = (rearDoorCut: NonNullable<Car.IPartParams["rearDoorCut"]>) => Car.part({
       rearDoorCut, wheelbase: 2.7, wheelDiameter: 0.6, bumpTravel: 0.08,
       wheelClearance: 0.04, floorHeight: 0.3, rearDoorAxle: 0.2, doorAxle: 0.58, frontDoor: 1.15,
+      width: 1.78, mass: 1380,
+    });
+    // At 45 degrees the tangent crosses the axle height a diagonal radius ahead.
+    // Descending 80 mm to the floor adds another 80 mm to its forward reach.
+    const middle = (-1.35 + Math.SQRT2 * 0.37 + 0.08 - 0.38) / 2;
+    assertBoundPart("degrees", 45, car, {
+      mass: 1380,
+      sites: {
+        rearLeftAperture: { at: [0.89, 0.3, middle], out: [0, 1, 0] },
+        rearRightAperture: { at: [-0.89, 0.3, middle], out: [0, 1, 0] },
+        rearLeftSillEdge: { at: [0.86, 0.3, middle], out: [0, 1, 0] },
+        rearRightSillEdge: { at: [-0.86, 0.3, middle], out: [0, 1, 0] },
+      },
     });
     const fixture = openPartFixture({ shallow: car(30), steep: car(45) });
     try {

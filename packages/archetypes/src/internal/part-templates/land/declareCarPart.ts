@@ -867,10 +867,15 @@ function carAssembly(
       const radius = plus(wheelR, S.wheelClearance, build.sheet.lip);
       const sin = M.sine(S.rearDoorCut);
       const cos = M.cosine(S.rearDoorCut);
+      // Dividing a length by a direction cosine leaves a length in metres.
       const edge = (y: PartMeasure) =>
-        M.most(aftZ, minus(M.over(minus(radius, M.times(sin, minus(y, centre))), cos), halfWb));
+        M.most(aftZ, minus({
+          operator: "/", left: minus(radius, M.times(sin, minus(y, centre))), right: cos,
+        }, halfWb));
       sillZ = edge(floorY);
-      const head = plus(centre, M.over(minus(radius, M.times(cos, plus(aftZ, halfWb))), sin));
+      const head = plus(centre, {
+        operator: "/", left: minus(radius, M.times(cos, plus(aftZ, halfWb))), right: sin,
+      });
       const corner = M.most(plus(floorY, build.door.gap), M.least(head, minus(beltY, build.door.gap)));
       const profile = (side: number) => {
         const across = plus(x, side * build.door.panel / 2);
