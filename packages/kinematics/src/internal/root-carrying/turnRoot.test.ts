@@ -173,3 +173,104 @@ test("a thing without joints does not turn over its contacts", (): void => {
     for (const second of [0.85, 0.95, 1]) near(AutoMovieGeometryVector3.length(read(second, "left").angular), 0, 1e-9, `speed at ${second} s`);
   });
 });
+
+test("eases borne angular acceleration to free flight at both unloaded flight edges while preserving edge rotation and velocity", (): void => {
+  const [leave, land, end]: readonly number[] = [0.65, 1.05, 1.55];
+  withTimed({
+    ...TRIAL_SETTING, id: "unloaded-edge-accel", end: atMoment("end"),
+    bodies: [placeGround(), placeBody("top", createTop(1, "x", true), { place: { ...TRIAL_ORIGIN, position: { x: 0, y: 0.3, z: 0 } } })],
+    statements: [
+      momentAt("begin", 0), momentAt("leave", leave), momentAt("land", land), momentAt("end", end),
+      meetAt("stands", spanOf(atMoment("begin"), atMoment("leave")), onBody("ground", "floor"), onBody("top", "sole")),
+      meetAt("lands", spanOf(atMoment("land"), atMoment("end")), onBody("ground", "floor"), onBody("top", "sole")),
+    ],
+  }, (timed: ITimed): void => {
+    // Borne stance has a smooth cubic Z-roll reaching 4 deg at leave (nonzero angular acceleration
+    // at 0.65 left and 1.05 right, zero velocity at both edges so lack === 0).
+    const tilted = turnBy("z", 4);
+    const coeffs = new Float64Array(3 * 16);
+    const writeCubic = (
+      piece: number,
+      h: number,
+      from: IAutoMovieQuaternion,
+      to: IAutoMovieQuaternion,
+    ): void => {
+      const f = [from.x, from.y, from.z, from.w];
+      const t = [to.x, to.y, to.z, to.w];
+      for (let c = 0; c < 4; ++c) {
+        const d = t[c]! - f[c]!;
+        coeffs[16 * piece + 4 * c] = f[c]!;
+        coeffs[16 * piece + 4 * c + 1] = 0;
+        coeffs[16 * piece + 4 * c + 2] = (3 * d) / (h * h);
+        coeffs[16 * piece + 4 * c + 3] = (-2 * d) / (h * h * h);
+      }
+    };
+    writeCubic(0, leave, TRIAL_ORIGIN.rotation, tilted);
+    writeCubic(1, land - leave, tilted, tilted);
+    writeCubic(2, end - land, tilted, TRIAL_ORIGIN.rotation);
+    const interval = { start: 0, end };
+    const own: IAutoMovieResolvedPieces = {
+      body: 1, interval, holder: -1, place: standCurve("place", [0, 0.3, 0], interval),
+      attitude: { kind: "attitude", width: 4, times: Float64Array.of(0, leave, land, end), coefficients: coeffs },
+      coordinates: [null], still: new Float64Array(1),
+    };
+    const contactOf = (id: string): IMassGroup.IPhase["contacts"][number] => ({
+      moves: null,
+      at: {
+        relation: timed.staging.statements.findIndex(({ statement }) => statement.id === id),
+        normal: { x: 0, y: 1, z: 0 }, friction: 0.6, most: null, share: null, force: null, habit: null, pull: null,
+        corners: [{ x: 0, y: 0, z: 0 }],
+      },
+    });
+    const phaseAt = (from: number, to: number, contact: string | null): IMassGroup.IPhase => ({
+      phase: timed.schedule.phases.findIndex((one) => one.interval.start <= from && to <= one.interval.end),
+      interval: { start: from, end: to }, bodies: [1], burdens: [],
+      contacts: contact === null ? [] : [contactOf(contact)],
+    });
+    const turned = turnRoot(timed, [own], {
+      body: 1, isLed: true, isAhead: false, until: end,
+      phases: [phaseAt(0, leave, "stands"), phaseAt(leave, land, null), phaseAt(land, end, "lands")],
+    }, () => false, () => true);
+    assert.ok(turned.success, turned.success ? "" : JSON.stringify(turned.errors));
+    const readOwnAt = (second: number, side: AutoMovieCompilerSide): ITurn => {
+      const piece = side === "left"
+        ? (second <= leave ? 0 : second <= land ? 1 : 2)
+        : (second < leave ? 0 : second < land ? 1 : 2);
+      const t0 = [0, leave, land][piece]!;
+      const dt = second - t0;
+      const q = [0, 1, 2, 3].map((c) => {
+        const o = 16 * piece + 4 * c;
+        return coeffs[o]! + dt * (coeffs[o + 1]! + dt * (coeffs[o + 2]! + dt * coeffs[o + 3]!));
+      });
+      const dq = [0, 1, 2, 3].map((c) => {
+        const o = 16 * piece + 4 * c;
+        return coeffs[o + 1]! + dt * (2 * coeffs[o + 2]! + 3 * dt * coeffs[o + 3]!);
+      });
+      const norm2 = q[0]! * q[0]! + q[1]! * q[1]! + q[2]! * q[2]! + q[3]! * q[3]!;
+      const n = Math.sqrt(norm2);
+      const rotation = { x: q[0]! / n, y: q[1]! / n, z: q[2]! / n, w: q[3]! / n };
+      const k = (2 / norm2) * (180 / Math.PI);
+      const angular = {
+        x: k * (dq[0]! * q[3]! - q[0]! * dq[3]! - (dq[1]! * q[2]! - dq[2]! * q[1]!)),
+        y: k * (dq[1]! * q[3]! - q[1]! * dq[3]! - (dq[2]! * q[0]! - dq[0]! * q[2]!)),
+        z: k * (dq[2]! * q[3]! - q[2]! * dq[3]! - (dq[0]! * q[1]! - dq[1]! * q[0]!)),
+      };
+      return turned.value.read(second, side, { rotation, angular });
+    };
+    const eps = 1e-4;
+    // Leave (0.65 left) and land (1.05 right) keep exact attitude & velocity while cancelling borne angular acceleration to 0.
+    const leaveAt = readOwnAt(leave, "left");
+    const leaveBefore = readOwnAt(leave - eps, "left");
+    const alphaLeaveZ = (leaveAt.angular.z - leaveBefore.angular.z) / eps;
+    near(apart(leaveAt.rotation, tilted), 0, 1e-9, "leave attitude preserved");
+    near(leaveAt.angular.z, 0, 1e-9, "leave angular velocity preserved");
+    near(alphaLeaveZ, 0, 0.05, "leave unloaded-edge angular acceleration eased to 0");
+
+    const landAt = readOwnAt(land, "right");
+    const landAfter = readOwnAt(land + eps, "right");
+    const alphaLandZ = (landAfter.angular.z - landAt.angular.z) / eps;
+    near(apart(landAt.rotation, tilted), 0, 1e-9, "land attitude preserved");
+    near(landAt.angular.z, 0, 1e-9, "land angular velocity preserved");
+    near(alphaLandZ, 0, 0.05, "land unloaded-edge angular acceleration eased to 0");
+  });
+});

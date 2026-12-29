@@ -238,6 +238,24 @@ export function turnRoot(
       angular: AutoMovieGeometryQuaternion.rotateVector(rule, now.angular),
     };
   };
+  const ownAttitudes: readonly IAutoMovieStagedCurve[] = pieces.flatMap((one) =>
+    one.body === body && one.attitude !== null ? [one.attitude] : [],
+  );
+  const nearestSpan = (
+    timesList: readonly (readonly number[] | Float64Array)[],
+    edge: number,
+    dir: 1 | -1,
+    limit: number,
+  ): number => {
+    let best: number = limit;
+    for (const times of timesList) {
+      for (let i: number = 0; i < times.length; ++i) {
+        const dist: number = dir * (times[i]! - edge);
+        if (dist > 1e-9 && dist < best) best = dist;
+      }
+    }
+    return best;
+  };
   const windups: ReturnType<typeof findWindups> = findWindups(timed, body, parts, {
     until, isHeld, bearsTurn,
     isStruck: (second) => struck.has(second),
@@ -245,6 +263,12 @@ export function turnRoot(
       const own: IAutoMovieStagingResult<ITurn> = readOwn(second, side);
       return own.success ? own.value : null;
     })?.angular ?? null,
+    pieceSpan: (part, edge, dir) => {
+      const limit: number = dir > 0 ? part.interval.end - edge : edge - part.interval.start;
+      return "kind" in part.by
+        ? nearestSpan([part.by.times], edge, dir, limit)
+        : nearestSpan(ownAttitudes.map((c) => c.times), edge, dir, limit);
+    },
   });
 
   return {
@@ -252,7 +276,9 @@ export function turnRoot(
     value: {
       bends: [
         ...parts.flatMap((part) => ("kind" in part.by ? [...part.by.times] : [])),
-        ...windups.map(({ edge, sign, length }) => edge + sign * length),
+        ...windups.flatMap(({ edge, sign, length }) =>
+          Array.from({ length: 5 }, (_, idx) => edge + sign * length * ((idx + 1) / 5)),
+        ),
       ],
       read: (second, side, own) => {
         const part: ITurnPart = partAt(parts, second, side)!;
