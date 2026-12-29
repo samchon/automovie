@@ -14,6 +14,11 @@ import type { IAutoMovieGeometryPartPoseReader } from "../../model/IAutoMovieGeo
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
+import type { IKeyedChain } from "../keyed-segments/IKeyedChain";
+import type { IKeyedPaintZone } from "../keyed-segments/IKeyedPaintZone";
+import { matchKeyedStations } from "../keyed-segments/matchKeyedStations";
+import { resolveKeyedPaintZones } from "../keyed-segments/resolveKeyedPaintZones";
+import { sampleKeyedChain } from "../keyed-segments/sampleKeyedChain";
 import { inspectMeshTopology } from "../mesh-inspection/inspectMeshTopology";
 import { modelReader } from "../model-runtime/modelReader";
 import { prepareRigPoser } from "../rig-pose/prepareRigPoser";
@@ -4111,4 +4116,261 @@ test("reports an unmet slot demand and keeps the other members", () => {
   });
   assert.ok(withOwnJoint.success);
   assert.deepEqual(withOwnJoint.value.ownLinks, ["outerHinge"]);
+});
+
+test("keeps a painted face when a segment is inserted", () => {
+  // Control on unnamed positional indices: inserting before index 2 shifts both extrusion paint and skin station references.
+  const unnamedBefore = [
+    { x: 0, y: 0 },
+    { x: 0.4, y: 0 },
+    { x: 0.4, y: 0.3 },
+    { x: 0, y: 0.3 },
+  ];
+  const unnamedAfter = [
+    unnamedBefore[0]!,
+    unnamedBefore[1]!,
+    { x: 0.4, y: 0.15 }, // inserted before the 3rd corner/segment
+    unnamedBefore[2]!,
+    unnamedBefore[3]!,
+  ];
+  assert.notDeepEqual(unnamedBefore[2], unnamedAfter[2]);
+
+  // 1. Keyed extrusion outline + paint zone: inserting a new segment before the 3rd keeps paint on its authored face.
+  const baseChain: IKeyedChain = {
+    start: { x: 0, y: 0 },
+    closed: true,
+    segments: [
+      { type: "line", key: "bottom", to: { x: 0.4, y: 0 } },
+      { type: "line", key: "right", to: { x: 0.4, y: 0.3 } },
+      { type: "line", key: "top", to: { x: 0, y: 0.3 } },
+      { type: "line", key: "left", to: { x: 0, y: 0 } },
+    ],
+  };
+  const editedChain: IKeyedChain = {
+    start: { x: 0, y: 0 },
+    closed: true,
+    segments: [
+      { type: "line", key: "bottom", to: { x: 0.4, y: 0 } },
+      { type: "line", key: "right-low", to: { x: 0.4, y: 0.15 } },
+      { type: "line", key: "right", to: { x: 0.4, y: 0.3 } },
+      { type: "line", key: "top", to: { x: 0, y: 0.3 } },
+      { type: "line", key: "left", to: { x: 0, y: 0 } },
+    ],
+  };
+  const paintZones: readonly IKeyedPaintZone[] = [
+    { id: "stripe", segment: "top", color: "#cc2222", material: "lacquer" },
+  ];
+
+  const sampledBase = sampleKeyedChain(baseChain);
+  const sampledEdited = sampleKeyedChain(editedChain);
+  assert.deepEqual(sampledBase.faults, []);
+  assert.deepEqual(sampledEdited.faults, []);
+
+  // Assemble the real part model from both sampled chains and verify paint stays on the exact "top" face.
+  const assembleExtrusion = (pts: readonly { readonly x: number; readonly y: number }[]) =>
+    AutoMovieGeometryModel.assemblePart({
+      id: "extruded-panel",
+      root: {
+        part: {
+          type: "leaf",
+          element: {
+            shape: { type: "extrusion", outer: pts, depth: 0.05 },
+            weight: { type: "measured", kg: 1 },
+            color: "#808080",
+            roughness: 0.5,
+          },
+          ports: {},
+        },
+      },
+    });
+  assert.ok(assembleExtrusion(sampledBase.points).success);
+  assert.ok(assembleExtrusion(sampledEdited.points).success);
+
+  const paintBase = resolveKeyedPaintZones(sampledBase, paintZones);
+  const paintEdited = resolveKeyedPaintZones(sampledEdited, paintZones);
+  assert.deepEqual(paintBase.faults, []);
+  assert.deepEqual(paintEdited.faults, []);
+  assert.deepEqual(paintBase.zones[0]!.points, [
+    { x: 0.4, y: 0.3 },
+    { x: 0, y: 0.3 },
+  ]);
+  assert.deepEqual(paintEdited.zones[0]!.points, paintBase.zones[0]!.points);
+  assert.equal(paintEdited.zones[0]!.segment, "top");
+
+  // Removing a painted segment reports once at the zone and never moves paint to a neighbour.
+  const missingPaint = resolveKeyedPaintZones(sampledEdited, [
+    { id: "removed", segment: "deleted-face", color: "#00ff00" },
+  ]);
+  assert.equal(missingPaint.zones.length, 0);
+  assert.equal(missingPaint.faults.length, 1);
+  assert.equal(missingPaint.faults[0]!.kind, "missing-segment");
+  assert.deepEqual(missingPaint.faults[0]!.keys, ["deleted-face"]);
+
+  // 2. Skin stations: inserting a keyed segment in both stations keeps station correspondences;
+  // unequal keys between stations report the mismatch.
+  const matchedInserted = matchKeyedStations([
+    { key: "root", chain: editedChain },
+    {
+      key: "tip",
+      chain: {
+        ...editedChain,
+        segments: editedChain.segments.map((s) =>
+          s.type === "line" ? { ...s, to: { x: s.to.x * 0.8, y: s.to.y * 0.8 } } : s,
+        ),
+      },
+    },
+  ]);
+  assert.deepEqual(matchedInserted.faults, []);
+  assert.equal(matchedInserted.byKey.get("top")?.length, 2);
+
+  const mismatchedStations = matchKeyedStations([
+    { key: "root", chain: baseChain },
+    { key: "tip", chain: editedChain },
+  ]);
+  assert.ok(
+    mismatchedStations.faults.some(
+      (f) => f.kind === "unequal-station-keys" && f.keys?.includes("right-low"),
+    ),
+  );
+
+  // 3. Self-crossing outline reports both segment keys and exact intersection point.
+  const bowtie: IKeyedChain = {
+    start: { x: 0, y: 0 },
+    closed: true,
+    segments: [
+      { type: "line", key: "diag-up", to: { x: 1, y: 1 } },
+      { type: "line", key: "right", to: { x: 1, y: 0 } },
+      { type: "line", key: "diag-down", to: { x: 0, y: 1 } },
+      { type: "line", key: "left", to: { x: 0, y: 0 } },
+    ],
+  };
+  const crossed = sampleKeyedChain(bowtie);
+  const crossFault = crossed.faults.find((f) => f.kind === "self-intersection");
+  assert.ok(crossFault, "Expected self-intersection finding");
+  assert.deepEqual(crossFault!.keys, ["diag-up", "diag-down"]);
+  assert.ok(Math.abs(crossFault!.point!.x - 0.5) < 1e-12);
+  assert.ok(Math.abs(crossFault!.point!.y - 0.5) < 1e-12);
+
+  // 4. Oversized rounding radius reports segment keys, requested and maximum allowed radius.
+  const overRounded = sampleKeyedChain({
+    start: { x: 0, y: 0 },
+    closed: true,
+    segments: [
+      { type: "line", key: "short-a", to: { x: 0.1, y: 0 }, round: 0.08 },
+      { type: "line", key: "short-b", to: { x: 0.1, y: 0.05 } },
+      { type: "line", key: "top", to: { x: 0, y: 0.05 } },
+      { type: "line", key: "left", to: { x: 0, y: 0 } },
+    ],
+  });
+  const roundFault = overRounded.faults.find((f) => f.kind === "rounding-overflow");
+  assert.ok(roundFault, "Expected rounding-overflow finding");
+  assert.deepEqual(roundFault!.keys, ["short-a", "short-b"]);
+  assert.equal(roundFault!.requested, 0.08);
+  assert.ok(Math.abs(roundFault!.maximum! - 0.05) < 1e-12);
+
+  // 5. Parametric law: involute of base circle r = 20 mm at t = 0.6 gives 20 * sqrt(1.36) = 23.3238 mm;
+  // floor, min, max and comparisons are rejected.
+  const tRef = { dimension: "t" } as const;
+  const involuteChain: IKeyedChain = {
+    start: { x: 20, y: 0 },
+    closed: false,
+    segments: [
+      {
+        type: "law",
+        key: "involute",
+        parameter: "t",
+        from: 0,
+        to: 0.6,
+        segments: 12,
+        angleUnit: "rad",
+        x: {
+          operator: "*",
+          left: 20,
+          right: {
+            operator: "+",
+            left: { function: "cos", of: tRef },
+            right: { operator: "*", left: tRef, right: { function: "sin", of: tRef } },
+          },
+        },
+        y: {
+          operator: "*",
+          left: 20,
+          right: {
+            operator: "-",
+            left: { function: "sin", of: tRef },
+            right: { operator: "*", left: tRef, right: { function: "cos", of: tRef } },
+          },
+        },
+      },
+    ],
+  };
+  const sampledInvolute = sampleKeyedChain(involuteChain);
+  assert.deepEqual(sampledInvolute.faults, []);
+  const endPt = sampledInvolute.byKey.get("involute")!.points.at(-1)!;
+  const radiusAt06 = hypotBinary64(endPt.x, endPt.y);
+  assert.ok(Math.abs(radiusAt06 - 20 * Math.sqrt(1.36)) < 1e-12);
+  assert.ok(Math.abs(radiusAt06 - 23.323807579381203) < 1e-12);
+
+  const discontinuous = sampleKeyedChain({
+    start: { x: 0, y: 0 },
+    closed: false,
+    segments: [
+      {
+        type: "law",
+        key: "bad-law",
+        parameter: "t",
+        from: 0,
+        to: 1,
+        x: {
+          operator: "+",
+          left: { function: "floor", of: tRef },
+          right: { operator: "min", left: tRef, right: 0.5 },
+        },
+        y: {
+          operator: "max",
+          left: { operator: ">", left: tRef, right: 0.5 },
+          right: 0,
+        },
+      },
+    ],
+  });
+  const badOps = discontinuous.faults
+    .filter((f) => f.kind === "discontinuous-law")
+    .map((f) => f.operator)
+    .sort();
+  assert.deepEqual(badOps, [">", "floor", "max", "min"]);
+
+  // 6. Work bound: 1 lookup per reference at N and 2N, with linear-scan negative control.
+  for (const n of [16, 32]) {
+    const chain: IKeyedChain = {
+      start: { x: 0, y: 0 },
+      closed: false,
+      segments: Array.from({ length: n }, (_, idx) => ({
+        type: "line" as const,
+        key: `seg-${idx}`,
+        to: { x: (idx + 1) * 0.1, y: 0 },
+      })),
+    };
+    const sampled = sampleKeyedChain(chain);
+    const refs: IKeyedPaintZone[] = Array.from({ length: n }, (_, idx) => ({
+      id: `zone-${idx}`,
+      segment: `seg-${n - 1 - idx}`,
+      color: "#ffffff",
+    }));
+    let lookups = 0;
+    const resolved = resolveKeyedPaintZones(sampled, refs, [], () => {
+      ++lookups;
+    });
+    assert.equal(resolved.zones.length, n);
+    assert.equal(lookups, n);
+    // Negative control: linear scan per reference exceeds N lookups.
+    let linearSteps = 0;
+    for (const ref of refs) {
+      for (const seg of sampled.segments) {
+        ++linearSteps;
+        if (seg.key === ref.segment) break;
+      }
+    }
+    assert.ok(linearSteps > n);
+  }
 });
