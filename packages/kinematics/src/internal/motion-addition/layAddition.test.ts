@@ -8,6 +8,7 @@ import type { IAutoMovieNumberTable, IAutoMovieStagedCurve, IAutoMovieStagingAdd
 import assert from "node:assert/strict";
 import { test, vi } from "vitest";
 
+import { MOST_PIECES } from "../path-playing/MOST_PIECES";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { resolveStatement } from "../staging-reading/resolveStatement";
 import { acceptStaged } from "../test/acceptStaged";
@@ -187,6 +188,61 @@ function prepare(
   assert.ok(curve);
   return curve;
 }
+
+test("a faint upper harmonic cannot loosen the fundamental's rate tolerance", () => {
+  const whole = 2 * Math.PI;
+  const value = new Float64Array(1);
+  const rate = new Float64Array(1);
+  for (const count of [1, 8, 16]) {
+    const faint = count === 1 ? 0 : 1e-14;
+    const curve = prepare(constantPieces(1, 0, 1), Array.from({ length: count }, (_, i) => ({
+      amplitude: i === 0 ? 1 : i === count - 1 ? faint : 0, phase: 0.25,
+    })));
+    let valueError = 0;
+    let rateError = 0;
+    for (let sample = 0; sample <= 1024; ++sample) {
+      const t = sample / 1024;
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, t, t === 1 ? "left" : "right", value, rate);
+      const angle = t * whole;
+      const exact = AutoMovieGeometryMath.cos(angle) + faint * AutoMovieGeometryMath.cos(count * angle);
+      const slope = -AutoMovieGeometryMath.sin(angle) - count * faint * AutoMovieGeometryMath.sin(count * angle);
+      valueError = Math.max(valueError, Math.abs(value[0]! - exact));
+      rateError = Math.max(rateError, Math.abs(rate[0]! / whole - slope));
+    }
+    assert.ok(valueError <= 1e-4, `harmonic ${count} value error ${valueError}`);
+    assert.ok(rateError <= 1e-4, `harmonic ${count} rate error per radian ${rateError}`);
+  }
+});
+
+test("rounding each repeated cycle to whole cubics cannot exceed the piece limit", () => {
+  for (const cycles of [60000, 120000]) {
+    const tolerance = (2 * Math.PI * cycles / (MOST_PIECES - 1)) ** 3 / 81;
+    const wave = writeWave([{ amplitude: 1, phase: 0 }], constantPieces(1, 0, cycles), tolerance, tolerance);
+    assert.equal(typeof wave, "number");
+    assert.equal(wave, Math.ceil(MOST_PIECES / cycles) * cycles);
+  }
+});
+
+test("the unrolled wave limit counts pieces, excluding the initial knot", () => {
+  const sine = [{ amplitude: 1, phase: 0 }];
+  for (const cycles of [50000, 100000]) {
+    const periods = constantPieces(1, 0, cycles);
+    // Put the rate bound a quarter piece to either side of the integer limit.
+    const tolerance = (pieces: number) => (2 * Math.PI * cycles / pieces) ** 3 / 81;
+    const atLimit = tolerance(MOST_PIECES - 0.25);
+    const tooFine = tolerance(MOST_PIECES + 0.25);
+    const exact = writeWave(sine, periods, atLimit, atLimit);
+    let reads = 0;
+    const over = writeWave(sine, periods, tooFine, tooFine, (angle, out, at) => {
+      ++reads;
+      return AutoMovieGeometryBinary64Operations.writeSineCosine(angle, out, at);
+    });
+    assert.deepEqual([typeof exact, over, reads], ["object", MOST_PIECES + 1, 0]);
+    assert.ok(typeof exact === "object" && "times" in exact);
+    assert.equal(exact.repeats?.count, cycles);
+    assert.equal((exact.times.length - 1) * cycles, MOST_PIECES);
+  }
+});
 
 test("a shared quarter cycle advances successive harmonics by a quarter, a half and three quarters", (): void => {
   const original: readonly Sine[] = [
@@ -578,20 +634,22 @@ test("writeWave uses paired writeSineCosine and guarded affine log1p phase acros
 
   // 1. Actual trig boundary counts at N and 2N: paired writeSineCosine performs H*M reductions (0 scalar sin/cos).
   const measureTrig = (periods: IAutoMovieStagedCurve, tol: number) => {
-    const pairedSpy = vi.spyOn(AutoMovieGeometryBinary64Operations, "writeSineCosine");
+    let paired = 0;
     const sinSpy = vi.spyOn(AutoMovieGeometryMath, "sin");
     const cosSpy = vi.spyOn(AutoMovieGeometryMath, "cos");
     const log1pSpy = vi.spyOn(AutoMovieGeometryMath, "log1p");
     try {
-      const out = writeWave(sines, periods, tol);
+      const out = writeWave(sines, periods, tol, tol, (angle, target, offset) => {
+        ++paired;
+        return AutoMovieGeometryBinary64Operations.writeSineCosine(angle, target, offset);
+      });
       return {
         out,
-        paired: pairedSpy.mock.calls.length,
+        paired,
         scalar: sinSpy.mock.calls.length + cosSpy.mock.calls.length,
         log1p: log1pSpy.mock.calls.length,
       };
     } finally {
-      pairedSpy.mockRestore();
       sinSpy.mockRestore();
       cosSpy.mockRestore();
       log1pSpy.mockRestore();

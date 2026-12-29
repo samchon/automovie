@@ -24,6 +24,8 @@ import { scalarPieces } from "./scalarPieces";
  * to rounding.
  *
  * @param periods Seconds of a period over the seconds that are asked.
+ * @param tolerance Maximum value error.
+ * @param ratePerRadian When requested, bound the slope error per radian of the base phase as well.
  * @returns The wave, the number of pieces where it takes more than a curve may have, or where
  *   the period stops.
  */
@@ -31,6 +33,8 @@ export function writeWave(
   sines: readonly IAutoMovieStagingAdditionWave.ISine[],
   periods: IAutoMovieStagedCurve,
   tolerance: number,
+  ratePerRadian?: number,
+  writeSineCosine = AutoMovieGeometryBinary64Operations.writeSineCosine,
 ): IAutoMovieStagedCurve | number | IStopped {
   const { cubicRange, cubicValue, writeCubicPiece } = AutoMovieGeometryCubicPieceOperations;
   const whole: number = 2 * Math.PI;
@@ -59,15 +63,22 @@ export function writeWave(
           second / least.least,
           third / least.least,
         );
+    // Use the slowest base phase speed on the span. Adding a faint upper
+    // harmonic must never relax the rate bound for the other harmonics.
+    // For the Hermite residual E on a piece of length h, use the divided difference
+    // E[0,0,h,x,x] and the value error bound x²(h-x)² M4/24. On the first
+    // half this gives |E'| <= 2 x (h-x)² M4/24 <= h³ M4/81. Reflect on
+    // the second half. A value-only count can miss the rate between knots.
+    const forRate = ratePerRadian !== undefined && fourth > 0
+      ? Math.ceil(seconds * AutoMovieGeometryMath.pow(fourth / (81 * ratePerRadian * (whole / least.greatest)), 1 / 3))
+      : 0;
     // The product may need every knot, even where the wave alone can repeat.
     const count: number = Math.max(
+      forRate,
       countCubics(seconds, fourth, tolerance),
       Math.ceil((seconds * first) / least.least),
     );
-    if (writtenPieces + 1 + count > MOST_PIECES)
-      return writtenPieces +
-      1 +
-      count;
+    if (writtenPieces + count > MOST_PIECES) return writtenPieces + count;
     // Repeat periodic constant-period waves once their unrolled count is large enough to benefit from compression.
     if (periods.times.length === 2 && first === 0 && count >= COMPRESS_PIECES) {
       const period: number = periods.coefficients[0]!;
@@ -79,6 +90,10 @@ export function writeWave(
         periodEnd + (wholeCycles - 1) * (periodEnd - begin) === end
       ) {
         const countOne: number = Math.ceil(count / wholeCycles);
+        // Rounding each cycle up can exceed the budget even when the
+        // uniform count fits. A later scale can unroll all these pieces.
+        const expanded = countOne * wholeCycles;
+        if (expanded > MOST_PIECES) return expanded;
         const repTimes: Float64Array = new Float64Array(countOne + 1);
         const repCoeffs: Float64Array = new Float64Array(4 * countOne);
         repTimes[0] = begin;
@@ -221,7 +236,7 @@ export function writeWave(
       const harmonic: number = index + 1;
       const share: number = harmonic * at + ahead;
       const angle: number = whole * (share - Math.floor(share));
-      AutoMovieGeometryBinary64Operations.writeSineCosine(angle, sample, 0);
+      writeSineCosine(angle, sample, 0);
       value += amplitude * sample[0]!;
       rate += ((amplitude * whole * harmonic) / period) * sample[1]!;
     }

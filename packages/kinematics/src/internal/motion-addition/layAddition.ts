@@ -155,6 +155,8 @@ export function layAddition(
     return (error: number): ReturnType<typeof writeWave> => writeWave(
       shifted,
       given as IAutoMovieStagedCurve,
+      // The staged curve supplies both the value and its rate to the target.
+      error,
       error,
     );
   }
