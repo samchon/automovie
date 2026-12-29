@@ -6,9 +6,11 @@ import type {
   IAutoMovieCaptureSubject,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
+  IAutoMovieFilmSound,
   IAutoMovieInspectionDrawable,
   IAutoMovieMixFilmSound,
   IAutoMovieModel,
+  IAutoMovieProductionReader,
   IAutoMovieStagedMotion,
   IAutoMovieTransform,
 } from "@automovie/interface";
@@ -27,6 +29,7 @@ import {
 } from "../../index";
 import { InspectionScene } from "../test/render/InspectionScene";
 import { createModel } from "../test/engine/createModel";
+import { createTestProduction } from "../test/engine/createTestProduction";
 import { primitivePart } from "../test/engine/primitivePart";
 import { singleMaterial } from "../test/render/singleMaterial";
 import { prepareMarkFilmProduction } from "../production-admission/prepareMarkFilmProduction";
@@ -578,5 +581,118 @@ describe("stable identities", (): void => {
       { startFrame: 0, endFrame: 24, complete: false, identity: null, files: [] },
       { startFrame: 24, endFrame: 48, complete: false, identity: null, files: [] },
     ]);
+  });
+
+  test("prepares JSON-serializable soundSourcePreparation only when sound declares unresolved sources (#8847, #9001)", (): void => {
+    const baseProd: IAutoMovieProductionReader = createTestProduction(
+      [
+        { shot: "shot-a", duration: 0.5 },
+        { shot: "shot-b", duration: 0.5 },
+      ],
+      { numerator: 24, denominator: 1 },
+      "seq-describe-9001",
+    );
+    let cameraReads: number = 0;
+    let stagedReads: number = 0;
+    let layerReads: number = 0;
+    const trackedProd: IAutoMovieProductionReader = {
+      ...baseProd,
+      layerCamera(entryId, second) {
+        ++cameraReads;
+        return baseProd.layerCamera(entryId, second);
+      },
+      layerStaged(entryId, second) {
+        ++stagedReads;
+        return baseProd.layerStaged(entryId, second);
+      },
+      layer(entryId) {
+        ++layerReads;
+        return {
+          success: true,
+          value: {
+            type: "play",
+            entryId,
+            view: { draws: [] },
+          },
+        };
+      },
+    } as unknown as IAutoMovieProductionReader;
+
+    const baseScene: IAutoMovieRenderDrawScene = {
+      scene: new THREE.Scene(),
+      camera: new THREE.PerspectiveCamera(),
+      durationSeconds: 1,
+      fps: 24,
+      width: 64,
+      height: 64,
+      production: trackedProd,
+      seek: async (): Promise<void> => {},
+      dispose: (): void => {},
+    };
+
+    // 1. No sound, narration without source, and explicit place overriding source:
+    //    omit soundSourcePreparation with zero production sampling reads.
+    const noSoundSubject = describeDrawScene("no-sound", baseScene);
+    assert.equal(noSoundSubject.soundSourcePreparation, undefined);
+
+    const narrationSound: IAutoMovieFilmSound = {
+      lines: [{ id: "l1", text: "hi", language: "en", startFrame: 0, pcm: "l1.pcm", receipt: "l1.json" }],
+      cues: [],
+      speakers: [],
+    };
+    assert.equal(
+      describeDrawScene("narration", { ...baseScene, sound: narrationSound }).soundSourcePreparation,
+      undefined,
+    );
+
+    const explicitPlaceSound: IAutoMovieFilmSound = {
+      lines: [
+        {
+          id: "l1",
+          text: "hi",
+          language: "en",
+          startFrame: 0,
+          pcm: "l1.pcm",
+          receipt: "l1.json",
+          place: { keys: [{ frame: 0, position: { x: 1, y: 0, z: -2 } }] },
+          source: { type: "body", path: ["ball"] },
+        },
+      ],
+      cues: [],
+      speakers: [],
+    };
+    assert.equal(
+      describeDrawScene("explicit-place", { ...baseScene, sound: explicitPlaceSound })
+        .soundSourcePreparation,
+      undefined,
+    );
+    assert.equal(cameraReads, 0);
+    assert.equal(stagedReads, 0);
+    assert.equal(layerReads, 0);
+
+    // 2. Unresolved body source: prepares pure JSON soundSourcePreparation surviving CDP JSON round-trip,
+    //    without mutating scene.sound.
+    const sourcedSound: IAutoMovieFilmSound = {
+      lines: [
+        {
+          id: "l1",
+          text: "hi",
+          language: "en",
+          startFrame: 0,
+          pcm: "l1.pcm",
+          receipt: "l1.json",
+          source: { type: "body", path: ["ball"] },
+        },
+      ],
+      cues: [],
+      speakers: [],
+    };
+    const described = describeDrawScene("sourced", { ...baseScene, sound: sourcedSound });
+    assert.ok(described.soundSourcePreparation !== undefined);
+    assert.ok((described.soundSourcePreparation.lines?.l1?.place?.keys.length ?? 0) > 0);
+    assert.equal(sourcedSound.lines[0]?.place, undefined);
+    assert.ok(cameraReads > 0 && stagedReads > 0);
+    const roundTripped = JSON.parse(JSON.stringify(described)) as IAutoMovieCaptureSubject;
+    assert.deepEqual(roundTripped.soundSourcePreparation, described.soundSourcePreparation);
   });
 });

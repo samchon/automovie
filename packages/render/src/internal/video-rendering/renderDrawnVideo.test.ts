@@ -12,13 +12,18 @@ import type {
   IAutoMovieDrawnPass,
   IAutoMovieDrawnVideoResult,
   IAutoMovieFilmSound,
+  IAutoMovieProductionReader,
   IAutoMovieProductionSoundEvent,
   IAutoMovieDrawnSurfacePoint,
+  IAutoMovieSoundRoom,
   IAutoMovieTrackSeed,
   IAutoMovieTrackedPoint,
 } from "@automovie/interface";
+import * as THREE from "three";
 
+import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderDrawnVideoProps } from "../../draw/IAutoMovieRenderDrawnVideoProps";
+import { describeDrawScene } from "../draw-session/describeDrawScene";
 import { OUTLINE_PASS } from "../render-passes/OUTLINE_PASS";
 import { createDialogueReceiptFixture } from "../test/engine/createDialogueReceiptFixture";
 import { renderDrawnVideo } from "./renderDrawnVideo";
@@ -1150,5 +1155,354 @@ describe("renderDrawnVideo", (): void => {
       assert.deepEqual(checkpoints, Array.from({ length: count }, (_, i) => i));
       assert.deepEqual(result.cut, baseSchedule.deliveredCut);
     }
+  });
+
+  test("delivers staged sound sources across browser capture serialization and direct production reader (#8847, #9001)", async (): Promise<void> => {
+    const rate = { numerator: 24, denominator: 1 } as const;
+    const baseProd: IAutoMovieProductionReader = createTestProduction(
+      [
+        { shot: "shot-a", duration: 0.25 },
+        { shot: "shot-b", duration: 0.75 },
+      ],
+      rate,
+      "seq-video-9001",
+    );
+    let cartOffsetX: number = 4;
+    let siteOffsetX: number = 3;
+    let cameraReads: number = 0;
+    let stagedReads: number = 0;
+    let layerReads: number = 0;
+
+    const trackedProd: IAutoMovieProductionReader = {
+      ...baseProd,
+      layerCamera(entryId: string) {
+        ++cameraReads;
+        return {
+          success: true,
+          value: {
+            camera:
+              entryId === "play-0"
+                ? { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }
+                : { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 1, z: 0, w: 0 } },
+            projection: { fovDegrees: 45, near: 0.1, far: 100, aspect: 16 / 9, focalLengthMillimeters: 50 },
+          },
+        };
+      },
+      layerStaged(_entryId: string, second: number) {
+        ++stagedReads;
+        return {
+          success: true,
+          value: {
+            motion: { bodies: [{ id: "cart" }] },
+            sample: {
+              second,
+              side: "right",
+              bodies: [
+                {
+                  type: "present",
+                  frames: Float64Array.of(cartOffsetX, 0, -2, 0, 0, 0, 1),
+                  values: Float64Array.of(),
+                  loose: [],
+                },
+              ],
+            },
+          },
+        };
+      },
+      layer(entryId: string, second: number) {
+        ++layerReads;
+        return {
+          success: true,
+          value: {
+            type: "play",
+            entryId,
+            view: {
+              environment: {
+                id: "env-video-9001",
+                key: "k-video-9001",
+                placements: [
+                  {
+                    id: "kiosk",
+                    entryId: "kiosk",
+                    path: ["kiosk"],
+                    iterations: [],
+                    frame: {
+                      position: { x: siteOffsetX + second * 2, y: 0, z: -2 },
+                      rotation: { x: 0, y: 0, z: 0, w: 1 },
+                    },
+                    model: null,
+                    bounds: null,
+                    anchored: false,
+                    anchoredParts: [],
+                  },
+                ],
+                spaces: [],
+              },
+              draws: [
+                {
+                  placement: "kiosk",
+                  model: {
+                    affordances: [
+                      {
+                        id: "speaker",
+                        kind: "site",
+                        frame: {
+                          translation: { x: 1, y: 0, z: 0 },
+                          rotation: { x: 0, y: 0, z: 0, w: 1 },
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        };
+      },
+    } as unknown as IAutoMovieProductionReader;
+
+    const speech = createDialogueReceiptFixture({
+      line: "l1",
+      text: "hello",
+      samples: Float32Array.from(
+        { length: 24_000 },
+        (_: unknown, index: number): number =>
+          0.25 * AutoMovieGeometryMath.sin((2 * Math.PI * 1000 * index) / 48_000),
+      ),
+      sampleRate: 48_000,
+    });
+    const cueAudio = createDialogueReceiptFixture({
+      line: "cue",
+      text: "x",
+      samples: new Float32Array(24_000).fill(0.1),
+      sampleRate: 48_000,
+    });
+    const sources: Map<string, Uint8Array> = new Map([
+      ["l1.pcm", speech.pcm],
+      ["l1.json", speech.receiptBytes],
+      ["cue.wav", cueAudio.pcm],
+    ]);
+    const read = async (path: string): Promise<Uint8Array> => {
+      const found: Uint8Array | undefined = sources.get(path);
+      if (found === undefined) throw new Error(`missing ${path}`);
+      return found;
+    };
+
+    const hallRoom: IAutoMovieSoundRoom = {
+      id: "hall",
+      size: { volumeCubicMeters: 120, surfaceAreaSquareMeters: 140 },
+      reverberationTimeSeconds: 0.4,
+      faces: [
+        {
+          id: "floor",
+          outline: [
+            { x: -10, y: -2, z: -10 },
+            { x: -10, y: -2, z: 10 },
+            { x: 10, y: -2, z: 10 },
+            { x: 10, y: -2, z: -10 },
+          ],
+          absorption: { bands: [{ hz: 1000, absorption: 0.2 }] },
+        },
+        {
+          id: "ceil",
+          outline: [
+            { x: -10, y: 4, z: -10 },
+            { x: 10, y: 4, z: -10 },
+            { x: 10, y: 4, z: 10 },
+            { x: -10, y: 4, z: 10 },
+          ],
+          absorption: { bands: [{ hz: 1000, absorption: 0.2 }] },
+        },
+        {
+          id: "west",
+          outline: [
+            { x: -10, y: -2, z: -10 },
+            { x: -10, y: 4, z: -10 },
+            { x: -10, y: 4, z: 10 },
+            { x: -10, y: -2, z: 10 },
+          ],
+          absorption: { bands: [{ hz: 1000, absorption: 0.2 }] },
+        },
+        {
+          id: "east",
+          outline: [
+            { x: 10, y: -2, z: 10 },
+            { x: 10, y: 4, z: 10 },
+            { x: 10, y: 4, z: -10 },
+            { x: 10, y: -2, z: -10 },
+          ],
+          absorption: { bands: [{ hz: 1000, absorption: 0.2 }] },
+        },
+        {
+          id: "north",
+          outline: [
+            { x: 10, y: -2, z: -10 },
+            { x: 10, y: 4, z: -10 },
+            { x: -10, y: 4, z: -10 },
+            { x: -10, y: -2, z: -10 },
+          ],
+          absorption: { bands: [{ hz: 1000, absorption: 0.2 }] },
+        },
+        {
+          id: "south",
+          outline: [
+            { x: -10, y: -2, z: 10 },
+            { x: -10, y: 4, z: 10 },
+            { x: 10, y: 4, z: 10 },
+            { x: 10, y: -2, z: 10 },
+          ],
+          absorption: { bands: [{ hz: 1000, absorption: 0.2 }] },
+        },
+      ],
+    };
+
+    const sound: IAutoMovieFilmSound = {
+      lines: [
+        {
+          id: "l1",
+          text: "hello",
+          language: "en",
+          startFrame: 0,
+          pcm: "l1.pcm",
+          receipt: "l1.json",
+          source: { type: "body", path: ["cart"] },
+        },
+      ],
+      cues: [
+        {
+          id: "kiosk-cue",
+          asset: "cue.wav",
+          sourceDurationFrames: 12,
+          sourceOffsetFrame: 0,
+          startFrame: 0,
+          durationFrames: 12,
+          gain: 1,
+          fadeInFrames: 0,
+          fadeOutFrames: 0,
+          bus: "effects",
+          source: { type: "site", path: ["kiosk", "speaker"] },
+        },
+        {
+          id: "missing-cue",
+          asset: "cue.wav",
+          sourceDurationFrames: 6,
+          sourceOffsetFrame: 0,
+          startFrame: 0,
+          durationFrames: 6,
+          gain: 1,
+          fadeInFrames: 0,
+          fadeOutFrames: 0,
+          bus: "effects",
+          source: { type: "body", path: ["nonexistent"] },
+        },
+      ],
+      speakers: [],
+      rooms: [hallRoom],
+    };
+
+    const drawScene: IAutoMovieRenderDrawScene = {
+      scene: new THREE.Scene(),
+      camera: new THREE.PerspectiveCamera(),
+      durationSeconds: 1,
+      fps: 24,
+      width: 2,
+      height: 2,
+      sound,
+      production: trackedProd,
+      seek: async (): Promise<void> => {},
+      dispose: (): void => {},
+    };
+
+    // 1. Browser capture describeDrawScene -> JSON CDP round-trip -> Node renderDrawnVideo (without production prop)
+    //    matches direct in-process renderDrawnVideo({ production }) bit-for-bit on soundtrack WAV, digest, and warnings!
+    const describedSubject: IAutoMovieCaptureSubject = describeDrawScene("staged-video", drawScene);
+    const serializedSubject: IAutoMovieCaptureSubject = JSON.parse(
+      JSON.stringify(describedSubject),
+    ) as IAutoMovieCaptureSubject;
+    assert.ok(serializedSubject.soundSourcePreparation !== undefined);
+
+    const subjectWithoutPrep: IAutoMovieCaptureSubject = { ...serializedSubject };
+    delete subjectWithoutPrep.soundSourcePreparation;
+
+    const viaSerialized: IHost = host(serializedSubject, { read });
+    const viaLiveReader: IHost = host(subjectWithoutPrep, { read, production: trackedProd });
+    const serializedOutcome = await renderDrawnVideo(viaSerialized.props);
+    const liveOutcome = await renderDrawnVideo(viaLiveReader.props);
+    const serializedVideo: IAutoMovieDrawnVideoResult = requireVideoValue(serializedOutcome);
+    const liveVideo: IAutoMovieDrawnVideoResult = requireVideoValue(liveOutcome);
+
+    assert.ok(serializedVideo.sound !== undefined && liveVideo.sound !== undefined);
+    assert.ok(viaSerialized.files.has("frames/soundtrack.wav"));
+    assert.equal(serializedVideo.sound.sha256, liveVideo.sound.sha256);
+    assert.deepEqual(
+      viaSerialized.files.get("frames/soundtrack.wav"),
+      viaLiveReader.files.get("frames/soundtrack.wav"),
+    );
+    assert.deepEqual(
+      (serializedOutcome.warnings ?? []).map((w) => w.reason),
+      (liveOutcome.warnings ?? []).map((w) => w.reason),
+    );
+    assert.ok(
+      (serializedOutcome.warnings ?? []).some((w) => w.reason.includes("nonexistent")),
+      "missing source warning must surface from serialized video delivery",
+    );
+
+    // 2. Trajectory edit & restore with identical sound list and recordings:
+    //    re-describing after moving cart/site changes soundtrack.wav; restoring restores exact bytes!
+    cartOffsetX = -4;
+    siteOffsetX = -3;
+    const editedSubject: IAutoMovieCaptureSubject = JSON.parse(
+      JSON.stringify(describeDrawScene("staged-video", drawScene)),
+    ) as IAutoMovieCaptureSubject;
+    const viaEdited: IHost = host(editedSubject, { read });
+    const editedVideo: IAutoMovieDrawnVideoResult = requireVideoValue(
+      await renderDrawnVideo(viaEdited.props),
+    );
+    assert.notEqual(editedVideo.sound?.sha256, liveVideo.sound?.sha256);
+    assert.notDeepEqual(
+      viaEdited.files.get("frames/soundtrack.wav"),
+      viaLiveReader.files.get("frames/soundtrack.wav"),
+    );
+
+    cartOffsetX = 4;
+    siteOffsetX = 3;
+    const restoredSubject: IAutoMovieCaptureSubject = JSON.parse(
+      JSON.stringify(describeDrawScene("staged-video", drawScene)),
+    ) as IAutoMovieCaptureSubject;
+    const viaRestored: IHost = host(restoredSubject, { read });
+    const restoredVideo: IAutoMovieDrawnVideoResult = requireVideoValue(
+      await renderDrawnVideo(viaRestored.props),
+    );
+    assert.equal(restoredVideo.sound?.sha256, liveVideo.sound?.sha256);
+    assert.deepEqual(
+      viaRestored.files.get("frames/soundtrack.wav"),
+      viaLiveReader.files.get("frames/soundtrack.wav"),
+    );
+
+    // 3. Silent and transparent deliveries skip audio mixing and source sampling completely.
+    const camBefore: number = cameraReads;
+    const stagedBefore: number = stagedReads;
+    const layerBefore: number = layerReads;
+    const silentHost: IHost = host(subjectWithoutPrep, {
+      silent: true,
+      production: trackedProd,
+    });
+    const transparentHost: IHost = host(subjectWithoutPrep, {
+      background: "transparent",
+      production: trackedProd,
+    });
+    const silentResult: IAutoMovieDrawnVideoResult = requireVideoValue(
+      await renderDrawnVideo(silentHost.props),
+    );
+    const transparentResult: IAutoMovieDrawnVideoResult = requireVideoValue(
+      await renderDrawnVideo(transparentHost.props),
+    );
+    assert.equal(silentResult.sound, undefined);
+    assert.equal(transparentResult.sound, undefined);
+    assert.equal(silentHost.files.has("frames/soundtrack.wav"), false);
+    assert.equal(transparentHost.files.has("frames/soundtrack.wav"), false);
+    assert.equal(cameraReads, camBefore);
+    assert.equal(stagedReads, stagedBefore);
+    assert.equal(layerReads, layerBefore);
   });
 });

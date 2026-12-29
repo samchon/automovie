@@ -241,6 +241,12 @@ export async function renderDrawnVideo(
         ...(subject.soundEventPreparation === undefined
           ? {}
           : { eventPreparation: subject.soundEventPreparation }),
+        ...(props.production === undefined
+          ? {}
+          : { production: props.production }),
+        ...(subject.soundSourcePreparation === undefined
+          ? {}
+          : { sourcePreparation: subject.soundSourcePreparation }),
       },
       soundtrack,
       write: props.write,
