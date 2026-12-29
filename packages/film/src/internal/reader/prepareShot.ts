@@ -437,6 +437,7 @@ export function prepareShot(
   function detachEnvironmentData(input: unknown): unknown {
     return AutoMovieGeometryPlainContentOperations.copyPlainContent(input);
   }
+  const timedSpanVisuals: { readonly from: number; readonly visual: IStateVisual | null }[] = [];
   if (envTimeline && envTimeline.length > 0 && environment !== null && stage !== null) {
     const baseDecl: IAutoMovieEnvironmentDeclaration | null =
       typeof request.run === "function"
@@ -473,39 +474,47 @@ export function prepareShot(
     if (baseDecl !== null) {
       for (const snap of envTimeline) {
         const matched = matchingEntriesOf(snap.choices);
-        if (matched.length === 0) continue;
-        const comboKey = JSON.stringify(matched);
-        if (timedVisuals.has(comboKey)) continue;
-        let declForState: IAutoMovieEnvironmentDeclaration = baseDecl;
-        for (const item of matched) {
-          declForState = applySubPathChoices(declForState, item.subPath, item.choices);
+        if (matched.length === 0) {
+          timedSpanVisuals.push({ from: snap.from, visual: null });
+          continue;
         }
-        const compiled = take(
-          "scene",
-          "The environment state layout is unavailable.",
-          request.environment.compile(declForState),
-        );
-        if (!compiled) continue;
-        const stateDraws = display
-          ? (take(
-              "scene",
-              "The environment state is drawn without its surfaces.",
-              stages.display(compiled),
-            ) ?? [])
-          : [];
-        const stateInstances =
-          display && typeof request.environment.instances === "function"
-            ? (take(
-                "scene",
-                "The environment state is drawn without its instanced sets.",
-                stages.instances(compiled),
-              ) ?? [])
-            : [];
-        timedVisuals.set(comboKey, {
-          stage: compiled,
-          draws: stateDraws,
-          instances: stateInstances,
-        });
+        const comboKey = JSON.stringify(matched);
+        let visual = timedVisuals.get(comboKey);
+        if (!visual) {
+          let declForState: IAutoMovieEnvironmentDeclaration = baseDecl;
+          for (const item of matched) {
+            declForState = applySubPathChoices(declForState, item.subPath, item.choices);
+          }
+          const compiled = take(
+            "scene",
+            "The environment state layout is unavailable.",
+            request.environment.compile(declForState),
+          );
+          if (compiled) {
+            const stateDraws = display
+              ? (take(
+                  "scene",
+                  "The environment state is drawn without its surfaces.",
+                  stages.display(compiled),
+                ) ?? [])
+              : [];
+            const stateInstances =
+              display && typeof request.environment.instances === "function"
+                ? (take(
+                    "scene",
+                    "The environment state is drawn without its instanced sets.",
+                    stages.instances(compiled),
+                  ) ?? [])
+                : [];
+            visual = {
+              stage: compiled,
+              draws: stateDraws,
+              instances: stateInstances,
+            };
+            timedVisuals.set(comboKey, visual);
+          }
+        }
+        timedSpanVisuals.push({ from: snap.from, visual: visual ?? null });
       }
     }
   }
@@ -517,12 +526,12 @@ export function prepareShot(
     readonly draws: readonly IAutoMovieCompilerEnvironment.IDraw[];
     readonly instances: readonly IAutoMovieCompilerEnvironment.IInstances[];
   } => {
-    if (!envTimeline || timedVisuals.size === 0) {
+    if (timedSpanVisuals.length === 0) {
       return { stage, draws, instances };
     }
-    let chosen = envTimeline[0]!;
-    for (let i: number = 1; i < envTimeline.length; ++i) {
-      const entry = envTimeline[i]!;
+    let chosen = timedSpanVisuals[0]!;
+    for (let i: number = 1; i < timedSpanVisuals.length; ++i) {
+      const entry = timedSpanVisuals[i]!;
       if (side === "left") {
         if (entry.from < shotSecond) chosen = entry;
         else break;
@@ -531,10 +540,7 @@ export function prepareShot(
         else break;
       }
     }
-    const matched = matchingEntriesOf(chosen.choices);
-    if (matched.length === 0) return { stage, draws, instances };
-    const hit = timedVisuals.get(JSON.stringify(matched));
-    return hit ?? { stage, draws, instances };
+    return chosen.visual ?? { stage, draws, instances };
   };
   function anchor(
     path: IAutoMovieEnvironmentAnchor["path"],

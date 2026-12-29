@@ -1705,6 +1705,212 @@ describe("What a staging wants to have reported", (): void => {
       const faultRes = compiler.staging.compile({ staging: "fault-propagates" });
       assert.equal(faultRes.success, false, "Compile fault in switched environment state must propagate");
       assert.ok(faultRes.errors.some((e) => e.reason.includes("faulty-market")), JSON.stringify(faultRes.errors));
+
+      // 12. Canonical occurrence identity catches alias conflict (`["marketBody"]` vs `["market"]`
+      //     addressing the same unique body at the same instant).
+      const aliasConflictStaging: IAutoMovieStaging = {
+        type: "staging",
+        id: "alias-conflict",
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        gravity: { x: 0, y: -9.81, z: 0 },
+        clearance: null,
+        end: { type: "instant", id: "stop" },
+        bodies: [
+          {
+            id: "marketBody",
+            rig: { type: "reference", target: "environment", id: "market" },
+            fixed: true,
+            start: { in: { type: "world" }, place: origin },
+          },
+        ],
+        statements: [
+          { type: "instant", id: "crash", at: { type: "second", second: 1.0 } },
+          { type: "instant", id: "stop", at: { type: "second", second: 2.0 } },
+          { type: "set", id: "byBody", occurrence: ["marketBody"], axis: "stall", to: "wrecked", at: { type: "instant", id: "crash" } },
+          { type: "set", id: "byDecl", occurrence: ["market"], axis: "stall", to: "open", at: { type: "instant", id: "crash" } },
+        ],
+      };
+      assert.ok(compiler.add(aliasConflictStaging).success);
+      const aliasConflictRes = compiler.staging.compile({ staging: "alias-conflict" });
+      assert.equal(aliasConflictRes.success, false, "Aliased body/decl occurrence conflict must fail");
+      assert.ok(
+        aliasConflictRes.errors.some(
+          (e) => e.kind === "conflict" && e.reason.includes("byBody") && e.reason.includes("byDecl"),
+        ),
+        JSON.stringify(aliasConflictRes.errors),
+      );
+      assert.equal(
+        evaluateEnvironmentAxisChanges.sampleState(aliasConflictRes.value!.motion.environmentStates!, 1.0, "right")
+          ?.choices['["marketBody"]']?.stall,
+        "wrecked",
+      );
+
+      // 13. Blocker removed BEFORE mover arrives on its active span produces NO false positive.
+      const blockerClearedBeforeArrival = makeMarketStaging(
+        "route-cleared-before-arrival",
+        0.4,
+        [
+          { type: "instant", id: "start", at: { type: "second", second: 0 } },
+          { type: "instant", id: "clearEarly", at: { type: "second", second: 0.7 } },
+          { type: "set", id: "stormBrief", occurrence: ["market"], axis: "weather", to: "rain", at: { type: "instant", id: "crash" } },
+          { type: "set", id: "dryBeforeArrival", occurrence: ["market"], axis: "weather", to: "dry", at: { type: "instant", id: "clearEarly" } },
+          {
+            type: "path",
+            id: "walkLate",
+            during: { type: "interval", from: { type: "instant", id: "start" }, to: { type: "instant", id: "stop" } },
+            course: {
+              type: "points",
+              frame: { type: "body", body: "walker" },
+              in: { type: "world" },
+              points: [
+                { place: { x: 0, y: 0.02, z: 2 } },
+                { place: { x: 4, y: 0.02, z: 2 } },
+              ],
+              attitude: { type: "free" },
+            },
+            pace: { type: "even", ramp: 0.1 },
+          },
+        ],
+        [
+          {
+            id: "walker",
+            rig: { type: "reference", target: "rig", id: "ball" },
+            start: { in: { type: "world" }, place: { position: { x: 0, y: 0.02, z: 2 }, rotation: still } },
+          },
+        ],
+      );
+      assert.ok(compiler.add(blockerClearedBeforeArrival).success);
+      const clearedBeforeRes = compiler.staging.compile({ staging: "route-cleared-before-arrival" });
+      assert.ok(clearedBeforeRes.success, JSON.stringify(clearedBeforeRes.success ? null : clearedBeforeRes.errors));
+
+      // 14. Real shared-declaration two-occurrence Film proof: ONE shared stall part-space layout
+      //     instantiated twice (`stallA`, `stallB`) inside ONE market environment in BOTH child
+      //     declaration orderings (`[stallA, stallB]` and `[stallB, stallA]`). Changing ONLY
+      //     `[market, stallA]` switches `stallA` in the Film view while `stallB` keeps `canopy`
+      //     and identical frame, id and lighting.
+      const sharedStallLayout: NonNullable<IAutoMovieEnvironmentDeclaration["space"]>["layout"] = {
+        type: "environment",
+        id: "shared-stall-layout",
+        axes: { stall: ["open", "wrecked"] },
+        choices: { stall: "open" },
+        entries: stallDecl.entries,
+      };
+      for (const order of [["stallA", "stallB"], ["stallB", "stallA"]] as const) {
+        const envId = `shared-market-${order[0]}-${order[1]}`;
+        const sharedEnv: IAutoMovieEnvironmentDeclaration = {
+          type: "environment",
+          id: envId,
+          entries: [],
+          space: {
+            type: "space",
+            id: `${envId}-root`,
+            places: [],
+            children: order.map((childName, idx) => ({
+              name: childName,
+              frame: { xyz: [idx * 10, 0, 0] as const, xyzw: [0, 0, 0, 1] as const },
+              space: { type: "space", id: "shared-stall-space", places: [], layout: sharedStallLayout },
+            })),
+          },
+        };
+        const sharedStaging: IAutoMovieStaging = {
+          type: "staging",
+          id: `staging-${envId}`,
+          tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+          gravity: { x: 0, y: -9.81, z: 0 },
+          clearance: null,
+          end: { type: "instant", id: "stop" },
+          bodies: [
+            { id: envId, rig: { type: "reference", target: "environment", id: envId }, fixed: true, start: { in: { type: "world" }, place: origin } },
+          ],
+          statements: [
+            { type: "instant", id: "hit", at: { type: "second", second: 0.5 } },
+            { type: "instant", id: "stop", at: { type: "second", second: 1.0 } },
+            { type: "set", id: "wreckChildA", occurrence: [envId, "stallA"], axis: "stall", to: "wrecked", at: { type: "instant", id: "hit" } },
+          ],
+        };
+        const sharedSeq: IAutoMovieSequence = {
+          type: "sequence",
+          id: `film-${envId}`,
+          name: envId,
+          rate: { numerator: 24, denominator: 1 },
+          entries: [
+            { type: "play", id: "play-shared", shot: makeShot(`shot-${envId}`, `staging-${envId}`, envId, 1.0), playbackRate: 1, trim: null, transition: null },
+          ],
+        };
+        assert.ok(
+          compiler.add(sharedEnv).success &&
+          compiler.add(sharedStaging).success &&
+          compiler.add(sharedSeq).success,
+        );
+        const prepShared = compiler.film.prepare(`film-${envId}`);
+        assert.ok(prepShared.success, JSON.stringify(prepShared.success ? null : prepShared.errors));
+        executed.splice(0);
+        const beforeShared = prepShared.value.read(0.2);
+        const afterShared = prepShared.value.read(0.8);
+        assert.ok(beforeShared.success && afterShared.success);
+        assert.equal(executed.filter((n) => n === "environment.layout").length, 0);
+        assert.ok(beforeShared.value.picture.type === "play" && afterShared.value.picture.type === "play");
+        const beforePlacements = beforeShared.value.picture.view.environment!.placements;
+        const afterPlacements = afterShared.value.picture.view.environment!.placements;
+        const pathsOf = (list: typeof beforePlacements): readonly string[] =>
+          list.map((p) => p.path.join("/")).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+        assert.deepEqual(pathsOf(beforePlacements), [
+          "stallA/canopy/facade",
+          "stallA/frame/facade",
+          "stallB/canopy/facade",
+          "stallB/frame/facade",
+        ]);
+        assert.deepEqual(pathsOf(afterPlacements), [
+          "stallA/frame/facade",
+          "stallB/canopy/facade",
+          "stallB/frame/facade",
+        ]);
+        const bCanopyBefore = beforePlacements.find((p) => p.path[0] === "stallB" && p.path[1] === "canopy")!;
+        const bCanopyAfter = afterPlacements.find((p) => p.path[0] === "stallB" && p.path[1] === "canopy")!;
+        assert.equal(bCanopyAfter.id, bCanopyBefore.id);
+        assert.deepEqual(bCanopyAfter.frame, bCanopyBefore.frame);
+        assert.deepEqual(afterShared.value.picture.view.lighting, beforeShared.value.picture.view.lighting);
+      }
+
+      // 15. Body id != declaration id (`marketBody` -> `market`): Film switches cleanly across
+      //     before/at/after with 0 `environment.layout` executions on repeated/warm reads.
+      const aliasedFilmStaging: IAutoMovieStaging = {
+        type: "staging",
+        id: "aliased-film-staging",
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        gravity: { x: 0, y: -9.81, z: 0 },
+        clearance: null,
+        end: { type: "instant", id: "stop" },
+        bodies: [
+          { id: "marketBody", rig: { type: "reference", target: "environment", id: "market" }, fixed: true, start: { in: { type: "world" }, place: origin } },
+        ],
+        statements: [
+          { type: "instant", id: "crash", at: { type: "second", second: 1.0 } },
+          { type: "instant", id: "stop", at: { type: "second", second: 2.0 } },
+          { type: "set", id: "wreckAliased", occurrence: ["marketBody"], axis: "stall", to: "wrecked", at: { type: "instant", id: "crash" } },
+        ],
+      };
+      const aliasedSeq: IAutoMovieSequence = {
+        type: "sequence",
+        id: "aliased-market-film",
+        name: "AliasedMarket",
+        rate: { numerator: 24, denominator: 1 },
+        entries: [
+          { type: "play", id: "play-aliased", shot: makeShot("shot-aliased", "aliased-film-staging", "market", 2.0), playbackRate: 1, trim: null, transition: null },
+        ],
+      };
+      assert.ok(compiler.add(aliasedFilmStaging).success && compiler.add(aliasedSeq).success);
+      const prepAliased = compiler.film.prepare("aliased-market-film");
+      assert.ok(prepAliased.success, JSON.stringify(prepAliased.success ? null : prepAliased.errors));
+      executed.splice(0);
+      const aliasedBefore = prepAliased.value.read(0.5);
+      const aliasedAfter = prepAliased.value.read(1.5);
+      const aliasedWarm = prepAliased.value.read(1.5);
+      assert.ok(aliasedBefore.success && aliasedAfter.success && aliasedWarm.success);
+      assert.equal(executed.filter((n) => n === "environment.layout").length, 0);
+      assert.deepEqual(envIdsOf(aliasedBefore), ["bench", "lamp", "stall_open"]);
+      assert.deepEqual(envIdsOf(aliasedAfter), ["lamp", "stall_rubble"]);
+      assert.deepEqual(envIdsOf(aliasedWarm), ["lamp", "stall_rubble"]);
     } finally {
       compiler.close();
     }

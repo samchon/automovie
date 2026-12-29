@@ -117,12 +117,14 @@ export function evaluateEnvironmentAxisChanges(
       };
     }
     const subPath = occurrence.slice(1);
+    const canonical: readonly [string, ...string[]] = [matched.bodyId, ...subPath];
+    const occKey: string = JSON.stringify(canonical);
     if (subPath.length === 0) {
       return {
         status: "ok",
         meta: {
-          occKey: JSON.stringify(occurrence),
-          occurrence,
+          occKey,
+          occurrence: canonical,
           bodyId: matched.bodyId,
           decl: matched.decl,
           subPath,
@@ -138,8 +140,8 @@ export function evaluateEnvironmentAxisChanges(
     return {
       status: "ok",
       meta: {
-        occKey: JSON.stringify(occurrence),
-        occurrence,
+        occKey,
+        occurrence: canonical,
         bodyId: matched.bodyId,
         decl: matched.decl,
         subPath,
@@ -751,70 +753,146 @@ export function evaluateEnvironmentAxisChanges(
     });
   }
 
-  // Prepare one motion reader lazily only when a declared path crosses a transition.
-  const sampledRemainder = (
+  // Prepare one motion reader lazily per mover body, preserving any prepare findings, and sample
+  // active spans adaptively using staging distance/time tolerances rather than a fixed step count.
+  const readersByBody = new Map<
+    number,
+    ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare>["value"]
+  >();
+  const getMotionReader = (
     bodyIndex: number,
-    fromSecond: number,
-    toSecond: number,
-  ): readonly IAutoMovieVector3[] => {
+  ): ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare>["value"] => {
+    const cached = readersByBody.get(bodyIndex);
+    if (cached !== undefined) return cached;
     const prepared = AutoMovieKinematicsMotionPlaying.prepare({
       motion,
       bodies: new Int32Array([bodyIndex]),
     });
-    const reader = prepared.value;
-    const span: number = Math.max(0, toSecond - fromSecond);
-    const steps: number = Math.max(8, Math.min(64, Math.ceil(span * 16)));
-    const pts: IAutoMovieVector3[] = [];
-    for (let s: number = 0; s <= steps; ++s) {
-      const sec: number = fromSecond + (span * s) / steps;
-      const side: AutoMovieCompilerSide = s === steps ? "left" : "right";
+    if (!prepared.success) {
+      for (const err of prepared.errors) {
+        findings.push(
+          axisFinding(
+            staging.id,
+            err.kind,
+            ["bodies"],
+            motion.bodies[bodyIndex]?.id ?? String(bodyIndex),
+            err.reason,
+            err.fix,
+          ),
+        );
+      }
+    }
+    readersByBody.set(bodyIndex, prepared.value);
+    return prepared.value;
+  };
+
+  const maxChord: number = Math.max(staging.tolerance.distance * 25, 0.05);
+  const sampleCompiledSpan = (
+    bodyIndex: number,
+    fromSecond: number,
+    toSecond: number,
+  ): readonly IAutoMovieVector3[] => {
+    const reader = getMotionReader(bodyIndex);
+    const readAt = (sec: number, side: AutoMovieCompilerSide): IAutoMovieVector3 | null => {
       const sample = reader.read({ second: sec, side });
       const bodySample = sample.bodies[bodyIndex];
       if (bodySample?.type === "present" && bodySample.frames.length >= 3) {
-        pts.push({
+        return {
           x: bodySample.frames[0]!,
           y: bodySample.frames[1]!,
           z: bodySample.frames[2]!,
-        });
+        };
       }
+      return null;
+    };
+    const span: number = Math.max(0, toSecond - fromSecond);
+    if (span <= timeTol) return [];
+    const baseStep: number = Math.max(staging.tolerance.time * 100, 0.1);
+    const initialSegments: number = Math.max(4, Math.ceil(span / baseStep));
+    const samples: { readonly t: number; readonly p: IAutoMovieVector3 }[] = [];
+    for (let s: number = 0; s <= initialSegments; ++s) {
+      const sec: number = fromSecond + (span * s) / initialSegments;
+      const side: AutoMovieCompilerSide = s === initialSegments ? "left" : "right";
+      const pt = readAt(sec, side);
+      if (pt !== null) samples.push({ t: sec, p: pt });
     }
-    return pts;
+    if (samples.length < 2) return samples.map((s) => s.p);
+
+    const out: IAutoMovieVector3[] = [samples[0]!.p];
+    const bisect = (
+      t0: number,
+      p0: IAutoMovieVector3,
+      t1: number,
+      p1: IAutoMovieVector3,
+      depth: number,
+    ): void => {
+      const chord: number = AutoMovieGeometryMath.hypot(
+        p1.x - p0.x,
+        AutoMovieGeometryMath.hypot(p1.y - p0.y, p1.z - p0.z),
+      );
+      if (chord > maxChord && depth < 12 && t1 - t0 > timeTol * 2) {
+        const tm: number = 0.5 * (t0 + t1);
+        const pm = readAt(tm, "right");
+        if (pm !== null) {
+          bisect(t0, p0, tm, pm, depth + 1);
+          bisect(tm, pm, t1, p1, depth + 1);
+          return;
+        }
+      }
+      out.push(p1);
+    };
+    for (let i: number = 0; i + 1 < samples.length; ++i) {
+      bisect(samples[i]!.t, samples[i]!.p, samples[i + 1]!.t, samples[i + 1]!.p, 0);
+    }
+    return out;
   };
 
-  // Check each active route whose remaining segment after a transition is blocked by a newly added placement.
+  // Check each active route over each piecewise-constant timeline span strictly after route start
+  // against ONLY placements newly active during that span (so blockers removed before arrival never
+  // produce false positives).
   for (const rc of routeChecks) {
-    for (const tr of transitions) {
-      if (tr.second <= rc.startSecond + timeTol || tr.second >= rc.endSecond - timeTol) continue;
-      let remainingWaypoints: readonly IAutoMovieVector3[] = [];
+    const startSnap = sampleEnvironmentState(timeline, rc.startSecond, "right");
+    const startGrouped = startSnap ? groupChoicesByBody(startSnap.choices) : new Map();
+    let blockedReported: boolean = false;
+    for (let k: number = 0; k < timeline.length; ++k) {
+      const snap = timeline[k]!;
+      if (snap.from <= rc.startSecond + timeTol) continue;
+      const spanStart: number = Math.max(rc.startSecond, snap.from);
+      const nextFrom: number = timeline[k + 1]?.from ?? rc.endSecond;
+      const spanEnd: number = Math.min(rc.endSecond, nextFrom);
+      if (spanEnd <= spanStart + timeTol) continue;
+
+      let spanWaypoints: readonly IAutoMovieVector3[] = [];
       if (rc.moverBodyIndex !== undefined) {
-        remainingWaypoints = sampledRemainder(rc.moverBodyIndex, tr.second, rc.endSecond);
+        spanWaypoints = sampleCompiledSpan(rc.moverBodyIndex, spanStart, spanEnd);
       }
-      if (remainingWaypoints.length < 2 && rc.waypoints !== undefined) {
-        const frac: number = (tr.second - rc.startSecond) / (rc.endSecond - rc.startSecond);
-        remainingWaypoints = remainingPolyline(rc.waypoints, frac);
+      if (spanWaypoints.length < 2 && rc.waypoints !== undefined) {
+        const dur: number = rc.endSecond - rc.startSecond;
+        const f0: number = (spanStart - rc.startSecond) / dur;
+        const f1: number = (spanEnd - rc.startSecond) / dur;
+        spanWaypoints = polylineSubSpan(rc.waypoints, f0, f1);
       }
-      if (remainingWaypoints.length < 2) continue;
-      const beforeGrouped = groupChoicesByBody(tr.before);
-      const afterGrouped = groupChoicesByBody(tr.after);
-      let blockedReported: boolean = false;
+      if (spanWaypoints.length < 2) continue;
+
+      const activeGrouped = groupChoicesByBody(snap.choices);
       for (const bodyId of rc.targetBodyIds) {
-        const beforeEntries = beforeGrouped.get(bodyId);
-        const afterEntries = afterGrouped.get(bodyId);
-        if (!beforeEntries || !afterEntries) continue;
-        const prevLayout = layoutCache.get(bodyStateKey(bodyId, beforeEntries));
-        const nextLayout = layoutCache.get(bodyStateKey(bodyId, afterEntries));
-        if (!prevLayout || !nextLayout) continue;
-        const prevIds = new Set(prevLayout.placements.map((p) => p.id));
-        const added = nextLayout.placements.filter((p) => !prevIds.has(p.id) && p.bounds !== null);
-        for (const blocker of added) {
-          if (routeSegmentHitsBounds(remainingWaypoints, blocker.bounds!)) {
+        const startEntries = startGrouped.get(bodyId);
+        const activeEntries = activeGrouped.get(bodyId);
+        if (!startEntries || !activeEntries) continue;
+        const startLayout = layoutCache.get(bodyStateKey(bodyId, startEntries));
+        const activeLayout = layoutCache.get(bodyStateKey(bodyId, activeEntries));
+        if (!startLayout || !activeLayout) continue;
+        const startIds = new Set(startLayout.placements.map((p) => p.id));
+        const activeAdded = activeLayout.placements.filter((p) => !startIds.has(p.id) && p.bounds !== null);
+        for (const blocker of activeAdded) {
+          if (routeSegmentHitsBounds(spanWaypoints, blocker.bounds!)) {
             findings.push(
               axisFinding(
                 staging.id,
                 "missed",
                 rc.statementIndex !== undefined ? ["statements", rc.statementIndex] : ["statements"],
                 rc.id,
-                `Route "${rc.id}" remainder is blocked by "${blocker.path.join("/")}" after environment state change at ${tr.second} s.`,
+                `Route "${rc.id}" remainder is blocked by "${blocker.path.join("/")}" after environment state change at ${snap.from} s.`,
                 "Re-plan the route remainder from the state active at that instant.",
               ),
             );
@@ -824,6 +902,7 @@ export function evaluateEnvironmentAxisChanges(
         }
         if (blockedReported) break;
       }
+      if (blockedReported) break;
     }
   }
 
@@ -1012,13 +1091,15 @@ function pointToBoundsDistance(
   return AutoMovieGeometryMath.hypot(dx, AutoMovieGeometryMath.hypot(dy, dz));
 }
 
-function remainingPolyline(
+function polylineSubSpan(
   waypoints: readonly IAutoMovieVector3[],
-  fraction: number,
+  startFraction: number,
+  endFraction: number,
 ): readonly IAutoMovieVector3[] {
   if (waypoints.length < 2) return waypoints;
-  if (fraction <= 0) return waypoints;
-  if (fraction >= 1) return [waypoints[waypoints.length - 1]!];
+  const f0: number = Math.min(1, Math.max(0, startFraction));
+  const f1: number = Math.min(1, Math.max(f0, endFraction));
+  if (f1 <= f0) return [];
   const segLengths: number[] = [];
   let total: number = 0;
   for (let i: number = 0; i + 1 < waypoints.length; ++i) {
@@ -1029,23 +1110,34 @@ function remainingPolyline(
     total += len;
   }
   if (total <= 1e-12) return waypoints;
-  let target: number = total * fraction;
+  const d0: number = total * f0;
+  const d1: number = total * f1;
+  const out: IAutoMovieVector3[] = [];
+  let acc: number = 0;
   for (let i: number = 0; i < segLengths.length; ++i) {
     const segLen = segLengths[i]!;
-    if (target <= segLen + 1e-12 && segLen > 1e-12) {
+    const nextAcc: number = acc + segLen;
+    if (nextAcc >= d0 - 1e-12 && acc <= d1 + 1e-12 && segLen > 1e-12) {
       const a = waypoints[i]!;
       const b = waypoints[i + 1]!;
-      const u: number = Math.min(1, Math.max(0, target / segLen));
-      const cut: IAutoMovieVector3 = {
-        x: a.x + (b.x - a.x) * u,
-        y: a.y + (b.y - a.y) * u,
-        z: a.z + (b.z - a.z) * u,
-      };
-      return [cut, ...waypoints.slice(i + 1)];
+      const u0: number = Math.min(1, Math.max(0, (d0 - acc) / segLen));
+      const u1: number = Math.min(1, Math.max(0, (d1 - acc) / segLen));
+      if (out.length === 0) {
+        out.push({
+          x: a.x + (b.x - a.x) * u0,
+          y: a.y + (b.y - a.y) * u0,
+          z: a.z + (b.z - a.z) * u0,
+        });
+      }
+      out.push({
+        x: a.x + (b.x - a.x) * u1,
+        y: a.y + (b.y - a.y) * u1,
+        z: a.z + (b.z - a.z) * u1,
+      });
     }
-    target -= segLen;
+    acc = nextAcc;
   }
-  return [waypoints[waypoints.length - 1]!];
+  return out;
 }
 
 function routeSegmentHitsBounds(
