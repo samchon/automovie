@@ -35,6 +35,7 @@ test("lays a cup's lid on its rim and stands a straw in it", () => {
   readObjects(
     {
       cup: Beverage.part({ kind: "takeawayCup" }),
+      wider: Beverage.part({ kind: "takeawayCup", lowerDiameter: 0.076, lid: false }),
       open: Beverage.part({ kind: "takeawayCup", lid: false }),
       straw: Beverage.part({ kind: "takeawayCup", straw }),
       lid: Beverage.part({ kind: "takeawayLid" }),
@@ -46,7 +47,13 @@ test("lays a cup's lid on its rim and stands a straw in it", () => {
     ({ site, weigh }) => {
       // The cup is 11 cm high, and its lid's plate 0.6 of 12 mm over the rim.
       assertTriple(site("cup", "lidEdge").at, [0, 0.11 + 0.0072, 0], "lid on the cup");
-      assertTriple(site("open", "lip").at, [0, 0.11, 0.041 - 0.0006], "rim without a lid");
+      assertTriple(site("open", "lip").at, [0, 0.11, 0.045 - 0.0006], "rim without a lid");
+      // Widening only the lower wall by 8 mm shifts each mid-sleeve contact 2 mm.
+      for (const [id, radius] of [["open", 0.0375], ["wider", 0.0395]] as const) {
+        assertTriple(site(id, "leftGrip").at, [radius, 0.06, 0], id);
+        assertTriple(site(id, "rightGrip").at, [-radius, 0.06, 0], id);
+        assertTriple(site(id, "lip").at, [0, 0.11, 0.0444], id);
+      }
       const lip = site("lid", "lip").at;
       assertTriple(site("cup", "lip").at, [lip[0], lip[1] + 0.11, lip[2]], "spout");
       // Another lid comes to the rim by its base as the own one does.

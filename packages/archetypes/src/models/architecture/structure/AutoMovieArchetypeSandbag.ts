@@ -107,8 +107,9 @@ export namespace AutoMovieArchetypeSandbag {
 
   /**
    * Declare a filled laid sandbag as a reusable part exposing `top`, `edge`, `leftEnd` and `rightEnd`
-   * sites (plus `sandbagSag` control when `sag` is stated).
-   * Supports `detail: "low"` and `detail: "high"` (padded bag surface) on its use.
+   * sites. With `sag`, `sandbagSag` lowers the middle in metres while the end grasps stay fixed.
+   * A rigid bag has a padded high-detail surface. Both detail levels use the deforming surface
+   * when `sag` is given.
    */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
     return declareSandbagPart(params);

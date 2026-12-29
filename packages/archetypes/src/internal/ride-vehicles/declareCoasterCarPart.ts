@@ -11,10 +11,13 @@ import type {
 
 import type { AutoMovieArchetypeCoasterCar } from "../../models/vehicles/land/AutoMovieArchetypeCoasterCar";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
-import { COASTER_CAR_BUILD } from "./COASTER_CAR_BUILD";
-import { COASTER_CAR_REFERENCE } from "./COASTER_CAR_REFERENCE";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
+import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { barSolid } from "../part-templates/mechanism/barSolid";
 import { partPort } from "../part-templates/partPort";
+import { COASTER_CAR_BUILD } from "./COASTER_CAR_BUILD";
+import { COASTER_CAR_COLORS } from "./COASTER_CAR_COLORS";
+import { COASTER_CAR_REFERENCE } from "./COASTER_CAR_REFERENCE";
 
 /**
  * Declare a single-seat amusement coaster car as a composable `IAutoMoviePartAssembly`.
@@ -31,6 +34,7 @@ export function declareCoasterCarPart(
     ...COASTER_CAR_BUILD,
     ...params.build,
   };
+  const colors = { ...COASTER_CAR_COLORS, ...params.colors };
   const width: number = params.width ?? COASTER_CAR_REFERENCE.width;
   const length: number = params.length ?? COASTER_CAR_REFERENCE.length;
   const floorHeight: number =
@@ -79,6 +83,7 @@ export function declareCoasterCarPart(
         depth: length,
       },
       material: "composite",
+      color: colors.shell,
       weight: weightOf(4),
     },
     ports: {
@@ -95,6 +100,7 @@ export function declareCoasterCarPart(
     element: {
       shape: { type: "box", width, height: build.floor, depth: length },
       material: "composite",
+      color: colors.shell,
       weight: weightOf(3),
     },
     ports: {
@@ -120,7 +126,7 @@ export function declareCoasterCarPart(
   const seatPart: IAutoMoviePart =
     params.seat !== undefined
       ? params.seat
-      : buildDefaultSeat(seatWidth, seatHeight, seatDepth, backHeight, build.back, weightOf);
+      : buildDefaultSeat(seatWidth, seatHeight, seatDepth, backHeight, build.back, colors.upholstery, weightOf);
 
   const frontPanelLeaf: IAutoMoviePartLeaf = A.leaf({
     element: {
@@ -131,6 +137,7 @@ export function declareCoasterCarPart(
         depth: build.front,
       },
       material: "composite",
+      color: colors.shell,
       weight: weightOf(1),
     },
     ports: {
@@ -147,6 +154,7 @@ export function declareCoasterCarPart(
         depth: length - build.front,
       },
       material: "composite",
+      color: colors.shell,
       weight: weightOf(1),
     },
     ports: {
@@ -169,6 +177,7 @@ export function declareCoasterCarPart(
         ],
       },
       material: "nylon",
+      color: colors.wheels,
       weight: weightOf(0.5),
     },
     drawing: {
@@ -219,7 +228,18 @@ export function declareCoasterCarPart(
   });
 
   const uses: Record<string, IAutoMoviePartUse> = {
-    install: A.use(installFrame),
+    install: A.use(installFrame, {
+      draw: {
+        family: "coasterWheelRoom",
+        units: { wheelDiameter: "m", floorHeight: "m" },
+        fixed: { wheelDiameter, floorHeight },
+        constraints: [{
+          terms: { floorHeight: 1, wheelDiameter: -1 },
+          minimum: build.floor + build.wheelRoom.above,
+          reason: "The wheels turn under the floor.",
+        }],
+      },
+    }),
     chassis: A.use(chassisLeaf),
     floor: A.use(floorLeaf),
     seat: A.use(seatPart),
@@ -274,6 +294,22 @@ export function declareCoasterCarPart(
     ),
   };
 
+  // Each fixed axle runs from the right hub centre to the left one.
+  const axle = A.use(A.leaf({
+    element: {
+      shape: { type: "cylinder", radius: build.bar, height: 2 * axleHalfTrack },
+      material: "steel",
+      color: colors.steel,
+      weight: { type: "drawing" },
+    },
+    ports: { end: partPort([0, -axleHalfTrack, 0], "base") },
+  }));
+  for (const end of ["front", "rear"]) {
+    const name = end + "Axle";
+    uses[name] = axle;
+    joins[name] = A.fixed(A.ref("chassis", end + "RightAxle"), A.ref(name, "end"));
+  }
+
   const controls: Record<
     string,
     IAutoMoviePartRef | { readonly joint: string } | { readonly channel: string }
@@ -301,10 +337,11 @@ export function declareCoasterCarPart(
     const lapBarPart: IAutoMoviePart =
       params.restraintPart ??
       buildDefaultLapBar(
-        seatWidth,
+        seatWidth + 2 * build.lap.beside,
         seatHeight + lapHeight - build.bar,
         build.bar,
         build.lap.ahead + build.lap.over,
+        colors,
         weightOf,
       );
     uses["restraintBar"] = A.use(lapBarPart);
@@ -362,6 +399,7 @@ function buildDefaultSeat(
   seatDepth: number,
   backHeight: number,
   backThickness: number,
+  color: string,
   weightOf: (share: number) => IAutoMoviePartLeaf["element"]["weight"],
 ): IAutoMoviePartAssembly {
   const cushion: IAutoMoviePartLeaf = A.leaf({
@@ -373,6 +411,7 @@ function buildDefaultSeat(
         depth: seatDepth,
       },
       material: "foamRubber",
+      color,
       weight: weightOf(1.5),
     },
     ports: {
@@ -400,6 +439,7 @@ function buildDefaultSeat(
         depth: backThickness,
       },
       material: "foamRubber",
+      color,
       weight: weightOf(0.8),
     },
     ports: {
@@ -421,35 +461,37 @@ function buildDefaultSeat(
 }
 
 function buildDefaultLapBar(
-  seatWidth: number,
+  span: number,
   armRise: number,
   barRadius: number,
   overReach: number,
+  colors: Readonly<Record<AutoMovieArchetypeCoasterCar.CarColored, string>>,
   weightOf: (share: number) => IAutoMoviePartLeaf["element"]["weight"],
-): IAutoMoviePartLeaf {
-  return A.leaf({
-    element: {
-      shape: {
-        type: "box",
-        width: seatWidth,
-        height: 2 * barRadius,
-        depth: 2 * barRadius,
-      },
-      material: "steel",
-      weight: weightOf(0.6),
-    },
-    ports: {
-      pivot: partPort([0, -armRise, overReach], "base", PART_FRAMES.Y_TO_POS_X_ROLL),
-    },
-    sites: {
-      grip: {
-        frame: { xyz: [0, 0, 0], xyzw: PART_FRAMES.IDENTITY },
-        surface: {
-          type: "span",
-          radius: barRadius,
-          length: seatWidth,
+): IAutoMoviePartAssembly {
+  const arm = (x: number) => ({
+    ...barSolid("steel", [barRadius, 0], [x, -armRise, overReach], [x, 0, 0]),
+    color: colors.steel,
+    weight: { type: "drawing" as const },
+  });
+  return declareStandingBodies({
+    base: "restraint",
+    bodies: {
+      restraint: {
+        solids: {
+          left: arm(span / 2),
+          right: arm(-span / 2),
+          bar: {
+            ...barSolid("foamRubber", [barRadius, 0], [-span / 2, 0, 0], [span / 2, 0, 0]),
+            color: colors.upholstery,
+            weight: weightOf(0.6),
+          },
         },
-        material: "foamRubber",
+        ports: {
+          pivot: { at: [0, -armRise, overReach], turn: PART_FRAMES.Y_TO_POS_X_ROLL, accepts: "base" },
+        },
+        sites: {
+          grip: { surface: { type: "span", radius: barRadius, length: span }, material: "foamRubber" },
+        },
       },
     },
   });

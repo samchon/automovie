@@ -1,6 +1,7 @@
 import type { AutoMovieModelUnit, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeSandbag as Sandbag } from "../../models/architecture/structure/AutoMovieArchetypeSandbag";
+import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import { authoredLimit } from "../authored-measures/authoredLimit";
@@ -15,6 +16,7 @@ import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { facing } from "../part-templates/mechanism/facing";
 import { sized } from "../part-templates/mechanism/sized";
+import { partPort } from "../part-templates/partPort";
 import { edgeSite } from "./edgeSite";
 import { padSite } from "./padSite";
 
@@ -39,7 +41,7 @@ export function declareSandbagPart(
 ): IAutoMoviePartAssembly {
   const { colors: chosen, sag: statedSag, ...stated } = params;
   const color: string = chosen?.bag ?? FIXTURE_COLORS.sandbag.bag;
-  return declareDrawnPart<Dimension>(
+  const bag = declareDrawnPart<Dimension>(
     {
       family: "sandbag",
       units: UNITS,
@@ -91,65 +93,104 @@ export function declareSandbagPart(
       const halfHeight: Measure = M.times(0.5, height);
       const halfLength: Measure = M.times(0.5, length);
       const across = chamferedSection<string>("xy", 0, halfWidth, halfHeight, edge);
-      return declareStandingBodies({
-        base: "body",
-        bodies: {
-          body: {
-            solids: {
-              sandbag: {
-                shape: {
-                  type: "loft",
-                  outer: [-0.5, 0.5].map((end) =>
-                    across.map(({ x, y }) => ({ x: M.times(end, length), y, z: x })),
-                  ),
+      const profile = (x: Measure, drop: Measure) =>
+        across.map(({ x: z, y }) => ({ x, y: M.less(y, drop), z }));
+      const left = profile(halfLength, 0);
+      const right = profile(M.times(-1, halfLength), 0);
+      const flat = M.less(width, M.times(2, edge));
+      const held = {
+        leftEnd: edgeSite(width, [halfLength, height, halfWidth], facing("+y", "+z")),
+        rightEnd: edgeSite(width, [M.times(-1, halfLength), height, halfWidth], facing("+y", "+z")),
+      };
+      if (statedSag === undefined)
+        return declareStandingBodies({
+          base: "body",
+          bodies: {
+            body: {
+              solids: {
+                sandbag: {
+                  shape: { type: "loft", outer: [right, left] },
+                  at: [0, halfHeight, halfWidth],
+                  material: "composite",
+                  color,
+                  weight: { type: "allocated" },
+                  drawing: Sketch.padded<string>({
+                    width: length, height, depth: width, along: "x", round: edge, corner: edge,
+                  }),
                 },
-                at: [0, halfHeight, halfWidth],
-                material: "composite",
-                color,
-                weight: { type: "allocated" },
-                drawing: Sketch.padded<string>({
-                  width: length,
-                  height,
-                  depth: width,
-                  along: "x",
-                  round: edge,
-                  corner: edge,
-                }),
               },
-            },
-            sites: {
-              top: padSite(
-                [length, M.less(width, M.times(2, edge))],
-                [0, height, halfWidth],
-                facing("+y"),
-              ),
-              edge: edgeSite(length, [0, height, M.less(width, edge)], facing("+y", "+x")),
-              leftEnd: edgeSite(width, [halfLength, height, halfWidth], facing("+y", "+z")),
-              rightEnd: edgeSite(
-                width,
-                [M.times(-1, halfLength), height, halfWidth],
-                facing("+y", "+z"),
-              ),
+              sites: {
+                top: padSite([length, flat], [0, height, halfWidth], facing("+y")),
+                edge: edgeSite(length, [0, height, M.less(width, edge)], facing("+y", "+x")),
+                ...held,
+              },
             },
           },
+          totalKg: mass,
+        });
+
+      // Both handholds stay on the support frame. The centre section carries the crossing sites.
+      const front = M.less(halfWidth, edge);
+      const middle = (y: Measure) => ({
+        top: [0, y, 0] as const,
+        edge: [0, y, front] as const,
+      });
+      const rest = middle(halfHeight);
+      const lowered = middle(M.less(halfHeight, sag));
+      const top = partPort(rest.top, "support", facing("+y"));
+      const ledge = partPort(rest.edge, "support", facing("+y", "+x"));
+      const surface = A.leaf({
+        element: {
+          shape: { type: "loft", outer: [right, profile(0, 0), left] },
+          material: "composite",
+          color,
+          weight: { type: "allocated" },
         },
-        ...(statedSag === undefined
-          ? {}
-          : {
-              rig: {
-                channels: [
-                  {
-                    id: "sandbagSag",
-                    unit: "m",
-                    range: { least: 0, most: sag },
-                    rest: 0,
-                  },
-                ],
-              },
-              exports: { controls: { sandbagSag: { channel: "sandbagSag" } } },
-            }),
+        ports: { base: partPort([0, 0, 0], "base"), top, edge: ledge },
+        sites: {
+          top: { frame: top.frame, surface: { type: "rectangle", width: length, depth: flat }, width: length, depth: flat },
+          edge: { frame: ledge.frame, surface: { type: "span", length }, width: length },
+        },
+        form: {
+          control: "bend",
+          follows: { solid: true, ports: true, mass: "kept" },
+          rows: [
+            { at: 0 },
+            {
+              at: 1,
+              shape: { type: "loft", outer: [right, profile(0, sag), left] },
+              ports: lowered,
+              sites: lowered,
+            },
+          ],
+        },
+      });
+      const contacts = { top: A.ref("sandbag", "top"), edge: A.ref("sandbag", "edge") };
+      return declareStandingBodies({
+        base: "body",
+        bodies: { body: { sites: held } },
+        mounts: { sandbag: { body: "body", part: surface, at: [0, halfHeight, halfWidth] } },
+        rig: {
+          channels: [{ id: "sandbagSag", unit: "m", range: { least: 0, most: sag }, rest: 0 }],
+          couplings: [{
+            type: "table",
+            id: "sagToBend",
+            leader: { of: "sandbagSag" },
+            follower: { of: "bend" },
+            rows: [{ leader: 0, follower: 0 }, { leader: sag, follower: 1 }],
+          }],
+        },
+        exports: {
+          ports: contacts,
+          sites: contacts,
+          controls: { sandbagSag: { channel: "sandbagSag" }, bend: A.ref("sandbag", "bend") },
+        },
         totalKg: mass,
       });
     },
   );
+  // The caller sets metres. Only the coupling addresses the normalized form.
+  return statedSag === undefined
+    ? bag
+    : { ...bag, controls: { sandbagSag: A.ref("drawn", "sandbagSag") } };
 }

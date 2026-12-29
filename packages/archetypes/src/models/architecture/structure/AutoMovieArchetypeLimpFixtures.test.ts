@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeHandhold } from "./AutoMovieArchetypeHandhold";
 import { AutoMovieArchetypeRopeStanchions } from "./AutoMovieArchetypeRopeStanchions";
 import { AutoMovieArchetypeSandbag } from "./AutoMovieArchetypeSandbag";
@@ -14,8 +17,42 @@ describe("fixtures that hang or give", (): void => {
     });
     readPart(AutoMovieArchetypeSandbag.part({ ...bag, sag: 0.1 }), (limp) => {
       assert.ok(Math.abs(limp.port("top").at[1] - 0.14) < 1e-6, "straight at rest");
-      limp.port("top", { sandbagSag: 0.05 });
+      for (const sag of [0.05, 0.1, 0]) {
+        const state = { sandbagSag: sag };
+        limp.shifts("top", state, [0, -sag, 0]);
+        limp.shifts("edge", state, [0, -sag, 0]);
+        limp.shifts("leftEnd", state, [0, 0, 0]);
+        limp.shifts("rightEnd", state, [0, 0, 0]);
+      }
+      limp.refuses({ sandbagSag: 0.101 });
+      limp.omits("bend");
+      assert.ok(Math.abs(limp.weigh().mass - 22) < 1e-9);
     });
+  });
+
+  test("the sandbag mesh bends at the centre and stays fixed at each end", () => {
+    const part = AutoMovieArchetypeSandbag.part({ length: 0.55, sag: 0.1 });
+    const fixture = openPartFixture({ bag: A.use(part, { detail: "high" }) });
+    try {
+      const { parts } = requireArchetypeFixture(fixture.compiler.parts.appearance("bag"));
+      const sections = new Set<number>();
+      for (const { geometry } of parts) {
+        if (geometry.type !== "mesh") continue;
+        const { positions, targets } = geometry.mesh;
+        for (const target of targets ?? []) {
+          assert.equal(target.positions.length, positions.length);
+          for (let i = 0; i < positions.length; i += 3) {
+            const x = Math.round(1000 * positions[i]!);
+            const drop = target.positions[i + 1]!;
+            sections.add(x);
+            assert.ok(Math.abs(drop + (x === 0 ? 0.1 : 0)) < 1e-6);
+          }
+        }
+      }
+      assert.deepEqual(sections, new Set([-275, 0, 275]));
+    } finally {
+      fixture.close();
+    }
   });
 
   test("a rope between stanchions anchors at both posts with its stated sag", (): void => {
