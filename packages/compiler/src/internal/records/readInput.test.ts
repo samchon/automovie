@@ -379,7 +379,7 @@ test("Retain exact input and field ownership through equal and refused replaceme
       });
       assert.ok(!refused.success);
       assert.ok(refused.errors.some((e) => e.kind === "unsupported"));
-      const afterRefused = db.bind("", [])({}, (ctx) => readOne(ctx, { input: "m-0" }));
+      const afterRefused = db.bind("", [])<string, never, string | null>({}, (ctx) => readOne(ctx, { input: "m-0" }));
       assert.ok(!afterRefused.success);
       assert.equal(afterRefused.value, "updated-0");
       assert.ok(afterRefused.errors.some((e) => e.kind === "unsupported"));
