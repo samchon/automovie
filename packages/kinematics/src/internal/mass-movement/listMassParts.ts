@@ -26,6 +26,7 @@ export function listMassParts(
   bodies: Int32Array,
   pieces: readonly IAutoMovieResolvedPieces[],
   centresOnly = false,
+  weighted?: Map<number, Int32Array | null>,
 ): IAutoMovieStagingResult<(start: number) => Weigh> {
   const fixed: IMassPart[] = [];
   const vessels: IVessel[] = [];
@@ -34,11 +35,28 @@ export function listMassParts(
     const masses: readonly IAutoMovieRigMass[] | string = declaredMasses(rig);
     if (typeof masses === "string")
       return refuseMass(MASS_READING, "missing", body, `The mass of ${masses}`, `The rig of ${id} does not state what ${masses} weighs, so nobody can tell whether ${id} stays on its contacts.`, `State the mass of ${masses}, 0 kilograms when it has none.`);
-    if (
-      rig.rig.links.some((
+    const hasContents: boolean = rig.rig.links.some((
       { contents }: IAutoMovieRigLink,
-    ): number | undefined => contents?.length)
-    )
+    ): number | undefined => contents?.length);
+    if (weighted !== undefined) {
+      const needed: Set<number> = new Set([0]);
+      for (let link: number = 1; link < masses.length; ++link)
+        if (masses[link]!.mass > 0) needed.add(link);
+      if (hasContents) {
+        const byId: Map<string, number> = new Map();
+        for (let link: number = 0; link < rig.links.length; ++link)
+          byId.set(rig.links[link]!.id, link);
+        for (const rawLink of rig.rig.links) {
+          if (rawLink.contents?.length) {
+            const resolved: number | undefined = byId.get(rawLink.id);
+            if (resolved !== undefined) needed.add(resolved);
+          }
+        }
+      }
+      if (needed.size < rig.links.length)
+        weighted.set(body, Int32Array.from(Array.from(needed).sort((a, b) => a - b)));
+    }
+    if (hasContents)
       vessels.push({ body, rig, masses, before: fixed.length });
     else append(fixed, body, masses, centresOnly);
   }

@@ -61,7 +61,8 @@ export function settleJoint(
     return null;
 
   const target = part.statements[0];
-  if ((bases.length > 0 || freshFrame) && part.statements.length === 1 && target !== undefined) {
+  const allowFresh: boolean = freshFrame && staging.bodies[body]!.fixed;
+  if ((bases.length > 0 || allowFresh) && part.statements.length === 1 && target !== undefined) {
     const { statement, frames, rank } = staging.statements[target]!;
     if (statement.type === "goal" && statement.aim.type === "frame") {
       // At the near posture, departure cost is zero and strictly positive elsewhere.
@@ -74,7 +75,7 @@ export function settleJoint(
       let canSettleAtNear: boolean =
         rank !== null &&
         statement.aim.velocity === undefined &&
-        (freshFrame || props.habits.length === 0) &&
+        (allowFresh || props.habits.length === 0) &&
         frames.every((frame) => frame.type === "fixed" && (frame.body === body || frame.body < 0));
       for (let i: number = 0; canSettleAtNear && i < unknown.coordinates.length; ++i) {
         const coord: number = unknown.coordinates[i]!;
@@ -85,7 +86,7 @@ export function settleJoint(
           coordMotion === "swing-y" ||
           tied(rig, coord) ||
           !(props.costs[i]! > 0) ||
-          (!freshFrame && (baseStated === null || !baseStated(body, coord)))
+          (!allowFresh && (baseStated === null || !baseStated(body, coord)))
         ) {
           canSettleAtNear = false;
           break;

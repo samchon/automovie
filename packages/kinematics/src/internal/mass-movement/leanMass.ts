@@ -357,7 +357,10 @@ export function leanMass(
       { readonly second: number; readonly side: AutoMovieCompilerSide; readonly sides: readonly ILevelSide[] }[]
     > = new Map();
     let checkStretches: Set<number> | null = null;
+    let needsFrictionPass: boolean = false;
     for (let pass = 0; pass < 3; ++pass) {
+      if (pass >= 2 && !needsFrictionPass) break;
+      needsFrictionPass = false;
       let changed: boolean = false;
       const nextLoads: Map<number, readonly (readonly [number, Vector])[]> = new Map(current);
       let cursor = 0;
@@ -475,6 +478,7 @@ export function leanMass(
               if (V.distance(clamped, node) > close) {
                 updated.push([second, clamped]);
                 stretchChanged = true;
+                needsFrictionPass = true;
                 continue;
               }
             }

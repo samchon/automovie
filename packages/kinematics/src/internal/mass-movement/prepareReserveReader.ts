@@ -24,7 +24,6 @@ import type { IMovingContact } from "./IMovingContact";
 import type { IReserveReader } from "./IReserveReader";
 import { MASS_READING } from "./MASS_READING";
 import { bearWeight } from "./bearWeight";
-import { declaredMasses } from "./declaredMasses";
 import { limitsOfLoad } from "./limitsOfLoad";
 import { listMassParts } from "./listMassParts";
 import { listMovementParts } from "./listMovementParts";
@@ -103,11 +102,16 @@ export function prepareReserveReader(
   } | null = null;
 
   let part: IMovementPart = parts[0]!;
+  // Build exact link mask per body in `bodies` without re-reading declared masses:
+  // only links with declared mass, vessels, or acting as carriers for another body
+  // need to be swept for mass reading.
+  const linksByBody: Map<number, Int32Array | null> = new Map();
   const prepared: ReturnType<typeof listMassParts> = listMassParts(
     staging,
     bodies,
     pieces,
     moved && parts.every((one) => !one.still),
+    linksByBody,
   );
   if (!prepared.success) return prepared;
   let weigh: ReturnType<typeof prepared.value> = prepared.value(part.start);
@@ -122,10 +126,6 @@ export function prepareReserveReader(
   );
   if (!listed.success) return listed;
 
-  // Build exact link mask per body in `bodies`: only links with declared mass, vessels,
-  // or acting as carriers for another body need to be swept for mass reading.
-  const linksByBody: Map<number, Int32Array | null> = new Map();
-  const heldByBodies: Set<number> = new Set();
   for (const one of pieces) {
     if (one.holder < 0) continue;
     const rel = staging.statements[one.holder];
@@ -133,26 +133,8 @@ export function prepareReserveReader(
     for (let f = 0; f < 2; ++f) {
       const frame = rel.frames[f];
       if (frame?.type === "fixed" && frame.body !== one.body)
-        heldByBodies.add(frame.body);
+        linksByBody.delete(frame.body);
     }
-  }
-  for (let i: number = 0; i < bodies.length; ++i) {
-    const body: number = bodies[i]!;
-    if (heldByBodies.has(body)) continue;
-    const { rig } = staging.bodies[body]!;
-    const masses = declaredMasses(rig);
-    if (typeof masses === "string") continue;
-    const needed: Set<number> = new Set([0]);
-    for (let link: number = 0; link < rig.links.length; ++link) {
-      if (masses[link]!.mass > 0 || (rig.rig.links[link]!.contents?.length ?? 0) > 0)
-        needed.add(link);
-    }
-    for (let k: number = 0; k < listed.value.length; ++k) {
-      const mp = listed.value[k]!;
-      if (mp.body === body) needed.add(mp.link);
-    }
-    if (needed.size < rig.links.length)
-      linksByBody.set(body, Int32Array.from(Array.from(needed).sort((a, b) => a - b)));
   }
   const knots: Set<number> = new Set();
   for (let i: number = 0; i < parts.length; ++i) {
