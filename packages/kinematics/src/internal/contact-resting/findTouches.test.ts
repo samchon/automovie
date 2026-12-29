@@ -124,6 +124,11 @@ describe("findTouches stick-impact guards", (): void => {
         measured: measured.value,
       };
       const first: IReport = findTouches(timed, query);
+      const final = { ...query, exhausted: true };
+      const ended: IReport = findTouches(timed, final);
+      assert.deepEqual(ended.fresh, first.fresh);
+      assert.deepEqual(ended.open, first.open);
+      assert.equal(ended.next, null, "a final look reports the encounter without preparing another play");
       const again: IReport | null = first.next && findTouches(timed, { ...query, ...first.next });
       return {
         law, apart, reverse, gaps: measured.value.map(({ clearance: c }: IMeasured): (string | number | null)[] => [c.answer, c.least]),

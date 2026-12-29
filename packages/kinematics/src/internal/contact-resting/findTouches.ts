@@ -38,7 +38,6 @@ import type { ITimed } from "../leg-solving/ITimed";
 import { isRunAt } from "../loose-running/isRunAt";
 import { nearestCut } from "../phase-cut/nearestCut";
 import { statementInterval } from "../schedule-setting/statementInterval";
-import { momentKeys } from "../staging-opening/momentKeys";
 import { addressKey } from "../staging-reading/addressKey";
 import type { IStrike } from "../strike-resolving/IStrike";
 import { strikesOf } from "../strike-resolving/strikesOf";
@@ -53,6 +52,7 @@ import { meetingsOf } from "./meetingsOf";
 import { partTouches } from "./partTouches";
 import { prepareGapReader } from "./prepareGapReader";
 import { prepareMeetings } from "./prepareMeetings";
+import { prepareTouchMoments } from "./prepareTouchMoments";
 import { prepareTouchPairs } from "./prepareTouchPairs";
 import { relativeTurns } from "./relativeTurns";
 import { stayOutside } from "./stayOutside";
@@ -86,6 +86,7 @@ import { touchKey } from "./touchKey";
  * @param props.begin The second at which its leg begins. What lies before that is finished.
  * @param props.ends Tells for each body the second up to which its movement is played.
  * @param props.write Writes the movement, or gives `null` when that fails.
+ * @param props.exhausted Report what remains without preparing another round.
  */
 export function findTouches(timed: ITimed, props: {
   readonly pieces: readonly IAutoMovieResolvedPieces[];
@@ -95,6 +96,7 @@ export function findTouches(timed: ITimed, props: {
   readonly begin: number;
   readonly ends: () => Float64Array;
   readonly write: () => IAutoMovieStagedMotion | null;
+  readonly exhausted?: boolean;
 }): IFound {
   const { staging, schedule: { seconds } } = timed;
   const { pieces, measured, touches, counts, begin } = props;
@@ -104,11 +106,11 @@ export function findTouches(timed: ITimed, props: {
   );
   if (laws.size === 0) return { next: null, open: [], fresh: [] };
   // A round changes no statement, so each of these is written once, by the first that asks for it.
-  let names: readonly string[] | undefined;
+  let names: ReturnType<typeof prepareTouchMoments> | undefined;
   let numbers: ReadonlyMap<string, number> | undefined;
   let joins: ReadonlyMap<number, readonly IJoin[]> | undefined;
   let activeCounts: Map<string, number> | undefined;
-  const missed: readonly IOpenTouch[] = touches.flatMap(listMissed);
+  const missed: IOpenTouch[] = touches.flatMap(listMissed);
   let cachedMotion: IAutoMovieStagedMotion | null | undefined;
   const readMotion = (): IAutoMovieStagedMotion | null => {
     if (cachedMotion === undefined) cachedMotion = props.write();
@@ -128,7 +130,15 @@ export function findTouches(timed: ITimed, props: {
   );
   // Behind a pair that parts just now nothing is known yet, so whatever else is met waits for that movement.
   let until: number = Infinity;
-  for (const touch of parted) until = Math.min(until, touch.until!);
+  for (const touch of parted) {
+    const at = touch.until!;
+    until = Math.min(until, at);
+    if (props.exhausted) {
+      // The motion still holds this pair to the end of its meeting law.
+      const meeting = staging.statements[meetingOf(touch.meeting)!]!;
+      missed.push({ touch, at, remains: { value: seconds[meeting.to]! - at, unit: "s" } });
+    }
+  }
   let gapReader: ReturnType<typeof prepareGapReader> | undefined;
   const read: ReturnType<typeof prepareGapReader> = (a, b, second, side, statement) =>
     (gapReader ??= prepareGapReader(timed, pieces))(a, b, second, side, statement);
@@ -161,7 +171,7 @@ export function findTouches(timed: ITimed, props: {
     remains: { value: speed === 0 ? 0 : speed, unit: "m/s" },
   });
   return {
-    next: fresh.length === 0 && parted.length === 0 ? null : layFresh(),
+    next: props.exhausted || (fresh.length === 0 && parted.length === 0) ? null : layFresh(),
     open: [...missed, ...moved.map(openOf)],
     fresh: fresh.map(openOf),
   };
@@ -331,7 +341,7 @@ export function findTouches(timed: ITimed, props: {
     return goalStrikes().flatMap((strike): readonly IMet[] => {
       const { from } = staging.statements[strike.statement]!;
       if (!(seconds[from]! > begin)) return [];
-      const moment: string | undefined = momentNames()[from];
+      const moment = staging.moments[from] && momentNames().keyOf(from);
       const { a, b, second, holds, isTurned } = strike;
       if (
         moment === undefined || holds.length === 0 || second <= begin || b.body === -1 || isJoined(a, b, second)
@@ -957,9 +967,8 @@ export function findTouches(timed: ITimed, props: {
       1;
   }
 
-  function momentNames(): readonly string[] {
-    names ??= momentKeys(staging);
-    return names;
+  function momentNames(): ReturnType<typeof prepareTouchMoments> {
+    return names ??= prepareTouchMoments(staging);
   }
 
   /** The number of the meeting that has an address. */
@@ -998,6 +1007,8 @@ interface IMet {
 /** A touch that differs from the movement, with what is left between both. */
 interface IOpenTouch extends Pick<IAutoMovieStagingReportRound, "remains"> {
   readonly touch: IFoundTouch;
+  /** The missed release, when it differs from the start of the contact. */
+  readonly at?: number;
 }
 
 /** What a movement shows of the touches of its bodies. */

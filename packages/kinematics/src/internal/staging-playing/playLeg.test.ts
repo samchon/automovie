@@ -8,7 +8,8 @@ import { describe, test } from "vitest";
 
 import { AutoMovieKinematicsStagingOpening } from "../../services/AutoMovieKinematicsStagingOpening";
 import type { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKinematicsStepPlaying";
-import type { AutoMovieKinematicsTouchFinding } from "../../services/AutoMovieKinematicsTouchFinding";
+import { AutoMovieKinematicsTouchFinding } from "../../services/AutoMovieKinematicsTouchFinding";
+import { addressKey } from "../staging-reading/addressKey";
 import { bindPasses } from "../test/bindPasses";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
@@ -17,6 +18,7 @@ import { createBlockRig } from "../test/trial/createBlockRig";
 import { goalOnValue } from "../test/trial/goalOnValue";
 import { momentAt } from "../test/trial/momentAt";
 import { placeBody } from "../test/trial/placeBody";
+import { spanOf } from "../test/trial/spanOf";
 import { openLeg } from "./openLeg";
 import { playLeg } from "./playLeg";
 
@@ -106,6 +108,73 @@ const touchAt = (second: number): AutoMovieKinematicsTouchFinding.IFoundTouch =>
   until: null,
   a: frameOn(0),
   b: frameOn(1),
+});
+
+test.each([2, 4])("the last contact round reports a broken bond still holding among %i bodies", (count) => {
+  const passes = bindPasses();
+  const rig = createBlockRig({ id: "block", half: { x: 1, y: 1, z: 1 }, mass: 1, sites: [] });
+  const declared = AutoMovieKinematicsStagingOpening.read({
+    passes,
+    staging: {
+      ...TRIAL_SETTING, id: "breaking", gravity: { x: 0, y: -10, z: 0 }, end: atMoment("end"),
+      bodies: [
+        placeBody("load", rig),
+        placeBody("ceiling", rig, { place: { ...TRIAL_ORIGIN, position: { x: 0, y: 2, z: 0 } } }, true),
+        ...Array.from({ length: count - 2 }, (_, i) =>
+          placeBody(`aside${i}`, rig, { place: { ...TRIAL_ORIGIN, position: { x: 5 + 3 * i, y: 0, z: 0 } } }, true)),
+      ],
+      statements: [
+        momentAt("begin", 0), momentAt("end", 2),
+        { type: "meeting", id: "sticks", during: spanOf(atMoment("begin")),
+          a: { bodies: ["load"] }, b: { bodies: ["ceiling"] }, law: { type: "stick", breaks: 1 } },
+      ],
+    },
+    rig: () => { throw new Error("Inline rigs only"); },
+  });
+  assert.ok(declared.success);
+  const { staging, reads } = declared.value;
+  const meeting = addressKey(staging.statements.find(({ statement }) => statement.type === "meeting")!.address);
+  const leg: AutoMovieKinematicsStepPlaying.ILeg = {
+    second: -Infinity, by: null, decided: [], passed: new Map(), curved: new Map(), locks: [],
+  };
+  const touch: AutoMovieKinematicsTouchFinding.IFoundTouch = {
+    ...touchAt(0), meeting,
+    a: { ...frameOn(0), transform: { ...TRIAL_ORIGIN, position: { x: 0, y: 1, z: 0 } } },
+    b: { ...frameOn(1), transform: { ...TRIAL_ORIGIN, position: { x: 0, y: -1, z: 0 } } },
+  };
+  const rounds = AutoMovieKinematicsTouchFinding.ROUNDS_OF_BODY * count;
+  const play = (used: number) => {
+    let opens = 0;
+    const result = playLeg({
+      passes, staging, reads, leg,
+      state: {
+        durations: [], limits: new Map(), wanted: [], touches: [touch], counts: new Map([["touches", used]]),
+      },
+      open: (timed) => {
+        ++opens;
+        return openLeg({ before: null, timed, requests: timed.requests, leg }).opened;
+      },
+      ends: () => Infinity,
+    });
+    assert.ok(result.success);
+    return {
+      opens,
+      until: result.value.state.touches?.[0]?.until,
+      open: result.value.played.rounds.filter(({ work }) => work === "meeting"),
+    };
+  };
+  const broken = play(rounds - 1);
+  const held = play(rounds);
+  assert.deepEqual(broken, { opens: 2, until: 0, open: [] });
+  assert.deepEqual(held, {
+    opens: 1, until: null,
+    open: [{
+      work: "meeting", bodies: ["load", "ceiling"], interval: { start: 0, end: 0 },
+      rounds, remains: { value: 2, unit: "s" },
+    }],
+  });
+  assert.deepEqual(play(rounds - 1), broken);
+  assert.deepEqual(play(rounds), held);
 });
 
 describe("playLeg retiming reuse guard (Rank #3)", (): void => {

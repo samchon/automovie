@@ -6,7 +6,7 @@ import type {
 import type { ILeg } from "../leg-solving/ILeg";
 import type { ILegRead } from "../leg-solving/ILegRead";
 import type { IPasses } from "../leg-solving/IPasses";
-import { momentKeys } from "../staging-opening/momentKeys";
+import { prepareMomentKey } from "../staging-opening/prepareMomentKey";
 import type { IFoundTouch } from "./IFoundTouch";
 import type { ITouch } from "./ITouch";
 import { appendTouches } from "./appendTouches";
@@ -34,12 +34,12 @@ export function layTouches(props: ILegRead & {
 
   const passed: Map<string, number> = new Map(leg.passed);
   // The moments of a touch hang on no other one, so they are named without the declared ones.
-  const keys: readonly string[] = momentKeys({
-    moments: laid.moments.slice(staging.moments.length),
-    durations: [],
-  });
+  let keyOf: ReturnType<typeof prepareMomentKey> | undefined;
   for (const [index, second] of seconds.entries())
-    if (second <= leg.second) passed.set(keys[index]!, second);
+    if (second <= leg.second) {
+      keyOf ??= prepareMomentKey({ moments: laid.moments, durations: [] });
+      passed.set(keyOf(staging.moments.length + index), second);
+    }
   const found: IAutoMovieStagingResult<IAutoMovieResolvedReads> = passes.findReads(
     `${staging.staging.id}/touches`,
     { staging: laid },

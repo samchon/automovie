@@ -234,7 +234,11 @@ export function playLeg(
     const runs: readonly AutoMovieKinematicsLooseStopping.ILooseRun[] = played.loose.flatMap(
       (course) => course.runs,
     );
+    const rounds: number = state.counts.get(TOUCHES) ?? 0;
+    const isEnded: boolean = rounds >=
+      AutoMovieKinematicsTouchFinding.ROUNDS_OF_BODY * staging.bodies.length;
     const met: ReturnType<typeof AutoMovieKinematicsTouchFinding.find> = AutoMovieKinematicsTouchFinding.find(played.timed, {
+      exhausted: isEnded,
       pieces: played.movement.pieces,
       measured: distances.measured,
       touches: state.touches ?? [],
@@ -255,13 +259,10 @@ export function playLeg(
       },
       write: () => AutoMovieKinematicsMovementWriting.write(played.timed, played.movement, { name: null, loose: runs }).value,
     });
-    const rounds: number = state.counts.get(TOUCHES) ?? 0;
-    const isEnded: boolean = rounds >=
-      AutoMovieKinematicsTouchFinding.ROUNDS_OF_BODY * staging.bodies.length;
-    const cut: number | null = met.next === null || isEnded
+    const cut: number | null = met.next === null
       ? null
       : cutOf(state.touches ?? [], met.next.touches);
-    if (met.next !== null && !isEnded && cut === null) {
+    if (met.next !== null && cut === null) {
       const next: ReturnType<typeof renew> = renew(timed, {
         ...AutoMovieKinematicsTouchFinding.drop(state, staging),
         touches: met.next.touches,
@@ -275,10 +276,10 @@ export function playLeg(
       ...met.open,
       ...(cut === null ? met.fresh : []),
     ].map(
-      ({ touch: { a, b, second }, remains }) => ({
+      ({ touch: { a, b, second }, at = second, remains }) => ({
         work: "meeting",
         bodies: [...new Set([a, b].map(({ body }) => staging.bodies[body]!.id))],
-        interval: { start: second, end: second },
+        interval: { start: at, end: at },
         rounds,
         remains,
       }),
