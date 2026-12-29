@@ -266,13 +266,31 @@ export function prepareSkinFolds(
     folds,
     (fold) => fold.passes,
   );
+  const foldNodeCounts: Int32Array = new Int32Array(foldCount);
   let workWrite: number = 0;
   for (let i: number = 0; i < count; ++i) {
     const own: [number, number][] = within.get(nodes[i]![0]!)!;
     for (let j: number = 0; j < own.length; ++j) {
-      workFold[workWrite] = own[j]![0];
+      const foldIndex: number = own[j]![0];
+      workFold[workWrite] = foldIndex;
       workShare[workWrite] = own[j]![1];
+      ++foldNodeCounts[foldIndex]!;
       ++workWrite;
+    }
+  }
+  // Pre-index active nodes per fold in ascending node order so poses only touch folds with positive gain.
+  const foldNodeStarts: Int32Array = new Int32Array(foldCount + 1);
+  for (let k: number = 0; k < foldCount; ++k)
+    foldNodeStarts[k + 1] = foldNodeStarts[k]! + foldNodeCounts[k]!;
+  const foldNodeIds: Int32Array = new Int32Array(foldNodeStarts[foldCount]!);
+  const foldNodeWrite: Int32Array = foldNodeStarts.slice(0, foldCount);
+  for (let i: number = 0; i < count; ++i) {
+    const wEnd: number = workStarts[i + 1]!;
+    for (let w: number = workStarts[i]!; w < wEnd; ++w) {
+      const foldIndex: number = workFold[w]!;
+      const slot: number = foldNodeWrite[foldIndex]!;
+      foldNodeWrite[foldIndex] = slot + 1;
+      foldNodeIds[slot] = i;
     }
   }
 
@@ -317,12 +335,17 @@ export function prepareSkinFolds(
   const shares: Float64Array = new Float64Array(count);
   const turns: Uint32Array = new Uint32Array(count);
   const activeNodes: Int32Array = new Int32Array(count);
+  const restoreNodes: Int32Array = new Int32Array(count);
+  const candidateNodes: Int32Array = new Int32Array(count);
+  const candidateStamp: Uint32Array = new Uint32Array(count);
+  let currentStamp: number = 0;
   const gains: Float64Array = new Float64Array(foldCount);
 
   return (posed, offsets): void => {
     const resolveRotation = prepareBoneRotation(posed);
 
     let anyGain: boolean = false;
+    let activeFoldCount: number = 0;
     for (let k: number = 0; k < foldCount; ++k) {
       const fold: IAutoMovieMeshSkinCorrectives.IFold = folds[k]!;
       const swings: readonly IIndexedSwing[] = indexedSwings[k]!;
@@ -347,13 +370,40 @@ export function prepareSkinFolds(
         Math.min(1, Math.max(0, (maxBend - fold.from) / (fold.to - fold.from))),
       );
       gains[k] = gain;
-      if (gain !== 0) anyGain = true;
+      if (gain !== 0) {
+        anyGain = true;
+        ++activeFoldCount;
+      }
     }
     if (!anyGain) return;
 
+    // Collect only nodes touched by folds with positive gain, preserving exact winner tie order.
+    let candidateCount: number = 0;
+    if (activeFoldCount === foldCount) {
+      candidateCount = count;
+    } else {
+      ++currentStamp;
+      if (currentStamp === 0xffffffff) {
+        candidateStamp.fill(0);
+        currentStamp = 1;
+      }
+      for (let k: number = 0; k < foldCount; ++k) {
+        if (gains[k] === 0) continue;
+        const end: number = foldNodeStarts[k + 1]!;
+        for (let p: number = foldNodeStarts[k]!; p < end; ++p) {
+          const i: number = foldNodeIds[p]!;
+          if (candidateStamp[i] !== currentStamp) {
+            candidateStamp[i] = currentStamp;
+            candidateNodes[candidateCount++] = i;
+          }
+        }
+      }
+    }
+
     let most: number = 0;
     let activeCount: number = 0;
-    for (let i: number = 0; i < count; ++i) {
+    for (let c: number = 0; c < candidateCount; ++c) {
+      const i: number = activeFoldCount === foldCount ? c : candidateNodes[c]!;
       let best: number = 0;
       let passCount: number = 0;
       const wEnd: number = workStarts[i + 1]!;
@@ -367,7 +417,9 @@ export function prepareSkinFolds(
       shares[i] = best;
       turns[i] = passCount;
       if (passCount > 0) {
-        activeNodes[activeCount++] = i;
+        activeNodes[activeCount] = i;
+        restoreNodes[activeCount] = i;
+        ++activeCount;
         if (passCount > most) most = passCount;
       }
     }
@@ -376,23 +428,24 @@ export function prepareSkinFolds(
     // The folds' nodes come first, so the matrices end with them.
     evaluate(posed)(undefined, matrices, blended);
     points.set(blended);
-    for (let pass: number = 0; pass < most; ++pass) {
-      for (let a: number = 0; a < activeCount; ++a) {
+    // Compact the active relaxation schedule after each Jacobi barrier so expired nodes are never revisited.
+    let scheduledCount: number = activeCount;
+    for (let pass: number = 0; pass < most && scheduledCount > 0; ++pass) {
+      for (let a: number = 0; a < scheduledCount; ++a) relax(activeNodes[a]!);
+      let nextScheduled: number = 0;
+      const nextPass: number = pass + 1;
+      for (let a: number = 0; a < scheduledCount; ++a) {
         const i: number = activeNodes[a]!;
-        if (turns[i]! > pass) relax(i);
+        const o: number = 3 * i;
+        points[o] = next[o]!;
+        points[o + 1] = next[o + 1]!;
+        points[o + 2] = next[o + 2]!;
+        if (turns[i]! > nextPass) activeNodes[nextScheduled++] = i;
       }
-      for (let a: number = 0; a < activeCount; ++a) {
-        const i: number = activeNodes[a]!;
-        if (turns[i]! > pass) {
-          const o: number = 3 * i;
-          points[o] = next[o]!;
-          points[o + 1] = next[o + 1]!;
-          points[o + 2] = next[o + 2]!;
-        }
-      }
+      scheduledCount = nextScheduled;
     }
     for (let a: number = 0; a < activeCount; ++a)
-      restore(activeNodes[a]!, offsets);
+      restore(restoreNodes[a]!, offsets);
   };
 
   /** One pass over a node, into `next`. */
