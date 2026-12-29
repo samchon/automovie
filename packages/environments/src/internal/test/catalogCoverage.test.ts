@@ -120,6 +120,14 @@ const CATALOG: Catalog = {
     }),
   },
   AutoMovieEnvironmentFixture: {
+    placementSet: {
+      base: { pieces: [{ name: "chair", frame: at(1), part: block }] },
+      choices: {},
+      uses: [],
+      stand: (props) => stand({
+        type: "space", id: "set", places: environments.AutoMovieEnvironmentFixture.placementSet(props),
+      }),
+    },
     piece: {
       base: fixture,
       choices: {
@@ -139,7 +147,21 @@ const CATALOG: Catalog = {
       stations: { id: "chair", model: block, relation: { keys: ["a", "b"], gap: 1 } },
     }, {}, ["packages/cli/scaffold/production/src/examples/teaRoom.ts"]),
   },
+  AutoMovieEnvironmentStations: {
+    around: composition(environments.AutoMovieEnvironmentStations.around, {
+      id: "suite", room, focus: fixture,
+      stations: { id: "chair", model: block, relation: { keys: ["a", "b"], gap: 1 } },
+      sites: { approach: { x: 0, y: 0, z: -1 } },
+    }, {}),
+  },
   AutoMovieEnvironmentRoom: {
+    plannedRoom: composition(environments.AutoMovieEnvironmentRoom.plannedRoom, {
+      room, slots: { stand: { model: block, relation: fixture.relation } },
+    }, {}),
+    roomSpace: composition(environments.AutoMovieEnvironmentRoom.roomSpace, {
+      id: "floor", layout: { type: "environment", id: "floor", entries: [] },
+      pieces: [{ name: "chair", frame: at(1), part: block }], openings: [], children: [west],
+    }, {}),
     furnishedRoom: composition(environments.AutoMovieEnvironmentRoom.furnishedRoom, {
       room, pieces: [fixture], rows: [{ id: "row", count: 1, aisle: 1, pieces: [fixture] }],
     }, {

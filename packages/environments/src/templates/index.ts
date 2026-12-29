@@ -1,4 +1,5 @@
 export * from "./focus/AutoMovieEnvironmentFocus";
+export * from "./focus/AutoMovieEnvironmentStations";
 export * from "./lift/AutoMovieEnvironmentLift";
 export * from "./room/AutoMovieEnvironmentRoom";
 export * from "./spine/AutoMovieEnvironmentSpine";
