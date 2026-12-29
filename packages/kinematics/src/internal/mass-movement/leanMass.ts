@@ -1262,17 +1262,10 @@ export function leanMass(
 
   /** Once another chain plants after the last aim, balance about the
    * middle of the final pressure region. Its outline already accounts
-   * for loads, friction and any preferred parts of the contacts.
-   * An unranked implicit landing catch at the start of a stance after
-   * flight places arrival only, leaving the stand free to re-centre. */
+   * for loads, friction and any preferred parts of the contacts. */
   function standingPlace(index: number, second: number): Vector | null {
     const { begin, source: { reaches } } = stretches[index]!;
-    const lastLine: number = lines.at(-1)![0];
-    const implicitLandingCatch: boolean =
-      stretches[index - 1]?.law === "free" &&
-      Math.abs(lastLine - begin) <= near &&
-      (bySecond.get(lastLine) ?? []).every(({ rank }) => !Number.isFinite(rank));
-    if (!reaches || reaches.length < 2 || (lastLine >= begin && !implicitLandingCatch) ||
+    if (!reaches || reaches.length < 2 || lines.at(-1)![0] >= begin ||
       reaches.length <= (stretches[index - 1]?.source.reaches?.length ?? 0) ||
       reaches.some(({ fixed }) => !fixed)) return null;
     // A second patch on a planted limb changes its pressure outline,

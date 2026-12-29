@@ -806,24 +806,18 @@ describe("leanMass analytical load parabola", (): void => {
       `expected closed-form LIPM terminal rate ${exactRate}, got ${splitEnd.rate.x}`,
     );
 
-    // Implicit flight-catch landing wish (rank: Infinity, as emitted by wishMass overSupport)
-    // at begin = 1.05 s still allows standingPlace to re-centre over [1.05, 1.55], whereas
-    // an explicit authored goal (finite rank) at 1.05 s holds the off-centre balance.
-    const buildLandingWish = (rank: number): IMassCourse => ({
-      ...postSplit,
-      wants: [{ second: 1.05, rank, weight: 1, along: [{ direction: { x: 1, y: 0, z: 0 }, place: p0 }] }],
-    });
-    const implicitCatch = leanMass(buildLandingWish(Infinity), world, () => []);
-    assert.ok(implicitCatch[1]);
-    const catchEnd = implicitCatch[1]!.read(1.55, "left");
-    assert.ok(Math.abs(catchEnd.place.x + catchEnd.rate.x / omega) <= world.close, "implicit flight-catch must re-centre terminal DCM to 0");
-    assert.ok(Math.abs(catchEnd.place.x - exactPlace) <= 1e-12, `expected closed-form place ${exactPlace}, got ${catchEnd.place.x}`);
-    assert.ok(Math.abs(catchEnd.rate.x - exactRate) <= 1e-11, `expected closed-form rate ${exactRate}, got ${catchEnd.rate.x}`);
-
-    const explicitLanding = leanMass(buildLandingWish(1), world, () => []);
-    assert.ok(explicitLanding[1]);
-    const explicitEnd = explicitLanding[1]!.read(1.55, "left");
-    assert.ok(Math.abs(explicitEnd.place.x - p0) <= world.close, `explicit ranked goal at landing must hold x=${p0}, got ${explicitEnd.place.x}`);
-    assert.ok(Math.abs(explicitEnd.rate.x) <= world.close, `explicit ranked goal at landing must hold zero rate, got ${explicitEnd.rate.x}`);
+    // Any horizontal wish at the landing instant (whether ranked or unranked, such as a
+    // terminal hop catch over an asymmetric foot patch) must hold its requested place
+    // instead of shifting to the support polygon centroid.
+    for (const rank of [Infinity, 1]) {
+      const heldLanding = leanMass({
+        ...postSplit,
+        wants: [{ second: 1.05, rank, weight: 1, along: [{ direction: { x: 1, y: 0, z: 0 }, place: p0 }] }],
+      }, world, () => []);
+      assert.ok(heldLanding[1]);
+      const heldEnd = heldLanding[1]!.read(1.55, "left");
+      assert.ok(Math.abs(heldEnd.place.x - p0) <= world.close, `landing wish (rank ${rank}) must hold x=${p0}, got ${heldEnd.place.x}`);
+      assert.ok(Math.abs(heldEnd.rate.x) <= world.close, `landing wish (rank ${rank}) must hold zero rate, got ${heldEnd.rate.x}`);
+    }
   });
 });
