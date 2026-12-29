@@ -24,6 +24,7 @@ import { detachModelData } from "../model-runtime/detachModelData";
 import { statedLaws } from "../model-runtime/statedLaws";
 import type { IPathTree } from "../path-tree/IPathTree";
 import { ownerPath } from "../path-tree/ownerPath";
+import { expandPartSpaceRepeat } from "../part-model/expandPartSpaceRepeat";
 import { pathNode } from "../path-tree/pathNode";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
@@ -581,6 +582,26 @@ function collectSpaceSights(
   }
   for (let i: number = 0; i < (space.children?.length ?? 0); ++i) {
     const child = space.children![i]!;
+    if ("repeat" in child && child.repeat !== undefined) {
+      const { keys } = expandPartSpaceRepeat(child.repeat, [...sourceSegments, "children", i, "repeat"]);
+      for (const key of keys) {
+        const overrideSpace = child.repeat.byKey?.[key]?.space;
+        const memberSpace = overrideSpace ?? child.space;
+        const memberSource =
+          overrideSpace !== undefined
+            ? [...sourceSegments, "children", i, "repeat", "byKey", key, "space"]
+            : [...sourceSegments, "children", i, "space"];
+        out.push(
+          ...collectSpaceSights(
+            memberSpace,
+            [...prefix, child.name, key],
+            memberSource,
+            active,
+          ),
+        );
+      }
+      continue;
+    }
     out.push(
       ...collectSpaceSights(
         child.space,

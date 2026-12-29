@@ -16,6 +16,7 @@ import { SALOON, cubeModel, saloonModel, saloonRooms } from "../../test/saloonRo
 import type { IPartModelSource } from "./IPartModelSource";
 import { applySpaceSlots } from "./applySpaceSlots";
 import { bindPartSpace } from "./bindPartSpace";
+import { collectSpaceControlLimits } from "./collectSpaceControlLimits";
 import { createSlotExtentCache } from "./createSlotExtentCache";
 
 const CUBE: IAutoMoviePartUse = cubeModel("cube", 0.1).root;
@@ -550,9 +551,9 @@ describe("bindPartSpace AC26", () => {
     assert.equal(batch200.success, false);
     assert.equal(batch200.errors.length, 100, "100 narrow slots must fail and 100 wide slots must pass");
     assert.equal(
-      executed.filter((n) => n === "partModel.assembly").length,
+      executed.filter((n) => n === "partModel.compile").length,
       0,
-      "200 uses of already-compiled seat-65x40 must not re-assemble geometry",
+      "200 uses of already-compiled seat-65x40 must not re-compile geometry",
     );
     assert.equal(
       executed.filter((n) => n === "partModel.space").length,
@@ -1407,5 +1408,132 @@ describe("bindPartSpace AC26", () => {
     const colonScene = compiler.parts.scene(sceneFor(colonSpace));
     assert.ok(colonScene.success, JSON.stringify(colonScene.success ? null : colonScene.errors));
     colonScene.value.close();
+  });
+
+  test("binds, mounts and collects limits across keyed repeated child spaces (#8810)", () => {
+    const seatPart: IAutoMoviePart = {
+      type: "leaf",
+      element: { shape: { type: "box", width: 0.5, height: 0.8, depth: 0.4 }, weight: { type: "measured", kg: 5 } },
+      ports: { foot: { frame: { xyz: [0, -0.4, 0], xyzw: [0, 0, 0, 1] }, accepts: "base" } },
+      sites: { top: { frame: { xyz: [0, 0.4, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } } },
+    };
+    const wideSeatPart: IAutoMoviePart = {
+      type: "leaf",
+      element: { shape: { type: "box", width: 0.9, height: 0.8, depth: 0.4 }, weight: { type: "measured", kg: 8 } },
+      ports: { foot: { frame: { xyz: [0, -0.4, 0], xyzw: [0, 0, 0, 1] }, accepts: "base" } },
+      sites: { top: { frame: { xyz: [0, 0.4, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } } },
+    };
+    const benchBay: IAutoMoviePartSpace = {
+      type: "space",
+      id: "bench-bay",
+      places: [{
+        name: "seat",
+        frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+        use: {
+          part: { type: "reference", target: "part-model", id: "seat" },
+          slot: { demand: { mount: "foot", maxSize: { x: 0.6 } } },
+        },
+      }],
+      controlLimits: [{
+        id: "bay-limit",
+        maxActive: 1,
+        members: [{ thing: ["seat"], control: "tilt", active: [5, 90] }],
+      }],
+    };
+    const wideBay: IAutoMoviePartSpace = {
+      ...benchBay,
+      id: "wide-bay",
+      places: [{
+        name: "seat",
+        frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+        use: {
+          part: { type: "reference", target: "part-model", id: "wide-seat" },
+          slot: { demand: { mount: "foot", maxSize: { x: 0.6 } } },
+        },
+      }],
+    };
+    const keys = Array.from({ length: 16 }, (_, i) => `k${i}`);
+    const hallSpace: IAutoMoviePartSpace = {
+      type: "space",
+      id: "gym-hall",
+      places: [],
+      children: [{
+        name: "benches",
+        space: benchBay,
+        repeat: {
+          keys,
+          relation: { type: "grid", columns: 4, stepX: 2, stepZ: 2 },
+          byKey: { k5: { space: wideBay } },
+        },
+      }],
+    };
+
+    // 1. `bindPartSpace` registers every member path `["benches", key, "seat"]` while sharing
+    //    the single bound space definition across all 15 uncustomized members.
+    const seatUse: IAutoMoviePartUse = { part: seatPart };
+    const wideUse: IAutoMoviePartUse = { part: wideSeatPart };
+    const bound = bindPartSpace(hallSpace, {
+      resolve: (id) => (id === "seat" ? seatUse : id === "wide-seat" ? wideUse : null),
+      outline: () => ({ cyclic: false, draws: false }),
+    });
+    assert.equal(bound.errors.length, 0, JSON.stringify(bound.errors));
+    for (const k of keys) {
+      const ref = bound.referenceAt([JSON.stringify(["benches", k, "seat"])]);
+      assert.ok(ref !== undefined, `missing bound reference for benches/${k}/seat`);
+      assert.deepEqual(
+        ref.at,
+        k === "k5"
+          ? ["children", 0, "repeat", "byKey", "k5", "space", "places", 0, "use", "part"]
+          : ["children", 0, "space", "places", 0, "use", "part"],
+      );
+    }
+
+    // 2. `collectSpaceControlLimits` scopes each member's control limit under `["benches", key, ...]`.
+    const limits = collectSpaceControlLimits(hallSpace);
+    assert.equal(limits.length, 16);
+    assert.deepEqual(limits[0]!.limit.members[0]!.thing, ["benches", "k0", "seat"]);
+    assert.deepEqual(limits[5]!.limit.members[0]!.thing, ["benches", "k5", "seat"]);
+
+    // 3. Real `AutoMovieCompiler` session compiles all 16 bays, reports ONLY `k5`'s slot maxSize
+    //    breach while mounting the other 15 bays at y = +0.4 (foot at y = 0), and assembles `seat` once!
+    const executed: string[] = [];
+    using compiler = new AutoMovieCompiler({
+      observe(event) {
+        if (event.type === "execute") executed.push(event.name);
+      },
+    });
+    assert.ok(
+      compiler.parts.replace([
+        { type: "part-model", id: "seat", root: { part: seatPart } },
+        { type: "part-model", id: "wide-seat", root: { part: wideSeatPart } },
+        cubeModel("actor", 0.1),
+      ]).success,
+    );
+    const compiled = compiler.environment.compile({
+      type: "environment",
+      id: "gym",
+      entries: [],
+      space: hallSpace,
+    });
+    assert.equal(compiled.success, false);
+    assert.equal(compiled.errors.length, 1, JSON.stringify(compiled.errors));
+    assert.ok(compiled.errors[0]!.reason.includes("0.9") && compiled.errors[0]!.reason.includes("0.6"));
+    assert.ok(compiled.value !== null);
+    assert.equal(compiled.value.placements.length, 16);
+    const k0 = compiled.value.placements.find((p) => p.path.join("/") === "benches/k0/seat");
+    const k15 = compiled.value.placements.find((p) => p.path.join("/") === "benches/k15/seat");
+    assert.ok(k0 && k15);
+    assert.ok(Math.abs(k0.frame.position.y - 0.4) < 1e-6);
+    assert.ok(Math.abs(k15.frame.position.y - 0.4) < 1e-6);
+    assert.equal(
+      executed.filter((n) => n === "partModel.compile").length,
+      2,
+      "Only 2 distinct part definitions (`seat` + `wide-seat`) may compile across 16 repeated bays",
+    );
+    assert.equal(
+      executed.filter((n) => n === "partModel.space").length,
+      1,
+      "16 repeated bays in one space must resolve the space once",
+    );
   });
 });

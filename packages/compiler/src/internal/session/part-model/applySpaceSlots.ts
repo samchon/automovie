@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryEnvironment,
   AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform,
@@ -86,6 +87,25 @@ export function applySpaceSlots(
       }
     }
     for (const [i, child] of (current.children ?? []).entries()) {
+      if ("repeat" in child && child.repeat !== undefined) {
+        const { keys } = AutoMovieGeometryEnvironment.expandPartSpaceRepeat(child.repeat);
+        for (const key of keys) {
+          const overrideSpace = child.repeat.byKey?.[key]?.space;
+          const memberSpace = overrideSpace ?? child.space;
+          const memberSource =
+            overrideSpace !== undefined
+              ? [...source, "children", i, "repeat", "byKey", key, "space"]
+              : [...source, "children", i, "space"];
+          collect(
+            memberSpace,
+            [...spacePath, child.name, key],
+            memberSource,
+            undefined,
+            active,
+          );
+        }
+        continue;
+      }
       const childRot = child.frame !== undefined ? declaredFrameRotation(child.frame) : undefined;
       const nextSpaceWorldRot =
         spaceWorldRotation !== undefined && childRot !== undefined

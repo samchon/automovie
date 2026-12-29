@@ -98,10 +98,36 @@ export function bindPartSpace(
         })),
       }),
       ...(one.children && {
-        children: one.children.map((child, i) => ({
-          ...child,
-          space: bindOwn(child.space, [...source, "children", i, "space"]).space,
-        })),
+        children: one.children.map((child, i) => {
+          const boundSpace = bindOwn(child.space, [...source, "children", i, "space"]).space;
+          if ("repeat" in child && child.repeat !== undefined) {
+            const byKey = child.repeat.byKey;
+            if (!byKey) return { ...child, space: boundSpace };
+            let anyByKeyChanged: boolean = false;
+            const nextByKey: Record<string, IAutoMoviePartSpace.IChildRepeatOverride> = {};
+            for (const [key, ov] of Object.entries(byKey)) {
+              if (ov.space !== undefined) {
+                const nextOvSpace = bindOwn(
+                  ov.space,
+                  [...source, "children", i, "repeat", "byKey", key, "space"],
+                ).space;
+                if (nextOvSpace !== ov.space) anyByKeyChanged = true;
+                nextByKey[key] = nextOvSpace === ov.space ? ov : { ...ov, space: nextOvSpace };
+              } else {
+                nextByKey[key] = ov;
+              }
+            }
+            return {
+              ...child,
+              space: boundSpace,
+              repeat: anyByKeyChanged ? { ...child.repeat, byKey: nextByKey } : child.repeat,
+            };
+          }
+          return {
+            ...child,
+            space: boundSpace,
+          };
+        }),
       }),
     };
     const own: IOwn = { space: made, uses };
@@ -119,8 +145,17 @@ export function bindPartSpace(
     active.add(one);
     for (const own of owns.get(one)!.uses)
       placed.set(JSON.stringify([...path, ...own.path]), own);
-    for (const child of one.children ?? [])
-      enter(child.space, [...path, child.name], active);
+    for (const child of one.children ?? []) {
+      if ("repeat" in child && child.repeat !== undefined) {
+        const { keys } = AutoMovieGeometryEnvironment.expandPartSpaceRepeat(child.repeat);
+        for (const key of keys) {
+          const memberSpace = child.repeat.byKey?.[key]?.space ?? child.space;
+          enter(memberSpace, [...path, child.name, key], active);
+        }
+      } else {
+        enter(child.space, [...path, child.name], active);
+      }
+    }
     active.delete(one);
   }
 }

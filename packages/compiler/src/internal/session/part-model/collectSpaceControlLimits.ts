@@ -1,3 +1,4 @@
+import { AutoMovieGeometryEnvironment } from "@automovie/geometry";
 import type {
   IAutoMovieEnvironmentControlLimit,
   IAutoMoviePartSpace,
@@ -60,6 +61,19 @@ export function collectSpaceControlLimits(
     }
     for (let i: number = 0; i < (current.children?.length ?? 0); ++i) {
       const child = current.children![i]!;
+      if ("repeat" in child && child.repeat !== undefined) {
+        const { keys } = AutoMovieGeometryEnvironment.expandPartSpaceRepeat(child.repeat);
+        for (const key of keys) {
+          const overrideSpace = child.repeat.byKey?.[key]?.space;
+          const memberSpace = overrideSpace ?? child.space;
+          const memberSource =
+            overrideSpace !== undefined
+              ? [...source, "children", i, "repeat", "byKey", key, "space"]
+              : [...source, "children", i, "space"];
+          visit(memberSpace, [...spacePath, child.name, key], memberSource);
+        }
+        continue;
+      }
       visit(
         child.space,
         [...spacePath, child.name],
