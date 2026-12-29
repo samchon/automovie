@@ -28,3 +28,9 @@ export const MOTIONS = [
 
 /** The name of one example. */
 export type MotionId = (typeof MOTIONS)[number]["id"];
+
+/** Only a published card can select a baked example. */
+export function motionAt(search: string): IMotion | undefined {
+  const selected = new URLSearchParams(search).get("motion");
+  return MOTIONS.find(({ id }) => id === selected);
+}

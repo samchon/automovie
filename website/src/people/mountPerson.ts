@@ -26,9 +26,11 @@ export function mountPerson(canvas: HTMLCanvasElement): IPeopleView {
   return {
     ...view,
     async show(id, signal): Promise<void> {
+      signal.throwIfAborted();
+      clear();
+      view.redraw();
       const model = await bakedFile.load<IAutoMovieModel>("people", id, signal);
       if (signal.aborted) return;
-      clear();
       const template = AutoMovieRenderPreparedModel.prepare(model);
       release.push(() => template.dispose());
       try {

@@ -2,30 +2,25 @@
 
 import { type ReactElement, useEffect, useState } from "react";
 
-import { type IMotion, MOTIONS } from "../catalog/MOTIONS";
+import { type IMotion, MOTIONS, motionAt } from "../catalog/MOTIONS";
 import { MotionCard } from "./MotionCard";
 import { MotionStage } from "./MotionStage";
 import styles from "./motions.module.css";
 
-/** Which example the address names. */
-function address(): string {
-  return new URLSearchParams(location.search).get("motion") ?? "";
-}
-
 /** The gallery of motion examples, with the opened one above its cards. */
 export function MotionGallery(): ReactElement {
-  const [selected, setSelected] = useState("");
+  const [opened, setOpened] = useState<IMotion>();
   useEffect(() => {
-    const read = (): void => setSelected(address());
+    const read = (): void => setOpened(motionAt(location.search));
     read();
     window.addEventListener("popstate", read);
     return () => window.removeEventListener("popstate", read);
   }, []);
   function open(id: string): void {
-    if (id !== selected) history.pushState(null, "", id === "" ? location.pathname : `?motion=${id}`);
-    setSelected(id);
+    if (id === opened?.id) return;
+    history.pushState(null, "", id === "" ? location.pathname : `?motion=${id}`);
+    setOpened(motionAt(location.search));
   }
-  const opened: IMotion | undefined = MOTIONS.find(({ id }) => id === selected);
   return (
     <main className="am-app">
       <div className="am-catalogue">

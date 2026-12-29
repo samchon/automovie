@@ -8,6 +8,8 @@ import { MOTIONS } from "../showcase/catalog/MOTIONS";
 export async function checkMotionCards(page: Page, problems: string[]): Promise<void> {
   for (const { id } of MOTIONS) {
     const card = page.locator(`[data-motion-card="${id}"]`);
+    if (await card.locator("a").getAttribute("href") !== `/motions/?motion=${id}`)
+      problems.push(`The card for ${id} links to another example.`);
     await card.scrollIntoViewIfNeeded();
     await page.waitForSelector(`[data-motion-card="${id}"]:not([data-state="loading"])`);
     if (await card.getAttribute("data-state") !== "ready")
@@ -24,6 +26,12 @@ export async function checkMotionCards(page: Page, problems: string[]): Promise<
   await page.waitForTimeout(200);
   if ((await pixels(page, `[data-motion-card="${id}"] canvas`)) !== still)
     problems.push(`The card ${title} did not go back to its still pose.`);
+  await link.click();
+  await page.waitForSelector(`[data-motion="${id}"][data-state="ready"]`);
+  if (new URL(page.url()).searchParams.get("motion") !== id)
+    problems.push("The opened motion and its address disagree.");
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await page.waitForSelector("[data-motion]", { state: "detached" });
 }
 
 /** An opened example plays, stops, runs to its end, turns, fits a phone and follows the history. */

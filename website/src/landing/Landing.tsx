@@ -1,20 +1,13 @@
-import type { IAutoMovieHumanParameters } from "@automovie/interface";
 import Link from "next/link";
-import { execFileSync } from "node:child_process";
-import path from "node:path";
 import { Fragment, type ReactElement } from "react";
 
 import { CopyCommand } from "../components/landing/CopyCommand";
 import { Reveal } from "../components/landing/Reveal";
 import { SceneGraph } from "../components/landing/SceneGraph";
 import { ScriptPage } from "../components/landing/ScriptPage";
+import { readCast, reachExample } from "../people/readCast";
 import type { ILandingFilm } from "./ILandingFilm";
 import { LANDING_FILM } from "./LANDING_FILM";
-
-interface IPerformer {
-  name: string;
-  parameters: IAutoMovieHumanParameters;
-}
 
 /**
  * The landing page. It follows one scene from the decisions it rests on to the
@@ -25,22 +18,9 @@ interface IPerformer {
  */
 export function Landing(): ReactElement {
   // Read the two examples at export time. Only their names and heights reach the page.
-  const [ren, tomas]: [IPerformer, IPerformer] = JSON.parse(
-    execFileSync(
-      process.execPath,
-      [
-        "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON",
-        "scripts/cast.ts",
-        "ren",
-        "tomas",
-      ],
-      { cwd: path.resolve(process.cwd(), "../packages/human"), encoding: "utf8" },
-    ),
-  );
-  const renHeight: number | undefined = ren.parameters.body.anatomy.stature;
-  const tomasHeight: number | undefined = tomas.parameters.body.anatomy.stature;
-  if (renHeight === undefined || tomasHeight === undefined)
-    throw new Error("Both performers in the reach example need a stated height.");
+  const [ren, tomas] = readCast(["ren", "tomas"]).map(reachExample);
+  const renHeight = ren.stature;
+  const tomasHeight = tomas.stature;
   return (
     <div className="am-landing">
       {/* Hero */}

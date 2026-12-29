@@ -18,7 +18,7 @@ async function main(): Promise<void> {
   for (const { id } of MOTIONS) {
     if (only.length !== 0 && !only.includes(id)) continue;
     const started: number = Date.now();
-    const { value, findings, errors, warnings } = prepareMotion(id, RECIPES[id]());
+    const { value, findings, errors, warnings } = prepareMotion(id, await RECIPES[id]());
     for (const { severity, path: at, reason } of findings)
       console.error(`  ${id}: ${severity} ${at}: ${reason}`);
     if (value === null) throw new Error(`${id} does not play`);

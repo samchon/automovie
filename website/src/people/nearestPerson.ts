@@ -10,9 +10,10 @@ import type { IFigure, IPerson } from "./IPerson";
  * @param people At least one of the figure's sex.
  */
 export function nearestPerson(figure: IFigure, people: readonly IPerson[]): IPerson {
+  // A clicked cast entry keeps its identity even when the displayed measures tie.
   const [first, ...rest] = people.filter(({ sex }) => sex === figure.sex);
   return rest.reduce(
-    (best, person) => (distance(figure, person) < distance(figure, best) ? person : best),
+    (best, person) => (person === figure || distance(figure, person) < distance(figure, best) ? person : best),
     first!,
   );
 }

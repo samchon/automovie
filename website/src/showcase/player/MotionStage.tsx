@@ -4,8 +4,8 @@ import { type ReactElement, useEffect, useRef, useState } from "react";
 
 import { REDUCED_MOTION } from "../../stage/REDUCED_MOTION";
 import { TurnedCanvas } from "../../stage/TurnedCanvas";
-import { describeFindings } from "../../stage/previewFindings";
 import type { IMotion } from "../catalog/MOTIONS";
+import { describeMotion } from "../runtime/describeMotion";
 import type { IMotionView } from "./mountMotion";
 import styles from "./motions.module.css";
 
@@ -21,7 +21,7 @@ export function MotionStage({ motion: { id, title, text }, close }: {
   const [playing, setPlaying] = useState(false);
   const [second, setSecond] = useState(0);
   const [duration, setDuration] = useState(0);
-  const [report, setReport] = useState<ReturnType<typeof describeFindings>>();
+  const [report, setReport] = useState<ReturnType<typeof describeMotion>>();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -36,7 +36,7 @@ export function MotionStage({ motion: { id, title, text }, close }: {
       .then((mounted) => {
         if (signal.aborted) return mounted.unmount();
         view.current = mounted;
-        setReport(describeFindings(mounted.findings));
+        setReport(describeMotion(mounted.findings));
         setDuration(mounted.duration);
         setState("ready");
         play(!window.matchMedia(REDUCED_MOTION).matches);

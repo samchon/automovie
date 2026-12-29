@@ -27,6 +27,7 @@ import {
 
 import { MOTIONS } from "../src/showcase/catalog/MOTIONS";
 import { archetypeSmokeCases } from "../src/smoke/catalogue/archetypeSmokeCases";
+import { checkGuide, checkSearch } from "../src/smoke/checkGuide";
 import { checkMotionCards, checkOpenedMotion, checkReducedMotion } from "../src/smoke/checkMotions";
 import { checkPeople } from "../src/smoke/checkPeople";
 import { checkPhotoWorker } from "../src/smoke/checkPhotoWorker";
@@ -186,6 +187,15 @@ const CASES: readonly ICase[] = [
     ],
     lacks: ["canvas"],
     contexts: 0,
+    check: checkGuide,
+  },
+  {
+    name: "search finds the exported installation instructions",
+    path: "docs/",
+    shows: ["article h1", "nav"],
+    lacks: ["canvas"],
+    contexts: 0,
+    check: checkSearch,
   },
   {
     name: "the evidence guide shows the screenplay and source citations",
@@ -331,6 +341,11 @@ async function main(): Promise<void> {
       await context.addInitScript(COUNTERS);
       const page: Page = await context.newPage();
       const problems: string[] = [];
+      const people = new Set<string>();
+      page.on("request", (request) => {
+        const { pathname } = new URL(request.url());
+        if (pathname.startsWith("/baked/people/")) people.add(pathname);
+      });
       page.on("console", (message: ConsoleMessage): void => {
         if (message.type() === "error")
           problems.push(`console: ${message.text()}`);
@@ -363,6 +378,16 @@ async function main(): Promise<void> {
       console.log(
         `  shown in ${((Date.now() - opened) / 1000).toFixed(1)} s after it was opened`,
       );
+      if (each.path === "human/") {
+        const selected = await page.locator("[data-person]").evaluateAll((nodes) => nodes[0]?.getAttribute("data-person"));
+        if (people.size !== 1 || !people.has(`/baked/people/${selected}.bin`))
+          problems.push("The People page must request only its selected person on entry.");
+      } else if (people.size) problems.push("A route outside People requested a detailed cast model.");
+      if (each.path === "" || each.path === "human/" || each.path.startsWith("motions/")) {
+        const serialized = await page.locator("script:not([src])").allTextContents();
+        if (serialized.some((script) => /"(?:massKg|ageYears|pigmentation|cephalicIndex|mandibularWidth)"/.test(script.replaceAll('\\"', '"'))))
+          problems.push("Private cast fields reached the serialized page.");
+      }
       if (each.check !== undefined)
         try {
           await each.check(page, problems);
