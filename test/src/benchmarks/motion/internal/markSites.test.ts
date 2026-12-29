@@ -9,10 +9,30 @@ import { markReach } from "./markReach.ts";
 import { markSessions } from "./markSessions.ts";
 import { markSites } from "./markSites.ts";
 import { markTouch } from "./markTouch.ts";
+import { markWalk } from "./markWalk.ts";
 import { markWorkload } from "./markWorkload.ts";
 
 const movement = "packages/kinematics/src/internal/";
 const cast = movement + "span-correcting/correctSpans.ts";
+
+test("walking counts isolate searches, probes and repeated owner scans from sampling", async () => {
+  assert.equal(await markWorkload("walk-audit", undefined, false), undefined);
+  const audit = await markWorkload("walk-audit", [], false);
+  assert(audit);
+  const paths = [
+    movement + "pose-solve/solvePose.ts", movement + "mass-movement/prepareReserveReader.ts",
+    movement + "clearance-measuring/measureClearances.ts", "packages/compiler/src/internal/records/inspectOpaque.ts",
+  ];
+  for (const file of paths) {
+    const source = readFileSync(resolve(__dirname, "../../../../..", file), "utf8");
+    const marked = audit.instrument(file, source);
+    assert.match(marked, /walkOwner\.publish/u);
+    assert.throws(() => markWalk().instrument(file, source + "\n" + source), /Changed walking probe/u);
+    assert.throws(() => markWalk().instrument(file, "// " + source.replaceAll("\n", "\n// ")), /Changed walking probe/u);
+  }
+  assert.deepEqual(audit.finish(), { walk: paths });
+  assert.throws(() => markWalk().finish(), /Missing walking probes/u);
+});
 const touch = "packages/geometry/src/internal/solid-travel/firstTouch.ts";
 const arrangement = "packages/render/src/internal/formation-instancing/writePopulationArrangement.ts";
 

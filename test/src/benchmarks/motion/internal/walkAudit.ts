@@ -31,6 +31,22 @@ export const walkAudit: IMotionWorkload<loadCast.ISource & { geometry: typeof Ge
     const outputs: Record<string, string> = {};
     const original = new Map<string, string>();
     const record = (phase: string, data: unknown) => progress(phase + ".observed", stringifyObservation(data));
+    const workFor = (name: string) => {
+      const work = workSinceLast();
+      const read = name.endsWith(".read");
+      const undo = name.endsWith("undo");
+      for (const [key, amount] of Object.entries(work)) {
+        if (!amount || !key.startsWith("walk.")) continue;
+        const [, kind, group] = key.split(".");
+        const repeated = kind === "opaqueRevisit";
+        const calculation = kind === "poseSearch" || kind === "reserveProbe" || kind === "pairProof";
+        const singleEdit = name === "distance" || name === "mark";
+        const unrelated = group?.split("+").some((id) => id.startsWith("person-") && id !== "person-" + (count - 1));
+        if ((calculation && (read || undo || (singleEdit && unrelated))) || (undo && repeated))
+          parity.push(name + " " + key + " " + amount);
+      }
+      return work;
+    };
     function capture(owner: AutoMovieCompiler, staging: IAutoMovieStaging) {
       const result = owner.staging.compile({ staging });
       const findings = { errors: result.success ? [] : result.errors, warnings: result.warnings ?? [] };
@@ -44,7 +60,7 @@ export const walkAudit: IMotionWorkload<loadCast.ISource & { geometry: typeof Ge
     const request = async (name: string, owner: AutoMovieCompiler, staging: IAutoMovieStaging) => {
       progress(name + ".compile");
       const { value: { findings, play }, calls } = await sessionCounts(true, () => capture(owner, staging));
-      record(name + ".compile", { findings, calls, work: workSinceLast(), digest: play?.motion.digest,
+      record(name + ".compile", { findings, calls, work: workFor(name), digest: play?.motion.digest,
         rounds: play?.report.rounds, limits: play?.report.limits, simulated: play?.report.simulated });
       if (findings.errors.length || !play) parity.push(name + " failed");
       if (!play) {
@@ -65,7 +81,7 @@ export const walkAudit: IMotionWorkload<loadCast.ISource & { geometry: typeof Ge
       }
       const hash = digest([motion.digest, report, motion.instants, motion.relations, motion.events, findings, measure.hash]);
       outputs[name] = hash;
-      record(name + ".read", { ...measure, hash, calls: sample.calls, work: workSinceLast() });
+      record(name + ".read", { ...measure, hash, calls: sample.calls, work: workFor(name + ".read") });
       for (const miss of measure.misses) parity.push(name + " " + miss);
       return { seek, hash: measure.hash };
     };
@@ -83,7 +99,7 @@ export const walkAudit: IMotionWorkload<loadCast.ISource & { geometry: typeof Ge
       if (first) {
         progress("retained.read");
         const retained = await sessionCounts(true, first.seek);
-        record("retained.read", { hash: retained.value.hash, calls: retained.calls, work: workSinceLast() });
+        record("retained.read", { hash: retained.value.hash, calls: retained.calls, work: workFor("retained.read") });
         if (first.hash !== retained.value.hash) parity.push("retained reader changed");
       }
       for (const [name, staging] of Object.entries(edits)) {

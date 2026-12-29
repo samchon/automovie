@@ -5,6 +5,8 @@ export async function markWorkload(
   castCounts: boolean,
 ) {
   if (counts === undefined) return undefined;
+  if (name === "walk-audit")
+    return (await import("./markWalk.ts")).markWalk();
   if (name === "sessions")
     return (await import("./markSessions.ts")).markSessions();
   if (name === "formations")
