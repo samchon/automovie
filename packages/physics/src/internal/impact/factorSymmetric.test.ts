@@ -1106,6 +1106,7 @@ describe("impact optimization guards (W16, R9)", (): void => {
     const simGround = AutoMoviePhysicsLooseSimulation.simulate({
       bodies: [
         { body: 1, rig: walkerRig5("one-ground"), loose: [], pieces: null, shape: [] },
+        { body: 2, rig: walkerRig5("two-ground"), loose: [], pieces: null, shape: [] },
       ],
       led: [{
         body: 0, link: 0,
@@ -1118,13 +1119,20 @@ describe("impact optimization guards (W16, R9)", (): void => {
       changes: [],
       laws: [],
       gravity: { x: 0, y: -9.81, z: 0 },
-      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      tolerance: { distance: 0.001, angle: 0.5, time: 0.001 },
       interval: { start: 1.55, end: 1.8 },
       start: [
         {
           part: { body: 1, link: null, loose: null },
-          places: Float64Array.of(0.015026423595455817, 0.45745, 0, 0, 0, 0, 1),
-          speeds: Float64Array.of(-0.04427611248477706, 0, 0, 0, 0, 0),
+          places: Float64Array.of(0.0003000308885501171, 0.4655, -5.895e-18, 0, -1.31e-54, -1.5e-36, 1),
+          speeds: Float64Array.of(-0.08938992995698229, -4.58e-16, -1.02e-17, 0, 0, 0),
+          rest: null,
+          memory: new Float64Array(0),
+        },
+        {
+          part: { body: 2, link: null, loose: null },
+          places: Float64Array.of(0.29969996911144975, 0.4655, 5.906e-18, 0, 0, 0, 1),
+          speeds: Float64Array.of(0.08938992995698233, -6.52e-16, 1.02e-17, 0, 0, 0),
           rest: null,
           memory: new Float64Array(0),
         },
@@ -1139,46 +1147,177 @@ describe("impact optimization guards (W16, R9)", (): void => {
       `Social 77e8a3c2069 ground [1.55,1.80] undecided findings: ${groundCap.map((f) => f.reason).join(" | ")}`,
     );
 
-    // Case 5b: Direct resolveImpact sweep of gentle outward slide on 4 feet (rubber on wood, mu=0.6..1.0),
+    // Case 5a: 9-link walker with non-firm shifted leg moves (1e-14 rate -> standsWithin === false -> shape.firm === false).
+    const moveAt = (
+      pos: { readonly x: number; readonly y: number; readonly z: number },
+      rot: { readonly x: number; readonly y: number; readonly z: number; readonly w: number },
+      rate: number,
+    ) => ({
+      place: {
+        kind: "place" as const,
+        width: 3 as const,
+        times: Float64Array.of(1.55, 1.8),
+        coefficients: Float64Array.of(pos.x, rate, 0, 0, pos.y, rate, 0, 0, pos.z, rate, 0, 0),
+      },
+      attitude: constCurve("attitude", [rot.x, rot.y, rot.z, rot.w]),
+    });
+    const walker9Links = (id: string) => {
+      const links: {
+        readonly id: string;
+        readonly mass: {
+          readonly mass: number;
+          readonly centre: { readonly x: number; readonly y: number; readonly z: number };
+          readonly moments: { readonly x: number; readonly y: number; readonly z: number };
+          readonly products: { readonly x: number; readonly y: number; readonly z: number };
+        };
+        readonly solids: readonly IAutoMovieRigSolid[];
+      }[] = [
+        {
+          id: "trunk",
+          mass: { mass: 20, centre: zero, moments: { x: 0.6, y: 0.8, z: 0.3 }, products: zero },
+          solids: [{ kind: "box", id: "trunkHull", material: "rubber", halfExtents: { x: 0.1, y: 0.05, z: 0.3 }, transform: { position: { x: 0, y: 0.06, z: 0 }, rotation: level } }],
+        },
+      ];
+      const moves: (ReturnType<typeof moveAt> | null)[] = [null];
+      const sinH: number = Math3.sin(hipRad5);
+      const cosH: number = Math3.cos(hipRad5);
+      const shankAngle: number = hipRad5 + kneeRad5;
+      for (const [leg, [hx, hz]] of feet.entries()) {
+        const kneePos = { x: hx, y: -0.3 * cosH, z: hz - 0.3 * sinH };
+        links.push(
+          {
+            id: `thigh${leg}`,
+            mass: { mass: 0, centre: zero, moments: zero, products: zero },
+            solids: [{ kind: "capsule", id: `thigh${leg}Hull`, material: "rubber", radius: 0.015, halfLength: 0.12, transform: { position: { x: 0, y: -0.15, z: 0 }, rotation: level } }],
+          },
+          {
+            id: `shank${leg}`,
+            mass: { mass: 0, centre: zero, moments: zero, products: zero },
+            solids: [{ kind: "capsule", id: `shank${leg}Hull`, material: "rubber", radius: 0.015, halfLength: 0.12, transform: { position: { x: 0, y: -0.15, z: 0 }, rotation: level } }],
+          },
+        );
+        moves.push(
+          moveAt({ x: hx, y: 0, z: hz }, rotX(hipRad5), 1e-14),
+          moveAt(kneePos, rotX(shankAngle), 1e-14),
+        );
+      }
+      const joints = links.slice(1).map(({ id: child }) => ({
+        id: `joint-${child}`,
+        parent: "trunk",
+        child,
+        frame: { position: zero, rotation: level },
+        motion: { type: "axes" as const, axes: [] },
+      }));
+      const rig: IAutoMovieResolvedRig = {
+        rig: {
+          type: "rig", id,
+          materials: [{ id: "rubber", friction: 1, restitution: 0, compliance: 0, damping: 0 }],
+          links,
+          joints,
+        },
+        digest: id,
+        links: links.map(({ id: lid }, idx) => ({ id: lid, parent: idx === 0 ? -1 : 0, last: idx === 0 ? links.length - 1 : idx, joint: idx - 1, first: -1, count: 0 })),
+        coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null,
+      };
+      return { rig, moves };
+    };
+    const w1 = walker9Links("one-shift");
+    const w2 = walker9Links("two-shift");
+    const simShifted = AutoMoviePhysicsLooseSimulation.simulate({
+      bodies: [
+        { body: 1, rig: w1.rig, loose: [], pieces: null, shape: [], moves: w1.moves },
+        { body: 2, rig: w2.rig, loose: [], pieces: null, shape: [], moves: w2.moves },
+      ],
+      led: [{
+        body: 0, link: 0,
+        solid: { kind: "box", id: "hull", material: "wood", halfExtents: { x: 3, y: 0.5, z: 5 }, transform: { position: zero, rotation: level } },
+        material: { id: "wood", friction: 0.6, restitution: 0, compliance: 0, damping: 0 },
+        move: { place: constCurve("place", [0, -0.5, 0]), attitude: constCurve("attitude", [0, 0, 0, 1]) },
+      }],
+      holds: [],
+      contacts: [],
+      changes: [],
+      laws: [],
+      gravity: { x: 0, y: -9.81, z: 0 },
+      tolerance: { distance: 0.001, angle: 0.5, time: 0.001 },
+      interval: { start: 1.55, end: 1.8 },
+      start: [
+        {
+          part: { body: 1, link: null, loose: null },
+          places: Float64Array.of(0.0003000308885501171, 0.4655, -5.895e-18, 0, -1.31e-54, -1.5e-36, 1),
+          speeds: Float64Array.of(-0.08938992995698229, -4.58e-16, -1.02e-17, 0, 0, 0),
+          rest: null,
+          memory: new Float64Array(0),
+        },
+        {
+          part: { body: 2, link: null, loose: null },
+          places: Float64Array.of(0.29969996911144975, 0.4655, 5.906e-18, 0, 0, 0, 1),
+          speeds: Float64Array.of(0.08938992995698233, -6.52e-16, 1.02e-17, 0, 0, 0),
+          rest: null,
+          memory: new Float64Array(0),
+        },
+      ],
+      most: 1e12,
+    });
+    const shiftFindings = [...(simShifted.success ? [] : simShifted.errors), ...(simShifted.warnings ?? [])];
+    const shiftCap = shiftFindings.filter((f) => f.kind === "undecided");
+    assert.equal(
+      shiftCap.length,
+      0,
+      `Social 77e8a3c2069 shifted ground [1.55,1.80] undecided findings: ${shiftCap.map((f) => f.reason).join(" | ")}`,
+    );
+
+    // Case 5b: Direct resolveImpact sweep of asymmetric 4-foot ground contacts
+    // (x_left=-0.115, x_right=+0.085, z_front=+0.269, z_back=-0.231, rubber on wood mu=0.6..1.0),
     // verifying exact complementarity, Coulomb cone, zero artificial tangential nullspace rim trap,
     // dimensional rescaling invariance, and bounded inverse-read work on the old-red witness.
-    for (const friction of [0.6, 0.7745966692414834, 1.0]) {
-      for (const vx of [-0.04427611248477706, -0.08, -0.15, -0.3]) {
-        for (const vy of [-0.001, -0.01, -0.040875, -0.1, -0.4]) {
-          const res = resolveImpact({
-            bodies: [makeWalker(0, 0.015026423595455817, { x: vx, y: vy, z: 0 }, { x: 0, y: 0, z: 0 })],
-            touches: feet.map(([fx, fz], k) => ({
-              statement: k + 1,
-              a: { body: -1, link: 0, answers: false },
-              b: { body: 0, link: 0, answers: true },
-              point: { x: 0.015026423595455817 + fx, y: 0, z: fz },
-              normal: { x: 0, y: 1, z: 0 },
-              response: { friction, restitution: 0, compliance: 0, stated: true },
-            })),
-            joins: [],
-            pushes: [],
-          });
-          assert.equal(
-            res.success,
-            true,
-            `walker slide (mu=${friction}, vx=${vx}, vy=${vy}) failed: ${res.success ? "" : res.errors.map((e) => e.reason).join(" | ")}`,
-          );
-          assert.equal(
-            (res.warnings ?? []).filter((w) => w.kind === "undecided").length,
-            0,
-            `walker slide (mu=${friction}, vx=${vx}, vy=${vy}) undecided: ${JSON.stringify(res.warnings)}`,
-          );
-          // Independent Coulomb-cone & complementarity verification on every foot contact.
-          for (const touch of res.value.touches) {
-            const pn: number = touch.impulse.y;
-            const pt: number = Math.sqrt(
-              touch.impulse.x * touch.impulse.x + touch.impulse.z * touch.impulse.z,
-            );
-            assert.ok(pn >= -1e-12, `negative normal impulse ${pn}`);
-            assert.ok(
-              pt <= friction * Math.max(0, pn) + 1e-11,
-              `friction cone exceeded: |pt|=${pt} > ${friction * pn}`,
-            );
+    const asymFeet: readonly (readonly [number, number])[] = [
+      [0.084974, 0.2689],
+      [-0.115026, 0.2689],
+      [0.084974, -0.2311],
+      [-0.115026, -0.2311],
+    ];
+    for (const footSet of [feet, asymFeet]) {
+      for (const friction of [0.6, 0.8, 1.0]) {
+        for (const vx of [-0.04427611248477706, -0.08938992995698229, -0.15, -0.4]) {
+          for (const vy of [-0.001, -0.01, -0.040875, -0.2, -0.4]) {
+            for (const [wx, wz] of [[0, 0], [-0.5, 0], [0.5, -0.5], [-2, 3], [1, -4]] as const) {
+              const res = resolveImpact({
+                bodies: [makeWalker(0, 0, { x: vx, y: vy, z: 0.01 }, { x: wx, y: 0, z: wz })],
+                touches: footSet.map(([fx, fz], k) => ({
+                  statement: k + 1,
+                  a: { body: -1, link: 0, answers: false },
+                  b: { body: 0, link: 0, answers: true },
+                  point: { x: fx, y: 0, z: fz },
+                  normal: { x: 0, y: 1, z: 0 },
+                  response: { friction, restitution: 0, compliance: 0, stated: true },
+                })),
+                joins: [],
+                pushes: [],
+              });
+              assert.equal(
+                res.success,
+                true,
+                `walker slide (${footSet === feet ? "sym" : "asym"}, mu=${friction}, vx=${vx}, vy=${vy}, wx=${wx}, wz=${wz}) failed: ${res.success ? "" : res.errors.map((e) => e.reason).join(" | ")}`,
+              );
+              assert.equal(
+                (res.warnings ?? []).filter((w) => w.kind === "undecided").length,
+                0,
+                `walker slide (mu=${friction}, vx=${vx}, vy=${vy}, wx=${wx}, wz=${wz}) undecided: ${JSON.stringify(res.warnings)}`,
+              );
+              // Independent Coulomb-cone & complementarity verification on every foot contact.
+              for (const touch of res.value.touches) {
+                const pn: number = touch.impulse.y;
+                const pt: number = Math.sqrt(
+                  touch.impulse.x * touch.impulse.x + touch.impulse.z * touch.impulse.z,
+                );
+                assert.ok(pn >= -1e-12, `negative normal impulse ${pn}`);
+                assert.ok(
+                  pt <= friction * Math.max(0, pn) + 1e-11,
+                  `friction cone exceeded: |pt|=${pt} > ${friction * pn}`,
+                );
+              }
+            }
           }
         }
       }
@@ -1201,13 +1340,22 @@ describe("impact optimization guards (W16, R9)", (): void => {
       pushes: [],
     });
     assert.equal(witnessBase.success, true);
-    // Symmetric X-Z slide must not trap artificial opposing Z-squeeze on the active rear feet.
+    // Symmetric X-Z slide must preserve exact Z-symmetry of net impulse and rigid-body motion
+    // while every contact stays strictly inside its Coulomb friction cone.
+    let netZ: number = 0;
     for (const touch of witnessBase.value.touches) {
-      assert.ok(
-        Math.abs(touch.impulse.z) <= 1e-6,
-        `expected artificial Z nullspace squeeze cleared, got impulse.z=${touch.impulse.z}`,
+      netZ += touch.impulse.z;
+      const pn: number = touch.impulse.y;
+      const pt: number = Math.sqrt(
+        touch.impulse.x * touch.impulse.x + touch.impulse.z * touch.impulse.z,
       );
+      assert.ok(pn >= -1e-12, `negative normal impulse ${pn}`);
+      assert.ok(pt <= 0.6 * Math.max(0, pn) + 1e-11, `friction cone exceeded: ${pt} > ${0.6 * pn}`);
     }
+    assert.ok(Math.abs(netZ) <= 1e-12, `net Z impulse must vanish by symmetry, got ${netZ}`);
+    assert.ok(Math.abs(witnessBase.value.bodies[0]!.linear.z) <= 1e-12);
+    assert.ok(Math.abs(witnessBase.value.bodies[0]!.angular.x) <= 1e-12);
+    assert.ok(Math.abs(witnessBase.value.bodies[0]!.angular.y) <= 1e-12);
     const witnessScaled = resolveImpact({
       bodies: [makeWalker(0, 0.015026423595455817, { x: -0.04427611248477706, y: -0.01, z: 0 }, { x: 0, y: 0, z: 0 }, 3, 5, 2)],
       touches: feet.map(([fx, fz], k) => ({

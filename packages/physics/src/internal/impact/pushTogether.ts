@@ -45,11 +45,84 @@ export function pushTogether(
   for (let i: number = 0; i < aims.length; ++i)
     registerTriad(aims[i]!.contact);
 
-  /** Sweep once over all touches in place, and return the greatest share that changed. */
+  /**
+   * Measure the greatest normalized Alart-Curnier complementarity mismatch (and
+   * squared L2 merit when requested) at a candidate state without mutating it.
+   *
+   * Evaluates the single-valued normal and Coulomb-disk projection whose
+   * semismooth Jacobian `stepTogether` solves, avoiding both the limit-cycle
+   * instability of undamped sweeps on Newton trials and the multi-valued branch
+   * jumps of single-contact `solveTouch` when normal-tangent coupling admits
+   * both a sticking and a sliding single-contact root.
+   */
+  function residualOf(
+    { pushes, speeds }: IImpactPush,
+    activeScales: Float64Array,
+    meritOut?: { sumSq: number },
+  ): number {
+    let greatest: number = 0;
+    let sumSq: number = 0;
+    for (const { contact, aim, fixed } of aims) {
+      const { row, wide, friction, normal, values } = contact;
+      const count: number = wide ? 3 : 1;
+      const reached: number = fixed ?? pushes[row]! - (speeds[row]! - aim) / normal;
+      const nextN: number = fixed !== null ? fixed : Math.max(0, reached);
+      let nextT1: number = 0;
+      let nextT2: number = 0;
+      if (wide && friction > 0 && nextN > 0) {
+        const weight: number = values[0] > 0 ? values[0] : normal;
+        const w1: number = pushes[row + 1]! - speeds[row + 1]! / weight;
+        const w2: number = pushes[row + 2]! - speeds[row + 2]! / weight;
+        const len: number = Math.sqrt(w1 * w1 + w2 * w2);
+        const radius: number = friction * nextN;
+        if (len <= radius) {
+          nextT1 = w1;
+          nextT2 = w2;
+        } else {
+          const scale: number = radius / len;
+          nextT1 = w1 * scale;
+          nextT2 = w2 * scale;
+        }
+      }
+      const next: readonly [number, number, number] = [nextN, nextT1, nextT2];
+      for (let k: number = 0; k < count; ++k) {
+        const more: number = next[k]! - pushes[row + k]!;
+        if (more === 0) continue;
+        let rowMax: number = 0;
+        for (let l: number = 0; l < size; ++l) {
+          const gain: number = inverse[l * size + row + k]!;
+          if (gain === 0) continue;
+          const term: number = Math.max(
+            Math.abs(gain * next[k]!),
+            Math.abs(gain * pushes[row + k]!),
+          );
+          if (term > activeScales[l]!) activeScales[l] = term;
+          const base: number = tangentTriadBase[l]!;
+          const rowScale: number =
+            base >= 0
+              ? Math.max(
+                  activeScales[base]!,
+                  activeScales[base + 1]!,
+                  activeScales[base + 2]!,
+                )
+              : activeScales[l]!;
+          const ratio: number = Math.abs(gain * more) / rowScale;
+          if (ratio > rowMax) rowMax = ratio;
+        }
+        if (rowMax > greatest) greatest = rowMax;
+        sumSq += rowMax * rowMax;
+      }
+    }
+    if (meritOut) meritOut.sumSq = sumSq;
+    return greatest;
+  }
+
+  /** Sweep once over all touches in place, and return the greatest unrelaxed share that changed. */
   function sweep(
     { pushes, speeds }: IImpactPush,
     activeScales: Float64Array,
     activeResidual?: { max: number },
+    relax: number = 1,
   ): number {
     let greatest: number = 0;
     for (const { contact, aim, fixed } of aims) {
@@ -69,9 +142,10 @@ export function pushTogether(
         activeResidual,
       );
       for (let k: number = 0; k < count; ++k) {
-        const more: number = next[k]! - pushes[row + k]!;
-        if (more === 0) continue;
-        pushes[row + k] = next[k]!;
+        const full: number = next[k]! - pushes[row + k]!;
+        if (full === 0) continue;
+        const more: number = relax * full;
+        pushes[row + k] += more;
         for (let l: number = 0; l < size; ++l) {
           const gain: number = inverse[l * size + row + k]!;
           if (gain === 0) continue;
@@ -87,7 +161,7 @@ export function pushTogether(
                   activeScales[base + 2]!,
                 )
               : activeScales[l]!;
-          greatest = Math.max(greatest, Math.abs(gain * more) / rowScale);
+          greatest = Math.max(greatest, Math.abs(gain * full) / rowScale);
         }
       }
     }
@@ -115,38 +189,102 @@ export function pushTogether(
   }
   const trialScales: Float64Array = new Float64Array(size);
   const regScales: Float64Array = new Float64Array(size);
+  const curMerit: { sumSq: number } = { sumSq: 0 };
+  if (change > STILL)
+    change = residualOf(state, scales, curMerit);
+  let bestMerit: number = curMerit.sumSq;
   let rejected: number = 0;
   let plainSweeps: number = 0;
+  let triedEscape: boolean = false;
   for (let step: number = 0; step < STEPS && change > STILL; ++step) {
-    if (rejected < NEWTON_BACKOFF) {
-      let trial: IImpactPush = move(
-        stepTogether(inverse, aims, state.pushes, state.speeds),
-      );
-      trialScales.set(scales);
-      const trialResidual: { max: number } = { max: 0 };
-      let after: number = sweep(trial, trialScales, trialResidual);
-      // When unregularized Newton is rejected or stalls linearly (e.g. opposing nullspace
-      // tangential squeeze trapped on a friction-cone rim), try one total-impulse
-      // minimum-norm regularized Newton step to clear the nullspace stress.
-      if (after > STILL && after >= SLOW_NEWTON * change) {
-        const regTrial: IImpactPush = move(
-          stepTogether(inverse, aims, state.pushes, state.speeds, NULLSPACE_REGULARIZE),
-        );
-        regScales.set(scales);
-        const regResidual: { max: number } = { max: 0 };
-        const regAfter: number = sweep(regTrial, regScales, regResidual);
-        if (regAfter < after) {
-          trial = regTrial;
-          after = regAfter;
-          trialScales.set(regScales);
-          trialResidual.max = regResidual.max;
+    // On strongly coupled grazing contacts above the Painleve critical friction,
+    // monotone merit descent can stall in a spurious low-impulse valley while the
+    // true physical root lies across an active-set hill. Run one bounded
+    // under-relaxed Gauss-Seidel climb from zero pushes, periodically launching
+    // an Alart-Curnier Newton polish (first step regularized to clear redundant
+    // tangential nullspace squeeze), adopting the result only if it reaches STILL.
+    if (!triedEscape && (rejected >= NEWTON_BACKOFF || step >= ESCAPE_AT)) {
+      triedEscape = true;
+      const esc: IImpactPush = {
+        pushes: new Float64Array(size),
+        speeds: begin.slice(),
+      };
+      const escScales: Float64Array = scales.slice();
+      const escMerit: { sumSq: number } = { sumSq: 0 };
+      for (let sw: number = 1; sw <= ESCAPE_SWEEPS; ++sw) {
+        sweep(esc, escScales, undefined, ESCAPE_RELAX);
+        if (sw % ESCAPE_PROBE_EVERY !== 0) continue;
+        let cand: IImpactPush = {
+          pushes: esc.pushes.slice(),
+          speeds: esc.speeds.slice(),
+        };
+        trialScales.set(escScales);
+        let candAfter: number = residualOf(cand, trialScales, escMerit);
+        for (let nk: number = 0; nk < ESCAPE_NEWTON_STEPS && candAfter > STILL; ++nk) {
+          const reg: number = nk === 0 ? NULLSPACE_REGULARIZE : 0;
+          cand = move(stepTogether(inverse, aims, cand.pushes, cand.speeds, reg));
+          trialScales.set(escScales);
+          candAfter = residualOf(cand, trialScales, escMerit);
+        }
+        if (candAfter <= STILL) {
+          scales.set(trialScales);
+          lastTouchResidual.max = 0;
+          [state, change] = [cand, candAfter];
+          curMerit.sumSq = escMerit.sumSq;
+          bestMerit = escMerit.sumSq;
+          break;
         }
       }
-      if (after < change) {
+      if (change <= STILL) break;
+    }
+    if (rejected < NEWTON_BACKOFF) {
+      const rawNext: Float64Array = stepTogether(inverse, aims, state.pushes, state.speeds);
+      let trial: IImpactPush = move(rawNext.slice());
+      trialScales.set(scales);
+      const trialMerit: { sumSq: number } = { sumSq: 0 };
+      let after: number = residualOf(trial, trialScales, trialMerit);
+      // When full unregularized Newton fails to contract the L2 natural merit (e.g.
+      // nullspace rim trap or strongly coupled multi-foot sliding kink), try
+      // minimum-norm regularized Newton and damped Newton backtracking line search.
+      if (after > STILL && trialMerit.sumSq >= SLOW_NEWTON * curMerit.sumSq) {
+        const regNext: Float64Array = stepTogether(
+          inverse,
+          aims,
+          state.pushes,
+          state.speeds,
+          NULLSPACE_REGULARIZE,
+        );
+        const candidates: Float64Array[] = [regNext];
+        for (const alpha of DAMP_STEPS) {
+          const damped: Float64Array = new Float64Array(size);
+          for (let k: number = 0; k < size; ++k)
+            damped[k] = state.pushes[k]! + alpha * (rawNext[k]! - state.pushes[k]!);
+          candidates.push(damped);
+        }
+        for (let c: number = 0; c < candidates.length; ++c) {
+          const candTrial: IImpactPush = move(candidates[c]!);
+          regScales.set(scales);
+          const candMerit: { sumSq: number } = { sumSq: 0 };
+          const candAfter: number = residualOf(candTrial, regScales, candMerit);
+          if (candMerit.sumSq < trialMerit.sumSq) {
+            trial = candTrial;
+            after = candAfter;
+            trialMerit.sumSq = candMerit.sumSq;
+            trialScales.set(regScales);
+          }
+        }
+      }
+      if (trialMerit.sumSq < curMerit.sumSq || after <= STILL) {
         scales.set(trialScales);
-        lastTouchResidual.max = trialResidual.max;
+        lastTouchResidual.max = 0;
         [state, change] = [trial, after];
-        rejected = 0;
+        curMerit.sumSq = trialMerit.sumSq;
+        if (trialMerit.sumSq < bestMerit) {
+          bestMerit = trialMerit.sumSq;
+          rejected = 0;
+        } else {
+          ++rejected;
+        }
         plainSweeps = 0;
         continue;
       }
@@ -154,12 +292,18 @@ export function pushTogether(
       plainSweeps = 0;
     }
     lastTouchResidual.max = 0;
-    change = sweep(state, scales, lastTouchResidual);
+    // Under-relax fallback sweeps after a rejected Newton step so strongly coupled
+    // tall-body friction pairs contract instead of entering a GS limit cycle, while
+    // evaluating the strict unrelaxed Alart-Curnier mismatch and L2 merit.
+    sweep(state, scales, lastTouchResidual, rejected > 0 ? FALLBACK_RELAX : 1);
+    change = residualOf(state, scales, curMerit);
+    if (curMerit.sumSq < bestMerit) bestMerit = curMerit.sumSq;
     if (rejected >= NEWTON_BACKOFF && ++plainSweeps >= NEWTON_RETRY) {
       rejected = NEWTON_BACKOFF - 1;
       plainSweeps = 0;
     }
   }
+  if (projectCone(aims, state.pushes)) state = move(state.pushes);
   const finalResidual: number = Math.max(
     lastTouchResidual.max,
     change > STILL ? change : 0,
@@ -192,3 +336,61 @@ const SLOW_NEWTON: number = 0.25;
 
 /** Dimensionless diagonal Tikhonov weight for minimum-norm total-impulse nullspace clearing. */
 const NULLSPACE_REGULARIZE: number = 1e-8;
+
+/** Dimensionless backtracking step fractions tried when full Newton stalls across an active-set kink. */
+const DAMP_STEPS: readonly number[] = [0.5, 0.25, 0.125];
+
+/** Dimensionless under-relaxation factor for fallback Gauss-Seidel sweeps after a rejected Newton step. */
+const FALLBACK_RELAX: number = 0.25;
+
+/** Outer step index after which persistent non-convergence triggers one bounded Gauss-Seidel climb escape. */
+const ESCAPE_AT: number = 6;
+
+/** Under-relaxation factor for the Gauss-Seidel climb across Painleve active-set hills. */
+const ESCAPE_RELAX: number = 0.5;
+
+/** Total Gauss-Seidel climb sweeps permitted during a stall escape. */
+const ESCAPE_SWEEPS: number = 24;
+
+/** Interval of climb sweeps between Alart-Curnier Newton polish probes. */
+const ESCAPE_PROBE_EVERY: number = 8;
+
+/** Maximum Alart-Curnier Newton polish steps per climb probe. */
+const ESCAPE_NEWTON_STEPS: number = 8;
+
+/** Project candidate impulses onto the non-tensile normal and Coulomb friction cones in place. */
+function projectCone(
+  aims: readonly IImpactAim[],
+  pushes: Float64Array,
+): boolean {
+  let changed: boolean = false;
+  for (let i: number = 0; i < aims.length; ++i) {
+    const { contact: { row, wide, friction }, fixed } = aims[i]!;
+    const normalPush: number =
+      fixed !== null ? fixed : Math.max(0, pushes[row]!);
+    if (normalPush !== pushes[row]!) {
+      pushes[row] = normalPush;
+      changed = true;
+    }
+    if (!wide || friction <= 0) continue;
+    const tx: number = pushes[row + 1]!;
+    const ty: number = pushes[row + 2]!;
+    const radius: number = friction * Math.max(0, normalPush);
+    if (radius <= 0) {
+      if (tx !== 0 || ty !== 0) {
+        pushes[row + 1] = 0;
+        pushes[row + 2] = 0;
+        changed = true;
+      }
+      continue;
+    }
+    const norm: number = Math.sqrt(tx * tx + ty * ty);
+    if (norm > radius) {
+      const scale: number = radius / norm;
+      pushes[row + 1] = tx * scale;
+      pushes[row + 2] = ty * scale;
+      changed = true;
+    }
+  }
+  return changed;
+}
