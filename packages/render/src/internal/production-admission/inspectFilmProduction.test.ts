@@ -7,6 +7,11 @@ import { describe, test } from "vitest";
 import { AutoMovieRenderSkinnedMesh } from "../../scene/skeletal/AutoMovieRenderSkinnedMesh";
 import { reduceInspectionEpisodes } from "../diagnostic-overlays/reduceInspectionEpisodes";
 import { select } from "../diagnostic-overlays/select";
+import { observeDrawActivity } from "../draw-session/observeDrawActivity";
+import { queueDrawSubmission } from "../draw-session/queueDrawSubmission";
+import { captureMetricFrame } from "../scene-assembly/captureMetricFrame";
+import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
+import { prepareSkinReadback } from "../skeletal-pose/prepareSkinReadback";
 import type { IFilmProductionCollisionCache } from "./IFilmProductionCollisionCache";
 import type { IInspectFilmProductionProps } from "./IInspectFilmProductionProps";
 import { createFilmProductionCollisionCache } from "./createFilmProductionCollisionCache";
@@ -626,6 +631,197 @@ describe("inspectFilmProduction collision reuse", (): void => {
     } finally {
       boxGeo.dispose();
       material.dispose();
+    }
+  });
+
+  test("Preserve reader identity and event ordering through failed and repeated frame reads", async (): Promise<void> => {
+    // 1. Queued submission recovery after both submit failure and rejected parts,
+    //    preserving strict call order for subsequent frames.
+    const owner: { queue: Promise<undefined> } = { queue: Promise.resolve(undefined) };
+    const order: string[] = [];
+    const failedParts: Promise<string> = queueDrawSubmission(owner, async () => {
+      order.push("submit-1");
+      return { parts: Promise.reject(new Error("readback rejected")) };
+    });
+    const secondFrame: Promise<string> = queueDrawSubmission(owner, async () => {
+      order.push("submit-2");
+      return { parts: Promise.resolve("frame-2") };
+    });
+    await assert.rejects(failedParts, /readback rejected/u);
+    assert.equal(await secondFrame, "frame-2");
+    assert.deepEqual(order, ["submit-1", "submit-2"]);
+
+    // 2. Reentrant / nested activity observer preserves deterministic event publication order.
+    const activityLog: string[] = [];
+    let nestedDone: Promise<string> | undefined;
+    const outerResult: string = await observeDrawActivity(
+      (event): void => {
+        activityLog.push(`${event.stage}:${event.type}`);
+        if (event.stage === "navigate" && event.type === "requested") {
+          nestedDone = observeDrawActivity(
+            (inner): void => {
+              activityLog.push(`nested:${inner.stage}:${inner.type}`);
+            },
+            { stage: "draw-frame", budgetMilliseconds: 1000 },
+            async () => "inner-ok",
+          );
+        }
+      },
+      { stage: "navigate", budgetMilliseconds: 1000 },
+      async () => {
+        assert.equal(await nestedDone, "inner-ok");
+        return "outer-ok";
+      },
+    );
+    assert.equal(outerResult, "outer-ok");
+    assert.deepEqual(activityLog, [
+      "navigate:requested",
+      "nested:draw-frame:requested",
+      "nested:draw-frame:acknowledged",
+      "navigate:acknowledged",
+    ]);
+
+    // 3. captureMetricFrame restores framebuffer, size, pixelRatio, autoClear and scene state even on throw.
+    const scene: THREE.Scene = new THREE.Scene();
+    const bg: THREE.Color = new THREE.Color(0x112233);
+    scene.background = bg;
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera();
+    const savedTarget: THREE.WebGLRenderTarget = new THREE.WebGLRenderTarget(4, 4);
+    let activeTarget: THREE.WebGLRenderTarget | null = savedTarget;
+    let ratio: number = 2;
+    let autoClear: boolean = false;
+    const size: THREE.Vector2 = new THREE.Vector2(80, 60);
+    const viewport: THREE.Vector4 = new THREE.Vector4(0, 0, 80, 60);
+    const scissor: THREE.Vector4 = new THREE.Vector4(0, 0, 80, 60);
+    let scissorTest: boolean = true;
+    const fakeRenderer = {
+      get autoClear(): boolean { return autoClear; },
+      set autoClear(v: boolean) { autoClear = v; },
+      domElement: { toDataURL: (): string => "data:image/png;base64," },
+      getContext: () => ({
+        SCISSOR_BOX: 0,
+        SCISSOR_TEST: 1,
+        MAX_RENDERBUFFER_SIZE: 2,
+        getParameter: (p: number) => (p === 2 ? 4096 : [0, 0, 4, 4]),
+        isEnabled: () => true,
+        isContextLost: () => false,
+      }),
+      getSize: (out: THREE.Vector2) => out.copy(size),
+      getPixelRatio: () => ratio,
+      setPixelRatio: (r: number) => { ratio = r; },
+      setSize: (w: number, h: number) => { size.set(w, h); },
+      getRenderTarget: () => activeTarget,
+      setRenderTarget: (t: THREE.WebGLRenderTarget | null) => { activeTarget = t; },
+      getActiveCubeFace: () => 0,
+      getActiveMipmapLevel: () => 0,
+      getViewport: (out: THREE.Vector4) => out.copy(viewport),
+      setViewport: (v: THREE.Vector4 | number, y?: number, w?: number, h?: number) => {
+        if (typeof v === "number") viewport.set(v, y!, w!, h!);
+        else viewport.copy(v);
+      },
+      getCurrentViewport: (out: THREE.Vector4) => out.set(0, 0, 4, 4),
+      getScissor: (out: THREE.Vector4) => out.copy(scissor),
+      setScissor: (v: THREE.Vector4) => { scissor.copy(v); },
+      getScissorTest: () => scissorTest,
+      setScissorTest: (b: boolean) => { scissorTest = b; },
+      render: (): never => { throw new Error("gpu lost"); },
+    } as unknown as THREE.WebGLRenderer;
+    try {
+      assert.throws(
+        () => captureMetricFrame({ renderer: fakeRenderer, scene, camera, width: 16, height: 16, maxPixels: 1024, mode: "silhouette" }),
+        /gpu lost/u,
+      );
+      assert.strictEqual(activeTarget, savedTarget);
+      assert.equal(ratio, 2);
+      assert.equal(autoClear, false);
+      assert.deepEqual(size.toArray(), [80, 60]);
+      assert.strictEqual(scene.background, bg);
+      assert.equal(scene.overrideMaterial, null);
+    } finally {
+      savedTarget.dispose();
+    }
+
+    // 4. prepareSkinReadback isolates a failed readback and succeeds cleanly on the second frame,
+    //    restoring renderer state even when setRenderTarget throws during unwind.
+    const prepared = prepareSceneModel({
+      id: "skin-recovery",
+      name: null,
+      origin: "generated",
+      asset: null,
+      materials: [],
+      body: null,
+      parts: [{
+        id: "body",
+        name: null,
+        attachedBone: null,
+        material: null,
+        transform: null,
+        geometry: {
+          type: "mesh",
+          mesh: {
+            positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+            normals: null,
+            uvs: null,
+            indices: [0, 1, 2],
+            skin: {
+              method: "linear",
+              joints: ["hips"],
+              boneIndices: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+              weights: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+            },
+          },
+        },
+      }],
+      rig: {
+        rig: { type: "rig", id: "r", joints: [], links: [{ id: "hips", mass: null, solids: [] }] },
+        root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      },
+    });
+    const inst = prepared.instantiate();
+    const readback = prepareSkinReadback(inst.model);
+    try {
+      let failRead: boolean = true;
+      let rbAutoClear: boolean = true;
+      let rbClearAlpha: number = 0.5;
+      let lastSentinel: number = 0;
+      const rbClearColor: THREE.Color = new THREE.Color(0x445566);
+      const rbRenderer = {
+        get autoClear(): boolean { return rbAutoClear; },
+        set autoClear(v: boolean) { rbAutoClear = v; },
+        getRenderTarget: () => null,
+        setRenderTarget: () => {},
+        getActiveCubeFace: () => 0,
+        getActiveMipmapLevel: () => 0,
+        getClearAlpha: () => rbClearAlpha,
+        getClearColor: (out: THREE.Color) => out.copy(rbClearColor),
+        setClearColor: (c: number | THREE.Color, a?: number) => {
+          rbClearColor.set(c as number);
+          if (a !== undefined) rbClearAlpha = a;
+        },
+        clear: () => {},
+        render: (obj: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>) => {
+          lastSentinel = obj.material.uniforms.sentinel!.value as number;
+        },
+        readRenderTargetPixels: (_rt: unknown, _x: number, _y: number, _w: number, _h: number, buf: Float32Array) => {
+          for (let v: number = 0; v < 3; ++v) {
+            buf[4 * v] = v + 1;
+            buf[4 * v + 1] = v + 2;
+            buf[4 * v + 2] = v + 3;
+            buf[4 * v + 3] = failRead ? 0 : lastSentinel;
+          }
+        },
+      } as unknown as THREE.WebGLRenderer;
+      assert.throws(() => readback.read(rbRenderer, () => {}), /No skinning output/u);
+      assert.equal(rbAutoClear, true);
+      assert.equal(rbClearAlpha, 0.5);
+      failRead = false;
+      const out: number[] = [];
+      readback.read(rbRenderer, (_part, _mesh, values) => { out.push(...values); });
+      assert.deepEqual(out, [1, 2, 3, 2, 3, 4, 3, 4, 5]);
+    } finally {
+      readback.dispose();
+      inst.dispose();
+      prepared.dispose();
     }
   });
 });

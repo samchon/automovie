@@ -1,8 +1,14 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
+import * as THREE from "three";
 import { describe, test } from "vitest";
 
+import { AutoMovieRenderStyle } from "../../scene/material/AutoMovieRenderStyle";
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import type { ISmoothCartoonNormalsPiece } from "./ISmoothCartoonNormalsPiece";
+import { collectCartoonUnits } from "./collectCartoonUnits";
+import { prepareCartoonIllustration } from "./prepareCartoonIllustration";
+import { prepareCartoonNormals } from "./prepareCartoonNormals";
 import { smoothCartoonNormals } from "./smoothCartoonNormals";
 
 describe("smoothCartoonNormals", (): void => {
@@ -160,5 +166,96 @@ describe("smoothCartoonNormals", (): void => {
     );
     assert.deepEqual([...nearNormals!.slice(0, 3)], [0, 0, 1]);
     assert.deepEqual([...farNormals!.slice(0, 3)], [0, 1, 0]);
+  });
+
+  test("Report truncated cartoon smoothing and check nonhuman mark behavior", (): void => {
+    // 1. Coarse mesh achieves requested radius without truncation; fine mesh exceeding the
+    //    4-step / 19-stage cap reports exact requested vs achieved radius.
+    const wavelength: number = 0.04;
+    const coarse: ISmoothCartoonNormalsPiece = sheet(0, 30, 0.002, wavelength);
+    let coarseReport: unknown = null;
+    smoothCartoonNormals([coarse], 0.006, (summary): void => {
+      coarseReport = summary;
+    });
+    assert.equal(coarseReport, null);
+
+    const fine: ISmoothCartoonNormalsPiece = sheet(0, 60, 0.001, wavelength);
+    const largeRadius: number = 0.03;
+    const fineReports: {
+      readonly requested: number;
+      readonly achieved: number;
+      readonly clampedVertices: number;
+      readonly totalVertices: number;
+    }[] = [];
+    const [fineSmoothed]: Float32Array[] = smoothCartoonNormals([fine], largeRadius, (summary): void => {
+      fineReports.push(summary);
+    });
+    const fineReport = fineReports[0];
+    assert.ok(fineReport !== undefined);
+    assert.equal(fineReport.requested, largeRadius);
+    assert.ok(fineReport.achieved > 0 && fineReport.achieved < largeRadius);
+    assert.ok(fineReport.clampedVertices > 0);
+    // Actual attenuation matches achieved support rather than the unattained requested radius.
+    const achievedPhase: number = (2 * Math.PI * fineReport.achieved) / wavelength;
+    const requestedPhase: number = (2 * Math.PI * largeRadius) / wavelength;
+    const actualCrest: number = crest(fineSmoothed!, fine);
+    assert.ok(actualCrest > TILT * AutoMovieGeometryMath.exp(-0.5 * requestedPhase * requestedPhase) * 2);
+    assert.ok(actualCrest <= TILT * AutoMovieGeometryMath.exp(-0.5 * achievedPhase * achievedPhase) * 2.5);
+
+    // 2. prepareCartoonNormals emits `cartoon-smoothing-truncated` warning on first and cached
+    //    draws, and clears it when radius becomes achievable.
+    const fineGeo: THREE.BufferGeometry = new THREE.BufferGeometry();
+    fineGeo.setAttribute("position", new THREE.BufferAttribute(Float32Array.from(fine.positions), 3));
+    fineGeo.setAttribute("normal", new THREE.BufferAttribute(Float32Array.from(fine.normals), 3));
+    fineGeo.setIndex(new THREE.BufferAttribute(Uint32Array.from(fine.indices!), 1));
+    const fineMesh: THREE.Mesh = new THREE.Mesh(fineGeo, new THREE.MeshPhysicalMaterial());
+    fineMesh.name = "fine-sheet";
+    AutoMovieRenderStyle.describe(fineMesh, { form: "surface", smoothing: largeRadius });
+    const scene: THREE.Scene = new THREE.Scene().add(fineMesh);
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera();
+    try {
+      const [unit] = collectCartoonUnits(scene, camera);
+      assert.equal(prepareCartoonNormals(unit!), true);
+      assert.deepEqual(readDrawFaults(fineMesh).map(({ code, category }) => [code, category]), [
+        ["cartoon-smoothing-truncated", "warning"],
+      ]);
+      // Cached draw still reports truncation.
+      assert.equal(prepareCartoonNormals(unit!), true);
+      assert.deepEqual(readDrawFaults(fineMesh).map(({ code }) => code), ["cartoon-smoothing-truncated"]);
+      // Edit smoothing radius down to achievable value: truncation clears cleanly.
+      AutoMovieRenderStyle.describe(fineMesh, { form: "surface", smoothing: 0.004 });
+      const [smallerUnit] = collectCartoonUnits(scene, camera);
+      assert.equal(prepareCartoonNormals(smallerUnit!), true);
+      assert.deepEqual(readDrawFaults(fineMesh), []);
+
+      // 3. Subject-independent nonhuman marks: lateral-eyed animal skull/horn, dial gauge, wing/tail parts
+      //    smooth and carry illustration marks through the same generic surface path.
+      const nonhumanGeos: [string, THREE.BufferGeometry][] = [
+        ["animal.lateral-head", new THREE.SphereGeometry(0.15, 12, 8)],
+        ["prop.dial", new THREE.CylinderGeometry(0.1, 0.1, 0.02, 16)],
+        ["animal.horn", new THREE.ConeGeometry(0.04, 0.25, 10)],
+        ["animal.wing", new THREE.BoxGeometry(0.4, 0.02, 0.15, 4, 1, 2)],
+      ];
+      for (const [name, g] of nonhumanGeos) {
+        const m: THREE.MeshPhysicalMaterial = new THREE.MeshPhysicalMaterial();
+        prepareCartoonIllustration(
+          m,
+          { hatch: { spacing: 0.02, angleDeg: 35, coverage: 0.4 } },
+          { material: {} as never, alphaMode: "opaque", texture: () => null },
+        );
+        const mesh: THREE.Mesh = new THREE.Mesh(g, m);
+        mesh.name = name;
+        AutoMovieRenderStyle.describe(mesh, { form: "surface", smoothing: 0.01 });
+        const s: THREE.Scene = new THREE.Scene().add(mesh);
+        const [u] = collectCartoonUnits(s, camera);
+        assert.equal(prepareCartoonNormals(u!), true, name);
+        assert.deepEqual(readDrawFaults(mesh), [], name);
+        g.dispose();
+        m.dispose();
+      }
+    } finally {
+      fineGeo.dispose();
+      (fineMesh.material as THREE.Material).dispose();
+    }
   });
 });

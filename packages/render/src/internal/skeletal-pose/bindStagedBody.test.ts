@@ -6,9 +6,12 @@ import * as THREE from "three";
 import { describe, test } from "vitest";
 
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
+import { FittedSunShadow } from "../environment-lighting/FittedSunShadow";
 import { buildLight } from "../environment-lighting/buildLight";
+import { keepShadows } from "../environment-lighting/keepShadows";
 import { stageOne } from "../test/render/stageOne";
 import { bindStagedBody } from "./bindStagedBody";
+import { prepareSkinInvalidation } from "./prepareSkinInvalidation";
 
 /** Half of the square root of 2: both numbers of a quarter turn. */
 const Q: number = Math.SQRT1_2;
@@ -483,6 +486,100 @@ describe("bindStagedBody", (): void => {
         (mesh.material as THREE.Material).dispose();
       }
       mat.dispose();
+    }
+  });
+
+  test("Share frame preparation across views without losing camera specific effects", (): void => {
+    // 1. Lazy prepareMotionRows: a body without pressed materials or staged layers performs
+    //    zero motion.samples reads at prepare() time for both N=8 and 2N=16 samples.
+    for (const sampleCount of [8, 16]) {
+      const object: THREE.Group = new THREE.Group();
+      const rig = admit({ links: ["base"], joints: [] });
+      const binding = bindStagedBody({ object, bones: new Map(), parts: new Map() }, { rig });
+      let sampleReads: number = 0;
+      const samplesProxy = new Proxy(
+        Array.from({ length: sampleCount }, (_, i: number) => ({ second: i * 0.1 })),
+        {
+          get(target, prop, receiver): unknown {
+            if (typeof prop === "string" && /^\d+$/u.test(prop)) ++sampleReads;
+            return Reflect.get(target, prop, receiver);
+          },
+        },
+      );
+      const fakeMotion = {
+        bodies: [{ id: "base", rig, loose: [] }],
+        samples: samplesProxy,
+        interval: { start: 0, end: 1 },
+      } as unknown as Parameters<typeof binding.prepare>[0]["motion"];
+      const player = binding.prepare({
+        motion: fakeMotion,
+        body: 0,
+        interval: { start: 0, end: 1 },
+        read: () => sample([0, 0, 0, 0, 0, 0, 1]),
+      });
+      assert.equal(sampleReads, 0);
+      // Pose invalidation closure is prepared once per root object and reused across callers.
+      assert.strictEqual(prepareSkinInvalidation(object), prepareSkinInvalidation(object));
+      player.write(sample([1, 0, 0, 0, 0, 0, 1]), 0.25);
+      assert.equal(object.position.x, 1);
+    }
+
+    // 2. Two cameras at one instant share view-independent shadow maps and one world extent pass
+    //    while camera-fitted suns update per camera and altered lighting invalidates cleanly on release.
+    const scene: THREE.Scene = new THREE.Scene();
+    const boxGeo: THREE.BoxGeometry = new THREE.BoxGeometry(1, 1, 1);
+    const matA: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({ color: 0xff0000 });
+    const matB: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({ color: 0x0000ff });
+    const partA: THREE.Mesh = new THREE.Mesh(boxGeo, matA);
+    const mirrored: THREE.Mesh = new THREE.Mesh(boxGeo, matB);
+    const distant: THREE.Mesh = new THREE.Mesh(boxGeo, matA);
+    mirrored.scale.x = -1;
+    mirrored.position.set(2, 0, -4);
+    partA.position.set(-2, 0, -4);
+    distant.position.set(0, 0, -35);
+    partA.castShadow = partA.receiveShadow = true;
+    mirrored.castShadow = mirrored.receiveShadow = true;
+    distant.castShadow = distant.receiveShadow = true;
+    const spot: THREE.SpotLight = new THREE.SpotLight();
+    spot.castShadow = true;
+    const sun: THREE.DirectionalLight = new THREE.DirectionalLight();
+    sun.position.set(4, 6, 2);
+    sun.castShadow = true;
+    const fitted: FittedSunShadow = new FittedSunShadow();
+    sun.shadow = fitted as unknown as THREE.DirectionalLightShadow;
+    scene.add(partA, mirrored, distant, spot, sun);
+    scene.updateMatrixWorld(true);
+
+    const camA: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(60, 1, 0.1, 15);
+    camA.position.set(0, 1, 4);
+    camA.updateMatrixWorld(true);
+    const camB: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(60, 1, 0.1, 80);
+    camB.position.set(0, 1, 4);
+    camB.updateMatrixWorld(true);
+
+    try {
+      const release = keepShadows(scene);
+      try {
+        // View-independent spot shadow freezes autoUpdate; fitted sun retains shared extents but updates per camera.
+        assert.equal(spot.shadow.autoUpdate, false);
+        assert.ok(fitted.held !== null);
+        fitted.updateMatrices(sun, camA);
+        const viewA = fitted.views().map(({ matrix }) => matrix.toArray());
+        fitted.updateMatrices(sun, camB);
+        const viewB = fitted.views().map(({ matrix }) => matrix.toArray());
+        assert.notDeepEqual(viewA, viewB);
+        // Shuffled camera revisit reproduces exact viewA matrices without leakage from camB.
+        fitted.updateMatrices(sun, camA);
+        assert.deepEqual(fitted.views().map(({ matrix }) => matrix.toArray()), viewA);
+      } finally {
+        release();
+      }
+      assert.equal(spot.shadow.autoUpdate, true);
+      assert.equal(fitted.held, null);
+    } finally {
+      boxGeo.dispose();
+      matA.dispose();
+      matB.dispose();
     }
   });
 });

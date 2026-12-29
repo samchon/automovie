@@ -43,10 +43,11 @@ export function prepareStagedMarks(
   const pressedMaterials: Map<string, IAutoMovieRigMaterial.IPressed> = new Map();
   const seenMaterials: Set<string> = new Set();
   for (const material of rig.rig.materials ?? []) {
-    if (seenMaterials.has(material.id)) continue;
-    seenMaterials.add(material.id);
+    const id: string = material.id;
+    if (seenMaterials.has(id)) continue;
+    seenMaterials.add(id);
     if (material.pressed !== undefined)
-      pressedMaterials.set(material.id, material.pressed);
+      pressedMaterials.set(id, material.pressed);
   }
   if (pressedMaterials.size === 0) return null;
 

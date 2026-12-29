@@ -229,6 +229,122 @@ describe("AutoMovieRenderWindBend.prepare", () => {
     assert.equal(mesh.geometry.getAttribute("automovieBendTip"), undefined);
     assert.equal(readVertexDeformations(mesh).length, 0);
   });
+
+  it("Restore wind bindings on partial installation and keep empty placement bounds finite", () => {
+    // 1. At N=8 and 2N=16 plates, fail on the last plate's customDepthMaterial.clone()
+    //    AND throw inside one copied material's dispose listener: every plate still
+    //    restores original materials, bindings and attributes, and every acquired copy disposes once.
+    for (const plateCount of [8, 16]) {
+      const plates: { mesh: THREE.Mesh; beam: AutoMoviePhysicsWind.IBeam }[] = [];
+      const originals: {
+        material: THREE.Material;
+        depth: THREE.Material | undefined;
+        distance: THREE.Material | undefined;
+      }[] = [];
+      const copyDisposeCounts: Map<THREE.Material, number> = new Map();
+      let madeCount: number = 0;
+
+      for (let i: number = 0; i < plateCount; ++i) {
+        const mat: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial();
+        const origClone = mat.clone.bind(mat);
+        const plateIdx: number = i;
+        mat.clone = (): THREE.MeshStandardMaterial => {
+          const cloned: THREE.MeshStandardMaterial = origClone();
+          ++madeCount;
+          copyDisposeCounts.set(cloned, 0);
+          cloned.addEventListener("dispose", (): void => {
+            copyDisposeCounts.set(cloned, (copyDisposeCounts.get(cloned) ?? 0) + 1);
+            // Throw on the first plate's copy disposal to prove unwinding still completes all restorations.
+            if (plateIdx === 0) throw new Error("dispose listener failed");
+          });
+          return cloned;
+        };
+        const mesh: THREE.Mesh = blades(mat);
+        if (i === plateCount - 1) {
+          const depth: THREE.MeshDepthMaterial = new THREE.MeshDepthMaterial();
+          depth.clone = (): never => {
+            throw new Error("depth clone boom");
+          };
+          mesh.customDepthMaterial = depth;
+        }
+        originals.push({
+          material: mesh.material as THREE.Material,
+          depth: mesh.customDepthMaterial,
+          distance: mesh.customDistanceMaterial,
+        });
+        plates.push({ mesh, beam: BEAM });
+      }
+
+      assert.throws(() => AutoMovieRenderWindBend.prepare({ wind: GUSTY, plates }));
+      assert.ok(madeCount >= plateCount);
+      for (const count of copyDisposeCounts.values()) assert.equal(count, 1);
+      for (let i: number = 0; i < plateCount; ++i) {
+        const mesh: THREE.Mesh = plates[i]!.mesh;
+        const orig = originals[i]!;
+        assert.strictEqual(mesh.material, orig.material);
+        assert.strictEqual(mesh.customDepthMaterial, orig.depth);
+        assert.strictEqual(mesh.customDistanceMaterial, orig.distance);
+        assert.deepEqual(readVertexDeformations(mesh), []);
+        assert.equal(mesh.geometry.getAttribute("automovieBendBase"), undefined);
+        assert.equal(mesh.geometry.getAttribute("automovieBendTip"), undefined);
+        mesh.geometry.dispose();
+        orig.material.dispose();
+        orig.depth?.dispose();
+      }
+    }
+
+    // 2. Zero-count InstancedMesh keeps finite bounds and transitions cleanly to populated.
+    const baseMesh: THREE.Mesh = blades(new THREE.MeshStandardMaterial());
+    const instanced: THREE.InstancedMesh = new THREE.InstancedMesh(
+      baseMesh.geometry,
+      baseMesh.material,
+      4,
+    );
+    instanced.count = 0;
+    instanced.updateMatrixWorld();
+    const emptyHandle = AutoMovieRenderWindBend.prepare({
+      wind: GUSTY,
+      plates: [{ mesh: instanced, beam: BEAM }],
+    });
+    try {
+      const box = instanced.geometry.boundingBox!;
+      const sphere = instanced.geometry.boundingSphere!;
+      assert.ok(box.min.x > -Infinity && box.max.x < Infinity);
+      assert.ok(box.min.y > -Infinity && box.max.y < Infinity);
+      assert.ok(box.min.z > -Infinity && box.max.z < Infinity);
+      assert.ok(sphere.radius >= 0 && sphere.radius < Infinity);
+      // Populate after prepare and verify computed instance bounds stay finite.
+      instanced.count = 1;
+      instanced.setMatrixAt(0, new THREE.Matrix4().makeTranslation(0, 2, 0));
+      instanced.computeBoundingBox();
+      instanced.computeBoundingSphere();
+      assert.ok(instanced.boundingBox!.max.y < Infinity && instanced.boundingSphere!.radius < Infinity);
+    } finally {
+      emptyHandle.dispose();
+      baseMesh.geometry.dispose();
+      (baseMesh.material as THREE.Material).dispose();
+    }
+
+    // 3. Zero-scale axis keeps bounds finite and disables untrusted frustum culling, restoring on dispose.
+    const flatMat: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial();
+    const flatMesh: THREE.Mesh = blades(flatMat);
+    flatMesh.scale.set(2, 0, 1);
+    flatMesh.updateMatrixWorld();
+    const flatHandle = AutoMovieRenderWindBend.prepare({
+      wind: GUSTY,
+      plates: [{ mesh: flatMesh, beam: BEAM }],
+    });
+    try {
+      assert.equal(flatMesh.frustumCulled, false);
+      assert.ok(flatMesh.geometry.boundingSphere!.radius < Infinity);
+      assert.ok(flatMesh.geometry.boundingBox!.max.x < Infinity);
+    } finally {
+      flatHandle.dispose();
+      assert.equal(flatMesh.frustumCulled, true);
+      flatMesh.geometry.dispose();
+      flatMat.dispose();
+    }
+  });
 });
 
 /** The live cells of the one deformation bound to the leaves. */

@@ -1,8 +1,15 @@
 import { nclose } from "@automovie/config";
-import type { IAutoMovieEffectParticle, IAutoMovieResolvedCamera } from "@automovie/interface";
+import type {
+  IAutoMovieEffectParticle,
+  IAutoMovieEffectRecipe,
+  IAutoMovieResolvedCamera,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { measureParticleCover } from "./measureParticleCover";
+import { prepareParticlePlacement } from "./prepareParticlePlacement";
 import { prepareParticleTransmittance } from "./prepareParticleTransmittance";
 
 const CAMERA: IAutoMovieResolvedCamera = {
@@ -78,5 +85,124 @@ describe("prepareParticleTransmittance", (): void => {
     assert.ok(nclose(hard(point), 0.5, 1e-12));
     const ring = prepareParticleTransmittance(CAMERA, [particle(0, 5)], [{ radius: 0.2, cover: 0 }, { radius: 0.3, cover: 1 }]);
     assert.equal(ring(point), 1);
+  });
+
+  test("Reject proven particle misses and stop after complete occlusion", (): void => {
+    const point: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    const baseProfile: readonly IAutoMovieEffectRecipe.IParticleCover[] = [
+      { radius: 0.4, cover: 1 },
+    ];
+
+    /** Independent unoptimized reference matching original full-scan law. */
+    function referenceTransmittance(
+      particles: readonly IAutoMovieEffectParticle[],
+      profile: readonly IAutoMovieEffectRecipe.IParticleCover[],
+    ): { readonly value: number; readonly profileReads: number } {
+      let profileReads: number = 0;
+      const countedProfile = new Proxy(profile, {
+        get(target, prop, receiver): unknown {
+          if (typeof prop === "string" && /^\d+$/u.test(prop)) ++profileReads;
+          return Reflect.get(target, prop, receiver);
+        },
+      });
+      const place = prepareParticlePlacement(CAMERA, undefined);
+      const sight = {
+        x: point.x - CAMERA.position.x,
+        y: point.y - CAMERA.position.y,
+        z: point.z - CAMERA.position.z,
+      };
+      let trans: number = 1;
+      for (const p of particles) {
+        const m: number[] = [];
+        place(p, m);
+        const shareAxis = (off: number): IAutoMovieVector3 => {
+          const sq = m[off]! * m[off]! + m[off + 1]! * m[off + 1]! + m[off + 2]! * m[off + 2]!;
+          return { x: m[off]! / sq, y: m[off + 1]! / sq, z: m[off + 2]! / sq };
+        };
+        const across = shareAxis(0);
+        const along = shareAxis(4);
+        const normal = shareAxis(8);
+        const center = {
+          x: p.position.x - CAMERA.position.x,
+          y: p.position.y - CAMERA.position.y,
+          z: p.position.z - CAMERA.position.z,
+        };
+        const slope = normal.x * sight.x + normal.y * sight.y + normal.z * sight.z;
+        if (slope === 0) continue;
+        const reach = (normal.x * center.x + normal.y * center.y + normal.z * center.z) / slope;
+        if (reach <= 0 || reach >= 1) continue;
+        const mx = sight.x * reach - center.x;
+        const my = sight.y * reach - center.y;
+        const mz = sight.z * reach - center.z;
+        const u = mx * across.x + my * across.y + mz * across.z;
+        const v = mx * along.x + my * along.y + mz * along.z;
+        trans *= 1 - p.opacity * measureParticleCover(countedProfile, Math.sqrt(u * u + v * v));
+      }
+      return { value: trans, profileReads };
+    }
+
+    for (const count of [8, 16]) {
+      // A. Opaque first disc followed by N discs: stops after 1 disc evaluation.
+      const behindOpaque: IAutoMovieEffectParticle[] = [
+        particle(0, 8, { opacity: 1 }),
+        ...Array.from({ length: count }, (_, i: number) =>
+          particle(0, 1 + (i * 5) / count, { opacity: 0.5 })),
+      ];
+      let evalReads: number = 0;
+      const countedProfile = new Proxy(baseProfile, {
+        get(target, prop, receiver): unknown {
+          if (typeof prop === "string" && /^\d+$/u.test(prop)) ++evalReads;
+          return Reflect.get(target, prop, receiver);
+        },
+      });
+      const opaqueReader = prepareParticleTransmittance(CAMERA, behindOpaque, countedProfile);
+      evalReads = 0;
+      const opaqueValue: number = opaqueReader(point);
+      const opaqueRef = referenceTransmittance(behindOpaque, baseProfile);
+      assert.ok(Object.is(opaqueValue, opaqueRef.value));
+      assert.equal(opaqueValue, 0);
+      assert.equal(evalReads, 2);
+      assert.equal(opaqueRef.profileReads, 2 * (count + 1));
+
+      // B. N missed discs: zero profile/root evaluations on query.
+      const missed: IAutoMovieEffectParticle[] = Array.from({ length: count }, (_, i: number) =>
+        particle(2 + i * 0.1, 5, { opacity: 0.5 }));
+      const missedReader = prepareParticleTransmittance(CAMERA, missed, countedProfile);
+      evalReads = 0;
+      const missedValue: number = missedReader(point);
+      const missedRef = referenceTransmittance(missed, baseProfile);
+      assert.ok(Object.is(missedValue, missedRef.value));
+      assert.equal(missedValue, 1);
+      assert.equal(evalReads, 0);
+      assert.equal(missedRef.profileReads, count);
+    }
+
+    // C. Rim boundary precision: 1 ULP inside, exact tangent, 1 ULP outside match exact bits.
+    const rim: number = 0.4;
+    const ulp: number = rim * Number.EPSILON;
+    for (const x of [rim - ulp, rim, rim + ulp, 0.2, 0.9]) {
+      const list: IAutoMovieEffectParticle[] = [particle(x, 5, { opacity: 0.5 })];
+      const got: number = prepareParticleTransmittance(CAMERA, list, baseProfile)(point);
+      const expected: number = referenceTransmittance(list, baseProfile).value;
+      assert.ok(Object.is(got, expected), `x=${x}: got ${got} vs expected ${expected}`);
+    }
+
+    // D. Last-disc attenuation and underflow to 0 match exact bits.
+    const lastAttenuated: IAutoMovieEffectParticle[] = [
+      particle(2, 5, { opacity: 0.5 }),
+      particle(0, 5, { opacity: 0.25 }),
+    ];
+    assert.ok(
+      Object.is(
+        prepareParticleTransmittance(CAMERA, lastAttenuated, baseProfile)(point),
+        referenceTransmittance(lastAttenuated, baseProfile).value,
+      ),
+    );
+    const underflowing: IAutoMovieEffectParticle[] = Array.from({ length: 1100 }, (_, i: number) =>
+      particle(0, 1 + (i % 8) * 0.5, { opacity: 0.5 }));
+    const underGot: number = prepareParticleTransmittance(CAMERA, underflowing, baseProfile)(point);
+    const underRef: number = referenceTransmittance(underflowing, baseProfile).value;
+    assert.ok(Object.is(underGot, underRef));
+    assert.equal(underGot, 0);
   });
 });
