@@ -1,5 +1,7 @@
 import type { IAutoMovieMesh, IAutoMoviePartCage } from "@automovie/interface";
 
+import { orient2d } from "../binary64/orient2d";
+import { orient3d } from "../binary64/orient3d";
 import { prepareMeshSelfContact } from "../mesh-crossing/prepareMeshSelfContact";
 import type { ModelIssues } from "../model-runtime/ModelIssues";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
@@ -200,6 +202,36 @@ function errorBound(level: Level, face: Polygon, limit: Point[]): number {
   return 2 * radius;
 }
 
+/**
+ * Every boundary segment of a fully creased face with fixed corners stays
+ * straight. For a convex planar face the interior masks remain in that same
+ * polygon, so its first corner charts already cover the limit surface.
+ */
+function fixedPanel(level: Level, v: number[]): boolean {
+  for (const [i, id] of v.entries())
+    if (level.fans.get(id)!.crease.length < 3 || !level.edges.get(pair(id, at(v, i + 1)))!.sharp)
+      return false;
+  const points = v.map((id) => level.points.get(id)!);
+  const a = points[0]!, b = points[1]!, c = points[2]!;
+  for (let i = 3; i < points.length; ++i)
+    if (orient3d(...a, ...b, ...c, ...points[i]!) !== 0) return false;
+  for (const [x, y] of [[0, 1], [1, 2], [2, 0]] as const) {
+    const turn = (p: Point, q: Point, r: Point): number =>
+      Math.sign(orient2d(p[x], p[y], q[x], q[y], r[x], r[y]));
+    const side = turn(a, b, c);
+    if (!side) continue;
+    // Both the edge turns and the fan from a must agree. Keep that fan
+    // in the half-plane of the first edge to exclude multiple windings.
+    for (let i = 2; i < points.length; ++i) {
+      const p = points[i - 1]!, q = points[i]!, r = points[(i + 1) % points.length]!;
+      if (turn(a, b, q) !== side || turn(a, p, q) !== side || turn(p, q, r) !== side)
+        return false;
+    }
+    return true;
+  }
+  return false;
+}
+
 function split(level: Level, active: Set<Polygon>, ids: Map<string, number>): [Level, Set<Polygon>] {
   const points = new Map<number, Point>();
   const faces: Polygon[] = [];
@@ -334,6 +366,7 @@ export function prepareCage(): (
       leaves.set(face.face, []);
       rebuilt?.(face.face);
     }
+    const flat = new Set<string>();
     let pending = active;
     for (let depth = 0; pending.size > 0; ++depth) {
       const next = new Set<Polygon>();
@@ -341,6 +374,7 @@ export function prepareCage(): (
       for (const polygon of pending) {
         const { v } = polygon;
         if (depth === 0 && v.some((id) => level.fans.get(id)!.faces.some((f) => f.v.length !== 4))) {
+          if (fixedPanel(level, v)) flat.add(polygon.face);
           next.add(polygon);
           continue;
         }
@@ -348,7 +382,7 @@ export function prepareCage(): (
           if (!limits.has(id)) limits.set(id, move(level, id, true));
           return limits.get(id)!;
         });
-        if (errorBound(level, polygon, samples) <= cage.deviation) {
+        if (flat.has(polygon.face) || errorBound(level, polygon, samples) <= cage.deviation) {
           leaves.get(polygon.face)!.push({
             polygon, points: samples,
             sharp: v.map((id, i) => level.edges.get(pair(id, at(v, i + 1)))!.sharp),
