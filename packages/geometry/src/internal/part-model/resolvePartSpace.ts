@@ -222,6 +222,24 @@ function resolve(
     readonly source: Path;
   }[] = [];
   const routes = new Map<IAutoMoviePartSpace, ReturnType<typeof resolvePartWays>>();
+  const wayCourses = new Map<IAutoMoviePartSpace, Map<string, ReturnType<typeof carrierCourse>>>();
+  const wayCourseOf = (
+    space: IAutoMoviePartSpace,
+    wayId: string,
+  ): ReturnType<typeof carrierCourse> | undefined => {
+    let bucket = wayCourses.get(space);
+    if (!bucket) {
+      bucket = new Map();
+      wayCourses.set(space, bucket);
+    }
+    if (bucket.has(wayId)) return bucket.get(wayId);
+    const boundWays = (space.ways ?? []) as readonly IAutoMoviePartSpace.IWay[];
+    const found = boundWays.find((w) => w.id === wayId);
+    if (!found) return undefined;
+    const course = carrierCourse(found);
+    bucket.set(wayId, course);
+    return course;
+  };
   const owns: Map<IAutoMoviePartSpace, IOwn> = sameAssemblers && prevRoot
     ? new Map(prevRoot.owns)
     : new Map();
@@ -633,10 +651,22 @@ function resolve(
     if (index === undefined) return undefined;
     const entry = ctx.space.places[index]!;
     const at: Path = [...ctx.source, "places", index];
+    const rawEntry = entry as {
+      readonly frame?: IAutoMoviePartDeclaredFrame;
+      readonly along?: {
+        readonly way: string;
+        readonly rest: number;
+        readonly site?: string;
+      };
+    };
 
     // Try incremental reuse before reading entry.frame!
     const prevPlace = ctx.prevMemo?.places.get(name);
-    if (prevPlace && prevPlace.place === entry) {
+    if (
+      prevPlace &&
+      prevPlace.place === entry &&
+      (rawEntry.along === undefined || ctx.space.ways === ctx.prevMemo?.space.ways)
+    ) {
       ctx.placeState.set(name, "visiting");
       ctx.visiting.push(visitKey);
       let reusable = false;
@@ -665,15 +695,99 @@ function resolve(
     ctx.visiting.push(visitKey);
     const deps = new Set<string>();
     try {
-      if (boundSpace.failedPrefixes.has(JSON.stringify([...at, "frame"]))) {
+      let local: IAutoMovieTransform | undefined;
+      if (rawEntry.frame !== undefined) {
+        if (boundSpace.failedPrefixes.has(JSON.stringify([...at, "frame"]))) {
+          ctx.placeState.set(name, "failed");
+          return undefined;
+        }
+        const aimResolver = makeResolveAim(ctx, deps);
+        const resolvedFrame = rawEntry.frame;
+        local = reportErrors
+          ? framed(resolvedFrame, at, name, aimResolver)
+          : tryFramedSilent(resolvedFrame, name, aimResolver);
+      } else if (rawEntry.along !== undefined) {
+        if (boundSpace.failedPrefixes.has(JSON.stringify([...at, "along"]))) {
+          ctx.placeState.set(name, "failed");
+          return undefined;
+        }
+        const along = rawEntry.along;
+        if (entry.use.copies !== undefined) {
+          if (reportErrors)
+            tell("conflict", [...at, "along"], "A rest distance needs one named placement.", name);
+          ctx.placeState.set(name, "failed");
+          return undefined;
+        }
+        const course = wayCourseOf(ctx.space, along.way);
+        if (course === undefined) {
+          if (reportErrors)
+            tell("reference", [...at, "along", "way"], "No such way in this space.", along.way);
+          ctx.placeState.set(name, "failed");
+          return undefined;
+        }
+        if (
+          !course ||
+          (course.length !== null && !(course.length > 0 && course.length < Infinity))
+        ) {
+          ctx.placeState.set(name, "failed");
+          return undefined;
+        }
+        const validRest: boolean =
+          Math.abs(along.rest) < Infinity &&
+          (course.length === null || (along.rest >= 0 && along.rest <= course.length));
+        if (!validRest) {
+          if (reportErrors)
+            tell("range", [...at, "along", "rest"], "Rest is outside the way.", along.rest);
+          ctx.placeState.set(name, "failed");
+          return undefined;
+        }
+        const pose = course.car(along.rest);
+        const onTrack: IAutoMovieTransform = of(pose.position, pose.rotation);
+        if (along.site !== undefined) {
+          let compiled = ctx.placeCompiled.get(name);
+          if (!compiled) {
+            const assembled = assemble(
+              entry.use,
+              [...ctx.spacePath, name],
+              [...at, "use"],
+              ctx.spacePath,
+            );
+            if (!assembled.value) {
+              ctx.placeState.set(name, "failed");
+              return undefined;
+            }
+            compiled = assembled.value;
+            ctx.placeCompiled.set(name, compiled);
+          }
+          if (!Object.hasOwn(compiled.sites, along.site)) {
+            if (reportErrors) {
+              const available = Object.keys(compiled.sites);
+              tell(
+                "reference",
+                [...at, "along", "site"],
+                `Placed part "${name}" has no site "${along.site}". Available sites: ${available.join(", ")}.`,
+                along.site,
+              );
+            }
+            ctx.placeState.set(name, "failed");
+            return undefined;
+          }
+          const site = compiled.sites[along.site]!;
+          local = compose(onTrack, invertFrame(site.restFrame));
+        } else {
+          local = onTrack;
+        }
+      } else {
+        if (reportErrors)
+          tell(
+            "missing",
+            [...at, "frame"],
+            `Placement "${name}" needs either a frame or an along specification.`,
+            name,
+          );
         ctx.placeState.set(name, "failed");
         return undefined;
       }
-      const aimResolver = makeResolveAim(ctx, deps);
-      const resolvedFrame = entry.frame as IAutoMoviePartDeclaredFrame;
-      const local = reportErrors
-        ? framed(resolvedFrame, at, name, aimResolver)
-        : tryFramedSilent(resolvedFrame, name, aimResolver);
       if (!local) {
         ctx.placeState.set(name, "failed");
         return undefined;
@@ -1733,19 +1847,54 @@ function resolve(
     const cached = routes.get(space);
     const frames = !cached && space.ways?.length
       ? new Map<string, IAutoMovieTransform>() : undefined;
-    for (const [i, { name, use, along }] of space.places.entries()) {
+    const siteFrames = !cached && space.ways?.length
+      ? new Map<string, IAutoMovieTransform>() : undefined;
+    for (const [i, place] of space.places.entries()) {
       if (!ctx.validPlaces.has(i)) continue;
+      const { name, use } = place;
+      const rawPlace = place as {
+        readonly frame?: unknown;
+        readonly along?: {
+          readonly way: string;
+          readonly rest: number;
+          readonly site?: string;
+        };
+      };
+      const along = rawPlace.along;
       const at: Path = [...source, "places", i];
       const local = resolvePlaceLocal(ctx, name, true);
       if (!local) continue;
       const base = compose(world, local);
       if (along && !space.ways?.length)
-        tell("reference", [...at, "along", "way"], "No such way in this space.", (along as { readonly way: string }).way);
+        tell("reference", [...at, "along", "way"], "No such way in this space.", along.way);
       if (along && use.copies)
         tell("conflict", [...at, "along"], "A rest distance needs one named placement.", name);
       if (use.copies === undefined) {
         frames?.set(name, local);
-        put(use, [...spacePath, name], at, base, "name", ctx.placeCompiled.get(name));
+        let compiledForPut = ctx.placeCompiled.get(name);
+        if (along?.site !== undefined && siteFrames) {
+          if (!compiledForPut) {
+            const assembled = assemble(use, [...spacePath, name], [...at, "use"], spacePath);
+            if (assembled.value) {
+              compiledForPut = assembled.value;
+              ctx.placeCompiled.set(name, compiledForPut);
+            }
+          }
+          if (compiledForPut) {
+            if (Object.hasOwn(compiledForPut.sites, along.site)) {
+              siteFrames.set(name, compiledForPut.sites[along.site]!.restFrame);
+            } else {
+              const available = Object.keys(compiledForPut.sites);
+              tell(
+                "reference",
+                [...at, "along", "site"],
+                `Placed part "${name}" has no site "${along.site}". Available sites: ${available.join(", ")}.`,
+                along.site,
+              );
+            }
+          }
+        }
+        put(use, [...spacePath, name], at, base, "name", compiledForPut);
         continue;
       }
       if (use.course !== undefined) {
@@ -1779,7 +1928,7 @@ function resolve(
       }
     }
 
-    const own = cached ?? (frames && resolvePartWays(space, frames));
+    const own = cached ?? (frames && resolvePartWays(space, frames, siteFrames));
     if (own) {
       if (!cached) routes.set(space, own);
       for (const { kind, segments, reason, value } of own.faults)

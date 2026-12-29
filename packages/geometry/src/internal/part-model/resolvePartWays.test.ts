@@ -124,4 +124,75 @@ describe("resolvePartWays", () => {
     assert.ok(!flat.success);
     assert.deepEqual(flat.errors[0]!.segments, ["ways", 0, "way"]);
   });
+
+  it("stands a car on a way by its running site without an explicit frame (#8815)", () => {
+    const carUse: IAutoMoviePartSpace["places"][number]["use"] = {
+      part: {
+        type: "leaf",
+        element: {
+          shape: { type: "box", width: 1.6, height: 1.2, depth: 2.4 },
+          material: "steel",
+          color: "#556677",
+          weight: { type: "measured", kg: 400 },
+        },
+        ports: {
+          base: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "base" },
+        },
+        sites: {
+          running: {
+            frame: { xyz: [0, -0.6, 0.25], xyzw: [0, 0, 0, 1] },
+            surface: { type: "point" },
+          },
+        },
+      },
+    };
+    const { use: deckUse } = saloonSpace("deck").places[0]!;
+    const waySpace: IAutoMoviePartSpace = {
+      type: "space",
+      id: "site-ride",
+      places: [
+        {
+          name: "car",
+          use: carUse,
+          along: { way: "rail", rest: 3.5, site: "running" },
+        } as unknown as IAutoMoviePartSpace["places"][number],
+        { name: "deck/a", use: deckUse, frame: { xyz: [1, 0, 3.5], xyzw: [0, 0, 0, 1] } },
+      ],
+      ways: [{
+        id: "rail",
+        way: { join: "straight", points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 10 }] },
+        stops: [{ id: "a", place: "deck/a", at: 3.5 }],
+      }],
+    };
+    const result = resolvePartSpace({ space: waySpace });
+    assert.ok(result.success, JSON.stringify(result.errors));
+    const car = result.value.occurrences.find((occ) => occ.path.join("/") === "car");
+    assert.ok(car);
+    // Running site at [0, -0.6, 0.25] stands on course.car(3.5) = [0, 0, 3.5],
+    // so the car origin rests at [0, +0.6, 3.25].
+    assert.ok(Math.abs(car.worldFrame.translation.x - 0) < 1e-9);
+    assert.ok(Math.abs(car.worldFrame.translation.y - 0.6) < 1e-9);
+    assert.ok(Math.abs(car.worldFrame.translation.z - 3.25) < 1e-9);
+    assert.deepEqual(result.value.ways![0]!.track.rest, { car: 3.5 });
+
+    // Missing site on an along-only car reports a reference finding at places/0/along/site.
+    const missingSite = resolvePartSpace({
+      space: {
+        ...waySpace,
+        places: [
+          {
+            name: "car",
+            use: carUse,
+            along: { way: "rail", rest: 3.5, site: "bogie" },
+          } as unknown as IAutoMoviePartSpace["places"][number],
+          waySpace.places[1]!,
+        ],
+      },
+    });
+    assert.ok(!missingSite.success);
+    assert.deepEqual(
+      missingSite.errors.map(({ kind, segments }) => [kind, ...segments]),
+      [["reference", "places", 0, "along", "site"]],
+    );
+  });
 });

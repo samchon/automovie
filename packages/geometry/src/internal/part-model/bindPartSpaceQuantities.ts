@@ -263,16 +263,23 @@ export function bindPartSpaceQuantities(
       : undefined;
 
     const boundPlaces = current.places.map((place, i) => {
-      const boundFrame = bindPayload(place.frame, ["places", i, "frame"]);
-      const boundAlong = place.along !== undefined
-        ? bindPayload(place.along, ["places", i, "along"])
+      const rawPlace = place as {
+        readonly frame?: unknown;
+        readonly along?: unknown;
+      };
+      const hasFrame: boolean = rawPlace.frame !== undefined;
+      const boundFrame = hasFrame
+        ? bindPayload(rawPlace.frame, ["places", i, "frame"])
         : undefined;
-      if (boundFrame === place.frame && boundAlong === place.along) return place;
+      const boundAlong = rawPlace.along !== undefined
+        ? bindPayload(rawPlace.along, ["places", i, "along"])
+        : undefined;
+      if (boundFrame === rawPlace.frame && boundAlong === rawPlace.along) return place;
       return {
         ...place,
-        frame: boundFrame,
+        ...(hasFrame ? { frame: boundFrame } : {}),
         ...(boundAlong !== undefined ? { along: boundAlong } : {}),
-      };
+      } as typeof place;
     });
 
     const boundOpenings = current.openings

@@ -12,6 +12,7 @@ import { environmentFrame } from "../environment-runtime/environmentFrame";
 import { environmentSolid } from "../environment-runtime/environmentSolid";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { UNIT_TOLERANCE } from "../rig-reading/UNIT_TOLERANCE";
+import { compose } from "../rigid-transforms/transform/compose";
 import { distance, length } from "../vectors/vector3";
 import type { ILaidPartSpace } from "./ILaidPartSpace";
 
@@ -22,6 +23,7 @@ type Fault = ILaidPartSpace.IFault;
 export function resolvePartWays(
   space: IAutoMoviePartSpace,
   frames: ReadonlyMap<string, IAutoMovieTransform>,
+  siteFrames?: ReadonlyMap<string, IAutoMovieTransform>,
 ): { ways: Way[]; faults: Fault[] } {
   const faults: Fault[] = [];
   const ways: Way[] = [];
@@ -53,7 +55,7 @@ export function resolvePartWays(
   }
   const platforms = new Set<string>();
   for (const [i, { name, along: rawAlong }] of space.places.entries()) {
-    const along = rawAlong as { readonly way: string; readonly rest: number } | undefined;
+    const along = rawAlong as { readonly way: string; readonly rest: number; readonly site?: string } | undefined;
     const frame = frames.get(name);
     if (!frame) continue;
     if (!along) {
@@ -71,7 +73,9 @@ export function resolvePartWays(
       tell("range", [...where, "rest"], "Rest is outside the way.", rest);
       continue;
     }
-    if (!agrees(frame, route.course.car(rest), rest)) {
+    const siteFrame = siteFrames?.get(name);
+    const posed = siteFrame ? compose(frame, siteFrame) : frame;
+    if (!agrees(posed, route.course.car(rest), rest)) {
       tell("conflict", [...where, "rest"], "The placed frame and the car at rest disagree.", rest);
       continue;
     }
