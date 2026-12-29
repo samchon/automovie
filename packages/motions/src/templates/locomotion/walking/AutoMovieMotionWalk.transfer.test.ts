@@ -9,11 +9,14 @@ import { keptFrom } from "../../../internal/statement/keptFrom";
 import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
 import { GROUND } from "../../../internal/test/staging/GROUND";
+import { STAGE_GRAVITY } from "../../../internal/test/staging/STAGE_GRAVITY";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { drawActs } from "../../../internal/test/staging/drawActs";
 import { findStatement } from "../../../internal/test/staging/findStatement";
 import { placeWalker } from "../../../internal/test/staging/placeWalker";
+import { playActs } from "../../../internal/test/staging/playActs";
 import { rotatedBy } from "../../../internal/test/staging/rotatedBy";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
@@ -81,10 +84,12 @@ test.each([1, 2])("walk and onMarks declare their own releases for %i walkers", 
   }
 });
 
+const walker = (i: number) => placeWalker({
+  id: "walker" + i, legs: 2, height: 0.52, speed: 0, x: 1.5 * i, sole: { x: 0.03, z: 0.06 },
+});
+
 test.each([1, 2])("public courses keep planted material through a repeated step with %i walkers", (count) => {
-  const walkers = Array.from({ length: count }, (_, i) => placeWalker({
-    id: "walker" + i, legs: 2, height: 0.52, speed: 0, x: 1.5 * i, sole: { x: 0.03, z: 0.06 },
-  }));
+  const walkers = Array.from({ length: count }, (_, i) => walker(i));
   const statements = walkers.flatMap(({ id }, i) => {
     // Both courses take their rests from the soles at the delayed begin.
     const stand = AutoMovieMotionContact.bear({
@@ -159,4 +164,14 @@ test.each([1, 2])("public courses keep planted material through a repeated step 
   }
   assert.deepEqual(executions, before);
   assert.deepEqual({ errors, misses }, { errors: [], misses: [] });
+});
+
+test("without initial contacts both soles fall freely before the delayed transfer", () => {
+  const body = walker(0);
+  const seconds = motion.from.offset;
+  const played = playActs({ bodies: [GROUND, body], statements: [], seconds });
+  assert.deepEqual(played.motion.relations, []);
+  for (const foot of ["foot0", "foot1"])
+    for (const t of [seconds / 2, seconds])
+      assertNear(played.frame(body.id, foot, t, "left").position.y, -STAGE_GRAVITY * t * t / 2, foot, 0.001);
 });
