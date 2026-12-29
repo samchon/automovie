@@ -539,6 +539,53 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly frames: readonly IAutoMovieCompilerFilm.IFrame[];
     /** Exact production end for presenting the closing limit. */
     readonly terminal: number;
+    /**
+     * Contiguous half-open frame spans (`[startFrame, endFrame)`) tiling
+     * `[0, frames.length)` with each span's tracked content identity and
+     * production-relative external asset paths.
+     *
+     * Absent or any span with `complete: false` requires broad invalidation
+     * for those frames.
+     */
+    readonly frameDependencies?: readonly IAutoMovieCompilerFilm.IFrameDependency[];
+  }
+
+  /** Tracked content identity and disk asset dependencies for a contiguous frame span. */
+  export interface IFrameDependency {
+    /**
+     * Inclusive first encoded frame index.
+     *
+     * @minimum 0
+     * @multipleOf 1
+     */
+    readonly startFrame: number;
+    /**
+     * Exclusive end encoded frame index (`endFrame > startFrame`).
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
+    readonly endFrame: number;
+    /**
+     * True only when every active play, transition, overlay layer, practical
+     * screen target, compiled scene dependency, clock mapping, and renderer
+     * hook for this span is accounted for by `identity` and `files`. False
+     * requires broad invalidation.
+     */
+    readonly complete: boolean;
+    /**
+     * Deterministic SHA-256 content digest across fresh processes covering the
+     * span's clock geometry, Compiler-tracked dependency digests for active
+     * entries and screen-referenced shots, and active sound-event metadata, or
+     * `null` when `complete` is false.
+     */
+    readonly identity: string | null;
+    /**
+     * Sorted, deduplicated production-relative forward-slash asset file paths
+     * read on disk for this span. Empty when `complete` is false or when the
+     * span reads no external files.
+     */
+    readonly files: readonly string[];
   }
 
   /** Assign frames by the central span even when another picture dominates. */

@@ -30,6 +30,11 @@ export interface IAutoMovieFilmView {
   readonly draws: readonly IAutoMovieCompilerEnvironment.IDraw[];
   /** Retained instanced prototype sets for the stage, memoized once per compiled environment. */
   readonly instances?: readonly IAutoMovieCompilerEnvironment.IInstances[];
+  /**
+   * World-space rigid deltas from rest to posed frame per static placement
+   * belonging to a riding child space at {@link shotSecond}.
+   */
+  readonly ridingPlacementDeltas?: Readonly<Record<string, IAutoMovieRigidTransform>>;
   /** Selected or unfiltered lighting. Null for a shot with no illumination sources. */
   readonly lighting: Omit<IAutoMovieEnvironmentLightSet, "id"> | null;
   /** Evaluated participating media at {@link shotSecond}. Absent or empty is clear air. */

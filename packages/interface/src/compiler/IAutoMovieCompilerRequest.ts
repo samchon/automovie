@@ -1,5 +1,6 @@
 import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "../errors";
 import type { AutoMovieCompilerFindingKind } from "./AutoMovieCompilerFindingKind";
+import type { IAutoMovieCompilerDependency } from "./IAutoMovieCompilerDependency";
 import type { IAutoMovieCompilerEnvironment } from "./IAutoMovieCompilerEnvironment";
 import type { IAutoMovieCompilerLocation } from "./IAutoMovieCompilerLocation";
 import type { IAutoMovieCompilerModel } from "./IAutoMovieCompilerModel";
@@ -36,6 +37,22 @@ export interface IAutoMovieCompilerRequest {
    * Closes the span in `finally` even when `operation` throws.
    */
   observe?<T>(name: string, operation: () => T): T;
+
+  /**
+   * Observe every declaration read and compiled query dependency touched while
+   * running `operation` against this request view, without re-evaluating
+   * cached queries or re-serializing declarations.
+   *
+   * Nested `trace` calls propagate their observed reads to enclosing `trace`
+   * calls. Returns `complete: false, digest: null` when any unversioned custom
+   * provider or stale view is observed.
+   */
+  trace?<Value>(
+    operation: (request: IAutoMovieCompilerRequest) => Value,
+  ): {
+    readonly value: Value;
+    readonly dependency: IAutoMovieCompilerDependency;
+  };
 
   /**
    * Read one revision and report each finding at the current use.
