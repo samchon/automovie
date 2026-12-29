@@ -1,3 +1,4 @@
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type { IHostMatter } from "./IHostMatter";
 
 /** Resolve canonical names before considering any shorthand. */
@@ -15,7 +16,7 @@ export function prepareHostMatterIndex(hosts: readonly IHostMatter[]) {
   const ambiguous = new Map<string, string[]>();
   for (const [name, ids] of candidates) {
     if (byId.has(name)) continue;
-    const names = [...ids].sort();
+    const names = [...ids].sort(compareCodeUnits);
     if (names.length === 1) byId.set(name, byId.get(names[0]!)!);
     else ambiguous.set(name, names);
   }

@@ -202,7 +202,8 @@ export function prepareHollowedMatter(props: {
             undefined, undefined, sep.distance));
       }
     }
-    return measured = rows;
+    measured = rows;
+    return rows;
   }
   if (props.minThicknessMeters !== undefined) separations();
 
