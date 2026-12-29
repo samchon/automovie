@@ -382,7 +382,9 @@ export function proveClearance(
       pair: number,
       type,
       least: lowerSum(least, gap),
-      spans: domain.length === 1 ? joinUnproven(spans) : spans,
+      spans: domain.length === 1
+        ? joinUnproven(spans, until === "each" && !whole)
+        : spans,
       reason: reasonOf(type, whole),
     };
   }

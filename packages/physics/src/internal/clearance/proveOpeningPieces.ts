@@ -1,6 +1,8 @@
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
 import type { AutoMoviePhysicsClearanceProof } from "../../services/AutoMoviePhysicsClearanceProof";
+import { lowerSum } from "./lowerSum";
+import { upperSum } from "./upperSum";
 
 /**
  * Prove ordered continuous clearance pieces for pairs passing through one opening over
@@ -18,13 +20,10 @@ export function proveOpeningPieces(
   if (pairs.length === 0)
     return { minimumLowerBound: Infinity, blocked: [], undecided: [] };
   if (
-    !Number.isFinite(domain.from) ||
-    !Number.isFinite(domain.to) ||
-    !(domain.to > domain.from) ||
-    !Number.isFinite(gap) ||
-    !(gap >= 0) ||
-    !Number.isFinite(resolution) ||
-    !(resolution > 0) ||
+    domain.to <= domain.from ||
+    domain.to - domain.from === Infinity ||
+    gap < 0 ||
+    resolution <= 0 ||
     slacks.length === 0
   ) {
     return {
@@ -71,15 +70,17 @@ export function proveOpeningPieces(
       pairs: initialPairs,
     },
   ];
-  const nextPartsByStart: Map<number, Map<number, IWorkPart>> = new Map();
 
   for (let turn: number = 0; turn < slacks.length; ++turn) {
     const slack: number = slacks[turn]!;
     const isLastTurn: boolean = turn === slacks.length - 1;
-    const nextList: IWorkPart[] = [];
-    if (!isLastTurn) nextPartsByStart.clear();
+    // Only unresolved spans need a refinement queue. Do not retain a
+    // previous turn's lookup while proving the narrower intervals.
+    let nextList: IWorkPart[] | undefined;
+    let nextPartsByStart: Map<number, Map<number, IWorkPart>> | undefined;
     const enqueue = (pair: IIndexedPair, start: number, end: number): void => {
-      if (!(end > start)) return;
+      if (end <= start) return;
+      nextPartsByStart ??= new Map();
       let byEnd = nextPartsByStart.get(start);
       if (byEnd === undefined) {
         byEnd = new Map();
@@ -89,13 +90,16 @@ export function proveOpeningPieces(
       if (existing === undefined) {
         const part: IWorkPart = { interval: { start, end }, pairs: [pair] };
         byEnd.set(end, part);
-        nextList.push(part);
+        (nextList ??= []).push(part);
       } else {
         existing.pairs.push(pair);
       }
     };
 
-    const paddedGap: number = gap + 2 * slack;
+    // The proof permits one slack below its threshold. Charging it twice
+    // would join distinct breaches across a passage that keeps the gap.
+    const paddedGap: number = upperSum(gap, slack);
+    const outside: number = lowerSum(paddedGap, -slack);
     for (let partIdx: number = 0; partIdx < parts.length; ++partIdx) {
       const { interval, pairs: active } = parts[partIdx]!;
       const activeCount: number = active.length;
@@ -104,6 +108,13 @@ export function proveOpeningPieces(
       const budget: number = most !== undefined
         ? most(interval)
         : 4 * Math.ceil((end - start) / resolution) + 1024;
+      // Overflow in the padded gap or span leaves no usable threshold for a proof.
+      if (budget < 1 || slack <= 0 || paddedGap === Infinity) {
+        for (const pair of active)
+          undecided.push({ start, end, pair: pair.index, reason: budget < 1 ? "budget" : "unsupported" });
+        minimumLowerBound = -Infinity;
+        continue;
+      }
       const askPairs: AutoMoviePhysicsClearanceProof.IPair[] = new Array(activeCount);
       for (let i: number = 0; i < activeCount; ++i) {
         const item: IIndexedPair = active[i]!;
@@ -111,7 +122,6 @@ export function proveOpeningPieces(
       }
       placedCount = 0;
       const answers = ask({
-        // Add 2*slack so any clear span strictly keeps `gap` even after proof slack.
         pairs: askPairs,
         domain: [{ from: start, to: end }],
         place: countedPlace,
@@ -147,12 +157,48 @@ export function proveOpeningPieces(
           }
           continue;
         }
-        // Outside reported spans, the proof established clearance at least gap + slack.
-        minimumLowerBound = Math.min(minimumLowerBound, gap + slack);
+        // Count the guaranteed floor only where this pass proved a clear
+        // complement. A later pass may resolve the entire interval itself.
+        let cursor: number = start;
         for (let s: number = 0; s < spans.length; ++s) {
-          const { from: begin, to: finish, worst } = spans[s]!;
+          const { from: begin, to: finish, worst, least } = spans[s]!;
           const spanStart: number = begin[0]!;
           const spanEnd: number = finish[0]!;
+          if (spanStart > cursor)
+            minimumLowerBound = Math.min(minimumLowerBound, outside);
+          cursor = spanEnd;
+          // A witness alone answers the aggregate question. It cannot
+          // exclude any positive duration of a span left without a bound.
+          if (least === -Infinity) {
+            let through = spanEnd;
+            let previous = -Infinity;
+            // Keep the observed poses before combining adjacent unknown
+            // brackets. Two neighboring leaves share one endpoint.
+            for (;;) {
+              const leaf = spans[s]!;
+              for (const sample of [leaf.missed.from, leaf.worst, leaf.missed.to]) {
+                if (sample === null || sample.distance >= gap) continue;
+                const at = sample.at[0]!;
+                if (at === previous || at >= domain.to) continue;
+                blocked.push({
+                  start: at, end: at, pair: pair.index, worst: sample, gapUpperBound: sample.distance,
+                });
+                previous = at;
+              }
+              const next = spans[s + 1];
+              if (next?.least !== -Infinity || next.from[0] !== through) break;
+              through = next.to[0]!;
+              ++s;
+            }
+            cursor = through;
+            undecided.push({
+              start: spanStart,
+              end: through,
+              pair: pair.index,
+              reason: isSpent ? "budget" : "unresolved",
+            });
+            continue;
+          }
           if (worst !== null && worst.distance < gap) {
             blocked.push({
               start: spanStart,
@@ -172,8 +218,12 @@ export function proveOpeningPieces(
             enqueue(pair, spanStart, spanEnd);
           }
         }
+        if (cursor < end)
+          minimumLowerBound = Math.min(minimumLowerBound, outside);
       }
     }
+    // Stop before reading a finer slack or preparing any of its solids.
+    if (nextList === undefined) break;
     parts = nextList;
   }
 
