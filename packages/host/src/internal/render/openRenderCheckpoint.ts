@@ -431,8 +431,10 @@ async function previousFrames(
     if (folder === directory) continue;
     const state = await fs.lstat(path.join(folder, "manifest.bin")).catch(() => null);
     if (!state?.isFile() || state.mtimeMs <= time) continue;
-    const locked = await fs.lstat(path.join(folder, ".render-checkpoint"))
-      .then(() => true, (error: unknown) => readErrorCode(error) !== "ENOENT");
+    const locked = await fs
+      .lstat(path.join(folder, ".render-checkpoint"))
+      .then(() => true)
+      .catch((error: unknown) => readErrorCode(error) !== "ENOENT");
     if (locked) continue;
     latest = folder;
     time = state.mtimeMs;
