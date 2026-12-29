@@ -566,6 +566,21 @@ test.each(["averageMan", "averageWoman", "luiza", "karim"] as const)(
     const { arm } = draw.hand(tube, joints, {});
     const joined = joinHumanShoulders(source, [{ joints, rows: arm.rows, half: arm.half }], body);
     const torso = draw.torso(joined.trunk);
+    const standing = draw.torso(source);
+    // A trunk with shoulder joints restores their support even when the arm is absent.
+    const { shoulderJoints: _joints, ...unsupported } = source;
+    const bare = draw.torso(unsupported);
+    assert.deepEqual(standing.rows, torso.rows);
+    // Compare at each drawing's own levels. Adding support can change the row spacing.
+    let lifted = false;
+    for (const [index, place] of bare.places!.entries()) {
+      const point = source.tube.at(place, 0);
+      if (point[1] < body.axillaHeight || point[1] >= body.acromialHeight) continue;
+      if (V.norm(V.sub(joined.trunk.tube.at(place, 0), point)) < 1e-9) continue;
+      lifted = true;
+      assert.ok(bare.rows[index]!.some((p) => V.norm(V.sub(p, point)) < 1e-9), `shoulder support at ${place}`);
+    }
+    assert.ok(lifted, "the shoulder must lift a section above the armpit");
     const parts = [torso.rows, joined.arms[0]!];
     const base = source.form.shoulder?.base ?? body.acromialHeight;
     const tip = body.biacromialBreadth / 2;

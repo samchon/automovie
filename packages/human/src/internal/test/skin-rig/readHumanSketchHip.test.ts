@@ -32,7 +32,7 @@ function survey(person: "child" | "averageWoman" | "largeMan") {
   const body = humanBodyAnatomyResolve(survey.parameters);
   const sketches = drawHumanTestHips(
     joints.value, body, humanHeadAnatomyResolve(survey.parameters, body),
-    survey.parameters.design?.parts, survey.construction.accuracy,
+    survey.parameters.design?.parts, survey.construction.accuracy, survey.parameters.extremities?.legs,
   );
   const measurements: readonly Reading[] = [false, true].flatMap((flip) => {
     const read = (trunk: "same" | "opposite" | "paired") =>
