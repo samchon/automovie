@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { AutoMovieFilmSound } from "@automovie/film";
 import type {
   IAutoMovieDecodedScore,
   IAutoMovieScore,
@@ -639,6 +640,152 @@ ${note("B", 4, 1, "<technical><string>2</string><fingering>3</fingering></techni
         playedCount,
       );
     }
+  });
+
+  test("integrates Film's public AutoMovieFilmSound.resolveScoreGraceTiming policy across binary, ternary, tempo-absent, slashed, explicit and mixed-run boundary cases (M2)", () => {
+    const readBeats = (
+      xml: string,
+      options?: AutoMovieIngestMusicXml.IReadOptions,
+    ): {
+      readonly notes: readonly (readonly [number, number, number])[];
+      readonly told: readonly string[];
+    } => {
+      const score: IAutoMovieDecodedScore = AutoMovieIngestMusicXml.read(
+        xml,
+        options,
+      );
+      return {
+        notes: score.notes.map(
+          ({ pitch, onset, duration }) =>
+            [pitch, onset / score.division, duration / score.division] as const,
+        ),
+        told: score.unsupported.map(({ kind }) => kind),
+      };
+    };
+
+    // 1) Binary quarter host (1 quarter = 4/4) with unslashed unstated grace note:
+    //    default read omits grace with unsupported("graceNote") and leaves host untouched;
+    //    with Film's public policy, grace takes 1/2 (0.5 beat) on onset and shifts host to onset=0.5, duration=0.5.
+    const binaryXml = document(`
+<measure number="1">
+  <attributes><divisions>4</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>
+  <sound tempo="120"/>
+  <note><grace/><pitch><step>C</step><octave>4</octave></pitch><voice>1</voice></note>
+  ${note("D", 4, 4, "", "<voice>1</voice>")}
+</measure>`);
+    assert.deepEqual(readBeats(binaryXml), {
+      notes: [[62, 0, 1]],
+      told: ["graceNote"],
+    });
+    assert.deepEqual(
+      readBeats(binaryXml, {
+        graceTiming: AutoMovieFilmSound.resolveScoreGraceTiming,
+      }),
+      {
+        notes: [
+          [60, 0, 0.5],
+          [62, 0.5, 0.5],
+        ],
+        told: [],
+      },
+    );
+
+    // 2) Ternary dotted-quarter host (1.5 quarters = 6/4): Film policy takes exact 2/3 (1.0 beat) on onset.
+    const ternaryXml = document(`
+<measure number="1">
+  <attributes><divisions>4</divisions><time><beats>3</beats><beat-type>4</beat-type></time></attributes>
+  <sound tempo="120"/>
+  <note><grace/><pitch><step>C</step><octave>4</octave></pitch><voice>1</voice></note>
+  ${note("D", 4, 6, "", "<voice>1</voice>")}
+</measure>`);
+    assert.deepEqual(
+      readBeats(ternaryXml, {
+        graceTiming: AutoMovieFilmSound.resolveScoreGraceTiming,
+      }),
+      {
+        notes: [
+          [60, 0, 1],
+          [62, 1, 0.5],
+        ],
+        told: [],
+      },
+    );
+
+    // 3) Slashed grace note WITHOUT tempo: Film policy refuses (returns null) without inventing tempo,
+    //    so Exchange omits the grace note, preserves surrounding host notes intact, and reports ordered diagnostics.
+    const slashedNoTempoXml = document(`
+<measure number="1">
+  <attributes><divisions>100</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>
+  ${note("C", 4, 100, "", "<voice>1</voice>")}
+  <note><grace slash="yes"/><pitch><step>D</step><octave>4</octave></pitch><voice>1</voice></note>
+  ${note("C", 4, 100, "", "<voice>1</voice>")}
+</measure>`);
+    assert.deepEqual(
+      readBeats(slashedNoTempoXml, {
+        graceTiming: AutoMovieFilmSound.resolveScoreGraceTiming,
+      }),
+      {
+        notes: [
+          [60, 0, 1],
+          [60, 1, 1],
+        ],
+        told: ["graceNote", "missingTempo"],
+      },
+    );
+
+    // 4) Slashed grace note WITH explicit tempo=120 (0.5 s/quarter -> 0.07/0.5 = 0.14 beat before onset):
+    //    Film policy places before onset, trimming preceding note to 0.86 beat and keeping following note at 1 beat.
+    const slashedWithTempoXml = document(`
+<measure number="1">
+  <attributes><divisions>100</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>
+  <sound tempo="120"/>
+  ${note("C", 4, 100, "", "<voice>1</voice>")}
+  <note><grace slash="yes"/><pitch><step>D</step><octave>4</octave></pitch><voice>1</voice></note>
+  ${note("C", 4, 100, "", "<voice>1</voice>")}
+</measure>`);
+    const slashedWithTempo = readBeats(slashedWithTempoXml, {
+      graceTiming: AutoMovieFilmSound.resolveScoreGraceTiming,
+    });
+    assert.equal(slashedWithTempo.notes.length, 3);
+    assert.equal(slashedWithTempo.notes[0]![0], 60);
+    assert.equal(slashedWithTempo.notes[1]![0], 62);
+    assert.equal(slashedWithTempo.notes[2]![0], 60);
+    assert.ok(Math.abs(slashedWithTempo.notes[0]![2] - 0.86) < 0.002);
+    assert.ok(Math.abs(slashedWithTempo.notes[1]![1] - 0.86) < 0.002);
+    assert.ok(Math.abs(slashedWithTempo.notes[1]![2] - 0.14) < 0.002);
+    assert.deepEqual(slashedWithTempo.notes[2], [60, 1, 1]);
+    assert.deepEqual(slashedWithTempo.told, []);
+
+    // 5) Explicit format attributes & explicit refusal precedence:
+    //    - Explicit steal-time-following="25" takes literal 25% (0.25 beat), never Film's 50%.
+    //    - Explicit steal-time-previous="50" at onset 0 (no prior note) refuses directly without invoking Film policy,
+    //      while a later unstated grace in the same measure resolves through Film policy and preserves diagnostic order.
+    let policyCalls: number = 0;
+    const explicitAndMixedXml = document(`
+<measure number="1">
+  <attributes><divisions>4</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>
+  <sound tempo="120"/>
+  <note><grace steal-time-previous="50"/><pitch><step>E</step><octave>4</octave></pitch><voice>1</voice></note>
+  <note><grace steal-time-following="25"/><pitch><step>C</step><octave>4</octave></pitch><voice>1</voice></note>
+  ${note("D", 4, 4, "", "<voice>1</voice>")}
+  <note><grace/><pitch><step>C</step><octave>4</octave></pitch><voice>1</voice></note>
+  ${note("D", 4, 4, "", "<voice>1</voice>")}
+</measure>`);
+    const explicitMixed = readBeats(explicitAndMixedXml, {
+      graceTiming: (ctx) => {
+        ++policyCalls;
+        return AutoMovieFilmSound.resolveScoreGraceTiming(ctx);
+      },
+    });
+    // Film policy invoked ONLY for the single unstated grace note (NOT for explicit steal-time-previous or steal-time-following).
+    assert.equal(policyCalls, 1);
+    assert.deepEqual(explicitMixed.notes, [
+      [60, 0, 0.25],
+      [62, 0.25, 0.75],
+      [60, 1, 0.5],
+      [62, 1.5, 0.5],
+    ]);
+    assert.deepEqual(explicitMixed.told, ["graceNote"]);
   });
 });
 
