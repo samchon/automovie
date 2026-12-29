@@ -303,6 +303,35 @@ ${note("B", 4, 1, "<technical><string>2</string><fingering>3</fingering></techni
       played(before + grace("", "A") + after, `<sound tempo="60"/>`, { graceTiming: (): null => null }),
       { notes: [[60, 0, 1], [67, 1, 1]], told: ["graceNote"] },
     );
+
+    // Explicit unavailable steal-time-previous at onset 0 refuses without calling graceTiming,
+    // and a mixed run preserves all step diagnostics in source order.
+    let calledOnExplicitRefusal: number = 0;
+    const mixedDoc: AutoMovieIngestMusicXml.IKeyedScore = AutoMovieIngestMusicXml.read(
+      document(
+        `<measure number="1"><attributes><divisions>4</divisions></attributes><sound tempo="60"/>` +
+          grace(` make-time="1"`, "B") +
+          grace(` steal-time-previous="25"`, "A") +
+          grace("", "C") +
+          after +
+          `</measure>`,
+      ),
+      {
+        graceTiming: (ctx) => {
+          ++calledOnExplicitRefusal;
+          return {
+            placement: "on",
+            duration: ctx.followingDuration * 0.25,
+            reason: "synthetic absent-intent step",
+          };
+        },
+      },
+    );
+    assert.equal(calledOnExplicitRefusal, 1);
+    assert.equal(mixedDoc.unsupported.length, 3);
+    assert.match(mixedDoc.unsupported[0]!.reason, /takes that time from the note after it/u);
+    assert.match(mixedDoc.unsupported[1]!.reason, /steal-time-previous.*none ends at this onset/u);
+    assert.equal(mixedDoc.unsupported[2]!.reason, "synthetic absent-intent step");
   });
 
   test("plays out the ornaments that a mark states and keeps the note of one it does not know", () => {

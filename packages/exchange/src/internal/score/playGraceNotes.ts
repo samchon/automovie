@@ -10,16 +10,18 @@ import { listScoreVoices } from "./listScoreVoices";
  *
  * Exchange never invents unstated performance conventions: `steal-time-previous`,
  * `steal-time-following` and `make-time` are applied literally from the file.
- * When a grace note states none of them, `policy` decides its timing if supplied;
- * otherwise the unstated grace note is omitted while preserving surrounding notes
- * and reporting an ordered `graceNote` diagnostic.
+ * Explicit attributes whose requested host note is absent or whose value is invalid
+ * are refused without invoking `policy`. Only grace steps with no explicit timing
+ * attribute consult `policy` (if supplied); otherwise they are omitted while
+ * preserving surrounding notes and reporting every step diagnostic in source order.
  *
  * Members of a chord share one step.
  *
  * @param notes Notes in score order.
  * @param ticks Ticks per quarter note.
  * @param pace Seconds that a quarter note lasts at a tick, or `null` when absent.
- * @param tell Told of each run whose timing is omitted or resolved by policy.
+ * @param tell Told in source order for each grace step whose timing is refused,
+ *   omitted, adapted or resolved with a diagnostic.
  * @param policy Optional caller-supplied policy for unstated grace timing.
  * @returns Surviving notes with resolved grace notes cleared of `grace`.
  * @reference [MusicXML 4.0, `grace`](https://www.w3.org/2021/06/musicxml40/musicxml-reference/elements/grace/): explicit `steal-time-previous`, `steal-time-following` and `make-time` attributes
@@ -68,23 +70,96 @@ export function playGraceNotes(
 
       const lead: IStep[] = [];
       const follow: IStep[] = [];
-      let open: string | null = null;
       for (const step of steps) {
-        const stated: Readonly<Record<string, string>> = step[0]!.grace!;
-        const amount = (name: string): number | null =>
-          finiteNumber(stated[name] ?? "");
-        const previous: number | null = amount("steal-time-previous");
-        const following: number | null = amount("steal-time-following");
-        const made: number | null = amount("make-time");
-        if (previous !== null && previous > 0 && last > 0) {
-          lead.push({ notes: step, length: (last * previous) / 100 });
-        } else if (following !== null && following > 0 && own > 0) {
-          follow.push({ notes: step, length: (own * following) / 100 });
-        } else if (made !== null && made > 0) {
-          follow.push({ notes: step, length: made });
-          open =
-            "a grace note with a time of its own would move all that follows; it takes that time from the note after it";
-        } else if (policy !== undefined) {
+        const first: IScoreDraft = step[0]!;
+        const stated: Readonly<Record<string, string>> = first.grace!;
+        const rawPrevious: string | undefined = stated["steal-time-previous"];
+        const rawFollowing: string | undefined = stated["steal-time-following"];
+        const rawMade: string | undefined = stated["make-time"];
+        const hasExplicitIntent: boolean =
+          rawPrevious !== undefined ||
+          rawFollowing !== undefined ||
+          rawMade !== undefined;
+
+        if (hasExplicitIntent) {
+          if (rawPrevious !== undefined) {
+            const previous: number | null = finiteNumber(rawPrevious);
+            if (previous !== null && previous > 0) {
+              if (last > 0) {
+                const length: number = (last / 100) * previous;
+                // Guard product overflow on extreme percentages.
+                if (length > 0 && length < Infinity) {
+                  lead.push({ notes: step, length });
+                } else {
+                  for (const member of step) omitted.add(member);
+                  tell(
+                    first,
+                    "steal-time-previous exceeds finite tick duration; the grace note was left out",
+                  );
+                }
+              } else {
+                for (const member of step) omitted.add(member);
+                tell(
+                  first,
+                  "steal-time-previous requested time from a preceding note, but none ends at this onset; the grace note was left out",
+                );
+              }
+            } else {
+              for (const member of step) omitted.add(member);
+              tell(
+                first,
+                "steal-time-previous must be a positive finite number; the grace note was left out",
+              );
+            }
+          } else if (rawFollowing !== undefined) {
+            const following: number | null = finiteNumber(rawFollowing);
+            if (following !== null && following > 0) {
+              if (own > 0) {
+                const length: number = (own / 100) * following;
+                // Guard product overflow on extreme percentages.
+                if (length > 0 && length < Infinity) {
+                  follow.push({ notes: step, length });
+                } else {
+                  for (const member of step) omitted.add(member);
+                  tell(
+                    first,
+                    "steal-time-following exceeds finite tick duration; the grace note was left out",
+                  );
+                }
+              } else {
+                for (const member of step) omitted.add(member);
+                tell(
+                  first,
+                  "steal-time-following requested time from a following note, but none starts at this onset; the grace note was left out",
+                );
+              }
+            } else {
+              for (const member of step) omitted.add(member);
+              tell(
+                first,
+                "steal-time-following must be a positive finite number; the grace note was left out",
+              );
+            }
+          } else {
+            const made: number | null = finiteNumber(rawMade ?? "");
+            if (made !== null && made > 0) {
+              follow.push({ notes: step, length: made });
+              tell(
+                first,
+                "a grace note with a time of its own would move all that follows; it takes that time from the note after it",
+              );
+            } else {
+              for (const member of step) omitted.add(member);
+              tell(
+                first,
+                "make-time must be a positive finite number; the grace note was left out",
+              );
+            }
+          }
+          continue;
+        }
+
+        if (policy !== undefined) {
           if (!freeMeasured) {
             let sounding: number = 0;
             for (const [note, start] of written)
@@ -113,19 +188,22 @@ export function playGraceNotes(
               notes: step,
               length: decision.duration,
             });
-            if (decision.reason !== undefined) open = decision.reason;
+            if (decision.reason !== undefined) tell(first, decision.reason);
           } else {
             for (const member of step) omitted.add(member);
-            open =
-              "the file states no time for a grace note and the caller policy left it unresolved; it was left out";
+            tell(
+              first,
+              "the file states no time for a grace note and the caller policy left it unresolved; it was left out",
+            );
           }
         } else {
           for (const member of step) omitted.add(member);
-          open =
-            "the file states no time for a grace note; supply a performance timing policy to realize it; it was left out";
+          tell(
+            first,
+            "the file states no time for a grace note; supply a performance timing policy to realize it; it was left out",
+          );
         }
       }
-      if (open !== null) tell(steps[0]![0]!, open);
 
       if (lead.length > 0) {
         const lent: number = lay(lead, free, (length): number => onset - length);
@@ -158,23 +236,48 @@ interface IStep {
 
 /**
  * Lay steps end to end and return their whole length. They shrink together where they
- * would take more than there is.
+ * would take more than there is, normalizing by the largest step so finite large
+ * durations (up to `Number.MAX_VALUE`) never overflow `length * whole / wanted`.
  */
 function lay(
   steps: readonly IStep[],
   available: number,
   from: (length: number) => number,
 ): number {
-  const wanted: number = steps.reduce(
-    (sum, { length }): number => sum + Math.max(0, length),
-    0,
-  );
-  const whole: number = Math.min(wanted, available);
+  let maxLength: number = 0;
+  for (const { length } of steps) {
+    const positive: number = Math.max(0, length);
+    if (positive > maxLength) maxLength = positive;
+  }
+  if (maxLength === 0) {
+    const origin: number = from(0);
+    for (const { notes } of steps)
+      for (const note of notes) {
+        note.onset = origin;
+        note.duration = 0;
+        note.grace = null;
+      }
+    return 0;
+  }
+
+  let normalizedSum: number = 0;
+  const weights: number[] = new Array<number>(steps.length);
+  for (let i: number = 0; i < steps.length; ++i) {
+    const weight: number = Math.max(0, steps[i]!.length) / maxLength;
+    weights[i] = weight;
+    normalizedSum += weight;
+  }
+  const wanted: number = normalizedSum * maxLength;
+  // Unscaled path when total demand fits within `available` without overflow.
+  const fitsUnscaled: boolean =
+    (wanted < Infinity && wanted <= available) || available === Infinity;
+  const whole: number = fitsUnscaled ? wanted : available;
   let cursor: number = from(whole);
-  for (const { notes, length } of steps) {
-    const share: number = wanted === 0
-      ? 0
-      : (Math.max(0, length) * whole) / wanted;
+  for (let i: number = 0; i < steps.length; ++i) {
+    const { notes, length }: IStep = steps[i]!;
+    const share: number = fitsUnscaled
+      ? Math.max(0, length)
+      : whole * (weights[i]! / normalizedSum);
     for (const note of notes) {
       note.onset = cursor;
       note.duration = share;

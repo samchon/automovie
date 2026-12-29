@@ -49,6 +49,144 @@ describe("restateScore", (): void => {
     assert.deepEqual(kept.map(({ pitch, onset, duration }) => [pitch, onset, duration]), [[62, 0, 4]]);
   });
 
+  test("refuses unavailable explicit steal attributes without invoking policy, preserves mixed-run diagnostics in order, and avoids lay() overflow at MAX_VALUE", (): void => {
+    // 1. Explicit unavailable steal-time-previous (no preceding note at onset 0) and
+    //    unavailable steal-time-following (no following note at onset 10) must NOT invoke caller policy.
+    let policyCalls: number = 0;
+    let paceCalls: number = 0;
+    const explicitRefusals: IScoreDraft[] = [
+      { ...note(60, 0, null), grace: { "steal-time-previous": "25" }, duration: 0 },
+      { ...note(62, 0, null), duration: 10 },
+      { ...note(64, 10, null), grace: { "steal-time-following": "25" }, duration: 0 },
+      { ...note(65, 10, null), grace: { "make-time": "0" }, duration: 0 },
+    ];
+    const refusalReasons: string[] = [];
+    const keptRefusals: IScoreDraft[] = playGraceNotes(
+      explicitRefusals,
+      100,
+      () => {
+        ++paceCalls;
+        return 1;
+      },
+      (_, reason) => {
+        refusalReasons.push(reason);
+      },
+      () => {
+        ++policyCalls;
+        return { placement: "on", duration: 5, reason: "must never run" };
+      },
+    );
+    assert.equal(policyCalls, 0);
+    assert.equal(paceCalls, 0);
+    assert.deepEqual(
+      keptRefusals.map(({ pitch, onset, duration }) => [pitch, onset, duration]),
+      [[62, 0, 10]],
+    );
+    assert.equal(refusalReasons.length, 3);
+    assert.match(refusalReasons[0]!, /steal-time-previous.*none ends at this onset/u);
+    assert.match(refusalReasons[1]!, /steal-time-following.*none starts at this onset/u);
+    assert.match(refusalReasons[2]!, /make-time must be a positive finite number/u);
+
+    // 2. Mixed run at one onset preserves EVERY diagnostic in exact source order (no overwriting `open`),
+    //    and invokes caller policy ONLY for the absent-intent step.
+    let mixedPolicyCalls: number = 0;
+    const mixedRun: IScoreDraft[] = [
+      { ...note(60, 0, null), grace: { "make-time": "10" }, duration: 0 },
+      { ...note(61, 0, null), grace: { "steal-time-previous": "25" }, duration: 0 },
+      { ...note(62, 0, null), grace: {}, duration: 0 },
+      { ...note(64, 0, null), duration: 100 },
+    ];
+    const mixedReasons: string[] = [];
+    const keptMixed: IScoreDraft[] = playGraceNotes(
+      mixedRun,
+      100,
+      () => 1,
+      (_, reason) => {
+        mixedReasons.push(reason);
+      },
+      () => {
+        ++mixedPolicyCalls;
+        return { placement: "on", duration: 20, reason: "absent-intent policy applied" };
+      },
+    );
+    assert.equal(mixedPolicyCalls, 1);
+    assert.deepEqual(
+      keptMixed.map(({ pitch, onset, duration }) => [pitch, onset, duration]),
+      [
+        [60, 0, 10],
+        [62, 10, 20],
+        [64, 30, 70],
+      ],
+    );
+    assert.equal(mixedReasons.length, 3);
+    assert.match(mixedReasons[0]!, /takes that time from the note after it/u);
+    assert.match(mixedReasons[1]!, /steal-time-previous.*none ends at this onset/u);
+    assert.equal(mixedReasons[2], "absent-intent policy applied");
+
+    // 3. Synthetic nonmusical arithmetic overflow guard in lay():
+    //    single step MAX_VALUE with 100 available ticks -> exact 100 (never Infinity/NaN).
+    const singleMax: IScoreDraft[] = [
+      { ...note(60, 0, null), grace: { "make-time": String(Number.MAX_VALUE) }, duration: 0 },
+      { ...note(64, 0, null), duration: 100 },
+    ];
+    const laidSingle: IScoreDraft[] = playGraceNotes(singleMax, 100, () => 1, () => {});
+    assert.deepEqual(
+      laidSingle.map(({ pitch, onset, duration }) => [pitch, onset, duration]),
+      [
+        [60, 0, 100],
+        [64, 100, 0],
+      ],
+    );
+
+    // Two equal MAX_VALUE steps with 100 available ticks -> exact [50, 50] (no sum overflow to Infinity -> 0).
+    const twoEqualMax: IScoreDraft[] = [
+      { ...note(60, 100, null), grace: {}, duration: 0 },
+      { ...note(61, 100, null), grace: {}, duration: 0 },
+      { ...note(64, 0, null), duration: 100 },
+    ];
+    const laidEqual: IScoreDraft[] = playGraceNotes(
+      twoEqualMax,
+      100,
+      () => 1,
+      () => {},
+      () => ({ placement: "before", duration: Number.MAX_VALUE }),
+    );
+    assert.deepEqual(
+      laidEqual.map(({ pitch, onset, duration }) => [pitch, onset, duration]),
+      [
+        [60, 0, 50],
+        [61, 50, 50],
+        [64, 0, 0],
+      ],
+    );
+
+    // Two unequal MAX_VALUE steps (ratio 4:1) with 100 available ticks -> exact [80, 20].
+    let stepIndex: number = 0;
+    const twoRatioMax: IScoreDraft[] = [
+      { ...note(60, 0, null), grace: {}, duration: 0 },
+      { ...note(61, 0, null), grace: {}, duration: 0 },
+      { ...note(64, 0, null), duration: 100 },
+    ];
+    const laidRatio: IScoreDraft[] = playGraceNotes(
+      twoRatioMax,
+      100,
+      () => 1,
+      () => {},
+      () => ({
+        placement: "on",
+        duration: stepIndex++ === 0 ? Number.MAX_VALUE : Number.MAX_VALUE / 4,
+      }),
+    );
+    assert.deepEqual(
+      laidRatio.map(({ pitch, onset, duration }) => [pitch, onset, duration]),
+      [
+        [60, 0, 80],
+        [61, 80, 20],
+        [64, 100, 0],
+      ],
+    );
+  });
+
   test("shares one tempo map across N=8 and 2N=16 caller-timed grace runs at synthetic tempo changes", (): void => {
     for (const count of [8, 16]) {
       const reads: number[] = Array<number>(count).fill(0);
