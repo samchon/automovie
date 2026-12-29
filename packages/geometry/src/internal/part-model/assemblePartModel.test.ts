@@ -5809,8 +5809,8 @@ test("rolling band radius resolves from a same-link port mark across shifts, rot
     const radiusField = opts.radiusSpec ?? { use: "tyre", name: "mark" };
     return AutoMovieGeometryModel.assemblePart({
       id: "wheel-band-mark",
-      bindings: { explicitRadius: 340 },
-      units: { explicitRadius: "mm" },
+      bindings: { explicitRadius: 0.34 },
+      units: { explicitRadius: "m" },
       root: {
         part: {
           type: "assembly",
@@ -5896,7 +5896,7 @@ test("rolling band radius resolves from a same-link port mark across shifts, rot
   assert.ok(mirrored.success, JSON.stringify(mirrored));
   assert.ok(Math.abs(mirrored.value.bands.tread!.radius - 0.315) <= 1e-12);
 
-  // 3. Explicit numeric radius, unit-converted expression radius (340 mm -> 0.34 m), and omitted (null) band preserved.
+  // 3. Explicit numeric radius, bound metric expression radius (0.34 m), and omitted (null) band preserved.
   const explicitNum = wheelWithMark({ radiusM: 0.3, widthM: 0.2, radiusSpec: 0.295 });
   const explicitExpr = wheelWithMark({ radiusM: 0.3, widthM: 0.2, radiusSpec: { dimension: "explicitRadius" } });
   const noBand = wheelWithMark({ radiusM: 0.3, widthM: 0.2, omitBand: true });
@@ -6304,7 +6304,7 @@ test("64-link chain and 32-copy course preserve order-independent assembly and s
     uses.bolts = {
       part: copyLeaf,
       course: {
-        shape: { type: "line", length: 1.6 },
+        shape: { type: "line", along: "x", align: "center", length: 1.6 },
         count: 32,
       },
     };
