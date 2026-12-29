@@ -24,16 +24,29 @@ export function createJobQueue(
   const queues: Map<IAutoMovieCompilerStorage, Map<string, IPendingJob>> = new Map();
   let activeSlots: number = 0;
   let activeBytes: number = 0;
-  const waiters: IGateWaiter[] = [];
+  let head: IGateWaiter | undefined;
+  let tail: IGateWaiter | undefined;
+
+  // Each cancellation already knows its waiter. Unlink it without walking
+  // or moving any of the other requests, including when the head changes.
+  function unlink(waiter: IGateWaiter): void {
+    if (waiter.previous) waiter.previous.next = waiter.next;
+    else head = waiter.next;
+    if (waiter.next) waiter.next.previous = waiter.previous;
+    else tail = waiter.previous;
+    waiter.previous = undefined;
+    waiter.next = undefined;
+    waiter.detach();
+  }
 
   function canAdmit(reserveBytes: number): boolean {
     return activeSlots < maxSlots && activeBytes + reserveBytes <= maxBytes;
   }
 
   function drainWaiters(): void {
-    while (waiters.length > 0 && canAdmit(waiters[0]!.reserveBytes)) {
-      const next: IGateWaiter = waiters.shift()!;
-      next.detach();
+    while (head && canAdmit(head.reserveBytes)) {
+      const next: IGateWaiter = head;
+      unlink(next);
       ++activeSlots;
       activeBytes += next.reserveBytes;
       next.resolve(true);
@@ -45,16 +58,14 @@ export function createJobQueue(
     cohortSignal: AbortSignal,
   ): Promise<boolean> {
     if (cohortSignal.aborted) return Promise.resolve(false);
-    if (waiters.length === 0 && canAdmit(reserveBytes)) {
+    if (!head && canAdmit(reserveBytes)) {
       ++activeSlots;
       activeBytes += reserveBytes;
       return Promise.resolve(true);
     }
     return new Promise<boolean>((resolve) => {
       const onAbort = (): void => {
-        const idx: number = waiters.indexOf(waiter);
-        if (idx !== -1) waiters.splice(idx, 1);
-        detach();
+        unlink(waiter);
         drainWaiters();
         resolve(false);
       };
@@ -62,11 +73,15 @@ export function createJobQueue(
         cohortSignal.removeEventListener("abort", onAbort);
       };
       const waiter: IGateWaiter = {
+        previous: tail,
+        next: undefined,
         reserveBytes,
         resolve,
         detach,
       };
-      waiters.push(waiter);
+      if (tail) tail.next = waiter;
+      else head = waiter;
+      tail = waiter;
       cohortSignal.addEventListener("abort", onAbort, { once: true });
     });
   }
@@ -177,6 +192,8 @@ export function createJobQueue(
     if (!share) {
       const onSessionAbort = (): void => {
         if (!cohort.controller.signal.aborted) cohort.controller.abort();
+        for (const { demand } of cohort.verdicts.values())
+          demand.disconnect?.();
       };
       if (sessionSignal.aborted) cohort.controller.abort();
       else {
@@ -190,12 +207,19 @@ export function createJobQueue(
       return sessionClosed() || cohort.controller.signal.aborted;
     }
 
-    // Track this caller's liveness independently so disconnecting one peer preserves shared work.
+    // Storage and production are shared across verifiers. Each decision has its own audience.
+    const existing = cohort.verdicts.get(request.verify);
+    const demand: IPendingJob.IDemand = existing?.demand ?? { callers: 0 };
+    ++demand.callers;
     ++cohort.activeCallers;
     let callerDetached: boolean = false;
     function detachCaller(): void {
       if (callerDetached) return;
       callerDetached = true;
+      if (--demand.callers === 0 && callerSignal?.aborted) {
+        cohort.verdicts.delete(request.verify);
+        demand.disconnect?.();
+      }
       --cohort.activeCallers;
       if (cohort.activeCallers === 0 && !cohort.controller.signal.aborted) {
         cohort.controller.abort();
@@ -247,12 +271,7 @@ export function createJobQueue(
       });
     }
 
-    // Equivalent verifier (same function identity) already active in this cohort -> share its verdict directly.
-    if (share) {
-      const existing: ReturnType<AutoMovieCompiler["runJob"]> | undefined =
-        cohort.verdicts.get(request.verify);
-      if (existing) return awaitForCaller(existing);
-    }
+    if (existing) return awaitForCaller(existing.work);
 
     let offered: IJobOffer | undefined;
     async function produce(): ReturnType<AutoMovieCompiler["runJob"]> {
@@ -344,9 +363,22 @@ export function createJobQueue(
       // A verifier can write, refuse or throw, and another caller is still offered the same bytes.
       offered = candidate;
       const { product }: IJobOffer = candidate;
-      const refused: string | null = await request.verify(
-        new Uint8Array(product.bytes),
-      );
+      if (!demand.callers) return failure("stale", "The request was aborted.");
+      const verdict = request.verify(new Uint8Array(product.bytes));
+      let refused: string | null;
+      if (typeof verdict === "object" && verdict !== null) {
+        // A detached verifier may never settle. Its private bytes can outlive the offer.
+        try {
+          refused = await new Promise<string | null>((resolve, reject) => {
+            demand.disconnect = () => resolve(null);
+            void verdict.then(resolve, reject);
+            if (!demand.callers || cohortStale()) demand.disconnect();
+          });
+        } finally {
+          delete demand.disconnect;
+        }
+      } else refused = await verdict;
+      if (!demand.callers) return failure("stale", "The request was aborted.");
       if (cohortStale()) {
         offered = undefined;
         return failure(
@@ -414,7 +446,7 @@ export function createJobQueue(
         if (queue!.size === 0) queues.delete(storage);
       }
     });
-    cohort.verdicts.set(request.verify, work);
+    cohort.verdicts.set(request.verify, { work, demand });
     queue.set(address, {
       work,
       limit: maximumBytes,
@@ -430,6 +462,8 @@ export function createJobQueue(
 }
 
 interface IGateWaiter {
+  previous: IGateWaiter | undefined;
+  next: IGateWaiter | undefined;
   readonly reserveBytes: number;
   readonly resolve: (admitted: boolean) => void;
   readonly detach: () => void;
