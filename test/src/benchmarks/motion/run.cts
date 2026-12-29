@@ -5,6 +5,7 @@ import type { IMotionWorkload } from "./IMotionWorkload.ts";
 
 const { createRequire }: typeof import("node:module") = require("node:module");
 const os: typeof import("node:os") = require("node:os");
+const fs: typeof import("node:fs") = require("node:fs");
 const path: typeof import("node:path") = require("node:path");
 const { parseArgs }: typeof import("node:util") = require("node:util");
 const { nodeTarget }: typeof import("@automovie/config/node-target") = require(
@@ -23,6 +24,7 @@ const { loadSources }: {
 
 /** The modules of the version under test, and where the functions of their bundle stand. */
 interface ILoaded {
+  readonly sourceMaps: () => [string, { map: string }][];
   readonly read: IMotionWorkload.IRead;
   locate(
     url: string,
@@ -51,12 +53,14 @@ interface IRun {
   readonly counts?: readonly string[];
   /** Mark the particular call sites of the cast comparison in a counted bundle. */
   readonly castCounts: boolean;
+  readonly castDirectory?: string;
 }
 
 // Run one workload of `workloads/` over its inputs, one JSON line per result:
 //   pnpm --filter @automovie/test exec node (Join-Path $PWD 'test/src/benchmarks/motion/run.cts') --workload cast --seed 307
 // `--input name=v1,v2` replaces the values of an input and can be repeated.
 // `--profile` samples the processor.
+// `--cast-directory` checkpoints one cast with --profile or --owner-counts.
 // `--owner-counts` adds to each row how often the compiler ran and used again each of its
 // queries, such as `stagingCompilation.pose.execute` and `stagingCompilation.pose.reuse`.
 // `--count <name>` does the same and fails when that count is missing. It can be repeated.
@@ -104,14 +108,15 @@ function readSeed(text: string): number {
 
 /** Load the version under test and return the work of every input, and where its functions stand. */
 async function prepareInputs(
-  { workload, chosen, seed, tree, overlay, counts, castCounts }: IRun,
-): Promise<{ readonly work: () => Promise<void>; readonly locate: ILoaded["locate"] }> {
+  { workload, chosen, seed, tree, overlay, counts, castCounts, castDirectory }: IRun,
+): Promise<{ readonly work: () => Promise<void> } & Pick<ILoaded, "locate" | "sourceMaps">> {
   const { planInputs } = await import("./internal/planInputs.ts");
   const { expandOverlay } = await import("./internal/expandOverlay.ts");
   const { measure } = await import("./internal/measure.ts");
   const { InputFailure } = await import("./internal/InputFailure.ts");
   const { runInput } = await import("./internal/runInput.ts");
   const inputs = planInputs(workload, chosen);
+  if (castDirectory && inputs.length !== 1) throw new Error("Expected one cast");
   const target: string = nodeTarget(path.join(benchmarkRoot, "test"));
   const expanded = await expandOverlay(
     workload.name === "reach"
@@ -119,9 +124,11 @@ async function prepareInputs(
       : overlay,
   );
   const { markWorkload } = await import("./internal/markWorkload.ts");
-  const markers = await markWorkload(workload.name, counts, castCounts);
+  const markers = castDirectory && counts
+    ? (await import("./internal/markSessions.ts")).markSessions()
+    : await markWorkload(workload.name, counts, castCounts);
   const before: number = performance.now();
-  const { read, locate }: ILoaded = await loadSources({
+  const { read, locate, sourceMaps }: ILoaded = await loadSources({
     root,
     benchmarkRoot,
     target,
@@ -174,6 +181,15 @@ async function prepareInputs(
                   elapsedMs: performance.now() - before,
                 })
             : undefined,
+          castDirectory ? (phase, totals) => {
+            const record = {
+              phase, input, seed, totals,
+              atUs: Number(process.hrtime.bigint() / 1000n),
+              elapsedMs: performance.now() - before,
+              cpuUs: process.cpuUsage(),
+            };
+            fs.appendFileSync(path.join(castDirectory, "phases.jsonl"), JSON.stringify(record) + "\n");
+          } : undefined,
         );
         if (work) print("work-total", { workload: workload.name, input, work });
       } catch (error: unknown) {
@@ -188,7 +204,7 @@ async function prepareInputs(
       }
     }
   };
-  return { work, locate };
+  return { work, locate, sourceMaps };
 }
 
 async function main(): Promise<void> {
@@ -200,6 +216,7 @@ async function main(): Promise<void> {
       tree: { type: "string" },
       overlay: { type: "string", multiple: true, default: [] },
       profile: { type: "boolean", default: false },
+      "cast-directory": { type: "string" },
       "owner-counts": { type: "boolean", default: false },
       "cast-counts": { type: "boolean", default: false },
       count: { type: "string", multiple: true, default: [] },
@@ -223,9 +240,14 @@ async function main(): Promise<void> {
     values.count.length !== 0;
   if (values.profile && counted)
     throw new Error("Record counts and processor profiles separately");
+  const castDirectory = values["cast-directory"];
+  if (castDirectory !== undefined && (!castDirectory || workload.name !== "cast" ||
+      castCounts || (!values.profile && !values["owner-counts"])))
+    throw new Error("--cast-directory needs cast and either --profile or --owner-counts");
   if (workload.name === "reach" && (!counted || !values.tree))
     throw new Error("Reach needs --owner-counts and --tree");
   const run: IRun = {
+    castDirectory,
     castCounts,
     workload,
     chosen: values.input,
@@ -238,8 +260,17 @@ async function main(): Promise<void> {
   const { summarizeCpuProfile } = await import(
     "./internal/summarizeCpuProfile.ts"
   );
-  const { work, locate } = await prepareInputs(run);
+  const { work, locate, sourceMaps } = await prepareInputs(run);
   if (!values.profile) return await work();
+  if (castDirectory) {
+    const { recordCastProfile } = await import("./internal/recordCastProfile.ts");
+    const summary = await recordCastProfile(
+      work, path.join(__dirname, "internal/captureCastProfile.ts"),
+      { folder: castDirectory, maps: sourceMaps(), roots: [root, benchmarkRoot] },
+    );
+    print("cpu-profile", { workload: workload.name, ...summary });
+    return;
+  }
   const profile: Profiler.Profile = await recordCpuProfile(work);
   print("cpu-profile", {
     workload: workload.name,

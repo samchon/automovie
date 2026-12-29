@@ -36,10 +36,25 @@ env:
   NODE_OPTIONS: --max-old-space-size=8192
 
 jobs:
-  motion-performance:
+  cast:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [timing, profile, counts]
+        people: [1, 2]
+        exclude:
+          - { mode: timing, people: 2 }
+    outputs:
+      timing1: ${{ steps.measure.outputs.timing1 }}
+      profile1: ${{ steps.measure.outputs.profile1 }}
+      counts1: ${{ steps.measure.outputs.counts1 }}
+      profile2: ${{ steps.measure.outputs.profile2 }}
+      counts2: ${{ steps.measure.outputs.counts2 }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
+      MODE: ${{ matrix.mode }}
+      PEOPLE: ${{ matrix.people }}
       REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
       NODE_OPTIONS: --max-old-space-size=4096
       GOMAXPROCS: 2
@@ -66,46 +81,69 @@ jobs:
           New-Item -ItemType Directory -Path $folder | Out-Null
           $env:REVISION > (Join-Path $folder 'revision.txt')
           $runner = 'test/src/benchmarks/motion/run.cts'
-          $inputs = @('--workload', 'cast', '--input', 'subjects=person', '--input', 'count=1', '--seed', '307')
+          $inputs = @('--workload', 'cast', '--input', 'subjects=person', '--input', "count=$env:PEOPLE", '--seed', '307')
           "## Cast performance at $env:REVISION" >> $env:GITHUB_STEP_SUMMARY
-          "One person, seed 307. Times exclude CPU profiling." >> $env:GITHUB_STEP_SUMMARY
-          foreach ($mode in 'timing', 'profile') {
-            $file = Join-Path $folder "$mode.jsonl"
-            $flags = @()
-            if ($mode -eq 'profile') { $flags += '--profile' }
-            node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON $runner @inputs @flags > $file
-            $exit = $LASTEXITCODE
-            if ($exit -ne 0) { throw "Cast $mode failed with exit code $exit. See $mode.jsonl." }
-            $records = Get-Content -LiteralPath $file | ForEach-Object { ConvertFrom-Json -InputObject $_ -AsHashtable }
-            $rows = @($records | Where-Object { $_.stage -eq 'row' })
-            if ($rows.Count -ne 1 -or $rows[0].outcome -ne 'measured') { throw "Missing cast measurement" }
-            if ($mode -eq 'timing') {
-              $row = $rows[0]
-              @(
-                ''
-                '| Stage | Wall (ms) | CPU (ms) |'
-                '| --- | ---: | ---: |'
-                foreach ($stage in 'firstPrepare', 'repeatPrepare', 'edit', 'revert', 'sample') {
-                  $time = $row[$stage]
-                  if ($null -ne $time) { "| $stage | $($time.wallMs) | $($time.cpuMs) |" }
-                }
-                ''
-                "$($row.sample.frames) samples at $($row.fps) fps. P95 $($row.sample.p95Ms) ms."
-                "Retained bytes with the session open $($row.kept.openBytes), after close $($row.kept.closedBytes)."
-              ) >> $env:GITHUB_STEP_SUMMARY
-            } else {
-              $cpu = $records | Where-Object { $_.stage -eq 'cpu-profile' }
-              if ($null -eq $cpu) { throw 'Missing CPU profile' }
-              "Separate profile with $($cpu.activeMs) active ms and $($cpu.idleMs) idle ms. See profile.jsonl for function and package totals." >> $env:GITHUB_STEP_SUMMARY
-            }
+          $mode = $env:MODE
+          "$mode, $env:PEOPLE people, seed 307. Only timing runs without probes." >> $env:GITHUB_STEP_SUMMARY
+          $file = Join-Path $folder "$mode.jsonl"
+          $flags = @()
+          if ($mode -eq 'profile') { $flags = @('--profile', '--cast-directory', $folder) }
+          if ($mode -eq 'counts') { $flags = @('--owner-counts', '--cast-directory', $folder) }
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON $runner @inputs @flags > $file
+          $exit = $LASTEXITCODE
+          if ($exit -ne 0) { throw "Cast $mode failed with exit code $exit. See $mode.jsonl." }
+          $records = Get-Content -LiteralPath $file | ForEach-Object { ConvertFrom-Json -InputObject $_ -AsHashtable }
+          $rows = @($records | Where-Object { $_.stage -eq 'row' })
+          if ($rows.Count -ne 1 -or $rows[0].outcome -ne 'measured') { throw "Missing cast measurement" }
+          $row = $rows[0]
+          $hashes = foreach ($key in 'inputHash', 'outputHash', 'editHash', 'findingsHash') {
+            if (!$row[$key] -or $row[$key] -cnotmatch '^[a-f0-9]{64}$') { throw "Missing $key" }
+            $row[$key]
+          }
+          "$mode$env:PEOPLE=$($hashes -join ',')" >> $env:GITHUB_OUTPUT
+          if ($mode -eq 'timing') {
+            @(
+              ''
+              '| Stage | Wall (ms) | CPU (ms) |'
+              '| --- | ---: | ---: |'
+              foreach ($stage in 'firstPrepare', 'repeatPrepare', 'edit', 'revert', 'sample', 'verify') {
+                $time = $row[$stage]
+                if ($null -ne $time) { "| $stage | $($time.wallMs) | $($time.cpuMs) |" }
+              }
+              ''
+              "$($row.sample.frames) samples at $($row.fps) fps. P95 $($row.sample.p95Ms) ms."
+              "Retained bytes with the session open $($row.kept.openBytes), after close $($row.kept.closedBytes)."
+            ) >> $env:GITHUB_STEP_SUMMARY
+          } elseif ($mode -eq 'profile') {
+            $cpu = $records | Where-Object { $_.stage -eq 'cpu-profile' }
+            if ($null -eq $cpu) { throw 'Missing CPU profile' }
+            "Separate profile with $($cpu.activeMs) active ms and $($cpu.idleMs) idle ms. See profile.jsonl for function and package totals." >> $env:GITHUB_STEP_SUMMARY
+          } elseif (!$row.work -or !$row.marked.sites) {
+            throw 'Missing cast work counts'
           }
       - name: Save cast measurements and CPU profile
-        if: ${{ !cancelled() && steps.measure.outcome != 'skipped' }}
+        if: ${{ always() && steps.measure.outcome != 'skipped' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: motion-performance-${{ env.REVISION }}
+          name: motion-performance-${{ env.REVISION }}-${{ matrix.mode }}-${{ matrix.people }}
           path: ${{ runner.temp }}/motion-performance
           if-no-files-found: error
+
+  motion-performance:
+    needs: cast
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require complete measurements of the same declarations and results
+        env:
+          RESULT: ${{ needs.cast.result }}
+          HASHES: ${{ toJSON(needs.cast.outputs) }}
+        run: |
+          if ($env:RESULT -ne 'success') { throw 'Incomplete cast measurements' }
+          $hashes = ConvertFrom-Json $env:HASHES -AsHashtable
+          if (!$hashes.timing1 -or !$hashes.profile2 -or
+              $hashes.timing1 -cne $hashes.profile1 -or $hashes.timing1 -cne $hashes.counts1 -or
+              $hashes.profile2 -cne $hashes.counts2) { throw 'Cast hashes differ or are missing' }
 
   unit:
     runs-on: ubuntu-latest

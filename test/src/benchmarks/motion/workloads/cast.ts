@@ -17,16 +17,18 @@ export const cast: IMotionWorkload<loadCast.ISource> = {
   load: loadCast,
   async run(
     source: loadCast.ISource,
-    { input, seed, report, observe }: IMotionWorkload.ITrial,
+    { input, seed, report, observe, progress }: IMotionWorkload.ITrial,
   ): Promise<void> {
     const play = (): IMotionWorkload.IReport => measureStaging({
       source,
       seed,
       observe,
+      progress,
       stage: (compiler) =>
-        createCast(compiler, source, input.subjects!, Number(input.count)),
+        createCast(compiler, source, input.subjects!, Number(input.count), progress),
     });
-    if (observe === undefined) return report(play());
+    // Phase counts come from the instrumented bundle. Precise coverage disables optimization.
+    if (observe === undefined || progress) return report(play());
     const { value, calls } = await sessionCounts(true, play);
     report({ ...value, calls });
   },

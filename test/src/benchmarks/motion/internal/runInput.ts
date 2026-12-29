@@ -16,8 +16,16 @@ export async function runInput<Source>(
   publish: (row: IMotionRow) => void,
   fault: (error: Error, label?: string) => void,
   progress?: IMotionWorkload.ITrial["progress"],
+  checkpoint?: (phase: string, totals?: Readonly<Record<string, number>>) => void,
 ): Promise<Readonly<Record<string, number>> | undefined> {
   const counter = counts && countWork();
+  let phase = "setup";
+  let published = 0;
+  let last = checkpoint ? performance.now() : 0;
+  function mark(name: string): void {
+    phase = name;
+    checkpoint!(phase, counter?.read());
+  }
   const reportedCases = new Set<string | undefined>();
   const rows: IMotionRow[] = [];
   const reached: string[] = [];
@@ -30,13 +38,18 @@ export async function runInput<Source>(
       name: string; amount?: number; mode?: "add" | "set" | "peak";
     };
     counter!.add(name, amount, mode);
+    // Sample the clock sparsely and publish cumulative counts during long synchronous solves.
+    if (checkpoint && ++published % 1024 === 0 && performance.now() - last >= 1000) {
+      last = performance.now();
+      mark(phase);
+    }
   };
   if (counter) probe.subscribe(receive);
   try {
     await workload.run(source, {
       input,
       seed,
-      ...(progress && { progress }),
+      ...(checkpoint ? { progress: mark } : progress && { progress }),
       observe: counter?.observe,
       workSinceLast: counter?.workSinceLast,
       enter(label) {
@@ -72,6 +85,7 @@ export async function runInput<Source>(
     if (!reportedCases.size) throw new Error("The input produced no rows");
     if (reportedCases.size < labels.length)
       throw new Error(`Missing cases ${labels.slice(reportedCases.size).join(", ")}`);
+    if (checkpoint) mark("report");
   } catch (error: unknown) {
     throw new InputFailure(error, {
       phase: cursor.phase,

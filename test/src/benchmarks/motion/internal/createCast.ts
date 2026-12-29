@@ -86,6 +86,7 @@ export function createCast(
   modules: createCast.IModules,
   kinds: string,
   count: number,
+  progress?: (phase: string) => void,
 ): IMotionStage {
   const names: string[] = kinds.split("+");
   const cast = names.map((name: string): IMember => {
@@ -114,6 +115,16 @@ export function createCast(
   );
   const { sdkCruise, sdkFrames, sdkStage, sdkTrot, person } = modules;
   const seconds: number = STRIDES * sdkTrot.STRIDE;
+  function acts(edited: string | null): readonly IAutoMovieStagingStatement[] {
+    const variant = edited === null ? "original" : "edited";
+    progress?.(variant + ".motions");
+    const statements = subjects.flatMap(
+      ({ id, kind, model, at }: ISubject): readonly IAutoMovieStagingStatement[] =>
+        kind.acts({ compiler, modules, id, model, at, edited: id === edited }),
+    );
+    progress?.(variant + ".stage");
+    return statements;
+  }
   /** Declare the staging, with an edit of what one subject does or with none. */
   const declare = (edited: string | null): IAutoMovieStaging => sdkCruise(
     sdkStage(compiler, {
@@ -126,12 +137,7 @@ export function createCast(
       things: subjects.flatMap(({ id, model, at }: ISubject) =>
         model === null ? [] : [{ id, model, at: { ...at, y: 0 } }],
       ),
-      statements: subjects.flatMap(
-        (
-          { id, kind, model, at }: ISubject,
-        ): readonly IAutoMovieStagingStatement[] =>
-          kind.acts({ compiler, modules, id, model, at, edited: id === edited }),
-      ),
+      statements: acts(edited),
     }),
     subjects.flatMap(({ id, kind }: ISubject) => {
       const speed: number | undefined = kind.speed?.(modules);

@@ -235,6 +235,33 @@ const query: IMotionWorkload = {
   },
 };
 
+test("a cast checkpoint survives an interrupted request without publishing a final row", async () => {
+  const checkpoints: unknown[] = [];
+  const rows: IMotionRow[] = [];
+  const probe = channel("automovie.benchmark.owner");
+  await assert.rejects(runInput({
+    ...query,
+    async run(_, { progress, observe, report }) {
+      progress?.("firstPrepare.compile");
+      observe?.({ ...event, type: "execute" });
+      probe.publish({ name: "pose.solve", amount: 3 });
+      report({ ...row, case: "cold" });
+      progress?.("repeatPrepare.compile");
+      observe?.({ ...event, type: "reuse" });
+      progress?.("edit.compile");
+      throw new Error("interrupted");
+    },
+  }, undefined, planInputs(query, [])[0]!, 307, [], (value) => rows.push(value),
+  (error) => assert.fail(error), undefined, (phase, totals) => checkpoints.push([phase, totals])),
+  /interrupted/u);
+  assert.deepEqual(rows, []);
+  assert.deepEqual(checkpoints, [
+    ["firstPrepare.compile", {}],
+    ["repeatPrepare.compile", { "pose.execute": 1, "pose.solve": 3 }],
+    ["edit.compile", { "pose.execute": 1, "pose.reuse": 1, "pose.solve": 3 }],
+  ]);
+});
+
 test("the runner charges deferred work once and checks each requested count per case", async () => {
   const rows: IMotionRow[] = [];
   const faults: string[] = [];
