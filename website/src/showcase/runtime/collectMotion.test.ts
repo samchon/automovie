@@ -1,5 +1,8 @@
-import { AutoMovieArchetypeDrinkware, AutoMovieArchetypePart } from "@automovie/archetypes";
-import type { IAutoMovieErrorBase, IAutoMovieStagingAnswer } from "@automovie/interface";
+import {
+  AutoMovieArchetypeDrinkware, AutoMovieArchetypePart, AutoMovieArchetypeShoppingTrolley,
+} from "@automovie/archetypes";
+import type { IAutoMovieErrorBase, IAutoMovieStagingAnswer, IAutoMovieStagingCondition } from "@automovie/interface";
+import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -18,13 +21,17 @@ const warning: IAutoMovieErrorBase = {
 const partial = { ...warning, path: "bounds", severity: "error" as const };
 const missing = { ...partial, path: "model" };
 
-test("Retain pour carry and fingertip witnesses through changes in support and grip", async () => {
-  const model = AutoMovieArchetypePart.model("vessel", AutoMovieArchetypePart.use(
+function mug(id: string, height: number) {
+  return AutoMovieArchetypePart.model(id, AutoMovieArchetypePart.use(
     AutoMovieArchetypeDrinkware.part({
-      kind: "mug", height: 0.17, diameter: 0.08, wall: 0.004, kg: 0.31,
+      kind: "mug", height, diameter: 0.08, wall: 0.004, kg: 0.31,
       handleLoop: 0.052, handleOpening: 0.03, handleDiameter: 0.012,
     }),
   ));
+}
+
+test("Retain pour carry and fingertip witnesses through changes in support and grip", async () => {
+  const model = mug("vessel", 0.17);
   const end = mark("start", 0.2);
   const when = { type: "interval", from: START, to: end } as const;
   // The grip is half way up the mug, one radius, opening and half bar diameter from its axis.
@@ -52,7 +59,8 @@ test("Retain pour carry and fingertip witnesses through changes in support and g
     assert.ok(result.value, JSON.stringify(result.findings));
     const bytes = await bakedFile.write(result.value);
     const saved = await bakedFile.read<IPreparedMotion>(new Blob([new Uint8Array(bytes)]));
-    assert.deepEqual(saved.checks.map((line) => line.split(",")[0]).sort(), [...misses].sort());
+    const compare = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
+    assert.deepEqual(saved.checks.map((line) => line.split(",")[0]!).sort(compare), [...misses].sort(compare));
     const report = describeMotion(saved.findings, saved.checks);
     for (const check of saved.checks) {
       assert.match(check, /0–0\.2 s.*short by .* m/);
@@ -62,6 +70,133 @@ test("Retain pour carry and fingertip witnesses through changes in support and g
       const amount = /grip, .*short by ([\d.]+) m/.exec(report.text);
       assert.ok(amount && Math.abs(Number(amount[1]) - 0.13467) < 1e-8, report.text);
     }
+  }
+});
+
+test("Pour and return preserve the reverse miss, timed grip and continuous placement", async () => {
+  for (const [height, support, half, shift] of [
+    [0.17, 0.85, 0.4, 0.13567], [0.17, 0.75, 0.4, 0], [0.09, 0.85, 0.8, 0.421319],
+  ] as const) {
+    const middle = mark("start", half);
+    const end = mark("start", 2 * half);
+    const start = place(0, 0.965, 0);
+    const tipped = { position: { x: shift, y: 0.965, z: 0 }, rotation: { x: 0, y: 0, z: 1, w: 0 } };
+    const phases = [START, middle, end];
+    // The receiver rim stands at support. A half turn about Z puts the pouring lip one vessel height below its base.
+    const conditions = ["pour", "return"].map((id, i): IAutoMovieStagingCondition => ({
+      type: "condition", id, required: true, when: { type: "interval", from: phases[i]!, to: phases[i + 1]! },
+      that: { type: "within", within: { least: 0 }, measure: {
+        type: "distance", from: frame("receiver", "lip"), to: frame("vessel", "lip"), along: { x: 0, y: 1, z: 0 },
+      } },
+    }));
+    const result = prepareMotion("tip", {
+      actors: [], end, camera: { eye: { x: 0, y: 1, z: 3 }, target: { x: 0, y: 1, z: 0 } },
+      props: [
+        { model: mug("vessel", height), start },
+        { model: mug("receiver", 0.1), start: place(shift, support - 0.1, 0), fixed: true },
+      ],
+      statements: [
+        { type: "base", id: "tipOver", body: "vessel", keys: [], during: { type: "interval", from: START, to: end },
+          root: { in: FLOOR, keys: [
+            { at: START, place: start.place }, { at: middle, place: tipped }, { at: end, place: start.place },
+          ] }, pace: { type: "eased" } },
+        ...conditions,
+        { type: "condition", id: "finger", required: true, when: { type: "moment", at: middle },
+          that: { type: "within", within: { most: 0.001 }, measure: {
+            type: "distance", from: frame("vessel", "grip"),
+            to: { type: "offset", from: FLOOR, by: place(-0.076, 0.965 - height / 2, 0).place },
+          } } },
+      ],
+    });
+    assert.ok(result.value, JSON.stringify(result.findings));
+    const bytes = await bakedFile.write(result.value);
+    const saved = await bakedFile.read<IPreparedMotion>(new Blob([new Uint8Array(bytes)]));
+    const expected = height === 0.17 && support === 0.85 ? ["pour", "return", "finger"] : shift ? ["finger"] : [];
+    const conditionsOnly = saved.checks.filter((line) => /^(pour|return|finger),/.test(line));
+    assert.deepEqual(conditionsOnly.map((line) => line.split(",")[0]), expected, saved.checks.join("\n"));
+    assert.deepEqual(saved.checks, result.value.checks);
+    for (const check of conditionsOnly) {
+      const miss = /short by ([\d.]+) m/.exec(check);
+      const distance = check.startsWith("finger") ? shift - 0.001 : 0.055;
+      assert.ok(miss && Math.abs(Number(miss[1]) - distance) < 1e-8, check);
+    }
+    const reader = AutoMovieKinematicsMotionPlaying.prepare({ motion: saved.motion }).value;
+    const position = (second: number, side: "left" | "right") => {
+      const body = reader.read({ second, side }).bodies[1]!;
+      assert.ok(body.type === "present");
+      return body.frames[0]!;
+    };
+    for (const side of ["left", "right"] as const)
+      assert.ok(Math.abs(position(half, side) - shift) < 1e-8);
+    for (const t of [0, 0.25, 0.5, 0.75])
+      assert.ok(Math.abs(position(t * half, "right") - position((2 - t) * half, "left")) < 1e-8);
+  }
+});
+
+test("A coated trolley takes the supplied link masses into playback without a guessed root load", () => {
+  const { REFERENCE } = AutoMovieArchetypeShoppingTrolley;
+  const bare = AutoMovieArchetypeShoppingTrolley.create({ ...REFERENCE, id: "cart" }, 1);
+  const model = { ...bare, parts: bare.parts.map((part) => ({ ...part, roughness: 0.55 })) };
+  const result = prepareMotion("parked", {
+    actors: [], props: [{ model, fixed: true, start: place(0, 0, 0) }], statements: [], end: mark("start", 0.1),
+    camera: { eye: { x: 0, y: 1, z: 3 }, target: { x: 0, y: 1, z: 0 } },
+  });
+  assert.ok(result.value, JSON.stringify(result.findings));
+  const { links } = result.value.motion.bodies[1]!.rig.rig;
+  assert.deepEqual(links.filter(({ mass }) => mass === null).map(({ id }) => id), []);
+  assert.ok(Math.abs(links.reduce((sum, { mass }) => sum + mass!.mass, 0) - REFERENCE.mass) < 1e-9);
+});
+
+test("Retain opposing limits, pass identity and a hidden crossing beside a measured result", () => {
+  const interval = { start: 0, end: 1 };
+  const remains = { value: 0.055, unit: "m" } as const;
+  const meeting = { path: ["lift", "grip"], passes: [3] };
+  const checks = motionChecks({
+    statements: [], limits: [],
+    pairs: [
+      { a: "vessel", b: "table", meeting, least: { value: -0.055, unit: "m" }, answer: {
+        interval, part: "lip", worst: 0.4, outcome: {
+          type: "impossible", remains, reason: "below support", against: [
+            { type: "statement", statement: meeting },
+            { type: "limit", body: "arm", part: "elbow", field: "reach", limit: { value: 0.4, unit: "m" } },
+          ],
+        },
+      } },
+      { a: "finger", b: "string", meeting: null, least: null, answer: {
+        interval, part: null, worst: null, outcome: { type: "met", by: "samples", remains: { value: 0, unit: "m" } },
+        hidden: [{ type: "undecided", reason: "unresolved crossing" }],
+      } },
+    ],
+  });
+  const report = describeMotion([], checks);
+  assert.match(report.text, /lift\/grip \[passes 3\] \(least -0\.055 m\).*worst at 0\.4 s/);
+  assert.match(report.text, /against lift\/grip \[passes 3\], arm\.elbow\.reach \(0\.4 m\), below support/);
+  assert.match(report.text, /finger and string, .*undecided, unresolved crossing/);
+});
+
+test("Read only demanded load addresses and keep distinct contacts at repeated times", () => {
+  for (const size of [1, 2]) {
+    let addresses = 0;
+    const seconds = [[0.7, 5], [1.812, 4], [4.192, 5]] as const;
+    const statements = seconds.flatMap(([second, n]) => Array.from({ length: size * n }, (_, i) => {
+      const load: IAutoMovieStagingAnswer = {
+        part: "normal", interval: { start: second, end: second }, worst: null,
+        outcome: { type: "untested", missing: "mass of root of cart" },
+      };
+      return {
+        statement: { get path() { ++addresses; return ["cart", "contact" + i]; }, passes: [] },
+        answers: [load], unread: [], assumed: [], removed: null,
+      };
+    }));
+    const wishes = statements.map((entry) => ({ ...entry, wish: true as const }));
+    assert.deepEqual(motionChecks({ statements: wishes, limits: [], pairs: [] }), []);
+    assert.equal(addresses, 0);
+    const measured = motionChecks({ statements, limits: [], pairs: [] });
+    assert.equal(addresses, 14 * size);
+    assert.equal(new Set(measured).size, 14 * size);
+    for (const [second, n] of seconds)
+      assert.equal(measured.filter((line) => line.includes(`${second}–${second} s`)).length, n * size);
+    assert.ok(measured.every((line) => line.endsWith("untested, missing mass of root of cart")));
   }
 });
 

@@ -1,6 +1,11 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import type {
+  IAutoMovieRig, IAutoMovieStagingBody, IAutoMovieStagingCondition, IAutoMovieStagingMeasure,
+  IAutoMovieStagingStatement,
+} from "@automovie/interface";
 import {
   AutoMovieKinematicsMomentTimes,
+  AutoMovieKinematicsMotionPlaying,
   AutoMovieKinematicsRigAdmission,
   AutoMovieKinematicsStagingReading,
   AutoMovieKinematicsTimeSetting,
@@ -9,15 +14,19 @@ import { AutoMovieMotionAttention, AutoMovieMotionSign } from "@automovie/motion
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { collectMotion } from "../runtime/collectMotion";
 import { declare } from "../runtime/declare";
+import { describeMotion } from "../runtime/describeMotion";
+import { compileMotion } from "../runtime/prepareMotion";
 import { MOTIONS, motionAt } from "./MOTIONS";
 import { RECIPES } from "./RECIPES";
-import { type ISceneRecipe, START, frame, mark, stand } from "./stage";
+import { FLOOR, type ISceneRecipe, START, frame, mark, place, stand } from "./stage";
 
 test("every card has one scene of its own and every scene has its card", (): void => {
   const ids = MOTIONS.map(({ id }) => id);
   assert.equal(new Set(ids).size, ids.length);
-  assert.deepEqual(Object.keys(RECIPES).sort(), [...ids].sort());
+  const compare = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
+  assert.deepEqual(Object.keys(RECIPES).sort(compare), [...ids].sort(compare));
   assert.equal(new Set(Object.values(RECIPES)).size, ids.length);
 });
 
@@ -113,6 +122,67 @@ function checkSchedule(
   assert.ok(Math.abs(times.value.seconds[1]! - delay - end) <= staging.tolerance.time);
 }
 
+const span = { type: "interval", from: START, to: mark("start", 0.2) } as const;
+
+/** Exercise the same compiler and check reader as a baked example, on the links in question alone. */
+function play(bodies: IAutoMovieStagingBody[], statements: IAutoMovieStagingStatement[]) {
+  const { staging } = declare("constraint", {
+    actors: [], end: span.to, statements,
+    camera: { eye: { x: 0, y: 1, z: 3 }, target: { x: 0, y: 1, z: 0 } },
+  });
+  const compiler = new AutoMovieCompiler();
+  try {
+    const result = collectMotion((take) => compileMotion(compiler, {
+      ...staging, bodies: [...staging.bodies, ...bodies],
+    }, take));
+    const report = describeMotion(result.findings, result.value?.checks);
+    assert.ok(result.value, report.text);
+    return { ...result.value, report };
+  } finally {
+    compiler.close();
+  }
+}
+
+function demand(id: string, measure: IAutoMovieStagingMeasure, within: { least?: number; most?: number }): IAutoMovieStagingCondition {
+  return {
+    id, type: "condition", required: true, when: { type: "moment", at: mark("start", 0.1) },
+    that: { type: "within", measure, within, tolerance: 0.0001 },
+  };
+}
+
+const mass = {
+  mass: 4, centre: { x: 0, y: 0, z: 0 }, moments: { x: 1, y: 1, z: 1 }, products: { x: 0, y: 0, z: 0 },
+};
+const link = { id: "root", mass, solids: [] };
+const inverted = { x: 1, y: 0, z: 0, w: 0 };
+
+/** Keep the two palms or the four floor contacts, independently of a whole-body pose solve. */
+function bearing(crawl: boolean, offset: number, weighed = true) {
+  const sites = crawl ? ["leftPalm", "rightPalm", "leftKnee", "rightKnee"] : ["leftPalm", "rightPalm"];
+  const rig: IAutoMovieRig = {
+    id: "support", type: "rig",
+    links: [{ ...link, mass: weighed ? { ...mass, centre: { x: offset, y: 0, z: 0 } } : null }],
+    sites: sites.map((id, i) => ({
+      id, surface: { type: "point" },
+      on: { type: "link", id: "root", frame: {
+        position: { x: i % 2 ? 0.2 : -0.2, y: crawl ? -0.5 : 0.5, z: crawl ? (i < 2 ? 0.3 : -0.3) : 0 },
+        rotation: crawl ? inverted : place(0, 0, 0).place.rotation,
+      } },
+    })),
+  };
+  const start = place(0, 0.5, 0);
+  return play([{
+    id: "body", rig, start: crawl ? start : { ...start, place: { ...start.place, rotation: inverted } },
+  }], [
+    ...sites.map((id): IAutoMovieStagingStatement => ({
+      id, type: "relation", meet: "surfaces", during: span, friction: 0.6, a: FLOOR, b: frame("body", id),
+    })),
+    crawl
+      ? demand("palmLoad", { type: "load", relation: "leftPalm", part: "normal" }, { least: 5 })
+      : demand("balance", { type: "support", bodies: ["body"] }, { least: -0.001 }),
+  ]);
+}
+
 test("Resolve wave prerequisites and isolate missing constraints in showcase motions", async () => {
   const compiler = new AutoMovieCompiler();
   try {
@@ -150,5 +220,85 @@ test("Resolve wave prerequisites and isolate missing constraints in showcase mot
     }
   } finally {
     compiler.close();
+  }
+});
+
+test("Inverted balance fails beyond the two palms and crawl load depends on measured mass", () => {
+  const centred = bearing(false, 0);
+  assert.deepEqual(centred.checks, [], centred.report.text);
+  const tipped = bearing(false, 0.3);
+  assert.match(tipped.report.text, /balance, .*0\.1.*short by .* m/);
+  // Four symmetric contacts share 4 kg. The same contact has no known load without the mass.
+  const crawl = bearing(true, 0);
+  assert.deepEqual(crawl.checks, [], crawl.report.text);
+  const missing = bearing(true, 0, false);
+  assert.match(missing.report.text, /palmLoad, .*untested.*mass/);
+});
+
+test("A crossing ankle must clear the other knee between the two foot placements", () => {
+  const knee = { type: "offset", from: FLOOR, by: place(0, 0.5, 0).place } as const;
+  for (const lift of [0.06, 0.02]) {
+    const start = place(-0.1, 0.5 + lift, 0);
+    const rig: IAutoMovieRig = {
+      id: "ankle", type: "rig", materials: [{ id: "shoe", friction: 0.6 }],
+      links: [{ ...link, solids: [{
+        id: "foot", kind: "box", material: "shoe", transform: place(0, 0, 0).place,
+        halfExtents: { x: 0.02, y: 0.025, z: 0.05 },
+      }] }],
+    };
+    const result = play([{ id: "ankle", rig, start }], [
+      { id: "cross", type: "base", body: "ankle", during: span, keys: [], pace: { type: "eased" },
+        root: { in: FLOOR, keys: [
+          { at: START, place: start.place }, { at: span.to, place: place(0.1, 0.5 + lift, 0).place },
+        ] } },
+      { ...demand("knee", { type: "distance", from: frame("ankle"), to: knee }, { least: 0.05 }), when: span },
+    ]);
+    // The showcase has no general pair margin. This never decides the explicit ankle-to-knee distance.
+    assert.ok(result.checks.includes("floor and ankle, 0–0.2 s: untested, missing clearance"), result.report.text);
+    const reader = AutoMovieKinematicsMotionPlaying.prepare({ motion: result.motion }).value;
+    for (const second of [0, 0.1, 0.2]) {
+      const ankle = reader.read({ second }).bodies[1]!;
+      assert.ok(ankle.type === "present");
+      const distance = Math.hypot(ankle.frames[0]!, ankle.frames[1]! - 0.5);
+      assert.equal(distance >= 0.05, second !== 0.1 || lift >= 0.05);
+    }
+    if (lift > 0.05) assert.equal(result.checks.length, 1, result.report.text);
+    else {
+      const miss = /knee, .*worst at ([\d.]+) s.*short by ([\d.]+) m/.exec(result.report.text);
+      assert.ok(miss && Math.abs(Number(miss[1]) - 0.1) <= 0.001, result.report.text);
+      assert.ok(Math.abs(Number(miss[2]) - 0.03) <= 0.0001, result.report.text);
+    }
+  }
+});
+
+test("A rigid tip stays at its stop while a loose tip continues under gravity", () => {
+  for (const loose of [false, true]) {
+    const rig: IAutoMovieRig = {
+      id: "tail", type: "rig", links: [link], materials: [{ id: "fibre" }],
+      loose: loose ? [{
+        type: "cord", id: "cord", material: "fibre", damping: 0.5, closed: false,
+        fixed: [{ link: "root", points: Uint32Array.of(0) }], rest: Float64Array.of(0, 0, 0, 0.2, 0, 0),
+        radius: 0.005, density: 0.2, stretch: null, bend: 0, twist: 0,
+      }] : [],
+      sites: [{ id: "tip", surface: { type: "point" }, on: loose
+        ? { type: "loose", id: "cord", points: [{ index: 1, weight: 1 }] }
+        : { type: "link", id: "root", frame: place(0.2, 0, 0).place } }],
+    };
+    const result = play([{
+      id: "tail", rig, start: place(0, 1, 0), fixed: true, simulates: loose ? ["cord"] : [],
+    }], [demand("heldTip", {
+      type: "distance", from: FLOOR, to: frame("tail", "tip"), along: { x: 0, y: 1, z: 0 },
+    }, { least: 0.999 })]);
+    const reader = AutoMovieKinematicsMotionPlaying.prepare({ motion: result.motion }).value;
+    const sample = reader.read({ second: 0.1 }).bodies[1]!;
+    assert.ok(sample.type === "present");
+    assert.ok(Math.abs(sample.frames[1]! - 1) < 1e-8);
+    if (loose) {
+      const height = sample.loose[0]![4]!;
+      assert.ok(height < 0.999, JSON.stringify(sample.loose));
+      const miss = /heldTip, .*short by ([\d.]+) m/.exec(result.report.text);
+      if (miss) assert.ok(Math.abs(Number(miss[1]) - (0.999 - height)) < 0.0001);
+      else assert.match(result.report.text, /heldTip, .*untested, missing .*loose part/);
+    } else assert.deepEqual(result.checks, [], result.report.text);
   }
 });

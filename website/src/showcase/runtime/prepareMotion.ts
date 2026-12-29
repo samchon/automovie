@@ -1,11 +1,21 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import type { IAutoMovieStaging } from "@automovie/interface";
 import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 
 import type { ISceneRecipe } from "../catalog/stage";
-import { collectMotion } from "./collectMotion";
+import { collectMotion, type Take } from "./collectMotion";
 import { declare } from "./declare";
 import type { IPreparedMotion } from "./IPreparedMotion";
 import { motionChecks } from "./motionChecks";
+
+/** Read the played motion and its checks before asking for any drawings. */
+export function compileMotion(
+  compiler: AutoMovieCompiler, staging: IAutoMovieStaging, take: Take,
+): Pick<IPreparedMotion, "motion" | "checks"> | null {
+  const compiled = take(compiler.staging.compile({ staging }));
+  if (compiled === null) return null;
+  return { motion: AutoMovieKinematicsMotionPlaying.whole(compiled), checks: motionChecks(compiled.report) };
+}
 
 /**
  * Compile one example into what a browser draws.
@@ -20,7 +30,7 @@ export function prepareMotion(id: string, recipe: ISceneRecipe): ReturnType<type
     return collectMotion((take, findings): IPreparedMotion | null => {
       const { declarations, staging } = declare(id, recipe);
       take(compiler.replace(declarations));
-      const compiled = take(compiler.staging.compile({ staging }));
+      const compiled = compileMotion(compiler, staging, take);
       if (compiled === null) return null;
       const drawings = new Map<string, IPreparedMotion.IDrawing>();
       for (const { id } of recipe.actors) {
@@ -33,8 +43,7 @@ export function prepareMotion(id: string, recipe: ISceneRecipe): ReturnType<type
         const joints = take(compiler.model.product(source, { type: "joints" }));
         if (model !== null && joints !== null) drawings.set(id, { model, joints });
       }
-      const motion = AutoMovieKinematicsMotionPlaying.whole(compiled);
-      return { motion, drawings, camera: recipe.camera, findings, checks: motionChecks(compiled.report) };
+      return { ...compiled, drawings, camera: recipe.camera, findings };
     });
   } finally {
     compiler.close();
