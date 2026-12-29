@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieResolvedOrder,
@@ -5,6 +10,7 @@ import type {
   IAutoMovieResolvedReads,
   IAutoMovieResolvedStaging,
   IAutoMovieStagingResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
@@ -79,11 +85,19 @@ export function placeCarried(props: {
     const frames = staging.statements[statement]!.frames;
     const first: boolean = frames[0]!.type === "fixed" &&
       frames[0]!.body === body;
+    const readingPose: IAutoMovieResolvedPose =
+      own.velocity === null && own.rates !== null
+        ? {
+            bodies: pose.bodies.map((one) =>
+              one === own ? { ...own, velocity: ZERO_VELOCITY } : one,
+            ),
+          }
+        : pose;
     const placed: IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IPlaced[]> = placeFramesIn(
       {
         passes,
         staging,
-        pose,
+        pose: readingPose,
         frames: first ? [frames[1]!, frames[0]!] : [frames[0]!, frames[1]!],
         relations: [],
       },
@@ -109,10 +123,12 @@ export function placeCarried(props: {
       },
       first ? invertMotion(held) : held,
     );
-    const root: IMoving = carryMotion(
-      target,
-      restMotion(relativeTo(mine.at, own.root)),
+    const invSite: IMoving = inverseSiteMotion(
+      own.root,
+      own.velocity ?? ZERO_VELOCITY,
+      mine,
     );
+    const root: IMoving = carryMotion(target, invSite);
     pose = {
       bodies: pose.bodies.map((one) =>
         one === own ? { ...own, root: root.at, velocity: holder.velocity === null ? null : root.velocity } : one,
@@ -120,6 +136,56 @@ export function placeCarried(props: {
     };
   }
   return { success: true, value: pose };
+}
+
+const ZERO_VELOCITY: IMoving["velocity"] = {
+  linear: { x: 0, y: 0, z: 0 },
+  angular: { x: 0, y: 0, z: 0 },
+};
+
+/**
+ * Inverse instantaneous object-local site motion `S(t)^-1` (the body root as seen
+ * from its own held site `mine`), preserving `-R s'` and `-R omega_S` when `mine`
+ * rides a moving link or form follower.
+ */
+function inverseSiteMotion(
+  root: IAutoMovieResolvedPose.IBody["root"],
+  rootVelocity: IMoving["velocity"],
+  mine: AutoMovieKinematicsFrameReading.IPlaced,
+): IMoving {
+  const at = relativeTo(mine.at, root);
+  if (mine.velocity === null) return restMotion(at);
+  const back = AutoMovieGeometryQuaternion.inverse(mine.at.rotation);
+  const inward = (one: IAutoMovieVector3): IAutoMovieVector3 =>
+    AutoMovieGeometryQuaternion.rotateVector(back, one);
+  const dp: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
+    root.position,
+    mine.at.position,
+  );
+  const carried: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
+    AutoMovieGeometryVector3.cross(mine.velocity.angular, dp),
+    AutoMovieGeometryMath.radians(1),
+  );
+  return {
+    at,
+    velocity: {
+      linear: inward(
+        AutoMovieGeometryVector3.subtract(
+          AutoMovieGeometryVector3.subtract(
+            rootVelocity.linear,
+            mine.velocity.linear,
+          ),
+          carried,
+        ),
+      ),
+      angular: inward(
+        AutoMovieGeometryVector3.subtract(
+          rootVelocity.angular,
+          mine.velocity.angular,
+        ),
+      ),
+    },
+  };
 }
 
 /** A held place whose second frame also goes along the normal of the first one. */
