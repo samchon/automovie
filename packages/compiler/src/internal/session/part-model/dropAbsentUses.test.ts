@@ -3,12 +3,15 @@ import type {
   IAutoMoviePartAssembly,
   IAutoMoviePartLeaf,
   IAutoMoviePartModel,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "../../../AutoMovieCompiler";
+import { bindPartTree } from "./bindPartTree";
 import { dropAbsentUses } from "./dropAbsentUses";
+import type { IPartModelSource } from "./IPartModelSource";
 
 const PORT = { frame: { xyz: [0, 0, 0] as const, xyzw: [0, 0, 0, 1] as const }, accepts: "both" as const };
 const SITE = (z: number) => ({
@@ -239,5 +242,201 @@ describe("dropAbsentUses anchor scope pruning", () => {
       assert.equal(bad.errors.length, 1, JSON.stringify(bad.errors));
       assert.ok(bad.errors[0]!.reason.includes("misspelt"), JSON.stringify(bad.errors));
     }
+  });
+
+  test("prunes rolling bands whose port-mark radius is conditionally dropped while preserving undeclared mark errors (#8795)", () => {
+    const emptyModels: IPartModelSource = {
+      resolve: () => null,
+      outline: () => ({ cyclic: false, draws: false }),
+    };
+
+    const wheelLeaf = (markWhen?: { readonly axis: string; readonly option: string }): IAutoMoviePartLeaf =>
+      leaf(undefined, {
+        hub: PORT,
+        treadMark: {
+          frame: { xyz: [0.3, 0, 0], xyzw: [0, 0, 0, 1] },
+          accepts: "both",
+          ...(markWhen !== undefined ? { when: markWhen } : {}),
+        },
+      });
+
+    const wheelUnit = (
+      treadOn: boolean,
+      includeTypo: boolean,
+    ): IAutoMoviePartUse => ({
+      draw: {
+        family: "band-mark",
+        units: {},
+        choices: {
+          tread: {
+            value: treadOn ? "on" : "off",
+            options: { on: {}, off: {} },
+          },
+        },
+      },
+      part: {
+        type: "assembly",
+        base: "hub",
+        uses: {
+          hub: { part: leaf() },
+          wheel: { part: wheelLeaf({ axis: "tread", option: "on" }) },
+          optionalMark: {
+            part: wheelLeaf(),
+            when: { axis: "tread", option: "on" },
+          },
+        },
+        joins: {
+          spin: {
+            type: "hinge",
+            from: { use: "hub", name: "a" },
+            to: { use: "wheel", name: "hub" },
+            range: [-180, 180],
+          },
+          markJoin: {
+            type: "fixed",
+            from: { use: "wheel", name: "hub" },
+            to: { use: "optionalMark", name: "hub" },
+          },
+        },
+        bands: {
+          byPortMark: {
+            at: { use: "wheel", name: "hub" },
+            axis: { joint: "spin" },
+            coaxialGap: 0.01,
+            coaxialAngle: 2,
+            radius: { use: "wheel", name: "treadMark" },
+            interval: [-0.05, 0.05],
+            material: "rubber",
+          },
+          byAbsentUseMark: {
+            at: { use: "wheel", name: "hub" },
+            axis: { joint: "spin" },
+            coaxialGap: 0.01,
+            coaxialAngle: 2,
+            radius: { use: "optionalMark", name: "treadMark" },
+            interval: [-0.05, 0.05],
+            material: "rubber",
+          },
+          numericBand: {
+            at: { use: "wheel", name: "hub" },
+            axis: { joint: "spin" },
+            coaxialGap: 0.01,
+            coaxialAngle: 2,
+            radius: 0.3,
+            interval: [-0.05, 0.05],
+            material: "rubber",
+          },
+          ...(includeTypo
+            ? {
+                typoMark: {
+                  at: { use: "wheel", name: "hub" },
+                  axis: { joint: "spin" },
+                  coaxialGap: 0.01,
+                  coaxialAngle: 2,
+                  radius: { use: "wheel", name: "noSuchMark" },
+                  interval: [-0.05, 0.05],
+                  material: "rubber",
+                },
+              }
+            : {}),
+        },
+      },
+    });
+
+    const parentAssembly = (treadOn: boolean, includeTypo: boolean): IAutoMoviePartUse => ({
+      part: {
+        type: "assembly",
+        base: "unit",
+        uses: { unit: wheelUnit(treadOn, includeTypo) },
+        joins: {},
+        bands: {
+          forwardedPortMark: { use: "unit", name: "byPortMark" },
+          forwardedAbsentUse: { use: "unit", name: "byAbsentUseMark" },
+          forwardedNumeric: { use: "unit", name: "numericBand" },
+          ...(includeTypo ? { forwardedTypo: { use: "unit", name: "typoMark" } } : {}),
+        },
+      },
+    });
+
+    // 1. Choice `tread = off`: both child port-mark bands and their parent forwards are pruned;
+    //    numeric band and undeclared typo mark stay intact so downstream validation reports the typo.
+    const offBound = bindPartTree("band-mark-off", parentAssembly(false, true), emptyModels);
+    assert.deepEqual(offBound.errors, []);
+    assert.ok(offBound.root.part.type === "assembly");
+    assert.deepEqual(
+      Object.keys(offBound.root.part.bands ?? {}).sort(),
+      ["forwardedNumeric", "forwardedTypo"],
+    );
+    const offUnit = offBound.root.part.uses.unit!.part;
+    assert.ok(offUnit.type === "assembly");
+    assert.deepEqual(
+      Object.keys(offUnit.bands ?? {}).sort(),
+      ["numericBand", "typoMark"],
+    );
+
+    // 2. Choice `tread = on`: both port-mark bands and parent forwards survive cleanly.
+    const onBound = bindPartTree("band-mark-on", parentAssembly(true, false), emptyModels);
+    assert.deepEqual(onBound.errors, []);
+    assert.ok(onBound.root.part.type === "assembly");
+    assert.deepEqual(
+      Object.keys(onBound.root.part.bands ?? {}).sort(),
+      ["forwardedAbsentUse", "forwardedNumeric", "forwardedPortMark"],
+    );
+
+    // 3. Per-copy conditional mark port pruning: dropping `treadMark` on copy `front` prunes only front's band.
+    const keyedAssembly: IAutoMoviePartAssembly = {
+      type: "assembly",
+      base: "hub",
+      uses: {
+        hub: { part: leaf() },
+        wheels: { part: wheelLeaf(), copies: [{ key: "front" }, { key: "rear" }] },
+      },
+      joins: {
+        frontSpin: {
+          type: "hinge",
+          from: { use: "hub", name: "a" },
+          to: { use: "wheels", key: "front", name: "hub" },
+          range: [-180, 180],
+        },
+        rearSpin: {
+          type: "hinge",
+          from: { use: "hub", name: "b" },
+          to: { use: "wheels", key: "rear", name: "hub" },
+          range: [-180, 180],
+        },
+      },
+      bands: {
+        frontTread: {
+          at: { use: "wheels", key: "front", name: "hub" },
+          axis: { joint: "frontSpin" },
+          coaxialGap: 0.01,
+          coaxialAngle: 2,
+          radius: { use: "wheels", key: "front", name: "treadMark" },
+          interval: [-0.05, 0.05],
+          material: "rubber",
+        },
+        rearTread: {
+          at: { use: "wheels", key: "rear", name: "hub" },
+          axis: { joint: "rearSpin" },
+          coaxialGap: 0.01,
+          coaxialAngle: 2,
+          radius: { use: "wheels", key: "rear", name: "treadMark" },
+          interval: [-0.05, 0.05],
+          material: "rubber",
+        },
+      },
+    };
+    const prunedKeyed = dropAbsentUses(keyedAssembly, {
+      uses: new Set(),
+      joints: new Set(),
+      sites: new Set(),
+      channels: new Set(),
+      lines: new Set(),
+      lights: new Set(),
+      childCopyPorts: new Map([
+        ["wheels", new Map([["front", new Set(["treadMark"])]])],
+      ]),
+    });
+    assert.deepEqual(Object.keys(prunedKeyed.bands ?? {}), ["rearTread"]);
   });
 });

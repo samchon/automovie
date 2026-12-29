@@ -160,7 +160,11 @@ export function dropAbsentUses(
     ...(bands && {
       bands: keep(bands, (band) => "use" in band
         ? bandRefStands(band)
-        : portStands(band.at) && ("use" in band.axis ? controlRefStands(band.axis) : !jointDropped(band.axis.joint))),
+        : portStands(band.at) &&
+          (typeof band.radius === "object" && band.radius !== null && "use" in band.radius
+            ? portStands(band.radius)
+            : true) &&
+          ("use" in band.axis ? controlRefStands(band.axis) : !jointDropped(band.axis.joint))),
     }),
     ...(webs && {
       webs: keep(webs, (web) => web.lines.every((line) => line.every(({ at }) => portStands(at)))),
