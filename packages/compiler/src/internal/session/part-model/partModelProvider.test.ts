@@ -1159,7 +1159,7 @@ describe("partModelProvider fills, lines and beams", () => {
                 color: ink,
                 roughness: 0.5,
                 decal: true,
-                weight: { type: "drawn" },
+                weight: { type: "drawing" },
               },
               ports: {
                 back: { frame: { xyz: [0, 0, -0.001], xyzw: [0, 0, 0, 1] }, accepts: "both" },
