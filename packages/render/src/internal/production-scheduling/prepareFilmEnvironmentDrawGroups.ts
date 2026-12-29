@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerEnvironment,
   IAutoMovieFilmView,
   IAutoMovieInspectionDiagnostics,
+  IAutoMovieMedium,
   IAutoMovieProductionReader,
   IAutoMovieRigidTransform,
   IAutoMovieSequenceDisplay,
@@ -18,6 +19,7 @@ import type { IEnvironmentDrawGroups } from "../scene-assembly/IEnvironmentDrawG
 import { prepareEnvironmentDrawGroups } from "../scene-assembly/prepareEnvironmentDrawGroups";
 import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import { SCENE_NODE_IDS } from "../semantic-mask/SCENE_NODE_IDS";
+import { applySceneMedia } from "../volumetric-lighting/applySceneMedia";
 
 const AUTOMATIC_LOD_ERRORS: readonly number[] = [0.005, 0.02];
 const AUTOMATIC_PROXY_ATLAS_SIZE: number = 64;
@@ -76,15 +78,33 @@ export function prepareFilmEnvironmentDrawGroups(
   const entryLightingDigests: Map<string, string> = new Map();
   const entryLastSeconds: Map<string, number> = new Map();
   const entryTracksRiding: Map<string, boolean> = new Map();
+  const entryTracksMedia: Map<string, boolean> = new Map();
   const entryMovedRidingIds: Map<string, Set<string>> = new Map();
   const entryLastRidingDeltas: Map<
     string,
     Readonly<Record<string, IAutoMovieRigidTransform>> | undefined
   > = new Map();
+  let lastAppliedMedia: readonly IAutoMovieMedium[] | undefined;
+  let hasAppliedMedia: boolean = false;
   const entryDiagnostics: Map<
     string,
     Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">
   > = new Map();
+
+  function syncSceneMedia(media: readonly IAutoMovieMedium[] | undefined): void {
+    if (media === undefined) {
+      if (hasAppliedMedia) {
+        applySceneMedia(scene, undefined);
+        lastAppliedMedia = undefined;
+        hasAppliedMedia = false;
+      }
+      return;
+    }
+    if (hasAppliedMedia && media === lastAppliedMedia) return;
+    applySceneMedia(scene, media);
+    lastAppliedMedia = media;
+    hasAppliedMedia = media.length > 0;
+  }
   let lastDiagnostics: Pick<
     IAutoMovieInspectionDiagnostics,
     "findings" | "coverage"
@@ -412,7 +432,8 @@ export function prepareFilmEnvironmentDrawGroups(
     );
     const tracksRidingFrames: boolean =
       entryTracksRiding.get(entryId) === true;
-    if (!hasLiveProxy && !tracksRidingFrames) return true;
+    const tracksMedia: boolean = entryTracksMedia.get(entryId) === true;
+    if (!hasLiveProxy && !tracksRidingFrames && !tracksMedia) return true;
     const layerResult = fetchLayer(entryId, seconds);
     if (!layerResult.success || layerResult.value === null) {
       lastDiagnostics = projectInspectionResult(
@@ -420,6 +441,7 @@ export function prepareFilmEnvironmentDrawGroups(
         layerResult,
       );
       groups.root.visible = false;
+      if (tracksMedia) syncSceneMedia(undefined);
       if (hasLiveProxy) {
         for (const proxy of groups.proxies) {
           if (!proxy.valid) continue;
@@ -434,6 +456,7 @@ export function prepareFilmEnvironmentDrawGroups(
     }
     entryLastSeconds.set(entryId, seconds);
     const view: IAutoMovieFilmView = layerResult.value.view;
+    if (tracksMedia) syncSceneMedia(view.media);
     if (tracksRidingFrames) {
       syncRidingPlacementDeltas(entryId, view, groups, seconds);
     }
@@ -533,6 +556,19 @@ export function prepareFilmEnvironmentDrawGroups(
         const ok: boolean = refreshMountedEntry(entryId, seconds, existing);
         return { groups: existing, visible: ok };
       }
+      if (entryTracksMedia.get(entryId) === true && fetchLayer !== undefined) {
+        if (entryLastSeconds.get(entryId) !== seconds) {
+          const mediaRead = fetchLayer(entryId, seconds);
+          if (mediaRead.success && mediaRead.value !== null) {
+            entryLastSeconds.set(entryId, seconds);
+            syncSceneMedia(mediaRead.value.view.media);
+          } else {
+            syncSceneMedia(undefined);
+          }
+        }
+      } else {
+        syncSceneMedia(undefined);
+      }
       return { groups: null, visible: false };
     }
     if (fetchLayer === undefined) {
@@ -555,11 +591,15 @@ export function prepareFilmEnvironmentDrawGroups(
     entryDiagnostics.set(entryId, projected);
 
     const view: IAutoMovieFilmView = layerResult.value.view;
+    const tracksMedia: boolean = view.media !== undefined;
+    entryTracksMedia.set(entryId, tracksMedia);
+    syncSceneMedia(view.media);
     const draws: readonly IAutoMovieCompilerEnvironment.IDraw[] =
       view.draws ?? [];
     const instances: readonly IAutoMovieCompilerEnvironment.IInstances[] =
       view.instances ?? [];
     if (draws.length === 0 && instances.length === 0) {
+      entryLastSeconds.set(entryId, seconds);
       mountedByEntry.set(entryId, null);
       return { groups: null, visible: false };
     }
@@ -569,6 +609,7 @@ export function prepareFilmEnvironmentDrawGroups(
         !existingPaths.has(draw.placement),
     );
     if (unmountedDraws.length === 0 && instances.length === 0) {
+      entryLastSeconds.set(entryId, seconds);
       mountedByEntry.set(entryId, null);
       return { groups: null, visible: false };
     }
@@ -642,6 +683,7 @@ export function prepareFilmEnvironmentDrawGroups(
       }
       activeEntry = entryId;
       if (entryId === null) {
+        syncSceneMedia(undefined);
         lastDiagnostics = { findings: [], coverage: [] };
         return;
       }
@@ -663,9 +705,11 @@ export function prepareFilmEnvironmentDrawGroups(
         groups.dispose();
       }
       mountedByEntry.clear();
+      syncSceneMedia(undefined);
       entryLightingDigests.clear();
       entryLastSeconds.clear();
       entryTracksRiding.clear();
+      entryTracksMedia.clear();
       entryMovedRidingIds.clear();
       entryLastRidingDeltas.clear();
       entryDiagnostics.clear();

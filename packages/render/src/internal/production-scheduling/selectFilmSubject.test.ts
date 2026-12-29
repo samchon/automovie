@@ -47,6 +47,7 @@ import { createTestProduction } from "../test/engine/createTestProduction";
 import { stageTestProduction } from "../test/engine/stageTestProduction";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { SCENE_NODE_IDS } from "../semantic-mask/SCENE_NODE_IDS";
+import { readSceneMedia } from "../volumetric-lighting/readSceneMedia";
 import { createModel } from "../test/engine/createModel";
 import { selectFilmSubject } from "./selectFilmSubject";
 
@@ -1944,5 +1945,58 @@ describe("selectFilmSubject", (): void => {
     const geos20: number = uniqueSpeciesGeometriesByCount.get(20)!;
     assert.ok(geos10 >= 1);
     assert.equal(geos10, geos20);
+  });
+
+  test("syncs Film view.media to scene volumetric media across seeks and clears on surfacing and disposal (#8829, #8831)", async (): Promise<void> => {
+    const base = createTestProduction([
+      { shot: "dive", start: 0, rate: 1, duration: 2 },
+    ]);
+    const underwaterMedium = {
+      scattering: 0.12,
+      absorption: 0.25,
+      anisotropy: 0.6,
+    };
+    const production: IAutoMovieProductionReader = Object.assign(
+      Object.create(base) as IAutoMovieProductionReader,
+      {
+        layer(_entryId: string, productionSecond: number) {
+          return {
+            success: true as const,
+            value: {
+              type: "play" as const,
+              entryId: "play-0",
+              view: {
+                shotId: "dive",
+                shotSecond: productionSecond,
+                draws: [],
+                instances: [],
+                // Submerged for t >= 1.0, above water for t < 1.0.
+                media: productionSecond >= 1.0 ? [underwaterMedium] : [],
+              },
+            },
+          };
+        },
+      },
+    );
+
+    const scene = new THREE.Scene();
+    const { film: source } = film({ scene, playback: { production } });
+    const mounted = await AutoMovieRenderFilm.subject("dive-film", source).create();
+    try {
+      await mounted.seek(0.4);
+      assert.deepEqual(readSceneMedia(mounted.scene), []);
+
+      await mounted.seek(1.2);
+      assert.deepEqual(readSceneMedia(mounted.scene), [underwaterMedium]);
+
+      await mounted.seek(0.2);
+      assert.deepEqual(readSceneMedia(mounted.scene), []);
+
+      await mounted.seek(1.5);
+      assert.deepEqual(readSceneMedia(mounted.scene), [underwaterMedium]);
+    } finally {
+      mounted.dispose();
+    }
+    assert.deepEqual(readSceneMedia(mounted.scene), []);
   });
 });
