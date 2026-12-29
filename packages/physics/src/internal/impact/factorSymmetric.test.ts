@@ -1433,5 +1433,69 @@ describe("impact optimization guards (W16, R9)", (): void => {
     // Old 32-step period-2 stall performed >15,000 inverse reads and still failed; regularized nullspace
     // clearing converges within a small fraction of that budget.
     assert.ok(witnessReads <= 4000, `pushTogether read inverse ${witnessReads} times on 4-foot witness`);
+
+    // Extreme-rescaling and fail-closed controls (05bf8af2a0c follow-up):
+    // 1. Extreme mass/velocity scaling pushing impulses near 1e160 and 1e-170 must not overflow or
+    //    underflow 2D tangent norms in residualOf, projectCone, or stepTogether.
+    for (const scale of [1e158, 1e-168]) {
+      const extInv: Float64Array = Float64Array.of(
+        1, 0, 0, 0, 0, 0,
+        0, 1, 0, 0, 0, 0,
+        0, 0, 1, 0, 0, 0,
+        0, 0, 0, 1, 0, 0,
+        0, 0, 0, 0, 1, 0,
+        0, 0, 0, 0, 0, 1,
+      );
+      const extContacts = [0, 3].map((row) => {
+        const block = Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1);
+        return prepareContact(row, block, 0, { friction: 0.5, restitution: 0, stated: true });
+      });
+      const extSpeeds = Float64Array.of(-scale, 2 * scale, 2 * scale, -scale, -2 * scale, 2 * scale);
+      const extScales = Float64Array.of(scale, 2 * scale, 2 * scale, scale, 2 * scale, 2 * scale);
+      const extResidual: { max: number } = { max: 0 };
+      const extRes = pushTogether(
+        { rows: [], inverse: extInv, speeds: extSpeeds, scales: extScales },
+        extContacts.map((contact) => ({ contact, aim: 0, fixed: null })),
+        extResidual,
+        undefined,
+        extContacts,
+      );
+      assert.equal(extResidual.max, 0, `extreme scale ${scale} failed with residual ${extResidual.max}`);
+      for (const row of [0, 3]) {
+        const pn: number = extRes.pushes[row]!;
+        const pt: number = Math3.hypot(extRes.pushes[row + 1]!, extRes.pushes[row + 2]!);
+        assert.ok(Math.abs(pn - scale) <= 1e-12 * scale, `scale=${scale} pn=${pn}`);
+        assert.ok(Math.abs(pt - 0.5 * scale) <= 1e-12 * scale, `scale=${scale} pt=${pt}`);
+        assert.ok(Math.abs(extRes.speeds[row]!) <= 1e-12 * scale);
+      }
+    }
+
+    // 2. Non-finite initial state must fail closed (never treat NaN ratio as 0 residual).
+    const nanBlock: Float64Array = Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1);
+    const nanContacts = [0, 3].map((row) =>
+      prepareContact(row, nanBlock, 0, { friction: 0.5, restitution: 0, stated: true }),
+    );
+    const nanInv: Float64Array = Float64Array.of(
+      1, 0, 0, 0, 0, 0,
+      0, 1, 0, 0, 0, 0,
+      0, 0, 1, 0, 0, 0,
+      0, 0, 0, 1, 0, 0,
+      0, 0, 0, 0, 1, 0,
+      0, 0, 0, 0, 0, 1,
+    );
+    const nanResidual: { max: number } = { max: 0 };
+    pushTogether(
+      {
+        rows: [],
+        inverse: nanInv,
+        speeds: Float64Array.of(NaN, 1, 0, -1, 1, 0),
+        scales: Float64Array.of(1, 1, 1, 1, 1, 1),
+      },
+      nanContacts.map((contact) => ({ contact, aim: 0, fixed: null })),
+      nanResidual,
+      undefined,
+      nanContacts,
+    );
+    assert.ok(nanResidual.max > 1 / 1_073_741_824, `non-finite state must fail closed, got ${nanResidual.max}`);
   });
 });

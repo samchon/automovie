@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IImpactAim } from "./IImpactAim";
 import { eliminateRows } from "./eliminateRows";
 
@@ -73,8 +75,11 @@ export function stepTogether(
     const wish: readonly number[] = [1, 2].map(
       (side) => pushes[row + side] - speeds[row + side] / weight,
     );
-    const length: number = Math.sqrt(wish[0] * wish[0] + wish[1] * wish[1]);
+    const length: number = AutoMovieGeometryMath.hypot(wish[0]!, wish[1]!);
     const radius: number = open ? 0 : friction * reached;
+    const along0: number = length > 0 ? wish[0]! / length : 0;
+    const along1: number = length > 0 ? wish[1]! / length : 0;
+    const alongPair: readonly [number, number] = [along0, along1];
     for (const side of [0, 1]) {
       const line: number = at + 1 + side;
       const present: number = pushes[row + 1 + side];
@@ -92,17 +97,14 @@ export function stepTogether(
       matrix[line * count + line] += weight;
       right[line] = -weight * present;
       coupled[line] = 1;
-      const along: number = wish[side] / length;
+      const along: number = alongPair[side]!;
       const push: number = Math.max(pushes[row], 0);
+      const pushShare: number = friction * (push / length);
       right[line] += weight * friction * push * along;
       matrix[line * count + at] -= weight * friction * along;
       for (const other of [0, 1]) {
-        const turn: number = (friction *
-          push *
-          ((side === other ? 1 : 0) -
-          along * (wish[other] /
-          length))) /
-          length;
+        const turn: number =
+          pushShare * ((side === other ? 1 : 0) - along * alongPair[other]!);
         matrix[line * count + at + 1 + other] -= weight * turn;
         ask(line, row + 1 + other, turn);
       }

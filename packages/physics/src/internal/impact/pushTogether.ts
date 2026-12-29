@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IImpactAim } from "./IImpactAim";
 import type { IImpactContact } from "./IImpactContact";
 import type { IImpactPush } from "./IImpactPush";
@@ -73,7 +75,7 @@ export function pushTogether(
         const weight: number = values[0] > 0 ? values[0] : normal;
         const w1: number = pushes[row + 1]! - speeds[row + 1]! / weight;
         const w2: number = pushes[row + 2]! - speeds[row + 2]! / weight;
-        const len: number = Math.sqrt(w1 * w1 + w2 * w2);
+        const len: number = AutoMovieGeometryMath.hypot(w1, w2);
         const radius: number = friction * nextN;
         if (len <= radius) {
           nextT1 = w1;
@@ -88,6 +90,13 @@ export function pushTogether(
       for (let k: number = 0; k < count; ++k) {
         const more: number = next[k]! - pushes[row + k]!;
         if (more === 0) continue;
+        // Fail closed when any candidate impulse or residual overflows or becomes NaN.
+        if (more > -Infinity && more < Infinity) {
+          // Finite difference; measure normalized cross-row velocity impact below.
+        } else {
+          if (meritOut) meritOut.sumSq = Infinity;
+          return Infinity;
+        }
         let rowMax: number = 0;
         for (let l: number = 0; l < size; ++l) {
           const gain: number = inverse[l * size + row + k]!;
@@ -107,7 +116,12 @@ export function pushTogether(
                 )
               : activeScales[l]!;
           const ratio: number = Math.abs(gain * more) / rowScale;
-          if (ratio > rowMax) rowMax = ratio;
+          if (ratio >= 0 && ratio < Infinity) {
+            if (ratio > rowMax) rowMax = ratio;
+          } else {
+            if (meritOut) meritOut.sumSq = Infinity;
+            return Infinity;
+          }
         }
         if (rowMax > greatest) greatest = rowMax;
         sumSq += rowMax * rowMax;
@@ -303,12 +317,14 @@ export function pushTogether(
       plainSweeps = 0;
     }
   }
-  if (projectCone(aims, state.pushes)) state = move(state.pushes);
-  const finalResidual: number = Math.max(
-    lastTouchResidual.max,
-    change > STILL ? change : 0,
-  );
-  if (residual && finalResidual > residual.max)
+  if (projectCone(aims, state.pushes)) {
+    state = move(state.pushes);
+    // Validate complementarity on the actual post-projection state including cross-row changes.
+    change = residualOf(state, scales);
+  }
+  const finalResidual: number =
+    change <= STILL ? lastTouchResidual.max : Math.max(lastTouchResidual.max, change);
+  if (residual && (finalResidual > residual.max || finalResidual === Infinity))
     residual.max = finalResidual;
   return state;
 }
@@ -384,7 +400,7 @@ function projectCone(
       }
       continue;
     }
-    const norm: number = Math.sqrt(tx * tx + ty * ty);
+    const norm: number = AutoMovieGeometryMath.hypot(tx, ty);
     if (norm > radius) {
       const scale: number = radius / norm;
       pushes[row + 1] = tx * scale;
