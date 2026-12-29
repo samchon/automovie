@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 
 import { missAt } from "../internal/way-search/missAt";
 import { prepareWaySearch } from "../internal/way-search/prepareWaySearch";
+import { readWay } from "../internal/way-search/readWay";
 import { AutoMoviePhysicsClearancePreparing } from "./AutoMoviePhysicsClearancePreparing";
 import { AutoMoviePhysicsWaySearch } from "./AutoMoviePhysicsWaySearch";
 
@@ -35,6 +36,45 @@ describe("A way past an obstacle", (): void => {
     assert.ok(found.success);
     return found.value;
   };
+
+  test("reuses unchanged seconds and restores every cached miss after editing a departure", () => {
+    for (const count of [8, 16]) {
+      let poses = 0;
+      const seconds = Array.from({ length: count + 1 }, (_, i) => i);
+      const build = () => prepareWaySearch({
+        bodies: prepare([ball(0.1), ball(0.2)]), seconds, slack: 0.01, freedoms: [{ cost: 1 }],
+        stages: [{ until: count, pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }] }],
+        pose: (_second, departures, out) => {
+          ++poses;
+          out.set([0, departures[0]!, 0, 0, 0, 0, 1, 0.1, 0, 0, 0, 0, 0, 1]);
+          return true;
+        },
+        lean: () => {}, hold: within([-1, 1]),
+      }).search;
+      const request = build();
+      const keys = seconds.map((second) => ({ second, departures: Float64Array.of(0) }));
+      const initial = readWay(request, keys);
+      assert.ok(initial);
+      assert.equal(initial.length, seconds.length);
+      const bySecond = initial.map((miss) => [miss]);
+      let scans = 0;
+      const tracked = { ...request, get pairs() { ++scans; return request.pairs; } };
+      for (const offset of [0, 0.5, 0]) {
+        keys[count / 2]!.departures[0] = offset;
+        poses = scans = 0;
+        const found = readWay(tracked, keys, bySecond);
+        assert.equal(poses, offset === 0 ? 0 : 1);
+        if (offset === 0) {
+          assert.equal(scans, 0);
+          assert.deepEqual(found, initial);
+        } else {
+          assert.ok(scans > 0);
+          assert.equal(found?.length, count);
+        }
+        assert.deepEqual(found, readWay(build(), structuredClone(keys)));
+      }
+    }
+  });
 
   test("a stage boundary reads only the pairs ending there", (): void => {
     const bodies = AutoMoviePhysicsClearancePreparing.prepare({ links: [ball(0.1), ball(0.2)] });

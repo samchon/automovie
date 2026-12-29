@@ -33,7 +33,14 @@ export namespace AutoMoviePhysicsSheetMechanics {
   export function cellLength(
     { bend, mass, carried, forms, gravity }: ICellLengthProps,
   ): number {
-    const area: number = forms.reduce((sum, form) => sum + form.area, 0);
+    if (bend < 0 || mass < 0 || carried < 0 || mass + carried === 0 || gravity <= 0)
+      throw new RangeError("Sheet bending needs nonnegative stiffness and loads, positive weight and gravity.");
+    let area: number = 0;
+    for (const { area: panelArea } of forms) {
+      if (panelArea <= 0) throw new RangeError("Each sheet panel needs positive area.");
+      area += panelArea;
+    }
+    if (area === 0) throw new RangeError("A sheet needs at least one panel.");
     return AutoMovieGeometrySheetMeshOperations.bendingCellLength(
       bend,
       (mass + carried) / area,
@@ -45,7 +52,9 @@ export namespace AutoMoviePhysicsSheetMechanics {
   export function density(
     { mass, spread, points, triangles }: IDensityProps,
   ): number {
-    return (mass + spread) /
-      AutoMovieGeometrySheetMeshOperations.measureSheetArea(points, triangles);
+    if (mass < 0 || spread < 0) throw new RangeError("Sheet loads must be nonnegative.");
+    const area: number = AutoMovieGeometrySheetMeshOperations.measureSheetArea(points, triangles);
+    if (area <= 0) throw new RangeError("Sheet density needs positive area.");
+    return (mass + spread) / area;
   }
 }

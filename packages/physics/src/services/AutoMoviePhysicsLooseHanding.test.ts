@@ -53,6 +53,26 @@ describe("AutoMoviePhysicsLooseHanding.hand", (): void => {
     return { ...base, places: new Float64Array(12), speeds: new Float64Array(12), memory: Float64Array.of(own.length, ...own, 8, 9) };
   }
 
+  test("rejects an edited mesh index and restores both handoff modes without stale findings", () => {
+    const state = pack({});
+    const request = { state, continues: true };
+    const first = hand(state, true);
+    for (const corner of [4, 3]) {
+      state.memory[9] = corner;
+      for (const continues of [false, true]) {
+        request.continues = continues;
+        const result = AutoMoviePhysicsLooseHanding.hand(request);
+        assert.deepEqual(result, AutoMoviePhysicsLooseHanding.hand({
+          state: pack({ cells: [0, 2, corner, 1] }), continues,
+        }));
+        assert.equal(result.success, corner === 3);
+        if (corner === 4) assert.equal(result.value.memory.length, 0);
+        else if (continues) assert.deepEqual(result.value, first);
+      }
+      assert.deepEqual(first.memory, pack({}).memory.slice(0, -2));
+    }
+  });
+
   test("the points and cells of a cut stay, and its open sides only where the clock goes on", (): void => {
     const state = pack({});
     assert.deepEqual(hand(state, true).memory, state.memory.slice(0, -2));

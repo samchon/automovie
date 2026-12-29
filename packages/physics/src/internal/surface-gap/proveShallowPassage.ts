@@ -116,6 +116,7 @@ function appendFrameAxes(place: Float64Array, offset: number): number {
     const y: number = place[at + 1]!;
     const z: number = place[at + 2]!;
     const length: number = Math.sqrt(x * x + y * y + z * z);
+    if (length === 0 || length === Infinity) continue;
     DIR_SCRATCH[3 * count] = x / length;
     DIR_SCRATCH[3 * count + 1] = y / length;
     DIR_SCRATCH[3 * count + 2] = z / length;

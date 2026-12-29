@@ -14,6 +14,18 @@ function respond(pair: AutoMoviePhysicsImpact.IPair): { readonly value: AutoMovi
 }
 
 describe("The answer of a pair", (): void => {
+  test("a stated rebound needs no solver table from the measured layer", () => {
+    let reads = 0;
+    const pressed = {
+      area: 1, greatest: 1, keeps: 0.5,
+      rows: [{ get force() { ++reads; return 1; }, depth: 1 }],
+    };
+    const { value } = respond({ a: { ...WOOD, pressed }, b: STEEL, rebound: 0.8 });
+    assert.equal(value.restitution, 0.8);
+    assert.equal(value.pressed, pressed);
+    assert.equal(reads, 0);
+  });
+
   test("two materials give their mean, and both give way", (): void => {
     const { value, kinds } = respond({ a: WOOD, b: STEEL });
     assert.deepEqual([value.friction, value.stated, value.compliance, kinds], [0.5, false, 1e-6, []]);

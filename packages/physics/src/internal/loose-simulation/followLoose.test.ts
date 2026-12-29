@@ -35,6 +35,23 @@ describe("Loose parts that follow what holds them", (): void => {
     return [...answer.value.end[0].places.slice(-3)];
   }
 
+  test("restores the mover after editing statements and explicit simulation on the same choice", () => {
+    const stated: AutoMoviePhysicsLooseFollowing.IStated[] = ["met", "immersed"];
+    const choice = { type: "cord" as const, simulated: false, stated };
+    const choose = AutoMoviePhysicsLooseFollowing.choose;
+    const first = choose(choice);
+    assert.deepEqual(first, { by: "lag", because: null });
+    for (const [last, simulated, because] of [
+      ["held", false, "stated"], ["held", true, "asked"], ["immersed", false, null],
+    ] as const) {
+      stated[1] = last;
+      choice.simulated = simulated;
+      const result = choose(choice);
+      assert.deepEqual(result, choose({ type: "cord", simulated, stated: ["met", last] }));
+      assert.deepEqual(result, because === null ? first : { by: "simulation", because });
+    }
+  });
+
   test("a limp cord hangs down however its root is turned, and a stiff one goes with it", (): void => {
     const half: number = Math.SQRT1_2;
     const [limp, stiff] = [0, 1e6].map((bend) => tipOf(hang([[0], [0], [0]], [0, 0, half, half], { bend })));

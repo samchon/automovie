@@ -86,15 +86,43 @@ export function groupLoose(
   const memberEnvelopes: readonly (IRoomEnvelope | null)[] = rooms.map(
     computeRoomEnvelope,
   );
-  for (let one: number = 0; one < members.length; ++one) {
-    const envA: IRoomEnvelope | null = memberEnvelopes[one]!;
-    const roomA: IRoom = rooms[one]!;
-    for (let other: number = one + 1; other < members.length; ++other) {
-      const roomB: IRoom = rooms[other]!;
-      if (envelopesApart(roomA, envA, roomB, memberEnvelopes[other]!)) continue;
+  // Uncovered seconds are unbounded. Sweep a room only when its boxes
+  // cover its entire active interval, retaining touching endpoints.
+  const events: { x: number; index: number; start: boolean; leader: boolean }[] = [];
+  function enter(index: number, leader: boolean, envelope: IRoomEnvelope | null, start: number, end: number): void {
+    const covered = envelope && envelope.coverStart <= start && envelope.coverEnd >= end;
+    events.push(
+      { x: covered ? envelope.minX : -Infinity, index, start: true, leader },
+      { x: covered ? envelope.maxX : Infinity, index, start: false, leader },
+    );
+  }
+  let earliest = Infinity;
+  let latest = -Infinity;
+  for (const [index, { during }] of rooms.entries()) {
+    earliest = Math.min(earliest, during.start);
+    latest = Math.max(latest, during.end);
+    enter(index, false, memberEnvelopes[index]!, during.start, during.end);
+  }
+  function compare(a: typeof events[number], b: typeof events[number]): number {
+    return (a.x < b.x ? -1 : a.x > b.x ? 1 : 0) || Number(b.start) - Number(a.start) || a.index - b.index;
+  }
+  events.sort(compare);
+  const active = new Set<number>();
+  for (const event of events) {
+    if (!event.start) {
+      active.delete(event.index);
+      continue;
+    }
+    for (const index of active) {
+      const one = Math.min(index, event.index);
+      const other = Math.max(index, event.index);
+      const roomA = rooms[one]!;
+      const roomB = rooms[other]!;
+      if (envelopesApart(roomA, memberEnvelopes[one]!, roomB, memberEnvelopes[other]!)) continue;
       if (canMeet(roomA, roomB, relevantContacts(roomA.part.body, roomB.part.body)))
         links.push([one, other]);
     }
+    active.add(event.index);
   }
   const labels: readonly number[] = Sets.labelDisjointSet(
     members.length,
@@ -133,37 +161,40 @@ export function groupLoose(
     }
     set.add(to.leader);
   }
-  const groups: AutoMoviePhysicsLooseGrouping.IGroup[] = [];
-  for (const [label, own] of membersByLabel) {
-    const heldSet: Set<number> | undefined = heldLeadersByLabel.get(label);
-    const groupLeaders: number[] = [];
-    for (let leader: number = 0; leader < leaders.length; ++leader) {
-      if (heldSet !== undefined && heldSet.has(leader)) {
-        groupLeaders.push(leader);
+  function testLeader(member: number, leader: number): void {
+    const label = labels[member]!;
+    const known = heldLeadersByLabel.get(label);
+    if (known?.has(leader)) return;
+    const room = rooms[member]!;
+    const other = read[leader]!;
+    if (envelopesApart(room, memberEnvelopes[member]!, other, leaderEnvelopes[leader]!)) return;
+    if (!canMeet(room, other, relevantContacts(room.part.body, other.part.body))) return;
+    if (known) known.add(leader);
+    else heldLeadersByLabel.set(label, new Set([leader]));
+  }
+  if (leaders.length > 0 && rooms.length > 0) {
+    for (let i = 0; i < leaders.length; ++i)
+      enter(i, true, leaderEnvelopes[i]!, earliest, latest);
+    events.sort(compare);
+    const activeLeaders = new Set<number>();
+    for (const { start, leader, index } of events) {
+      const own = leader ? activeLeaders : active;
+      if (!start) {
+        own.delete(index);
         continue;
       }
-      const leaderRoom: IRoom = read[leader]!;
-      const leaderEnv: IRoomEnvelope | null = leaderEnvelopes[leader]!;
-      let touches: boolean = false;
-      for (let i: number = 0; i < own.length; ++i) {
-        const member: number = own[i]!;
-        const memberRoom: IRoom = rooms[member]!;
-        if (envelopesApart(memberRoom, memberEnvelopes[member]!, leaderRoom, leaderEnv))
-          continue;
-        if (
-          canMeet(
-            memberRoom,
-            leaderRoom,
-            relevantContacts(memberRoom.part.body, leaderRoom.part.body),
-          )
-        ) {
-          touches = true;
-          break;
-        }
+      if (leader) {
+        for (const member of active) testLeader(member, index);
+      } else {
+        for (const other of activeLeaders) testLeader(index, other);
       }
-      if (touches) groupLeaders.push(leader);
+      own.add(index);
     }
-    groups.push({ members: own, leaders: groupLeaders });
+  }
+  const groups: AutoMoviePhysicsLooseGrouping.IGroup[] = [];
+  for (const [label, own] of membersByLabel) {
+    const leadersOfGroup = heldLeadersByLabel.get(label);
+    groups.push({ members: own, leaders: leadersOfGroup ? [...leadersOfGroup].sort((a, b) => a - b) : [] });
   }
   return answerWith(groups, report.findings);
 }

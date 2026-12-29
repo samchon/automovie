@@ -16,6 +16,43 @@ describe("How deep a load presses matter", (): void => {
     assert.ok(found.every((value, side) => Math.abs(value - wanted[side]) < TOLERANCE), `${found} instead of ${wanted}`);
   }
 
+  test("restores depths, retained compression and findings after row and load edits", () => {
+    const rows = [{ force: 100, depth: 0.02 }, { force: 300, depth: 0.03 }];
+    const layer = { id: "sand", pressed: { area: 0.01, rows, greatest: 0.05, keeps: 0.75 } };
+    const request = { materials: [layer, null] as const, force: 200, area: 0.01 };
+    const initial = AutoMoviePhysicsPressing.press(request);
+    for (const [depth, force] of [[0.04, 200], [0.04, 500], [0.03, 200]] as const) {
+      rows[1]!.depth = depth;
+      request.force = force;
+      const measured = AutoMoviePhysicsPressing.press(request);
+      assert.deepEqual(measured, AutoMoviePhysicsPressing.press(structuredClone(request)));
+      const expected = force === 500 ? 0.05 : (depth + 0.02) / 2;
+      near(measured.value.depths, [expected, 0]);
+      near(measured.value.stays, [0.75 * expected, 0]);
+      assert.equal(measured.success, force === 200);
+      if (depth === 0.03) assert.deepEqual(measured, initial);
+    }
+  });
+
+  test("skips unloaded rows and locates the deeper end of a plateau by bisection", () => {
+    for (const n of [64, 128]) {
+      let reads: number = 0;
+      const rows = Array.from({ length: n }, (_, i) => ({
+        get force() { ++reads; return Math.floor(i / 2) + 1; },
+        depth: (i + 1) / n,
+      }));
+      const material = { id: "layers", pressed: { area: 1, rows, greatest: 1, keeps: 0.5 } };
+      const materials = [material, rubber] as const;
+      const unloaded = AutoMoviePhysicsPressing.press({ materials, force: 0, area: 1 });
+      assert.deepEqual(unloaded.value.depths, [0, 0]);
+      assert.equal(reads, 0);
+      const loaded = AutoMoviePhysicsPressing.press({ materials, force: n / 4, area: 1 });
+      assert.equal(loaded.value.depths[0], 0.5);
+      assert.equal(loaded.value.stays[0], 0.25);
+      assert.ok(reads <= Math.ceil(Math.log2(n)) + 4, String(reads));
+    }
+  });
+
   test("the depth follows the pressure and not the load, and its stated share stays", (): void => {
     for (const area of [0.005, 0.02, 1]) {
       const read = press(20_000 * area, area);

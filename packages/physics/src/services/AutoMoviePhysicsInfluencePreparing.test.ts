@@ -43,6 +43,29 @@ describe("Forces as a function of the state", (): void => {
   /** Nothing but the lift of what they displace. */
   const calm: IAutoMovieRigFlow = { drag: 0, settles: 0 };
 
+  test("reuses the prepared solid through immersion edits and restores the fresh force and findings", () => {
+    let transforms = 0;
+    const solid = {
+      ...box(0.5, 0.5, 0.5),
+      get transform() { ++transforms; return at.transform; },
+    };
+    const result = ask([solid], [fluid()], calm, null);
+    assert.ok(result.success);
+    const prepared = transforms;
+    assert.ok(prepared > 0);
+    const root = state();
+    for (const height of [0, 1, -1, 0]) {
+      root[1] = height;
+      const force = read(result.value, root);
+      assert.equal(transforms, prepared);
+      const fresh = ask([box(0.5, 0.5, 0.5)], [fluid()], calm, null);
+      assert.ok(fresh.success);
+      assert.deepEqual(result.warnings, fresh.warnings);
+      assert.deepEqual(force, read(fresh.value, state([0, height, 0])));
+      near(force[1]!, 9810 * (height === 0 ? 0.5 : height < 0 ? 1 : 0), 1e-6);
+    }
+  });
+
   test("ties share one placement until the second or the root state changes", (): void => {
     let placements: number = 0;
     const motion = moves([0, 0, 0], [1, 0, 0]).move;

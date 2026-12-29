@@ -20,19 +20,26 @@ export function chordDeviationError(
   props: AutoMoviePhysicsCordMechanics.IChordErrorProps,
 ): IAutoMovieStagingResult<number> {
   const { curvature, piece } = props;
+  const valid = curvature >= 0 && piece >= 0;
+  const value = valid ? calculate(curvature, piece) : 0;
+  // A valid measurement may overflow or lose a positive result to underflow.
+  if (valid && (value > 0 || (value === 0 && (piece === 0 || curvature === 0))) && value < Infinity)
+    return { success: true, value };
   return measureProperty(
     "AutoMoviePhysicsCordMechanics.chordError",
     [
       ...(curvature === Infinity ? [] : [["curvature", curvature, "1/m", "nonnegative"]] as const),
       ["piece", piece, "m", "nonnegative"],
     ],
-    () => {
-      const half: number = piece / 2;
-      if (curvature === Infinity) return half;
-      const ratio: number = half * curvature;
-      if (ratio >= 1) return half;
-      return (half * ratio) / (1 + Math.sqrt(1 - ratio * ratio));
-    },
+    () => value,
     piece === 0 || curvature === 0 ? "nonnegative" : "positive",
   );
+}
+
+function calculate(curvature: number, piece: number): number {
+  const half: number = piece / 2;
+  if (curvature === Infinity) return half;
+  const ratio: number = half * curvature;
+  if (ratio >= 1) return half;
+  return (half * ratio) / (1 + Math.sqrt(1 - ratio * ratio));
 }

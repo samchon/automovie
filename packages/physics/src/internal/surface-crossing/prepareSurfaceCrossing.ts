@@ -30,9 +30,8 @@ export function prepareSurfaceCrossing(
   function keyOf(a: number, b: number): number {
     return Math.min(a, b) * count + Math.max(a, b);
   }
-  const excluded: Set<number> = new Set(
-    props.exclusions.map(([a, b]): number => keyOf(a, b)),
-  );
+  const excluded = new Set<number>();
+  for (const [a, b] of props.exclusions) excluded.add(keyOf(a, b));
   const gives: Map<number, number> = new Map();
   for (const { a, b, depth } of props.gives)
     gives.set(keyOf(a, b), Math.max(gives.get(keyOf(a, b)) ?? 0, depth));
@@ -41,6 +40,8 @@ export function prepareSurfaceCrossing(
   const partners: (Set<number> | null)[] = new Array(count).fill(null);
   const answers: Map<number, ICrossingAnswer | null> = new Map();
   let present: Map<number, AutoMoviePhysicsSurfaceCrossing.IAllowance[]> = new Map();
+  let snapshot: AutoMoviePhysicsSurfaceCrossing.IAllowance[] = [];
+  const laws = new Map<number, ReturnType<typeof prepareCrossingLaw>>();
   /** Reusable set of parts modified during a single read(). */
   const moved: Set<number> = new Set();
   /** Cached sorted keys of `answers` to avoid sorting on unchanged/rest frames. */
@@ -112,7 +113,11 @@ export function prepareSurfaceCrossing(
       for (let i: number = 0; i < bent.length; ++i) {
         const { part, positions, error } = bent[i]!;
         const slot: ICrossingSlot = slots[part]!;
-        slot.local = Float64Array.from(positions);
+        if (positions.length !== slot.shape.stated.positions.length)
+          throw new RangeError("A bent surface must retain its vertex count.");
+        if (slot.local !== slot.shape.stated.positions && slot.local instanceof Float64Array)
+          slot.local.set(positions);
+        else slot.local = Float64Array.from(positions);
         slot.extent = measureCrossingExtent(
           slot.local,
           slot.shape.stated.indices,
@@ -186,11 +191,21 @@ export function prepareSurfaceCrossing(
         if (answers.has(key)) setAnswer(key, null);
       }
       present.clear();
+      laws.clear();
+      snapshot = [];
       return;
     }
+    if (areAlike(snapshot, allowances)) return;
+    // Callers may edit a row or its labels in place between successive readings.
+    snapshot = allowances.map(({ a, b, depth }) => ({
+      a: { part: a.part, ...(a.labels && { labels: a.labels.slice() }) },
+      b: { part: b.part, ...(b.labels && { labels: b.labels.slice() }) },
+      depth,
+    }));
+    laws.clear();
     const next: Map<number, AutoMoviePhysicsSurfaceCrossing.IAllowance[]> = new Map();
-    for (let i: number = 0; i < allowances.length; ++i) {
-      const allowance = allowances[i]!;
+    for (let i: number = 0; i < snapshot.length; ++i) {
+      const allowance = snapshot[i]!;
       const key: number = keyOf(allowance.a.part, allowance.b.part);
       const held: AutoMoviePhysicsSurfaceCrossing.IAllowance[] | undefined = next.get(key);
       if (held === undefined) next.set(key, [allowance]);
@@ -232,22 +247,16 @@ export function prepareSurfaceCrossing(
     for (let i: number = 0; i < waitCount && budget.left > 0; ++i) {
       const key: number = waiting[(start + i) % waitCount]!;
       const a: number = Math.floor(key / count);
-      const pairAllowances = present.get(key);
+      let law = laws.get(key);
+      if (law === undefined) {
+        const pair = present.get(key);
+        law = prepareCrossingLaw(gives.get(key) ?? 0, pair ?? EMPTY_PAIR_ALLOWANCES, undefined, undefined, a);
+        if (pair !== undefined) laws.set(key, law);
+      }
       const answer: ICrossingAnswer | null = readCrossingPair(
         poseCrossingPart(slots[a]!),
         poseCrossingPart(slots[key % count]!),
-        prepareCrossingLaw(
-          gives.get(key) ?? 0,
-          pairAllowances === undefined || pairAllowances.length === 0
-            ? EMPTY_PAIR_ALLOWANCES
-            : pairAllowances.map((allowance) => {
-                const [one, other] =
-                  allowance.a.part === a
-                    ? [allowance.a, allowance.b]
-                    : [allowance.b, allowance.a];
-                return { one: one.labels, other: other.labels, depth: allowance.depth };
-              }),
-        ),
+        law,
         props.tolerance,
         budget,
       );
@@ -306,11 +315,7 @@ export function prepareSurfaceCrossing(
   };
 }
 
-const EMPTY_PAIR_ALLOWANCES: readonly {
-  readonly one: readonly number[] | undefined;
-  readonly other: readonly number[] | undefined;
-  readonly depth: number;
-}[] = [];
+const EMPTY_PAIR_ALLOWANCES: readonly AutoMoviePhysicsSurfaceCrossing.IAllowance[] = [];
 
 /** Whether two lists of allowances admit the same. */
 function areAlike(

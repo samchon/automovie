@@ -135,6 +135,29 @@ function bend(
 const ANGLE = boxes([[-0.75, 0, 0], [0.5, 2, 0.5]], [[0.25, -0.75, 0], [1.5, 0.5, 0.5]]);
 
 describe("AutoMoviePhysicsSurfaceGap", () => {
+  test("checks a shared proof and a stationary way against fresh geometry after moves and undo", () => {
+    const cube = () => make(boxes([[0, 0, 0], [1, 1, 1]]));
+    const shape = cube();
+    const a = put(shape, [0, 0, 0]);
+    const b = put(shape, [2, 0, 0]);
+    const proof = AutoMoviePhysicsSurfaceGap.prove({ a, b, least: 0.1 });
+    assert.ok(proof);
+    const stationary = AutoMoviePhysicsSurfaceGap.prepareWay(still(a));
+    for (const x of [2, 0.75, 2]) {
+      const moved = put(shape, [x, 0, 0]);
+      const freshA = put(cube(), [0, 0, 0]);
+      const freshB = put(cube(), [x, 0, 0]);
+      const holds = AutoMoviePhysicsSurfaceGap.holds({ proof, a, b: moved });
+      assert.equal(holds, x === 2);
+      assert.equal(holds, AutoMoviePhysicsSurfaceGap.prove({ a: freshA, b: freshB, least: 0.1 }) !== null);
+      const result = AutoMoviePhysicsSurfaceGap.boundMeeting({
+        a: stationary, b: AutoMoviePhysicsSurfaceGap.prepareWay({ from: b, to: moved }), tolerance: TOLERANCE,
+      });
+      assert.deepEqual(result, meet(still(freshA), { from: put(freshB.shape, [2, 0, 0]), to: freshB }));
+      assert.equal(result === null, x === 2);
+    }
+  });
+
   describe("prove", () => {
     test("proves the distance of faces, edges and corners, at any size and place", () => {
       const cube = boxes([[0, 0, 0], [1, 1, 1]]);

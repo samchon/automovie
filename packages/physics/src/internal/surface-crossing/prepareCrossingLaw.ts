@@ -1,3 +1,4 @@
+import type { AutoMoviePhysicsSurfaceCrossing } from "../../services/AutoMoviePhysicsSurfaceCrossing";
 import type { ICrossingLaw } from "./ICrossingLaw";
 
 /**
@@ -14,19 +15,17 @@ import type { ICrossingLaw } from "./ICrossingLaw";
  */
 export function prepareCrossingLaw(
   constant: number,
-  present: readonly {
-    readonly one: readonly number[] | undefined;
-    readonly other: readonly number[] | undefined;
-    readonly depth: number;
-  }[],
+  present: readonly (AutoMoviePhysicsSurfaceCrossing.IJudgedAllowance | AutoMoviePhysicsSurfaceCrossing.IAllowance)[],
   first?: readonly number[],
   second?: readonly number[],
+  firstPart?: number,
 ): ICrossingLaw {
-  const rows = present.map(({ one, other, depth }) => ({
-    one: gather(one),
-    other: gather(other),
-    depth,
-  }));
+  const rows = present.map(({ a, b, depth }) => {
+    const reverse = a !== undefined && "part" in a && a.part !== firstPart;
+    const left = gather(a !== undefined && "part" in a ? a.labels : a);
+    const right = gather(b !== undefined && "part" in b ? b.labels : b);
+    return { one: reverse ? right : left, other: reverse ? left : right, depth };
+  });
   const even: boolean = rows.every(
     ({ one, other }): boolean => one === null && other === null,
   );

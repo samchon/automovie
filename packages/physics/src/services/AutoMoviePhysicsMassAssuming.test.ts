@@ -12,6 +12,41 @@ describe("The mass of a link that nobody stated", (): void => {
     assert.ok(Math.abs(found - wanted) <= 1e-9 * Math.max(1, Math.abs(wanted)), `${found} instead of ${wanted}`);
   }
 
+  test("recomputes inertia after a solid edit and restores the original mass distribution", () => {
+    const solids = [ball(-1, 1), ball(1, 1)];
+    const request = { solids };
+    const first = AutoMoviePhysicsMassAssuming.assume(request);
+    for (const radius of [2, 1]) {
+      solids[1] = ball(1, radius);
+      const measured = AutoMoviePhysicsMassAssuming.assume(request);
+      const fresh = AutoMoviePhysicsMassAssuming.assume({ solids: [ball(-1, 1), ball(1, radius)] });
+      assert.deepEqual(measured, fresh);
+      near(measured.mass, (1 + radius ** 3) * 4000 * Math.PI / 3);
+      // The assumed ball encloses both spheres about the mean of their centres.
+      near(measured.centre.x, 0);
+      near(measured.moments.x, 0.4 * measured.mass * (1 + radius) ** 2);
+      if (radius === 1) assert.deepEqual(measured, first);
+      else assert.notDeepEqual(measured.moments, first.moments);
+    }
+  });
+
+  test("reads each solid once for both volume and reach", () => {
+    for (const n of [8, 16]) {
+      let reads: number = 0;
+      const solids = new Proxy(Array.from({ length: n }, (_, i) => ball(i, 1)), {
+        get(target, key, receiver) {
+          if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+          return Reflect.get(target, key, receiver);
+        },
+      });
+      const { mass, centre, moments } = AutoMoviePhysicsMassAssuming.assume({ solids });
+      near(centre.x, (n - 1) / 2);
+      near(mass, n * 4000 * Math.PI / 3);
+      near(moments.x, 0.4 * mass * ((n + 1) / 2) ** 2);
+      assert.equal(reads, n);
+    }
+  });
+
   test("a ball weighs what it holds in water, about its own middle", (): void => {
     const { mass, centre, moments, products } = AutoMoviePhysicsMassAssuming.assume({ solids: [ball(0.3, 0.1)] });
     near(mass, (4000 * Math.PI * 0.1 ** 3) / 3);

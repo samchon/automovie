@@ -22,18 +22,29 @@ export function chordPieceForDeviation(
   const { curvature, deviation } = props;
   if (curvature === 0 && deviation > 0)
     return { success: true, value: Infinity };
+  const valid = curvature > 0 && deviation > 0;
+  const value = valid ? calculate(curvature, deviation) : 0;
+  // A valid measurement may overflow or lose a positive result to underflow.
+  if (valid && value > 0 && value < Infinity)
+    return { success: true, value };
   return measureProperty(
     "AutoMoviePhysicsCordMechanics.pieceLengthForDeviation",
     [
       ...(curvature === Infinity ? [] : [["curvature", curvature, "1/m", "nonnegative"]] as const),
       ["deviation", deviation, "m", "positive"],
     ],
-    () => {
-      const ratio: number = deviation * curvature;
-      if (ratio >= 1) return 2 * deviation;
-      // Separate the roots to avoid overflow or underflow of the quotient.
-      return 2 * Math.sqrt(2 - ratio) * (Math.sqrt(deviation) / Math.sqrt(curvature));
-    },
+    () => value,
     "positive",
   );
+}
+
+function calculate(curvature: number, deviation: number): number {
+  const ratio: number = deviation * curvature;
+  if (ratio >= 1) return 2 * deviation;
+  const square = deviation / curvature;
+  const minNormal = Number.MIN_VALUE / Number.EPSILON;
+  if (square >= minNormal && square <= Number.MAX_VALUE / 2)
+    return 2 * Math.sqrt((2 - ratio) * square);
+  // Separate the roots to avoid overflow or underflow of the quotient.
+  return 2 * Math.sqrt(2 - ratio) * (Math.sqrt(deviation) / Math.sqrt(curvature));
 }

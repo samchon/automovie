@@ -13,24 +13,17 @@ export function readSolidSphere(
   solid: IAutoMovieRigSolid,
 ): [x: number, y: number, z: number, radius: number] | null {
   if (solid.kind === "terrain") return null;
+  if (solid.kind !== "mesh" && !("points" in solid)) {
+    const { x, y, z } = solid.transform.position;
+    if (solid.kind === "sphere") return [x, y, z, solid.radius];
+    if (solid.kind === "capsule") return [x, y, z, solid.radius + solid.halfLength];
+    if (solid.kind === "cylinder")
+      return [x, y, z, Math.sqrt(solid.radius * solid.radius + solid.halfLength * solid.halfLength)];
+    const half = solid.halfExtents;
+    return [x, y, z, Math.sqrt(half.x * half.x + half.y * half.y + half.z * half.z)];
+  }
   const frame: Float64Array = new Float64Array(FRAME);
   writeStillFrame(solid.transform, frame, 0);
-  const at = (
-    x: number,
-    y: number,
-    z: number,
-    radius: number,
-  ): [number, number, number, number] =>
-    [...readPoint(frame, 0, { x, y, z }), radius];
-  if (solid.kind === "sphere") return at(0, 0, 0, solid.radius);
-  if (solid.kind === "capsule")
-    return at(0, 0, 0, solid.radius + solid.halfLength);
-  if (solid.kind === "cylinder")
-    return at(0, 0, 0, Math.sqrt(solid.radius * solid.radius + solid.halfLength * solid.halfLength));
-  if (solid.kind === "box") {
-    const { x, y, z } = solid.halfExtents;
-    return at(0, 0, 0, Math.sqrt(x * x + y * y + z * z));
-  }
   const points: ArrayLike<number> = solid.kind === "mesh"
     ? solid.positions
     : solid.points.flatMap(({ x, y, z }) => [x, y, z]);
@@ -50,5 +43,5 @@ export function readSolidSphere(
     const dz: number = points[k + 2] - middle[2];
     most = Math.max(most, dx * dx + dy * dy + dz * dz);
   }
-  return at(middle[0], middle[1], middle[2], Math.sqrt(most));
+  return [...readPoint(frame, 0, { x: middle[0], y: middle[1], z: middle[2] }), Math.sqrt(most)];
 }

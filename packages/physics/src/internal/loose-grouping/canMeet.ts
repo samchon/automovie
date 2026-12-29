@@ -114,10 +114,11 @@ function concerns(
   group: readonly AutoMoviePhysicsLooseSimulation.IPart[],
   { body, link, loose }: AutoMoviePhysicsLooseSimulation.IPart,
 ): boolean {
-  return group.some((part) => namesPart([{ body: part.body, link: part.link, loose: part.loose }], { body, link, loose }))
-    || (link === null &&
-      loose === null &&
-      group.some((part) => part.body === body));
+  return group.some((part) => part.body === body && (
+    (part.link === null && part.loose === null) ||
+    (link === null && loose === null) ||
+    (part.link === link && part.loose === loose)
+  ));
 }
 
 /**

@@ -39,9 +39,7 @@ export function judgeCrossingPair({
     label(poseCrossingPart(second), b),
     prepareCrossingLaw(
       give,
-      allowances === undefined || allowances.length === 0
-        ? EMPTY_JUDGED_ALLOWANCES
-        : allowances.map((one) => ({ one: one.a, other: one.b, depth: one.depth })),
+      allowances ?? EMPTY_JUDGED_ALLOWANCES,
       a.only,
       b.only,
     ),
@@ -64,16 +62,12 @@ export function judgeCrossingPair({
   };
 }
 
-const EMPTY_JUDGED_ALLOWANCES: readonly {
-  readonly one: readonly number[] | undefined;
-  readonly other: readonly number[] | undefined;
-  readonly depth: number;
-}[] = [];
+const EMPTY_JUDGED_ALLOWANCES: readonly AutoMoviePhysicsSurfaceCrossing.IJudgedAllowance[] = [];
 
 /** Give a surface the labels that this pair asks by. */
 function label(
   part: ICrossingPart,
   { labels }: AutoMoviePhysicsSurfaceCrossing.IJudgedSide,
 ): ICrossingPart {
-  return labels === undefined ? part : { ...part, labels };
+  return labels === undefined || labels === part.labels ? part : { ...part, labels };
 }

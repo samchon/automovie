@@ -4,12 +4,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpact";
-import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import type { IFinding } from "../findings/IFinding";
 import { answerWith } from "../findings/answerWith";
 import { createFinding } from "../findings/createFinding";
-import type { ILooseRule } from "../loose-simulation/ILooseRule";
-import { readLooseRule } from "../loose-simulation/readLooseRule";
+import { readMaterialResponse } from "../loose-simulation/readMaterialResponse";
 
 /**
  * Read the answer of a pair from its materials and from what the author states of it.
@@ -20,30 +18,11 @@ import { readLooseRule } from "../loose-simulation/readLooseRule";
 export function readResponse(
   { a, b, friction, rebound }: AutoMoviePhysicsImpact.IPair,
 ): IAutoMovieStagingResult<AutoMoviePhysicsImpact.IResponse, AutoMoviePhysicsImpact.IResponse> {
-  const one: IPart = { body: 0, link: 0, loose: null };
-  const other: IPart = { body: 1, link: 0, loose: null };
-  const rule: ILooseRule = readLooseRule(
-    [
-      {
-        statement: -1,
-        a: [one],
-        b: [other],
-        during: { start: 0, end: 1 },
-        resists: null,
-        breaks: null,
-        response: {
-          type: "meets",
-          ...(friction === undefined ? {} : { friction }),
-          ...(rebound === undefined ? {} : { restitution: rebound }),
-        },
-      },
-    ],
-    one,
-    other,
-    a,
-    b,
-    0,
-  );
+  const rule = readMaterialResponse(a, b, {
+    type: "meets",
+    ...(friction === undefined ? {} : { friction }),
+    ...(rebound === undefined ? {} : { restitution: rebound }),
+  });
   const names: string = `"${nameOf(a)}" and "${nameOf(b)}"`;
   const told: readonly IFinding[] = rule.guesses.map((
     { field, value, stated },
@@ -98,8 +77,6 @@ export function readResponse(
     pressed: layer !== undefined && second === undefined ? layer.pressed : null,
   }, allTold);
 }
-
-type IPart = AutoMoviePhysicsLooseSimulation.IPart;
 
 function nameOf(material: IAutoMovieRigMaterial | null): string {
   return material?.id ?? "no material";

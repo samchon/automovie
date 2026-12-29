@@ -29,6 +29,29 @@ describe("Loose things that belong to one request", (): void => {
     return read.value.map(({ members, leaders }) => [members, leaders]);
   }
 
+  test("regroups after moving a holder and restores the original groups in either join order", () => {
+    const place = boxes(9);
+    const request = {
+      members: [cord(0), cord(1)],
+      leaders: [leader(0, 0), { ...leader(1, 9), boxes: place }],
+      joins: [hangs(0, 0, 0), { member: 1, to: { type: "leader" as const, leader: 1, place }, during }],
+      contacts: [],
+    };
+    const first = AutoMoviePhysicsLooseGrouping.group(request);
+    for (const x of [2, 9]) {
+      place.boxes.set(boxes(x).boxes);
+      request.joins.reverse();
+      const groups = AutoMoviePhysicsLooseGrouping.group(request);
+      assert.deepEqual(groups, AutoMoviePhysicsLooseGrouping.group({
+        members: [cord(0), cord(1)], leaders: [leader(0, 0), leader(1, x)],
+        joins: [hangs(0, 0, 0), hangs(1, 1, x)], contacts: [],
+      }));
+      assert.ok(groups.success);
+      assert.equal(groups.value.length, x === 2 ? 1 : 2);
+      if (x === 9) assert.deepEqual(groups, first);
+    }
+  });
+
   test("two held parts belong together only where both can be at one second", (): void => {
     const members = [cord(0), cord(1)];
     const leaders = [leader(0, 0, 0), leader(1, 9, 9)];

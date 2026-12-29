@@ -254,6 +254,22 @@ describe("AutoMoviePhysicsSurfaceCrossing", () => {
     assert.deepEqual(ask(), [[false, null, 7]]);
   });
 
+  test("rechecks an allowance when its labels or depth change in place", () => {
+    const session = prepare([BIG, { ...SMALL, labels: [7, 8, 7, 8, 7, 8, 7, 8] }]);
+    const places = shifted([0, 0, 0], [0.9, 0.25, 0.25]);
+    const row = { a: { part: 1, labels: [7] }, b: { part: 0 }, depth: 0.12 };
+    const ask = () => session.read({ places, allowances: [row], budget: PLENTY });
+    assert.equal(ask().findings[0]!.permitted, true);
+    assert.equal(ask().coverage.judged, 0);
+    row.a.labels[0] = 8;
+    assert.equal(ask().findings[0]!.permitted, false);
+    row.a.labels[0] = 7;
+    row.depth = 0.05;
+    assert.equal(ask().findings[0]!.permitted, false);
+    row.depth = 0.12;
+    assert.equal(ask().findings[0]!.permitted, true);
+  });
+
   test("keeps the give of a pair, its exclusion and its group", () => {
     const places: Float64Array = shifted([0, 0, 0], [0.9, 0.25, 0.25]);
     const found = (parts: readonly Part[], more: Partial<AutoMoviePhysicsSurfaceCrossing.IProps>) =>
@@ -405,6 +421,31 @@ describe("AutoMoviePhysicsSurfaceCrossing.judge", () => {
       frame: shifted(origin),
     });
   }
+
+  test("poses shared vertices only once while partners move away and return", () => {
+    let reads = 0;
+    const positions = new Proxy(Array.from(BIG.positions), {
+      get(target, key) {
+        if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+        return Reflect.get(target, key);
+      },
+    });
+    const origin: Point = [0, 0, 0];
+    const fixed = AutoMoviePhysicsSurfaceCrossing.place({
+      shape: AutoMoviePhysicsSurfaceCrossing.prepareShape(BIG), frame: shifted(origin), positions,
+    });
+    const before = reads;
+    for (const x of [0.9, 2, 0.8, 0.9]) {
+      const partner: Point = [x, 0.25, 0.25];
+      const query = (surface: AutoMoviePhysicsSurfaceCrossing.ISurface) => judge({
+        a: { surface }, b: { surface: place(SMALL, partner) }, tolerance: TOLERANCE, budget: PLENTY,
+      });
+      const found = query(fixed);
+      assert.deepEqual(found, query(place(BIG, origin)));
+      assert.equal(found.type, x === 2 ? "clear" : "beyond");
+      assert.equal(reads - before, positions.length);
+    }
+  });
 
   test("answers a pair as a session does", () => {
     const places: readonly Point[] = [[0, 0, 0], [0.9, 0.25, 0.25]];
@@ -691,6 +732,16 @@ describe("AutoMoviePhysicsSurfaceCrossing.judge", () => {
         ["beyond", "beyond", "clear", "clear"],
       );
     }
+  });
+
+  test("refuses incomplete and out-of-range triangle data before building the form", () => {
+    for (const indices of [[0, 1], [0, 1, 3], [0, -1, 1], [0, 0.5, 2]])
+      assert.throws(() => AutoMoviePhysicsSurfaceCrossing.prepareShape({
+        positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices, closed: false,
+      }), RangeError);
+    assert.throws(() => AutoMoviePhysicsSurfaceCrossing.prepareShape({
+      positions: [0, 0], indices: [], closed: false,
+    }), RangeError);
   });
 
   test("#8332: measureCrossingExtent visits each distinct used vertex once and disjoint pairs skip posing", () => {

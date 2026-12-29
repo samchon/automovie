@@ -30,6 +30,60 @@ function prepare(
 }
 
 describe("prepared clearance", (): void => {
+  test("restores witnesses and ordered findings after changing one pose buffer", () => {
+    const bodies = prepare(sphere(1, 0), [sphere(1, 0)]);
+    const pairs = [{ type: "apart", a: 0, b: 1, gap: 0 }] as const;
+    const places = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 3, 0, 0, 0, 0, 0, 1);
+    const read = AutoMoviePhysicsClearance.prepare({ bodies, pairs });
+    const first = read(places);
+    assert.ok(first.success);
+    for (const x of [1, 2, 3]) {
+      places[7] = x;
+      const fresh = prepare(sphere(1, 0), [sphere(1, 0)]);
+      const result = read(places);
+      assert.ok(result.success);
+      assert.equal(result.value[0]!.distance, x - 2);
+      for (const near of [undefined, -1]) {
+        const cold = AutoMoviePhysicsClearanceReading.read({
+          bodies: fresh, pairs, places: places.slice(), near,
+        });
+        assert.deepEqual(read(places, near), cold);
+        assert.deepEqual(AutoMoviePhysicsClearanceReading.read({ bodies, pairs, places, near }), cold);
+      }
+      assert.equal(first.value[0]!.distance, 1);
+      if (x === 3) assert.deepEqual(result, first);
+    }
+  });
+
+  test("empty and all-invalid lists preserve errors without a narrowphase workspace", () => {
+    const bodies = prepare(sphere(1, 0), [sphere(1, 0)]);
+    const places = new Float64Array(14);
+    const Original = Float64Array;
+    let allocations = 0;
+    try {
+      globalThis.Float64Array = new Proxy(Original, {
+        construct(target, args) {
+          ++allocations;
+          return Reflect.construct(target, args);
+        },
+      });
+      const read = AutoMoviePhysicsClearance.prepare({ bodies, pairs: [] });
+      assert.deepEqual(read(places), { success: true, value: [] });
+      const absent = read(places, -1, [0, 1]);
+      assert.ok(!absent.success);
+      assert.deepEqual(absent.value, [null, null]);
+      assert.deepEqual(absent.errors.map(({ kind }) => kind), ["range", "reference", "reference"]);
+      const direct = AutoMoviePhysicsClearanceReading.read({
+        bodies, places, pairs: [{ type: "apart", a: 0, b: 5, gap: 0 }],
+      });
+      assert.ok(!direct.success);
+      assert.deepEqual(direct.value, [null]);
+      assert.equal(allocations, 0);
+    } finally {
+      globalThis.Float64Array = Original;
+    }
+  });
+
   test.each([-1, 0, 1])("keeps contact sign %i when both witnesses round to the same point", (sign: number): void => {
     for (const h of [1, 1 / 64]) {
       // Half a spacing at 3h/4 is a full spacing at h/4. The signed

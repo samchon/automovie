@@ -18,6 +18,45 @@ function refused(result: IAutoMovieStagingResult<number>, ...values: (number | n
 }
 
 describe("Cord catenary curvature bounds, bending length, and chord deviation", (): void => {
+  test("restores span, division, density and each material result after edits", () => {
+    const cord = AutoMoviePhysicsCordMechanics;
+    function check<T extends object, R>(calculate: (props: T) => R, input: T, change: Partial<T>): void {
+      const saved = structuredClone(input);
+      const first = calculate(input);
+      Object.assign(input, change);
+      const edited = calculate(input);
+      assert.notDeepEqual(edited, first);
+      assert.deepEqual(edited, calculate(structuredClone(input)));
+      Object.assign(input, saved);
+      assert.deepEqual(calculate(input), calculate(structuredClone(saved)));
+      assert.deepEqual(calculate(input), first);
+    }
+    check(cord.fitLength, { length: 5, before: 1, after: 1, apart: 2, stretchable: false }, { apart: 4 });
+    check(cord.density, { mass: 2, spread: 1, length: 3 }, { spread: 4 });
+    check(cord.divide, { type: "open", lengths: [1, 2], limit: 1, bending: 1 }, { lengths: [3, 2] });
+    check(cord.catenaryCurvature, {
+      from: { x: 0, y: 0, z: 0 }, to: { x: 1, y: 0, z: 0 }, length: 2,
+    }, { length: 0.5 });
+    const bending = { bend: 8, density: 1, gravity: 1 };
+    check(cord.bendingLength, bending, { density: 8 });
+    check(cord.pieceLengthForBending, { ...bending, whole: 4 }, { density: -1, whole: -2 });
+    check(cord.chordError, { curvature: 1, piece: 1 }, { curvature: 0 });
+    check(cord.pieceLengthForDeviation, { curvature: 1, deviation: 0.1 }, { deviation: 0.2 });
+    const section = { width: 2, thickness: 1 };
+    check(cord.equivalentCircularRadius, section, { thickness: 4 });
+    check(cord.bendingFromMoments, { bend: 2, ratio: 4 }, { ratio: 0 });
+    check(cord.inPlaneBendingRigidity, { ...section, bend: 2 }, { width: -1, thickness: -2 });
+  });
+
+  test("rejects an empty path or a nonpositive division length", () => {
+    const divide = AutoMoviePhysicsCordMechanics.divide;
+    for (const limit of [0, -1])
+      assert.throws(() => divide({ type: "open", lengths: [1], bending: 1, limit }), RangeError);
+    assert.throws(() => divide({ type: "closed", lengths: [], bending: 1, limit: 1 }), RangeError);
+    assert.deepEqual(divide({ type: "closed", lengths: [1, 2], bending: 1, limit: 1 }),
+      { counts: [2, 2], points: 4 });
+  });
+
   test("keeps directions, slack and material scales when intermediate values lose range", (): void => {
     const span = { from: { x: 0, y: 0, z: 0 }, to: { x: 1, y: 0, z: 0 }, length: 2 };
     const bound = (g: number): number => acceptedProperty(

@@ -2,7 +2,6 @@ import type { AutoMoviePhysicsBoxTree } from "../../services/AutoMoviePhysicsBox
 import type { IDynamicAabbNode } from "./IDynamicAabbNode";
 import type { IDynamicAabbTree } from "./IDynamicAabbTree";
 import { createDynamicAabbTree } from "./createDynamicAabbTree";
-import { doCrossingBoxesMeet } from "./doCrossingBoxesMeet";
 import { placeCrossingLeaf } from "./placeCrossingLeaf";
 import { removeDynamicAabbLeaf } from "./removeDynamicAabbLeaf";
 
@@ -11,7 +10,7 @@ export function prepareBoxTree(): AutoMoviePhysicsBoxTree.ITree {
   const tree: IDynamicAabbTree = createDynamicAabbTree();
   const held: Map<number, { leaf: IDynamicAabbNode; box: Float64Array }> = new Map();
   const stack: IDynamicAabbNode[] = [];
-  const nextScratch: Float64Array = new Float64Array(6);
+  let nextScratch: Float64Array = new Float64Array(6);
   return {
     put: (part, box): void => {
       const before = held.get(part);
@@ -41,15 +40,11 @@ export function prepareBoxTree(): AutoMoviePhysicsBoxTree.ITree {
         nextScratch,
         before.box,
       );
-      const heldBox: Float64Array = before.box;
-      heldBox[0] = nextScratch[0]!;
-      heldBox[1] = nextScratch[1]!;
-      heldBox[2] = nextScratch[2]!;
-      heldBox[3] = nextScratch[3]!;
-      heldBox[4] = nextScratch[4]!;
-      heldBox[5] = nextScratch[5]!;
+      const previous: Float64Array = before.box;
+      before.box = nextScratch;
       before.leaf = leaf;
-      leaf.exactBox = heldBox;
+      leaf.exactBox = nextScratch;
+      nextScratch = previous;
     },
     drop: (part): void => {
       const entry = held.get(part);
@@ -82,7 +77,13 @@ export function prepareBoxTree(): AutoMoviePhysicsBoxTree.ITree {
           )
             continue;
           if (node.left === null) {
-            if (doCrossingBoxesMeet(box, node.exactBox!)) visit(node.proxyId);
+            const exact: Float64Array = node.exactBox!;
+            if (
+              minX <= exact[3]! && exact[0]! <= maxX &&
+              minY <= exact[4]! && exact[1]! <= maxY &&
+              minZ <= exact[5]! && exact[2]! <= maxZ
+            )
+              visit(node.proxyId);
           } else {
             stack[top++] = node.left;
             stack[top++] = node.right!;
