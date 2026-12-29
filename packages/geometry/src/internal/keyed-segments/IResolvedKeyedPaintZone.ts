@@ -1,4 +1,4 @@
-import type { IAutoMovieColor, IAutoMovieVector2 } from "@automovie/interface";
+import type { IAutoMovieModelElement, IAutoMovieVector2 } from "@automovie/interface";
 
 /** Resolved extrusion side-face paint zone bound to its exact segment key. */
 export interface IResolvedKeyedPaintZone {
@@ -6,5 +6,5 @@ export interface IResolvedKeyedPaintZone {
   readonly segment: string;
   readonly points: readonly IAutoMovieVector2[];
   readonly material?: string;
-  readonly color?: IAutoMovieColor;
+  readonly color?: IAutoMovieModelElement["color"];
 }
