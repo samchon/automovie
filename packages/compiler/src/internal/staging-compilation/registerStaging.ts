@@ -22,6 +22,7 @@ import {
 import type { AutoMovieCompilerStagingCompilation as Compilation } from "../../services/AutoMovieCompilerStagingCompilation";
 import type { ICompilationInput } from "../motion-archive/ICompilationInput";
 import { findStaging } from "../motion-archive/findStaging";
+import { equalValues } from "../records/equalValues";
 import { scopedDeclarationKey } from "../records/scopedDeclarationKey";
 import { readStaging } from "../staging/readStaging";
 import { registerPasses } from "./registerPasses";
@@ -116,6 +117,82 @@ export function registerStaging(
   const identity = (request: Request): string => "id" in request
     ? scopedDeclarationKey(request.id, request.scope)
     : request.staging.id;
+
+  // Bounded per-session revision retention for `played` and `checkedReport` so an exact
+  // revert (`A -> B -> A`) of a declaration-referenced staging reuses the prior played motion
+  // and checked report with zero `playLegs`, `solvePose`, `checkBase`, `measureClearances` or
+  // `reportStaging` recomputation, while replaying every rig/inspect dependency on `context`
+  // so subsequent edits invalidate cleanly and ordered findings stay exact.
+  const MAX_RETAINED_PER_UNIT = 2;
+  const MAX_RETAINED_TOTAL = 8;
+  interface IRetainedRigCall {
+    readonly reference: Parameters<Compilation.IProps["rig"]>[1];
+    readonly options: Parameters<Compilation.IProps["rig"]>[2];
+    readonly answer: ReturnType<Compilation.IProps["rig"]>;
+  }
+  interface IRetainedPlayed {
+    readonly unit: string;
+    readonly resolvedStaging: IAutoMovieStaging;
+    readonly continues: IAutoMovieStagedState | null;
+    readonly demand: Compilation.IRequest["demand"];
+    readonly rigs: readonly IRetainedRigCall[];
+    readonly inspectInput: AutoMovieKinematicsStagingPlaying.ISeen | undefined;
+    readonly inspectFindings: readonly AutoMovieKinematicsStepPlaying.IFinding[];
+    readonly playResult: IAutoMovieStagingResult<
+      AutoMovieKinematicsStagingPlaying.IPlayed,
+      AutoMovieKinematicsStagingPlaying.IPlayed | null
+    >;
+  }
+  interface IRetainedReport {
+    readonly unit: string;
+    readonly playedValue: AutoMovieKinematicsStagingPlaying.IPlayed;
+    readonly effectiveReport: IAutoMovieStaging["report"];
+    readonly rawReported: AutoMovieKinematicsStagingPlaying.IReported;
+  }
+  const retainedPlayed: IRetainedPlayed[] = [];
+  const retainedReports: IRetainedReport[] = [];
+
+  const rememberEntry = <Entry extends { readonly unit: string }>(
+    list: Entry[],
+    entry: Entry,
+  ): void => {
+    const existingIndex = list.indexOf(entry);
+    if (existingIndex >= 0) list.splice(existingIndex, 1);
+    list.push(entry);
+    let unitCount = 0;
+    for (let i = list.length - 1; i >= 0; --i) {
+      if (list[i]!.unit !== entry.unit) continue;
+      ++unitCount;
+      if (unitCount > MAX_RETAINED_PER_UNIT) list.splice(i, 1);
+    }
+    while (list.length > MAX_RETAINED_TOTAL) list.shift();
+  };
+
+  const sameFindings = (
+    a: readonly unknown[] | undefined,
+    b: readonly unknown[] | undefined,
+  ): boolean => {
+    const left = a ?? [];
+    const right = b ?? [];
+    if (left === right) return true;
+    if (left.length !== right.length) return false;
+    for (let i = 0; i < left.length; ++i) {
+      if (left[i] !== right[i] && !equalValues(left[i], right[i])) return false;
+    }
+    return true;
+  };
+
+  const sameRigAnswer = (
+    a: ReturnType<Compilation.IProps["rig"]>,
+    b: ReturnType<Compilation.IProps["rig"]>,
+  ): boolean => {
+    if (a === b) return true;
+    if (a.success !== b.success) return false;
+    if (a.value !== b.value && !equalValues(a.value, b.value)) return false;
+    if (!sameFindings(a.success ? undefined : a.errors, b.success ? undefined : b.errors)) return false;
+    return sameFindings(a.warnings, b.warnings);
+  };
+
   // A session tracks the selected rows here. Neither a load sample nor another
   // product needs to read and encode them again to ask for this play.
   const played = props.records.record<
@@ -147,21 +224,82 @@ export function registerStaging(
             errors: named.errors,
             ...(named.warnings ? { warnings: named.warnings } : {}),
           };
-        const result = AutoMovieKinematicsStagingPlaying.play({
-          before,
-          passes: passes(context),
-          staging: named?.value ?? staging,
-          continues: continues ?? null,
-          demand,
-          rig: (reference, options) => props.rig(context, reference, options),
-          inspect: props.inspect
-            ? (played) => props.inspect!(context, played)
-            : undefined,
-        });
+        const resolvedStaging = named?.value ?? staging;
+        const unit = identity(request);
+        const normalizedContinues = continues ?? null;
+
+        let result: IAutoMovieStagingResult<
+          AutoMovieKinematicsStagingPlaying.IPlayed,
+          AutoMovieKinematicsStagingPlaying.IPlayed | null
+        > | undefined;
+        for (let i = retainedPlayed.length - 1; i >= 0; --i) {
+          const cand = retainedPlayed[i]!;
+          if (cand.unit !== unit) continue;
+          if (
+            !equalValues(cand.resolvedStaging, resolvedStaging) ||
+            !equalValues(cand.continues, normalizedContinues) ||
+            !equalValues(cand.demand, demand)
+          ) {
+            continue;
+          }
+          let rigsMatch = true;
+          for (let r = 0; r < cand.rigs.length; ++r) {
+            const recorded = cand.rigs[r]!;
+            const currentRig = props.rig(context, recorded.reference, recorded.options);
+            if (!sameRigAnswer(currentRig, recorded.answer)) {
+              rigsMatch = false;
+              break;
+            }
+          }
+          if (!rigsMatch) continue;
+          if (props.inspect !== undefined && cand.inspectInput !== undefined) {
+            const currentInspect = props.inspect(context, cand.inspectInput);
+            if (!sameFindings(currentInspect, cand.inspectFindings)) continue;
+          }
+          rememberEntry(retainedPlayed, cand);
+          result = cand.playResult;
+          break;
+        }
+
+        if (result === undefined) {
+          const rigCalls: IRetainedRigCall[] = [];
+          let inspectInput: AutoMovieKinematicsStagingPlaying.ISeen | undefined;
+          let inspectFindings: readonly AutoMovieKinematicsStepPlaying.IFinding[] = [];
+          result = AutoMovieKinematicsStagingPlaying.play({
+            before,
+            passes: passes(context),
+            staging: resolvedStaging,
+            continues: normalizedContinues,
+            demand,
+            rig: (reference, options) => {
+              const answer = props.rig(context, reference, options);
+              rigCalls.push({ reference, options, answer });
+              return answer;
+            },
+            inspect: props.inspect
+              ? (seen) => {
+                  inspectInput = seen;
+                  const out = props.inspect!(context, seen);
+                  inspectFindings = out;
+                  return out;
+                }
+              : undefined,
+          });
+          rememberEntry(retainedPlayed, {
+            unit,
+            resolvedStaging,
+            continues: normalizedContinues,
+            demand,
+            rigs: rigCalls,
+            inspectInput,
+            inspectFindings,
+            playResult: result,
+          });
+        }
+
         let finalValue = result.value;
         let axisFindings: readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
         if (finalValue !== null && resolveEnvironmentAxes) {
-          const resolvedStaging = named?.value ?? staging;
           const hasSets: boolean = resolvedStaging.statements.some((s) => s.type === "set");
           const hasInherited: boolean =
             continues?.environmentStates !== undefined &&
@@ -338,13 +476,33 @@ export function registerStaging(
         : { ...drawn, value: report };
     }
     const bound = authoredReport && resolveReport?.(context, baseStaging.staging, authoredReport);
-    const staging = withAuthoredReport(baseStaging, bound?.requests ?? authoredReport);
-    const result = AutoMovieKinematicsStagingPlaying.report(passes(context), {
-      ...drawn.value,
-      reportBasis: reportBasis.type === "played"
-        ? { ...reportBasis, timed: { ...reportBasis.timed, staging } }
-        : { ...reportBasis, staging },
-    });
+    const effectiveReport = bound?.requests ?? authoredReport;
+    const unit = identity(request);
+    let result: AutoMovieKinematicsStagingPlaying.IReported | undefined;
+    for (let i = retainedReports.length - 1; i >= 0; --i) {
+      const cand = retainedReports[i]!;
+      if (cand.unit !== unit) continue;
+      if (cand.playedValue !== drawn.value) continue;
+      if (!equalValues(cand.effectiveReport, effectiveReport)) continue;
+      rememberEntry(retainedReports, cand);
+      result = cand.rawReported;
+      break;
+    }
+    if (result === undefined) {
+      const staging = withAuthoredReport(baseStaging, effectiveReport);
+      result = AutoMovieKinematicsStagingPlaying.report(passes(context), {
+        ...drawn.value,
+        reportBasis: reportBasis.type === "played"
+          ? { ...reportBasis, timed: { ...reportBasis.timed, staging } }
+          : { ...reportBasis, staging },
+      });
+      rememberEntry(retainedReports, {
+        unit,
+        playedValue: drawn.value,
+        effectiveReport,
+        rawReported: result,
+      });
+    }
     const reported = bound ? bound.restore(result) : result;
     const all = AutoMovieKinematicsFindingPlacing.distinct([
       ...AutoMovieKinematicsFindingPlacing.read(drawn),

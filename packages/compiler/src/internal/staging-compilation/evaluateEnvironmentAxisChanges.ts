@@ -786,13 +786,56 @@ export function evaluateEnvironmentAxisChanges(
     return prepared.value;
   };
 
+  const distTol: number = Math.max(staging.tolerance.distance, 1e-6);
   const maxChord: number = Math.max(staging.tolerance.distance * 25, 0.05);
+  const maxSagitta: number = Math.max(staging.tolerance.distance * 2, 0.002);
+
+  const collectCurveKnots = (
+    bodyIndex: number,
+    fromSecond: number,
+    toSecond: number,
+  ): readonly number[] => {
+    const body = motion.bodies[bodyIndex];
+    if (!body) return [];
+    const knots: number[] = [];
+    for (const placement of body.placements) {
+      if (placement.interval.end <= fromSecond + timeTol || placement.interval.start >= toSecond - timeTol) {
+        continue;
+      }
+      if (placement.interval.start > fromSecond + timeTol && placement.interval.start < toSecond - timeTol) {
+        knots.push(placement.interval.start);
+      }
+      if (placement.interval.end > fromSecond + timeTol && placement.interval.end < toSecond - timeTol) {
+        knots.push(placement.interval.end);
+      }
+      const curve = motion.curves[placement.place];
+      if (!curve || curve.times.length < 2) continue;
+      const times = curve.times;
+      const period: number = times[times.length - 1]! - times[0]!;
+      const passes: number = curve.repeats ? curve.repeats.count : 1;
+      for (let pass: number = 0; pass < passes; ++pass) {
+        const offset: number = pass * period;
+        if (times[0]! + offset >= toSecond - timeTol) break;
+        if (times[times.length - 1]! + offset <= fromSecond + timeTol) continue;
+        for (let i: number = 0; i < times.length; ++i) {
+          const t: number = times[i]! + offset;
+          if (t > fromSecond + timeTol && t < toSecond - timeTol) {
+            knots.push(t);
+          }
+        }
+      }
+    }
+    knots.sort((a, b) => a - b);
+    return knots;
+  };
+
   const sampleCompiledSpan = (
     bodyIndex: number,
     fromSecond: number,
     toSecond: number,
-  ): readonly IAutoMovieVector3[] => {
+  ): { readonly points: readonly IAutoMovieVector3[]; readonly hadAbsent: boolean } => {
     const reader = getMotionReader(bodyIndex);
+    let hadAbsent: boolean = false;
     const readAt = (sec: number, side: AutoMovieCompilerSide): IAutoMovieVector3 | null => {
       const sample = reader.read({ second: sec, side });
       const bodySample = sample.bodies[bodyIndex];
@@ -803,20 +846,41 @@ export function evaluateEnvironmentAxisChanges(
           z: bodySample.frames[2]!,
         };
       }
+      hadAbsent = true;
       return null;
     };
     const span: number = Math.max(0, toSecond - fromSecond);
-    if (span <= timeTol) return [];
+    if (span <= timeTol) return { points: [], hadAbsent: false };
     const baseStep: number = Math.max(staging.tolerance.time * 100, 0.1);
     const initialSegments: number = Math.max(4, Math.ceil(span / baseStep));
+    const gridTimes: number[] = [fromSecond, toSecond];
+    for (let s: number = 1; s < initialSegments; ++s) {
+      gridTimes.push(fromSecond + (span * s) / initialSegments);
+    }
+    for (const knot of collectCurveKnots(bodyIndex, fromSecond, toSecond)) {
+      gridTimes.push(knot);
+    }
+    gridTimes.sort((a, b) => a - b);
+    const uniqueTimes: number[] = [gridTimes[0]!];
+    for (let i: number = 1; i < gridTimes.length; ++i) {
+      if (gridTimes[i]! - uniqueTimes[uniqueTimes.length - 1]! > timeTol) {
+        uniqueTimes.push(gridTimes[i]!);
+      }
+    }
+    if (uniqueTimes[uniqueTimes.length - 1]! < toSecond - timeTol) {
+      uniqueTimes.push(toSecond);
+    } else {
+      uniqueTimes[uniqueTimes.length - 1] = toSecond;
+    }
+
     const samples: { readonly t: number; readonly p: IAutoMovieVector3 }[] = [];
-    for (let s: number = 0; s <= initialSegments; ++s) {
-      const sec: number = fromSecond + (span * s) / initialSegments;
-      const side: AutoMovieCompilerSide = s === initialSegments ? "left" : "right";
+    for (let s: number = 0; s < uniqueTimes.length; ++s) {
+      const sec: number = uniqueTimes[s]!;
+      const side: AutoMovieCompilerSide = s === uniqueTimes.length - 1 ? "left" : "right";
       const pt = readAt(sec, side);
       if (pt !== null) samples.push({ t: sec, p: pt });
     }
-    if (samples.length < 2) return samples.map((s) => s.p);
+    if (samples.length < 2) return { points: samples.map((s) => s.p), hadAbsent };
 
     const out: IAutoMovieVector3[] = [samples[0]!.p];
     const bisect = (
@@ -826,17 +890,30 @@ export function evaluateEnvironmentAxisChanges(
       p1: IAutoMovieVector3,
       depth: number,
     ): void => {
-      const chord: number = AutoMovieGeometryMath.hypot(
-        p1.x - p0.x,
-        AutoMovieGeometryMath.hypot(p1.y - p0.y, p1.z - p0.z),
-      );
-      if (chord > maxChord && depth < 12 && t1 - t0 > timeTol * 2) {
-        const tm: number = 0.5 * (t0 + t1);
-        const pm = readAt(tm, "right");
-        if (pm !== null) {
-          bisect(t0, p0, tm, pm, depth + 1);
-          bisect(tm, pm, t1, p1, depth + 1);
-          return;
+      if (depth < 12 && t1 - t0 > timeTol * 2) {
+        const chord: number = AutoMovieGeometryMath.hypot(
+          p1.x - p0.x,
+          AutoMovieGeometryMath.hypot(p1.y - p0.y, p1.z - p0.z),
+        );
+        // Always probe the midpoint for shallow intervals so curved excursions whose endpoints
+        // coincide (`chord <= maxChord`) cannot tunnel past a blocker near the excursion apex.
+        if (chord > maxChord || depth < 2) {
+          const tm: number = 0.5 * (t0 + t1);
+          const pm = readAt(tm, "right");
+          if (pm !== null) {
+            const mx: number = 0.5 * (p0.x + p1.x);
+            const my: number = 0.5 * (p0.y + p1.y);
+            const mz: number = 0.5 * (p0.z + p1.z);
+            const sagitta: number = AutoMovieGeometryMath.hypot(
+              pm.x - mx,
+              AutoMovieGeometryMath.hypot(pm.y - my, pm.z - mz),
+            );
+            if (chord > maxChord || sagitta > maxSagitta) {
+              bisect(t0, p0, tm, pm, depth + 1);
+              bisect(tm, pm, t1, p1, depth + 1);
+              return;
+            }
+          }
         }
       }
       out.push(p1);
@@ -844,12 +921,12 @@ export function evaluateEnvironmentAxisChanges(
     for (let i: number = 0; i + 1 < samples.length; ++i) {
       bisect(samples[i]!.t, samples[i]!.p, samples[i + 1]!.t, samples[i + 1]!.p, 0);
     }
-    return out;
+    return { points: out, hadAbsent };
   };
 
   // Check each active route over each piecewise-constant timeline span strictly after route start
-  // against ONLY placements newly active during that span (so blockers removed before arrival never
-  // produce false positives).
+  // against placements newly active OR moved/resized during that span (so blockers removed before
+  // arrival never produce false positives while same-id moved blockers are still caught).
   for (const rc of routeChecks) {
     const startSnap = sampleEnvironmentState(timeline, rc.startSecond, "right");
     const startGrouped = startSnap ? groupChoicesByBody(startSnap.choices) : new Map();
@@ -863,8 +940,11 @@ export function evaluateEnvironmentAxisChanges(
       if (spanEnd <= spanStart + timeTol) continue;
 
       let spanWaypoints: readonly IAutoMovieVector3[] = [];
+      let spanHadAbsent: boolean = false;
       if (rc.moverBodyIndex !== undefined) {
-        spanWaypoints = sampleCompiledSpan(rc.moverBodyIndex, spanStart, spanEnd);
+        const sampled = sampleCompiledSpan(rc.moverBodyIndex, spanStart, spanEnd);
+        spanWaypoints = sampled.points;
+        spanHadAbsent = sampled.hadAbsent;
       }
       if (spanWaypoints.length < 2 && rc.waypoints !== undefined) {
         const dur: number = rc.endSecond - rc.startSecond;
@@ -872,9 +952,9 @@ export function evaluateEnvironmentAxisChanges(
         const f1: number = (spanEnd - rc.startSecond) / dur;
         spanWaypoints = polylineSubSpan(rc.waypoints, f0, f1);
       }
-      if (spanWaypoints.length < 2) continue;
 
       const activeGrouped = groupChoicesByBody(snap.choices);
+      let hadChangedBlockers: boolean = false;
       for (const bodyId of rc.targetBodyIds) {
         const startEntries = startGrouped.get(bodyId);
         const activeEntries = activeGrouped.get(bodyId);
@@ -882,9 +962,18 @@ export function evaluateEnvironmentAxisChanges(
         const startLayout = layoutCache.get(bodyStateKey(bodyId, startEntries));
         const activeLayout = layoutCache.get(bodyStateKey(bodyId, activeEntries));
         if (!startLayout || !activeLayout) continue;
-        const startIds = new Set(startLayout.placements.map((p) => p.id));
-        const activeAdded = activeLayout.placements.filter((p) => !startIds.has(p.id) && p.bounds !== null);
-        for (const blocker of activeAdded) {
+        const startBoundsById = new Map<string, IAutoMovieWorldBounds | null>();
+        for (const p of startLayout.placements) {
+          startBoundsById.set(p.id, p.bounds);
+        }
+        const activeChanged = activeLayout.placements.filter((p) => {
+          if (p.bounds === null) return false;
+          if (!startBoundsById.has(p.id)) return true;
+          return !sameBounds(startBoundsById.get(p.id) ?? null, p.bounds, distTol);
+        });
+        if (activeChanged.length > 0) hadChangedBlockers = true;
+        if (spanWaypoints.length < 2) continue;
+        for (const blocker of activeChanged) {
           if (routeSegmentHitsBounds(spanWaypoints, blocker.bounds!)) {
             findings.push(
               axisFinding(
@@ -901,6 +990,19 @@ export function evaluateEnvironmentAxisChanges(
           }
         }
         if (blockedReported) break;
+      }
+      if (!blockedReported && spanHadAbsent && hadChangedBlockers) {
+        findings.push(
+          axisFinding(
+            staging.id,
+            "missed",
+            rc.statementIndex !== undefined ? ["statements", rc.statementIndex] : ["statements"],
+            rc.id,
+            `Route "${rc.id}" remainder could not be verified after environment state change at ${snap.from} s because the moving body was absent during [${spanStart}, ${spanEnd}] s.`,
+            "Ensure the moving body exists across the route interval or end the route before the change.",
+          ),
+        );
+        blockedReported = true;
       }
       if (blockedReported) break;
     }
@@ -1062,6 +1164,22 @@ function sampleEnvironmentState(
     }
   }
   return chosen;
+}
+
+function sameBounds(
+  a: IAutoMovieWorldBounds | null,
+  b: IAutoMovieWorldBounds,
+  tolerance: number,
+): boolean {
+  if (a === null) return false;
+  return (
+    Math.abs(a.min.x - b.min.x) <= tolerance &&
+    Math.abs(a.min.y - b.min.y) <= tolerance &&
+    Math.abs(a.min.z - b.min.z) <= tolerance &&
+    Math.abs(a.max.x - b.max.x) <= tolerance &&
+    Math.abs(a.max.y - b.max.y) <= tolerance &&
+    Math.abs(a.max.z - b.max.z) <= tolerance
+  );
 }
 
 function restsOnBounds(

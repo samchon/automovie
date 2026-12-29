@@ -19,6 +19,7 @@ import { collectionKey } from "./internal/records/inputs/collectionKey";
 import { createSession } from "./internal/session/createSession";
 import { productionServices } from "./internal/session/productionServices";
 import { createStorage } from "./internal/test/createStorage";
+import { createRowRig } from "./internal/test/trial/createRowRig";
 import { stageLimbWalk } from "./internal/test/trial/stageLimbWalk";
 import { evaluateEnvironmentAxisChanges } from "./internal/staging-compilation/evaluateEnvironmentAxisChanges";
 
@@ -1911,6 +1912,291 @@ describe("What a staging wants to have reported", (): void => {
       assert.deepEqual(envIdsOf(aliasedBefore), ["bench", "lamp", "stall_open"]);
       assert.deepEqual(envIdsOf(aliasedAfter), ["lamp", "stall_rubble"]);
       assert.deepEqual(envIdsOf(aliasedWarm), ["lamp", "stall_rubble"]);
+
+      // 16. Curved excursion with coinciding endpoints (`t=1.2 -> 1.7 -> 2.2` returning to start)
+      //     must still detect newly active `puddle` at the excursion apex `(2, 0.02, 2)`, while an
+      //     identical excursion clear of `puddle` (`z=6`) passes cleanly.
+      const makeExcursionStaging = (id: string, z: number): IAutoMovieStaging => ({
+        type: "staging",
+        id,
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.01 },
+        gravity: { x: 0, y: -9.81, z: 0 },
+        clearance: null,
+        end: { type: "instant", id: "stop" },
+        bodies: [
+          { id: "market", rig: { type: "reference", target: "environment", id: "market" }, fixed: true, start: { in: { type: "world" }, place: origin } },
+          { id: "walker", rig: { type: "reference", target: "rig", id: "ball" }, start: { in: { type: "world" }, place: { position: { x: 0, y: 0.02, z }, rotation: still } } },
+        ],
+        statements: [
+          { type: "instant", id: "start", at: { type: "second", second: 0 } },
+          { type: "instant", id: "crash", at: { type: "second", second: 0.2 } },
+          { type: "instant", id: "t1", at: { type: "second", second: 1.2 } },
+          { type: "instant", id: "apex", at: { type: "second", second: 1.7 } },
+          { type: "instant", id: "t2", at: { type: "second", second: 2.2 } },
+          { type: "instant", id: "stop", at: { type: "second", second: 4.2 } },
+          { type: "set", id: "rainExcursion", occurrence: ["market"], axis: "weather", to: "rain", at: { type: "instant", id: "crash" } },
+          {
+            type: "path",
+            id: "excursionPath",
+            during: { type: "interval", from: { type: "instant", id: "start" }, to: { type: "instant", id: "stop" } },
+            course: {
+              type: "points",
+              frame: { type: "body", body: "walker" },
+              in: { type: "world" },
+              points: [
+                { place: { x: 0, y: 0.02, z }, at: { type: "instant", id: "start" } },
+                { place: { x: 0, y: 0.02, z }, at: { type: "instant", id: "t1" } },
+                { place: { x: 2, y: 0.02, z }, at: { type: "instant", id: "apex" } },
+                { place: { x: 0, y: 0.02, z }, at: { type: "instant", id: "t2" } },
+                { place: { x: 0, y: 0.02, z }, at: { type: "instant", id: "stop" } },
+              ],
+              attitude: { type: "free" },
+            },
+            pace: { type: "keyed" },
+          },
+        ],
+      });
+      const excursionBlocked = makeExcursionStaging("excursion-blocked", 2);
+      const excursionClear = makeExcursionStaging("excursion-clear", 6);
+      assert.ok(compiler.add(excursionBlocked).success && compiler.add(excursionClear).success);
+      const excursionBlockedRes = compiler.staging.compile({ staging: "excursion-blocked" });
+      assert.equal(excursionBlockedRes.success, false, "Curved excursion with coinciding endpoints must detect apex blocker");
+      assert.ok(
+        excursionBlockedRes.errors.some((e) => e.kind === "missed" && e.reason.includes("excursionPath") && e.reason.includes("puddle")),
+        JSON.stringify(excursionBlockedRes.errors),
+      );
+      const excursionClearRes = compiler.staging.compile({ staging: "excursion-clear" });
+      assert.ok(excursionClearRes.success, JSON.stringify(excursionClearRes.success ? null : excursionClearRes.errors));
+
+      // 17. Same-id moved blocker: a placement that keeps the same entry id across an axis
+      //     switch while moving onto the remaining route must be detected, while a clear path passes.
+      const slidingGateEnv: IAutoMovieEnvironmentDeclaration = {
+        type: "environment",
+        id: "sliding-gate-env",
+        axes: { gate: ["open", "closed"] },
+        choices: { gate: "open" },
+        entries: [
+          {
+            type: "place",
+            id: "gate",
+            when: { axis: "gate", option: "open" },
+            place: { offset: { x: 2, y: 0, z: 6 } },
+            content: {
+              type: "mass",
+              height: 2,
+              finish,
+              outline: { type: "rectangle", x: -0.5, z: -0.5, width: 1, depth: 1 },
+            },
+          },
+          {
+            type: "place",
+            id: "gate",
+            when: { axis: "gate", option: "closed" },
+            place: { offset: { x: 2, y: 0, z: 2 } },
+            content: {
+              type: "mass",
+              height: 2,
+              finish,
+              outline: { type: "rectangle", x: -0.5, z: -0.5, width: 1, depth: 1 },
+            },
+          },
+        ],
+      };
+      const makeGateStaging = (id: string, z: number): IAutoMovieStaging => ({
+        type: "staging",
+        id,
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        gravity: { x: 0, y: -9.81, z: 0 },
+        clearance: null,
+        end: { type: "instant", id: "stop" },
+        bodies: [
+          { id: "gateEnv", rig: { type: "reference", target: "environment", id: "sliding-gate-env" }, fixed: true, start: { in: { type: "world" }, place: origin } },
+          { id: "walker", rig: { type: "reference", target: "rig", id: "ball" }, start: { in: { type: "world" }, place: { position: { x: 0, y: 0.02, z }, rotation: still } } },
+        ],
+        statements: [
+          { type: "instant", id: "start", at: { type: "second", second: 0 } },
+          { type: "instant", id: "closeGate", at: { type: "second", second: 0.5 } },
+          { type: "instant", id: "stop", at: { type: "second", second: 2.0 } },
+          { type: "set", id: "shutGate", occurrence: ["gateEnv"], axis: "gate", to: "closed", at: { type: "instant", id: "closeGate" } },
+          {
+            type: "path",
+            id: "walkGate",
+            during: { type: "interval", from: { type: "instant", id: "start" }, to: { type: "instant", id: "stop" } },
+            course: {
+              type: "points",
+              frame: { type: "body", body: "walker" },
+              in: { type: "world" },
+              points: [
+                { place: { x: 0, y: 0.02, z } },
+                { place: { x: 4, y: 0.02, z } },
+              ],
+              attitude: { type: "free" },
+            },
+            pace: { type: "even", ramp: 0.1 },
+          },
+        ],
+      });
+      assert.ok(
+        compiler.add(slidingGateEnv).success &&
+        compiler.add(makeGateStaging("gate-moved-blocked", 2)).success &&
+        compiler.add(makeGateStaging("gate-moved-clear", 10)).success,
+      );
+      const gateBlockedRes = compiler.staging.compile({ staging: "gate-moved-blocked" });
+      assert.equal(gateBlockedRes.success, false, "Same-id moved blocker on remaining route must fail");
+      assert.ok(
+        gateBlockedRes.errors.some((e) => e.kind === "missed" && e.reason.includes("walkGate") && e.reason.includes("gate")),
+        JSON.stringify(gateBlockedRes.errors),
+      );
+      const gateClearRes = compiler.staging.compile({ staging: "gate-moved-clear" });
+      assert.ok(gateClearRes.success, JSON.stringify(gateClearRes.success ? null : gateClearRes.errors));
+    } finally {
+      compiler.close();
+    }
+  });
+
+  test("reuses played motion and checked report across exact revert while invalidating on rig or report edits", () => {
+    const events: { readonly type: string; readonly name: string }[] = [];
+    const compiler = new AutoMovieCompiler({
+      observe: ({ type, name }) => {
+        if (type === "execute" || type === "service") events.push({ type, name });
+      },
+    });
+    const countEvent = (type: string, name: string): number =>
+      events.filter((e) => e.type === type && e.name === name).length;
+    const still = { x: 0, y: 0, z: 0, w: 1 } as const;
+    const makeRig = (acceleration: number): IAutoMovieRig =>
+      createRowRig("revert-arm", ["bend"], { acceleration });
+    const makeStaging = (
+      id: string,
+      targetDeg: number,
+      report?: IAutoMovieStaging["report"],
+    ): IAutoMovieStaging => ({
+      type: "staging",
+      id,
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      gravity: { x: 0, y: -9.81, z: 0 },
+      clearance: null,
+      end: { type: "instant", id: "end" },
+      ...(report !== undefined ? { report } : {}),
+      bodies: [
+        {
+          id: "arm",
+          rig: { type: "reference", target: "rig", id: "revert-arm" },
+          fixed: true,
+          start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still } },
+        },
+      ],
+      statements: [
+        { type: "instant", id: "start", at: { type: "second", second: 0 } },
+        { type: "instant", id: "end", at: { type: "second", second: 1 } },
+        {
+          type: "base",
+          id: "swing",
+          body: "arm",
+          during: { type: "interval", from: { type: "instant", id: "start" }, to: { type: "instant", id: "end" } },
+          pace: { type: "keyed" },
+          keys: [
+            { at: { type: "instant", id: "start" }, values: [{ of: "bend", axis: "turn", value: 0, rate: 0 }] },
+            { at: { type: "instant", id: "end" }, values: [{ of: "bend", axis: "turn", value: targetDeg, rate: 0 }] },
+          ],
+        },
+      ],
+    });
+
+    try {
+      const rig1 = makeRig(32);
+      const stagingA = makeStaging("revert-walk", 4);
+      const stagingB = makeStaging("revert-walk", -4);
+      assert.ok(compiler.replace([rig1, stagingA]).success);
+
+      // 1. Cold compile executes base check and report passes (positive control).
+      events.length = 0;
+      const cold = compiler.staging.compile({ staging: "revert-walk" });
+      assert.ok(cold.success, JSON.stringify(cold.success ? null : cold.errors));
+      assert.ok(countEvent("service", "stagingCompilation.check") > 0, "Cold compile must run base checks");
+      assert.ok(countEvent("execute", "stagingCompilation.report") > 0, "Cold compile must run report");
+
+      // 2. Edit staging A -> B recomputes.
+      assert.ok(compiler.update(stagingB).success);
+      events.length = 0;
+      const edited = compiler.staging.compile({ staging: "revert-walk" });
+      assert.ok(edited.success, JSON.stringify(edited.success ? null : edited.errors));
+      assert.notDeepEqual(edited.value.motion, cold.value.motion);
+      assert.ok(countEvent("service", "stagingCompilation.check") > 0, "Edit must run base checks");
+
+      // 3. Exact revert B -> A reuses played motion and checked report with ZERO check/clearance/pose/report work!
+      assert.ok(compiler.update(stagingA).success);
+      events.length = 0;
+      const reverted = compiler.staging.compile({ staging: "revert-walk" });
+      assert.deepEqual(reverted, cold);
+      assert.equal(countEvent("service", "stagingCompilation.check"), 0, "Exact revert must run 0 base checks");
+      assert.equal(countEvent("service", "stagingCompilation.clearances"), 0, "Exact revert must run 0 clearance measures");
+      assert.equal(countEvent("execute", "stagingCompilation.pose"), 0, "Exact revert must execute 0 pose solves");
+      assert.equal(countEvent("execute", "stagingCompilation.report"), 0, "Exact revert must execute 0 staging reports");
+
+      // 4. Negative control: editing the referenced rig after revert MUST invalidate played & report.
+      assert.ok(compiler.update(makeRig(64)).success);
+      events.length = 0;
+      const rigEdited = compiler.staging.compile({ staging: "revert-walk" });
+      assert.ok(rigEdited.success, JSON.stringify(rigEdited.success ? null : rigEdited.errors));
+      assert.ok(countEvent("service", "stagingCompilation.check") > 0, "Rig edit after revert must invalidate and run base checks");
+
+      // 5. Negative control: report-only edit invalidates checkedReport while keeping played checks/clearances at 0.
+      assert.ok(compiler.update(makeStaging("revert-walk", 4, ["corrections"])).success);
+      events.length = 0;
+      const reportEdited = compiler.staging.compile({ staging: "revert-walk" });
+      assert.ok(reportEdited.success, JSON.stringify(reportEdited.success ? null : reportEdited.errors));
+      assert.equal(countEvent("service", "stagingCompilation.check"), 0, "Report-only edit must not rerun base checks");
+      assert.equal(countEvent("service", "stagingCompilation.clearances"), 0, "Report-only edit must not rerun clearances");
+      assert.ok(countEvent("execute", "stagingCompilation.report") > 0, "Report-only edit must execute staging report");
+
+      // 6. Failed finding-bearing staging exact revert preserves exact ordered errors with ZERO check/report work!
+      const failingA: IAutoMovieStaging = {
+        ...makeStaging("revert-failing", 20),
+        statements: [
+          { type: "instant", id: "start", at: { type: "second", second: 0 } },
+          { type: "instant", id: "end", at: { type: "second", second: 1 } },
+          {
+            type: "keys",
+            id: "fastTurn",
+            body: "arm",
+            pace: { type: "eased" },
+            keys: [
+              { at: { type: "instant", id: "start" }, values: [{ of: "bend", axis: "turn", value: 0, rate: 0 }] },
+              { at: { type: "instant", id: "end" }, values: [{ of: "bend", axis: "turn", value: 20, rate: 0 }] },
+            ],
+          },
+        ],
+      };
+      const failingB: IAutoMovieStaging = {
+        ...failingA,
+        statements: [
+          failingA.statements[0]!,
+          failingA.statements[1]!,
+          {
+            type: "keys",
+            id: "fastTurn",
+            body: "arm",
+            pace: { type: "eased" },
+            keys: [
+              { at: { type: "instant", id: "start" }, values: [{ of: "bend", axis: "turn", value: 0, rate: 0 }] },
+              { at: { type: "instant", id: "end" }, values: [{ of: "bend", axis: "turn", value: 30, rate: 0 }] },
+            ],
+          },
+        ],
+      };
+      assert.ok(compiler.add(failingA).success);
+      const failCold = compiler.staging.compile({ staging: "revert-failing" });
+      assert.equal(failCold.success, false, "Prescribed eased turn exceeding acceleration limit must fail");
+      assert.ok(compiler.update(failingB).success);
+      const failEdited = compiler.staging.compile({ staging: "revert-failing" });
+      assert.equal(failEdited.success, false);
+      assert.ok(compiler.update(failingA).success);
+      events.length = 0;
+      const failReverted = compiler.staging.compile({ staging: "revert-failing" });
+      assert.deepEqual(failReverted, failCold);
+      assert.equal(countEvent("service", "stagingCompilation.check"), 0, "Failing exact revert must run 0 base checks");
+      assert.equal(countEvent("execute", "stagingCompilation.report"), 0, "Failing exact revert must run 0 reports");
     } finally {
       compiler.close();
     }
