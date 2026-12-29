@@ -1,4 +1,5 @@
-import type { IKeyedPaintZone } from "./IKeyedPaintZone";
+import type { IAutoMovieModelShapeExtrusion } from "@automovie/interface";
+
 import type { IKeyedSegmentFault } from "./IKeyedSegmentFault";
 import type { IResolvedKeyedPaintZone } from "./IResolvedKeyedPaintZone";
 import type { ISampledKeyedChain } from "./ISampledKeyedChain";
@@ -11,7 +12,7 @@ import type { ISampledKeyedSegment } from "./ISampledKeyedSegment";
  */
 export function resolveKeyedPaintZones(
   chain: ISampledKeyedChain,
-  zones: readonly IKeyedPaintZone[],
+  zones: readonly IAutoMovieModelShapeExtrusion.IPaintZone[],
   basePath: readonly (string | number)[] = [],
   onLookup?: () => void,
 ): {
@@ -22,7 +23,7 @@ export function resolveKeyedPaintZones(
   const faults: IKeyedSegmentFault[] = [];
 
   for (let i = 0; i < zones.length; ++i) {
-    const zone: IKeyedPaintZone = zones[i]!;
+    const zone: IAutoMovieModelShapeExtrusion.IPaintZone = zones[i]!;
     onLookup?.();
     const segment: ISampledKeyedSegment | undefined = chain.byKey.get(zone.segment);
     if (!segment) {

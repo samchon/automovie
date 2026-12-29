@@ -10,6 +10,7 @@ import { MODEL_ARC_FIELD } from "./MODEL_ARC_FIELD";
 import { MODEL_BOW_FIELD } from "./MODEL_BOW_FIELD";
 import { MODEL_CLEAR_FIELD } from "./MODEL_CLEAR_FIELD";
 import { MODEL_ELLIPTIC_ARC_FIELD } from "./MODEL_ELLIPTIC_ARC_FIELD";
+import { MODEL_KEYED_CHAIN_FIELD } from "./MODEL_KEYED_CHAIN_FIELD";
 import { MODEL_LENGTH_FIELD } from "./MODEL_LENGTH_FIELD";
 import { MODEL_OUTLINE_POINT_FIELD } from "./MODEL_OUTLINE_POINT_FIELD";
 import { MODEL_OVAL_SECTION_FIELD } from "./MODEL_OVAL_SECTION_FIELD";
@@ -210,6 +211,18 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
       type: MODEL_PLACE.fixed,
       outer: { list: MODEL_OUTLINE_POINT_FIELD },
       holes: { list: { list: MODEL_OUTLINE_POINT_FIELD } },
+      keyedOuter: MODEL_KEYED_CHAIN_FIELD,
+      keyedHoles: { list: MODEL_KEYED_CHAIN_FIELD },
+      paintZones: {
+        list: {
+          fields: {
+            id: MODEL_PLACE.word,
+            segment: MODEL_PLACE.word,
+            material: MODEL_PLACE.word,
+            color: MODEL_PLACE.word,
+          },
+        },
+      },
       wall: {
         fields: { thickness: MODEL_PLACE.metres, open: MODEL_PLACE.fixed },
       },

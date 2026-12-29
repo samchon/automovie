@@ -1,6 +1,7 @@
 import type { IAutoMovieModelShapeSkin } from "@automovie/interface";
 
 import { MODEL_ANCHOR_FIELD } from "./MODEL_ANCHOR_FIELD";
+import { MODEL_KEYED_CHAIN_FIELD } from "./MODEL_KEYED_CHAIN_FIELD";
 import { MODEL_LENGTH_FIELD } from "./MODEL_LENGTH_FIELD";
 import { MODEL_OVAL_SECTION_FIELD } from "./MODEL_OVAL_SECTION_FIELD";
 import { MODEL_PLACE } from "./MODEL_PLACE";
@@ -66,6 +67,8 @@ export const MODEL_SKIN_FIELD: ModelField.IRecord<IAutoMovieModelShapeSkin> = {
               list: {
                 fields: {
                   ...MODEL_OVAL_SECTION_FIELD.fields,
+                  key: MODEL_PLACE.word,
+                  chain: MODEL_KEYED_CHAIN_FIELD,
                   at: MODEL_ANCHOR_FIELD,
                   normal: modelAxesField(null),
                   influences: {

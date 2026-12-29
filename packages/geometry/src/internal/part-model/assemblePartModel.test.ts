@@ -1,6 +1,8 @@
 import { nclose } from "@automovie/config";
 import type {
+  IAutoMovieKeyedChain,
   IAutoMovieModelRig,
+  IAutoMovieModelShapeExtrusion,
   IAutoMoviePartAssembly,
   IAutoMoviePartFrameOnly,
   IAutoMoviePartLeaf,
@@ -14,8 +16,6 @@ import type { IAutoMovieGeometryPartPoseReader } from "../../model/IAutoMovieGeo
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
-import type { IKeyedChain } from "../keyed-segments/IKeyedChain";
-import type { IKeyedPaintZone } from "../keyed-segments/IKeyedPaintZone";
 import { matchKeyedStations } from "../keyed-segments/matchKeyedStations";
 import { resolveKeyedPaintZones } from "../keyed-segments/resolveKeyedPaintZones";
 import { sampleKeyedChain } from "../keyed-segments/sampleKeyedChain";
@@ -4136,7 +4136,7 @@ test("keeps a painted face when a segment is inserted", () => {
   assert.notDeepEqual(unnamedBefore[2], unnamedAfter[2]);
 
   // 1. Keyed extrusion outline + paint zone: inserting a new segment before the 3rd keeps paint on its authored face.
-  const baseChain: IKeyedChain = {
+  const baseChain: IAutoMovieKeyedChain = {
     start: { x: 0, y: 0 },
     closed: true,
     segments: [
@@ -4146,7 +4146,7 @@ test("keeps a painted face when a segment is inserted", () => {
       { type: "line", key: "left", to: { x: 0, y: 0 } },
     ],
   };
-  const editedChain: IKeyedChain = {
+  const editedChain: IAutoMovieKeyedChain = {
     start: { x: 0, y: 0 },
     closed: true,
     segments: [
@@ -4157,7 +4157,7 @@ test("keeps a painted face when a segment is inserted", () => {
       { type: "line", key: "left", to: { x: 0, y: 0 } },
     ],
   };
-  const paintZones: readonly IKeyedPaintZone[] = [
+  const paintZones: readonly IAutoMovieModelShapeExtrusion.IPaintZone[] = [
     { id: "stripe", segment: "top", color: "#cc2222", material: "lacquer" },
   ];
 
@@ -4166,15 +4166,24 @@ test("keeps a painted face when a segment is inserted", () => {
   assert.deepEqual(sampledBase.faults, []);
   assert.deepEqual(sampledEdited.faults, []);
 
-  // Assemble the real part model from both sampled chains and verify paint stays on the exact "top" face.
-  const assembleExtrusion = (pts: readonly { readonly x: number; readonly y: number }[]) =>
+  // Assemble the real part model directly from keyedOuter + paintZones through AutoMovieGeometryModel.assemblePart.
+  const assembleKeyedExtrusion = (
+    keyedOuter: IAutoMovieKeyedChain,
+    zones: readonly IAutoMovieModelShapeExtrusion.IPaintZone[],
+  ) =>
     AutoMovieGeometryModel.assemblePart({
       id: "extruded-panel",
       root: {
         part: {
           type: "leaf",
           element: {
-            shape: { type: "extrusion", outer: pts, depth: 0.05 },
+            shape: {
+              type: "extrusion",
+              outer: [],
+              keyedOuter,
+              paintZones: zones,
+              depth: 0.05,
+            },
             weight: { type: "measured", kg: 1 },
             color: "#808080",
             roughness: 0.5,
@@ -4183,8 +4192,19 @@ test("keeps a painted face when a segment is inserted", () => {
         },
       },
     });
-  assert.ok(assembleExtrusion(sampledBase.points).success);
-  assert.ok(assembleExtrusion(sampledEdited.points).success);
+  const compiledBase = assembleKeyedExtrusion(baseChain, paintZones);
+  const compiledEdited = assembleKeyedExtrusion(editedChain, paintZones);
+  assert.ok(compiledBase.success);
+  assert.ok(compiledEdited.success);
+  // Missing segment key reported by real production assembly path (`extrudedForms` -> `assemblePart`).
+  const compiledMissingZone = assembleKeyedExtrusion(editedChain, [
+    { id: "removed", segment: "deleted-face", color: "#00ff00" },
+  ]);
+  assert.ok(
+    (compiledMissingZone.warnings ?? []).some((w) => w.reason.includes("deleted-face")) ||
+      (!compiledMissingZone.success &&
+        compiledMissingZone.errors.some((e) => e.reason.includes("deleted-face"))),
+  );
 
   const paintBase = resolveKeyedPaintZones(sampledBase, paintZones);
   const paintEdited = resolveKeyedPaintZones(sampledEdited, paintZones);
@@ -4234,7 +4254,7 @@ test("keeps a painted face when a segment is inserted", () => {
   );
 
   // 3. Self-crossing outline reports both segment keys and exact intersection point.
-  const bowtie: IKeyedChain = {
+  const bowtie: IAutoMovieKeyedChain = {
     start: { x: 0, y: 0 },
     closed: true,
     segments: [
@@ -4271,7 +4291,7 @@ test("keeps a painted face when a segment is inserted", () => {
   // 5. Parametric law: involute of base circle r = 20 mm at t = 0.6 gives 20 * sqrt(1.36) = 23.3238 mm;
   // floor, min, max and comparisons are rejected.
   const tRef = { dimension: "t" } as const;
-  const involuteChain: IKeyedChain = {
+  const involuteChain: IAutoMovieKeyedChain = {
     start: { x: 20, y: 0 },
     closed: false,
     segments: [
@@ -4342,7 +4362,7 @@ test("keeps a painted face when a segment is inserted", () => {
 
   // 6. Work bound: 1 lookup per reference at N and 2N, with linear-scan negative control.
   for (const n of [16, 32]) {
-    const chain: IKeyedChain = {
+    const chain: IAutoMovieKeyedChain = {
       start: { x: 0, y: 0 },
       closed: false,
       segments: Array.from({ length: n }, (_, idx) => ({
@@ -4352,7 +4372,7 @@ test("keeps a painted face when a segment is inserted", () => {
       })),
     };
     const sampled = sampleKeyedChain(chain);
-    const refs: IKeyedPaintZone[] = Array.from({ length: n }, (_, idx) => ({
+    const refs: IAutoMovieModelShapeExtrusion.IPaintZone[] = Array.from({ length: n }, (_, idx) => ({
       id: `zone-${idx}`,
       segment: `seg-${n - 1 - idx}`,
       color: "#ffffff",

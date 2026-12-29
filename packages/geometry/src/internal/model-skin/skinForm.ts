@@ -7,6 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { matchKeyedStations } from "../keyed-segments/matchKeyedStations";
 import { meshOf } from "../mesh-building/meshOf";
 import type { IModelForm } from "../model-form/IModelForm";
 import { meshForm } from "../model-form/meshForm";
@@ -55,6 +56,20 @@ export function skinForm(
     else {
       if (!anchor)
         throw new RangeError("Skin sections require resolved model anchors");
+      const keyedStations = tube.sections
+        .filter((section): section is typeof section & { readonly chain: NonNullable<typeof section.chain> } =>
+          section.chain !== undefined,
+        )
+        .map((section) => ({
+          ...(section.key !== undefined ? { key: section.key } : {}),
+          chain: section.chain,
+        }));
+      if (keyedStations.length > 0) {
+        const matched = matchKeyedStations(keyedStations);
+        if (matched.faults.length > 0) {
+          throw new RangeError(matched.faults[0]!.message);
+        }
+      }
       rows = tube.sections.map((section): ISkinSection => ({
         center: anchor(section.at).translation, ...ovalSection(section),
         ...(section.normal && { normal: section.normal }), influences: section.influences,

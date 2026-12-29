@@ -5,6 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { orient2d } from "../binary64/orient2d";
+import { resolveKeyedPaintZones } from "../keyed-segments/resolveKeyedPaintZones";
+import { sampleKeyedChain } from "../keyed-segments/sampleKeyedChain";
 import { triangulatePlanarParts } from "../planar-region/triangulatePlanarParts";
 import { FormFailure } from "./FormFailure";
 import type { IModelForm } from "./IModelForm";
@@ -32,12 +34,44 @@ export function extrudedForms(
     throw new RangeError("Extrusion depth must be positive");
   if (shape.course)
     throw new RangeError("An extrusion has either a depth or a course");
-  const { outer, holes }: ReturnType<typeof extrusionRings> = extrusionRings(
-    shape,
-  );
+  let outerPoints: readonly IAutoMovieVector2[];
+  let holePoints: readonly (readonly IAutoMovieVector2[])[];
+  if (shape.keyedOuter) {
+    const sampledOuter = sampleKeyedChain(shape.keyedOuter, ["keyedOuter"]);
+    for (const fault of sampledOuter.faults) {
+      tell?.("keyedOuter", fault.message);
+    }
+    outerPoints = sampledOuter.points;
+    holePoints = (shape.keyedHoles ?? []).map((hole, idx) => {
+      const sampledHole = sampleKeyedChain(hole, ["keyedHoles", idx]);
+      for (const fault of sampledHole.faults) {
+        tell?.("keyedHoles", fault.message);
+      }
+      return sampledHole.points;
+    });
+    if (shape.paintZones?.length) {
+      const resolvedZones = resolveKeyedPaintZones(
+        sampledOuter,
+        shape.paintZones,
+        [],
+      );
+      for (const fault of resolvedZones.faults) {
+        tell?.("paintZones", fault.message);
+      }
+    }
+  } else {
+    const { outer, holes }: ReturnType<typeof extrusionRings> = extrusionRings(
+      shape,
+    );
+    outerPoints = outlinePoints(outer);
+    holePoints = (holes ?? []).map(outlinePoints);
+    if (shape.paintZones?.length) {
+      tell?.("paintZones", "Paint zones require keyedOuter segment identities");
+    }
+  }
   const region: ReturnType<typeof triangulatePlanarParts> = triangulatePlanarParts(
-    outlinePoints(outer),
-    (holes ?? []).map(outlinePoints),
+    outerPoints,
+    holePoints,
     "extrusion",
   );
   if (!region.success) {

@@ -1,4 +1,8 @@
-import type { IAutoMovieVector2 } from "@automovie/interface";
+import type {
+  IAutoMovieKeyedChain,
+  IAutoMovieKeyedSegment,
+  IAutoMovieVector2,
+} from "@automovie/interface";
 
 import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
@@ -6,8 +10,6 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { tanBinary64 } from "../binary64/binary64Operations/tanBinary64";
 import { orient2d } from "../binary64/orient2d";
-import type { IKeyedChain } from "./IKeyedChain";
-import type { IKeyedSegment } from "./IKeyedSegment";
 import type { IKeyedSegmentFault } from "./IKeyedSegmentFault";
 import type { ISampledKeyedChain } from "./ISampledKeyedChain";
 import type { ISampledKeyedSegment } from "./ISampledKeyedSegment";
@@ -35,7 +37,7 @@ interface IEdgeRecord {
  * preserving usable geometry.
  */
 export function sampleKeyedChain(
-  chain: IKeyedChain,
+  chain: IAutoMovieKeyedChain,
   basePath: readonly (string | number)[] = [],
 ): ISampledKeyedChain {
   const closed: boolean = chain.closed ?? true;
@@ -51,7 +53,7 @@ export function sampleKeyedChain(
   let cursor: IAutoMovieVector2 = { x: chain.start.x, y: chain.start.y };
 
   for (let i = 0; i < chain.segments.length; ++i) {
-    const seg: IKeyedSegment = chain.segments[i]!;
+    const seg: IAutoMovieKeyedSegment = chain.segments[i]!;
     const segPath: readonly (string | number)[] = [...basePath, "segments", i];
     const trimmed: string = seg.key.trim();
     if (!trimmed) {
@@ -353,7 +355,7 @@ export function sampleKeyedChain(
 }
 
 function sampleSegment(
-  seg: IKeyedSegment,
+  seg: IAutoMovieKeyedSegment,
   start: IAutoMovieVector2,
   segPath: readonly (string | number)[],
   faults: IKeyedSegmentFault[],

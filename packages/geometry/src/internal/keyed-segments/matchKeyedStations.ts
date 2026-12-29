@@ -1,4 +1,5 @@
-import type { IKeyedChain } from "./IKeyedChain";
+import type { IAutoMovieKeyedChain } from "@automovie/interface";
+
 import type { IKeyedSegmentFault } from "./IKeyedSegmentFault";
 import type { ISampledKeyedChain } from "./ISampledKeyedChain";
 import type { ISampledKeyedSegment } from "./ISampledKeyedSegment";
@@ -14,7 +15,7 @@ import { sampleKeyedChain } from "./sampleKeyedChain";
 export function matchKeyedStations(
   stations: readonly {
     readonly key?: string;
-    readonly chain: IKeyedChain;
+    readonly chain: IAutoMovieKeyedChain;
   }[],
   basePath: readonly (string | number)[] = [],
 ): {
