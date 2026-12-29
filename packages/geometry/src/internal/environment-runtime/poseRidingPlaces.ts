@@ -13,7 +13,12 @@ import { environmentFrame } from "./environmentFrame";
  */
 export function poseRidingPlaces(
   tree: IRidingPlaceTree,
-  partFrameAtInstant: (node: IRidingPlaceNode) => IAutoMovieRigidTransform,
+  partFrameAtInstant: (
+    node: IRidingPlaceNode,
+    parentWorld: IAutoMovieRigidTransform,
+  ) =>
+    | IAutoMovieRigidTransform
+    | { readonly frame: IAutoMovieRigidTransform; readonly absolute: true },
   onFrameComposed?: (placeId: string) => void,
 ): ReadonlyMap<string, IAutoMovieRigidTransform> {
   const worldFrames = new Map<string, IAutoMovieRigidTransform>();
@@ -24,11 +29,13 @@ export function poseRidingPlaces(
       node.parent !== null
         ? (worldFrames.get(node.parent) ?? identityFrame)
         : identityFrame;
-    const carrierFrame: IAutoMovieRigidTransform = partFrameAtInstant(node);
-    const parentWithCarrier: IAutoMovieRigidTransform =
-      prepareCompose(parentWorld)(carrierFrame);
+    const supplied = partFrameAtInstant(node, parentWorld);
+    const carrierWorld: IAutoMovieRigidTransform =
+      "absolute" in supplied && supplied.absolute
+        ? supplied.frame
+        : prepareCompose(parentWorld)(supplied);
     const world: IAutoMovieRigidTransform =
-      prepareCompose(parentWithCarrier)(node.restOffset);
+      prepareCompose(carrierWorld)(node.restOffset);
     worldFrames.set(node.id, world);
     onFrameComposed?.(node.id);
   }

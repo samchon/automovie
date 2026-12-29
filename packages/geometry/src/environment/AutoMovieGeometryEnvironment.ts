@@ -315,16 +315,29 @@ export namespace AutoMovieGeometryEnvironment {
   }
 
   /**
+   * Carrier frame returned for one riding link at an instant: either relative
+   * to `parentWorld`, or already in world coordinates when `absolute` is `true` (#8811).
+   */
+  export type RidingPlaceCarrierFrame =
+    | IAutoMovieRigidTransform
+    | { readonly frame: IAutoMovieRigidTransform; readonly absolute: true };
+
+  /**
    * Compose world frames for an ordered riding-place tree at one instant,
    * applying each riding link's frame exactly once (#8811).
    */
   export function poseRidingPlaces(
     order: readonly IRidingPlaceNode[],
-    partFrameAtInstant: (node: IRidingPlaceNode) => IAutoMovieRigidTransform,
+    partFrameAtInstant: (
+      node: IRidingPlaceNode,
+      parentWorld: IAutoMovieRigidTransform,
+    ) => RidingPlaceCarrierFrame,
+    onFrameComposed?: (placeId: string) => void,
   ): ReadonlyMap<string, IAutoMovieRigidTransform> {
     return poseRidingPlacesInternal(
       { order, cycles: [], faults: [] },
       partFrameAtInstant,
+      onFrameComposed,
     );
   }
 

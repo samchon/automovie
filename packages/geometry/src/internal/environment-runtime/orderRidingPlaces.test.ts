@@ -5,7 +5,8 @@ import { describe, it } from "vitest";
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
-import { preparePoint } from "../rigid-transforms/rigidTransform";
+import { prepareCompose, preparePoint } from "../rigid-transforms/rigidTransform";
+import { AutoMovieGeometryEnvironment } from "../../environment/AutoMovieGeometryEnvironment";
 import type { IRidingPlaceNode } from "./IRidingPlaceNode";
 import { environmentFrame } from "./environmentFrame";
 import { orderRidingPlaces } from "./orderRidingPlaces";
@@ -124,7 +125,10 @@ describe("orderRidingPlaces", () => {
     ];
     const tree = orderRidingPlaces(nodes);
     assert.equal(tree.cycles.length, 1);
-    assert.deepEqual([...tree.cycles[0]!].sort(), ["loopA", "loopB"]);
+    assert.deepEqual(
+      [...tree.cycles[0]!].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
+      ["loopA", "loopB"],
+    );
     assert.equal(tree.faults.length, 1);
     assert.ok(tree.faults[0]!.message.includes("loopA"));
     assert.ok(tree.faults[0]!.message.includes("loopB"));
@@ -135,5 +139,83 @@ describe("orderRidingPlaces", () => {
     const posed = poseRidingPlaces(tree, () => environmentFrame());
     assert.equal(posed.get("kiosk")!.position.x, 6);
     assert.equal(posed.has("loopA"), false);
+  });
+
+  it("passes parentWorld and accepts absolute carrier frames without double composition or inversion", () => {
+    const nodes: readonly IRidingPlaceNode[] = [
+      {
+        id: "ferry",
+        parent: null,
+        part: ["world", "hull"],
+        port: null,
+        restOffset: environmentFrame({ x: 10, y: 0, z: 0 }),
+      },
+      {
+        id: "train",
+        parent: "ferry",
+        part: ["ferry", "deck"],
+        port: "rail",
+        restOffset: environmentFrame({ x: 2.0, y: 0.8, z: 0 }),
+      },
+      {
+        id: "cabin",
+        parent: "train",
+        part: ["train", "car-1"],
+        port: "floor",
+        restOffset: environmentFrame({ x: 1.0, y: 0.2, z: -0.5 }),
+      },
+    ];
+    const ordered = AutoMovieGeometryEnvironment.orderRidingPlaces(nodes);
+    assert.deepEqual(ordered.errors, []);
+
+    const heelRad: number = (12 * Math.PI) / 180;
+    const ferryCarrier: IAutoMovieRigidTransform = {
+      position: { x: 1.5, y: 0.3, z: -0.4 },
+      rotation: { x: 0, y: 0, z: sinBinary64(heelRad / 2), w: cosBinary64(heelRad / 2) },
+    };
+    const trainRelativeCarrier: IAutoMovieRigidTransform = environmentFrame({ x: 0.5, y: 0, z: 1.2 });
+    const cabinRelativeCarrier: IAutoMovieRigidTransform = environmentFrame({ x: 0, y: 0.1, z: 0.3 });
+
+    const relativeFrames = AutoMovieGeometryEnvironment.poseRidingPlaces(
+      ordered.order,
+      (node) => {
+        if (node.id === "ferry") return ferryCarrier;
+        if (node.id === "train") return trainRelativeCarrier;
+        return cabinRelativeCarrier;
+      },
+    );
+
+    const seenParents: Record<string, IAutoMovieRigidTransform> = {};
+    const composedOrder: string[] = [];
+    const absoluteFrames = AutoMovieGeometryEnvironment.poseRidingPlaces(
+      ordered.order,
+      (node, parentWorld) => {
+        seenParents[node.id] = parentWorld;
+        if (node.id === "ferry") {
+          return { frame: ferryCarrier, absolute: true };
+        }
+        if (node.id === "train") {
+          return { frame: prepareCompose(parentWorld)(trainRelativeCarrier), absolute: true };
+        }
+        return { frame: prepareCompose(parentWorld)(cabinRelativeCarrier), absolute: true };
+      },
+      (placeId) => {
+        composedOrder.push(placeId);
+      },
+    );
+
+    assert.deepEqual(composedOrder, ["ferry", "train", "cabin"]);
+    assert.deepEqual(seenParents["ferry"], environmentFrame());
+    assert.deepEqual(seenParents["train"], absoluteFrames.get("ferry"));
+    assert.deepEqual(seenParents["cabin"], absoluteFrames.get("train"));
+    for (const id of ["ferry", "train", "cabin"]) {
+      const rel = relativeFrames.get(id)!;
+      const abs = absoluteFrames.get(id)!;
+      assert.ok(dist3(rel.position, abs.position) < 1e-12);
+      assert.ok(Math.abs(rel.rotation.x - abs.rotation.x) < 1e-12);
+      assert.ok(Math.abs(rel.rotation.y - abs.rotation.y) < 1e-12);
+      assert.ok(Math.abs(rel.rotation.z - abs.rotation.z) < 1e-12);
+      assert.ok(Math.abs(rel.rotation.w - abs.rotation.w) < 1e-12);
+    }
   });
 });
