@@ -3,6 +3,7 @@ import type {
   IAutoMovieError,
   IAutoMovieModelBand,
   IAutoMovieModelDraw,
+  IAutoMoviePartAssembly,
   IAutoMoviePartCopy,
   IAutoMoviePartLeaf,
   IAutoMoviePartModel,
@@ -2382,6 +2383,372 @@ describe("bindPartTree, the draw of a part", () => {
       assert.ok(res.success, JSON.stringify(res.success ? null : res.errors));
       // Exactly 2 binds total: 1 for `wall-N` and 1 for the shared `trapdoor` across all N uses!
       assert.equal(bindIds.length, 2, `Expected 2 binds for N=${count}, got ${bindIds.length}`);
+    }
+  });
+
+  test("selects a named choice of a registered part", (): void => {
+    const pt = (x: number, y: number = 0) => ({ frame: { xyz: [x, y, 0] as const, xyzw: [0, 0, 0, 1] as const }, accepts: "both" as const });
+    const boxPart = (width: number, height: number, depth: number): IAutoMoviePartLeaf => ({
+      type: "leaf",
+      element: {
+        shape: { type: "box", width, height, depth },
+        weight: { type: "measured", kg: 1 },
+        color: "#808080",
+        roughness: 0.5,
+      },
+      ports: { foot: pt(0, 0), top: pt(0, height) },
+    });
+
+    // 1. One registered chair with `style` choice (`arms` | `armless`) + independent seeded `seatHeight` band.
+    const chair: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "chair",
+      root: {
+        draw: {
+          family: "chair",
+          units: { seatHeight: "m", armWidth: "m" },
+          unseeded: "midpoint",
+          bands: { seatHeight: band(0.42, 0.48) },
+          choices: {
+            style: {
+              options: {
+                arms: {
+                  bands: { armWidth: band(0.05, 0.08) },
+                  limits: { seatHeight: { minimum: 0.4, maximum: 0.5, unit: "m", source } },
+                },
+                armless: {
+                  figures: { armWidth: 0 },
+                },
+              },
+            },
+          },
+        },
+        part: {
+          type: "assembly",
+          base: "seat",
+          uses: {
+            seat: {
+              part: {
+                type: "leaf",
+                element: {
+                  shape: { type: "box", width: 0.45, height: { dimension: "seatHeight" }, depth: 0.45 },
+                  weight: { type: "measured", kg: 3 },
+                  color: "#775533",
+                  roughness: 0.6,
+                },
+                ports: {
+                  foot: pt(0, 0),
+                  top: { frame: { xyz: [0, { dimension: "seatHeight" }, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+                },
+              },
+            },
+            armrest: {
+              when: { axis: "style", option: "arms" },
+              part: {
+                type: "leaf",
+                element: {
+                  shape: { type: "box", width: { dimension: "armWidth" }, height: 0.2, depth: 0.4 },
+                  weight: { type: "measured", kg: 0.8 },
+                  color: "#775533",
+                  roughness: 0.6,
+                },
+                ports: { foot: pt(0, 0), top: pt(0, 0.2) },
+              },
+            },
+          },
+          joins: {
+            mountArm: {
+              type: "fixed",
+              from: { use: "seat", name: "top" },
+              to: { use: "armrest", name: "foot" },
+              when: { axis: "style", option: "arms" },
+            },
+          },
+          ports: {
+            foot: { use: "seat", name: "foot" },
+            top: { use: "seat", name: "top" },
+            armTop: { use: "armrest", name: "top", when: { axis: "style", option: "arms" } },
+          },
+        },
+      },
+    };
+
+    // 2. Second use: one registered door opening left on floor 1 and right on floor 2.
+    const door: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "door",
+      root: {
+        draw: {
+          family: "door",
+          units: { swingSign: "" },
+          unseeded: "midpoint",
+          choices: {
+            hand: {
+              options: {
+                left: { figures: { swingSign: -1 } },
+                right: { figures: { swingSign: 1 } },
+              },
+            },
+          },
+        },
+        part: {
+          type: "assembly",
+          base: "frame",
+          uses: {
+            frame: { part: boxPart(0.9, 2.1, 0.1) },
+            leaf: { part: boxPart(0.8, 2.0, 0.04) },
+          },
+          joins: {
+            hingeLeft: {
+              type: "hinge",
+              from: { use: "frame", name: "foot" },
+              to: { use: "leaf", name: "foot" },
+              range: [-90, 0],
+              when: { axis: "hand", option: "left" },
+            },
+            hingeRight: {
+              type: "hinge",
+              from: { use: "frame", name: "foot" },
+              to: { use: "leaf", name: "foot" },
+              range: [0, 90],
+              when: { axis: "hand", option: "right" },
+            },
+          },
+          ports: { foot: { use: "frame", name: "foot" } },
+          controls: {
+            open: { joint: "hingeLeft", when: { axis: "hand", option: "left" } },
+            openRight: { joint: "hingeRight", when: { axis: "hand", option: "right" } },
+          },
+        },
+      },
+    };
+
+    const twoChairs: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "pair-of-chairs",
+      root: {
+        part: {
+          type: "assembly",
+          base: "floor",
+          uses: {
+            floor: { part: { type: "frame", ports: { a: pt(-1), b: pt(1) } } },
+            withArms: { part: { type: "reference", target: "part-model", id: "chair" }, choices: { style: "arms" } },
+            withoutArms: { part: { type: "reference", target: "part-model", id: "chair" }, choices: { style: "armless" } },
+          },
+          joins: {
+            placeA: { type: "fixed", from: { use: "floor", name: "a" }, to: { use: "withArms", name: "foot" } },
+            placeB: { type: "fixed", from: { use: "floor", name: "b" }, to: { use: "withoutArms", name: "foot" } },
+          },
+          ports: {
+            armTop: { use: "withArms", name: "armTop" },
+            bTop: { use: "withoutArms", name: "top" },
+          },
+        },
+      },
+    };
+
+    const twoDoors: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "two-floors",
+      root: {
+        part: {
+          type: "assembly",
+          base: "core",
+          uses: {
+            core: { part: { type: "frame", ports: { f1: pt(0, 0), f2: pt(0, 3) } } },
+            floor1: { part: { type: "reference", target: "part-model", id: "door" }, choices: { hand: "left" } },
+            floor2: { part: { type: "reference", target: "part-model", id: "door" }, choices: { hand: "right" } },
+          },
+          joins: {
+            j1: { type: "fixed", from: { use: "core", name: "f1" }, to: { use: "floor1", name: "foot" } },
+            j2: { type: "fixed", from: { use: "core", name: "f2" }, to: { use: "floor2", name: "foot" } },
+          },
+          ports: {},
+          controls: {
+            door1: { use: "floor1", name: "open" },
+            door2: { use: "floor2", name: "openRight" },
+          },
+        },
+      },
+    };
+
+    using compiler = new AutoMovieCompiler();
+    assert.ok(compiler.parts.replace([chair, door, twoChairs, twoDoors]).success);
+
+    // Two uses of one chair give two choices from one definition (`withArms` has armrest mesh, `withoutArms` does not).
+    const pairScene = compiler.model.product({ target: "part-model", id: "pair-of-chairs" }, { type: "scene" });
+    assert.ok(pairScene.success, JSON.stringify(pairScene.success ? null : pairScene.errors));
+    const partIds = pairScene.value.parts.map((p) => p.id);
+    assert.ok(partIds.some((id) => id.includes("withArms") && id.includes("armrest")), JSON.stringify(partIds));
+    assert.ok(!partIds.some((id) => id.includes("withoutArms") && id.includes("armrest")), JSON.stringify(partIds));
+
+    // Two doors on two floors open left vs right from one door definition.
+    const doorsJoints = compiler.model.product({ target: "part-model", id: "two-floors" }, { type: "joints" });
+    assert.ok(doorsJoints.success, JSON.stringify(doorsJoints.success ? null : doorsJoints.errors));
+    const j1 = doorsJoints.value.find((j) => j.id === "floor1:hingeLeft");
+    const j2 = doorsJoints.value.find((j) => j.id === "floor2:hingeRight");
+    assert.ok(j1 && j2, JSON.stringify(doorsJoints.value));
+    assert.deepEqual(j1.axes[0]!.range, [-90, 0]);
+    assert.deepEqual(j2.axes[0]!.range, [0, 90]);
+
+    // 3. Explicit option wins ahead of a seeded draw while leaving unrelated seeded dimension (`seatHeight`) unchanged.
+    const seededBaseline: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "seeded-baseline",
+      root: { part: { type: "reference", target: "part-model", id: "chair" }, seed: 42 },
+    };
+    const seededArms: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "seeded-arms",
+      root: { part: { type: "reference", target: "part-model", id: "chair" }, seed: 42, choices: { style: "arms" } },
+    };
+    const seededArmless: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "seeded-armless",
+      root: { part: { type: "reference", target: "part-model", id: "chair" }, seed: 42, choices: { style: "armless" } },
+    };
+    assert.ok(compiler.add(seededBaseline).success && compiler.add(seededArms).success && compiler.add(seededArmless).success);
+    const prepBase = compiler.parts.prepare("seeded-baseline", { ports: ["top"], controls: [] });
+    const prepArms = compiler.parts.prepare("seeded-arms", { ports: ["top", "armTop"], controls: [] });
+    const prepArmless = compiler.parts.prepare("seeded-armless", { ports: ["top"], controls: [] });
+    assert.ok(prepBase.success && prepArms.success && prepArmless.success);
+    const yBase = prepBase.value.pose({}).value!.ports["top"]!.xyz[1];
+    const yArms = prepArms.value.pose({}).value!.ports["top"]!.xyz[1];
+    const yArmless = prepArmless.value.pose({}).value!.ports["top"]!.xyz[1];
+    assert.equal(yArms, yBase, "Explicit choice must not alter unrelated seeded seatHeight draw");
+    assert.equal(yArmless, yBase, "Explicit armless choice must not alter unrelated seeded seatHeight draw");
+
+    // 4. Unknown choice axis and unknown option report at the use with available names, keeping valid sibling standing.
+    const badChoices: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "bad-choices",
+      root: {
+        part: {
+          type: "assembly",
+          base: "floor",
+          uses: {
+            floor: { part: { type: "frame", ports: { a: pt(-1), b: pt(0), c: pt(1) } } },
+            badAxis: { part: { type: "reference", target: "part-model", id: "chair" }, choices: { cushion: "plush" } },
+            badOption: { part: { type: "reference", target: "part-model", id: "chair" }, choices: { style: "recliner" } },
+            good: { part: { type: "reference", target: "part-model", id: "chair" }, choices: { style: "arms" } },
+          },
+          joins: {
+            ja: { type: "fixed", from: { use: "floor", name: "a" }, to: { use: "badAxis", name: "foot" } },
+            jb: { type: "fixed", from: { use: "floor", name: "b" }, to: { use: "badOption", name: "foot" } },
+            jc: { type: "fixed", from: { use: "floor", name: "c" }, to: { use: "good", name: "foot" } },
+          },
+          ports: {},
+        },
+      },
+    };
+    assert.ok(compiler.add(badChoices).success);
+    const badScene = compiler.model.product({ target: "part-model", id: "bad-choices" }, { type: "scene" });
+    assert.equal(badScene.success, false);
+    const axisErr = badScene.errors.find((e) => e.reason.includes("cushion"));
+    const optErr = badScene.errors.find((e) => e.reason.includes("recliner"));
+    assert.ok(axisErr && optErr, JSON.stringify(badScene.errors));
+    assert.equal(axisErr.kind, "reference");
+    assert.equal(optErr.kind, "reference");
+    assert.ok(axisErr.path.includes("badAxis") && axisErr.path.includes("choices") && axisErr.path.includes("cushion"), axisErr.path);
+    assert.ok(optErr.path.includes("badOption") && optErr.path.includes("choices") && optErr.path.includes("style"), optErr.path);
+    assert.deepEqual(axisErr.feasible, { kind: "alternatives", values: ["style"] });
+    assert.deepEqual(optErr.feasible, { kind: "alternatives", values: ["armless", "arms"] });
+    // Valid sibling `good` still stands in the partial scene value.
+    assert.ok(badScene.value !== null && badScene.value.parts.some((p) => p.id.includes("good") && p.id.includes("armrest")));
+
+    // 5. Counterexample: selecting an option whose limits exclude the use's value reports a range error.
+    const excludedByLimit: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "excluded-by-limit",
+      root: {
+        part: { type: "reference", target: "part-model", id: "chair" },
+        choices: { style: "arms" },
+        values: { seatHeight: 0.75 }, // exceeds arms limit maximum 0.5 m
+      },
+    };
+    assert.ok(compiler.add(excludedByLimit).success);
+    const excludedRes = compiler.model.product({ target: "part-model", id: "excluded-by-limit" }, { type: "scene" });
+    assert.equal(excludedRes.success, false, "Option whose limits exclude the use's value must fail");
+    assert.ok(excludedRes.errors.some((e) => e.kind === "range"), JSON.stringify(excludedRes.errors));
+
+    // 6. Fresh vs edited vs restored parity.
+    const editedPair: IAutoMoviePartModel = {
+      ...twoChairs,
+      root: {
+        part: {
+          ...(twoChairs.root.part as IAutoMoviePartAssembly),
+          uses: {
+            ...(twoChairs.root.part as IAutoMoviePartAssembly).uses,
+            withArms: { part: { type: "reference", target: "part-model", id: "chair" }, choices: { style: "armless" } },
+          },
+          ports: {
+            aTop: { use: "withArms", name: "top" },
+            bTop: { use: "withoutArms", name: "top" },
+          },
+        },
+      },
+    };
+    assert.ok(compiler.parts.update(editedPair).success);
+    const editedScene = compiler.model.product({ target: "part-model", id: "pair-of-chairs" }, { type: "scene" });
+    assert.ok(editedScene.success);
+    assert.ok(!editedScene.value.parts.some((p) => p.id.includes("armrest")));
+    assert.ok(compiler.parts.update(twoChairs).success);
+    const restoredScene = compiler.model.product({ target: "part-model", id: "pair-of-chairs" }, { type: "scene" });
+    assert.ok(restoredScene.success);
+    assert.deepEqual(restoredScene.value.parts.map((p) => p.id), pairScene.value.parts.map((p) => p.id));
+
+    // 7. Work proof at N = 8 and 2N = 16 uses with 2 options (`arms` / `armless`):
+    //    referenced `chair` binds ONLY TWICE (once per option), plus 1 for the enclosing assembly = 3 total binds;
+    //    positive control with N distinct values binds N + 1 times.
+    for (const count of [8, 16] as const) {
+      const binds: string[] = [];
+      using workCompiler = new AutoMovieCompiler({
+        observe({ type, name }) {
+          if (type === "execute" && name === "partModel.bind") binds.push(name);
+        },
+      });
+      const uses: Record<string, IAutoMoviePartUse> = {
+        floor: { part: { type: "frame", ports: Object.fromEntries(Array.from({ length: count }, (_, i) => [`p${i}`, pt(i)])) } },
+      };
+      const joins: Record<string, { readonly type: "fixed"; readonly from: { readonly use: string; readonly name: string }; readonly to: { readonly use: string; readonly name: string } }> = {};
+      for (let i: number = 0; i < count; ++i) {
+        const key = `c${i}`;
+        uses[key] = {
+          part: { type: "reference", target: "part-model", id: "chair" },
+          choices: { style: i % 2 === 0 ? "arms" : "armless" },
+        };
+        joins[key] = { type: "fixed", from: { use: "floor", name: `p${i}` }, to: { use: key, name: "foot" } };
+      }
+      const hall: IAutoMoviePartModel = {
+        type: "part-model",
+        id: `hall-${count}`,
+        root: { part: { type: "assembly", base: "floor", uses, joins, ports: {} } },
+      };
+      assert.ok(workCompiler.parts.replace([chair, hall]).success);
+      const res = workCompiler.model.product({ target: "part-model", id: `hall-${count}` }, { type: "scene" });
+      assert.ok(res.success, JSON.stringify(res.success ? null : res.errors));
+      // 1 bind for `hall-N` + 2 binds for `chair` (one for `arms`, one for `armless`) = 3 total!
+      assert.equal(binds.length, 3, `Expected 1 assembly + 2 chair option binds for N=${count}, got ${binds.length}`);
+
+      // Positive control: N distinct seatHeight values bind `chair` N times (+ 1 assembly = N + 1).
+      binds.length = 0;
+      const variedUses: Record<string, IAutoMoviePartUse> = { floor: uses["floor"]! };
+      for (let i: number = 0; i < count; ++i) {
+        variedUses[`c${i}`] = {
+          part: { type: "reference", target: "part-model", id: "chair" },
+          choices: { style: "arms" },
+          values: { seatHeight: 0.42 + i * 0.002 },
+        };
+      }
+      const variedHall: IAutoMoviePartModel = {
+        type: "part-model",
+        id: `hall-varied-${count}`,
+        root: { part: { type: "assembly", base: "floor", uses: variedUses, joins, ports: {} } },
+      };
+      assert.ok(workCompiler.add(variedHall).success);
+      const variedRes = workCompiler.model.product({ target: "part-model", id: `hall-varied-${count}` }, { type: "scene" });
+      assert.ok(variedRes.success);
+      assert.equal(binds.length, count + 1, `Positive control must bind N+1=${count + 1} times, got ${binds.length}`);
     }
   });
 });

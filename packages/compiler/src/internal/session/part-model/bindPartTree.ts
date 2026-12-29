@@ -2,6 +2,7 @@ import { AutoMovieGeometryModel, AutoMovieGeometryRandom } from "@automovie/geom
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerRegistry,
+  IAutoMovieModelChoice,
   IAutoMovieModelDeclaration,
   IAutoMovieModelReader,
   IAutoMovieModelRig,
@@ -144,6 +145,7 @@ function bindTreeInternal(
     const target: IAutoMoviePartUse | null =
       use.part.type === "reference" ? models.resolve(use.part.id) : null;
     const stated: IStated = readStated(occurrence, target);
+    const statedChoices = readStatedChoices(occurrence, target);
     const own: number | undefined = readSeed(occurrence);
     // Most occurrences draw nothing, so a seed is derived when it is first read.
     let derived: number | undefined;
@@ -156,7 +158,7 @@ function bindTreeInternal(
     let values: Readonly<Record<string, number>> = stated.values;
     let choices: Readonly<Record<string, string>> = around.choices;
     if (use.draw !== undefined) {
-      const drawn = resolvePartDraw(use.draw, seed(), stated.values);
+      const drawn = resolvePartDraw(use.draw, seed(), stated.values, statedChoices);
       const placed = (finding: Finding): Finding => ({
         ...finding,
         segments: placeOf(finding.segments, stated.places) ?? [...at, "draw", ...finding.segments],
@@ -188,7 +190,9 @@ function bindTreeInternal(
         tell(errors, finding("range", [...at, "part", "id"], part.id,
           "A non-empty part-model identifier", "Referenced part-model id cannot be empty.",
           "Specify a registered part-model id."));
-      const refGiven = target !== null ? giveTo(part.id, target, { values, units, own, seed }) : undefined;
+      const refGiven = target !== null
+        ? giveTo(part.id, target, { values, units, choices: statedChoices, own, seed })
+        : undefined;
       references.set(JSON.stringify(path), {
         at: [...at, "part"],
         ...(refGiven ?? {}),
@@ -250,6 +254,7 @@ function bindTreeInternal(
       bound === part &&
       boundSlot === use.slot &&
       use.draw === undefined &&
+      use.choices === undefined &&
       Object.keys(values).length === 0 &&
       detail === use.detail &&
       (copy === undefined || use.course === undefined)
@@ -402,9 +407,10 @@ function bindTreeInternal(
   function giveTo(
     model: string,
     target: IAutoMoviePartUse,
-    { values, units, own, seed }: {
+    { values, units, choices, own, seed }: {
       readonly values: Readonly<Record<string, number>>;
       readonly units: Units;
+      readonly choices: Readonly<Record<string, string>>;
       readonly own: number | undefined;
       readonly seed: () => number | undefined;
     },
@@ -414,8 +420,107 @@ function bindTreeInternal(
     if (cyclic) return {};
     const seeded: boolean = target.seed !== undefined || target.draw?.seed !== undefined;
     const lent: number | undefined = !draws ? undefined : seeded ? own : seed();
-    if (Object.keys(values).length === 0 && lent === undefined) return {};
-    return { given: { values, units, ...(lent !== undefined && { seed: lent }) } };
+    const hasChoices: boolean = Object.keys(choices).length > 0;
+    if (Object.keys(values).length === 0 && !hasChoices && lent === undefined) return {};
+    return {
+      given: {
+        values,
+        units,
+        ...(hasChoices && { choices }),
+        ...(lent !== undefined && { seed: lent }),
+      },
+    };
+  }
+
+  /**
+   * Collect and validate explicit named choice selections stated on a use, its keyed copy,
+   * or forwarded via `given.choices`, reporting unknown axes or options at the exact use path
+   * with the available published names.
+   */
+  function readStatedChoices(
+    { use, copy, at, given }: IOccurrence,
+    target: IAutoMoviePartUse | null,
+  ): Readonly<Record<string, string>> {
+    const raw: Record<string, { readonly value: string; readonly place: Path | null }> = {};
+    const record = (
+      from: Readonly<Record<string, string>> | undefined,
+      place: Path | null,
+    ): void => {
+      if (!from) return;
+      for (const [axis, option] of Object.entries(from)) {
+        raw[axis] = { value: option, place: place === null ? null : [...place, axis] };
+      }
+    };
+    record(use.choices, [...at, "choices"]);
+    if (copy !== undefined) record(copy.value.choices, [...copy.at, "choices"]);
+    record(given?.choices, null);
+    const axisKeys: string[] = Object.keys(raw).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+    if (axisKeys.length === 0) return EMPTY_CHOICES;
+
+    // Gather declared choice axes on this use's draw and (for references) the registered part's root draw.
+    const declaredAxes = new Map<string, Set<string>>();
+    const collectAxes = (
+      choices: Readonly<Record<string, IAutoMovieModelChoice<string, string>>> | undefined,
+    ): void => {
+      if (!choices) return;
+      for (const [axis, choice] of Object.entries(choices)) {
+        let opts = declaredAxes.get(axis);
+        if (!opts) declaredAxes.set(axis, (opts = new Set()));
+        for (const [optName, opt] of Object.entries(choice.options)) {
+          opts.add(optName);
+          if (opt.choices !== undefined) collectAxes(opt.choices);
+        }
+      }
+    };
+    collectAxes(use.draw?.choices);
+    if (target !== null) collectAxes(target.draw?.choices);
+    const availableAxes: readonly string[] = [...declaredAxes.keys()].sort((a, b) =>
+      a < b ? -1 : a > b ? 1 : 0,
+    );
+
+    const validated: Record<string, string> = {};
+    for (const axis of axisKeys) {
+      const entry = raw[axis]!;
+      const allowedOptions = declaredAxes.get(axis);
+      if (allowedOptions === undefined) {
+        if (entry.place !== null) {
+          const listed: string = availableAxes.length > 0 ? availableAxes.join(", ") : "none";
+          tell(errors, {
+            ...finding(
+              "reference",
+              entry.place,
+              axis,
+              "A published choice axis of the part",
+              `Unknown choice "${axis}". Published choices: ${listed}.`,
+              "Select one of the choice axes published by the part.",
+            ),
+            feasible: { kind: "alternatives", values: availableAxes },
+          });
+        }
+        continue;
+      }
+      if (!allowedOptions.has(entry.value)) {
+        if (entry.place !== null) {
+          const availableOptions: readonly string[] = [...allowedOptions].sort((a, b) =>
+            a < b ? -1 : a > b ? 1 : 0,
+          );
+          tell(errors, {
+            ...finding(
+              "reference",
+              entry.place,
+              entry.value,
+              `An option of choice "${axis}"`,
+              `Unknown option "${entry.value}" for choice "${axis}". Available options: ${availableOptions.join(", ")}.`,
+              `Choose one of ${availableOptions.join(", ")} for "${axis}".`,
+            ),
+            feasible: { kind: "alternatives", values: availableOptions },
+          });
+        }
+        continue;
+      }
+      validated[axis] = entry.value;
+    }
+    return validated;
   }
 
   /** The seed that an occurrence states itself. */
@@ -1176,6 +1281,8 @@ function joinLists<T>(a: readonly T[] | undefined, b: readonly T[] | undefined):
   if (a === undefined) return [...b];
   return [...a, ...b];
 }
+
+const EMPTY_CHOICES: Readonly<Record<string, string>> = {};
 
 function finding(
   kind: IAutoMovieModelReader.Finding,

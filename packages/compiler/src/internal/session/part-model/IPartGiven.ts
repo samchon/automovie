@@ -8,6 +8,9 @@ export interface IPartGiven {
   /** Units of these quantities, as far as the occurrence knows them. */
   readonly units: Readonly<Record<string, AutoMovieModelUnit>>;
 
+  /** Explicit choice options selected for the referenced model's root draw, by axis name. */
+  readonly choices?: Readonly<Record<string, string>>;
+
   /** Seed that the model draws from. Absent, it draws from its own, or from none. */
   readonly seed?: number;
 }

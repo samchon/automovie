@@ -32,6 +32,14 @@ export interface IAutoMoviePartUse {
   /** Explicit named quantity overrides in their declared units. */
   readonly values?: Readonly<Record<string, number>>;
 
+  /**
+   * Explicit option selections for discrete choices declared on this use's `draw` or
+   * on a referenced registered part-model's root `draw`, keyed by choice axis name.
+   * Takes precedence over seeded or unseeded choice resolution while leaving unrelated
+   * draws unchanged.
+   */
+  readonly choices?: Readonly<Record<string, string>>;
+
   /** Unit-bearing dimensional draw and constraints owned by this instantiation. */
   readonly draw?: IAutoMovieModelDraw;
 
