@@ -1,0 +1,22 @@
+/** These published modules stay outside the historical inventory when other subjects move. */
+export const GARMENT_ROUTES = {
+  "models/garment/AutoMovieArchetypeCoat.ts": "keep",
+  "models/garment/AutoMovieArchetypeDrape.ts": "keep",
+  "models/garment/AutoMovieArchetypeDress.ts": "keep",
+  "models/garment/AutoMovieArchetypeDressing.ts": "keep",
+  "models/garment/AutoMovieArchetypeFootwear.ts": "keep",
+  "models/garment/AutoMovieArchetypeGarment.ts": "keep",
+  "models/garment/AutoMovieArchetypeGarmentClosure.ts": "keep",
+  "models/garment/AutoMovieArchetypeGarmentFabric.ts": "keep",
+  "models/garment/AutoMovieArchetypeHandwear.ts": "keep",
+  "models/garment/AutoMovieArchetypeHeadwear.ts": "keep",
+  "models/garment/AutoMovieArchetypeHoodie.ts": "keep",
+  "models/garment/AutoMovieArchetypePatch.ts": "keep",
+  "models/garment/AutoMovieArchetypePattern.ts": "keep",
+  "models/garment/AutoMovieArchetypeShirt.ts": "keep",
+  "models/garment/AutoMovieArchetypeSkirt.ts": "keep",
+  "models/garment/AutoMovieArchetypeSock.ts": "keep",
+  "models/garment/AutoMovieArchetypeTrousers.ts": "keep",
+  "models/garment/AutoMovieArchetypeUnderwear.ts": "keep",
+  "models/garment/AutoMovieArchetypeWrap.ts": "keep",
+} as const;

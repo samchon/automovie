@@ -9,13 +9,15 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeGurney as Gurney } from "../../../models/furniture/AutoMovieArchetypeGurney";
-import { readPart } from "../../../internal/test/archetypes/readPart";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
+import { readPart } from "../../../internal/test/archetypes/readPart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypePart as Part } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeGurney as Gurney } from "../../../models/furniture/AutoMovieArchetypeGurney";
+import { AutoMovieArchetypeRickshaw as Rickshaw } from "../../../models/vehicles/land/AutoMovieArchetypeRickshaw";
 import type { IArchetypeMigrationFixture } from "../IArchetypeMigrationFixture";
 import { archetypeMigrationFixtures } from "../archetypeMigrationFixtures";
+import { GARMENT_ROUTES } from "./GARMENT_ROUTES";
 import type { IArchetypeCatalogCoverageReport } from "./IArchetypeCatalogCoverageReport";
 import type { IArchetypeMigrationDestination } from "./IArchetypeMigrationDestination";
 import type { IArchetypeMigrationEntry } from "./IArchetypeMigrationEntry";
@@ -315,7 +317,6 @@ describe("archetype catalog migration coverage", (): void => {
   });
 
   test("Prove consumer migration with independent control and detail perturbations", () => {
-    const { inventory } = readArchetypeMigration();
     readPart(Gurney.part({ thickness: 0.18 }), (bed) => {
       bed.stands("top", [0, 0.8755, 0], [0, 1, 0]);
       bed.shifts("top", { lift: 0.1 }, [0, 0.1, 0]);
@@ -333,6 +334,10 @@ describe("archetype catalog migration coverage", (): void => {
     }]);
     assert.equal(detail.differing, 0);
     assert.ok(detail.findings.some((finding) => finding.key === "lost-detail" && finding.kind === "equal-detail"));
+  });
+
+  test("keeps the public surface of runners", () => {
+    const { inventory } = readArchetypeMigration();
     const routes = subjectRoutes(inventory);
     const runner = routes.filter((row) => row.template === "Runner");
     assert.deepEqual(runner.map((row) => row.id.split("#")[1]).sort(),
@@ -340,7 +345,38 @@ describe("archetype catalog migration coverage", (): void => {
     assert.ok(runner.every((row) => row.sizes.length && row.consumers.length && row.calls.includes("part")));
     const subjects = inventory.filter((row) => row.package === "archetypes" &&
       !row.module.startsWith("models/core/"));
-    assert.equal(routes.reduce((count, row) => count + row.calls.length, 0), subjects.length);
+    assert.deepEqual(
+      routes.flatMap((row) => row.calls.map((method) => row.id + "." + method)).sort(),
+      subjects.map((row) => row.module + "#" + row.exportName + "." + row.method).sort(),
+    );
+
+    // The tips stand 1.6 m ahead of the axle. Both hands centre 60 mm behind them.
+    for (const spacing of [0.5, 0.6]) {
+      const part = Rickshaw.part({
+        model: "specimen", length: 2.1, width: 1.05, wheelDiameter: 1,
+        shaftSpacing: spacing, gripLength: 0.12, gripHeight: 0.83,
+        hood: { radius: 0.55, height: 0.25, cover: 110 },
+      });
+      readPart(part, (cart) => {
+        cart.stands("leftGrip", [spacing / 2, 0.83, 1.54]);
+        cart.stands("rightGrip", [-spacing / 2, 0.83, 1.54]);
+        cart.stands("coupling", [0, 0.83, 1.54]);
+        assert.ok(Math.abs(cart.follows("hoodFold", "hood", 60) - 30) <= 1e-9);
+        cart.refuses({ hood: -1 });
+      });
+    }
+    readPart(Gurney.part(), (bed) => {
+      const raised = { lift: 0.1, caster1Roll: 90 };
+      bed.shifts("caster1RollMark", raised, [0, -0.1, -0.1]);
+      bed.shifts("top", raised, [0, 0.1, 0]);
+      bed.locks({ ...raised, brake: 1 }, { ...raised, brake: 1, caster1Roll: 0 });
+    });
+  });
+
+  test("keeps every published garment module", () => {
+    const { graph } = getPublishedGraph();
+    assert.ok(graph.garmentModules.length > 0);
+    assert.deepEqual(GARMENT_ROUTES, Object.fromEntries(graph.garmentModules.map((id) => [id, "keep"])));
   });
 
   test("accounts for 459 baseline create model modules plus 23 supporting and environment entries outside models/garment", (): void => {
@@ -388,7 +424,6 @@ describe("archetype catalog migration coverage", (): void => {
       ),
       false,
     );
-    assert.ok(graph.garmentModules.length > 0);
     assert.ok(graph.bridgeModules.length > 0);
 
     // Newly introduced exports since baseline are captured and reported as added.
