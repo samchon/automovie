@@ -44,18 +44,18 @@ export function prepareWaySearch(
   const none: Float64Array = new Float64Array(freedoms.length);
   const uniqueSeconds: readonly number[] = [...new Set(props.seconds)].sort((a, b) => a - b);
   const validSeconds: number[] = [];
-  const declaredChunks: Float64Array[] = [];
+  const rawDeclared: Float64Array = new Float64Array(uniqueSeconds.length * stride);
   for (let i: number = 0; i < uniqueSeconds.length; ++i) {
     const second: number = uniqueSeconds[i]!;
-    if (props.pose(second, none, places)) {
+    const offset: number = validSeconds.length * stride;
+    if (props.pose(second, none, rawDeclared.subarray(offset, offset + stride)))
       validSeconds.push(second);
-      declaredChunks.push(places.slice());
-    }
   }
   const seconds: readonly number[] = validSeconds;
-  const declaredPlaces: Float64Array = new Float64Array(seconds.length * stride);
-  for (let i: number = 0; i < declaredChunks.length; ++i)
-    declaredPlaces.set(declaredChunks[i]!, i * stride);
+  const declaredPlaces: Float64Array =
+    validSeconds.length === uniqueSeconds.length
+      ? rawDeclared
+      : rawDeclared.subarray(0, validSeconds.length * stride);
   if (seconds.length < 2)
     refuse("range", ["seconds"], seconds.length, "Two seconds at which the declared way has a pose", `The declared way has a pose at ${seconds.length} of the ${props.seconds.length} seconds, which leaves no time to leave it.`, "Give a time in which all bodies stand somewhere.");
 

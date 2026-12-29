@@ -321,4 +321,51 @@ describe("A way past an obstacle", (): void => {
     refuse({ slack: 0 }, "slack");
     refuse({ slack: -0.001 }, "slack");
   });
+
+  test("#8334: prepareWaySearch poses directly into contiguous declaredPlaces, readWay skips unchanged seconds, and writeDepartures compacts untouched freedoms", (): void => {
+    const bodies = prepare([ball(0.1), ball(0.2)]);
+    for (const count of [8, 16]) {
+      const seconds: readonly number[] = Array.from(
+        { length: count + 1 },
+        (_, i) => (2 * i) / count,
+      );
+      let poseCalls: number = 0;
+      const found = AutoMoviePhysicsWaySearch.find({
+        bodies,
+        seconds,
+        stages: [{ until: 2, pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }] }],
+        freedoms: [{ cost: 1 }, { cost: 1 }, { cost: 1 }],
+        slack: 0.01,
+        pose: (second, departures, out) => {
+          ++poseCalls;
+          out.set([
+            2 * second - 2,
+            departures[0] ?? 0,
+            departures[1] ?? 0,
+            0, 0, 0, 1,
+            0, 0, 0, 0, 0, 0, 1,
+          ]);
+          return true;
+        },
+        lean: (_second, _departures, link, _point, out) =>
+          out.set(link === 0 ? [0, 1, 0, 0, 0, 1, 0, 0, 0] : [0, 0, 0, 0, 0, 0, 0, 0, 0]),
+        hold: within([-0.6, 0.6], [-0.6, 0.6], [-0.6, 0.6]),
+      });
+      assert.equal(found.success, true);
+      assert.equal(found.value.left, null);
+      assert.equal(found.value.departures.length, 3);
+      // Freedom 0 moved around the obstacle; untouched freedoms 1 and 2 store one 2-knot zero piece.
+      assert.ok(found.value.departures[0]!.times.length >= 3);
+      assert.equal(found.value.departures[1]!.times.length, 2);
+      assert.equal(found.value.departures[2]!.times.length, 2);
+      assert.deepEqual([...found.value.departures[1]!.coefficients], [0, 0, 0, 0]);
+      assert.deepEqual([...found.value.departures[2]!.coefficients], [0, 0, 0, 0]);
+      // Pose calls stay strictly linear: initial N+1 declared poses + findSide probes + non-zero attempt seconds
+      // (start and end endpoints with zero departure are skipped from pose + missAt via cached declaredMisses).
+      assert.ok(
+        poseCalls <= 3 * count + 24,
+        `expected linear poseCalls <= ${3 * count + 24} at N=${count}, got ${poseCalls}`,
+      );
+    }
+  });
 });

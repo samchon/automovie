@@ -36,6 +36,11 @@ function lead(search: IWaySearch): AutoMoviePhysicsWaySearch.IWay {
   ): IWayKey => ({ second, departures: new Float64Array(ease.length) }));
   // At the seconds that are kept the declared way has a pose.
   const declared: readonly IWayMiss[] = readWay(search, [start!, end!])!;
+  const declaredByAt: IWayMiss[][] = Array.from({ length: seconds.length }, () => []);
+  for (let i: number = 0; i < declared.length; ++i) {
+    const miss: IWayMiss = declared[i]!;
+    declaredByAt[miss.at]!.push(miss);
+  }
   const run: IWayRun | null = findRun(search, declared);
   const side: Float64Array | null = run === null ? null : findSide(search, run);
   let best: IWayTried = { keys: null, misses: declared };
@@ -69,7 +74,7 @@ function lead(search: IWaySearch): AutoMoviePhysicsWaySearch.IWay {
       ...at.map((second) => ({ second, departures: side! })),
       end!,
     ];
-    const misses: readonly IWayMiss[] | null = readWay(search, keys);
+    const misses: readonly IWayMiss[] | null = readWay(search, keys, declaredByAt);
     if (
       misses !== null &&
       (deepestOf(misses)?.missing ?? 0) < (deepestOf(best.misses)?.missing ?? 0)
