@@ -184,6 +184,12 @@ const CATALOG: Catalog = {
     ]),
   },
   AutoMovieEnvironmentTrack: {
+    trackedRideSpace: composition(environments.AutoMovieEnvironmentTrack.trackedRideSpace, {
+      id: "yard",
+      ways: [{ id: "rail", way: { direction: { x: 0, y: 0, z: 1 } } }],
+      cars: [{ name: "truck", part: block, way: "rail", rest: 2 }],
+      platforms: [seat],
+    }, {}),
     carrier: composition(environments.AutoMovieEnvironmentTrack.carrier, {
       way: { direction: { x: 0, y: 1, z: 0 }, before: 1, after: 1 },
       cars: [{ id: "cab", model: plainDoor({}), rest: 0 }],

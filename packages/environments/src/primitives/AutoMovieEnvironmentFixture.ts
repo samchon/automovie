@@ -17,9 +17,11 @@ export namespace AutoMovieEnvironmentFixture {
     readonly model: Source;
   }
 
+  type Supplied<P> = P extends unknown ? Omit<P, "use"> & { readonly part: Source } : never;
+
   export interface IPlacementSet {
     /** Keyed groups keep their copies on the supplied use. */
-    readonly pieces: readonly (Omit<IAutoMoviePartPlacement, "use"> & { readonly part: Source })[];
+    readonly pieces: readonly Supplied<IAutoMoviePartPlacement>[];
   }
 
   /** Bind supplied parts to named placements without expanding copies. */

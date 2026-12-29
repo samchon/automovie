@@ -2,10 +2,13 @@ import type {
   IAutoMovieEnvironmentCarrier,
   IAutoMovieEnvironmentCarrierCar,
   IAutoMovieEnvironmentModelSource,
+  IAutoMoviePartPlacement,
+  IAutoMoviePartSpace,
 } from "@automovie/interface";
 
 import type { AutoMovieEnvironmentFixture } from "./AutoMovieEnvironmentFixture";
 import { declareCarrier } from "../internal/primitives/declareCarrier";
+import { declareTrackedRideSpace } from "../internal/primitives/declareTrackedRideSpace";
 
 export namespace AutoMovieEnvironmentTrack {
   export interface ICar extends Omit<IAutoMovieEnvironmentCarrierCar, "model"> {
@@ -20,5 +23,28 @@ export namespace AutoMovieEnvironmentTrack {
   /** Lay rails and stops along one way and locate each supplied car by its running site. */
   export function carrier(props: IProps): IAutoMovieEnvironmentCarrier {
     return declareCarrier(props);
+  }
+
+  export interface ITrackedCar {
+    readonly name: string;
+    readonly part: AutoMovieEnvironmentFixture.Source;
+    /** The name of a way in this space. */
+    readonly way: string;
+    /** Distance along the way in metres. */
+    readonly rest: number;
+    /** Running site on the car. Absent, the origin lies on the way. */
+    readonly site?: string;
+  }
+
+  export interface ITrackedRide {
+    readonly id: string;
+    readonly ways: readonly IAutoMoviePartSpace.IWay[];
+    readonly cars: readonly ITrackedCar[];
+    readonly platforms: readonly IAutoMoviePartPlacement.IFramed[];
+  }
+
+  /** Run supplied cars on named ways with fixed platforms at the stops. */
+  export function trackedRideSpace(props: ITrackedRide): IAutoMoviePartSpace {
+    return declareTrackedRideSpace(props);
   }
 }
