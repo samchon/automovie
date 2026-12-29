@@ -179,9 +179,12 @@ export function assembleRecoveryChartLeaf(
           if (cursor >= len) cursor = 0;
           const curVal: number = sourceKnots[cursor]!;
           if (curVal === value) return cursor;
-          if (cursor + 1 < len && sourceKnots[cursor + 1]! === value) {
-            knotCursors[side] = cursor + 1;
-            return cursor + 1;
+          if (cursor + 1 < len) {
+            const nextVal: number = sourceKnots[cursor + 1]!;
+            if (nextVal === value) {
+              knotCursors[side] = cursor + 1;
+              return cursor + 1;
+            }
           }
           let loK: number = 0;
           let hiK: number = len - 1;

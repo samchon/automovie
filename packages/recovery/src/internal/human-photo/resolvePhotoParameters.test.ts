@@ -112,7 +112,7 @@ describe("resolvePhotoParameters", (): void => {
   });
 
   test("preserves partial products, warnings and ordered findings across both Recovery entries for valid, repaired, unavailable and reordered inputs", (): void => {
-    const entries: readonly (typeof RootEntryHumanPhoto)[] = [
+    const entries: readonly { readonly resolve: typeof RootEntryHumanPhoto.resolve }[] = [
       RootEntryHumanPhoto,
       PhotoEntryHumanPhoto,
     ];
@@ -122,6 +122,20 @@ describe("resolvePhotoParameters", (): void => {
       readonly observed: Readonly<IAutoMovieHumanBodyAnatomy>;
       readonly prior: IAutoMovieHumanSurveyPrior | null;
       readonly identity: string;
+    }
+
+    type TestPreviewResult = IAutoMovieResult<
+      Photo.IPreview<ITestEstimate>,
+      IAutoMovieAdmissionError<"human">,
+      Photo.IPreview<ITestEstimate> | null
+    >;
+
+    function findingPaths(
+      findings: readonly IAutoMovieAdmissionError<"human">[] | undefined,
+    ): string[] | undefined {
+      return findings?.map(
+        (item: IAutoMovieAdmissionError<"human">): string => item.path,
+      );
     }
 
     function makeFinding(
@@ -354,41 +368,46 @@ describe("resolvePhotoParameters", (): void => {
       defaulted: [],
     };
 
+    const expectedAssumedFields: AutoMovieRecoveryHumanPhotoField[] = [
+      "chestBreadth",
+      "waistHeight",
+    ];
+
     for (const entry of entries) {
-      const realistic = createRealisticHuman();
+      const realistic: Photo.IHuman<ITestEstimate> = createRealisticHuman();
 
       // 1. Valid domain with survey prior + warnings: both told-only warning and scaled output survive!
-      const validCanonical = entry.resolve(
+      const validCanonical: TestPreviewResult = entry.resolve(
         { baseline: { head: baseHead }, measurement: relativeCanonical, prior },
         realistic,
       );
-      const validReordered = entry.resolve(
+      const validReordered: TestPreviewResult = entry.resolve(
         { baseline: { head: baseHead }, measurement: relativeReordered, prior },
         realistic,
       );
-      assert.equal(validCanonical.success, true);
+      assert.ok(validCanonical.success);
       assert.deepEqual(validCanonical.value.assumed, {
         stature: 1650,
-        fields: ["chestBreadth", "waistHeight"] as AutoMovieRecoveryHumanPhotoField[],
+        fields: expectedAssumedFields,
       });
       // Told-only prior warning ("Survey prior applied without stature.") AND age warning are both preserved.
-      assert.deepEqual(
-        validCanonical.warnings?.map((w) => w.path),
-        ["$.prior", "$.prior.ageYears"],
-      );
+      assert.deepEqual(findingPaths(validCanonical.warnings), [
+        "$.prior",
+        "$.prior.ageYears",
+      ]);
       // Reordered fields & ratios produce bit-for-bit identical output, assumed fields, and warnings.
       assert.deepEqual(validReordered, validCanonical);
 
       // 2. Invalid/repaired fields (partial product): alone vs combined & reordered inputs preserve exact Human order and no duplicates.
       const invalidHead: IAutoMovieHumanHeadIdentity = { ...baseHead, faceWidth: -10 };
-      const headOnly = entry.resolve(
+      const headOnly: TestPreviewResult = entry.resolve(
         { baseline: { head: invalidHead }, prior },
         realistic,
       );
-      assert.equal(headOnly.success, false);
+      assert.ok(!headOnly.success);
       assert.ok(headOnly.value !== null);
       assert.equal(headOnly.value.parameters.head.faceWidth, 140);
-      assert.deepEqual(headOnly.errors.map((e) => e.path), ["$.head.faceWidth"]);
+      assert.deepEqual(findingPaths(headOnly.errors), ["$.head.faceWidth"]);
 
       const badBodyCanonical: IAutoMovieRecoveryHumanPhotoMeasurement = {
         anatomy: { chestBreadth: -5, waistHeight: -2 },
@@ -400,18 +419,18 @@ describe("resolvePhotoParameters", (): void => {
         fields: relativeReordered.fields,
         defaulted: [],
       };
-      const combinedCanonical = entry.resolve(
+      const combinedCanonical: TestPreviewResult = entry.resolve(
         { baseline: { head: invalidHead }, measurement: badBodyCanonical, prior },
         realistic,
       );
-      const combinedReordered = entry.resolve(
+      const combinedReordered: TestPreviewResult = entry.resolve(
         { baseline: { head: invalidHead }, measurement: badBodyReordered, prior },
         realistic,
       );
-      assert.equal(combinedCanonical.success, false);
+      assert.ok(!combinedCanonical.success);
       assert.ok(combinedCanonical.value !== null);
       // Declaration order: body errors first, then head error (no duplicate $.head.faceWidth across told/scaled!).
-      assert.deepEqual(combinedCanonical.errors.map((e) => e.path), [
+      assert.deepEqual(findingPaths(combinedCanonical.errors), [
         "$.body.anatomy.chestBreadth",
         "$.body.anatomy.waistHeight",
         "$.head.faceWidth",
@@ -419,40 +438,42 @@ describe("resolvePhotoParameters", (): void => {
       assert.deepEqual(combinedReordered, combinedCanonical);
 
       // 3. Told-only error must NEVER be silently cleared when scaled succeeds!
-      const toldOnlyHuman = createRealisticHuman({ toldOnlyErrorWhenNoStature: true });
-      const toldOnlyResult = entry.resolve(
+      const toldOnlyHuman: Photo.IHuman<ITestEstimate> = createRealisticHuman({
+        toldOnlyErrorWhenNoStature: true,
+      });
+      const toldOnlyResult: TestPreviewResult = entry.resolve(
         { baseline: { head: baseHead }, measurement: relativeCanonical, prior },
         toldOnlyHuman,
       );
-      assert.equal(toldOnlyResult.success, false);
+      assert.ok(!toldOnlyResult.success);
       assert.ok(toldOnlyResult.value !== null);
-      assert.deepEqual(toldOnlyResult.errors.map((e) => e.path), ["$.body.anatomy"]);
+      assert.deepEqual(findingPaths(toldOnlyResult.errors), ["$.body.anatomy"]);
       assert.deepEqual(toldOnlyResult.value.assumed, {
         stature: 1650,
-        fields: ["chestBreadth", "waistHeight"],
+        fields: expectedAssumedFields,
       });
 
       // 4. Unavailable product:
       // 4a. Malformed JSON document -> unavailable null product with syntax finding.
-      const unavailableDoc = entry.resolve("{not-json", realistic);
-      assert.equal(unavailableDoc.success, false);
+      const unavailableDoc: TestPreviewResult = entry.resolve("{not-json", realistic);
+      assert.ok(!unavailableDoc.success);
       assert.equal(unavailableDoc.value, null);
-      assert.deepEqual(unavailableDoc.errors.map((e) => e.path), ["$"]);
+      assert.deepEqual(findingPaths(unavailableDoc.errors), ["$"]);
 
       // 4b. Reordered valid/repaired JSON keys -> identical mended partial product and ordered findings.
-      const docA = JSON.stringify({
+      const docA: string = JSON.stringify({
         body: { anatomy: { waistHeight: -1, chestBreadth: -2, zExtra: 1, aExtra: 2 } },
         head: invalidHead,
       });
-      const docB = JSON.stringify({
+      const docB: string = JSON.stringify({
         head: invalidHead,
         body: { anatomy: { aExtra: 2, chestBreadth: -2, zExtra: 1, waistHeight: -1 } },
       });
-      const decodedA = entry.resolve(docA, realistic);
-      const decodedB = entry.resolve(docB, realistic);
-      assert.equal(decodedA.success, false);
+      const decodedA: TestPreviewResult = entry.resolve(docA, realistic);
+      const decodedB: TestPreviewResult = entry.resolve(docB, realistic);
+      assert.ok(!decodedA.success);
       assert.ok(decodedA.value !== null);
-      assert.deepEqual(decodedA.errors.map((e) => e.path), [
+      assert.deepEqual(findingPaths(decodedA.errors), [
         "$.body.anatomy.chestBreadth",
         "$.body.anatomy.waistHeight",
         "$.head.faceWidth",
@@ -463,22 +484,24 @@ describe("resolvePhotoParameters", (): void => {
 
       // 4c. Unavailable scaled product (scaled.value === null) retains surviving partial told.value
       //     AND preserves all scaled + told errors and warnings (never silently drops scaled.errors!).
-      const failScaledHuman = createRealisticHuman({ failOnScaledStature: true });
-      const scaledUnavailable = entry.resolve(
+      const failScaledHuman: Photo.IHuman<ITestEstimate> = createRealisticHuman({
+        failOnScaledStature: true,
+      });
+      const scaledUnavailable: TestPreviewResult = entry.resolve(
         { baseline: { head: invalidHead }, measurement: relativeCanonical, prior },
         failScaledHuman,
       );
-      assert.equal(scaledUnavailable.success, false);
+      assert.ok(!scaledUnavailable.success);
       assert.ok(scaledUnavailable.value !== null);
       assert.equal(scaledUnavailable.value.assumed, undefined);
-      assert.deepEqual(scaledUnavailable.errors.map((e) => e.path), [
+      assert.deepEqual(findingPaths(scaledUnavailable.errors), [
         "$.body.anatomy.stature",
         "$.head.faceWidth",
       ]);
-      assert.deepEqual(
-        scaledUnavailable.warnings?.map((w) => w.path),
-        ["$.prior", "$.prior.ageYears"],
-      );
+      assert.deepEqual(findingPaths(scaledUnavailable.warnings), [
+        "$.prior",
+        "$.prior.ageYears",
+      ]);
     }
   });
 });
