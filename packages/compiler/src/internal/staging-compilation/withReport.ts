@@ -1,11 +1,14 @@
-import type { IAutoMovieTolerance } from "@automovie/interface";
+import type {
+  IAutoMovieStagingDemand,
+  IAutoMovieTolerance,
+} from "@automovie/interface";
 
 import type { AutoMovieCompilerStagingCompilation as Compilation } from "../../services/AutoMovieCompilerStagingCompilation";
 
 /**
  * Normalize a staging request into canonical report-free form and canonicalize
- * `demand.tolerance` (dropping invariant `time` and non-relaxing components when
- * the staging's declared tolerance is known) so equivalent requests share one record.
+ * equivalent effective demands (`tolerance`, `outputs`, `point`, `horizon`)
+ * so equivalent requests share one played record and skip redundant solves.
  */
 export function withReport<Input extends Pick<Compilation.IRequest, "demand">>(
   input: Input,
@@ -13,7 +16,14 @@ export function withReport<Input extends Pick<Compilation.IRequest, "demand">>(
 ): Input {
   if (input.demand === undefined) return input;
   const { demand, ...source } = input;
-  const { report: _report, tolerance, ...rest } = demand;
+  const {
+    report: _report,
+    tolerance,
+    outputs,
+    point,
+    horizon,
+    ...rest
+  } = demand;
   let normalizedTolerance: Partial<IAutoMovieTolerance> | undefined;
   if (tolerance !== undefined) {
     const distance: number | undefined =
@@ -33,12 +43,69 @@ export function withReport<Input extends Pick<Compilation.IRequest, "demand">>(
       };
     }
   }
+  const normalizedOutputs: readonly IAutoMovieStagingDemand.IOutput[] | undefined =
+    outputs !== undefined ? canonicalOutputs(outputs) : undefined;
+  const normalizedPoint: IAutoMovieStagingDemand.IPoint | undefined =
+    point !== undefined
+      ? {
+          second: point.second === 0 ? 0 : point.second,
+          ...(point.side !== undefined ? { side: point.side } : {}),
+        }
+      : undefined;
+  const normalizedHorizon: number | undefined =
+    horizon !== undefined ? (horizon === 0 ? 0 : horizon) : undefined;
   const nextDemand = {
     ...rest,
     ...(normalizedTolerance !== undefined ? { tolerance: normalizedTolerance } : {}),
+    ...(normalizedOutputs !== undefined ? { outputs: normalizedOutputs } : {}),
+    ...(normalizedPoint !== undefined ? { point: normalizedPoint } : {}),
+    ...(normalizedHorizon !== undefined ? { horizon: normalizedHorizon } : {}),
   };
   return {
     ...source,
     ...(Object.keys(nextDemand).length ? { demand: nextDemand } : {}),
   } as Input;
+}
+
+function canonicalOutputs(
+  outputs: readonly IAutoMovieStagingDemand.IOutput[],
+): readonly IAutoMovieStagingDemand.IOutput[] {
+  const byBody = new Map<
+    string,
+    { links: Set<string> | null; channels: Set<string> | null }
+  >();
+  for (const out of outputs) {
+    let acc = byBody.get(out.body);
+    if (acc === undefined) {
+      acc = {
+        links: out.links === undefined ? null : new Set(out.links),
+        channels: out.channels === undefined ? null : new Set(out.channels),
+      };
+      byBody.set(out.body, acc);
+      continue;
+    }
+    if (out.links === undefined) acc.links = null;
+    else if (acc.links !== null) {
+      for (const link of out.links) acc.links.add(link);
+    }
+    if (out.channels === undefined) acc.channels = null;
+    else if (acc.channels !== null) {
+      for (const ch of out.channels) acc.channels.add(ch);
+    }
+  }
+  return [...byBody.entries()]
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([body, acc]): IAutoMovieStagingDemand.IOutput => ({
+      body,
+      ...(acc.links !== null
+        ? { links: [...acc.links].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)) }
+        : {}),
+      ...(acc.channels !== null
+        ? {
+            channels: [...acc.channels].sort((a, b) =>
+              a < b ? -1 : a > b ? 1 : 0,
+            ),
+          }
+        : {}),
+    }));
 }

@@ -1092,4 +1092,173 @@ describe("What is asked of a staging", (): void => {
       compiler.close();
     }
   });
+
+  test("shares one play across equivalent effective demands, preserves retained undo and isolates independent actors", (): void => {
+    const postBlock = createBlockRig({ id: "w-post", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: null, sites: [] });
+    const armBlock = createBlockRig({ id: "w-arm", half: { x: 0.05, y: 0.05, z: 0.25 }, mass: null, sites: [] });
+    const actorRig: IAutoMovieRig = {
+      type: "rig",
+      id: "walk-shared-rig",
+      materials: postBlock.materials,
+      links: [
+        { id: "post", mass: null, solids: postBlock.links[0]!.solids },
+        { id: "arm", mass: null, solids: armBlock.links[0]!.solids },
+      ],
+      joints: [
+        {
+          id: "hinge",
+          parent: "post",
+          child: "arm",
+          frame: TRIAL_ORIGIN,
+          motion: {
+            type: "axes",
+            axes: [{ id: "lift", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: -80, most: 80 }, rest: 0 }],
+          },
+        },
+      ],
+      sites: [
+        {
+          id: "tip",
+          on: { type: "link", id: "arm", frame: { position: { x: 0, y: 0, z: 0.5 }, rotation: TRIAL_ORIGIN.rotation } },
+          surface: { type: "point" },
+        },
+      ],
+    };
+
+    const makeStaging = (opts: {
+      readonly y0: number;
+      readonly y1: number;
+      readonly reversed?: boolean;
+      readonly extraMoment?: boolean;
+      readonly requireHidden?: boolean;
+    }): IAutoMovieStaging => {
+      const a0 = {
+        id: "actor-0",
+        rig: { type: "reference" as const, target: "rig" as const, id: "walk-shared-rig" },
+        start: { in: { type: "world" as const }, place: { position: { x: 0, y: 0, z: 0 }, rotation: TRIAL_ORIGIN.rotation } },
+        fixed: true,
+      };
+      const a1 = {
+        id: "actor-1",
+        rig: { type: "reference" as const, target: "rig" as const, id: "walk-shared-rig" },
+        start: { in: { type: "world" as const }, place: { position: { x: 2.5, y: 0, z: 0 }, rotation: TRIAL_ORIGIN.rotation } },
+        fixed: true,
+      };
+      return {
+        ...TRIAL_SETTING,
+        id: "equiv-demand-walk",
+        end: atMoment("end"),
+        bodies: opts.reversed ? [a1, a0] : [a0, a1],
+        statements: [
+          momentAt("start", 0),
+          momentAt("reach", 1),
+          ...(opts.extraMoment ? [momentAt("unrelated-mark", 1.5)] : []),
+          momentAt("end", 2),
+          { ...goalOnHeight("lift-0", atMoment("reach"), onBody("actor-0", "tip"), opts.y0), required: true },
+          {
+            ...goalOnHeight("lift-1", atMoment("reach"), onBody("actor-1", "tip"), opts.y1),
+            ...(opts.requireHidden ? { required: true as const } : {}),
+          },
+        ],
+      };
+    };
+
+    const events: { readonly type: string; readonly name: string }[] = [];
+    const countExec = (name: string): number =>
+      events.filter((e) => e.type === "execute" && e.name === name).length;
+    using compiler = new AutoMovieCompiler({
+      observe: (e) => { events.push({ type: e.type, name: e.name }); },
+    });
+    assert.ok(compiler.replace([actorRig, makeStaging({ y0: 0.25, y1: 0.2 })]).success);
+
+    // 1. Equivalent effective demands share ONE playedContent execution (reordered/duplicate outputs).
+    events.length = 0;
+    const m1 = compiler.staging.motion({
+      staging: "equiv-demand-walk",
+      demand: {
+        outputs: [
+          { body: "actor-1", links: ["arm", "post"], channels: ["hinge:lift"] },
+          { body: "actor-0", links: ["post"] },
+        ],
+      },
+    });
+    assert.ok(m1.success);
+    assert.equal(countExec("stagingCompilation.playedContent"), 1);
+
+    events.length = 0;
+    const m2 = compiler.staging.motion({
+      staging: "equiv-demand-walk",
+      demand: {
+        outputs: [
+          { body: "actor-0", links: ["post", "post"] },
+          { body: "actor-1", links: ["post"], channels: ["hinge:lift"] },
+          { body: "actor-1", links: ["arm", "post"], channels: ["hinge:lift", "hinge:lift"] },
+        ],
+      },
+    });
+    assert.ok(m2.success);
+    assert.equal(countExec("stagingCompilation.playedContent"), 0);
+    assert.equal(countExec("stagingCompilation.pose"), 0);
+    assert.deepEqual(m2.value, m1.value);
+
+    // Equivalent signed-zero point demands (-0 === 0) also share one play.
+    events.length = 0;
+    const p1 = compiler.staging.motion({
+      staging: "equiv-demand-walk",
+      demand: { point: { second: 0, side: "right" } },
+    });
+    assert.ok(p1.success);
+    assert.equal(countExec("stagingCompilation.playedContent"), 1);
+    events.length = 0;
+    const p2 = compiler.staging.motion({
+      staging: "equiv-demand-walk",
+      demand: { point: { second: -0, side: "right" } },
+    });
+    assert.ok(p2.success);
+    assert.equal(countExec("stagingCompilation.playedContent"), 0);
+
+    // 2. First active load vs retained undo (A -> B -> A) runs 0 pose, 0 report, 0 playedContent on undo.
+    events.length = 0;
+    const coldA = compiler.staging.compile({ staging: "equiv-demand-walk" });
+    assert.ok(coldA.success);
+    assert.equal(countExec("stagingCompilation.playedContent"), 1);
+
+    // Edit actor-1 only (A -> B) and revert (B -> A).
+    events.length = 0;
+    assert.ok(compiler.update(makeStaging({ y0: 0.25, y1: 0.35 })).success);
+    const editedB = compiler.staging.compile({ staging: "equiv-demand-walk" });
+    assert.ok(editedB.success);
+    const editPoses = countExec("stagingCompilation.pose");
+    assert.ok(editPoses >= 1);
+
+    events.length = 0;
+    assert.ok(compiler.update(makeStaging({ y0: 0.25, y1: 0.2 })).success);
+    const undoneA = compiler.staging.compile({ staging: "equiv-demand-walk" });
+    assert.ok(undoneA.success);
+    assert.equal(countExec("stagingCompilation.playedContent"), 0);
+    assert.equal(countExec("stagingCompilation.pose"), 0);
+    assert.equal(countExec("stagingCompilation.report"), 0);
+    assert.deepEqual(undoneA.value.report, coldA.value.report);
+
+    // 3. Reversed actor order and unrelated statement insertion match fresh sessions exactly.
+    for (const variant of [
+      makeStaging({ y0: 0.25, y1: 0.2, extraMoment: true }),
+      makeStaging({ y0: 0.25, y1: 0.2, reversed: true }),
+    ]) {
+      assert.ok(compiler.update(variant).success);
+      const liveRes = compiler.staging.compile({ staging: "equiv-demand-walk" });
+      using fresh = new AutoMovieCompiler({ capacity: 0 });
+      assert.ok(fresh.replace([actorRig, variant]).success);
+      const freshRes = fresh.staging.compile({ staging: "equiv-demand-walk" });
+      assert.deepEqual(liveRes, freshRes);
+    }
+
+    // 4. Positive control: a hidden required impossible goal on unrequested actor-1 forces demand expansion.
+    assert.ok(compiler.update(makeStaging({ y0: 0.25, y1: 5, requireHidden: true })).success);
+    const expanded = compiler.staging.compile({
+      staging: "equiv-demand-walk",
+      demand: { outputs: [{ body: "actor-0" }] },
+    });
+    assert.equal(expanded.success, false);
+  });
 });
