@@ -1464,4 +1464,79 @@ describe("resolvePartSpace", () => {
     assert.ok(badRide.errors.some((e) => e.kind === "reference" && e.reason.includes("missing-port")));
     assert.equal(badRide.value.ridingPlaces?.length, 2);
   });
+
+  it("resolves space stations with focus orientation, published site anchors and clear-area solid overlaps (#8809)", () => {
+    const deskPart = {
+      type: "leaf" as const,
+      element: {
+        shape: { type: "box" as const, width: 1.0, height: 0.75, depth: 0.6 },
+        color: "#8a6d4b",
+        roughness: 0.6,
+        weight: { type: "measured" as const, kg: 15 },
+      },
+      ports: {
+        front: { frame: { xyz: [0, 0, 0.3] as [number, number, number], xyzw: [0, 0, 0, 1] as [number, number, number, number] }, accepts: "both" as const },
+      },
+    };
+    const cratePart = {
+      type: "leaf" as const,
+      element: {
+        shape: { type: "box" as const, width: 0.4, height: 0.4, depth: 0.4 },
+        color: "#606060",
+        roughness: 0.7,
+        weight: { type: "measured" as const, kg: 5 },
+      },
+      ports: {},
+    };
+    const cleanSpace: IAutoMoviePartSpace = {
+      type: "space",
+      id: "office",
+      places: [
+        { name: "desk", frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, use: { part: deskPart } },
+        { name: "focal", frame: { xyz: [3, 0, 0.3], xyzw: [0, 0, 0, 1] }, use: { part: cratePart } },
+      ],
+      stations: [
+        {
+          id: "serve",
+          anchor: ["desk", "front"],
+          focus: ["focal"],
+          approach: { x: 0, y: 0, z: 0.9 },
+          use: { x: 0, y: 0, z: 0.6 },
+          leave: { x: 0, y: 0, z: 1.1 },
+          clearArea: { width: 0.5, depth: 0.5, height: 1.8, offset: { x: 0, y: 0, z: 0.9 } },
+        },
+      ],
+    };
+    const clean = resolvePartSpace({ space: cleanSpace });
+    assert.ok(clean.success, JSON.stringify(clean.success ? null : clean.errors));
+    assert.equal(clean.value.stations?.length, 1);
+    const st = clean.value.stations![0]!;
+    assert.deepEqual(st.path, ["serve"]);
+    assert.equal(st.overlaps.length, 0);
+    // Focus is at +X from desk/front -> station +Z faces +X, so local z=0.9 approach lies at x=0.9, z=0.3.
+    near(st.sites.approach.position.x, 0.9);
+    near(st.sites.approach.position.z, 0.3);
+    assert.deepEqual(
+      clean.value.stationAnchors?.map((a) => a.path),
+      [["serve", "approach"], ["serve", "use"], ["serve", "leave"]],
+    );
+
+    // Placing a blocking crate inside the station's clear area reports overlap without moving any placement.
+    const blocked = resolvePartSpace({
+      space: {
+        ...cleanSpace,
+        places: [
+          ...cleanSpace.places,
+          { name: "blocker", frame: { xyz: [0.9, 0.2, 0.3], xyzw: [0, 0, 0, 1] }, use: { part: cratePart } },
+        ],
+      },
+    });
+    assert.equal(blocked.success, false);
+    assert.ok(blocked.value !== null);
+    assert.ok(blocked.errors.some((e) => e.kind === "conflict" && e.reason.includes("overlaps")));
+    assert.ok(blocked.value.stations![0]!.overlaps.some((o) => o.solidId.startsWith("blocker:") && o.depth > 0));
+    const blockerOcc = blocked.value.occurrences.find((o) => o.path[0] === "blocker");
+    assert.ok(blockerOcc !== undefined);
+    near(blockerOcc.worldFrame.translation.x, 0.9);
+  });
 });

@@ -10,6 +10,7 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
+  IAutoMovieWorldBounds,
 } from "@automovie/interface";
 
 import type { IAutoMovieGeometryPartCompiled } from "./IAutoMovieGeometryPartCompiled";
@@ -51,6 +52,16 @@ export interface IAutoMovieGeometryPartSpaceCompiled {
    * Each occurrence qualifies its own paths so repeated spaces never share a link.
    */
   readonly links?: readonly IAutoMovieEnvironmentSpaceLink[];
+
+  /**
+   * Resolved space stations (`approach`, `use`, `leave` sites and clear-area overlap checks) (#8809).
+   */
+  readonly stations?: readonly IAutoMovieGeometryPartSpaceCompiled.IStation[];
+
+  /**
+   * Published world-space station site anchors (`[...spacePath, stationId, "approach" | "use" | "leave"]`) (#8809).
+   */
+  readonly stationAnchors?: readonly IAutoMovieEnvironmentAnchor[];
 
   /**
    * World-placed static display/obstacle parts for all non-replaced occurrences and
@@ -203,5 +214,33 @@ export namespace IAutoMovieGeometryPartSpaceCompiled {
 
     /** Whether a staged body currently replaces the carrying part occurrence. */
     readonly replaced: boolean;
+  }
+
+  /** One resolved space station in world coordinates with clear-area overlap checks (#8809). */
+  export interface IStation {
+    /** Full scoped station path `[...spacePath, id]`. */
+    readonly path: readonly [string, ...string[]];
+
+    /** Station identifier declared on its owning space. */
+    readonly id: string;
+
+    /** World-space station origin frame facing its focus (or anchor orientation when absent). */
+    readonly frame: IAutoMovieRigidTransform;
+
+    /** World-space `approach`, `use`, and `leave` site frames. */
+    readonly sites: {
+      readonly approach: IAutoMovieRigidTransform;
+      readonly use: IAutoMovieRigidTransform;
+      readonly leave: IAutoMovieRigidTransform;
+    };
+
+    /** World-space bounding box of the checked clear area, or `null` when undeclared. */
+    readonly clearAreaBounds: IAutoMovieWorldBounds | null;
+
+    /** Solid intrusions detected inside the clear area without moving any placement. */
+    readonly overlaps: readonly {
+      readonly solidId: string;
+      readonly depth: number;
+    }[];
   }
 }
