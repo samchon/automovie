@@ -36,6 +36,7 @@ import { uniteSpans } from "./uniteSpans";
  * @param tolerance What a place and a turn may miss, which tells how finely a time is divided.
  * @param cornersOf Seconds within a time that go around the corners of what a missed statement ties.
  * @param apartOf The least time between two solved seconds of a span. Absent, there is none.
+ * @param releases The return to the free drive by generated contact goal.
  */
 export function planSpans(
   works: readonly ISpanWork[],
@@ -51,6 +52,7 @@ export function planSpans(
   cornersOf?: Parameters<typeof halveSpan>[4],
   splits?: Parameters<typeof halveSpan>[5],
   apartOf?: (span: IAutoMovieResolvedSpan) => number,
+  releases?: ReadonlyMap<number, number>,
 ): IPlan {
   const timeTolerance: number | undefined = tolerance?.time;
   const older: readonly IAutoMovieResolvedSpan[] = works.map(
@@ -130,6 +132,7 @@ export function planSpans(
           cornersOf,
           splits,
           apartOf?.(work.span),
+          releases,
         ),
       );
       continue;

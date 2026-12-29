@@ -72,6 +72,16 @@ export function correctSpans(
   // A correction changes no mass, no run and no gap of the start, so each span reads the same in every round.
   const reaches: Map<IAutoMovieResolvedSpan, ISpanReach> = new Map();
   const readReach = prepareSpanReach(timed, start);
+  let releases: Map<number, number> | undefined;
+  // A continuing contact ends with its law. Only an earlier return to the free drive has a release corner.
+  for (const { meeting, outside, a, b } of timed.touches ?? []) {
+    // A moving root can change the velocity of the plane as the other supports are solved.
+    if (outside === undefined || !timed.staging.bodies[a.body]?.fixed || !timed.staging.bodies[b.body]?.fixed)
+      continue;
+    const goal = timed.staging.statements[outside]!;
+    if (goal.to === timed.staging.statements[meeting]!.to) continue;
+    (releases ??= new Map()).set(outside, timed.schedule.seconds[goal.to]!);
+  }
   let works: readonly ISpanWork[] = [];
   // Only a join made here against the unchanged starting movement can
   // answer the endpoint part of the first refinement.
@@ -141,6 +151,7 @@ export function correctSpans(
         ),
       look.timing.splits,
       ({ unknowns }) => leastApart(timed.staging, unknowns),
+      releases,
     );
     if (checked.untested.length || !checked.violations.length ||
       (best && !plan.works && onlyLater(checked))) best = undefined;

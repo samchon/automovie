@@ -67,6 +67,7 @@ const ROOM: number = 1 / 4;
  * @param tolerance What a place and a turn may miss. Absent, every time is divided in two where most is missed.
  * @param cornersOf Seconds within a time that go around the corners of what a missed statement ties. Absent, it has none.
  * @param apart The least time between two solved seconds that a solve can tell apart.
+ * @param releases The return to the free drive by generated contact goal.
  */
 export function halveSpan(
   work: ISpanWork,
@@ -83,6 +84,7 @@ export function halveSpan(
   ) => readonly number[],
   splits?: ReadonlyMap<IViolation, IAutoMovieMotionInterval>,
   apart: number = 0,
+  releases?: ReadonlyMap<number, number>,
 ): IHalving {
   const timeTolerance: number | undefined = tolerance?.time;
   const minApart: number = Math.max(apart, timeTolerance ?? 0);
@@ -200,18 +202,28 @@ export function halveSpan(
       ? 1
       : countPieces(violation, gap, tolerance);
     if (counted === 0) continue;
-    const asked: number = stretched !== null ? 1 : counted;
+    // With one free coordinate the driven rate resumes at release. Its Hermite term
+    // h v s²(s - 1) peaks near the departing end and scales linearly with h. Estimate
+    // a last piece for half the distance allowance and check the motion as usual.
+    // A chain that can redistribute the rate needs the ordinary joint refinement.
+    const release = releases?.get(violation.statement) === end &&
+      work.span.unknowns.length === 1 && work.span.unknowns[0]!.coordinates.length === 1 &&
+      !beside && bend === null && stretched === null && violation.worst > (start + end) / 2 &&
+      violation.remains.unit === "m" && tolerance !== undefined;
+    const asked: number = stretched !== null || release ? 1 : counted;
     if (!beside && violation.statement >= 0 && work.between.length && work.foldRuns === undefined &&
       divided >= HALVINGS && bend === null && (violation.remains.unit === "m" || violation.remains.unit === "deg")) {
       const seen = edges.get(violation.statement);
       if (seen) seen.add(start);
       else edges.set(violation.statement, new Set([start]));
     }
-    const preferred: number = stretched === "start"
-      ? start + room
-      : stretched === "end"
-        ? end - room
-        : Math.min(end - room, Math.max(start + room, violation.worst));
+    const preferred: number = release
+      ? end - Math.max(minApart, (end - start) * tolerance.distance / (2 * Math.abs(violation.remains.value)))
+      : stretched === "start"
+        ? start + room
+        : stretched === "end"
+          ? end - room
+          : Math.min(end - room, Math.max(start + room, violation.worst));
     // A quarter can round back to the endpoint even when the middle is still representable.
     const second: number = bend ??
       (asked > 1 ? (start + end) / 2 : middle || preferred <= start || preferred >= end ? start + (end - start) / 2 : preferred);

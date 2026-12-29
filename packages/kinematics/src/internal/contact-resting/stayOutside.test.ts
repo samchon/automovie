@@ -86,6 +86,20 @@ describe.each(DRIVES)("$name that is driven through a solid block", (drive): voi
     }
   });
 
+  test("keeps the corner clear between the last solved pose and release", () => {
+    const { until } = freeDrive(drive).touches[0]!;
+    assert.ok(until !== null);
+    const { times, valueAt, poses, detail } = stopped();
+    const start = times[times.indexOf(until) - 1];
+    assert.ok(start !== undefined, detail);
+    // The departing tangent contributes s²(s - 1), greatest in magnitude at two thirds.
+    const second = start + (until - start) * 2 / 3;
+    const within = TRIAL_SETTING.tolerance.distance * (drive.motion === "turn" ? 180 / Math.PI : 1);
+    near(valueAt(second), Math.max(drive.stops, keyed(drive, second)), within, detail);
+    // On the straight rail a single new pose beside the release suffices after the first solve.
+    if (drive.motion === "slide") assert.ok(poses <= 2, detail);
+  });
+
   test("asks for no pose without the touch and for no more than two halvings with it", (): void => {
     assert.equal(freeDrive(drive).poses, 0);
     // A cubic through the middle of a stretch leaves a sixteenth of the miss, so two halvings
@@ -433,6 +447,7 @@ function play(staging: IAutoMovieStaging, touches: readonly IFoundTouch[]): IPla
       type: "fixed", body: 0, link: timed.staging.bodies[0]!.rig.links.findIndex(({ id }) => id === link), site: -1,
       transform: { ...TRIAL_ORIGIN, position },
     }], second, second === END ? "left" : "right"))[0]!.at.position,
+    times: way!.times,
     valueAt: (second) => evaluateStagedCurve(way, second)[0]!,
     detail: JSON.stringify({ touches, open, next: next?.touches, times: Array.from(way!.times), values: Array.from(way!.coefficients) }),
   };
@@ -458,6 +473,9 @@ interface IPlay {
 
   /** Where a point of a link of the first body is in the world. */
   readonly placeOf: (link: string, position: IAutoMovieVector3, second: number) => IAutoMovieVector3;
+
+  /** Knots of the first driven coordinate. */
+  readonly times: Float64Array;
 
   /** The value of the first joint of the first body. */
   readonly valueAt: (second: number) => number;
