@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeUmbrella } from "../../models/props/household/AutoMovieArchetypeUmbrella";
+import { builtCount } from "../authored-measures/builtCount";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { UMBRELLA_COLORS } from "../handheld-accessories/UMBRELLA_COLORS";
 import type { IObjectPart } from "../object-parts/IObjectPart";
@@ -180,8 +181,9 @@ export function declareUmbrellaPart(
       },
     },
   ];
-  for (let index = 0; index < build.ribs; ++index) {
-    const bearing: number = (360 * index) / build.ribs;
+  const ribs: number = builtCount(build.ribs, 1);
+  for (let index = 0; index < ribs; ++index) {
+    const bearing: number = (360 * index) / ribs;
     const yaw: IObjectPart.Turn = tilted("y", bearing);
     const sx: Measure = sine(bearing);
     const cz: Measure = cosine(bearing);
@@ -256,12 +258,17 @@ export function declareUmbrellaPart(
     color: colors.canopy,
   });
   return declareObjectPart({
+    counts: {
+      ribs: { count: build.ribs, least: 1, reason: "The canopy hangs on ribs." },
+    },
     kg,
     pieces: dressPieces(
       {
         ...pieces,
+        ...(ribs === 0 ? {} : {
         canopy: { ...cloth.canopy, at: [0, plus(notch, 0.5 * side), 0] },
         sleeve: { ...cloth.sleeve, at: [0, plus(notch, 0.5 * side), 0] },
+        }),
       },
       FITTING_DETAILS.umbrella,
     ),
@@ -270,7 +277,7 @@ export function declareUmbrellaPart(
       grip: bodyGrip([0, 0.5 * build.handle, 0], "y-z", build.handle, grip, {
         matter: "plastic",
       }),
-      ...(open
+      ...(open && ribs > 0
         ? {
             canopy: {
               at: [0, notch, 0],
@@ -280,8 +287,10 @@ export function declareUmbrellaPart(
           }
         : {}),
     },
-    rig: { channels: cloth.channels, couplings: [...couplings, ...cloth.couplings] },
-    outputs: cloth.outputs,
+    ...(ribs === 0 ? {} : {
+      rig: { channels: cloth.channels, couplings: [...couplings, ...cloth.couplings] },
+      outputs: cloth.outputs,
+    }),
   });
 }
 

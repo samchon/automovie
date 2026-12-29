@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeProductionGear } from "../../models/props/instrument/AutoMovieArchetypeProductionGear";
+import { builtCount } from "../authored-measures/builtCount";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { sweptSkin } from "../device-forms/sweptSkin";
 import type { IObjectPart } from "../object-parts/IObjectPart";
@@ -31,6 +32,7 @@ export function declareClapperboardPart(
 ): IAutoMoviePartAssembly {
   const { size, kg } = ownSizes(reference, params);
   const { width, height, thickness, stickHeight } = size;
+  const count: number = builtCount(sticks.stripes, 0);
   const half: Measure = times(0.5, thickness);
   const lowerTop: Measure = plus(height, stickHeight);
   const bevel: Measure = times(edge.slate, thickness);
@@ -49,7 +51,7 @@ export function declareClapperboardPart(
     on?: string,
   ): Record<string, IObjectPart.IPiece> =>
     Object.fromEntries(
-      Array.from({ length: sticks.stripes }, (_, index) => {
+      Array.from({ length: count }, (_, index) => {
         const deep: Measure = times(sticks.proud, thickness);
         const outline = ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(
           ([right, up]) =>
@@ -64,7 +66,7 @@ export function declareClapperboardPart(
             {
               matter: "plastic",
               drawn: true,
-              at: [times((2 * index - sticks.stripes + 1) * sticks.stripe, width), y, 0],
+              at: [times((2 * index - count + 1) * sticks.stripe, width), y, 0],
               on,
             },
           ),
@@ -81,6 +83,9 @@ export function declareClapperboardPart(
     turn: OBJECT_TURNS.Y_TO_POS_Z,
   };
   return declareObjectPart({
+    counts: {
+      stripes: { count: sticks.stripes, least: 0, reason: "A stick can be plain." },
+    },
     kg,
     pieces: dressPieces(
       {

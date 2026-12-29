@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeInfusionStand } from "../../models/props/equipment/AutoMovieArchetypeInfusionStand";
+import { builtCount } from "../authored-measures/builtCount";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
 import { INFUSION_STAND } from "../mobility-aid-geometry/INFUSION_STAND";
@@ -44,7 +45,9 @@ export function declareInfusionStandPart(
     [params.build],
   );
   const stand = { ...INFUSION_STAND, ...params.build };
-  const { castor, leg, outer, inner, wheel, hook, hooks, legs, lowest, highest } = stand;
+  const { castor, leg, outer, inner, wheel, hook, lowest, highest } = stand;
+  const legs: number = builtCount(stand.legs, 1);
+  const hooks: number = builtCount(stand.hooks, 0);
   // The inner tube keeps its length, so the height changes no mass.
   const height: Measure = params.height ?? publishedSize(INFUSION_STAND_BANDS.height);
   // The legs run over the castors.
@@ -160,6 +163,10 @@ export function declareInfusionStandPart(
     };
   }
   return declareObjectPart({
+    counts: {
+      legs: { count: stand.legs, least: 1, reason: "The stand rests on its legs." },
+      hooks: { count: stand.hooks, least: 0, reason: "The pole can stand without hooks." },
+    },
     kg,
     pieces: dressPieces(
       pieces,

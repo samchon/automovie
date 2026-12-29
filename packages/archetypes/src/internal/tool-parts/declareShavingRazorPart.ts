@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeShavingRazor } from "../../models/props/tool/AutoMovieArchetypeShavingRazor";
+import { builtCount } from "../authored-measures/builtCount";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -44,7 +45,8 @@ export function declareShavingRazorPart(
   const { length, headWidth, headHeight, headLength } = size;
   const { bladeLength, bladeDepth, bladeField } = { ...build, ...params.build };
   const rise: Measure = params.bladeRise ?? CARTRIDGE.bladeRise;
-  const blades: number = params.blades ?? CARTRIDGE.blades;
+  const stated: number = params.blades ?? CARTRIDGE.blades;
+  const blades: number = builtCount(stated, 1);
   const radius: Measure = scaled<string>(0.5, size.width);
   const root: Measure = difference<string>(length, headLength);
   const middle: Measure = sum<string>(root, scaled<string>(0.5, headLength));
@@ -65,6 +67,9 @@ export function declareShavingRazorPart(
     },
   );
   return declareObjectPart({
+    counts: {
+      blades: { count: stated, least: 1, reason: "The cartridge cuts with at least one blade." },
+    },
     kg,
     pieces: {
       head: boxPiece([headWidth, headHeight, headLength], {

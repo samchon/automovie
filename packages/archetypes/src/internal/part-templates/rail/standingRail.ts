@@ -1,5 +1,7 @@
+import { builtCount } from "../../authored-measures/builtCount";
 import type { IStandingFittings } from "../../vehicle-structures/IStandingFittings";
 import { STANDING_BUILD } from "../../vehicle-structures/STANDING_BUILD";
+import type { IStatedCount } from "../IStatedCount";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";
@@ -34,16 +36,20 @@ export function standingRail(
   solids: Readonly<Record<string, IPartSolid>>;
   sites: Readonly<Record<"overheadRail", IPartContact>>;
   members: Readonly<Record<string, IPartMember>>;
+  counts: Readonly<Record<"straps", IStatedCount>>;
 }> {
   const { x, start, end, height, ceiling, radius, fittings } = rail;
-  const { straps, build } = fittings;
+  const { straps: stated, build } = fittings;
+  const straps: number = builtCount(stated, 1);
   const { strap } = { ...STANDING_BUILD, ...build };
   const { drop, bar, half, shoulder, top, crown, band, collar } = strap;
-  const step: number = (end - start) / straps;
+  // The rail hangs by both ends whether it has a strap or not.
+  const bays: number = straps === 0 ? 1 : straps;
+  const step: number = (end - start) / bays;
   const outer: number = radius + collar.fit + collar.wall;
   const grasp: number = height - drop;
   const stays: Record<string, PartPoint> = {};
-  for (let index = 0; index <= straps; index++)
+  for (let index = 0; index <= bays; index++)
     stays[`stay${index}`] = [x, height, start + index * step];
   const members: Record<string, IPartMember> = {};
   for (let index = 0; index < straps; index++) {
@@ -108,5 +114,6 @@ export function standingRail(
       ),
     },
     members,
+    counts: { straps: { count: stated, least: 1, reason: "Passengers hold on to a strap." } },
   };
 }

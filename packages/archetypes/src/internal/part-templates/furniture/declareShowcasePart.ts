@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeShowcase as Showcase } from "../../../models/furniture/AutoMovieArchetypeShowcase";
+import { builtCount } from "../../authored-measures/builtCount";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";
@@ -23,7 +24,8 @@ import { times } from "../mechanism/times";
 
 /** Declare a glass display case whose two rear panes slide past each other for the clerk. */
 export function declareShowcasePart(params: Showcase.IPartParams = {}): IAutoMoviePartAssembly {
-  const { model, shelves = 2, mass, drawings, ...stated } = params;
+  const { model, shelves: asked = 2, mass, drawings, ...stated } = params;
+  const shelves: number = builtCount(asked, 0);
   const { mass: usual, length: long } = catalogued(Showcase.MODELS, model);
   const size = sized<Exclude<Showcase.Dimension, "mass">>(
     { ...Showcase.REFERENCE, length: long },
@@ -150,5 +152,6 @@ export function declareShowcasePart(params: Showcase.IPartParams = {}): IAutoMov
     ],
     totalKg: mass ?? usual,
     drawings,
+    counts: { shelves: { count: asked, least: 0, reason: "A case can show goods on its base." } },
   });
 }

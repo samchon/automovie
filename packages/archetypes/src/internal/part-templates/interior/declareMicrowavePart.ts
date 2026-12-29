@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeMicrowave as Microwave } from "../../../models/architecture/interior/AutoMovieArchetypeMicrowave";
+import { builtCount } from "../../authored-measures/builtCount";
 import { hungDoor } from "../furniture/hungDoor";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import { blockSolid } from "../mechanism/blockSolid";
@@ -73,9 +74,16 @@ export function declareMicrowavePart(params: Microwave.IPartParams = {}): IAutoM
           clearance: handle.stand - handle.radius,
         },
       }),
-      ...keyField(keys, [times(0.5, plus(panel, east)), times(0.5, height), depth]),
+      ...keyField(
+        { ...keys, columns: builtCount(keys.columns, 1), rows: builtCount(keys.rows, 1) },
+        [times(0.5, plus(panel, east)), times(0.5, height), depth],
+      ),
     },
     totalKg: mass ?? middling(Microwave.BANDS.mass!),
     drawings,
+    counts: {
+      keyColumns: { count: keys.columns, least: 1, reason: "A panel has a key." },
+      keyRows: { count: keys.rows, least: 1, reason: "A panel has a key." },
+    },
   });
 }

@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRemote } from "../../models/props/instrument/AutoMovieArchetypeRemote";
+import { builtCount } from "../authored-measures/builtCount";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import type { IObjectPart } from "../object-parts/IObjectPart";
@@ -35,18 +36,23 @@ export function declareRemotePart(
   const { button, keys, hold } = build;
   const face: Measure = scaled<string>(0.5, thickness);
   const stroke: Measure = scaled<string>(build.travel, thickness);
+  const columns: number = builtCount(keys.columns, 0);
   const round = [
     { name: "button", x: 0, y: button.y, row: 0, diameter: button.diameter },
-    ...Array.from({ length: keys.columns * keys.rows }, (_, index) => ({
+    ...Array.from({ length: columns * builtCount(keys.rows, 0) }, (_, index) => ({
       name: `key${index}`,
-      x: ((index % keys.columns) - (keys.columns - 1) / 2) * keys.across,
+      x: ((index % columns) - (columns - 1) / 2) * keys.across,
       y: keys.y,
-      row: Math.floor(index / keys.columns),
+      row: Math.floor(index / columns),
       diameter: keys.diameter,
     })),
   ];
   return declareObjectPart({
     kg,
+    counts: {
+      columns: { count: keys.columns, least: 0, reason: "Keys stand in whole columns." },
+      rows: { count: keys.rows, least: 0, reason: "Keys stand in whole rows." },
+    },
     pieces: {
       case: boxPiece([width, height, thickness], {
         matter: "plastic",

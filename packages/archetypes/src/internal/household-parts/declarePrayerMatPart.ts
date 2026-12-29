@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRitualProps } from "../../models/props/household/AutoMovieArchetypeRitualProps";
+import { builtCount } from "../authored-measures/builtCount";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
@@ -83,12 +84,13 @@ export function declarePrayerMatPart(
   // The tassels hang from a narrow woven edge, X across and Y outward.
   const root: Measure = scaled<string>(tassels.root * tassels.length, length);
   const tip: Measure = scaled<string>(tassels.length, length);
+  const fringeCount: number = builtCount(tassels.count, 0);
   const comb: readonly Corner[] = [
     { x: scaled<string>(-0.5, width), y: 0 },
     { x: scaled<string>(0.5, width), y: 0 },
-    ...Array.from({ length: tassels.count }).flatMap((_, index): readonly Corner[] => {
-      const middle: number = 0.5 - (index + 0.5) / tassels.count;
-      const reach: number = (0.5 * tassels.width) / tassels.count;
+    ...Array.from({ length: fringeCount }).flatMap((_, index): readonly Corner[] => {
+      const middle: number = 0.5 - (index + 0.5) / fringeCount;
+      const reach: number = (0.5 * tassels.width) / fringeCount;
       const [right, left]: readonly [Measure, Measure] = [
         scaled<string>(middle + reach, width),
         scaled<string>(middle - reach, width),
@@ -110,6 +112,9 @@ export function declarePrayerMatPart(
   });
 
   return declareObjectPart({
+    counts: {
+      tassels: { count: tassels.count, least: 0, reason: "A mat can lack a fringe." },
+    },
     kg,
     pieces: {
       mat: {
@@ -130,8 +135,7 @@ export function declarePrayerMatPart(
           .reverse(),
         colors.arch,
       ),
-      fringeNear: fringe(-1),
-      fringeFar: fringe(1),
+      ...(fringeCount === 0 ? {} : { fringeNear: fringe(-1), fringeFar: fringe(1) }),
     },
     sites: {
       top: {

@@ -1,5 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
+import { builtCount } from "../authored-measures/builtCount";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
@@ -86,7 +87,8 @@ export function declareTreePart(
     right: sum(component(stemWood), component(stemBark)),
   };
 
-  const count: number = input.branches ?? 0;
+  const stated: number = input.branches ?? 0;
+  const count: number = builtCount(stated, 0);
   const branchHeight = input.branchHeight ?? 2.2;
   const branchGap = input.branchGap ?? 0.6;
   const branchLength = input.branchLength ?? 2.4;
@@ -193,5 +195,10 @@ export function declareTreePart(
       range: [scaled(-1, bend), bend],
     };
   }
-  return declareStandingBodies({ base: "trunk", bodies, joints });
+  return declareStandingBodies({
+    counts: {
+      branches: { count: stated, least: 0, reason: "A tree can have a bare trunk." },
+    },
+    base: "trunk", bodies, joints,
+  });
 }

@@ -2,6 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRack } from "../../models/gym/AutoMovieArchetypeRack";
 import { MEASURE as M } from "../authored-measures/MEASURE";
+import { builtCount } from "../authored-measures/builtCount";
 import { LOAD_COLORS } from "../load-models/LOAD_COLORS";
 import { LOAD_DRESSES } from "../load-models/LOAD_DRESSES";
 import { RACK_REFERENCE } from "../load-models/RACK_REFERENCE";
@@ -32,13 +33,15 @@ export function declareRackPart(
     massKg = 54,
     lowest = RACK_REFERENCE.lowest,
     pitch = RACK_REFERENCE.pitch,
-    pins = DEFAULT_PINS,
-    pin = Math.floor((pins - 1) / 2),
+    pins: stated = DEFAULT_PINS,
     hole = M.times(HOLE_SHARE, pitch),
     front = RACK_REFERENCE.front,
     rear = RACK_REFERENCE.rear,
     safety,
   } = input;
+  const pins: number = builtCount(stated, 1);
+  const pin: Measure = input.pin ?? Math.floor((pins - 1) / 2);
+  const counts = { pins: { count: stated, least: 1, reason: "The hooks hang in a hole." } };
   const colors = { ...LOAD_COLORS.rack, ...input.colors };
   const dress = (piece: string) => dressOf(LOAD_DRESSES.rack, piece);
 
@@ -152,6 +155,13 @@ export function declareRackPart(
       surface: { type: "rectangle", width, depth: safety.reach },
     };
   }
+  if (pins === 0)
+    return declareStandingBodies({
+      base: "frame",
+      bodies: { frame: { solids: frameSolids, sites: frameSites } },
+      totalKg: massKg,
+      counts,
+    });
   const restSite: IStandingBodies.ISite = {
     at: [0, rest, hookCenterZ],
     surface: { type: "rectangle", width, depth: hook },
@@ -175,6 +185,7 @@ export function declareRackPart(
         },
       },
       totalKg: massKg,
+      counts,
     });
   }
 
@@ -187,5 +198,6 @@ export function declareRackPart(
       },
     },
     totalKg: massKg,
+    counts,
   });
 }

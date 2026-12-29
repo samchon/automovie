@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
+import { builtCount } from "../authored-measures/builtCount";
 import { publishedSize } from "../authored-measures/publishedSize";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
@@ -20,7 +21,7 @@ type CastKind = AutoMovieArchetypeProjectile.CastKind;
 type ShaftKind = AutoMovieArchetypeProjectile.ShaftKind;
 type Figures = Readonly<Record<AutoMovieArchetypeProjectile.Dimension, number>>;
 type Reference = typeof AutoMovieArchetypeProjectile.REFERENCE;
-type Projectile = Pick<IObjectPart, "kg" | "pieces" | "sites">;
+type Projectile = Pick<IObjectPart, "kg" | "pieces" | "sites" | "counts">;
 
 /** Estimated density of a grenade's filled steel body and of its fuze, kg/m³. */
 const GRENADE: number = 2600;
@@ -143,13 +144,17 @@ function shaftOf<K extends ShaftKind>(
     params.matter,
     fletching,
   ]);
+  const count: number = fletching?.count ?? PROJECTILE_SHAFTS[kind].vanes;
   return {
+    ...(fletching === undefined ? {} : {
+      counts: { count: { count, least: 0, reason: "The shaft can be bare." } },
+    }),
     ...projectileShaft(
       { ...size, pinch: params.pinch ?? pinch },
       head !== undefined && headWidth !== undefined
         ? { length: head, width: headWidth, kg: params.headKg }
         : undefined,
-      fletching && { ...fletching, count: fletching.count ?? PROJECTILE_SHAFTS[kind].vanes },
+      fletching && { ...fletching, count: builtCount(count, 0) },
       params.matter,
     ),
     kg,

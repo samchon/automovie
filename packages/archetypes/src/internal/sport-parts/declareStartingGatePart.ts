@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStartingGate } from "../../models/sport/field/AutoMovieArchetypeStartingGate";
+import { builtCount } from "../authored-measures/builtCount";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
@@ -24,7 +25,7 @@ export function declareStartingGatePart(
   input: AutoMovieArchetypeStartingGate.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const {
-    stalls = 14,
+    stalls: stated = 14,
     pitch = STARTING_GATE_REFERENCE.pitch,
     depth = 2.6,
     height = 2.6,
@@ -35,6 +36,7 @@ export function declareStartingGatePart(
     swing = STARTING_GATE_REFERENCE.swing,
     massKg = 3500,
   } = input;
+  const stalls: number = builtCount(stated, 1);
   const colors = { ...TRACK_COLORS.startingGate, ...input.colors };
   const dress = (piece: string) => dressOf(TRACK_DRESSES.startingGate, piece);
   const steel = { material: "steel", weight: { type: "allocated" } } as const;
@@ -144,6 +146,9 @@ export function declareStartingGatePart(
     };
   }
   return declareStandingBodies({
+    counts: {
+      stalls: { count: stated, least: 1, reason: "The gate starts at least one runner." },
+    },
     base: "gate",
     bodies,
     joints,

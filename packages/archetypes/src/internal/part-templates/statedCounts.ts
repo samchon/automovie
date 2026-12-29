@@ -20,6 +20,7 @@ export function statedCounts(
   counts: Readonly<Record<string, IStatedCount>>,
   on: string = assembly.base,
 ): IAutoMoviePartAssembly {
+  if (Object.keys(counts).length === 0) return assembly;
   const units: Record<string, ""> = {};
   const fixed: Record<string, number> = {};
   const limits: Record<string, IAutoMovieModelLimit<string>> = {};

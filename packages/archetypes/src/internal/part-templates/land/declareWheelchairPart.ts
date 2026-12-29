@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWheelchair as Wheelchair } from "../../../models/vehicles/land/AutoMovieArchetypeWheelchair";
+import { builtCount } from "../../authored-measures/builtCount";
 import { WHEELCHAIR_COLORS } from "../../wheeled-carriages/WHEELCHAIR_COLORS";
 import { WHEELCHAIR_RECIPE_MODELS } from "../../wheeled-carriages/WHEELCHAIR_RECIPE_MODELS";
 import { WHEELCHAIR_RECIPE_RANGES } from "../../wheeled-carriages/WHEELCHAIR_RECIPE_RANGES";
@@ -38,6 +39,7 @@ import { roundContact } from "../mechanism/roundContact";
 import { seatContact } from "../mechanism/seatContact";
 import { sidePairs } from "../mechanism/sidePairs";
 import { sized } from "../mechanism/sized";
+import { spokeCount } from "../mechanism/spokeCount";
 import { tilted } from "../mechanism/tilted";
 import { times } from "../mechanism/times";
 import { tubeSolid } from "../mechanism/tubeSolid";
@@ -204,6 +206,7 @@ function wheelchair(
   drawings: Wheelchair.IPartParams["drawings"],
 ): IAutoMoviePartAssembly {
   const { rims, locks, swingAway, mounted, wheelSpokes, rimStays } = options;
+  const stays: number = builtCount(rimStays, 1);
   const wheel: PartMeasure = times(0.5, S.wheelDiameter);
   const halfSeat: PartMeasure = times(0.5, S.seatWidth);
   const tube: PartMeasure = times(0.5, S.frameTube);
@@ -503,8 +506,8 @@ function wheelchair(
           { ...alloyFinish, turn: facing("+x", "+z") },
         ),
       };
-      for (let i = 0; i < rimStays; ++i) {
-        const angle: number = (i * 360) / rimStays;
+      for (let i = 0; i < stays; ++i) {
+        const angle: number = (i * 360) / stays;
         const stayEnd = leaning(stayRoot, angle);
         const rimEnd = leaning(rimRadius, angle);
         rimSolids[`stay${i}`] = barSolid(
@@ -620,6 +623,12 @@ function wheelchair(
     ...(couplings.length > 0 ? { couplings } : {}),
     pairs,
     opposed,
+    counts: {
+      wheelSpokes: spokeCount(wheelSpokes),
+      ...(rims
+        ? { rimStays: { count: rimStays, least: 1, reason: "A stay holds the handrim to its wheel." } }
+        : {}),
+    },
     totalKg: S.mass,
     ...(drawings === undefined ? {} : { drawings }),
   });

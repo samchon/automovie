@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLacrosseCrosse } from "../../models/sport/equipment/AutoMovieArchetypeLacrosseCrosse";
+import { builtCount } from "../authored-measures/builtCount";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
@@ -33,7 +34,8 @@ export function declareLacrosseCrossePart(
   const pocketDepth: Measure = input.pocketDepth ?? LACROSSE_CROSSE_REFERENCE.pocketDepth;
   const ballDiameter: Measure = input.ballDiameter ?? LACROSSE_CROSSE_REFERENCE.ballDiameter;
   const massKg: Measure = input.massKg ?? 0.28;
-  const laces: number = input.laces ?? 12;
+  const stated: number = input.laces ?? 12;
+  const laces: number = builtCount(stated, 0);
   const colors = { ...SPORT_COLORS.lacrosseCrosse, ...input.colors };
 
   const middle: Measure = M.times(0.5, head);
@@ -129,6 +131,9 @@ export function declareLacrosseCrossePart(
   }
 
   return declareStandingBodies({
+    counts: {
+      laces: { count: stated, least: 0, reason: "Laces run round the rim individually." },
+    },
     base: "crosse",
     bodies: {
       crosse: {

@@ -1,5 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
+import { builtCount } from "../authored-measures/builtCount";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
@@ -32,6 +33,7 @@ export function declareFlowerPart(
     ...FLOWER_PROPORTIONS,
     ...input.form,
   };
+  const leaves: number = builtCount(form.leaves, 0);
   const height = input.height ?? bandMiddle(FLOWER_BANDS.height);
   const bloom = input.bloom ?? bandMiddle(FLOWER_BANDS.bloom);
   const leaf = input.leaf ?? bandMiddle(FLOWER_BANDS.leaf);
@@ -51,7 +53,7 @@ export function declareFlowerPart(
   const bodies: Record<string, IStandingBodies.IBody> = {
     ground: {
       solids: Object.fromEntries(
-        Array.from({ length: form.leaves }, (_, k: number) => [
+        Array.from({ length: leaves }, (_, k: number) => [
           `leaf${k}`,
           {
             shape: {
@@ -67,7 +69,7 @@ export function declareFlowerPart(
               ],
             },
             origin: [0, scaled(-0.5, leaf), 0] as const,
-            turn: leaningFrame((360 * k) / form.leaves, 90 - form.leafRise),
+            turn: leaningFrame((360 * k) / leaves, 90 - form.leafRise),
             material: green,
             color: colors.leaf,
             share: 1,
@@ -149,6 +151,9 @@ export function declareFlowerPart(
       };
   }
   return declareStandingBodies({
+    counts: {
+      leaves: { count: form.leaves, least: 0, reason: "A flower can be leafless." },
+    },
     base: "ground",
     bodies,
     joints,

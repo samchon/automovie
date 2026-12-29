@@ -3,6 +3,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import type { AutoMovieArchetypeSpringboard } from "../../models/gym/AutoMovieArchetypeSpringboard";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
+import { builtCount } from "../authored-measures/builtCount";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -40,12 +41,13 @@ export function declareSpringboardPart(
     base = SPRINGBOARD_SHARES.thickness,
     baseLength = M.less(length, M.times(SPRINGBOARD_SHARES.base, crest)),
     spring = SPRINGBOARD_SHARES.spring,
-    springs = SPRINGBOARD_SHARES.springs,
+    springs: stated = SPRINGBOARD_SHARES.springs,
     rows = SPRINGBOARD_SHARES.rows,
     press = SPRINGBOARD_SHARES.press,
     massKg = 20,
     material = "composite",
   } = input;
+  const springs: number = builtCount(stated, 1);
   const colors = { ...TRAINING_COLORS.springboard, ...input.colors };
   const back: Measure = M.times(-0.5, length);
   const face = (drop: Measure) => [
@@ -142,5 +144,6 @@ export function declareSpringboardPart(
       },
     },
     totalKg: massKg,
+    counts: { springs: { count: stated, least: 1, reason: "A spring in each row gives the lift." } },
   });
 }

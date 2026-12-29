@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStartingBlock } from "../../models/sport/field/AutoMovieArchetypeStartingBlock";
+import { builtCount } from "../authored-measures/builtCount";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
@@ -30,7 +31,8 @@ const MATTER = { "PBS-01": "steel", "PBS15-02-W": "aluminium" } as const;
 export function declareStartingBlockPart(
   input: AutoMovieArchetypeStartingBlock.IPartParams = {},
 ): IAutoMoviePartAssembly {
-  const { model = "PBS-01", frontFoot = "right", spikes = 5 } = input;
+  const { model = "PBS-01", frontFoot = "right", spikes: stated = 5 } = input;
+  const spikes: number = builtCount(stated, 0);
   const {
     rail,
     railLength,
@@ -155,5 +157,10 @@ export function declareStartingBlockPart(
       range,
     };
   }
-  return declareStandingBodies({ base: "block", bodies, joints, totalKg: massKg });
+  return declareStandingBodies({
+    counts: {
+      spikes: { count: stated, least: 0, reason: "The rail can lack spikes." },
+    },
+    base: "block", bodies, joints, totalKg: massKg,
+  });
 }

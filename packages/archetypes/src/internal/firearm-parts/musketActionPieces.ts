@@ -58,7 +58,7 @@ export function musketActionPieces(
     pieces: {
       ...lock.pieces,
       ...ramrod.pieces,
-      ...(rib > 0
+      ...(rod.pipes > 0 && rib > 0
         ? {
             "pipe-rib": boxPiece([2 * RIB, rib, less(front, fore)], {
               matter: "steel",

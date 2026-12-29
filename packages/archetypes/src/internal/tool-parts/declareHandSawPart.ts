@@ -2,6 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeHandSaw } from "../../models/props/tool/AutoMovieArchetypeHandSaw";
+import { builtCount } from "../authored-measures/builtCount";
 import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
@@ -43,6 +44,9 @@ export function declareHandSawPart(
     heelOf(params, size, root),
   );
   return declareObjectPart({
+    counts: {
+      teeth: { count: params.teeth ?? TEETH.count, least: 1, reason: "A cutting edge needs teeth." },
+    },
     kg,
     pieces: {
       blade: {
@@ -137,7 +141,8 @@ function toothed(
   params: AutoMovieArchetypeHandSaw.IPartParams,
   { blade, bladeWidth, sheet }: Readonly<Record<"blade" | "bladeWidth" | "sheet", Measure>>,
 ): IObjectPart.IPiece["drawing"] {
-  const teeth: number = params.teeth ?? TEETH.count;
+  const teeth: number = builtCount(params.teeth ?? TEETH.count, 1);
+  if (teeth === 0) return undefined;
   const front: Measure = scaled<string>(0.5, bladeWidth);
   const gullet: Measure = difference<string>(
     front,

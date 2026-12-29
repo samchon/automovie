@@ -1,5 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
+import { builtCount } from "../authored-measures/builtCount";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
@@ -28,6 +29,8 @@ export function declareGrassPart(
     ...GRASS_PROPORTIONS,
     ...input.form,
   };
+  const blades: number = builtCount(form.blades, 0);
+  const culms: number = builtCount(form.culms, 0);
   const height = input.height ?? bandMiddle(GRASS_BANDS.height);
   const width = input.width ?? bandMiddle(GRASS_BANDS.width);
   const blade = input.blade ?? bandMiddle(GRASS_BANDS.blade);
@@ -67,9 +70,9 @@ export function declareGrassPart(
       range: [-90, 90],
     };
   };
-  for (let k: number = 0; k < form.blades; ++k) {
+  for (let k: number = 0; k < blades; ++k) {
     // The blades stand half a step round from the first culm's bearing.
-    const bearing: number = (360 * k + 180) / form.blades;
+    const bearing: number = (360 * k + 180) / blades;
     const at: IStandingBodies.Point = bearingPoint(bearing, crown, 0);
     const turn: IStandingBodies.Turn = leaningFrame(bearing, form.bladeLean);
     lean(`blade${k}`, at, {
@@ -92,8 +95,8 @@ export function declareGrassPart(
       },
     });
   }
-  for (let k: number = 0; k < form.culms; ++k) {
-    const bearing: number = form.culmBearing + (360 * k) / form.culms;
+  for (let k: number = 0; k < culms; ++k) {
+    const bearing: number = form.culmBearing + (360 * k) / culms;
     const at: IStandingBodies.Point = bearingPoint(bearing, foot, 0);
     const turn: IStandingBodies.Turn = leaningFrame(bearing, fan);
     const bare = scaled(1 - form.raceme, culm);
@@ -126,9 +129,13 @@ export function declareGrassPart(
     });
   }
   return declareStandingBodies({
+    counts: {
+      blades: { count: form.blades, least: 0, reason: "Each blade rises from the crown." },
+      culms: { count: form.culms, least: 0, reason: "Each culm rises from the crown." },
+    },
     base: "ground",
     bodies,
     joints,
-    totalKg: input.massKg ?? bandMiddle(GRASS_BANDS.mass),
+    ...(blades + culms === 0 ? {} : { totalKg: input.massKg ?? bandMiddle(GRASS_BANDS.mass) }),
   });
 }

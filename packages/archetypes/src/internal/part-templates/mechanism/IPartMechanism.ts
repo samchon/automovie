@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IDetailForm } from "../../detail-forms/IDetailForm";
+import type { IStatedCount } from "../IStatedCount";
 import type { IPartFixture } from "./IPartFixture";
 import type { IPartLight } from "./IPartLight";
 import type { IPartLine } from "./IPartLine";
@@ -67,4 +68,10 @@ export interface IPartMechanism {
 
   /** Family-level high-detail finish rules matched against `<member>-<solid>` or `<solid>`. */
   readonly dress?: readonly IDetailForm.Row[];
+
+  /**
+   * The authored counts by the names of their inputs, for the compiler to check. Whoever
+   * declares the thing builds what `builtCount` leaves of each.
+   */
+  readonly counts?: Readonly<Record<string, IStatedCount>>;
 }

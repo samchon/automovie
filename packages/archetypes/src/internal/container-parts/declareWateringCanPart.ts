@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWateringCan } from "../../models/props/container/AutoMovieArchetypeWateringCan";
+import { builtCount } from "../authored-measures/builtCount";
 import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
@@ -23,6 +24,9 @@ import { WATERING_CAN_BUILD } from "../watering-can/WATERING_CAN_BUILD";
 import { WATERING_CAN_REFERENCE } from "../watering-can/WATERING_CAN_REFERENCE";
 
 type Measure = IObjectPart.Measure;
+
+/** The fewest rows of holes that let water out of the rose. */
+const ROWS: number = 1;
 
 /** A round can with a covered top, a rising spout that ends in a rose, and two handles. */
 export function declareWateringCanPart(
@@ -98,9 +102,10 @@ export function declareWateringCanPart(
     matter,
   });
   const roseCenter: IObjectPart.Point = along(sum<string>(length, size.roseLength));
+  const { rows: stated, reach } = { ...WATERING_CAN_BUILD, ...params.build };
+  const rows: number = builtCount(stated, ROWS);
   const water = (() => {
-    if (params.stream === undefined) return undefined;
-    const { rows, reach } = { ...WATERING_CAN_BUILD, ...params.build };
+    if (params.stream === undefined || rows === 0) return undefined;
     const plateRadius: Measure = difference<string>(rose, wall);
     const holes: readonly number[] = Array.from({ length: rows }, (_, row) =>
       rows === 1 ? 0 : reach * ((2 * row) / (rows - 1) - 1),
@@ -127,6 +132,9 @@ export function declareWateringCanPart(
 
   return declareObjectPart({
     kg,
+    ...(params.stream === undefined
+      ? {}
+      : { counts: { rows: { count: stated, least: ROWS, reason: "Water leaves by the holes." } } }),
     pieces: {
       ...dressPieces(
         {

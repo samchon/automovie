@@ -1,5 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
+import { builtCount } from "../authored-measures/builtCount";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { quantity } from "../authored-measures/quantity";
 import { carvedForm } from "../detail-forms/carvedForm";
@@ -50,7 +51,8 @@ export function declareCarriageWheel(
   size: ICarriageWheelSizes,
   kg: number | undefined,
 ): IAutoMoviePartAssembly {
-  const { radius, bore, width, nave, spoke, spokes } = size;
+  const { radius, bore, width, nave, spoke } = size;
+  const spokes: number = builtCount(size.spokes, 3);
   const felloe: Measure = times(FELLOE, radius);
   const wood = { matter: "wood", ...(size.color !== undefined ? { color: size.color } : {}) } as const;
   const long: Measure = less(felloe, nave);

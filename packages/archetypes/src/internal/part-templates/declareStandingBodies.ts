@@ -12,6 +12,7 @@ import type { IStandingBodies } from "./IStandingBodies";
 import { asPartUse } from "./asPartUse";
 import { layBody } from "./layBody";
 import { placedPort } from "./placedPort";
+import { statedCounts } from "./statedCounts";
 import { travelVariants } from "./travelVariants";
 
 /**
@@ -95,7 +96,7 @@ export function declareStandingBodies(
   Object.assign(uses, mounted);
   Object.assign(joins, connections);
 
-  return A.assemble({
+  const assembly: IAutoMoviePartAssembly = A.assemble({
     base: input.base,
     uses,
     joins,
@@ -108,4 +109,7 @@ export function declareStandingBodies(
     ...(input.totalKg !== undefined ? { totalKg: input.totalKg } : {}),
     ...(input.rig !== undefined ? { rig: input.rig } : {}),
   });
+  return input.counts === undefined
+    ? assembly
+    : statedCounts(assembly, input.base, input.counts);
 }

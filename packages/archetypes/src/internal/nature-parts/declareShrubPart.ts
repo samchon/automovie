@@ -1,5 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
+import { builtCount } from "../authored-measures/builtCount";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
@@ -37,10 +38,11 @@ const RINGS: readonly (readonly [height: number, radius: number])[] = [
 export function declareShrubPart(
   input: AutoMovieArchetypeShrub.IPartParams = {},
 ): IAutoMoviePartAssembly {
-  const { stems, crownBase, stemFoot, stemHeart, stemRadius } = {
+  const { stems: stated, crownBase, stemFoot, stemHeart, stemRadius } = {
     ...SHRUB_PROPORTIONS,
     ...input.form,
   };
+  const stems: number = builtCount(stated, 1);
   const colors = { ...SHRUB_COLORS, ...input.colors };
   const height = input.height ?? bandMiddle(SHRUB_BANDS.height);
   const width = input.width ?? bandMiddle(SHRUB_BANDS.width);
@@ -118,9 +120,12 @@ export function declareShrubPart(
     };
   }
   return declareStandingBodies({
+    counts: {
+      stems: { count: stated, least: 1, reason: "A stem carries the crown." },
+    },
     base: "ground",
     bodies,
     joints,
-    totalKg: input.massKg ?? bandMiddle(SHRUB_BANDS.mass),
+    ...(stems === 0 ? {} : { totalKg: input.massKg ?? bandMiddle(SHRUB_BANDS.mass) }),
   });
 }

@@ -8,6 +8,7 @@ import { TRANSIT_BUS } from "../../road-vehicle-geometry/TRANSIT_BUS";
 import { TRANSIT_BUS_AISLE_BAND } from "../../road-vehicle-geometry/TRANSIT_BUS_AISLE_BAND";
 import { TRANSIT_BUS_CAB } from "../../road-vehicle-geometry/TRANSIT_BUS_CAB";
 import { TRANSIT_BUS_COLORS } from "../../road-vehicle-geometry/TRANSIT_BUS_COLORS";
+import type { IStatedCount } from "../IStatedCount";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import { CLEAR_PANE } from "../mechanism/CLEAR_PANE";
 import type { IPartContact } from "../mechanism/IPartContact";
@@ -506,6 +507,7 @@ function busPart(
   }
 
   // Optional overhead standing rail, hanging straps and stop button.
+  const counts: Record<string, IStatedCount> = {};
   if (fittings !== undefined) {
     const rail = standingRail({
       x: overhead.across,
@@ -519,6 +521,7 @@ function busPart(
     Object.assign(solids, rail.solids);
     Object.assign(sites, rail.sites);
     Object.assign(members, rail.members);
+    Object.assign(counts, rail.counts);
     const rearmost = orderedDoors[0];
     if (rearmost !== undefined) {
       const poleZ = rearmost.station + rearmost.pole * (door.leaf + pole.beyondDoor);
@@ -615,6 +618,7 @@ function busPart(
           ] as const,
         }
       : {}),
+    counts,
     totalKg: build.mass,
     ...(drawings === undefined ? {} : { drawings }),
   });

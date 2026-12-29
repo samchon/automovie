@@ -3,6 +3,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import type { AutoMovieArchetypeSectionalDoor } from "../../models/architecture/building/AutoMovieArchetypeSectionalDoor";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { builtCount } from "../authored-measures/builtCount";
 import { SECTIONAL_DOOR_BUILD } from "../building-openings/SECTIONAL_DOOR_BUILD";
 import { SECTIONAL_DOOR_COLORS } from "../building-openings/SECTIONAL_DOOR_COLORS";
 import { SECTIONAL_DOOR_REFERENCE } from "../building-openings/SECTIONAL_DOOR_REFERENCE";
@@ -33,7 +34,8 @@ export function declareSectionalDoorPart(
     handle: { ...SECTIONAL_DOOR_BUILD.handle, ...params.build?.handle },
   };
   const colors = { ...SECTIONAL_DOOR_COLORS, ...params.colors };
-  const { panels, radius, track, side, handle } = build;
+  const { radius, track, side, handle } = build;
+  const panels: number = builtCount(build.panels, 1);
   const lowest: number = handle.above + handle.height / 2;
 
   return declareDrawnPart<Dimension>(
@@ -46,7 +48,7 @@ export function declareSectionalDoorPart(
         thickness: "A sectional door panel is solid.",
         mass: "Weigh the panels and their tracks.",
       }),
-      constraints: [
+      constraints: panels === 0 ? [] : [
         {
           terms: { height: 1 / panels },
           minimum: lowest,
@@ -140,6 +142,7 @@ export function declareSectionalDoorPart(
       return declareStandingBodies({
         base: "tracks",
         totalKg: mass,
+        counts: { panels: { count: build.panels, least: 1, reason: "Panels close the opening." } },
         bodies: {
           tracks: {
             solids: {
@@ -167,12 +170,10 @@ export function declareSectionalDoorPart(
               passage: apertureSite([width, height, thickness], [0, 0, 0]),
             },
           },
-          door: {
-            solids: doorSolids,
-            sites: doorSites,
-          },
+          // The handle stands on the lowest panel, so without panels nothing moves.
+          ...(panels === 0 ? {} : { door: { solids: doorSolids, sites: doorSites } }),
         },
-        joints: {
+        joints: panels === 0 ? {} : {
           lift: {
             type: "slide",
             parent: "tracks",

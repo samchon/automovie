@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGlove } from "../../models/sport/equipment/AutoMovieArchetypeGlove";
+import { builtCount } from "../authored-measures/builtCount";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
@@ -36,7 +37,8 @@ export function declareGlovePart(
   const ref = GLOVE_REFERENCE[kind];
   const stalls = input.stalls ?? DEFAULT_STALLS[kind];
   const side: 1 | -1 = input.hand === "right" ? -1 : 1;
-  const webStraps: number = input.webStraps ?? 5;
+  const stated: number = input.webStraps ?? 5;
+  const webStraps: number = builtCount(stated, 0);
   const colors = { ...GLOVE_COLORS, ...input.colors };
 
   const length: Measure = input.length ?? ref.length;
@@ -287,6 +289,9 @@ export function declareGlovePart(
   }
 
   return declareStandingBodies({
+    counts: {
+      webStraps: { count: stated, least: 0, reason: "Each strap spans the web." },
+    },
     base: "palm",
     bodies: {
       palm: {

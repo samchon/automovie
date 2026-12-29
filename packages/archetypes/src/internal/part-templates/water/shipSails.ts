@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeScenicShip as ScenicShip } from "../../../models/vehicles/water/AutoMovieArchetypeScenicShip";
+import { builtCount } from "../../authored-measures/builtCount";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartSolid } from "../mechanism/IPartSolid";
@@ -47,7 +48,8 @@ export function shipSails(
   const aft = facing("-z");
   const solids: Record<string, IPartSolid> = {};
   const sites: Record<string, IPartContact> = {};
-  rig.forEach(({ at, height, yards }, mast) => {
+  rig.forEach(({ at, height, yards: stated }, mast) => {
+    const yards: number = builtCount(stated, 0);
     solids[`mast${mast}`] = barSolid(
       "spruce",
       [mastRadius, 0],
@@ -55,6 +57,7 @@ export function shipSails(
       [0, plus(freeboard, height), at],
       BY_VOLUME,
     );
+    if (yards === 0) return;
     const step: PartMeasure = times(1 / yards, minus(times(top, height), sailFoot));
     // Against the fore side of the mast.
     const z: PartMeasure = plus(at, mastRadius, yardRadius);

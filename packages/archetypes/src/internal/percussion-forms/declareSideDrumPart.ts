@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSideDrum } from "../../models/music/AutoMovieArchetypeSideDrum";
+import { builtCount } from "../authored-measures/builtCount";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { SIDE_DRUM_BUILD } from "../instrument-construction/SIDE_DRUM_BUILD";
 import { sideDrumDress } from "../instrument-construction/sideDrumDress";
@@ -52,6 +53,7 @@ export function declareSideDrumPart(
       pieces[`${name}${index + 1}`] = dressPieces({ [name]: piece(index) }, dress)[name]!;
   };
   if (rods !== null) {
+    const count: number = builtCount(rods.count, 0);
     // A rod goes through the rims of both hoops, half way between two of them beside the sling,
     // and through its lug, which stands in the shell's wall.
     const rim: Measure = times(hoop.wide / 2, diameter);
@@ -66,13 +68,13 @@ export function declareSideDrumPart(
         times(times(-1, sine(turn)), distance),
       ];
     };
-    alike("rod", rods.count, (index) =>
+    alike("rod", count, (index) =>
       rodPiece(times(rods.thick / 2, diameter), times(1 + 2 * hoop.proud - hoop.height, depth), {
         matter: "steel",
         at: out(index, rim, times(0.5 + hoop.proud, depth)),
       }),
     );
-    alike("lug", rods.count, (index) =>
+    alike("lug", count, (index) =>
       boxPiece([less(rim, wall), times(rods.lug.high, depth), times(rods.lug.wide, diameter)], {
         matter: "steel",
         at: out(index, times(0.5, plus(rim, wall)), plus(foot, times(0.5, depth))),
@@ -83,19 +85,27 @@ export function declareSideDrumPart(
   if (snares !== null) {
     // The strands lie side by side on the lower skin's outer face.
     const strand: Measure = times(snares.thick / 2, diameter);
-    alike("snare", snares.count, (index) =>
+    alike("snare", builtCount(snares.count, 0), (index) =>
       rodPiece(strand, times(snares.long, diameter), {
         matter: "steel",
         at: [
           0,
           less(foot, strand),
-          times(snares.wide * (index / (snares.count - 1) - 0.5), diameter),
+          snares.count === 1 ? 0 : times(snares.wide * (index / (snares.count - 1) - 0.5), diameter),
         ],
         turn: OBJECT_TURNS.Y_TO_POS_X_ROLL,
       }),
     );
   }
   return declareObjectPart({
+    counts: {
+      ...(rods === null ? {} : {
+        rods: { count: rods.count, least: 0, reason: "Each rod holds its own lug." },
+      }),
+      ...(snares === null ? {} : {
+        snares: { count: snares.count, least: 0, reason: "The skin can lack snares." },
+      }),
+    },
     kg,
     pieces,
     sites: {

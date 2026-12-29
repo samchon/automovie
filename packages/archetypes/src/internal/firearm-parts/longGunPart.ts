@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
+import { builtCount } from "../authored-measures/builtCount";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
@@ -61,7 +62,8 @@ export function longGunPart(
   const freed: number = build.release * build.triggerTravel;
 
   // A supporting hand takes a gun with a ramrod at its rearmost pipe.
-  const step: Measure = times(1 / lock.rod.pipes, less(barrel, lock.rod.pipe));
+  const pipes: number = builtCount(lock.rod.pipes, 1);
+  const step: Measure = pipes === 0 ? 0 : times(1 / pipes, less(barrel, lock.rod.pipe));
   const hold: Measure = muzzleLoaded
     ? plus(breech, step)
     : less(length, times(build.foreEndAt, barrel));
@@ -69,7 +71,7 @@ export function longGunPart(
   const mechanism: IPropPieces = ((): IPropPieces => {
     switch (action) {
       case "flintlock":
-        return musketActionPieces(lock, { breech, muzzle: length, fore, step }, build, freed);
+        return musketActionPieces({ ...lock, rod: { ...lock.rod, pipes } }, { breech, muzzle: length, fore, step }, build, freed);
       case "bolt":
         return boltActionPieces(lock.bolt, breech);
       case "lever":
@@ -132,6 +134,9 @@ export function longGunPart(
   });
 
   return {
+    ...(muzzleLoaded ? {
+      counts: { pipes: { count: lock.rod.pipes, least: 1, reason: "A pipe holds the ramrod." } },
+    } : {}),
     pieces: {
       stock: shaped,
       [form.bar]: rodPiece(wristRadius, bar, {
@@ -218,7 +223,7 @@ export function longGunPart(
         build.gripRadius,
         { matter: wood },
       ),
-      foreEnd: held,
+      ...(muzzleLoaded && pipes === 0 ? {} : { foreEnd: held }),
       ...(action === "pump" ? { pump: held } : {}),
       butt: {
         ...stock,

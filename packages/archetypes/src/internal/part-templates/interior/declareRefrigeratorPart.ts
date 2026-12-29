@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeRefrigerator as Refrigerator } from "../../../models/architecture/interior/AutoMovieArchetypeRefrigerator";
+import { builtCount } from "../../authored-measures/builtCount";
 import { hungDoor } from "../furniture/hungDoor";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartMember } from "../mechanism/IPartMember";
@@ -29,7 +30,9 @@ export function declareRefrigeratorPart(
   params: Refrigerator.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { build: own, mass, drawings, ...stated } = params;
-  const { freezer, shelves, swing, wall, door, glass, handle } = { ...Refrigerator.BUILD, ...own };
+  const build: Refrigerator.IBuild = { ...Refrigerator.BUILD, ...own };
+  const { freezer, swing, wall, door, glass, handle } = build;
+  const shelves: number = builtCount(build.shelves, 0);
   const size = sized<Dimension>(middled<Refrigerator.Dimension>(Refrigerator.BANDS), stated);
   const { height, width, depth, pullHeight } = size;
   const x: PartMeasure = times(0.5, width);
@@ -117,5 +120,8 @@ export function declareRefrigeratorPart(
     },
     totalKg: mass ?? middling(Refrigerator.BANDS.mass!),
     drawings,
+    counts: {
+      shelves: { count: build.shelves, least: 0, reason: "A fridge can stand on its divider alone." },
+    },
   });
 }

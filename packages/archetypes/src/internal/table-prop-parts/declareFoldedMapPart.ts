@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypePaper } from "../../models/props/equipment/AutoMovieArchetypePaper";
+import { builtCount } from "../authored-measures/builtCount";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
 import { PAPER_COLORS } from "../handheld-accessories/PAPER_COLORS";
@@ -34,7 +35,13 @@ export function declareFoldedMapPart(
     params,
   );
   const { width, length, thickness } = size;
-  const panels: number = params.panels ?? 2;
+  const stated: number = params.panels ?? 2;
+  const panels: number = builtCount(stated, 2);
+  if (panels === 0)
+    return declareObjectPart({
+      pieces: {},
+      counts: { panels: { count: stated, least: 2, reason: "A crease joins two panels." } },
+    });
   const colors = { ...PAPER_COLORS, ...params.colors };
   const layer: Measure = times(1 / panels, thickness);
   const near: Measure = times(0.5, length);

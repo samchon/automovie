@@ -4,7 +4,9 @@ import { AutoMovieArchetypeBookcase as Bookcase } from "../../../models/furnitur
 import { AutoMovieArchetypeDrawerUnit as DrawerUnit } from "../../../models/furniture/AutoMovieArchetypeDrawerUnit";
 import { AutoMovieArchetypeHingedCabinet as HingedCabinet } from "../../../models/furniture/AutoMovieArchetypeHingedCabinet";
 import { AutoMovieArchetypeStorage as Storage } from "../../../models/furniture/AutoMovieArchetypeStorage";
+import { builtCount } from "../../authored-measures/builtCount";
 import { STORAGE_MODELS } from "../../storage-mechanisms/STORAGE_MODELS";
+import type { IStatedCount } from "../IStatedCount";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";
@@ -133,9 +135,12 @@ export function declareStoragePart(params: Storage.IPartParams = {}): IAutoMovie
   const members: Record<string, IPartMember> = {};
   const couplings: IAutoMovieModelCoupling[] = [];
   const pairs: (readonly [string, string])[] = [];
+  const counts: Record<string, IStatedCount> = {};
 
   if (form.front === "drawers") {
-    const count: number = drawers ?? form.drawers;
+    const asked: number = drawers ?? form.drawers;
+    const count: number = builtCount(asked, 1);
+    counts.drawers = { count: asked, least: 1, reason: "A chest has a drawer." };
     const pitch: PartMeasure = times(1 / count, minus(crown, below));
     const slide: PartMeasure =
       stated.slideLength ??
@@ -161,7 +166,9 @@ export function declareStoragePart(params: Storage.IPartParams = {}): IAutoMovie
   } else {
     if (form.shelves === "hat") shelf("shelf1", plus(foot, size.shelfHeight));
     else {
-      const count: number = shelves ?? form.shelves;
+      const asked: number = shelves ?? form.shelves;
+      const count: number = builtCount(asked, 0);
+      counts.shelves = { count: asked, least: 0, reason: "A case can be one space." };
       const room: PartMeasure = minus(ceiling, ground);
       for (let board = 1; board <= count; ++board)
         shelf(
@@ -206,5 +213,6 @@ export function declareStoragePart(params: Storage.IPartParams = {}): IAutoMovie
     ...(form.front === "doors" && form.hinges !== "both" ? {} : { pairs }),
     totalKg: mass ?? empty,
     drawings,
+    counts,
   });
 }

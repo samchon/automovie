@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypePoloMallet } from "../../models/sport/equipment/AutoMovieArchetypePoloMallet";
+import { builtCount } from "../authored-measures/builtCount";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
@@ -88,8 +89,9 @@ export function declarePoloMalletPart(
       },
     },
   };
+  const links: number = whip === undefined ? 0 : builtCount(whip.links ?? 8, 1);
   const flex =
-    whip === undefined
+    whip === undefined || links === 0
       ? undefined
       : flexingRod({
           name: "whip",
@@ -97,7 +99,7 @@ export function declarePoloMalletPart(
           foot: axis,
           top: M.plus(axis, whip.length),
           end: held,
-          links: whip.links ?? 8,
+          links,
           turn: whip.turn,
           radius: M.times(0.5, caneDiameter),
           matter: cane,
@@ -142,9 +144,14 @@ export function declarePoloMalletPart(
     },
   };
   return declareStandingBodies({
+    counts: {
+      ...(whip === undefined ? {} : {
+        links: { count: whip.links ?? 8, least: 1, reason: "The whip bends along its links." },
+      }),
+    },
     base: "mallet",
     bodies:
-      flex === undefined || whip!.links === 1
+      flex === undefined || links === 1
         ? {
             mallet: {
               solids: { ...handle.solids, ...head.solids },

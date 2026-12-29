@@ -7,11 +7,13 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import { builtCount } from "../authored-measures/builtCount";
 import { scaled } from "../authored-measures/scaled";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { turnedForm } from "../detail-forms/turnedForm";
 import { INSECT_COLORS } from "../insect-geometry/INSECT_COLORS";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
+import { statedCounts } from "../part-templates/statedCounts";
 import { partPort } from "../part-templates/partPort";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import type { PartMeasure } from "./PartMeasure";
@@ -32,8 +34,12 @@ export function declareInsectPart(input: {
 } = {}): IAutoMoviePartAssembly {
   const length = input.length ?? 0.014;
   const massKg: number = input.massKg ?? 0.0001;
-  const wingPairs: number = Math.max(0, input.wingPairs ?? 1);
-  const legPairs: number = Math.max(1, input.legPairs ?? 3);
+  const counts = {
+    wingPairs: { count: input.wingPairs ?? 1, least: 0, reason: "An insect can be wingless." },
+    legPairs: { count: input.legPairs ?? 3, least: 1, reason: "Walking legs come in pairs." },
+  };
+  const wingPairs: number = builtCount(counts.wingPairs.count, counts.wingPairs.least);
+  const legPairs: number = builtCount(counts.legPairs.count, counts.legPairs.least);
   const material: string = input.material ?? "chitin";
 
   const thoraxR = scaled(0.14, length);
@@ -196,7 +202,7 @@ export function declareInsectPart(input: {
     pairs.push([leftName, rightName]);
   }
 
-  return A.assemble({
+  const assembly: IAutoMoviePartAssembly = A.assemble({
     base: "ground",
     uses,
     joins,
@@ -204,6 +210,7 @@ export function declareInsectPart(input: {
     controls,
     sites,
     totalKg: massKg,
-    rig: { symmetries: [declareMirrorSymmetry(pairs)] },
+    ...(pairs.length === 0 ? {} : { rig: { symmetries: [declareMirrorSymmetry(pairs)] } }),
   });
+  return statedCounts(assembly, "insect", counts);
 }

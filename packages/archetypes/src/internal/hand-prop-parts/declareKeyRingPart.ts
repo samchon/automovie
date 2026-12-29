@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeKeyRing } from "../../models/props/equipment/AutoMovieArchetypeKeyRing";
+import { builtCount } from "../authored-measures/builtCount";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { KEY_BLADE_CORNERS } from "../device-parts/KEY_BLADE_CORNERS";
 import { circleOutline } from "../device-parts/circleOutline";
@@ -43,7 +44,8 @@ export function declareKeyRingPart(
     params.cornerRadius,
   ]);
   const { keyLength, keyWidth, keyThickness, swingTravel, wireDiameter } = size;
-  const count: number = params.keyCount ?? KEYS;
+  const stated: number = params.keyCount ?? KEYS;
+  const count: number = builtCount(stated, 0);
   const step: number = params.keyStep ?? reference.keyStep;
   const wire: Measure = times(0.5, wireDiameter);
   const ring: Measure = times(0.5, size.ringDiameter);
@@ -136,5 +138,10 @@ export function declareKeyRingPart(
       surface: { type: "point" },
     };
   }
-  return declareObjectPart({ kg, pieces, moves, components, sites });
+  return declareObjectPart({
+    counts: {
+      keyCount: { count: stated, least: 0, reason: "A ring can stand empty." },
+    },
+    kg, pieces, moves, components, sites,
+  });
 }

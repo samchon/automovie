@@ -25,6 +25,7 @@ import { pointContact } from "../mechanism/pointContact";
 import { prefixed } from "../mechanism/prefixed";
 import { rollingWheel } from "../mechanism/rollingWheel";
 import { sized } from "../mechanism/sized";
+import { spokeCount } from "../mechanism/spokeCount";
 import { times } from "../mechanism/times";
 import { foldingHood } from "./foldingHood";
 
@@ -205,6 +206,7 @@ export function declarePramPart(params: Pram.IPartParams = {}): IAutoMoviePartAs
       ...(free ? ([["frontLeftSwivel", "frontRightSwivel"]] as const) : []),
     ],
     opposed: free ? ["frontLeftSwivel", "frontRightSwivel"] : [],
+    counts: { spokes: spokeCount(spokes) },
     totalKg: size.mass,
     drawings,
   });

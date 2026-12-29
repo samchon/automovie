@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBasketballHoop } from "../../models/sport/court/AutoMovieArchetypeBasketballHoop";
+import { builtCount } from "../authored-measures/builtCount";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
@@ -164,7 +165,7 @@ export function declareBasketballHoopPart(
   };
 
   if (input.hemLoops === true && basket !== null) {
-    const count: number = basket.loops;
+    const count: number = builtCount(basket.loops, 0);
     for (let i: number = 0; i < count; i += 1) {
       const deg: number = (360 * i) / count;
       sites[`loop${i}`] = {
@@ -180,6 +181,11 @@ export function declareBasketballHoopPart(
   }
 
   return declareStandingBodies({
+    counts: {
+      ...(input.hemLoops === true && basket !== null ? {
+        loops: { count: basket.loops, least: 0, reason: "The hem can lack loops." },
+      } : {}),
+    },
     base: "hoop",
     bodies: {
       hoop: { solids, sites },

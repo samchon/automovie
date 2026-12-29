@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
+import { builtCount } from "../authored-measures/builtCount";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
@@ -18,17 +19,20 @@ const { plus, less, times } = MEASURE;
  * shoulder belt.
  *
  * @param open How far the flap opens, degrees.
- * @param slots How many cartridges it holds, in the tins' filling order.
+ * @param stated How many cartridges it holds, in the tins' filling order.
  */
 export function cartridgeBoxPart(
   size: Readonly<
     Record<"length" | "thickness" | "depth" | "width" | "wall" | "flapThickness" | "flapOpen", Measure>
   >,
   build: AutoMovieArchetypeHolster.IBoxBuild,
-  slots: number,
+  stated: number,
 ): IObjectPart {
   const { length, thickness, depth, width, wall, flapThickness } = size;
   const { tins, sheet, loops } = build;
+  const rows: readonly number[] = tins.tins.map((tin) => builtCount(tin.rows, 0));
+  const most: number = rows.reduce((sum, count) => sum + 2 * count, 0);
+  const slots: number = builtCount(stated, 1, most);
   const leather = { matter: "leather" } as const;
   const tin = { matter: "steel" } as const;
   const middle: Measure = times(0.5, thickness);
@@ -62,6 +66,13 @@ export function cartridgeBoxPart(
   });
 
   return {
+    counts: {
+      slots: { count: stated, least: 1, most, reason: "Each slot occupies a place in a tin." },
+      ...Object.fromEntries(tins.tins.map((tin, index) => [
+        `rows${index}`,
+        { count: tin.rows, least: 0, reason: "Cartridges stand in pairs." },
+      ])),
+    },
     pieces: {
       ...sleevePieces(
         "wall",
@@ -119,11 +130,11 @@ export function cartridgeBoxPart(
       },
       ...Object.fromEntries(
         tins.tins
-          .flatMap(({ start, length: long, rows }) =>
-            Array.from({ length: 2 * rows }, (_, index): IObjectPart.Point => [
+          .flatMap(({ start, length: long, rows: statedRows }, tinIndex) =>
+            Array.from({ length: 2 * rows[tinIndex]! }, (_, index): IObjectPart.Point => [
               plus(middle, index % 2 === 0 ? -tins.column : tins.column),
               floor,
-              start + ((Math.floor(index / 2) + 0.5) * long) / rows,
+              start + ((Math.floor(index / 2) + 0.5) * long) / statedRows,
             ]),
           )
           .slice(0, slots)

@@ -7,10 +7,12 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import { builtCount } from "../authored-measures/builtCount";
 import { scaled } from "../authored-measures/scaled";
 import { CRAB_COLORS } from "../crab-geometry/CRAB_COLORS";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
+import { statedCounts } from "../part-templates/statedCounts";
 import { partPort } from "../part-templates/partPort";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import type { PartMeasure } from "./PartMeasure";
@@ -30,7 +32,10 @@ export function declareCrabPart(input: {
 } = {}): IAutoMoviePartAssembly {
   const width = input.width ?? 0.08;
   const massKg: number = input.massKg ?? 0.15;
-  const legPairs: number = input.legPairs ?? 4;
+  const counts = {
+    legPairs: { count: input.legPairs ?? 4, least: 1, reason: "Walking legs come in pairs." },
+  };
+  const legPairs: number = builtCount(counts.legPairs.count, counts.legPairs.least);
   const material: string = input.material ?? "chitin";
 
   const shellDepth = scaled(0.76, width);
@@ -250,7 +255,7 @@ export function declareCrabPart(input: {
     pairs.push([`${lk}Joint1`, `${rk}Joint1`], [`${lk}Joint2`, `${rk}Joint2`], [lk, rk]);
   }
 
-  return A.assemble({
+  const assembly: IAutoMoviePartAssembly = A.assemble({
     base: "ground",
     uses,
     joins,
@@ -258,6 +263,7 @@ export function declareCrabPart(input: {
     controls,
     sites,
     totalKg: massKg,
-    rig: { symmetries: [declareMirrorSymmetry(pairs)] },
+    ...(pairs.length === 0 ? {} : { rig: { symmetries: [declareMirrorSymmetry(pairs)] } }),
   });
+  return statedCounts(assembly, "crab", counts);
 }

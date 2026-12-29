@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeVendingMachine as VendingMachine } from "../../../models/architecture/interior/AutoMovieArchetypeVendingMachine";
+import { builtCount } from "../../authored-measures/builtCount";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
@@ -39,6 +40,11 @@ export function declareVendingMachinePart(
     ...VendingMachine.BUILD,
     ...own,
   };
+  const levels: number = builtCount(trays.count, 0);
+  const lanes: number = builtCount(goods.columns, 0);
+  const columns: number = builtCount(keypad.columns, 1);
+  const rows: number = builtCount(keypad.rows, 1);
+  const keyed: boolean = columns > 0 && rows > 0;
   const { width, height, depth } = sized<Dimension>(
     {
       ...middled<VendingMachine.Dimension>(VendingMachine.BANDS),
@@ -69,10 +75,10 @@ export function declareVendingMachinePart(
   const places: Record<string, IPartContact> = {};
   const run: PartMeasure = minus(depth, door + wall + trays.chute);
   const lip: PartMeasure = minus(inside, trays.chute);
-  for (let tray = 0; tray < trays.count; ++tray) {
+  for (let tray = 0; tray < levels; ++tray) {
     const low: PartMeasure = plus(
       window.bottom,
-      times(tray / trays.count, minus(height, window.bottom + wall)),
+      times(tray / levels, minus(height, window.bottom + wall)),
     );
     const top: PartMeasure = plus(low, trays.thickness);
     shelves[`tray${tray + 1}`] = steel([start, low, plus(back, wall)], [split, top, lip], 6);
@@ -81,9 +87,9 @@ export function declareVendingMachinePart(
       [bayAt, top, minus(lip, times(0.5, run))],
       facing("+y"),
     );
-    for (let lane = 0; lane < goods.columns; ++lane)
+    for (let lane = 0; lane < lanes; ++lane)
       packets[`tray${tray + 1}lane${lane + 1}`] = [
-        plus(start, times((lane + 0.5) / goods.columns, bay)),
+        plus(start, times((lane + 0.5) / lanes, bay)),
         plus(top, 0.5 * goods.height),
         minus(lip, 0.5 * goods.depth),
       ];
@@ -91,8 +97,12 @@ export function declareVendingMachinePart(
   for (const slot of SLOTS)
     places[slot] = pointContact([column, slots[slot].y, front], facing("+z"));
 
-  const board = { width: keypad.columns * keypad.pitch, height: keypad.rows * keypad.pitch };
-  const openings = [{ ...board, y: keypad.y }, display, ...SLOTS.map((slot) => slots[slot])]
+  const board = { width: columns * keypad.pitch, height: rows * keypad.pitch };
+  const openings = [
+    ...(keyed ? [{ ...board, y: keypad.y }] : []),
+    display,
+    ...SLOTS.map((slot) => slots[slot]),
+  ]
     .sort((a, b) => a.y - b.y)
     .map(({ y, height, width }) => ({ y, height, across: { x: column, width } }));
   /** What stands behind an opening of the front and ends a little within it. */
@@ -157,9 +167,9 @@ export function declareVendingMachinePart(
             heft(12),
           ),
           display: backed("glass", display.y, display, door - display.recess),
-          keypad: backed("abs", keypad.y, board, door - keypad.depth),
+          ...(keyed ? { keypad: backed("abs", keypad.y, board, door - keypad.depth) } : {}),
           ...shelves,
-          ...(goods.columns === 0
+          ...(levels === 0 || lanes === 0
             ? {}
             : {
                 packets: boxSolid(
@@ -218,7 +228,7 @@ export function declareVendingMachinePart(
           flapFace: padContact([leaf, drop], [paneAt, lintel - 0.5 * drop, front], facing("+z")),
         },
       },
-      ...keyField({ ...keypad, size: keypad.cap }, [
+      ...keyField({ ...keypad, columns, rows, size: keypad.cap }, [
         column,
         keypad.y,
         minus(front, keypad.depth),
@@ -226,5 +236,11 @@ export function declareVendingMachinePart(
     },
     totalKg: mass ?? VendingMachine.REFERENCE.mass,
     drawings,
+    counts: {
+      trays: { count: trays.count, least: 0, reason: "A machine can stand without its trays." },
+      lanes: { count: goods.columns, least: 0, reason: "A tray can be sold out." },
+      keypadColumns: { count: keypad.columns, least: 1, reason: "A keypad has a key." },
+      keypadRows: { count: keypad.rows, least: 1, reason: "A keypad has a key." },
+    },
   });
 }

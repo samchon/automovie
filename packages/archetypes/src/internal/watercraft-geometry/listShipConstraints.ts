@@ -108,7 +108,7 @@ const HELM: Readonly<Record<IShipForm["helm"], readonly Row[]>> = {
  * What a ship's sizes owe each other: its hull carries its mass, and people pass
  * and work on its deck.
  *
- * @param benches How many benches a rowed ship has along each side.
+ * @param benches How many benches a rowed ship has along each side. None owe nothing.
  * @param build How the ship is built.
  */
 export function listShipConstraints(
@@ -124,7 +124,7 @@ export function listShipConstraints(
       reason: "The helmsman stands on the deck.",
     },
     ...HELM[helm],
-    ...(oars ? rowed(benches, aftDeck.width) : []),
+    ...(oars && benches > 0 ? rowed(benches, aftDeck.width) : []),
     ...(sails
       ? [
           oars

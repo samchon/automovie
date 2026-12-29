@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeSafe as Safe } from "../../../models/furniture/AutoMovieArchetypeSafe";
+import { builtCount } from "../../authored-measures/builtCount";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
@@ -28,7 +29,9 @@ import { tubeSolid } from "../mechanism/tubeSolid";
  * level until its combination is dialled.
  */
 export function declareSafePart(params: Safe.IPartParams = {}): IAutoMoviePartAssembly {
-  const { hinge = "left", shelves = 0, build, handleTurn, mass, drawings, ...stated } = params;
+  const { hinge = "left", shelves: asked = 0, build, handleTurn, mass, drawings, ...stated } =
+    params;
+  const shelves: number = builtCount(asked, 0);
   const { mass: usual, handleTurn: turn, ...reference } = Safe.REFERENCE;
   const size = sized<Exclude<Safe.Dimension, "mass" | "handleTurn">>(reference, stated);
   const { height, width, depth, clearHeight, clearWidth, door, wall } = size;
@@ -153,5 +156,6 @@ export function declareSafePart(params: Safe.IPartParams = {}): IAutoMoviePartAs
     ],
     totalKg: mass ?? usual,
     drawings,
+    counts: { shelves: { count: asked, least: 0, reason: "A safe can be one space." } },
   });
 }

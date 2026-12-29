@@ -14,6 +14,7 @@ import type { IDetailForm } from "../../detail-forms/IDetailForm";
 import { dressHasForm } from "../../detail-forms/dressHasForm";
 import { PART_FRAMES } from "../PART_FRAMES";
 import { asPartUse } from "../asPartUse";
+import { statedCounts } from "../statedCounts";
 import { travelVariants } from "../travelVariants";
 import type { IPartContact } from "./IPartContact";
 import type { IPartJoint } from "./IPartJoint";
@@ -240,7 +241,7 @@ export function declareMechanismPart(thing: IPartMechanism): IAutoMoviePartAssem
     );
   for (const { id } of thing.channels ?? []) controls[id] = { channel: id };
 
-  return A.assemble({
+  const assembly: IAutoMoviePartAssembly = A.assemble({
     base: "body",
     uses,
     joins,
@@ -271,6 +272,7 @@ export function declareMechanismPart(thing: IPartMechanism): IAutoMoviePartAssem
       : { outputs: outputs as unknown as NonNullable<IAutoMoviePartAssembly["outputs"]> }),
     ...(thing.totalKg === undefined ? {} : { totalKg: thing.totalKg }),
   });
+  return thing.counts === undefined ? assembly : statedCounts(assembly, "body", thing.counts);
 }
 
 /** The band by which a joint rolls. */

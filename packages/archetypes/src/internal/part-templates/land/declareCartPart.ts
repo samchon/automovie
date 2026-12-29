@@ -7,6 +7,7 @@ import type { PartMeasure } from "../mechanism/PartMeasure";
 import { declareDrawnPart } from "../mechanism/declareDrawnPart";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { sized } from "../mechanism/sized";
+import { spokeCount } from "../mechanism/spokeCount";
 import { CART_PART_UNITS } from "./CART_PART_UNITS";
 import { CART_SIZE } from "./CART_SIZE";
 import type { CartName } from "./CartName";
@@ -73,6 +74,8 @@ export function declareCartPart(
         couplings: outfits.flatMap(({ couplings = [] }) => couplings),
         opposed: outfits.flatMap(({ opposed = [] }) => opposed),
         pairs: outfits.flatMap(({ pairs = [] }) => pairs),
+        // Without a stated number each kind has its own.
+        ...(params.spokes === undefined ? {} : { counts: { spokes: spokeCount(params.spokes) } }),
         totalKg: CART_SIZE.mass,
         ...(params.drawings === undefined ? {} : { drawings: params.drawings }),
       }),

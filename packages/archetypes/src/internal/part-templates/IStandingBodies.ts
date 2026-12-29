@@ -11,6 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IPartTravel } from "./IPartTravel";
+import type { IStatedCount } from "./IStatedCount";
 
 /**
  * Rigid bodies, each stated where it stands at rest in the coordinates of the whole model.
@@ -44,6 +45,12 @@ export interface IStandingBodies {
 
   /** Symmetries, channels and couplings between the joints. */
   readonly rig?: IAutoMoviePartAssembly["rig"];
+
+  /**
+   * The authored counts by the names of their inputs, for the compiler to check. Whoever
+   * declares the bodies builds what `builtCount` leaves of each.
+   */
+  readonly counts?: Readonly<Record<string, IStatedCount>>;
 }
 
 export namespace IStandingBodies {

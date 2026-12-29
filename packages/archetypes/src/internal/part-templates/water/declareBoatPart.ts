@@ -1,6 +1,7 @@
 import type { AutoMovieModelUnit, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBoat as Boat } from "../../../models/vehicles/water/AutoMovieArchetypeBoat";
+import { builtCount } from "../../authored-measures/builtCount";
 import { difference } from "../../authored-measures/difference";
 import { quantity } from "../../authored-measures/quantity";
 import { sum } from "../../authored-measures/sum";
@@ -25,6 +26,7 @@ import { minus } from "../mechanism/minus";
 import { plus } from "../mechanism/plus";
 import { sized } from "../mechanism/sized";
 import { times } from "../mechanism/times";
+import { statedCounts } from "../statedCounts";
 import type { IBoatSeat } from "./IBoatSeat";
 import { boatSeats } from "./boatSeats";
 import { declareBoatHullPart } from "./declareBoatHullPart";
@@ -53,8 +55,9 @@ const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
 export function declareBoatPart(params: Boat.IPartParams): IAutoMoviePartAssembly {
   const form: IBoatForm = params.kind === "own" ? params.form : BOAT_FORMS[params.kind];
   const { drawings } = params;
-  const thwarts: number =
+  const asked: number =
     ("thwarts" in params ? params.thwarts : undefined) ?? BOAT_RECIPE_LAUNCH.thwarts;
+  const thwarts: number = builtCount(asked, 1);
   const oared: boolean =
     form.rowing !== "paddles" && !("oars" in params && params.oars === "none");
   const stated: Partial<Record<Boat.PartDimension, PartMeasure>> = {};
@@ -71,7 +74,13 @@ export function declareBoatPart(params: Boat.IPartParams): IAutoMoviePartAssembl
     (size) => {
       const seats = boatSeats(form.rowing, thwarts, size);
       const hull: IAutoMoviePartAssembly = declareBoatHullPart(form, seats, size, drawings);
-      return oared ? oaredBoat(hull, seats, size, drawings, sizes.lockStep === 0) : hull;
+      return statedCounts(
+        oared ? oaredBoat(hull, seats, size, drawings, sizes.lockStep === 0) : hull,
+        "boat",
+        form.rowing === "sweeps"
+          ? { thwarts: { count: asked, least: 1, reason: "A crew with sweeps sits on a thwart." } }
+          : {},
+      );
     },
     [
       "length",

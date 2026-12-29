@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeToothbrush } from "../../models/props/equipment/AutoMovieArchetypeToothbrush";
+import { builtCount } from "../authored-measures/builtCount";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { SURFACE_ROUGHNESS } from "../authored-measures/SURFACE_ROUGHNESS";
@@ -52,8 +53,10 @@ export function declareToothbrushPart(
   const headZ: Measure = less(length, times(0.5, headLength));
   const colors = { ...TOOTHBRUSH_COLORS, ...params.colors };
   const roughness: number = SURFACE_ROUGHNESS.mouldedPlastic;
-  const tufts: number = params.tufts ?? TUFTS;
-  const outermost: number = ((build.rows - 1) / 2) * build.rowSpacing;
+  const stated: number = params.tufts ?? TUFTS;
+  const tufts: number = builtCount(stated, 1);
+  const rows: number = builtCount(build.rows, 1);
+  const outermost: number = ((rows - 1) / 2) * build.rowSpacing;
   // The tufts keep the border at the head's ends that they keep at its sides.
   const course: Measure = less(headLength, times(1 - 2 * outermost, width));
   const pieces: Record<string, IObjectPart.IPiece> = {
@@ -72,7 +75,7 @@ export function declareToothbrushPart(
       at: [0, times(0.5, plate), headZ],
     }),
   };
-  for (let row: number = 0; row < build.rows; ++row)
+  for (let row: number = 0; row < rows; ++row)
     for (let index: number = 0; index < tufts; ++index)
       pieces[`tuft${row + 1}At${index + 1}`] = rodPiece(times(build.tuft / 2, width), bristles, {
         matter: "plastic",
@@ -86,6 +89,10 @@ export function declareToothbrushPart(
         ],
       });
   return declareObjectPart({
+    counts: {
+      tufts: { count: stated, least: 1, reason: "Each row holds a tuft." },
+      rows: { count: build.rows, least: 1, reason: "The brush has a row of tufts." },
+    },
     kg,
     pieces: dressPieces(pieces, TOOTHBRUSH_DRESS),
     sites: {

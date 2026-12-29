@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDeskMonitor } from "../../models/props/instrument/AutoMovieArchetypeDeskMonitor";
+import { builtCount } from "../authored-measures/builtCount";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -13,6 +14,9 @@ import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
 
 type Measure = IObjectPart.Measure;
+
+/** The fewest panels a monitor shows a picture on. */
+const PANELS: number = 1;
 
 /**
  * A monitor facing `+Z` on its stand: the base, a sleeve, the column that slides in it, and the
@@ -35,7 +39,8 @@ export function declareDeskMonitorPart(
   );
   const { panelWidth, panelHeight, panelThickness, bezel, columnWidth, buttonDiameter } = size;
   const { panel, edge } = build;
-  const count: number = params.panels ?? (kind === "single" ? 1 : 2);
+  const stated: number = params.panels ?? (kind === "single" ? 1 : 2);
+  const count: number = builtCount(stated, PANELS);
 
   const minus = (left: Measure, right: Measure): Measure => difference<string>(left, right);
   const plus = (left: Measure, right: Measure): Measure => sum<string>(left, right);
@@ -187,5 +192,12 @@ export function declareDeskMonitorPart(
     ports[named("powerInlet")] = inlet;
     sites[named("powerInlet")] = { ...inlet, surface: { type: "point" } };
   }
-  return declareObjectPart({ kg, pieces, moves, sites, ports });
+  return declareObjectPart({
+    kg,
+    counts: { panels: { count: stated, least: PANELS, reason: "The stand carries a panel." } },
+    pieces,
+    moves,
+    sites,
+    ports,
+  });
 }

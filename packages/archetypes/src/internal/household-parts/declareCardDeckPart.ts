@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
+import { builtCount } from "../authored-measures/builtCount";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import type { IObjectPart } from "../object-parts/IObjectPart";
@@ -20,7 +21,13 @@ export function declareCardDeckPart(
   const { cards: whole, cut, fanInset, fanAngle, margin, ...weighed } = reference;
   const { size, kg } = ownSizes(weighed, params, [params.cards]);
   const { cardWidth, cardLength, cardThickness } = size;
-  const cards: number = params.cards ?? whole;
+  const stated: number = params.cards ?? whole;
+  const cards: number = builtCount(stated, 2);
+  if (cards === 0)
+    return declareObjectPart({
+      pieces: {},
+      counts: { cards: { count: stated, least: 2, reason: "A cut makes two packets." } },
+    });
   const lower: number = Math.floor(cards / 2);
   const top: number = cards - 1;
   const inset: Measure = params.fanInset ?? fanInset;

@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeComb } from "../../models/props/household/AutoMovieArchetypeComb";
+import { builtCount } from "../authored-measures/builtCount";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
@@ -36,7 +37,8 @@ export function declareCombPart(
   const { length, width, thickness } = size;
   const tooth: Measure = params.toothHeight ?? scaled<string>(TEETH.height, width);
   const thin: Measure = params.toothThickness ?? scaled<string>(TEETH.thickness, thickness);
-  const count: number = params.teeth ?? TEETH.teeth;
+  const stated: number = params.teeth ?? TEETH.teeth;
+  const count: number = builtCount(stated, 1);
   const gap: number = params.toothGap ?? TEETH.gap;
   // The length in teeth: every tooth and the gaps between them.
   const run: number = count + (count - 1) * gap;
@@ -46,6 +48,9 @@ export function declareCombPart(
   const height: Measure = sum<string>(tooth, scaled<string>(0.5, spine));
   const colors = { ...COMB_COLORS, ...params.colors };
   return declareObjectPart({
+    counts: {
+      teeth: { count: stated, least: 1, reason: "A comb needs teeth." },
+    },
     kg,
     pieces: {
       spine: boxPiece([thickness, spine, length], {
@@ -55,7 +60,7 @@ export function declareCombPart(
         bevel: scaled<string>(0.2, thickness),
       }),
       // One solid stands for the row, as light as its teeth, which high detail shows.
-      teeth: {
+      ...(count === 0 ? {} : { teeth: {
         ...boxPiece([thin, tooth, length], {
           matter: "plastic",
           color: colors.teeth,
@@ -79,7 +84,7 @@ export function declareCombPart(
             repeat: { type: "row", count, step: { z: 2 * (1 + gap) * share } },
           }],
         },
-      },
+      } }),
     },
     sites: {
       grip: {
@@ -88,12 +93,12 @@ export function declareCombPart(
         surface: { type: "rectangle", width: length, depth: spine },
         matter: "plastic",
       },
-      face: {
+      ...(count === 0 ? {} : { face: {
         at: [0, 0, middle],
         turn: OBJECT_TURNS.X_TO_POS_Z_DOWN,
         surface: { type: "rectangle", width: length, depth: thin },
         matter: "plastic",
-      },
+      } }),
     },
   });
 }

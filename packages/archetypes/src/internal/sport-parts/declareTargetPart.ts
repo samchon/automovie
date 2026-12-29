@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTarget } from "../../models/sport/field/AutoMovieArchetypeTarget";
+import { builtCount } from "../authored-measures/builtCount";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
@@ -67,7 +68,9 @@ export function declareTargetPart(
         },
   };
 
-  const step: number = 360 / form.sectors;
+  const divided: boolean = form.rings.some(({ colors }, index) => index > 0 && colors.length > 1);
+  const sectors: number = divided ? builtCount(form.sectors, 2) : 0;
+  const step: number = sectors === 0 ? 0 : 360 / sectors;
   form.rings.forEach(({ to, colors: painted }, index) => {
     const outer: Measure = M.times(to, faceR);
     const inner: Measure | undefined =
@@ -93,7 +96,7 @@ export function declareTargetPart(
       return;
     }
 
-    for (let s: number = 0; s < form.sectors; s += 1) {
+    for (let s: number = 0; s < sectors; s += 1) {
       const color = painted[s % 2]!;
       const from: number = 90 + (s - 0.5) * step;
       solids[`ring${index + 1}s${s}`] = {
@@ -233,6 +236,9 @@ export function declareTargetPart(
   }
 
   return declareStandingBodies({
+    counts: !divided ? {} : {
+      sectors: { count: form.sectors, least: 2, reason: "Two colours alternate round a ring." },
+    },
     base: "target",
     bodies: {
       target: {

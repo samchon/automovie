@@ -3,6 +3,7 @@ import type { AutoMovieModelUnit, IAutoMoviePartAssembly } from "@automovie/inte
 import { AutoMovieArchetypeValve as Valve } from "../../models/architecture/structure/AutoMovieArchetypeValve";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import { authoredLimit } from "../authored-measures/authoredLimit";
+import { builtCount } from "../authored-measures/builtCount";
 import { quantity } from "../authored-measures/quantity";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -38,10 +39,11 @@ export function declareValvePart(
   const {
     model = "4in",
     source = "published",
-    spokes: count = 4,
+    spokes = 4,
     colors: chosen,
     ...stated
   } = params;
+  const count: number = builtCount(spokes, 1);
   const colors = { ...VALVE_COLORS, ...chosen };
   const defaults: Readonly<Partial<Record<Dimension, number>>> = {
     ...Valve.REFERENCE[model],
@@ -237,6 +239,7 @@ export function declareValvePart(
       }
       return declareStandingBodies({
         base: "body",
+        counts: { spokes: { count: spokes, least: 1, reason: "A spoke holds the rim of the wheel." } },
         bodies: {
           body: { solids: bodySolids },
           wheel: {

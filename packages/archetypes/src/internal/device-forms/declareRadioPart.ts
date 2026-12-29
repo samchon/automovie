@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRadio } from "../../models/props/instrument/AutoMovieArchetypeRadio";
+import { builtCount } from "../authored-measures/builtCount";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -62,8 +63,10 @@ export function declareRadioPart(
       diameter: scaled<string>(diameter, width),
     };
   });
+  const slots: number = builtCount(grille.slots, 0);
   return declareObjectPart({
     kg,
+    counts: { slots: { count: grille.slots, least: 0, reason: "The grille shows whole slots." } },
     pieces: {
       case: boxPiece([width, height, thickness], {
         matter: "plastic",
@@ -85,14 +88,14 @@ export function declareRadioPart(
         at: [difference<string>(side, scaled<string>(0.5, stroke)), talkY, 0],
       }),
       ...Object.fromEntries(
-        Array.from({ length: grille.slots }, (_, index) => [
+        Array.from({ length: slots }, (_, index) => [
           `slot${index + 1}`,
           boxPiece([scaled<string>(grille.width, width), scaled<string>(grille.slot, height), RELIEF], {
             matter: "fabric",
             drawn: true,
             at: [
               0,
-              scaled<string>(grille.y + (index - (grille.slots - 1) / 2) * grille.pitch, height),
+              scaled<string>(grille.y + (index - (slots - 1) / 2) * grille.pitch, height),
               sum<string>(face, 0.5 * RELIEF),
             ],
           }),

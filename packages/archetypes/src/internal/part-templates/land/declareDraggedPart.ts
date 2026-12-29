@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeDragged as Dragged } from "../../../models/vehicles/land/AutoMovieArchetypeDragged";
+import { builtCount } from "../../authored-measures/builtCount";
 import { DRAGGED_COLORS } from "../../wheeled-carriages/DRAGGED_COLORS";
 import { DRAGGED_CONSTRAINTS } from "../../wheeled-carriages/DRAGGED_CONSTRAINTS";
 import { DRAGGED_LIMITS } from "../../wheeled-carriages/DRAGGED_LIMITS";
@@ -50,6 +51,14 @@ export function declareDraggedPart(params: Dragged.IPartParams): IAutoMoviePartA
       declareMechanismPart({
         members: { body: bodyOf(kind, size, paint, tines) },
         ...(kind === "plough" ? { pairs: sidePairs("Grip") } : {}),
+        ...(kind === "harrow"
+          ? {
+              counts: {
+                bars: { count: tines.bars, least: 1, reason: "A bar carries the tines." },
+                each: { count: tines.each, least: 1, reason: "A bar has a tine to rake with." },
+              },
+            }
+          : {}),
         totalKg: size.mass,
         ...(drawings === undefined ? {} : { drawings }),
       }),
@@ -184,25 +193,34 @@ function harrow(
     times((index + 0.5) / count - 0.5, span);
   const bars: Record<string, PartPoint> = {};
   const points: Record<string, PartPoint> = {};
-  for (let bar = 0; bar < tines.bars; ++bar) {
-    const x: PartMeasure = share(bar, tines.bars, width);
+  const beside: number = builtCount(tines.bars, 1);
+  const each: number = builtCount(tines.each, 1);
+  for (let bar = 0; bar < beside; ++bar) {
+    const x: PartMeasure = share(bar, beside, width);
     bars[`${bar}`] = [x, height, 0];
-    for (let tine = 0; tine < tines.each; ++tine)
-      points[`${bar}-${tine}`] = [x, 0, share(tine, tines.each, run)];
+    for (let tine = 0; tine < each; ++tine) points[`${bar}-${tine}`] = [x, 0, share(tine, each, run)];
   }
   return {
     frame: boxSolid("oak", [width, barHeight, barWidth], [0, height, end], {
       ...wood,
       copies: { front: [0, height, end], rear: [0, height, times(-1, end)] },
     }),
-    bar: boxSolid("oak", [barWidth, barHeight, run], [0, height, 0], { ...wood, copies: bars }),
-    tine: tubeSolid(
-      "wroughtIron",
-      [times(0.5, size.tineDiameter), 0],
-      plus(height, times(0.5, barHeight)),
-      [0, 0, 0],
-      { color: paint.metal, copies: points },
-    ),
+    ...(beside === 0
+      ? {}
+      : {
+          bar: boxSolid("oak", [barWidth, barHeight, run], [0, height, 0], { ...wood, copies: bars }),
+        }),
+    ...(beside * each === 0
+      ? {}
+      : {
+          tine: tubeSolid(
+            "wroughtIron",
+            [times(0.5, size.tineDiameter), 0],
+            plus(height, times(0.5, barHeight)),
+            [0, 0, 0],
+            { color: paint.metal, copies: points },
+          ),
+        }),
   };
 }
 

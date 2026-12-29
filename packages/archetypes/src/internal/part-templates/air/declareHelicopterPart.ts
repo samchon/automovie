@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeHelicopter as Helicopter } from "../../../models/vehicles/air/AutoMovieArchetypeHelicopter";
+import { builtCount } from "../../authored-measures/builtCount";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";
@@ -64,6 +65,9 @@ const SIDES = [
   ["right", -1],
 ] as const;
 
+/** Why each rotor has more than one blade. */
+const BALANCED: string = "A rotor's blades balance each other.";
+
 function rotorcraft(
   size: Readonly<Record<Exclude<Helicopter.DrawnDimension, "mass">, PartMeasure>>,
   ratio: Readonly<Record<Helicopter.FormDimension, number>>,
@@ -74,6 +78,8 @@ function rotorcraft(
   const { mainRotor, tailRotor: rear, skin, glass, door, handle, seat, cyclic, collective } = build;
   const { pedals, console: desk } = build;
   const { length, height } = size;
+  const mainBlades: number = builtCount(mainRotor.blades, 2);
+  const tailBlades: number = builtCount(rear.blades, 2);
   // Stations along +Z from the mast.
   const tail = plus(times(0.5, size.rotor), times(-1, length), times(0.5, size.tailRotor));
   const nose = times(ratio.noseAheadRatio, length);
@@ -435,7 +441,7 @@ function rotorcraft(
         { name: "mainRotor", axis: "y", hub },
         {
           name: "mainBlade",
-          count: mainRotor.blades,
+          count: mainBlades,
           length: times(0.5, size.rotor),
           chord: ratio.mainChord,
           thickness: ratio.bladeThickness,
@@ -449,7 +455,7 @@ function rotorcraft(
         { name: "tailRotor", axis: "x", hub: tailHub },
         {
           name: "tailBlade",
-          count: rear.blades,
+          count: tailBlades,
           length: times(0.5, size.tailRotor),
           chord: ratio.tailChord,
           thickness: ratio.bladeThickness,
@@ -471,13 +477,13 @@ function rotorcraft(
         [-reverse, -reverse],
         [pedals.travel, pedals.travel],
       ]),
-      ...Array.from({ length: mainRotor.blades }, (_, index) =>
+      ...Array.from({ length: mainBlades }, (_, index) =>
         stroking(`mainBlade${index}`, "rightCollective", [
           [0, 0],
           [collective.raise, mainRotor.pitch],
         ]),
       ),
-      ...Array.from({ length: rear.blades }, (_, index) =>
+      ...Array.from({ length: tailBlades }, (_, index) =>
         stroking(`tailBlade${index}`, "leftPedal", [
           [-reverse, -rear.right],
           [0, 0],
@@ -487,7 +493,7 @@ function rotorcraft(
     ],
     opposed: [
       "mainRotor", "cyclicRoll", "leftPedal", "rightPedal",
-      ...Array.from({ length: rear.blades }, (_, index) => `tailBlade${index}`),
+      ...Array.from({ length: tailBlades }, (_, index) => `tailBlade${index}`),
     ],
     pairs: [
       ...[
@@ -499,12 +505,16 @@ function rotorcraft(
         "CyclicGrip", "Collective", "CollectiveGrip", "Pedal",
       ].map((name) => [`left${name}`, `right${name}`] as const),
       // The first blade lies along X. Neighbours change places around that diameter.
-      ...Array.from({ length: Math.floor((mainRotor.blades - 1) / 2) }, (_, index) =>
-        [`mainBlade${index + 1}`, `mainBlade${mainRotor.blades - index - 1}`] as const,
+      ...Array.from({ length: Math.floor((mainBlades - 1) / 2) }, (_, index) =>
+        [`mainBlade${index + 1}`, `mainBlade${mainBlades - index - 1}`] as const,
       ),
       ["leftSeatLeftPedal", "rightSeatRightPedal"],
       ["leftSeatRightPedal", "rightSeatLeftPedal"],
     ],
+    counts: {
+      mainBlades: { count: mainRotor.blades, least: 2, reason: BALANCED },
+      tailBlades: { count: rear.blades, least: 2, reason: BALANCED },
+    },
     totalKg,
     drawings,
   });

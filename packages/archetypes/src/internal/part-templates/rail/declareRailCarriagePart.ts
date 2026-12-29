@@ -1,8 +1,10 @@
 import type { IAutoMovieModelCoupling, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeRailCarriage as RailCarriage } from "../../../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
+import { builtCount } from "../../authored-measures/builtCount";
 import { RAIL_CARRIAGE_BANDS } from "../../road-vehicle-geometry/RAIL_CARRIAGE_BANDS";
 import { stretchesBetween } from "../../vehicle-structures/stretchesBetween";
+import type { IStatedCount } from "../IStatedCount";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartMember } from "../mechanism/IPartMember";
@@ -67,6 +69,7 @@ export function declareRailCarriagePart(
   };
   const members: Record<string, IPartMember> = {};
   const couplings: IAutoMovieModelCoupling[] = [];
+  const counts: Record<string, IStatedCount> = {};
   for (const [name, way] of [
     ["front", 1],
     ["rear", -1],
@@ -203,7 +206,9 @@ export function declareRailCarriagePart(
         [sign * (half - pole.inboard), floor, station + door.leaf + pole.beyondDoor],
       );
     }
-    build.rows.forEach(({ station, count, side: only }, stretch) => {
+    build.rows.forEach(({ station, count: rows, side: only }, stretch) => {
+      const count: number = builtCount(rows, 0);
+      counts[`rows${stretch}`] = { count: rows, least: 0, reason: "A stretch can be without seats." };
       if (count === 0 || (only !== undefined && only !== side)) return;
       const x: number = sign * (half - wall - seat.width);
       const width: number = 2 * seat.width;
@@ -257,6 +262,7 @@ export function declareRailCarriagePart(
     Object.assign(solids, rail.solids);
     Object.assign(sites, rail.sites);
     Object.assign(members, rail.members);
+    Object.assign(counts, rail.counts);
   }
   const { platform } = build.doorways;
   const principal = platform[Math.floor(0.5 * platform.length)];
@@ -293,6 +299,7 @@ export function declareRailCarriagePart(
   return declareMechanismPart({
     members: { body: { solids, sites }, ...members },
     couplings,
+    counts,
     totalKg: build.mass,
     drawings,
   });

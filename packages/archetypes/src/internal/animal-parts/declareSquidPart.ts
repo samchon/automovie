@@ -7,10 +7,12 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import { builtCount } from "../authored-measures/builtCount";
 import { scaled } from "../authored-measures/scaled";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { turnedForm } from "../detail-forms/turnedForm";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
+import { statedCounts } from "../part-templates/statedCounts";
 import { partPort } from "../part-templates/partPort";
 import { SQUID_COLORS } from "../squid-geometry/SQUID_COLORS";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
@@ -41,7 +43,10 @@ export function declareSquidPart(input: {
   const finSpan = input.finSpan ?? 0.14;
   const armLength = input.armLength ?? 0.18;
   const tentacleLength = input.tentacleLength ?? 0.32;
-  const armCount: number = Math.max(0, input.arms ?? 8);
+  const counts = {
+    arms: { count: input.arms ?? 8, least: 0, reason: "The tentacles remain without arms." },
+  };
+  const armCount: number = builtCount(counts.arms.count, counts.arms.least);
   const finBeat = input.finBeat ?? 35;
   const massKg: number = input.massKg ?? 0.45;
   const material: string = input.material ?? "skin";
@@ -193,7 +198,7 @@ export function declareSquidPart(input: {
   let paired = true;
   for (let i: number = 1; i <= armCount; i += 1) {
     const key: string = `arm${i}`;
-    uses[key] = A.use(makeLimb(armLength, scaled(0.14, mantleDiameter), 0.16 / Math.max(1, armCount)));
+    uses[key] = A.use(makeLimb(armLength, scaled(0.14, mantleDiameter), 0.16 / armCount));
     joins[key] = A.hinge(A.ref("head", `${key}Root`), A.ref(key, "root"), "endless");
     controls[key] = { joint: key };
     ports[`${key}Tip`] = A.ref(key, "tip");
@@ -202,7 +207,7 @@ export function declareSquidPart(input: {
     else if (across > 0 && i === armCount) paired = false;
   }
 
-  return A.assemble({
+  const assembly: IAutoMoviePartAssembly = A.assemble({
     base: "root",
     uses,
     joins,
@@ -216,4 +221,5 @@ export function declareSquidPart(input: {
       ...(paired ? { symmetries: [declareMirrorSymmetry(pairs)] } : {}),
     },
   });
+  return statedCounts(assembly, "squid", counts);
 }

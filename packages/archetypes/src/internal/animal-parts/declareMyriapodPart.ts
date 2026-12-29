@@ -8,10 +8,12 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import { builtCount } from "../authored-measures/builtCount";
 import { scaled } from "../authored-measures/scaled";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { MYRIAPOD_COLORS } from "../myriapod-geometry/MYRIAPOD_COLORS";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
+import { statedCounts } from "../part-templates/statedCounts";
 import { partPort } from "../part-templates/partPort";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import type { PartMeasure } from "./PartMeasure";
@@ -32,7 +34,24 @@ export function declareMyriapodPart(input: {
 } = {}): IAutoMoviePartAssembly {
   const length = input.length ?? 0.18;
   const massKg: number = input.massKg ?? 0.04;
-  const segments: number = Math.max(2, input.segments ?? 12);
+  const counts = {
+    segments: { count: input.segments ?? 12, least: 2, reason: "A head and a legged segment form the body." },
+  };
+  const segments: number = builtCount(counts.segments.count, counts.segments.least);
+  if (segments === 0) {
+    // Even the head takes its length from the division into segments.
+    const ground = A.frame({ base: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY) });
+    return statedCounts(
+      A.assemble({
+        base: "ground",
+        uses: { ground: A.use(ground) },
+        joins: {},
+        ports: { base: A.ref("ground", "base") },
+      }),
+      "myriapod",
+      counts,
+    );
+  }
   const bend = input.bend ?? 30;
   const material: string = input.material ?? "chitin";
 
@@ -205,7 +224,7 @@ export function declareMyriapodPart(input: {
       pairs.push([`left${suffix}`, `right${suffix}`]);
   }
 
-  return A.assemble({
+  const assembly: IAutoMoviePartAssembly = A.assemble({
     base: "ground",
     uses,
     joins,
@@ -221,4 +240,5 @@ export function declareMyriapodPart(input: {
     totalKg: massKg,
     rig: { symmetries: [declareMirrorSymmetry(pairs, opposed)] },
   });
+  return statedCounts(assembly, "myriapod", counts);
 }

@@ -45,20 +45,7 @@ export function declareFootballFlagPart(
     lengths: { count: lengths, least: 1, reason: "A flag hangs in one length at least." },
   };
   const mount = A.ref("belt", "mount");
-  if (strips === 0)
-    return statedCounts(
-      A.assemble({
-        base: "belt",
-        uses: { belt },
-        joins: {},
-        ports: { base: A.ref("belt", "base"), mount },
-        sites: { mount },
-      }),
-      "footballFlag",
-      counts,
-    );
-
-  const drop: Measure = M.times(1 / strips, length);
+  const drop: Measure = { operator: "/", left: length, right: strips };
   const middle: Measure = M.times(-0.5, drop);
   const strip = declareStandingBodies({
     base: "strip",
@@ -106,6 +93,7 @@ export function declareFootballFlagPart(
         strip: A.use(strip, {
           course: {
             count: strips,
+            least: 0,
             first: 1,
             chain: {
               from: "lower",
@@ -119,7 +107,7 @@ export function declareFootballFlagPart(
       joins: {},
       ports: { base: A.ref("belt", "base"), ...held },
       sites: held,
-      totalKg: massKg,
+      ...(strips === 0 ? {} : { totalKg: massKg }),
     }),
     "footballFlag",
     counts,

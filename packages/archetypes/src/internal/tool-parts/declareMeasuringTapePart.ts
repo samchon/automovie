@@ -2,6 +2,7 @@ import type { IAutoMovieModelCoupling, IAutoMoviePartAssembly } from "@automovie
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeWoodworkingTool } from "../../models/props/tool/AutoMovieArchetypeWoodworkingTool";
+import { builtCount } from "../authored-measures/builtCount";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -27,7 +28,8 @@ export function declareMeasuringTapePart(
   build: AutoMovieArchetypeWoodworkingTool.ITapeBuild,
 ): IAutoMoviePartAssembly {
   const { leaves: count, ...sizes } = reference;
-  const leaves: number = params.leaves ?? count;
+  const stated: number = params.leaves ?? count;
+  const leaves: number = builtCount(stated, 1);
   const { size, kg } = ownSizes(sizes, params, [params.leaves]);
   const { caseLength, caseWidth, caseHeight, caseWall, travel } = size;
   const { leafLength, bladeWidth, bladeThickness, bladeCurve, hookDrop, hookThickness } = size;
@@ -50,7 +52,7 @@ export function declareMeasuringTapePart(
       slotBack: difference<string>(lockPlace, slot),
       slotFront: sum<string>(lockPlace, slot),
     }),
-    hook: boxPiece([bladeWidth, hook, hookThickness], {
+    ...(leaves === 0 ? {} : { hook: boxPiece([bladeWidth, hook, hookThickness], {
       matter: "steel",
       on: "bladeExtension",
       at: [
@@ -58,7 +60,7 @@ export function declareMeasuringTapePart(
         scaled<string>(0.5, hook),
         sum<string>(caseLength, scaled<string>(0.5, hookThickness)),
       ],
-    }),
+    }) }),
     lockButton: {
       ...boxPiece([wide, press, lockLength], {
         matter: "plastic",
@@ -87,7 +89,7 @@ export function declareMeasuringTapePart(
     turn: OBJECT_TURNS.Y_TO_POS_Z,
   };
   const moves: Record<string, IObjectPart.IMove> = {
-    bladeExtension: draw,
+    ...(leaves === 0 ? {} : { bladeExtension: draw }),
     bladeLock: {
       type: "slide",
       range: [0, size.lockTravel],
@@ -95,7 +97,7 @@ export function declareMeasuringTapePart(
       turn: OBJECT_TURNS.Y_TO_NEG_Y,
     },
   };
-  const couplings: IAutoMovieModelCoupling[] = [
+  const couplings: IAutoMovieModelCoupling[] = leaves === 0 ? [] : [
     {
       type: "latch",
       id: "bladeCatch",
@@ -134,6 +136,9 @@ export function declareMeasuringTapePart(
     });
   }
   return declareObjectPart({
+    counts: {
+      leaves: { count: stated, least: 1, reason: "The hook hangs on the last leaf." },
+    },
     kg,
     pieces,
     moves,
@@ -158,13 +163,13 @@ export function declareMeasuringTapePart(
         surface: { type: "rectangle", width: caseLength, depth: caseHeight },
         matter: "plastic",
       },
-      hookTip: {
+      ...(leaves === 0 ? {} : { hookTip: {
         on: "bladeExtension",
         at: [0, 0, caseLength],
         turn: OBJECT_TURNS.Y_TO_NEG_Z,
         surface: { type: "point" },
         matter: "steel",
-      },
+      } }),
     },
     rig: { couplings },
   });

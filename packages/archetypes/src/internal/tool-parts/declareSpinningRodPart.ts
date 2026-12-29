@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSpinningRod } from "../../models/props/tool/AutoMovieArchetypeSpinningRod";
+import { builtCount } from "../authored-measures/builtCount";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
@@ -67,6 +68,9 @@ export function declareSpinningRodPart(
     blank,
   );
   return declareObjectPart({
+    counts: {
+      guides: { count: params.guides ?? GUIDES, least: 1, reason: "The line passes through a guide at the tip." },
+    },
     kg,
     pieces: {
       reel: boxPiece([size.reelWidth, reelHeight, size.reelDepth], {
@@ -178,11 +182,11 @@ function strung(
   readonly couplings: ReturnType<typeof bendingRod>["couplings"];
 } {
   const { length, gripLength, blankDiameter, tipDiameter, guide, guideWire, line } = size;
-  const guides: number = params.guides ?? GUIDES;
+  const guides: number = builtCount(params.guides ?? GUIDES, 1);
   const blank: Measure = scaled<string>(0.5, blankDiameter);
   const tip: Measure = scaled<string>(0.5, tipDiameter);
   const under: Measure = sum<string>(blank, sum<string>(scaled<string>(0.5, guide), guideWire));
-  const spacing: Measure = scaled<string>(1 / guides, difference<string>(length, top));
+  const spacing: Measure = scaled<string>(guides === 0 ? 0 : 1 / guides, difference<string>(length, top));
   const free: Measure = difference<string>(length, gripLength);
   const heights: Measure[] = Array.from({ length: guides }, (_, index) =>
     difference<string>(

@@ -2,6 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHeavyBag } from "../../models/gym/AutoMovieArchetypeHeavyBag";
 import { MEASURE as M } from "../authored-measures/MEASURE";
+import { builtCount } from "../authored-measures/builtCount";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -50,8 +51,9 @@ export function declareHeavyBagPart(
     },
   };
 
+  const stated: number = chain?.strands ?? DEFAULT_STRANDS;
   if (chain !== undefined) {
-    const strands: number = chain.strands ?? DEFAULT_STRANDS;
+    const strands: number = builtCount(stated, 1);
     const link: Measure = M.times(0.5, chain.diameter);
     const rimRadius: Measure = M.less(radius, link);
     const strandKg: Measure = M.over(chain.mass, strands);
@@ -121,5 +123,8 @@ export function declareHeavyBagPart(
       },
     },
     totalKg: massKg,
+    ...(chain === undefined
+      ? {}
+      : { counts: { strands: { count: stated, least: 1, reason: "A strand carries the bag." } } }),
   });
 }

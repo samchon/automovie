@@ -1,6 +1,7 @@
 import type { IAutoMovieModelCoupling, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandFan } from "../../models/props/equipment/AutoMovieArchetypeHandFan";
+import { builtCount } from "../authored-measures/builtCount";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { HAND_FAN_BUILDS } from "../hand-fan/HAND_FAN_BUILDS";
 import { HAND_FAN_DRESS } from "../hand-fan/HAND_FAN_DRESS";
@@ -35,7 +36,8 @@ export function declareFoldingFanPart(
     params,
     [params.ribs, params.stickLength, params.build],
   );
-  const ribs: number = params.ribs ?? usual;
+  const stated: number = params.ribs ?? usual;
+  const ribs: number = builtCount(stated, 2);
   const build = { ...HAND_FAN_BUILDS.folding, ...params.build };
   const { radius, thickness, openAngle } = size;
   const stick: Measure = params.stickLength ?? times(0.4, radius);
@@ -94,10 +96,13 @@ export function declareFoldingFanPart(
     if (index < last) couplings.push(followingJoint(move, "spread", index / last));
   }
   return declareObjectPart({
+    counts: {
+      ribs: { count: stated, least: 2, reason: "Two guards open away from each other." },
+    },
     kg,
     pieces: dressPieces(pieces, HAND_FAN_DRESS),
     moves,
-    sites: {
+    sites: ribs === 0 ? {} : {
       // The free side of the first guard, which the others open away from.
       grip: {
         at: [foot, plus(foot, times(0.5, stick)), times(last / 2, thickness)],

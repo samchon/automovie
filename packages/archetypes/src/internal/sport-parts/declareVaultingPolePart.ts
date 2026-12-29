@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeVaultingPole } from "../../models/sport/equipment/AutoMovieArchetypeVaultingPole";
+import { builtCount } from "../authored-measures/builtCount";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
@@ -38,7 +39,14 @@ export function declareVaultingPolePart(
     turn = 190,
   } = input;
   const top: number = length - hold;
-  const links: number = input.links ?? Math.ceil(top / LINK);
+  const stated: number = input.links ?? Math.ceil(top / LINK);
+  const links: number = builtCount(stated, 1);
+  if (links === 0)
+    return declareStandingBodies({
+      base: "pole",
+      bodies: { pole: {} },
+      counts: { links: { count: stated, least: 1, reason: "The pole needs a shaft." } },
+    });
   const radius: IStandingBodies.Measure = M.times(0.5, diameter);
   const pole = flexingRod({
     name: "bend",

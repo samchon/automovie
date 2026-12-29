@@ -2,7 +2,9 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeBicycle as Bicycle } from "../../../models/vehicles/land/AutoMovieArchetypeBicycle";
+import { builtCount } from "../../authored-measures/builtCount";
 import { quotient } from "../../authored-measures/quotient";
+import type { IStatedCount } from "../IStatedCount";
 import { PART_FRAMES } from "../PART_FRAMES";
 import type { IPartFixture } from "../mechanism/IPartFixture";
 import type { IPartSolid } from "../mechanism/IPartSolid";
@@ -17,6 +19,9 @@ import { tilted } from "../mechanism/tilted";
 import { times } from "../mechanism/times";
 import { tubeSolid } from "../mechanism/tubeSolid";
 import { turning } from "../mechanism/turning";
+
+/** The fewest arms of a chainring. */
+const ARMS: number = 1;
 
 /**
  * The chainring on the crank, the sprocket on the rear wheel, and a closed-course chain whose
@@ -35,6 +40,7 @@ export function bicycleChain(
   axle: PartPoint,
   chainstay: PartMeasure,
 ): Readonly<{
+  counts: Readonly<Record<"arms", IStatedCount>>;
   driving: Readonly<Record<string, IPartSolid>>;
   driven: Readonly<Record<string, IPartSolid>>;
   fixture: IPartFixture;
@@ -143,14 +149,18 @@ export function bicycleChain(
     controls: { drive: { joint: "drive" } },
   });
 
+  const arms: number = builtCount(build.arms, ARMS);
   return {
+    counts: {
+      arms: { count: build.arms, least: ARMS, reason: "An arm holds the chainring to the crank." },
+    },
     driving: {
       chainring: plate(bracket, ring, build.ring * ring),
       ...Object.fromEntries(
-        Array.from({ length: build.arms }, (_, arm): [string, IPartSolid] => [
+        Array.from({ length: arms }, (_, arm): [string, IPartSolid] => [
           `chainringArm${arm}`,
           tubeSolid("steel", [build.link, 0], build.reach * ring, bracket, {
-            turn: tilted("x", (360 * arm) / build.arms),
+            turn: tilted("x", (360 * arm) / arms),
           }),
         ]),
       ),

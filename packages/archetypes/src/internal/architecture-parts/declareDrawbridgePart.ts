@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeDrawbridge } from "../../models/architecture/str
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import { authoredLimit } from "../authored-measures/authoredLimit";
+import { builtCount } from "../authored-measures/builtCount";
 import { DRAWBRIDGE_BUILD } from "../drawbridge/DRAWBRIDGE_BUILD";
 import { DRAWBRIDGE_COLORS } from "../drawbridge/DRAWBRIDGE_COLORS";
 import { DRAWBRIDGE_REFERENCE } from "../drawbridge/DRAWBRIDGE_REFERENCE";
@@ -35,7 +36,8 @@ export function declareDrawbridgePart(
     rest: { ...DRAWBRIDGE_BUILD.rest, ...params.build?.rest },
   };
   const colors = { ...DRAWBRIDGE_COLORS, ...params.colors };
-  const { planks, joint, sill, rest } = build;
+  const { joint, sill, rest } = build;
+  const planks: number = builtCount(build.planks, 1);
   const oakWeight = { type: "density" as const, kgPerM3: MATERIAL_DENSITIES.oak };
 
   return declareDrawnPart<Dimension>(
@@ -148,6 +150,9 @@ export function declareDrawbridgePart(
 
       return declareStandingBodies({
         base: "sills",
+        counts: {
+          planks: { count: build.planks, least: 1, reason: "Planks carry who crosses the bridge." },
+        },
         bodies: {
           sills: {
             solids: {
@@ -185,7 +190,9 @@ export function declareDrawbridgePart(
           leaf: {
             solids: leafSolids,
             sites: {
-              top: padSite([width, length], [0, 0, M.times(0.5, length)]),
+              ...(planks === 0
+                ? {}
+                : { top: padSite([width, length], [0, 0, M.times(0.5, length)]) }),
               toe: pointSite([0, 0, length]),
               leftCorner: pointSite([side, 0, length]),
               rightCorner: pointSite([M.times(-1, side), 0, length]),

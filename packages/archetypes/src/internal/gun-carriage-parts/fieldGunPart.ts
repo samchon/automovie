@@ -18,6 +18,7 @@ import { tilted } from "../object-parts/tilted";
 import { geared } from "../rig-ties/geared";
 import { CANNON_COLORS } from "../stage-mechanisms/CANNON_COLORS";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
+import { spokeCount } from "../part-templates/mechanism/spokeCount";
 import { declareCarriageWheel } from "./declareCarriageWheel";
 import { fieldGunTube } from "./fieldGunTube";
 
@@ -152,6 +153,7 @@ export function fieldGunPart(
     turn: OBJECT_TURNS.Y_TO_POS_X,
   });
   return declareObjectPart({
+    counts: wheels.some(({ part }) => part === undefined) ? { spokes: spokeCount(carriage.spokes) } : {},
     ...(kg !== undefined ? { kg } : {}),
     pieces: dressPieces(
       {

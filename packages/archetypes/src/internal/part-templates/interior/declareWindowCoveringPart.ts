@@ -1,7 +1,9 @@
 import type { IAutoMovieModelCoupling, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeWindowCovering as Covering } from "../../../models/architecture/interior/AutoMovieArchetypeWindowCovering";
+import { builtCount } from "../../authored-measures/builtCount";
 import { CURTAIN_BUILD } from "../../window-covering/CURTAIN_BUILD";
+import type { IStatedCount } from "../IStatedCount";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartLine } from "../mechanism/IPartLine";
 import type { IPartMember } from "../mechanism/IPartMember";
@@ -43,6 +45,11 @@ const SIDES = [
   ["right", -1],
 ] as const;
 
+/** What the compiler checks of the way from ring to ring, which has a ring at both ends. */
+const spaced = (count: number): Readonly<Record<string, IStatedCount>> => ({
+  spacings: { count, least: 1, reason: "A cloth hangs from a ring at either side." },
+});
+
 /**
  * A rod with rings that share the way of the leading ones evenly, down to none for the last, and
  * a stiff hem on each leading ring.
@@ -51,11 +58,12 @@ function curtain(params: Covering.ICurtainPartParams): IAutoMoviePartAssembly {
   const {
     kind: _kind,
     mass = Covering.REFERENCE.curtain.mass,
-    spacings = CURTAIN_BUILD.spacings,
+    spacings: asked = CURTAIN_BUILD.spacings,
     fittings,
     drawings,
     ...stated
   } = params;
+  const spacings: number = builtCount(asked, 1);
   const { ring, tube, finial, bracket } = { ...CURTAIN_BUILD.fittings, ...fittings };
   const size = sized<Covering.CurtainDimension>(Covering.REFERENCE.curtain, stated);
   const { drop, mountHeight, wallGap, hemWidth, hemThickness } = size;
@@ -136,7 +144,7 @@ function curtain(params: Covering.ICurtainPartParams): IAutoMoviePartAssembly {
       solids,
       sites,
     };
-    for (let index = 0; index <= spacings; ++index) {
+    for (let index = 0; spacings > 0 && index <= spacings; ++index) {
       const name: string = `${side}Ring${index}`;
       const share: number = 1 - index / spacings;
       const at: PartPoint = [
@@ -196,19 +204,21 @@ function curtain(params: Covering.ICurtainPartParams): IAutoMoviePartAssembly {
     pairs,
     totalKg: mass,
     drawings,
+    counts: spaced(asked),
   });
 }
 
 /** A cloth that hangs flat below the middle of its heading. */
 function curtainPanel(params: Covering.ICurtainPanelPartParams): IAutoMoviePartAssembly {
-  const { kind: _kind, spacings = CURTAIN_BUILD.spacings, drawings, ...stated } = params;
+  const { kind: _kind, spacings: asked = CURTAIN_BUILD.spacings, drawings, ...stated } = params;
+  const spacings: number = builtCount(asked, 1);
   const { width, length, thickness, arealMass } = sized<Covering.CurtainPanelDimension>(
     Covering.REFERENCE.curtainPanel,
     stated,
   );
   const foot: PartMeasure = times(-1, length);
   const eyelets: Record<string, IPartContact> = {};
-  for (let index = 0; index <= spacings; ++index)
+  for (let index = 0; spacings > 0 && index <= spacings; ++index)
     eyelets[`eyelet${index}`] = pointContact(
       [times(0.5 - index / spacings, width), 0, 0],
       facing("+y"),
@@ -235,6 +245,7 @@ function curtainPanel(params: Covering.ICurtainPanelPartParams): IAutoMoviePartA
     },
     pairs: [["leftCorner", "rightCorner"]],
     drawings,
+    counts: spaced(asked),
   });
 }
 
@@ -249,12 +260,13 @@ function blinds(params: Covering.IBlindsPartParams): IAutoMoviePartAssembly {
   const {
     kind: _kind,
     mass = Covering.REFERENCE.blinds.mass,
-    slatCount = Covering.REFERENCE.blinds.slatCount,
+    slatCount: asked = Covering.REFERENCE.blinds.slatCount,
     stackPitch = Covering.REFERENCE.blinds.stackPitch,
     build,
     drawings,
     ...stated
   } = params;
+  const slatCount: number = builtCount(asked, 1);
   const { ladder, ladderCord, fitting, inset, tassel } = { ...Covering.BLINDS_BUILD, ...build };
   const size = sized<Exclude<Covering.BlindsDimension, "slatCount" | "stackPitch">>(
     Covering.REFERENCE.blinds,
@@ -440,5 +452,8 @@ function blinds(params: Covering.IBlindsPartParams): IAutoMoviePartAssembly {
     couplings,
     totalKg: mass,
     drawings,
+    counts: {
+      slatCount: { count: asked, least: 1, reason: "Slats hang between the head rail and the bar." },
+    },
   });
 }

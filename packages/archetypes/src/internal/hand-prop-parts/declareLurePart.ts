@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLure } from "../../models/props/equipment/AutoMovieArchetypeLure";
+import { builtCount } from "../authored-measures/builtCount";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { LURE_BUILD } from "../handheld-accessories/LURE_BUILD";
 import { LURE_COLORS } from "../handheld-accessories/LURE_COLORS";
@@ -28,6 +29,7 @@ export function declareLurePart(
   const build = { ...LURE_BUILD, ...params.build };
   const colors = { ...LURE_COLORS, ...params.colors };
   const { length, thickness } = size;
+  const points: number = builtCount(build.points, 1);
   const lip: Measure = params.lip ?? times(0.9, thickness);
   const hook: Measure = params.hook ?? times(0.35, length);
   const wire: Measure = params.wire ?? times(0.1, thickness);
@@ -79,8 +81,8 @@ export function declareLurePart(
       at: [0, plus(bendY, times(0.5, hook)), eyeZ],
       on: id,
     });
-    for (let i: number = 0; i < build.points; ++i) {
-      const degrees: number = (360 * i) / build.points;
+    for (let i: number = 0; i < points; ++i) {
+      const degrees: number = (360 * i) / points;
       const tipX: Measure = times(times(cosine(degrees), build.point.out), hook);
       const tipZ: Measure = plus(eyeZ, times(times(sine(degrees), build.point.out), hook));
       const tipY: Measure = plus(bendY, times(build.point.up, hook));
@@ -100,6 +102,9 @@ export function declareLurePart(
   }
 
   return declareObjectPart({
+    counts: {
+      points: { count: build.points, least: 1, reason: "A hook has a point." },
+    },
     kg,
     pieces: dressPieces(pieces, LURE_DRESS),
     moves,

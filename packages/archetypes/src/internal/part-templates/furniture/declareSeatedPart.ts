@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeSeat as Seat } from "../../../models/furniture/AutoMovieArchetypeSeat";
+import { builtCount } from "../../authored-measures/builtCount";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";
@@ -117,7 +118,7 @@ export function declareSeatedPart(params: Seat.IPartParams = {}): IAutoMoviePart
       }
       break;
     case "column":
-      Object.assign(ground, starBase(form.spokes, size, under));
+      Object.assign(ground, starBase(builtCount(form.spokes, 3), size, under));
       break;
     case "plinth":
       Object.assign(
@@ -326,7 +327,12 @@ export function declareSeatedPart(params: Seat.IPartParams = {}): IAutoMoviePart
           }
         : { body: { solids: { ...ground, ...solids }, sites }, ...members },
     pairs,
-    ...(form.base === "column" ? { opposed: ["swivel"] } : {}),
+    ...(form.base === "column"
+      ? {
+          opposed: ["swivel"],
+          counts: { spokes: { count: form.spokes, least: 3, reason: "Three feet stand firm." } },
+        }
+      : {}),
     totalKg: each === undefined ? undefined : each * places,
     drawings,
   });

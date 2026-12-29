@@ -2,6 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeChessPiece } from "../../models/props/equipment/AutoMovieArchetypeChessPiece";
+import { builtCount } from "../authored-measures/builtCount";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { roundSection } from "../container-geometry/roundSection";
 import { turnedForm } from "../detail-forms/turnedForm";
@@ -136,9 +137,10 @@ export function declareChessPiecePart(
     };
     const headTopY: Measure = plus(headBaseY, headHeight);
     if (crown.points !== undefined) {
+      const points: number = builtCount(crown.points.count, 0);
       const pointR: Measure = times(crown.points.radius, headRadius);
       const orbit: Measure = times(crown.points.out, headRadius);
-      for (let i: number = 0; i < crown.points.count; ++i) {
+      for (let i: number = 0; i < points; ++i) {
         const degrees: number = (360 * i) / crown.points.count;
         pieces[`point-${i}`] = ballPiece(pointR, {
           ...wood,
@@ -194,8 +196,9 @@ export function declareChessPiecePart(
     };
     const merlonBaseY: Measure = plus(headBaseY, towerH);
     const innerR: Measure = less(headRadius, wallT);
-    const step: number = 360 / crown.merlons.count;
-    for (let i: number = 0; i < crown.merlons.count; ++i) {
+    const merlons: number = builtCount(crown.merlons.count, 0);
+    const step: number = merlons === 0 ? 0 : 360 / merlons;
+    for (let i: number = 0; i < merlons; ++i) {
       const from: number = i * step;
       pieces[`merlon-${i}`] = {
         shape: {
@@ -233,6 +236,14 @@ export function declareChessPiecePart(
     params.head === undefined;
 
   return declareObjectPart({
+    counts: {
+      ...(crown.type === "turned" && crown.points !== undefined ? {
+        points: { count: crown.points.count, least: 0, reason: "A crown can lack points." },
+      } : {}),
+      ...(crown.type === "tower" ? {
+        merlons: { count: crown.merlons.count, least: 0, reason: "The parapet can stand bare." },
+      } : {}),
+    },
     kg: params.kg ?? (unchanged ? reference[kind].mass : undefined),
     pieces: dressPieces(pieces, CHESS_PIECE_DRESS),
     sites: {

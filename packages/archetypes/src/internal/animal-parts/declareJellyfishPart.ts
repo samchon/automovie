@@ -6,10 +6,12 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import { builtCount } from "../authored-measures/builtCount";
 import { scaled } from "../authored-measures/scaled";
 import { turnedForm } from "../detail-forms/turnedForm";
 import { JELLYFISH_COLORS } from "../jellyfish-geometry/JELLYFISH_COLORS";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
+import { statedCounts } from "../part-templates/statedCounts";
 import { partPort } from "../part-templates/partPort";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import type { PartMeasure } from "./PartMeasure";
@@ -35,17 +37,23 @@ export function declareJellyfishPart(input: {
   const bellHeight = input.bellHeight ?? 0.12;
   const bellWall = input.bellWall ?? 0.012;
   const tentacleLength = input.tentacleLength ?? 0.45;
-  const tentacles: number = Math.max(0, input.tentacles ?? 8);
-  const tentacleLinks: number = Math.max(1, input.tentacleLinks ?? 3);
-  const arms: number = Math.max(0, input.arms ?? 4);
-  const armLinks: number = Math.max(1, input.armLinks ?? 2);
+  const counts = {
+    tentacles: { count: input.tentacles ?? 8, least: 0, reason: "A bell can lack tentacles." },
+    tentacleLinks: { count: input.tentacleLinks ?? 3, least: 1, reason: "A tentacle needs a link." },
+    arms: { count: input.arms ?? 4, least: 0, reason: "A bell can lack oral arms." },
+    armLinks: { count: input.armLinks ?? 2, least: 1, reason: "An arm needs a link." },
+  };
+  const tentacleLinks: number = builtCount(counts.tentacleLinks.count, counts.tentacleLinks.least);
+  const tentacles: number = tentacleLinks === 0 ? 0 : builtCount(counts.tentacles.count, counts.tentacles.least);
+  const armLinks: number = builtCount(counts.armLinks.count, counts.armLinks.least);
+  const arms: number = armLinks === 0 ? 0 : builtCount(counts.arms.count, counts.arms.least);
   const massKg: number = input.massKg ?? 0.35;
   const material: string = input.material ?? "tissue";
 
   const bellRadius = scaled(0.5, bellDiameter);
-  const tentacleLinkLen = scaled(1 / tentacleLinks, tentacleLength);
+  const tentacleLinkLen = tentacleLinks === 0 ? 0 : scaled(1 / tentacleLinks, tentacleLength);
   const tentacleRadius = scaled(0.25, bellWall);
-  const armLinkLen = scaled(0.55 / armLinks, tentacleLength);
+  const armLinkLen = armLinks === 0 ? 0 : scaled(0.55 / armLinks, tentacleLength);
   const armRadius = scaled(0.55, bellWall);
 
   const bellPorts: Record<string, ReturnType<typeof partPort>> = {
@@ -165,18 +173,18 @@ export function declareJellyfishPart(input: {
 
   for (let i: number = 1; i <= tentacles; i += 1) {
     const key: string = `tentacle${i}`;
-    uses[key] = A.use(makeStrand(key, tentacleLinks, tentacleLinkLen, tentacleRadius, 0.2 / Math.max(1, tentacles * tentacleLinks), JELLYFISH_COLORS.tentacles));
+    uses[key] = A.use(makeStrand(key, tentacleLinks, tentacleLinkLen, tentacleRadius, 0.2 / (tentacles * tentacleLinks), JELLYFISH_COLORS.tentacles));
     joins[`${key}Mount`] = A.fixed(A.ref("bell", `${key}Root`), A.ref(key, "base"));
     controls[key] = A.ref(key, key);
   }
   for (let i: number = 1; i <= arms; i += 1) {
     const key: string = `arm${i}`;
-    uses[key] = A.use(makeStrand(key, armLinks, armLinkLen, armRadius, 0.15 / Math.max(1, arms * armLinks), JELLYFISH_COLORS.arms));
+    uses[key] = A.use(makeStrand(key, armLinks, armLinkLen, armRadius, 0.15 / (arms * armLinks), JELLYFISH_COLORS.arms));
     joins[`${key}Mount`] = A.fixed(A.ref("bell", `${key}Root`), A.ref(key, "base"));
     controls[key] = A.ref(key, key);
   }
 
-  return A.assemble({
+  const assembly: IAutoMoviePartAssembly = A.assemble({
     base: "bell",
     uses,
     joins,
@@ -189,4 +197,5 @@ export function declareJellyfishPart(input: {
       ],
     },
   });
+  return statedCounts(assembly, "jellyfish", counts);
 }

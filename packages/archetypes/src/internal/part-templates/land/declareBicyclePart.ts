@@ -23,6 +23,7 @@ import { product } from "../mechanism/product";
 import { rollingWheel } from "../mechanism/rollingWheel";
 import { seatContact } from "../mechanism/seatContact";
 import { sized } from "../mechanism/sized";
+import { spokeCount } from "../mechanism/spokeCount";
 import { tilted } from "../mechanism/tilted";
 import { times } from "../mechanism/times";
 import { tubeSolid } from "../mechanism/tubeSolid";
@@ -321,6 +322,7 @@ export function declareBicyclePart(params: Bicycle.IPartParams = {}): IAutoMovie
       ["leftPedal", "rightPedal"],
       ["leftSpindle", "rightSpindle"],
     ],
+    counts: { spokes: spokeCount(spokes), ...chain?.counts },
     totalKg: size.mass,
     drawings,
   });

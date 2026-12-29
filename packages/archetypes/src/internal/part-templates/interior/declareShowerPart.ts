@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeShower as Shower } from "../../../models/architecture/interior/AutoMovieArchetypeShower";
+import { builtCount } from "../../authored-measures/builtCount";
 import type { IPartOutlet } from "../mechanism/IPartOutlet";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import type { PartPoint } from "../mechanism/PartPoint";
@@ -30,7 +31,8 @@ type Dimension = Exclude<Shower.Dimension, "mass">;
  */
 export function declareShowerPart(params: Shower.IPartParams = {}): IAutoMoviePartAssembly {
   const { mass = Shower.REFERENCE.mass, stream, build, drawings, ...stated } = params;
-  const { threads, ring } = { ...Shower.BUILD, ...build };
+  const { threads: asked, ring } = { ...Shower.BUILD, ...build };
+  const threads: number = builtCount(asked, 1);
   const size = sized<Dimension>(
     // The stem of a pressure-balance cartridge turns about 150 degrees.
     { ...middled<Shower.Dimension>(Shower.BANDS), ...Shower.REFERENCE, valveTurn: 150 },
@@ -151,7 +153,12 @@ export function declareShowerPart(params: Shower.IPartParams = {}): IAutoMoviePa
         },
       },
     },
-    ...(stream === undefined ? {} : { channels: [releasing("pouring")], outlets }),
+    ...(stream === undefined || threads === 0
+      ? {}
+      : { channels: [releasing("pouring")], outlets }),
+    ...(stream === undefined
+      ? {}
+      : { counts: { threads: { count: asked, least: 1, reason: "Water runs in a thread." } } }),
     totalKg: mass,
     drawings,
   });

@@ -7,9 +7,11 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import { builtCount } from "../authored-measures/builtCount";
 import { scaled } from "../authored-measures/scaled";
 import { turnedForm } from "../detail-forms/turnedForm";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
+import { statedCounts } from "../part-templates/statedCounts";
 import { partPort } from "../part-templates/partPort";
 import { SPIDER_COLORS } from "../spider-geometry/SPIDER_COLORS";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
@@ -30,7 +32,10 @@ export function declareSpiderPart(input: {
 } = {}): IAutoMoviePartAssembly {
   const length = input.length ?? 0.05;
   const massKg: number = input.massKg ?? 0.025;
-  const legPairs: number = Math.max(1, input.legPairs ?? 4);
+  const counts = {
+    legPairs: { count: input.legPairs ?? 4, least: 1, reason: "Walking legs come in pairs." },
+  };
+  const legPairs: number = builtCount(counts.legPairs.count, counts.legPairs.least);
   const material: string = input.material ?? "chitin";
 
   const foreR = scaled(0.22, length);
@@ -144,7 +149,7 @@ export function declareSpiderPart(input: {
     );
   }
 
-  return A.assemble({
+  const assembly: IAutoMoviePartAssembly = A.assemble({
     base: "ground",
     uses,
     joins,
@@ -152,6 +157,7 @@ export function declareSpiderPart(input: {
     controls,
     sites,
     totalKg: massKg,
-    rig: { symmetries: [declareMirrorSymmetry(pairs)] },
+    ...(pairs.length === 0 ? {} : { rig: { symmetries: [declareMirrorSymmetry(pairs)] } }),
   });
+  return statedCounts(assembly, "spider", counts);
 }

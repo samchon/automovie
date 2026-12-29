@@ -1,3 +1,4 @@
+import { builtCount } from "../authored-measures/builtCount";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
@@ -15,12 +16,13 @@ const DIVERGENCE: number = 137.5;
  * A quiver on its bottom at the origin, a tube open upward. The arrows stand on the bottom, spread
  * evenly between the walls.
  *
- * @param slots How many arrows it holds.
+ * @param stated How many arrows it holds.
  */
 export function quiverPart(
   size: Readonly<Record<"length" | "diameter" | "wall", Measure>>,
-  slots: number,
+  stated: number,
 ): IObjectPart {
+  const slots: number = builtCount(stated, 1);
   const { length, wall } = size;
   const radius: Measure = times(0.5, size.diameter);
   const inner: Measure = less(radius, wall);
@@ -31,6 +33,7 @@ export function quiverPart(
     surface: { type: "point" },
   } as const;
   return {
+    counts: { slots: { count: stated, least: 1, reason: "A quiver holds an arrow." } },
     pieces: {
       tube: turnedPiece(
         [
