@@ -103,12 +103,15 @@ export interface IAutoMoviePartAssembly {
   /**
    * How the thing flies, rebounds and ends a flight, measured as a whole. It counts for the
    * part that is the root of a model. A part that another one uses does not fly alone, and
-   * its statement is not read there. Absent, each is unknown.
+   * its statement is not read there unless forwarded by an {@link IAutoMoviePartAssembly.IFlightRef}.
+   * Absent, each is unknown.
    */
-  readonly flight?: IAutoMovieModelDeclaration.IBind<
-    Pick<IAutoMovieModelPhysics, "drag" | "restitution" | "outcome">,
-    string
-  >;
+  readonly flight?:
+    | IAutoMovieModelDeclaration.IBind<
+        Pick<IAutoMovieModelPhysics, "drag" | "restitution" | "outcome">,
+        string
+      >
+    | IAutoMoviePartAssembly.IFlightRef;
 
   /** Pairs of ports that the joints must keep together. Absent, none is checked. */
   readonly guides?: readonly IAutoMoviePartGuide[];
@@ -210,6 +213,15 @@ export namespace IAutoMoviePartAssembly {
 
     /** Explicit copy key within that repeated use. */
     readonly key: string;
+  }
+
+  /** A flight specification forwarded from a direct child occurrence. */
+  export interface IFlightRef {
+    /** Local occurrence key in the enclosing assembly's `uses` map. */
+    readonly use: string;
+
+    /** Explicit copy key when {@link use} is a repeated occurrence. Absent for a single use. */
+    readonly key?: string;
   }
 
   /** A fragment published by a direct child assembly, forwarded by name. */

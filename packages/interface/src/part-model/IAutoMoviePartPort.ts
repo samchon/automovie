@@ -36,7 +36,15 @@ export namespace IAutoMoviePartPort {
      */
     readonly radius: number;
 
-    /** Closed `[minimum, maximum]` clearance interval in metres for target bore minus source pilot radius. */
+    /** Closed `[minimum, maximum]` clearance interval in metres for bore minus pilot radius. */
     readonly clearance: readonly [number, number];
+
+    /**
+     * Optional mating role of this port (`"pilot"` inner shaft/pin or `"bore"` outer socket/hole).
+     * When both mated ports state a role, equal roles are a conflict and radial clearance is
+     * measured as `bore.radius - pilot.radius` regardless of join `from`/`to` order. When absent,
+     * legacy `to.radius - from.radius` order applies.
+     */
+    readonly role?: "pilot" | "bore";
   }
 }
