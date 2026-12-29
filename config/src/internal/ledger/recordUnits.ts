@@ -24,6 +24,7 @@ import { relativeFile } from "./relativeFile.ts";
  */
 export function recordUnits(
   folder: string,
+  runner: string,
   testLimitMs: number = STEP_LIMIT_MS,
 ): NonNullable<ViteUserConfig["test"]> {
   const stepLimitMs: number = Math.max(STEP_LIMIT_MS, testLimitMs);
@@ -64,7 +65,7 @@ export function recordUnits(
           },
         }),
     },
-    runner: path.join(__dirname, "StepRunner.ts"),
+    runner,
     reporters: ["default", "github-actions", createUnitLedger(folder, process.env.GITHUB_OUTPUT)],
     execArgv: fatalReportFlags(folder),
   };

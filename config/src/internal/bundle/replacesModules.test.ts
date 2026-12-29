@@ -1,7 +1,46 @@
 import assert from "node:assert/strict";
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
+import { pathToFileURL } from "node:url";
 import { test, vi } from "vitest";
 
+import { bundleTests } from "./bundleTests.ts";
 import { replacesModules } from "./replacesModules.ts";
+
+test.each([8, 16])("Isolate failed bundle inputs and skip repeated transformation and startup (%i shared imports)", async (count) => {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "automovie-bundle-")));
+  try {
+    function write(name: string, text: string): string {
+      const file = path.join(root, name + ".ts");
+      fs.writeFileSync(file, text);
+      return file;
+    }
+    const broken = write("broken", "export const invalid = ;");
+    const affected = ["a", "b"].map((name) => write(name, 'export { invalid } from "./broken";'));
+    write("shared", 'export const token = { value: 42 }; export * from "./barrel";');
+    write("barrel", 'export * from "./shared"; export const id = 7;');
+    const entries = Array.from({ length: count }, (_, i) => write("ok" + i, 'export * from "./barrel";'));
+    const builds: string[] = [];
+    const output = await bundleTests(process.cwd(), [...affected, ...entries], path.join(root, "out"),
+      (line) => void builds.push(line));
+    assert.ok(builds.length <= 2);
+    const load = (entry: string) => import(pathToFileURL(output.get(entry)!).href);
+    const failures = await Promise.allSettled(affected.map(load));
+    const shared = await Promise.all(entries.map(load));
+    assert.equal(new Set(shared.map((entry) => entry.token)).size, 1);
+    for (const entry of shared) {
+      assert.deepEqual(Object.keys(entry), ["id", "token"]);
+      assert.deepEqual([entry.id, entry.token.value], [7, 42]);
+    }
+    assert.deepEqual(failures.map((result) =>
+      result.status === "rejected" && result.reason instanceof SyntaxError
+        ? result.reason.message : result.status,
+    ), affected.map(() => `${broken}:1:24: Unexpected ";"\n    export const invalid = ;`));
+  } finally {
+    fs.rmSync(root, { recursive: true });
+  }
+});
 
 test("leaves each file that may replace a module to Vitest's own loader", (): void => {
   for (const code of [
