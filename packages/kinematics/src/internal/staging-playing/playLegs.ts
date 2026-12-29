@@ -573,7 +573,6 @@ export function playLegs(props: {
         behind: given,
         undone,
         open: new Set([
-          ...given.told.flatMap(({ bodies: spoken }) => spoken),
           ...[
             ...(answer.value.state.touches ?? []).flatMap(({ a, b }) => [a.body, b.body]),
             ...loose.flatMap(({ runs: all }) => all.flatMap(({ loads }) => loads.map((
@@ -841,7 +840,13 @@ function isOfEnd(
     runs.every((run, index) => run === found.runs[index]);
 }
 
-/** Only a fully matched numbering can supply checked rows or a completed solve. */
+/**
+ * Supply checked looks and solved pose history from a prior edition leg.
+ *
+ * Inserting or removing instants leaves the other addresses in order. The
+ * checks compare their resolved times and phases again. A changed tail that
+ * includes a new requirement can lend only individual pose candidates.
+ */
 function earlierLooks(
   known: IEditionLeg | null,
   after: IBefore["staging"],
@@ -851,14 +856,38 @@ function earlierLooks(
   if (bodies.length !== after.bodies.length || !bodies.every((number, index) => number === index))
     return [];
   const count: number = after.statements.length;
-  if (!statements.every((number, index) => number === (index < count ? index : -1))) return [];
-  if (statements.length === count) return known.looks;
-  // Appending or dropping a tail leaves every common address in place.
-  // Kinematics compares each narrowed pose request on its new clock.
-  return known.looks.map(({ solved }) => ({
-    looks: new Map(),
+  const tail = statements.every((number, index) => number === (index < count ? index : -1));
+  if (tail && statements.length === count) return known.looks;
+  const instants = statements.length !== count &&
+    onlyInstantsShifted(known.timed.staging.statements, after.statements, statements);
+  if (!tail && !instants) return [];
+  return known.looks.map(({ looks, solved, clearances }) => ({
+    looks: instants ? looks : new Map(),
+    ...(instants && clearances !== undefined && { clearances }),
     solved: { componentsOnly: true, targets: solved.targets, spans: solved.spans, folds: [] },
   }));
+}
+
+/** Walk both declaration orders, skipping only added or removed instants. */
+function onlyInstantsShifted(
+  before: readonly IAutoMovieResolvedStatement[],
+  after: readonly IAutoMovieResolvedStatement[],
+  numbers: Int32Array,
+): boolean {
+  let next = 0;
+  for (const [index, number] of numbers.entries()) {
+    if (number < 0) {
+      if (before[index]!.statement.type !== "instant") return false;
+      continue;
+    }
+    if (number < next) return false;
+    while (next < number)
+      if (after[next++]!.statement.type !== "instant") return false;
+    ++next;
+  }
+  while (next < after.length)
+    if (after[next++]!.statement.type !== "instant") return false;
+  return true;
 }
 
 type Written = IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion | null>;

@@ -15,6 +15,7 @@ import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKi
 import { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
 import { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
+import { AutoMovieKinematicsStagingNaming } from "../../services/AutoMovieKinematicsStagingNaming";
 import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import { delayedSecond } from "../frame-reading/delayedSecond";
 import { massGroup } from "../frame-reading/massGroup";
@@ -238,7 +239,11 @@ export function readSupports(
           }),
           ...asked, statement: -1,
           reads: holding([...own, ...others.map((body: number): IUnknown => wholeBody(staging, body))]),
-          stands: (look): boolean => props.forces === look.forces || sameContent(forces, forcesFor(look.forces, phase, bodies)),
+          stands: (look, oldPhase): boolean => {
+            const earlier = oldPhase?.(phase) ?? phase;
+            return (earlier === phase && props.forces === look.forces) ||
+              sameContent(forces, forcesFor(look.forces, earlier, bodies));
+          },
         });
       }
       answers.push(
@@ -376,11 +381,25 @@ function supportSources(
   time: IAutoMovieMotionInterval,
 ): readonly Pick<IRequirement, "interval" | "reads">[] | null {
   const sources: Pick<IRequirement, "interval" | "reads">[] = [];
+  let momentNames: readonly string[] | undefined;
+  let oldMomentIndex: Map<string, number> | undefined;
+  const oldSecondOf = (moment: number): number | undefined => {
+    if (last.staging === staging) return last.schedule.seconds[moment];
+    if (momentNames === undefined) {
+      momentNames = AutoMovieKinematicsStagingNaming.nameMoments(staging);
+      oldMomentIndex = new Map();
+      const priorNames = AutoMovieKinematicsStagingNaming.nameMoments(last.staging);
+      for (let i: number = 0; i < priorNames.length; ++i)
+        oldMomentIndex.set(priorNames[i]!, i);
+    }
+    const oldMoment: number | undefined = oldMomentIndex!.get(momentNames[moment]!);
+    return oldMoment === undefined ? undefined : last.schedule.seconds[oldMoment];
+  };
   const follow = (frame: IAutoMovieResolvedFrame, interval: IAutoMovieMotionInterval): boolean => {
     if (frame.type === "derived") {
       if (frame.rule.type === "held") {
         const second = schedule.seconds[frame.moment]!;
-        return Object.is(second, last.schedule.seconds[frame.moment]) &&
+        return Object.is(second, oldSecondOf(frame.moment)) &&
           follow(frame.of[0]!, { start: second, end: second });
       }
       if (frame.rule.type === "delayed") {

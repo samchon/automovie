@@ -7,6 +7,7 @@ import type {
 import { AutoMovieKinematicsStagingNaming } from "../../services/AutoMovieKinematicsStagingNaming";
 import type { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKinematicsStepPlaying";
 import { sameInput } from "../span-recalling/sameInput";
+import { DEFAULT_RANKS } from "../staging-reading/DEFAULT_RANKS";
 import { sameDeclaration } from "./sameDeclaration";
 
 /**
@@ -55,9 +56,15 @@ export function sameBodies(
   if (bodies.size !== before.staging.bodies.length || kept.size !== after.staging.bodies.length)
     return none;
   for (const id of bodies.keys()) if (!kept.has(id)) changed.add(id);
+  // The mass solver and the rate limits divide a body's life at the
+  // shared phase boundaries, even those declared by another body.
+  const cuts: readonly number[] = changedBoundaries(before.schedule, after.schedule);
   for (const [number, { id }] of after.staging.bodies.entries()) {
     const earlier: number | undefined = bodies.get(id);
-    if (earlier === undefined || !isSameBody(before, earlier, after, number))
+    const { from, to } = after.staging.bodies[number]!;
+    if (earlier === undefined || !isSameBody(before, earlier, after, number) ||
+      (moving.has(id) && cuts.some((second) =>
+        after.schedule.seconds[from]! < second && second < after.schedule.seconds[to]!)))
       changed.add(id);
   }
 
@@ -155,6 +162,40 @@ export function sameBodies(
   for (const { id } of after.staging.bodies)
     follow("body", [id], bodies.get(id) ?? 0);
 
+  // Default ordinal ranks shift when another group's statements move before this one.
+  // Keep a group only when its own statement rank preorder (strict order and ties) is identical.
+  const groupRanks = new Map<string, { readonly before: number; readonly after: number }[]>();
+  for (const one of now!) {
+    const earlier: IStated | undefined = known.get(one.name);
+    if (earlier === undefined) continue;
+    const oldRank = before.staging.statements[earlier.number]!.rank;
+    const newRank = after.staging.statements[one.number]!.rank;
+    if (oldRank === null || newRank === null) continue;
+    for (const group of new Set(one.named.filter((id) => moving.has(id)).map(groupOf))) {
+      let list = groupRanks.get(group);
+      if (list === undefined) {
+        list = [];
+        groupRanks.set(group, list);
+      }
+      list.push({ before: oldRank, after: newRank });
+    }
+  }
+  for (const [group, list] of groupRanks) {
+    if (anew.has(group) || list.every((pair) => pair.before === pair.after)) continue;
+    list.sort((a, b) => a.before - b.before || a.after - b.after);
+    for (let i: number = 1; i < list.length; ++i) {
+      const prev = list[i - 1]!;
+      const curr = list[i]!;
+      if (
+        (prev.before < curr.before) !== (prev.after < curr.after) ||
+        (prev.before === curr.before) !== (prev.after === curr.after)
+      ) {
+        anew.add(group);
+        break;
+      }
+    }
+  }
+
   // A start in another body's frame reads that body even in the absence
   // of a statement. Follow both editions toward the reader only. A fixed
   // body can itself start on a carrier and give that place to a group.
@@ -201,6 +242,26 @@ interface IStated {
 
 /** One edition of a staging at its seconds. */
 type Plan = Pick<AutoMovieKinematicsStepPlaying.ITimed, "staging" | "reads" | "schedule" | "opened" | "requests">;
+
+/** Merge the two ordered partitions, keeping only cuts not shared by both. */
+function changedBoundaries(
+  { phases: before }: Plan["schedule"],
+  { phases: after }: Plan["schedule"],
+): readonly number[] {
+  const cuts: number[] = [];
+  let i: number = 0;
+  let j: number = 0;
+  while (i < before.length && j < after.length) {
+    const a: number = before[i]!.interval.end;
+    const b: number = after[j]!.interval.end;
+    if (!Object.is(a, b)) cuts.push(Math.min(a, b));
+    if (a <= b) ++i;
+    if (b <= a) ++j;
+  }
+  for (; i < before.length; ++i) cuts.push(before[i]!.interval.end);
+  for (; j < after.length; ++j) cuts.push(after[j]!.interval.end);
+  return cuts;
+}
 
 function readStatements({ staging, reads }: Plan): IStated[] {
   return staging.statements.map((one, number) => {
@@ -272,9 +333,25 @@ function isSameStatement(
     one.staging.statements[first]!,
     other.staging.statements[last]!,
   ];
-  return sameDeclaration(a!, b!) &&
+  const sameDecl: boolean =
+    sameDeclaration(a!, b!) ||
+    (isDefaultOrdinalRank(a!) &&
+      isDefaultOrdinalRank(b!) &&
+      a!.materialFriction === b!.materialFriction &&
+      sameInput(a!.statement, b!.statement));
+  return sameDecl &&
     isSameTime(one, momentsOf(a!), other, momentsOf(b!)) &&
     sameInput(one.opened.get(first), other.opened.get(last));
+}
+
+function isDefaultOrdinalRank(one: IAutoMovieResolvedStatement): boolean {
+  const { statement, rank } = one;
+  return (
+    rank !== null &&
+    rank >= DEFAULT_RANKS.other &&
+    (statement.type === "goal" || statement.type === "path" || statement.type === "keys") &&
+    statement.rank === undefined
+  );
 }
 
 function momentsOf(

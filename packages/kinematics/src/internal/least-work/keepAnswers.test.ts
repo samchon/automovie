@@ -256,4 +256,241 @@ describe("What of an earlier look still stands", (): void => {
     assert.ok(evDup.bodyCuts.filter((s) => s === 1).length === 2);
     assert.deepEqual(evUndo, evEmpty);
   });
+
+  test("a kept support names the new contact and preserves the preceding edition on insert and undo", () => {
+    const rig = createReachRig("arm", ["x"], 0.5, 0);
+    const plan = (insert: boolean) => timeStaging({
+      ...TRIAL_SETTING,
+      id: "contact",
+      end: atMoment("end"),
+      bodies: [placeBody("arm", rig)],
+      statements: [
+        momentAt("start", 0), momentAt("end", 2),
+        ...(insert ? [momentAt("extra", 1)] : []),
+        {
+          type: "relation", id: "support", meet: "frames",
+          during: spanOf(atMoment("start"), atMoment("end")),
+          a: { type: "world" }, b: { type: "body", body: "arm" }, hold: {},
+        },
+      ],
+    });
+    const before = plan(false);
+    const after = plan(true);
+    const span = { start: 0, end: 2 };
+    const pieces = [piece(0, null, { interval: span })];
+    const asked = { name: "0/0", interval: span, anchors: [] };
+    const parts = [{ ...span, missing: null, faults: [] }];
+    for (const [was, now] of [[before, after], [after, before]] as const) {
+      const relation = was.schedule.phases[0]!.relations[0]!;
+      const current = now.schedule.phases[0]!.relations[0]!;
+      assert.notEqual(relation, current);
+      const contact = {
+        at: {
+          relation, corners: [TRIAL_ORIGIN.position], habit: null, normal: null,
+          friction: null, most: null, pull: null, share: null, force: null,
+        },
+        moves: null,
+      };
+      const answer = { asked, parts, contacts: [contact], violations: [], untested: [] };
+      const shared = { pieces, interval: span, masses: [], wanted: [] };
+      const keep = keepAnswers({
+        ...shared,
+        staging: now.staging, schedule: now.schedule, reads: now.reads, clearances: [], last: null,
+        beside: [{
+          ...shared,
+          staging: was.staging, schedule: was.schedule, before: null,
+          checked: {
+            violations: [], untested: [], spans: [],
+            answers: { requirements: [], supports: [answer], clearances: [] },
+          },
+        }],
+      });
+      const { whole } = keep("supports", asked.name, {
+        ...asked, statement: -1,
+        reads: [{ body: 0, root: true, coordinates: new Int32Array() }],
+      });
+      assert.ok(whole);
+      assert.equal(whole.parts, parts);
+      assert.equal(whole.contacts?.[0]?.at.relation, current);
+      assert.equal(contact.at.relation, relation);
+    }
+  });
+
+  test("a changed contact on a fixed support leaves the other retained load alone", () => {
+    const rig = createReachRig("arm", ["x"], 0.5, 0);
+    const plan = (friction: number, fixed: boolean) => timeStaging({
+      ...TRIAL_SETTING,
+      id: "shared-floor",
+      end: atMoment("end"),
+      bodies: [placeBody("floor", rig, {}, fixed), placeBody("a", rig), placeBody("b", rig)],
+      statements: [
+        momentAt("start", 0), momentAt("end", 2),
+        ...["a", "b"].map((body) => ({
+          type: "relation", id: "hold-" + body, meet: "frames",
+          during: spanOf(atMoment("start"), atMoment("end")),
+          a: { type: "body", body: "floor" }, b: { type: "body", body },
+          hold: {}, friction: body === "a" ? 0.6 : friction,
+        } as const)),
+      ],
+    });
+    const interval = { start: 0, end: 2 };
+    const pieces = [0, 1, 2].map((body) => piece(body, null, { interval }));
+    const shared = { interval, pieces, masses: [], wanted: [] };
+    const check = (fixed: boolean, body: number, keptBodies: ReadonlySet<number>) => {
+      const was = plan(0.7, fixed);
+      const now = plan(0.8, fixed);
+      const asked = { name: `0/${body}`, interval, anchors: [] };
+      const answer = { asked, violations: [], untested: [] };
+      const keep = keepAnswers({
+        ...shared, staging: now.staging, schedule: now.schedule, reads: now.reads, clearances: [], last: null,
+        beside: [{
+          ...shared, staging: was.staging, schedule: was.schedule, before: null, keptBodies,
+          checked: {
+            violations: [], untested: [], spans: [],
+            answers: { requirements: [], supports: [answer], clearances: [] },
+          },
+        }],
+      });
+      return keep("supports", asked.name, {
+        ...asked, statement: -1,
+        reads: [body, 0].map((one) => ({ body: one, root: true, coordinates: new Int32Array() })),
+      }).whole === answer;
+    };
+    assert.equal(check(true, 1, new Set([0, 1])), true);
+    assert.equal(check(true, 2, new Set([0, 1])), false);
+    assert.equal(check(false, 1, new Set([0, 1])), false);
+    assert.equal(check(true, 1, new Set()), false);
+  });
+
+  test("a shifted support compares loads and previous answers at its former phase", () => {
+    const rig = createReachRig("arm", ["x"], 0.5, 0);
+    const hold = (id: string, from: string, to: string) => ({
+      type: "relation", id, meet: "frames",
+      during: spanOf(atMoment(from), atMoment(to)),
+      a: { type: "world" }, b: { type: "body", body: id }, hold: {},
+    } as const);
+    const plan = (extra: boolean) => timeStaging({
+      ...TRIAL_SETTING,
+      id: "earlier-support",
+      end: atMoment("end"),
+      bodies: [placeBody("a", rig), placeBody("b", rig)],
+      statements: [
+        momentAt("start", 0), momentAt("middle", 1), momentAt("end", 2),
+        hold("a", "middle", "end"),
+        ...(extra ? [momentAt("early", 0.5), hold("b", "start", "early")] : []),
+      ],
+    });
+    const was = plan(false);
+    const now = plan(true);
+    const interval = { start: 1, end: 2 };
+    const former = was.schedule.phases.findIndex((p) => p.interval.start === 1);
+    const phase = now.schedule.phases.findIndex((p) => p.interval.start === 1);
+    assert.ok(former >= 0 && phase > former);
+    const asked = { name: `${former}/0`, interval, anchors: [] };
+    const answer = { asked, violations: [], untested: [] };
+    const answers = { requirements: [], supports: [answer], clearances: [] };
+    const shared = {
+      pieces: [piece(0, null), piece(1, null)], interval: { start: 0, end: 2 }, masses: [], wanted: [],
+    };
+    const check = (previous: boolean) => keepAnswers({
+      ...shared, staging: now.staging, schedule: now.schedule, reads: now.reads, clearances: [], last: null,
+      beside: [{
+        ...shared, staging: was.staging, schedule: was.schedule, before: previous ? answers : null,
+        checked: { violations: [], untested: [], spans: [], answers },
+      }],
+    })("supports", `${phase}/0`, {
+      ...asked, statement: -1, reads: [{ body: 0, root: true, coordinates: new Int32Array() }],
+      stands: (_look, oldPhase) => oldPhase?.(phase) === former,
+    });
+    assert.equal(check(false).whole?.asked?.name, `${phase}/0`);
+    assert.equal(check(true).whole, null);
+  });
+
+  test("cross-edition support reuse matches bit-identical preceding support answers across distinct objects and rejects any difference", (): void => {
+    const timed = timeStaging({
+      ...TRIAL_SETTING,
+      id: "support-before-parity",
+      end: atMoment("end"),
+      bodies: [placeBody("a", createReachRig("a", ["x"], 0.5, 0))],
+      statements: [momentAt("end", 2)],
+    });
+    const span: IAutoMovieMotionInterval = { start: 0, end: 2 };
+    const pieces = [piece(0, curve([0, 2], [0]), { interval: span })];
+    const asked = { name: "0/0", interval: span, anchors: [] };
+    const makeSupport = (start: number): AutoMovieKinematicsBaseChecking.IAnswer => ({
+      asked,
+      violations: [],
+      untested: [],
+      parts: [{ start, end: 2, faults: [], missing: null }],
+    });
+    const prevSupport = makeSupport(0);
+    const sameCopy = makeSupport(0);
+    const signedZeroDiff = makeSupport(-0);
+    const wholeSupport = makeSupport(1);
+    const baseLast = {
+      staging: timed.staging,
+      schedule: timed.schedule,
+      pieces,
+      masses: [],
+      wanted: [],
+      interval: span,
+      checked: {
+        violations: [],
+        untested: [],
+        spans: [],
+        answers: { requirements: [], supports: [sameCopy], clearances: [] },
+      },
+    };
+    const beside = {
+      ...baseLast,
+      before: { requirements: [], supports: [prevSupport], clearances: [] },
+      checked: {
+        violations: [],
+        untested: [],
+        spans: [],
+        answers: { requirements: [], supports: [wholeSupport], clearances: [] },
+      },
+    };
+    const read = {
+      statement: -1,
+      interval: span,
+      anchors: [],
+      reads: [{ body: 0, root: true, coordinates: Int32Array.of(0) }],
+    };
+    const matched = keepAnswers({
+      staging: timed.staging,
+      schedule: timed.schedule,
+      reads: timed.reads,
+      pieces,
+      masses: [],
+      clearances: [],
+      wanted: [],
+      opened: [],
+      interval: span,
+      last: baseLast,
+      beside: [beside],
+    })("supports", "0/0", read);
+    assert.equal(matched.whole, wholeSupport);
+
+    const mismatched = keepAnswers({
+      staging: timed.staging,
+      schedule: timed.schedule,
+      reads: timed.reads,
+      pieces,
+      masses: [],
+      clearances: [],
+      wanted: [],
+      opened: [],
+      interval: span,
+      last: {
+        ...baseLast,
+        checked: {
+          ...baseLast.checked,
+          answers: { requirements: [], supports: [signedZeroDiff], clearances: [] },
+        },
+      },
+      beside: [beside],
+    })("supports", "0/0", read);
+    assert.notEqual(mismatched.whole, wholeSupport);
+  });
 });

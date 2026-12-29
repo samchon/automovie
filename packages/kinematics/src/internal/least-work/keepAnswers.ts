@@ -8,6 +8,7 @@ import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKi
 import { prepareTrackComparison } from "../frame-reading/prepareTrackComparison";
 import { sameContent } from "../frame-reading/sameContent";
 import { groupPieces } from "../piece-joining/groupPieces";
+import { sameInput } from "../span-recalling/sameInput";
 import type { IBodyChanges } from "./IBodyChanges";
 import type { IFindings } from "./IFindings";
 import type { ILookLikeness } from "./ILookLikeness";
@@ -60,21 +61,20 @@ export function keepAnswers(
     }
     return named.get(name);
   };
-  /** Whether another play had the answer to a balance before its look that this one has. */
-  const isOneBefore = ({ before }: ILast, name: string): boolean =>
-    before !== undefined &&
-      balanceOf(before, name) === balanceOf(last?.checked.answers ?? null, name);
+  /** Whether another play had the bit-identical answer to a balance before its look that this one has. */
+  const isOneBefore = (look: ILast, name: string, previous: string, read: IRead): boolean => {
+    if (retainsAll(look, read)) return true;
+    const { before } = look;
+    if (before === undefined) return false;
+    const prev: IFindings | undefined = balanceOf(before, previous);
+    const curr: IFindings | undefined = balanceOf(last?.checked.answers ?? null, name);
+    return prev === curr || (prev !== undefined && curr !== undefined && sameInput(prev, curr));
+  };
   return (list, name, read) => {
     const sources: IStood[] = [];
     for (const look of looks) {
       const isOther: boolean = list === "supports" && look.at !== last;
-      if (
-        (isOther &&
-        !isOneBefore(look.at, name)) ||
-        read.stands?.(look.at) === false
-      )
-        continue;
-      const found: IStood | null = (look.keep ??= keepFrom(props, look.at, wanted))(
+      const found: IStood | null = (look.keep ??= keepFrom(props, look.at, isOneBefore, wanted))(
         list,
         name,
         read,
@@ -103,6 +103,7 @@ export function keepAnswers(
 function keepFrom(
   props: AutoMovieKinematicsBaseChecking.IProps,
   last: ILast,
+  isOneBefore: (look: ILast, name: string, previous: string, read: IRead) => boolean,
   wanted?: ReturnType<typeof prepareWantedPlaces>,
 ): (
   list: Exclude<keyof IAnswers, "clearances">,
@@ -264,6 +265,8 @@ function keepFrom(
     const known: IFindings | undefined = answerOf(list, name, statement);
     if (
       known?.asked === undefined ||
+      (list === "supports" && last !== props.last && !isOneBefore(last, name, known.asked.name, read)) ||
+      read.stands?.(last, likeness.oldPhase) === false ||
       !saysSame(list, read, known.asked) ||
       !reads.every((
       { body },
@@ -290,11 +293,13 @@ function keepFrom(
       moved.some(({ intervals }): boolean =>
         intervals.some((one): boolean => touches(one, time)),
       );
-    // A blow on what hangs together with a body changes nothing that is read of its curves.
-    const until: number = likeness.until([
-      ...reads.map(({ body }): number => body),
-      ...struck,
-    ]);
+    // Changing another load's contact on the same fixed floor cannot change
+    // a retained load. Still compare the floor's body, curves and anchors.
+    const retained = list === "supports" && retainsAll(last, read);
+    const affected: number[] = [...struck];
+    for (const { body } of reads)
+      if (!retained || !staging.bodies[body]!.fixed) affected.push(body);
+    const until: number = likeness.until(affected);
     if (anchors.some((one): boolean => one.end > until || strays(one)))
       return null;
     const wished: readonly IAutoMovieMotionInterval[] | null = target === undefined
@@ -345,7 +350,9 @@ function keepFrom(
       (inside ? standsWithin(interval) : !strays(interval));
     // A rig limit can keep every part in the played window even when its
     // full lifetime changes. The next look must see the current request.
-    const kept = stands ? shorten(known, looked.end, window.end) : null;
+    const kept = stands
+      ? relocateContacts(shorten(known, looked.end, window.end), likeness.currentStatement)
+      : null;
     const asked = known.asked.interval;
     const remapped =
       kept !== null &&
@@ -372,7 +379,7 @@ function keepFrom(
     let next: number = 0;
     return {
       whole,
-      contacts: known.contacts ?? null,
+      contacts: whole ? null : relocateContacts(known, likeness.currentStatement)?.contacts ?? null,
       part: (time) => {
         while (next < parts.length && parts[next]!.start < time.start) ++next;
         const before: IPartFaults | undefined = parts[next];
@@ -386,6 +393,33 @@ function keepFrom(
       },
     };
   };
+}
+
+/** All bodies contributing to this answer kept their finished movement. */
+function retainsAll({ keptBodies }: ILast, { reads }: IRead): boolean {
+  return keptBodies !== undefined && reads.length > 0 &&
+    reads.every(({ body }) => keptBodies.has(body));
+}
+
+/** A later look compares the saved contacts in the numbering of this look. */
+function relocateContacts(
+  answer: IFindings | null,
+  current: ILookLikeness["currentStatement"],
+): IFindings | null {
+  if (!current || !answer?.contacts?.length) return answer;
+  const contacts: NonNullable<IFindings["contacts"]>[number][] = [];
+  for (const contact of answer.contacts) {
+    const { at, moves } = contact;
+    const relation: number = current(at.relation);
+    const holder: number = moves && moves.holder >= 0 ? current(moves.holder) : -1;
+    if (relation < 0 || (moves && moves.holder >= 0 && holder < 0)) return null;
+    contacts.push({
+      ...contact,
+      at: relation === at.relation ? at : { ...at, relation },
+      moves: moves && moves.holder !== holder ? { ...moves, holder } : moves,
+    });
+  }
+  return { ...answer, contacts };
 }
 
 function nameAnswers(
@@ -447,7 +481,7 @@ interface IRead extends Pick<
   "statement" | "reads" | "interval" | "anchors" | "target" | "flights" | "struck"
 > {
   /** Whether what it reads beside the movement and the statements was the same at an earlier look. Absent, it reads nothing else. */
-  readonly stands?: (last: ILast) => boolean;
+  readonly stands?: (last: ILast, oldPhase: ILookLikeness["oldPhase"]) => boolean;
 
   /** Sources read on another clock, or null when the clock itself changed. */
   readonly elsewhere?: (last: ILast) => readonly Pick<IRequirement, "interval" | "reads">[] | null;

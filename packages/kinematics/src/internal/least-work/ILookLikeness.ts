@@ -24,6 +24,9 @@ export interface ILookLikeness {
    */
   readonly oldStatement?: (statement: number) => number;
 
+  /** Current number of a contact or holder from the previous look, or -1 if missing. */
+  readonly currentStatement?: (statement: number) => number;
+
   /**
    * Phase index in the previous look matching `phase` in the current look,
    * or `-1` when unmatched. Absent, identity (counts matched).
