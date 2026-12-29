@@ -717,8 +717,111 @@ test("#8152: public wave preparation keeps independent order-invariant inverse r
   lagCancel.sampleInto(0, pos32, 0, norm32, 0);
   assert.ok(angleErrorDeg({ x: norm32[0]!, y: norm32[1]!, z: norm32[2]! }, expectedNormal) <= 0.5);
 
-  // 7. Finding 6: Public-boundary work, backtrack, allocation, and split-path controls at M=8 and 2M=16
-  //    using scoped forwarding typed-array proxies restored in finally (zero production counters or workspace spies).
+  // 7. Finding 6: Public-boundary work, backtrack trial witness, typed-buffer limits, and split-path
+  //    controls at M=8 and 2M=16 using scoped forwarding proxies restored in finally (zero production
+  //    counters or workspace spies).
+  interface IObservedPair {
+    readonly sin: number;
+    readonly cos: number;
+  }
+  interface IBufferStats {
+    count: number;
+    bytes: number;
+  }
+  type TypedCtorName =
+    | "ArrayBuffer"
+    | "DataView"
+    | "Float64Array"
+    | "Float32Array"
+    | "Int32Array"
+    | "Uint32Array"
+    | "Int16Array"
+    | "Uint16Array"
+    | "Int8Array"
+    | "Uint8Array"
+    | "Uint8ClampedArray"
+    | "BigInt64Array"
+    | "BigUint64Array";
+  const TYPED_CTORS: readonly TypedCtorName[] = [
+    "ArrayBuffer",
+    "DataView",
+    "Float64Array",
+    "Float32Array",
+    "Int32Array",
+    "Uint32Array",
+    "Int16Array",
+    "Uint16Array",
+    "Int8Array",
+    "Uint8Array",
+    "Uint8ClampedArray",
+    "BigInt64Array",
+    "BigUint64Array",
+  ];
+  const observeTypedBuffers = <T>(
+    fn: () => T,
+    onFloat64?: (inst: Float64Array) => Float64Array,
+  ): { readonly value: T; readonly stats: IBufferStats } => {
+    const stats: IBufferStats = { count: 0, bytes: 0 };
+    const globals = globalThis as unknown as Record<
+      TypedCtorName,
+      new (...args: never[]) => { readonly byteLength: number }
+    >;
+    const originals = new Map<
+      TypedCtorName,
+      new (...args: never[]) => { readonly byteLength: number }
+    >();
+    for (const name of TYPED_CTORS) {
+      const orig = globals[name];
+      originals.set(name, orig);
+      globals[name] = new Proxy(orig, {
+        construct(target, args) {
+          const inst = Reflect.construct(target, args) as {
+            readonly byteLength: number;
+          };
+          ++stats.count;
+          stats.bytes += inst.byteLength;
+          if (name === "Float64Array" && onFloat64 !== undefined)
+            return onFloat64(inst as unknown as Float64Array);
+          return inst;
+        },
+      });
+    }
+    try {
+      return { value: fn(), stats };
+    } finally {
+      for (const [name, orig] of originals) globals[name] = orig;
+    }
+  };
+
+  // Independent analytic backtrack trajectory for F(x) = x - 0.25 - 0.95 sin(x), J(x) = 1 - 0.95 cos(x).
+  const evalF = (x: number): number => x - 0.25 - 0.95 * Math.sin(x);
+  const evalJ = (x: number): number => 1 - 0.95 * Math.cos(x);
+  const x0: number = 0.25;
+  const f0: number = evalF(x0);
+  const step0: number = f0 / evalJ(x0);
+  const xFull: number = x0 - step0;
+  const xHalf: number = x0 - 0.5 * step0;
+  const xQuarter: number = x0 - 0.25 * step0;
+  assert.ok(Math.abs(evalF(xFull)) > 0.75 * Math.abs(f0));
+  assert.ok(Math.abs(evalF(xHalf)) > 0.875 * Math.abs(f0));
+  assert.ok(Math.abs(evalF(xQuarter)) < 0.9375 * Math.abs(f0));
+  let xStar: number = xQuarter;
+  for (let step: number = 0; step < 16; ++step) {
+    const fx: number = evalF(xStar);
+    if (Math.abs(fx) <= 1e-14) break;
+    xStar -= fx / evalJ(xStar);
+  }
+  assert.ok(Math.abs(evalF(xStar)) <= 1e-14);
+  const starSin: number = Math.sin(xStar);
+  const starCos: number = Math.cos(xStar);
+  const starNormLen: number = Math.hypot(starSin, 1 - 0.95 * starCos);
+  const starNormal: IAutoMovieVector3 = {
+    x: starSin / starNormLen,
+    y: (1 - 0.95 * starCos) / starNormLen,
+    z: 0,
+  };
+
+  const prepStatsByCount = new Map<number, IBufferStats>();
   for (const count of [8, 16]) {
     const equalSpecs: readonly IWaveSpec[] = Array.from({ length: count }, () => ({
       dx: 1,
@@ -729,95 +832,143 @@ test("#8152: public wave preparation keeps independent order-invariant inverse r
       phaseDeg: 0,
     }));
     const flatSpecs: readonly IWaveSpec[] = equalSpecs.map((w) => ({ ...w, steepness: 0 }));
-    const OrigF64 = globalThis.Float64Array;
-    let trigWrites: number = 0;
-    let allocCount: number = 0;
-    let allocBytes: number = 0;
+    const observedPairs: IObservedPair[] = [];
+    let pendingSin: number = NaN;
     const observePrepare = (specs: readonly IWaveSpec[]) => {
       let trigBuf: Float64Array | null = null;
-      const WrappedF64 = new Proxy(OrigF64, {
-        construct(target, args, newTarget) {
-          const inst: Float64Array = Reflect.construct(target, args, newTarget);
-          ++allocCount;
-          allocBytes += inst.byteLength;
-          // The 2-slot trig buffer receives [sin, cos] on every writeSineCosine call.
+      const { value: res, stats } = observeTypedBuffers(
+        () => AutoMoviePhysicsFluidWaves.prepare(toGerstner(0, specs), G),
+        (inst) => {
+          // The first 2-slot Float64Array is the trig output buffer receiving [sin, cos].
           if (inst.length === 2 && trigBuf === null) {
             trigBuf = inst;
             return new Proxy(inst, {
-              set(t, prop, value, receiver) {
-                if (prop === "0" || prop === "1") ++trigWrites;
-                return Reflect.set(t, prop, value, receiver);
+              set(t, prop, value) {
+                if (prop === "0") pendingSin = value as number;
+                else if (prop === "1")
+                  observedPairs.push({ sin: pendingSin, cos: value as number });
+                return Reflect.set(t, prop, value, t);
               },
             });
           }
           return inst;
         },
-      });
-      globalThis.Float64Array = WrappedF64;
-      try {
-        const res = AutoMoviePhysicsFluidWaves.prepare(toGerstner(0, specs), G);
-        assert.equal(res.success, true);
-        return res.value;
-      } finally {
-        globalThis.Float64Array = OrigF64;
-      }
+      );
+      assert.equal(res.success, true);
+      return { surface: res.value, stats };
     };
 
-    const btSurface = observePrepare(equalSpecs);
-    const prepAllocs: number = allocCount;
-    const prepBytes: number = allocBytes;
-    assert.ok(prepAllocs > 0 && prepBytes > 0);
+    const { surface: btSurface, stats: prepStats } = observePrepare(equalSpecs);
+    // Current packed layout: 22 Float64Array(M) + 4 fixed Float64Array (9 doubles) + 1 Int32Array(D).
+    const maxPrepBytes: number = 8 * (22 * count + 9) + 4 * count;
+    assert.ok(
+      prepStats.count > 0 && prepStats.count <= 27,
+      `M=${count}: expected prepare typed buffers in (0, 27], got ${prepStats.count}`,
+    );
+    assert.ok(
+      prepStats.bytes > 0 && prepStats.bytes <= maxPrepBytes,
+      `M=${count}: expected prepare typed bytes in (0, ${maxPrepBytes}], got ${prepStats.bytes}`,
+    );
+    prepStatsByCount.set(count, prepStats);
 
-    // 7a. Backtrack control at X = 0.25, t = 0: full + half trials reject, quarter step accepts,
-    //     total horizontal evaluations H <= 7 (trigPairs <= 7 * M) and 0 new typed allocations per sample.
-    trigWrites = 0;
-    allocCount = 0;
-    const OrigF64Sample = globalThis.Float64Array;
-    globalThis.Float64Array = new Proxy(OrigF64Sample, {
-      construct(target, args, newTarget) {
-        ++allocCount;
-        return Reflect.construct(target, args, newTarget);
-      },
+    // 7a. Backtrack witness at X = 0.25, t = 0: independently witness initial, rejected full step,
+    //     rejected half step, accepted quarter step, convergence to xStar, H <= 7, and zero typed
+    //     buffer allocations across all typed-array / ArrayBuffer / DataView constructors.
+    observedPairs.length = 0;
+    const btRun = observeTypedBuffers(() => btSurface.at(0.25, 0, 0));
+    const btSample: AutoMoviePhysicsFluidWaves.ISample = btRun.value;
+    assert.equal(btRun.stats.count, 0, "ordinary sample must allocate zero typed buffers");
+    assert.equal(btRun.stats.bytes, 0, "ordinary sample must allocate zero typed bytes");
+    assert.equal(observedPairs.length % count, 0);
+    const btTrials: number = observedPairs.length / count;
+    assert.ok(
+      btTrials >= 4 && btTrials <= 7,
+      `M=${count}: expected backtrack trials in [4, 7], got ${btTrials}`,
+    );
+    const assertTrialWitness = (trialIndex: number, expectedAngle: number, tol: number): void => {
+      const wantSin: number = Math.sin(expectedAngle);
+      const wantCos: number = Math.cos(expectedAngle);
+      const base: number = trialIndex * count;
+      for (let w: number = 0; w < count; ++w) {
+        const pair: IObservedPair = observedPairs[base + w]!;
+        close(pair.sin, wantSin, tol);
+        close(pair.cos, wantCos, tol);
+      }
+    };
+    assertTrialWitness(0, x0, 1e-10);
+    assertTrialWitness(1, xFull, 1e-10);
+    assertTrialWitness(2, xHalf, 1e-10);
+    assertTrialWitness(3, xQuarter, 1e-10);
+    assertTrialWitness(btTrials - 1, xStar, 1e-5);
+    close(btSample.height, starCos, 5e-5);
+    assert.ok(angleErrorDeg(btSample.normal, starNormal) <= 0.5);
+
+    // 7b. Exact zero-phase crest at (0, 0, 0): H = 1 (exactly M trig pairs) and 0 typed allocations.
+    observedPairs.length = 0;
+    const crestRun = observeTypedBuffers(() => btSurface.at(0, 0, 0));
+    assert.equal(crestRun.value.height, 1);
+    assert.equal(observedPairs.length, count);
+    assert.equal(crestRun.stats.count, 0);
+    assert.equal(crestRun.stats.bytes, 0);
+
+    // 7c. Forward particle() performs zero inverse trials (exactly M trig pairs) and 0 typed allocations.
+    observedPairs.length = 0;
+    const particleRun = observeTypedBuffers(() => btSurface.particle(0.25, 0, 0));
+    assert.equal(observedPairs.length, count);
+    assert.equal(particleRun.stats.count, 0);
+    assert.equal(particleRun.stats.bytes, 0);
+
+    // 7d. Real split old-path control & retained-frame allocation control:
+    //     binding one ground frame allocates at most 1 Float64Array(M) (8M bytes), subsequent
+    //     reads allocate 0 typed buffers, and fused ground.sample runs strictly fewer trig pairs
+    //     than separate ground.height + ground.normal.
+    const groundBind = observeTypedBuffers(() => btSurface.ground(0));
+    const gBt = groundBind.value;
+    assert.ok(groundBind.stats.count <= 1 && groundBind.stats.bytes <= 8 * count);
+    observedPairs.length = 0;
+    const fusedRun = observeTypedBuffers(() => gBt.sample!(0.25, 0));
+    const fusedPairs: number = observedPairs.length;
+    assert.equal(fusedRun.stats.count, 0);
+    assert.equal(fusedRun.stats.bytes, 0);
+    observedPairs.length = 0;
+    const splitRun = observeTypedBuffers(() => ({
+      height: gBt.height(0.25, 0),
+      normal: gBt.normal!(0.25, 0),
+    }));
+    const splitPairs: number = observedPairs.length;
+    assert.equal(splitRun.stats.count, 0);
+    assert.equal(splitRun.stats.bytes, 0);
+    assert.equal(fusedRun.value.height, splitRun.value.height);
+    assert.deepEqual(fusedRun.value.normal, splitRun.value.normal);
+    assert.ok(
+      fusedPairs < splitPairs,
+      `M=${count}: fused (${fusedPairs}) must beat split height+normal (${splitPairs})`,
+    );
+    const repeatedBind = observeTypedBuffers(() => {
+      btSurface.ground(0).sample!(0.25, 0);
+      btSurface.ground(0).sample!(0.25, 0);
     });
-    let btSample: AutoMoviePhysicsFluidWaves.ISample;
-    try {
-      btSample = btSurface.at(0.25, 0, 0);
-    } finally {
-      globalThis.Float64Array = OrigF64Sample;
-    }
-    const btTrigPairs: number = trigWrites / 2;
-    assert.ok(Number.isFinite(btSample.height) && btSample.normal.y > 0);
-    assert.ok(btTrigPairs > count && btTrigPairs <= 7 * count, `M=${count}: expected backtrack trigPairs in (${count}, ${7 * count}], got ${btTrigPairs}`);
-    assert.equal(allocCount, 0, "ordinary sample must allocate zero typed buffers");
+    assert.ok(repeatedBind.stats.bytes > groundBind.stats.bytes);
 
-    // 7b. Exact zero-phase crest at (0, 0, 0): H = 1 (exactly M trig pairs).
-    trigWrites = 0;
-    assert.equal(btSurface.at(0, 0, 0).height, 1);
-    assert.equal(trigWrites / 2, count);
-
-    // 7c. Forward particle() performs zero inverse trials (exactly M trig pairs).
-    trigWrites = 0;
-    btSurface.particle(0.25, 0, 0);
-    assert.equal(trigWrites / 2, count);
-
-    // 7d. Real split old-path control: fused ground.sample(0.25, 0) runs strictly fewer trig pairs
-    //     than separate ground.height(0.25, 0) + ground.normal(0.25, 0).
-    const gBt = btSurface.ground(0);
-    trigWrites = 0;
-    const fused = gBt.sample!(0.25, 0);
-    const fusedPairs: number = trigWrites / 2;
-    trigWrites = 0;
-    const splitH = gBt.height(0.25, 0);
-    const splitN = gBt.normal!(0.25, 0);
-    const splitPairs: number = trigWrites / 2;
-    assert.equal(fused.height, splitH);
-    assert.deepEqual(fused.normal, splitN);
-    assert.ok(fusedPairs < splitPairs, `M=${count}: fused (${fusedPairs}) must beat split height+normal (${splitPairs})`);
-
-    // 7e. Flat sea (D = 0) performs zero inverse trials (exactly M trig pairs).
-    const flatSurface = observePrepare(flatSpecs);
-    trigWrites = 0;
-    flatSurface.at(0.25, 0, 0);
-    assert.equal(trigWrites / 2, count);
+    // 7e. Flat sea (D = 0): prepare stays within flat byte limit, and at() runs zero inverse trials
+    //     (exactly M trig pairs) with 0 typed allocations.
+    const { surface: flatSurface, stats: flatPrepStats } = observePrepare(flatSpecs);
+    const maxFlatPrepBytes: number = 8 * (22 * count + 9);
+    assert.ok(flatPrepStats.count > 0 && flatPrepStats.count <= 27);
+    assert.ok(flatPrepStats.bytes > 0 && flatPrepStats.bytes <= maxFlatPrepBytes);
+    observedPairs.length = 0;
+    const flatRun = observeTypedBuffers(() => flatSurface.at(0.25, 0, 0));
+    assert.equal(observedPairs.length, count);
+    assert.equal(flatRun.stats.count, 0);
+    assert.equal(flatRun.stats.bytes, 0);
   }
+
+  // Verify O(1) prepare buffer count and linear O(M) byte growth between M=8 and 2M=16.
+  const prep8: IBufferStats = prepStatsByCount.get(8)!;
+  const prep16: IBufferStats = prepStatsByCount.get(16)!;
+  assert.equal(prep16.count, prep8.count);
+  assert.ok(
+    prep16.bytes > prep8.bytes && prep16.bytes - prep8.bytes <= (8 * 22 + 4) * 8,
+    `prepare bytes must scale linearly from M=8 (${prep8.bytes}) to M=16 (${prep16.bytes})`,
+  );
 });

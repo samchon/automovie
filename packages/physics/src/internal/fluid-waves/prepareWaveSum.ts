@@ -137,7 +137,7 @@ export function prepareWaveSum(
     1020,
     Math.max(0, Math.floor(Math.log2(rawSlopeMax)) + Math.ceil(Math.log2(Math.max(1, count)))),
   );
-  const gradInvScale: number = 2 ** -gradExp;
+  const gradInvScale: number = AutoMovieGeometryMath.pow(2, -gradExp);
   const scaledAmpArr = new Float64Array(count);
   let scaledSlopeHi: number = 0;
   let scaledHxSumHi: number = 0;

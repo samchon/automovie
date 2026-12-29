@@ -101,7 +101,7 @@ export function certifyWaveNormal(
 }
 
 /** Downward-rounded `sin(0.5°)` (`sin(π / 360) = 0.00872653549837393496...`). */
-const SIN_HALF_DEG_LO: number = 0.008726535498373934;
+const SIN_HALF_DEG_LO: number = 0.008726535498373933;
 
 function scaleLo(v: number, s: number): number {
   if (v === 0) return 0;
