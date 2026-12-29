@@ -81,6 +81,7 @@ export function fitForces(
 ): IForceFit {
   const times: number[] = [knots[0]!];
   const coefficients: Float64Array[] = [];
+  let discarded: Float64Array | undefined;
   const marks: number[] = [];
   let miss: IForceFit.IMiss | null = null;
 
@@ -161,7 +162,7 @@ export function fitForces(
         const values: Float64Array[] = seconds.map(
           (one, index) => known.values?.[index] ?? at(one),
         );
-        const written: Float64Array = new Float64Array(4 * width);
+        const written: Float64Array = discarded ?? new Float64Array(4 * width);
         const measure = (): number => {
         const [from, , first, , next, , to] = values;
         for (let k: number = 0; k < width; ++k)
@@ -190,6 +191,7 @@ export function fitForces(
           length >= 2 * SIGN_SHORTEST &&
           coefficients.length + open.length + 1 < MOST;
         if (canSplit) {
+          discarded = written;
           const next = {
             depth: depth + 1,
             parentError: error,
@@ -229,6 +231,7 @@ export function fitForces(
           miss = { second: start, error };
         times.push(end);
         coefficients.push(written);
+        discarded = undefined;
         marks.push(...seconds);
       }
     }
@@ -294,6 +297,7 @@ function splitBySigns(
     return known;
   };
   const spans: ISpan[] = [];
+  const marks: number[] = [start, start, start, start, last];
   let cursor: number = start;
   for (let splits: number = 0; splits < MAX_SIGN_SPLITS; ++splits) {
     if (cursor >= last) break;
@@ -302,13 +306,10 @@ function splitBySigns(
       CROSSING_FLOOR,
       Math.min(SMOOTH_CROSSING_MAX, length / 256),
     );
-    const marks: readonly number[] = [
-      cursor,
-      cursor + length / 4,
-      cursor + length / 2,
-      cursor + (3 * length) / 4,
-      last,
-    ];
+    marks[0] = cursor;
+    marks[1] = cursor + length / 4;
+    marks[2] = cursor + length / 2;
+    marks[3] = cursor + (3 * length) / 4;
     let split: readonly [before: number, after: number] | null = null;
     for (const sign of rowAt(cursor).keys()) {
       const signMemo: Map<number, number> = new Map();
@@ -356,6 +357,8 @@ function splitBySigns(
     if (split === null) break;
     spans.push({ start: cursor, end: split[1], last: split[0] });
     cursor = split[1];
+    // Nothing in the next bracket can ask for a row before its left end.
+    for (const second of rows.keys()) if (second < cursor) rows.delete(second);
   }
   spans.push({ start: cursor, end, last });
   return spans;

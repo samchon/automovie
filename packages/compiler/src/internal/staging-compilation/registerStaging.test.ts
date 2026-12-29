@@ -832,7 +832,8 @@ describe("What is asked of a staging", (): void => {
         {
           type: "place",
           id: "basin",
-          place: { offset: { x: 0, y: 0, z: 0 } },
+          // Keep the buoy inside the pond at two whole wavelengths from the origin.
+          place: { offset: { x: -8, y: 0, z: -8 } },
           content: {
             type: "terrain",
             width: 20,
@@ -962,8 +963,8 @@ describe("What is asked of a staging", (): void => {
     const pool: IAutoMovieEnvironmentDeclaration = {
       ...turned, axes: { pick: ["dry", "wet"] }, choices: { pick: "wet" },
       entries: [
-        { ...basin, when: { axis: "pick", option: "dry" }, place: { offset: { x: 0, y: -5, z: 0 } } },
-        { ...basin, when: { axis: "pick", option: "wet" }, place: { turn: quarter } },
+        { ...basin, when: { axis: "pick", option: "dry" }, place: { offset: { x: -8, y: -5, z: -8 } } },
+        { ...basin, when: { axis: "pick", option: "wet" }, place: { turn: quarter, offset: { x: -8, y: 0, z: 8 } } },
       ],
     };
     const rotatedTrial: IAutoMovieStaging = {
@@ -991,7 +992,7 @@ describe("What is asked of a staging", (): void => {
             bounded: true, flow: { x: 0.4, y: 0, z: 0 },
             surface: {
               type: "offset", from: { type: "world" },
-              by: { position: { x: 0, y: 1.5, z: 0 }, rotation: quarter },
+              by: { position: { x: -8, y: 1.5, z: 8 }, rotation: quarter },
             },
             waves: {
               type: "gerstner", level: 0,

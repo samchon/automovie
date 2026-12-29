@@ -659,6 +659,47 @@ describe("Forces along a known movement", (): void => {
     assert.deepEqual(differences, []);
   });
 
+  test("finite water clips lift and drag at the selected bank, island and fixed bed", () => {
+    const rectangle = (a: number, b: number, c: number, d: number) => [
+      { x: a, y: b }, { x: a, y: d }, { x: c, y: d }, { x: c, y: b },
+    ];
+    const volume = {
+      bedY: -1, outline: rectangle(-1, -0.5, 1, 0.5),
+      holes: [rectangle(0.25, -0.25, 0.625, 0.25)],
+    };
+    const body = { body: 0, links: [{
+      mass: 1, centre: zero, flow: { drag: 1, settles: 0 }, moves: null,
+      solids: [{ kind: "box" as const, id: "float", material: "wood",
+        halfExtents: { x: 0.125, y: 0.125, z: 0.125 },
+        transform: { position: zero, rotation: still } }],
+    }] };
+    const observations: number[][] = [];
+    for (const yaw of [false, true, false]) {
+      const fluid: AutoMoviePhysicsInfluencePreparing.ILaw.IFluid = {
+        ...base, type: "fluid", on: [0], bounded: true, volume,
+        density: 64, viscosity: 0, flow: { x: 1, y: 0, z: 0 },
+        surface: { type: "moves", move: {
+          place: curve("place", [4, 1, 2]),
+          attitude: yaw ? curve("attitude", [0, Math.SQRT1_2, 0, Math.SQRT1_2]) : attitude,
+        } },
+      };
+      const rigid = AutoMoviePhysicsInfluencePreparing.prepare({
+        body, laws: [fluid], gravity: { x: 0, y: -10, z: 0 }, interval, tolerance: 0.001,
+      });
+      assert.ok(rigid.success);
+      const lift = (x: number, y: number, z: number): number => {
+        const wrench = new Float64Array(6);
+        rigid.value.read(0, Float64Array.of(x, y, z, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0), wrench);
+        if (wrench[1] === 0) assert.deepEqual([...wrench], [0, 0, 0, 0, 0, 0]);
+        return wrench[1]!;
+      };
+      observations.push([lift(4, 0, 2), lift(4, -2, 2), lift(4, 0, 2.8),
+        lift(4, -1, 2), lift(4.5, 0, 2), lift(4, 0, 2.5), lift(4, 2, 2)]);
+    }
+    const straight = [10, 0, 0, 5, 0, 5, 0];
+    assert.deepEqual(observations, [straight, [10, 0, 10, 5, 5, 10, 0], straight]);
+  });
+
   test("uses occurrence axes for displaced water, buoyancy and camera depth after a seed edit and undo", () => {
     const rotation = { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 };
     const frame = { position: { x: 10, y: 2, z: 4 }, rotation };

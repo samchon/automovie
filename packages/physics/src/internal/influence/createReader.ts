@@ -18,6 +18,7 @@ export function createReader(
   interval: IAutoMovieMotionInterval,
   influences: readonly IPreparedInfluence[],
   pushes: readonly IPreparedPush[],
+  sample: { epoch: number },
 ): AutoMoviePhysicsInfluencePreparing.IReader {
   const { start, end } = interval;
   const jumps: readonly number[] = [...new Set([
@@ -50,6 +51,8 @@ export function createReader(
     new Float64Array(FRAME * body.links.length),
   ];
   const readWrench: Float64Array = new Float64Array(6 * body.links.length);
+  const point = pushes.length ? new Float64Array(FRAME) : null;
+  const axes = pushes.length ? new Float64Array(FRAME) : null;
   const acts = (
     { law: { during: { start: from, end: to } } }: IPreparedInfluence,
     second: number,
@@ -83,6 +86,7 @@ export function createReader(
     type,
     over: (second, state): number => {
       if (!acts(influence, second)) return -Infinity;
+      ++sample.epoch;
       place(second, state);
       return read(second, frames);
     },
@@ -90,15 +94,14 @@ export function createReader(
   /** Add what the links receive about their own origins, about that of the root. */
   const gather = (wrench: Float64Array, out: Float64Array): void => {
     for (let link: number = 0; link < body.links.length; ++link) {
-      const [x, y, z]: [number, number, number] = [0, 1, 2].map(
-        (axis) => frames[0][FRAME * link + axis] - root[axis],
-      ) as [number, number, number];
+      const offset: number = FRAME * link;
+      const x: number = frames[0][offset] - root[0];
+      const y: number = frames[0][offset + 1] - root[1];
+      const z: number = frames[0][offset + 2] - root[2];
       const at: number = 6 * link;
-      const [fx, fy, fz]: [number, number, number] = [
-        wrench[at],
-        wrench[at + 1],
-        wrench[at + 2],
-      ];
+      const fx: number = wrench[at];
+      const fy: number = wrench[at + 1];
+      const fz: number = wrench[at + 2];
       out[0] += fx;
       out[1] += fy;
       out[2] += fz;
@@ -116,21 +119,18 @@ export function createReader(
         second: at,
         statement,
         read: (state, out): void => {
+          ++sample.epoch;
           place(at, state);
-          const [point, axes]: [Float64Array, Float64Array] = [
-            new Float64Array(FRAME),
-            new Float64Array(FRAME),
-          ];
-          const shares: IFrameShares | null = readPlace(at, frames, point);
-          readAxes(at, frames, axes);
+          const shares: IFrameShares | null = readPlace(at, frames, point!.fill(0));
+          readAxes(at, frames, axes!.fill(0));
           const share: number = readSize(size, at);
-          const wrench: Float64Array = new Float64Array(6 * body.links.length);
+          const wrench: Float64Array = readWrench.fill(0);
           load.add(
             shares,
             frames,
-            point,
-            turnVector(axes, impulse, share),
-            moment ? turnVector(axes, moment, share) : [0, 0, 0],
+            point!,
+            turnVector(axes!, impulse, share),
+            moment ? turnVector(axes!, moment, share) : [0, 0, 0],
             wrench,
           );
           out.fill(0, 0, 6);
@@ -153,6 +153,7 @@ export function createReader(
         interval,
         influences.filter(({ law }) => law.statement !== statement),
         pushes.filter(({ law }) => law.statement !== statement),
+        sample,
       ),
     read: (second, state, out): void => {
       out.fill(0, 0, 6);
@@ -164,6 +165,7 @@ export function createReader(
         }
       }
       if (first < 0) return;
+      ++sample.epoch;
       place(second, state);
       readWrench.fill(0);
       for (let i: number = first; i < influences.length; ++i) {

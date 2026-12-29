@@ -2,6 +2,7 @@ import { FRAME } from "./FRAME";
 import type { IFlowPoint } from "./IFlowPoint";
 import type { IFlowSolid } from "./IFlowSolid";
 import type { IFluidSurface } from "./IFluidSurface";
+import { inFluidOutline } from "./inFluidOutline";
 import { readPoint } from "./readPoint";
 import { turnVector } from "./turnVector";
 
@@ -21,7 +22,7 @@ export function readFlowPoints(
   frames: Float64Array,
   second: number,
   carrier: Float64Array,
-  { wave }: IFluidSurface,
+  { wave, volume }: IFluidSurface,
   width: number,
 ): readonly IFlowPoint[] {
   const own: Float64Array = frames.subarray(FRAME * link, FRAME * (link + 1));
@@ -29,6 +30,36 @@ export function readFlowPoints(
   const arms: readonly (readonly number[])[] = axes.map((axis, index) =>
     turnVector(own, axis, half[index] / 2),
   );
+  // The bed stays horizontal in world coordinates when the surface rises or tilts.
+  const bed = volume?.bedY;
+  let vertical = 0;
+  let longest = 0;
+  if (bed !== undefined)
+    for (const arm of arms) {
+      const reach = Math.abs(arm[1]);
+      vertical += reach;
+      longest = Math.max(longest, reach);
+    }
+  const bedMajor = Math.max(longest, vertical - longest);
+
+  function dry(x: number, y: number, z: number): IFlowPoint {
+    // An excluded probe has no surface crossing or submerged share.
+    return { place: [x, y, z], share: 0, height: Math.max(vertical, width, Number.MIN_VALUE),
+      span: 0, surface: carrier };
+  }
+
+  function clip(point: IFlowPoint): IFlowPoint {
+    if (bed === undefined) return point;
+    const offset = point.place[1] - bed;
+    if (offset >= vertical) return point;
+    const below = fraction(offset, vertical, bedMajor, 0);
+    return {
+      ...point,
+      share: Math.max(0, point.share - below),
+      // Entry is possible only through both the bed and the free-surface limits.
+      height: Math.max(point.height, -offset - vertical + point.span),
+    };
+  }
   // Without waves, every corner shares the read-only carrier plane and cell span directly
   // without copying carrier's 18 floats 8 times per solid.
   if (wave === null) {
@@ -46,8 +77,6 @@ export function readFlowPoints(
       largest = Math.max(largest, reach);
     }
     const major: number = Math.max(largest, span - largest);
-    const minor: number = span - major;
-    const wideStep: boolean = width > 2 * span;
     return Array.from({ length: 8 }, (_, corner): IFlowPoint => {
       const [x, y, z]: readonly number[] = middle.map((value, axis) =>
         arms.reduce(
@@ -56,24 +85,16 @@ export function readFlowPoints(
           value,
         ),
       );
+      if (volume && ((bed !== undefined && y + vertical < bed) ||
+          !inFluidOutline(volume, carrier, x, y, z))) return dry(x, y, z);
       const height: number = (x - cx) * nx + (y - cy) * ny + (z - cz) * nz;
-      const depth: number = span - Math.abs(height);
-      const tail: number = depth <= 0
-        ? 0
-        : depth < 2 * minor
-          ? (depth / minor) * (depth / major) / 8
-          : (depth - minor) / (2 * major);
-      return {
+      return clip({
         place: [x, y, z],
-        share: wideStep
-          ? Math.min(1, Math.max(0, 1 / 2 - height / width))
-          : height < 0
-            ? 1 - tail
-            : tail,
+        share: fraction(height, span, major, width),
         height,
         span,
         surface: carrier,
-      };
+      });
     });
   }
   return Array.from({ length: 8 }, (_, corner): IFlowPoint => {
@@ -84,6 +105,8 @@ export function readFlowPoints(
         value,
       ),
     );
+    if (volume && ((bed !== undefined && y + vertical < bed) ||
+        !inFluidOutline(volume, carrier, x, y, z))) return dry(x, y, z);
     const surface: Float64Array = carrier.slice();
     wave(second, [x, y, z], surface);
     const [nx, ny, nz]: readonly number[] = [
@@ -102,23 +125,25 @@ export function readFlowPoints(
       largest = Math.max(largest, reach);
     }
     const major: number = Math.max(largest, span - largest);
-    const minor: number = span - major;
-    const depth: number = span - Math.abs(height);
-    const tail: number = depth <= 0
-      ? 0
-      : depth < 2 * minor
-        ? (depth / minor) * (depth / major) / 8
-        : (depth - minor) / (2 * major);
-    return {
+    return clip({
       place: [x, y, z],
-      share: width > 2 * span
-        ? Math.min(1, Math.max(0, 1 / 2 - height / width))
-        : height < 0
-          ? 1 - tail
-          : tail,
+      share: fraction(height, span, major, width),
       height,
       span,
       surface,
-    };
+    });
   });
+}
+
+/** Share below a plane for the trapezoidal projection of one cell. */
+function fraction(height: number, span: number, major: number, width: number): number {
+  if (width > 2 * span) return Math.min(1, Math.max(0, 1 / 2 - height / width));
+  const minor = span - major;
+  const depth = span - Math.abs(height);
+  const tail = depth <= 0
+    ? 0
+    : depth < 2 * minor
+      ? (depth / minor) * (depth / major) / 8
+      : (depth - minor) / (2 * major);
+  return height < 0 ? 1 - tail : tail;
 }

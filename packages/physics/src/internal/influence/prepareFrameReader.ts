@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import { FRAME } from "./FRAME";
 import type { IFrameReader } from "./IFrameReader";
@@ -14,21 +16,50 @@ import { writeStillFrame } from "./writeStillFrame";
 export function prepareFrameReader(
   frame: AutoMoviePhysicsInfluencePreparing.IFrame,
   bodies: readonly AutoMoviePhysicsInfluencePreparing.IBody[],
+  sample?: {
+    epoch: number;
+    readonly told: Map<AutoMoviePhysicsInfluencePreparing.IFrameTold, {
+      read: IFrameReader; shared: boolean;
+    }>;
+  },
 ): IFrameReader | number {
   if (frame.type === "moves")
     return (second, _, out): null => {
     readMoveFrame(frame.move, second, out, 0);
     return null;
   };
-  if (frame.type === "told")
-    return (second, _, out): null => {
-    frame.read(second, out);
-    assertValidToldFrame(out);
-    return null;
-  };
+  if (frame.type === "told") {
+    const found = sample?.told.get(frame);
+    if (found) {
+      found.shared = true;
+      return found.read;
+    }
+    let lastEpoch = -1;
+    let lastSecond = 0;
+    let saved: Float64Array | undefined;
+    const entry = {
+      shared: false,
+      read: (second: number, _: readonly Float64Array[], out: Float64Array): null => {
+        if (saved && sample && lastEpoch === sample.epoch && Object.is(lastSecond, second)) {
+          out.set(saved);
+          return null;
+        }
+        frame.read(second, out);
+        assertValidToldFrame(out);
+        if (sample && entry.shared) {
+          (saved ??= new Float64Array(FRAME)).set(out.subarray(0, FRAME));
+          lastSecond = second;
+          lastEpoch = sample.epoch;
+        }
+        return null;
+      },
+    };
+    sample?.told.set(frame, entry);
+    return entry.read;
+  }
   if (frame.type === "made") {
     const made: ReturnType<typeof prepareMade> = prepareMade(frame, (member) =>
-      prepareFrameReader(member, bodies),
+      prepareFrameReader(member, bodies, sample),
     );
     return typeof made === "number" ? made : made.read;
   }
@@ -51,6 +82,12 @@ export function prepareFrameReader(
 function assertValidToldFrame(out: Float64Array): void {
   if (out.length < FRAME)
     throw new RangeError(`Told frame must have at least ${FRAME} entries, got ${out.length}.`);
+  // A callback can overflow when converting a displacement or a speed to world units.
+  for (let i: number = 0; i < FRAME; ++i) {
+    if (i >= 3 && i < 12) continue;
+    if (AutoMovieGeometryMath.overflowsBinary64(out[i]!))
+      throw new RangeError(`Told frame position or velocity overflow at slot ${i}.`);
+  }
   const r00: number = out[3]!;
   const r01: number = out[4]!;
   const r02: number = out[5]!;

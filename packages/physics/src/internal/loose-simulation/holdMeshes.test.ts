@@ -317,6 +317,46 @@ describe("holdMeshes basis parity, moveRows fast-path parity, and driveMeshes no
     assert.equal(moveRows(zeroSweep, points, moves, zeroMiss, Float64Array.of(0), 0)[0], 0);
   });
 
+  test("finite water bears only the part of a sheet above the bed and within its banks", () => {
+    const one = prepareLoose(createFindingReport("sheet-water"), {
+      bodies: [{
+        body: 0, rig: makeTwoPointSheetRig(), loose: [0], shape: [],
+        pieces: { body: 0, interval: always, holder: -1, place: stillCurve("place", [0, 0, 0]),
+          attitude: stillCurve("attitude", [0, 0, 0, 1]), coordinates: [], still: new Float64Array(0) },
+      }],
+      led: [], holds: [], contacts: [], changes: [], start: [], most: 1000,
+      gravity: { x: 0, y: -10, z: 0 }, interval: { start: 0, end: 1 },
+      tolerance: { distance: 1e-4, angle: 0.1, time: 1e-3 },
+      laws: [{
+        type: "fluid", statement: 3, during: always, on: [0], size: null,
+        bounded: true, density: 1000, viscosity: 0, flow: { x: 0, y: 0, z: 1 },
+        surface: { type: "moves", move: { place: stillCurve("place", [0, 2, 0]),
+          attitude: stillCurve("attitude", [0, 0, 0, 1]) } },
+        volume: { bedY: 0, outline: [
+          { x: -2, y: -1 }, { x: 2, y: -1 }, { x: 2, y: 1 }, { x: -2, y: 1 },
+        ] },
+      }],
+    });
+    const state = createState(one, layStart(one, 0), 0, one.rest);
+    const step = 1 / 960;
+    const shape = prepareSpan(one, 0, 1, state).meshes!.shape(step);
+    const drive = (y: number, z: number) => {
+      for (let i = 0; i < 3; ++i) {
+        state.places[3 * i + 1] = one.rest[3 * i + 1]! + y;
+        state.places[3 * i + 2] = z;
+      }
+      const { pushes, hasDrags } = driveMeshes(one, shape, state, 0, step);
+      return { lift: pushes[1]! + pushes[4]! + pushes[7]!, hasDrags };
+    };
+    const dry = drive(3, 0);
+    assert.equal(dry.hasDrags, false);
+    assert.deepEqual([drive(-2, 0), drive(0, 2)], [dry, dry]);
+    const wet = drive(0, 0);
+    assert.ok(wet.hasDrags && wet.lift > dry.lift);
+    // The upper triangle has half the length on both sides.
+    assert.ok(Math.abs(drive(-0.5, 0).lift - dry.lift - (wet.lift - dry.lift) / 4) < 1e-12);
+  });
+
   test("driveMeshes + sweepMeshes achieve bitwise parity and zero drag storage for equivalent no-drag declarations", (): void => {
     const H: number = 1 / 960;
     const makeCase = (withInactiveField: boolean) => {

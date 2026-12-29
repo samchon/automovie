@@ -58,8 +58,10 @@ export function prepareInfluences(
   told: IFinding[],
   width: number,
   waveCache?: ReturnType<typeof createWaveFrameCache>,
+  sample?: Parameters<typeof prepareFrameReader>[2],
 ): {
   readonly influences: readonly IPreparedInfluence[]; readonly pushes: readonly IPreparedPush[];
+  readonly assume: (body: number) => number;
   readonly weigh: (body: number) => readonly number[]; readonly fill: (
     body: number,
     source: number,
@@ -88,7 +90,7 @@ export function prepareInfluences(
   ): readonly IFrameReader[] | null => {
     const readers: IFrameReader[] = [];
     for (const frame of frames) {
-      const reader: IFrameReader | number = prepareFrameReader(frame, bodies);
+      const reader: IFrameReader | number = prepareFrameReader(frame, bodies, sample);
       if (typeof reader !== "number") {
         readers.push(reader);
         continue;
@@ -153,6 +155,9 @@ export function prepareInfluences(
     return assumed;
   }));
 
+  const selections = new Map<readonly IFlowSolid[], ReadonlySet<IFlowSolid>>();
+  type Field = { readonly law: AutoMoviePhysicsInfluencePreparing.ILaw.IField; readonly read: IFrameReader };
+  const fieldsByBody: (readonly Field[] | undefined)[] = [];
   const flows: (IFlowSolid | null | undefined)[][][] = [];
   const selected = new Map<Fluid, Map<number, readonly IFlowSolid[]>>();
   /** A rival must share the same placed solid, even for a partial selection. */
@@ -234,7 +239,7 @@ export function prepareInfluences(
         `The waves of statement ${law.statement} cannot be read: ${wave.axis} is ${wave.value}. Its surface stays plain.`, wave.fix,
       ));
     const surface: IFluidSurface | null = read
-      ? { read, wave: typeof wave === "function" ? wave : null }
+      ? { read, wave: typeof wave === "function" ? wave : null, volume: law.volume }
       : null;
     surfaces.set(law, surface);
     return surface;
@@ -244,10 +249,9 @@ export function prepareInfluences(
    * The fluids that fill their places around a body before a given one: those that end at a surface
    * first, and of two alike the one that is stated first.
    */
-  const readRivals = (body: number, law: Fluid): readonly IFluidRival[] => {
+  const readRivals = (body: number, law: Fluid, place: number): readonly IFluidRival[] => {
     const own: readonly IFlowSolid[] = readSolids(body, law);
     const { body: number } = bodies[body];
-    const place: number = laws.indexOf(law);
     return laws.flatMap((other, index): readonly IFluidRival[] => {
       if (
         other.type !== "fluid" ||
@@ -261,16 +265,14 @@ export function prepareInfluences(
         Math.max(during.start, law.during.start),
         Math.min(during.end, law.during.end),
       ];
-      const reached: ReadonlySet<IFlowSolid> = new Set(
-        readSolids(body, other),
-      );
-      if (
-        start >= end ||
-        end <= interval.start ||
-        start > interval.end ||
-        !own.some((solid) => reached.has(solid))
-      )
-        return [];
+      if (start >= end || end <= interval.start || start > interval.end) return [];
+      const solids = readSolids(body, other);
+      let reached = selections.get(solids);
+      if (reached === undefined) {
+        reached = new Set(solids);
+        selections.set(solids, reached);
+      }
+      if (!own.some((solid) => reached.has(solid))) return [];
       const surface: IFluidSurface | null = readSurface(other);
       if (!surface) return [];
       if (bounded === law.bounded)
@@ -417,14 +419,15 @@ export function prepareInfluences(
           `Nobody states how fast ${swings.length === 1 ? "link" : "links"} ${swings.join(", ")} of body ${given.body} ${swings.length === 1 ? "settles" : "settle"} on the fluid of statement ${statement}. A share of ${SETTLES} of critical damping is taken.`,
           "State the share as `settles` of these links.",
         ));
-      const rivals: readonly IFluidRival[] = readRivals(body, law);
-      const fields: readonly { readonly law: AutoMoviePhysicsInfluencePreparing.ILaw.IField; readonly read: IFrameReader }[] = laws.flatMap((
+      const rivals: readonly IFluidRival[] = readRivals(body, law, source);
+      const fields = fieldsByBody[body] ??= laws.flatMap((
         one,
       ) =>
         (one.type === "field" && one.on.includes(given.body) ? (readFrames(one, [one.in]) ?? []).map((
           reader,
         ) => ({ law: one, read: reader })) : []));
       const carrier: Float64Array = new Float64Array(FRAME);
+      const sum: [number, number, number] = [0, 0, 0];
       influences.push({
         body,
         source,
@@ -444,20 +447,17 @@ export function prepareInfluences(
           rivals,
           interval.end,
           (second, links, at) => {
-            const sum: [number, number, number] = [
-              gravity.x,
-              gravity.y,
-              gravity.z,
-            ];
+            sum[0] = gravity.x;
+            sum[1] = gravity.y;
+            sum[2] = gravity.z;
             for (const { law: field, read: readField } of fields) {
               if (second < field.during.start || second >= field.during.end)
                 continue;
               readField(second, links, carrier);
-              for (
-                const [axis, value] of
-                readAcceleration(field, second, carrier, at).entries()
-              )
-                sum[axis] += value;
+              const value = readAcceleration(field, second, carrier, at);
+              sum[0] += value[0];
+              sum[1] += value[1];
+              sum[2] += value[2];
             }
             return sum;
           },
@@ -470,6 +470,12 @@ export function prepareInfluences(
     influences,
     pushes,
     weigh,
+    assume: (body) => {
+      let volume: number = 0;
+      for (const link of bodies[body]!.links)
+        for (const solid of link.solids) volume += measure(solid).volume;
+      return volume > 0 ? WATER * volume : 1;
+    },
     fill: (body, source) => {
       const law: Law = laws[source];
       return law.type === "fluid"

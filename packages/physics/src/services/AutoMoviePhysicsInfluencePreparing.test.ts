@@ -342,6 +342,43 @@ describe("Forces as a function of the state", (): void => {
     near(pushed([fluid({ only: [{ body: 0, link: 0, solids: [1] }] }), fluid({ statement: 4, density: 2000, only: [{ body: 0, link: 1, solids: [1] }] })]), 3 * 9.81, 1e-9);
   });
 
+  test("rejects overflowing translations and velocities in told frames", () => {
+    for (const slot of [0, 2, 12, 17]) {
+      const reader = prepare([], [{
+        ...base, type: "impulse", during: { start: 2, end: 2 },
+        at: link(0, 1, 0), impulse: vector(3), moment: null,
+        in: { type: "told", read: (_, out) => {
+          out.fill(0);
+          out[3] = out[7] = out[11] = 1;
+          out[slot] = Number.MAX_VALUE * 2;
+        } },
+      }]);
+      assert.throws(() => reader.pushes[0]!.read(state(), new Float64Array(6)), RangeError);
+    }
+  });
+
+  test("shares a told frame within one read and refreshes it on the next read at the same second", () => {
+    let calls = 0;
+    let sign = 1;
+    const axes: AutoMoviePhysicsInfluencePreparing.IFrameTold = {
+      type: "told",
+      read: (_, out) => {
+        ++calls;
+        out.fill(0);
+        out[3] = out[7] = sign;
+        out[11] = 1;
+      },
+    };
+    const reader = prepare([], [1, 2].map((statement): Law => ({
+      ...base, statement, type: "force", in: axes, at: link(0, 0, 0), force: vector(1), moment: null,
+    })));
+    assert.equal(read(reader, state(), 1)[0], 2);
+    assert.equal(calls, 1);
+    sign = -1;
+    assert.equal(read(reader, state(), 1)[0], -2);
+    assert.equal(calls, 2);
+  });
+
   test("a push is told with its second and is in none of the forces", (): void => {
     const reader = prepare([box(0.5, 0.5, 0.5)], [{ ...base, type: "impulse", during: { start: 2, end: 2 }, at: link(0, 1, 0), in: world, impulse: vector(3), moment: vector(0, 5) }]);
     assert.deepEqual(reader.jumps, [2]);

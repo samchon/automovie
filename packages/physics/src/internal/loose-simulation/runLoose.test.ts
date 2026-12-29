@@ -806,6 +806,42 @@ describe("what was found at rest before the play", (): void => {
     return { makeProps, cordBody, rigidBody, seaLaw };
   }
 
+  test.each([8, 16])("finite water excludes dry loose points and cord pieces before %i wave reads", (count) => {
+    const { makeProps, cordBody, seaLaw } = waveInputs();
+    const volume = { bedY: -1, outline: [
+      { x: -1, y: -1 }, { x: 1, y: -1 }, { x: 1, y: 1 }, { x: -1, y: 1 },
+    ] };
+    const fluid = { ...seaLaw(7, 0.5), volume };
+    const one = prepareLoose(createFindingReport("prepareLoose"), makeProps([cordBody(0)], [fluid]));
+    const lag = prepareLag(one);
+    const { point } = lag.points[0]!;
+    const active = one.laws[0]!;
+    const wave = active.wave;
+    assert.ok(wave);
+    let reads = 0;
+    const counted = { ...one, laws: [{ ...active,
+      wave(second: number, place: readonly number[], frame: Float64Array) {
+        ++reads;
+        wave(second, place, frame);
+      },
+    }] };
+    const speeds = new Float64Array(one.rest.length);
+    const state = new Float64Array(0);
+    let wet = 0;
+    for (let i = 0; i < count; ++i) {
+      const x = i % 2 === 0 ? 2 : 0;
+      const y = i % 2 === 0 ? -0.5 : -2;
+      const places = Float64Array.of(x, y, 0, x, y, 0.25);
+      wet += readWetting(counted, places, state, 0).length;
+      const force = pullPoints(counted, lag, places, speeds, 0, "right");
+      if (force[3 * point + 1] !== one.props.gravity.y) ++wet;
+    }
+    assert.deepEqual({ reads, wet }, { reads: 0, wet: 0 });
+    const crossing = readWetting(counted, Float64Array.of(0, -1.5, 0, 0, -0.5, 0), state, 0);
+    assert.equal(crossing[0]!.share, 0.5);
+    assert.equal(reads, 1);
+  });
+
   test.each([8, 16])("shares one displaced surface for wetting and flow across %i wave probes", (count) => {
     const { makeProps, cordBody, seaLaw } = waveInputs();
     const fluid = seaLaw(7, 0.5);

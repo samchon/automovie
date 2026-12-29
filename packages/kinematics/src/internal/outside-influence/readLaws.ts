@@ -272,6 +272,11 @@ export function readLaws(props: {
           const surface: IFrame | null = place(frames[0]!);
           if (surface === null) continue;
           const { bounded, waves, density, viscosity, flow, shear, gusts, water } = law;
+          // Only a water reference resolved by the compiler carries a volume.
+          const selected:
+            | (typeof water & Pick<AutoMoviePhysicsInfluencePreparing.ILaw.IFluid, "volume">)
+            | undefined = water;
+          const volume = selected?.volume;
           let level: IAutoMovieStagedCurve | null | undefined;
           if (water?.level !== undefined) {
             level = writeSize(seconds, resolved, water.level, written);
@@ -302,6 +307,7 @@ export function readLaws(props: {
               ...(waves === undefined ? {} : { waves }),
               ...(shear === undefined ? {} : { shear }),
               ...(gusts === undefined ? {} : { gusts }),
+              ...(volume === undefined ? {} : { volume }),
               ...(level === undefined ? {} : { level }),
             });
           break;

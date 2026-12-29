@@ -13,7 +13,6 @@ import { createFinding } from "../findings/createFinding";
 import { FRAME } from "./FRAME";
 import type { IForceFit } from "./IForceFit";
 import type { IFrameShares } from "./IFrameShares";
-import { assumeMass } from "./assumeMass";
 import { findRise } from "./findRise";
 import { fitForces } from "./fitForces";
 import { listFrameSeconds } from "./listFrameSeconds";
@@ -59,7 +58,7 @@ export function measureInfluence(
     roots.length,
   );
   // Each curve has a knot where a face enters, so a jump there is exact.
-  const { influences, pushes, weigh, fill } = prepareInfluences(
+  const { influences, pushes, weigh, fill, assume } = prepareInfluences(
     PRODUCER,
     { bodies, laws, gravity, interval },
     told,
@@ -104,7 +103,7 @@ export function measureInfluence(
     if (known !== undefined) return known;
     let mass: number = weigh(body).reduce((sum, own) => sum + own, 0);
     if (mass <= 0) {
-      mass = assumeMass(bodies[body].links.flatMap(({ solids }) => solids));
+      mass = assume(body);
       told.push(
         createFinding(
           PRODUCER,
@@ -148,12 +147,10 @@ export function measureInfluence(
 
     /** The first reading at which the centre of a field was within a link without a volume. */
     const within: (readonly [link: number, second: number])[] = [];
-    const wrench: Float64Array = new Float64Array(6 * links.length);
+    let wrench: Float64Array | undefined;
     /** How far a tie is pulled beyond its limit, and how deep the body is in a fluid, by the seconds that were read. */
-    const [pulls, depths]: [Map<number, number>, Map<number, number>] = [
-      new Map(),
-      new Map(),
-    ];
+    const pulls = parts ? new Map<number, number>() : null;
+    const depths = entry ? new Map<number, number>() : null;
     const read = (second: number, out: Float64Array): void => {
       const placed: readonly Float64Array[] = place(second, reads);
       if (inside && within.length === 0) {
@@ -161,9 +158,9 @@ export function measureInfluence(
         if (depth > 0) within.push([link, second]);
       }
       if (parts && known === undefined)
-        pulls.set(second, parts.pull(second, placed) - parts.most);
-      if (entry) depths.set(second, -entry(second, placed));
-      wrench.fill(0);
+        pulls!.set(second, parts.pull(second, placed) - parts.most);
+      if (entry) depths!.set(second, -entry(second, placed));
+      (wrench ??= new Float64Array(6 * links.length)).fill(0);
       law.act(second, placed, wrench);
       for (const [index, link] of law.links.entries())
         out.set(wrench.subarray(6 * link, 6 * link + 6), 6 * index);
@@ -190,15 +187,15 @@ export function measureInfluence(
       ) => a - b),
       last,
     ];
-    const nothing: IForceFit = {
+    const nothing = (): IForceFit => ({
       times: [first, last > first ? last : until],
       coefficients: [new Float64Array(24 * law.links.length)],
       marks: [],
       miss: null,
-    };
+    });
     let fit: IForceFit = last > first
       ? fitForces(read, 6 * law.links.length, knots, signs, limits)
-      : nothing;
+      : nothing();
 
     const { marks } = fit;
     if (own.type === "fluid") {
@@ -212,19 +209,19 @@ export function measureInfluence(
       surrounded.set(source, (surrounded.get(source) ?? 0) + 1);
     }
     if (parts && known === undefined && last > first) {
-      const over = (second: number): number => pulls.get(second) ??
+      const over = (second: number): number => pulls!.get(second) ??
         parts.pull(second, place(second, reads)) - parts.most;
       const second: number | null = over(first) > 0
         ? first
         : findRise(over, marks);
       if (second !== null) {
         partings.set(source, second);
-        fit = second > first ? cutFit(fit, second) : nothing;
+        fit = second > first ? cutFit(fit, second) : nothing();
       }
     }
     if (entry) {
       const second: number | null = findRise(
-        (one) => depths.get(one) ?? -entry(one, place(one, reads)),
+        (one) => depths!.get(one) ?? -entry(one, place(one, reads)),
         marks,
         ENTRY_EVENT_WIDTH,
       );
@@ -269,6 +266,9 @@ export function measureInfluence(
       told.push(createFinding(PRODUCER, "missing", [statement, gusts.intensity], "how gusts differ across the stream", `The stream of statement ${statement} swells by ${gusts.intensity} of its mean, and nobody states how far that reaches across it. Every body beside another one is assumed to feel the same gust at once.`, "Give each body a stream with a seed of its own where they stand far apart."));
   }
 
+  const point = pushes.length ? new Float64Array(FRAME) : null;
+  const axesFrame = pushes.length ? new Float64Array(FRAME) : null;
+  let sharedWrench: Float64Array | undefined;
   return answerWith({
     applied, assumed, borne,
     entered: entered.sort((a, b) => a.second - b.second),
@@ -281,7 +281,8 @@ export function measureInfluence(
     ): readonly AutoMoviePhysicsInfluenceMeasuring.IPushed[] => {
       const { during: { start: second }, size, impulse, moment, statement } = law;
       const placed: readonly Float64Array[] = place(second, reads);
-      const [at, frame]: [Float64Array, Float64Array] = [new Float64Array(FRAME), new Float64Array(FRAME)];
+      const at = point!.fill(0);
+      const frame = axesFrame!.fill(0);
       const shares: IFrameShares | null = readPlace(second, placed, at);
       axes(second, placed, frame);
       const share: number = readSize(size, second);
@@ -296,7 +297,9 @@ export function measureInfluence(
           },
         }];
       // What several links share is told at the origin of each of them.
-      const wrench: Float64Array = new Float64Array(6 * bodies[body].links.length);
+      const width = 6 * bodies[body].links.length;
+      if (!sharedWrench || sharedWrench.length < width) sharedWrench = new Float64Array(width);
+      const wrench = sharedWrench.fill(0, 0, width);
       load.add(shares, placed, at, [x, y, z], [mx, my, mz], wrench);
       return load.links.map((link) => {
         const [origin, own]: readonly Float64Array[] = [placed[body].subarray(FRAME * link, FRAME * link + 3), wrench.subarray(6 * link, 6 * link + 6)];

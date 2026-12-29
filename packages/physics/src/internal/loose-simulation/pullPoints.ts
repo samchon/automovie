@@ -1,3 +1,4 @@
+import { inFluidOutline } from "../influence/inFluidOutline";
 import { readAcceleration } from "../influence/readAcceleration";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseLag } from "./ILooseLag";
@@ -74,6 +75,10 @@ export function pullPoints(
         const place: readonly number[] = [
           ...places.subarray(3 * point, 3 * point + 3),
         ];
+        if (bounded && law.volume && (
+          (law.volume.bedY !== undefined && place[1] < law.volume.bedY) ||
+          !inFluidOutline(law.volume, frame, place[0], place[1], place[2])
+        )) continue;
         // Wetting and drag use the same displaced particle at this point.
         const surface = readSurface(wave, frame, second, place);
         if (bounded) {

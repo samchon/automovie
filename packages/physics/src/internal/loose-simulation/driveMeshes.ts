@@ -1,3 +1,4 @@
+import { inFluidOutline } from "../influence/inFluidOutline";
 import { readAcceleration } from "../influence/readAcceleration";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseMeshShape } from "./ILooseMeshShape";
@@ -159,6 +160,7 @@ export function driveMeshes(
         rigids,
         second,
       );
+      const volume = fluid.volume;
       /** Share of a cell that this fluid holds. */
       function hold(
         corners: ArrayLike<number>,
@@ -171,25 +173,29 @@ export function driveMeshes(
         before[cell] += left;
         return left;
       }
-      const surface: Float64Array = readSurface(
-        wave,
-        frame,
-        second,
-        [0, 1, 2].map((axis) => Array.from(corners).reduce((
+      if (left === 0) return 0;
+      const middle = [0, 1, 2].map((axis) => Array.from(corners).reduce((
           sum,
           point,
-        ) => sum + places[3 * point + axis] / corners.length, 0)),
-      );
+        ) => sum + places[3 * point + axis] / corners.length, 0));
+      if (volume && !inFluidOutline(volume, frame, middle[0], middle[1], middle[2]))
+        return 0;
+      const bed = volume?.bedY;
+      const below = bed === undefined
+        ? 0
+        : shareBelow(Array.from(corners, (point) => places[3 * point + 1] - bed));
+      if (below === 1) return 0;
+      const surface: Float64Array = readSurface(wave, frame, second, middle);
       const share: number = Math.min(
         left,
-        shareBelow(
+        Math.max(0, shareBelow(
           Array.from(corners, (point) =>
             [0, 1, 2].reduce(
               (sum, axis) => sum + surface[4 + 3 * axis] * (places[3 * point + axis] - surface[axis]),
               0,
             ),
           ),
-        ),
+        ) - below),
       );
       before[cell] += share;
       return share;

@@ -27,15 +27,18 @@ export function prepareInfluence(
   const width: number = tolerance > 0 ? tolerance : NEAR;
   if (width !== tolerance)
     told.push(createFinding(producer, "range", tolerance, "a distance above 0 metres", `Without a depth that counts as met, a level face would enter a fluid with a jump. ${width} metres are taken.`, "Give the distance that counts as met."));
+  // A told frame may change between two independent reads at the same second.
+  const sample: NonNullable<Parameters<typeof prepareInfluences>[5]> = { epoch: 0, told: new Map() };
   const { influences, pushes } = prepareInfluences(
     producer,
     { bodies: [body], laws, gravity, interval },
     told,
     width,
     waveCache,
+    sample,
   );
   return answerWith(
-    createReader(body, laws, interval, influences, pushes),
+    createReader(body, laws, interval, influences, pushes, sample),
     told,
   );
 }

@@ -221,6 +221,16 @@ export function resolveStagingWater(
 
     // Referenced water replaces the complete authored wave law, including still water.
     const { waves: _inheritedWaves, ...base } = law;
+    // The shore follows the surface frame. The bed stays at a fixed world
+    // height even as the mean level changes or a wave passes overhead.
+    const water = {
+      ...waterRef,
+      volume: {
+        ...(found.bedDepth !== null && { bedY: found.restLevel - found.bedDepth }),
+        ...(!found.unbounded && found.outline !== undefined && { outline: found.outline }),
+        ...(!found.unbounded && found.holes !== undefined && { holes: found.holes }),
+      },
+    };
     const nextLaw: IAutoMovieStagingInfluenceFluid = {
       ...base,
       surface: {
@@ -242,7 +252,7 @@ export function resolveStagingWater(
         ? { waves: { ...found.waves, level: 0 } }
         : {}),
       ...(found.flow !== undefined ? { flow: found.flow } : {}),
-      water: waterRef,
+      water,
     };
     return { ...stmt, law: nextLaw };
   };

@@ -9,6 +9,7 @@ import type {
   IAutoMovieStagedCurve,
   IAutoMovieStagingInfluenceFluid,
   IAutoMovieStagingResult,
+  IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -383,6 +384,13 @@ export namespace AutoMoviePhysicsInfluencePreparing {
 
       /** Its surface is the XZ plane of this frame, or the `waves` that run over it. */
       readonly surface: IFrame;
+
+      /** Selected water footprint in surface XZ and fixed bed elevation in world metres. */
+      readonly volume?: {
+        readonly outline?: readonly IAutoMovieVector2[];
+        readonly holes?: readonly (readonly IAutoMovieVector2[])[];
+        readonly bedY?: number;
+      };
 
       /**
        * Optional time-varying surface level offset along the `+Y` axis of `surface`,

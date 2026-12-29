@@ -350,7 +350,13 @@ export const STATEMENT_FIELDS: Readonly<Record<string, StatementFields>> = {
           seed: value,
         }),
         size: scalar(),
-        water: record({ environment: value, path: value, level: scalar() }),
+        water: record({
+          environment: value,
+          path: value,
+          level: scalar(),
+          // The compiler has already resolved the banks and bed of this occurrence.
+          volume: value,
+        }),
       },
       tie: {
         a: frame,
