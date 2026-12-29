@@ -1,16 +1,17 @@
-import type { IAutoMovieDiscriminated } from "@automovie/interface";
+import type { IAutoMovieDiscriminated, IAutoMovieEnvironmentRoom } from "@automovie/interface";
 
 import type { IAutoMovieEnvironmentBuildingPoint } from "./IAutoMovieEnvironmentBuildingPoint";
 
 /**
- * A rectangular or polygonal building footprint.
+ * A rectangular, polygonal or shared-edge building footprint.
  *
  * Polygon vertex and hole order is preserved as authored; rings omit a repeated
  * closing point.
  */
 export type IAutoMovieEnvironmentBuildingFootprint =
   | IAutoMovieDiscriminated<"rectangle", IRectangleFootprint>
-  | IAutoMovieDiscriminated<"polygon", IPolygonFootprint>;
+  | IAutoMovieDiscriminated<"polygon", IPolygonFootprint>
+  | IAutoMovieDiscriminated<"edges", Omit<IAutoMovieEnvironmentRoom.IEdges, "type">>;
 
 /** A rectangle given by its lower-left corner and its size. */
 interface IRectangleFootprint {

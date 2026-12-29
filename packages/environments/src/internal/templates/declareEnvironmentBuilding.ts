@@ -4,7 +4,6 @@ import type {
   IAutoMovieEnvironmentBuilding,
   IAutoMovieEnvironmentLevel,
   IAutoMovieEnvironmentOpening,
-  IAutoMovieEnvironmentOutline,
   IAutoMovieEnvironmentRoom,
 } from "@automovie/interface";
 
@@ -17,10 +16,8 @@ export function declareEnvironmentBuilding(
   props: AutoMovieEnvironmentLayout.IBuildingProps,
 ): IAutoMovieEnvironmentBuilding {
   const levels: IAutoMovieEnvironmentLevel[] = props.levels.map(
-    ({ id, elevation, height, rooms, openings }): IAutoMovieEnvironmentLevel => ({
-      id,
-      height,
-      ...(elevation === undefined ? {} : { elevation }),
+    ({ rooms, openings, ...level }): IAutoMovieEnvironmentLevel => ({
+      ...level,
       rooms: Object.entries(rooms).map(
         ([room, footprint]): IAutoMovieEnvironmentRoom => ({
           id: room,
@@ -59,7 +56,8 @@ export function declareEnvironmentBuilding(
 
 function declareOutline(
   footprint: IAutoMovieEnvironmentBuildingFootprint,
-): IAutoMovieEnvironmentOutline {
+): IAutoMovieEnvironmentRoom["outline"] {
+  if (footprint.type === "edges") return { type: "edges", edges: footprint.value.edges };
   return footprint.type === "rectangle"
     ? {
         type: "rectangle",

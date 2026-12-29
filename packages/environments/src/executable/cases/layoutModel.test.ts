@@ -186,6 +186,60 @@ describe("AutoMovieEnvironmentFeature.model", (): void => {
     );
   });
 
+  test("keeps tilted deck support and collision together through a vertical turn and undo", () => {
+    const api = environmentCompiler.environment;
+    const roll = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
+    const content = AutoMovieEnvironmentFeature.model({
+      model: declared("deck"),
+      space: {
+        id: "deck", walkable: ["top"], surfaces: [{
+          id: "top", kind: "platform", height: { kind: "constant", value: 0 },
+          polygon: [
+            { x: 1, y: 0, z: -1 }, { x: 3, y: 0, z: -1 },
+            { x: 3, y: 0, z: 1 }, { x: 1, y: 0, z: 1 },
+          ],
+        }],
+      },
+    });
+    const read = (angle: number) => {
+      const environment = requireFixture(compileEnvironment({
+        id: "ship", frame: { position: { x: 0, y: 0, z: 0 }, rotation: roll(angle) },
+        entries: [{ id: "floor", type: "place", content }],
+      }));
+      const spaceId = environment.spaces[0]!.id;
+      const point = { spaceId, x: angle === 30 ? Math.sqrt(3) : angle === 90 ? 0 : 2, z: 0 };
+      const direct = requireFixture(api.ground({ environment, ...point }));
+      const prepared = requireFixture(api.prepare({ environment, spaces: [spaceId], anchors: [] }));
+      assert.deepEqual(requireFixture(prepared.read(point)), direct);
+      const batch = prepared.batch([{ ...point, z: 8 }, point]);
+      assert.equal(requireFixture(batch[0]!), null);
+      assert.deepEqual(requireFixture(batch[1]!), direct);
+      const supports = requireFixture(api.supports({ environment, spaceId }));
+      assert.equal(supports.length, 1);
+      const world = requireFixture(api.collisionWorld(environment));
+      const patches = world.anchored.filter(({ geometry }) => geometry.kind === "ground" && geometry.spaceId === spaceId);
+      if (angle === 90) {
+        assert.equal(direct, null);
+        assert.deepEqual(patches, []);
+        assert.ok(supports[0]!.boundary.every(({ x }) => nclose(x, 0, 1e-9)));
+      } else {
+        const expected = angle === 30 ? 1 : 0;
+        assert.ok(direct && nclose(direct.height, expected, 1e-9), JSON.stringify(direct));
+        assert.equal(patches.length, 1);
+        const { geometry, frame } = patches[0]!;
+        assert.deepEqual(frame, { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } });
+        assert.ok(geometry.kind === "ground" && geometry.rule.kind === "plane");
+        const { originHeight, slopeX } = geometry.rule;
+        assert.ok(nclose(originHeight + slopeX * point.x, expected, 1e-9));
+      }
+      return { direct, supports, patches };
+    };
+    const original = read(0);
+    read(30);
+    read(90);
+    assert.deepEqual(read(0), original);
+  });
+
   test("reports a non-unit anchor rotation by its path", (): void => {
     const content = AutoMovieEnvironmentFeature.model({
       model: declared("scaled"),

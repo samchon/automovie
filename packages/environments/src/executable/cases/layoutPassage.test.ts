@@ -48,6 +48,25 @@ const GROUND: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 4 };
 const RAISED: IAutoMovieVector3 = { x: 0, y: 1, z: 4 };
 
+test("publishes the stated support in both directions of a passage", () => {
+  const read = (support?: AutoMovieEnvironmentFeature.IPassageProps["support"]) => {
+    const place = requireFixture(span(GROUND, AHEAD, { ...ENDS, form: BRIDGE, support }));
+    const graph = requireFixture(environmentCompiler.environment.routeGraph(place));
+    assert.equal(graph.links.length, 2);
+    return graph.links.map(({ from, to, length, sections }) => {
+      assert.ok(sections.length > 0);
+      for (const section of sections) assert.equal(section.support ?? "floor", support ?? "floor");
+      return { from, to, length };
+    });
+  };
+  const floor = read();
+  assert.equal(floor[0]!.from, floor[1]!.to);
+  assert.deepEqual(read("none"), floor);
+  assert.deepEqual(read("holds"), floor);
+  assert.deepEqual(read("floor"), floor);
+  assert.deepEqual(read(), floor);
+});
+
 describe("AutoMovieEnvironmentFeature.passage faults", (): void => {
   /** A solid over the 4 m between the landings, 1 m wide, from its foot to its top. */
   const laid = (part: string, foot: number, top: number) => ({

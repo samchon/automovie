@@ -9,10 +9,13 @@ import type {
   IAutoMovieError,
   IAutoMoviePart,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
+  IAutoMovieStaging,
   IAutoMovieStagingBody,
   IAutoMovieStagingGroup,
   IAutoMovieStagingRelation,
 } from "@automovie/interface";
+import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -67,7 +70,7 @@ test("a supplied kitchen moves its chopping board with the counter", () => {
     const board = block(0.4, 0.02, 0.3);
     for (const x of [-0.5, 0.5, -0.5]) {
       const furnishing = AutoMovieEnvironmentRoom.furnishedRoom({
-        room: { type: "room", room: "house/ground/work" },
+        room: { type: "room", room: ["house", "ground", "work"] },
         pieces: [
           { id: "counter", model: counter, relation: { type: "at", at: { x, z: 0 } } },
           { id: "board", model: board, relation: { type: "on", piece: "counter", site: "top" } },
@@ -85,6 +88,83 @@ test("a supplied kitchen moves its chopping board with the counter", () => {
   }
 });
 
+test("furnishes distinct literal room paths through moves, entry reversal and a missing level", () => {
+  const desk = AutoMovieArchetypeTable.part({ kind: "counter", height: 0.9, length: 1.6, depth: 0.6, mass: 40 });
+  const wing = (id: string, floor: string, x: number, turned: boolean) => ({
+    id, type: "place", place: { offset: { x, y: 0, z: 0 }, turn: turned ? { x: 0, y: 1, z: 0, w: 0 } : level },
+    content: {
+      type: "building", wallThickness: 0.2, slabThickness: 0.2, finish: { color: "#cbc1ab" },
+      levels: [{ id: floor, height: 3, rooms: [
+        { id: "R", outline: { type: "rectangle", x: -2, z: -2, width: 4, depth: 4 } },
+      ] }],
+    },
+  } as const);
+  const office = (id: string, building: string, floor: string) => ({
+    id, type: "place",
+    content: AutoMovieEnvironmentRoom.furnishedRoom({
+      room: { type: "room", room: [building, floor, "R"] },
+      pieces: [{ id: "desk", model: desk, relation: { type: "at", at: { x: 0.5, z: 0.25 } } }],
+    }),
+  } as const);
+  const read = (compiler: AutoMovieCompiler, moved: boolean, reverse: boolean, missing: boolean) => {
+    const entries = [
+      wing("wing/a", "L", moved ? 4 : 0, moved), wing("wing", "a/L", 20, false),
+      office("left", "wing/a", missing ? "absent" : "L"), office("right", "wing", "a/L"),
+    ];
+    const result = compiler.environment.compile({
+      type: "environment", id: "campus", entries: reverse ? entries.reverse() : entries,
+    });
+    const errors = result.success ? [] : result.errors.map(({ kind, segments }) => ({ kind, segments }));
+    assert.equal(result.success, !missing, JSON.stringify(errors));
+    if (missing) {
+      assert.equal(errors.length, 1, JSON.stringify(errors));
+      assert.ok(errors[0]!.segments.includes("left") && errors[0]!.segments.includes("room"), JSON.stringify(errors));
+    }
+    const place = result.value;
+    assert.ok(place);
+    const locate = (name: string) => place.placements.find(({ path }) => path[0] === name && path[1] === "desk");
+    const right = locate("right");
+    assert.ok(right);
+    assert.equal(right.frame.position.x, 20.5);
+    assert.equal(right.frame.position.z, 0.25);
+    const surface = sound(compiler.environment.anchor({ environment: place, path: ["right", "desk", "top"] }));
+    assert.equal(surface.frame.position.x, 20.5);
+    assert.ok(Math.abs(surface.frame.position.y - 0.9) < 0.001);
+    const left = locate("left");
+    if (missing) assert.equal(left, undefined);
+    else {
+      assert.ok(left);
+      assert.equal(left.frame.position.x, moved ? 3.5 : 0.5);
+      assert.equal(left.frame.position.z, moved ? -0.25 : 0.25);
+    }
+    return { left: left?.frame, right: right.frame, top: surface.frame, errors, warnings: result.warnings };
+  };
+  const compiler = new AutoMovieCompiler();
+  try {
+    const original = read(compiler, false, false, false);
+    // A shared finish warning belongs to the first building, even as both desks keep their owners.
+    const finishes = (result: typeof original) =>
+      result.warnings?.filter(({ kind }) => kind === "material").map(({ segments }) => segments);
+    assert.deepEqual(finishes(original), [["entries", "wing/a", "content", "finish", "roughness"]]);
+    for (const [moved, missing] of [[false, false], [true, false], [true, true]] as const) {
+      const fresh = new AutoMovieCompiler();
+      try {
+        const edited = read(compiler, moved, true, missing);
+        assert.deepEqual(finishes(edited), [["entries", "wing", "content", "finish", "roughness"]]);
+        if (!moved) assert.deepEqual(edited.left, original.left);
+        assert.deepEqual(edited.right, original.right);
+        assert.deepEqual(edited.top, original.top);
+        assert.deepEqual(edited, read(fresh, moved, true, missing));
+      } finally {
+        fresh.close();
+      }
+    }
+    assert.deepEqual(read(compiler, false, false, false), original);
+  } finally {
+    compiler.close();
+  }
+});
+
 test("one door on two floors has two separate hinges", () => {
   const compiler = new AutoMovieCompiler();
   try {
@@ -93,6 +173,7 @@ test("one door on two floors has two separate hinges", () => {
       id: "door", kind: "door", wall: { from: "work", to: "hall" },
       fill: { type: "model", model, aperture: "aperture", joints: ["hinge"], values: { hinge } },
     });
+    let initial: { lower: IAutoMovieRigidTransform; upper: IAutoMovieRigidTransform } | undefined;
     for (const angle of [0, 60, 0]) {
       const environment = sound(compiler.environment.compile(floorPlan([
         room("ground", [opening(angle)]), room("upper", [opening(0)]),
@@ -104,6 +185,21 @@ test("one door on two floors has two separate hinges", () => {
       const heights = doors.map((door) => environment.placements.find(({ id }) => id === door.entryId)!.frame.position.y);
       // Clear height and the two slabs between storeys.
       assert.ok(Math.abs(heights[1]! - heights[0]! - 3.4) <= 0.001, JSON.stringify(heights));
+      const leaves = ["ground", "upper"].map((floor) =>
+        sound(compiler.environment.anchor({ environment, path: ["house", floor, "door", "knockPanel"] })).frame);
+      const [lower, upper] = leaves;
+      assert.ok(lower && upper);
+      const a = lower.rotation;
+      const b = upper.rotation;
+      const dot = Math.abs(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w);
+      assert.ok(Math.abs(2 * Math.acos(Math.min(1, dot)) * 180 / Math.PI - angle) <= 0.001);
+      const ways = sound(compiler.environment.spaceLayers(environment)).flatMap((layer) =>
+        layer.connectors.map(({ id }) => id));
+      assert.deepEqual(ways, angle === 0 ? [] : ["ground/door"]);
+      if (initial === undefined) initial = { lower, upper };
+      assert.deepEqual(upper, initial.upper);
+      if (angle === 0) assert.deepEqual(lower, initial.lower);
+      else assert.ok(Math.abs(lower.position.z - initial.lower.position.z) > 0.1);
     }
   } finally {
     compiler.close();
@@ -201,6 +297,217 @@ for (const kind of ["cube layers about two axes", "wagon uncoupled and recoupled
       compiler.close();
     }
   });
+
+test("street in three states diverts a loaded crossing only while the gate is shut", () => {
+  const cart = AutoMovieArchetypePart.model("cart", AutoMovieArchetypePart.use(block(0.6, 0.2, 0.4)));
+  const load = AutoMovieArchetypePart.model("load", AutoMovieArchetypePart.use(block(0.4, 0.2, 0.3)));
+  const inspect = (compiler: AutoMovieCompiler, offset: number) => {
+    const gate = (id: string, width: number, shift: number) => ({
+      ...passage(width), id, along: { offset: shift },
+    });
+    const plan = floorPlan([room("ground", [
+      gate("main", 0.9, offset), gate("narrow", 0.25, 0), gate("exit", 0.8, 1.3),
+    ])]);
+    const layout = sound(compiler.environment.compile(plan));
+    const center = (id: string) =>
+      sound(compiler.environment.anchor({ environment: layout, path: ["house", "ground", id] })).frame.position;
+    const main = center("main");
+    const exit = center("exit");
+    assert.ok(Math.abs(Math.abs(main.x) - Math.abs(offset)) < 0.001);
+    const portals = sound(compiler.environment.routeGraph(layout)).portals;
+    for (const [id, width] of [["main", 0.9], ["narrow", 0.25], ["exit", 0.8]] as const) {
+      const ways = portals.filter((portal) => portal.id.endsWith("/" + id + "/from"));
+      assert.equal(ways.length, 1);
+      assert.ok(Math.abs(ways[0]!.width - width) < 0.001);
+      assert.equal(ways[0]!.width >= 0.6, id !== "narrow");
+    }
+    // The barricade stays at the original opening when the wall is edited.
+    const street: IAutoMovieEnvironmentDeclaration = {
+      ...plan, axes: { gate: ["open", "closed"] }, choices: { gate: "open" },
+      entries: [...plan.entries, {
+        type: "place", id: "barrier", when: { axis: "gate", option: "closed" },
+        content: {
+          type: "mass", height: 1.2, finish: { color: "#885544" },
+          outline: { type: "rectangle", x: -1.3 * Math.sign(exit.x) - 0.45, z: -0.1, width: 0.9, depth: 0.2 },
+        },
+      }],
+    };
+    const cross = (x: number, blocked: boolean, close = 0.5, reopen = 1.5) => {
+      const staging: IAutoMovieStaging = {
+        type: "staging", id: "crossing", gravity: zero, clearance: null,
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, end: instant("end"),
+        bodies: [
+          { id: "street", rig: { type: "reference", target: "environment", id: plan.id }, fixed: true, start: start(0, 0, 0) },
+          { id: "cart", rig: ref("cart"), start: start(x, 0.4, -1) },
+          { id: "load", rig: ref("load"), start: start(x, 0.6, -1) },
+        ],
+        statements: [
+          { type: "instant", id: "begin", at: { type: "second", second: 0 } },
+          { type: "instant", id: "close", at: { type: "second", second: close } },
+          { type: "instant", id: "reopen", at: { type: "second", second: reopen } },
+          { type: "instant", id: "end", at: { type: "second", second: 2 } },
+          { type: "set", id: "shut", occurrence: ["street"], axis: "gate", to: "closed", at: instant("close") },
+          { type: "set", id: "restore", occurrence: ["street"], axis: "gate", to: "open", at: instant("reopen") },
+          {
+            type: "path", id: "through", during: { type: "interval", from: instant("begin"), to: instant("end") },
+            pace: { type: "eased" }, course: {
+              type: "points", frame: body("cart"), in: { type: "world" },
+              points: [-1, 1].map((z) => ({ place: { x, y: 0.4, z } })),
+              attitude: { type: "keyed", keys: [{ at: instant("begin"), rotation: level }] },
+            },
+          },
+          {
+            type: "relation", id: "loaded", meet: "frames", lead: 1,
+            a: { type: "offset", from: body("cart"), by: { position: { ...zero, y: 0.2 }, rotation: level } },
+            b: body("load"),
+            during: { type: "interval", from: instant("begin"), to: null },
+          },
+        ],
+      };
+      sound(compiler.replace([street, cart, load, staging]));
+      const result = compiler.staging.compile({ staging: staging.id });
+      const findings = result.success ? [] : result.errors.map(({ kind, reason }) => [kind, reason]);
+      assert.equal(result.success, !blocked, JSON.stringify(findings));
+      if (blocked) {
+        assert.equal(findings.length, 1);
+        assert.equal(findings[0]![0], "missed");
+        assert.match(findings[0]![1]!, /through.*barrier.*0\.5/);
+      }
+      assert.ok(result.value);
+      const { motion } = result.value;
+      const states = motion.environmentStates?.map(({ from, choices }) => [from, choices['["street"]']?.gate]);
+      assert.ok(states);
+      assert.deepEqual(states, [[0, "open"], [close, "closed"], [reopen, "open"]]);
+      const reader = sound(AutoMovieKinematicsMotionPlaying.prepare({ motion }));
+      const positions = [0, 1, 2].map((second) => {
+        const sample = reader.read({ second, side: "right" });
+        return ["cart", "load"].map((id) => {
+          const point = sample.bodies[motion.bodies.findIndex((entry) => entry.id === id)];
+          assert.ok(point?.type === "present");
+          assert.ok(Math.abs(point.frames[0]! - x) < 0.001);
+          assert.ok(Math.abs(point.frames[1]! - (id === "cart" ? 0.4 : 0.6)) < 0.001);
+          assert.ok(Math.abs(point.frames[2]! - (second - 1)) < 0.001);
+          return Array.from(point.frames.slice(0, 3));
+        });
+      });
+      return { findings, states, positions };
+    };
+    const before = cross(main.x, false, 1.65, 1.85);
+    const during = cross(main.x, true);
+    const after = cross(main.x, false, 0.15, 0.35);
+    assert.deepEqual(before.positions, during.positions);
+    assert.deepEqual(after.positions, during.positions);
+    const route = (gate: string) => {
+      const environment = sound(compiler.environment.compile({ ...street, choices: { gate } }));
+      const plan = compiler.environment.route({
+        environment, spacing: 0.2, most: 20_000,
+        from: { position: { x: main.x, y: 0, z: -1 } },
+        to: { position: { x: main.x, y: 0, z: 1 } },
+        body: {
+          shapes: [
+            { id: "cart", kind: "box", material: "wood", halfExtents: { x: 0.3, y: 0.1, z: 0.2 },
+              transform: { position: { ...zero, y: 0.4 }, rotation: level } },
+            { id: "load", kind: "box", material: "wood", halfExtents: { x: 0.2, y: 0.1, z: 0.15 },
+              transform: { position: { ...zero, y: 0.6 }, rotation: level } },
+          ],
+          contacts: [{ x: 0, z: 0 }], turning: { radius: 0, courses: [0, 90, 180, 270] },
+          slope: 0, step: 0, gap: 0.2,
+        },
+      });
+      if (!plan.success) assert.fail(JSON.stringify({ gate, offset, errors: plan.errors }));
+      const way = plan.value;
+      const crossing = way.pieces.find(({ from, to }) => from.position.z < 0 && to.position.z >= 0);
+      assert.ok(crossing, JSON.stringify(way));
+      // A straight segment crosses the dividing wall at z = 0. Neither cart orientation fits the narrow gate.
+      assert.equal(crossing.turn, 0);
+      const a = crossing.from.position;
+      const b = crossing.to.position;
+      const x = a.x + (b.x - a.x) * -a.z / (b.z - a.z);
+      if (gate === "closed") {
+        assert.ok(Math.abs(x - exit.x) <= 0.2, JSON.stringify({ x, exit, way }));
+        assert.ok(way.length > 4);
+      } else {
+        assert.ok(Math.abs(x - main.x) < 0.001);
+        assert.ok(Math.abs(way.length - 2) < 0.001);
+      }
+      return way;
+    };
+    const routes = during.states.map(([, gate]) => {
+      assert.ok(typeof gate === "string");
+      return route(gate);
+    });
+    assert.deepEqual(routes[0], routes[2]);
+    return { before, main: during, after, routes, exit: cross(exit.x, false) };
+  };
+  const compiler = new AutoMovieCompiler();
+  try {
+    const initial = inspect(compiler, -1.3);
+    for (const offset of [-1, -1.3]) {
+      const fresh = new AutoMovieCompiler();
+      try {
+        const current = inspect(compiler, offset);
+        assert.deepEqual(current, inspect(fresh, offset));
+        assert.deepEqual(current.exit, initial.exit);
+        if (offset === -1.3) assert.deepEqual(current, initial);
+        else assert.ok(Math.abs(current.main.positions[1]![1]![0]! - initial.main.positions[1]![1]![0]!) > 0.29);
+      } finally {
+        fresh.close();
+      }
+    }
+  } finally {
+    compiler.close();
+  }
+});
+
+test("a cave with a hut has a hollow beneath a separately reachable roof", () => {
+  let query = "compile";
+  const compiler = new AutoMovieCompiler();
+  try {
+    const finish = { color: "#777777" };
+    const hut = floorPlan([room("ground", [passage(1)])]);
+    for (const height of [6, 7, 6]) {
+      query = "compile";
+      const environment = sound(compiler.environment.compile({
+        ...hut, entries: [...hut.entries, {
+          type: "place", id: "vault", content: {
+            type: "enclosed", extrude: {
+              outline: { type: "rectangle", x: -3, z: -5, width: 6, depth: 10 },
+              base: 0, height: 4, floor: finish, wall: finish,
+            },
+          },
+        }, {
+          type: "place", id: "rock", place: { offset: { x: 0, y: -1, z: 0 } },
+          content: {
+            type: "mass", finish, height, hollows: [["vault"]],
+            outline: { type: "rectangle", x: -4, z: -6, width: 8, depth: 12 },
+          },
+        }, {
+          type: "place", id: "roof", place: { offset: { x: -4, y: height - 1, z: -6 } },
+          content: {
+            type: "terrain", width: 8, depth: 12, tolerance: 0.01, finish,
+            relief: { type: "plane", height: 0 }, hollows: [["vault"]],
+          },
+        }],
+      }));
+      query = "ground";
+      const ground = (spaceId: string, below: number) =>
+        sound(compiler.environment.ground({ environment, spaceId, x: 0, z: 1, below }))?.height;
+      assert.equal(ground("plan/rock", 1), 0);
+      assert.equal(ground("plan/roof", 1), 0);
+      assert.equal(ground("plan/roof", 8), height - 1);
+      query = "collisionWithin";
+      const rock = (y: number) => sound(compiler.environment.collisionWithin({
+        environment, bound: { min: { x: -0.1, y, z: 0.9 }, max: { x: 0.1, y: y + 0.1, z: 1.1 } },
+      })).some(({ entryId }) => entryId === "plan/rock/facade");
+      assert.equal(rock(1), false);
+      assert.equal(rock(4.5), true);
+    }
+  } catch (cause) {
+    throw new Error("Cave and roof query failed at " + query, { cause });
+  } finally {
+    compiler.close();
+  }
+});
 
 // A person carries a parcel across a threshold. The path is expressed in the
 // carrier frame, including when the floor turns or accelerates under the person.

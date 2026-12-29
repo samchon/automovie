@@ -14,7 +14,12 @@ export interface IAutoMovieEnvironmentHostOpening {
   /** Opening kind label for records and queries. */
   readonly kind: string;
 
-  /** Optional identifier of a declared host solid cut by this opening. */
+  /**
+   * Identifier of the declared solid to cut. For a building slab use
+   * `<entry>/<level>/<room>/floor` or `<entry>/<level>/<room>/ceiling`.
+   * Each name selects all remaining pieces of one slab after earlier cuts.
+   * A cut in a floor does not remove the ceiling below it. Omit for an inline host.
+   */
   readonly hostId?: string;
 
   /** Optional inline host solid geometry cut by this opening. */

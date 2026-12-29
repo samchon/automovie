@@ -70,7 +70,7 @@ export function teaService(
   sequence: IAutoMovieSequence;
   sound: IAutoMovieFilmSound;
 } {
-  const hall = { type: "room", room: "house/ground/hall" } as const;
+  const hall = { type: "room", room: ["house", "ground", "hall"] } as const;
   const counter = AutoMovieArchetypeTable.part({
     kind: "counter", height: 0.9, length: 1.6, depth: 0.6, mass: 40,
   });
@@ -82,7 +82,7 @@ export function teaService(
       {
         id: "kitchen", type: "place",
         content: AutoMovieEnvironmentRoom.furnishedRoom({
-          room: { type: "room", room: "house/ground/prep" },
+          room: { type: "room", room: ["house", "ground", "prep"] },
           pieces: [
             { id: "counter", model: counter, relation: { type: "at", at: { x: 0, z: -1 } } },
             {

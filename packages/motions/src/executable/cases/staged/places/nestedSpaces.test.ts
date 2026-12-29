@@ -1550,6 +1550,136 @@ test("reports an inconsistent stair connection and compiles after repair", () =>
   }
 });
 
+function boardingRide(route: "along" | "across" | "bend", gap: number, supplied: boolean) {
+  const car = A.leaf({
+    ...block(1, 0.5, 2, {}),
+    sites: {
+      running: { frame: frame(0, -0.25, 0), surface: { type: "point" } },
+      boarding: { frame: frame(0.5, 0, 0), surface: { type: "point" } },
+    },
+  });
+  const deck = A.leaf({
+    element: {
+      shape: { type: "box", width: 3, height: 0.25, depth: 3 },
+      weight: { type: "drawing" }, material: "steel", color: "#882244", roughness: 0.25,
+    },
+    ports: {
+      edge: { accepts: "base", frame: { xyz: [-1.5, 0.125, 0], xyzw: [0, Math.SQRT1_2, 0, Math.SQRT1_2] } },
+    },
+    sites: { top: { frame: frame(0, 0.125, 0), surface: { type: "rectangle", width: 3, depth: 3 } } },
+  });
+  const origin = { x: 0, y: 0, z: 0 };
+  const ride = AutoMovieEnvironmentRide.trackedRideSpace({
+    id: "line",
+    path: {
+      join: "straight",
+      points: route === "bend"
+        ? [origin, { x: 0, y: 0, z: 8 }, { x: 8, y: 0, z: 8 }]
+        : [origin, route === "along" ? { x: 0, y: 0, z: 16 } : { x: 16, y: 0, z: 0 }],
+    },
+    rail: { gauge: 1.25, width: 0.125, height: 0.25, segments: 4 },
+    platform: supplied ? { part: deck, gap } : {
+      width: 2, length: 3, thickness: 0.25, gap,
+      finish: { color: "#bb8899", roughness: 0.75, material: "wood" },
+    },
+    stations: [
+      { id: "start", at: 4, car: "first", boarding: "boarding", side: "+x", edge: "edge" },
+      { id: "end", at: 12, car: "second", boarding: "boarding", side: "+x", edge: "edge", gap: 0.2 },
+      { id: "fixed", frame: frame(-4, 1, 2) },
+    ],
+    cars: [
+      { id: "first", part: car, running: "running", rest: 4 },
+      { id: "second", part: car, running: "running", rest: 12 },
+    ],
+  });
+  return ride;
+}
+
+function rideInPark(ride: IAutoMoviePartSpace): IAutoMoviePartSpace {
+  return AutoMovieEnvironmentSpace.compose({
+    id: "grounds", places: [], children: [{
+      name: "line", frame: { xyz: [5, 3, 20], xyzw: [0, 1, 0, 0] }, space: ride,
+    }],
+  });
+}
+
+test("keeps a nested ride route and its stops aligned with each boarding edge through turns, edits and undo", () => {
+  const read = (session: AutoMovieCompiler, route: "along" | "across" | "bend", gap: number, supplied: boolean) => {
+    const ride = boardingRide(route, gap, supplied);
+    for (const place of ride.places.slice(2, 4)) assert.equal("frame" in place, false);
+    const env = session.environment;
+    const environment = requireFixture(env.compile({
+      type: "environment", id: "park", entries: [], space: rideInPark(ride),
+    }));
+    const track = requireFixture(env.track({ environment, path: ["line", "track"] }));
+    assert.deepEqual({ ...track.stops }, { start: 4, end: 12 });
+    const drawings = requireFixture(env.display(environment));
+    const fixed = requireFixture(env.anchor({ environment, path: ["line", "stops/fixed"] }));
+    assert.deepEqual(fixed.frame.position, { x: 9, y: 4, z: 18 });
+    const width = supplied ? 3 : 2;
+    return ["start", "end"].map((id, index) => {
+      const path = ["line", "stops/" + id] as const;
+      const place = environment.placements.find((one) => one.path[0] === "line" && one.path[1] === path[1]);
+      assert.ok(place?.bounds);
+      const draw = drawings.find((one) => one.placement === place.id);
+      assert.ok(draw);
+      assert.equal(draw.model.materials[0]!.roughness, supplied ? 0.25 : 0.75);
+      const top = requireFixture(env.anchor({ environment, path: [...path, "top"] })).frame;
+      const boarding = requireFixture(env.anchor({
+        environment, path: ["line", index ? "second" : "first", "boarding"],
+      })).frame.position;
+      const across = route === "across" || (route === "bend" && index === 1);
+      const expectedGap = index ? 0.2 : gap;
+      const offset = 0.5 + expectedGap + width / 2;
+      const x = across ? (route === "bend" || index === 0 ? 1 : -7) : 5 - offset;
+      const z = across ? (route === "bend" ? 12 : 20) + offset : index ? 8 : 16;
+      for (const [actual, expected] of [
+        [place.frame.position.x, x], [place.frame.position.y, 3.125], [place.frame.position.z, z],
+        [top.position.x, x], [top.position.y, 3.25], [top.position.z, z],
+        [place.bounds.max.y, boarding.y], [place.bounds.max.y, top.position.y],
+        [across ? place.bounds.min.z - boarding.z : boarding.x - place.bounds.max.x, expectedGap],
+        [across ? boarding.x : boarding.z, across ? x : z],
+        [across ? place.bounds.max.z - place.bounds.min.z : place.bounds.max.x - place.bounds.min.x, width],
+      ] as const) assert.ok(nclose(actual, expected, 1e-9), route + " " + id + ": " + actual + " vs " + expected);
+      return { top, bounds: place.bounds, material: draw.model.materials[0]!.baseColor };
+    });
+  };
+  const compiler = new AutoMovieCompiler();
+  const fresh = new AutoMovieCompiler();
+  try {
+    const original = read(compiler, "along", 0.1, false);
+    const moved = read(compiler, "along", 0.3, false);
+    assert.deepEqual(original[1], moved[1]);
+    read(compiler, "across", 0.1, false);
+    const bent = read(compiler, "bend", 0.1, false);
+    const edited = read(compiler, "bend", 0.1, true);
+    assert.notDeepEqual(bent[0]!.material, edited[0]!.material);
+    assert.deepEqual(edited, read(fresh, "bend", 0.1, true));
+    assert.deepEqual(read(compiler, "along", 0.1, false), original);
+  } finally {
+    fresh.close();
+    compiler.close();
+  }
+});
+
+test("keeps a nested ride route and its stops when a car moves and locates a missing stop without losing its sibling", () => {
+  const ride = boardingRide("bend", 0.1, true);
+  const space = rideInPark(ride);
+  const staged = requireFixture(AutoMovieGeometryModel.resolvePartSpace({
+    space, replacedPaths: [["line", "first"]],
+  }));
+  assert.deepEqual(staged.replacedPaths, [["line", "first"]]);
+  assert.deepEqual(staged.occurrences.map(({ activeStatic }) => activeStatic), [false, true, true, true, true]);
+  const way = ride.ways![0]!;
+  const missing = rideInPark({ ...ride, ways: [{ ...way, stops: way.stops!.slice(1) }] });
+  const result = AutoMovieGeometryModel.resolvePartSpace({ space: missing });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map(({ kind, segments }) => [kind, ...segments]), [
+    ["reference", "children", 0, "space", "places", 2, "atStop", "stop"],
+  ]);
+  assert.ok(result.value?.occurrences.some(({ path, activeStatic }) => activeStatic && path[1] === "stops/end"));
+});
+
 function stationRide(length: number, gauge: number, rest: number, count = 2) {
   const car = AutoMovieArchetypeCoasterCar.part();
   return AutoMovieEnvironmentRide.trackedRideSpace({
@@ -2755,6 +2885,98 @@ test("verifies staged ride car replacement removes its static obstacle during sc
     assert.deepEqual(resting.pair, ["inspector", "coaster/lead"]);
     const away = verdict(true);
     assert.equal(away.type, "clear", JSON.stringify(away));
+  } finally {
+    compiler.close();
+  }
+});
+
+test("keeps a nested ride route and its stops through a missing stop report and its repair", () => {
+  const ride = boardingRide("bend", 0.1, true);
+  const space = rideInPark(ride);
+  const way = ride.ways![0]!;
+  const missing = rideInPark({ ...ride, ways: [{ ...way, stops: way.stops!.slice(1) }] });
+  const read = (compiler: AutoMovieCompiler, edited: boolean) => {
+    const built = compiler.environment.compile({
+      type: "environment", id: "park", entries: [], space: edited ? missing : space,
+    });
+    const errors = built.success ? [] : built.errors;
+    assert.equal(built.success, !edited, JSON.stringify(errors));
+    if (edited) {
+      const locations = errors.flatMap((error) => [error, ...(error.causes ?? [])])
+        .filter(({ kind }) => kind === "reference").map(({ path }) => path);
+      assert.deepEqual(locations, ["$.space.children[0].space.places[2].atStop.stop"]);
+    }
+    assert.ok(built.value);
+    const sibling = requireFixture(compiler.environment.anchor({
+      environment: built.value, path: ["line", "stops/end", "top"],
+    }));
+    return { sibling: sibling.frame, errors, warnings: built.warnings };
+  };
+  const compiler = new AutoMovieCompiler();
+  const fresh = new AutoMovieCompiler();
+  try {
+    const before = read(compiler, false);
+    const changed = read(compiler, true);
+    assert.deepEqual(changed.sibling, before.sibling);
+    assert.deepEqual(changed, read(fresh, true));
+    assert.deepEqual(read(compiler, false), before);
+  } finally {
+    fresh.close();
+    compiler.close();
+  }
+});
+
+test("reports signed doorway dimensions before cutting", () => {
+  const path = ["house", "ground", "doorway"] as const;
+  const installation = {
+    path, use: framelessDoubleOpening(1.2, 2.1, 0.04), mount: "mount",
+    passage: "passage", controls: ["leftSwing", "rightSwing"],
+  };
+  const room = (width: number, height: number, polygon = false) =>
+    AutoMovieEnvironmentSpace.compose({
+      id: "room", layout: twoRoomLayout(1.2, 2.1), places: [],
+      openings: [polygon
+        ? AutoMovieEnvironmentSite.opening({
+            ...installation, cut: [[-0.6, 0], [-0.6, 2.1], [0.6, 2.1], [0.6, 0]],
+          })
+        : AutoMovieEnvironmentSite.opening({ ...installation, width, height })],
+    });
+  const neighbor = room(1.2, 2.1, true);
+  const wing = (width: number, height: number) => AutoMovieEnvironmentSpace.compose({
+    id: "wing", places: [], children: [
+      { name: "west", frame: frame(-5, 0, 0), space: room(width, height) },
+      { name: "east", frame: frame(5, 0, 0), space: neighbor },
+    ],
+  });
+  const compiler = new AutoMovieCompiler();
+  try {
+    const valid = wing(1.2, 2.1);
+    const open = { leftSwing: 90, rightSwing: -90 };
+    const read = (space: IAutoMoviePartSpace, side: string) =>
+      compiler.parts.passage(space, [side, ...path], open);
+    const initial = read(valid, "west");
+    assert.ok(nclose(passageArea(requireFixture(initial)), 1.16 * 2.1, 1e-9));
+
+    const east = read(valid, "east");
+    assert.ok(nclose(passageArea(requireFixture(east)), 1.16 * 2.1, 1e-9));
+    for (const width of [1.2, 0, -1.2]) for (const height of [2.1, 0, -2.1]) {
+      if (width > 0 && height > 0) continue;
+      const space = wing(width, height);
+      const resolved = AutoMovieGeometryModel.resolvePartSpace({ space });
+      assert.ok(!resolved.success && resolved.value);
+      const cut = ["children", 0, "space", "openings", 0, "cut"];
+      assert.deepEqual(resolved.errors.map(({ kind, segments }) => [kind, ...segments]), [
+        ...(width <= 0 ? [["range", ...cut, "width"]] : []),
+        ...(height <= 0 ? [["range", ...cut, "height"]] : []),
+      ]);
+      const refused = read(space, "west");
+      assert.ok(!refused.success && refused.value === null);
+      const retained = read(space, "east");
+      assert.ok(!retained.success);
+      assert.deepEqual(retained.value, east.value);
+      assert.deepEqual(read(valid, "west"), initial);
+      assert.deepEqual(read(valid, "east"), east);
+    }
   } finally {
     compiler.close();
   }

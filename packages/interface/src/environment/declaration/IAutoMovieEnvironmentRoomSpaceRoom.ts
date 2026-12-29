@@ -7,6 +7,6 @@ export interface IAutoMovieEnvironmentRoomSpaceRoom {
   /** Discriminator. */
   type: "room";
 
-  /** The room's anchor, such as `house/ground/kitchen`. */
-  room: string;
+  /** Three literal names in the same layout. A slash belongs to its name. */
+  room: readonly [building: string, level: string, room: string];
 }

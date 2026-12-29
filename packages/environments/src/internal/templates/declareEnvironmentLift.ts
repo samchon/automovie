@@ -34,13 +34,8 @@ export function declareEnvironmentLift(
     ]),
   );
   const [first = ""] = ways.keys();
-  // An entrance that the car has not is told at the stop, with the sites that it has.
-  const wayOf = (
-    stop: AutoMovieEnvironmentLayout.ILiftStop | undefined,
-  ): Omit<AutoMovieEnvironmentLayout.ILiftEntrance, "joints"> & { readonly joints: readonly string[] } => {
-    const name: string = (typeof stop === "object" ? stop.entrance : undefined) ?? first;
-    return ways.get(name) ?? { site: name, joints: [] };
-  };
+  const entranceOf = (stop: AutoMovieEnvironmentLayout.ILiftStop): string =>
+    typeof stop === "number" ? first : stop.entrance ?? first;
   const runs: string | undefined = input.runs ?? ways.get(first)?.site;
   const plate = call && {
     ...call,
@@ -73,7 +68,7 @@ export function declareEnvironmentLift(
         ...(runs === undefined ? {} : { runs }),
         rest: rest.stop,
         open: rest.doors === "open",
-        joints: wayOf(stops[rest.stop]).joints,
+        entrances: Object.fromEntries([...ways].map(([name, { site, joints }]) => [name, { site, joints }])),
       },
     ],
     casing: {
@@ -82,7 +77,8 @@ export function declareEnvironmentLift(
       finish: build.shaft ?? LIFT_FINISHES.shaft,
     },
     stops: Object.entries(stops).map(([id, stop]): IAutoMovieEnvironmentCarrierStop => {
-      const { site, doors } = wayOf(stop);
+      const entrance = entranceOf(stop);
+      const doors = ways.get(entrance)?.doors;
       return {
         id,
         at: typeof stop === "number"
@@ -90,7 +86,8 @@ export function declareEnvironmentLift(
           : stop.anchor === undefined
             ? stop.height
             : stop.anchor,
-        site,
+        type: "entrance",
+        entrance,
         gap,
         landing: {
           depth: landingDepth,
@@ -102,7 +99,9 @@ export function declareEnvironmentLift(
       };
     }),
     couplings: Object.entries(stops).flatMap(([id, stop]): IAutoMovieEnvironmentCoupling[] => {
-      const { joints, doors } = wayOf(stop);
+      const way = ways.get(entranceOf(stop));
+      if (!way) return [];
+      const { joints, doors } = way;
       const landing: readonly string[] = doors?.joints ?? [];
       return landing.slice(0, joints.length).map((joint, i) => ({
         type: "sum",

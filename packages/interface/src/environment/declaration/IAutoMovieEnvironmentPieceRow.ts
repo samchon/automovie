@@ -1,3 +1,4 @@
+import type { IAutoMovieEnvironmentModelSource } from "./IAutoMovieEnvironmentModelSource";
 import type { IAutoMovieEnvironmentPiece } from "./IAutoMovieEnvironmentPiece";
 import type { IAutoMovieEnvironmentSpan } from "./IAutoMovieEnvironmentSpan";
 
@@ -67,6 +68,13 @@ export namespace IAutoMovieEnvironmentPieceRow {
      */
     keys: readonly string[];
 
+    /**
+     * Replace a supplied model by literal group key and then piece id. Absent
+     * entries keep the shared model. Relations, identities and order stay put.
+     * The run fits the actual extents of each group.
+     */
+    readonly byKey?: Readonly<Record<string, Readonly<Record<string, IAutoMovieEnvironmentModelSource>>>>;
+
     /** Forbidden when {@link keys} is supplied. */
     count?: never;
   }
@@ -80,6 +88,9 @@ export namespace IAutoMovieEnvironmentPieceRow {
      * @minimum 1
      */
     count: number;
+
+    /** Only explicitly keyed groups accept model replacements. */
+    readonly byKey?: never;
 
     /** Forbidden when {@link count} is supplied. */
     keys?: never;

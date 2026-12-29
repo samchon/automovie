@@ -1,4 +1,5 @@
-import { AutoMovieEnvironmentFeature,AutoMovieEnvironmentLayout } from "@automovie/environments";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieEnvironmentFeature, AutoMovieEnvironmentLayout, AutoMovieEnvironmentLift } from "@automovie/environments";
 import { environmentCompiler } from "./environmentCompiler";
 import { environmentAnchor } from "./environmentAnchor";
 import { compileEnvironment } from "./compileEnvironment";
@@ -100,13 +101,158 @@ describe("a lift of the stock elevator", (): void => {
     }
   });
 
+  test("distinguishes a lift entrance from a deck site", () => {
+    const read = (compiler: AutoMovieCompiler, lift: IAutoMovieEnvironmentCarrier) => {
+      const answer = compiler.environment.compile({
+        type: "environment", id: "yard", entries: [{ type: "place", id: "lift", content: lift }],
+      });
+      const environment = answer.value;
+      assert.ok(environment, JSON.stringify(answer.success ? [] : answer.errors));
+      const paths = environment.placements.map(({ path }) => path.join("/"));
+      for (const id of ["cab", "stops/lobby/landing", "stops/lobby/doors", "stops/lobby/call"])
+        assert.ok(paths.includes("lift/" + id), JSON.stringify(paths));
+      const call = requireFixture(compiler.environment.anchor({
+        environment, path: ["lift", "stops", "lobby", "call"],
+      }));
+      const fixture = requireFixture(compiler.environment.fixture({ environment, path: ["lift"] }));
+      assert.ok(fixture.stops && fixture.stops.some(({ id, occupied, open }) => id === "lobby" && occupied && open));
+      return {
+        findings: answer.success ? [] : answer.errors.map(({ segments, feasible, reason }) => ({ segments, feasible, reason })),
+        car: environment.placements.map(({ path, frame, bounds }) => ({ path, frame, bounds })),
+        stops: fixture.stops, call: call.frame, couplings: lift.couplings,
+      };
+    };
+    const compiler = new AutoMovieCompiler();
+    try {
+      let original: ReturnType<typeof read> | undefined;
+      for (const [width, door, callHeight] of [[2.4, 1.05, 1], [2.6, 1.06, 1.1], [2.4, 1.05, 1]] as const) {
+        let ordered: ReturnType<typeof read> | undefined;
+        const { entrances: { front, rear }, car, call } = AutoMovieArchetypeElevator.lift({
+          width, door, callHeight, mass: 750, wall: 0.05, leaf: 0.03, rear: true,
+        }, 31);
+        assert.ok(rear);
+        const lobby = { type: "height", entrance: "front", height: 0 } as const;
+        const roof = { type: "height", entrance: rear.site, height: 8 } as const;
+        for (const state of ["both", "absent", "missingSite", "reordered", "both"] as const) {
+          const back = state === "missingSite" ? { ...rear, site: "missing" } : rear;
+          const props = {
+            car, call, runs: front.site,
+            entrances: state === "absent" ? { front } : state === "reordered"
+              ? { [rear.site]: back, front } : { front, [rear.site]: back },
+            stops: { lobby, roof }, rest: { stop: "lobby", doors: "open" },
+            gap: 0.05, landingDepth: 1.5, unlocking: 0.35,
+            build: { wall: 0.05, slab: 0.05, shaft: { color: "#eeeeee" }, landing: { color: "#aaaaaa" } },
+          } as const;
+          const layout = AutoMovieEnvironmentLayout.lift(props);
+          const direct = AutoMovieEnvironmentLift.lift(props);
+          assert.deepEqual(direct, layout);
+          const fresh = new AutoMovieCompiler();
+          try {
+            const result = read(compiler, layout);
+            assert.deepEqual(read(fresh, direct), result);
+            const at = result.stops.find(({ id }) => id === "lobby")!;
+            assert.ok(nclose(result.call.position.y - at.frame.position.y, callHeight, 1e-9));
+            if (state === "both" || state === "reordered") {
+              ordered ??= result;
+              assert.deepEqual(result, ordered);
+              original ??= result;
+              if (width === 2.4) assert.deepEqual(result, original);
+              else {
+                const extent = (lift: typeof result, path: string) => {
+                  const box = lift.car.find((p) => p.path.join("/") === path)!.bounds!;
+                  return box.max.x - box.min.x;
+                };
+                for (const path of ["lift/cab", "lift/stops/lobby/doors"])
+                  assert.ok(extent(result, path) > extent(original, path), path);
+              }
+            }
+            if (state === "absent") {
+              assert.deepEqual(result.findings.map(({ segments }) => segments.slice(-3)), [["stops", "roof", "entrance"]]);
+              assert.deepEqual(result.findings[0]!.feasible, { kind: "alternatives", values: ["front"] });
+              assert.ok(result.findings[0]!.reason.includes(rear.site));
+            } else if (state === "missingSite") {
+              assert.ok(result.findings.some(({ segments }) => segments.at(-1) === "site" && segments.includes(rear.site)),
+                JSON.stringify(result.findings));
+            } else assert.deepEqual(result.findings, []);
+            const good = state === "both" || state === "reordered";
+            assert.deepEqual(result.stops.map(({ id }) => id), good ? ["lobby", "roof"] : ["lobby"]);
+            assert.equal(result.car.some(({ path }) => path.join("/") === "lift/stops/roof/doors"), good);
+            assert.equal(result.couplings?.length, state === "absent" ? front.joints.length : front.joints.length + rear.joints.length);
+          } finally {
+            fresh.close();
+          }
+        }
+      }
+    } finally {
+      compiler.close();
+    }
+  });
+
+  test("distinguishes a lift entrance from a deck site when opening the coupled leaves", () => {
+    const read = (compiler: AutoMovieCompiler, stop: string, doors: "closed" | "open") => {
+      const supplied = AutoMovieArchetypeElevator.lift({
+        width: 2.4, door: 1.05, mass: 750, wall: 0.05, leaf: 0.03, rear: true,
+      }, 31);
+      const props = {
+        ...supplied, rest: { stop, doors }, gap: 0.05, landingDepth: 1.5, unlocking: 0.35,
+        stops: { lobby: 0, roof: { type: "height", height: 8, entrance: "rear" } },
+        build: { wall: 0.05, slab: 0.05, shaft: { color: "#eeeeee" }, landing: { color: "#aaaaaa" } },
+      } as const;
+      const measure = (content: IAutoMovieEnvironmentCarrier) => {
+        const environment = requireFixture(compiler.environment.compile({
+          type: "environment", id: "yard", entries: [{ type: "place", id: "lift", content }],
+        }));
+        // The landing declares no physics. Compare the posed leaves in each doorway's local drawing.
+        const drawings = requireFixture(compiler.environment.display(environment));
+        const pair = (path: string, names: readonly string[]) => {
+          const drawing = drawings.find(({ placement }) => placement === "yard/lift/" + path);
+          assert.ok(drawing, path);
+          return names.map((name) => {
+            const leaf = drawing.model.parts.find(({ id }) => id === name + "-leaf");
+            assert.ok(leaf?.transform, JSON.stringify({ path, name, ids: drawing.model.parts.map(({ id }) => id) }));
+            return leaf.transform.translation.x;
+          }).sort((a, b) => a - b);
+        };
+        const front = ["leftDoor", "rightDoor"];
+        return ["lobby", "roof"].map((level) => {
+          const landing = pair("stops/" + level + "/doors", front);
+          const car = pair("cab", level === "lobby" ? front : ["rearLeftDoor", "rearRightDoor"]);
+          const distance = level === stop && doors === "open" ? 1.05 * 0.75 : 1.05 * 0.25;
+          for (const centres of [landing, car])
+            assert.ok(nclose(centres[0]!, -distance, 1e-9) && nclose(centres[1]!, distance, 1e-9),
+              JSON.stringify({ stop, doors, level, landing, car, distance }));
+          return { landing, car };
+        });
+      };
+      const result = measure(AutoMovieEnvironmentLayout.lift(props));
+      assert.deepEqual(measure(AutoMovieEnvironmentLift.lift(props)), result);
+      return result;
+    };
+    const compiler = new AutoMovieCompiler();
+    try {
+      for (const stop of ["lobby", "roof", "lobby"]) {
+        const closed = read(compiler, stop, "closed");
+        const open = read(compiler, stop, "open");
+        assert.notDeepEqual(open, closed);
+        assert.deepEqual(read(compiler, stop, "closed"), closed);
+      }
+    } finally {
+      compiler.close();
+    }
+  });
+
   test("lets one leave a car with two doors at the end that each stop names", (): void => {
     const content = lift({
       stops: { lobby: 0, roof: { type: "height", height: 8, entrance: "rear" }, deck: 4 },
       gap: 0.09,
       car: { mass: 750, wall: 0.05, leaf: 0.03, width: 2.6, rear: true, leaves: [{ width: 0.5, to: "left" }, { width: 0.5, to: "left" }] },
     });
-    assert.deepEqual(content.cars[0]!.joints, ["rearLeftDoor2", "rearLeftDoor"]);
+    const car = content.cars[0]!;
+    assert.equal(car.rest, "roof");
+    const landing = content.stops?.find(({ id }) => id === car.rest);
+    assert.ok(landing?.type === "entrance" && landing.entrance === "rear");
+    assert.equal("site" in landing, false);
+    assert.deepEqual(car.entrances?.[landing.entrance]?.joints, ["rearLeftDoor2", "rearLeftDoor"]);
     const place = compile(content);
     const [lobby, roof] = ["lobby", "roof"].map((id) => environmentAnchor(place, "lift", "stops", id));
     // The way out of the rear door turns back.

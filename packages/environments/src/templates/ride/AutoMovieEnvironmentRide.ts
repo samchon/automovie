@@ -160,7 +160,7 @@ export namespace AutoMovieEnvironmentRide {
   }
 
   /** One waiting platform station positioned in a tracked ride space. */
-  export interface IRideStationPlacement {
+  export interface IFramedStation {
     /** Literal station identifier, placed under `stops/<id>`. */
     readonly id: string;
 
@@ -174,6 +174,15 @@ export namespace AutoMovieEnvironmentRide {
     readonly location?: IAutoMovieCompilerLocation;
   }
 
+  export type IRideStationPlacement =
+    | (IFramedStation & { readonly car?: never; readonly boarding?: never; readonly side?: never; readonly edge?: never; readonly gap?: never })
+    | (Omit<IAutoMoviePartPlacement.IStopBinding, "way" | "stop"> & {
+        readonly id: string;
+        readonly at: number;
+        readonly frame?: never;
+        readonly location?: IAutoMovieCompilerLocation;
+      });
+
   /** Input composing a tracked amusement ride as a reusable `IAutoMoviePartSpace`. */
   export interface ITrackedRideSpaceProps {
     /** Literal identifier of the ride space declaration. */
@@ -186,7 +195,7 @@ export namespace AutoMovieEnvironmentRide {
     readonly rail: AutoMovieEnvironmentTrack.IRail;
 
     /** Waiting platform dimensions and finish. */
-    readonly platform: IPlatform;
+    readonly platform: IPlatform | { readonly part: IRidePartSlot; readonly gap?: number };
 
     /** Named ride cars placed once each in `places` for single-ownership staging replacement. */
     readonly cars: readonly IRideCarPlacement[];

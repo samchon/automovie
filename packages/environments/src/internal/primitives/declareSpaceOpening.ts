@@ -12,30 +12,15 @@ import { asPartUse } from "./asPartUse";
 export function declareSpaceOpening(
   input: AutoMovieEnvironmentSite.IOpeningProps,
 ): IAutoMoviePartOpening {
-  const cut: readonly (readonly [number, number])[] =
-    input.cut !== undefined
-      ? input.cut
-      : rectangularCut(input.width, input.height);
   return {
     path: input.path,
     use: asPartUse(input.use),
     mount: input.mount,
-    cut,
+    cut: input.cut !== undefined
+      ? input.cut
+      : { type: "rectangle", width: input.width, height: input.height },
     ...(input.passage === undefined ? {} : { passage: input.passage }),
     controls: input.controls,
     ...(input.location === undefined ? {} : { location: input.location }),
   };
-}
-
-function rectangularCut(
-  width: number,
-  height: number,
-): readonly (readonly [number, number])[] {
-  const halfWidth: number = width / 2;
-  return [
-    [-halfWidth, 0],
-    [halfWidth, 0],
-    [halfWidth, height],
-    [-halfWidth, height],
-  ];
 }

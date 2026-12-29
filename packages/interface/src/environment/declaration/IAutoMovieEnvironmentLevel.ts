@@ -1,4 +1,5 @@
 import type { IAutoMovieEnvironmentOpening } from "./IAutoMovieEnvironmentOpening";
+import type { IAutoMovieEnvironmentPlanPoint } from "./IAutoMovieEnvironmentPlanPoint";
 import type { IAutoMovieEnvironmentRoom } from "./IAutoMovieEnvironmentRoom";
 import type { IAutoMovieEnvironmentWall } from "./IAutoMovieEnvironmentWall";
 
@@ -18,7 +19,9 @@ export interface IAutoMovieEnvironmentLevel {
    * Height of the finished floor above the building's origin, metres. Absent, the
    * lowest storey lies at 0 and every other two slabs above the ceiling below it,
    * which are that ceiling's slab and this floor's, or its own slab above a storey
-   * without a ceiling; a stated floor lies no lower than that.
+   * without a ceiling. Explicit elevations allow overlapping height ranges.
+   * Only positive penetration between the finished solids of distinct levels
+   * is a clash. Face contact and a floor in an empty volume are allowed.
    */
   elevation?: number;
 
@@ -36,9 +39,26 @@ export interface IAutoMovieEnvironmentLevel {
    */
   rooms: readonly IAutoMovieEnvironmentRoom[];
 
+  /**
+   * Shared wall centre lines by literal name on this level's XZ plan, in metres.
+   * Omit for independently drawn outlines. A room can follow either direction.
+   */
+  readonly edges?: Readonly<Record<string, IAutoMovieEnvironmentLevel.IEdge>>;
+
   /** Walls that differ from the building's. */
   walls?: readonly IAutoMovieEnvironmentWall[];
 
   /** Doors, windows and passages. */
   openings?: readonly IAutoMovieEnvironmentOpening[];
+}
+
+export namespace IAutoMovieEnvironmentLevel {
+  /** A directed segment or the circular arc from the first end through a third point to the other end. */
+  export type IEdge = {
+    readonly from: IAutoMovieEnvironmentPlanPoint;
+    readonly to: IAutoMovieEnvironmentPlanPoint;
+  } & (
+    | { readonly type: "line"; readonly through?: never }
+    | { readonly type: "arc"; readonly through: IAutoMovieEnvironmentPlanPoint }
+  );
 }

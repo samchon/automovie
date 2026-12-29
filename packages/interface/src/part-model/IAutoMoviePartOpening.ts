@@ -1,5 +1,6 @@
 import type { IAutoMovieCompilerLocation } from "../compiler/IAutoMovieCompilerLocation";
 import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovieModelDeclaration";
+import type { IAutoMoviePartOpeningRectangle } from "./IAutoMoviePartOpeningRectangle";
 import type { IAutoMoviePartUse } from "./IAutoMoviePartUse";
 
 /**
@@ -24,9 +25,13 @@ export interface IAutoMoviePartOpening {
   readonly mount: string;
 
   /**
-   * Ordered rim vertices `[x, y]` of the wall cut in wall-plane metres (`+X` across, `+Y` up).
+   * Rectangle dimensions or ordered rim vertices `[x, y]` in wall-plane metres
+   * (+X across, +Y up). Either winding is valid for an explicit rim.
    */
-  readonly cut: IAutoMovieModelDeclaration.IBind<readonly (readonly [number, number])[], string>;
+  readonly cut: IAutoMovieModelDeclaration.IBind<
+    IAutoMoviePartOpeningRectangle | readonly (readonly [number, number])[],
+    string
+  >;
 
   /**
    * Optional public site name on `use` identifying the passable region.

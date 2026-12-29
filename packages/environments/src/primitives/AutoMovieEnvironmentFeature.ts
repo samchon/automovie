@@ -92,7 +92,7 @@ export namespace AutoMovieEnvironmentFeature {
 
   /** A walkable span between two scoped world anchors, over any further ones. */
   export interface IPassageProps
-    extends Readonly<Pick<IAutoMovieEnvironmentPassage, "form" | "over" | "direction">> {
+    extends Readonly<Pick<IAutoMovieEnvironmentPassage, "form" | "over" | "direction" | "support">> {
     /** First world anchor, in centreline position at its landing surface. */
     readonly from: IPassageEndpoint;
     /** Second world anchor, in centreline position at its landing surface. */

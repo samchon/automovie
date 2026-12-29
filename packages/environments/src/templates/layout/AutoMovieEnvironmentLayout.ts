@@ -2,6 +2,7 @@ import type {
   IAutoMovieEnvironmentCarrierFitting,
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentFinish,
+  IAutoMovieEnvironmentLevel,
   IAutoMovieEnvironmentModelSource,
   IAutoMovieEnvironmentOpening,
   IAutoMovieEnvironmentOpeningFillModel,
@@ -40,7 +41,7 @@ export namespace AutoMovieEnvironmentLayout {
     /** Room relationship selected by this opening. */
     readonly between: IBuildingOpeningBetween;
     /** Exact XZ wall segment when the room pair identifies multiple walls. */
-    readonly edge?: IBuildingOpeningEdge;
+    readonly edge?: string | IBuildingOpeningEdge;
     /**
      * Signed offset in metres from the selected wall's centre along its local
      * +X.
@@ -104,6 +105,15 @@ export namespace AutoMovieEnvironmentLayout {
     /** Clear height up from the floor, in metres. */
     readonly height: number;
 
+    /** Named segments and arcs shared by this level's rooms and openings. */
+    readonly edges?: IAutoMovieEnvironmentLevel["edges"];
+
+    /** Changes to the walls identified by room pair or named edge. */
+    readonly walls?: IAutoMovieEnvironmentLevel["walls"];
+
+    /** Omit the ceiling when true. */
+    readonly open?: boolean;
+
     /** Named regions, with at least one room. */
     readonly rooms: Readonly<
       Record<string, IAutoMovieEnvironmentBuildingFootprint>
@@ -126,7 +136,7 @@ export namespace AutoMovieEnvironmentLayout {
      * dull and no metal where this states nothing.
      */
     readonly finish?: Omit<IAutoMovieEnvironmentFinish, "color">;
-    /** Levels in bottom-to-top order with nonoverlapping vertical interiors. */
+    /** Storeys in floor order. Explicit heights may overlap where solids stay separate. */
     readonly levels: readonly IBuildingLevel[];
     /** Wall thickness in metres, centred on each plan edge. */
     readonly wallThickness: number;

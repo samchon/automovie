@@ -32,6 +32,12 @@ export interface IAutoMovieEnvironmentSpaceLink {
   /** Optional clear passage height in metres. */
   readonly height?: number;
 
-  /** Optional nominal traversal duration in seconds. */
+  /**
+   * Nominal uninterrupted traversal time in finite, nonnegative seconds on
+   * the motion clock. Applies to each allowed direction. Omission leaves the
+   * route link without a default duration.
+   *
+   * @minimum 0
+   */
   readonly duration?: number;
 }

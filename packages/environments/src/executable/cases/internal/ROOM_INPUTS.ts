@@ -1,32 +1,34 @@
 import type { AutoMovieEnvironmentFixture } from "../../../index";
 import { plainBox } from "../../../internal/test/place-changes/plainBox";
 
-/** Freestanding volumes for the house, in metres relative to each room centre. */
 function piece(
-  id: string, size: readonly [number, number, number], x: number, z: number,
+  id: string,
+  size: readonly [number, number, number],
+  relation: AutoMovieEnvironmentFixture.IProps["relation"],
 ): AutoMovieEnvironmentFixture.IProps {
-  return { id, model: plainBox(size), relation: { type: "at", at: { x, z } } };
+  return { id, model: plainBox(size), relation };
 }
 
 export const ROOM_INPUTS = {
   living: [
-    piece("sofa", [1.8, 0.8, 0.8], 0.5, -1.7),
-    piece("coffee", [1, 0.43, 0.55], 0.5, -0.55),
-    piece("bookcase", [1.3, 1.9, 0.35], 0.5, 2),
+    piece("sofa", [1.8, 0.8, 0.8], { type: "wall", wall: "-z" }),
+    piece("coffee", [1, 0.43, 0.55], { type: "beside", piece: "sofa", side: "front", gap: 0.5 }),
+    piece("bookcase", [1.3, 1.9, 0.35], { type: "wall", wall: "+z" }),
   ],
   kitchen: [
-    piece("counter", [1.8, 0.9, 0.6], 0.5, 1.4),
-    piece("cabinet", [0.8, 1.8, 0.6], 2, 1.4),
-    piece("island", [1.2, 0.9, 0.65], 0.5, -0.6),
+    piece("counter", [1.8, 0.9, 0.6], { type: "wall", wall: "+z" }),
+    piece("cabinet", [0.8, 1.8, 0.6], { type: "next", piece: "counter", gap: 0.2 }),
+    piece("island", [1.2, 0.9, 0.65], { type: "beside", piece: "counter", side: "front", gap: 1.1 }),
+    piece("tray", [0.4, 0.04, 0.3], { type: "on", piece: "counter", site: "top" }),
   ],
   bedroom: [
-    piece("bed", [1.5, 0.5, 2], 0.4, -1.2),
-    piece("chest", [0.7, 0.8, 0.45], 2, 1.8),
-    piece("nightstand", [0.5, 0.6, 0.5], 1.7, -1.8),
+    piece("bed", [1.5, 0.5, 2], { type: "wall", wall: "-z" }),
+    piece("chest", [0.7, 0.8, 0.45], { type: "wall", wall: "+z" }),
+    piece("nightstand", [0.5, 0.6, 0.5], { type: "next", piece: "bed", gap: 0.3 }),
   ],
   office: [
-    piece("desk", [1.3, 0.74, 0.7], 0.6, -1.3),
-    piece("seat", [0.55, 0.85, 0.55], 0.6, -0.4),
-    piece("cabinet", [1, 1.1, 0.45], 1.6, 1.45),
+    piece("desk", [1.3, 0.74, 0.7], { type: "wall", wall: "-z" }),
+    piece("seat", [0.55, 0.85, 0.55], { type: "beside", piece: "desk", side: "front", gap: 0.3, faces: "toward" }),
+    piece("cabinet", [1, 1.1, 0.45], { type: "wall", wall: "+z" }),
   ],
 };

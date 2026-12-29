@@ -27,7 +27,7 @@ export interface IAutoMovieEnvironmentFurnishing {
   room: IAutoMovieEnvironmentRoomSpace;
 
   /** Floor that stays free, such as a door's swing. */
-  keepClear?: readonly IAutoMovieEnvironmentArea[];
+  keepClear?: readonly (IAutoMovieEnvironmentArea | IAutoMovieEnvironmentFurnishing.IThreshold)[];
 
   /** The pieces, in any order. */
   pieces?: readonly IAutoMovieEnvironmentPiece[];
@@ -44,4 +44,20 @@ export interface IAutoMovieEnvironmentFurnishing {
    * the pieces first and then each group's pieces in order.
    */
   overrides?: Readonly<Record<string, IAutoMovieEnvironmentRelationAt>>;
+}
+
+export namespace IAutoMovieEnvironmentFurnishing {
+  /** Floor to reserve across an opening's clear width, measured from its centre plane. */
+  export interface IThreshold {
+    /** Name unique among the reserved areas. */
+    readonly id: string;
+    /** Literal path of a level opening in the same layout. */
+    readonly threshold: readonly [building: string, level: string, opening: string];
+    /** Reserve toward the named side of the opening's wall. */
+    readonly side: "from" | "to";
+    /** Positive distance in metres normal to the opening. */
+    readonly depth: number;
+    /** A threshold supplies its own outline. */
+    readonly outline?: never;
+  }
 }

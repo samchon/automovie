@@ -13,9 +13,8 @@ import {
 } from "@automovie/render";
 import * as THREE from "three";
 
-import { AutoMovieEnvironmentDefaults, AutoMovieEnvironmentFeature, AutoMovieEnvironmentLayout, AutoMovieEnvironmentRoom } from "../../index";
-import { plainDoor } from "../../internal/test/place-changes/plainDoor";
-import { ROOM_INPUTS } from "../cases/internal/ROOM_INPUTS";
+import { AutoMovieEnvironmentFeature, AutoMovieEnvironmentLayout } from "../../index";
+import { CAPTURE_HOUSE } from "./CAPTURE_HOUSE";
 import { ENVIRONMENT_LAND_RECIPES } from "./ENVIRONMENT_LAND_RECIPES";
 import type { IEnvironmentCaptureFault } from "./capture-subjects/IEnvironmentCaptureFault";
 import { reportFault } from "./capture-subjects/reportFault";
@@ -38,7 +37,7 @@ import { takeDrawn } from "./capture-subjects/takeDrawn";
 export function environmentCaptureSubjects(
   report: (faults: readonly IEnvironmentCaptureFault[]) => void = reportFault,
   places: Readonly<Record<string, IAutoMovieEnvironmentDeclaration>> = {
-    "environment-house": HOUSE,
+    "environment-house": CAPTURE_HOUSE,
     "environment-passages": PASSAGES,
     ...ENVIRONMENT_LAND_RECIPES,
   },
@@ -164,209 +163,6 @@ const HEIGHT: number = 960;
 
 /** Frames per second of the still's one frame. */
 const FPS: number = 30;
-
-/** The plans of both storeys, metres. */
-const PLANS = {
-  hall: { type: "rectangle", value: { x: 0, z: 0, width: 4, depth: 9 } },
-  front: { type: "rectangle", value: { x: 4, z: 0, width: 6, depth: 5 } },
-  back: { type: "rectangle", value: { x: 4, z: 5, width: 6, depth: 4 } },
-} as const;
-
-/** A window of 1.4 by 1.3 m in a stretch of an outer wall. */
-function window(
-  id: string,
-  room: string,
-  from: { readonly x: number; readonly z: number },
-  to: { readonly x: number; readonly z: number },
-): AutoMovieEnvironmentLayout.IBuildingBareOpening {
-  return {
-    id,
-    kind: "window",
-    between: { from: room, to: null },
-    edge: { from, to },
-    offset: 0,
-    width: 1.4,
-    height: 1.3,
-    sill: 0.9,
-  };
-}
-
-/** A plain door that stands open by `degrees`. */
-function doorFill(
-  degrees: number,
-): AutoMovieEnvironmentLayout.IBuildingFilledOpening["fill"] {
-  return {
-    type: "model",
-    model: { part: plainDoor() },
-    aperture: "way",
-    joints: ["swing"],
-    values: { swing: degrees },
-  };
-}
-
-const HOUSE: IAutoMovieEnvironmentDeclaration = {
-  type: "environment",
-  id: "site",
-  seed: 5,
-  entries: [
-    {
-      id: "land",
-      place: { offset: { x: -5, y: 0, z: -5 } },
-      // The ground is open under the house, up to the outer faces of its walls.
-      type: "place", content:
-        AutoMovieEnvironmentFeature.terrain({
-          width: 20,
-          depth: 20,
-          tolerance: 0.01,
-          relief: { type: "plane" },
-          finish: { color: "#85846a" },
-          pads: [
-            {
-              id: "house",
-              area: {
-                type: "outline",
-                outline: {
-                  type: "polygon",
-                  vertices: [
-                    { x: 4.925, z: 4.925 },
-                    { x: 15.075, z: 4.925 },
-                    { x: 15.075, z: 14.075 },
-                    { x: 4.925, z: 14.075 },
-                  ],
-                },
-              },
-              height: { type: "local", height: 0 },
-              grade: {
-                margin: 0.5,
-                cut: AutoMovieEnvironmentDefaults.GRADED_SLOPE,
-                fill: AutoMovieEnvironmentDefaults.GRADED_SLOPE,
-              },
-              open: true,
-            },
-          ],
-        }),
-    },
-    {
-      id: "house",
-      type: "place", content: AutoMovieEnvironmentLayout.building(
-          {
-            color: "#c1b7a5",
-            wallThickness: 0.15,
-            slabThickness: 0.18,
-            levels: [
-              {
-                id: "ground",
-                height: 2.8,
-                rooms: {
-                  hall: PLANS.hall,
-                  living: PLANS.front,
-                  kitchen: PLANS.back,
-                },
-                openings: [
-                  {
-                    id: "entrance",
-                    kind: "door",
-                    fill: doorFill(70),
-                    between: { from: "hall", to: null },
-                    edge: { from: { x: 0, z: 0 }, to: { x: 4, z: 0 } },
-                    offset: -0.8,
-                  },
-                  {
-                    id: "arch",
-                    kind: "passage",
-                    between: { from: "hall", to: "living" },
-                    // Clear of the bookcase in the middle of the wall.
-                    offset: -1.6,
-                    width: 1.4,
-                    height: 2.2,
-                  },
-                  {
-                    id: "service",
-                    kind: "door",
-                    fill: doorFill(90),
-                    between: { from: "hall", to: "kitchen" },
-                    offset: 0,
-                  },
-                  window("living-view", "living", { x: 10, z: 0 }, { x: 10, z: 5 }),
-                  window("kitchen-view", "kitchen", { x: 10, z: 5 }, { x: 10, z: 9 }),
-                ],
-              },
-              {
-                id: "upper",
-                height: 2.8,
-                rooms: {
-                  landing: PLANS.hall,
-                  bedroom: PLANS.front,
-                  study: PLANS.back,
-                },
-                openings: [
-                  {
-                    id: "bedroom-door",
-                    kind: "door",
-                    fill: doorFill(0),
-                    between: { from: "landing", to: "bedroom" },
-                    offset: 0,
-                  },
-                  {
-                    id: "study-door",
-                    kind: "door",
-                    fill: doorFill(90),
-                    between: { from: "landing", to: "study" },
-                    // The wall's +X points away from the filing cabinet.
-                    offset: 1.3,
-                  },
-                  window("bedroom-view", "bedroom", { x: 10, z: 0 }, { x: 10, z: 5 }),
-                  window("study-view", "study", { x: 10, z: 5 }, { x: 10, z: 9 }),
-                ],
-              },
-            ],
-            stairs: [
-              {
-                id: "main",
-                from: { level: "ground", room: "hall" },
-                to: { level: "upper", room: "landing" },
-                run: { type: "between", from: { x: 0.6, z: 1.5 }, to: { x: 0.6, z: 6.26 } },
-                width: 1,
-                steps: { count: 17 },
-              },
-            ],
-          },
-        ),
-    },
-    {
-      id: "living",
-      place: { on: ["house", "ground", "living"] },
-      type: "place", content: AutoMovieEnvironmentRoom.furnishedRoom({
-        room: { type: "size", width: 5.85, depth: 4.85 },
-        pieces: ROOM_INPUTS.living,
-      }),
-    },
-    {
-      id: "kitchen",
-      place: { on: ["house", "ground", "kitchen"] },
-      type: "place", content: AutoMovieEnvironmentRoom.furnishedRoom({
-        room: { type: "size", width: 5.85, depth: 3.85 },
-        pieces: ROOM_INPUTS.kitchen,
-      }),
-    },
-    {
-      id: "bedroom",
-      place: { on: ["house", "upper", "bedroom"] },
-      type: "place", content: AutoMovieEnvironmentRoom.furnishedRoom({
-        room: { type: "size", width: 5.85, depth: 4.85 },
-        pieces: ROOM_INPUTS.bedroom,
-      }),
-    },
-    {
-      id: "study",
-      place: { on: ["house", "upper", "study"] },
-      type: "place", content: AutoMovieEnvironmentRoom.furnishedRoom({
-        room: { type: "size", width: 5.85, depth: 3.85 },
-        pieces: ROOM_INPUTS.office,
-      }),
-    },
-  ],
-};
 
 /**
  * A room of 3 by 3 m with its floor at `y`, whose opening `room/gate` lies at `z`

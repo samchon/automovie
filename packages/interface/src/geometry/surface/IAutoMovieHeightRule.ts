@@ -94,7 +94,7 @@ export namespace IAutoMovieHeightRule {
   /**
    * Evaluate a relief cut and filled around level or evenly sloping beds.
    *
-   * A bed keeps its own height. Away from every bed the ground climbs or falls
+   * Before border blending a bed keeps its own height. Away from every bed the ground climbs or falls
    * from them at their rates until it meets the relief: the lowest cut where the
    * relief is higher, the highest fill where it is lower.
    */
@@ -110,6 +110,13 @@ export namespace IAutoMovieHeightRule {
 
     /** The graded beds. Two of them never ask for different heights. */
     beds: IBed[];
+
+    /**
+     * World-space edge profiles blended as one set of shaped lines after
+     * relief, noise and beds. The first exact hit in declaration order wins.
+     * Outside their falloff widths, or when omitted or empty, grading stands.
+     */
+    readonly borderBlends?: readonly IShapedLine[];
 
     /**
      * Greatest height in metres between this rule and a mesh drawn from it.

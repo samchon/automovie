@@ -1,3 +1,5 @@
+import type { IAutoMovieEnvironmentModelSource } from "./IAutoMovieEnvironmentModelSource";
+
 /**
  * Placement of keyed members along the plan outline of one named piece or a
  * named group of touching pieces sharing one common outline.
@@ -39,6 +41,12 @@ export interface IAutoMovieEnvironmentRelationOutline {
    * @minimum 0
    */
   readonly clearance?: number;
+
+  /**
+   * Replace the supplied model at each listed literal key. A missing entry
+   * inherits the shared model. The member keeps its station and identity.
+   */
+  readonly byKey?: Readonly<Record<string, IAutoMovieEnvironmentModelSource>>;
 
   /** Direction of each member's local `+Z` relative to the outline normal. */
   readonly facing: "toward" | "away";

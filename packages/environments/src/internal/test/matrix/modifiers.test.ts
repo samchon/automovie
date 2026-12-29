@@ -4,7 +4,7 @@ import type { IAutoMovieEnvironmentAnchor, IAutoMovieEnvironmentDeclaration, IAu
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieEnvironmentCourt, AutoMovieEnvironmentNetwork, AutoMovieEnvironmentSpine, AutoMovieEnvironmentStack, AutoMovieEnvironmentStations } from "../../../index";
+import { AutoMovieEnvironmentCourt, AutoMovieEnvironmentNetwork, AutoMovieEnvironmentSpine, AutoMovieEnvironmentStack, AutoMovieEnvironmentStations, AutoMovieEnvironmentTiers } from "../../../index";
 import { createWorkCounter } from "../place-changes/createWorkCounter";
 import { plainBox } from "../place-changes/plainBox";
 
@@ -176,6 +176,75 @@ for (const family of ["spine", "focus", "stack", "network"] as const) {
     assert.deepEqual(read(kept, false), original);
   });
 }
+
+test("keeps its relations in three places along a spine, around a court and in tiers", () => {
+  using owner = new AutoMovieCompiler();
+  const keys = ["first", "next", "last"];
+  const cells = { name: "bay", keys, space: cell };
+  for (const [line, square, audience, step, radius, rise] of [
+    ["train", "siheyuan", "theatre", 7, 5, 0.4],
+    ["trench", "cloister", "stadium", 2, 8, 0.6],
+    ["street", "prison", "lecture", 4, 9, 0.3],
+  ] as const) {
+    const compile = (id: string, space: IAutoMoviePartSpace) => {
+      const answer = owner.environment.compile({ type: "environment", id, entries: [], space });
+      assert.ok(answer.success, JSON.stringify(!answer.success && answer.errors));
+      const bays = answer.value.placements.filter(({ path }) => path.at(-3) === "bay");
+      assert.deepEqual(bays.map(({ path }) => path.at(-2)), keys);
+      return bays.map(({ frame }) => frame.position);
+    };
+    const spine = compile(line, AutoMovieEnvironmentSpine.compose({
+      id: line, cells, spacing: step,
+      course: { points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 3 * step }] },
+    }));
+    const court = compile(square, AutoMovieEnvironmentCourt.compose({
+      id: square, cells, radius, middle: { name: "center", frame: frame(10), space: cell },
+    }));
+    const tiers = compile(audience, AutoMovieEnvironmentTiers.compose({
+      id: audience, cells, rise, run: 1.5,
+      stage: { name: "stage", frame: frame(-3), use: cell.places[0]!.use },
+      sights: keys.map((key) => ({
+        id: key, from: ["bay", key, "lamp"], to: ["stage"], bound: "at-least", share: 1,
+      })),
+    }));
+    for (const i of keys.keys()) {
+      assert.ok(nclose(spine[i]!.z, i * step, 1e-9));
+      assert.ok(nclose(Math.hypot(court[i]!.x - 10, court[i]!.z), radius, 0.0005));
+      assert.ok(nclose(tiers[i]!.y, i * rise, 1e-9));
+      assert.ok(nclose(tiers[i]!.z, i * 1.5, 1e-9));
+    }
+  }
+});
+
+test("assembles one supplied seat for a thousand and two thousand places", () => {
+  for (const count of [1000, 2000]) {
+    const counted = createWorkCounter();
+    using owner = counted.compiler;
+    assert.ok(owner.parts.replace([{
+      type: "part-model", id: "seat", root: { part: plainBox([0.4, 0.45, 0.4]) },
+    }]).success);
+    const space: IAutoMoviePartSpace = {
+      type: "space", id: "booth", places: [{
+        name: "seat", frame: frame(0),
+        use: { part: { type: "reference", target: "part-model", id: "seat" } },
+      }],
+    };
+    const keys = Array.from({ length: count }, (_, i) => "number-" + i);
+    const result = owner.environment.compile({
+      type: "environment", id: "aisle", entries: [],
+      space: AutoMovieEnvironmentSpine.compose({
+        id: "line", cells: { name: "bay", keys, space }, spacing: 0.6,
+        course: { points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: count }] },
+      }),
+    });
+    assert.ok(result.success, JSON.stringify(!result.success && result.errors));
+    assert.deepEqual(result.value.placements.map(({ path }) => path[1]), keys);
+    assert.ok(nclose(result.value.placements.at(-1)!.frame.position.z, (count - 1) * 0.6, 0.0005));
+    const work = counted.take("partModel.");
+    assert.equal(work["partModel.compile"], 1);
+    assert.equal(work["partModel.space"], 1);
+  }
+});
 
 test("holds the middle while the surrounding stacks change by key", () => {
   using compiler = new AutoMovieCompiler();

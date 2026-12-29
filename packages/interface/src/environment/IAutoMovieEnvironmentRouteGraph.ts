@@ -49,6 +49,16 @@ export namespace IAutoMovieEnvironmentRouteGraph {
     /** Traversal length in metres, including changes of height. */
     readonly length: number;
 
+    /**
+     * Nominal uninterrupted crossing time for the whole directed link, in
+     * finite, nonnegative seconds on the motion clock. A request overrides
+     * its opening binding, which overrides this value. When all three omit
+     * the duration, the crossing uses the requested interval's length.
+     *
+     * @minimum 0
+     */
+    readonly duration?: number;
+
     /** Directed world centreline with ordered support and clearance changes. */
     readonly sections: readonly IAutoMovieEnvironmentRouteGraph.ISection[];
 

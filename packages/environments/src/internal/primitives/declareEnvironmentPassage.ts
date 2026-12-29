@@ -27,6 +27,7 @@ export function declareEnvironmentPassage(
     form: props.form,
     ...(props.over === undefined ? {} : { over: props.over }),
     ...(props.direction === undefined ? {} : { direction: props.direction }),
+    ...(props.support === undefined ? {} : { support: props.support }),
     width: props.width,
     ...(props.clearHeight === undefined ? {} : { headroom: props.clearHeight }),
     finish: finishOf(props.color, props.finish),

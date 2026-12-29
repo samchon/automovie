@@ -17,7 +17,10 @@ export interface IAutoMovieEnvironmentCarrierCar {
   /** Whether its joints, and the doors of the stop where it stands, are open at rest. */
   open?: boolean;
 
-  /** Ids of the joints that open it; none when absent. */
+  /** Entrances keyed by literal name on this car. Omission declares none. */
+  entrances?: Readonly<Record<string, IAutoMovieEnvironmentCarrierCar.IEntrance>>;
+
+  /** Joints for stops that select a site directly. Omission means none. */
   joints?: readonly string[];
 
   /**
@@ -25,4 +28,15 @@ export interface IAutoMovieEnvironmentCarrierCar {
    * degrees for a hinge, metres for a slide. Absent, at the farther end of its travel.
    */
   values?: Readonly<Record<string, number>>;
+}
+
+export namespace IAutoMovieEnvironmentCarrierCar {
+  /** A named way in or out, independent of the name of its site. */
+  export interface IEntrance {
+    /** Public aperture or surface site on this car. */
+    readonly site: string;
+
+    /** Controls in the order of the corresponding landing controls. Omission means none. */
+    readonly joints?: readonly string[];
+  }
 }

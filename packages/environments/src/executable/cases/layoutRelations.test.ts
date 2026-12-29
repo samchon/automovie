@@ -1,5 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieEnvironmentRoom } from "../../index";
+import { AutoMovieEnvironmentFeature, AutoMovieEnvironmentRoom, AutoMovieEnvironmentSpace, AutoMovieEnvironmentSpine } from "../../index";
 import { plainBox } from "../../internal/test/place-changes/plainBox";
 import { environmentCompiler } from "./environmentCompiler";
 import { environmentAnchor } from "./environmentAnchor";
@@ -24,6 +24,69 @@ afterAll(() => environmentCompiler.close());
 import { requireDrawnFaults } from "./requireDrawnFaults";
 
 describe("room relations", () => {
+  test("binds each cup to its own repeated host", () => {
+    using kept = new AutoMovieCompiler();
+    const pair = (x: number, lifted: boolean, target: string, local: boolean) => [
+      {
+        type: "place" as const, id: "host", place: { offset: { x, y: 0.5, z: 0 } },
+        content: AutoMovieEnvironmentFeature.prop({ model: { part: plainBox([1, 1, 1]) } }),
+      },
+      {
+        type: "place" as const, id: "cup", place: { offset: { x, y: lifted ? 1.3 : 1.1, z: 0 } },
+        content: AutoMovieEnvironmentFeature.prop({
+          model: { part: plainBox([0.2, 0.2, 0.2]) },
+          placement: {
+            clearance: [], footprint: null,
+            relations: [{
+              kind: "on-support", ...(local && { local: true as const }),
+              target: { kind: "prop-affordance", prop: target, affordance: "top" },
+            }],
+          },
+        }),
+      },
+    ];
+    const cell = (lifted: boolean, target: string) => AutoMovieEnvironmentSpace.compose({
+      id: "counter", places: [],
+      layout: { type: "environment", id: "room", entries: pair(0, lifted, target, true) },
+    });
+    const read = (owner: AutoMovieCompiler, lifted: boolean, target: string) => {
+      const result = owner.environment.compile({
+        id: "cafe", type: "environment", entries: pair(8, false, "cafe/host", false),
+        space: AutoMovieEnvironmentSpine.compose({
+          id: "line", spacing: 4, course: { points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 8 }] },
+          cells: {
+            name: "bay", keys: ["one", "two"], space: cell(false, "host"),
+            byKey: { two: { space: cell(lifted, target) } },
+          },
+        }),
+      });
+      assert.ok(result.value, JSON.stringify(!result.success && result.errors));
+      const errors = result.success ? [] : result.errors;
+      assert.deepEqual(errors.map(({ segments }) => segments.slice(-8)),
+        lifted || target !== "host" ? [["layout", "entries", "cup", "content", "prop", "placement", "relations", 0]] : [],
+        JSON.stringify(errors));
+      if (lifted) {
+        const gap = /Support gap is ([\d.e+-]+) m/.exec(errors[0]!.reason);
+        assert.ok(gap && nclose(Number(gap[1]), 0.2, 1e-9));
+      }
+      if (target !== "host") assert.match(errors[0]!.reason, /affordance/);
+      const placements = result.value.placements.map(({ path, frame }) => ({ path, frame }));
+      assert.equal(placements.length, 6);
+      const cup = placements.find(({ path }) => path[1] === "two" && path.at(-1) === "cup");
+      assert.ok(cup && nclose(cup.frame.position.z, 4, 1e-9));
+      assert.ok(nclose(cup.frame.position.y, lifted ? 1.3 : 1.1, 1e-9));
+      return { unchanged: placements.filter((p) => p !== cup), cup, errors, warnings: result.warnings ?? [] };
+    };
+    const original = read(kept, false, "host");
+    for (const [lifted, target] of [[true, "host"], [false, "cafe/host"], [false, "host"]] as const) {
+      using fresh = new AutoMovieCompiler();
+      const edit = read(kept, lifted, target);
+      assert.deepEqual(edit, read(fresh, lifted, target));
+      assert.deepEqual(edit.unchanged, original.unchanged);
+      if (!lifted && target === "host") assert.deepEqual(edit, original);
+    }
+  });
+
   for (const lead of [true, false]) {
     test("keeps literal keys in overrides for " + (lead ? "a lead" : "a non-lead"), () => {
       using kept = new AutoMovieCompiler();

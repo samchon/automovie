@@ -1,4 +1,4 @@
-import type { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
 import type {
   IAutoMovieEnvironmentDeclaration,
@@ -14,6 +14,7 @@ import type {
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
+import { AutoMovieEnvironmentBuilding, AutoMovieEnvironmentGround, AutoMovieEnvironmentRoom, AutoMovieEnvironmentWorkLine } from "../../index";
 import type { IPlaceReading } from "./place-changes/IPlaceReading";
 import type { IPlaceRelation } from "./place-changes/IPlaceRelation";
 import { changeCount } from "./place-changes/changeCount";
@@ -219,7 +220,7 @@ function office(
         id: names.set,
         content: {
           type: "furnishing",
-          room: { type: "room", room: `${names.building}/ground/${names.first}` },
+          room: { type: "room", room: [names.building, "ground", names.first] },
           pieces,
         },
       },
@@ -307,6 +308,248 @@ const withPiece = (
 const plain: IPlaceReading = read(office(PROPS));
 
 describe("relations of a changed place", (): void => {
+  test("furnishes distinct literal room paths under a turn and entry reorder", () => {
+    using kept = new AutoMovieCompiler();
+    const read = (owner: AutoMovieCompiler, turned: boolean, reversed: boolean, missing: boolean) => {
+      const building = (id: string, level: string, x: number) => ({
+        type: "place" as const, id, place: { offset: { x, y: 0, z: 0 } },
+        content: AutoMovieEnvironmentBuilding.building({
+          wallThickness: 0.2, slabThickness: 0.1, finish: FINISH,
+          levels: [{ id: level, height: 3, rooms: [{
+            id: "R", outline: { type: "rectangle", x: -3, z: -2, width: 6, depth: 4 },
+          }] }],
+        }),
+      });
+      const desk = (id: string, name: string, level: string) => ({
+        type: "place" as const, id, content: AutoMovieEnvironmentRoom.furnishedRoom({
+          room: { type: "room", room: [name, level, "R"] },
+          pieces: [{ id: "desk", model: plainBox([1, 1, 0.6]), relation: { type: "at", at: { x: 1, z: 0 } } }],
+        }),
+      });
+      const entries = [
+        building("wing/a", "L", 0), building("wing", "a/L", 20),
+        desk("left", "wing/a", missing ? "absent" : "L"), desk("right", "wing", "a/L"),
+      ];
+      const result = owner.environment.compile({
+        type: "environment", id: "yard", entries: reversed ? entries.reverse() : entries,
+        frame: { position: { x: 3, y: 0, z: 1 }, rotation: { x: 0, y: turned ? 1 : 0, z: 0, w: turned ? 0 : 1 } },
+      });
+      assert.ok(result.value);
+      const errors = result.success ? [] : result.errors;
+      assert.equal(errors.length, missing ? 1 : 0, JSON.stringify(errors));
+      if (missing) assert.ok(errors[0]!.segments.includes("left") && errors[0]!.segments.includes("room"));
+      const desks = result.value.placements.filter(({ path }) => path.at(-1) === "desk");
+      for (const [name, x] of [["left", 1], ["right", 21]] as const) {
+        if (missing && name === "left") continue;
+        const found = desks.find(({ path }) => path[0] === name);
+        assert.ok(found);
+        assert.ok(nclose(found.frame.position.x, 3 + (turned ? -x : x), 1e-9));
+        assert.ok(nclose(found.frame.position.z, 1, 1e-9));
+      }
+      return { desks, errors, warnings: result.warnings ?? [] };
+    };
+    const original = read(kept, false, false, false);
+    for (const [turned, reversed, missing] of [
+      [false, true, false], [true, true, false], [true, true, true], [false, false, false],
+    ] as const) {
+      using fresh = new AutoMovieCompiler();
+      const changed = read(kept, turned, reversed, missing);
+      assert.deepEqual(changed, read(fresh, turned, reversed, missing));
+      if (!reversed) assert.deepEqual(changed, original);
+    }
+  });
+
+  test("replaces one supplied item inside a keyed relation", () => {
+    using kept = new AutoMovieCompiler();
+    const read = (owner: AutoMovieCompiler, keys: string[], width: number, roomWidth = 3) => {
+      const result = owner.environment.compile({
+        type: "environment", id: "hall",
+        entries: [{ type: "place", id: "room", content: AutoMovieEnvironmentRoom.furnishedRoom({
+          room: { type: "size", width: roomWidth, depth: 4 },
+          rows: [{
+            id: "bank", keys, lead: "cabinet", wall: "-z", gap: 0.1, along: { align: "start" },
+            pieces: [{ id: "cabinet", model: plainBox([0.4, 1.2, 0.4]), relation: { type: "at", at: { x: 0, z: 0 } } }],
+            byKey: width === 0.4 ? undefined : { B: { cabinet: { part: plainBox([width, 1.2, 0.4]) } } },
+          }],
+        }) }],
+      });
+      assert.ok(result.value);
+      const members = result.value.placements.map(({ path, bounds }) => ({
+        path, left: bounds!.min.x, right: bounds!.max.x,
+      }));
+      assert.deepEqual(members.map(({ path }) => path), keys.map((key) => ["room", "bank-" + key]));
+      const errors = result.success ? [] : result.errors;
+      if (roomWidth < 1.8) assert.ok(errors.some(({ reason }) => /wall|fit|outside/i.test(reason)), JSON.stringify(errors));
+      else assert.deepEqual(errors, []);
+      for (const [i, member] of members.entries()) {
+        assert.ok(nclose(member.right - member.left, keys[i] === "B" ? width : 0.4, 1e-9), JSON.stringify(members));
+        if (i) assert.ok(nclose(member.left - members[i - 1]!.right, 0.1, 1e-9));
+      }
+      return { members, errors, warnings: result.warnings ?? [] };
+    };
+    const first = read(kept, ["A", "B", "C"], 0.4);
+    assert.ok(nclose(first.members[2]!.right - first.members[0]!.left, 1.4, 1e-9));
+    for (const [order, width, span] of [
+      ["ABC", 0.8, 3], ["BCA", 0.8, 3], ["AC", 0.4, 3], ["ABC", 0.8, 1.6], ["ABC", 0.4, 3],
+    ] as const) {
+      using fresh = new AutoMovieCompiler();
+      const edit = read(kept, [...order], width, span);
+      assert.deepEqual(edit, read(fresh, [...order], width, span));
+      if (order === "ABC" && span === 3) {
+        assert.deepEqual(edit.members[0], first.members[0]);
+        if (width === 0.4) assert.deepEqual(edit, first);
+        else {
+          assert.ok(nclose(edit.members[2]!.right - edit.members[0]!.left, 1.8, 1e-9));
+          assert.ok(nclose(edit.members[2]!.left - first.members[2]!.left, 0.4, 1e-9));
+        }
+      }
+    }
+  });
+
+  test("attributes a missing keyed model to its literal selection and retains the other cabinets", () => {
+    using kept = new AutoMovieCompiler();
+    const read = (owner: AutoMovieCompiler, keys: string[], missing: boolean) => {
+      const absent = { part: { type: "reference", target: "part-model", id: "absent" } } as const;
+      const result = owner.environment.compile({
+        type: "environment", id: "hall", entries: [{
+          type: "place", id: "room", content: AutoMovieEnvironmentRoom.furnishedRoom({
+            room: { type: "size", width: 6, depth: 4 },
+            rows: [{
+              id: "bank", keys, lead: "cabinet", wall: "-z", gap: 0.1,
+              pieces: [{ id: "cabinet", model: plainBox([0.4, 1.2, 0.4]), relation: { type: "at", at: { x: 0, z: 0 } } }],
+              byKey: { "B/C": { cabinet: missing ? absent : { part: plainBox([0.8, 1.2, 0.4]) } } },
+            }],
+          }),
+        }],
+      });
+      assert.ok(result.value);
+      const errors = result.success ? [] : result.errors;
+      if (missing && keys.includes("B/C")) {
+        assert.ok(errors.some(({ segments }) => {
+          const index = segments.indexOf("byKey");
+          return index >= 0 && segments[index + 1] === "B/C" && segments[index + 2] === "cabinet" &&
+            !segments.slice(index + 3).includes("model");
+        }), JSON.stringify(errors));
+      } else assert.deepEqual(errors, []);
+      const cabinets = result.value.placements.map(({ path, frame }) => ({ path, frame }));
+      assert.deepEqual(cabinets.map(({ path }) => path), keys
+        .filter((key) => !missing || key !== "B/C").map((key) => ["room", "bank-" + key]));
+      return { cabinets, errors, warnings: result.warnings ?? [] };
+    };
+    const keys = ["__proto__", "B/C", "constructor"];
+    const original = read(kept, keys, false);
+    for (const [selected, missing] of [[keys, true], [[keys[0]!, keys[2]!], true], [keys, false]] as const) {
+      using fresh = new AutoMovieCompiler();
+      const edit = read(kept, [...selected], missing);
+      assert.deepEqual(edit, read(fresh, [...selected], missing));
+      if (!missing) assert.deepEqual(edit, original);
+    }
+  });
+
+  test("places supplied loads and landmarks by their base ports", () => {
+    using session = new AutoMovieCompiler();
+    const origin = { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] } as const;
+    const pad = plainBox([1, 0.2, 1]);
+    const dock: IAutoMoviePartSpace = {
+      type: "space", id: "dock",
+      places: [{
+        name: "pad", frame: { ...origin, xyz: [0, -0.1, 0] },
+        use: { part: {
+          ...pad,
+          ports: { ...pad.ports, top: { frame: { ...origin, xyz: [0, 0.1, 0] }, accepts: "support" } },
+        } },
+      }],
+      ports: { wait: { anchor: ["pad", "top"], accepts: "support" } },
+    };
+    const station = (name: string, x: number) => ({
+      cell: { name, space: dock, frame: { xyz: [x, 1, 0], xyzw: [0, 1, 0, 0] } }, wait: "wait",
+    }) as const;
+    const readBoth = (owner: AutoMovieCompiler, height: number, contact?: string) => {
+      const base = { ...origin, xyz: [0.1, -height / 2, 0] } as const;
+      const block = plainBox([0.4, height, 0.4]);
+      const part = {
+        ...block,
+        ports: { socket: { frame: base, accepts: "base" } },
+        sites: { ...block.sites, sole: { frame: base, surface: { type: "point" } } },
+      } as const;
+      const ground = AutoMovieEnvironmentGround.compose({
+        id: "yard", paths: [],
+        terrain: { width: 8, depth: 8, tolerance: 0.01, finish: FINISH, relief: { type: "plane" } },
+        landmarks: [{
+          point: { id: "marker", at: { x: 2, z: 3 } }, content: { type: "object", model: { part } },
+          by: contact === undefined ? undefined : [contact === "base" ? "sole" : contact],
+        }],
+      });
+      const line = AutoMovieEnvironmentWorkLine.compose({
+        id: "line", stations: [station("start", 0), station("middle", 3), station("end", 6)],
+        load: {
+          name: "load", by: contact === undefined ? undefined : ["crate", contact === "base" ? "socket" : contact],
+          space: { type: "space", id: "cargo", places: [{ name: "crate", frame: origin, use: { part } }] },
+        },
+      });
+      const result = owner.environment.compile({
+        type: "environment", id: "works", entries: [],
+        space: { ...line, layout: ground.layout },
+      });
+      assert.ok(result.value, JSON.stringify(!result.success && result.errors));
+      const display = owner.environment.display(result.value);
+      assert.ok(display.success && display.value.length >= 4);
+      const graph = owner.environment.routeGraph(result.value);
+      assert.ok(graph.success, JSON.stringify(!graph.success && graph.errors));
+      const route = graph.value.links.map(({ connectorId, from, to, length }) => ({ connectorId, from, to, length }));
+      const world = owner.environment.collisionWorld(result.value);
+      assert.ok(world.success, JSON.stringify(!world.success && world.errors));
+      const shapes = [...world.value.anchored, ...world.value.movable];
+      const bodies = shapes.map(({ entryId }) => entryId).sort();
+      if (contact === "base") {
+        const supports = owner.environment.supportReport(result.value);
+        assert.ok(supports.success);
+        for (const [path, host, y] of [["load/crate", "start/pad", 1], ["marker", "ground", 0]] as const) {
+          const id = result.value.placements.find((p) => p.path.join("/") === path)!.id;
+          const support = supports.value.find(({ node }) => node === id);
+          assert.ok(support && support.status === "resting", JSON.stringify(support));
+          assert.ok(support.support?.includes("/" + host), JSON.stringify(support));
+          assert.ok(display.value.some((row) => row.placement === id && row.model.parts.length > 0));
+          const shape = shapes.find(({ entryId }) => entryId === id);
+          assert.ok(shape);
+          assert.ok(nclose(shape.bounds.min.y, y, 1e-9));
+          assert.ok(nclose(shape.bounds.max.y, y + height, 1e-9));
+        }
+      }
+      const at = (id: string) => result.value?.placements.find(({ path }) => path[0] === id)?.frame.position;
+      return {
+        load: at("load"), marker: at("marker"), end: at("end"), route, bodies,
+        errors: result.success ? [] : result.errors.map(({ segments, reason }) => ({ segments, reason })),
+        warnings: result.warnings ?? [],
+      };
+    };
+    const first = readBoth(session, 0.4, "base");
+    assert.deepEqual(first.errors, []);
+    assert.ok(nclose(first.load!.x, 0.1, 0.0005) && nclose(first.marker!.x, 1.9, 0.0005));
+    assert.ok(nclose(first.load!.y, 1.2, 0.0005) && nclose(first.marker!.y, 0.2, 0.0005));
+    assert.deepEqual(first.route.map(({ connectorId, length }) => [connectorId, length]), [["middle", 3], ["end", 3]]);
+    assert.equal(first.route[0]!.to, first.route[1]!.from);
+    assert.ok(first.bodies.some((id) => id.endsWith("/load/crate")));
+    assert.ok(first.bodies.some((id) => id.endsWith("/marker")));
+    const taller = readBoth(session, 0.8, "base");
+    assert.deepEqual(taller.errors, []);
+    assert.deepEqual(taller.route, first.route);
+    assert.deepEqual(taller.bodies, first.bodies);
+    assert.ok(nclose(taller.load!.y, 1.4, 0.0005) && nclose(taller.marker!.y, 0.4, 0.0005));
+    using changed = new AutoMovieCompiler();
+    assert.deepEqual(readBoth(changed, 0.8, "base"), taller);
+    const centered = readBoth(session, 0.8);
+    assert.equal(centered.load!.y, 1);
+    assert.equal(centered.marker!.y, 0);
+    const missing = readBoth(session, 0.8, "absent");
+    assert.ok(missing.errors.some(({ segments }) => segments.includes("by")));
+    assert.deepEqual(missing.end, { x: 6, y: 0.9, z: 0 });
+    assert.deepEqual(missing.route, first.route);
+    using fresh = new AutoMovieCompiler();
+    assert.deepEqual(readBoth(fresh, 0.8, "absent"), missing);
+    assert.deepEqual(readBoth(session, 0.4, "base"), first);
+  });
+
   test("measures what the numbers of the request state", (): void => {
     assert.deepEqual(listPlaceDifferences(plain, stand(office(PROPS))), []);
     const room = (id: string): string[] => ["house", "ground", id];

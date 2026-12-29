@@ -7,6 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { RIDE_PLATFORM } from "./RIDE_PLATFORM";
+import { SPACE_QUATERNIONS } from "./SPACE_QUATERNIONS";
+import { asPartUse } from "../primitives/asPartUse";
 import { AutoMovieEnvironmentFixture } from "../../primitives/AutoMovieEnvironmentFixture";
 import { spaceFrame } from "./spaceFrame";
 import { spacePort } from "./spacePort";
@@ -40,13 +42,29 @@ export function declareRideSpace(
   })];
   const stops: { id: string; at: number; place: string }[] = [];
   if (input.stations?.length) {
-    const deck = platformDeck(input.platform);
+    const { platform } = input;
+    const deck: IAutoMoviePartUse = "part" in platform
+      ? asPartUse(platform.part)
+      : platformDeck(platform);
     for (const station of input.stations) {
       const name = `stops/${station.id}`;
-      places.push({
-        name, use: deck, frame: station.frame,
+      const placement = {
+        name, use: deck,
         ...(station.location === undefined ? {} : { location: station.location }),
-      });
+      };
+      if (station.frame !== undefined) {
+        places.push({ ...placement, frame: station.frame });
+      } else {
+        const { car, boarding, side, edge } = station;
+        const gap = station.gap ?? platform.gap;
+        places.push({
+          ...placement,
+          atStop: {
+            way: track.id, stop: station.id, car, boarding, side, edge,
+            ...(gap === undefined ? {} : { gap }),
+          },
+        });
+      }
       if (station.at !== undefined)
         stops.push({ id: station.id, at: station.at, place: name });
     }
@@ -87,6 +105,7 @@ function platformDeck(platform: AutoMovieEnvironmentRide.IPlatform): IAutoMovieP
     },
     ports: {
       base: spacePort(0, -platform.thickness / 2, 0, "base"),
+      edge: spacePort(-platform.width / 2, platform.thickness / 2, 0, "base", SPACE_QUATERNIONS.Y_POS_90),
     },
     sites: {
       top: {

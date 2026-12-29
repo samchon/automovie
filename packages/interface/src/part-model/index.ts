@@ -27,6 +27,7 @@ export type * from "./IAutoMoviePartLight";
 export type * from "./IAutoMoviePartLine";
 export type * from "./IAutoMoviePartModel";
 export type * from "./IAutoMoviePartOpening";
+export type * from "./IAutoMoviePartOpeningRectangle";
 export type * from "./IAutoMoviePartOutput";
 export type * from "./IAutoMoviePartOutputLook";
 export type * from "./IAutoMoviePartPerformance";
