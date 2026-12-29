@@ -1,3 +1,5 @@
+import { AutoMovieEnvironmentRoom } from "../../index";
+import { plainBox } from "../../internal/test/place-changes/plainBox";
 import { environmentCompiler } from "./environmentCompiler";
 import { environmentAnchor } from "./environmentAnchor";
 import { requireFixture } from "./requireFixture";
@@ -5,6 +7,7 @@ import { compileEnvironment } from "./compileEnvironment";
 import assert from "node:assert/strict";
 import { nclose } from "@automovie/config";
 import type {
+  IAutoMovieEnvironmentArea,
   IAutoMovieEnvironmentFurnishing,
   IAutoMovieEnvironmentPiece,
   IAutoMovieModelDeclaration,
@@ -162,5 +165,169 @@ describe("room relations", () => {
     });
     assert.ok(free.success);
     assert.equal(environmentAnchor(free.value, "room", "early").position.x, 1);
+  });
+
+  const attempt = (content: IAutoMovieEnvironmentFurnishing) => compileEnvironment({
+    id: "flat", entries: [{ id: "room", type: "place", content }],
+  });
+
+  test("a furnished room hangs a wall piece at its stated elevation and reports repeated or empty clearances by name", (): void => {
+    const panel = plainBox([1, 0.6, 0.05]);
+    const hung = attempt(
+      AutoMovieEnvironmentRoom.furnishedRoom({
+        room: { type: "size", width: 4, depth: 4 },
+        pieces: [
+          { id: "board", model: panel, relation: { type: "wall", wall: "+x", along: { align: "start" }, elevation: 1.2 } },
+        ],
+      }),
+    );
+    const board = requireFixture(hung).placements.find(({ id }) => id === "flat/room/board")?.bounds;
+    assert.ok(board);
+    assert.ok(nclose(board.min.y, 1.2, 1e-9), `${board.min.y}`);
+    assert.ok(nclose(board.max.x, 2, 1e-9), "its back meets the +x wall");
+    const faulty = attempt(
+      AutoMovieEnvironmentRoom.furnishedRoom({
+        room: { type: "size", width: 4, depth: 4 },
+        pieces: [
+          {
+            id: "board",
+            model: panel,
+            relation: { type: "wall", wall: "-z", along: { align: "start" } },
+            clear: [
+              { name: "reach", side: "front", depth: 0.5 },
+              { name: "reach", side: "front", depth: 0.5 },
+              { name: "none", side: "front", depth: 0 },
+            ],
+          },
+        ],
+      }),
+    );
+    const faults = requireDrawnFaults(faulty);
+    assert.deepEqual(
+      faults.map(({ path }) => path),
+      [
+        "$.entries.room.content.pieces.board.clear.none.depth",
+        "$.entries.room.content.pieces.board.clear.reach",
+      ],
+    );
+  });
+
+  test("a crate stood in a kept-clear swing, beyond a wall or in a floor kept clear is drawn there and named", (): void => {
+    const made = plainBox([0.6, 0.4, 0.5]);
+    const crate = (layout: Partial<AutoMovieEnvironmentRoom.IProps>, at: { x: number; z: number }) => {
+      const kit = AutoMovieEnvironmentRoom.furnishedRoom({
+        room: { type: "size", width: 6, depth: 6 },
+        ...layout,
+        overrides: { crate: { type: "at", at, heading: 0 } },
+        pieces: [{ id: "crate", model: made, relation: { type: "at", at: { x: 2, z: 2 } } }],
+      });
+      return compileEnvironment({
+        id: "home",
+        entries: [{ id: "room", type: "place", content: kit }],
+      });
+    };
+    const swing: IAutoMovieEnvironmentArea[] = [{ id: "swing", outline: { type: "rectangle", x: -0.5, z: -0.5, width: 1, depth: 1 } }];
+    // Clear of the swing, the crate stands.
+    const clear = crate({ keepClear: swing }, { x: 2, z: 2 });
+    assert.ok(clear.success, JSON.stringify(clear));
+    const faulty = (
+      result: ReturnType<typeof crate>,
+      pattern: RegExp,
+    ): void => {
+      const faults = requireDrawnFaults(result);
+      assert.equal(faults.length, 1);
+      assert.match(faults[0]!.reason, pattern);
+    };
+    faulty(
+      crate({ keepClear: swing }, { x: 0.1, z: 0.2 }),
+      /"crate" enters the area "swing", which stays free, by [\d.]+ m/,
+    );
+    faulty(crate({}, { x: 5, z: 0 }), /"crate" lies outside the room/);
+    faulty(
+      crate(
+        {
+          room: { type: "size", width: 1.5, depth: 1.5 },
+          keepClear: [{ id: "floor", outline: { type: "rectangle", x: -0.75, z: -0.75, width: 1.5, depth: 1.5 } }],
+        },
+        { x: 0, z: 0 },
+      ),
+      /"crate" enters the area "floor", which stays free, by [\d.]+ m/,
+    );
+    faulty(
+      crate({ keepClear: [{ id: "bad", outline: { type: "rectangle", x: 2.5, z: 0, width: 1, depth: 1 } }] }, { x: 2, z: 2 }),
+      /the area "bad" reaches out of the room/,
+    );
+  });
+
+  test("a planned row takes either keys or a count and keeps independent pieces on a conflict", (): void => {
+    type Row = NonNullable<AutoMovieEnvironmentRoom.IProps["rows"]>[number];
+    const group = {
+      id: "locker",
+      wall: "-z",
+      lead: "case",
+      pieces: [
+        { id: "case", model: plainBox([1, 1, 1]), relation: { type: "at", at: { x: 0, z: 0 } } },
+      ],
+    } as const;
+    const furnish = (row: Row) =>
+      attempt(AutoMovieEnvironmentRoom.furnishedRoom({
+        room: { type: "size", width: 8, depth: 7 },
+        pieces: [{ id: "spare", model: plainBox([1, 1, 1]), relation: { type: "wall", wall: "+z" } }],
+        rows: [row],
+      }));
+    const roles = (result: ReturnType<typeof furnish>): string[] => {
+      assert.ok(result.value);
+      return result.value.placements.map(({ id }) => id).sort();
+    };
+    const keyed = furnish({ ...group, keys: ["a", "c"] });
+    const counted = furnish({ ...group, count: 2 });
+    assert.ok(keyed.success && counted.success);
+    assert.deepEqual(roles(keyed), ["flat/room/locker-a", "flat/room/locker-c", "flat/room/spare"]);
+    assert.deepEqual(roles(counted), ["flat/room/locker-1", "flat/room/locker-2", "flat/room/spare"]);
+    for (const invalid of [
+      // @ts-expect-error A row with explicit keys cannot also name a count.
+      furnish({ ...group, keys: ["a"], count: 2 }),
+      // @ts-expect-error A row must say how its groups are named.
+      furnish(group),
+    ]) {
+      assert.deepEqual(requireDrawnFaults(invalid).map(({ path }) => path), [
+        "$.entries.room.content.rows.locker.count",
+      ]);
+      assert.deepEqual(roles(invalid), ["flat/room/spare"]);
+    }
+  });
+
+  test("a new kind of room is a list: its models, named measures, optional pieces and rows", () => {
+    const room = { type: "size", width: 8, depth: 7 } as const;
+    const plant = plainBox([0.4, 0.4, 0.4]);
+    const waiting = (desk: ReturnType<typeof plainBox> | undefined, aisle: number, gap = aisle) => {
+      const plan = AutoMovieEnvironmentRoom.plannedRoom({
+        room, slots: {
+          desk: { optional: true, model: desk, relation: { type: "wall", wall: "+z" } },
+          "plant-1": { model: plant, relation: { type: "wall", wall: "-z", along: { align: "start" } } },
+          "plant-2": { model: plant, relation: { type: "next", piece: "plant-1", gap } },
+        },
+      });
+      const row = AutoMovieEnvironmentRoom.furnishedRoom({
+        room, rows: [{
+          id: "bench", count: 2, aisle, lead: "bench", pieces: [
+            { id: "bench", model: plainBox([1.2, 0.45, 0.4]), relation: { type: "at", at: { x: 0, z: 0 } } },
+            ...(desk ? [{ id: "bag", model: plant, relation: { type: "beside", piece: "bench", side: "left" } } as const] : []),
+          ],
+        }],
+      });
+      const value = requireFixture(attempt({ ...plan, rows: row.rows }));
+      const bounds = (name: string) => {
+        const box = value.placements.find(({ id }) => id === "flat/room/" + name)?.bounds;
+        assert.ok(box);
+        return box;
+      };
+      assert.ok(nclose(bounds("plant-2").min.x - bounds("plant-1").max.x, gap, 1e-9));
+      if (desk) assert.ok(nclose(bounds("desk").max.x - bounds("desk").min.x, 1, 1e-9));
+      return value.placements.map(({ id }) => id.replace("flat/room/", "")).sort();
+    };
+    assert.deepEqual(waiting(undefined, 1), ["bench-1", "bench-2", "plant-1", "plant-2"]);
+    assert.deepEqual(waiting(plainBox([1, 1, 0.5]), 1, 0.3),
+      ["bench-1", "bench-1/bag", "bench-2", "bench-2/bag", "desk", "plant-1", "plant-2"]);
   });
 });
